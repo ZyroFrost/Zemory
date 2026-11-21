@@ -723,7 +723,7 @@ export function mirrorHooks(opts: {
   };
 }
 
-export type PeerSyncLookup = (peerId: string) => { direction: "two-way" | "one-way"; source?: string };
+export type PeerSyncLookup = (peerId: string) => { direction: "two-way" | "one-way"; source?: string; origin?: string };
 
 /** Máy kia có phải NGUỒN của cặp một chiều không. So bỏ gạch nối, không phân biệt hoa thường. */
 function isSourcePeer(source: string | undefined, peerId: string): boolean {
@@ -915,7 +915,7 @@ export function autoChoice(
   row: Pick<QueueRow, "peerId" | "verdict">,
   policy: MirrorAuto,
   selfId: string,
-  when: { mine: number | null; theirs: number | null; grown?: "mine" | "theirs" | null },
+  when: { mine: number | null; theirs: number | null; grown?: "mine" | "theirs" | null; origin?: string },
 ): { choice: ApplyChoice; why: string; stashMine?: boolean } | null {
   if (policy.mode === "fixed" && policy.machine) {
     const fixed = normId(policy.machine);
@@ -935,8 +935,14 @@ export function autoChoice(
     // coming back is caught earlier still, at the receive door, by the persisted sent memory.)
     if (when.grown === "mine") return { choice: "mine", why: "author: this machine's version only adds to the other's" };
     if (when.grown === "theirs") return { choice: "theirs", why: "author: the other version only adds to this machine's" };
-    // Both machines really edited the same lines ⇒ ASK. File times cannot say who edited first: a machine that RECEIVED a
-    // copy stamps it with the time of receipt (2026-10-14: an old copy read as "earlier" and won, twice).
+    // Both machines really edited the same lines. File times cannot say who edited first: a machine that RECEIVED a copy
+    // stamps it with the time of receipt (2026-10-14: an old copy read as "earlier" and won, twice). The pair's ORIGIN
+    // machine is the user's own answer to that tie (user 22/11: "đã chọn setting tự động … thì không được hỏi lại") —
+    // the other side's version wins with this machine's copy stashed first; only a pair with no origin still ASKS.
+    if (when.origin) {
+      if (normId(when.origin) === normId(row.peerId)) return { choice: "theirs", why: "author: same lines, the pair's origin machine wins", stashMine: true };
+      if (normId(when.origin) === normId(selfId)) return { choice: "mine", why: "author: same lines, this machine is the pair's origin" };
+    }
     return null;
   }
   return null;
@@ -978,7 +984,8 @@ export function autoResolve(
   }
   for (const row of listQueue(db, opts.peerId, { freshen: true, repoRoot: opts.repoRoot, storeRoot: opts.storeRoot })) {
     if (row.dismissedAt) continue;
-    if ((opts.peerSync ?? getPeerSync)(row.peerId).direction !== "two-way") { out.left++; continue; }
+    const sync = (opts.peerSync ?? getPeerSync)(row.peerId);
+    if (sync.direction !== "two-way") { out.left++; continue; }
     const root = mirrorRootFor(row.area, opts);
     const abs = root ? resolveMirrorPath(root, row.rel) : null;
     const mine = ((): number | null => {
@@ -987,7 +994,7 @@ export function autoResolve(
     const inv = peerInventory(row.peerId, opts.inventoryFile);
     const theirs = inv?.entries.find((e) => e.area === row.area && e.rel === row.rel)?.mtimeMs ?? null;
     const grown = row.verdict === "block" && abs && existsSync(abs) ? growth(readFileSync(abs), queueBodies(db, row.id).theirs) : null;
-    const pick = autoChoice(row, policy, selfId, { mine, theirs, grown });
+    const pick = autoChoice(row, policy, selfId, { mine, theirs, grown, origin: sync.origin });
     if (!pick) { out.left++; continue; }
     let stash: string | undefined;
     if (pick.stashMine && abs && existsSync(abs)) {
