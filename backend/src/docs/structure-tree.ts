@@ -106,6 +106,7 @@ export const SLOT_ROLES: Record<string, string> = {
   locales: "UI translations (i18n)",
   public: "static files served as-is (favicon/robots/manifest)",
   types: "types (client-only, or shared under backend/src/shared)",
+  mobile: "native phone shell (Android/iOS) showing the app's own pages",
   // ── non-app deliverables (§7) ──
   sources: "source definitions: Power Query / connection spec / SQL",
   measures: "named DAX/metric library",
@@ -128,6 +129,11 @@ export const SLOT_ROLES: Record<string, string> = {
  *  a domain use ONLY dictionary slots"), so a blanket subdir exemption would open a hole
  *  there. */
 export const NONAPP_FREEFORM_PARENTS = ["tasks", "pipelines", "data"];
+
+/** Slots whose standard layout is one sub-folder per item, on every kind of repo: `training/<model>/` (Backend_174_Training,
+ *  "one model = one sub-folder"). A file in `backend/src/training/prompt-gates/` belongs to `training`; read by name alone it
+ *  was off-standard (conform on Zemory, 2026-11-23). */
+export const ITEM_FOLDER_SLOTS = ["training"];
 
 /** Top-level roles that differ from the src-slot meaning of the same name. */
 const ROOT_ROLES: Record<string, string> = {
