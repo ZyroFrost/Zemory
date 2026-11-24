@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 4
 lang: vi
 ---
 
@@ -63,6 +63,11 @@ lang: vi
    build hiện đủ khung (phép kiểm của kiểu chạy trên nó); ghi chú hợp đồng của số đó liệt kê cái gì đổi với app.
 4. Sau khi phát: nhắn phiên của mọi app trong hệ (`role.manages`) số mới và việc app phải làm để lên số đó; ghi vào sổ của repo quản
    hệ app nào đang ghim số nào.
+5. Mức sàn của họ (v3, `Rule_Gate_76_DeployChecksFrame`): `shell_floor.json` cạnh luật 76 giữ `latest` (số mới nhất đã phát; app
+   deploy với bản ghim cũ hơn bị cảnh báo một lần) và `floor` (số thấp nhất app còn được deploy, thấp hơn thì chặn). Phát một bản
+   thì ghi `latest`; bản sửa một lỗi nặng của khung (lỗi làm hỏng trang) thì nâng `floor` lên số
+   đó, ghi lý do vào `why` — hỏi người giao việc trước, vì mọi app thấp hơn sẽ bị chặn ở lần deploy tới. Rồi ráp store và sync để các app mang
+   file mới.
 
 ## 5. Lỗi một app báo
 
@@ -75,6 +80,8 @@ lang: vi
 
 - Phép kiểm ranh giới của repo (§2) chạy trong build và build mock.
 - Phép kiểm trình duyệt của kiểu (`Skill_App_SneatGlass` §6) chạy trên trang của repo quản hệ và trên trang trống ở §4 bước 3.
+- Bảng app của repo quản hệ ghi cho mỗi app các cổng máy mà phép kiểm lúc deploy chiếm (`check_ports`, v4), cổng kiểm của nó
+  báo đỏ khi một cổng thuộc hai app; app mới nhận cổng ở đó trước lần deploy đầu (`Skill_App_ShellUse` §6).
 - `zemory conform` chỉ nhận `frontend/shell/` ở repo ráp từ `Struc_Repo_SystemManager` (`Frontend_173_Shell`).
 - Giữ các số đã phát, sổ số app đang ghim và việc nhắn các app do chủ repo xét.
 
