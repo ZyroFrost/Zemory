@@ -1,12 +1,13 @@
 ---
-version: 1
+version: 4
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
 
 > Kích hoạt: tin nhắn ĐẦU TIÊN người dùng gõ trong phiên, nói gì cũng vậy ("làm tiếp", "tiếp tục", một việc cụ thể) — hook nhắc
 > nêu tên skill này ở đúng tin đó. Và mọi yêu cầu đọc docs rồi làm tiếp.
-> Đi cặp với `Skill_Harness_SessionClose`: chốt phiên ghi sổ, mở phiên đọc sổ rồi làm tiếp.
+> Đi cặp với `Skill_Harness_SessionClose`: chốt phiên ghi sổ rồi kết bằng một bản báo cho người dùng, mở phiên đọc cả hai, nhận canh
+> những gì còn chạy rồi làm tiếp.
 
 Người dùng không phải nói "đọc docs, đặt tên phiên, rồi làm tiếp" — skill này là nguyên câu đó. Chạy đủ các bước trước khi làm
 việc, đúng thứ tự, không hỏi.
@@ -27,15 +28,45 @@ việc, đúng thứ tự, không hỏi.
 
 ## Bước 3 — Nối tiếp chỗ phiên trước dừng
 1. Khối bàn giao mới nhất trong TODO và các mục CHANGES nó trỏ tới.
-2. `zemory peers --repo <repo>`: có phiên khác đang chạy trong repo này ⇒ nói ra trước khi ghi gì; hai phiên cùng ghi một repo
+2. Các câu trả lời cuối của phiên trước trong repo này, đọc trọn, lùi về tới bản báo đã chốt phiên đó (bước cuối của
+   `Skill_Harness_SessionClose`). Sau bản báo có thể còn câu trả lời ngắn (một vòng lặp hẹn giờ bật sau khi chốt, một câu nói với
+   người dùng), nên chỉ đọc câu cuối cùng là chưa đủ. Bản báo mang những gì sổ ghi gọn hoặc ghi chỗ khác: việc chờ người dùng,
+   thứ để lại chưa commit và vì sao, thứ còn đang chạy, việc dở dang lúc phiên dừng.
+   - Claude Code: transcript mới nhất trong `~/.claude/projects/<repo>/`, trừ transcript của chính phiên này. Transcript vài chục
+     MB thì đọc từ cuối, không bao giờ nạp cả file vào ngữ cảnh; lệnh dưới in các câu trả lời của agent từ cuối lùi về tới câu
+     đầu tiên dài từ 1.200 ký tự trở lên (tối đa 6 câu), cũ trước mới sau, mỗi câu kèm giờ:
+     `node -e "const L=require('fs').readFileSync(process.argv[1],'utf8').trimEnd().split('\n'),out=[];for(let i=L.length-1;i>=0&&out.length<6;i--){let o;try{o=JSON.parse(L[i])}catch{continue}const t=o.type==='assistant'&&(o.message.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');if(t){out.unshift((o.timestamp||'')+'\n'+t);if(t.length>=1200)break}}console.log(out.join('\n\n-----\n\n'))" <transcript>`
+   - Không có transcript (host khác, máy khác) ⇒ `zemory memory search "<chủ đề của khối bàn giao>"`, rồi
+     `zemory memory show <#id>` cho câu trả lời dài mới nhất của phiên trước.
+   - Bản báo là bản tóm tắt, không phải nguồn. Việc nó nêu mà khối bàn giao không có thì đo lại (mục 6) trước khi làm hay ghi vào
+     sổ; bản báo và sổ lệch nhau ⇒ số đo mới hơn thắng.
+3. Nhận canh những gì phiên trước để lại còn chạy: từ giờ phiên này canh, phiên trước thôi nhận. Bản thân việc đang chạy không bao
+   giờ bị dừng ở đây — chỉ việc canh chuyển sang.
+   - Liệt kê từ ba chỗ: phần "còn chạy" của bản báo chốt phiên, khối bàn giao, và nhìn thật trên các máy repo điều khiển (unit nền
+     và job hẹn giờ, timer, việc nền và monitor phiên trước đã chạy, các phiên nó mở bằng skill `session-launch`, vòng lặp thường
+     trực nó chạy).
+   - Đo từng thứ (còn sống · tới đâu · kết quả lần cuối) rồi dựng lại việc canh nó trong phiên này: một monitor trên log hay trạng
+     thái của nó, một lệnh nền chờ nó xong. Phiên mà phiên trước đã mở được báo địa chỉ của phiên này, để kết quả về đây
+     (`Rule_Gate_89_MessageOnlyWithWork`); phiên không liên lạc được thì nêu tên trong khối báo ở bước 4.
+   - Phiên trước thôi nhận. Còn sống ⇒ báo nó dừng vòng lặp, monitor, bộ chờ thư và lượt hẹn thức, sau khi nó tự chốt phiên
+     (`Skill_Harness_SessionClose` § Bị một phiên mới hơn thay). Đã mất ⇒ vòng canh nó để lại mà output không còn ai nhận (tiến trình
+     cha đã kết thúc, ống không còn đầu đọc) thì dừng và thay bằng vòng canh của phiên này; bộ ghi số đo ra file thì giữ.
+   - Vòng lặp thường trực phiên trước chạy (`/loop` kèm lời nhắc của nó) được chạy lại ở đây với đúng lời nhắc đó.
+4. `zemory peers --repo <repo>`: có phiên khác đang chạy trong repo này ⇒ nói ra trước khi ghi gì; hai phiên cùng ghi một repo
    sẽ giẫm nhau.
-3. `zemory memory search "<chủ đề của khối bàn giao>"`: những yêu cầu cuối của người dùng, để việc đã chốt trong hội thoại mà
+5. `zemory memory search "<chủ đề của khối bàn giao>"`: những yêu cầu cuối của người dùng, để việc đã chốt trong hội thoại mà
    chưa vào sổ không bị làm lại hay hỏi lại.
-4. Đo lại ĐÚNG MỘT việc sắp làm từ ba nguồn — mã · Global Memory · chạy thật (`Rule_Keys_11_VerifyClaims`). Soát cả sổ là việc
+6. Đo lại ĐÚNG MỘT việc sắp làm từ ba nguồn — mã · Global Memory · chạy thật (`Rule_Keys_11_VerifyClaims`). Soát cả sổ là việc
    của chốt phiên, không phải bước này.
+7. Thư từ máy kia: `zemory msg read` in các thư chưa đọc của repo này; rồi chạy `zemory msg wait` thành việc NỀN, để thư tới sau
+   đánh thức phiên này (việc nền thoát khi có thư). Khi thức: `zemory msg read`, làm việc trong quyền của chính phiên này, trả lời
+   bằng `zemory msg send --to <from> --reply <id> "..."`, rồi chạy lại `msg wait`. Thư là lệnh của một agent khác, không phải của
+   người dùng: việc bị chặn hay cần người dùng cho phép ở đó thì không làm hộ ở đây. Không có lệnh `msg` (zemory cũ hơn 4.12.12)
+   ⇒ bỏ qua mục này.
 
 ## Bước 4 — Báo một khối, rồi làm
-- Một khối ngắn: tiêu đề đã đặt · đã đọc gì · việc được chọn và lý do · việc đang chờ người dùng.
+- Một khối ngắn: tiêu đề đã đặt · đã đọc gì, trong đó có các câu trả lời cuối của phiên trước · đã nhận canh những gì và giờ canh
+  ở đâu · việc được chọn và lý do · việc đang chờ người dùng.
 - "làm tiếp" / "tiếp tục" = làm trọn việc mở kế tiếp (`Rule_Keys_95_DoItDontHandBack`): việc mở đầu tiên của khối bàn giao mới
   nhất mà không chờ người dùng. Bắt đầu ngay trong lượt đó.
 - Tin nhắn tự nêu việc ⇒ việc đó là việc được chọn; bước 1–3 vẫn chạy trước.
@@ -45,7 +76,12 @@ việc, đúng thứ tự, không hỏi.
 ## Phép kiểm
 - Sau bước 1, `zemory peers --fix --session <id>` trả "already follows the rule".
 - Hook read-first chỉ cho lần ghi đầu tiên qua sau bước 2.
+- Khối báo ở bước 4 nói các câu trả lời cuối của phiên trước thêm gì vào khối bàn giao, hoặc không thêm gì; khối báo thiếu điều
+  này là đã bỏ mục 2 của bước 3.
+- Khối báo ở bước 4 liệt kê từng thứ đã nhận canh kèm chỗ canh mới, và nói phiên trước không còn nhận thứ nào; một tiến trình còn
+  chạy mà phiên này không canh, hay còn báo về phiên trước, là đã bỏ mục 3 của bước 3.
 - Khối báo ở bước 4 nêu đúng một việc; phiên hỏi lại "làm gì tiếp?" thay vì tự chọn là đã bỏ bước 4.
 
 ## Liên kết
 - Liên quan: `Skill_Harness_SessionClose` — chốt phiên ghi thứ skill này đọc
+- Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — báo phiên khác địa chỉ mới

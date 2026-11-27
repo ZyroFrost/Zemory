@@ -13,6 +13,31 @@
 
 /** Rules on the page as it stands (no dialog needed). */
 export const RULES = [
+  // (v102, the requester 27/11 through the system-manager repo: a row of a log table drew its figures bigger than its words -
+  // "setting phải luôn đồng nhất số phải luôn bằng nhau") one row, one size: the person's size scales the whole table, never
+  // the figures alone
+  {
+    id: 'row-one-size',
+    rule: 'every cell of a table row is drawn at one font size, words and figures alike: no cell, and no figure (data-rp-num) inside a cell, bigger or smaller than the others of its row - a size setting scales the whole table',
+    check: `(() => {
+      const px = e => parseFloat(getComputedStyle(e).fontSize);
+      for (const table of document.querySelectorAll('#page table')) {
+        if (!table.getClientRects().length || !table.tBodies.length) continue;
+        const rows = [...table.tBodies[0].rows].filter(r => r.getClientRects().length).slice(0, 20);
+        for (const row of rows) {
+          const cells = [...row.cells].filter(c => c.getClientRects().length && (c.textContent || '').trim());
+          if (cells.length < 2) continue;
+          const size = px(cells[0]);
+          const odd = cells.find(c => Math.abs(px(c) - size) > .5);
+          if (odd) return 'a row draws its cells at two sizes: ' + size + 'px and ' + px(odd) + 'px (' + (odd.textContent || '').trim().slice(0, 24) + ')';
+          for (const c of cells) for (const n of c.querySelectorAll('[data-rp-num]')) {
+            if (Math.abs(px(n) - px(c)) > .5) return 'a figure is drawn at another size than its row: ' + px(n) + 'px in a ' + px(c) + 'px row (' + (n.textContent || '').trim().slice(0, 24) + ')';
+          }
+        }
+      }
+      return true;
+    })()`,
+  },
   {
     id: 'toolbar',
     rule: 'every page card carries one toolbar of one design: filter box · filter button · view switch (same height, radius, fill), the chosen view lit, the box text clear of its icon; a page of one view only (every report) shows no switch at all (user 06/11)',
@@ -2325,7 +2350,9 @@ export const PROBES = [
       }
       const box = document.querySelector('#page-search input, .page-toolbar .page-search input');
       const rows = () => [...document.querySelectorAll('#page table tbody tr, #page .view-grid tbody tr')].filter(r => shown(r) && !r.querySelector('[data-empty], .empty-state')).length;
-      const items = () => [...document.querySelectorAll('#page [data-rp-item], #page [data-rp-mark]')].filter(shown).length;
+      // (v101, the system-manager repo 27/11: the Apps page in its grid view holds cards, not rows, and its filter box read as over
+      // nothing) the cards of a list drawn as a grid are items too, marked data-item by the page
+      const items = () => [...document.querySelectorAll('#page [data-rp-item], #page [data-rp-mark], #page [data-item]')].filter(shown).length;
       if (shown(box) && !box.disabled && !box.readOnly) {
         const n0 = rows(), m0 = items();
         // (Reconcile 15/11: the invoices of a day with none yet) a page that honestly has nothing today wears the empty template
@@ -2562,7 +2589,10 @@ export const PROBES = [
         const footCell = table.tFoot && table.tFoot.querySelector('td, th');
         const pinned = footCell && [footCell, footCell.parentElement, table.tFoot].some(e => getComputedStyle(e).position === 'sticky');
         const foot = pinned ? footCell.getBoundingClientRect().top : Infinity;   // the pinned cell, drawn where it sticks
-        const bottom = Math.min(innerHeight, scroller.getBoundingClientRect().bottom, frame ? frame.bottom : innerHeight, foot);
+        // (v100, Audit 27/11 through the system-manager repo: at 844 x 340 the page body was the table's scrolling frame too, and its
+        // sideways scroll bar, 12 px, was counted as rows not drawn) the page body's bottom is its inner one, its scroll bar left out
+        const inner = (bx => bx.top + scroller.clientTop + scroller.clientHeight)(scroller.getBoundingClientRect());
+        const bottom = Math.min(innerHeight, inner, frame ? frame.bottom : innerHeight, foot);
         let bad = 0, checked = 0;
         for (const row of table.tBodies[0].rows) {
           const r = row.getBoundingClientRect();
