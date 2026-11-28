@@ -2016,13 +2016,25 @@ export const RULES = [
           }
           clips.set(el, c); return c;
         };
-        const take = (rc, el, clip = {left: -Infinity, right: Infinity}) => {
-          if (rc.width <= 0 || rc.height <= 0) return;
-          if ((rc.top < cut.top - 1 || rc.bottom > cut.bottom + 1) && rc.height <= cut.bottom - cut.top) return;
-          const L = Math.max(rc.left, cut.left, clip.left), R = Math.min(rc.right, cut.right, clip.right);
-          if (R <= L) return;
-          if (L < l) { l = L; who = name(el); lel = el; }
-          if (R > r) { r = R; rwho = name(el); }
+        // (Automation 28/11, D4 1366 x 640: a row's icon ended 2 px past the window's foot, its name was whole) a thing counts
+        // only whole in view, and a thing cut by the view's top or foot takes its whole row out with it: the view is narrowed to
+        // stop short of it, so the row is never read by the half of it that happens to be whole
+        const seen = [];
+        const take = (rc, el, clip = {left: -Infinity, right: Infinity}) => { if (rc.width > 0 && rc.height > 0) seen.push([rc, el, clip]); };
+        const settle = () => {
+          let top = cut.top, foot = cut.bottom;
+          for (const [rc] of seen) {
+            if (rc.height > cut.bottom - cut.top) continue;
+            if (rc.top < cut.top - 1 && rc.bottom > cut.top) top = Math.max(top, rc.bottom);
+            if (rc.bottom > cut.bottom + 1 && rc.top < cut.bottom) foot = Math.min(foot, rc.top);
+          }
+          for (const [rc, el, clip] of seen) {
+            if ((rc.top < top - 1 || rc.bottom > foot + 1) && rc.height <= cut.bottom - cut.top) continue;
+            const L = Math.max(rc.left, cut.left, clip.left), R = Math.min(rc.right, cut.right, clip.right);
+            if (R <= L) continue;
+            if (L < l) { l = L; who = name(el); lel = el; }
+            if (R > r) { r = R; rwho = name(el); }
+          }
         };
         const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -2036,6 +2048,7 @@ export const RULES = [
           for (const rc of rg.getClientRects()) take(rc, p, clipOf(p));
         }
         for (const el of root.querySelectorAll(LEAF)) if (isLeaf(el) && shown(el) && !under(el, root) && !el.closest('.visually-hidden')) take(el.getBoundingClientRect(), el);
+        settle();
         return {l, r, who, rwho, lel};
       };
       const scrollsX = x => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(x).overflowX);
