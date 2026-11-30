@@ -125,7 +125,7 @@
     {
       "note": "the system manager publishes a frame build above latest in shell_floor.json (v7)",
       "files": {
-        "frontend/shell/package.json": "{\"name\": \"@sasin/shell\", \"version\": \"99.0.0\"}\n",
+        "frontend/shell/package.json": "{\"name\": \"@family/shell\", \"version\": \"99.0.0\"}\n",
         "backend/scripts/deploy_linux.ps1": "node scripts/build-shell.mjs --if-missing\n"
       },
       "tool_name": "PowerShell",
@@ -220,7 +220,7 @@
     {
       "note": "the system manager publishes a frame build already written as latest (v7)",
       "files": {
-        "frontend/shell/package.json": "{\"name\": \"@sasin/shell\", \"version\": \"1.0.0\"}\n",
+        "frontend/shell/package.json": "{\"name\": \"@family/shell\", \"version\": \"1.0.0\"}\n",
         "backend/scripts/deploy_linux.ps1": "node scripts/build-shell.mjs --if-missing\n"
       },
       "tool_name": "PowerShell",
