@@ -63,7 +63,7 @@ export interface ConformReport {
 const SAMPLE_CAP = 6;
 
 // Through the pass's text cache: the control-char scan read again every file ownTextFiles had just read (measured 30/11 on
-// _SasinONE: 20 s of a 76 s conform).
+// an app repo: 20 s of a 76 s conform).
 function read(root: string, rel: string): string | null {
   return readText(join(root, rel));
 }

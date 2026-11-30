@@ -448,7 +448,7 @@ export function ownTextFiles(root: string): [string, string][] {
         if (r === archiveRel || r === skillsRel || r === `${agentRel}/.harness-state`) continue;
         // a Power BI report's layout (`<name>.Report/`: visual.json · page.json · bookmarks) is written whole by Power BI Desktop
         // on every save, not by the repo; its model (`<name>.SemanticModel/`: .tmdl · M · DAX) is still read. Measured 30/11 on
-        // Dept_OPS: 10,084 of the 10,910 files read, 0 findings from them (user: "mấy file mẫu thì ko cần kiểm lại quài")
+        // a department repo: 10,084 of the 10,910 files read, 0 findings from them
         if (e.name.endsWith(".Report")) continue;
         walk(p);
         continue;

@@ -15,7 +15,7 @@ export interface DirEntry {
 
 /**
  * A build output named after `dist` (`dist-shell`, `dist_electron`, `dist.old`): what a build writes, not the repo's text or
- * source. The walks skip `dist` by its exact name; measured 30/11: `_SasinONE/frontend/dist-shell` (10,107 files, 178 MB of
+ * source. The walks skip `dist` by its exact name; measured 30/11: an app repo's `frontend/dist-shell` (10,107 files, 178 MB of
  * kept shell builds) was read whole by every conform, 46 s of 76 s.
  */
 export function isDistVariant(name: string): boolean {
