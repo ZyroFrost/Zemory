@@ -13,6 +13,15 @@ export interface DirEntry {
   isDir: boolean;
 }
 
+/**
+ * A build output named after `dist` (`dist-shell`, `dist_electron`, `dist.old`): what a build writes, not the repo's text or
+ * source. The walks skip `dist` by its exact name; measured 30/11: `_SasinONE/frontend/dist-shell` (10,107 files, 178 MB of
+ * kept shell builds) was read whole by every conform, 46 s of 76 s.
+ */
+export function isDistVariant(name: string): boolean {
+  return /^dist[-_.]/i.test(name);
+}
+
 /** The entries of `dir` with their kind; null when the folder cannot be read. */
 export function listDir(dir: string): DirEntry[] | null {
   let ents: Dirent[];

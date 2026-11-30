@@ -10,6 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, relative, resolve } from "node:path";
+import { isDistVariant } from "../util/list-dir.js";
 import { archiveDirOf, harnessPathsAt, readMarker } from "../core/config.js";
 import { findRegionRepo, repoRole } from "./region-links.js";
 import { isStandardSource } from "./standard.js";
@@ -443,7 +444,7 @@ export function ownTextFiles(root: string): [string, string][] {
       const p = join(d, e.name);
       const r = rel(root, p);
       if (e.isDirectory()) {
-        if (SCAN_SKIP_DIRS.has(e.name) || e.name.startsWith(".") && e.name !== ".claude") continue;
+        if (SCAN_SKIP_DIRS.has(e.name) || isDistVariant(e.name) || e.name.startsWith(".") && e.name !== ".claude") continue;
         if (r === archiveRel || r === skillsRel || r === `${agentRel}/.harness-state`) continue;
         walk(p);
         continue;
