@@ -5,7 +5,7 @@ name: verify-claims
 version: 13
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims @v13 #2279f494e44a
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims @v13 #5192cdacf4d4
 ---
 # Rule_Keys_11_VerifyClaims — Not verified is not a fact
 

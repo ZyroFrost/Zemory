@@ -188,7 +188,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 27 |
 | 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.md` | 76 |
 | 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.vi.md` | 63 |
-| 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/gate.json` | 43 |
+| 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/gate.json` | 47 |
 | 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.md` | 34 |
 | 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.vi.md` | 25 |
 | 156 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/gate.json` | 19 |
