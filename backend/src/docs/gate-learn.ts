@@ -174,12 +174,12 @@ export function learnGate(o: LearnOptions): LearnResult {
   if (o.noCommit) return { ok: true, part: label, lines };
   let commit = "";
   try {
-    const status = execFileSync("git", ["-C", root, "status", "--porcelain", "--", "docs_template"], { encoding: "utf8" });
+    const status = execFileSync("git", ["-C", root, "status", "--porcelain", "--", "docs_template"], { encoding: "utf8", windowsHide: true });
     const leafOf = (l: string): string => l.slice(3).trim().replace(/^"|"$/g, "");
     const paths = status.split(/\r?\n/).filter(Boolean).map(leafOf).filter((p) => p === rel || p.includes(`/${label}/`) || /\/BOOTSTRAP\.md$/.test(p));
     const msg = `${label}: door learned a missed ${o.act ? "call" : "request"} (zemory gates learn)\n\n- ${lines.join("\n- ")}\n`;
-    execFileSync("git", ["-C", root, "commit", "-q", "--only", "-m", msg, "--", ...paths], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    commit = execFileSync("git", ["-C", root, "log", "-1", "--format=%h"], { encoding: "utf8" }).trim();
+    execFileSync("git", ["-C", root, "commit", "-q", "--only", "-m", msg, "--", ...paths], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+    commit = execFileSync("git", ["-C", root, "log", "-1", "--format=%h"], { encoding: "utf8", windowsHide: true }).trim();
     lines.push(`committed ${commit} (${paths.length} file(s)); every repo takes it with its next \`zemory sync\``);
   } catch (e) {
     lines.push(`not committed: ${(e as Error).message.split("\n")[0]} - commit ${rel} and the set copies with --only`);

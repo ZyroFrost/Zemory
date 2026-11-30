@@ -51,7 +51,12 @@ const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : x == null ?
 
 /** The probe's JSON with control characters made spaces: a command line in the console's code page carried `§` as 0x15 and
  *  broke JSON.parse (30/11, a session's first message), so the probe saw no session at all. */
-export const jsonOf = (out: string): string => out.trim().replace(/[\u0000-\u001f]/g, " ") || "{}";
+export const jsonOf = (out: string): string => {
+  let s = "";
+  // by character code, not a regex range: the lint forbids control characters in a pattern
+  for (const ch of out.trim()) s += ch.charCodeAt(0) < 32 ? " " : ch;
+  return s || "{}";
+};
 
 /** Run the probe. `self`: whose ancestors to list (default this process). null off Windows or on any failure. */
 export function probeClaude(opts: { self?: number; pipes?: boolean; timeoutMs?: number } = {}): ClaudeProbe | null {

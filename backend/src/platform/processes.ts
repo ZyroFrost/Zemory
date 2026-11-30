@@ -127,7 +127,7 @@ export const APP_PROCESSES: AppProcess[] = [
     spawnedBy: "platform/claude-probe.ts (`zemory peers`) · docs/session-latch-src.ts (guard, a command that opens a Claude session)",
     lifetime: "oneshot",
     hidden: true,
-    note: "Lists claude.exe processes, the caller's ancestors and the messaging pipe each serves (4.20.0): finds a session Claude Code has not listed yet. Runs only when an unlisted session key exists, or for a launch command; exits in ~2 s (execFileSync, no spawn( site).",
+    note: "Lists claude.exe processes, the caller's ancestors and the messaging pipe each serves (4.20.0): finds a session Claude Code has not listed yet. Runs only when an unlisted session key exists, or for a launch command; a hidden one-shot child that exits in about 2 s.",
   },
 ];
 
