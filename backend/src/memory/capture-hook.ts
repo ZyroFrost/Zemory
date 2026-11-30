@@ -801,9 +801,11 @@ export function endOfTurnVerdict(payload: any): string {
     const vocab = rules.some((p) => p.key === "Rule_27");
     // rule 100: given work is never moved to a later time on the agent's own - every repo whose set carries it
     const defer = rules.some((p) => p.key === "Rule_100");
-    if (!evidence && !vocab && !defer) return "";
+    // rule 73 (every law has a gate): a reply admitting a broken law or a skipped skill points at `zemory gates learn`
+    const learn = rules.some((p) => p.key === "Rule_73");
+    if (!evidence && !vocab && !defer && !learn) return "";
     const own = (readMarker(here)?.data as { repoGates?: unknown } | undefined)?.repoGates;
-    return stopDecision(payload, Array.isArray(own) ? own.filter((x): x is string => typeof x === "string") : [], { evidence, vocab, defer });
+    return stopDecision(payload, Array.isArray(own) ? own.filter((x): x is string => typeof x === "string") : [], { evidence, vocab, defer, learn });
   } catch {
     return "";
   }
