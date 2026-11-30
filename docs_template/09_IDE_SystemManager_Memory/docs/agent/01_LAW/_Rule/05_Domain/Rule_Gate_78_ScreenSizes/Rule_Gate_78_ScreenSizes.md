@@ -1,18 +1,18 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 3
+version: 4
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v3 #806cee4ef458
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v4 #f626fc167c86
 ---
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 
 ## What
 The apps of a system share one list of screens (skill app-screens, `scripts/screens.mjs`): 15 screens from a 21:9 monitor to a
 phone on its side, each with its size, its ratio and the page area a browser leaves. A page is laid out for every screen of the
-list by one rule - the 1920 × 1080 canvas zoomed to the window, the phone layer at 768 px or less, one column for a full-screen
+list by one rule - the 1920 × 1080 canvas zoomed to the window, the phone layer at 768 px wide or less or 500 px tall or less (v4), one column for a full-screen
 scene on a tall or small window - and a browser check measures the 7 required screens of the list. A check never measures a
 list of sizes of its own: such lists drift from app to app, and the screen nobody listed is the one that breaks.
 

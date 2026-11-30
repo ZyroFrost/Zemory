@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Screens
 name: app-screens
-version: 1
+version: 2
 type: process
 checked: [Skill_App_Base, Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report]
 installs: [scripts/screens.mjs]
 description: The screens every app of a system is built for and checked on - one list of 15 screens (monitors, laptops, tablets, phones) with their size, ratio and the page area a browser leaves, the rule that picks the layout from the window (the 1920 x 1080 canvas zoomed to it, the phone layer, one column for a full-screen scene), and the 7 screens every browser check measures. Use when building or checking a page for screen sizes, a scale to the window, a phone or tablet layout, a full-screen page, or the page size of a browser check. Vietnamese triggers - "tỉ lệ màn hình", "cỡ màn hình", "kích thước màn hình", "tự scale", "co giãn theo màn", "màn dọc", "màn siêu rộng", "responsive".
-from: _Store/03_SKILLS/Skill_App_Screens @v1 #241d3c2089bf
+from: _Store/03_SKILLS/Skill_App_Screens @v2 #e5fa00d9cea3
 ---
 
 # app-screens — one list of screens for every app
@@ -44,7 +44,9 @@ from: _Store/03_SKILLS/Skill_App_Screens @v1 #241d3c2089bf
 ## 2. The layout a window gets
 
 **An app page inside the frame** (`layoutOf(w, h)`):
-- 768 px wide or less ⇒ the phone layer: no zoom, touch sizes, full-screen dialogs (skill app-base, the phone section).
+- 768 px wide or less, or 500 px tall or less ⇒ the phone layer: no zoom, touch sizes, full-screen dialogs (skill app-base, the
+  phone section); one column and the page scrolls. A phone on its side (P4, 844 × 340) is a phone: on the canvas its text falls
+  under 12 px and a list cannot be one screen and ten rows at once (v2, the user 30/11, CRM · Infrastructure · Dashboard at P4).
 - Wider ⇒ the page is drawn on the 1920 × 1080 canvas and zoomed to the window: zoom = min(w / 1920, h / 1080), kept between
   0.7 and 1. The canvas takes the rest of the window (w / zoom × h / zoom): a wide or tall window gives more room, the page is
   never stretched.

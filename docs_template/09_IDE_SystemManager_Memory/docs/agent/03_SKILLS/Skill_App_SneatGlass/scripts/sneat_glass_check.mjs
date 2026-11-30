@@ -88,7 +88,8 @@ export const RULES = [
     id: 'frame',
     rule: 'from a tablet up the window does not scroll: the page column scrolls under the glass top bar (nothing above it), a page card scrolls inside with its toolbar and header row pinned',
     check: `(() => {
-      if (innerWidth < 768) return true;
+      // (v104, the user 30/11) a window 500 px tall or less is laid out as a phone (skill app-screens layoutOf): the page scrolls
+      if (innerWidth < 768 || innerHeight <= 500) return true;
       const page = document.scrollingElement;
       if (page.scrollHeight > innerHeight + 1) return 'the window scrolls (' + page.scrollHeight + ' > ' + innerHeight + ')';
       const bar = document.querySelector('#layout-navbar'), col = document.querySelector('.layout-page');
@@ -2526,8 +2527,8 @@ export const PROBES = [
     id: 'list-one-screen',
     rule: 'a table longer than the screen scrolls inside a box at most one screen tall (the room under the top bar, --table-room): the body of a page card that fills the frame, or a box of its own - on a page card and on every card of a board alike (v68) - never the page column scrolling a long list, never a box as tall as the whole list; its header row and its foot (the total row) both stay in sight in that box - read once the page has drawn its tables, however long it takes (up to 40 s)',
     check: `(async () => {
-      // a phone scrolls the window and shows a list's rows as cards
-      if (innerWidth < 768) return true;
+      // a phone scrolls the window and shows a list's rows as cards; (v104, the user 30/11) so does a window 500 px tall or less
+      if (innerWidth < 768 || innerHeight <= 500) return true;
       const wait = ms => new Promise(r => setTimeout(r, ms));
       // (v68, Reconcile 13/11: a journal draws in 25 s and the probe, calm after 8 s, passed on an empty page) busy also while the
       // page says it is loading, and calm only once nothing in the page has changed for 2 s - up to 40 s

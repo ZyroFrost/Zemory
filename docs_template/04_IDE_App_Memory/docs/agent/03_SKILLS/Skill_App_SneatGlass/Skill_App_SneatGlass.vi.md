@@ -1,5 +1,5 @@
 ---
-version: 103
+version: 104
 lang: vi
 ---
 
@@ -168,7 +168,8 @@ lang: vi
   hộp riêng (một panel, một nhật ký); không bao giờ để cột trang cuộn cả danh sách, không bao giờ có hộp cao bằng cả danh sách.
   Khung tự lo việc này: trong thẻ lấp khung, mỗi hộp riêng chứa bảng là một cửa sổ danh sách cao tối đa bằng phần thân thẻ đang
   hiện (`.list-window`, `--card-room`); trang không lấp khung thì dùng cửa sổ bảng (1.13.1) - app không tự viết giới hạn riêng.
-  Đọc sau khi trang đã vẽ xong các bảng. [list-one-screen]
+  Đọc sau khi trang đã vẽ xong các bảng. Cửa sổ cao 500 px trở xuống là điện thoại (skill app-screens §2): trang cuộn, luật này
+  và luật khung không cuộn bỏ qua nó (v104, user 30/11). [list-one-screen]
 - **Cả app co giãn theo cửa sổ từ một khuôn thiết kế** (v50): đã đăng nhập, trang vẽ trên 1920 x 1080 rồi zoom = min(rộng/1920, cao/1080), không quá 1, không dưới
   0,7, nên kéo cửa sổ không làm bố cục xô lệch; điện thoại (768 px trở xuống) không co. Mỗi người tắt được ở Cài đặt › Bố cục
   (Tỉ lệ theo màn hình: tự co giãn | 100%). Dưới zoom, chiều cao/rộng cửa sổ lấy từ --app-h / --app-w của khung (không dùng
