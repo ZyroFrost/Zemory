@@ -10,6 +10,10 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "cập nhập docs cho tính năng mới"
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "mở từng phiên rồi giao việc tụi nó đi, rồi m kiểm lại, kiu tụi nó docs phiên rồi mới tắt phiên"
     }
   ],
   "pass": [

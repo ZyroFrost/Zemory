@@ -125,7 +125,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 87 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage/gate.json` | 291 |
 | 88 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange/Rule_Gate_34_DocsFollowChange.md` | 40 |
 | 89 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange/Rule_Gate_34_DocsFollowChange.vi.md` | 29 |
-| 90 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange/gate.json` | 21 |
+| 90 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange/gate.json` | 25 |
 | 91 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_35_OneHome/Rule_Gate_35_OneHome.md` | 50 |
 | 92 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_35_OneHome/Rule_Gate_35_OneHome.vi.md` | 39 |
 | 93 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_35_OneHome/gate.json` | 153 |
