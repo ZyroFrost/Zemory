@@ -195,7 +195,7 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   never a box as tall as its list. The frame gives this itself: in a fill card each box of its own holding a table is a list
   window as tall as the card body on screen at most (`.list-window`, `--card-room`), on a page that does not fill the table
   window (1.13.1) - an app writes no cap of its own. Read once the page has drawn its tables. A window 500 px tall or less is a phone (skill app-screens §2): the page scrolls, the
-  rule and the no-scroll frame rule skip it (v104, the user 30/11). [list-one-screen]
+  rule and the no-scroll frame rule skip it (v104, the requester 30/11). [list-one-screen]
 - **Every stop of the path is a page** (v53): every node of the menu is a page - a leaf the app's page, a branch (a
   department, a group of reports, a group inside it) the list of what it holds, a row the width of the page per part with its
   pages spread across it. The app gives a branch its own list page (`to` of the row, of a `toggle` group); without one the frame

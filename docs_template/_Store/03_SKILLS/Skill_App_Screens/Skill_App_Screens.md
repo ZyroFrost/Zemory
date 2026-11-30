@@ -45,7 +45,7 @@ description: The screens every app of a system is built for and checked on - one
 **An app page inside the frame** (`layoutOf(w, h)`):
 - 768 px wide or less, or 500 px tall or less ⇒ the phone layer: no zoom, touch sizes, full-screen dialogs (skill app-base, the
   phone section); one column and the page scrolls. A phone on its side (P4, 844 × 340) is a phone: on the canvas its text falls
-  under 12 px and a list cannot be one screen and ten rows at once (v2, the user 30/11, CRM · Infrastructure · Dashboard at P4).
+  under 12 px and a list cannot be one screen and ten rows at once (v2, the requester 30/11, CRM · Infrastructure · Dashboard at P4).
 - Wider ⇒ the page is drawn on the 1920 × 1080 canvas and zoomed to the window: zoom = min(w / 1920, h / 1080), kept between
   0.7 and 1. The canvas takes the rest of the window (w / zoom × h / zoom): a wide or tall window gives more room, the page is
   never stretched.

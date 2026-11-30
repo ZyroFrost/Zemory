@@ -39,7 +39,7 @@ lang: vi
 **Trang app trong khung** (`layoutOf(w, h)`):
 - Rộng 768 px trở xuống, hoặc cao 500 px trở xuống ⇒ lớp điện thoại: không co giãn, cỡ chạm, hộp thoại toàn màn (skill app-base,
   phần điện thoại); một cột, trang cuộn. Điện thoại xoay ngang (P4, 844 × 340) là điện thoại: trên khung 1920 × 1080 chữ của nó
-  dưới 12 px, và danh sách không thể vừa một màn mà vẫn hiện mười dòng (v2, user 30/11, CRM · Infrastructure · Dashboard ở P4).
+  dưới 12 px, và danh sách không thể vừa một màn mà vẫn hiện mười dòng (v2, người dùng 30/11, CRM · Infrastructure · Dashboard ở P4).
 - Rộng hơn ⇒ trang vẽ trên khung 1920 × 1080 rồi co theo cửa sổ: zoom = min(w / 1920, h / 1080), giữ trong 0,7 tới 1. Khung
   chiếm phần còn lại của cửa sổ (w / zoom × h / zoom): cửa sổ rộng hay cao thì có thêm chỗ, trang không bị kéo giãn.
 
