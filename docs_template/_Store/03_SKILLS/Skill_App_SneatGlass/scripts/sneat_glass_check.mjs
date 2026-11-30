@@ -76,7 +76,9 @@ export const RULES = [
       // row of a table of two columns or more is the row's name from the data - one fact; words in brackets are its gloss
       // (v77, Dashboard 15/11: a material's name from the DW holds commas - "Thớt nhựa (Màu xanh lá rau củ), 25cm, cái") a cell the
       // app marks data-rp-name is the name of one thing from the data
-      const label = c => c.matches('[data-rp-name]') || c.matches('td') && !c.previousElementSibling && c.parentElement && c.parentElement.children.length >= 2;
+      // (v107, Audit 30/11: a log line kept as the source wrote it, 'upn · tid …', read as a list) a cell the app marks data-rp-log
+      // shows one stored record word for word - parting it would change the evidence
+      const label = c => c.matches('[data-rp-name], [data-rp-log]') || c.matches('td') && !c.previousElementSibling && c.parentElement && c.parentElement.children.length >= 2;
       // (v70, Reconcile 13/11: the tables of a board were never read - a fold row of a branch, its name, count and sum parted
       // by " · " in a td, passed) a table on a board is read as one on a page card
       const cells = [...document.querySelectorAll('.page-card tbody td, .page-board tbody td, .card .card-body li, .card dd')].filter(c => !label(c));
