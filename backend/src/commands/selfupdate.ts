@@ -18,7 +18,7 @@ import { cmpSemver } from "../util/semver.js";
 import { npmInvocation } from "../platform/npm.js";
 import { uiPort } from "../ui.js";
 import { refreshRemoteVersion } from "../update/remote-version.js";
-import { localChangePlan, restoreKept, setAsideClashes } from "../update/local-changes.js";
+import { DIVERGED_STEPS, localChangePlan, mergeDivergedByMerges, restoreKept, setAsideClashes } from "../update/local-changes.js";
 import { createInterface } from "node:readline/promises";
 
 /** Gốc repo của chính công cụ (dist/commands/… → lên hai bậc). */
@@ -83,7 +83,7 @@ function diagnosePull(root: string): string | null {
     return "HISTORY WAS REWRITTEN on origin — this clone no longer shares an ancestor, no pull can bridge it. CLONE AGAIN, then carry this machine's `data/` over to the new copy.";
   }
   if (base.out === remote.out) return "This machine is AHEAD of origin (has unpushed commits) — nothing to pull.";
-  if (base.out !== head.out) return "The branch has DIVERGED (this machine has its own commits origin does not have) — a human must resolve it by hand, this command does not merge for you.";
+  if (base.out !== head.out) return `The branch has DIVERGED (this machine has its own commits origin does not have). By hand: ${DIVERGED_STEPS}`;
   return null;
 }
 
@@ -202,7 +202,21 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
         if (stoppedPid === -1) { stoppedPid = null; process.exitCode = 1; return; }
       }
       process.stdout.write(`  · ${label} … `);
-      const r = run(cmd, a, root, sh);
+      let r = run(cmd, a, root, sh);
+      // a branch that only ever merged origin in (no content commit of its own) takes the update with one more merge; any
+      // other divergence stops with the commands to run (the second machine, 30/11: 4.20.0 had to be merged by hand)
+      let mergeNote = "";
+      if (!r.ok && cmd === "git") {
+        const m = mergeDivergedByMerges(root);
+        if (m.kind === "merged") {
+          r = { ok: true, out: "" };
+          process.stdout.write(`(diverged by ${m.own} merge commit(s) of this machine - merged origin in) `);
+        } else if (m.kind === "conflict") {
+          mergeNote = `Merging origin into this machine's ${m.own} merge commit(s) conflicts - aborted, the tree is as it was. By hand: ${DIVERGED_STEPS}`;
+        } else if (m.kind === "by-hand") {
+          mergeNote = `This machine diverged from origin (${m.why}) - not merged for you. By hand: ${DIVERGED_STEPS}`;
+        }
+      }
       const back = aside && cmd === "git" ? restoreKept(root, aside, !r.ok) : [];
       const backLine = (what: string): void => {
         if (back.length) console.log(`    ${what} ${back.length} file(s): ${back.slice(0, 5).join(" · ")}${back.length > 5 ? " …" : ""}`);
@@ -211,7 +225,7 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
         console.log("FAILED");
         backLine("the pull failed — put back your version of");
         console.log(r.out.split(/\r?\n/).slice(-12).join("\n"));
-        const why = cmd === "git" ? diagnosePull(root) : null;
+        const why = mergeNote || (cmd === "git" ? diagnosePull(root) : null);
         if (why) console.log(`    🔴 ${why}`);
         console.log(`    → stopped at step "${label}". The installed copy is NOT left half-updated if the failure is in pull;`);
         console.log("      if the failure is in build, run `npm run build` again once the cause is fixed.");
