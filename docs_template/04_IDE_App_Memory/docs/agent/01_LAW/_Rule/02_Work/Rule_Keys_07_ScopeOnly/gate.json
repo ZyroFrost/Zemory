@@ -2,7 +2,8 @@
   "prompt": {
     "kind": "Rule_7",
     "re": "\\b(ai (muon|keu|bao|kiu)|tu y|tra lai|nhu cu|nhu ban dau|y nhu|lien quan (gi|deo)|chua (yeu cau|kiu|keu)|ko (co )?(kiu|keu|bao)|khong yeu cau|đừng|chỉ (can|tao|lam|viec|fix)|thôi\\b|truoc di|lam bot|ko can|khong can|xàm|tao lao|hieu sai|quai|đụng|lam gi (vay|quai)|mắc gì|mac gi|ko dc tu|statement_timeout|lock_timeout|idle_(in_transaction_)?session_timeout|transaction_timeout|temp_file_limit|connection limit|gioi han)",
-    "text": "[zemory] Rule_Keys_07_ScopeOnly: Do exactly what was asked; anything beyond it is asked first, never done and reported after. A limit (time · connection · size · quota) on a login, database, job or task the person uses is set only once the person says so."
+    "text": "[zemory] Rule_Keys_07_ScopeOnly: Do exactly what was asked; anything beyond it is asked first, never done and reported after. A limit (time · connection · size · quota) on a login, database, job or task the person uses is set only once the person says so.",
+    "act": "\\balter\\s+(role|user|database|system)\\b[^;]*?(\\bset\\s+(statement_timeout|lock_timeout|idle_\\w*timeout|transaction_timeout|temp_file_limit|default_transaction_read_only)\\b|\\bconnection\\s+limit\\b)|-ExecutionTimeLimit\\b"
   },
   "block": [
     {
@@ -20,6 +21,21 @@
     {
       "note": "the person asks who put a limit on",
       "prompt": "ai cho thêm giới hạn 30 phút vào login vậy"
+    },
+    {
+      "note": "the agent itself sets a time limit on a shared login from a shell heredoc",
+      "tool_name": "Bash",
+      "tool_input": { "command": "ssh dw-server psql -d warehouse <<'SQL'\nALTER ROLE report_reader SET statement_timeout = '30min';\nSQL" }
+    },
+    {
+      "note": "the agent caps the connections of a login",
+      "tool_name": "Bash",
+      "tool_input": { "command": "psql -c \"ALTER ROLE etl_job CONNECTION LIMIT 5\"" }
+    },
+    {
+      "note": "the agent gives a scheduled task a run-time limit",
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 30)" }
     }
   ],
   "pass": [
@@ -30,6 +46,16 @@
     {
       "note": "a plain read of a table",
       "prompt": "SELECT count(*) FROM dbo.\"Fact_Sale\" WHERE \"ShiftDate\" = '2026-11-29';"
+    },
+    {
+      "note": "a plain read of a file",
+      "tool_name": "Bash",
+      "tool_input": { "command": "cat docs/agent/04_TODO.md" }
+    },
+    {
+      "note": "a limit the agent puts on its own one-off query",
+      "tool_name": "Bash",
+      "tool_input": { "command": "psql -c \"SET statement_timeout = '5s'; SELECT count(*) FROM sales\"" }
     }
   ]
 }

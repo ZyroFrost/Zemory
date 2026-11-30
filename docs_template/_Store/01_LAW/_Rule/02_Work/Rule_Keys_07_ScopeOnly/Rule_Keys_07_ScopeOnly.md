@@ -2,7 +2,7 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 12
+version: 13
 kind: judgment
 code: 02_Work
 ---
@@ -57,6 +57,10 @@ for needs a proposal that answers three questions.
 ## Check
 - Keyword reminder: a request that says "only", "don't", "nobody asked" shows this law, and so do the words that set a limit
   (`statement_timeout`, `lock_timeout`, an idle timeout, `CONNECTION LIMIT`, a time limit); the rest is judgment.
+- Action reminder (`gate.json › prompt.act`): the agent's own tool call that sets such a limit — `ALTER ROLE | USER | DATABASE |
+  SYSTEM … SET statement_timeout` (and the other time limits), `CONNECTION LIMIT`, a scheduled task's `-ExecutionTimeLimit`,
+  in a shell command, a heredoc or a file being written — is stopped once per session with this law; the same call retried
+  passes. A `SET` on the agent's own session is not caught.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_08_ClarifyFirst` — ask when the scope is unclear · hỏi khi phạm vi chưa rõ

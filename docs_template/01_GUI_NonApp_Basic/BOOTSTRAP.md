@@ -180,9 +180,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 142 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.md` | 34 |
 | 143 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.vi.md` | 26 |
 | 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/gate.json` | 19 |
-| 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md` | 50 |
-| 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.vi.md` | 36 |
-| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/gate.json` | 19 |
+| 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md` | 68 |
+| 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.vi.md` | 54 |
+| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/gate.json` | 61 |
 | 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 53 |
 | 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 42 |
 | 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 27 |
