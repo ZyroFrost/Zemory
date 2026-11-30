@@ -24,6 +24,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { currentMemoryDir } from "./db.js";
+import { launchedName, launchedRepo, pipeAddress, probeClaude, type ClaudeProbe } from "../platform/claude-probe.js";
 
 export interface PeerSession {
   pid: number;
@@ -415,6 +416,76 @@ export function listPeers(isAlive: (pid: number) => boolean = alive): PeerSessio
     if (dated[0]) dated[0].chosen = true;
   }
   return out.sort((a, b) => a.repo.localeCompare(b.repo) || Number(b.chosen) - Number(a.chosen));
+}
+
+/**
+ * Live sessions Claude Code has not listed in `sessions/<pid>.json`: a `<pid>.<hash>.key` of a running claude.exe with no
+ * `.json` beside it — a session another session opened with `--name` (platform/claude-probe.ts, measured 30/11). Its repo
+ * comes from the launch name (`CRM_Claude_30-11-2026` → the known repo folder `CRM`), its session id from the folder Claude
+ * Code made for it under `projects/<repo dir>/` when it started, its address from the messaging pipe it serves. `status` is
+ * `unregistered`; `name` is the `uds:` address when the pipe was found, else the launch name. The probe runs only when such
+ * a key exists, so the common case costs one directory read.
+ */
+export function unregisteredPeers(
+  roots: string[],
+  isAlive: (pid: number) => boolean = alive,
+  probe: () => ClaudeProbe | null = () => probeClaude({ pipes: true }),
+): PeerSession[] {
+  const home = claudeHome();
+  const sdir = join(home, "sessions");
+  let files: string[];
+  try { files = readdirSync(sdir); } catch { return []; }
+  const pids = [...new Set(files.map((f) => /^(\d+)\.[0-9a-f]+\.key$/i.exec(f)?.[1]).filter((x): x is string => Boolean(x)).map(Number))]
+    .filter((pid) => !files.includes(`${pid}.json`) && isAlive(pid));
+  if (!pids.length) return [];
+  const pr = probe();
+  if (!pr) return [];
+  const pdir = join(home, "projects");
+  let dirs: string[] = [];
+  try { dirs = readdirSync(pdir); } catch { /* no projects folder */ }
+  const out: PeerSession[] = [];
+  for (const pid of pids) {
+    // a key whose pid now belongs to another program (Windows reuses pids) is not a session
+    const proc = pr.procs.find((p) => p.pid === pid);
+    if (!proc) continue;
+    const launched = launchedName(proc.cmd);
+    const repoName = launchedRepo(launched);
+    const root = repoName ? roots.find((r) => folderName(r).toLowerCase() === repoName.toLowerCase()) : undefined;
+    const startMs = Date.parse(proc.start) || 0;
+    let sessionId = "";
+    if (root) {
+      const want = projectDirName(root);
+      for (const d of dirs.filter((x) => x.toLowerCase() === want)) {
+        let best = Infinity;
+        for (const e of readdirSync(join(pdir, d), { withFileTypes: true })) {
+          if (!e.isDirectory() || !/^[0-9a-f-]{36}$/i.test(e.name)) continue;
+          const st = statSync(join(pdir, d, e.name));
+          const born = st.birthtimeMs || st.mtimeMs;
+          const gap = Math.abs(born - startMs);
+          if (gap < best && gap < 10 * 60_000) { best = gap; sessionId = e.name; }
+        }
+      }
+    }
+    const pipe = pr.pipes.find((x) => x.pid === pid)?.pipe;
+    const title = launched;
+    out.push({
+      pid,
+      sessionId,
+      cwd: root ?? "",
+      repo: root ? folderName(root) : (repoName ?? "?"),
+      name: pipe ? pipeAddress(pipe) : (launched ?? `pid ${pid}`),
+      nameSource: "launch",
+      status: "unregistered",
+      title,
+      titleDate: titleDate(title),
+      standard: Boolean(title) && titleProblem(title, root ? folderName(root) : (repoName ?? ""), null) === null,
+      problem: title ? titleProblem(title, root ? folderName(root) : (repoName ?? ""), null) : null,
+      startDay: null,
+      lastActive: startMs,
+      chosen: false,
+    });
+  }
+  return out;
 }
 
 /** Does the file contain any of the needles? Read in 4 MB chunks with an overlap, so a transcript of hundreds of MB is

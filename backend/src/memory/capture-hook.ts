@@ -171,14 +171,19 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>): st
   const gates = promptGatesAt(cwd);
   // a self-trained model (plan/38 §8) answers the doors it was switched on for, in ~0.2 ms here; none switched on ⇒ empty
   const said = verdicts ?? modelVerdicts(prompt, gates);
+  // A door that opens on the person's complaint opened late: the call or request it should have caught came before. The
+  // agent finds that case in its own recent turns and the door learns it on HS in one step (plan/38 §9). Only the person's
+  // own words: a message from another session quotes a miss that happened there, not in this session's turns.
+  const complaint = !/^\s*<cross-session-message\b/i.test(prompt) && promptMatches(COMPLAINT, prompt);
+  const late: string[] = [];
   for (const g of gates) {
     // the model's verdict where it has one, else the matching the keyword table was measured with (plan/28 §0o)
     const fire = g.part && said.has(g.part) ? said.get(g.part)! : promptMatches(g.re, prompt);
     if (fire && once(g.kind)) out.push(g.text);
-    // A door that opens on the person's complaint opened late: the call or request it should have caught came before.
-    // The agent finds that case in its own recent turns and the door learns it on HS in one step (plan/38 §9).
-    if (fire && promptMatches(COMPLAINT, prompt) && once(`learn-${g.kind}`)) out.push(learnHint(g.part ?? g.kind));
+    if (fire && complaint && once(`learn-${g.kind}`)) late.push(g.part ?? g.kind);
   }
+  // one line for every door that opened late, not one per door (30/11: nine lines on one long message)
+  if (late.length) out.push(learnHint(late));
   return out.join("\n");
 }
 
@@ -187,12 +192,14 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>): st
 export const COMPLAINT =
   String.raw`\b(sot|bi lung|dang lung|lai sai|sai roi|sai hoai|sai quai|quen (roi|mat|doc|luat)|vi pham|da noi|noi roi|bao roi|keu roi|kiu roi|ko doc luat|khong doc luat|lan nua|again|you missed|missed it|broke the rule)\b`;
 
-/** The reminder that turns a late door into a learned case. */
-export function learnHint(part: string): string {
-  return `[zemory] Late door: ${part} opened on the person pointing out a miss. Find the call or request in your recent turns that it ` +
-    `should have caught and record it so no repo misses it again — one step, from any repo: ` +
-    `\`zemory gates learn ${part} --act "<the call>"\` (or \`zemory gates learn ${part} "<the request>"\`), adding ` +
-    `\`--keyword "<word>"\` when the door does not catch it yet; the command proposes words when one is missing.`;
+/** The reminder that turns a late door into a learned case: one line naming every door that opened late. */
+export function learnHint(parts: string[] | string): string {
+  const list = Array.isArray(parts) ? parts : [parts];
+  const first = list[0];
+  return `[zemory] Late door: ${list.join(" · ")} opened on the person pointing out a miss. If one of them should have shown ` +
+    `earlier, find the call or request in your recent turns it should have caught and record it so no repo misses it again — ` +
+    `one step, from any repo: \`zemory gates learn ${first} --act "<the call>"\` (or \`zemory gates learn ${first} "<the request>"\`), ` +
+    `adding \`--keyword "<word>"\` when the door does not catch it yet; the command proposes words when one is missing.`;
 }
 
 export const OPEN_REMINDER =

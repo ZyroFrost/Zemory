@@ -9,7 +9,7 @@
 // `--fix` prints the retitle plan; `--apply` writes it: one `custom-title` line appended per session — exactly what
 // Claude Code writes when the user renames a session. A title that cannot be derived safely is listed, never guessed.
 import { appendFileSync, readFileSync } from "node:fs";
-import { listPeers, listStoredSessions, suggestTitle, titleDate, titleForSession } from "../memory/send-guard.js";
+import { listPeers, listStoredSessions, suggestTitle, titleDate, titleForSession, unregisteredPeers } from "../memory/send-guard.js";
 import { listKnownProjects } from "../projects.js";
 
 /** The repo folders a project folder can map back to: every linked repo + every live session's cwd. */
@@ -108,7 +108,14 @@ export function cmdPeers(args: string[]): void {
     if (bad.length && args.includes("--check")) process.exitCode = 1;
     return;
   }
-  const peers = listPeers().filter((p) => !repo || p.repo.toLowerCase() === repo);
+  // the sessions Claude Code has not listed yet (opened by another session with --name): live all the same, and a second
+  // session must never be opened beside one of them (skill session-launch; 30/11 a second Reconcile was opened that way)
+  const registered = listPeers();
+  const extra = unregisteredPeers(listKnownProjects().map((k) => k.root));
+  for (const u of extra) {
+    if (!registered.some((p) => p.chosen && p.cwd && u.cwd && p.cwd.toLowerCase() === u.cwd.toLowerCase())) u.chosen = true;
+  }
+  const peers = [...registered, ...extra].filter((p) => !repo || p.repo.toLowerCase() === repo);
   if (args.includes("--check")) {
     // The session-title gate: exit 1 when a TITLED live session breaks the rule. Untitled sessions are not a breach
     // (unused is allowed) — they are only listed, because the send guard already refuses to message them.
@@ -141,6 +148,9 @@ export function cmdPeers(args: string[]): void {
     console.log(`  ${p.chosen ? "★" : " "} ${p.repo.padEnd(w)}  ${p.name.padEnd(a)}  ${p.status.padEnd(4)}  ${title}`);
   }
   console.log("  Replying to a message? Use its `from` address (uds:…), not this table.");
+  if (peers.some((p) => p.status === "unregistered")) {
+    console.log("  unregistered = opened by another session, not in Claude Code's session list (nor in ListAgents) yet: send to its uds: address.");
+  }
   if (peers.some((p) => p.problem)) {
     console.log("  ⚠ = the title breaks the session-title rule (02_STRUCTURE/_Host/IDE); retitle it in the session list (rename).");
   }
