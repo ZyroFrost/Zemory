@@ -2,10 +2,10 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 11
+version: 12
 kind: action
 code: 01_Harness
-generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs]
+generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs]
 ---
 # Rule_Gate_59_ReadFirst — Read before the first write
 
