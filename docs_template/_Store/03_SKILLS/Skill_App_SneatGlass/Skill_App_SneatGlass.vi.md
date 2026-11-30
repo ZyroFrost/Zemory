@@ -1,5 +1,5 @@
 ---
-version: 104
+version: 106
 lang: vi
 ---
 
@@ -39,7 +39,9 @@ lang: vi
   với phần khác. Phần cố ý canh giữa (trạng thái trống) và mép phải của phần cuộn ngang thì không xét. App không tự đặt khoảng
   riêng cho panel: dùng token của khung. Bảng được đo theo khung viền của nó (v78, 16/11: "từ mép padding tới chữ và
   khung matrix luôn"): khung cách hai mép panel đúng khoảng đó, chữ cột đầu cách khung `--table-pad` (.75rem) - tức 28 px từ mép
-  panel. Panel đặt bảng trong khối thân riêng (`.card > .rp-body` hoặc `[data-rp-body]`) cũng đo như vậy (v79, 16/11); khối chỉ bọc đúng một khung bảng cũng vậy, kể cả panel trần không có `.card` (v80, 17/11). Chỉ đọc thứ nằm trọn trong cửa sổ; một thứ bị mép trên hay đáy cửa sổ cắt thì bỏ luôn cả hàng của nó (v103, Automation 28/11 ở D4: icon một hàng thò 2 px qua đáy, chữ còn nguyên nên hàng bị đọc ở 66 px). [pad-even]
+  panel. Panel đặt bảng trong khối thân riêng (`.card > .rp-body` hoặc `[data-rp-body]`) cũng đo như vậy (v79, 16/11); khối chỉ bọc đúng một khung bảng cũng vậy, kể cả panel trần không có `.card` (v80, 17/11). Chỉ đọc thứ nằm trọn trong cửa sổ; một thứ bị mép trên hay đáy cửa sổ cắt thì bỏ luôn cả hàng của nó (v103, Automation 28/11 ở D4: icon một hàng thò 2 px qua đáy, chữ còn nguyên nên hàng bị đọc ở 66 px). Mép đọc được kéo lại tới khi đứng
+  yên: thứ bị mép mới cắt cũng kéo cả hàng ra (v106, Automation 30/11 ở D4: kéo một lần dừng ở dòng chữ thứ hai, icon bị bỏ, tên
+  vẫn được đọc). [pad-even]
 - **Mỗi cột một thanh cuộn** (v75, 14/11: panel giới hạn trong màn hình hiện 2 thanh cuộn cạnh nhau): hộp cuộn dọc
   không bao giờ nằm trong một hộp cuộn dọc khác của trang. Trong thẻ trang lấp khung, cửa sổ danh sách cao đúng phần chỗ thân
   thẻ còn chừa (chiều cao thân trừ đầu panel, padding, viền quanh nó); cửa sổ bị chừa quá ít thì cuộn theo thân. [one-scroll]
@@ -169,7 +171,9 @@ lang: vi
   Khung tự lo việc này: trong thẻ lấp khung, mỗi hộp riêng chứa bảng là một cửa sổ danh sách cao tối đa bằng phần thân thẻ đang
   hiện (`.list-window`, `--card-room`); trang không lấp khung thì dùng cửa sổ bảng (1.13.1) - app không tự viết giới hạn riêng.
   Đọc sau khi trang đã vẽ xong các bảng. Cửa sổ cao 500 px trở xuống là điện thoại (skill app-screens §2): trang cuộn, luật này
-  và luật khung không cuộn bỏ qua nó (v104, người dùng 30/11). [list-one-screen]
+  và luật khung không cuộn bỏ qua nó (v104, người dùng 30/11). Từ v105 mọi luật nhận điện thoại theo độ rộng (crumbs, tay kéo
+  cột, hộp thoại, thanh trên) đọc cả chiều cao, như khung 1.50.0 (Automation 30/11 ở P4). Thẻ trang có dòng của một bảng cao ít
+  nhất 40 px trên mọi cỡ (v105, Automation ở P1/P4: thẻ vẽ cao 0 px trên các dòng). [list-one-screen] [card-not-empty]
 - **Cả app co giãn theo cửa sổ từ một khuôn thiết kế** (v50): đã đăng nhập, trang vẽ trên 1920 x 1080 rồi zoom = min(rộng/1920, cao/1080), không quá 1, không dưới
   0,7, nên kéo cửa sổ không làm bố cục xô lệch; điện thoại (768 px trở xuống) không co. Mỗi người tắt được ở Cài đặt › Bố cục
   (Tỉ lệ theo màn hình: tự co giãn | 100%). Dưới zoom, chiều cao/rộng cửa sổ lấy từ --app-h / --app-w của khung (không dùng

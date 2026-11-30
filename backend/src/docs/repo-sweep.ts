@@ -118,9 +118,16 @@ export function repoGateRows(): RepoGateRow[] {
     if (!g) continue;
     // null = not swept yet (new repo, or the first sweep has not run) — shown as "—", never as clean. The UI labels the row
     // through i18n; `lines` keeps the English CLI text for `zemory gates`-style readers.
-    const row = swept.get(proj.root) ?? null;
-    const extra = row ? sweepLines(row) : [];
-    rows.push({ ...g, gaps: g.gaps + extra.length, lines: [...repoGateLines(g), ...extra], sweep: row });
+    rows.push(joinSweep(g, swept.get(proj.root) ?? null));
   }
   return rows;
+}
+
+/**
+ * One repo's gates with its sweep joined in. `gaps` counts the GATES only: the sweep reports the repo's content (a stale
+ * TODO line, an unwritten constitution frame, a conform finding), not a missing gate, so it is shown in its own column and
+ * listed in `lines` but never makes a repo count as "has a hole" on the chip or in the dialog's tally.
+ */
+export function joinSweep(g: RepoGates, row: SweepRow | null): RepoGateRow {
+  return { ...g, lines: [...repoGateLines(g), ...(row ? sweepLines(row) : [])], sweep: row };
 }

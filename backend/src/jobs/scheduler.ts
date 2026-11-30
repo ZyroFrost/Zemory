@@ -443,7 +443,9 @@ async function reconcileTick(): Promise<void> {
  */
 /** Periodic repo sweep: conform · validate · todo verify over every registered repo, in a worker; report only. */
 async function repoSweepTick(): Promise<void> {
-  const r = await runInWorker<{ repos: number; red: number }>("docs/repo-sweep.js", "sweepRepos", [], 10 * 60_000, { isolate: "process" });
+  // 30 min: 22 repos sum to ~600 s alone (30/11: the two slowest, conform alone, 130 s and 90 s), so a 10 min ceiling dropped the
+  // sweep whenever the machine was busy (skipped twice that morning). It reads only, in a child process.
+  const r = await runInWorker<{ repos: number; red: number }>("docs/repo-sweep.js", "sweepRepos", [], 30 * 60_000, { isolate: "process" });
   if (!r.ok) log(`repo sweep skipped: ${r.error}`);
   else log(`repo sweep: ${r.value.repos} repo(s), ${r.value.red} with findings`);
 }

@@ -49,7 +49,7 @@ import { applyFix, deadPathsByFile, deadPathsSummary, loadPathsState, monitorPat
 import { gatherStatus } from "./status.js";
 import type { FolderTree } from "./docs/structure-tree.js";
 import { applySkills, applyStandard } from "./docs/standard.js";
-import type { RepoGateRow } from "./docs/repo-sweep.js";
+import { loadRepoSweep, type RepoGateRow } from "./docs/repo-sweep.js";
 import { otherMachineGates, publishRepoGates } from "./docs/machine-gates.js";
 import { localChangePlan, restoreKept, setAsideClashes } from "./update/local-changes.js";
 
@@ -122,6 +122,31 @@ let harnessUpdCache: { at: number; stale: Array<{ root: string; name: string; mi
 let harnessUpdInflight: Promise<void> | null = null;
 let repoGatesCache: { at: number; rows: RepoGateRow[] } | null = null;
 let repoGatesRun: Promise<RepoGateRow[]> | null = null;
+/** A sweep (conform · validate · todo verify over every repo) the dialog's re-check asked for: one at a time, never awaited. */
+let repoSweepRun: Promise<void> | null = null;
+
+/**
+ * Start a sweep in the background. The dialog's "check again" cannot wait for it (over 10 min across 22 repos on the
+ * laptop, 30/11), so the gate rows come back at once and the sweep column says when it was measured and that a new pass
+ * runs; the rows are rebuilt from the new sweep when it lands.
+ */
+function kickRepoSweep(): void {
+  repoSweepRun ??= runInWorker<{ repos: number; red: number }>("docs/repo-sweep.js", "sweepRepos", [], 30 * 60_000, { isolate: "process" })
+    .then(async (w) => {
+      if (!w.ok) return;
+      // rebuild the rows from the new sweep before saying it is done, so a poll never sees "done" with the old rows
+      const g = await runInWorker<RepoGateRow[]>("docs/repo-sweep.js", "repoGateRows", [], 600_000, { isolate: "process" });
+      if (!g.ok) return;
+      publishRepoGates(g.value);
+      repoGatesCache = { at: Date.now(), rows: g.value };
+    })
+    .finally(() => (repoSweepRun = null));
+}
+
+/** When the sweep the rows carry was measured, and whether a new one runs. */
+function sweepState(): { sweepAt: string | null; sweeping: boolean } {
+  return { sweepAt: loadRepoSweep()?.at ?? null, sweeping: repoSweepRun !== null };
+}
 
 /**
  * Measure which linked repos are behind HS (docs/harness-updates.ts), in a worker: it reads every linked repo's harness,
@@ -4488,9 +4513,10 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
             return rows;
           })
           .finally(() => (repoGatesRun = null));
-        if (!repoGatesCache) return json(res, { checkedAt: null, measuring: true, repos: [], machines: otherMachineGates() });
-        return json(res, { checkedAt: new Date(repoGatesCache.at).toISOString(), repos: repoGatesCache.rows, machines: otherMachineGates() });
+        if (!repoGatesCache) return json(res, { checkedAt: null, measuring: true, repos: [], machines: otherMachineGates(), ...sweepState() });
+        return json(res, { checkedAt: new Date(repoGatesCache.at).toISOString(), repos: repoGatesCache.rows, machines: otherMachineGates(), ...sweepState() });
       }
+      if (fresh) kickRepoSweep();
       if (!repoGatesCache || fresh) {
         // The daemon's 6-hour sweep (conform · validate · todo verify) joins each repo's gaps: one chip, one list. ~5 s of
         // synchronous reads over 20 repos froze every other request (the chip's dialog opened after 7.9 s, 2026-10-20) ⇒ a
@@ -4505,7 +4531,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         const rows = await repoGatesRun;
         repoGatesCache = { at: Date.now(), rows };
       }
-      return json(res, { checkedAt: new Date(repoGatesCache.at).toISOString(), repos: repoGatesCache.rows, machines: otherMachineGates() });
+      return json(res, { checkedAt: new Date(repoGatesCache.at).toISOString(), repos: repoGatesCache.rows, machines: otherMachineGates(), ...sweepState() });
     }
     if (p === "/harness-updates") {
       // "Chấm than update" (2026-08-21): repo nào trong registry đang CŨ so với bộ chuẩn

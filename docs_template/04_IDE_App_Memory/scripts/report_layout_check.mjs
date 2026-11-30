@@ -152,7 +152,7 @@ export const RULES = [
     }
     return true;`),
   rule('rp-cards-wrap', 'a card row too long for one line splits into even lines, top and bottom, the cards keeping their size: no card squeezed under 140 px, the lines differ by one card at most, no card alone on a line (v11, user 08/11: "quá nhiều card thì phải chia hàng ra, ko dc cả nùi", "chia trên dưới làm đôi, giữ đúng size và thiết kế card")', `
-    if (innerWidth < 768) return true;   // a phone stacks the cards
+    if ((innerWidth < 768 || innerHeight <= 500)) return true;   // a phone stacks the cards
     for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
       if (!row.getClientRects().length) continue;
       const cards = [...row.querySelectorAll('.kpi-card')].filter(c => c.getClientRects().length && !c.parentElement.closest('.kpi-card'));
@@ -465,7 +465,7 @@ export const RULES = [
     }
     return true;`),
   rule('rp-no-side-scroll', 'no table or chart scrolls sideways inside its frame (show the latest periods, fit the columns, switch to millions); a phone scrolls a data grid inside its frame (app-base M5)', `
-    if (innerWidth < 768) return true;
+    if ((innerWidth < 768 || innerHeight <= 500)) return true;
     // (v16) a page of one matrix scrolls it sideways inside its own frame, as the report does - never spilling out of its panel
     const one = lone();
     if (one) {
@@ -499,7 +499,7 @@ export const RULES = [
       // (v17, user 14/11: a dashboard page is never left empty while its matrix needs scrolling) a table that still scrolls takes
       // the screen left below the page - the only table of its page as well (MKT_02 by dish: cards and one table, six rows)
       const page = table.closest('[data-rp-page]');
-      if (innerWidth > 768 && frame.scrollHeight > frame.clientHeight + 1 && page) {
+      if ((innerWidth > 768 && innerHeight > 500) && frame.scrollHeight > frame.clientHeight + 1 && page) {
         const room = innerHeight - box(page).bottom;
         if (room > 64) return what + ': scrolls its rows above ' + Math.round(room) + ' px of empty screen';
       }
@@ -520,7 +520,7 @@ export const RULES = [
 
   // E. Layout (§5)
   rule('rp-same-row', 'visuals of the same kind and fields sit in one row, with the same height and an even split of the width (a phone stacks them)', `
-    if (innerWidth < 768) return true;   // (v8) a phone stacks the visuals of a row
+    if ((innerWidth < 768 || innerHeight <= 500)) return true;   // (v8) a phone stacks the visuals of a row
     const groups = new Map();
     for (const v of vis()) { if (!v.dataset.rpFields) continue; const k = v.dataset.rpVisual + '|' + v.dataset.rpFields; groups.set(k, [...(groups.get(k) || []), v]); }
     const page = document.querySelector('[data-rp-page]') || document.body;
@@ -574,7 +574,7 @@ export const RULES = [
     for (const b of rows.values()) if (Math.max(...b) - Math.min(...b) > 3) return 'the column bottoms of one row differ by ' + (Math.max(...b) - Math.min(...b)).toFixed(0) + ' px';
     return true;`),
   rule('rp-row-squeeze', 'panels of one kind and fields on one line each keep their whole title, their legend at one height and their plots on one top and one bottom; a line too tight for that splits into even lines (rp-same-row) (v25, the user 18/11: five line charts at 340 px cut their titles and put the legend beside the title on two, under it on three)', `
-    if (innerWidth < 768) return true;   // a phone stacks the visuals of a row
+    if ((innerWidth < 768 || innerHeight <= 500)) return true;   // a phone stacks the visuals of a row
     const groups = new Map();
     for (const v of vis()) {
       if (!v.dataset.rpFields || v.parentElement.closest('[data-rp-visual]')) continue;
@@ -605,7 +605,7 @@ export const RULES = [
 
   // F. Tabs, page names, titles (§6)
   rule('rp-no-hole', 'a board leaves no hole: every column of a row of visuals reaches the foot of the row (short charts stack beside a tall one) (v13, the user 09/11)', `
-    if (innerWidth < 768) return true;
+    if ((innerWidth < 768 || innerHeight <= 500)) return true;
     for (const row of document.querySelectorAll('[data-rp-page] .row')) {
       const cols = [...row.children].filter(c => c.getClientRects().length && c.querySelector('[data-rp-visual]:not([data-rp-visual=cards])') && !c.matches('[data-rp-visual=cards]'));
       const lines = new Map();
@@ -640,7 +640,7 @@ export const RULES = [
     return true;`),
   rule('rp-focus-whole', 'an enlarged visual is never blank: the chart, table, cards or text it holds stay shown in focus (v29 gate of v28 §19; FOCUS_PROBE presses every enlarge button and runs it)', FOCUS_WHOLE),
   rule('rp-catalog-rows','a report card of a catalog page is a row as wide as its page, never a card in a narrow column (v13, the user 09/11)', `
-    if (innerWidth < 768) return true;
+    if ((innerWidth < 768 || innerHeight <= 500)) return true;
     for (const card of document.querySelectorAll('[data-rp-card]')) {
       if (!card.getClientRects().length) continue;
       const host = card.closest('.row') || card.parentElement;

@@ -242,7 +242,7 @@ export const RULES = [
     id: 'resize',
     rule: 'every data table in list view lets each column be resized both ways (a visible col-resize handle per header cell; widths are a setting of the person): a resizable table lays out by its set widths (table-layout fixed), so a column narrows as well as it widens, and each column is drawn at the width set for it',
     check: `(() => {
-      if (innerWidth <= 768) return true;
+      if ((innerWidth <= 768 || innerHeight <= 500)) return true;
       for (const t of document.querySelectorAll('.page-card:not(.view-grid) table[data-resize-id]')) {
         const bad = [...t.querySelectorAll('thead th')].find(h => { const g = h.querySelector('.column-resize-handle');
           return !g || g.getBoundingClientRect().width < 8 || getComputedStyle(g).cursor !== 'col-resize'; });
@@ -493,7 +493,7 @@ export const RULES = [
     id: 'bar-ends-even',
     rule: '(v42, user 07/11: "padding ở cả 2 đầu panel trên cùng phải bằng nhau") each row of the top block - row 1 and the page bar - keeps the same room at both ends: from its left edge to its first control as from its last control to its right edge, within 2 px',
     check: `(() => {
-      if (innerWidth < 768) return true;
+      if ((innerWidth < 768 || innerHeight <= 500)) return true;
       const rows = [document.querySelector('#layout-navbar > .nav-row1'), document.querySelector('#page-bar > .page-toolbar')].filter(r => r && r.getClientRects().length && r.getBoundingClientRect().height > 8);
       for (const row of rows) {
         const b = row.getBoundingClientRect();
@@ -1105,7 +1105,7 @@ export const RULES = [
       if ([...row1.querySelectorAll('.navbar-hello, #greeting')].some(e => !e.closest('#account-menu, .navbar-end')))
         return 'the greeting stands in row 1 anywhere but right before the actions';
       const crumbs = row1.querySelector('.page-crumbs');
-      if (innerWidth >= 768) {
+      if ((innerWidth >= 768 && innerHeight > 500)) {
         if (!crumbs || !crumbs.getClientRects().length) return 'no crumbs at the start of row 1';
         const search = row1.querySelector('.navbar-search'), actions = row1.querySelector('.navbar-actions');
         const c = crumbs.getBoundingClientRect(), s = search.getBoundingClientRect(), a = actions.getBoundingClientRect();
@@ -1270,7 +1270,7 @@ export const RULES = [
         const r = e.getBoundingClientRect(); if (r.width && (r.left < h.left - 1 || r.right > h.right + 1)) return name(e) + ' ' + Math.round(r.left) + '..' + Math.round(r.right) + ' runs past the head ' + Math.round(h.left) + '..' + Math.round(h.right);
       }
       const page = document.querySelector('.content-wrapper .page-card, .content-wrapper .card');
-      if (innerWidth >= 768 && page && page.getClientRects().length) {
+      if ((innerWidth >= 768 && innerHeight > 500) && page && page.getClientRects().length) {
         const p = page.getBoundingClientRect(), wrap = page.closest('.content-wrapper');
         if (!wrap || wrap.scrollTop < 1) { if (p.top < h.bottom - 1) return 'the page starts under the head (' + Math.round(h.bottom - p.top) + ' px behind it)'; }
       }
@@ -1377,7 +1377,7 @@ export const RULES = [
     id: 'table-resize-every',
     rule: 'every data table of a page - a list, a report table, a matrix, a detail table - lets each column be resized: a table with a header row and at least one row of data carries the resize handles, whatever it is called (a help dialog of keys is exempt)',
     check: `(() => {
-      if (innerWidth <= 768) return true;
+      if ((innerWidth <= 768 || innerHeight <= 500)) return true;
       for (const t of document.querySelectorAll('#page table')) {
         if (!t.getClientRects().length || t.closest('dialog, .modal') || !t.querySelector('thead th') || !t.querySelector('tbody tr td')) continue;
         const heads = [...t.querySelectorAll('thead tr:first-child > th')];
@@ -1391,7 +1391,7 @@ export const RULES = [
     id: 'table-sort',
     rule: 'every header of a data table sorts its rows, as the former SasinFlow tables: a press sorts by that column ascending, a second press descending, the header shows the order (aria-sort ascending | descending, none until pressed) and its arrow; numbers sort as numbers, dates as dates, Vietnamese text by its collation',
     check: `(() => {
-      if (innerWidth <= 768) return true;
+      if ((innerWidth <= 768 || innerHeight <= 500)) return true;
       for (const t of document.querySelectorAll('#page table')) {
         // a table the page declares unsortable (data-sort="off", the frame's contract) is left out, as a header so marked
         if (!t.getClientRects().length || t.closest('dialog, .modal') || t.dataset.sort === 'off' || t.querySelectorAll('tbody tr').length < 2) continue;
@@ -1629,7 +1629,7 @@ export const RULES = [
     rule: 'the tab strip of the sibling pages is the top bar\'s third row: docked on the bar with no gap whether row 1 shows or folds (one block, the bar\'s lower corners and the strip\'s upper ones square), and on screen with nothing over it',
     check: `(() => {
       const t = document.getElementById('page-tabs'), n = document.getElementById('layout-navbar');
-      if (!t || !n || !t.getClientRects().length || innerWidth < 768 || n.contains(t)) return true;
+      if (!t || !n || !t.getClientRects().length || (innerWidth < 768 || innerHeight <= 500) || n.contains(t)) return true;
       const a = t.getBoundingClientRect(), b = n.getBoundingClientRect(), g = a.top - b.bottom;
       const hit = document.elementFromPoint(a.left + Math.min(40, a.width / 2), a.top + a.height / 2);
       if (!hit || !t.contains(hit)) return 'the tab strip is covered by ' + (hit ? (hit.id || String(hit.className).slice(0, 40) || hit.tagName) : 'nothing');
@@ -1655,7 +1655,7 @@ export const RULES = [
     rule: 'the tabs of the sibling pages are one cluster led by a grip: in row 2 it is one framed group at the bar\'s one height, (v64) first of the row by default - tabs, page buttons, page info, seek group, until the person drags them - touching no other cluster, every tab on the row when it stands there on its own (automatic); left automatic, it never stands as row 3 when row 2 has room for it',
     check: `(() => {
       const t = document.getElementById('page-tabs');
-      if (!t || !t.getClientRects().length || innerWidth < 768) return true;
+      if (!t || !t.getClientRects().length || (innerWidth < 768 || innerHeight <= 500)) return true;
       if (!t.querySelector('.page-tabs-grip')) return 'the tab cluster has no grip to drag it';
       const bar = document.querySelector('#page-bar .page-toolbar');
       const list = t.querySelector('.page-tabs-list');
@@ -1818,7 +1818,7 @@ export const RULES = [
       // packed from the left and the right group packed against the right (read by the spacer between them, when the frame
       // draws one); a seek cluster in the right group, last of it, ends the row
       const inLeft = (parseFloat(getComputedStyle(tools).order) || 0) < 500;
-      if (!after && !inLeft && innerWidth >= 768 && Math.abs(tr.right - right) > 2) return 'the seek cluster, last of the row, is not anchored at its right end (' + Math.round(right - tr.right) + ' px short)';
+      if (!after && !inLeft && (innerWidth >= 768 && innerHeight > 500) && Math.abs(tr.right - right) > 2) return 'the seek cluster, last of the row, is not anchored at its right end (' + Math.round(right - tr.right) + ' px short)';
       const sp = bar.querySelector(':scope > .bar-spacer');
       const oneLine = (() => { const tops = [...bar.querySelectorAll('.bar-cluster[data-cluster], #page-tabs-slot > .page-tabs-panel')].filter(c => c.getClientRects().length).map(c => Math.round(c.getBoundingClientRect().top)); return Math.max(...tops) - Math.min(...tops) <= 2; })();
       if (sp && sp.getClientRects().length && oneLine) {
@@ -2143,6 +2143,16 @@ export const RULES = [
       return true;
     })()`,
   },
+  // (v105, Automation 30/11: at P1 and P4 four list pages drew their page card 0 px tall - the task table 2 px over 5445 px of
+  // rows - and no rule saw it) a page card that holds rows of a table is at least 40 px tall, on every screen
+  {
+    id: 'card-not-empty',
+    rule: 'a page card that holds the rows of a table is drawn at least 40 px tall, on every screen - never a card squeezed to nothing over its rows',
+    check: `(() => {
+      const bad = [...document.querySelectorAll('#page .page-card')].filter(c => c.getClientRects().length && c.querySelector('tbody tr') && c.getBoundingClientRect().height < 40);
+      return !bad.length || bad.map(c => (c.querySelector('.card-title, h5, h6')?.textContent.trim() || 'a page card') + ' is ' + Math.round(c.getBoundingClientRect().height) + ' px tall over its rows').join('; ');
+    })()`,
+  },
 ];
 
 /** Rules on an open dialog. */
@@ -2156,7 +2166,7 @@ export const DIALOG_RULES = [
       const d = [...document.querySelectorAll('dialog[open]')].at(-1);
       if (!d) return true;
       const r = d.getBoundingClientRect();
-      if (innerWidth <= 768) return Math.abs(r.width - innerWidth) <= 2 ? true : 'a phone dialog is not full screen';
+      if ((innerWidth <= 768 || innerHeight <= 500)) return Math.abs(r.width - innerWidth) <= 2 ? true : 'a phone dialog is not full screen';
       const size = [...d.classList].find(c => /^sz-[sml]$/.test(c));
       if (!size) return 'a dialog has no size class sz-s / sz-m / sz-l';
       // (v84, CRM 23/11: 1302x733 against 1296x729, red twice at a deploy, green the third run - the opening effect overshoots
@@ -2491,7 +2501,7 @@ export const PROBES = [
     rule: 'every table of a page, a board card or a dialog stands in a sideways scroll box of its own inside its card (overflow-x auto or scroll), and that box never runs past the card: a column widened past the card scrolls, it never spills out - read once the page has drawn its tables (up to 8 s while it is still busy)',
     check: `(async () => {
       // a phone scrolls the window and shows a list's rows as cards: no sideways box there
-      if (innerWidth < 768) return true;
+      if ((innerWidth < 768 || innerHeight <= 500)) return true;
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const busy = () => Boolean(document.querySelector('#page.g-loading, #page [aria-busy="true"], #page .spinner-border, #page .state-box[data-state="loading"], #page .placeholder-glow'));
       const tables = () => [...document.querySelectorAll('#page table, .modal-content table, dialog table')].filter(t => t.getClientRects().length && !t.closest('.dropdown-menu, .date-menu, .view-grid'));
