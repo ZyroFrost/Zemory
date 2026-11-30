@@ -144,9 +144,17 @@ export function mergeDivergedByMerges(root: string, remote = "FETCH_HEAD"): Dive
     const own = Number(git(root, ["rev-list", "--count", `${theirs}..${head}`]).trim()) || 0;
     const content = Number(git(root, ["rev-list", "--count", "--no-merges", `${theirs}..${head}`]).trim()) || 0;
     if (content > 0) return { kind: "by-hand", own, why: `${content} commit(s) of this machine carry their own changes` };
-    if (git(root, ["status", "--porcelain", "--untracked-files=no"]).trim()) {
-      return { kind: "by-hand", own, why: "tracked files have uncommitted edits (a merge abort may not rebuild them)" };
+    // A file that differs from its committed version only by CR at line ends is not an edit: the guard generator writes LF
+    // where a Windows checkout wrote CRLF, so the second machine's tree was almost never clean (30/11, 3 guard files). Such
+    // a file is put back before the merge - its content is the committed content, nothing is lost.
+    const changed = parsePorcelain(git(root, ["status", "--porcelain", "--untracked-files=no"])).map((c) => c.path);
+    const eolOnly = changed.filter((p) => {
+      try { git(root, ["diff", "--quiet", "--ignore-cr-at-eol", "--", p]); return true; } catch { return false; }
+    });
+    if (changed.length > eolOnly.length) {
+      return { kind: "by-hand", own, why: `${changed.length - eolOnly.length} tracked file(s) have uncommitted edits (a merge abort may not rebuild them)` };
     }
+    if (eolOnly.length) git(root, ["checkout", "--", ...eolOnly]);
     try {
       git(root, ["merge", "--no-edit", theirs]);
       return { kind: "merged", own };
