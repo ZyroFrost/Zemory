@@ -1,5 +1,5 @@
 ---
-version: 45
+version: 46
 lang: vi
 ---
 
@@ -270,6 +270,7 @@ lang: vi
 | `data-rp-id` | ô hay cột mã (mã nhân viên 03163) | không phải số [rp-num-format] |
 | `data-rp-unit` = `bn` · `m` · `k` | ô tiền của một cột giữ một đơn vị (v33): khi người dùng để `auto`, số đứng đúng đơn vị đó, không hạ xuống (-770000 theo `m` = -0,8 tr); đơn vị người dùng tự chọn thì thắng | [rp-num-format] [num-format-works] |
 | `data-rp-name` | ô chứa tên một thứ lấy từ dữ liệu (vật tư "Thớt nhựa (…), 25cm, cái") | một dữ kiện: dấu phẩy trong tên không phải danh sách [one-fact] (v20) |
+| `data-rp-log` | ô hiện nguyên văn một bản ghi đã lưu (dòng log "upn · tid …" đúng như nguồn ghi) | một dữ kiện: không tách, dấu " · " không phải danh sách [one-fact] (v46, Audit 30/11) |
 
 Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` · `kpi-percentage` · `kpi-secondary`).
 
