@@ -3,7 +3,8 @@
   "prompt": {
     "kind": "rule-gate",
     "re": "\\b(them luat|viet luat|sua luat|dung cong|chot may|xep nha luat|bo sung (vao )?(hs|luat|cong|tu khoa)|sot luat|luat \\w+ (bi )?sot|(mo hinh|model) (search|rag|do)( luat)?|rag do|luat rag|(them|bo sung|mo duong them) (cac )?tu khoa|tu khoa (bi )?sot|(cong|cua) (kiem|nhac) (bi )?sot|add (a )?(rule|keyword)|missed (rule|keyword|reminder))\\b",
-    "text": "[zemory] Writing a rule, frame or gate: follow skill harness-rule-gate — the right home, then a machine gate with a block and a pass case."
+    "text": "[zemory] Writing a rule, frame or gate: follow skill harness-rule-gate — the right home, then a machine gate with a block and a pass case.",
+    "act": "(^|/)docs_template/_Store/(01_LAW|02_STRUCTURE|03_SKILLS)/"
   },
   "block": [
     {
@@ -21,6 +22,14 @@
     {
       "note": "the requester asks for a way to add keywords after a miss",
       "prompt": "cho dù có sót thì sau này phải mở đường thêm các từ khóa vào để ko dc sót nữa và bổ sung vào nhanh"
+    },
+    {
+      "note": "a missed call, recorded by zemory gates learn",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Example/gate.json",
+        "new_string": "{ \"prompt\": {} }"
+      }
     }
   ],
   "pass": [
@@ -31,6 +40,14 @@
     {
       "note": "adding data, not a rule",
       "prompt": "bổ sung số liệu tháng 11 vào báo cáo"
+    },
+    {
+      "note": "a call the door must let through, recorded by zemory gates learn",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/plan/01_notes.md",
+        "new_string": "a plan note"
+      }
     }
   ]
 }

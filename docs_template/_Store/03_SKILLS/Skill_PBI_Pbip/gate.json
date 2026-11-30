@@ -3,18 +3,35 @@
   "prompt": {
     "kind": "pbi-pbip",
     "re": "\\b(pbip|pbix|bookmark|them tab|doi icon|can luoi|report has issues|sua report)\\b",
-    "text": "[zemory] Power BI report: follow skill pbi-pbip - close Desktop before editing, reopen it last, run scripts/pbi_gate.py; then open the skill of the report's kind (Legacy / Classic / White / Red)."
+    "text": "[zemory] Power BI report: follow skill pbi-pbip - close Desktop before editing, reopen it last, run scripts/pbi_gate.py; then open the skill of the report's kind (Legacy / Classic / White / Red).",
+    "act": "\\.(tmdl|pbip|pbir|pbism)\\b|\\.(SemanticModel|Report)/"
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "thêm tab vào report pbip"
+    },
+    {
+      "note": "a missed call, recorded by zemory gates learn",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "reports/Sales/Sales.SemanticModel/definition/tables/Sale.tmdl",
+        "new_string": "measure 'Net' = SUM(Sale[Amount])"
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút trong app"
+    },
+    {
+      "note": "a call the door must let through, recorded by zemory gates learn",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "reports/Sales/notes.md",
+        "new_string": "a note about the report"
+      }
     }
   ]
 }

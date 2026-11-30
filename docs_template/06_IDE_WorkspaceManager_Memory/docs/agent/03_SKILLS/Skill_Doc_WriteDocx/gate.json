@@ -3,18 +3,35 @@
   "prompt": {
     "kind": "write-docx",
     "re": "\\b(sua file word|ghi file word|tao file word|doi chu trong file word|thay anh trong docx|chen anh vao file word|xuat file word|cap nhat tai lieu word)\\b",
-    "text": "[zemory] Word file to change: follow skill doc-write-docx — keep tables, pictures, styles and page setup intact."
+    "text": "[zemory] Word file to change: follow skill doc-write-docx — keep tables, pictures, styles and page setup intact.",
+    "act": "\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|\\.docx$"
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "sửa file word hợp đồng"
+    },
+    {
+      "note": "a missed call, recorded by zemory gates learn",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "scripts/report.py",
+        "new_string": "from docx import Document"
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút lưu"
+    },
+    {
+      "note": "a call the door must let through, recorded by zemory gates learn",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "scripts/report.py",
+        "new_string": "import json"
+      }
     }
   ]
 }

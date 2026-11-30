@@ -1,17 +1,17 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 9
+version: 10
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
-description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases. Use once adding or changing a rule, a constitution frame or a gate has been approved. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật".
-from: _Store/03_SKILLS/Skill_Harness_RuleGate @v9 #c09c0b480366
+description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
+from: _Store/03_SKILLS/Skill_Harness_RuleGate @v10 #1ce765ed8df6
 ---
 
 # harness-rule-gate — writing a law and building its machine check
 
 > Runs only once the requester has approved adding or changing a law (`Rule_Gate_79_HarnessEdit`). Naming and where each piece lives:
-> `docs_template/_Store/README.md`.
+> `docs_template/_Store/README.md`. Closing a door that missed (§6) needs no further approval: recording the missed case is the fix.
 
 ## 1. Find the home before writing
 
@@ -35,6 +35,11 @@ from: _Store/03_SKILLS/Skill_Harness_RuleGate @v9 #c09c0b480366
 3. **Judgment, words** (ask when unclear · not verified · propose a design) ⇒ no tool call to hook: still, the floor of
    `Rule_Gate_73_GateEveryRule` holds — at least a `prompt` (Keys) on the words that announce it, or `read` (require a skill) in `gate.json`.
    Only a law no word can announce stays `Core`, with a written `"core": "<why>"`.
+4. **Judgment that an action announces** (a limit set on a login · a `.tmdl` edited · a table created · a file written into HS) ⇒
+   an action door beside the keywords: `gate.json › prompt.act`, a pattern over the text of the agent's own tool call — the
+   command of Bash or PowerShell, or the path (first line) and the content of a Write or Edit, or a Grep/Glob pattern. The first
+   matching call of a session is stopped once with the part's text; the same call retried passes. A law or a skill alike. It
+   needs its own tool-call examples both ways (`{"tool_name": "Edit", "tool_input": {"file_path": …, "new_string": …}}`).
 - A law whose breach cannot be undone (a secret in a commit · a write to a protected path · a push not asked for) ⇒ must have a machine check; text alone
   is not enough.
 
@@ -65,6 +70,20 @@ from: _Store/03_SKILLS/Skill_Harness_RuleGate @v9 #c09c0b480366
   must turn the gate red (`Rule_Gate_01_DoneMeansRun`). The build calls the gate; the article names the skill and the gate.
 - Example: a reconciliation app with the article "never lose an anomaly once found" ⇒ the register declares for each kind of anomaly (11 kinds) whether it is recomputed from
   the source or kept in the app's log; the gate checks 11 = 11 and goes red on 6 mutations.
+
+## 6. A door that missed ⇒ it learns the case, from any repo, in one step
+
+- A door missed when its reminder should have shown and did not: the person points out the miss (the hook then adds a
+  "Late door" line naming the part), a hook caught the harm after it was done, or the agent sees it broke a law or skipped a skill.
+- Find the call or request that should have opened it, in the session's own recent turns, and record it on HS:
+  - a request: `zemory gates learn <part> "<the request>"`;
+  - a command: `zemory gates learn <part> --act "<the command>"`;
+  - a file written: `zemory gates learn <part> --file <path> "<what was written>"`.
+- The door does not catch it yet ⇒ add `--keyword "<pattern>"`; without one the command proposes words and writes nothing. An
+  action door a part does not have yet needs a case it must let through first: the same command with `--pass`.
+- The command proves every example of the part, refuses a private name, an e-mail, a user-profile path or an address, assembles
+  the sets and commits the part with them. Every repo takes it with its next `zemory sync`.
+- Text with a real name is rewritten with a generic one before it is recorded (`report_reader`, `dw-server`, `Dept_XY`).
 
 ## Implements · Thi hành luật
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check · phân loại luật và dựng chốt máy
