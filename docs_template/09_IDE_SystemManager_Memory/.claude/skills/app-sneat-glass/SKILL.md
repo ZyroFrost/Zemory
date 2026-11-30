@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 105
+version: 107
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v105 #7e834e8606f9
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v107 #4abec89b6ab3
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -48,7 +48,9 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v105 #7e834e8606f9
   framed box (v78, 16/11: "từ mép padding tới chữ và khung matrix luôn"): the box stands the room from both edges and
   its first column's words stand `--table-pad` (.75rem) inside it - 28 px from the panel's edge. A panel that keeps its table in its own body block (`.card > .rp-body` or `[data-rp-body]`) is read the same way (v79, 16/11), and so is a block that only wraps one table box, a bare panel with no `.card` included
   (v80, 17/11). Only what is whole in view is read, and a thing cut by the window's top or foot takes its whole row out with it
-  (v103, Automation 28/11 at D4: a row's icon ended 2 px past the foot, its name was whole and the row was read at 66 px). [pad-even]
+  (v103, Automation 28/11 at D4: a row's icon ended 2 px past the foot, its name was whole and the row was read at 66 px). The edge is pulled again
+  until it stands still: a thing the new edge cuts takes its row out too (v106, Automation 30/11 at D4: one pull stopped at a
+  row's second line, its icon left, its name stayed). [pad-even]
 - **One scroll bar per column** (v75, 14/11: a panel held to the screen showed two bars side by side): a box that
   scrolls up and down never stands inside another box of the page that scrolls up and down. In a page card that fills the frame
   a list window is as tall as the room the body leaves it (the body's height less the panel head, paddings and edges round

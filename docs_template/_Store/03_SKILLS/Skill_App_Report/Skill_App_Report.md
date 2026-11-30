@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 45
+version: 46
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
@@ -303,6 +303,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 | `data-rp-id` | a cell or column of codes (an employee's 03163) | not a number [rp-num-format] |
 | `data-rp-unit` = `bn` · `m` · `k` | a money cell of a column held in one unit (v33): under the person's `auto` it stands in that unit, never stepping down (-770000 in `m` = -0,8 tr); a unit the person chose wins | [rp-num-format] [num-format-works] |
 | `data-rp-name` | a cell holding the name of one thing from the data (a material "Thớt nhựa (…), 25cm, cái") | one fact: its commas are no list [one-fact] (v20) |
+| `data-rp-log` | a cell showing one stored record word for word (a log line "upn · tid …" as its source wrote it) | one fact: never parted, its " · " is no list [one-fact] (v46, Audit 30/11) |
 
 Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-main` · `kpi-percentage` · `kpi-secondary`).
 

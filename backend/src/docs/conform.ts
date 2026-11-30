@@ -34,7 +34,7 @@ import { viName, viPartName } from "./vi-name-judge.js";
 import { LEDGER, SHELF } from "./harness-names.js";
 import {
   binLauncherFindings, caseHeaderFindings, gitRemoteFindings, caseIndexFindings, deadFlagFindings, ledgerDuplicateHeadings, ledgerTitleFindings,
-  ownTextFiles, withTextCache, reportsIndexFindings, RETIRED_HARNESS_NAMES, retiredNameFindings, sharedSlotFindings, supersededFactFindings, vmDeployIgnoredFindings, vmTaskDataFindings,
+  ownTextFiles, readText, withTextCache, reportsIndexFindings, RETIRED_HARNESS_NAMES, retiredNameFindings, sharedSlotFindings, supersededFactFindings, vmDeployIgnoredFindings, vmTaskDataFindings,
 } from "./case-checks.js";
 import { stateDirOf } from "./guard-gen.js";
 
@@ -62,12 +62,10 @@ export interface ConformReport {
 
 const SAMPLE_CAP = 6;
 
+// Through the pass's text cache: the control-char scan read again every file ownTextFiles had just read (measured 30/11 on
+// an app repo: 20 s of a 76 s conform).
 function read(root: string, rel: string): string | null {
-  try {
-    return readFileSync(join(root, rel), "utf8");
-  } catch {
-    return null;
-  }
+  return readText(join(root, rel));
 }
 
 /** Chấm độ bám chuẩn của một project. Thuần đọc — không sửa gì. */

@@ -1,5 +1,5 @@
 ---
-version: 11
+version: 14
 lang: vi
 ---
 # Rule_Keys_07_ScopeOnly — Do exactly the work given
@@ -11,6 +11,9 @@ xuất kèm câu trả lời cho ba câu hỏi.
 ## Khi nào áp
 - Việc sẽ đụng thứ nằm ngoài yêu cầu.
 - Agent muốn thêm thứ không ai yêu cầu: tính năng · cổng kiểm · bộ đếm · bộ đo · lớp cảnh báo · mục advisory.
+- Agent sắp đặt một giới hạn lên thứ người dùng hay bộ phận khác điều khiển: giới hạn thời gian (`statement_timeout` ·
+  `lock_timeout` · giới hạn chờ rỗi), trần số kết nối, số dòng hay dung lượng, hạn mức, công tắc chỉ đọc — trên một login, một
+  database, một server, một job hay một task chạy theo lịch.
 
 ## Phải làm gì
 1. Ngoài yêu cầu ⇒ hỏi trước khi làm.
@@ -18,7 +21,11 @@ xuất kèm câu trả lời cho ba câu hỏi.
    vào cái có sẵn được không · không có nó thì hỏng gì, đo được không. Không trả lời được câu cuối ⇒ không đề xuất.
 3. Luật này không áp cho: việc được giao · sửa thứ đang hỏng · nghĩa vụ mà luật khác bắt buộc.
 4. Không bao giờ tự thêm ràng buộc, chốt chặn hay lời từ chối mà người dùng không đặt vào thứ người dùng điều khiển; lựa chọn có
-   vẻ rủi ro thì nói một lần, người dùng quyết. Trước khi viết "không dùng được X vì Y", đọc đoạn mã quyết định Y.
+   vẻ rủi ro thì nói một lần, người dùng quyết. Trước khi viết "không dùng được X vì Y", đọc đoạn mã quyết định Y. Giới hạn là
+   một ràng buộc như vậy: giới hạn thời gian, trần số kết nối, số dòng hay dung lượng, hạn mức hay công tắc chỉ đọc đặt lên một
+   login, một database, một server, một job hay một task chạy theo lịch mà người dùng hay bộ phận khác dùng. Nó được đề xuất kèm
+   số đo (việc thật chạy dưới giới hạn đó mất bao lâu) và chỉ đặt khi người dùng nói đặt; lời duyệt không nêu giới hạn thì không
+   bao gồm nó. Giới hạn agent đặt cho một câu truy vấn lẻ của chính nó thì không thuộc điều này.
 5. Yêu cầu có độ rộng rõ ("hết", "toàn bộ X", "mọi repo") ⇒ làm đúng độ rộng đó; muốn thu hẹp thì đề xuất kèm số đo, không tự
    cắt.
 6. "Không liên quan, bỏ đi" ⇒ cắt ngay trong lượt và dọn sạch: mã, khoá ở cả hai từ điển, neo test, chữ còn hứa hẹn về nó. Giải
@@ -31,6 +38,17 @@ xuất kèm câu trả lời cho ba câu hỏi.
 - Tình huống: người dùng nhờ sửa chính tả một tiêu đề cột trong báo cáo.
 - ✗ Sai: sửa tiêu đề, tiện tay "dọn" câu truy vấn phía sau và thêm một cảnh báo "cho chắc"; số của cột đổi mà không ai được báo.
 - ✓ Đúng: chỉ sửa tiêu đề; thấy câu truy vấn có vấn đề thì nêu ra và hỏi; ý tưởng cảnh báo thì đề xuất kèm ba câu trả lời.
+- Tình huống: agent tạo một login database chỉ đọc cho công cụ báo cáo của người dùng; lời duyệt nêu tên login, role và dòng
+  mạng của nó.
+- ✗ Sai: tiện tay đặt thêm giới hạn 30 phút mỗi câu cho login vì từng có câu chạy lâu giữ máy chủ; lượt refresh báo cáo của người
+  dùng cần khoảng một giờ bị cắt ở phút 30 ba lần trong một buổi chiều.
+- ✓ Đúng: tạo login đúng như đã duyệt; nói một lần rằng câu đọc lâu giữ việc dọn của máy chủ, kèm thời gian refresh đo được; chỉ
+  đặt giới hạn khi người dùng quyết.
 
 ## Máy kiểm
-- Nhắc theo từ khoá: lời yêu cầu có "chỉ", "đừng", "ai kêu" thì hiện luật này; phần còn lại là phán đoán.
+- Nhắc theo từ khoá: lời yêu cầu có "chỉ", "đừng", "ai kêu" thì hiện luật này, và các từ đặt giới hạn cũng vậy
+  (`statement_timeout`, `lock_timeout`, giới hạn chờ rỗi, `CONNECTION LIMIT`, giới hạn thời gian); phần còn lại là phán đoán.
+- Nhắc theo hành động (`gate.json › prompt.act`): lời gọi công cụ của chính agent đặt một giới hạn như vậy bị dừng một lần mỗi
+  phiên kèm luật này; gọi lại đúng lệnh đó thì qua. Bị bắt: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
+  đi kèm `SET statement_timeout` hay một giới hạn thời gian khác, `CONNECTION LIMIT`, `-ExecutionTimeLimit` của task chạy theo
+  lịch, trong lệnh shell, heredoc hay file đang ghi. Lệnh `SET` cho phiên riêng của agent không bị bắt.

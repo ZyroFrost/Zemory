@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { listParts, SHELVES, slotGateFailures, STORE_DIR, type Part } from "./store.js";
 import { promptMatches, SHELF } from "./harness-names.js";
 import { READ_FIRST_SOURCE } from "./read-first-src.js";
+import { ACT_DOOR_SOURCE } from "./act-door-src.js";
 
 interface Example {
   note?: string;
@@ -29,7 +30,7 @@ interface Example {
 interface Gate {
   hook?: string | string[];
   conform?: unknown;
-  prompt?: { re: string };
+  prompt?: { re: string; act?: string };
   read?: Array<{ when: string; prefix?: string; re?: string }>;
   block?: Example[];
   pass?: Example[];
@@ -59,6 +60,20 @@ function readTriggerFires(t: { when: string; prefix?: string; re?: string }, ex:
   }
 }
 
+// The action door's own matcher, loaded from the generated source the guard runs (one copy of the logic, as for the latch).
+type ActHit = (re: string, payload: unknown) => boolean;
+let actDoorHit: ActHit | null = null;
+function actFires(re: string, ex: Example): boolean {
+  if (!actDoorHit) {
+    const mod = { exports: {} as { actHit?: ActHit } };
+    new Function("module", "exports", "require", "__dirname", ACT_DOOR_SOURCE)(mod, mod.exports, createRequire(import.meta.url), tmpdir());
+    actDoorHit = mod.exports.actHit ?? (() => false);
+  }
+  return actDoorHit(re, { tool_name: ex.tool_name, tool_input: ex.tool_input ?? {} });
+}
+/** An example shaped as a tool call (tool_name + tool_input), the shape an action door judges. */
+const isCall = (ex: Example): boolean => typeof ex.tool_name === "string" && ex.tool_input !== undefined;
+
 /** Does a prompt / read gate fire on this example? Same matching as the reminder hook and the read-first latch. */
 function fires(gate: Gate, ex: Example): boolean {
   // a skill with both doors (keywords AND a read trigger, 24/11): a tool-call example is judged by the read trigger
@@ -87,6 +102,8 @@ function blocks(part: Part, gate: Gate, ex: Example): boolean {
   // The SHAPE of the example decides which door it tries: a rule can carry both a blocking hook and a keyword reminder
   // (plan/28 §0o), and a request is judged by the keywords while a tool call is judged by the hook.
   if (typeof ex.prompt === "string") return gate.prompt ? promptMatches(gate.prompt.re, ex.prompt) : false;
+  // a judgment law's action door (prompt.act) judges a tool-call example; a law with a blocking hook keeps its hook for those
+  if (gate.prompt?.act && !gate.hook && isCall(ex)) return actFires(gate.prompt.act, ex);
   if (gate.read && (ex.path !== undefined || ex.command !== undefined || ex.script !== undefined) && !gate.hook) return fires(gate, ex);
   if (!gate.hook && !gate.conform) return fires(gate, ex);
   return withFiles(ex.files, (root) => {
@@ -146,6 +163,11 @@ export function gateExampleFindings(root = STORE_DIR): string[] {
       if (gate.prompt && (gate.hook || gate.conform)) {
         const asks = (xs: Example[] | undefined): boolean => (xs ?? []).some((x) => typeof x.prompt === "string");
         if (!asks(gate.block) || !asks(gate.pass)) out.push(`${label}: its keywords need a request example that fires and one that does not`);
+      }
+      // an action door needs its own tool-call examples both ways, like the keywords
+      if (gate.prompt?.act) {
+        const calls = (xs: Example[] | undefined): boolean => (xs ?? []).some(isCall);
+        if (!calls(gate.block) || !calls(gate.pass)) out.push(`${label}: its action door needs a tool-call example that fires and one that does not`);
       }
       (gate.block ?? []).forEach((ex, i) => {
         try {

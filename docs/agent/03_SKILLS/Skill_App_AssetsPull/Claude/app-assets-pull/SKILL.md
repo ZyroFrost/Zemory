@@ -8,7 +8,7 @@ type: process
 installs: [scripts/assets_pull.mjs]
 checked: [Skill_App_Base, Skill_PBI_Base, Skill_Task_Pull]
 description: Take the organisation's shared logos, icons, backgrounds, images, fonts and colours from `_Design\Assets\` into this repo as committed copies, and check the copies still match the source. Use when an app needs a logo or icon, when the shared design changed, or before a release. Vietnamese triggers - "lấy logo", "lấy icon", "cập nhật logo", "bộ icon", "tài nguyên giao diện", "assets chung".
-from: _Store/03_SKILLS/Skill_App_AssetsPull @v2 #10065fa65704
+from: _Store/03_SKILLS/Skill_App_AssetsPull @v2 #8c20b327bab8
 ---
 
 # app-assets-pull — copies of the shared design

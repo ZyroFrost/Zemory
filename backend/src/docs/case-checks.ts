@@ -10,6 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, relative, resolve } from "node:path";
+import { isDistVariant } from "../util/list-dir.js";
 import { archiveDirOf, harnessPathsAt, readMarker } from "../core/config.js";
 import { findRegionRepo, repoRole } from "./region-links.js";
 import { isStandardSource } from "./standard.js";
@@ -443,8 +444,12 @@ export function ownTextFiles(root: string): [string, string][] {
       const p = join(d, e.name);
       const r = rel(root, p);
       if (e.isDirectory()) {
-        if (SCAN_SKIP_DIRS.has(e.name) || e.name.startsWith(".") && e.name !== ".claude") continue;
+        if (SCAN_SKIP_DIRS.has(e.name) || isDistVariant(e.name) || e.name.startsWith(".") && e.name !== ".claude") continue;
         if (r === archiveRel || r === skillsRel || r === `${agentRel}/.harness-state`) continue;
+        // a Power BI report's layout (`<name>.Report/`: visual.json · page.json · bookmarks) is written whole by Power BI Desktop
+        // on every save, not by the repo; its model (`<name>.SemanticModel/`: .tmdl · M · DAX) is still read. Measured 30/11 on
+        // a department repo: 10,084 of the 10,910 files read, 0 findings from them
+        if (e.name.endsWith(".Report")) continue;
         walk(p);
         continue;
       }

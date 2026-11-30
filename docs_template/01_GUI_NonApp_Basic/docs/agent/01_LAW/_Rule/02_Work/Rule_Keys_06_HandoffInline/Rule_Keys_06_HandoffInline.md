@@ -5,7 +5,7 @@ name: handoff-inline
 version: 8
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline @v8 #aca5af4d5b59
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline @v8 #73fef777598b
 ---
 # Rule_Keys_06_HandoffInline — A text sent once is printed in the answer, not saved as a file
 

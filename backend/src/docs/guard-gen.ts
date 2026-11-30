@@ -23,6 +23,8 @@ import { fileURLToPath } from "node:url";
 import { harnessPathsAt, readMarker } from "../core/config.js";
 import { LEGACY_READ_FIRST_FILE, READ_FIRST_FILE, READ_FIRST_SOURCE } from "./read-first-src.js";
 import { SQL_GATE_FILE, SQL_GATE_SOURCE } from "./sql-gate-src.js";
+import { ACT_DOOR_FILE, ACT_DOOR_SOURCE } from "./act-door-src.js";
+import { SESSION_LATCH_FILE, SESSION_LATCH_SOURCE } from "./session-latch-src.js";
 import { RULE_HOOKS, SECRET_VALUES } from "./rule-hooks-src.js";
 import { folderCoreFiles, isFolderHarness, isRetired, listParts, shelfDir, skillReadTriggers } from "./store.js";
 import { CONS_REPO_FILE, SHELF } from "./harness-names.js";
@@ -73,6 +75,25 @@ function ruleHookDirs(root: string): string[] {
       if (p.key === GUARD_RULE_KEY || p.key === LEGACY_GUARD_RULE_KEY || isRetired(p)) continue; // the dispatcher itself · a rule the repo declined
       if (ruleHookFiles(p.dir).length) out.push(relative(root, p.dir).replace(/\\/g, "/"));
     }
+  }
+  return out;
+}
+
+/**
+ * The action doors of a folder harness: every law (not retired) whose gate.json › prompt carries `act`, a pattern over the
+ * text of a tool call. guard.cjs stops the first matching call of a session once with the law's text (act-door-src.ts).
+ */
+function actDoorsOf(root: string): Array<{ dir: string; re: string }> {
+  const agent = harnessPathsAt(root).agent;
+  if (!isFolderHarness(agent)) return [];
+  const out: Array<{ dir: string; re: string }> = [];
+  // laws and skills alike: a skill's door on the agent's own call (editing a .tmdl opens the PBI skill) is the same door
+  for (const p of [...listParts(agent, SHELF.rules), ...listParts(agent, SHELF.skills)]) {
+    if (isRetired(p)) continue;
+    try {
+      const act = (JSON.parse(readFileSync(join(p.dir, "gate.json"), "utf8")) as { prompt?: { act?: unknown } }).prompt?.act;
+      if (typeof act === "string" && act) out.push({ dir: relative(root, p.dir).replace(/\\/g, "/"), re: act });
+    } catch { /* no gate.json, or a broken one: that law has no action door */ }
   }
   return out;
 }
@@ -276,6 +297,8 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
     // its own hook.cjs, listed in rule_dirs (plan/28 §0d).
     rule_hooks: folder ? [] : RULE_HOOKS.filter((h) => !h.folderOnly).map((h) => ({ file: h.file, rule: h.file.slice(0, h.file.indexOf("_")) })),
     rule_dirs: ruleHookDirs(root),
+    // the keyword reminders of judgment laws matched against the agent's own tool calls (act-doors.cjs)
+    act_doors: actDoorsOf(root),
     // 02-25 (plan/27 §2g): the hook that blocks NEW inline SQL. Written only when the repo has a named-SQL store file —
     // a repo that has not adopted the rule is never blocked by surprise. No flag: the way through is adding the named query.
     ...(() => {
@@ -314,6 +337,9 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
       mail: ".allow-mail",
       // 02-93: ONE subagent or workflow with a large brief, after the person asked for it in the session.
       agent: ".allow-agent",
+      // skill session-launch: ONE more Claude session opened while another opened one is alive, or a second in one repo,
+      // on the person's own word (session-latch.cjs)
+      launch: ".allow-launch",
     },
     flags_comment:
       "A flag = the user approving ONE job. The guard lets it through, then STAMPS `ZEMORY-USED <command fingerprint> <timestamp>` " +
@@ -1730,6 +1756,20 @@ function main() {
       verdict(r, d + "/" + f);
     }
   }
+  // ACTION DOORS (act-doors.cjs, policy.act_doors): a judgment law's reminder on the agent's own call, once per session.
+  // A failure of the file itself lets the action through.
+  if ((POLICY.act_doors || []).length) {
+    let actMsg = null;
+    try { actMsg = require(path.join(HERE, "act-doors.cjs")).check(payload, ROOT, POLICY); } catch { actMsg = null; }
+    if (actMsg) deny(actMsg);
+  }
+  // SESSION LAUNCH (session-latch.cjs, skill session-launch): one live session per repo, one opened session alive at a time
+  // on the machine; the flag .allow-launch opens one more on the word of the person. A failure of the file lets the call through.
+  if (isCommandTool) {
+    let lr = null;
+    try { lr = require(path.join(HERE, "session-latch.cjs")).check(payload, ROOT, POLICY); } catch { lr = null; }
+    verdict(lr, "session-latch");
+  }
   // READ BEFORE WRITE (02-59_read-first.cjs, policy.read_first) - LAST, so the more specific blocks above keep their message.
   // A failure of the latch itself lets the action through: a broken guard must not block blindly.
   let rfMsg = null;
@@ -1907,6 +1947,8 @@ export function guardDrift(projectRoot: string): string[] {
   });
   check("guard.cjs", GUARD_SOURCE, oursJs);
   check(READ_FIRST_FILE, READ_FIRST_SOURCE, oursJs);
+  check(ACT_DOOR_FILE, ACT_DOOR_SOURCE, oursJs);
+  check(SESSION_LATCH_FILE, SESSION_LATCH_SOURCE, oursJs);
   if (!folder) {
     check(SQL_GATE_FILE, SQL_GATE_SOURCE, oursJs);
     for (const h of RULE_HOOKS.filter((x) => !x.folderOnly)) {
@@ -1992,6 +2034,8 @@ export function generateGuards(projectRoot: string, opts: { built?: string } = {
   const oursJs = (c: string): boolean => c.includes("zemory hook guard");
   put("guard.cjs", GUARD_SOURCE, oursJs);
   put(READ_FIRST_FILE, READ_FIRST_SOURCE, oursJs);
+  put(ACT_DOOR_FILE, ACT_DOOR_SOURCE, oursJs);
+  put(SESSION_LATCH_FILE, SESSION_LATCH_SOURCE, oursJs);
   // The old name (before rule numbering, 2026-10-14): remove OUR copy so a stale latch never runs beside the new one.
   // A file without our mark is the repo's own — left alone.
   const legacy = join(hooksDir, LEGACY_READ_FIRST_FILE);

@@ -307,6 +307,19 @@ function check(payload, root, policy) {
     const cmd = String((payload.tool_input || {}).command || "");
     const d = deployRun(cmd);
     if (!d || DRY.test(d.seg)) return null;
+    // (v7) the system manager publishing a frame build (frontend/shell/package.json) writes it as latest in shell_floor.json
+    // first: frame 1.49.9 to 1.50.3 shipped with latest left at 1.49.8, so no app was told to move
+    const shellPkg = path.join(root, "frontend", "shell", "package.json");
+    if (fs.existsSync(shellPkg)) {
+      let built = "";
+      try { built = String(JSON.parse(readOr(shellPkg, "{}")).version || ""); } catch { built = ""; }
+      const fl0 = floorOf();
+      if (built && fl0.latest && below(fl0.latest, built)) {
+        return blocked(root, policy, "05-76", "this deploy publishes frame " + built + " but shell_floor.json beside " + BT +
+          "Rule_Gate_76_DeployChecksFrame" + BT + " says latest " + fl0.latest + ". Write latest = " + built + " in HS (and raise floor " +
+          "when the build fixes a grave fault, asked of the requester first), sync, then deploy (skill app-shell section 4, step 5).");
+      }
+    }
     // only an app wearing the family's frame: it pins a build in frontend/config/shell.json
     const pin = path.join(root, "frontend", "config", "shell.json");
     if (!fs.existsSync(pin)) return null;

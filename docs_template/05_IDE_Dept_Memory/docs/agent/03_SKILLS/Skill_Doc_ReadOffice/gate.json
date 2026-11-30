@@ -3,18 +3,33 @@
   "prompt": {
     "kind": "read-office",
     "re": "\\b(doc file excel|xem bang tinh|mo file word|mo file excel|doc pdf|doc file pdf|lay so tu file)\\b|\\.(xlsx|xls|pptx|pdf)\\b",
-    "text": "[zemory] Office or PDF file to read: follow skill doc-read-office — pick the cheapest conversion, never dump raw XML."
+    "text": "[zemory] Office or PDF file to read: follow skill doc-read-office — pick the cheapest conversion, never dump raw XML.",
+    "act": "\\.(xlsx|xls|xlsm|docx|pptx|pdf)\\b"
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "đọc file excel doanh thu tháng 9"
+    },
+    {
+      "note": "a missed call, recorded by zemory gates learn",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python -c \"import openpyxl; openpyxl.load_workbook('sales.xlsx')\""
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút lưu"
+    },
+    {
+      "note": "a call the door must let through, recorded by zemory gates learn",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat docs/notes.md"
+      }
     }
   ]
 }

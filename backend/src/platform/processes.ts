@@ -122,6 +122,13 @@ export const APP_PROCESSES: AppProcess[] = [
     hidden: true,
     note: "The window relaunches the daemon through %APPDATA%/zemory/launch.vbs when its heartbeat shows it was killed from outside (4.19.32). Exits once the daemon is up.",
   },
+  {
+    shownAs: "powershell.exe (Claude session probe)",
+    spawnedBy: "platform/claude-probe.ts (`zemory peers`) · docs/session-latch-src.ts (guard, a command that opens a Claude session)",
+    lifetime: "oneshot",
+    hidden: true,
+    note: "Lists claude.exe processes, the caller's ancestors and the messaging pipe each serves (4.20.0): finds a session Claude Code has not listed yet. Runs only when an unlisted session key exists, or for a launch command; a hidden one-shot child that exits in about 2 s.",
+  },
 ];
 
 /**

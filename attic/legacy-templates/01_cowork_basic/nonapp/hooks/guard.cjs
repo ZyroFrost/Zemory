@@ -1403,6 +1403,20 @@ function main() {
       verdict(r, d + "/" + f);
     }
   }
+  // ACTION DOORS (act-doors.cjs, policy.act_doors): a judgment law's reminder on the agent's own call, once per session.
+  // A failure of the file itself lets the action through.
+  if ((POLICY.act_doors || []).length) {
+    let actMsg = null;
+    try { actMsg = require(path.join(HERE, "act-doors.cjs")).check(payload, ROOT, POLICY); } catch { actMsg = null; }
+    if (actMsg) deny(actMsg);
+  }
+  // SESSION LAUNCH (session-latch.cjs, skill session-launch): one live session per repo, one opened session alive at a time
+  // on the machine; the flag .allow-launch opens one more on the word of the person. A failure of the file lets the call through.
+  if (isCommandTool) {
+    let lr = null;
+    try { lr = require(path.join(HERE, "session-latch.cjs")).check(payload, ROOT, POLICY); } catch { lr = null; }
+    verdict(lr, "session-latch");
+  }
   // READ BEFORE WRITE (02-59_read-first.cjs, policy.read_first) - LAST, so the more specific blocks above keep their message.
   // A failure of the latch itself lets the action through: a broken guard must not block blindly.
   let rfMsg = null;

@@ -3,18 +3,33 @@
   "prompt": {
     "kind": "app-assets-pull",
     "re": "\\b(lay logo|lay icon|cap nhat logo|cap nhat icon|bo icon|tai nguyen giao dien|assets chung)\\b",
-    "text": "[zemory] Shared logos/icons: follow skill app-assets-pull — copies from _Design\\Assets\\ committed in the repo, checked against the source, never pointed at."
+    "text": "[zemory] Shared logos/icons: follow skill app-assets-pull — copies from _Design\\Assets\\ committed in the repo, checked against the source, never pointed at.",
+    "act": "_Design[\\/]+Assets"
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "lấy logo công ty vào app"
+    },
+    {
+      "note": "a missed call, recorded by zemory gates learn",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp -r D:/Shared/_Design/Assets/icons frontend/assets/"
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút lưu"
+    },
+    {
+      "note": "a call the door must let through, recorded by zemory gates learn",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ls frontend/assets"
+      }
     }
   ]
 }

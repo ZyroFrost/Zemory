@@ -13,7 +13,7 @@ import { harnessPathsAt } from "../core/config.js";
 import { isSourceLeaf } from "../memory/graph/graph.js";
 import { isFolderHarness, listParts, shelfDir } from "./store.js";
 import { SHELF } from "./harness-names.js";
-import { listDir } from "../util/list-dir.js";
+import { isDistVariant, listDir } from "../util/list-dir.js";
 
 /**
  * The standard slot dictionary — one line per concern, mirroring 03_STRUCTURE
@@ -305,7 +305,7 @@ function walk(absDir: string, relDir: string, depth: number, root: string, decla
   const dirs: TreeNode[] = [];
   const files: TreeNode[] = [];
   for (const { name, abs, isDir } of entries) {
-    if (name.startsWith(".") || IGNORE.has(name)) continue;
+    if (name.startsWith(".") || IGNORE.has(name) || (isDir && isDistVariant(name))) continue;
     const rel = relDir ? relDir + "/" + name : name;
     if (isDir) {
       let meta = roleFor(name, depth);

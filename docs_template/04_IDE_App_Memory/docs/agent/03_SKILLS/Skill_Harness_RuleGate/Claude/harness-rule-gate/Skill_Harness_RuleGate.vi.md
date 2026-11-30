@@ -1,12 +1,12 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 
 # harness-rule-gate — viết luật và dựng chốt máy
 
 > Chỉ chạy khi người dùng đã duyệt việc thêm hoặc sửa luật (`Rule_Gate_79_HarnessEdit`). Quy tắc đặt tên và xếp nhà:
-> `docs_template/_Store/README.md`.
+> `docs_template/_Store/README.md`. Đóng một cửa bị sót (§6) không cần duyệt thêm: ghi lại ca bị sót chính là bản sửa.
 
 ## 1. Xếp nhà trước khi viết
 
@@ -29,6 +29,11 @@ lang: vi
 3. **Phán đoán, lời nói** (hỏi khi chưa rõ · chưa xác minh · trình thiết kế) ⇒ không có lời gọi công cụ để móc: sàn của
    `Rule_Gate_73_GateEveryRule` vẫn giữ — ít nhất một `prompt` (Keys) theo những từ báo trước nó, hoặc `read` (đòi đọc skill) trong `gate.json`.
    Chỉ luật không từ nào báo trước được mới ở `Core`, kèm `"core": "<vì sao>"` ghi rõ.
+4. **Phán đoán mà một hành động báo trước** (đặt giới hạn lên login · sửa file `.tmdl` · tạo bảng · ghi file vào HS) ⇒ cửa hành
+   động cạnh từ khoá: `gate.json › prompt.act`, một mẫu dò nội dung lời gọi công cụ của chính agent — lệnh Bash hay PowerShell,
+   hoặc đường dẫn (dòng đầu) và nội dung của Write hay Edit, hoặc mẫu Grep/Glob. Lời gọi khớp đầu tiên của phiên bị dừng một lần
+   kèm nguyên văn phần đó; gọi lại đúng lệnh thì qua. Áp cho cả luật lẫn skill. Cửa này cần ca mẫu dạng lời gọi công cụ cả hai
+   chiều (`{"tool_name": "Edit", "tool_input": {"file_path": …, "new_string": …}}`).
 - Luật mà vi phạm là không đảo được (bí mật vào commit · ghi đường cấm · push chưa xin) ⇒ phải có chốt máy; chữ một mình
   không đủ.
 
@@ -59,6 +64,20 @@ lang: vi
   biến phải làm cổng đỏ (`Rule_Gate_01_DoneMeansRun`). Build gọi cổng; điều hiến pháp nêu tên skill và cổng.
 - Ví dụ: một app đối soát có điều "không để mất bất thường đã phát hiện" ⇒ sổ khai mỗi loại bất thường (11 loại) tính lại từ
   nguồn hay giữ trong nhật ký của app; cổng soát 11 = 11 và đỏ với 6 đột biến.
+
+## 6. Cửa bị sót ⇒ cửa học ca đó, từ repo nào cũng được, một bước
+
+- Cửa bị sót khi lời nhắc lẽ ra phải hiện mà không hiện: người dùng chỉ ra chỗ sót (hook khi đó thêm một dòng "Late door" nêu
+  tên phần), một hook bắt được tác hại sau khi việc đã xảy ra, hoặc agent tự thấy mình vi phạm luật hay bỏ qua skill.
+- Tìm lời gọi hay câu yêu cầu lẽ ra phải mở cửa, trong các lượt gần đây của chính phiên, rồi ghi lên HS:
+  - một câu yêu cầu: `zemory gates learn <part> "<câu yêu cầu>"`;
+  - một lệnh: `zemory gates learn <part> --act "<lệnh>"`;
+  - một file được ghi: `zemory gates learn <part> --file <đường dẫn> "<nội dung đã ghi>"`.
+- Cửa chưa bắt được ⇒ thêm `--keyword "<mẫu>"`; không có thì lệnh đề xuất từ và không ghi gì. Phần chưa có cửa hành động thì
+  cần trước một ca phải cho qua: cùng lệnh đó kèm `--pass`.
+- Lệnh tự chứng minh mọi ca mẫu của phần, từ chối tên riêng, e-mail, đường dẫn hồ sơ người dùng hay địa chỉ IP, ráp các set
+  và commit phần đó cùng các set. Mọi repo nhận ở lượt `zemory sync` kế tiếp.
+- Câu có tên thật thì viết lại bằng tên chung trước khi ghi (`report_reader`, `dw-server`, `Dept_XY`).
 
 ## Implements · Thi hành luật
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check · phân loại luật và dựng chốt máy

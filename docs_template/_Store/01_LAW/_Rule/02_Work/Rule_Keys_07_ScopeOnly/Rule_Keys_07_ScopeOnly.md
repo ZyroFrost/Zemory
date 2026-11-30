@@ -2,7 +2,7 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 11
+version: 14
 kind: judgment
 code: 02_Work
 ---
@@ -16,6 +16,9 @@ for needs a proposal that answers three questions.
 - The work would touch something outside the request.
 - The agent wants to add something nobody asked for: a feature · a check gate · a counter · a measure · a warning layer · an
   advisory item.
+- The agent is about to set a limit on something the person or another unit drives: a time limit (`statement_timeout` ·
+  `lock_timeout` · an idle timeout), a connection, row or size cap, a quota, a read-only switch — on a login, a database, a
+  server, a job or a scheduled task.
 
 ## Do
 1. Outside the request ⇒ ask before doing it.
@@ -24,7 +27,11 @@ for needs a proposal that answers three questions.
    not propose.
 3. Not covered by this law: the work given · fixing something broken · a duty another law requires.
 4. Never add a constraint, a guard or a refusal the person did not set to something the person drives; a choice that looks
-   risky is said once, the person decides. Before writing "X cannot be used because Y", read the code that decides Y.
+   risky is said once, the person decides. Before writing "X cannot be used because Y", read the code that decides Y. A limit is
+   such a constraint: a time limit, a connection, row or size cap, a quota or a read-only switch set on a login, a database, a
+   server, a job or a scheduled task that the person or another unit uses. It is proposed with its measurement (how long the
+   real work takes under it) and set only once the person says so; an approval that does not name the limit does not cover it.
+   A limit the agent puts on its own one-off query is not covered here.
 5. A request with a clear width ("all", "the whole X", "every repo") is done at that width; narrowing it is proposed with a
    measurement, never done silently.
 6. "Not related, remove it" ⇒ cut it in that turn and clean fully: the code, the keys of both dictionaries, the test anchors,
@@ -40,9 +47,20 @@ for needs a proposal that answers three questions.
   change and nobody is told.
 - ✓ Right: fix only the title; a problem seen in the query is raised with a question; the warning idea is proposed with the three
   answers.
+- Situation: the agent creates a read-only database login for the person's report tool; the approved request names the login,
+  its role and its network line.
+- ✗ Wrong: also give the login a 30-minute statement limit because a long query once held the server; the person's report
+  refresh, which needs about an hour, is cut at minute 30 three times in one afternoon.
+- ✓ Right: create the login exactly as approved; say once that a long read holds back the server's cleanup, with the measured
+  refresh time; set a limit only if the person decides so.
 
 ## Check
-- Keyword reminder: a request that says "only", "don't", "nobody asked" shows this law; the rest is judgment.
+- Keyword reminder: a request that says "only", "don't", "nobody asked" shows this law, and so do the words that set a limit
+  (`statement_timeout`, `lock_timeout`, an idle timeout, `CONNECTION LIMIT`, a time limit); the rest is judgment.
+- Action reminder (`gate.json › prompt.act`): the agent's own tool call that sets such a limit is stopped once per session
+  with this law; the same call retried passes. Caught: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
+  followed by `SET statement_timeout` or another time limit, `CONNECTION LIMIT`, a scheduled task's `-ExecutionTimeLimit`,
+  in a shell command, a heredoc or a file being written. A `SET` on the agent's own session is not caught.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_08_ClarifyFirst` — ask when the scope is unclear · hỏi khi phạm vi chưa rõ
