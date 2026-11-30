@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 44
+version: 45
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
@@ -150,7 +150,8 @@ description: The report pages of an app - what a page of figures, charts and tab
   (v7); ten rows as drawn - a row of two lines is taller - never a fixed height. [rp-table-rows-cap] The only table of its page takes the page height, in a frame that really scrolls (v16).
   Ten rows is the floor, not the ceiling: a table that still scrolls takes the screen left below its page, down to the screen's
   bottom - rows never scroll above empty screen (v17, 14/11). A visual below the table keeps it at ten rows. Ten rows taller than the room under the top bar (`--table-room`) ⇒ as many
-  rows as that room holds (v44, Dashboard 30/11 at D4: rows of two lines, ten need 662 px, the room is 499).
+  rows as that room holds (v44, Dashboard 30/11 at D4: rows of two lines, ten need 662 px, the room is 499). A phone is
+  told by its width or a height of 500 px or less (v45, skill app-screens v2).
 - **How a table fits its panel** (v15, the means of rp-no-side-scroll): tight cell padding for a table wider than its panel at
   the kit's; the row measured once, its tables given the width they need only while every panel of the row still fits it (a
   donut or chart keeps 15rem), else the report's shares stand; a header wraps between words, never inside one; a matrix whose

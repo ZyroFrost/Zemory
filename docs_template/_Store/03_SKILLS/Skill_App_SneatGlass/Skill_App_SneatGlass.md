@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 104
+version: 105
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
@@ -195,7 +195,10 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   never a box as tall as its list. The frame gives this itself: in a fill card each box of its own holding a table is a list
   window as tall as the card body on screen at most (`.list-window`, `--card-room`), on a page that does not fill the table
   window (1.13.1) - an app writes no cap of its own. Read once the page has drawn its tables. A window 500 px tall or less is a phone (skill app-screens §2): the page scrolls, the
-  rule and the no-scroll frame rule skip it (v104, the requester 30/11). [list-one-screen]
+  rule and the no-scroll frame rule skip it (v104, the requester 30/11). From v105 every rule that tells a phone by its width
+  (crumbs, resize handles, dialogs, the bar) reads the height too, as frame 1.50.0 does (Automation 30/11 at P4). A page card
+  that holds the rows of a table is at least 40 px tall on every screen (v105, Automation at P1/P4: cards drawn 0 px over
+  their rows). [list-one-screen] [card-not-empty]
 - **Every stop of the path is a page** (v53): every node of the menu is a page - a leaf the app's page, a branch (a
   department, a group of reports, a group inside it) the list of what it holds, a row the width of the page per part with its
   pages spread across it. The app gives a branch its own list page (`to` of the row, of a `toggle` group); without one the frame
