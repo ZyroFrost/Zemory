@@ -1399,6 +1399,13 @@ def file_function(folder_function):
     return '-'.join(w.upper() for w in re.findall(r'[A-Z0-9]+(?![a-z])|[A-Z][a-z0-9]*', folder_function))
 from region_values import manager_root, value as region_value  # noqa: E402 - company values live with the region manager
 DW_SERVER = region_value(os.path.dirname(os.path.abspath(__file__)), 'warehouse_server', '')  # the gateway connection text, exactly
+# The new warehouse on PostgreSQL (a region moving its models off a SQL Server warehouse): its gateway server text and database.
+# A table reads the warehouse when its source is Sql.Database (old) or PostgreSQL.Database (new, plain or inside
+# Value.NativeQuery); each is held to its own region values.
+DW_PG_SERVER = region_value(os.path.dirname(os.path.abspath(__file__)), 'warehouse_pg_server', '')
+DW_PG_DB = region_value(os.path.dirname(os.path.abspath(__file__)), 'warehouse_pg_db', '')
+DW_SOURCE_RX = re.compile(r'\b(?:Sql|PostgreSQL)\.Database\(')
+DW_ENGINE = {'pg': False}   # the engine the dw layer talks to for the report being checked (check_dw sets it)
 LEGACY_SRC = tuple(region_value(os.path.dirname(os.path.abspath(__file__)), 'legacy_sources', []))  # the old system's sources a model must not read
 TITLE_ACRO |= set(region_value(os.path.dirname(os.path.abspath(__file__)), 'acronyms', []))  # the region's own business acronyms
 # dw-only-tables (user 2026-10-10): the report keeps the warehouse's Kimball structure. Only two things break it:
@@ -1424,10 +1431,12 @@ def check_dw_only_tables(report_dir, fail):
             why = 'not a warehouse table name and not #Measure / Parameter_* / @ - self-made table'
         elif re.search(r'(?m)^\tpartition .+= calculated', t):
             why = 'calculated (DAX) table - a Dim_/Fact_/Bridge_/Agg_ must be the warehouse table'
-        elif 'Sql.Database(' not in part:
+        elif not DW_SOURCE_RX.search(part):
             why = 'does not read the warehouse'
         elif not (re.search(r'Item\s*=\s*"%s"' % re.escape(tb), part)
-                  or re.search(r'(?i)\bFROM\s+(\[?dbo\]?\.)?\[?%s\]?(?![A-Za-z0-9_])' % re.escape(tb), part)):
+                  # dbo.X · dbo.[X] · PostgreSQL's dbo."X" (written ""X"" inside an M text literal)
+                  or re.search(r'(?i)\bFROM\s+(\[?"{0,2}dbo"{0,2}\]?\.)?(?:\[|"{1,2})?%s(?:\]|"{1,2})?(?![A-Za-z0-9_])'
+                               % re.escape(tb), part)):
             why = 'does not read dbo.%s - the table must be the warehouse table of the same name' % tb
         if why:
             fail.append('table %s: %s (dw-only-tables)' % (tb, why))
@@ -1454,12 +1463,20 @@ def model_column_sources(report_dir):
 def check_dw_relationships(report_dir, cur, fail):
     """Part 2 (layer dw): every relationship between two warehouse tables matches a warehouse foreign key."""
     fks = set()
-    for pt, pc, rt, rc in cur.execute(
-            "select tp.name, cp.name, tr.name, cr.name from sys.foreign_key_columns k "
-            "join sys.tables tp on tp.object_id = k.parent_object_id "
-            "join sys.columns cp on cp.object_id = k.parent_object_id and cp.column_id = k.parent_column_id "
-            "join sys.tables tr on tr.object_id = k.referenced_object_id "
-            "join sys.columns cr on cr.object_id = k.referenced_object_id and cr.column_id = k.referenced_column_id"):
+    if DW_ENGINE['pg']:
+        sql = ("select tp.relname, ap.attname, tr.relname, ar.attname from pg_constraint k "
+               "join pg_class tp on tp.oid = k.conrelid join pg_namespace n on n.oid = tp.relnamespace and n.nspname = 'dbo' "
+               "join pg_class tr on tr.oid = k.confrelid "
+               "cross join lateral unnest(k.conkey, k.confkey) as u(pk, rk) "
+               "join pg_attribute ap on ap.attrelid = k.conrelid and ap.attnum = u.pk "
+               "join pg_attribute ar on ar.attrelid = k.confrelid and ar.attnum = u.rk where k.contype = 'f'")
+    else:
+        sql = ("select tp.name, cp.name, tr.name, cr.name from sys.foreign_key_columns k "
+               "join sys.tables tp on tp.object_id = k.parent_object_id "
+               "join sys.columns cp on cp.object_id = k.parent_object_id and cp.column_id = k.parent_column_id "
+               "join sys.tables tr on tr.object_id = k.referenced_object_id "
+               "join sys.columns cr on cr.object_id = k.referenced_object_id and cr.column_id = k.referenced_column_id")
+    for pt, pc, rt, rc in cur.execute(sql).fetchall():
         fks.add((pt.lower(), pc.lower(), rt.lower(), rc.lower()))
     src = model_column_sources(report_dir)
     ref = re.compile(r"^\t(from|to)Column:\s*'?([^'.]+?)'?\.'?([^']+?)'?\s*$")
@@ -3315,7 +3332,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
         fail.append('folder %r: a live connection to a Service model is IP, not %s' % (folder, mode))
     for f in glob.glob(os.path.join(report_dir, '*.SemanticModel', 'definition', 'tables', '*.tmdl')):
         t = open(f, encoding='utf-8').read()
-        if 'Sql.Database(' not in t:
+        if not DW_SOURCE_RX.search(t):
             continue
         tm = set(re.findall(r'(?m)^\t\tmode: (\w+)', t))
         want = 'import' if mode == 'IP' else 'directQuery'
@@ -3336,6 +3353,11 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             for srv in re.findall(r'Sql\.Database\("([^"]+)"', t):
                 if DW_SERVER and srv != DW_SERVER:
                     fail.append('table %s: server %r - must use exactly the gateway string %r' % (tb, srv, DW_SERVER))
+        for srv, db in re.findall(r'PostgreSQL\.Database\(\s*"([^"]+)"\s*,\s*"([^"]+)"', t):
+            if DW_PG_SERVER and srv != DW_PG_SERVER:
+                fail.append('table %s: server %r - must use exactly the gateway string %r' % (tb, srv, DW_PG_SERVER))
+            if DW_PG_DB and db != DW_PG_DB:
+                fail.append('table %s: database %r - must be %r' % (tb, db, DW_PG_DB))
     check_dw_only_tables(report_dir, fail)
     if kind != 'White':
         return
@@ -4367,6 +4389,40 @@ def dw_conn_string(report_dir):
         return None
 
 
+def dw_pg_cursor():
+    """A read-only cursor on the PostgreSQL warehouse: region value warehouse_pg_vault = <MACHINE>/<DATABASE> in the machine
+    vault; the login is dept_reader when this machine's vault holds it (a work PC), else the account the register names (as the
+    departments' pg_read.py). The address may be written 'host,port' (SQL Server style): the host is the part before the comma.
+    Every statement read-only with a timeout, so the gate never holds the warehouse. None = not checkable."""
+    target = region_value(os.path.dirname(os.path.abspath(__file__)), 'warehouse_pg_vault', '')
+    if '/' not in (target or ''):
+        return None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import vault_conn
+    import psycopg
+    machine, db = target.split('/', 1)
+    spec = vault_conn._entry(machine, db)
+    if not spec or not spec.get('address'):
+        return None
+    try:
+        vault_conn.secret(machine, db, 'dept_reader', 'ID')
+        acct = 'dept_reader'
+    except Exception:
+        acct = spec.get('account')
+    host, _, port = spec['address'].partition(',')
+    cn = psycopg.connect(host=host.strip(), port=int(port or spec.get('port', 5432)), dbname=db.lower(),
+                         user=vault_conn.secret(machine, db, acct, 'ID'), password=vault_conn.secret(machine, db, acct, 'PASS'),
+                         sslmode='require', connect_timeout=30, autocommit=True, application_name='pbi_gate',
+                         options='-c search_path=dbo,public -c default_transaction_read_only=on '
+                                 '-c statement_timeout=%d -c lock_timeout=5000' % (DW_QUERY_TIMEOUT * 1000))
+    return cn.cursor()
+
+
+def dw_q(name):
+    """A quoted identifier for the warehouse being read: [x] on SQL Server, "x" on PostgreSQL."""
+    return '"%s"' % name.replace('"', '""') if DW_ENGINE['pg'] else '[%s]' % name.replace(']', ']]')
+
+
 def _kind(report_dir):
     m = FOLDER_RX.match(os.path.basename(os.path.normpath(report_dir)))
     return m.group(5) if m else None
@@ -4428,11 +4484,18 @@ def dw_has_column(cur, cache, t, c):
     tk = ('cols', t)
     if tk not in cache:
         try:
-            cache[tk] = {r[0].lower() for r in dw_rows(cur, "select COLUMN_NAME from INFORMATION_SCHEMA.COLUMNS where "
-                                                            "TABLE_SCHEMA='dbo' and TABLE_NAME='%s'" % t.replace("'", "''"))}
+            names = [r[0] for r in dw_rows(cur, "select COLUMN_NAME from INFORMATION_SCHEMA.COLUMNS where "
+                                                "TABLE_SCHEMA='dbo' and TABLE_NAME='%s'" % t.replace("'", "''"))]
+            cache[tk] = {x.lower() for x in names}
+            cache[('exact', t)] = {x.lower(): x for x in names}
         except Exception:
             cache[tk] = None
     return cache[tk] is None or c.lower() in cache[tk]
+
+
+def dw_col(cache, t, c):
+    """The warehouse's own spelling of column c of table t (PostgreSQL quoted names are case-sensitive); c when unknown."""
+    return (cache.get(('exact', t)) or {}).get(c.lower(), c)
 
 
 def dw_longest(q, cur, cache):
@@ -4451,9 +4514,14 @@ def dw_longest(q, cur, cache):
         # is read (its active rows when it has IsActive), with a query timeout. The longest names WITH TIES: a plain
         # TOP 30 picked a different 30 among equal lengths each run, and the gate flipped between red and green.
         try:
-            cache[key] = [r[0] for r in dw_rows(cur, "select top 30 with ties [%s] from (select distinct [%s] from dbo.[%s]"
-                                                "%s) v where [%s] is not null order by len([%s]) desc"
-                                                % (c, c, t, dim_active(cur, t), c, c)) if isinstance(r[0], str)] or None
+            if DW_ENGINE['pg']:
+                pc = dw_q(dw_col(cache, t, c))
+                sql = ("select v.x from (select distinct %s::text as x from dbo.%s%s) v where v.x is not null "
+                       "order by length(v.x) desc fetch first 30 rows with ties" % (pc, dw_q(t), dim_active(cur, t)))
+            else:
+                sql = ("select top 30 with ties [%s] from (select distinct [%s] from dbo.[%s]%s) v where [%s] is not null "
+                       "order by len([%s]) desc" % (c, c, t, dim_active(cur, t), c, c))
+            cache[key] = [r[0] for r in dw_rows(cur, sql) if isinstance(r[0], str)] or None
         except Exception as e:
             dw_skip('row-wrap', '%s: %s' % (q, str(e).splitlines()[0][:100]))
             cache[key] = None
@@ -4466,6 +4534,9 @@ DW_QUERY_TIMEOUT = 60   # s, one gate query; the gate must never hold the wareho
 def dw_rows(cur, sql):
     """Run a read of the gate: no shared locks and no waiting on a lock (READ UNCOMMITTED, LOCK_TIMEOUT), and a
     query timeout on the connection, so a load job is never blocked by a report check."""
+    if DW_ENGINE['pg']:      # read-only, statement and lock timeouts set on the connection (dw_pg_cursor); MVCC takes no read locks
+        cur.execute(sql)
+        return cur.fetchall()
     try:
         cur.connection.timeout = DW_QUERY_TIMEOUT
     except Exception:
@@ -4483,7 +4554,9 @@ def dim_active(cur, t):
                                            "TABLE_NAME='%s' and COLUMN_NAME='IsActive'" % t.replace("'", "''")))
         except Exception:
             DW_SEEN[k] = False
-    return ' where IsActive = 1' if DW_SEEN[k] else ''
+    if not DW_SEEN[k]:
+        return ''
+    return ' where "IsActive"::int = 1' if DW_ENGINE['pg'] else ' where IsActive = 1'   # PG: boolean or integer alike
 
 
 DW_SEEN = {}
@@ -4522,8 +4595,14 @@ def dw_all_names(q, cur, cache, limit=5000):
             return None
         try:
             act = dim_active(cur, t)
-            cache[key] = [r[0] for r in dw_rows(cur, "select distinct top %d [%s] from dbo.[%s]%s%s [%s] is not null order by [%s]"
-                                                % (limit, c, t, act, ' and' if act else ' where', c, c)) if isinstance(r[0], str)] or None
+            if DW_ENGINE['pg']:
+                pc = dw_q(dw_col(cache, t, c))
+                sql = ("select distinct %s::text from dbo.%s%s%s %s is not null order by 1 limit %d"
+                       % (pc, dw_q(t), act, ' and' if act else ' where', pc, limit))
+            else:
+                sql = ("select distinct top %d [%s] from dbo.[%s]%s%s [%s] is not null order by [%s]"
+                       % (limit, c, t, act, ' and' if act else ' where', c, c))
+            cache[key] = [r[0] for r in dw_rows(cur, sql) if isinstance(r[0], str)] or None
         except Exception as e:
             dw_skip('row-wrap', '%s: %s' % (q, str(e).splitlines()[0][:100]))
             cache[key] = None
@@ -4675,8 +4754,11 @@ def check_dw_filter_mixed(report_dir, cur, fail):
         if tab not in src and not e.get('_other'):
             continue
         try:
-            rows = dw_rows(cur, 'select distinct cast([%s] as nvarchar(400)) from dbo.[%s]' % (colname.replace(']', ']]'),
-                                                                                             src.get(tab, tab).replace(']', ']]')))
+            if DW_ENGINE['pg']:
+                rows = dw_rows(cur, 'select distinct cast(%s as varchar(400)) from dbo.%s' % (dw_q(colname), dw_q(src.get(tab, tab))))
+            else:
+                rows = dw_rows(cur, 'select distinct cast([%s] as nvarchar(400)) from dbo.[%s]' % (colname.replace(']', ']]'),
+                                                                                                 src.get(tab, tab).replace(']', ']]')))
         except Exception as ex:
             dw_skip('filter-mixed %s' % e['key'], str(ex).splitlines()[0][:120])
             continue
@@ -4705,20 +4787,29 @@ def check_dw(report_dir, fail):
     tables = []
     for f in glob.glob(os.path.join(report_dir, '*.SemanticModel', 'definition', 'tables', '*.tmdl')):
         s = open(f, encoding='utf-8').read()
-        if 'Sql.Database(' in s:
+        if DW_SOURCE_RX.search(s):
             tables.append((os.path.basename(f)[:-5], s))
     if not tables:
         LAYER_NOTES.append(('dw', 'n/a', 'no table reads the warehouse'))
         return
-    cs = dw_conn_string(report_dir)
-    if not cs:
-        LAYER_NOTES.append(('dw', 'NOT CHECKED', 'no warehouse connection (region value warehouse_vault + the machine vault)'))
-        return
+    # the engine of the warehouse the model reads: PostgreSQL when any table reads it (a model is moved whole)
+    DW_ENGINE['pg'] = any('PostgreSQL.Database(' in s for _, s in tables)
+    if not DW_ENGINE['pg']:
+        cs = dw_conn_string(report_dir)
+        if not cs:
+            LAYER_NOTES.append(('dw', 'NOT CHECKED', 'no warehouse connection (region value warehouse_vault + the machine vault)'))
+            return
     try:
-        import pyodbc
-        cur = pyodbc.connect(cs, timeout=30).cursor()
+        if DW_ENGINE['pg']:
+            cur = dw_pg_cursor()
+            if cur is None:
+                LAYER_NOTES.append(('dw', 'NOT CHECKED', 'no warehouse connection (region value warehouse_pg_vault + the machine vault)'))
+                return
+        else:
+            import pyodbc
+            cur = pyodbc.connect(cs, timeout=30).cursor()
         dw, dw_exact = {}, {}
-        for t, col in cur.execute("select TABLE_NAME, COLUMN_NAME from INFORMATION_SCHEMA.COLUMNS where TABLE_SCHEMA='dbo'"):
+        for t, col in cur.execute("select TABLE_NAME, COLUMN_NAME from INFORMATION_SCHEMA.COLUMNS where TABLE_SCHEMA='dbo'").fetchall():
             dw.setdefault(t.lower(), set()).add(col.lower())
             dw_exact.setdefault(t.lower(), set()).add(col)      # Power Query matches column names CASE-SENSITIVELY
     except Exception as e:
@@ -4734,11 +4825,17 @@ def check_dw(report_dir, fail):
         built |= set(b.lower() for a, b in re.findall(r'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\}', src))
         cols = [c.strip().strip("'\"") for c in re.findall(r'(?m)^\t\tsourceColumn:\s*(.+?)\s*$', s)]
         # the SQL may be one literal or several joined with & (a department repo Dim_Date, 2026-09-28)
-        q = re.search(r'(?:Query\s*=|Value\.NativeQuery\([^,]+,)\s*((?:"(?:[^"]|"")*"\s*&\s*)*"(?:[^"]|"")*")', src)
+        # Value.NativeQuery(PostgreSQL.Database("srv", "db"), "<sql>" ...): the source call has commas of its own
+        q = re.search(r'(?:Query\s*=|Value\.NativeQuery\(\s*(?:PostgreSQL\.Database\([^)]*\)|[^,]+)\s*,)\s*'
+                      r'((?:"(?:[^"]|"")*"\s*&\s*)*"(?:[^"]|"")*")', src)
         if q:
             sql = _m_unescape(''.join(re.findall(r'"((?:[^"]|"")*)"', q.group(1))))
             try:
-                got = set(r[2].lower() for r in cur.execute('EXEC sp_describe_first_result_set @tsql = ?', sql).fetchall() if r[2])
+                if DW_ENGINE['pg']:     # the columns a query returns: run it for no row
+                    cur.execute('select * from (' + sql + '\n) q limit 0')
+                    got = set(d.name.lower() for d in cur.description)
+                else:
+                    got = set(r[2].lower() for r in cur.execute('EXEC sp_describe_first_result_set @tsql = ?', sql).fetchall() if r[2])
             except Exception as e:
                 fail.append("table %s: its SQL does not run on the warehouse - %s" % (tbl, str(e).splitlines()[0][:200]))
                 n_tab += 1
