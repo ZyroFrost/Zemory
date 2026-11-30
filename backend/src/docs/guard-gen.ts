@@ -86,7 +86,8 @@ function actDoorsOf(root: string): Array<{ dir: string; re: string }> {
   const agent = harnessPathsAt(root).agent;
   if (!isFolderHarness(agent)) return [];
   const out: Array<{ dir: string; re: string }> = [];
-  for (const p of listParts(agent, SHELF.rules)) {
+  // laws and skills alike: a skill's door on the agent's own call (editing a .tmdl opens the PBI skill) is the same door
+  for (const p of [...listParts(agent, SHELF.rules), ...listParts(agent, SHELF.skills)]) {
     if (isRetired(p)) continue;
     try {
       const act = (JSON.parse(readFileSync(join(p.dir, "gate.json"), "utf8")) as { prompt?: { act?: unknown } }).prompt?.act;
