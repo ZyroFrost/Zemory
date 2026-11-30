@@ -13,6 +13,9 @@ global_memory.*.enc filter=lfs diff=lfs merge=lfs -text
 *.ts text eol=lf
 *.js text eol=lf
 *.mjs text eol=lf
+# the guard and the rule hooks (guard.cjs · act-doors.cjs · session-latch.cjs · hook.cjs) are written LF by the generator: a
+# CRLF checkout of them kept the second machine's tree from ever being clean for selfupdate (30/11)
+*.cjs text eol=lf
 *.css text eol=lf
 *.html text eol=lf
 *.json text eol=lf
