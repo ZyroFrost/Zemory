@@ -132,6 +132,14 @@
       "tool_input": {
         "command": ".\\backend\\scripts\\deploy_linux.ps1"
       }
+    },
+    {
+      "note": "a request this rule's keywords catch (the requester's words)",
+      "prompt": "dm t đã nói là up rồi mới kiểm, skill rõ ràng lúc nào cũng up trước mà dm"
+    },
+    {
+      "note": "a request this rule's keywords catch",
+      "prompt": "deploy thôi mà lâu vậy"
     }
   ],
   "pass": [
@@ -227,6 +235,10 @@
       "tool_input": {
         "command": ".\\backend\\scripts\\deploy_linux.ps1"
       }
+    },
+    {
+      "note": "an unrelated request",
+      "prompt": "sửa lại cái nút ghim trong hộp lọc"
     }
   ]
 }
