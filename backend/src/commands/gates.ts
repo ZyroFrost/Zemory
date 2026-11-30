@@ -12,8 +12,10 @@ import { partImpact } from "../docs/law-sync.js";
 import { partLinks } from "../docs/law-links.js";
 import { leafOf, readKits } from "../docs/store.js";
 import { assembleSet, privateNameHits } from "../docs/kit-apply.js";
+import { learnGate } from "../docs/gate-learn.js";
 
 export function cmdGates(args: string[]): void {
+  if (args[0] === "learn") return cmdGatesLearn(args.slice(1));
   const unknown = args.filter((a) => a !== "--all" && a !== "--json" && a !== "--write-top");
   if (unknown.length || (args.includes("--write-top") && args.length > 1)) {
     console.log(`zemory gates: unknown argument: ${unknown.join(" ") || "--write-top takes no other flag (it writes THIS repo only)"}`);
@@ -52,6 +54,44 @@ export function cmdGates(args: string[]): void {
 
 /** `zemory impact <part>` — before a store part (law · slot · skill) is edited or retired (Rule_Gate_83_HarnessFromStore):
  *  every registered repo with a folder harness and the state of its copy. Read-only; exit 1 while a copy is edited here. */
+const LEARN_USAGE =
+  "  usage: zemory gates learn <part> \"<missed request>\" [--keyword \"<pattern>\"] [--dry-run]\n" +
+  "         zemory gates learn <part> --act \"<missed command>\" [--keyword \"<pattern>\"] [--dry-run]\n" +
+  "         zemory gates learn <part> --file <path> \"<what was written>\" [--keyword \"<pattern>\"]   (the call is an Edit of that file)\n" +
+  "         add --pass to record a case the door must let through (an action door needs both kinds of example)\n" +
+  "  <part>: a law or skill of HS by folder (Rule_Keys_07_ScopeOnly), id (Rule_7) or host name (rule-gate)";
+
+/**
+ * `zemory gates learn` — a door that missed learns the case in one step (docs/gate-learn.ts): the sentence or call becomes a
+ * block example on HS, a keyword widens the pattern when needed, every example of the part is proved, the sets are
+ * assembled and the part is committed with them.
+ */
+function cmdGatesLearn(args: string[]): void {
+  const opts: { ref?: string; text?: string; act: boolean; keyword?: string; file?: string; pass: boolean; dryRun: boolean; noCommit: boolean } = { act: false, pass: false, dryRun: false, noCommit: false };
+  const rest: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--act") opts.act = true;
+    else if (a === "--keyword") opts.keyword = args[++i];
+    else if (a === "--file") opts.file = args[++i];
+    else if (a === "--pass") opts.pass = true;
+    else if (a === "--dry-run") opts.dryRun = true;
+    else if (a === "--no-commit") opts.noCommit = true;
+    else if (a.startsWith("--")) { console.log(`zemory gates learn: unknown flag ${a} - nothing was written.\n${LEARN_USAGE}`); process.exitCode = 1; return; }
+    else rest.push(a);
+  }
+  [opts.ref, opts.text] = rest;
+  if (!opts.ref || !opts.text || rest.length > 2 || (args.includes("--keyword") && !opts.keyword)) {
+    console.log(LEARN_USAGE);
+    process.exitCode = 1;
+    return;
+  }
+  const r = learnGate({ ref: opts.ref, text: opts.text, act: opts.act || Boolean(opts.file), keyword: opts.keyword, file: opts.file, pass: opts.pass, dryRun: opts.dryRun, noCommit: opts.noCommit });
+  console.log(`zemory gates learn — ${r.part ?? opts.ref}: ${r.ok ? "learned" : "nothing learned"}`);
+  for (const l of r.lines) console.log(`  ${r.ok ? "✓" : "·"} ${l}`);
+  if (!r.ok) process.exitCode = r.proposals ? 2 : 1;
+}
+
 export function cmdImpact(args: string[]): void {
   const [ref, ...rest] = args;
   if (!ref || rest.length) {

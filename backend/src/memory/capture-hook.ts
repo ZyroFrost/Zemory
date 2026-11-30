@@ -175,8 +175,24 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>): st
     // the model's verdict where it has one, else the matching the keyword table was measured with (plan/28 §0o)
     const fire = g.part && said.has(g.part) ? said.get(g.part)! : promptMatches(g.re, prompt);
     if (fire && once(g.kind)) out.push(g.text);
+    // A door that opens on the person's complaint opened late: the call or request it should have caught came before.
+    // The agent finds that case in its own recent turns and the door learns it on HS in one step (plan/38 §9).
+    if (fire && promptMatches(COMPLAINT, prompt) && once(`learn-${g.kind}`)) out.push(learnHint(g.part ?? g.kind));
   }
   return out.join("\n");
+}
+
+/** Words of a person pointing out that something was missed or done wrong. Matched by promptMatches, which also tries the
+ *  text without diacritics, so the phrases are written without them and catch both spellings. */
+export const COMPLAINT =
+  String.raw`\b(sot|bi lung|dang lung|lai sai|sai roi|sai hoai|sai quai|quen (roi|mat|doc|luat)|vi pham|da noi|noi roi|bao roi|keu roi|kiu roi|ko doc luat|khong doc luat|lan nua|again|you missed|missed it|broke the rule)\b`;
+
+/** The reminder that turns a late door into a learned case. */
+export function learnHint(part: string): string {
+  return `[zemory] Late door: ${part} opened on the person pointing out a miss. Find the call or request in your recent turns that it ` +
+    `should have caught and record it so no repo misses it again — one step, from any repo: ` +
+    `\`zemory gates learn ${part} --act "<the call>"\` (or \`zemory gates learn ${part} "<the request>"\`), adding ` +
+    `\`--keyword "<word>"\` when the door does not catch it yet; the command proposes words when one is missing.`;
 }
 
 export const OPEN_REMINDER =

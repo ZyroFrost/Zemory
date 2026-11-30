@@ -76,9 +76,12 @@ function check(payload, root, policy) {
     if (!firstTime(payload, root, policy, "act:" + d.dir)) continue;
     const name = path.basename(d.dir);
     const law = lawText(root, d.dir);
-    return "REMINDER (guard layer 1): " + name + " - this call is the kind of action the law covers. Check it against the law " +
-      "before going on; a decision that belongs to the person is asked first.\nThis is a reminder, shown once per session: retry the same call to continue." +
-      (law && law.text ? "\n\nThe rule (" + law.rel + "):\n" + law.text : "");
+    const skill = /^Skill_/.test(name);
+    return "REMINDER (guard layer 1): " + name + " - this call is the kind of work " + (skill
+      ? "this skill covers. Read the whole skill and follow it before going on (Rule_Gate_63_SkillTrigger)."
+      : "this law covers. Check it against the law before going on; a decision that belongs to the person is asked first.") +
+      "\nThis is a reminder, shown once per session: retry the same call to continue." +
+      (law && law.text ? "\n\nThe " + (skill ? "skill" : "rule") + " (" + law.rel + "):\n" + law.text : "");
   }
   return null;
 }
