@@ -21,9 +21,17 @@ const path = require("node:path");
 const cp = require("node:child_process");
 
 // A command that starts a named Claude session, and the repo its name stands for (null when the name is built at run time).
-function launchOf(cmd) {
-  // claude run as a command (not ~/.claude/ in a path, not a word in a grep) with --name later in the same command
-  if (!/(^|[\s"'(&;|])claude(\.exe)?["']?\s+[^\n|;]*?--name\s+\S/i.test(cmd)) return null;
+function launchOf(raw) {
+  // the body of a heredoc is text (a commit message, a file being written), not a command: it is cut out first. 30/11 this
+  // latch blocked its own release commit, whose message described the launch line.
+  const cmd = String(raw).replace(/<<-?\s*['"]?(\w+)['"]?[^\n]*\n[\s\S]*?\n\s*\1\s*(\n|$)/g, "\n");
+  // claude with --name later in the same command, started by a window launcher (wt, Start-Process, new-tab) or standing at
+  // the head of a command (start of a line, after && ; | &) - not a word inside a message or a grep pattern
+  // the command is lowercase claude: "Claude Code ... --name" in prose is not a launch (the words that blocked that commit)
+  const launcher = /(^|[^\w-])(wt(\.exe)?|Start-Process|new-tab)([^\w-]|$)/i.test(cmd);
+  const named = /(^|[\s"'(&;|])claude(\.exe)?["']?\s+[^\n|;]*?--name\s+\S/.test(cmd);
+  const headed = /(^|[\n;&|]|&&)\s*claude(\.exe)?\s+[^\n|;]*?--name\s+\S/.test(cmd);
+  if (!named || (!launcher && !headed)) return null;
   const m = /([A-Za-z0-9][A-Za-z0-9_.-]*?)_(?:Claude|Codex)_/.exec(cmd);
   return { repo: m ? m[1] : null };
 }

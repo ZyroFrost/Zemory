@@ -182,6 +182,40 @@
     "docs/agent/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst"
   ],
+  "act_doors": [
+    {
+      "dir": "docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline",
+      "re": "(^|/)[^/\\n]*(handover|hand-off|ban[-_ ]?giao|memo|message[-_]for|note[-_]for|prompt[-_]for)[^/\\n]*\\.(md|txt|docx)\\n"
+    },
+    {
+      "dir": "docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly",
+      "re": "\\balter\\s+(role|user|database|system)\\b[^;]*?(\\bset\\s+(statement_timeout|lock_timeout|idle_\\w*timeout|transaction_timeout|temp_file_limit|default_transaction_read_only)\\b|\\bconnection\\s+limit\\b)|-ExecutionTimeLimit\\b"
+    },
+    {
+      "dir": "docs/agent/03_SKILLS/Skill_App_AssetsPull",
+      "re": "_Design[\\/]+Assets"
+    },
+    {
+      "dir": "docs/agent/03_SKILLS/Skill_App_Release",
+      "re": "\\bgit\\s+push\\b|\\bnpm\\s+version\\b"
+    },
+    {
+      "dir": "docs/agent/03_SKILLS/Skill_Db_Base",
+      "re": "\\b(create|alter)\\s+(table|view)\\b|\\badd\\s+column\\b"
+    },
+    {
+      "dir": "docs/agent/03_SKILLS/Skill_Doc_ReadOffice",
+      "re": "\\.(xlsx|xls|xlsm|docx|pptx|pdf)\\b"
+    },
+    {
+      "dir": "docs/agent/03_SKILLS/Skill_Doc_WriteDocx",
+      "re": "\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|\\.docx$"
+    },
+    {
+      "dir": "docs/agent/03_SKILLS/Skill_Harness_RuleGate",
+      "re": "(^|/)docs_template/_Store/(01_LAW|02_STRUCTURE|03_SKILLS)/"
+    }
+  ],
   "sql": {
     "rule": "02-25",
     "rules_file": "docs/agent/02_RULES.md",
@@ -221,7 +255,8 @@
     "translation": ".allow-translation",
     "todo": ".allow-todo",
     "mail": ".allow-mail",
-    "agent": ".allow-agent"
+    "agent": ".allow-agent",
+    "launch": ".allow-launch"
   },
   "flags_comment": "A flag = the user approving ONE job. The guard lets it through, then STAMPS `ZEMORY-USED <command fingerprint> <timestamp>` into the flag file itself — it is NOT deleted at once. Within 90 seconds THAT SAME command may be retried (a PreToolUse hook cannot know whether the command really ran; another host layer blocking it would cost the flag for nothing). Asking for a DIFFERENT job, or going past 90 seconds, REVOKES the flag and it must be requested again. An agent may only create a flag after the user has said so explicitly in the session."
 }

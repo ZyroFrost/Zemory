@@ -3,18 +3,33 @@
   "prompt": {
     "kind": "db-design",
     "re": "\\b(tao bang|them cot|thiet ke bang|sua schema|doi schema|mo hinh du lieu|bang dim|bang fact|dim_\\w+|fact_\\w+)\\b",
-    "text": "[zemory] Table or column change: follow skill db-base — review the whole schema first, one fact in one table."
+    "text": "[zemory] Table or column change: follow skill db-base — review the whole schema first, one fact in one table.",
+    "act": "\\b(create|alter)\\s+(table|view)\\b|\\badd\\s+column\\b"
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "thêm cột ngày vào bảng fact"
+    },
+    {
+      "note": "a missed call, recorded by zemory gates learn",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "psql -c \"CREATE TABLE dw.fact_return (id int primary key)\""
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút lưu"
+    },
+    {
+      "note": "a call the door must let through, recorded by zemory gates learn",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "psql -c \"SELECT count(*) FROM dw.fact_sale\""
+      }
     }
   ]
 }
