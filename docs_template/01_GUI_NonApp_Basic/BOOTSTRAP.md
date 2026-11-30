@@ -408,7 +408,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 370 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Claude/harness-session-close/Skill_Harness_SessionClose.vi.md` | 250 |
 | 371 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md` | 256 |
 | 372 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.vi.md` | 250 |
-| 373 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/gate.json` | 28 |
+| 373 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/gate.json` | 32 |
 | 374 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/SKILL.md` | 97 |
 | 375 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 87 |
 | 376 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.md` | 97 |
