@@ -2023,11 +2023,16 @@ export const RULES = [
         const seen = [];
         const take = (rc, el, clip = {left: -Infinity, right: Infinity}) => { if (rc.width > 0 && rc.height > 0) seen.push([rc, el, clip]); };
         const settle = () => {
+          // (v106, Automation 30/11 at D4: one pass pulled the foot to a row's second line only, its icon left and its name stayed)
+          // the edges are pulled again until they stand still: a thing cut by the new edge takes its row out too
           let top = cut.top, foot = cut.bottom;
-          for (const [rc] of seen) {
-            if (rc.height > cut.bottom - cut.top) continue;
-            if (rc.top < cut.top - 1 && rc.bottom > cut.top) top = Math.max(top, rc.bottom);
-            if (rc.bottom > cut.bottom + 1 && rc.top < cut.bottom) foot = Math.min(foot, rc.top);
+          for (let moved = true, n = 0; moved && top < foot && n < 50; n++) {
+            moved = false;
+            for (const [rc] of seen) {
+              if (rc.height > cut.bottom - cut.top) continue;
+              if (rc.top < top - 1 && rc.bottom > top) { top = rc.bottom; moved = true; }
+              if (rc.bottom > foot + 1 && rc.top < foot) { foot = rc.top; moved = true; }
+            }
           }
           for (const [rc, el, clip] of seen) {
             if ((rc.top < top - 1 || rc.bottom > foot + 1) && rc.height <= cut.bottom - cut.top) continue;

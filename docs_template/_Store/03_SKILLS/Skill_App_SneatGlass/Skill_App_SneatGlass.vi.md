@@ -1,5 +1,5 @@
 ---
-version: 105
+version: 106
 lang: vi
 ---
 
@@ -39,7 +39,9 @@ lang: vi
   với phần khác. Phần cố ý canh giữa (trạng thái trống) và mép phải của phần cuộn ngang thì không xét. App không tự đặt khoảng
   riêng cho panel: dùng token của khung. Bảng được đo theo khung viền của nó (v78, 16/11: "từ mép padding tới chữ và
   khung matrix luôn"): khung cách hai mép panel đúng khoảng đó, chữ cột đầu cách khung `--table-pad` (.75rem) - tức 28 px từ mép
-  panel. Panel đặt bảng trong khối thân riêng (`.card > .rp-body` hoặc `[data-rp-body]`) cũng đo như vậy (v79, 16/11); khối chỉ bọc đúng một khung bảng cũng vậy, kể cả panel trần không có `.card` (v80, 17/11). Chỉ đọc thứ nằm trọn trong cửa sổ; một thứ bị mép trên hay đáy cửa sổ cắt thì bỏ luôn cả hàng của nó (v103, Automation 28/11 ở D4: icon một hàng thò 2 px qua đáy, chữ còn nguyên nên hàng bị đọc ở 66 px). [pad-even]
+  panel. Panel đặt bảng trong khối thân riêng (`.card > .rp-body` hoặc `[data-rp-body]`) cũng đo như vậy (v79, 16/11); khối chỉ bọc đúng một khung bảng cũng vậy, kể cả panel trần không có `.card` (v80, 17/11). Chỉ đọc thứ nằm trọn trong cửa sổ; một thứ bị mép trên hay đáy cửa sổ cắt thì bỏ luôn cả hàng của nó (v103, Automation 28/11 ở D4: icon một hàng thò 2 px qua đáy, chữ còn nguyên nên hàng bị đọc ở 66 px). Mép đọc được kéo lại tới khi đứng
+  yên: thứ bị mép mới cắt cũng kéo cả hàng ra (v106, Automation 30/11 ở D4: kéo một lần dừng ở dòng chữ thứ hai, icon bị bỏ, tên
+  vẫn được đọc). [pad-even]
 - **Mỗi cột một thanh cuộn** (v75, 14/11: panel giới hạn trong màn hình hiện 2 thanh cuộn cạnh nhau): hộp cuộn dọc
   không bao giờ nằm trong một hộp cuộn dọc khác của trang. Trong thẻ trang lấp khung, cửa sổ danh sách cao đúng phần chỗ thân
   thẻ còn chừa (chiều cao thân trừ đầu panel, padding, viền quanh nó); cửa sổ bị chừa quá ít thì cuộn theo thân. [one-scroll]
