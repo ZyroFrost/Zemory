@@ -5,7 +5,7 @@ version: 9
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases. Use once adding or changing a rule, a constitution frame or a gate has been approved. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật".
-from: _Store/03_SKILLS/Skill_Harness_RuleGate @v9 #a36fc40fc614
+from: _Store/03_SKILLS/Skill_Harness_RuleGate @v9 #c09c0b480366
 ---
 
 # harness-rule-gate — writing a law and building its machine check
