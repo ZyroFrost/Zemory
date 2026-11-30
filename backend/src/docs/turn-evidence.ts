@@ -170,6 +170,24 @@ export function replyDeferral(reply: string, typed = ""): string | null {
     "later time. Rewrite the reply and go on with the work:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 
+// The agent's own words that a law was broken or a skill skipped, and the parts it names (plan/38 §9: a door that missed is
+// found from the agent's admission too, not only from the person's complaint).
+const ADMIT = /(lỗi (của|do) (tôi|mình|em)|tôi (đã )?(vi phạm|bỏ qua|bỏ sót|quên|làm sai)|\btôi sai\b|\bmy (mistake|fault)\b|\bI (broke|missed|skipped|forgot|violated)\b)/iu;
+// a skill's name has several parts (Skill_Db_Base, Skill_Harness_RuleGate)
+const PART_NAME = /\b(?:Rule_(?:Gate|Keys|Core)_\d+_[A-Za-z]+|Skill_[A-Z][A-Za-z]*(?:_[A-Z][A-Za-z]*)*)\b/g;
+
+/** null = no admission · string = the block reason: the reply admits breaking a named law or skill and records nothing. */
+export function replyAdmission(reply: string): string | null {
+  const prose = reply.replace(/```[\s\S]*?```/g, "");
+  if (!ADMIT.test(prose) || /gates learn/.test(prose)) return null;
+  const parts = [...new Set(prose.match(PART_NAME) ?? [])].slice(0, 5);
+  if (!parts.length) return null;
+  return "Late door (your own words): this reply says a law or skill was broken or skipped - " + parts.join(" · ") + ". If its " +
+    "reminder should have shown before the act and did not, record the act so no repo misses it again, in one step: " +
+    "`zemory gates learn " + parts[0] + " --act \"<the call>\"` (or a request: `zemory gates learn " + parts[0] + " \"<the request>\"`; " +
+    "add `--keyword` when the door does not catch it yet). A fault a hook caught in time is not a missed door: say so in one line.";
+}
+
 /** Is this transcript line something the person typed (not a tool result, a meta record or a host notice)? */
 function typedLine(line: string): boolean {
   if (!line.includes('"user"')) return false;
@@ -215,7 +233,7 @@ export function readTurn(path: string, chunk = 256 * 1024): string {
 export function stopDecision(
   payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown },
   ownGates: string[] = [],
-  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean } = { evidence: true },
+  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean } = { evidence: true },
 ): string {
   if (payload.stop_hook_active === true) return "";
   const p = typeof payload.transcript_path === "string" ? payload.transcript_path : "";
@@ -223,11 +241,12 @@ export function stopDecision(
   try {
     const text = readTurn(p);
     const root = typeof payload.cwd === "string" ? payload.cwd : "";
-    const reply = checks.vocab || checks.defer ? replyThisTurn(text) : "";
+    const reply = checks.vocab || checks.defer || checks.learn ? replyThisTurn(text) : "";
     const why = [
       checks.evidence ? turnEvidence(text, ownGates, root) : null,
       checks.vocab ? replyVocab(reply) : null,
       checks.defer ? replyDeferral(reply, typedThisTurn(text)) : null,
+      checks.learn ? replyAdmission(reply) : null,
     ].filter((x): x is string => Boolean(x));
     return why.length ? JSON.stringify({ decision: "block", reason: why.join("\n\n") }) : "";
   } catch {
