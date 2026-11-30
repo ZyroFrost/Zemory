@@ -364,7 +364,12 @@
       var at=r&&r.checkedAt?new Date(r.checkedAt):new Date();
       var n=allGateRows().filter(function(g){return g.gaps>0;}).length;
       var hh=('0'+at.getHours()).slice(-2)+':'+('0'+at.getMinutes()).slice(-2);
-      return (n?t('gates.checkedBad').replace('{n}',n):t('gates.checkedOk')).replace('{t}',hh);
+      var note=(n?t('gates.checkedBad').replace('{n}',n):t('gates.checkedOk')).replace('{t}',hh);
+      // The sweep column has its own clock: the re-check starts a new sweep in the background (it takes minutes), so the
+      // note says when the shown one was measured, and the dialog redraws itself when the new one lands.
+      if(r&&r.sweepAt){var sa=new Date(r.sweepAt);note+=t('gates.sweepAt').replace('{t}',('0'+sa.getHours()).slice(-2)+':'+('0'+sa.getMinutes()).slice(-2)+' '+('0'+sa.getDate()).slice(-2)+'/'+('0'+(sa.getMonth()+1)).slice(-2));}
+      if(r&&r.sweeping){note+=t('gates.sweeping');setTimeout(function(){if(open())refreshRepoGates().then(function(r2){if(open())draw(checkedNote(r2));});},30000);}
+      return note;
     }
     draw(t('upd.rechecking'));
     var okb=zid('zDlgOk');if(okb)okb.disabled=true;
