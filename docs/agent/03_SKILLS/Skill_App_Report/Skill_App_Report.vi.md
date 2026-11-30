@@ -1,5 +1,5 @@
 ---
-version: 43
+version: 44
 lang: vi
 ---
 
@@ -129,7 +129,8 @@ lang: vi
 - **Bảng hiện ít nhất mười dòng**, phần còn lại cuộn trong khung của chính nó, và vẫn nằm chung trang với các hình khác (v7);
   mười dòng theo chiều cao thật - dòng hai hàng chữ cao hơn - không phải chiều cao cố định. [rp-table-rows-cap] Bảng duy nhất của trang được cao hết trang, trong khung thật sự cuộn được (v16).
   Mười dòng là sàn, không phải trần: bảng còn phải cuộn thì giãn hết phần màn hình trống dưới trang, tới đáy màn hình - không
-  để dòng cuộn trong khung mà dưới trang trống (v17, 14/11). Có hình nằm dưới bảng thì bảng giữ mười dòng.
+  để dòng cuộn trong khung mà dưới trang trống (v17, 14/11). Có hình nằm dưới bảng thì bảng giữ mười dòng. Mười dòng cao hơn vùng dưới thanh trên (`--table-room`) ⇒ hiện số dòng vừa
+  vùng đó (v44, Dashboard 30/11 ở D4: dòng hai hàng chữ, mười dòng cần 662 px, vùng chỉ 499).
 - **Cách cho bảng vừa panel** (v15, cách giữ rp-no-side-scroll): bảng rộng hơn panel ở lề của kit thì dùng lề ô hẹp; đo cả hàng
   một lần, bảng được nới tới cỡ cần chỉ khi mọi panel của hàng vẫn vừa (donut/chart giữ 15rem), không thì giữ tỉ lệ của report;
   tiêu đề xuống dòng giữa các từ, không bẻ giữa một từ; ma trận có trường cột hơn 24 giá trị (80 cửa hàng làm cột) lật lại, các

@@ -88,7 +88,8 @@ export const RULES = [
     id: 'frame',
     rule: 'from a tablet up the window does not scroll: the page column scrolls under the glass top bar (nothing above it), a page card scrolls inside with its toolbar and header row pinned',
     check: `(() => {
-      if (innerWidth < 768) return true;
+      // (v104, the user 30/11) a window 500 px tall or less is laid out as a phone (skill app-screens layoutOf): the page scrolls
+      if (innerWidth < 768 || innerHeight <= 500) return true;
       const page = document.scrollingElement;
       if (page.scrollHeight > innerHeight + 1) return 'the window scrolls (' + page.scrollHeight + ' > ' + innerHeight + ')';
       const bar = document.querySelector('#layout-navbar'), col = document.querySelector('.layout-page');
@@ -2016,13 +2017,25 @@ export const RULES = [
           }
           clips.set(el, c); return c;
         };
-        const take = (rc, el, clip = {left: -Infinity, right: Infinity}) => {
-          if (rc.width <= 0 || rc.height <= 0) return;
-          if ((rc.top < cut.top - 1 || rc.bottom > cut.bottom + 1) && rc.height <= cut.bottom - cut.top) return;
-          const L = Math.max(rc.left, cut.left, clip.left), R = Math.min(rc.right, cut.right, clip.right);
-          if (R <= L) return;
-          if (L < l) { l = L; who = name(el); lel = el; }
-          if (R > r) { r = R; rwho = name(el); }
+        // (Automation 28/11, D4 1366 x 640: a row's icon ended 2 px past the window's foot, its name was whole) a thing counts
+        // only whole in view, and a thing cut by the view's top or foot takes its whole row out with it: the view is narrowed to
+        // stop short of it, so the row is never read by the half of it that happens to be whole
+        const seen = [];
+        const take = (rc, el, clip = {left: -Infinity, right: Infinity}) => { if (rc.width > 0 && rc.height > 0) seen.push([rc, el, clip]); };
+        const settle = () => {
+          let top = cut.top, foot = cut.bottom;
+          for (const [rc] of seen) {
+            if (rc.height > cut.bottom - cut.top) continue;
+            if (rc.top < cut.top - 1 && rc.bottom > cut.top) top = Math.max(top, rc.bottom);
+            if (rc.bottom > cut.bottom + 1 && rc.top < cut.bottom) foot = Math.min(foot, rc.top);
+          }
+          for (const [rc, el, clip] of seen) {
+            if ((rc.top < top - 1 || rc.bottom > foot + 1) && rc.height <= cut.bottom - cut.top) continue;
+            const L = Math.max(rc.left, cut.left, clip.left), R = Math.min(rc.right, cut.right, clip.right);
+            if (R <= L) continue;
+            if (L < l) { l = L; who = name(el); lel = el; }
+            if (R > r) { r = R; rwho = name(el); }
+          }
         };
         const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -2036,6 +2049,7 @@ export const RULES = [
           for (const rc of rg.getClientRects()) take(rc, p, clipOf(p));
         }
         for (const el of root.querySelectorAll(LEAF)) if (isLeaf(el) && shown(el) && !under(el, root) && !el.closest('.visually-hidden')) take(el.getBoundingClientRect(), el);
+        settle();
         return {l, r, who, rwho, lel};
       };
       const scrollsX = x => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(x).overflowX);
@@ -2513,8 +2527,8 @@ export const PROBES = [
     id: 'list-one-screen',
     rule: 'a table longer than the screen scrolls inside a box at most one screen tall (the room under the top bar, --table-room): the body of a page card that fills the frame, or a box of its own - on a page card and on every card of a board alike (v68) - never the page column scrolling a long list, never a box as tall as the whole list; its header row and its foot (the total row) both stay in sight in that box - read once the page has drawn its tables, however long it takes (up to 40 s)',
     check: `(async () => {
-      // a phone scrolls the window and shows a list's rows as cards
-      if (innerWidth < 768) return true;
+      // a phone scrolls the window and shows a list's rows as cards; (v104, the user 30/11) so does a window 500 px tall or less
+      if (innerWidth < 768 || innerHeight <= 500) return true;
       const wait = ms => new Promise(r => setTimeout(r, ms));
       // (v68, Reconcile 13/11: a journal draws in 25 s and the probe, calm after 8 s, passed on an empty page) busy also while the
       // page says it is loading, and calm only once nothing in the page has changed for 2 s - up to 40 s

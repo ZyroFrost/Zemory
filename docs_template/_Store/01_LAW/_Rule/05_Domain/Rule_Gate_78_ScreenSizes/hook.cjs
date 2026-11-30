@@ -108,9 +108,15 @@ function codeOf(text, kind) {
 const SCRIPT = /((?:\.{0,2}[\\/])?(?:[\w.-]+[\\/])*[\w.-]+\.(?:mjs|py))\b/g;
 const NPM = /\bnpm(?:\.cmd)?\s+(?:run\s+|run-script\s+)?([\w:.-]+)/g;
 const LOOK_IN = ["", "scripts", "frontend/test", "backend/test", "backend/scripts", "test", "frontend/scripts"];
-// the code the deploy runs: the script, the .mjs / .py it names or reaches through npm run, three levels down, inside the repo
+// the code the deploy runs: the script, the .mjs / .py it names or reaches through npm run, three levels down, inside the repo -
+// and inside the frame's repo beside it (the system manager, the folder with frontend/shell/CONTRACT.md): an app's check that
+// runs the family's shared runner (frontend/test/live-app.mjs) is read through to that runner (Automation, Reconcile and Harvest
+// 28/11 were warned while the shared runner they run measures the list)
+const frameRoots = (root) => { try { return fs.readdirSync(path.dirname(root)).map((n) => path.join(path.dirname(root), n))
+  .filter((d) => d !== root && fs.existsSync(path.join(d, "frontend", "shell", "CONTRACT.md"))); } catch { return []; } };
 function runTexts(root, script) {
-  const seen = new Set([path.resolve(script)]), files = [], texts = [];
+  const seen = new Set([path.resolve(script)]), files = [], texts = [], frames = frameRoots(root);
+  const within = (hit) => [root, ...frames].some((r) => !path.relative(r, hit).startsWith(".."));
   const npmScripts = (dir) => { try { return JSON.parse(readOr(path.join(dir, "package.json"), "{}")).scripts || {}; } catch { return {}; } };
   const scan = (raw, from, kind) => {
     const text = codeOf(raw, kind);
@@ -121,8 +127,9 @@ function runTexts(root, script) {
       const name = m[1];
       const tries = [path.resolve(from, name), path.resolve(root, name.replace(/^\.[\\/]/, ""))];
       for (const d of LOOK_IN) tries.push(path.join(root, d, path.basename(name)));
+      for (const r of frames) tries.push(path.join(r, "frontend", "test", path.basename(name)));
       const hit = tries.find((t) => { try { return fs.statSync(t).isFile(); } catch { return false; } });
-      if (hit && !seen.has(path.resolve(hit)) && !path.relative(root, hit).startsWith("..")) { seen.add(path.resolve(hit)); files.push(hit); }
+      if (hit && !seen.has(path.resolve(hit)) && within(hit)) { seen.add(path.resolve(hit)); files.push(hit); }
     }
     const runs = [];
     const npm = new RegExp(NPM.source, "g");

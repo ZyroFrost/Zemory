@@ -511,7 +511,10 @@ export const RULES = [
       }
       // (v17) ten rows at least
       const ten = head + rows.slice(0, 10).reduce((a, r) => a + r.getBoundingClientRect().height, 0);
-      if (frame.clientHeight < ten - 2) return what + ': shows ' + Math.round((frame.clientHeight - head) / row) + ' rows of ' + rows.length + ', ten at least';
+      // (v44, Dashboard 30/11 at D4: rows of two lines, ten need 662 px and the room under the bar is 499) ten, or as many as the
+      // room under the top bar holds (--table-room) when ten do not fit
+      const room = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--table-room')) || innerHeight;
+      if (frame.clientHeight < Math.min(ten, room) - 2) return what + ': shows ' + Math.round((frame.clientHeight - head) / row) + ' rows of ' + rows.length + ', ten at least (or the room under the bar)';
     }
     return true;`),
 

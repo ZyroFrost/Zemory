@@ -40,12 +40,13 @@ export function zoomOf(w, h, kind = "app") {
 }
 
 // the layout a window gets:
-//   app   - "phone" at 768 px wide or less (the phone layer), else "canvas" (the 1920 x 1080 canvas zoomed to the window)
+//   app   - "phone" at 768 px wide or less, or 500 px tall or less (v2, the user 30/11: a phone on its side is laid out as a
+//           phone - one column, the page scrolls), else "canvas" (the 1920 x 1080 canvas zoomed to the window)
 //   scene - a full-screen page (sign-in, a launcher splash, a board): "canvas" when the window is 900 x 560 or more and at
 //           least 1.2 times wider than tall, else "column" (one column that scrolls)
 export function layoutOf(w, h, kind = "app") {
   if (kind === "scene") return w >= 900 && h >= 560 && w / h >= 1.2 ? "canvas" : "column";
-  return w <= 768 ? "phone" : "canvas";
+  return w <= 768 || h <= 500 ? "phone" : "canvas";
 }
 
 // the text factor of a scene on the canvas: text grows on a small screen so it stays readable, at most 1.5 times

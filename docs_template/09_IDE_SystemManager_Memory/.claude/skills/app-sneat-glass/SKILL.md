@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 102
+version: 104
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v102 #51e622c3985a
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v104 #acd314443ffd
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -47,7 +47,8 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v102 #51e622c3985a
   scrolls sideways are not judged. An app never sets its own room on a panel: the frame's token is the one. A table is read by its
   framed box (v78, 16/11: "từ mép padding tới chữ và khung matrix luôn"): the box stands the room from both edges and
   its first column's words stand `--table-pad` (.75rem) inside it - 28 px from the panel's edge. A panel that keeps its table in its own body block (`.card > .rp-body` or `[data-rp-body]`) is read the same way (v79, 16/11), and so is a block that only wraps one table box, a bare panel with no `.card` included
-  (v80, 17/11). [pad-even]
+  (v80, 17/11). Only what is whole in view is read, and a thing cut by the window's top or foot takes its whole row out with it
+  (v103, Automation 28/11 at D4: a row's icon ended 2 px past the foot, its name was whole and the row was read at 66 px). [pad-even]
 - **One scroll bar per column** (v75, 14/11: a panel held to the screen showed two bars side by side): a box that
   scrolls up and down never stands inside another box of the page that scrolls up and down. In a page card that fills the frame
   a list window is as tall as the room the body leaves it (the body's height less the panel head, paddings and edges round
@@ -194,7 +195,8 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v102 #51e622c3985a
   page card that fills the frame, or a box of its own (a panel, a journal); never the page column scrolling the whole list,
   never a box as tall as its list. The frame gives this itself: in a fill card each box of its own holding a table is a list
   window as tall as the card body on screen at most (`.list-window`, `--card-room`), on a page that does not fill the table
-  window (1.13.1) - an app writes no cap of its own. Read once the page has drawn its tables. [list-one-screen]
+  window (1.13.1) - an app writes no cap of its own. Read once the page has drawn its tables. A window 500 px tall or less is a phone (skill app-screens §2): the page scrolls, the
+  rule and the no-scroll frame rule skip it (v104, the requester 30/11). [list-one-screen]
 - **Every stop of the path is a page** (v53): every node of the menu is a page - a leaf the app's page, a branch (a
   department, a group of reports, a group inside it) the list of what it holds, a row the width of the page per part with its
   pages spread across it. The app gives a branch its own list page (`to` of the row, of a `toggle` group); without one the frame
