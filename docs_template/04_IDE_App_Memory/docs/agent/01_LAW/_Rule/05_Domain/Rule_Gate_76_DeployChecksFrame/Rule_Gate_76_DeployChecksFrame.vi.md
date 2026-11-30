@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
@@ -18,14 +18,15 @@ có nạp luật chung của khung: `RULES` · `PROBES` · `DIALOG_RULES` của 
 1. (v5) Lệnh deploy cài trước, rồi chạy bộ kiểm trình duyệt trên đúng bản vừa lên (skill app-shell-use §6): mọi trang, ở một độ
    rộng máy bàn và một độ rộng điện thoại, cả hai theme. Đỏ ⇒ lệnh deploy tự báo hỏng, nói ra, sửa và đẩy lại ngay. Người dùng
    không phải chờ bộ kiểm mới có bản build. Các cổng nhanh của chính script deploy (vài giây: đăng nhập đóng khi lỗi, tài khoản,
-   đường khung) vẫn chạy trước khi cài.
+   đường khung) vẫn chạy trước khi cài. (v7) Deploy không bao giờ chờ máy: bộ kiểm cần máy rảnh thì chờ sau khi cài, không bao giờ
+   bắt bước cài phải chờ.
 2. `-Revert <commit>` (v4) vẫn nhận: nêu commit mà bản build gỡ chỗ hỏng, để ghi sổ; thứ tự như mọi lần deploy.
 3. Bộ kiểm đó import các tên chung, hoặc giao file luật chung cho bộ chạy chung của họ (`live-app.mjs` của repo quản hệ); bộ chạy
    này nạp đủ ba tên. App có trang báo cáo thì nạp thêm luật báo cáo.
 4. Không thêm công tắc bỏ bộ kiểm (`-SkipLive`, `-NoCheck` …), và không chạy deploy kèm công tắc đó. Bộ kiểm chạy sau khi cài,
    không bao giờ bỏ hẳn.
 5. Bản ghim giữ bằng hoặc cao hơn `floor` trong `shell_floor.json` cạnh luật này. Repo quản hệ nâng mức sàn khi một bản khung sửa
-   lỗi nặng, và ghi bản mới nhất vào đó mỗi khi phát một bản (skill app-shell).
+   lỗi nặng, và ghi bản mới nhất vào đó trước khi phát một bản (skill app-shell).
 6. Bộ kiểm đứng trên cổng riêng của app và chỉ dừng tiến trình chính lệnh deploy bật, theo id cả cây - không bao giờ dừng thứ
    đang nghe trên một cổng, vì đó có thể là bộ kiểm của app khác đang chạy dở (skill app-shell-use §6).
 

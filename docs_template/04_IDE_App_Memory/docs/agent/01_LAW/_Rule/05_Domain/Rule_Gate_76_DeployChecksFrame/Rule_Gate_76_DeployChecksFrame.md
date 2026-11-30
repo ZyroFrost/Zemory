@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 6
+version: 7
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v6 #b18aa47588de
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v7 #96d0e18bdc73
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -24,7 +24,8 @@ the newest build is a warning, not a block.
 1. (v5) The deploy installs first, then runs the browser check on the build that shipped (skill app-shell-use §6): every page at
    a desktop and a phone width, both themes. Red => the deploy reports itself failed, the red is said aloud, fixed and shipped
    again at once. The person waits on no check to get a build. The fast gates of the deploy script itself (seconds: sign-in
-   fail-closed, the account, the frame paths) still run before it installs.
+   fail-closed, the account, the frame paths) still run before it installs. (v7) A deploy never waits for the machine: a check
+   that needs a quiet machine waits after the install, never the install itself.
 2. `-Revert <commit>` (v4) stays accepted: it names the commit whose break the build undoes, for the ledger; the order is the
    same as every deploy.
 3. That check imports the shared names, or hands the shared rules file to the family's runner (`live-app.mjs` of the system
@@ -32,7 +33,7 @@ the newest build is a warning, not a block.
 4. Never add a switch that skips the check (`-SkipLive`, `-NoCheck` ...), and never run the deploy with one. The check runs
    after the install, never not at all.
 5. The pin stays at or above the floor in `shell_floor.json` beside this rule. The system manager raises the floor when a
-   build fixes a grave fault of the frame, and writes the newest build there when it publishes one (skill app-shell).
+   build fixes a grave fault of the frame, and writes the newest build there before it publishes one (skill app-shell).
 6. The check stands on the app's own ports and stops only the processes the deploy started, by id with their tree - never
    whatever listens on a port, which may be another app's check halfway through (skill app-shell-use §6).
 
@@ -48,7 +49,8 @@ the newest build is a warning, not a block.
   load the shared names · the app has a `data-rp-page` and the report rules are not loaded · the command carries a switch that
   skips a check · `-Revert` names no commit, or names one that is not a commit of the repo (v4) · the pin is below `floor`. A
   revert naming its commit is let through when the script still runs the check (it runs after). A pin below `latest` is
-  blocked once per session as a warning; the retry passes.
+  blocked once per session as a warning; the retry passes. (v7) In the system manager (`frontend/shell/package.json`) the run of
+  a deploy script is blocked while that frame version stands above `latest`.
   Passed: a dry check (`-Check`) or a rollback · a repo that pins no frame · a command that only names the script. The hook
   failing lets the call through.
 - `zemory conform` (`rule-conform`, advisory) runs the same loading check on every `deploy*` script of an app that pins a frame,
