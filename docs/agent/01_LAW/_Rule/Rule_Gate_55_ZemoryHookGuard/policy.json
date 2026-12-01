@@ -197,7 +197,7 @@
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_App_Release",
-      "re": "\\bgit\\s+push\\b|\\bnpm\\s+version\\b"
+      "re": "\\bgit\\s+push\\b|\\bnpm\\s+version\\b|\\bsed\\b[^|;&\\n]*\\bpackage(-lock)?\\.json\\b"
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Db_Base",
