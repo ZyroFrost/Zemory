@@ -121,8 +121,14 @@ export function writeIndexes(
     [join(shelfDir(agentDir, SHELF.structure), "INDEX.md"), structureIndex(agentDir, project), "02_STRUCTURE-INDEX.md"],
     [join(shelfDir(agentDir, SHELF.skills), "INDEX.md"), skillsIndex(agentDir, skillsDir, project), "03_SKILLS-INDEX.md"],
   ];
-  for (const [file, text, keepAs] of files) {
+  for (const [file, built, keepAs] of files) {
     const had = existsSync(file) ? readFileSync(file, "utf8") : null;
+    // The title carries the repo's folder name, and two machines can spell one folder differently (`Zemory` · `zemory`):
+    // each sync turned the other machine's title back and the tree was never clean (30/11). A title that differs only in
+    // case keeps the one already written.
+    const oldTitle = had?.split(/\r?\n/, 1)[0] ?? "";
+    const newTitle = built.split("\n", 1)[0];
+    const text = oldTitle !== newTitle && oldTitle.toLowerCase() === newTitle.toLowerCase() ? oldTitle + built.slice(newTitle.length) : built;
     if (had !== null && had.replace(/\r\n/g, "\n") === text) continue;
     if (had !== null && !had.includes(INDEX_MARK) && had.trim()) {
       const to = join(archiveDir, "harness-index", date, keepAs);
