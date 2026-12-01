@@ -32,13 +32,13 @@ build or deploy of the app.
 1. `frontend/config/shell.json` says `{"version": "latest"}`: the app takes `/shared/shell/latest/` at every load. A number
    there (`{"version": "<M.m.p>"}`) only holds one build for a while (a rollback, written in the app's ledger with its reason).
 2. A React app installs the frame's package (frame 1.51.0 or newer) for its types and its build plugin, and calls the plugin in
-   `frontend/vite.config`: `import {sasinShell} from '@sasin/shell/vite'` · `plugins: [react(), sasinShell()]` (a held number:
+   `frontend/vite.config`: `import {sasinShell} from '@<family>/shell/vite'` · `plugins: [react(), sasinShell()]` (a held number:
    `sasinShell({base: '/shared/shell/<number>/'})`). The production build then carries neither the frame nor React: the plugin
-   writes an import map of `@sasin/shell` and React to the server into `index.html`, with the frame's stylesheet, and stops red
+   writes an import map of `@<family>/shell` and React to the server into `index.html`, with the frame's stylesheet, and stops red
    when either is bundled anyway. The dev server and the mock build (`--mode mock`) bundle the installed package, so a check with
-   no server still runs. The app imports only `@sasin/shell`, `@sasin/shell/style.css`, `react`, `react-dom`,
+   no server still runs. The app imports only `@<family>/shell`, `@<family>/shell/style.css`, `react`, `react-dom`,
    `react-dom/client`, `react/jsx-runtime`.
-3. An app without React loads `<base>sasin-shell.js` and `.css` at run time, the base read from `frontend/config/shell.json`
+3. An app without React loads the element build (`<base>` + its script) and `.css` at run time, the base read from `frontend/config/shell.json`
    (`latest` ⇒ `/shared/shell/latest/`).
 4. A new key of the frame is used after reading the number's contract notes; the installed package moves only when the app
    needs that key's types. A fix of the frame asks nothing of the app.

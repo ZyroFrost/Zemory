@@ -69,7 +69,7 @@ description: Build, change and publish the frame every app of a system wears - t
    sit outside the code tree a deploy replaces; a number the drop carries is added once, never replaced.
    A number holds: the element build with the framework inside (for an app without it) and its stylesheet · the component build
    with the framework outside (`react/`) · the family's one framework as modules the React door and every app share (`vendor/`) ·
-   the package an app installs by its URL for the types and the build plugin (`@sasin/shell/vite`: the production build of an app
+   the package an app installs by its URL for the types and the build plugin (`@<family>/shell/vite`: the production build of an app
    then imports the frame and the framework from the server) · the contract notes of the number.
 3. Publishing ships first (the requester 26/11: "deploy liền rồi mới kiểm", `Rule_Gate_76_DeployChecksFrame` v5); right after, the
    system manager's own browser test runs on every page with the build just published, a red is fixed and published again at

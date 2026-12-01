@@ -31,7 +31,7 @@ có nạp luật chung của khung: `RULES` · `PROBES` · `DIALOG_RULES` của 
    đang nghe trên một cổng, vì đó có thể là bộ kiểm của app khác đang chạy dở (skill app-shell-use §6).
 7. (v8, người dùng 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") App lấy khung từ server ở mỗi lần tải trang,
    không bao giờ build khung vào mình, nên một bản sửa khung chỉ phát một lần là tới mọi app, app không phải deploy: app React gọi
-   plugin build của khung (`sasinShell()` từ `@sasin/shell/vite`, khung 1.51.0 trở lên) và `frontend/config/shell.json` ghi
+   plugin build của khung (`sasinShell()` từ `@<family>/shell/vite`, khung 1.51.0 trở lên) và `frontend/config/shell.json` ghi
    `{"version": "latest"}`; ghi số ở đó chỉ để giữ một bản khi cần lùi. Deploy của app React mà `frontend/vite.config` thiếu plugin
    bị chặn.
 

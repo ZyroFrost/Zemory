@@ -37,7 +37,7 @@ the newest build is a warning, not a block.
    whatever listens on a port, which may be another app's check halfway through (skill app-shell-use §6).
 7. (v8, the requester 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") An app takes the frame from the server at
    every load and never builds it in, so a fix of the frame is published once and reaches every app with no deploy of its own:
-   a React app calls the frame's build plugin (`sasinShell()` from `@sasin/shell/vite`, frame 1.51.0 or newer) and
+   a React app calls the frame's build plugin (`sasinShell()` from `@<family>/shell/vite`, frame 1.51.0 or newer) and
    `frontend/config/shell.json` says `{"version": "latest"}`; a number there only holds one build for a rollback. The deploy of a
    React app whose `frontend/vite.config` lacks the plugin is blocked.
 

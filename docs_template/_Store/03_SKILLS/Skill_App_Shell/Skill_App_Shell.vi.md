@@ -61,7 +61,7 @@ lang: vi
    nguyên; một số trong bản mang lên được thêm một lần, không bao giờ bị thay.
    Một số gồm: bản thẻ có framework bên trong (cho app không dùng framework đó) cùng stylesheet · bản component để framework bên ngoài,
    (`react/`) · framework duy nhất của họ dạng module mà bản component và mọi app dùng chung (`vendor/`) · gói app cài bằng URL của
-   nó để lấy kiểu và plugin build (`@sasin/shell/vite`: bản build thật của app khi đó import khung và framework từ server) · ghi chú
+   nó để lấy kiểu và plugin build (`@<family>/shell/vite`: bản build thật của app khi đó import khung và framework từ server) · ghi chú
    hợp đồng của số đó.
 3. Phát trước (người dùng 26/11: "deploy liền rồi mới kiểm", `Rule_Gate_76_DeployChecksFrame` v5); ngay sau đó phép kiểm trình duyệt
    của repo quản hệ chạy trên mọi trang với đúng bản vừa phát, đỏ thì sửa và phát lại ngay; một trang trống chỉ nạp bản

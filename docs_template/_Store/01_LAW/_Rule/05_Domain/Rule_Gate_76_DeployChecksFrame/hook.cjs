@@ -367,7 +367,7 @@ function check(payload, root, policy) {
       if (!/\bsasinShell\s*\(/.test(cfg.replace(/\/\/[^\n]*/g, ""))) {
         return blocked(root, policy, "05-76", "the build of frontend/ bundles the family's frame from its installed package, so every fix of " +
           "the frame waits for this app's own deploy. Take it from the server at every load: in frontend/vite.config add " + BT +
-          "import {sasinShell} from '@sasin/shell/vite'" + BT + " and " + BT + "sasinShell()" + BT + " to plugins (frame 1.51.0 or newer " +
+          "import {sasinShell} from '@<family>/shell/vite'" + BT + " and " + BT + "sasinShell()" + BT + " to plugins (frame 1.51.0 or newer " +
           "installed), and write {\"version\": \"latest\"} in frontend/config/shell.json (skill app-shell-use section 2).");
       }
     }
