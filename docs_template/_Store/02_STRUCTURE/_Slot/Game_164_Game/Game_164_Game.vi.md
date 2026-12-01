@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Game_164_Game game — phần không phải chương trình của game
@@ -21,8 +21,7 @@ theo mục đích một cách có chủ ý: clip game sưu tầm là kiến th�
 ## Luật
 
 - Chỉ ba phần trên. Game đã cài, thư viện của launcher, trình quản lý mod, giả lập, trainer ⇒ `Software\Game\<…>\`.
-  Thứ đã cài ở đây từ trước khi có chuẩn thì để yên tới khi cài lại, `_README.md` của nó ghi `standard-home:` (Software_149 ngoại
-  lệ 4); phép kiểm nêu ra, không chặn.
+  Thứ đã cài ở đây từ trước khi có chuẩn thì dời sang đó theo cách của chính launcher (Software_149 §Các bước).
 - Thư mục ghi clip của phần mềm quay màn hình còn đang chờ xếp là `Data\` của chương trình đó (Software_149); clip game đã xếp thì
   vào đây.
 - Video quay NGƯỜI bằng máy ảnh là kỷ niệm ⇒ `Memories\`, kể cả khi mọi người đang chơi game.

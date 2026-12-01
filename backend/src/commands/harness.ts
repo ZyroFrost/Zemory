@@ -301,7 +301,27 @@ export function cmdSync(args: string[] = process.argv): void {
   withStoreReadCache(() => cmdSyncRun(args));
 }
 
-function cmdSyncRun(args: string[]): void {
+/** The flags `zemory sync` knows; `--dry-run` is the one that only measures. */
+const SYNC_FLAGS = new Set(["--root", "--apply", "--self", "--all", "--standard", "--kit", "--stamp", "--check", "--dry-run"]);
+
+function cmdSyncRun(argv: string[]): void {
+  // A flag sync does not know never falls through to a pass that writes. Measured 01/12 in a department repo:
+  // `zemory sync --dry-run` took the file-harness gap-fill (it writes) and left 15 skill folders in the repo.
+  const unknown = argv.filter((a) => a.startsWith("--") && !SYNC_FLAGS.has(a));
+  if (unknown.length) {
+    console.log(`zemory sync: unknown flag ${unknown.join(" ")} — nothing was run. Flags: ${[...SYNC_FLAGS].join(" ")}`);
+    process.exitCode = 1;
+    return;
+  }
+  const dryRun = argv.includes("--dry-run");
+  if (dryRun && argv.includes("--apply")) {
+    console.log("zemory sync: --dry-run and --apply together — nothing was run.");
+    process.exitCode = 1;
+    return;
+  }
+  // --dry-run = the measuring pass of the same command: a kit repo runs its kit with apply off, a file-harness repo
+  // shows what --check measures; nothing is written in either.
+  const args = dryRun ? [...argv.filter((a) => a !== "--dry-run"), ...(argv.includes("--standard") || argv.includes("--all") ? [] : ["--check"])] : argv;
   const ri = args.indexOf("--root");
   const root = ri >= 0 && args[ri + 1] ? resolve(args[ri + 1]) : currentProjectRoot();
   // `--standard` = áp BẢN SỬA của chuẩn vào file ĐÃ CÓ (plan/26 bước ③). Không phải lệnh mới:

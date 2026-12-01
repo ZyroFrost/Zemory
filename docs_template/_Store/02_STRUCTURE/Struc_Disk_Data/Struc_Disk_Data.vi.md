@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Struc_Disk_Data
@@ -189,12 +189,10 @@ khác chiều mũi tên:
 D:\                                                H:\
 ├── _Models\  ──────► H:\_Models\                  ├── _Models\                (thật ở đây)
 ├── Archive\                  (thật ở đây)         ├── Archive\  ──────► D:\Archive\
-├── Game\  (tách nhỏ)                              ├── Game\  (tách nhỏ)
-│   ├── _README.md                                 │   ├── _README.md
-│   ├── LDPlayer\  ───► H:\Game\LDPlayer\          │   ├── LDPlayer\           (thật ở đây)
-│   └── <game khác>\          (thật ở đây)         │   └── <game khác>\  ────► D:\Game\<game khác>\
+├── Game\                     (thật ở đây)         ├── Game\  ─────────► D:\Game\
 ├── Software\  (tách nhỏ)                          ├── Software\  (tách nhỏ)
 │   ├── _README.md                                 │   ├── _README.md
+│   ├── Game\LDPlayer\  ───► H:\…\LDPlayer\        │   ├── Game\LDPlayer\      (thật ở đây)
 │   ├── Dev\                  (thật ở đây)         │   ├── Dev\  ──────► D:\Software\Dev\
 │   └── System\Microsoft\WSL\  (tách nhỏ)          │   └── System\Microsoft\WSL\  (tách nhỏ)
 │       ├── _README.md                             │       ├── _README.md

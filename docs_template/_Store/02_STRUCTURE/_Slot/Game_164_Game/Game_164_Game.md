@@ -1,7 +1,7 @@
 ---
 id: Slot_164
 name: game
-version: 3
+version: 4
 path: Game/<GamePart>/
 values: [Saves, Media, Guides]
 scope: layout
@@ -25,8 +25,7 @@ are placed by purpose on purpose: a collected game clip is knowledge of playing,
 ## Rules
 
 - Only the three parts above. Installed games, launcher libraries, mod managers, emulators, trainers ⇒ `Software\Game\<…>\`.
-  One installed here before the standard stays until it is installed again, its `_README.md` naming its `standard-home:`
-  (Software_149 exception 4); the check names it, not blocking.
+  One installed here before the standard is moved there the launcher's own way (Software_149 §Steps).
 - A screen recorder's capture folder that is still being sorted is that program's `Data\` (Software_149); a sorted game clip comes
   here.
 - A video filmed of PEOPLE with a camera is a memory ⇒ `Memories\`, even when people are playing a game.

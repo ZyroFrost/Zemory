@@ -1,7 +1,7 @@
 ---
 id: Slot_149
 name: program
-version: 8
+version: 9
 path: Software/<Nhóm>/[<Hãng>/]<Ứng dụng>/
 scope: layout
 ---
@@ -12,7 +12,7 @@ scope: layout
 Each program has EXACTLY ONE folder of its own. Everything that belongs to that program sits in it: its installer, its installed
 copy, and its own data. One look at the folder shows all three, and a new machine can rebuild the program from this folder alone.
 
-## Required rule — no exceptions beyond the four listed below
+## Required rule — no exceptions beyond the three listed below
 
 A program folder holds ONLY the sub-folders `Setup/` · `App/` · `Data/` (plus the `_README.md` of a split program). Each
 sub-folder exists only when it has something to hold: a program with no data of its own has no `Data/`, a program whose
@@ -54,6 +54,9 @@ Software\Utility\7-Zip\
 - A portable copy (copy it and it runs): move the whole folder into `App\`.
 - A copy installed by an installer (the registry and shortcuts hold the old path): do NOT move it by hand — uninstall it and
   install again by the steps above. Do it one program at a time, as each one is needed; move its installer into `Setup\` now.
+- A game or a game library a launcher keeps: moved by the launcher's own way (Steam: close it, move the folder, start
+  `steam.exe` from the new place; a library: Storage → Move; Epic, Battle.net: "Locate" or install into the moved folder, which
+  verifies the files instead of downloading them). The launcher writes its own path again, so nothing is downloaded twice.
 
 ## Exceptions
 
@@ -65,12 +68,6 @@ Software\Utility\7-Zip\
    `_README.md` and `Data\` only.
 3. **Folders that are not programs:** the groups `Drivers\` and `Fonts\` hold driver and font packs (Software_150); they have
    no installed copy.
-4. **A program installed before the standard, somewhere else** (its installer's registry entry, its launcher or a running
-   service holds the path — PC 01/12: `D:\Game\Steam` 903 GB with 13 games in the registry, Epic, Overwolf): it stays where it
-   is until it is installed again (§Steps: never moved by hand). Its folder carries a `_README.md` with one line
-   `standard-home: Software\<Group>\<App>\` naming where it goes; on reinstall it is installed there and the old folder goes.
-   A game a launcher finds by its path counts as installed. What nothing finds by its path — an installer file, a note, a
-   guide — is not this exception: it moves now.
 
 ## May hold / may not hold
 
@@ -125,5 +122,4 @@ write.
 
 `zemory conform --layout <data root>` reds (`program-stray`) every program folder holding anything besides `Setup\`, `App\`,
 `Data\` and `_README.md`, naming the stray items. A missing sub-folder is never a finding. `Drivers\` and `Fonts\` are not
-checked. A folder off its slot at the drive level or in `Game\` that carries the `standard-home:` line of exception 4 is named
-as `awaits-reinstall` (to look at, not blocking), and the guard's layout door lets writes into it through.
+checked.

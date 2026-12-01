@@ -30,7 +30,7 @@ export interface LayoutSlot {
 
 export interface LayoutFinding {
   level: "blocking" | "advice";
-  check: "loose-file" | "unknown-folder" | "repo-outside-workspace" | "unknown-value" | "program-stray" | "repo-under-company" | "assembled-external" | "study-unmatched" | "awaits-reinstall";
+  check: "loose-file" | "unknown-folder" | "repo-outside-workspace" | "unknown-value" | "program-stray" | "repo-under-company" | "assembled-external" | "study-unmatched";
   path: string;
   fix: string;
 }
@@ -145,21 +145,6 @@ const FIXED_CHILDREN = /^(Game|Documents)$/;
 const ROLE_PREFIX = /^(_|Dept_)/;
 
 /**
- * Software_149 exception 4: a program installed before the standard, at a path its installer or launcher holds, stays
- * until it is installed again; its folder carries `_README.md` with a line `standard-home: Software\<Group>\<App>\`. PC 01/12:
- * Steam (903 GB, 13 games in the registry), Epic, Overwolf (a service running) sat in D:\Game\ and a hand move breaks them.
- * The line is the checkable fact; the folder is then named (advice), not blocking. The layout door reads the same line.
- */
-export const AWAITS_REINSTALL = /^standard-home:\s*Software[\\/]\S+/im;
-export function awaitsReinstall(dir: string): boolean {
-  try {
-    return AWAITS_REINSTALL.test(readFileSync(join(dir, SPLIT_MARK), "utf8"));
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Step 1 of Personal_145: a study project belongs to a subject the owner studies or studied. Every
  * `Workspace\Personal\StudyProjects\School\<School>\<Subject>\` and `…\Self\<Field>\` either mirrors a folder of `Study\`,
  * or - when no learning material is kept, so no `Study\` folder exists - carries `_README.md` naming the course.
@@ -259,8 +244,6 @@ export interface LayoutDoorPolicy {
   fixedChildren: string;
   rolePrefix: string;
   cloudOwn: string;
-  /** AWAITS_REINSTALL: the _README.md line that keeps an installed program where it was installed (Software_149). */
-  reinstallMark: string;
 }
 
 /**
@@ -280,7 +263,6 @@ export function layoutDoorPolicy(storeDir = STORE_DIR): LayoutDoorPolicy | null 
     fixedChildren: FIXED_CHILDREN.source,
     rolePrefix: ROLE_PREFIX.source,
     cloudOwn: CLOUD_OWN.source,
-    reinstallMark: AWAITS_REINSTALL.source,
   };
 }
 
@@ -310,10 +292,6 @@ export function checkLayout(root: string, kind: LayoutKind = layoutKindOf(root) 
     if (!onSomeSlot(slots, [e.name])) {
       // an organisation's non-repo work folder (no `_`, no `Dept_`) has its place there (Struc_Region_Company)
       if (kind === "company" && !ROLE_PREFIX.test(e.name) && !isRepo(abs)) continue;
-      if (kind === "drive" && awaitsReinstall(abs)) {
-        add({ level: "advice", check: "awaits-reinstall", path: abs, fix: "an installed program kept where it was installed; it moves to its standard-home when installed again (Software_149)" });
-        continue;
-      }
       add({ level: "blocking", check: "unknown-folder", path: abs, fix: `no slot of ${out.structure} takes "${e.name}" - move it, or add a slot to HS (approval)` });
       continue;
     }
@@ -321,14 +299,13 @@ export function checkLayout(root: string, kind: LayoutKind = layoutKindOf(root) 
       if (e.name === "Workspace") {
         sub(abs, "workspace");
         for (const p of unmatchedStudy(root)) {
-          add({ level: "blocking", check: "study-unmatched", path: p, fix: "a study project mirrors a folder of Study/, or carries _README.md naming its course when no material is kept (Personal_145) - neither here: it is not a study project, move it to Games/ or Apps/" });
+          add({ level: "blocking", check: "study-unmatched", path: p, fix: "a study project mirrors a folder of Study/, or carries _README.md naming its course when no material is kept (Personal_145) - neither here: it is not a study project, move it to the kind it is (Games/ · Knowledge/ · Reports/ · Apps/)" });
         }
       } else {
         if (FIXED_CHILDREN.test(e.name)) {
           for (const c of entries(abs).filter((x) => x.dir)) {
             if (onSomeSlot(slots, [e.name, c.name])) continue;
-            if (awaitsReinstall(join(abs, c.name))) add({ level: "advice", check: "awaits-reinstall", path: join(abs, c.name), fix: "an installed program kept where it was installed; it moves to its standard-home when installed again (Software_149)" });
-            else add({ level: "blocking", check: "unknown-value", path: join(abs, c.name), fix: `${e.name}/ holds a fixed list of folders (${e.name === "Game" ? "Game_164" : "Documents_152"})` });
+            add({ level: "blocking", check: "unknown-value", path: join(abs, c.name), fix: `${e.name}/ holds a fixed list of folders (${e.name === "Game" ? "Game_164" : "Documents_152"})` });
           }
         }
         if (e.name === "Software") {

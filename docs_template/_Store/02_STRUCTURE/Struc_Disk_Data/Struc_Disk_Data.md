@@ -1,7 +1,7 @@
 ---
 id: Struc_Disk_Data
 name: disk-data
-version: 17
+version: 18
 scope: disk
 ---
 # Struc_Disk_Data
@@ -197,12 +197,10 @@ the same tree; only the arrows differ:
 D:\                                                H:\
 ├── _Models\  ──────► H:\_Models\                  ├── _Models\                (real here)
 ├── Archive\                  (real here)          ├── Archive\  ──────► D:\Archive\
-├── Game\  (split)                                 ├── Game\  (split)
-│   ├── _README.md                                 │   ├── _README.md
-│   ├── LDPlayer\  ───► H:\Game\LDPlayer\          │   ├── LDPlayer\           (real here)
-│   └── <other game>\         (real here)          │   └── <other game>\  ───► D:\Game\<other game>\
+├── Game\                     (real here)          ├── Game\  ─────────► D:\Game\
 ├── Software\  (split)                             ├── Software\  (split)
 │   ├── _README.md                                 │   ├── _README.md
+│   ├── Game\LDPlayer\  ───► H:\…\LDPlayer\        │   ├── Game\LDPlayer\      (real here)
 │   ├── Dev\                  (real here)          │   ├── Dev\  ──────► D:\Software\Dev\
 │   └── System\Microsoft\WSL\  (split)             │   └── System\Microsoft\WSL\  (split)
 │       ├── _README.md                             │       ├── _README.md
