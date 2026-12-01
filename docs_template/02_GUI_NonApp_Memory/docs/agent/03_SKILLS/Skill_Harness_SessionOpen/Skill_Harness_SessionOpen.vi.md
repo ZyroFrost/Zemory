@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -18,6 +18,11 @@ việc, đúng thứ tự, không hỏi.
   mang sang, giữ tiêu đề đã đúng khuôn và đúng ngày.
 - Báo "no stored session" ⇒ transcript chưa ghi xuống đĩa: chạy lại sau câu trả lời đầu. Không có mã phiên (host khác) ⇒ báo
   người dùng tiêu đề cần đặt, một lần.
+- Host đang chạy có thể ghi tiêu đề cũ đè lên tiêu đề mới: Claude Code giữ tiêu đề nó đã nạp (tiêu đề `/clear` mang sang) và ghi
+  lại tiêu đề đó, nên tiêu đề đặt bằng `--apply` lật về cũ ngay trong lượt (đo 01/12: một bản ghi tiêu đề mới, rồi 48 bản ghi tiêu
+  đề cũ). Vì vậy đo lại tiêu đề ở cuối câu trả lời đầu, bằng đúng lệnh đó không có `--apply`; không bao giờ báo "đã đặt tên" trước
+  lần đo này. Tiêu đề về lại tên cũ ⇒ báo người dùng một lần, trong một dòng, đúng tiêu đề cần đặt ở danh sách phiên của host
+  (Rename): đổi tên ở đó thì host đổi luôn tiêu đề nó đang giữ.
 - Luật tiêu đề: `_Host/IDE` § Phiên và nhắn liên phiên. `<Brand>` là hãng của agent (`Claude`, `Codex`), không bao giờ là tên
   model (`Opus`).
 
@@ -74,7 +79,8 @@ việc, đúng thứ tự, không hỏi.
   hay tiền của người dùng · hai việc tranh nhau mà sổ không nói việc nào trước.
 
 ## Phép kiểm
-- Sau bước 1, `zemory peers --fix --session <id>` trả "already follows the rule".
+- Ở cuối câu trả lời đầu (không phải ngay sau bước 1: host đang chạy có thể ghi lại tiêu đề cũ), `zemory peers --fix --session
+  <id>` trả "already follows the rule"; không thì câu trả lời nêu tiêu đề cần đặt bằng Rename.
 - Hook read-first chỉ cho lần ghi đầu tiên qua sau bước 2.
 - Khối báo ở bước 4 nói các câu trả lời cuối của phiên trước thêm gì vào khối bàn giao, hoặc không thêm gì; khối báo thiếu điều
   này là đã bỏ mục 2 của bước 3.

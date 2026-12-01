@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 4
+version: 5
 type: process
 checked: [Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v4 #d0daa2361715
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v5 #dad89eaa1cbd
 ---
 
 # session-open — opening a session and getting back to work
@@ -25,6 +25,11 @@ step before the task, in this order, without asking.
   replaces a title carried over by `/clear`, and keeps a title already on the pattern and the day.
 - "no stored session" ⇒ the transcript is not on disk yet: run it again after the first reply. No session id (another
   host) ⇒ tell the person once the title to set.
+- A running host can write its old title back over the new one: Claude Code keeps the title it loaded (the one `/clear`
+  carried over) and appends it again, so a title set by `--apply` flips back within the turn (measured 01/12: one record
+  of the new title, then 48 of the old). So the title is measured again at the end of the first reply, with the same
+  command without `--apply`; "titled" is never reported before that measure. Back to the old title ⇒ tell the person once,
+  in one line, the exact title to set in the host's session list (Rename): a rename there changes the title the host holds.
 - The title rule: `_Host/IDE` § Sessions and messages between sessions. `<Brand>` is the maker of the agent (`Claude`,
   `Codex`), never a model name (`Opus`).
 
@@ -83,7 +88,8 @@ step before the task, in this order, without asking.
   deletes or overwrites · spends tokens or money of the person · two items compete and the ledger does not order them.
 
 ## Check
-- After step 1, `zemory peers --fix --session <id>` answers "already follows the rule".
+- At the end of the first reply (not right after step 1: a running host can write the old title back),
+  `zemory peers --fix --session <id>` answers "already follows the rule"; otherwise the reply names the title to set by Rename.
 - The read-first hook lets the first write through only after step 2.
 - The step 4 report says what the previous session's last replies added to the handover block, or that they added nothing; a
   report without it skipped step 3 item 2.
