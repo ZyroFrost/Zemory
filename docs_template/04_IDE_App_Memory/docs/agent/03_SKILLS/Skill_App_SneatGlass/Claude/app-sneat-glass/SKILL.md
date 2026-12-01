@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 112
+version: 113
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v112 #74a8b05424e3
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v113 #99097329eb0c
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -81,7 +81,7 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v112 #74a8b05424e3
   **The crumbs are parted by the kit's chevron,** never a typed "/" ("cái path nên thành >"). [crumb-chevron]
 - **What is chosen is lit, the rest wears the grey frame** (v42): every tab of a row is framed at rest; the chosen tab, the chosen view of
   the switch and a tool that is on are filled with the accent (white words), and a light runs across the one just chosen,
-  once (FX: sheen; off with the pointer effects and with reduced motion). [chosen-lit] **The menu row of the page on screen
+  once (FX: sheen; off with the pointer effects and with reduced motion). [chosen-lit] (v113, Infrastructure 1/12) The check compares the chosen menu row with an idle one only once both stopped easing their colour in. **The menu row of the page on screen
   keeps the template's own chosen look** (v50): it stands on the white glass pill (the glass-strong colour), its words the text colour, its icon the accent -
   never the accent fill of a chosen tab. [menu-pill-glass]
 - A page with one view (every report) shows no switch at all (a faded switch only took room on the bar); a switch, when shown, has two views or more. A page with no filter yet still shows the filter button, turned off.

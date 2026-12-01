@@ -1,5 +1,5 @@
 ---
-version: 112
+version: 113
 lang: vi
 ---
 
@@ -72,7 +72,7 @@ lang: vi
   dẫn ngăn bằng mũi tên của kit,** không bao giờ là "/" gõ tay ("cái path nên thành >"). [crumb-chevron]
 - **Cái đang chọn thì sáng, phần còn lại mang khung xám** (v42): mọi tab trong hàng có khung khi chưa chọn; tab đang chọn, kiểu xem đang
   chọn và công cụ đang bật được tô màu nhấn (chữ trắng), và một vệt sáng chạy qua cái vừa chọn,
-  một lần (FX: sheen; tắt theo hiệu ứng con trỏ và chế độ giảm chuyển động). [chosen-lit] **Hàng menu của trang đang mở giữ đúng kiểu chọn của mẫu** (v50): đứng trên viên kính trắng (màu glass-strong), chữ màu chữ thường,
+  một lần (FX: sheen; tắt theo hiệu ứng con trỏ và chế độ giảm chuyển động). [chosen-lit] (v113, Infrastructure 1/12) Phép kiểm chỉ so dòng menu đang chọn với một dòng khác khi cả hai đã đổi màu xong. **Hàng menu của trang đang mở giữ đúng kiểu chọn của mẫu** (v50): đứng trên viên kính trắng (màu glass-strong), chữ màu chữ thường,
   icon màu nhấn - không bao giờ tô màu nhấn như tab đang chọn. [menu-pill-glass]
 - Trang chỉ có một kiểu xem (mọi trang báo cáo) không hiện nút kiểu xem (nút mờ chỉ chiếm chỗ trên thanh); nút kiểu xem, khi có, có từ hai kiểu trở lên. Trang chưa có bộ lọc vẫn hiện nút lọc, ở trạng thái tắt.
   [toolbar] Nút đang bật thì làm đúng việc nó nói: dạng danh sách hiện dòng (một bảng, sắp được theo tiêu đề cột khi có ích -
