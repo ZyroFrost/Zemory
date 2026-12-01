@@ -2213,7 +2213,38 @@ export const PROBES = [
       const alpha = c => { const p = c.replace(/^rgba?\\(|\\)$/g, '').split(/[\\s,\\/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
       try {
         const sheen = [...document.querySelectorAll('.sheen')].find(shown);
-        if (sheen) {
+        // (v109, the user 1/12 through the system-manager repo: "ánh sáng con trỏ phải là lớp trên cùng chứ, rê vào khoảng hở nó
+        // mất là ko đúng") from frame 1.50.5 the light is ONE layer over the whole page (.g-spot): it follows the pointer over a
+        // card and over the gap beside it, stands above every part shown and takes no pointer. A frame before 1.50.5 (no .g-spot)
+        // is measured the old way, on the card's own ::after.
+        const spot = document.querySelector('.g-spot');
+        if (spot && !document.documentElement.classList.contains('spot-off')) {
+          const at = (x, y) => { const e = document.elementFromPoint(x, y) || document.body; e.dispatchEvent(new PointerEvent('pointermove', {bubbles: true, clientX: x, clientY: y, pointerType: 'mouse'})); };
+          const points = [];
+          if (sheen) { const r = sheen.getBoundingClientRect(); points.push(['over ' + name(sheen), r.left + r.width * .3, r.top + r.height * .4]); }
+          // a gap: a point just past a shown card's edge that no card covers
+          for (const c of [...document.querySelectorAll('.card')].filter(shown).slice(0, 30)) {
+            const r = c.getBoundingClientRect();
+            const cand = [[r.right + 6, r.top + r.height / 2], [r.left + r.width / 2, r.bottom + 6]];
+            const hit = cand.find(([x, y]) => x < innerWidth - 2 && y < innerHeight - 2 && !(document.elementFromPoint(x, y) || document.body).closest('.card, .sheen'));
+            if (hit) { points.push(['in the gap beside ' + name(c), hit[0], hit[1]]); break; }
+          }
+          for (const [where, x, y] of points) {
+            at(x, y); await wait(40);
+            const mx = parseFloat(spot.style.getPropertyValue('--mx')), my = parseFloat(spot.style.getPropertyValue('--my'));
+            if (!spot.classList.contains('on') || Math.abs(mx - x) > 1 || Math.abs(my - y) > 1) return 'the pointer light does not follow the pointer ' + where + ' (on ' + spot.classList.contains('on') + ', --mx ' + (mx || 'never set') + ' for ' + Math.round(x) + ')';
+          }
+          const c = getComputedStyle(spot);
+          if (c.position !== 'fixed' || c.pointerEvents !== 'none') return 'the pointer light is not a layer over the page that takes no pointer (position ' + c.position + ', pointer-events ' + c.pointerEvents + ')';
+          const bg = c.backgroundImage || 'none';
+          if (bg === 'none') return 'the pointer light draws nothing: .g-spot has no gradient';
+          const first = (bg.match(/rgba?\\([^)]*\\)|transparent/) || ['transparent'])[0];
+          if (first === 'transparent' || alpha(first) < .02) return 'the pointer light is invisible in this tone: its colour (--g-sheen) is ' + first;
+          const z = e => { const v = parseInt(getComputedStyle(e).zIndex, 10); return Number.isFinite(v) ? v : 0; };
+          const top = [...document.querySelectorAll('#layout-navbar, #layout-menu, .layout-page, .modal.show, .modal-backdrop, .toast-container, .popover, .dropdown-menu.show')].filter(e => e.getClientRects().length);
+          const over = top.find(e => z(e) >= z(spot));
+          if (over) return 'the pointer light is not the top layer: ' + name(over) + ' (z-index ' + z(over) + ') stands over it (z-index ' + z(spot) + ')';
+        } else if (sheen && !spot) {
           move(sheen, .25, .3); await wait(40); const a = sheen.style.getPropertyValue('--mx');
           move(sheen, .75, .7); await wait(40); const b = sheen.style.getPropertyValue('--mx');
           if (!a || a === b) return 'the pointer light does not follow the pointer over ' + name(sheen) + ' (--mx ' + (b || 'never set') + '): the pointer effects of the frame do not run';
@@ -2308,9 +2339,19 @@ export const PROBES = [
       const look = e => { const c = getComputedStyle(e); return [c.backgroundColor, c.backgroundImage, c.color, c.borderTopColor].join('|'); };
       const seen = [], root = [];
       try {
+        // (v109, CRM 1/12: red in 2 of 3 runs on a loaded machine, each time on another screen, green alone - the accent badges
+        // carry a .2s transition and a fixed 700 ms read them mid-way) each tone is read once the colour transitions of the
+        // surfaces have ended, within 4 s, and never before 300 ms
+        const settled = async () => {
+          await wait(300);
+          for (let t = 300; t < 4000; t += 100) {
+            if (!els.some(e => e.getAnimations().some(a => a.playState === 'running' || a.playState === 'pending'))) return;
+            await wait(100);
+          }
+        };
         for (const tone of ['ocean', 'sunset']) {
           html.dataset.wall = tone;
-          await wait(700);
+          await settled();
           root.push(getComputedStyle(html).getPropertyValue('--g-accent').trim());
           seen.push(els.map(look));
         }
