@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 110
+version: 111
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
@@ -321,7 +321,7 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
   it - never drawn inside each card, where its edge cut it. A frame before 1.50.5 is measured on the card's own light. (v110, the
   requester 1/12: "khối sáng bị lệch trung tâm con chuột") **The light's centre stands under the pointer on screen** at every page
   zoom: the pointer's screen px are turned into the zoomed page's px before they are written; the probe measures the centre on
-  screen within 2 px, and once more with the page zoomed to .8 when the screen is not zoomed. [fx-alive]
+  screen within 2 px, and once more with the page zoomed to .8 when the screen is not zoomed. (v111) A move and its read count only when the page zoom is the same at both: the frame may put its own zoom back in between. [fx-alive]
 - **Scrollbars are the Glass template's** on every scroll box (12 px, a soft rounded track, the accent gradient thumb inset by
   a transparent border), never the browser's default; no rule sets `scrollbar-color` or `scrollbar-width` (Chromium then drops
   the template's parts). [scrollbar]

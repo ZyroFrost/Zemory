@@ -1,5 +1,5 @@
 ---
-version: 110
+version: 111
 lang: vi
 ---
 
@@ -288,7 +288,7 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   hộp thoại, không bắt con trỏ, chạy theo con trỏ trên thẻ lẫn ở khoảng hở cạnh thẻ - không vẽ trong từng thẻ, nơi mép thẻ cắt nó.
   Khung trước 1.50.5 được đo trên ánh sáng của chính thẻ. (v110, người dùng 1/12: "khối sáng bị lệch trung tâm con chuột") **Tâm
   ánh sáng đứng đúng dưới con trỏ trên màn hình** ở mọi mức zoom của trang: toạ độ màn hình của con trỏ được đổi sang px của trang
-  đã zoom rồi mới ghi; probe đo tâm trên màn hình, lệch tối đa 2 px, và đo thêm một lần với trang zoom .8 khi màn không zoom.
+  đã zoom rồi mới ghi; probe đo tâm trên màn hình, lệch tối đa 2 px, và đo thêm một lần với trang zoom .8 khi màn không zoom. (v111) Một lần rê và lần đọc chỉ tính khi zoom của trang ở hai lúc như nhau: khung có thể tự trả zoom của nó về giữa hai lúc đó.
   [fx-alive]
 - **Thanh cuộn là của template Glass** ở mọi ô cuộn (12 px, rãnh bo mềm, con trượt chuyển màu nhấn lùi vào bằng viền trong
   suốt), không bao giờ là mặc định của trình duyệt; không luật nào đặt `scrollbar-color` hay `scrollbar-width` (Chromium khi đó
