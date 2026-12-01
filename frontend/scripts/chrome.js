@@ -235,6 +235,14 @@
     // chữ đã render ⇒ mỗi lần mở lạnh, màn EN lộ tiếng Việt (ảnh headless 2026-09-07). /ping là
     // lời gọi rẻ nhất (~100 ms) và nay mang `lang`, nên chờ nó xong rồi mới phát các fetch còn lại:
     // trả giá ≤200 ms ở lần vẽ đầu, đổi lấy không widget nào vẽ trước khi biết ngôn ngữ.
+    // A load that fails while the daemon is down is tried again every 3 s, 10 times (a daemon restart takes ~20 s).
+    function zGetRetry(path,left){
+      left=left===undefined?10:left;
+      return zGet(path).catch(function(e){
+        if(left<=0)throw e;
+        return new Promise(function(r){setTimeout(r,3000);}).then(function(){return zGetRetry(path,left-1);});
+      });
+    }
     zGet('/ping').then(function(p){
       if(p&&p.version){var vs='v'+p.version;var tv=zid('topVersion');if(tv)tv.textContent=vs;var dv=zid('dlgVer');if(dv)dv.textContent=vs;}
       // Tên máy đổ THẲNG vào hộp Cài đặt. Trước đây nó đọc nhờ chữ của chip "This machine" ở thanh
@@ -261,11 +269,13 @@
       // "0 repo đã liên kết" trong lúc có 17, và vì nhịp vẽ lại là 10 PHÚT nên con số sai đó nằm đó
       // suốt — đo 2026-09-17: t=8s·20s·35s·60s đều "0" trong khi Z.status.knownProjects=17.
       // Không thêm request nào: chỉ dời vào đúng mắt xích đã có.
-      zGet('/status').then(renderStatus).catch(function(){}).then(function(){
+      // Retried: a window that opened while the daemon restarted lost these two loads for good, and the rail chip stood
+      // yellow ("Vector index +1", "0 repo") with every feature healthy until the window was reloaded (01/12).
+      zGetRetry('/status').then(renderStatus).catch(function(){}).then(function(){
         refreshHarnessUpdates();
         return zGet('/memory-status').then(function(m){renderMem(m);loadConn();renderSystem();if(typeof gmPollOk==='function')gmPollOk();}).catch(function(){if(typeof gmPollFailed==='function')gmPollFailed();});
       });
-      zGet('/automation').then(function(a){renderAuto(a);renderSystem();}).catch(function(){});
+      zGetRetry('/automation').then(function(a){renderAuto(a);renderSystem();}).catch(function(){});
       loadRecentSessions();
       loadRecent();
     });
