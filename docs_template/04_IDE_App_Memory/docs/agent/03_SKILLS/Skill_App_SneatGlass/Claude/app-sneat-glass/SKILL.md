@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 107
+version: 108
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v107 #4abec89b6ab3
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v108 #cf0bbac4807e
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -201,7 +201,9 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v107 #4abec89b6ab3
   rule and the no-scroll frame rule skip it (v104, the requester 30/11). From v105 every rule that tells a phone by its width
   (crumbs, resize handles, dialogs, the bar) reads the height too, as frame 1.50.0 does (Automation 30/11 at P4). A page card
   that holds the rows of a table is at least 40 px tall on every screen (v105, Automation at P1/P4: cards drawn 0 px over
-  their rows). [list-one-screen] [card-not-empty]
+  their rows). [list-one-screen] [card-not-empty] A page that shows the frame's load error (`.message.danger[role=alert]`) has no
+  list to filter: an empty filter set is not asked of it, and that error box is one part for the even padding (v108, Audit
+  with its data down). [filter-set] [bar-works] [pad-even]
 - **Every stop of the path is a page** (v53): every node of the menu is a page - a leaf the app's page, a branch (a
   department, a group of reports, a group inside it) the list of what it holds, a row the width of the page per part with its
   pages spread across it. The app gives a branch its own list page (`to` of the row, of a `toggle` group); without one the frame
