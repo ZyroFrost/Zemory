@@ -4,7 +4,7 @@
     "kind": "release",
     "re": "\\b(version|phien ban|bump|release|phat hanh|push|publish|pushlish|pbulish|dong goi|build|exe|deploy|day len|up len|ban moi|cai lai ban|v?\\d{1,2}\\.\\d{1,2}(\\.\\d{1,2})?)\\b",
     "text": "[zemory] Release or push: follow skill app-release — read the version running where it ships, pick the number by its table; one push, one new number.",
-    "act": "\\bgit\\s+push\\b|\\bnpm\\s+version\\b"
+    "act": "\\bgit\\s+push\\b|\\bnpm\\s+version\\b|\\bsed\\b[^|;&\\n]*\\bpackage(-lock)?\\.json\\b"
   },
   "block": [
     {
@@ -16,6 +16,13 @@
       "tool_name": "Bash",
       "tool_input": {
         "command": "git push origin main"
+      }
+    },
+    {
+      "note": "a missed call, recorded by zemory gates learn",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "sed -i '3s/4\\.21\\.2/4.21.3/' package.json"
       }
     }
   ],
