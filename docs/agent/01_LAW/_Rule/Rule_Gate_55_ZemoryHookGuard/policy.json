@@ -216,6 +216,512 @@
       "re": "(^|/)docs_template/_Store/(01_LAW|02_STRUCTURE|03_SKILLS)/"
     }
   ],
+  "layout": {
+    "drive": [
+      {
+        "folder": "_Slot/Downloads_168_Downloads",
+        "segs": [
+          {
+            "re": "^Downloads$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/ConfigVault_151_ConfigVault",
+        "segs": [
+          {
+            "re": "^_ConfigVault$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^ · Workspace$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^Company$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^_ConfigVault$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Models_167_Models",
+        "segs": [
+          {
+            "re": "^_Models$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Workspace_143_Workspace",
+        "segs": [
+          {
+            "re": "^Workspace$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Study_160_Study",
+        "segs": [
+          {
+            "re": "^Study$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": true
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Memories_161_Memories",
+        "segs": [
+          {
+            "re": "^Memories$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": true
+          },
+          {
+            "re": "^\\[.+_.+$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Documents_152_Documents",
+        "segs": [
+          {
+            "re": "^Documents$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^(Profile|Family)$",
+            "flags": "",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Media_162_Media",
+        "segs": [
+          {
+            "re": "^Media$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^(Video|Music|Image|Comic)$",
+            "flags": "",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Library_163_Library",
+        "segs": [
+          {
+            "re": "^Library$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Game_164_Game",
+        "segs": [
+          {
+            "re": "^Game$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^(Saves|Media|Guides)$",
+            "flags": "",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Software_147_Software",
+        "segs": [
+          {
+            "re": "^Software$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Software_148_Group",
+        "segs": [
+          {
+            "re": "^Software$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^(AI|3D|CAD|Image_2D|Video|Screen_Record|Audio|Office|Dev|Network|System|Utility|Game|Drivers|Fonts)$",
+            "flags": "",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Software_149_Program",
+        "segs": [
+          {
+            "re": "^Software$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^(AI|3D|CAD|Image_2D|Video|Screen_Record|Audio|Office|Dev|Network|System|Utility|Game|Drivers|Fonts)$",
+            "flags": "",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": true
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Software_150_Drivers",
+        "segs": [
+          {
+            "re": "^Software$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^Drivers$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Software_177_Cache",
+        "segs": [
+          {
+            "re": "^Software$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^Cache$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Backup_165_Backup",
+        "segs": [
+          {
+            "re": "^Backup$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Archive_166_Archive",
+        "segs": [
+          {
+            "re": "^Archive$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Recovery_153_Recovery",
+        "segs": [
+          {
+            "re": "^Recovery$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      }
+    ],
+    "workspace": [
+      {
+        "folder": "_Slot/Company_144_Company",
+        "segs": [
+          {
+            "re": "^Company$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Personal_145_Personal",
+        "segs": [
+          {
+            "re": "^Personal$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^(StudyProjects|Games|Reports|Apps)$",
+            "flags": "",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/External_146_External",
+        "segs": [
+          {
+            "re": "^External$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      }
+    ],
+    "company": [
+      {
+        "folder": "_Slot/Dept_154_Dept",
+        "segs": [
+          {
+            "re": "^Dept_[A-Z]{2,4}$",
+            "flags": "",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Db_155_Db",
+        "segs": [
+          {
+            "re": "^_DB_.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Glossary_156_Glossary",
+        "segs": [
+          {
+            "re": "^_Glossary$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Design_172_Design",
+        "segs": [
+          {
+            "re": "^_Design$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Legacy_158_Legacy",
+        "segs": [
+          {
+            "re": "^_Legacy$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Project_159_Project",
+        "segs": [
+          {
+            "re": "^_Project$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/Profile_170_Profile",
+        "segs": [
+          {
+            "re": "^_Profile$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/WorkspaceManager_171_WorkspaceManager",
+        "segs": [
+          {
+            "re": "^_WorkspaceManager$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      },
+      {
+        "folder": "_Slot/ConfigVault_151_ConfigVault",
+        "segs": [
+          {
+            "re": "^_ConfigVault$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^ · Workspace$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^Company$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^_ConfigVault$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          }
+        ]
+      }
+    ],
+    "fixedChildren": "^(Game|Documents)$",
+    "rolePrefix": "^(_|Dept_)",
+    "cloudOwn": "^(Desktop|Pictures|Music|Videos|Attachments|Apps|Recordings|Microsoft Teams Chat Files|Microsoft Copilot Chat Files|Personal Vault\\.lnk|\\.[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$"
+  },
   "sql": {
     "rule": "02-25",
     "rules_file": "docs/agent/02_RULES.md",

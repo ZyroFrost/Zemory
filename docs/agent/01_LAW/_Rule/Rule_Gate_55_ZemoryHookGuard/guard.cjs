@@ -373,6 +373,15 @@ function dropTextOps(s) {
     .replace(/\.(on|once|off|addListener|removeListener|prependListener|prependOnceListener)\s*\(\s*(["'])(?:data|end|close|error|exit|finish|drain|readable|line|message|spawn|open|disconnect)\2/g, ".$1(");
 }
 
+// LAYOUT DOOR (layout-door.cjs, policy.layout): a write target outside the repo is judged against the disk standard
+// before the outside-the-repo flag is looked at, and no flag opens it - 01/12: a session flagged its own way into D:/Tools.
+function layoutDeny(target) {
+  if (!POLICY.layout) return;
+  let msg = null;
+  try { msg = require(path.join(HERE, "layout-door.cjs")).check(String(target).replace(/^["']|["']$/g, ""), POLICY); } catch { msg = null; }
+  if (msg) deny(msg);
+}
+
 function denyOutside(what, subject) {
   if (consumeFlag("outside", subject)) return;
   deny("BLOCKED (guard layer 1): " + what + " - " +
@@ -992,7 +1001,7 @@ function checkBash(cmd) {
   // token (strict) is judged as written
   const outsideHit = (tok, how, strict) => {
     const t = strict ? tok : inFolder(tok, CUR_BASE, EXPAND);
-    if (isOutside(t, strict)) denyOutside(how + " `" + String(tok) + "` - that is OUTSIDE the project", bare);
+    if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " `" + String(tok) + "` - that is OUTSIDE the project", bare); }
   };
   for (const seg of splitSegments(bare)) {
     CUR_BASE = FOLDERS.get(seg) || process.cwd();
@@ -1339,7 +1348,7 @@ function main() {
       }
     }
     // OUTSIDE THE PROJECT 1 through the file tools - fingerprint = the path.
-    if (p && isOutside(p, false)) denyOutside("writing `" + p + "` - that is OUTSIDE the project", p);
+    if (p && isOutside(p, false)) { layoutDeny(p); denyOutside("writing `" + p + "` - that is OUTSIDE the project", p); }
     // OVERWRITING = losing the old content, as good as a delete. `Write` replaces the WHOLE file; `Edit`
     // does not (it edits a region), so ONLY `Write` is asked about.
     //

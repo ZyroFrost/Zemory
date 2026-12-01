@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 13
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
@@ -27,6 +27,9 @@ trong phiên này.
 7. Việc chéo repo do chính người dùng giao là lời cho phép: báo kế hoạch một lần (làm gì · repo nào · đảo được không), rồi làm, không
    hỏi lại từng bước; chỉ commit đúng đường phiên này đã ghi.
 8. Trước khi kết luận một repo sạch, chạy `git status` không giấu đầu ra lỗi: mã thoát 128 nghĩa là không phải repo.
+9. Chỗ đặt một thứ ngoài repo do chuẩn ổ đĩa chọn (`Struc_Disk_Data` và các cấp vùng của nó), không bao giờ tự chế: chương trình vào
+   `Software/<Nhóm>/<Ứng dụng>/{Setup,App,Data}`, mã vào `Workspace/`. Được cho phép làm việc không có nghĩa là được chọn chỗ; đường
+   mà chuẩn không có slot thì đặt vào chỗ chuẩn dành cho loại của nó, hoặc đề xuất slot lên HS.
 
 ## Ví dụ
 - Tình huống: đang làm ở một repo, agent thấy repo bên cạnh có sổ sách lệch chuẩn.
@@ -35,5 +38,8 @@ trong phiên này.
 
 ## Máy kiểm
 - Guard chặn bốn nhóm trên (cờ `.allow-outside`) và lệnh `zemory` có ghi chạy từ thư mục làm việc khác.
+- Mục 9: trước khi xét cờ, cửa bố cục của guard (`layout-door.cjs`) chấm mọi đường ghi nằm dưới gốc cây đã khai của máy theo chuẩn ổ
+  đĩa; sai chuẩn ⇒ chặn, không cờ nào mở được. Máy chưa khai gốc (`zemory conform --layout --set-root`) thì cửa tắt. Việc quét repo
+  của daemon đo cả cây mỗi 6 giờ, và mỗi lần mở phiên đều nêu những gì nó tìm thấy.
 - Guard không thấy đường dựng lúc chạy hay nằm trong script ⇒ chữ của luật là tầng quyết định. Cơ chế và danh sách miễn: ghi chú
   guard ở `02_STRUCTURE/_Host/IDE`.
