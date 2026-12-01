@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Struc_Disk_Data
@@ -144,6 +144,8 @@ Các slot ở trên giống nhau trên mọi máy; chỉ gốc thay đổi. Gố
 
 1. Khai gốc một lần trên mỗi máy: `zemory conform --layout --set-root <gốc>` (khoá `treeRoot` trong `config.json` cạnh Global Memory
    của máy đó). Sau đó `zemory conform --layout` không ghi gốc sẽ kiểm gốc đã khai; máy không khai gì thì vẫn ghi gốc trên dòng lệnh.
+   Cây trải trên nhiều ổ thì khai gốc của từng ổ trong cùng một lệnh (`--set-root D:\ F:\ H:\`, lưu thành `D:\;F:\;H:\`): nơi
+   lưu nào cũng giữ trọn cây (§Một cây logic), nên mỗi gốc được kiểm như một gốc cây; ổ chưa cắm thì bỏ qua.
 2. Gốc nằm trong OneDrive thì giữ file thật; không dùng điểm nối. OneDrive không đồng bộ qua junction hay symlink đặt bên trong
    nó, nên một khối dựng ở chỗ khác rồi nối vào sẽ không bao giờ lên mây.
 3. Thứ không được nằm trong thư mục đồng bộ thì ở ổ cục bộ, ngoài cây, và `_README.md` ở gốc ghi nó nằm đâu: database đang chạy
@@ -263,4 +265,5 @@ người chạy tay:
 - **Mỗi 6 giờ:** việc quét repo của daemon chạy phép kiểm này trên gốc đã khai, cạnh `zemory conform` của từng repo.
 - **Mỗi lần mở phiên, ở mọi repo:** phiên được báo những gì lượt quét cuối tìm thấy trên ổ và trong chính repo đó.
 
-Cả ba cần máy đã khai gốc (`zemory conform --layout --set-root <gốc>`); chưa khai thì cả ba tắt.
+Cả ba cần máy đã khai gốc (`zemory conform --layout --set-root <gốc> [<gốc> …]`); chưa khai thì cả ba tắt, và ổ chưa khai gốc
+thì không được chấm.

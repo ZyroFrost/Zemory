@@ -1,7 +1,7 @@
 ---
 id: Struc_Disk_Data
 name: disk-data
-version: 16
+version: 17
 scope: disk
 ---
 # Struc_Disk_Data
@@ -150,7 +150,9 @@ on a drive (`E:\Data\`) · a OneDrive folder (`%OneDrive%\`), when the owner kee
 
 1. Declare the root once on each machine: `zemory conform --layout --set-root <root>` (the key `treeRoot` in the `config.json` beside that
    machine's Global Memory). `zemory conform --layout` with no root then checks it; a machine that declares nothing keeps giving the
-   root on the command line.
+   root on the command line. A tree split over several drives declares each drive's root in the same call
+   (`--set-root D:\ F:\ H:\`, kept as `D:\;F:\;H:\`): every storage place holds the whole tree (§One logical tree), so each is
+   checked as a tree root; a drive not plugged in is skipped.
 2. A root inside OneDrive holds the real files; it uses no link. OneDrive does not sync through a junction or symlink placed inside
    it, so a block made elsewhere and linked in never reaches the cloud.
 3. What must not live in a synced folder stays on a local drive, outside the tree, and the root's `_README.md` says where:
@@ -274,4 +276,5 @@ repo, not only when someone runs the check by hand:
 - **Every 6 hours:** the daemon's repo sweep runs this check on the declared root beside each repo's `zemory conform`.
 - **At every session start, in every repo:** the session is told what the last sweep found on the disk and in its own repo.
 
-All three need the root declared on the machine (`zemory conform --layout --set-root <root>`); without it they stay off.
+All three need the root declared on the machine (`zemory conform --layout --set-root <root> [<root> …]`); without it they stay
+off, and a drive whose root is not declared is not judged.

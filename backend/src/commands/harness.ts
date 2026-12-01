@@ -29,7 +29,7 @@ import { desktopShortcutStatus, judgeLaunch, launchFacts, setDesktopShortcut } f
 import { getShortcutPrompted, setShortcutPrompted } from "../config/settings.js";
 import { cloudSyncReport, formatCloudReport } from "../memory/cloudguard.js";
 import { uplinkReport, uplinkStaleMs } from "../memory/uplinkguard.js";
-import { getDriveDir, getTreeRoot, setTreeRoot } from "../config/settings.js";
+import { getDriveDir, getTreeRoots, setTreeRoot, splitRoots } from "../config/settings.js";
 import { sweepScratchpads } from "../jobs/scratchpad.js";
 import { applySkills, applyStandard, isStandardSource, skillDiff, stampRepo, standardDiff } from "../docs/standard.js";
 import { applyKit, repoKit, type KitApplyResult } from "../docs/kit-apply.js";
@@ -1019,27 +1019,36 @@ export function cmdConform(args: string[]): void {
 function conformLayout(args: string[]): void {
   const setIdx = args.indexOf("--set-root");
   if (setIdx >= 0) {
-    const p = args[setIdx + 1] ?? "";
-    if (p && !existsSync(toLocalPath(p) !== p ? toLocalPath(p) : resolve(p))) {
-      console.log(`zemory conform --layout --set-root: ${p} is not reachable here`);
+    // one or more roots: `--set-root D:\ F:\ H:\` or `--set-root "D:\;F:\"`; `--set-root ""` clears
+    const after = args.slice(setIdx + 1);
+    const end = after.findIndex((a) => a.startsWith("--"));
+    const roots = splitRoots((end < 0 ? after : after.slice(0, end)).join(";"));
+    const missing = roots.filter((p) => !existsSync(toLocalPath(p) !== p ? toLocalPath(p) : resolve(p)));
+    if (missing.length) {
+      console.log(`zemory conform --layout --set-root: ${missing.join(" · ")} is not reachable here`);
       process.exitCode = 1;
       return;
     }
-    setTreeRoot(p);
-    console.log(p ? `zemory conform --layout: tree root of this machine = ${p}` : "zemory conform --layout: tree root cleared");
+    setTreeRoot(roots);
+    console.log(roots.length ? `zemory conform --layout: tree root(s) of this machine = ${roots.join(" · ")}` : "zemory conform --layout: tree root cleared");
     return;
   }
   const i = args.indexOf("--layout");
-  const treeRoot = getTreeRoot();
-  const given = args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : treeRoot;
+  const treeRoots = getTreeRoots();
+  const explicit = args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : "";
   const asIdx = args.indexOf("--as");
   const as = asIdx >= 0 ? args[asIdx + 1] : "";
-  if (!given) {
+  if (!explicit && !treeRoots.length) {
     console.log("usage: zemory conform --layout [<root>] [--as drive|workspace|company] [--json]");
-    console.log("       zemory conform --layout --set-root <path>   (declare this machine's tree root once)");
+    console.log("       zemory conform --layout --set-root <path> [<path> …]   (declare this machine's tree root(s) once)");
     process.exitCode = 1;
     return;
   }
+  // no root on the command line: every declared root, each a whole tree (Struc_Disk_Data §One logical tree)
+  for (const given of explicit ? [explicit] : treeRoots) conformLayoutRoot(given, treeRoots, as, args);
+}
+
+function conformLayoutRoot(given: string, treeRoots: string[], as: string, args: string[]): void {
   // map first: in the container `D:\` is a host path, and resolving it as a Linux path would make it relative
   const mapped = toLocalPath(given);
   const root = mapped !== given ? mapped : resolve(given);
@@ -1049,7 +1058,7 @@ function conformLayout(args: string[]): void {
     return;
   }
   // the declared tree root is a drive-kind root wherever it sits (a folder, a OneDrive folder)
-  const kind = (as as LayoutKind) || (sameRoot(given, treeRoot) ? "drive" : null) || layoutKindOf(given) || layoutKindOf(root);
+  const kind = (as as LayoutKind) || (treeRoots.some((r) => sameRoot(given, r)) ? "drive" : null) || layoutKindOf(given) || layoutKindOf(root);
   if (!kind) {
     console.log(`zemory conform --layout: cannot tell what ${given} is - add --as drive|workspace|company`);
     process.exitCode = 1;

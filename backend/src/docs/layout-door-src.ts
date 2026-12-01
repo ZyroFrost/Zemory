@@ -25,8 +25,11 @@ function machineRoot() {
   // a file written by PowerShell can open with a byte-order mark, which JSON.parse refuses
   const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, ""));
   try { const loc = readJson(path.join(home, "location.json")); if (loc && typeof loc.dataDir === "string" && loc.dataDir) dir = loc.dataDir; } catch { /* the default folder */ }
-  try { const c = readJson(path.join(dir, "config.json")); return typeof c.treeRoot === "string" ? c.treeRoot.trim() : ""; } catch { return ""; }
+  try { const c = readJson(path.join(dir, "config.json")); return typeof c.treeRoot === "string" ? c.treeRoot : ""; } catch { return ""; }
 }
+
+// Several drives may each be a root of the one tree: "D:\;F:\;H:\" - settings.ts splitRoots().
+const splitRoots = (v) => String(v || "").split(";").map((s) => s.trim()).filter(Boolean);
 
 // A OneDrive root, as layout.ts isCloudRoot() tells it: named the way the client names it, or the folder its variables name.
 function isCloud(root) {
@@ -96,10 +99,13 @@ function offStandard(abs, L, rootGiven) {
 function check(abs, policy, rootGiven) {
   const L = policy && policy.layout;
   if (!L || !(L.drive || []).length) return null;
-  const root = rootGiven === undefined ? machineRoot() : rootGiven;
-  if (!root) return null;
+  const roots = splitRoots(rootGiven === undefined ? machineRoot() : rootGiven);
   let hit = null;
-  try { hit = offStandard(abs, L, root); } catch { return null; }
+  // a path sits under at most one root; the others answer null
+  for (const root of roots) {
+    try { hit = offStandard(abs, L, root); } catch { hit = null; }
+    if (hit) break;
+  }
   if (!hit) return null;
   return "BLOCKED (guard layer 1): writing \u0060" + abs + "\u0060 - off the disk standard: no slot of " + hit.structure +
     " takes \"" + hit.name + "\" in \u0060" + hit.at + "\u0060. Place it where the standard puts its kind (\u0060zemory conform --layout\u0060 " +

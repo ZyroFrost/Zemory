@@ -13,7 +13,7 @@ import { conform } from "./conform.js";
 import { verifyTodo } from "./todo-verify.js";
 import { validate } from "./validate.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
-import { getTreeRoot } from "../config/settings.js";
+import { getTreeRoots, splitRoots } from "../config/settings.js";
 import { checkLayout } from "./layout.js";
 
 export interface SweepCheck {
@@ -54,13 +54,13 @@ export interface SweepState {
  * The disk standard measured on the declared tree root - 01/12: D:\Tools sat off the standard for 13 days because
  * `zemory conform --layout` ran only by hand. Blocking findings only; null = no root declared, or the root is not reachable.
  */
-export function sweepLayout(root = getTreeRoot()): SweepLayout | null {
-  if (!root) return null;
+export function sweepLayout(roots: string | string[] = getTreeRoots()): SweepLayout | null {
+  // every declared root is a whole tree (Struc_Disk_Data §One logical tree); an unreachable one (a drive unplugged) is skipped
   // the declared root is a host path; in the container it is read through the data-root mount (as `conform --layout` does)
-  const local = toLocalPath(root);
-  if (!existsSync(local)) return null;
-  const found = checkLayout(local, "drive").findings.filter((f) => f.level === "blocking");
-  return { root, count: found.length, items: found.slice(0, 10).map((f) => ({ path: toHostPath(f.path), check: f.check, fix: f.fix })) };
+  const reach = (typeof roots === "string" ? splitRoots(roots) : roots).filter((r) => existsSync(toLocalPath(r)));
+  if (!reach.length) return null;
+  const found = reach.flatMap((r) => checkLayout(toLocalPath(r), "drive").findings.filter((f) => f.level === "blocking"));
+  return { root: reach.join(" · "), count: found.length, items: found.slice(0, 10).map((f) => ({ path: toHostPath(f.path), check: f.check, fix: f.fix })) };
 }
 
 export function repoSweepFile(): string {

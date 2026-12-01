@@ -143,13 +143,27 @@ interface ZConfig {
  * The host's path is kept; readers translate it at their own door (the container sees it through the data-root mount).
  */
 export function getTreeRoot(): string {
-  const v = read().treeRoot;
-  return typeof v === "string" ? v.trim() : "";
+  return getTreeRoots()[0] ?? "";
 }
 
-export function setTreeRoot(path: string): void {
+/**
+ * Every root of this machine's tree: a machine whose tree spans several drives declares each (`D:\;F:\;H:\` -
+ * Struc_Disk_Data §One logical tree: every storage place holds the whole tree). PC 01/12: one root per machine left F:\
+ * and H:\ unjudged. `;` separates, as in PATH; the layout door reads the same key.
+ */
+export function getTreeRoots(): string[] {
+  const v = read().treeRoot;
+  return typeof v === "string" ? splitRoots(v) : [];
+}
+
+export function splitRoots(v: string): string[] {
+  return [...new Set(v.split(";").map((s) => s.trim()).filter(Boolean))];
+}
+
+export function setTreeRoot(path: string | string[]): void {
   const c = read();
-  if (path.trim()) c.treeRoot = path.trim();
+  const roots = Array.isArray(path) ? path.flatMap(splitRoots) : splitRoots(path);
+  if (roots.length) c.treeRoot = roots.join(";");
   else delete c.treeRoot;
   write(c);
 }
