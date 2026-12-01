@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Struc_Disk_Data
@@ -254,3 +254,13 @@ repo ngoài `Workspace\` (`repo-outside-workspace`) · nhóm trong `Software\` n
 Game_164 (`unknown-value`) · thứ nằm trong thư mục phần mềm mà ngoài `Setup\`, `App\`, `Data\` (`program-stray`) · dự án học không
 có thư mục `Study\` tương ứng mà cũng không có `_README.md` (`study-unmatched`). Lệnh đi tiếp vào `Workspace\` và từng tổ chức. Chuỗi câu hỏi của luật 1 và năm luật của cây
 chia nhiều nơi lưu do chủ máy tự soát ở chỗ chưa có phép kiểm.
+
+Cùng các slot đó còn được chấm ở ba lúc nữa, để một thứ sai chuẩn được báo ngay, ở mọi cấp và trong mọi repo, chứ không chỉ khi có
+người chạy tay:
+- **Lúc ghi:** cửa bố cục của guard chặn một lệnh ghi nằm dưới gốc cây đã khai mà không slot nào nhận (cấp ổ · `Game\` và
+  `Documents\` · nhóm của `Software\` · `Workspace\` · các loại của `Personal\` · thư mục vai trò của một tổ chức). Không cờ nào mở
+  được (`Rule_Gate_44_RepoScope` mục 9).
+- **Mỗi 6 giờ:** việc quét repo của daemon chạy phép kiểm này trên gốc đã khai, cạnh `zemory conform` của từng repo.
+- **Mỗi lần mở phiên, ở mọi repo:** phiên được báo những gì lượt quét cuối tìm thấy trên ổ và trong chính repo đó.
+
+Cả ba cần máy đã khai gốc (`zemory conform --layout --set-root <gốc>`); chưa khai thì cả ba tắt.

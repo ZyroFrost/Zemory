@@ -1,7 +1,7 @@
 ---
 id: Struc_Disk_Data
 name: disk-data
-version: 15
+version: 16
 scope: disk
 ---
 # Struc_Disk_Data
@@ -265,3 +265,13 @@ Whoever adds a slot, changes a slot or builds a new tree does these steps, in or
 in `Game\` outside Game_164 (`unknown-value`) · an item in a program folder outside `Setup\`, `App\`, `Data\` (`program-stray`) · a study
 project with no matching `Study\` folder (`study-unmatched`). It goes on into `Workspace\` and each organisation. Law 1's question
 chain and the five laws of a split tree are judged by the owner where no check exists.
+
+The same slots are judged at three more moments, so an item off the standard is reported at once, at every level and in every
+repo, not only when someone runs the check by hand:
+- **At write time:** the guard's layout door blocks a write under the declared tree root that no slot takes (the drive · `Game\`
+  and `Documents\` · the group of `Software\` · `Workspace\` · the kinds of `Personal\` · an organisation's role folders). No flag
+  opens it (`Rule_Gate_44_RepoScope` Do 9).
+- **Every 6 hours:** the daemon's repo sweep runs this check on the declared root beside each repo's `zemory conform`.
+- **At every session start, in every repo:** the session is told what the last sweep found on the disk and in its own repo.
+
+All three need the root declared on the machine (`zemory conform --layout --set-root <root>`); without it they stay off.
