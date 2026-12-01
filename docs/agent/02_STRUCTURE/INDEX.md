@@ -1,4 +1,4 @@
-# Zemory — Structure index · Mục lục cấu trúc
+# zemory — Structure index · Mục lục cấu trúc
 
 <!-- zemory:generated · written by sync from the parts in this folder; never edited by hand · máy sinh lúc sync, không sửa tay -->
 
