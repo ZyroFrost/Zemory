@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 109
+version: 110
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v109 #7ad571d5ccf0
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v110 #f7575d807183
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -319,7 +319,10 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
   pulled; the probe moves the pointer over each as a person does. (v109, the requester 1/12: "ánh sáng con trỏ phải là lớp trên
   cùng chứ, rê vào khoảng hở nó mất là ko đúng") **The light is the top layer of the whole page** (frame 1.50.5, `.g-spot`): one
   fixed layer above every card, gap, bar and dialog, taking no pointer, following the pointer over a card and over the gap beside
-  it - never drawn inside each card, where its edge cut it. A frame before 1.50.5 is measured on the card's own light. [fx-alive]
+  it - never drawn inside each card, where its edge cut it. A frame before 1.50.5 is measured on the card's own light. (v110, the
+  requester 1/12: "khối sáng bị lệch trung tâm con chuột") **The light's centre stands under the pointer on screen** at every page
+  zoom: the pointer's screen px are turned into the zoomed page's px before they are written; the probe measures the centre on
+  screen within 2 px, and once more with the page zoomed to .8 when the screen is not zoomed. [fx-alive]
 - **Scrollbars are the Glass template's** on every scroll box (12 px, a soft rounded track, the accent gradient thumb inset by
   a transparent border), never the browser's default; no rule sets `scrollbar-color` or `scrollbar-width` (Chromium then drops
   the template's parts). [scrollbar]
