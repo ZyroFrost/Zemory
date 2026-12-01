@@ -3,7 +3,7 @@
   "prompt": {
     "kind": "app-shell-use",
     "re": "\\b(gan khung|dung khung chung|len ban khung|ghim (ban )?khung|vung trang|loi khung|mount the (shell|frame)|pin the (shell|frame)|page area)\\b",
-    "text": "[zemory] An app of the system: follow skill app-shell-use - take the frame from the server at every load (frontend/config/shell.json {\"version\": \"latest\"}; a React app calls sasinShell() from @sasin/shell/vite and bundles neither the frame nor React); hand it the config (area · nav · title · crumbs · page · redirect · load · health; no login of its own); build only page content (filters declared, values on Apply, dialogs and toasts through the frame); never draw or patch a top bar, menu, page bar, filter popover, column resize, dialog frame or toast - a fault of the frame goes to the system manager."
+    "text": "[zemory] An app of the system: follow skill app-shell-use - take the frame from the server at every load (frontend/config/shell.json {\"version\": \"latest\"}; a React app calls sasinShell() from @family/shell/vite and bundles neither the frame nor React); hand it the config (area · nav · title · crumbs · page · redirect · load · health; no login of its own); build only page content (filters declared, values on Apply, dialogs and toasts through the frame); never draw or patch a top bar, menu, page bar, filter popover, column resize, dialog frame or toast - a fault of the frame goes to the system manager."
   },
   "block": [
     {

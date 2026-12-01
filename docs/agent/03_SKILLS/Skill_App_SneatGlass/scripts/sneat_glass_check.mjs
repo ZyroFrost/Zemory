@@ -2229,10 +2229,30 @@ export const PROBES = [
             const hit = cand.find(([x, y]) => x < innerWidth - 2 && y < innerHeight - 2 && !(document.elementFromPoint(x, y) || document.body).closest('.card, .sheen'));
             if (hit) { points.push(['in the gap beside ' + name(c), hit[0], hit[1]]); break; }
           }
-          for (const [where, x, y] of points) {
+          // (v110, the user 1/12: "khối sáng bị lệch trung tâm con chuột" - frame 1.50.5 wrote the pointer's screen px into a layer
+          // of the zoomed page, so the light stood off the pointer by the zoom, and v109 compared --mx with clientX and saw nothing)
+          // the centre of the light is measured ON SCREEN: the layer's left edge plus --mx scaled from the page's px to the
+          // screen's (its rect width over its own width), within 2 px of the pointer; a screen the page is not zoomed on is
+          // measured once more with the page zoomed to .8, the way a laptop draws it
+          const centre = () => {
+            const r = spot.getBoundingClientRect(), k = r.width / (parseFloat(getComputedStyle(spot).width) || r.width);
+            return [r.left + parseFloat(spot.style.getPropertyValue('--mx')) * k, r.top + parseFloat(spot.style.getPropertyValue('--my')) * k];
+          };
+          const follows = async (where, x, y) => {
             at(x, y); await wait(40);
-            const mx = parseFloat(spot.style.getPropertyValue('--mx')), my = parseFloat(spot.style.getPropertyValue('--my'));
-            if (!spot.classList.contains('on') || Math.abs(mx - x) > 1 || Math.abs(my - y) > 1) return 'the pointer light does not follow the pointer ' + where + ' (on ' + spot.classList.contains('on') + ', --mx ' + (mx || 'never set') + ' for ' + Math.round(x) + ')';
+            const [cx, cy] = centre();
+            if (!spot.classList.contains('on') || !(Math.abs(cx - x) <= 2 && Math.abs(cy - y) <= 2)) return 'the pointer light does not stand under the pointer ' + where + ': its centre is at ' + Math.round(cx) + ',' + Math.round(cy) + ' on screen, the pointer at ' + Math.round(x) + ',' + Math.round(y) + ' (on ' + spot.classList.contains('on') + ', page zoom ' + (document.documentElement.style.zoom || '1') + ')';
+            return '';
+          };
+          for (const [where, x, y] of points) { const bad = await follows(where, x, y); if (bad) return bad; }
+          const html = document.documentElement, zoom0 = html.style.zoom;
+          if (!zoom0 || zoom0 === '1') {
+            html.style.zoom = '0.8';
+            try {
+              await wait(60);
+              const bad = await follows('with the page zoomed to .8', innerWidth * .62, innerHeight * .58);
+              if (bad) return bad;
+            } finally { html.style.zoom = zoom0; }
           }
           const c = getComputedStyle(spot);
           if (c.position !== 'fixed' || c.pointerEvents !== 'none') return 'the pointer light is not a layer over the page that takes no pointer (position ' + c.position + ', pointer-events ' + c.pointerEvents + ')';

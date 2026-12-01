@@ -1,5 +1,5 @@
 ---
-version: 109
+version: 110
 lang: vi
 ---
 
@@ -286,7 +286,10 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   qua từng thứ như người dùng. (v109, người dùng 1/12: "ánh sáng con trỏ phải là lớp trên cùng chứ, rê vào khoảng hở nó mất là ko
   đúng") **Ánh sáng là lớp trên cùng của cả trang** (khung 1.50.5, `.g-spot`): một lớp cố định đè lên mọi thẻ, khoảng hở, thanh và
   hộp thoại, không bắt con trỏ, chạy theo con trỏ trên thẻ lẫn ở khoảng hở cạnh thẻ - không vẽ trong từng thẻ, nơi mép thẻ cắt nó.
-  Khung trước 1.50.5 được đo trên ánh sáng của chính thẻ. [fx-alive]
+  Khung trước 1.50.5 được đo trên ánh sáng của chính thẻ. (v110, người dùng 1/12: "khối sáng bị lệch trung tâm con chuột") **Tâm
+  ánh sáng đứng đúng dưới con trỏ trên màn hình** ở mọi mức zoom của trang: toạ độ màn hình của con trỏ được đổi sang px của trang
+  đã zoom rồi mới ghi; probe đo tâm trên màn hình, lệch tối đa 2 px, và đo thêm một lần với trang zoom .8 khi màn không zoom.
+  [fx-alive]
 - **Thanh cuộn là của template Glass** ở mọi ô cuộn (12 px, rãnh bo mềm, con trượt chuyển màu nhấn lùi vào bằng viền trong
   suốt), không bao giờ là mặc định của trình duyệt; không luật nào đặt `scrollbar-color` hay `scrollbar-width` (Chromium khi đó
   bỏ các phần của template). [scrollbar]

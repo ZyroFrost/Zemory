@@ -25,12 +25,12 @@ vào mình, nên một bản sửa khung do repo quản hệ phát một lần l
 1. `frontend/config/shell.json` ghi `{"version": "latest"}`: app lấy `/shared/shell/latest/` mỗi lần tải. Ghi số ở đó
    (`{"version": "<M.m.p>"}`) chỉ để giữ một bản trong một thời gian (lùi bản, ghi vào sổ của app kèm lý do).
 2. App React cài gói của khung (khung 1.51.0 trở lên) để lấy kiểu và plugin build, và gọi plugin trong `frontend/vite.config`:
-   `import {sasinShell} from '@sasin/shell/vite'` · `plugins: [react(), sasinShell()]` (giữ một số:
+   `import {sasinShell} from '@<family>/shell/vite'` · `plugins: [react(), sasinShell()]` (giữ một số:
    `sasinShell({base: '/shared/shell/<number>/'})`). Bản build thật khi đó không chứa khung lẫn React: plugin ghi vào `index.html`
-   một import map trỏ `@sasin/shell` và React về server, kèm stylesheet của khung, và dừng đỏ khi lỡ gộp một trong hai. Dev server
-   và bản build mock (`--mode mock`) vẫn gộp gói đã cài, nên phép kiểm không cần server vẫn chạy. App chỉ import `@sasin/shell`,
-   `@sasin/shell/style.css`, `react`, `react-dom`, `react-dom/client`, `react/jsx-runtime`.
-3. App không có React nạp `<base>sasin-shell.js` và `.css` lúc chạy, base đọc từ `frontend/config/shell.json` (`latest` ⇒
+   một import map trỏ `@<family>/shell` và React về server, kèm stylesheet của khung, và dừng đỏ khi lỡ gộp một trong hai. Dev server
+   và bản build mock (`--mode mock`) vẫn gộp gói đã cài, nên phép kiểm không cần server vẫn chạy. App chỉ import `@<family>/shell`,
+   `@<family>/shell/style.css`, `react`, `react-dom`, `react-dom/client`, `react/jsx-runtime`.
+3. App không có React nạp bản thẻ (`<base>` + script của nó) và `.css` lúc chạy, base đọc từ `frontend/config/shell.json` (`latest` ⇒
    `/shared/shell/latest/`).
 4. Một khoá mới của khung được dùng sau khi đọc ghi chú hợp đồng của số đó; gói đã cài chỉ lên số khi app cần kiểu của khoá đó.
    Một bản sửa khung không đòi app làm gì.
