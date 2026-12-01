@@ -92,6 +92,18 @@ const PRIVATE_SHAPES: Array<[string, RegExp]> = [
   ["an IPv4 address", /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.]*\d)/],
 ];
 
+/**
+ * The changed paths of `git status --porcelain` that belong to a learned part: its gate.json, the set copies under its folder
+ * name (docs/agent/03_SKILLS/Skill_App_Release/) or under its host name (.claude/skills/app-release/), and BOOTSTRAP.md.
+ * 01/12: the host-name copies were left out, so every learn left two set files modified.
+ */
+export function partPaths(status: string, rel: string, label: string, hostName = ""): string[] {
+  const leafOf = (l: string): string => l.slice(3).trim().replace(/^"|"$/g, "");
+  const host = hostName && hostName !== label ? `/${hostName}/` : "";
+  return status.split(/\r?\n/).filter(Boolean).map(leafOf)
+    .filter((p) => p === rel || p.includes(`/${label}/`) || (host !== "" && p.includes(host)) || /\/BOOTSTRAP\.md$/.test(p));
+}
+
 export function learnGate(o: LearnOptions): LearnResult {
   const storeDir = o.storeDir ?? STORE_DIR;
   const lines: string[] = [];
@@ -175,8 +187,7 @@ export function learnGate(o: LearnOptions): LearnResult {
   let commit = "";
   try {
     const status = execFileSync("git", ["-C", root, "status", "--porcelain", "--", "docs_template"], { encoding: "utf8", windowsHide: true });
-    const leafOf = (l: string): string => l.slice(3).trim().replace(/^"|"$/g, "");
-    const paths = status.split(/\r?\n/).filter(Boolean).map(leafOf).filter((p) => p === rel || p.includes(`/${label}/`) || /\/BOOTSTRAP\.md$/.test(p));
+    const paths = partPaths(status, rel, label, part.name);
     const msg = `${label}: door learned a missed ${o.act ? "call" : "request"} (zemory gates learn)\n\n- ${lines.join("\n- ")}\n`;
     execFileSync("git", ["-C", root, "commit", "-q", "--only", "-m", msg, "--", ...paths], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     commit = execFileSync("git", ["-C", root, "log", "-1", "--format=%h"], { encoding: "utf8", windowsHide: true }).trim();
