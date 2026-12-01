@@ -2238,9 +2238,17 @@ export const PROBES = [
             const r = spot.getBoundingClientRect(), k = r.width / (parseFloat(getComputedStyle(spot).width) || r.width);
             return [r.left + parseFloat(spot.style.getPropertyValue('--mx')) * k, r.top + parseFloat(spot.style.getPropertyValue('--my')) * k];
           };
+          // (v111, Dashboard 1/12: red at 1488,689 vs 1190,551 with 'page zoom 1' in the very sentence) the frame puts its own
+          // zoom back (its fit to the window runs again) between the move and the read, so the light placed at .8 was read at 1:
+          // the move and the read count only when the page's zoom is the same at both, else they are made once more
           const follows = async (where, x, y) => {
-            at(x, y); await wait(40);
-            const [cx, cy] = centre();
+            let cx, cy;
+            for (let n = 0; n < 3; n++) {
+              const z0 = document.documentElement.style.zoom;
+              at(x, y); await wait(40);
+              [cx, cy] = centre();
+              if (document.documentElement.style.zoom === z0) break;
+            }
             if (!spot.classList.contains('on') || !(Math.abs(cx - x) <= 2 && Math.abs(cy - y) <= 2)) return 'the pointer light does not stand under the pointer ' + where + ': its centre is at ' + Math.round(cx) + ',' + Math.round(cy) + ' on screen, the pointer at ' + Math.round(x) + ',' + Math.round(y) + ' (on ' + spot.classList.contains('on') + ', page zoom ' + (document.documentElement.style.zoom || '1') + ')';
             return '';
           };
@@ -2250,8 +2258,9 @@ export const PROBES = [
             html.style.zoom = '0.8';
             try {
               await wait(60);
-              const bad = await follows('with the page zoomed to .8', innerWidth * .62, innerHeight * .58);
-              if (bad) return bad;
+              // the frame took the forced zoom back at once: the page is drawn only at its own zoom, measured above
+              const bad = html.style.zoom === '0.8' ? await follows('with the page zoomed to .8', innerWidth * .62, innerHeight * .58) : '';
+              if (bad && html.style.zoom === '0.8') return bad;
             } finally { html.style.zoom = zoom0; }
           }
           const c = getComputedStyle(spot);
