@@ -556,7 +556,10 @@ export const RULES = [
         if (c.backgroundImage === 'none' && clear(c.backgroundColor)) return 'the menu row of the page on screen stands on no fill';
         // (v96) the row under the pointer is lit by its hover, never the idle row to compare with
         const leaf = menu.querySelector('.menu-item.active:not(:has(> .menu-sub)) > .menu-link'), idle = menu.querySelector('.menu-item:not(.active) > .menu-link:not(:hover)');
-        if (leaf && idle && getComputedStyle(leaf).color === getComputedStyle(idle).color) return 'the menu row of the page on screen reads like the others';
+        // (v113, Infrastructure 1/12 home D1 dark: red twice, then gone) a menu row eases its colour in (the frame's transition:
+        // color .3s): read while it runs, the chosen row still wears the idle colour - so the two rows are compared only at rest
+        const still = e => !e.getAnimations().length;
+        if (leaf && idle && still(leaf) && still(idle) && getComputedStyle(leaf).color === getComputedStyle(idle).color) return 'the menu row of the page on screen reads like the others';
       }
       return true;
     })()`,
