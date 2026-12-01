@@ -146,7 +146,7 @@ Người đọc kết quả của bạn làm nghiệp vụ, không phải kỹ s
 | 35 | `docs/hooks/02-1_second-machine.cjs` | `<RAW>/hooks/02-1_second-machine.cjs` | 98 |
 | 36 | `docs/hooks/02-2_reader-text.cjs` | `<RAW>/hooks/02-2_reader-text.cjs` | 98 |
 | 37 | `docs/hooks/02-13_test-red.cjs` | `<RAW>/hooks/02-13_test-red.cjs` | 96 |
-| 38 | `docs/hooks/layout-door.cjs` | `<RAW>/hooks/layout-door.cjs` | 102 |
+| 38 | `docs/hooks/layout-door.cjs` | `<RAW>/hooks/layout-door.cjs` | 107 |
 
 **Ba file cuối là bộ chặn tự động, không phải tài liệu.** Có những việc mà làm rồi thì không
 lấy lại được: ghi đè dữ liệu gốc người dùng đưa vào, xoá cả một thư mục, để mật khẩu lọt vào
