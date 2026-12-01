@@ -73,7 +73,9 @@ function run(label, files, concurrency, extraEnv = {}) {
   return new Promise((resolve) => {
     const c = spawn(
       process.execPath,
-      ["--test", `--test-concurrency=${concurrency}`, ...files.map((f) => join(DIR, f))],
+      // a test that hangs fails by name after 5 min instead of holding the whole run (01/12: three runs stood still 12-20 min
+      // with no name while other sessions loaded the machine)
+      ["--test", `--test-concurrency=${concurrency}`, "--test-timeout=300000", ...files.map((f) => join(DIR, f))],
       { stdio: "inherit", env: { ...process.env, ...extraEnv } },
     );
     c.on("exit", (code) => resolve(code ?? 1));
