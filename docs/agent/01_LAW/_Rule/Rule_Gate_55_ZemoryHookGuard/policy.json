@@ -720,7 +720,8 @@
     ],
     "fixedChildren": "^(Game|Documents)$",
     "rolePrefix": "^(_|Dept_)",
-    "cloudOwn": "^(Desktop|Pictures|Music|Videos|Attachments|Apps|Recordings|Microsoft Teams Chat Files|Microsoft Copilot Chat Files|Personal Vault\\.lnk|\\.[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$"
+    "cloudOwn": "^(Desktop|Pictures|Music|Videos|Attachments|Apps|Recordings|Microsoft Teams Chat Files|Microsoft Copilot Chat Files|Personal Vault\\.lnk|\\.[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$",
+    "reinstallMark": "^standard-home:\\s*Software[\\\\/]\\S+"
   },
   "sql": {
     "rule": "02-25",

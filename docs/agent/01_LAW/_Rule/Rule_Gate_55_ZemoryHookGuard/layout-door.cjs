@@ -12,8 +12,11 @@ function machineRoot() {
   // a file written by PowerShell can open with a byte-order mark, which JSON.parse refuses
   const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, ""));
   try { const loc = readJson(path.join(home, "location.json")); if (loc && typeof loc.dataDir === "string" && loc.dataDir) dir = loc.dataDir; } catch { /* the default folder */ }
-  try { const c = readJson(path.join(dir, "config.json")); return typeof c.treeRoot === "string" ? c.treeRoot.trim() : ""; } catch { return ""; }
+  try { const c = readJson(path.join(dir, "config.json")); return typeof c.treeRoot === "string" ? c.treeRoot : ""; } catch { return ""; }
 }
+
+// Several drives may each be a root of the one tree: "D:\;F:\;H:\" - settings.ts splitRoots().
+const splitRoots = (v) => String(v || "").split(";").map((s) => s.trim()).filter(Boolean);
 
 // A OneDrive root, as layout.ts isCloudRoot() tells it: named the way the client names it, or the folder its variables name.
 function isCloud(root) {
@@ -67,8 +70,13 @@ function offStandard(abs, L, rootGiven) {
   const drive = compile(L.drive), ws = compile(L.workspace), co = compile(L.company);
   const off = (name, at, structure) => ({ name, at, structure });
   if (isCloud(raw) && re(L.cloudOwn).test(rel[0])) return null;
-  if (!onSomeSlot(drive, [rel[0]])) return off(rel[0], shown, "Struc_Disk_Data");
-  if (rel.length > 1 && re(L.fixedChildren).test(rel[0]) && !onSomeSlot(drive, [rel[0], rel[1]])) return off(rel[1], shown + "/" + rel[0], "Struc_Disk_Data");
+  // an installed program kept where it was installed: its _README.md names its standard-home (Software_149, layout.ts awaitsReinstall)
+  const waits = (parts) => {
+    if (!L.reinstallMark) return false;
+    try { return new RegExp(L.reinstallMark, "im").test(fs.readFileSync(path.join(raw, ...parts, "_README.md"), "utf8")); } catch { return false; }
+  };
+  if (!onSomeSlot(drive, [rel[0]])) return waits([rel[0]]) ? null : off(rel[0], shown, "Struc_Disk_Data");
+  if (rel.length > 1 && re(L.fixedChildren).test(rel[0]) && !onSomeSlot(drive, [rel[0], rel[1]])) return waits([rel[0], rel[1]]) ? null : off(rel[1], shown + "/" + rel[0], "Struc_Disk_Data");
   if (rel.length > 1 && rel[0] === "Software" && !rel[1].startsWith("_") && !onSomeSlot(drive, [rel[0], rel[1]])) return off(rel[1], shown + "/Software", "Struc_Disk_Data");
   if (rel[0] !== "Workspace" || rel.length < 2) return null;
   const w = rel.slice(1);
@@ -83,10 +91,13 @@ function offStandard(abs, L, rootGiven) {
 function check(abs, policy, rootGiven) {
   const L = policy && policy.layout;
   if (!L || !(L.drive || []).length) return null;
-  const root = rootGiven === undefined ? machineRoot() : rootGiven;
-  if (!root) return null;
+  const roots = splitRoots(rootGiven === undefined ? machineRoot() : rootGiven);
   let hit = null;
-  try { hit = offStandard(abs, L, root); } catch { return null; }
+  // a path sits under at most one root; the others answer null
+  for (const root of roots) {
+    try { hit = offStandard(abs, L, root); } catch { hit = null; }
+    if (hit) break;
+  }
   if (!hit) return null;
   return "BLOCKED (guard layer 1): writing \u0060" + abs + "\u0060 - off the disk standard: no slot of " + hit.structure +
     " takes \"" + hit.name + "\" in \u0060" + hit.at + "\u0060. Place it where the standard puts its kind (\u0060zemory conform --layout\u0060 " +

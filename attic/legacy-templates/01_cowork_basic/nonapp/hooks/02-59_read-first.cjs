@@ -392,8 +392,25 @@ function readFirst(payload, root, policy) {
   } else if (typeof ti.command === "string" && ti.command) {
     cmd = ti.command;
     if (!shellActs(cmd)) return null;
+  } else if (tool === "Read") {
+    // The lines this Read will show, remembered now: a session resumed with --resume, or opened by another session, writes no
+    // record to its transcript while it runs (a department repo 01/12: resumed at 15:42, transcript last written 10:52), so the
+    // guard never saw its reads and blocked every write and Bash with 'read 91/93' after three full reads.
+    const p = ti.file_path || "";
+    if (p) {
+      const abs = path.resolve(root, p);
+      try {
+        if (fs.statSync(abs).size <= 5 * 1024 * 1024) {
+          const all = splitLines(fs.readFileSync(abs, "utf8"));
+          const from = Math.max(1, Number(ti.offset) || 1);
+          const count = Number(ti.limit) > 0 ? Number(ti.limit) : 2000;
+          writeCache(transcript, abs, [all.slice(from - 1, from - 1 + count).join("\n")]);
+        }
+      } catch { /* not a readable text file: nothing to remember */ }
+    }
+    return null;
   } else {
-    return null; // Read · Glob · Grep · everything that only looks
+    return null; // Glob · Grep · everything that only looks
   }
   return readFirstVerdict(root, rf, transcript, targets, cmd);
 }
