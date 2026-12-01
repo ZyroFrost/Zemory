@@ -63,13 +63,13 @@ function skillRules() {
     const out = [];
     let take = false;
     for (const l of lines) {
-      if (/^- \*\*/.test(l)) take = /One live session per repo|one at a time/i.test(l);
+      if (/^- \*\*/.test(l)) take = /One live session per repo|Resume, never duplicate|one at a time/i.test(l);
       else if (/^#/.test(l)) take = false;
       if (take) out.push(l);
     }
     if (out.length) return { rel: file.replace(/\\/g, "/"), text: out.join("\n") };
   } catch { /* the skill is not on this machine */ }
-  return { rel: "skill session-launch", text: "- One live session per repo: a session already running there gets the task by SendMessage.\n- One opened session alive at any moment: the next opens only after the previous ran session-close and is closed." };
+  return { rel: "skill session-launch", text: "- One live session per repo: a session already running there gets the task by SendMessage.\n- Resume, never duplicate: a recent, light session of the repo is resumed (--resume <id>), never opened anew.\n- One opened session alive at any moment: the next opens only after the previous ran session-close and is closed." };
 }
 
 function check(payload, root, policy) {
@@ -79,11 +79,49 @@ function check(payload, root, policy) {
   if (!cmd || !launchOf(cmd)) return null;
   const pr = probe();
   if (!pr) return null;
-  return judge(cmd, pr, path.join(process.env.ZEMORY_CLAUDE_HOME || path.join(os.homedir(), ".claude"), "sessions"));
+  const home = process.env.ZEMORY_CLAUDE_HOME || path.join(os.homedir(), ".claude");
+  return judge(cmd, pr, path.join(home, "sessions"), path.join(home, "projects"));
+}
+
+// Resume, never duplicate (skill session-launch step 2): the repo's newest session, when it is recent (7 days) and light
+// (under 20 MB, which --continue still loads), is the one to resume. DW 01/12: the person opened Dept_BIZ_Claude_1-12-2026
+// at 09:51 (3.3 MB, stopped at 10:52); at 15:20 a session found no LIVE session there and opened a second
+// Dept_BIZ_Claude_1-12-2026 - same name, same day, no --continue. The person: 'cấm tạo trùng phiên khi đã tạo rồi'.
+const RESUME_DAYS = 7;
+const RESUME_MB = 20;
+function resumable(cmd, repo, pdir, now) {
+  if (!pdir || !repo) return null;
+  // only claude's own flags count: a wrapper's '-c' (bash -c "claude ...") is not a resume
+  const own = String(cmd).slice(Math.max(0, String(cmd).search(/(^|[^\w-])claude(\.exe)?["']?\s/)));
+  if (/(^|\s)(--resume|--continue|-r|-c)(\s|=|$)/.test(own)) return null;
+  // the project folder is the repo path with every character outside [A-Za-z0-9] turned into '-'; its tail is the repo
+  const tail = ("-" + repo.replace(/[^A-Za-z0-9]/g, "-")).toLowerCase();
+  let best = null;
+  let dirs = [];
+  try { dirs = fs.readdirSync(pdir).filter((d) => d.toLowerCase().endsWith(tail)); } catch { return null; }
+  for (const d of dirs) {
+    let files = [];
+    try { files = fs.readdirSync(path.join(pdir, d)).filter((f) => /\.jsonl$/.test(f)); } catch { continue; }
+    for (const f of files) {
+      try {
+        const st = fs.statSync(path.join(pdir, d, f));
+        if (!best || st.mtimeMs > best.mtime) best = { file: path.join(pdir, d, f), id: f.replace(/\.jsonl$/, ""), mtime: st.mtimeMs, size: st.size };
+      } catch { /* gone meanwhile */ }
+    }
+  }
+  if (!best) return null;
+  const days = ((now || Date.now()) - best.mtime) / 86400000;
+  const mb = best.size / 1048576;
+  if (days > RESUME_DAYS || mb >= RESUME_MB) return null;
+  let title = "";
+  try {
+    for (const m of fs.readFileSync(best.file, "utf8").matchAll(/"customTitle"\s*:\s*"([^"]+)"/g)) title = m[1];
+  } catch { /* the title is only shown */ }
+  return { id: best.id, title, mb, at: new Date(best.mtime) };
 }
 
 // The decision alone, on a probe already taken: tests feed it a machine of their own.
-function judge(cmd, pr, sdir) {
+function judge(cmd, pr, sdir, pdir, now) {
   const launch = launchOf(cmd);
   if (!launch) return null;
   const mine = new Set(pr.ancestors.map(Number));
@@ -109,8 +147,18 @@ function judge(cmd, pr, sdir) {
       } catch { /* an unreadable registry file */ }
     }
   }
-  if (!opened.length && !inRepo.length) return null;
+  const prior = inRepo.length ? null : resumable(cmd, launch.repo, pdir, now);
+  if (!opened.length && !inRepo.length && !prior) return null;
   const why = [];
+  if (prior) {
+    const two = (n) => String(n).padStart(2, "0");
+    const at = prior.at.getFullYear() + "-" + two(prior.at.getMonth() + 1) + "-" + two(prior.at.getDate()) + " " + two(prior.at.getHours()) + ":" + two(prior.at.getMinutes());
+    const same = prior.title && nameOf(cmd) && prior.title.toLowerCase() === String(nameOf(cmd)).toLowerCase();
+    why.push("  - " + launch.repo + " already has a session to resume: " + (prior.title || "(no title)") + " (" + prior.id + ", last written " + at + ", " +
+      prior.mb.toFixed(1) + " MB)" + (same ? " - the SAME name as this launch" : "") + " => resume it: claude --resume " + prior.id +
+      " (in the same launch line, in place of a new session); never a second session of one repo. A new one only on the person's word (flag .allow-launch), or when the newest is older than " +
+      RESUME_DAYS + " days or " + RESUME_MB + " MB and more.");
+  }
   for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ", " + addr(s.pid) + ") => hand it the task by SendMessage to that address; never a second session in one repo.");
   for (const p of opened) {
     if (inRepo.some((s) => s.pid === p.pid)) continue;
@@ -125,7 +173,7 @@ function judge(cmd, pr, sdir) {
   };
 }
 
-module.exports = { check, judge, launchOf, nameOf };
+module.exports = { check, judge, launchOf, nameOf, resumable };
 `;
 
 export const SESSION_LATCH_SOURCE =
