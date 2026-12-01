@@ -397,7 +397,12 @@
             "opt": false
           },
           {
-            "re": "^(Saves|Media|Guides)$",
+            "re": "^.+$",
+            "flags": "i",
+            "opt": false
+          },
+          {
+            "re": "^(Saves|Media|Guides|Builds)$",
             "flags": "",
             "opt": false
           }
@@ -559,7 +564,7 @@
             "opt": false
           },
           {
-            "re": "^(StudyProjects|Games|Reports|Apps)$",
+            "re": "^(StudyProjects|Games|Knowledge|Reports|Apps)$",
             "flags": "",
             "opt": false
           }
@@ -720,8 +725,7 @@
     ],
     "fixedChildren": "^(Game|Documents)$",
     "rolePrefix": "^(_|Dept_)",
-    "cloudOwn": "^(Desktop|Pictures|Music|Videos|Attachments|Apps|Recordings|Microsoft Teams Chat Files|Microsoft Copilot Chat Files|Personal Vault\\.lnk|\\.[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$",
-    "reinstallMark": "^standard-home:\\s*Software[\\\\/]\\S+"
+    "cloudOwn": "^(Desktop|Pictures|Music|Videos|Attachments|Apps|Recordings|Microsoft Teams Chat Files|Microsoft Copilot Chat Files|Personal Vault\\.lnk|\\.[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$"
   },
   "sql": {
     "rule": "02-25",

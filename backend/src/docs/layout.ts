@@ -303,9 +303,27 @@ export function checkLayout(root: string, kind: LayoutKind = layoutKindOf(root) 
         }
       } else {
         if (FIXED_CHILDREN.test(e.name)) {
-          for (const c of entries(abs).filter((x) => x.dir)) {
-            if (onSomeSlot(slots, [e.name, c.name])) continue;
-            add({ level: "blocking", check: "unknown-value", path: join(abs, c.name), fix: `${e.name}/ holds a fixed list of folders (${e.name === "Game" ? "Game_164" : "Documents_152"})` });
+          const game = e.name === "Game";
+          for (const c of entries(abs)) {
+            // Game_164: one folder per game, and in it the fixed parts; no loose file at either level (a split folder's
+            // _README.md is the one file it may hold, Struc_Disk_Data law 5)
+            if (!c.dir) {
+              if (game && c.name !== SPLIT_MARK) add({ level: "blocking", check: "loose-file", path: join(abs, c.name), fix: "Game/ holds one folder per game (Game_164)" });
+              continue;
+            }
+            if (!onSomeSlot(slots, [e.name, c.name])) {
+              add({ level: "blocking", check: "unknown-value", path: join(abs, c.name), fix: `${e.name}/ holds a fixed list of folders (${game ? "Game_164" : "Documents_152"})` });
+              continue;
+            }
+            if (!game) continue;
+            for (const g of entries(join(abs, c.name))) {
+              const at = join(abs, c.name, g.name);
+              if (!g.dir) {
+                if (g.name !== SPLIT_MARK) add({ level: "blocking", check: "loose-file", path: at, fix: "a game folder holds its parts only: Saves · Media · Guides · Builds (Game_164)" });
+              } else if (!onSomeSlot(slots, [e.name, c.name, g.name])) {
+                add({ level: "blocking", check: "unknown-value", path: at, fix: "a game folder holds its parts only: Saves · Media · Guides · Builds (Game_164)" });
+              }
+            }
           }
         }
         if (e.name === "Software") {

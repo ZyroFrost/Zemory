@@ -103,10 +103,10 @@ Worked examples:
 |---|---|---|
 | a course video downloaded to study | 9 | `Study\Self\<Field>\` |
 | the same course after finishing, kept to look up | 10 | `Library\<Field>\` |
-| a game's save folder | 8 | `Game\Saves\<Game>\` |
+| a game's save folder | 8 | `Game\<Game>\Saves\` |
 | a mod manager | 6 | `Software\Game\<Tool>\` |
 | a screen recorder's capture folder on a fast SSD | 6 (its output buffer) | `Software\Screen_Record\<App>\Data\` — moved home once sorted |
-| a clip of a game session, sorted | 8 | `Game\Media\<Game>\` |
+| a clip of a game session, sorted | 8 | `Game\<Game>\Media\` |
 | a library cloned from the web to learn from | 7 | `Workspace\External\<repo>\` (Study links to it) |
 | the password list of the owner's web accounts | 13 | `Documents\Profile\Secret\` |
 | an SSH key of the owner | 5 | `_ConfigVault\ssh\` |

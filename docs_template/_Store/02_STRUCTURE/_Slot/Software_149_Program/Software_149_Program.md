@@ -104,7 +104,7 @@ Software\Utility\7-Zip\
   - A machine that runs tasks (VM) uses the same tree, so the same path (`E:\Software\Dev\Python\3.12.10\App\`).
 - A program's OUTPUT BUFFER — the folder it writes into before the owner sorts the result (a screen recorder's capture folder on a
   fast drive) — is that program's `Data\`, linked to the fast drive per the five laws of `Struc_Disk_Data`; a sorted item moves
-  to its own place (a game clip ⇒ `Game\Media\`).
+  to its own place (a game clip ⇒ `Game\<Game>\Media\`).
 
 ## Naming
 

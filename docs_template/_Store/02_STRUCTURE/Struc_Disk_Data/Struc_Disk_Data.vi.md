@@ -97,10 +97,10 @@ Ví dụ giải:
 |---|---|---|
 | video khoá học tải về để học | 9 | `Study\Self\<Mảng>\` |
 | khoá đó sau khi học xong, giữ để tra | 10 | `Library\<Mảng>\` |
-| thư mục save của một game | 8 | `Game\Saves\<Game>\` |
+| thư mục save của một game | 8 | `Game\<Game>\Saves\` |
 | trình quản lý mod | 6 | `Software\Game\<Công cụ>\` |
 | thư mục ghi clip của phần mềm quay màn hình, đặt trên SSD nhanh | 6 (đệm đầu ra) | `Software\Screen_Record\<Ứng dụng>\Data\` — xếp xong mới về nhà |
-| clip một lượt chơi game, đã xếp | 8 | `Game\Media\<Game>\` |
+| clip một lượt chơi game, đã xếp | 8 | `Game\<Game>\Media\` |
 | thư viện clone từ mạng về để học | 7 | `Workspace\External\<repo>\` (Study trỏ qua) |
 | danh sách mật khẩu tài khoản web của chủ máy | 13 | `Documents\Profile\Secret\` |
 | khoá SSH của chủ máy | 5 | `_ConfigVault\ssh\` |

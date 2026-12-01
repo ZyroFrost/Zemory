@@ -85,6 +85,8 @@ function offStandard(abs, L, rootGiven) {
   if (isCloud(raw) && re(L.cloudOwn).test(rel[0])) return null;
   if (!onSomeSlot(drive, [rel[0]])) return off(rel[0], shown, "Struc_Disk_Data");
   if (rel.length > 1 && re(L.fixedChildren).test(rel[0]) && !onSomeSlot(drive, [rel[0], rel[1]])) return off(rel[1], shown + "/" + rel[0], "Struc_Disk_Data");
+  // Game_164: inside a game folder only its parts (and a split folder's _README.md)
+  if (rel.length > 2 && rel[0] === "Game" && rel[2] !== "_README.md" && !onSomeSlot(drive, rel.slice(0, 3))) return off(rel[2], shown + "/Game/" + rel[1], "Struc_Disk_Data");
   if (rel.length > 1 && rel[0] === "Software" && !rel[1].startsWith("_") && !onSomeSlot(drive, [rel[0], rel[1]])) return off(rel[1], shown + "/Software", "Struc_Disk_Data");
   if (rel[0] !== "Workspace" || rel.length < 2) return null;
   const w = rel.slice(1);

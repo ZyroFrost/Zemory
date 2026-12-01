@@ -70,13 +70,10 @@ function offStandard(abs, L, rootGiven) {
   const drive = compile(L.drive), ws = compile(L.workspace), co = compile(L.company);
   const off = (name, at, structure) => ({ name, at, structure });
   if (isCloud(raw) && re(L.cloudOwn).test(rel[0])) return null;
-  // an installed program kept where it was installed: its _README.md names its standard-home (Software_149, layout.ts awaitsReinstall)
-  const waits = (parts) => {
-    if (!L.reinstallMark) return false;
-    try { return new RegExp(L.reinstallMark, "im").test(fs.readFileSync(path.join(raw, ...parts, "_README.md"), "utf8")); } catch { return false; }
-  };
-  if (!onSomeSlot(drive, [rel[0]])) return waits([rel[0]]) ? null : off(rel[0], shown, "Struc_Disk_Data");
-  if (rel.length > 1 && re(L.fixedChildren).test(rel[0]) && !onSomeSlot(drive, [rel[0], rel[1]])) return waits([rel[0], rel[1]]) ? null : off(rel[1], shown + "/" + rel[0], "Struc_Disk_Data");
+  if (!onSomeSlot(drive, [rel[0]])) return off(rel[0], shown, "Struc_Disk_Data");
+  if (rel.length > 1 && re(L.fixedChildren).test(rel[0]) && !onSomeSlot(drive, [rel[0], rel[1]])) return off(rel[1], shown + "/" + rel[0], "Struc_Disk_Data");
+  // Game_164: inside a game folder only its parts (and a split folder's _README.md)
+  if (rel.length > 2 && rel[0] === "Game" && rel[2] !== "_README.md" && !onSomeSlot(drive, rel.slice(0, 3))) return off(rel[2], shown + "/Game/" + rel[1], "Struc_Disk_Data");
   if (rel.length > 1 && rel[0] === "Software" && !rel[1].startsWith("_") && !onSomeSlot(drive, [rel[0], rel[1]])) return off(rel[1], shown + "/Software", "Struc_Disk_Data");
   if (rel[0] !== "Workspace" || rel.length < 2) return null;
   const w = rel.slice(1);

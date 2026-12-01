@@ -99,7 +99,7 @@ Software\Utility\7-Zip\
   - Máy chạy task (VM) dùng cùng cây thư mục, nên cùng đường dẫn (`E:\Software\Dev\Python\3.12.10\App\`).
 - THƯ MỤC ĐỆM ĐẦU RA của một chương trình — chỗ nó ghi ra trước khi chủ máy xếp kết quả (thư mục ghi clip của phần mềm quay màn hình
   trên ổ nhanh) — là `Data\` của chính chương trình đó, nối sang ổ nhanh theo năm luật của `Struc_Disk_Data`; món đã xếp thì dời
-  về chỗ của nó (clip game ⇒ `Game\Media\`).
+  về chỗ của nó (clip game ⇒ `Game\<Game>\Media\`).
 
 ## Khuôn tên
 
