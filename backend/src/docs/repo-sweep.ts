@@ -12,7 +12,9 @@ import { writeJsonAtomic } from "../util/fs-atomic.js";
 import { conform } from "./conform.js";
 import { verifyTodo } from "./todo-verify.js";
 import { validate } from "./validate.js";
-import { toHostPath } from "../util/hostpath.js";
+import { toHostPath, toLocalPath } from "../util/hostpath.js";
+import { getTreeRoot } from "../config/settings.js";
+import { checkLayout } from "./layout.js";
 
 export interface SweepCheck {
   /** Count of red findings (conform blocking · validate errors · todo findings). */
@@ -31,10 +33,34 @@ export interface SweepRow {
   failed?: string[];
 }
 
+/** The machine's data tree against the disk standard (Struc_Disk_Data and the region levels), from the same sweep. */
+export interface SweepLayout {
+  root: string;
+  count: number;
+  /** The off-standard paths with their fix, the first few - what the session-start notice names. */
+  items: Array<{ path: string; check: string; fix: string }>;
+}
+
 export interface SweepState {
   version: 1;
   at: string;
   rows: SweepRow[];
+  /** Absent = no tree root declared on this machine (`zemory conform --layout --set-root`), or the check threw (`layoutFailed`). */
+  layout?: SweepLayout;
+  layoutFailed?: string;
+}
+
+/**
+ * The disk standard measured on the declared tree root - 01/12: D:\Tools sat off the standard for 13 days because
+ * `zemory conform --layout` ran only by hand. Blocking findings only; null = no root declared, or the root is not reachable.
+ */
+export function sweepLayout(root = getTreeRoot()): SweepLayout | null {
+  if (!root) return null;
+  // the declared root is a host path; in the container it is read through the data-root mount (as `conform --layout` does)
+  const local = toLocalPath(root);
+  if (!existsSync(local)) return null;
+  const found = checkLayout(local, "drive").findings.filter((f) => f.level === "blocking");
+  return { root, count: found.length, items: found.slice(0, 10).map((f) => ({ path: toHostPath(f.path), check: f.check, fix: f.fix })) };
 }
 
 export function repoSweepFile(): string {
@@ -86,7 +112,14 @@ export function sweepRepos(file = repoSweepFile()): { repos: number; red: number
     const r = sweepRepo(p.local, p.name);
     if (r) rows.push(r);
   }
-  writeJsonAtomic(file, { version: 1, at: new Date().toISOString(), rows } satisfies SweepState);
+  const state: SweepState = { version: 1, at: new Date().toISOString(), rows };
+  try {
+    const layout = sweepLayout();
+    if (layout) state.layout = layout;
+  } catch (e) {
+    state.layoutFailed = (e as Error).message; // reported as not checked, never read as clean
+  }
+  writeJsonAtomic(file, state);
   return { repos: rows.length, red: rows.filter((r) => sweepLines(r).length).length };
 }
 

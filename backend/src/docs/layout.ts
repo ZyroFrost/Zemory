@@ -235,6 +235,37 @@ function onSomeSlot(slots: LayoutSlot[], rel: string[]): boolean {
   });
 }
 
+/** A layout slot as data for the guard's layout door (layout-door-src.ts): the same patterns, sent as regex sources. */
+export interface LayoutDoorSlot { folder: string; segs: Array<{ re: string; flags: string; opt: boolean }> }
+export interface LayoutDoorPolicy {
+  drive: LayoutDoorSlot[];
+  workspace: LayoutDoorSlot[];
+  company: LayoutDoorSlot[];
+  fixedChildren: string;
+  rolePrefix: string;
+  cloudOwn: string;
+}
+
+/**
+ * What the layout door needs to judge a write target against the disk standard at write time - the slots checkLayout()
+ * reads, as data, so the patterns keep one home (HS). The tree root is per machine and is NOT here: policy.json is tracked
+ * and written by both machines, so the door reads the root from the machine's own config.json when it runs.
+ */
+export function layoutDoorPolicy(storeDir = STORE_DIR): LayoutDoorPolicy | null {
+  const asData = (kind: LayoutKind): LayoutDoorSlot[] =>
+    layoutSlots(kind, storeDir).map((s) => ({ folder: s.folder, segs: s.segments.map((g) => ({ re: g.re.source, flags: g.re.flags, opt: g.optional })) }));
+  const drive = asData("drive");
+  if (!drive.length) return null;
+  return {
+    drive,
+    workspace: asData("workspace"),
+    company: asData("company"),
+    fixedChildren: FIXED_CHILDREN.source,
+    rolePrefix: ROLE_PREFIX.source,
+    cloudOwn: CLOUD_OWN.source,
+  };
+}
+
 /**
  * Check a real tree against its layout structure; a drive check goes on into Workspace/ and every organisation. `cloud`
  * says the root is a OneDrive folder - the caller knows it from the host's path when the tree is read through a mount.

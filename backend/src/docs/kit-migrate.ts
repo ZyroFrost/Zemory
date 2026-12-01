@@ -28,6 +28,7 @@ import { wiredHooks } from "./hook-wiring.js";
 import { READ_FIRST_FILE } from "./read-first-src.js";
 import { ACT_DOOR_FILE } from "./act-door-src.js";
 import { SESSION_LATCH_FILE } from "./session-latch-src.js";
+import { LAYOUT_DOOR_FILE } from "./layout-door-src.js";
 import { RULE_HOOKS } from "./rule-hooks-src.js";
 import { SQL_GATE_FILE } from "./sql-gate-src.js";
 
@@ -291,7 +292,7 @@ export function migrateToKit(root: string, opts: { kitRef: string; apply: boolea
   // that was gone, and a hook that fails is let through — a department's mail gate went silent that way (2026-10-18).
   // The tool's own files (guard, latch, generated rule hooks) leave as before.
   if (existsSync(oldHooks)) {
-    const ours = new Set(["guard.cjs", "read-first.cjs", READ_FIRST_FILE, ACT_DOOR_FILE, SESSION_LATCH_FILE, "precommit-guard.cjs", "policy.json", ".gitignore", SQL_GATE_FILE, ...RULE_HOOKS.map((h) => h.file)]);
+    const ours = new Set(["guard.cjs", "read-first.cjs", READ_FIRST_FILE, ACT_DOOR_FILE, SESSION_LATCH_FILE, LAYOUT_DOOR_FILE, "precommit-guard.cjs", "policy.json", ".gitignore", SQL_GATE_FILE, ...RULE_HOOKS.map((h) => h.file)]);
     const own = wiredHooks(root).map((h) => h.file).filter((f) => f.startsWith("docs/hooks/") && !ours.has(f.slice("docs/hooks/".length)));
     rep.keptHooks = [...new Set(own)];
     if (!rep.keptHooks.length) rmSync(oldHooks, { recursive: true, force: true });

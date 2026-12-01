@@ -25,6 +25,8 @@ import { LEGACY_READ_FIRST_FILE, READ_FIRST_FILE, READ_FIRST_SOURCE } from "./re
 import { SQL_GATE_FILE, SQL_GATE_SOURCE } from "./sql-gate-src.js";
 import { ACT_DOOR_FILE, ACT_DOOR_SOURCE } from "./act-door-src.js";
 import { SESSION_LATCH_FILE, SESSION_LATCH_SOURCE } from "./session-latch-src.js";
+import { LAYOUT_DOOR_FILE, LAYOUT_DOOR_SOURCE } from "./layout-door-src.js";
+import { layoutDoorPolicy } from "./layout.js";
 import { RULE_HOOKS, SECRET_VALUES } from "./rule-hooks-src.js";
 import { folderCoreFiles, isFolderHarness, isRetired, listParts, shelfDir, skillReadTriggers } from "./store.js";
 import { CONS_REPO_FILE, SHELF } from "./harness-names.js";
@@ -299,6 +301,8 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
     rule_dirs: ruleHookDirs(root),
     // the keyword reminders of judgment laws matched against the agent's own tool calls (act-doors.cjs)
     act_doors: actDoorsOf(root),
+    // the disk standard's slots, judged at write time by layout-door.cjs; the tree root is read on the machine, not here
+    layout: layoutDoorPolicy(),
     // 02-25 (plan/27 §2g): the hook that blocks NEW inline SQL. Written only when the repo has a named-SQL store file —
     // a repo that has not adopted the rule is never blocked by surprise. No flag: the way through is adding the named query.
     ...(() => {
@@ -724,6 +728,15 @@ function dropTextOps(s) {
     // a stream's event name is no path: p.stdout.on("data", ...) (2026-11-23). Only the known event names are dropped, and
     // the rest of the call is kept, so a write inside the callback is still judged
     .replace(/\\.(on|once|off|addListener|removeListener|prependListener|prependOnceListener)\\s*\\(\\s*(["'])(?:data|end|close|error|exit|finish|drain|readable|line|message|spawn|open|disconnect)\\2/g, ".$1(");
+}
+
+// LAYOUT DOOR (layout-door.cjs, policy.layout): a write target outside the repo is judged against the disk standard
+// before the outside-the-repo flag is looked at, and no flag opens it - 01/12: a session flagged its own way into D:/Tools.
+function layoutDeny(target) {
+  if (!POLICY.layout) return;
+  let msg = null;
+  try { msg = require(path.join(HERE, "layout-door.cjs")).check(String(target).replace(/^["']|["']$/g, ""), POLICY); } catch { msg = null; }
+  if (msg) deny(msg);
 }
 
 function denyOutside(what, subject) {
@@ -1345,7 +1358,7 @@ function checkBash(cmd) {
   // token (strict) is judged as written
   const outsideHit = (tok, how, strict) => {
     const t = strict ? tok : inFolder(tok, CUR_BASE, EXPAND);
-    if (isOutside(t, strict)) denyOutside(how + " \`" + String(tok) + "\` - that is OUTSIDE the project", bare);
+    if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " \`" + String(tok) + "\` - that is OUTSIDE the project", bare); }
   };
   for (const seg of splitSegments(bare)) {
     CUR_BASE = FOLDERS.get(seg) || process.cwd();
@@ -1692,7 +1705,7 @@ function main() {
       }
     }
     // OUTSIDE THE PROJECT 1 through the file tools - fingerprint = the path.
-    if (p && isOutside(p, false)) denyOutside("writing \`" + p + "\` - that is OUTSIDE the project", p);
+    if (p && isOutside(p, false)) { layoutDeny(p); denyOutside("writing \`" + p + "\` - that is OUTSIDE the project", p); }
     // OVERWRITING = losing the old content, as good as a delete. \`Write\` replaces the WHOLE file; \`Edit\`
     // does not (it edits a region), so ONLY \`Write\` is asked about.
     //
@@ -1949,6 +1962,7 @@ export function guardDrift(projectRoot: string): string[] {
   check(READ_FIRST_FILE, READ_FIRST_SOURCE, oursJs);
   check(ACT_DOOR_FILE, ACT_DOOR_SOURCE, oursJs);
   check(SESSION_LATCH_FILE, SESSION_LATCH_SOURCE, oursJs);
+  check(LAYOUT_DOOR_FILE, LAYOUT_DOOR_SOURCE, oursJs);
   if (!folder) {
     check(SQL_GATE_FILE, SQL_GATE_SOURCE, oursJs);
     for (const h of RULE_HOOKS.filter((x) => !x.folderOnly)) {
@@ -2036,6 +2050,7 @@ export function generateGuards(projectRoot: string, opts: { built?: string } = {
   put(READ_FIRST_FILE, READ_FIRST_SOURCE, oursJs);
   put(ACT_DOOR_FILE, ACT_DOOR_SOURCE, oursJs);
   put(SESSION_LATCH_FILE, SESSION_LATCH_SOURCE, oursJs);
+  put(LAYOUT_DOOR_FILE, LAYOUT_DOOR_SOURCE, oursJs);
   // The old name (before rule numbering, 2026-10-14): remove OUR copy so a stale latch never runs beside the new one.
   // A file without our mark is the repo's own — left alone.
   const legacy = join(hooksDir, LEGACY_READ_FIRST_FILE);

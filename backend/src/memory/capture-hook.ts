@@ -447,6 +447,35 @@ export function readContextState(sessionId: string, dir?: string): ContextState 
   }
 }
 
+/**
+ * At every session start, in every repo: what the last periodic sweep (docs/repo-sweep.ts, every 6 h) found off the
+ * standard - the machine's data tree against the disk standard, and this repo's conform blocking findings. The owner asked
+ * 01/12 that an off-standard place be reported at once at every level and in every repo; D:\Tools had sat off the standard
+ * for 13 days. Reads the sweep's state file only (no conform here: a hook must stay fast); "" when there is nothing to say.
+ */
+export function standardNotice(cwd: string, file = join(currentMemoryDir(), "repo-sweep.json")): string {
+  let s: { layout?: { root: string; count: number; items: Array<{ path: string; check: string }> }; layoutFailed?: string; rows?: Array<{ root: string; conform?: { count: number; first?: string } }> };
+  try {
+    s = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return "";
+  }
+  const out: string[] = [];
+  const L = s.layout;
+  if (L && L.count > 0) {
+    const shown = L.items.slice(0, 3).map((i) => `${i.path} [${i.check}]`).join(" · ");
+    out.push(`[zemory] Off the disk standard on this machine (${L.root}): ${L.count} - ${shown} - move each where the standard puts its kind (\`zemory conform --layout\`).`);
+  }
+  if (s.layoutFailed) out.push(`[zemory] The disk-standard check did not run in the last sweep: ${String(s.layoutFailed).slice(0, 160)}`);
+  const norm = (p: string): string => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  const here = findProjectRoot(toLocalPath(cwd));
+  if (here) {
+    const row = (s.rows ?? []).find((r) => norm(r.root) === norm(toHostPath(here)));
+    if (row?.conform?.count) out.push(`[zemory] This repo is off its structure: ${row.conform.count} conform blocking finding(s)${row.conform.first ? ` - ${row.conform.first.slice(0, 140)}` : ""} (\`zemory conform\`).`);
+  }
+  return out.join("\n");
+}
+
 /** Run a hook handler. Returns text to write to stdout (may be ""). */
 export function handleHook(event: HookEventName, payload: any): string {
   try {
@@ -464,8 +493,15 @@ export function handleHook(event: HookEventName, payload: any): string {
       }
       // A new session says nothing else: the laws no hook holds are read before the first action (read-first,
       // folderCoreFiles — user 2026-10-18). Handing them over here as well put the same text in twice.
+      let standard = "";
+      try {
+        standard = cwd ? standardNotice(cwd) : "";
+      } catch {
+        standard = ""; // fail-open
+      }
       if (payload?.source !== "compact") {
-        return arm ? JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: arm } }) : "";
+        const said = [standard, arm].filter(Boolean).join("\n");
+        return said ? JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: said } }) : "";
       }
       // Lưới thứ hai cho cùng việc: host nào KHÔNG bắn `PreCompact` thì đây là chỗ duy nhất
       // biết vừa có một lần nén ⇒ mở lại quyền cảnh báo tại đây luôn.
@@ -484,7 +520,7 @@ export function handleHook(event: HookEventName, payload: any): string {
       } catch {
         core = ""; // fail-open (HP article 9)
       }
-      const parts = [note, card, core ? `[zemory] Lõi luật của repo (luật không có chốt máy — nguyên văn):\n${core}` : "", arm];
+      const parts = [note, card, core ? `[zemory] Lõi luật của repo (luật không có chốt máy — nguyên văn):\n${core}` : "", standard, arm];
       return JSON.stringify({
         hookSpecificOutput: {
           hookEventName: "SessionStart",
