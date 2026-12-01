@@ -74,6 +74,32 @@ async function stopDaemonForBuild(): Promise<number | null> {
   return pid;
 }
 
+/**
+ * The PowerShell line that lists `<pid> <name>` of every process whose image lies under `dist` other than `skip`. Measured on
+ * the second machine 01/12: with the daemon stopped, the tray (dist/zemory-tray.exe) and two more dist/zemory.exe still held
+ * dist/, and `npm install` → prepare → build → clean died on EBUSY.
+ */
+export function underDistScript(dist: string, skip: number[]): string {
+  const dir = (dist.replace(/[\\/]+$/, "") + "\\").toLowerCase().replace(/'/g, "''");
+  return `$d='${dir}'; Get-CimInstance Win32_Process -Property ProcessId,Name,ExecutablePath | ` +
+    `Where-Object { $_.ExecutablePath -and $_.ExecutablePath.ToLower().StartsWith($d) -and @(${skip.join(",")}) -notcontains $_.ProcessId } | ` +
+    `ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.Name }`;
+}
+
+/** Stops every other process running from dist/ (Windows only); returns what was stopped, `<pid> <name>`. */
+async function stopOthersUnderDist(root: string): Promise<string[]> {
+  if (process.platform !== "win32") return [];
+  const r = run("powershell", ["-NoProfile", "-NonInteractive", "-Command", underDistScript(join(root, "dist"), [process.pid, process.ppid])], root);
+  if (!r.ok || !r.out) return [];
+  const found = r.out.split(/\r?\n/).map((l) => l.trim()).filter((l) => /^\d+ /.test(l));
+  for (const l of found) { try { process.kill(Number(l.split(" ")[0])); } catch { /* already gone */ } }
+  if (found.length) {
+    console.log(`  · stopped ${found.length} more process(es) running from dist/: ${found.join(" · ")}`);
+    await new Promise((res) => setTimeout(res, 1200)); // Windows lets go of the handles a beat later
+  }
+  return found;
+}
+
 function diagnosePull(root: string): string | null {
   const head = run("git", ["rev-parse", "HEAD"], root);
   const remote = run("git", ["rev-parse", "FETCH_HEAD"], root);
@@ -180,7 +206,9 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
   // `dist/zemory.exe`, and the pull never touches `dist/`. The old order stopped it before the pull and returned on a red
   // pull, leaving it dead - measured 2026-11-18 04:11 UTC: the pull failed on a diverged branch and this PC lost its p2p
   // link for 20 minutes until someone relaunched the daemon by hand. Once stopped, every exit path brings it back (finally).
+  // The daemon is not the only holder of dist/ (the tray, another dist/zemory.exe): those are stopped too before npm runs.
   let stoppedPid: number | null = null;
+  let othersStopped = false;
 
   // npm KHÔNG gọi thẳng `npm.cmd` nữa: từ Node 20.12 (vá CVE-2024-27980) spawn một `.cmd` mà
   // thiếu `shell: true` bị từ chối bằng EINVAL — đúng thứ đã làm lệnh này chết câm trên Windows.
@@ -201,6 +229,7 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
         stoppedPid = await stopDaemonForBuild();
         if (stoppedPid === -1) { stoppedPid = null; process.exitCode = 1; return; }
       }
+      if (cmd !== "git" && !othersStopped) { othersStopped = true; await stopOthersUnderDist(root); }
       process.stdout.write(`  · ${label} … `);
       let r = run(cmd, a, root, sh);
       // a branch that only ever merged origin in (no content commit of its own) takes the update with one more merge; any
