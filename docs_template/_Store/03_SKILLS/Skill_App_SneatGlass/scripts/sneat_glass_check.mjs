@@ -992,7 +992,9 @@ export const RULES = [
       const box = document.querySelector('#filter-pop, #filter-row');
       if (!box) return button.getAttribute('aria-expanded') === 'true' ? 'the filter button is open but shows no filter set' : true;   // folded away
       const fields = [...box.querySelectorAll('.filter-field')];
-      if (!fields.length) return 'the filter set is empty';
+      // (v108, Audit 1/12: its data down, every page lost its filters - frame 1.50.4 drops a filter with nothing to pick) a page
+      // that shows the frame's load error has no list to filter: not asked
+      if (!fields.length) return document.querySelector('.message.danger[role="alert"]') ? true : 'the filter set is empty';
       if (fields.some(f => !f.querySelector('.filter-label')?.textContent.trim())) return 'a filter without its label';
       const period = e => Boolean(e.closest('[data-filter-kind="period"]'));
       const long = [...box.querySelectorAll('.slicer:not([data-searchable])')].find(s => !period(s) && Number(s.dataset.options) > 10)
@@ -2001,7 +2003,7 @@ export const RULES = [
       const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--frame-pad, 16px)';
       document.body.append(probe); const P = probe.getBoundingClientRect().width; probe.remove();
       // a leaf is measured by its box (a control, an icon, a picture, a framed block); a large drawing is not a leaf: its words are
-      const LEAF = 'img, canvas, svg, input, select, textarea, button, .btn, .badge, .form-check-input, .avatar, i.bx, i[class*="bx-"], .card, .alert, .bar-cluster, .page-tabs-panel';
+      const LEAF = 'img, canvas, svg, input, select, textarea, button, .btn, .badge, .form-check-input, .avatar, i.bx, i[class*="bx-"], .card, .alert, .message, .bar-cluster, .page-tabs-panel';   // (v108, Audit 1/12: the frame's State error box .message.danger was read as text 30 px in) a message box is one part
       const isLeaf = el => el.matches(LEAF) && !(el.tagName.toLowerCase() === 'svg' && el.getBoundingClientRect().width > 64);
       const under = (el, root) => { if (el === root) return false; for (let a = el.parentElement; a && a !== root; a = a.parentElement) if (isLeaf(a)) return true; return false; };
       const tag = el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
@@ -2368,7 +2370,7 @@ export const PROBES = [
         ft.click();
         if (!(await until(() => !pop.hidden && shown(pop), 2000))) out.push('the filter button opened no popover');
         else {
-          if (!pop.querySelector('.filter-place, .filter-field, select, input') && !document.querySelector('#filter-row .filter-place')) out.push('the filter popover holds no filter');
+          if (!pop.querySelector('.filter-place, .filter-field, select, input') && !document.querySelector('#filter-row .filter-place') && !document.querySelector('.message.danger[role="alert"]')) out.push('the filter popover holds no filter');
           esc();
           if (!(await until(() => pop.hidden || !shown(pop), 2000))) out.push('Escape left the filter popover open');
         }
