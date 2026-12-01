@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Software_149_Program program — một phần mềm
@@ -9,7 +9,7 @@ lang: vi
 Mỗi phần mềm có ĐÚNG MỘT thư mục riêng. Mọi thứ thuộc về phần mềm đó nằm trong thư mục này: bộ cài, bản đã cài, và dữ liệu riêng
 của nó. Nhìn vào một thư mục là biết đủ ba thứ của phần mềm, và máy mới dựng lại được phần mềm đó chỉ từ thư mục này.
 
-## Luật bắt buộc — không có ngoại lệ nào ngoài ba ngoại lệ ghi bên dưới
+## Luật bắt buộc — không có ngoại lệ nào ngoài bốn ngoại lệ ghi bên dưới
 
 Thư mục phần mềm CHỈ chứa các thư mục con `Setup/` · `App/` · `Data/` (cộng `_README.md` của phần mềm tách nhỏ). Mỗi thư mục con
 chỉ có khi có thứ để chứa: phần mềm không có dữ liệu riêng thì không có `Data/`, phần mềm không giữ bộ cài thì không có `Setup/`.
@@ -60,6 +60,11 @@ Software\Utility\7-Zip\
    cùng một `_README.md` ghi phần nào nằm ở đâu. Ví dụ: `H:\Software\System\Microsoft\WSL\` chỉ có `_README.md` và `Data\`.
 3. **Thư mục không phải phần mềm:** nhóm `Drivers\` và `Fonts\` chứa gói driver và gói phông (Software_150); chúng không có
    bản cài.
+4. **Phần mềm đã cài ở chỗ khác từ trước khi có chuẩn** (mục Uninstall của bộ cài, launcher hay một service đang chạy giữ
+   đường dẫn — PC 01/12: `D:\Game\Steam` 903 GB với 13 game trong registry, Epic, Overwolf): để yên tại chỗ tới khi cài lại
+   (§Các bước: không dời tay). Thư mục của nó có `_README.md` với một dòng `standard-home: Software\<Nhóm>\<Ứng dụng>\` ghi chỗ
+   nó sẽ về; khi cài lại thì cài vào đó và bỏ thư mục cũ. Game mà launcher tìm theo đường dẫn cũng tính là đã cài. Thứ không ai
+   tìm theo đường dẫn — một file bộ cài, một ghi chú, một hướng dẫn — không thuộc ngoại lệ này: dời ngay.
 
 ## Được chứa / không chứa
 
@@ -113,3 +118,5 @@ phải đặt trần dung lượng, và đo chỗ trống của ổ trước m�
 
 `zemory conform --layout <gốc dữ liệu>` báo đỏ (`program-stray`) mọi thư mục phần mềm chứa thứ gì ngoài `Setup\`, `App\`, `Data\`
 và `_README.md`, kèm tên thứ nằm lạc. Thiếu một thư mục con không bao giờ bị báo. Không kiểm `Drivers\` và `Fonts\`.
+Thư mục nằm ngoài slot ở cấp ổ hay trong `Game\` mà có dòng `standard-home:` của ngoại lệ 4 thì được nêu là `awaits-reinstall`
+(nên xem, không chặn), và cửa bố cục của guard cho ghi vào đó.
