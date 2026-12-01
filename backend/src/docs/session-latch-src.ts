@@ -84,9 +84,9 @@ function check(payload, root, policy) {
 }
 
 // Resume, never duplicate (skill session-launch step 2): the repo's newest session, when it is recent (7 days) and light
-// (under 20 MB, which --continue still loads), is the one to resume. DW 01/12: the person opened Dept_BIZ_Claude_1-12-2026
-// at 09:51 (3.3 MB, stopped at 10:52); at 15:20 a session found no LIVE session there and opened a second
-// Dept_BIZ_Claude_1-12-2026 - same name, same day, no --continue. The person: 'cấm tạo trùng phiên khi đã tạo rồi'.
+// (under 20 MB, which --continue still loads), is the one to resume. Measured 01/12: the person opened a department repo's
+// session at 09:51 (3.3 MB, stopped at 10:52); at 15:20 another session found no LIVE session there and opened a second one
+// of the same name, the same day, without --continue (05_CHANGES 2026-12-01g).
 const RESUME_DAYS = 7;
 const RESUME_MB = 20;
 function resumable(cmd, repo, pdir, now) {

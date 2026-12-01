@@ -409,7 +409,7 @@ function readFirst(payload, root, policy) {
     if (!shellActs(cmd)) return null;
   } else if (tool === "Read") {
     // The lines this Read will show, remembered now: a session resumed with --resume, or opened by another session, writes no
-    // record to its transcript while it runs (Dept_BIZ 01/12: resumed at 15:42, transcript last written 10:52), so the
+    // record to its transcript while it runs (a department repo 01/12: resumed at 15:42, transcript last written 10:52), so the
     // guard never saw its reads and blocked every write and Bash with 'read 91/93' after three full reads.
     const p = ti.file_path || "";
     if (p) {
