@@ -2419,7 +2419,7 @@ export const PROBES = [
         await until(() => !busy(), 60000);
         try { if (busy()) asked++; else refresh.click(); if (!(await until(() => asked > 0, 8000))) out.push('refresh asked the server nothing'); }
         finally { window.fetch = fetch0; XMLHttpRequest.prototype.open = open0; }
-        await until(() => !document.querySelector('#page-refresh[aria-busy="true"]'), 15000);
+        await until(() => !document.querySelector('#page-refresh[aria-busy="true"]'), 60000); // (v112, Dashboard 1/12) a refresh longer than 15 s left the next clusters measured on rows still loading
         await wait(600);
       }
       // glossary: its dialog with its words, closed by Escape
