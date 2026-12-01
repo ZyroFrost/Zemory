@@ -3,7 +3,7 @@
 // pattern. This module reads those structures from HS and checks a real tree against them. A layout is a dictionary plus
 // checks: it never creates folders, and it writes nothing into the roots it checks (a drive root holds no loose file).
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, parse } from "node:path";
 import { SHELF } from "./harness-names.js";
 import { listParts, listStructures, STORE_DIR, structureSlotNames, type Part } from "./store.js";
@@ -99,8 +99,21 @@ function linkIsFolder(p: string): boolean {
   }
 }
 
+/** A junction or a symlink (a link point of a split tree). */
+function isLink(p: string): boolean {
+  try {
+    return lstatSync(p).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
 function entries(dir: string): Array<{ name: string; dir: boolean }> {
   try {
+    // a link point is judged by its name where it stands, never entered: what it holds is checked at the place where it is
+    // real (Struc_Disk_Data §One logical tree, law 6). PC 02/12: F:\Game\* were junctions to D:\Game\* and F: counted the same
+    // 182 reds as D:.
+    if (isLink(dir)) return [];
     return readdirSync(dir, { withFileTypes: true })
       // what Windows puts at a drive root by itself, and the sync tool's own folders, are left alone (Struc_Disk_Data)
       .filter((e) => !/^\$|^System Volume Information$|^\.st(folder|versions)$|^desktop\.ini$|^(pagefile|swapfile|hiberfil)\.sys$|^DumpStack\.log(\.tmp)?$/i.test(e.name))
