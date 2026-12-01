@@ -359,6 +359,19 @@ function check(payload, root, policy) {
     let pinned = "";
     try { pinned = String(JSON.parse(readOr(pin, "{}")).version || ""); } catch { pinned = ""; }
     const fl = floorOf();
+    // (v8, the user 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") an app takes the frame from the server at every
+    // load (frame 1.51.0): a React app whose build still bundles the installed frame waits for its own deploy at every fix
+    const fePkg = readOr(path.join(root, "frontend", "package.json"), "");
+    if (/"@[\w-]+\/shell"\s*:/.test(fePkg)) {
+      const cfg = ["vite.config.ts", "vite.config.mts", "vite.config.js", "vite.config.mjs"].map((n) => readOr(path.join(root, "frontend", n), "")).join("\n");
+      if (!/\bsasinShell\s*\(/.test(cfg.replace(/\/\/[^\n]*/g, ""))) {
+        return blocked(root, policy, "05-76", "the build of frontend/ bundles the family's frame from its installed package, so every fix of " +
+          "the frame waits for this app's own deploy. Take it from the server at every load: in frontend/vite.config add " + BT +
+          "import {sasinShell} from '@<family>/shell/vite'" + BT + " and " + BT + "sasinShell()" + BT + " to plugins (frame 1.51.0 or newer " +
+          "installed), and write {\"version\": \"latest\"} in frontend/config/shell.json (skill app-shell-use section 2).");
+      }
+    }
+    if (pinned === "latest") return null;
     if (pinned && fl.floor && below(pinned, fl.floor)) {
       return blocked(root, policy, "05-76", "frontend/config/shell.json pins frame " + pinned + ", below the family's floor " + fl.floor +
         (fl.why ? " (" + fl.why + ")" : "") + ". Move the app to frame " + (fl.latest || fl.floor) + " or newer (read its contract notes, " +
@@ -366,8 +379,8 @@ function check(payload, root, policy) {
     }
     if (pinned && fl.latest && below(pinned, fl.latest) && remindOnce(payload, root, policy, "05-76:latest:" + pinned + ">" + fl.latest)) {
       return blocked(root, policy, "05-76", "frontend/config/shell.json pins frame " + pinned + "; the newest build is " + fl.latest +
-        ". Not blocking: this build is at or above the floor " + (fl.floor || "-") + ". Plan the move to " + fl.latest + " (skill " +
-        "app-shell-use §2)." + ONCE);
+        ". Not blocking: this build is at or above the floor " + (fl.floor || "-") + ". An app takes the frame from the server at every " +
+        "load - write {\"version\": \"latest\"} there unless this number holds one build for a rollback (skill app-shell-use §2)." + ONCE);
     }
     return null;
   } catch { return null; }

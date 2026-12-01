@@ -140,6 +140,20 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "deploy thôi mà lâu vậy"
+    },
+    {
+      "note": "(v8) a React app whose build still bundles the installed frame (no sasinShell plugin)",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "frontend/package.json": "{\"dependencies\": {\"@sasin/shell\": \"https://x/shared/shell/99.0.0/sasin-shell-99.0.0.tgz\"}}\n",
+        "frontend/vite.config.ts": "import react from '@vitejs/plugin-react';\n// sasinShell() comes later\nexport default {plugins: [react()]};\n",
+        "backend/scripts/deploy_linux.ps1": "$p = Start-Process node -ArgumentList 'scripts/sneat_check.mjs', '--page', $pg -NoNewWindow -PassThru -Wait\n",
+        "scripts/sneat_check.mjs": "import path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": ".\\backend\\scripts\\deploy_linux.ps1"
+      }
     }
   ],
   "pass": [
@@ -239,6 +253,32 @@
     {
       "note": "an unrelated request",
       "prompt": "sửa lại cái nút ghim trong hộp lọc"
+    },
+    {
+      "note": "(v8) a React app that takes the frame from the server (sasinShell plugin, shell.json latest)",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n",
+        "frontend/package.json": "{\"dependencies\": {\"@sasin/shell\": \"https://x/shared/shell/99.0.0/sasin-shell-99.0.0.tgz\"}}\n",
+        "frontend/vite.config.ts": "import react from '@vitejs/plugin-react';\nimport {sasinShell} from '@sasin/shell/vite';\nexport default {plugins: [react(), sasinShell()]};\n",
+        "backend/scripts/deploy_linux.ps1": "$p = Start-Process node -ArgumentList 'scripts/sneat_check.mjs', '--page', $pg -NoNewWindow -PassThru -Wait\n",
+        "scripts/sneat_check.mjs": "import path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": ".\\backend\\scripts\\deploy_linux.ps1"
+      }
+    },
+    {
+      "note": "(v8) an app without React (the element) at latest",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n",
+        "backend/scripts/deploy_linux.ps1": "$p = Start-Process node -ArgumentList 'scripts/sneat_check.mjs', '--page', $pg -NoNewWindow -PassThru -Wait\n",
+        "scripts/sneat_check.mjs": "import path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": ".\\backend\\scripts\\deploy_linux.ps1"
+      }
     }
   ]
 }

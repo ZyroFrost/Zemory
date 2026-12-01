@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 7
+version: 8
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v7 #5101bd35d281
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v8 #f5e2c101e0a2
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -36,6 +36,11 @@ the newest build is a warning, not a block.
    build fixes a grave fault of the frame, and writes the newest build there before it publishes one (skill app-shell).
 6. The check stands on the app's own ports and stops only the processes the deploy started, by id with their tree - never
    whatever listens on a port, which may be another app's check halfway through (skill app-shell-use §6).
+7. (v8, the requester 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") An app takes the frame from the server at
+   every load and never builds it in, so a fix of the frame is published once and reaches every app with no deploy of its own:
+   a React app calls the frame's build plugin (`sasinShell()` from `@sasin/shell/vite`, frame 1.51.0 or newer) and
+   `frontend/config/shell.json` says `{"version": "latest"}`; a number there only holds one build for a rollback. The deploy of a
+   React app whose `frontend/vite.config` lacks the plugin is blocked.
 
 ## Example
 - Situation: a report app's deploy script runs its unit tests and the build, then ships.

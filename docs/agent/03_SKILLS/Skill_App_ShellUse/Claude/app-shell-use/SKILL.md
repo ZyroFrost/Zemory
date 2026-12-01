@@ -1,17 +1,17 @@
 ---
 id: Skill_App_ShellUse
 name: app-shell-use
-version: 11
+version: 12
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_App_Shell, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Frontend_173_Shell]
-description: Wear the system's frame in an app of the system - pin a published build, hand it the app's config, build only page content, and ask the system manager for anything of the frame. Use in an app of a system (role app, owner a system-manager) when its surface is built or changed, when it moves onto the frame or to a newer build, or when something of the frame looks wrong. Vietnamese triggers - "gắn khung", "dùng khung chung", "lên bản khung", "ghim khung", "vùng trang", "lỗi khung".
-from: _Store/03_SKILLS/Skill_App_ShellUse @v11 #1a78b5f6ff85
+description: Wear the system's frame in an app of the system - take it from the server at every load, hand it the app's config, build only page content, and ask the system manager for anything of the frame. Use in an app of a system (role app, owner a system-manager) when its surface is built or changed, when it moves onto the frame or to a newer build, or when something of the frame looks wrong. Vietnamese triggers - "gắn khung", "dùng khung chung", "lên bản khung", "ghim khung", "vùng trang", "lỗi khung".
+from: _Store/03_SKILLS/Skill_App_ShellUse @v12 #44455d5508c2
 ---
 
 # app-shell-use — an app wears the system's frame, it never builds one
 
 > The frame (top bar, menu, page bar, filters, table behaviour, dialogs, toasts, settings, session) is kept by the system manager
-> (`Skill_App_Shell`, `Frontend_173_Shell`) and published as numbered builds. An app of the system pins one build, hands it its
+> (`Skill_App_Shell`, `Frontend_173_Shell`) and published as numbered builds. An app of the system takes the newest one at every load, hands it its
 > config and builds only what is inside its pages (`Rule_Keys_90_AppFamilyContract` Do 6). The look of both is the kind's skill
 > (`Skill_App_SneatGlass`).
 
@@ -25,13 +25,24 @@ from: _Store/03_SKILLS/Skill_App_ShellUse @v11 #1a78b5f6ff85
 - Something the app needs is missing from the frame ⇒ ask the system manager for a key or an element (`Skill_App_Shell` §3);
   never draw it beside the frame.
 
-## 2. Pin a build
+## 2. Take the frame from the server
 
-1. `frontend/config/shell.json` holds the number the app wears: `{"version": "<M.m.p>"}`. The app loads the build from the
-   gateway path of that number (`/shared/shell/<number>/`), never a "latest".
-2. Moving to a newer number is a change of the app on purpose: read the number's contract notes, change what they ask, run the
-   app's browser test (§6), then release the app with the new number in its changelog.
-3. The app's ledger names the number it wears.
+(v12, the requester 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") The frame is one copy on the server that every app calls with its own config; an app never
+builds it in, so a fix of the frame is published once by the system manager and reaches every app at its next load, with no
+build or deploy of the app.
+1. `frontend/config/shell.json` says `{"version": "latest"}`: the app takes `/shared/shell/latest/` at every load. A number
+   there (`{"version": "<M.m.p>"}`) only holds one build for a while (a rollback, written in the app's ledger with its reason).
+2. A React app installs the frame's package (frame 1.51.0 or newer) for its types and its build plugin, and calls the plugin in
+   `frontend/vite.config`: `import {sasinShell} from '@sasin/shell/vite'` · `plugins: [react(), sasinShell()]` (a held number:
+   `sasinShell({base: '/shared/shell/<number>/'})`). The production build then carries neither the frame nor React: the plugin
+   writes an import map of `@sasin/shell` and React to the server into `index.html`, with the frame's stylesheet, and stops red
+   when either is bundled anyway. The dev server and the mock build (`--mode mock`) bundle the installed package, so a check with
+   no server still runs. The app imports only `@sasin/shell`, `@sasin/shell/style.css`, `react`, `react-dom`,
+   `react-dom/client`, `react/jsx-runtime`.
+3. An app without React loads `<base>sasin-shell.js` and `.css` at run time, the base read from `frontend/config/shell.json`
+   (`latest` ⇒ `/shared/shell/latest/`).
+4. A new key of the frame is used after reading the number's contract notes; the installed package moves only when the app
+   needs that key's types. A fix of the frame asks nothing of the app.
 
 ## 3. Mount it and hand it the config
 
@@ -92,23 +103,24 @@ from: _Store/03_SKILLS/Skill_App_ShellUse @v11 #1a78b5f6ff85
 
 ## 6. Check
 
-- The app's browser test runs the kind's rules and probes (`Skill_App_SneatGlass` §6) on every page of the app WITH the pinned
-  frame mounted, at a desktop and a phone width, in both themes; green before each release. It measures the design's px: it sets
+- The app's browser test runs the kind's rules and probes (`Skill_App_SneatGlass` §6) on every page of the app WITH the frame
+  the server gives mounted, at a desktop and a phone width, in both themes; green before each release. It measures the design's px: it sets
   `localStorage sasinShell.scale = off` before the page loads (v5).
 - The deploy installs, then runs that test on the build that shipped, and reports itself failed when it is red (v10,
   `Rule_Gate_76_DeployChecksFrame` v5, the requester 26/11: "deploy liền rồi mới kiểm"): the test
   loads `RULES` · `PROBES` · `DIALOG_RULES` of `scripts/sneat_glass_check.mjs` (or hands that file to the system manager's
   runner `live-app.mjs`), and `RULES` of `scripts/report_layout_check.mjs` when the app has a page marked `data-rp-page`. No
-  switch of the deploy skips it. A pin below the family's floor (`shell_floor.json` of rule 76) is blocked; below the newest
-  build it warns once.
+  switch of the deploy skips it. A React app whose build lacks the plugin is blocked (rule 76 v8); a held number below the
+  family's floor (`shell_floor.json` of rule 76) is blocked, below the newest build it warns once.
 - The deploy's check stands on the app's own PC ports (v9): the app declares its preview port once, in the `url` of
   `ui_check.json`, and the deploy reads it from there; every port it takes (a preview, a fixed CDP port) is in the system
   manager's app table, one port one app, out of Vite's step-up range (5173 upward). A port already taken stops the deploy; the
   deploy stops only the processes it started (their tree, by id), never whatever listens on a port - that may be another app's
   check halfway through.
-- The app's build fails when `frontend/config/shell.json` is missing or names a number the gateway does not serve.
+- The app's build fails when `frontend/config/shell.json` is missing, or holds a number the gateway does not serve; the plugin
+  stops a production build that bundles the frame or React.
 - A part of the frame rebuilt in the app (§1) is judged by the owner; the kind's rules catch most of it on the page.
 
 ## Implements · Thi hành luật
-- `Rule_Keys_90_AppFamilyContract` — an app wears the system's one frame at the number it pins · app mang khung duy nhất của hệ ở bản nó ghim
+- `Rule_Keys_90_AppFamilyContract` — an app wears the system's one frame, taken from the server at every load · app mang khung duy nhất của hệ, lấy từ server mỗi lần tải
 - `Rule_Gate_76_DeployChecksFrame` — a deploy goes through the frame's shared checks · deploy đi qua bộ kiểm chung của khung

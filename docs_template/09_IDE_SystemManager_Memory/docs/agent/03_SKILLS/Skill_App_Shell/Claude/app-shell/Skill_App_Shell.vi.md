@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 
@@ -55,15 +55,21 @@ lang: vi
 1. Khung có số riêng (`M.m.p`), tách khỏi số app của repo quản hệ: thêm khoá, thẻ hay sự kiện = số giữa; sửa lỗi = số cuối; bỏ hay
    đổi tên thứ app đang dùng = số đầu.
 2. Một bản build được phục vụ qua gateway ở đường mang số của nó (`/shared/shell/<number>/`) và giữ mãi: deploy không bao giờ xoá một
-   số đã phát, nên app ghim số đó không bao giờ vỡ. Không có đường "latest". Trên server, các số nằm ngoài cây code mà deploy thay
+   số đã phát, nên app giữ số đó không bao giờ vỡ. (v7, người dùng 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") `/shared/shell/latest/` trả số mới
+   nhất, không cache lâu, và là thứ mọi app lấy ở mỗi lần tải (`Skill_App_ShellUse` §2): app không bao giờ build khung vào mình, nên
+   một lần phát là tới mọi app. Trên server, các số nằm ngoài cây code mà deploy thay
    nguyên; một số trong bản mang lên được thêm một lần, không bao giờ bị thay.
    Một số gồm: bản thẻ có framework bên trong (cho app không dùng framework đó) cùng stylesheet · bản component để framework bên ngoài,
-   đóng thành gói app cài bằng URL của nó · ghi chú hợp đồng của số đó.
+   (`react/`) · framework duy nhất của họ dạng module mà bản component và mọi app dùng chung (`vendor/`) · gói app cài bằng URL của
+   nó để lấy kiểu và plugin build (`@<family>/shell/vite`: bản build thật của app khi đó import khung và framework từ server) · ghi chú
+   hợp đồng của số đó.
 3. Phát trước (người dùng 26/11: "deploy liền rồi mới kiểm", `Rule_Gate_76_DeployChecksFrame` v5); ngay sau đó phép kiểm trình duyệt
    của repo quản hệ chạy trên mọi trang với đúng bản vừa phát, đỏ thì sửa và phát lại ngay; một trang trống chỉ nạp bản
    build hiện đủ khung (phép kiểm của kiểu chạy trên nó); ghi chú hợp đồng của số đó liệt kê cái gì đổi với app.
-4. Sau khi phát: nhắn phiên của mọi app trong hệ (`role.manages`) số mới và việc app phải làm để lên số đó; ghi vào sổ của repo quản
-   hệ app nào đang ghim số nào.
+4. Sau khi phát: một bản sửa không đòi app làm gì - nó có trên mọi trang ở lần tải sau; phép kiểm trình duyệt của repo quản hệ và
+   phép kiểm thật của một app đo nó ở đó. Một khoá, thẻ hay sự kiện mới: nhắn phiên của mọi app trong hệ (`role.manages`) số mới và
+   khoá đó, cho app nào muốn dùng. Một số đầu (bỏ hay đổi tên) được báo mọi app trước khi phát. Sổ ghi app nào đang giữ một số, và vì
+   sao.
 5. Mức sàn của họ (v3, `Rule_Gate_76_DeployChecksFrame`): `shell_floor.json` cạnh luật 76 giữ `latest` (số mới nhất đã phát; app
    deploy với bản ghim cũ hơn bị cảnh báo một lần) và `floor` (số thấp nhất app còn được deploy, thấp hơn thì chặn). Phát một bản
    thì ghi `latest`; bản sửa một lỗi nặng của khung (lỗi làm hỏng trang) thì nâng `floor` lên số

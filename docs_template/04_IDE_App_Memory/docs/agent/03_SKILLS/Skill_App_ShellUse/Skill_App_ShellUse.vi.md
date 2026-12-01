@@ -1,12 +1,12 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
 
 # app-shell-use — app mang khung của hệ, không bao giờ tự dựng khung
 
 > Khung (thanh trên, menu, thanh trang, bộ lọc, cách bảng chạy, hộp thoại, toast, cài đặt, phiên) do repo quản hệ giữ
-> (`Skill_App_Shell`, `Frontend_173_Shell`) và phát thành các bản có số. Một app của hệ ghim một bản, đưa config của nó cho khung và
+> (`Skill_App_Shell`, `Frontend_173_Shell`) và phát thành các bản có số. Một app của hệ lấy bản mới nhất mỗi lần tải trang, đưa config của nó cho khung và
 > chỉ dựng phần bên trong trang (`Rule_Keys_90_AppFamilyContract` bước 6). Cả hai trông thế nào là skill của kiểu
 > (`Skill_App_SneatGlass`).
 
@@ -18,13 +18,22 @@ lang: vi
   trong app, kể cả "tạm thời". Bản sửa tới dưới dạng một bản build mới của khung (§2).
 - App cần một thứ khung chưa có ⇒ xin repo quản hệ một khoá hay một thẻ (`Skill_App_Shell` §3); không bao giờ vẽ nó cạnh khung.
 
-## 2. Ghim một bản
+## 2. Lấy khung từ server
 
-1. `frontend/config/shell.json` giữ số app đang mang: `{"version": "<M.m.p>"}`. App nạp bản build từ đường gateway của số đó
-   (`/shared/shell/<number>/`), không bao giờ một "latest".
-2. Lên số mới hơn là một thay đổi có chủ đích của app: đọc ghi chú hợp đồng của số đó, sửa những gì nó yêu cầu, chạy phép kiểm trình
-   duyệt của app (§6), rồi phát bản app với số mới ghi trong sổ thay đổi.
-3. Sổ của app ghi số khung nó đang mang.
+(v12, người dùng 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") Khung là một bản trên server mà mọi app gọi với config của riêng nó; app không bao giờ build khung
+vào mình, nên một bản sửa khung do repo quản hệ phát một lần là tới mọi app ở lần tải sau, app không phải build hay deploy.
+1. `frontend/config/shell.json` ghi `{"version": "latest"}`: app lấy `/shared/shell/latest/` mỗi lần tải. Ghi số ở đó
+   (`{"version": "<M.m.p>"}`) chỉ để giữ một bản trong một thời gian (lùi bản, ghi vào sổ của app kèm lý do).
+2. App React cài gói của khung (khung 1.51.0 trở lên) để lấy kiểu và plugin build, và gọi plugin trong `frontend/vite.config`:
+   `import {sasinShell} from '@<family>/shell/vite'` · `plugins: [react(), sasinShell()]` (giữ một số:
+   `sasinShell({base: '/shared/shell/<number>/'})`). Bản build thật khi đó không chứa khung lẫn React: plugin ghi vào `index.html`
+   một import map trỏ `@<family>/shell` và React về server, kèm stylesheet của khung, và dừng đỏ khi lỡ gộp một trong hai. Dev server
+   và bản build mock (`--mode mock`) vẫn gộp gói đã cài, nên phép kiểm không cần server vẫn chạy. App chỉ import `@<family>/shell`,
+   `@<family>/shell/style.css`, `react`, `react-dom`, `react-dom/client`, `react/jsx-runtime`.
+3. App không có React nạp bản thẻ (`<base>` + script của nó) và `.css` lúc chạy, base đọc từ `frontend/config/shell.json` (`latest` ⇒
+   `/shared/shell/latest/`).
+4. Một khoá mới của khung được dùng sau khi đọc ghi chú hợp đồng của số đó; gói đã cài chỉ lên số khi app cần kiểu của khoá đó.
+   Một bản sửa khung không đòi app làm gì.
 
 ## 3. Gắn khung và đưa config
 
@@ -79,22 +88,23 @@ lang: vi
 
 ## 6. Phép kiểm
 
-- Phép kiểm trình duyệt của app chạy luật và bộ đo của kiểu (`Skill_App_SneatGlass` §6) trên mọi trang của app CÓ gắn khung đã ghim,
+- Phép kiểm trình duyệt của app chạy luật và bộ đo của kiểu (`Skill_App_SneatGlass` §6) trên mọi trang của app CÓ gắn khung server đang phát,
   ở một độ rộng máy bàn và một độ rộng điện thoại, cả hai theme; xanh trước mỗi lần phát. Phép kiểm đo px thiết kế: đặt
   `localStorage sasinShell.scale = off` trước khi trang tải (v5).
 - Lệnh deploy cài trước, rồi chạy phép kiểm đó trên đúng bản vừa lên và tự báo hỏng khi đỏ (v10,
   `Rule_Gate_76_DeployChecksFrame` v5, người dùng 26/11: "deploy liền rồi mới kiểm"): phép kiểm nạp
   `RULES` · `PROBES` · `DIALOG_RULES` của `scripts/sneat_glass_check.mjs` (hoặc giao file đó cho bộ chạy `live-app.mjs` của repo
   quản hệ), và `RULES` của `scripts/report_layout_check.mjs` khi app có trang gắn `data-rp-page`. Không công tắc nào của lệnh
-  deploy được bỏ nó. Ghim bản thấp hơn mức sàn của họ (`shell_floor.json` của luật 76) bị chặn; thấp hơn bản mới nhất thì cảnh
-  báo một lần.
+  deploy được bỏ nó. App React mà bản build thiếu plugin bị chặn (luật 76 v8); giữ một số thấp hơn mức sàn của họ
+  (`shell_floor.json` của luật 76) bị chặn, thấp hơn bản mới nhất thì cảnh báo một lần.
 - Phép kiểm của lệnh deploy đứng trên cổng máy riêng của app (v9): app khai cổng preview một lần, ở `url` của `ui_check.json`,
   lệnh deploy đọc từ đó; mọi cổng nó chiếm (một preview, một cổng CDP cố định) nằm trong bảng app của repo quản hệ, một cổng một
   app, ngoài dải Vite tự nhảy (từ 5173 lên). Cổng đã bị chiếm thì lệnh deploy dừng; lệnh deploy chỉ dừng tiến trình chính nó bật
   (cả cây, theo id), không bao giờ dừng thứ đang nghe trên một cổng - đó có thể là phép kiểm của app khác đang chạy dở.
-- Build của app hỏng khi thiếu `frontend/config/shell.json` hoặc nó ghi một số gateway không phục vụ.
+- Build của app hỏng khi thiếu `frontend/config/shell.json`, hoặc nó giữ một số gateway không phục vụ; plugin dừng bản build
+  thật nào gộp khung hay React.
 - Một phần của khung bị app tự dựng lại (§1) do chủ repo xét; luật của kiểu bắt phần lớn trên trang.
 
 ## Implements · Thi hành luật
-- `Rule_Keys_90_AppFamilyContract` — an app wears the system's one frame at the number it pins · app mang khung duy nhất của hệ ở bản nó ghim
+- `Rule_Keys_90_AppFamilyContract` — an app wears the system's one frame, taken from the server at every load · app mang khung duy nhất của hệ, lấy từ server mỗi lần tải
 - `Rule_Gate_76_DeployChecksFrame` — a deploy goes through the frame's shared checks · deploy đi qua bộ kiểm chung của khung

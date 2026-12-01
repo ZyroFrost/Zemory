@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
@@ -29,6 +29,11 @@ có nạp luật chung của khung: `RULES` · `PROBES` · `DIALOG_RULES` của 
    lỗi nặng, và ghi bản mới nhất vào đó trước khi phát một bản (skill app-shell).
 6. Bộ kiểm đứng trên cổng riêng của app và chỉ dừng tiến trình chính lệnh deploy bật, theo id cả cây - không bao giờ dừng thứ
    đang nghe trên một cổng, vì đó có thể là bộ kiểm của app khác đang chạy dở (skill app-shell-use §6).
+7. (v8, người dùng 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") App lấy khung từ server ở mỗi lần tải trang,
+   không bao giờ build khung vào mình, nên một bản sửa khung chỉ phát một lần là tới mọi app, app không phải deploy: app React gọi
+   plugin build của khung (`sasinShell()` từ `@<family>/shell/vite`, khung 1.51.0 trở lên) và `frontend/config/shell.json` ghi
+   `{"version": "latest"}`; ghi số ở đó chỉ để giữ một bản khi cần lùi. Deploy của app React mà `frontend/vite.config` thiếu plugin
+   bị chặn.
 
 ## Ví dụ
 - Tình huống: script deploy của một app báo cáo chạy unit test và build rồi đẩy luôn.
