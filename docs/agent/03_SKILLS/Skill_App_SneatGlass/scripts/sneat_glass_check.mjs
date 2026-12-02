@@ -556,7 +556,10 @@ export const RULES = [
         if (c.backgroundImage === 'none' && clear(c.backgroundColor)) return 'the menu row of the page on screen stands on no fill';
         // (v96) the row under the pointer is lit by its hover, never the idle row to compare with
         const leaf = menu.querySelector('.menu-item.active:not(:has(> .menu-sub)) > .menu-link'), idle = menu.querySelector('.menu-item:not(.active) > .menu-link:not(:hover)');
-        if (leaf && idle && getComputedStyle(leaf).color === getComputedStyle(idle).color) return 'the menu row of the page on screen reads like the others';
+        // (v113, Infrastructure 1/12 home D1 dark: red twice, then gone) a menu row eases its colour in (the frame's transition:
+        // color .3s): read while it runs, the chosen row still wears the idle colour - so the two rows are compared only at rest
+        const still = e => !e.getAnimations().length;
+        if (leaf && idle && still(leaf) && still(idle) && getComputedStyle(leaf).color === getComputedStyle(idle).color) return 'the menu row of the page on screen reads like the others';
       }
       return true;
     })()`,
@@ -2644,7 +2647,18 @@ export const PROBES = [
           if (tall > room + 2) out.push(name + ' (' + Math.round(tall) + ' px) scrolls with the page column - no box of its own one screen tall');
           continue;
         }
-        if (box.clientHeight > room + 2) { out.push(name + ': its scroll box is ' + box.clientHeight + ' px, taller than the screen (' + Math.round(room) + ' px)'); continue; }
+        // (v114, the user 02/12 through Dashboard: a store table one screen tall in a panel its row stretched to three rows of pies
+        // left 756 px empty) a box held by its row, not by its list, may stand as tall as the row: the list still scrolls in it
+        // and a block beside it (a chart, a column of panels) is at least as tall
+        const held = table.offsetHeight > box.clientHeight + 2 && (() => {
+          for (let c = box; c && c.parentElement && c !== document.body; c = c.parentElement) {
+            const cb = c.getBoundingClientRect();
+            if ([...c.parentElement.children].some(s => s !== c && s.getClientRects().length && Math.abs(s.getBoundingClientRect().top - cb.top) <= 8
+              && Math.abs(s.getBoundingClientRect().left - cb.left) > 8 && s.getBoundingClientRect().height >= cb.height - 4 && s.querySelector('svg, canvas, [data-rp-mark], .card, [data-rp-visual]'))) return true;
+          }
+          return false;
+        })();
+        if (box.clientHeight > room + 2 && !held) { out.push(name + ': its scroll box is ' + box.clientHeight + ' px, taller than the screen (' + Math.round(room) + ' px)'); continue; }
         // (v68) a list that scrolls in its box keeps its header and its total row in sight: both stand inside the box's view
         if (table.offsetHeight > box.clientHeight + 2) {
           const r = box.getBoundingClientRect(), th = table.tHead?.rows[0]?.cells[0], tf = table.tFoot?.rows[0]?.cells[0];

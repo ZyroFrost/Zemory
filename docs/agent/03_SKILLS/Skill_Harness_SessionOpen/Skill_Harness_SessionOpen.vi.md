@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 8
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -13,16 +13,31 @@ Người dùng không phải nói "đọc docs, đặt tên phiên, rồi làm t
 việc, đúng thứ tự, không hỏi.
 
 ## Bước 1 — Đặt tên phiên
-- `zemory peers --fix --session <id> --apply`, `<id>` = biến môi trường `CLAUDE_CODE_SESSION_ID`. Lệnh dựng
-  `<Repo>_<Brand>_<d-m-yyyy>` (thêm `_<số>` cho phiên sau trong cùng ngày) từ repo và ngày mở phiên, thay tiêu đề `/clear`
-  mang sang, giữ tiêu đề đã đúng khuôn và đúng ngày.
-- Báo "no stored session" ⇒ transcript chưa ghi xuống đĩa: chạy lại sau câu trả lời đầu. Không có mã phiên (host khác) ⇒ báo
-  người dùng tiêu đề cần đặt, một lần.
-- Host đang chạy có thể ghi tiêu đề cũ đè lên tiêu đề mới: Claude Code giữ tiêu đề nó đã nạp (tiêu đề `/clear` mang sang) và ghi
-  lại tiêu đề đó, nên tiêu đề đặt bằng `--apply` lật về cũ ngay trong lượt (đo 01/12: một bản ghi tiêu đề mới, rồi 48 bản ghi tiêu
-  đề cũ). Vì vậy đo lại tiêu đề ở cuối câu trả lời đầu, bằng đúng lệnh đó không có `--apply`; không bao giờ báo "đã đặt tên" trước
-  lần đo này. Tiêu đề về lại tên cũ ⇒ báo người dùng một lần, trong một dòng, đúng tiêu đề cần đặt ở danh sách phiên của host
-  (Rename): đổi tên ở đó thì host đổi luôn tiêu đề nó đang giữ.
+- Hook prompt đặt tiêu đề cho phiên ngay ở tin nhắn đầu (`_Host/IDE` § Phiên và nhắn liên phiên): hook đưa host
+  `<Repo>_<Brand>_<d-m-yyyy>` (thêm `_<số>` cho phiên sau trong cùng ngày), dựng từ repo và ngày phiên mở đầu tiên, và host đổi
+  tiêu đề cùng tên nhắn tin một lượt, như `/rename`. Hook thay tiêu đề `/clear` mang sang, giữ tiêu đề đã đúng khuôn, đúng ngày và
+  không phiên nào khác mang. Tiêu đề đúng mà tên nhắn tin sai thì đi qua một tiêu đề trung gian (`<Repo>_<Brand>_Retitle_<d-m-yyyy>`)
+  rồi tới tiêu đề đúng ở tin nhắn kế tiếp: host không nhận tiêu đề từ hook nếu nó bằng tiêu đề host đang giữ.
+- Đo ở cuối câu trả lời đầu: `zemory peers --fix --session <id>` (`<id>` = biến môi trường `CLAUDE_CODE_SESSION_ID`, không có
+  `--apply`) trả "already follows the rule", và `zemory peers --repo <repo>` cho thấy tên nhắn tin bằng tiêu đề (`ListAgents` nêu
+  tên phiên này ở dòng đầu). Không bao giờ báo "đã đặt tên" trước lần đo này. Báo "no stored session" ⇒ transcript chưa ghi xuống
+  đĩa: đo lại sau câu trả lời đầu.
+- Hook ghi chú host không nhận tiêu đề, hoặc tới tin nhắn thứ hai mà tiêu đề hay tên vẫn sai ⇒ phiên tự đổi tên, không bao giờ nhờ
+  người dùng: nó gõ `/rename <tiêu đề>` vào chính ô nhập của nó bằng `scripts/type_line.ps1` của skill này (Claude Code trên
+  Windows), chạy NGẦM ở cuối câu trả lời:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1
+  -ProcessId <pid> -SessionId <id> -Line '/rename <tiêu đề>' -Delay 20`, `<pid>` = file `~/.claude/sessions/<pid>.json` có
+  `sessionId` của phiên này (ghi chú của hook có sẵn cả lệnh). Script từ chối pid không phải `claude.exe` của phiên này, gắn vào
+  console của nó và ghi phím vào bộ đệm nhập - không bao giờ vào cửa sổ đang ở trước. Chờ để câu trả lời kết thúc trước, phím rơi
+  vào ô trống lúc phiên rảnh: gõ lúc ô đang có chữ thì phím nối vào chữ đó (người dùng đã gõ sẵn lệnh, tên thành
+  `<tiêu đề>/rename <tiêu đề>`; gõ lại vào ô trống thì `ListAgents`, `~/.claude/sessions/<pid>.json` và `zemory peers` đều ra
+  đúng tiêu đề). Câu trả lời kết thúc bằng một dòng báo phiên tự đổi tên sau khoảng 20 giây để người dùng đừng gõ vào lúc đó;
+  task chạy xong thì đo lại.
+- `zemory peers --fix --session <id> --apply` chỉ nối một dòng tiêu đề vào transcript. Claude Code đang chạy ghi đè lại bằng tiêu
+  đề nó giữ (một bản ghi tiêu đề mới, rồi 48 bản ghi tiêu đề cũ) và tên nhắn tin không đổi theo, nên lệnh này dùng cho phiên không
+  còn chạy.
+- Một phiên host chuyển sang mã mới (transcript trước kết thúc bằng `continued-in` trỏ tới phiên này) giữ tiêu đề theo ngày mở
+  đầu tiên. `--fix` đề xuất ngày của mã mới là sai: đặt tiêu đề của ngày đầu.
 - Luật tiêu đề: `_Host/IDE` § Phiên và nhắn liên phiên. `<Brand>` là hãng của agent (`Claude`, `Codex`), không bao giờ là tên
   model (`Opus`).
 
@@ -79,8 +94,9 @@ việc, đúng thứ tự, không hỏi.
   hay tiền của người dùng · hai việc tranh nhau mà sổ không nói việc nào trước.
 
 ## Phép kiểm
-- Ở cuối câu trả lời đầu (không phải ngay sau bước 1: host đang chạy có thể ghi lại tiêu đề cũ), `zemory peers --fix --session
-  <id>` trả "already follows the rule"; không thì câu trả lời nêu tiêu đề cần đặt bằng Rename.
+- Ở cuối câu trả lời đầu (hook đặt tiêu đề ở tin nhắn đầu; tiêu đề trung gian xong ở tin nhắn kế tiếp), `zemory peers --fix --session
+  <id>` trả "already follows the rule" và `ListAgents` nêu phiên này bằng đúng tiêu đề; không thì phiên tự gõ `/rename <tiêu đề>`
+  (bước 1). Câu trả lời nhờ người dùng gõ `/rename` hay tự đặt tiêu đề trong danh sách phiên là đã bỏ bước 1.
 - Hook read-first chỉ cho lần ghi đầu tiên qua sau bước 2.
 - Khối báo ở bước 4 nói các câu trả lời cuối của phiên trước thêm gì vào khối bàn giao, hoặc không thêm gì; khối báo thiếu điều
   này là đã bỏ mục 2 của bước 3.

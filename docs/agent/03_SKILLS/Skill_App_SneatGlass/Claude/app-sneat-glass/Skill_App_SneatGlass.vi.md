@@ -1,5 +1,5 @@
 ---
-version: 112
+version: 114
 lang: vi
 ---
 
@@ -72,7 +72,7 @@ lang: vi
   dẫn ngăn bằng mũi tên của kit,** không bao giờ là "/" gõ tay ("cái path nên thành >"). [crumb-chevron]
 - **Cái đang chọn thì sáng, phần còn lại mang khung xám** (v42): mọi tab trong hàng có khung khi chưa chọn; tab đang chọn, kiểu xem đang
   chọn và công cụ đang bật được tô màu nhấn (chữ trắng), và một vệt sáng chạy qua cái vừa chọn,
-  một lần (FX: sheen; tắt theo hiệu ứng con trỏ và chế độ giảm chuyển động). [chosen-lit] **Hàng menu của trang đang mở giữ đúng kiểu chọn của mẫu** (v50): đứng trên viên kính trắng (màu glass-strong), chữ màu chữ thường,
+  một lần (FX: sheen; tắt theo hiệu ứng con trỏ và chế độ giảm chuyển động). [chosen-lit] (v113, Infrastructure 1/12) Phép kiểm chỉ so dòng menu đang chọn với một dòng khác khi cả hai đã đổi màu xong. **Hàng menu của trang đang mở giữ đúng kiểu chọn của mẫu** (v50): đứng trên viên kính trắng (màu glass-strong), chữ màu chữ thường,
   icon màu nhấn - không bao giờ tô màu nhấn như tab đang chọn. [menu-pill-glass]
 - Trang chỉ có một kiểu xem (mọi trang báo cáo) không hiện nút kiểu xem (nút mờ chỉ chiếm chỗ trên thanh); nút kiểu xem, khi có, có từ hai kiểu trở lên. Trang chưa có bộ lọc vẫn hiện nút lọc, ở trạng thái tắt.
   [toolbar] Nút đang bật thì làm đúng việc nó nói: dạng danh sách hiện dòng (một bảng, sắp được theo tiêu đề cột khi có ích -
@@ -173,7 +173,9 @@ lang: vi
   Đọc sau khi trang đã vẽ xong các bảng. Cửa sổ cao 500 px trở xuống là điện thoại (skill app-screens §2): trang cuộn, luật này
   và luật khung không cuộn bỏ qua nó (v104, người dùng 30/11). Từ v105 mọi luật nhận điện thoại theo độ rộng (crumbs, tay kéo
   cột, hộp thoại, thanh trên) đọc cả chiều cao, như khung 1.50.0 (Automation 30/11 ở P4). Thẻ trang có dòng của một bảng cao ít
-  nhất 40 px trên mọi cỡ (v105, Automation ở P1/P4: thẻ vẽ cao 0 px trên các dòng). [list-one-screen] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
+  nhất 40 px trên mọi cỡ (v105, Automation ở P1/P4: thẻ vẽ cao 0 px trên các dòng). Bảng trong panel bị hàng kéo cao (cạnh nó có
+  khối cao bằng: một chart, một cột panel) cuộn trong khung cao bằng hàng, có thể quá một màn hình: hàng giữ chiều cao, không
+  phải danh sách (v114). [list-one-screen] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
   không có danh sách để lọc: không đòi bộ lọc, và hộp lỗi đó là một khối khi đo lề đều (v108, Audit khi dữ liệu sập). [filter-set] [bar-works] [pad-even]
 - **Cả app co giãn theo cửa sổ từ một khuôn thiết kế** (v50): đã đăng nhập, trang vẽ trên 1920 x 1080 rồi zoom = min(rộng/1920, cao/1080), không quá 1, không dưới
   0,7, nên kéo cửa sổ không làm bố cục xô lệch; điện thoại (768 px trở xuống) không co. Mỗi người tắt được ở Cài đặt › Bố cục
