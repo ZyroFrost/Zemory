@@ -140,7 +140,7 @@ export function cmdPeers(args: string[]): void {
     console.log(
       bad.length || named.size
         ? `zemory peers --all: ${bad.length} of ${stored.length} stored session title(s) break the rule${bad.length ? " — `zemory peers --fix` shows the retitle plan" : ""}` +
-            `; ${named.size} live messaging name(s) break it (the person types /rename).`
+            `; ${named.size} live messaging name(s) break it (the prompt hook renames each at its next message, else the session types the /rename itself).`
         : `zemory peers --all: ✓ every titled session on disk follows the rule (${stored.length} sessions), and every live messaging name.`,
     );
     if ((bad.length || named.size) && args.includes("--check")) process.exitCode = 1;
@@ -168,8 +168,8 @@ export function cmdPeers(args: string[]): void {
     const unused = peers.filter((p) => !p.title).length;
     console.log(
       bad.length || badName.length
-        ? `zemory peers --check: ${bad.length} session title(s) break the rule (<Repo>_<Brand>_<d-m-yyyy>) — retitle the session in the session list (rename)` +
-            `; ${badName.length} messaging name(s) break it — the person types the /rename shown.`
+        ? `zemory peers --check: ${bad.length} session title(s) break the rule (<Repo>_<Brand>_<d-m-yyyy>) — the prompt hook retitles each at its next message, else the session types /rename itself (skill session-open, step 1)` +
+            `; ${badName.length} messaging name(s) break it — the prompt hook renames each at its next message, else the session types the /rename shown into its own input (skill session-open, step 1).`
         : `zemory peers --check: ✓ every titled live session follows the rule, its messaging name too (${unused} untitled = unused).`,
     );
     if (bad.length || badName.length) process.exitCode = 1;
@@ -198,6 +198,6 @@ export function cmdPeers(args: string[]): void {
     console.log("  unregistered = opened by another session, not in Claude Code's session list (nor in ListAgents) yet: send to its uds: address.");
   }
   if (peers.some((p) => p.problem || named.get(p))) {
-    console.log("  ⚠ = the title or the messaging name breaks the session-title rule (02_STRUCTURE/_Host/IDE); retitle it in the session list (rename).");
+    console.log("  ⚠ = the title or the messaging name breaks the session-title rule (02_STRUCTURE/_Host/IDE); the prompt hook fixes it at the session's next message, else the session types /rename itself (skill session-open, step 1).");
   }
 }

@@ -32,13 +32,13 @@ import { clearRepo, markBusy, markIdle } from "./session-live.js";
 import { kitBehind } from "../docs/kit-sync.js";
 import { repoKit } from "../docs/kit-apply.js";
 import { coreForCompaction, coreReinjectCap } from "../docs/rule-core.js";
-import { isFolderHarness, isRetired, listParts, promptGates, type PromptGate } from "../docs/store.js";
+import { isFolderHarness, isRetired, listParts, promptGates, STORE_DIR, type PromptGate } from "../docs/store.js";
 import { modelVerdicts } from "../training/prompt-gates/04_export.js";
 import { stopDecision } from "../docs/turn-evidence.js";
 import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs/auto-commit.js";
 import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
-import { hookTitle, titleOfTranscript, titleProblem } from "./send-guard.js";
+import { hookTitle, liveEntryOf, titleOfTranscript, titleProblem } from "./send-guard.js";
 import { MEMORY_GUARD_MATCHER } from "./memory-guard.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { RUNTIME } from "../util/runtime.js";
@@ -137,15 +137,27 @@ function sessionProjectDir(payload: any): string {
   return String(payload?.project_dir || "") || process.env.CLAUDE_PROJECT_DIR || (found ? toHostPath(found) : "") || cwd;
 }
 
-/** How many prompts the hook offers the host a session title before it leaves the session to the person (`/rename`). */
+/** How many prompts the hook offers the host a session title before the session types `/rename` itself. */
 export const AUTOTITLE_TRIES = 4;
+
+/**
+ * The command that makes a session type one line into its own input box (skill session-open, step 1: `type_line.ps1`
+ * attaches to the session's own claude.exe console). The repo's copy of the skill when it has one, else the store's.
+ */
+export function typeLineCommand(projectDir: string, pid: number | null, sessionId: string, line: string): string {
+  const parts = ["03_SKILLS", "Skill_Harness_SessionOpen", "scripts", "type_line.ps1"];
+  const inRepo = join(toLocalPath(projectDir), "docs", "agent", ...parts);
+  const script = existsSync(inRepo) ? join(projectDir, "docs", "agent", ...parts) : join(STORE_DIR, ...parts);
+  return `powershell -NoProfile -ExecutionPolicy Bypass -File "${script}" -ProcessId ${pid ?? "<pid>"} -SessionId ${sessionId} -Line '${line.replace(/'/g, "''")}' -Delay 20`;
+}
 
 /**
  * The title this prompt hands the host (`sessionTitle`), so the session follows the title rule, title and messaging name
  * both, without the person typing `/rename` (user 2/12: "rename tự làm dc mà"; how the host takes it: `hookTitle`).
- * At most AUTOTITLE_TRIES prompts per session, then one note for the agent to ask the person for `/rename`. Once the session
- * follows the rule the hook stays quiet for the rest of the session, so a title the person sets by hand is never fought.
- * A session whose transcript or start day cannot be read yet is tried again on the next prompt.
+ * At most AUTOTITLE_TRIES prompts per session; then one note: the session types `/rename` into its own input box itself,
+ * never asking the person (user 02/12 in SasinONE: "ko dc kiu user tự sửa nửa"). Once the session follows the rule the hook
+ * stays quiet for the rest of the session, so a title the person sets by hand is never fought. A session whose transcript
+ * or start day cannot be read yet is tried again on the next prompt.
  */
 export function autoTitle(payload: any, now = new Date()): { title?: string; note?: string } {
   const sid = String(payload?.session_id ?? "");
@@ -163,7 +175,8 @@ export function autoTitle(payload: any, now = new Date()): { title?: string; not
     mkdirSync(dirname(flag), { recursive: true });
     writeFileAtomic(flag, JSON.stringify(next));
   };
-  const { found, send, right } = hookTitle(sid, toLocalPath(transcript), sessionProjectDir(payload), st.last, now);
+  const projectDir = sessionProjectDir(payload);
+  const { found, send, right } = hookTitle(sid, toLocalPath(transcript), projectDir, st.last, now);
   if (!found || !right) return {};
   if (!send) {
     save({ ...st, done: true });
@@ -171,8 +184,13 @@ export function autoTitle(payload: any, now = new Date()): { title?: string; not
   }
   if (st.n >= AUTOTITLE_TRIES) {
     save({ ...st, done: true });
+    const pid = liveEntryOf(sid)?.pid || null;
     return {
-      note: `[zemory] ⚠ The host did not take the session title "${right}" in ${st.n} prompts — ask the person ONCE to type \`/rename ${right}\` (${SHELF.structure}/_Host/IDE).`,
+      note:
+        `[zemory] ⚠ The host did not take the session title "${right}" from the hook in ${st.n} prompts. Rename the session ` +
+        `yourself, never ask the person (Skill_Harness_SessionOpen step 1): at the end of this reply start as a BACKGROUND task ` +
+        `\`${typeLineCommand(projectDir, pid, sid, `/rename ${right}`)}\`, say in one line that the session renames itself in ` +
+        `about 20 s, and measure the name again when the task ends.`,
     };
   }
   save({ n: st.n + 1, last: send });
@@ -203,7 +221,11 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
     if (problem && once("title")) {
       let where = "02_RULES §Phạm vi project";
       try { if (isFolderHarness(harnessPathsAt(toLocalPath(projectDir)).agent)) where = `${SHELF.structure}/_Host/IDE`; } catch { /* keep the file-harness pointer */ }
-      out.push(`[zemory] ⚠ This session's title "${title}" breaks the session-title rule (${problem}) — ask the user ONCE to retitle it ${repo}_<Brand>_<d-m-yyyy> (${where}).`);
+      out.push(
+        `[zemory] ⚠ This session's title "${title}" breaks the session-title rule (${problem}) — retitle it ${repo}_<Brand>_<d-m-yyyy> ` +
+          `yourself, never ask the person: \`zemory peers --fix --session <id>\` names the title, and the session types ` +
+          `\`/rename <title>\` into its own input (Skill_Harness_SessionOpen step 1; ${where}).`,
+      );
     }
   }
   // A host event delivered as a "prompt" (a background task finishing, a system notice) is not the user speaking: its

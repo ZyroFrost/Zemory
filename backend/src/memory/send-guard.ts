@@ -240,16 +240,17 @@ export interface StoredSession {
  * repo carries it, neither as its messaging name (live) nor as its title. Measured 2/12 in Dashboard: a session opened 1/12
  * carried the name `Dashboard_Claude_27-11-2026`, the title of the 27/11 session, and `peers --check` stayed green because
  * it read titles only. Untitled sessions (unused) and unregistered ones (their name is the pipe address) are not judged.
- * The agent does not write the name itself: the prompt hook hands the host the right title (`hookTitle`), and the host
- * sets title and name together; `/rename` is what is left when the host does not take it.
+ * The prompt hook hands the host the right title (`hookTitle`), and the host sets title and name together; when the host
+ * does not take it, the session types `/rename` into its own input itself (skill session-open, step 1).
  */
 export function nameProblem(p: PeerSession, live: PeerSession[], stored: StoredSession[]): string | null {
   if (!p.title || !p.name || p.status === "unregistered") return null;
   const repo = p.repo.toLowerCase();
-  // the prompt hook hands the host the right title at the session's next message (`hookTitle`); `/rename` is the fallback
+  // The prompt hook hands the host the right title at the session's next message (`hookTitle`). Not taken ⇒ the session
+  // types `/rename` into its own input (skill session-open, step 1); the person is never asked (user 02/12, SasinONE).
   const fix = p.problem
-    ? "the prompt hook retitles it at its next message (title and name), else the person retitles it with /rename"
-    : `the prompt hook renames it at its next message, else the person types /rename ${p.title}`;
+    ? "the prompt hook retitles it at its next message (title and name), else the session types /rename <title> into its own input (skill session-open, step 1)"
+    : `the prompt hook renames it at its next message, else the session types /rename ${p.title} into its own input (skill session-open, step 1)`;
   const twin = live.find((o) => !sameSession(o, p) && o.repo.toLowerCase() === repo && o.name === p.name);
   if (twin) return `messaging name "${p.name}" is also the name of live session ${twin.sessionId.slice(0, 8)} — ${fix}`;
   const titled = stored.find((o) => !sameSession(o, p) && o.repo.toLowerCase() === repo && o.title === p.name);
@@ -258,8 +259,8 @@ export function nameProblem(p: PeerSession, live: PeerSession[], stored: StoredS
   return null;
 }
 
-/** The messaging name the host registered for a session (`sessions/<pid>.json`), or null when no entry names it. */
-export function liveNameOf(sessionId: string): string | null {
+/** The host's registry entry of a session (`sessions/<pid>.json`): its pid and messaging name, or null when none names it. */
+export function liveEntryOf(sessionId: string): { pid: number; name: string } | null {
   const sdir = join(claudeHome(), "sessions");
   let files: string[] = [];
   try {
@@ -269,13 +270,20 @@ export function liveNameOf(sessionId: string): string | null {
   }
   for (const f of files) {
     try {
-      const j = JSON.parse(readFileSync(join(sdir, f), "utf8")) as { sessionId?: unknown; name?: unknown };
-      if (j.sessionId === sessionId && typeof j.name === "string" && j.name) return j.name;
+      const j = JSON.parse(readFileSync(join(sdir, f), "utf8")) as { pid?: unknown; sessionId?: unknown; name?: unknown };
+      if (j.sessionId === sessionId && typeof j.name === "string" && j.name) {
+        return { pid: Number(j.pid ?? basename(f, ".json")) || 0, name: j.name };
+      }
     } catch {
       // an entry the host is rewriting right now is skipped
     }
   }
   return null;
+}
+
+/** The messaging name the host registered for a session, or null when no entry names it. */
+export function liveNameOf(sessionId: string): string | null {
+  return liveEntryOf(sessionId)?.name ?? null;
 }
 
 /** The mark an interim title carries right before its date (`interimTitle`). */
@@ -832,7 +840,7 @@ export function judgeSendTarget(to: unknown, peers: PeerSession[] = listPeers())
     `BLOCKED (send guard): ${why} (02_RULES §Phạm vi project, user ruling 2026-10-07).\n` +
     (right
       ? `Send to \`${right.name}\` instead — that is "${right.title}", the newest titled session of ${right.repo}.`
-      : `${target.repo} has NO session with a standard title ⇒ do NOT send; ask the user to title the session at work (\`<Repo>_<Brand>_<d-m-yyyy>\`).`) +
+      : `${target.repo} has NO session with a standard title ⇒ do NOT send yet: a session titles itself at its next message (the prompt hook), so send once \`zemory peers\` marks one (\`<Repo>_<Brand>_<d-m-yyyy>\`).`) +
     "\nEvery repo's sessions: `zemory peers`. Replying to a message you received? Use its `from` address (`uds:…`) — that always passes."
   );
 }
