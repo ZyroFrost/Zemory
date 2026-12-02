@@ -1,5 +1,5 @@
 ---
-version: 46
+version: 47
 lang: vi
 ---
 
@@ -167,7 +167,9 @@ lang: vi
 - **Đáy cột của các chart cùng hàng nằm trên một đường** (cùng chỗ cho nhãn trục). [rp-baseline]
 
 - **Board không để ô trống** (v13): chart ngắn chồng một cột cạnh chart cao, danh sách dài (Top 10) đứng nửa hàng và
-  cao bằng hai ô; mọi cột của một hàng chạm tới đáy hàng. [rp-no-hole]
+  cao bằng hai ô; mọi cột của một hàng chạm tới đáy hàng. (v47) Áp ở mọi trang: một hàng là mọi nhóm visual đứng cạnh nhau,
+  dù markup nào xếp chúng (cả trang dựng theo report), và panel bị hàng kéo cao thì nội dung lấp tới đáy - dòng, vùng vẽ và
+  chú giải chạm đáy panel. [rp-no-hole]
 - **Chart lấp tới đáy panel** (v16): panel bị kéo cao theo ô cao hơn cùng hàng (một bảng) thì vùng vẽ giãn theo - cột đứng trên
   đáy panel, đường trải hết chiều cao; chiều cao riêng của vùng vẽ là sàn, không phải cỡ cố định. [rp-plot-fills]
 - **Thanh xếp hạng chừa chỗ cho tên** (v13): cột tên 30 tới 40 % bề ngang thanh, tối đa hai dòng (tên đủ ở tooltip), không

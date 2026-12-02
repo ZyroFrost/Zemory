@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -21,11 +21,19 @@ việc, đúng thứ tự, không hỏi.
 - Host đang chạy có thể ghi tiêu đề cũ đè lên tiêu đề mới: Claude Code giữ tiêu đề nó đã nạp (tiêu đề `/clear` mang sang) và ghi
   lại tiêu đề đó, nên tiêu đề đặt bằng `--apply` lật về cũ ngay trong lượt (đo 01/12: một bản ghi tiêu đề mới, rồi 48 bản ghi tiêu
   đề cũ). Vì vậy đo lại tiêu đề ở cuối câu trả lời đầu, bằng đúng lệnh đó không có `--apply`; không bao giờ báo "đã đặt tên" trước
-  lần đo này. Tiêu đề về lại tên cũ ⇒ báo người dùng một lần, trong một dòng, đúng tiêu đề cần đặt ở danh sách phiên của host
-  (Rename): đổi tên ở đó thì host đổi luôn tiêu đề nó đang giữ.
-- Đọc cả tên nhắn tin (`ListAgents` nêu tên phiên này ở dòng đầu; `zemory peers` hiện nó cạnh tiêu đề). Nó khác tiêu đề, hoặc
-  một phiên khác của repo đang mang nó ⇒ báo người dùng một lần, trong một dòng, đúng lệnh `/rename <tiêu đề>` cần gõ; agent
-  không đổi được tên này.
+  lần đo này. Tiêu đề về lại tên cũ ⇒ agent tự đổi tên phiên (mục dưới): `/rename` đổi luôn tiêu đề host đang giữ.
+- Đọc cả tên nhắn tin (`ListAgents` nêu tên phiên này ở dòng đầu; `zemory peers` hiện nó cạnh tiêu đề). Nó khác tiêu đề, một
+  phiên khác của repo đang mang nó, hoặc tiêu đề lật về cũ ⇒ agent tự đổi tên phiên, không bao giờ nhờ người dùng (user 02/12:
+  "ko dc kiu user tự sửa nửa"): nó gõ `/rename <tiêu đề>` vào chính ô nhập của nó bằng `scripts/type_line.ps1` của skill này
+  (Claude Code trên Windows), chạy NGẦM ở cuối câu trả lời:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1
+  -ProcessId <pid> -SessionId <id> -Line '/rename <tiêu đề>' -Delay 20`, `<pid>` = file `~/.claude/sessions/<pid>.json` có
+  `sessionId` của phiên này. Script từ chối pid không phải `claude.exe` của phiên này, gắn vào console của nó và ghi phím vào bộ
+  đệm nhập - không bao giờ vào cửa sổ đang ở trước. Chờ để câu trả lời kết thúc trước, phím rơi vào ô trống lúc phiên rảnh: gõ
+  lúc ô đang có chữ thì phím nối vào chữ đó (đo 02/12: người dùng đã gõ sẵn lệnh, tên thành
+  `<tiêu đề>/rename <tiêu đề>`; gõ lại vào ô trống thì `ListAgents`, `~/.claude/sessions/<pid>.json` và `zemory peers` đều ra
+  đúng tiêu đề). Câu trả lời kết thúc bằng một dòng báo phiên tự đổi tên sau khoảng 20 giây để người dùng đừng gõ vào lúc đó;
+  task chạy xong thì đo lại.
 - Một phiên host chuyển sang mã mới (transcript trước kết thúc bằng `continued-in` trỏ tới phiên này) giữ tiêu đề theo ngày mở
   đầu tiên. `--fix` đề xuất ngày của mã mới là sai: đặt tiêu đề của ngày đầu.
 - Luật tiêu đề: `_Host/IDE` § Phiên và nhắn liên phiên. `<Brand>` là hãng của agent (`Claude`, `Codex`), không bao giờ là tên
@@ -85,7 +93,8 @@ việc, đúng thứ tự, không hỏi.
 
 ## Phép kiểm
 - Ở cuối câu trả lời đầu (không phải ngay sau bước 1: host đang chạy có thể ghi lại tiêu đề cũ), `zemory peers --fix --session
-  <id>` trả "already follows the rule"; không thì câu trả lời nêu tiêu đề cần đặt bằng Rename.
+  <id>` trả "already follows the rule" và `ListAgents` nêu phiên này bằng đúng tiêu đề; không thì phiên tự gõ `/rename <tiêu đề>`
+  (bước 1). Câu trả lời nhờ người dùng gõ `/rename` hay tự đặt tiêu đề trong danh sách phiên là đã bỏ bước 1.
 - Hook read-first chỉ cho lần ghi đầu tiên qua sau bước 2.
 - Khối báo ở bước 4 nói các câu trả lời cuối của phiên trước thêm gì vào khối bàn giao, hoặc không thêm gì; khối báo thiếu điều
   này là đã bỏ mục 2 của bước 3.

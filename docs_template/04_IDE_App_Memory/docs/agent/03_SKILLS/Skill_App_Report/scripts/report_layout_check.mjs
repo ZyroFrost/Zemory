@@ -604,20 +604,50 @@ export const RULES = [
     return true;`),
 
   // F. Tabs, page names, titles (§6)
-  rule('rp-no-hole', 'a board leaves no hole: every column of a row of visuals reaches the foot of the row (short charts stack beside a tall one) (v13, the user 09/11)', `
+  rule('rp-no-hole', 'a board leaves no hole, on every page: every column of a row of visuals reaches the foot of the row (short charts stack beside a tall one), and a table the row stretches fills its panel with its rows - rows are found by where the visuals stand, whatever markup lays them out (v13, the user 09/11; v47, the user 02/12)', `
     if ((innerWidth < 768 || innerHeight <= 500)) return true;
-    for (const row of document.querySelectorAll('[data-rp-page] .row')) {
-      const cols = [...row.children].filter(c => c.getClientRects().length && c.querySelector('[data-rp-visual]:not([data-rp-visual=cards])') && !c.matches('[data-rp-visual=cards]'));
+    const page = document.querySelector('[data-rp-page]');
+    if (!page) return true;
+    const holds = c => c.getClientRects().length && box(c).height > 0 && !c.matches('[data-rp-visual=cards]') && (c.matches('[data-rp-visual]') || c.querySelector('[data-rp-visual]:not([data-rp-visual=cards])'));
+    // (v47) every element holding visuals side by side is a row - a grid .row, a flex row of a page laid out from a report, a
+    // column of stacked panels inside it - found from the visuals up, never by a class name (MKT_01 Overview 02/12: rows of
+    // another markup were never measured, two columns of staggered panels left 47 px under the shorter one)
+    const rows = new Set();
+    for (const v of vis()) for (let e = v.parentElement; e && e !== page.parentElement; e = e.parentElement) rows.add(e);
+    const lineCols = [];
+    for (const row of rows) {
       const lines = new Map();
-      for (const c of cols) { const k = Math.round(box(c).top / 8); (lines.get(k) || lines.set(k, []).get(k)).push(c); }
-      for (const line of lines.values()) {
-        if (line.length < 2) continue;
-        const foot = Math.max(...line.map(c => box(c).bottom));
-        for (const c of line) {
-          const last = [...c.querySelectorAll('[data-rp-visual]')].filter(v => v.getClientRects().length).pop() || c;
-          if (foot - box(last).bottom > 24) return 'a hole of ' + Math.round(foot - box(last).bottom) + ' px under ' + name(last);
-        }
+      for (const c of [...row.children].filter(holds)) { const k = Math.round(box(c).top / 8); (lines.get(k) || lines.set(k, []).get(k)).push(c); }
+      for (const line of lines.values()) if (line.length > 1 && new Set(line.map(c => Math.round(box(c).left))).size > 1) lineCols.push(line);
+    }
+    const lastOf = c => { const vs = c.matches('[data-rp-visual]') ? [c] : [...c.querySelectorAll('[data-rp-visual]')].filter(v => v.getClientRects().length); return vs.sort((a, b) => box(b).bottom - box(a).bottom)[0] || c; };
+    for (const line of lineCols) {
+      const foot = Math.max(...line.map(c => box(c).bottom));
+      for (const c of line) {
+        const last = lastOf(c);
+        if (foot - box(last).bottom > 24) return 'a hole of ' + Math.round(foot - box(last).bottom) + ' px under ' + name(last);
       }
+    }
+    // (v47) a table its row stretches fills its panel: its rows reach the panel's foot (or scroll inside it) - a table kept its rows to
+    // the top of a panel twice its height (MKT_01 Overview: ten store rows in a panel stretched to three rows of pies)
+    const inLine = new Set(lineCols.flat().map(lastOf));
+    for (const v of inLine) {
+      if (!v.matches('[data-rp-visual=table]')) continue;   // a chart a row stretches grows its plot: rp-plot-fills
+      const vb = box(v), pad = parseFloat(getComputedStyle(v).paddingBottom) || 0;
+      let low = vb.top;
+      for (const e of v.querySelectorAll('*')) {
+        // the leaves of the panel: a row cell, a bar, a label, a drawing (svg, canvas, img) - never a box that only holds others
+        if (e.closest('svg') !== e && e.closest('svg')) continue;
+        if (!e.getClientRects().length) continue;
+        const b = box(e);
+        const paints = () => { const c = getComputedStyle(e).backgroundColor.match(/[\\d.]+/g) || []; return c.length === 4 ? Number(c[3]) > 0 : c.length === 3; };
+        if (e.children.length && !e.matches('svg, canvas, img, [data-rp-mark]') && !(paints() && b.height < .9 * vb.height)) continue;
+        // what a scroll box of the panel hides is not content on screen: rows past a table's frame end at the frame's foot
+        let foot = vb.bottom;
+        for (let a = e.parentElement; a && a !== v; a = a.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(a).overflowY)) foot = Math.min(foot, box(a).bottom);
+        if (b.height > 0 && b.top < foot) low = Math.max(low, Math.min(b.bottom, foot));
+      }
+      if (vb.bottom - pad - low > 32) return 'a panel stretched ' + Math.round(vb.bottom - pad - low) + ' px below its content: ' + name(v);
     }
     return true;`),
   rule('rp-rank-name', 'a ranking bar gives its names 30 to 40 % of its width, on two lines at most (v13, the user 09/11)', `

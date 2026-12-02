@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 6
+version: 7
 type: process
 checked: [Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v6 #a03a471a2903
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v7 #c965d0e6e465
 ---
 
 # session-open — opening a session and getting back to work
@@ -28,11 +28,20 @@ step before the task, in this order, without asking.
 - A running host can write its old title back over the new one: Claude Code keeps the title it loaded (the one `/clear`
   carried over) and appends it again, so a title set by `--apply` flips back within the turn (measured 01/12: one record
   of the new title, then 48 of the old). So the title is measured again at the end of the first reply, with the same
-  command without `--apply`; "titled" is never reported before that measure. Back to the old title ⇒ tell the person once,
-  in one line, the exact title to set in the host's session list (Rename): a rename there changes the title the host holds.
+  command without `--apply`; "titled" is never reported before that measure. Back to the old title ⇒ the agent renames the
+  session itself (next item): `/rename` changes the title the host holds.
 - The messaging name is read too (`ListAgents` names this session on its first line; `zemory peers` shows it beside the
-  title). It differs from the title, or another session of the repo has it ⇒ tell the person once, in one line, the exact
-  `/rename <title>` to type; the agent cannot change it.
+  title). It differs from the title, another session of the repo has it, or the title flipped back ⇒ the agent renames the
+  session itself, never the person (user 02/12: "ko dc kiu user tự sửa nửa"): it types `/rename <title>` into its own input
+  box with this skill's `scripts/type_line.ps1` (Claude Code on Windows), started as a BACKGROUND task at the end of the reply:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1
+  -ProcessId <pid> -SessionId <id> -Line '/rename <title>' -Delay 20`, `<pid>` = the `~/.claude/sessions/<pid>.json` whose
+  `sessionId` is this session's. The script refuses a pid that is not this session's `claude.exe`, attaches to that console
+  and writes the keys into its input buffer - never the foreground window. The delay lets the reply end first, so the line
+  lands in an empty box at the idle prompt: keys typed while text sits in the box join it (measured 02/12: the
+  person had typed the command already and the name became `<title>/rename <title>`; typed again into the empty box,
+  `ListAgents`, `~/.claude/sessions/<pid>.json` and `zemory peers` all named the title). The reply ends with one line saying
+  the session renames itself in about 20 s, so the person does not type into it meanwhile; on the task's end, measure again.
 - A session the host moved to a new id (the previous transcript ends with `continued-in` pointing at this one) keeps the
   title of the day the session first opened. `--fix` proposing the day of the new id is wrong: set the first day's title.
 - The title rule: `_Host/IDE` § Sessions and messages between sessions. `<Brand>` is the maker of the agent (`Claude`,
@@ -94,7 +103,9 @@ step before the task, in this order, without asking.
 
 ## Check
 - At the end of the first reply (not right after step 1: a running host can write the old title back),
-  `zemory peers --fix --session <id>` answers "already follows the rule"; otherwise the reply names the title to set by Rename.
+  `zemory peers --fix --session <id>` answers "already follows the rule" and `ListAgents` names this session by its title;
+  otherwise the session types `/rename <title>` itself (step 1). A reply that asks the person to type `/rename` or to set the
+  title in the session list skipped step 1.
 - The read-first hook lets the first write through only after step 2.
 - The step 4 report says what the previous session's last replies added to the handover block, or that they added nothing; a
   report without it skipped step 3 item 2.

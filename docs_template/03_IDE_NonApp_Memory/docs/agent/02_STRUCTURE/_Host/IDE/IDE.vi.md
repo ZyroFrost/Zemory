@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -54,8 +54,9 @@ lang: vi
   phiên (dòng `custom-title` cuối cùng trong transcript của phiên). Nhắn phiên mà bảng phiên đánh dấu; trả lời thì gửi về đúng địa
   chỉ `from` của tin đã nhận.
 - Cả hai tên theo luật tiêu đề, và hai phiên của một repo không trùng tên nhắn tin. Một phiên có thể mở ra đã mang tên nhắn tin
-  của một phiên cũ (host lấy tên của phiên nó được mở từ): khi đó tiêu đề đã sửa mà tên nhắn tin vẫn trỏ về phiên cũ. Agent
-  không đổi được tên nhắn tin; nó báo người dùng một lần, trong một dòng, đúng lệnh `/rename <tiêu đề>` cần gõ.
+  của một phiên cũ (host lấy tên của phiên nó được mở từ): khi đó tiêu đề đã sửa mà tên nhắn tin vẫn trỏ về phiên cũ. Agent tự
+  đổi tên phiên, không nhờ người dùng: nó gõ `/rename <tiêu đề>` vào chính ô nhập của nó (skill session-open, bước 1; user 02/12
+  "ko dc kiu user tự sửa nửa").
 - Một phiên host chuyển sang mã mới (transcript cũ kết thúc bằng dòng `continued-in`) vẫn là phiên đó: giữ tiêu đề theo ngày
   mở đầu tiên, không lấy ngày của mã mới.
 
