@@ -618,13 +618,20 @@ export const RULES = [
     for (const row of rows) {
       const lines = new Map();
       for (const c of [...row.children].filter(holds)) { const k = Math.round(box(c).top / 8); (lines.get(k) || lines.set(k, []).get(k)).push(c); }
-      for (const line of lines.values()) if (line.length > 1 && new Set(line.map(c => Math.round(box(c).left))).size > 1) lineCols.push(line);
+      for (const line of lines.values()) if (line.length > 1 && new Set(line.map(c => Math.round(box(c).left))).size > 1) { line.row = row; lineCols.push(line); }
     }
     const lastOf = c => { const vs = c.matches('[data-rp-visual]') ? [c] : [...c.querySelectorAll('[data-rp-visual]')].filter(v => v.getClientRects().length); return vs.sort((a, b) => box(b).bottom - box(a).bottom)[0] || c; };
+    // (v49) a column goes on below its first panel: a sibling of the row under it, across the same width, starting before the line's
+    // foot, is the same column (a grid of two panels stacked beside one twice as tall: IC_02 Errors 02/12 read 371 px of hole that
+    // was the panel under it)
+    const colLast = (line, c, foot) => { const cb = box(c); let last = lastOf(c);
+      for (const s of [...line.row.children].filter(holds)) { const sb = box(s);
+        if (s !== c && sb.top > cb.top + 4 && sb.top < foot && sb.left < cb.right - 4 && sb.right > cb.left + 4) { const l = lastOf(s); if (box(l).bottom > box(last).bottom) last = l; } }
+      return last; };
     for (const line of lineCols) {
       const foot = Math.max(...line.map(c => box(c).bottom));
       for (const c of line) {
-        const last = lastOf(c);
+        const last = colLast(line, c, foot);
         if (foot - box(last).bottom > 24) return 'a hole of ' + Math.round(foot - box(last).bottom) + ' px under ' + name(last);
       }
     }
