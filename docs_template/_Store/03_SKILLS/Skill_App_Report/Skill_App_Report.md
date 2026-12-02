@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 47
+version: 48
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
@@ -194,8 +194,9 @@ description: The report pages of an app - what a page of figures, charts and tab
 
 - **A board leaves no hole** (v13): short charts stack in one column beside a tall one, a long list (Top 10) stands
   half a row and two blocks tall; every column of a row reaches the row's foot. (v47) It holds on every page: a row is any
-  set of visuals standing side by side, whatever markup lays them out (a page laid out from a report too), and a panel the
-  row stretches is filled by its content - its rows, plot and legend reach its foot. [rp-no-hole]
+  set of visuals standing side by side, whatever markup lays them out (a page laid out from a report too), and a table the
+  row stretches fills its panel with its rows, or scrolls in a box that does (v48; a chart grows its plot, rp-plot-fills; the
+  panel's own padding is not empty room). [rp-no-hole]
 - **A chart fills its panel to the bottom** (v16): a panel stretched by a taller neighbour of its row (a table) grows its plot -
   the columns stand on the panel's foot, a line spreads over the height; the plot's own height is its floor, never its size.
   [rp-plot-fills]
