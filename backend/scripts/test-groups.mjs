@@ -27,6 +27,8 @@ export const HEAVY = [
  */
 export const LIGHT_DESPITE_MATCH = {
   "audit-fixes.test.mjs": 129,
+  // Measured with gate-cage 2026-12-02: buildCodeGraph over small SQL repos, never enrichGraphSymbols - no tree-sitter.
+  "graph-sql.test.mjs": 58,
   // Đo bằng gate-cage 2026-09-02: chỉ import API `graphFitness`/`isEntryClassFile` rồi chấm trên
   // graph GIẢ dựng bằng tay — không gọi `buildCodeGraph` nên không nạp grammar tree-sitter.
   "fitness-entry-class.test.mjs": 47,
