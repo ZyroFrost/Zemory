@@ -155,7 +155,7 @@ export function typeLineCommand(projectDir: string, pid: number | null, sessionI
  * The title this prompt hands the host (`sessionTitle`), so the session follows the title rule, title and messaging name
  * both, without the person typing `/rename` (user 2/12: "rename tự làm dc mà"; how the host takes it: `hookTitle`).
  * At most AUTOTITLE_TRIES prompts per session; then one note: the session types `/rename` into its own input box itself,
- * never asking the person (user 02/12 in SasinONE: "ko dc kiu user tự sửa nửa"). Once the session follows the rule the hook
+ * never asking the person (user 02/12, said in another repo's session: "ko dc kiu user tự sửa nửa"). Once the session follows the rule the hook
  * stays quiet for the rest of the session, so a title the person sets by hand is never fought. A session whose transcript
  * or start day cannot be read yet is tried again on the next prompt.
  */

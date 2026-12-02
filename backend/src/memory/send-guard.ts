@@ -247,7 +247,7 @@ export function nameProblem(p: PeerSession, live: PeerSession[], stored: StoredS
   if (!p.title || !p.name || p.status === "unregistered") return null;
   const repo = p.repo.toLowerCase();
   // The prompt hook hands the host the right title at the session's next message (`hookTitle`). Not taken ⇒ the session
-  // types `/rename` into its own input (skill session-open, step 1); the person is never asked (user 02/12, SasinONE).
+  // types `/rename` into its own input (skill session-open, step 1); the person is never asked (user 02/12).
   const fix = p.problem
     ? "the prompt hook retitles it at its next message (title and name), else the session types /rename <title> into its own input (skill session-open, step 1)"
     : `the prompt hook renames it at its next message, else the session types /rename ${p.title} into its own input (skill session-open, step 1)`;
@@ -317,7 +317,7 @@ export function hookTitle(
   lastSent: string | null = null,
   now = new Date(),
 ): { found: boolean; send: string | null; right: string | null } {
-  const repo = folderName(projectDir);
+  const repo = repoNameOf(projectDir);
   const dir = basename(dirname(transcript));
   // The transcript sits in the folder the host made for this project; else the repo is not known for sure, and no title
   // beats a wrong one (a session standing in its scratch folder was once judged as the repo `scratchpad`, 2026-10-17).
@@ -364,6 +364,13 @@ export function folderName(p: string): string {
   return p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
 }
 
+/** The repo a session folder names, or "" for a drive root: a session opened at `D:\` was planned the title
+ *  `d:_Claude_Refactor_Folder_Claude_14-10-2026` (2/12) — a drive is no repo. */
+export function repoNameOf(p: string): string {
+  const name = folderName(p);
+  return /^[A-Za-z]:$/.test(name) ? "" : name;
+}
+
 /** `dirs`: only these project folders (Claude Code's encoded names, any case); omitted = every folder. */
 export function listStoredSessions(roots: string[] = [], dirs?: string[]): StoredSession[] {
   const home = claudeHome();
@@ -392,7 +399,7 @@ export function listStoredSessions(roots: string[] = [], dirs?: string[]): Store
     const cwd = cache[file]?.cwd ?? null;
     // No root and no cwd ⇒ the repo is UNKNOWN (""). Never fall back to the encoded folder name: a retitle built on it
     // wrote `D--w-Dept_FIN_Claude_Dept_FIN_1-9-2026` in the first test run — suggestTitle refuses an empty repo.
-    const repo = byDir.get(d.toLowerCase()) ?? (cwd ? folderName(cwd) : "");
+    const repo = byDir.get(d.toLowerCase()) ?? (cwd ? repoNameOf(cwd) : "");
     out.push({
       sessionId,
       file,
