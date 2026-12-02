@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 47
+version: 48
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v47 #da1778cf9101
+from: _Store/03_SKILLS/Skill_App_Report @v48 #091e9d8724a6
 ---
 
 # app-report — the report pages of an app
@@ -195,8 +195,9 @@ from: _Store/03_SKILLS/Skill_App_Report @v47 #da1778cf9101
 
 - **A board leaves no hole** (v13): short charts stack in one column beside a tall one, a long list (Top 10) stands
   half a row and two blocks tall; every column of a row reaches the row's foot. (v47) It holds on every page: a row is any
-  set of visuals standing side by side, whatever markup lays them out (a page laid out from a report too), and a panel the
-  row stretches is filled by its content - its rows, plot and legend reach its foot. [rp-no-hole]
+  set of visuals standing side by side, whatever markup lays them out (a page laid out from a report too), and a table the
+  row stretches fills its panel with its rows, or scrolls in a box that does (v48; a chart grows its plot, rp-plot-fills; the
+  panel's own padding is not empty room). [rp-no-hole]
 - **A chart fills its panel to the bottom** (v16): a panel stretched by a taller neighbour of its row (a table) grows its plot -
   the columns stand on the panel's foot, a line spreads over the height; the plot's own height is its floor, never its size.
   [rp-plot-fills]
