@@ -38,7 +38,7 @@ import { stopDecision } from "../docs/turn-evidence.js";
 import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs/auto-commit.js";
 import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
-import { titleOfTranscript, titleProblem } from "./send-guard.js";
+import { hookTitle, titleOfTranscript, titleProblem } from "./send-guard.js";
 import { MEMORY_GUARD_MATCHER } from "./memory-guard.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { RUNTIME } from "../util/runtime.js";
@@ -124,7 +124,62 @@ function warnedFlagPath(sessionId: string): string {
  *   · closing a session (02 §Chốt phiên): the prompt says "chốt phiên / note lại / ghi sổ …" ⇒ the session-close steps.
  *   · auditing the ledger (02 §Hành xử): the prompt asks "còn gì / soát sổ / check todo …" ⇒ measure all three sources.
  */
-export function ruleReminders(payload: any, verdicts?: Map<string, boolean>): string {
+/**
+ * The session's project, not the folder it happens to stand in: a session that cd'd into its scratch folder was told its
+ * title broke the rule because the "repo" was `scratchpad` (2026-10-17). The host names the project in CLAUDE_PROJECT_DIR;
+ * without it, the project root above cwd. In the container the daemon has no CLAUDE_PROJECT_DIR of its own: the host relay
+ * sends it as `project_dir` (a session in a case folder was told to retitle after the case, 2026-10-25). The host path
+ * keeps the repo's name; the harness is read through its container path.
+ */
+function sessionProjectDir(payload: any): string {
+  const cwd = String(payload?.cwd ?? "");
+  const found = cwd ? findProjectRoot(toLocalPath(cwd)) : null;
+  return String(payload?.project_dir || "") || process.env.CLAUDE_PROJECT_DIR || (found ? toHostPath(found) : "") || cwd;
+}
+
+/** How many prompts the hook offers the host a session title before it leaves the session to the person (`/rename`). */
+export const AUTOTITLE_TRIES = 4;
+
+/**
+ * The title this prompt hands the host (`sessionTitle`), so the session follows the title rule, title and messaging name
+ * both, without the person typing `/rename` (user 2/12: "rename tự làm dc mà"; how the host takes it: `hookTitle`).
+ * At most AUTOTITLE_TRIES prompts per session, then one note for the agent to ask the person for `/rename`. Once the session
+ * follows the rule the hook stays quiet for the rest of the session, so a title the person sets by hand is never fought.
+ * A session whose transcript or start day cannot be read yet is tried again on the next prompt.
+ */
+export function autoTitle(payload: any, now = new Date()): { title?: string; note?: string } {
+  const sid = String(payload?.session_id ?? "");
+  const transcript = String(payload?.transcript_path ?? payload?.transcriptPath ?? "");
+  if (!sid || !transcript || !payload?.cwd) return {};
+  const flag = join(currentMemoryDir(), "context-guard", `${sid.replace(/[^\w.-]/g, "_")}.autotitle`);
+  let st: { n: number; last: string | null; done?: boolean } = { n: 0, last: null };
+  try {
+    st = { ...st, ...(JSON.parse(readFileSync(flag, "utf8")) as Partial<typeof st>) };
+  } catch {
+    // the session's first prompt
+  }
+  if (st.done) return {};
+  const save = (next: typeof st): void => {
+    mkdirSync(dirname(flag), { recursive: true });
+    writeFileAtomic(flag, JSON.stringify(next));
+  };
+  const { found, send, right } = hookTitle(sid, toLocalPath(transcript), sessionProjectDir(payload), st.last, now);
+  if (!found || !right) return {};
+  if (!send) {
+    save({ ...st, done: true });
+    return {};
+  }
+  if (st.n >= AUTOTITLE_TRIES) {
+    save({ ...st, done: true });
+    return {
+      note: `[zemory] ⚠ The host did not take the session title "${right}" in ${st.n} prompts — ask the person ONCE to type \`/rename ${right}\` (${SHELF.structure}/_Host/IDE).`,
+    };
+  }
+  save({ n: st.n + 1, last: send });
+  return { title: send };
+}
+
+export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opts: { titling?: boolean } = {}): string {
   const sidRaw = String(payload?.session_id ?? payload?.transcript_path ?? "");
   if (!sidRaw) return "";
   const flagOf = (kind: string): string => join(currentMemoryDir(), "context-guard", `${sidRaw.replace(/[^\w.-]/g, "_")}.${kind}`);
@@ -139,15 +194,10 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>): st
   const prompt = String(payload?.prompt ?? "");
   const cwd = String(payload?.cwd ?? "");
   const transcript = String(payload?.transcript_path ?? payload?.transcriptPath ?? "");
-  if (transcript && cwd) {
+  // the hook is retitling the session this prompt (`autoTitle`): no reminder to ask the person for it
+  if (transcript && cwd && !opts.titling) {
     const title = titleOfTranscript(transcript);
-    // The session's project, not the folder it happens to stand in: a session that cd'd into its scratch folder was
-    // told its title broke the rule because the "repo" was `scratchpad` (2026-10-17). The host names the project in
-    // CLAUDE_PROJECT_DIR; without it, the project root above cwd. In the container the daemon has no CLAUDE_PROJECT_DIR of
-    // its own: the host relay sends it as `project_dir` (a session in a case folder was told to retitle after the case,
-    // 2026-10-25). The host path keeps the repo's name; the harness is read through its container path.
-    const found = findProjectRoot(toLocalPath(cwd));
-    const projectDir = String(payload?.project_dir || "") || process.env.CLAUDE_PROJECT_DIR || (found ? toHostPath(found) : "") || cwd;
+    const projectDir = sessionProjectDir(payload);
     const repo = projectDir.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
     const problem = title ? titleProblem(title, repo, null) : null;
     if (problem && once("title")) {
@@ -582,10 +632,24 @@ export function handleHook(event: HookEventName, payload: any): string {
       } catch {
         /* fail-open — lời nhắc không bao giờ được chặn prompt */
       }
+      // The session's title and messaging name, set by the host from the title this hook hands it (`autoTitle`). With a
+      // title to hand over, every exit below answers in JSON (`sessionTitle`, the notes as `additionalContext`); without
+      // one it stays plain text, as before.
+      let titled: { title?: string; note?: string } = {};
+      try {
+        titled = autoTitle(payload);
+        if (titled.note) updNote = updNote ? `${updNote}\n${titled.note}` : titled.note;
+      } catch {
+        /* fail-open */
+      }
+      const answer = (text: string): string =>
+        titled.title
+          ? JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", ...(text ? { additionalContext: text } : {}), sessionTitle: titled.title } })
+          : text;
       // RULE REMINDERS (rule audit 2026-10-07, class C — rules a machine can only REMIND of). Each fires AT MOST ONCE per
       // session (a flag per kind), so this hook stays quiet: 0 characters on every other prompt.
       try {
-        const extra = ruleReminders(payload);
+        const extra = ruleReminders(payload, undefined, { titling: Boolean(titled.title) });
         if (extra) updNote = updNote ? `${updNote}\n${extra}` : extra;
       } catch {
         /* fail-open */
@@ -597,13 +661,13 @@ export function handleHook(event: HookEventName, payload: any): string {
         /* fail-open */
       }
       const path: string | undefined = payload?.transcript_path ?? payload?.transcriptPath;
-      if (!path) return updNote;
+      if (!path) return answer(updNote);
       const usage = readContextUsage(path);
-      // Mọi lối ra dưới ngưỡng phải mang theo updNote — nuốt nó ở đây là lời nhắc update
-      // không bao giờ tới được ca thường gặp nhất (phiên mới, context còn thấp).
-      if (!usage || usage.percent === null || usage.percent < warnAtPercent()) return updNote;
+      // Every exit below the threshold carries updNote: dropping it here meant the update reminder never reached the most
+      // common case (a new session, low context).
+      if (!usage || usage.percent === null || usage.percent < warnAtPercent()) return answer(updNote);
       const sid: string = String(payload?.session_id ?? path);
-      if (alreadyWarned(sid, path)) return updNote; // một lần mỗi CHU KỲ ĐẦY, không lặp mỗi prompt
+      if (alreadyWarned(sid, path)) return answer(updNote); // once per fill cycle, never on every prompt
       const saved = ingestCurrent(payload); // chạm ngưỡng ⇒ chốt sổ NGAY, không đợi nhịp nền
       markWarned(sid);
       const pct = Math.round(usage.percent);
@@ -613,7 +677,7 @@ export function handleHook(event: HookEventName, payload: any): string {
       const ctxNote =
         `[zemory] ⚠ Context ~${pct}% (${usage.tokens.toLocaleString("en-US")} token). ${savedNote} ` +
         "Nên chốt việc đang dở / ghi sổ trước khi bị nén; sau khi nén hãy gọi `memory_context` để dựng lại.";
-      return updNote ? `${updNote}\n${ctxNote}` : ctxNote;
+      return answer(updNote ? `${updNote}\n${ctxNote}` : ctxNote);
     }
 
     if (event === "stop" || event === "session-end") {

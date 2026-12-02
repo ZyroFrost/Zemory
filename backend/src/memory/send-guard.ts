@@ -20,10 +20,11 @@
 // Choice per repo (cwd): only live sessions WITH a dated title count; the newest DATE IN THE TITLE wins (the user's
 // words: "ngày mới nhất"), a tie goes to the most recent activity (jsonl mtime).
 
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { currentMemoryDir } from "./db.js";
+import { writeFileAtomic } from "../util/fs-atomic.js";
 import { launchedName, launchedRepo, pipeAddress, probeClaude, type ClaudeProbe } from "../platform/claude-probe.js";
 
 export interface PeerSession {
@@ -239,20 +240,98 @@ export interface StoredSession {
  * repo carries it, neither as its messaging name (live) nor as its title. Measured 2/12 in Dashboard: a session opened 1/12
  * carried the name `Dashboard_Claude_27-11-2026`, the title of the 27/11 session, and `peers --check` stayed green because
  * it read titles only. Untitled sessions (unused) and unregistered ones (their name is the pipe address) are not judged.
- * The agent cannot change the name: the person types `/rename <title>`.
+ * The agent does not write the name itself: the prompt hook hands the host the right title (`hookTitle`), and the host
+ * sets title and name together; `/rename` is what is left when the host does not take it.
  */
 export function nameProblem(p: PeerSession, live: PeerSession[], stored: StoredSession[]): string | null {
   if (!p.title || !p.name || p.status === "unregistered") return null;
   const repo = p.repo.toLowerCase();
+  // the prompt hook hands the host the right title at the session's next message (`hookTitle`); `/rename` is the fallback
   const fix = p.problem
-    ? `fix the title first (zemory peers --fix --session ${p.sessionId} --apply), then the person types /rename <that title>`
-    : `the person types /rename ${p.title}`;
+    ? "the prompt hook retitles it at its next message (title and name), else the person retitles it with /rename"
+    : `the prompt hook renames it at its next message, else the person types /rename ${p.title}`;
   const twin = live.find((o) => !sameSession(o, p) && o.repo.toLowerCase() === repo && o.name === p.name);
   if (twin) return `messaging name "${p.name}" is also the name of live session ${twin.sessionId.slice(0, 8)} — ${fix}`;
   const titled = stored.find((o) => !sameSession(o, p) && o.repo.toLowerCase() === repo && o.title === p.name);
   if (titled) return `messaging name "${p.name}" is the title of session ${titled.sessionId.slice(0, 8)} — ${fix}`;
   if (p.name !== p.title) return `messaging name "${p.name}" ≠ title — ${fix}`;
   return null;
+}
+
+/** The messaging name the host registered for a session (`sessions/<pid>.json`), or null when no entry names it. */
+export function liveNameOf(sessionId: string): string | null {
+  const sdir = join(claudeHome(), "sessions");
+  let files: string[] = [];
+  try {
+    files = readdirSync(sdir).filter((x) => x.endsWith(".json"));
+  } catch {
+    return null;
+  }
+  for (const f of files) {
+    try {
+      const j = JSON.parse(readFileSync(join(sdir, f), "utf8")) as { sessionId?: unknown; name?: unknown };
+      if (j.sessionId === sessionId && typeof j.name === "string" && j.name) return j.name;
+    } catch {
+      // an entry the host is rewriting right now is skipped
+    }
+  }
+  return null;
+}
+
+/** The mark an interim title carries right before its date (`interimTitle`). */
+const INTERIM_MARK = /_Retitle_(?=\d{1,2}-\d{1,2}-\d{4}(?:_[1-9]\d*)?$)/;
+
+/** `<Repo>_<Brand>[_<Topic>]_Retitle_<d-m-yyyy>[_<n>]`: a title held for one turn, so the host takes the right one after it. */
+export function interimTitle(right: string, repo: string): string | null {
+  const dates = [...right.matchAll(/(\d{1,2})-(\d{1,2})-(\d{4})/g)];
+  const last = dates[dates.length - 1];
+  if (!last || last.index === undefined) return null;
+  const t = `${right.slice(0, last.index)}Retitle_${right.slice(last.index)}`;
+  return standardTitle(t, repo) ? t : null;
+}
+
+/**
+ * What the prompt hook hands the host as `sessionTitle` (UserPromptSubmit), and the title the session should end on.
+ * The host sets the title AND the messaging name from it together, as `/rename` does: the one way short of the person
+ * typing `/rename` (read in Claude Code 2.1.334, 2/12). A `custom-title` line appended to a live transcript does not hold:
+ * the host writes the title it keeps in memory over it (Dashboard 8faa91b1 line 57 → 71, Zemory 7d184df7 line 67 → 116),
+ * and the messaging name never follows it. The host also takes no hook title equal to the title it holds, even when the
+ * messaging name differs: then an interim title (`interimTitle`) goes first and the right one on the next prompt; the same
+ * when the title sent last time was not taken (`lastSent`). `send` null = nothing to change.
+ * `right` keeps the title the session holds when it follows the rule, fits the day and no other session of the repo has it
+ * (a topic the person chose stays); else the title the session-open rule builds (`titleForSession`). The repo is the
+ * project the host names, not the folder the session stands in.
+ */
+export function hookTitle(
+  sessionId: string,
+  transcript: string,
+  projectDir: string,
+  lastSent: string | null = null,
+  now = new Date(),
+): { found: boolean; send: string | null; right: string | null } {
+  const repo = folderName(projectDir);
+  const dir = basename(dirname(transcript));
+  // The transcript sits in the folder the host made for this project; else the repo is not known for sure, and no title
+  // beats a wrong one (a session standing in its scratch folder was once judged as the repo `scratchpad`, 2026-10-17).
+  if (!repo || dir.toLowerCase() !== projectDirName(projectDir)) return { found: false, send: null, right: null };
+  const all = listStoredSessions([projectDir], [dir]).map((o) => ({ ...o, repo }));
+  const found = all.find((x) => x.sessionId === sessionId);
+  if (!found) return { found: false, send: null, right: null };
+  // a transcript with no timed line yet is a session opening now
+  const startDay = found.startDay ?? Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const s = { ...found, startDay, problem: titleProblem(found.title, repo, startDay) };
+  const taken = (t: string): boolean => all.some((o) => !sameSession(o, s) && o.title === t);
+  // the held title with the interim mark taken out: an interim title is a step, never the title to end on
+  const held = s.title ? s.title.replace(INTERIM_MARK, "_") : null;
+  const keep = held !== null && standardTitle(held, repo) && !titleProblem(held, repo, startDay) && !taken(held);
+  const right = keep ? held : titleForSession(s, all);
+  if (!right) return { found: true, send: null, right: null };
+  const name = liveNameOf(sessionId);
+  const titleOff = s.title !== right;
+  const nameOff = name !== null && name !== right;
+  if (!titleOff && !nameOff) return { found: true, send: null, right };
+  if (!titleOff || lastSent === right) return { found: true, send: interimTitle(right, repo), right };
+  return { found: true, send: right, right };
 }
 
 /** Two entries of one session: the same id, or ids of one `continued-in` chain. */
@@ -321,7 +400,7 @@ export function listStoredSessions(roots: string[] = [], dirs?: string[]): Store
   }
   try {
     mkdirSync(dirname(cacheFile()), { recursive: true });
-    writeFileSync(cacheFile(), JSON.stringify(cache));
+    writeFileAtomic(cacheFile(), JSON.stringify(cache));
   } catch {
     // a cache that cannot be written only costs speed
   }
@@ -459,7 +538,7 @@ export function titleOfTranscript(file: string): string | null {
   const t = lastTitle(file, cache);
   try {
     mkdirSync(dirname(cacheFile()), { recursive: true });
-    writeFileSync(cacheFile(), JSON.stringify(cache));
+    writeFileAtomic(cacheFile(), JSON.stringify(cache));
   } catch {
     // speed only
   }
@@ -557,7 +636,7 @@ export function listPeers(isAlive: (pid: number) => boolean = alive): PeerSessio
   }
   try {
     mkdirSync(dirname(cacheFile()), { recursive: true });
-    writeFileSync(cacheFile(), JSON.stringify(cache));
+    writeFileAtomic(cacheFile(), JSON.stringify(cache));
   } catch {
     // a cache that cannot be written only costs speed
   }
