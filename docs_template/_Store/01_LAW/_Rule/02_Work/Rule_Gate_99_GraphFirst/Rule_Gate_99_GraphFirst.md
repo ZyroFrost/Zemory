@@ -1,7 +1,7 @@
 ---
 id: Rule_99
 name: graph-first
-version: 2
+version: 3
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
@@ -14,12 +14,13 @@ agent asks it before changing an existing source file and before searching the c
 file reads for a question the graph answers are a fault.
 
 ## When
-- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs`) that is not a test.
+- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`) that is not a test.
 - About to search the code for who calls, imports or depends on something.
 
 ## Do
-1. Before changing a source file, call `graph_impact` with the file (zemory MCP, answered from the saved graph) or run
-   `zemory graph impact <file>`. Read the importers, the transitive importers and whether the file is a hub.
+1. Before changing a source file, call `graph_impact` with that file (zemory MCP, answered at once from the saved graph) or run
+   `zemory graph impact <file>` (it builds the graph again, slower). Read the importers, the transitive importers and whether
+   the file is a hub. For a `.sql` file the importers are the files that read, write or call an object it creates.
 2. Handle every importer the graph lists (`Rule_Keys_80_SharedChangeImpact`).
 3. To walk the structure, use `graph_neighbors` one hop at a time instead of opening several files.
 4. Keep grep for text that is not a dependency: a message, a string, a setting, a log line.
@@ -31,9 +32,12 @@ file reads for a question the graph answers are a fault.
 - ✓ Right: `graph_impact {"file": "src/db/queries.ts"}`, read the importers it lists, change the function and every importer.
 
 ## Check
-- Hook: the first change of an existing source file the session has not asked the graph about is blocked once, with the exact
-  call to run; the same call retried passes. A recursive grep over the code of a repo with code is blocked once per session the
-  same way. A graph call already in the session transcript lets both through.
+- Hook: a change of an existing source file is blocked until the session has asked the graph about that file — `graph_impact`
+  or `graph_neighbors` with its path or a suffix of it, or the CLI with the path as an argument; the calls of the session's
+  subagents count. Retrying does not pass, and neither does a call about another file. A host whose transcript the hook cannot
+  read is let through.
+- Hook: a recursive grep over the code of a repo with code is blocked once per session with the exact call to run; the same
+  call retried passes, and a graph call already in the session lets it through.
 - Keyword reminder: a request to change, refactor or trace code shows this law.
 
 ## Links · Liên kết

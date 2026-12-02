@@ -10,7 +10,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { harnessPathsAt } from "../core/config.js";
-import { isSourceLeaf } from "../memory/graph/graph.js";
+import { isSourceLeaf, isSqlFile, SQL_ONLY_DIRS } from "../memory/graph/graph.js";
 import { isFolderHarness, listParts, shelfDir } from "./store.js";
 import { SHELF } from "./harness-names.js";
 import { isDistVariant, listDir } from "../util/list-dir.js";
@@ -257,11 +257,13 @@ export function extraDirOk(relDir: string, root: string, declared: Set<string>):
   return false;
 }
 
-/** Directories that are output/noise — never part of the standard tree view. */
+/** Directories that are output/noise — never part of the standard tree view. `models/` is not one of them since 2026-12-02:
+ *  it is read for its SQL only, as the code graph reads it (`SQL_ONLY_DIRS`), and shown only when it holds SQL. */
 const IGNORE = new Set([
   "node_modules", ".git", "dist", "build", "coverage", ".venv", "__pycache__",
-  "data", "generated", ".turbo", ".next", ".cache", "models",
+  "data", "generated", ".turbo", ".next", ".cache", "logs",
 ]);
+const hasLeaf = (nodes: TreeNode[]): boolean => nodes.some((n) => n.isFile || hasLeaf(n.children));
 
 /**
  * Folders shown but not descended into: backups / vendored / template mirrors.
@@ -298,7 +300,7 @@ function roleFor(name: string, depth: number): { slot?: string; role?: string; k
   return { known: false };
 }
 
-function walk(absDir: string, relDir: string, depth: number, root: string, declared: Set<string>): TreeNode[] {
+function walk(absDir: string, relDir: string, depth: number, root: string, declared: Set<string>, sqlOnly = false): TreeNode[] {
   if (depth > MAX_DEPTH) return [];
   const entries = listDir(absDir);
   if (!entries) return [];
@@ -314,11 +316,14 @@ function walk(absDir: string, relDir: string, depth: number, root: string, decla
       if (!meta.known && extraDirOk(rel, root, declared)) {
         meta = { slot: name, role: "khai trong 03_STRUCTURE §3 (hoặc pkg Python / api version)", known: true };
       }
-      const children = NO_RECURSE.has(name) ? [] : walk(abs, rel, depth + 1, root, declared);
+      const inSql = sqlOnly || SQL_ONLY_DIRS.has(name);
+      const children = NO_RECURSE.has(name) ? [] : walk(abs, rel, depth + 1, root, declared, inSql);
+      // a folder read for its SQL only shows when it holds some: a folder of model weights stays out, as before
+      if (inSql && !hasLeaf(children)) continue;
       dirs.push({ name, path: rel, ...meta, children });
-    } else if (isSourceLeaf(name)) {
+    } else if (sqlOnly ? isSqlFile(name) : isSourceLeaf(name)) {
       // Source-file leaf — same extension set as the code graph (`isSourceLeaf`:
-      // SRC_EXT + EXTRA_LANG_EXT), so every graph node has a matching row here
+      // SRC_EXT + EXTRA_LANG_EXT + .sql), so every graph node has a matching row here
       // (structure ↔ graph parity). Đừng inline lại một tập đuôi thứ hai ở đây.
       files.push({ name, path: rel, known: true, isFile: true, children: [] });
     }

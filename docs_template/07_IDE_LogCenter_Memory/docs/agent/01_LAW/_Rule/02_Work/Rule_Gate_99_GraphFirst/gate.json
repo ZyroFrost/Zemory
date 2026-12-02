@@ -28,7 +28,24 @@
       },
       "policy": {
         "flags_dir": "docs/hooks"
-      }
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {
+                  "file_path": "src/db/queries.ts"
+                }
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "note": "source code in a folder named docs below the root is still code",
@@ -43,7 +60,153 @@
       },
       "policy": {
         "flags_dir": "docs/hooks"
-      }
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {
+                  "file_path": "backend/src/docs/rules.ts"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "retried after the block: a reminder seen before is no pass",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n",
+        "docs/hooks/.seen.json": "{\"gate-example\":[\"02-99:src/db/queries.ts\"]}"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {
+                  "file_path": "src/db/queries.ts"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "the graph was asked about another file of the same name",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__zemory__graph_impact",
+                "input": {
+                  "file": "src/api/queries.ts"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "the CLI was asked about another file of the same name",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "zemory graph impact src/api/queries.ts --json"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "a SQL file the session has not asked the graph about",
+      "files": {
+        "models/02_create_dw.sql": "CREATE TABLE dbo.T (a int);\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "models/02_create_dw.sql",
+        "old_string": "(a int)",
+        "new_string": "(a int, b int)"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {
+                  "file_path": "src/db/queries.ts"
+                }
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "note": "a recursive grep over the code of a repo that has code",
@@ -128,6 +291,118 @@
           }
         }
       ],
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a subagent of the session asked the graph about the file",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n",
+        "transcript/subagents/agent-a1.jsonl": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"mcp__zemory__graph_impact\",\"input\":{\"file\":\"src/db/queries.ts\"}}]}}\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {
+                  "file_path": "src/db/queries.ts"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "a suffix of the path, as the graph takes it",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__zemory__graph_neighbors",
+                "input": {
+                  "file": "db/queries.ts"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "the CLI asked about the SQL file, a flag and a pipe after the path",
+      "files": {
+        "models/02_create_dw.sql": "CREATE TABLE dbo.T (a int);\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "models/02_create_dw.sql",
+        "old_string": "(a int)",
+        "new_string": "(a int, b int)"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "cd /x && zemory graph impact models/02_create_dw.sql --json | head -40"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "no transcript to read (a host without one): let through",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
       "policy": {
         "flags_dir": "docs/hooks"
       }

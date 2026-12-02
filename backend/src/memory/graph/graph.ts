@@ -7,12 +7,15 @@
 // Declared edges only (plan 13 §4): imports parsed statically. No AST library —
 // a lightweight import/symbol scan is enough for a file-level graph and keeps the
 // tool dependency-free. Fail-open: unreadable files are skipped, never fatal.
+// SQL files (plan/13 §10): their import layer is the objects they use that another
+// file creates — table, view, procedure, function (graph-sql.ts).
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, relative } from "node:path";
 import { declaredSlots, ITEM_FOLDER_SLOTS, NONAPP_FREEFORM_PARENTS, SLOT_ROLES } from "../../docs/structure-tree.js";
 import { isDistVariant, listDir } from "../../util/list-dir.js";
+import { parseSql, sqlEdges, type SqlFacts } from "./graph-sql.js";
 
 /**
  * Từ điển slot CỦA MỘT REPO = bảng chuẩn APP (`SLOT_ROLES`) ∪ slot repo đó tự khai ở
@@ -140,11 +143,20 @@ export const EXTRA_LANG_EXT: Record<string, string> = {
  */
 export function isSourceLeaf(name: string): boolean {
   const ext = extname(name);
-  return SRC_EXT.has(ext) || ext in EXTRA_LANG_EXT;
+  return SRC_EXT.has(ext) || ext in EXTRA_LANG_EXT || isSqlFile(name);
+}
+
+/** A SQL file (plan/13 §10): read by graph-sql.ts, with an import layer of its own (the objects it uses that another file
+ *  creates). `conform` leaves it out of where-code-sits, as it leaves out the extended languages (see conform.ts). */
+export function isSqlFile(name: string): boolean {
+  return extname(name).toLowerCase() === ".sql";
 }
 const IGNORE = new Set([
   "node_modules", ".git", "dist", "build", "coverage", ".venv", "__pycache__",
-  "data", "generated", ".turbo", ".next", ".cache", "models", "attic", "external",
+  "data", "generated", ".turbo", ".next", ".cache", "attic", "external",
+  // run output. Measured 2026-12-02 over every repo of this machine: the only source-like files under a `logs/` folder were
+  // 24 SQL copies a warehouse build writes there (git-ignored) - read, they would stand as a second maker of each procedure.
+  "logs",
   // `global-memory/` — GỐC KHO đi xuyên máy (`03_STRUCTURE` dòng 164, dựng 2026-09-14 khi kho tách
   // khỏi `data/`). Trong đó `files/` là TỆP NGƯỜI DÙNG gửi cho agent, không phải mã của repo.
   // Thiếu dòng này, graph đếm chúng thành "file nguồn không ai import": đo 2026-09-16 có **162**
@@ -198,13 +210,22 @@ export interface CodeGraph {
   stats: { files: number; edges: number; slots: number; bytes: number };
 }
 
+/**
+ * Folders read for their SQL only. `models/` is the SQL model layer of a data repo (the standard's `models` slot: dbt, tabular)
+ * and, in an app, the weights of a model with the code that came with them (conversion scripts, ORM classes: 60+ such files
+ * measured 2026-12-02 in the repos of this machine). Until 2026-12-02 the walk skipped it whole, and with it 55 of the 254 SQL
+ * files of a warehouse. Its other files stay out of the graph, the folder tree and conform as before: reading them is a change
+ * of its own, with conform's verdict on the folders that hold them. The folder tree takes the same rule (structure-tree.ts).
+ */
+export const SQL_ONLY_DIRS = new Set(["models"]);
+
 /** Collect every source file under a root (bounded, ignoring output/vendor dirs). */
-function collectFiles(absRoot: string, absDir: string, out: string[], depth: number): void {
+function collectFiles(absRoot: string, absDir: string, out: string[], depth: number, sqlOnly = false): void {
   if (depth > 8) return;
   for (const { name, abs, isDir } of listDir(absDir) ?? []) {
     if (name.startsWith(".") || IGNORE.has(name) || (isDir && isDistVariant(name))) continue;
-    if (isDir) collectFiles(absRoot, abs, out, depth + 1);
-    else if (isSourceLeaf(name)) out.push(abs); // MỘT định nghĩa, dùng chung với cây folder
+    if (isDir) collectFiles(absRoot, abs, out, depth + 1, sqlOnly || SQL_ONLY_DIRS.has(name));
+    else if (sqlOnly ? isSqlFile(name) : isSourceLeaf(name)) out.push(abs); // the ONE leaf rule, shared with the folder tree
   }
 }
 
@@ -361,6 +382,8 @@ export function buildCodeGraph(root: string): CodeGraph {
   const fanIn = new Map<string, number>();
   const fanOut = new Map<string, number>();
   const seenEdge = new Set<string>();
+  // SQL edges need every file's objects first: collected here, linked after the loop
+  const sqlFiles: Array<{ id: string; facts: SqlFacts }> = [];
 
   for (const id of ids) {
     const abs = absById.get(id) as string;
@@ -375,7 +398,20 @@ export function buildCodeGraph(root: string): CodeGraph {
     // đẻ rác. Node vẫn vào graph (đếm được, AST enrich lấp symbol nếu grammar nạp được),
     // cạnh import để trống + cờ noImportLayer cho fitness biết đường mà không phạt oan.
     const place = placeOf(id, slotDict, declaredHere);
-    const { imports, symbols } = place.noImportLayer ? { imports: [] as RawImport[], symbols: [] as string[] } : parseFile(text, isPy);
+    let sql: SqlFacts | null = null;
+    if (isSqlFile(id)) {
+      try {
+        sql = parseSql(text);
+      } catch {
+        sql = { defs: [], refs: [] }; // fail-open: the node stands without edges
+      }
+      sqlFiles.push({ id, facts: sql });
+    }
+    const { imports, symbols } = sql
+      ? { imports: [] as RawImport[], symbols: [...new Set(sql.defs.map((d) => d.label))] }
+      : place.noImportLayer
+        ? { imports: [] as RawImport[], symbols: [] as string[] }
+        : parseFile(text, isPy);
     nodes.push({
       id,
       label: basename(id),
@@ -398,6 +434,15 @@ export function buildCodeGraph(root: string): CodeGraph {
       fanOut.set(id, (fanOut.get(id) ?? 0) + 1);
       fanIn.set(to, (fanIn.get(to) ?? 0) + 1);
     }
+  }
+  // SQL: a file that uses an object another file creates gets an edge to that file (plan/13 §10)
+  for (const e of sqlEdges(sqlFiles)) {
+    const key = e.from + " -> " + e.to;
+    if (seenEdge.has(key)) continue;
+    seenEdge.add(key);
+    edges.push(e);
+    fanOut.set(e.from, (fanOut.get(e.from) ?? 0) + 1);
+    fanIn.set(e.to, (fanIn.get(e.to) ?? 0) + 1);
   }
 
   for (const n of nodes) {

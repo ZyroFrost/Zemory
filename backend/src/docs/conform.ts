@@ -19,7 +19,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative } from "node:path";
 import { archiveDirOf, harnessPathsAt, readMarker } from "../core/config.js";
-import { sourceNodes } from "../memory/graph/graph.js";
+import { isSqlFile, sourceNodes } from "../memory/graph/graph.js";
 import { buildStandardGraph } from "../memory/graph/graph-standard.js";
 import { declaredSlots, extraDirOk, NONAPP_FREEFORM_PARENTS, SLOT_ROLES } from "./structure-tree.js";
 import { bodyOf, consFindings, folderCoreFiles, isFolderHarness, isRetired, leafOf, listParts, listStructures, shelfDir, skillsIndexOf, SLOT_LAYER, skillsWithoutPrompt, slotGateFailures, structureSlots, withReadOnlyPass } from "./store.js";
@@ -154,7 +154,11 @@ export function conform(root: string): ConformReport {
 function conformRun(root: string): ConformReport {
   // Paths and slots only: conform never reads the import/symbol layer, and opening every source file is what made it
   // ~8x slower through a Docker mount (plan/30 §3f, 2026-11-02).
-  const files = sourceNodes(root);
+  // SQL files are nodes of the code graph since plan/13 §10 (2026-12-02) and stay out of conform on purpose, as the extended
+  // languages do below: conform judges where ts/js/py code sits, and reading SQL folders too would turn red a repo that was
+  // green the day before (a data-warehouse repo keeps 254 .sql files in four folders). Judging where SQL sits is a decision
+  // of its own, not a side effect of the graph reading it.
+  const files = sourceNodes(root).filter((n) => !isSqlFile(n.id));
   const std = buildStandardGraph(
     root,
     files.map((n) => ({ id: n.id, slot: n.slot })),
