@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 5
+version: 6
 type: process
 checked: [Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
@@ -29,6 +29,11 @@ step before the task, in this order, without asking.
   of the new title, then 48 of the old). So the title is measured again at the end of the first reply, with the same
   command without `--apply`; "titled" is never reported before that measure. Back to the old title ⇒ tell the person once,
   in one line, the exact title to set in the host's session list (Rename): a rename there changes the title the host holds.
+- The messaging name is read too (`ListAgents` names this session on its first line; `zemory peers` shows it beside the
+  title). It differs from the title, or another session of the repo has it ⇒ tell the person once, in one line, the exact
+  `/rename <title>` to type; the agent cannot change it.
+- A session the host moved to a new id (the previous transcript ends with `continued-in` pointing at this one) keeps the
+  title of the day the session first opened. `--fix` proposing the day of the new id is wrong: set the first day's title.
 - The title rule: `_Host/IDE` § Sessions and messages between sessions. `<Brand>` is the maker of the agent (`Claude`,
   `Codex`), never a model name (`Opus`).
 

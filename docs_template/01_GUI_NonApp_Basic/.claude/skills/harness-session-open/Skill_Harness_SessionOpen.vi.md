@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -23,6 +23,11 @@ việc, đúng thứ tự, không hỏi.
   đề cũ). Vì vậy đo lại tiêu đề ở cuối câu trả lời đầu, bằng đúng lệnh đó không có `--apply`; không bao giờ báo "đã đặt tên" trước
   lần đo này. Tiêu đề về lại tên cũ ⇒ báo người dùng một lần, trong một dòng, đúng tiêu đề cần đặt ở danh sách phiên của host
   (Rename): đổi tên ở đó thì host đổi luôn tiêu đề nó đang giữ.
+- Đọc cả tên nhắn tin (`ListAgents` nêu tên phiên này ở dòng đầu; `zemory peers` hiện nó cạnh tiêu đề). Nó khác tiêu đề, hoặc
+  một phiên khác của repo đang mang nó ⇒ báo người dùng một lần, trong một dòng, đúng lệnh `/rename <tiêu đề>` cần gõ; agent
+  không đổi được tên này.
+- Một phiên host chuyển sang mã mới (transcript trước kết thúc bằng `continued-in` trỏ tới phiên này) giữ tiêu đề theo ngày mở
+  đầu tiên. `--fix` đề xuất ngày của mã mới là sai: đặt tiêu đề của ngày đầu.
 - Luật tiêu đề: `_Host/IDE` § Phiên và nhắn liên phiên. `<Brand>` là hãng của agent (`Claude`, `Codex`), không bao giờ là tên
   model (`Opus`).
 

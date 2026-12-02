@@ -1,9 +1,9 @@
 ---
 id: Host_IDE
 name: host-ide
-version: 9
+version: 10
 kind: host
-from: _Store/02_STRUCTURE/_Host/IDE @v9 #4bc984c03fbc
+from: _Store/02_STRUCTURE/_Host/IDE @v10 #9be1fc384edc
 ---
 # IDE The IDE host — the agent inside a code editor
 
@@ -56,6 +56,12 @@ from: _Store/02_STRUCTURE/_Host/IDE @v9 #4bc984c03fbc
 - A session has two names: the messaging name (what `SendMessage` addresses, changed only by `/rename`) and the title the
   person sets in the session list (the last `custom-title` line of the session's transcript). Message the session the
   sessions table marks; reply to the `from` address of the message received.
+- Both names follow the title rule, and no two sessions of a repo share a messaging name. A session can open already
+  carrying the messaging name of an older session (the host takes the name of the session it was launched from): the title
+  is then fixed and the messaging name still points at the older one. The agent cannot change the messaging name; it tells
+  the person once, in one line, the exact `/rename <title>` to type.
+- A session the host moved to a new id (the old transcript ends with a `continued-in` line) is the same session: it keeps
+  the title of the day it first opened, never the day of the new id.
 
 ## The machine the editor runs on
 
