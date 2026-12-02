@@ -10,7 +10,7 @@
 // session list shows it. Web chats have no transcript of ours to write to - this layer is the only way to title them.
 import type { MemoryDB } from "./db.js";
 import { projectKey } from "../core/config.js";
-import { folderName, standardTitle } from "./send-guard.js";
+import { folderName, listStoredSessions, projectDirName, standardTitle } from "./send-guard.js";
 import { Q } from "./store/queries.js";
 
 /** The brand a session source runs on (02-48: the BRAND, never the model name). null = no agent brand (mail threads). */
@@ -84,11 +84,11 @@ export interface RetitleRow {
   why?: string;
 }
 
-function build(pattern: string, s: SessionRow, repo: string): { title: string | null; why?: string } {
+function build(pattern: string, s: SessionRow, repo: string, started: string | null): { title: string | null; why?: string } {
   const brand = BRAND_BY_SOURCE[s.source];
   if (brand === undefined) return { title: null, why: `no brand known for source ${s.source}` };
   if (brand === null) return { title: null, why: `${s.source} sessions carry no agent brand` };
-  const date = vnDay(s.started_at ?? s.ended_at);
+  const date = vnDay(started);
   if (!date) return { title: null, why: "no start date" };
   const title = pattern
     .replace("{repo}", repo)
@@ -101,16 +101,47 @@ function build(pattern: string, s: SessionRow, repo: string): { title: string | 
 }
 
 /**
+ * Session id → the first id of its `continued-in` chain, read from this machine's Claude Code transcripts of the project.
+ * A session the host moved to a new id is the same session and keeps the day it first opened (Host_IDE v10; Dashboard
+ * 2/12: the new id's first line is a day later). A session whose transcript is not on this machine is absent: its own
+ * start day is used.
+ */
+export function transcriptOrigins(project: string): Map<string, string> {
+  const out = new Map<string, string>();
+  try {
+    for (const s of listStoredSessions([project], [projectDirName(project)])) {
+      if (s.origin && s.origin !== s.sessionId) out.set(s.sessionId, s.origin);
+    }
+  } catch {
+    // no transcript readable here: every session keeps its own start day
+  }
+  return out;
+}
+
+/**
  * The titles a project's sessions would get. Built from the SOURCE title (never from a title set earlier), so a second run
- * plans the same thing. Two sessions landing on one title: the later one gets `_2`, `_3` … after the date (02-48).
+ * plans the same thing. Two sessions landing on one title: the later one gets `_2`, `_3` … after the date (02-48) — but
+ * two ids of one moved session (`origins`) are one session and get the same title, dated by the first id's start.
  * A planned title the rule check (`standardTitle`) rejects is not offered.
  */
-export function planRetitle(db: MemoryDB, project: string, pattern = DEFAULT_PATTERN): RetitleRow[] {
+export function planRetitle(
+  db: MemoryDB,
+  project: string,
+  pattern = DEFAULT_PATTERN,
+  origins: Map<string, string> = transcriptOrigins(project),
+): RetitleRow[] {
   useProjectKey(db);
   const rows = db.prepare(Q.retitleProjectSessions).all(projectKey(project)) as SessionRow[];
   // the repo name as STORED (exact case, 02-48), not as typed: a lower-case --project still titles Tarot_Study
   const repo = folderName(rows[0]?.project_root ?? project);
+  const byId = new Map(rows.map((s) => [s.id, s]));
+  const chainOf = (id: string): string => origins.get(id) ?? id;
+  const startOf = (s: SessionRow): string | null => {
+    const first = byId.get(chainOf(s.id));
+    return (first ? first.started_at ?? first.ended_at : null) ?? s.started_at ?? s.ended_at;
+  };
   const seen = new Map<string, number>();
+  const given = new Map<string, string>(); // `<chain> <built title>` → the title that chain was given
   // A source title that already follows 02-48 (a Claude/Codex session the agent titled itself) is left as it is:
   // rebuilding it from its own text gave Tarot_Study_Claude_TarotStudyClaude22112026_22-11-2026 (PC, 22/11).
   // Its name is still taken, so no other session is given the same title.
@@ -118,11 +149,16 @@ export function planRetitle(db: MemoryDB, project: string, pattern = DEFAULT_PAT
   return rows.map((s) => {
     const base: RetitleRow = { id: s.id, source: s.source, raw: s.raw, current: s.shown ?? s.raw, next: null };
     if (standardTitle(s.raw, repo)) return { ...base, why: "already follows the rule" };
-    const b = build(pattern, s, repo);
+    const b = build(pattern, s, repo, startOf(s));
     if (!b.title) return { ...base, why: b.why };
-    const n = (seen.get(b.title) ?? 0) + 1;
-    seen.set(b.title, n);
-    const title = n === 1 ? b.title : `${b.title}_${n}`;
+    const key = `${chainOf(s.id)} ${b.title}`;
+    let title = given.get(key);
+    if (!title) {
+      const n = (seen.get(b.title) ?? 0) + 1;
+      seen.set(b.title, n);
+      title = n === 1 ? b.title : `${b.title}_${n}`;
+      given.set(key, title);
+    }
     if (!standardTitle(title, repo)) return { ...base, why: `"${title}" breaks the rule <Repo>_<Brand>_<Topic>_<d-m-yyyy>` };
     return title === base.current ? { ...base, next: title, why: "already titled" } : { ...base, next: title };
   });

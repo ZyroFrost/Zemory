@@ -9,14 +9,35 @@
 // `--fix` prints the retitle plan; `--apply` writes it: one `custom-title` line appended per session — exactly what
 // Claude Code writes when the user renames a session. A title that cannot be derived safely is listed, never guessed.
 import { appendFileSync, readFileSync } from "node:fs";
-import { listPeers, listStoredSessions, suggestTitle, titleDate, titleForSession, unregisteredPeers } from "../memory/send-guard.js";
+import {
+  listPeers,
+  listStoredSessions,
+  nameProblem,
+  projectDirName,
+  sameSession,
+  suggestTitle,
+  titleDate,
+  titleForSession,
+  unregisteredPeers,
+  type PeerSession,
+  type StoredSession,
+} from "../memory/send-guard.js";
 import { listKnownProjects } from "../projects.js";
 
 /** The repo folders a project folder can map back to: every linked repo + every live session's cwd. */
 const knownRoots = (): string[] => [...listKnownProjects().map((k) => k.root), ...listPeers().map((p) => p.cwd)];
 
+/** The stored sessions of the live sessions' project folders: what a messaging name is compared with (Host_IDE v10). The
+ *  folder a live transcript was found in, else the folder name Claude Code builds from the cwd. */
+const storedOfLive = (peers: PeerSession[]): StoredSession[] =>
+  listStoredSessions(
+    knownRoots(),
+    peers.flatMap((p) => (p.projectDir ? [p.projectDir] : p.cwd ? [projectDirName(p.cwd)] : [])),
+  );
+
 function fixTitles(repo: string, apply: boolean): void {
-  const stored = listStoredSessions(knownRoots()).filter((s) => s.title && s.problem && (!repo || s.repo.toLowerCase() === repo));
+  const all = listStoredSessions(knownRoots());
+  const stored = all.filter((s) => s.title && s.problem && (!repo || s.repo.toLowerCase() === repo));
   if (!stored.length) {
     console.log("zemory peers --fix: ✓ no session title breaks the rule.");
     return;
@@ -24,7 +45,11 @@ function fixTitles(repo: string, apply: boolean): void {
   let done = 0;
   let left = 0;
   for (const s of stored) {
-    const next = suggestTitle(s.title, s.repo, s.startDay);
+    // a session the host moved to a new id is one session: a correct title on another id of its chain is its title (Host_IDE v10)
+    const next =
+      suggestTitle(s.title, s.repo, s.startDay) ??
+      all.find((o) => o.sessionId !== s.sessionId && sameSession(o, s) && o.title && !o.problem)?.title ??
+      null;
     if (!next) {
       left++;
       console.log(`  ? ${s.repo}  "${s.title}" — ${s.problem} — cannot derive a safe title, retitle by hand`);
@@ -93,19 +118,32 @@ export function cmdPeers(args: string[]): void {
   }
   if (args.includes("--all")) {
     // every session on disk: the title gate over the WHOLE session list
-    const stored = listStoredSessions(knownRoots()).filter((s) => !repo || s.repo.toLowerCase() === repo);
+    const all = listStoredSessions(knownRoots());
+    const stored = all.filter((s) => !repo || s.repo.toLowerCase() === repo);
     const bad = stored.filter((s) => s.title && s.problem);
+    // a messaging name is an address only while its session runs: it is judged for the live ones (Host_IDE v10)
+    const live = listPeers();
+    const named = new Map<string, string>();
+    for (const p of live) {
+      const why = stored.some((x) => x.sessionId === p.sessionId) ? nameProblem(p, live, all) : null;
+      if (why) named.set(p.sessionId, why);
+    }
     if (!args.includes("--check")) {
-      for (const s of stored) console.log(`  ${s.problem ? "✗" : " "} ${s.repo}  ${s.title ?? "(untitled)"}${s.problem ? "  — " + s.problem : ""}`);
+      for (const s of stored) {
+        const why = named.get(s.sessionId);
+        console.log(`  ${s.problem || why ? "✗" : " "} ${s.repo}  ${s.title ?? "(untitled)"}${s.problem ? "  — " + s.problem : ""}${why ? "  — " + why : ""}`);
+      }
     } else {
       for (const s of bad) console.log(`  ✗ ${s.repo}  "${s.title}" — ${s.problem}`);
+      for (const s of stored) if (named.has(s.sessionId)) console.log(`  ✗ ${s.repo}  "${s.title}" — ${named.get(s.sessionId)}`);
     }
     console.log(
-      bad.length
-        ? `zemory peers --all: ${bad.length} of ${stored.length} stored session title(s) break the rule — \`zemory peers --fix\` shows the retitle plan.`
-        : `zemory peers --all: ✓ every titled session on disk follows the rule (${stored.length} sessions).`,
+      bad.length || named.size
+        ? `zemory peers --all: ${bad.length} of ${stored.length} stored session title(s) break the rule${bad.length ? " — `zemory peers --fix` shows the retitle plan" : ""}` +
+            `; ${named.size} live messaging name(s) break it (the person types /rename).`
+        : `zemory peers --all: ✓ every titled session on disk follows the rule (${stored.length} sessions), and every live messaging name.`,
     );
-    if (bad.length && args.includes("--check")) process.exitCode = 1;
+    if ((bad.length || named.size) && args.includes("--check")) process.exitCode = 1;
     return;
   }
   // the sessions Claude Code has not listed yet (opened by another session with --name): live all the same, and a second
@@ -116,22 +154,29 @@ export function cmdPeers(args: string[]): void {
     if (!registered.some((p) => p.chosen && p.cwd && u.cwd && p.cwd.toLowerCase() === u.cwd.toLowerCase())) u.chosen = true;
   }
   const peers = [...registered, ...extra].filter((p) => !repo || p.repo.toLowerCase() === repo);
+  // the messaging name is judged beside the title (Host_IDE v10): it is the title, and no other session of the repo has it
+  const stored = peers.length ? storedOfLive(peers) : [];
+  const named = new Map(peers.map((p) => [p, nameProblem(p, [...registered, ...extra], stored)] as const));
   if (args.includes("--check")) {
-    // The session-title gate: exit 1 when a TITLED live session breaks the rule. Untitled sessions are not a breach
-    // (unused is allowed) — they are only listed, because the send guard already refuses to message them.
+    // The session-title gate: exit 1 when a TITLED live session breaks the rule, by its title or its messaging name.
+    // Untitled sessions are not a breach (unused is allowed) — they are only listed, because the send guard already
+    // refuses to message them.
     const bad = peers.filter((p) => p.title && p.problem);
+    const badName = peers.filter((p) => named.get(p));
     for (const p of bad) console.log(`  ✗ ${p.repo}  ${p.name}  "${p.title}" — ${p.problem}`);
+    for (const p of badName) console.log(`  ✗ ${p.repo}  ${p.name}  "${p.title}" — ${named.get(p)}`);
     const unused = peers.filter((p) => !p.title).length;
     console.log(
-      bad.length
-        ? `zemory peers --check: ${bad.length} session title(s) break the rule (<Repo>_<Brand>_<d-m-yyyy>) — retitle the session in the session list (rename).`
-        : `zemory peers --check: ✓ every titled live session follows the rule (${unused} untitled = unused).`,
+      bad.length || badName.length
+        ? `zemory peers --check: ${bad.length} session title(s) break the rule (<Repo>_<Brand>_<d-m-yyyy>) — retitle the session in the session list (rename)` +
+            `; ${badName.length} messaging name(s) break it — the person types the /rename shown.`
+        : `zemory peers --check: ✓ every titled live session follows the rule, its messaging name too (${unused} untitled = unused).`,
     );
-    if (bad.length) process.exitCode = 1;
+    if (bad.length || badName.length) process.exitCode = 1;
     return;
   }
   if (args.includes("--json")) {
-    console.log(JSON.stringify(peers, null, 2));
+    console.log(JSON.stringify(peers.map((p) => ({ ...p, nameProblem: named.get(p) ?? null })), null, 2));
     return;
   }
   if (!peers.length) {
@@ -142,8 +187,9 @@ export function cmdPeers(args: string[]): void {
   const w = Math.max(...peers.map((p) => p.repo.length), 4);
   const a = Math.max(...peers.map((p) => p.name.length), 7);
   for (const p of peers) {
+    const why = named.get(p);
     const title = p.title
-      ? p.title + (p.problem ? `   ⚠ ${p.problem}` : "")
+      ? p.title + (p.problem ? `   ⚠ ${p.problem}` : "") + (why ? `   ⚠ ${why}` : "")
       : "(no title — unused, do not message)";
     console.log(`  ${p.chosen ? "★" : " "} ${p.repo.padEnd(w)}  ${p.name.padEnd(a)}  ${p.status.padEnd(4)}  ${title}`);
   }
@@ -151,7 +197,7 @@ export function cmdPeers(args: string[]): void {
   if (peers.some((p) => p.status === "unregistered")) {
     console.log("  unregistered = opened by another session, not in Claude Code's session list (nor in ListAgents) yet: send to its uds: address.");
   }
-  if (peers.some((p) => p.problem)) {
-    console.log("  ⚠ = the title breaks the session-title rule (02_STRUCTURE/_Host/IDE); retitle it in the session list (rename).");
+  if (peers.some((p) => p.problem || named.get(p))) {
+    console.log("  ⚠ = the title or the messaging name breaks the session-title rule (02_STRUCTURE/_Host/IDE); retitle it in the session list (rename).");
   }
 }

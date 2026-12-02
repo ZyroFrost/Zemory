@@ -43,11 +43,16 @@ export interface PeerSession {
   standard: boolean;
   /** why the title breaks the rule, or null */
   problem: string | null;
-  /** local calendar day the session really started (first `timestamp` of its jsonl, as UTC midnight ms), or null */
+  /** local calendar day the session really started (first `timestamp` of its jsonl, as UTC midnight ms), or null; a
+   *  session the host moved to a new id (`continued-in`) started on its origin's day */
   startDay: number | null;
   lastActive: number;
   /** the session a message for this repo should go to */
   chosen: boolean;
+  /** the first id of the `continued-in` chain this session is on; its own id when never moved */
+  origin?: string;
+  /** the project folder its transcript was found in (Claude Code's encoded name), or undefined when none was */
+  projectDir?: string;
 }
 
 const claudeHome = (): string => process.env.ZEMORY_CLAUDE_HOME || join(homedir(), ".claude");
@@ -103,9 +108,21 @@ export function titleProblem(title: string | null, repo: string, startDay: numbe
   return null;
 }
 
+// `agent` = the last `agent-name` line (the messaging name the host restores when the session is resumed); `next` = the
+// session id of a `continued-in` line (the host moved this session to a new id, Dashboard 2/12). Both are absent in an
+// entry written before they were read (taken once from the file's tail, see `readMeta`).
 type TitleCache = Record<
   string,
-  { size: number; mtime: number; offset: number; title: string | null; started?: number | null; cwd?: string | null }
+  {
+    size: number;
+    mtime: number;
+    offset: number;
+    title: string | null;
+    started?: number | null;
+    cwd?: string | null;
+    agent?: string | null;
+    next?: string | null;
+  }
 >;
 
 /** Local calendar day of the first `timestamp` in a jsonl, and its `cwd` (read once from the head, cached). */
@@ -183,6 +200,8 @@ export function suggestTitle(title: string | null, repo: string, startDay: numbe
  * The title a session gets when it opens (skill session-open, user 13/11: "tự đặt tên session luôn"): `<Repo>_<Brand>_<d-m-yyyy>`
  * from its start day, `_<n>` when `n - 1` sessions of the same repo opened that day already carry a standard title of that
  * day. Any title the session holds is ignored: after `/clear` Claude Code hands the new session the old session's title.
+ * A session the host moved to a new id starts on the day of its origin (`startDay` of a stored session already is), and the
+ * other ids of its chain are the same session: their title is not "taken" (Dashboard 2/12: `--fix` proposed the new id's day).
  */
 export function titleForSession(s: StoredSession, all: StoredSession[], brand = "Claude"): string | null {
   if (s.startDay === null || !s.repo) return null;
@@ -190,7 +209,7 @@ export function titleForSession(s: StoredSession, all: StoredSession[], brand = 
   const day = `${d.getUTCDate()}-${d.getUTCMonth() + 1}-${d.getUTCFullYear()}`;
   const base = `${s.repo}_${brand}_${day}`;
   const taken = new Set(
-    all.filter((o) => o.sessionId !== s.sessionId && o.repo.toLowerCase() === s.repo.toLowerCase() && o.title).map((o) => o.title!),
+    all.filter((o) => !sameSession(o, s) && o.repo.toLowerCase() === s.repo.toLowerCase() && o.title).map((o) => o.title!),
   );
   for (let n = 1; n < 100; n++) {
     const t = n === 1 ? base : `${base}_${n}`;
@@ -206,8 +225,39 @@ export interface StoredSession {
   repo: string;
   title: string | null;
   problem: string | null;
+  /** the day the session FIRST opened: a session the host moved to a new id (`continued-in`) keeps its origin's day */
   startDay: number | null;
   lastActive: number;
+  /** the last messaging name the transcript holds (`agent-name`), or null — the host restores it on resume */
+  name?: string | null;
+  /** the first id of the chain the host moved this session along (`continued-in`); its own id when never moved */
+  origin?: string;
+}
+
+/**
+ * Why a live session's MESSAGING name breaks Host_IDE (v10), or null: the name is the title, and no other session of the
+ * repo carries it, neither as its messaging name (live) nor as its title. Measured 2/12 in Dashboard: a session opened 1/12
+ * carried the name `Dashboard_Claude_27-11-2026`, the title of the 27/11 session, and `peers --check` stayed green because
+ * it read titles only. Untitled sessions (unused) and unregistered ones (their name is the pipe address) are not judged.
+ * The agent cannot change the name: the person types `/rename <title>`.
+ */
+export function nameProblem(p: PeerSession, live: PeerSession[], stored: StoredSession[]): string | null {
+  if (!p.title || !p.name || p.status === "unregistered") return null;
+  const repo = p.repo.toLowerCase();
+  const fix = p.problem
+    ? `fix the title first (zemory peers --fix --session ${p.sessionId} --apply), then the person types /rename <that title>`
+    : `the person types /rename ${p.title}`;
+  const twin = live.find((o) => !sameSession(o, p) && o.repo.toLowerCase() === repo && o.name === p.name);
+  if (twin) return `messaging name "${p.name}" is also the name of live session ${twin.sessionId.slice(0, 8)} — ${fix}`;
+  const titled = stored.find((o) => !sameSession(o, p) && o.repo.toLowerCase() === repo && o.title === p.name);
+  if (titled) return `messaging name "${p.name}" is the title of session ${titled.sessionId.slice(0, 8)} — ${fix}`;
+  if (p.name !== p.title) return `messaging name "${p.name}" ≠ title — ${fix}`;
+  return null;
+}
+
+/** Two entries of one session: the same id, or ids of one `continued-in` chain. */
+export function sameSession(a: { sessionId: string; origin?: string }, b: { sessionId: string; origin?: string }): boolean {
+  return a.sessionId === b.sessionId || (a.origin ?? a.sessionId) === (b.origin ?? b.sessionId);
 }
 
 /** Claude Code's project-folder name for a path: every `:` `\` `/` `_` `.` and space becomes `-`. */
@@ -227,39 +277,47 @@ export function folderName(p: string): string {
   return p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
 }
 
-export function listStoredSessions(roots: string[] = []): StoredSession[] {
+/** `dirs`: only these project folders (Claude Code's encoded names, any case); omitted = every folder. */
+export function listStoredSessions(roots: string[] = [], dirs?: string[]): StoredSession[] {
   const home = claudeHome();
   const pdir = join(home, "projects");
   if (!existsSync(pdir)) return [];
   const byDir = new Map(roots.map((r) => [projectDirName(r), folderName(r)] as const));
+  const only = dirs ? new Set(dirs.map((x) => x.toLowerCase())) : null;
   const cache = readCache();
-  const out: StoredSession[] = [];
+  const found: { d: string; file: string }[] = [];
   for (const d of readdirSync(pdir)) {
-    let files: string[];
+    if (only && !only.has(d.toLowerCase())) continue;
     try {
-      files = readdirSync(join(pdir, d)).filter((x) => x.endsWith(".jsonl"));
+      for (const f of readdirSync(join(pdir, d))) if (f.endsWith(".jsonl")) found.push({ d, file: join(pdir, d, f) });
     } catch {
       continue;
     }
-    for (const f of files) {
-      const file = join(pdir, d, f);
-      const title = lastTitle(file, cache);
-      const startDay = startDayOf(file, cache);
-      const cwd = cache[file]?.cwd ?? null;
-      // No root and no cwd ⇒ the repo is UNKNOWN (""). Never fall back to the encoded folder name: a retitle built on it
-      // wrote `D--w-Dept_FIN_Claude_Dept_FIN_1-9-2026` in the first test run — suggestTitle refuses an empty repo.
-      const repo = byDir.get(d.toLowerCase()) ?? (cwd ? folderName(cwd) : "");
-      out.push({
-        sessionId: basename(f, ".jsonl"),
-        file,
-        cwd,
-        repo,
-        title,
-        problem: titleProblem(title, repo, startDay),
-        startDay,
-        lastActive: statSync(file).mtimeMs,
-      });
-    }
+  }
+  const origins = originsOf(found.map((x) => x.file), cache);
+  const out: StoredSession[] = [];
+  for (const { d, file } of found) {
+    const sessionId = basename(file, ".jsonl");
+    const meta = readMeta(file, cache);
+    const own = startDayOf(file, cache);
+    const origin = origins.get(sessionId) ?? { id: sessionId, file };
+    const startDay = origin.id === sessionId ? own : (startDayOf(origin.file, cache) ?? own);
+    const cwd = cache[file]?.cwd ?? null;
+    // No root and no cwd ⇒ the repo is UNKNOWN (""). Never fall back to the encoded folder name: a retitle built on it
+    // wrote `D--w-Dept_FIN_Claude_Dept_FIN_1-9-2026` in the first test run — suggestTitle refuses an empty repo.
+    const repo = byDir.get(d.toLowerCase()) ?? (cwd ? folderName(cwd) : "");
+    out.push({
+      sessionId,
+      file,
+      cwd,
+      repo,
+      title: meta.title,
+      problem: titleProblem(meta.title, repo, startDay),
+      startDay,
+      lastActive: statSync(file).mtimeMs,
+      name: meta.agent,
+      origin: origin.id,
+    });
   }
   try {
     mkdirSync(dirname(cacheFile()), { recursive: true });
@@ -278,13 +336,60 @@ function readCache(): TitleCache {
   }
 }
 
-/** Last `custom-title` of a jsonl, reading only the bytes added since the cached offset. */
-function lastTitle(file: string, cache: TitleCache): string | null {
+/** What the host writes about a session in its transcript: title, messaging name, the id it moved the session to. */
+interface TranscriptMeta {
+  title: string | null;
+  agent: string | null;
+  next: string | null;
+}
+
+/** One transcript line into the meta it carries (the host's own lines; a quoted copy inside a message is escaped, never matched). */
+function takeMeta(line: string, m: TranscriptMeta): void {
+  if (!line.includes('"custom-title"') && !line.includes('"agent-name"') && !line.includes('"continued-in"')) return;
+  try {
+    const j = JSON.parse(line) as { type?: string; customTitle?: unknown; agentName?: unknown; continuedInSessionId?: unknown };
+    if (j.type === "custom-title" && typeof j.customTitle === "string") m.title = j.customTitle;
+    else if (j.type === "agent-name" && typeof j.agentName === "string") m.agent = j.agentName;
+    else if (j.type === "continued-in" && typeof j.continuedInSessionId === "string") m.next = j.continuedInSessionId;
+  } catch {
+    // a torn line is skipped; the host writes the title and the name again further on
+  }
+}
+
+/** The bytes a cache entry written before `agent`/`next` were read is completed from: both sit near the end of a
+ *  transcript (the host writes the name again every few turns; `continued-in` is followed only by a few closing lines —
+ *  measured 2/12 on five moved sessions: 176 to 1238 bytes after it). */
+const TAIL_BYTES = 1024 * 1024;
+
+function tailMeta(file: string, end: number, m: TranscriptMeta): void {
+  const from = Math.max(0, end - TAIL_BYTES);
+  if (end <= from) return;
+  const fd = openSync(file, "r");
+  try {
+    const buf = Buffer.alloc(end - from);
+    const n = readSync(fd, buf, 0, buf.length, from);
+    const lines = buf.subarray(0, n).toString("utf8").split("\n");
+    if (from > 0) lines.shift(); // the first line is cut
+    for (const line of lines) takeMeta(line, m);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** Last `custom-title`, last `agent-name` and the `continued-in` target of a jsonl, reading only the bytes added since the
+ *  cached offset. */
+function readMeta(file: string, cache: TitleCache): TranscriptMeta {
   const st = statSync(file);
   const hit = cache[file];
-  if (hit && hit.size === st.size && hit.mtime === st.mtimeMs) return hit.title;
+  if (hit && (hit.agent === undefined || hit.next === undefined)) {
+    const m: TranscriptMeta = { title: hit.title, agent: null, next: null };
+    tailMeta(file, Math.min(hit.offset, st.size), m);
+    hit.agent = m.agent;
+    hit.next = m.next;
+  }
+  if (hit && hit.size === st.size && hit.mtime === st.mtimeMs) return { title: hit.title, agent: hit.agent ?? null, next: hit.next ?? null };
   const resume = Boolean(hit && st.size >= hit.offset);
-  let title = resume ? hit!.title : null;
+  const m: TranscriptMeta = resume ? { title: hit!.title, agent: hit!.agent ?? null, next: hit!.next ?? null } : { title: null, agent: null, next: null };
   let from = resume ? hit!.offset : 0;
   const fd = openSync(file, "r");
   let carry = "";
@@ -297,15 +402,7 @@ function lastTitle(file: string, cache: TitleCache): string | null {
       from += n;
       const lines = (carry + buf.subarray(0, n).toString("utf8")).split("\n");
       carry = lines.pop() ?? "";
-      for (const line of lines) {
-        if (!line.includes('"custom-title"')) continue;
-        try {
-          const j = JSON.parse(line) as { type?: string; customTitle?: unknown };
-          if (j.type === "custom-title" && typeof j.customTitle === "string") title = j.customTitle;
-        } catch {
-          // a torn line is skipped; the next rename writes a fresh one
-        }
-      }
+      for (const line of lines) takeMeta(line, m);
     }
   } finally {
     closeSync(fd);
@@ -315,11 +412,44 @@ function lastTitle(file: string, cache: TitleCache): string | null {
     size: st.size,
     mtime: st.mtimeMs,
     offset: from - Buffer.byteLength(carry, "utf8"),
-    title,
+    title: m.title,
     started: hit?.started,
     cwd: hit?.cwd,
+    agent: m.agent,
+    next: m.next,
   };
-  return title;
+  return m;
+}
+
+/** Last `custom-title` of a jsonl (cached, read incrementally). */
+function lastTitle(file: string, cache: TitleCache): string | null {
+  return readMeta(file, cache).title;
+}
+
+/**
+ * The first session of a chain the host moved to new ids (`continued-in`): the origin's id and file for every session of
+ * the given transcripts. A session never moved is its own origin. The chain is the same session (Host_IDE): it keeps the
+ * day it first opened, and its other ids never count as "another session of the repo".
+ */
+function originsOf(files: string[], cache: TitleCache): Map<string, { id: string; file: string }> {
+  const parent = new Map<string, { id: string; file: string }>();
+  const ids = files.map((file) => {
+    const id = basename(file, ".jsonl");
+    const next = readMeta(file, cache).next;
+    if (next && next !== id) parent.set(next, { id, file });
+    return { id, file };
+  });
+  const out = new Map<string, { id: string; file: string }>();
+  for (const self of ids) {
+    let at = self;
+    const seen = new Set([at.id]);
+    for (let up = parent.get(at.id); up && !seen.has(up.id); up = parent.get(at.id)) {
+      seen.add(up.id);
+      at = up;
+    }
+    out.set(self.id, at);
+  }
+  return out;
 }
 
 /** The current title of ONE session transcript (the hook asks for its own session) — cached, read incrementally. */
@@ -355,6 +485,22 @@ export function listPeers(isAlive: (pid: number) => boolean = alive): PeerSessio
   const projects = existsSync(join(home, "projects")) ? readdirSync(join(home, "projects")) : [];
   const cache = readCache();
   const out: PeerSession[] = [];
+  // the `continued-in` chains of one project folder, read once per call (each transcript is cached: a stat when unchanged)
+  const chains = new Map<string, Map<string, { id: string; file: string }>>();
+  const chainOf = (d: string): Map<string, { id: string; file: string }> => {
+    let m = chains.get(d);
+    if (!m) {
+      let files: string[] = [];
+      try {
+        files = readdirSync(join(home, "projects", d)).filter((x) => x.endsWith(".jsonl")).map((x) => join(home, "projects", d, x));
+      } catch {
+        // an unreadable folder has no chain
+      }
+      m = originsOf(files, cache);
+      chains.set(d, m);
+    }
+    return m;
+  };
   for (const f of readdirSync(sdir).filter((x) => x.endsWith(".json"))) {
     let j: Record<string, unknown>;
     try {
@@ -370,11 +516,19 @@ export function listPeers(isAlive: (pid: number) => boolean = alive): PeerSessio
     let title: string | null = null;
     let startDay: number | null = null;
     let lastActive = Date.parse(String(j.updatedAt ?? "")) || 0;
+    let origin = sessionId;
+    let projectDir: string | undefined;
     for (const d of projects) {
       const jl = join(home, "projects", d, sessionId + ".jsonl");
       if (!sessionId || !existsSync(jl)) continue;
+      projectDir = d;
       title = lastTitle(jl, cache);
       startDay = startDayOf(jl, cache);
+      const first = chainOf(d).get(sessionId);
+      if (first && first.id !== sessionId) {
+        origin = first.id;
+        startDay = startDayOf(first.file, cache) ?? startDay;
+      }
       lastActive = Math.max(lastActive, statSync(jl).mtimeMs);
       break;
     }
@@ -397,6 +551,8 @@ export function listPeers(isAlive: (pid: number) => boolean = alive): PeerSessio
       startDay,
       lastActive,
       chosen: false,
+      origin,
+      projectDir,
     });
   }
   try {
