@@ -219,6 +219,36 @@ export function titleForSession(s: StoredSession, all: StoredSession[], brand = 
   return null;
 }
 
+/**
+ * The title a session gets on the day it first opened, keeping the topic words of the title it holds (accents dropped,
+ * joined in CamelCase), `_<n>` when another session of the repo already holds it. `--fix` uses it when the date it holds
+ * cannot be reconciled with the start day (it sits more than two days off): the rule dates a title by its start day, so
+ * the title is derived, not left for the person (user 02/12: no rename is left to the person). null = no repo or no start day.
+ */
+export function titleOnStartDay(s: StoredSession, all: StoredSession[], brand = "Claude"): string | null {
+  if (!s.repo || s.startDay === null) return null;
+  const d = new Date(s.startDay);
+  const day = `${d.getUTCDate()}-${d.getUTCMonth() + 1}-${d.getUTCFullYear()}`;
+  const plain = (s.title ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+  const repoWords = new Set(s.repo.split(/[_\-\s]+/).filter(Boolean).map((w) => w.toLowerCase()));
+  const topic = plain
+    .replace(/\d{1,2}-\d{1,2}-\d{4}(?:_[1-9]\d*)?/g, " ")
+    .split(/[^A-Za-z0-9]+/)
+    .filter((w) => w && !repoWords.has(w.toLowerCase()) && !/^(claude|codex|gpt\d*|gemini|cursor|copilot)$/i.test(w))
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join("")
+    .slice(0, 48);
+  const base = [s.repo, brand, ...(topic ? [topic] : []), day].join("_");
+  const taken = new Set(
+    all.filter((o) => !sameSession(o, s) && o.repo.toLowerCase() === s.repo.toLowerCase() && o.title).map((o) => o.title!),
+  );
+  for (let n = 1; n < 100; n++) {
+    const t = n === 1 ? base : `${base}_${n}`;
+    if (!taken.has(t)) return standardTitle(t, s.repo) ? t : null;
+  }
+  return null;
+}
+
 export interface StoredSession {
   sessionId: string;
   file: string;

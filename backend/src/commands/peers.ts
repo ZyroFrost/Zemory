@@ -16,6 +16,7 @@ import {
   projectDirName,
   sameSession,
   suggestTitle,
+  titleOnStartDay,
   titleDate,
   titleForSession,
   unregisteredPeers,
@@ -45,14 +46,15 @@ function fixTitles(repo: string, apply: boolean): void {
   let done = 0;
   let left = 0;
   for (const s of stored) {
-    // a session the host moved to a new id is one session: a correct title on another id of its chain is its title (Host_IDE v10)
+    // A session the host moved to a new id is one session: a correct title on another id of its chain is its title
+    // (Host_IDE). A date that cannot be reconciled with the start day: the title is rebuilt on the start day, its topic kept.
     const next =
       suggestTitle(s.title, s.repo, s.startDay) ??
       all.find((o) => o.sessionId !== s.sessionId && sameSession(o, s) && o.title && !o.problem)?.title ??
-      null;
+      titleOnStartDay(s, all);
     if (!next) {
       left++;
-      console.log(`  ? ${s.repo}  "${s.title}" — ${s.problem} — cannot derive a safe title, retitle by hand`);
+      console.log(`  ? ${s.repo || "(no repo)"}  "${s.title}" — ${s.problem} — no repo or no start day to build a title from, left as it is`);
       continue;
     }
     console.log(`  ${apply ? "✓" : "→"} ${s.repo}  "${s.title}"  →  "${next}"`);
@@ -64,8 +66,8 @@ function fixTitles(repo: string, apply: boolean): void {
   }
   console.log(
     apply
-      ? `zemory peers --fix --apply: ${done} session(s) retitled, ${left} left for the user. A VS Code tab may show the new title only after a reload.`
-      : `zemory peers --fix: ${stored.length - left} retitle(s) planned, ${left} left for the user — add --apply to write.`,
+      ? `zemory peers --fix --apply: ${done} session(s) retitled, ${left} left as they are (no repo or no start day). A VS Code tab may show the new title only after a reload.`
+      : `zemory peers --fix: ${stored.length - left} retitle(s) planned, ${left} left as they are (no repo or no start day) — add --apply to write.`,
   );
 }
 
@@ -84,7 +86,7 @@ function titleOne(id: string, apply: boolean): void {
   }
   const next = titleForSession(s, all);
   if (!next) {
-    console.log(`zemory peers --fix --session: cannot derive a title for ${id} (repo "${s.repo}", no start day) — the user titles it.`);
+    console.log(`zemory peers --fix --session: no title to build for ${id} (repo "${s.repo}", no start day yet) — run it again after the first reply.`);
     process.exitCode = 1;
     return;
   }
