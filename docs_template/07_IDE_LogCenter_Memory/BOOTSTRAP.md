@@ -48,16 +48,20 @@
 
 ## Sessions and messages between sessions
 
-- Session titles follow `<Repo>_<Brand>_<d-m-yyyy>` (`<Repo>` = the repo folder name, exact case; `<Brand>` = the agent's maker or platform - `Claude`, `Codex`, `Gemini` - never a model name such as `Opus`; the date without leading zeros); a topic ⇒ inserted before the date; a second session the same day ⇒ `_<n>` after the date. The agent titles its own session when it opens (skill `Skill_Harness_SessionOpen`): `zemory peers --fix --session <CLAUDE_CODE_SESSION_ID> --apply` builds the title from the repo and the day the session opened, ignores a title carried over by `/clear`, and keeps a title already on the pattern and the day. The owner may still rename by hand. `zemory peers --all --check` scores every session; `--fix` without `--session` prints a plan for every session, `--apply` runs only when asked.
+- Session titles follow `<Repo>_<Brand>_<d-m-yyyy>` (`<Repo>` = the repo folder name, exact case; `<Brand>` = the agent's maker or platform - `Claude`, `Codex`, `Gemini` - never a model name such as `Opus`; the date without leading zeros); a topic ⇒ inserted before the date; a second session the same day ⇒ `_<n>` after the date. A session is titled at its first message by the prompt hook (`zemory hook prompt`, skill `Skill_Harness_SessionOpen`): it hands the host the title (`sessionTitle` of `UserPromptSubmit`) and the host sets the title and the messaging name together, as `/rename` does. The title is built from the repo and the day the session first opened; a title carried over by `/clear` is replaced; a title already on the pattern and the day that no other session holds is kept. The owner may still rename by hand; the hook never undoes it. `zemory peers --all --check` scores every session; `--fix` without `--session` prints a plan for every session, `--apply` runs only when asked.
 - Messaging an agent in another session or repo: only a running session with a standard title; a repo with several sessions ⇒ the one with the newest date. A title is not an address: before every send run `zemory peers`, then send to the address marked ★; no ★ ⇒ do not send, report that the target session needs a title. Replying to a message ⇒ use exactly the message's `from` address.
 - Check: the machine-wide hook `zemory hook send-guard` blocks sending to a session without ★.
-- A session has two names: the messaging name (what `SendMessage` addresses, changed only by `/rename`) and the title the
-  person sets in the session list (the last `custom-title` line of the session's transcript). Message the session the
-  sessions table marks; reply to the `from` address of the message received.
+- A session has two names: the messaging name (what `SendMessage` addresses) and the title in the session list (the last
+  `custom-title` line of the session's transcript). The host changes both at once, from `/rename` or from a title a hook
+  hands it. A `custom-title` line appended to the transcript of a running session does not hold: the host writes the title
+  it keeps back over it, and the messaging name does not follow it. Message the session the sessions table marks; reply to
+  the `from` address of the message received.
 - Both names follow the title rule, and no two sessions of a repo share a messaging name. A session can open already
-  carrying the messaging name of an older session (the host takes the name of the session it was launched from): the title
-  is then fixed and the messaging name still points at the older one. The agent renames the session itself, never the
-  person: it types `/rename <title>` into its own input box (skill session-open, step 1; user 02/12 "ko dc kiu user tự sửa nửa").
+  carrying the messaging name of an older session (the host takes the name of the session it was launched from). The prompt
+  hook renames it: the host takes no hook title equal to the title it holds, so a session whose title is right and whose
+  messaging name is not passes through one interim title (`<Repo>_<Brand>_Retitle_<d-m-yyyy>`) for one message, then the
+  right one. The host takes nothing in four messages ⇒ the session types `/rename <title>` into its own input box itself
+  (skill session-open, step 1). The person is never asked to rename a session.
 - A session the host moved to a new id (the old transcript ends with a `continued-in` line) is the same session: it keeps
   the title of the day it first opened, never the day of the new id.
 

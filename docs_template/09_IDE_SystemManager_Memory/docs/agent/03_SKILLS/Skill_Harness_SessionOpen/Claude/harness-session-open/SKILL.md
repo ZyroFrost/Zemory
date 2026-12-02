@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 7
+version: 8
 type: process
 checked: [Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v7 #c965d0e6e465
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v8 #154b37a5339a
 ---
 
 # session-open — opening a session and getting back to work
@@ -20,28 +20,31 @@ The person does not say "read the docs, title the session, then continue" — th
 step before the task, in this order, without asking.
 
 ## Step 1 — Title the session
-- `zemory peers --fix --session <id> --apply`, `<id>` = the environment variable `CLAUDE_CODE_SESSION_ID`. It builds
-  `<Repo>_<Brand>_<d-m-yyyy>` (`_<n>` for a later session the same day) from the repo and the day the session opened,
-  replaces a title carried over by `/clear`, and keeps a title already on the pattern and the day.
-- "no stored session" ⇒ the transcript is not on disk yet: run it again after the first reply. No session id (another
-  host) ⇒ tell the person once the title to set.
-- A running host can write its old title back over the new one: Claude Code keeps the title it loaded (the one `/clear`
-  carried over) and appends it again, so a title set by `--apply` flips back within the turn (measured 01/12: one record
-  of the new title, then 48 of the old). So the title is measured again at the end of the first reply, with the same
-  command without `--apply`; "titled" is never reported before that measure. Back to the old title ⇒ the agent renames the
-  session itself (next item): `/rename` changes the title the host holds.
-- The messaging name is read too (`ListAgents` names this session on its first line; `zemory peers` shows it beside the
-  title). It differs from the title, another session of the repo has it, or the title flipped back ⇒ the agent renames the
-  session itself, never the person (user 02/12: "ko dc kiu user tự sửa nửa"): it types `/rename <title>` into its own input
-  box with this skill's `scripts/type_line.ps1` (Claude Code on Windows), started as a BACKGROUND task at the end of the reply:
+- The prompt hook titles the session at its first message (`_Host/IDE` § Sessions and messages between sessions): it hands
+  the host `<Repo>_<Brand>_<d-m-yyyy>` (`_<n>` for a later session the same day), built from the repo and the day the
+  session first opened, and the host sets the title and the messaging name together, as `/rename` does. It replaces a title
+  carried over by `/clear` and keeps a title already on the pattern and the day that no other session holds. A right title
+  with a wrong messaging name passes through one interim title (`<Repo>_<Brand>_Retitle_<d-m-yyyy>`) and ends on the right
+  one at the next message: the host takes no hook title equal to the one it holds.
+- Measured at the end of the first reply: `zemory peers --fix --session <id>` (`<id>` = the environment variable
+  `CLAUDE_CODE_SESSION_ID`, no `--apply`) answers "already follows the rule", and `zemory peers --repo <repo>` shows the
+  messaging name equal to the title (`ListAgents` names this session on its first line). "titled" is never reported before
+  that measure. "no stored session" ⇒ the transcript is not on disk yet: measure again after the first reply.
+- The hook notes that the host did not take the title, or the title or name is still off after the second message ⇒ the
+  session renames itself, never the person: it types `/rename <title>` into its own input box with this skill's
+  `scripts/type_line.ps1` (Claude Code on Windows), started as a BACKGROUND task at the end of the reply:
   `powershell -NoProfile -ExecutionPolicy Bypass -File docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1
   -ProcessId <pid> -SessionId <id> -Line '/rename <title>' -Delay 20`, `<pid>` = the `~/.claude/sessions/<pid>.json` whose
-  `sessionId` is this session's. The script refuses a pid that is not this session's `claude.exe`, attaches to that console
-  and writes the keys into its input buffer - never the foreground window. The delay lets the reply end first, so the line
-  lands in an empty box at the idle prompt: keys typed while text sits in the box join it (measured 02/12: the
-  person had typed the command already and the name became `<title>/rename <title>`; typed again into the empty box,
-  `ListAgents`, `~/.claude/sessions/<pid>.json` and `zemory peers` all named the title). The reply ends with one line saying
-  the session renames itself in about 20 s, so the person does not type into it meanwhile; on the task's end, measure again.
+  `sessionId` is this session's (the hook's note carries the whole command). The script refuses a pid that is not this
+  session's `claude.exe`, attaches to that console and writes the keys into its input buffer - never the foreground window.
+  The delay lets the reply end first, so the line lands in an empty box at the idle prompt: keys typed while text sits in the
+  box join it (the person had typed the command already and the name became `<title>/rename <title>`; typed again into the
+  empty box, `ListAgents`, `~/.claude/sessions/<pid>.json` and `zemory peers` all named the title). The reply ends with one
+  line saying the session renames itself in about 20 s, so the person does not type into it meanwhile; on the task's end,
+  measure again.
+- `zemory peers --fix --session <id> --apply` only appends a title line to the transcript. A running Claude Code writes the
+  title it holds back over it (one record of the new title, then 48 of the old) and the messaging name never follows it, so
+  it serves a session that is not running.
 - A session the host moved to a new id (the previous transcript ends with `continued-in` pointing at this one) keeps the
   title of the day the session first opened. `--fix` proposing the day of the new id is wrong: set the first day's title.
 - The title rule: `_Host/IDE` § Sessions and messages between sessions. `<Brand>` is the maker of the agent (`Claude`,
@@ -102,7 +105,7 @@ step before the task, in this order, without asking.
   deletes or overwrites · spends tokens or money of the person · two items compete and the ledger does not order them.
 
 ## Check
-- At the end of the first reply (not right after step 1: a running host can write the old title back),
+- At the end of the first reply (the hook titles at the first message; an interim title ends at the next one),
   `zemory peers --fix --session <id>` answers "already follows the rule" and `ListAgents` names this session by its title;
   otherwise the session types `/rename <title>` itself (step 1). A reply that asks the person to type `/rename` or to set the
   title in the session list skipped step 1.

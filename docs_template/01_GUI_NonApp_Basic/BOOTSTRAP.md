@@ -62,8 +62,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 24 | `.claude/skills/harness-repo-move/Skill_Harness_RepoMove.vi.md` | 78 |
 | 25 | `.claude/skills/harness-session-close/SKILL.md` | 256 |
 | 26 | `.claude/skills/harness-session-close/Skill_Harness_SessionClose.vi.md` | 250 |
-| 27 | `.claude/skills/harness-session-open/SKILL.md` | 119 |
-| 28 | `.claude/skills/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 107 |
+| 27 | `.claude/skills/harness-session-open/SKILL.md` | 122 |
+| 28 | `.claude/skills/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 109 |
 | 29 | `.claude/skills/harness-session-open/scripts/type_line.ps1` | 68 |
 | 30 | `.claude/skills/harness-structure/SKILL.md` | 132 |
 | 31 | `.claude/skills/harness-structure/Skill_Harness_Structure.vi.md` | 127 |
@@ -410,11 +410,11 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 372 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md` | 256 |
 | 373 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.vi.md` | 250 |
 | 374 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/gate.json` | 32 |
-| 375 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/SKILL.md` | 119 |
-| 376 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 107 |
+| 375 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/SKILL.md` | 122 |
+| 376 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 109 |
 | 377 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/scripts/type_line.ps1` | 68 |
-| 378 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.md` | 119 |
-| 379 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.vi.md` | 107 |
+| 378 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.md` | 122 |
+| 379 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.vi.md` | 109 |
 | 380 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/gate.json` | 20 |
 | 381 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1` | 68 |
 | 382 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/SKILL.md` | 132 |
