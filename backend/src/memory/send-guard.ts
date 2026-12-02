@@ -436,7 +436,9 @@ export function listStoredSessions(roots: string[] = [], dirs?: string[]): Store
       cwd,
       repo,
       title: meta.title,
-      problem: titleProblem(meta.title, repo, startDay),
+      // no repo known (a session opened at a drive root, a folder no linked repo maps to): the rule `<Repo>_…` cannot be
+      // applied, so it is not judged (2/12: two such sessions stayed red in `--all --check` with nothing to fix)
+      problem: repo ? titleProblem(meta.title, repo, startDay) : null,
       startDay,
       lastActive: statSync(file).mtimeMs,
       name: meta.agent,
