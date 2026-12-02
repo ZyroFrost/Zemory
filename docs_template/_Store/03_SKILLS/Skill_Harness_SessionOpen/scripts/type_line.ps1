@@ -4,8 +4,8 @@
 # process. ASCII only: Windows PowerShell 5.1 reads a file without a BOM in the ANSI code page.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File <this file> -ProcessId <pid> -SessionId <id> -Line '/rename <title>' -Delay 20
 # <pid>: the ~/.claude/sessions/<pid>.json whose sessionId is this session's. Run it as a BACKGROUND task: the delay lets the reply
-# end, so the line lands in an empty box at the idle prompt - keys typed while text sits in the box join that text (measured 02/12,
-# SasinONE: the person had typed the command already and the name became "<title>/rename <title>").
+# end, so the line lands in an empty box at the idle prompt - keys typed while text sits in the box join that text (measured 02/12:
+# the person had typed the command already and the name became "<title>/rename <title>").
 # Exit 0: every key written; 1: the console refused them; 2: the pid is not this session's claude.exe (nothing typed).
 param([Parameter(Mandatory)][int]$ProcessId, [Parameter(Mandatory)][string]$SessionId, [Parameter(Mandatory)][string]$Line, [int]$Delay = 20)
 $ErrorActionPreference = 'Stop'

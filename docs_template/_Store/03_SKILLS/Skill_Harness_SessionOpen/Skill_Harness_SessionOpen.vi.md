@@ -30,7 +30,7 @@ việc, đúng thứ tự, không hỏi.
   -ProcessId <pid> -SessionId <id> -Line '/rename <tiêu đề>' -Delay 20`, `<pid>` = file `~/.claude/sessions/<pid>.json` có
   `sessionId` của phiên này. Script từ chối pid không phải `claude.exe` của phiên này, gắn vào console của nó và ghi phím vào bộ
   đệm nhập - không bao giờ vào cửa sổ đang ở trước. Chờ để câu trả lời kết thúc trước, phím rơi vào ô trống lúc phiên rảnh: gõ
-  lúc ô đang có chữ thì phím nối vào chữ đó (đo 02/12, SasinONE: người dùng đã gõ sẵn lệnh, tên thành
+  lúc ô đang có chữ thì phím nối vào chữ đó (đo 02/12: người dùng đã gõ sẵn lệnh, tên thành
   `<tiêu đề>/rename <tiêu đề>`; gõ lại vào ô trống thì `ListAgents`, `~/.claude/sessions/<pid>.json` và `zemory peers` đều ra
   đúng tiêu đề). Câu trả lời kết thúc bằng một dòng báo phiên tự đổi tên sau khoảng 20 giây để người dùng đừng gõ vào lúc đó;
   task chạy xong thì đo lại.

@@ -37,7 +37,7 @@ step before the task, in this order, without asking.
   -ProcessId <pid> -SessionId <id> -Line '/rename <title>' -Delay 20`, `<pid>` = the `~/.claude/sessions/<pid>.json` whose
   `sessionId` is this session's. The script refuses a pid that is not this session's `claude.exe`, attaches to that console
   and writes the keys into its input buffer - never the foreground window. The delay lets the reply end first, so the line
-  lands in an empty box at the idle prompt: keys typed while text sits in the box join it (measured 02/12, SasinONE: the
+  lands in an empty box at the idle prompt: keys typed while text sits in the box join it (measured 02/12: the
   person had typed the command already and the name became `<title>/rename <title>`; typed again into the empty box,
   `ListAgents`, `~/.claude/sessions/<pid>.json` and `zemory peers` all named the title). The reply ends with one line saying
   the session renames itself in about 20 s, so the person does not type into it meanwhile; on the task's end, measure again.
