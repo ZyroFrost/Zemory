@@ -39,7 +39,11 @@ export function tableColumn(text: string, column: string): string[] {
       if (at < 0) continue;
       const cell = cells(lines[j])[at] ?? "";
       if (/^[—–-](\s|$)/.test(cell)) continue;
-      for (const v of cell.replace(/<[^<>]*>/g, "").split(/\s*(?:·|,)\s*/)) {
+      // a note in brackets goes before the split: its own commas and dots cut one value into pieces
+      // (measured 2026-12-03 in a repo: `SASIN-DATA` (`sasin_erp` · 192...:5432; ...) became 3 servers)
+      let plain = cell.replace(/<[^<>]*>/g, "");
+      while (/\([^()]*\)/.test(plain)) plain = plain.replace(/\([^()]*\)/g, " ");
+      for (const v of plain.split(/\s*(?:·|,)\s*/)) {
         const s = v.replace(/`/g, "").replace(/\s*\([^()]*\)\s*$/, "").trim();
         if (s && !/^<[^>]*>$/.test(s) && !/^[—–-]$/.test(s)) out.push(s);
       }
