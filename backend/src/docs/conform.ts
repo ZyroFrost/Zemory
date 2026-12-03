@@ -18,10 +18,10 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative } from "node:path";
-import { archiveDirOf, harnessPathsAt, readMarker } from "../core/config.js";
+import { harnessPathsAt, readMarker } from "../core/config.js";
 import { isSqlFile, sourceNodes } from "../memory/graph/graph.js";
 import { buildStandardGraph } from "../memory/graph/graph-standard.js";
-import { declaredSlots, extraDirOk, NONAPP_FREEFORM_PARENTS, SLOT_ROLES } from "./structure-tree.js";
+import { declaredSlots, exemptDirReason, extraDirOk, SLOT_ROLES } from "./structure-tree.js";
 import { bodyOf, consFindings, folderCoreFiles, isFolderHarness, isRetired, leafOf, listParts, listStructures, shelfDir, skillsIndexOf, SLOT_LAYER, skillsWithoutPrompt, slotGateFailures, structureSlots, withReadOnlyPass } from "./store.js";
 import { coreReinjectCap } from "./rule-core.js";
 import { wiredHooks } from "./hook-wiring.js";
@@ -196,30 +196,9 @@ function conformRun(root: string): ConformReport {
   //      subdir bên app là mở lỗ.
   //    · `ignore` trong marker — trước CHỈ nhánh `layout:"foreign"` đọc, repo theo chuẩn
   //      không có đường khai miễn nào; nay áp cả nhánh chuẩn.
-  const md = (readMarker(root)?.data ?? {}) as { profile?: unknown; ignore?: unknown };
-  const profile = md.profile === "non-app" ? "non-app" : "app";
-  const markerIgnore = (Array.isArray(md.ignore) ? md.ignore : [])
-    .filter((x): x is string => typeof x === "string" && Boolean(x.trim()))
-    .map((x) => normDir(x.trim()));
-  // Folder harness (plan/28 §0c): a rule carries its hook.cjs in its own folder by design — code under the harness folder
-  // is a gate, not off-standard source.
-  const harnessAgent = harnessPathsAt(root).agent;
-  const harnessRel = isFolderHarness(harnessAgent) ? normDir(relative(root, harnessAgent).replace(/\\/g, "/")) : null;
-  const archiveRel = normDir(relative(root, archiveDirOf(harnessAgent)).replace(/\\/g, "/"));
-  const exempt = (dir: string): boolean => {
-    if (!dir) return true;
-    if (dir === "docs_template" || dir.startsWith("docs_template/")) return true;
-    if (harnessRel && (normDir(dir) === harnessRel || normDir(dir).startsWith(harnessRel + "/"))) return true;
-    // the archive keeps retired parts as they were (a rule folder with its hook.cjs): history, not a code folder of the repo
-    if (harnessRel && (normDir(dir) === archiveRel || normDir(dir).startsWith(archiveRel + "/"))) return true;
-    const seg = dir.split("/");
-    const last = seg[seg.length - 1];
-    if (seg.length === 1 && ["backend", "frontend", "docs"].includes(last)) return true;
-    if (/^\d{2}_/.test(last)) return true;
-    if (profile === "non-app" && NONAPP_FREEFORM_PARENTS.includes(seg[0])) return true;
-    const nd = normDir(dir);
-    return markerIgnore.some((i) => nd === i || nd.startsWith(i + "/"));
-  };
+  // the folders conform does not judge, one source with the folder tree (structure-tree.ts)
+  const exemptWhy = exemptDirReason(root);
+  const exempt = (dir: string): boolean => exemptWhy(dir) !== null;
   // ①bis — HỆ ADAPT (`layout: "foreign"`): repo có cấu trúc RIÊNG và KHÔNG được nắn (repo bên
   // thứ ba, repo làm nhóm, repo có CI/import khoá cứng theo tên folder). Ở đây câu hỏi ĐỔI:
   // không phải "có đúng slot chuẩn không" mà là **"có đúng bản đã KHAI không"**.

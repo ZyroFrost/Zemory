@@ -8,8 +8,8 @@
 // (reconcile is agent-driven — 03_STRUCTURE §8).
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { harnessPathsAt } from "../core/config.js";
+import { join, relative } from "node:path";
+import { archiveDirOf, harnessPathsAt, readMarker } from "../core/config.js";
 import { isSourceLeaf, isSqlFile, SQL_ONLY_DIRS } from "../memory/graph/graph.js";
 import { isFolderHarness, listParts, shelfDir } from "./store.js";
 import { SHELF } from "./harness-names.js";
@@ -257,6 +257,41 @@ export function extraDirOk(relDir: string, root: string, declared: Set<string>):
   return false;
 }
 
+/**
+ * Why `conform` does not judge a folder by the slot dictionary, or null when it does. One source for `conform` (a file in
+ * an exempt folder is not off-standard) and the folder tree (an exempt folder is not labelled off-standard): until
+ * 2026-12-03 the tree had none of these, so a folder harness read as off-standard folder by folder (a warehouse: 270 of its
+ * 353 "off-standard" folders were its own rule and frame folders, and 62 more its archive, while conform passed them).
+ */
+export function exemptDirReason(root: string): (dir: string) => string | null {
+  const norm = (d: string): string => d.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+  const md = (readMarker(root)?.data ?? {}) as { profile?: unknown; ignore?: unknown };
+  const profile = md.profile === "non-app" ? "non-app" : "app";
+  const markerIgnore = (Array.isArray(md.ignore) ? md.ignore : [])
+    .filter((x): x is string => typeof x === "string" && Boolean(x.trim()))
+    .map((x) => norm(x.trim()));
+  // Folder harness (plan/28 §0c): a rule carries its hook.cjs in its own folder by design — code under the harness folder
+  // is a gate, not off-standard source.
+  const harnessAgent = harnessPathsAt(root).agent;
+  const harnessRel = isFolderHarness(harnessAgent) ? norm(relative(root, harnessAgent)) : null;
+  const archiveRel = norm(relative(root, archiveDirOf(harnessAgent)));
+  const under = (d: string, base: string): boolean => d === base || d.startsWith(base + "/");
+  return (dir: string): string | null => {
+    if (!dir) return "repo root";
+    const nd = norm(dir);
+    if (under(nd, "docs_template")) return "template shipped to other repos";
+    if (harnessRel && under(nd, harnessRel)) return "harness (rules · frames · skills)";
+    // the archive keeps retired parts as they were (a rule folder with its hook.cjs): history, not a code folder of the repo
+    if (harnessRel && under(nd, archiveRel)) return "harness archive";
+    const seg = nd.split("/");
+    const last = seg[seg.length - 1];
+    if (seg.length === 1 && ["backend", "frontend", "docs"].includes(last)) return "root role";
+    if (/^\d{2}_/.test(last)) return "numbered folder (NN_)";
+    if (profile === "non-app" && NONAPP_FREEFORM_PARENTS.includes(seg[0])) return `free names inside ${seg[0]}/ (non-app)`;
+    return markerIgnore.some((i) => under(nd, i)) ? "ignore in docs/.harness.json" : null;
+  };
+}
+
 /** Directories that are output/noise — never part of the standard tree view. `models/` is not one of them since 2026-12-02:
  *  it is read for its SQL only, as the code graph reads it (`SQL_ONLY_DIRS`), and shown only when it holds SQL. */
 const IGNORE = new Set([
@@ -300,7 +335,9 @@ function roleFor(name: string, depth: number): { slot?: string; role?: string; k
   return { known: false };
 }
 
-function walk(absDir: string, relDir: string, depth: number, root: string, declared: Set<string>, sqlOnly = false): TreeNode[] {
+type Exempt = (dir: string) => string | null;
+
+function walk(absDir: string, relDir: string, depth: number, root: string, declared: Set<string>, exempt: Exempt, sqlOnly = false): TreeNode[] {
   if (depth > MAX_DEPTH) return [];
   const entries = listDir(absDir);
   if (!entries) return [];
@@ -316,8 +353,11 @@ function walk(absDir: string, relDir: string, depth: number, root: string, decla
       if (!meta.known && extraDirOk(rel, root, declared)) {
         meta = { slot: name, role: "khai trong 03_STRUCTURE §3 (hoặc pkg Python / api version)", known: true };
       }
+      // a folder conform does not judge is not off-standard here either (exemptDirReason): known, with the reason, no slot
+      const why = meta.known ? null : exempt(rel);
+      if (why) meta = { role: why, known: true };
       const inSql = sqlOnly || SQL_ONLY_DIRS.has(name);
-      const children = NO_RECURSE.has(name) ? [] : walk(abs, rel, depth + 1, root, declared, inSql);
+      const children = NO_RECURSE.has(name) ? [] : walk(abs, rel, depth + 1, root, declared, exempt, inSql);
       // a folder read for its SQL only shows when it holds some: a folder of model weights stays out, as before
       if (inSql && !hasLeaf(children)) continue;
       dirs.push({ name, path: rel, ...meta, children });
@@ -345,13 +385,13 @@ export interface FolderTree {
 /** Build the annotated folder tree for a project root. */
 export function buildFolderTree(root: string): FolderTree {
   const declared = declaredSlots(root);
-  const tree = existsSync(root) ? walk(root, "", 0, root, declared) : [];
+  const tree = existsSync(root) ? walk(root, "", 0, root, declared, exemptDirReason(root)) : [];
   const used = new Set<string>();
   const unknown: string[] = [];
   const visit = (n: TreeNode) => {
     if (!n.isFile) {
-      if (n.known && n.slot) used.add(n.slot);
-      else unknown.push(n.path);
+      if (!n.known) unknown.push(n.path);
+      else if (n.slot) used.add(n.slot);
     }
     n.children.forEach(visit);
   };
