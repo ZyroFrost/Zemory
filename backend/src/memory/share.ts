@@ -42,6 +42,7 @@ import { type SyncLevel, getScopeExclude, getSyncAttachments, getSyncLevel } fro
 import { Q } from "./store/queries.js";
 import { applyReplaces, followReplacedText, receiveReplaces, shipReplaces } from "./replace.js";
 import { mergeTitles, shipTitles } from "./retitle.js";
+import { markTrainingShipped, mergeTrainingFiles, restoreTrainingFiles, shipTrainingFiles, storeTrainingFiles, trainingRoot } from "./training-files.js";
 import { forgetVectors } from "./vectors.js";
 
 const MAGIC = "ZEMORY-MEMORY-ENC v1\n";
@@ -106,6 +107,9 @@ export interface ExportMemoryBundleOptions extends MemoryShareKeyOptions {
   untilMessageId?: number;
   /** Carry the attachments' bytes whatever the machine's attachments switch says (the p2p channel: HP 16, 18). */
   attachments?: boolean;
+  /** A delta also carries the training_file rows not yet shipped (memory/training-files.ts) - the Drive append sets it, the p2p
+   *  fast lane does not. A baseline carries every row whatever this says. */
+  trainingFiles?: boolean;
 }
 
 export interface ExportMemoryBundleResult {
@@ -121,6 +125,8 @@ export interface ExportMemoryBundleResult {
   vectorsShipped?: number;
   /** Id tin (kho nguồn) có vector chính đã vào gói — bên gọi ghi `vec_shipped` SAU khi nối xong. */
   vectorShippedIds?: number[];
+  /** local ids of the training_file rows this bundle carried (mark them shipped once the block is proved present) */
+  trainingShippedIds?: number[];
   /** Hàng bị SQLite từ chối lúc nhét vào gói. Khác 0 là có chuyện, đừng bỏ qua. */
   vectorsRejected?: number;
 }
@@ -241,6 +247,8 @@ interface RowsStats {
   maxMessageId: number;
   /** L3: số liên kết đính kèm đã chở (0 khi công tắc tắt). */
   attachments?: number;
+  /** training_file rows carried (local ids) */
+  trainingIds?: number[];
 }
 
 /**
@@ -255,7 +263,7 @@ interface RowsStats {
  */
 function buildRowsSnapshot(
   sourcePath: string,
-  opts: { excludeLanes?: ScopeLane[]; since?: number; until?: number; attachments?: boolean; ownHost?: string; catchUpIds?: number[] },
+  opts: { excludeLanes?: ScopeLane[]; since?: number; until?: number; attachments?: boolean; ownHost?: string; catchUpIds?: number[]; trainingFiles?: boolean },
 ): { path: string; cleanup: () => void; stats: RowsStats } {
   const dir = mkdtempSync(join(tmpdir(), "zemory-memory-rows-"));
   const out = join(dir, "global_memory.rows.db");
@@ -338,6 +346,9 @@ function buildRowsSnapshot(
         shipReplaces(db);
         // every display title the user gave a session (memory/retitle.ts) - a small table, carried whole
         shipTitles(db);
+        // the reviewed labels of the training corpora (memory/training-files.ts, plan/38 §5): all of them in a baseline, the
+        // unshipped ones in a delta that asks for them
+        if (since === 0 || opts.trainingFiles) stats.trainingIds = shipTrainingFiles(db, since === 0, own);
         // L3: chỉ chở khi máy này BẬT công tắc. Bám đúng tập message vừa chở (delta +
         // scope exclude) — chở đính kèm của tin không có trong bundle là chở rác.
         if (opts.attachments) {
@@ -408,6 +419,7 @@ export async function exportMemoryBundle(opts: ExportMemoryBundleOptions): Promi
           ownHost: opts.ownHost,
           attachments: opts.attachments ?? getSyncAttachments(),
           catchUpIds: opts.messageCatchUpIds,
+          trainingFiles: opts.trainingFiles,
         })
       : await snapshotSqlite(sourcePath);
   const rows = "stats" in snapshot ? (snapshot.stats as RowsStats) : undefined;
@@ -461,6 +473,7 @@ export async function exportMemoryBundle(opts: ExportMemoryBundleOptions): Promi
       payload,
       ...(rows ? { rows } : {}),
       ...(shipped ? { vectorsShipped: shipped.shipped, vectorsRejected: shipped.rejected, vectorShippedIds: shipped.shippedIds } : {}),
+      ...(rows?.trainingIds?.length ? { trainingShippedIds: rows.trainingIds } : {}),
     };
   } finally {
     snapshot.cleanup();
@@ -849,6 +862,7 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
           if (grown.length && db.prepare(Q.tableExists).get("session_digest")) for (const sid of new Set(grown.map((g) => g.session_id))) db.prepare(Q.deleteSessionDigest).run(sid);
           receiveReplaces(db, hostname() || "unknown");
           mergeTitles(db);
+          mergeTrainingFiles(db);
           replacedIds = [...grown.map((g) => g.id), ...followReplacedText(db), ...applyReplaces(db)];
           db.exec("DELETE FROM sessions WHERE message_count = 0 AND id IN (SELECT id FROM src.sessions)");
         })();
@@ -1769,6 +1783,21 @@ export function wmKeyFor(channel: SyncChannel, host: string): string {
   return `${channel}:${host}`;
 }
 
+/** One training-label step of a sync on its own connection: it names what it did, and an error never fails the sync. */
+function withTrainingDb(dbPath: string | undefined, did: string, step: (db: ReturnType<typeof openMemory>) => string[]): void {
+  try {
+    const db = openMemory(dbPath ?? currentMemoryDb());
+    try {
+      const names = step(db);
+      if (names.length) console.error(`[sync] training labels ${did}: ${names.join(", ")}`);
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    console.error(`[sync] training labels: not ${did} - ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 export async function syncDrive(opts: {
   driveDir: string;
   keyFile?: string;
@@ -1797,6 +1826,9 @@ export async function syncDrive(opts: {
   onProgress?: (phase: string) => void;
   /** Kênh đang ghi — quyết định KHOÁ SỔ delta (`wmKeyFor`). Bỏ trống ⇒ `drive` (đường cũ). */
   channel?: SyncChannel;
+  /** `data/training/` whose reviewed labels go into the GM and come back from it (plan/38 §5). Omitted: zemory's own clone
+   *  when this run syncs the live GM (no `dbPath`), none otherwise - a test store never touches the real labels. */
+  trainingRoot?: string;
 }): Promise<DriveSyncResult> {
   const dir = opts.driveDir.trim();
   if (!dir) throw new Error("No Drive folder linked.");
@@ -1806,6 +1838,9 @@ export async function syncDrive(opts: {
   // we upload can never miss the newest chat lines when switching machines.
   onProgress("scan");
   const scanReport = scan({ dbPath: opts.dbPath });
+  const trainRoot = opts.trainingRoot ?? (opts.dbPath ? null : trainingRoot());
+  // the labels of 01_raw into the GM before the export, so this run already carries them (plan/38 §5); fail-open
+  if (trainRoot) withTrainingDb(opts.dbPath, "stored in the GM", (db) => storeTrainingFiles(db, trainRoot));
   const excludeLanes = getScopeExclude(); // scoped sync: same list both directions
   const host = opts.host ? opts.host.replace(/[^A-Za-z0-9._-]/g, "_") : sanitizeHost();
   const level = opts.level ?? getSyncLevel();
@@ -1950,6 +1985,12 @@ export async function syncDrive(opts: {
   } finally {
     release();
   }
+  // labels another machine sent (merged above) and this one lacks: written back into 01_raw, never over a file on disk
+  if (trainRoot) withTrainingDb(opts.dbPath, "restored into 01_raw", (db) => {
+    const r = restoreTrainingFiles(db, trainRoot);
+    if (r.differs.length) console.error(`[sync] training labels: on disk with another content, left as they are: ${r.differs.join(", ")}`);
+    return r.restored;
+  });
   onProgress("done");
 
   // Đóng dấu phiên bản của máy này lên kênh (chỉ đi lên — xem `publishChannelVersion`).
@@ -2260,9 +2301,10 @@ async function pushAppend(o: {
       ...(since ? { sinceMessageId: since } : {}),
       ...(lateIds.length ? { vectorCatchUpIds: lateIds } : {}),
       ...(o.vectorsLater ? { vectorsLater: true } : {}),
+      trainingFiles: true,
     });
-    // Lượt KHÔNG có tin mới nhưng CÓ vector nhúng-sau vẫn phải đi — đó chính là ca đang vá.
-    if (!r.rows || (r.rows.messages === 0 && !(r.vectorsShipped ?? 0))) {
+    // Lượt KHÔNG có tin mới nhưng CÓ vector nhúng-sau vẫn phải đi — đó chính là ca đang vá. Labels alone go too (plan/38 §5).
+    if (!r.rows || (r.rows.messages === 0 && !(r.vectorsShipped ?? 0) && !(r.trainingShippedIds?.length ?? 0))) {
       return { kind: "none", file: "", bytes: 0, messages: 0, removed: 0 };
     }
     // 🔴 KIỂM LẠI TRƯỚC KHI GHI (`plan/08 §8c` ⑤). Drive đồng bộ theo CẢ FILE: nối 76 MB = tạo
@@ -2375,6 +2417,15 @@ async function pushAppend(o: {
     writeExportWatermark(wmKey, r.rows.maxMessageId, dbPath);
     // GHI SỔ vector đã lên kênh — SAU khi khối chứng minh có mặt, cùng lý do với watermark ở trên.
     markVectorsShipped(dbPath, r.vectorShippedIds ?? []);
+    // the same for the training labels the block carried (memory/training-files.ts)
+    if (r.trainingShippedIds?.length) {
+      const tdb = openMemory(dbPath ?? currentMemoryDb());
+      try {
+        markTrainingShipped(tdb, r.trainingShippedIds);
+      } finally {
+        tdb.close();
+      }
+    }
     // ĐÁNH DẤU KHỐI CỦA CHÍNH MÌNH LÀ ĐÃ MERGE — thuần TỐI ƯU, hỏng thì chịu chứ không kéo ai theo.
     // Nội dung khối này lấy ra từ kho local, nên merge lại nó vào chính kho đó là việc
     // thừa 100%. Không đánh dấu thì mỗi lượt sync sau phải GIẢI MÃ lại nguyên khối chỉ để
