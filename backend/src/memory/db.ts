@@ -138,7 +138,7 @@ function resolveStoreRoot(): string {
 export const MEMORY_DB_PINNED_BY_ENV = Boolean(ENV_DB);
 export const MEMORY_DB = ENV_DB || join(resolveStoreRoot(), "global_memory.db");
 
-const SCHEMA_VERSION = 28;
+const SCHEMA_VERSION = 29;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
@@ -321,6 +321,21 @@ CREATE TABLE IF NOT EXISTS session_title (
   session_id TEXT PRIMARY KEY,
   title      TEXT,
   set_at     TEXT NOT NULL
+);
+
+-- One version of one reviewed-label file of a training corpus (\`data/training/<corpus>/01_raw/\`, plan/38 §5): \`data/\` never
+-- leaves the machine, so the labels travel here, in the bundle (memory/training-files.ts). \`gz\` = the file gzipped; \`shipped_at\` =
+-- when a Drive block carrying the row was proved present (NULL: not yet), 'received' for a row that came from another machine.
+CREATE TABLE IF NOT EXISTS training_file (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  corpus     TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  sha256     TEXT NOT NULL UNIQUE,
+  bytes      INTEGER NOT NULL,
+  gz         BLOB NOT NULL,
+  host       TEXT,
+  created_at TEXT NOT NULL,
+  shipped_at TEXT
 );
 
 -- A replace received from the origin, applied once every listed message has arrived (a large delta comes in blocks).
@@ -941,6 +956,16 @@ function migrate(db: MemoryDB, fromVersion: number): void {
     // disagreed on 102 chatgpt-web sessions.
     db.exec("UPDATE sessions SET host = 'web' WHERE origin = 'web' AND (host IS NULL OR host <> 'web')");
     version = 28;
+  }
+  if (version < 29) {
+    // v29 (2026-12-03): training_file first shipped by a message-window mark, which waits behind the embed frontier (measured
+    // that day: 4,575 messages unembedded, so a delta never reached the labels). Its rows are copies of the files still on disk
+    // and the table lived on one machine for one sync: the old shape goes, the next sync stores the files again.
+    if (hasColumn(db, "training_file", "msg_mark")) {
+      db.exec("DROP TABLE training_file");
+      db.exec(SCHEMA);
+    }
+    version = 29;
   }
   db.prepare("UPDATE schema_version SET version=?").run(version);
 }

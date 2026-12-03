@@ -222,4 +222,15 @@ export const Q = {
   mailMarkRead: "UPDATE inbox SET read_at = ? WHERE id = ? AND read_at IS NULL",
   mailInbox: "SELECT json, received_at, read_at FROM inbox ORDER BY received_at DESC LIMIT ?",
   mailOutbox: "SELECT json, queued_at, acked_at FROM outbox ORDER BY queued_at DESC LIMIT ?",
+  // training_file (memory/training-files.ts, plan/38 §5): the reviewed labels of 01_raw, carried in the bundle
+  trainingFileHas: "SELECT 1 FROM training_file WHERE sha256 = ?",
+  trainingFilePut: "INSERT INTO training_file (corpus, name, sha256, bytes, gz, host, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  trainingFileMarkShipped: "UPDATE training_file SET shipped_at = ? WHERE id = ? AND shipped_at IS NULL",
+  trainingFileShipDdl: `CREATE TABLE IF NOT EXISTS main.training_file_ship (
+     corpus TEXT NOT NULL, name TEXT NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, gz BLOB NOT NULL,
+     host TEXT, created_at TEXT NOT NULL)`,
+  trainingFileMerge: `INSERT OR IGNORE INTO training_file (corpus, name, sha256, bytes, gz, host, created_at, shipped_at)
+     SELECT corpus, name, sha256, bytes, gz, host, created_at, 'received' FROM src.training_file_ship`,
+  trainingFileNewest: `SELECT corpus, name, sha256, gz FROM training_file t
+     WHERE id = (SELECT MAX(id) FROM training_file u WHERE u.corpus = t.corpus AND u.name = t.name)`,
 } as const;

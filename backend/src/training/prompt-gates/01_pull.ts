@@ -8,17 +8,16 @@
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { currentMemoryDb, openMemory } from "../../memory/db.js";
+import { trainingRoot } from "../../memory/training-files.js";
 import { Q } from "../../memory/store/queries.js";
 
 export const MODEL = "prompt-gates";
 
 /** data/training/prompt-gates/ of zemory's own clone (the container sees the clone at ZEMORY_SELF). */
 export function trainingDir(): string {
-  const self = process.env.ZEMORY_SELF?.trim() || join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-  return join(self, "data", "training", MODEL);
+  return join(trainingRoot(), MODEL);
 }
 
 /** Blocks a host wraps around what a person typed (the IDE's open file and selection, a reminder, Codex's environment,
