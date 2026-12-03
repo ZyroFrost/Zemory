@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 114
+version: 115
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v114 #87edcca4438d
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v115 #18388f03be0b
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -202,7 +202,11 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v114 #87edcca4438d
   (crumbs, resize handles, dialogs, the bar) reads the height too, as frame 1.50.0 does (Automation 30/11 at P4). A page card
   that holds the rows of a table is at least 40 px tall on every screen (v105, Automation at P1/P4: cards drawn 0 px over
   their rows). A table in a panel its row stretches (a block beside it as tall: a chart, a column of panels) scrolls in a box as
-  tall as the row, which may pass one screen: the row holds it, not the list (v114). [list-one-screen] [card-not-empty] A page that shows the frame's load error (`.message.danger[role=alert]`) has no
+  tall as the row, which may pass one screen: the row holds it, not the list (v114). [list-one-screen] A long list
+  is paged (v115, the user 3/12: "list dài thì phải ... phân theo trang và chuyển trang", every app): a list whose rows can
+  pass one page is never cut to its newest N rows nor drawn whole - its API takes `limit` + `offset` and answers `total`, and
+  the page shows the frame's `Pager` (shell 1.52.0, `PageCard({pager})`, `usePaged`) under the rows; the rows a page holds
+  (20 · 50 · 100 · 200, default 50) are the person's choice per app, in Settings > Layout > This app only and at the pager. [card-not-empty] A page that shows the frame's load error (`.message.danger[role=alert]`) has no
   list to filter: an empty filter set is not asked of it, and that error box is one part for the even padding (v108, Audit
   with its data down). [filter-set] [bar-works] [pad-even]
 - **Every stop of the path is a page** (v53): every node of the menu is a page - a leaf the app's page, a branch (a
@@ -526,7 +530,8 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
   mid-page lost its first rows). A probe: `PROBES` of the check script, evaluated awaited on every page with a table. It
   measures inside the table's own scrolling frame, its scroll bars left out, and puts back every box it moved (v34, Reconcile
   06/11: a grid in a nested frame read as not drawn, and a box left moved pushed the top bar's avatar out of view).
-  [rows-painted] The rows passing under a pinned header are cut there, in any scrolling frame (v32). [head-clear] The rows
+  [rows-painted] The rows passing under a pinned header are cut there, in any scrolling frame (v32), and under
+  the page bar pinned on a phone (v115). [head-clear] The rows
   passing behind a footer pinned at the bottom are cut at its upper edge, and the box's vertical scrollbar runs between the
   pinned header and the pinned footer (v33, a probe). The box is the sticky cells' scroll container; one that does not overflow
   covers no row and is passed (v77, Dashboard 15/11). [foot-clear]

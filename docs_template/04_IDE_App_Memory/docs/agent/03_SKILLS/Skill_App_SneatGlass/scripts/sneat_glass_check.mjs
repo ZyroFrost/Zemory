@@ -2699,8 +2699,13 @@ export const PROBES = [
         const head = table.querySelector('thead th')?.getBoundingClientRect();
         const frame = own ? (b => ({top: b.top + own.clientTop, left: b.left + own.clientLeft,
           bottom: b.top + own.clientTop + own.clientHeight, right: b.left + own.clientLeft + own.clientWidth}))(own.getBoundingClientRect()) : null;
+        // (v115, Dashboard 3/12 at 390 x 664: the page's own bar pinned on a phone covers the rows under it on purpose, and they
+        // were counted as rows not drawn) the foot of a shown .page-toolbar that sticks or is fixed bounds the rows, as FOCUS_COVER's
+        const pinnedBar = [...document.querySelectorAll('.page-toolbar')].filter(b => b.getClientRects().length
+          && /sticky|fixed/.test(getComputedStyle(b).position + ' ' + getComputedStyle(b.parentElement || b).position))
+          .reduce((m, b) => Math.max(m, b.getBoundingClientRect().bottom), 0);
         const top = Math.max(document.querySelector('#layout-navbar')?.getBoundingClientRect().bottom || 0, head ? head.bottom : 0,
-          scroller.getBoundingClientRect().top, frame ? frame.top : 0);
+          scroller.getBoundingClientRect().top, frame ? frame.top : 0, pinnedBar);
         // (v32) a footer pinned at the bottom (a TOTAL row, sticky) covers the rows under it on purpose, as the pinned head does
         // (v40, Reconcile 07/11) pinned on its cell, its row or the tfoot - the cell moves with whichever of them sticks
         const footCell = table.tFoot && table.tFoot.querySelector('td, th');
