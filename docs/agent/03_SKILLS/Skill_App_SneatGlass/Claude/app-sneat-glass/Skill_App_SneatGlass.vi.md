@@ -1,5 +1,5 @@
 ---
-version: 114
+version: 116
 lang: vi
 ---
 
@@ -175,7 +175,11 @@ lang: vi
   cột, hộp thoại, thanh trên) đọc cả chiều cao, như khung 1.50.0 (Automation 30/11 ở P4). Thẻ trang có dòng của một bảng cao ít
   nhất 40 px trên mọi cỡ (v105, Automation ở P1/P4: thẻ vẽ cao 0 px trên các dòng). Bảng trong panel bị hàng kéo cao (cạnh nó có
   khối cao bằng: một chart, một cột panel) cuộn trong khung cao bằng hàng, có thể quá một màn hình: hàng giữ chiều cao, không
-  phải danh sách (v114). [list-one-screen] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
+  phải danh sách (v114). [list-one-screen] Danh sách dài
+  được phân trang (v115, người dùng 3/12: "list dài thì phải ... phân theo trang và chuyển trang", mọi app): danh sách có thể quá
+  một trang thì không cắt còn N dòng mới nhất, cũng không vẽ hết - API nhận `limit` + `offset` và trả `total`, trang hiện
+  `Pager` của khung (khung 1.52.0, `PageCard({pager})`, `usePaged`) dưới các dòng; số dòng mỗi trang (20 · 50 · 100 · 200,
+  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
   không có danh sách để lọc: không đòi bộ lọc, và hộp lỗi đó là một khối khi đo lề đều (v108, Audit khi dữ liệu sập). [filter-set] [bar-works] [pad-even]
 - **Cả app co giãn theo cửa sổ từ một khuôn thiết kế** (v50): đã đăng nhập, trang vẽ trên 1920 x 1080 rồi zoom = min(rộng/1920, cao/1080), không quá 1, không dưới
   0,7, nên kéo cửa sổ không làm bố cục xô lệch; điện thoại (768 px trở xuống) không co. Mỗi người tắt được ở Cài đặt › Bố cục
@@ -482,7 +486,8 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
 - **Mọi dòng của bảng đã cuộn tới đều được vẽ** - chỉ các dòng nằm dưới đầu bảng ghim của chính nó, hoặc sau dòng chân ghim ở đáy (dòng TỔNG, v32; ghim trên ô, trên dòng hay trên `tfoot`, v40, Reconcile 07/11: dòng TỔNG ghim trên dòng bị tính là một dòng chưa vẽ), được miễn (một bảng
   giữa trang mất mấy dòng đầu). Phép đo động: `PROBES` của script kiểm, chạy có chờ trên mọi trang có bảng; đo bên trong khung cuộn riêng của bảng, không tính thanh cuộn, và
   trả lại mọi khung đã cuộn (v34, Reconcile 06/11: lưới trong khung con bị tính là chưa vẽ, một khung bị lệch đẩy avatar ra
-  ngoài). [rows-painted] Các dòng trôi xuống dưới đầu bảng ghim bị cắt tại đó, trong mọi khung cuộn (v32). [head-clear] Các
+  ngoài). [rows-painted] Các dòng trôi xuống dưới đầu bảng ghim bị cắt tại đó, trong mọi khung cuộn (v32), và dưới
+  thanh trang hoặc thanh tab của trang ghim trên điện thoại (v115, v116). [head-clear] Các
   dòng trôi ra sau dòng chân ghim ở đáy bị cắt tại mép trên của nó, và thanh cuộn dọc của khung chạy giữa đầu bảng ghim và chân
   ghim (v33, phép đo động). Khung là khung cuộn của các ô ghim; khung không tràn thì không che dòng nào và được bỏ qua
   (v77, Dashboard 15/11). [foot-clear]
