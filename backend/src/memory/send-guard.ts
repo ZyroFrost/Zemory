@@ -843,6 +843,15 @@ const PART_NAME =
 const CHANGE_WORD = /(?:^|[^\p{L}])(?:sửa|đổi|thêm|bỏ|gộp|cập nhật|edit|change|add|remove|merge|update)(?=$|[^\p{L}])/iu;
 const SYNC_ASKED = /(?:sync|ráp|assemble)\s+(?:giùm|hộ|giúp)|(?:nhờ|xin)\s+(?:zemory\s+)?(?:sync|ráp|assemble)/iu;
 
+/** Does this text ask for a change of a part of HS, or for a sync done on someone's behalf? (both sides of step 7 use it) */
+export function asksUpwardWork(text: string): "change" | "sync" | null {
+  if (PART_NAME.test(text) && CHANGE_WORD.test(text)) return "change";
+  return SYNC_ASKED.test(text) ? "sync" : null;
+}
+
+/** Is `repo` (a repo key or folder name) the repo that holds HS? */
+export const isHsHolder = (repo: string): boolean => HS_HOLDER.test(repo);
+
 /** null = let through; otherwise the reason to block. Only a message to the session of the repo holding HS is judged. */
 export function judgeSendUpward(input: { to?: unknown; message?: unknown }, peers: PeerSession[] = listPeers()): string | null {
   const to = typeof input.to === "string" ? input.to.trim() : "";
@@ -851,8 +860,9 @@ export function judgeSendUpward(input: { to?: unknown; message?: unknown }, peer
   const name = to.replace(/\s*\[[0-9a-f]+\]$/i, "");
   const target = peers.find((p) => p.name === name || p.title === name);
   if (!target || !HS_HOLDER.test(target.repo)) return null;
-  const asksChange = PART_NAME.test(text) && CHANGE_WORD.test(text);
-  if (!asksChange && !SYNC_ASKED.test(text)) return null;
+  const asks = asksUpwardWork(text);
+  if (!asks) return null;
+  const asksChange = asks === "change";
   return (
     `BLOCKED (send guard, Rule_Gate_83_HarnessFromStore step 7): this message asks the zemory session to ` +
     `${asksChange ? "change a part of HS" : "run a sync"} for this repo. Work goes down, not up: zemory is the top manager, ` +
