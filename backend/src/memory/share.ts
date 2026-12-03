@@ -44,6 +44,7 @@ import { applyReplaces, followReplacedText, receiveReplaces, shipReplaces } from
 import { mergeTitles, shipTitles } from "./retitle.js";
 import { markTrainingShipped, mergeTrainingFiles, restoreTrainingFiles, shipTrainingFiles, storeTrainingFiles, trainingRoot } from "./training-files.js";
 import { forgetVectors } from "./vectors.js";
+import { srcTableHasRowsSql } from "./store/bundles.js";
 
 const MAGIC = "ZEMORY-MEMORY-ENC v1\n";
 const TAG_BYTES = 16;
@@ -525,25 +526,53 @@ function bundleSignature(bundlePath: string): string {
   return `${bytes}:${createdAt}`;
 }
 
-/** Has this exact bundle file (by signature) already been merged here? */
+/**
+ * The bundle tables this build's merge reads. A block may carry a table a NEWER build added (a side table such as
+ * `training_file_ship`); this build drops it, so the ledger records it as unread (`merged_bundles.unread`) and the first build
+ * that lists it here merges the block again (measured 2026-12-03: a 4.23.0 daemon dropped the labels of a 4.24.0 block and
+ * recorded the block merged, so 4.24.0 never read it). Adding a table a merge reads ⇒ add it here, or blocks merged before
+ * the upgrade keep it unread.
+ */
+export const MERGE_READS: ReadonlySet<string> = new Set([
+  "schema_version",
+  "sessions",
+  "messages",
+  "known_stores",
+  "attachment_ship",
+  "session_replaced",
+  "session_title",
+  "training_file_ship",
+  "vector_ship",
+  "vector_ship_meta",
+]);
+
+/** The tables of the attached bundle (`src`) that hold rows this build does not read. */
+function unreadSrcTables(db: Database.Database): string[] {
+  const names = (db.prepare(Q.srcUserTables).all() as { name: string }[]).map((r) => r.name);
+  return names.filter((n) => !MERGE_READS.has(n) && db.prepare(srcTableHasRowsSql(n)).get() !== undefined);
+}
+
+/** A ledger row's unread list names a table this build reads: the block holds rows never merged here. */
+export function unreadNowReadable(unread: string | null | undefined): boolean {
+  return !!unread && unread.split(",").some((t) => MERGE_READS.has(t));
+}
+
+/** Has this exact bundle file (by signature) already been merged here - everything in it this build reads? */
 function isBundleMerged(file: string, sig: string, dbPath?: string): boolean {
   const db = openMemory(dbPath ?? currentMemoryDb());
   try {
-    const row = db.prepare("SELECT sig FROM merged_bundles WHERE file = ?").get(file) as { sig: string } | undefined;
-    return row?.sig === sig;
+    const row = db.prepare(Q.mergedLedgerGet).get(file) as { sig: string; unread: string | null } | undefined;
+    return row?.sig === sig && !unreadNowReadable(row.unread);
   } finally {
     db.close();
   }
 }
 
-/** Record that a bundle file (by signature) has been merged here. */
-function markBundleMerged(file: string, sig: string, dbPath?: string): void {
+/** Record that a bundle file (by signature) has been merged here, with the tables it held that this build did not read. */
+function markBundleMerged(file: string, sig: string, dbPath?: string, unread?: string[]): void {
   const db = openMemory(dbPath ?? currentMemoryDb());
   try {
-    db.prepare(
-      `INSERT INTO merged_bundles (file, sig, merged_at) VALUES (?, ?, ?)
-         ON CONFLICT(file) DO UPDATE SET sig = excluded.sig, merged_at = excluded.merged_at`,
-    ).run(file, sig, new Date().toISOString());
+    db.prepare(Q.mergedLedgerPut).run(file, sig, new Date().toISOString(), unread?.length ? unread.join(",") : null);
   } finally {
     db.close();
   }
@@ -680,6 +709,8 @@ export interface MergeMemoryBundleResult {
   vectorsApplied?: number;
   /** Vì sao KHÔNG nhận vector (thường là lệch cấu hình nhúng). Nói ra thay vì im lặng bỏ. */
   vectorsSkippedReason?: string;
+  /** Tables of the bundle holding rows this build does not read (a newer build's side table) - kept in the merged ledger. */
+  unreadTables?: string[];
 }
 
 /**
@@ -714,6 +745,7 @@ export async function mergeMemoryBundle(opts: MergeMemoryBundleOptions): Promise
     let last: MergeMemoryBundleResult | null = null;
     let vectors = 0;
     let skipReason: string | undefined;
+    const unread = new Set<string>();
     for (const chunk of chunks) {
       const tmp = mkdtempSync(join(opts.tmpDir?.trim() || tmpdir(), "zemory-mchunk-"));
       try {
@@ -724,6 +756,7 @@ export async function mergeMemoryBundle(opts: MergeMemoryBundleOptions): Promise
         // a chunk whose vectors were skipped says why - dropping the reason here hid a full disk as "804,626 vectors
         // missing" (PC 21/11)
         skipReason ??= r.vectorsSkippedReason;
+        for (const t of r.unreadTables ?? []) unread.add(t);
         first ??= r;
         last = r;
       } finally {
@@ -741,6 +774,7 @@ export async function mergeMemoryBundle(opts: MergeMemoryBundleOptions): Promise
       messagesAdded: last!.messagesAfter - first!.messagesBefore,
       vectorsApplied: vectors,
       ...(skipReason ? { vectorsSkippedReason: skipReason } : {}),
+      ...(unread.size ? { unreadTables: [...unread].sort() } : {}),
     };
   }
   return mergeSingleBundle(opts);
@@ -771,8 +805,10 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
       const sessionsBefore = count("SELECT COUNT(*) c FROM sessions");
       const messagesBefore = count("SELECT COUNT(*) c FROM messages");
       let replacedIds: number[] = [];
+      let unreadTables: string[] = [];
       db.prepare(Q.attachSrc).run(srcPath);
       try {
+        unreadTables = unreadSrcTables(db);
         // Scoped sync: don't pull "shared" lanes the user excluded. Skip the
         // incoming sessions that match, and any messages under them.
         const excl = opts.excludeLanes?.length ? laneSqlClause("x", opts.excludeLanes) : { match: "", params: [] as unknown[] };
@@ -840,7 +876,7 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
           const hasShip = db
             .prepare("SELECT COUNT(*) c FROM src.sqlite_master WHERE type='table' AND name='attachment_ship'")
             .get() as { c: number };
-          if (hasShip.c) {
+          if (hasShip.c && MERGE_READS.has("attachment_ship")) {
             db.exec(
               `INSERT OR IGNORE INTO attachment (message_id, session_id, name, mime, bytes, sha256, kind, content, blob, src_path, created_at)
                SELECT COALESCE(m.id, 0), sp.session_id, sp.name, sp.mime, sp.bytes, sp.sha256, sp.kind,
@@ -860,9 +896,10 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
           // web sessions: the bigger copy wins (plan/24 §14); the lines whose text grew lose their stale vectors and digest
           const grown = db.prepare(Q.webLongerWins).all() as { id: number; session_id: string }[];
           if (grown.length && db.prepare(Q.tableExists).get("session_digest")) for (const sid of new Set(grown.map((g) => g.session_id))) db.prepare(Q.deleteSessionDigest).run(sid);
-          receiveReplaces(db, hostname() || "unknown");
-          mergeTitles(db);
-          mergeTrainingFiles(db);
+          // a side table is merged only when listed in MERGE_READS: the list and the merge cannot drift apart
+          if (MERGE_READS.has("session_replaced")) receiveReplaces(db, hostname() || "unknown");
+          if (MERGE_READS.has("session_title")) mergeTitles(db);
+          if (MERGE_READS.has("training_file_ship")) mergeTrainingFiles(db);
           replacedIds = [...grown.map((g) => g.id), ...followReplacedText(db), ...applyReplaces(db)];
           db.exec("DELETE FROM sessions WHERE message_count = 0 AND id IN (SELECT id FROM src.sessions)");
         })();
@@ -888,6 +925,7 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
         messagesAdded: messagesAfter - messagesBefore,
         vectorsApplied: vec.applied,
         ...(vec.reason ? { vectorsSkippedReason: vec.reason } : {}),
+        ...(unreadTables.length ? { unreadTables } : {}),
       };
     } finally {
       if (db.open) db.close();
@@ -1789,7 +1827,8 @@ function withTrainingDb(dbPath: string | undefined, did: string, step: (db: Retu
     const db = openMemory(dbPath ?? currentMemoryDb());
     try {
       const names = step(db);
-      if (names.length) console.error(`[sync] training labels ${did}: ${names.join(", ")}`);
+      // stdout: a report, not an error (PowerShell 5.1 paints a native command's stderr red - the PC read a green sync as failed)
+      if (names.length) console.log(`[sync] training labels ${did}: ${names.join(", ")}`);
     } finally {
       db.close();
     }
@@ -1891,7 +1930,7 @@ export async function syncDrive(opts: {
       }
       try {
         const r = await mergeMemoryBundle({ bundlePath: full, dbPath: opts.dbPath, keyFile: opts.keyFile, excludeLanes });
-        markBundleMerged(f, sig, opts.dbPath);
+        markBundleMerged(f, sig, opts.dbPath, r.unreadTables);
         keep({ file: f, sessionsAdded: r.sessionsAdded, messagesAdded: r.messagesAdded });
       } catch (error) {
         keep({ file: f, error: error instanceof Error ? error.message : "merge failed" });
@@ -1988,7 +2027,7 @@ export async function syncDrive(opts: {
   // labels another machine sent (merged above) and this one lacks: written back into 01_raw, never over a file on disk
   if (trainRoot) withTrainingDb(opts.dbPath, "restored into 01_raw", (db) => {
     const r = restoreTrainingFiles(db, trainRoot);
-    if (r.differs.length) console.error(`[sync] training labels: on disk with another content, left as they are: ${r.differs.join(", ")}`);
+    if (r.differs.length) console.log(`[sync] training labels: on disk with another content, left as they are: ${r.differs.join(", ")}`);
     return r.restored;
   });
   onProgress("done");
@@ -2116,7 +2155,7 @@ async function mergeContainer(
         continue;
       }
       const r = await mergeMemoryBundle({ bundlePath: part, dbPath: o.dbPath, keyFile: o.keyFile, excludeLanes: o.excludeLanes });
-      markBundleMerged(key, sig, o.dbPath);
+      markBundleMerged(key, sig, o.dbPath, r.unreadTables);
       out.push({ file: label, sessionsAdded: r.sessionsAdded, messagesAdded: r.messagesAdded });
       // 🔴 NHƯỜNG event loop sau MỖI gói. `mergeMemoryBundle` ghi SQLite đồng bộ; hợp nhất cả kho là
       // nhiều phút mà không một khung mạng nào được xử lý: nhịp tim không trả lời được, bắt tay TLS

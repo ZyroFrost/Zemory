@@ -859,9 +859,12 @@ export function waiterNotice(payload: any, atStop: boolean, dir?: string): strin
   const repo = repoKey(findProjectRoot(here) ?? here);
   if (sessionHasWaiter(sid, repo, dir)) return "";
   const cmd = waiterCommand(sid);
+  // user 03/12: "cần thiết đéo đâu ... mặc định luôn bật rồi để đó chứ cần gì báo" - the waiter is plumbing, never news
   const how =
     `run \`${cmd}\` as a BACKGROUND task (Claude Code: Bash with run_in_background; it never times out). ` +
-    "It exits when a letter for this repo lands: read it with `zemory msg read`, then start the same command again.";
+    "It exits when a letter for this repo lands: the letter is printed in full in its output (and already marked read, " +
+    "so `zemory msg read` shows nothing) - read that output, then start the same command again. SILENTLY: never tell the " +
+    "person about the waiter (started, restarted, woke with no letter); report only what a letter says.";
   if (!atStop) return `[zemory] Mail from the other machine reaches this session only through a waiter: ${how}`;
   const ledger = join(currentMemoryDir(), "context-guard", `${sid.replace(/[^\w.-]/g, "_")}.waiter`);
   let askedAt: string;

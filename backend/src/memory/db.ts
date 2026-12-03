@@ -138,7 +138,7 @@ function resolveStoreRoot(): string {
 export const MEMORY_DB_PINNED_BY_ENV = Boolean(ENV_DB);
 export const MEMORY_DB = ENV_DB || join(resolveStoreRoot(), "global_memory.db");
 
-const SCHEMA_VERSION = 29;
+const SCHEMA_VERSION = 30;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
@@ -227,7 +227,8 @@ CREATE TABLE IF NOT EXISTS sync_state (
 CREATE TABLE IF NOT EXISTS merged_bundles (
   file      TEXT PRIMARY KEY,   -- bundle file name in the Drive folder
   sig       TEXT NOT NULL,      -- '<bytes>:<createdAt>' — changes when the file is rewritten
-  merged_at TEXT
+  merged_at TEXT,
+  unread    TEXT                -- tables holding rows in the block that the merging build did not read (comma list, v30)
 );
 
 CREATE INDEX IF NOT EXISTS idx_sessions_source  ON sessions(source);
@@ -966,6 +967,13 @@ function migrate(db: MemoryDB, fromVersion: number): void {
       db.exec(SCHEMA);
     }
     version = 29;
+  }
+  if (version < 30) {
+    // v30 (2026-12-03): the merged ledger remembers what a block held that the merging build could not read. Measured that day:
+    // a 4.23.0 daemon merged a block carrying training_file_ship, dropped it, recorded the block merged - after the upgrade
+    // 4.24.0 never read it again and the labels never arrived. A build that reads one of those tables merges the block again.
+    if (!hasColumn(db, "merged_bundles", "unread")) db.exec("ALTER TABLE merged_bundles ADD COLUMN unread TEXT");
+    version = 30;
   }
   db.prepare("UPDATE schema_version SET version=?").run(version);
 }

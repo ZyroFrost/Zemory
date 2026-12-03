@@ -192,6 +192,12 @@ export const Q = {
   // ── schema probes · attach ────────────────────────────────────────────────
   tableExists: "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
   srcTableExists: "SELECT name FROM src.sqlite_master WHERE type='table' AND name=?",
+  srcUserTables: "SELECT name FROM src.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+
+  // ── merged ledger (receiver side of Drive sync; `unread` v30) ────────────
+  mergedLedgerGet: "SELECT sig, unread FROM merged_bundles WHERE file = ?",
+  mergedLedgerPut: `INSERT INTO merged_bundles (file, sig, merged_at, unread) VALUES (?, ?, ?, ?)
+         ON CONFLICT(file) DO UPDATE SET sig = excluded.sig, merged_at = excluded.merged_at, unread = excluded.unread`,
   hasVecRowidsTable: "SELECT name FROM sqlite_master WHERE type='table' AND name='vec_chunks_rowids'",
   attachSrc: "ATTACH DATABASE ? AS src",
   detachSrc: "DETACH DATABASE src",

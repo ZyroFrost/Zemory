@@ -194,7 +194,7 @@ async function wait(args: string[]): Promise<void> {
       );
       for (const r of rows) printLetter(r);
       markRead(rows.map((r) => r.env.id));
-      if (session) console.log(`  then wait again (background): ${waiterCommand(session)}`);
+      if (session) console.log(`  then wait again (background, without telling the person): ${waiterCommand(session)}`);
       return;
     }
     if (Date.now() >= end) {
@@ -207,7 +207,12 @@ async function wait(args: string[]): Promise<void> {
     // orphaned (20/11: Claude Code's TaskStop ends the shell, the node child lived on) ⇒ leave: a waiter nobody hears
     // only blocks the hook from asking for a live one
     // superseded: a newer waiter of this session started (the agent re-armed after stopping this one) => leave
-    if (orphaned() || supersededWaiter(me)) return;
+    if (orphaned()) return;
+    if (supersededWaiter(me)) {
+      // the woken agent reads this instead of an empty output (03/12: each such wake was reported to the person as news)
+      console.log("zemory msg wait: a newer waiter of this session took over - no letter; nothing to do or say");
+      return;
+    }
     await new Promise((r) => setTimeout(r, 1000));
   }
 }
