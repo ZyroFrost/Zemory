@@ -836,7 +836,10 @@ export function judgeSendPurpose(
 // of HS, its constitution, and runs its syncs itself — it never hands that to the zemory session. Keyword-exact, so a report
 // of a fault in zemory's code still reaches it.
 const HS_HOLDER = /^zemory$/i;
-const PART_NAME = /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+|\bSkill_[A-Z][A-Za-z]+|\bStruc_[A-Z][A-Za-z]+|\b[A-Z][A-Za-z]+_\d{3}_[A-Z][A-Za-z0-9]+|\bHS\b/;
+// A part named by its path counts too (03/12: `sửa cổng rows-painted … _Store/03_SKILLS/.../scripts/sneat_glass_check.mjs`
+// passed - the script of a skill is HS, not zemory's code, and the zemory session took the work)
+const PART_NAME =
+  /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+|\bSkill_[A-Z][A-Za-z]+|\bStruc_[A-Z][A-Za-z]+|\b[A-Z][A-Za-z]+_\d{3}_[A-Z][A-Za-z0-9]+|\bHS\b|(?:^|[\s`'"(/\\])(?:docs_template|_Store)[\\/]|\b0[123]_(?:LAW|STRUCTURE|SKILLS)\b|\.claude[\\/]skills\b/;
 const CHANGE_WORD = /(?:^|[^\p{L}])(?:sửa|đổi|thêm|bỏ|gộp|cập nhật|edit|change|add|remove|merge|update)(?=$|[^\p{L}])/iu;
 const SYNC_ASKED = /(?:sync|ráp|assemble)\s+(?:giùm|hộ|giúp)|(?:nhờ|xin)\s+(?:zemory\s+)?(?:sync|ráp|assemble)/iu;
 
@@ -856,7 +859,8 @@ export function judgeSendUpward(input: { to?: unknown; message?: unknown }, peer
     `and a repo changes HS, its constitution and runs its syncs itself.\n` +
     `Do step 3a here: ask the requester with the change written out; approved ⇒ edit the part on HS (version +1), ` +
     `\`zemory impact <part>\`, \`zemory sync\` here and in every repo the impact lists, commit the part with the rebuilt sets. ` +
-    `A fault in zemory's own code (a check that judges wrong, a command that breaks) may still be sent — name the file, not a part.`
+    `A fault in zemory's own code (backend/src: a check that judges wrong, a command that breaks) may still be sent — name the ` +
+    `file, not a part. A script inside a skill, a law's gate or a slot lives in HS: this repo fixes it.`
   );
 }
 
