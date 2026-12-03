@@ -1,5 +1,5 @@
 ---
-version: 115
+version: 116
 lang: vi
 ---
 
@@ -487,7 +487,7 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   giữa trang mất mấy dòng đầu). Phép đo động: `PROBES` của script kiểm, chạy có chờ trên mọi trang có bảng; đo bên trong khung cuộn riêng của bảng, không tính thanh cuộn, và
   trả lại mọi khung đã cuộn (v34, Reconcile 06/11: lưới trong khung con bị tính là chưa vẽ, một khung bị lệch đẩy avatar ra
   ngoài). [rows-painted] Các dòng trôi xuống dưới đầu bảng ghim bị cắt tại đó, trong mọi khung cuộn (v32), và dưới
-  thanh trang ghim trên điện thoại (v115). [head-clear] Các
+  thanh trang hoặc thanh tab của trang ghim trên điện thoại (v115, v116). [head-clear] Các
   dòng trôi ra sau dòng chân ghim ở đáy bị cắt tại mép trên của nó, và thanh cuộn dọc của khung chạy giữa đầu bảng ghim và chân
   ghim (v33, phép đo động). Khung là khung cuộn của các ô ghim; khung không tràn thì không che dòng nào và được bỏ qua
   (v77, Dashboard 15/11). [foot-clear]

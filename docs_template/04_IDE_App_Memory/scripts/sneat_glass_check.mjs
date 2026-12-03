@@ -2700,8 +2700,9 @@ export const PROBES = [
         const frame = own ? (b => ({top: b.top + own.clientTop, left: b.left + own.clientLeft,
           bottom: b.top + own.clientTop + own.clientHeight, right: b.left + own.clientLeft + own.clientWidth}))(own.getBoundingClientRect()) : null;
         // (v115, Dashboard 3/12 at 390 x 664: the page's own bar pinned on a phone covers the rows under it on purpose, and they
-        // were counted as rows not drawn) the foot of a shown .page-toolbar that sticks or is fixed bounds the rows, as FOCUS_COVER's
-        const pinnedBar = [...document.querySelectorAll('.page-toolbar')].filter(b => b.getClientRects().length
+        // were counted as rows not drawn) the foot of a shown .page-toolbar that sticks or is fixed bounds the rows, as FOCUS_COVER's;
+        // (v116, Dashboard 3/12) and the page's tab bar (.page-tabs-panel), pinned on its own under the top bar
+        const pinnedBar = [...document.querySelectorAll('.page-toolbar, .page-tabs-panel')].filter(b => b.getClientRects().length
           && /sticky|fixed/.test(getComputedStyle(b).position + ' ' + getComputedStyle(b.parentElement || b).position))
           .reduce((m, b) => Math.max(m, b.getBoundingClientRect().bottom), 0);
         const top = Math.max(document.querySelector('#layout-navbar')?.getBoundingClientRect().bottom || 0, head ? head.bottom : 0,
