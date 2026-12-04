@@ -2,7 +2,7 @@
 id: Rule_63
 aka: 02-63
 name: skill-trigger
-version: 10
+version: 11
 kind: action
 code: 01_Harness
 ---
@@ -20,6 +20,17 @@ skill's type: every step of a `process` skill is due; a `design` skill only sugg
 2. Look at the skill's header `type:`. `process` ⇒ do every step. `design` ⇒ draw a recommendation and show it before applying
    it (`Rule_Keys_62_DesignChangeApproval`).
 3. Read the repo's copy of the skill (`.claude/skills/<name>/SKILL.md`), not HS.
+4. A thought from this table, about work a skill covers, is a sign the skill is being skipped: stop, open the skill, then go on.
+
+   | The thought | Why it does not hold |
+   |---|---|
+   | "It is only a quick question" | A question that a skill covers is work; the skill says how to answer it. |
+   | "Let me look at the files first" | The skill says what to look at and in what order. |
+   | "I remember what the skill says" | Skills change; the repo's copy is read each time. |
+   | "This case is too small for the skill" | Small cases are where a skipped step goes unnoticed. |
+   | "I will do this one step, then open it" | The first step is the one the skill most often puts in another order. |
+   | "I know what the word means" | Knowing the idea is not doing the repo's steps for it. |
+   | "The skill is overkill here" | A step that truly does not apply is said out loud, never dropped in silence. |
 
 ## Example
 - Situation: the agent fills the monthly numbers into a regular report template; the repo has a fill skill (`type: process`).
