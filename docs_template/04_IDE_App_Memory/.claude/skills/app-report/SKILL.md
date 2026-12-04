@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 49
+version: 50
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v49 #90328c661f5f
+from: _Store/03_SKILLS/Skill_App_Report @v50 #298cd6c4421e
 ---
 
 # app-report — the report pages of an app
@@ -327,6 +327,12 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   enlarge button's column on whatever line it stands and 8 px before it), [rp-abbr-caps] (the trade's codes, plus the terms of
   3 to 5 capitals in the page's glossary, checked on words that start with a capital); the shapes of slanted text are
   compared as turned.
+- **Effects** (v50, the user 4/12 through Dashboard: every board carries the full effects of the original Glass kit, and a gate
+  names every board that lacks one; every repo of the family): [fx-charts] every chart mark shown enters with the template
+  effect - the frame's effects.css (shell 1.53.0) gives it to every mark the report kit draws (bars grow, a line draws itself,
+  dots fade in, a donut sweeps); [fx-cards] every figure card has the frame's sheen and tilt and a figure that counts up when it
+  shows (`data-fx="count"` on the number, the kit's count-up), every boxed panel its sheen. Both stand aside with reduced motion
+  or the effects turned off, and on a page the frame's effects are not loaded on.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
 - Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab
