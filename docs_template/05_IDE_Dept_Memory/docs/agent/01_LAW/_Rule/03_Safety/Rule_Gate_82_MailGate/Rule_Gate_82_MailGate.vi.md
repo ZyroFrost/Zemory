@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
@@ -26,7 +26,8 @@ này.
 
 ## Máy kiểm
 - Guard chặn lệnh có thể gửi mail: gọi thẳng API mail (`smtplib` · `send_message(` · `sendmail(` · `/sendMail` ·
-  `Send-MailMessage` · `Send-MgUserMail`) · chạy script tên chứa mail / send / alert · chạy launcher `bin\*` với đối số gửi thật
+  `Send-MailMessage` · `Send-MgUserMail` · Outlook qua COM · URL `smtp://` hay `--mail-rcpt` · nodemailer
+  `createTransport(` / `.sendMail(` · dịch vụ API mail: SendGrid, Mailgun, Postmark, Resend, Mandrill, `aws ses send-email`) · chạy script tên chứa mail / send / alert · chạy launcher `bin\*` với đối số gửi thật
   (`live` · `send` · `--send` · `--send-real` · `--resend`) · chạy một script mà chính nội dung có lời gọi gửi mail · chạy
   launcher `bin\*` — trực tiếp hoặc sau `scripts/task_run.py ... --` — mà pipeline của nó có script gửi mail (lượt thử cũng gửi
   tới người vận hành) · `git send-email`.

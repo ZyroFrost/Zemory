@@ -1,10 +1,10 @@
 ---
 id: Rule_82
 name: mail-gate
-version: 12
+version: 13
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v12 #9582eb0aa96d
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v13 #b2a3c0cd2bd6
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
 
@@ -30,9 +30,10 @@ this mail to this person.
 
 ## Check
 - The guard blocks commands that can send mail: a direct call to a mail API (`smtplib` · `send_message(` · `sendmail(` ·
-  `/sendMail` · `Send-MailMessage` · `Send-MgUserMail`) · running a script whose name contains mail / send / alert · running a
+  `/sendMail` · `Send-MailMessage` · `Send-MgUserMail` · Outlook through COM · an `smtp://` URL or `--mail-rcpt` · nodemailer
+  `createTransport(` / `.sendMail(` · a mail API service: SendGrid, Mailgun, Postmark, Resend, Mandrill, `aws ses send-email`) · running a script whose name contains mail / send / alert · running a
   launcher `bin\*` with a real-send argument (`live` · `send` · `--send` · `--send-real` · `--resend`) · running a script whose
-  content calls a mail send · running a launcher `bin\*` — directly or behind `scripts/task_run.py ... --` — whose pipeline has
+  content calls a mail send or imports the repo's mail helper · running a launcher `bin\*` — directly or behind `scripts/task_run.py ... --` — whose pipeline has
   a script that sends (a test run mails the operator too) · `git send-email`.
 - Text is not a send: a heredoc body and a git command (a commit message that says "mail") are not judged.
 - Reading is not a send: a part of the command led by a reader (`cat` · `type` · `head` · `tail` · `grep` · `rg` · `findstr` ·
