@@ -125,6 +125,7 @@ Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường ch
 | [`Data_175_Training`](_Slot/Data_175_Training/Data_175_Training.md) | `data/training/` | the data and results of training a model |
 | [`Frontend_176_Mobile`](_Slot/Frontend_176_Mobile/Frontend_176_Mobile.md) | `frontend/mobile/` | the native phone project of the app |
 | [`Frontend_178_Features`](_Slot/Frontend_178_Features/Frontend_178_Features.md) | `frontend/features/` | the interface cut by feature |
+| [`Frontend_179_Phone`](_Slot/Frontend_179_Phone/Frontend_179_Phone.md) | `frontend/phone/` | the entry of the bundled phone interface |
 
 | Host note · Ghi chú host | About · Về |
 |---|---|

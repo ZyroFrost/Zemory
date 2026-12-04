@@ -1,7 +1,7 @@
 ---
 id: Struc_Repo_App
 name: repo-app
-version: 14
+version: 15
 profile: app
 label: APP
 intro: (có code chạy: UI · server · CLI)

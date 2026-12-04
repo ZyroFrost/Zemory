@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 
@@ -23,8 +23,8 @@ lang: vi
 
 ```
 frontend/
-├── phone/index.html        lối vào của giao diện đóng gói (cấu hình Vite riêng, đầu ra dist-phone/)
-├── src/  (các slot)        pages/ components/ hooks/ client/ util/ locales/ styles/ - màn điện thoại là trang ở đây
+├── phone/                  lối vào của giao diện đóng gói: index.html + main.tsx (Frontend_179_Phone; cấu hình Vite riêng, đầu ra dist-phone/)
+├── src/  (các slot)        pages/ components/ hooks/ client/ util/ locales/ styles/ - màn điện thoại là trang ở đây, file nằm thẳng trong từng slot (không thư mục con theo nền tảng)
 ├── features/<name>/        chỉ khi app có nhiều tính năng (Frontend_178_Features): components/ hooks/ client/ của một tính năng
 └── mobile/<platform>/      dự án native (Frontend_176_Mobile)
     └── app/src/main/java/<package>/

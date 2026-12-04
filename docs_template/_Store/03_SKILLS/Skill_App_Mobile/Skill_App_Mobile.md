@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Mobile
 name: app-mobile
-version: 2
+version: 3
 type: process
 checked: [Skill_App_Base, Skill_App_Screens, Skill_App_Release, Skill_App_ShellUse]
 description: Build a phone app of an app repo (Android first, iOS the same way) - choose between a thin native shell over the app's served pages and a bundled interface that works with no network, lay out its code (screens in pages, reused parts in components, state in hooks, device and server calls in service classes, native code in bridge / service / data / ui layers), sign in through the system browser with PKCE, keep data on the phone locked by the platform keystore with an offline queue, call only the pinned host, ask permissions at the moment of use, follow the phone screen rules, check the screens in a browser mock and on a real phone, and release one APK per chip with the version raised. Use when building, porting, checking or releasing a phone app, or touching its native project. Vietnamese triggers - "app mobile", "app điện thoại", "app android", "app ios", "apk", "capacitor", "đóng gói apk", "lên android".
@@ -27,8 +27,8 @@ description: Build a phone app of an app repo (Android first, iOS the same way) 
 
 ```
 frontend/
-├── phone/index.html        the bundled interface's entry (its own Vite config, output dist-phone/)
-├── src/  (slot folders)    pages/ components/ hooks/ client/ util/ locales/ styles/ - phone screens are pages here
+├── phone/                  the bundled interface's entry: index.html + main.tsx (Frontend_179_Phone; own Vite config, output dist-phone/)
+├── src/  (slot folders)    pages/ components/ hooks/ client/ util/ locales/ styles/ - phone screens are pages here, files straight in each slot (no sub-folder per platform)
 ├── features/<name>/        only once the app has many features (Frontend_178_Features): components/ hooks/ client/ of one feature
 └── mobile/<platform>/      the native project (Frontend_176_Mobile)
     └── app/src/main/java/<package>/
