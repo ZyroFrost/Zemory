@@ -205,7 +205,7 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   is paged (v115, every app): a list whose rows can
   pass one page is never cut to its newest N rows nor drawn whole - its API takes `limit` + `offset` and answers `total`, and
   the page shows the frame's `Pager` (shell 1.52.0, `PageCard({pager})`, `usePaged`) under the rows; the rows a page holds
-  (20 · 50 · 100 · 200, default 50) are the person's choice per app, in Settings > Layout > This app only and at the pager. [card-not-empty] A page that shows the frame's load error (`.message.danger[role=alert]`) has no
+  (20 · 50 · 100 · 200, default 50) are the person's choice per app, in Settings > Layout > This app only and at the pager. One filter per idea (v117, the user 4/12: "tận 3 cái chọn nhóm kênh" · "bên BI all in one 1 chỗ"): no two filters of a page offer the same choices or split the rows the same way; a group and its members are one tree slicer (shell 1.54.0 `Option.parent`: a group ticks all its members). [filter-dup] [card-not-empty] A page that shows the frame's load error (`.message.danger[role=alert]`) has no
   list to filter: an empty filter set is not asked of it, and that error box is one part for the even padding (v108, Audit
   with its data down). [filter-set] [bar-works] [pad-even]
 - **Every stop of the path is a page** (v53): every node of the menu is a page - a leaf the app's page, a branch (a
