@@ -130,14 +130,17 @@ function check(payload, root, policy) {
     const sid = String(payload.session_id || "");
     const file = pendingFile(root, policy);
     const say = (what) => ({ subject: tool, msg: blocked(root, policy, "02-102", what + "\n" + RIGHT) });
-    // 1. a run started in the background whose watch is not armed yet stops every other call of the session
+    // 1. a run started in the background whose watch is not armed yet: a reminder once per run (retry passes) - never a lock
+    //    (v1 blocked every call, the arming Monitor call too, and locked the session; the requester never asked for a lock)
     if (sid) {
-      const all = readJson(file), mine = Array.isArray(all[sid]) ? all[sid] : [];
-      const open = mine.filter((p) => !fs.existsSync(path.join(path.dirname(file), p.label + ".watched")));
-      if (open.length && Date.now() - open[0].at > 3000)
-        return say("the background run `" + open[0].label + "` has no watch: nothing reports to the session whether it still runs. " +
-          "Arm it now with the Monitor tool: " + WRAP + " --watch " + open[0].label);
+      const dir = path.dirname(file), all = readJson(file), mine = Array.isArray(all[sid]) ? all[sid] : [];
+      const ended = (p) => { try { return /^DONE /m.test(fs.readFileSync(path.join(dir, p.label + ".beat"), "utf8")); } catch { return Date.now() - p.at > 120000; } };   // no beat file 2 min on: it never started
+      const open = mine.filter((p) => !fs.existsSync(path.join(dir, p.label + ".watched")) && !ended(p));
       if (open.length !== mine.length) { all[sid] = open; try { fs.writeFileSync(file, JSON.stringify(all)); } catch { /* fail-open */ } }
+      const arming = /heartbeat[.]mjs.*--watch/.test(String(ti.command || ""));
+      if (open.length && !arming && remindOnce(payload, root, policy, "02-102:" + open[0].label))
+        return { subject: tool, msg: blocked(root, policy, "02-102", "the background run `" + open[0].label + "` has no watch yet: " +
+          "arm it with the Monitor tool: " + WRAP + " --watch " + open[0].label) + ONCE };
     }
     const cmd = String(ti.command || "");
     if (tool === "Bash" || tool === "PowerShell") {

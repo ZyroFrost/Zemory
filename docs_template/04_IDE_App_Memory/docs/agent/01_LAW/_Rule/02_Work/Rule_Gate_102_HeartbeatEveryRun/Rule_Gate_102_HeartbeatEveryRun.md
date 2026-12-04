@@ -1,7 +1,7 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 1
+version: 2
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
@@ -42,8 +42,10 @@ progress past a threshold: an alarm the agent acts on at once). A hang is never 
 ## Check
 - Guard hook on Bash · PowerShell: a call with `run_in_background` that is not the wrapper with `--every`, `--stall`, `--label`
   and a `--basis` is blocked; so is a beat out of range, and a foreground `timeout` over 300000 ms.
-- The same hook, on any later call of the session: a run started through the wrapper whose watch is not armed (no
-  `<name>.watched` written by `--watch`) after 3 s stops the call until the watch is armed.
+- The same hook, on the next other call of the session: a run started through the wrapper whose watch is not armed yet
+  (no `<name>.watched` written by `--watch`) gets one reminder, shown once (retry passes). Never a lock: the arming Monitor call
+  always passes (v1 blocked every call until the watch, the arming call too, and locked the session). `hook_test.cjs` replays
+  that flow and fails on any lock.
 - On Monitor (once the host's guard matcher names it): a watch longer than five minutes that neither runs the wrapper nor prints
   `HEARTBEAT` is blocked.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.

@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -37,8 +37,10 @@ báo động, agent xử lý ngay). Treo không bao giờ được phát hiện 
 ## Máy kiểm
 - Hook guard trên Bash · PowerShell: lời gọi có `run_in_background` mà không phải bộ bọc với đủ `--every`, `--stall`, `--label`
   và `--basis` bị chặn; nhịp ngoài khoảng cho phép cũng bị chặn, và lời gọi chạy chờ có `timeout` quá 300000 ms cũng vậy.
-- Cùng hook đó, ở mọi lời gọi sau trong phiên: việc đã chạy qua bộ bọc mà sau 3 giây chưa có theo dõi (chưa có file
-  `<tên>.watched` do `--watch` ghi) thì lời gọi bị chặn tới khi mở theo dõi.
+- Cùng hook đó, ở lời gọi kế tiếp trong phiên: việc đã chạy qua bộ bọc mà chưa mở theo dõi (chưa có file `<tên>.watched` do
+  `--watch` ghi) nhận một lời nhắc, hiện một lần (gọi lại thì qua). Không bao giờ khoá: lệnh Monitor mở theo dõi luôn được qua
+  (bản 1 chặn mọi lời gọi tới khi có theo dõi, chặn cả lệnh mở theo dõi, nên khoá cứng phiên). `hook_test.cjs` chạy lại luồng
+  đó và báo đỏ khi có khoá.
 - Trên Monitor (khi danh sách công cụ của guard có nó): theo dõi dài hơn năm phút mà không chạy bộ bọc cũng không in `HEARTBEAT`
   bị chặn.
 - Không có cờ nào mở. Các ca trong `gate.json` chạy lại từng trường hợp cả hai chiều.
