@@ -1,5 +1,5 @@
 ---
-version: 53
+version: 54
 lang: vi
 ---
 
@@ -182,6 +182,9 @@ lang: vi
   đầu"); bấm lại hay Esc thì trang về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
   đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc] **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
   bảng, card, khung chữ giữ nguyên nội dung khi phóng to. [rp-focus-whole]
+  **Thôi phóng to thì mọi visual về đúng cỡ và chỗ cũ** (v54): một visual đã thôi phóng to mà đứng khác cỡ hay khác chỗ so với
+  trước là một lỗi riêng, ghi cả hai hộp - phép kiểm không bấm lại nút của nó (bấm lại là phóng to nó lần nữa và để trang ở trạng
+  thái phóng to cho phép kiểm sau). [rp-focus-whole: FOCUS_PROBE]
 - **Trang giữ nguyên cỡ** (v15): không bao giờ thu nhỏ cho vừa màn hình (không transform scale trên trang hay một khối của nó);
   trang cao hơn màn hình thì cuộn. Từng trang một tab hay mọi trang nối nhau là cách xem; không cách nào thu nhỏ. [rp-no-page-scale]
 - **Danh sách báo cáo của phòng ban là các dòng rộng bằng trang** (v13): mỗi card báo cáo của trang

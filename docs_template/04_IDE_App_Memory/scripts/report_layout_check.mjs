@@ -1140,14 +1140,14 @@ export const FOCUS_PROBE = `(async () => {${H}
     v?.setAttribute('data-rp-focused', '');            // a button that says nothing of its state still marks its visual
     const said = whole(), placed = v ? cover(v) : true;
     v?.removeAttribute('data-rp-focused');
-    // (v38) Escape gives the page back; a visual Escape leaves enlarged is closed by its button and named
+    // (v38) Escape gives the page back; a visual Escape leaves enlarged is closed by its button and named. (v54) Stuck = its button still pressed (or, a button that says nothing of its state, its box not back): a visual that came back closed but of another size is named apart and never pressed again - pressing it enlarged it once more and left the page so for the next check
     document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
     await sleep(400);
-    const on = document.querySelector('.rp-focus-btn[aria-pressed=true]'), stuck = Boolean(on) || (v && before && !same(box(v), before));
+    const on = document.querySelector('.rp-focus-btn[aria-pressed=true]'), after = v ? box(v) : null, moved = Boolean(v && before && !same(after, before)), stuck = Boolean(on) || (moved && !b.hasAttribute('aria-pressed'));
     if (stuck) { (on || b).click(); await sleep(400); }
     if (said !== true) return said;
     if (placed !== true) return placed;
-    if (stuck) return 'Escape left an enlarged visual enlarged: ' + name(v);
+    if (stuck) return 'Escape left an enlarged visual enlarged: ' + name(v); if (moved) return 'a visual closed from focus does not come back as it was (' + [before, after].map(r => Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top)).join(' -> ') + '): ' + name(v);
   }
   return true;
 })()`;

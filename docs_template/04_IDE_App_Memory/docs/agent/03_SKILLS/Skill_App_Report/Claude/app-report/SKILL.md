@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 53
+version: 54
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v53 #b66c378b31bb
+from: _Store/03_SKILLS/Skill_App_Report @v54 #5566108a92e3
 ---
 
 # app-report — the report pages of an app
@@ -210,6 +210,9 @@ from: _Store/03_SKILLS/Skill_App_Report @v53 #b66c378b31bb
   pressed again or Escape, the page comes back as it was. [rp-focus] [rp-focus-cover: FOCUS_PROBE presses each enlarge
   button, measures where the visual stands, what stands over it and its fill, then presses Escape] **Enlarged is never blank** (v28, 19/11, Dashboard
   Cons_Gate_102 §19): every chart, table, card and text panel keeps its whole content in focus. [rp-focus-whole]
+  **Closed from focus, every visual comes back at its size and place** (v54): a visual that is no longer enlarged but stands at
+  another size or place than before is its own fault, named with both boxes - the probe never presses its button again (pressing it
+  enlarged it once more and left the page enlarged for the next check). [rp-focus-whole: FOCUS_PROBE]
 - **A department's list of reports is rows the width of the page** (v13): each
   report card of a catalog page is a row as wide as its page, its pages spread across that width - never a card in a narrow
   column. [rp-catalog-rows]
