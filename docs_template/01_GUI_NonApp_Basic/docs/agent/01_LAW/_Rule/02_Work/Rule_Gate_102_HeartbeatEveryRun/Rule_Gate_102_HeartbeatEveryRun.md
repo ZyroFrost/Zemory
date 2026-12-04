@@ -1,0 +1,55 @@
+---
+id: Rule_102
+name: heartbeat-every-run
+version: 1
+kind: action
+code: 02_Work
+checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
+---
+# Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
+
+## What
+Anything left running — a deploy, a browser check, a build, a measurement, a dev server, a script, a background agent — reports
+to the session on a beat set before it starts: still running (with its progress), done (with its exit code), or stalled (no
+progress past a threshold: an alarm the agent acts on at once). A hang is never found by the person asking. No exceptions.
+
+## When
+- Before any call with `run_in_background`, any foreground call allowed to wait more than five minutes, any watch longer than
+  five minutes.
+
+## Do
+1. Measure the beat first: how long did the same run take before (its log, the changelog, a quick timing)? Set `--every` to about
+   a tenth of that, between 15 s and 600 s, and `--stall` to at least two beats and at most an hour. Write what you measured in
+   `--basis`.
+2. Start the run in the background through the wrapper of this law:
+   `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --label <name>
+   --basis "<measured from>" [--kill-on-stall] -- <command>`. It runs the command and writes one line per beat to
+   `docs/.harness-state/heartbeat/<name>.beat`: `START` · `HEARTBEAT` (elapsed, CPU of the process tree, quiet time, last line)
+   · `STALL ALARM` · `DONE exit=<n>`.
+3. Right after it, arm the watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. Every beat becomes a notice in the
+   session; it ends on `DONE`, and a beat file that stops moving says the run itself died. A watch that expires is armed again.
+4. A `STALL ALARM` or a dead run ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for them to notice.
+5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
+   stops moving.
+
+## Example
+- Situation: a deploy whose browser gate took 40 to 55 minutes before.
+- ✗ Wrong: start the deploy with `run_in_background` and wait for its end notice; the gate hangs on a wedged browser and three
+  hours later the person asks why nothing moved.
+- ✓ Right: start it through the wrapper with `--every 120 --stall 900 --basis "the last two gates ran 40-55 min"`, arm the watch;
+  at minute 15 of silence the session gets `STALL ALARM`, says so, stops the run and fixes the cause.
+
+## Check
+- Guard hook on Bash · PowerShell: a call with `run_in_background` that is not the wrapper with `--every`, `--stall`, `--label`
+  and a `--basis` is blocked; so is a beat out of range, and a foreground `timeout` over 300000 ms.
+- The same hook, on any later call of the session: a run started through the wrapper whose watch is not armed (no
+  `<name>.watched` written by `--watch`) after 3 s stops the call until the watch is armed.
+- On Monitor (once the host's guard matcher names it): a watch longer than five minutes that neither runs the wrapper nor prints
+  `HEARTBEAT` is blocked.
+- No flag opens it. Gate examples in `gate.json` replay each case both ways.
+
+## Links · Liên kết
+- Related · Liên quan: `Rule_Gate_100_NoDeferral` — a long run starts now and is watched · việc dài chạy ngay và được canh
+- Related · Liên quan: `Rule_Keys_03_ShowSteps` — the work shows its steps · làm việc phải hiện từng bước
+- Related · Liên quan: `Rule_Keys_22_FailLoud` — a failure is never hidden · lỗi không bao giờ bị giấu
+- Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done means it ran · xong nghĩa là đã chạy

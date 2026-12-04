@@ -1,0 +1,140 @@
+{
+  "hook": "hook.cjs",
+  "match": {
+    "tool": [
+      "Bash",
+      "PowerShell",
+      "Monitor",
+      "Write",
+      "Edit",
+      "MultiEdit",
+      "Read",
+      "Agent",
+      "Task",
+      "Workflow"
+    ]
+  },
+  "block": [
+    {
+      "note": "a deploy left in the background with no beat",
+      "tool_name": "Bash",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "powershell -ExecutionPolicy Bypass -File backend/scripts/deploy_linux.ps1"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "a browser check left in the background with no beat",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node test/report_check.mjs --screens D1"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "the wrapper with a beat too fast and no basis",
+      "tool_name": "Bash",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 5 --stall 30 --label gate -- node test/report_check.mjs"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "a foreground build allowed to wait ten minutes",
+      "tool_name": "Bash",
+      "tool_input": {
+        "timeout": 600000,
+        "command": "npm run build"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "a half-hour watch that never beats",
+      "tool_name": "Monitor",
+      "tool_input": {
+        "timeout_ms": 1800000,
+        "command": "tail -f run.log | grep --line-buffered ERROR"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    }
+  ],
+  "pass": [
+    {
+      "note": "the wrapper with a measured beat",
+      "tool_name": "Bash",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 120 --stall 900 --label gate --basis \"the last two gates ran 40-55 min\" -- node test/report_check.mjs"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "a short foreground command",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "a foreground test run of two minutes",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "timeout": 120000,
+        "command": "npm test"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "the watch of a wrapped run",
+      "tool_name": "Monitor",
+      "tool_input": {
+        "timeout_ms": 1800000,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --watch gate"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "a short watch",
+      "tool_name": "Monitor",
+      "tool_input": {
+        "timeout_ms": 120000,
+        "command": "until curl -s localhost:5174; do sleep 1; done"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    }
+  ]
+}
