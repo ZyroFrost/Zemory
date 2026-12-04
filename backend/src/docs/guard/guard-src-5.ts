@@ -192,6 +192,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
       }
     }
   }
+  outsideByTool(bare, FOLDERS, EXPAND); // git -C · npm --prefix · sed -i after a cd (guard-src-8)
   // \`bare\` drops heredocs (false positives in commit messages are born there), but \`python - <<EOF\` IS the
   // script: when an interpreter is on the line, judge the heredoc bodies that write.
   if (anyCmdIs(cmd, SEG_INTERP)) {
