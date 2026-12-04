@@ -6,7 +6,7 @@ version: 5
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v5 #6d29e8aca788
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v5 #c3f75c1bd4d3
 ---
 # Rule_Gate_73_GateEveryRule — Every law and every slot has a machine check; the text alone is the last layer
 
