@@ -913,8 +913,7 @@ function versionClash() {
     try { theirs = JSON.parse(git("show", up + ":package.json")).version; } catch { return null; }
     if (theirs !== mine) return null;
     const touched = git("diff", "--name-only", up + "..HEAD").split(/\\r?\\n/).filter(Boolean);
-    // Data files of the harness store (docs_template/**.json · .txt) are docs, not a build; its scripts stay code.
-    const code = touched.filter((f) => !/^(docs\\/|docs_visual\\/|README|CHANGELOG|.*\\.md$|docs_template\\/.*\\.(json|txt)$)/i.test(f));
+    const code = touched.filter((f) => !/^(docs\\/|docs_visual\\/|README|CHANGELOG|.*\\.md$)/i.test(f));
     return code.length ? { version: mine, upstream: up, files: code.length } : null;
   } catch {
     return null;
