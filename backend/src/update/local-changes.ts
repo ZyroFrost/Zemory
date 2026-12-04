@@ -121,53 +121,15 @@ export function restoreKept(root: string, dir: string, all = false): string[] {
   return out;
 }
 
-export type DivergedMerge =
-  | { kind: "merged"; own: number }
-  | { kind: "conflict"; own: number }
-  | { kind: "by-hand"; own: number; why: string }
-  | { kind: "not-diverged" };
+// mergeDivergedByMerges moved to backend/scripts/update-steps.mjs: the updater both doors run uses it, and it must not
+// depend on dist/ (a machine stuck on an old build runs the updater from the tree, with its old dist/).
 
-/**
- * A branch that `git pull --ff-only` cannot move because this machine has commits of its own. When every one of them is a
- * merge commit (the machine only ever merged origin in) and the tracked tree is clean, one more merge of `remote` carries
- * the new commits: it is merged here. Measured 30/11 on the second machine: 4.20.0 stopped at the pull with "a human must
- * resolve it by hand", and the hand merge was exactly this, clean. A conflict is aborted at once (the tree is clean, so the
- * abort puts it back as it was). Own content commits, or uncommitted tracked edits (an abort may not rebuild them), are left
- * to the person - with the commands to run.
- */
-export function mergeDivergedByMerges(root: string, remote = "FETCH_HEAD"): DivergedMerge {
+/** The outcome of the last update (written by backend/scripts/selfupdate-run.mjs), or null. Shown by the app's update box. */
+export interface LastUpdate { at: string; ok: boolean; from?: string; to?: string; step?: string; error?: string; note?: string; log?: string }
+export function readLastUpdate(root: string): LastUpdate | null {
   try {
-    const head = git(root, ["rev-parse", "HEAD"]).trim();
-    const theirs = git(root, ["rev-parse", remote]).trim();
-    const base = git(root, ["merge-base", head, theirs]).trim();
-    if (!base || base === head || base === theirs) return { kind: "not-diverged" };
-    const own = Number(git(root, ["rev-list", "--count", `${theirs}..${head}`]).trim()) || 0;
-    const content = Number(git(root, ["rev-list", "--count", "--no-merges", `${theirs}..${head}`]).trim()) || 0;
-    if (content > 0) return { kind: "by-hand", own, why: `${content} commit(s) of this machine carry their own changes` };
-    // A file that differs from its committed version only by CR at line ends is not an edit: the guard generator writes LF
-    // where a Windows checkout wrote CRLF, so the second machine's tree was almost never clean (30/11, 3 guard files). Such
-    // a file is put back before the merge - its content is the committed content, nothing is lost.
-    const changed = parsePorcelain(git(root, ["status", "--porcelain", "--untracked-files=no"])).map((c) => c.path);
-    const eolOnly = changed.filter((p) => {
-      try { git(root, ["diff", "--quiet", "--ignore-cr-at-eol", "--", p]); return true; } catch { return false; }
-    });
-    if (changed.length > eolOnly.length) {
-      return { kind: "by-hand", own, why: `${changed.length - eolOnly.length} tracked file(s) have uncommitted edits (a merge abort may not rebuild them)` };
-    }
-    if (eolOnly.length) git(root, ["checkout", "--", ...eolOnly]);
-    try {
-      git(root, ["merge", "--no-edit", theirs]);
-      return { kind: "merged", own };
-    } catch {
-      try { git(root, ["merge", "--abort"]); } catch { /* nothing to abort */ }
-      return { kind: "conflict", own };
-    }
+    return JSON.parse(readFileSync(join(root, "data", "state", "selfupdate-last.json"), "utf8")) as LastUpdate;
   } catch {
-    return { kind: "not-diverged" };
+    return null;
   }
 }
-
-/** The commands that finish a diverged update by hand, in order. */
-export const DIVERGED_STEPS =
-  "git stash push -u -m before-update · git merge FETCH_HEAD (fix any conflict, then commit) · npm run build · zemory ui · " +
-  "git stash pop (or keep the stash if the merge already holds those edits)";
