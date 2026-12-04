@@ -25,7 +25,9 @@ function ownRule(root) {
 // Tools that only read: never reminded.
 const READ_ONLY = new Set(["Read", "Glob", "Grep", "LS", "NotebookRead"]);
 // A block the guard wrote, as the host records it in the tool result.
-const BLOCK = /^\s*(?:PreToolUse:\w+ hook error:\s*)?BLOCKED \(guard layer 1\):\s*([^\n]*)/;
+// Any blocker's spelling (04/12: the memory guard writes "BLOCKED: …", a host prefixes "[command hook N]:", and those blocks
+// were never followed up).
+const BLOCK = /^\s*(?:PreToolUse:\w+ hook error:\s*)?(?:\[command hook \d+\]:\s*)?BLOCKED(?: \([^)]*\))?:\s*([^\n]*)/;
 // Blocks the agent clears by doing the work right, with no permission involved: read the file first, a one-time reminder
 // (retrying the same call is the answer), and the laws on how a thing is written or finished. Every other block - mail,
 // delete, push, protected path, another machine, a secret, harness, a flag of any kind - asks for permission.
