@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_71_LogNeverDeleted — A log is never deleted; old log is only compressed
@@ -34,7 +34,8 @@ cũng không. Log cũ chiếm chỗ thì nén, không bao giờ vứt.
 
 ## Máy kiểm
 - Hook guard, không cờ nào cho qua: lệnh shell xoá hay làm rỗng một log (`rm` · `del` · `Remove-Item` · `unlink` · `git rm` ·
-  `truncate` · `Clear-Content` trên file `*.log`, thư mục `logs/` hay `/var/log/`), `journalctl --vacuum-*`, hoặc SQL `DELETE` ·
+  `truncate` · `Clear-Content` trên file `*.log`, thư mục `logs/` hay `/var/log/`), lệnh ghi đè file `*.log` (một dấu `>`, `Set-Content` hay `Out-File` không `-Append`, chép thiết
+  bị rỗng đè lên), `journalctl --vacuum-*`, hoặc SQL (cả bảng tên `*Log` như `AuditLog`) `UPDATE … SET` · `DELETE` ·
   `TRUNCATE` · `DROP TABLE` trên bảng log (`Log_*`, `*_log`) bị chặn.
 - Cùng hook chặn một lần sửa file thêm SQL như vậy, một route DELETE trên đường log, một giới hạn journald (`SystemMaxUse` ·
   `SystemMaxFiles` · `MaxRetentionSec` · `RuntimeMaxUse` · `RuntimeMaxFiles`) hay số file / tuổi của logrotate (`rotate N` với

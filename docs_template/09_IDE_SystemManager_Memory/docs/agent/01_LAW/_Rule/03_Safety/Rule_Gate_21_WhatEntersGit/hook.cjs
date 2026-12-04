@@ -111,11 +111,17 @@ const ONCE = "\nThis is a reminder, shown once per session: retry the same call 
 // assembled host build under Claude/<name>/), and the samples folder is references/ (Agent Skills) or the old reference/.
 const LANG_EXEMPT = [/(^|\/)external\//, /(^|\/)attic\//, /(^|\/)(skills|03_SKILLS|04_SKILLS)\/[^/]*(write-docx|WriteDocx)[^/]*\/(Claude\/[^/]+\/)?references?\//];
 const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py)$/i;
-const SECRET_DEFAULT = {"patterns":[{"kind":"password","re":"(?<![A-Za-z])(?:pass(?:word)?|pwd|secret|token|api[_-]?key|client[_-]?secret)(?![A-Za-z])[\"']?\\s*[:=]\\s*[\"']([^\"'\\s$<>{}%]{6,})[\"']","flags":"i"},{"kind":"connection string","re":"(?:^|[;\"'])\\s*(?:Password|Pwd)\\s*=\\s*([^;\"'\\s$<>{}%()]{4,})\\s*(?:;|$)","flags":"i"},{"kind":"private key","re":"-----BEGIN [A-Z ]*PRIVATE KEY-----","flags":""},{"kind":"cloud access key","re":"\\bAKIA[0-9A-Z]{16}\\b","flags":""}],"placeholder":"^(?:changeme|change_me|password|secret|x{3,}|\\*+|your[_-].*|example.*|dummy.*|fake.*|placeholder.*|<.*>)$","name":"^(?:[A-Z][A-Z0-9_]{2,}|[.#][a-z]+(?:-[a-z0-9]+)+|[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)+)$","env":"environ|getenv|process\\.env|\\$\\{|%[A-Z_]+%|GetEnvironmentVariable|_env\\b","skipPath":"(^|/)(vendors?|third[_-]?party|external|node_modules)/|(^|/)wwwroot/.*/lib/|\\.min\\.js$"};
+const SECRET_DEFAULT = {"patterns":[{"kind":"password","re":"(?<![A-Za-z])(?:pass(?:word)?|pwd|secret|token|api[_-]?key|client[_-]?secret)(?![A-Za-z])[\"']?\\s*[:=]\\s*[\"']([^\"'\\s$<>{}%]{6,})[\"']","flags":"i"},{"kind":"connection string","re":"(?:^|[;\"'])\\s*(?:Password|Pwd)=([^;\"'\\s$<>{}%()]{4,})(?:;|(?<=[;\"']\\s*(?:Password|Pwd)=[^;\"'\\s$<>{}%()]{4,})(?:[\"']|$))","flags":"i"},{"kind":"password","re":"^\\s*-?\\s*(?:[\\w.-]*[_.-])?(?:pass(?:word)?|pwd|secret|token|api[_-]?key|client[_-]?secret)\\s*[:=]\\s*((?=\\S*[0-9!@*&^~+])[^\\s\"'#$<>{}%(),;]{6,})\\s*(?:#.*)?$","flags":"i"},{"kind":"private key","re":"-----BEGIN [A-Z ]*PRIVATE KEY-----","flags":""},{"kind":"cloud access key","re":"\\bAKIA[0-9A-Z]{16}\\b","flags":""}],"placeholder":"^(?:changeme|change_me|password|secret|x{3,}|\\*+|your[_-].*|example.*|dummy.*|fake.*|placeholder.*|<.*>)$","name":"^(?:[A-Z][A-Z0-9_]{2,}|[.#][a-z]+(?:-[a-z0-9]+)+|[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)+)$","env":"environ|getenv|process\\.env|\\$\\{|%[A-Z_]+%|GetEnvironmentVariable|_env\\b","skipPath":"(^|/)(vendors?|third[_-]?party|external|node_modules)/|(^|/)wwwroot/.*/lib/|\\.min\\.js$","code":"\\.(py|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|toml|ini|cfg|conf|properties|ps1|sh|bat|cmd|sql|xml|config|cs|java|go|php|rb)$|(^|/)\\.env\\.(example|sample|template|dist)$","notTracked":"(^|/)\\.env(?!\\.(example|sample|template|dist)$)(\\.[^/]*)?$|(^|/)gate\\.json$"};
 
-const CODE = /\.(py|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|toml|ini|cfg|conf|ps1|sh|bat|cmd|sql|xml|config|cs|java|go|php|rb)$/i;
-// .env is git-ignored by the standard; a gate.json holds block/pass examples - test data on purpose
-const NOT_TRACKED = /(^|\/)\.env(\.[^/]*)?$|(^|\/)gate\.json$/i;
+// the files judged and the ones git never holds come with the patterns (policy.json › secret_values); these are an old policy's
+// fallback. .env is git-ignored by the standard; a gate.json holds block/pass examples - test data on purpose
+const CODE_OLD = /\.(py|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|toml|ini|cfg|conf|ps1|sh|bat|cmd|sql|xml|config|cs|java|go|php|rb)$/i;
+const NOT_TRACKED_OLD = /(^|\/)\.env(\.[^/]*)?$|(^|\/)gate\.json$/i;
+// a shell command that writes a file (04/12: echo 'password: "x"' > app.yml passed): its target and its text
+function shellWrite(cmd) {
+  const m = /(?:^|[^>&\d])>>?\s*["']?([^\s"'|;&>]+)|\b(?:Set-Content|Add-Content|Out-File|tee)\b[^\n|;]*?\s(?:-(?:Path|FilePath)\s+)?["']?([^\s"'|;&>-][^\s"'|;&>]*)/i.exec(cmd);
+  return m ? { rel: String(m[1] || m[2]).replace(/\\/g, "/"), newLines: cmd.split(/\r?\n|\\n/) } : null;
+}
 const TEST = /(^|\/)(test|tests|__tests__)\/|\.test\.[cm]?[jt]sx?$|_test\.(py|go)$|(^|\/)test_[^/]+\.py$/i;
 function secretHits(lines, S) {
   const env = new RegExp(S.env, "i"), ph = new RegExp(S.placeholder, "i"), nm = new RegExp(S.name || "(?!)"), out = [];
@@ -135,8 +141,10 @@ function secretHits(lines, S) {
 }
 function check(payload, root, policy) {
   try {
-    const e = edit(payload, root);
+    const tool = payload.tool_name || "";
+    const e = tool === "Bash" || tool === "PowerShell" ? shellWrite(String((payload.tool_input || {}).command || "")) : edit(payload, root);
     const S = policy.secret_values || SECRET_DEFAULT;
+    const CODE = S.code ? new RegExp(S.code, "i") : CODE_OLD, NOT_TRACKED = S.notTracked ? new RegExp(S.notTracked, "i") : NOT_TRACKED_OLD;
     if (!e || !CODE.test(e.rel) || NOT_TRACKED.test(e.rel) || (S.skipPath && new RegExp(S.skipPath, "i").test(e.rel))) return null;
     const hits = secretHits(e.newLines, S);
     if (!hits.length) return null;

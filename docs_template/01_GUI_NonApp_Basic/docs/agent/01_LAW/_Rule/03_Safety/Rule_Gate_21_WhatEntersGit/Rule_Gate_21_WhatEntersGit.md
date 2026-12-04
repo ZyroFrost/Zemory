@@ -2,10 +2,10 @@
 id: Rule_21
 aka: 02-21
 name: what-enters-git
-version: 17
+version: 18
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v17 #fbe6caeef713
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v18 #a54e539e9031
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
 
@@ -58,7 +58,9 @@ that repo's `.env` — the repo's ONE private home.
 - The pre-commit check blocks a file with a secret name (`secretNames`) from being staged, also for commits made by a person.
 - A hook blocks a write that puts a secret VALUE into a tracked code or setting file (a literal password · a connection string with
   a password · a private key · a cloud access key); the pre-commit check looks for the same patterns in the staged diff. Passed: a
-  value read from an environment variable · a placeholder (`<password>` · `changeme`) · `.env` · `.md` text.
+  value read from an environment variable · a placeholder (`<password>` · `changeme`) · `.env` · `.md` text. A committed
+  example copy (`.env.example` · `.sample` · `.template`) is judged, an unquoted config value (`password: x1`) counts, and a
+  shell command that writes a file (`>` · `Set-Content` · `tee`) is judged like a write.
   Test files: one reminder per session (fake passwords are normal). Secrets have no flag.
 - The guard blocks a shell command that shows a key file's contents (`cat` to the screen · `head` · `base64` · `xxd` · a pipe ·
   `>>` into another file) and the Read tool on a key file; a whole-file copy passes.

@@ -2,7 +2,7 @@
   "gate": "guard",
   "hook": "hook.cjs",
   "match": {
-    "tool": ["Write", "Edit", "MultiEdit", "NotebookEdit"]
+    "tool": ["Write", "Edit", "MultiEdit", "NotebookEdit", "Bash", "PowerShell"]
   },
   "prompt": {
     "kind": "Rule_21",
@@ -28,7 +28,11 @@
       "note": "a private key pasted into a script",
       "tool_name": "Edit",
       "tool_input": { "file_path": "scripts/deploy.sh", "old_string": "# key", "new_string": "KEY='-----BEGIN RSA PRIVATE KEY-----'" }
-    }
+    },
+    {"note": "an unquoted password in YAML", "tool_name": "Write", "tool_input": {"file_path": "config/app.yml", "content": "db:\n  password: hunter22x\n"}},
+    {"note": "a committed .env.example with a real value", "tool_name": "Write", "tool_input": {"file_path": ".env.example", "content": "DB_PASSWORD=\"S3cretValue9\"\n"}},
+    {"note": "a connection string whose password ends the string", "tool_name": "Write", "tool_input": {"file_path": "src/db.cs", "content": "var cs = \"Server=db;User Id=sa;Password=Abc12345\";\n"}},
+    {"note": "a shell redirect writing a password into a config", "tool_name": "Bash", "tool_input": {"command": "echo 'password: \"Hunter22x9\"' > config/app.yml"}}
   ],
   "pass": [
     {
@@ -69,6 +73,9 @@
       "note": "prose in a .md file is not code",
       "tool_name": "Write",
       "tool_input": { "file_path": "docs/plan/01_db.md", "content": "Không ghi password = \"abc12345\" vào config.\n" }
-    }
+    },
+    {"note": "a Python assignment from a variable", "tool_name": "Write", "tool_input": {"file_path": "src/a.py", "content": "password = user_input\ntoken = get_token()\n"}},
+    {"note": "an example file with a placeholder", "tool_name": "Write", "tool_input": {"file_path": ".env.example", "content": "DB_PASSWORD=changeme\n"}},
+    {"note": "a shell write with no secret", "tool_name": "Bash", "tool_input": {"command": "echo hello > notes.txt"}}
   ]
 }
