@@ -85,12 +85,40 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     }
   }
   // 02-10 by other doors: \`git rm\` (except \`--cached\`, which only untracks) and a single-file delete inside an interpreter.
-  if (hitsIn(bare, /^git$/, /\\bgit\\s+rm\\b/) && !/\\bgit\\s+rm\\b[^\\n;|&]*--cached\\b/.test(bare) && !consumeFlag("delete", bare)) {
+  if (hitsIn(bare, GIT_WORD, { test: (z) => /\\bgit\\s+rm\\b/.test(gitNorm(z)) }) && !/\\bgit\\s+rm\\b[^\\n;|&]*--cached\\b/.test(gitNorm(bare)) && !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - \`git rm\` deletes the file, ask the user first." + flagTip("delete"));
   }
   if (SEG_INTERP.test(cmdWordOf(bare)) && /\\b(unlinkSync|rmSync|unlink)\\s*\\(|\\bos\\.(remove|unlink)\\s*\\(|\\.unlink\\s*\\(\\s*\\)/.test(bare) &&
       !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a script deleting a file, ask the user first." + flagTip("delete"));
+  }
+  // 04/12: a .NET delete (\`[IO.File]::Delete('x')\` · \`[IO.Directory]::Delete('d', $true)\` · \`(Get-Item x).Delete()\`) and an
+  // ad hoc script FILE that deletes (\`bash cleanup.sh\` · \`python wipe.py\`) passed - the line names no delete command.
+  const NET_DEL = /\\[(?:system\\.)?io\\.(?:file|directory)\\]::delete\\s*\\(([^)]*)\\)/gi;
+  const NET_DEL_M = /\\)\\.Delete\\s*\\(/; // a .NET method: capital D, not a JS Map's .delete(
+  const netTargets = [...bare.matchAll(NET_DEL)].flatMap((m) => (m[1] || "").match(/(["'])[^"']+\\1/g) || ["?"]).map((q) => q.replace(/^["']|["']$/g, ""));
+  if (NET_DEL_M.test(bare)) netTargets.push("?");
+  if (netTargets.length && !scratchOnly(netTargets) && !consumeFlag("delete", bare)) {
+    deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a .NET call deleting \`" + netTargets[0] + "\`, ask the user first." + flagTip("delete"));
+  }
+  for (const seg of splitSegments(bare)) {
+    if (!SEG_INTERP.test(cmdWordOf(seg)) || interpCarriesCode(seg)) continue;
+    const scriptTok = (seg.trim().split(/\\s+/).slice(1).find((t) => t && !t.startsWith("-")) || "").replace(/^["']|["']$/g, "");
+    if (!/\\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(scriptTok)) continue;
+    const file = path.resolve(segmentFolders(bare, literalExpander(bare)).get(seg) || process.cwd(), scriptTok);
+    let body = "";
+    try {
+      const rel = relToRoot(file);
+      const tracked = !rel.startsWith("..") && !path.isAbsolute(rel) && require("node:child_process").execFileSync("git", ["-C", ROOT, "ls-files", "--", rel],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 5000 }).trim() !== "";
+      if (!tracked && fs.statSync(file).size < 262144) body = fs.readFileSync(file, "utf8");
+    } catch { body = ""; }
+    if (body && (MASS_DEL.test(body) || RECURSIVE_DEL.test(body) || new RegExp(NET_DEL.source, "i").test(body) || NET_DEL_M.test(body) || /\\b(unlinkSync|rmSync|unlink)\\s*\\(|\\bos\\.(remove|unlink)\\s*\\(/.test(body) ||
+        // a shell line that starts with a delete (\`del\` in Python is a statement, so only shell scripts are read this way)
+        (/\\.(sh|ps1|bat|cmd)$/i.test(scriptTok) && /^\\s*(rm|del|Remove-Item|ri|erase|rmdir|rd|unlink)\\s/im.test(body))) &&
+        !consumeFlag("delete", bare)) {
+      deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script \`" + scriptTok + "\` deletes files (read before it runs), ask the user first." + flagTip("delete"));
+    }
   }
 
   // ── PLAN INVARIANTS (plan/27 §0b, 2026-10-14) ─────────

@@ -70,7 +70,7 @@ function checkBash(cmd) {
 
   // A repo whose git is its local backup (template role git: local — the department repos): it has no remote and is never
   // pushed; copies to other machines go through zemory's backup and Syncthing. No flag: the user settled it for the role.
-  if (POLICY.git_local && hitsIn(bare, /^git$/, /\\bgit\\s+(?:-[A-Za-z]\\s+\\S+\\s+)*(push\\b|remote\\s+(add|set-url)\\b)/)) {
+  if (POLICY.git_local && hitsIn(bare, GIT_WORD, /\\bgit\\s+(?:-[A-Za-z]\\s+\\S+\\s+)*(push\\b|remote\\s+(add|set-url)\\b)/)) {
     deny("BLOCKED (guard layer 1): this repo's git is its LOCAL BACKUP - no remote, never pushed (its template's role: git local). " +
       "Commit as often as you like; another machine gets the repo through zemory's backup and Syncthing, not git. There is no flag for this.");
   }
@@ -85,7 +85,7 @@ function checkBash(cmd) {
       "it prunes before and after the build and reds over the ceiling. There is no flag for this.");
   }
 
-  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + PUSH_ARG))) {
+  if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + PUSH_ARG))) {
     const clash = versionClash();
     if (clash) {
       deny("BLOCKED (guard layer 1): \`git push\` carries code but package.json still says " + clash.version +
@@ -97,11 +97,11 @@ function checkBash(cmd) {
     }
   }
 
-  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\bcommit\\\\b[^\\\\n;|&]*(--no-verify|\\\\s-n\\\\b)"))) {
+  if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\bcommit\\\\b[^\\\\n;|&]*(--no-verify|\\\\s-n\\\\b)"))) {
     deny("BLOCKED (guard layer 1): \`git commit --no-verify\` bypasses pre-commit - there is no way around.");
   }
 
-  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\badd\\\\b[^\\\\n;|&]*(\\\\s-A\\\\b|\\\\s--all\\\\b|\\\\s\\\\.\\\\s*($|;|&|\\\\|))"))) {
+  if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\badd\\\\b[^\\\\n;|&]*(\\\\s-A\\\\b|\\\\s--all\\\\b|\\\\s\\\\.\\\\s*($|;|&|\\\\|))"))) {
     if (!consumeFlag("git_add_all", bare)) {
       deny("BLOCKED (guard layer 1): \`git add -A/.\` - this very command put a secret on GitHub (2026-08-04)." +
         "\\nList the files explicitly; if you truly need the whole tree, ask the user to create the flag \`" +
@@ -143,8 +143,10 @@ function checkBash(cmd) {
   //   (a) a RECURSIVE or mass delete - one command sweeping the whole tree
   //   (b) deleting exactly a declared \`protected\` path, or one matching a secret pattern - even without recursion
   const RECURSIVE_DEL =
-    /\\brm\\b[^\\n;|&]*\\s-[a-z]*r[a-z]*\\b|\\bRemove-Item\\b[^\\n;|&]*-Recurse\\b|\\brmdir\\b[^\\n;|&]*\\/[sS]\\b|\\bdel\\b[^\\n;|&]*\\/[sS]\\b/;
-  const ANY_DEL = /\\brm\\b|\\bRemove-Item\\b|\\brmdir\\b|\\bdel\\b|\\bUnlink\\b/;
+    // PowerShell is case-blind and has aliases (04/12: \`remove-item\` · \`ri\` · \`erase\` · \`rd /s\` · \`unlink\` all passed);
+    // \`-Force\` holds an r but is no recursion, so the rm switch is matched by case, not with the i flag
+    /\\brm\\b[^\\n;|&]*\\s-(?:[a-z]*r[a-z]*|[a-zA-Z]*R[a-zA-Z]*)\\b|\\b(?:[Rr]emove-[Ii]tem|ri)\\b[^\\n;|&]*\\s-[Rr](?:ecurse)?\\b|\\b(?:rmdir|rd|del|erase)\\b[^\\n;|&]*\\/[sS]\\b/;
+  const ANY_DEL = /\\b(?:rm|remove-item|ri|rmdir|rd|del|erase|unlink)\\b/i;
   // MASS DELETION THAT USES NONE OF THE KEYWORDS ABOVE (added 2026-08-11 after measuring a 28-case matrix).
   // The old branch only looked at \`rm -r\` and friends; in practice 8 whole-tree paths slipped clean through:
   // \`find -delete\` · \`find -exec rm\` · \`git clean -fdx\` · \`robocopy /MIR\` (mirror =
@@ -152,8 +154,8 @@ function checkBash(cmd) {
   // inside \`python -c\` · \`xargs rm\` · \`Get-ChildItem -Recurse | Remove-Item\` (a pipe, with
   // no path to match against). All are as irreversible as \`rm -rf\`.
   const MASS_DEL =
-    /\\bfind\\b[^\\n]*\\s-delete\\b|\\bfind\\b[^\\n]*\\s-exec[^\\n]*\\brm\\b|\\bgit\\s+clean\\b[^\\n]*-[a-z]*[fdx]|\\brobocopy\\b[^\\n]*\\/(MIR|PURGE)\\b|\\brmSync\\s*\\([^)]*recursive|\\brmtree\\s*\\(|\\bxargs\\b[^\\n]*\\brm\\b|\\bGet-ChildItem\\b[^\\n]*\\|[^\\n]*\\bRemove-Item\\b/i;
-  const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm)$/;
+    /\\bfind\\b[^\\n]*\\s-delete\\b|\\bfind\\b[^\\n]*\\s-exec[^\\n]*\\brm\\b|\\bgit\\s+clean\\b[^\\n]*-[a-z]*[fdx]|\\brobocopy\\b[^\\n]*\\/(MIR|PURGE)\\b|\\brmSync\\s*\\([^)]*recursive|\\brmtree\\s*\\(|\\bxargs\\b[^\\n]*\\brm\\b|\\bGet-ChildItem\\b[^\\n]*\\|[^\\n]*\\bRemove-Item\\b|\\brsync\\b[^\\n]*\\s--delete\\b/i;
+  const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm|rsync)$/;
   // a sweep of the agent's own scratch (the session's folder, a _scratch_* path) is no user data: no flag (plan/27 §2h c)
   const MASS_TARGET_CMDS = /^(find|get-childitem|gci|ls|dir|remove-item|ri|rm|rmdir|rd|del|erase|xargs)$/;
   if ((anyCmdIs(bare, MASS_CMDS) || SEG_INTERP.test(cmdWordOf(bare))) && MASS_DEL.test(bare) &&
@@ -169,8 +171,11 @@ function checkBash(cmd) {
   const DISCARD =
     // \`git restore --staged <path>\` only unstages (the index); it discards work when it also touches the working tree
     // (--worktree / -W, or no --staged at all) — 2026-10-19, an unstage was blocked as a discard
-    /\\bgit\\s+reset\\b[^\\n]*--hard\\b|\\bgit\\s+checkout\\b[^\\n]*--\\s|\\bgit\\s+checkout\\s+\\.|\\bgit\\s+restore\\b(?=[^\\n;&|]*(?:--worktree|\\s-W\\b))|\\bgit\\s+restore\\b(?![^\\n;&|]*(?:--staged|\\s-S\\b))|\\bgit\\s+stash\\s+(drop|clear)\\b/;
-  if (hitsIn(bare, /^git$/, DISCARD) && !consumeFlag("discard", bare)) {
+    /\\bgit\\s+reset\\b[^\\n]*--hard\\b|\\bgit\\s+checkout\\b[^\\n]*--\\s|\\bgit\\s+checkout\\s+\\.|\\bgit\\s+restore\\b(?=[^\\n;&|]*(?:--worktree|\\s-W\\b))|\\bgit\\s+restore\\b(?![^\\n;&|]*(?:--staged|\\s-S\\b))|\\bgit\\s+stash\\s+(drop|clear)\\b|\\bgit\\s+checkout\\b[^\\n;&|]*\\s(?:-f|--force)\\b|\\bgit\\s+switch\\b[^\\n;&|]*(?:--discard-changes|--force|\\s-f\\b)/;
+  // 04/12: \`git -C . reset --hard\` · \`git.exe checkout -- .\` passed - the global options and \`.exe\` are dropped first
+  const gitNorm = (s) => String(s).replace(new RegExp(GIT_CMD + GIT_OPTS, "g"), "git ");
+  const DISCARD_IN = { test: (z) => DISCARD.test(gitNorm(z)) };
+  if (hitsIn(bare, GIT_WORD, DISCARD_IN) && !consumeFlag("discard", bare)) {
     deny("BLOCKED (guard layer 1): a command DISCARDING uncommitted work - Rule_Gate_50_Git requires asking the user first." +
       flagTip("discard"));
   }

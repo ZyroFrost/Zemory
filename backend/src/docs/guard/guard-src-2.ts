@@ -199,14 +199,19 @@ function stripMessages(cmd) {
 //   (?![\\\\/]) — \`git\` glued to \`/\` or \`\\\` is a path carrying on (\`.git/hooks/...\`)
 // Van bat du 8 ca do 2026-08-20: \`git push\` · \`cd x && git push\` · \`/usr/bin/git push\` ·
 // \`sudo git push\` · \`env A=1 git push\`. Do NOT use "first token of the line" — the last three cases would slip.
-const GIT_CMD = "(?<!\\\\.)\\\\bgit\\\\b(?![\\\\\\\\/])";
+// \`git.exe\` is git too (04/12: \`git.exe push\` passed).
+const GIT_CMD = "(?<!\\\\.)\\\\bgit\\\\b(?:\\\\.exe\\\\b)?(?![\\\\\\\\/])";
+const GIT_WORD = /^git(\\.exe)?$/;
+// global options between \`git\` and its subcommand: \`git -C . reset --hard\` is a reset (04/12)
+const GIT_OPTS = "(?:\\\\s+(?:-[Cc]\\\\s+\\\\S+|--?[\\\\w-]+(?:=\\\\S+)?))*\\\\s+";
 // \`push\` must be ONE ARGUMENT, not a fragment of a longer name (and, measured 2026-08-22 by this very
 // session): \`\\\\bpush\\\\b\` also matches a token INSIDE a file name because \`-\` and \`.\` are non-word characters, so
 // \`git check-ignore -v docs/hooks/.allow-push\` was blocked as a real push command — that is, the very
 // even the command that INSPECTS THE FLAG could not run. Requiring whitespace right before \`push\` catches only \`push\` in its real sense.
 // \`push\` must also be git's SUBCOMMAND: only global options may stand between (\`git -C dir push\` · \`git --no-pager push\`).
 // \`git stash push\` is a stash, not a push - it was blocked as one (2026-10-17).
-const PUSH_ARG = "(?:\\\\s+(?:-[Cc]\\\\s+\\\\S+|--?[\\\\w-]+(?:=\\\\S+)?))*\\\\s+push\\\\b";
+// \`git subtree push\` pushes too (04/12).
+const PUSH_ARG = "(?:\\\\s+(?:-[Cc]\\\\s+\\\\S+|--?[\\\\w-]+(?:=\\\\S+)?))*\\\\s+(?:subtree\\\\b[^\\\\n;|&]*?\\\\s)?push\\\\b";
 
 // ── COMMAND POSITION: match a TOKEN where a command belongs, not a string anywhere ─────
 //
