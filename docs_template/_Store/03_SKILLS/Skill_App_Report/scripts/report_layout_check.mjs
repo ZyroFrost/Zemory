@@ -115,12 +115,12 @@ export const RULES = [
     if (!document.querySelector('.card.sheen')) return true;   // the frame's effects are not on this page (a bare page, a test)
     const out = [];
     const shown = e => e.getClientRects().length > 0;
-    const name = e => String(((e.querySelector('.kpi-title, .card-title, .rp-bare-head') || {}).textContent) || e.className).trim().slice(0, 40);
+    const label = e => String(((e.querySelector('.kpi-title, .card-title, .rp-bare-head') || {}).textContent) || e.className).trim().slice(0, 40);
     for (const k of [...document.querySelectorAll('[data-rp-page] .kpi-card')].filter(shown)) {
       const miss = ['sheen', 'tilt'].filter(c => !k.classList.contains(c)).concat(k.querySelector('[data-fx=count]') ? [] : ['count-up']);
-      if (miss.length) out.push(name(k) + ' (' + miss.join(', ') + ')');
+      if (miss.length) out.push(label(k) + ' (' + miss.join(', ') + ')');
     }
-    for (const p of [...document.querySelectorAll('[data-rp-page] .rp-panel.card:not(.rp-focus)')].filter(shown)) if (!p.classList.contains('sheen')) out.push(name(p) + ' (sheen)');
+    for (const p of [...document.querySelectorAll('[data-rp-page] .rp-panel.card:not(.rp-focus)')].filter(shown)) if (!p.classList.contains('sheen')) out.push(label(p) + ' (sheen)');
     return out.length ? 'cards without the template effects: ' + out.slice(0, 8).join('; ') + (out.length > 8 ? ' and ' + (out.length - 8) + ' more' : '') : true;`),
 
   // A. Percentages (§1)
