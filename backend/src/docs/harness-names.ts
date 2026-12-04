@@ -207,20 +207,22 @@ export function hostSkillName(p: Pick<PartName, "group" | "name">): string {
 // ── prompt keywords (Keys rules) ────────────────────────────────────────────────────────────────────────────────────
 // The reminder hook and the example runner match a rule's keywords EXACTLY the way the keyword table was measured
 // (plan/28 §0o: 1,200 labelled real requests + 16,417 for noise): `\b` is a Unicode word edge (JS `\b` knows only ASCII
-// letters, so it never fires next to "ể"), and a request is tried as typed and with its marks stripped, so an unmarked
-// keyword also catches the same word typed without diacritics.
+// letters, so it never fires next to "ể"), and a request is tried as typed and with its marks stripped; a request typed with NO
+// marks is also tried against the pattern with its marks stripped (04/12: "chot phien", "lam tiep" missed patterns written with
+// marks), while a marked request keeps the marked pattern's distinctions ("bằng" is not "bảng").
 const EDGE = String.raw`(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))`;
 const unmarked = (t: string): string => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
 
 /** Does a keyword pattern fire on a request? A bad pattern never fires (fail-open). */
 export function promptMatches(re: string, text: string): boolean {
-  let rx: RegExp;
+  let rx: RegExp, flat: RegExp;
   try {
     rx = new RegExp(re.replaceAll("\\b", EDGE), "iu");
+    flat = new RegExp(unmarked(re).replaceAll("\\b", EDGE), "iu");
   } catch {
     return false;
   }
-  return rx.test(text) || rx.test(unmarked(text));
+  return rx.test(text) || rx.test(unmarked(text)) || (unmarked(text) === text.normalize("NFD") && flat.test(text));
 }
 
 /** Enforcement a part really has, read from its gate.json (plan/28 §0o): a blocking key ⇒ Gate · only a prompt ⇒ Keys · none ⇒ Core. */
