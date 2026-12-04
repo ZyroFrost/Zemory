@@ -89,23 +89,34 @@ function check(payload, root, policy) {
 // of the same name, the same day, without --continue (05_CHANGES 2026-12-01g).
 const RESUME_DAYS = 7;
 const RESUME_MB = 20;
-function resumable(cmd, repo, pdir, now) {
-  if (!pdir || !repo) return null;
-  // only claude's own flags count: a wrapper's '-c' (bash -c "claude ...") is not a resume
+// only claude's own flags count: a wrapper's '-c' (bash -c "claude ...") is not a resume
+function isResume(cmd) {
   const own = String(cmd).slice(Math.max(0, String(cmd).search(/(^|[^\w-])claude(\.exe)?["']?\s/)));
-  if (/(^|\s)(--resume|--continue|-r|-c)(\s|=|$)/.test(own)) return null;
+  return /(^|\s)(--resume|--continue|-r|-c)(\s|=|$)/.test(own);
+}
+// A session folder counts as a session even with no transcript in it: a session opened by another session leaves only
+// <id>/tool-results/ while it runs (measured 04/12: Infrastructure had two folders of that day and no .jsonl newer than
+// 16/11, so the latch saw no recent session and let a second one open).
+const SESSION_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function resumable(cmd, repo, pdir, now) {
+  if (!pdir || !repo || isResume(cmd)) return null;
   // the project folder is the repo path with every character outside [A-Za-z0-9] turned into '-'; its tail is the repo
   const tail = ("-" + repo.replace(/[^A-Za-z0-9]/g, "-")).toLowerCase();
   let best = null;
   let dirs = [];
   try { dirs = fs.readdirSync(pdir).filter((d) => d.toLowerCase().endsWith(tail)); } catch { return null; }
   for (const d of dirs) {
-    let files = [];
-    try { files = fs.readdirSync(path.join(pdir, d)).filter((f) => /\.jsonl$/.test(f)); } catch { continue; }
-    for (const f of files) {
+    let names = [];
+    try { names = fs.readdirSync(path.join(pdir, d)); } catch { continue; }
+    const seen = new Set(names.filter((f) => /\.jsonl$/.test(f)).map((f) => f.replace(/\.jsonl$/, "")));
+    for (const f of names) {
+      const id = f.replace(/\.jsonl$/, "");
+      const isFile = /\.jsonl$/.test(f);
+      if (!isFile && (!SESSION_DIR.test(f) || seen.has(id))) continue; // a folder with its transcript beside it is that transcript
       try {
         const st = fs.statSync(path.join(pdir, d, f));
-        if (!best || st.mtimeMs > best.mtime) best = { file: path.join(pdir, d, f), id: f.replace(/\.jsonl$/, ""), mtime: st.mtimeMs, size: st.size };
+        if (!isFile && !st.isDirectory()) continue;
+        if (!best || st.mtimeMs > best.mtime) best = { file: isFile ? path.join(pdir, d, f) : "", id, mtime: st.mtimeMs, size: isFile ? st.size : 0 };
       } catch { /* gone meanwhile */ }
     }
   }
@@ -113,6 +124,7 @@ function resumable(cmd, repo, pdir, now) {
   const days = ((now || Date.now()) - best.mtime) / 86400000;
   const mb = best.size / 1048576;
   if (days > RESUME_DAYS || mb >= RESUME_MB) return null;
+  if (!best.file) return { id: best.id, title: "", mb: 0, at: new Date(best.mtime), noTranscript: true };
   let title = "";
   try {
     for (const m of fs.readFileSync(best.file, "utf8").matchAll(/"customTitle"\s*:\s*"([^"]+)"/g)) title = m[1];
@@ -148,9 +160,19 @@ function judge(cmd, pr, sdir, pdir, now) {
     }
   }
   const prior = inRepo.length ? null : resumable(cmd, launch.repo, pdir, now);
-  if (!opened.length && !inRepo.length && !prior) return null;
+  // A new session carries today's date in its name (d-M-yyyy, _n for a second one): measured 04/12, two sessions opened
+  // that day were named for the 5th. A name built at run time ($name) is not judged.
+  const today = new Date(now || Date.now());
+  const dm = /_(?:Claude|Codex)_(\d{1,2})-(\d{1,2})-(\d{4})(?:_\d+)?["']?$/i.exec(String(nameOf(cmd) || ""));
+  const wrongDay = !isResume(cmd) && dm && (Number(dm[1]) !== today.getDate() || Number(dm[2]) !== today.getMonth() + 1 || Number(dm[3]) !== today.getFullYear());
+  if (!opened.length && !inRepo.length && !prior && !wrongDay) return null;
   const why = [];
-  if (prior) {
+  if (wrongDay) why.push("  - the name " + nameOf(cmd) + " carries another day: a new session is named for today, " + launch.repo + "_Claude_" +
+    today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear() + " (_2, _3 for a second one the same day).");
+  if (prior && prior.noTranscript) {
+    why.push("  - " + launch.repo + " has a recent session " + prior.id + " (folder written " + prior.at.toISOString().slice(0, 16).replace("T", " ") +
+      ") with NO transcript on disk: it cannot be resumed, and a new one would be a second session of the repo. Stop and tell the person; a new one only on their word (flag .allow-launch).");
+  } else if (prior) {
     const two = (n) => String(n).padStart(2, "0");
     const at = prior.at.getFullYear() + "-" + two(prior.at.getMonth() + 1) + "-" + two(prior.at.getDate()) + " " + two(prior.at.getHours()) + ":" + two(prior.at.getMinutes());
     const same = prior.title && nameOf(cmd) && prior.title.toLowerCase() === String(nameOf(cmd)).toLowerCase();
