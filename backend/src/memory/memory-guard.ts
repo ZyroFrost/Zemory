@@ -28,12 +28,30 @@ const SHELL_WRITE_TO_MEMORY: RegExp[] = [
   new RegExp(String.raw`open\(\s*["']${M}["']\s*,\s*["'][wax]`, "i"),
 ];
 
-/** The memory path a shell command writes to, or null. */
+/** Any write in a segment, whatever its target: used once the shell stands in a memory folder. */
+const ANY_WRITE = /(?:^|[^\d&>-])>{1,2}\s*(?![&]|\$null\b|\/dev\/null\b|nul\b)[^\s&|]|^\s*(tee|touch|sed\s+-i\S*|Set-Content|Add-Content|Out-File|New-Item|Rename-Item|sc|ac|ni|cp|mv|copy|move|Copy-Item|Move-Item|mkdir|md)(\s|$)/i;
+/** An interpreter's code that writes a file (python -c · node -e · a PowerShell script block): with a memory path on the line. */
+const CODE_WRITE = /\b(write_text|write_bytes|writeFile\w*|appendFile\w*|createWriteStream|WriteAll\w*|AppendAll\w*|copyfile|copy2?|move|rename|mkdir|makedirs)\s*\(|\bopen\s*\(.*,\s*["'][rbt]*[wax+]/i;
+const INTERP = /\b(python3?|py|node|deno|bun|ruby|perl|pwsh|powershell)(\.exe)?\b/i;
+
+/** The memory path a shell command writes to, or null. 04/12: a cd into the folder, a variable holding its path, and code that
+ *  writes through a joined path all wrote there unseen - variables set to a literal are expanded, a cd is carried forward. */
 function shellWriteTarget(cmd: string): string | null {
-  for (const seg of cmd.split(/\|\||&&|[|;\n]/)) {
+  const vars = new Map<string, string>();
+  for (const m of cmd.matchAll(/(?:^|[\s;&|])\$?(?:env:)?([A-Za-z_]\w*)\s*=\s*(["']?)([^\s"';&|]+)\2/g)) vars.set(m[1].toLowerCase(), m[3]);
+  const expanded = cmd.replace(/\$\{?(?:env:)?([A-Za-z_]\w*)\}?/g, (all, n: string) => vars.get(n.toLowerCase()) ?? all);
+  let inMemory = "";
+  for (const seg of expanded.split(/\|\||&&|[|;\n]/)) {
+    const cd = /^\s*(?:cd|Set-Location|sl|pushd|Push-Location)\s+["']?([^"';&|]+?)["']?\s*$/i.exec(seg);
+    if (cd) { inMemory = MEMORY_PATH.test(cd[1].trim() + "/") ? cd[1].trim() : ""; continue; }
+    if (inMemory && ANY_WRITE.test(seg)) return inMemory;
     if (!MEMORY_PATH.test(seg)) continue;
     if (SHELL_WRITE_TO_MEMORY.some((re) => re.test(seg))) return MEMORY_PATH.exec(seg)?.[0].trim() ?? seg.trim();
   }
+  // inline code splits nothing: judge the whole expanded line
+  // ... and a path joined from quoted pieces: join(home, ".claude", "projects", p, "memory")
+  const pieces = ["\\.claude", "projects", "memory"].every((s) => new RegExp(`["'\`]${s}["'\`/\\\\]`).test(expanded));
+  if (INTERP.test(expanded) && (MEMORY_PATH.test(expanded) || pieces) && CODE_WRITE.test(expanded)) return MEMORY_PATH.exec(expanded)?.[0].trim() ?? "memory";
   return null;
 }
 
