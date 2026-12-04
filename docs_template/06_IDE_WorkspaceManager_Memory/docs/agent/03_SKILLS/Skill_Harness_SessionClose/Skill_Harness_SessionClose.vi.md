@@ -1,5 +1,5 @@
 ---
-version: 29
+version: 30
 lang: vi
 ---
 
@@ -24,6 +24,16 @@ lang: vi
 - **Đang giữ việc của repo khác** (việc nhận qua `SendMessage` hay thư mà kết quả chưa gửi về; người dùng 25/11: "lỡ nó có đang nhận
   việc từ repo khác thì bạn ko dc đóng") ⇒ KHÔNG đóng: gửi kết quả, hoặc trạng thái và phần còn lại, cho phiên đã giao, và nói rõ
   với bên đòi đóng.
+- **Được bảo docs ⇒ dừng mọi việc khác** (người dùng 05/12: "t kiu docs nhièu lần rồi nhưng có việc m đéo biết tự ngưng tự nhắc
+  t đóng ses nên quên quài"). Sau lời đó không mở việc, phép đo hay bản sửa nào mới: ghi sổ ngay trên trạng thái lúc đó (việc dở ⇒
+  `[~]` trong `04_TODO`). Báo cáo KẾT THÚC bằng một dòng nói với người dùng là đóng phiên được rồi, và thứ gì còn chạy sẽ dừng khi
+  đóng. Việc tới sau đó ghi vào `04_TODO`, rồi nói lại đúng dòng đó.
+- **Phiên mình mở chỉ là đã đóng khi đo thấy đã đóng** (người dùng 05/12: "t nói thì kiểm từ đầu đi"): cây tiến trình, bộ chờ thư VÀ
+  cửa sổ terminal của nó. Diệt tiến trình vẫn để cửa sổ mở với dòng `[process exited with code 1]`; đóng cửa sổ đó theo tiêu đề rồi
+  liệt kê lại mọi cửa sổ — còn một cửa sổ mang tên phiên là CHƯA đóng. Người dùng báo còn thứ gì mở ⇒ đo mọi cửa sổ và tiến trình
+  trước, rồi mới trả lời.
+- *Đo được 04/12: phiên system-manager diệt `Infrastructure_Claude_5-12-2026` và `Reconcile_Claude_5-12-2026` rồi báo đã đóng; hai
+  cửa sổ của chúng đứng ở `process exited` từ chiều tới quá nửa đêm, tới khi người dùng nói lần thứ bốn, thứ năm.*
 - *Đo được 25/11: phiên system-manager dừng ba phiên nó mở (CRM · Infrastructure · Harvest) ngay khi việc của chúng đã commit; không phiên nào
   kịp ghi mục `05_CHANGES`, và transcript của chúng không có trên đĩa (mỗi thư mục chỉ còn output của một hook), nên phiên sau
   của các repo đó chỉ còn `git log` để đọc.*

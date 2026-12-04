@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 29
+version: 30
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
-from: _Store/03_SKILLS/Skill_Harness_SessionClose @v29 #f787e8cfb012
+from: _Store/03_SKILLS/Skill_Harness_SessionClose @v30 #13f40b610a18
 ---
 
 # session-close — closing a session / writing the ledgers
@@ -30,6 +30,18 @@ from: _Store/03_SKILLS/Skill_Harness_SessionClose @v29 #f787e8cfb012
 - **Holding work from another repo** (a task received by `SendMessage` or by mail whose result has not gone back) ⇒ the session
   is NOT closed: send the result, or its state and what is left, to the session that gave it, and say so to whoever asked for
   the close.
+- **Asked to write the docs ⇒ every other work stops** (the requester 05/12: "t kiu docs nhièu lần rồi nhưng có việc m đéo biết
+  tự ngưng tự nhắc t đóng ses nên quên quài"). No new task, probe or fix starts after the word: write the books now, on the
+  state at that moment (work not finished ⇒ `[~]` in `04_TODO`). The report ENDS with one line telling the person the session
+  can be closed now, and what still runs that the close would stop. Work that comes in after it goes to `04_TODO` and the same
+  line is said again.
+- **A session you opened is closed only when it is measured closed** (the requester 05/12: "t nói thì kiểm từ đầu đi"): its
+  process tree, its mail waiter AND its terminal window. A kill leaves the window open on `[process exited with code 1]`;
+  close that window by its title and list every window again — one still carrying the session's title means it is NOT closed.
+  When the person says something is still open, measure every window and process first, before any answer.
+- *Measured 04/12: the system-manager session killed `Infrastructure_Claude_5-12-2026` and `Reconcile_Claude_5-12-2026` and
+  called them closed; their two windows stood on `process exited` from the afternoon past midnight, until the person had said
+  it four or five times.*
 - *Measured 25/11: the system-manager session stopped the three sessions it had opened (CRM · Infrastructure · Harvest) as soon as their work was
   committed; none had written its `05_CHANGES` entry, and their transcripts were not on disk (each folder held only a hook's
   output), so the next session of those repos had nothing to read but `git log`.*
