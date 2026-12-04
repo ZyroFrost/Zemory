@@ -34,6 +34,10 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "để sau rồi tính, ghi vào todo"
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "cái này để phiên sau"
     }
   ],
   "pass": [
@@ -86,7 +90,7 @@
   ],
   "prompt": {
     "kind": "Rule_38",
-    "re": "\\b(de sau|ghi (vao )?todo|neo todo|note (lai )?de|lat nua|tinh sau|backlog|xu ly sau|lam sau|tam thoi)\\b",
+    "re": "\\b(de sau|ghi (vao )?todo|neo todo|note (lai )?de|lat nua|tinh sau|backlog|xu ly sau|lam sau|tam thoi)\\b|để\\s+(phiên|lần)\\s+sau|phiên\\s+sau\\s+làm",
     "text": "[zemory] Rule_Gate_38_TodoDoor: Noting something for later: an item enters 04_TODO only when approved in this session; what can be done now is done now."
   }
 }
