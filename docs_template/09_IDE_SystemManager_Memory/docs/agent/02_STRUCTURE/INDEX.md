@@ -123,7 +123,8 @@ Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường ch
 | [`Frontend_173_Shell`](_Slot/Frontend_173_Shell/Frontend_173_Shell.md) | `frontend/shell/` | the frame every app of a system wears |
 | [`Backend_174_Training`](_Slot/Backend_174_Training/Backend_174_Training.md) | `backend/src/training/` | the code that trains the repo's own models |
 | [`Data_175_Training`](_Slot/Data_175_Training/Data_175_Training.md) | `data/training/` | the data and results of training a model |
-| [`Frontend_176_Mobile`](_Slot/Frontend_176_Mobile/Frontend_176_Mobile.md) | `frontend/mobile/` | the native phone shell of the app |
+| [`Frontend_176_Mobile`](_Slot/Frontend_176_Mobile/Frontend_176_Mobile.md) | `frontend/mobile/` | the native phone project of the app |
+| [`Frontend_178_Features`](_Slot/Frontend_178_Features/Frontend_178_Features.md) | `frontend/features/` | the interface cut by feature |
 
 | Host note · Ghi chú host | About · Về |
 |---|---|

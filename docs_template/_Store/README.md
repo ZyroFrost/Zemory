@@ -69,8 +69,9 @@ Lịch sử của repo (mục sổ đã đóng, bản chép đã nghỉ hưu) n�
 | Loại (luật) | `Gate` | Có chốt máy chặn được lúc vi phạm (hook · pre-commit · cổng kiểm) |
 | | `Keys` | Có máy nhắc theo từ khoá nhưng không chặn |
 | | `Core` | Chỉ phán đoán; thuộc phần bắt đọc đầu phiên |
-| NN | `01`–`99` | Số của HS; không đánh lại; bãi bỏ ⇒ giữ số, chuyển vào `Archive/` |
-| | `101`+ | Điều riêng của repo trong `_Cons/`; HS không bao giờ dùng |
+| NN | luật `Rule_` | Số của HS, tăng dần theo thứ tự thêm (`01` … `100`, `101` …); không đánh lại; bãi bỏ ⇒ giữ số, chuyển vào `Archive/` |
+| | khung `Cons_` `01`–`99` | Khung hiến pháp của HS |
+| | `Cons_` `101`+ | Điều riêng của repo trong `_Cons/`; HS không dùng cho khung. Mã phân biệt bằng tiền tố + số (`Rule_101` ≠ `Cons_101`) |
 | Tên | PascalCase tiếng Anh ASCII | Nói nội dung; bắt đầu bằng số được (`01Raw`) |
 
 Loại do `gate.json` quyết định, không do người đặt: có `hook` · `gate` · `conform` · `read` ⇒ `Gate`; chỉ có `prompt` ⇒
