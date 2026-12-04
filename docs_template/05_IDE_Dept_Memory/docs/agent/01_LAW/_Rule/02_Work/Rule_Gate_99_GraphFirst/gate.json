@@ -11,7 +11,7 @@
   },
   "prompt": {
     "kind": "Rule_99",
-    "re": "\\b(refactor|sua (code|ham|file|loi)|fix (bug|loi)|do code|tim (cho|noi) (goi|dung|import)|doi (ten|chu ky) ham)",
+    "re": "\\b(refactor|sua (code|ham|file|loi)|fix (bug|loi)|do code|tim (cho|noi) (goi|dung|import)|doi (ten|chu ky) ham)|(chỉnh|sửa|đổi)\\s+(lại\\s+)?(hàm|function|method)",
     "text": "[zemory] Rule_Gate_99_GraphFirst: ask the code graph first — graph_impact {\"file\": \"<path>\"} (zemory MCP) or `zemory graph impact <path>` before changing a source file, graph_neighbors to walk the structure; grep only for text that is not a dependency."
   },
   "block": [
@@ -294,6 +294,10 @@
     {
       "note": "a request to trace who calls a function",
       "prompt": "tìm chỗ gọi hàm tính thuế"
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "chỉnh lại hàm tính tổng"
     }
   ],
   "pass": [

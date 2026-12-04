@@ -5,7 +5,7 @@ version: 4
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v4 #9020645e57b8
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v4 #179efe6bf2b9
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
 
