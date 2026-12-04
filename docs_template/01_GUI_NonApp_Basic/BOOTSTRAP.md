@@ -215,7 +215,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.md` | 36 |
 | 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.vi.md` | 30 |
 | 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/gate.json` | 23 |
-| 180 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 49 |
+| 180 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 50 |
 | 181 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.vi.md` | 36 |
 | 182 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/gate.json` | 179 |
 | 183 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md` | 52 |

@@ -2,10 +2,10 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 12
+version: 13
 kind: judgment
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v12 #454aadc5f045
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v13 #39c3df3751b8
 ---
 # Rule_Gate_04_ScratchFiles — A scratch file has a way out
 
@@ -39,7 +39,8 @@ deleted once used. A session keeps at most 5 scratch files at a time.
   at once.
 
 ## Check
-- A hook blocks a new file in the session's scratch folder once it already holds 5 files (no flag).
+- A hook blocks a new file in the session's scratch folder once it already holds 5 files (no flag): a write, a redirect, a
+  copy or move target, a download (`-OutFile` · `-o`), a path named later on the line (`-Path`).
 - The pre-commit check blocks `_scratch_*`.
 - The number of folders in the system temp folder is the same before and after a test run.
 

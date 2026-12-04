@@ -38,6 +38,16 @@ function shellTargets(cmd) {
   const unquoted = cmd.replace(/(>>?\s*)?("(?:\\.|[^"\\])*"|'[^']*')/g, (all, redir) => (redir ? all : "''"));
   for (const m of unquoted.matchAll(new RegExp("(?:^|[^0-9&>])>>?\\s*" + tok, "g"))) out.push(m[1]);
   for (const m of cmd.matchAll(new RegExp("\\b(?:tee(?:-object)?(?:\\s+-a)?|touch|out-file(?:\\s+-filepath)?|set-content(?:\\s+-path)?|add-content(?:\\s+-path)?|new-item(?:\\s+-path)?)\\s+" + tok, "gi"))) out.push(m[1]);
+  // 04/12 audit: a copy, a download and a named path later on the line created files unseen
+  for (const m of cmd.matchAll(new RegExp("\\b(?:new-item|ni|set-content|add-content|out-file)\\b[^;&|\\n]*?\\s-(?:path|filepath|literalpath)\\s+" + tok, "gi"))) out.push(m[1]);
+  for (const m of cmd.matchAll(new RegExp("(?:^|\\s)(?:-outfile|-destination|-o|--output|-O|--output-document)[\\s=]+" + tok, "gi"))) out.push(m[1]);
+  for (const seg of unquoted.split(/[;&|\n]+/)) {
+    const w = seg.trim().split(/\s+/);
+    if (/^(cp|copy|copy-item|cpi|mv|move|move-item|mi)$/i.test(w[0] || "")) {
+      const plain = w.slice(1).filter((t) => t && !t.startsWith("-"));
+      if (plain.length > 1) out.push(plain[plain.length - 1]);
+    }
+  }
   return out.map((t) => sub(strip(t))).filter((t) => t && !t.includes("$") && !/^(\/dev\/null|nul|&\d)$/i.test(t));
 }
 function check(payload, root, policy) {
