@@ -1,0 +1,28 @@
+{
+  "trigger": "tìm lỗi · sửa lỗi · debug · chạy sai · không chạy · test đỏ",
+  "prompt": {
+    "kind": "dev-debug",
+    "re": "\\b(debug|tim loi|sua loi|bi loi|bao loi|khong chay|chay sai|bug|test do|fix khong an)\\b",
+    "text": "[zemory] A failure to fix: follow skill dev-debug — read the error whole, reproduce it, find the cause, then fix it with a test that pins it."
+  },
+  "block": [
+    {
+      "note": "a request of this kind",
+      "prompt": "trang xuất file bị lỗi, tìm lỗi giúp t"
+    },
+    {
+      "note": "a request of this kind",
+      "prompt": "sao lệnh này không chạy nữa"
+    }
+  ],
+  "pass": [
+    {
+      "note": "an unrelated request",
+      "prompt": "đổi màu nút lưu"
+    },
+    {
+      "note": "the word lời (words) is not lỗi (error)",
+      "prompt": "viết lời chào cho email"
+    }
+  ]
+}

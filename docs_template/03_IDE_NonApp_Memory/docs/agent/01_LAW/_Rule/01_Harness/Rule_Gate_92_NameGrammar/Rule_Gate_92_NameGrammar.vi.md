@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_92_NameGrammar — Every name on HS follows a declared pattern
@@ -31,7 +31,7 @@ Tên chưa có khuôn thì không tự đặt: người giao việc chốt khuô
 | luật · khung hiến pháp | `Rule_<Gate\|Keys\|Core>_NN_<Tên>` · `Cons_<Gate\|Keys\|Core>_NN_<Tên>`; điều riêng của repo đánh số từ 101 |
 | cấu trúc | `Struc_<Repo\|Region\|Disk>_<Tên>` |
 | slot | `<Vùng>_NNN_<Tên>`; vùng = đoạn đầu path của slot, file ở gốc = `Root` |
-| skill | `Skill_<Họ>_<Tên>`; họ = loại sản phẩm skill làm ra: `Doc` · `Harness` · `Task` · `PBI` · `App` · `Db` · `Frame` · `Own` |
+| skill | `Skill_<Họ>_<Tên>`; họ = loại sản phẩm skill làm ra: `Doc` · `Harness` · `Task` · `PBI` · `App` · `Db` · `Frame` · `Own`; `Dev` = cách làm việc với code ở mọi sản phẩm |
 | host | `_Host/<GUI\|IDE\|CLI>` |
 | bộ | `<NN>_<Host>_<Cấu trúc>_<Tầng>` |
 | `<Tên>` trong tên phần | PascalCase ASCII; được mở đầu bằng số của thứ nó đặt tên (`01Raw`) |

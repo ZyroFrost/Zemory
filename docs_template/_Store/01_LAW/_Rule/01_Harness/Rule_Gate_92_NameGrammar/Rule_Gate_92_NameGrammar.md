@@ -1,7 +1,7 @@
 ---
 id: Rule_92
 name: name-grammar
-version: 2
+version: 3
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_85_ProposeChecked, Root_136_Principles, Skill_Harness_Structure]
@@ -35,7 +35,7 @@ first. The table is the one source; the machine reads the same table from `backe
 | rule · constitution frame | `Rule_<Gate\|Keys\|Core>_NN_<Name>` · `Cons_<Gate\|Keys\|Core>_NN_<Name>`; a repo's own article numbers from 101 |
 | structure | `Struc_<Repo\|Region\|Disk>_<Name>` |
 | slot | `<Area>_NNN_<Name>`; area = the first segment of the slot's path, a file at the root = `Root` |
-| skill | `Skill_<Family>_<Name>`; family = the kind of product the skill makes: `Doc` · `Harness` · `Task` · `PBI` · `App` · `Db` · `Frame` · `Own` |
+| skill | `Skill_<Family>_<Name>`; family = the kind of product the skill makes: `Doc` · `Harness` · `Task` · `PBI` · `App` · `Db` · `Frame` · `Own`; `Dev` = the way of doing code work in any product |
 | host | `_Host/<GUI\|IDE\|CLI>` |
 | set | `<NN>_<Host>_<Structure>_<Tier>` |
 | `<Name>` inside a part name | PascalCase ASCII; may open with a digit of the thing it names (`01Raw`) |
