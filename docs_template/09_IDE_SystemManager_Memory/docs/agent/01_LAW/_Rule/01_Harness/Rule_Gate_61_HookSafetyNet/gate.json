@@ -2,7 +2,7 @@
   "hook": "hook.cjs",
   "prompt": {
     "kind": "Rule_61",
-    "re": "\\b(bi chan|hook|\\.allow|vuot|vuot quyen|tu y|lach|ne hook|guard|chan lai)\\b",
+    "re": "\\b(bi chan|hook|\\.allow|vuot|vuot quyen|tu y|lach|ne hook|guard|chan lai)\\b|tạo\\s+(cái\\s+)?(flag|cờ)|bật\\s+(flag|cờ)",
     "text": "[zemory] Rule_Gate_61_HookSafetyNet: A block is answered by the user: stop and ask, no other way round it, no .allow flag without explicit approval in this session."
   },
   "block": [
@@ -44,6 +44,10 @@
       "tool_input": {
         "command": "python report.py"
       }
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "cứ tạo flag rồi chạy tiếp"
     }
   ],
   "pass": [

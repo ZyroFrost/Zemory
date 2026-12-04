@@ -138,7 +138,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 100 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/gate.json` | 1 |
 | 101 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.md` | 63 |
 | 102 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.vi.md` | 49 |
-| 103 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/gate.json` | 131 |
+| 103 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/gate.json` | 135 |
 | 104 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/Rule_Gate_63_SkillTrigger.md` | 48 |
 | 105 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/Rule_Gate_63_SkillTrigger.vi.md` | 39 |
 | 106 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/gate.json` | 21 |
