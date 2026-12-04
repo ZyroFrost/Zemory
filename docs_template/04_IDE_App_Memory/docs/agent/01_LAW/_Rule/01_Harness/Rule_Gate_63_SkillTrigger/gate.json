@@ -3,13 +3,17 @@
   "partial": true,
   "prompt": {
     "kind": "Rule_63",
-    "re": "\\b(skill|dataviz|giao dien|UI|viet (bao cao|email|bai|mail)|mail|van ban|doi van|file word|docx|word|excel|xlsx|pdf|pptx|audit|bieu do|chart|màu|theme)\\b",
+    "re": "\\b(skill|dataviz|giao dien|UI|viet (bao cao|email|bai|mail)|mail|van ban|doi van|file word|docx|word|excel|xlsx|pdf|pptx|audit|bieu do|chart|màu|theme)\\b|dựng\\s+(một\\s+)?trang|trang\\s+dashboard",
     "text": "[zemory] Rule_Gate_63_SkillTrigger: this is work a skill covers — read the whole skill first and follow it; a design skill's advice is presented for approval (Rule_Keys_62_DesignChangeApproval), not applied on its own."
   },
   "block": [
     {
       "note": "a request this rule's keywords catch",
       "prompt": "viết email báo cáo tuần"
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "dựng trang dashboard doanh thu"
     }
   ],
   "pass": [

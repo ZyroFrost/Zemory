@@ -5,7 +5,7 @@ name: skill-trigger
 version: 11
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger @v11 #82a39725acab
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger @v11 #99b4486ea1dc
 ---
 # Rule_Gate_63_SkillTrigger — Work that matches a skill opens the skill first
 
