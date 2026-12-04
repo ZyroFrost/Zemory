@@ -163,7 +163,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 125 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.md` | 56 |
 | 126 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.vi.md` | 50 |
 | 127 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/gate.json` | 1 |
-| 128 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.md` | 51 |
+| 128 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.md` | 52 |
 | 129 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.vi.md` | 34 |
 | 130 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/gate.json` | 91 |
 | 131 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.md` | 51 |
@@ -187,7 +187,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 53 |
 | 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 42 |
 | 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 27 |
-| 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.md` | 76 |
+| 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.md` | 77 |
 | 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.vi.md` | 63 |
 | 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/gate.json` | 47 |
 | 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.md` | 34 |

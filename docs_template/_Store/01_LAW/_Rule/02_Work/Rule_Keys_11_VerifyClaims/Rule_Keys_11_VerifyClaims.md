@@ -2,7 +2,7 @@
 id: Rule_11
 aka: 02-11
 name: verify-claims
-version: 13
+version: 14
 kind: judgment
 code: 02_Work
 ---
@@ -71,5 +71,6 @@ How to measure, false-alarm traps: `.claude/skills/harness-audit/SKILL.md`. The 
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Audit` — how to measure and the false-alarm traps · cách đo và bẫy báo oan
+- Implements · Thi hành: `Skill_Dev_Debug` — the cause of a bug taken from evidence · nguyên nhân lỗi lấy từ bằng chứng
 - Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done is measured · xong là đã đo
 - Related · Liên quan: `Rule_Gate_38_TodoDoor` — the ledger items · các mục trong sổ việc
