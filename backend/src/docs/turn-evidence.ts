@@ -134,10 +134,12 @@ export function replyVocab(text: string): string | null {
 // Rule 100 in what the agent SAYS: given work moved to a later time on the agent's own (the requester complained about it
 // more than twenty times, 04/10-27/11, most in the warehouse repo: "sao cứ đợi đêm quài"). Future times only: "last night"
 // is a report, not a deferral.
-const DEFER_VI = /(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai))(?![\p{L}])/iu;
-const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next session)\b/i;
-/** The requester's own words that set a time: then the time is theirs, not the agent's deferral. */
-const NAMES_TIME = /(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}[:h]\d{0,2})/iu;
+// 04/12 audit: "phiên sau", "lần chạy sau", "next run" and a clock time ("để 22h chạy") passed
+const DEFER_VI = /(?<![\p{L}])(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai)|phiên sau|lần chạy sau|lượt (?:chạy )?sau|hôm sau|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
+const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next (?:session|run|turn)|later today)\b/i;
+/** The requester's own words that set a time: then the time is theirs, not the agent's deferral. Whole words only: "email"
+ *  holds "mai" and let every deferral through (04/12). */
+const NAMES_TIME = /(?<![\p{L}\d])(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
 
 /** What the person typed in this turn (text blocks of the typed lines), "" when the turn was woken by a notice. */
 export function typedThisTurn(transcriptText: string): string {

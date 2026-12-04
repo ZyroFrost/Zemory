@@ -20,8 +20,9 @@ const SQL_REWRITE = /\bUPDATE\s+(?:\[?\w+\]?\.)*\[?(?:Log_\w+|\w+_[Ll]ogs?|[Ll]o
 const SQL_CAMEL = /\b(?:DELETE\s+(?:TOP\s*\(\s*\d+\s*\)\s+)?(?:FROM\s+)?|TRUNCATE\s+TABLE\s+|DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?|UPDATE\s+)(?:\[?\w+\]?\.)*\[?\w*[a-z0-9]Logs?\]?(?![\w.])/;
 const sqlUpper = (s) => s.replace(/\b(delete|from|top|truncate|table|drop|if|exists|update)\b/gi, (w) => w.toUpperCase());
 // emptying or overwriting a log without a delete verb: a single > into it, Set-Content / Out-File without -Append, a copy of the null device
-const LOG_FILE_TOK = " *[\"']?[^\\s\"'|;&>]*\\.log(?:\\.\\d+)?\\b";
-const OVERWRITE = new RegExp("(?:^|[^>&\\d])>(?!>)" + LOG_FILE_TOK + "|\\b(?:Set-Content|sc|Out-File)\\b(?![^\\n]*-Append\\b)[^\\n]*?\\s(?:-(?:Path|FilePath|LiteralPath)\\s+)?" + LOG_FILE_TOK + "|\\b(?:cp|copy|Copy-Item)\\s+(?:/dev/null|nul|\\$null)\\s" + LOG_FILE_TOK, "i");
+// the token ends at .log: "=> console.log(" is code, not a file (04/12 false block); "=>" and "->" are no redirect
+const LOG_FILE_TOK = " *[\"']?[^\\s\"'|;&>()]*\\.log(?:\\.\\d+)?(?=$|[\\s\"'|;&)])";
+const OVERWRITE = new RegExp("(?:^|[^>&\\d=-])>(?!>)" + LOG_FILE_TOK + "|\\b(?:Set-Content|sc|Out-File)\\b(?![^\\n]*-Append\\b)[^\\n]*?\\s(?:-(?:Path|FilePath|LiteralPath)\\s+)?" + LOG_FILE_TOK + "|\\b(?:cp|copy|Copy-Item)\\s+(?:/dev/null|nul|\\$null)\\s" + LOG_FILE_TOK, "i");
 function logCommand(cmd) {
   if (VACUUM.test(cmd)) return BT + "journalctl --vacuum-*" + BT + " throws old journal lines away";
   if (SQL_KILL.test(cmd) || SQL_CAMEL.test(sqlUpper(cmd))) return "this SQL deletes, truncates, drops or rewrites a log table";

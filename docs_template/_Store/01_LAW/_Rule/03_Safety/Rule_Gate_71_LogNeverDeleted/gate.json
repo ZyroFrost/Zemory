@@ -32,6 +32,7 @@
     {"note": "a DELETE route that is not on a log", "tool_name": "Write", "tool_input": {"file_path": "app/api/jobs.py", "content": "@router.delete(\"/api/jobs/{job_id}\", status_code=204)"}},
     {"note": "appending to a log", "tool_name": "Bash", "tool_input": {"command": "echo done >> logs/app.log"}},
     {"note": "appending with Out-File -Append", "tool_name": "PowerShell", "tool_input": {"command": "Out-File -FilePath logs/app.log -Append"}},
-    {"note": "a table whose name only ends in log letters", "tool_name": "Bash", "tool_input": {"command": "sqlcmd -Q \"DELETE FROM dbo.Catalog WHERE id = 1\""}}
+    {"note": "a table whose name only ends in log letters", "tool_name": "Bash", "tool_input": {"command": "sqlcmd -Q \"DELETE FROM dbo.Catalog WHERE id = 1\""}},
+    {"note": "an arrow function that logs is code, not a redirect into a .log file", "tool_name": "Bash", "tool_input": {"command": "node -e \"const t = (r) => console.log(r); t(1)\""}}
   ]
 }
