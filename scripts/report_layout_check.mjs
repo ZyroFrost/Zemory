@@ -85,8 +85,8 @@ export const RULES = [
     }
     return true;`),
 
-  // (v50, the user 4/12 through Dashboard: "mọi dashboard phải có hiệu ứng full của bộ glass ban đầu ... và phải có cổng kiểm của
-  // nó" - every repo of the family) every chart mark shown enters with an effect of the approved template (the frame's effects.css,
+  // (v50, every repo of the family: every board carries the effects of the original Glass kit, and a gate names the board that
+  // lacks one) every chart mark shown enters with an effect of the approved template (the frame's effects.css,
   // 1.53.0: bars grow, a line draws itself, dots fade in, a donut sweeps) on itself or on the chart part that holds it, inside its
   // own visual - a page-wide reveal does not count. Named per visual. Read with motion on; a page without the frame's effects
   // (no rp-fx keyframes loaded) is not this rule's to judge. Lifted from Dashboard 93a38b5.

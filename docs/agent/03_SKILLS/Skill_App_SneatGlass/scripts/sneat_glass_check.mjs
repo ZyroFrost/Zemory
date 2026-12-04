@@ -13,7 +13,7 @@
 
 /** Rules on the page as it stands (no dialog needed). */
 export const RULES = [
-  // (v117, the user 4/12 through Dashboard: "tận 3 cái chọn nhóm kênh" · "bên BI all in one 1 chỗ" - every app of the family) no
+  // (v117, every app of the family: three filters of one idea on a bar, where the report has one) no
   // two filters of a page offer the same thing: the frame writes the choices of each filter (data-opt-sig, shell 1.54.0), and a
   // page may write the split each field makes of its rows ([data-filter-sigs] JSON {filter id: split}); two filters of one page
   // with the same one are the same filter twice - one filter, a tree slicer when it has groups (shell 1.54.0 Option.parent).
