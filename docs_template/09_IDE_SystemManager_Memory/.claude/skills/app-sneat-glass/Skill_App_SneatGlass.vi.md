@@ -1,5 +1,5 @@
 ---
-version: 116
+version: 117
 lang: vi
 ---
 
@@ -176,7 +176,7 @@ lang: vi
   nhất 40 px trên mọi cỡ (v105, Automation ở P1/P4: thẻ vẽ cao 0 px trên các dòng). Bảng trong panel bị hàng kéo cao (cạnh nó có
   khối cao bằng: một chart, một cột panel) cuộn trong khung cao bằng hàng, có thể quá một màn hình: hàng giữ chiều cao, không
   phải danh sách (v114). [list-one-screen] Danh sách dài
-  được phân trang (v115, người dùng 3/12: "list dài thì phải ... phân theo trang và chuyển trang", mọi app): danh sách có thể quá
+  được phân trang (v115, mọi app): danh sách có thể quá
   một trang thì không cắt còn N dòng mới nhất, cũng không vẽ hết - API nhận `limit` + `offset` và trả `total`, trang hiện
   `Pager` của khung (khung 1.52.0, `PageCard({pager})`, `usePaged`) dưới các dòng; số dòng mỗi trang (20 · 50 · 100 · 200,
   mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)

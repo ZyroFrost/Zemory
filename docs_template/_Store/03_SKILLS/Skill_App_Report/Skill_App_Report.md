@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 51
+version: 52
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
@@ -326,7 +326,7 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   enlarge button's column on whatever line it stands and 8 px before it), [rp-abbr-caps] (the trade's codes, plus the terms of
   3 to 5 capitals in the page's glossary, checked on words that start with a capital); the shapes of slanted text are
   compared as turned.
-- **Effects** (v50, the user 4/12 through Dashboard: every board carries the full effects of the original Glass kit, and a gate
+- **Effects** (v50: every board carries the full effects of the original Glass kit, and a gate
   names every board that lacks one; every repo of the family): [fx-charts] every chart mark shown enters with the template
   effect - the frame's effects.css (shell 1.53.0) gives it to every mark the report kit draws (bars grow, a line draws itself,
   dots fade in, a donut sweeps); [fx-cards] every figure card has the frame's sheen and tilt and a figure that counts up when it

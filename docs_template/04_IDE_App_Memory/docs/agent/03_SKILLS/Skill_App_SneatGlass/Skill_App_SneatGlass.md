@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 116
+version: 117
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v116 #dc725361b6ca
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v117 #244b92e2441e
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -203,7 +203,7 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v116 #dc725361b6ca
   that holds the rows of a table is at least 40 px tall on every screen (v105, Automation at P1/P4: cards drawn 0 px over
   their rows). A table in a panel its row stretches (a block beside it as tall: a chart, a column of panels) scrolls in a box as
   tall as the row, which may pass one screen: the row holds it, not the list (v114). [list-one-screen] A long list
-  is paged (v115, the user 3/12: "list dài thì phải ... phân theo trang và chuyển trang", every app): a list whose rows can
+  is paged (v115, every app): a list whose rows can
   pass one page is never cut to its newest N rows nor drawn whole - its API takes `limit` + `offset` and answers `total`, and
   the page shows the frame's `Pager` (shell 1.52.0, `PageCard({pager})`, `usePaged`) under the rows; the rows a page holds
   (20 · 50 · 100 · 200, default 50) are the person's choice per app, in Settings > Layout > This app only and at the pager. [card-not-empty] A page that shows the frame's load error (`.message.danger[role=alert]`) has no
