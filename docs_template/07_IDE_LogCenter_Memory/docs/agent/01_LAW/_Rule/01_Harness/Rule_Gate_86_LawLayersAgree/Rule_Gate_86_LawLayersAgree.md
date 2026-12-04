@@ -5,7 +5,7 @@ version: 4
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_35_OneHome, Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree @v4 #598342bcf909
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree @v4 #2c8381e78e15
 ---
 # Rule_Gate_86_LawLayersAgree — The layers of law never contradict each other, and stay linked
 

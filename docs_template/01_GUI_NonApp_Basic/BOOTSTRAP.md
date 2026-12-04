@@ -156,7 +156,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 118 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked/gate.json` | 210 |
 | 119 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree/Rule_Gate_86_LawLayersAgree.md` | 48 |
 | 120 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree/Rule_Gate_86_LawLayersAgree.vi.md` | 34 |
-| 121 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree/gate.json` | 21 |
+| 121 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree/gate.json` | 25 |
 | 122 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/Rule_Gate_92_NameGrammar.md` | 67 |
 | 123 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/Rule_Gate_92_NameGrammar.vi.md` | 62 |
 | 124 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/gate.json` | 21 |
