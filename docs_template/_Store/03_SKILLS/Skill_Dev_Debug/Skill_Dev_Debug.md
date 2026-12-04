@@ -1,7 +1,7 @@
 ---
 id: Skill_Dev_Debug
 name: dev-debug
-version: 2
+version: 3
 type: process
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Keys_11_VerifyClaims, Skill_Harness_Audit, Rule_Keys_80_SharedChangeImpact]
 description: Find the root cause of a bug before changing any code - read the error whole, reproduce it, narrow it down against a case that works, test one hypothesis at a time, then fix the cause with a test that pins it. Use whenever something fails, throws, gives a wrong result or behaves differently from before, a test is red, or a fix did not hold. Vietnamese triggers - "debug", "tìm lỗi", "sửa lỗi", "bị lỗi", "báo lỗi", "không chạy", "chạy sai", "bug".
@@ -74,9 +74,9 @@ description: Find the root cause of a bug before changing any code - read the er
 
 ## Checking this skill
 
-- `evals/` holds the cases that prove the skill fires when it should and stays quiet when it should not: `fires_vi_export`
+- `tests/` holds the cases that prove the skill fires when it should and stays quiet when it should not: `fires_vi_export`
   (a failing export, asked in Vietnamese, must call the skill) · `no_fire_email` (rewording an email must not).
-- Run them after changing this skill: `claude plugin eval .claude/skills/dev-debug --no-publish --runs 1
+- Run them after changing this skill: `claude plugin eval .claude/skills/dev-debug --eval-dir tests --no-publish --runs 1
   --output-dir <scratch folder>` — `--no-publish` keeps the report on the machine; each case is one paid agent run.
 - A request where the skill should have fired and did not ⇒ add it as a new case beside these.
 
