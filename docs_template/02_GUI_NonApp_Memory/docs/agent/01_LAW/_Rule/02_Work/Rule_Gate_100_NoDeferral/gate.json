@@ -2,7 +2,7 @@
   "gate": "hook:stop-evidence",
   "prompt": {
     "kind": "Rule_100",
-    "re": "\\b(dem nay|toi nay|khuya nay|ban dem|ve dem|lam dem|chay dem|doi dem|cho dem|qua dem|ca dem|sang mai|ngay mai|de mai|doi lich|dat lich lai|hen lai|lam lien tuc|chay lien tuc|tonight|overnight|tomorrow|postpone|reschedule)\\b",
+    "re": "\\b(dem nay|toi nay|khuya nay|ban dem|ve dem|lam dem|chay dem|doi dem|cho dem|qua dem|ca dem|sang mai|ngay mai|de mai|doi lich|dat lich lai|hen lai|lam lien tuc|chay lien tuc|tonight|overnight|tomorrow|postpone|reschedule)\\b|dời\\s+(sang|qua|lại)|để\\s+(hôm|lần|phiên|bữa)\\s+(sau|khác)|hôm\\s+sau\\s+làm",
     "text": "[zemory] Rule_Gate_100_NoDeferral: given work runs NOW, as a loop (run · measure · fix · run again) until it is measured done - never moved to tonight, overnight, tomorrow or the next run on the agent's own; only the requester names a later time."
   },
   "block": [
@@ -13,6 +13,10 @@
     {
       "note": "the requester forbids moving work to the night",
       "prompt": "cấm tự ý chuyển về làm đêm, làm cho xong việc t giao"
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "sao lại dời sang hôm sau"
     }
   ],
   "pass": [

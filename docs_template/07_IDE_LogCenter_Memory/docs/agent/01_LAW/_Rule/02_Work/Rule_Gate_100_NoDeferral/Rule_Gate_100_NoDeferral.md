@@ -5,7 +5,7 @@ version: 1
 kind: content
 code: 02_Work
 checked: [Rule_Keys_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v1 #ef1173fea241
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v1 #9b34bc618a3d
 ---
 # Rule_Gate_100_NoDeferral — Given work runs now, in a loop, until it is done; the agent never moves it to a later time
 
