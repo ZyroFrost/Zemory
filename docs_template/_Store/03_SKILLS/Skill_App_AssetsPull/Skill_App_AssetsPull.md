@@ -3,7 +3,7 @@ id: Skill_App_AssetsPull
 aka: dev-assets-pull
 name: app-assets-pull
 replaces: [Skill_Dev_AssetsPull]
-version: 2
+version: 3
 type: process
 installs: [scripts/assets_pull.mjs]
 checked: [Skill_App_Base, Skill_PBI_Base, Skill_Task_Pull]

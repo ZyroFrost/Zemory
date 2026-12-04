@@ -2,13 +2,17 @@
   "trigger": "yêu cầu chưa đủ rõ để làm đúng",
   "prompt": {
     "kind": "harness-grill",
-    "re": "\\b(grill|chua ro|y la gi|y ban la gi)\\b",
+    "re": "\\b(grill|chua ro|y la gi|y ban la gi)\\b|\\b(lam sao)\\b",
     "text": "[zemory] Unclear request: follow skill harness-grill — read what can be read, then ask one question at a time with a proposal attached."
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "ý là gì, chưa rõ lắm"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "làm sao"
     }
   ],
   "pass": [

@@ -2,7 +2,7 @@
   "trigger": "cần ĐỌC `.xlsx .xls .docx .pptx .pdf`",
   "prompt": {
     "kind": "read-office",
-    "re": "\\b(doc file excel|xem bang tinh|mo file word|mo file excel|doc pdf|doc file pdf|lay so tu file)\\b|\\.(xlsx|xls|pptx|pdf)\\b",
+    "re": "\\b(doc file excel|xem bang tinh|mo file word|mo file excel|doc pdf|doc file pdf|lay so tu file)\\b|\\.(xlsx|xls|pptx|pdf|docx)\\b|\\b(trong file nay co gi|doc file word)\\b",
     "text": "[zemory] Office or PDF file to read: follow skill doc-read-office — pick the cheapest conversion, never dump raw XML.",
     "act": "\\.(xlsx|xls|xlsm|docx|pptx|pdf)\\b"
   },
@@ -16,6 +16,25 @@
       "tool_name": "Bash",
       "tool_input": {
         "command": "python -c \"import openpyxl; openpyxl.load_workbook('sales.xlsx')\""
+      }
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "trong file này có gì"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "đọc file word"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "x.docx có gì"
+    },
+    {
+      "note": "trigger audit 04/12: the tool call of this work",
+      "tool_name": "Read",
+      "tool_input": {
+        "file_path": "D:/w/report.pdf"
       }
     }
   ],

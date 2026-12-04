@@ -2,13 +2,25 @@
   "trigger": "sắp gọi một việc là XONG · thêm lớp lưu/chỉ mục/bí mật mới · bàn giao sang máy khác",
   "prompt": {
     "kind": "sync-path",
-    "re": "\\b(dong bo 2 may|may thu hai|ban giao may|may kia|sync da may|pull ve may)\\b",
+    "re": "\\b(dong bo 2 may|may thu hai|ban giao may|may kia|sync da may|pull ve may)\\b|\\b(ket giua (2|hai) may|dong bo (2|hai) may|may thu (2|hai))\\b",
     "text": "[zemory] Second machine: follow skill harness-sync-path — declare and prove how each new artifact reaches the other machine."
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "máy kia chạy được chưa"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "kẹt giữa 2 máy"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "đồng bộ hai máy"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "máy thứ 2"
     }
   ],
   "pass": [

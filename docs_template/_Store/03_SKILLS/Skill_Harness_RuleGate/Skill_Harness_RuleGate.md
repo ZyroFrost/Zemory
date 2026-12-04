@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 11
+version: 12
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".

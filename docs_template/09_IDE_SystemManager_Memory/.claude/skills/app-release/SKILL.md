@@ -3,10 +3,10 @@ id: Skill_App_Release
 aka: dev-release
 name: app-release
 replaces: [Skill_Dev_Release]
-version: 5
+version: 6
 type: process
 description: Release a build of an app - pick the version number, read the version that is running, check the tree before pushing, and push with the bump in the same commit. Use whenever a build is about to be pushed or packaged, or a release, publish, bump or deploy is asked for. Vietnamese triggers - "lên version", "phát hành", "đóng gói", "đẩy bản mới", "push bản build".
-from: _Store/03_SKILLS/Skill_App_Release @v5 #c33ec58e95f2
+from: _Store/03_SKILLS/Skill_App_Release @v6 #90d3536d1245
 ---
 
 # app-release — releasing a build

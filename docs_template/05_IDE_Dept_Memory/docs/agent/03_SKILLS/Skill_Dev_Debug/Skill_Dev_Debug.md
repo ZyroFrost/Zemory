@@ -1,11 +1,11 @@
 ---
 id: Skill_Dev_Debug
 name: dev-debug
-version: 3
+version: 4
 type: process
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Keys_11_VerifyClaims, Skill_Harness_Audit, Rule_Keys_80_SharedChangeImpact]
 description: Find the root cause of a bug before changing any code - read the error whole, reproduce it, narrow it down against a case that works, test one hypothesis at a time, then fix the cause with a test that pins it. Use whenever something fails, throws, gives a wrong result or behaves differently from before, a test is red, or a fix did not hold. Vietnamese triggers - "debug", "tìm lỗi", "sửa lỗi", "bị lỗi", "báo lỗi", "không chạy", "chạy sai", "bug".
-from: _Store/03_SKILLS/Skill_Dev_Debug @v3 #61e4d4d9be5f
+from: _Store/03_SKILLS/Skill_Dev_Debug @v4 #ff0203ec65b1
 ---
 
 # dev-debug — finding the cause before the fix

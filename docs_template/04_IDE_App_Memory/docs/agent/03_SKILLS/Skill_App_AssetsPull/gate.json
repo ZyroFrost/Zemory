@@ -2,7 +2,7 @@
   "trigger": "lấy · cập nhật logo, icon, tài nguyên giao diện dùng chung",
   "prompt": {
     "kind": "app-assets-pull",
-    "re": "\\b(lay logo|lay icon|cap nhat logo|cap nhat icon|bo icon|tai nguyen giao dien|assets chung)\\b",
+    "re": "\\b(lay logo|lay icon|cap nhat logo|cap nhat icon|bo icon|tai nguyen giao dien|assets chung)\\b|\\b((doi|them) logo|favicon|mau thuong hieu)\\b",
     "text": "[zemory] Shared logos/icons: follow skill app-assets-pull — copies from _Design\\Assets\\ committed in the repo, checked against the source, never pointed at.",
     "act": "_Design[\\/]+Assets"
   },
@@ -17,6 +17,22 @@
       "tool_input": {
         "command": "cp -r D:/Shared/_Design/Assets/icons frontend/assets/"
       }
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "đổi logo"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "thêm logo vào app"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "favicon"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "màu thương hiệu"
     }
   ],
   "pass": [

@@ -3,10 +3,10 @@ id: Skill_Db_Base
 aka: dev-db-design
 name: db-base
 replaces: [Skill_Dev_DbDesign]
-version: 9
+version: 10
 type: process
 description: Design or change tables in a database or data warehouse - one fact in one table, dimensional modelling, and a review of the whole schema before any new table or column. Use whenever a table, column, view or key is about to be created or changed. Vietnamese triggers - "tạo bảng", "thêm cột", "thiết kế bảng", "sửa schema", "mô hình dữ liệu", "dim", "fact".
-from: _Store/03_SKILLS/Skill_Db_Base @v9 #cd07aff737c9
+from: _Store/03_SKILLS/Skill_Db_Base @v10 #b47d4c77e994
 ---
 
 # db-base — designing tables and columns

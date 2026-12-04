@@ -2,9 +2,9 @@
   "trigger": "sắp đẩy hoặc đóng gói một bản build · chọn số version",
   "prompt": {
     "kind": "release",
-    "re": "\\b(version|phien ban|bump|release|phat hanh|push|publish|pushlish|pbulish|dong goi|build|exe|deploy|day len|up len|ban moi|cai lai ban|v?\\d{1,2}\\.\\d{1,2}(\\.\\d{1,2})?)\\b",
+    "re": "\\b(version|phien ban|bump|release|phat hanh|push|publish|pushlish|pbulish|dong goi|build|exe|deploy|day len|up len|ban moi|cai lai ban|v?\\d{1,2}\\.\\d{1,2}(\\.\\d{1,2})?)\\b|\\b(day code|len ban|ship it)\\b",
     "text": "[zemory] Release or push: follow skill app-release — read the version running where it ships, pick the number by its table; one push, one new number.",
-    "act": "\\bgit\\s+push\\b|\\bnpm\\s+version\\b|\\bsed\\b[^|;&\\n]*\\bpackage(-lock)?\\.json\\b"
+    "act": "\\bgit\\b[^|;&\\n]*\\bpush\\b|\\bgh\\s+release\\b|\\bnpm\\s+(version|publish)\\b|\\bdocker\\s+push\\b|\\bsed\\b[^|;&\\n]*\\bpackage(-lock)?\\.json\\b|package\\.json\\n[\\s\\S]*\"version\""
   },
   "block": [
     {
@@ -23,6 +23,25 @@
       "tool_name": "Bash",
       "tool_input": {
         "command": "sed -i '3s/4\\.21\\.2/4.21.3/' package.json"
+      }
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "đẩy code"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "lên bản"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "ship it"
+    },
+    {
+      "note": "trigger audit 04/12: the tool call of this work",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C ../app push origin main"
       }
     }
   ],

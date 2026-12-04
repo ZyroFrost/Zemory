@@ -2,10 +2,10 @@
 id: Skill_Doc_ReadOffice
 aka: read-office
 name: doc-read-office
-version: 6
+version: 7
 type: process
 description: Read the contents of Office and PDF files (.xlsx .xls .docx .pptx .pdf) efficiently, choosing the cheapest conversion for the job instead of dumping raw XML into context. Use when you need to open, inspect, extract, or summarise a spreadsheet, document, slide deck or PDF. Do not use for files that are already text (.csv .md .json .txt) - read those directly. Vietnamese triggers - "đọc file excel", "xem bảng tính", "mở file word", "đọc pdf", "trong file này có gì", "lấy số từ file".
-from: _Store/03_SKILLS/Skill_Doc_ReadOffice @v6 #249b61702800
+from: _Store/03_SKILLS/Skill_Doc_ReadOffice @v7 #f75621af6868
 ---
 
 # read-office — reading Office / PDF files

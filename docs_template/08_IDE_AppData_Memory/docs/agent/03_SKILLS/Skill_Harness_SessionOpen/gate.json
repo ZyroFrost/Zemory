@@ -2,13 +2,33 @@
   "trigger": "tin nhắn đầu tiên của phiên (hook nhắc tự bật) · \"làm tiếp\" · \"đọc docs\" · \"vào việc\" · \"mở phiên\"",
   "prompt": {
     "kind": "open",
-    "re": "(đọc (lại |hết )?docs|vào việc|mở phiên|phiên mới rồi)",
+    "re": "(đọc (lại |hết )?docs|vào việc|mở phiên|phiên mới rồi)|\\b(lam tiep|tiep tuc)\\b",
     "text": "[zemory] Opening the session: follow skill session-open — title it (`zemory peers --fix --session <CLAUDE_CODE_SESSION_ID> --apply`) → read the core docs in full → the newest handover in the TODO and the previous session's last replies → take over watching what still runs (the previous session stops receiving it) → re-measure the item you pick → build it."
   },
   "block": [
     {
       "note": "an opening request",
       "prompt": "đọc docs rồi làm tiếp"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "làm tiếp"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "lam tiep"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "tiếp tục"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "vao viec"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "doc docs"
     }
   ],
   "pass": [

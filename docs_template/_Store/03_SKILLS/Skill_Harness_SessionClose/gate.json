@@ -2,8 +2,9 @@
   "trigger": "\"note lại\" · \"ghi sổ\" · \"chốt phiên\" · sắp đổi session",
   "prompt": {
     "kind": "close",
-    "re": "(chốt phiên|note lại|ghi sổ|docs lại|đổi session|sắp hết context|mở phiên mới|đóng phiên|dong phien|tắt phiên|tat phien|đóng case|dong case|trước khi đóng|truoc khi dong)|đóng xong mới",
-    "text": "[zemory] Closing the session: follow skill session-close — `zemory memory scan` → digest/search GM (the summary is not the source) → re-measure 04_TODO from 3 sources → `zemory archive` → `zemory validate`."
+    "re": "(chốt phiên|note lại|ghi sổ|docs lại|đổi session|sắp hết context|mở phiên mới|đóng phiên|dong phien|tắt phiên|tat phien|đóng case|dong case|trước khi đóng|truoc khi dong)|đóng xong mới|\\b(tong ket( lai)?|wrap up)\\b",
+    "text": "[zemory] Closing the session: follow skill session-close — `zemory memory scan` → digest/search GM (the summary is not the source) → re-measure 04_TODO from 3 sources → `zemory archive` → `zemory validate`.",
+    "act": "docs/agent/0[45]_(TODO|CHANGES)\\.md"
   },
   "block": [
     {
@@ -21,12 +22,54 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "cấm mở 1 đống cmd khi t đã nói rõ là làn tuần tự, mở cái nào đóng xong mới dc làm cái tiếp"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "chốt phiên"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "note lại"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "ghi sổ"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "sắp hết context"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "tổng kết lại"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "wrap up"
+    },
+    {
+      "note": "trigger audit 04/12: the tool call of this work",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/05_CHANGES.md",
+        "old_string": "a",
+        "new_string": "b"
+      }
     }
   ],
   "pass": [
     {
       "note": "an ordinary request",
       "prompt": "sửa lỗi nút lưu"
+    },
+    {
+      "note": "an edit of another doc",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "README.md",
+        "old_string": "a",
+        "new_string": "b"
+      }
     }
   ]
 }

@@ -2,9 +2,9 @@
   "trigger": "được duyệt thêm hoặc sửa luật, khung hiến pháp, chốt máy",
   "prompt": {
     "kind": "rule-gate",
-    "re": "\\b(them luat|viet luat|sua luat|dung cong|chot may|xep nha luat|bo sung (vao )?(hs|luat|cong|tu khoa)|sot luat|luat \\w+ (bi )?sot|(mo hinh|model) (search|rag|do)( luat)?|rag do|luat rag|(them|bo sung|mo duong them) (cac )?tu khoa|tu khoa (bi )?sot|(cong|cua) (kiem|nhac) (bi )?sot|add (a )?(rule|keyword)|missed (rule|keyword|reminder))\\b",
+    "re": "\\b(them luat|viet luat|sua luat|dung cong|chot may|xep nha luat|bo sung (vao )?(hs|luat|cong|tu khoa)|sot luat|luat \\w+ (bi )?sot|(mo hinh|model) (search|rag|do)( luat)?|rag do|luat rag|(them|bo sung|mo duong them) (cac )?tu khoa|tu khoa (bi )?sot|(cong|cua) (kiem|nhac) (bi )?sot|add (a )?(rule|keyword)|missed (rule|keyword|reminder))\\b|\\b((them|sua) skill|skill (khong|chua) (tu )?(bat|kich hoat|mo))\\b",
     "text": "[zemory] Writing a rule, frame or gate: follow skill harness-rule-gate — the right home, then a machine gate with a block and a pass case.",
-    "act": "(^|/)docs_template/_Store/(01_LAW|02_STRUCTURE|03_SKILLS)/"
+    "act": "(^|[\\s/\\\\'\"])docs_template[\\\\/]+_Store[\\\\/]+(01_LAW|02_STRUCTURE|03_SKILLS)"
   },
   "block": [
     {
@@ -29,6 +29,29 @@
       "tool_input": {
         "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Example/gate.json",
         "new_string": "{ \"prompt\": {} }"
+      }
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "thêm skill"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "sửa skill"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "skill không tự bật"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "skill không kích hoạt"
+    },
+    {
+      "note": "trigger audit 04/12: the tool call of this work",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "sed -i 's/a/b/' docs_template/_Store/03_SKILLS/Skill_X/Skill_X.md"
       }
     }
   ],

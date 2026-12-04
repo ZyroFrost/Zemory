@@ -2,13 +2,17 @@
   "trigger": "lời gọi \"audit toàn diện\" / \"soi hết\"",
   "prompt": {
     "kind": "harness-audit",
-    "re": "\\b(audit toan dien|soi het|kiem tra toan bo|ra lai het|review tong the)\\b",
+    "re": "\\b(audit toan dien|soi het|kiem tra toan bo|ra lai het|review tong the)\\b|\\b(full audit)\\b",
     "text": "[zemory] Full audit: follow skill harness-audit — every finding verified against the real files before it is reported."
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "audit toàn diện repo này"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "full audit"
     }
   ],
   "pass": [

@@ -2,7 +2,7 @@
   "trigger": "tìm lỗi · sửa lỗi · debug · chạy sai · không chạy · test đỏ",
   "prompt": {
     "kind": "dev-debug",
-    "re": "\\b(debug|tim loi|sua loi|bi loi|bao loi|khong chay|chay sai|bug|test do|fix khong an)\\b",
+    "re": "\\b(debug|tim loi|sua loi|bi loi|bao loi|khong chay|chay sai|bug|test do|fix khong an)\\b|\\b(fix (loi|bug)|loi roi|crash|khong hoat dong|error)\\b",
     "text": "[zemory] A failure to fix: follow skill dev-debug — read the error whole, reproduce it, find the cause, then fix it with a test that pins it."
   },
   "block": [
@@ -13,6 +13,22 @@
     {
       "note": "a request of this kind",
       "prompt": "sao lệnh này không chạy nữa"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "fix lỗi"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "lỗi rồi"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "nó bị crash"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "không hoạt động"
     }
   ],
   "pass": [

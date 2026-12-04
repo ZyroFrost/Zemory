@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Screens
 name: app-screens
-version: 2
+version: 3
 type: process
 checked: [Skill_App_Base, Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report]
 installs: [scripts/screens.mjs]

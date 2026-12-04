@@ -1,0 +1,75 @@
+// 02-82 — the agent never sends mail on its own: a command that can SEND MAIL is blocked unless the person allowed that one
+// send in the session (flag .allow-mail). Brought up from the department repos' docs/hooks/mail-gate.cjs (same detection),
+// where a move to the folder harness archived the file and left the host calling a path that was gone.
+// 02-83 — a repo uses the harness, it does not own it (user 2026-10-18): every Write / Edit in the harness (01_LAW ·
+// 02_STRUCTURE · 03_SKILLS · the skill builds in .claude/skills) is blocked, no flag. It is made in the zemory store and
+// reaches the repo through zemory; the ledgers stay the repo's. The zemory repo (it holds the store) is where it is made.
+// plan/29 §13b: HS holds the frames, the repo fills them — a Cons.md and a skill of the repo's own (Skill_Own_*) are
+// written freely as long as their sections stay the frame's (no section added, dropped or renamed).
+import { hook } from "./shared.js";
+
+export default hook("02-83_harness-from-store.cjs", String.raw`
+const HARNESS = /(^|\/)docs\/agent\/(01_LAW|02_STRUCTURE|03_SKILLS)\/|(^|\/)\.claude\/skills\//;
+const CONS = /(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?[^\/]+\/Cons\.md$/;
+const OWN = /(^|\/)docs\/agent\/03_SKILLS\/(Skill_Own_[A-Za-z0-9]+)\/(.+)$/;
+// an article of the repo's own constitution: numbered from 101, inside the constitution shelf (any chapter)
+const OWN_ART = /(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?Cons_(?:Gate|Keys|Core)_(\d{3})_[A-Za-z0-9]+\/[^\/]+$/;
+const FROM = /^from:/m;
+// the frame's sections: its "##" headings. An entry of a growing list is no section - a list kept as ### entries
+// writes "### L-<n>", and its first template wrote "## L-<n>", which a repo must be able to replace
+const ENTRY = /^## L-?\d+\b/;
+function heads(t) { return (String(t).replace(/\r\n/g, "\n").match(/^## .*$/gm) || []).map((s) => s.trim()).filter((h) => !ENTRY.test(h)); }
+// the file as it will be after this call
+function afterText(payload, abs, exists) {
+  const ti = payload.tool_input || {};
+  if (payload.tool_name === "Write") return String(ti.content || "");
+  let t = exists ? fs.readFileSync(abs, "utf8") : "";
+  const edits = payload.tool_name === "MultiEdit" ? ti.edits || [] : [ti];
+  for (const x of edits) t = x.replace_all ? t.split(String(x.old_string || "")).join(String(x.new_string || "")) : t.replace(String(x.old_string || ""), String(x.new_string || ""));
+  return t;
+}
+function shapeDiff(want, got) {
+  const missing = want.filter((h) => !got.includes(h)), extra = got.filter((h) => !want.includes(h));
+  return missing.length || extra.length || want.join("|") !== got.join("|")
+    ? (missing.length ? " missing: " + missing.join(" · ") + "." : "") + (extra.length ? " not in the frame: " + extra.join(" · ") + "." : "") + (!missing.length && !extra.length ? " the order differs from the frame." : "")
+    : "";
+}
+function check(payload, root, policy) {
+  try {
+    const e = edit(payload, root);
+    if (!e || !HARNESS.test(e.rel)) return null;
+    if (fs.existsSync(path.join(root, "docs_template", "_Store"))) return null;
+    const abs = path.isAbsolute(e.abs) ? e.abs : path.join(root, e.abs);
+    const how = " The frame's sections belong to HS: fill them; a section the repo needs and the frame lacks is added to the " +
+      "frame on HS by this repo's session, once the user approves (Rule_Gate_83_HarnessFromStore step 3a).";
+    if (CONS.test(e.rel) && e.exists) {
+      const diff = shapeDiff(heads(fs.readFileSync(abs, "utf8")), heads(afterText(payload, abs, true)));
+      if (diff) return blocked(root, policy, "02-83", e.rel + " fills a constitution frame, and this change alters its sections:" + diff + how);
+      // the content of a frame is the user's to approve, every time: an agent once wrote a ban the user never gave into its own
+      // constitution, then obeyed it as the user's word (a department repo, 2026-10-29 → 2026-11-01)
+      return { flag: "docs_write", subject: e.rel, msg: blocked(root, policy, "02-83", e.rel + " is this repo's constitution: " +
+        "every change to it - a new ban, a loosened one, a lesson in the ledger - is written out to the user and approved in " +
+        "this session before it is made. Show the user the exact lines; quote the user's own sentence it comes from.") };
+    }
+    const own = OWN.exec(e.rel);
+    if (own) {
+      if (own[3] !== own[2] + ".md") return null;                                  // the skill's other files are the repo's
+      const frame = path.join(root, "docs", "agent", "03_SKILLS", "Skill_Frame_Own", "Skill_Frame_Own.md");
+      if (!fs.existsSync(frame)) return blocked(root, policy, "02-83", e.rel + " is a skill of the repo's own, but the frame Skill_Frame_Own is not assembled here - run zemory sync --standard first.");
+      const diff = shapeDiff(heads(fs.readFileSync(frame, "utf8")), heads(afterText(payload, abs, e.exists)));
+      return diff ? blocked(root, policy, "02-83", e.rel + " is a skill of the repo's own and must keep the sections of Skill_Frame_Own:" + diff + how) : null;
+    }
+    const art = OWN_ART.exec(e.rel);
+    if (art && Number(art[2]) >= 101) {
+      // a part stamped 'from:' came from HS: it is a copy whatever its number; the repo may not stamp one either
+      const before = e.exists ? fs.readFileSync(abs, "utf8") : "";
+      if (!FROM.test(before) && !FROM.test(afterText(payload, abs, e.exists))) {
+        return { flag: "docs_write", subject: e.rel, msg: blocked(root, policy, "02-83", e.rel + " is an article of this repo's own " +
+          "constitution: the repo writes it, after the user approves the article in this session.") };
+      }
+    }
+    return blocked(root, policy, "02-83", e.rel + " is harness. A repo uses the harness, it does not own it: no change here " +
+      "without zemory - not to a shared law, constitution frame, slot or skill. Change the part on HS (ask the user, run " +
+      "zemory impact, sync every repo that carries it); an article of the repo's own goes in a Cons_<Kind>_1NN_<Name> folder.");
+  } catch { return null; }
+}`);

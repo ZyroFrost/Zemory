@@ -2,9 +2,9 @@
   "trigger": "cần SỬA / TẠO file Word `.docx`",
   "prompt": {
     "kind": "write-docx",
-    "re": "\\b(sua file word|ghi file word|tao file word|doi chu trong file word|thay anh trong docx|chen anh vao file word|xuat file word|cap nhat tai lieu word)\\b",
+    "re": "\\b(sua file word|ghi file word|tao file word|doi chu trong file word|thay anh trong docx|chen anh vao file word|xuat file word|cap nhat tai lieu word)\\b|\\b((sua|edit)( the)? (file )?docx|tai lieu word)\\b",
     "text": "[zemory] Word file to change: follow skill doc-write-docx — keep tables, pictures, styles and page setup intact.",
-    "act": "\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|\\.docx$"
+    "act": "\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|require\\(['\"]docx['\"]\\)|\\.docx\\b"
   },
   "block": [
     {
@@ -17,6 +17,25 @@
       "tool_input": {
         "file_path": "scripts/report.py",
         "new_string": "from docx import Document"
+      }
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "sửa file docx"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "edit the docx"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "sửa tài liệu word"
+    },
+    {
+      "note": "trigger audit 04/12: the tool call of this work",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python fix.py 'report.docx' --out new.docx"
       }
     }
   ],

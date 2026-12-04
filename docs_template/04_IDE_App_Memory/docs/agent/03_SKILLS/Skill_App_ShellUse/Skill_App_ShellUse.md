@@ -1,11 +1,11 @@
 ---
 id: Skill_App_ShellUse
 name: app-shell-use
-version: 13
+version: 14
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_App_Shell, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Frontend_173_Shell]
 description: Wear the system's frame in an app of the system - take it from the server at every load, hand it the app's config, build only page content, and ask the system manager for anything of the frame. Use in an app of a system (role app, owner a system-manager) when its surface is built or changed, when it moves onto the frame or to a newer build, or when something of the frame looks wrong. Vietnamese triggers - "gắn khung", "dùng khung chung", "lên bản khung", "ghim khung", "vùng trang", "lỗi khung".
-from: _Store/03_SKILLS/Skill_App_ShellUse @v13 #afa19315741a
+from: _Store/03_SKILLS/Skill_App_ShellUse @v14 #746f72222c51
 ---
 
 # app-shell-use — an app wears the system's frame, it never builds one
