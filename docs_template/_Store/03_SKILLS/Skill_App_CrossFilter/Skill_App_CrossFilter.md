@@ -1,7 +1,7 @@
 ---
 id: Skill_App_CrossFilter
 name: app-cross-filter
-version: 12
+version: 13
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_PBI_Base]
 installs: [scripts/crossfilter_check.mjs]
@@ -51,6 +51,9 @@ description: Cross-filtering between the visuals of one report page, as Power BI
   value for the picked member when exactly one is picked (a per-member measure), else the page total - never a wrong sum of rates.
 - **The picked values show on the page's ONE filter** (v3): the filter of that field on the page bar holds them and the filter button counts them; setting that filter
   filters the visuals the same way. No second row of chips. [filter-one] [cf-interaction]
+- **A filter of the bar filters, it never dims** (v13, every app): a point is dimmed only while a point of a visual is picked. A
+  period chosen on the bar filters every visual as a date slicer does - the rows of other periods are gone, not greyed - and only
+  a visual that set the period itself keeps the whole window. [cf-dim-picked]
 
 ## 3. The markup contract
 

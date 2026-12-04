@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 52
+version: 53
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
@@ -332,6 +332,18 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   dots fade in, a donut sweeps); [fx-cards] every figure card has the frame's sheen and tilt and a figure that counts up when it
   shows (`data-fx="count"` on the number, the kit's count-up), every boxed panel its sheen. Both stand aside with reduced motion
   or the effects turned off, and on a page the frame's effects are not loaded on.
+- **v53, every repo of the family** - four faults found on one board, now gates for all:
+  - [rp-title-legend-apart] a chart's title and its legend never touch, not by one pixel: on one line the first chip stands
+    8 px or more after the title's last letter (measured on the letters, after the web font has loaded); when they would meet
+    the legend goes to a line of its own, starting under the title's first letter, and the other panels of the row grow with it.
+  - [rp-pct-sane] a ratio whose denominator covers only part of its scope (a target set for some stores) writes "no
+    <denominator> yet" in words, never a number; a % of 1,000 or more on a report page is read as that fault, unless the
+    figure declares `data-rp-pct-wide` (a growth on a tiny base).
+  - [rp-figure-contrast] every figure of a table and of a figure card stands out from what is behind it, 3:1 at least, in both
+    themes: a colour of meaning copied from a source report takes the theme token of that meaning (`--rp-bad`, `--rp-good`),
+    a colour without hue the table's own text colour - never a fixed value that stays dark on a dark panel.
+  - [fx-tables] every report table brings its rows in with the template effect (the frame's rows fade in one after the other,
+    shell 1.55.0); a page drawing tables without the frame's effects loaded is red, its build carries a frame too old.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
 - Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab
