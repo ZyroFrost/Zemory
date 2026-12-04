@@ -10,11 +10,14 @@
 // nằm ở `backend/scripts/` (mã NGUỒN, git chở) chứ không phải `dist/` — nếu nó nằm trong `dist/`
 // thì bước `clean` sẽ xoá mất chính nó giữa chừng.
 //
-// Nó CỐ TÌNH ngu: cách gọi npm do bên gọi tính sẵn rồi truyền xuống (`--npm-*`). Một bản sao
-// logic đó ở đây sẽ là NGUỒN TRÙNG thứ ba, mà chính nguồn trùng là thứ đã làm hai chỗ cùng hỏng.
+// One updater for both doors: the app's Update button spawns it detached (the arguments below are the ones every build of
+// the daemon passes, old ones included - a machine stuck on an old build reaches this file through the tree its last pull
+// brought), and `zemory selfupdate` runs it in the terminal with `--link 1`. The steps themselves live in update-steps.mjs.
+// Every outcome is written to data/state/selfupdate-last.json, so the app says why after it comes back on the old build.
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, copyFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { nodeProblem, pullLatest, stopOthersUnderDist, writeLast } from "./update-steps.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt = null) => {
@@ -24,7 +27,11 @@ const opt = (name, dflt = null) => {
 const ROOT = opt("--root");
 const PID = Number(opt("--pid", "0")) || 0;
 const KILL = opt("--kill", "0") === "1";
-const RELAUNCH = opt("--relaunch", "0") === "1";
+// Also turned on below when the updater itself stops a daemon from dist/: a caller that could not reach the daemon's /ping in
+// time passes --relaunch 0 (measured 04/12: a daemon busy starting up answered late, was stopped as "another dist/ process",
+// and stayed down).
+let RELAUNCH = opt("--relaunch", "0") === "1";
+const LINK = opt("--link", "0") === "1";
 const NPM_CMD = opt("--npm-cmd");
 const NPM_PREFIX = JSON.parse(opt("--npm-prefix", "[]"));
 const NPM_SHELL = opt("--npm-shell", "0") === "1";
@@ -54,30 +61,38 @@ async function waitForExit(pid, ms) {
   return !alive(pid);
 }
 
+/** One npm step; returns null when it passed, else the last lines of its output. */
 function step(label, cmd, args, shell = false) {
   say(`· ${label} …`);
   try {
-    const out = execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8", stdio: "pipe", shell, timeout: 15 * 60_000 });
+    const out = execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8", stdio: "pipe", shell, timeout: 15 * 60_000, windowsHide: true });
     const tail = String(out).trim().split(/\r?\n/).slice(-3).join(" | ");
     say(`  ✓ ${label}${tail ? " — " + tail.slice(0, 200) : ""}`);
-    return true;
+    return null;
   } catch (e) {
     const both = (String(e.stdout ?? "") + String(e.stderr ?? "")).trim() || e.message || "failed";
-    say(`  ✗ ${label} FAILED: ${both.split(/\r?\n/).slice(-6).join(" | ").slice(0, 500)}`);
-    return false;
+    const tail = both.split(/\r?\n/).slice(-6).join(" | ").slice(0, 500);
+    say(`  ✗ ${label} FAILED: ${tail}`);
+    return tail;
   }
 }
 
 const npm = (args) => step(`npm ${args.join(" ")}`, NPM_CMD, [...NPM_PREFIX, ...args], NPM_SHELL);
+const version = () => { try { return JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version ?? ""; } catch { return ""; } };
 
 (async () => {
-  say(`=== selfupdate start · root=${ROOT} · waiting on pid=${PID || "(none)"} · kill=${KILL} · relaunch=${RELAUNCH}`);
+  const before = version();
+  say(`=== selfupdate start · root=${ROOT} · ${before} · waiting on pid=${PID || "(none)"} · kill=${KILL} · relaunch=${RELAUNCH}`);
 
   if (PID) {
     if (KILL && alive(PID)) { say(`· asking daemon pid ${PID} to exit`); try { process.kill(PID); } catch { /* đã thoát trước rồi */ } }
     say(`· waiting for daemon pid ${PID} to exit (the lock on dist/ is released only when the process dies)`);
     const gone = await waitForExit(PID, 60_000);
-    if (!gone) { say(`  ✗ pid ${PID} still alive after 60 s — stopping, not building, to avoid a half-done EPERM`); process.exit(3); }
+    if (!gone) {
+      say(`  ✗ pid ${PID} still alive after 60 s — stopping, not building, to avoid a half-done EPERM`);
+      writeLast(ROOT, { ok: false, from: before, step: "stop the daemon", error: `the daemon (pid ${PID}) did not exit within 60 s` });
+      process.exit(3);
+    }
     // Windows nhả handle trễ hơn lúc tiến trình biến mất một nhịp ngắn.
     await new Promise((r) => setTimeout(r, 1200));
     say("  ✓ daemon exited");
@@ -86,23 +101,44 @@ const npm = (args) => step(`npm ${args.join(" ")}`, NPM_CMD, [...NPM_PREFIX, ...
   // Hỏng giữa chừng thì PHẢI trả daemon lại. Đã đo 2026-09-18 ở lượt thử thật: bước pull đỏ,
   // người thợ thoát, và người dùng mất hẳn app — daemon đã tắt từ trước mà không ai bật lại.
   // Bỏ người ta ngồi với màn hình trống là kiểu hỏng tệ hơn cả việc cập nhật không thành.
-  const bail = (code) => { say(`  → update did not complete. Relaunching the daemon on the current build.`); relaunch(); process.exit(code); };
-  const pulled = step("git pull --ff-only", "git", ["pull", "--ff-only"]);
+  const bail = (code, stepName, error) => {
+    writeLast(ROOT, { ok: false, from: before, step: stepName, error, log: LOG });
+    say(`  → update did not complete. Relaunching the daemon on the current build.`); relaunch(); process.exit(code);
+  };
+
+  // To the newest commit, whatever the branch looks like (update-steps.mjs#pullLatest): nothing is lost on the way.
+  const aside = KEEP_DIR || join(ROOT, "data", "selfupdate-keep", new Date().toISOString().replace(/[:.]/g, "-"));
+  say("· pull to the newest commit …");
+  const pulled = pullLatest(ROOT, aside, say);
   // A failed pull puts every clash back as it was; a good one puts back only the files answered `keep`.
-  if (KEEP_DIR) restoreKept(!pulled);
-  if (!pulled) {
-    say("    🔴 a branch with no upstream leaves `git pull` nothing to pull from — set it with");
-    say("       `git branch --set-upstream-to=origin/<branch>`; if history was rewritten, clone again.");
-    bail(4);
-  }
-  if (!npm(["install"])) bail(5);
-  if (!npm(["run", "build"])) bail(6);
+  if (KEEP_DIR) restoreKept(!pulled.ok);
+  if (!pulled.ok) { say(`  ✗ pull FAILED: ${pulled.error}`); bail(4, "pull", pulled.error); }
+  say(`  ✓ ${pulled.note}`);
+
+  const nodeCmd = /node(\.exe)?$/i.test(NPM_CMD) ? NPM_CMD : "node";
+  const badNode = nodeProblem(ROOT, nodeCmd);
+  if (badNode) { say(`  ✗ ${badNode}`); bail(7, "check Node", badNode); }
+
+  // The daemon is not the only holder of dist/: the tray and any other dist/zemory.exe are stopped before npm runs.
+  const stopped = await stopOthersUnderDist(ROOT, [process.pid, process.ppid], say);
+  if (stopped.some((l) => /\szemory\.exe$/i.test(l))) RELAUNCH = true; // a daemon this updater stopped always comes back
+
+  let failed = npm(["install"]);
+  if (failed) bail(5, "npm install", failed);
+  failed = npm(["run", "build"]);
+  if (failed) bail(6, "npm run build", failed);
+  if (LINK) npm(["link"]); // the global `zemory` command; a failed link leaves the build good, so it is only logged
 
   relaunch();
-  say("=== selfupdate done");
+  writeLast(ROOT, { ok: true, from: before, to: version(), note: pulled.note });
+  say(`=== selfupdate done: ${before} → ${version()}`);
   cleanupSelf();
   process.exit(0);
-})().catch((e) => { say(`=== selfupdate crashed: ${e && e.stack ? e.stack : e}`); cleanupSelf(); process.exit(1); });
+})().catch((e) => {
+  say(`=== selfupdate crashed: ${e && e.stack ? e.stack : e}`);
+  writeLast(ROOT, { ok: false, step: "updater", error: String(e && e.message ? e.message : e), log: LOG });
+  relaunch(); cleanupSelf(); process.exit(1);
+});
 
 function restoreKept(all) {
   try {

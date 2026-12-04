@@ -392,7 +392,7 @@
       var dead=(r&&r.deadPaths)||[];Z.updDead=dead;
       // "Không kết luận được" đi kèm, KHÔNG đổi màu — nhưng phải hiện (user 2026-09-17: "không dò được thì báo không dò được").
       Z.updUnproven=(r&&r.unprovenPaths)||[];
-      var app=r&&r.appUpdate;UPD_APP=app||null;UPD_AHEAD=(r&&r.appAhead)||null;UPD_CHECK=!(r&&r.repoStdCheck===false);
+      var app=r&&r.appUpdate;UPD_APP=app||null;UPD_AHEAD=(r&&r.appAhead)||null;UPD_LAST=(r&&r.appLastUpdate)||null;UPD_CHECK=!(r&&r.repoStdCheck===false);
       // HAI SỰ THẬT ĐỘC LẬP, HAI CHIP — không `return` sớm nữa. Bản cũ ưu tiên "bản zemory mới" rồi
       // thoát, nên khi vừa có bản mới VỪA có repo cũ chuẩn thì vế repo BIẾN MẤT khỏi rail; user gặp
       // đúng ca đó trên máy PC và không biết mình đang cần cập nhật cái nào (2026-09-09). Cả hai chip
@@ -459,7 +459,7 @@
   },60000);
   // Bấm chấm cập nhật ⇒ HỘP tại chỗ (không nhảy màn — mục đích gốc 23/08 là "có bản mới → bấm cập nhật", kiểu VS Code):
   // trên = bản zemory (đang chạy / mới trên kênh chung / nút Cập nhật); dưới = repo cũ chuẩn (liệt kê + cách áp).
-  var UPD_APP=null,UPD_AHEAD=null,UPD_CHECK=true;
+  var UPD_APP=null,UPD_AHEAD=null,UPD_CHECK=true,UPD_LAST=null;
   // Đếm lại nhãn nút theo số ô đang tick.
   document.addEventListener('change',function(e){
     if(e.target&&e.target.classList&&e.target.classList.contains('upd-pick')){var n=document.querySelectorAll('.upd-pick:checked').length,b=zid('updApplySel');if(b){b.textContent=t('upd.applySel').replace('{n}',n);b.disabled=!n;}return;}
@@ -532,7 +532,7 @@
       :UPD_AHEAD
       ?'<div>'+stdEsc(t('upd.appAhead').replace('{have}',UPD_AHEAD.have).replace('{latest}',UPD_AHEAD.latest).replace('{from}',UPD_AHEAD.from||'?'))+'</div>'
       :'<div>'+stdEsc(t('upd.appOk').replace('{v}',((zid('topVersion')||{}).textContent||'').replace(/^v/,'')))+'</div>';
-    zDialog({iconHtml:ZICON.app,title:t('upd.appTitle'),bodyHtml:'<div style="font-size:13px">'+body+'</div>',
+    zDialog({iconHtml:ZICON.app,title:t('upd.appTitle'),bodyHtml:'<div style="font-size:13px">'+(UPD_LAST&&UPD_LAST.ok===false?'<div style="color:var(--danger);margin-bottom:8px">'+stdEsc(t('upd.lastFail').replace('{step}',UPD_LAST.step||'?').replace('{e}',String(UPD_LAST.error||'').slice(0,300)))+'</div>':'')+body+'</div>',
       // KHÔNG có bản mới ⇒ ô nút thành "kiểm lại", không phải một nút Đóng câm. Có bản mới thì ô đó
       // là "Cập nhật ngay" — lúc đó chẳng ai cần dò lại nữa.
       okLabel:app?t('upd.btn'):t('upd.recheck'),

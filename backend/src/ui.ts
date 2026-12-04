@@ -51,7 +51,7 @@ import type { FolderTree } from "./docs/structure-tree.js";
 import { applySkills, applyStandard } from "./docs/standard.js";
 import { loadRepoSweep, type RepoGateRow } from "./docs/repo-sweep.js";
 import { otherMachineGates, publishRepoGates } from "./docs/machine-gates.js";
-import { localChangePlan, restoreKept, setAsideClashes } from "./update/local-changes.js";
+import { localChangePlan, readLastUpdate, restoreKept, setAsideClashes } from "./update/local-changes.js";
 
 // Cache của /harness-updates — phép đo rẻ nhưng chạy trên MỌI project trong registry.
 /**
@@ -4562,7 +4562,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       } catch {
         /* fail-open — a reminder surface must not die */
       }
-      return json(res, { checkedAt: harnessUpdCache ? new Date(harnessUpdCache.at).toISOString() : null, measuring, stale: harnessUpdCache?.stale ?? [], appUpdate: appUpdateStatus(), repoStdCheck: getRepoStdCheck(), deadPaths, unprovenPaths, pathsWatch: getPathsWatch() });
+      return json(res, { checkedAt: harnessUpdCache ? new Date(harnessUpdCache.at).toISOString() : null, measuring, stale: harnessUpdCache?.stale ?? [], appUpdate: appUpdateStatus(), appLastUpdate: readLastUpdate(resolve(dirname(fileURLToPath(import.meta.url)), "..")), repoStdCheck: getRepoStdCheck(), deadPaths, unprovenPaths, pathsWatch: getPathsWatch() });
     }
     if (p === "/automation") {
       // State for the ⚙ automation panel: config flags + real autostart status.
