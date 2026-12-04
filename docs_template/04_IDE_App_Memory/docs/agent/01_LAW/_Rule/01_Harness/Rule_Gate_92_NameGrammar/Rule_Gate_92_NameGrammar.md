@@ -5,7 +5,7 @@ version: 3
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_85_ProposeChecked, Root_136_Principles, Skill_Harness_Structure]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar @v3 #c96b409c959e
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar @v3 #5b6a2b11d3f5
 ---
 # Rule_Gate_92_NameGrammar — Every name on HS follows a declared pattern
 

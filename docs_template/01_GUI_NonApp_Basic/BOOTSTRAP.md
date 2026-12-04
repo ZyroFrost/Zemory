@@ -159,7 +159,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 121 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree/gate.json` | 25 |
 | 122 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/Rule_Gate_92_NameGrammar.md` | 67 |
 | 123 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/Rule_Gate_92_NameGrammar.vi.md` | 62 |
-| 124 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/gate.json` | 21 |
+| 124 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/gate.json` | 25 |
 | 125 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.md` | 56 |
 | 126 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.vi.md` | 50 |
 | 127 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/gate.json` | 1 |
