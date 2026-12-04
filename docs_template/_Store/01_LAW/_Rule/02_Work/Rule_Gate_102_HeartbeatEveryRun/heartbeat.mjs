@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// heartbeat.mjs - Rule_Gate_102_HeartbeatEveryRun: a long or background run reports to the session on a set beat.
+//
+//   run:   node heartbeat.mjs --every <s> --stall <s> --label <name> --basis "<what the beat was measured from>" [--kill-on-stall] -- <command...>
+//          runs the command, passes its output through, and writes to <state>/heartbeat/<label>.beat one line per beat:
+//          START · HEARTBEAT (alive, elapsed, cpu, quiet, last line) · STALL ALARM (no output and no cpu for --stall s) · DONE exit=<n>.
+//   watch: node heartbeat.mjs --watch <label>      (started by the agent with the Monitor tool, right after the run)
+//          prints every line of the beat file as it comes - each one a notice in the session - and ends on DONE; a beat file
+//          that stops moving for three beats means the run itself died: it says so and ends with code 1.
+// <state> is the repo's docs/.harness-state (found upward from the working folder), else the system temp folder.
+import {spawn, execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const argv = process.argv.slice(2);
+const cut = argv.indexOf('--');
+const own = cut < 0 ? argv : argv.slice(0, cut), cmd = cut < 0 ? [] : argv.slice(cut + 1);
+const opt = (k, d) => { const i = own.indexOf(k); return i < 0 ? d : own[i + 1]; };
+const has = k => own.includes(k);
+const die = (msg, code = 2) => { console.error('[heartbeat] ' + msg); process.exit(code); };
+
+function stateDir() {
+  for (let d = process.cwd(); ; d = path.dirname(d)) {
+    const s = path.join(d, 'docs', '.harness-state');
+    if (fs.existsSync(s)) return path.join(s, 'heartbeat');
+    if (path.dirname(d) === d) return path.join(os.tmpdir(), 'zemory-heartbeat');
+  }
+}
+const dir = stateDir();
+fs.mkdirSync(dir, {recursive: true});
+const clean = s => String(s || '').replace(/[^\w.-]/g, '_').slice(0, 60);
+const fmt = s => (s >= 3600 ? Math.floor(s / 3600) + 'h' : '') + (s >= 60 ? Math.floor(s % 3600 / 60) + 'm' : '') + Math.floor(s % 60) + 's';
+
+// CPU seconds of a process and every process under it (Windows: one CIM read; elsewhere: /proc or ps).
+function treeCpu(root) {
+  try {
+    if (process.platform === 'win32') {
+      const out = execFileSync('powershell', ['-NoProfile', '-Command',
+        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.KernelModeTime + $_.UserModeTime)" }'],
+        {encoding: 'utf8', timeout: 20000, windowsHide: true});
+      const rows = out.trim().split(/\r?\n/).map(l => l.trim().split(/\s+/).map(Number));
+      const kids = new Map();
+      for (const [pid, ppid] of rows) kids.set(ppid, [...(kids.get(ppid) || []), pid]);
+      const time = new Map(rows.map(([pid, , t]) => [pid, t]));
+      let sum = 0;
+      for (const todo = [root]; todo.length;) { const p = todo.pop(); sum += time.get(p) || 0; todo.push(...(kids.get(p) || [])); }
+      return sum / 1e7;
+    }
+    const out = execFileSync('ps', ['-eo', 'pid=,ppid=,times='], {encoding: 'utf8', timeout: 20000});
+    const rows = out.trim().split('\n').map(l => l.trim().split(/\s+/).map(Number));
+    const kids = new Map();
+    for (const [pid, ppid] of rows) kids.set(ppid, [...(kids.get(ppid) || []), pid]);
+    const time = new Map(rows.map(([pid, , t]) => [pid, t]));
+    let sum = 0;
+    for (const todo = [root]; todo.length;) { const p = todo.pop(); sum += time.get(p) || 0; todo.push(...(kids.get(p) || [])); }
+    return sum;
+  } catch { return null; }
+}
+function killTree(pid) {
+  try {
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {stdio: 'ignore', timeout: 20000});
+    else process.kill(-pid, 'SIGKILL');
+  } catch { /* gone already */ }
+}
+
+if (has('--watch')) {
+  const label = clean(opt('--watch'));
+  if (!label) die('--watch needs the label of the run');
+  const beat = path.join(dir, label + '.beat');
+  fs.writeFileSync(path.join(dir, label + '.watched'), new Date().toISOString());
+  let at = 0, every = 120, lastMove = Date.now();
+  const tick = () => {
+    let text = '';
+    try { text = fs.readFileSync(beat, 'utf8'); } catch { /* not written yet */ }
+    if (text.length > at) {
+      for (const line of text.slice(at).split(/\r?\n/).filter(Boolean)) {
+        console.log(line);
+        const m = line.match(/^START .* every=(\d+)/);
+        if (m) every = Number(m[1]);
+        if (/^DONE /.test(line)) process.exit(0);
+      }
+      at = text.length; lastMove = Date.now();
+    } else if (Date.now() - lastMove > every * 3000 + 30000) {
+      console.log(`STALL ALARM ${label}: no beat for ${fmt((Date.now() - lastMove) / 1000)} - the run or its wrapper is gone`);
+      process.exit(1);
+    }
+  };
+  tick();
+  setInterval(tick, 5000);
+} else {
+  const every = Number(opt('--every')), stall = Number(opt('--stall')), label = clean(opt('--label')), basis = opt('--basis', '');
+  if (!(every >= 15 && every <= 600)) die('--every <seconds> between 15 and 600 is required (measured from the run\'s usual length)');
+  if (!(stall >= 2 * every && stall <= 3600)) die('--stall <seconds> is required: at least two beats, at most an hour');
+  if (!label) die('--label <name> is required');
+  if (String(basis).trim().length < 8) die('--basis "<what every and stall were measured from>" is required');
+  if (!cmd.length) die('the command goes after --');
+  const beat = path.join(dir, label + '.beat');
+  try { fs.unlinkSync(path.join(dir, label + '.watched')); } catch { /* first run */ }
+  const write = line => { fs.appendFileSync(beat, line + '\n'); };
+  fs.writeFileSync(beat, '');
+  const t0 = Date.now();
+  const child = spawn(cmd.join(' '), {shell: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32'});
+  write(`START ${label} every=${every} stall=${stall} pid=${child.pid} basis="${basis}" cmd="${cmd.join(' ').slice(0, 160)}"`);
+  let lastOut = Date.now(), lastLine = '', cpu = 0, cpuAt = Date.now(), alarmed = false;
+  const take = s => (d => { s.write(d); const lines = String(d).split(/\r?\n/).filter(x => x.trim()); if (lines.length) { lastLine = lines.at(-1).trim().slice(0, 160); lastOut = Date.now(); } });
+  child.stdout.on('data', take(process.stdout));
+  child.stderr.on('data', take(process.stderr));
+  const timer = setInterval(() => {
+    const now = Date.now(), c = treeCpu(child.pid);
+    if (c != null && c > cpu + 0.5) { cpu = c; cpuAt = now; }
+    const quiet = (now - Math.max(lastOut, cpuAt)) / 1000;
+    const head = `${label} ${fmt((now - t0) / 1000)} cpu=${c == null ? '?' : c.toFixed(1) + 's'} quiet=${fmt(quiet)} last="${lastLine}"`;
+    if (quiet >= stall) {
+      write(`STALL ALARM ${head}${has('--kill-on-stall') ? ' - stopped' : ''}`);
+      if (has('--kill-on-stall') && !alarmed) killTree(child.pid);
+      alarmed = true;
+    } else write(`HEARTBEAT ${head}`);
+  }, every * 1000);
+  child.on('exit', code => {
+    clearInterval(timer);
+    write(`DONE ${label} exit=${code ?? 'killed'} after ${fmt((Date.now() - t0) / 1000)}${alarmed ? ' (stalled)' : ''}`);
+    process.exit(code ?? 1);
+  });
+}

@@ -13,6 +13,9 @@ const KEEP_MS = 24 * 3600_000;
 
 /** Write down that the graph was asked about `file` in the repo at `root`. Never throws: the transcript stays the first source. */
 export function recordGraphAsked(root: string, file: string, now = Date.now()): void {
+  // a test run never writes into the repo it measures (mcp-graph.test asks about this repo: `index.ts` would then pass every
+  // index.ts); a test of this function opts in
+  if (process.env.NODE_TEST_CONTEXT && process.env.ZEMORY_TEST_GRAPH_RECORD !== "1") return;
   try {
     const dir = stateDirOf(root);
     const p = join(dir, GRAPH_ASKED_FILE);

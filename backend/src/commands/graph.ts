@@ -20,10 +20,10 @@ export async function cmdGraph(args: string[]): Promise<void> {
       console.log("usage: zemory graph impact <file>\n  Who imports this file (direct + transitive) + what it imports — data to weigh\n  BEFORE editing a hot file. Advisory only; nothing is ever blocked.");
       return;
     }
-    recordGraphAsked(root, query); // Rule_Gate_99's second source (docs/graph-asked.ts)
     const g = buildCodeGraph(root);
     await enrichGraphSymbols(g); // AST names + lines when available (fail-open)
     const r = fileImpact(g, query);
+    if (r.file || !r.candidates.length) recordGraphAsked(root, r.file || query); // Rule_Gate_99 (docs/graph-asked.ts)
     if (!r.file && r.candidates.length) {
       console.log(`zemory graph impact — "${query}" is ambiguous, pick one:`);
       for (const c of r.candidates) console.log(`  ${c}`);

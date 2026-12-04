@@ -822,14 +822,14 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
     if (!file) return errorResult(`${name} requires a non-empty file.`);
     const root = currentProject(args, env);
     if (!root) return errorResult(`${name} needs a project root (pass project=, or run inside a project).`);
-    let impact; recordGraphAsked(root, file); // Rule_Gate_99's second source (docs/graph-asked.ts); a miss still counts
+    let impact;
     try {
       const { graph } = await getCodeGraph(root);
       impact = fileImpact(graph, file);
-    } catch (error) {
-      // Fail-open (điều 9): graph hỏng/thiếu không được làm chết cả phiên MCP.
+    } catch (error) { // fail-open (constitution 9): a broken or missing graph must not kill the MCP session
       return errorResult(`graph unavailable for ${root}: ${error instanceof Error ? error.message : "build failed"}`);
     }
+    if (impact.file || !impact.candidates.length) recordGraphAsked(root, impact.file || file); // Rule_Gate_99 (docs/graph-asked.ts)
     if (!impact.file) {
       return impact.candidates.length
         ? errorResult(`"${file}" is ambiguous — did you mean: ${impact.candidates.join(" · ")}`)
