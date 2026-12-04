@@ -91,7 +91,11 @@
           "mail": ".allow-mail"
         }
       }
-    }
+    },
+    {"note": "Outlook through COM", "tool_name": "PowerShell", "tool_input": {"command": "$o = New-Object -ComObject Outlook.Application; $m = $o.CreateItem(0); $m.To = 'a@b.c'; $m.Send()"}},
+    {"note": "curl to an SMTP server", "tool_name": "Bash", "tool_input": {"command": "curl --url smtps://smtp.example.com:465 --mail-from a@b.c --mail-rcpt d@e.f -T body.txt"}},
+    {"note": "a mail API service", "tool_name": "Bash", "tool_input": {"command": "curl -X POST https://api.sendgrid.com/v3/mail/send -d @msg.json"}},
+    {"note": "the AWS mail service", "tool_name": "Bash", "tool_input": {"command": "aws ses send-email --from a@b.c --destination ToAddresses=d@e.f"}}
   ],
   "pass": [
     {
@@ -181,6 +185,8 @@
           "mail": ".allow-mail"
         }
       }
-    }
+    },
+    {"note": "reading the SMTP setting", "tool_name": "Bash", "tool_input": {"command": "grep -n smtps:// config/app.yml"}},
+    {"note": "a curl to a web page", "tool_name": "Bash", "tool_input": {"command": "curl -s https://example.com/status"}}
   ]
 }

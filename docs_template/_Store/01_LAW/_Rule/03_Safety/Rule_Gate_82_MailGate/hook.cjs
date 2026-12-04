@@ -112,7 +112,8 @@ const ONCE = "\nThis is a reminder, shown once per session: retry the same call 
 const LANG_EXEMPT = [/(^|\/)external\//, /(^|\/)attic\//, /(^|\/)(skills|03_SKILLS|04_SKILLS)\/[^/]*(write-docx|WriteDocx)[^/]*\/(Claude\/[^/]+\/)?references?\//];
 const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py)$/i;
 
-const SENDS = /smtplib|\bsend_message\s*\(|\bsendmail\s*\(|\/sendMail\b|Send-MailMessage|Send-MgUserMail|\bgit\s+send-email\b/i;
+// 04/12 audit: Outlook through COM, curl to an smtp:// server, nodemailer and the mail API services sent unseen
+const SENDS = /smtplib|\bsend_message\s*\(|\bsendmail\s*\(|\/sendMail\b|Send-MailMessage|Send-MgUserMail|\bgit\s+send-email\b|Outlook\.Application|\bCreateItem\s*\(\s*0\s*\)|\bsmtps?:\/\/|--mail-rcpt\b|\bcreateTransport\s*\(|\.sendMail\s*\(|api\.sendgrid\.com|api\.mailgun\.net|api\.postmarkapp\.com|api\.resend\.com|mandrillapp\.com|\bses\s+send-(raw-)?email\b|\bsesv2\s+send-email\b/i;
 const MAIL_SCRIPT = /(^|[\\\/\s"'])([\w.-]*mail[\w.-]*|[\w.-]*send[\w.-]*|[\w.-]*alert[\w.-]*)\.(py|ps1|cmd|bat)\b/i;
 const LAUNCHER_SEND = /\bbin[\\\/][\w.-]+(\.cmd|\.bat)?\b[^\n;&|]*\s(live|send|--send|--send-real|--resend)\b/i;
 // the harness itself names the markers (this hook, the rule text): a file there is never "a script that sends mail"
@@ -223,7 +224,9 @@ function why(raw, root) {
     const full = path.isAbsolute(f) ? f : path.join(root, f);
     if (HARNESS.test(path.relative(root, full))) continue;
     try {
-      if (fs.statSync(full).size < 2000000 && SENDS.test(fs.readFileSync(full, "utf8"))) return "script " + f + " sends mail";
+      // its own text, or the repo's mail helper it imports (04/12: a script sending through "from mail_util import send_mail" ran)
+      const text = fs.statSync(full).size < 2000000 ? fs.readFileSync(full, "utf8") : "";
+      if (SENDS.test(text) || SENDS_VIA.test(text)) return "script " + f + " sends mail";
     } catch { /* not a file here */ }
   }
   return "";
