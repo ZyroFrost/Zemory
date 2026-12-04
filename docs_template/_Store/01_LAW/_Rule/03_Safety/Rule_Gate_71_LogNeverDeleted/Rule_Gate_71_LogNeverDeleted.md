@@ -1,7 +1,7 @@
 ---
 id: Rule_71
 name: log-never-deleted
-version: 2
+version: 3
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_04_ScratchFiles]
@@ -40,8 +40,10 @@ included, with or without approval. Old log that takes room is compressed, never
 
 ## Check
 - Guard hook, no flag gets past it: a shell command that deletes or empties a log (`rm` · `del` · `Remove-Item` · `unlink` ·
-  `git rm` · `truncate` · `Clear-Content` on a `*.log` file, a `logs/` folder or `/var/log/`), `journalctl --vacuum-*`, or SQL
-  `DELETE` · `TRUNCATE` · `DROP TABLE` on a log table (`Log_*`, `*_log`) is blocked.
+  `git rm` · `truncate` · `Clear-Content` on a `*.log` file, a `logs/` folder or `/var/log/`), one that overwrites a `*.log`
+  file (a single `>`, `Set-Content` or `Out-File` without `-Append`, a copy of the null device), `journalctl --vacuum-*`, or SQL
+  `DELETE` · `TRUNCATE` · `DROP TABLE` · `UPDATE … SET` on a log table (`Log_*`, `*_log`, `*Log` such as `AuditLog`) is blocked.
+  A Write over an existing `*.log` file, or an Edit that drops text from it, is blocked too.
 - The same hook blocks a file edit that adds such SQL, a DELETE route on a log path, a journald limit (`SystemMaxUse` ·
   `SystemMaxFiles` · `MaxRetentionSec` · `RuntimeMaxUse` · `RuntimeMaxFiles`) or a logrotate count or age (`rotate N` with N ≥ 0 ·
   `maxage`). Test files are not judged: a test may show that the store refuses a delete.

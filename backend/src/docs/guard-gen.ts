@@ -399,7 +399,7 @@ const SV = POLICY.secret_values;
 if (SV && Array.isArray(SV.patterns)) {
   const env = new RegExp(SV.env, "i"), ph = new RegExp(SV.placeholder, "i"), nm = new RegExp(SV.name || "(?!)");
   const TEST = /(^|\\/)(test|tests|__tests__)\\/|\\.test\\.[cm]?[jt]sx?$|_test\\.(py|go)$|(^|\\/)test_[^\\/]+\\.py$/i;
-  const CODE = /\\.(py|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|toml|ini|cfg|conf|ps1|sh|bat|cmd|sql|xml|config|cs|java|go|php|rb)$/i;
+  const CODE = new RegExp(SV.code || "\\\\.(py|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|toml|ini|cfg|conf|ps1|sh|bat|cmd|sql|xml|config|cs|java|go|php|rb)$", "i"), NOT_TRACKED = new RegExp(SV.notTracked || "(^|/)\\\\.env(\\\\.[^/]*)?$|(^|/)gate\\\\.json$", "i");
   const diff = cp.execSync("git diff --cached -U0 --diff-filter=ACMR", { encoding: "utf8", windowsHide: true, maxBuffer: 256 * 1024 * 1024 });
   const hits = [];
   let file = "";
@@ -407,7 +407,7 @@ if (SV && Array.isArray(SV.patterns)) {
     const m = /^\\+\\+\\+ b\\/(.+)$/.exec(l);
     if (m) { file = m[1]; continue; }
     if (!l.startsWith("+") || l.startsWith("+++") || !file || !CODE.test(file) || TEST.test(file)) continue;
-    if (/(^|\\/)\\.env(\\.[^\\/]*)?$|(^|\\/)gate\\.json$/i.test(file) || env.test(l)) continue;
+    if (NOT_TRACKED.test(file) || env.test(l)) continue;
     if (SV.skipPath && new RegExp(SV.skipPath, "i").test(file)) continue;
     for (const p of SV.patterns) {
       const v = new RegExp(p.re, p.flags).exec(l);
