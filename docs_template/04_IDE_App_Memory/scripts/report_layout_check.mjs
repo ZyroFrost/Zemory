@@ -93,7 +93,9 @@ export const RULES = [
   rule('fx-charts', 'every chart mark enters with the template effect (bars grow, a line draws, a donut sweeps) - named per visual', `
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('fx-off')) return true;
     const loaded = [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.type === 7 && /^rp-fx-/.test(r.name)); } catch { return false; } });
-    if (!loaded) return true;
+    // (v52, Dashboard 4/12: a mock built on a frame pinned below 1.53.0 passed for want of the effects) a report page that draws
+    // marks without the frame's effects loaded is red - the build carries a frame too old, never a pass
+    if (!loaded) return document.querySelector('[data-rp-mark]') ? 'the chart effects of the frame are not loaded (no rp-fx keyframes): the build carries a frame below 1.53.0 - pin the latest' : true;
     const bad = new Map();
     for (const m of document.querySelectorAll('[data-rp-mark]')) {
       if (!m.getClientRects().length) continue;
@@ -1085,7 +1087,8 @@ const rowsOf = n => Array.from({length: n}, (_, i) => `<tr><td>N${i}</td><td dat
 const toned = html => html.replace(/class="card kpi-card"/g, (m, at) => m + ' data-tone="' + 'abcd'[(at / 7 | 0) % 4] + '"');
 export const SELF_TEST = {
   // (v22) the numbers follow the table text size; (v43) the chart labels keep their chart's size
-  good: SHELL(toned(`<style>:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
+  // (v52) the good page carries the frame's chart effect on its marks, as a build on the latest frame does
+  good: SHELL(toned(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
     `<div class="row" data-rp-visual="cards">${card('Doanh thu', '1.200', '+5,2% MoM', 'up', 'text-success')}` +
     `${card('Huỷ món', '35', '+3,0% MoM', 'down', 'text-danger')}${card('Bill', '420', '(1,0)% MoM', 'up', 'text-danger')}` +
     `${card('Tỷ trọng', '40%', '+2,0 pp MoM', 'up', 'text-success')}</div>`) +
