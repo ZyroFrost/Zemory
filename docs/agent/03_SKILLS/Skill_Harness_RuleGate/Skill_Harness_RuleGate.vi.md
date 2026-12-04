@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 
@@ -78,6 +78,10 @@ lang: vi
 - Lệnh tự chứng minh mọi ca mẫu của phần, từ chối tên riêng, e-mail, đường dẫn hồ sơ người dùng hay địa chỉ IP, ráp các set
   và commit phần đó cùng các set. Mọi repo nhận ở lượt `zemory sync` kế tiếp.
 - Câu có tên thật thì viết lại bằng tên chung trước khi ghi (`report_reader`, `dw-server`, `Dept_XY`).
+- Một skill không bật với một yêu cầu ⇒ ngoài ca từ khoá, thêm yêu cầu đó thành một ca eval trong `tests/<ca>/` của chính
+  skill (`prompt.md` + `graders/skill_fired.md`, bộ chấm `tool_used: Skill` với `min: 1`; yêu cầu skill phải để yên thì
+  `min: 0, max: 0`; khuôn: `Skill_Dev_Debug/tests/`). Chạy `claude plugin eval .claude/skills/<tên-host> --eval-dir tests --no-publish --runs 1`
+  trước và sau khi sửa: trước đỏ, sau xanh. Mỗi ca là một lượt agent tốn tiền, nên cổng test không chạy chúng.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check · phân loại luật và dựng chốt máy
