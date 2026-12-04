@@ -179,7 +179,7 @@ lang: vi
   được phân trang (v115, mọi app): danh sách có thể quá
   một trang thì không cắt còn N dòng mới nhất, cũng không vẽ hết - API nhận `limit` + `offset` và trả `total`, trang hiện
   `Pager` của khung (khung 1.52.0, `PageCard({pager})`, `usePaged`) dưới các dòng; số dòng mỗi trang (20 · 50 · 100 · 200,
-  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
+  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. Mỗi ý một bộ lọc (v117, người dùng 4/12: "tận 3 cái chọn nhóm kênh" · "bên BI all in one 1 chỗ"): không có hai bộ lọc trên một trang cùng cho chọn những thứ như nhau hoặc chia dòng như nhau; nhóm và các thành viên của nó là một bộ lọc dạng cây (khung 1.54.0 `Option.parent`: chọn nhóm là chọn cả nhóm). [filter-dup] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
   không có danh sách để lọc: không đòi bộ lọc, và hộp lỗi đó là một khối khi đo lề đều (v108, Audit khi dữ liệu sập). [filter-set] [bar-works] [pad-even]
 - **Cả app co giãn theo cửa sổ từ một khuôn thiết kế** (v50): đã đăng nhập, trang vẽ trên 1920 x 1080 rồi zoom = min(rộng/1920, cao/1080), không quá 1, không dưới
   0,7, nên kéo cửa sổ không làm bố cục xô lệch; điện thoại (768 px trở xuống) không co. Mỗi người tắt được ở Cài đặt › Bố cục

@@ -13,6 +13,32 @@
 
 /** Rules on the page as it stands (no dialog needed). */
 export const RULES = [
+  // (v117, the user 4/12 through Dashboard: "tận 3 cái chọn nhóm kênh" · "bên BI all in one 1 chỗ" - every app of the family) no
+  // two filters of a page offer the same thing: the frame writes the choices of each filter (data-opt-sig, shell 1.54.0), and a
+  // page may write the split each field makes of its rows ([data-filter-sigs] JSON {filter id: split}); two filters of one page
+  // with the same one are the same filter twice - one filter, a tree slicer when it has groups (shell 1.54.0 Option.parent).
+  {
+    id: 'filter-dup',
+    rule: 'no two filters of a page offer the same choices or split the rows the same way - one filter per idea (a tree slicer for groups and their members)',
+    check: `(() => {
+      const idOf = e => (e.closest('[data-filter-id]') || e).dataset.filterId || e.id || '?';
+      const by = new Map();
+      for (const e of document.querySelectorAll('.page-toolbar [data-opt-sig], #filter-pop [data-opt-sig]')) {
+        const s = e.getAttribute('data-opt-sig');
+        if (!s) continue;
+        const ids = by.get('o:' + s) || new Set(); ids.add(idOf(e)); by.set('o:' + s, ids);
+      }
+      const holder = document.querySelector('[data-filter-sigs]');
+      if (holder) {
+        let sigs = {};
+        try { sigs = JSON.parse(holder.getAttribute('data-filter-sigs') || '{}'); } catch (e) { return 'the page wrote unreadable filter splits'; }
+        const placed = new Set([...document.querySelectorAll('[data-filter-id]')].map(e => e.dataset.filterId));
+        for (const [id, s] of Object.entries(sigs)) if (placed.has(id)) { const ids = by.get('p:' + s) || new Set(); ids.add(id); by.set('p:' + s, ids); }
+      }
+      const same = [...by.values()].filter(ids => ids.size > 1).map(ids => [...ids].join(' = '));
+      return same.length ? 'filters that offer the same thing twice: ' + same.join('; ') : true;
+    })()`,
+  },
   // (v102, the requester 27/11 through the system-manager repo: a row of a log table drew its figures bigger than its words -
   // "setting phải luôn đồng nhất số phải luôn bằng nhau") one row, one size: the person's size scales the whole table, never
   // the figures alone
