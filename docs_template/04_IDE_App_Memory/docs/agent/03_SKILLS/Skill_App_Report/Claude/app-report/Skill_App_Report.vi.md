@@ -1,5 +1,5 @@
 ---
-version: 52
+version: 53
 lang: vi
 ---
 
@@ -296,6 +296,18 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   [fx-cards] mọi thẻ số có sheen và tilt của khung, và số đếm lên khi hiện ra (`data-fx="count"` trên con số, bộ đếm của kit);
   mọi panel có khung có sheen. Cả hai luật đứng ngoài khi người dùng giảm chuyển động hoặc tắt hiệu ứng, và trên trang không
   nạp hiệu ứng của khung.
+- **v53, mọi repo trong hệ** - bốn lỗi gặp trên một bảng, nay là cổng kiểm chung:
+  - [rp-title-legend-apart] tiêu đề chart và chú giải không bao giờ chạm nhau, dù 1 pixel: cùng một dòng thì mục chú giải đầu
+    cách chữ cuối của tiêu đề từ 8 px trở lên (đo trên chữ, sau khi font web đã tải); sắp chạm thì chú giải xuống dòng riêng,
+    bắt đầu thẳng dưới chữ đầu của tiêu đề, và các panel cùng hàng giãn theo.
+  - [rp-pct-sane] tỉ lệ có mẫu số chỉ phủ một phần phạm vi (chỉ tiêu chỉ giao cho vài cửa hàng) ghi chữ "chưa có <mẫu số>",
+    không ra số; trên trang báo cáo, % từ 1.000 trở lên được coi là lỗi đó, trừ khi con số khai `data-rp-pct-wide` (tăng
+    trưởng trên nền rất nhỏ).
+  - [rp-figure-contrast] mọi chữ số trong bảng và thẻ số nổi rõ trên nền phía sau, ít nhất 3:1, ở cả hai theme: màu có nghĩa
+    chép từ báo cáo nguồn thì dùng biến theme của nghĩa đó (`--rp-bad`, `--rp-good`), màu không có sắc độ thì dùng màu chữ của
+    bảng - không bao giờ là mã màu cố định đứng tối trên panel tối.
+  - [fx-tables] mọi bảng báo cáo cho dòng vào bằng hiệu ứng của template (khung cho các dòng hiện dần lần lượt, khung 1.55.0);
+    trang vẽ bảng mà chưa nạp hiệu ứng của khung là đỏ, bản build đang mang khung quá cũ.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.

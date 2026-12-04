@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 
@@ -103,6 +103,8 @@ vào mình, nên một bản sửa khung do repo quản hệ phát một lần l
   (cả cây, theo id), không bao giờ dừng thứ đang nghe trên một cổng - đó có thể là phép kiểm của app khác đang chạy dở.
 - Build của app hỏng khi thiếu `frontend/config/shell.json`, hoặc nó giữ một số gateway không phục vụ; plugin dừng bản build
   thật nào gộp khung hay React.
+- Phép kiểm trên bản build mock hay dev server đo khung app ĐÃ CÀI, không phải khung server đưa (v13): cài bản mới nhất
+  đã phát trước (`npm i @<family>/shell@latest`), không thì phép kiểm xanh hay đỏ trên một khung cũ.
 - Một phần của khung bị app tự dựng lại (§1) do chủ repo xét; luật của kiểu bắt phần lớn trên trang.
 
 ## Implements · Thi hành luật
