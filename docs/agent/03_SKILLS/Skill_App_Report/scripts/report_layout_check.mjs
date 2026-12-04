@@ -85,6 +85,44 @@ export const RULES = [
     }
     return true;`),
 
+  // (v50, the user 4/12 through Dashboard: "mọi dashboard phải có hiệu ứng full của bộ glass ban đầu ... và phải có cổng kiểm của
+  // nó" - every repo of the family) every chart mark shown enters with an effect of the approved template (the frame's effects.css,
+  // 1.53.0: bars grow, a line draws itself, dots fade in, a donut sweeps) on itself or on the chart part that holds it, inside its
+  // own visual - a page-wide reveal does not count. Named per visual. Read with motion on; a page without the frame's effects
+  // (no rp-fx keyframes loaded) is not this rule's to judge. Lifted from Dashboard 93a38b5.
+  rule('fx-charts', 'every chart mark enters with the template effect (bars grow, a line draws, a donut sweeps) - named per visual', `
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('fx-off')) return true;
+    const loaded = [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.type === 7 && /^rp-fx-/.test(r.name)); } catch { return false; } });
+    if (!loaded) return true;
+    const bad = new Map();
+    for (const m of document.querySelectorAll('[data-rp-mark]')) {
+      if (!m.getClientRects().length) continue;
+      const vis = m.closest('[data-rp-visual], .rp-panel, .card');
+      let ok = false;
+      for (let e = m; e && e !== vis; e = e.parentElement) if (/^rp-fx-/.test(getComputedStyle(e).animationName)) { ok = true; break; }
+      if (ok) continue;
+      const title = ((vis && vis.querySelector('.card-title, .rp-bare-head')) || {}).textContent || (vis ? vis.className : '?');
+      const cls = e => String(e.className.baseVal ?? e.className).trim().split(/\\s+/)[0];
+      const key = String(title).trim().slice(0, 50) + ' <' + m.tagName.toLowerCase() + '.' + cls(m) + ' in .' + cls(m.parentElement) + '>';
+      bad.set(key, (bad.get(key) || 0) + 1);
+    }
+    return bad.size ? 'charts whose marks enter with no effect (FX: bars / line / donut): ' + [...bad].map(([t, n]) => t + ' (' + n + ')').join('; ') : true;`),
+  // (v50, the same request) a figure card carries the template's card effects - the pointer light and the lean (sheen, tilt: the
+  // frame sets them) and a figure that counts up when it shows (data-fx="count" on its number, the report kit's useCountUp); a
+  // boxed panel the pointer light. Named per card or panel.
+  rule('fx-cards', 'every figure card has sheen, tilt and a count-up figure, every panel its sheen - named per card', `
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('fx-off')) return true;
+    if (!document.querySelector('.card.sheen')) return true;   // the frame's effects are not on this page (a bare page, a test)
+    const out = [];
+    const shown = e => e.getClientRects().length > 0;
+    const label = e => String(((e.querySelector('.kpi-title, .card-title, .rp-bare-head') || {}).textContent) || e.className).trim().slice(0, 40);
+    for (const k of [...document.querySelectorAll('[data-rp-page] .kpi-card')].filter(shown)) {
+      const miss = ['sheen', 'tilt'].filter(c => !k.classList.contains(c)).concat(k.querySelector('[data-fx=count]') ? [] : ['count-up']);
+      if (miss.length) out.push(label(k) + ' (' + miss.join(', ') + ')');
+    }
+    for (const p of [...document.querySelectorAll('[data-rp-page] .rp-panel.card:not(.rp-focus)')].filter(shown)) if (!p.classList.contains('sheen')) out.push(label(p) + ' (sheen)');
+    return out.length ? 'cards without the template effects: ' + out.slice(0, 8).join('; ') + (out.length > 8 ? ' and ' + (out.length - 8) + ' more' : '') : true;`),
+
   // A. Percentages (§1)
   rule('rp-pct-declared', 'every % on a report page declares data-rp-pct: up (rising is good) · down (rising is bad) · share (no direction)', `
     for (const e of document.querySelectorAll('[data-rp-visual] .kpi-percentage, [data-rp-visual] [data-rp-label], [data-rp-visual] td')) {
@@ -1078,7 +1116,10 @@ export const SELF_TEST = {
     `<div data-rp-card data-built style="position:relative;width:auto;margin:10px"><button data-rp-card-flip style="position:absolute;top:4px;right:4px">i</button>` +
     // (v37) the pages in as many even columns as fit at the longest page name with room
     `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>`),
-  faulty: SHELL(`<div class="row" style="align-items:stretch"><div class="row" data-rp-visual="cards" style="flex:2;margin:0">${cardB('Group Size', '0 k', '+1,0% MoM', 'up', 'text-success')}${cardB('B', '2', '+1,0% MoM', 'up', 'text-success')}` +
+  // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
+  // card has neither lean nor count-up
+  faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
+    `<div class="row" style="align-items:stretch"><div class="row" data-rp-visual="cards" style="flex:2;margin:0">${cardB('Group Size', '0 k', '+1,0% MoM', 'up', 'text-success')}${cardB('B', '2', '+1,0% MoM', 'up', 'text-success')}` +
     `${cardB('C', '3', '+1,0% MoM', 'up', 'text-success')}${cardB('D', '4', '+1,0% MoM', 'up', 'text-success')}</div>` +
     `<div class="row" data-rp-visual="cards" style="flex-wrap:nowrap">${Array.from({length: 9}, (_, i) => card('K' + i, String(i + 1), '+1,0% MoM', 'up', 'text-success')).join('')}</div>` +
     `<div class="card" data-rp-visual="donut" style="flex:1;height:320px"><h6 data-rp-title>Tỷ trọng</h6><svg width="60" height="60"></svg></div></div>` +

@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Keys_11_VerifyClaims — Not verified is not a fact

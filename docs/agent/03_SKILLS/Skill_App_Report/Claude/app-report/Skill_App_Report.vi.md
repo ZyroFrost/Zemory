@@ -1,5 +1,5 @@
 ---
-version: 49
+version: 52
 lang: vi
 ---
 
@@ -290,6 +290,12 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   không có hàng card, card chỉ hiện "—"), [rp-axis-labels] (`data-rp-tick`), [rp-bar-gap], [rp-bar-values-apart],
   [rp-focus-whole], [rp-title-legend] (v30-32: chỗ trống là dòng của phần đầu, trừ cột nút phóng to dù nút đang ở dòng nào và 8 px trước nút), [rp-abbr-caps] (mã của ngành, cộng các mục 3 đến 5 chữ in hoa trong bảng giải thích của
   trang, soát trên chữ mở đầu bằng chữ hoa); chữ nghiêng được so theo hình đã xoay.
+- **Hiệu ứng** (v50: mọi bảng mang đủ hiệu ứng của bộ Glass gốc, và có cổng kiểm gọi tên bảng nào
+  thiếu; áp cho mọi repo trong hệ): [fx-charts] mọi mark của chart đang hiện phải vào bằng hiệu ứng của template. Khung lo phần
+  này qua effects.css (khung 1.53.0) cho mọi mark mà bộ report vẽ: cột mọc lên, đường tự vẽ, chấm hiện dần, donut quét vòng.
+  [fx-cards] mọi thẻ số có sheen và tilt của khung, và số đếm lên khi hiện ra (`data-fx="count"` trên con số, bộ đếm của kit);
+  mọi panel có khung có sheen. Cả hai luật đứng ngoài khi người dùng giảm chuyển động hoặc tắt hiệu ứng, và trên trang không
+  nạp hiệu ứng của khung.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.
