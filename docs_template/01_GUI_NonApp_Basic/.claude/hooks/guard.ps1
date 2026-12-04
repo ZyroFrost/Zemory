@@ -20,9 +20,17 @@ function Canon([string]$x) { ([IO.Path]::GetFullPath($x) -replace '/', '\').Trim
 
 try {
   $tool = [string]$p.tool_name
-  if (@('Write', 'Edit', 'MultiEdit', 'NotebookEdit') -notcontains $tool) { exit 0 }
   $ti = $p.tool_input
-  $file = [string]$ti.file_path
+  # a shell command that writes a file (04/12): its target is judged by Rule_Gate_21 with the command as the written text
+  $cmdText = ''; $file = ''
+  if (@('Bash', 'PowerShell') -contains $tool) {
+    $cmdText = [string]$ti.command
+    $mm = [regex]::Match($cmdText, '(?:^|[^>&\d])>>?\s*["'']?([^\s"''|;&>]+)|\b(?:Set-Content|Add-Content|Out-File|tee)\b[^\n|;]*?\s(?:-(?:Path|FilePath)\s+)?["'']?([^\s"''|;&>-][^\s"''|;&>]*)', 'IgnoreCase')
+    if (-not $mm.Success) { exit 0 }
+    $file = if ($mm.Groups[1].Success) { $mm.Groups[1].Value } else { $mm.Groups[2].Value }
+    if ($file -match '^(/dev/null|\$null|nul)$') { exit 0 }
+  } elseif (@('Write', 'Edit', 'MultiEdit', 'NotebookEdit') -notcontains $tool) { exit 0 }
+  if (-not $cmdText) { $file = [string]$ti.file_path }
   if (-not $file) { $file = [string]$ti.notebook_path }
   if (-not $file) { exit 0 }
   $root = [string]$env:CLAUDE_PROJECT_DIR
@@ -36,7 +44,7 @@ try {
   $ok = @($root, $env:TEMP, $env:TMP, [IO.Path]::GetTempPath(), (Join-Path $HOME '.claude')) | Where-Object { $_ } | ForEach-Object { Canon $_ }
   $inside = $false
   foreach ($r in $ok) { if ($c -eq $r -or $c.StartsWith($r + '\')) { $inside = $true } }
-  if (-not $inside) {
+  if (-not $inside -and -not $cmdText) {
     Say 'ask' ('Rule_Gate_44_RepoScope: writing ' + $abs + ' - that is OUTSIDE the open project (' + $root + '). Allow it only if this write was asked for.')
   }
 
@@ -51,7 +59,9 @@ try {
   # what the call ADDS: its lines not already present in what it removes (a multiset of trimmed lines)
   $nl = [string][char]10
   $added = ''; $removed = ''
-  if ($tool -eq 'Write') {
+  if ($cmdText) {
+    $added = $cmdText
+  } elseif ($tool -eq 'Write') {
     $added = [string]$ti.content
     if (Test-Path -LiteralPath $abs) { try { $removed = [IO.File]::ReadAllText($abs) } catch { $removed = '' } }
   } elseif ($tool -eq 'Edit') {
