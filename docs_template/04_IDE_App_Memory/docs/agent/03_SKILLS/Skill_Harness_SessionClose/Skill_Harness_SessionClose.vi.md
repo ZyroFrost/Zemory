@@ -1,5 +1,5 @@
 ---
-version: 30
+version: 31
 lang: vi
 ---
 
@@ -24,10 +24,11 @@ lang: vi
 - **Đang giữ việc của repo khác** (việc nhận qua `SendMessage` hay thư mà kết quả chưa gửi về; người dùng 25/11: "lỡ nó có đang nhận
   việc từ repo khác thì bạn ko dc đóng") ⇒ KHÔNG đóng: gửi kết quả, hoặc trạng thái và phần còn lại, cho phiên đã giao, và nói rõ
   với bên đòi đóng.
-- **Được bảo docs ⇒ dừng mọi việc khác** (người dùng 05/12: "t kiu docs nhièu lần rồi nhưng có việc m đéo biết tự ngưng tự nhắc
-  t đóng ses nên quên quài"). Sau lời đó không mở việc, phép đo hay bản sửa nào mới: ghi sổ ngay trên trạng thái lúc đó (việc dở ⇒
-  `[~]` trong `04_TODO`). Báo cáo KẾT THÚC bằng một dòng nói với người dùng là đóng phiên được rồi, và thứ gì còn chạy sẽ dừng khi
-  đóng. Việc tới sau đó ghi vào `04_TODO`, rồi nói lại đúng dòng đó.
+- **Được bảo docs ⇒ làm xong nốt việc đang dở, rồi ghi sổ, rồi nhắc người dùng đóng phiên** (người dùng 05/12: "t kiu docs nhièu
+  lần rồi nhưng có việc m đéo biết tự ngưng tự nhắc t đóng ses nên quên quài" · "t kp kiu dừng khi docs, phải làm cho xong nốt việc
+  rồi nhắc t"). Việc đang làm được làm tới cùng (có số đo), không mở thêm việc mới bên cạnh; rồi ghi sổ và commit; rồi báo cáo KẾT
+  THÚC bằng một dòng nói với người dùng là đóng phiên được rồi, và thứ gì còn chạy sẽ dừng khi đóng. Không bao giờ dừng nửa chừng vì
+  chữ "docs", và không bao giờ làm tiếp việc khác sau khi ghi sổ mà không nói dòng đó.
 - **Phiên mình mở chỉ là đã đóng khi đo thấy đã đóng** (người dùng 05/12: "t nói thì kiểm từ đầu đi"): cây tiến trình, bộ chờ thư VÀ
   cửa sổ terminal của nó. Diệt tiến trình vẫn để cửa sổ mở với dòng `[process exited with code 1]`; đóng cửa sổ đó theo tiêu đề rồi
   liệt kê lại mọi cửa sổ — còn một cửa sổ mang tên phiên là CHƯA đóng. Người dùng báo còn thứ gì mở ⇒ đo mọi cửa sổ và tiến trình
