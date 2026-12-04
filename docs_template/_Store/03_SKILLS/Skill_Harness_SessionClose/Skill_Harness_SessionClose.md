@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 30
+version: 31
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
@@ -29,11 +29,12 @@ description: Close out a work session correctly - route everything that happened
 - **Holding work from another repo** (a task received by `SendMessage` or by mail whose result has not gone back) ⇒ the session
   is NOT closed: send the result, or its state and what is left, to the session that gave it, and say so to whoever asked for
   the close.
-- **Asked to write the docs ⇒ every other work stops** (the requester 05/12: "t kiu docs nhièu lần rồi nhưng có việc m đéo biết
-  tự ngưng tự nhắc t đóng ses nên quên quài"). No new task, probe or fix starts after the word: write the books now, on the
-  state at that moment (work not finished ⇒ `[~]` in `04_TODO`). The report ENDS with one line telling the person the session
-  can be closed now, and what still runs that the close would stop. Work that comes in after it goes to `04_TODO` and the same
-  line is said again.
+- **Asked to write the docs ⇒ finish the work in hand, then the books, then tell the person to close** (the requester 05/12:
+  "t kiu docs nhièu lần rồi nhưng có việc m đéo biết tự ngưng tự nhắc t đóng ses nên quên quài" · "t kp kiu dừng khi docs, phải
+  làm cho xong nốt việc rồi nhắc t"). The work already in hand is carried to its end (measured), no new work is opened beside
+  it; then the books are written and committed; then the report ENDS with one line telling the person the session can be
+  closed now, and what still runs that the close would stop. Never stop half-way on the word "docs", and never go on to other
+  work after the books without saying that line.
 - **A session you opened is closed only when it is measured closed** (the requester 05/12: "t nói thì kiểm từ đầu đi"): its
   process tree, its mail waiter AND its terminal window. A kill leaves the window open on `[process exited with code 1]`;
   close that window by its title and list every window again — one still carrying the session's title means it is NOT closed.
