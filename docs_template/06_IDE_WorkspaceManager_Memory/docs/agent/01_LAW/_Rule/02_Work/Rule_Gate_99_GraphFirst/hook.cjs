@@ -141,12 +141,12 @@ function transcripts(payload) {
 // The CLI as installed (zemory, zemory.cmd) or run from a checkout (node dist/cli.js graph impact ...): the words up to the
 // end of that command are its arguments.
 const GRAPH_CLI = /(?:\bzemory(?:\.cmd)?|\bcli\.js)\s+graph\s+(?:impact|neighbors)\b([^;&|\n]*)/g;
-// What the session asked the graph: the file of each MCP call (graph_impact, graph_neighbors) and the arguments of each CLI
-// call. null = nothing this hook can read - no transcript, or one with no assistant record (another host's format).
-function graphAsked(payload) {
+// Asked = each MCP call's file, each CLI argument, and what zemory wrote down as it answered (docs/graph-asked.ts, last 2 h):
+const asksOnDisk = (root, policy) => { try { const all = JSON.parse(fs.readFileSync(path.join(root, policy.flags_dir || "docs/hooks", ".seen-graph.json"), "utf8")) || {}; return Object.keys(all).filter((k) => Date.now() - all[k] < 7200000); } catch { return []; } };
+function graphAsked(payload, root, policy) { // the record: 04/12, an Edit 3 s after graph_impact found no call in the transcript
   const texts = transcripts(payload);
-  if (!texts) return null;
-  const out = [];
+  if (!texts) return null; // no transcript to read (another host): let through
+  const out = asksOnDisk(root, policy);
   let records = 0;
   for (const text of texts) {
     for (const line of text.split("\n")) {
@@ -169,7 +169,7 @@ function graphAsked(payload) {
       }
     }
   }
-  return records ? out : null;
+  return records || out.length ? out : null;
 }
 // Did one of those name this file? As the graph matches a path (matchFileId): the repo-relative path or a suffix of it. An
 // absolute path is taken relative to the repo (Git Bash spells a drive /d/...); Windows compares without case.
@@ -194,7 +194,7 @@ function check(payload, root, policy) {
       if (!GREP.test(cmd) || !RECURSIVE.test(cmd) || /\bzemory\b/.test(cmd)) return null;
       if (!CODE_MARK.some((m) => fs.existsSync(path.join(root, m)))) return null;
       if (seenKey(payload, root, policy, "02-99:search")) return null;
-      const asked = graphAsked(payload);
+      const asked = graphAsked(payload, root, policy);
       if (asked && asked.length) { remindOnce(payload, root, policy, "02-99:search"); return null; }
       if (!remindOnce(payload, root, policy, "02-99:search")) return null;
       return blocked(root, policy, "02-99", "this searches the code with a recursive grep. Who uses a file, what it imports and how far a " +
@@ -206,7 +206,7 @@ function check(payload, root, policy) {
     // remembered once the graph was asked about this file: the transcripts are read once per file and session
     const key = "02-99:asked:" + e.rel;
     if (seenKey(payload, root, policy, key)) return null;
-    const asked = graphAsked(payload);
+    const asked = graphAsked(payload, root, policy);
     if (!asked) return null;
     if (askedAbout(root, e.rel, asked)) { remindOnce(payload, root, policy, key); return null; }
     return blocked(root, policy, "02-99", e.rel + " is about to change and this session has not asked the code graph about it. " +

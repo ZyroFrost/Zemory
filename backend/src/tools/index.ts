@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findProjectRoot, normalizeRoot, uiPort } from "../core/config.js";
 import { toLocalPath } from "../util/hostpath.js";
-import { scan } from "../memory/ingest.js";
+import { memoryInfo, scan } from "../memory/ingest.js";
 import { scanWebPlatforms } from "../memory/scanweb.js";
 import { vectorRemaining } from "../memory/vectors.js";
 import { acquireCliWriteLock, cliWriteHolder, daemonJobBusyExternal, releaseCliWriteLock } from "../jobs/writegate.js";
@@ -22,7 +22,7 @@ import { searchChangelog } from "../docs/changelog.js";
 import { listPinned, pinSession, recallCard } from "../memory/recall.js";
 import { mergeSplitProjects } from "../memory/mergeprojects.js";
 import { conflictCandidates } from "../memory/conflicts.js";
-import { memoryInfo } from "../memory/ingest.js";
+import { recordGraphAsked } from "../docs/graph-asked.js";
 import { gatherStatus } from "../status.js";
 import { runCheck } from "../checks.js";
 
@@ -822,7 +822,7 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
     if (!file) return errorResult(`${name} requires a non-empty file.`);
     const root = currentProject(args, env);
     if (!root) return errorResult(`${name} needs a project root (pass project=, or run inside a project).`);
-    let impact;
+    let impact; recordGraphAsked(root, file); // Rule_Gate_99's second source (docs/graph-asked.ts); a miss still counts
     try {
       const { graph } = await getCodeGraph(root);
       impact = fileImpact(graph, file);

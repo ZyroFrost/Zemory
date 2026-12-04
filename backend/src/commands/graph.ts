@@ -1,6 +1,6 @@
-// `zemory graph <impact|callers|fitness|docs|export>` — the derived code/docs
-// graph (HP điều 13). Advisory, 0 LLM except the opt-in --semantic overlay.
+// `zemory graph <impact|callers|fitness|docs|export>` — the derived code/docs graph (constitution 13). Advisory, 0 LLM but --semantic.
 import { writeFileSync } from "node:fs";
+import { recordGraphAsked } from "../docs/graph-asked.js";
 import { currentProjectRoot } from "../core/config.js";
 import { buildCodeGraph, fileImpact, graphFitness, matchFileId, shortestPathEdges, stampEdgeIds, topHubs, HUB_FANIN } from "../memory/graph/graph.js";
 import { enrichGraphSymbols, resolveCalls } from "../memory/graph/graph-symbols.js";
@@ -17,11 +17,10 @@ export async function cmdGraph(args: string[]): Promise<void> {
   if (sub === "impact") {
     const query = args[1];
     if (!query) {
-      console.log("usage: zemory graph impact <file>");
-      console.log("  Who imports this file (direct + transitive) + what it imports — data to weigh");
-      console.log("  BEFORE editing a hot file. Advisory only; nothing is ever blocked.");
+      console.log("usage: zemory graph impact <file>\n  Who imports this file (direct + transitive) + what it imports — data to weigh\n  BEFORE editing a hot file. Advisory only; nothing is ever blocked.");
       return;
     }
+    recordGraphAsked(root, query); // Rule_Gate_99's second source (docs/graph-asked.ts)
     const g = buildCodeGraph(root);
     await enrichGraphSymbols(g); // AST names + lines when available (fail-open)
     const r = fileImpact(g, query);

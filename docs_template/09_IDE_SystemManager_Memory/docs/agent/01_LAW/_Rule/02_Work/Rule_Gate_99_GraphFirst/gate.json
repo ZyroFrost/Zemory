@@ -209,6 +209,72 @@
       ]
     },
     {
+      "note": "the record zemory wrote is older than 2 hours",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n",
+        "docs/hooks/.seen-graph.json": "{\"src/db/queries.ts\":1000}"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {
+                  "file_path": "README.md"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "the record zemory wrote names another file",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n",
+        "docs/hooks/.seen-graph.json": "{\"src/db/other.ts\":9999999999999}"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {
+                  "file_path": "README.md"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "note": "a recursive grep over the code of a repo that has code",
       "files": {
         "package.json": "{}\n"
@@ -385,6 +451,39 @@
                 "name": "Bash",
                 "input": {
                   "command": "cd /x && zemory graph impact models/02_create_dw.sql --json | head -40"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "note": "the call is not in the transcript yet, but zemory wrote it down as it answered (measured 04/12: an Edit 3 s after graph_impact)",
+      "files": {
+        "src/db/queries.ts": "export const q = 1;\n",
+        "docs/hooks/.seen-graph.json": "{\"src/db/queries.ts\":9999999999999}"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/db/queries.ts",
+        "old_string": "export const q = 1;",
+        "new_string": "export const q = 2;"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      },
+      "transcript": [
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Read",
+                "input": {
+                  "file_path": "README.md"
                 }
               }
             ]

@@ -2082,7 +2082,7 @@ export function generateGuards(projectRoot: string, opts: { built?: string } = {
       added.push(`${relative(projectRoot, gi).replace(/\\/g, "/")}`);
     }
   } else {
-    put(".gitignore", ".allow-*\n.seen.json\n", () => true);
+    put(".gitignore", ".allow-*\n.seen*.json\n", () => true);
   }
 
   const wired = wireGuard(projectRoot, `${hooksRel}/guard.cjs`);
