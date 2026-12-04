@@ -1,0 +1,194 @@
+// Part 4 of the guard.cjs source (guard-gen.ts joins the parts in order; cut by line so the output is unchanged).
+export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`grep\` merely mentioning the letters "rm"). \`unlink\` has both forms.
+  const DEL_CMDS = /^(rm|remove-item|ri|rmdir|rd|del|erase|unlink)$/;
+  if (hitsIn(bare, DEL_CMDS, ANY_DEL)) {
+    const recursive = hitsIn(bare, DEL_CMDS, RECURSIVE_DEL);
+    // Ask for the ONE-USE flag for the whole command line, then remember it: \`consumeFlag\` has side effects (stamping
+    // and revoking), so calling it per token wastes I/O and reads badly. One flag serves
+    // BOTH the protected branch AND the recursive-delete branch - the user does not ask twice for one command.
+    let delFlagMemo = null;
+    const delFlagOk = () => (delFlagMemo === null ? (delFlagMemo = consumeFlag("delete", bare)) : delFlagMemo);
+    // Scan ONLY the tokens of the EXACT SEGMENT holding the delete command (split on ;|&) — same shape and same reason
+    // the same as the git branch above (fixed 2026-08-24, user approved 21/08): rm build.log && echo check-prod.env
+    // was once BLOCKED WRONGLY because an .env name was mentioned in an echo. Scanning the whole line teaches people
+    // to stop writing self-checking commands — that is the real damage. RECURSIVE_DEL still examines the WHOLE command.
+    for (const seg of bare.split(/[\\n;|&]+/)) {
+      if (!ANY_DEL.test(seg)) continue;
+      for (const tok of seg.split(/[\\s'"]+/)) {
+      if (!tok || tok.startsWith("-") || tok.startsWith("/")) continue;
+      const rel = tok.replace(/\\\\/g, "/").replace(/^\\.\\//, "");
+      const name = rel.split("/").pop();
+      // a secret-named copy inside the agent's scratch (session scratch folder, any _scratch_* segment) is deleted
+      // freely, as every scratch file (Rule_Gate_10 v8): removing it is what keeps the secret out of reach, and the
+      // name rule exists to keep secrets out of commits, which a scratch folder never enters (2026-10-22: a 5.4 GB
+      // store copy in _scratch_trial could not be cleaned up)
+      if (name && !isScratchPath(tok) && !nameMatches(name, POLICY.secret_allow || []) && nameMatches(name, POLICY.secret_names || [])) {
+        deny("BLOCKED (guard layer 1): a delete command touching the secret file \`" + name + "\` - " + POLICY.secret_reason);
+      }
+      for (const prefix of POLICY.protected_write || []) {
+        // The SAME function as the write branch - see \`underProtected\`. This spot used to compare prefixes only.
+        if (underProtected(rel, prefix)) {
+          // 🔴 BLOCK, THEN ASKING IS ALLOWED (user ruling 2026-09-04). This spot used to \`deny()\`
+          // ABSOLUTELY, with no way around at all - not even \`.allow-delete\`. That was wrong on two counts:
+          //   1 INCONSISTENT with the branch right below: \`mv <protected>/x /tmp\` has
+          //      EXACTLY the same consequence as deleting (that branch's own comment says so) and it DOES have a way around.
+          //      Two paths, one consequence, two different gates => people learn to take the \`mv\` road.
+          //   ② Trai doctrine \`02_RULES §Guardrail\`: *chu la tang QUYET DINH, may la tang DO
+          //      SHORT*. A gate with no path for the user to approve is the machine acting as THE DECIDER.
+          // Use the \`delete\` flag and NOT \`docs_write\`: a round where the user approved WRITING to a
+          // protected path must not turn into approval to DELETE. The fingerprint follows the COMMAND, so one flag covers
+          // tron lenh xoa do (cung khuon vua vá cho nhanh doi ten).
+          // ⚠ Do NOT \`return\` here: it would exit the WHOLE guard function, skipping the secret check
+          // on the remaining tokens, the RECURSIVE delete check, and the \`mv\`/redirection branch
+          // below - meaning one delete flag would open the door for everything else on the same command line.
+          if (!delFlagOk()) {
+            deny("BLOCKED (guard layer 1): deleting inside the protected path \`" + prefix + "\` - " +
+              writeReason(prefix) + flagTip("delete"));
+          }
+        }
+      }
+      }
+    }
+    const targets = deleteTargets(bare, DEL_CMDS);
+    if (recursive && !scratchOnly(targets) && !delFlagOk()) {
+      deny("BLOCKED (guard layer 1): a RECURSIVE delete - an irreversible operation, and Rule_Gate_10_DestructiveOps requires asking the user first." +
+        flagTip("delete"));
+    }
+    // 02-10 (plan/27 §2h, 2026-10-14): EVERY delete of a file in the repo needs the user's word first. This withdraws the
+    // 2026-08-11 exception ("one ordinary file is let through to keep the gate quiet"). Exempt: the OS temp folder, where
+    // the session scratchpad lives. A target the guard cannot resolve (a variable) counts as IN the repo - closed, not
+    // open, because a delete cannot be undone.
+    if (!recursive) {
+      const tempRoots = [os.tmpdir(), process.env.TEMP, process.env.TMP].filter(Boolean).map(canonPath);
+      // The targets come from deleteTargets: a variable set to a literal in the same command, $TEMP / $env:TEMP, the folder
+      // a \`cd\` moved to, a quote glued to a word - all resolved, so a target is judged by its real path (2026-10-19 · 10-21:
+      // repos blocked from emptying their own scratch folder). A variable with no literal value stays unresolved => blocked.
+      const inRepo = targets.filter((t) => {
+        if (/^\\/tmp\\//i.test(t)) return false;
+        if (isScratchPath(t)) return false;
+        // a one-use flag in the flags folder: deleting it only takes a permission away (2026-10-19 — asking for a delete
+        // flag to remove a dead flag left a new dead flag behind, round after round)
+        if (isFlagFile(path.relative(ROOT, path.resolve(ROOT, t)).replace(/\\\\/g, "/"))) return false;
+        // a file of the repo stays a file of the repo even when the repo itself sits in the temp folder: the temp exemption
+        // is for things outside the repo (a resolved relative target used to land under tempRoots and pass - 2026-10-21)
+        const inRoot = canonPath(path.resolve(ROOT, t));
+        const rootC = canonPath(ROOT);
+        if (inRoot === rootC || inRoot.startsWith(rootC + "/")) return true;
+        if (!isAbsTok(t, false)) return true;
+        const c = canonPath(t);
+        return !tempRoots.some((r) => c === r || c.startsWith(r + "/"));
+      });
+      if (inRepo.length && !delFlagOk()) {
+        deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - deleting \`" + inRepo[0] + "\` - a delete cannot be undone, ask the user first." +
+          flagTip("delete"));
+      }
+    }
+  }
+  // 02-10 by other doors: \`git rm\` (except \`--cached\`, which only untracks) and a single-file delete inside an interpreter.
+  if (hitsIn(bare, /^git$/, /\\bgit\\s+rm\\b/) && !/\\bgit\\s+rm\\b[^\\n;|&]*--cached\\b/.test(bare) && !consumeFlag("delete", bare)) {
+    deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - \`git rm\` deletes the file, ask the user first." + flagTip("delete"));
+  }
+  if (SEG_INTERP.test(cmdWordOf(bare)) && /\\b(unlinkSync|rmSync|unlink)\\s*\\(|\\bos\\.(remove|unlink)\\s*\\(|\\.unlink\\s*\\(\\s*\\)/.test(bare) &&
+      !consumeFlag("delete", bare)) {
+    deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a script deleting a file, ask the user first." + flagTip("delete"));
+  }
+
+  // ── PLAN INVARIANTS (plan/27 §0b, 2026-10-14) ─────────
+  // HP 3: the source rows of the memory store (\`sessions\` / \`messages\`) are never removed or rewritten by a hand-typed
+  // statement; optimising touches only the derived layers. Caught: sqlite3 or an interpreter, a \`global_memory*.db\` on the
+  // line, and DELETE / UPDATE / DROP aimed at one of those two tables.
+  const SRC_ROWS = /\\b(delete\\s+from|update|drop\\s+table(\\s+if\\s+exists)?)\\s+["\x60\\[]?(sessions|messages)\\b/i;
+  if (/global_memory[\\w.-]*\\.db/i.test(bare) && SRC_ROWS.test(bare) &&
+      (anyCmdIs(bare, /^sqlite3(\\.exe)?$/) || SEG_INTERP.test(cmdWordOf(bare))) && !consumeFlag("delete", bare)) {
+    deny("BLOCKED (guard layer 1): HP 3 - a hand-typed DELETE / UPDATE / DROP on the source rows (sessions / messages) of the " +
+      "memory store; source rows are never removed or rewritten, optimising touches only derived layers." + flagTip("delete"));
+  }
+  // HP 2 / 7: the memory store, the share key and runtime data never land in a cloud-synced folder - the DB travels only
+  // through the app's own channel, never as a file.
+  const CLOUD_DIR = /(onedrive|google\\s*drive|my\\s*drive|dropbox|icloud\\s*drive|iclouddrive)/i;
+  const CLOUD_SRC = /(\\.db(-wal|-shm)?|\\.sqlite3?|share\\.key)$|(^|[\\\\/])(data|global-memory)([\\\\/]|$)/i;
+  for (const seg of splitSegments(bare)) {
+    const word = cmdWordOf(seg);
+    if (!/^(mv|move|move-item|mi|cp|copy|copy-item|robocopy|rsync|xcopy)$/.test(word)) continue;
+    // Quote-aware: a cloud folder name usually holds spaces (\x60OneDrive - Company\x60).
+    const args = (seg.trim().match(/"[^"]*"|'[^']*'|\\S+/g) || []).slice(1).map((t) => t.replace(/^["']|["']$/g, ""))
+      .filter((t) => t && !t.startsWith("-") && !/^\\/[A-Za-z]+$/.test(t));
+    if (args.length < 2) continue;
+    // robocopy puts the source first and the destination second; every other mover puts the destination last.
+    const dest = word === "robocopy" ? args[1] : args[args.length - 1];
+    const srcs = word === "robocopy" ? [args[0], ...args.slice(2)] : args.slice(0, -1);
+    if (CLOUD_DIR.test(dest) && srcs.some((a) => CLOUD_SRC.test(a.replace(/[\\\\/]+$/, ""))) &&
+        !consumeFlag("outside", bare)) {
+      deny("BLOCKED (guard layer 1): HP 2, 7 - copying the memory store / the share key / runtime data into a cloud folder (\x60" +
+        dest + "\x60); it travels only through the app's own channel, never as a file." + flagTip("outside"));
+    }
+  }
+  // The machine's REAL Syncthing (REST on 8384) belongs to the user; tests use their own instance. Reads (GET) pass.
+  if (/(127\\.0\\.0\\.1|localhost|\\[::1\\]):8384\\b/i.test(bare) &&
+      /(-X\\s*|--request\\s+|-Method\\s+)["']?(POST|PUT|PATCH|DELETE)\\b|\\s(-d|--data[\\w-]*|-Body)\\s/i.test(bare) &&
+      !consumeFlag("outside", bare)) {
+    deny("BLOCKED (guard layer 1): a write to this machine's real Syncthing (REST on 8384) - it is the user's own " +
+      "instance; tests start their own on another port." + flagTip("outside"));
+  }
+
+  // ── WRITING / MOVING through a COMMAND (not only through the Write/Edit tools) ─────────
+  //
+  // Hole measured 2026-08-26: \`checkWrite\` only runs for the Write/Edit/MultiEdit tools, so writing to a
+  // protected path through the SHELL went uninspected. Measured for real: it wrote into \`01_CONSTITUTION\` and
+  // OUTSIDE the repo, though both sit inside protected.
+  //     echo x >> docs/agent/05_TODO.md        (redirection)
+  //     python -c "open('data/x','w').write()" (script)
+  // And hole 3 gapes just as wide: \`mv <protected>/x /tmp\` has EXACTLY the consequence of a delete yet slipped clean through — the file leaves
+  // the protected path, only the name of the operation differs.
+  //
+  // 🔴 LIMIT — do NOT read this as "the guard covers everything":
+  // This layer only sees paths WRITTEN OUT LITERALLY in the command. A path built at runtime (string
+  // concatenation, read from a variable, a file or stdin) is NOT seen, and cannot be - a hook reading
+  // a command string cannot know where the script will write. Real blocking belongs at the operating-system layer
+  // (file permissions / ACL), not here. This branch only closes the EASIEST road.
+  const REDIRECT = /(?:^|[\\s;&|])>{1,2}\\s*(["']?)([^\\s"'|;&]+)\\1/g;
+  // Redirections are scanned on the raw segment, quotes and all (a shell run on a string - bash -lc, powershell -NoProfile
+  // -Command, cmd /s /c, a pipe into sh - redirects inside its quotes). ONE exception, where a quoted ">" is provably text
+  // (2026-11-23: the regex "<w:p[ >]" of a read-only python payload was read as writing outside the project): the segment's
+  // command is a code interpreter, its quotes balance, and its code starts no shell. Then only the unquoted ">" count. The
+  // masked scan also reads a quoted target whole (echo x > "data/a b.txt"), so its targets are always added. A review of
+  // 23/11 showed that recognising shells by name instead (bash -c only) let every other spelling of a shell through.
+  const CODE_INTERP = /^(node|nodejs|python|python3|py|perl|ruby|deno|bun)$/i;
+  const STARTS_SHELL = /child_process|\\bexec(?:Sync|File|FileSync)?\\s*\\(|\\bspawn(?:Sync)?\\s*\\(|\\bsystem\\s*\\(|popen|Popen|subprocess|\\beval\\b|\\$\\(|\`|\\|\\s*(?:ba|z|da|k)?sh\\b/;
+  const maskQuoted = (s) => {
+    let out = "";
+    let q = "";
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) {
+        // an escape inside double quotes: backslash (bash) or backtick (PowerShell)
+        if (q === '"' && (c === "\\\\" || c === "\`") && i + 1 < s.length) { out += "__"; i++; continue; }
+        if (c === q) { q = ""; out += c; } else out += "_";
+      } else { if (c === '"' || c === "'") q = c; out += c; }
+    }
+    return { out, open: q !== "" };
+  };
+  const redirectTargets = (seg) => {
+    const s = String(seg);
+    const scanOf = (text) => {
+      const re = new RegExp(REDIRECT.source, "dg");
+      const found = [];
+      let m;
+      while ((m = re.exec(text))) found.push(s.slice(m.indices[2][0], m.indices[2][1]));
+      return found;
+    };
+    const masked = maskQuoted(s);
+    const viaMask = masked.open ? [] : scanOf(masked.out);
+    const quotedTextOnly = !masked.open && CODE_INTERP.test(cmdWordOf(s)) && !STARTS_SHELL.test(s);
+    return quotedTextOnly ? viaMask : [...new Set([...scanOf(s), ...viaMask])];
+  };
+  const MOVERS = /^(mv|move|move-item|mi|rename|ren|cp|copy|copy-item|robocopy|rsync)$/;
+  // \`open(\` writes only with a write mode (2026-10-19: \`ast.parse(open(p).read())\` was blocked as a write); write_text /
+  // write_bytes were missed by \`\\bwrite\\b\` (the next character is a word character)
+  const WRITE_VERB = /\\bopen\\s*\\((?:[^()\\n]|\\([^()\\n]*\\))*,\\s*(?:mode\\s*=\\s*)?[rbuU]?["'][rbt]*[wax+][rbt+]*["']|\\b(write|write_text|write_bytes|writeFile|appendFile|writeFileSync|appendFileSync|Set-Content|Add-Content|Out-File|dump|save)\\b/i;
+  // Every "write" counts, stream writes too: a child's stdin can feed a program that writes a file, and exempting stream
+  // writes disarmed the scan whenever the real change used a verb WRITE_VERB lacks (review 23/11). The false block of a
+  // read-only probe (p.stdin.write + p.stdout.on("data")) is cured where it came from: dropTextOps drops a stream event name.
+  const writesFile = (s) => WRITE_VERB.test(String(s));
+
+`;

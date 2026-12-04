@@ -1,0 +1,190 @@
+// Part 3 of the guard.cjs source (guard-gen.ts joins the parts in order; cut by line so the output is unchanged).
+export const GUARD_SRC_3 = `function cmdWordOf(seg) {
+  for (const raw of seg.trim().split(/\\s+/)) {
+    const tok = raw.replace(/^["']|["']$/g, "");
+    if (!tok) continue;
+    if (/^[A-Za-z_][\\w]*=/.test(tok)) continue;
+    const name = tok.replace(/\\\\/g, "/").split("/").pop() || "";
+    if (SEG_WRAPPER.test(name)) continue;
+    return name.toLowerCase();
+  }
+  return "";
+}
+
+// An interpreter segment CARRIES CODE when it takes code inline (\`-c\` · \`-e\` · \`--eval\` · \`-Command\` · \`/c\` · \`-\`) or names
+// no script and so reads its code from stdin (\`echo … | bash\`). One that runs a script file or a module hands the rest
+// of the line to that program as DATA: \`node tool.js '{"cmd":"rm build.log"}'\` deletes nothing (2026-10-19, a JSON
+// payload was blocked as a delete). Flags inside quotes are data too; a quoted script name stays "carries code".
+function interpCarriesCode(seg) {
+  const toks = seg.replace(/'[^']*'|"(?:[^"\\\\]|\\\\.)*"/g, " Q ").trim().split(/\\s+/);
+  const at = toks.findIndex((t) => SEG_INTERP.test(t.replace(/\\\\/g, "/").split("/").pop() || ""));
+  if (at < 0) return true;
+  const rest = toks.slice(at + 1);
+  if (rest.some((t) => /^(-c|-e|--eval|-p|--print|-command|-encodedcommand|-ec|\\/c|\\/k|-)$/i.test(t) || /^--eval=/i.test(t))) return true;
+  if (rest.some((t) => /\\.(c?js|mjs|ts|py|sh|ps1|pl|rb)$/i.test(t) || /^(-m|-file)$/i.test(t))) return false;
+  return true;
+}
+
+// The region a rule MUST SCAN. An interpreter that carries code means the whole line. Otherwise only the segments with
+// that name.
+function zonesFor(cmd, nameRe) {
+  const segs = splitSegments(cmd);
+  if (segs.some((s) => SEG_INTERP.test(cmdWordOf(s)) && interpCarriesCode(s))) return [cmd];
+  return segs.filter((s) => nameRe.test(cmdWordOf(s)));
+}
+const hitsIn = (cmd, nameRe, re) => zonesFor(cmd, nameRe).some((z) => re.test(z));
+
+// Does any segment put that command name in COMMAND POSITION. Used by rules whose pattern SPANS a pipe
+// (\`Get-ChildItem -Recurse | Remove-Item\`): cutting the segment at \`|\` leaves neither half matching —
+// a regression measured on the day of the 2026-08-26 fix. So: command position decides WHETHER to
+// scan, and once it scans, it scans THE WHOLE LINE.
+const anyCmdIs = (cmd, nameRe) => splitSegments(cmd).some((s) => nameRe.test(cmdWordOf(s)));
+
+// ── PUSH WITH A VERSION ALREADY ON UPSTREAM (added 2026-10-07, rule audit) ───────────────────
+// 02_RULES §Git: every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared
+// 3.5.0, so the other machine's \`selfupdate\` compared numbers, saw "same", and never pulled the fix. Docs-only pushes are
+// exempt (the rule says so). No flag: the fix is to bump the number, not to ask permission. Fail-open on any git error.
+function versionClash() {
+  try {
+    const pkgPath = path.join(ROOT, "package.json");
+    if (!fs.existsSync(pkgPath)) return null;
+    const mine = JSON.parse(fs.readFileSync(pkgPath, "utf8")).version;
+    if (!mine) return null;
+    const { execFileSync } = require("node:child_process");
+    const git = (...a) => String(execFileSync("git", ["-C", ROOT, ...a], { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })).trim();
+    const up = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
+    if (!up) return null;
+    let theirs = null;
+    try { theirs = JSON.parse(git("show", up + ":package.json")).version; } catch { return null; }
+    if (theirs !== mine) return null;
+    const touched = git("diff", "--name-only", up + "..HEAD").split(/\\r?\\n/).filter(Boolean);
+    const code = touched.filter((f) => !/^(docs\\/|docs_visual\\/|README|CHANGELOG|.*\\.md$)/i.test(f));
+    return code.length ? { version: mine, upstream: up, files: code.length } : null;
+  } catch {
+    return null;
+  }
+}
+
+function checkBash(cmd) {
+  const bare = stripMessages(cmd);
+
+  // A repo whose git is its local backup (template role git: local — the department repos): it has no remote and is never
+  // pushed; copies to other machines go through zemory's backup and Syncthing. No flag: the user settled it for the role.
+  if (POLICY.git_local && hitsIn(bare, /^git$/, /\\bgit\\s+(?:-[A-Za-z]\\s+\\S+\\s+)*(push\\b|remote\\s+(add|set-url)\\b)/)) {
+    deny("BLOCKED (guard layer 1): this repo's git is its LOCAL BACKUP - no remote, never pushed (its template's role: git local). " +
+      "Commit as often as you like; another machine gets the repo through zemory's backup and Syncthing, not git. There is no flag for this.");
+  }
+
+  // A repo that ships a Docker install (marker key dockerPrune; zemory constitution article 19): a build leaves its cache
+  // inside a disk that never shrinks, so a bare build is refused; backend/scripts/docker-rebuild.sh prunes before and after
+  // and reds over the ceiling. Measured 2026-10-26: five bare rebuilds in one day left 27.7 GB of build cache.
+  if (POLICY.docker_prune && /\\bdocker(?:\\s+compose)?\\b[^\\n;&|]*\\b(?:up\\b[^\\n;&|]*--build|build)\\b/i.test(bare) &&
+    !/docker-rebuild\\.sh|install-docker\\.(?:ps1|sh)/i.test(bare)) {
+    deny("BLOCKED (guard layer 1): a Docker build outside backend/scripts/docker-rebuild.sh - its cache stays inside the WSL disk, " +
+      "and that disk never shrinks (constitution article 19). Rebuild with: wsl -d <distro> -- sh backend/scripts/docker-rebuild.sh - " +
+      "it prunes before and after the build and reds over the ceiling. There is no flag for this.");
+  }
+
+  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + PUSH_ARG))) {
+    const clash = versionClash();
+    if (clash) {
+      deny("BLOCKED (guard layer 1): \`git push\` carries code but package.json still says " + clash.version +
+        ", the same version as " + clash.upstream + " (" + clash.files + " code file(s) in the push) - bump the version first (Skill_App_Release: every push of code carries a NEW version; docs-only pushes are exempt). There is no flag for this.");
+    }
+    if (!consumeFlag("push", bare)) {
+      deny("BLOCKED (guard layer 1): \`git push\` - push only when the user says so (Rule_Gate_50_Git)." +
+        "\\nDid the user just say so? -> create the flag \`" + POLICY.flags_dir + "/" + POLICY.flags.push + "\` and run again (one use).");
+    }
+  }
+
+  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\bcommit\\\\b[^\\\\n;|&]*(--no-verify|\\\\s-n\\\\b)"))) {
+    deny("BLOCKED (guard layer 1): \`git commit --no-verify\` bypasses pre-commit - there is no way around.");
+  }
+
+  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\badd\\\\b[^\\\\n;|&]*(\\\\s-A\\\\b|\\\\s--all\\\\b|\\\\s\\\\.\\\\s*($|;|&|\\\\|))"))) {
+    if (!consumeFlag("git_add_all", bare)) {
+      deny("BLOCKED (guard layer 1): \`git add -A/.\` - this very command put a secret on GitHub (2026-08-04)." +
+        "\\nList the files explicitly; if you truly need the whole tree, ask the user to create the flag \`" +
+        POLICY.flags_dir + "/" + POLICY.flags.git_add_all + "\` (one use).");
+    }
+  }
+
+  // Secrets entering staging or a commit. Two deliberate boundaries (fixed 2026-08-20):
+  //   · scan ONLY the tokens of the EXACT SEGMENT holding the git command (split on ;|&) — a secret name mentioned
+  //     inside \`echo "example.env staged"\` on the same command line is no longer blocked wrongly (it used to scan
+  //     the whole line; people then learn to stop writing self-checking commands, and that is the real damage).
+  //   · \`git add "app/x.env"\` is STILL caught (quotes are only separators within that segment).
+  //     ⚠ This claim was once WRONG because the pattern set lacked \`*.env\` — now re-measured with the new set.
+  const GIT_STAGE = new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\b(add|commit|mv)\\\\b");
+  if (GIT_STAGE.test(bare)) {
+    for (const seg of bare.split(/[\\n;|&]+/)) {
+      if (!GIT_STAGE.test(seg)) continue;
+      for (const tok of seg.split(/[\\s'"]+/)) {
+        const name = tok.replace(/\\\\/g, "/").split("/").pop();
+        if (!name) continue;
+        if (nameMatches(name, POLICY.secret_allow || [])) continue;
+        if (nameMatches(name, POLICY.secret_names || [])) {
+          deny("BLOCKED (guard layer 1): \`" + name + "\` matches a secret pattern inside a git command - " + POLICY.secret_reason);
+        }
+      }
+    }
+  }
+
+  // XOA - nhanh HEP CO CHU DICH (them 2026-08-10).
+  //
+  // Why it did not exist before: guard 1.2.0 generated 5 branches, none about deletion. A real test
+  // tren ban do: \`rm -rf docs/agent\`, \`Remove-Item -Recurse -Force data\`, \`del /S /Q\`
+  // all returned rc=0 and slipped clean through. Meanwhile 02_RULES Behaviour states plainly that deletion is
+  // IRREVERSIBLE and the user must be asked first - the rule had words but no machine latch.
+  //
+  // Why NARROW rather than blocking every delete: an agent deletes temp files all day; blocking them all
+  // means every command needs a flag, and "a noisy gate is an ignored gate" (02_RULES). So it blocks
+  // only the two things that truly cannot be undone:
+  //   (a) a RECURSIVE or mass delete - one command sweeping the whole tree
+  //   (b) deleting exactly a declared \`protected\` path, or one matching a secret pattern - even without recursion
+  const RECURSIVE_DEL =
+    /\\brm\\b[^\\n;|&]*\\s-[a-z]*r[a-z]*\\b|\\bRemove-Item\\b[^\\n;|&]*-Recurse\\b|\\brmdir\\b[^\\n;|&]*\\/[sS]\\b|\\bdel\\b[^\\n;|&]*\\/[sS]\\b/;
+  const ANY_DEL = /\\brm\\b|\\bRemove-Item\\b|\\brmdir\\b|\\bdel\\b|\\bUnlink\\b/;
+  // MASS DELETION THAT USES NONE OF THE KEYWORDS ABOVE (added 2026-08-11 after measuring a 28-case matrix).
+  // The old branch only looked at \`rm -r\` and friends; in practice 8 whole-tree paths slipped clean through:
+  // \`find -delete\` · \`find -exec rm\` · \`git clean -fdx\` · \`robocopy /MIR\` (mirror =
+  // deletes what the source does not have) · \`fs.rmSync(recursive)\` inside \`node -e\` · \`shutil.rmtree\`
+  // inside \`python -c\` · \`xargs rm\` · \`Get-ChildItem -Recurse | Remove-Item\` (a pipe, with
+  // no path to match against). All are as irreversible as \`rm -rf\`.
+  const MASS_DEL =
+    /\\bfind\\b[^\\n]*\\s-delete\\b|\\bfind\\b[^\\n]*\\s-exec[^\\n]*\\brm\\b|\\bgit\\s+clean\\b[^\\n]*-[a-z]*[fdx]|\\brobocopy\\b[^\\n]*\\/(MIR|PURGE)\\b|\\brmSync\\s*\\([^)]*recursive|\\brmtree\\s*\\(|\\bxargs\\b[^\\n]*\\brm\\b|\\bGet-ChildItem\\b[^\\n]*\\|[^\\n]*\\bRemove-Item\\b/i;
+  const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm)$/;
+  // a sweep of the agent's own scratch (the session's folder, a _scratch_* path) is no user data: no flag (plan/27 §2h c)
+  const MASS_TARGET_CMDS = /^(find|get-childitem|gci|ls|dir|remove-item|ri|rm|rmdir|rd|del|erase|xargs)$/;
+  if ((anyCmdIs(bare, MASS_CMDS) || SEG_INTERP.test(cmdWordOf(bare))) && MASS_DEL.test(bare) &&
+      !scratchOnly(deleteTargets(bare, MASS_TARGET_CMDS)) && !consumeFlag("delete", bare)) {
+    deny("BLOCKED (guard layer 1): MASS deletion (a whole-tree sweep) - irreversible, and Rule_Gate_10_DestructiveOps requires asking the user first." +
+      flagTip("delete"));
+  }
+
+  // DISCARDING UNCOMMITTED WORK - the rule already had WORDS in 02_RULES S Git ("no reset --hard/clean on
+  // the user's uncommitted work without asking") but measured 2026-08-11 there was NO latch: both
+  // \`git reset --hard\` and \`git checkout -- .\` sailed through. Losing uncommitted work is losing it
+  // for good - git cannot rescue what never entered git.
+  const DISCARD =
+    // \`git restore --staged <path>\` only unstages (the index); it discards work when it also touches the working tree
+    // (--worktree / -W, or no --staged at all) — 2026-10-19, an unstage was blocked as a discard
+    /\\bgit\\s+reset\\b[^\\n]*--hard\\b|\\bgit\\s+checkout\\b[^\\n]*--\\s|\\bgit\\s+checkout\\s+\\.|\\bgit\\s+restore\\b(?=[^\\n;&|]*(?:--worktree|\\s-W\\b))|\\bgit\\s+restore\\b(?![^\\n;&|]*(?:--staged|\\s-S\\b))|\\bgit\\s+stash\\s+(drop|clear)\\b/;
+  if (hitsIn(bare, /^git$/, DISCARD) && !consumeFlag("discard", bare)) {
+    deny("BLOCKED (guard layer 1): a command DISCARDING uncommitted work - Rule_Gate_50_Git requires asking the user first." +
+      flagTip("discard"));
+  }
+
+  // EMPTYING CONTENT without "deleting" the file. By the irreversibility test it equals a
+  // deletion: the file is still there but its insides are gone. Only two commands are taken, ones with no
+  // purpose other than emptying - so the gate does not become noise.
+  //   Deliberately LEFT THROUGH (reported, not blocked): \`> file\` and \`echo '' > file\` (output redirection
+  //   is an everyday operation, blocking it is daily noise) and \`mv\` (renaming and tidying a repo is
+  //   ordinary work). Blocking those would require telling "overwrite an EXISTING repo file" apart from "create a
+  //   new file", and that is its own job - do not stuff it in here for completeness.
+  if (hitsIn(bare, /^(truncate|clear-content)$/, /\\btruncate\\b[^\\n]*-s\\s*0\\b|\\bClear-Content\\b/) && !consumeFlag("overwrite", bare)) {
+    deny("WARNING (guard layer 1): a command EMPTYING a file - the old content is gone for good." +
+      "\\nASK THE USER first." + flagTip("overwrite"));
+  }
+
+`;

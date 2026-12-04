@@ -1,0 +1,50 @@
+// Part 7 of the guard.cjs source (guard-gen.ts joins the parts in order; cut by line so the output is unchanged).
+export const GUARD_SRC_7 = `  // RULE HOOKS (policy.rule_hooks, plan/27 §3): each returns null, a block message, or { msg, flag, subject } = blocked
+  // unless the one-use flag is granted. A failing hook lets the action through (HP article 9).
+  const verdict = (r, label) => {
+    if (!r) return;
+    if (typeof r === "object") {
+      if (r.flag && consumeFlag(r.flag, r.subject || label)) return;
+      deny(r.msg + (r.flag ? flagTip(r.flag) : ""));
+    }
+    deny(String(r));
+  };
+  for (const h of POLICY.rule_hooks || []) {
+    let r = null;
+    try { r = require(path.join(HERE, h.file)).check(payload, ROOT, POLICY); } catch { r = null; }
+    verdict(r, h.file);
+  }
+  // FOLDER HARNESS (plan/28 §0d): every rule folder that carries hooks, same contract as above. A rule that took in another
+  // rule (plan/28 §0q) carries one hook*.cjs per check (hook.cjs · hook_names.cjs …); each is called.
+  for (const d of POLICY.rule_dirs || []) {
+    let files = [];
+    try { files = fs.readdirSync(path.join(ROOT, d)).filter((f) => /^hook[\\w-]*\\.cjs$/.test(f)).sort(); } catch { files = []; }
+    for (const f of files) {
+      let r = null;
+      try { r = require(path.join(ROOT, d, f)).check(payload, ROOT, POLICY); } catch { r = null; }
+      verdict(r, d + "/" + f);
+    }
+  }
+  // ACTION DOORS (act-doors.cjs, policy.act_doors): a judgment law's reminder on the agent's own call, once per session.
+  // A failure of the file itself lets the action through.
+  if ((POLICY.act_doors || []).length) {
+    let actMsg = null;
+    try { actMsg = require(path.join(HERE, "act-doors.cjs")).check(payload, ROOT, POLICY); } catch { actMsg = null; }
+    if (actMsg) deny(actMsg);
+  }
+  // SESSION LAUNCH (session-latch.cjs, skill session-launch): one live session per repo, one opened session alive at a time
+  // on the machine; the flag .allow-launch opens one more on the word of the person. A failure of the file lets the call through.
+  if (isCommandTool) {
+    let lr = null;
+    try { lr = require(path.join(HERE, "session-latch.cjs")).check(payload, ROOT, POLICY); } catch { lr = null; }
+    verdict(lr, "session-latch");
+  }
+  // READ BEFORE WRITE (02-59_read-first.cjs, policy.read_first) - LAST, so the more specific blocks above keep their message.
+  // A failure of the latch itself lets the action through: a broken guard must not block blindly.
+  let rfMsg = null;
+  try { rfMsg = require(path.join(HERE, "02-59_read-first.cjs")).readFirst(payload, ROOT, POLICY); } catch { rfMsg = null; }
+  if (rfMsg) deny(rfMsg);
+  process.exit(0);
+}
+main();
+`;
