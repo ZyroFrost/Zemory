@@ -6,6 +6,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, parse } from "node:path";
 import { SHELF } from "./harness-names.js";
+import { softwareFindings } from "./layout-software.js";
 import { listParts, listStructures, STORE_DIR, structureSlotNames, type Part } from "./store.js";
 
 export type LayoutKind = "drive" | "workspace" | "company";
@@ -30,7 +31,7 @@ export interface LayoutSlot {
 
 export interface LayoutFinding {
   level: "blocking" | "advice";
-  check: "loose-file" | "unknown-folder" | "repo-outside-workspace" | "unknown-value" | "program-stray" | "repo-under-company" | "assembled-external" | "study-unmatched";
+  check: "loose-file" | "unknown-folder" | "repo-outside-workspace" | "unknown-value" | "program-stray" | "program-name" | "repo-under-company" | "assembled-external" | "study-unmatched";
   path: string;
   fix: string;
 }
@@ -137,17 +138,6 @@ function reposUnder(dir: string, depth: number): string[] {
 }
 
 /**
- * The only parts a program folder may hold (Software_149): its installer, its installed copy, its own data. A part exists
- * only when it has something to hold, so a missing part is never a finding - only an item outside these parts is.
- */
-const PROGRAM_PARTS = ["Setup", "App", "Data"] as const;
-const isProgramPart = (name: string): boolean => (PROGRAM_PARTS as readonly string[]).includes(name);
-/** Groups whose children are packs, not programs: a driver or a font has no installed copy. */
-const PACK_GROUPS = /^(Drivers|Fonts)$/;
-/** Folders beside the groups that hold no program, so their children are not program folders: the tools' shared cache
- *  (Software_177_Cache, one folder per tool). */
-const NOT_PROGRAMS = /^Cache$/;
-/**
  * The one file a folder of the frame may hold to explain itself: a split folder names what lives where (Struc_Disk_Data,
  * law 3); a study subject with no learning material kept names its course (Personal_145).
  */
@@ -177,23 +167,6 @@ function unmatchedStudy(root: string): string[] {
   return out;
 }
 
-/**
- * The program folders of one `Software/<group>/`: a child that already has a program part, holds a file, or has no
- * sub-folder at all, is a program; any other child is a vendor level (`[<vendor>/]`) and its children are the programs.
- */
-function programsIn(groupDir: string): string[] {
-  const out: string[] = [];
-  for (const c of entries(groupDir).filter((x) => x.dir)) {
-    const p = join(groupDir, c.name);
-    const own = entries(p);
-    const subs = own.filter((x) => x.dir);
-    const isProgram = subs.length === 0 || own.some((x) => !x.dir) || subs.some((s) => isProgramPart(s.name));
-    if (isProgram) out.push(p);
-    // a vendor level's `_` folder (`_Setup\`) holds what the vendor's programs share (the block law): not a program
-    else out.push(...subs.filter((s) => !s.name.startsWith("_")).map((s) => join(p, s.name)));
-  }
-  return out;
-}
 
 /**
  * A tree rooted in a OneDrive folder (Struc_Disk_Data §Tree root): the client puts its own folders at that root - the
@@ -340,21 +313,7 @@ export function checkLayout(root: string, kind: LayoutKind = layoutKindOf(root) 
           }
         }
         if (e.name === "Software") {
-          for (const a of entries(abs).filter((x) => x.dir)) {
-            // `_<Vendor>\` beside the groups: a vendor's kit shared by its programs in several groups (Software_147, the block law)
-            if (a.name.startsWith("_")) continue;
-            if (!onSomeSlot(slots, [e.name, a.name])) {
-              add({ level: "blocking", check: "unknown-value", path: join(abs, a.name), fix: "Software/ holds the groups of Software_148 only" });
-              continue;
-            }
-            if (PACK_GROUPS.test(a.name) || NOT_PROGRAMS.test(a.name)) continue;
-            for (const prog of programsIn(join(abs, a.name))) {
-              const stray = entries(prog).filter((x) => (x.dir ? !isProgramPart(x.name) : x.name !== SPLIT_MARK)).map((x) => x.name);
-              if (stray.length) {
-                add({ level: "blocking", check: "program-stray", path: prog, fix: `a program folder holds only Setup/ (installer) · App/ (installed copy) · Data/ (its own data), each only when it has something to hold - move ${stray.join(", ")} into its part` });
-              }
-            }
-          }
+          for (const f of softwareFindings(abs, entries, (g) => onSomeSlot(slots, [e.name, g]), SPLIT_MARK)) add({ level: "blocking", ...f });
         }
         for (const p of reposUnder(abs, 4)) add({ level: "blocking", check: "repo-outside-workspace", path: p, fix: "repos live in Workspace/ only" });
       }

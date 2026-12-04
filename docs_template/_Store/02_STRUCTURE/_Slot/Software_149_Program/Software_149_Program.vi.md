@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Software_149_Program program — một phần mềm
@@ -116,3 +116,4 @@ phải đặt trần dung lượng, và đo chỗ trống của ổ trước m�
 
 `zemory conform --layout <gốc dữ liệu>` báo đỏ (`program-stray`) mọi thư mục phần mềm chứa thứ gì ngoài `Setup\`, `App\`, `Data\`
 và `_README.md`, kèm tên thứ nằm lạc. Thiếu một thư mục con không bao giờ bị báo. Không kiểm `Drivers\` và `Fonts\`.
+Nó cũng báo đỏ (`program-name`) thư mục hãng hay phần mềm có khoảng trắng trong tên (§Đặt tên: `PowerBI`, không phải `Power BI`).

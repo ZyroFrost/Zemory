@@ -1,7 +1,7 @@
 ---
 id: Slot_149
 name: program
-version: 9
+version: 10
 path: Software/<Nhóm>/[<Hãng>/]<Ứng dụng>/
 scope: layout
 ---
@@ -123,3 +123,4 @@ write.
 `zemory conform --layout <data root>` reds (`program-stray`) every program folder holding anything besides `Setup\`, `App\`,
 `Data\` and `_README.md`, naming the stray items. A missing sub-folder is never a finding. `Drivers\` and `Fonts\` are not
 checked.
+It also reds (`program-name`) a vendor or program folder whose name holds a space (§Naming: `PowerBI`, not `Power BI`).
