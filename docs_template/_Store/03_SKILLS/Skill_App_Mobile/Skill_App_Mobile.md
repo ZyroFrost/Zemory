@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Mobile
 name: app-mobile
-version: 1
+version: 2
 type: process
 checked: [Skill_App_Base, Skill_App_Screens, Skill_App_Release, Skill_App_ShellUse]
 description: Build a phone app of an app repo (Android first, iOS the same way) - choose between a thin native shell over the app's served pages and a bundled interface that works with no network, lay out its code (screens in pages, reused parts in components, state in hooks, device and server calls in service classes, native code in bridge / service / data / ui layers), sign in through the system browser with PKCE, keep data on the phone locked by the platform keystore with an offline queue, call only the pinned host, ask permissions at the moment of use, follow the phone screen rules, check the screens in a browser mock and on a real phone, and release one APK per chip with the version raised. Use when building, porting, checking or releasing a phone app, or touching its native project. Vietnamese triggers - "app mobile", "app điện thoại", "app android", "app ios", "apk", "capacitor", "đóng gói apk", "lên android".
@@ -9,7 +9,7 @@ description: Build a phone app of an app repo (Android first, iOS the same way) 
 
 # app-mobile — a phone app of an app repo
 
-> Carries out `Rule_Gate_101_SmallCodeNoRepeat` for phone code and `Rule_Gate_78_ScreenSizes` for its screens. The slot of the
+> Carries out `Rule_Gate_101_SmallCodeNoRepeat` for phone code; its screens follow skill `app-screens`. The slot of the
 > native project is `Frontend_176_Mobile`; a large interface is cut by feature in `Frontend_178_Features`. Sources weighed:
 > Google's Guide to app architecture, Bulletproof React's project structure, Capacitor's code abstraction patterns.
 
@@ -89,4 +89,3 @@ frontend/
 
 ## Implements · Thi hành luật
 - `Rule_Gate_101_SmallCodeNoRepeat` — phone code cut into small files, services as classes · mã điện thoại cắt nhỏ, service là class
-- `Rule_Gate_78_ScreenSizes` — the phone sizes every check measures · các cỡ điện thoại mọi bộ kiểm phải đo

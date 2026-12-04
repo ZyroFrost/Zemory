@@ -1,11 +1,11 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 
 # app-mobile — app điện thoại của một repo app
 
-> Thi hành `Rule_Gate_101_SmallCodeNoRepeat` cho mã điện thoại và `Rule_Gate_78_ScreenSizes` cho các màn của nó. Slot của dự án
+> Thi hành `Rule_Gate_101_SmallCodeNoRepeat` cho mã điện thoại; các màn theo skill `app-screens`. Slot của dự án
 > native là `Frontend_176_Mobile`; giao diện lớn cắt theo tính năng ở `Frontend_178_Features`. Nguồn đã cân: Guide to app
 > architecture của Google, project structure của Bulletproof React, code abstraction patterns của Capacitor.
 
@@ -83,4 +83,3 @@ frontend/
 
 ## Implements · Thi hành luật
 - `Rule_Gate_101_SmallCodeNoRepeat` — phone code cut into small files, services as classes · mã điện thoại cắt nhỏ, service là class
-- `Rule_Gate_78_ScreenSizes` — the phone sizes every check measures · các cỡ điện thoại mọi bộ kiểm phải đo
