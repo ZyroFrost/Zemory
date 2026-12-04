@@ -1,11 +1,11 @@
 ---
 id: Skill_Dev_Debug
 name: dev-debug
-version: 1
+version: 2
 type: process
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Keys_11_VerifyClaims, Skill_Harness_Audit, Rule_Keys_80_SharedChangeImpact]
 description: Find the root cause of a bug before changing any code - read the error whole, reproduce it, narrow it down against a case that works, test one hypothesis at a time, then fix the cause with a test that pins it. Use whenever something fails, throws, gives a wrong result or behaves differently from before, a test is red, or a fix did not hold. Vietnamese triggers - "debug", "tìm lỗi", "sửa lỗi", "bị lỗi", "báo lỗi", "không chạy", "chạy sai", "bug".
-from: _Store/03_SKILLS/Skill_Dev_Debug @v1 #b623c671c224
+from: _Store/03_SKILLS/Skill_Dev_Debug @v2 #c670ee8b8251
 ---
 
 # dev-debug — finding the cause before the fix
@@ -72,6 +72,14 @@ from: _Store/03_SKILLS/Skill_Dev_Debug @v1 #b623c671c224
 - ✓ Right: reproduce with last month; compare with this month, which works; check the value at each boundary — the API receives
   `2026-11-30T17:00Z` as the end date instead of the local end of day, so the cause is the date conversion in the client. Write
   a test for the last day of a month, fix the conversion, run the gate, check the other pages that use the same conversion.
+
+## Checking this skill
+
+- `evals/` holds the cases that prove the skill fires when it should and stays quiet when it should not: `fires_vi_export`
+  (a failing export, asked in Vietnamese, must call the skill) · `no_fire_email` (rewording an email must not).
+- Run them after changing this skill: `claude plugin eval .claude/skills/dev-debug --no-publish --runs 1
+  --output-dir <scratch folder>` — `--no-publish` keeps the report on the machine; each case is one paid agent run.
+- A request where the skill should have fired and did not ⇒ add it as a new case beside these.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — a fix pinned by a test seen red, then green (§5) · bản sửa ghim bằng test đã thấy đỏ rồi xanh

@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 
@@ -64,6 +64,14 @@ lang: vi
 - ✓ Đúng: tái hiện với tháng trước; so với tháng này, vốn chạy đúng; kiểm giá trị ở từng ranh giới — API nhận ngày cuối là
   `2026-11-30T17:00Z` thay vì cuối ngày theo giờ địa phương, nên nguyên nhân là phép đổi ngày ở client. Viết test cho ngày cuối
   tháng, sửa phép đổi, chạy cổng, kiểm các trang khác dùng cùng phép đổi.
+
+## Kiểm skill này
+
+- `evals/` chứa các ca chứng minh skill bật khi cần và im khi không cần: `fires_vi_export` (trang xuất file lỗi, hỏi bằng
+  tiếng Việt, phải gọi skill) · `no_fire_email` (sửa câu chữ email, không được gọi).
+- Chạy sau khi sửa skill: `claude plugin eval .claude/skills/dev-debug --no-publish --runs 1 --output-dir
+  <thư mục nháp>` — `--no-publish` giữ báo cáo trên máy; mỗi ca là một lượt agent tốn tiền.
+- Một yêu cầu lẽ ra skill phải bật mà không bật ⇒ thêm thành một ca mới cạnh các ca này.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — a fix pinned by a test seen red, then green (§5) · bản sửa ghim bằng test đã thấy đỏ rồi xanh
