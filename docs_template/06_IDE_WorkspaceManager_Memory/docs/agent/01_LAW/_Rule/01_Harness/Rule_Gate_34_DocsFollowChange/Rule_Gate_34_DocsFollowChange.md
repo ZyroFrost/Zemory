@@ -5,7 +5,7 @@ name: docs-follow-change
 version: 8
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange @v8 #8dcb279ab36f
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange @v8 #192af97a45a8
 ---
 # Rule_Gate_34_DocsFollowChange — Docs change in the same change as the thing they describe
 

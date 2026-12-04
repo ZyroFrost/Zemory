@@ -3,7 +3,7 @@
   "partial": true,
   "prompt": {
     "kind": "Rule_34",
-    "re": "\\b(docs|changelog|05_CHANGES|04_TODO|\\.md|reindex|ghi so|note lai|cap nhap (docs|note|todo)|ghi lai|planning)\\b",
+    "re": "\\b(docs|changelog|05_CHANGES|04_TODO|\\.md|reindex|ghi so|note lai|cap nhap (docs|note|todo)|ghi lai|planning)\\b|cập\\s+nhật\\s+(tài\\s+liệu|docs?)",
     "text": "[zemory] Rule_Gate_34_DocsFollowChange: change a thing ⇒ change every document that describes it in the same change (structure · plan · changelog · in-product help); the .md file is the source, the search index is derived — reindex after."
   },
   "block": [
@@ -14,6 +14,10 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "mở từng phiên rồi giao việc tụi nó đi, rồi m kiểm lại, kiu tụi nó docs phiên rồi mới tắt phiên"
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "cập nhật tài liệu sau khi đổi code"
     }
   ],
   "pass": [
