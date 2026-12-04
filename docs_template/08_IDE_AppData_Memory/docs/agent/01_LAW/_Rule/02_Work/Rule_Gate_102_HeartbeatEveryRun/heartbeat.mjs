@@ -4,7 +4,7 @@
 //   run:   node heartbeat.mjs --every <s> --stall <s> --label <name> --basis "<what the beat was measured from>" [--kill-on-stall] -- <command...>
 //          runs the command, passes its output through, and writes to <state>/heartbeat/<label>.beat one line per beat:
 //          START · HEARTBEAT (alive, elapsed, cpu, quiet, last line) · STALL ALARM (no output and no cpu for --stall s) · DONE exit=<n>.
-//   watch: node heartbeat.mjs --watch <label>      (started by the agent with the Monitor tool, right after the run)
+//   watch: node heartbeat.mjs --watch <label> [--new]   (the Monitor tool, right after the run; --new when armed again: no replay)
 //          prints every line of the beat file as it comes - each one a notice in the session - and ends on DONE; a beat file
 //          that stops moving for three beats means the run itself died: it says so and ends with code 1.
 // <state> is the repo's docs/.harness-state (found upward from the working folder), else the system temp folder.
@@ -69,7 +69,9 @@ if (has('--watch')) {
   if (!label) die('--watch needs the label of the run');
   const beat = path.join(dir, label + '.beat');
   fs.writeFileSync(path.join(dir, label + '.watched'), new Date().toISOString());
+  // --new: a watch armed again starts at the end of the beat file (no replay of the beats already seen)
   let at = 0, every = 120, lastMove = Date.now();
+  if (has('--new')) { try { const t = fs.readFileSync(beat, 'utf8'); at = t.length; const m = t.match(/^START .* every=(\d+)/m); if (m) every = Number(m[1]); const done = t.match(/^DONE .*$/m); if (done) { console.log(done[0]); process.exit(0); } } catch { /* not written yet */ } }
   const tick = () => {
     let text = '';
     try { text = fs.readFileSync(beat, 'utf8'); } catch { /* not written yet */ }
@@ -96,7 +98,7 @@ if (has('--watch')) {
   if (String(basis).trim().length < 8) die('--basis "<what every and stall were measured from>" is required');
   if (!cmd.length) die('the command goes after --');
   const beat = path.join(dir, label + '.beat');
-  try { fs.unlinkSync(path.join(dir, label + '.watched')); } catch { /* first run */ }
+  fs.writeFileSync(path.join(dir, label + '.watched'), '');   // emptied, never deleted: an empty marker = not watched yet
   const write = line => { fs.appendFileSync(beat, line + '\n'); };
   fs.writeFileSync(beat, '');
   const t0 = Date.now();
@@ -108,7 +110,8 @@ if (has('--watch')) {
   child.stderr.on('data', take(process.stderr));
   const timer = setInterval(() => {
     const now = Date.now(), c = treeCpu(child.pid);
-    if (c != null && c > cpu + 0.5) { cpu = c; cpuAt = now; }
+    // progress = the tree's CPU moved since the last beat, either way: a step that ends and the next that starts drops the sum
+    if (c != null && Math.abs(c - cpu) > 0.5) { cpu = c; cpuAt = now; }
     const quiet = (now - Math.max(lastOut, cpuAt)) / 1000;
     const head = `${label} ${fmt((now - t0) / 1000)} cpu=${c == null ? '?' : c.toFixed(1) + 's'} quiet=${fmt(quiet)} last="${lastLine}"`;
     if (quiet >= stall) {

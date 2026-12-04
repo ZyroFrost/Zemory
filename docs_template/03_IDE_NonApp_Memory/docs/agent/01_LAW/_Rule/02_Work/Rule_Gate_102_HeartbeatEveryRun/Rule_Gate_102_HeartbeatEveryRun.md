@@ -1,7 +1,7 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 2
+version: 3
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
@@ -27,7 +27,8 @@ progress past a threshold: an alarm the agent acts on at once). A hang is never 
    `docs/.harness-state/heartbeat/<name>.beat`: `START` · `HEARTBEAT` (elapsed, CPU of the process tree, quiet time, last line)
    · `STALL ALARM` · `DONE exit=<n>`.
 3. Right after it, arm the watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. Every beat becomes a notice in the
-   session; it ends on `DONE`, and a beat file that stops moving says the run itself died. A watch that expires is armed again.
+   session; it ends on `DONE`, and a beat file that stops moving says the run itself died. A watch that expires is armed again with `--new` (no replay of the beats already seen). Progress is CPU that moved since the last
+   beat, up or down (a step that ends drops the sum), or a new output line.
 4. A `STALL ALARM` or a dead run ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for them to notice.
 5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
    stops moving.

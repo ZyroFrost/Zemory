@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -21,7 +21,8 @@ báo động, agent xử lý ngay). Treo không bao giờ được phát hiện 
    `docs/.harness-state/heartbeat/<tên>.beat`: `START` · `HEARTBEAT` (đã chạy bao lâu, CPU của cây tiến trình, thời gian im, dòng
    log cuối) · `STALL ALARM` · `DONE exit=<n>`.
 3. Ngay sau đó mở theo dõi bằng công cụ Monitor: `node …/heartbeat.mjs --watch <tên>`. Mỗi nhịp thành một thông báo trong phiên;
-   theo dõi kết thúc ở `DONE`, còn file nhịp đứng im nghĩa là chính việc chạy đã chết. Theo dõi hết hạn thì mở lại.
+   theo dõi kết thúc ở `DONE`, còn file nhịp đứng im nghĩa là chính việc chạy đã chết. Theo dõi hết hạn thì mở lại với `--new` (không in lại nhịp đã thấy). Tiến triển là CPU đổi so với
+   nhịp trước, tăng hay giảm (một bước xong làm tổng giảm), hoặc có dòng log mới.
 4. Có `STALL ALARM` hay việc chạy đã chết ⇒ báo người dùng ngay, dừng việc chạy, tìm nguyên nhân, sửa, chạy lại. Không bao giờ đợi
    người dùng phát hiện.
 5. Bản thân lệnh cũng phải có hạn giờ cho mọi lần chờ bên ngoài (giao thức trình duyệt, HTTP, SSH, cơ sở dữ liệu) và tự thoát,

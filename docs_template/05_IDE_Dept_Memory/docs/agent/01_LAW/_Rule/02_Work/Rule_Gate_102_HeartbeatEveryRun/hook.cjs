@@ -135,7 +135,8 @@ function check(payload, root, policy) {
     if (sid) {
       const dir = path.dirname(file), all = readJson(file), mine = Array.isArray(all[sid]) ? all[sid] : [];
       const ended = (p) => { try { return /^DONE /m.test(fs.readFileSync(path.join(dir, p.label + ".beat"), "utf8")); } catch { return Date.now() - p.at > 120000; } };   // no beat file 2 min on: it never started
-      const open = mine.filter((p) => !fs.existsSync(path.join(dir, p.label + ".watched")) && !ended(p));
+      const watched = (l) => { try { return fs.statSync(path.join(dir, l + ".watched")).size > 0; } catch { return false; } };   // empty = not yet
+      const open = mine.filter((p) => !watched(p.label) && !ended(p));
       if (open.length !== mine.length) { all[sid] = open; try { fs.writeFileSync(file, JSON.stringify(all)); } catch { /* fail-open */ } }
       const arming = /heartbeat[.]mjs.*--watch/.test(String(ti.command || ""));
       if (open.length && !arming && remindOnce(payload, root, policy, "02-102:" + open[0].label))
