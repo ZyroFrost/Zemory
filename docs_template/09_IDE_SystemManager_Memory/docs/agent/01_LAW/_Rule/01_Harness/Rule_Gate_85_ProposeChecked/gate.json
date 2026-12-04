@@ -9,7 +9,7 @@
   },
   "prompt": {
     "kind": "Rule_85",
-    "re": "\\b(them|de xuat|tao|bo sung|lap)\\b.{0,24}\\b(luat|dieu|hien phap|skill|slot)\\b|\\b(new|add|propose)\\b.{0,16}\\b(rule|skill|slot|article)\\b",
+    "re": "\\b(them|de xuat|tao|bo sung|lap)\\b.{0,24}\\b(luat|dieu|hien phap|skill|slot)\\b|\\b(new|add|propose)\\b.{0,16}\\b(rule|skill|slot|article)\\b|viết\\s+(một\\s+|1\\s+)?luật|thêm\\s+(một\\s+|1\\s+)?luật",
     "text": "[zemory] Rule_Gate_85_ProposeChecked: before proposing a new law / article / slot / skill - search the store; the same thing there => add nothing; it fits an existing part => amend that part; only otherwise a new part, naming the parts weighed (checked:) and why they do not fit."
   },
   "block": [
@@ -127,6 +127,10 @@
         "flags_dir": "docs/hooks",
         "flags": {}
       }
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "viết một luật cho việc này"
     }
   ],
   "pass": [
