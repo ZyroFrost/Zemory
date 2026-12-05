@@ -27,12 +27,10 @@
     // `watch`: công tắc theo dõi (user 2026-09-10: "thêm nút toggle bật tắt cho toàn bộ tính năng dò này") — tắt ⇒ hàng
     // Off, ra khỏi Health, chip/badge im, daemon bỏ sweep; CLI gõ tay vẫn chạy. Mẫu chung cho hàng kiểm có công tắc.
     {k:'paths',grp:'f.grpHarness',n:'f.paths',kind:'check',feat:'paths',to:'__std',watch:{ep:'/set-paths-watch',key:'pathsWatch'},doc:'f.doc.paths'},
-    // 2026-09-12 (user: *"thêm chức năng dọn tiến trình thừa đi"*). Rác dạng TIẾN TRÌNH không nằm
-    // trong `git status`, không chiếm chỗ thấy được — người dùng chỉ phát hiện khi mở Task Manager
-    // thấy đầy tiến trình lạ (đo hôm đó: 75 tiến trình Edge headless sống từ sáng). Vòng dọn nền 6
-    // giờ đã có, nhưng thứ không ai NHÌN THẤY thì không ai biết nó có chạy hay không ⇒ cho nó một
-    // hàng: số đếm + nút dọn ngay. Hàng CHỈ ĐẾM, đóng là do cú bấm (hoặc vòng nền).
-    {k:'procs',grp:'f.grpSync',n:'f.procs',kind:'check',feat:'procs',act:'sweep',doc:'f.doc.procs'}
+    // Leftover processes (the person 2026-09-12): the row only counts; the button or the 6 h sweep closes them.
+    {k:'procs',grp:'f.grpSync',n:'f.procs',kind:'check',feat:'procs',act:'sweep',doc:'f.doc.procs'},
+    // Background runs (Rule_Gate_102 v9): what the daemon watches now; a stalled run colours the row.
+    {k:'runs',grp:'f.grpSync',n:'f.runs',kind:'check',feat:'runs',doc:'f.doc.runs'}
   ];
   /** Từ trên badge — MỘT bộ từ vựng: công tắc/tự động ⇒ On/Off · còn lại ⇒ Healthy/Warning/Off (pillTxt của core). */
   function badgeWord(state,f){

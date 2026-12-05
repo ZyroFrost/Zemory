@@ -349,11 +349,8 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
     }
     // TIẾN TRÌNH THỪA — hàng chính thức từ 2026-09-12 (user: *"thêm chức năng dọn tiến trình thừa đi"*).
     //
-    // Vì sao xứng một hàng riêng chứ không để im trong vòng dọn 6 giờ: rác dạng TIẾN TRÌNH không
-    // nằm trong `git status`, không chiếm chỗ thấy được, và người dùng chỉ phát hiện khi mở Task
-    // Manager thấy đầy tiến trình lạ (đo 2026-09-12: **75** tiến trình Edge headless sống từ sáng).
-    // Thứ không ai NHÌN THẤY thì không ai dọn — cho nó một hàng là biến nó thành thấy được.
-    //
+    // Process junk is not in `git status` and takes no visible space (measured 2026-09-12: 75 headless Edge processes alive
+    // since the morning). What nobody SEES nobody cleans: a row makes it visible.
     // Hàng này CHỈ ĐẾM (`dryRun`), không bao giờ tự đóng cái gì: đóng là việc của vòng dọn nền hoặc
     // của cú bấm *Dọn ngay*. Một hàng kiểm mà tự ý giết tiến trình là cổng vượt quyền.
     case "procs": {
@@ -370,12 +367,12 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
             : tr("không có tiến trình thừa", "no leftover processes"),
       };
     }
+    // Background runs (Rule_Gate_102 v9): the runs the daemon watches, judged now; a stalled one colours the row.
+    case "runs": { const r = (await import("./jobs/run-watch.js")).runsCheck(); return { feature, ok: true, state: r.state, detail: r.detail }; }
     case "validate": {
       const rep = validate(ctx);
       const warns = rep.issues.filter((i) => i.level !== "info").length;
-      // Colour from the REAL result: green only when it passes, amber for
-      // warnings, red on failure. Previously hardcoded "on" → always green even
-      // with issues underneath.
+      // Colour from the REAL result (green passes, amber warns, red fails); a hardcoded "on" once hid issues.
       return {
         feature,
         ok: rep.ok,

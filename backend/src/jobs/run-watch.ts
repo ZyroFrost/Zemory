@@ -8,6 +8,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { tr } from "../i18n/index.js";
+import { toast } from "../platform/toast.js";
 
 export type RunState = "running" | "stalled" | "dead" | "failed" | "done";
 
@@ -47,8 +49,41 @@ const NEWS: Partial<Record<RunState, string>> = {
   failed: "FAILED",
 };
 
+/** No live session claims within this time (a live hook polls every 5 s) = nobody is open on that repo: toast the person. */
+export const TOAST_AFTER_MS = 90_000;
+
+/**
+ * News no session took (v9, the person 06/12: a dead run with no session open must still reach someone). Each event leaves a
+ * note in <registry>/../toast; a note whose event is gone was claimed and is dropped, one still unclaimed after TOAST_AFTER_MS
+ * becomes one toast. The event itself stays for the next session.
+ */
+export function toastUnclaimed(reg = registryDir(), now = Date.now(), notify = toast): string[] {
+  const dir = join(dirname(reg), "toast"), shown: string[] = [];
+  let names: string[] = [];
+  try {
+    names = readdirSync(dir).filter((n) => n.endsWith(".json"));
+  } catch {
+    return shown;
+  }
+  for (const name of names) {
+    const note = join(dir, name);
+    try {
+      const { event, label, state, at } = JSON.parse(readFileSync(note, "utf8")) as { event: string; label: string; state: string; at: number };
+      if (!existsSync(event)) unlinkSync(note); // a live session took it
+      else if (now - at >= TOAST_AFTER_MS) {
+        notify(`zemory: run ${label} ${state.toUpperCase()}`, `${dirname(dirname(dirname(dirname(dirname(event)))))} - no Claude Code session is open on it; the next one will be told.`);
+        unlinkSync(note);
+        shown.push(`${label}:${state}`);
+      }
+    } catch {
+      /* one bad note does not stop the others */
+    }
+  }
+  return shown;
+}
+
 /** One pass over the registry. Returns the events written (for the tests and the log). */
-export function runWatchTick(reg = registryDir(), now = Date.now(), isAlive = alive): string[] {
+export function runWatchTick(reg = registryDir(), now = Date.now(), isAlive = alive, notify = toast): string[] {
   const told: string[] = [];
   let names: string[] = [];
   try {
@@ -75,7 +110,11 @@ export function runWatchTick(reg = registryDir(), now = Date.now(), isAlive = al
         mkdirSync(events, { recursive: true });
         const text = `[zemory-watch] run \`${label}\` ${news} - last beat: ${line.slice(0, 200)}\n` +
           `Check it now: read ${beat.replace(/\\/g, "/")}, find why, fix, start it again through the wrapper (Rule_Gate_102_HeartbeatEveryRun).`;
-        writeFileSync(join(events, `${label}-${now}.json`), JSON.stringify({ label, state, text, at: new Date(now).toISOString() }));
+        const event = join(events, `${label}-${now}.json`);
+        writeFileSync(event, JSON.stringify({ label, state, text, at: new Date(now).toISOString() }));
+        const notes = join(dirname(reg), "toast");
+        mkdirSync(notes, { recursive: true });
+        writeFileSync(join(notes, `${label}-${now}.json`), JSON.stringify({ event, label, state, at: now }));
         if (state === "dead") writeFileSync(join(dir, `${label}.told`), String(Math.round(mtime))); // the session-start notice skips it
         told.push(`${label}:${state}`);
       }
@@ -84,7 +123,41 @@ export function runWatchTick(reg = registryDir(), now = Date.now(), isAlive = al
       /* one unreadable entry does not stop the others */
     }
   }
+  toastUnclaimed(reg, now, notify);
   return told;
+}
+
+/**
+ * The System screen's row "Background runs": every run the daemon still watches, judged now. A stalled one colours the row;
+ * a run that ended is told once (session or toast) and leaves the registry, so it is not listed here.
+ */
+export function runsCheck(reg = registryDir(), now = Date.now(), isAlive = alive): { state: "on" | "warn"; detail: string; runs: { label: string; repo: string; state: RunState; line: string }[] } {
+  const runs: { label: string; repo: string; state: RunState; line: string }[] = [];
+  let names: string[] = [];
+  try {
+    names = readdirSync(reg).filter((n) => n.endsWith(".json"));
+  } catch {
+    /* no registry yet: nothing runs */
+  }
+  for (const name of names) {
+    try {
+      const { beat, label, cwd } = JSON.parse(readFileSync(join(reg, name), "utf8")) as { beat: string; label: string; cwd?: string };
+      if (!existsSync(beat)) continue;
+      const { state, line } = judgeBeat(readFileSync(beat, "utf8"), statSync(beat).mtimeMs, now, isAlive);
+      runs.push({ label, repo: (cwd ?? dirname(beat)).replace(/\\/g, "/").split("/").filter(Boolean).at(-1) ?? "", state, line: line.slice(0, 160) });
+    } catch {
+      /* one bad entry does not hide the others */
+    }
+  }
+  const bad = runs.filter((r) => r.state !== "running");
+  const list = (rs: typeof runs) => rs.map((r) => `${r.label} (${r.repo})`).join(", ");
+  return {
+    state: bad.length ? "warn" : "on",
+    detail: !runs.length ? tr("không có việc nào đang chạy", "nothing is running")
+      : bad.length ? tr(`${bad.length} treo: ${list(bad)}`, `${bad.length} stalled: ${list(bad)}`)
+      : tr(`${runs.length} đang chạy: ${list(runs)}`, `${runs.length} running: ${list(runs)}`),
+    runs,
+  };
 }
 
 /** The hook's side: claim one event of this repo (an exclusive create = only one session gets it). The wake text, or "". */
