@@ -58,7 +58,8 @@ function consumeFlag(name, subject) {
   const mark = crypto.createHash("sha1").update(String(subject || name)).digest("hex").slice(0, 16);
   let prev = "";
   try { prev = fs.readFileSync(p, "utf8"); } catch {}
-  let m = /ZEMORY-USED ([0-9a-f]+) ([0-9]+)/.exec(prev);
+  if (/^scope:/m.test(prev)) return false; // a scoped flag (Rule_Gate_44, 05/12) opens only the writes under its folder (denyOutside)
+  let m =/ZEMORY-USED ([0-9a-f]+) ([0-9]+)/.exec(prev);
   // A stamped flag created again (`touch` keeps the old text, only the mtime moves) is a NEW approval, not a leftover:
   // revoking it sent people round in circles - they had made the flag, the guard still said none (2026-10-17).
   if (m) {
@@ -384,10 +385,32 @@ function layoutDeny(target) {
   if (msg) deny(msg);
 }
 
-function denyOutside(what, subject) {
-  if (consumeFlag("outside", subject)) return;
+// 05/12 (the person): a cross-repo job they gave is asked about ONCE, not per step. A flag .allow-outside whose text holds a line
+// `scope: <folder>` opens every write under that folder while it is used at least once an hour (each use renews it); a target
+// outside it, or a branch with no path (another machine, SQL), still blocks - a scoped flag is never spent as a one-use flag.
+const SCOPE_IDLE_MS = 60 * 60 * 1000;
+const normPath = (p) => { const s = path.resolve(String(p).replace(/^["']|["']$/g, "")).replace(/\\/g, "/").replace(/\/+$/, ""); return process.platform === "win32" ? s.toLowerCase() : s; };
+function scopeOf() {
+  const file = (POLICY.flags || {}).outside;
+  if (!file) return null;
+  const p = path.join(ROOT, POLICY.flags_dir, file);
+  let text = "", mtime = 0;
+  try { text = fs.readFileSync(p, "utf8"); mtime = fs.statSync(p).mtimeMs; } catch { return null; }
+  const m = /^scope:\s*(.+?)\s*$/m.exec(text);
+  if (!m) return null;
+  if (Date.now() - mtime > SCOPE_IDLE_MS) { try { fs.unlinkSync(p); } catch {} return null; }
+  return { p, dir: normPath(m[1]) };
+}
+function denyOutside(what, subject, target) {
+  const scope = scopeOf();
+  if (scope) {
+    const t = target ? normPath(target) : "";
+    if (t && (t === scope.dir || t.startsWith(scope.dir + "/"))) { try { fs.utimesSync(scope.p, new Date(), new Date()); } catch {} return; }
+  } else if (consumeFlag("outside", subject)) return;
   deny("BLOCKED (guard layer 1): " + what + " - " +
-    (POLICY.outside_reason || "work stays inside the project folder (Rule_Gate_44_RepoScope)") + flagTip("outside"));
+    (POLICY.outside_reason || "work stays inside the project folder (Rule_Gate_44_RepoScope)") + flagTip("outside") +
+    (scope ? "\n(The flag there is scoped to " + scope.dir + " and does not cover this.)" : "\nA cross-repo job the user gave: one " +
+      "flag for the whole job - write the line `scope: <that repo's folder>` into it."));
 }
 
 // Split a segment into words the way a shell would for quoting (quotes removed, spaces inside them kept),
@@ -1060,7 +1083,7 @@ function checkBash(cmd) {
   // token (strict) is judged as written
   const outsideHit = (tok, how, strict) => {
     const t = strict ? tok : inFolder(tok, CUR_BASE, EXPAND);
-    if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " `" + String(tok) + "` - that is OUTSIDE the project", bare); }
+    if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " `" + String(tok) + "` - that is OUTSIDE the project", bare, t); }
   };
   for (const seg of splitSegments(bare)) {
     CUR_BASE = FOLDERS.get(seg) || process.cwd();
@@ -1408,7 +1431,7 @@ function main() {
       }
     }
     // OUTSIDE THE PROJECT 1 through the file tools - fingerprint = the path.
-    if (p && isOutside(p, false)) { layoutDeny(p); denyOutside("writing `" + p + "` - that is OUTSIDE the project", p); }
+    if (p && isOutside(p, false)) { layoutDeny(p); denyOutside("writing `" + p + "` - that is OUTSIDE the project", p, p); }
     // OVERWRITING = losing the old content, as good as a delete. `Write` replaces the WHOLE file; `Edit`
     // does not (it edits a region), so ONLY `Write` is asked about.
     //
@@ -1536,7 +1559,7 @@ function outsideByTool(bare, folders, expand) {
       const sub = (args[i] || "").toLowerCase();
       const target = dir ? inFolder(dir, base, expand) : here;
       if (sub && !gitReads(sub, args.slice(i + 1)) && target && isOutside(target, false)) {
-        denyOutside("`git " + sub + "` run in `" + (dir || base) + "` - that repo is OUTSIDE the project", bare);
+        denyOutside("`git " + sub + "` run in `" + (dir || base) + "` - that repo is OUTSIDE the project", bare, target);
       }
     }
     if (/^(npm|pnpm|yarn|pip|pip3|uv|poetry|bun|composer|dotnet|cargo)$/.test(word)) {

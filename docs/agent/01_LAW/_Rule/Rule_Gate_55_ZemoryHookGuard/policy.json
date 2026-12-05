@@ -782,6 +782,8 @@
     "outside": ".allow-outside",
     "translation": ".allow-translation",
     "todo": ".allow-todo",
+    "one_home": ".allow-one-home",
+    "log_delete": ".allow-log-delete",
     "mail": ".allow-mail",
     "agent": ".allow-agent",
     "launch": ".allow-launch",
