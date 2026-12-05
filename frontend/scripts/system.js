@@ -115,10 +115,10 @@
     setHealthChip(okN,warnN,tot,warnNames); // pill trong màn + chip ở chân rail = CÙNG một roll-up
     renderSysDetail();
   }
-  /** Một dòng kết quả probe cho feature có `probe` (vector/rerank). Rỗng khi chưa bấm. */
+  /** The result line of a real check: a `probe` row (vector) or any `check` row (its detail, e.g. which runs). */
   function probeLine(f){
-    if(!f.probe)return '';
-    var c=(Z.checks||{})[f.probe];
+    var key=f.probe||(f.kind==='check'&&f.feat);if(!key)return '';
+    var c=(Z.checks||{})[key];
     if(!c)return '<div class="muted" style="font-size:11.5px;margin-bottom:12px">'+t('sys.probeHint')+'</div>';
     return '<div style="font-size:11.5px;margin-bottom:12px;display:flex;gap:8px;align-items:center">'
       +'<span class="pill '+pillFor(c.state)+'">'+stdEsc(pillTxt(c.state))+'</span>'
