@@ -4,7 +4,7 @@
 // SELF_TEST holds a good page and a faulty page: the good one passes every rule, the faulty one fails each, which proves
 // the check can go red. The rules read only the DOM and the markup contract of the skill (§9), so they hold for any framework.
 //
-//   import {RULES, SELF_TEST} from '../scripts/report_layout_check.mjs';
+//   import {RULES, SELF_TEST, FX_MEDIA} from '../scripts/report_layout_check.mjs';  // emulate FX_MEDIA first (CDP Emulation.setEmulatedMedia)
 //   for (const r of RULES) { const v = await evaluate(r.check); if (v !== true) fail(r.id + ': ' + v); }
 //   node scripts/report_layout_check.mjs --list      prints the rules
 //
@@ -27,7 +27,7 @@ const H = `
   const sat = c => { const [r, g, b] = rgb(c); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; };
   const paint = m => { const st = getComputedStyle(m); return st.backgroundImage !== 'none' ? st.backgroundImage : m instanceof SVGElement ? st.fill : st.backgroundColor; };
   const name = v => txt(v.querySelector('[data-rp-title]') || v).slice(0, 30);
-  const tabs = () => [...document.querySelectorAll('[role=tab], .board-tabs .nav-link')].filter(e => e.getClientRects().length);
+  const tabs = () => [...document.querySelectorAll('[role=tab], .board-tabs .nav-link')].filter(e => e.getClientRects().length); const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'the test browser reports prefers-reduced-motion: reduce (Edge headless does) - emulate FX_MEDIA (Emulation.setEmulatedMedia, prefers-reduced-motion: no-preference) before the rules, or the fx rules judge nothing' : null;
   // (v16) a page of one matrix: its only data visual is a table (a P&L of 71 columns, as the report's own page)
   const lone = () => { const d = vis().filter(v => v.dataset.rpVisual !== 'cards' && !v.parentElement.closest('[data-rp-visual]')); return d.length === 1 && d[0].dataset.rpVisual === 'table' ? d[0] : null; };
   // (v29) a text the app keeps on screen (a label hidden to keep the others apart is not drawn), and its drawn shape - a slanted
@@ -51,7 +51,7 @@ const H = `
     return true;
   };
 `;
-const rule = (id, text, body) => ({id, rule: text, check: `(() => {${H}${body}})()`});
+const rule = (id, text, body) => ({id, rule: text, check: `(() => {${H}${body}})()`}); export const FX_MEDIA = [{name: 'prefers-reduced-motion', value: 'no-preference'}]; // (v56, Dashboard 05/12)
 
 // The words that name a comparison period or a base, in the app's two languages.
 const PERIOD = String.raw`(MoM|WoW|QoQ|YoY|DoD|LMTD|LM|LY|LW|pp|vs\.?|of|so với|của|trên|tháng trước|tuần trước|kỳ trước|năm trước|chỉ tiêu|target|mục tiêu)`;
@@ -91,7 +91,7 @@ export const RULES = [
   // own visual - a page-wide reveal does not count. Named per visual. Read with motion on; a page without the frame's effects
   // (no rp-fx keyframes loaded) is not this rule's to judge. Lifted from Dashboard 93a38b5.
   rule('fx-charts', 'every chart mark enters with the template effect (bars grow, a line draws, a donut sweeps) - named per visual', `
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('fx-off')) return true;
+    if (document.documentElement.classList.contains('fx-off')) return true; if (still()) return still();
     const loaded = [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.type === 7 && /^rp-fx-/.test(r.name)); } catch { return false; } });
     // (v52, Dashboard 4/12: a mock built on a frame pinned below 1.53.0 passed for want of the effects) a report page that draws
     // marks without the frame's effects loaded is red - the build carries a frame too old, never a pass
@@ -114,7 +114,7 @@ export const RULES = [
   // after the other, rp-fx-row) - named per table. A page drawing tables without the frame's effects loaded is red: its build
   // carries a frame too old. Lifted from Dashboard's fx-tables.
   rule('fx-tables', 'every report table brings its rows in with the template entry effect (rows fading in one after the other) - named per table', `
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('fx-off')) return true;
+    if (document.documentElement.classList.contains('fx-off')) return true; if (still()) return still();
     const tables = [...document.querySelectorAll('[data-rp-visual] table')].filter(t => drawn(t) && t.tBodies.length && [...t.tBodies[0].rows].some(drawn));
     if (!tables.length) return true;
     const loaded = [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.type === 7 && /^rp-fx-/.test(r.name)); } catch { return false; } });
@@ -130,7 +130,7 @@ export const RULES = [
   // frame sets them) and a figure that counts up when it shows (data-fx="count" on its number, the report kit's useCountUp); a
   // boxed panel the pointer light. Named per card or panel.
   rule('fx-cards', 'every figure card has sheen, tilt and a count-up figure, every panel its sheen - named per card', `
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('fx-off')) return true;
+    if (document.documentElement.classList.contains('fx-off')) return true; if (still()) return still();
     if (!document.querySelector('.card.sheen')) return true;   // the frame's effects are not on this page (a bare page, a test)
     const out = [];
     const shown = e => e.getClientRects().length > 0;

@@ -1,5 +1,5 @@
 ---
-version: 55
+version: 56
 lang: vi
 ---
 
@@ -297,8 +297,10 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   thiếu; áp cho mọi repo trong hệ): [fx-charts] mọi mark của chart đang hiện phải vào bằng hiệu ứng của template. Khung lo phần
   này qua effects.css (khung 1.53.0) cho mọi mark mà bộ report vẽ: cột mọc lên, đường tự vẽ, chấm hiện dần, donut quét vòng.
   [fx-cards] mọi thẻ số có sheen và tilt của khung, và số đếm lên khi hiện ra (`data-fx="count"` trên con số, bộ đếm của kit);
-  mọi panel có khung có sheen. Cả hai luật đứng ngoài khi người dùng giảm chuyển động hoặc tắt hiệu ứng, và trên trang không
-  nạp hiệu ứng của khung.
+  mọi panel có khung có sheen. Cả hai luật đứng ngoài khi tắt hiệu ứng (`fx-off`) và trên trang không nạp hiệu ứng của khung.
+  (v56, Dashboard 05/12) Trình duyệt kiểm báo giảm chuyển động (Edge headless báo vậy) thì cả ba luật fx đỏ, vì chúng không
+  kiểm được gì: bài kiểm trình duyệt giả lập `FX_MEDIA` (`Emulation.setEmulatedMedia`, `prefers-reduced-motion: no-preference`)
+  trước khi chạy các luật.
 - **v53, mọi repo trong hệ** - bốn lỗi gặp trên một bảng, nay là cổng kiểm chung:
   - [rp-title-legend-apart] tiêu đề chart và chú giải không bao giờ chạm nhau, dù 1 pixel: cùng một dòng thì mục chú giải đầu
     cách chữ cuối của tiêu đề từ 8 px trở lên (đo trên chữ, sau khi font web đã tải); sắp chạm thì chú giải xuống dòng riêng,
