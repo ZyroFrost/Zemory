@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 
@@ -161,7 +161,7 @@ Vá bằng cột dẫn xuất (`QuarterLabel = "Q" & Quarter`), **không sửa c
 - 🔴 **"Port được" ≠ "đúng số".** Một measure chạy ra số vẫn có thể sai; **độ khớp số là cổng riêng**.
 - 🔴 **Ô không đối chiếu được (vì DW thiếu nguồn) KHÔNG tính là lệch** — xếp riêng thành nhóm *"chưa
   đối chiếu được"* kèm lý do. Gộp nó vào nhóm lệch là làm hỏng chính con số cần báo.
-- 🔴 **QUÉT FULL mọi kỳ × mọi đơn vị × mọi dòng** (`Rule_Keys_11_VerifyClaims` bước 7), chia lô mà quét — đừng chọn
+- 🔴 **QUÉT FULL mọi kỳ × mọi đơn vị × mọi dòng** (`Rule_Gate_11_VerifyClaims` bước 7), chia lô mà quét — đừng chọn
   mẫu. API dò dữ liệu **cắt ở `query_row_cap` dòng mà không báo** (`Skill_Task_Pull`), nên không chia lô là ra số
   thiếu trong im lặng.
 

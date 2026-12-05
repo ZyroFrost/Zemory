@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran

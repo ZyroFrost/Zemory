@@ -27,7 +27,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 
 ## 3. Module trong bộ
 
-- Luật chung: 41 (Gate 29 · Keys 12 · Core 0).
+- Luật chung: 41 (Gate 32 · Keys 9 · Core 0).
 - Khung hiến pháp (8): `01_Scope/Cons_Gate_09_Purpose` · `02_Data/Cons_Gate_10_ReadOnlySources` · `02_Data/Cons_Gate_11_WriteBoundary` · `02_Data/Cons_Gate_12_SourceOfTruth` · `03_System/Cons_Gate_13_Architecture` · `04_Security/Cons_Gate_14_Access` · `02_Data/Cons_Gate_15_DataLifecycle` · `03_System/Cons_Gate_16_Dependencies`. Mỗi khung có `Cons.md` mẫu: viết lại cho sản phẩm của dự án, hoặc ghi `status: n/a` kèm lý do.
 - Structure: `Struc_Repo_NonApp` · hệ: `_Host/GUI`.
 - Skill (18): `doc-read-office` · `doc-write-docx` · `doc-write-style` · `frame-own` · `harness-audit` · `harness-conform` · `harness-grill` · `harness-plan-trim` · `harness-reconcile` · `harness-repo-move` · `harness-session-close` · `harness-session-open` · `harness-structure` · `harness-sync-path` · `pbi-base` · `task-fill` · `task-pull` · `task-upload`.
@@ -173,48 +173,48 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 135 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 60 |
 | 136 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/gate.json` | 145 |
 | 137 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs` | 128 |
-| 138 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.md` | 48 |
-| 139 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.vi.md` | 35 |
-| 140 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/gate.json` | 1 |
-| 141 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 48 |
-| 142 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.vi.md` | 34 |
-| 143 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/gate.json` | 79 |
-| 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.md` | 38 |
-| 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.vi.md` | 29 |
-| 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/gate.json` | 19 |
-| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.md` | 34 |
-| 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.vi.md` | 26 |
-| 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/gate.json` | 36 |
-| 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md` | 68 |
-| 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.vi.md` | 54 |
-| 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/gate.json` | 61 |
-| 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 53 |
-| 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 42 |
-| 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 27 |
-| 156 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.md` | 80 |
-| 157 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.vi.md` | 65 |
-| 158 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/gate.json` | 49 |
-| 159 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.md` | 34 |
-| 160 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.vi.md` | 25 |
-| 161 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/gate.json` | 19 |
-| 162 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/Rule_Keys_62_DesignChangeApproval.md` | 48 |
-| 163 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/Rule_Keys_62_DesignChangeApproval.vi.md` | 29 |
-| 164 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/gate.json` | 20 |
-| 165 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue/Rule_Keys_67_InterruptQueue.md` | 35 |
-| 166 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue/Rule_Keys_67_InterruptQueue.vi.md` | 26 |
-| 167 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue/gate.json` | 19 |
-| 168 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/Rule_Keys_80_SharedChangeImpact.md` | 44 |
-| 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/Rule_Keys_80_SharedChangeImpact.vi.md` | 36 |
-| 170 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/gate.json` | 19 |
-| 171 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.md` | 32 |
-| 172 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.vi.md` | 25 |
-| 173 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/gate.json` | 19 |
-| 174 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/Rule_Keys_95_DoItDontHandBack.md` | 52 |
-| 175 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/Rule_Keys_95_DoItDontHandBack.vi.md` | 43 |
-| 176 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/gate.json` | 25 |
-| 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.md` | 39 |
-| 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.vi.md` | 33 |
-| 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/gate.json` | 25 |
+| 138 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 80 |
+| 139 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.vi.md` | 65 |
+| 140 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/gate.json` | 49 |
+| 141 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.md` | 48 |
+| 142 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.vi.md` | 35 |
+| 143 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/gate.json` | 1 |
+| 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 48 |
+| 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.vi.md` | 34 |
+| 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/gate.json` | 79 |
+| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.md` | 52 |
+| 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.vi.md` | 43 |
+| 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/gate.json` | 25 |
+| 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.md` | 39 |
+| 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.vi.md` | 33 |
+| 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/gate.json` | 25 |
+| 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.md` | 38 |
+| 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.vi.md` | 29 |
+| 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/gate.json` | 19 |
+| 156 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.md` | 34 |
+| 157 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.vi.md` | 26 |
+| 158 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/gate.json` | 36 |
+| 159 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md` | 68 |
+| 160 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.vi.md` | 54 |
+| 161 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/gate.json` | 61 |
+| 162 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 53 |
+| 163 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 42 |
+| 164 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 27 |
+| 165 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.md` | 34 |
+| 166 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.vi.md` | 25 |
+| 167 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/gate.json` | 19 |
+| 168 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/Rule_Keys_62_DesignChangeApproval.md` | 48 |
+| 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/Rule_Keys_62_DesignChangeApproval.vi.md` | 29 |
+| 170 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/gate.json` | 20 |
+| 171 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue/Rule_Keys_67_InterruptQueue.md` | 35 |
+| 172 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue/Rule_Keys_67_InterruptQueue.vi.md` | 26 |
+| 173 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue/gate.json` | 19 |
+| 174 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/Rule_Keys_80_SharedChangeImpact.md` | 44 |
+| 175 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/Rule_Keys_80_SharedChangeImpact.vi.md` | 36 |
+| 176 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/gate.json` | 19 |
+| 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.md` | 32 |
+| 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.vi.md` | 25 |
+| 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/gate.json` | 19 |
 | 180 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 50 |
 | 181 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.vi.md` | 36 |
 | 182 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/gate.json` | 179 |

@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
@@ -16,7 +16,7 @@ lang: vi
 1. Việc trong tầm tay ⇒ làm ngay và ghi `05_CHANGES`; không đậu vào `04_TODO`.
 2. Muốn thêm mục mới? Hỏi một câu kèm đề xuất; chỉ ghi khi được chấp thuận (khi đó tạo cờ `.allow-todo`). Đề xuất không bao giờ
    nằm chờ trong sổ.
-3. Một mục xong ⇒ trong cùng lượt: đo lại (`Rule_Keys_11_VerifyClaims`), ghi `05_CHANGES`, xoá khỏi `04_TODO` hoặc đánh dấu xong
+3. Một mục xong ⇒ trong cùng lượt: đo lại (`Rule_Gate_11_VerifyClaims`), ghi `05_CHANGES`, xoá khỏi `04_TODO` hoặc đánh dấu xong
    để `zemory archive` dời.
 4. Dấu xong máy dời được: `- [x]` · `- ✅` · `N. [x]` · tiêu đề `## [x]` (dời cả khối khi bên trong không còn `[ ]` / `[~]`).
    Viết "xong" kiểu khác thì máy không thấy.

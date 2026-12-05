@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 
@@ -32,7 +32,7 @@ lòng tin vào cả bảng.
 và một check không nổ được còn tệ hơn không có (nó phát ra lời bảo đảm trong khi chưa hề nhìn).
 
 **Luật 5 — ĐO HAI ĐƯỜNG, khác cơ chế.** Một phép đo chưa kiểm chéo thì chưa phải sự thật
-(`Rule_Keys_11_VerifyClaims`). Bốn dạng đã trả giá: công cụ **hỏng lặng** trả rỗng (cờ sai ⇒ âm tính giả ⇒
+(`Rule_Gate_11_VerifyClaims`). Bốn dạng đã trả giá: công cụ **hỏng lặng** trả rỗng (cờ sai ⇒ âm tính giả ⇒
 tưởng "sạch") · **báo oan** do so lỏng (không phân biệt hoa/thường) · **tiêu chí nghe hợp lý mà sai
 bản chất** (khoá phụ trỏ hụt ⇒ tưởng mồ côi, suýt xoá dữ liệu đang sống) · **sổ nói khác code**.
 Kiểm chéo = đổi công cụ · đổi hướng đếm · hoặc gọi bề mặt thật (DB ↔ API).
@@ -242,7 +242,7 @@ hết là nhồi sổ, mà sổ thì nạp MỌI phiên.
 - Ghi finding chưa verify.
 - Báo "sạch" khi mới chạy mỗi gate / mỗi script kiểm chuẩn.
 
-## Cách đo — dùng cho `Rule_Keys_11_VerifyClaims` và `Rule_Gate_01_DoneMeansRun`
+## Cách đo — dùng cho `Rule_Gate_11_VerifyClaims` và `Rule_Gate_01_DoneMeansRun`
 
 - **Phép kiểm phải đỏ được.** Viết xong một test hoặc phép kiểm (script · công thức đối chiếu · bảng so số) ⇒ phá đúng đoạn
   mã hoặc thứ nó canh rồi chạy lại; không đỏ ⇒ sửa phép kiểm. Hai lỗ hay gặp: phép kiểm không chạy tới nhánh nguy hiểm;
@@ -263,4 +263,4 @@ hết là nhồi sổ, mà sổ thì nạp MỌI phiên.
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ
 - `Rule_Gate_31_NoBrokenVietnamese` — the language scan of a whole repo · máy soi ngôn ngữ cả repo
-- `Rule_Keys_11_VerifyClaims` — how to measure and the false-alarm traps · cách đo và bẫy báo oan
+- `Rule_Gate_11_VerifyClaims` — how to measure and the false-alarm traps · cách đo và bẫy báo oan

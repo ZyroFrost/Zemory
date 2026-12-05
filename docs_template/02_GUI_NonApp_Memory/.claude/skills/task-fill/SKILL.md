@@ -2,10 +2,10 @@
 id: Skill_Task_Fill
 aka: fill
 name: task-fill
-version: 12
+version: 13
 type: process
 description: Fill a blank template with real numbers and export the finished deliverable (report, sheet, document). Use when a template exists and the data is ready, or when asked to produce, generate, or make a report from existing figures. Vietnamese triggers - "làm báo cáo", "điền số vào mẫu", "xuất báo cáo", "đổ số liệu", "lên report", "ra file cuối".
-from: _Store/03_SKILLS/Skill_Task_Fill @v12 #1528dbf2a726
+from: _Store/03_SKILLS/Skill_Task_Fill @v13 #7908c8d658d2
 ---
 
 # fill — fill a template, export the deliverable
@@ -24,7 +24,7 @@ from: _Store/03_SKILLS/Skill_Task_Fill @v12 #1528dbf2a726
    Keep the task's naming convention: `YYYYMMDD_..._REPORT.xlsx` — **a business name, NO stage number
    prefix**.
 4. **Check before reporting done:** open the exported file, check a few anchor cells against the source. A measurement
-   not cross-checked is not a fact yet (`Rule_Keys_11_VerifyClaims`).
+   not cross-checked is not a fact yet (`Rule_Gate_11_VerifyClaims`).
 
 ## The important boundary
 

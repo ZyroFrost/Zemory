@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand

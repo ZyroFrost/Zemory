@@ -1,6 +1,6 @@
 // Two laws judged in the reply at the end of a turn (asked by the person 05/12: every law gets a gate where a machine can
-// judge it). Rule_Keys_11_VerifyClaims: a result stated as just obtained in a turn that ran nothing, and named no time it
-// was measured at. Rule_Keys_95_DoItDontHandBack: the person told to run, open or press something the agent can do itself.
+// judge it). Rule_Gate_11_VerifyClaims: a result stated as just obtained in a turn that ran nothing, and named no time it
+// was measured at. Rule_Gate_95_DoItDontHandBack: the person told to run, open or press something the agent can do itself.
 // Code blocks and quotes are mentions, not what the reply says.
 
 const prose = (s: string) => s.replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l));
@@ -15,7 +15,7 @@ export function replyUnverified(reply: string, calls: number): string | null {
   if (calls > 0) return null;
   const bad = prose(reply).filter((l) => CLAIM.test(l) && !CITED.test(l));
   if (!bad.length) return null;
-  return "Rule_Keys_11_VerifyClaims: this reply states a result as just measured, but this turn ran nothing. Run the check " +
+  return "Rule_Gate_11_VerifyClaims: this reply states a result as just measured, but this turn ran nothing. Run the check " +
     "now, or say when and where it was measured (a commit, an earlier turn), then send it again:\n" +
     bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
@@ -33,6 +33,6 @@ const ONLY_THEM = /(đăng nhập|mật khẩu|mã otp|xác thực|password|pass
 export function replyHandback(reply: string): string | null {
   const bad = prose(reply).filter((l) => HAND.test(l) && !ONLY_THEM.test(l));
   if (!bad.length) return null;
-  return "Rule_Keys_95_DoItDontHandBack: this reply hands work back to the person. Do it yourself and say it is done; a step " +
+  return "Rule_Gate_95_DoItDontHandBack: this reply hands work back to the person. Do it yourself and say it is done; a step " +
     "only the person can take (a sign-in, a secret) is one line with the fact:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }

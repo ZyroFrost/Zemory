@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -76,7 +76,7 @@ việc, đúng thứ tự, không hỏi.
    sẽ giẫm nhau.
 5. `zemory memory search "<chủ đề của khối bàn giao>"`: những yêu cầu cuối của người dùng, để việc đã chốt trong hội thoại mà
    chưa vào sổ không bị làm lại hay hỏi lại.
-6. Đo lại ĐÚNG MỘT việc sắp làm từ ba nguồn — mã · Global Memory · chạy thật (`Rule_Keys_11_VerifyClaims`). Soát cả sổ là việc
+6. Đo lại ĐÚNG MỘT việc sắp làm từ ba nguồn — mã · Global Memory · chạy thật (`Rule_Gate_11_VerifyClaims`). Soát cả sổ là việc
    của chốt phiên, không phải bước này.
 7. Thư từ máy kia: `zemory msg read` in các thư chưa đọc của repo này; rồi chạy `zemory msg wait` thành việc NỀN, để thư tới sau
    đánh thức phiên này (việc nền thoát khi có thư). Khi thức: thư in nguyên văn trong output của việc nền và đã bị đánh dấu đọc
@@ -89,7 +89,7 @@ việc, đúng thứ tự, không hỏi.
 ## Bước 4 — Báo một khối, rồi làm
 - Một khối ngắn: tiêu đề đã đặt · đã đọc gì, trong đó có các câu trả lời cuối của phiên trước · đã nhận canh những gì và giờ canh
   ở đâu · việc được chọn và lý do · việc đang chờ người dùng.
-- "làm tiếp" / "tiếp tục" = làm trọn việc mở kế tiếp (`Rule_Keys_95_DoItDontHandBack`): việc mở đầu tiên của khối bàn giao mới
+- "làm tiếp" / "tiếp tục" = làm trọn việc mở kế tiếp (`Rule_Gate_95_DoItDontHandBack`): việc mở đầu tiên của khối bàn giao mới
   nhất mà không chờ người dùng. Bắt đầu ngay trong lượt đó.
 - Tin nhắn tự nêu việc ⇒ việc đó là việc được chọn; bước 1–3 vẫn chạy trước.
 - Chỉ dừng hỏi (một đoạn: số đo, đề xuất, một câu hỏi) khi việc chờ quyết định của người dùng · xoá hoặc ghi đè · tốn token

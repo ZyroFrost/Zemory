@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Classic
 name: pbi-classic
-version: 8
+version: 9
 type: process
 description: Build the CLASSIC copy of a Power BI report - keep the OLD design exactly, move only the model onto the warehouse: map tables to Dim_*/Fact_*, port measures, rebind visuals, then MEASURE how far the numbers match the old one. Use whenever an old dashboard moves onto the warehouse, the old report serves as the warehouse's test, or the question is what the warehouse still lacks. Not for a new design. Vietnamese triggers - "bản classic", "tái tạo dashboard cũ", "đổi model sang DW", "so số với bản cũ", "kho còn thiếu gì".
 ---
@@ -164,7 +164,7 @@ FIGURE MATCH       cells matching the old copy / total cells compared
 - 🔴 **"Ported" ≠ "the right figure".** A measure running to a figure can still be wrong; **the figure match is a separate gate**.
 - 🔴 **Cells that cannot be compared (because the DW lacks the source) do NOT count as differing** — put them in a separate group *"not yet
   comparable"* with the reason. Merging them into the differing group ruins the very figure to report.
-- 🔴 **SCAN EVERYTHING: every period × every unit × every row** (`Rule_Keys_11_VerifyClaims` step 7), in batches — never sample.
+- 🔴 **SCAN EVERYTHING: every period × every unit × every row** (`Rule_Gate_11_VerifyClaims` step 7), in batches — never sample.
   The data-probing API **cuts at `query_row_cap` rows without saying** (`Skill_Task_Pull`), so without batches the figures come out
   short in silence.
 

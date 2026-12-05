@@ -2,7 +2,7 @@
 id: Rule_38
 aka: 02-38
 name: todo-door
-version: 14
+version: 15
 kind: action
 code: 01_Harness
 ---
@@ -20,7 +20,7 @@ leaves the ledger in the same turn. This is the only law about the TODO ledger; 
 1. Work within reach ⇒ do it now and write `05_CHANGES`; do not park it in `04_TODO`.
 2. Want a new item? Ask one question with the proposal; write it only once approved (then create the flag `.allow-todo`). A
    proposal never waits in the ledger.
-3. An item is finished ⇒ in the same turn: measure it again (`Rule_Keys_11_VerifyClaims`), write `05_CHANGES`, remove it from
+3. An item is finished ⇒ in the same turn: measure it again (`Rule_Gate_11_VerifyClaims`), write `05_CHANGES`, remove it from
    `04_TODO` or mark it done for `zemory archive`.
 4. Done marks the machine moves: `- [x]` · `- ✅` · `N. [x]` · a heading `## [x]` (the whole block moves when no `[ ]` / `[~]`
    is left inside). Another way of writing "done" is invisible to the machine.
@@ -41,4 +41,4 @@ leaves the ledger in the same turn. This is the only law about the TODO ledger; 
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_SessionClose` — closing items and archiving at session end · đóng mục và dời sổ cuối phiên
-- Related · Liên quan: `Rule_Keys_11_VerifyClaims` — an item is a claim to measure · mục trong sổ là khẳng định phải đo
+- Related · Liên quan: `Rule_Gate_11_VerifyClaims` — an item is a claim to measure · mục trong sổ là khẳng định phải đo

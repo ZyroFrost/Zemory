@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 31
+version: 32
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
@@ -10,7 +10,7 @@ description: Close out a work session correctly - route everything that happened
 
 # session-close — closing a session / writing the ledgers
 
-> Trigger (a hard rule, `Rule_Keys_11_VerifyClaims`): a request to "note it down" · "write the docs" · "write the ledger" ·
+> Trigger (a hard rule, `Rule_Gate_11_VerifyClaims`): a request to "note it down" · "write the docs" · "write the ledger" ·
 > "close the session" · "context running out / switching session / opening a new session" — or any wording that means
 > **closing this session's books so the next session can read on**.
 
@@ -70,7 +70,7 @@ to verify BEFORE asserting anything.**
 2. **Verify each item about to go into docs against the REAL SOURCE** = GM (what was really done/said/decided) +
    the REAL code / deliverable / measure / pipeline / files (re-read the relevant lines/places). Only items that SURVIVE
    verification get written; an unverified claim = NOT written.
-3. **CHECKING `04_TODO` = MEASURING AGAIN, NOT reading and copying** (`Rule_Keys_11_VerifyClaims`, a rule applying **AT ALL TIMES** —
+3. **CHECKING `04_TODO` = MEASURING AGAIN, NOT reading and copying** (`Rule_Gate_11_VerifyClaims`, a rule applying **AT ALL TIMES** —
    closing a session is only one case; it fires too when mid-session someone says *"check the todo"* · *"what is still not
    done"*): each item is **A CLAIM ABOUT STATE**, and a claim must trace back to a checkable source
    — the `.md` file is the source of the CONTENT, **not the source of the truth**. **THREE SOURCES, run ALL

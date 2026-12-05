@@ -2,7 +2,7 @@
 id: Rule_3
 aka: 02-3
 name: show-steps
-version: 9
+version: 10
 kind: judgment
 code: 02_Work
 ---
@@ -34,4 +34,4 @@ each claim, a gap from the expected number reported at once.
 - Keyword reminder: a request for a long or multi-step job shows this law; the rest is judgment.
 
 ## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_11_VerifyClaims` — the source behind each claim · nguồn đo của mỗi khẳng định
+- Related · Liên quan: `Rule_Gate_11_VerifyClaims` — the source behind each claim · nguồn đo của mỗi khẳng định

@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 9
+version: 10
 type: process
 checked: [Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v9 #da9327e4a1e8
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v10 #ed8dc0819252
 ---
 
 # session-open — opening a session and getting back to work
@@ -87,7 +87,7 @@ step before the task, in this order, without asking.
 5. `zemory memory search "<topic of the handover>"`: the last requests of the person, so an item settled in conversation but
    not yet in the ledger is not redone or asked again.
 6. Re-measure the ONE item about to be built from three sources — the code · Global Memory · a real run
-   (`Rule_Keys_11_VerifyClaims`). Auditing the whole ledger is the work of session-close, not of this step.
+   (`Rule_Gate_11_VerifyClaims`). Auditing the whole ledger is the work of session-close, not of this step.
 7. Mail from the other machine: `zemory msg read` prints the unread letters for this repo; then start
    `zemory msg wait` as a BACKGROUND task, so a letter that lands later wakes this session (the task exits when it does).
    On wake: the letter is printed in full in the task's output and already marked read (`msg read` shows nothing) - read
@@ -100,7 +100,7 @@ step before the task, in this order, without asking.
 ## Step 4 — Report in one block, then build
 - One short block: the title set · what was read, the previous session's last replies among it · what was taken over and
   where it is watched now · the item picked and why · what waits on the person.
-- "làm tiếp" / "tiếp tục" = build the next open item in full (`Rule_Keys_95_DoItDontHandBack`): the first open item of the
+- "làm tiếp" / "tiếp tục" = build the next open item in full (`Rule_Gate_95_DoItDontHandBack`): the first open item of the
   newest handover block that does not wait on the person. Start it in the same turn.
 - The message names its own task ⇒ that task is the item; steps 1–3 still run first.
 - Stop and ask (one paragraph: the measure, a proposal, one question) only when the item waits on a decision of the person ·

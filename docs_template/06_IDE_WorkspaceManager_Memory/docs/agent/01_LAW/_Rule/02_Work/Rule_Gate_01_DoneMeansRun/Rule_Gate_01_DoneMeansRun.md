@@ -2,10 +2,10 @@
 id: Rule_1
 aka: 02-1
 name: done-means-run
-version: 15
+version: 16
 kind: action
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v15 #d4631acecd5d
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v16 #e17ed2249780
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
 
@@ -49,4 +49,4 @@ path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
 - Implements · Thi hành: `Skill_Harness_SyncPath` — the path to a second machine · đường sang máy thứ hai
 - Implements · Thi hành: `Skill_Harness_RepoMove` — a moved repo is done only with its acceptance table measured · repo đã dời chỉ xong khi đo đủ bảng nghiệm thu
 - Implements · Thi hành: `Skill_Dev_Debug` — a bug fix pinned by a test seen red, then green · bản sửa lỗi ghim bằng test đã thấy đỏ rồi xanh
-- Related · Liên quan: `Rule_Keys_11_VerifyClaims` — every claim is measured · mọi khẳng định phải đo
+- Related · Liên quan: `Rule_Gate_11_VerifyClaims` — every claim is measured · mọi khẳng định phải đo

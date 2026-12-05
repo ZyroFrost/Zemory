@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 
@@ -18,7 +18,7 @@ lang: vi
    Giữ tên theo convention của task: `YYYYMMDD_..._REPORT.xlsx` — **tên nghiệp vụ, KHÔNG prefix số
    stage**.
 4. **Đối chiếu trước khi báo xong:** mở file vừa xuất ra, kiểm vài ô mốc so với nguồn. Một phép đo
-   chưa kiểm chéo thì chưa phải sự thật (`Rule_Keys_11_VerifyClaims`).
+   chưa kiểm chéo thì chưa phải sự thật (`Rule_Gate_11_VerifyClaims`).
 
 ## Ranh giới quan trọng
 

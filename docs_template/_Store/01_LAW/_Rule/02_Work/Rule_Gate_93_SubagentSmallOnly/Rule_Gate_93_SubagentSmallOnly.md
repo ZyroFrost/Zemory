@@ -1,10 +1,10 @@
 ---
 id: Rule_93
 name: subagent-small-only
-version: 2
+version: 3
 kind: action
 code: 02_Work
-checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_11_VerifyClaims, Rule_Keys_03_ShowSteps]
+checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps]
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 
@@ -43,5 +43,5 @@ progress shown.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — only the task given · chỉ làm đúng việc được giao
-- Related · Liên quan: `Rule_Keys_11_VerifyClaims` — a subagent's result is checked before it is used · kết quả của subagent phải kiểm trước khi dùng
+- Related · Liên quan: `Rule_Gate_11_VerifyClaims` — a subagent's result is checked before it is used · kết quả của subagent phải kiểm trước khi dùng
 - Related · Liên quan: `Rule_Keys_03_ShowSteps` — the work shows its steps · làm việc phải hiện từng bước

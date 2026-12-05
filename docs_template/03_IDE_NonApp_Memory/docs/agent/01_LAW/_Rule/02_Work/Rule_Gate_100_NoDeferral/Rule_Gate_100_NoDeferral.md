@@ -1,11 +1,11 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 1
+version: 2
 kind: content
 code: 02_Work
-checked: [Rule_Keys_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v1 #9b34bc618a3d
+checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v2 #ee3e73cadb43
 ---
 # Rule_Gate_100_NoDeferral — Given work runs now, in a loop, until it is done; the agent never moves it to a later time
 
@@ -47,5 +47,5 @@ by naming it.
 - Keyword reminder: the requester's words about night, waiting or rescheduling show this law.
 
 ## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_95_DoItDontHandBack` — work within reach is done, not handed back · việc làm được thì làm, không trả lại
+- Related · Liên quan: `Rule_Gate_95_DoItDontHandBack` — work within reach is done, not handed back · việc làm được thì làm, không trả lại
 - Related · Liên quan: `Rule_Keys_03_ShowSteps` — a long run shows each step · việc dài báo từng bước

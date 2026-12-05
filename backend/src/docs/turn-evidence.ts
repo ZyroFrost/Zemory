@@ -8,8 +8,8 @@
 // script itself - a changed SQL file fed to its client too. The verdict blocks once per turn: the host marks a Stop that
 // follows our own block with `stop_hook_active`, and that one always passes.
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
-import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Keys_96 at the end of a turn (05/12)
-import { replyHandback, replyUnverified } from "./reply-claims.js"; // Rule_Keys_11 and 95 at the end of a turn (05/12)
+import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
+import { replyHandback, replyUnverified } from "./reply-claims.js"; // Rule_Gate_11 and 95 at the end of a turn (05/12)
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|ps1|psm1|sh|sql|cs|go|rs|java|kt|rb|php|vue|svelte)$/i;
 const CHECK = /\b(npm\s+(run\s+)?(test|check|lint|build|typecheck)|pnpm\s+(test|check|lint)|yarn\s+(test|check|lint)|node\s+--test|npx\s+(tsc|eslint|vitest|jest|mocha|playwright)|tsc\b|eslint\b|pytest|python\d?\s+-m\s+(pytest|unittest)|py\s+-m\s+(pytest|unittest)|dotnet\s+test|go\s+test|cargo\s+test|zemory\s+(gates|conform|validate|doctor))/i;

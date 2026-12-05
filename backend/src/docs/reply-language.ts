@@ -1,4 +1,4 @@
-// Rule_Keys_96_ReplyLanguage in what the agent SAYS, judged at the end of a turn (asked by the person 05/12: a gate, not only
+// Rule_Gate_96_ReplyLanguage in what the agent SAYS, judged at the end of a turn (asked by the person 05/12: a gate, not only
 // a reminder): a person who writes Vietnamese gets a Vietnamese reply. A word is Vietnamese when it carries a Vietnamese letter;
 // code, quotes, paths and links are not prose. Another session's message in the transcript is not the person's words.
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
@@ -18,7 +18,7 @@ export function replyLanguage(reply: string, said: string): string | null {
   const theirs = proseWords(said), words = proseWords(reply);
   if (theirs.filter((w) => VI_LETTER.test(w)).length < 2 || words.length < 30) return null;
   if (words.filter((w) => VI_LETTER.test(w)).length / words.length >= 0.15) return null;
-  return "Rule_Keys_96_ReplyLanguage: the person writes Vietnamese and this reply is in English. Rewrite the whole reply in " +
+  return "Rule_Gate_96_ReplyLanguage: the person writes Vietnamese and this reply is in English. Rewrite the whole reply in " +
     "Vietnamese and send it again; code, names, commit messages and CLI output stay English.";
 }
 

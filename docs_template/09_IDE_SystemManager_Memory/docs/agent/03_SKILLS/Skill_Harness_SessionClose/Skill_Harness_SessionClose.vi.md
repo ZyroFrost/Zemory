@@ -1,11 +1,11 @@
 ---
-version: 31
+version: 32
 lang: vi
 ---
 
 # session-close — chốt phiên / ghi sổ
 
-> Kích hoạt (luật cứng, `Rule_Keys_11_VerifyClaims`): có yêu cầu "note lại" · "docs lại" · "ghi sổ" ·
+> Kích hoạt (luật cứng, `Rule_Gate_11_VerifyClaims`): có yêu cầu "note lại" · "docs lại" · "ghi sổ" ·
 > "chốt phiên" · "sắp hết context / đổi session / mở phiên mới" — hoặc bất kỳ cách nói nào mang
 > nghĩa **kết sổ phiên này để phiên sau đọc tiếp**.
 
@@ -63,7 +63,7 @@ là khi ĐỔI SESSION — BẮT BUỘC dò Global Memory + đối chiếu code 
 2. **Verify từng mục sắp ghi vào docs với NGUỒN THẬT** = GM (điều đã thực sự làm/nói/quyết) +
    code / deliverable / measure / pipeline / file THẬT (đọc lại dòng/chỗ liên quan). Chỉ mục SỐNG
    SÓT verify mới được ghi; claim chưa verify = KHÔNG ghi.
-3. **SOÁT `04_TODO` = ĐO LẠI, KHÔNG đọc rồi chép** (`Rule_Keys_11_VerifyClaims`, luật áp **MỌI LÚC** — chốt
+3. **SOÁT `04_TODO` = ĐO LẠI, KHÔNG đọc rồi chép** (`Rule_Gate_11_VerifyClaims`, luật áp **MỌI LÚC** — chốt
    phiên chỉ là một trường hợp; kích hoạt cả khi giữa chừng có câu *"check todo"* · *"còn gì chưa
    làm"*): mỗi mục là một **KHẲNG ĐỊNH VỀ TRẠNG THÁI**, mà khẳng định phải truy được về nguồn kiểm
    được — file `.md` là nguồn của NỘI DUNG, **không phải nguồn của sự thật**. **BA NGUỒN, chạy ĐỦ

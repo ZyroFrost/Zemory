@@ -34,7 +34,7 @@ Việt CÓ DẤU. Dòng đã có dấu ⇒ bỏ qua ngay, không xét tiếp.
   chữ `const` nằm trong chú thích tiếng Việt (`const —`) — và **bỏ sót 9 định danh thật**
   (`chặnNhầm` · `tênFile` · `phảiChặn` · `lọt` ở `backend/test/guard-tool-matrix.test.mjs`). Bóc
   chú thích + chuỗi xong mới đảo được cả hai chiều. *Đây đúng kiểu "thước sai, không phải N thiết
-  kế sai" — `Rule_Keys_11_VerifyClaims` ②.*
+  kế sai" — `Rule_Gate_11_VerifyClaims` ②.*
 · **② Đồng âm Anh–Việt làm dòng tiếng Anh thuần bị bắt.** `do · so · can · ten · ban · van · no ·
   to · in · on` vừa là từ tiếng Anh vừa là âm tiết Việt mất dấu. Không trừ chúng ra thì một câu
   tiếng Anh chuẩn cũng đủ 3 "âm tiết Việt". Đo được: 627 → **616** hit sau khi trừ.

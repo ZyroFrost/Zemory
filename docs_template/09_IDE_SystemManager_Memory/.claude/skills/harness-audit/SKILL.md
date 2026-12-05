@@ -2,10 +2,10 @@
 id: Skill_Harness_Audit
 aka: audit
 name: harness-audit
-version: 22
+version: 23
 type: process
 description: Run a full review of the project across every dimension, verifying each finding against real files before reporting it. Use only when explicitly asked for a thorough audit, or before a major milestone such as a release or a large batch of changes. This is not a quick check. Vietnamese triggers - "audit toàn diện", "soi hết", "kiểm tra toàn bộ", "rà lại hết", "review tổng thể".
-from: _Store/03_SKILLS/Skill_Harness_Audit @v22 #caef67ca7b3a
+from: _Store/03_SKILLS/Skill_Harness_Audit @v23 #de7a8cf2036a
 ---
 
 # audit — a full review
@@ -37,7 +37,7 @@ trust in the whole table.
 and a check that cannot fire is worse than none (it issues a guarantee without ever having looked).
 
 **Rule 5 — MEASURE TWO WAYS, by different mechanisms.** A measurement not cross-checked is not yet a fact
-(`Rule_Keys_11_VerifyClaims`). Four forms already paid for: a tool **broken silently** returning empty (a wrong flag ⇒ a false negative ⇒
+(`Rule_Gate_11_VerifyClaims`). Four forms already paid for: a tool **broken silently** returning empty (a wrong flag ⇒ a false negative ⇒
 believed "clean") · **false alarms** from loose comparison (not telling upper/lower case apart) · **a criterion that sounds reasonable but is wrong
 in essence** (a foreign key pointing short ⇒ believed orphaned, nearly deleting live data) · **the ledger saying something other than the code**.
 Cross-checking = changing the tool · changing the counting direction · or calling the real surface (DB ↔ API).
@@ -247,7 +247,7 @@ them all stuffs the ledger, and the ledger is loaded in EVERY session.
 - Writing unverified findings.
 - Reporting "clean" after running only the gate / only the standard check script.
 
-## How to measure — used for `Rule_Keys_11_VerifyClaims` and `Rule_Gate_01_DoneMeansRun`
+## How to measure — used for `Rule_Gate_11_VerifyClaims` and `Rule_Gate_01_DoneMeansRun`
 
 - **A check must be able to go red.** After writing a test or check (a script · a comparison formula · a figure-comparison table) ⇒ break exactly the
   code or the thing it guards and run again; it does not go red ⇒ fix the check. Two common holes: the check never reaches the dangerous branch;
@@ -268,4 +268,4 @@ them all stuffs the ledger, and the ledger is loaded in EVERY session.
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ
 - `Rule_Gate_31_NoBrokenVietnamese` — the language scan of a whole repo · máy soi ngôn ngữ cả repo
-- `Rule_Keys_11_VerifyClaims` — how to measure and the false-alarm traps · cách đo và bẫy báo oan
+- `Rule_Gate_11_VerifyClaims` — how to measure and the false-alarm traps · cách đo và bẫy báo oan

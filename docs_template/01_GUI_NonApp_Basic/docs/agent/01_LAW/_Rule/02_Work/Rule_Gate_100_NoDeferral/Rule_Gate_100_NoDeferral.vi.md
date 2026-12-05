@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Gate_100_NoDeferral — Việc được giao chạy ngay, làm vòng lặp tới khi xong; agent không bao giờ tự dời sang lúc khác
@@ -42,5 +42,5 @@ việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn h
 - Nhắc theo từ khoá: lời người dùng nói về đêm, chờ đợi hay dời lịch làm hiện luật này.
 
 ## Liên kết
-- Liên quan: `Rule_Keys_95_DoItDontHandBack` — việc làm được thì làm, không trả lại
+- Liên quan: `Rule_Gate_95_DoItDontHandBack` — việc làm được thì làm, không trả lại
 - Liên quan: `Rule_Keys_03_ShowSteps` — việc dài báo từng bước
