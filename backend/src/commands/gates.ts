@@ -13,6 +13,7 @@ import { partLinks } from "../docs/law-links.js";
 import { leafOf, readKits } from "../docs/store.js";
 import { assembleSet, privateNameHits } from "../docs/kit-apply.js";
 import { learnGate } from "../docs/gate-learn.js";
+import { gateExampleFindings } from "../docs/gate-examples.js";
 
 export function cmdGates(args: string[]): void {
   if (args[0] === "learn") return cmdGatesLearn(args.slice(1));
@@ -141,6 +142,14 @@ export function cmdStore(args: string[]): void {
     console.log(`zemory store assemble — HS carries a private name on ${leak.length} line(s); nothing was assembled. Replace each with a generic name:`);
     for (const h of leak.slice(0, 20)) console.log(`  ✗ ${h}`);
     if (leak.length > 20) console.log(`  … and ${leak.length - 20} more`);
+    process.exitCode = 1;
+    return;
+  }
+  // 05/12 (the person): a law or skill whose gate is missing or whose examples fail never reaches a set, and so no repo syncs it
+  const gates = gateExampleFindings();
+  if (gates.length) {
+    console.log(`zemory store assemble — ${gates.length} gate finding(s) on HS; nothing was assembled. Give each law its gate and passing examples:`);
+    for (const g of gates.slice(0, 20)) console.log(`  ✗ ${g}`);
     process.exitCode = 1;
     return;
   }

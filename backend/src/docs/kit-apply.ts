@@ -46,7 +46,7 @@ import {
   type PlugResult,
   type RetiredCopy,
 } from "./store.js";
-import { SHELF } from "./harness-names.js";
+import { SHELF } from "./harness-names.js"; import { gateExampleFindings } from "./gate-examples.js";
 import { unwireHooks } from "./hook-wiring.js";
 import { writeIndexes } from "./harness-index.js";
 import { addMissingSections } from "./cons-read.js";
@@ -363,8 +363,8 @@ export function wipNote(kit: Kit, wip: string[], storeDir = STORE_DIR): string {
 export function rebuildStaleSets(storeDir = STORE_DIR): { rebuilt: string[]; failed: string[] } {
   const rebuilt: string[] = [];
   const failed: string[] = [];
-  const leak = privateNameHits(storeDir).hits;
-  if (leak.length) return { rebuilt, failed: [`HS carries a private name on ${leak.length} line(s) - nothing rebuilt; first: ${leak[0]}`] };
+  const leak = privateNameHits(storeDir).hits, gates = setsBehind(storeDir).length ? gateExampleFindings(storeDir) : []; // 05/12: no set built from a law whose gate fails
+  if (leak.length) return { rebuilt, failed: [`HS carries a private name on ${leak.length} line(s) - nothing rebuilt; first: ${leak[0]}`] }; if (gates.length) return { rebuilt, failed: [`HS has ${gates.length} gate finding(s) - nothing rebuilt; first: ${gates[0]}`] };
   const dirty = uncommittedHs(storeDir, true);
   for (const k of setsBehind(storeDir)) {
     const wip = wipOfKit(k, dirty, storeDir);

@@ -2,9 +2,10 @@
 id: Rule_11
 aka: 02-11
 name: verify-claims
-version: 14
+version: 15
 kind: judgment
 code: 02_Work
+checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Keys_96_ReplyLanguage]
 ---
 # Rule_Keys_11_VerifyClaims — Not verified is not a fact
 
@@ -68,6 +69,8 @@ How to measure, false-alarm traps: `.claude/skills/harness-audit/SKILL.md`. The 
 ## Check
 - Keyword reminder: a request about what is left, an earlier session, a report or an audit shows this law. The ledger measure:
   `zemory todo verify`.
+- Stop hook (v15, the person 05/12): a reply that states a result as just obtained (ran · passed N/N · tests pass · verified)
+  in a turn that ran no tool, and names no time or commit it was measured at, is blocked once with this law.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Audit` — how to measure and the false-alarm traps · cách đo và bẫy báo oan

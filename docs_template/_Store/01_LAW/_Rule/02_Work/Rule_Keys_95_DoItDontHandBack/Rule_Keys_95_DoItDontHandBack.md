@@ -1,10 +1,10 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 2
+version: 3
 kind: judgment
 code: 02_Work
-checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork]
+checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
 ---
 # Rule_Keys_95_DoItDontHandBack — What the agent can do, it does; it does not hand the work back
 
@@ -41,6 +41,9 @@ out, not turned into choices.
 ## Check
 - Reminder door (prompt hook): the person's words that point at work handed back fire the reminder once per session.
 - Measured: the session's replies end with the work done or with one question on a decision the person owns.
+- Stop hook (v3, the person 05/12): a reply that asks the person to run, open, press, edit or install something (a request
+  word before or after the verb, or an English "you can run") is blocked once with this law; a sign-in, a secret, UAC or an
+  interactive `! <command>` passes, being a step only the person can take.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — do exactly the work given; verify means stop · làm đúng việc được giao; xác minh là dừng

@@ -146,6 +146,8 @@ export function gateExampleFindings(root = STORE_DIR): string[] {
       // plan/27 §2c: no skill without a gate — a door on a tool call (`read` · `hook`) or on the words of a request (`prompt`).
       // A frame (`frame: true`) is copied and filled, never run, so it has nothing to open.
       if (shelf === SHELF.skills && part.meta.frame !== "true" && !skillHasDoor(p)) out.push(`${part.id} ${part.name}: a skill without a gate`);
+      // 05/12 (the person): every law carries its gate and examples that pass before anything is assembled or synced
+      if (shelf === SHELF.rules && part.meta.retired !== "true" && !existsSync(p)) out.push(`${part.id} ${part.name}: a law without a gate`);
       if (!existsSync(p)) continue;
       let gate: Gate;
       try {
