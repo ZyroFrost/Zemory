@@ -33,13 +33,13 @@ import { CONS_REPO_FILE, SHELF } from "./harness-names.js";
 import { consColumn } from "./cons-read.js";
 import { repoRole } from "./region-links.js";
 import { listDir } from "../util/list-dir.js";
-import { GUARD_SRC_1 } from "./guard/guard-src-1.js";
-import { GUARD_SRC_2 } from "./guard/guard-src-2.js";
-import { GUARD_SRC_3 } from "./guard/guard-src-3.js";
-import { GUARD_SRC_4 } from "./guard/guard-src-4.js";
-import { GUARD_SRC_5 } from "./guard/guard-src-5.js";
-import { GUARD_SRC_6 } from "./guard/guard-src-6.js";
-import { GUARD_SRC_7 } from "./guard/guard-src-7.js"; import { GUARD_SRC_8 } from "./guard/guard-src-8.js";
+import { GUARD_SRC_1 } from "../modules/guard/guard-src-1.js";
+import { GUARD_SRC_2 } from "../modules/guard/guard-src-2.js";
+import { GUARD_SRC_3 } from "../modules/guard/guard-src-3.js";
+import { GUARD_SRC_4 } from "../modules/guard/guard-src-4.js";
+import { GUARD_SRC_5 } from "../modules/guard/guard-src-5.js";
+import { GUARD_SRC_6 } from "../modules/guard/guard-src-6.js";
+import { GUARD_SRC_7 } from "../modules/guard/guard-src-7.js"; import { GUARD_SRC_8 } from "../modules/guard/guard-src-8.js";
 
 /**
  * Where the guard lives. File harness: `<agent>/../hooks`. Folder harness (plan/28 §0d · §0q): the folder of the read-first
@@ -362,7 +362,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
 }
 
 // ── guard.cjs — nguồn nhúng (như db.ts nhúng SQL). CHỈ stdlib, chạy mọi nơi có node. ──
-// The guard.cjs source is cut into guard/guard-src-<n>.ts (04/12) so a fix never grows one long file; joined in order here.
+// The guard.cjs source is cut into modules/guard/guard-src-<n>.ts (04/12) so a fix never grows one long file; joined in order here.
 const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_2 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8;
 
 const PRECOMMIT_SOURCE = `#!/usr/bin/env node

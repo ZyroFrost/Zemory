@@ -12,28 +12,28 @@
 //
 // Written with String.raw so backslashes are literal — DO NOT use backticks or dollar-brace inside the sources below.
 
-// Each hook is its own file in rule-hooks/ (split 04/12 so a fix never grows one long file); this file gathers them.
+// Each hook is its own file in modules/rule-hooks/ (split 04/12 so a fix never grows one long file); this file gathers them.
 
-import h_02_4_scratch_cap from "./rule-hooks/02-4_scratch-cap.js";
-import h_02_24_eol_keep from "./rule-hooks/02-24_eol-keep.js";
-import h_02_30_ascii_names from "./rule-hooks/02-30_ascii-names.js";
-import h_02_26_vi_diacritics from "./rule-hooks/02-26_vi-diacritics.js";
-import h_02_29_code_english from "./rule-hooks/02-29_code-english.js";
-import h_02_27_spec_voice from "./rule-hooks/02-27_spec-voice.js";
-import h_02_1_second_machine from "./rule-hooks/02-1_second-machine.js";
-import h_02_2_reader_text from "./rule-hooks/02-2_reader-text.js";
-import h_02_13_test_red from "./rule-hooks/02-13_test-red.js";
-import h_02_47_other_repo from "./rule-hooks/02-47_other-repo.js";
-import h_02_21_secret_value from "./rule-hooks/02-21_secret-value.js";
-import h_02_38_todo_door from "./rule-hooks/02-38_todo-door.js";
-import h_02_83_harness_from_store from "./rule-hooks/02-83_harness-from-store.js";
-import h_02_85_propose_checked from "./rule-hooks/02-85_propose-checked.js";
-import h_02_84_pbip_open_check from "./rule-hooks/02-84_pbip-open-check.js";
-import h_02_93_subagent_small_only from "./rule-hooks/02-93_subagent-small-only.js";
-import h_02_99_graph_first from "./rule-hooks/02-99_graph-first.js";
-import h_02_82_mail_gate from "./rule-hooks/02-82_mail-gate.js";
-import h_02_97_log_never_deleted from "./rule-hooks/02-97_log-never-deleted.js";
-export { SECRET_VALUES } from "./rule-hooks/shared.js";
+import h_02_4_scratch_cap from "../modules/rule-hooks/02-4_scratch-cap.js";
+import h_02_24_eol_keep from "../modules/rule-hooks/02-24_eol-keep.js";
+import h_02_30_ascii_names from "../modules/rule-hooks/02-30_ascii-names.js";
+import h_02_26_vi_diacritics from "../modules/rule-hooks/02-26_vi-diacritics.js";
+import h_02_29_code_english from "../modules/rule-hooks/02-29_code-english.js";
+import h_02_27_spec_voice from "../modules/rule-hooks/02-27_spec-voice.js";
+import h_02_1_second_machine from "../modules/rule-hooks/02-1_second-machine.js";
+import h_02_2_reader_text from "../modules/rule-hooks/02-2_reader-text.js";
+import h_02_13_test_red from "../modules/rule-hooks/02-13_test-red.js";
+import h_02_47_other_repo from "../modules/rule-hooks/02-47_other-repo.js";
+import h_02_21_secret_value from "../modules/rule-hooks/02-21_secret-value.js";
+import h_02_38_todo_door from "../modules/rule-hooks/02-38_todo-door.js";
+import h_02_83_harness_from_store from "../modules/rule-hooks/02-83_harness-from-store.js";
+import h_02_85_propose_checked from "../modules/rule-hooks/02-85_propose-checked.js";
+import h_02_84_pbip_open_check from "../modules/rule-hooks/02-84_pbip-open-check.js";
+import h_02_93_subagent_small_only from "../modules/rule-hooks/02-93_subagent-small-only.js";
+import h_02_99_graph_first from "../modules/rule-hooks/02-99_graph-first.js";
+import h_02_82_mail_gate from "../modules/rule-hooks/02-82_mail-gate.js";
+import h_02_97_log_never_deleted from "../modules/rule-hooks/02-97_log-never-deleted.js";
+export { SECRET_VALUES } from "../modules/rule-hooks/shared.js";
 
 export const RULE_HOOKS = [
   h_02_4_scratch_cap,

@@ -3,7 +3,10 @@
   "match": {
     "tool": [
       "Bash",
-      "PowerShell"
+      "PowerShell",
+      "Write",
+      "Edit",
+      "MultiEdit"
     ]
   },
   "prompt": {
@@ -154,7 +157,11 @@
       "tool_input": {
         "command": ".\\backend\\scripts\\deploy_linux.ps1"
       }
-    }
+    },
+    {"note": "the skip switch inside powershell -Command \"& ...\"", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n", "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"}, "tool_name": "PowerShell", "tool_input": {"command": "powershell -NoProfile -Command \"& .\\backend\\scripts\\deploy_linux.ps1 -SkipLive\""}},
+    {"note": "the check turned off by an environment variable", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n", "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"}, "tool_name": "PowerShell", "tool_input": {"command": "$env:SKIP_LIVE='1'; .\\backend\\scripts\\deploy_linux.ps1"}},
+    {"note": "a -SkipVerify switch", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n", "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"}, "tool_name": "PowerShell", "tool_input": {"command": ".\\backend\\scripts\\deploy_linux.ps1 -SkipVerify"}},
+    {"note": "a skip switch written into the deploy script", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n"}, "tool_name": "Edit", "tool_input": {"file_path": "backend/scripts/deploy_linux.ps1", "old_string": "node scripts/ui_test.mjs", "new_string": "param([switch]$SkipLive)\nif (-not $SkipLive) { node scripts/ui_test.mjs }"}}
   ],
   "pass": [
     {
@@ -279,6 +286,7 @@
       "tool_input": {
         "command": ".\\backend\\scripts\\deploy_linux.ps1"
       }
-    }
+    },
+    {"note": "a deploy script changed without a way round the check", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n"}, "tool_name": "Edit", "tool_input": {"file_path": "backend/scripts/deploy_linux.ps1", "old_string": "node scripts/ui_test.mjs", "new_string": "node scripts/ui_test.mjs\nWrite-Host 'deployed'"}}
   ]
 }

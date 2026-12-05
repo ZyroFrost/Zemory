@@ -1,11 +1,11 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 4
+version: 5
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v4 #f626fc167c86
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v5 #ea5c9d04d5f2
 ---
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 
@@ -42,7 +42,8 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
 ## Check
 - The hook blocks a Write or Edit in an app repo (one with `frontend/config/shell.json`, or the frame's `frontend/shell/`) that
   adds, in code (comments do not count), a line setting a browser page's size with a number - `setDeviceMetricsOverride`,
-  `setViewport`, `--window-size`, `defaultViewport`, `--widths`, `widths: [...]` - to a file that does not take the list
+  `setViewport`, `--window-size`, `defaultViewport`, `--widths`, `widths: [...]`, `set_window_size`, `resizeTo` - or sizes kept
+  apart from such a setter in the same file (`[[1440, 900], …]`, `width: 1440`, `1440x900`) - to a file that does not take the list
   (`screens.mjs`, `REQUIRED_SCREENS`, `SCREENS`). The shared scripts (`screens`, `sneat_glass_check`, `report_layout_check`,
   `ui_check`) and the harness folders are not read.
 - Running the deploy of an app whose browser check (what the deploy script runs, three levels down, read through to the family's

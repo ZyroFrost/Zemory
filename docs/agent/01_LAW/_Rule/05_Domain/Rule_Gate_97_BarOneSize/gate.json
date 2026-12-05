@@ -81,7 +81,9 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "nút thêm cao hơn hàng filter"
-    }
+    },
+    {"note": "a height inside a nested SCSS rule", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/app.scss", "content": ".page-toolbar {\n  .btn { height: 34px; }\n}\n"}},
+    {"note": "a height under CSS nesting with &", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/app.css", "content": ".page-toolbar {\n  & .btn { height: 34px; }\n}\n"}}
   ],
   "pass": [
     {
@@ -242,7 +244,8 @@
     {
       "note": "an unrelated request",
       "prompt": "sửa câu SQL"
-    }
+    },
+    {"note": "a nested rule on the bar's one size", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/ok.scss", "content": ".page-toolbar {\n  .btn { height: var(--tool-h); }\n  .dropdown-menu { max-height: 320px; }\n}\n"}}
   ],
   "prompt": {
     "kind": "app-bar-size",

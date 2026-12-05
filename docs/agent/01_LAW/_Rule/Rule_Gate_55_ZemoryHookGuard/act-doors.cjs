@@ -16,6 +16,7 @@ function actText(payload) {
   if (tool === "Edit") return withPath(String(ti.new_string || ""));
   if (tool === "MultiEdit") return withPath((ti.edits || []).map((e) => String((e && e.new_string) || "")).join("\n"));
   if (tool === "NotebookEdit") return withPath(String(ti.new_source || ""));
+  if (tool === "Read") return file; // 04/12: a Read of report.pdf never opened doc-read-office, Read had no text at all
   if (tool === "Grep" || tool === "Glob") return String(ti.pattern || "") + (ti.path ? "\n" + String(ti.path).replace(/\\/g, "/") : "");
   return "";
 }

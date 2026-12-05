@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
@@ -44,11 +44,13 @@ có nạp luật chung của khung: `RULES` · `PROBES` · `DIALOG_RULES` của 
 ## Máy kiểm
 - Hook chặn lần chạy script deploy trong repo có `frontend/config/shell.json` khi: những gì script chạy (file `.mjs` và `.py`
   nó nêu tên, script `npm run`, và những gì các file đó chạy hay import, xuống ba tầng; chú thích không tính) không nạp các tên
-  chung · app có `data-rp-page` mà không nạp luật báo cáo · lệnh kèm công tắc bỏ kiểm · `-Revert` không nêu commit, hoặc nêu một
+  chung · app có `data-rp-page` mà không nạp luật báo cáo · lệnh kèm công tắc bỏ kiểm (`-Skip…` · `-No…` kể cả `-SkipVerify`, cả khi nằm trong `powershell -Command "& …"`) hay biến môi
+  trường làm việc đó (`$env:SKIP_LIVE='1'`, `SKIP_LIVE=1 …`) · `-Revert` không nêu commit, hoặc nêu một
   thứ không phải commit của repo (v4) · bản ghim thấp hơn `floor`. Bản sửa ngược nêu đúng commit thì cho qua khi script vẫn chạy
   bộ kiểm (chạy sau). Bản ghim thấp
   hơn `latest` bị chặn một lần mỗi phiên như lời cảnh báo; chạy lại thì qua. Cho qua: lần kiểm khô (`-Check`) hay quay lại bản
-  cũ · repo không ghim khung · lệnh chỉ nhắc tên script. Hook lỗi thì cho qua.
+  cũ · repo không ghim khung · lệnh chỉ nhắc tên script. Hook lỗi thì cho qua. Lệnh Write hay Edit thêm công tắc như vậy vào
+  script deploy của app (`[switch]$SkipLive`, `--skip-browser`, `$SKIP_LIVE`) bị chặn.
 - `zemory conform` (`rule-conform`, chỉ báo) chạy cùng phép kiểm nạp luật trên mọi script `deploy*` của app có ghim khung, theo
   repo như đang có: hook export `conform(root)`. Nó còn chỉ ra dòng của script deploy, hoặc của bộ kiểm script đó chạy, dừng
   chủ của một cổng (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`, `fuser -k`,

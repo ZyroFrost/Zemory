@@ -68,7 +68,9 @@
         "file_path": "src/new.ts",
         "content": "db.prepare(\"DELETE FROM sessions\")"
       }
-    }
+    },
+    {"note": "inline SQL run through exec", "files": {"src/store/queries.ts": "export const Q = {\n  countMessages: \"SELECT count(*) FROM messages\",\n};\n"}, "policy": {"flags_dir": "docs/hooks", "sql": {"stores": ["src/store/queries.ts"], "code_ext": [".ts"], "exclude": []}}, "tool_name": "Edit", "tool_input": {"file_path": "src/report.ts", "old_string": "", "new_string": "db.exec(\"DELETE FROM messages WHERE id = 1\")"}},
+    {"note": "inline SQL kept in a variable, then prepared", "files": {"src/store/queries.ts": "export const Q = {\n  countMessages: \"SELECT count(*) FROM messages\",\n};\n"}, "policy": {"flags_dir": "docs/hooks", "sql": {"stores": ["src/store/queries.ts"], "code_ext": [".ts"], "exclude": []}}, "tool_name": "Edit", "tool_input": {"file_path": "src/report.ts", "old_string": "", "new_string": "const sql = \"SELECT * FROM messages WHERE id = ?\";\nconst row = db.prepare(sql).get(id);"}}
   ],
   "pass": [
     {
@@ -148,6 +150,7 @@
         "file_path": "src/new.ts",
         "content": "db.prepare(\"DELETE FROM sessions\")"
       }
-    }
+    },
+    {"note": "a map lookup is no SQL", "files": {"src/store/queries.ts": "export const Q = {\n  countMessages: \"SELECT count(*) FROM messages\",\n};\n"}, "policy": {"flags_dir": "docs/hooks", "sql": {"stores": ["src/store/queries.ts"], "code_ext": [".ts"], "exclude": []}}, "tool_name": "Edit", "tool_input": {"file_path": "src/report.ts", "old_string": "", "new_string": "const v = cache.get(\"select-mode\");\nconst n = db.prepare(Q.countMessages).get();"}}
   ]
 }

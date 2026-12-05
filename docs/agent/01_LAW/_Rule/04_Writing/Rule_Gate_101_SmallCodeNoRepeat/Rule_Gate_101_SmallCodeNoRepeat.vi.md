@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Gate_101_SmallCodeNoRepeat — Code is cut into small files, and code written twice becomes one function
@@ -38,7 +38,8 @@ luật riêng.
 ## Máy kiểm
 - Hook chặn lần Write hay Edit một file mã nguồn khiến file vượt 300 dòng và dài hơn trước, và lần ghi để lại cùng 8 dòng có nghĩa
   (không trống, không chỉ dấu ngoặc, không phải comment hay import) hai lần trong file khi chính lần ghi đó viết một trong hai. Câu
-  chặn nêu file, số dòng hay hai chỗ lặp, và cách cắt.
+  chặn nêu file, số dòng hay hai chỗ lặp, và cách cắt. Lần ghi viết 8 dòng như vậy mà đã có sẵn trong một file mã nguồn cạnh nó
+  (cùng thư mục; đọc tối đa 50 file, bỏ file trên 200 KB) cũng bị chặn.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code and names in English · mã và tên viết tiếng Anh

@@ -1,7 +1,7 @@
 // Shared parts of the rule hooks (rule-hooks-src.ts gathers them): the prelude every hook starts with, the Vietnamese
 // judgements, the secret patterns and hook(). Written with String.raw so backslashes are literal.
 
-import { VI_NAME_JUDGE } from "../vi-name-judge.js";
+import { VI_NAME_JUDGE } from "../../docs/vi-name-judge.js";
 
 export const PRELUDE = String.raw`"use strict";
 const fs = require("node:fs");

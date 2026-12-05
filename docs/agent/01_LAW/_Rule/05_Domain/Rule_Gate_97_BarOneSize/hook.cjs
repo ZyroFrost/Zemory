@@ -109,19 +109,41 @@ function ownUi(root) {
 }
 /** Each style block the call adds, with the selector it sits under: a block written whole, or declarations added inside one
  *  that is already in the file (an Edit whose new text holds no brace). */
+// 04/12: a nested rule (SCSS / Less, and CSS nesting with &) is read with its parents joined - `.page-toolbar { .btn { height:
+// 34px } }` passed when the inner block was read alone as `.btn`. An @media / @supports block is transparent.
+function walk(text) {
+  const done = [], stack = [];
+  let buf = "";
+  const clean = String(text).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+  for (const c of clean) {
+    if (c === "{") {
+      const own = buf.trim(); buf = "";
+      const parent = stack.length ? stack[stack.length - 1].full : [""];
+      let full;
+      if (own.startsWith("@")) full = parent;
+      else {
+        full = [];
+        for (const p of parent) for (const s of own.split(",").map((x) => x.trim()).filter(Boolean)) full.push(!p ? s : s.includes("&") ? s.replace(/&/g, p) : p + " " + s);
+      }
+      stack.push({ full, body: "" });
+    } else if (c === "}") {
+      const top = stack.pop();
+      if (top) { top.body += buf; done.push({ sel: top.full.join(", "), body: top.body }); }
+      buf = "";
+    } else if (c === ";") {
+      if (stack.length) stack[stack.length - 1].body += buf + ";";
+      buf = "";
+    } else buf += c;
+  }
+  return { done, open: stack };
+}
 function blocks(e, payload) {
-  const out = [];
-  const re = /([^{}]+)\{([^{}]*)\}/g;
-  let m;
-  while ((m = re.exec(e.added))) out.push({ sel: m[1].replace(/\/\*[\s\S]*?\*\//g, "").trim(), body: m[2], old: e.removed });
+  const out = walk(e.added).done.filter((b) => b.sel).map((b) => ({ sel: b.sel, body: b.body, old: e.removed }));
   if (!out.length && e.tool === "Edit" && !/[{}]/.test(e.added) && e.exists) {
     const text = fs.readFileSync(e.abs, "utf8"), at = text.indexOf(String(payload.tool_input.old_string || ""));
     if (at >= 0) {
-      const before = text.slice(0, at), open = before.lastIndexOf("{"), close = before.lastIndexOf("}");
-      if (open > close) {
-        const start = Math.max(before.lastIndexOf("}", open), before.lastIndexOf("*/", open) + 1, 0);
-        out.push({ sel: before.slice(start + (before[start] === "}" ? 1 : 0), open).replace(/\/\*[\s\S]*?\*\//g, "").trim(), body: e.added, old: e.removed });
-      }
+      const open = walk(text.slice(0, at)).open;
+      if (open.length) out.push({ sel: open[open.length - 1].full.join(", "), body: e.added, old: e.removed });
     }
   }
   return out;

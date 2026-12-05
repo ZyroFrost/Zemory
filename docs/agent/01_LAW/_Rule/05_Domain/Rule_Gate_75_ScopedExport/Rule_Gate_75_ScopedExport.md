@@ -1,11 +1,11 @@
 ---
 id: Rule_75
 name: scoped-export
-version: 1
+version: 2
 kind: action
 code: 05_Domain
 checked: [Skill_App_Export, Skill_App_Base, Rule_Keys_90_AppFamilyContract, Rule_Keys_87_NoSilentBlankPage]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_75_ScopedExport @v1 #c1cccd9635cd
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_75_ScopedExport @v2 #6e5c4425ef37
 ---
 # Rule_Gate_75_ScopedExport — Data leaves an app as a file only with a scope, picked columns, a chosen format and a log row
 
@@ -51,8 +51,10 @@ code) in the same route before the answer - skill `app-export` has the routes, t
   purpose.
 
 ## Check
-- Hook: a write to a backend source file that adds a file answer (`Content-Disposition: attachment`) to a file where no log call
-  stands is blocked; the same answer beside a log call passes.
+- Hook: a write to a source file in any folder (pages, tests and other people's code excepted) that adds a file answer -
+  `Content-Disposition: attachment`, `res.attachment` · `res.download` · `ctx.attachment`, `send_file(…, as_attachment=True)`,
+  `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - to a file where no log call stands is blocked; the
+  same answer beside a log call passes.
 - Keyword reminder: a request to export, download a list, or make a CSV or Excel file shows this rule.
 
 ## Links · Liên kết

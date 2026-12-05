@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 8
+version: 9
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v8 #28aa241585b0
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v9 #ec50f4b07278
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -52,10 +52,12 @@ the newest build is a warning, not a block.
 - The hook blocks the run of a deploy script in a repo with `frontend/config/shell.json` when: what the script runs (the `.mjs`
   and `.py` files it names, `npm run` scripts, and what those run or import, three levels down; comments do not count) does not
   load the shared names · the app has a `data-rp-page` and the report rules are not loaded · the command carries a switch that
-  skips a check · `-Revert` names no commit, or names one that is not a commit of the repo (v4) · the pin is below `floor`. A
+  skips a check (`-Skip…` · `-No…` incl. `-SkipVerify`, also inside `powershell -Command "& …"`) or an environment variable that
+  does (`$env:SKIP_LIVE='1'`, `SKIP_LIVE=1 …`) · `-Revert` names no commit, or names one that is not a commit of the repo (v4) · the pin is below `floor`. A
   revert naming its commit is let through when the script still runs the check (it runs after). A pin below `latest` is
   blocked once per session as a warning; the retry passes. (v7) In the system manager (`frontend/shell/package.json`) the run of
   a deploy script is blocked while that frame version stands above `latest`.
+  A Write or Edit that gives an app's deploy script such a switch (`[switch]$SkipLive`, `--skip-browser`, `$SKIP_LIVE`) is blocked.
   Passed: a dry check (`-Check`) or a rollback · a repo that pins no frame · a command that only names the script. The hook
   failing lets the call through.
 - `zemory conform` (`rule-conform`, advisory) runs the same loading check on every `deploy*` script of an app that pins a frame,

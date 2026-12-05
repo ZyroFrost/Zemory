@@ -1,0 +1,53 @@
+---
+version: 3
+lang: vi
+---
+# Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
+
+## Luật là gì
+Mọi thứ để chạy lâu hoặc chạy nền — deploy, cổng kiểm trình duyệt, build, đo số, server dev, script, agent nền — đều báo về
+phiên theo một nhịp đặt trước khi chạy: còn chạy (kèm tiến độ), đã xong (kèm mã thoát), hay đã đứng (không tiến triển quá ngưỡng:
+báo động, agent xử lý ngay). Treo không bao giờ được phát hiện nhờ người dùng hỏi. Không có ngoại lệ.
+
+## Khi nào áp
+- Trước mọi lời gọi có `run_in_background`, mọi lời gọi chạy chờ được phép quá năm phút, mọi lần theo dõi dài hơn năm phút.
+
+## Phải làm gì
+1. Đo nhịp trước: lần trước cùng việc chạy bao lâu (log, changelog, đo nhanh)? Đặt `--every` khoảng một phần mười thời lượng đó,
+   từ 15 đến 600 giây; `--stall` ít nhất hai nhịp, nhiều nhất một giờ. Ghi căn cứ đo vào `--basis`.
+2. Chạy nền qua bộ bọc của luật:
+   `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --label <tên>
+   --basis "<căn cứ>" [--kill-on-stall] -- <lệnh>`. Nó chạy lệnh và ghi mỗi nhịp một dòng vào
+   `docs/.harness-state/heartbeat/<tên>.beat`: `START` · `HEARTBEAT` (đã chạy bao lâu, CPU của cây tiến trình, thời gian im, dòng
+   log cuối) · `STALL ALARM` · `DONE exit=<n>`.
+3. Ngay sau đó mở theo dõi bằng công cụ Monitor: `node …/heartbeat.mjs --watch <tên>`. Mỗi nhịp thành một thông báo trong phiên;
+   theo dõi kết thúc ở `DONE`, còn file nhịp đứng im nghĩa là chính việc chạy đã chết. Theo dõi hết hạn thì mở lại với `--new` (không in lại nhịp đã thấy). Tiến triển là CPU đổi so với
+   nhịp trước, tăng hay giảm (một bước xong làm tổng giảm), hoặc có dòng log mới.
+4. Có `STALL ALARM` hay việc chạy đã chết ⇒ báo người dùng ngay, dừng việc chạy, tìm nguyên nhân, sửa, chạy lại. Không bao giờ đợi
+   người dùng phát hiện.
+5. Bản thân lệnh cũng phải có hạn giờ cho mọi lần chờ bên ngoài (giao thức trình duyệt, HTTP, SSH, cơ sở dữ liệu) và tự thoát,
+   không báo xanh, khi đứng im.
+
+## Ví dụ
+- Tình huống: một lần deploy mà cổng kiểm trình duyệt các lần trước chạy 40 đến 55 phút.
+- ✗ Sai: chạy deploy bằng `run_in_background` rồi chờ thông báo kết thúc; cổng kiểm treo vì trình duyệt kẹt, ba giờ sau người
+  dùng hỏi sao không thấy gì.
+- ✓ Đúng: chạy qua bộ bọc với `--every 120 --stall 900 --basis "hai lần gần nhất chạy 40-55 phút"`, mở theo dõi; tới phút thứ 15
+  im lặng phiên nhận `STALL ALARM`, báo ra, dừng việc chạy và sửa nguyên nhân.
+
+## Máy kiểm
+- Hook guard trên Bash · PowerShell: lời gọi có `run_in_background` mà không phải bộ bọc với đủ `--every`, `--stall`, `--label`
+  và `--basis` bị chặn; nhịp ngoài khoảng cho phép cũng bị chặn, và lời gọi chạy chờ có `timeout` quá 300000 ms cũng vậy.
+- Cùng hook đó, ở lời gọi kế tiếp trong phiên: việc đã chạy qua bộ bọc mà chưa mở theo dõi (chưa có file `<tên>.watched` do
+  `--watch` ghi) nhận một lời nhắc, hiện một lần (gọi lại thì qua). Không bao giờ khoá: lệnh Monitor mở theo dõi luôn được qua
+  (bản 1 chặn mọi lời gọi tới khi có theo dõi, chặn cả lệnh mở theo dõi, nên khoá cứng phiên). `hook_test.cjs` chạy lại luồng
+  đó và báo đỏ khi có khoá.
+- Trên Monitor (khi danh sách công cụ của guard có nó): theo dõi dài hơn năm phút mà không chạy bộ bọc cũng không in `HEARTBEAT`
+  bị chặn.
+- Không có cờ nào mở. Các ca trong `gate.json` chạy lại từng trường hợp cả hai chiều.
+
+## Liên kết
+- Liên quan: `Rule_Gate_100_NoDeferral` — việc dài chạy ngay và được canh
+- Liên quan: `Rule_Keys_03_ShowSteps` — làm việc phải hiện từng bước
+- Liên quan: `Rule_Keys_22_FailLoud` — lỗi không bao giờ bị giấu
+- Liên quan: `Rule_Gate_01_DoneMeansRun` — xong nghĩa là đã chạy

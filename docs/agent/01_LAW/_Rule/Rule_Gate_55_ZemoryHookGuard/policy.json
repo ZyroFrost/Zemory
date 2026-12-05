@@ -58,7 +58,12 @@
       },
       {
         "kind": "connection string",
-        "re": "(?:^|[;\"'])\\s*(?:Password|Pwd)\\s*=\\s*([^;\"'\\s$<>{}%()]{4,})\\s*(?:;|$)",
+        "re": "(?:^|[;\"'])\\s*(?:Password|Pwd)=([^;\"'\\s$<>{}%()]{4,})(?:;|(?<=[;\"']\\s*(?:Password|Pwd)=[^;\"'\\s$<>{}%()]{4,})(?:[\"']|$))",
+        "flags": "i"
+      },
+      {
+        "kind": "password",
+        "re": "^\\s*-?\\s*(?:[\\w.-]*[_.-])?(?:pass(?:word)?|pwd|secret|token|api[_-]?key|client[_-]?secret)\\s*[:=]\\s*((?=\\S*[0-9!@*&^~+])[^\\s\"'#$<>{}%(),;]{6,})\\s*(?:#.*)?$",
         "flags": "i"
       },
       {
@@ -75,7 +80,9 @@
     "placeholder": "^(?:changeme|change_me|password|secret|x{3,}|\\*+|your[_-].*|example.*|dummy.*|fake.*|placeholder.*|<.*>)$",
     "name": "^(?:[A-Z][A-Z0-9_]{2,}|[.#][a-z]+(?:-[a-z0-9]+)+|[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)+)$",
     "env": "environ|getenv|process\\.env|\\$\\{|%[A-Z_]+%|GetEnvironmentVariable|_env\\b",
-    "skipPath": "(^|/)(vendors?|third[_-]?party|external|node_modules)/|(^|/)wwwroot/.*/lib/|\\.min\\.js$"
+    "skipPath": "(^|/)(vendors?|third[_-]?party|external|node_modules)/|(^|/)wwwroot/.*/lib/|\\.min\\.js$",
+    "code": "\\.(py|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|toml|ini|cfg|conf|properties|ps1|sh|bat|cmd|sql|xml|config|cs|java|go|php|rb)$|(^|/)\\.env\\.(example|sample|template|dist)$",
+    "notTracked": "(^|/)\\.env(?!\\.(example|sample|template|dist)$)(\\.[^/]*)?$|(^|/)gate\\.json$"
   },
   "key_read_block": [
     "*.pem",
@@ -181,7 +188,8 @@
     "docs/agent/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize",
     "docs/agent/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst",
-    "docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_101_SmallCodeNoRepeat"
+    "docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_101_SmallCodeNoRepeat",
+    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun"
   ],
   "act_doors": [
     {
@@ -197,12 +205,16 @@
       "re": "_Design[\\/]+Assets"
     },
     {
+      "dir": "docs/agent/03_SKILLS/Skill_App_Export",
+      "re": "text/csv|\\.attachment\\(|\\bXLSX\\.write(File)?\\b|\\.(csv|xlsx)['\"]"
+    },
+    {
       "dir": "docs/agent/03_SKILLS/Skill_App_Release",
-      "re": "\\bgit\\s+push\\b|\\bnpm\\s+version\\b|\\bsed\\b[^|;&\\n]*\\bpackage(-lock)?\\.json\\b"
+      "re": "\\bgit\\b[^|;&\\n]*\\bpush\\b|\\bgh\\s+release\\b|\\bnpm\\s+(version|publish)\\b|\\bdocker\\s+push\\b|\\bsed\\b[^|;&\\n]*\\bpackage(-lock)?\\.json\\b|package\\.json\\n[\\s\\S]*\"version\""
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Db_Base",
-      "re": "\\b(create|alter)\\s+(table|view)\\b|\\badd\\s+column\\b"
+      "re": "\\b(create|alter)\\b[^;]{0,40}\\b(table|view)\\b|\\badd\\s+column\\b|\\bop\\.(create_table|add_column|alter_column)\\b|\\.prisma\\b"
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Doc_ReadOffice",
@@ -210,11 +222,15 @@
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Doc_WriteDocx",
-      "re": "\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|\\.docx$"
+      "re": "\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|require\\(['\"]docx['\"]\\)|\\.docx\\b"
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Harness_RuleGate",
-      "re": "(^|/)docs_template/_Store/(01_LAW|02_STRUCTURE|03_SKILLS)/"
+      "re": "(^|[\\s/\\\\'\"])docs_template[\\\\/]+_Store[\\\\/]+(01_LAW|02_STRUCTURE|03_SKILLS)"
+    },
+    {
+      "dir": "docs/agent/03_SKILLS/Skill_Harness_SessionClose",
+      "re": "docs/agent/0[45]_(TODO|CHANGES)\\.md"
     }
   ],
   "layout": {
