@@ -39,9 +39,20 @@
     // "N phiên" là số KHỚP THẬT trên toàn bộ DB; nếu danh sách bị cắt ở 120 thì nói rõ
     // đang hiện bao nhiêu — thà thừa một con số còn hơn để người đọc tưởng đã thấy hết.
     zset('sCount',rows.length<svTotal?zN(rows.length)+'/'+zN(svTotal)+' '+t('f.sessions'):zN(svTotal)+' '+t('f.sessions'));
-    box.innerHTML=rows.length?rows.map(function(s){var ti=(s.title&&String(s.title).trim())||t('sess.untitled');return '<div class="sys-li'+(svCur===s.sessionId?' on':'')+'" data-sess="'+stdEsc(s.sessionId)+'" style="align-items:flex-start"><span class="sxn" style="white-space:normal">'+stdEsc(String(ti).slice(0,64))+'<div class="muted" style="font-size:10.5px;margin-top:1px">'+stdEsc(zProjName(s.project))+' · '+stdEsc(s.source||'')+' · '+zN(s.messages)+' msg'+(s.atts?' · '+zN(s.atts)+' '+stdEsc(t('files.unit')):'')+'</div></span><span style="font-size:10px;color:var(--text-faint);flex:0 0 auto;margin-left:6px;text-align:right">'+relTime(s.endedAt).big+'<span class="ctx-b" data-ctxfor="'+stdEsc(s.sessionId)+'" style="display:block;margin-top:2px"></span></span></div>';}).join(''):'<div class="muted" style="font-size:12px">'+t('sess.none')+'</div>';
-    fillCtxBadges(rows);
+    box.innerHTML=rows.length?rows.map(function(s){var ti=(s.title&&String(s.title).trim())||t('sess.untitled');return '<div class="sys-li'+(svCur===s.sessionId?' on':'')+'" data-sess="'+stdEsc(s.sessionId)+'" style="align-items:flex-start"><span class="sxn" style="white-space:normal">'+stdEsc(String(ti).slice(0,64))+'<div class="muted" style="font-size:10.5px;margin-top:1px">'+stdEsc(zProjName(s.project))+' · '+stdEsc(s.source||'')+' · '+zN(s.messages)+' msg'+(s.atts?' · '+zN(s.atts)+' '+stdEsc(t('files.unit')):'')+'</div></span><span style="font-size:10px;color:var(--text-faint);flex:0 0 auto;margin-left:6px;text-align:right">'+relTime(s.endedAt).big+'<span data-livefor="'+stdEsc(s.sessionId)+'" style="display:block;margin-top:2px"></span><span class="ctx-b" data-ctxfor="'+stdEsc(s.sessionId)+'" style="display:block;margin-top:2px"></span></span></div>';}).join(''):'<div class="muted" style="font-size:12px">'+t('sess.none')+'</div>';
+    fillCtxBadges(rows);paintLive();
   }
+  // Live state of each open session (jobs/session-watch.ts): working · waiting for the person · stuck. Idle shows nothing.
+  var svLive={};
+  function liveBadge(x){
+    if(!x||x.state==='idle')return '';
+    var col=x.state==='stuck'?'var(--danger)':x.state==='waiting'?'var(--warn)':'var(--success)';
+    var txt=x.state==='stuck'?'⚠ '+t('sess.stuck')+' '+Math.round(x.quietMs/60000)+'′':x.state==='waiting'?'◔ '+t('sess.waiting'):'● '+t('sess.working');
+    return '<span style="color:'+col+'" title="'+stdEsc(t('sess.liveT'))+'">'+stdEsc(txt)+'</span>';
+  }
+  function paintLive(){var els=document.querySelectorAll('[data-livefor]');for(var i=0;i<els.length;i++)els[i].innerHTML=liveBadge(svLive[els[i].getAttribute('data-livefor')]);}
+  function pollLive(){if(document.hidden)return;zGet('/session-live').then(function(r){svLive={};((r&&r.sessions)||[]).forEach(function(x){svLive[x.session]=x;});paintLive();}).catch(function(){});}
+  setInterval(pollLive,30000);setTimeout(pollLive,1500);
   // ── Badge CONTEXT ─────────────────────────────────
   // Filled in on a SECOND PASS so the render is not blocked: the measured cost is 141 ms for 80 sessions (token
   // estimate) plus about 11.5 ms per session for the part that reads the transcript. Making the user wait 1.4 s before

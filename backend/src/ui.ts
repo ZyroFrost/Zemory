@@ -3808,14 +3808,11 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         }),
       );
     }
+    // The open sessions of this machine judged now (working · idle · waiting · stuck): the badge on each card of the list.
+    if (p === "/session-live") return json(res, { sessions: (await import("./jobs/session-watch.js")).liveSessions() });
     if (p === "/session-context") {
-      // Context của từng phiên — LƯỢT ĐIỀN THỨ HAI cho danh sách + panel chi tiết.
-      //
-      // Vì sao tách endpoint riêng thay vì nhồi vào `/sessions`: giá đo được là 141 ms cho 80
-      // phiên (ước tính token, có index `idx_messages_session`) cộng ~11,5 ms/phiên cho phần đọc
-      // đuôi transcript. Nhồi vào `/sessions` là bắt người dùng chờ trước khi thấy danh sách;
-      // tách ra thì list vẽ ngay, badge hiện sau. Tự nguyên tắc: đừng chặn bề mặt vì một con số
-      // trang trí.
+      // Context per session: a SECOND PASS after the list (141 ms per 80 sessions + ~11.5 ms each for the transcript tail),
+      // so the list draws at once and the badge comes after - never block a surface for a secondary number.
       //
       // HAI LOẠI SỐ, KHÔNG ĐƯỢC TRỘN (user chốt 2026-09-02 — *"đừng tự tạo khung đoán riêng"*):
       //  · `measured` — chỉ có ở phiên `claude-code`: sổ `<sid>.ctx.json` do hook `stop` ghi từ
@@ -4731,7 +4728,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   // Nhịp tim mỗi 30 s — thứ DUY NHẤT còn lại khi daemon bị giết cứng (xem daemon-log.ts).
   // `unref` để nó không giữ tiến trình sống thêm một nhịp nào.
   daemonHeartbeat();
-  setInterval(() => { daemonHeartbeat(); void import("./jobs/run-watch.js").then((m) => m.runWatchTick()).catch(() => {}); }, 30_000).unref(); // + the run watch, Rule_102 v8
+  setInterval(() => { daemonHeartbeat(); void import("./jobs/run-watch.js").then((m) => m.runWatchTick()).catch(() => {}); void import("./jobs/session-watch.js").then((m) => m.sessionWatchTick()).catch(() => {}); }, 30_000).unref(); // + run and session watch
   // repos behind HS are measured (and synced, jobs/repo-autoupdate.ts) every 15 minutes with no window open too; the first
   // pass 3 minutes after boot, off the scheduler's starting beats
   setTimeout(kickHarnessUpd, 3 * 60_000).unref();
