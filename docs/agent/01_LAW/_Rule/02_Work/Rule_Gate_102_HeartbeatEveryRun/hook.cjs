@@ -130,6 +130,9 @@ function check(payload, root, policy) {
     const sid = String(payload.session_id || "");
     const file = pendingFile(root, policy);
     const say = (what) => ({ subject: tool, msg: blocked(root, policy, "02-102", what + "\n" + RIGHT) });
+    // v4: the mail waiter (zemory msg wait) is zemory's own standing pipe, run the whole session - not a timed run of the agent:
+    //     no wrapper, no beat, no watch reminder, never stopped
+    if (/^\s*(?:zemory(?:\.cmd|\.exe)?|node\s+\S*cli\.js)\s+msg\s+wait\b/.test(String(ti.command || ""))) return null;
     // 1. a run started in the background whose watch is not armed yet: a reminder once per run (retry passes) - never a lock
     //    (v1 blocked every call, the arming Monitor call too, and locked the session; the requester never asked for a lock)
     if (sid) {
