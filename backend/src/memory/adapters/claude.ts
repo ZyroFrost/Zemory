@@ -97,6 +97,9 @@ export const claudeAdapter: Adapter = {
         };
       }
       if (!text) return o.cwd ? { kind: "meta", cwd: o.cwd } : { kind: "skip" };
+      // a wait or watch notice is plumbing, never memory (the person 05/12: such notices dilute Global Memory): the run watch's
+      // wake, the mail waiter's take-over, a Monitor beat or expiry. The agent read it in its session; Global Memory skips it.
+      if ((m.role ?? o.type) === "user" && WAIT_NOISE.test(text)) return o.cwd ? { kind: "meta", cwd: o.cwd } : { kind: "skip" };
       return {
         kind: "message",
         msg: {
@@ -129,6 +132,7 @@ export const claudeAdapter: Adapter = {
  * trong daemon chạy dài. Quá trần thì bỏ nửa cũ — mất tên là mất một tiện ích, không phải
  * mất dữ liệu (ảnh vẫn vào, chỉ rơi về tên dự phòng).
  */
+const WAIT_NOISE = /\[zemory-watch\] run `|a newer waiter of this session took over|<summary>Monitor event: [^<]*<\/summary>\s*<event>HEARTBEAT |\[Monitor expired after /;
 const TOOL_PATH_CAP = 5000;
 const toolPaths = new Map<string, string>();
 
