@@ -106,9 +106,10 @@ if (has('--watch')) {
   if (String(basis).trim().length < 8) die('--basis "<what every and stall were measured from>" is required');
   if (!cmd.length) die('the command goes after --');
   const beat = path.join(dir, label + '.beat');
+  let listed = false;
   // v8: every run is listed for the zemory daemon, which watches it outside the session (a session that ends kills its watch)
-  try { const reg = path.join(os.tmpdir(), 'zemory-heartbeat', 'registry'); fs.mkdirSync(reg, {recursive: true}); fs.writeFileSync(path.join(reg, label + '-' + Buffer.from(beat).toString('base64url').slice(-24) + '.json'), JSON.stringify({beat, label, cwd: process.cwd()})); } catch { /* the daemon then misses it; the run goes on */ }
-  fs.writeFileSync(path.join(dir, label + '.watched'), '');   // emptied, never deleted: an empty marker = not watched yet
+  try { const reg = path.join(os.tmpdir(), 'zemory-heartbeat', 'registry'); fs.mkdirSync(reg, {recursive: true}); fs.writeFileSync(path.join(reg, label + '-' + Buffer.from(beat).toString('base64url').slice(-24) + '.json'), JSON.stringify({beat, label, cwd: process.cwd()})); listed = true; } catch { /* the daemon then misses it; the run goes on */ }
+  fs.writeFileSync(path.join(dir, label + '.watched'), listed ? 'daemon' : '');   // empty = not watched yet: the guard asks for a Monitor watch   // emptied, never deleted: an empty marker = not watched yet
   const write = line => { fs.appendFileSync(beat, line + '\n'); };
   fs.writeFileSync(beat, '');
   const t0 = Date.now();
