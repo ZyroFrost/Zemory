@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -13,9 +13,10 @@ người dùng).
 
 ## Khi nào áp
 - Trước mọi lời gọi có `run_in_background`, mọi lời gọi chạy chờ được phép quá năm phút, mọi lần theo dõi dài hơn năm phút.
-- Luật áp cho việc chạy có giờ của agent (deploy · build · đo · dev server · script · agent nền). Bộ chờ thư `zemory msg wait`
-  là đường ống cố định của zemory: chạy suốt phiên, không bọc heartbeat.mjs, không canh nhịp, không theo dõi, không bao giờ tắt
-  hay gắn `--kill-on-stall`.
+- Luật áp cho việc chạy có giờ của agent (deploy · build · đo · dev server · script · agent nền). Bộ chờ thư là hook ẩn
+  của zemory `zemory hook mail-wake` (SessionStart và Stop, `async` + `asyncRewake`, do `zemory hook install` gắn): có thư
+  thì tự đánh thức phiên, ngoài ra không hiện gì, nên agent không tự bật bộ chờ (v7, người dùng 05/12: "loãng session"). Chỉ ở
+  máy chưa có hook đó agent mới chạy nền `zemory msg wait` như đường ống cố định của zemory: không bọc, không theo dõi, không tắt.
 
 ## Phải làm gì
 1. Đo nhịp trước: lần trước cùng việc chạy bao lâu (log, changelog, đo nhanh)? Đặt `--every` khoảng một phần mười thời lượng đó,
@@ -25,8 +26,10 @@ người dùng).
    --basis "<căn cứ>" [--kill-on-stall] -- <lệnh>`. Nó chạy lệnh và ghi mỗi nhịp một dòng vào
    `docs/.harness-state/heartbeat/<tên>.beat`: `START` · `HEARTBEAT` (đã chạy bao lâu, CPU của cây tiến trình, thời gian im, dòng
    log cuối) · `STALL ALARM` · `DONE exit=<n>`.
-3. Ngay sau đó mở theo dõi bằng công cụ Monitor: `node …/heartbeat.mjs --watch <tên>`. Theo dõi im lặng: chỉ in `STALL ALARM` và
-   `DONE` (`--beats` in thêm từng nhịp, khi người dùng muốn theo sát), còn file nhịp đứng im nghĩa là chính việc chạy đã chết.
+3. Ngay sau đó mở theo dõi bằng công cụ Monitor: `node …/heartbeat.mjs --watch <tên>`. Theo dõi im lặng: chỉ in `STALL ALARM`,
+   mỗi lần đứng một lần tới khi việc chạy nhúc nhích lại; lúc xong do chính thông báo việc nền của host báo (`--done` in thêm
+   `DONE` cho host không có thông báo đó; `--beats` in thêm từng nhịp, khi người dùng muốn theo sát) (v7). File nhịp đứng im
+   nghĩa là chính việc chạy đã chết.
    Theo dõi hết hạn thì mở lại với `--new`, và agent không viết gì lên chat cho việc đó: hết hạn hay nhịp không có tin mới thì
    không trả lời. Tiến triển là CPU đổi so với
    nhịp trước, tăng hay giảm (một bước xong làm tổng giảm), hoặc có dòng log mới. Theo dõi im lặng không phải là hỏng: muốn xem
@@ -35,6 +38,10 @@ người dùng).
    người dùng phát hiện.
 5. Bản thân lệnh cũng phải có hạn giờ cho mọi lần chờ bên ngoài (giao thức trình duyệt, HTTP, SSH, cơ sở dữ liệu) và tự thoát,
    không báo xanh, khi đứng im.
+6. Việc chạy, bộ bọc và theo dõi chết cùng phiên đã mở chúng (v7, một repo phòng ban 05/12: một lần chép 5 giờ tắt theo lần khởi
+   động lại phiên, file nhịp dừng ở "HEARTBEAT 3h4m" mà không có báo động). Việc chạy lâu hơn mức tin được một phiên (nhiều giờ)
+   thì tách khỏi phiên: một scheduled task hay một service, bộ bọc nằm bên trong. Lần mở phiên kế tiếp zemory nêu tên mọi file
+   nhịp không có `DONE` đã đứng im quá `--stall`: chạy lại việc đó ngay.
 
 ## Ví dụ
 - Tình huống: một lần deploy mà cổng kiểm trình duyệt các lần trước chạy 40 đến 55 phút.
@@ -53,6 +60,9 @@ người dùng).
 - Trên Monitor (khi danh sách công cụ của guard có nó): theo dõi dài hơn năm phút mà không chạy bộ bọc bị chặn; theo dõi đọc thẳng
   file `.beat`, hay theo dõi của bộ bọc lọc lại `HEARTBEAT` mà không có `--beats`, cũng bị chặn (v6, một repo phòng ban 05/12:
   lệnh tail như vậy đưa một nhịp lên chat mỗi mười phút suốt mấy giờ).
+- Hook guard (v7): `zemory msg wait` do agent tự bật trên máy có `zemory hook mail-wake` trong cài đặt bị chặn.
+- Hook SessionStart (v7): mọi `<tên>.beat` không có `DONE` mà file đứng im quá `--stall` được nêu một lần (`<tên>.told` giữ
+  lần chết nào đã báo), kèm nhịp cuối.
 - Hook Stop (v6): lượt chỉ do một thông báo theo dõi không có tin mới đánh thức (một nhịp, hay theo dõi hết hạn) mà lời trả lời
   có chữ trên chat thì bị chặn một lần kèm Do 3; lượt dùng lúc thức dậy để làm việc khác thì qua.
 - Không có cờ nào mở. Các ca trong `gate.json` chạy lại từng trường hợp cả hai chiều.

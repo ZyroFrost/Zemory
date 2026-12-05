@@ -4,9 +4,10 @@
 //   run:   node heartbeat.mjs --every <s> --stall <s> --label <name> --basis "<what the beat was measured from>" [--kill-on-stall] -- <command...>
 //          runs the command, passes its output through, and writes to <state>/heartbeat/<label>.beat one line per beat:
 //          START · HEARTBEAT (alive, elapsed, cpu, quiet, last line) · STALL ALARM (no output and no cpu for --stall s) · DONE exit=<n>.
-//   watch: node heartbeat.mjs --watch <label> [--new] [--beats]   (the Monitor tool, right after the run; --new when armed again)
-//          silent (v5, 05/12: a notice per beat buried the person's chat): prints only STALL ALARM and DONE, and ends on DONE;
-//          --beats prints every beat as well. A beat file that stops moving for three beats means the run died: says so, code 1.
+//   watch: node heartbeat.mjs --watch <label> [--new] [--beats] [--done]   (the Monitor tool, right after the run; --new when armed again)
+//          silent (v5/v7, 05/12: notices buried the person's chat): prints only STALL ALARM, once per stall, and ends on DONE
+//          without printing it (the host tells the end; --done prints it); --beats prints every beat as well. A beat file that
+//          stops moving for three beats means the run died: says so, code 1.
 // <state> is the repo's docs/.harness-state (found upward from the working folder), else the system temp folder.
 import {spawn, execFileSync} from 'node:child_process';
 import fs from 'node:fs';

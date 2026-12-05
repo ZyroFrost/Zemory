@@ -130,9 +130,15 @@ function check(payload, root, policy) {
     const sid = String(payload.session_id || "");
     const file = pendingFile(root, policy);
     const say = (what) => ({ subject: tool, msg: blocked(root, policy, "02-102", what + "\n" + RIGHT) });
-    // v4: the mail waiter (zemory msg wait) is zemory's own standing pipe, run the whole session - not a timed run of the agent:
-    //     no wrapper, no beat, no watch reminder, never stopped
-    if (/^\s*(?:zemory(?:\.cmd|\.exe)?|node\s+\S*cli\.js)\s+msg\s+wait\b/.test(String(ti.command || ""))) return null;
+    // v4: the mail waiter (zemory msg wait) is zemory's own standing pipe - not a timed run of the agent: no wrapper, no beat.
+    // v7 (the person 05/12, "a session diluted by waits"): a machine with the hidden waiter (`zemory hook mail-wake`, async +
+    // asyncRewake) holds the mail itself; a waiter the agent starts only adds its end notices to the chat => blocked there
+    if (/^\s*(?:zemory(?:\.cmd|\.exe)?|node\s+\S*cli\.js)\s+msg\s+wait\b/.test(String(ti.command || ""))) {
+      let hidden = typeof policy.hidden_waiter === "boolean" ? policy.hidden_waiter : false;   // the policy says it for a gate example
+      if (typeof policy.hidden_waiter !== "boolean") try { hidden =/hook mail-wake/.test(fs.readFileSync(process.env.ZEMORY_CLAUDE_SETTINGS || path.join(require("node:os").homedir(), ".claude", "settings.json"), "utf8")); } catch { hidden = false; }
+      return hidden ? { subject: tool, msg: blocked(root, policy, "02-102", "a mail waiter started by the agent, on a machine whose hidden waiter (" + BT + "zemory hook mail-wake" + BT +
+        ") already holds the mail: its end and take-over notices only fill the chat.\nRight: start no waiter; a letter wakes the session by itself.") } : null;
+    }
     // 1. a run started in the background whose watch is not armed yet: a reminder once per run (retry passes) - never a lock
     //    (v1 blocked every call, the arming Monitor call too, and locked the session; the requester never asked for a lock)
     if (sid) {
