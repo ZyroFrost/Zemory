@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -26,7 +26,11 @@ người dùng).
    --basis "<căn cứ>" [--kill-on-stall] -- <lệnh>`. Nó chạy lệnh và ghi mỗi nhịp một dòng vào
    `docs/.harness-state/heartbeat/<tên>.beat`: `START` · `HEARTBEAT` (đã chạy bao lâu, CPU của cây tiến trình, thời gian im, dòng
    log cuối) · `STALL ALARM` · `DONE exit=<n>`.
-3. Ngay sau đó mở theo dõi bằng công cụ Monitor: `node …/heartbeat.mjs --watch <tên>`. Theo dõi im lặng: chỉ in `STALL ALARM`,
+3. Daemon zemory canh mọi việc chạy qua bộ bọc, ở ngoài phiên (v8, người dùng 05/12: code tự thấy vấn đề rồi đá agent): nó
+   xét từng file nhịp bằng code và chỉ đánh thức phiên của repo đó khi việc chạy đứng (không log, không CPU, không I/O quá
+   `--stall`), chết mà không có `DONE` (phiên tắt, bộ bọc bị kill) hay xong với mã thoát lỗi. Lời đánh thức là một dòng
+   `[zemory-watch]`; xử lý ngay (bước 4). Global Memory không giữ dòng đó. Không mở Monitor. Chỉ ở nơi daemon không chạy mới
+   mở theo dõi bằng công cụ Monitor: `node …/heartbeat.mjs --watch <tên>`. Theo dõi im lặng: chỉ in `STALL ALARM`,
    mỗi lần đứng một lần tới khi việc chạy nhúc nhích lại; lúc xong do chính thông báo việc nền của host báo (`--done` in thêm
    `DONE` cho host không có thông báo đó; `--beats` in thêm từng nhịp, khi người dùng muốn theo sát) (v7). File nhịp đứng im
    nghĩa là chính việc chạy đã chết.
@@ -61,6 +65,10 @@ người dùng).
   file `.beat`, hay theo dõi của bộ bọc lọc lại `HEARTBEAT` mà không có `--beats`, cũng bị chặn (v6, một repo phòng ban 05/12:
   lệnh tail như vậy đưa một nhịp lên chat mỗi mười phút suốt mấy giờ).
 - Hook guard (v7): `zemory msg wait` do agent tự bật trên máy có `zemory hook mail-wake` trong cài đặt bị chặn.
+- Daemon zemory (v8): mỗi 30 giây xét từng việc chạy heartbeat.mjs đã ghi vào `<tmp>/zemory-heartbeat/registry`; chuyển sang
+  đứng, chết hay lỗi thì ghi một tin vào `heartbeat/events/`, hook ẩn của một phiên còn sống trong repo nhận tin đó và đánh thức
+  phiên (không còn phiên nào: phiên kế tiếp nhận lúc mở). Đo trên laptop 05/12: một việc lỗi, một việc treo và một bộ bọc bị
+  kill đều đánh thức phiên trong vòng một phút.
 - Hook SessionStart (v7): mọi `<tên>.beat` không có `DONE` mà file đứng im quá `--stall` được nêu một lần (`<tên>.told` giữ
   lần chết nào đã báo), kèm nhịp cuối.
 - Hook Stop (v6): lượt chỉ do một thông báo theo dõi không có tin mới đánh thức (một nhịp, hay theo dõi hết hạn) mà lời trả lời

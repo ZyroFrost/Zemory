@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 7
+version: 8
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v7 #57e7e97c633e
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v8 #386fdafe12c9
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -34,7 +34,11 @@ the person's messages).
    --basis "<measured from>" [--kill-on-stall] -- <command>`. It runs the command and writes one line per beat to
    `docs/.harness-state/heartbeat/<name>.beat`: `START` · `HEARTBEAT` (elapsed, CPU of the process tree, quiet time, last line)
    · `STALL ALARM` · `DONE exit=<n>`.
-3. Right after it, arm the watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. The watch is silent: it prints only
+3. The zemory daemon watches every run started through the wrapper, outside the session (v8, the person 05/12: the base code
+   sees the problem and kicks the agent): it judges each beat file in code and wakes the session of that repo only when the run
+   stalls (no output, no CPU, no I/O past `--stall`), dies with no `DONE` (its session ended, its wrapper was killed) or ends
+   with a failing exit code. The wake is one `[zemory-watch]` line; act on it at once (Do 4). Global Memory never keeps it. No
+   Monitor is armed. Only where the daemon does not run, arm the watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. The watch is silent: it prints only
    `STALL ALARM`, once per stall until the run moves again; the end comes from the host's own notice of the background run
    (`--done` prints `DONE` too, for a host without one; `--beats` adds every beat, for a run the person wants to follow) (v7).
    A beat file that stops moving says the run itself died. A watch that expires is armed again with `--new`, and the agent writes nothing in the chat for it:
@@ -67,6 +71,10 @@ the person's messages).
   so is a watch that reads a `.beat` file directly, and the wrapper's watch filtered for `HEARTBEAT` without `--beats` (v6, a
   department repo 05/12: such a tail put a beat in the chat every ten minutes for hours).
 - Guard hook (v7): `zemory msg wait` started by the agent on a machine whose settings carry `zemory hook mail-wake` is blocked.
+- zemory daemon (v8): every 30 s it judges each run heartbeat.mjs listed in `<tmp>/zemory-heartbeat/registry`; a change to
+  stalled, dead or failed writes one event to `heartbeat/events/`, which the hidden hook of one live session of the repo claims
+  and wakes it with (no live session: the next one claims it at its start). Measured on the laptop 05/12: a failing run, a
+  hung run and a killed wrapper each woke the session within a minute.
 - SessionStart hook (v7): every `<label>.beat` with no `DONE` whose file has not moved for its `--stall` is named once
   (`<label>.told` keeps which death was told), with its last beat.
 - Stop hook (v6): a turn woken only by a watch notice with no news (a beat, or a watch that expired) whose reply writes to the

@@ -33,29 +33,31 @@ fs.mkdirSync(dir, {recursive: true});
 const clean = s => String(s || '').replace(/[^\w.-]/g, '_').slice(0, 60);
 const fmt = s => (s >= 3600 ? Math.floor(s / 3600) + 'h' : '') + (s >= 60 ? Math.floor(s % 3600 / 60) + 'm' : '') + Math.floor(s % 60) + 's';
 
-// CPU seconds of a process and every process under it (Windows: one CIM read; elsewhere: /proc or ps).
+// CPU seconds and I/O bytes of a process and every process under it (Windows: one CIM read; elsewhere: ps + /proc/<pid>/io).
+// v8 (05/12): I/O counts as progress - a 185 GB copy barely moves the CPU and prints nothing, yet the disk runs all along.
 function treeCpu(root) {
   try {
     if (process.platform === 'win32') {
       const out = execFileSync('powershell', ['-NoProfile', '-Command',
-        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.KernelModeTime + $_.UserModeTime)" }'],
+        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.KernelModeTime + $_.UserModeTime) $($_.ReadTransferCount + $_.WriteTransferCount + $_.OtherTransferCount)" }'],
         {encoding: 'utf8', timeout: 20000, windowsHide: true});
       const rows = out.trim().split(/\r?\n/).map(l => l.trim().split(/\s+/).map(Number));
       const kids = new Map();
       for (const [pid, ppid] of rows) kids.set(ppid, [...(kids.get(ppid) || []), pid]);
-      const time = new Map(rows.map(([pid, , t]) => [pid, t]));
-      let sum = 0;
-      for (const todo = [root]; todo.length;) { const p = todo.pop(); sum += time.get(p) || 0; todo.push(...(kids.get(p) || [])); }
-      return sum / 1e7;
+      const time = new Map(rows.map(([pid, , t, b]) => [pid, [t, b]]));
+      let sum = 0, io = 0;
+      for (const todo = [root]; todo.length;) { const p = todo.pop(); const [t, b] = time.get(p) || [0, 0]; sum += t || 0; io += b || 0; todo.push(...(kids.get(p) || [])); }
+      return {cpu: sum / 1e7, io};
     }
     const out = execFileSync('ps', ['-eo', 'pid=,ppid=,times='], {encoding: 'utf8', timeout: 20000});
     const rows = out.trim().split('\n').map(l => l.trim().split(/\s+/).map(Number));
     const kids = new Map();
     for (const [pid, ppid] of rows) kids.set(ppid, [...(kids.get(ppid) || []), pid]);
     const time = new Map(rows.map(([pid, , t]) => [pid, t]));
-    let sum = 0;
-    for (const todo = [root]; todo.length;) { const p = todo.pop(); sum += time.get(p) || 0; todo.push(...(kids.get(p) || [])); }
-    return sum;
+    const ioOf = p => { try { const m = fs.readFileSync('/proc/' + p + '/io', 'utf8').match(/^(?:rchar|wchar): (d+)/gm) || []; return m.reduce((a, l) => a + Number(l.split(': ')[1]), 0); } catch { return 0; } };
+    let sum = 0, io = 0;
+    for (const todo = [root]; todo.length;) { const p = todo.pop(); sum += time.get(p) || 0; io += ioOf(p); todo.push(...(kids.get(p) || [])); }
+    return {cpu: sum, io};
   } catch { return null; }
 }
 function killTree(pid) {
@@ -104,22 +106,25 @@ if (has('--watch')) {
   if (String(basis).trim().length < 8) die('--basis "<what every and stall were measured from>" is required');
   if (!cmd.length) die('the command goes after --');
   const beat = path.join(dir, label + '.beat');
-  fs.writeFileSync(path.join(dir, label + '.watched'), '');   // emptied, never deleted: an empty marker = not watched yet
+  let listed = false;
+  // v8: every run is listed for the zemory daemon, which watches it outside the session (a session that ends kills its watch)
+  try { const reg = path.join(os.tmpdir(), 'zemory-heartbeat', 'registry'); fs.mkdirSync(reg, {recursive: true}); fs.writeFileSync(path.join(reg, label + '-' + Buffer.from(beat).toString('base64url').slice(-24) + '.json'), JSON.stringify({beat, label, cwd: process.cwd()})); listed = true; } catch { /* the daemon then misses it; the run goes on */ }
+  fs.writeFileSync(path.join(dir, label + '.watched'), listed ? 'daemon' : '');   // empty = not watched yet: the guard asks for a Monitor watch   // emptied, never deleted: an empty marker = not watched yet
   const write = line => { fs.appendFileSync(beat, line + '\n'); };
   fs.writeFileSync(beat, '');
   const t0 = Date.now();
   const child = spawn(cmd.join(' '), {shell: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32'});
-  write(`START ${label} every=${every} stall=${stall} pid=${child.pid} basis="${basis}" cmd="${cmd.join(' ').slice(0, 160)}"`);
-  let lastOut = Date.now(), lastLine = '', cpu = 0, cpuAt = Date.now(), alarmed = false;
+  write(`START ${label} every=${every} stall=${stall} pid=${child.pid} wrapper=${process.pid} basis="${basis}" cmd="${cmd.join(' ').slice(0, 160)}"`);
+  let lastOut = Date.now(), lastLine = '', cpu = 0, io = 0, cpuAt = Date.now(), alarmed = false;
   const take = s => (d => { s.write(d); const lines = String(d).split(/\r?\n/).filter(x => x.trim()); if (lines.length) { lastLine = lines.at(-1).trim().slice(0, 160); lastOut = Date.now(); } });
   child.stdout.on('data', take(process.stdout));
   child.stderr.on('data', take(process.stderr));
   const timer = setInterval(() => {
-    const now = Date.now(), c = treeCpu(child.pid);
-    // progress = the tree's CPU moved since the last beat, either way: a step that ends and the next that starts drops the sum
-    if (c != null && Math.abs(c - cpu) > 0.5) { cpu = c; cpuAt = now; }
+    const now = Date.now(), m = treeCpu(child.pid), c = m ? m.cpu : null;
+    // progress = the tree's CPU or I/O moved since the last beat, either way: a step that ends and the next that starts drops the sum
+    if (m && (Math.abs(m.cpu - cpu) > 0.5 || Math.abs(m.io - io) > 1048576)) { cpu = m.cpu; io = m.io; cpuAt = now; }
     const quiet = (now - Math.max(lastOut, cpuAt)) / 1000;
-    const head = `${label} ${fmt((now - t0) / 1000)} cpu=${c == null ? '?' : c.toFixed(1) + 's'} quiet=${fmt(quiet)} last="${lastLine}"`;
+    const head = `${label} ${fmt((now - t0) / 1000)} cpu=${c == null ? '?' : c.toFixed(1) + 's'} io=${m ? Math.round(m.io / 1048576) + 'MB' : '?'} quiet=${fmt(quiet)} last="${lastLine}"`;
     if (quiet >= stall) {
       write(`STALL ALARM ${head}${has('--kill-on-stall') ? ' - stopped' : ''}`);
       if (has('--kill-on-stall') && !alarmed) killTree(child.pid);
