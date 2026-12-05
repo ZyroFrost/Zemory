@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Keys_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt
