@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -7,7 +7,9 @@ lang: vi
 ## Luật là gì
 Mọi thứ để chạy lâu hoặc chạy nền — deploy, cổng kiểm trình duyệt, build, đo số, server dev, script, agent nền — đều báo về
 phiên theo một nhịp đặt trước khi chạy: còn chạy (kèm tiến độ), đã xong (kèm mã thoát), hay đã đứng (không tiến triển quá ngưỡng:
-báo động, agent xử lý ngay). Treo không bao giờ được phát hiện nhờ người dùng hỏi. Không có ngoại lệ.
+báo động, agent xử lý ngay). Treo không bao giờ được phát hiện nhờ người dùng hỏi. Không có ngoại lệ. Nhịp ghi vào file nhịp;
+chat chỉ nghe báo động và lúc xong, không bao giờ nghe "chưa có gì mới" (v5, 05/12: mỗi nhịp một thông báo làm trôi tin của
+người dùng).
 
 ## Khi nào áp
 - Trước mọi lời gọi có `run_in_background`, mọi lời gọi chạy chờ được phép quá năm phút, mọi lần theo dõi dài hơn năm phút.
@@ -23,8 +25,10 @@ báo động, agent xử lý ngay). Treo không bao giờ được phát hiện 
    --basis "<căn cứ>" [--kill-on-stall] -- <lệnh>`. Nó chạy lệnh và ghi mỗi nhịp một dòng vào
    `docs/.harness-state/heartbeat/<tên>.beat`: `START` · `HEARTBEAT` (đã chạy bao lâu, CPU của cây tiến trình, thời gian im, dòng
    log cuối) · `STALL ALARM` · `DONE exit=<n>`.
-3. Ngay sau đó mở theo dõi bằng công cụ Monitor: `node …/heartbeat.mjs --watch <tên>`. Mỗi nhịp thành một thông báo trong phiên;
-   theo dõi kết thúc ở `DONE`, còn file nhịp đứng im nghĩa là chính việc chạy đã chết. Theo dõi hết hạn thì mở lại với `--new` (không in lại nhịp đã thấy). Tiến triển là CPU đổi so với
+3. Ngay sau đó mở theo dõi bằng công cụ Monitor: `node …/heartbeat.mjs --watch <tên>`. Theo dõi im lặng: chỉ in `STALL ALARM` và
+   `DONE` (`--beats` in thêm từng nhịp, khi người dùng muốn theo sát), còn file nhịp đứng im nghĩa là chính việc chạy đã chết.
+   Theo dõi hết hạn thì mở lại với `--new`, và agent không viết gì lên chat cho việc đó: hết hạn hay nhịp không có tin mới thì
+   không trả lời. Tiến triển là CPU đổi so với
    nhịp trước, tăng hay giảm (một bước xong làm tổng giảm), hoặc có dòng log mới.
 4. Có `STALL ALARM` hay việc chạy đã chết ⇒ báo người dùng ngay, dừng việc chạy, tìm nguyên nhân, sửa, chạy lại. Không bao giờ đợi
    người dùng phát hiện.

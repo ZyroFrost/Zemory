@@ -4,9 +4,9 @@
 //   run:   node heartbeat.mjs --every <s> --stall <s> --label <name> --basis "<what the beat was measured from>" [--kill-on-stall] -- <command...>
 //          runs the command, passes its output through, and writes to <state>/heartbeat/<label>.beat one line per beat:
 //          START · HEARTBEAT (alive, elapsed, cpu, quiet, last line) · STALL ALARM (no output and no cpu for --stall s) · DONE exit=<n>.
-//   watch: node heartbeat.mjs --watch <label> [--new]   (the Monitor tool, right after the run; --new when armed again: no replay)
-//          prints every line of the beat file as it comes - each one a notice in the session - and ends on DONE; a beat file
-//          that stops moving for three beats means the run itself died: it says so and ends with code 1.
+//   watch: node heartbeat.mjs --watch <label> [--new] [--beats]   (the Monitor tool, right after the run; --new when armed again)
+//          silent (v5, 05/12: a notice per beat buried the person's chat): prints only STALL ALARM and DONE, and ends on DONE;
+//          --beats prints every beat as well. A beat file that stops moving for three beats means the run died: says so, code 1.
 // <state> is the repo's docs/.harness-state (found upward from the working folder), else the system temp folder.
 import {spawn, execFileSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -77,7 +77,7 @@ if (has('--watch')) {
     try { text = fs.readFileSync(beat, 'utf8'); } catch { /* not written yet */ }
     if (text.length > at) {
       for (const line of text.slice(at).split(/\r?\n/).filter(Boolean)) {
-        console.log(line);
+        if (has('--beats') || /^(STALL|DONE) /.test(line)) console.log(line);   // v5: silent by default - the beats stay in the file
         const m = line.match(/^START .* every=(\d+)/);
         if (m) every = Number(m[1]);
         if (/^DONE /.test(line)) process.exit(0);
