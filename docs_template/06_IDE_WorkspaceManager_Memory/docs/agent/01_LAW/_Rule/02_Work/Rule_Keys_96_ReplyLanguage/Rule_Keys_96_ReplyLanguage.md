@@ -1,11 +1,11 @@
 ---
 id: Rule_96
 name: reply-language
-version: 1
+version: 2
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage @v1 #0d78ec8fe656
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage @v2 #28c0a5a48ace
 ---
 # Rule_Keys_96_ReplyLanguage — Reply in the person's language, the whole turn
 
@@ -30,6 +30,9 @@ does not switch the language.
 
 ## Check
 - Reminder door (prompt hook): the person pointing at the wrong language fires the reminder once per session.
+- Stop hook (v2, the person 05/12): the person's own last words are Vietnamese (another session's message does not count) and
+  the reply of the turn - 30 words of prose or more, code, quotes, links and paths left out - has under 15 % Vietnamese words
+  ⇒ the end of the turn is blocked once with this law; the rewritten reply passes.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code, CLI and logs stay English · mã, CLI và log giữ tiếng Anh

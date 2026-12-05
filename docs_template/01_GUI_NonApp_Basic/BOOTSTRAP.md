@@ -212,8 +212,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 174 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/Rule_Keys_95_DoItDontHandBack.md` | 49 |
 | 175 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/Rule_Keys_95_DoItDontHandBack.vi.md` | 40 |
 | 176 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/gate.json` | 23 |
-| 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.md` | 36 |
-| 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.vi.md` | 30 |
+| 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.md` | 39 |
+| 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.vi.md` | 33 |
 | 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/gate.json` | 23 |
 | 180 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 50 |
 | 181 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.vi.md` | 36 |

@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Keys_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt
@@ -24,6 +24,9 @@ phần suy nghĩ hiển thị. Một chuỗi việc dài, hay một commit messa
 
 ## Máy kiểm
 - Cửa nhắc (hook prompt): người dùng chỉ ra sai ngôn ngữ thì nhắc luật một lần mỗi phiên.
+- Hook Stop (v2, người dùng 05/12): lời gần nhất của chính người dùng là tiếng Việt (tin của phiên khác không tính) mà lời trả
+  lời của lượt - từ 30 chữ văn xuôi trở lên, bỏ mã, trích dẫn, link và đường dẫn - có dưới 15 % chữ tiếng Việt ⇒ chặn kết thúc
+  lượt một lần kèm luật này; lời viết lại thì qua.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_29_CodeLanguage` — mã, CLI và log giữ tiếng Anh
