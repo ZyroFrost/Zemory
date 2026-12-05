@@ -8,6 +8,8 @@
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { findProjectRoot } from "../core/config.js";
+import { claimRunEvent } from "../jobs/run-watch.js";
 
 export const MAIL_WAKE = "zemory hook mail-wake";
 
@@ -67,17 +69,29 @@ export function runMailWake(raw: string): Promise<number> {
     /* no payload: no session to wait for */
   }
   if (!/^[\w-]+$/.test(sid)) return Promise.resolve(0);
+  const root = findProjectRoot(cwd) ?? cwd;
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [process.argv[1], "msg", "wait", "--timeout", "0", "--session", sid], { cwd, windowsHide: true });
-    let out = "";
+    let out = "", ended = false;
+    // the other news: a run the daemon judged stalled, dead or failed (jobs/run-watch.ts), claimed by one session only
+    const end = (code: number, text = "") => {
+      if (ended) return;
+      ended = true;
+      clearInterval(poll);
+      if (text) process.stderr.write(text);
+      if (child.exitCode === null) child.kill();
+      resolve(code);
+    };
+    const poll = setInterval(() => {
+      const run = claimRunEvent(root, sid);
+      if (run) end(2, run + "\n");
+    }, 5000);
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", () => { /* a busy store retries inside msg wait: never news */ });
-    child.on("error", () => resolve(0));
+    child.on("error", () => end(0));
     child.on("exit", () => {
       const text = wakeText(out);
-      if (!text) return resolve(0);
-      process.stderr.write(text);
-      resolve(2);
+      end(text ? 2 : 0, text);
     });
   });
 }

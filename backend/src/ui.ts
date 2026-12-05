@@ -4731,7 +4731,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   // Nhịp tim mỗi 30 s — thứ DUY NHẤT còn lại khi daemon bị giết cứng (xem daemon-log.ts).
   // `unref` để nó không giữ tiến trình sống thêm một nhịp nào.
   daemonHeartbeat();
-  setInterval(daemonHeartbeat, 30_000).unref();
+  setInterval(() => { daemonHeartbeat(); void import("./jobs/run-watch.js").then((m) => m.runWatchTick()).catch(() => {}); }, 30_000).unref(); // + the run watch, Rule_102 v8
   // repos behind HS are measured (and synced, jobs/repo-autoupdate.ts) every 15 minutes with no window open too; the first
   // pass 3 minutes after boot, off the scheduler's starting beats
   setTimeout(kickHarnessUpd, 3 * 60_000).unref();
