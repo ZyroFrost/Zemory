@@ -72,12 +72,17 @@ if (has('--watch')) {
   // --new: a watch armed again starts at the end of the beat file (no replay of the beats already seen)
   let at = 0, every = 120, lastMove = Date.now();
   if (has('--new')) { try { const t = fs.readFileSync(beat, 'utf8'); at = t.length; const m = t.match(/^START .* every=(\d+)/m); if (m) every = Number(m[1]); const done = t.match(/^DONE .*$/m); if (done) { console.log(done[0]); process.exit(0); } } catch { /* not written yet */ } }
+  // v7 (the person 05/12, "a session diluted by waits"): a stall is told once until the run moves again, and the end is told
+  // by the host's own notice of the background run (--done prints it too, for a host without one)
+  let stalled = false;
   const tick = () => {
     let text = '';
     try { text = fs.readFileSync(beat, 'utf8'); } catch { /* not written yet */ }
     if (text.length > at) {
       for (const line of text.slice(at).split(/\r?\n/).filter(Boolean)) {
-        if (has('--beats') || /^(STALL|DONE) /.test(line)) console.log(line);   // v5: silent by default - the beats stay in the file
+        const stall = /^STALL /.test(line);
+        if (has('--beats') || (stall && !stalled) || (/^DONE /.test(line) && has('--done'))) console.log(line);
+        if (/^HEARTBEAT /.test(line)) stalled = false; else if (stall) stalled = true;
         const m = line.match(/^START .* every=(\d+)/);
         if (m) every = Number(m[1]);
         if (/^DONE /.test(line)) process.exit(0);
