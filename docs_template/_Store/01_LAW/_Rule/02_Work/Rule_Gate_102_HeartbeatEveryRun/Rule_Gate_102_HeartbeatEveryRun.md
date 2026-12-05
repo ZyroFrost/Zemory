@@ -1,7 +1,7 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 4
+version: 5
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
@@ -11,7 +11,9 @@ checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLou
 ## What
 Anything left running — a deploy, a browser check, a build, a measurement, a dev server, a script, a background agent — reports
 to the session on a beat set before it starts: still running (with its progress), done (with its exit code), or stalled (no
-progress past a threshold: an alarm the agent acts on at once). A hang is never found by the person asking. No exceptions.
+progress past a threshold: an alarm the agent acts on at once). A hang is never found by the person asking. No exceptions. The
+beats go to the beat file; the chat hears only an alarm and the end, never "nothing new" (v5, 05/12: a notice per beat buried
+the person's messages).
 
 ## When
 - Before any call with `run_in_background`, any foreground call allowed to wait more than five minutes, any watch longer than
@@ -29,8 +31,10 @@ progress past a threshold: an alarm the agent acts on at once). A hang is never 
    --basis "<measured from>" [--kill-on-stall] -- <command>`. It runs the command and writes one line per beat to
    `docs/.harness-state/heartbeat/<name>.beat`: `START` · `HEARTBEAT` (elapsed, CPU of the process tree, quiet time, last line)
    · `STALL ALARM` · `DONE exit=<n>`.
-3. Right after it, arm the watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. Every beat becomes a notice in the
-   session; it ends on `DONE`, and a beat file that stops moving says the run itself died. A watch that expires is armed again with `--new` (no replay of the beats already seen). Progress is CPU that moved since the last
+3. Right after it, arm the watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. The watch is silent: it prints only
+   `STALL ALARM` and `DONE` (`--beats` adds every beat, for a run the person wants to follow), and a beat file that stops moving
+   says the run itself died. A watch that expires is armed again with `--new`, and the agent writes nothing in the chat for it:
+   an expiry or a beat with no news gets no reply. Progress is CPU that moved since the last
    beat, up or down (a step that ends drops the sum), or a new output line.
 4. A `STALL ALARM` or a dead run ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for them to notice.
 5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
