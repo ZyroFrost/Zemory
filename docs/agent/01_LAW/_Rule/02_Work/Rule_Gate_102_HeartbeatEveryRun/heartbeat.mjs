@@ -4,9 +4,10 @@
 //   run:   node heartbeat.mjs --every <s> --stall <s> --label <name> --basis "<what the beat was measured from>" [--kill-on-stall] -- <command...>
 //          runs the command, passes its output through, and writes to <state>/heartbeat/<label>.beat one line per beat:
 //          START · HEARTBEAT (alive, elapsed, cpu, quiet, last line) · STALL ALARM (no output and no cpu for --stall s) · DONE exit=<n>.
-//   watch: node heartbeat.mjs --watch <label> [--new] [--beats]   (the Monitor tool, right after the run; --new when armed again)
-//          silent (v5, 05/12: a notice per beat buried the person's chat): prints only STALL ALARM and DONE, and ends on DONE;
-//          --beats prints every beat as well. A beat file that stops moving for three beats means the run died: says so, code 1.
+//   watch: node heartbeat.mjs --watch <label> [--new] [--beats] [--done]   (the Monitor tool, right after the run; --new when armed again)
+//          silent (v5/v7, 05/12: notices buried the person's chat): prints only STALL ALARM, once per stall, and ends on DONE
+//          without printing it (the host tells the end; --done prints it); --beats prints every beat as well. A beat file that
+//          stops moving for three beats means the run died: says so, code 1.
 // <state> is the repo's docs/.harness-state (found upward from the working folder), else the system temp folder.
 import {spawn, execFileSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -72,12 +73,17 @@ if (has('--watch')) {
   // --new: a watch armed again starts at the end of the beat file (no replay of the beats already seen)
   let at = 0, every = 120, lastMove = Date.now();
   if (has('--new')) { try { const t = fs.readFileSync(beat, 'utf8'); at = t.length; const m = t.match(/^START .* every=(\d+)/m); if (m) every = Number(m[1]); const done = t.match(/^DONE .*$/m); if (done) { console.log(done[0]); process.exit(0); } } catch { /* not written yet */ } }
+  // v7 (the person 05/12, "a session diluted by waits"): a stall is told once until the run moves again, and the end is told
+  // by the host's own notice of the background run (--done prints it too, for a host without one)
+  let stalled = false;
   const tick = () => {
     let text = '';
     try { text = fs.readFileSync(beat, 'utf8'); } catch { /* not written yet */ }
     if (text.length > at) {
       for (const line of text.slice(at).split(/\r?\n/).filter(Boolean)) {
-        if (has('--beats') || /^(STALL|DONE) /.test(line)) console.log(line);   // v5: silent by default - the beats stay in the file
+        const stall = /^STALL /.test(line);
+        if (has('--beats') || (stall && !stalled) || (/^DONE /.test(line) && has('--done'))) console.log(line);
+        if (/^HEARTBEAT /.test(line)) stalled = false; else if (stall) stalled = true;
         const m = line.match(/^START .* every=(\d+)/);
         if (m) every = Number(m[1]);
         if (/^DONE /.test(line)) process.exit(0);

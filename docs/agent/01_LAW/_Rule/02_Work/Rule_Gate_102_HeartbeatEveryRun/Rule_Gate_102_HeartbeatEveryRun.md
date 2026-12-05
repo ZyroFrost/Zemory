@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 6
+version: 7
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v6 #df5520a312c3
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v7 #57e7e97c633e
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -20,8 +20,10 @@ the person's messages).
 - Before any call with `run_in_background`, any foreground call allowed to wait more than five minutes, any watch longer than
   five minutes.
 - The law covers the agent's timed runs (a deploy, a build, a measurement, a dev server, a script, a background agent). The mail
-  waiter `zemory msg wait` is zemory's own standing pipe: it runs the whole session, is never wrapped in heartbeat.mjs, has no
-  beat or watch, and is never stopped or given `--kill-on-stall`.
+  waiter is zemory's hidden hook `zemory hook mail-wake` (SessionStart and Stop, `async` + `asyncRewake`, wired by
+  `zemory hook install`): a letter wakes the session by itself and nothing else shows, so the agent starts no waiter (v7, the
+  person 05/12: "a session diluted by waits"). Only on a machine without that hook does the agent run `zemory msg wait` in the
+  background, as zemory's standing pipe: never wrapped, watched or stopped.
 
 ## Do
 1. Measure the beat first: how long did the same run take before (its log, the changelog, a quick timing)? Set `--every` to about
@@ -33,14 +35,19 @@ the person's messages).
    `docs/.harness-state/heartbeat/<name>.beat`: `START` · `HEARTBEAT` (elapsed, CPU of the process tree, quiet time, last line)
    · `STALL ALARM` · `DONE exit=<n>`.
 3. Right after it, arm the watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. The watch is silent: it prints only
-   `STALL ALARM` and `DONE` (`--beats` adds every beat, for a run the person wants to follow), and a beat file that stops moving
-   says the run itself died. A watch that expires is armed again with `--new`, and the agent writes nothing in the chat for it:
+   `STALL ALARM`, once per stall until the run moves again; the end comes from the host's own notice of the background run
+   (`--done` prints `DONE` too, for a host without one; `--beats` adds every beat, for a run the person wants to follow) (v7).
+   A beat file that stops moving says the run itself died. A watch that expires is armed again with `--new`, and the agent writes nothing in the chat for it:
    an expiry or a beat with no news gets no reply. Progress is CPU that moved since the last
    beat, up or down (a step that ends drops the sum), or a new output line. A silent watch is not a broken one: to see
    progress, read the `.beat` file once; never a watch that reads the `.beat` file itself or filters `HEARTBEAT` back in (v6).
 4. A `STALL ALARM` or a dead run ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for them to notice.
 5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
    stops moving.
+6. The run, its wrapper and its watch die with the session that started them (v7, a department repo 05/12: a 5 h copy ended
+   with a session restart and its beat file stopped at "HEARTBEAT 3h4m" with no alarm). A run longer than a session can be
+   trusted with (hours) is detached from it: a scheduled task or a service, the wrapper inside it. At the next session start
+   zemory names every beat file with no `DONE` that stopped moving past its `--stall`: restart that run at once.
 
 ## Example
 - Situation: a deploy whose browser gate took 40 to 55 minutes before.
@@ -59,6 +66,9 @@ the person's messages).
 - On Monitor (once the host's guard matcher names it): a watch longer than five minutes that does not run the wrapper is blocked;
   so is a watch that reads a `.beat` file directly, and the wrapper's watch filtered for `HEARTBEAT` without `--beats` (v6, a
   department repo 05/12: such a tail put a beat in the chat every ten minutes for hours).
+- Guard hook (v7): `zemory msg wait` started by the agent on a machine whose settings carry `zemory hook mail-wake` is blocked.
+- SessionStart hook (v7): every `<label>.beat` with no `DONE` whose file has not moved for its `--stall` is named once
+  (`<label>.told` keeps which death was told), with its last beat.
 - Stop hook (v6): a turn woken only by a watch notice with no news (a beat, or a watch that expired) whose reply writes to the
   chat is blocked once with Do 3; a turn that used the wake for other work passes.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
