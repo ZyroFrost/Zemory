@@ -5,7 +5,7 @@ version: 9
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v9 #ec50f4b07278
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v9 #23cf28ef5dbf
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
