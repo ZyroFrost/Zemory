@@ -33,7 +33,7 @@ const BLOCK = /^\s*(?:PreToolUse:\w+ hook error:\s*)?(?:\[command hook \d+\]:\s*
 // delete, push, protected path, another machine, a secret, harness, a flag of any kind - asks for permission.
 const FIXABLE = [
   /^NOT READ IN FULL\b/,
-  /^Rule_Gate_(01|02|04|24|27|29|31|35|84|85|91|92)_/,
+  /^Rule_Gate_(01|02|04|24|27|29|31|84|85|91|92)_/, // 05/12: 35 asks the person (flag .allow-one-home)
 ];
 const ONCE = /reminder, shown once per session/;
 
@@ -130,10 +130,10 @@ function check(payload, root) {
     if (!what) return null;
     const own = ownRule(root);
     return "BLOCKED (guard layer 1): Rule_Gate_61_HookSafetyNet - a hook blocked an action earlier in this turn: \"" + what +
-      "\". Read back what the user said - typed here, or in any of their sessions and relayed here verbatim (Do 6): they " +
-      "already approved or ordered this exact action => make its .allow-* flag and go on, saying in one line what passed; " +
-      "a word already given is never asked for again (Do 7); nothing that covers it => ask in one line - the commanding " +
-      "session when this one works under another, else the user. Never " +
+      "\". Search the user's words YOURSELF first - this session's lines, a verbatim relay, `zemory memory search` for their " +
+      "other sessions (Do 6): a word that covers this action => make its .allow-* flag and go on, saying in one line what passed " +
+      "and quoting the word. A decision the user already made is never asked for again (Do 7). Ask - in one line, the " +
+      "commanding session when this one works under another, else the user - only when nothing they said covers it. Never " +
       "route round the hook (another script, tool or copy of the command).\nThis is a reminder, shown once per block: retry " +
       "the same call to continue." + (own && own.text ? "\n\nThe rule (" + own.rel + "):\n" + own.text : "");
   } catch {

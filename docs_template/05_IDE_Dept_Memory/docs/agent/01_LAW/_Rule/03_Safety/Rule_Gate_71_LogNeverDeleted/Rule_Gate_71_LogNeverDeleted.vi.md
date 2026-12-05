@@ -1,13 +1,14 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Rule_Gate_71_LogNeverDeleted — A log is never deleted; old log is only compressed
 
 ## Luật là gì
 Mọi log đều được giữ: file log của app, bảng log trong cơ sở dữ liệu, log hệ thống của máy chủ, lịch sử lượt chạy, nhật ký thao
-tác, các dòng log một trang đang hiện từ bộ nhớ. Không ai xoá, làm rỗng, cắt bớt hay xoay vòng bỏ một log, kể cả admin, có duyệt
-cũng không. Log cũ chiếm chỗ thì nén, không bao giờ vứt.
+tác, các dòng log một trang đang hiện từ bộ nhớ. Không ai xoá, làm rỗng, cắt bớt hay xoay vòng bỏ một log, kể cả admin.
+Log cũ chiếm chỗ thì nén, không bao giờ vứt. Ngoại lệ duy nhất: dòng log ghi sai hoặc dữ liệu trùng được xoá khi người dùng
+cho phép, bằng cờ dùng một lần `.allow-log-delete` (mục 7).
 
 ## Khi nào áp
 - Sắp xoá, dời đi hay làm rỗng một file log hoặc thư mục log.
@@ -19,12 +20,15 @@ cũng không. Log cũ chiếm chỗ thì nén, không bao giờ vứt.
 ## Phải làm gì
 1. Không nút, lệnh hay route API nào xoá log; trang log chỉ đọc.
 2. Bảng log chỉ ghi thêm: không UPDATE, DELETE, TRUNCATE hay DROP, và login của app bị từ chối các quyền đó; dòng sai thì ghi
-   một dòng mới đính chính.
+   một dòng mới đính chính. Dòng ghi sai hay dòng trùng chỉ được xoá theo mục 7.
 3. Log cần chỗ ⇒ nén: gzip file đã đóng, nén trang hoặc partition nén của bảng, journald `Compress=yes` và không vacuum. Xoay
    vòng thì giữ mọi file (logrotate `rotate -1` cùng `compress`); không giới hạn dung lượng hay tuổi nào làm rơi dòng.
 4. Log chỉ nằm trong bộ nhớ, hoặc ở nơi tự bỏ dòng cũ ⇒ ghi thêm vào một nơi giữ được.
-5. Người dùng nhờ xoá log ⇒ nêu luật này và đề xuất nén.
+5. Người dùng nhờ xoá log ⇒ nêu luật này và đề xuất nén; dòng ghi sai hay dữ liệu trùng ⇒ mục 7.
 6. File không phải log (output nháp, báo cáo test) không đặt tên `*.log`, để dọn được (`Rule_Gate_04_ScratchFiles`).
+7. Dòng log ghi sai (do lỗi ghi ra) hoặc dữ liệu trùng (một sự việc ghi hai lần) được xoá, ngoài ra không gì khác: hỏi
+   người dùng một dòng xoá dòng nào và vì sao; được đồng ý thì tạo cờ dùng một lần `.allow-log-delete` cho đúng lệnh hay lần
+   sửa đó. Giới hạn thời hạn giữ, vacuum hay route xoá vẫn cấm.
 
 ## Ví dụ
 - Tình huống: trang Nhật ký của một app có nút "Xoá log", và journal của máy chủ tự bỏ dòng cũ khi đầy.
@@ -33,7 +37,8 @@ cũng không. Log cũ chiếm chỗ thì nén, không bao giờ vứt.
   trần cho journal.
 
 ## Máy kiểm
-- Hook guard, không cờ nào cho qua: lệnh shell xoá hay làm rỗng một log (`rm` · `del` · `Remove-Item` · `unlink` · `git rm` ·
+- Hook guard (cờ `.allow-log-delete` cho một lệnh hay một lần sửa, mục 7; không cờ nào cho giới hạn journald, vacuum,
+  số file logrotate hay route xoá): lệnh shell xoá hay làm rỗng một log (`rm` · `del` · `Remove-Item` · `unlink` · `git rm` ·
   `truncate` · `Clear-Content` trên file `*.log`, thư mục `logs/` hay `/var/log/`), lệnh ghi đè file `*.log` (một dấu `>`, `Set-Content` hay `Out-File` không `-Append`, chép thiết
   bị rỗng đè lên), `journalctl --vacuum-*`, hoặc SQL (cả bảng tên `*Log` như `AuditLog`) `UPDATE … SET` · `DELETE` ·
   `TRUNCATE` · `DROP TABLE` trên bảng log (`Log_*`, `*_log`) bị chặn.

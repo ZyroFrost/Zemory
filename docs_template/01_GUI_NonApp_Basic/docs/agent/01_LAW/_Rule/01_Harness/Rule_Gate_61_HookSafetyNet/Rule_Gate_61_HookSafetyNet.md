@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 15
+version: 16
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v15 #45c6afbbfc99
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v16 #49e85cafd7e2
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -21,7 +21,8 @@ already given in the session, or one asked for.
 
 ## Do
 1. Passed by a hook ≠ allowed: an action that cannot be undone still needs the requester's approval first.
-2. Blocked ⇒ read back the requester's lines in this session. They already approved or ordered this exact action (a "send it",
+2. Blocked ⇒ search the requester's words yourself first - this session's lines, a verbatim relay, `zemory memory search`
+   for their other sessions (Do 6). They already approved or ordered this exact action (a "send it",
    "delete it", "push", "do it" that names or plainly covers it) ⇒ create the flag and go on, saying in one line what passed. Nothing
    covers it ⇒ ask the requester in one line: what was blocked and what needs their word. Never look for another way that the
    hook does not see — another script, another tool, a copy of the command.
@@ -31,7 +32,7 @@ already given in the session, or one asked for.
    file or another recipient than the one approved is not covered and is asked about.
 5. Blocks that ask no permission are cleared by doing the work right, not by asking: read the file first, a one-time reminder
    (retry the same call), and the laws on how a thing is written or finished (`Rule_Gate_01` · `02` · `04` · `24` · `27` · `29` ·
-   `31` · `35` · `84` · `85` · `91` · `92`).
+   `31` · `84` · `85` · `91` · `92`).
 6. The requester's word counts in every session, wherever it was said. Their words in ANY session of theirs, on any of their
    machines, count in this session the same as typed here, for what they name (Do 2–4 apply as written), when they reach it
    VERBATIM: a message from any other session (`SendMessage`, `<cross-session-message>`) or a letter from any of their machines

@@ -2,10 +2,10 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 13
+version: 14
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v13 #9fe9bc2ea99f
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v14 #e2c4deb8ee24
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
@@ -30,7 +30,10 @@ to them is forbidden unless the requester approved it in this session.
 6. Leaving the project also covers: writing to an absolute path outside the repo · SQL that makes the server write files or change
    its settings · a command that creates · deletes · changes on another machine. Read-only commands pass.
 7. Work across repos that the person assigned is the permission: state the plan once (what · which repos · reversible or
-   not), then do it without asking again at each step; commit only the paths this session wrote.
+   not), then do it without asking again at each step; commit only the paths this session wrote. The guard is opened once
+   for the whole job: write the line `scope: <that repo's folder>` into `.allow-outside`; it covers every write under that
+   folder while it is used at least once an hour. Another machine, SQL on a server or a folder outside the scope still asks
+   per action.
 8. Before calling a repo clean, run `git status` without hiding its error output: exit code 128 means it is not a repository.
 9. A place outside the repo is chosen by the disk standard (`Struc_Disk_Data` and its region levels), never invented: a program
    goes to `Software/<Group>/<App>/{Setup,App,Data}`, code to `Workspace/`. Approval to do the work does not choose the place;
@@ -42,7 +45,8 @@ to them is forbidden unless the requester approved it in this session.
 - ✓ Right: act only in the open project; report what was seen in the other repo; without permission, write nothing there.
 
 ## Check
-- The guard blocks the four kinds above (flag `.allow-outside`) and `zemory` commands that write from another working folder.
+- The guard blocks the four kinds above (flag `.allow-outside`: one action, or with a `scope:` line every write under that
+  folder - Do 7) and `zemory` commands that write from another working folder.
 - Do 9: before the flag is looked at, the guard's layout door (`layout-door.cjs`) judges every write target under the machine's
   declared tree root against the disk standard; off the standard ⇒ blocked, and no flag opens it. A machine with no declared
   root (`zemory conform --layout --set-root`) has the door off. The daemon's repo sweep measures the whole tree every 6 hours,

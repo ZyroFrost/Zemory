@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
@@ -25,7 +25,9 @@ trong phiên này.
 6. Ra ngoài dự án còn gồm: ghi ra đường tuyệt đối ngoài repo · SQL bắt máy chủ ghi file hay đổi cấu hình máy chủ · lệnh tạo · xoá
    · đổi chạy trên máy khác. Lệnh chỉ đọc cho qua.
 7. Việc chéo repo do chính người dùng giao là lời cho phép: báo kế hoạch một lần (làm gì · repo nào · đảo được không), rồi làm, không
-   hỏi lại từng bước; chỉ commit đúng đường phiên này đã ghi.
+   hỏi lại từng bước; chỉ commit đúng đường phiên này đã ghi. Guard mở một lần cho cả việc: ghi dòng `scope: <thư mục repo đó>`
+   vào `.allow-outside`; cờ phủ mọi lần ghi trong thư mục đó khi còn được dùng ít nhất mỗi giờ một lần. Máy khác, SQL trên máy
+   chủ hay thư mục ngoài scope vẫn hỏi từng việc.
 8. Trước khi kết luận một repo sạch, chạy `git status` không giấu đầu ra lỗi: mã thoát 128 nghĩa là không phải repo.
 9. Chỗ đặt một thứ ngoài repo do chuẩn ổ đĩa chọn (`Struc_Disk_Data` và các cấp vùng của nó), không bao giờ tự chế: chương trình vào
    `Software/<Nhóm>/<Ứng dụng>/{Setup,App,Data}`, mã vào `Workspace/`. Được cho phép làm việc không có nghĩa là được chọn chỗ; đường
@@ -37,7 +39,8 @@ trong phiên này.
 - ✓ Đúng: chỉ thao tác trong dự án đang mở; điều thấy ở repo kia thì báo lại; chưa được cho phép thì không ghi gì sang đó.
 
 ## Máy kiểm
-- Guard chặn bốn nhóm trên (cờ `.allow-outside`) và lệnh `zemory` có ghi chạy từ thư mục làm việc khác.
+- Guard chặn bốn nhóm trên (cờ `.allow-outside`: một việc, hoặc có dòng `scope:` thì mọi lần ghi trong thư mục đó - mục 7)
+  và lệnh `zemory` có ghi chạy từ thư mục làm việc khác.
 - Mục 9: trước khi xét cờ, cửa bố cục của guard (`layout-door.cjs`) chấm mọi đường ghi nằm dưới gốc cây đã khai của máy theo chuẩn ổ
   đĩa; sai chuẩn ⇒ chặn, không cờ nào mở được. Máy chưa khai gốc (`zemory conform --layout --set-root`) thì cửa tắt. Việc quét repo
   của daemon đo cả cây mỗi 6 giờ, và mỗi lần mở phiên đều nêu những gì nó tìm thấy.
