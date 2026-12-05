@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 3
+version: 4
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v3 #f06fa11767b3
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v4 #bf59df78fb94
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -17,6 +17,9 @@ progress past a threshold: an alarm the agent acts on at once). A hang is never 
 ## When
 - Before any call with `run_in_background`, any foreground call allowed to wait more than five minutes, any watch longer than
   five minutes.
+- The law covers the agent's timed runs (a deploy, a build, a measurement, a dev server, a script, a background agent). The mail
+  waiter `zemory msg wait` is zemory's own standing pipe: it runs the whole session, is never wrapped in heartbeat.mjs, has no
+  beat or watch, and is never stopped or given `--kill-on-stall`.
 
 ## Do
 1. Measure the beat first: how long did the same run take before (its log, the changelog, a quick timing)? Set `--every` to about

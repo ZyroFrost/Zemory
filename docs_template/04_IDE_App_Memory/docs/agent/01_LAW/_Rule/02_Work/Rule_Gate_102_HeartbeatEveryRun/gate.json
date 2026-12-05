@@ -78,6 +78,11 @@
   ],
   "pass": [
     {
+      "note": "v4: the mail waiter is zemory's standing pipe, not a timed run - no wrapper asked",
+      "tool_name": "Bash",
+      "tool_input": { "command": "zemory msg wait --timeout 0 --session abc", "run_in_background": true }
+    },
+    {
       "note": "the wrapper with a measured beat",
       "tool_name": "Bash",
       "tool_input": {

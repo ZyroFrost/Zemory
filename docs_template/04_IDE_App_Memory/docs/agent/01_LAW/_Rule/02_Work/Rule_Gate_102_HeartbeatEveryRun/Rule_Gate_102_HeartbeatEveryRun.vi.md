@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -11,6 +11,9 @@ báo động, agent xử lý ngay). Treo không bao giờ được phát hiện 
 
 ## Khi nào áp
 - Trước mọi lời gọi có `run_in_background`, mọi lời gọi chạy chờ được phép quá năm phút, mọi lần theo dõi dài hơn năm phút.
+- Luật áp cho việc chạy có giờ của agent (deploy · build · đo · dev server · script · agent nền). Bộ chờ thư `zemory msg wait`
+  là đường ống cố định của zemory: chạy suốt phiên, không bọc heartbeat.mjs, không canh nhịp, không theo dõi, không bao giờ tắt
+  hay gắn `--kill-on-stall`.
 
 ## Phải làm gì
 1. Đo nhịp trước: lần trước cùng việc chạy bao lâu (log, changelog, đo nhanh)? Đặt `--every` khoảng một phần mười thời lượng đó,
