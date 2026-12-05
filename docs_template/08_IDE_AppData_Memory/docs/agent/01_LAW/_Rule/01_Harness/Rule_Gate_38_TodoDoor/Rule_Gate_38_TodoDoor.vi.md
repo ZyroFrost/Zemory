@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
@@ -31,4 +31,5 @@ lang: vi
 - ✓ Đúng: làm ngay (với sự cho phép mà `Rule_Gate_79_HarnessEdit` đòi), ghi changelog; sổ chỉ giữ việc thật sự chưa làm kịp.
 
 ## Máy kiểm
-- Guard chặn mục mở mới trong `04_TODO` khi chưa có cờ `.allow-todo`.
+- Guard chặn mục mở mới trong `04_TODO` khi chưa có cờ `.allow-todo`, ghi bằng công cụ file hay lệnh shell (`echo >>` ·
+  `Add-Content` · heredoc · `sed -i`); trên Windows đường dẫn so không phân biệt hoa thường.

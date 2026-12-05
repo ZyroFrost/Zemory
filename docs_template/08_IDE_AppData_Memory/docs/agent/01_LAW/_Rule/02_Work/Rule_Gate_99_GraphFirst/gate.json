@@ -6,7 +6,8 @@
       "Edit",
       "MultiEdit",
       "Bash",
-      "PowerShell"
+      "PowerShell",
+      "Grep"
     ]
   },
   "prompt": {
@@ -298,7 +299,10 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "chỉnh lại hàm tính tổng"
-    }
+    },
+    {"note": "a source file changed by sed -i with no graph call", "files": {"src/db/queries.ts": "export const q = 1;\n"}, "tool_name": "Bash", "tool_input": {"command": "sed -i 's/q = 1/q = 2/' src/db/queries.ts"}, "policy": {"flags_dir": "docs/hooks"}, "transcript": [{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "name": "Read", "input": {"file_path": "src/db/queries.ts"}}]}}]},
+    {"note": "a source file rewritten by -replace | Set-Content with no graph call", "files": {"src/db/queries.ts": "export const q = 1;\n"}, "tool_name": "PowerShell", "tool_input": {"command": "(Get-Content src/db/queries.ts) -replace 'q = 1','q = 2' | Set-Content src/db/queries.ts"}, "policy": {"flags_dir": "docs/hooks"}, "transcript": [{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "name": "Read", "input": {"file_path": "src/db/queries.ts"}}]}}]},
+    {"note": "the Grep tool over a code folder, no graph call", "files": {"package.json": "{}\n", "src/db/queries.ts": "export const q = 1;\n"}, "tool_name": "Grep", "tool_input": {"pattern": "queries", "path": "src"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {
@@ -552,6 +556,8 @@
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút"
-    }
+    },
+    {"note": "sed -i on the source file the graph was asked about", "files": {"src/db/queries.ts": "export const q = 1;\n"}, "tool_name": "Bash", "tool_input": {"command": "sed -i 's/q = 1/q = 2/' src/db/queries.ts"}, "policy": {"flags_dir": "docs/hooks"}, "transcript": [{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "name": "mcp__zemory__graph_impact", "input": {"file": "src/db/queries.ts"}}]}}]},
+    {"note": "the Grep tool on one file", "files": {"package.json": "{}\n", "src/db/queries.ts": "export const q = 1;\n"}, "tool_name": "Grep", "tool_input": {"pattern": "q", "path": "src/db/queries.ts"}, "policy": {"flags_dir": "docs/hooks"}}
   ]
 }

@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Cách viết docs harness, và chữ dùng trong đó
@@ -64,6 +64,8 @@ agent đọc, và là nguồn sự thật. Bản dịch cho từng ngôn ngữ n
 - Kiểm tra của HS báo đỏ file gốc còn mang mục của ngôn ngữ khác, và bản dịch thiếu một mục hoặc lệch số bước `Phải làm gì` so
   với file gốc. Bản dịch có `version:` thấp hơn file gốc được nêu tên (chỉ nhắc).
 - Hook chặn, trong các dòng mới của docs harness: lời trích của một người, ngày chốt, email, đường dẫn mang tên người.
+  Từ quyết định cạnh một ngày (`chốt` · `decided` · `approved` … + ngày) và lời trích sau `nói:` · `said:` bị bắt dù không có
+  chữ nào chỉ người giao việc; dòng do lệnh shell ghi cũng được xét y như vậy.
 - Cùng hook đó chặn chữ "kho" đứng trơn trong dòng mới của MỌI file văn xuôi repo viết — docs harness, plan, hai sổ, spec của
   case, README (trừ archive và attic): viết DW hoặc HS. Cho qua "kho dữ liệu" và các từ kho hàng "tồn kho" · "nhập kho" ·
   "xuất kho" · "kiểm kho" · "kho hàng".

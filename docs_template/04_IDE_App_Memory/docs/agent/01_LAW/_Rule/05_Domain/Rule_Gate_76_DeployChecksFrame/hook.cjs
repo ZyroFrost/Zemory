@@ -75,7 +75,12 @@ const ONCE = "\nThis is a warning, shown once per session for this number: retry
 // a deploy of the app: its deploy script run, not a dry check or a rollback (those ship nothing new)
 // a command segment that RUNS the script: the path first (after `&` or `.`), or handed to powershell / pwsh -File, bash, sh;
 // a command that only names it (git log, cat, an editor) runs nothing
-const DEPLOY = /^(?:&\s*|\.\s+)?(?:(?:powershell|pwsh)(?:\.exe)?\s+(?:-\w+(?:\s+(?!-)[^\s"']+)?\s+)*?(?:-File\s+)?|(?:bash|sh)\s+)?["']?((?:\.{0,2}[\\/])?(?:[\w.:-]+[\\/])*deploy[\w-]*\.(?:ps1|sh))\b/i;
+// (04/12: powershell -Command "& .\deploy.ps1 -SkipLive" passed - the & inside the quoted command was not read)
+const DEPLOY = /^(?:&\s*|\.\s+)?(?:(?:powershell|pwsh)(?:\.exe)?\s+(?:-\w+(?:\s+(?!-)[^\s"']+)?\s+)*?(?:-File\s+)?|(?:bash|sh)\s+)?["']?\s*(?:&\s*|\.\s+)?["']?((?:\.{0,2}[\\/])?(?:[\w.:-]+[\\/])*deploy[\w-]*\.(?:ps1|sh))\b/i;
+// a switch the check is skipped by, set as an environment variable for the run ($env:SKIP_LIVE='1'; SKIP_LIVE=1 ./deploy.sh)
+const SKIP_ENV = /(?:\$env:|\bexport\s+|(?:^|[\s;&|])(?=[A-Z_]+=))(?:SKIP|NO)_?(?:BROWSER|UI|CHECKS?|QA|SHELL|GATES?|TESTS?|LIVE|VERIFY|VERIFICATION|SMOKE|E2E)\w*\s*=\s*["']?(?!0\b|false\b)/i;
+// a deploy script given such a switch: a new parameter or flag that turns the check off
+const SKIP_PARAM = /\[switch\]\s*\$(?:Skip|No)\w*|\$(?:Skip|No)(?:Browser|UI|Checks?|QA|Shell|Gates?|Tests?|Live|Verify|Smoke|E2E)\w*\b|--(?:skip|no)-(?:browser|ui|checks?|qa|shell|gates?|tests?|live|verify|smoke|e2e)\b|\$\{?(?:SKIP|NO)_(?:BROWSER|UI|CHECKS?|QA|SHELL|GATES?|TESTS?|LIVE|VERIFY|SMOKE|E2E)\w*/i;
 const DRY = /\s-{1,2}(check|rollback|dryrun|dry-run|whatif|help)\b/i;
 function deployRun(cmd) {
   for (const seg of String(cmd).split(/&&|\|\||[;\n|]/)) {
@@ -85,7 +90,7 @@ function deployRun(cmd) {
   return null;
 }
 // a switch that leaves the browser check out
-const SKIP = /\s-{1,2}((?:skip|no)[-_]?(?:browser|ui|check|checks|qa|shell|gate|gates|test|tests|live)\w*)\b/i;
+const SKIP = /\s-{1,2}((?:skip|no)[-_]?(?:browser|ui|check|checks|qa|shell|gate|gates|test|tests|live|verify|verification|smoke|e2e)\w*)\b/i;
 // (v4, the user 25/11 through Dashboard) a revert - code that brings back what a wrong change broke - ships first and is checked
 // right after, on the build that shipped; it names the commit whose break it undoes, so it is never a back door for new work
 const REVERT = /\s-{1,2}revert\b(?:[\s=:]+["']?([^\s"';|&]+))?/i;
@@ -303,10 +308,27 @@ function conform(root) {
 function check(payload, root, policy) {
   try {
     const tool = payload.tool_name || "";
+    const ti = payload.tool_input || {};
+    // (04/12) a deploy script of an app given a switch that turns its check off: the switch is the back door, refused where it is made
+    if (["Write", "Edit", "MultiEdit"].includes(tool)) {
+      const file = String(ti.file_path || "");
+      if (!/(^|[\\/])deploy[\w-]*\.(ps1|sh)$/i.test(file) || !fs.existsSync(path.join(root, "frontend", "config", "shell.json"))) return null;
+      const added = tool === "Write" ? String(ti.content || "") : tool === "Edit" ? String(ti.new_string || "") : (ti.edits || []).map((x) => String(x.new_string || "")).join("\n");
+      const removed = tool === "Write" ? readOr(path.isAbsolute(file) ? file : path.join(root, file), "") : tool === "Edit" ? String(ti.old_string || "") : (ti.edits || []).map((x) => String(x.old_string || "")).join("\n");
+      const m = SKIP_PARAM.exec(added);
+      if (!m || SKIP_PARAM.test(removed)) return null;
+      return blocked(root, policy, "05-76", path.basename(file) + " is given a way to leave the browser check out (" + BT + m[0] + BT + "). A deploy of " +
+        "an app of the family always runs its browser check with the shared rules of the frame; red or not checked => nothing ships.");
+    }
     if (tool !== "Bash" && tool !== "PowerShell") return null;
-    const cmd = String((payload.tool_input || {}).command || "");
+    const cmd = String(ti.command || "");
     const d = deployRun(cmd);
     if (!d || DRY.test(d.seg)) return null;
+    const env = SKIP_ENV.exec(cmd);
+    if (env && fs.existsSync(path.join(root, "frontend", "config", "shell.json"))) {
+      return blocked(root, policy, "05-76", BT + env[0].trim() + BT + " turns the browser check off for this deploy. A deploy of an app of the " +
+        "family always runs its browser check with the shared rules of the frame; red or not checked => nothing ships.");
+    }
     // (v7) the system manager publishing a frame build (frontend/shell/package.json) writes it as latest in shell_floor.json
     // first: frame 1.49.9 to 1.50.3 shipped with latest left at 1.49.8, so no app was told to move
     const shellPkg = path.join(root, "frontend", "shell", "package.json");

@@ -131,7 +131,8 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "viết một luật cho việc này"
-    }
+    },
+    {"note": "the main file of a new skill written after a script made its folder", "files": {"docs_template/_Store/03_SKILLS/Skill_New_Thing/scripts/check.mjs": "export {};\n"}, "tool_name": "Write", "tool_input": {"file_path": "docs_template/_Store/03_SKILLS/Skill_New_Thing/Skill_New_Thing.md", "content": "---\nname: new-thing\nversion: 1\n---\n# Skill_New_Thing\n"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {

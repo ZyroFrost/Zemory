@@ -49,7 +49,11 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "sửa lỗi font tiếng việt"
-    }
+    },
+    {"note": "a Vietnamese UI dictionary value without diacritics", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/i18n/vi.json", "content": "{\n  \"save\": \"Khong the luu du lieu cua ban\"\n}\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "JSX text without diacritics", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/A.tsx", "content": "export const A = () => <div>Khong tim thay du lieu cua ban</div>;\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "an HTML page without diacritics", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "web/a.html", "content": "<p>Khong tim thay trang cua ban</p>\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a text file without diacritics, written by the shell", "files": {}, "tool_name": "Bash", "tool_input": {"command": "echo 'Khong duoc xoa file nay trong thu muc' > notes/a.txt"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {
@@ -112,7 +116,9 @@
     {
       "note": "an unrelated request",
       "prompt": "tăng tốc truy vấn"
-    }
+    },
+    {"note": "the dictionary with diacritics", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/i18n/vi.json", "content": "{\n  \"save\": \"Không thể lưu dữ liệu của bạn\"\n}\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "English JSX", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/B.tsx", "content": "export const B = () => <div title=\"Save\">No data to show for this range</div>;\n"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "prompt": {
     "kind": "Rule_31",

@@ -72,7 +72,9 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "sizes in a list, the setter on another line", "files": {"frontend/config/shell.json": "{\"version\": \"1.49.5\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/test/shots.mjs", "content": "const SIZES = [[1440, 900], [390, 844]];\nfor (const [w, h] of SIZES) {\n  await page.setViewportSize({ width: w, height: h });\n}\n"}},
+    {"note": "Selenium set_window_size", "files": {"frontend/config/shell.json": "{\"version\": \"1.49.5\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/test/shots.py", "content": "driver.set_window_size(1440, 900)\n"}}
   ],
   "pass": [
     {

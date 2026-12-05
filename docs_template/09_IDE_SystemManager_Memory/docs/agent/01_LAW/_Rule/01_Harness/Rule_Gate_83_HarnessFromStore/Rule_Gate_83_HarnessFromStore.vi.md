@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness; thay đổi chung do chính repo cần nó sửa trên HS
@@ -61,7 +61,8 @@ chờ phiên zemory làm hộ. Repo điền vào chỗ trống mà khung để l
   vừa ráp lại trong zemory.
 
 ## Máy kiểm
-- Guard của repo chặn mọi Write / Edit dưới bốn thư mục harness, không có cờ vượt; lần điền khung phải giữ nguyên các mục của
+- Guard của repo chặn mọi Write / Edit dưới bốn thư mục harness, không có cờ vượt (trên Windows đường dẫn so không phân biệt
+  hoa thường), và mọi lệnh shell ghi vào đó (`sed -i` · chuyển hướng · `Set-Content` · chép); lần điền khung phải giữ nguyên các mục của
   khung và chỉ qua khi có cờ một lần `.allow-docs-write` của người dùng; điều riêng của repo (`Cons_*_1NN`, không `from:`) qua khi có cờ một lần `.allow-docs-write` của người dùng. Ghi vào
   HS cũng cần cờ đó (`Rule_Gate_79_HarnessEdit`).
 - conform `harness-edited-here`: bản chép khác bản lúc ráp thì đỏ.

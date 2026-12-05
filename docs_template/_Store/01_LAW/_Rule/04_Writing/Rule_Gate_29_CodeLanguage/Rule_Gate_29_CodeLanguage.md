@@ -2,7 +2,7 @@
 id: Rule_29
 aka: 02-29
 name: code-language
-version: 14
+version: 15
 kind: judgment
 code: 04_Writing
 ---
@@ -31,7 +31,9 @@ names are ASCII English. Text rendered for readers and names given by another sy
 - ✓ Right: comment "Compute monthly revenue", file `missing-dim-row.csv`; the column named by the source system stays as is.
 
 ## Check
-- A hook blocks a new comment line with Vietnamese, and a new file name or identifier that is not ASCII English.
+- A hook blocks a new comment line with Vietnamese (`//` · `/* */` · `#` in .py .ps1 .sh · `--` in .sql), a technical log
+  whose text is Vietnamese (`console.*` · `logger.*` · `log.*` · `print` · `Write-Host` …), and a new file name or identifier
+  that is not ASCII English; lines a shell command writes are judged the same.
 - Whole-repo scan: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`
 
 ## Links · Liên kết

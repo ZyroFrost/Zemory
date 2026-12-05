@@ -1,11 +1,11 @@
 ---
 id: Rule_99
 name: graph-first
-version: 4
+version: 5
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v4 #179efe6bf2b9
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v5 #24ba5a94f8e7
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
 
@@ -37,8 +37,9 @@ file reads for a question the graph answers are a fault.
   or `graph_neighbors` with its path or a suffix of it, or the CLI with the path as an argument; the calls of the session's
   subagents count, and so does the record zemory writes per repo as it answers (`.seen-graph.json` in the guard's state
   folder, last 2 hours: a call answered seconds before may not be in the transcript yet). Retrying does not pass, and neither
-  does a call about another file. A host whose transcript the hook cannot read is let through.
-- Hook: a recursive grep over the code of a repo with code is blocked once per session with the exact call to run; the same
+  does a call about another file. A host whose transcript the hook cannot read is let through. A change made by a shell
+  command (`sed -i` · `-replace … | Set-Content` · a redirect over the file) counts as a change.
+- Hook: a recursive grep over the code of a repo with code (a shell grep, or the Grep tool over a folder) is blocked once per session with the exact call to run; the same
   call retried passes, and a graph call already in the session lets it through.
 - Keyword reminder: a request to change, refactor or trace code shows this law.
 

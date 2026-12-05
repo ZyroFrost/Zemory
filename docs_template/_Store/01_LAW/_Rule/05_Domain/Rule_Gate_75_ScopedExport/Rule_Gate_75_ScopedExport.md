@@ -1,7 +1,7 @@
 ---
 id: Rule_75
 name: scoped-export
-version: 1
+version: 2
 kind: action
 code: 05_Domain
 checked: [Skill_App_Export, Skill_App_Base, Rule_Keys_90_AppFamilyContract, Rule_Keys_87_NoSilentBlankPage]
@@ -50,8 +50,10 @@ code) in the same route before the answer - skill `app-export` has the routes, t
   purpose.
 
 ## Check
-- Hook: a write to a backend source file that adds a file answer (`Content-Disposition: attachment`) to a file where no log call
-  stands is blocked; the same answer beside a log call passes.
+- Hook: a write to a source file in any folder (pages, tests and other people's code excepted) that adds a file answer -
+  `Content-Disposition: attachment`, `res.attachment` · `res.download` · `ctx.attachment`, `send_file(…, as_attachment=True)`,
+  `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - to a file where no log call stands is blocked; the
+  same answer beside a log call passes.
 - Keyword reminder: a request to export, download a list, or make a CSV or Excel file shows this rule.
 
 ## Links · Liên kết

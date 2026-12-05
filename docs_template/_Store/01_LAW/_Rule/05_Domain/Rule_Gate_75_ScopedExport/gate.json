@@ -44,7 +44,10 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "thêm nút xuất excel danh sách đơn hàng"
-    }
+    },
+    {"note": "Express res.attachment in src/server, with no log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/server/export.ts", "content": "app.get('/api/users/export', (req, res) => {\n  res.attachment('users.csv');\n  res.send(toCsv(rows));\n});\n"}},
+    {"note": "Flask send_file as an attachment, with no log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "app/views.py", "content": "@app.get('/export')\ndef export():\n    return send_file(path, as_attachment=True)\n"}},
+    {"note": "a Content-Disposition header in src/server, with no log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/server/report.ts", "content": "res.setHeader('Content-Disposition', 'attachment; filename=\"r.csv\"');\nres.end(csv);\n"}}
   ],
   "pass": [
     {
@@ -106,6 +109,8 @@
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút lưu"
-    }
+    },
+    {"note": "a page that reads the header of a download is not a server", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/api.ts", "content": "const m = /attachment;\\s*filename=\"([^\"]+)\"/.exec(res.headers.get('Content-Disposition') || '');\n"}},
+    {"note": "res.download beside the app's export log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/server/export.ts", "content": "app.post('/api/export', (req, res) => {\n  store.log('member_export', { who: req.user, rows: rows.length });\n  res.download(file);\n});\n"}}
   ]
 }

@@ -6,14 +6,18 @@
 // reaches the repo through zemory; the ledgers stay the repo's. The zemory repo (it holds the store) is where it is made.
 // plan/29 §13b: HS holds the frames, the repo fills them — a Cons.md and a skill of the repo's own (Skill_Own_*) are
 // written freely as long as their sections stay the frame's (no section added, dropped or renamed).
+// 04/12: case-blind on Windows (Docs/Agent/01_LAW is the same folder there), and a shell command that writes into the
+// harness (sed -i, a redirect, Set-Content, a copy) is judged like a Write.
 import { hook } from "./shared.js";
+import { SHELL_WRITES } from "./shell-writes.js";
 
-export default hook("02-83_harness-from-store.cjs", String.raw`
-const HARNESS = /(^|\/)docs\/agent\/(01_LAW|02_STRUCTURE|03_SKILLS)\/|(^|\/)\.claude\/skills\//;
-const CONS = /(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?[^\/]+\/Cons\.md$/;
-const OWN = /(^|\/)docs\/agent\/03_SKILLS\/(Skill_Own_[A-Za-z0-9]+)\/(.+)$/;
+export default hook("02-83_harness-from-store.cjs", SHELL_WRITES + String.raw`
+const CI = process.platform === "win32" ? "i" : "";
+const HARNESS = new RegExp(/(^|\/)docs\/agent\/(01_LAW|02_STRUCTURE|03_SKILLS)\/|(^|\/)\.claude\/skills\//.source, CI);
+const CONS = new RegExp(/(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?[^\/]+\/Cons\.md$/.source, CI);
+const OWN = new RegExp(/(^|\/)docs\/agent\/03_SKILLS\/(Skill_Own_[A-Za-z0-9]+)\/(.+)$/.source, CI);
 // an article of the repo's own constitution: numbered from 101, inside the constitution shelf (any chapter)
-const OWN_ART = /(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?Cons_(?:Gate|Keys|Core)_(\d{3})_[A-Za-z0-9]+\/[^\/]+$/;
+const OWN_ART = new RegExp(/(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?Cons_(?:Gate|Keys|Core)_(\d{3})_[A-Za-z0-9]+\/[^\/]+$/.source, CI);
 const FROM = /^from:/m;
 // the frame's sections: its "##" headings. An entry of a growing list is no section - a list kept as ### entries
 // writes "### L-<n>", and its first template wrote "## L-<n>", which a repo must be able to replace
@@ -36,9 +40,13 @@ function shapeDiff(want, got) {
 }
 function check(payload, root, policy) {
   try {
-    const e = edit(payload, root);
-    if (!e || !HARNESS.test(e.rel)) return null;
+    const e = edits(payload, root).find((x) => HARNESS.test(x.rel));
+    if (!e) return null;
     if (fs.existsSync(path.join(root, "docs_template", "_Store"))) return null;
+    // a shell write cannot be measured against the frame: the file tools can
+    if (e.tool === "Shell") return blocked(root, policy, "02-83", e.rel + " is harness, and this command (" + e.how + ") writes it. " +
+      "A repo uses the harness, it does not own it: a shared part changes on HS through zemory; a part the repo fills (a Cons.md, " +
+      "a Skill_Own_* skill, an article from 101) is written with the Edit or Write tool, so its frame can be checked.");
     const abs = path.isAbsolute(e.abs) ? e.abs : path.join(root, e.abs);
     const how = " The frame's sections belong to HS: fill them; a section the repo needs and the frame lacks is added to the " +
       "frame on HS by this repo's session, once the user approves (Rule_Gate_83_HarnessFromStore step 3a).";

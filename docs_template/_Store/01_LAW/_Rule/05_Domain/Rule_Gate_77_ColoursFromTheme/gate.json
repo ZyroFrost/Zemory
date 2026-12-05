@@ -81,7 +81,11 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "an oklch colour", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/a.css", "content": ".x { background: oklch(70% 0.1 250); }\n"}},
+    {"note": "a named colour", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/b.css", "content": ".x { border: 1px solid steelblue; }\n"}},
+    {"note": "an inline style in a component", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/Card.tsx", "content": "export const Card = () => <div style={{ background: '#7cc4ff' }}>x</div>;\n"}},
+    {"note": "a style block of a Vue component", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/Card.vue", "content": "<template><div class=\"c\">x</div></template>\n<style scoped>\n.c { color: #334455; }\n</style>\n"}}
   ],
   "pass": [
     {
@@ -246,6 +250,8 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "keywords that are no colour of their own", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/c.css", "content": ".x { background: transparent; color: currentColor; border: 1px solid var(--g-line); }\n"}},
+    {"note": "an inline style that takes a token", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/Ok.tsx", "content": "export const Ok = () => <div style={{ color: 'var(--g-text)' }}>x</div>;\n"}}
   ]
 }

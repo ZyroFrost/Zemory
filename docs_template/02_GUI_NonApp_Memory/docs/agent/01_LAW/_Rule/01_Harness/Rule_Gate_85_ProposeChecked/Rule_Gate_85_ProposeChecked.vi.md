@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Gate_85_ProposeChecked — Search HS before proposing a new part; amend an existing part when it fits
@@ -43,8 +43,8 @@ Chỉ đề xuất phần mới khi không phần nào có sẵn nhận được
   thi hành ở `## Implements`, và nêu tên phép kiểm `select-all` trong chữ của skill.
 
 ## Máy kiểm
-- Guard chặn lệnh Write tạo thư mục phần mới trên HS khi header chưa có `checked:` hoặc nêu một phần không có trên HS; lời chặn
-  liệt kê các phần gần nhất.
+- Guard chặn lệnh Write tạo phần mới trên HS (file chính `<phần>.md` chưa có, kể cả khi một file khác đã tạo sẵn thư mục)
+  khi header chưa có `checked:` hoặc nêu một phần không có trên HS; lời chặn liệt kê các phần gần nhất.
 - Lời nhắc theo từ khoá bật khi lời yêu cầu nói tới thêm hay đề xuất luật, điều, skill, slot.
 - Gate (`npm run check`) báo đỏ slot mới so với HEAD mà chồng lên slot có sẵn theo đường dẫn hay loại file, trừ khi
   `checked:` nêu slot đó và thân bài nói nó khác thế nào. Gate thấy cả phần do script ghi.

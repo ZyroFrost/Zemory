@@ -2,7 +2,7 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 11
+version: 12
 kind: content
 code: 04_Writing
 ---
@@ -33,7 +33,9 @@ writing it all back.
 - ✓ Right: edit only the piece that needs it, keeping the existing line endings.
 
 ## Check
-- The guard blocks a write that turns CRLF into LF.
+- The guard blocks a write that turns CRLF into LF (or back), and a shell rewrite that does the same: PowerShell's
+  `Set-Content` · `Out-File` · `>` over an LF file on Windows (it writes CRLF; `Get-Content -Raw … | Set-Content -NoNewline`
+  passes), `unix2dos` · `dos2unix`.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — overwriting is destroying · ghi đè là phá dữ liệu

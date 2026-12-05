@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_97_BarOneSize — Every control of the page bar is the bar's one size
@@ -32,7 +32,8 @@ cạnh nút "+" 38 px, "phải khóa lại chính xác size").
 ## Máy kiểm
 - Hook chặn một lần ghi file style thêm, dưới selector của control thanh trang, chiều cao (hay bề rộng của nút) ghi bằng số
   `px` · `rem` · `em` thay vì `var(--tool-h)`. Cho qua: `var(--tool-h)` và `calc()` của nó · danh sách, popover, icon hay dấu
-  bên trong control · bề rộng của ô nhập · repo không phải kiểu Sneat · khai báo đã có sẵn. Hook lỗi thì cho qua.
+  bên trong control · bề rộng của ô nhập · repo không phải kiểu Sneat · khai báo đã có sẵn. Luật lồng nhau (SCSS, Less, CSS lồng
+  với `&`) được đọc kèm selector cha. Hook lỗi thì cho qua.
 - Cái hook không thấy (style inline, cỡ đặt bằng script, luật của bộ kit) thì luật chung `bar-one-size` bắt trên trang đã vẽ.
 
 ## Links · Liên kết

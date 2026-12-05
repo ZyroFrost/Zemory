@@ -57,11 +57,57 @@ function outsideByTool(bare, folders, expand) {
     const inPlace = /^(sed|perl)$/.test(word) && args.some((t) => /^-[a-zA-Z]*i/.test(t) || t === "--in-place");
     const rewrites = /^(prettier|eslint)$/.test(word) && args.some((t) => /^(--write|-w|--fix)$/.test(t));
     if (inPlace || rewrites) {
-      for (const f of args.filter((t) => t && !t.startsWith("-") && !/^s([^\\w\\s]).*\\1[gimsx]*$/.test(t))) {
+      for (const f of (inPlace ? inPlaceFiles(word, args) : args.filter((t) => t && !t.startsWith("-")))) {
         const t = inFolder(f, base, expand);
         if (isOutside(t, false)) { layoutDeny(t); denyOutside("editing in place (" + word + ") \`" + f + "\` - that is OUTSIDE the project", bare); }
       }
     }
   }
+}
+
+// 05/12: the files of an in-place sed / perl - not its script (the word after -e, or sed's first bare word with no -e):
+// \`sed -i -e '/^x\\/y/d' f\` named a folder and was blocked twice. t = the words after the command, quoted or not.
+function inPlaceFiles(word, t) {
+  const out = [];
+  let script = word === "sed" && !t.some((a) => /^(-e|--expression)/.test(a));
+  for (let i = 0; i < t.length; i++) {
+    if (/^(-e|-E|--expression|-f|--file)$/.test(t[i])) { i++; continue; }
+    if (!t[i] || t[i].startsWith("-")) continue;
+    if (script) { script = false; continue; }
+    out.push(t[i].replace(/^["']|["']$/g, ""));
+  }
+  return out;
+}
+
+// 05/12: what an inline script writes INTO, when it says so plainly - the first argument of a node fs write (every argument of
+// a copy or a rename), the file of a python open(..., "w"), and one level of the names those arguments use. A read-only look
+// at a protected path beside a write into a temp file was blocked. null = a write whose target is not plain (write_text,
+// Set-Content, a bare write) - the caller then judges every token, as before.
+function writeTargets(s) {
+  const text = String(s), out = [];
+  const argsAt = (i) => { let d = 0, j = i; for (; j < text.length; j++) { if (text[j] === "(") d++; else if (text[j] === ")" && --d === 0) break; } return text.slice(i + 1, j); };
+  const first = (a) => { let d = 0; for (let k = 0; k < a.length; k++) { if ("([{".includes(a[k])) d++; else if (")]}".includes(a[k])) d--; else if (a[k] === "," && d === 0) return a.slice(0, k); } return a; };
+  const opened = /\\bopen\\s*\\(/.test(text) || /createWriteStream\\s*\\(/.test(text);
+  const VERB = /(\\.)?\\b(writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream|copyFileSync|cpSync|renameSync|write_text|write_bytes|Set-Content|Add-Content|Out-File|save|dump|write)\\b\\s*(\\()?/g;
+  for (let m; (m = VERB.exec(text)); ) {
+    if (/^(write|dump|save)$/.test(m[2]) && m[1] && opened) continue; // a handle's method: its open() is judged below
+    if (!m[3] || /^(write_text|write_bytes|Set-Content|Add-Content|Out-File|save|dump|write)$/.test(m[2])) return null;
+    const args = argsAt(m.index + m[0].length - 1);
+    out.push(/^(copyFileSync|cpSync|renameSync)$/.test(m[2]) ? args : first(args));
+  }
+  for (let m, re = /\\bopen\\s*\\(/g; (m = re.exec(text)); ) {
+    const args = argsAt(m.index + m[0].length - 1);
+    if (/,\\s*(?:mode\\s*=\\s*)?["'][rbt]*[wax+]/.test(args)) out.push(first(args));
+  }
+  if (!out.length) return null;
+  const seen = new Set();
+  for (let hop = 0; hop < 3; hop++) {
+    for (const n of new Set(out.join(" ").match(/[A-Za-z_]\\w*/g) || [])) {
+      if (seen.has(n)) continue;
+      seen.add(n);
+      for (let m, re = new RegExp("\\\\b" + n + "\\\\s*=(?!=)([^;\\\\n]*)", "g"); (m = re.exec(text)); ) out.push(m[1]);
+    }
+  }
+  return out.join(" ");
 }
 `;

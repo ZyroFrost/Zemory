@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
@@ -36,7 +36,8 @@ sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính l�
 ## Máy kiểm
 - Hook chặn một lần Write hay Edit trong repo app (có `frontend/config/shell.json`, hoặc `frontend/shell/` của khung) thêm vào
   code (chú thích không tính) một dòng đặt cỡ trang trình duyệt bằng số - `setDeviceMetricsOverride`, `setViewport`,
-  `--window-size`, `defaultViewport`, `--widths`, `widths: [...]` - vào một file không lấy danh sách (`screens.mjs`,
+  `--window-size`, `defaultViewport`, `--widths`, `widths: [...]`, `set_window_size`, `resizeTo` - hay các cỡ đặt tách khỏi lệnh
+  đặt cỡ đó trong cùng file (`[[1440, 900], …]`, `width: 1440`, `1440x900`) - vào một file không lấy danh sách (`screens.mjs`,
   `REQUIRED_SCREENS`, `SCREENS`). Các script dùng chung (`screens`, `sneat_glass_check`, `report_layout_check`, `ui_check`) và
   các thư mục harness không bị đọc.
 - Chạy deploy của một app mà bộ kiểm trình duyệt (những gì script deploy chạy, sâu ba tầng, đọc xuyên tới bộ chạy chung của hệ trong `frontend/test/` của repo khung cạnh repo - v3, 28/11) không lấy danh sách, hoặc truyền

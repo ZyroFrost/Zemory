@@ -46,9 +46,13 @@ function remindOnce(payload, root, policy, key) {
 // an app of the system: it pins a frame build, or it is the system manager that holds the frame
 const isApp = (root) => fs.existsSync(path.join(root, "frontend", "config", "shell.json")) || fs.existsSync(path.join(root, "frontend", "shell", "CONTRACT.md"));
 // a line that sets the size of a browser page
-const SIZER = /setDeviceMetricsOverride|setViewportSize|set_viewport_size|\bsetViewport\s*\(|--window-size|defaultViewport|--widths\b|\bwidths\s*[:=]\s*\[|\bviewport\s*[:=]\s*\{/;
+// (04/12: Selenium's set_window_size / setSize, window.resizeTo, a window_size option)
+const SIZER = /setDeviceMetricsOverride|setViewportSize|set_viewport_size|\bsetViewport\s*\(|--window-size|defaultViewport|--widths\b|\bwidths\s*[:=]\s*\[|\bviewport\s*[:=]\s*\{|set_window_size|setWindowSize|\.window\(\)\.setSize|\bresizeTo\s*\(|\bwindow_size\s*[:=]/;
 // a page size written as a number (300 - 3999 px)
 const NUM = /(^|[^\w.])([3-9]\d{2}|[1-3]\d{3})(?![\w.])/;
+// 04/12: sizes kept apart from the setter - a list [[1440, 900], ...], width: 1440, 1440x900 - read with a setter anywhere in the file
+const PX = "(?:[3-9]\\d{2}|[1-3]\\d{3})";
+const PAIR = new RegExp("\\[\\s*" + PX + "\\s*,\\s*" + PX + "\\s*\\]|\\bwidth\\s*[:=]\\s*" + PX + "\\b|\\b" + PX + "\\s*[x×]\\s*" + PX + "\\b");
 // the file takes the list
 const USES = /screens\.mjs|REQUIRED_SCREENS|\bSCREENS\b|--screens\b/;
 // the shared scripts, the harness, built or scratch files are not read
@@ -78,7 +82,10 @@ function edit(payload, root) {
 function writeCheck(payload, root) {
   const e = edit(payload, root);
   if (!e) return null;
-  const bad = e.lines.filter((l) => SIZER.test(l) && NUM.test(l));
+  let bad = e.lines.filter((l) => SIZER.test(l) && NUM.test(l));
+  if (!bad.length && (e.lines.some((l) => SIZER.test(l)) || e.after.split(/\r?\n/).some((l) => SIZER.test(l) && !COMMENT.test(l)))) {
+    bad = e.lines.filter((l) => PAIR.test(l));
+  }
   if (!bad.length || USES.test(e.after)) return null;
   return blocked(root, "a browser check sets its own page size in " + e.rel + ":\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 120)).join("\n") +
     "\nTake the sizes from the system's list (skill app-screens): " + BT + "import {REQUIRED_SCREENS, metricsOf} from './screens.mjs'" + BT +

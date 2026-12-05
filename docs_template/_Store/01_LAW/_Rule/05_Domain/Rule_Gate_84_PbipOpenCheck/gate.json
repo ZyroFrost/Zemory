@@ -27,7 +27,10 @@
         "flags_dir": "docs/hooks",
         "flags": {}
       }
-    }
+    },
+    {"note": "opened with the alias ii", "files": {"scripts/pbi_gate.py": "import sys\nprint(\"  X measure 'Sales' declared twice in Model.tmdl - Desktop will not open the file\")\nsys.exit(1)\n", "reports/R_Mix/R.pbip": "{}\n", "config/runtime.json": "{\"python\": \"3.12.10\"}\n"}, "tool_name": "PowerShell", "tool_input": {"command": "ii reports/R_Mix/R.pbip"}, "policy": {"flags_dir": "docs/hooks", "flags": {}}},
+    {"note": "opened through Explorer", "files": {"scripts/pbi_gate.py": "import sys\nprint(\"  X measure 'Sales' declared twice in Model.tmdl - Desktop will not open the file\")\nsys.exit(1)\n", "reports/R_Mix/R.pbip": "{}\n", "config/runtime.json": "{\"python\": \"3.12.10\"}\n"}, "tool_name": "PowerShell", "tool_input": {"command": "explorer.exe reports/R_Mix/R.pbip"}, "policy": {"flags_dir": "docs/hooks", "flags": {}}},
+    {"note": "the report's definition.pbir opened", "files": {"scripts/pbi_gate.py": "import sys\nprint(\"  X measure 'Sales' declared twice in Model.tmdl - Desktop will not open the file\")\nsys.exit(1)\n", "reports/R_Mix/R.pbip": "{}\n", "reports/R_Mix/R.Report/definition.pbir": "{}\n", "config/runtime.json": "{\"python\": \"3.12.10\"}\n"}, "tool_name": "PowerShell", "tool_input": {"command": "Start-Process reports/R_Mix/R.Report/definition.pbir"}, "policy": {"flags_dir": "docs/hooks", "flags": {}}}
   ],
   "pass": [
     {

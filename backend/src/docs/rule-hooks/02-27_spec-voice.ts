@@ -1,8 +1,9 @@
 // 02-27 — the harness is written as specification: a NEW line in 01–04 or a SKILL.md may not quote the user or date a
 // decision ("user chốt <date>"). Only new lines: older text is rewritten in its own pass (plan/27 §7 ④).
 import { hook } from "./shared.js";
+import { SHELL_WRITES } from "./shell-writes.js";
 
-export default hook("02-27_spec-voice.cjs", String.raw`
+export default hook("02-27_spec-voice.cjs", SHELL_WRITES + String.raw`
 // File harness: 01–04 as files. Folder harness (plan/28 §0c) and the parts store: every file of a numbered shelf folder
 // (rule and article files, Cons.md, SLOT.md, INDEX.md — two levels deep on the law shelf: 01_LAW/_Rule/<rule>/). Skills
 // everywhere. The ledgers (04_TODO · 05_CHANGES) are not harness text: they carry dates by design.
@@ -22,6 +23,9 @@ const VOICE = [
   /\(\s*user\s+chốt\b/i,
   /\buser\b[^\n]{0,30}:\s*\*?["“]/i,
   /\buser\s+(?:nói|bảo|yêu cầu)\s*:?\s*\*?["“]/i,
+  // 04/12: a decision word beside a date, and a quote after "said", are the voice of a ledger without the word "user"
+  /(?:^|[^\p{L}])(?:chốt|quyết|duyệt|decided|approved|agreed)(?![\p{L}])[^\n]{0,15}?\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/iu,
+  /(?:^|[^\p{L}])(?:nói|bảo|said|says|wrote|asked)\s*:\s*\*?["“]/iu,
   // personal detail (plan/28 §0o, rule 27 as a gate): an e-mail address (an RFC 2606 example domain is not a contact)
   // and a path that carries a person's name (a user profile folder, a name.surname folder at a drive root)
   /(?<![\w.])[\w.+-]+@(?![\w.-]*\bexample\b)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/,
@@ -34,8 +38,15 @@ const PROSE = /\.md$/i;
 const PROSE_SKIP = /(^|\/)(archive|attic|data|external|node_modules|docs_template)\//;
 function check(payload, root, policy) {
   try {
-    const e = edit(payload, root);
-    if (!e) return null;
+    for (const e of edits(payload, root)) {
+      const r = judge(e, root, policy);
+      if (r) return r;
+    }
+    return null;
+  } catch { return null; }
+}
+function judge(e, root, policy) {
+  {
     const harness = HARNESS.test(e.rel);
     if (!harness && !(PROSE.test(e.rel) && !PROSE_SKIP.test(e.rel))) return null;
     const vocab = e.newLines.filter((l) => KHO.test(l.replace(QUOTED, "").replace(STOCK, "")));
@@ -53,5 +64,5 @@ function check(payload, root, policy) {
     return blocked(root, policy, "02-27", "new line(s) in " + e.rel + " quote a person, date a decision or carry a personal detail:\n" +
       bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n") +
       "\nState the rule as condition -> behaviour; the original words, date and incident go to the changelog (05_CHANGES).");
-  } catch { return null; }
+  }
 }`);

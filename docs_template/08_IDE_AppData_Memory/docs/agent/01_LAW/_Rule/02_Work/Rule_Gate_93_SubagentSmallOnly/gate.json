@@ -38,7 +38,9 @@
           "agent": ".allow-agent"
         }
       }
-    }
+    },
+    {"note": "a brief that hands over a standard, a skill, a template folder and a plan", "files": {}, "tool_name": "Agent", "tool_input": {"description": "port stage 1", "prompt": "Read the design standard (skill app-sneat-glass), the approved Glass template in design/ and the UI plan, then port stage 1 of the screens."}, "policy": {"flags_dir": "docs/hooks", "flags": {"agent": ".allow-agent"}}},
+    {"note": "read everything under two folders", "files": {}, "tool_name": "Agent", "tool_input": {"description": "survey", "prompt": "Read everything under docs/agent/03_SKILLS/Skill_App_Base/ and design/ then report."}, "policy": {"flags_dir": "docs/hooks", "flags": {"agent": ".allow-agent"}}}
   ],
   "pass": [
     {
@@ -71,6 +73,7 @@
           "agent": ".allow-agent"
         }
       }
-    }
+    },
+    {"note": "a small errand with one URL", "files": {}, "tool_name": "Agent", "tool_input": {"description": "find a limit", "prompt": "Fetch https://example.com/docs/api and tell me the rate limit for the search endpoint."}, "policy": {"flags_dir": "docs/hooks", "flags": {"agent": ".allow-agent"}}}
   ]
 }

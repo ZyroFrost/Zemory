@@ -58,7 +58,8 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     const inPlace = /^(sed|perl)$/.test(word) && tokens.some((t) => /^-[a-zA-Z]*i/.test(t));
     const gitMv = word === "git" && tokens[1] === "mv";
     if (/^(touch|mkdir|md|new-item|ni|set-content|sc|add-content|ac|out-file|tee|tee-object)$/.test(word) || inPlace || gitMv) {
-      for (const a of tokens.slice(gitMv ? 2 : 1)) if (a && !a.startsWith("-") && /[\\/.]/.test(a)) flagWritePath(a, "writing (" + word + ") into");
+      const words = inPlace ? inPlaceFiles(word, seg.trim().match(/"[^"]*"|'[^']*'|\\S+/g).slice(1)) : tokens.slice(gitMv ? 2 : 1);
+      for (const a of words) if (a && !a.startsWith("-") && /[\\/.]/.test(a)) flagWritePath(a, "writing (" + word + ") into");
     }
     // 2c writers whose target the lines above missed (audit 04/12): a named destination (\`Copy-Item -Destination\`,
     //    \`Expand-Archive -DestinationPath\`, \`unzip -d\`, \`tar -C\`), a tool that rewrites its file arguments
@@ -79,7 +80,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
       for (const q of m[1].match(/(["'])[^"']+\\1/g) || []) flagWritePath(q.slice(1, -1), "writing (a .NET file call) into");
     }
     if (SEG_INTERP.test(word) && writesFile(seg)) {
-      for (const tok of dropTextOps(seg).split(/[\\s'"(),]+/)) {
+      for (const tok of (writeTargets(seg) ?? dropTextOps(seg)).split(/[\\s'"(),]+/)) { // only the written targets when plain
         // Do NOT require the token to contain a \`/\`: a protected path is often a BARE NAME at the repo root
         // (\`.vault\` · \`attic\` · \`data\`) — measured 2026-08-26 across 7 of 9 PBI repos, and at first they slipped clean through
         // by the "must contain /" condition. \`underProtected\` is the real decider; a meaningless token

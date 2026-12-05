@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Frontend_176_Mobile mobile — dự án native đưa app lên điện thoại
@@ -36,7 +36,7 @@ frontend/mobile/
 
 - Loại file: mã nguồn và file build của nền tảng (`.kt` · `.java` · `.swift` · `build.gradle(.kts)` · `*.xcodeproj`), và đoạn
   script nhỏ nối dự án native với giao diện.
-- Không bao giờ vào git: đầu ra build, cache của công cụ build, bản giao diện đã build chép vào (`assets/public`), file đường dẫn
+- Không bao giờ vào git: đầu ra build, cache của công cụ build, bản giao diện đã build chép vào (`<platform>/app/src/main/assets/public`), file đường dẫn
   SDK cục bộ, khoá ký — `.gitignore` riêng của thư mục nền tảng giữ chúng ngoài. Không bao giờ ở đây: trang nguồn của giao diện.
 - Không trỏ tới slot con nào: trong một thư mục nền tảng, quy ước của nền tảng quyết; bốn tầng trên là các thư mục gói của nó.
 

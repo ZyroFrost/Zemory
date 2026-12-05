@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Gate_75_ScopedExport — Dữ liệu chỉ rời app thành tệp khi có phạm vi, cột đã chọn, định dạng đã chọn và một dòng nhật ký
@@ -44,8 +44,10 @@ của app) trong cùng route trước câu trả lời - skill `app-export` có 
   chọn Excel, chọn thư mục; tệp có 141 dòng và dòng nhật ký ghi phạm vi, ba cột và mục đích.
 
 ## Máy kiểm
-- Hook: ghi vào một file nguồn backend mà thêm một câu trả lời gửi tệp (`Content-Disposition: attachment`) vào file không có lời
-  gọi ghi nhật ký thì bị chặn; cùng câu trả lời đặt cạnh lời gọi ghi nhật ký thì qua.
+- Hook: ghi vào một file nguồn ở bất kỳ thư mục nào (trừ mã trang, test và mã của người khác) mà thêm một câu trả lời gửi tệp -
+  `Content-Disposition: attachment`, `res.attachment` · `res.download` · `ctx.attachment`, `send_file(…, as_attachment=True)`,
+  `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - vào file không có lời gọi ghi nhật ký thì bị chặn;
+  cùng câu trả lời đặt cạnh lời gọi ghi nhật ký thì qua.
 - Nhắc theo từ khoá: câu yêu cầu xuất, tải danh sách, làm tệp CSV hay Excel hiện luật này.
 
 ## Links · Liên kết

@@ -52,10 +52,14 @@ function blocked(root, id, what) {
   return "BLOCKED (guard layer 1): " + citation(id) + " - " + what + (own && own.text ? "\n\nThe rule (" + own.rel + "):\n" + own.text : "");
 }
 
-// A source file of the backend of an app (the server that answers the page).
-const BACKEND = /^(backend|server|api|services?)\/.+\.(py|ts|js|mjs|cjs|cs|go|java|kt|rb|php)$/i;
-// A file answer: the header that makes the browser save the answer as a file.
-const ATTACHMENT = /content-disposition[\s\S]{0,120}?attachment|attachment;\s*filename/i;
+// A source file that can answer a request. 04/12: any folder - src/server/export.ts passed when only the top folder was read;
+// what makes it a server is the file answer itself. Pages, tests and other people's code are left out.
+const BACKEND = /\.(py|ts|js|mjs|cjs|cs|go|java|kt|rb|php)$/i;
+const NOT_SERVER = /(^|\/)(frontend|client|web|public|static|node_modules|dist|build|vendor|external|attic|test|tests|__tests__)\/|\.(test|spec)\.[a-z]+$/i;
+// A file answer: the header that makes the browser save the answer as a file, or a framework's call that sets it
+// (Express res.attachment / res.download, Koa ctx.attachment, Flask send_file(as_attachment=True), Django FileResponse,
+// ASP.NET File(bytes, type, name)).
+const ATTACHMENT = /content-disposition[\s\S]{0,120}?attachment|attachment;\s*filename|\b(?:res|response|ctx|reply)\.(?:attachment|download)\s*\(|as_attachment\s*=\s*True|\breturn\s+File\s*\([^()]*,[^()]*,/i;
 // The app's operation log written with a named action ("member_export"), or a log function of the family by its name. A logger
 // of the language (log.warning, console.log("...")) does not count: it keeps no row of who exported what.
 const APP_LOG = [
@@ -67,7 +71,7 @@ const APP_LOG = [
 function check(payload, root) {
   try {
     const e = edit(payload, root);
-    if (!e || !BACKEND.test(e.rel)) return null;
+    if (!e || !BACKEND.test(e.rel) || NOT_SERVER.test(e.rel)) return null;
     if (!ATTACHMENT.test(e.added)) return null;                     // the call adds no file answer
     if (ATTACHMENT.test(e.before) && e.before.split(ATTACHMENT).length >= e.after.split(ATTACHMENT).length) return null;
     if (APP_LOG.some((re) => re.test(e.after))) return null;        // the file writes the export's log row

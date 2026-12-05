@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_35_OneHome — One thing, one home
@@ -36,4 +36,6 @@ tên cho một cách tính. Mọi chỗ khác trỏ về đó.
 - ✓ Đúng: dùng lại bảng cũ, thêm bộ lọc theo giờ; cách tính giữ nguyên, truy vấn gọi theo tên từ bộ câu truy vấn.
 
 ## Máy kiểm
-- Hook chặn câu SQL mới viết tại chỗ khi repo khai bộ câu truy vấn; các ý khác là phán đoán.
+- Hook chặn câu SQL mới viết tại chỗ khi repo khai bộ câu truy vấn - chuỗi trong `.prepare()`, chuỗi đọc ra là SQL trong `.exec()` ·
+  `.all()` · `.get()` · `.run()` · `.query()` · `.execute()` · `.raw()`, hay chuỗi như vậy cất vào biến rồi đưa cho một trong các
+  hàm đó; các ý khác là phán đoán.

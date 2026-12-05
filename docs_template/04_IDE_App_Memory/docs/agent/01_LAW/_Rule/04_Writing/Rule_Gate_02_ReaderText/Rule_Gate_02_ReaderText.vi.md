@@ -1,5 +1,5 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
 # Rule_Gate_02_ReaderText — Text for readers
@@ -24,5 +24,6 @@ giờ mang giọng harness.
 - ✓ Đúng: mở skill văn phong trước, viết câu thường, tiêu đề cột bằng từ nghiệp vụ, mỗi số ghi đơn vị và kỳ.
 
 ## Máy kiểm
-- Hook nhắc đọc skill ở lần ghi văn bản giao đi đầu tiên của phiên.
+- Hook nhắc đọc skill ở lần ghi văn bản giao đi đầu tiên của phiên, ghi bằng công cụ file hay lệnh shell (`cat > f <<X` ·
+  `echo > f` · `Set-Content`).
 - Chốt read-first đòi đọc skill trước khi chạy script gửi mail.

@@ -798,7 +798,7 @@ export function fileHasAny(path: string, needles: string[]): boolean {
 }
 
 // Rule_Gate_89_MessageOnlyWithWork: a message to another session's agent carries work for it, or answers it.
-const WORK_LINE = /^(?:Cần|Need)\s+[^:\n]{1,80}:\s*\S/i;
+const WORK_LINE = /^(?:Cần|Need)\s+(?!(?:biết|lưu ý|nắm|to know|know|fyi|info|note)(?=[\s:]))[^:\n]{1,80}:\s*\S/i; // "Cần biết:" is news
 
 /**
  * null = let through; otherwise the reason to block. Judged only for a local peer session (a subagent, `main`, a

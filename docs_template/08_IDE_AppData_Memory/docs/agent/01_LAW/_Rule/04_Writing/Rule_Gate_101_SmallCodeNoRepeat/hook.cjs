@@ -68,6 +68,39 @@ function repeated(text, fresh) {
   return null;
 }
 
+// 04/12: the same block copied into a SECOND file passed - repeats were looked for inside one file only. The new windows (they
+// touch a line this call adds) are looked up in the source files beside it: at most 50 files, none over 200 KB, under 250 ms.
+function crossRepeated(f, root) {
+  const lines = f.text.split(/\r?\n/).map((l) => norm(l)).filter(meaningful);
+  const keys = new Set();
+  for (let i = 0; i + REPEAT <= lines.length; i++) {
+    const win = lines.slice(i, i + REPEAT);
+    if (new Set(win).size < 3 || !win.some((k) => f.fresh.has(k))) continue;
+    keys.add(win.join("\n"));
+  }
+  if (!keys.size) return null;
+  const self = path.resolve(root, f.rel), dir = path.dirname(self), t0 = Date.now();
+  let list = [];
+  try { list = fs.readdirSync(dir); } catch { return null; }
+  let n = 0;
+  for (const name of list) {
+    if (n >= 50 || Date.now() - t0 > 250) break;
+    const p = path.join(dir, name);
+    if (path.resolve(p) === self || !SOURCE.test(name)) continue;
+    let st;
+    try { st = fs.statSync(p); } catch { continue; }
+    if (!st.isFile() || st.size > 200000) continue;
+    n++;
+    let t = "";
+    try { t = fs.readFileSync(p, "utf8"); } catch { continue; }
+    const o = t.split(/\r?\n/).map((l, i) => ({ k: norm(l), no: i + 1 })).filter((x) => meaningful(x.k));
+    for (let i = 0; i + REPEAT <= o.length; i++) {
+      if (keys.has(o.slice(i, i + REPEAT).map((x) => x.k).join("\n"))) return { file: name, no: o[i].no, head: o[i].k };
+    }
+  }
+  return null;
+}
+
 function ownRule(root) {
   try {
     const file = path.join(__dirname, path.basename(__dirname) + ".md");
@@ -97,6 +130,11 @@ function check(payload, root) {
     if (rep) {
       why.push("the same " + REPEAT + "+ lines of code stand twice in " + f.rel + " (lines " + rep.a + " and " + rep.b + ", starting \"" +
         rep.head.slice(0, 80) + "\"). Make them one function (or component, hook, method) and call it from both places.");
+    } else {
+      const cross = crossRepeated(f, root);
+      if (cross) why.push("the same " + REPEAT + "+ lines of code this call writes into " + f.rel + " already stand in " + cross.file +
+        " (line " + cross.no + ", starting \"" + cross.head.slice(0, 80) + "\"). Move them into one shared function (or module) and " +
+        "import it in both files.");
     }
     if (!why.length) return null;
     const own = ownRule(root);

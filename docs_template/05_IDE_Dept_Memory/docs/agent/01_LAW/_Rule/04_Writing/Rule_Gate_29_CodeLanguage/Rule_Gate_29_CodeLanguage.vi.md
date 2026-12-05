@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_29_CodeLanguage — Code and names are written in English
@@ -27,5 +27,7 @@ Anh. Chữ hiển thị cho người đọc và tên do hệ khác đặt thì k
 - ✓ Đúng: comment "Compute monthly revenue", file `missing-dim-row.csv`; cột do hệ nguồn đặt tên giữ nguyên.
 
 ## Máy kiểm
-- Hook chặn dòng comment mới có chữ Việt, và tên file hay định danh mới không phải ASCII tiếng Anh.
+- Hook chặn dòng comment mới có chữ Việt (`//` · `/* */` · `#` trong .py .ps1 .sh · `--` trong .sql), log kỹ thuật viết
+  tiếng Việt (`console.*` · `logger.*` · `log.*` · `print` · `Write-Host` …), và tên file hay định danh mới không phải ASCII
+  tiếng Anh; dòng do lệnh shell ghi cũng được xét y như vậy.
 - Soát cả repo: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`

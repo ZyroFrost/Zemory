@@ -93,28 +93,54 @@ const lastPart = (sel) => sel.split(/\s+|\s*[>+~]\s*/).filter(Boolean).pop() || 
 const CARD = /(\.kpi-card|\[data-tone)/;
 const NOT_THE_CARD = /(::?before|::?after|\.kpi-title|\.kpi-main|\.kpi-percentage|\.kpi-secondary|\.avatar|\.bx\b|\bsvg\b|\.card-body|\.card-title|:hover|:focus)/;
 // a fill that drops the tone: none, transparent, white, or the plain glass of the frame
-const BARE = /^(none|transparent|initial|unset|inherit|#fff(fff)?|white|rgba?\(\s*255\s*,\s*255\s*,\s*255\b[^)]*\)|var\(--g-glass[\w-]*\))\s*(!important)?$/i;
+// (04/12: the space form rgb(255 255 255 / 8%) and hsl(0 0% 100%) are bare white too)
+const BARE = /^(none|transparent|initial|unset|inherit|#fff(fff)?|white|rgba?\(\s*255\s*,\s*255\s*,\s*255\b[^)]*\)|rgba?\(\s*255\s+255\s+255\b[^)]*\)|hsla?\(\s*0(deg)?[\s,]+0%[\s,]+100%[^)]*\)|var\(--g-glass[\w-]*\))\s*(!important)?$/i;
 // a tone shown as an edge: a coloured stripe on one side of the card
 const STRIPE = /^border-(left|top|right|bottom|inline-start|inline-end|block-start|block-end)(-color|-width)?\s*:/i;
+// 04/12: the same edge drawn another way - an inset shadow along one side (inset 4px 0 0 …), or the whole border / outline in
+// the tone's colour
+const INSET_EDGE = /^box-shadow\s*:.*\binset\s+(?:-?[\d.]+(?:px|rem|em)\s+0(?:px)?|0(?:px)?\s+-?[\d.]+(?:px|rem|em))\s+0(?:px)?\b/i;
+const TONE_EDGE = /^(border|border-color|outline|outline-color)\s*:.*var\(--tone/i;
 function ownUi(root) {
   for (const rel of ["frontend/config/ui.json", "config/ui.json"]) {
     try { return String(JSON.parse(fs.readFileSync(path.join(root, rel), "utf8")).style || ""); } catch { /* next */ }
   }
   return "";
 }
+// a nested rule (SCSS / Less, CSS nesting with &) read with its parents joined; an @media / @supports block is transparent
+function walk(text) {
+  const done = [], stack = [];
+  let buf = "";
+  const clean = String(text).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+  for (const c of clean) {
+    if (c === "{") {
+      const own = buf.trim(); buf = "";
+      const parent = stack.length ? stack[stack.length - 1].full : [""];
+      let full;
+      if (own.startsWith("@")) full = parent;
+      else {
+        full = [];
+        for (const p of parent) for (const s of own.split(",").map((x) => x.trim()).filter(Boolean)) full.push(!p ? s : s.includes("&") ? s.replace(/&/g, p) : p + " " + s);
+      }
+      stack.push({ full, body: "" });
+    } else if (c === "}") {
+      const top = stack.pop();
+      if (top) { top.body += buf; done.push({ sel: top.full.join(", "), body: top.body }); }
+      buf = "";
+    } else if (c === ";") {
+      if (stack.length) stack[stack.length - 1].body += buf + ";";
+      buf = "";
+    } else buf += c;
+  }
+  return { done, open: stack };
+}
 function blocks(e, payload) {
-  const out = [];
-  const re = /([^{}]+)\{([^{}]*)\}/g;
-  let m;
-  while ((m = re.exec(e.added))) out.push({ sel: m[1].replace(/\/\*[\s\S]*?\*\//g, "").trim(), body: m[2] });
+  const out = walk(e.added).done.filter((b) => b.sel).map((b) => ({ sel: b.sel, body: b.body }));
   if (!out.length && e.tool === "Edit" && !/[{}]/.test(e.added) && e.exists) {
     const text = fs.readFileSync(e.abs, "utf8"), at = text.indexOf(String(payload.tool_input.old_string || ""));
     if (at >= 0) {
-      const before = text.slice(0, at), open = before.lastIndexOf("{"), close = before.lastIndexOf("}");
-      if (open > close) {
-        const start = Math.max(before.lastIndexOf("}", open), before.lastIndexOf("*/", open) + 1, 0);
-        out.push({ sel: before.slice(start + (before[start] === "}" ? 1 : 0), open).replace(/\/\*[\s\S]*?\*\//g, "").trim(), body: e.added });
-      }
+      const open = walk(text.slice(0, at)).open;
+      if (open.length) out.push({ sel: open[open.length - 1].full.join(", "), body: e.added });
     }
   }
   return out;
@@ -136,7 +162,7 @@ function check(payload, root, policy) {
               "figure card wears the tinted (pastel) fill of its tone: `data-tone` on the card, `background: var(--tone-bg)` (its slot " +
               "colour at a low alpha), the words in the text colour.");
           }
-          if (STRIPE.test(decl) && !/:\s*(0|none|0px)\s*(!important)?$/i.test(decl)) {
+          if ((STRIPE.test(decl) && !/:\s*(0|none|0px)\s*(!important)?$/i.test(decl)) || INSET_EDGE.test(decl) || TONE_EDGE.test(decl)) {
             return blocked(root, policy, "05-98", e.rel + ": `" + sel + " { " + decl + " }` shows a figure card's tone as an edge. The tone " +
               "is the card's tinted fill (`background: var(--tone-bg)`), never a stripe on one side or a border alone.");
           }

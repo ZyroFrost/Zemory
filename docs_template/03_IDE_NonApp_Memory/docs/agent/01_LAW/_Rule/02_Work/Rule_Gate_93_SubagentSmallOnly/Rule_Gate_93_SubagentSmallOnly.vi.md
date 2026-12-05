@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
@@ -27,7 +27,8 @@ trả lại trọn ngữ cảnh đó một lần nữa, còn người dùng ng�
 - ✓ Đúng: phiên chính tự chép giai đoạn 1, hiện từng bước; subagent nhiều nhất là đo một trang bằng bộ kiểm rồi trả về con số.
 
 ## Máy kiểm
-- Hook guard: lời gọi `Agent` · `Task` · `Workflow` mà brief nêu từ 5 file trở lên, bảo đọc trọn file, hoặc dài từ 4.000 ký tự bị
+- Hook guard: lời gọi `Agent` · `Task` · `Workflow` mà brief nêu từ 5 nguồn trở lên (file, thư mục, skill, và chuẩn · mẫu · đặc
+  tả · plan nó giao khi nêu từ hai thứ trở lên), bảo đọc trọn file, hoặc dài từ 4.000 ký tự bị
   chặn; cờ một lần `.allow-agent` cho qua một lần.
 - Matcher của guard phủ `Agent|Task|Workflow` (`zemory doctor` báo đỏ repo có cấu hình host thiếu chúng).
 - Ví dụ cổng trong `gate.json` chạy lại một brief lớn (bị chặn) và một việc vặt nhỏ (cho qua).

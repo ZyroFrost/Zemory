@@ -2,7 +2,7 @@
 id: Rule_31
 aka: 02-31
 name: no-broken-vietnamese
-version: 12
+version: 13
 kind: content
 code: 04_Writing
 ---
@@ -27,7 +27,9 @@ diacritics, or write English.
 - ✓ Right: write "kiểm tra lại số liệu tháng 9"; unable to type diacritics ⇒ write it in English.
 
 ## Check
-- The guard blocks a new line of Vietnamese without diacritics in `.md` files, code comment lines and commit messages. A line is
+- The guard blocks a new line of Vietnamese without diacritics in `.md` files, code comment lines, commit messages and the
+  texts a reader sees: the values of a Vietnamese UI dictionary (`i18n/vi.json` …), JSX text and labels in `.tsx` `.jsx`
+  `.vue`, `.txt` and `.html` — written with a file tool or a shell command. A line is
   caught when it has at least one syllable that is surely Vietnamese (`khong` · `duoc` · `nguoi` …) or four function words (`va` ·
   `cua` · `cho` …), so a short phrase of words that are also English, or a proper name, can slip through.
 - Comments with diacritics in code are blocked by `Rule_Gate_29_CodeLanguage`.

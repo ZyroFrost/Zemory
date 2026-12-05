@@ -1,7 +1,7 @@
 ---
 id: Rule_97
 name: bar-one-size
-version: 2
+version: 3
 kind: action
 code: 05_Domain
 checked: [Skill_App_SneatGlass, Skill_App_Shell, Rule_Keys_90_AppFamilyContract]
@@ -37,7 +37,7 @@ of its own (pinned filters stood 34 px beside a 38 px "+", "phải khóa lại c
 - The hook blocks a write to a style file that adds, under a selector of a control of the page bar, a height (or a width for a
   button) given as a number in `px` · `rem` · `em` instead of `var(--tool-h)`. Passed: `var(--tool-h)` and `calc()` of it ·
   a list, a popover, an icon or a mark inside a control · a field's width · a repo not of a Sneat style · a declaration already
-  there. The hook failing lets the write through.
+  there. A nested rule (SCSS, Less, CSS nesting with `&`) is read with its parents joined. The hook failing lets the write through.
 - What the hook cannot see (an inline style, a size from a script, a rule of the kit) the shared rule `bar-one-size` catches on
   the drawn page.
 

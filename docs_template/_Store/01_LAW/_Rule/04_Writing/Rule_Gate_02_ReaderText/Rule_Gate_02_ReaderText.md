@@ -2,7 +2,7 @@
 id: Rule_2
 aka: 02-2
 name: reader-text
-version: 11
+version: 12
 kind: action
 code: 04_Writing
 ---
@@ -30,7 +30,8 @@ enough to read on their own. Never the harness voice.
   number.
 
 ## Check
-- A hook reminds to read the skill at the first write of a delivered text in a session.
+- A hook reminds to read the skill at the first write of a delivered text in a session, written with a file tool or a shell
+  command (`cat > f <<X` · `echo > f` · `Set-Content`).
 - The read-first latch asks for the skill before a mail script runs.
 
 ## Links · Liên kết

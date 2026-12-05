@@ -27,7 +27,8 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "a delivered text created by a heredoc", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > reports/weekly.md <<'X'\n# Weekly\nAll good.\nX"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {
@@ -47,6 +48,7 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "a shell write into code is not a delivered text", "files": {}, "tool_name": "Bash", "tool_input": {"command": "echo hi > src/a.ts"}, "policy": {"flags_dir": "docs/hooks"}}
   ]
 }

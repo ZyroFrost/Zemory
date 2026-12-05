@@ -2,7 +2,7 @@
 id: Rule_35
 aka: 02-35
 name: one-home
-version: 13
+version: 14
 kind: judgment
 code: 01_Harness
 ---
@@ -41,7 +41,9 @@ calculation. Everything else points to it.
 - ✓ Right: reuse the table and add an hour filter; the calculation stays, the query is called by name from the query set.
 
 ## Check
-- A hook blocks a new inline SQL query when the repo declares a query set; the other points are judgment.
+- A hook blocks a new inline SQL query when the repo declares a query set - a literal in `.prepare()`, a literal that reads as
+  SQL in `.exec()` · `.all()` · `.get()` · `.run()` · `.query()` · `.execute()` · `.raw()`, or such a literal kept in a variable
+  that one of them is given; the other points are judgment.
 
 ## Links · Liên kết
 - Related · Liên quan: `Cons_Gate_12_SourceOfTruth` — where the repo names its business terms · nơi repo định nghĩa tên nghiệp vụ

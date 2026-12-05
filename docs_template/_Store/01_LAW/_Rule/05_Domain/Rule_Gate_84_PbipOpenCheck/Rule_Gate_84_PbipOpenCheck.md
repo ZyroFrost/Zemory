@@ -1,7 +1,7 @@
 ---
 id: Rule_84
 name: pbip-open-check
-version: 8
+version: 9
 kind: action
 code: 05_Domain
 ---
@@ -28,7 +28,8 @@ Before a `.pbip` file is opened, its open check runs. Errors that break the file
 - ✓ Right: the open command is blocked with the list of errors; fix the duplicate measure, run again, then open.
 
 ## Check
-- The guard runs `--open-check` for every command that opens a `.pbip` and blocks when the gate exits 1 AND prints its
+- The guard runs `--open-check` for every command that opens a `.pbip` or its `definition.pbir` (`Start-Process` · `saps` ·
+  `Invoke-Item` · `ii` · `start` · `explorer` · `PBIDesktop` · `& "…"`) and blocks when the gate exits 1 AND prints its
   file-breaking lines (`  X …`). It runs only the declared Python (never `py`, never PATH); a repo with no `config/runtime.json`
   is not checked, and an exit code with no such line (no interpreter, a crash) never blocks.
 - The gate cannot run, takes over 40 seconds, or finds no file-breaking error (exit 0 · 2 · 3) ⇒ pass. The 40-second cap keeps the

@@ -8,9 +8,20 @@ const norm = (s) => String(s).replace(/\s+/g, " ").trim().toLowerCase();
 const LITERAL = () => new RegExp("\\.prepare\\(\\s*([\"'" + BT + "])([\\s\\S]*?)\\1\\s*,?\\s*\\)", "g");
 const NAMED = () => new RegExp("^\\s*(\\w+):\\s*([\"'" + BT + "])([\\s\\S]*?)\\2,\\s*$", "gm");
 
+// 04/12: the other calls that run SQL (.exec .all .get .run .query .execute .raw) - a literal there counts when it reads as SQL,
+// since .get("key") is a map lookup - and a literal assigned to a name that is then passed to one of them.
+const SQLISH = /^\s*(select|insert|update|delete|with|create|alter|drop|replace|pragma|merge|truncate|upsert)\s/i;
+const RUN = () => new RegExp("\\.(?:exec|all|get|run|query|execute|raw|prepare)\\(\\s*([\"'" + BT + "])([\\s\\S]*?)\\1", "g");
+const ASSIGNED = () => new RegExp("\\b(?:const|let|var)\\s+(\\w+)\\s*=\\s*([\"'" + BT + "])([\\s\\S]*?)\\2", "g");
 function literals(text) {
+  const t = String(text || "");
   const out = [];
-  for (const m of String(text || "").matchAll(LITERAL())) out.push(m[2]);
+  for (const m of t.matchAll(LITERAL())) out.push(m[2]);
+  for (const m of t.matchAll(RUN())) if (SQLISH.test(m[2]) && !out.includes(m[2])) out.push(m[2]);
+  for (const m of t.matchAll(ASSIGNED())) {
+    if (!SQLISH.test(m[3]) || out.includes(m[3])) continue;
+    if (new RegExp("\\.(?:exec|all|get|run|query|execute|raw|prepare)\\(\\s*" + m[1] + "\\b").test(t)) out.push(m[3]);
+  }
   return out;
 }
 

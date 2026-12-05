@@ -38,7 +38,9 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "cái này để phiên sau"
-    }
+    },
+    {"note": "an open item appended by echo >>", "files": {"docs/agent/04_TODO.md": "# TODO\n"}, "tool_name": "Bash", "tool_input": {"command": "echo '- [ ] port export later' >> docs/agent/04_TODO.md"}, "policy": {"todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {"todo": ".allow-todo"}}},
+    {"note": "an open item added by Add-Content", "files": {"docs/agent/04_TODO.md": "# TODO\n"}, "tool_name": "PowerShell", "tool_input": {"command": "Add-Content -Path docs/agent/04_TODO.md -Value '- [ ] port export later'"}, "policy": {"todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {"todo": ".allow-todo"}}}
   ],
   "pass": [
     {
@@ -86,7 +88,8 @@
     {
       "note": "an unrelated request",
       "prompt": "chạy lại bộ test"
-    }
+    },
+    {"note": "a closed item appended by the shell", "files": {"docs/agent/04_TODO.md": "# TODO\n"}, "tool_name": "Bash", "tool_input": {"command": "echo '- [x] done' >> docs/agent/04_TODO.md"}, "policy": {"todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {"todo": ".allow-todo"}}}
   ],
   "prompt": {
     "kind": "Rule_38",

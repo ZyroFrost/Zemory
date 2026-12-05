@@ -1,7 +1,7 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 15
+version: 16
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git]
 kind: action
 code: 01_Harness
@@ -69,7 +69,8 @@ requester approves; it is never left for the zemory session to do. The repo fill
   department sessions, and commits the skill with the rebuilt sets in zemory.
 
 ## Check
-- The repo's guard blocks every Write / Edit under the four harness folders, no flag; a fill of a frame keeps the frame's
+- The repo's guard blocks every Write / Edit under the four harness folders, no flag (the path compared without case on
+  Windows), and every shell command that writes there (`sed -i` · a redirect · `Set-Content` · a copy); a fill of a frame keeps the frame's
   sections as they are and passes only with the requester's one-use flag `.allow-docs-write`; an article of the repo's own (`Cons_*_1NN`, no `from:`) passes with the requester's one-use flag
   `.allow-docs-write`. A write into HS needs that flag too (`Rule_Gate_79_HarnessEdit`).
 - conform `harness-edited-here`: a copy that differs from what was assembled is red.

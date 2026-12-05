@@ -9,12 +9,15 @@ const OPEN_CAP_MS = 40000;
 function check(payload, root, policy) {
   try {
     const cmd = String((payload.tool_input || {}).command || "");
-    if (!/\.pbip\b/i.test(cmd) || !/start-process|invoke-item|\bstart\b|^\s*&\s*['"]/i.test(cmd)) return null;
-    const m = cmd.match(/["']([^"']*\.pbip)["']/i) || cmd.match(/(\S*\.pbip)/i);
+    // 04/12: the aliases (ii · saps), Explorer and PBIDesktop open it too, and so does the report's definition.pbir
+    if (!/\.pbi[pr]\b/i.test(cmd) || !/start-process|invoke-item|\bstart\b|^\s*&\s*['"]|(^|[\s;&|(])(ii|saps|explorer(\.exe)?|pbidesktop(\.exe)?)\s/i.test(cmd)) return null;
+    const m = cmd.match(/["']([^"']*\.pbi[pr])["']/i) || cmd.match(/(\S*\.pbi[pr])/i);
     if (!m) return null;
     const gate = path.join(root, "scripts", "pbi_gate.py");
     if (!fs.existsSync(gate)) return null;
-    const reportDir = path.dirname(path.isAbsolute(m[1]) ? m[1] : path.join(root, m[1]));
+    const file = path.isAbsolute(m[1]) ? m[1] : path.join(root, m[1]);
+    // a .pbir sits in <name>.Report/: the report's folder is the one above it
+    const reportDir = /\.pbir$/i.test(file) ? path.dirname(path.dirname(file)) : path.dirname(file);
     let strict = null;
     try {
       const cfg = JSON.parse(fs.readFileSync(path.join(root, "config", "pbi-gate.json"), "utf8"));

@@ -29,7 +29,9 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "PowerShell -replace | Set-Content rewrites an LF file with CRLF", "files": {"a.md": "x\ny\n"}, "tool_name": "PowerShell", "tool_input": {"command": "(Get-Content a.md) -replace 'x','y' | Set-Content a.md"}, "policy": {"flags_dir": "docs/hooks"}, "platform": "win32"},
+    {"note": "unix2dos flips an LF file", "files": {"a.md": "x\ny\n"}, "tool_name": "Bash", "tool_input": {"command": "unix2dos a.md"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {
@@ -90,6 +92,9 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "Get-Content -Raw ... | Set-Content -NoNewline writes the text back as it was", "files": {"a.md": "x\ny\n"}, "tool_name": "PowerShell", "tool_input": {"command": "(Get-Content a.md -Raw) -replace 'x','y' | Set-Content a.md -NoNewline"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "sed -i keeps the line endings", "files": {"a.md": "x\ny\n"}, "tool_name": "Bash", "tool_input": {"command": "sed -i 's/x/y/' a.md"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "Add-Content appends", "files": {"a.md": "x\ny\n"}, "tool_name": "PowerShell", "tool_input": {"command": "Add-Content a.md 'z'"}, "policy": {"flags_dir": "docs/hooks"}}
   ]
 }

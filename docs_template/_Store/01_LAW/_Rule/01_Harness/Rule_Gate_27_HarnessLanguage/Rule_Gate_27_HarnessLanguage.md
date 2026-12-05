@@ -2,7 +2,7 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 23
+version: 24
 kind: judgment
 code: 01_Harness
 ---
@@ -70,6 +70,8 @@ fixed word for each thing, and never quote a person or date a decision.
 - The HS check reds a header that carries another language's sections, and a translation that lacks a section or has a
   different number of `Do` steps than its header. A translation whose `version:` is behind its header is named (advisory).
 - A hook blocks, in new lines of a harness doc: a quote of a person, a decision date, an e-mail, a path with a person's name.
+  A decision word beside a date (`chốt` · `decided` · `approved` … + a date) and a quote after `nói:` · `said:` are caught
+  with no word naming the person; lines a shell command writes are judged the same.
 - The same hook blocks the word "kho" alone in new lines of EVERY prose file the repo writes — harness docs, plans, the two
   ledgers, case specs, READMEs (archive and attic excepted): write DW or HS. It passes "kho dữ liệu" and the stockroom
   words "tồn kho" · "nhập kho" · "xuất kho" · "kiểm kho" · "kho hàng".

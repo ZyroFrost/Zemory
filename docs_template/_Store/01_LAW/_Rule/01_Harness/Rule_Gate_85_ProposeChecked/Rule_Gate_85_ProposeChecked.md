@@ -1,7 +1,7 @@
 ---
 id: Rule_85
 name: propose-checked
-version: 9
+version: 10
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact, Rule_Keys_62_DesignChangeApproval, Rule_Gate_86_LawLayersAgree]
@@ -48,8 +48,9 @@ search.
   carries out under `## Implements`, and name the check `select-all` in the skill's text.
 
 ## Check
-- The guard blocks a Write that creates a new part folder on HS when its header has no `checked:` or names a part that is not
-  on HS; the block lists the closest existing parts.
+- The guard blocks a Write that creates a new part on HS (its main file `<part>.md` is not there yet, even when another file
+  already made the folder) when its header has no `checked:` or names a part that is not on HS; the block lists the closest
+  existing parts.
 - A keyword reminder fires when a request talks about adding or proposing a law, article, skill or slot.
 - The gate (`npm run check`) reds a slot that is new against HEAD and overlaps an existing slot by path or kind of file,
   unless its `checked:` names that slot and its text says how it differs. The gate sees parts written by a script too.

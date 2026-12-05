@@ -1,7 +1,7 @@
 ---
 id: Rule_101
 name: small-code-no-repeat
-version: 1
+version: 2
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Keys_81_FollowExistingPattern, Skill_App_Base, Rule_Gate_35_OneHome]
@@ -43,7 +43,8 @@ stops a long file or a copied block, so this is a law of its own.
 ## Check
 - A hook blocks a Write or Edit of a source file that would end over 300 lines and longer than it was, and one that leaves the
   same 8 meaningful lines (not blank, not a lone bracket, not a comment or an import) twice in the file when the call wrote one
-  of them. It names the file, the line count or the two places, and the way to cut.
+  of them, or that writes 8 such lines already standing in a source file beside it (same folder; at most 50 files read, none over
+  200 KB). It names the file, the line count or the two places, and the way to cut.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code and names in English · mã và tên viết tiếng Anh

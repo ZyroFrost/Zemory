@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_98_FigureCardTone — A figure card wears the tinted fill of its tone
@@ -31,7 +31,9 @@ cho skill").
 
 ## Máy kiểm
 - Hook chặn lần ghi file style thêm, dưới selector kết thúc ở thẻ chỉ số, một nền none, transparent, trắng hay kính trơn
-  (`var(--g-glass…)`), hoặc một viền màu một bên. Cho qua: nền tô màu (`var(--tone-bg)`, `rgba()` của một màu, `color-mix()`) ·
+  (`var(--g-glass…)`) - trắng gồm `#fff`, `rgb(255, 255, 255 …)`, `rgb(255 255 255 / …)`, `hsl(0 0% 100%)` - một viền màu một
+  bên, bóng inset dọc một bên (`inset 4px 0 0 …`), hay cả viền hoặc outline mang màu của tông (`var(--tone…)`); luật lồng nhau
+  được đọc kèm selector cha. Cho qua: nền tô màu (`var(--tone-bg)`, `rgba()` của một màu, `color-mix()`) ·
   luật cho phần bên trong thẻ (tiêu đề, số, dòng %, icon) · hover · viền đặt `0` / `none` · repo kiểu khác · khai báo đã có sẵn.
   Hook lỗi thì cho lần ghi qua.
 - Thứ hook không thấy (style inline, thẻ vẽ bằng script, kính riêng của khung) thì luật chung `rp-card-tone` bắt trên trang đã vẽ.

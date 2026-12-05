@@ -2,10 +2,10 @@
 id: Rule_38
 aka: 02-38
 name: todo-door
-version: 13
+version: 14
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v13 #6910d509b6aa
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v14 #85995276cb3a
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
 
@@ -37,7 +37,8 @@ leaves the ledger in the same turn. This is the only law about the TODO ledger; 
   that truly cannot be done in time.
 
 ## Check
-- The guard blocks a new open item in `04_TODO` without the flag `.allow-todo`.
+- The guard blocks a new open item in `04_TODO` without the flag `.allow-todo`, written with a file tool or a shell command
+  (`echo >>` · `Add-Content` · a heredoc · `sed -i`); the path is compared without case on Windows.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_SessionClose` — closing items and archiving at session end · đóng mục và dời sổ cuối phiên

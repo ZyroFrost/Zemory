@@ -15,7 +15,7 @@ const CHECK = /\b(npm\s+(run\s+)?(test|check|lint|build|typecheck)|pnpm\s+(test|
 interface Call { name: string; input: Record<string, unknown> }
 
 // A command that only shows a file names it without running it.
-const SHOWS = /^(cat|type|more|less|head|tail|grep|egrep|rg|findstr|select-string|sls|get-content|gc|ls|dir|wc|diff|git|code|notepad|echo)$/i;
+const SHOWS = /^(cat|type|more|less|head|tail|sed|grep|egrep|rg|findstr|select-string|sls|get-content|gc|ls|dir|wc|diff|git|code|notepad|echo)$/i;
 /** Running a script changed this turn is a measurement of that change (a department repo 2026-11-16: `cmd /c "bin\_python.cmd
  *  tasks\...\08_check_output.py"` read 66,240 cells with 0 gaps right after the last edit, and the turn was still held). */
 function runsChanged(cmd: string, changed: string[]): boolean {
@@ -30,6 +30,19 @@ function runsChanged(cmd: string, changed: string[]): boolean {
     return /\.(py|ps1|psm1|sh|js|mjs|cjs|ts|sql)$/.test(name) && new RegExp(`(^|[\\s"'/])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([\\s"']|$)`).test(norm);
   });
 }
+
+// 05/12: a shell command can change code too (sed -i, a redirect, tee, Set-Content) and can only show a check's name (echo,
+// grep): a command is judged statement by statement, its check by the statement's command word.
+const STATEMENTS = (cmd: string): string[] => cmd.split(/&&|\|\||[;|\n]/).map((s) => s.trim().replace(/^(?:[A-Za-z_]\w*=\S*\s+)+/, "")).filter(Boolean);
+const WRITES_ARGS = /^(?:sed\s+(?:-\S*\s+)*-i|perl\s+-\S*i|tee|set-content|add-content|out-file|sc|ac)\b/i;
+function shellChanged(stmt: string): string[] {
+  const out: string[] = [];
+  for (const m of stmt.matchAll(/(?:^|[^\d&<>])>>?\s*["']?([^\s"'|;&<>]+)/g)) if (CODE.test(m[1])) out.push(m[1]);
+  if (WRITES_ARGS.test(stmt)) for (const t of stmt.split(/\s+/).slice(1)) { const f = t.replace(/^["']|["']$/g, ""); if (CODE.test(f)) out.push(f); }
+  return out;
+}
+const isCheck = (stmt: string, own: string[]): boolean =>
+  !SHOWS.test((stmt.match(/^[^\s"'|;&<>]+/) ?? [""])[0]) && (CHECK.test(stmt) || own.some((g) => g && stmt.includes(g)));
 
 /** Is the file inside the repo (the session's cwd)? Relative paths are; no root known ⇒ every file counts (the old rule).
  *  Compared case-blind with `/` separators: a Windows path and its root differ only in case and slashes. */
@@ -79,7 +92,11 @@ export function turnEvidence(transcriptText: string, ownGates: string[] = [], ro
       continue;
     }
     const cmd = typeof c.input.command === "string" ? c.input.command : "";
-    if (cmd && (CHECK.test(cmd) || ownGates.some((g) => g && cmd.includes(g)) || runsChanged(cmd, changed))) changed = [];
+    for (const stmt of STATEMENTS(cmd)) {
+      const wrote = shellChanged(stmt).filter((f) => insideRoot(f, root));
+      if (wrote.length) { changed.push(...wrote.map((f) => f.replace(/\\/g, "/").split("/").slice(-2).join("/"))); continue; }
+      if (isCheck(stmt, ownGates) || runsChanged(stmt, changed)) changed = [];
+    }
   }
   if (!changed.length) return null;
   const list = [...new Set(changed)];

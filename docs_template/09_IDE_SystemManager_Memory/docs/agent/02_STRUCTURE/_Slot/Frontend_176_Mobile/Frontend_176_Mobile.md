@@ -1,10 +1,10 @@
 ---
 id: Slot_176
 name: mobile
-version: 2
+version: 3
 path: frontend/mobile/
 checked: [Frontend_003_Frontend, Frontend_173_Shell, Frontend_063_Pages, Frontend_178_Features]
-from: _Store/02_STRUCTURE/_Slot/Frontend_176_Mobile @v2 #033e4187eac5
+from: _Store/02_STRUCTURE/_Slot/Frontend_176_Mobile @v3 #e2a8afdcbac3
 ---
 # Frontend_176_Mobile mobile — the native phone project of the app
 
@@ -40,7 +40,7 @@ frontend/mobile/
 
 - Kind of file: the platform's sources and build files (`.kt` · `.java` · `.swift` · `build.gradle(.kts)` · `*.xcodeproj`), and
   the small script that joins the native project to the interface.
-- Never tracked: build output, the build tool's caches, the built interface copied in (`assets/public`), the local SDK path
+- Never tracked: build output, the build tool's caches, the built interface copied in (`<platform>/app/src/main/assets/public`), the local SDK path
   file, signing keys - the platform folder's own `.gitignore` keeps them out. Never inside: the interface's source pages.
 - Points at no child slot: inside a platform folder the platform's convention rules; the four layers above are its package
   folders.

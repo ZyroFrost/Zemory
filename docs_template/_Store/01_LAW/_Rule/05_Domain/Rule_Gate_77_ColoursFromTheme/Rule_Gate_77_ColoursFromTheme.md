@@ -1,7 +1,7 @@
 ---
 id: Rule_77
 name: colours-from-theme
-version: 1
+version: 2
 kind: content
 code: 05_Domain
 checked: [Skill_App_Glass, Skill_App_SneatGlass, Skill_App_Shell, Rule_Gate_76_DeployChecksFrame]
@@ -34,6 +34,8 @@ writes no colour literal: it takes the frame's tokens.
 
 ## Check
 - Hook: a Write or Edit that adds a line with a colour literal to a stylesheet is blocked, with the line and the tokens to
-  take; a line marked `theme-fixed:` passes. Lines already there are left alone until they are changed.
+  take; a line marked `theme-fixed:` passes. A literal is a hex, an `rgb()` · `hsl()` · `oklch()` · `oklab()` · `lab()` · `lch()`
+  · `hwb()` · `color()`, or a named colour in a colour property; an inline style of a component (`.tsx` `.jsx` `.vue` `.svelte`
+  `.html`) and a `<style>` block are judged the same. Lines already there are left alone until they are changed.
 - The frame's own tests red any colour literal in its stylesheets (proven on planted faults); the shared probe of the kind
   switches the tone in the browser and reds a page whose accent surfaces keep one colour.

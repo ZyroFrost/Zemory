@@ -155,7 +155,10 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "a decision word beside a date, no word user", "files": {"docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"}, "tool_name": "Edit", "tool_input": {"file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md", "old_string": "# x", "new_string": "# x\n- ask first (decided 2026-10-14)"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a quote after said, no word user", "files": {"docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"}, "tool_name": "Edit", "tool_input": {"file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md", "old_string": "# x", "new_string": "# x\n- the lead said: \"just do it\""}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a dated decision appended by the shell", "files": {"docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"}, "tool_name": "Bash", "tool_input": {"command": "echo '- ask (user chốt 2026-10-14)' >> docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {
@@ -281,7 +284,8 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "a rule line that names where the date goes", "files": {"docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"}, "tool_name": "Edit", "tool_input": {"file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md", "old_string": "# x", "new_string": "# x\n- A change is approved before it is made; the approval date goes to 05_CHANGES."}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "prompt": {
     "kind": "Rule_27",

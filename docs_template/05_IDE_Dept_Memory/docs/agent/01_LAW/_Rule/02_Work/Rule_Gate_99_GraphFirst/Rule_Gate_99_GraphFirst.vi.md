@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
@@ -32,7 +32,8 @@ trả lời được là lỗi.
   với đường dẫn của nó hoặc một đoạn cuối của đường dẫn, hoặc lệnh CLI có đường dẫn đó làm tham số; lời gọi của các subagent
   trong phiên cũng được tính, và bản ghi zemory viết theo từng repo ngay lúc trả lời cũng được tính (`.seen-graph.json` trong thư
   mục trạng thái của guard, trong 2 giờ gần nhất: lời gọi vừa trả lời vài giây trước có thể chưa kịp vào transcript). Gọi lại y
-  hệt không qua, hỏi về file khác cũng không qua. Host mà hook không đọc được transcript thì được cho qua.
+  hệt không qua, hỏi về file khác cũng không qua. Host mà hook không đọc được transcript thì được cho qua. Sửa bằng lệnh shell
+  (`sed -i` · `-replace … | Set-Content` · chuyển hướng đè lên file) cũng tính là sửa.
 - Hook: grep đệ quy trên code của một repo có code bị chặn một lần mỗi phiên, kèm đúng lệnh cần gọi; gọi lại y hệt thì qua, và
   trong phiên đã có một lần gọi graph thì cũng qua.
 - Nhắc theo từ khoá: yêu cầu sửa, refactor hay dò code thì hiện luật này.

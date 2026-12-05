@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Gate_77_ColoursFromTheme — Mọi màu của app lấy từ token của theme
@@ -30,6 +30,8 @@ của khung.
 
 ## Máy kiểm
 - Hook: lệnh Write hay Edit thêm một dòng có màu cứng vào stylesheet bị chặn, kèm dòng đó và các token nên dùng; dòng có
-  `theme-fixed:` cho qua. Dòng có sẵn để yên tới khi bị sửa.
+  `theme-fixed:` cho qua. Màu cứng là mã hex, `rgb()` · `hsl()` · `oklch()` · `oklab()` · `lab()` · `lch()` · `hwb()` · `color()`,
+  hay tên màu trong một thuộc tính màu; style inline của component (`.tsx` `.jsx` `.vue` `.svelte` `.html`) và khối `<style>`
+  được xét y như vậy. Dòng có sẵn để yên tới khi bị sửa.
 - Test riêng của khung đỏ khi có màu cứng trong stylesheet của khung (đã chứng minh bằng lỗi cài thử); probe chung của kiểu
   giao diện đổi tông trong trình duyệt và đỏ khi bề mặt màu nhấn của trang vẫn giữ một màu.

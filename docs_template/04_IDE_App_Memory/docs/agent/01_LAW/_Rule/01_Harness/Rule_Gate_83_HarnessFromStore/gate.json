@@ -4,7 +4,9 @@
     "tool": [
       "Write",
       "Edit",
-      "MultiEdit"
+      "MultiEdit",
+      "Bash",
+      "PowerShell"
     ]
   },
   "block": [
@@ -147,7 +149,8 @@
         "flags_dir": "docs/hooks",
         "flags": {}
       }
-    }
+    },
+    {"note": "sed -i on a harness file", "files": {"docs/agent/01_LAW/_Rule/a.md": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "sed -i 's/x/y/' docs/agent/01_LAW/_Rule/a.md"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {
@@ -216,6 +219,7 @@
         "flags_dir": "docs/hooks",
         "flags": {}
       }
-    }
+    },
+    {"note": "a shell write into the ledger", "files": {"docs/agent/04_TODO.md": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "echo y >> docs/agent/04_TODO.md"}, "policy": {"flags_dir": "docs/hooks"}}
   ]
 }

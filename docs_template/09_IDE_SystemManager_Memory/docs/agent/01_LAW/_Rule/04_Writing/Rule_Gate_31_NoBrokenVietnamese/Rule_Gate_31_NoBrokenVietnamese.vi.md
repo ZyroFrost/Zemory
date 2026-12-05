@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
@@ -23,7 +23,9 @@ Anh.
 - ✓ Đúng: viết "kiểm tra lại số liệu tháng 9"; không gõ được dấu thì viết bằng tiếng Anh.
 
 ## Máy kiểm
-- Guard chặn dòng thêm mới có tiếng Việt mất dấu trong file `.md`, dòng comment trong mã và lời commit. Một dòng bị bắt khi có ít
+- Guard chặn dòng thêm mới có tiếng Việt mất dấu trong file `.md`, dòng comment trong mã, lời commit và chữ người đọc thấy:
+  giá trị của từ điển giao diện tiếng Việt (`i18n/vi.json` …), chữ và nhãn JSX trong `.tsx` `.jsx` `.vue`, `.txt` và `.html` —
+  ghi bằng công cụ file hay lệnh shell. Một dòng bị bắt khi có ít
   nhất một âm tiết chắc chắn là tiếng Việt (`khong` · `duoc` · `nguoi` …) hoặc bốn hư từ (`va` · `cua` · `cho` …), nên cụm ngắn toàn
   từ trùng tiếng Anh hay tên riêng có thể lọt.
 - Comment có dấu trong mã do `Rule_Gate_29_CodeLanguage` chặn.

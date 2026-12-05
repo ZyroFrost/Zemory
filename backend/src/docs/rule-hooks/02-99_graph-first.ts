@@ -2,8 +2,9 @@
 // file is blocked until the session asked the graph about THAT file (MCP or CLI); a retry does not pass (plan/13 §10: ~80% of
 // once-shown reminders were simply retried). A recursive grep over code is a once-per-session reminder; any graph call clears it.
 import { hook } from "./shared.js";
+import { SHELL_WRITES } from "./shell-writes.js";
 
-export default hook("02-99_graph-first.cjs", String.raw`
+export default hook("02-99_graph-first.cjs", SHELL_WRITES + String.raw`
 const GRAPH_SRC = /\.(ts|tsx|js|jsx|mjs|cjs|py|sh|bash|java|go|rs|cs|sql)$/i;
 // the harness folders only at the repo root: backend/src/docs/ is code
 const GRAPH_SKIP = /(^|\/)(test|tests|__tests__|node_modules|external|attic|dist|build)\/|^(docs|docs_template|\.claude)\//;
@@ -78,23 +79,39 @@ function askedAbout(root, rel, asked) {
 }
 const HOW = "graph_impact {\"file\": \"<path>\"} (zemory MCP, answered at once from the saved graph) or " + BT +
   "zemory graph impact <path>" + BT + " (builds the graph again, slower)";
+function searchReminder(payload, root, policy) {
+  if (!CODE_MARK.some((m) => fs.existsSync(path.join(root, m)))) return null;
+  if (seenKey(payload, root, policy, "02-99:search")) return null;
+  const asked = graphAsked(payload, root, policy);
+  if (asked && asked.length) { remindOnce(payload, root, policy, "02-99:search"); return null; }
+  if (!remindOnce(payload, root, policy, "02-99:search")) return null;
+  return blocked(root, policy, "02-99", "this searches the code with a recursive grep. Who uses a file, what it imports and how far a " +
+    "change reaches is one call to the code graph: " + HOW + "; graph_neighbors walks one hop at a time. grep stays the tool " +
+    "for text that is not a dependency (a message, a string, a setting)." + ONCE);
+}
 function check(payload, root, policy) {
   try {
     const tool = payload.tool_name || "";
+    // 04/12: the Grep tool over a folder is the same recursive search (only shell greps were seen)
+    if (tool === "Grep") {
+      const p = String((payload.tool_input || {}).path || ".");
+      let dir = false;
+      try { dir = fs.statSync(path.resolve(payload.cwd || root, p)).isDirectory(); } catch { dir = false; }
+      return dir ? searchReminder(payload, root, policy) : null;
+    }
     if (tool === "Bash" || tool === "PowerShell") {
       const cmd = String((payload.tool_input || {}).command || "");
+      // 04/12: a source file changed by the shell (sed -i, -replace | Set-Content, a redirect) is a change like an Edit
+      for (const e of edits(payload, root)) { const r = changeCheck(e, payload, root, policy); if (r) return r; }
       if (!GREP.test(cmd) || !RECURSIVE.test(cmd) || /\bzemory\b/.test(cmd)) return null;
-      if (!CODE_MARK.some((m) => fs.existsSync(path.join(root, m)))) return null;
-      if (seenKey(payload, root, policy, "02-99:search")) return null;
-      const asked = graphAsked(payload, root, policy);
-      if (asked && asked.length) { remindOnce(payload, root, policy, "02-99:search"); return null; }
-      if (!remindOnce(payload, root, policy, "02-99:search")) return null;
-      return blocked(root, policy, "02-99", "this searches the code with a recursive grep. Who uses a file, what it imports and how far a " +
-        "change reaches is one call to the code graph: " + HOW + "; graph_neighbors walks one hop at a time. grep stays the tool " +
-        "for text that is not a dependency (a message, a string, a setting)." + ONCE);
+      return searchReminder(payload, root, policy);
     }
-    const e = edit(payload, root);
-    if (!e || !e.exists || !GRAPH_SRC.test(e.rel) || GRAPH_SKIP.test(e.rel) || GRAPH_TEST.test(e.rel)) return null;
+    return changeCheck(edit(payload, root), payload, root, policy);
+  } catch { return null; }
+}
+function changeCheck(e, payload, root, policy) {
+  {
+    if (!e || !e.exists || e.mode === "fetch" || !GRAPH_SRC.test(e.rel) || GRAPH_SKIP.test(e.rel) || GRAPH_TEST.test(e.rel)) return null;
     // remembered once the graph was asked about this file: the transcripts are read once per file and session
     const key = "02-99:asked:" + e.rel;
     if (seenKey(payload, root, policy, key)) return null;
@@ -104,5 +121,5 @@ function check(payload, root, policy) {
     return blocked(root, policy, "02-99", e.rel + " is about to change and this session has not asked the code graph about it. " +
       "Run " + HOW.replace(/<path>/g, e.rel) + ", then handle every importer it lists (Rule_Keys_80_SharedChangeImpact). " +
       "Retrying does not pass: the change goes through once a graph call names this file.");
-  } catch { return null; }
+  }
 }`);

@@ -64,7 +64,8 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "the same 8 lines copied into a second file of the folder", "files": {"src/lib/a.ts": "export function a(rows) {\n  const total = rows.reduce((s, r) => s + r.amount, 0);\n  const count = rows.filter((r) => r.amount > 0).length;\n  const avg = count ? total / count : 0;\n  const max = Math.max(...rows.map((r) => r.amount));\n  const min = Math.min(...rows.map((r) => r.amount));\n  const spread = max - min;\n  const mid = (max + min) / 2;\n  return { total, count, avg, max, min, spread };\n}\n"}, "tool_name": "Write", "tool_input": {"file_path": "src/lib/b.ts", "content": "export function b(rows) {\n  const total = rows.reduce((s, r) => s + r.amount, 0);\n  const count = rows.filter((r) => r.amount > 0).length;\n  const avg = count ? total / count : 0;\n  const max = Math.max(...rows.map((r) => r.amount));\n  const min = Math.min(...rows.map((r) => r.amount));\n  const spread = max - min;\n  const mid = (max + min) / 2;\n  return { total, count, avg, max, min, spread };\n}\n"}}
   ],
   "pass": [
     {
@@ -198,6 +199,7 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "a second file with its own code", "files": {"src/lib/a.ts": "export function a(rows) {\n  const total = rows.reduce((s, r) => s + r.amount, 0);\n  const count = rows.filter((r) => r.amount > 0).length;\n  const avg = count ? total / count : 0;\n  const max = Math.max(...rows.map((r) => r.amount));\n  const min = Math.min(...rows.map((r) => r.amount));\n  const spread = max - min;\n  const mid = (max + min) / 2;\n  return { total, count, avg, max, min, spread };\n}\n"}, "tool_name": "Write", "tool_input": {"file_path": "src/lib/c.ts", "content": "import { a } from './a';\nexport const report = (rows) => ({ ...a(rows), at: Date.now() });\n"}}
   ]
 }

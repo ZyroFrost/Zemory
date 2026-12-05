@@ -98,7 +98,10 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "card chỉ số tô nền pastel"
-    }
+    },
+    {"note": "an inset shadow along one side", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/a.css", "content": ".kpi-card { box-shadow: inset 4px 0 0 var(--tone-fg); }\n"}},
+    {"note": "the whole border in the tone's colour", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/b.css", "content": ".kpi-card { border: 2px solid var(--tone-fg); }\n"}},
+    {"note": "bare white in the space form", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/c.css", "content": ".kpi-card { background: rgb(255 255 255 / 8%); }\n"}}
   ],
   "pass": [
     {
@@ -242,7 +245,8 @@
     {
       "note": "an unrelated request",
       "prompt": "sửa câu SQL"
-    }
+    },
+    {"note": "a soft shadow all round", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/d.css", "content": ".kpi-card[data-tone] { background: var(--tone-bg); box-shadow: 0 2px 8px rgba(var(--g-shade-rgb), .2); }\n"}}
   ],
   "prompt": {
     "kind": "app-card-tone",

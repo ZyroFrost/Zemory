@@ -155,7 +155,11 @@
     {
       "note": "an i18n request this rule's keywords catch",
       "prompt": "thêm song ngữ cho nhãn hiển thị"
-    }
+    },
+    {"note": "a technical log written in Vietnamese", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/a.ts", "content": "console.log('Đã xong bước 1');\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Vietnamese comment in a PowerShell script", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "scripts/a.ps1", "content": "# kiểm tra đường dẫn\n$x = 1\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Vietnamese comment in SQL", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "db/a.sql", "content": "-- lấy doanh thu\nSELECT 1;\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Vietnamese comment written by a heredoc", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.ts <<'X'\n// tính tổng\nexport const a = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {
@@ -272,7 +276,9 @@
           "outside": ".allow-outside"
         }
       }
-    }
+    },
+    {"note": "a label a reader sees stays Vietnamese", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/a.tsx", "content": "const label = 'Đã lưu';\ntoast.success('Đã lưu');\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "two dashes inside an SQL string are data", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "db/b.sql", "content": "SELECT 'a--b' AS x;\n"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "hook": [
     "hook.cjs",

@@ -1,11 +1,11 @@
 ---
 id: Rule_93
 name: subagent-small-only
-version: 1
+version: 2
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_11_VerifyClaims, Rule_Keys_03_ShowSteps]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v1 #8f2db440c6e6
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v2 #62fb6a600bbb
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 
@@ -36,7 +36,8 @@ progress shown.
   returns the count.
 
 ## Check
-- Guard hook: a call of `Agent` · `Task` · `Workflow` whose brief names 5 files or more, asks for files to be read whole, or is
+- Guard hook: a call of `Agent` · `Task` · `Workflow` whose brief names 5 sources or more (files, folders, skills, and the
+  standards · templates · specs · plans it hands over when it names two or more of them), asks for files to be read whole, or is
   4,000 characters or longer is blocked; the one-use flag `.allow-agent` lets one through.
 - The guard matcher covers `Agent|Task|Workflow` (`zemory doctor` reds a repo whose host wiring misses them).
 - Gate examples in `gate.json` replay a large brief (blocked) and a small errand (passes).

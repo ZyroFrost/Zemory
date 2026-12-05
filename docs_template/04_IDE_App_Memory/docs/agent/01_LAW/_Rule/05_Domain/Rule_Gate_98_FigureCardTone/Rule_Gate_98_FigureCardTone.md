@@ -1,11 +1,11 @@
 ---
 id: Rule_98
 name: figure-card-tone
-version: 2
+version: 3
 kind: action
 code: 05_Domain
 checked: [Skill_App_Report, Skill_App_SneatGlass, Rule_Gate_97_BarOneSize]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v2 #bed32ddc668f
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v3 #59b01aa1e1d3
 ---
 # Rule_Gate_98_FigureCardTone — A figure card wears the tinted fill of its tone
 
@@ -38,7 +38,9 @@ never white, never the tone shown only as a stripe or a border on one side (the 
 
 ## Check
 - The hook blocks a write to a style file that adds, under a selector ending on a figure card, a fill of none, transparent,
-  white or the plain glass (`var(--g-glass…)`), or a coloured border on one side. Passed: a tinted fill (`var(--tone-bg)`,
+  white (`#fff`, `rgb(255, 255, 255 …)`, `rgb(255 255 255 / …)`, `hsl(0 0% 100%)`) or the plain glass (`var(--g-glass…)`), a
+  coloured border on one side, an inset shadow along one side (`inset 4px 0 0 …`), or the whole border or outline in the tone's
+  colour (`var(--tone…)`); nested rules are read with their parents joined. Passed: a tinted fill (`var(--tone-bg)`,
   an `rgba()` of a colour, `color-mix()`) · a rule on what is inside the card (its title, figure, % line, icon) · a hover ·
   a border set to `0` / `none` · a repo of another style · a declaration already there. The hook failing lets the write
   through.

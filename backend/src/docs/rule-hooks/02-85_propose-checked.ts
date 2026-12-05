@@ -7,8 +7,9 @@
 import { hook } from "./shared.js";
 
 export default hook("02-85_propose-checked.cjs", String.raw`
-// a rule lives in the folder of its code of law (01_LAW/_Rule/01_Harness/<rule>/)
-const SHELF = /^(01_LAW\/_Rule\/\d{2}_[A-Za-z]+|01_LAW\/_Rule|01_LAW\/_Cons|02_STRUCTURE\/_Slot|02_STRUCTURE\/_Host|02_STRUCTURE|03_SKILLS)\/([^\/]+)\/([^\/]+)$/;
+// a rule lives in the folder of its code of law (01_LAW/_Rule/01_Harness/<rule>/), a constitution frame in its chapter
+// (01_LAW/_Cons/01_Scope/<frame>/ - 04/12: a new frame there was never judged)
+const SHELF = /^(01_LAW\/_Rule\/\d{2}_[A-Za-z]+|01_LAW\/_Rule|01_LAW\/_Cons\/\d{2}_[A-Za-z]+|01_LAW\/_Cons|02_STRUCTURE\/_Slot|02_STRUCTURE\/_Host|02_STRUCTURE|03_SKILLS)\/([^\/]+)\/([^\/]+)$/;
 const STORE_MARK = "/docs_template/_Store/";
 const GATE_KEYS = ["hook", "gate", "prompt", "read", "conform"];
 function tokens(s) {
@@ -111,8 +112,12 @@ function check(payload, root, policy) {
     const partDir = path.join(s.store, m[1], m[2]);
     const all = parts(s.store);
     const known = new Set(all.map((p) => p.name));
-    if (!fs.existsSync(partDir)) {
-      if (c.tool !== "Write") return null;
+    const mainFile = path.join(partDir, m[2] + ".md").replace(/\\/g, "/");
+    const isMain = s.abs === mainFile;
+    // 04/12: a part is new while its MAIN file is missing - a script written first made the folder, and the main file then
+    // passed as an "existing" part. Its other files wait for the main file, which is judged when it is written.
+    if (!fs.existsSync(mainFile)) {
+      if (c.tool !== "Write" || !isMain) return null;
       const names = listOf(fieldOf(headerOf(c.after), "checked"));
       if (names.length && names.every((n) => known.has(n))) return null;
       const mine = new Set(tokens(m[2] + " " + c.after.slice(0, 2000)));
@@ -126,8 +131,6 @@ function check(payload, root, policy) {
         (near.length ? " Closest now: " + near.join(", ") + "." : ""));
     }
     // an existing part that is given a NEW law: a 🔴 line in its header file, or a new gate key in its gate.json
-    const mainFile = path.join(partDir, m[2] + ".md").replace(/\\/g, "/");
-    const isMain = s.abs === mainFile;
     const isGate = m[3] === "gate.json";
     let adds = false;
     if (isMain) adds = c.newLines.some((l) => l.includes("\u{1F534}"));
