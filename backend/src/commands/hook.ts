@@ -159,9 +159,14 @@ export async function cmdHook(args: string[]): Promise<void> {
     }
     return;
   }
+  if (sub === "mail-wake") {
+    // SessionStart + Stop, async + asyncRewake: the hidden mail waiter (mail-wake.ts). exit 2 only for a letter.
+    process.exitCode = await (await import("../memory/mail-wake.js")).runMailWake(await readStdin());
+    return;
+  }
   const EVENTS = ["session-start", "stop", "session-end", "prompt", "pre-compact"];
   if (!EVENTS.includes(sub ?? "")) {
-    console.log(`usage: zemory hook <${EVENTS.join("|")}|install|uninstall|guard|send-guard|memory-guard>`);
+    console.log(`usage: zemory hook <${EVENTS.join("|")}|install|uninstall|guard|send-guard|memory-guard|mail-wake>`);
     return;
   }
   const raw = await readStdin();

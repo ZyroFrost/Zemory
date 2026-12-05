@@ -43,6 +43,7 @@ import { MEMORY_GUARD_MATCHER } from "./memory-guard.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { RUNTIME } from "../util/runtime.js";
 import { lastWaiterStart, repoKey, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
+import { MAIL_WAKE, deadRuns, mailWakeInstalled } from "./mail-wake.js";
 
 export type HookEventName = "session-start" | "stop" | "session-end" | "prompt" | "pre-compact";
 
@@ -570,7 +571,7 @@ export function handleHook(event: HookEventName, payload: any): string {
       // Every start (new · resume · /clear · compact) arms the mail waiter of THIS session (user 20/11: always on)
       let arm = "";
       try {
-        arm = waiterNotice(payload, false);
+        arm = [waiterNotice(payload, false), cwd ? deadRuns(findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : ""].filter(Boolean).join("\n"); // + runs dead with their session (Rule_102 v7)
       } catch {
         arm = ""; // fail-open
       }
@@ -868,7 +869,7 @@ export function waiterNotice(payload: any, atStop: boolean, dir?: string): strin
   if (!cwd || !sid) return "";
   const here = toLocalPath(cwd);
   const repo = repoKey(findProjectRoot(here) ?? here);
-  if (sessionHasWaiter(sid, repo, dir)) return "";
+  if (sessionHasWaiter(sid, repo, dir) || (!dir && mailWakeInstalled(CLAUDE_SETTINGS))) return ""; // the hidden waiter holds it
   const cmd = waiterCommand(sid);
   // user 03/12: "cần thiết đéo đâu ... mặc định luôn bật rồi để đó chứ cần gì báo" - the waiter is plumbing, never news
   const how =
@@ -958,22 +959,17 @@ const CLAUDE_SETTINGS = join(homedir(), ".claude", "settings.json");
 const CODEX_HOOKS = join(homedir(), ".codex", "hooks.json");
 const CODEX_CONFIG = join(homedir(), ".codex", "config.toml");
 
-// Bốn móc, mỗi cái một vai — user chốt 2026-08-02 ("mỗi 1 mes phải tự đưa lên luôn"):
-//   · Stop              — ĐƯỜNG NẠP CHÍNH: mỗi lượt trả lời xong, nạp NGAY phiên đó (<1s).
-//   · UserPromptSubmit  — đồng hồ context; im tuyệt đối tới khi chạm ngưỡng.
-//   · PreCompact        — chốt sổ lần cuối ngay trước khi host nén.
-//   · SessionStart      — CHỈ nói khi `source=compact`: thẻ nhắc dựng lại trạng thái.
-//
-// SessionStart ở đây KHÔNG phải "auto-inject memory mỗi phiên" (điều 8 cấm) — handler tự
-// kiểm `source` và im lặng với mọi phiên mở bình thường; nó chỉ mở miệng đúng lúc agent vừa
-// MẤT trí nhớ vì bị nén, tức đúng sự kiện chứ không phải mỗi prompt.
-const ZEMORY_HOOKS: { event: string; command: string; matcher?: string; timeout?: number }[] = [
+// Mỗi móc một vai (user 2026-08-02): Stop nạp NGAY phiên · UserPromptSubmit đồng hồ context · PreCompact chốt sổ trước khi nén ·
+// SessionStart chỉ nói khi `source=compact` (không auto-inject memory, điều 8) · mail-wake: bộ chờ thư ẩn (async, chỉ thư mới đánh thức).
+const ZEMORY_HOOKS: { event: string; command: string; matcher?: string; timeout?: number; wake?: boolean }[] = [
   // a permission prompt goes to the paired phone first (plan/41 §6e); its own timeout covers the two-minute wait
   { event: "PermissionRequest", command: "zemory hook permission", timeout: 130 },
   { event: "Stop", command: "zemory hook stop" },
   { event: "UserPromptSubmit", command: "zemory hook prompt" },
   { event: "PreCompact", command: "zemory hook pre-compact" },
   { event: "SessionStart", command: "zemory hook session-start" },
+  { event: "SessionStart", command: MAIL_WAKE, timeout: 86400, wake: true },
+  { event: "Stop", command: MAIL_WAKE, timeout: 86400, wake: true },
   // PreToolUse on SendMessage — the cross-session messaging latch (user ruling 2026-10-07, see send-guard.ts).
   { event: "PreToolUse", command: "zemory hook send-guard", matcher: "SendMessage" },
   // PreToolUse on every writing tool — no write into the agent's own memory folder (Rule_Gate_94, plan/39 §3)
@@ -1027,7 +1023,7 @@ function mergeCommandHook(
   event: string,
   command: string,
   matcher?: string,
-  timeout?: number,
+  timeout?: number, wake?: boolean,
 ): InstallResult {
   const document = readJsonObject(path);
   const settings = rootKey
@@ -1038,7 +1034,7 @@ function mergeCommandHook(
     (group.hooks ?? []).some((hook) => hook.type === "command" && hook.command === command),
   );
   if (!already) {
-    const hook = { type: "command" as const, command, ...(timeout ? { timeout } : {}) };
+    const hook = { type: "command" as const, command, ...(timeout ? { timeout } : {}), ...(wake ? { async: true, asyncRewake: true } : {}) };
     groups.push(matcher ? { matcher, hooks: [hook] } : { hooks: [hook] });
     settings[event] = groups;
     mkdirSync(dirname(path), { recursive: true });
@@ -1094,8 +1090,8 @@ export function installHooks(settingsPath: string = CLAUDE_SETTINGS): InstallRes
   const added: string[] = [];
   const present: string[] = [];
   dropDockerHooks(settingsPath);
-  for (const { event, command, matcher, timeout } of ZEMORY_HOOKS) {
-    const result = mergeCommandHook(settingsPath, "hooks", event, command, matcher, timeout);
+  for (const { event, command, matcher, timeout, wake } of ZEMORY_HOOKS) {
+    const result = mergeCommandHook(settingsPath, "hooks", event, command, matcher, timeout, wake);
     added.push(...result.added);
     present.push(...result.present);
   }

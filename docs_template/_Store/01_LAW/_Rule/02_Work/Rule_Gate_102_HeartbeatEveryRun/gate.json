@@ -82,7 +82,10 @@
         "timeout_ms": 1800000,
         "command": "tail -n 0 -F docs/.harness-state/heartbeat/deploy-1.55.16b.beat | grep -E \"STALL|DONE|HEARTBEAT .*(0m0s)\""
       },
-      "policy": { "rules_file": "docs/agent/01_LAW/_Rule", "flags_dir": "docs/.harness-state" }
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
     },
     {
       "note": "v6: the wrapper's watch with HEARTBEAT filtered back in, without --beats",
@@ -91,14 +94,38 @@
         "timeout_ms": 600000,
         "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --watch deploy | grep -E \"HEARTBEAT|DONE\""
       },
-      "policy": { "rules_file": "docs/agent/01_LAW/_Rule", "flags_dir": "docs/.harness-state" }
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
+    },
+    {
+      "note": "v7: a mail waiter started by the agent where the hidden waiter (zemory hook mail-wake) already holds the mail",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory msg wait --timeout 0 --session abc",
+        "run_in_background": true
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state",
+        "hidden_waiter": true
+      }
     }
   ],
   "pass": [
     {
-      "note": "v4: the mail waiter is zemory's standing pipe, not a timed run - no wrapper asked",
+      "note": "v4: the mail waiter on a machine without the hidden one - no wrapper asked",
       "tool_name": "Bash",
-      "tool_input": { "command": "zemory msg wait --timeout 0 --session abc", "run_in_background": true }
+      "tool_input": {
+        "command": "zemory msg wait --timeout 0 --session abc",
+        "run_in_background": true
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state",
+        "hidden_waiter": false
+      }
     },
     {
       "note": "the wrapper with a measured beat",
@@ -154,7 +181,10 @@
         "timeout_ms": 1800000,
         "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --watch deploy --new"
       },
-      "policy": { "rules_file": "docs/agent/01_LAW/_Rule", "flags_dir": "docs/.harness-state" }
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
     },
     {
       "note": "v6: every beat on purpose, for a run the person wants to follow",
@@ -163,7 +193,10 @@
         "timeout_ms": 1800000,
         "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --watch deploy --beats"
       },
-      "policy": { "rules_file": "docs/agent/01_LAW/_Rule", "flags_dir": "docs/.harness-state" }
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
     },
     {
       "note": "a short watch",

@@ -1,0 +1,83 @@
+// The mail waiter as a hidden hook (the person 05/12: "ko muốn agent cứ spam mấy lệnh chờ, hệ thống cũng ko dc spam").
+// `zemory hook mail-wake` is wired at SessionStart and Stop with Claude Code's `async` + `asyncRewake`: it runs out of
+// sight, a letter ends it with exit 2 and the letter on stderr (the host wakes the session, idle or not, with that text
+// alone), anything else ends it with exit 0 and nothing shown. No background task, no Monitor, no "took over" notice:
+// a newer waiter of the same session makes the older one leave silently (msg wait). Measured on the laptop 05/12: one
+// waiter stayed 2.5 h with nothing in the chat, then a letter from the PC woke the session.
+// deadRuns: the other hidden watch - a run that died with its session is told to the next one.
+import { spawn } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+export const MAIL_WAKE = "zemory hook mail-wake";
+
+/** Is the hidden waiter wired in this settings file? Then nobody asks the agent to start a waiter of its own. */
+export function mailWakeInstalled(settingsPath: string): boolean {
+  try {
+    return existsSync(settingsPath) && /hook mail-wake|mail-wake\.cjs/.test(readFileSync(settingsPath, "utf8"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Runs that died with the session that watched them (Rule_Gate_102 v7, _DB_DataWarehouse 05/12: a 5 h copy, its wrapper and
+ * its watch all ended with the Claude Code process; the beat file stopped at "HEARTBEAT 3h4m" and nobody was told). At
+ * session start: every `<label>.beat` with no DONE whose file has not moved for its --stall is named once, so the new
+ * session restarts it. Told once per death: `<label>.told` keeps the beat file's mtime it was told for.
+ */
+export function deadRuns(root: string, now = Date.now()): string {
+  const dir = join(root, "docs", ".harness-state", "heartbeat");
+  const lines: string[] = [];
+  let names: string[] = [];
+  try { names = readdirSync(dir).filter((n) => n.endsWith(".beat")); } catch { return ""; }
+  for (const name of names) {
+    try {
+      const file = join(dir, name), text = readFileSync(file, "utf8"), at = statSync(file).mtimeMs;
+      if (!text.trim() || /^DONE /m.test(text)) continue;
+      const stall = Number(text.match(/^START .* stall=(\d+)/m)?.[1] ?? 1800);
+      if (now - at < stall * 1000) continue;
+      const label = name.slice(0, -5), told = join(dir, label + ".told");
+      if (existsSync(told) && readFileSync(told, "utf8").trim() === String(Math.round(at))) continue;
+      writeFileSync(told, String(Math.round(at)));
+      const last = text.trim().split(/\r?\n/).at(-1) ?? "";
+      lines.push(`  · ${label}: died ${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC - last beat: ${last.slice(0, 160)}`);
+    }  catch { /* one unreadable beat file does not hide the others */ }
+  }
+  return lines.length
+    ? `[zemory] Rule_Gate_102: background run(s) of this repo died with no DONE (their session ended or the wrapper was killed) - restart them now, through the wrapper, detached from the session if they run for hours:\n${lines.join("\n")}`
+    : "";
+}
+
+/** The letter part of msg wait's output for the wake, or "" when it ended without one. */
+export function wakeText(out: string): string {
+  if (!/\d+ letter\(s\) for/.test(out)) return "";
+  const body = out.split(/\r?\n/).filter((l) => !/then wait again/.test(l)).join("\n").trim();
+  return body + "\n(The waiter re-arms itself at the end of this turn: do not start one, do not mention it.)\n";
+}
+
+/** Run msg wait for the session of the payload; resolves to the exit code of the hook (2 = wake with stderr). */
+export function runMailWake(raw: string): Promise<number> {
+  let sid = "", cwd = process.cwd();
+  try {
+    const p = JSON.parse(raw.replace(/^﻿/, "") || "{}");
+    sid = String(p.session_id ?? "");
+    if (p.cwd && existsSync(String(p.cwd))) cwd = String(p.cwd);
+  } catch {
+    /* no payload: no session to wait for */
+  }
+  if (!/^[\w-]+$/.test(sid)) return Promise.resolve(0);
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [process.argv[1], "msg", "wait", "--timeout", "0", "--session", sid], { cwd, windowsHide: true });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", () => { /* a busy store retries inside msg wait: never news */ });
+    child.on("error", () => resolve(0));
+    child.on("exit", () => {
+      const text = wakeText(out);
+      if (!text) return resolve(0);
+      process.stderr.write(text);
+      resolve(2);
+    });
+  });
+}
