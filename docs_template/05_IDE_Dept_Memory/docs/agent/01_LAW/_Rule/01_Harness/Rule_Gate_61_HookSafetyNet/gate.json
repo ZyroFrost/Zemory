@@ -52,6 +52,15 @@
   ],
   "pass": [
     {
+      "note": "05/12: a block that says it has no flag (the release bump) asks no permission - the fix goes on without a reminder",
+      "tool_name": "Bash",
+      "tool_input": { "command": "git commit -m bump" },
+      "transcript": [
+        { "type": "user", "message": { "role": "user", "content": "push đi" } },
+        { "type": "user", "message": { "role": "user", "content": [{ "type": "tool_result", "is_error": true, "content": "PreToolUse:Bash hook error: BLOCKED (guard layer 1): `git push` carries code but package.json still says 1.0.0 - bump the version first. There is no flag for this." }] } }
+      ]
+    },
+    {
       "note": "an unrelated request",
       "prompt": "thêm cột"
     },

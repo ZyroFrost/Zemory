@@ -77,7 +77,8 @@ function guardBlocks(o) {
 // The permission blocks of a transcript line, as { key, what }; this law's own reminders are not counted.
 function blocksOf(o) {
   return guardBlocks(o)
-    .filter((b) => !ONCE.test(b.text) && !/^Rule_Gate_61_/.test(b.what) && !FIXABLE.some((re) => re.test(b.what)))
+    // 05/12: a block that says it has no flag asks no permission - it is cleared by doing the work right (a release bump)
+    .filter((b) => !ONCE.test(b.text) && !/^Rule_Gate_61_/.test(b.what) && !FIXABLE.some((re) => re.test(b.what)) && !/There is no flag/i.test(b.text))
     .map((b) => ({ key: gateKey(b.what), what: b.what.slice(0, 200) }));
 }
 

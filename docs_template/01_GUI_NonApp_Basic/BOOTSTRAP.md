@@ -138,7 +138,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 100 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/gate.json` | 1 |
 | 101 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.md` | 64 |
 | 102 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.vi.md` | 50 |
-| 103 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/gate.json` | 135 |
+| 103 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/gate.json` | 144 |
 | 104 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/Rule_Gate_63_SkillTrigger.md` | 48 |
 | 105 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/Rule_Gate_63_SkillTrigger.vi.md` | 39 |
 | 106 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/gate.json` | 25 |
@@ -191,9 +191,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 53 |
 | 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 42 |
 | 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 27 |
-| 156 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.md` | 77 |
-| 157 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.vi.md` | 63 |
-| 158 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/gate.json` | 47 |
+| 156 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.md` | 80 |
+| 157 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/Rule_Keys_11_VerifyClaims.vi.md` | 65 |
+| 158 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims/gate.json` | 49 |
 | 159 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.md` | 34 |
 | 160 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.vi.md` | 25 |
 | 161 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/gate.json` | 19 |
@@ -209,9 +209,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 171 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.md` | 32 |
 | 172 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.vi.md` | 25 |
 | 173 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/gate.json` | 19 |
-| 174 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/Rule_Keys_95_DoItDontHandBack.md` | 49 |
-| 175 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/Rule_Keys_95_DoItDontHandBack.vi.md` | 40 |
-| 176 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/gate.json` | 23 |
+| 174 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/Rule_Keys_95_DoItDontHandBack.md` | 52 |
+| 175 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/Rule_Keys_95_DoItDontHandBack.vi.md` | 43 |
+| 176 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack/gate.json` | 25 |
 | 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.md` | 39 |
 | 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/Rule_Keys_96_ReplyLanguage.vi.md` | 33 |
 | 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage/gate.json` | 25 |

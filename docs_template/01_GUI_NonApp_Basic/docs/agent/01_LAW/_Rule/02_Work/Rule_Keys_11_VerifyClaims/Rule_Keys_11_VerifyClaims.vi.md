@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Keys_11_VerifyClaims — Not verified is not a fact
@@ -61,3 +61,5 @@ Cách đo, bẫy báo oan: `.claude/skills/harness-audit/SKILL.md`. Máy đo s�
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu hỏi còn gì, phiên trước, báo cáo hay audit thì hiện luật này. Máy đo sổ: `zemory todo verify`.
+- Hook Stop (v15, người dùng 05/12): lời trả lời báo một kết quả như vừa có (đã chạy · đạt N/N · test qua · đã kiểm) trong một
+  lượt không chạy công cụ nào, và không nêu lúc hay commit đã đo, thì bị chặn một lần kèm luật này.

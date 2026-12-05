@@ -1,4 +1,6 @@
 {
+  "gate": "hook:stop-evidence",
+  "partial": true,
   "prompt": {
     "kind": "Rule_95",
     "re": "(?:\\b(lam (dc|duoc) ma|tu lam|hoi (lai )?quai|cu hoi|lam het|lam tiep|lam di|ko can hoi|khong can hoi|dung hoi)\\b)",
