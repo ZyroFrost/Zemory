@@ -59,7 +59,8 @@ function consumeFlag(name, subject) {
   const mark = crypto.createHash("sha1").update(String(subject || name)).digest("hex").slice(0, 16);
   let prev = "";
   try { prev = fs.readFileSync(p, "utf8"); } catch {}
-  let m = /ZEMORY-USED ([0-9a-f]+) ([0-9]+)/.exec(prev);
+  if (/^scope:/m.test(prev)) return false; // a scoped flag (Rule_Gate_44, 05/12) opens only the writes under its folder (denyOutside)
+  let m =/ZEMORY-USED ([0-9a-f]+) ([0-9]+)/.exec(prev);
   // A stamped flag created again (\`touch\` keeps the old text, only the mtime moves) is a NEW approval, not a leftover:
   // revoking it sent people round in circles - they had made the flag, the guard still said none (2026-10-17).
   if (m) {

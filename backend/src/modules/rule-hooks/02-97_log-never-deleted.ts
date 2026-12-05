@@ -1,5 +1,6 @@
 // 02-97 — a log is never deleted, only compressed (HS Rule_Gate_71_LogNeverDeleted; the folder harness runs that rule's own
-// hook.cjs, this is the same judgement for a file harness). No flag: the way through is compressing.
+// hook.cjs, this is the same judgement for a file harness). The way through is compressing; a wrong or duplicate line may go
+// on the person's word (one-use flag .allow-log-delete, 05/12).
 import { hook } from "./shared.js";
 
 export default hook("02-97_log-never-deleted.cjs", String.raw`
@@ -13,7 +14,9 @@ const TEST_FILE = /(^|\/)(tests?|__tests__|spec)\/|(^|\/)test_[^/]*$|[._-](test|
 const DELETE_ROUTE = /(\.delete\(\s*["'\x60][^"'\x60]*\blogs?\b|methods\s*=\s*\[?[^\]]*["']DELETE["'][^\n]*\blogs?\b|\blogs?\b[^\n]*methods\s*=\s*\[?[^\]]*["']DELETE["']|\[HttpDelete\([^)]*\blogs?\b)/i;
 const JOURNALD_CAP = /^\s*(SystemMaxUse|SystemMaxFiles|MaxRetentionSec|RuntimeMaxUse|RuntimeMaxFiles)\s*=/;
 const LOGROTATE_DROP = /^\s*(rotate\s+\d+|maxage\s+\d+)\b/;
-const WAY = "\nThere is no flag for this: a log is kept. Compress it instead (gzip a closed file, compress the table, journald Compress=yes).";
+const WAY_KEPT = "\nThere is no flag for this: a log is kept. Compress it instead (gzip a closed file, compress the table, journald Compress=yes).";
+const WAY = "\nA log is kept: compress it instead. Only log lines written wrong or duplicated data may be deleted - ask the user in one " +
+  "line (which lines, why) and go on with the flag on their word.";
 // 04/12 audit: rewriting log rows (UPDATE) and a CamelCase log table (dbo.AuditLog) passed. The SQL words are upper-cased first so
 // the table name is matched by case: AuditLog is a log, Catalog is not.
 const SQL_REWRITE = /\bUPDATE\s+(?:\[?\w+\]?\.)*\[?(?:Log_\w+|\w+_[Ll]ogs?|[Ll]ogs?)\]?\s+SET\b/i;
@@ -56,11 +59,18 @@ function check(payload, root, policy) {
     const tool = payload.tool_name || "";
     if (tool === "Bash" || tool === "PowerShell") {
       const why = logCommand(String((payload.tool_input || {}).command || ""));
-      return why ? blocked(root, policy, "02-97", why) + WAY : null;
+      return judged(root, policy, why);
     }
     const e = edit(payload, root);
     if (!e) return null;
-    const why = logEdit(e);
-    return why ? blocked(root, policy, "02-97", why) + WAY : null;
+    return judged(root, policy, logEdit(e));
   } catch { return null; }
+}
+// 05/12 (the person): wrong or duplicate log lines - rows of a log table, a log file's lines, a log file - go on their word with
+// the one-use flag; a retention cap, a vacuum or a DELETE route drops lines nobody looked at and stays without one.
+const NO_FLAG = /journalctl|journald|logrotate|DELETE route/;
+function judged(root, policy, why) {
+  if (!why) return null;
+  if (NO_FLAG.test(why)) return blocked(root, policy, "02-97", why) + WAY_KEPT;
+  return { flag: "log_delete", subject: why, msg: blocked(root, policy, "02-97", why) + WAY };
 }`);

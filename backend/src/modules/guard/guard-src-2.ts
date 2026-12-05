@@ -132,10 +132,32 @@ function layoutDeny(target) {
   if (msg) deny(msg);
 }
 
-function denyOutside(what, subject) {
-  if (consumeFlag("outside", subject)) return;
+// 05/12 (the person): a cross-repo job they gave is asked about ONCE, not per step. A flag .allow-outside whose text holds a line
+// \`scope: <folder>\` opens every write under that folder while it is used at least once an hour (each use renews it); a target
+// outside it, or a branch with no path (another machine, SQL), still blocks - a scoped flag is never spent as a one-use flag.
+const SCOPE_IDLE_MS = 60 * 60 * 1000;
+const normPath = (p) => { const s = path.resolve(String(p).replace(/^["']|["']$/g, "")).replace(/\\\\/g, "/").replace(/\\/+$/, ""); return process.platform === "win32" ? s.toLowerCase() : s; };
+function scopeOf() {
+  const file = (POLICY.flags || {}).outside;
+  if (!file) return null;
+  const p = path.join(ROOT, POLICY.flags_dir, file);
+  let text = "", mtime = 0;
+  try { text = fs.readFileSync(p, "utf8"); mtime = fs.statSync(p).mtimeMs; } catch { return null; }
+  const m = /^scope:\\s*(.+?)\\s*$/m.exec(text);
+  if (!m) return null;
+  if (Date.now() - mtime > SCOPE_IDLE_MS) { try { fs.unlinkSync(p); } catch {} return null; }
+  return { p, dir: normPath(m[1]) };
+}
+function denyOutside(what, subject, target) {
+  const scope = scopeOf();
+  if (scope) {
+    const t = target ? normPath(target) : "";
+    if (t && (t === scope.dir || t.startsWith(scope.dir + "/"))) { try { fs.utimesSync(scope.p, new Date(), new Date()); } catch {} return; }
+  } else if (consumeFlag("outside", subject)) return;
   deny("BLOCKED (guard layer 1): " + what + " - " +
-    (POLICY.outside_reason || "work stays inside the project folder (Rule_Gate_44_RepoScope)") + flagTip("outside"));
+    (POLICY.outside_reason || "work stays inside the project folder (Rule_Gate_44_RepoScope)") + flagTip("outside") +
+    (scope ? "\\n(The flag there is scoped to " + scope.dir + " and does not cover this.)" : "\\nA cross-repo job the user gave: one " +
+      "flag for the whole job - write the line \`scope: <that repo's folder>\` into it."));
 }
 
 // Split a segment into words the way a shell would for quoting (quotes removed, spaces inside them kept),

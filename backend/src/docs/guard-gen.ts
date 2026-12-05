@@ -343,7 +343,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
       // plan/33: opening a translation of a harness part (`<part>.<code>.md`) to edit it - agents read the English header only
       translation: ".allow-translation",
       // 02-38: a NEW open item in 05_TODO after the user said yes in the session.
-      todo: ".allow-todo",
+      todo: ".allow-todo", one_home: ".allow-one-home", log_delete: ".allow-log-delete", // 05/12: inline SQL (Rule_Gate_35) · a wrong or duplicate log line (Rule_Gate_71), on the person's word
       // 02-82: ONE mail send the person allowed in the session.
       mail: ".allow-mail",
       // 02-93: ONE subagent or workflow with a large brief, after the person asked for it in the session.
