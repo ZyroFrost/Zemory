@@ -74,6 +74,24 @@
         "rules_file": "docs/agent/01_LAW/_Rule",
         "flags_dir": "docs/.harness-state"
       }
+    },
+    {
+      "note": "v6 (a department repo 05/12): the .beat file tailed straight into the chat, a beat every ten minutes for hours",
+      "tool_name": "Monitor",
+      "tool_input": {
+        "timeout_ms": 1800000,
+        "command": "tail -n 0 -F docs/.harness-state/heartbeat/deploy-1.55.16b.beat | grep -E \"STALL|DONE|HEARTBEAT .*(0m0s)\""
+      },
+      "policy": { "rules_file": "docs/agent/01_LAW/_Rule", "flags_dir": "docs/.harness-state" }
+    },
+    {
+      "note": "v6: the wrapper's watch with HEARTBEAT filtered back in, without --beats",
+      "tool_name": "Monitor",
+      "tool_input": {
+        "timeout_ms": 600000,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --watch deploy | grep -E \"HEARTBEAT|DONE\""
+      },
+      "policy": { "rules_file": "docs/agent/01_LAW/_Rule", "flags_dir": "docs/.harness-state" }
     }
   ],
   "pass": [
@@ -128,6 +146,24 @@
         "rules_file": "docs/agent/01_LAW/_Rule",
         "flags_dir": "docs/.harness-state"
       }
+    },
+    {
+      "note": "v6: an expired watch armed again with --new stays silent",
+      "tool_name": "Monitor",
+      "tool_input": {
+        "timeout_ms": 1800000,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --watch deploy --new"
+      },
+      "policy": { "rules_file": "docs/agent/01_LAW/_Rule", "flags_dir": "docs/.harness-state" }
+    },
+    {
+      "note": "v6: every beat on purpose, for a run the person wants to follow",
+      "tool_name": "Monitor",
+      "tool_input": {
+        "timeout_ms": 1800000,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --watch deploy --beats"
+      },
+      "policy": { "rules_file": "docs/agent/01_LAW/_Rule", "flags_dir": "docs/.harness-state" }
     },
     {
       "note": "a short watch",

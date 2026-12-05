@@ -169,8 +169,18 @@ function check(payload, root, policy) {
         return say("a foreground call that may wait " + Math.round(Number(ti.timeout) / 60000) + " min with no word to the session.");
       return null;
     }
-    if (tool === "Monitor" && Number(ti.timeout_ms) > 300000 && !/heartbeat\.mjs\b|HEARTBEAT/.test(cmd))
-      return say("a watch of " + Math.round(Number(ti.timeout_ms) / 60000) + " min that never beats: silence looks the same as a hang.");
+    if (tool === "Monitor") {
+      // v6 (a department repo, 05/12): the silent v5 watch was taken for broken and replaced by a tail of the .beat file
+      // filtered for HEARTBEAT - a beat reached the chat every ten minutes for hours, each one answered "still running"
+      const raw = /\.beat\b/.test(cmd) && !/heartbeat\.mjs\b/.test(cmd);
+      const beats = /heartbeat\.mjs\b[^|]*--watch/.test(cmd) && /\|[^|]*HEARTBEAT/.test(cmd) && !/--beats\b/.test(cmd);
+      if (raw || beats)
+        return say("a watch that puts every beat in the chat (" + (raw ? "the .beat file read directly" : "HEARTBEAT filtered in") +
+          "). The watch `" + WRAP + " --watch <name>` is silent by design: only STALL ALARM and DONE reach the chat. To see " +
+          "progress once, read the .beat file once.");
+      if (Number(ti.timeout_ms) > 300000 && !/heartbeat\.mjs\b/.test(cmd))
+        return say("a watch of " + Math.round(Number(ti.timeout_ms) / 60000) + " min that never beats: silence looks the same as a hang.");
+    }
     return null;
   } catch { return null; }
 }

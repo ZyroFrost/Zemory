@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 5
+version: 6
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v5 #30defbd07de9
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v6 #df5520a312c3
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -36,7 +36,8 @@ the person's messages).
    `STALL ALARM` and `DONE` (`--beats` adds every beat, for a run the person wants to follow), and a beat file that stops moving
    says the run itself died. A watch that expires is armed again with `--new`, and the agent writes nothing in the chat for it:
    an expiry or a beat with no news gets no reply. Progress is CPU that moved since the last
-   beat, up or down (a step that ends drops the sum), or a new output line.
+   beat, up or down (a step that ends drops the sum), or a new output line. A silent watch is not a broken one: to see
+   progress, read the `.beat` file once; never a watch that reads the `.beat` file itself or filters `HEARTBEAT` back in (v6).
 4. A `STALL ALARM` or a dead run ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for them to notice.
 5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
    stops moving.
@@ -55,8 +56,11 @@ the person's messages).
   (no `<name>.watched` written by `--watch`) gets one reminder, shown once (retry passes). Never a lock: the arming Monitor call
   always passes (v1 blocked every call until the watch, the arming call too, and locked the session). `hook_test.cjs` replays
   that flow and fails on any lock.
-- On Monitor (once the host's guard matcher names it): a watch longer than five minutes that neither runs the wrapper nor prints
-  `HEARTBEAT` is blocked.
+- On Monitor (once the host's guard matcher names it): a watch longer than five minutes that does not run the wrapper is blocked;
+  so is a watch that reads a `.beat` file directly, and the wrapper's watch filtered for `HEARTBEAT` without `--beats` (v6, a
+  department repo 05/12: such a tail put a beat in the chat every ten minutes for hours).
+- Stop hook (v6): a turn woken only by a watch notice with no news (a beat, or a watch that expired) whose reply writes to the
+  chat is blocked once with Do 3; a turn that used the wake for other work passes.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
 
 ## Links · Liên kết
