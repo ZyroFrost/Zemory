@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 8
+version: 9
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v8 #778b3e9d59f8
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v9 #b45012707ee3
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -75,6 +75,10 @@ the person's messages).
   stalled, dead or failed writes one event to `heartbeat/events/`, which the hidden hook of one live session of the repo claims
   and wakes it with (no live session: the next one claims it at its start). Measured on the laptop 05/12: a failing run, a
   hung run and a killed wrapper each woke the session within a minute.
+- zemory daemon (v9, the person 06/12): an event no live session claims within 90 s (a live hook claims within 5 s) becomes
+  one Windows notification; the event still waits for the next session. The System screen of the zemory app has the row
+  "Background runs": what the daemon watches now, amber when one is stalled. Measured 06/12: the toast script exits 0; the
+  row listed three running runs of three repos, then turned amber on a stalled one.
 - SessionStart hook (v7): every `<label>.beat` with no `DONE` whose file has not moved for its `--stall` is named once
   (`<label>.told` keeps which death was told), with its last beat.
 - Stop hook (v6): a turn woken only by a watch notice with no news (a beat, or a watch that expired) whose reply writes to the
