@@ -2,7 +2,7 @@
 version: 3
 lang: vi
 ---
-# Rule_Keys_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt
+# Rule_Gate_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt
 
 ## Luật là gì
 Mọi thứ agent nói với người dùng đều bằng ngôn ngữ người dùng viết: câu trả lời cuối, dòng báo tiến độ giữa các lệnh, mô tả lệnh,

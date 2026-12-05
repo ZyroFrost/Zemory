@@ -4,7 +4,7 @@
   "prompt": {
     "kind": "Rule_95",
     "re": "(?:\\b(lam (dc|duoc) ma|tu lam|hoi (lai )?quai|cu hoi|lam het|lam tiep|lam di|ko can hoi|khong can hoi|dung hoi)\\b)",
-    "text": "[zemory] Rule_Keys_95_DoItDontHandBack: work the agent can do, it does — through the app's endpoint when the app manages it; a given plan is carried out in full; a decision the person owns is one paragraph (measurement · proposal · one question), never a set of choices."
+    "text": "[zemory] Rule_Gate_95_DoItDontHandBack: work the agent can do, it does — through the app's endpoint when the app manages it; a given plan is carried out in full; a decision the person owns is one paragraph (measurement · proposal · one question), never a set of choices."
   },
   "block": [
     {

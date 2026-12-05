@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 5
 lang: vi
 ---
 
@@ -8,7 +8,7 @@ lang: vi
 > Sửa khi chưa biết nguyên nhân là đoán. Một lần đoán làm tắt triệu chứng sẽ giấu lỗi đi và đẻ thêm lỗi thứ hai.
 > Skill này là thứ tự làm việc; hiến pháp của repo ghi log, dữ liệu và cổng kiểm của nó nằm đâu.
 > Họ `Dev`: cách làm việc với code ở mọi sản phẩm. Skill gắn với một loại sản phẩm ở họ riêng (`App` · `Db` · `PBI`).
-> Đã cân: `Rule_Gate_01_DoneMeansRun` và `Rule_Keys_11_VerifyClaims` nói khi nào kết quả được coi là chứng minh, không nói cách
+> Đã cân: `Rule_Gate_01_DoneMeansRun` và `Rule_Gate_11_VerifyClaims` nói khi nào kết quả được coi là chứng minh, không nói cách
 > tìm nguyên nhân; `Skill_Harness_Audit` phá code để thử một phép kiểm, không lần theo một lỗi; `Rule_Keys_80_SharedChangeImpact`
 > lo nơi dùng một thay đổi, dùng ở §5. Không phần nào chứa thứ tự đi từ một lỗi tới nguyên nhân của nó.
 
@@ -75,7 +75,7 @@ lang: vi
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — a fix pinned by a test seen red, then green (§5) · bản sửa ghim bằng test đã thấy đỏ rồi xanh
-- `Rule_Keys_11_VerifyClaims` — the cause taken from evidence, not from a guess (§1–§4) · nguyên nhân lấy từ bằng chứng, không đoán
+- `Rule_Gate_11_VerifyClaims` — the cause taken from evidence, not from a guess (§1–§4) · nguyên nhân lấy từ bằng chứng, không đoán
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_80_SharedChangeImpact` — the importers of a changed file · nơi dùng file vừa đổi

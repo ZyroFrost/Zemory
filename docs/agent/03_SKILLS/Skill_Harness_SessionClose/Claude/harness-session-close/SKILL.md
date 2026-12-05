@@ -2,16 +2,16 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 28
+version: 32
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
-from: _Store/03_SKILLS/Skill_Harness_SessionClose @v28 #145da8351f62
+from: _Store/03_SKILLS/Skill_Harness_SessionClose @v32 #ef7f8ae3142d
 ---
 
 # session-close — closing a session / writing the ledgers
 
-> Trigger (a hard rule, `Rule_Keys_11_VerifyClaims`): a request to "note it down" · "write the docs" · "write the ledger" ·
+> Trigger (a hard rule, `Rule_Gate_11_VerifyClaims`): a request to "note it down" · "write the docs" · "write the ledger" ·
 > "close the session" · "context running out / switching session / opening a new session" — or any wording that means
 > **closing this session's books so the next session can read on**.
 
@@ -30,6 +30,19 @@ from: _Store/03_SKILLS/Skill_Harness_SessionClose @v28 #145da8351f62
 - **Holding work from another repo** (a task received by `SendMessage` or by mail whose result has not gone back) ⇒ the session
   is NOT closed: send the result, or its state and what is left, to the session that gave it, and say so to whoever asked for
   the close.
+- **Asked to write the docs ⇒ finish the work in hand, then the books, then tell the person to close** (the requester 05/12:
+  "t kiu docs nhièu lần rồi nhưng có việc m đéo biết tự ngưng tự nhắc t đóng ses nên quên quài" · "t kp kiu dừng khi docs, phải
+  làm cho xong nốt việc rồi nhắc t"). The work already in hand is carried to its end (measured), no new work is opened beside
+  it; then the books are written and committed; then the report ENDS with one line telling the person the session can be
+  closed now, and what still runs that the close would stop. Never stop half-way on the word "docs", and never go on to other
+  work after the books without saying that line.
+- **A session you opened is closed only when it is measured closed** (the requester 05/12: "t nói thì kiểm từ đầu đi"): its
+  process tree, its mail waiter AND its terminal window. A kill leaves the window open on `[process exited with code 1]`;
+  close that window by its title and list every window again — one still carrying the session's title means it is NOT closed.
+  When the person says something is still open, measure every window and process first, before any answer.
+- *Measured 04/12: the system-manager session killed `Infrastructure_Claude_5-12-2026` and `Reconcile_Claude_5-12-2026` and
+  called them closed; their two windows stood on `process exited` from the afternoon past midnight, until the person had said
+  it four or five times.*
 - *Measured 25/11: the system-manager session stopped the three sessions it had opened (CRM · Infrastructure · Harvest) as soon as their work was
   committed; none had written its `05_CHANGES` entry, and their transcripts were not on disk (each folder held only a hook's
   output), so the next session of those repos had nothing to read but `git log`.*
@@ -58,7 +71,7 @@ to verify BEFORE asserting anything.**
 2. **Verify each item about to go into docs against the REAL SOURCE** = GM (what was really done/said/decided) +
    the REAL code / deliverable / measure / pipeline / files (re-read the relevant lines/places). Only items that SURVIVE
    verification get written; an unverified claim = NOT written.
-3. **CHECKING `04_TODO` = MEASURING AGAIN, NOT reading and copying** (`Rule_Keys_11_VerifyClaims`, a rule applying **AT ALL TIMES** —
+3. **CHECKING `04_TODO` = MEASURING AGAIN, NOT reading and copying** (`Rule_Gate_11_VerifyClaims`, a rule applying **AT ALL TIMES** —
    closing a session is only one case; it fires too when mid-session someone says *"check the todo"* · *"what is still not
    done"*): each item is **A CLAIM ABOUT STATE**, and a claim must trace back to a checkable source
    — the `.md` file is the source of the CONTENT, **not the source of the truth**. **THREE SOURCES, run ALL

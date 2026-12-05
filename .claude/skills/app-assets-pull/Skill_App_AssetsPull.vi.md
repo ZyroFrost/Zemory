@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # app-assets-pull — bản chép của giao diện dùng chung

@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 14
 lang: vi
 ---
 
@@ -44,6 +44,9 @@ lang: vi
   sai.
 - **Giá trị đã chọn hiện trên bộ lọc DUY NHẤT của trang** (v3): ô lọc của trường đó trên thanh trang giữ giá trị và nút lọc đếm nó; đặt ô lọc đó thì các hình lọc y như
   vậy. Không có dãy chip thứ hai. [filter-one] [cf-interaction]
+- **Lọc của thanh thì lọc, không làm mờ** (v13, mọi app): một điểm chỉ mờ khi đang chọn một điểm của một hình. Một
+  kỳ chọn trên thanh lọc mọi hình như bộ lọc ngày - dòng của kỳ khác mất hẳn, không xám đi - và chỉ hình tự đặt kỳ của
+  riêng nó mới giữ cả khung. [cf-dim-picked]
 
 ## 3. Khuôn markup
 

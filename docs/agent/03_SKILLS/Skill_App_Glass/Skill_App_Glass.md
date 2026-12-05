@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Glass
 name: app-glass
-version: 9
+version: 10
 type: process
 checked: [Skill_App_Base, Skill_PBI_White, Design_172_Design]
 installs: [scripts/fx_check.mjs]
 description: The Glass kind of an app surface - translucent panels over a coloured wallpaper, light and dark, a switch to solid panels. Use when a repo declares {"style": "Glass"} in frontend/config/ui.json, or when building, porting or changing colours, fonts, spacing, shadows, blur, animations or icons of a Glass app. The rules every kind shares are in app-base. Vietnamese triggers - "kiểu glass", "kính mờ", "giao diện glass", "đổi màu theme", "hiệu ứng", "bóng đổ", "blur".
-from: _Store/03_SKILLS/Skill_App_Glass @v9 #25799f3fac72
+from: _Store/03_SKILLS/Skill_App_Glass @v10 #019a62e22633
 ---
 
 # app-glass — the Glass kind of an app surface

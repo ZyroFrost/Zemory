@@ -2,13 +2,21 @@
   "trigger": "repo lệch chuẩn, cần nắn lại",
   "prompt": {
     "kind": "harness-reconcile",
-    "re": "\\b(sap xep lai|don lai thu muc|nan ve chuan|lon xon|ap chuan vao)\\b",
+    "re": "\\b(sap xep lai|don lai thu muc|nan ve chuan|lon xon|ap chuan vao)\\b|\\b(don repo|reorgani[sz]e)\\b",
     "text": "[zemory] Bringing a folder back to the standard: follow skill harness-reconcile — a proposal table first, nothing moves on its own."
   },
   "block": [
     {
       "note": "a request of this kind",
       "prompt": "dọn lại thư mục cho đúng chuẩn"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "dọn repo"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "reorganise"
     }
   ],
   "pass": [

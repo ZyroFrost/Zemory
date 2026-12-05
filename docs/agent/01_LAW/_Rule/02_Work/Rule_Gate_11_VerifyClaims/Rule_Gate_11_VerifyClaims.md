@@ -5,10 +5,10 @@ name: verify-claims
 version: 15
 kind: judgment
 code: 02_Work
-checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Keys_96_ReplyLanguage]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_11_VerifyClaims @v15 #de436e1311da
+checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage]
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v15 #4a0d55075ba0
 ---
-# Rule_Keys_11_VerifyClaims — Not verified is not a fact
+# Rule_Gate_11_VerifyClaims — Not verified is not a fact
 
 ## What
 Every claim (a number · a state · a cause · whether something was done) traces back to a source that can be checked: reading a

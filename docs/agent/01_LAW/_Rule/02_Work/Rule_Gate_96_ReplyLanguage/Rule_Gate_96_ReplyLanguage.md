@@ -5,9 +5,9 @@ version: 3
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage, Rule_Gate_100_NoDeferral, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage @v3 #844a47e80a76
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v3 #462b040f541c
 ---
-# Rule_Keys_96_ReplyLanguage — Reply in the person's language, the whole turn
+# Rule_Gate_96_ReplyLanguage — Reply in the person's language, the whole turn
 
 ## What
 Everything the agent says to the person is in the language the person writes in: the final reply, the progress lines between

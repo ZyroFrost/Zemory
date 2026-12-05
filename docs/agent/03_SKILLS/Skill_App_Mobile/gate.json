@@ -2,7 +2,7 @@
   "trigger": "app mobile · app điện thoại · app android · app ios · apk · capacitor · đóng gói apk · lên android",
   "prompt": {
     "kind": "app-mobile",
-    "re": "\\b(app mobile|mobile app|app dien thoai|ung dung dien thoai|app android|android app|app ios|ios app|apk|capacitor|dong goi apk|len android|ban android)\\b",
+    "re": "\\b(app mobile|mobile app|app dien thoai|ung dung dien thoai|app android|android app|app ios|ios app|apk|capacitor|dong goi apk|len android|ban android)\\b|\\b(di dong|iphone)\\b",
     "text": "[zemory] Phone app: follow skill app-mobile - choose thin shell or bundled interface first; phone screens are pages of frontend/ (features/ once many features), native calls wrapped in service classes, native code in bridge/service/data/ui; sign-in by system browser + PKCE, keys in the platform keystore, offline queue, pinned host; check in a browser mock (never in the package) and on a real phone; every build raises the version, one APK per chip, keys out of git."
   },
   "block": [
@@ -17,6 +17,18 @@
     {
       "note": "a request about the native bridge",
       "prompt": "thêm plugin capacitor để đọc mức âm micro"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "ứng dụng di động"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "app di động"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "app iphone"
     }
   ],
   "pass": [

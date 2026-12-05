@@ -5,9 +5,9 @@ version: 3
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_95_DoItDontHandBack @v3 #4e754d017f83
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack @v3 #a1ef77ace899
 ---
-# Rule_Keys_95_DoItDontHandBack — What the agent can do, it does; it does not hand the work back
+# Rule_Gate_95_DoItDontHandBack — What the agent can do, it does; it does not hand the work back
 
 ## What
 Work the agent can do itself — a cleanup within reach, a file the app manages, a command of the app, a fix of something it

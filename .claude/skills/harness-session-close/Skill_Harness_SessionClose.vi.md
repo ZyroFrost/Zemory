@@ -1,11 +1,11 @@
 ---
-version: 28
+version: 32
 lang: vi
 ---
 
 # session-close — chốt phiên / ghi sổ
 
-> Kích hoạt (luật cứng, `Rule_Keys_11_VerifyClaims`): có yêu cầu "note lại" · "docs lại" · "ghi sổ" ·
+> Kích hoạt (luật cứng, `Rule_Gate_11_VerifyClaims`): có yêu cầu "note lại" · "docs lại" · "ghi sổ" ·
 > "chốt phiên" · "sắp hết context / đổi session / mở phiên mới" — hoặc bất kỳ cách nói nào mang
 > nghĩa **kết sổ phiên này để phiên sau đọc tiếp**.
 
@@ -24,6 +24,17 @@ lang: vi
 - **Đang giữ việc của repo khác** (việc nhận qua `SendMessage` hay thư mà kết quả chưa gửi về; người dùng 25/11: "lỡ nó có đang nhận
   việc từ repo khác thì bạn ko dc đóng") ⇒ KHÔNG đóng: gửi kết quả, hoặc trạng thái và phần còn lại, cho phiên đã giao, và nói rõ
   với bên đòi đóng.
+- **Được bảo docs ⇒ làm xong nốt việc đang dở, rồi ghi sổ, rồi nhắc người dùng đóng phiên** (người dùng 05/12: "t kiu docs nhièu
+  lần rồi nhưng có việc m đéo biết tự ngưng tự nhắc t đóng ses nên quên quài" · "t kp kiu dừng khi docs, phải làm cho xong nốt việc
+  rồi nhắc t"). Việc đang làm được làm tới cùng (có số đo), không mở thêm việc mới bên cạnh; rồi ghi sổ và commit; rồi báo cáo KẾT
+  THÚC bằng một dòng nói với người dùng là đóng phiên được rồi, và thứ gì còn chạy sẽ dừng khi đóng. Không bao giờ dừng nửa chừng vì
+  chữ "docs", và không bao giờ làm tiếp việc khác sau khi ghi sổ mà không nói dòng đó.
+- **Phiên mình mở chỉ là đã đóng khi đo thấy đã đóng** (người dùng 05/12: "t nói thì kiểm từ đầu đi"): cây tiến trình, bộ chờ thư VÀ
+  cửa sổ terminal của nó. Diệt tiến trình vẫn để cửa sổ mở với dòng `[process exited with code 1]`; đóng cửa sổ đó theo tiêu đề rồi
+  liệt kê lại mọi cửa sổ — còn một cửa sổ mang tên phiên là CHƯA đóng. Người dùng báo còn thứ gì mở ⇒ đo mọi cửa sổ và tiến trình
+  trước, rồi mới trả lời.
+- *Đo được 04/12: phiên system-manager diệt `Infrastructure_Claude_5-12-2026` và `Reconcile_Claude_5-12-2026` rồi báo đã đóng; hai
+  cửa sổ của chúng đứng ở `process exited` từ chiều tới quá nửa đêm, tới khi người dùng nói lần thứ bốn, thứ năm.*
 - *Đo được 25/11: phiên system-manager dừng ba phiên nó mở (CRM · Infrastructure · Harvest) ngay khi việc của chúng đã commit; không phiên nào
   kịp ghi mục `05_CHANGES`, và transcript của chúng không có trên đĩa (mỗi thư mục chỉ còn output của một hook), nên phiên sau
   của các repo đó chỉ còn `git log` để đọc.*
@@ -52,7 +63,7 @@ là khi ĐỔI SESSION — BẮT BUỘC dò Global Memory + đối chiếu code 
 2. **Verify từng mục sắp ghi vào docs với NGUỒN THẬT** = GM (điều đã thực sự làm/nói/quyết) +
    code / deliverable / measure / pipeline / file THẬT (đọc lại dòng/chỗ liên quan). Chỉ mục SỐNG
    SÓT verify mới được ghi; claim chưa verify = KHÔNG ghi.
-3. **SOÁT `04_TODO` = ĐO LẠI, KHÔNG đọc rồi chép** (`Rule_Keys_11_VerifyClaims`, luật áp **MỌI LÚC** — chốt
+3. **SOÁT `04_TODO` = ĐO LẠI, KHÔNG đọc rồi chép** (`Rule_Gate_11_VerifyClaims`, luật áp **MỌI LÚC** — chốt
    phiên chỉ là một trường hợp; kích hoạt cả khi giữa chừng có câu *"check todo"* · *"còn gì chưa
    làm"*): mỗi mục là một **KHẲNG ĐỊNH VỀ TRẠNG THÁI**, mà khẳng định phải truy được về nguồn kiểm
    được — file `.md` là nguồn của NỘI DUNG, **không phải nguồn của sự thật**. **BA NGUỒN, chạy ĐỦ

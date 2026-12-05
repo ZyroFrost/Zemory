@@ -1,5 +1,5 @@
 ---
-version: 118
+version: 120
 lang: vi
 ---
 
@@ -179,7 +179,7 @@ lang: vi
   được phân trang (v115, mọi app): danh sách có thể quá
   một trang thì không cắt còn N dòng mới nhất, cũng không vẽ hết - API nhận `limit` + `offset` và trả `total`, trang hiện
   `Pager` của khung (khung 1.52.0, `PageCard({pager})`, `usePaged`) dưới các dòng; số dòng mỗi trang (20 · 50 · 100 · 200,
-  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. Mỗi ý một bộ lọc (v117, mọi app): không có hai bộ lọc trên một trang cùng cho chọn những thứ như nhau hoặc chia dòng như nhau; nhóm và các thành viên của nó là một bộ lọc dạng cây (khung 1.54.0 `Option.parent`: chọn nhóm là chọn cả nhóm). [filter-dup] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
+  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. Mỗi ý một bộ lọc (v117, mọi app): không có hai bộ lọc trên một trang cùng cho chọn những thứ như nhau hoặc chia dòng như nhau; nhóm và các thành viên của nó là một bộ lọc dạng cây (khung 1.54.0 `Option.parent`: chọn nhóm là chọn cả nhóm). Hai trường cùng một khái niệm (tên ngắn và tên đầy đủ của cùng một người, một mã và tên của nó, một nhóm và loại của nó) chỉ giữ một bộ lọc (v119). [filter-dup] Thẻ lật mặt không làm xê dịch gì khác (v119, mọi app): các mặt không quyết định cỡ thẻ (hai mặt đứng chung một chỗ), trạng thái đang tải của một mặt nằm trong chính mặt đó, không chèn lên trên nội dung, và lúc quay 3D không làm thanh cuộn hiện ra hay biến mất. [flip-steady] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
   không có danh sách để lọc: không đòi bộ lọc, và hộp lỗi đó là một khối khi đo lề đều (v108, Audit khi dữ liệu sập). [filter-set] [bar-works] [pad-even]
 - **Cả app co giãn theo cửa sổ từ một khuôn thiết kế** (v50): đã đăng nhập, trang vẽ trên 1920 x 1080 rồi zoom = min(rộng/1920, cao/1080), không quá 1, không dưới
   0,7, nên kéo cửa sổ không làm bố cục xô lệch; điện thoại (768 px trở xuống) không co. Mỗi người tắt được ở Cài đặt › Bố cục

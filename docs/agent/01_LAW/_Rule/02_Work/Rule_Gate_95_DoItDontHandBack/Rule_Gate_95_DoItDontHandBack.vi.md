@@ -2,7 +2,7 @@
 version: 3
 lang: vi
 ---
-# Rule_Keys_95_DoItDontHandBack — Việc agent làm được thì tự làm; không đẩy về cho người dùng
+# Rule_Gate_95_DoItDontHandBack — Việc agent làm được thì tự làm; không đẩy về cho người dùng
 
 ## Luật là gì
 Việc agent tự làm được — dọn dẹp trong tầm tay, file do app quản lý, lệnh của app, sửa thứ chính nó làm sai — thì agent làm, không

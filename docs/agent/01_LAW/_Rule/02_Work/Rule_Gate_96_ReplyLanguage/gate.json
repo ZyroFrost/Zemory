@@ -4,7 +4,7 @@
   "prompt": {
     "kind": "Rule_96",
     "re": "(?:\\b(tieng anh|tiếng anh|english|noi tieng viet|nói tiếng việt|tra loi tieng viet)\\b)",
-    "text": "[zemory] Rule_Keys_96_ReplyLanguage: reply in the person's language for the whole turn — the final reply, the progress lines, the command descriptions and the visible reasoning; code, names, commits and CLI output stay English."
+    "text": "[zemory] Rule_Gate_96_ReplyLanguage: reply in the person's language for the whole turn — the final reply, the progress lines, the command descriptions and the visible reasoning; code, names, commits and CLI output stay English."
   },
   "block": [
     {

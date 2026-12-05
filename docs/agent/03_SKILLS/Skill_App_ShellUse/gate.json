@@ -2,7 +2,7 @@
   "trigger": "gắn khung · dùng khung chung · lên bản khung · ghim khung · vùng trang · lỗi khung",
   "prompt": {
     "kind": "app-shell-use",
-    "re": "\\b(gan khung|dung khung chung|len ban khung|ghim (ban )?khung|vung trang|loi khung|mount the (shell|frame)|pin the (shell|frame)|page area)\\b",
+    "re": "\\b(gan khung|dung khung chung|len ban khung|ghim (ban )?khung|vung trang|loi khung|mount the (shell|frame)|pin the (shell|frame)|page area)\\b|\\b(khung bi loi|cap nhat khung)\\b",
     "text": "[zemory] An app of the system: follow skill app-shell-use - take the frame from the server at every load (frontend/config/shell.json {\"version\": \"latest\"}; a React app calls sasinShell() from @family/shell/vite and bundles neither the frame nor React); hand it the config (area · nav · title · crumbs · page · redirect · load · health; no login of its own); build only page content (filters declared, values on Apply, dialogs and toasts through the frame); never draw or patch a top bar, menu, page bar, filter popover, column resize, dialog frame or toast - a fault of the frame goes to the system manager."
   },
   "block": [
@@ -13,6 +13,14 @@
     {
       "note": "a frame fault seen in an app",
       "prompt": "lỗi khung ở trang đối soát"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "khung bị lỗi"
+    },
+    {
+      "note": "trigger audit 04/12: the person's way of asking",
+      "prompt": "cập nhật khung"
     }
   ],
   "pass": [

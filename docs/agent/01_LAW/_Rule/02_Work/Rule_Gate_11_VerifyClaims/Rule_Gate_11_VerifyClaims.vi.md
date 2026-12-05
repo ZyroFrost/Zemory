@@ -2,7 +2,7 @@
 version: 15
 lang: vi
 ---
-# Rule_Keys_11_VerifyClaims — Not verified is not a fact
+# Rule_Gate_11_VerifyClaims — Not verified is not a fact
 
 ## Luật là gì
 Mọi khẳng định (con số · trạng thái · nguyên nhân · đã làm hay chưa) truy được về một nguồn kiểm được: đọc file · chạy lệnh · gọi
