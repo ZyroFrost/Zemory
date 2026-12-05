@@ -5,7 +5,7 @@ version: 7
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v7 #1fb456c09333
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v7 #3217a337c2bb
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
