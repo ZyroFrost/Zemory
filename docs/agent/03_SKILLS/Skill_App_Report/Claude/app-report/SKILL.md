@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 52
+version: 56
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v52 #f6fccb2f40e4
+from: _Store/03_SKILLS/Skill_App_Report @v56 #fe4a37deaff5
 ---
 
 # app-report — the report pages of an app
@@ -210,6 +210,9 @@ from: _Store/03_SKILLS/Skill_App_Report @v52 #f6fccb2f40e4
   pressed again or Escape, the page comes back as it was. [rp-focus] [rp-focus-cover: FOCUS_PROBE presses each enlarge
   button, measures where the visual stands, what stands over it and its fill, then presses Escape] **Enlarged is never blank** (v28, 19/11, Dashboard
   Cons_Gate_102 §19): every chart, table, card and text panel keeps its whole content in focus. [rp-focus-whole]
+  **Closed from focus, every visual comes back at its size and place** (v54): a visual that is no longer enlarged but stands at
+  another size or place than before is its own fault, named with both boxes - the probe never presses its button again (pressing it
+  enlarged it once more and left the page enlarged for the next check). [rp-focus-whole: FOCUS_PROBE]
 - **A department's list of reports is rows the width of the page** (v13): each
   report card of a catalog page is a row as wide as its page, its pages spread across that width - never a card in a narrow
   column. [rp-catalog-rows]
@@ -331,8 +334,22 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   names every board that lacks one; every repo of the family): [fx-charts] every chart mark shown enters with the template
   effect - the frame's effects.css (shell 1.53.0) gives it to every mark the report kit draws (bars grow, a line draws itself,
   dots fade in, a donut sweeps); [fx-cards] every figure card has the frame's sheen and tilt and a figure that counts up when it
-  shows (`data-fx="count"` on the number, the kit's count-up), every boxed panel its sheen. Both stand aside with reduced motion
-  or the effects turned off, and on a page the frame's effects are not loaded on.
+  shows (`data-fx="count"` on the number, the kit's count-up), every boxed panel its sheen. Both stand aside with the effects
+  turned off (`fx-off`) and on a page the frame's effects are not loaded on. (v56, Dashboard 05/12) A test browser that reports
+  reduced motion (Edge headless does) turns all three fx rules red, since they would judge nothing: the browser test emulates
+  `FX_MEDIA` (`Emulation.setEmulatedMedia`, `prefers-reduced-motion: no-preference`) before it runs the rules.
+- **v53, every repo of the family** - four faults found on one board, now gates for all:
+  - [rp-title-legend-apart] a chart's title and its legend never touch, not by one pixel: on one line the first chip stands
+    8 px or more after the title's last letter (measured on the letters, after the web font has loaded); when they would meet
+    the legend goes to a line of its own, starting under the title's first letter, and the other panels of the row grow with it.
+  - [rp-pct-sane] a ratio whose denominator covers only part of its scope (a target set for some stores) writes "no
+    <denominator> yet" in words, never a number; a % of 1,000 or more on a report page is read as that fault, unless the
+    figure declares `data-rp-pct-wide` (a growth on a tiny base).
+  - [rp-figure-contrast] every figure of a table and of a figure card stands out from what is behind it, 3:1 at least, in both
+    themes: a colour of meaning copied from a source report takes the theme token of that meaning (`--rp-bad`, `--rp-good`),
+    a colour without hue the table's own text colour - never a fixed value that stays dark on a dark panel.
+  - [fx-tables] every report table brings its rows in with the template effect (the frame's rows fade in one after the other,
+    shell 1.55.0); a page drawing tables without the frame's effects loaded is red, its build carries a frame too old.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
 - Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab

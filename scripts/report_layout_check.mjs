@@ -4,7 +4,7 @@
 // SELF_TEST holds a good page and a faulty page: the good one passes every rule, the faulty one fails each, which proves
 // the check can go red. The rules read only the DOM and the markup contract of the skill (§9), so they hold for any framework.
 //
-//   import {RULES, SELF_TEST} from '../scripts/report_layout_check.mjs';
+//   import {RULES, SELF_TEST, FX_MEDIA} from '../scripts/report_layout_check.mjs';  // emulate FX_MEDIA first (CDP Emulation.setEmulatedMedia)
 //   for (const r of RULES) { const v = await evaluate(r.check); if (v !== true) fail(r.id + ': ' + v); }
 //   node scripts/report_layout_check.mjs --list      prints the rules
 //
@@ -27,7 +27,7 @@ const H = `
   const sat = c => { const [r, g, b] = rgb(c); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; };
   const paint = m => { const st = getComputedStyle(m); return st.backgroundImage !== 'none' ? st.backgroundImage : m instanceof SVGElement ? st.fill : st.backgroundColor; };
   const name = v => txt(v.querySelector('[data-rp-title]') || v).slice(0, 30);
-  const tabs = () => [...document.querySelectorAll('[role=tab], .board-tabs .nav-link')].filter(e => e.getClientRects().length);
+  const tabs = () => [...document.querySelectorAll('[role=tab], .board-tabs .nav-link')].filter(e => e.getClientRects().length); const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'the test browser reports prefers-reduced-motion: reduce (Edge headless does) - emulate FX_MEDIA (Emulation.setEmulatedMedia, prefers-reduced-motion: no-preference) before the rules, or the fx rules judge nothing' : null;
   // (v16) a page of one matrix: its only data visual is a table (a P&L of 71 columns, as the report's own page)
   const lone = () => { const d = vis().filter(v => v.dataset.rpVisual !== 'cards' && !v.parentElement.closest('[data-rp-visual]')); return d.length === 1 && d[0].dataset.rpVisual === 'table' ? d[0] : null; };
   // (v29) a text the app keeps on screen (a label hidden to keep the others apart is not drawn), and its drawn shape - a slanted
@@ -51,7 +51,7 @@ const H = `
     return true;
   };
 `;
-const rule = (id, text, body) => ({id, rule: text, check: `(() => {${H}${body}})()`});
+const rule = (id, text, body) => ({id, rule: text, check: `(() => {${H}${body}})()`}); export const FX_MEDIA = [{name: 'prefers-reduced-motion', value: 'no-preference'}]; // (v56, Dashboard 05/12)
 
 // The words that name a comparison period or a base, in the app's two languages.
 const PERIOD = String.raw`(MoM|WoW|QoQ|YoY|DoD|LMTD|LM|LY|LW|pp|vs\.?|of|so với|của|trên|tháng trước|tuần trước|kỳ trước|năm trước|chỉ tiêu|target|mục tiêu)`;
@@ -91,7 +91,7 @@ export const RULES = [
   // own visual - a page-wide reveal does not count. Named per visual. Read with motion on; a page without the frame's effects
   // (no rp-fx keyframes loaded) is not this rule's to judge. Lifted from Dashboard 93a38b5.
   rule('fx-charts', 'every chart mark enters with the template effect (bars grow, a line draws, a donut sweeps) - named per visual', `
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('fx-off')) return true;
+    if (document.documentElement.classList.contains('fx-off')) return true; if (still()) return still();
     const loaded = [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.type === 7 && /^rp-fx-/.test(r.name)); } catch { return false; } });
     // (v52, Dashboard 4/12: a mock built on a frame pinned below 1.53.0 passed for want of the effects) a report page that draws
     // marks without the frame's effects loaded is red - the build carries a frame too old, never a pass
@@ -109,11 +109,28 @@ export const RULES = [
       bad.set(key, (bad.get(key) || 0) + 1);
     }
     return bad.size ? 'charts whose marks enter with no effect (FX: bars / line / donut): ' + [...bad].map(([t, n]) => t + ' (' + n + ')').join('; ') : true;`),
+  // (v53, every repo of the family: the tables and matrices of a report had no entry effect - fx-charts reads chart marks only) every
+  // report table shown brings its rows in with the template's entry effect (the frame's effects.css, 1.55.0: the rows fade in one
+  // after the other, rp-fx-row) - named per table. A page drawing tables without the frame's effects loaded is red: its build
+  // carries a frame too old. Lifted from Dashboard's fx-tables.
+  rule('fx-tables', 'every report table brings its rows in with the template entry effect (rows fading in one after the other) - named per table', `
+    if (document.documentElement.classList.contains('fx-off')) return true; if (still()) return still();
+    const tables = [...document.querySelectorAll('[data-rp-visual] table')].filter(t => drawn(t) && t.tBodies.length && [...t.tBodies[0].rows].some(drawn));
+    if (!tables.length) return true;
+    const loaded = [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.type === 7 && /^rp-fx-/.test(r.name)); } catch { return false; } });
+    if (!loaded) return 'the table effects of the frame are not loaded (no rp-fx keyframes): the build carries a frame below 1.55.0 - pin the latest';
+    const bad = [];
+    for (const t of tables) {
+      const row = [...t.tBodies[0].rows].find(drawn);
+      if (/^rp-fx-/.test(getComputedStyle(row).animationName)) continue;
+      bad.push(name(t.closest('[data-rp-visual]')));
+    }
+    return bad.length ? 'tables whose rows enter with no effect (FX: reveal - the rows fade in one after the other): ' + bad.slice(0, 6).join('; ') : true;`),
   // (v50, the same request) a figure card carries the template's card effects - the pointer light and the lean (sheen, tilt: the
   // frame sets them) and a figure that counts up when it shows (data-fx="count" on its number, the report kit's useCountUp); a
   // boxed panel the pointer light. Named per card or panel.
   rule('fx-cards', 'every figure card has sheen, tilt and a count-up figure, every panel its sheen - named per card', `
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('fx-off')) return true;
+    if (document.documentElement.classList.contains('fx-off')) return true; if (still()) return still();
     if (!document.querySelector('.card.sheen')) return true;   // the frame's effects are not on this page (a bare page, a test)
     const out = [];
     const shown = e => e.getClientRects().length > 0;
@@ -126,6 +143,50 @@ export const RULES = [
     return out.length ? 'cards without the template effects: ' + out.slice(0, 8).join('; ') + (out.length > 8 ? ' and ' + (out.length - 8) + ' more' : '') : true;`),
 
   // A. Percentages (§1)
+  // (v53, every repo of the family: a sales-vs-target % read 2,500 % - the target set for a few stores of the scope only) a ratio
+  // whose denominator covers only part of its scope writes "no <denominator> yet" (words), never a number: a % of 1,000 or more
+  // on a report page is that fault, unless the figure declares it may be that wide (data-rp-pct-wide - a growth on a tiny base).
+  rule('rp-pct-sane', 'a ratio of 1,000 % or more is a denominator that covers only part of the scope: the page writes "no <denominator> yet" instead (a figure that may truly be that wide declares data-rp-pct-wide)', `
+    for (const e of document.querySelectorAll('[data-rp-page] .kpi-percentage, [data-rp-page] .kpi-main, [data-rp-page] [data-rp-pct], [data-rp-page] td, [data-rp-page] [data-rp-label]')) {
+      if (!drawn(e) || e.closest('[data-rp-pct-wide]') || e.querySelector('td, .kpi-percentage, [data-rp-label]')) continue;
+      const s = txt(e), m = s.match(/[-+(]?\\d[\\d.,]*\\s*%/);
+      if (!m || /\\bpp\\b/.test(s)) continue;
+      const digits = m[0].replace(/[^\\d.,]/g, '').replace(/[.,](?=\\d{3}(\\D|$))/g, '').replace(',', '.');
+      if (Math.abs(Number(digits)) >= 1000) {
+        const v = e.closest('[data-rp-visual]');
+        return 'a ratio of ' + m[0].trim() + ' (its denominator covers part of the scope only: write "no <denominator> yet", or declare data-rp-pct-wide): ' + (v ? name(v) : s.slice(0, 30));
+      }
+    }
+    return true;`),
+  // (v53, every repo of the family: figures nearly black on the dark theme - colours of a source report copied as fixed values,
+  // computed by a server that does not know the theme) every figure of a table cell and of a figure card stands out from what is
+  // behind it, 3:1 at least (the floor for large or bold text; body figures read well above it); the background composed as the eye
+  // sees it, the translucent glass layers laid over the page's own colour. A colour of meaning takes the theme's token of that
+  // meaning (--rp-bad, --rp-good), a colour without hue the table's own text colour. Lifted from Dashboard's text-contrast.
+  rule('rp-figure-contrast', 'every figure of a table and of a figure card stands out from its background, 3:1 at least, in both themes: a colour of meaning is the theme token of that meaning, never a fixed value that stays dark on a dark panel', `
+    const parse = c => { const m = String(c).match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[\\s,\\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+    const lum = ([r, g, b]) => { const f = q => { q /= 255; return q <= 0.03928 ? q / 12.92 : Math.pow((q + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const base = parse(getComputedStyle(document.body).backgroundColor) || [0, 0, 0, 0];
+    const dark = document.documentElement.dataset.bsTheme === 'dark' || document.documentElement.classList.contains('dark');
+    const page = base[3] > 0.5 ? base : dark ? [24, 25, 33, 1] : [245, 245, 249, 1];
+    const behind = el => {
+      const layers = [];
+      for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; } }
+      let under = layers.length && layers[layers.length - 1][3] >= 1 ? layers.pop().slice(0, 3) : page.slice(0, 3);
+      for (const c of layers.reverse()) under = under.map((q, i) => q * (1 - c[3]) + c[i] * c[3]);
+      return under;
+    };
+    const bad = [];
+    const cells = [...document.querySelectorAll('[data-rp-visual] td, .kpi-card .kpi-main')].filter(e => drawn(e) && /\\d/.test(e.textContent || ''));
+    for (const e of cells.slice(0, 600)) {
+      const leaf = [...e.querySelectorAll('*')].reverse().find(x => (x.textContent || '').trim() && x.children.length === 0) || e;
+      const fg = parse(getComputedStyle(leaf).color);
+      if (!fg || fg[3] === 0) continue;
+      const bg = behind(leaf), ink = fg.slice(0, 3).map((q, i) => q * fg[3] + bg[i] * (1 - fg[3]));
+      const la = lum(ink), lb = lum(bg), ratio = (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+      if (ratio < 3) bad.push((e.textContent || '').trim().slice(0, 18) + ' (' + ratio.toFixed(1) + ':1)');
+    }
+    return bad.length ? 'figures that do not stand out from their background (3:1 at least): ' + bad.slice(0, 6).join('; ') + (bad.length > 6 ? ' and ' + (bad.length - 6) + ' more' : '') : true;`),
   rule('rp-pct-declared', 'every % on a report page declares data-rp-pct: up (rising is good) · down (rising is bad) · share (no direction)', `
     for (const e of document.querySelectorAll('[data-rp-visual] .kpi-percentage, [data-rp-visual] [data-rp-label], [data-rp-visual] td')) {
       if (!e.getClientRects().length || !/\\d\\s*(%|pp)/.test(txt(e))) continue;
@@ -784,6 +845,31 @@ export const RULES = [
       if (Math.round(tb.height / lh) > 2) return 'a title on ' + Math.round(tb.height / lh) + ' lines over its legend (two at most): ' + name(v);
     }
     return true;`),
+  // (v53, every repo of the family: a title and its legend overlapped by a pixel once a web font arrived after the first measure,
+  // and rp-title-legend judged only a CUT title) the title and its legend never touch: on one line the first chip stands 8 px or
+  // more after the title's last letter - measured on the letters (a Range), not on the title's box; a legend sent to a line of
+  // its own starts under the title's first letter. Lifted from Dashboard's title-legend-apart.
+  rule('rp-title-legend-apart', 'the title of a chart and its legend never touch: on one line the first chip stands 8 px or more after the last letter of the title; a legend on a line of its own starts under the first letter of the title (both left)', `
+    for (const v of vis().filter(v => v.dataset.rpVisual === 'chart')) {
+      const t = v.querySelector('[data-rp-title]'), g = v.querySelector('[data-rp-legend]');
+      if (!t || !g || !drawn(t) || !drawn(g)) continue;
+      const chip = [...g.children].find(drawn);
+      if (!chip) continue;
+      const rg = document.createRange(); rg.selectNodeContents(t);
+      const letters = [...rg.getClientRects()].filter(r => r.width > 0);
+      if (!letters.length) continue;
+      const c = box(chip), z = v.offsetWidth ? box(v).width / v.offsetWidth || 1 : 1;
+      const line = letters.filter(r => Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top) > 2);
+      if (line.length) {
+        const right = Math.max(...line.map(r => r.right)), left = Math.min(...line.map(r => r.left));
+        if (c.left < right + 8 * z && c.right > left) return 'the legend touches its title (' + Math.round((c.left - right) / z) + ' px apart, 8 at least): ' + name(v);
+        continue;
+      }
+      const last = letters[letters.length - 1];
+      if (c.top >= last.bottom - 1 && c.top - last.bottom < 60 && Math.abs(c.left - letters[0].left) > 4 * z)
+        return 'the legend under its title does not start under the title (' + Math.round((c.left - letters[0].left) / z) + ' px off): ' + name(v);
+    }
+    return true;`),
   rule('rp-abbr-caps', 'an abbreviation is in capitals or written out (NQ, EBITDA), never half way ("Nq", "Ebitda"): the codes of the glossary and of the trade, in every title, legend, header, axis name, card title and tip (v29 gate of v28 §9)', `
     if (!vis().length) return true;
     const codes = new Set(${JSON.stringify(ABBR)});
@@ -1054,14 +1140,14 @@ export const FOCUS_PROBE = `(async () => {${H}
     v?.setAttribute('data-rp-focused', '');            // a button that says nothing of its state still marks its visual
     const said = whole(), placed = v ? cover(v) : true;
     v?.removeAttribute('data-rp-focused');
-    // (v38) Escape gives the page back; a visual Escape leaves enlarged is closed by its button and named
+    // (v38) Escape gives the page back; a visual Escape leaves enlarged is closed by its button and named. (v54) Stuck = its button still pressed (or, a button that says nothing of its state, its box not back): a visual that came back closed but of another size is named apart and never pressed again - pressing it enlarged it once more and left the page so for the next check
     document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
     await sleep(400);
-    const on = document.querySelector('.rp-focus-btn[aria-pressed=true]'), stuck = Boolean(on) || (v && before && !same(box(v), before));
+    const on = document.querySelector('.rp-focus-btn[aria-pressed=true]'), after = v ? box(v) : null, moved = Boolean(v && before && !same(after, before)), stuck = Boolean(on) || (moved && !b.hasAttribute('aria-pressed'));
     if (stuck) { (on || b).click(); await sleep(400); }
     if (said !== true) return said;
     if (placed !== true) return placed;
-    if (stuck) return 'Escape left an enlarged visual enlarged: ' + name(v);
+    if (stuck) return 'Escape left an enlarged visual enlarged: ' + name(v); if (moved) return 'a visual closed from focus does not come back as it was (' + [before, after].map(r => Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top)).join(' -> ') + '): ' + name(v);
   }
   return true;
 })()`;
@@ -1088,7 +1174,7 @@ const toned = html => html.replace(/class="card kpi-card"/g, (m, at) => m + ' da
 export const SELF_TEST = {
   // (v22) the numbers follow the table text size; (v43) the chart labels keep their chart's size
   // (v52) the good page carries the frame's chart effect on its marks, as a build on the latest frame does
-  good: SHELL(toned(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
+  good: SHELL(toned(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}@keyframes rp-fx-row{from{opacity:0}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}[data-rp-visual] table>tbody>tr{animation:rp-fx-row .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
     `<div class="row" data-rp-visual="cards">${card('Doanh thu', '1.200', '+5,2% MoM', 'up', 'text-success')}` +
     `${card('Huỷ món', '35', '+3,0% MoM', 'down', 'text-danger')}${card('Bill', '420', '(1,0)% MoM', 'up', 'text-danger')}` +
     `${card('Tỷ trọng', '40%', '+2,0 pp MoM', 'up', 'text-success')}</div>`) +
@@ -1122,6 +1208,14 @@ export const SELF_TEST = {
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
   faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
+    // (v53) a figure in a fixed dark colour on a dark panel (rp-figure-contrast)
+    `<div class="card" data-rp-visual="table" style="background:rgb(28,29,35);margin:10px"><table><tbody><tr><td>Bán</td><td style="color:#262626">12.345</td></tr></tbody></table></div>` +
+    // (v53) a target % over a target set for part of the scope only (rp-pct-sane)
+    `<div class="row" data-rp-visual="cards"><div class="card kpi-card" style="flex:1"><p class="kpi-title">Doanh thu so chỉ tiêu</p><div class="kpi-main">2.500%</div>` +
+    `<small class="kpi-percentage text-success" data-rp-pct="up">+2.400% vs chỉ tiêu</small></div></div>` +
+    // (v53) a legend laid over the end of its title (rp-title-legend-apart)
+    `<div class="card" data-rp-visual="chart" data-rp-fields="channel" style="position:relative;margin:10px;width:400px"><h6 data-rp-title style="display:inline-block;margin:0">Doanh thu theo kênh</h6>` +
+    `<div data-rp-legend style="position:absolute;top:8px;left:60px;display:flex;gap:6px"><span style="display:inline-block">Grab</span></div><div class="bars" data-rp-body>${bars(4, 'rgb(61, 126, 191)')}</div></div>` +
     `<div class="row" style="align-items:stretch"><div class="row" data-rp-visual="cards" style="flex:2;margin:0">${cardB('Group Size', '0 k', '+1,0% MoM', 'up', 'text-success')}${cardB('B', '2', '+1,0% MoM', 'up', 'text-success')}` +
     `${cardB('C', '3', '+1,0% MoM', 'up', 'text-success')}${cardB('D', '4', '+1,0% MoM', 'up', 'text-success')}</div>` +
     `<div class="row" data-rp-visual="cards" style="flex-wrap:nowrap">${Array.from({length: 9}, (_, i) => card('K' + i, String(i + 1), '+1,0% MoM', 'up', 'text-success')).join('')}</div>` +

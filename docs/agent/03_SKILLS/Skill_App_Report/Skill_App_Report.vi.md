@@ -1,5 +1,5 @@
 ---
-version: 52
+version: 56
 lang: vi
 ---
 
@@ -182,6 +182,9 @@ lang: vi
   đầu"); bấm lại hay Esc thì trang về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
   đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc] **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
   bảng, card, khung chữ giữ nguyên nội dung khi phóng to. [rp-focus-whole]
+  **Thôi phóng to thì mọi visual về đúng cỡ và chỗ cũ** (v54): một visual đã thôi phóng to mà đứng khác cỡ hay khác chỗ so với
+  trước là một lỗi riêng, ghi cả hai hộp - phép kiểm không bấm lại nút của nó (bấm lại là phóng to nó lần nữa và để trang ở trạng
+  thái phóng to cho phép kiểm sau). [rp-focus-whole: FOCUS_PROBE]
 - **Trang giữ nguyên cỡ** (v15): không bao giờ thu nhỏ cho vừa màn hình (không transform scale trên trang hay một khối của nó);
   trang cao hơn màn hình thì cuộn. Từng trang một tab hay mọi trang nối nhau là cách xem; không cách nào thu nhỏ. [rp-no-page-scale]
 - **Danh sách báo cáo của phòng ban là các dòng rộng bằng trang** (v13): mỗi card báo cáo của trang
@@ -294,8 +297,22 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   thiếu; áp cho mọi repo trong hệ): [fx-charts] mọi mark của chart đang hiện phải vào bằng hiệu ứng của template. Khung lo phần
   này qua effects.css (khung 1.53.0) cho mọi mark mà bộ report vẽ: cột mọc lên, đường tự vẽ, chấm hiện dần, donut quét vòng.
   [fx-cards] mọi thẻ số có sheen và tilt của khung, và số đếm lên khi hiện ra (`data-fx="count"` trên con số, bộ đếm của kit);
-  mọi panel có khung có sheen. Cả hai luật đứng ngoài khi người dùng giảm chuyển động hoặc tắt hiệu ứng, và trên trang không
-  nạp hiệu ứng của khung.
+  mọi panel có khung có sheen. Cả hai luật đứng ngoài khi tắt hiệu ứng (`fx-off`) và trên trang không nạp hiệu ứng của khung.
+  (v56, Dashboard 05/12) Trình duyệt kiểm báo giảm chuyển động (Edge headless báo vậy) thì cả ba luật fx đỏ, vì chúng không
+  kiểm được gì: bài kiểm trình duyệt giả lập `FX_MEDIA` (`Emulation.setEmulatedMedia`, `prefers-reduced-motion: no-preference`)
+  trước khi chạy các luật.
+- **v53, mọi repo trong hệ** - bốn lỗi gặp trên một bảng, nay là cổng kiểm chung:
+  - [rp-title-legend-apart] tiêu đề chart và chú giải không bao giờ chạm nhau, dù 1 pixel: cùng một dòng thì mục chú giải đầu
+    cách chữ cuối của tiêu đề từ 8 px trở lên (đo trên chữ, sau khi font web đã tải); sắp chạm thì chú giải xuống dòng riêng,
+    bắt đầu thẳng dưới chữ đầu của tiêu đề, và các panel cùng hàng giãn theo.
+  - [rp-pct-sane] tỉ lệ có mẫu số chỉ phủ một phần phạm vi (chỉ tiêu chỉ giao cho vài cửa hàng) ghi chữ "chưa có <mẫu số>",
+    không ra số; trên trang báo cáo, % từ 1.000 trở lên được coi là lỗi đó, trừ khi con số khai `data-rp-pct-wide` (tăng
+    trưởng trên nền rất nhỏ).
+  - [rp-figure-contrast] mọi chữ số trong bảng và thẻ số nổi rõ trên nền phía sau, ít nhất 3:1, ở cả hai theme: màu có nghĩa
+    chép từ báo cáo nguồn thì dùng biến theme của nghĩa đó (`--rp-bad`, `--rp-good`), màu không có sắc độ thì dùng màu chữ của
+    bảng - không bao giờ là mã màu cố định đứng tối trên panel tối.
+  - [fx-tables] mọi bảng báo cáo cho dòng vào bằng hiệu ứng của template (khung cho các dòng hiện dần lần lượt, khung 1.55.0);
+    trang vẽ bảng mà chưa nạp hiệu ứng của khung là đỏ, bản build đang mang khung quá cũ.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.
