@@ -1486,6 +1486,11 @@ function main() {
     try { lr = require(path.join(HERE, "session-latch.cjs")).check(payload, ROOT, POLICY); } catch { lr = null; }
     verdict(lr, "session-latch");
   }
+  // SESSION CLOSE (session-latch.cjs checkClosed, 05/12): after a kill of a named claude.exe, every call waits until its
+  // Windows Terminal window is closed (measured by its title); the close itself passes. A failure lets the call through.
+  let cr = null;
+  try { cr = require(path.join(HERE, "session-latch.cjs")).checkClosed(payload, ROOT, POLICY); } catch { cr = null; }
+  verdict(cr, "session-close");
   // READ BEFORE WRITE (02-59_read-first.cjs, policy.read_first) - LAST, so the more specific blocks above keep their message.
   // A failure of the latch itself lets the action through: a broken guard must not block blindly.
   let rfMsg = null;
