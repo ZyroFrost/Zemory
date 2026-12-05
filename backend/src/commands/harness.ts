@@ -35,7 +35,7 @@ import { applySkills, applyStandard, isStandardSource, skillDiff, stampRepo, sta
 import { applyKit, repoKit, type KitApplyResult } from "../docs/kit-apply.js";
 import { migrateToKit } from "../docs/kit-migrate.js";
 import { kitSync, managedRepos, writeOwner } from "../docs/kit-sync.js";
-import { withStoreReadCache } from "../docs/store.js";
+import { withStoreReadCache } from "../docs/store.js"; import { refitIfDrifted } from "../training/prompt-gates/05_refit.js";
 import { regionRepos } from "../docs/region-links.js";
 
 /** One line per assembled part: what was (or would be) done. */
@@ -298,7 +298,7 @@ function printSkillApply(sk: Array<{ skill: string; file: string; action: string
 
 // A sync writes repos, never the store: its store reads are cached for the length of the command (store.ts).
 export function cmdSync(args: string[] = process.argv): void {
-  withStoreReadCache(() => cmdSyncRun(args));
+  withStoreReadCache(() => cmdSyncRun(args)); const refit = args.some((a) => a === "--dry-run" || a === "--check") ? "" : refitIfDrifted(); if (refit) console.log(refit);
 }
 
 /** The flags `zemory sync` knows; `--dry-run` is the one that only measures. */
