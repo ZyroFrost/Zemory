@@ -11,7 +11,7 @@ import { currentEmbedProfile, embedQuery, type EmbedProfile } from "../../memory
 import { trainingDir } from "./01_pull.js";
 import { promptMatches } from "../../docs/harness-names.js";
 import {
-  b64, dot as sdot, gramCounts, MODEL_FILE, ruleHashOf, stackScore, TEXT_BITS, tfidf, type GateDoor, type GateMode, type GateModel, type Sparse, type Stack,
+  b64, doorKey, dot as sdot, gramCounts, MODEL_FILE, ruleHashOf, stackScore, TEXT_BITS, tfidf, type GateDoor, type GateMode, type GateModel, type Sparse, type Stack,
 } from "./gate-text.js";
 export { ruleHashOf, stackScore, type GateDoor, type GateMode, type GateModel, type Stack } from "./gate-text.js";
 import { doorsOf, regexLabels } from "./02_label.js";
@@ -570,8 +570,8 @@ export function fitGates(opts: {
       rows.push(r);
     }
   }
-  const doors = (opts.doors ?? doorsOf()).filter((d) => /^Rule_Keys_/.test(d.part));
-  if (!doors.length) throw new Error("no judgement-rule door (Rule_Keys_* with a gate.json prompt) in HS");
+  const named = new Set(rows.flatMap((r) => r.doors.map(doorKey))), doors = (opts.doors ?? doorsOf()).filter((d) => /^Rule_/.test(d.part) && named.has(doorKey(d.part)));
+  if (!doors.length) throw new Error("no labelled rule door (a Rule_* with a gate.json prompt whose number the labels name) in HS");
   const data = seededShuffle(rows, 7);
   if (data.length < 50) throw new Error(`only ${data.length} labelled message(s): too few to train`);
   const nTest = Math.floor(data.length * 0.2), rest = data.slice(nTest), nFit = Math.floor(rest.length * 0.8);
@@ -586,7 +586,7 @@ export function fitGates(opts: {
   const XV = val.map((r) => tfidf(gramCounts(r.text, bits), idf)), XT = test.map((r) => tfidf(gramCounts(r.text, bits), idf));
   opts.onProgress?.(`training: fit ${fit.length} · val ${val.length} · test ${test.length} · ${doors.length} door(s)`);
   const rx = (rs: FullLabel[], re: string): Uint8Array => Uint8Array.from(rs.map((r) => (promptMatches(re, r.text) ? 1 : 0)));
-  const ys = (rs: FullLabel[], part: string): Uint8Array => Uint8Array.from(rs.map((r) => (r.doors.includes(part) ? 1 : 0)));
+  const ys = (rs: FullLabel[], part: string): Uint8Array => Uint8Array.from(rs.map((r) => (r.doors.some((x) => doorKey(x) === doorKey(part)) ? 1 : 0)));
   const sum = (a: ArrayLike<number>): number => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s; };
   const out: GateDoor[] = doors.map((d) => {
     const yf = ys(fit, d.part), yv = ys(val, d.part), yt = ys(test, d.part);

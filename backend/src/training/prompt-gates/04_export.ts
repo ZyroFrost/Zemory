@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } 
 import { join } from "node:path";
 import { promptMatches } from "../../docs/harness-names.js";
 import { trainingDir } from "./01_pull.js";
-import { dot, f32, gramCounts, MODEL_FILE, ruleHashOf, stackScore, tfidf, type GateModel } from "./gate-text.js";
+import { doorKey, dot, f32, gramCounts, MODEL_FILE, ruleHashOf, stackScore, tfidf, type GateModel } from "./gate-text.js";
 
 export interface GateSwitch {
   version: 2;
@@ -65,11 +65,11 @@ export function loadGates(dir = trainingDir()): Runtime | null {
     if (cached?.key === key) return cached;
     const model = JSON.parse(readFileSync(mp, "utf8")) as GateModel;
     if (model.version !== 2 || model.kind !== "text-ngram") return null;
-    const on = new Set(sw.doors);
+    const on = new Set(sw.doors.map(doorKey));
     const doors = new Map<string, RuntimeDoor>();
     for (const d of model.doors) {
-      if (!on.has(d.part) || d.mode === "regex" || !d.w || typeof d.b !== "number") continue;
-      doors.set(d.part, { mode: d.mode, threshold: d.threshold, stack: d.stack, ruleHash: d.ruleHash, w: f32(d.w), b: d.b });
+      if (!on.has(doorKey(d.part)) || d.mode === "regex" || !d.w || typeof d.b !== "number") continue;
+      doors.set(doorKey(d.part), { mode: d.mode, threshold: d.threshold, stack: d.stack, ruleHash: d.ruleHash, w: f32(d.w), b: d.b });
     }
     if (!doors.size) return null;
     cached = { idf: f32(model.idf), bits: model.bits, doors, key };
@@ -104,13 +104,13 @@ export function modelVerdicts(prompt: string, doors: DoorAsk[], dir?: string): M
     const rt = loadGates(dir);
     if (!rt || !prompt.trim()) return out;
     const asks = doors.filter((d) => {
-      const door = d.part ? rt.doors.get(d.part) : undefined;
+      const door = d.part ? rt.doors.get(doorKey(d.part)) : undefined;
       return door !== undefined && door.ruleHash === ruleHashSeen(d.dir, d.part!, d.re);
     });
     if (!asks.length) return out;
     const x = tfidf(gramCounts(prompt, rt.bits), rt.idf);
     for (const d of asks) {
-      const door = rt.doors.get(d.part!)!;
+      const door = rt.doors.get(doorKey(d.part!))!;
       const s = dot(door.w, x) + door.b;
       const score = door.mode === "stack" && door.stack ? stackScore(door.stack, s, promptMatches(d.re, prompt) ? 1 : 0) : s;
       out.set(d.part!, score >= door.threshold);
