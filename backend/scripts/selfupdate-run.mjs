@@ -17,6 +17,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { homedir } from "node:os";
 import { nodeProblem, pullLatest, stopOthersUnderDist, writeLast } from "./update-steps.mjs";
 
 const argv = process.argv.slice(2);
@@ -128,6 +129,9 @@ const version = () => { try { return JSON.parse(readFileSync(join(ROOT, "package
   failed = npm(["run", "build"]);
   if (failed) bail(6, "npm run build", failed);
   if (LINK) npm(["link"]); // the global `zemory` command; a failed link leaves the build good, so it is only logged
+  // hooks a new version adds (4.24.24: the hidden mail waiter, Rule_Gate_102 v7) reach a machine that already has zemory's
+  // hooks; a machine whose hooks were turned off stays off. A failure is only logged, like the link.
+  try { if (/zemory hook stop/.test(readFileSync(join(homedir(), ".claude", "settings.json"), "utf8"))) step("hook install", process.execPath, [join(ROOT, "dist", "cli.js"), "hook", "install", "--host", "claude"]); } catch { /* no Claude Code here */ }
 
   relaunch();
   writeLast(ROOT, { ok: true, from: before, to: version(), note: pulled.note });
