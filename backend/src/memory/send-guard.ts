@@ -832,9 +832,8 @@ export function judgeSendPurpose(
   );
 }
 
-// Rule_Gate_83 step 7: work goes down, not up. zemory is the top manager (it holds HS and the sync); a repo changes a part
-// of HS, its constitution, and runs its syncs itself — it never hands that to the zemory session. Keyword-exact, so a report
-// of a fault in zemory's code still reaches it.
+// Rule_Gate_83 step 7 (05/12, the person: HS work is done by whichever session is free, zemory included): a message asking
+// for an HS change or a sync is never blocked; the receiving zemory session gets a note (capture-hook) that it may take it.
 const HS_HOLDER = /^zemory$/i;
 // A part named by its path counts too (03/12: `sửa cổng rows-painted … _Store/03_SKILLS/.../scripts/sneat_glass_check.mjs`
 // passed - the script of a skill is HS, not zemory's code, and the zemory session took the work)
@@ -851,28 +850,6 @@ export function asksUpwardWork(text: string): "change" | "sync" | null {
 
 /** Is `repo` (a repo key or folder name) the repo that holds HS? */
 export const isHsHolder = (repo: string): boolean => HS_HOLDER.test(repo);
-
-/** null = let through; otherwise the reason to block. Only a message to the session of the repo holding HS is judged. */
-export function judgeSendUpward(input: { to?: unknown; message?: unknown }, peers: PeerSession[] = listPeers()): string | null {
-  const to = typeof input.to === "string" ? input.to.trim() : "";
-  const text = typeof input.message === "string" ? input.message : "";
-  if (!to || /^uds:/i.test(to) || !text.trim()) return null;
-  const name = to.replace(/\s*\[[0-9a-f]+\]$/i, "");
-  const target = peers.find((p) => p.name === name || p.title === name);
-  if (!target || !HS_HOLDER.test(target.repo)) return null;
-  const asks = asksUpwardWork(text);
-  if (!asks) return null;
-  const asksChange = asks === "change";
-  return (
-    `BLOCKED (send guard, Rule_Gate_83_HarnessFromStore step 7): this message asks the zemory session to ` +
-    `${asksChange ? "change a part of HS" : "run a sync"} for this repo. Work goes down, not up: zemory is the top manager, ` +
-    `and a repo changes HS, its constitution and runs its syncs itself.\n` +
-    `Do step 3a here: ask the requester with the change written out; approved ⇒ edit the part on HS (version +1), ` +
-    `\`zemory impact <part>\`, \`zemory sync\` here and in every repo the impact lists, commit the part with the rebuilt sets. ` +
-    `A fault in zemory's own code (backend/src: a check that judges wrong, a command that breaks) may still be sent — name the ` +
-    `file, not a part. A script inside a skill, a law's gate or a slot lives in HS: this repo fixes it.`
-  );
-}
 
 /** null = let through; otherwise the reason to block. */
 export function judgeSendTarget(to: unknown, peers: PeerSession[] = listPeers()): string | null {

@@ -96,8 +96,8 @@ export async function cmdHook(args: string[]): Promise<void> {
     } catch {
       // unreadable payload => nothing to judge, let it through (the host decides; this latch only narrows)
     }
-    const { judgeSendPurpose, judgeSendTarget, judgeSendUpward } = await import("../memory/send-guard.js");
-    const why = judgeSendTarget(payload.tool_input?.to) ?? judgeSendUpward(payload.tool_input ?? {}) ??
+    const { judgeSendPurpose, judgeSendTarget } = await import("../memory/send-guard.js");
+    const why = judgeSendTarget(payload.tool_input?.to) ??
       judgeSendPurpose(payload.tool_input ?? {}, typeof payload.transcript_path === "string" ? payload.transcript_path : "");
     if (why) {
       // Both channels: without Git the host drops the exit code, the JSON decision still blocks (plan/28 §0m).
