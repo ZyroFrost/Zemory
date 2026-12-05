@@ -215,7 +215,7 @@ function main() {
       }
     }
     // OUTSIDE THE PROJECT 1 through the file tools - fingerprint = the path.
-    if (p && isOutside(p, false)) { layoutDeny(p); denyOutside("writing \`" + p + "\` - that is OUTSIDE the project", p); }
+    if (p && isOutside(p, false)) { layoutDeny(p); denyOutside("writing \`" + p + "\` - that is OUTSIDE the project", p, p); }
     // OVERWRITING = losing the old content, as good as a delete. \`Write\` replaces the WHOLE file; \`Edit\`
     // does not (it edits a region), so ONLY \`Write\` is asked about.
     //

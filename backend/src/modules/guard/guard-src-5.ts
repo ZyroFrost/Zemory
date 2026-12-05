@@ -142,7 +142,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
   // token (strict) is judged as written
   const outsideHit = (tok, how, strict) => {
     const t = strict ? tok : inFolder(tok, CUR_BASE, EXPAND);
-    if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " \`" + String(tok) + "\` - that is OUTSIDE the project", bare); }
+    if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " \`" + String(tok) + "\` - that is OUTSIDE the project", bare, t); }
   };
   for (const seg of splitSegments(bare)) {
     CUR_BASE = FOLDERS.get(seg) || process.cwd();

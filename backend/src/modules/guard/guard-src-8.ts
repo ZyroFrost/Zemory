@@ -37,7 +37,7 @@ function outsideByTool(bare, folders, expand) {
       const sub = (args[i] || "").toLowerCase();
       const target = dir ? inFolder(dir, base, expand) : here;
       if (sub && !gitReads(sub, args.slice(i + 1)) && target && isOutside(target, false)) {
-        denyOutside("\`git " + sub + "\` run in \`" + (dir || base) + "\` - that repo is OUTSIDE the project", bare);
+        denyOutside("\`git " + sub + "\` run in \`" + (dir || base) + "\` - that repo is OUTSIDE the project", bare, target);
       }
     }
     if (/^(npm|pnpm|yarn|pip|pip3|uv|poetry|bun|composer|dotnet|cargo)$/.test(word)) {

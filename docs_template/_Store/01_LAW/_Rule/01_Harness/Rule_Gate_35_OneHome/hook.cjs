@@ -112,8 +112,11 @@ function check(payload, root, policy) {
     const own = ownRule(root);
     const text = own && own.text ? own.text : ruleText(root, sql.rules_file || "", sql.rule || "02-25");
     const from = own && own.text ? own.rel : sql.rules_file;
-    return "BLOCKED (guard layer 1): rule " + (sql.rule || "02-25") + " - new SQL written inline in " + rel + ":\n" +
-      lines.join("\n") + (text ? "\n\nThe rule (" + from + "):\n" + text : "");
+    // 05/12 (the person): a question, not a wall - name the query, or ask the user in one line and go on with the one-use flag
+    return { flag: "one_home", subject: rel + "\n" + fresh.map(norm).join("\n"), msg: "BLOCKED (guard layer 1): rule " +
+      (sql.rule || "02-25") + " - new SQL written inline in " + rel + ":\n" + lines.join("\n") +
+      "\nName it in the store and call it by name; to keep it inline, ask the user in one line (what and why)." +
+      (text ? "\n\nThe rule (" + from + "):\n" + text : "") };
   } catch {
     return null;
   }

@@ -2,7 +2,7 @@
 id: Rule_35
 aka: 02-35
 name: one-home
-version: 14
+version: 15
 kind: judgment
 code: 01_Harness
 ---
@@ -29,7 +29,8 @@ calculation. Everything else points to it.
 6. Screens: one function, one screen (or report page) plus filters. A filter only chooses rows, never changes the calculation;
    a new way of calculating ⇒ its own screen.
 7. Queries (SQL · DAX · M): each has a name, sits in the repo's query set (a structure slot) and is called by name, never written
-   inline. A repo with old inline queries only lowers their count.
+   inline. A repo with old inline queries only lowers their count. Keeping one inline asks the person first: on their word,
+   the one-use flag `.allow-one-home` lets that one write through.
 8. No register or manifest that repeats what folder names already say: the folder is the one source.
 9. A task with several possible ways keeps ONE way that works everywhere; the others are removed fully — code, words in both
    dictionaries, tests, and data they wrote outside. A way that runs on its own and asks nobody to choose is not a second way.
@@ -43,7 +44,8 @@ calculation. Everything else points to it.
 ## Check
 - A hook blocks a new inline SQL query when the repo declares a query set - a literal in `.prepare()`, a literal that reads as
   SQL in `.exec()` · `.all()` · `.get()` · `.run()` · `.query()` · `.execute()` · `.raw()`, or such a literal kept in a variable
-  that one of them is given; the other points are judgment.
+  that one of them is given; the person's word clears it with the one-use flag `.allow-one-home`. The other points are
+  judgment.
 
 ## Links · Liên kết
 - Related · Liên quan: `Cons_Gate_12_SourceOfTruth` — where the repo names its business terms · nơi repo định nghĩa tên nghiệp vụ

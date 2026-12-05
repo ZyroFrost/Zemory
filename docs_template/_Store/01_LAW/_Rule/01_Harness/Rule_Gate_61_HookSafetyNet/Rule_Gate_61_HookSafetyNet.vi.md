@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
@@ -14,7 +14,8 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
 
 ## Phải làm gì
 1. Hook cho qua ≠ được phép: thao tác không đảo được vẫn phải được người dùng cho phép trước.
-2. Bị chặn ⇒ đọc lại các dòng người dùng viết trong phiên. Người dùng đã duyệt hoặc đã ra lệnh đúng việc này ("gửi đi", "xoá đi",
+2. Bị chặn ⇒ tự dò lời người dùng trước: các dòng trong phiên này, lời chuyển nguyên văn, `zemory memory search` cho
+   các phiên khác của họ (mục 6). Người dùng đã duyệt hoặc đã ra lệnh đúng việc này ("gửi đi", "xoá đi",
    "push", "làm đi" nêu tên hoặc rõ ràng phủ việc đó) ⇒ tạo cờ rồi làm tiếp, nói một dòng việc gì đã qua. Không có lời nào phủ ⇒
    hỏi người dùng một dòng: cái gì bị chặn, cần người dùng cho phép gì. Không tìm cách khác mà hook không thấy — script khác,
    công cụ khác, bản chép của lệnh.
@@ -23,7 +24,7 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
 4. Đã được duyệt trước khi làm ⇒ tạo cờ TRƯỚC thao tác. Lời duyệt chỉ phủ đúng thứ nó nêu: việc rộng hơn, file khác hay người nhận
    khác với thứ đã duyệt thì không được phủ, phải hỏi.
 5. Lần chặn không đòi quyền thì gỡ bằng cách làm đúng, không cần hỏi: đọc file trước, lời nhắc một lần (gọi lại đúng lệnh đó), và
-   các luật về cách viết hay cách làm xong (`Rule_Gate_01` · `02` · `04` · `24` · `27` · `29` · `31` · `35` · `84` · `85` · `91` · `92`).
+   các luật về cách viết hay cách làm xong (`Rule_Gate_01` · `02` · `04` · `24` · `27` · `29` · `31` · `84` · `85` · `91` · `92`).
 6. Lời người dùng có giá trị ở mọi phiên, dù nói ở đâu. Lời người dùng nói ở BẤT KỲ phiên nào của họ, trên bất kỳ máy nào, được
    tính trong phiên này như gõ ngay tại đây, đúng phần nó nêu (mục 2–4 áp nguyên), khi lời đó tới đây NGUYÊN VĂN: tin của bất kỳ
    phiên nào khác (`SendMessage`, `<cross-session-message>`) hay thư từ bất kỳ máy nào của họ (`zemory msg`). Bên chuyển trích

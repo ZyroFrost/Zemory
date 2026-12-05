@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_35_OneHome — One thing, one home
@@ -24,7 +24,8 @@ tên cho một cách tính. Mọi chỗ khác trỏ về đó.
 6. Màn hình: một chức năng một màn (hoặc trang báo cáo) cộng bộ lọc. Bộ lọc chỉ chọn dòng, không đổi cách tính; cách tính mới ⇒
    màn riêng.
 7. Truy vấn (SQL · DAX · M): mỗi câu có tên, nằm trong bộ câu truy vấn của repo (một slot cấu trúc), gọi theo tên, không viết tại
-   chỗ. Repo có câu viết tại chỗ từ trước thì chỉ được giảm số đó.
+   chỗ. Repo có câu viết tại chỗ từ trước thì chỉ được giảm số đó. Muốn giữ một câu viết tại chỗ thì hỏi người dùng trước: được
+   đồng ý thì cờ dùng một lần `.allow-one-home` cho đúng lần ghi đó qua.
 8. Không dựng sổ hay manifest lặp lại điều tên thư mục đã nói: thư mục là nguồn duy nhất.
 9. Một việc có nhiều cách làm thì giữ MỘT cách chạy được ở mọi hoàn cảnh; các cách còn lại gỡ hẳn — mã, chữ ở cả hai từ điển, test,
    và dữ liệu chúng đã ghi ra ngoài. Cơ chế tự chạy và không bắt ai chọn không tính là cách thứ hai.
@@ -38,4 +39,4 @@ tên cho một cách tính. Mọi chỗ khác trỏ về đó.
 ## Máy kiểm
 - Hook chặn câu SQL mới viết tại chỗ khi repo khai bộ câu truy vấn - chuỗi trong `.prepare()`, chuỗi đọc ra là SQL trong `.exec()` ·
   `.all()` · `.get()` · `.run()` · `.query()` · `.execute()` · `.raw()`, hay chuỗi như vậy cất vào biến rồi đưa cho một trong các
-  hàm đó; các ý khác là phán đoán.
+  hàm đó; lời người dùng gỡ chặn bằng cờ dùng một lần `.allow-one-home`. Các ý khác là phán đoán.
