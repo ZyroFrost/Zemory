@@ -107,6 +107,9 @@ export function dot(w: ArrayLike<number>, x: Sparse): number {
 }
 
 /** sha1 (12 hex) of a door's rule body (frontmatter removed) and its regex: the text its labels were judged against. */
+/** A door by its rule number, so a law renamed from Keys to Gate (05/12) keeps its labels and its trained weights. */
+export const doorKey = (part: string): string => part.replace(/^Rule_(?:Gate|Keys|Core)_(\d+)_.*$/, "Rule_$1");
+
 export function ruleHashOf(dirOfPart: string | undefined, part: string, re: string): string {
   const f = dirOfPart ? join(dirOfPart, `${part}.md`) : "";
   const body = f && existsSync(f) ? readFileSync(f, "utf8").replace(/^---[\s\S]*?\n---\r?\n/, "") : "";
