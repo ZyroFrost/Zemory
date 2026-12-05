@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 55
+version: 56
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs]
@@ -333,8 +333,10 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   names every board that lacks one; every repo of the family): [fx-charts] every chart mark shown enters with the template
   effect - the frame's effects.css (shell 1.53.0) gives it to every mark the report kit draws (bars grow, a line draws itself,
   dots fade in, a donut sweeps); [fx-cards] every figure card has the frame's sheen and tilt and a figure that counts up when it
-  shows (`data-fx="count"` on the number, the kit's count-up), every boxed panel its sheen. Both stand aside with reduced motion
-  or the effects turned off, and on a page the frame's effects are not loaded on.
+  shows (`data-fx="count"` on the number, the kit's count-up), every boxed panel its sheen. Both stand aside with the effects
+  turned off (`fx-off`) and on a page the frame's effects are not loaded on. (v56, Dashboard 05/12) A test browser that reports
+  reduced motion (Edge headless does) turns all three fx rules red, since they would judge nothing: the browser test emulates
+  `FX_MEDIA` (`Emulation.setEmulatedMedia`, `prefers-reduced-motion: no-preference`) before it runs the rules.
 - **v53, every repo of the family** - four faults found on one board, now gates for all:
   - [rp-title-legend-apart] a chart's title and its legend never touch, not by one pixel: on one line the first chip stands
     8 px or more after the title's last letter (measured on the letters, after the web font has loaded); when they would meet
