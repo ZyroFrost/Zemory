@@ -1,11 +1,11 @@
 ---
 id: Rule_96
 name: reply-language
-version: 2
+version: 3
 kind: judgment
 code: 02_Work
-checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage @v2 #28c0a5a48ace
+checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage, Rule_Gate_100_NoDeferral, Rule_Gate_01_DoneMeansRun]
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_96_ReplyLanguage @v3 #844a47e80a76
 ---
 # Rule_Keys_96_ReplyLanguage — Reply in the person's language, the whole turn
 

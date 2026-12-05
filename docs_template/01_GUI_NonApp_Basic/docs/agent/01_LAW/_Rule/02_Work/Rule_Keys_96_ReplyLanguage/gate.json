@@ -1,4 +1,6 @@
 {
+  "gate": "hook:stop-evidence",
+  "partial": true,
   "prompt": {
     "kind": "Rule_96",
     "re": "(?:\\b(tieng anh|tiếng anh|english|noi tieng viet|nói tiếng việt|tra loi tieng viet)\\b)",
