@@ -10,6 +10,7 @@
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
 import { replyHandback, replyUnverified } from "./reply-claims.js"; // Rule_Gate_11 and 95 at the end of a turn (05/12)
+import { replyToQuiet } from "./reply-quiet.js"; // Rule_Gate_102 v6: no reply to a watch notice without news (05/12)
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|ps1|psm1|sh|sql|cs|go|rs|java|kt|rb|php|vue|svelte)$/i;
 const CHECK = /\b(npm\s+(run\s+)?(test|check|lint|build|typecheck)|pnpm\s+(test|check|lint)|yarn\s+(test|check|lint)|node\s+--test|npx\s+(tsc|eslint|vitest|jest|mocha|playwright)|tsc\b|eslint\b|pytest|python\d?\s+-m\s+(pytest|unittest)|py\s+-m\s+(pytest|unittest)|dotnet\s+test|go\s+test|cargo\s+test|zemory\s+(gates|conform|validate|doctor))/i;
@@ -254,7 +255,7 @@ export function readTurn(path: string, chunk = 256 * 1024): string {
 export function stopDecision(
   payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown },
   ownGates: string[] = [],
-  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean } = { evidence: true },
+  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; quiet?: boolean } = { evidence: true },
 ): string {
   if (payload.stop_hook_active === true) return "";
   const p = typeof payload.transcript_path === "string" ? payload.transcript_path : "";
@@ -271,6 +272,7 @@ export function stopDecision(
       checks.lang ? replyLanguage(reply, personWords(p, typedThisTurn(text))) : null,
       checks.verify ? replyUnverified(reply, callsThisTurn(text).length) : null,
       checks.handback ? replyHandback(reply) : null,
+      checks.quiet ? replyToQuiet(text) : null,
     ].filter((x): x is string => Boolean(x));
     return why.length ? JSON.stringify({ decision: "block", reason: why.join("\n\n") }) : "";
   } catch {

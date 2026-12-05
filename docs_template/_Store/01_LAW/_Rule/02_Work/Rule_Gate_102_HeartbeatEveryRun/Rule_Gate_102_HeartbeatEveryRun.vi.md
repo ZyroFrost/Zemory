@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -29,7 +29,8 @@ người dùng).
    `DONE` (`--beats` in thêm từng nhịp, khi người dùng muốn theo sát), còn file nhịp đứng im nghĩa là chính việc chạy đã chết.
    Theo dõi hết hạn thì mở lại với `--new`, và agent không viết gì lên chat cho việc đó: hết hạn hay nhịp không có tin mới thì
    không trả lời. Tiến triển là CPU đổi so với
-   nhịp trước, tăng hay giảm (một bước xong làm tổng giảm), hoặc có dòng log mới.
+   nhịp trước, tăng hay giảm (một bước xong làm tổng giảm), hoặc có dòng log mới. Theo dõi im lặng không phải là hỏng: muốn xem
+   tiến độ thì đọc file `.beat` một lần; không bao giờ dựng theo dõi đọc thẳng file `.beat` hay lọc lại `HEARTBEAT` (v6).
 4. Có `STALL ALARM` hay việc chạy đã chết ⇒ báo người dùng ngay, dừng việc chạy, tìm nguyên nhân, sửa, chạy lại. Không bao giờ đợi
    người dùng phát hiện.
 5. Bản thân lệnh cũng phải có hạn giờ cho mọi lần chờ bên ngoài (giao thức trình duyệt, HTTP, SSH, cơ sở dữ liệu) và tự thoát,
@@ -49,8 +50,11 @@ người dùng).
   `--watch` ghi) nhận một lời nhắc, hiện một lần (gọi lại thì qua). Không bao giờ khoá: lệnh Monitor mở theo dõi luôn được qua
   (bản 1 chặn mọi lời gọi tới khi có theo dõi, chặn cả lệnh mở theo dõi, nên khoá cứng phiên). `hook_test.cjs` chạy lại luồng
   đó và báo đỏ khi có khoá.
-- Trên Monitor (khi danh sách công cụ của guard có nó): theo dõi dài hơn năm phút mà không chạy bộ bọc cũng không in `HEARTBEAT`
-  bị chặn.
+- Trên Monitor (khi danh sách công cụ của guard có nó): theo dõi dài hơn năm phút mà không chạy bộ bọc bị chặn; theo dõi đọc thẳng
+  file `.beat`, hay theo dõi của bộ bọc lọc lại `HEARTBEAT` mà không có `--beats`, cũng bị chặn (v6, một repo phòng ban 05/12:
+  lệnh tail như vậy đưa một nhịp lên chat mỗi mười phút suốt mấy giờ).
+- Hook Stop (v6): lượt chỉ do một thông báo theo dõi không có tin mới đánh thức (một nhịp, hay theo dõi hết hạn) mà lời trả lời
+  có chữ trên chat thì bị chặn một lần kèm Do 3; lượt dùng lúc thức dậy để làm việc khác thì qua.
 - Không có cờ nào mở. Các ca trong `gate.json` chạy lại từng trường hợp cả hai chiều.
 
 ## Liên kết
