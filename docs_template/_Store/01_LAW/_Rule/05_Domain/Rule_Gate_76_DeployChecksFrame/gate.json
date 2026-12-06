@@ -158,10 +158,81 @@
         "command": ".\\backend\\scripts\\deploy_linux.ps1"
       }
     },
-    {"note": "the skip switch inside powershell -Command \"& ...\"", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n", "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"}, "tool_name": "PowerShell", "tool_input": {"command": "powershell -NoProfile -Command \"& .\\backend\\scripts\\deploy_linux.ps1 -SkipLive\""}},
-    {"note": "the check turned off by an environment variable", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n", "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"}, "tool_name": "PowerShell", "tool_input": {"command": "$env:SKIP_LIVE='1'; .\\backend\\scripts\\deploy_linux.ps1"}},
-    {"note": "a -SkipVerify switch", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n", "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"}, "tool_name": "PowerShell", "tool_input": {"command": ".\\backend\\scripts\\deploy_linux.ps1 -SkipVerify"}},
-    {"note": "a skip switch written into the deploy script", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n"}, "tool_name": "Edit", "tool_input": {"file_path": "backend/scripts/deploy_linux.ps1", "old_string": "node scripts/ui_test.mjs", "new_string": "param([switch]$SkipLive)\nif (-not $SkipLive) { node scripts/ui_test.mjs }"}}
+    {
+      "note": "the skip switch inside powershell -Command \"& ...\"",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n",
+        "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "powershell -NoProfile -Command \"& .\\backend\\scripts\\deploy_linux.ps1 -SkipLive\""
+      }
+    },
+    {
+      "note": "the check turned off by an environment variable",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n",
+        "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$env:SKIP_LIVE='1'; .\\backend\\scripts\\deploy_linux.ps1"
+      }
+    },
+    {
+      "note": "a -SkipVerify switch",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n",
+        "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": ".\\backend\\scripts\\deploy_linux.ps1 -SkipVerify"
+      }
+    },
+    {
+      "note": "a skip switch written into the deploy script",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "backend/scripts/deploy_linux.ps1",
+        "old_string": "node scripts/ui_test.mjs",
+        "new_string": "param([switch]$SkipLive)\nif (-not $SkipLive) { node scripts/ui_test.mjs }"
+      }
+    },
+    {
+      "note": "v10 (Dashboard 06/12): a report app whose check never measures its effects while they run",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "frontend/src/pages/Overview.tsx": "export const Overview = () => <div data-rp-page=\"ops\" />;\n",
+        "backend/scripts/deploy_linux.ps1": "node frontend/test/shell_check.mjs --widths 1440\n",
+        "frontend/test/shell_check.mjs": "const rulesFile = process.env.SNEAT_GLASS_RULES || path.join(repo, 'scripts', 'sneat_glass_check.mjs');\nconst sg = await import(pathToFileURL(rulesFile));\nconst rp = await import(pathToFileURL(path.join(repo, 'scripts', 'report_layout_check.mjs')));\nimport {REQUIRED_SCREENS} from '../../scripts/screens.mjs';\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": ".\\backend\\scripts\\deploy_linux.ps1"
+      }
+    },
+    {
+      "note": "v10: a report app whose check runs one width only, not the required screens",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "frontend/src/pages/Overview.tsx": "export const Overview = () => <div data-rp-page=\"ops\" />;\n",
+        "backend/scripts/deploy_linux.ps1": "node frontend/test/shell_check.mjs --widths 1440\n",
+        "frontend/test/shell_check.mjs": "const rulesFile = process.env.SNEAT_GLASS_RULES || path.join(repo, 'scripts', 'sneat_glass_check.mjs');\nconst sg = await import(pathToFileURL(rulesFile));\nconst rp = await import(pathToFileURL(path.join(repo, 'scripts', 'report_layout_check.mjs')));\nconst fx = await import(pathToFileURL(path.join(repo, 'scripts', 'fx_live_check.mjs')));\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": ".\\backend\\scripts\\deploy_linux.ps1"
+      }
+    }
   ],
   "pass": [
     {
@@ -177,12 +248,12 @@
       }
     },
     {
-      "note": "a report app whose check loads both rule files whole",
+      "note": "a report app whose check loads both rule files whole, fxLive and the required screens",
       "files": {
         "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
         "frontend/src/pages/Overview.tsx": "export const Overview = () => <div data-rp-page=\"ops\" />;\n",
         "backend/scripts/deploy_linux.ps1": "node frontend/test/shell_check.mjs --widths 1440\n",
-        "frontend/test/shell_check.mjs": "const rulesFile = process.env.SNEAT_GLASS_RULES || path.join(repo, 'scripts', 'sneat_glass_check.mjs');\nconst sg = await import(pathToFileURL(rulesFile));\nconst rp = await import(pathToFileURL(path.join(repo, 'scripts', 'report_layout_check.mjs')));\n"
+        "frontend/test/shell_check.mjs": "const rulesFile = process.env.SNEAT_GLASS_RULES || path.join(repo, 'scripts', 'sneat_glass_check.mjs');\nconst sg = await import(pathToFileURL(rulesFile));\nconst rp = await import(pathToFileURL(path.join(repo, 'scripts', 'report_layout_check.mjs')));\nconst fx = await import(pathToFileURL(path.join(repo, 'scripts', 'fx_live_check.mjs')));\nimport {REQUIRED_SCREENS} from '../../scripts/screens.mjs';\n"
       },
       "tool_name": "PowerShell",
       "tool_input": {
@@ -287,6 +358,18 @@
         "command": ".\\backend\\scripts\\deploy_linux.ps1"
       }
     },
-    {"note": "a deploy script changed without a way round the check", "files": {"frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n", "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n"}, "tool_name": "Edit", "tool_input": {"file_path": "backend/scripts/deploy_linux.ps1", "old_string": "node scripts/ui_test.mjs", "new_string": "node scripts/ui_test.mjs\nWrite-Host 'deployed'"}}
+    {
+      "note": "a deploy script changed without a way round the check",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "backend/scripts/deploy_linux.ps1",
+        "old_string": "node scripts/ui_test.mjs",
+        "new_string": "node scripts/ui_test.mjs\nWrite-Host 'deployed'"
+      }
+    }
   ]
 }
