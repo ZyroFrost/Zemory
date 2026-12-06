@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 
@@ -75,6 +75,9 @@ lang: vi
    thì ghi `latest`; bản sửa một lỗi nặng của khung (lỗi làm hỏng trang) thì nâng `floor` lên số
    đó, ghi lý do vào `why` — hỏi người giao việc trước, vì mọi app thấp hơn sẽ bị chặn ở lần deploy tới. Rồi ráp store và sync để các app mang
    file mới.
+   (v8, người giao việc 6/12: "HS là việc của m mà m dám giao con zemory") phiên của repo quản hệ tự làm việc này ngay sau khi
+   phát: sửa `shell_floor.json` trên HS và chạy các bước 3a của `Rule_Gate_83_HarnessFromStore` (impact, sync, commit đúng các
+   đường của mình). Không bao giờ nhờ phiên zemory ghi số.
 
 ## 5. Lỗi một app báo
 

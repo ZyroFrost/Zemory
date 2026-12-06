@@ -1,11 +1,11 @@
 ---
 id: Skill_App_Shell
 name: app-shell
-version: 7
+version: 8
 type: process
 checked: [Skill_App_SneatGlass, Skill_App_Base, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Rule_Gate_76_DeployChecksFrame, Frontend_173_Shell]
 description: Build, change and publish the frame every app of a system wears - the one copy of the top bar, menu, page bar, filters, tables, dialogs and toasts kept in the system-manager repo (frontend/shell/) and published as numbered builds the apps pin. Use in a system-manager repo when the frame is changed, a part moves between the frame and an app, an app reports a fault of the frame, or a build of the frame is published. Vietnamese triggers - "khung chung", "khung chuẩn", "gói khung", "phát khung", "bản khung", "sửa khung".
-from: _Store/03_SKILLS/Skill_App_Shell @v7 #ce894886c80f
+from: _Store/03_SKILLS/Skill_App_Shell @v8 #6c5597c63b4f
 ---
 
 # app-shell — the system's one frame, kept and published by the system manager
@@ -85,6 +85,9 @@ from: _Store/03_SKILLS/Skill_App_Shell @v7 #ce894886c80f
    blocked below). Publishing writes `latest`; a build that fixes a grave fault of the frame (one that breaks a page)
    raises `floor` to it, with the reason in `why` - asked of the person who gave the task first, since every app below it is stopped at its
    next deploy. Then the store is assembled and synced, so the apps carry the new file.
+   (v8, the requester 6/12: "HS là việc của m mà m dám giao con zemory") the system manager's session does this itself, right
+   after the publish: edits `shell_floor.json` on HS and runs the steps of `Rule_Gate_83_HarnessFromStore` 3a (impact, sync,
+   commit of its own paths). It never asks the zemory session to write the number.
 
 ## 5. A fault an app reports
 
