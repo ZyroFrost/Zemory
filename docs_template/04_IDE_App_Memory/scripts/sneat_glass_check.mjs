@@ -1509,6 +1509,9 @@ export const RULES = [
       const skip = '[data-empty], .empty-state, [data-loading], .dropdown-menu, .slicer-menu, .filter-pop, select, option, button, .btn, .visually-hidden, [role=tooltip], label, .form-text, .set-hint';
       for (const e of roots.flatMap(r => [...r.querySelectorAll('p, span, div, td, li, small, h5, h6')])) {
         if (e.children.length || !shown(e) || e.closest(skip)) continue;
+        // (v121) a cell of a row that holds other cells is a value of that row ("chưa có chỉ tiêu" on a day with no target, the
+        // words app-report rp-pct-sane asks for), not a state of the page; a row of one cell (an empty table's line) is still one
+        { const row = e.closest('td, th') && e.closest('tr'); if (row && row.children.length > 1) continue; }
         const text = (e.textContent || '').trim();
         if (text.length < 80 && lone.test(text)) return 'a lone line of text instead of the template: ' + text.slice(0, 50);
       }
