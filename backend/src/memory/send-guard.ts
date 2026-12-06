@@ -23,7 +23,7 @@
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { currentMemoryDir } from "./db.js";
+import { currentMemoryDir } from "./db.js"; import { prevOf } from "./session-chain.js";
 import { writeFileAtomic } from "../util/fs-atomic.js";
 import { launchedName, launchedRepo, pipeAddress, probeClaude, type ClaudeProbe } from "../platform/claude-probe.js";
 
@@ -562,7 +562,7 @@ function originsOf(files: string[], cache: TitleCache): Map<string, { id: string
   const ids = files.map((file) => {
     const id = basename(file, ".jsonl");
     const next = readMeta(file, cache).next;
-    if (next && next !== id) parent.set(next, { id, file });
+    if (next && next !== id) parent.set(next, { id, file }); const prev = prevOf(file, cache); if (prev && prev !== id && !parent.has(id) && files.some((f) => basename(f, ".jsonl") === prev)) parent.set(id, { id: prev, file: join(dirname(file), prev + ".jsonl") }); // a new file opening with the summary of an old one (06/12)
     return { id, file };
   });
   const out = new Map<string, { id: string; file: string }>();
