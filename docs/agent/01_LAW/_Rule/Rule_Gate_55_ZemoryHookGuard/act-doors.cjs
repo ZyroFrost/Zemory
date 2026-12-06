@@ -75,6 +75,15 @@ function lawQuote(root, msg) {
   return "";
 }
 
+// The block with its law whole: a quote a hook cut short (25 hooks cut at 30 lines, 06/12) is put back whole from the same file;
+// a block with no quote gets the law it names (lawQuote).
+function withWholeLaw(root, msg) {
+  const m = /\n\nThe (rule|skill|article) \(([^)\n]+\.md)\):\n[\s\S]*$/.exec(msg);
+  if (!m) return msg + lawQuote(root, msg);
+  const law = lawText(root, path.dirname(m[2]));
+  return law && law.text ? msg.slice(0, m.index) + "\n\nThe " + m[1] + " (" + law.rel + "):\n" + law.text : msg;
+}
+
 // Once per session per door, remembered in <flags_dir>/.seen.json like the other one-time reminders.
 function firstTime(payload, root, policy, key) {
   const sid = String((payload && (payload.session_id || payload.transcript_path)) || "");
@@ -108,4 +117,4 @@ function check(payload, root, policy) {
   return null;
 }
 
-module.exports = { check, actHit, actText, lawQuote };
+module.exports = { check, actHit, actText, lawQuote, withWholeLaw };

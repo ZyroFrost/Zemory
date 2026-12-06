@@ -23,9 +23,9 @@ const ROOT = path.resolve(HERE, ...(POLICY.hooks_dir || POLICY.flags_dir).split(
 let FLAG_NOTE = "";
 function deny(msg) {
   // every block carries the law it applies, verbatim (act-doors.cjs lawQuote); a missing file only drops the quote
-  let law = "";
-  try { law = require(path.join(HERE, "act-doors.cjs")).lawQuote(ROOT, String(msg)); } catch { law = ""; }
-  const why = String(msg).trim() + (FLAG_NOTE ? "\n(" + FLAG_NOTE + ")" : "") + law;
+  let text = String(msg).trim();
+  try { text = require(path.join(HERE, "act-doors.cjs")).withWholeLaw(ROOT, text); } catch { /* the block as it is */ }
+  const why = text + (FLAG_NOTE ? "\n(" + FLAG_NOTE + ")" : "");
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }));
   process.stderr.write(why + "\n");
   process.exit(2);

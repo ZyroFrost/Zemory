@@ -1,5 +1,6 @@
 {
   "gate": "hook:stop-evidence",
+  "hook": "hook.cjs",
   "partial": true,
   "prompt": {
     "kind": "Rule_96",
@@ -14,12 +15,222 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "trả lời tiếng việt giùm"
+    },
+    {
+      "note": "v4 (06/12): an English progress line shown to a person who writes Vietnamese blocks the next call",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "sync toàn bộ repo đi, giữ bản cũ"
+          }
+        },
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "ok"
+              }
+            ]
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "All 6 synced. Telling the Zemory session instead of writing into its tree:"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory sync",
+        "description": "Gửi tin cho Zemory"
+      }
+    },
+    {
+      "note": "v4: one Vietnamese word in front of an English line is still English",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "sync toàn bộ repo đi, giữ bản cũ"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Một zemory command writes to the other repo's DB as well, so the scope line does not cover it:"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory sync",
+        "description": "Tạo cờ"
+      }
+    },
+    {
+      "note": "v4: a command description in English",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "sync toàn bộ repo đi, giữ bản cũ"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Đồng bộ các repo công ty:"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory sync",
+        "description": "Sync the company repos in the background"
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đọc giúp file này"
+    },
+    {
+      "note": "v4: the line and the description in Vietnamese; code and paths stay as they are",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "sync toàn bộ repo đi, giữ bản cũ"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Chạy `zemory sync --all --apply` cho region D:/Workspace/Company:"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory sync",
+        "description": "Đồng bộ các repo công ty"
+      }
+    },
+    {
+      "note": "v4: an English line before the last tool result was already judged; only the text since then counts",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "sync toàn bộ repo đi, giữ bản cũ"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Running the sync for every repo now please:"
+              }
+            ]
+          }
+        },
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "ok"
+              }
+            ]
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Xong, sync tiếp region công ty:"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory sync",
+        "description": "Đồng bộ region công ty"
+      }
+    },
+    {
+      "note": "v4: a person who writes English is answered in English",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "sync every repo please"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Syncing every repo of the region now:"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory sync",
+        "description": "Sync every repo"
+      }
     }
   ]
 }

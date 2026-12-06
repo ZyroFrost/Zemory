@@ -185,6 +185,7 @@
     "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore",
     "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly",
+    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage",
     "docs/agent/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize",
     "docs/agent/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst",
