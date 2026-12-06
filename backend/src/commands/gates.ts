@@ -18,8 +18,8 @@ import { gateMisses, missLines } from "../docs/gate-misses.js";
 
 /** `zemory gates misses [--days N] [--show N] [--json]` - the reply doors replayed on the misses the person pointed out (GM, read-only). */
 function cmdGatesMisses(args: string[]): void {
-  const num = (flag: string, d: number) => { const i = args.indexOf(flag); const n = i >= 0 ? Number(args[i + 1]) : d; return Number.isFinite(n) && n > 0 ? n : d; };
-  const days = num("--days", 14), show = num("--show", 20);
+  const num = (flag: string, d: number, min: number) => { const i = args.indexOf(flag); const n = i >= 0 ? Number(args[i + 1]) : d; return Number.isFinite(n) && n >= min ? n : d; };
+  const days = num("--days", 14, 1), show = num("--show", 20, 0); // --show 0: the counts only
   const rows = gateMisses(days);
   if (args.includes("--json")) { console.log(JSON.stringify(rows, null, 2)); return; }
   for (const l of missLines(rows, days, show)) console.log(l);
