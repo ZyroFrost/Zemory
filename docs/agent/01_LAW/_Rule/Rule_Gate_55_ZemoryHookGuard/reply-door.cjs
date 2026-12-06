@@ -43,7 +43,9 @@ function replyHandback(reply) {
         "only the person can take (a sign-in, a secret) is one line with the fact:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 function replyCommitAsk(reply) {
-    const bad = prose(reply).filter((l) => COMMIT_ASK.test(l) && ASKING.test(l) && !ASK_OK.test(l));
+    // a quoted question is a mention (06/12: a report quoting its own test line in double quotes was blocked)
+    const own = (l) => l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, "");
+    const bad = prose(reply).filter((l) => { const o = own(l); return COMMIT_ASK.test(o) && ASKING.test(o) && !ASK_OK.test(l); });
     if (!bad.length)
         return null;
     return "Rule_Gate_50_Git: this reply asks whether to commit. A local commit is made without asking: commit now, then say " +
