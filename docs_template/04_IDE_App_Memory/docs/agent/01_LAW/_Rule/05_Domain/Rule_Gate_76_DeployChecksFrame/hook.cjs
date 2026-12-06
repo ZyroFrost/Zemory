@@ -40,8 +40,7 @@ function ruleText(root, file, id) {
     return "";
   }
 }
-// The citation: a hook inside a renamed rule folder (plan/28 §0o) cites the folder's full name, which is always the rule's
-// current name; a legacy folder or the file harness keeps "rule <id>".
+// The citation: a renamed rule folder (plan/28 §0o) cites its full name; a legacy folder or the file harness keeps "rule <id>".
 function citation(id) {
   const folder = path.basename(__dirname);
   return /^(Rule|Cons)_(Gate|Keys|Core)_\d+_/.test(folder) ? folder : "rule " + id;
@@ -53,8 +52,7 @@ function blocked(root, policy, id, what) {
   return "BLOCKED (guard layer 1): rule " + id + " - " + what + (text ? "\n\nThe rule (" + policy.rules_file + "):\n" + text : "");
 }
 
-// A DOOR reminder: the FIRST matching call of a session is blocked with the rule; the same call retried passes. Remembered per
-// session in <hooks>/.seen.json (git-ignored, last 50 sessions). No session id to remember by => never block (fail-open).
+// A DOOR reminder: the first matching call of a session is blocked, the retry passes; <hooks>/.seen.json; no session id => pass.
 function remindOnce(payload, root, policy, key) {
   const sid = String(payload.session_id || payload.transcript_path || "");
   if (!sid) return false;
@@ -106,7 +104,7 @@ function commitKnown(root, ref) {
 const SCRIPT = /((?:\.{0,2}[\\/])?(?:[\w.-]+[\\/])*[\w.-]+\.(?:mjs|py))\b/g;
 const NPM = /\bnpm(?:\.cmd)?\s+(?:run\s+|run-script\s+)?([\w:.-]+)/g;
 // not the check: the asset copy, the frame build, and the shared rule files themselves (their notes quote the import a check writes)
-const NOT_A_CHECK = /(^|[\\/])(assets_pull|build-shell|build_shell|sneat_glass_check|report_layout_check)\.mjs$/i;
+const NOT_A_CHECK = /(^|[\\/])(assets_pull|build-shell|build_shell|sneat_glass_check|report_layout_check|fx_live_check|screens)\.mjs$/i;
 // the family's runner (the system manager's frontend/test/live-app.mjs) loads RULES, PROBES and DIALOG_RULES from the rules file it is handed
 const RUNNER = /live-app\.mjs/;
 const LOOK_IN = ["", "scripts", "frontend/test", "backend/test", "backend/scripts", "test", "frontend/scripts"];
@@ -181,10 +179,8 @@ function checkFiles(root, script) {
   }
   return { files: out, texts };
 }
-// the names the browser check takes from one shared rules file: import {A, B} from '…/<file>.mjs', or the file's module
-// read whole (import * as x / a dynamic import) - then every name is taken
-// static: import {A, B as C} from '…/<file>' · whole module: import * as x from '…/<file>' · a dynamic import of a path that
-// names the file: const {A, B} = await import(…'<file>'…) takes the names it destructures
+// the names the check takes from one shared file: import {A, B as C} from '…/<file>' · const {A, B} = await import(…'<file>'…);
+// the module read whole (import * as x, const m = await import(…)) takes every name
 function namesFrom(texts, file) {
   const names = new Set();
   const esc = file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -239,6 +235,9 @@ function floorOf() {
 const SHARED = [
   { file: "sneat_glass_check.mjs", names: ["RULES", "PROBES", "DIALOG_RULES"], skill: "app-sneat-glass" },
   { file: "report_layout_check.mjs", names: ["RULES"], skill: "app-report", report: true },
+  // (v10, the requester 06/12 through Dashboard: every new build, every required screen, nothing missing) effects while they run
+  { file: "fx_live_check.mjs", names: ["fxLive"], skill: "app-report", report: true },
+  { file: "screens.mjs", names: ["REQUIRED_SCREENS"], skill: "app-screens", report: true },
 ];
 // What the deploy script runs that leaves the shared rules out, in one sentence; null when it loads them all.
 function loadGap(root, script) {
@@ -375,7 +374,7 @@ function check(payload, root, policy) {
     const gap = loadGap(root, script);
     if (gap) {
       return blocked(root, policy, "05-76", gap + " Make the browser check the deploy runs import those names and evaluate them on " +
-        "every page at a desktop and a phone width, both themes (skill app-shell-use §6), then deploy.");
+        "every page at every required screen of scripts/screens.mjs, fxLive on every report page at each (skill app-shell-use §6), then deploy.");
     }
     // (2) the pinned frame build against the family's floor and its newest build
     let pinned = "";

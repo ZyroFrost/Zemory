@@ -1,19 +1,21 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 9
+version: 10
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v9 #6bdb2f8abd05
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v10 #48f15d9318e3
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
 ## What
 An app that wears the family's frame (it pins a build in `frontend/config/shell.json`) ships a build only through a browser
 check that loads the shared rules of the frame: `RULES` · `PROBES` · `DIALOG_RULES` of `scripts/sneat_glass_check.mjs`, plus
-`RULES` of `scripts/report_layout_check.mjs` when the app has a report page (`data-rp-page`). No switch of the deploy leaves the
-check out. (v5, the requester 26/11: "giờ t bắt buộc deploy liền rồi mới kiểm") Every build ships first and is checked right after,
+`RULES` of `scripts/report_layout_check.mjs` when the app has a report page (`data-rp-page`). (v10, the requester 06/12: "HP và
+skill khi deploy là phải đảm bảo đúng cho mọi bản mới") Such an app's check also measures its effects while they run
+(`fxLive` of `scripts/fx_live_check.mjs`) on every report page at every required screen (`REQUIRED_SCREENS` of
+`scripts/screens.mjs`): no new build skips a screen. No switch of the deploy leaves the check out. (v5, the requester 26/11: "giờ t bắt buộc deploy liền rồi mới kiểm") Every build ships first and is checked right after,
 on the build that shipped; a red is said aloud and fixed at once. The pinned frame build is never below the family's floor; below
 the newest build is a warning, not a block.
 
@@ -29,7 +31,8 @@ the newest build is a warning, not a block.
 2. `-Revert <commit>` (v4) stays accepted: it names the commit whose break the build undoes, for the ledger; the order is the
    same as every deploy.
 3. That check imports the shared names, or hands the shared rules file to the family's runner (`live-app.mjs` of the system
-   manager), which loads all three. An app with a report page also loads the report rules.
+   manager), which loads all three. An app with a report page also loads the report rules, and runs `fxLive` on every report
+   page at each screen of `REQUIRED_SCREENS` (v10).
 4. Never add a switch that skips the check (`-SkipLive`, `-NoCheck` ...), and never run the deploy with one. The check runs
    after the install, never not at all.
 5. The pin stays at or above the floor in `shell_floor.json` beside this rule. The system manager raises the floor when a
@@ -51,7 +54,7 @@ the newest build is a warning, not a block.
 ## Check
 - The hook blocks the run of a deploy script in a repo with `frontend/config/shell.json` when: what the script runs (the `.mjs`
   and `.py` files it names, `npm run` scripts, and what those run or import, three levels down; comments do not count) does not
-  load the shared names · the app has a `data-rp-page` and the report rules are not loaded · the command carries a switch that
+  load the shared names · the app has a `data-rp-page` and the report rules, `fxLive` or `REQUIRED_SCREENS` are not loaded · the command carries a switch that
   skips a check (`-Skip…` · `-No…` incl. `-SkipVerify`, also inside `powershell -Command "& …"`) or an environment variable that
   does (`$env:SKIP_LIVE='1'`, `SKIP_LIVE=1 …`) · `-Revert` names no commit, or names one that is not a commit of the repo (v4) · the pin is below `floor`. A
   revert naming its commit is let through when the script still runs the check (it runs after). A pin below `latest` is

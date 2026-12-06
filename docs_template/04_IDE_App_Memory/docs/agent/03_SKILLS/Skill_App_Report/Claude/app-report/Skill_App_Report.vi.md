@@ -1,5 +1,5 @@
 ---
-version: 56
+version: 57
 lang: vi
 ---
 
@@ -313,6 +313,17 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
     bảng - không bao giờ là mã màu cố định đứng tối trên panel tối.
   - [fx-tables] mọi bảng báo cáo cho dòng vào bằng hiệu ứng của template (khung cho các dòng hiện dần lần lượt, khung 1.55.0);
     trang vẽ bảng mà chưa nạp hiệu ứng của khung là đỏ, bản build đang mang khung quá cũ.
+- **v57, mọi repo trong hệ (người dùng 06/12 qua Dashboard): đo hiệu ứng lúc đang chạy, ở mọi khổ bắt buộc.** Bài kiểm trình
+  duyệt gọi `fxLive` của `scripts/fx_live_check.mjs` trên mọi trang báo cáo ở từng khổ của `REQUIRED_SCREENS`
+  (`scripts/screens.mjs`), không thì deploy bị chặn (`Rule_Gate_76` v10): [fx-on-view] không panel nào bắt đầu hiệu ứng khi còn
+  ngoài màn hình, cuộn tới thì chạy · [fx-card-rise] mọi thẻ trồi lên khi vào màn hình · [fx-focus-replay] phóng to và đóng
+  đều chạy lại hiệu ứng trong 1 s (desktop) · [fx-update-replay] bấm lọc chéo thì mọi visual đổi số chạy lại trong 4 s
+  (desktop) · [fx-chart-marks] mọi cột, thanh, chấm, phần donut mang `data-rp-mark`. Code app giữ điều đó thế nào (Dashboard
+  `useFxOnView`):
+  - hiệu ứng chờ tới khi panel vào màn hình (`data-rp-fx="wait"`); nội dung mới tới lúc panel còn khuất thì cũng chờ;
+  - "số đổi" đọc từ chính MutationRecord, không quét lại cả panel (quét lại làm một trang nặng đứng: 232 bước quá 60 s);
+  - gom một lần đọc bố cục mỗi khung hình;
+  - hiệu ứng đang dừng (paused) vẫn phát `animationstart` ở thời điểm 0: chỉ tính hiệu ứng đang chạy.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.
