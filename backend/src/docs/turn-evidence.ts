@@ -10,7 +10,7 @@
 import { closeSync, existsSync, fstatSync, openSync, readSync } from "node:fs"; import { join } from "node:path";
 import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, REPLY_DOOR_AT } from "./reply-door-src.js"; // the text before a call is judged at the call (06/12)
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
-import { replyHandback, replyUnverified } from "./reply-claims.js"; // Rule_Gate_11 and 95 at the end of a turn (05/12)
+import { replyCommitAsk, replyHandback, replyUnverified } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
 import { replyToQuiet } from "./reply-quiet.js"; // Rule_Gate_102 v6: no reply to a watch notice without news (05/12)
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|ps1|psm1|sh|sql|cs|go|rs|java|kt|rb|php|vue|svelte)$/i;
@@ -256,7 +256,7 @@ export function readTurn(path: string, chunk = 256 * 1024): string {
 export function stopDecision(
   payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown },
   ownGates: string[] = [],
-  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; quiet?: boolean } = { evidence: true },
+  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; commitask?: boolean; quiet?: boolean } = { evidence: true },
 ): string {
   if (payload.stop_hook_active === true) return "";
   const p = typeof payload.transcript_path === "string" ? payload.transcript_path : "";
@@ -264,7 +264,7 @@ export function stopDecision(
   try {
     const text = readTurn(p);
     const root = typeof payload.cwd === "string" ? payload.cwd : "";
-    const reply = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback ? replyThisTurn(text) : "", last = root && existsSync(join(root, REPLY_DOOR_AT)) ? finalReply(text) : reply;
+    const reply = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback || checks.commitask ? replyThisTurn(text) : "", last = root && existsSync(join(root, REPLY_DOOR_AT)) ? finalReply(text) : reply;
     const why = [
       checks.evidence ? turnEvidence(text, ownGates, root) : null,
       checks.vocab ? replyVocab(last) : null,
@@ -273,6 +273,7 @@ export function stopDecision(
       checks.lang ? replyLanguage(last, personWords(p, typedThisTurn(text))) : null,
       checks.verify ? replyUnverified(reply, callsThisTurn(text).length) : null,
       checks.handback ? replyHandback(last) : null,
+      checks.commitask ? replyCommitAsk(last) : null,
       checks.quiet ? replyToQuiet(text) : null,
     ].filter((x): x is string => Boolean(x));
     // each block quotes the law it applies, verbatim, once per law (the requester 06/12)

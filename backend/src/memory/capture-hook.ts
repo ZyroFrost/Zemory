@@ -931,10 +931,10 @@ export function endOfTurnVerdict(payload: any): string {
     // rule 100: given work is never moved to a later time on the agent's own - every repo whose set carries it
     const defer = rules.some((p) => p.key === "Rule_100");
     // rule 73 (every law has a gate): a reply admitting a broken law or a skipped skill points at `zemory gates learn`
-    const learn = rules.some((p) => p.key === "Rule_73"), lang = rules.some((p) => p.key === "Rule_96"), verify = rules.some((p) => p.key === "Rule_11"), handback = rules.some((p) => p.key === "Rule_95"), quiet = rules.some((p) => p.key === "Rule_102"); // rules 96 · 11 · 95 · 102 judged in the reply
-    if (!evidence && !vocab && !defer && !learn && !lang && !verify && !handback && !quiet) return "";
+    const learn = rules.some((p) => p.key === "Rule_73"), lang = rules.some((p) => p.key === "Rule_96"), verify = rules.some((p) => p.key === "Rule_11"), handback = rules.some((p) => p.key === "Rule_95"), quiet = rules.some((p) => p.key === "Rule_102"), commitask = rules.some((p) => p.key === "Rule_50"); // rules 96 · 11 · 95 · 102 · 50 judged in the reply
+    if (!evidence && !vocab && !defer && !learn && !lang && !verify && !handback && !quiet && !commitask) return "";
     const own = (readMarker(here)?.data as { repoGates?: unknown } | undefined)?.repoGates;
-    return stopDecision(payload, Array.isArray(own) ? own.filter((x): x is string => typeof x === "string") : [], { evidence, vocab, defer, learn, lang, verify, handback, quiet });
+    return stopDecision(payload, Array.isArray(own) ? own.filter((x): x is string => typeof x === "string") : [], { evidence, vocab, defer, learn, lang, verify, handback, commitask, quiet });
   } catch {
     return "";
   }

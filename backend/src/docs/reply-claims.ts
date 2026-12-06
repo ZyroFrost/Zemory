@@ -29,6 +29,21 @@ export const HAND = new RegExp(`(?<![\\p{L}])(?:(?:anh|chị|bạn)\\s+(?:hãy|c
 // a step only the person can take: their sign-in, a secret, an interactive login (the `! <command>` hint)
 export const ONLY_THEM = /(đăng nhập|mật khẩu|mã otp|xác thực|password|passphrase|sign[ -]?in|log[ -]?in|\botp\b|2fa|\buac\b|quyền admin|`!\s)/iu;
 
+// Rule_Gate_50_Git: a local commit is made without asking (06/12: the agent asked "Commit 25 file ... không?" and the person
+// answered that the law says commit). A question line naming a commit; a line that also names a push or a delete asks about
+// that (those do ask), and a line naming a commit hash reports one made.
+export const COMMIT_ASK = /\bcommit/iu;
+export const ASKING = /(?:(?<![\p{L}])(?:không|chưa|nhé|nha|chứ|hả|ko)\s*\?|\b(?:shall|should|may|can) (?:i|we)\b|\bwant me to\b|\bdo you want\b)/iu;
+export const ASK_OK = /(\bpush|đẩy|(?<![\p{L}])x[oó][áa](?![\p{L}])|\bdelete\b|\b[0-9a-f]{7,40}\b)/iu;
+
+/** null = no commit asked about · string = the block reason with the lines that ask. */
+export function replyCommitAsk(reply: string): string | null {
+  const bad = prose(reply).filter((l) => COMMIT_ASK.test(l) && ASKING.test(l) && !ASK_OK.test(l));
+  if (!bad.length) return null;
+  return "Rule_Gate_50_Git: this reply asks whether to commit. A local commit is made without asking: commit now, then say " +
+    "it is done with its hash; only a push or a delete is asked about:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+}
+
 /** null = no work handed back · string = the block reason with the lines that hand it back. */
 export function replyHandback(reply: string): string | null {
   const bad = prose(reply).filter((l) => HAND.test(l) && !ONLY_THEM.test(l));
