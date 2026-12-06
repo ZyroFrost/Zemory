@@ -2,7 +2,7 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 24
+version: 25
 kind: judgment
 code: 01_Harness
 ---
@@ -79,6 +79,11 @@ fixed word for each thing, and never quote a person or date a decision.
   what the repo is in one language. The HS gate counts the same words: an HS file may not get worse than HEAD.
 - Broken Vietnamese (no diacritics) is blocked by `Rule_Gate_31_NoBrokenVietnamese`.
 - The voice itself is judgment.
+- The reply: "kho" alone in a line the agent shows the person is blocked the same way (Do 9).
+- Guard (`reply-door.cjs`, the person 06/12: a law blocks at once, as the agent writes): at every tool call, the text the
+  agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
+  a hit blocks the call with the whole law, no flag, and the line written again passes. The end of the turn then judges only
+  the text after the last tool result (a repo without the guard: the whole turn, as before).
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — Vietnamese with diacritics · tiếng Việt có dấu
