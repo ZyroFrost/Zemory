@@ -185,9 +185,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.md` | 52 |
 | 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.vi.md` | 43 |
 | 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/gate.json` | 25 |
-| 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.md` | 39 |
-| 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.vi.md` | 33 |
-| 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/gate.json` | 25 |
+| 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.md` | 43 |
+| 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.vi.md` | 36 |
+| 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/gate.json` | 236 |
 | 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.md` | 38 |
 | 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.vi.md` | 29 |
 | 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/gate.json` | 19 |
