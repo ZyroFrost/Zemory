@@ -1,7 +1,7 @@
 ---
 id: Rule_96
 name: reply-language
-version: 6
+version: 7
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage, Rule_Gate_100_NoDeferral, Rule_Gate_01_DoneMeansRun]
@@ -37,7 +37,8 @@ does not switch the language.
   and the text 6 prose words or more with under 15 % Vietnamese words ⇒ the call is blocked with the whole law, no flag; the
   same call with the line written again in Vietnamese passes. The end-of-turn check alone let 15 English lines be read first. The person's last words include a message they
   typed while the agent was working (v5). English means 2 English glue words or more (the, to, of,
-  is ...) as well: a Vietnamese line of plain words and tech nouns holds none and passes (v6).
+  is ...) as well: a Vietnamese line of plain words and tech nouns holds none and passes (v6). A background task's notice that came mid-turn is not the person's
+  words (v7).
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code, CLI and logs stay English · mã, CLI và log giữ tiếng Anh
