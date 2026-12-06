@@ -59,7 +59,10 @@ export const RULES = [
       const dims = [...new Set([...document.querySelectorAll('[data-cf-dim]')].flatMap(p => p.dataset.cfDim.split('|')))];
       if (!dims.length) return true;
       if (document.querySelector('#cf-chips')) return 'a second row of chips (#cf-chips) beside the page filter';
-      const missing = dims.filter(d => !document.querySelector('[data-filter-id="' + CSS.escape(d) + '"]'));
+      // (v15) a field another filter of the bar covers - a grouping folded into a tree filter - is declared by
+      // <span hidden data-filter-for="<that filter>" data-filter-covers="<field> …">: covered while that filter is on the bar
+      const covered = (d => [...document.querySelectorAll('[data-filter-covers]')].some(c => c.dataset.filterCovers.split(' ').includes(d) && document.querySelector('[data-filter-id="' + CSS.escape(c.dataset.filterFor || '') + '"]')));
+      const missing = dims.filter(d => !document.querySelector('[data-filter-id="' + CSS.escape(d) + '"]') && !covered(d));
       return missing.length ? 'a field with no filter on the page bar: ' + missing.join(', ') : true;
     })()`,
   },
@@ -88,7 +91,8 @@ export const RULES = [
       const bar = '.page-toolbar, #page-bar, #filter-pop, #filter-row, #filter-lead';
       const has = d => [...document.querySelectorAll(bar)].some(b => b.querySelector('[data-filter-id="' + CSS.escape(d) + '"], #' + CSS.escape(d)))
         || Boolean(document.querySelector('[data-filter-id="' + CSS.escape(d) + '"]'));
-      const missing = [...new Set(entries.flatMap(e => dimOf(e).split('|')))].filter(d => !has(d));
+      const covered = (d => [...document.querySelectorAll('[data-filter-covers]')].some(c => c.dataset.filterCovers.split(' ').includes(d) && document.querySelector('[data-filter-id="' + CSS.escape(c.dataset.filterFor || '') + '"]')));   // (v15) as filter-one
+      const missing = [...new Set(entries.flatMap(e => dimOf(e).split('|')))].filter(d => !has(d) && !covered(d));
       return missing.length ? 'a legend of a field with no filter on the page bar: ' + missing.join(', ') : true;
     })()`,
   },
