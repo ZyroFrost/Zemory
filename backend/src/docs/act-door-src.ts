@@ -43,13 +43,16 @@ function actHit(re, payload) {
   try { return new RegExp(re, "i").test(text); } catch { return false; }
 }
 
-// The law's own text, the first 30 lines of its header file without front matter.
+// The law's own text, whole (the requester 06/12: a block prints the full law): its header file without front matter, up to its
+// Links or its Vietnamese half.
 function lawText(root, dir) {
   try {
     const file = path.join(root, dir, path.basename(dir) + ".md");
     let lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
     if (lines[0] === "---") lines = lines.slice(lines.indexOf("---", 1) + 1);
-    const body = lines.filter((l, i) => i > 0 || l.trim()).slice(0, 30).map((l) => (l.length > 400 ? l.slice(0, 400) + "…" : l));
+    const end = lines.findIndex((l) => /^##\s+(Links|Luật là gì)/.test(l));
+    if (end > 0) lines = lines.slice(0, end);
+    const body = lines.filter((l, i) => i > 0 || l.trim()).slice(0, 200).map((l) => (l.length > 400 ? l.slice(0, 400) + "…" : l));
     return { rel: path.relative(root, file).replace(/\\/g, "/"), text: body.join("\n").trim() };
   } catch {
     return null;
