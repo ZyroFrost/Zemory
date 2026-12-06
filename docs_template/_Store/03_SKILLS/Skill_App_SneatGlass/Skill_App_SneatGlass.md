@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 120
+version: 121
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
@@ -519,7 +519,9 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
 - **A dialog, a menu and a popover are opaque** in every theme, glass on or off - the page never reads through them (`app-base` F18 with its machine check). [surface-opaque]
 - **An empty place and a wait wear the one template**: centred where they stand - an empty place a round icon, a
   title and a hint (the frame's `Empty`, `sasinShell.empty`); a wait the kit's large spinner, its words for screen readers only
-  (`Loading`, `sasinShell.loading`). Never a lone line of text such as "no matching rows" or "loading". [state-template]
+  (`Loading`, `sasinShell.loading`). Never a lone line of text such as "no matching rows" or "loading". [state-template] (v121) A cell of a table row that holds
+  other cells is a value of that row, not a state: "no target yet" on a day with no target (the words `app-report`
+  rp-pct-sane asks for) passes; an empty table's row of one cell is still a state.
 
 - **A field of many values is a slicer with its find box** (`data-searchable`; v31): the stores, dishes or staff a
   report cross-filters on stand on the page's one filter; a plain pick list still holds 10 values at most. [filter-set]
