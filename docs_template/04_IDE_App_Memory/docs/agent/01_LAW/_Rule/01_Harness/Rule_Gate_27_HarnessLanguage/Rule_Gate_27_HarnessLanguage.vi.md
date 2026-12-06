@@ -1,5 +1,5 @@
 ---
-version: 24
+version: 25
 lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Cách viết docs harness, và chữ dùng trong đó
@@ -73,3 +73,8 @@ agent đọc, và là nguồn sự thật. Bản dịch cho từng ngôn ngữ n
   là gì bằng một ngôn ngữ. Cổng HS đếm cùng các chữ đó: một file HS không được tệ hơn HEAD.
 - Tiếng Việt mất dấu do `Rule_Gate_31_NoBrokenVietnamese` chặn.
 - Giọng văn là phán đoán.
+- Câu trả lời: chữ "kho" đứng một mình trong dòng agent đưa người dùng đọc cũng bị chặn như vậy (Do 9).
+- Guard (`reply-door.cjs`, người dùng 06/12: luật chặn ngay lúc agent ghi): ở mỗi lần gọi công cụ, chữ agent viết kể từ
+  kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, in toàn
+  bộ luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
+  cả lượt như cũ).

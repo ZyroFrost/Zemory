@@ -114,6 +114,42 @@
         "command": "zemory sync",
         "description": "Sync the company repos in the background"
       }
+    },
+    {
+      "note": "v5 (06/12): the person's newest words came in mid-turn, as an attachment record, in Vietnamese",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "sync every repo please"
+          }
+        },
+        {
+          "type": "attachment",
+          "attachment": {
+            "type": "queued_command",
+            "prompt": "làm luôn đi nhé, sync hết các repo của mình"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Syncing the company region in the background now:"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory sync",
+        "description": "Đồng bộ"
+      }
     }
   ],
   "pass": [
@@ -230,6 +266,23 @@
       "tool_input": {
         "command": "zemory sync",
         "description": "Sync every repo"
+      }
+    },
+    {
+      "note": "v6 (06/12): a Vietnamese description of plain words and tech nouns is not English",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "làm hết đi"
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep test package.json",
+        "description": "Xem script test trong package.json"
       }
     }
   ]
