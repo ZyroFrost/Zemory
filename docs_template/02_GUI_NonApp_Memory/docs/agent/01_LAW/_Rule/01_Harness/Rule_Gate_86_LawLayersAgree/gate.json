@@ -1,5 +1,6 @@
 {
   "gate": "conform",
+  "hook": "hook.cjs",
   "partial": true,
   "prompt": {
     "kind": "Rule_86",
@@ -14,12 +15,108 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "skill này trái với hiến pháp"
+    },
+    {
+      "note": "v5 (06/12): a new Related line names a part HS does not have",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md": "# Rule_Gate_50_Git\n\n## Check\n- x\n\n## Links · Liên kết\n- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — y\n",
+        "docs_template/_Store/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md": "# s\n",
+        "docs_template/_Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md": "# r\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md",
+        "old_string": "— y\n",
+        "new_string": "— y\n- Related · Liên quan: `Rule_Gate_10_DestructiveOp` — typo\n"
+      }
+    },
+    {
+      "note": "v5: a new Implements line names a skill that is not there",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md": "# Rule_Gate_50_Git\n\n## Check\n- x\n\n## Links · Liên kết\n- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — y\n",
+        "docs_template/_Store/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md": "# s\n",
+        "docs_template/_Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md": "# r\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md",
+        "old_string": "— y\n",
+        "new_string": "— y\n- Implements · Thi hành: `Skill_Harness_Nothing` — z\n"
+      }
+    },
+    {
+      "note": "v5: the whole file written with a dead link",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md": "# Rule_Gate_50_Git\n\n## Check\n- x\n\n## Links · Liên kết\n- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — y\n",
+        "docs_template/_Store/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md": "# s\n",
+        "docs_template/_Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md": "# r\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md",
+        "content": "# Rule_Gate_50_Git\n\n## Check\n- x\n\n## Links · Liên kết\n- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — y\n- Related · Liên quan: `Cons_Core_199_Ghost` — g\n"
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút"
+    },
+    {
+      "note": "v5: a new link to a living part",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md": "# Rule_Gate_50_Git\n\n## Check\n- x\n\n## Links · Liên kết\n- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — y\n",
+        "docs_template/_Store/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md": "# s\n",
+        "docs_template/_Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md": "# r\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md",
+        "old_string": "— y\n",
+        "new_string": "— y\n- Implements · Thi hành: `Skill_Harness_SessionClose` — z\n"
+      }
+    },
+    {
+      "note": "v5: an edit that adds no link",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md": "# Rule_Gate_50_Git\n\n## Check\n- x\n\n## Links · Liên kết\n- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — y\n",
+        "docs_template/_Store/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md": "# s\n",
+        "docs_template/_Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md": "# r\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md",
+        "old_string": "- x\n",
+        "new_string": "- x\n- more\n"
+      }
+    },
+    {
+      "note": "v5: a dead link already in the file is left to conform",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md": "# Rule_Gate_50_Git\n\n## Check\n- x\n\n## Links · Liên kết\n- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — y\n- Related · Liên quan: `Rule_Gate_77_Gone` — old\n",
+        "docs_template/_Store/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md": "# s\n",
+        "docs_template/_Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md": "# r\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md",
+        "old_string": "- x\n",
+        "new_string": "- x\n- y\n"
+      }
+    },
+    {
+      "note": "v5: a file that is not a part's header",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.md": "# Rule_Gate_50_Git\n\n## Check\n- x\n\n## Links · Liên kết\n- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — y\n",
+        "docs_template/_Store/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md": "# s\n",
+        "docs_template/_Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md": "# r\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_50_Git/Rule_Gate_50_Git.vi.md",
+        "content": "- Related: `Rule_Gate_1_Nope`\n"
+      }
     }
   ]
 }

@@ -1,5 +1,6 @@
 {
   "gate": "conform",
+  "hook": "hook.cjs",
   "partial": true,
   "prompt": {
     "kind": "Rule_92",
@@ -14,12 +15,95 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "folder mới này gọi là gì"
+    },
+    {
+      "note": "v4 (06/12): a new law folder that is not a part name",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_103_no-hyphens/Rule_Gate_103_no-hyphens.md",
+        "content": "x"
+      }
+    },
+    {
+      "note": "v4: a chapter that does not exist",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/06_Misc/Rule_Gate_103_Thing/Rule_Gate_103_Thing.md",
+        "content": "x"
+      }
+    },
+    {
+      "note": "v4: a file of a part with capitals and a hyphen",
+      "files": {
+        "docs_template/_Store/03_SKILLS/Skill_App_Report/Skill_App_Report.md": "x"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/03_SKILLS/Skill_App_Report/My-Notes.md",
+        "content": "x"
+      }
+    },
+    {
+      "note": "v4: mkdir of a skill folder outside the pattern",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "mkdir -p docs_template/_Store/03_SKILLS/report_helper"
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "sửa report doanh thu tháng"
+    },
+    {
+      "note": "v4: a new law named by the table",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_103_ThingDone/Rule_Gate_103_ThingDone.md",
+        "content": "x"
+      }
+    },
+    {
+      "note": "v4: its translation, gate and hook",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_103_ThingDone/Rule_Gate_103_ThingDone.md": "x"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_103_ThingDone/Rule_Gate_103_ThingDone.vi.md",
+        "content": "x"
+      }
+    },
+    {
+      "note": "v4: a script of a skill in lower case",
+      "files": {
+        "docs_template/_Store/03_SKILLS/Skill_App_Report/Skill_App_Report.md": "x"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/03_SKILLS/Skill_App_Report/scripts/fx_live_check.mjs",
+        "content": "x"
+      }
+    },
+    {
+      "note": "v4: a path outside HS is not this law's",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "backend/src/My-File.ts",
+        "content": "x"
+      }
+    },
+    {
+      "note": "v4: an existing name is left to conform",
+      "files": {
+        "docs_template/_Store/03_SKILLS/old-skill/SKILL.md": "x"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/03_SKILLS/old-skill/SKILL.md",
+        "content": "x"
+      }
     }
   ]
 }

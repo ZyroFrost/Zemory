@@ -1,11 +1,11 @@
 ---
 id: Rule_92
 name: name-grammar
-version: 3
+version: 4
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_85_ProposeChecked, Root_136_Principles, Skill_Harness_Structure]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar @v3 #5b6a2b11d3f5
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar @v4 #ad5c9b9fed47
 ---
 # Rule_Gate_92_NameGrammar — Every name on HS follows a declared pattern
 
@@ -59,6 +59,9 @@ first. The table is the one source; the machine reads the same table from `backe
 - HS test: every part name parses against `harness-names.ts`; a name that does not is red.
 - HS test: every folder and file inside a part matches a line of the table; a name that does not is red.
 - The table here and `harness-names.ts` list the same patterns (one source, two views).
+- Hook `hook.cjs` (v4, the person 06/12: a law blocks at the act): a new part folder, chapter or part file on HS (a file tool,
+  `mkdir`, a redirect, a copy or move target) whose name the table does not cover is blocked before it is written, by the same
+  `harness-names.ts`; no flag. A name already on disk is left to the HS test.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — names are ASCII English · tên viết tiếng Anh ASCII

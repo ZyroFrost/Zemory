@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_86_LawLayersAgree — The layers of law never contradict each other, and stay linked
@@ -32,3 +32,6 @@ dạy cách thi hành. Tầng dưới không bao giờ nói ngược tầng trê
 - `conform` và test của HS: mọi tên trong `## Links` và `## Implements` là phần còn sống, và hai chiều khớp nhau.
 - `conform`: mục của khung mà `Cons.md` của repo bỏ đi hoặc còn dấu mẫu `<…>` thì đỏ.
 - App hiện cùng các phát hiện đó (dùng chung engine conform).
+- Hook `hook.cjs` (v5, người dùng 06/12: luật chặn ngay lúc làm): ghi vào file chính của một phần ở HS mà thêm tên
+  dưới `## Links` hay `## Implements` không có trên HS thì bị chặn trước khi ghi, đọc bằng chính `law-links.ts`; không có cờ gỡ.
+  Hai chiều của liên kết cần sửa hai file nên vẫn để conform.
