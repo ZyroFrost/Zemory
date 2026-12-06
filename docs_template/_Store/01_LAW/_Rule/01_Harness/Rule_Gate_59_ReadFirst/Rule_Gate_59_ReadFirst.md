@@ -5,7 +5,7 @@ name: read-first
 version: 13
 kind: action
 code: 01_Harness
-generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs]
+generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
 ---
 # Rule_Gate_59_ReadFirst — Read before the first write
 
