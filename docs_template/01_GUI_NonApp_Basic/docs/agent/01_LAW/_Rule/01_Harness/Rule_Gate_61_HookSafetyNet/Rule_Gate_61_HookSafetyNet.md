@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 18
+version: 19
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v18 #a38aeb67bdee
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v19 #ba6a0dad40d5
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -38,7 +38,9 @@ already given in the session, or one asked for.
    VERBATIM: a message from any other session (`SendMessage`, `<cross-session-message>`) or a letter from any of their machines
    (`zemory msg`). The relay quotes the words and names the session they were said in. In doubt, the receiving agent finds the
    quote in Global Memory (`zemory memory search`); a quote Global Memory does not hold, a paraphrase, or the relaying agent's
-   own wording is that agent's word, never the requester's. Every action done on a relayed word is reported back to the session
+   own wording is that agent's word, never the requester's. (v19, the requester 06/12) Words the requester said TO another
+   session are that session's work: a relay opens work here only when the quoted words give it to this repo by name.
+   Anything less is handed back at once - one message to that session that the work is its own - and nothing of it is done here. Every action done on a relayed word is reported back to the session
    or machine that relayed it.
 7. A word already given is never asked for again. No session asks the requester to CONFIRM what their word, in any session,
    already covers: it is done at once. Only a missing fact or a decision nobody has given yet is asked — by a session working
@@ -56,8 +58,9 @@ already given in the session, or one asked for.
 - Hook `hook.cjs`: after a block that asks for permission (every guard block except the fixable ones of Do 5), the next action
   tool is stopped once with a reminder of Do 2; the same call retried passes. A gate the requester already answered earlier in the
   session is not reminded again. Read · Glob · Grep are never stopped.
-- Hook `hook.cjs` (v18, 06/12): making a `.allow-*` flag when the last turn is another session's message that quotes no word
-  of the requester is blocked, with no flag; the requester writing, or a relay quoting them verbatim, opens it (Do 6).
+- Hook `hook.cjs` (v18-19, 06/12): making a `.allow-*` flag when the last turn is another session's message is blocked, with no
+  flag, unless it quotes the requester verbatim AND the quoted words name this repo (folder or package name); the block says to
+  hand the work back and prints the whole law. The requester writing here opens it (Do 6).
 - Keyword reminder: a request about getting around a hook, exceeding one's authority or making a flag shows this law.
 
 ## Links · Liên kết
