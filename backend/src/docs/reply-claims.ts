@@ -46,6 +46,35 @@ export function replyCommitAsk(reply: string): string | null {
     "it is done with its hash; only a push or a delete is asked about:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 
+// Rule_Gate_95, the end of a reply: the agent stops to wait for the person instead of doing the work. Measured 07/12 on 14 days
+// of GM: 368 replies ended waiting (delete/push/money left out); the person's next words were a go-ahead or a complaint 133
+// times ("ok làm đi", "sao ko làm đi") - an ask that was not needed. A real decision is also asked this way, so the Stop hook
+// blocks it once: the second reply passes, and a question that names what only the person decides passes the first time.
+const P = "(?:anh|chị|bạn|anh/chị)", I = "(?:tôi|mình|em)";
+export const WAITS = new RegExp([
+  `(?:${I} )?(?:vẫn |đang )?(?:chờ|đợi) ${P} (?:quyết|trả lời|duyệt|chọn|gật|cho phép|đồng ý|nói|gõ)`,
+  `vẫn (?:chờ|đợi) ${P}(?![\\p{L}])`,
+  `cho (?:tới|đến) khi ${P} (?:trả lời|quyết|duyệt|gõ|nói|cho)`,
+  `${P} (?:đồng ý|gật|duyệt|cho phép|chọn xong) (?:thì|là) ${I}`,
+  `${P} (?:có )?muốn ${I}[^?\\n]{0,90}(?:không|chứ|nhé)\\s*\\?`,
+  `${P} (?:có )?cho ${I}?[^?\\n]{0,90}không\\s*\\?`,
+  `${I} (?:làm|chạy|sửa|ghi|dời|bắt đầu|tiếp tục|làm tiếp|deploy|gửi|nhắn)[^?\\n]{0,90}(?:nhé|không)\\s*\\?`,
+  `\\b(?:shall i|should i|want me to|do you want me to)\\b`,
+].join("|"), "iu");
+// what only the person decides: a delete, a push, money, a secret, two items that compete, a fact that is missing
+export const ONLY_THEIRS = /(xo[áa]|\bdelete\b|push|đẩy lên|force|tiền|mua |chi phí|token|mật khẩu|bí mật|secret|việc nào trước|tranh nhau|thiếu (?:dữ kiện|thông tin|số)|chưa biết|không biết .{0,30}(?:nào|đâu))/iu;
+
+/** null = the reply does not end waiting for the person · string = the block reason. Only the reply's last lines are read. */
+export function replyWaits(reply: string): string | null {
+  const own = (l: string) => l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, "");
+  const tail = prose(reply).filter((l) => l.trim()).slice(-4);
+  const bad = tail.filter((l) => WAITS.test(own(l)) && !ONLY_THEIRS.test(l));
+  if (!bad.length) return null;
+  return "Rule_Gate_95_DoItDontHandBack: this reply ends by waiting for the person. Work the person's words already cover is " +
+    "done now, not asked about; keep the question only for what only they decide (a delete, a push, money, two items that " +
+    "compete, a missing fact) and name which, then send it again:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+}
+
 /** null = no work handed back · string = the block reason with the lines that hand it back. */
 export function replyHandback(reply: string): string | null {
   const bad = prose(reply).filter((l) => HAND.test(l) && !ONLY_THEM.test(l));

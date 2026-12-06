@@ -14,9 +14,20 @@ import { leafOf, readKits } from "../docs/store.js";
 import { assembleSet, privateNameHits } from "../docs/kit-apply.js";
 import { learnGate } from "../docs/gate-learn.js";
 import { gateExampleFindings } from "../docs/gate-examples.js";
+import { gateMisses, missLines } from "../docs/gate-misses.js";
+
+/** `zemory gates misses [--days N] [--show N] [--json]` - the reply doors replayed on the misses the person pointed out (GM, read-only). */
+function cmdGatesMisses(args: string[]): void {
+  const num = (flag: string, d: number) => { const i = args.indexOf(flag); const n = i >= 0 ? Number(args[i + 1]) : d; return Number.isFinite(n) && n > 0 ? n : d; };
+  const days = num("--days", 14), show = num("--show", 20);
+  const rows = gateMisses(days);
+  if (args.includes("--json")) { console.log(JSON.stringify(rows, null, 2)); return; }
+  for (const l of missLines(rows, days, show)) console.log(l);
+}
 
 export function cmdGates(args: string[]): void {
   if (args[0] === "learn") return cmdGatesLearn(args.slice(1));
+  if (args[0] === "misses") return cmdGatesMisses(args.slice(1));
   const unknown = args.filter((a) => a !== "--all" && a !== "--json" && a !== "--write-top");
   if (unknown.length || (args.includes("--write-top") && args.length > 1)) {
     console.log(`zemory gates: unknown argument: ${unknown.join(" ") || "--write-top takes no other flag (it writes THIS repo only)"}`);

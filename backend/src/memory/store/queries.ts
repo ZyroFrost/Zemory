@@ -239,4 +239,10 @@ export const Q = {
      SELECT corpus, name, sha256, bytes, gz, host, created_at, 'received' FROM src.training_file_ship`,
   trainingFileNewest: `SELECT corpus, name, sha256, gz FROM training_file t
      WHERE id = (SELECT MAX(id) FROM training_file u WHERE u.corpus = t.corpus AND u.name = t.name)`,
+  // ── gates misses (docs/gate-misses.ts): the person's own words since a time, and the agent text right before one ──
+  personWordsSince: `SELECT m.id, m.session_id, m.content, m.timestamp, s.project_root FROM messages m
+     JOIN sessions s ON s.id = m.session_id WHERE m.role = 'user' AND m.tool_name IS NULL AND m.timestamp >= ?
+     AND length(m.content) < 1500 ORDER BY m.timestamp`,
+  agentTextBefore: `SELECT content FROM messages WHERE session_id = ? AND id < ? AND role = 'assistant'
+     AND tool_name IS NULL ORDER BY id DESC LIMIT 1`,
 } as const;
