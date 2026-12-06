@@ -1,5 +1,5 @@
 ---
-version: 59
+version: 60
 lang: vi
 ---
 
@@ -335,6 +335,12 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   dừng kèm lý do đó, không chạy tới khi đầy. Đo 06/12 (Dashboard): một script để lại một profile mỗi trang đã bỏ lại 821
   profile, 60 GB, cổng deploy chết vì ENOSPC; `scripts/browser_temp.mjs` xoá profile của lượt đã chết và profile cũ, giữ
   profile đang chạy, và bài thử của nó đỏ khi bỏ lệnh xoá.
+- **v60 (Dashboard 06/12): con số đang đếm lên mang `data-fx-counting` trong lúc đếm, và mọi bài kiểm đọc số đều bỏ qua nó.**
+  Hiệu ứng đếm số (FX: reveal) ghi các giá trị đi qua từ 0; bài kiểm đọc trúng giữa lúc đếm sẽ báo một con số không có thật.
+  App gắn `data-fx-counting` lên con số từ lúc bắt đầu tới lúc đếm xong (và kết thúc bằng hẹn giờ khi khung hình không chạy, để
+  tab nền không bao giờ giữ số 0); `rp-figure-scale` bỏ qua nó. Đo 06/12 (cổng deploy Dashboard 1.55.20): "0,0 k" · "0 tr" ·
+  "0,00 tỷ" trên 20 trang khi máy tải nặng, đọc ngay sau khi `num-format-works` đổi đơn vị và số đếm lại; cùng các trang đó lúc
+  rảnh thì không có.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.
