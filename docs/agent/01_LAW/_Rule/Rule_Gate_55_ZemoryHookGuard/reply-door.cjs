@@ -8,6 +8,9 @@ const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next (?:se
 const NAMES_TIME = /(?<![\p{L}\d])(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
 const HAND = /(?<![\p{L}])(?:(?:anh|chị|bạn)\s+(?:hãy|cứ|thử)\s+(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài)|(?:anh|chị|bạn)\s+(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài)\s+(?:giúp|hộ|dùm|giùm)|(?<!không\s)(?:cần|nhờ|mời)\s+(?:anh|chị|bạn)\s+(?:\p{L}+\s+)?(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài))(?![\p{L}])|\b(?:please|you (?:can|could|should|need to|may want to))\s+(?:run|open|click|press|execute|delete|edit|install)\b|\brun the following\b/iu;
 const ONLY_THEM = /(đăng nhập|mật khẩu|mã otp|xác thực|password|passphrase|sign[ -]?in|log[ -]?in|\botp\b|2fa|\buac\b|quyền admin|`!\s)/iu;
+const COMMIT_ASK = /\bcommit/iu;
+const ASKING = /(?:(?<![\p{L}])(?:không|chưa|nhé|nha|chứ|hả|ko)\s*\?|\b(?:shall|should|may|can) (?:i|we)\b|\bwant me to\b|\bdo you want\b)/iu;
+const ASK_OK = /(\bpush|đẩy|(?<![\p{L}])x[oó][áa](?![\p{L}])|\bdelete\b|\b[0-9a-f]{7,40}\b)/iu;
 const prose = (s) => s.replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l));
 function replyVocab(text) {
     const prose = text.replace(/```[\s\S]*?```/g, "");
@@ -38,6 +41,13 @@ function replyHandback(reply) {
         return null;
     return "Rule_Gate_95_DoItDontHandBack: this reply hands work back to the person. Do it yourself and say it is done; a step " +
         "only the person can take (a sign-in, a secret) is one line with the fact:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+}
+function replyCommitAsk(reply) {
+    const bad = prose(reply).filter((l) => COMMIT_ASK.test(l) && ASKING.test(l) && !ASK_OK.test(l));
+    if (!bad.length)
+        return null;
+    return "Rule_Gate_50_Git: this reply asks whether to commit. A local commit is made without asking: commit now, then say " +
+        "it is done with its hash; only a push or a delete is asked about:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 
 const fs = require("node:fs");
@@ -94,7 +104,7 @@ function lawsOn(root) {
     }
   } catch { return on; }
   for (const d of dirs) {
-    const m = /(?:^|\/)Rule_Gate_(27|95|100)_[A-Za-z]+$/.exec(d);
+    const m = /(?:^|\/)Rule_Gate_(27|50|95|100)_[A-Za-z]+$/.exec(d);
     if (!m) continue;
     let head = "";
     try { head = fs.readFileSync(path.join(base, d, path.basename(d) + ".md"), "utf8").slice(0, 400); } catch { continue; }
@@ -113,7 +123,7 @@ function check(payload, root) {
     const text = [shown, String((payload.tool_input || {}).description || "")].filter((s) => s.trim()).join("\n");
     if (!text.trim()) return null;
     const why = [on.has("27") ? replyVocab(text) : null, on.has("100") ? replyDeferral(text, said) : null,
-      on.has("95") ? replyHandback(text) : null].filter(Boolean);
+      on.has("95") ? replyHandback(text) : null, on.has("50") ? replyCommitAsk(text) : null].filter(Boolean);
     if (!why.length) return null;
     return "BLOCKED (guard layer 1): the text shown before this call, or its description, breaks a law, and the person has read " +
       "it already. Write the line again the right way, then run the call; there is no flag for this block.\n" + why.join("\n\n");
