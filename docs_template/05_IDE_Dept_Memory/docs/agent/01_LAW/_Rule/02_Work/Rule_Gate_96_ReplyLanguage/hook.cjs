@@ -47,7 +47,8 @@ function typedText(o) {
   // a message typed mid-turn is an attachment record (queued_command), not a user line (v5, 06/12)
   if (o && o.type === "attachment" && o.attachment && o.attachment.type === "queued_command") {
     const q = String(o.attachment.prompt || "").trim();
-    return /<cross-session-message\s+from=/.test(q) ? "" : q;
+    // a background task's notice comes the same way and is not the person's words (v7)
+    return /^<(task-notification|system-reminder|local-command|command-name)/.test(q) || /<cross-session-message\s+from=/.test(q) ? "" : q;
   }
   if (!o || o.type !== "user" || o.isMeta || o.isCompactSummary) return "";
   const c = o.message && o.message.content;
