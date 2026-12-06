@@ -233,6 +233,36 @@
       "tool_input": {
         "command": "git log -1"
       }
+    },
+    {
+      "note": "v20 (06/12): the summary after a compaction names the relay tag in backticks; it is no relay, the flag passes",
+      "transcript": [
+        {
+          "type": "user",
+          "isCompactSummary": true,
+          "message": {
+            "role": "user",
+            "content": "Summary: relays reach as `<cross-session-message>`; the requester said \"push đi\"."
+          }
+        },
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "ok"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo x > docs/.harness-state/.allow-push",
+        "description": "Tạo cờ"
+      }
     }
   ]
 }
