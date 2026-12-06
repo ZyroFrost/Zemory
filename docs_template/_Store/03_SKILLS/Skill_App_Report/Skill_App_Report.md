@@ -1,10 +1,10 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 58
+version: 59
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
-installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs]
+installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
 ---
 
@@ -366,6 +366,13 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   wait of `fxLive` ends once no effect runs (a looping one aside), at least 0.5 s, at most the fixed wait it replaced; a caller
   that measures nothing more on the page after `fxLive` passes `restore: false` and the page is not loaded a second time.
   Three pages at D1 (Dashboard): 9 min 48 s before, 6 min 29 s after, the five fx checks green.
+- **v59 (the requester 06/12 through Dashboard: "phải lưu vào skill, tự động xóa khi đầy mấy cái tạm"): a browser check never
+  fills the disk.** Every browser check of the repo makes its browser profile with `makeProfile(prefix)` of
+  `scripts/browser_temp.mjs`: the folder is named with the check's process id and removed when the check exits; at its start
+  every profile of the same prefix whose process has ended (a lane a deploy stopped, a session that ended) is removed, and a
+  disk still under 3 GB free stops the check with that reason, never a run that fills it. Measured 06/12 (Dashboard): a probe
+  that kept one profile a page left 821 profiles, 60 GB, and the deploy's gate died with ENOSPC; `scripts/browser_temp.mjs`
+  removed a dead run's profile and an old one, kept a live one, and its proof went red with the removal taken out.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
 - Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab
