@@ -1,5 +1,5 @@
 ---
-version: 57
+version: 58
 lang: vi
 ---
 
@@ -324,6 +324,10 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   - "số đổi" đọc từ chính MutationRecord, không quét lại cả panel (quét lại làm một trang nặng đứng: 232 bước quá 60 s);
   - gom một lần đọc bố cục mỗi khung hình;
   - hiệu ứng đang dừng (paused) vẫn phát `animationstart` ở thời điểm 0: chỉ tính hiệu ứng đang chạy.
+- **v58 (người dùng 06/12 qua Dashboard: "lâu quá trời lâu"): bài kiểm chờ hiệu ứng, không chờ đồng hồ.** Mỗi lần chờ của
+  `fxLive` dừng khi không còn hiệu ứng nào chạy (trừ hiệu ứng lặp), ít nhất 0,5 s, nhiều nhất bằng khoảng chờ cố định cũ; bên
+  gọi không đo gì thêm trên trang sau `fxLive` thì truyền `restore: false`, trang không phải nạp lại lần nữa. Ba trang ở D1
+  (Dashboard): trước 9 phút 48 giây, sau 6 phút 29 giây, năm bài kiểm fx vẫn xanh.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.

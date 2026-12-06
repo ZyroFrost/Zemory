@@ -31,6 +31,9 @@ const NAME = `const name = v => ((v.querySelector('[data-rp-title], .card-title,
   const animated = v => [...v.querySelectorAll('*')].some(e => !e.closest('.card-header') && getComputedStyle(e).animationName !== 'none');
   const running = v => v.getAnimations({subtree: true}).filter(a => a.playState === 'running').length;
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  // Waits until no effect runs (a looping one aside), at least min ms and at most max: the fixed waits it replaced stood the
+  // whole of max on every page at every screen (06/12: the gate ran fx at 7 screens, 115 pages - hours of idle waits).
+  const idle = async (max, min = 500) => { await wait(min); for (let t = min; t < max; t += 100) { if (!document.getAnimations().some(a => a.playState === 'running' && a.effect?.getTiming?.().iterations !== Infinity)) return; await wait(100); } };
   // Played within a second (a heavy table takes a few hundred ms to draw its new rows): its animation started, or still runs.
   const playedSoon = async v => { for (let t = 0; t < 1000; t += 100) { if (window.__fxPlayed.has(v) || running(v)) return true; await wait(100); } return false; };`;
 
@@ -57,7 +60,7 @@ const CHART_MARKS = `(() => { ${NAME}
 const CARD_RISE = `(async () => { ${NAME}
   const sc = document.querySelector('.layout-page'); for (let y = 0; y < 40000; y += 400) { window.scrollTo(0, y); sc?.scrollTo?.(0, y); await wait(110);
     if (y > document.documentElement.scrollHeight + 400 && (!sc || y > sc.scrollHeight + 400)) break; }
-  await wait(900); window.scrollTo(0, 0); sc?.scrollTo?.(0, 0);
+  await idle(900); window.scrollTo(0, 0); sc?.scrollTo?.(0, 0);
   const still = [...window.__fxCards].filter(c => c.isConnected && c.getClientRects().length && !window.__fxMoved.has(c)).map(name);
   const dbg = [...window.__fxCards].filter(c => c.isConnected && c.getClientRects().length && !window.__fxMoved.has(c)).map(c => name(c) + '{' + c.className + '|fx=' + (c.dataset.rpFx || '-') + '|top=' + Math.round(c.getBoundingClientRect().top) + '|anims=' + c.getAnimations({subtree: true}).map(a => a.animationName + ':' + a.playState).join(',') + '}').join(' '); return still.length ? 'cards that never rose into view (FX: reveal): ' + dbg + ' [' + window.__fxCards.size + ' cards seen, reduce=' + matchMedia('(prefers-reduced-motion: reduce)').matches + ', html=' + document.documentElement.className + ']' : true; })()`;
 
@@ -65,18 +68,18 @@ const CARD_RISE = `(async () => { ${NAME}
 const FOCUS_REPLAY = `(async () => { ${NAME}
   const panel = [...document.querySelectorAll('.rp-panel')].find(p => p.querySelector('.rp-focus-btn') && animated(p));
   if (!panel) return true;
-  panel.scrollIntoView({block: 'center'}); await wait(1500);
+  panel.scrollIntoView({block: 'center'}); await idle(1500);
   // Played within a second of each (the replay waits for the next frame, late on a heavy page: OPS_02 Ops 06/12).
   window.__fxPlayed = new WeakSet(); panel.querySelector('.rp-focus-btn').click(); const open = await playedSoon(panel);
-  await wait(1500); window.__fxPlayed = new WeakSet(); window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-  const shut = await playedSoon(panel); await wait(800);
+  await idle(1500); window.__fxPlayed = new WeakSet(); window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  const shut = await playedSoon(panel); await idle(800);
   if (panel.classList.contains('rp-focus')) panel.querySelector('.rp-focus-btn').click();
   return open && shut ? true : 'the enlarged view ' + (open ? '' : 'opened ') + (open || shut ? '' : 'and ') + (shut ? '' : 'closed ') + 'with no entry effect: ' + name(panel); })()`;
 
 // fx-update-replay: a cross-filter pick changes the figures of other visuals; each one changed plays its entry again.
 const UPDATE_REPLAY = `(async () => { ${NAME}
   const sig = v => [...v.querySelectorAll('[data-rp-value], polyline, polygon, td, .rp-lbl')].map(e => e.getAttribute('data-rp-value') ?? e.getAttribute('points') ?? e.textContent).join('|');
-  window.scrollTo(0, 0); document.querySelector('.layout-page')?.scrollTo?.(0, 0); await wait(1500);
+  window.scrollTo(0, 0); document.querySelector('.layout-page')?.scrollTo?.(0, 0); await idle(1500);
   // In view = seen by the page too: a panel that only touches the edge of the window still holds its effects (data-rp-fx=wait,
   // under 5 % in view) and plays them when the reader scrolls to it - its new figures rightly play nothing yet.
   const inView = () => [...document.querySelectorAll('.rp-panel')].filter(v => { const r = v.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && v.dataset.rpFx !== 'wait'; });
@@ -89,7 +92,7 @@ const UPDATE_REPLAY = `(async () => { ${NAME}
   const late = () => [...before].filter(([v, s]) => v.isConnected && sig(v) !== s && !window.__fxPlayed.has(v));
   for (let t = 0; t < 4000; t += 100) { await wait(100); if (t >= 600 && !late().length) break; }
   const jumped = late().map(([v]) => name(v));
-  await wait(400); window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); await wait(800);
+  await wait(400); window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); await idle(800);
   return jumped.length ? 'visuals whose figures changed with no entry effect (a pick on ' + name(pt.closest('[data-rp-visual]')) + '): ' + jumped.slice(0, 5).join('; ') : true; })()`;
 
 export const FX_LIVE_RULES = ['fx-on-view', 'fx-chart-marks', 'fx-card-rise', 'fx-focus-replay', 'fx-update-replay'];
@@ -97,13 +100,14 @@ export const FX_LIVE_RULES = ['fx-on-view', 'fx-chart-marks', 'fx-card-rise', 'f
 export const FX_LIVE_WATCH = WATCH;
 export const FX_LIVE_CHECKS = {'fx-on-view': ON_VIEW, 'fx-chart-marks': CHART_MARKS, 'fx-card-rise': CARD_RISE, 'fx-focus-replay': FOCUS_REPLAY, 'fx-update-replay': UPDATE_REPLAY};
 
-/** Measures the page at `url` (a report page) and pushes one finding per failed check, named `<id> @ <where>: <what>`. */
-export async function fxLive({cmd, ev, sleep, url, where, findings, desktop}) {
+/** Measures the page at `url` (a report page) and pushes one finding per failed check, named `<id> @ <where>: <what>`. `restore`:
+ *  false skips loading the page again at the end, for a caller that measures nothing more on it (a reload a page a screen). */
+export async function fxLive({cmd, ev, sleep, url, where, findings, desktop, restore = true}) {
   await cmd('Emulation.setEmulatedMedia', {features: MOTION});
   const added = await cmd('Page.addScriptToEvaluateOnNewDocument', {source: WATCH});
   const settle = async () => {
     for (let t = 0; t < 30000; t += 300) { if (await ev(`Boolean(document.querySelector('[data-rp-visual]') && !document.querySelector('.board-state[role=status], [data-loading], .placeholder-glow'))`)) break; await sleep(300); }
-    await sleep(1200);
+    await ev(`new Promise(r => { const t0 = Date.now(); (function w() { if (Date.now() - t0 >= 1200 || (Date.now() - t0 >= 500 && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getTiming?.().iterations !== Infinity))) r(true); else setTimeout(w, 100); })(); })`, true);
   };
   try {
     await cmd('Page.navigate', {url}); await settle();
@@ -113,6 +117,6 @@ export async function fxLive({cmd, ev, sleep, url, where, findings, desktop}) {
   } finally {
     const id = added?.result?.identifier; if (id) await cmd('Page.removeScriptToEvaluateOnNewDocument', {identifier: id});
     await cmd('Emulation.setEmulatedMedia', {features: []});
-    await cmd('Page.navigate', {url}); await settle();
+    if (restore) { await cmd('Page.navigate', {url}); await settle(); }
   }
 }
