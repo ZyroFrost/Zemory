@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 57
+version: 58
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs]
@@ -362,6 +362,10 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
     page: 232 steps over 60 s);
   - one layout read per frame, batched;
   - a held animation (paused) still fires `animationstart` at its time 0: count only one that runs.
+- **v58 (the requester 06/12 through Dashboard: "lâu quá trời lâu"): the check waits for the effects, not for the clock.** Each
+  wait of `fxLive` ends once no effect runs (a looping one aside), at least 0.5 s, at most the fixed wait it replaced; a caller
+  that measures nothing more on the page after `fxLive` passes `restore: false` and the page is not loaded a second time.
+  Three pages at D1 (Dashboard): 9 min 48 s before, 6 min 29 s after, the five fx checks green.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
 - Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab
