@@ -5,6 +5,9 @@ import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { typedLine, typedThisTurn } from "./turn-evidence.js";
 
 const VI_LETTER = /[À-ỹ]/;
+// English glue words: real English prose always holds some; a Vietnamese line of plain words and tech nouns ("Xem script test
+// trong package.json") holds none (06/12: the call hook blocked one as English)
+const EN_GLUE = new Set("the a an to of and or is are was were be been in on at for with from by as this that these those it its not no so but if then than into now will would can could should does do did has have had which what when where who all each there here".split(" "));
 const PEER = /<cross-session-message[\s\S]*?(<\/cross-session-message>|$)/g;
 
 /** The words of prose in a text: code blocks, inline code, quoted lines, links and paths taken out. */
@@ -18,6 +21,7 @@ export function replyLanguage(reply: string, said: string): string | null {
   const theirs = proseWords(said), words = proseWords(reply);
   if (theirs.filter((w) => VI_LETTER.test(w)).length < 2 || words.length < 30) return null;
   if (words.filter((w) => VI_LETTER.test(w)).length / words.length >= 0.15) return null;
+  if (words.filter((w) => EN_GLUE.has(w.toLowerCase())).length < 2) return null; // plain Vietnamese among tech nouns
   return "Rule_Gate_96_ReplyLanguage: the person writes Vietnamese and this reply is in English. Rewrite the whole reply in " +
     "Vietnamese and send it again; code, names, commit messages and CLI output stay English.";
 }

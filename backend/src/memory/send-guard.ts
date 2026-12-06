@@ -838,7 +838,7 @@ const HS_HOLDER = /^zemory$/i;
 // A part named by its path counts too (03/12: `sửa cổng rows-painted … _Store/03_SKILLS/.../scripts/sneat_glass_check.mjs`
 // passed - the script of a skill is HS, not zemory's code, and the zemory session took the work)
 const PART_NAME =
-  /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+|\bSkill_[A-Z][A-Za-z]+|\bStruc_[A-Z][A-Za-z]+|\b[A-Z][A-Za-z]+_\d{3}_[A-Z][A-Za-z0-9]+|\bHS\b|(?:^|[\s`'"(/\\])(?:docs_template|_Store)[\\/]|\b0[123]_(?:LAW|STRUCTURE|SKILLS)\b|\.claude[\\/]skills\b/;
+  /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+|\bSkill_[A-Z][A-Za-z]+|\bStruc_[A-Z][A-Za-z]+|\b[A-Z][A-Za-z]+_\d{3}_[A-Z][A-Za-z0-9]+|\bHS\b|(?:^|[\s`'"(/\\])(?:docs_template|_Store)[\\/]|\b0[123]_(?:LAW|STRUCTURE|SKILLS)\b|\.claude[\\/]skills\b|(?<![\p{L}])(?:[Ll]uật|[Rr]ule|[Ll]aw)\s+\d{1,3}(?![\p{L}\d])/u; // "sửa luật 76" (06/12)
 const CHANGE_WORD = /(?:^|[^\p{L}])(?:sửa|đổi|thêm|bỏ|gộp|cập nhật|edit|change|add|remove|merge|update)(?=$|[^\p{L}])/iu;
 const SYNC_ASKED = /(?:sync|ráp|assemble)\s+(?:giùm|hộ|giúp)|(?:nhờ|xin)\s+(?:zemory\s+)?(?:sync|ráp|assemble)/iu;
 

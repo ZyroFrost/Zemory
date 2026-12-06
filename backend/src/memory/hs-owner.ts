@@ -17,15 +17,35 @@ export function partHome(part: string, store = STORE_DIR): "own" | "shared" {
   return "shared";
 }
 
+// a law named short ("luật 76", "Rule 76") is found by its number on HS (06/12: "Sửa giúp luật 76" was missed)
+const SHORT = /(?<![\p{L}])(?:[Ll]uật|[Rr]ule|[Ll]aw)\s+(\d{1,3})(?![\p{L}\d])/gu;
+function lawByNumber(n: string, store: string): string | null {
+  const base = join(store, "01_LAW", "_Rule");
+  try {
+    for (const g of readdirSync(base)) {
+      let names: string[] = [];
+      try { names = readdirSync(join(base, g)); } catch { continue; }
+      const hit = names.find((x) => new RegExp("^Rule_(?:Gate|Keys|Core)_" + Number(n) + "_").test(x));
+      if (hit) return hit;
+    }
+  } catch { /* no HS here */ }
+  return null;
+}
+
 /** The parts a message names, each with its home. */
 export function partsNamed(text: string, store = STORE_DIR): { part: string; home: "own" | "shared" }[] {
   const seen = new Set<string>();
   for (const m of text.matchAll(PART)) seen.add(m[0]);
+  for (const m of text.matchAll(SHORT)) { const law = lawByNumber(m[1], store); if (law) seen.add(law); }
   return [...seen].map((part) => ({ part, home: partHome(part, store) }));
 }
 
-/** The note the zemory session reads when a peer asks it for HS work (capture-hook, UserPromptSubmit). */
+// A request, not a report: a peer saying what it did ("đã sửa Rule_Gate_76") asks nothing (06/12: the note misfired on one).
+const ASKS = /(?<![\p{L}])(?:nhờ|giúp|giùm|dùm|hộ|xin|làm ơn|cần zemory|được không|đc không|please|can you|could you|would you|for me|need zemory)(?![\p{L}])|(?:^|[.!?:\n]\s*)(?:sửa|đổi|thêm|bỏ|gộp|cập nhật|edit|change|add|remove|update)\s/iu;
+
+/** The note the zemory session reads when a peer asks it for HS work (capture-hook, UserPromptSubmit); "" for a report. */
 export function hsWorkNote(text: string, kind: "change" | "sync", store = STORE_DIR): string {
+  if (!ASKS.test(text)) return "";
   const own = partsNamed(text, store).filter((p) => p.home === "own").map((p) => p.part);
   const head = `[zemory] Rule_Gate_83_HarnessFromStore step 7: this peer message asks the zemory session to ${kind === "change" ? "change a part of HS" : "run a sync"} for its repo. `;
   if (kind === "sync") return head + "Each repo syncs itself (step 9): hand it back.";

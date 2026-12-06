@@ -7,8 +7,8 @@
 // tests, type check or lint (or a command the repo declares in its marker as one of its own gates), or that runs the changed
 // script itself - a changed SQL file fed to its client too. The verdict blocks once per turn: the host marks a Stop that
 // follows our own block with `stop_hook_active`, and that one always passes.
-import { closeSync, fstatSync, openSync, readSync } from "node:fs";
-import { lawQuote } from "./act-door-src.js";
+import { closeSync, existsSync, fstatSync, openSync, readSync } from "node:fs"; import { join } from "node:path";
+import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, REPLY_DOOR_AT } from "./reply-door-src.js"; // the text before a call is judged at the call (06/12)
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
 import { replyHandback, replyUnverified } from "./reply-claims.js"; // Rule_Gate_11 and 95 at the end of a turn (05/12)
 import { replyToQuiet } from "./reply-quiet.js"; // Rule_Gate_102 v6: no reply to a watch notice without news (05/12)
@@ -113,8 +113,8 @@ export function turnEvidence(transcriptText: string, ownGates: string[] = [], ro
 // kept saying "kho" to the user and to each other). The same pattern as hook 02-27 (rule-hooks-src.ts — a parity test holds the
 // two equal): "kho" alone names two things, the data warehouse (DW) and the harness store (HS).
 export const KHO_WORD = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng))/u;
-const KHO_STOCK = /(tồn|nhập|xuất|kiểm)\s+kho(?![\p{L}])/giu;
-const KHO_QUOTED = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g;
+export const KHO_STOCK = /(tồn|nhập|xuất|kiểm)\s+kho(?![\p{L}])/giu;
+export const KHO_QUOTED = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g;
 
 /**
  * What the agent wrote since the last Stop (its text blocks after the last typed line or the last `stop_hook_summary`),
@@ -156,17 +156,17 @@ export function replyVocab(text: string): string | null {
 // more than twenty times, 04/10-27/11, most in the warehouse repo: "sao cứ đợi đêm quài"). Future times only: "last night"
 // is a report, not a deferral.
 // 04/12 audit: "phiên sau", "lần chạy sau", "next run" and a clock time ("để 22h chạy") passed
-const DEFER_VI = /(?<![\p{L}])(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai)|phiên sau|lần chạy sau|lượt (?:chạy )?sau|hôm sau|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
-const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next (?:session|run|turn)|later today)\b/i;
+export const DEFER_VI = /(?<![\p{L}])(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai)|phiên sau|lần chạy sau|lượt (?:chạy )?sau|hôm sau|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
+export const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next (?:session|run|turn)|later today)\b/i;
 /** The requester's own words that set a time: then the time is theirs, not the agent's deferral. Whole words only: "email"
  *  holds "mai" and let every deferral through (04/12). */
-const NAMES_TIME = /(?<![\p{L}\d])(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
+export const NAMES_TIME = /(?<![\p{L}\d])(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
 
 /** What the person typed in this turn (text blocks of the typed lines), "" when the turn was woken by a notice. */
 export function typedThisTurn(transcriptText: string): string {
   const out: string[] = [];
   for (const line of transcriptText.split("\n")) {
-    if (!typedLine(line)) continue;
+    if (!typedLine(line)) { const q = queuedText(line); if (q) out.push(q); continue; } // a message typed mid-turn counts too (06/12)
     try {
       const c = (JSON.parse(line) as { message?: { content?: unknown } }).message?.content;
       if (typeof c === "string") out.push(c);
@@ -264,15 +264,15 @@ export function stopDecision(
   try {
     const text = readTurn(p);
     const root = typeof payload.cwd === "string" ? payload.cwd : "";
-    const reply = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback ? replyThisTurn(text) : "";
+    const reply = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback ? replyThisTurn(text) : "", last = root && existsSync(join(root, REPLY_DOOR_AT)) ? finalReply(text) : reply;
     const why = [
       checks.evidence ? turnEvidence(text, ownGates, root) : null,
-      checks.vocab ? replyVocab(reply) : null,
-      checks.defer ? replyDeferral(reply, typedThisTurn(text)) : null,
+      checks.vocab ? replyVocab(last) : null,
+      checks.defer ? replyDeferral(last, typedThisTurn(text)) : null,
       checks.learn ? replyAdmission(reply) : null,
-      checks.lang ? replyLanguage(reply, personWords(p, typedThisTurn(text))) : null,
+      checks.lang ? replyLanguage(last, personWords(p, typedThisTurn(text))) : null,
       checks.verify ? replyUnverified(reply, callsThisTurn(text).length) : null,
-      checks.handback ? replyHandback(reply) : null,
+      checks.handback ? replyHandback(last) : null,
       checks.quiet ? replyToQuiet(text) : null,
     ].filter((x): x is string => Boolean(x));
     // each block quotes the law it applies, verbatim, once per law (the requester 06/12)

@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { harnessPathsAt, readMarker } from "../core/config.js";
 import { LEGACY_READ_FIRST_FILE, READ_FIRST_FILE, READ_FIRST_SOURCE } from "./read-first-src.js";
 import { SQL_GATE_FILE, SQL_GATE_SOURCE } from "./sql-gate-src.js";
-import { ACT_DOOR_FILE, ACT_DOOR_SOURCE } from "./act-door-src.js";
+import { ACT_DOOR_FILE, ACT_DOOR_SOURCE } from "./act-door-src.js"; import { REPLY_DOOR_FILE, replyDoorSource } from "./reply-door-src.js";
 import { SESSION_LATCH_FILE, SESSION_LATCH_SOURCE } from "./session-latch-src.js";
 import { LAYOUT_DOOR_FILE, LAYOUT_DOOR_SOURCE } from "./layout-door-src.js";
 import { layoutDoorPolicy } from "./layout.js";
@@ -532,7 +532,7 @@ export function guardDrift(projectRoot: string): string[] {
   });
   check("guard.cjs", GUARD_SOURCE, oursJs);
   check(READ_FIRST_FILE, READ_FIRST_SOURCE, oursJs);
-  check(ACT_DOOR_FILE, ACT_DOOR_SOURCE, oursJs);
+  check(ACT_DOOR_FILE, ACT_DOOR_SOURCE, oursJs); check(REPLY_DOOR_FILE, replyDoorSource(), oursJs);
   check(SESSION_LATCH_FILE, SESSION_LATCH_SOURCE, oursJs);
   check(LAYOUT_DOOR_FILE, LAYOUT_DOOR_SOURCE, oursJs);
   if (!folder) {
@@ -620,7 +620,7 @@ export function generateGuards(projectRoot: string, opts: { built?: string } = {
   const oursJs = (c: string): boolean => c.includes("zemory hook guard");
   put("guard.cjs", GUARD_SOURCE, oursJs);
   put(READ_FIRST_FILE, READ_FIRST_SOURCE, oursJs);
-  put(ACT_DOOR_FILE, ACT_DOOR_SOURCE, oursJs);
+  put(ACT_DOOR_FILE, ACT_DOOR_SOURCE, oursJs); put(REPLY_DOOR_FILE, replyDoorSource(), oursJs);
   put(SESSION_LATCH_FILE, SESSION_LATCH_SOURCE, oursJs);
   put(LAYOUT_DOOR_FILE, LAYOUT_DOOR_SOURCE, oursJs);
   // The old name (before rule numbering, 2026-10-14): remove OUR copy so a stale latch never runs beside the new one.

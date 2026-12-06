@@ -234,7 +234,7 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
   if (/<task-notification>|\[SYSTEM NOTIFICATION|^\s*<system-reminder>/i.test(prompt)) return out.join("\n");
   // Rule_Gate_83 step 7 (v18, the person 06/12): who makes the HS work a peer asks the zemory session for (hs-owner.ts)
   const upward = /<cross-session-message\b/i.test(prompt) && cwd ? asksUpwardWork(prompt) : null;
-  if (upward && isHsHolder(repoKey(findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)))) out.push(hsWorkNote(prompt, upward));
+  if (upward && isHsHolder(repoKey(findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)))) { const note = hsWorkNote(prompt, upward); if (note) out.push(note); }
   // The first message a person types in a session, whatever it says ("làm tiếp" is enough): the whole opening routine,
   // so the person no longer has to ask for "read the docs, title the session, then continue" (skill session-open).
   // The transcript is read on the first prompt the hook sees in a session, never again: the flag is set either way, so a
