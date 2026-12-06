@@ -31,15 +31,25 @@ function words(text) {
     .split(/[^\p{L}]+/u)
     .filter((w) => w.length > 1);
 }
-/** Is this English shown to a person who writes Vietnamese? 6 prose words or more, under 15 % of them Vietnamese. */
+// English glue words: real English prose always holds some; a Vietnamese line of plain words and tech nouns ("Xem script
+// test trong package.json") holds none (v6, 06/12: such a description was blocked as English)
+const EN_GLUE = new Set("the a an to of and or is are was were be been in on at for with from by as this that these those it its not no so but if then than into now will would can could should does do did has have had which what when where who all each there here".split(" "));
+/** Is this English shown to a person who writes Vietnamese? 6 prose words or more, under 15 % of them Vietnamese, 2 English
+ *  glue words or more. */
 function english(text) {
   const w = words(text);
-  return w.length >= 6 && w.filter((x) => VI.test(x)).length / w.length < 0.15;
+  return w.length >= 6 && w.filter((x) => VI.test(x)).length / w.length < 0.15 && w.filter((x) => EN_GLUE.has(x.toLowerCase())).length >= 2;
 }
 
 const textOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((p) => p && p.type === "text").map((p) => p.text || "").join("\n") : "");
 // a line the person typed: not a tool result, not a host note, not another session's message
 function typedText(o) {
+  // a message typed mid-turn is an attachment record (queued_command), not a user line (v5, 06/12)
+  if (o && o.type === "attachment" && o.attachment && o.attachment.type === "queued_command") {
+    const q = String(o.attachment.prompt || "").trim();
+    // a background task's notice comes the same way and is not the person's words (v7)
+    return /^<(task-notification|system-reminder|local-command|command-name)/.test(q) || /<cross-session-message\s+from=/.test(q) ? "" : q;
+  }
   if (!o || o.type !== "user" || o.isMeta || o.isCompactSummary) return "";
   const c = o.message && o.message.content;
   if (Array.isArray(c) && c.some((p) => p && p.type === "tool_result")) return "";
@@ -64,8 +74,7 @@ function readTail(file) {
       if (t.trim()) shown = t + "\n" + shown;
       continue;
     }
-    if (o.type !== "user") continue;
-    const c = o.message && o.message.content;
+    const c = o.type === "user" && o.message && o.message.content;
     if (Array.isArray(c) && c.some((p) => p && p.type === "tool_result")) { open = false; continue; } // the window ends at the last result
     said = typedText(o);
     if (said) break;

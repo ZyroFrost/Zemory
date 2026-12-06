@@ -1505,6 +1505,11 @@ function main() {
     try { actMsg = require(path.join(HERE, "act-doors.cjs")).check(payload, ROOT, POLICY); } catch { actMsg = null; }
     if (actMsg) deny(actMsg);
   }
+  // REPLY DOOR (reply-door.cjs, 06/12): the laws judged in what the agent says (27 · 95 · 100), judged on the text written
+  // since the last tool result before this call runs, not only at the end of the turn. A failure lets the call through.
+  let replyMsg = null;
+  try { replyMsg = require(path.join(HERE, "reply-door.cjs")).check(payload, ROOT); } catch { replyMsg = null; }
+  if (replyMsg) deny(replyMsg);
   // SESSION LAUNCH (session-latch.cjs, skill session-launch): one live session per repo, one opened session alive at a time
   // on the machine; the flag .allow-launch opens one more on the word of the person. A failure of the file lets the call through.
   if (isCommandTool) {
