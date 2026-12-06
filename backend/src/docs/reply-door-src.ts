@@ -23,7 +23,9 @@ const textOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((
 function typedText(o) {
   if (o && o.type === "attachment" && o.attachment && o.attachment.type === "queued_command") {
     const t = String(o.attachment.prompt || "").trim();
-    return /<cross-session-message\s+from=/.test(t) ? "" : t;
+    // a background task's notice and another session's message come the same way (06/12: a notice's clock time let a
+    // deferral through as if the person had named the time)
+    return /^<(task-notification|system-reminder|local-command|command-name)/.test(t) || /<cross-session-message\s+from=/.test(t) ? "" : t;
   }
   if (!o || o.type !== "user" || o.isMeta || o.isCompactSummary) return "";
   const c = o.message && o.message.content;
@@ -112,7 +114,7 @@ export function queuedText(line: string): string {
   try {
     const a = (JSON.parse(line) as { type?: string; attachment?: { type?: string; prompt?: unknown } }).attachment;
     const t = a?.type === "queued_command" && typeof a.prompt === "string" ? a.prompt.trim() : "";
-    return /<cross-session-message\s+from=/.test(t) ? "" : t;
+    return /^<(task-notification|system-reminder|local-command|command-name)/.test(t) || /<cross-session-message\s+from=/.test(t) ? "" : t;
   } catch {
     return "";
   }
