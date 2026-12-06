@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
@@ -47,6 +47,8 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
 - Hook `hook.cjs`: sau một lần chặn đòi quyền (mọi lần chặn của guard trừ loại gỡ được ở mục 5), công cụ hành động kế tiếp bị
   dừng một lần kèm lời nhắc mục 2; gọi lại đúng lệnh đó thì qua. Cổng người dùng đã trả lời trước đó trong phiên thì không nhắc
   lại. Read · Glob · Grep không bao giờ bị dừng.
-- Hook `hook.cjs` (v18, 06/12): tạo cờ `.allow-*` khi lượt cuối là tin của phiên khác không trích câu nào của người dùng thì
-  bị chặn, không có cờ gỡ; người dùng viết, hoặc tin chuyển lời trích nguyên văn người dùng, thì mở (mục 6).
+- Hook `hook.cjs` (v18-19, 06/12): tạo cờ `.allow-*` khi lượt cuối là tin của phiên khác thì bị chặn, không có cờ gỡ, trừ khi
+  tin trích nguyên văn người dùng VÀ câu trích nêu tên repo này (tên folder hoặc tên package); câu chặn bảo trả việc lại và in
+  toàn bộ luật. Người dùng tự viết ở đây thì mở (mục 6). (v19, người dùng 06/12) Câu người dùng nói VỚI phiên khác là việc của
+  phiên đó: thiếu thì trả lại ngay một tin cho phiên đó, không làm gì ở đây.
 - Nhắc theo từ khoá: lời yêu cầu nói tới vòng qua hook, vượt quyền hay tạo cờ thì hiện luật này.
