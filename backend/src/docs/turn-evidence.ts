@@ -8,6 +8,7 @@
 // script itself - a changed SQL file fed to its client too. The verdict blocks once per turn: the host marks a Stop that
 // follows our own block with `stop_hook_active`, and that one always passes.
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { lawQuote } from "./act-door-src.js";
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
 import { replyHandback, replyUnverified } from "./reply-claims.js"; // Rule_Gate_11 and 95 at the end of a turn (05/12)
 import { replyToQuiet } from "./reply-quiet.js"; // Rule_Gate_102 v6: no reply to a watch notice without news (05/12)
@@ -274,7 +275,15 @@ export function stopDecision(
       checks.handback ? replyHandback(reply) : null,
       checks.quiet ? replyToQuiet(text) : null,
     ].filter((x): x is string => Boolean(x));
-    return why.length ? JSON.stringify({ decision: "block", reason: why.join("\n\n") }) : "";
+    // each block quotes the law it applies, verbatim, once per law (the requester 06/12)
+    const quoted = new Set<string>();
+    const withLaw = why.map((w) => {
+      const q = lawQuote(root, w);
+      if (!q || quoted.has(q)) return w;
+      quoted.add(q);
+      return w + q;
+    });
+    return why.length ? JSON.stringify({ decision: "block", reason: withLaw.join("\n\n") }) : "";
   } catch {
     return "";
   }

@@ -23,7 +23,10 @@ const ROOT = path.resolve(HERE, ...(POLICY.hooks_dir || POLICY.flags_dir).split(
 // why a flag created a moment ago did not work (Dept_BUY 2026-10-19: "the flag works one time and not the next").
 let FLAG_NOTE = "";
 function deny(msg) {
-  const why = String(msg).trim() + (FLAG_NOTE ? "\\n(" + FLAG_NOTE + ")" : "");
+  // every block carries the law it applies, verbatim (act-doors.cjs lawQuote); a missing file only drops the quote
+  let law = "";
+  try { law = require(path.join(HERE, "act-doors.cjs")).lawQuote(ROOT, String(msg)); } catch { law = ""; }
+  const why = String(msg).trim() + (FLAG_NOTE ? "\\n(" + FLAG_NOTE + ")" : "") + law;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }));
   process.stderr.write(why + "\\n");
   process.exit(2);
