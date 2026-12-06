@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 56
+version: 57
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
-installs: [scripts/report_layout_check.mjs]
+installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v56 #fe4a37deaff5
+from: _Store/03_SKILLS/Skill_App_Report @v57 #f41b0396a8b0
 ---
 
 # app-report — the report pages of an app
@@ -350,6 +350,19 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
     a colour without hue the table's own text colour - never a fixed value that stays dark on a dark panel.
   - [fx-tables] every report table brings its rows in with the template effect (the frame's rows fade in one after the other,
     shell 1.55.0); a page drawing tables without the frame's effects loaded is red, its build carries a frame too old.
+- **v57, every repo of the family (the requester 06/12 through Dashboard): the effects measured while they run, at every
+  required screen.** The browser test calls `fxLive` of `scripts/fx_live_check.mjs` on every report page at each screen of
+  `REQUIRED_SCREENS` (`scripts/screens.mjs`), the deploy blocked otherwise (`Rule_Gate_76` v10): [fx-on-view] no panel starts
+  its entry while out of the window, and one scrolled to plays it · [fx-card-rise] every card rises as it comes into view ·
+  [fx-focus-replay] the enlarged view plays the entry when it opens and when it closes, each within 1 s (desktop) ·
+  [fx-update-replay] a cross-filter pick replays every visual whose figures changed, within 4 s (desktop) · [fx-chart-marks]
+  every column, bar, point and donut part carries `data-rp-mark`. How the app code holds it (Dashboard `useFxOnView`):
+  - an entry waits until its panel is in view (`data-rp-fx="wait"`); new content arriving while the panel is out of view waits
+    too;
+  - "the figures changed" is read from the MutationRecord itself, never by scanning the panel again (a rescan stalled a heavy
+    page: 232 steps over 60 s);
+  - one layout read per frame, batched;
+  - a held animation (paused) still fires `animationstart` at its time 0: count only one that runs.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
 - Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab
