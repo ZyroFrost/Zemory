@@ -263,6 +263,16 @@
         "command": "echo x > docs/.harness-state/.allow-push",
         "description": "Tạo cờ"
       }
+    },
+    {
+      "note": "v21 (07/12): a law whose block has no flag (the graph first) is cleared by doing the work - no reminder after it",
+      "files": {
+        ".transcript.jsonl": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"tự hoàn thiện lại hook, ko hỏi lại\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"PreToolUse:Bash hook error: BLOCKED (guard layer 1): Rule_Gate_99_GraphFirst - .tmpdist/docs/reply-claims.js is about to change and this session has not asked the code graph about it.\"}]}}\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory graph impact backend/src/docs/reply-claims.ts"
+      }
     }
   ]
 }

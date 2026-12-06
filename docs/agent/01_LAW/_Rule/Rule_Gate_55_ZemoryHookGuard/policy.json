@@ -751,6 +751,8 @@
     "rule": "02-25",
     "rules_file": "docs/agent/02_RULES.md",
     "stores": [
+      "_scratch_tmpdist/docs/store/queries.js",
+      "_scratch_tmpdist/memory/store/queries.js",
       "backend/src/docs/store/queries.ts",
       "backend/src/memory/store/queries.ts"
     ],

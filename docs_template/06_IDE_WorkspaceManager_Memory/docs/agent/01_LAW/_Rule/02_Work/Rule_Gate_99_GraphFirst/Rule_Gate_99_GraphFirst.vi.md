@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
@@ -10,7 +10,7 @@ trước khi sửa một file nguồn đang có và trước khi dò code tìm c
 trả lời được là lỗi.
 
 ## Khi nào áp
-- Sắp sửa một file nguồn đang có (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`), không phải file test.
+- Sắp sửa một file nguồn đang có (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`), không phải file test, cũng không phải đầu ra biên dịch (`dist/` · `build/` · `out/` · thư mục ẩn · thư mục `_scratch_*`).
 - Sắp dò code tìm ai gọi, ai import hay ai phụ thuộc vào một thứ.
 
 ## Phải làm gì

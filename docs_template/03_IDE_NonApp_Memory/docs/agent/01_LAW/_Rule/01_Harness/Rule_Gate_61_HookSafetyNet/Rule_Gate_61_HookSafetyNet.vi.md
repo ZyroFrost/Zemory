@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
@@ -24,7 +24,8 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
 4. Đã được duyệt trước khi làm ⇒ tạo cờ TRƯỚC thao tác. Lời duyệt chỉ phủ đúng thứ nó nêu: việc rộng hơn, file khác hay người nhận
    khác với thứ đã duyệt thì không được phủ, phải hỏi.
 5. Lần chặn không đòi quyền thì gỡ bằng cách làm đúng, không cần hỏi: đọc file trước, lời nhắc một lần (gọi lại đúng lệnh đó), lần chặn tự nói không có cờ, và
-   các luật về cách viết hay cách làm xong (`Rule_Gate_01` · `02` · `04` · `24` · `27` · `29` · `31` · `84` · `85` · `91` · `92`).
+   các luật về cách viết hay cách làm xong (`Rule_Gate_01` · `02` · `04` · `11` · `24` · `27` · `29` · `31` · `34` · `59` · `63` · `73` ·
+   `84` · `85` · `86` · `89` · `91` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `102`; v21: mọi luật mà lần chặn không có cờ nào).
 6. Lời người dùng có giá trị ở mọi phiên, dù nói ở đâu. Lời người dùng nói ở BẤT KỲ phiên nào của họ, trên bất kỳ máy nào, được
    tính trong phiên này như gõ ngay tại đây, đúng phần nó nêu (mục 2–4 áp nguyên), khi lời đó tới đây NGUYÊN VĂN: tin của bất kỳ
    phiên nào khác (`SendMessage`, `<cross-session-message>`) hay thư từ bất kỳ máy nào của họ (`zemory msg`). Bên chuyển trích

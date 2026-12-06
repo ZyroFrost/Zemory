@@ -1055,13 +1055,18 @@ function checkBash(cmd) {
       let body = "";
       try { if (file && fs.statSync(file).size < 262144 && adHoc(file)) body = fs.readFileSync(file, "utf8"); } catch { body = ""; }
       if (body && writesFile(body)) {
+        // 07/12: a path handed to the script as an argument is the path it writes as much as one written inside it
+        for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\/.]/.test(p)) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); }
         const Q = "[" + String.fromCharCode(34, 39, 96) + "]";
         const SEP = "[/" + String.fromCharCode(92, 92) + "]";
+        // 07/12: an absolute path ("D:/repo/docs_template/_Store/...") names the protected prefix after a separator, not a quote
+        const LEAD = "(?:" + Q + "|" + SEP + ")";
         const esc = (s) => String(s).split(".").join("[.]");
         for (const prefix of POLICY.protected_write || []) {
           const parts = String(prefix).split("/").filter(Boolean);
           const tail = parts.length > 1 || prefix.includes(".") ? "(?:" + Q + "|" + SEP + ")" : SEP;
-          const literal = new RegExp(Q + esc(prefix) + tail).test(body);
+          // a one-word prefix (data · attic) after a separator is any folder of that name: it still needs its quote
+          const literal = new RegExp((parts.length > 1 || prefix.includes(".") ? LEAD : Q) + esc(prefix) + tail).test(body);
           const pieces = parts.length > 1 && parts.every((s) => new RegExp(Q + esc(s) + Q).test(body));
           if (!literal && !pieces) continue;
           if (consumeFlag("docs_write", bare)) break;

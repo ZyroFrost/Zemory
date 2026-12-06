@@ -10,7 +10,7 @@
 import { closeSync, existsSync, fstatSync, openSync, readSync } from "node:fs"; import { join } from "node:path";
 import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, REPLY_DOOR_AT } from "./reply-door-src.js"; // the text before a call is judged at the call (06/12)
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
-import { replyCommitAsk, replyHandback, replyUnverified } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
+import { replyCommitAsk, replyHandback, replyUnverified, replyWaits } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
 import { replyToQuiet } from "./reply-quiet.js"; // Rule_Gate_102 v6: no reply to a watch notice without news (05/12)
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|ps1|psm1|sh|sql|cs|go|rs|java|kt|rb|php|vue|svelte)$/i;
@@ -273,6 +273,7 @@ export function stopDecision(
       checks.lang ? replyLanguage(last, personWords(p, typedThisTurn(text))) : null,
       checks.verify ? replyUnverified(reply, callsThisTurn(text).length) : null,
       checks.handback ? replyHandback(last) : null,
+      checks.handback ? replyWaits(last) : null,
       checks.commitask ? replyCommitAsk(last) : null,
       checks.quiet ? replyToQuiet(text) : null,
     ].filter((x): x is string => Boolean(x));

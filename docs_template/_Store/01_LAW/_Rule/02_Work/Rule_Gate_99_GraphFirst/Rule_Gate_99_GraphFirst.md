@@ -1,7 +1,7 @@
 ---
 id: Rule_99
 name: graph-first
-version: 5
+version: 6
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
@@ -14,7 +14,7 @@ agent asks it before changing an existing source file and before searching the c
 file reads for a question the graph answers are a fault.
 
 ## When
-- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`) that is not a test.
+- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`) that is not a test, nor build output (`dist/` · `build/` · `out/` · a hidden folder · a `_scratch_*` folder).
 - About to search the code for who calls, imports or depends on something.
 
 ## Do
