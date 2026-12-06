@@ -1,5 +1,5 @@
 // The watch of long runs, outside every session (Rule_Gate_102 v8; the person 05/12: the base code itself sees a problem and
-// kicks the agent to check; _DB_DataWarehouse 05/12: a 5 h copy, its wrapper and its Monitor watch all died with a session
+// kicks the agent to check; a DW repo 05/12: a 5 h copy, its wrapper and its Monitor watch all died with a session
 // restart, nobody told). The UI daemon runs runWatchTick every 30 s. heartbeat.mjs lists each run in
 // <tmp>/zemory-heartbeat/registry; this code reads its beat file and judges it in code - running, stalled, dead, failed,
 // done. Only a change to stalled, dead or failed is news: an event file lands in the run's heartbeat/events folder, and the

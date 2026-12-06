@@ -129,6 +129,20 @@ export const APP_PROCESSES: AppProcess[] = [
     hidden: true,
     note: "Lists claude.exe processes, the caller's ancestors and the messaging pipe each serves (4.20.0): finds a session Claude Code has not listed yet. Runs only when an unlisted session key exists, or for a launch command; a hidden one-shot child that exits in about 2 s.",
   },
+  {
+    shownAs: "node.exe / zemory.exe (msg wait)",
+    spawnedBy: "memory/mail-wake.ts (hidden hook `zemory hook mail-wake`, SessionStart and Stop, async)",
+    lifetime: "job",
+    hidden: true,
+    note: "Waits for a letter to this session (`zemory msg wait --timeout 0`) and polls the daemon's run events; ends when a letter or an event wakes the session, or with the hook (Rule_Gate_102 v7).",
+  },
+  {
+    shownAs: "powershell.exe (toast)",
+    spawnedBy: "platform/toast.ts (jobs/run-watch.ts: a run event no session claimed in 90 s; jobs/session-watch.ts: a hung session)",
+    lifetime: "oneshot",
+    hidden: true,
+    note: "Shows one Windows notification; the text goes through environment variables. Detached, exits once the toast is shown.",
+  },
 ];
 
 /**
@@ -138,4 +152,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn mà không cập nhật cả hai ⇒ đỏ. Cố tình để là SỐ chứ không phải danh sách đường dẫn —
  * đường dẫn đổi theo mỗi lần dời file, còn "có bao nhiêu chỗ phóng tiến trình" thì không.
  */
-export const spawnSites = 21;
+export const spawnSites = 23;

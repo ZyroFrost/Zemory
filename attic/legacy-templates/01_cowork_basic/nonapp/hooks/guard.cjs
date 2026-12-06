@@ -22,7 +22,10 @@ const ROOT = path.resolve(HERE, ...(POLICY.hooks_dir || POLICY.flags_dir).split(
 // why a flag created a moment ago did not work (Dept_BUY 2026-10-19: "the flag works one time and not the next").
 let FLAG_NOTE = "";
 function deny(msg) {
-  const why = String(msg).trim() + (FLAG_NOTE ? "\n(" + FLAG_NOTE + ")" : "");
+  // every block carries the law it applies, verbatim (act-doors.cjs lawQuote); a missing file only drops the quote
+  let text = String(msg).trim();
+  try { text = require(path.join(HERE, "act-doors.cjs")).withWholeLaw(ROOT, text); } catch { /* the block as it is */ }
+  const why = text + (FLAG_NOTE ? "\n(" + FLAG_NOTE + ")" : "");
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }));
   process.stderr.write(why + "\n");
   process.exit(2);
@@ -58,7 +61,8 @@ function consumeFlag(name, subject) {
   const mark = crypto.createHash("sha1").update(String(subject || name)).digest("hex").slice(0, 16);
   let prev = "";
   try { prev = fs.readFileSync(p, "utf8"); } catch {}
-  let m = /ZEMORY-USED ([0-9a-f]+) ([0-9]+)/.exec(prev);
+  if (/^scope:/m.test(prev)) return false; // a scoped flag (Rule_Gate_44, 05/12) opens only the writes under its folder (denyOutside)
+  let m =/ZEMORY-USED ([0-9a-f]+) ([0-9]+)/.exec(prev);
   // A stamped flag created again (`touch` keeps the old text, only the mtime moves) is a NEW approval, not a leftover:
   // revoking it sent people round in circles - they had made the flag, the guard still said none (2026-10-17).
   if (m) {
@@ -142,10 +146,12 @@ function nameMatches(rel, patterns) {
 // WHY IT MUST BE SHARED: before 2026-08-24 the WRITE branch had globs while the DELETE branch had only prefixes, so
 // declaring `data/*/01_raw` blocked writes but NOT deletes - exactly the silent-hole class. Two copies
 // of the same matcher are certain to drift apart; now there is only one source.
+// Windows paths ignore letter case: Docs_Template/_Store/x is docs_template/_Store/x (04/12: such a write passed).
 function underProtected(rel, prefix) {
   const pre = String(prefix).replace(/\/+$/, "");
   if (pre.includes("*")) return globToRe(pre).test(rel) || globToRe(pre + "/*").test(rel);
-  return rel === pre || rel.startsWith(pre + "/");
+  const fold = (s) => (process.platform === "win32" ? s.toLowerCase() : s);
+  return fold(rel) === fold(pre) || fold(rel).startsWith(fold(pre) + "/");
 }
 
 // A one-use flag (or the once-per-session memory) in flags_dir: writing it is how an approval is recorded, so it is never
@@ -382,10 +388,32 @@ function layoutDeny(target) {
   if (msg) deny(msg);
 }
 
-function denyOutside(what, subject) {
-  if (consumeFlag("outside", subject)) return;
+// 05/12 (the person): a cross-repo job they gave is asked about ONCE, not per step. A flag .allow-outside whose text holds a line
+// `scope: <folder>` opens every write under that folder while it is used at least once an hour (each use renews it); a target
+// outside it, or a branch with no path (another machine, SQL), still blocks - a scoped flag is never spent as a one-use flag.
+const SCOPE_IDLE_MS = 60 * 60 * 1000;
+const normPath = (p) => { const s = path.resolve(String(p).replace(/^["']|["']$/g, "")).replace(/\\/g, "/").replace(/\/+$/, ""); return process.platform === "win32" ? s.toLowerCase() : s; };
+function scopeOf() {
+  const file = (POLICY.flags || {}).outside;
+  if (!file) return null;
+  const p = path.join(ROOT, POLICY.flags_dir, file);
+  let text = "", mtime = 0;
+  try { text = fs.readFileSync(p, "utf8"); mtime = fs.statSync(p).mtimeMs; } catch { return null; }
+  const m = /^scope:\s*(.+?)\s*$/m.exec(text);
+  if (!m) return null;
+  if (Date.now() - mtime > SCOPE_IDLE_MS) { try { fs.unlinkSync(p); } catch {} return null; }
+  return { p, dir: normPath(m[1]) };
+}
+function denyOutside(what, subject, target) {
+  const scope = scopeOf();
+  if (scope) {
+    const t = target ? normPath(target) : "";
+    if (t && (t === scope.dir || t.startsWith(scope.dir + "/"))) { try { fs.utimesSync(scope.p, new Date(), new Date()); } catch {} return; }
+  } else if (consumeFlag("outside", subject)) return;
   deny("BLOCKED (guard layer 1): " + what + " - " +
-    (POLICY.outside_reason || "work stays inside the project folder (Rule_Gate_44_RepoScope)") + flagTip("outside"));
+    (POLICY.outside_reason || "work stays inside the project folder (Rule_Gate_44_RepoScope)") + flagTip("outside") +
+    (scope ? "\n(The flag there is scoped to " + scope.dir + " and does not cover this.)" : "\nA cross-repo job the user gave: one " +
+      "flag for the whole job - write the line `scope: <that repo's folder>` into it."));
 }
 
 // Split a segment into words the way a shell would for quoting (quotes removed, spaces inside them kept),
@@ -449,14 +477,19 @@ function stripMessages(cmd) {
 //   (?![\\/]) — `git` glued to `/` or `\` is a path carrying on (`.git/hooks/...`)
 // Van bat du 8 ca do 2026-08-20: `git push` · `cd x && git push` · `/usr/bin/git push` ·
 // `sudo git push` · `env A=1 git push`. Do NOT use "first token of the line" — the last three cases would slip.
-const GIT_CMD = "(?<!\\.)\\bgit\\b(?![\\\\/])";
+// `git.exe` is git too (04/12: `git.exe push` passed).
+const GIT_CMD = "(?<!\\.)\\bgit\\b(?:\\.exe\\b)?(?![\\\\/])";
+const GIT_WORD = /^git(\.exe)?$/;
+// global options between `git` and its subcommand: `git -C . reset --hard` is a reset (04/12)
+const GIT_OPTS = "(?:\\s+(?:-[Cc]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+";
 // `push` must be ONE ARGUMENT, not a fragment of a longer name (and, measured 2026-08-22 by this very
 // session): `\\bpush\\b` also matches a token INSIDE a file name because `-` and `.` are non-word characters, so
 // `git check-ignore -v docs/hooks/.allow-push` was blocked as a real push command — that is, the very
 // even the command that INSPECTS THE FLAG could not run. Requiring whitespace right before `push` catches only `push` in its real sense.
 // `push` must also be git's SUBCOMMAND: only global options may stand between (`git -C dir push` · `git --no-pager push`).
 // `git stash push` is a stash, not a push - it was blocked as one (2026-10-17).
-const PUSH_ARG = "(?:\\s+(?:-[Cc]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+push\\b";
+// `git subtree push` pushes too (04/12).
+const PUSH_ARG = "(?:\\s+(?:-[Cc]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+(?:subtree\\b[^\\n;|&]*?\\s)?push\\b";
 
 // ── COMMAND POSITION: match a TOKEN where a command belongs, not a string anywhere ─────
 //
@@ -568,7 +601,7 @@ function checkBash(cmd) {
 
   // A repo whose git is its local backup (template role git: local — the department repos): it has no remote and is never
   // pushed; copies to other machines go through zemory's backup and Syncthing. No flag: the user settled it for the role.
-  if (POLICY.git_local && hitsIn(bare, /^git$/, /\bgit\s+(?:-[A-Za-z]\s+\S+\s+)*(push\b|remote\s+(add|set-url)\b)/)) {
+  if (POLICY.git_local && hitsIn(bare, GIT_WORD, /\bgit\s+(?:-[A-Za-z]\s+\S+\s+)*(push\b|remote\s+(add|set-url)\b)/)) {
     deny("BLOCKED (guard layer 1): this repo's git is its LOCAL BACKUP - no remote, never pushed (its template's role: git local). " +
       "Commit as often as you like; another machine gets the repo through zemory's backup and Syncthing, not git. There is no flag for this.");
   }
@@ -583,7 +616,7 @@ function checkBash(cmd) {
       "it prunes before and after the build and reds over the ceiling. There is no flag for this.");
   }
 
-  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + PUSH_ARG))) {
+  if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + PUSH_ARG))) {
     const clash = versionClash();
     if (clash) {
       deny("BLOCKED (guard layer 1): `git push` carries code but package.json still says " + clash.version +
@@ -595,11 +628,11 @@ function checkBash(cmd) {
     }
   }
 
-  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + "[^\\n;|&]*\\bcommit\\b[^\\n;|&]*(--no-verify|\\s-n\\b)"))) {
+  if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + "[^\\n;|&]*\\bcommit\\b[^\\n;|&]*(--no-verify|\\s-n\\b)"))) {
     deny("BLOCKED (guard layer 1): `git commit --no-verify` bypasses pre-commit - there is no way around.");
   }
 
-  if (hitsIn(bare, /^git$/, new RegExp(GIT_CMD + "[^\\n;|&]*\\badd\\b[^\\n;|&]*(\\s-A\\b|\\s--all\\b|\\s\\.\\s*($|;|&|\\|))"))) {
+  if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + "[^\\n;|&]*\\badd\\b[^\\n;|&]*(\\s-A\\b|\\s--all\\b|\\s\\.\\s*($|;|&|\\|))"))) {
     if (!consumeFlag("git_add_all", bare)) {
       deny("BLOCKED (guard layer 1): `git add -A/.` - this very command put a secret on GitHub (2026-08-04)." +
         "\nList the files explicitly; if you truly need the whole tree, ask the user to create the flag `" +
@@ -641,8 +674,10 @@ function checkBash(cmd) {
   //   (a) a RECURSIVE or mass delete - one command sweeping the whole tree
   //   (b) deleting exactly a declared `protected` path, or one matching a secret pattern - even without recursion
   const RECURSIVE_DEL =
-    /\brm\b[^\n;|&]*\s-[a-z]*r[a-z]*\b|\bRemove-Item\b[^\n;|&]*-Recurse\b|\brmdir\b[^\n;|&]*\/[sS]\b|\bdel\b[^\n;|&]*\/[sS]\b/;
-  const ANY_DEL = /\brm\b|\bRemove-Item\b|\brmdir\b|\bdel\b|\bUnlink\b/;
+    // PowerShell is case-blind and has aliases (04/12: `remove-item` · `ri` · `erase` · `rd /s` · `unlink` all passed);
+    // `-Force` holds an r but is no recursion, so the rm switch is matched by case, not with the i flag
+    /\brm\b[^\n;|&]*\s-(?:[a-z]*r[a-z]*|[a-zA-Z]*R[a-zA-Z]*)\b|\b(?:[Rr]emove-[Ii]tem|ri)\b[^\n;|&]*\s-[Rr](?:ecurse)?\b|\b(?:rmdir|rd|del|erase)\b[^\n;|&]*\/[sS]\b/;
+  const ANY_DEL = /\b(?:rm|remove-item|ri|rmdir|rd|del|erase|unlink)\b/i;
   // MASS DELETION THAT USES NONE OF THE KEYWORDS ABOVE (added 2026-08-11 after measuring a 28-case matrix).
   // The old branch only looked at `rm -r` and friends; in practice 8 whole-tree paths slipped clean through:
   // `find -delete` · `find -exec rm` · `git clean -fdx` · `robocopy /MIR` (mirror =
@@ -650,8 +685,8 @@ function checkBash(cmd) {
   // inside `python -c` · `xargs rm` · `Get-ChildItem -Recurse | Remove-Item` (a pipe, with
   // no path to match against). All are as irreversible as `rm -rf`.
   const MASS_DEL =
-    /\bfind\b[^\n]*\s-delete\b|\bfind\b[^\n]*\s-exec[^\n]*\brm\b|\bgit\s+clean\b[^\n]*-[a-z]*[fdx]|\brobocopy\b[^\n]*\/(MIR|PURGE)\b|\brmSync\s*\([^)]*recursive|\brmtree\s*\(|\bxargs\b[^\n]*\brm\b|\bGet-ChildItem\b[^\n]*\|[^\n]*\bRemove-Item\b/i;
-  const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm)$/;
+    /\bfind\b[^\n]*\s-delete\b|\bfind\b[^\n]*\s-exec[^\n]*\brm\b|\bgit\s+clean\b[^\n]*-[a-z]*[fdx]|\brobocopy\b[^\n]*\/(MIR|PURGE)\b|\brmSync\s*\([^)]*recursive|\brmtree\s*\(|\bxargs\b[^\n]*\brm\b|\bGet-ChildItem\b[^\n]*\|[^\n]*\bRemove-Item\b|\brsync\b[^\n]*\s--delete\b/i;
+  const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm|rsync)$/;
   // a sweep of the agent's own scratch (the session's folder, a _scratch_* path) is no user data: no flag (plan/27 §2h c)
   const MASS_TARGET_CMDS = /^(find|get-childitem|gci|ls|dir|remove-item|ri|rm|rmdir|rd|del|erase|xargs)$/;
   if ((anyCmdIs(bare, MASS_CMDS) || SEG_INTERP.test(cmdWordOf(bare))) && MASS_DEL.test(bare) &&
@@ -667,8 +702,11 @@ function checkBash(cmd) {
   const DISCARD =
     // `git restore --staged <path>` only unstages (the index); it discards work when it also touches the working tree
     // (--worktree / -W, or no --staged at all) — 2026-10-19, an unstage was blocked as a discard
-    /\bgit\s+reset\b[^\n]*--hard\b|\bgit\s+checkout\b[^\n]*--\s|\bgit\s+checkout\s+\.|\bgit\s+restore\b(?=[^\n;&|]*(?:--worktree|\s-W\b))|\bgit\s+restore\b(?![^\n;&|]*(?:--staged|\s-S\b))|\bgit\s+stash\s+(drop|clear)\b/;
-  if (hitsIn(bare, /^git$/, DISCARD) && !consumeFlag("discard", bare)) {
+    /\bgit\s+reset\b[^\n]*--hard\b|\bgit\s+checkout\b[^\n]*--\s|\bgit\s+checkout\s+\.|\bgit\s+restore\b(?=[^\n;&|]*(?:--worktree|\s-W\b))|\bgit\s+restore\b(?![^\n;&|]*(?:--staged|\s-S\b))|\bgit\s+stash\s+(drop|clear)\b|\bgit\s+checkout\b[^\n;&|]*\s(?:-f|--force)\b|\bgit\s+switch\b[^\n;&|]*(?:--discard-changes|--force|\s-f\b)/;
+  // 04/12: `git -C . reset --hard` · `git.exe checkout -- .` passed - the global options and `.exe` are dropped first
+  const gitNorm = (s) => String(s).replace(new RegExp(GIT_CMD + GIT_OPTS, "g"), "git ");
+  const DISCARD_IN = { test: (z) => DISCARD.test(gitNorm(z)) };
+  if (hitsIn(bare, GIT_WORD, DISCARD_IN) && !consumeFlag("discard", bare)) {
     deny("BLOCKED (guard layer 1): a command DISCARDING uncommitted work - Rule_Gate_50_Git requires asking the user first." +
       flagTip("discard"));
   }
@@ -771,12 +809,40 @@ function checkBash(cmd) {
     }
   }
   // 02-10 by other doors: `git rm` (except `--cached`, which only untracks) and a single-file delete inside an interpreter.
-  if (hitsIn(bare, /^git$/, /\bgit\s+rm\b/) && !/\bgit\s+rm\b[^\n;|&]*--cached\b/.test(bare) && !consumeFlag("delete", bare)) {
+  if (hitsIn(bare, GIT_WORD, { test: (z) => /\bgit\s+rm\b/.test(gitNorm(z)) }) && !/\bgit\s+rm\b[^\n;|&]*--cached\b/.test(gitNorm(bare)) && !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - `git rm` deletes the file, ask the user first." + flagTip("delete"));
   }
   if (SEG_INTERP.test(cmdWordOf(bare)) && /\b(unlinkSync|rmSync|unlink)\s*\(|\bos\.(remove|unlink)\s*\(|\.unlink\s*\(\s*\)/.test(bare) &&
       !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a script deleting a file, ask the user first." + flagTip("delete"));
+  }
+  // 04/12: a .NET delete (`[IO.File]::Delete('x')` · `[IO.Directory]::Delete('d', $true)` · `(Get-Item x).Delete()`) and an
+  // ad hoc script FILE that deletes (`bash cleanup.sh` · `python wipe.py`) passed - the line names no delete command.
+  const NET_DEL = /\[(?:system\.)?io\.(?:file|directory)\]::delete\s*\(([^)]*)\)/gi;
+  const NET_DEL_M = /\)\.Delete\s*\(/; // a .NET method: capital D, not a JS Map's .delete(
+  const netTargets = [...bare.matchAll(NET_DEL)].flatMap((m) => (m[1] || "").match(/(["'])[^"']+\1/g) || ["?"]).map((q) => q.replace(/^["']|["']$/g, ""));
+  if (NET_DEL_M.test(bare)) netTargets.push("?");
+  if (netTargets.length && !scratchOnly(netTargets) && !consumeFlag("delete", bare)) {
+    deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a .NET call deleting `" + netTargets[0] + "`, ask the user first." + flagTip("delete"));
+  }
+  for (const seg of splitSegments(bare)) {
+    if (!SEG_INTERP.test(cmdWordOf(seg)) || interpCarriesCode(seg)) continue;
+    const scriptTok = (seg.trim().split(/\s+/).slice(1).find((t) => t && !t.startsWith("-")) || "").replace(/^["']|["']$/g, "");
+    if (!/\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(scriptTok)) continue;
+    const file = path.resolve(segmentFolders(bare, literalExpander(bare)).get(seg) || process.cwd(), scriptTok);
+    let body = "";
+    try {
+      const rel = relToRoot(file);
+      const tracked = !rel.startsWith("..") && !path.isAbsolute(rel) && require("node:child_process").execFileSync("git", ["-C", ROOT, "ls-files", "--", rel],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 5000 }).trim() !== "";
+      if (!tracked && fs.statSync(file).size < 262144) body = fs.readFileSync(file, "utf8");
+    } catch { body = ""; }
+    if (body && (MASS_DEL.test(body) || RECURSIVE_DEL.test(body) || new RegExp(NET_DEL.source, "i").test(body) || NET_DEL_M.test(body) || /\b(unlinkSync|rmSync|unlink)\s*\(|\bos\.(remove|unlink)\s*\(/.test(body) ||
+        // a shell line that starts with a delete (`del` in Python is a statement, so only shell scripts are read this way)
+        (/\.(sh|ps1|bat|cmd)$/i.test(scriptTok) && /^\s*(rm|del|Remove-Item|ri|erase|rmdir|rd|unlink)\s/im.test(body))) &&
+        !consumeFlag("delete", bare)) {
+      deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script `" + scriptTok + "` deletes files (read before it runs), ask the user first." + flagTip("delete"));
+    }
   }
 
   // ── PLAN INVARIANTS (plan/27 §0b, 2026-10-14) ─────────
@@ -936,10 +1002,29 @@ function checkBash(cmd) {
     const inPlace = /^(sed|perl)$/.test(word) && tokens.some((t) => /^-[a-zA-Z]*i/.test(t));
     const gitMv = word === "git" && tokens[1] === "mv";
     if (/^(touch|mkdir|md|new-item|ni|set-content|sc|add-content|ac|out-file|tee|tee-object)$/.test(word) || inPlace || gitMv) {
-      for (const a of tokens.slice(gitMv ? 2 : 1)) if (a && !a.startsWith("-") && /[\/.]/.test(a)) flagWritePath(a, "writing (" + word + ") into");
+      const words = inPlace ? inPlaceFiles(word, seg.trim().match(/"[^"]*"|'[^']*'|\S+/g).slice(1)) : tokens.slice(gitMv ? 2 : 1);
+      for (const a of words) if (a && !a.startsWith("-") && /[\/.]/.test(a)) flagWritePath(a, "writing (" + word + ") into");
+    }
+    // 2c writers whose target the lines above missed (audit 04/12): a named destination (`Copy-Item -Destination`,
+    //    `Expand-Archive -DestinationPath`, `unzip -d`, `tar -C`), a tool that rewrites its file arguments
+    //    (`prettier --write`, `eslint --fix`), and a .NET file call (`[IO.File]::WriteAllText('p', ...)`) - every quoted
+    //    argument of the call is judged.
+    const DEST = { "copy-item": "destination", cpi: "destination", "move-item": "destination", mi: "destination",
+      "expand-archive": "destinationpath", unzip: "d", curl: "o|-output", wget: "o|-output-document", "invoke-webrequest": "outfile", iwr: "outfile" };
+    tokens.forEach((t, i) => {
+      const named = DEST[word] && new RegExp("^-(?:" + DEST[word] + ")(?::(.+))?$", "i").exec(t);
+      if (named) flagWritePath(named[1] || tokens[i + 1] || "", "writing (" + word + " " + t.split(":")[0] + ") into");
+    });
+    if (/^expand-archive$/.test(word)) { const pos = tokens.slice(1).filter((a) => a && !a.startsWith("-")); if (pos[1]) flagWritePath(pos[1], "writing (expand-archive) into"); }
+    if ((word === "prettier" && tokens.some((t) => /^(--write|-w)$/.test(t))) || (word === "eslint" && tokens.includes("--fix"))) {
+      for (const a of tokens.slice(1)) if (a && !a.startsWith("-")) flagWritePath(a, "rewriting (" + word + ") in");
+    }
+    const NET_WRITE = /\[(?:system\.)?io\.(?:file|directory)\]::(?:write\w*|append\w*|create\w*|copy|move|replace|open|delete)\s*\(([^)]*)\)/gi;
+    for (let m; (m = NET_WRITE.exec(seg)); ) {
+      for (const q of m[1].match(/(["'])[^"']+\1/g) || []) flagWritePath(q.slice(1, -1), "writing (a .NET file call) into");
     }
     if (SEG_INTERP.test(word) && writesFile(seg)) {
-      for (const tok of dropTextOps(seg).split(/[\s'"(),]+/)) {
+      for (const tok of (writeTargets(seg) ?? dropTextOps(seg)).split(/[\s'"(),]+/)) { // only the written targets when plain
         // Do NOT require the token to contain a `/`: a protected path is often a BARE NAME at the repo root
         // (`.vault` · `attic` · `data`) — measured 2026-08-26 across 7 of 9 PBI repos, and at first they slipped clean through
         // by the "must contain /" condition. `underProtected` is the real decider; a meaningless token
@@ -1001,7 +1086,7 @@ function checkBash(cmd) {
   // token (strict) is judged as written
   const outsideHit = (tok, how, strict) => {
     const t = strict ? tok : inFolder(tok, CUR_BASE, EXPAND);
-    if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " `" + String(tok) + "` - that is OUTSIDE the project", bare); }
+    if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " `" + String(tok) + "` - that is OUTSIDE the project", bare, t); }
   };
   for (const seg of splitSegments(bare)) {
     CUR_BASE = FOLDERS.get(seg) || process.cwd();
@@ -1052,6 +1137,7 @@ function checkBash(cmd) {
       }
     }
   }
+  outsideByTool(bare, FOLDERS, EXPAND); // git -C · npm --prefix · sed -i after a cd (guard-src-8)
   // `bare` drops heredocs (false positives in commit messages are born there), but `python - <<EOF` IS the
   // script: when an interpreter is on the line, judge the heredoc bodies that write.
   if (anyCmdIs(cmd, SEG_INTERP)) {
@@ -1348,7 +1434,7 @@ function main() {
       }
     }
     // OUTSIDE THE PROJECT 1 through the file tools - fingerprint = the path.
-    if (p && isOutside(p, false)) { layoutDeny(p); denyOutside("writing `" + p + "` - that is OUTSIDE the project", p); }
+    if (p && isOutside(p, false)) { layoutDeny(p); denyOutside("writing `" + p + "` - that is OUTSIDE the project", p, p); }
     // OVERWRITING = losing the old content, as good as a delete. `Write` replaces the WHOLE file; `Edit`
     // does not (it edits a region), so ONLY `Write` is asked about.
     //
@@ -1419,6 +1505,11 @@ function main() {
     try { actMsg = require(path.join(HERE, "act-doors.cjs")).check(payload, ROOT, POLICY); } catch { actMsg = null; }
     if (actMsg) deny(actMsg);
   }
+  // REPLY DOOR (reply-door.cjs, 06/12): the laws judged in what the agent says (27 · 95 · 100), judged on the text written
+  // since the last tool result before this call runs, not only at the end of the turn. A failure lets the call through.
+  let replyMsg = null;
+  try { replyMsg = require(path.join(HERE, "reply-door.cjs")).check(payload, ROOT); } catch { replyMsg = null; }
+  if (replyMsg) deny(replyMsg);
   // SESSION LAUNCH (session-latch.cjs, skill session-launch): one live session per repo, one opened session alive at a time
   // on the machine; the flag .allow-launch opens one more on the word of the person. A failure of the file lets the call through.
   if (isCommandTool) {
@@ -1426,6 +1517,11 @@ function main() {
     try { lr = require(path.join(HERE, "session-latch.cjs")).check(payload, ROOT, POLICY); } catch { lr = null; }
     verdict(lr, "session-latch");
   }
+  // SESSION CLOSE (session-latch.cjs checkClosed, 05/12): after a kill of a named claude.exe, every call waits until its
+  // Windows Terminal window is closed (measured by its title); the close itself passes. A failure lets the call through.
+  let cr = null;
+  try { cr = require(path.join(HERE, "session-latch.cjs")).checkClosed(payload, ROOT, POLICY); } catch { cr = null; }
+  verdict(cr, "session-close");
   // READ BEFORE WRITE (02-59_read-first.cjs, policy.read_first) - LAST, so the more specific blocks above keep their message.
   // A failure of the latch itself lets the action through: a broken guard must not block blindly.
   let rfMsg = null;
@@ -1434,3 +1530,113 @@ function main() {
   process.exit(0);
 }
 main();
+
+// OUTSIDE THE PROJECT 1b (04/12): a tool told to work in another folder by a flag, or run after a `cd` there - the line names
+// no written path, the tool writes into its folder: `git -C D:/x commit` · `npm --prefix D:/x install` · `cd D:/x && sed -i …`.
+// Reading passes (git status / log / diff …, npm ls). Called from checkBash with its folder map and its path judge.
+function GIT_READS_RE() { return /^(status|log|show|diff|rev-parse|ls-files|ls-tree|ls-remote|blame|describe|grep|shortlog|cat-file|reflog|whatchanged|help|version|for-each-ref|name-rev|merge-base|count-objects|check-ignore|var)$/; }
+function PKG_WRITES_RE() { return /^(install|i|ci|add|remove|rm|uninstall|un|update|up|upgrade|run|run-script|exec|x|dlx|publish|link|unlink|prune|dedupe|rebuild|init|create|set|audit)$/; }
+function PKG_DIR_RE() { return /^(--prefix|--cwd|--dir|--directory|-C|--project|--manifest-path|--target|-t)$/; }
+function gitReads(sub, rest) {
+  if (GIT_READS_RE().test(sub)) return true;
+  if (sub === "branch") return !rest.some((t) => /^-(d|D|m|M|c|C|f)$|^--(delete|move|copy|force)$/.test(t));
+  if (sub === "remote") return !rest.some((t) => /^(add|remove|rm|rename|set-url|set-head|prune)$/.test(t));
+  if (sub === "config") return rest.some((t) => /^--(get|get-all|list|get-regexp)$|^-l$/.test(t));
+  if (sub === "stash") return /^(list|show)$/.test(rest[0] || "");
+  return false;
+}
+function outsideByTool(bare, folders, expand) {
+  for (const seg of splitSegments(bare)) {
+    const base = folders.get(seg) || process.cwd();
+    const word = cmdWordOf(seg);
+    const toks = shellWords(seg);
+    const at = toks.findIndex((t) => (t.replace(/\\/g, "/").split("/").pop() || "").toLowerCase() === word);
+    const args = at < 0 ? [] : toks.slice(at + 1);
+    const here = isOutside(inFolder(".", base, expand), false) ? base : "";
+    if (GIT_WORD.test(word)) {
+      let dir = "", i = 0;
+      for (; i < args.length; i++) {
+        const a = args[i];
+        const eq = /^--(git-dir|work-tree)=(.+)$/.exec(a);
+        if (eq) { dir = eq[2]; continue; }
+        if (/^(-C|--git-dir|--work-tree)$/.test(a)) { dir = args[++i] || ""; continue; }
+        if (a === "-c") { i++; continue; }
+        if (a.startsWith("-")) continue;
+        break;
+      }
+      const sub = (args[i] || "").toLowerCase();
+      const target = dir ? inFolder(dir, base, expand) : here;
+      if (sub && !gitReads(sub, args.slice(i + 1)) && target && isOutside(target, false)) {
+        denyOutside("`git " + sub + "` run in `" + (dir || base) + "` - that repo is OUTSIDE the project", bare, target);
+      }
+    }
+    if (/^(npm|pnpm|yarn|pip|pip3|uv|poetry|bun|composer|dotnet|cargo)$/.test(word)) {
+      let dir = "";
+      args.forEach((a, k) => {
+        const eq = /^--(prefix|cwd|dir|directory|project|manifest-path|target)=(.+)$/.exec(a);
+        if (eq) dir = eq[2];
+        else if (PKG_DIR_RE().test(a)) dir = args[k + 1] || "";
+      });
+      const verb = (args.find((a, k) => !a.startsWith("-") && !PKG_DIR_RE().test(args[k - 1] || "")) || "").toLowerCase();
+      const target = dir ? inFolder(dir, base, expand) : here;
+      if (PKG_WRITES_RE().test(verb) && target && isOutside(target, false)) {
+        denyOutside("`" + word + " " + verb + "` run in `" + (dir || base) + "` - it writes into a folder OUTSIDE the project", bare);
+      }
+    }
+    // in-place editors: their file arguments are judged where the segment runs (after a cd)
+    const inPlace = /^(sed|perl)$/.test(word) && args.some((t) => /^-[a-zA-Z]*i/.test(t) || t === "--in-place");
+    const rewrites = /^(prettier|eslint)$/.test(word) && args.some((t) => /^(--write|-w|--fix)$/.test(t));
+    if (inPlace || rewrites) {
+      for (const f of (inPlace ? inPlaceFiles(word, args) : args.filter((t) => t && !t.startsWith("-")))) {
+        const t = inFolder(f, base, expand);
+        if (isOutside(t, false)) { layoutDeny(t); denyOutside("editing in place (" + word + ") `" + f + "` - that is OUTSIDE the project", bare); }
+      }
+    }
+  }
+}
+
+// 05/12: the files of an in-place sed / perl - not its script (the word after -e, or sed's first bare word with no -e):
+// `sed -i -e '/^x\/y/d' f` named a folder and was blocked twice. t = the words after the command, quoted or not.
+function inPlaceFiles(word, t) {
+  const out = [];
+  let script = word === "sed" && !t.some((a) => /^(-e|--expression)/.test(a));
+  for (let i = 0; i < t.length; i++) {
+    if (/^(-e|-E|--expression|-f|--file)$/.test(t[i])) { i++; continue; }
+    if (!t[i] || t[i].startsWith("-")) continue;
+    if (script) { script = false; continue; }
+    out.push(t[i].replace(/^["']|["']$/g, ""));
+  }
+  return out;
+}
+
+// 05/12: what an inline script writes INTO, when it says so plainly - the first argument of a node fs write (every argument of
+// a copy or a rename), the file of a python open(..., "w"), and one level of the names those arguments use. A read-only look
+// at a protected path beside a write into a temp file was blocked. null = a write whose target is not plain (write_text,
+// Set-Content, a bare write) - the caller then judges every token, as before.
+function writeTargets(s) {
+  const text = String(s), out = [];
+  const argsAt = (i) => { let d = 0, j = i; for (; j < text.length; j++) { if (text[j] === "(") d++; else if (text[j] === ")" && --d === 0) break; } return text.slice(i + 1, j); };
+  const first = (a) => { let d = 0; for (let k = 0; k < a.length; k++) { if ("([{".includes(a[k])) d++; else if (")]}".includes(a[k])) d--; else if (a[k] === "," && d === 0) return a.slice(0, k); } return a; };
+  const opened = /\bopen\s*\(/.test(text) || /createWriteStream\s*\(/.test(text);
+  const VERB = /(\.)?\b(writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream|copyFileSync|cpSync|renameSync|write_text|write_bytes|Set-Content|Add-Content|Out-File|save|dump|write)\b\s*(\()?/g;
+  for (let m; (m = VERB.exec(text)); ) {
+    if (/^(write|dump|save)$/.test(m[2]) && m[1] && opened) continue; // a handle's method: its open() is judged below
+    if (!m[3] || /^(write_text|write_bytes|Set-Content|Add-Content|Out-File|save|dump|write)$/.test(m[2])) return null;
+    const args = argsAt(m.index + m[0].length - 1);
+    out.push(/^(copyFileSync|cpSync|renameSync)$/.test(m[2]) ? args : first(args));
+  }
+  for (let m, re = /\bopen\s*\(/g; (m = re.exec(text)); ) {
+    const args = argsAt(m.index + m[0].length - 1);
+    if (/,\s*(?:mode\s*=\s*)?["'][rbt]*[wax+]/.test(args)) out.push(first(args));
+  }
+  if (!out.length) return null;
+  const seen = new Set();
+  for (let hop = 0; hop < 3; hop++) {
+    for (const n of new Set(out.join(" ").match(/[A-Za-z_]\w*/g) || [])) {
+      if (seen.has(n)) continue;
+      seen.add(n);
+      for (let m, re = new RegExp("\\b" + n + "\\s*=(?!=)([^;\\n]*)", "g"); (m = re.exec(text)); ) out.push(m[1]);
+    }
+  }
+  return out.join(" ");
+}

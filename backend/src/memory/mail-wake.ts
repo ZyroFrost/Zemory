@@ -23,7 +23,7 @@ export function mailWakeInstalled(settingsPath: string): boolean {
 }
 
 /**
- * Runs that died with the session that watched them (Rule_Gate_102 v7, _DB_DataWarehouse 05/12: a 5 h copy, its wrapper and
+ * Runs that died with the session that watched them (Rule_Gate_102 v7, a DW repo 05/12: a 5 h copy, its wrapper and
  * its watch all ended with the Claude Code process; the beat file stopped at "HEARTBEAT 3h4m" and nobody was told). At
  * session start: every `<label>.beat` with no DONE whose file has not moved for its --stall is named once, so the new
  * session restarts it. Told once per death: `<label>.told` keeps the beat file's mtime it was told for.

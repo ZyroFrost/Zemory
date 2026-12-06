@@ -1,4 +1,4 @@
-// SESSION-CLOSE CHECK - the machine check of skill session-launch "A close is measured, not assumed" (asked by SasinONE 05/12).
+// SESSION-CLOSE CHECK - the machine check of skill session-launch "A close is measured, not assumed" (asked by a system-manager repo 05/12).
 // Measured 04/12: an opener killed the claude.exe of Infrastructure_Claude_5-12-2026 and Reconcile_Claude_5-12-2026 with
 // taskkill; both Windows Terminal windows stood on "[process exited with code 1]" from the afternoon to past midnight while
 // the opener called the sessions closed, and the person had to say it four or five times.

@@ -106,7 +106,7 @@ export const SLOT_ROLES: Record<string, string> = {
   locales: "UI translations (i18n)",
   public: "static files served as-is (favicon/robots/manifest)",
   types: "types (client-only, or shared under backend/src/shared)",
-  mobile: "native phone shell (Android/iOS) showing the app's own pages",
+  mobile: "native phone shell (Android/iOS) showing the app's own pages", features: "one folder per feature of a large interface", phone: "entry of the bundled phone interface",
   // ── non-app deliverables (§7) ──
   sources: "source definitions: Power Query / connection spec / SQL",
   measures: "named DAX/metric library",

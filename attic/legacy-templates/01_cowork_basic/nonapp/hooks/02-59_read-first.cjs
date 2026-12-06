@@ -55,6 +55,15 @@ function shellActs(cmd) {
     if (/\)\s*\.\s*[A-Za-z_]\w*\s*=(?!=)/.test(seg)) return true;
     // A request that SENDS data acts (a mail API, a webhook): curl -X POST / -d · Invoke-WebRequest -Method Post / -Body.
     if (/^(curl|invoke-webrequest|iwr|irm|invoke-restmethod)\b/i.test(seg.trim()) && /\s(-X\s*(POST|PUT|PATCH|DELETE)|-d\b|--data|-F\b|-Method\s+(Post|Put|Patch|Delete)|-Body\b|-InFile\b)/i.test(seg)) return true;
+    // 05/12: a download saved to a file writes it (curl -o · -O · --output · -OutFile)
+    if (/^(curl|invoke-webrequest|iwr|irm|invoke-restmethod)\b/i.test(seg.trim()) && /\s(-o\b|-O\b|--output\b|--remote-name\b|-OutFile\b)/.test(seg)) return true;
+    // 05/12: the block a ForEach-Object / Where-Object runs is judged as commands ("ls | % { Remove-Item $_ }" acts)
+    const block = /^\s*(foreach-object|foreach|where-object|%|\?)\s*\{([\s\S]*?)\}?\s*$/i.exec(seg);
+    if (block) {
+      const inner = segments(block[2]).filter((s) => !/^[$"'\[(]/.test(s)).join("; ");
+      if (inner && shellActs(inner)) return true;
+      continue;
+    }
     const w = words(seg);
     if (w.length > 1 && /^npx$/i.test(w[0])) w.shift(); // "npx zemory peers"
     if (!w.length) continue;
@@ -69,13 +78,25 @@ function shellActs(cmd) {
         if (/^(-C|-c|--git-dir|--work-tree|--namespace|--exec-path)$/.test(w[i])) i += 2;
         else i += 1;
       }
-      if (GIT_LOOK.test(w[i] || "")) continue;
+      // 05/12: "git branch -D x" deletes, "git branch x" creates, "git remote add" changes - only the listing forms look
+      const rest = w.slice(i + 1);
+      const changes = (w[i] === "branch" && (rest.some((a) => /^(-[dDmMcCfu]|--(delete|move|copy|force|set-upstream-to|unset-upstream|edit-description)\b)/.test(a)) ||
+        (rest.some((a) => !a.startsWith("-")) && !rest.some((a) => /^(-l|--list|--contains|--no-contains|--merged|--no-merged|--points-at|--sort|--format)\b/.test(a))))) ||
+        (w[i] === "remote" && /^(add|remove|rm|rename|set-url|set-head|set-branches|prune|update)$/.test(rest[0] || ""));
+      if (GIT_LOOK.test(w[i] || "") && !changes) continue;
     }
     if (name === "zemory" && ZEMORY_LOOK.some((re) => re.test(w.slice(1).join(" ")))) continue;
     if (name === "node" && w[1] && /dist[\\/]cli\.js$/.test(w[1]) && ZEMORY_LOOK.some((re) => re.test(w.slice(2).join(" ")))) continue;
     return true;
   }
   return false;
+}
+
+// 05/12: code handed inline to an interpreter (node -e · python -c · pwsh -Command) is a script too - a script_re door reads
+// it as it reads a script file the command runs.
+function inlineCode(cmd) {
+  return segments(String(cmd || "")).filter((s) =>
+    /^(node|python3?|py|deno|bun|pwsh|powershell|bash|sh)(\.exe)?\s(?:[^"']*\s)?(-e|-p|-c|--eval|--print|-Command)\s/i.test(s.trim()));
 }
 
 // The files the action needs, beyond the always-required set: a case's spec, and the trigger table of AGENTS.md (only the
@@ -126,7 +147,7 @@ function triggerHit(tr, root, targets, cmd) {
   if (tr.when === "script_re" && cmd) {
     // By CONTENT, not by name (Dept_FIN 2026-10-08: "03_send.py" sends real mail): every script the command names is read,
     // plus ONE hop into the scripts it names in turn (a launcher "run_weekly.py" / "bin\x.cmd" calling the sender).
-    try { return scriptsOf(root, scriptsRun(cmd).join(" "), 1).some((txt) => new RegExp(tr.re, "i").test(txt)); } catch { return false; }
+    try { return scriptsOf(root, scriptsRun(cmd).join(" "), 1).concat(inlineCode(cmd)).some((txt) => new RegExp(tr.re, "i").test(txt)); } catch { return false; }
   }
   return false;
 }
