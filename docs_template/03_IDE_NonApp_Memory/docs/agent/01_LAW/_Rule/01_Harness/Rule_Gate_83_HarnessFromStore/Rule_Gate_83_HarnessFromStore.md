@@ -1,19 +1,19 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 17
+version: 18
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v17 #0c90142de8b3
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v18 #292d413c47a8
 ---
-# Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a shared change is made on HS by whichever session is free
+# Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
 ## What
 The harness of a repo — its laws, constitution frames, structure slots and skills — is made in the harness store (HS) of zemory
 and copied into the repo. The repo never edits its copy: an edit made there never reaches another repo, and the next sync meets
-a copy that differs from HS. A change every repo needs is made on HS itself, once the requester approves, by whichever session is
-free: the session that needs it is proposed to do it at once, and may hand it to the zemory session. The repo fills in the blanks a frame leaves for it.
+a copy that differs from HS. A change is made on HS itself, once the requester approves, by the session its kind of law belongs to
+(step 7): a law of one kind of repo by that repo, a shared law by the zemory session, a session with no work next, the asking one last. The repo fills in the blanks a frame leaves for it.
 
 ## When
 - An agent working in a repo wants to change a file under `docs/agent/01_LAW`, `docs/agent/02_STRUCTURE`, `docs/agent/03_SKILLS`
@@ -29,7 +29,7 @@ free: the session that needs it is proposed to do it at once, and may hand it to
    law of its own making into the constitution.
 3. Need a change? Find the part on HS first (`Rule_Gate_85_ProposeChecked`), then:
    a. the part is wrong or missing for every repo that uses it ⇒ ask the requester (one question with the change written out,
-      `Rule_Gate_79_HarnessEdit`). Approved ⇒ the session that needs it does it at once, or any session that is free (the zemory session too):
+      `Rule_Gate_79_HarnessEdit`). Approved ⇒ the session step 7 names does it:
       1. edits the part on HS (`docs_template/_Store` in the zemory clone) and raises its `version`;
       2. runs `zemory impact <part>` to list every repo that carries it;
       3. commits the part in the zemory repo, naming only its own paths (`git commit --only <paths>`): several sessions write HS
@@ -48,11 +48,17 @@ free: the session that needs it is proposed to do it at once, and may hand it to
 5. Retiring a part keeps its number and marks it retired; sync carries that state to every repo.
 6. The ledgers (`04_TODO.md`, `05_CHANGES.md`) are the repo's memory, not harness: the repo writes them, under
    `Rule_Gate_38_TodoDoor` for new TODO items.
-7. Who does HS work: many sessions can write HS, the zemory session among them. Whichever session is free does it:
-   a. the session that needs a change is proposed to make it at once (step 3a); it may also send it to the zemory session or
-      another session that is free - such a message is never blocked;
-   b. the zemory session that receives such a request takes it when it is free (step 3a, with the requester's approval) and,
-      when busy, answers that the sender does it, naming the part, file and line. A fault in zemory's own code is zemory's to fix.
+7. Who does HS work (v18, the requester 06/12: "luật nào sửa cho chính repo đó thì nó phải tự làm, zemory thường quản các luật
+   chung, luật cao cấp"), in this order:
+   a. a law that serves the asking repo's own kind of work (a `05_Domain` law, a skill that is not `Skill_Harness_*`) - that
+      repo's session makes it itself (step 3a), never hands it to the zemory session;
+   b. a shared, high-level law (`01_Harness` to `04_Writing`, the guard and its hooks, a constitution frame, a `Skill_Harness_*`)
+      - the zemory session makes it;
+   c. the zemory session busy - a session with no work running takes it ("free" is a session that has no work);
+   d. none of them free - the asking session schedules it and makes it itself.
+   Every hand-over needs the requester's words giving the work to the receiving session by name (`Rule_Gate_61_HookSafetyNet` Do 6);
+   a message asking for it is never blocked, and a session that receives one without those words hands it back at once. A fault
+   in zemory's own code is zemory's to fix.
 8. A law for every repo that another session relays in the person's words ⇒ the session of the repo that keeps HS makes it;
    a change that serves one repo only stays with that repo.
 9. The session of the repo that keeps HS never syncs or commits a set into another repo on its behalf, and never records
@@ -61,7 +67,7 @@ free: the session that needs it is proposed to do it at once, and may hand it to
 ## Example
 - Situation: the OPS session finds a better step for the skill that builds a report.
 - ✗ Wrong: edit `.claude/skills/pbi-white/SKILL.md` in the OPS repo — the other departments never get the step, and the next
-  sync meets a copy that differs from HS. Right too: send it to the zemory session when that one is free.
+  sync meets a copy that differs from HS. Wrong too: send it to the zemory session - a skill of the departments is theirs.
 - ✓ Right: check on HS whether every department building that report needs the step. Yes ⇒ ask the requester; approved ⇒ the
   OPS session adds the step to `Skill_PBI_White` on HS with `version` +1, runs `zemory impact Skill_PBI_White`, runs `zemory sync`
   in OPS (the sets carrying the skill are rebuilt first), then in each department repo the impact listed, messages the open
@@ -74,7 +80,9 @@ free: the session that needs it is proposed to do it at once, and may hand it to
   `.allow-docs-write`. A write into HS needs that flag too (`Rule_Gate_79_HarnessEdit`).
 - conform `harness-edited-here`: a copy that differs from what was assembled is red.
 - No machine blocks a message asking the zemory session for HS work. When one reaches it (a part name with a word of change,
-  or a sync asked of it), the prompt hook reminds the zemory session of step 7b: take it if free, else hand it back.
+  or a sync asked of it), the prompt hook tells the zemory session whose work it is (step 7, v18): a `05_Domain` law or a skill
+  not of the harness => hand it back; a shared law => zemory's on the requester's words naming it; busy => a session with no
+  work running, else the asking session schedules it. `Rule_Gate_61` blocks the flag a relay without those words would open.
 - `zemory impact <part>` lists every repo carrying the part and its state (`current` · `behind` · `edited` · `absent`); exit 1
   while a copy is edited in a repo.
 - `zemory sync` rebuilds every set folder behind HS before it assembles the repo, and says which; the gate's "every set folder
