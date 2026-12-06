@@ -56,27 +56,33 @@ function lawText(root, dir) {
   }
 }
 
-// Every block quotes the law it applies (the requester 06/12: "chặn thì phải trích xuất luật ra cho agent xem"): the law the
-// message names, else the law of its kind. "" when the message already quotes a law or none is found.
+// Every block quotes the law it applies (the requester 06/12: a block shows the agent the law itself, in every hook): the rule
+// or article the message names ("HP 2" or "constitution article 19" is Cons_*_102 / _119), else the rule of its kind. "" when the
+// message already quotes one or none is found.
 const LAW_OF = [
   [/git push|git add|--no-verify|DISCARDING|LOCAL BACKUP/i, "Rule_Gate_50_Git"],
   [/delet|EMPTYING|OVERWRITING/i, "Rule_Gate_10_DestructiveOps"],
-  [/secret|key file/i, "Rule_Gate_21_WhatEntersGit"],
-  [/OUTSIDE the project/i, "Rule_Gate_44_RepoScope"],
+  [/secret|key file|internal network address/i, "Rule_Gate_21_WhatEntersGit"],
+  [/OUTSIDE the project|Syncthing/i, "Rule_Gate_44_RepoScope"],
   [/is a translation/i, "Rule_Gate_27_HarnessLanguage"],
-  [/harness docs/i, "Rule_Gate_79_HarnessEdit"],
+  [/harness docs|protected/i, "Rule_Gate_79_HarnessEdit"],
 ];
 function lawQuote(root, msg) {
-  if (/\n\nThe (rule|skill) \(/.test(msg)) return "";
-  const named = /\bRule_(?:Gate|Keys|Core)_\d+_[A-Za-z]+/.exec(msg);
-  const name = named ? named[0] : (LAW_OF.find((x) => x[0].test(msg)) || [])[1];
-  if (!name) return "";
-  const base = "docs/agent/01_LAW/_Rule";
-  let groups = [];
-  try { groups = fs.readdirSync(path.join(root, base)); } catch { return ""; }
-  for (const dir of [base + "/" + name].concat(groups.map((g) => base + "/" + g + "/" + name))) {
-    const law = fs.existsSync(path.join(root, dir)) ? lawText(root, dir) : null;
-    if (law && law.text) return "\n\nThe rule (" + law.rel + "):\n" + law.text;
+  if (/\n\nThe (rule|skill|article) \(/.test(msg)) return "";
+  const named = /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+_[A-Za-z]+/.exec(msg);
+  const art = /\b(?:HP|constitution article) (\d+)/i.exec(msg);
+  const want = named ? named[0] : art ? new RegExp("^Cons_[A-Za-z]+_" + (100 + Number(art[1])) + "_") : (LAW_OF.find((x) => x[0].test(msg)) || [])[1];
+  if (!want) return "";
+  for (const base of ["docs/agent/01_LAW/_Rule", "docs/agent/01_LAW/_Cons"]) {
+    let top = [];
+    try { top = fs.readdirSync(path.join(root, base)); } catch { continue; }
+    const dirs = top.flatMap((g) => {
+      if (/^(Rule|Cons)_/.test(g)) return [base + "/" + g];
+      try { return fs.readdirSync(path.join(root, base, g)).map((n) => base + "/" + g + "/" + n); } catch { return []; }
+    });
+    const hit = dirs.find((d) => (typeof want === "string" ? path.basename(d) === want : want.test(path.basename(d))));
+    const law = hit ? lawText(root, hit) : null;
+    if (law && law.text) return "\n\nThe " + (base.endsWith("_Cons") ? "article" : "rule") + " (" + law.rel + "):\n" + law.text;
   }
   return "";
 }
