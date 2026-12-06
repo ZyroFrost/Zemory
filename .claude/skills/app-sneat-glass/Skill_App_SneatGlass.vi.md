@@ -1,5 +1,5 @@
 ---
-version: 120
+version: 121
 lang: vi
 ---
 
@@ -478,7 +478,9 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   (`app-base` F18 kèm phép kiểm máy). [surface-opaque]
 - **Chỗ trống và chỗ chờ dùng một mẫu chung**: nằm giữa nơi chúng đứng - chỗ trống có icon tròn, tiêu đề và gợi ý
   (`Empty` của khung, `sasinShell.empty`); chỗ chờ là spinner lớn của bộ mẫu, chữ chỉ cho trình đọc màn hình (`Loading`,
-  `sasinShell.loading`). Không bao giờ để một dòng chữ trơ như "không có dòng khớp" hay "đang tải". [state-template]
+  `sasinShell.loading`). Không bao giờ để một dòng chữ trơ như "không có dòng khớp" hay "đang tải". [state-template] (v121) Một ô trong hàng bảng có
+  các ô khác là giá trị của hàng đó, không phải trạng thái: "chưa có chỉ tiêu" ở ngày chưa đặt chỉ tiêu (đúng chữ `app-report`
+  rp-pct-sane yêu cầu) được qua; hàng một ô của bảng trống vẫn là trạng thái.
 
 - **Trường nhiều giá trị là slicer có ô tìm** (`data-searchable`; v31): nhà hàng, món, nhân viên mà báo cáo lọc chéo
   nằm trên bộ lọc duy nhất của trang; ô chọn thường vẫn tối đa 10 giá trị. [filter-set]

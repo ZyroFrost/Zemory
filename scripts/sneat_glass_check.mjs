@@ -1509,6 +1509,9 @@ export const RULES = [
       const skip = '[data-empty], .empty-state, [data-loading], .dropdown-menu, .slicer-menu, .filter-pop, select, option, button, .btn, .visually-hidden, [role=tooltip], label, .form-text, .set-hint';
       for (const e of roots.flatMap(r => [...r.querySelectorAll('p, span, div, td, li, small, h5, h6')])) {
         if (e.children.length || !shown(e) || e.closest(skip)) continue;
+        // (v121) a cell of a row that holds other cells is a value of that row ("chưa có chỉ tiêu" on a day with no target, the
+        // words app-report rp-pct-sane asks for), not a state of the page; a row of one cell (an empty table's line) is still one
+        { const row = e.closest('td, th') && e.closest('tr'); if (row && row.children.length > 1) continue; }
         const text = (e.textContent || '').trim();
         if (text.length < 80 && lone.test(text)) return 'a lone line of text instead of the template: ' + text.slice(0, 50);
       }
@@ -2991,6 +2994,54 @@ export const PROBES = [
         await wait(500);
       }
       return fault || true;
+    })()`,
+  },
+  // (v119, every app of the family: turning a card over made the whole page jerk, one panel now, another then - a loading line
+  // inserted above the content, a back face taller than the front growing the card and its row, a 3D turn bulging out of the
+  // card into a scrollbar) a card that turns over moves nothing else: each flip toggle ([data-flip-toggle], the family's
+  // .flip-btn and [data-board-flip]) is pressed, and for the turn the probe watches the layout-shift entries, the card's own size
+  // and the width of every scroll box; then the card is turned back.
+  {
+    id: 'flip-steady',
+    rule: 'a card that turns over moves nothing else: no layout shift outside the card, the card keeps its size (its faces never decide it), no scrollbar comes or goes while it turns; a loading state of a face stands inside that face, never above the content',
+    check: `(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+      const FLIP = '[data-flip-toggle], .flip-btn, [data-board-flip]';
+      const toggles = [...document.querySelectorAll(FLIP)].filter(b => b.getClientRects().length && !b.disabled && !b.closest('[inert], [hidden], dialog'));
+      if (!toggles.length) return true;
+      if (typeof PerformanceObserver === 'undefined' || !(PerformanceObserver.supportedEntryTypes || []).includes('layout-shift')) return true;
+      const boxes = [document.scrollingElement, ...document.querySelectorAll('.content-wrapper, .layout-page, .page-card-body, .page-board-body')].filter(Boolean);
+      const seen = new Set();
+      for (const b of toggles.slice(0, 4)) {
+        const card = b.closest('[data-flip], .board-flip, .app-card, .fx-cardflip, .card');
+        if (!card || seen.has(card)) continue;
+        seen.add(card);
+        const label = ((card.querySelector('.card-title, h5, h6') || card).textContent || '').trim().slice(0, 30);
+        const outside = [];
+        const po = new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of (e.sources || [])) if (s.node && s.node.nodeType === 1 && !card.contains(s.node) && !s.node.contains(card)) outside.push(s.node); });
+        po.observe({type: 'layout-shift'});
+        const w0 = boxes.map(x => x.clientWidth), r0 = card.getBoundingClientRect();
+        let widened = false, resized = false;
+        b.click();
+        const t0 = performance.now();
+        while (performance.now() - t0 < 900) {
+          await frame();
+          if (boxes.some((x, i) => Math.abs(x.clientWidth - w0[i]) > 1)) widened = true;
+          const r = card.getBoundingClientRect();
+          if (Math.abs(r.height - r0.height) > 1 || Math.abs(r.width - r0.width) > 1) resized = true;
+        }
+        await wait(100);
+        po.disconnect();
+        // turned back: the toggle the turned card shows now (the back face's own), else the same one
+        const back = [...card.querySelectorAll(FLIP)].find(x => x.getClientRects().length && !x.closest('[inert]')) || b;
+        back.click();
+        await wait(900);
+        if (widened) return 'turning a card made a scrollbar come or go (a scroll box changed width): ' + label;
+        if (resized) return 'a card changes size when it turns (a face decides its size - both faces stand in one place): ' + label;
+        if (outside.length) return 'turning a card moved the page (' + outside.length + ' layout shift(s) outside it): ' + label;
+      }
+      return true;
     })()`,
   },
 ];

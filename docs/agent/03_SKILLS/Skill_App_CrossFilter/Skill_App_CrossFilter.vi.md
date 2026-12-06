@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 
@@ -55,6 +55,10 @@ lang: vi
   [cf-points]
 - Mỗi trường mà một hình lọc theo là một ô lọc của thanh trang: `data-filter-id` = trường (một điểm đứng trên hai trường ghi
   `data-cf-dim="month|grade"` và `data-cf-value="T3|A"`); nút lọc `#filter-toggle` đếm chúng ở `.filter-count`. [filter-one]
+- Trường được một ô lọc khác của thanh phủ (v15) - một nhóm đã gộp vào ô lọc dạng cây, như nhóm kênh nằm dưới cây kênh - không
+  có ô lọc riêng: trang khai nó bằng `<span hidden data-filter-for="channel" data-filter-covers="group">`, và chọn trên nó thành
+  chọn những gì nó phủ (các kênh của nhóm). [filter-one] và [cf-legend-filter] tính trường đã khai là có lọc khi ô lọc phủ nó
+  đang có trên thanh. Không bao giờ dùng một ô lọc ẩn thứ hai trùng id: [filter-dup] báo đỏ cách đó.
 - Một trang báo cáo có điểm dữ liệu ở ít nhất hai hình; chỉ một hình thì không có gì để lọc. [cf-visuals] Trang chỉ có một ma trận (visual dữ liệu duy nhất là
   bảng) thì không có gì để lọc chéo: luật này và hai phép bấm thử đứng ngoài; một chart đứng một mình vẫn đỏ (v10).
 

@@ -38,13 +38,31 @@ export const RULES = [
     })()`,
   },
   {
+    // (v13, every repo of the family: a period chosen on the filter bar only dimmed the rows of other periods instead of filtering
+    // them - the date axis kept the whole window when no visual had set the period) a point is dimmed only while a point of a
+    // visual is picked: a filter of the bar - a period too - filters the rows like a Power BI slicer, it never dims them.
+    id: 'cf-dim-picked',
+    rule: 'a point is dimmed (cf-dim) only while a point of a visual is picked; a filter of the page bar, a period too, filters the rows away and never dims them',
+    check: `(() => {
+      const dimmed = [...document.querySelectorAll('.cf-dim')].filter(e => e.getClientRects().length);
+      if (!dimmed.length) return true;
+      const picked = document.querySelector('[data-cf-dim][aria-pressed="true"], #cf-chips > *');
+      if (picked) return true;
+      const of = e => { const v = e.closest('[data-rp-visual]'); const t = v && v.querySelector('[data-rp-title], .card-title'); return ((t || v || e).textContent || '').trim().slice(0, 30); };
+      return dimmed.length + ' point(s) dimmed with nothing picked in a visual - a filter of the bar (a period too) filters rows away, it never dims them: ' + of(dimmed[0]);
+    })()`,
+  },
+  {
     id: 'filter-one',
     rule: 'a report page has ONE filter: each field a visual filters on is a filter of the page bar (data-filter-id = the field) that a click on a point sets - no second row of chips or filters beside it (v3, user 06/11)',
     check: `(() => {
       const dims = [...new Set([...document.querySelectorAll('[data-cf-dim]')].flatMap(p => p.dataset.cfDim.split('|')))];
       if (!dims.length) return true;
       if (document.querySelector('#cf-chips')) return 'a second row of chips (#cf-chips) beside the page filter';
-      const missing = dims.filter(d => !document.querySelector('[data-filter-id="' + CSS.escape(d) + '"]'));
+      // (v15) a field another filter of the bar covers - a grouping folded into a tree filter - is declared by
+      // <span hidden data-filter-for="<that filter>" data-filter-covers="<field> …">: covered while that filter is on the bar
+      const covered = (d => [...document.querySelectorAll('[data-filter-covers]')].some(c => c.dataset.filterCovers.split(' ').includes(d) && document.querySelector('[data-filter-id="' + CSS.escape(c.dataset.filterFor || '') + '"]')));
+      const missing = dims.filter(d => !document.querySelector('[data-filter-id="' + CSS.escape(d) + '"]') && !covered(d));
       return missing.length ? 'a field with no filter on the page bar: ' + missing.join(', ') : true;
     })()`,
   },
@@ -73,7 +91,8 @@ export const RULES = [
       const bar = '.page-toolbar, #page-bar, #filter-pop, #filter-row, #filter-lead';
       const has = d => [...document.querySelectorAll(bar)].some(b => b.querySelector('[data-filter-id="' + CSS.escape(d) + '"], #' + CSS.escape(d)))
         || Boolean(document.querySelector('[data-filter-id="' + CSS.escape(d) + '"]'));
-      const missing = [...new Set(entries.flatMap(e => dimOf(e).split('|')))].filter(d => !has(d));
+      const covered = (d => [...document.querySelectorAll('[data-filter-covers]')].some(c => c.dataset.filterCovers.split(' ').includes(d) && document.querySelector('[data-filter-id="' + CSS.escape(c.dataset.filterFor || '') + '"]')));   // (v15) as filter-one
+      const missing = [...new Set(entries.flatMap(e => dimOf(e).split('|')))].filter(d => !has(d) && !covered(d));
       return missing.length ? 'a legend of a field with no filter on the page bar: ' + missing.join(', ') : true;
     })()`,
   },
@@ -270,7 +289,7 @@ export const SELF_TEST = {
         document.querySelectorAll('#s-menu input').forEach(i => i.onchange = () => { pick('s', i.dataset.v, true); document.getElementById('s-menu')?.remove(); }); }; };
     addEventListener('keydown', e => { if (e.key === 'Escape') { sel = {}; draw(); } });
     draw();`),
-  faulty: PAGE(`<div id="cf-chips"></div><div class="card" data-rp-visual="chart"><span data-cf-dim="s" data-rp-mark>A</span><span data-cf-dim="s" data-rp-mark>B</span><i data-rp-mark style="display:inline-block;width:8px;height:8px"></i><span role="button" tabindex="0" data-rp-mark data-cf-dim="h" data-cf-value="1">1</span><span role="button" tabindex="0" data-cf-dim="h" data-cf-value="2">2</span><div data-rp-legend style="width:60px"><span style="display:block">Year 2025 and more</span><span style="display:block">B</span></div><div class="filter-place" data-filter-id="h"><div class="filter-field slicer"><button class="slicer-btn" type="button" onclick="document.body.insertAdjacentHTML('beforeend','<div id=&quot;h-menu&quot; class=&quot;slicer-menu&quot;><label class=&quot;slicer-item&quot;><input type=&quot;checkbox&quot;>1</label></div>')">H</button></div></div></div>`, `
+  faulty: PAGE(`<div id="cf-chips"></div><div class="card" data-rp-visual="chart"><span data-cf-dim="s" data-rp-mark>A</span><span data-cf-dim="s" data-rp-mark>B</span><i data-rp-mark style="display:inline-block;width:8px;height:8px"></i><span role="button" tabindex="0" data-rp-mark data-cf-dim="h" data-cf-value="1">1</span><span role="button" tabindex="0" data-cf-dim="h" data-cf-value="2">2</span><span role="button" tabindex="0" class="cf-dim" data-cf-dim="h" data-cf-value="3" aria-pressed="false">3</span><div data-rp-legend style="width:60px"><span style="display:block">Year 2025 and more</span><span style="display:block">B</span></div><div class="filter-place" data-filter-id="h"><div class="filter-field slicer"><button class="slicer-btn" type="button" onclick="document.body.insertAdjacentHTML('beforeend','<div id=&quot;h-menu&quot; class=&quot;slicer-menu&quot;><label class=&quot;slicer-item&quot;><input type=&quot;checkbox&quot;>1</label></div>')">H</button></div></div></div>`, `
     document.querySelectorAll('[data-cf-dim]').forEach(p => p.onclick = () => {});`),
 };
 

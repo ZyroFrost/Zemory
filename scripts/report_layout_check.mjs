@@ -303,6 +303,7 @@ export const RULES = [
     for (const v of vis()) for (const e of v.querySelectorAll('*')) {
       if (e.children.length || !e.getClientRects().length) continue;
       // (v24, the user 18/11) a true zero (its cell's data-rp-raw is 0) stays in the unit the person chose: not a figure rounded to 0
+      if (e.closest('[data-fx-counting]')) continue;   // (v60) a figure still counting up (FX: reveal) is a passing value, not the figure
       const rawAt = e.closest('[data-rp-raw]'); if (rawAt && rawAt.dataset.rpRaw !== '' && Number(rawAt.dataset.rpRaw) === 0) continue;
       const t = txt(e);
       if (zero.test(t)) return 'a figure rounded to 0 with its unit: "' + t + '" in ' + name(v);

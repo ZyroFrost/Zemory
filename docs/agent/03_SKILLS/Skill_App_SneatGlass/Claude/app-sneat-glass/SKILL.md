@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 120
+version: 121
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v120 #f01bcfae771e
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v121 #17cebc58eb4d
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -520,7 +520,9 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
 - **A dialog, a menu and a popover are opaque** in every theme, glass on or off - the page never reads through them (`app-base` F18 with its machine check). [surface-opaque]
 - **An empty place and a wait wear the one template**: centred where they stand - an empty place a round icon, a
   title and a hint (the frame's `Empty`, `sasinShell.empty`); a wait the kit's large spinner, its words for screen readers only
-  (`Loading`, `sasinShell.loading`). Never a lone line of text such as "no matching rows" or "loading". [state-template]
+  (`Loading`, `sasinShell.loading`). Never a lone line of text such as "no matching rows" or "loading". [state-template] (v121) A cell of a table row that holds
+  other cells is a value of that row, not a state: "no target yet" on a day with no target (the words `app-report`
+  rp-pct-sane asks for) passes; an empty table's row of one cell is still a state.
 
 - **A field of many values is a slicer with its find box** (`data-searchable`; v31): the stores, dishes or staff a
   report cross-filters on stand on the page's one filter; a plain pick list still holds 10 values at most. [filter-set]
