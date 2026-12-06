@@ -2,7 +2,7 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 19
+version: 20
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
@@ -57,9 +57,10 @@ already given in the session, or one asked for.
 - Hook `hook.cjs`: after a block that asks for permission (every guard block except the fixable ones of Do 5), the next action
   tool is stopped once with a reminder of Do 2; the same call retried passes. A gate the requester already answered earlier in the
   session is not reminded again. Read · Glob · Grep are never stopped.
-- Hook `hook.cjs` (v18-19, 06/12): making a `.allow-*` flag when the last turn is another session's message is blocked, with no
+- Hook `hook.cjs` (v18-20, 06/12): making a `.allow-*` flag when the last turn is another session's message is blocked, with no
   flag, unless it quotes the requester verbatim AND the quoted words name this repo (folder or package name); the block says to
-  hand the work back and prints the whole law. The requester writing here opens it (Do 6).
+  hand the work back and prints the whole law. A relay is the host's wrapper `<cross-session-message from=...>` opening a line;
+  a text that only names the tag (the summary after a compaction, a law) is none (v20). The requester writing here opens it (Do 6).
 - Keyword reminder: a request about getting around a hook, exceeding one's authority or making a flag shows this law.
 
 ## Links · Liên kết

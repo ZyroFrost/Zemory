@@ -125,7 +125,8 @@ function pendingBlock(file) {
 
 // Do 6 on the flag itself. The requester, 06/12: a peer session wrote "Nhờ ghi shell_floor.json ... rồi push" with no word of
 // theirs quoted; the agent made .allow-docs-write and .allow-push on it and pushed. A flag is made only on the requester's word.
-const RELAY = /<cross-session-message[^>]*>([\s\S]*?)(?:<\/cross-session-message>|$)/;
+// the host's wrapper opens a line and carries from=; a text that only names the tag (a summary, a law) is no relay (06/12)
+const RELAY = /(?:^|\n)\s*<cross-session-message\s+from=[^>]*>([\s\S]*?)(?:<\/cross-session-message>|$)/;
 const VERBATIM = /(nguyên văn|verbatim|user (?:said|nói|wrote)|người dùng nói|bạn nói|anh nói|requester said)[^\n]{0,60}["'“‘«]/i;
 
 function makesFlag(payload) {
@@ -155,6 +156,7 @@ function relayGap(file, root) {
     // a message that arrives mid-turn is recorded as an attachment (queued_command) with its text in prompt (06/12: v18 missed it)
     const att = o && o.type === "attachment" && o.attachment && typeof o.attachment.prompt === "string" ? o.attachment.prompt : null;
     if (!o || (o.type !== "user" && att === null)) continue;
+    if (o.isCompactSummary) continue; // the summary after a compaction quotes relays it is not (06/12); a relay itself is isMeta
     const c = att !== null ? att : o.message && o.message.content;
     const m = RELAY.exec(typeof c === "string" ? c : Array.isArray(c) ? resultText(c.filter((p) => p && p.type === "text")) : "");
     if (m) {
