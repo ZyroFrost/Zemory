@@ -62,8 +62,9 @@ export const WAITS = new RegExp([
   `\\b(?:shall i|should i|want me to|do you want me to)\\b`,
 ].join("|"), "iu");
 // what only the person decides: a delete, a push, money, a secret, two items that compete, a fact that is missing, and a
-// new item for the TODO ledger (Rule_Gate_38: it enters only once approved - 07/12, the door would have blocked that ask)
-export const ONLY_THEIRS = /(xo[áa]|\bdelete\b|push|đẩy lên|force|tiền|mua |chi phí|token|mật khẩu|bí mật|secret|việc nào trước|tranh nhau|thiếu (?:dữ kiện|thông tin|số)|chưa biết|không biết .{0,30}(?:nào|đâu)|\bTODO\b|sổ việc)/iu;
+// new item for the TODO ledger (Rule_Gate_38: it enters only once approved - 07/12, the door would have blocked that ask), and
+// more sessions at once (skill session-launch: spare RAM lets the agent propose more windows, only the person says yes - 07/12)
+export const ONLY_THEIRS = /(xo[áa]|\bdelete\b|push|đẩy lên|force|tiền|mua |chi phí|token|mật khẩu|bí mật|secret|việc nào trước|tranh nhau|thiếu (?:dữ kiện|thông tin|số)|chưa biết|không biết .{0,30}(?:nào|đâu)|\bTODO\b|sổ việc|(?:thêm|mở) (?:\d+ )?(?:cửa sổ|phiên|session)|song song|cùng lúc)/iu;
 
 /** null = the reply does not end waiting for the person · string = the block reason. Only the reply's last lines are read. */
 export function replyWaits(reply: string): string | null {
