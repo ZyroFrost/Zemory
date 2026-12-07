@@ -1,7 +1,7 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 9
+version: 10
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
@@ -32,7 +32,9 @@ the person's messages).
    `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --label <name>
    --basis "<measured from>" [--kill-on-stall] -- <command>`. It runs the command and writes one line per beat to
    `docs/.harness-state/heartbeat/<name>.beat`: `START` · `HEARTBEAT` (elapsed, CPU of the process tree, quiet time, last line)
-   · `STALL ALARM` · `DONE exit=<n>`.
+   · `STALL ALARM` · `DONE exit=<n>`. The words after `--` reach the shell as given (v10, 07/12: they were joined bare, so a
+   path with spaces came apart and an argument `x|y` piped into a program named `y`): each word holding a space or a shell
+   sign is quoted. To chain commands, give them as one string (`-- "a && b"`); to run in another folder, `cd` there first.
 3. The zemory daemon watches every run started through the wrapper, outside the session (v8, the person 05/12: the base code
    sees the problem and kicks the agent): it judges each beat file in code and wakes the session of that repo only when the run
    stalls (no output, no CPU, no I/O past `--stall`), dies with no `DONE` (its session ended, its wrapper was killed) or ends

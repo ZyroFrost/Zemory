@@ -113,8 +113,13 @@ if (has('--watch')) {
   const write = line => { fs.appendFileSync(beat, line + '\n'); };
   fs.writeFileSync(beat, '');
   const t0 = Date.now();
-  const child = spawn(cmd.join(' '), {shell: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32'});
-  write(`START ${label} every=${every} stall=${stall} pid=${child.pid} wrapper=${process.pid} basis="${basis}" cmd="${cmd.join(' ').slice(0, 160)}"`);
+  // v10 (07/12): the words after -- were joined with bare spaces, so a path with spaces, a script handed to bash -c, or an
+  // argument holding | or & came apart in the shell (cmd.exe ran `node 'D:/x.js'` with the quotes in the name). Each word is
+  // quoted for the shell that runs it; a single word is run as written (`-- "a && b"` chains on purpose).
+  const quote = a => /^[\w@%+=:,./\\-]+$/.test(a) ? a : process.platform === 'win32' ? '"' + a.replace(/"/g, '\\"') + '"' : "'" + a.replace(/'/g, "'\\''") + "'";
+  const line = cmd.length === 1 ? cmd[0] : cmd.map(quote).join(' ');
+  const child = spawn(line, {shell: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32'});
+  write(`START ${label} every=${every} stall=${stall} pid=${child.pid} wrapper=${process.pid} basis="${basis}" cmd="${line.slice(0, 160)}"`);
   let lastOut = Date.now(), lastLine = '', cpu = 0, io = 0, cpuAt = Date.now(), alarmed = false;
   const take = s => (d => { s.write(d); const lines = String(d).split(/\r?\n/).filter(x => x.trim()); if (lines.length) { lastLine = lines.at(-1).trim().slice(0, 160); lastOut = Date.now(); } });
   child.stdout.on('data', take(process.stdout));

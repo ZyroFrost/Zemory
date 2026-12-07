@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -25,7 +25,10 @@ người dùng).
    `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --label <tên>
    --basis "<căn cứ>" [--kill-on-stall] -- <lệnh>`. Nó chạy lệnh và ghi mỗi nhịp một dòng vào
    `docs/.harness-state/heartbeat/<tên>.beat`: `START` · `HEARTBEAT` (đã chạy bao lâu, CPU của cây tiến trình, thời gian im, dòng
-   log cuối) · `STALL ALARM` · `DONE exit=<n>`.
+   log cuối) · `STALL ALARM` · `DONE exit=<n>`. Các chữ sau `--` tới shell đúng như đã đưa (v10, 07/12: trước kia chúng bị nối
+   trần, nên đường có dấu cách bị tách và tham số `x|y` thành pipe sang chương trình tên `y`): chữ nào có dấu cách hay ký hiệu
+   của shell thì được đặt trong ngoặc. Muốn nối nhiều lệnh thì đưa cả chuỗi (`-- "a && b"`); muốn chạy ở thư mục khác thì `cd`
+   tới đó trước.
 3. Daemon zemory canh mọi việc chạy qua bộ bọc, ở ngoài phiên (v8, người dùng 05/12: code tự thấy vấn đề rồi đá agent): nó
    xét từng file nhịp bằng code và chỉ đánh thức phiên của repo đó khi việc chạy đứng (không log, không CPU, không I/O quá
    `--stall`), chết mà không có `DONE` (phiên tắt, bộ bọc bị kill) hay xong với mã thoát lỗi. Lời đánh thức là một dòng
