@@ -907,7 +907,13 @@ function checkBash(cmd) {
     if (interpCarriesCode(clean) && (inline || (!runsAll && !words.some((t) => DYN.test(t))))) continue;
     const dir = segFolder.get(home) || process.cwd();
     const isScript = (t) => /\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(t);
-    const named = runsAll ? words.filter((t) => t && !t.startsWith("-")) : first < 0 ? [] : [words[first]];
+    // `node --test` naming no file (a word after --test-reporter, --test-concurrency … is that option's value) runs node's own
+    // default test files under the folder it runs in (07/12: none of them was read)
+    const VALUE_OPT = /^(--test-reporter|--test-reporter-destination|--test-name-pattern|--test-skip-pattern|--test-concurrency|--test-timeout|--test-shard|--import|--require|-r|--loader|--experimental-loader|--env-file)$/;
+    const plain = words.filter((t) => t && !t.startsWith("-")), noFile = !words.some((t, k) => t && !t.startsWith("-") && !VALUE_OPT.test(words[k - 1] || ""));
+    const NODE_TESTS = /(^|\/)test\/.+\.[cm]?[jt]s$|(^|\/)[^\/]*[.\-_]test\.[cm]?[jt]s$|(^|\/)test-[^\/]*\.[cm]?[jt]s$|(^|\/)test\.[cm]?[jt]s$/i;
+    const named = runsAll ? [...plain, ...(noFile ? ["."] : [])] : first < 0 ? [] : [words[first]];
+    const pick = (rel) => !(runsAll && noFile) || NODE_TESTS.test(rel.replace(/\\/g, "/"));
     // a folder `node --test` is given runs the test files under it (07/12: none of them was read): walked without
     // node_modules and hidden folders, up to 400 files; the files the repo tracks are dropped with one `git ls-files`
     const under = (t) => {
@@ -915,7 +921,7 @@ function checkBash(cmd) {
       const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
         if (out.length >= 400) return;
         if (e.isDirectory()) { if (e.name !== "node_modules" && !e.name.startsWith(".")) walk(path.join(d, e.name), path.join(rel, e.name)); }
-        else if (isScript(e.name)) out.push(path.join(t, rel, e.name));
+        else if (isScript(e.name) && pick(path.join(rel, e.name))) out.push(path.join(t, rel, e.name));
       } };
       try { if (!fs.statSync(top).isDirectory()) return [t]; walk(top, ""); } catch { return [t]; }
       try {
@@ -1247,7 +1253,7 @@ function checkBash(cmd) {
     // Interpreter payloads that write. The first plain argument is the SCRIPT being run (read, not written) - skip it.
     if (SEG_INTERP.test(word) && writesFile(seg)) {
       const script = args.find((t) => !t.startsWith("-"));
-      for (const tok of dropTextOps(seg).split(/[\s'"(),]+/)) {
+      for (const tok of (writeTargets(seg) ?? dropTextOps(seg)).split(/[\s'"(),]+/)) { // 07/12: what it writes, not its data
         if (!tok || tok.startsWith("-") || tok === script) continue;
         outsideHit(tok, "writing (through " + word + ") into", true);
       }
@@ -1261,8 +1267,11 @@ function checkBash(cmd) {
     let h;
     while ((h = HEREDOC.exec(cmd))) {
       if (!writesFile(h[3])) continue;
-      for (const tok of dropTextOps(h[3]).split(/[\s'"(),]+/)) {
-        if (tok && !tok.startsWith("-")) outsideHit(tok, "writing (through a heredoc script) into", true);
+      for (const tok of (writeTargets(h[3]) ?? dropTextOps(h[3])).split(/[\s'"(),]+/)) { // what it writes, not its data
+        if (!tok || tok.startsWith("-")) continue;
+        outsideHit(tok, "writing (through a heredoc script) into", true);
+        // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
+        flagWritePath(tok, "writing (through a heredoc script) into");
       }
     }
   }
@@ -1737,6 +1746,8 @@ function writeTargets(s) {
   const VERB = /(\.)?\b(writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream|copyFileSync|cpSync|renameSync|write_text|write_bytes|Set-Content|Add-Content|Out-File|save|dump|write)\b\s*(\()?/g;
   for (let m; (m = VERB.exec(text)); ) {
     if (/^(write|dump|save)$/.test(m[2]) && m[1] && opened) continue; // a handle's method: its open() is judged below
+    // a node fs name inside an import or destructure list (import { writeFileSync } from "node:fs") is a mention, not a write
+    if (!m[1] && !m[3] && /^(writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream|copyFileSync|cpSync|renameSync)$/.test(m[2]) && /^\s*[,}]/.test(text.slice(m.index + m[0].length))) continue;
     if (!m[3] || /^(write_text|write_bytes|Set-Content|Add-Content|Out-File|save|dump|write)$/.test(m[2])) return null;
     const args = argsAt(m.index + m[0].length - 1);
     out.push(/^(copyFileSync|cpSync|renameSync)$/.test(m[2]) ? args : first(args));
@@ -1746,13 +1757,22 @@ function writeTargets(s) {
     if (/,\s*(?:mode\s*=\s*)?["'][rbt]*[wax+]/.test(args)) out.push(first(args));
   }
   if (!out.length) return null;
-  const seen = new Set();
+  const seen = new Set(), assigned = new Set();
   for (let hop = 0; hop < 3; hop++) {
     for (const n of new Set(out.join(" ").match(/[A-Za-z_]\w*/g) || [])) {
       if (seen.has(n)) continue;
       seen.add(n);
-      for (let m, re = new RegExp("\\b" + n + "\\s*=(?!=)([^;\\n]*)", "g"); (m = re.exec(text)); ) out.push(m[1]);
+      for (let m, re = new RegExp("\\b" + n + "\\s*\\+?=(?![=>])([^;\\n]*)", "g"); (m = re.exec(text)); ) { out.push(m[1]); assigned.add(n); }
     }
   }
-  return out.join(" ");
+  // 07/12: a target the text cannot follow is "cannot tell" (null), and the caller judges every path the text names: a value
+  // from the command line or the environment, a name never given a value with "=" (a loop variable, a parameter, a function
+  // declared without "=": function f() {...}, def f():), a value spread over lines (const cfg = {)
+  const all = out.join(" ");
+  if (/\b(argv|environ|getenv|env|stdin|input|parse_args)\b/.test(all)) return null;
+  const KNOWN = /^(join|resolve|dirname|basename|normalize|relative|require|open|String|Path|URL|fileURLToPath|pathToFileURL|tmpdir|homedir|mkdtempSync|expanduser|abspath|realpath|path|os|fs|sys|tempfile|process|JSON|__dirname|__filename|__file__|import|new|await|if|else|and|or|not|in|is|true|false|null|undefined|None|True|False)$/;
+  const code = all.replace(/(?<![\w$])[rbfuRBFU]{0,2}(?:`[^`]*`|"[^"\n]*"|'[^'\n]*')/g, (s) => " " + (s.match(/\{[^{}]*\}/g) || []).join(" ") + " ");
+  for (const m of code.matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)) if (!assigned.has(m[0]) && !KNOWN.test(m[0])) return null;
+  const depth = (v) => (v.match(/[([{]/g) || []).length - (v.match(/[)\]}]/g) || []).length;
+  return out.some((v) => depth(v) > 0) ? null : all;
 }

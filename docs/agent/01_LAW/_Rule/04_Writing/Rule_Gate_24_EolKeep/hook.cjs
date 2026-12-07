@@ -162,7 +162,7 @@ function shParse(cmd) {
   endStmt();
   return stmts;
 }
-function shellWrites(cmd, cwd) {
+function shellWrites(cmd, cwd, tool) {
   const out = [];
   // heredocs first: the body is the stdin of its line, and never parsed as commands
   const docs = [];
@@ -210,9 +210,10 @@ function shellWrites(cmd, cwd) {
     let stdin = "", readsFrom = null, raw = false;
     const whole = stages.map((s) => s.join(" ")).join(" | ");
     const replaced = [...whole.matchAll(/-replace\s+(?:"[^"]*"|'[^']*'|\S+)\s*,\s*("[^"]*"|'[^']*'|[^\s|)]+)/gi)].map((m) => val(m[1])).join("\n");
-    // a cmdlet names PowerShell as a word of the command, not inside quotes (07/12: printf '... Set-Content ...' > f in Bash
-    // was judged as PowerShell's redirect, which writes CRLF)
-    const ps = /\b(Set-Content|Add-Content|Out-File|Get-Content|Write-Output|ForEach-Object|-replace)\b/i.test(
+    // the PowerShell tool runs every line in PowerShell (07/12: its "z" > f, with no cmdlet, was taken for a Bash redirect);
+    // elsewhere a cmdlet names PowerShell as a word of the command, not inside quotes (07/12: printf '... Set-Content ...' > f
+    // in Bash was judged as PowerShell's redirect, which writes CRLF)
+    const ps = tool === "PowerShell" || /\b(Set-Content|Add-Content|Out-File|Get-Content|Write-Output|ForEach-Object|-replace)\b/i.test(
       stages.map((s) => s.filter((t) => !/^["'@]/.test(t)).join(" ")).join(" | "));
     for (const toks of stages) {
       const w0 = val(toks[0] || "").toLowerCase().replace(/\.exe$/, "");
@@ -246,7 +247,7 @@ function shellWrites(cmd, cwd) {
           const self = readsFrom && readsFrom === at(val(target));
           // fromValue: the text is the command's own -Value; cr: that command spells a CR (backtick-r · [char]13 · NewLine)
           push(target, self ? replaced : v ? val(v) + "\n" : stdin, append ? "append" : self ? "inplace" : "replace", w0,
-            { ps: w0 !== "tee", raw, noNewline: toks.some((t) => /^-nonewline$/i.test(t)), fromValue: !!v,
+            { ps: tool === "PowerShell" || w0 !== "tee", raw, noNewline: toks.some((t) => /^-nonewline$/i.test(t)), fromValue: !!v,
               cr: /\x60r|\[char\]\s*(?:13|0x0*d)\b|\bNewLine\b/i.test(toks.join(" ")) }); // \b: not the -NoNewline switch itself
         }
       } else if (/^(sed|gsed|perl)$/.test(w0) && toks.some((t) => /^-[a-zA-Z]*i/.test(t) || /^--in-place/.test(t))) {
@@ -292,7 +293,7 @@ function edits(payload, root) {
   if (typeof ti.command !== "string" || !ti.command) return [];
   const out = [];
   let list = [];
-  try { list = shellWrites(ti.command, payload.cwd || root); } catch { list = []; }
+  try { list = shellWrites(ti.command, payload.cwd || root, payload.tool_name); } catch { list = []; }
   for (const w of list) {
     const rel = relOf(root, w.abs);
     if (!inside(rel)) continue;

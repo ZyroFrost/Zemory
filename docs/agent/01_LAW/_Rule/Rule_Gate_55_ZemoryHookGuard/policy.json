@@ -209,7 +209,7 @@
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_App_Export",
-      "re": "text/csv|\\.attachment\\(|\\bXLSX\\.write(File)?\\b|\\.(csv|xlsx)['\"]"
+      "re": "text/csv|\\.attachment\\(|\\bXLSX\\.write(File)?\\b|\\b(?:download|filename|saveAs)\\b[^\\n]{0,80}\\.(csv|xlsx)['\"]"
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_App_Release",
@@ -225,7 +225,7 @@
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Doc_WriteDocx",
-      "re": "\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|require\\(['\"]docx['\"]\\)|\\.docx\\b"
+      "re": "^(?:[^\\n]*|(?![a-z]:/|/)[\\s\\S]*)\\.docx\\b|\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|require\\(['\"]docx['\"]\\)|\\bfrom\\s+['\"]docx['\"]"
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Harness_RuleGate",
