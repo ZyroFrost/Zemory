@@ -7,8 +7,9 @@ import { SHELL_WRITES } from "./shell-writes.js";
 export default hook("02-99_graph-first.cjs", SHELL_WRITES + String.raw`
 const GRAPH_SRC = /\.(ts|tsx|js|jsx|mjs|cjs|py|sh|bash|java|go|rs|cs|sql)$/i;
 // the harness folders only at the repo root: backend/src/docs/ is code. v6 (07/12): a hidden folder (.tmpdist/ - a build put
-// aside to test without touching dist) and a _scratch_ folder hold output, not source: no graph knows them
-const GRAPH_SKIP = /(^|\/)(test|tests|__tests__|node_modules|external|attic|dist|build|out|\.[^/]+|_scratch_[^/]*)\/|^(docs|docs_template|\.claude)\//;
+// aside to test without touching dist) and a _scratch_ folder hold output, not source: no graph knows them. v8 (07/12): a
+// _scratch_ FILE as well - the agent's own scratch (Rule_Gate_04), which no graph holds; the hook asked about _scratch_hb.mjs
+const GRAPH_SKIP = /(^|\/)(test|tests|__tests__|node_modules|external|attic|dist|build|out|\.[^/]+|_scratch_[^/]*)\/|(^|\/)_scratch_[^/]*$|^(docs|docs_template|\.claude)\//;
 const GRAPH_TEST = /\.test\.|\.spec\.|_test\.|(^|\/)test_[^/]+\.py$/;
 const GREP = /(^|[\s;&|(])(grep|egrep|rg|git\s+grep|findstr|select-string|sls)(\s|$)/i;
 const RECURSIVE = /\s-[a-zA-Z]*[rR][a-zA-Z]*(\s|$)|(^|[\s;&|(])rg(\s|$)|git\s+grep|-Recurse\b|\s\/s(\s|$)/i;

@@ -1,11 +1,11 @@
 ---
 id: Rule_99
 name: graph-first
-version: 7
+version: 8
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v7 #329b83c7eb4f
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v8 #c38f652498e9
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
 
@@ -15,7 +15,7 @@ agent asks it before changing an existing source file and before searching the c
 file reads for a question the graph answers are a fault.
 
 ## When
-- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`) that is not a test, nor build output (`dist/` · `build/` · `out/` · a hidden folder · a `_scratch_*` folder).
+- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`) that is not a test, nor build output (`dist/` · `build/` · `out/` · a hidden folder · a `_scratch_*` folder), nor the agent's own scratch file (`_scratch_*`, v8: no graph holds one).
 - About to search the code for who calls, imports or depends on something.
 
 ## Do
