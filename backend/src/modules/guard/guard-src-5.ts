@@ -208,7 +208,10 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     while ((h = HEREDOC.exec(cmd))) {
       if (!writesFile(h[3])) continue;
       for (const tok of (writeTargets(h[3]) ?? dropTextOps(h[3])).split(/[\\s'"(),]+/)) { // what it writes, not its data
-        if (tok && !tok.startsWith("-")) outsideHit(tok, "writing (through a heredoc script) into", true);
+        if (!tok || tok.startsWith("-")) continue;
+        outsideHit(tok, "writing (through a heredoc script) into", true);
+        // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
+        flagWritePath(tok, "writing (through a heredoc script) into");
       }
     }
   }
