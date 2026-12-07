@@ -25,6 +25,7 @@ import { npmInvocation } from "../platform/npm.js";
 import { uiPort } from "../ui.js";
 import { refreshRemoteVersion } from "../update/remote-version.js";
 import { localChangePlan, setAsideClashes } from "../update/local-changes.js";
+import { logsDir } from "../logging/daemon-log.js";
 import { createInterface } from "node:readline/promises";
 
 /** Gốc repo của chính công cụ (dist/commands/… → lên hai bậc). */
@@ -152,7 +153,8 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
   const sideline = [...plan.clash, ...plan.same]; // an identical file is taken, never kept: no question, still restorable
   const aside = sideline.length ? setAsideClashes(root, sideline, keep) : "";
   if (aside) console.log(`  · local versions of ${sideline.length} file(s) copied to ${aside}`);
-  // The updater stops the daemon itself (--kill 1), right before it needs dist/, and brings it back on every way out.
+  // The updater stops the daemon itself (--kill 1), right before it needs dist/, and brings it back on every way out. Its
+  // heartbeat gets the exit mark first (--beat): no hook or window starts the old build mid-update (platform/daemon-revive.ts).
   const pid = await daemonPid();
   const inv = npmInvocation([]);
   const r = spawnSync(updaterRuntime(root), [
@@ -160,6 +162,7 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
     "--root", root,
     "--pid", String(pid),
     "--kill", "1",
+    "--beat", join(logsDir(), "daemon-heartbeat"),
     "--relaunch", pid ? "1" : "0",
     "--link", "1",
     "--npm-cmd", inv.cmd,

@@ -15,7 +15,7 @@
 // brought), and `zemory selfupdate` runs it in the terminal with `--link 1`. The steps themselves live in update-steps.mjs.
 // Every outcome is written to data/state/selfupdate-last.json, so the app says why after it comes back on the old build.
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { nodeProblem, pullLatest, stopOthersUnderDist, writeLast } from "./update-steps.mjs";
@@ -39,6 +39,15 @@ const NPM_SHELL = opt("--npm-shell", "0") === "1";
 // The daemon copied the local version of every file the update also changes into this folder (update/local-changes.ts)
 // and cleared them from the tree; manifest.json says which ones win over the new version.
 const KEEP_DIR = opt("--keep-dir");
+// A daemon this updater stops is stopped on purpose: its heartbeat gets the ` exit` mark a daemon writes when it leaves by
+// itself, so neither the hooks' reviveDaemon nor the window starts the old build mid-update (07/12; a hard kill leaves none).
+const BEAT = opt("--beat");
+const markExit = () => {
+  try {
+    const pid = BEAT && Number(/pid=(\d+)/.exec(readFileSync(BEAT, "utf8"))?.[1] ?? 0);
+    if (pid) writeFileSync(BEAT, `${new Date().toISOString()} pid=${pid} exit\n`);
+  } catch { /* no heartbeat yet: nothing to mark */ }
+};
 if (!ROOT || !NPM_CMD) { console.error("selfupdate-run: thieu --root hoac --npm-cmd"); process.exit(2); }
 
 const LOG_DIR = join(ROOT, "data", "logs");
@@ -86,7 +95,7 @@ const version = () => { try { return JSON.parse(readFileSync(join(ROOT, "package
   say(`=== selfupdate start · root=${ROOT} · ${before} · waiting on pid=${PID || "(none)"} · kill=${KILL} · relaunch=${RELAUNCH}`);
 
   if (PID) {
-    if (KILL && alive(PID)) { say(`· asking daemon pid ${PID} to exit`); try { process.kill(PID); } catch { /* đã thoát trước rồi */ } }
+    if (KILL && alive(PID)) { say(`· asking daemon pid ${PID} to exit`); markExit(); try { process.kill(PID); } catch { /* it left already */ } }
     say(`· waiting for daemon pid ${PID} to exit (the lock on dist/ is released only when the process dies)`);
     const gone = await waitForExit(PID, 60_000);
     if (!gone) {
@@ -122,7 +131,7 @@ const version = () => { try { return JSON.parse(readFileSync(join(ROOT, "package
 
   // The daemon is not the only holder of dist/: the tray and any other dist/zemory.exe are stopped before npm runs.
   const stopped = await stopOthersUnderDist(ROOT, [process.pid, process.ppid], say);
-  if (stopped.some((l) => /\szemory\.exe$/i.test(l))) RELAUNCH = true; // a daemon this updater stopped always comes back
+  if (stopped.some((l) => /\szemory\.exe$/i.test(l))) { RELAUNCH = true; markExit(); } // a daemon this updater stopped always comes back
 
   let failed = npm(["install"]);
   if (failed) bail(5, "npm install", failed);

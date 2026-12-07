@@ -168,13 +168,13 @@ export function reportsIndexFindings(root: string): string[] {
     .map((d) => `reports/README.md: no line for reports/${d}/`);
 }
 
-/** Folders of a VM task on the work PC that may hold only the shortcut(s) — 02_processing is run scratch. */
-const VM_DATA_FOLDERS = ["01_raw", "03_output"];
+/** Folders of a VM task on the work PC: 01_raw and 03_output hold only the shortcut(s), 02_processing nothing (07/12). */
+const VM_DATA_FOLDERS = ["01_raw", "02_processing", "03_output"];
 
 /**
  * A task on the VM (tasks/<task>/vm_deploy.json) keeps no data on the work PC: data/<task>/01_raw and 03_output hold only
- * `_SharePoint*.url`, plus reference/ (the files a run is rebuilt against: kept on the PC AND copied to the VM as its backup —
- * they are written once and do not grow). Any other leftover is moved by scripts/move_outputs_to_vm.py.
+ * `_SharePoint*.url`, plus reference/ (kept on the PC AND copied to the VM as its backup); 02_processing is empty once a
+ * trial is looked at (Skill_Task_VmAutomation; 07/12 Dept_OPS: a trial's inputs stayed in 02_processing/_input unseen).
  */
 export function vmTaskDataFindings(root: string): string[] {
   const out: string[] = [];
@@ -185,7 +185,7 @@ export function vmTaskDataFindings(root: string): string[] {
       let ents: string[];
       try {
         ents = readdirSync(d, { withFileTypes: true })
-          .filter((e) => !(e.isFile() && /^_SharePoint(_\d+)?\.url$/.test(e.name)) && !(e.isDirectory() && e.name === "reference"))
+          .filter((e) => f === "02_processing" || (!(e.isFile() && /^_SharePoint(_\d+)?\.url$/.test(e.name)) && !(e.isDirectory() && e.name === "reference")))
           .map((e) => e.name);
       } catch {
         continue;

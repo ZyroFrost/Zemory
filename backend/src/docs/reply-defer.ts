@@ -5,7 +5,10 @@ import { KHO_QUOTED } from "./turn-evidence.js";
 // more than twenty times, 04/10-27/11, most in the warehouse repo: "sao cứ đợi đêm quài"). Future times only: "last night"
 // is a report, not a deferral.
 // 04/12 audit: "phiên sau", "lần chạy sau", "next run" and a clock time ("để 22h chạy") passed
-export const DEFER_VI = /(?<![\p{L}])(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai)|phiên sau|lần chạy sau|lượt (?:chạy )?sau|hôm sau|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
+// 07/12, measured on 363 real replies of this machine: the plural form (the later runs) reported runs already made in 66 of
+// the 70 with no preposition before it, and a following "after"/"then" orders two events; the plural is a deferral only
+// after a preposition of time or before the future marker (three false blocks in one session, all reports).
+export const DEFER_VI = /(?<![\p{L}])(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai)|phiên sau|(?<!(?:các|những|mọi) )(?:lượt (?:chạy )?|lần chạy )sau(?! (?:khi|đó)(?![\p{L}]))|(?:ở|để|cho|vào|tới|đến|chờ|đợi) (?:các|những|mọi) (?:lượt (?:chạy )?|lần chạy )sau|(?:các|những|mọi) (?:lượt (?:chạy )?|lần chạy )sau sẽ|hôm sau|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
 export const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next (?:session|run|turn)|later today)\b/i;
 /** The requester's own words that set a time: then the time is theirs, not the agent's deferral. Whole words only: "email"
  *  holds "mai" and let every deferral through (04/12). */

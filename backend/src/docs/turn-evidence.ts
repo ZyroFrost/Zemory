@@ -13,6 +13,8 @@ import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_9
 import { replyCommitAsk, replyHandback, replyUnverified, replyWaits } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
 import { replyToQuiet } from "./reply-quiet.js"; // Rule_Gate_102 v6: no reply to a watch notice without news (05/12)
 import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
+import { vmDataLeft } from "./turn-vm-data.js"; // Skill_Task_VmAutomation: a VM task's data left on the work PC (07/12)
+import { downloadsLeft } from "./turn-downloads.js"; // skill downloads-triage: a move asked, a copy left in Downloads (07/12)
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|ps1|psm1|sh|sql|cs|go|rs|java|kt|rb|php|vue|svelte)$/i;
 const CHECK = /\b(npm\s+(run\s+)?(test|check|lint|build|typecheck)|pnpm\s+(test|check|lint)|yarn\s+(test|check|lint)|node\s+--test|npx\s+(tsc|eslint|vitest|jest|mocha|playwright)|tsc\b|eslint\b|pytest|python\d?\s+-m\s+(pytest|unittest)|py\s+-m\s+(pytest|unittest)|dotnet\s+test|go\s+test|cargo\s+test|zemory\s+(gates|conform|validate|doctor))/i;
@@ -261,6 +263,8 @@ export function stopDecision(
       checks.handback ? replyWaits(last) : null,
       checks.commitask ? replyCommitAsk(last) : null,
       checks.quiet ? replyToQuiet(text) : null,
+      vmDataLeft(callsThisTurn(text), root),
+      downloadsLeft(callsThisTurn(text), typedThisTurn(text)),
     ].filter((x): x is string => Boolean(x));
     // each block quotes the law it applies, verbatim, once per law (the requester 06/12)
     const quoted = new Set<string>();

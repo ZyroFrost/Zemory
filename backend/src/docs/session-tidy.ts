@@ -1,5 +1,5 @@
-// `zemory tidy` (plan/36): what a session left behind, measured from the session's own transcript - the 12 rows of
-// Skill_Harness_SessionClose step 3b, plus row ⑬ (tool scratch in the system temp folder, read from the folder itself).
+// `zemory tidy` (plan/36): what a session left behind, measured from the session's own transcript - the rows of
+// Skill_Harness_SessionClose step 3b; ⑬ (tool scratch in the temp folder) and ⑭ (a VM task's data) are read from disk.
 // "Made by the session" is read from its tool calls, never guessed from a file name.
 // `apply` removes only what is safe by construction: the session's scratch folder, approval flags, stale locks, the
 // litter the session itself made inside the repo, and `_scratch_*` folders in the system temp folder over a day old.
@@ -10,12 +10,12 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { encodeProjectDir } from "../memory/adapters/claudemem.js";
 import { projectCeilings } from "../core/config.js";
+import { vmTaskDataFindings } from "./case-checks.js";
 
 export type TidyRow = { n: number; what: string; items: string[]; removed: string[]; note?: string };
 export type TidyReport = { session: string | null; transcript: string | null; rows: TidyRow[] };
 
-/** A lock older than this is a dead holder's (the same cap the sync lock uses); a younger one may belong to a job running
- *  in the container, whose pid the host cannot see. */
+/** A lock older than this is a dead holder's (the sync lock's cap); a younger one may be a container job's, pid unseen. */
 export const STALE_LOCK_MS = 15 * 60_000;
 /** A `_scratch_*` folder in the system temp folder older than this outlived the run that made it (row ⑬). */
 export const SCRATCH_AGE_MS = 24 * 3_600_000;
@@ -315,11 +315,8 @@ export function tidySession(o: TidyOptions): TidyReport {
   const total = sized.reduce((a, x) => a + x.s, 0);
   const byPrefix = new Map<string, { n: number; s: number }>();
   for (const x of sized) {
-    const k = basename(x.p).replace(/-[^-]*$/, "");
-    const e = byPrefix.get(k) ?? { n: 0, s: 0 };
-    e.n++;
-    e.s += x.s;
-    byPrefix.set(k, e);
+    const k = basename(x.p).replace(/-[^-]*$/, ""), e = byPrefix.get(k) ?? { n: 0, s: 0 };
+    byPrefix.set(k, { n: e.n + 1, s: e.s + x.s });
   }
   const top = [...byPrefix].sort((a, b) => b[1].s - a[1].s).slice(0, 3).map(([k, e]) => `${k} ×${e.n} ${bytes(e.s)}`).join(" · ");
   const removed13: string[] = [];
@@ -328,10 +325,7 @@ export function tidySession(o: TidyOptions): TidyReport {
     const t0 = Date.now();
     let last = t0, freed = 0;
     sized.forEach((x, i) => {
-      if (rm(x.p)) {
-        removed13.push(x.item);
-        freed += x.s;
-      }
+      if (rm(x.p)) { removed13.push(x.item); freed += x.s; }
       // a line every 5 s at most, so a long run is seen moving
       if (Date.now() - last >= 5000 && i + 1 < sized.length) {
         last = Date.now();
@@ -339,8 +333,8 @@ export function tidySession(o: TidyOptions): TidyReport {
       }
     });
   }
-  rows.push(row("tool scratch (_scratch_*) in the system temp folder, over a day old", sized.map((x) => x.item),
-    removed13, leftovers.length ? `${bytes(total)} · biggest: ${top}` : undefined));
+  rows.push(row("tool scratch (_scratch_*) in the system temp folder, over a day old", sized.map((x) => x.item), removed13, leftovers.length ? `${bytes(total)} · biggest: ${top}` : undefined));
+  rows.push(row("a VM task's data left on the work PC (conform vm-task-local-data)", vmTaskDataFindings(repo))); // ⑭ 07/12: validate never reads data/
 
   return { session, transcript, rows };
 }

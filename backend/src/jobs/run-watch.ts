@@ -3,8 +3,8 @@
 // restart, nobody told). The UI daemon runs runWatchTick every 30 s. heartbeat.mjs lists each run in
 // <tmp>/zemory-heartbeat/registry; this code reads its beat file and judges it in code - running, stalled, dead, failed,
 // done. Only a change to stalled, dead or failed is news: an event file lands in the run's heartbeat/events folder, and the
-// hidden hook of a live session of that repo (`zemory hook mail-wake`) claims it and wakes the agent. No live session: the
-// next session's hook claims it at its start.
+// hidden hook of a live session of that repo (`zemory hook mail-wake`) claims every waiting one and wakes the agent once. No
+// live session: the next session's hook claims them at its start. News judged long after the run ended says so (LATE_MS).
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -51,6 +51,37 @@ const NEWS: Partial<Record<RunState, string>> = {
 
 /** No live session claims within this time (a live hook polls every 5 s) = nobody is open on that repo: toast the person. */
 export const TOAST_AFTER_MS = 90_000;
+
+/**
+ * News judged this long after the run's last beat came late (07/12: the daemon was down 26 h; its first tick judged eight
+ * runs of one repo that had ended meanwhile, each told as new, one wake each - the newest 11 h old and already run again).
+ * Such news says when, and names a later run of the same command that ended ok.
+ */
+export const LATE_MS = 10 * 60_000;
+
+const cmdOf = (text: string): string => / cmd="(.*)"\s*$/.exec(text.split(/\r?\n/).find((l) => l.startsWith("START ")) ?? "")?.[1] ?? "";
+const utc = (ms: number): string => `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+
+function lateNote(beat: string, mtime: number, now: number, check: string): string {
+  const dir = dirname(beat), cmd = cmdOf(readFileSync(beat, "utf8"));
+  const age = now - mtime >= 7_200_000 ? `${Math.round((now - mtime) / 3_600_000)} h` : `${Math.round((now - mtime) / 60_000)} min`;
+  let again = "";
+  for (const name of cmd ? readdirSync(dir).filter((n) => n.endsWith(".beat")) : []) {
+    try {
+      const file = join(dir, name), at = statSync(file).mtimeMs, text = at > mtime ? readFileSync(file, "utf8") : "";
+      if (text && cmdOf(text) === cmd && /^DONE .*exit=0\b/m.test(text)) {
+        again = `${name.slice(0, -5)}, ${utc(at)}`;
+        break;
+      }
+    } catch {
+      /* a beat file being written: not a proof either way */
+    }
+  }
+  const told = `Told late: its last beat was ${utc(mtime)}, ${age} before the watch judged it.`;
+  return again
+    ? `${told} The same command ended ok after it (${again}): nothing to do, unless that run did not cover this one.`
+    : `${told} No later run of the same command ended ok: look at the newer beats of that folder first (the work may have run under another command); if it is still owed, ${check}`;
+}
 
 /**
  * News no session took (v9, the person 06/12: a dead run with no session open must still reach someone). Each event leaves a
@@ -108,8 +139,9 @@ export function runWatchTick(reg = registryDir(), now = Date.now(), isAlive = al
       if (news && state !== before) {
         const events = join(dir, "events");
         mkdirSync(events, { recursive: true });
+        const check = `read ${beat.replace(/\\/g, "/")}, find why, fix, start it again through the wrapper (Rule_Gate_102_HeartbeatEveryRun).`;
         const text = `[zemory-watch] run \`${label}\` ${news} - last beat: ${line.slice(0, 200)}\n` +
-          `Check it now: read ${beat.replace(/\\/g, "/")}, find why, fix, start it again through the wrapper (Rule_Gate_102_HeartbeatEveryRun).`;
+          (now - mtime > LATE_MS ? lateNote(beat, mtime, now, check) : `Check it now: ${check}`);
         const event = join(events, `${label}-${now}.json`);
         writeFileSync(event, JSON.stringify({ label, state, text, at: new Date(now).toISOString() }));
         const notes = join(dirname(reg), "toast");
@@ -160,7 +192,10 @@ export function runsCheck(reg = registryDir(), now = Date.now(), isAlive = alive
   };
 }
 
-/** The hook's side: claim one event of this repo (an exclusive create = only one session gets it). The wake text, or "". */
+/**
+ * The hook's side: claim the events of this repo (an exclusive create = each goes to one session only), all that wait - one
+ * wake for a burst (07/12: eight events after a daemon downtime woke one session eight times). The wake text, or "".
+ */
 export function claimRunEvent(root: string, session: string): string {
   const events = join(root, "docs", ".harness-state", "heartbeat", "events");
   let names: string[];
@@ -169,16 +204,16 @@ export function claimRunEvent(root: string, session: string): string {
   } catch {
     return "";
   }
+  const texts: string[] = [];
   for (const name of names) {
-    const from = join(events, name), to = `${from}.claimed`;
+    const from = join(events, name);
     try {
-      writeFileSync(to, session, { flag: "wx" }); // wx: a second session fails here
-      const text = String((JSON.parse(readFileSync(from, "utf8")) as { text?: string }).text ?? "");
+      writeFileSync(`${from}.claimed`, session, { flag: "wx" }); // wx: a second session fails here
+      texts.push(String((JSON.parse(readFileSync(from, "utf8")) as { text?: string }).text ?? ""));
       unlinkSync(from);
-      return text;
     } catch {
       /* another session took it first */
     }
   }
-  return "";
+  return texts.filter(Boolean).join("\n");
 }
