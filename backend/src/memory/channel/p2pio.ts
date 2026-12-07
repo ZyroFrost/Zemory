@@ -1,6 +1,6 @@
 // The daemon's `BlockIO` (plan/24 §13, HP 18): what a peer session needs from the db, run off the event loop.
 //   outgoing - `buildOutgoing` in a worker thread (an export of a large delta takes seconds of SQLite and crypto);
-//   acked    - `ackOutgoing` in a worker thread (the mark moves under the store's write turn);
+//   acked    - `ackOutgoing` in a child process (the mark moves under the store's write turn; ACK_ISOLATE says why);
 //   incoming - the block goes to the inbox, the FAST LANE merges it through the write queue (`fastrun.js merge`), and the
 //              promise settles when the lane reports that block - only then does the session send `ack`.
 // One instance per process: every session with every peer shares the waiters, so the lane's report reaches the right one.
@@ -18,6 +18,14 @@ import { inboxPut, mergeInboxFile, type MergedBlock, type OutBlock } from "./p2p
 export const MERGE_WAIT_MS = 30 * 60_000;
 /** Building the outgoing blocks of one round (a first round can export a large delta). */
 const BUILD_TIMEOUT_MS = 10 * 60_000;
+/**
+ * The ack runs in a child process, not a worker thread (07/12). Cut at its ceiling while its better-sqlite3 write waited on
+ * a locked store, the worker raised its error in an isolate being torn down, and V8's fatal error ended the whole daemon:
+ * FatalError "Empty MaybeLocal" in writeExportWatermark, four times 24/11-06/12; on 06/12 it stayed down 26 h. A child cut
+ * the same way ends alone, and its write-turn ticket carries its own pid, so the queue skips it at once instead of waiting
+ * TURN_STALE_MS on a ticket that names the living daemon. Costs one Node start per ack.
+ */
+export const ACK_ISOLATE = "process" as const;
 /**
  * A block offered and not answered before its link ended stays IN FLIGHT this long: the next round offers the same block, so
  * an ack the receiver gives later still lands, and a slow receiver is not handed the same range again under a new id
@@ -132,7 +140,7 @@ export function createBlockIO(d: { host: () => string; requestMerge?: () => void
       if (!b) return;
       sent.delete(key(peer, id));
       land(peer, id);
-      const r = await runInWorker<void>("memory/channel/p2pdb.js", "ackOutgoing", [peer, { upto: b.upto, vecIds: b.vecIds, file: b.file }], 120_000);
+      const r = await runInWorker<void>("memory/channel/p2pdb.js", "ackOutgoing", [peer, { upto: b.upto, vecIds: b.vecIds, file: b.file }], 120_000, { isolate: ACK_ISOLATE });
       if (!r.ok) throw new Error(r.error);
     },
     dropped: (peer, id, why = "refused") => {
