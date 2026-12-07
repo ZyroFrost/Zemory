@@ -45,6 +45,7 @@ import { mergeTitles, shipTitles } from "./retitle.js";
 import { markTrainingShipped, mergeTrainingFiles, restoreTrainingFiles, shipTrainingFiles, storeTrainingFiles, trainingRoot } from "./training-files.js";
 import { forgetVectors } from "./vectors.js";
 import { srcTableHasRowsSql } from "./store/bundles.js";
+import { type AttachmentsOnly, receiveAttachments, shipAttachmentsOnly, shippedAttachments } from "./attachment-ship.js";
 
 const MAGIC = "ZEMORY-MEMORY-ENC v1\n";
 const TAG_BYTES = 16;
@@ -108,6 +109,8 @@ export interface ExportMemoryBundleOptions extends MemoryShareKeyOptions {
   untilMessageId?: number;
   /** Carry the attachments' bytes whatever the machine's attachments switch says (the p2p channel: HP 16, 18). */
   attachments?: boolean;
+  /** Carry attachments only, for a machine that holds their messages already (memory/attachment-ship.ts). */
+  attachmentsOnly?: AttachmentsOnly;
   /** A delta also carries the training_file rows not yet shipped (memory/training-files.ts) - the Drive append sets it, the p2p
    *  fast lane does not. A baseline carries every row whatever this says. */
   trainingFiles?: boolean;
@@ -120,7 +123,7 @@ export interface ExportMemoryBundleResult {
   bundleBytes: number;
   payload: BundlePayload;
   /** rows payload only: what actually went in, and the new watermark. */
-  rows?: { sessions: number; messages: number; since: number; maxMessageId: number };
+  rows?: { sessions: number; messages: number; since: number; maxMessageId: number; attachments?: number };
   /** Vector chở kèm trong gói (HP điều 16). Trưng ra để một lượt chở HỤT lộ ngay ở bề mặt —
    *  lỗ 75% ngày 2026-08-12 sống sót được chính vì con số này không đi tới đâu cả. */
   vectorsShipped?: number;
@@ -225,22 +228,6 @@ function filterSnapshot(path: string, lanes: ScopeLane[]): void {
  *  else in the DB is a DERIVED layer the receiver rebuilds locally. */
 const ROWS_TABLES = ["schema_version", "sessions", "messages", "known_stores"] as const;
 
-/**
- * L3 (plan 08 §7 bước ③) — bảng CHỞ đính kèm trong bundle, dạng ĐÃ LÀM PHẲNG.
- *
- * Vì sao không chở thẳng `attachment` + `attachment_link`: `messages.id` là AUTOINCREMENT
- * CỤC BỘ và **cố ý không đi theo bundle** (merge khoá trên `UNIQUE(session_id, uuid)`).
- * Chở `message_id` sang máy khác là trỏ vào tin của người ta — sai hoàn toàn. Nên mỗi hàng
- * mang sẵn `session_id` + `msg_uuid`, bên nhận tra lại id CỦA MÌNH.
- *
- * Bảng này CHỈ tồn tại trong bundle, không có trong DB sống.
- */
-const ATT_SHIP_DDL = `CREATE TABLE attachment_ship (
-  sha256 TEXT NOT NULL, name TEXT, mime TEXT, bytes INTEGER NOT NULL DEFAULT 0,
-  kind TEXT NOT NULL, content TEXT, blob BLOB, src_path TEXT, created_at TEXT,
-  session_id TEXT NOT NULL, msg_uuid TEXT
-)`;
-
 interface RowsStats {
   sessions: number;
   messages: number;
@@ -264,7 +251,7 @@ interface RowsStats {
  */
 function buildRowsSnapshot(
   sourcePath: string,
-  opts: { excludeLanes?: ScopeLane[]; since?: number; until?: number; attachments?: boolean; ownHost?: string; catchUpIds?: number[]; trainingFiles?: boolean },
+  opts: { excludeLanes?: ScopeLane[]; since?: number; until?: number; attachments?: boolean; ownHost?: string; catchUpIds?: number[]; trainingFiles?: boolean; attachmentsOnly?: AttachmentsOnly },
 ): { path: string; cleanup: () => void; stats: RowsStats } {
   const dir = mkdtempSync(join(tmpdir(), "zemory-memory-rows-"));
   const out = join(dir, "global_memory.rows.db");
@@ -323,6 +310,8 @@ function buildRowsSnapshot(
         // round's `until = frontier − 1` then wrote the watermark BACK and the next push re-shipped the same 129 messages.
         stats.maxMessageId = Math.max(since, opts.until !== undefined ? Math.min(maxInStore, opts.until) : maxInStore);
         db.exec("INSERT INTO main.schema_version SELECT * FROM src.schema_version");
+        // attachments only: the receiver holds the sessions and messages already (memory/attachment-ship.ts)
+        if (opts.attachmentsOnly) { stats.attachments = shipAttachmentsOnly(db, opts.attachmentsOnly); return; }
         db.prepare(
           `INSERT INTO main.sessions SELECT * FROM src.sessions WHERE 1=1${deltaSessions}${notExcluded("id")}`,
         ).run(...(since > 0 ? [since, ...ownParams] : []), ...excl.params);
@@ -353,7 +342,7 @@ function buildRowsSnapshot(
         // L3: chỉ chở khi máy này BẬT công tắc. Bám đúng tập message vừa chở (delta +
         // scope exclude) — chở đính kèm của tin không có trong bundle là chở rác.
         if (opts.attachments) {
-          db.exec(ATT_SHIP_DDL);
+          db.exec(Q.attachmentShipTable);
           db.prepare(
             `INSERT INTO main.attachment_ship
                     (sha256, name, mime, bytes, kind, content, blob, src_path, created_at, session_id, msg_uuid)
@@ -364,9 +353,7 @@ function buildRowsSnapshot(
                JOIN src.messages m   ON m.id = al.message_id
               WHERE m.id > ?${untilSql.replace(/ AND id /, " AND m.id ")}${ownMessages.replace("AND session_id", "AND m.session_id")}${notExcluded("m.session_id")}`,
           ).run(since, ...ownParams, ...excl.params);
-          stats.attachments = (
-            db.prepare("SELECT COUNT(*) c FROM main.attachment_ship").get() as { c: number }
-          ).c;
+          stats.attachments = shippedAttachments(db);
         }
         const c = (sql: string) => (db.prepare(sql).get() as { c: number }).c;
         stats.sessions = c("SELECT COUNT(*) c FROM main.sessions");
@@ -420,6 +407,7 @@ export async function exportMemoryBundle(opts: ExportMemoryBundleOptions): Promi
           ownHost: opts.ownHost,
           attachments: opts.attachments ?? getSyncAttachments(),
           catchUpIds: opts.messageCatchUpIds,
+          attachmentsOnly: opts.attachmentsOnly,
           trainingFiles: opts.trainingFiles,
         })
       : await snapshotSqlite(sourcePath);
@@ -430,7 +418,7 @@ export async function exportMemoryBundle(opts: ExportMemoryBundleOptions): Promi
     // 50% tương đương, so với hybrid 38% / 71% — mất hơn một nửa, đúng phần "hiểu ý câu hỏi").
     // Chỉ áp cho payload "rows": bản "full" vốn đã là ảnh chụp nguyên kho, có sẵn vector.
     const shipped =
-      payload === "rows" ? shipVectorsInto(snapshot.path, sourcePath, opts.sinceMessageId, opts.vectorCatchUpIds, opts.untilMessageId) : null;
+      payload === "rows" && !opts.attachmentsOnly ? shipVectorsInto(snapshot.path, sourcePath, opts.sinceMessageId, opts.vectorCatchUpIds, opts.untilMessageId) : null;
     if (payload === "full" && opts.excludeLanes?.length) filterSnapshot(snapshot.path, opts.excludeLanes);
     const sourceBytes = statSync(snapshot.path).size;
     const salt = randomBytes(16);
@@ -711,6 +699,8 @@ export interface MergeMemoryBundleResult {
   vectorsSkippedReason?: string;
   /** Tables of the bundle holding rows this build does not read (a newer build's side table) - kept in the merged ledger. */
   unreadTables?: string[];
+  /** Attachments the bundle added (0 when it carried none, or only ones held already). */
+  attachmentsAdded?: number;
 }
 
 /**
@@ -744,6 +734,7 @@ export async function mergeMemoryBundle(opts: MergeMemoryBundleOptions): Promise
     let first: MergeMemoryBundleResult | null = null;
     let last: MergeMemoryBundleResult | null = null;
     let vectors = 0;
+    let attachments = 0;
     let skipReason: string | undefined;
     const unread = new Set<string>();
     for (const chunk of chunks) {
@@ -753,6 +744,7 @@ export async function mergeMemoryBundle(opts: MergeMemoryBundleOptions): Promise
         await extractChunk(opts.bundlePath, chunk, part);
         const r = await mergeSingleBundle({ ...opts, bundlePath: part });
         vectors += r.vectorsApplied ?? 0;
+        attachments += r.attachmentsAdded ?? 0;
         // a chunk whose vectors were skipped says why - dropping the reason here hid a full disk as "804,626 vectors
         // missing" (PC 21/11)
         skipReason ??= r.vectorsSkippedReason;
@@ -773,6 +765,7 @@ export async function mergeMemoryBundle(opts: MergeMemoryBundleOptions): Promise
       sessionsAdded: last!.sessionsAfter - first!.sessionsBefore,
       messagesAdded: last!.messagesAfter - first!.messagesBefore,
       vectorsApplied: vectors,
+      attachmentsAdded: attachments,
       ...(skipReason ? { vectorsSkippedReason: skipReason } : {}),
       ...(unread.size ? { unreadTables: [...unread].sort() } : {}),
     };
@@ -805,6 +798,7 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
       const sessionsBefore = count("SELECT COUNT(*) c FROM sessions");
       const messagesBefore = count("SELECT COUNT(*) c FROM messages");
       let replacedIds: number[] = [];
+      let attachmentsAdded = 0;
       let unreadTables: string[] = [];
       db.prepare(Q.attachSrc).run(srcPath);
       try {
@@ -867,31 +861,8 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
                ended_at      = (SELECT MAX(timestamp) FROM messages WHERE session_id = sessions.id)
              WHERE id IN (SELECT id FROM src.sessions UNION SELECT session_id FROM src.messages)`,
           );
-          // L3: nhận đính kèm nếu bundle có chở. Bảng `attachment_ship` chỉ xuất hiện khi
-          // máy GỬI bật công tắc ⇒ bundle cũ / máy gửi tắt thì nhánh này im lặng bỏ qua.
-          //
-          // Tra id CỦA MÁY NÀY qua `(session_id, uuid)` — id trong bundle là của máy kia,
-          // dùng thẳng là trỏ nhầm vào tin của mình. Nội dung dedup theo `sha256` nên cùng
-          // một ảnh từ nhiều máy chỉ tốn MỘT hàng.
-          const hasShip = db
-            .prepare("SELECT COUNT(*) c FROM src.sqlite_master WHERE type='table' AND name='attachment_ship'")
-            .get() as { c: number };
-          if (hasShip.c && MERGE_READS.has("attachment_ship")) {
-            db.exec(
-              `INSERT OR IGNORE INTO attachment (message_id, session_id, name, mime, bytes, sha256, kind, content, blob, src_path, created_at)
-               SELECT COALESCE(m.id, 0), sp.session_id, sp.name, sp.mime, sp.bytes, sp.sha256, sp.kind,
-                      sp.content, sp.blob, sp.src_path, sp.created_at
-                 FROM src.attachment_ship sp
-                 LEFT JOIN messages m ON m.session_id = sp.session_id AND m.uuid IS sp.msg_uuid`,
-            );
-            db.exec(
-              `INSERT OR IGNORE INTO attachment_link (message_id, attachment_id, name)
-               SELECT m.id, a.id, sp.name
-                 FROM src.attachment_ship sp
-                 JOIN messages m   ON m.session_id = sp.session_id AND m.uuid IS sp.msg_uuid
-                 JOIN attachment a ON a.sha256 = sp.sha256`,
-            );
-          }
+          // L3: the attachments a bundle carries, on this machine's own message ids (memory/attachment-ship.ts)
+          if (MERGE_READS.has("attachment_ship")) attachmentsAdded = receiveAttachments(db);
           // a session replaced whole at its origin: drop the older copies here once every listed line has arrived
           // web sessions: the bigger copy wins (plan/24 §14); the lines whose text grew lose their stale vectors and digest
           const grown = db.prepare(Q.webLongerWins).all() as { id: number; session_id: string }[];
@@ -924,6 +895,7 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
         sessionsAdded: sessionsAfter - sessionsBefore,
         messagesAdded: messagesAfter - messagesBefore,
         vectorsApplied: vec.applied,
+        attachmentsAdded,
         ...(vec.reason ? { vectorsSkippedReason: vec.reason } : {}),
         ...(unreadTables.length ? { unreadTables } : {}),
       };

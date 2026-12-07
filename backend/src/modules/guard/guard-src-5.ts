@@ -193,7 +193,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     // Interpreter payloads that write. The first plain argument is the SCRIPT being run (read, not written) - skip it.
     if (SEG_INTERP.test(word) && writesFile(seg)) {
       const script = args.find((t) => !t.startsWith("-"));
-      for (const tok of dropTextOps(seg).split(/[\\s'"(),]+/)) {
+      for (const tok of (writeTargets(seg) ?? dropTextOps(seg)).split(/[\\s'"(),]+/)) { // 07/12: what it writes, not its data
         if (!tok || tok.startsWith("-") || tok === script) continue;
         outsideHit(tok, "writing (through " + word + ") into", true);
       }
@@ -207,7 +207,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     let h;
     while ((h = HEREDOC.exec(cmd))) {
       if (!writesFile(h[3])) continue;
-      for (const tok of dropTextOps(h[3]).split(/[\\s'"(),]+/)) {
+      for (const tok of (writeTargets(h[3]) ?? dropTextOps(h[3])).split(/[\\s'"(),]+/)) { // what it writes, not its data
         if (tok && !tok.startsWith("-")) outsideHit(tok, "writing (through a heredoc script) into", true);
       }
     }

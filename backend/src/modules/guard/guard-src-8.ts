@@ -91,6 +91,8 @@ function writeTargets(s) {
   const VERB = /(\\.)?\\b(writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream|copyFileSync|cpSync|renameSync|write_text|write_bytes|Set-Content|Add-Content|Out-File|save|dump|write)\\b\\s*(\\()?/g;
   for (let m; (m = VERB.exec(text)); ) {
     if (/^(write|dump|save)$/.test(m[2]) && m[1] && opened) continue; // a handle's method: its open() is judged below
+    // a node fs name inside an import or destructure list (import { writeFileSync } from "node:fs") is a mention, not a write
+    if (!m[1] && !m[3] && /^(writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream|copyFileSync|cpSync|renameSync)$/.test(m[2]) && /^\\s*[,}]/.test(text.slice(m.index + m[0].length))) continue;
     if (!m[3] || /^(write_text|write_bytes|Set-Content|Add-Content|Out-File|save|dump|write)$/.test(m[2])) return null;
     const args = argsAt(m.index + m[0].length - 1);
     out.push(/^(copyFileSync|cpSync|renameSync)$/.test(m[2]) ? args : first(args));
@@ -100,14 +102,23 @@ function writeTargets(s) {
     if (/,\\s*(?:mode\\s*=\\s*)?["'][rbt]*[wax+]/.test(args)) out.push(first(args));
   }
   if (!out.length) return null;
-  const seen = new Set();
+  const seen = new Set(), assigned = new Set();
   for (let hop = 0; hop < 3; hop++) {
     for (const n of new Set(out.join(" ").match(/[A-Za-z_]\\w*/g) || [])) {
       if (seen.has(n)) continue;
       seen.add(n);
-      for (let m, re = new RegExp("\\\\b" + n + "\\\\s*=(?!=)([^;\\\\n]*)", "g"); (m = re.exec(text)); ) out.push(m[1]);
+      for (let m, re = new RegExp("\\\\b" + n + "\\\\s*\\\\+?=(?![=>])([^;\\\\n]*)", "g"); (m = re.exec(text)); ) { out.push(m[1]); assigned.add(n); }
     }
   }
-  return out.join(" ");
+  // 07/12: a target the text cannot follow is "cannot tell" (null), and the caller judges every path the text names: a value
+  // from the command line or the environment, a name never given a value with "=" (a loop variable, a parameter, a function
+  // declared without "=": function f() {...}, def f():), a value spread over lines (const cfg = {)
+  const all = out.join(" ");
+  if (/\\b(argv|environ|getenv|env|stdin|input|parse_args)\\b/.test(all)) return null;
+  const KNOWN = /^(join|resolve|dirname|basename|normalize|relative|require|open|String|Path|URL|fileURLToPath|pathToFileURL|tmpdir|homedir|mkdtempSync|expanduser|abspath|realpath|path|os|fs|sys|tempfile|process|JSON|__dirname|__filename|__file__|import|new|await|if|else|and|or|not|in|is|true|false|null|undefined|None|True|False)$/;
+  const code = all.replace(/(?<![\\w$])[rbfuRBFU]{0,2}(?:\`[^\`]*\`|"[^"\\n]*"|'[^'\\n]*')/g, (s) => " " + (s.match(/\\{[^{}]*\\}/g) || []).join(" ") + " ");
+  for (const m of code.matchAll(/(?<![.\\w$])[A-Za-z_$][\\w$]*/g)) if (!assigned.has(m[0]) && !KNOWN.test(m[0])) return null;
+  const depth = (v) => (v.match(/[([{]/g) || []).length - (v.match(/[)\\]}]/g) || []).length;
+  return out.some((v) => depth(v) > 0) ? null : all;
 }
 `;

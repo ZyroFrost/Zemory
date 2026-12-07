@@ -145,7 +145,13 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     if (interpCarriesCode(clean) && (inline || (!runsAll && !words.some((t) => DYN.test(t))))) continue;
     const dir = segFolder.get(home) || process.cwd();
     const isScript = (t) => /\\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(t);
-    const named = runsAll ? words.filter((t) => t && !t.startsWith("-")) : first < 0 ? [] : [words[first]];
+    // \`node --test\` naming no file (a word after --test-reporter, --test-concurrency … is that option's value) runs node's own
+    // default test files under the folder it runs in (07/12: none of them was read)
+    const VALUE_OPT = /^(--test-reporter|--test-reporter-destination|--test-name-pattern|--test-skip-pattern|--test-concurrency|--test-timeout|--test-shard|--import|--require|-r|--loader|--experimental-loader|--env-file)$/;
+    const plain = words.filter((t) => t && !t.startsWith("-")), noFile = !words.some((t, k) => t && !t.startsWith("-") && !VALUE_OPT.test(words[k - 1] || ""));
+    const NODE_TESTS = /(^|\\/)test\\/.+\\.[cm]?[jt]s$|(^|\\/)[^\\/]*[.\\-_]test\\.[cm]?[jt]s$|(^|\\/)test-[^\\/]*\\.[cm]?[jt]s$|(^|\\/)test\\.[cm]?[jt]s$/i;
+    const named = runsAll ? [...plain, ...(noFile ? ["."] : [])] : first < 0 ? [] : [words[first]];
+    const pick = (rel) => !(runsAll && noFile) || NODE_TESTS.test(rel.replace(/\\\\/g, "/"));
     // a folder \`node --test\` is given runs the test files under it (07/12: none of them was read): walked without
     // node_modules and hidden folders, up to 400 files; the files the repo tracks are dropped with one \`git ls-files\`
     const under = (t) => {
@@ -153,7 +159,7 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
       const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
         if (out.length >= 400) return;
         if (e.isDirectory()) { if (e.name !== "node_modules" && !e.name.startsWith(".")) walk(path.join(d, e.name), path.join(rel, e.name)); }
-        else if (isScript(e.name)) out.push(path.join(t, rel, e.name));
+        else if (isScript(e.name) && pick(path.join(rel, e.name))) out.push(path.join(t, rel, e.name));
       } };
       try { if (!fs.statSync(top).isDirectory()) return [t]; walk(top, ""); } catch { return [t]; }
       try {

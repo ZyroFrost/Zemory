@@ -112,6 +112,34 @@ export const Q = {
   insertPickedAttachment: `INSERT INTO attachment (message_id, session_id, name, mime, bytes, sha256, kind, blob, created_at)
      VALUES (0, ?, ?, ?, ?, ?, 'blob', ?, ?)`,
   insertAttachmentLink: "INSERT OR IGNORE INTO attachment_link (message_id, attachment_id) VALUES (?, ?)",
+  // the table a bundle carries its attachments in (memory/attachment-ship.ts) - only in a bundle, never in a live store
+  attachmentShipTable: `CREATE TABLE attachment_ship (
+    sha256 TEXT NOT NULL, name TEXT, mime TEXT, bytes INTEGER NOT NULL DEFAULT 0,
+    kind TEXT NOT NULL, content TEXT, blob BLOB, src_path TEXT, created_at TEXT,
+    session_id TEXT NOT NULL, msg_uuid TEXT
+  )`,
+  countAttachmentShip: "SELECT COUNT(*) c FROM main.attachment_ship",
+  // merge (memory/attachment-ship.ts): the attachments a bundle carries, on this machine's own message ids
+  attachmentReceive: `INSERT OR IGNORE INTO attachment (message_id, session_id, name, mime, bytes, sha256, kind, content, blob, src_path, created_at)
+    SELECT COALESCE(m.id, 0), sp.session_id, sp.name, sp.mime, sp.bytes, sp.sha256, sp.kind, sp.content, sp.blob, sp.src_path, sp.created_at
+      FROM src.attachment_ship sp
+      LEFT JOIN messages m ON m.session_id = sp.session_id AND m.uuid IS sp.msg_uuid`,
+  attachmentLinkReceive: `INSERT OR IGNORE INTO attachment_link (message_id, attachment_id, name)
+    SELECT m.id, a.id, sp.name
+      FROM src.attachment_ship sp
+      JOIN messages m   ON m.session_id = sp.session_id AND m.uuid IS sp.msg_uuid
+      JOIN attachment a ON a.sha256 = sp.sha256`,
+  // a bundle of attachments only (share.ts `attachmentsOnly`): one row per link of an attachment created in [@from, @to) whose
+  // message's session has a host of @hosts (a JSON array, '[]' = every host). A message with no uuid is left out: the receiver
+  // matches it by its session alone and would link the attachment to every such message there.
+  attachmentShipOnly: `INSERT INTO main.attachment_ship (sha256, name, mime, bytes, kind, content, blob, src_path, created_at, session_id, msg_uuid)
+    SELECT a.sha256, COALESCE(al.name, a.name), a.mime, a.bytes, a.kind, a.content, a.blob, a.src_path, a.created_at, m.session_id, m.uuid
+      FROM src.attachment_link al
+      JOIN src.attachment a ON a.id = al.attachment_id
+      JOIN src.messages m   ON m.id = al.message_id
+      JOIN src.sessions s   ON s.id = m.session_id
+     WHERE m.uuid IS NOT NULL AND COALESCE(a.created_at, '') >= @from AND COALESCE(a.created_at, '') < @to
+       AND (@hosts = '[]' OR s.host IN (SELECT value FROM json_each(@hosts)))`,
   attachmentBlobBySha: "SELECT blob FROM attachment WHERE sha256 = ? AND blob IS NOT NULL",
   // a `ref` whose bytes were just downloaded becomes a `blob` row holding them (the real size, name and mime with it)
   attachmentRefFetched: `UPDATE attachment
