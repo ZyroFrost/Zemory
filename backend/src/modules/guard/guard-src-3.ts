@@ -155,8 +155,9 @@ function checkBash(cmd) {
   // deletes what the source does not have) · \`fs.rmSync(recursive)\` inside \`node -e\` · \`shutil.rmtree\`
   // inside \`python -c\` · \`xargs rm\` · \`Get-ChildItem -Recurse | Remove-Item\` (a pipe, with
   // no path to match against). All are as irreversible as \`rm -rf\`.
+  // 07/12: \`xargs … rm\` is one command - \`xargs -0 git add -- && rm -f x\` named rm after xargs on the line and was read as a sweep
   const MASS_DEL =
-    /\\bfind\\b[^\\n]*\\s-delete\\b|\\bfind\\b[^\\n]*\\s-exec[^\\n]*\\brm\\b|\\bgit\\s+clean\\b[^\\n]*-[a-z]*[fdx]|\\brobocopy\\b[^\\n]*\\/(MIR|PURGE)\\b|\\brmSync\\s*\\([^)]*recursive|\\brmtree\\s*\\(|\\bxargs\\b[^\\n]*\\brm\\b|\\bGet-ChildItem\\b[^\\n]*\\|[^\\n]*\\bRemove-Item\\b|\\brsync\\b[^\\n]*\\s--delete\\b/i;
+    /\\bfind\\b[^\\n]*\\s-delete\\b|\\bfind\\b[^\\n]*\\s-exec[^\\n]*\\brm\\b|\\bgit\\s+clean\\b[^\\n]*-[a-z]*[fdx]|\\brobocopy\\b[^\\n]*\\/(MIR|PURGE)\\b|\\brmSync\\s*\\([^)]*recursive|\\brmtree\\s*\\(|\\bxargs\\b[^\\n;&|]*\\brm\\b|\\bGet-ChildItem\\b[^\\n]*\\|[^\\n]*\\bRemove-Item\\b|\\brsync\\b[^\\n]*\\s--delete\\b/i;
   const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm|rsync)$/;
   // a sweep of the agent's own scratch (the session's folder, a _scratch_* path) is no user data: no flag (plan/27 §2h c)
   const MASS_TARGET_CMDS = /^(find|get-childitem|gci|ls|dir|remove-item|ri|rm|rmdir|rd|del|erase|xargs)$/;

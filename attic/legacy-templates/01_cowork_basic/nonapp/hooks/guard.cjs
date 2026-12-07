@@ -267,13 +267,16 @@ function outsideRoots() {
 }
 
 // A variable set to a literal in the same command (`$sp = "C:\…"` · `S="/c/…"` · `S=/c/…`, 2026-10-19) is replaced by its value;
-// a value naming another variable is no literal and stays as written. $env:TEMP / %TEMP% at the start become the temp folder.
+// a variable the command does not set stays as written. $env:TEMP / %TEMP% at the start become the temp folder. 07/12: an
+// unquoted value naming another variable (`d=/d/Apps/$r` in a for loop) was left unset, so `"$d/../x"` read as a folder of the
+// repo and a write outside it passed; such a value is kept now, its own variables expanded where the command sets them.
 function literalExpander(bare) {
   const vars = {};
   for (const m of bare.matchAll(/(?:^|[\s;&|(])\$([A-Za-z_]\w*)\s*=\s*(["'])([^"'\n]+)\2/g)) vars[m[1].toLowerCase()] = m[3];
   for (const m of bare.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=(["'])([^"'\n]+)\2/g)) vars[m[1].toLowerCase()] = m[3];
-  for (const m of bare.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=([^\s;&|"'$=]+)(?=[\s;&|]|$)/g)) if (!(m[1].toLowerCase() in vars)) vars[m[1].toLowerCase()] = m[2];
-  return (t) => String(t).replace(/\$\{?([A-Za-z_]\w*)\}?/g, (all, n) => (n.toLowerCase() in vars ? vars[n.toLowerCase()] : all))
+  for (const m of bare.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=([^\s;&|"'=]+)(?=[\s;&|]|$)/g)) if (!(m[1].toLowerCase() in vars)) vars[m[1].toLowerCase()] = m[2];
+  const sub = (s) => s.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (all, n) => (n.toLowerCase() in vars ? vars[n.toLowerCase()] : all));
+  return (t) => sub(sub(String(t)))
     .replace(/^\$env:(TEMP|TMP)/i, process.env.TEMP || "").replace(/^%(TEMP|TMP)%/i, process.env.TEMP || "");
 }
 
@@ -686,8 +689,9 @@ function checkBash(cmd) {
   // deletes what the source does not have) · `fs.rmSync(recursive)` inside `node -e` · `shutil.rmtree`
   // inside `python -c` · `xargs rm` · `Get-ChildItem -Recurse | Remove-Item` (a pipe, with
   // no path to match against). All are as irreversible as `rm -rf`.
+  // 07/12: `xargs … rm` is one command - `xargs -0 git add -- && rm -f x` named rm after xargs on the line and was read as a sweep
   const MASS_DEL =
-    /\bfind\b[^\n]*\s-delete\b|\bfind\b[^\n]*\s-exec[^\n]*\brm\b|\bgit\s+clean\b[^\n]*-[a-z]*[fdx]|\brobocopy\b[^\n]*\/(MIR|PURGE)\b|\brmSync\s*\([^)]*recursive|\brmtree\s*\(|\bxargs\b[^\n]*\brm\b|\bGet-ChildItem\b[^\n]*\|[^\n]*\bRemove-Item\b|\brsync\b[^\n]*\s--delete\b/i;
+    /\bfind\b[^\n]*\s-delete\b|\bfind\b[^\n]*\s-exec[^\n]*\brm\b|\bgit\s+clean\b[^\n]*-[a-z]*[fdx]|\brobocopy\b[^\n]*\/(MIR|PURGE)\b|\brmSync\s*\([^)]*recursive|\brmtree\s*\(|\bxargs\b[^\n;&|]*\brm\b|\bGet-ChildItem\b[^\n]*\|[^\n]*\bRemove-Item\b|\brsync\b[^\n]*\s--delete\b/i;
   const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm|rsync)$/;
   // a sweep of the agent's own scratch (the session's folder, a _scratch_* path) is no user data: no flag (plan/27 §2h c)
   const MASS_TARGET_CMDS = /^(find|get-childitem|gci|ls|dir|remove-item|ri|rm|rmdir|rd|del|erase|xargs)$/;
@@ -827,23 +831,51 @@ function checkBash(cmd) {
   if (netTargets.length && !scratchOnly(netTargets) && !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a .NET call deleting `" + netTargets[0] + "`, ask the user first." + flagTip("delete"));
   }
+  // 07/12, three ways past this read: a script after the heartbeat wrapper's `--` was never read (the wrapper was the script);
+  // `node --test a b` ran b unread; outside git the `ls-files` call threw and no script was read at all. A JS delete aimed only
+  // at a temp folder the script made itself, or a path joined under one, is its own scratch (Rule_Gate_10 Do 3): 36 of the 60
+  // test files of this repo that delete do only that.
+  const ownTempOnly = (body) => {
+    const calls = [...body.matchAll(/\b(?:unlinkSync|rmSync|unlink)\s*\(\s*([^,)]+)/g)].map((m) => m[1].trim());
+    const temp = new Set([...body.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]*)/g)]
+      .filter((m) => /\bmkdtempSync\s*\(|\btempDir\s*\(|\btmpdir\s*\(\s*\)|_scratch_/.test(m[2])).map((m) => m[1]));
+    const own = (a) => temp.has(a) || temp.has((/^(?:path\.)?join\(\s*([A-Za-z_$][\w$]*)\s*$/.exec(a) || [])[1]);
+    return calls.length > 0 && calls.every(own);
+  };
+  const segFolder = segmentFolders(bare, literalExpander(bare));
+  const scriptSegs = [];
   for (const seg of splitSegments(bare)) {
+    scriptSegs.push([seg, seg]);
+    const cut = seg.indexOf(" -- ");
+    if (cut > 0 && /heartbeat\.mjs\b/.test(seg.slice(0, cut))) scriptSegs.push([seg.slice(cut + 4).trim(), seg]);
+  }
+  for (const [seg, home] of scriptSegs) {
     if (!SEG_INTERP.test(cmdWordOf(seg)) || interpCarriesCode(seg)) continue;
-    const scriptTok = (seg.trim().split(/\s+/).slice(1).find((t) => t && !t.startsWith("-")) || "").replace(/^["']|["']$/g, "");
-    if (!/\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(scriptTok)) continue;
-    const file = path.resolve(segmentFolders(bare, literalExpander(bare)).get(seg) || process.cwd(), scriptTok);
-    let body = "";
-    try {
-      const rel = relToRoot(file);
-      const tracked = !rel.startsWith("..") && !path.isAbsolute(rel) && require("node:child_process").execFileSync("git", ["-C", ROOT, "ls-files", "--", rel],
-        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 5000 }).trim() !== "";
-      if (!tracked && fs.statSync(file).size < 262144) body = fs.readFileSync(file, "utf8");
-    } catch { body = ""; }
-    if (body && (MASS_DEL.test(body) || RECURSIVE_DEL.test(body) || new RegExp(NET_DEL.source, "i").test(body) || NET_DEL_M.test(body) || /\b(unlinkSync|rmSync|unlink)\s*\(|\bos\.(remove|unlink)\s*\(/.test(body) ||
-        // a shell line that starts with a delete (`del` in Python is a statement, so only shell scripts are read this way)
-        (/\.(sh|ps1|bat|cmd)$/i.test(scriptTok) && /^\s*(rm|del|Remove-Item|ri|erase|rmdir|rd|unlink)\s/im.test(body))) &&
-        !consumeFlag("delete", bare)) {
-      deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script `" + scriptTok + "` deletes files (read before it runs), ask the user first." + flagTip("delete"));
+    const words = seg.trim().split(/\s+/).slice(1).map((t) => t.replace(/^["']|["']$/g, ""));
+    const isScript = (t) => /\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(t);
+    // `node --test` runs every file it names; otherwise the first word that is no option is the script, the rest its arguments
+    const first = words.findIndex((t) => t && !t.startsWith("-"));
+    const runsAll = words.slice(0, first < 0 ? words.length : first).includes("--test");
+    const toks = runsAll ? words.filter((t) => !t.startsWith("-") && isScript(t)) : first < 0 || !isScript(words[first]) ? [] : [words[first]];
+    for (const scriptTok of toks) {
+      const file = path.resolve(segFolder.get(home) || process.cwd(), scriptTok);
+      let body = "";
+      try {
+        const rel = relToRoot(file);
+        let tracked = false;
+        try {
+          tracked = !rel.startsWith("..") && !path.isAbsolute(rel) && require("node:child_process").execFileSync("git", ["-C", ROOT, "ls-files", "--", rel],
+            { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 5000 }).trim() !== "";
+        } catch { tracked = false; } // no git here: no script is a known tool of the repo, so it is read
+        if (!tracked && fs.statSync(file).size < 262144) body = fs.readFileSync(file, "utf8");
+      } catch { body = ""; }
+      if (body && ownTempOnly(body)) body = body.replace(/\b(?:unlinkSync|rmSync|unlink)\s*\([^)]*\)/g, "");
+      if (body && (MASS_DEL.test(body) || RECURSIVE_DEL.test(body) || new RegExp(NET_DEL.source, "i").test(body) || NET_DEL_M.test(body) || /\b(unlinkSync|rmSync|unlink)\s*\(|\bos\.(remove|unlink)\s*\(/.test(body) ||
+          // a shell line that starts with a delete (`del` in Python is a statement, so only shell scripts are read this way)
+          (/\.(sh|ps1|bat|cmd)$/i.test(scriptTok) && /^\s*(rm|del|Remove-Item|ri|erase|rmdir|rd|unlink)\s/im.test(body))) &&
+          !consumeFlag("delete", bare)) {
+        deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script `" + scriptTok + "` deletes files (read before it runs), ask the user first." + flagTip("delete"));
+      }
     }
   }
 

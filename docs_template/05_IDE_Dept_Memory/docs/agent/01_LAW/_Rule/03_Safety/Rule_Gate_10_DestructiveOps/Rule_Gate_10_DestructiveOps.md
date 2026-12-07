@@ -2,10 +2,10 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 11
+version: 12
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps @v11 #f98bee1db480
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps @v12 #141cee7c0175
 ---
 # Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
 
@@ -43,6 +43,11 @@ approval before doing it. Original inputs received from outside are only read, n
   scratch folder and any path with a `_scratch_*` segment, recursive and globs too - and other targets in a temp folder. The
   target is read the way the shell reads it: a `cd` before it, quotes glued to a word, `$TEMP` / `$env:TEMP`, a variable set in
   the command, a `Get-ChildItem -Filter` piped into `Remove-Item $_`. A target that is not scratch on the same line still asks.
+- A script FILE is read before it runs (v12, 07/12): the one an interpreter names, every file `node --test` names, and the
+  command after the heartbeat wrapper's `--`. A script the repo tracks in git is a known tool and is not read; with no git, every
+  script is read. A JS delete aimed only at a temp folder the script made itself (`mkdtempSync` · `tempDir(` · `tmpdir()` · a
+  `_scratch_` name), or at a path joined under one, is its own scratch and asks nothing. `xargs … rm` is a sweep only within one
+  command.
 - Original inputs: the marker key `protected` (globs, for example `data/*/01_raw`).
 - A Basic set (no guard): the host's own permissions from `gate.json › native` ask before `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; a delete hidden in a script is not seen there, the text decides.

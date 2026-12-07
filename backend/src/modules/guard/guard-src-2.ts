@@ -11,13 +11,16 @@ export const GUARD_SRC_2 = `function outsideRoots() {
 }
 
 // A variable set to a literal in the same command (\`$sp = "C:\\…"\` · \`S="/c/…"\` · \`S=/c/…\`, 2026-10-19) is replaced by its value;
-// a value naming another variable is no literal and stays as written. $env:TEMP / %TEMP% at the start become the temp folder.
+// a variable the command does not set stays as written. $env:TEMP / %TEMP% at the start become the temp folder. 07/12: an
+// unquoted value naming another variable (\`d=/d/Apps/$r\` in a for loop) was left unset, so \`"$d/../x"\` read as a folder of the
+// repo and a write outside it passed; such a value is kept now, its own variables expanded where the command sets them.
 function literalExpander(bare) {
   const vars = {};
   for (const m of bare.matchAll(/(?:^|[\\s;&|(])\\$([A-Za-z_]\\w*)\\s*=\\s*(["'])([^"'\\n]+)\\2/g)) vars[m[1].toLowerCase()] = m[3];
   for (const m of bare.matchAll(/(?:^|[\\s;&|(])([A-Za-z_]\\w*)=(["'])([^"'\\n]+)\\2/g)) vars[m[1].toLowerCase()] = m[3];
-  for (const m of bare.matchAll(/(?:^|[\\s;&|(])([A-Za-z_]\\w*)=([^\\s;&|"'$=]+)(?=[\\s;&|]|$)/g)) if (!(m[1].toLowerCase() in vars)) vars[m[1].toLowerCase()] = m[2];
-  return (t) => String(t).replace(/\\$\\{?([A-Za-z_]\\w*)\\}?/g, (all, n) => (n.toLowerCase() in vars ? vars[n.toLowerCase()] : all))
+  for (const m of bare.matchAll(/(?:^|[\\s;&|(])([A-Za-z_]\\w*)=([^\\s;&|"'=]+)(?=[\\s;&|]|$)/g)) if (!(m[1].toLowerCase() in vars)) vars[m[1].toLowerCase()] = m[2];
+  const sub = (s) => s.replace(/\\$\\{?([A-Za-z_]\\w*)\\}?/g, (all, n) => (n.toLowerCase() in vars ? vars[n.toLowerCase()] : all));
+  return (t) => sub(sub(String(t)))
     .replace(/^\\$env:(TEMP|TMP)/i, process.env.TEMP || "").replace(/^%(TEMP|TMP)%/i, process.env.TEMP || "");
 }
 
