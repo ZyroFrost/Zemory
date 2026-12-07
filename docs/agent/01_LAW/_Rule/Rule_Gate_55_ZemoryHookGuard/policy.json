@@ -185,7 +185,6 @@
     "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore",
     "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked",
     "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree",
-    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork",
     "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage",
