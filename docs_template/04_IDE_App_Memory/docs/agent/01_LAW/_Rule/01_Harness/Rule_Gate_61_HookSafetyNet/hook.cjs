@@ -35,7 +35,7 @@ const BLOCK = /^\s*(?:PreToolUse:\w+ hook error:\s*)?(?:\[command hook \d+\]:\s*
 // delete, push, protected path, another machine, a secret, harness, a flag of any kind - asks for permission.
 const FIXABLE = [
   /^NOT READ IN FULL\b/,
-  /^Rule_Gate_(01|02|04|11|24|27|29|31|34|59|63|73|84|85|86|89|91|92|94|95|96|97|98|99|100|102)_/, // 05/12: 35 asks the person (flag .allow-one-home)
+  /^Rule_Gate_(01|02|04|11|24|27|29|31|34|59|63|73|84|85|86|89|91|92|94|95|96|97|98|99|100|101|102)_/, // v22 07/12: 101 (a file over the cap is cut) has no flag either. 05/12: 35 asks the person (flag .allow-one-home)
   // 07/12 (v21): every law whose block has no flag at all is cleared by doing the work (a graph call, the heartbeat wrapper,
   // the reply written again); the reminder after them made the agent stop and retry for nothing
 ];

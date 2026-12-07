@@ -273,6 +273,16 @@
       "tool_input": {
         "command": "zemory graph impact backend/src/docs/reply-claims.ts"
       }
+    },
+    {
+      "note": "v22 (07/12): a block that names no .allow- flag (Rule_Gate_101, a file over the cap) asks no permission - no reminder after it",
+      "files": {
+        ".transcript.jsonl": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"tự hoàn thiện lại hook, ko hỏi lại\"}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"PreToolUse:Bash hook error: BLOCKED (guard layer 1): Rule_Gate_101_SmallCodeNoRepeat - backend/test/x.test.mjs would hold 478 lines (cap 300, it had 467). Split it by what each part does.\"}]}}\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "sed -n 1,30p backend/test/x.test.mjs"
+      }
     }
   ]
 }
