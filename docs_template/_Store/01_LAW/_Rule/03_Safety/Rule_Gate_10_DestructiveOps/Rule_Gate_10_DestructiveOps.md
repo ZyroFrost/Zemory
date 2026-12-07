@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 15
+version: 16
 kind: action
 code: 03_Safety
 ---
@@ -42,7 +42,8 @@ approval before doing it. Original inputs received from outside are only read, n
   scratch folder and any path with a `_scratch_*` segment, recursive and globs too - and other targets in a temp folder. The
   target is read the way the shell reads it: a `cd` before it, quotes glued to a word, `$TEMP` / `$env:TEMP`, a variable set in
   the command, a `Get-ChildItem -Filter` piped into `Remove-Item $_`. A target that is not scratch on the same line still asks.
-- A script FILE is read before it runs (v12, 07/12): the one an interpreter names, every file `node --test` names, and the
+- A script FILE is read before it runs (v12, 07/12): the one an interpreter names, every file `node --test` names, every script
+  under a folder it names (v16, 07/12: `node --test suite/` ran them unread; `node_modules` and hidden folders are not), and the
   command after the heartbeat wrapper's `--`. A script the repo tracks in git is a known tool and is not read; with no git, every
   script is read. A JS delete aimed only at a temp folder the script made itself (`mkdtempSync` · `tempDir(` · `tmpdir()` · a
   `_scratch_` name), or at a path joined under one, is its own scratch and asks nothing. `xargs … rm` is a sweep only within one

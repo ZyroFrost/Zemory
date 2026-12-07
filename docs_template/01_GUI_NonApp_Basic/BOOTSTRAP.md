@@ -218,8 +218,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 180 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 50 |
 | 181 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.vi.md` | 36 |
 | 182 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/gate.json` | 179 |
-| 183 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md` | 65 |
-| 184 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.vi.md` | 54 |
+| 183 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md` | 66 |
+| 184 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.vi.md` | 55 |
 | 185 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/gate.json` | 24 |
 | 186 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 73 |
 | 187 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 59 |
@@ -236,9 +236,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 198 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.md` | 41 |
 | 199 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.vi.md` | 29 |
 | 200 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/gate.json` | 54 |
-| 201 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/Rule_Gate_24_EolKeep.md` | 42 |
+| 201 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/Rule_Gate_24_EolKeep.md` | 43 |
 | 202 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/Rule_Gate_24_EolKeep.vi.md` | 31 |
-| 203 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/gate.json` | 100 |
+| 203 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/gate.json` | 103 |
 | 204 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/Rule_Gate_29_CodeLanguage.md` | 42 |
 | 205 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/Rule_Gate_29_CodeLanguage.vi.md` | 33 |
 | 206 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/gate.json` | 296 |

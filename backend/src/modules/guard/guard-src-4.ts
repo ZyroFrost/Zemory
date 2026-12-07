@@ -49,7 +49,9 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
       }
       }
     }
-    const targets = deleteTargets(bare, DEL_CMDS);
+    // a delete of piped items ($_) deletes its source's items: a sweep line is judged by the targets the MASS branch reads
+    // (07/12: v15 cut \`Remove-Item $_.FullName -Recurse\` out of \`ForEach-Object { }\`, found no target, blocked a scratch sweep)
+    const targets = deleteTargets(bare, MASS_DEL.test(bare) ? MASS_TARGET_CMDS : DEL_CMDS);
     if (recursive && !scratchOnly(targets) && !delFlagOk()) {
       deny("BLOCKED (guard layer 1): a RECURSIVE delete - an irreversible operation, and Rule_Gate_10_DestructiveOps requires asking the user first." +
         flagTip("delete"));
@@ -136,14 +138,31 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     const all = clean.trim().split(/\\s+/).map((t) => t.replace(/^["']|["']$/g, ""));
     const words = all.slice(all.findIndex((t) => SEG_INTERP.test(t.replace(/\\\\/g, "/").split("/").pop() || "")) + 1);
     const inline = /\\s(-c|-e|--eval|-p|--print|-command|-encodedcommand|-ec|\\/c|\\/k)(\\s|=|$)/i.test(clean);
-    if (interpCarriesCode(clean) && (inline || !words.some((t) => DYN.test(t)))) continue;
-    const dir = segFolder.get(home) || process.cwd();
-    const isScript = (t) => /\\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(t);
     // \`node --test\` runs every file it names; otherwise the first word that is no option is the script, the rest its arguments
     const first = words.findIndex((t) => t && !t.startsWith("-"));
     const runsAll = words.slice(0, first < 0 ? words.length : first).includes("--test");
+    // \`node --test <folder>\` names no script file and carries no code: it is read below, not taken for inline code
+    if (interpCarriesCode(clean) && (inline || (!runsAll && !words.some((t) => DYN.test(t))))) continue;
+    const dir = segFolder.get(home) || process.cwd();
+    const isScript = (t) => /\\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(t);
     const named = runsAll ? words.filter((t) => t && !t.startsWith("-")) : first < 0 ? [] : [words[first]];
-    for (const scriptTok of named.flatMap((t) => runNames(dir, t)).filter((t) => isScript(t) || DYN.test(t))) {
+    // a folder \`node --test\` is given runs the test files under it (07/12: none of them was read): walked without
+    // node_modules and hidden folders, up to 400 files; the files the repo tracks are dropped with one \`git ls-files\`
+    const under = (t) => {
+      const top = path.resolve(dir, t), out = [];
+      const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        if (out.length >= 400) return;
+        if (e.isDirectory()) { if (e.name !== "node_modules" && !e.name.startsWith(".")) walk(path.join(d, e.name), path.join(rel, e.name)); }
+        else if (isScript(e.name)) out.push(path.join(t, rel, e.name));
+      } };
+      try { if (!fs.statSync(top).isDirectory()) return [t]; walk(top, ""); } catch { return [t]; }
+      try {
+        const known = new Set(require("node:child_process").execFileSync("git", ["-C", ROOT, "ls-files", "--", relToRoot(top)],
+          { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 5000 }).split(/\\r?\\n/).filter(Boolean).map((f) => canonPath(path.resolve(ROOT, f))));
+        return out.filter((f) => !known.has(canonPath(path.resolve(dir, f))));
+      } catch { return out; }
+    };
+    for (const scriptTok of named.flatMap((t) => runNames(dir, t)).flatMap((t) => (runsAll && !DYN.test(t) ? under(t) : [t])).filter((t) => isScript(t) || DYN.test(t))) {
       if (DYN.test(scriptTok)) {
         if (!consumeFlag("delete", bare)) deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script name \`" + scriptTok + "\` is made at run time, so it cannot be read before it runs: name the file, or ask the user first." + flagTip("delete"));
         continue;

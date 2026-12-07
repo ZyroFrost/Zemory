@@ -59,7 +59,8 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     const gitMv = word === "git" && tokens[1] === "mv";
     if (/^(touch|mkdir|md|new-item|ni|set-content|sc|add-content|ac|out-file|tee|tee-object)$/.test(word) || inPlace || gitMv) {
       const words = inPlace ? inPlaceFiles(word, seg.trim().match(/"[^"]*"|'[^']*'|\\S+/g).slice(1)) : tokens.slice(gitMv ? 2 : 1);
-      for (const a of words) if (a && !a.startsWith("-") && /[\\/.]/.test(a)) flagWritePath(a, "writing (" + word + ") into");
+      // 07/12: the value is judged, not the word - \`f=<a law>; sed -i ... "$f"\` passed, \`$f\` itself holds no / or .
+      for (const a of words) if (a && !a.startsWith("-") && /[\\/.]/.test(EXPAND(a))) flagWritePath(a, "writing (" + word + ") into");
     }
     // 2c writers whose target the lines above missed (audit 04/12): a named destination (\`Copy-Item -Destination\`,
     //    \`Expand-Archive -DestinationPath\`, \`unzip -d\`, \`tar -C\`), a tool that rewrites its file arguments
@@ -112,7 +113,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
       try { if (file && fs.statSync(file).size < 262144 && adHoc(file)) body = fs.readFileSync(file, "utf8"); } catch { body = ""; }
       if (body && writesFile(body)) {
         // 07/12: a path handed to the script as an argument is the path it writes as much as one written inside it
-        for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\\/.]/.test(p)) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); }
+        for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); }
         const Q = "[" + String.fromCharCode(34, 39, 96) + "]";
         const SEP = "[/" + String.fromCharCode(92, 92) + "]";
         // 07/12: an absolute path ("D:/repo/docs_template/_Store/...") names the protected prefix after a separator, not a quote
