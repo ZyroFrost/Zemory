@@ -869,6 +869,9 @@ function checkBash(cmd) {
         } catch { tracked = false; } // no git here: no script is a known tool of the repo, so it is read
         if (!tracked && fs.statSync(file).size < 262144) body = fs.readFileSync(file, "utf8");
       } catch { body = ""; }
+      // a whole-line comment is not code (07/12: a test was blocked for two comments that quote `rmSync(dist)`)
+      if (body) body = /\.(m?js|cjs|ts)$/i.test(scriptTok) ? body.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").replace(/^\s*\/\/.*$/gm, "")
+        : /\.(py|sh|ps1)$/i.test(scriptTok) ? body.replace(/^\s*#.*$/gm, "") : body;
       if (body && ownTempOnly(body)) body = body.replace(/\b(?:unlinkSync|rmSync|unlink)\s*\([^)]*\)/g, "");
       if (body && (MASS_DEL.test(body) || RECURSIVE_DEL.test(body) || new RegExp(NET_DEL.source, "i").test(body) || NET_DEL_M.test(body) || /\b(unlinkSync|rmSync|unlink)\s*\(|\bos\.(remove|unlink)\s*\(/.test(body) ||
           // a shell line that starts with a delete (`del` in Python is a statement, so only shell scripts are read this way)
