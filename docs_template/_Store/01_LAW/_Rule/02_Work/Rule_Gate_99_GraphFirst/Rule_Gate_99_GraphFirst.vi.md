@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
@@ -30,8 +30,9 @@ trả lời được là lỗi.
 ## Máy kiểm
 - Hook: sửa một file nguồn đang có bị chặn cho tới khi phiên đã hỏi graph về đúng file đó — `graph_impact` hay `graph_neighbors`
   với đường dẫn của nó hoặc một đoạn cuối của đường dẫn, hoặc lệnh CLI có đường dẫn đó làm tham số; lời gọi của các subagent
-  trong phiên cũng được tính, và bản ghi zemory viết theo từng repo ngay lúc trả lời cũng được tính (`.seen-graph.json` trong thư
-  mục trạng thái của guard, trong 2 giờ gần nhất: lời gọi vừa trả lời vài giây trước có thể chưa kịp vào transcript). Gọi lại y
+  trong phiên cũng được tính, và bản ghi zemory viết ngay lúc trả lời cũng được tính (`.seen-graph.json` trong thư mục trạng thái
+  của guard: lời gọi vừa trả lời vài giây trước có thể chưa kịp vào transcript). v7: mỗi mục ghi kèm phiên đã hỏi và chỉ tính
+  cho phiên đó, trong 2 giờ; mục không có phiên chỉ tính trong 2 phút. Phiên khác hỏi thì phiên này không được qua. Gọi lại y
   hệt không qua, hỏi về file khác cũng không qua. Host mà hook không đọc được transcript thì được cho qua. Sửa bằng lệnh shell
   (`sed -i` · `-replace … | Set-Content` · chuyển hướng đè lên file) cũng tính là sửa.
 - Hook: grep đệ quy trên code của một repo có code bị chặn một lần mỗi phiên, kèm đúng lệnh cần gọi; gọi lại y hệt thì qua, và

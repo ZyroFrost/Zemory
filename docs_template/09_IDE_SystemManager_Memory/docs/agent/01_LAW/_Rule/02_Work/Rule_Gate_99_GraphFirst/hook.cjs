@@ -341,11 +341,14 @@ function transcripts(payload) {
 // end of that command are its arguments.
 const GRAPH_CLI = /(?:\bzemory(?:\.cmd)?|\bcli\.js)\s+graph\s+(?:impact|neighbors)\b([^;&|\n]*)/g;
 // Asked = each MCP call's file, each CLI argument, and what zemory wrote down as it answered (docs/graph-asked.ts, last 2 h):
-const asksOnDisk = (root, policy) => { try { const all = JSON.parse(fs.readFileSync(path.join(root, policy.flags_dir || "docs/hooks", ".seen-graph.json"), "utf8")) || {}; return Object.keys(all).filter((k) => Date.now() - all[k] < 7200000); } catch { return []; } };
+// v7 (07/12): the record was per repo, so one session's question let every session's edit of that file through for 2 hours
+// (Zemory 03-07/12: 13 of 286 source edits passed with no question of their own). An entry "<session>\t<file>" counts for that
+// session for 2 hours; an entry with no session (a host that does not hand its id on) only for 2 minutes - the lag it covers.
+const asksOnDisk = (root, policy, sid) => { try { const all = JSON.parse(fs.readFileSync(path.join(root, policy.flags_dir || "docs/hooks", ".seen-graph.json"), "utf8")) || {}; const out = []; for (const k of Object.keys(all)) { const age = Date.now() - all[k], tab = k.indexOf("\t"); if (tab < 0) { if (age < 120000) out.push(k); } else if (k.slice(0, tab) === String(sid || "") && age < 7200000) out.push(k.slice(tab + 1)); } return out; } catch { return []; } };
 function graphAsked(payload, root, policy) { // the record: 04/12, an Edit 3 s after graph_impact found no call in the transcript
   const texts = transcripts(payload);
   if (!texts) return null; // no transcript to read (another host): let through
-  const out = asksOnDisk(root, policy);
+  const out = asksOnDisk(root, policy, payload.session_id);
   let records = 0;
   for (const text of texts) {
     for (const line of text.split("\n")) {
