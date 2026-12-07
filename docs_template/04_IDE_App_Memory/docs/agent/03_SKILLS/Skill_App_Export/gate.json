@@ -4,7 +4,7 @@
     "kind": "app-export",
     "re": "\\b(xuat (ra )?(csv|excel|xlsx|file|tep|danh sach|du lieu)|tai (ve )?(danh sach|file|tep)|export(s|ing)?\\b|download (the )?list|nut xuat)|\\b(tai (ve|xuong)|download (csv|excel|file))\\b",
     "text": "[zemory] Export: follow skill app-export (Rule_Gate_75_ScopedExport) - the button opens a dialog, never a file: scope (at least one filter, a period counts) · period · columns from ONE fixed list, personal ones marked · purpose when a personal column is picked · format CSV or Excel · the browser's Save as · the row count first. The backend checks rank, scope, columns, purpose and format again, writes the log row (rows · scope · columns · purpose · format) BEFORE the file leaves - no row, no file - and keeps nothing on the server.",
-    "act": "text/csv|\\.attachment\\(|\\bXLSX\\.write(File)?\\b|\\.(csv|xlsx)['\"]"
+    "act": "text/csv|\\.attachment\\(|\\bXLSX\\.write(File)?\\b|\\b(?:download|filename|saveAs)\\b[^\\n]{0,80}\\.(csv|xlsx)['\"]"
   },
   "block": [
     {
@@ -35,6 +35,15 @@
         "old_string": "a",
         "new_string": "res.attachment('list.csv');"
       }
+    },
+    {
+      "note": "07/12: a page names the file the browser saves",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "D:/w/frontend/src/pages/Members.tsx",
+        "old_string": "a",
+        "new_string": "link.download = \"members.csv\";\n"
+      }
     }
   ],
   "pass": [
@@ -49,6 +58,21 @@
         "file_path": "backend/src/api/list.ts",
         "old_string": "a",
         "new_string": "return rows.map(toDto);"
+      }
+    },
+    {
+      "note": "07/12: a test that only names an .xlsx fixture opened this skill - a file name alone is no export, an export word beside it is",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "D:/w/backend/test/turn-vm-data.test.mjs",
+        "content": "const book = join(dir, \"turn-vm.xlsx\");\nassert.ok(existsSync(book));\n"
+      }
+    },
+    {
+      "note": "07/12: a script reading a CSV is no export",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python -c \"import pandas as pd; print(pd.read_csv('rows.csv').shape)\""
       }
     }
   ]

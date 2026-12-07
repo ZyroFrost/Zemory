@@ -5,7 +5,7 @@ name: no-broken-vietnamese
 version: 13
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v13 #0c959336522d
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v13 #e3bf2dbcf15e
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
 

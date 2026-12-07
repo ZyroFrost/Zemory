@@ -238,7 +238,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 200 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/gate.json` | 54 |
 | 201 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/Rule_Gate_24_EolKeep.md` | 43 |
 | 202 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/Rule_Gate_24_EolKeep.vi.md` | 31 |
-| 203 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/gate.json` | 103 |
+| 203 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/gate.json` | 105 |
 | 204 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/Rule_Gate_29_CodeLanguage.md` | 42 |
 | 205 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/Rule_Gate_29_CodeLanguage.vi.md` | 33 |
 | 206 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/gate.json` | 296 |
@@ -366,7 +366,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 328 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/Claude/doc-write-docx/references/pagination_toc.md` | 118 |
 | 329 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/Skill_Doc_WriteDocx.md` | 114 |
 | 330 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/Skill_Doc_WriteDocx.vi.md` | 109 |
-| 331 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/gate.json` | 56 |
+| 331 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/gate.json` | 88 |
 | 332 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/references/edit_traps.md` | 86 |
 | 333 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/references/pagination_toc.md` | 118 |
 | 334 | `docs/agent/03_SKILLS/Skill_Doc_WriteStyle/Claude/doc-write-style/SKILL.md` | 129 |

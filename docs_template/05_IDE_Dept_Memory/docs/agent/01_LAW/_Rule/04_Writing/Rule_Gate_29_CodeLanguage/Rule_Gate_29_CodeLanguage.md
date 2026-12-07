@@ -5,7 +5,7 @@ name: code-language
 version: 15
 kind: judgment
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage @v15 #7c42b987324a
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage @v15 #ea526e4b1b2b
 ---
 # Rule_Gate_29_CodeLanguage — Code and names are written in English
 

@@ -5,7 +5,7 @@ name: todo-door
 version: 15
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v15 #366cd4840be8
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v15 #623e08298895
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
 

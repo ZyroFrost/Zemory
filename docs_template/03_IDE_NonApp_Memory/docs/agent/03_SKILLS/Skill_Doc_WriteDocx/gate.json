@@ -4,7 +4,7 @@
     "kind": "write-docx",
     "re": "\\b(sua file word|ghi file word|tao file word|doi chu trong file word|thay anh trong docx|chen anh vao file word|xuat file word|cap nhat tai lieu word)\\b|\\b((sua|edit)( the)? (file )?docx|tai lieu word)\\b",
     "text": "[zemory] Word file to change: follow skill doc-write-docx — keep tables, pictures, styles and page setup intact.",
-    "act": "\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|require\\(['\"]docx['\"]\\)|\\.docx\\b"
+    "act": "^(?:[^\\n]*|(?![a-z]:/|/)[\\s\\S]*)\\.docx\\b|\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|require\\(['\"]docx['\"]\\)|\\bfrom\\s+['\"]docx['\"]"
   },
   "block": [
     {
@@ -37,6 +37,21 @@
       "tool_input": {
         "command": "python fix.py 'report.docx' --out new.docx"
       }
+    },
+    {
+      "note": "07/12: a command counts by a .docx it names on any line",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd data/Dept_XY\npython fill.py --in contract.docx --out contract_v2.docx"
+      }
+    },
+    {
+      "note": "07/12: a script built on the docx package (an ES import)",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "D:/w/tools/make.mjs",
+        "content": "import { Document, Packer } from \"docx\";\n"
+      }
     }
   ],
   "pass": [
@@ -50,6 +65,23 @@
       "tool_input": {
         "file_path": "scripts/report.py",
         "new_string": "import json"
+      }
+    },
+    {
+      "note": "07/12: a test that only names a .docx fixture opened this skill - a file tool counts by its path line, not by every file name in its content",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "D:/w/backend/test/turn-vm-data.test.mjs",
+        "content": "const book = join(dir, \"contract.docx\");\nassert.ok(existsSync(book));\n"
+      }
+    },
+    {
+      "note": "07/12: a ledger line naming a .docx",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "D:/w/docs/agent/05_CHANGES.md",
+        "old_string": "a",
+        "new_string": "- the contract template moved to templates/contract.docx\n"
       }
     }
   ]

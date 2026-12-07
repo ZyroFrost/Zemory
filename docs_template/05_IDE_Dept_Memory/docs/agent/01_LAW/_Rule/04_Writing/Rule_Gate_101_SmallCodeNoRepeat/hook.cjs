@@ -26,11 +26,14 @@ function after(payload, root) {
   const rel = relOf(root, abs);
   if (!inside(rel)) return null;
   const before = read(path.resolve(root, abs));
-  let text = before, added = "", removed = "";
-  if (tool === "Write") { text = String(ti.content || ""); added = text; removed = before; }
+  // one line ending for the arithmetic (07/12): the Edit tool sends old_string with LF whatever the file holds, so a CRLF file
+  // never contained a text of two lines, the new text was judged as added at the end, and a shorter file looked longer
+  const lf = (s) => String(s || "").replace(/\r\n/g, "\n");
+  let text = lf(before), added = "", removed = "";
+  if (tool === "Write") { text = lf(ti.content); added = text; removed = lf(before); }
   else {
     for (const e of tool === "Edit" ? [ti] : ti.edits || []) {
-      const o = String(e.old_string || ""), n = String(e.new_string || "");
+      const o = lf(e.old_string), n = lf(e.new_string);
       added += "\n" + n; removed += "\n" + o;
       text = e.replace_all ? text.split(o).join(n) : (o && text.includes(o) ? text.replace(o, n) : text + "\n" + n);
     }

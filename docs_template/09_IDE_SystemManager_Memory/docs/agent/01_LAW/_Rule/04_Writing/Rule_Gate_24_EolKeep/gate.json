@@ -32,9 +32,11 @@
     },
     {"note": "PowerShell -replace | Set-Content rewrites an LF file with CRLF", "files": {"a.md": "x\ny\n"}, "tool_name": "PowerShell", "tool_input": {"command": "(Get-Content a.md) -replace 'x','y' | Set-Content a.md"}, "policy": {"flags_dir": "docs/hooks"}, "platform": "win32"},
     {"note": "unix2dos flips an LF file", "files": {"a.md": "x\ny\n"}, "tool_name": "Bash", "tool_input": {"command": "unix2dos a.md"}, "policy": {"flags_dir": "docs/hooks"}},
-    {"note": "07/12: -NoNewline writes the text as given - a -Value that spells a CR turns an LF file", "files": {"a.md": "x\ny\n"}, "tool_name": "PowerShell", "tool_input": {"command": "Set-Content a.md -Value (\"z\" + \"`r`n\") -NoNewline"}, "policy": {"flags_dir": "docs/hooks"}, "platform": "win32"}
+    {"note": "07/12: -NoNewline writes the text as given - a -Value that spells a CR turns an LF file", "files": {"a.md": "x\ny\n"}, "tool_name": "PowerShell", "tool_input": {"command": "Set-Content a.md -Value (\"z\" + \"`r`n\") -NoNewline"}, "policy": {"flags_dir": "docs/hooks"}, "platform": "win32"},
+    {"note": "07/12: the PowerShell tool's \"z\" > a.md names no cmdlet - PowerShell's > still rewrites an LF file with CRLF (it was taken for a Bash redirect)", "files": {"a.md": "x\ny\n"}, "tool_name": "PowerShell", "tool_input": {"command": "\"z\" > a.md"}, "policy": {"flags_dir": "docs/hooks"}, "platform": "win32"}
   ],
   "pass": [
+    {"note": "07/12: the same > in the Bash tool writes LF", "files": {"a.md": "x\ny\n"}, "tool_name": "Bash", "tool_input": {"command": "echo z > a.md"}, "policy": {"flags_dir": "docs/hooks"}, "platform": "win32"},
     {"note": "07/12: a -Value with no CR, written with -NoNewline, keeps an LF file LF (it was blocked: only Get-Content -Raw ... | Set-Content -NoNewline counted as keeping the file)","files": {"a.md": "x\ny\n"}, "tool_name": "PowerShell", "tool_input": {"command": "Set-Content a.md -Value (\"z\" + \"`n\") -NoNewline -Encoding utf8"}, "policy": {"flags_dir": "docs/hooks"}, "platform": "win32"},
     {"note": "07/12: a Bash redirect whose quoted text only names a cmdlet keeps an LF file LF (it was judged as PowerShell's redirect, which writes CRLF)", "files": {"a.md": "x\ny\n"}, "tool_name": "Bash", "tool_input": {"command": "printf '%s\\n' 'Rule 24 blocks Set-Content -NoNewline' > a.md"}, "policy": {"flags_dir": "docs/hooks"}, "platform": "win32"},
     {

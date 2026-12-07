@@ -5,7 +5,7 @@ name: reader-text
 version: 12
 kind: action
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v12 #a6c550c34030
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v12 #9cfb4a39c977
 ---
 # Rule_Gate_02_ReaderText — Text for readers
 
