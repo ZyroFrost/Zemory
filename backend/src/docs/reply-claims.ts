@@ -56,6 +56,7 @@ export const WAITS = new RegExp([
   `vẫn (?:chờ|đợi) ${P}(?![\\p{L}])`,
   `cho (?:tới|đến) khi ${P} (?:trả lời|quyết|duyệt|gõ|nói|cho)`,
   `${P} (?:đồng ý|gật|duyệt|cho phép|chọn xong) (?:thì|là) ${I}`,
+  `${P} (?:có )?muốn (?:thì|là) ${I}`, // 07/12: "Anh muốn thì tôi bắt tay vào luôn" - an offer that waits all the same
   `${P} (?:có )?muốn ${I}[^?\\n]{0,90}(?:không|chứ|nhé)\\s*\\?`,
   `${P} (?:có )?cho ${I}?[^?\\n]{0,90}không\\s*\\?`,
   `${I} (?:làm|chạy|sửa|ghi|dời|bắt đầu|tiếp tục|làm tiếp|deploy|gửi|nhắn)[^?\\n]{0,90}(?:nhé|không)\\s*\\?`,
