@@ -11,9 +11,10 @@
 //      idle machine gave 13/13 green. Cost: 22 minutes to prove the red was fake. The deeper cost
 //      is trust: a red that lies a few times teaches people to ignore red.
 //
-//   2. KILLING THE JOB. `npm test` runs `npm run build` = `clean && tsc`, and `clean` deletes
-//      `dist/` out from under whatever is running from it. This repo has already killed a
-//      long-running job exactly that way.
+//   2. KILLING THE JOB. `npm test` runs `npm run build`, which used to be `clean && tsc`: `clean` deleted
+//      `dist/` out from under whatever was running from it, and this repo killed a long-running job exactly
+//      that way. Since 07/12 build-dist.mjs replaces the files of dist/ in place (never empty), but a job that
+//      loads a module later still meets the new build beside the old one it started on.
 //
 // The note "turn the daemon off before running the gate" has been written down twice and skipped
 // twice — including once by the agent that wrote it. So it is a check now, not a note.
@@ -193,7 +194,7 @@ if (!busy.length) {
   process.exitCode = 0;
 } else if (process.env.ZEMORY_GATE_FORCE === "1") {
   console.log(`[preflight] ⚠ daemon đang chạy: ${busy.join(" + ")} — BỎ QUA vì ZEMORY_GATE_FORCE=1.`);
-  console.log("[preflight] ⚠ Kết quả có thể ĐỎ GIẢ, và `clean` có thể xoá dist/ dưới chân job.");
+  console.log("[preflight] ⚠ Kết quả có thể ĐỎ GIẢ, và build thay mã trong dist/ ngay dưới chân job.");
   if (cutNote) console.log(cutNote);
   process.exitCode = 0;
 } else {
@@ -202,7 +203,7 @@ if (!busy.length) {
   console.error("  Vì sao chặn (cả hai đều đã xảy ra thật):");
   console.error("   · test embed nạp model ONNX ⇒ tranh CPU/I-O ⇒ ĐỎ GIẢ với thông báo vô nghĩa");
   console.error("     (đo 2026-08-13: 7 đỏ khi daemon merge 1,36 GB · chạy lại lúc rảnh 13/13 xanh);");
-  console.error("   · `npm test` gọi `build` = `clean && tsc` ⇒ xoá `dist/` NGAY DƯỚI CHÂN job đang chạy.");
+  console.error("   · `npm test` gọi `build` ⇒ thay mã trong `dist/` NGAY DƯỚI CHÂN job đang chạy (job nạp lẫn bản cũ và mới).");
   if (cutNote) {
     console.error("");
     console.error(cutNote);

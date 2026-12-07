@@ -609,7 +609,9 @@ function checkBash(cmd) {
   // A repo that ships a Docker install (marker key dockerPrune; zemory constitution article 19): a build leaves its cache
   // inside a disk that never shrinks, so a bare build is refused; backend/scripts/docker-rebuild.sh prunes before and after
   // and reds over the ceiling. Measured 2026-10-26: five bare rebuilds in one day left 27.7 GB of build cache.
-  if (POLICY.docker_prune && /\bdocker(?:\s+compose)?\b[^\n;&|]*\b(?:up\b[^\n;&|]*--build|build)\b/i.test(bare) &&
+  // 07/12: docker is the command word and build its subcommand - \b matched inside "preflight-docker.test.mjs" and
+  // "build-lock-wait" (a hyphen is a word edge) and blocked a test run as a Docker build
+  if (POLICY.docker_prune && /(?:^|[\s;&|("'])docker(?:\.exe)?(?:-compose|\s+compose)?(?=\s)[^\n;&|]*?\s(?:up(?=\s)[^\n;&|]*\s--build\b|build(?=\s|$))/i.test(bare) &&
     !/docker-rebuild\.sh|install-docker\.(?:ps1|sh)/i.test(bare)) {
     deny("BLOCKED (guard layer 1): a Docker build outside backend/scripts/docker-rebuild.sh - its cache stays inside the WSL disk, " +
       "and that disk never shrinks (constitution article 19). Rebuild with: wsl -d <distro> -- sh backend/scripts/docker-rebuild.sh - " +
