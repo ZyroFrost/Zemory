@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 
@@ -103,7 +103,7 @@ máy làm việc  ──Syncthing──▶  VM  <vm_work_dir>\<Repo>\      CHỞ
 | File người dùng nộp vào (đầu vào) | SharePoint `DataLake/DataInput/<PHÒNG>/…` — bản gốc ở `Raw/<nguồn>/`, file chuẩn hoá và form ở `Processed/` | task đọc thẳng |
 | Kết quả cuối (deliverable) | SharePoint (`sharepoint_site` trong giá trị vùng)`/<PHÒNG>/…` — task tự đẩy (PUT ghi đè, giữ phiên bản) | người nhận mở ở đó |
 | Dữ liệu làm việc của task (log · trạng thái · bản chép kết quả) | VM `<vm_run_dir>\<Repo>\data\<Task>\…` | sao lưu VM; tra khi cần |
-| `data\<Task>\01_raw` · `03_output` trên máy làm việc | **ĐÚNG 1 file mỗi thư mục: `_SharePoint.url`** (cộng `reference/` nếu có — VM giữ bản sao) — `01_raw` trỏ `DataInput`, `03_output` trỏ `DataReport`; `02_processing` trống. Cổng: `zemory conform` › `vm-task-local-data` | bấm shortcut ra nguồn / kết quả thật |
+| `data\<Task>\01_raw` · `03_output` trên máy làm việc | **ĐÚNG 1 file mỗi thư mục: `_SharePoint.url`** (cộng `reference/` nếu có — VM giữ bản sao) — `01_raw` trỏ `DataInput`, `03_output` trỏ `DataReport`; `02_processing` trống. Cổng: `zemory conform` › `vm-task-local-data`; Stop hook chặn một lần lượt đã chạy hay ghi vào một task VM mà dữ liệu này còn (v24, 07/12); dòng ⑭ của `zemory tidy` lúc chốt phiên | bấm shortcut ra nguồn / kết quả thật |
 
 🔴 **"Mỗi kỳ 1 file" là chuyện của SHAREPOINT, không phải của máy.** Task đẩy mỗi lượt 1 file lên `DataReport` (vd XYZ NQ: `NQ T9-2026.xlsx`,
 `NQ T10-2026.xlsx` … nằm cạnh nhau) hoặc ghi đè 1 file (vd XYZ `ABC_SummaryInventoryResult.xlsx`, lịch sử ở phiên bản SharePoint). Còn

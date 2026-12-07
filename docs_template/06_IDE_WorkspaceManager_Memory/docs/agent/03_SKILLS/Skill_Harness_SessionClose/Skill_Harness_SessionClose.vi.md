@@ -1,5 +1,5 @@
 ---
-version: 32
+version: 33
 lang: vi
 ---
 
@@ -185,7 +185,8 @@ mục nháp, thư mục tạm tạo trên ổ dữ liệu, bản sao lưu chụp
 thư mục nháp chạm trần hai lần, hai cờ đã dùng sót ở repo khác, một lượt cổng tự chạy lại ở nền, 44 chỗ sửa chưa commit ở 17 repo
 khác — phép quét ba mục cũ không thấy cái nào.*
 
-**Chạy `zemory tidy` trước.** Lệnh đo đủ 12 dòng dưới đây từ transcript của phiên và in số của từng dòng;
+**Chạy `zemory tidy` trước.** Lệnh đo đủ 14 dòng dưới đây (① tới ⑫ từ transcript của phiên, ⑬ ⑭ từ đĩa) và in
+số của từng dòng;
 `zemory tidy --apply` xoá phần chắc chắn an toàn — thư mục nháp của phiên, cờ duyệt của repo này, khoá cũ quá 15 phút, và rác
 chính phiên tạo trong repo (`_scratch_*` · `.tmp*` · `*.bak` · `*.orig` · `*.rej`). Các dòng còn lại tự xử lý theo bảng. Bảng
 cũng là đường làm tay khi không có `zemory`.
@@ -211,6 +212,8 @@ Chạy đủ mọi dòng, in số của từng dòng — **0 là một kết qu�
 | ⑩ | ghi vào ổ bị cấm | các đường trong transcript nằm trên ổ mà luật của máy cấm ghi (ví dụ `C:` khi chỉ được ghi ổ dữ liệu) | dời hoặc xoá; báo từng chỗ |
 | ⑪ | thư mục gitignore phình | dung lượng từng thư mục dữ liệu; vượt ngưỡng repo tự đặt (gợi ý **2 GB**) | BÁO kèm 3 thư mục con to nhất — *đo thật: 3 GB (một venv 13.830 file + một `.rar` 1,34 GB trùng folder cạnh nó) dưới đường đã gitignore, không cổng nào thấy* |
 | ⑫ | file thực thi ở gốc repo | `.cmd` · `.sh` · `.bat` ở gốc | sai chuẩn ⇒ vào `bin/` (`02_STRUCTURE` mục *Gốc repo sạch*) — *đo thật: cơ chế launcher để lại 5 file rỗng 0 byte ở gốc, 2 file lọt vào git* |
+| ⑬ | nháp của công cụ trong thư mục temp của hệ thống | thư mục `_scratch_*` trong temp cũ hơn một ngày: không transcript nào nêu chúng, nên ② ③ không thấy | `--apply` xoá — *đo 13/11 ở một máy làm việc: 1.538 thư mục, 59 GB, ổ C: còn dưới 1% trong khi mọi dòng đều đọc 0* |
+| ⑭ | dữ liệu của task VM còn trên máy làm việc | `zemory conform` › `vm-task-local-data`: `data/<task>/01_raw` · `03_output` còn thứ khác ngoài `_SharePoint*.url` và `reference/`, hoặc `02_processing` còn bất cứ gì (`Skill_Task_VmAutomation`) | dời kết quả tới nơi skill quy định (SharePoint, VM) và xoá nháp của lần chạy thử; `--apply` không bao giờ xoá — *đo 07/12 ở một repo phòng: hai task VM chạy tay để lại kết quả và đầu vào trên máy, validate xanh và phiên đóng như sạch* |
 
 Không bao giờ xoá: dữ liệu người yêu cầu tạo hay tải về · việc chưa commit của chính repo đó · thứ phiên không tạo — những thứ đó chỉ báo.
 Xoá ngoài repo vẫn cần cờ duyệt của `Rule_Gate_44_RepoScope`.
@@ -237,7 +240,8 @@ Báo cáo nêu từng dòng kèm số và việc đã làm: `② nháp 5 → 0 �
   `BuiltInThemes/`) mà không `report.json` nào trỏ tới (grep trước), cờ đã dùng, file tạm của chính phiên;
 - trước khi add một file chưa track, soát nó không chứa bí mật.
 
-Rồi `zemory validate` (đọc file trực tiếp — xanh mới coi là chốt xong) → BÁO CÁO. **Không tự `git push`**
+Rồi `zemory validate` (đọc file trực tiếp — xanh mới coi là chốt xong; nó không đọc `data/`, nên dòng ⑭ của
+`zemory tidy` cũng phải bằng 0) → BÁO CÁO. **Không tự `git push`**
 (`Rule_Gate_50_Git`). Bản báo liệt kê những gì còn chạy, mỗi thứ kèm chỗ đang canh (unit · job · log · phiên nó đã mở): phiên sau
 nhận canh từ danh sách đó (`Skill_Harness_SessionOpen` bước 3 mục 3).
 

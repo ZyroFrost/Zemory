@@ -1,7 +1,7 @@
 ---
 id: Skill_Task_VmAutomation
 name: task-vm-automation
-version: 26
+version: 27
 type: process
 aka: vm-automation
 description: Put a periodic task (Daily / Weekly / Monthly) on the VM to RUN BY ITSELF - the vm_deploy.json manifest, the schedule, the Log_JobRun run log, results to the region's SharePoint, the _SharePoint.url shortcut. Use whenever a task goes onto the VM, is automated or scheduled, or its VM run is checked. Vietnamese triggers - "đưa task lên VM", "tự động hoá task", "đặt lịch trên VM", "task chạy trên VM chưa".
@@ -126,7 +126,7 @@ working machine  ──Syncthing──▶  VM  <vm_work_dir>\<Repo>\      CARRIE
 | Files submitted (input) | SharePoint `DataLake/DataInput/<DEPT>/…` — originals in `Raw/<source>/`, normalised files and forms in `Processed/` | the task reads them directly |
 | The final result (deliverable) | SharePoint (`sharepoint_site` in the region values)`/<DEPT>/…` — the task pushes it itself (PUT overwrite, versions kept) | the recipient opens it there |
 | The task's working data (logs · state · copies of results) | VM `<vm_run_dir>\<Repo>\data\<Task>\…` | VM backup; looked up when needed |
-| `data\<Task>\01_raw` · `03_output` on the working machine | **EXACTLY 1 file per folder: `_SharePoint.url`** (plus `reference/` when any — the VM keeps a copy) — `01_raw` points to `DataInput`, `03_output` to `DataReport`; `02_processing` empty. Gate: `zemory conform` › `vm-task-local-data` | click the shortcut to reach the real source / result |
+| `data\<Task>\01_raw` · `03_output` on the working machine | **EXACTLY 1 file per folder: `_SharePoint.url`** (plus `reference/` when any — the VM keeps a copy) — `01_raw` points to `DataInput`, `03_output` to `DataReport`; `02_processing` empty. Gates: `zemory conform` › `vm-task-local-data`; the Stop hook blocks once a turn that ran or wrote a VM task while this data is left (v27, 07/12); row ⑭ of `zemory tidy` at the close | click the shortcut to reach the real source / result |
 
 🔴 **"One file per period" is about SHAREPOINT, not the machine.** The task pushes 1 file per run to `DataReport` (e.g. XYZ NQ: `NQ T9-2026.xlsx`,
 `NQ T10-2026.xlsx` … side by side) or overwrites 1 file (e.g. XYZ `ABC_SummaryInventoryResult.xlsx`, the history in SharePoint versions). The

@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 32
+version: 33
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
-from: _Store/03_SKILLS/Skill_Harness_SessionClose @v32 #ef7f8ae3142d
+from: _Store/03_SKILLS/Skill_Harness_SessionClose @v33 #4c0d1b709012
 ---
 
 # session-close — closing a session / writing the ledgers
@@ -193,7 +193,8 @@ flags, processes it started, edits it made in other repos. *Measured 28/10 in on
 compose override and two session backups outside the repo, a scratch folder at its cap twice, two used flags left in another
 repo, a gate run retrying in the background, 44 uncommitted edits in 17 other repos — the old three-check sweep saw none of them.*
 
-**Run `zemory tidy` first.** It measures all 12 rows below from the session's transcript and prints a number for each;
+**Run `zemory tidy` first.** It measures all 14 rows below (① to ⑫ from the session's transcript, ⑬ ⑭ from disk) and prints a
+number for each;
 `zemory tidy --apply` removes what is safe by construction — the session's scratch folder, this repo's approval flags, locks
 older than 15 minutes, and litter the session itself made inside the repo (`_scratch_*` · `.tmp*` · `*.bak` · `*.orig` ·
 `*.rej`). Every other row is yours to act on as the table says. The table is also the manual way, when `zemory` is absent.
@@ -219,6 +220,8 @@ Run every row, print its number — **0 is a result, silence is not**:
 | ⑩ | writes to a forbidden drive | the transcript's paths on a drive the machine's rules forbid (e.g. `C:` when only the data drive may be written) | move or delete; report each one |
 | ⑪ | gitignored folders swelling | the size of each data folder; past the threshold the repo set itself (suggested **2 GB**) | REPORT with the 3 biggest subfolders — *measured: 3 GB (a venv of 13,830 files + a 1.34 GB `.rar` duplicating the folder beside it) under a gitignored path, seen by no gate* |
 | ⑫ | executables at the repo root | `.cmd` · `.sh` · `.bat` at the root | off-standard ⇒ into `bin/` (`02_STRUCTURE` section *Clean repo root*) — *measured: a launcher mechanism left 5 empty 0-byte files at the root, 2 in git* |
+| ⑬ | tool scratch in the system temp folder | `_scratch_*` folders in the temp folder older than a day: no transcript names them, so ② ③ never see them | `--apply` removes them — *measured 13/11 on a work PC: 1,538 of them, 59 GB, C: under 1% free while every row read 0* |
+| ⑭ | a VM task's data left on the work PC | `zemory conform` › `vm-task-local-data`: `data/<task>/01_raw` · `03_output` hold more than `_SharePoint*.url` and `reference/`, or `02_processing` holds anything (`Skill_Task_VmAutomation`) | move the results where the skill puts them (SharePoint, the VM) and delete a trial's drafts; `--apply` never removes them — *measured 07/12, a department repo: two VM tasks run by hand left their results and inputs on the PC, validate was green and the session closed as clean* |
 
 Never delete: data the requester made or downloaded · a repo's own uncommitted work · anything the session did not create — those
 are reported. A delete outside the repo still needs the approval flags of `Rule_Gate_44_RepoScope`.
@@ -245,7 +248,8 @@ session is reopened) · ⑦ 17 repos committed (--only) · …`.
   `BuiltInThemes/`) that no `report.json` references (grep first), used flags, the session's own temp files;
 - before adding an untracked file, check it holds no secret.
 
-Then `zemory validate` (reads the files directly — only green counts as closed) → REPORT. **Never `git push` on your own**
+Then `zemory validate` (reads the files directly — only green counts as closed; it never reads `data/`, so row ⑭ of
+`zemory tidy` must read 0 too) → REPORT. **Never `git push` on your own**
 (`Rule_Gate_50_Git`). The report lists what still runs, each with where it is watched (unit · job · log · session it opened):
 the next session takes them over from that list (`Skill_Harness_SessionOpen` step 3 item 3).
 
