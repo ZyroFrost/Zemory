@@ -178,6 +178,10 @@ export function typedThisTurn(transcriptText: string): string {
   return out.join("\n");
 }
 
+/** The person only ASKED what is left (07/12: "rồi m còn việc gì ko"): no work was given, so none is to be done. The block told
+ *  the agent to "go on with the work" and it made four commits nobody asked for ("t chỉ hỏi vệc cần làm gì thôi mà"). */
+export const ASKS_LEFT = /(còn (?:gì|việc gì|việc nào|gì nữa)(?: (?:làm|cần làm))?|việc gì (?:làm|cần làm|nữa)|cần làm gì|làm gì (?:nữa|tiếp)|what(?:'s| is) left|anything (?:left|else) to do)/iu;
+
 /** null = the reply moves nothing to later · string = the block reason with the lines that do (code and quotes are mentions). */
 export function replyDeferral(reply: string, typed = ""): string | null {
   if (typed && NAMES_TIME.test(typed)) return null;
@@ -187,6 +191,10 @@ export function replyDeferral(reply: string, typed = ""): string | null {
     return DEFER_VI.test(s) || DEFER_EN.test(s);
   });
   if (!bad.length) return null;
+  if (typed && ASKS_LEFT.test(typed))
+    return "Rule_Gate_100_NoDeferral: the person only asked what is left - no work was given, so do NONE of it now. Rewrite the " +
+      "reply as the list alone, without a time for any item (no \"next turn\", no \"tomorrow\"), and end the turn:\n" +
+      bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
   return "Rule_Gate_100_NoDeferral: this reply moves given work to a later time (tonight · overnight · tomorrow · the next run) on " +
     "the agent's own. Do it now, as a loop - run, measure, fix, run again - until it is measured done; a long run starts now in " +
     "the background and is watched; a real blocker is one line with its measurement, never a date. Only the requester names a " +

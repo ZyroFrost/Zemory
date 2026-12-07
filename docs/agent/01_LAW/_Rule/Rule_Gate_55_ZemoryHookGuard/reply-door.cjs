@@ -6,6 +6,7 @@ const KHO_QUOTED = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g;
 const DEFER_VI = /(?<![\p{L}])(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai)|phiên sau|lần chạy sau|lượt (?:chạy )?sau|hôm sau|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
 const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next (?:session|run|turn)|later today)\b/i;
 const NAMES_TIME = /(?<![\p{L}\d])(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
+const ASKS_LEFT = /(còn (?:gì|việc gì|việc nào|gì nữa)(?: (?:làm|cần làm))?|việc gì (?:làm|cần làm|nữa)|cần làm gì|làm gì (?:nữa|tiếp)|what(?:'s| is) left|anything (?:left|else) to do)/iu;
 const HAND = /(?<![\p{L}])(?:(?:anh|chị|bạn)\s+(?:hãy|cứ|thử)\s+(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài)|(?:anh|chị|bạn)\s+(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài)\s+(?:giúp|hộ|dùm|giùm)|(?<!không\s)(?:cần|nhờ|mời)\s+(?:anh|chị|bạn)\s+(?:\p{L}+\s+)?(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài))(?![\p{L}])|\b(?:please|you (?:can|could|should|need to|may want to))\s+(?:run|open|click|press|execute|delete|edit|install)\b|\brun the following\b/iu;
 const ONLY_THEM = /(đăng nhập|mật khẩu|mã otp|xác thực|password|passphrase|sign[ -]?in|log[ -]?in|\botp\b|2fa|\buac\b|quyền admin|`!\s)/iu;
 const COMMIT_ASK = /\bcommit/iu;
@@ -30,6 +31,10 @@ function replyDeferral(reply, typed = "") {
     });
     if (!bad.length)
         return null;
+    if (typed && ASKS_LEFT.test(typed))
+        return "Rule_Gate_100_NoDeferral: the person only asked what is left - no work was given, so do NONE of it now. Rewrite the " +
+            "reply as the list alone, without a time for any item (no \"next turn\", no \"tomorrow\"), and end the turn:\n" +
+            bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
     return "Rule_Gate_100_NoDeferral: this reply moves given work to a later time (tonight · overnight · tomorrow · the next run) on " +
         "the agent's own. Do it now, as a loop - run, measure, fix, run again - until it is measured done; a long run starts now in " +
         "the background and is watched; a real blocker is one line with its measurement, never a date. Only the requester names a " +
