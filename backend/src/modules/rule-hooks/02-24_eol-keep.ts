@@ -17,7 +17,9 @@ function shellAfter(e) {
   if (e.how === "unix2dos") return "CRLF";
   if (e.how === "dos2unix") return "LF";
   if (!e.ps || process.platform !== "win32" || e.mode === "append" || e.mode === "fetch" || e.mode === "copy") return null;
-  if (e.raw && e.noNewline) return null; // Get-Content -Raw ... | Set-Content -NoNewline writes the text back as it was
+  // -NoNewline writes the text exactly as given: Get-Content -Raw ... | Set-Content -NoNewline puts the file back as it was, and
+  // a -Value that spells no CR writes LF (07/12: Set-Content -Value ("x" + "\x60n") -NoNewline was blocked as LF into CRLF)
+  if (e.noNewline && (e.raw || (e.fromValue && !e.cr))) return null;
   return "CRLF";
 }
 function check(payload, root, policy) {

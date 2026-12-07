@@ -2,10 +2,10 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 12
+version: 13
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v12 #7ff21aace28b
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v13 #bdd0f76be87c
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
 
@@ -36,7 +36,8 @@ writing it all back.
 ## Check
 - The guard blocks a write that turns CRLF into LF (or back), and a shell rewrite that does the same: PowerShell's
   `Set-Content` · `Out-File` · `>` over an LF file on Windows (it writes CRLF; `Get-Content -Raw … | Set-Content -NoNewline`
-  passes), `unix2dos` · `dos2unix`.
+  passes, and so does a `-NoNewline` write whose `-Value` spells no CR, as it writes the text as given - v13),
+  `unix2dos` · `dos2unix`.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — overwriting is destroying · ghi đè là phá dữ liệu

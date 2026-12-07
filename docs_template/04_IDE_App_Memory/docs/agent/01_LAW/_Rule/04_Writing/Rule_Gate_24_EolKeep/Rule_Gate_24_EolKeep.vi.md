@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
@@ -27,5 +27,5 @@ File được sửa giữ nguyên kiểu xuống dòng (CRLF vẫn là CRLF). S�
 
 ## Máy kiểm
 - Guard chặn lần ghi đổi CRLF sang LF (hay ngược lại), và lệnh shell ghi lại file làm y như vậy: `Set-Content` · `Out-File` ·
-  `>` của PowerShell ghi đè file LF trên Windows (nó ghi CRLF; `Get-Content -Raw … | Set-Content -NoNewline` thì qua),
-  `unix2dos` · `dos2unix`.
+  `>` của PowerShell ghi đè file LF trên Windows (nó ghi CRLF; `Get-Content -Raw … | Set-Content -NoNewline` thì qua, lần ghi
+  `-NoNewline` mà `-Value` không có CR cũng qua, vì nó ghi đúng chữ được đưa - v13), `unix2dos` · `dos2unix`.
