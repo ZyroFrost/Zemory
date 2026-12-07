@@ -508,7 +508,8 @@ const PUSH_ARG = "(?:\\s+(?:-[Cc]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+(?:subtree\
 // 🔴 MANDATORY EXCEPTION - INTERPRETERS: `bash -c "…"` · `node -e "…"` · `python -c "…"` carry
 // the quoted content IS the real command. On meeting an interpreter (in ANY segment, including the last one in
 // a pipe such as `echo x | bash`) we go back to scanning the WHOLE line as before - blocking wrongly beats a hole.
-const SEG_WRAPPER = /^(sudo|doas|env|command|nohup|time|nice|exec)$/i;
+// A shell keyword before a command is a wrapper too (07/12: `for d in x; do rm -rf "$d"; done` passed, its word was `do`).
+const SEG_WRAPPER = /^(sudo|doas|env|command|nohup|time|nice|exec|do|then|else|elif|if|while|until|!)$/i;
 const SEG_INTERP = /^(bash|sh|zsh|dash|ksh|pwsh|powershell|cmd|node|nodejs|python|python3|py|perl|ruby|deno|bun)$/i;
 
 // Split on ; | & and newlines, BUT ignore a separator that sits inside quotes.
@@ -535,7 +536,7 @@ function splitSegments(cmd) {
 // basename va bo nhay. `/usr/bin/git` -> `git`; `env A=1 sudo git` -> `git`.
 function cmdWordOf(seg) {
   for (const raw of seg.trim().split(/\s+/)) {
-    const tok = raw.replace(/^["']|["']$/g, "");
+    const tok = raw.replace(/^[({]+/, "").replace(/^["']|["']$/g, ""); // `(rm x)` · `{ rm x; }`: the word is rm (07/12)
     if (!tok) continue;
     if (/^[A-Za-z_][\w]*=/.test(tok)) continue;
     const name = tok.replace(/\\/g, "/").split("/").pop() || "";
@@ -573,6 +574,25 @@ const hitsIn = (cmd, nameRe, re) => zonesFor(cmd, nameRe).some((z) => re.test(z)
 // a regression measured on the day of the 2026-08-26 fix. So: command position decides WHETHER to
 // scan, and once it scans, it scans THE WHOLE LINE.
 const anyCmdIs = (cmd, nameRe) => splitSegments(cmd).some((s) => nameRe.test(cmdWordOf(s)));
+
+// The script files a name on an interpreter's line stands for, made the way the shell would (07/12: `F=x.mjs; node --test
+// $F`, a `for f in a b; do` list and a glob `node --test test/kit*.test.mjs` were never read): a variable the line sets, a
+// for list, an environment variable, a glob in the file part. A name that still holds `$` or a glob is returned as it is.
+function scriptNamer(bare, expandLit) {
+  const loops = {};
+  for (const m of bare.matchAll(/\bfor\s+([A-Za-z_]\w*)\s+in\s+([^;\n]+?)\s*[;\n]\s*do\b/g)) loops[m[1].toLowerCase()] = m[2].trim().split(/\s+/);
+  return (dir, t) => {
+    const lit = expandLit(t), v = /\$\{?([A-Za-z_]\w*)\}?/.exec(lit), list = v && loops[v[1].toLowerCase()];
+    return (list ? list.map((w) => lit.replace(v[0], w.replace(/^["']|["']$/g, ""))) : [lit])
+      .map((n) => n.replace(/\$env:([A-Za-z_]\w*)|\$\{?([A-Za-z_]\w*)\}?/gi, (all, a, b) => process.env[a || b] ?? all))
+      .flatMap((n) => {
+        const base = path.basename(n), up = path.dirname(n);
+        if (!/[*?]/.test(base) || /[$`*?]/.test(up)) return [n];
+        const re = new RegExp("^" + base.split(/([*?])/).map((p) => (p === "*" ? ".*" : p === "?" ? "." : p.replace(/\W/g, "\\$&"))).join("") + "$", "i");
+        try { return fs.readdirSync(path.resolve(dir, up)).filter((f) => re.test(f)).map((f) => path.join(up, f)); } catch { return [n]; }
+      });
+  };
+}
 
 // ── PUSH WITH A VERSION ALREADY ON UPSTREAM (added 2026-10-07, rule audit) ───────────────────
 // 02_RULES §Git: every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared
@@ -849,23 +869,36 @@ function checkBash(cmd) {
     const own = (a) => temp.has(a) || temp.has((/^(?:path\.)?join\(\s*([A-Za-z_$][\w$]*)\s*$/.exec(a) || [])[1]);
     return calls.length > 0 && calls.every(own);
   };
-  const segFolder = segmentFolders(bare, literalExpander(bare));
+  const expandLit = literalExpander(bare);
+  const segFolder = segmentFolders(bare, expandLit);
   const scriptSegs = [];
   for (const seg of splitSegments(bare)) {
     scriptSegs.push([seg, seg]);
     const cut = seg.indexOf(" -- ");
     if (cut > 0 && /heartbeat\.mjs\b/.test(seg.slice(0, cut))) scriptSegs.push([seg.slice(cut + 4).trim(), seg]);
   }
+  // 07/12: a script named at run time (a variable · a for list · a glob) or inside `( … )` was never read; each name is made
+  // as the shell would (`scriptNamer`), and one still holding `$` or a glob cannot be read, so it asks like a script that deletes
+  const runNames = scriptNamer(bare, expandLit), DYN = /[$`*?]/;
   for (const [seg, home] of scriptSegs) {
-    if (!SEG_INTERP.test(cmdWordOf(seg)) || interpCarriesCode(seg)) continue;
-    const words = seg.trim().split(/\s+/).slice(1).map((t) => t.replace(/^["']|["']$/g, ""));
+    const clean = seg.replace(/(^|\s)[({]+/g, "$1").replace(/[)}]+(?=\s|$)/g, "");
+    if (!SEG_INTERP.test(cmdWordOf(clean))) continue;
+    const all = clean.trim().split(/\s+/).map((t) => t.replace(/^["']|["']$/g, ""));
+    const words = all.slice(all.findIndex((t) => SEG_INTERP.test(t.replace(/\\/g, "/").split("/").pop() || "")) + 1);
+    const inline = /\s(-c|-e|--eval|-p|--print|-command|-encodedcommand|-ec|\/c|\/k)(\s|=|$)/i.test(clean);
+    if (interpCarriesCode(clean) && (inline || !words.some((t) => DYN.test(t)))) continue;
+    const dir = segFolder.get(home) || process.cwd();
     const isScript = (t) => /\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(t);
     // `node --test` runs every file it names; otherwise the first word that is no option is the script, the rest its arguments
     const first = words.findIndex((t) => t && !t.startsWith("-"));
     const runsAll = words.slice(0, first < 0 ? words.length : first).includes("--test");
-    const toks = runsAll ? words.filter((t) => !t.startsWith("-") && isScript(t)) : first < 0 || !isScript(words[first]) ? [] : [words[first]];
-    for (const scriptTok of toks) {
-      const file = path.resolve(segFolder.get(home) || process.cwd(), scriptTok);
+    const named = runsAll ? words.filter((t) => t && !t.startsWith("-")) : first < 0 ? [] : [words[first]];
+    for (const scriptTok of named.flatMap((t) => runNames(dir, t)).filter((t) => isScript(t) || DYN.test(t))) {
+      if (DYN.test(scriptTok)) {
+        if (!consumeFlag("delete", bare)) deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script name `" + scriptTok + "` is made at run time, so it cannot be read before it runs: name the file, or ask the user first." + flagTip("delete"));
+        continue;
+      }
+      const file = path.resolve(dir, scriptTok);
       let body = "";
       try {
         const rel = relToRoot(file);
