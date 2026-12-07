@@ -117,10 +117,10 @@ export const APP_PROCESSES: AppProcess[] = [
   },
   {
     shownAs: "wscript.exe (launch.vbs)",
-    spawnedBy: "platform/window.ts (daemon killed from outside)",
+    spawnedBy: "platform/window.ts (daemon killed from outside) · platform/daemon-revive.ts (SessionStart and Stop hooks, a daemon gone without its exit mark)",
     lifetime: "oneshot",
     hidden: true,
-    note: "The window relaunches the daemon through %APPDATA%/zemory/launch.vbs when its heartbeat shows it was killed from outside (4.19.32). Exits once the daemon is up.",
+    note: "The window (4.19.32) and every session's SessionStart and Stop hooks (4.25.1) relaunch the daemon through %APPDATA%/zemory/launch.vbs when its heartbeat shows it crashed or was killed from outside. Exits once the daemon is up.",
   },
   {
     shownAs: "powershell.exe (Claude session probe)",
@@ -152,4 +152,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn mà không cập nhật cả hai ⇒ đỏ. Cố tình để là SỐ chứ không phải danh sách đường dẫn —
  * đường dẫn đổi theo mỗi lần dời file, còn "có bao nhiêu chỗ phóng tiến trình" thì không.
  */
-export const spawnSites = 23;
+export const spawnSites = 24;
