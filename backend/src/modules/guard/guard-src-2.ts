@@ -252,7 +252,8 @@ const PUSH_ARG = "(?:\\\\s+(?:-[Cc]\\\\s+\\\\S+|--?[\\\\w-]+(?:=\\\\S+)?))*\\\\s
 // 🔴 MANDATORY EXCEPTION - INTERPRETERS: \`bash -c "…"\` · \`node -e "…"\` · \`python -c "…"\` carry
 // the quoted content IS the real command. On meeting an interpreter (in ANY segment, including the last one in
 // a pipe such as \`echo x | bash\`) we go back to scanning the WHOLE line as before - blocking wrongly beats a hole.
-const SEG_WRAPPER = /^(sudo|doas|env|command|nohup|time|nice|exec)$/i;
+// A shell keyword before a command is a wrapper too (07/12: \`for d in x; do rm -rf "$d"; done\` passed, its word was \`do\`).
+const SEG_WRAPPER = /^(sudo|doas|env|command|nohup|time|nice|exec|do|then|else|elif|if|while|until|!)$/i;
 const SEG_INTERP = /^(bash|sh|zsh|dash|ksh|pwsh|powershell|cmd|node|nodejs|python|python3|py|perl|ruby|deno|bun)$/i;
 
 // Split on ; | & and newlines, BUT ignore a separator that sits inside quotes.

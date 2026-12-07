@@ -1,7 +1,7 @@
 // Part 3 of the guard.cjs source (guard-gen.ts joins the parts in order; cut by line so the output is unchanged).
 export const GUARD_SRC_3 = `function cmdWordOf(seg) {
   for (const raw of seg.trim().split(/\\s+/)) {
-    const tok = raw.replace(/^["']|["']$/g, "");
+    const tok = raw.replace(/^[({]+/, "").replace(/^["']|["']$/g, ""); // \`(rm x)\` · \`{ rm x; }\`: the word is rm (07/12)
     if (!tok) continue;
     if (/^[A-Za-z_][\\w]*=/.test(tok)) continue;
     const name = tok.replace(/\\\\/g, "/").split("/").pop() || "";
@@ -39,6 +39,25 @@ const hitsIn = (cmd, nameRe, re) => zonesFor(cmd, nameRe).some((z) => re.test(z)
 // a regression measured on the day of the 2026-08-26 fix. So: command position decides WHETHER to
 // scan, and once it scans, it scans THE WHOLE LINE.
 const anyCmdIs = (cmd, nameRe) => splitSegments(cmd).some((s) => nameRe.test(cmdWordOf(s)));
+
+// The script files a name on an interpreter's line stands for, made the way the shell would (07/12: \`F=x.mjs; node --test
+// $F\`, a \`for f in a b; do\` list and a glob \`node --test test/kit*.test.mjs\` were never read): a variable the line sets, a
+// for list, an environment variable, a glob in the file part. A name that still holds \`$\` or a glob is returned as it is.
+function scriptNamer(bare, expandLit) {
+  const loops = {};
+  for (const m of bare.matchAll(/\\bfor\\s+([A-Za-z_]\\w*)\\s+in\\s+([^;\\n]+?)\\s*[;\\n]\\s*do\\b/g)) loops[m[1].toLowerCase()] = m[2].trim().split(/\\s+/);
+  return (dir, t) => {
+    const lit = expandLit(t), v = /\\$\\{?([A-Za-z_]\\w*)\\}?/.exec(lit), list = v && loops[v[1].toLowerCase()];
+    return (list ? list.map((w) => lit.replace(v[0], w.replace(/^["']|["']$/g, ""))) : [lit])
+      .map((n) => n.replace(/\\$env:([A-Za-z_]\\w*)|\\$\\{?([A-Za-z_]\\w*)\\}?/gi, (all, a, b) => process.env[a || b] ?? all))
+      .flatMap((n) => {
+        const base = path.basename(n), up = path.dirname(n);
+        if (!/[*?]/.test(base) || /[$\x60*?]/.test(up)) return [n];
+        const re = new RegExp("^" + base.split(/([*?])/).map((p) => (p === "*" ? ".*" : p === "?" ? "." : p.replace(/\\W/g, "\\\\$&"))).join("") + "$", "i");
+        try { return fs.readdirSync(path.resolve(dir, up)).filter((f) => re.test(f)).map((f) => path.join(up, f)); } catch { return [n]; }
+      });
+  };
+}
 
 // ── PUSH WITH A VERSION ALREADY ON UPSTREAM (added 2026-10-07, rule audit) ───────────────────
 // 02_RULES §Git: every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared

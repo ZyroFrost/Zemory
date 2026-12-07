@@ -119,23 +119,36 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     const own = (a) => temp.has(a) || temp.has((/^(?:path\\.)?join\\(\\s*([A-Za-z_$][\\w$]*)\\s*$/.exec(a) || [])[1]);
     return calls.length > 0 && calls.every(own);
   };
-  const segFolder = segmentFolders(bare, literalExpander(bare));
+  const expandLit = literalExpander(bare);
+  const segFolder = segmentFolders(bare, expandLit);
   const scriptSegs = [];
   for (const seg of splitSegments(bare)) {
     scriptSegs.push([seg, seg]);
     const cut = seg.indexOf(" -- ");
     if (cut > 0 && /heartbeat\\.mjs\\b/.test(seg.slice(0, cut))) scriptSegs.push([seg.slice(cut + 4).trim(), seg]);
   }
+  // 07/12: a script named at run time (a variable · a for list · a glob) or inside \`( … )\` was never read; each name is made
+  // as the shell would (\`scriptNamer\`), and one still holding \`$\` or a glob cannot be read, so it asks like a script that deletes
+  const runNames = scriptNamer(bare, expandLit), DYN = /[$\x60*?]/;
   for (const [seg, home] of scriptSegs) {
-    if (!SEG_INTERP.test(cmdWordOf(seg)) || interpCarriesCode(seg)) continue;
-    const words = seg.trim().split(/\\s+/).slice(1).map((t) => t.replace(/^["']|["']$/g, ""));
+    const clean = seg.replace(/(^|\\s)[({]+/g, "$1").replace(/[)}]+(?=\\s|$)/g, "");
+    if (!SEG_INTERP.test(cmdWordOf(clean))) continue;
+    const all = clean.trim().split(/\\s+/).map((t) => t.replace(/^["']|["']$/g, ""));
+    const words = all.slice(all.findIndex((t) => SEG_INTERP.test(t.replace(/\\\\/g, "/").split("/").pop() || "")) + 1);
+    const inline = /\\s(-c|-e|--eval|-p|--print|-command|-encodedcommand|-ec|\\/c|\\/k)(\\s|=|$)/i.test(clean);
+    if (interpCarriesCode(clean) && (inline || !words.some((t) => DYN.test(t)))) continue;
+    const dir = segFolder.get(home) || process.cwd();
     const isScript = (t) => /\\.(m?js|cjs|ts|py|ps1|sh|bat|cmd)$/i.test(t);
     // \`node --test\` runs every file it names; otherwise the first word that is no option is the script, the rest its arguments
     const first = words.findIndex((t) => t && !t.startsWith("-"));
     const runsAll = words.slice(0, first < 0 ? words.length : first).includes("--test");
-    const toks = runsAll ? words.filter((t) => !t.startsWith("-") && isScript(t)) : first < 0 || !isScript(words[first]) ? [] : [words[first]];
-    for (const scriptTok of toks) {
-      const file = path.resolve(segFolder.get(home) || process.cwd(), scriptTok);
+    const named = runsAll ? words.filter((t) => t && !t.startsWith("-")) : first < 0 ? [] : [words[first]];
+    for (const scriptTok of named.flatMap((t) => runNames(dir, t)).filter((t) => isScript(t) || DYN.test(t))) {
+      if (DYN.test(scriptTok)) {
+        if (!consumeFlag("delete", bare)) deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script name \`" + scriptTok + "\` is made at run time, so it cannot be read before it runs: name the file, or ask the user first." + flagTip("delete"));
+        continue;
+      }
+      const file = path.resolve(dir, scriptTok);
       let body = "";
       try {
         const rel = relToRoot(file);
