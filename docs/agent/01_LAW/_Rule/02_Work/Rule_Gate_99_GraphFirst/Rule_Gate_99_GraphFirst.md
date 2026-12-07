@@ -1,11 +1,11 @@
 ---
 id: Rule_99
 name: graph-first
-version: 6
+version: 7
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v6 #db077c3b1390
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v7 #329b83c7eb4f
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
 
@@ -35,8 +35,9 @@ file reads for a question the graph answers are a fault.
 ## Check
 - Hook: a change of an existing source file is blocked until the session has asked the graph about that file — `graph_impact`
   or `graph_neighbors` with its path or a suffix of it, or the CLI with the path as an argument; the calls of the session's
-  subagents count, and so does the record zemory writes per repo as it answers (`.seen-graph.json` in the guard's state
-  folder, last 2 hours: a call answered seconds before may not be in the transcript yet). Retrying does not pass, and neither
+  subagents count, and so does the record zemory writes as it answers (`.seen-graph.json` in the guard's state folder: a
+  call answered seconds before may not be in the transcript yet). v7: an entry carries the asking session and counts for
+  that session only, for 2 hours; an entry with no session counts for 2 minutes. Another session's question does not pass. Retrying does not pass, and neither
   does a call about another file. A host whose transcript the hook cannot read is let through. A change made by a shell
   command (`sed -i` · `-replace … | Set-Content` · a redirect over the file) counts as a change.
 - Hook: a recursive grep over the code of a repo with code (a shell grep, or the Grep tool over a folder) is blocked once per session with the exact call to run; the same
