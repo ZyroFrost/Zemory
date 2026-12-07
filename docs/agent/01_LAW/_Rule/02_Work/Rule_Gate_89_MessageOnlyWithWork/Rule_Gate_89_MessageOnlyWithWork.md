@@ -1,11 +1,11 @@
 ---
 id: Rule_89
 name: message-only-with-work
-version: 3
+version: 5
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_06_HandoffInline]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork @v3 #48c778770bab
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork @v5 #de03e420974c
 ---
 # Rule_Gate_89_MessageOnlyWithWork — A message to another repo's session carries work for it, or answers it
 

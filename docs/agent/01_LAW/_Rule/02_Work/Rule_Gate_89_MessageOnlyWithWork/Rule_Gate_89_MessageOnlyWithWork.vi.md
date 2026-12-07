@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 5
 lang: vi
 ---
 # Rule_Gate_89_MessageOnlyWithWork — A message to another repo's session carries work for it, or answers it
