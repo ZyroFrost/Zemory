@@ -2,7 +2,8 @@
 // (structure.json › role: name · manages · managed_by · owner rule · provides). The marker names only WHICH repo is the owner
 // (the solid line) and whose services it uses by kind (the dotted lines). This reads those and checks them against the roles
 // of the templates on both ends.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { readMarker } from "../core/config.js";
 import { findKit, kitStructure, STORE_DIR } from "./store.js";
@@ -54,6 +55,21 @@ export function repoRole(root: string, storeDir = STORE_DIR): TemplateRole | nul
 
 const isRepo = (d: string): boolean => existsSync(join(d, "docs", ".harness.json")) || existsSync(join(d, ".git"));
 
+/**
+ * The system temp folder is no workspace: it holds other programs' folders and the repos tests leave behind. A region search
+ * never reads it nor climbs past it, and a repo made right in it (a test's tempDir) stands alone. 07/12: conform on such a
+ * repo read %TEMP% (31,318 entries) two levels deep and took 124 stray repos for its workspace - 12.6 s a call.
+ */
+let tempTops: Set<string> | null = null;
+const dirKey = (d: string): string => (process.platform === "win32" ? resolve(d).toLowerCase() : resolve(d));
+function isTempTop(dir: string): boolean {
+  if (!tempTops) {
+    tempTops = new Set([dirKey(tmpdir())]);
+    try { tempTops.add(dirKey(realpathSync.native(tmpdir()))); } catch { /* the short form is enough */ }
+  }
+  return tempTops.has(dirKey(dir));
+}
+
 /** Services an organisation provides from a shared synced folder, not a repo: the kind → the folder's fixed name. */
 const SHARED_FOLDER: Record<string, string> = { design: "_Design", glossary: "_Glossary" };
 
@@ -73,7 +89,7 @@ function sharedFolderAbove(root: string, name: string): string | null {
 /** A repo of the workspace by folder name: up to three levels above `from`, and up to two levels below each of those. */
 export function findRegionRepo(name: string, from: string): string | null {
   let up = dirname(from);
-  for (let level = 0; level < 3; level++) {
+  for (let level = 0; level < 3 && !isTempTop(up); level++) {
     const hit = (function seek(d: string, depth: number): string | null {
       for (const { name: e, abs: p, isDir } of listDir(d) ?? []) {
         if (e.startsWith(".") || e === "node_modules" || !isDir) continue;
@@ -97,7 +113,7 @@ export function findRegionRepo(name: string, from: string): string | null {
  */
 export function regionBase(root: string, storeDir = STORE_DIR): string {
   let up = dirname(resolve(root));
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4 && !isTempTop(up); i++) {
     let ents: string[];
     try { ents = readdirSync(up); } catch { break; }
     for (const e of ents) {
@@ -114,6 +130,8 @@ export function regionBase(root: string, storeDir = STORE_DIR): string {
 
 /** Every repo of the workspace `root` sits in: under its base (regionBase), and up to two levels below. */
 export function regionRepos(root: string, storeDir = STORE_DIR): string[] {
+  const base = regionBase(root, storeDir);
+  if (isTempTop(base)) return isRepo(root) ? [resolve(root)] : []; // a repo right in the temp folder stands alone (isTempTop)
   const out: string[] = [];
   (function seek(d: string, depth: number): void {
     for (const { name: e, abs: p, isDir } of listDir(d) ?? []) {
@@ -121,7 +139,7 @@ export function regionRepos(root: string, storeDir = STORE_DIR): string[] {
       if (isRepo(p)) out.push(p);
       else if (depth < 2) seek(p, depth + 1);
     }
-  })(regionBase(root, storeDir), 0);
+  })(base, 0);
   return out;
 }
 
