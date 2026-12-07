@@ -151,8 +151,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 113 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.md` | 97 |
 | 114 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.vi.md` | 82 |
 | 115 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/gate.json` | 225 |
-| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked/Rule_Gate_85_ProposeChecked.md` | 69 |
-| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked/Rule_Gate_85_ProposeChecked.vi.md` | 55 |
+| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked/Rule_Gate_85_ProposeChecked.md` | 81 |
+| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked/Rule_Gate_85_ProposeChecked.vi.md` | 66 |
 | 118 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked/gate.json` | 215 |
 | 119 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree/Rule_Gate_86_LawLayersAgree.md` | 51 |
 | 120 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree/Rule_Gate_86_LawLayersAgree.vi.md` | 37 |
