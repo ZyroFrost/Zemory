@@ -221,7 +221,7 @@
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Doc_ReadOffice",
-      "re": "\\.(xlsx|xls|xlsm|docx|pptx|pdf)\\b"
+      "re": "^(?:[^\\n]*|(?![a-z]:/|/)[\\s\\S]*)\\.(xlsx|xls|xlsm|docx|pptx|pdf)\\b|\\b(load_workbook|read_excel|open_workbook|pdfplumber|PdfReader|pdftotext|markitdown|docx2txt)\\b"
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_Doc_WriteDocx",

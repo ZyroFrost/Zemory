@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
@@ -36,7 +36,8 @@ chỉ được đọc, không bao giờ bị sửa.
   `_scratch_*`, kể cả xoá đệ quy và mẫu `*` — cùng đích khác nằm trong thư mục tạm. Đích được đọc như shell đọc: `cd` đứng trước,
   dấu nháy dính vào chữ, `$TEMP` / `$env:TEMP`, biến gán trong cùng lệnh, `Get-ChildItem -Filter` nối sang `Remove-Item $_`. Một
   đích không phải nháp trên cùng dòng vẫn phải hỏi.
-- File script được đọc trước khi chạy (v12, 07/12): file mà trình thông dịch gọi, mọi file `node --test` nêu, và lệnh đứng sau
+- File script được đọc trước khi chạy (v12, 07/12): file mà trình thông dịch gọi, mọi file `node --test` nêu, mọi script dưới
+  thư mục nó nêu (v16, 07/12: `node --test suite/` chạy chúng mà không đọc; `node_modules` và thư mục ẩn thì không), và lệnh đứng sau
   `--` của wrapper heartbeat. Script repo đã theo dõi trong git là công cụ đã biết, không đọc; không có git thì đọc mọi script.
   Lệnh xoá JS chỉ nhắm thư mục tạm do chính script tạo (`mkdtempSync` · `tempDir(` · `tmpdir()` · tên `_scratch_`), hoặc đường
   nối dưới thư mục đó, là nháp của nó, không phải hỏi. `xargs … rm` chỉ tính là quét khi nằm trong cùng một lệnh. Dòng chỉ
