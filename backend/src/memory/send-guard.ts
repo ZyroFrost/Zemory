@@ -292,7 +292,7 @@ export function nameProblem(p: PeerSession, live: PeerSession[], stored: StoredS
 /** The host's registry entry of a session (`sessions/<pid>.json`): its pid and messaging name, or null when none names it. */
 export function liveEntryOf(sessionId: string): { pid: number; name: string } | null {
   const sdir = join(claudeHome(), "sessions");
-  let files: string[] = [];
+  let files: string[];
   try {
     files = readdirSync(sdir).filter((x) => x.endsWith(".json"));
   } catch {

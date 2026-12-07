@@ -3,7 +3,7 @@
 // pattern. This module reads those structures from HS and checks a real tree against them. A layout is a dictionary plus
 // checks: it never creates folders, and it writes nothing into the roots it checks (a drive root holds no loose file).
 
-import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
 import { join, parse } from "node:path";
 import { SHELF } from "./harness-names.js";
 import { softwareFindings } from "./layout-software.js";

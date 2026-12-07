@@ -31,7 +31,7 @@ export function mailWakeInstalled(settingsPath: string): boolean {
 export function deadRuns(root: string, now = Date.now()): string {
   const dir = join(root, "docs", ".harness-state", "heartbeat");
   const lines: string[] = [];
-  let names: string[] = [];
+  let names: string[];
   try { names = readdirSync(dir).filter((n) => n.endsWith(".beat")); } catch { return ""; }
   for (const name of names) {
     try {
@@ -62,7 +62,7 @@ export function wakeText(out: string): string {
 export function runMailWake(raw: string): Promise<number> {
   let sid = "", cwd = process.cwd();
   try {
-    const p = JSON.parse(raw.replace(/^﻿/, "") || "{}");
+    const p = JSON.parse(raw.replace(/^\uFEFF/, "") || "{}");
     sid = String(p.session_id ?? "");
     if (p.cwd && existsSync(String(p.cwd))) cwd = String(p.cwd);
   } catch {

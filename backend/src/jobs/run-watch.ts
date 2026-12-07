@@ -59,7 +59,7 @@ export const TOAST_AFTER_MS = 90_000;
  */
 export function toastUnclaimed(reg = registryDir(), now = Date.now(), notify = toast): string[] {
   const dir = join(dirname(reg), "toast"), shown: string[] = [];
-  let names: string[] = [];
+  let names: string[];
   try {
     names = readdirSync(dir).filter((n) => n.endsWith(".json"));
   } catch {
@@ -85,7 +85,7 @@ export function toastUnclaimed(reg = registryDir(), now = Date.now(), notify = t
 /** One pass over the registry. Returns the events written (for the tests and the log). */
 export function runWatchTick(reg = registryDir(), now = Date.now(), isAlive = alive, notify = toast): string[] {
   const told: string[] = [];
-  let names: string[] = [];
+  let names: string[];
   try {
     names = readdirSync(reg).filter((n) => n.endsWith(".json"));
   } catch {
@@ -163,7 +163,7 @@ export function runsCheck(reg = registryDir(), now = Date.now(), isAlive = alive
 /** The hook's side: claim one event of this repo (an exclusive create = only one session gets it). The wake text, or "". */
 export function claimRunEvent(root: string, session: string): string {
   const events = join(root, "docs", ".harness-state", "heartbeat", "events");
-  let names: string[] = [];
+  let names: string[];
   try {
     names = readdirSync(events).filter((n) => n.endsWith(".json")).sort();
   } catch {

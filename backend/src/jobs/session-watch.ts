@@ -51,7 +51,7 @@ export function judgeSession(status: string, statusAt: number, transcriptMs: num
 /** Every open session of this machine, judged now. A session whose process is gone is closed and not listed. */
 export function liveSessions(root = claudeDir(), now = Date.now(), isAlive = alive): LiveSession[] {
   const out: LiveSession[] = [];
-  let names: string[] = [];
+  let names: string[];
   try {
     names = readdirSync(join(root, "sessions")).filter((n) => n.endsWith(".json"));
   } catch {

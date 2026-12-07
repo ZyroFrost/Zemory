@@ -10,7 +10,7 @@ const FROM = /read the full transcript at: [^"\n]*?([0-9a-f]{8}-[0-9a-f]{4}-[0-9
 
 /** The id of the transcript this one continues, from its opening summary; null when it opens with none. */
 export function continuesFrom(file: string): string | null {
-  let head = "";
+  let head: string;
   try {
     const fd = openSync(file, "r");
     try {

@@ -149,7 +149,7 @@ export function underDistScript(dist, skip) {
  */
 export async function stopOthersUnderDist(root, skip, say = () => {}) {
   if (process.platform !== "win32") return [];
-  let out = "";
+  let out;
   try {
     out = execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", underDistScript(join(root, "dist"), skip)], { encoding: "utf8", windowsHide: true, timeout: 60_000 });
   } catch { return []; }
@@ -179,10 +179,10 @@ export function satisfies(version, range) {
 
 /** The Node the build will run against the engines of the package.json just pulled. Returns null when fine, else the reason. */
 export function nodeProblem(root, nodeCmd = "node") {
-  let range = "";
+  let range;
   try { range = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))?.engines?.node ?? ""; } catch { return null; }
   if (!range) return null;
-  let have = "";
+  let have;
   try { have = String(execFileSync(nodeCmd, ["-v"], { encoding: "utf8", windowsHide: true, timeout: 30_000 })).trim(); } catch { return null; }
   return satisfies(have, range) ? null : `Node ${have} is outside what this version needs (${range}) - install a Node in that range from nodejs.org, then press Update again`;
 }
