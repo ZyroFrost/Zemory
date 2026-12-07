@@ -563,7 +563,7 @@ function interpCarriesCode(seg) {
 // The region a rule MUST SCAN. An interpreter that carries code means the whole line. Otherwise only the segments with
 // that name.
 function zonesFor(cmd, nameRe) {
-  const segs = splitSegments(cmd);
+  const segs = innerSegs(cmd);
   if (segs.some((s) => SEG_INTERP.test(cmdWordOf(s)) && interpCarriesCode(s))) return [cmd];
   return segs.filter((s) => nameRe.test(cmdWordOf(s)));
 }
@@ -573,7 +573,19 @@ const hitsIn = (cmd, nameRe, re) => zonesFor(cmd, nameRe).some((z) => re.test(z)
 // (`Get-ChildItem -Recurse | Remove-Item`): cutting the segment at `|` leaves neither half matching —
 // a regression measured on the day of the 2026-08-26 fix. So: command position decides WHETHER to
 // scan, and once it scans, it scans THE WHOLE LINE.
-const anyCmdIs = (cmd, nameRe) => splitSegments(cmd).some((s) => nameRe.test(cmdWordOf(s)));
+const anyCmdIs = (cmd, nameRe) => innerSegs(cmd).some((s) => nameRe.test(cmdWordOf(s)));
+
+// A command inside a block or a sub-expression is a command too (07/12: `if (Test-Path data) { Remove-Item data -Recurse }`
+// passed, the word of its segment was `if`; so did `echo $(rm -rf x)`): a segment is also cut after each `{` and `(` that
+// stands outside quotes.
+function subSegs(s) {
+  const blank = s.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (q) => " ".repeat(q.length)), out = [];
+  for (let i = 0; i < blank.length; i++) if (blank[i] === "{" || blank[i] === "(") out.push(s.slice(i + 1));
+  return out;
+}
+function innerSegs(cmd) {
+  return splitSegments(cmd).flatMap((s) => [s, ...subSegs(s)]);
+}
 
 // The script files a name on an interpreter's line stands for, made the way the shell would (07/12: `F=x.mjs; node --test
 // $F`, a `for f in a b; do` list and a glob `node --test test/kit*.test.mjs` were never read): a variable the line sets, a
@@ -873,7 +885,7 @@ function checkBash(cmd) {
   const segFolder = segmentFolders(bare, expandLit);
   const scriptSegs = [];
   for (const seg of splitSegments(bare)) {
-    scriptSegs.push([seg, seg]);
+    for (const s of [seg, ...subSegs(seg)]) scriptSegs.push([s, seg]);
     const cut = seg.indexOf(" -- ");
     if (cut > 0 && /heartbeat\.mjs\b/.test(seg.slice(0, cut))) scriptSegs.push([seg.slice(cut + 4).trim(), seg]);
   }
