@@ -833,12 +833,19 @@ function checkBash(cmd) {
   }
   // 07/12, three ways past this read: a script after the heartbeat wrapper's `--` was never read (the wrapper was the script);
   // `node --test a b` ran b unread; outside git the `ls-files` call threw and no script was read at all. A JS delete aimed only
-  // at a temp folder the script made itself, or a path joined under one, is its own scratch (Rule_Gate_10 Do 3): 36 of the 60
-  // test files of this repo that delete do only that.
+  // at a temp folder the script made itself, or a path joined under one, is its own scratch (Rule_Gate_10 Do 3). Later 07/12:
+  // kit-sync was blocked for `skill = join(root, x)` with `root = join(base, y)` and `base = tempDir()` - one join deep was
+  // all it followed. Now any number deep, and a `..` in the value never counts: 50 of the 59 test files that delete pass, 42 before.
   const ownTempOnly = (body) => {
     const calls = [...body.matchAll(/\b(?:unlinkSync|rmSync|unlink)\s*\(\s*([^,)]+)/g)].map((m) => m[1].trim());
-    const temp = new Set([...body.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]*)/g)]
-      .filter((m) => /\bmkdtempSync\s*\(|\btempDir\s*\(|\btmpdir\s*\(\s*\)|_scratch_/.test(m[2])).map((m) => m[1]));
+    const decls = [...body.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]*)/g)].map((m) => [m[1], m[2]]);
+    const temp = new Set();
+    const tempValue = (v) => !/\.\./.test(v) && (/\bmkdtempSync\s*\(|\btempDir\s*\(|\btmpdir\s*\(\s*\)|_scratch_/.test(v) ||
+      temp.has((/^(?:path\.)?join\(\s*([A-Za-z_$][\w$]*)\s*,/.exec(v) || [])[1]));
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const [n, v] of decls) if (!temp.has(n) && tempValue(v)) { temp.add(n); grew = true; }
+    }
     const own = (a) => temp.has(a) || temp.has((/^(?:path\.)?join\(\s*([A-Za-z_$][\w$]*)\s*$/.exec(a) || [])[1]);
     return calls.length > 0 && calls.every(own);
   };
