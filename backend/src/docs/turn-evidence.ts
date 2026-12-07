@@ -12,6 +12,7 @@ import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, R
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
 import { replyCommitAsk, replyHandback, replyUnverified, replyWaits } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
 import { replyToQuiet } from "./reply-quiet.js"; // Rule_Gate_102 v6: no reply to a watch notice without news (05/12)
+import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|ps1|psm1|sh|sql|cs|go|rs|java|kt|rb|php|vue|svelte)$/i;
 const CHECK = /\b(npm\s+(run\s+)?(test|check|lint|build|typecheck)|pnpm\s+(test|check|lint)|yarn\s+(test|check|lint)|node\s+--test|npx\s+(tsc|eslint|vitest|jest|mocha|playwright)|tsc\b|eslint\b|pytest|python\d?\s+-m\s+(pytest|unittest)|py\s+-m\s+(pytest|unittest)|dotnet\s+test|go\s+test|cargo\s+test|zemory\s+(gates|conform|validate|doctor))/i;
@@ -152,15 +153,8 @@ export function replyVocab(text: string): string | null {
     "warehouse) or HS (the harness store) and send it again:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 
-// Rule 100 in what the agent SAYS: given work moved to a later time on the agent's own (the requester complained about it
-// more than twenty times, 04/10-27/11, most in the warehouse repo: "sao cứ đợi đêm quài"). Future times only: "last night"
-// is a report, not a deferral.
-// 04/12 audit: "phiên sau", "lần chạy sau", "next run" and a clock time ("để 22h chạy") passed
-export const DEFER_VI = /(?<![\p{L}])(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai)|phiên sau|lần chạy sau|lượt (?:chạy )?sau|hôm sau|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
-export const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next (?:session|run|turn)|later today)\b/i;
-/** The requester's own words that set a time: then the time is theirs, not the agent's deferral. Whole words only: "email"
- *  holds "mai" and let every deferral through (04/12). */
-export const NAMES_TIME = /(?<![\p{L}\d])(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
+// Rule_Gate_100 lives in reply-defer.ts; its names stay importable from here
+export { ASKS_LEFT, DEFER_EN, DEFER_VI, NAMES_TIME, replyDeferral } from "./reply-defer.js";
 
 /** What the person typed in this turn (text blocks of the typed lines), "" when the turn was woken by a notice. */
 export function typedThisTurn(transcriptText: string): string {
@@ -178,28 +172,6 @@ export function typedThisTurn(transcriptText: string): string {
   return out.join("\n");
 }
 
-/** The person only ASKED what is left (07/12: "rồi m còn việc gì ko"): no work was given, so none is to be done. The block told
- *  the agent to "go on with the work" and it made four commits nobody asked for ("t chỉ hỏi vệc cần làm gì thôi mà"). */
-export const ASKS_LEFT = /(còn (?:gì|việc gì|việc nào|gì nữa)(?: (?:làm|cần làm))?|việc gì (?:làm|cần làm|nữa)|cần làm gì|làm gì (?:nữa|tiếp)|what(?:'s| is) left|anything (?:left|else) to do)/iu;
-
-/** null = the reply moves nothing to later · string = the block reason with the lines that do (code and quotes are mentions). */
-export function replyDeferral(reply: string, typed = ""): string | null {
-  if (typed && NAMES_TIME.test(typed)) return null;
-  const prose = reply.replace(/```[\s\S]*?```/g, "");
-  const bad = prose.split("\n").filter((l) => {
-    const s = l.replace(KHO_QUOTED, "");
-    return DEFER_VI.test(s) || DEFER_EN.test(s);
-  });
-  if (!bad.length) return null;
-  if (typed && ASKS_LEFT.test(typed))
-    return "Rule_Gate_100_NoDeferral: the person only asked what is left - no work was given, so do NONE of it now. Rewrite the " +
-      "reply as the list alone, without a time for any item (no \"next turn\", no \"tomorrow\"), and end the turn:\n" +
-      bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
-  return "Rule_Gate_100_NoDeferral: this reply moves given work to a later time (tonight · overnight · tomorrow · the next run) on " +
-    "the agent's own. Do it now, as a loop - run, measure, fix, run again - until it is measured done; a long run starts now in " +
-    "the background and is watched; a real blocker is one line with its measurement, never a date. Only the requester names a " +
-    "later time. Rewrite the reply and go on with the work:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
-}
 
 // The agent's own words that a law was broken or a skill skipped, and the parts it names (plan/38 §9: a door that missed is
 // found from the agent's admission too, not only from the person's complaint).
@@ -262,7 +234,7 @@ export function readTurn(path: string, chunk = 256 * 1024): string {
 
 /** The Stop hook's answer: a block decision once per turn, nothing otherwise (fail-open on any error). */
 export function stopDecision(
-  payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown },
+  payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown; last_assistant_message?: unknown },
   ownGates: string[] = [],
   checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; commitask?: boolean; quiet?: boolean } = { evidence: true },
 ): string {
@@ -272,7 +244,12 @@ export function stopDecision(
   try {
     const text = readTurn(p);
     const root = typeof payload.cwd === "string" ? payload.cwd : "";
-    const reply = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback || checks.commitask ? replyThisTurn(text) : "", last = root && existsSync(join(root, REPLY_DOOR_AT)) ? finalReply(text) : reply;
+    // 07/12: the hook read the transcript 20 ms after the reply was made, before it was on disk, and judged nothing (2 waits
+    // this session went through live; the replay blocked both). Claude Code hands the final reply in the payload: it wins.
+    const handed = typeof payload.last_assistant_message === "string" && payload.last_assistant_message.trim() ? payload.last_assistant_message : "";
+    const onDisk = checks.vocab || checks.defer || checks.learn || checks.lang || checks.verify || checks.handback || checks.commitask ? replyThisTurn(text) : "";
+    const reply = handed && !onDisk.includes(handed.trim()) ? (onDisk ? onDisk + "\n" : "") + handed : onDisk;
+    const last = handed || (root && existsSync(join(root, REPLY_DOOR_AT)) ? finalReply(text) : reply);
     const why = [
       checks.evidence ? turnEvidence(text, ownGates, root) : null,
       checks.vocab ? replyVocab(last) : null,
