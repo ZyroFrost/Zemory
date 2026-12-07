@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 12
+version: 13
 kind: action
 code: 03_Safety
 ---
@@ -46,7 +46,8 @@ approval before doing it. Original inputs received from outside are only read, n
   command after the heartbeat wrapper's `--`. A script the repo tracks in git is a known tool and is not read; with no git, every
   script is read. A JS delete aimed only at a temp folder the script made itself (`mkdtempSync` · `tempDir(` · `tmpdir()` · a
   `_scratch_` name), or at a path joined under one, is its own scratch and asks nothing. `xargs … rm` is a sweep only within one
-  command.
+  command. A whole-line comment of the script is not read (v13, 07/12: a test was blocked for two comment lines that quote a
+  delete); a comment after code on the same line still is.
 - Original inputs: the marker key `protected` (globs, for example `data/*/01_raw`).
 - A Basic set (no guard): the host's own permissions from `gate.json › native` ask before `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; a delete hidden in a script is not seen there, the text decides.

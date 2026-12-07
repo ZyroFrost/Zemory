@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
@@ -39,7 +39,9 @@ chỉ được đọc, không bao giờ bị sửa.
 - File script được đọc trước khi chạy (v12, 07/12): file mà trình thông dịch gọi, mọi file `node --test` nêu, và lệnh đứng sau
   `--` của wrapper heartbeat. Script repo đã theo dõi trong git là công cụ đã biết, không đọc; không có git thì đọc mọi script.
   Lệnh xoá JS chỉ nhắm thư mục tạm do chính script tạo (`mkdtempSync` · `tempDir(` · `tmpdir()` · tên `_scratch_`), hoặc đường
-  nối dưới thư mục đó, là nháp của nó, không phải hỏi. `xargs … rm` chỉ tính là quét khi nằm trong cùng một lệnh.
+  nối dưới thư mục đó, là nháp của nó, không phải hỏi. `xargs … rm` chỉ tính là quét khi nằm trong cùng một lệnh. Dòng chỉ
+  có chú thích của script thì không đọc (v13, 07/12: một file test bị chặn vì hai dòng chú thích nhắc tới lệnh xoá); chú thích
+  đứng sau mã trên cùng dòng thì vẫn đọc.
 - Đầu vào gốc: khoá `protected` của marker (glob, ví dụ `data/*/01_raw`).
 - Bộ Basic (không có guard): quyền gốc của host lấy từ `gate.json › native` hỏi trước `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; lệnh xoá giấu trong script thì không thấy, chữ của luật quyết.

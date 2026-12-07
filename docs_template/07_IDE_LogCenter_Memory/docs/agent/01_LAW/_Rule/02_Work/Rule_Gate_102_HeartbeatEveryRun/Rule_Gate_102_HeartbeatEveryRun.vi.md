@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
@@ -76,6 +76,10 @@ người dùng).
   thành một thông báo Windows; tin vẫn chờ phiên kế tiếp. Màn Hệ thống của app zemory có hàng "Việc chạy nền": những việc daemon
   đang canh, chuyển vàng khi có việc treo. Đo 06/12: script toast thoát mã 0; hàng liệt kê ba việc đang chạy của ba repo, rồi
   chuyển vàng khi một việc treo.
+- Daemon zemory (v11, 07/12): hook nhận một lần mọi tin đang chờ của repo, nên một loạt tin chỉ đánh thức phiên một lần; tin
+  được xét muộn hơn 10 phút sau nhịp cuối của việc thì ghi nhịp đó lúc nào, và nêu lượt chạy sau cùng lệnh đã kết thúc tốt.
+  Đo 07/12: daemon lên lại sau 26 giờ tắt, lượt xét đầu báo tám việc của repo này như tin mới, mỗi tin một lần đánh thức,
+  tin mới nhất đã cũ 11 giờ và đã được chạy lại.
 - Hook SessionStart (v7): mọi `<tên>.beat` không có `DONE` mà file đứng im quá `--stall` được nêu một lần (`<tên>.told` giữ
   lần chết nào đã báo), kèm nhịp cuối.
 - Hook Stop (v6): lượt chỉ do một thông báo theo dõi không có tin mới đánh thức (một nhịp, hay theo dõi hết hạn) mà lời trả lời

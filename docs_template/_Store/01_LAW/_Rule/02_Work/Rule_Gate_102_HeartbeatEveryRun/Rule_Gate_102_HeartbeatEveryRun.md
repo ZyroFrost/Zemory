@@ -1,7 +1,7 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 10
+version: 11
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
@@ -80,6 +80,10 @@ the person's messages).
   one Windows notification; the event still waits for the next session. The System screen of the zemory app has the row
   "Background runs": what the daemon watches now, amber when one is stalled. Measured 06/12: the toast script exits 0; the
   row listed three running runs of three repos, then turned amber on a stalled one.
+- zemory daemon (v11, 07/12): a hook claims every event of its repo that waits, so a burst is one wake; news judged more than
+  10 min after the run's last beat says when that beat was, and names a later run of the same command that ended ok. Measured
+  07/12: the daemon came back after 26 h down and its first pass told eight runs of this repo as new, one wake each - the
+  newest 11 h old and already run again.
 - SessionStart hook (v7): every `<label>.beat` with no `DONE` whose file has not moved for its `--stall` is named once
   (`<label>.told` keeps which death was told), with its last beat.
 - Stop hook (v6): a turn woken only by a watch notice with no news (a beat, or a watch that expired) whose reply writes to the
