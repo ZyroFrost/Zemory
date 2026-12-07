@@ -25,12 +25,8 @@ import { type SearchHit, getMessage, hybridEnabled, rerankEnabled, search, searc
 import { attachmentsForMessages } from "../memory/filestore.js";
 import { sessionSets } from "../memory/sessionsets.js";
 import {
-  exportMemoryBundle,
-  importMemoryBundle,
-  containerSegments,
   mergeMemoryBundle,
   pruneDriveHost,
-  readExportWatermark,
   resolveShareKey,
   setShareKey,
   shareKeyFingerprint,
@@ -39,8 +35,8 @@ import {
   syncDrive,
   vectorCatchUp,
   writeMemoryShareKey,
-  writeExportWatermark,
 } from "../memory/share.js";
+import { cmdMemoryExport, cmdMemoryImport } from "./memory-bundle.js";
 import { type ScopeNode, scopeTree, toggleLane } from "../memory/scope.js";
 import { uplinkReport } from "../memory/uplinkguard.js";
 import { promotionReport } from "../memory/promote.js";
@@ -755,89 +751,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     console.log("  path  print the standard key path (next to the DB, NOT inside the repo)");
     return;
   }
-  if (sub === "export") {
-    const out = positionalArgs(args.slice(1))[0];
-    if (!out) {
-      console.log("usage: zemory memory export <out.zemory.enc> [--delta] [--full] [--key-file <path>] [--db <path>] [--force]");
-      console.log("  default: LEAN bundle — source rows only (sessions/messages); the receiver rebuilds");
-      console.log("           FTS and re-embeds locally. Derived layers are ~87% of the DB and never merge.");
-      console.log("  --delta: only messages added since this bundle's last export (watermark per bundle name).");
-      console.log("  --full : byte-for-byte snapshot of the whole DB (disaster restore; much larger).");
-      console.log("  Key source: --key-file <path> or env ZEMORY_SHARE_KEY. Raw DB is never written to the repo.");
-      return;
-    }
-    const dbPath = flagValue(args, "--db");
-    const delta = args.includes("--delta");
-    const bundleKey = basename(out);
-    const since = delta ? readExportWatermark(bundleKey, dbPath) : undefined;
-    // Chìa phải TỰ DÒ, như `sync` vẫn làm — `readShareSecret` chỉ đọc `--key-file`/env, nên
-    // trước 2026-08-11 ba lệnh này báo "Chưa có chìa share" trong khi chìa nằm NGAY CẠNH kho
-    // (`data/share.key`). Hậu quả không phải bất tiện mà là ĐỨT ĐƯỜNG ĐỒNG BỘ: người bàn giao
-    // máy mới gõ đúng lệnh trong tài liệu vẫn thất bại, rồi đi tìm cách vòng. Một đường sync
-    // cố định thì mọi cửa vào nó phải dò chìa GIỐNG NHAU.
-    const r = await exportMemoryBundle({
-      outPath: out,
-      dbPath,
-      keyFile: resolveShareKey(currentProjectRoot(), flagValue(args, "--key-file")),
-      force: args.includes("--force"),
-      payload: args.includes("--full") ? "full" : "rows",
-      sinceMessageId: since,
-    });
-    const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
-    console.log(`zemory memory export — wrote ${r.outPath}`);
-    if (r.rows) {
-      const span = r.rows.since > 0 ? `delta since message #${r.rows.since}` : "full row set";
-      console.log(`  ${span}: ${r.rows.sessions} session(s) · ${r.rows.messages} message(s) → ${mb(r.bundleBytes)}`);
-      // Only advance the watermark once the bundle is safely on disk.
-      writeExportWatermark(bundleKey, r.rows.maxMessageId, dbPath);
-    } else {
-      console.log(`  full DB snapshot ${mb(r.sourceBytes)} → ${mb(r.bundleBytes)} bundle`);
-    }
-    return;
-  }
-  if (sub === "import") {
-    const bundle = positionalArgs(args.slice(1))[0];
-    if (!bundle) {
-      console.log("usage: zemory memory import <in.zemory.enc> [--merge] [--key-file <path>] [--db <path>] [--force]");
-      console.log("  default: REPLACE the DB (refuses without --force; old DB renamed to .bak-*).");
-      console.log("  --merge: ADD sessions/messages into the existing DB (INSERT OR IGNORE; nothing overwritten).");
-      return;
-    }
-    if (args.includes("--merge")) {
-      // The Drive store is segmented: `global_memory.enc` is only segment 1, sealed long ago; `.002`, `.003`… hold everything
-      // after it. Importing the file the docs name read segment 1 alone - measured 29/10, a new machine handed over this way
-      // would get 2,793 of 3,519 sessions and nothing after 2 Sept, with no word said. Pointed at segment 1, every segment
-      // beside it merges, in order (the same list the Drive sync reads).
-      const parts = containerSegments(bundle);
-      const keyFile = resolveShareKey(currentProjectRoot(), flagValue(args, "--key-file"));
-      let r: Awaited<ReturnType<typeof mergeMemoryBundle>> | null = null;
-      let sessionsAdded = 0;
-      let messagesAdded = 0;
-      for (const part of parts) {
-        r = await mergeMemoryBundle({ bundlePath: part, dbPath: flagValue(args, "--db"), keyFile });
-        sessionsAdded += r.sessionsAdded;
-        messagesAdded += r.messagesAdded;
-      }
-      if (!r) throw new Error(`nothing to import at ${bundle}`);
-      console.log(`zemory memory import --merge — ${r.dbPath}${parts.length > 1 ? `  (${parts.length} segments)` : ""}`);
-      console.log(
-        `  +${sessionsAdded} session(s) · +${messagesAdded} message(s)  (now ${r.sessionsAfter} sessions · ${r.messagesAfter} messages)`,
-      );
-      const remaining = vectorRemaining(r.dbPath);
-      if (remaining) console.log(`  ${remaining} message(s) need embedding → run \`zemory memory embed --all\` to vectorize the new ones.`);
-      return;
-    }
-    const r = await importMemoryBundle({
-      bundlePath: bundle,
-      dbPath: flagValue(args, "--db"),
-      keyFile: resolveShareKey(currentProjectRoot(), flagValue(args, "--key-file")),
-      force: args.includes("--force"),
-    });
-    console.log(`zemory memory import — restored ${r.dbPath}`);
-    console.log(`  decrypted ${r.bytes} byte(s) from ${r.bundlePath}`);
-    if (r.backupPath) console.log(`  previous DB backup: ${r.backupPath}`);
-    return;
-  }
+  if (sub === "export") return cmdMemoryExport(args);
+  if (sub === "import") return cmdMemoryImport(args);
   // BÙ VECTOR cho kho chung — NỐI THÊM một khối, không ghi đè (HP điều 16). Tách khỏi `sync`
   // vì nó phải DỰNG LẠI kho chung vào file tạm để biết bên đó thiếu gì (vài phút), không phải
   // việc chạy mỗi 30 phút.
