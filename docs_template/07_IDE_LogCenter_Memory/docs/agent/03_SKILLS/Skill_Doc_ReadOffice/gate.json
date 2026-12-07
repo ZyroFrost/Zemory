@@ -4,7 +4,7 @@
     "kind": "read-office",
     "re": "\\b(doc file excel|xem bang tinh|mo file word|mo file excel|doc pdf|doc file pdf|lay so tu file)\\b|\\.(xlsx|xls|pptx|pdf|docx)\\b|\\b(trong file nay co gi|doc file word)\\b",
     "text": "[zemory] Office or PDF file to read: follow skill doc-read-office — pick the cheapest conversion, never dump raw XML.",
-    "act": "\\.(xlsx|xls|xlsm|docx|pptx|pdf)\\b"
+    "act": "^(?:[^\\n]*|(?![a-z]:/|/)[\\s\\S]*)\\.(xlsx|xls|xlsm|docx|pptx|pdf)\\b|\\b(load_workbook|read_excel|open_workbook|pdfplumber|PdfReader|pdftotext|markitdown|docx2txt)\\b"
   },
   "block": [
     {
@@ -36,6 +36,21 @@
       "tool_input": {
         "file_path": "D:/w/report.pdf"
       }
+    },
+    {
+      "note": "07/12: a command counts by any office file it names, on any line (here the skill's wrong way 1, raw XML)",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd data/Dept_XY\nunzip -p report.docx word/document.xml | head -50"
+      }
+    },
+    {
+      "note": "07/12: a reader script written by hand (the skill's wrong way 2) - content counts by a reader call, the file may come from argv",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "D:/w/tools/extract.py",
+        "content": "import sys, openpyxl\nwb = openpyxl.load_workbook(sys.argv[1], read_only=True)\n"
+      }
     }
   ],
   "pass": [
@@ -48,6 +63,22 @@
       "tool_name": "Bash",
       "tool_input": {
         "command": "cat docs/notes.md"
+      }
+    },
+    {
+      "note": "07/12: a test that only names an .xlsx fixture opened this skill - a file tool counts by its path line, not by every file name in its content (62 of 153 calls replayed from 40 sessions were of this kind)",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "D:/w/app/test/turnover.test.mjs",
+        "content": "put(\"data/Dept_XY/03_output/Turnover_2026-11.xlsx\");\n"
+      }
+    },
+    {
+      "note": "07/12: export code names the format it writes",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "D:/w/app/src/export.ts",
+        "new_string": "const name = \"report_\" + day + \".xlsx\";\n"
       }
     }
   ]

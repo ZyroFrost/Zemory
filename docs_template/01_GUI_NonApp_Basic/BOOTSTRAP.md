@@ -359,7 +359,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 321 | `docs/agent/03_SKILLS/Skill_Doc_ReadOffice/Claude/doc-read-office/Skill_Doc_ReadOffice.vi.md` | 60 |
 | 322 | `docs/agent/03_SKILLS/Skill_Doc_ReadOffice/Skill_Doc_ReadOffice.md` | 65 |
 | 323 | `docs/agent/03_SKILLS/Skill_Doc_ReadOffice/Skill_Doc_ReadOffice.vi.md` | 60 |
-| 324 | `docs/agent/03_SKILLS/Skill_Doc_ReadOffice/gate.json` | 54 |
+| 324 | `docs/agent/03_SKILLS/Skill_Doc_ReadOffice/gate.json` | 85 |
 | 325 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/Claude/doc-write-docx/SKILL.md` | 114 |
 | 326 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/Claude/doc-write-docx/Skill_Doc_WriteDocx.vi.md` | 109 |
 | 327 | `docs/agent/03_SKILLS/Skill_Doc_WriteDocx/Claude/doc-write-docx/references/edit_traps.md` | 86 |
