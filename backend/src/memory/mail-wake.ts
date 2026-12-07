@@ -2,8 +2,8 @@
 // `zemory hook mail-wake` is wired at SessionStart and Stop with Claude Code's `async` + `asyncRewake`: it runs out of
 // sight, a letter ends it with exit 2 and the letter on stderr (the host wakes the session, idle or not, with that text
 // alone), anything else ends it with exit 0 and nothing shown. No background task, no Monitor, no "took over" notice:
-// a newer waiter of the same session makes the older one leave silently (msg wait). Measured on the laptop 05/12: one
-// waiter stayed 2.5 h with nothing in the chat, then a letter from the PC woke the session.
+// a newer waiter of the same session makes the older one leave silently, and so does the end of its session (msg wait,
+// 07/12). Measured on the laptop 05/12: one waiter stayed 2.5 h with nothing in the chat, then a letter from the PC woke it.
 // deadRuns: the other hidden watch - a run that died with its session is told to the next one.
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";

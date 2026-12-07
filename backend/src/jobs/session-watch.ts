@@ -72,6 +72,51 @@ export function liveSessions(root = claudeDir(), now = Date.now(), isAlive = ali
   return out;
 }
 
+/**
+ * Is this session open now: a session file names it and its process is alive? null when the folder or one of its files
+ * cannot be read (the host may be rewriting it), so a half-written file is never taken for a closed session.
+ */
+export function sessionOpen(session: string, root = claudeDir(), isAlive = alive): boolean | null {
+  let names: string[];
+  try {
+    names = readdirSync(join(root, "sessions")).filter((n) => n.endsWith(".json"));
+  } catch {
+    return null;
+  }
+  let unsure = false;
+  for (const name of names) {
+    try {
+      const m = JSON.parse(readFileSync(join(root, "sessions", name), "utf8")) as Record<string, unknown>;
+      if (m.sessionId === session && isAlive(Number(m.pid))) return true;
+    } catch {
+      unsure = true;
+    }
+  }
+  return unsure ? null : false;
+}
+
+/**
+ * The end of one session, for a waiter bound to it (msg wait · msg watch). 07/12: 13 hidden waiters lived for 5 open
+ * sessions, up to 20 h old - each one waits for its own session only, so a waiter whose session ended waited for ever:
+ * /clear or /resume moved its Claude Code process to another session, or the process exited and Windows ended none of its
+ * children. The host's session file says which session each process runs. Named once, then not named on two looks in a
+ * row (`everyMs` apart) ⇒ over. A session never named (a host with no session files) is never over: it waits as before.
+ * ZEMORY_SESSION_LOOK_MS shortens the look for the tests.
+ */
+export function sessionEndWatch(session: string, everyMs = Number(process.env.ZEMORY_SESSION_LOOK_MS) || 30_000, root = claudeDir()): () => boolean {
+  let seen = false, gone = 0, next = 0;
+  return () => {
+    if (!session || Date.now() < next) return false;
+    next = Date.now() + everyMs;
+    const open = sessionOpen(session, root);
+    if (open) {
+      seen = true;
+      gone = 0;
+    } else if (open === false && seen) gone++;
+    return gone >= 2;
+  };
+}
+
 /** The daemon's pass: one toast per stuck episode (keyed by session + when it went quiet). Returns the sessions told. */
 export function sessionWatchTick(root = claudeDir(), now = Date.now(), notify = toast, stateFile = join(tmpdir(), "zemory-heartbeat", "sessions-told.json")): string[] {
   let told: Record<string, number> = {};

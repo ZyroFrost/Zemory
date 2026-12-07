@@ -172,7 +172,7 @@ async function wait(args: string[]): Promise<void> {
   } catch {
     /* the registry is a hint for the hooks; waiting works without it */
   }
-  const me = { pid: process.pid, session, startedAt: new Date().toISOString(), kind: "wait" };
+  const me = { pid: process.pid, session, startedAt: new Date().toISOString(), kind: "wait" }, over = (await import("../jobs/session-watch.js")).sessionEndWatch(session);
   const end = timeoutS ? Date.now() + timeoutS * 1000 : Infinity;
   // wakes on a letter still unread OR one that landed after this waiter started, even if another process already
   // marked it read (20/11: a leftover `msg watch` did, ~0.15 s after landing, and the session never woke)
@@ -204,10 +204,10 @@ async function wait(args: string[]): Promise<void> {
       process.exitCode = 2;
       return;
     }
-    // orphaned (20/11: Claude Code's TaskStop ends the shell, the node child lived on) ⇒ leave: a waiter nobody hears
-    // only blocks the hook from asking for a live one
-    // superseded: a newer waiter of this session started (the agent re-armed after stopping this one) => leave
-    if (orphaned()) return;
+    // orphaned (20/11: Claude Code's TaskStop ends the shell, the node child lived on) or its session over (07/12: the
+    // process moved to another session or exited, sessionEndWatch) ⇒ leave: a waiter nobody hears only blocks the hook
+    // from asking for a live one. Superseded: a newer waiter of this session started (the agent re-armed) => leave
+    if (orphaned() || over()) return;
     if (supersededWaiter(me)) {
       // the woken agent reads this instead of an empty output (03/12: each such wake was reported to the person as news)
       console.log("zemory msg wait: a newer waiter of this session took over - no letter; nothing to do or say");
@@ -236,7 +236,7 @@ async function watch(args: string[]): Promise<void> {
   } catch {
     /* a hint for the hooks only */
   }
-  const me = { pid: process.pid, session, startedAt, kind: "watch" };
+  const me = { pid: process.pid, session, startedAt, kind: "watch" }, over = (await import("../jobs/session-watch.js")).sessionEndWatch(session);
   const seen = new Set<string>();
   console.log(
     `zemory msg watch: watching letters for ${repo || "any repo"} - each one is printed in full as it lands`,
@@ -258,10 +258,8 @@ async function watch(args: string[]): Promise<void> {
       for (const r of rows) printLetter(r);
       if (!keep) markRead(rows.map((r) => r.env.id));
     }
-    // orphaned (20/11: Claude Code's TaskStop ends the shell, the node child lived on) ⇒ leave: a waiter nobody hears
-    // only blocks the hook from asking for a live one
-    // superseded: a newer waiter of this session started (the agent re-armed after stopping this one) => leave
-    if (orphaned() || supersededWaiter(me)) return;
+    // the ways out of wait(): orphaned, its session over, superseded by a newer watch of this session
+    if (orphaned() || over() || supersededWaiter(me)) return;
     await new Promise((r) => setTimeout(r, 1000));
   }
 }
