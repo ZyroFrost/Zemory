@@ -177,6 +177,8 @@ export async function cmdHook(args: string[]): Promise<void> {
     payload = {};
   }
   if (!payload.cwd) payload.cwd = process.cwd();
+  // the daemon comes back by itself (platform/daemon-revive.ts): sub-ms while it runs, a detached start when it died
+  if (sub === "session-start" || sub === "stop") (await import("../platform/daemon-revive.js")).reviveDaemon();
   // Run in a worker with a heap and a time ceiling (measured 2026-11-20 on the laptop, native install: one
   // `zemory hook stop` ran 8 min, 486 s of CPU, 2.3 GB, and starved the machine - Claude Code had ended its shell, the
   // node process lived on). Over a ceiling the worker alone ends, the hook says nothing (fail-open, HP article 9), and
