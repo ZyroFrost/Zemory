@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 14
+version: 15
 kind: action
 code: 03_Safety
 ---
@@ -48,8 +48,9 @@ approval before doing it. Original inputs received from outside are only read, n
   `_scratch_` name), or at a path joined under one, is its own scratch and asks nothing. `xargs … rm` is a sweep only within one
   command. A whole-line comment of the script is not read (v13, 07/12: a test was blocked for two comment lines that quote a
   delete); a comment after code on the same line still is.
-- A command after a shell keyword (`do` · `then` · `else` · `if` · `while` · `!`) or inside `( … )` is read like any other
-  (v14, 07/12: `for d in data; do rm -rf "$d"; done` passed, its command word was `do`). A script named at run time is made
+- A command after a shell keyword (`do` · `then` · `else` · `if` · `while` · `!`) or inside `( … )` · `{ … }` · `$( … )` is read
+  like any other (v14, 07/12: `for d in data; do rm -rf "$d"; done` passed, its command word was `do`; v15: so did a
+  PowerShell `if (Test-Path data) { Remove-Item data -Recurse }`). A script named at run time is made
   the way the shell would before it is read: a variable set in the command, a `for … in` list, an environment variable, a
   glob in the file name (`node --test test/kit*.test.mjs`); a name that still cannot be made (`$(…)`, a variable set nowhere)
   asks. A delete under its own temp folder is followed through any number of joins (`root = join(base, …)`); a value holding

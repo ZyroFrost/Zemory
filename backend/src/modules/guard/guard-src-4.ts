@@ -123,7 +123,7 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
   const segFolder = segmentFolders(bare, expandLit);
   const scriptSegs = [];
   for (const seg of splitSegments(bare)) {
-    scriptSegs.push([seg, seg]);
+    for (const s of [seg, ...subSegs(seg)]) scriptSegs.push([s, seg]);
     const cut = seg.indexOf(" -- ");
     if (cut > 0 && /heartbeat\\.mjs\\b/.test(seg.slice(0, cut))) scriptSegs.push([seg.slice(cut + 4).trim(), seg]);
   }

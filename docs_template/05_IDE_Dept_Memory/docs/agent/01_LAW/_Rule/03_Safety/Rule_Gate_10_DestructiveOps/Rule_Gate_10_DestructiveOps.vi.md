@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
@@ -42,8 +42,9 @@ chỉ được đọc, không bao giờ bị sửa.
   nối dưới thư mục đó, là nháp của nó, không phải hỏi. `xargs … rm` chỉ tính là quét khi nằm trong cùng một lệnh. Dòng chỉ
   có chú thích của script thì không đọc (v13, 07/12: một file test bị chặn vì hai dòng chú thích nhắc tới lệnh xoá); chú thích
   đứng sau mã trên cùng dòng thì vẫn đọc.
-- Lệnh đứng sau từ khoá shell (`do` · `then` · `else` · `if` · `while` · `!`) hoặc trong `( … )` được đọc như mọi lệnh khác
-  (v14, 07/12: `for d in data; do rm -rf "$d"; done` lọt qua vì chữ lệnh của nó là `do`). Tên script dựng lúc chạy được dựng
+- Lệnh đứng sau từ khoá shell (`do` · `then` · `else` · `if` · `while` · `!`) hoặc trong `( … )` · `{ … }` · `$( … )` được
+  đọc như mọi lệnh khác (v14, 07/12: `for d in data; do rm -rf "$d"; done` lọt qua vì chữ lệnh của nó là `do`; v15:
+  khối PowerShell `if (Test-Path data) { Remove-Item data -Recurse }` cũng lọt). Tên script dựng lúc chạy được dựng
   như shell dựng rồi mới đọc: biến gán trong cùng lệnh, danh sách `for … in`, biến môi trường, mẫu glob ở tên file
   (`node --test test/kit*.test.mjs`); tên vẫn không dựng được (`$(…)`, biến không gán ở đâu) thì phải hỏi. Lệnh xoá dưới thư
   mục tạm của chính script được lần qua bao nhiêu tầng `join` cũng được (`root = join(base, …)`); giá trị có `..` không bao
