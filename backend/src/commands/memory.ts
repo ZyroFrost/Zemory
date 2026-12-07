@@ -25,7 +25,6 @@ import { type SearchHit, getMessage, hybridEnabled, rerankEnabled, search, searc
 import { attachmentsForMessages } from "../memory/filestore.js";
 import { sessionSets } from "../memory/sessionsets.js";
 import {
-  mergeMemoryBundle,
   pruneDriveHost,
   resolveShareKey,
   setShareKey,
