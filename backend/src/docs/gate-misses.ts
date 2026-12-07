@@ -69,7 +69,7 @@ export function missLines(rows: Miss[], days: number, show = 20): string[] {
     `zemory gates misses — last ${days} days: ${rows.length} message(s) of the person pointing out a miss`,
     `  a reply door fires on the agent text before it: ${rows.length - none.length}` +
       (per.size ? ` (${[...per].map(([k, n]) => `${k} ${n}`).join(" · ")})` : ""),
-    `  no door fires: ${none.length}${none.length ? ` — the newest ${Math.min(show, none.length)}:` : ""}`,
+    `  no door fires: ${none.length}${none.length && show ? ` — the newest ${Math.min(show, none.length)}:` : ""}`,
     ...(show > 0 ? none.slice(-show).reverse() : []).map((r) => `  ${r.at.slice(5, 16)} ${r.project} | ${flat(r.said, 110)}\n      ← ${flat(r.before.slice(-220), 150)}`),
   ];
 }
