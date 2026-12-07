@@ -59,8 +59,8 @@ import {
   type EmbedProfile,
 } from "./embed.js";
 import { Q } from "./store/queries.js";
+import { dropFound } from "./store/prune.js";
 import { activePost, applyPost, POST_CANDIDATES, type VecPost } from "./vecpost.js";
-
 type Conn = Database.Database;
 
 const CHUNK_CHARS = 6000; // window size — same value as the old hard cap
@@ -1020,8 +1020,8 @@ export function countForgetVectors(dbPath: string, messageIds: number[]): number
 }
 
 /**
- * Drop vector rows whose message no longer exists (snapshot filtering before an
- * encrypted export). Fail-open — orphans are harmless (importer re-embeds).
+ * Drop vector rows whose message no longer exists (every scan, and snapshot filtering before an encrypted export): map rows
+ * first, then their chunks, found by a read and deleted by id - no write lock while it looks (07/12, `dropFound`). Fail-open.
  */
 export function pruneOrphanVectors(dbPath: string): void {
   const db = vecConnect(dbPath);
@@ -1029,9 +1029,7 @@ export function pruneOrphanVectors(dbPath: string): void {
     if (!tableExists(db)) return;
     ensureHashTable(db);
     ensureMapTable(db);
-    db.prepare("DELETE FROM vec_map WHERE message_id NOT IN (SELECT id FROM messages)").run();
-    db.prepare("DELETE FROM vec_chunks WHERE rowid NOT IN (SELECT id FROM messages) AND rowid NOT IN (SELECT rowid FROM vec_map)").run();
-    db.prepare("DELETE FROM vec_hash WHERE rowid NOT IN (SELECT rowid FROM vec_chunks)").run();
+    for (const [find, drop] of [[Q.vecMapOrphans, Q.vecMapDropOrphan], [Q.vecChunkOrphans, Q.vecChunkDropOrphan], [Q.vecHashOrphans, Q.vecHashDropOrphan]]) dropFound(db, find, drop);
   } catch {
     /* derived data — a failed prune only leaves harmless orphans */
   } finally {

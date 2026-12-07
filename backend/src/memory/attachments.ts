@@ -2,6 +2,8 @@
 // Ingest side lives in `ingest.ts` (writeAttachments); the schema is in `db.ts` (v19).
 import { PICKED_SESSION } from "./filestore.js";
 import { currentMemoryDb, openMemory } from "./db.js";
+import { Q } from "./store/queries.js";
+import { dropFound } from "./store/prune.js";
 
 /** One attachment WITHOUT its bytes — safe to embed in a JSON payload. */
 export interface AttachmentMeta {
@@ -163,9 +165,8 @@ export function pruneOrphanAttachments(
 ): { links: number; rows: number } {
   const db = openMemory(dbPath);
   try {
-    const links = db
-      .prepare("DELETE FROM attachment_link WHERE message_id NOT IN (SELECT id FROM messages)")
-      .run().changes;
+    // found by a read, deleted by id: no write lock while it looks (07/12, `dropFound`)
+    const links = dropFound(db, Q.attachmentLinkOrphans, Q.attachmentLinkDropOrphan);
     let rows = 0;
     if (opts.dropUnlinked) {
       // 🔴 CHỪA LÀN `picked` (plan/25 §1b): tệp người dùng tự đưa vào kho theo thiết kế KHÔNG

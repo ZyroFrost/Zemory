@@ -164,6 +164,19 @@ export const Q = {
   vecCountForget:
     "SELECT (SELECT COUNT(*) FROM vec_chunks WHERE rowid IN (SELECT rowid FROM vec_map WHERE message_id IN (SELECT id FROM zemory_vec_count)))" +
     " + (SELECT COUNT(*) FROM vec_chunks WHERE rowid IN (SELECT id FROM zemory_vec_count)) AS c",
+  // the orphan prunes of every scan (`dropFound`, store/prune.ts): each pair is a READ that finds the ids and a delete of
+  // one `@id` that checks it again; `+id` builds the id list once from an index instead of seeking messages per row
+  vecMapOrphans: "SELECT rowid FROM vec_map WHERE message_id NOT IN (SELECT +id FROM messages)",
+  vecMapDropOrphan: "DELETE FROM vec_map WHERE rowid = @id AND NOT EXISTS (SELECT 1 FROM messages WHERE id = vec_map.message_id)",
+  vecChunkOrphans:
+    "SELECT rowid FROM vec_chunks WHERE rowid NOT IN (SELECT +id FROM messages) AND rowid NOT IN (SELECT rowid FROM vec_map)",
+  vecChunkDropOrphan:
+    "DELETE FROM vec_chunks WHERE rowid = @id AND NOT EXISTS (SELECT 1 FROM messages WHERE id = @id) AND NOT EXISTS (SELECT 1 FROM vec_map WHERE rowid = @id)",
+  vecHashOrphans: "SELECT DISTINCT rowid FROM vec_hash WHERE rowid NOT IN (SELECT rowid FROM vec_chunks)",
+  vecHashDropOrphan: "DELETE FROM vec_hash WHERE rowid = @id AND NOT EXISTS (SELECT 1 FROM vec_chunks WHERE rowid = @id)",
+  attachmentLinkOrphans: "SELECT DISTINCT message_id FROM attachment_link WHERE message_id NOT IN (SELECT +id FROM messages)",
+  attachmentLinkDropOrphan:
+    "DELETE FROM attachment_link WHERE message_id = @id AND NOT EXISTS (SELECT 1 FROM messages WHERE id = @id)",
   peerVecSentDdl: "CREATE TABLE IF NOT EXISTS peer_vec_sent (peer TEXT NOT NULL, message_id INTEGER NOT NULL, PRIMARY KEY (peer, message_id)) WITHOUT ROWID",
   peerVecSentClear: "DELETE FROM peer_vec_sent WHERE peer = ?",
   peerVecSentAdd: "INSERT OR IGNORE INTO peer_vec_sent (peer, message_id) VALUES (?, ?)",
