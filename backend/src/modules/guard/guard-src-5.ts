@@ -18,7 +18,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
   const EXPAND = literalExpander(bare);
   const FOLDERS = segmentFolders(bare, EXPAND);
   let CUR_BASE = process.cwd();
-  const flagWritePath = (raw, how) => {
+  const flagWritePath = (raw, how, fill) => {
     const tok0 = String(raw).replace(/^["']|["']$/g, "");
     if (!tok0 || tok0.startsWith("-")) return;
     const tok = inFolder(tok0, CUR_BASE, EXPAND);
@@ -26,6 +26,9 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     if (isFlagFile(rel)) return;
     for (const prefix of POLICY.protected_write || []) {
       if (!underProtected(rel, prefix)) continue;
+      // 08/12: what the repo fills in the harness (its ledgers, each frame's Cons.md, its own skills) is the repo's to write
+      // through a heredoc script as through Edit / Write (checkWrite): a DW session was blocked writing its 05_CHANGES.md
+      if (fill && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;
       if (consumeFlag("docs_write", bare)) return;
       deny("BLOCKED (guard layer 1): " + how + " \`" + rel + "\` which sits inside the protected path \`" + prefix +
         "\` - " + writeReason(prefix) +
@@ -211,7 +214,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
         if (!tok || tok.startsWith("-")) continue;
         outsideHit(tok, "writing (through a heredoc script) into", true);
         // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
-        flagWritePath(tok, "writing (through a heredoc script) into");
+        flagWritePath(tok, "writing (through a heredoc script) into", true);
       }
     }
   }
@@ -228,8 +231,9 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
   // Reading (Get-*, ls, cat, Test-Path, sqlcmd SELECT) passes.
   //
   // 🔴 LIMIT: a script FILE that lives on the other machine (\`ssh host "powershell -File C:\\job.ps1"\`) is invisible
-  // (a LOCAL script piped in through stdin IS read - see \`fed\` below). A local command that merely shares the line with \`ssh\` is judged as remote too
-  // - blocking wrongly beats a hole, and remote commands are rare enough for that to stay quiet.
+  // (a LOCAL script piped in through stdin IS read - see \`fed\` below). 08/12: the whole line was judged as remote, so a read
+  // was blocked for its data (747 real blocks 23/11-08/12, 473 of them reads); an ssh line is now judged on what reaches the
+  // other machine (remoteJudge, part 9), and the whole-line test stays for what that judge cannot read (its tier B).
   const REMOTE_RUNNERS = /^(ssh|plink|psexec|psexec64|paexec|winrs)(\\.exe)?$/;
   const REMOTE_PS = /\\b(Invoke-Command|icm)\\b[^\\n]*\\s-(ComputerName|cn|Session|HostName|VMName|ContainerId)\\b|\\bEnter-PSSession\\b|\\betsn\\b|\\bCopy-Item\\b[^\\n]*\\s-ToSession\\b/i;
   const remoteLine = anyCmdIs(cmd, REMOTE_RUNNERS) || REMOTE_PS.test(bare);
@@ -269,8 +273,15 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
         } catch {}
       }
     }
-    if (REMOTE_MUTATE.test(cmd) || (fed && REMOTE_MUTATE.test(fed))) {
-      denyOutside("a command that CHANGES ANOTHER MACHINE (ssh / Invoke-Command / psexec / winrs payload that creates, deletes or reconfigures - files, folders, scheduled tasks, services, registry, packages)", bare);
+    let verdict;
+    try {
+      verdict = remoteJudge(cmd, REMOTE_MUTATE, (f) => {
+        try { const p = path.resolve(process.cwd(), f); return fs.statSync(p).size <= 2 * 1024 * 1024 ? fs.readFileSync(p, "utf8") : ""; } catch { return ""; }
+      });
+    } catch { verdict = { tier: "B" }; } // the judge failing falls back to the whole-line test
+    if (verdict.tier === "A" ? verdict.why : REMOTE_MUTATE.test(cmd) || (fed && REMOTE_MUTATE.test(fed))) {
+      denyOutside("a command that CHANGES ANOTHER MACHINE (ssh / Invoke-Command / psexec / winrs payload that creates, deletes or reconfigures - files, folders, scheduled tasks, services, registry, packages)" +
+        (verdict.tier === "A" ? ": \`" + String(verdict.why).trim().slice(0, 80) + "\`" : ""), bare);
     }
   }
   // Copying ONTO another machine: \`scp a.txt host:/x\` · \`rsync -a dir user@host:dir\` (a drive letter \`C:\` is not a host).

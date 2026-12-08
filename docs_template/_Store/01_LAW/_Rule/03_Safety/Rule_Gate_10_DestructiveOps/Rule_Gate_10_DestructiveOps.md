@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 16
+version: 17
 kind: action
 code: 03_Safety
 ---
@@ -45,17 +45,22 @@ approval before doing it. Original inputs received from outside are only read, n
 - A script FILE is read before it runs (v12, 07/12): the one an interpreter names, every file `node --test` names, every script
   under a folder it names (v16, 07/12: `node --test suite/` ran them unread; `node_modules` and hidden folders are not), and the
   command after the heartbeat wrapper's `--`. A script the repo tracks in git is a known tool and is not read; with no git, every
-  script is read. A JS delete aimed only at a temp folder the script made itself (`mkdtempSync` · `tempDir(` · `tmpdir()` · a
-  `_scratch_` name), or at a path joined under one, is its own scratch and asks nothing. `xargs … rm` is a sweep only within one
-  command. A whole-line comment of the script is not read (v13, 07/12: a test was blocked for two comment lines that quote a
-  delete); a comment after code on the same line still is.
+  script is read. A syntax check runs nothing and is not read (v17, 08/12: `node --check x.mjs` and `bash -n x.sh` were blocked).
+- A JS script is read as code (v17, 08/12: 12 of the 71 test files that delete were blocked, for a delete aimed at their own
+  temp folder through a helper or an object member, or for a string that only names a delete). Each delete call must aim at a
+  temp folder the script made itself (`mkdtempSync` · `tempDir(` · `tmpdir()` · a `_scratch_` name), followed through any
+  number of joins, local helpers and the arguments they are called with, object members and destructuring; a target holding
+  `..` anywhere never counts (v16 read a target only to its first comma, so `rmSync(join(d, "..", ".."))` passed). Its strings
+  and comments are read only when the file can run a string (`execSync` · `exec` · `eval` · a spawn through a shell), and a
+  spawned delete program (`rm` · `git` · `find`) is read as its command line. Any other script is read as text: `xargs … rm` is
+  a sweep only within one command; a whole-line comment is not read (v13, 07/12: a test was blocked for two comment lines that
+  quote a delete); a comment after code on the same line still is.
 - A command after a shell keyword (`do` · `then` · `else` · `if` · `while` · `!`) or inside `( … )` · `{ … }` · `$( … )` is read
   like any other (v14, 07/12: `for d in data; do rm -rf "$d"; done` passed, its command word was `do`; v15: so did a
   PowerShell `if (Test-Path data) { Remove-Item data -Recurse }`). A script named at run time is made
   the way the shell would before it is read: a variable set in the command, a `for … in` list, an environment variable, a
   glob in the file name (`node --test test/kit*.test.mjs`); a name that still cannot be made (`$(…)`, a variable set nowhere)
-  asks. A delete under its own temp folder is followed through any number of joins (`root = join(base, …)`); a value holding
-  `..` never counts.
+  asks.
 - Original inputs: the marker key `protected` (globs, for example `data/*/01_raw`).
 - A Basic set (no guard): the host's own permissions from `gate.json › native` ask before `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; a delete hidden in a script is not seen there, the text decides.

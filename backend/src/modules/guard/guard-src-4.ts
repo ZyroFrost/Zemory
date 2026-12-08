@@ -104,23 +104,10 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a .NET call deleting \`" + netTargets[0] + "\`, ask the user first." + flagTip("delete"));
   }
   // 07/12, three ways past this read: a script after the heartbeat wrapper's \`--\` was never read (the wrapper was the script);
-  // \`node --test a b\` ran b unread; outside git the \`ls-files\` call threw and no script was read at all. A JS delete aimed only
-  // at a temp folder the script made itself, or a path joined under one, is its own scratch (Rule_Gate_10 Do 3). Later 07/12:
-  // kit-sync was blocked for \`skill = join(root, x)\` with \`root = join(base, y)\` and \`base = tempDir()\` - one join deep was
-  // all it followed. Now any number deep, and a \`..\` in the value never counts: 50 of the 59 test files that delete pass, 42 before.
-  const ownTempOnly = (body) => {
-    const calls = [...body.matchAll(/\\b(?:unlinkSync|rmSync|unlink)\\s*\\(\\s*([^,)]+)/g)].map((m) => m[1].trim());
-    const decls = [...body.matchAll(/\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*([^;\\n]*)/g)].map((m) => [m[1], m[2]]);
-    const temp = new Set();
-    const tempValue = (v) => !/\\.\\./.test(v) && (/\\bmkdtempSync\\s*\\(|\\btempDir\\s*\\(|\\btmpdir\\s*\\(\\s*\\)|_scratch_/.test(v) ||
-      temp.has((/^(?:path\\.)?join\\(\\s*([A-Za-z_$][\\w$]*)\\s*,/.exec(v) || [])[1]));
-    for (let grew = true; grew; ) {
-      grew = false;
-      for (const [n, v] of decls) if (!temp.has(n) && tempValue(v)) { temp.add(n); grew = true; }
-    }
-    const own = (a) => temp.has(a) || temp.has((/^(?:path\\.)?join\\(\\s*([A-Za-z_$][\\w$]*)\\s*$/.exec(a) || [])[1]);
-    return calls.length > 0 && calls.every(own);
-  };
+  // \`node --test a b\` ran b unread; outside git the \`ls-files\` call threw and no script was read at all. A JS script is read as
+  // code (jsScriptDeletes, parts 10-11, v17 08/12): a delete aimed at a temp folder it made itself is its own scratch
+  // (Rule_Gate_10 Do 3), followed through helpers, members and any number of joins; its strings count only where the file can
+  // run a string. The 71 test files that delete all pass with no flag (59 before; 2 rewritten to name their own temp).
   const expandLit = literalExpander(bare);
   const segFolder = segmentFolders(bare, expandLit);
   const scriptSegs = [];
@@ -141,6 +128,10 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     // \`node --test\` runs every file it names; otherwise the first word that is no option is the script, the rest its arguments
     const first = words.findIndex((t) => t && !t.startsWith("-"));
     const runsAll = words.slice(0, first < 0 ? words.length : first).includes("--test");
+    // a syntax check runs nothing (08/12: \`node --check x.mjs\` and \`bash -n x.sh\` were read and blocked as runs)
+    const interp = (all.find((t) => SEG_INTERP.test(t.replace(/\\\\/g, "/").split("/").pop() || "")) || "").replace(/\\\\/g, "/").split("/").pop().toLowerCase();
+    const lead = words.slice(0, first < 0 ? words.length : first);
+    if ((/^(node|nodejs|deno|bun)$/.test(interp) && lead.some((t) => t === "--check" || t === "-c")) || (/^(bash|sh|zsh|dash|ksh)$/.test(interp) && lead.some((t) => /^-[a-z]*n[a-z]*$/.test(t)))) continue;
     // \`node --test <folder>\` names no script file and carries no code: it is read below, not taken for inline code
     if (interpCarriesCode(clean) && (inline || (!runsAll && !words.some((t) => DYN.test(t))))) continue;
     const dir = segFolder.get(home) || process.cwd();
@@ -184,15 +175,21 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
         } catch { tracked = false; } // no git here: no script is a known tool of the repo, so it is read
         if (!tracked && fs.statSync(file).size < 262144) body = fs.readFileSync(file, "utf8");
       } catch { body = ""; }
-      // a whole-line comment is not code (07/12: a test was blocked for two comments that quote \`rmSync(dist)\`)
-      if (body) body = /\\.(m?js|cjs|ts)$/i.test(scriptTok) ? body.replace(/^\\s*\\/\\*[\\s\\S]*?\\*\\//gm, "").replace(/^\\s*\\/\\/.*$/gm, "")
-        : /\\.(py|sh|ps1)$/i.test(scriptTok) ? body.replace(/^\\s*#.*$/gm, "") : body;
-      if (body && ownTempOnly(body)) body = body.replace(/\\b(?:unlinkSync|rmSync|unlink)\\s*\\([^)]*\\)/g, "");
-      if (body && (MASS_DEL.test(body) || RECURSIVE_DEL.test(body) || new RegExp(NET_DEL.source, "i").test(body) || NET_DEL_M.test(body) || /\\b(unlinkSync|rmSync|unlink)\\s*\\(|\\bos\\.(remove|unlink)\\s*\\(/.test(body) ||
+      // a JS script is read as code (parts 10-11); another script as text, a whole-line comment left out (07/12: a test was
+      // blocked for two comments that quote \`rmSync(dist)\`). The JS reader failing falls back to the text.
+      const DELS = { MASS_DEL, RECURSIVE_DEL, NET_DEL: new RegExp(NET_DEL.source, "i"), NET_DEL_M };
+      let found;
+      if (body && /\\.(m?js|cjs|ts)$/i.test(scriptTok)) { try { found = jsScriptDeletes(body, DELS); } catch { found = undefined; } }
+      if (body && found === undefined) {
+        const text = /\\.(m?js|cjs|ts)$/i.test(scriptTok) ? body.replace(/^\\s*\\/\\*[\\s\\S]*?\\*\\//gm, "").replace(/^\\s*\\/\\/.*$/gm, "")
+          : /\\.(py|sh|ps1)$/i.test(scriptTok) ? body.replace(/^\\s*#.*$/gm, "") : body;
+        const m = MASS_DEL.exec(text) || RECURSIVE_DEL.exec(text) || DELS.NET_DEL.exec(text) || NET_DEL_M.exec(text) || /\\b(unlinkSync|rmSync|unlink)\\s*\\(|\\bos\\.(remove|unlink)\\s*\\(/.exec(text) ||
           // a shell line that starts with a delete (\`del\` in Python is a statement, so only shell scripts are read this way)
-          (/\\.(sh|ps1|bat|cmd)$/i.test(scriptTok) && /^\\s*(rm|del|Remove-Item|ri|erase|rmdir|rd|unlink)\\s/im.test(body))) &&
-          !consumeFlag("delete", bare)) {
-        deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script \`" + scriptTok + "\` deletes files (read before it runs), ask the user first." + flagTip("delete"));
+          (/\\.(sh|ps1|bat|cmd)$/i.test(scriptTok) ? /^\\s*(rm|del|Remove-Item|ri|erase|rmdir|rd|unlink)\\s/im.exec(text) : null);
+        found = m ? m[0].trim() : null;
+      }
+      if (found && !consumeFlag("delete", bare)) {
+        deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - the script \`" + scriptTok + "\` deletes files (read before it runs: \`" + found + "\`), ask the user first." + flagTip("delete"));
       }
     }
   }
