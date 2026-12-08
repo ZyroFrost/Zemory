@@ -206,8 +206,8 @@ lang: vi
   chuông · tài khoản. Không có ngày giờ. Điện thoại bỏ đường dẫn khỏi hàng 1. [crumbs] Lớp hệ, lớp app và trang đang xem luôn đọc
   đủ; chỉ các lớp ở giữa co lại thành "…" và hiện đủ tên khi rê chuột. [crumbs-whole]
 - **Đường dẫn là hệ / app / [nhóm] / trang:** app nhỏ là `<hệ> / <app> / <trang>`; bản thân system-manager cũng là một app, là
-  hub (`<hệ> / Hub / Quản trị / Người dùng`). Nấc thứ hai là app được ghi dưới tên hệ trong menu. Mọi lớp trước trang hiện tại
-  đều là liên kết về trang đầu của lớp đó (trang đầu của hệ và của hub là trang chọn app, của một nhóm là trang đầu của nhóm) -
+  app trung tâm (`<hệ> / <app trung tâm> / Quản trị / Người dùng`). Nấc thứ hai là app được ghi dưới tên hệ trong menu. Mọi lớp trước trang hiện tại
+  đều là liên kết về trang đầu của lớp đó (trang đầu của hệ và của app trung tâm là trang chọn app, của một nhóm là trang đầu của nhóm) -
   kể cả khi trang đầu đó chính là trang đang mở; chỉ trang hiện tại là chữ thường (`aria-current="page"`); không title nào lặp
   lại nấc cuối. [crumbs]
 - **Lời chào nằm ở hàng 1, ngay trước các nút** (v94, người dùng 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn, chức vụ để lại
@@ -226,7 +226,7 @@ lang: vi
   lớn a là ánh trắng, mảng lớn b là đen (xám than ở giao diện sáng), màu thương hiệu (`--g-brand`) chỉ ở mảng nhỏ c giữa màn
   hình, nhỏ và nhạt hơn hai mảng kia; ô mẫu của tông này trong Cài đặt cũng đúng ba màu đó. [wall-brand]
 - **Dưới tên hệ,** dòng nhỏ chỉ ghi app đang mở (`data-app-name` của menu): tên app dashboard trong app dashboard, tên riêng của
-  hub trong hub. Dòng này giữ nguyên khi đi giữa các trang của app đó; đường dẫn ghi trang hiện tại. [brand-area]
+  app trung tâm trong app trung tâm. Dòng này giữ nguyên khi đi giữa các trang của app đó; đường dẫn ghi trang hiện tại. [brand-area]
 - **Nhãn nhóm của menu cách vạch ngăn ngắn** ít nhất 8 px khi menu mở. [menu-header-gap]
 - **Một nhóm của menu là một lớp của đường dẫn, không bao giờ là tiêu đề trong trang:** phòng ban hay khu vực mà menu gom trang vào là
   một lớp của đường dẫn (`<family> / <app> / <group> / ... / <page>` - nhiều lớp nhóm khi menu lồng nhiều tầng), trang riêng của nhóm

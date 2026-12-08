@@ -1126,7 +1126,7 @@ export const RULES = [
   },
   {
     id: 'crumbs',
-    rule: 'the top bar is one glass head of two rows: row 1 = the crumbs taking its room from the start, then the search (from a desktop up the middle third of the bar, row1-thirds; below 1200 px right beside the actions) and the actions at its end, no day and time; the greeting lives in the account menu; row 2 = the page bar (its filters and tools); the crumbs are family / app / [group] / page (a small app: <family> / its name / its page; the hub: <family> / Hub / ...), every layer before the current page a link to that layer home, only the current page plain text',
+    rule: 'the top bar is one glass head of two rows: row 1 = the crumbs taking its room from the start, then the search (from a desktop up the middle third of the bar, row1-thirds; below 1200 px right beside the actions) and the actions at its end, no day and time; the greeting lives in the account menu; row 2 = the page bar (its filters and tools); the crumbs are family / app / [group] / page (a small app: <family> / its name / its page; the home app: <family> / <home app> / ...), every layer before the current page a link to that layer home, only the current page plain text',
     check: `(() => {
       const head = document.querySelector('#layout-navbar');
       if (!head) return 'no top bar';
@@ -1153,7 +1153,7 @@ export const RULES = [
         if (!row2.querySelector('#insight-range, #insight-days')) return 'the overview page bar has no period filter';
       }
       if (!crumbs) return true;
-      // family / app / [group] / page: a small app is <family> / its name / its page, the hub <family> / Hub / ...
+      // family / app / [group] / page: a small app is <family> / its name / its page, the home app <family> / <home app> / ...
       const items = [...crumbs.querySelectorAll('.breadcrumb-item')].filter(i => !i.hidden);
       if (items.length < 3) return 'fewer than three crumbs - family / app / page: the app layer is missing';
       const area = document.querySelector('#brand-area');
