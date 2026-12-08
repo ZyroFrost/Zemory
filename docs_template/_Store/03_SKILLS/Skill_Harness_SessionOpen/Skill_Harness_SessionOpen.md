@@ -37,7 +37,7 @@ step before the task, in this order, without asking.
   `sessionId` is this session's (the hook's note carries the whole command). The script refuses a pid that is not this
   session's `claude.exe`, attaches to that console and writes the keys into its input buffer - never the foreground window.
   It is started from the PowerShell tool, never from Git Bash: Git Bash turns the argument `/rename …` into a path
-  (`C:/…/Git/rename …`) and the line lands as a plain message (Dept_BIZ 08/12); from Bash only with `MSYS_NO_PATHCONV=1`.
+  (`C:/…/Git/rename …`) and the line lands as a plain message (08/12); from Bash only with `MSYS_NO_PATHCONV=1`.
   The delay lets the reply end first, so the line lands in an empty box at the idle prompt: keys typed while text sits in the
   box join it (the person had typed the command already and the name became `<title>/rename <title>`; typed again into the
   empty box, `ListAgents`, `~/.claude/sessions/<pid>.json` and `zemory peers` all named the title). The reply ends with one

@@ -30,7 +30,7 @@ việc, đúng thứ tự, không hỏi.
   `sessionId` của phiên này (ghi chú của hook có sẵn cả lệnh). Script từ chối pid không phải `claude.exe` của phiên này, gắn vào
   console của nó và ghi phím vào bộ đệm nhập - không bao giờ vào cửa sổ đang ở trước.
   Chạy lệnh này bằng tool PowerShell, không chạy từ Git Bash: Git Bash đổi tham số `/rename …` thành một đường dẫn
-  (`C:/…/Git/rename …`), dòng gõ vào thành một tin nhắn thường (Dept_BIZ 08/12); từ Bash thì phải đặt `MSYS_NO_PATHCONV=1`.
+  (`C:/…/Git/rename …`), dòng gõ vào thành một tin nhắn thường (08/12); từ Bash thì phải đặt `MSYS_NO_PATHCONV=1`.
   Chờ để câu trả lời kết thúc trước, phím rơi vào ô trống lúc phiên rảnh: gõ lúc ô đang có chữ thì phím nối vào chữ đó (người dùng đã gõ sẵn lệnh, tên thành
   `<tiêu đề>/rename <tiêu đề>`; gõ lại vào ô trống thì `ListAgents`, `~/.claude/sessions/<pid>.json` và `zemory peers` đều ra
   đúng tiêu đề). Câu trả lời kết thúc bằng một dòng báo phiên tự đổi tên sau khoảng 20 giây để người dùng đừng gõ vào lúc đó;
