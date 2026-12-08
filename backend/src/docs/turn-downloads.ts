@@ -25,27 +25,49 @@ const COPY = /(?:^|[\s;&|(])(?:cp|copy|copy-item|cpi|xcopy)(?=\s)|shutil\.copy|c
 // where a path starts: a drive, a git-bash drive, or the home folder as a shell names it - at the start of a word
 const PATH_AT = /(?<![^\s"'=(])(?:[A-Za-z]:|\/[a-zA-Z](?=\/)|~|\$HOME|\$\{HOME\}|\$env:USERPROFILE|%USERPROFILE%)[\\/]/gi;
 
-/** Every file under a Downloads folder that a command names: a quoted path may hold spaces, a bare one ends at a space. */
-export function downloadsPaths(command: string, home = homedir()): string[] {
+/** Every absolute path a command names, slashes forward: a quoted path may hold spaces, a bare one ends at a space. */
+export function commandPaths(command: string, home = homedir()): string[] {
   const out: string[] = [];
   for (const m of command.matchAll(PATH_AT)) {
     const at = m.index ?? 0, q = command[at - 1], rest = command.slice(at);
     const end = q === '"' || q === "'" ? rest.indexOf(q) : rest.search(/[\s;|&<>()`"',]/);
-    const p = (end < 0 ? rest : rest.slice(0, end)).replace(/\\/g, "/").replace(/\/+$/, "")
+    out.push((end < 0 ? rest : rest.slice(0, end)).replace(/\\/g, "/").replace(/\/+$/, "")
       .replace(/^\/([a-zA-Z])\//, "$1:/")
-      .replace(/^(~|\$HOME|\$\{HOME\}|\$env:USERPROFILE|%USERPROFILE%)\//i, home.replace(/\\/g, "/") + "/");
-    if (/\/downloads\/[^/]/i.test(p) && !/[*?]/.test(p)) out.push(p);
+      .replace(/^(~|\$HOME|\$\{HOME\}|\$env:USERPROFILE|%USERPROFILE%)\//i, home.replace(/\\/g, "/") + "/"));
   }
   return out;
 }
 
+const IN_DOWNLOADS = /\/downloads\/[^/]/i;
+/** Every file under a Downloads folder that a command names. */
+export function downloadsPaths(command: string, home = homedir()): string[] {
+  return commandPaths(command, home).filter((p) => IN_DOWNLOADS.test(p) && !/[*?]/.test(p));
+}
+
+// a copy into a temp or scratch folder is a working copy (to read it), not a file given a home
+const WORK_COPY = /\/(temp|tmp|scratch(pad)?)(\/|$)|\/_scratch_/i;
+/** The command copies a Downloads file to a home: it names a path outside Downloads that is no temp or scratch folder. */
+export function copiesHome(command: string, home = homedir()): boolean {
+  const paths = commandPaths(command, home);
+  return paths.some((p) => IN_DOWNLOADS.test(p)) && paths.some((p) => !IN_DOWNLOADS.test(p) && !WORK_COPY.test(p));
+}
+
+/**
+ * A copy left in Downloads at the end of a turn. Asked to move ⇒ every copy counts. Not asked in those words ⇒ a copy to a
+ * home still counts (08/12, Zemory: "vẫn để ở profile" named no move and no Downloads, the file was copied to the profile
+ * folder and left in Downloads, the person: "luật là dời ko có chép").
+ */
 export function downloadsLeft(calls: { name: string; input: Record<string, unknown> }[], typed: string, home = homedir()): string | null {
-  if (!asksDownloadsMove(typed)) return null;
-  const copied = calls.filter((c) => /^(Bash|PowerShell)$/.test(c.name)).map((c) => String(c.input.command ?? "")).filter((cmd) => COPY.test(cmd));
+  const asked = asksDownloadsMove(typed);
+  const plain = strip(typed.normalize("NFC"));
+  if (!asked && INTO.test(plain) && !FROM.test(plain)) return null; // asked to move files INTO Downloads
+  const copied = calls.filter((c) => /^(Bash|PowerShell)$/.test(c.name)).map((c) => String(c.input.command ?? ""))
+    .filter((cmd) => COPY.test(cmd) && (asked || copiesHome(cmd, home)));
   const left = [...new Set(copied.flatMap((cmd) => downloadsPaths(cmd, home)))].filter((p) => existsSync(p));
   if (!left.length) return null;
   const names = left.slice(0, 5).map((p) => p.slice(p.toLowerCase().lastIndexOf("/downloads/") + 1)).join(" · ");
-  return `downloads-triage: the person asked to move files out of Downloads; this turn copied them and the Downloads copy is still there - ${names}` +
+  const what = asked ? "the person asked to move files out of Downloads; this turn copied them" : "this turn copied files from Downloads to their home";
+  return `downloads-triage: ${what} and the Downloads copy is still there - ${names}` +
     `${left.length > 5 ? ` and ${left.length - 5} more` : ""}. A move is copy, hash equal, delete the source (skill downloads-triage, rule 1 ` +
     "and step 4): prove each copy by hash, then delete its Downloads copy (.allow-outside / .allow-delete, one per action); a file " +
     "kept there on purpose is named in the reply with why. A copy left behind is not a move.";
