@@ -136,9 +136,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 98 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.md` | 40 |
 | 99 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.vi.md` | 29 |
 | 100 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/gate.json` | 1 |
-| 101 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.md` | 71 |
-| 102 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.vi.md` | 55 |
-| 103 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/gate.json` | 288 |
+| 101 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.md` | 79 |
+| 102 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.vi.md` | 64 |
+| 103 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/gate.json` | 328 |
 | 104 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/Rule_Gate_63_SkillTrigger.md` | 48 |
 | 105 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/Rule_Gate_63_SkillTrigger.vi.md` | 39 |
 | 106 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_63_SkillTrigger/gate.json` | 25 |

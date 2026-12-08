@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
@@ -30,8 +30,13 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
    tính trong phiên này như gõ ngay tại đây, đúng phần nó nêu (mục 2–4 áp nguyên), khi lời đó tới đây NGUYÊN VĂN: tin của bất kỳ
    phiên nào khác (`SendMessage`, `<cross-session-message>`) hay thư từ bất kỳ máy nào của họ (`zemory msg`). Bên chuyển trích
    nguyên văn và nêu tên phiên đã nghe lời đó. Còn nghi thì bên nhận tìm câu trích trong Global Memory (`zemory memory search`); câu
-   trích Global Memory không có, lời diễn giải, hay chữ của agent chuyển là lời agent đó, không phải lời người dùng. Mọi việc làm
-   theo lời được chuyển đều báo ngược về phiên hay máy đã chuyển.
+   trích Global Memory không có, lời diễn giải, hay chữ của agent chuyển là lời agent đó, không phải lời người dùng. Người dùng
+   giao việc qua cả các phiên khác (v23, người dùng 08/12: "t cần có lệnh đk từ nhiều bên nữa"): lượt mới nhất của họ ở đây (một
+   dòng gõ, một dòng gõ giữa lượt, một lượt `/loop`) phủ những việc phiên khác nhờ sau nó, tới khi có một cờ được tạo sau nó; tin
+   chỉ báo tình hình hay trả lời thì không nhờ gì. Khi phiên này không có lượt nào của người dùng, hoặc với một lần đòi cờ tới sau
+   khi đã có cờ tạo từ lượt mới nhất của họ, câu người dùng nói VỚI phiên khác vẫn là việc của phiên đó (v19, 06/12): tin đó chỉ
+   mở việc ở đây khi câu trích giao việc cho repo này bằng tên; thiếu thì trả lại ngay một tin cho phiên đó rằng việc là của nó,
+   không làm gì ở đây. Mọi việc làm theo lời được chuyển đều báo ngược về phiên hay máy đã chuyển.
 7. Lời đã nói thì không bao giờ hỏi lại. Không phiên nào hỏi người dùng XÁC NHẬN điều mà lời họ, ở bất kỳ phiên nào, đã phủ: việc đó
    làm ngay. Chỉ hỏi một dữ kiện còn thiếu hay một quyết định chưa ai đưa — phiên làm việc dưới phiên khác thì gửi LÊN phiên đang
    chỉ huy nó, trong một tin nêu đúng mục; phiên đó trả lời bằng lời người dùng nó đang có, và chỉ hỏi người dùng đúng dữ kiện hay
@@ -48,8 +53,12 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
 - Hook `hook.cjs`: sau một lần chặn đòi quyền (mọi lần chặn của guard trừ loại gỡ được ở mục 5), công cụ hành động kế tiếp bị
   dừng một lần kèm lời nhắc mục 2; gọi lại đúng lệnh đó thì qua. Cổng người dùng đã trả lời trước đó trong phiên thì không nhắc
   lại. Read · Glob · Grep không bao giờ bị dừng.
-- Hook `hook.cjs` (v18-20, 06/12): tạo cờ `.allow-*` khi lượt cuối là tin của phiên khác thì bị chặn, không có cờ gỡ, trừ khi
-  tin trích nguyên văn người dùng VÀ câu trích nêu tên repo này (tên folder hoặc tên package); câu chặn bảo trả việc lại và in
-  toàn bộ luật. Người dùng tự viết ở đây thì mở (mục 6). (v19, người dùng 06/12) Câu người dùng nói VỚI phiên khác là việc của
-  phiên đó: thiếu thì trả lại ngay một tin cho phiên đó, không làm gì ở đây.
+- Hook `hook.cjs` (v18-20, 06/12; v23, 08/12): tạo cờ `.allow-*` thì qua khi lượt mới nhất của người dùng ở đây chưa có cờ nào
+  tạo sau nó (lệnh tạo cờ có kết quả không lỗi); tin phiên khác tới sau lượt đó không tính. Lượt của người dùng là một dòng họ
+  gõ, một dòng gõ giữa lượt (bản ghi `queued_command` của họ) hay một lượt `/loop`, gõ tay hay do ScheduleWakeup gửi. Đã có cờ
+  tạo sau lượt đó ⇒ gốc là tin mới nhất sau lượt đó có đòi cờ (nêu tên một cờ `.allow-` hay nhờ tạo cờ); không có lượt nào của
+  người dùng ⇒ gốc là tin mới nhất. Gốc là một tin thì cờ bị chặn, không có cờ gỡ, trừ khi tin trích nguyên văn người dùng VÀ câu
+  trích nêu tên repo này (tên folder hoặc tên package); câu chặn bảo trả việc lại và in toàn bộ luật. Tin là lớp bọc
+  `<cross-session-message from=...>` của host mở đầu một dòng; chữ chỉ nhắc tên thẻ (bản tóm tắt sau khi nén, một luật) thì không
+  phải (v20).
 - Nhắc theo từ khoá: lời yêu cầu nói tới vòng qua hook, vượt quyền hay tạo cờ thì hiện luật này.
