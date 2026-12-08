@@ -3,7 +3,7 @@ id: Host_IDE
 name: host-ide
 version: 13
 kind: host
-from: _Store/02_STRUCTURE/_Host/IDE @v13 #b156940f7296
+from: _Store/02_STRUCTURE/_Host/IDE @v13 #2b3631b7d531
 ---
 # IDE The IDE host — the agent inside a code editor
 

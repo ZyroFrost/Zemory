@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -47,7 +47,7 @@ lang: vi
 
 ## Phiên và nhắn liên phiên
 
-- Tiêu đề phiên theo khuôn `<Repo>_<Brand>_<d-m-yyyy>` (`<Repo>` = tên folder repo, đúng hoa thường; `<Brand>` = hãng/nền của agent — `Claude`, `Codex`, `Gemini` — không bao giờ là tên model như `Opus`; ngày không đệm số 0); có chủ đề ⇒ chèn trước ngày; phiên thứ hai trong ngày ⇒ thêm `_<số>` sau ngày. Phiên được đặt tiêu đề ngay ở tin nhắn đầu, bởi hook prompt (`zemory hook prompt`, skill `Skill_Harness_SessionOpen`): hook đưa host tiêu đề (`sessionTitle` của `UserPromptSubmit`), host đổi tiêu đề và tên nhắn tin cùng lúc, như `/rename`. Tiêu đề dựng từ repo và ngày phiên mở đầu tiên; tiêu đề `/clear` mang sang bị thay; tiêu đề đã đúng khuôn, đúng ngày và không phiên nào khác mang thì được giữ. Người dùng vẫn đổi tay được; hook không bao giờ đổi ngược lại. `zemory peers --all --check` chấm mọi phiên; `--fix` không kèm `--session` in kế hoạch cho mọi phiên, `--apply` chỉ chạy khi được yêu cầu.
+- Tiêu đề phiên theo khuôn `<Repo>_<Brand>_<d-m-yyyy>` (`<Repo>` = tên folder repo, đúng hoa thường; `<Brand>` = hãng/nền của agent — `Claude`, `Codex`, `Gemini` — không bao giờ là tên model như `Opus`; ngày không đệm số 0); không có chữ chủ đề: giữa brand và ngày không có gì khác, tiêu đề mang chữ chủ đề là lệch khuôn và được đặt lại; phiên thứ hai trong ngày ⇒ thêm `_<số>` sau ngày. Chỉ phiên web chat lưu trong Global Memory (`zemory memory retitle`) giữ chữ chủ đề trước ngày. Phiên được đặt tiêu đề ngay ở tin nhắn đầu, bởi hook prompt (`zemory hook prompt`, skill `Skill_Harness_SessionOpen`): hook đưa host tiêu đề (`sessionTitle` của `UserPromptSubmit`), host đổi tiêu đề và tên nhắn tin cùng lúc, như `/rename`. Tiêu đề dựng từ repo và ngày phiên mở đầu tiên; tiêu đề `/clear` mang sang bị thay; tiêu đề đã đúng khuôn, đúng ngày và không phiên nào khác mang thì được giữ. Người dùng vẫn đổi tay được; hook không bao giờ đổi ngược lại. `zemory peers --all --check` chấm mọi phiên; `--fix` không kèm `--session` in kế hoạch cho mọi phiên, `--apply` chỉ chạy khi được yêu cầu.
 - Nhắn agent ở phiên hoặc repo khác: chỉ nhắn phiên đang chạy có tiêu đề chuẩn; repo nhiều phiên ⇒ phiên có ngày mới nhất. Tiêu đề không phải địa chỉ gửi: trước mỗi lần gửi chạy `zemory peers` rồi gửi tới địa chỉ có ★; không có ★ ⇒ không gửi, báo phiên đích cần đặt tiêu đề. Trả lời tin đến ⇒ dùng đúng địa chỉ `from` của tin.
 - Phép kiểm: hook toàn máy `zemory hook send-guard` chặn gửi tới phiên không có ★.
 - Một phiên có hai tên: tên nhắn tin (thứ `SendMessage` gửi tới) và tiêu đề trong danh sách phiên (dòng `custom-title` cuối cùng
