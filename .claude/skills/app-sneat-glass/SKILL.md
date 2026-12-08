@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 121
+version: 122
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v121 #17cebc58eb4d
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v122 #6e953ff1177a
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -235,8 +235,8 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v121 #17cebc58eb4d
   the app and the page on screen always read whole; only the layers between them shrink to "…" and show their whole name on
   hover. [crumbs-whole]
 - **The crumbs are family / app / [group] / page:** a small app is `<family> / <app> / <page>`; the system-manager is
-  itself an app, the hub (`<family> / Hub / Administration / Users`). The second crumb is the app named under the family name
-  in the menu. Every layer before the current page is a link to that layer's home (the family's and the hub's home is the
+  itself an app, the home app (`<family> / <home app> / Administration / Users`). The second crumb is the app named under the family name
+  in the menu. Every layer before the current page is a link to that layer's home (the family's and the home app's home is the
   launcher, a group's its first page) - even when that home is the page on screen; only the current page is plain text
   (`aria-current="page"`); no title repeats the last crumb. [crumbs]
 - **The greeting stands in row 1, right before the actions** (v94, the requester 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn,
@@ -256,7 +256,7 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v121 #17cebc58eb4d
   large blob a a white light, the large blob b black (charcoal on the light theme), the brand colour (`--g-brand`) only in the
   small middle blob c, smaller and fainter than the others; the tone's swatch in Settings shows the same three. [wall-brand]
 - **Under the family name,** the small line names only the app currently open (`data-app-name` of the menu): the dashboard
-  app's name in the dashboard app, the hub's own name in the hub. It stays fixed while moving between that app's pages; the
+  app's name in the dashboard app, the home app's own name in the home app. It stays fixed while moving between that app's pages; the
   crumbs name the current page. [brand-area]
 - **A menu group label clears its short divider line** by at least 8 px while the menu is open. [menu-header-gap]
 - **A group of the menu is a layer of the crumbs, never a heading in the page:** a department or an area the menu groups pages
