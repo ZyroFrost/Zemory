@@ -288,7 +288,7 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
   // write_bytes were missed by \`\\bwrite\\b\` (the next character is a word character)
   // 07/12: the bare words write · dump · save count only as a call (\`f.write(\` · \`json.dump(\` · \`.Save(\`): an env var DUMP=1, a
   // string "Write" a reader script matches tool names with, or a comment saying "write" blocked read-only commands as writes
-  const WRITE_VERB = /\\bopen\\s*\\((?:[^()\\n]|\\([^()\\n]*\\))*,\\s*(?:mode\\s*=\\s*)?[rbuU]?["'][rbt]*[wax+][rbt+]*["']|\\b(write|dump|save)\\s*\\(|\\b(write_text|write_bytes|writeFile|appendFile|writeFileSync|appendFileSync|Set-Content|Add-Content|Out-File)\\b/i;
+  const WRITE_VERB = /\\bopen\\s*\\((?:[^()\\n]|\\([^()\\n]*\\))*,\\s*(?:mode\\s*=\\s*)?[rbuU]?["'][rbt]*[wax+][rbt+]*["']|\\b(write|dump|save)\\s*\\(|\\b(write_text|write_bytes|writeFile|appendFile|writeFileSync|appendFileSync|Set-Content|Add-Content|Out-File)\\b|\\bshutil\\.(?:copy|copy2|copyfile|copytree|move)\\s*\\(|\\bos\\.(?:rename|replace)\\s*\\(/i;
   // Every "write" counts, stream writes too: a child's stdin can feed a program that writes a file, and exempting stream
   // writes disarmed the scan whenever the real change used a verb WRITE_VERB lacks (review 23/11). The false block of a
   // read-only probe (p.stdin.write + p.stdout.on("data")) is cured where it came from: dropTextOps drops a stream event name.

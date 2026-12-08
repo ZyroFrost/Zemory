@@ -101,6 +101,8 @@ function writeTargets(s) {
     const args = argsAt(m.index + m[0].length - 1);
     if (/,\\s*(?:mode\\s*=\\s*)?["'][rbt]*[wax+]/.test(args)) out.push(first(args));
   }
+  // 08/12: a python copy or move writes where its arguments say (shutil.copy(f, "D:/x/" + f) was never judged)
+  for (let m, re = /\\b(?:shutil\\.(?:copy|copy2|copyfile|copytree|move)|os\\.(?:rename|replace))\\s*\\(/g; (m = re.exec(text)); ) out.push(argsAt(m.index + m[0].length - 1));
   if (!out.length) return null;
   const seen = new Set(), assigned = new Set();
   for (let hop = 0; hop < 3; hop++) {

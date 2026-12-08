@@ -15,10 +15,13 @@ export const GUARD_SRC_7 = `  // RULE HOOKS (policy.rule_hooks, plan/27 §3): ea
     verdict(r, h.file);
   }
   // FOLDER HARNESS (plan/28 §0d): every rule folder that carries hooks, same contract as above. A rule that took in another
-  // rule (plan/28 §0q) carries one hook*.cjs per check (hook.cjs · hook_names.cjs …); each is called.
+  // rule (plan/28 §0q) carries one hook*.cjs per check (hook.cjs · hook_names.cjs …); each one its gate.json › hook names is
+  // called (08/12: Rule_Gate_102's flow test hook_test.cjs, beside its hook, ran on every call and left files in the temp folder).
   for (const d of POLICY.rule_dirs || []) {
-    let files = [];
+    let files = [], listed;
     try { files = fs.readdirSync(path.join(ROOT, d)).filter((f) => /^hook[\\w-]*\\.cjs$/.test(f)).sort(); } catch { files = []; }
+    try { listed = [JSON.parse(fs.readFileSync(path.join(ROOT, d, "gate.json"), "utf8")).hook].flat().filter(Boolean); } catch { listed = null; }
+    if (listed && listed.length) files = files.filter((f) => listed.includes(f));
     for (const f of files) {
       let r = null;
       try { r = require(path.join(ROOT, d, f)).check(payload, ROOT, POLICY); } catch { r = null; }

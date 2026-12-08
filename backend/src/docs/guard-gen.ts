@@ -39,7 +39,7 @@ import { GUARD_SRC_3 } from "../modules/guard/guard-src-3.js";
 import { GUARD_SRC_4 } from "../modules/guard/guard-src-4.js";
 import { GUARD_SRC_5 } from "../modules/guard/guard-src-5.js";
 import { GUARD_SRC_6 } from "../modules/guard/guard-src-6.js";
-import { GUARD_SRC_7 } from "../modules/guard/guard-src-7.js"; import { GUARD_SRC_8 } from "../modules/guard/guard-src-8.js"; import { GUARD_SRC_9 } from "../modules/guard/guard-src-9.js"; import { GUARD_SRC_10 } from "../modules/guard/guard-src-10.js"; import { GUARD_SRC_11 } from "../modules/guard/guard-src-11.js";
+import { GUARD_SRC_7 } from "../modules/guard/guard-src-7.js"; import { GUARD_SRC_8 } from "../modules/guard/guard-src-8.js"; import { GUARD_SRC_9 } from "../modules/guard/guard-src-9.js"; import { GUARD_SRC_10 } from "../modules/guard/guard-src-10.js"; import { GUARD_SRC_11 } from "../modules/guard/guard-src-11.js"; import { GUARD_SRC_12 } from "../modules/guard/guard-src-12.js";
 
 /**
  * Where the guard lives. File harness: `<agent>/../hooks`. Folder harness (plan/28 §0d · §0q): the folder of the read-first
@@ -67,11 +67,10 @@ export function stateDirOf(root: string): string {
 
 /** The hook files of one rule folder (`hook.cjs`, and one more per rule it took in: `hook_names.cjs` …), sorted. */
 export function ruleHookFiles(dir: string): string[] {
-  try {
-    return readdirSync(dir).filter((f) => /^hook[\w-]*\.cjs$/.test(f)).sort();
-  } catch {
-    return [];
-  }
+  const all = (() => { try { return readdirSync(dir).filter((f) => /^hook[\w-]*\.cjs$/.test(f)); } catch { return []; } })();
+  let listed: unknown; // gate.json › hook names them; a file beside them is not one (08/12: Rule_Gate_102's flow test ran on every call)
+  try { listed = JSON.parse(readFileSync(join(dir, "gate.json"), "utf8")).hook; } catch { listed = undefined; }
+  return (listed ? all.filter((f) => ([listed].flat() as unknown[]).includes(f)) : all).sort();
 }
 
 /** Rule folders of a folder harness that carry hooks, repo-relative — guard.cjs calls every hook*.cjs in each. */
@@ -363,7 +362,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
 
 // ── guard.cjs — nguồn nhúng (như db.ts nhúng SQL). CHỈ stdlib, chạy mọi nơi có node. ──
 // The guard.cjs source is cut into modules/guard/guard-src-<n>.ts (04/12) so a fix never grows one long file; joined in order here.
-const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_2 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11;
+const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_2 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
 
 const PRECOMMIT_SOURCE = `#!/usr/bin/env node
 // The pre-commit latch - it blocks secrets entering staging, covering BOTH people and agents.

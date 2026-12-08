@@ -84,7 +84,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
       for (const q of m[1].match(/(["'])[^"']+\\1/g) || []) flagWritePath(q.slice(1, -1), "writing (a .NET file call) into");
     }
     if (SEG_INTERP.test(word) && writesFile(seg)) {
-      for (const tok of (writeTargets(seg) ?? dropTextOps(seg)).split(/[\\s'"(),]+/)) { // only the written targets when plain
+      for (const tok of (writeTargets(seg) ?? payloadPaths(seg)).split(/[\\s'"(),]+/)) { // only the written targets when plain
         // Do NOT require the token to contain a \`/\`: a protected path is often a BARE NAME at the repo root
         // (\`.vault\` · \`attic\` · \`data\`) — measured 2026-08-26 across 7 of 9 PBI repos, and at first they slipped clean through
         // by the "must contain /" condition. \`underProtected\` is the real decider; a meaningless token
@@ -196,7 +196,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     // Interpreter payloads that write. The first plain argument is the SCRIPT being run (read, not written) - skip it.
     if (SEG_INTERP.test(word) && writesFile(seg)) {
       const script = args.find((t) => !t.startsWith("-"));
-      for (const tok of (writeTargets(seg) ?? dropTextOps(seg)).split(/[\\s'"(),]+/)) { // 07/12: what it writes, not its data
+      for (const tok of (writeTargets(seg) ?? payloadPaths(seg)).split(/[\\s'"(),]+/)) { // 07/12: what it writes, not its data
         if (!tok || tok.startsWith("-") || tok === script) continue;
         outsideHit(tok, "writing (through " + word + ") into", true);
       }
@@ -210,7 +210,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     let h;
     while ((h = HEREDOC.exec(cmd))) {
       if (!writesFile(h[3])) continue;
-      for (const tok of (writeTargets(h[3]) ?? dropTextOps(h[3])).split(/[\\s'"(),]+/)) { // what it writes, not its data
+      for (const tok of (writeTargets(h[3]) ?? payloadPaths(h[3])).split(/[\\s'"(),]+/)) { // what it writes, not its data
         if (!tok || tok.startsWith("-")) continue;
         outsideHit(tok, "writing (through a heredoc script) into", true);
         // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
