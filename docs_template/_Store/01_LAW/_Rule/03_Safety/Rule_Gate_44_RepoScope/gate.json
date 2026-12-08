@@ -9,7 +9,16 @@
       "PowerShell"
     ]
   },
+  "prompt": {
+    "kind": "Rule_44",
+    "re": "\\b(dung cho (no |minh )?(dc|duoc) cap|cho (no |minh )?(dc|duoc) cap|cap (quyen|cho phong|cho dept|cho repo|cho tung phong)|lam tren repo (dashboard|khac|chu)|lam (ho|giup) repo|sua (ho|giup) repo|repo (chu|khach)|grants?|host repo|guest repo)\\b",
+    "text": "[zemory] Rule_Gate_44_RepoScope: another repo is outside - write there only on the user's word in this session; a host repo grants a guest its own paths in its docs/.harness.json (Do 10), the guest writes only there, never the host harness, and the host commits and deploys."
+  },
   "block": [
+    {
+      "note": "the person giving departments their own place in the host repo",
+      "prompt": "dashboard như tổng quản, mấy dept khác có thể phụ nhưng đúng chỗ nó dc cấp"
+    },
     {
       "note": "a writing zemory command aimed at another folder",
       "files": {},
@@ -46,6 +55,10 @@
     }
   ],
   "pass": [
+    {
+      "note": "an unrelated request",
+      "prompt": "chạy lại bộ test"
+    },
     {
       "note": "a read-only zemory command elsewhere",
       "files": {},

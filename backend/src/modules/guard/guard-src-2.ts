@@ -151,7 +151,47 @@ function scopeOf() {
   if (Date.now() - mtime > SCOPE_IDLE_MS) { try { fs.unlinkSync(p); } catch {} return null; }
   return { p, dir: normPath(m[1]) };
 }
+// 08/12 (the person, Rule_Gate_44 Do 10): a HOST repo grants a guest repo a place of its own - "dashboard như tổng quản full
+// module dashboard, nó làm phần nào cũng dc, còn mấy dept khác có thể phụ nhưng đúng chỗ nó dc cấp". The host's own marker
+// (docs/.harness.json, nearest above the target, never this repo's) holds grants: [{repo, paths: [...], by}]; a write whose
+// target is inside a path granted to THIS repo (its folder name) passes without a flag. A grant never covers the host's
+// harness, its marker or git: those paths stay blocked whatever the grant says. No flag is spent.
+const GRANT_NEVER = ["docs/.harness.json", "docs/.harness-state", "docs/agent", "docs/hooks", ".claude", ".git", ".github"];
+function grantOf(target) {
+  try {
+    if (!target) return null;
+    const t = normPath(target);
+    const me = normPath(ROOT);
+    const myName = me.split("/").pop();
+    let dir = t;
+    for (let i = 0; i < 40; i++) {
+      const cut = dir.lastIndexOf("/");
+      if (cut <= 0) return null;
+      dir = dir.slice(0, cut);
+      if (dir === me || me.startsWith(dir + "/") || dir.startsWith(me + "/")) return null;
+      let marker = null;
+      try { marker = JSON.parse(fs.readFileSync(dir + "/docs/.harness.json", "utf8")); } catch { continue; }
+      const rel = t.slice(dir.length + 1);
+      const relOfHost = (p) => normPath(dir + "/" + String(p)).slice(dir.length + 1);
+      if (GRANT_NEVER.some((n) => { const k = relOfHost(n); return rel === k || rel.startsWith(k + "/"); })) return null;
+      for (const g of (marker && Array.isArray(marker.grants)) ? marker.grants : []) {
+        if (!g || relOfHost(String(g.repo || "_")).split("/").pop() !== myName) continue;
+        for (const raw of Array.isArray(g.paths) ? g.paths : []) {
+          const p = relOfHost(raw);
+          if (!p || p.startsWith("..") || p.split("/").includes("..") || /[\\[\\]^]/.test(p)) continue;
+          if (p.includes("*")) {
+            const esc = (s) => s.split("").map((c) => (".+?$(){}|".includes(c) ? "[" + c + "]" : c)).join("");
+            if (new RegExp("^" + p.split("*").map(esc).join("[^/]*") + "$").test(rel)) return { host: dir, path: String(raw) };
+          } else if (rel === p || (String(raw).endsWith("/") && rel.startsWith(p + "/"))) return { host: dir, path: String(raw) };
+        }
+      }
+      return null;
+    }
+    return null;
+  } catch { return null; }
+}
 function denyOutside(what, subject, target) {
+  if (grantOf(target)) return;
   const scope = scopeOf();
   if (scope) {
     const t = target ? normPath(target) : "";
