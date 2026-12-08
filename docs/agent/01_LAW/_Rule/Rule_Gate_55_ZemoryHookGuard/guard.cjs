@@ -407,7 +407,47 @@ function scopeOf() {
   if (Date.now() - mtime > SCOPE_IDLE_MS) { try { fs.unlinkSync(p); } catch {} return null; }
   return { p, dir: normPath(m[1]) };
 }
+// 08/12 (the person, Rule_Gate_44 Do 10): a HOST repo grants a guest repo a place of its own - "dashboard như tổng quản full
+// module dashboard, nó làm phần nào cũng dc, còn mấy dept khác có thể phụ nhưng đúng chỗ nó dc cấp". The host's own marker
+// (docs/.harness.json, nearest above the target, never this repo's) holds grants: [{repo, paths: [...], by}]; a write whose
+// target is inside a path granted to THIS repo (its folder name) passes without a flag. A grant never covers the host's
+// harness, its marker or git: those paths stay blocked whatever the grant says. No flag is spent.
+const GRANT_NEVER = ["docs/.harness.json", "docs/.harness-state", "docs/agent", "docs/hooks", ".claude", ".git", ".github"];
+function grantOf(target) {
+  try {
+    if (!target) return null;
+    const t = normPath(target);
+    const me = normPath(ROOT);
+    const myName = me.split("/").pop();
+    let dir = t;
+    for (let i = 0; i < 40; i++) {
+      const cut = dir.lastIndexOf("/");
+      if (cut <= 0) return null;
+      dir = dir.slice(0, cut);
+      if (dir === me || me.startsWith(dir + "/") || dir.startsWith(me + "/")) return null;
+      let marker = null;
+      try { marker = JSON.parse(fs.readFileSync(dir + "/docs/.harness.json", "utf8")); } catch { continue; }
+      const rel = t.slice(dir.length + 1);
+      const relOfHost = (p) => normPath(dir + "/" + String(p)).slice(dir.length + 1);
+      if (GRANT_NEVER.some((n) => { const k = relOfHost(n); return rel === k || rel.startsWith(k + "/"); })) return null;
+      for (const g of (marker && Array.isArray(marker.grants)) ? marker.grants : []) {
+        if (!g || relOfHost(String(g.repo || "_")).split("/").pop() !== myName) continue;
+        for (const raw of Array.isArray(g.paths) ? g.paths : []) {
+          const p = relOfHost(raw);
+          if (!p || p.startsWith("..") || p.split("/").includes("..")) continue;
+          if (p.includes("*")) {
+            const esc = (s) => s.split("").map((c) => (".+?^$()[]{}|".includes(c) ? "[" + c + "]" : c)).join("");
+            if (new RegExp("^" + p.split("*").map(esc).join("[^/]*") + "$").test(rel)) return { host: dir, path: String(raw) };
+          } else if (rel === p || (String(raw).endsWith("/") && rel.startsWith(p + "/"))) return { host: dir, path: String(raw) };
+        }
+      }
+      return null;
+    }
+    return null;
+  } catch { return null; }
+}
 function denyOutside(what, subject, target) {
+  if (grantOf(target)) return;
   const scope = scopeOf();
   if (scope) {
     const t = target ? normPath(target) : "";
@@ -1050,7 +1090,7 @@ function checkBash(cmd) {
   // write_bytes were missed by `\bwrite\b` (the next character is a word character)
   // 07/12: the bare words write · dump · save count only as a call (`f.write(` · `json.dump(` · `.Save(`): an env var DUMP=1, a
   // string "Write" a reader script matches tool names with, or a comment saying "write" blocked read-only commands as writes
-  const WRITE_VERB = /\bopen\s*\((?:[^()\n]|\([^()\n]*\))*,\s*(?:mode\s*=\s*)?[rbuU]?["'][rbt]*[wax+][rbt+]*["']|\b(write|dump|save)\s*\(|\b(write_text|write_bytes|writeFile|appendFile|writeFileSync|appendFileSync|Set-Content|Add-Content|Out-File)\b/i;
+  const WRITE_VERB = /\bopen\s*\((?:[^()\n]|\([^()\n]*\))*,\s*(?:mode\s*=\s*)?[rbuU]?["'][rbt]*[wax+][rbt+]*["']|\b(write|dump|save)\s*\(|\b(write_text|write_bytes|writeFile|appendFile|writeFileSync|appendFileSync|Set-Content|Add-Content|Out-File)\b|\bshutil\.(?:copy|copy2|copyfile|copytree|move)\s*\(|\bos\.(?:rename|replace)\s*\(/i;
   // Every "write" counts, stream writes too: a child's stdin can feed a program that writes a file, and exempting stream
   // writes disarmed the scan whenever the real change used a verb WRITE_VERB lacks (review 23/11). The false block of a
   // read-only probe (p.stdin.write + p.stdout.on("data")) is cured where it came from: dropTextOps drops a stream event name.
@@ -1141,7 +1181,7 @@ function checkBash(cmd) {
       for (const q of m[1].match(/(["'])[^"']+\1/g) || []) flagWritePath(q.slice(1, -1), "writing (a .NET file call) into");
     }
     if (SEG_INTERP.test(word) && writesFile(seg)) {
-      for (const tok of (writeTargets(seg) ?? dropTextOps(seg)).split(/[\s'"(),]+/)) { // only the written targets when plain
+      for (const tok of (writeTargets(seg) ?? payloadPaths(seg)).split(/[\s'"(),]+/)) { // only the written targets when plain
         // Do NOT require the token to contain a `/`: a protected path is often a BARE NAME at the repo root
         // (`.vault` · `attic` · `data`) — measured 2026-08-26 across 7 of 9 PBI repos, and at first they slipped clean through
         // by the "must contain /" condition. `underProtected` is the real decider; a meaningless token
@@ -1253,7 +1293,7 @@ function checkBash(cmd) {
     // Interpreter payloads that write. The first plain argument is the SCRIPT being run (read, not written) - skip it.
     if (SEG_INTERP.test(word) && writesFile(seg)) {
       const script = args.find((t) => !t.startsWith("-"));
-      for (const tok of (writeTargets(seg) ?? dropTextOps(seg)).split(/[\s'"(),]+/)) { // 07/12: what it writes, not its data
+      for (const tok of (writeTargets(seg) ?? payloadPaths(seg)).split(/[\s'"(),]+/)) { // 07/12: what it writes, not its data
         if (!tok || tok.startsWith("-") || tok === script) continue;
         outsideHit(tok, "writing (through " + word + ") into", true);
       }
@@ -1267,7 +1307,7 @@ function checkBash(cmd) {
     let h;
     while ((h = HEREDOC.exec(cmd))) {
       if (!writesFile(h[3])) continue;
-      for (const tok of (writeTargets(h[3]) ?? dropTextOps(h[3])).split(/[\s'"(),]+/)) { // what it writes, not its data
+      for (const tok of (writeTargets(h[3]) ?? payloadPaths(h[3])).split(/[\s'"(),]+/)) { // what it writes, not its data
         if (!tok || tok.startsWith("-")) continue;
         outsideHit(tok, "writing (through a heredoc script) into", true);
         // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
@@ -1621,10 +1661,13 @@ function main() {
     verdict(r, h.file);
   }
   // FOLDER HARNESS (plan/28 §0d): every rule folder that carries hooks, same contract as above. A rule that took in another
-  // rule (plan/28 §0q) carries one hook*.cjs per check (hook.cjs · hook_names.cjs …); each is called.
+  // rule (plan/28 §0q) carries one hook*.cjs per check (hook.cjs · hook_names.cjs …); each one its gate.json › hook names is
+  // called (08/12: Rule_Gate_102's flow test hook_test.cjs, beside its hook, ran on every call and left files in the temp folder).
   for (const d of POLICY.rule_dirs || []) {
-    let files = [];
+    let files = [], listed;
     try { files = fs.readdirSync(path.join(ROOT, d)).filter((f) => /^hook[\w-]*\.cjs$/.test(f)).sort(); } catch { files = []; }
+    try { listed = [JSON.parse(fs.readFileSync(path.join(ROOT, d, "gate.json"), "utf8")).hook].flat().filter(Boolean); } catch { listed = null; }
+    if (listed && listed.length) files = files.filter((f) => listed.includes(f));
     for (const f of files) {
       let r = null;
       try { r = require(path.join(ROOT, d, f)).check(payload, ROOT, POLICY); } catch { r = null; }
@@ -1764,6 +1807,8 @@ function writeTargets(s) {
     const args = argsAt(m.index + m[0].length - 1);
     if (/,\s*(?:mode\s*=\s*)?["'][rbt]*[wax+]/.test(args)) out.push(first(args));
   }
+  // 08/12: a python copy or move writes where its arguments say (shutil.copy(f, "D:/x/" + f) was never judged)
+  for (let m, re = /\b(?:shutil\.(?:copy|copy2|copyfile|copytree|move)|os\.(?:rename|replace))\s*\(/g; (m = re.exec(text)); ) out.push(argsAt(m.index + m[0].length - 1));
   if (!out.length) return null;
   const seen = new Set(), assigned = new Set();
   for (let hop = 0; hop < 3; hop++) {
@@ -2541,4 +2586,82 @@ function jsScriptDeletes(raw, regs) {
     if (m) return (t === text ? "" : t + " : ") + m[0];
   }
   return null;
+}
+
+// 08/12: a payload whose write target the text cannot follow (a loop variable, a parameter, argv) was judged on every token
+// it holds: 134 real blocks 07/10-08/12, most of them data - a URL route (`fetch("/api/x")`), a path only read
+// (`json.load(open(p))`, `sys.path.insert`), a program run (`spawn("C:/Program Files/...")`), the old and new text of an edit
+// (`sub(f, "a", "b")`), a comment, a SQL `~`. What is left is what can still name a place written: the first argument of a
+// call, the arguments of a path builder or a copy / move, a value assigned to a name.
+function payloadPaths(s) {
+  // an inline script (`node -e "…"`, `python -c '…'`) is read inside its shell quotes, or the whole of it is one string
+  const wrap = /^([\s\S]*?\s-(?:e|c|p|-eval|-print|Command)\s+)(["'])([\s\S]*)\2(\s*)$/.exec(String(s));
+  if (wrap && !wrap[1].includes("\n")) return wrap[1] + " " + payloadPaths(wrap[2] === '"' ? wrap[3].replace(/\\(["\\$`])/g, "$1") : wrap[3]) + " " + wrap[4];
+  const text = dropTextOps(s), n = text.length, mask = text.split("");
+  const blank = (a, b) => { for (let k = a; k < b; k++) if (mask[k] !== "\n") mask[k] = " "; };
+  // string literal spans: python triple quotes and prefixes (r"", f"", b""), '' "" and JS templates
+  const lit = [];
+  for (let i = 0; i < n; ) {
+    const c = text[i];
+    if (c === "#" && /(^|\n)[ \t]*$/.test(text.slice(Math.max(0, i - 200), i))) { const e = text.indexOf("\n", i); blank(i, e < 0 ? n : e); i = e < 0 ? n : e; continue; }
+    if (c === "/" && text[i + 1] === "/" && /(^|\n)[ \t]*$/.test(text.slice(Math.max(0, i - 200), i))) { const e = text.indexOf("\n", i); blank(i, e < 0 ? n : e); i = e < 0 ? n : e; continue; }
+    if (c === '"' || c === "'" || c === "`") {
+      const tri = c !== "`" && text.startsWith(c.repeat(3), i), q = tri ? c.repeat(3) : c;
+      let j = i + q.length;
+      for (; j < n; j++) {
+        if (text[j] === "\\") { j++; continue; }
+        if (text.startsWith(q, j)) break;
+        if (!tri && c !== "`" && text[j] === "\n") break;
+      }
+      lit.push([i, Math.min(n, j + q.length)]);
+      i = Math.min(n, j + q.length);
+      continue;
+    }
+    i++;
+  }
+  const inLit = (k) => lit.some(([a, b]) => k >= a && k < b);
+  const litIn = (a, b) => lit.filter(([x, y]) => x >= a && y <= b);
+  // calls: name ( args ), the args split at top-level commas, string literals skipped
+  const READ = /^(open|io\.open|codecs\.open|readFileSync|readFile|existsSync|statSync|lstatSync|readdirSync|accessSync|createReadStream|readlinkSync|realpathSync|listdir|exists|isfile|isdir|getsize|glob|iglob|walk|scandir|rglob|load_workbook|read_csv|read_excel|read_text|read_bytes|load|loads|insert|AddReference|import|require|spawn|spawnSync|execFile|execFileSync|exec|execSync|run|Popen|check_output|check_call|call|system|urlopen|fetch|get|post|put|patch|head|request|putrequest|go|goto|wait|waitForSelector|evaluate|query|execute|executemany|cursor|connect|which|chdir)$/;
+  const KEEP = /^(join|resolve|normalize|Path|PurePath|PureWindowsPath|PurePosixPath|normpath|abspath|realpath|expanduser|copy|copy2|copyfile|copytree|copyFileSync|copyFile|cpSync|cp|move|rename|renameSync|os\.replace|symlink|symlinkSync|link|linkSync|mkdir|mkdirSync|makedirs|writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|write_text|write_bytes|touch|dump|save|to_csv|to_excel|savefig|screenshot|pdf)$/;
+  const CALL = /([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/g, reads = [];
+  for (let m; (m = CALL.exec(text)); ) {
+    if (inLit(m.index)) continue;
+    const open = m.index + m[0].length - 1;
+    let d = 0, j = open, cuts = [open + 1];
+    for (; j < n; j++) {
+      if (inLit(j)) { const sp = lit.find(([a, b]) => j >= a && j < b); j = sp[1] - 1; continue; }
+      if ("([{".includes(text[j])) d++;
+      else if (")]}".includes(text[j])) { if (--d === 0) break; }
+      else if (text[j] === "," && d === 1) cuts.push(j + 1);
+    }
+    const full = m[1], last = full.split(".").pop(), args = cuts.map((a, k) => [a, k + 1 < cuts.length ? cuts[k + 1] - 1 : j]);
+    const writeMode = (last === "open") && args.length > 1 && /^\s*(?:mode\s*=\s*)?[rbuU]?["'][rbt]*[wax+]/.test(text.slice(args[1][0], args[1][1]));
+    if (KEEP.test(full) || KEEP.test(last) || writeMode) continue;
+    if (READ.test(full) || READ.test(last)) { reads.push([open, j]); for (const [a, b] of litIn(open, j)) blank(a, b); continue; }
+    for (const [a, b] of args.slice(1)) for (const [x, y] of litIn(a, b)) blank(x, y);
+  }
+  // a literal given to a name counts only where the name is used outside a read, a run or a request: `PY = r"C:/…/python.exe"`
+  // then `subprocess.run([PY, …])`, `SRC = "D:/…/"` then `Image.open(SRC + f)` name no place written
+  const inRead = (k) => reads.some(([a, b]) => k > a && k < b);
+  for (const [a, b] of lit) {
+    const lhs = /(?:^|[\s;{(,])\$?([A-Za-z_]\w*)\s*=\s*(?:[rRbBuUfF]{0,2})$/.exec(text.slice(Math.max(0, a - 80), a));
+    if (!lhs) continue;
+    const re = new RegExp("(?<![\\w$.])" + lhs[1] + "(?![\\w$])", "g");
+    let used = false;
+    for (let u; (u = re.exec(text)); ) {
+      if (u.index >= a - lhs[0].length && u.index < a) continue; // the assignment itself
+      if (inLit(u.index) || inRead(u.index)) continue;
+      if (/^\s*=(?!=)/.test(text.slice(u.index + lhs[1].length))) continue; // assigned again, not used
+      used = true; break;
+    }
+    if (!used) blank(a, b);
+  }
+  // a literal that is a key or an item of a data table (`"path": "/x"`, `["/a", "/b"]`) where no call takes it stays; a token
+  // that cannot be a local place is dropped: on Windows a root path that is no drive mount (`/admin/users` is a route, not
+  // C:\admin), and `~` alone (a SQL or regex operator)
+  let out = mask.join("");
+  out = out.replace(/(^|[\s'"`(,=\[])(\/(?![A-Za-z]\/|tmp\/|mnt\/)[A-Za-z_][^\s'"`(),]*|~)(?=$|[\s'"`),;\]])/g, (all, pre, tok) =>
+    process.platform === "win32" || tok === "~" ? pre + " ".repeat(tok.length) : all);
+  return out;
 }

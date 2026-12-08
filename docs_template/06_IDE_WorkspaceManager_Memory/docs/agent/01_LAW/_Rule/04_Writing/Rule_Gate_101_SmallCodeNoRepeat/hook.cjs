@@ -35,7 +35,9 @@ function after(payload, root) {
     for (const e of tool === "Edit" ? [ti] : ti.edits || []) {
       const o = lf(e.old_string), n = lf(e.new_string);
       added += "\n" + n; removed += "\n" + o;
-      text = e.replace_all ? text.split(o).join(n) : (o && text.includes(o) ? text.replace(o, n) : text + "\n" + n);
+      // a function as the replacement (08/12): a string one reads `$\`` `$'` `$&` in the new text as patterns, so a comment holding
+      // "$`" made a file of 254 lines count as 368
+      text = e.replace_all ? text.split(o).join(n) : (o && text.includes(o) ? text.replace(o, () => n) : text + "\n" + n);
     }
   }
   const seen = new Map();
