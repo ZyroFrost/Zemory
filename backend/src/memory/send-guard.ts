@@ -119,7 +119,7 @@ type TitleCache = Record<
     mtime: number;
     offset: number;
     title: string | null;
-    started?: number | null;
+    day?: number | null; // was `started` (08/12: renamed so a day read by the old pattern is read again)
     cwd?: string | null;
     agent?: string | null;
     next?: string | null;
@@ -129,7 +129,7 @@ type TitleCache = Record<
 /** Local calendar day of the first `timestamp` in a jsonl, and its `cwd` (read once from the head, cached). */
 function startDayOf(file: string, cache: TitleCache): number | null {
   const hit = cache[file];
-  if (hit && hit.started !== undefined && hit.cwd !== undefined) return hit.started;
+  if (hit && hit.day != null && hit.cwd !== undefined) return hit.day; // no day yet = read again (a session opening now)
   let day: number | null = null;
   let cwd: string | null = null;
   const fd = openSync(file, "r");
@@ -137,13 +137,13 @@ function startDayOf(file: string, cache: TitleCache): number | null {
     const buf = Buffer.alloc(256 * 1024);
     const n = readSync(fd, buf, 0, buf.length, 0);
     const text = buf.subarray(0, n).toString("utf8");
-    const m = /"timestamp":"([^"]+)"/.exec(text);
+    const m = /"timestamp":\s*"([^"]+)"/.exec(text); // 08/12: a transcript restored from claude.ai writes `"timestamp": "…"`
     const ms = m ? Date.parse(m[1]) : NaN;
     if (!Number.isNaN(ms)) {
       const d = new Date(ms);
       day = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
     }
-    const c = /"cwd":("(?:[^"\\]|\\.)*")/.exec(text);
+    const c = /"cwd":\s*("(?:[^"\\]|\\.)*")/.exec(text);
     if (c) {
       try {
         cwd = JSON.parse(c[1]) as string;
@@ -155,7 +155,7 @@ function startDayOf(file: string, cache: TitleCache): number | null {
     closeSync(fd);
   }
   if (hit) {
-    hit.started = day;
+    hit.day = day;
     hit.cwd = cwd;
   }
   return day;
@@ -539,7 +539,7 @@ function readMeta(file: string, cache: TitleCache): TranscriptMeta {
     mtime: st.mtimeMs,
     offset: from - Buffer.byteLength(carry, "utf8"),
     title: m.title,
-    started: hit?.started,
+    day: hit?.day,
     cwd: hit?.cwd,
     agent: m.agent,
     next: m.next,
