@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
@@ -39,17 +39,21 @@ chỉ được đọc, không bao giờ bị sửa.
 - File script được đọc trước khi chạy (v12, 07/12): file mà trình thông dịch gọi, mọi file `node --test` nêu, mọi script dưới
   thư mục nó nêu (v16, 07/12: `node --test suite/` chạy chúng mà không đọc; `node_modules` và thư mục ẩn thì không), và lệnh đứng sau
   `--` của wrapper heartbeat. Script repo đã theo dõi trong git là công cụ đã biết, không đọc; không có git thì đọc mọi script.
-  Lệnh xoá JS chỉ nhắm thư mục tạm do chính script tạo (`mkdtempSync` · `tempDir(` · `tmpdir()` · tên `_scratch_`), hoặc đường
-  nối dưới thư mục đó, là nháp của nó, không phải hỏi. `xargs … rm` chỉ tính là quét khi nằm trong cùng một lệnh. Dòng chỉ
-  có chú thích của script thì không đọc (v13, 07/12: một file test bị chặn vì hai dòng chú thích nhắc tới lệnh xoá); chú thích
-  đứng sau mã trên cùng dòng thì vẫn đọc.
+  Lệnh chỉ kiểm cú pháp không chạy gì nên không đọc (v17, 08/12: `node --check x.mjs` và `bash -n x.sh` từng bị chặn).
+- Script JS được đọc như mã (v17, 08/12: 12 trong 71 file test có lệnh xoá bị chặn, vì lệnh xoá nhắm thư mục tạm của chính nó
+  qua một hàm phụ hay một thuộc tính đối tượng, hoặc vì một chuỗi chỉ nhắc tới lệnh xoá). Mỗi lệnh xoá phải nhắm thư mục tạm do
+  chính script tạo (`mkdtempSync` · `tempDir(` · `tmpdir()` · tên `_scratch_`), lần qua bao nhiêu tầng `join` cũng được, qua
+  hàm phụ trong file và đối số truyền vào nó, thuộc tính đối tượng và phép tách biến; đích có `..` ở bất kỳ đâu không bao giờ
+  được tính (v16 chỉ đọc đích tới dấu phẩy đầu, nên `rmSync(join(d, "..", ".."))` lọt). Chuỗi và chú thích chỉ được đọc khi file
+  có thể chạy một chuỗi (`execSync` · `exec` · `eval` · spawn qua shell), và chương trình xoá được spawn (`rm` · `git` · `find`)
+  được đọc như dòng lệnh của nó. Script khác đọc như chữ: `xargs … rm` chỉ tính là quét khi nằm trong cùng một lệnh; dòng chỉ có
+  chú thích thì không đọc (v13, 07/12: một file test bị chặn vì hai dòng chú thích nhắc tới lệnh xoá); chú thích đứng sau mã trên
+  cùng dòng thì vẫn đọc.
 - Lệnh đứng sau từ khoá shell (`do` · `then` · `else` · `if` · `while` · `!`) hoặc trong `( … )` · `{ … }` · `$( … )` được
   đọc như mọi lệnh khác (v14, 07/12: `for d in data; do rm -rf "$d"; done` lọt qua vì chữ lệnh của nó là `do`; v15:
   khối PowerShell `if (Test-Path data) { Remove-Item data -Recurse }` cũng lọt). Tên script dựng lúc chạy được dựng
   như shell dựng rồi mới đọc: biến gán trong cùng lệnh, danh sách `for … in`, biến môi trường, mẫu glob ở tên file
-  (`node --test test/kit*.test.mjs`); tên vẫn không dựng được (`$(…)`, biến không gán ở đâu) thì phải hỏi. Lệnh xoá dưới thư
-  mục tạm của chính script được lần qua bao nhiêu tầng `join` cũng được (`root = join(base, …)`); giá trị có `..` không bao
-  giờ được tính.
+  (`node --test test/kit*.test.mjs`); tên vẫn không dựng được (`$(…)`, biến không gán ở đâu) thì phải hỏi.
 - Đầu vào gốc: khoá `protected` của marker (glob, ví dụ `data/*/01_raw`).
 - Bộ Basic (không có guard): quyền gốc của host lấy từ `gate.json › native` hỏi trước `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; lệnh xoá giấu trong script thì không thấy, chữ của luật quyết.
