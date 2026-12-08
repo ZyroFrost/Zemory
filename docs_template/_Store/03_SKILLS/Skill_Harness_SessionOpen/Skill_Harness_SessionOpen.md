@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 11
+version: 12
 type: process
 checked: [Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
@@ -36,6 +36,8 @@ step before the task, in this order, without asking.
   -ProcessId <pid> -SessionId <id> -Line '/rename <title>' -Delay 20`, `<pid>` = the `~/.claude/sessions/<pid>.json` whose
   `sessionId` is this session's (the hook's note carries the whole command). The script refuses a pid that is not this
   session's `claude.exe`, attaches to that console and writes the keys into its input buffer - never the foreground window.
+  It is started from the PowerShell tool, never from Git Bash: Git Bash turns the argument `/rename …` into a path
+  (`C:/…/Git/rename …`) and the line lands as a plain message (Dept_BIZ 08/12); from Bash only with `MSYS_NO_PATHCONV=1`.
   The delay lets the reply end first, so the line lands in an empty box at the idle prompt: keys typed while text sits in the
   box join it (the person had typed the command already and the name became `<title>/rename <title>`; typed again into the
   empty box, `ListAgents`, `~/.claude/sessions/<pid>.json` and `zemory peers` all named the title). The reply ends with one
