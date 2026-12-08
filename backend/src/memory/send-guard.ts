@@ -74,18 +74,17 @@ export function titleDate(title: string | null): number | null {
 }
 
 /**
- * The session-title rule (user ruling 2026-10-07, "tên session cũng nên có luật"):
- * `<Repo>_<Brand>_<d-m-yyyy>`, or `<Repo>_<Brand>_<Topic>_<d-m-yyyy>` — `<Repo>` is the repo folder name with its exact
- * case, `<Brand>` the model BRAND the session runs on (`Claude`, `Codex`, `Gemini` …) — never the model name (`Opus`, `Sonnet`):
- * agents read the old word "Model" as the model name (Opus) (user 13/11: "cái này là Brand luôn mới đúng"),
- * the date has no zero padding (`7-10-2026`). An off-pattern title that still carries a date is accepted by the send
- * guard (it can still pick the newest), but `zemory peers` flags it so the user can fix it.
+ * The session-title rule (`_Host/IDE`): `<Repo>_<Brand>_<d-m-yyyy>`, `_<n>` after the date for a later session that day —
+ * `<Repo>` the repo folder name in its exact case, `<Brand>` the maker (never a model name such as `Opus`), no zero padding.
+ * No topic word (user 08/12: "tên session ko có cái này nữa"); only a web chat titled in GM (`memory retitle`) keeps one,
+ * with `{ topic: true }`. An off-pattern title with a date still serves the send guard; `zemory peers` flags it.
  */
-export function standardTitle(title: string | null, repo: string): boolean {
+export const TITLE_BRANDS = "Claude|Codex|ChatGPT|Continue|Copilot|Cursor|Gemini|LMStudio";
+export function standardTitle(title: string | null, repo: string, opts: { topic?: boolean } = {}): boolean {
   if (!title || !repo) return false;
   const esc = repo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  // `_<n>` after the date numbers the 2nd/3rd session of a day (user 2026-10-07: allowed — "Cho phép `_<số>` sau ngày").
-  const m = new RegExp(`^${esc}_[A-Za-z][A-Za-z0-9.]*_(?:[A-Za-z0-9]+_)*([1-9]\\d?)-([1-9]\\d?)-(\\d{4})(?:_[1-9]\\d*)?$`).exec(title);
+  const topic = opts.topic ? "(?:[A-Za-z0-9]+_)*" : "";
+  const m = new RegExp(`^${esc}_(?:${TITLE_BRANDS})_${topic}([1-9]\\d?)-([1-9]\\d?)-(\\d{4})(?:_[1-9]\\d*)?$`).exec(title);
   return Boolean(m && Number(m[1]) <= 31 && Number(m[2]) <= 12);
 }
 
@@ -191,9 +190,9 @@ export function suggestTitle(title: string | null, repo: string, startDay: numbe
   const words = i === repoWords.length ? rest.slice(i) : rest;
   const MODELS = /^(claude|codex|gpt\d*|gemini|cursor|copilot)$/i;
   const model = words[0] && MODELS.test(words[0]) ? words.shift()! : "Claude";
-  const topic = words.filter((w) => /^[A-Za-z0-9]+$/.test(w));
-  if (topic.length !== words.length) return null; // words we would have to drop — not ours to decide
-  const next = [repo, model[0].toUpperCase() + model.slice(1), ...topic, `${d}-${m}-${y}`, ...(counter ? [counter] : [])].join("_");
+  // free text (accents, signs) is not a title we can read: not ours to decide. Plain topic words go (08/12: no topic).
+  if (!words.every((w) => /^[A-Za-z0-9]+$/.test(w))) return null;
+  const next = [repo, model[0].toUpperCase() + model.slice(1), `${d}-${m}-${y}`, ...(counter ? [counter] : [])].join("_");
   return standardTitle(next, repo) ? next : null;
 }
 
@@ -220,34 +219,12 @@ export function titleForSession(s: StoredSession, all: StoredSession[], brand = 
 }
 
 /**
- * The title a session gets on the day it first opened, keeping the topic words of the title it holds (accents dropped,
- * joined in CamelCase), `_<n>` when another session of the repo already holds it. `--fix` uses it when the date it holds
- * cannot be reconciled with the start day (it sits more than two days off): the rule dates a title by its start day, so
- * the title is derived, not left for the person (user 02/12: no rename is left to the person). null = no repo or no start day.
+ * The title a session gets on the day it first opened, `_<n>` when another session of the repo already holds it; the words
+ * of the title it holds are dropped (08/12: no topic). `--fix` uses it when the date it holds cannot be reconciled with the
+ * start day (more than two days off) or the title carries a topic: the title is derived, not left for the person (user
+ * 02/12: no rename is left to the person). null = no repo or no start day. Since no topic is kept, it is `titleForSession`.
  */
-export function titleOnStartDay(s: StoredSession, all: StoredSession[], brand = "Claude"): string | null {
-  if (!s.repo || s.startDay === null) return null;
-  const d = new Date(s.startDay);
-  const day = `${d.getUTCDate()}-${d.getUTCMonth() + 1}-${d.getUTCFullYear()}`;
-  const plain = (s.title ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
-  const repoWords = new Set(s.repo.split(/[_\-\s]+/).filter(Boolean).map((w) => w.toLowerCase()));
-  const topic = plain
-    .replace(/\d{1,2}-\d{1,2}-\d{4}(?:_[1-9]\d*)?/g, " ")
-    .split(/[^A-Za-z0-9]+/)
-    .filter((w) => w && !repoWords.has(w.toLowerCase()) && !/^(claude|codex|gpt\d*|gemini|cursor|copilot)$/i.test(w))
-    .map((w) => w[0].toUpperCase() + w.slice(1))
-    .join("")
-    .slice(0, 48);
-  const base = [s.repo, brand, ...(topic ? [topic] : []), day].join("_");
-  const taken = new Set(
-    all.filter((o) => !sameSession(o, s) && o.repo.toLowerCase() === s.repo.toLowerCase() && o.title).map((o) => o.title!),
-  );
-  for (let n = 1; n < 100; n++) {
-    const t = n === 1 ? base : `${base}_${n}`;
-    if (!taken.has(t)) return standardTitle(t, s.repo) ? t : null;
-  }
-  return null;
-}
+export const titleOnStartDay = titleForSession;
 
 export interface StoredSession {
   sessionId: string;
@@ -319,13 +296,12 @@ export function liveNameOf(sessionId: string): string | null {
 /** The mark an interim title carries right before its date (`interimTitle`). */
 const INTERIM_MARK = /_Retitle_(?=\d{1,2}-\d{1,2}-\d{4}(?:_[1-9]\d*)?$)/;
 
-/** `<Repo>_<Brand>[_<Topic>]_Retitle_<d-m-yyyy>[_<n>]`: a title held for one turn, so the host takes the right one after it. */
+/** `<Repo>_<Brand>_Retitle_<d-m-yyyy>[_<n>]`: a title held for one turn, so the host takes the right one after it. */
 export function interimTitle(right: string, repo: string): string | null {
   const dates = [...right.matchAll(/(\d{1,2})-(\d{1,2})-(\d{4})/g)];
   const last = dates[dates.length - 1];
-  if (!last || last.index === undefined) return null;
-  const t = `${right.slice(0, last.index)}Retitle_${right.slice(last.index)}`;
-  return standardTitle(t, repo) ? t : null;
+  if (!last || last.index === undefined || !standardTitle(right, repo)) return null;
+  return `${right.slice(0, last.index)}Retitle_${right.slice(last.index)}`;
 }
 
 /**

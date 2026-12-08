@@ -1,9 +1,9 @@
 ---
 id: Host_IDE
 name: host-ide
-version: 12
+version: 13
 kind: host
-from: _Store/02_STRUCTURE/_Host/IDE @v12 #0adfa598e65f
+from: _Store/02_STRUCTURE/_Host/IDE @v13 #b156940f7296
 ---
 # IDE The IDE host — the agent inside a code editor
 
@@ -50,7 +50,7 @@ from: _Store/02_STRUCTURE/_Host/IDE @v12 #0adfa598e65f
 
 ## Sessions and messages between sessions
 
-- Session titles follow `<Repo>_<Brand>_<d-m-yyyy>` (`<Repo>` = the repo folder name, exact case; `<Brand>` = the agent's maker or platform - `Claude`, `Codex`, `Gemini` - never a model name such as `Opus`; the date without leading zeros); a topic ⇒ inserted before the date; a second session the same day ⇒ `_<n>` after the date. A session is titled at its first message by the prompt hook (`zemory hook prompt`, skill `Skill_Harness_SessionOpen`): it hands the host the title (`sessionTitle` of `UserPromptSubmit`) and the host sets the title and the messaging name together, as `/rename` does. The title is built from the repo and the day the session first opened; a title carried over by `/clear` is replaced; a title already on the pattern and the day that no other session holds is kept. The owner may still rename by hand; the hook never undoes it. `zemory peers --all --check` scores every session; `--fix` without `--session` prints a plan for every session, `--apply` runs only when asked.
+- Session titles follow `<Repo>_<Brand>_<d-m-yyyy>` (`<Repo>` = the repo folder name, exact case; `<Brand>` = the agent's maker or platform - `Claude`, `Codex`, `Gemini` - never a model name such as `Opus`; the date without leading zeros); no topic word: nothing stands between the brand and the date, and a title with one is off the pattern and retitled; a second session the same day ⇒ `_<n>` after the date. Only a web chat stored in Global Memory (`zemory memory retitle`) keeps a topic word before the date. A session is titled at its first message by the prompt hook (`zemory hook prompt`, skill `Skill_Harness_SessionOpen`): it hands the host the title (`sessionTitle` of `UserPromptSubmit`) and the host sets the title and the messaging name together, as `/rename` does. The title is built from the repo and the day the session first opened; a title carried over by `/clear` is replaced; a title already on the pattern and the day that no other session holds is kept. The owner may still rename by hand; the hook never undoes it. `zemory peers --all --check` scores every session; `--fix` without `--session` prints a plan for every session, `--apply` runs only when asked.
 - Messaging an agent in another session or repo: only a running session with a standard title; a repo with several sessions ⇒ the one with the newest date. A title is not an address: before every send run `zemory peers`, then send to the address marked ★; no ★ ⇒ do not send, report that the target session needs a title. Replying to a message ⇒ use exactly the message's `from` address.
 - Check: the machine-wide hook `zemory hook send-guard` blocks sending to a session without ★.
 - A session has two names: the messaging name (what `SendMessage` addresses) and the title in the session list (the last

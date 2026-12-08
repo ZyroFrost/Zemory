@@ -30,6 +30,9 @@ export const BRAND_BY_SOURCE: Record<string, string | null> = {
 };
 
 export const DEFAULT_PATTERN = "{repo}_{brand}_{topic}_{date}";
+
+/** A web chat keeps a topic word in its title (its many chats of one day need one); an agent session has none (08/12). */
+export const webChat = (source: string): boolean => source.endsWith("-web");
 const TOPIC_MAX = 48;
 
 /** Register projectKey as `zemory_pkey()` on a connection, so a project filter runs in SQL (recall card, retitle). */
@@ -93,7 +96,7 @@ function build(pattern: string, s: SessionRow, repo: string, started: string | n
   const title = pattern
     .replace("{repo}", repo)
     .replace("{brand}", brand)
-    .replace("{topic}", topicWord(s.raw))
+    .replace("{topic}", webChat(s.source) ? topicWord(s.raw) : "")
     .replace("{date}", date)
     .replace(/_{2,}/g, "_")
     .replace(/^_|_$/g, "");
@@ -145,10 +148,11 @@ export function planRetitle(
   // A source title that already follows 02-48 (a Claude/Codex session the agent titled itself) is left as it is:
   // rebuilding it from its own text gave Tarot_Study_Claude_TarotStudyClaude22112026_22-11-2026 (PC, 22/11).
   // Its name is still taken, so no other session is given the same title.
-  for (const s of rows) if (standardTitle(s.raw, repo)) seen.set(s.raw as string, 1);
+  const ok = (t: string | null, s: SessionRow): boolean => standardTitle(t, repo, { topic: webChat(s.source) });
+  for (const s of rows) if (ok(s.raw, s)) seen.set(s.raw as string, 1);
   return rows.map((s) => {
     const base: RetitleRow = { id: s.id, source: s.source, raw: s.raw, current: s.shown ?? s.raw, next: null };
-    if (standardTitle(s.raw, repo)) return { ...base, why: "already follows the rule" };
+    if (ok(s.raw, s)) return { ...base, why: "already follows the rule" };
     const b = build(pattern, s, repo, startOf(s));
     if (!b.title) return { ...base, why: b.why };
     const key = `${chainOf(s.id)} ${b.title}`;
@@ -159,7 +163,7 @@ export function planRetitle(
       title = n === 1 ? b.title : `${b.title}_${n}`;
       given.set(key, title);
     }
-    if (!standardTitle(title, repo)) return { ...base, why: `"${title}" breaks the rule <Repo>_<Brand>_<Topic>_<d-m-yyyy>` };
+    if (!ok(title, s)) return { ...base, why: `"${title}" breaks the rule <Repo>_<Brand>_<d-m-yyyy>` };
     return title === base.current ? { ...base, next: title, why: "already titled" } : { ...base, next: title };
   });
 }
