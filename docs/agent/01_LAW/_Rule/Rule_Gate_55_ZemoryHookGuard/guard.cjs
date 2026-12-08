@@ -434,9 +434,9 @@ function grantOf(target) {
         if (!g || relOfHost(String(g.repo || "_")).split("/").pop() !== myName) continue;
         for (const raw of Array.isArray(g.paths) ? g.paths : []) {
           const p = relOfHost(raw);
-          if (!p || p.startsWith("..") || p.split("/").includes("..")) continue;
+          if (!p || p.startsWith("..") || p.split("/").includes("..") || /[\[\]^]/.test(p)) continue;
           if (p.includes("*")) {
-            const esc = (s) => s.split("").map((c) => (".+?^$()[]{}|".includes(c) ? "[" + c + "]" : c)).join("");
+            const esc = (s) => s.split("").map((c) => (".+?$(){}|".includes(c) ? "[" + c + "]" : c)).join("");
             if (new RegExp("^" + p.split("*").map(esc).join("[^/]*") + "$").test(rel)) return { host: dir, path: String(raw) };
           } else if (rel === p || (String(raw).endsWith("/") && rel.startsWith(p + "/"))) return { host: dir, path: String(raw) };
         }
