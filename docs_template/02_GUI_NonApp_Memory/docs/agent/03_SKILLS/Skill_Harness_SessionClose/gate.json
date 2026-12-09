@@ -2,8 +2,8 @@
   "trigger": "\"note lại\" · \"ghi sổ\" · \"chốt phiên\" · sắp đổi session",
   "prompt": {
     "kind": "close",
-    "re": "(chốt phiên|note lại|ghi sổ|docs lại|đổi session|sắp hết context|mở phiên mới|đóng phiên|dong phien|tắt phiên|tat phien|đóng case|dong case|trước khi đóng|truoc khi dong)|đóng xong mới|\\b(tong ket( lai)?|wrap up)\\b",
-    "text": "[zemory] Closing the session: follow skill session-close — `zemory memory scan` → digest/search GM (the summary is not the source) → re-measure 04_TODO from 3 sources → `zemory archive` → `zemory validate`.",
+    "re": "(chốt phiên|note lại|ghi sổ|docs lại|docs case|đổi session|sắp hết context|mở phiên mới|đóng phiên|dong phien|tắt phiên|tat phien|đóng case|dong case|trước khi đóng|truoc khi dong)|đóng xong mới|\\b(tong ket( lai)?|wrap up)\\b",
+    "text": "[zemory] Closing the session: follow skill session-close — `zemory memory scan` → digest/search GM (the summary is not the source) → sweep the WHOLE session and close every 04_TODO item it finished, in every block (handover blocks too) → re-measure 04_TODO from 3 sources → `zemory archive` → `zemory validate`.",
     "act": "docs/agent/0[45]_(TODO|CHANGES)\\.md"
   },
   "block": [
@@ -22,6 +22,10 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "cấm mở 1 đống cmd khi t đã nói rõ là làn tuần tự, mở cái nào đóng xong mới dc làm cái tiếp"
+    },
+    {
+      "note": "every write of the books sweeps the session and closes the TODO items it finished",
+      "prompt": "khi chốt phiên hay docs case docs gì đó đều phải rà lại session đó và đóng todo nào vừa hoàn thành ko dc sót nữa"
     },
     {
       "note": "trigger audit 04/12: the person's way of asking",

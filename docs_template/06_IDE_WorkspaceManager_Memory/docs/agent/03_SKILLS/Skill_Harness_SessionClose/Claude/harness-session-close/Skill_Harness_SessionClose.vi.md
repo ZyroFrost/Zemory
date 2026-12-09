@@ -1,5 +1,5 @@
 ---
-version: 33
+version: 34
 lang: vi
 ---
 
@@ -29,6 +29,13 @@ lang: vi
   rồi nhắc t"). Việc đang làm được làm tới cùng (có số đo), không mở thêm việc mới bên cạnh; rồi ghi sổ và commit; rồi báo cáo KẾT
   THÚC bằng một dòng nói với người dùng là đóng phiên được rồi, và thứ gì còn chạy sẽ dừng khi đóng. Không bao giờ dừng nửa chừng vì
   chữ "docs", và không bao giờ làm tiếp việc khác sau khi ghi sổ mà không nói dòng đó.
+- **Mỗi lần ghi sổ đều rà cả phiên và đóng những gì phiên đã làm xong.** Chốt phiên, ghi sổ cho một case, một mục sổ viết giữa
+  phiên: lần nào cũng đọc lại phiên từ tin nhắn đầu (transcript, hoặc `zemory memory digest`), liệt kê mọi việc phiên đã LÀM XONG,
+  rồi với từng việc tìm các mục `04_TODO` mà nó giải quyết — ở mọi khối, cả khối bàn giao của các phiên trước — và đóng chúng ngay
+  trong lượt đó (`[x]`; khối có mọi mục đã xong thành `## [x]`), rồi chạy `zemory archive`. Một mục `05_CHANGES` cho việc đã giải
+  quyết một mục TODO mà mục đó vẫn mang `[ ]` hay `[~]` là lỗi của lần ghi sổ đó; phiên sau không bao giờ phải nhận lại.
+- *Đo được: một khối bàn giao vẫn ghi việc của plan và một bước đo là còn mở, hai phiên sau các mục changelog đã làm xong cả hai;
+  hai phiên ở giữa chỉ ghi mục của riêng mình và không đọc lại khối đó.*
 - **Phiên mình mở chỉ là đã đóng khi đo thấy đã đóng** (người dùng 05/12: "t nói thì kiểm từ đầu đi"): cây tiến trình, bộ chờ thư VÀ
   cửa sổ terminal của nó. Diệt tiến trình vẫn để cửa sổ mở với dòng `[process exited with code 1]`; đóng cửa sổ đó theo tiêu đề rồi
   liệt kê lại mọi cửa sổ — còn một cửa sổ mang tên phiên là CHƯA đóng. Người dùng báo còn thứ gì mở ⇒ đo mọi cửa sổ và tiến trình

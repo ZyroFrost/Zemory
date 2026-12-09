@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 33
+version: 34
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
-from: _Store/03_SKILLS/Skill_Harness_SessionClose @v33 #4c0d1b709012
+from: _Store/03_SKILLS/Skill_Harness_SessionClose @v34 #eb09ffef5eaf
 ---
 
 # session-close — closing a session / writing the ledgers
@@ -36,6 +36,14 @@ from: _Store/03_SKILLS/Skill_Harness_SessionClose @v33 #4c0d1b709012
   it; then the books are written and committed; then the report ENDS with one line telling the person the session can be
   closed now, and what still runs that the close would stop. Never stop half-way on the word "docs", and never go on to other
   work after the books without saying that line.
+- **Every write of the books sweeps the whole session and closes what it finished.** A session close, the books of a case, a
+  ledger entry written in the middle of a session: each one re-reads the session from its first message (the transcript, or
+  `zemory memory digest`), lists every piece of work the session FINISHED, and for each one finds the `04_TODO` items it
+  settles — in every block, the handover blocks of earlier sessions too — and closes them in the same turn (`[x]`; a block
+  whose items are all done becomes `## [x]`), then runs `zemory archive`. A `05_CHANGES` entry for work that settles a TODO
+  item still marked `[ ]` or `[~]` is a fault of that close; the next session never inherits it.
+- *Measured: a handover block still listed plan work and a measurement step as open two sessions after the changelog entries
+  that had done both; the two sessions in between wrote entries of their own and never re-read the block.*
 - **A session you opened is closed only when it is measured closed** (the requester 05/12: "t nói thì kiểm từ đầu đi"): its
   process tree, its mail waiter AND its terminal window. A kill leaves the window open on `[process exited with code 1]`;
   close that window by its title and list every window again — one still carrying the session's title means it is NOT closed.
