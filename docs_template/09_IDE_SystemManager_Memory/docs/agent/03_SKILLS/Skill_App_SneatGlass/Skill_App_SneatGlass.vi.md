@@ -1,5 +1,5 @@
 ---
-version: 121
+version: 124
 lang: vi
 ---
 
@@ -230,7 +230,7 @@ lang: vi
   app trung tâm trong app trung tâm. Dòng này giữ nguyên khi đi giữa các trang của app đó; đường dẫn ghi trang hiện tại. [brand-area]
 - **Nhãn nhóm của menu cách vạch ngăn ngắn** ít nhất 8 px khi menu mở. [menu-header-gap]
 - **Một nhóm của menu là một lớp của đường dẫn, không bao giờ là tiêu đề trong trang:** phòng ban hay khu vực mà menu gom trang vào là
-  một lớp của đường dẫn (`<family> / <app> / <group> / ... / <page>` - nhiều lớp nhóm khi menu lồng nhiều tầng), trang riêng của nhóm
+  một lớp của đường dẫn (`<app> / <group> / ... / <page>` - nhiều lớp nhóm khi menu lồng nhiều tầng), trang riêng của nhóm
   liệt kê những gì nó chứa, và mọi trang thuộc nhóm hiện nhóm đó trong đường dẫn. Thẻ trang không bao giờ lặp tên nhóm thành tiêu đề
   trên nội dung; tiêu đề của một thẻ con là tên riêng của thẻ đó. [group-in-crumbs]
 
@@ -490,7 +490,8 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   giữa trang mất mấy dòng đầu). Phép đo động: `PROBES` của script kiểm, chạy có chờ trên mọi trang có bảng; đo bên trong khung cuộn riêng của bảng, không tính thanh cuộn, và
   trả lại mọi khung đã cuộn (v34, Reconcile 06/11: lưới trong khung con bị tính là chưa vẽ, một khung bị lệch đẩy avatar ra
   ngoài). [rows-painted] Các dòng trôi xuống dưới đầu bảng ghim bị cắt tại đó, trong mọi khung cuộn (v32), và dưới
-  thanh trang hoặc thanh tab của trang ghim trên điện thoại (v115, v116). [head-clear] Các
+  thanh trang hoặc thanh tab của trang ghim trên điện thoại (v115, v116). Với đầu bảng hai hàng, vết cắt tới hàng ghim thấp
+  nhất, và được đo bằng px của chính trang khi trang có zoom, lệch không quá 1 px (v124). [head-clear] Các
   dòng trôi ra sau dòng chân ghim ở đáy bị cắt tại mép trên của nó, và thanh cuộn dọc của khung chạy giữa đầu bảng ghim và chân
   ghim (v33, phép đo động). Khung là khung cuộn của các ô ghim; khung không tràn thì không che dòng nào và được bỏ qua
   (v77, Dashboard 15/11). [foot-clear]
