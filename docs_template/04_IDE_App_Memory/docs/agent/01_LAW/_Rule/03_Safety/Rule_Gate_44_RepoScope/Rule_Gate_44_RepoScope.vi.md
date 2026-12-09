@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
@@ -41,7 +41,7 @@ trong phiên này.
        Đường kết thúc bằng `/` là cấp cả thư mục; `*` là mọi tên trong một thư mục. Repo khách không bao giờ ghi hay nới quyền cấp.
     b. Repo khách ghi trong đường được cấp, không cần cờ. Mọi đường khác của repo chủ vẫn là bên ngoài như mục 2: cần sửa file dùng
        chung (thành phần chung, file ngôn ngữ, danh sách route) thì nhờ phiên repo chủ, không tự sửa.
-    c. Không quyền cấp nào phủ harness và git của repo chủ: `docs/agent/` · `docs/hooks/` · `docs/.harness.json` ·
+    c. Không quyền cấp nào phủ harness và git của repo chủ: `docs/agent/` · `docs/.harness.json` ·
        `docs/.harness-state/` · `.claude/` · `.git/` · `.github/`. Quyền cấp có ghi tên các chỗ đó cũng không mở được gì.
     d. Repo chủ commit và phát hành. Repo khách để nguyên phần sửa chưa commit, chạy phần kiểm của repo chủ cho chỗ mình đụng khi
        chạy được, rồi nhắn phiên repo chủ các đường đã sửa và số đo (`Rule_Gate_89_MessageOnlyWithWork`); repo chủ xem, chạy cổng,

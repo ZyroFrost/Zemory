@@ -2,10 +2,10 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 15
+version: 16
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v15 #d8a2838ff257
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v16 #a49baca903eb
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
@@ -48,7 +48,7 @@ to them is forbidden unless the requester approved it in this session.
        never writes or widens a grant.
     b. The guest writes inside its granted paths with no flag. Every other path of the host is outside, as in Do 2: a shared
        file it needs changed (a common component, a language file, a route list) is asked of the host session, never edited.
-    c. No grant ever covers the host's harness and git: `docs/agent/` · `docs/hooks/` · `docs/.harness.json` ·
+    c. No grant ever covers the host's harness and git: `docs/agent/` · `docs/.harness.json` ·
        `docs/.harness-state/` · `.claude/` · `.git/` · `.github/`. A grant naming one of them opens nothing there.
     d. The host commits and releases. The guest leaves its edit uncommitted, runs the host's own check for what it touched
        when it can, and messages the host session the paths it changed and what it measured (`Rule_Gate_89_MessageOnlyWithWork`);
