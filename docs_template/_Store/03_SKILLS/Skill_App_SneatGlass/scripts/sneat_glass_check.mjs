@@ -2775,9 +2775,13 @@ export const PROBES = [
         const saved = box.scrollTop;
         box.scrollTop = Math.max(0, table.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop) + 200;
         box.dispatchEvent(new Event('scroll')); await wait();
-        const under = th.getBoundingClientRect().bottom - body.getBoundingClientRect().top;
+        // (v124, an app at html zoom 0.915) the head ends at its LOWEST pinned cell (a head of two rows), and the rects are on
+        // screen while the clip is in the zoomed page's px: both in page px before they compare, within 1 px
+        const z = parseFloat(document.documentElement.style.zoom || '1') || 1;
+        const low = Math.max(...[...table.tHead.querySelectorAll('th, td')].filter(c => getComputedStyle(c).position === 'sticky').map(c => c.getBoundingClientRect().bottom));
+        const under = (low - body.getBoundingClientRect().top) / z;
         const m = /inset\\((-?[\\d.]+)px/.exec(getComputedStyle(body).clipPath || ''), cut = m ? parseFloat(m[1]) : 0;
-        if (under > 2 && cut < under - 2) out.push((table.dataset.resizeId || table.id || 'a table') + ': ' + Math.round(under) + ' px of rows under its head, cut ' + Math.round(cut) + ' px');
+        if (under > 2 && cut < under - 1) out.push((table.dataset.resizeId || table.id || 'a table') + ': ' + Math.round(under) + ' px of rows under its head, cut ' + Math.round(cut) + ' px');
         box.scrollTop = saved; box.dispatchEvent(new Event('scroll')); await wait();
       }
       return out.length ? out.join('; ') : true;
