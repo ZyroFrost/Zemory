@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 122
+version: 123
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v122 #6e953ff1177a
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v123 #e9f5935e4e4a
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -231,13 +231,14 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v122 #6e953ff1177a
   `block-size: 4rem` that the page bar spills out of - and the page starts below it, nothing of the page under the bar.
   [head-whole]
 - **Row 1 gives its room to the crumbs:** the crumbs from its start, the one search in the middle (row1-thirds; below 1200 px right
-  beside the buttons), the buttons at its end, and the buttons are only apps · bell · account. No day and time. A phone drops the crumbs from row 1. [crumbs] The family,
-  the app and the page on screen always read whole; only the layers between them shrink to "…" and show their whole name on
+  beside the buttons), the buttons at its end, and the buttons are only apps · bell · account. No day and time. A phone drops the crumbs from row 1. [crumbs] The app
+  and the page on screen always read whole; only the layers between them shrink to "…" and show their whole name on
   hover. [crumbs-whole]
-- **The crumbs are family / app / [group] / page:** a small app is `<family> / <app> / <page>`; the system-manager is
-  itself an app, the home app (`<family> / <home app> / Administration / Users`). The second crumb is the app named under the family name
-  in the menu. Every layer before the current page is a link to that layer's home (the family's and the home app's home is the
-  launcher, a group's its first page) - even when that home is the page on screen; only the current page is plain text
+- **The crumbs are app / [group] / page** (v123): no family layer - the family is always the same and the menu's brand leads
+  to the launcher. A small app is `<app> / <page>`; the system-manager is itself an app, the home app (`<home app> / Administration /
+  Users`). The first crumb is the app named under the family name in the menu. Every layer before the current page is a link
+  to that layer's home (the home app's home is the launcher, a group's its first page) - even when that home is the page on
+  screen; only the current page is plain text
   (`aria-current="page"`); no title repeats the last crumb. [crumbs]
 - **The greeting stands in row 1, right before the actions** (v94, the requester 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn,
   chức vụ để lại trong popover tài khoản"): "Good morning, <the account's full name>" on one line, cut with "…" when long, from
@@ -260,7 +261,7 @@ from: _Store/03_SKILLS/Skill_App_SneatGlass @v122 #6e953ff1177a
   crumbs name the current page. [brand-area]
 - **A menu group label clears its short divider line** by at least 8 px while the menu is open. [menu-header-gap]
 - **A group of the menu is a layer of the crumbs, never a heading in the page:** a department or an area the menu groups pages
-  under is one layer of the crumbs (`<family> / <app> / <group> / ... / <page>` - several group layers when the menu nests them),
+  under is one layer of the crumbs (`<app> / <group> / ... / <page>` - several group layers when the menu nests them),
   its own page lists what it holds, and every page under it shows it in its crumbs. A page card never repeats a group's name as
   a heading over its content; an inner card's own title is its own name. [group-in-crumbs]
 

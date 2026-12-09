@@ -1,12 +1,12 @@
 ---
 id: Skill_App_CrossFilter
 name: app-cross-filter
-version: 15
+version: 16
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_PBI_Base]
-installs: [scripts/crossfilter_check.mjs]
+installs: [scripts/crossfilter_check.mjs, scripts/crossfilter_table_check.mjs]
 description: Cross-filtering between the visuals of one report page, as Power BI does it - a click on a data point (a bar, a column, a donut part, a table row) filters every other visual, table and KPI of the page; Ctrl adds points; the clicked visual only dims; chips show what is picked; Escape clears. Use when building or fixing a report page of an app (charts, KPI tiles, tables over the same facts), or when a chart is asked to "filter the others". Vietnamese triggers - "lọc chéo", "bấm chart lọc", "chart lọc lẫn nhau", "liên kết chart", "filter như PBI", "cross filter", "bấm vào cột lọc".
-from: _Store/03_SKILLS/Skill_App_CrossFilter @v15 #7e9ad02929e7
+from: _Store/03_SKILLS/Skill_App_CrossFilter @v16 #a6e3f6ec5f06
 ---
 
 # app-cross-filter — the visuals of a report page filter each other
@@ -44,8 +44,12 @@ from: _Store/03_SKILLS/Skill_App_CrossFilter @v15 #7e9ad02929e7
 
 ## 2. What follows a selection
 
-- **Every other visual** keeps only the rows that match every picked field it carries. A field a fact does not carry filters
+- **Every other chart** keeps only the rows that match every picked field it carries. A field a fact does not carry filters
   nothing in that visual (as a missing relationship in a model): it is never forced to empty.
+- **A table or matrix dims, it never cuts** (v16, every app): a click on another visual keeps every row of a table, in its
+  order, and the table keeps its height; the rows the pick leaves out carry `cf-dim` and keep the figures they had, the rows it
+  keeps show their figures under the pick. A table cut to the matching rows jumps and moves every panel under it. The page bar,
+  a pick restored from the settings and a clear still filter rows away: those are filters, not a click. [cf-table-keep]
 - **The clicked visual is not filtered by its own field**: it keeps all its points, the picked ones lit, the others dimmed.
   [cf-interaction]
 - **KPI tiles and tables follow** the selection. A KPI the client cannot recompute (its rows are not sent) shows the server's
@@ -90,6 +94,9 @@ from: _Store/03_SKILLS/Skill_App_CrossFilter @v15 #7e9ad02929e7
   row, so it is left out (v11); each click waits for the page to show its change, 3 s at most (v11). Then `LEGEND_CLICK` (awaited): a click on the first legend entry sets its
   field's filter on the page bar to that entry and the filter button counts one more; a second click takes it off. It runs `SELF_TEST` first: the good page must
   pass and the faulty page must fail every rule, so the check is proven red.
+- (v16) `TABLE_KEEP` of `scripts/crossfilter_table_check.mjs` (awaited) clicks a point of a visual that is no table and expects
+  every table of the page to keep its row count and its height (2 px), and a table whose rows changed to dim the rows left out
+  (`cf-dim`); `TABLE_SELF_TEST` proves it: the good page dims, the faulty page cuts and goes red. [cf-table-keep]
 - (v9) The checks click a point by a dispatched click event, not `.click()`: a point may be an svg mark (a donut's slice).
 - The repo's unit tests cover `pick` and `filterRows`, each new case proven red by breaking the function it guards.
 

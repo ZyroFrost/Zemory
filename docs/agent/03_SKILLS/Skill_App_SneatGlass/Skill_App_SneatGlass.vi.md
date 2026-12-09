@@ -203,11 +203,12 @@ lang: vi
   `block-size: 4rem` cố định của bộ mẫu để thanh trang tràn ra ngoài - và trang bắt đầu dưới nó, không phần nào của trang nằm dưới
   thanh. [head-whole]
 - **Hàng 1 nhường chỗ cho đường dẫn:** đường dẫn từ đầu hàng, ô tìm duy nhất ở giữa (row1-thirds; dưới 1200 px thì đứng sát dãy nút), dãy nút ở cuối, và dãy nút chỉ còn app ·
-  chuông · tài khoản. Không có ngày giờ. Điện thoại bỏ đường dẫn khỏi hàng 1. [crumbs] Lớp hệ, lớp app và trang đang xem luôn đọc
+  chuông · tài khoản. Không có ngày giờ. Điện thoại bỏ đường dẫn khỏi hàng 1. [crumbs] Lớp app và trang đang xem luôn đọc
   đủ; chỉ các lớp ở giữa co lại thành "…" và hiện đủ tên khi rê chuột. [crumbs-whole]
-- **Đường dẫn là hệ / app / [nhóm] / trang:** app nhỏ là `<hệ> / <app> / <trang>`; bản thân system-manager cũng là một app, là
-  app trung tâm (`<hệ> / <app trung tâm> / Quản trị / Người dùng`). Nấc thứ hai là app được ghi dưới tên hệ trong menu. Mọi lớp trước trang hiện tại
-  đều là liên kết về trang đầu của lớp đó (trang đầu của hệ và của app trung tâm là trang chọn app, của một nhóm là trang đầu của nhóm) -
+- **Đường dẫn là app / [nhóm] / trang** (v123): không có lớp hệ - hệ luôn là một, và tên hiệu trên menu đã dẫn về trang chọn
+  app. App nhỏ là `<app> / <trang>`; bản thân system-manager cũng là một app, là app trung tâm (`<app trung tâm> / Quản trị /
+  Người dùng`). Nấc đầu là app được ghi dưới tên hệ trong menu. Mọi lớp trước trang hiện tại
+  đều là liên kết về trang đầu của lớp đó (trang đầu của app trung tâm là trang chọn app, của một nhóm là trang đầu của nhóm) -
   kể cả khi trang đầu đó chính là trang đang mở; chỉ trang hiện tại là chữ thường (`aria-current="page"`); không title nào lặp
   lại nấc cuối. [crumbs]
 - **Lời chào nằm ở hàng 1, ngay trước các nút** (v94, người dùng 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn, chức vụ để lại

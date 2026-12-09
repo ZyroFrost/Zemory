@@ -78,7 +78,8 @@ const FOCUS_REPLAY = `(async () => { ${NAME}
 
 // fx-update-replay: a cross-filter pick changes the figures of other visuals; each one changed plays its entry again.
 const UPDATE_REPLAY = `(async () => { ${NAME}
-  const sig = v => [...v.querySelectorAll('[data-rp-value], polyline, polygon, td, .rp-lbl')].map(e => e.getAttribute('data-rp-value') ?? e.getAttribute('points') ?? e.textContent).join('|');
+  // (v61) a mark's length (style) and its value label count as figures: ranked and stacked bars redrawn in place change only those
+  const sig = v => [...v.querySelectorAll('[data-rp-value], polyline, polygon, td, .rp-lbl, [data-rp-label], [data-rp-mark]')].map(e => e.matches('[data-rp-mark]') ? (e.getAttribute('data-rp-value') ?? '') + e.style.width + e.style.height : e.getAttribute('data-rp-value') ?? e.getAttribute('points') ?? e.textContent).join('|');
   window.scrollTo(0, 0); document.querySelector('.layout-page')?.scrollTo?.(0, 0); await idle(1500);
   // In view = seen by the page too: a panel that only touches the edge of the window still holds its effects (data-rp-fx=wait,
   // under 5 % in view) and plays them when the reader scrolls to it - its new figures rightly play nothing yet.
@@ -95,10 +96,28 @@ const UPDATE_REPLAY = `(async () => { ${NAME}
   await wait(400); window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); await idle(800);
   return jumped.length ? 'visuals whose figures changed with no entry effect (a pick on ' + name(pt.closest('[data-rp-visual]')) + '): ' + jumped.slice(0, 5).join('; ') : true; })()`;
 
-export const FX_LIVE_RULES = ['fx-on-view', 'fx-chart-marks', 'fx-card-rise', 'fx-focus-replay', 'fx-update-replay'];
+// fx-bar-redraw (v61, Dashboard 09/12: ranked bars that never grew again): a horizontal bar redrawn in place - a new length,
+// a new value label - grows again, as on its first draw; IC_02 Stores and Violations asked again for the last month, the bars
+// changed width in place and never grew (bars replaying 0/3 before the fix, 3/3 after). The check shortens one bar in view by
+// half, expects its rp-fx-grow-x to run again within 1.5 s, and puts the length back.
+const BAR_REDRAW = `(async () => { ${NAME}
+  const grows = m => /rp-fx-grow-x/.test(getComputedStyle(m).animationName);
+  const bar = [...document.querySelectorAll('[data-rp-visual] [data-rp-mark]')].find(m => { const r = m.getBoundingClientRect();
+    return r.width > 8 && r.top > 0 && r.bottom < innerHeight && grows(m) && /%|px/.test(m.style.width); });
+  if (!bar) return true;
+  await idle(1500);
+  const w = bar.style.width, unit = w.endsWith('%') ? '%' : 'px';
+  let played = false; const on = e => { if (e.target === bar && /rp-fx-grow-x/.test(e.animationName)) played = true; };
+  addEventListener('animationstart', on, true);
+  bar.style.width = (parseFloat(w) / 2) + unit;
+  for (let t = 0; t < 1500 && !played; t += 100) { await wait(100); if (bar.getAnimations().some(a => a.playState === 'running' && a.currentTime > 0 && /rp-fx-grow-x/.test(a.animationName))) played = true; }
+  removeEventListener('animationstart', on, true); bar.style.width = w; await idle(1200);
+  return played ? true : 'a horizontal bar redrawn in place (a new length) does not grow again: ' + name(bar.closest('[data-rp-visual]')); })()`;
+
+export const FX_LIVE_RULES = ['fx-on-view', 'fx-chart-marks', 'fx-card-rise', 'fx-focus-replay', 'fx-update-replay', 'fx-bar-redraw'];
 /** The page expressions by id, for proving each one red on a page broken on purpose. */
 export const FX_LIVE_WATCH = WATCH;
-export const FX_LIVE_CHECKS = {'fx-on-view': ON_VIEW, 'fx-chart-marks': CHART_MARKS, 'fx-card-rise': CARD_RISE, 'fx-focus-replay': FOCUS_REPLAY, 'fx-update-replay': UPDATE_REPLAY};
+export const FX_LIVE_CHECKS = {'fx-on-view': ON_VIEW, 'fx-chart-marks': CHART_MARKS, 'fx-card-rise': CARD_RISE, 'fx-focus-replay': FOCUS_REPLAY, 'fx-update-replay': UPDATE_REPLAY, 'fx-bar-redraw': BAR_REDRAW};
 
 /** Measures the page at `url` (a report page) and pushes one finding per failed check, named `<id> @ <where>: <what>`. `restore`:
  *  false skips loading the page again at the end, for a caller that measures nothing more on it (a reload a page a screen). */
@@ -112,7 +131,7 @@ export async function fxLive({cmd, ev, sleep, url, where, findings, desktop, res
   try {
     await cmd('Page.navigate', {url}); await settle();
     const checks = [['fx-on-view', ON_VIEW], ['fx-chart-marks', CHART_MARKS], ['fx-card-rise', CARD_RISE],
-      ...(desktop ? [['fx-focus-replay', FOCUS_REPLAY], ['fx-update-replay', UPDATE_REPLAY]] : [])];
+      ...(desktop ? [['fx-focus-replay', FOCUS_REPLAY], ['fx-update-replay', UPDATE_REPLAY], ['fx-bar-redraw', BAR_REDRAW]] : [])];
     for (const [id, expr] of checks) { const t0 = Date.now(); const v = await ev(expr, true); if (process.env.FX_TRACE) console.error(`[fx_live] ${where} ${id} ${Date.now() - t0} ms`); if (v !== true) findings.push(`${id} @ ${where}: ${v}`); }
   } finally {
     const id = added?.result?.identifier; if (id) await cmd('Page.removeScriptToEvaluateOnNewDocument', {identifier: id});
