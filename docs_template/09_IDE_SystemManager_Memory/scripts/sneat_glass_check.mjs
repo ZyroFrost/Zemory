@@ -1126,7 +1126,7 @@ export const RULES = [
   },
   {
     id: 'crumbs',
-    rule: 'the top bar is one glass head of two rows: row 1 = the crumbs taking its room from the start, then the search (from a desktop up the middle third of the bar, row1-thirds; below 1200 px right beside the actions) and the actions at its end, no day and time; the greeting lives in the account menu; row 2 = the page bar (its filters and tools); the crumbs are family / app / [group] / page (a small app: <family> / its name / its page; the home app: <family> / <home app> / ...), every layer before the current page a link to that layer home, only the current page plain text',
+    rule: 'the top bar is one glass head of two rows: row 1 = the crumbs taking its room from the start, then the search (from a desktop up the middle third of the bar, row1-thirds; below 1200 px right beside the actions) and the actions at its end, no day and time; the greeting lives in the account menu; row 2 = the page bar (its filters and tools); the crumbs are app / [group] / page, no family layer (v123: the menu brand leads home; a small app: its name / its page; the home app: <home app> / ...), every layer before the current page a link to that layer home, only the current page plain text',
     check: `(() => {
       const head = document.querySelector('#layout-navbar');
       if (!head) return 'no top bar';
@@ -1153,12 +1153,12 @@ export const RULES = [
         if (!row2.querySelector('#insight-range, #insight-days')) return 'the overview page bar has no period filter';
       }
       if (!crumbs) return true;
-      // family / app / [group] / page: a small app is <family> / its name / its page, the home app <family> / <home app> / ...
+      // app / [group] / page (v123, no family layer): a small app is its name / its page, the home app <home app> / ...
       const items = [...crumbs.querySelectorAll('.breadcrumb-item')].filter(i => !i.hidden);
-      if (items.length < 3) return 'fewer than three crumbs - family / app / page: the app layer is missing';
+      if (items.length < 2) return 'fewer than two crumbs - app / page: the app layer is missing';
       const area = document.querySelector('#brand-area');
-      if (area && items[1].textContent.trim() !== area.textContent.trim())
-        return 'the second crumb is not the open app (' + area.textContent.trim() + '): ' + items[1].textContent.trim();
+      if (area && items[0].textContent.trim() !== area.textContent.trim())
+        return 'the first crumb is not the open app (' + area.textContent.trim() + '): ' + items[0].textContent.trim();
       const last = items.at(-1);
       if (last.querySelector('a') || last.getAttribute('aria-current') !== 'page') return 'the last crumb is not the page on screen (a link, or no aria-current)';
       const repeated = [...row2.querySelectorAll('.card-title, h1, h2, h3, h4, h5, h6')]
@@ -1214,7 +1214,7 @@ export const RULES = [
   },
   {
     id: 'group-in-crumbs',
-    rule: 'a group of the menu (a department, an area) is a layer of the crumbs - family / app / [group...] / page, one layer per group - never a heading inside a page card; a page that belongs to a group shows the group in its crumbs',
+    rule: 'a group of the menu (a department, an area) is a layer of the crumbs - app / [group...] / page, one layer per group - never a heading inside a page card; a page that belongs to a group shows the group in its crumbs',
     check: `(() => {
       const norm = s => (s || '').normalize('NFC').replace(/\\s+/g, ' ').trim().toLowerCase();
       const name = a => norm(a.getAttribute('title') || a.textContent);
@@ -1236,7 +1236,7 @@ export const RULES = [
   },
   {
     id: 'crumbs-whole',
-    rule: 'the crumbs read whole where it matters: the family, the app and the page on screen are never cut to "..."; when row 1 is short only the layers between them shrink (and show their whole name on hover)',
+    rule: 'the crumbs read whole where it matters: the app and the page on screen are never cut to "..."; when row 1 is short only the layers between them shrink (and show their whole name on hover)',
     check: `(() => {
       const items = [...document.querySelectorAll('#layout-navbar .breadcrumb-item')].filter(i => i.getClientRects().length);
       if (items.length < 2) return true;
@@ -1244,7 +1244,7 @@ export const RULES = [
       const frame = items[0].closest('.breadcrumb, .page-crumbs')?.getBoundingClientRect();
       const out = e => { const r = e.getBoundingClientRect(); return frame && (r.right > frame.right + 1 || r.left < frame.left - 1); };
       const cut = e => out(e) || [e, ...e.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1 && /ellipsis|clip|hidden/.test(getComputedStyle(x).textOverflow + ' ' + getComputedStyle(x).overflow));
-      const hit = [items[0], items[1], items.at(-1)].find(cut);
+      const hit = [items[0], items.at(-1)].find(cut);
       return hit ? 'a crumb that must read whole is cut: ' + hit.textContent.trim() : true;
     })()`,
   },
