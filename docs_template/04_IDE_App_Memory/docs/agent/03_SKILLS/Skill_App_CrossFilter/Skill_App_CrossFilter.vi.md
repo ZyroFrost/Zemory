@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 
@@ -35,8 +35,12 @@ lang: vi
 
 ## 2. Những gì đi theo lựa chọn
 
-- **Mọi hình khác** chỉ giữ những dòng khớp mọi trường đã chọn mà nó có. Một trường mà dữ liệu của hình không có thì không lọc gì
+- **Mọi chart khác** chỉ giữ những dòng khớp mọi trường đã chọn mà nó có. Một trường mà dữ liệu của hình không có thì không lọc gì
   ở hình đó (như hai bảng không có quan hệ trong model): hình không bao giờ bị ép về rỗng.
+- **Bảng và ma trận làm mờ, không bao giờ cắt hàng** (v16, mọi app): bấm trên một hình khác thì bảng giữ mọi hàng, đúng
+  thứ tự, và giữ chiều cao; hàng mà lựa chọn loại ra mang `cf-dim` và giữ số nó đang có, hàng được giữ hiện số theo lựa
+  chọn. Bảng bị cắt còn các hàng khớp thì giật lên và đẩy lệch mọi panel bên dưới. Thanh lọc của trang, lựa chọn nạp lại từ
+  cài đặt và Xoá lọc vẫn lọc bỏ hàng: đó là bộ lọc, không phải một cú bấm. [cf-table-keep]
 - **Hình vừa được bấm không bị lọc theo trường của chính nó**: giữ mọi điểm, điểm được chọn sáng, các điểm khác mờ đi.
   [cf-interaction]
 - **Ô KPI và bảng đi theo** lựa chọn. Một KPI mà trình duyệt không tính lại được (không có dòng dữ liệu) thì hiện số của server cho
@@ -81,6 +85,9 @@ lang: vi
   `LEGEND_CLICK` (có chờ): bấm mục legend đầu thì bộ lọc của trường đó trên thanh trang hiện mục ấy và nút lọc đếm thêm một; bấm lần
   hai thì bỏ. Nó chạy `SELF_TEST` trước: trang tốt phải qua và trang lỗi phải trượt mọi
   luật, để chứng minh phép kiểm đỏ được.
+- (v16) `TABLE_KEEP` của `scripts/crossfilter_table_check.mjs` (có chờ) bấm một điểm của một hình không phải bảng và đòi
+  mọi bảng của trang giữ số hàng và chiều cao (lệch tối đa 2 px), bảng có hàng đổi thì phải làm mờ các hàng bị loại
+  (`cf-dim`); `TABLE_SELF_TEST` chứng minh: trang tốt làm mờ, trang lỗi cắt hàng và đỏ. [cf-table-keep]
 - Test đơn vị của repo phủ `pick` và `filterRows`, mỗi trường hợp mới được chứng minh đỏ bằng cách làm hỏng hàm nó canh.
 
 ## Implements · Thi hành luật

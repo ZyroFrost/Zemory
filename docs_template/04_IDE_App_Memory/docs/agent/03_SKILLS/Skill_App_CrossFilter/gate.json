@@ -2,8 +2,8 @@
   "trigger": "lọc chéo · bấm chart lọc · chart lọc lẫn nhau · liên kết chart · filter như PBI · cross filter",
   "prompt": {
     "kind": "app-cross-filter",
-    "re": "\\b(legend|chu giai|loc cheo|cross.?filter|chart loc|bam (vao )?(chart|cot|bieu do) (de )?loc|lien ket (cac )?chart|filter (nhu|giong) pbi|loc lan nhau|(chart|bieu do) khac (cung )?loc)\\b|\\b(filter (nhu|giong) power bi|click (a )?chart( to filter)?)\\b",
-    "text": "[zemory] Report page: follow skill app-cross-filter - one selection per page; a click picks one point (Ctrl adds), every OTHER visual, table and KPI follows by the fields it carries, the clicked visual only dims, chips + clear button, Escape clears; points carry data-cf-dim / data-cf-value / aria-pressed; every legend entry is a real filter of the page bar (a legend of measures = the Measure filter); the repo's browser test runs scripts/crossfilter_check.mjs (RULES, INTERACTION, EVERY_CLICK, LEGEND_CLICK)."
+    "re": "\\b(legend|chu giai|loc cheo|cross.?filter|chart loc|bam (vao )?(chart|cot|bieu do) (de )?loc|lien ket (cac )?chart|filter (nhu|giong) pbi|loc lan nhau|(chart|bieu do) khac (cung )?loc)\\b|\\b(filter (nhu|giong) power bi|click (a )?chart( to filter)?)\\b|\\b(matrix|ma tran|bang)\\b[^.]{0,60}\\b(mat hang|bien mat|giat len|lam mo)\\b",
+    "text": "[zemory] Report page: follow skill app-cross-filter - one selection per page; a click picks one point (Ctrl adds), every OTHER visual, table and KPI follows by the fields it carries, the clicked visual only dims, a table or matrix dims the rows a click leaves out and never cuts them (rows, order and height kept), chips + clear button, Escape clears; points carry data-cf-dim / data-cf-value / aria-pressed; every legend entry is a real filter of the page bar (a legend of measures = the Measure filter); the repo's browser test runs scripts/crossfilter_check.mjs (RULES, INTERACTION, EVERY_CLICK, LEGEND_CLICK) and scripts/crossfilter_table_check.mjs (TABLE_KEEP)."
   },
   "block": [
     {
@@ -21,6 +21,10 @@
     {
       "note": "trigger audit 04/12: the person's way of asking",
       "prompt": "click chart to filter"
+    },
+    {
+      "note": "09/12 (Dashboard): a matrix that loses rows on a click, the person's words",
+      "prompt": "đối với các chart dạng matrix, khi bấm vào filter tự động thì ko nên biết mất hàng, chỉ nên áp dụng hiệu ứng làm mờ các dòng khác thôi"
     }
   ],
   "pass": [

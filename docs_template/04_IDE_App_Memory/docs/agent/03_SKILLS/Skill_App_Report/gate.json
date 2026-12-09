@@ -2,8 +2,8 @@
   "trigger": "trang báo cáo · bảng dashboard · dựng lại pbi · chuẩn pbi white cho app · card kpi · bảng ma trận · bố cục chart · bảng giải thích",
   "prompt": {
     "kind": "app-report",
-    "re": "\\b(trang bao cao|bang dashboard|dung lai (bao cao |report )?pbi|tai tao (lai )?(bao cao |report )?pbi|pbi white|card kpi|bang ma tran|bo cuc (cac )?chart|bang giai thich|glossary|(d[uựù]ng|l[aà]m( ti[eế]p)?|xong|giao|l[eê]n b[aả]n) (c[aá]c )?(bảng|board)( (ops|ic|bao cao|báo cáo)\\w*)?)\\b|\\b((lam|sua|dung) (bao cao|dashboard)|report page|them chart)\\b",
-    "text": "[zemory] Report page: follow skill app-report - every % names its period/base, declares up/down/share, two colours only (pp for a ratio card); card rows of 4+ cards only; one table style, no table for little information, nothing scrolls sideways; same-kind visuals in one even row, no chart >30% empty, Top N shows N, no negative bars; tab labels <= 10 chars, no dept code / Report in names; a glossary per page; parity with the report it replaces; cards in line with the panels under them; a page never scaled down; no blank column, no field name as header, no sentence in a cell; each visual drawn as its kind; a board is done only when the repo's browser test (scripts/report_layout_check.mjs) is green on its pages."
+    "re": "\\b(trang bao cao|bang dashboard|dung lai (bao cao |report )?pbi|tai tao (lai )?(bao cao |report )?pbi|pbi white|card kpi|bang ma tran|bo cuc (cac )?chart|bang giai thich|glossary|(d[uựù]ng|l[aà]m( ti[eế]p)?|xong|giao|l[eê]n b[aả]n) (c[aá]c )?(bảng|board)( (ops|ic|bao cao|báo cáo)\\w*)?)\\b|\\b((lam|sua|dung) (bao cao|dashboard)|report page|them chart)\\b|\\b(hieu ung (chay |moc )?(len )?ngang|fade tung hang|tung hang hien ra|hieu ung (cua )?(bar|thanh) ngang)\\b",
+    "text": "[zemory] Report page: follow skill app-report - every % names its period/base, declares up/down/share, two colours only (pp for a ratio card); card rows of 4+ cards only; one table style, no table for little information, nothing scrolls sideways; same-kind visuals in one even row, no chart >30% empty, Top N shows N, no negative bars; tab labels <= 10 chars, no dept code / Report in names; a glossary per page; parity with the report it replaces; cards in line with the panels under them; a page never scaled down; no blank column, no field name as header, no sentence in a cell; each visual drawn as its kind; table rows fade in one after the other and their figures column after column, the row never moves (fx-tables); a horizontal bar redrawn in place grows again (fx-bar-redraw of fx_live_check.mjs); a board is done only when the repo's browser test (scripts/report_layout_check.mjs) is green on its pages."
   },
   "block": [
     {
@@ -33,6 +33,14 @@
     {
       "note": "trigger audit 04/12: the person's way of asking",
       "prompt": "thêm chart"
+    },
+    {
+      "note": "09/12 (Dashboard): table rows and figures in turn, the person's words",
+      "prompt": "các matrix table làm dạng hiệu ứng từng hàng hiện ra số hiện ra fade từng hàng dc ko"
+    },
+    {
+      "note": "09/12 (Dashboard): horizontal bars that never grew again, the person's words",
+      "prompt": "mấy cái này cũng thiếu hiệu ứng chạy lên ngang của bar"
     }
   ],
   "pass": [

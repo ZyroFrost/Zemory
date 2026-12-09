@@ -1,5 +1,5 @@
 ---
-version: 60
+version: 61
 lang: vi
 ---
 
@@ -312,13 +312,15 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
     chép từ báo cáo nguồn thì dùng biến theme của nghĩa đó (`--rp-bad`, `--rp-good`), màu không có sắc độ thì dùng màu chữ của
     bảng - không bao giờ là mã màu cố định đứng tối trên panel tối.
   - [fx-tables] mọi bảng báo cáo cho dòng vào bằng hiệu ứng của template (khung cho các dòng hiện dần lần lượt, khung 1.55.0);
-    trang vẽ bảng mà chưa nạp hiệu ứng của khung là đỏ, bản build đang mang khung quá cũ.
+    trang vẽ bảng mà chưa nạp hiệu ứng của khung là đỏ, bản build đang mang khung quá cũ. (v61) Số trong mỗi hàng cũng hiện
+    ra, lần lượt từng cột: ô số mang `rp-fx-*` riêng, và hiệu ứng của hàng không bao giờ dời hàng (không transform), để cột
+    ghim đứng yên.
 - **v57, mọi repo trong hệ (người dùng 06/12 qua Dashboard): đo hiệu ứng lúc đang chạy, ở mọi khổ bắt buộc.** Bài kiểm trình
   duyệt gọi `fxLive` của `scripts/fx_live_check.mjs` trên mọi trang báo cáo ở từng khổ của `REQUIRED_SCREENS`
   (`scripts/screens.mjs`), không thì deploy bị chặn (`Rule_Gate_76` v10): [fx-on-view] không panel nào bắt đầu hiệu ứng khi còn
   ngoài màn hình, cuộn tới thì chạy · [fx-card-rise] mọi thẻ trồi lên khi vào màn hình · [fx-focus-replay] phóng to và đóng
   đều chạy lại hiệu ứng trong 1 s (desktop) · [fx-update-replay] bấm lọc chéo thì mọi visual đổi số chạy lại trong 4 s
-  (desktop) · [fx-chart-marks] mọi cột, thanh, chấm, phần donut mang `data-rp-mark`. Code app giữ điều đó thế nào (Dashboard
+  (desktop) · [fx-bar-redraw] thanh ngang vẽ lại tại chỗ thì mọc lại (desktop, v61) · [fx-chart-marks] mọi cột, thanh, chấm, phần donut mang `data-rp-mark`. Code app giữ điều đó thế nào (Dashboard
   `useFxOnView`):
   - hiệu ứng chờ tới khi panel vào màn hình (`data-rp-fx="wait"`); nội dung mới tới lúc panel còn khuất thì cũng chờ;
   - "số đổi" đọc từ chính MutationRecord, không quét lại cả panel (quét lại làm một trang nặng đứng: 232 bước quá 60 s);
@@ -341,6 +343,15 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   tab nền không bao giờ giữ số 0); `rp-figure-scale` bỏ qua nó. Đo 06/12 (cổng deploy Dashboard 1.55.20): "0,0 k" · "0 tr" ·
   "0,00 tỷ" trên 20 trang khi máy tải nặng, đọc ngay sau khi `num-format-works` đổi đơn vị và số đếm lại; cùng các trang đó lúc
   rảnh thì không có.
+- **v61 (Dashboard 09/12, mọi repo trong hệ): hàng và số của bảng hiện lần lượt, thanh ngang mọc lại khi vẽ lại.**
+  - Các hàng của bảng hiện dần lần lượt, khoảng 60 ms một hàng (chỉ opacity: hàng không xê dịch, cột ghim đứng yên); rồi số
+    trong hàng hiện theo từng cột, khoảng 40 ms một cột (opacity và nhích lên 4 px trong ô). Dashboard `board.css`:
+    `rp-fx-row-in` trên hàng, `rp-fx-cell-in` trên mọi ô trừ ô đầu. [fx-tables]
+  - Bar xếp hạng và bar xếp chồng chạy lại hiệu ứng mọc ngang mỗi khi được vẽ lại tại chỗ (độ dài đổi, nhãn số đổi), không chỉ
+    lúc mới gắn vào trang: mark và nhãn số của nó (`[data-rp-mark]`, `[data-rp-label]`) là số, và đổi style chỉ tính trên
+    mark (Dashboard `useFxOnView`). [fx-bar-redraw] của `fxLive` (desktop) rút một thanh ngang trong màn hình còn một nửa và
+    đòi `rp-fx-grow-x` chạy lại trong 1,5 s; [fx-update-replay] tính độ dài của mark và nhãn số của nó là số đã đổi. Đo 09/12
+    (Dashboard, IC_02 Stores và Violations): thanh chạy lại sau khi đổi tại chỗ 0/3 trước, 3/3 sau.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.

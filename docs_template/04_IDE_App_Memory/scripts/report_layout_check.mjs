@@ -109,23 +109,23 @@ export const RULES = [
       bad.set(key, (bad.get(key) || 0) + 1);
     }
     return bad.size ? 'charts whose marks enter with no effect (FX: bars / line / donut): ' + [...bad].map(([t, n]) => t + ' (' + n + ')').join('; ') : true;`),
-  // (v53, every repo of the family: the tables and matrices of a report had no entry effect - fx-charts reads chart marks only) every
-  // report table shown brings its rows in with the template's entry effect (the frame's effects.css, 1.55.0: the rows fade in one
-  // after the other, rp-fx-row) - named per table. A page drawing tables without the frame's effects loaded is red: its build
-  // carries a frame too old. Lifted from Dashboard's fx-tables.
-  rule('fx-tables', 'every report table brings its rows in with the template entry effect (rows fading in one after the other) - named per table', `
+  // (v53) every report table shown brings its rows in with the template's entry effect (the frame's effects.css, 1.55.0: rows fade
+  // in one after the other) - named per table; a page drawing tables without the frame's effects loaded is red (a frame too old).
+  // (v61, Dashboard 09/12: the rows faded in, their figures did not) a figure cell of the row has its own rp-fx-* too (the figures come in
+  // column after column), and the row's own effect never moves it (no transform: a sticky column stays pinned).
+  rule('fx-tables', 'every report table brings its rows in one after the other, then the figures of each row column after column; the row itself never moves - named per table', `
     if (document.documentElement.classList.contains('fx-off')) return true; if (still()) return still();
     const tables = [...document.querySelectorAll('[data-rp-visual] table')].filter(t => drawn(t) && t.tBodies.length && [...t.tBodies[0].rows].some(drawn));
     if (!tables.length) return true;
     const loaded = [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.type === 7 && /^rp-fx-/.test(r.name)); } catch { return false; } });
     if (!loaded) return 'the table effects of the frame are not loaded (no rp-fx keyframes): the build carries a frame below 1.55.0 - pin the latest';
-    const bad = [];
+    const bad = [], fx = e => /^rp-fx-/.test(getComputedStyle(e).animationName), kf = n => [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } }).find(r => r.type === 7 && r.name === n);
     for (const t of tables) {
-      const row = [...t.tBodies[0].rows].find(drawn);
-      if (/^rp-fx-/.test(getComputedStyle(row).animationName)) continue;
-      bad.push(name(t.closest('[data-rp-visual]')));
+      const row = [...t.tBodies[0].rows].find(drawn), cell = [...row.cells].slice(1).find(c => drawn(c) && (c.textContent || '').trim());
+      const why = !fx(row) ? 'rows' : cell && !fx(cell) ? 'figures' : /transform|translate/.test(kf(getComputedStyle(row).animationName.split(',')[0].trim())?.cssText || '') ? 'the row moves' : ''; if (!why) continue;
+      bad.push(name(t.closest('[data-rp-visual]')) + ' (' + why + ')');
     }
-    return bad.length ? 'tables whose rows enter with no effect (FX: reveal - the rows fade in one after the other): ' + bad.slice(0, 6).join('; ') : true;`),
+    return bad.length ? 'tables whose rows or figures enter with no effect, or whose row moves (FX: reveal - rows one after the other, figures column after column): ' + bad.slice(0, 6).join('; ') : true;`),
   // (v50, the same request) a figure card carries the template's card effects - the pointer light and the lean (sheen, tilt: the
   // frame sets them) and a figure that counts up when it shows (data-fx="count" on its number, the report kit's useCountUp); a
   // boxed panel the pointer light. Named per card or panel.
@@ -1175,7 +1175,7 @@ const toned = html => html.replace(/class="card kpi-card"/g, (m, at) => m + ' da
 export const SELF_TEST = {
   // (v22) the numbers follow the table text size; (v43) the chart labels keep their chart's size
   // (v52) the good page carries the frame's chart effect on its marks, as a build on the latest frame does
-  good: SHELL(toned(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}@keyframes rp-fx-row{from{opacity:0}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}[data-rp-visual] table>tbody>tr{animation:rp-fx-row .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
+  good: SHELL(toned(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}@keyframes rp-fx-row{from{opacity:0}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}[data-rp-visual] table>tbody>tr,[data-rp-visual] table>tbody>tr>td{animation:rp-fx-row .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
     `<div class="row" data-rp-visual="cards">${card('Doanh thu', '1.200', '+5,2% MoM', 'up', 'text-success')}` +
     `${card('Huỷ món', '35', '+3,0% MoM', 'down', 'text-danger')}${card('Bill', '420', '(1,0)% MoM', 'up', 'text-danger')}` +
     `${card('Tỷ trọng', '40%', '+2,0 pp MoM', 'up', 'text-success')}</div>`) +
@@ -1208,9 +1208,9 @@ export const SELF_TEST = {
     `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>`),
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
-  faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
+  faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
     // (v53) a figure in a fixed dark colour on a dark panel (rp-figure-contrast)
-    `<div class="card" data-rp-visual="table" style="background:rgb(28,29,35);margin:10px"><table><tbody><tr><td>Bán</td><td style="color:#262626">12.345</td></tr></tbody></table></div>` +
+    `<div class="card" data-rp-visual="table" style="background:rgb(28,29,35);margin:10px"><table class="fx-rows"><tbody><tr><td>Bán</td><td style="color:#262626">12.345</td></tr></tbody></table></div>` +
     // (v53) a target % over a target set for part of the scope only (rp-pct-sane)
     `<div class="row" data-rp-visual="cards"><div class="card kpi-card" style="flex:1"><p class="kpi-title">Doanh thu so chỉ tiêu</p><div class="kpi-main">2.500%</div>` +
     `<small class="kpi-percentage text-success" data-rp-pct="up">+2.400% vs chỉ tiêu</small></div></div>` +

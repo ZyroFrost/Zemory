@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 60
+version: 61
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v60 #2d4d49fad5c1
+from: _Store/03_SKILLS/Skill_App_Report @v61 #13237d495402
 ---
 
 # app-report — the report pages of an app
@@ -349,13 +349,16 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
     themes: a colour of meaning copied from a source report takes the theme token of that meaning (`--rp-bad`, `--rp-good`),
     a colour without hue the table's own text colour - never a fixed value that stays dark on a dark panel.
   - [fx-tables] every report table brings its rows in with the template effect (the frame's rows fade in one after the other,
-    shell 1.55.0); a page drawing tables without the frame's effects loaded is red, its build carries a frame too old.
+    shell 1.55.0); a page drawing tables without the frame's effects loaded is red, its build carries a frame too old. (v61) The
+    figures of each row come in too, column after column: a figure cell carries its own `rp-fx-*`, and the row's effect never
+    moves the row (no transform), so a pinned column stays pinned.
 - **v57, every repo of the family (the requester 06/12 through Dashboard): the effects measured while they run, at every
   required screen.** The browser test calls `fxLive` of `scripts/fx_live_check.mjs` on every report page at each screen of
   `REQUIRED_SCREENS` (`scripts/screens.mjs`), the deploy blocked otherwise (`Rule_Gate_76` v10): [fx-on-view] no panel starts
   its entry while out of the window, and one scrolled to plays it · [fx-card-rise] every card rises as it comes into view ·
   [fx-focus-replay] the enlarged view plays the entry when it opens and when it closes, each within 1 s (desktop) ·
-  [fx-update-replay] a cross-filter pick replays every visual whose figures changed, within 4 s (desktop) · [fx-chart-marks]
+  [fx-update-replay] a cross-filter pick replays every visual whose figures changed, within 4 s (desktop) · [fx-bar-redraw]
+  a horizontal bar redrawn in place grows again (desktop, v61) · [fx-chart-marks]
   every column, bar, point and donut part carries `data-rp-mark`. How the app code holds it (Dashboard `useFxOnView`):
   - an entry waits until its panel is in view (`data-rp-fx="wait"`); new content arriving while the panel is out of view waits
     too;
@@ -380,6 +383,17 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   timer when frames do not run, so a background tab never keeps a 0); `rp-figure-scale` skips it. Measured 06/12 (Dashboard
   1.55.20 deploy gate): "0,0 k" · "0 tr" · "0,00 tỷ" on 20 pages of a loaded machine, read right after `num-format-works`
   changed the unit and the count restarted; none on the same pages at rest.
+- **v61 (Dashboard 09/12, every repo of the family): table rows and figures in turn, horizontal bars grow again when
+  redrawn.**
+  - A table's rows fade in one after the other, about 60 ms a row (opacity only: the row never moves, a sticky column stays
+    pinned); then the figures of the row come in column after column, about 40 ms a column (opacity and a 4 px rise inside the
+    cell). Dashboard `board.css`: `rp-fx-row-in` on the row, `rp-fx-cell-in` on every cell but the first. [fx-tables]
+  - A ranked bar and a stacked bar play their horizontal growth again whenever they are redrawn in place (a new length, a new
+    value label), not only when first put on the page: the marks and their value labels (`[data-rp-mark]`, `[data-rp-label]`)
+    are figures, and a style change counts on a mark only (Dashboard `useFxOnView`). [fx-bar-redraw] of `fxLive` (desktop)
+    halves one horizontal bar in view and expects its `rp-fx-grow-x` to run again within 1.5 s; [fx-update-replay] counts a
+    mark's length and its value label as a changed figure. Measured 09/12 (Dashboard, IC_02 Stores and Violations): bars
+    replaying after an in-place change 0/3 before, 3/3 after.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
 - Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab
