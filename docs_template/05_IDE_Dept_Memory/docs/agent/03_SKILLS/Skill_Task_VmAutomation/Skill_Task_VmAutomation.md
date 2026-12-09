@@ -1,12 +1,12 @@
 ---
 id: Skill_Task_VmAutomation
 name: task-vm-automation
-version: 27
+version: 28
 type: process
 aka: vm-automation
 description: Put a periodic task (Daily / Weekly / Monthly) on the VM to RUN BY ITSELF - the vm_deploy.json manifest, the schedule, the Log_JobRun run log, results to the region's SharePoint, the _SharePoint.url shortcut. Use whenever a task goes onto the VM, is automated or scheduled, or its VM run is checked. Vietnamese triggers - "đưa task lên VM", "tự động hoá task", "đặt lịch trên VM", "task chạy trên VM chưa".
 installs: [scripts/task_run.py, scripts/vault_conn.py, scripts/make_output_links.py, scripts/move_outputs_to_vm.py]
-from: _Store/03_SKILLS/Skill_Task_VmAutomation @v27 #68cb8901d744
+from: _Store/03_SKILLS/Skill_Task_VmAutomation @v28 #72ef0ded26eb
 ---
 
 # task-vm-automation — putting a task on automatic runs on the VM
@@ -115,7 +115,7 @@ department repo + the VM schedule), what is on the old system stays as it is. A 
 ## 0. Picture it before doing it
 
 ```
-working machine  ──Syncthing──▶  VM  <vm_work_dir>\<Repo>\      CARRIES — no task runs here
+working machine  ──ssh (repo_push)──▶  VM  <vm_work_dir>\<Repo>\      CARRIES — no task runs here
                                      <vm_run_dir>\<Repo>\     RUNS — same name, same relative path, ONLY the files the task declares
   vm_deploy.ps1 (task \DW_Automation_Deploy, 5 minutes): reads tasks/<Task>/vm_deploy.json → copy · check · replace the running copy
                                                       → REGISTERS the Task Scheduler schedule by the "schedule" key
@@ -226,7 +226,7 @@ looking) — never left in `03_output`.
 
 ## 4. Going onto the VM — automatic
 
-1. Syncthing carries it to `<vm_work_dir>\<Repo>` (a few tens of seconds). A repo without a Syncthing folder yet ⇒ tell the requester (the server administrator adds the folder).
+1. The commit goes over ssh to `<vm_work_dir>\<Repo>` within ≤ 5 minutes: the region manager repo's `scripts/repo_push.ps1`, run by the working machine's task `\DW_Automation_Push` (`scripts/auto_push.ps1`, every 5 minutes), packs `git archive HEAD` of the folders the repo's `.stignore` allow block names, copies it with `scp`, unpacks it beside the carry copy and swaps it in, keeps the `.env*` already there, and writes `.deploy_commit`. Only COMMITTED code travels; an uncommitted edit never reaches the VM. No sync tool carries code to a task machine (Syncthing is off there: it used outside relays). Measure: `<vm_work_dir>\<Repo>\.deploy_commit` equals `git rev-parse HEAD`, or `repo_push.ps1 -Check`. Urgent ⇒ run `repo_push.ps1 -Repos <Repo>` in the region manager repo instead of waiting. A repo with no allow block in `.stignore` is not pushed: the block is written from the `vm_deploy.json` files by the harness sync.
 2. Within ≤ 5 minutes `vm_deploy` copies it to `<vm_run_dir>\<Repo>` and registers the schedule. A NEW task is created **DISABLED**.
 3. 🔴 **THE DEPARTMENT DOES IT ITSELF, NEVER ASKS THE DW** (each department manages its own tasks — the old version requiring "ask the DW session … the DW enables the task" was the hole): the department's OWN session (a) reads `<vm_run_dir>\<region manager repo>\data\logs\vm_deploy.log` (the `REGISTERED` / `!! SLOT` / `VALIDATION FAILED` lines of its task) · (b) runs ONE trial on the VM in trial mode (mail only to the operator) · (c) shows the requester the result / trial mail in the department session itself · (d) the requester nods ⇒ the department itself runs `Enable-ScheduledTask -TaskName <Task>` over `ssh <vm_ssh_alias>` (the department repo's one-use `.allow-outside` flag, created after the requester's word) then measures `State = Ready` + `NextRunTime`. Disabling / removing the old hand schedule on the working machine is the department's too. An enabled task stays enabled when its schedule/command is edited later. **The boundary (the DW only handles adding new tables/columns on business request): ask the DW ONLY when the task needs a DW TABLE / COLUMN that does not exist yet.** Trial runs · enabling/disabling · choosing a slot (`vm_schedule.py --check`) · moving a schedule · yielding a slot (message the session of the department holding it directly) · reading `vm_deploy.log` · errors of your own task ⇒ the department does it itself, not through the DW.
 4. The first real run: read `dbo.Log_JobRun` (JobName = the task name, StepName `(Task Scheduler outcome)`) — `StatusText` OK, `Message` has `OUTPUT_URL:` + `INPUT_CHECK: OK` (an in task) or `OUTPUT_CHECK: OK` (an out task).

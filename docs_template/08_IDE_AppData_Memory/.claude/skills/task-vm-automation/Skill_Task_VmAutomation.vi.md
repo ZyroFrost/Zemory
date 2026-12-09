@@ -91,7 +91,7 @@ chỉ gỡ ở hệ mới (repo phòng + lịch VM), thứ ở hệ cũ để ng
 ## 0. Hình dung trước khi làm
 
 ```
-máy làm việc  ──Syncthing──▶  VM  <vm_work_dir>\<Repo>\      CHỞ — không task nào chạy ở đây
+máy làm việc  ──ssh (repo_push)──▶  VM  <vm_work_dir>\<Repo>\      CHỞ — không task nào chạy ở đây
                                    <vm_run_dir>\<Repo>\     CHẠY — cùng tên, cùng đường tương đối, CHỈ file task khai
   vm_deploy.ps1 (task \DW_Automation_Deploy, 5 phút): đọc tasks/<Task>/vm_deploy.json → chép · kiểm · thay bản chạy
                                                       → ĐĂNG KÝ lịch Task Scheduler theo khoá "schedule"
@@ -203,7 +203,7 @@ xem) — không để lại trong `03_output`.
 
 ## 4. Lên VM — tự động
 
-1. Syncthing chở sang `<vm_work_dir>\<Repo>` (vài chục giây). Repo chưa có folder Syncthing ⇒ báo người dùng (người quản trị máy chủ tự thêm folder).
+1. Commit đi qua ssh sang `<vm_work_dir>\<Repo>` trong ≤ 5 phút: `scripts/repo_push.ps1` của repo tổng quản, do task máy làm việc `\DW_Automation_Push` (`scripts/auto_push.ps1`, mỗi 5 phút) gọi, đóng gói `git archive HEAD` các thư mục trong khối cho phép của `.stignore`, chép bằng `scp`, bung ra cạnh bản chở rồi đổi tên thay vào, giữ các `.env*` đã có, ghi `.deploy_commit`. Chỉ code ĐÃ COMMIT mới đi; sửa chưa commit không bao giờ lên VM. Không công cụ đồng bộ nào chở code lên máy chạy task (Syncthing đã tắt ở đó vì dùng relay bên ngoài). Đo: `<vm_work_dir>\<Repo>\.deploy_commit` bằng `git rev-parse HEAD`, hoặc `repo_push.ps1 -Check`. Gấp ⇒ chạy `repo_push.ps1 -Repos <Repo>` trong repo tổng quản thay vì chờ. Repo chưa có khối cho phép trong `.stignore` thì không được đẩy: khối đó do bước đồng bộ harness viết từ các `vm_deploy.json`.
 2. Trong ≤ 5 phút `vm_deploy` chép sang `<vm_run_dir>\<Repo>` và đăng ký lịch. Task MỚI được tạo ở trạng thái **TẮT**.
 3. 🔴 **PHÒNG TỰ LÀM, KHÔNG NHẮN DW** (*"luật là task phòng nào phòng đó quản"* — bản cũ bắt "nhắn phiên kho … kho bật task" là chỗ lủng): phiên của CHÍNH phòng (a) đọc `<vm_run_dir>\repo quản lý vùng\data\logs\vm_deploy.log` (dòng `REGISTERED` / `!! SLOT` / `VALIDATION FAILED` của task mình) · (b) chạy thử MỘT lượt trên VM ở chế độ thử (mail chỉ tới người vận hành) · (c) đưa người dùng xem kết quả / mail thử ngay trong phiên phòng · (d) người dùng gật ⇒ phòng tự `Enable-ScheduledTask -TaskName <Task>` qua `ssh <vm_ssh_alias>` (cờ `.allow-outside` một lần của repo phòng, tạo sau lời người dùng) rồi đo `State = Ready` + `NextRunTime`. Tắt / gỡ lịch tay cũ trên máy làm việc cũng do phòng. Task đã bật thì sửa lịch/lệnh sau đó vẫn giữ trạng thái bật. **Ranh giới (*"kho chỉ quản việc bổ sung bảng cột mới theo yêu cầu nghiệp vụ, chứ gì cũng nhắn kho rồi sao làm hết"*): nhắn DW CHỈ khi task cần BẢNG / CỘT DW chưa có.** Chạy thử · bật/tắt · chọn slot (`vm_schedule.py --check`) · dời lịch · nhường slot (nhắn thẳng phiên phòng giữ slot) · đọc `vm_deploy.log` · lỗi của task mình ⇒ phòng tự làm, không qua DW.
 4. Lượt thật đầu tiên: đọc `dbo.Log_JobRun` (JobName = tên task, StepName `(Task Scheduler outcome)`) — `StatusText` OK, `Message` có `OUTPUT_URL:` + `INPUT_CHECK: OK` (task in) hoặc `OUTPUT_CHECK: OK` (task out).
