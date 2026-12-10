@@ -1,7 +1,7 @@
 ---
 id: Skill_App_CrossFilter
 name: app-cross-filter
-version: 16
+version: 17
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_PBI_Base]
 installs: [scripts/crossfilter_check.mjs, scripts/crossfilter_table_check.mjs]
@@ -94,8 +94,11 @@ description: Cross-filtering between the visuals of one report page, as Power BI
   field's filter on the page bar to that entry and the filter button counts one more; a second click takes it off. It runs `SELF_TEST` first: the good page must
   pass and the faulty page must fail every rule, so the check is proven red.
 - (v16) `TABLE_KEEP` of `scripts/crossfilter_table_check.mjs` (awaited) clicks a point of a visual that is no table and expects
-  every table of the page to keep its row count and its height (2 px), and a table whose rows changed to dim the rows left out
-  (`cf-dim`); `TABLE_SELF_TEST` proves it: the good page dims, the faulty page cuts and goes red. [cf-table-keep]
+  every table of the page to keep its row count and its height (2 px), and a table whose rows were replaced by others (a row
+  known by its first cell) to dim the rows left out (`cf-dim`) instead. (v17, Dashboard 10/12) A pick that re-reads a whole
+  period keeps every row with new figures and dims none (OPS_01 Mix), and two tables of one name are told apart by their rank
+  (OPS_01 Hourly): neither is red. `TABLE_SELF_TEST` proves it: the good page dims, the faulty page cuts and goes red, the
+  `alike` page (two tables named alike, a time point re-reading the period) stays green. [cf-table-keep]
 - (v9) The checks click a point by a dispatched click event, not `.click()`: a point may be an svg mark (a donut's slice).
 - The repo's unit tests cover `pick` and `filterRows`, each new case proven red by breaking the function it guards.
 

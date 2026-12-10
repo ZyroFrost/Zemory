@@ -1,5 +1,5 @@
 ---
-version: 61
+version: 62
 lang: vi
 ---
 
@@ -320,7 +320,7 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   (`scripts/screens.mjs`), không thì deploy bị chặn (`Rule_Gate_76` v10): [fx-on-view] không panel nào bắt đầu hiệu ứng khi còn
   ngoài màn hình, cuộn tới thì chạy · [fx-card-rise] mọi thẻ trồi lên khi vào màn hình · [fx-focus-replay] phóng to và đóng
   đều chạy lại hiệu ứng trong 1 s (desktop) · [fx-update-replay] bấm lọc chéo thì mọi visual đổi số chạy lại trong 4 s
-  (desktop) · [fx-bar-redraw] thanh ngang vẽ lại tại chỗ thì mọc lại (desktop, v61) · [fx-chart-marks] mọi cột, thanh, chấm, phần donut mang `data-rp-mark`. Code app giữ điều đó thế nào (Dashboard
+  (desktop) · [fx-bar-redraw] thanh ngang vẽ lại tại chỗ thì mọc lại (desktop, v61) · [rp-steady-panels] [fx-every-action] bấm trong một panel không xê dịch panel nào và có hiệu ứng (desktop, v62) · [fx-chart-marks] mọi cột, thanh, chấm, phần donut mang `data-rp-mark`. Code app giữ điều đó thế nào (Dashboard
   `useFxOnView`):
   - hiệu ứng chờ tới khi panel vào màn hình (`data-rp-fx="wait"`); nội dung mới tới lúc panel còn khuất thì cũng chờ;
   - "số đổi" đọc từ chính MutationRecord, không quét lại cả panel (quét lại làm một trang nặng đứng: 232 bước quá 60 s);
@@ -352,6 +352,21 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
     mark (Dashboard `useFxOnView`). [fx-bar-redraw] của `fxLive` (desktop) rút một thanh ngang trong màn hình còn một nửa và
     đòi `rp-fx-grow-x` chạy lại trong 1,5 s; [fx-update-replay] tính độ dài của mark và nhãn số của nó là số đã đổi. Đo 09/12
     (Dashboard, IC_02 Stores và Violations): thanh chạy lại sau khi đổi tại chỗ 0/3 trước, 3/3 sau.
+- **v62 (một repo phòng ban 10/12, mọi repo trong hệ): bấm trong một panel không xê dịch panel nào, và có hiệu ứng.**
+  - Một nút bên trong panel - gập mở dòng, đổi kỳ hay hạt thời gian, xem tất cả, sắp xếp - không đổi cỡ hay vị trí của panel nào
+    trên trang. Khung bảng hay ma trận giữ chiều cao; hàng vượt khung thì cuộn trong khung, khung không bao giờ lớn ra.
+    [rp-steady-panels]
+  - Mỗi cú bấm như vậy có hiệu ứng trong panel của nó: dòng mở ra lớn dần, gập lại thu dần (khoảng 0,3 s: collapse của bộ kit,
+    Bootstrap `.collapsing` trên chiều cao, hoặc opacity; không bao giờ transform trên hàng), visual vẽ lại do bật tắt thì chạy
+    lại hiệu ứng vào. Giảm chuyển động và `fx-off` đứng ngoài. [fx-every-action]
+  - `PANEL_ACTIONS` của `scripts/panel_action_check.mjs`, do `fxLive` chạy ở desktop, bấm mọi nút của mọi `.rp-panel` (button,
+    `role=button`, link trong trang; điểm lọc chéo, khung phóng to, hộp thoại, tải về, link rời trang đứng ngoài) sau khi cuộn
+    nó ra giữa; dòng đã mở được gập lại và đo luôn, nút bật tắt được trả về lựa chọn cũ. Đỏ: top hay chiều cao của một
+    `.rp-panel` bất kỳ lệch quá 1 px khi trang đã đứng yên (nêu panel, nút và số px), hoặc không có animation nào trên phần tử
+    của panel đó trong 500 ms. `PANEL_ACTION_SELF_TEST` chứng minh cả hai: trang tốt mở dòng trong khung cao cố định và vẽ lại
+    bar kèm hiệu ứng vào; ma trận của trang lỗi lớn ra theo hàng (+144 px cho hai panel bên dưới) và nút bật tắt vẽ lại không
+    hiệu ứng. Đo 10/12 (a department repo, its overview board): mở một dòng đẩy bốn panel 108 px trước khi sửa, 0 px sau, mỗi cú bấm có
+    6 đến 301 animation.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.
