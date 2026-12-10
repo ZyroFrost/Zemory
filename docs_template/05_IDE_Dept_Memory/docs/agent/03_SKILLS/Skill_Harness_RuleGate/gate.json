@@ -53,6 +53,10 @@
       "tool_input": {
         "command": "sed -i 's/a/b/' docs_template/_Store/03_SKILLS/Skill_X/Skill_X.md"
       }
+    },
+    {
+      "note": "a write to a law needs the law spec read first (Rule_Gate_103_LawSpecFirst)",
+      "path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md"
     }
   ],
   "pass": [
@@ -71,6 +75,20 @@
         "file_path": "docs/plan/01_notes.md",
         "new_string": "a plan note"
       }
+    },
+    {
+      "note": "a write outside the laws",
+      "path": "backend/src/a.ts"
+    }
+  ],
+  "read": [
+    {
+      "when": "path_prefix",
+      "prefix": "docs_template/_Store/01_LAW"
+    },
+    {
+      "when": "path_prefix",
+      "prefix": "docs/agent/01_LAW"
     }
   ]
 }

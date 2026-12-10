@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 
@@ -7,6 +7,19 @@ lang: vi
 
 > Chỉ chạy khi người dùng đã duyệt việc thêm hoặc sửa luật (`Rule_Gate_79_HarnessEdit`). Quy tắc đặt tên và xếp nhà:
 > `docs_template/_Store/README.md`. Đóng một cửa bị sót (§6) không cần duyệt thêm: ghi lại ca bị sót chính là bản sửa.
+
+## 0. Luật chứa gì — quy cách luật (đọc trọn trước khi đụng vào luật: `Rule_Gate_103_LawSpecFirst`)
+
+- Luật chỉ nêu nghĩa vụ: khi nào áp, điều gì phải đúng, máy kiểm gì. Mọi cách làm (các bước, khuôn, tên cột hay header, luồng,
+  lệnh) nằm trong skill mà luật nêu ở `Implements`. Áp cho mọi luật, dài hay ngắn; không phải cách chữa dành riêng cho luật dài.
+- Luật không mang ghi chú phiên bản, ngày, lời trích của một người hay chuyện sự cố cũ (`Rule_Gate_27_HarnessLanguage`). Ví dụ chỉ
+  giữ khi nó dạy điều phần chữ chưa nói.
+- Thấy luật đang chứa cách làm ⇒ chuyển phần đó sang skill, không xoá. Trước hết có một bảng định đoạt từng câu của luật (giữ ·
+  chuyển sang skill nào · bỏ, chỉ cho ghi chú, ngày, lời trích hay chuyện sự cố), người giao việc duyệt rồi mới ghi.
+- Rồi chứng minh không mất gì: nhiều agent độc lập trả lời bộ câu hỏi dựng từ bản gốc; luật cùng skill trả lời đúng mọi câu,
+  riêng luật đúng mọi câu về nghĩa vụ, khi nào áp và máy kiểm. Trước khi cho agent đọc, báo người giao việc cần bao nhiêu agent,
+  ước chừng bao nhiêu token, và chờ trả lời.
+- Bản tiếng Việt mang đủ mọi ý của bản tiếng Anh, cùng số bước.
 
 ## 1. Xếp nhà trước khi viết
 
@@ -87,3 +100,4 @@ lang: vi
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check · phân loại luật và dựng chốt máy
 - `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check · gắn chốt máy cho luật mà vi phạm không đảo được
 - `Rule_Gate_85_ProposeChecked` — proposing a new part after the store was searched · đề xuất phần mới sau khi đã dò HS
+- `Rule_Gate_103_LawSpecFirst` — the law spec read before touching a law · quy cách luật đọc trước khi đụng vào luật
