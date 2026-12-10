@@ -3,7 +3,7 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 46
+version: 47
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
@@ -458,6 +458,43 @@ git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `mig
 - **An app of a family** (`Rule_Keys_90_AppFamilyContract`): data in the family's shared DB (kept by the `app-data` repo, the app has no DB of its own, no
   DDL) · roles granted on the shared admin screen of `system-manager` (the app builds no admin screen) · logs of six event groups by the codes in the contract
   table of the `app-data` repo.
+  - **No database of its own** (law 90 Do 1): all databases of the family sit on one server, so a split adds work and no
+    resilience (resilience is a second server).
+  - **The role frame** (law 90 Do 2): four levels, the same number meaning the same level in every app — 1 `viewer` (read) ·
+    2 `operator` (work on the app's data) · 3 `manager` (+ create accounts and grant roles below its own, in that app only) ·
+    4 `admin` (everything in the app; grants up to `manager`). An app takes only the levels it needs (two is fine) and may add or
+    drop one later. The admin screen of the `system-manager` has one role column per app. The role set of an app (its role names,
+    their order on screen, their labels) is a table of the family's database; the database refuses a role that is not in the
+    app's set, and the admin screen and every app read the set from that table. A new app or a changed set ⇒ the `app-data` repo
+    changes the app's rows with a model. A job title or a department is an attribute of the person that comes from HR, used by an
+    app to narrow the data a person sees, never typed in as a role.
+  - **The operation log** (law 90 Do 3): a person not yet signed in is NULL, not an empty string. The repo that acted goes in the
+    log's acting-repo column, NULL for a person in the browser. Its name is the folder name of the repo's root —
+    `git rev-parse --show-toplevel`, else the folder that holds `docs/.harness.json` — never a naming pattern. Every call an agent
+    makes to an app of the family carries the header `X-Acting-Repo: <that name>`; the app keeps plain names only
+    (`[A-Za-z0-9._-]`, at most 64 characters) and writes them to the column. Code that writes to the family's database directly
+    lists the column in its INSERT with the same name. Rights still come from the person's role.
+  - **Cases** (law 90):
+    · A file-sync app moves behind the gateway and still has its own sign-in page ⇒ it drops the page and its cookie, reads the
+      `system-manager`'s session and checks its own role on its backend, sends a person with no session to the shared sign-in
+      with the address to return to, and keeps serving its own pages under its own path — it never asks the `system-manager` to
+      serve them.
+    · The family's database hangs for two minutes ⇒ a failed lookup treated as "no session" redirects to the shared sign-in, the
+      `system-manager` finds the session alive and returns the person, who bounces to the portal with nothing in the log. Right:
+      the 503 page and banner of "Cannot check ≠ signed out" below, one log line when checks failed and one when they came back.
+    · An app used only by the IT team drops its read-only role ⇒ never edit a role list in the app's code and another in the
+      `system-manager`'s code (they drift, and the admin screen offers a role the app refuses): the `app-data` repo changes the
+      app's rows in the role table, and both read the new set.
+    · A risk-register app wants roles named after job titles ⇒ titles typed as roles drift from HR and nobody can tell which may
+      grant which: take the frame's levels for what people may do; title and department from HR narrow the boards and rows shown.
+    · Agents of several department repos push files through a file-sync app ⇒ never one account per agent (the log shows the
+      agent, never the person) and never a repo guessed from a naming rule such as `Dept_<name>`: the agent uses the person's
+      account and sends `X-Acting-Repo: Dept_ABC`; the row reads person `jane.doe` · repo `Dept_ABC` · `push_apply`.
+    · The filter popover of a reporting app runs off the window while the `system-manager`'s pages are fine ⇒ never fix it in the
+      app's own copy of the frame (the next copy brings the fault back): report page, width and theme to the `system-manager`,
+      which reproduces it, fixes `frontend/shell/`, publishes frame `1.0.1`; the app moves its pin from `1.0.0` to `1.0.1` and runs
+      its browser test (`Skill_App_ShellUse`).
+
   - Checking a login session: remember the result of checking a session in app memory for at most 10 seconds, dropped at once on logout · revocation · lock ·
     password change · role change — checking every request with an SQL query makes the DB server carry useless load. A revocation on the shared screen takes effect in the app at most
     one such memory period later.
@@ -475,7 +512,7 @@ git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `mig
       Live session with a role ⇒ through.
     · **Cannot check ≠ signed out:** a session cookie came but the check could not run (the family DB does not answer, the connection is hung or not
       open, the lookup throws) ⇒ never the redirect to sign-in — the `system-manager` finds the session alive and sends the browser straight back.
-      Page: 503 with a notice in both languages that reloads itself (`Retry-After`). API: 503 with a machine-readable flag (`auth_unavailable`) and no
+      Page: 503 with a notice in both languages that the account server is not answering, which reloads itself (`Retry-After`). API: 503 with a machine-readable flag (`auth_unavailable`) and no
       sign-in address; the frontend shows a banner and stays on the page until a request goes through. Still fail-closed: nothing passes unchecked.
       Log one line when checks start failing (with the error) and one when they come back (how long, how many requests refused), never one per
       request; the app's diagnostics show the current state.
