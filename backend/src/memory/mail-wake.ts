@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { claimRunEvent } from "../jobs/run-watch.js";
+import { toLocalPath } from "../util/hostpath.js";
 
 export const MAIL_WAKE = "zemory hook mail-wake";
 
@@ -25,10 +26,10 @@ export function mailWakeInstalled(settingsPath: string): boolean {
 /**
  * Runs that died with the session that watched them (Rule_Gate_102 v7, a DW repo 05/12: a 5 h copy, its wrapper and
  * its watch all ended with the Claude Code process; the beat file stopped at "HEARTBEAT 3h4m" and nobody was told). At
- * session start: every `<label>.beat` with no DONE whose file has not moved for its --stall is named once, so the new
- * session restarts it. Told once per death: `<label>.told` keeps the beat file's mtime it was told for.
+ * session start: every `<label>.beat` of THIS session (START ... session=<id>) with no DONE whose file has not moved for its
+ * --stall is named once, so the session carries its own work on once the person writes; another session's run is never named. Told once per death: `<label>.told` keeps the beat file's mtime it was told for.
  */
-export function deadRuns(root: string, now = Date.now()): string {
+export function deadRuns(root: string, now = Date.now(), session = ""): string {
   const dir = join(root, "docs", ".harness-state", "heartbeat");
   const lines: string[] = [];
   let names: string[];
@@ -37,6 +38,8 @@ export function deadRuns(root: string, now = Date.now()): string {
     try {
       const file = join(dir, name), text = readFileSync(file, "utf8"), at = statSync(file).mtimeMs;
       if (!text.trim() || /^DONE /m.test(text)) continue;
+      // only this session's own runs: a run of another session (or one with no owner on record) is never handed over here
+      if (!session || text.match(/^START .* session=([\w-]+)/m)?.[1] !== session) continue;
       const stall = Number(text.match(/^START .* stall=(\d+)/m)?.[1] ?? 1800);
       if (now - at < stall * 1000) continue;
       const label = name.slice(0, -5), told = join(dir, label + ".told");
@@ -47,8 +50,21 @@ export function deadRuns(root: string, now = Date.now()): string {
     }  catch { /* one unreadable beat file does not hide the others */ }
   }
   return lines.length
-    ? `[zemory] Background run(s) of an earlier session ended with it (no DONE). Nothing is restarted: do not touch them unless the person asks; mention them in one line only if the person's request concerns them:\n${lines.join("\n")}`
+    ? `[zemory] Run(s) this session started ended unfinished with it (no DONE) - this session's own work: once the person has written, tell them in one line and carry it on (start it again through the wrapper):\n${lines.join("\n")}`
     : "";
+}
+
+/**
+ * At the person's message (UserPromptSubmit): the news of runs THIS session started that waited while it was closed (the
+ * person 10/12: a run left unfinished belongs to its own session; nothing reaches a session before the person writes).
+ */
+export function ownRunNews(payload: { session_id?: unknown; cwd?: unknown } | undefined): string {
+  try {
+    const sid = String(payload?.session_id ?? ""), cwd = toLocalPath(String(payload?.cwd ?? ""));
+    return cwd && /^[\w-]+$/.test(sid) ? claimRunEvent(findProjectRoot(cwd) ?? cwd, sid) : "";
+  } catch {
+    return ""; // fail-open: a prompt is never held up by it
+  }
 }
 
 /** The letter part of msg wait's output for the wake, or "" when it ended without one. */

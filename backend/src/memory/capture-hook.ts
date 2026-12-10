@@ -43,7 +43,7 @@ import { MEMORY_GUARD_MATCHER } from "./memory-guard.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { RUNTIME } from "../util/runtime.js";
 import { lastWaiterStart, repoKey, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
-import { MAIL_WAKE, deadRuns, mailWakeInstalled } from "./mail-wake.js";
+import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
 
 export type HookEventName = "session-start" | "stop" | "session-end" | "prompt" | "pre-compact";
 
@@ -563,7 +563,7 @@ export function handleHook(event: HookEventName, payload: any): string {
       // Every start (new · resume · /clear · compact) arms the mail waiter of THIS session (user 20/11: always on)
       let arm = "";
       try {
-        arm = [waiterNotice(payload, false), cwd ? deadRuns(findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : ""].filter(Boolean).join("\n"); // + runs dead with their session (Rule_102 v7)
+        arm = [waiterNotice(payload, false), cwd ? deadRuns(findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd), Date.now(), String(payload?.session_id ?? "")) : ""].filter(Boolean).join("\n"); // + runs dead with their session (Rule_102 v7)
       } catch {
         arm = ""; // fail-open
       }
@@ -664,7 +664,7 @@ export function handleHook(event: HookEventName, payload: any): string {
       let titled: { title?: string; note?: string } = {};
       try {
         titled = autoTitle(payload);
-        if (titled.note) updNote = updNote ? `${updNote}\n${titled.note}` : titled.note;
+        const note = [titled.note, ownRunNews(payload)].filter(Boolean).join("\n"); if (note) updNote = updNote ? `${updNote}\n${note}` : note; // + this session's own runs
       } catch {
         /* fail-open */
       }
