@@ -11,7 +11,7 @@ import { closeSync, existsSync, fstatSync, openSync, readSync } from "node:fs"; 
 import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, REPLY_DOOR_AT } from "./reply-door-src.js"; // the text before a call is judged at the call (06/12)
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
 import { replyCommitAsk, replyHandback, replyUnverified, replyWaits } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
-import { replyToQuiet } from "./reply-quiet.js"; // Rule_Gate_102 v6: no reply to a watch notice without news (05/12)
+import { replyToQuiet } from "./reply-quiet.js"; import { replyLiveRuns } from "../jobs/run-watch.js"; // Rule_Gate_102: no reply to a watch notice without news; a live run of this session named (Do 6)
 import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
 import { vmDataLeft } from "./turn-vm-data.js"; // Skill_Task_VmAutomation: a VM task's data left on the work PC (07/12)
 import { downloadsLeft } from "./turn-downloads.js"; // skill downloads-triage: a move asked, a copy left in Downloads (07/12)
@@ -236,7 +236,7 @@ export function readTurn(path: string, chunk = 256 * 1024): string {
 
 /** The Stop hook's answer: a block decision once per turn, nothing otherwise (fail-open on any error). */
 export function stopDecision(
-  payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown; last_assistant_message?: unknown },
+  payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown; last_assistant_message?: unknown; session_id?: unknown },
   ownGates: string[] = [],
   checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; commitask?: boolean; quiet?: boolean } = { evidence: true },
 ): string {
@@ -263,7 +263,7 @@ export function stopDecision(
       checks.handback ? replyWaits(last) : null,
       checks.commitask ? replyCommitAsk(last) : null,
       checks.quiet ? replyToQuiet(text) : null,
-      vmDataLeft(callsThisTurn(text), root),
+      vmDataLeft(callsThisTurn(text), root), /^[\w-]+$/.test(String(payload.session_id ?? "")) ? replyLiveRuns(last, String(payload.session_id)) : null,
       downloadsLeft(callsThisTurn(text), typedThisTurn(text)),
     ].filter((x): x is string => Boolean(x));
     // each block quotes the law it applies, verbatim, once per law (the requester 06/12)
