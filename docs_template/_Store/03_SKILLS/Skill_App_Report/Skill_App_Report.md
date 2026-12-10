@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 62
+version: 63
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -369,7 +369,9 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
 - **v58 (the requester 06/12 through Dashboard: "lâu quá trời lâu"): the check waits for the effects, not for the clock.** Each
   wait of `fxLive` ends once no effect runs (a looping one aside), at least 0.5 s, at most the fixed wait it replaced; a caller
   that measures nothing more on the page after `fxLive` passes `restore: false` and the page is not loaded a second time.
-  Three pages at D1 (Dashboard): 9 min 48 s before, 6 min 29 s after, the five fx checks green.
+  Three pages at D1 (Dashboard): 9 min 48 s before, 6 min 29 s after, the five fx checks green. (v63) `fxLive` removes its
+  watcher whether `cmd` answers with the whole DevTools reply or with its `result` alone: a watcher left installed declared
+  `fxCardOf` again on every later load (an audit repo: 52 errors "Identifier fxCardOf has already been declared" a run, 0 after).
 - **v59 (the requester 06/12 through Dashboard: "phải lưu vào skill, tự động xóa khi đầy mấy cái tạm"): a browser check never
   fills the disk.** Every browser check of the repo makes its browser profile with `makeProfile(prefix)` of
   `scripts/browser_temp.mjs`: the folder is named with the check's process id and removed when the check exits; at its start

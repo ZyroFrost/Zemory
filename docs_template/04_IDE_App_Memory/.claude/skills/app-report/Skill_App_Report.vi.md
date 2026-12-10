@@ -1,5 +1,5 @@
 ---
-version: 62
+version: 63
 lang: vi
 ---
 
@@ -329,7 +329,9 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
 - **v58 (người dùng 06/12 qua Dashboard: "lâu quá trời lâu"): bài kiểm chờ hiệu ứng, không chờ đồng hồ.** Mỗi lần chờ của
   `fxLive` dừng khi không còn hiệu ứng nào chạy (trừ hiệu ứng lặp), ít nhất 0,5 s, nhiều nhất bằng khoảng chờ cố định cũ; bên
   gọi không đo gì thêm trên trang sau `fxLive` thì truyền `restore: false`, trang không phải nạp lại lần nữa. Ba trang ở D1
-  (Dashboard): trước 9 phút 48 giây, sau 6 phút 29 giây, năm bài kiểm fx vẫn xanh.
+  (Dashboard): trước 9 phút 48 giây, sau 6 phút 29 giây, năm bài kiểm fx vẫn xanh. (v63) `fxLive` gỡ bộ theo dõi dù `cmd` trả về
+  nguyên câu trả lời của DevTools hay chỉ phần `result`: bộ theo dõi còn sót khai báo lại `fxCardOf` ở mỗi lần nạp trang sau (một
+  repo audit: 52 lỗi "Identifier fxCardOf has already been declared" mỗi lượt, sau khi sửa còn 0).
 - **v59 (người dùng 06/12 qua Dashboard: "phải lưu vào skill, tự động xóa khi đầy mấy cái tạm"): bài kiểm trình duyệt không
   bao giờ làm đầy đĩa.** Mọi bài kiểm trình duyệt của repo tạo profile trình duyệt bằng `makeProfile(prefix)` của
   `scripts/browser_temp.mjs`: thư mục mang số tiến trình của bài kiểm và bị xoá khi bài kiểm thoát; lúc bắt đầu, mọi profile

@@ -140,7 +140,9 @@ export async function fxLive({cmd, ev, sleep, url, where, findings, desktop, res
     // one pass of clicks answers both rules
     if (desktop) { const v = await ev(PANEL_ACTIONS('both'), true); for (const [id, r] of [['rp-steady-panels', v?.steady], ['fx-every-action', v?.fx]]) if (r !== true) findings.push(`${id} @ ${where}: ${r ?? JSON.stringify(v)}`); }
   } finally {
-    const id = added?.result?.identifier; if (id) await cmd('Page.removeScriptToEvaluateOnNewDocument', {identifier: id});
+    // (v63) cmd may answer with the whole DevTools reply or with its result alone: a watcher left installed declared
+    // fxCardOf again on every later load of the page (an audit repo: 52 errors a run, 0 once removed).
+    const id = added?.identifier ?? added?.result?.identifier; if (id) await cmd('Page.removeScriptToEvaluateOnNewDocument', {identifier: id});
     await cmd('Emulation.setEmulatedMedia', {features: []});
     if (restore) { await cmd('Page.navigate', {url}); await settle(); }
   }
