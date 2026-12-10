@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 
@@ -86,8 +86,11 @@ lang: vi
   hai thì bỏ. Nó chạy `SELF_TEST` trước: trang tốt phải qua và trang lỗi phải trượt mọi
   luật, để chứng minh phép kiểm đỏ được.
 - (v16) `TABLE_KEEP` của `scripts/crossfilter_table_check.mjs` (có chờ) bấm một điểm của một hình không phải bảng và đòi
-  mọi bảng của trang giữ số hàng và chiều cao (lệch tối đa 2 px), bảng có hàng đổi thì phải làm mờ các hàng bị loại
-  (`cf-dim`); `TABLE_SELF_TEST` chứng minh: trang tốt làm mờ, trang lỗi cắt hàng và đỏ. [cf-table-keep]
+  mọi bảng của trang giữ số hàng và chiều cao (lệch tối đa 2 px), bảng có hàng bị thay bằng hàng khác (hàng nhận theo ô đầu)
+  thì phải làm mờ các hàng bị loại (`cf-dim`). (v17, Dashboard 10/12) Một lựa chọn đọc lại cả kỳ giữ mọi hàng với số mới và
+  không làm mờ hàng nào (OPS_01 Mix), hai bảng trùng tên được phân biệt theo thứ tự (OPS_01 Hourly): cả hai không đỏ.
+  `TABLE_SELF_TEST` chứng minh: trang tốt làm mờ, trang lỗi cắt hàng và đỏ, trang `alike` (hai bảng trùng tên, một mốc thời
+  gian đọc lại cả kỳ) giữ xanh. [cf-table-keep]
 - Test đơn vị của repo phủ `pick` và `filterRows`, mỗi trường hợp mới được chứng minh đỏ bằng cách làm hỏng hàm nó canh.
 
 ## Implements · Thi hành luật

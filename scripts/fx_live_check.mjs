@@ -4,6 +4,9 @@
 // The repo's browser test calls fxLive on every report page at EVERY required screen of scripts/screens.mjs (REQUIRED_SCREENS,
 // Rule_Gate_76 v10): the page is loaded again with a watcher installed before its scripts, measured, and loaded once more at the
 // end so the checks after this one find it as before. Every finding names the page and the visual. Source: Dashboard 06/12.
+// (v62) rp-steady-panels and fx-every-action click every control of every panel: scripts/panel_action_check.mjs, run last on desktop.
+import {PANEL_ACTIONS} from './panel_action_check.mjs';
+
 const MOTION = [{name: 'prefers-reduced-motion', value: 'no-preference'}];
 
 // Records every top-level card of #page that ever runs an animation, itself or inside (the frame's g-stag; its g-fill, which after
@@ -114,10 +117,11 @@ const BAR_REDRAW = `(async () => { ${NAME}
   removeEventListener('animationstart', on, true); bar.style.width = w; await idle(1200);
   return played ? true : 'a horizontal bar redrawn in place (a new length) does not grow again: ' + name(bar.closest('[data-rp-visual]')); })()`;
 
-export const FX_LIVE_RULES = ['fx-on-view', 'fx-chart-marks', 'fx-card-rise', 'fx-focus-replay', 'fx-update-replay', 'fx-bar-redraw'];
+export const FX_LIVE_RULES = ['fx-on-view', 'fx-chart-marks', 'fx-card-rise', 'fx-focus-replay', 'fx-update-replay', 'fx-bar-redraw', 'rp-steady-panels', 'fx-every-action'];
 /** The page expressions by id, for proving each one red on a page broken on purpose. */
 export const FX_LIVE_WATCH = WATCH;
-export const FX_LIVE_CHECKS = {'fx-on-view': ON_VIEW, 'fx-chart-marks': CHART_MARKS, 'fx-card-rise': CARD_RISE, 'fx-focus-replay': FOCUS_REPLAY, 'fx-update-replay': UPDATE_REPLAY, 'fx-bar-redraw': BAR_REDRAW};
+export const FX_LIVE_CHECKS = {'fx-on-view': ON_VIEW, 'fx-chart-marks': CHART_MARKS, 'fx-card-rise': CARD_RISE, 'fx-focus-replay': FOCUS_REPLAY, 'fx-update-replay': UPDATE_REPLAY, 'fx-bar-redraw': BAR_REDRAW,
+  'rp-steady-panels': PANEL_ACTIONS('steady'), 'fx-every-action': PANEL_ACTIONS('fx')};
 
 /** Measures the page at `url` (a report page) and pushes one finding per failed check, named `<id> @ <where>: <what>`. `restore`:
  *  false skips loading the page again at the end, for a caller that measures nothing more on it (a reload a page a screen). */
@@ -133,6 +137,8 @@ export async function fxLive({cmd, ev, sleep, url, where, findings, desktop, res
     const checks = [['fx-on-view', ON_VIEW], ['fx-chart-marks', CHART_MARKS], ['fx-card-rise', CARD_RISE],
       ...(desktop ? [['fx-focus-replay', FOCUS_REPLAY], ['fx-update-replay', UPDATE_REPLAY], ['fx-bar-redraw', BAR_REDRAW]] : [])];
     for (const [id, expr] of checks) { const t0 = Date.now(); const v = await ev(expr, true); if (process.env.FX_TRACE) console.error(`[fx_live] ${where} ${id} ${Date.now() - t0} ms`); if (v !== true) findings.push(`${id} @ ${where}: ${v}`); }
+    // one pass of clicks answers both rules
+    if (desktop) { const v = await ev(PANEL_ACTIONS('both'), true); for (const [id, r] of [['rp-steady-panels', v?.steady], ['fx-every-action', v?.fx]]) if (r !== true) findings.push(`${id} @ ${where}: ${r ?? JSON.stringify(v)}`); }
   } finally {
     const id = added?.result?.identifier; if (id) await cmd('Page.removeScriptToEvaluateOnNewDocument', {identifier: id});
     await cmd('Emulation.setEmulatedMedia', {features: []});

@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 123
+version: 124
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v123 #e9f5935e4e4a
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v124 #ac230b325948
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -534,7 +534,8 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
   measures inside the table's own scrolling frame, its scroll bars left out, and puts back every box it moved (v34, Reconcile
   06/11: a grid in a nested frame read as not drawn, and a box left moved pushed the top bar's avatar out of view).
   [rows-painted] The rows passing under a pinned header are cut there, in any scrolling frame (v32), and under
-  the page bar or the page's tab bar pinned on a phone (v115, v116). [head-clear] The rows
+  the page bar or the page's tab bar pinned on a phone (v115, v116). The cut reaches the lowest pinned row of a head of two
+  rows, and is measured in the page's own px under a page zoom, within 1 px (v124). [head-clear] The rows
   passing behind a footer pinned at the bottom are cut at its upper edge, and the box's vertical scrollbar runs between the
   pinned header and the pinned footer (v33, a probe). The box is the sticky cells' scroll container; one that does not overflow
   covers no row and is passed (v77, Dashboard 15/11). [foot-clear]

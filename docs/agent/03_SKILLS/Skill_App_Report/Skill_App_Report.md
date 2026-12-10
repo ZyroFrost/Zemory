@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 61
+version: 62
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
-installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/browser_temp.mjs]
+installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v61 #13237d495402
+from: _Store/03_SKILLS/Skill_App_Report @v62 #fb5997a27e39
 ---
 
 # app-report — the report pages of an app
@@ -358,7 +358,8 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   its entry while out of the window, and one scrolled to plays it · [fx-card-rise] every card rises as it comes into view ·
   [fx-focus-replay] the enlarged view plays the entry when it opens and when it closes, each within 1 s (desktop) ·
   [fx-update-replay] a cross-filter pick replays every visual whose figures changed, within 4 s (desktop) · [fx-bar-redraw]
-  a horizontal bar redrawn in place grows again (desktop, v61) · [fx-chart-marks]
+  a horizontal bar redrawn in place grows again (desktop, v61) · [rp-steady-panels] [fx-every-action] a click inside a panel
+  moves no panel and plays an effect (desktop, v62) · [fx-chart-marks]
   every column, bar, point and donut part carries `data-rp-mark`. How the app code holds it (Dashboard `useFxOnView`):
   - an entry waits until its panel is in view (`data-rp-fx="wait"`); new content arriving while the panel is out of view waits
     too;
@@ -394,6 +395,21 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
     halves one horizontal bar in view and expects its `rp-fx-grow-x` to run again within 1.5 s; [fx-update-replay] counts a
     mark's length and its value label as a changed figure. Measured 09/12 (Dashboard, IC_02 Stores and Violations): bars
     replaying after an in-place change 0/3 before, 3/3 after.
+- **v62 (a department repo 10/12, every repo of the family): a click inside a panel moves no panel, and plays an effect.**
+  - A control inside a panel - a row folded or opened, a period or grain switch, show all, a sort - changes the size or the
+    place of no panel of the page. A table or matrix frame keeps its height; rows past it scroll inside the frame, the frame
+    never grows. [rp-steady-panels]
+  - Every such click plays an effect in its panel: a row opens growing and folds shrinking (about 0.3 s: the kit's collapse,
+    Bootstrap `.collapsing` on height, or opacity; never a transform on the row), a visual redrawn by a switch plays its entry
+    again. Reduced motion and `fx-off` stand outside. [fx-every-action]
+  - `PANEL_ACTIONS` of `scripts/panel_action_check.mjs`, run by `fxLive` on desktop, clicks every control of every
+    `.rp-panel` (buttons, `role=button`, in-page links; a cross-filter point, the enlarged view, a dialog, a download, a link
+    leaving the page left out) after scrolling it to the middle; a row opened is folded again and measured too, a switch gives
+    the choice back. Red: the top or the height of any `.rp-panel` moved more than 1 px once the page is still (the panel, the
+    control and the px named), or no animation on an element of that panel within 500 ms. `PANEL_ACTION_SELF_TEST` proves
+    both: the good page opens rows inside a frame of fixed height and redraws its bars with their entry; the faulty matrix
+    grows with its rows (+144 px on the two panels under it) and its switch redraws with no effect. Measured 10/12 (a department
+    repo, its overview board): opening a row pushed four panels 108 px before the fix, 0 px after, 6 to 301 animations on every click.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
 - Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab
