@@ -39,7 +39,7 @@ import { messageKey, receiveVectorsFrom, shipVectorsInto } from "./vecship.js";
 import { markVectorsShipped, unshippedVectorIds } from "./vectors.js";
 import { type ScopeLane, isExcluded, laneSqlClause } from "./scope.js";
 import { type SyncLevel, getScopeExclude, getSyncAttachments, getSyncLevel } from "../config/settings.js";
-import { Q } from "./store/queries.js";
+import { Q } from "./store/queries.js"; import { lostOwnSince, recordOwnBlock } from "./drive-lost.js"; // plan/08 §8c ⑤
 import { applyReplaces, followReplacedText, receiveReplaces, shipReplaces } from "./replace.js";
 import { mergeTitles, shipTitles } from "./retitle.js";
 import { markTrainingShipped, mergeTrainingFiles, restoreTrainingFiles, shipTrainingFiles, storeTrainingFiles, trainingRoot } from "./training-files.js";
@@ -1388,7 +1388,7 @@ export function listContainerChunks(path: string): ChunkRef[] {
   return listChunks(path);
 }
 
-function chunkSignature(containerPath: string, chunk: ChunkRef): string {
+export function chunkSignature(containerPath: string, chunk: ChunkRef): string {
   const fd = openSync(containerPath, "r");
   try {
     const probe = Buffer.alloc(Math.min(64 * 1024, chunk.len));
@@ -2291,7 +2291,7 @@ async function pushAppend(o: {
   // `segs.length === 0` chỉ được đọc là "kênh trống" khi phép liệt kê THÀNH CÔNG — xem
   // `segmentsReadVerdict`. `segs` ở đây lấy bằng thước NGHIÊM nên rỗng là rỗng thật.
   // "Empty" for a p2p pen means the WHOLE channel (root + every pen) — `channelEmptyForBaseline`.
-  const since = compacting || channelEmptyForBaseline(segs.length) ? 0 : readExportWatermark(wmKey, dbPath);
+  const since = compacting || channelEmptyForBaseline(segs.length) ? 0 : lostOwnSince(dir, wmKey, dbPath) ?? readExportWatermark(wmKey, dbPath); // a block of ours the channel lost goes again
 
   const tmp = mkdtempSync(join(tmpdir(), "zemory-push-"));
   const part = join(tmp, "part.enc");
@@ -2425,7 +2425,7 @@ async function pushAppend(o: {
     // chết sau đó, watermark đứng nguyên ở mốc 25/08 09:54 suốt **20 giờ** — và mỗi lượt kế tiếp
     // lại xuất đúng dải cũ rồi nối thêm một khối TRÙNG. Thứ tự đúng: chứng minh xong là ghi nhận,
     // rồi mới tối ưu. Một lớp tối ưu KHÔNG được phép làm mất một sự thật đã đo được.
-    writeExportWatermark(wmKey, r.rows.maxMessageId, dbPath);
+    writeExportWatermark(wmKey, r.rows.maxMessageId, dbPath); recordOwnBlock(dbPath, wmKey, chunkSignature(target, after[after.length - 1]), since, r.rows.maxMessageId);
     // GHI SỔ vector đã lên kênh — SAU khi khối chứng minh có mặt, cùng lý do với watermark ở trên.
     markVectorsShipped(dbPath, r.vectorShippedIds ?? []);
     // the same for the training labels the block carried (memory/training-files.ts)
