@@ -4,17 +4,17 @@ lang: vi
 ---
 # Rule_Gate_97_BarOneSize — Mọi điều khiển trên thanh trang cùng một cỡ của thanh
 
-## Là gì
+## Luật là gì
 Trong app kiểu Sneat-Glass, mọi điều khiển trên thanh trang cao MỘT cỡ: công cụ riêng của trang (nút thêm và dấu "+" của nó),
 mọi bộ lọc ghim trên thanh, nút lọc, ô lọc và nút đổi kiểu xem. Cỡ đó là `--tool-h` (38 px), đặt một lần trên `.page-toolbar`;
 nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không luật style nào cho một điều khiển của thanh cỡ riêng.
 
-## Khi nào
+## Khi nào áp
 - Viết hay sửa một luật style (`.css` · `.scss` · `.less`) có selector chỉ một điều khiển của thanh trang, trong repo mà
   `frontend/config/ui.json` khai kiểu Sneat.
 - Thêm một công cụ, một bộ lọc hay một nút lên thanh trang.
 
-## Làm
+## Phải làm gì
 1. Điều khiển của thanh lấy `height: var(--tool-h)`; nút chỉ có biểu tượng lấy thêm `width: var(--tool-h)`. Không bao giờ một
    con số (`34px`, `2.5rem`).
 2. Muốn đổi cỡ thanh thì đổi `--tool-h` trên `.page-toolbar` - mọi điều khiển theo.
@@ -25,7 +25,7 @@ nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không 
 - ✗ Sai: `.filter-row .form-select { height: 34px; }` - dấu "+" và nút lọc vẫn 38 px, hàng bị lệch.
 - ✓ Đúng: `.filter-row .form-select { height: var(--tool-h); }`; muốn nhẹ hơn thì đổi phần nền, không bao giờ đổi cỡ.
 
-## Kiểm
+## Máy kiểm
 - Hook chặn lần ghi vào file style mà thêm, dưới selector của một điều khiển trên thanh trang, chiều cao (hay chiều rộng với nút)
   là một con số `px` · `rem` · `em` thay vì `var(--tool-h)`. Qua: `var(--tool-h)` và `calc()` của nó · danh sách, popover,
   biểu tượng hay dấu bên trong điều khiển · bề rộng của ô nhập · repo không phải kiểu Sneat · khai báo đã có sẵn. Luật lồng

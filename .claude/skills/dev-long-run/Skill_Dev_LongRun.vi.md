@@ -1,7 +1,7 @@
 ---
 id: Skill_Dev_LongRun
 name: dev-long-run
-version: 1
+version: 2
 type: process
 ---
 
@@ -57,7 +57,7 @@ type: process
 - Tình huống: một lần deploy mà cổng kiểm trình duyệt trước đây chạy 40 đến 55 phút.
 - ✗ Sai: chạy deploy với `run_in_background` rồi chờ thông báo kết thúc; cổng kiểm treo vì trình duyệt kẹt, ba giờ sau người
   dùng hỏi sao không thấy gì.
-- ✓ Đúng: `heartbeat.mjs --every 120 --stall 900 --label deploy --basis "hai lần kiểm gần nhất chạy 40-55 phút" -- <deploy>`;
+- ✓ Đúng: `heartbeat.mjs --every 300 --stall 900 --label deploy --basis "hai lần kiểm gần nhất chạy 40-55 phút" -- <deploy>`;
   tới phút 15 im lặng, phiên nhận `STALL ALARM`, báo ra, dừng lượt chạy và sửa nguyên nhân.
 
 ## Implements · Thi hành luật

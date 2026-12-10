@@ -5,7 +5,7 @@ name: repo-scope
 version: 18
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v18 #02cb463c8dca
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v18 #0ea0502e2c65
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 

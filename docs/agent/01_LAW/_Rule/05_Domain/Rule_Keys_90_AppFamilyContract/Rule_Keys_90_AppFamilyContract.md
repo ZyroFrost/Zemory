@@ -5,7 +5,7 @@ version: 13
 kind: judgment
 code: 05_Domain
 checked: [Rule_Gate_35_OneHome, Rule_Keys_80_SharedChangeImpact, Skill_App_Base, Skill_Db_Base, Skill_Task_VmAutomation, Struc_Repo_SystemManager, Struc_Repo_AppData, Skill_App_SneatGlass, Frontend_173_Shell, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_90_AppFamilyContract @v13 #d495478c545c
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_90_AppFamilyContract @v13 #a709ee241a64
 ---
 # Rule_Keys_90_AppFamilyContract — An app of a family uses the family's one database, its one sign-in, its one admin screen and its log codes
 

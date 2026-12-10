@@ -4,19 +4,19 @@ lang: vi
 ---
 # Rule_Gate_85_ProposeChecked — Dò HS trước khi đề xuất phần mới; sửa một phần có sẵn khi nó nhận được
 
-## What
+## Luật là gì
 Trước khi bất kỳ ai đề xuất một luật, điều hiến pháp, slot, khung hay skill mới, họ dò HS tìm một phần đã nói điều đó hoặc chứa
 được nó. Phần mới chỉ được đề xuất khi không phần nào có sẵn nhận được. Thêm một luật vào một phần có sẵn cũng phải dò như vậy.
 Một luật hay một cổng còn được cân với các ca thật trong Global Memory, để nó đáp đúng chuyện đã xảy ra và không chặn điều gì
 người dùng đã yêu cầu.
 
-## When
+## Khi nào áp
 - Một repo hay một phiên muốn có luật, điều, slot, khung hay skill mới — dùng chung hay cho riêng một repo.
 - Một yêu cầu nói "thêm luật", "skill mới", "đề xuất luật" hay tương tự.
 - Một luật, khung hay skill có sẵn được sửa để nhận thêm một luật: một dòng 🔴, một khoá mới trong `gate.json`, một phép kiểm có
   nhãn mới trong script của nó.
 
-## Do
+## Phải làm gì
 1. Dò HS tìm một phần đã nói đúng điều đó ⇒ có thì không thêm gì.
 2. Có phần nhận được (thêm một điểm, một ca, một phép kiểm) ⇒ đề xuất sửa phần đó.
 3. Chỉ khi không phần nào nhận được ⇒ đề xuất phần mới.
@@ -33,13 +33,13 @@ người dùng đã yêu cầu.
    `Skill_Harness_RuleGate` §1). Đề xuất liệt các ca đó kèm repo và ngày. Cổng sẽ chặn một ca người dùng đã yêu cầu thì không đề
    xuất; ca mà một thay đổi đã ghi sổ đóng rồi thì không cần phần mới.
 
-## Example
+## Ví dụ
 - Tình huống: một repo phòng ban muốn có luật "không bao giờ sửa stored procedure trong DB nguồn".
 - ✗ Sai: tạo ngay một điều hiến pháp mới cho repo đó.
 - ✓ Đúng: dò HS; `Cons_Gate_11_WriteBoundary` đã giữ chuyện được ghi gì và ghi ở đâu ⇒ đề xuất thêm một ca vào khung đó; không
   cần điều mới.
 
-## Check
+## Máy kiểm
 - Guard chặn một lần Write tạo phần mới trên HS (file chính `<part>.md` chưa có, kể cả khi file khác đã tạo thư mục) khi phần đầu
   file không có `checked:` hoặc nêu một phần không có trên HS; lời chặn liệt các phần có sẵn gần nhất.
 - Một lời nhắc theo từ khoá bật khi yêu cầu nói về thêm hay đề xuất luật, điều, skill hay slot.

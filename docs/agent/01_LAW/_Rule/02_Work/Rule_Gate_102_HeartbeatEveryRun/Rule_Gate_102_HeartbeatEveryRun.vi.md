@@ -1,25 +1,25 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Mọi việc chạy dài hay chạy nền đều báo nhịp về phiên theo nhịp đã đo
 
-## Là gì
+## Luật là gì
 Mọi thứ để chạy — deploy, kiểm trình duyệt, build, phép đo, dev server, script, agent nền — báo về phiên đã khởi chạy nó theo
 nhịp đặt trước khi chạy: còn chạy (kèm tiến độ), xong (kèm mã thoát), hoặc treo (không tiến quá ngưỡng: báo động agent xử lý
 ngay). Không bao giờ để người dùng phải hỏi mới biết treo. Không ngoại lệ. Nhịp ghi vào file nhịp; chat chỉ nghe báo động và lúc
 kết thúc, không bao giờ "không có gì mới". Tin của một lượt chạy thuộc về phiên đã khởi chạy nó, không bao giờ về phiên khác
 của repo.
 
-## Khi nào
+## Khi nào áp
 - Trước mọi lệnh có `run_in_background`, mọi lệnh tiền cảnh được phép chờ quá năm phút, mọi lần canh dài quá năm phút.
 - Trước khi đóng một phiên còn lượt chạy của nó đang sống.
 - Luật phủ các lượt chạy có giờ của agent (deploy, build, phép đo, dev server, script, agent nền). Bộ chờ thư là hook ẩn của
-  zemory `zemory hook mail-wake` (SessionStart và Stop, `async` + `asyncRewake`, do `zemory hook install` gắn): thư tự đánh
+  zemory `zemory hook mail-wake` (gắn ở SessionStart và Stop, chỉ chờ từ Stop; `async` + `asyncRewake`, do `zemory hook install` gắn): thư tự đánh
   thức phiên và không gì khác hiện ra, nên agent không tự chạy bộ chờ. Chỉ trên máy không có hook đó agent mới chạy
   `zemory msg wait` ở nền, như ống thường trực của zemory: không bọc, không canh, không dừng.
 
-## Làm
+## Phải làm gì
 1. Đo nhịp trước, từ thời gian lần trước cùng việc đó đã chạy: `--every` khoảng một phần mười, trong 15 s đến 600 s; `--stall`
    ít nhất hai nhịp, nhiều nhất một giờ; điều đã đo ghi vào `--basis`.
 2. Chạy ở nền qua wrapper của luật này,
@@ -29,7 +29,7 @@ của repo.
    có `DONE` hoặc kết thúc với mã thoát lỗi; lời đánh thức là một dòng `[zemory-watch]`, xử lý ngay (Làm 4). Nơi daemon không
    chạy, agent tự bật lần canh im lặng (`Skill_Dev_LongRun` §3). Nhịp hay lần canh hết hạn không có tin mới thì không trả lời
    trong chat. Global Memory không bao giờ giữ thông báo canh.
-4. `STALL ALARM` hay một lượt chạy chết của phiên này ⇒ báo người dùng ngay, dừng lượt chạy, tìm nguyên nhân, sửa, chạy lại.
+4. `STALL ALARM`, một lượt chạy chết hay kết thúc với exit code lỗi của phiên này ⇒ báo người dùng ngay, dừng lượt chạy, tìm nguyên nhân, sửa, chạy lại.
    Không bao giờ chờ họ tự thấy. Lượt chạy của phiên khác không bao giờ được nhận làm ở đây.
 5. Bản thân lệnh cũng giới hạn mọi lần chờ bên ngoài (giao thức trình duyệt, HTTP, SSH, cơ sở dữ liệu) và tự kết thúc, không
    xanh, khi nó đứng yên.
@@ -37,16 +37,16 @@ của repo.
    mỗi lượt được chờ tới khi xong, dừng hẳn và ghi vào sổ, hoặc tách khỏi phiên. Lượt dài hơn mức một phiên giữ được (nhiều giờ)
    thì tách ngay từ đầu (`Skill_Dev_LongRun` §4).
 7. Phiên bị đóng khi còn lượt của chính nó chưa xong sẽ nhận tin của lượt đó khi được mở lại, cùng với tin nhắn đầu tiên của
-   người dùng, và làm tiếp việc của mình. Không gì đến một phiên trước khi người dùng đã viết vào phiên đó.
+   người dùng, và làm tiếp việc của mình. Không gì đánh thức hay chạy trong một phiên trước khi người dùng đã viết vào phiên đó; ghi chú trong ngữ cảnh mở phiên chỉ được xử lý cùng tin nhắn đầu tiên ấy.
 
 ## Ví dụ
 - Tình huống: một lần deploy mà cổng kiểm trình duyệt trước đây chạy 40 đến 55 phút.
 - ✗ Sai: chạy deploy với `run_in_background` rồi chờ thông báo kết thúc; cổng kiểm treo vì trình duyệt kẹt, ba giờ sau người
   dùng hỏi sao không thấy gì.
-- ✓ Đúng: chạy qua wrapper với `--every 120 --stall 900 --basis "hai lần kiểm gần nhất chạy 40-55 phút"`; tới phút 15 im lặng,
+- ✓ Đúng: chạy qua wrapper với `--every 300 --stall 900 --basis "hai lần kiểm gần nhất chạy 40-55 phút"`; tới phút 15 im lặng,
   phiên nhận `STALL ALARM`, báo ra, dừng lượt chạy và sửa nguyên nhân.
 
-## Kiểm
+## Máy kiểm
 - Hook gác trên Bash · PowerShell: lệnh có `run_in_background` mà không phải wrapper với `--every`, `--stall`, `--label` và
   `--basis` bị chặn; nhịp ngoài khoảng cũng bị chặn, và `timeout` tiền cảnh quá 300000 ms.
 - Cùng hook đó, ở lệnh khác kế tiếp của phiên: lượt chạy qua wrapper mà chưa bật canh (chưa có `<name>.watched` do `--watch`

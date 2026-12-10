@@ -5,7 +5,7 @@ version: 4
 kind: action
 code: 05_Domain
 checked: [Skill_App_Report, Skill_App_SneatGlass, Rule_Gate_97_BarOneSize]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v4 #aeecdbc25ba7
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v4 #19eb6a11620a
 ---
 # Rule_Gate_98_FigureCardTone — A figure card wears the tinted fill of its tone
 
