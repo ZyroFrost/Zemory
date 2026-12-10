@@ -1,11 +1,11 @@
 ---
 id: Rule_96
 name: reply-language
-version: 7
+version: 8
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage, Rule_Gate_100_NoDeferral, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v7 #3741b22083ac
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v8 #3897c3967ee4
 ---
 # Rule_Gate_96_ReplyLanguage — Reply in the person's language, the whole turn
 
@@ -30,16 +30,16 @@ does not switch the language.
 
 ## Check
 - Reminder door (prompt hook): the person pointing at the wrong language fires the reminder once per session.
-- Stop hook (v2, the person 05/12): the person's own last words are Vietnamese (another session's message does not count) and
+- Stop hook: the person's own last words are Vietnamese (another session's message does not count) and
   the reply of the turn - 30 words of prose or more, code, quotes, links and paths left out - has under 15 % Vietnamese words
   ⇒ the end of the turn is blocked once with this law; the rewritten reply passes.
-- Hook `hook.cjs` (v4, the person 06/12: "nó phải chặn liền ngay lúc agent ghi"): at every tool call, the text the agent wrote
+- Hook `hook.cjs`: at every tool call, the text the agent wrote
   since the last tool result and the call's description are judged before it runs - the person's last own words Vietnamese,
   and the text 6 prose words or more with under 15 % Vietnamese words ⇒ the call is blocked with the whole law, no flag; the
   same call with the line written again in Vietnamese passes. The end-of-turn check alone let 15 English lines be read first. The person's last words include a message they
-  typed while the agent was working (v5). English means 2 English glue words or more (the, to, of,
-  is ...) as well: a Vietnamese line of plain words and tech nouns holds none and passes (v6). A background task's notice that came mid-turn is not the person's
-  words (v7).
+  typed while the agent was working. English means 2 English glue words or more (the, to, of,
+  is ...) as well: a Vietnamese line of plain words and tech nouns holds none and passes. A background task's notice that came mid-turn is not the person's
+  words.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code, CLI and logs stay English · mã, CLI và log giữ tiếng Anh

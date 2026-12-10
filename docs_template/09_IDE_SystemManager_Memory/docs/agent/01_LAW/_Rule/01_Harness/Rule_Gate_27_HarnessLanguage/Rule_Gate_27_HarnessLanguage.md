@@ -2,10 +2,10 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 25
+version: 26
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v25 #6774991752e7
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v26 #c8335404584a
 ---
 # Rule_Gate_27_HarnessLanguage — How harness docs are written, and the words they use
 
@@ -24,13 +24,12 @@ fixed word for each thing, and never quote a person or date a decision.
    is added by copying the header to `<part>.<code>.md` and translating it. A part with no translation is whole.
 2. A translation carries the same sections and the same number of steps as its header, and `version:` equal to the header
    version it was translated from. Change the header first, then bring each translation to that version.
-3. Write a law in five parts: What · When · Do · Example (✗ wrong / ✓ right, with real names and numbers) · Check (what the
-   machine blocks, or "no machine check, the agent keeps it"). Short sentences; explain an internal term the first time.
-4. Before finishing a law, read it again as a newcomer and solve its example; misread ⇒ rewrite.
-5. No quotes of what someone said, no decision dates, no personal names or e-mails, no paths carrying a person's name. Words,
+3. A law is written as the law spec says (`Skill_Harness_RuleGate` §0, `Rule_Gate_103_LawSpecFirst`); a slot as the slot spec
+   says (`Skill_Harness_Structure` § Writing a slot). Either is followed by an agent on another machine without asking.
+4. No quotes of what someone said, no decision dates, no personal names or e-mails, no paths carrying a person's name. Words,
    dates and incidents go to `05_CHANGES` and Global Memory.
-6. Use the words of the table below; never "kho" alone — write DW or HS.
-7. Call a thing that has a name in the system (a role, a command, a part, a key) by its English identifier, in every language:
+5. Use the words of the table below; never "kho" alone — write DW or HS.
+6. Call a thing that has a name in the system (a role, a command, a part, a key) by its English identifier, in every language:
    `workspace-manager`, `dept`, `zemory sync`. A name is written whole in one language: never a label half English, half
    Vietnamese for a named thing ("repo con"). The prose around it is plain and professional.
 
@@ -48,10 +47,7 @@ fixed word for each thing, and never quote a person or date a decision.
 | `workspace-manager` · `dept` | the roles of a workspace's managing repo and of the department repos it manages (`role.name` of their structures) |
 | query set · icon library · glossary | named queries · the region's icons · the region's business glossary |
 | stock ("tồn kho" · "nhập kho" · "kho hàng") | goods in a stockroom — business words, not the DW |
-8. A slot or a law in HS states, in full sentences: what it is for · what is mandatory (said as such) and what is optional ·
-   the steps · a real example with a real path · the exceptions and how they are handled · the machine check. An agent on
-   another machine follows it without asking.
-9. The short names HS (the harness store) and DW (the data warehouse) are used everywhere the agent writes: replies, plans,
+7. The short names HS (the harness store) and DW (the data warehouse) are used everywhere the agent writes: replies, plans,
    ledgers, commit messages, messages to other sessions.
 
 ## Example
@@ -80,13 +76,15 @@ fixed word for each thing, and never quote a person or date a decision.
   what the repo is in one language. The HS gate counts the same words: an HS file may not get worse than HEAD.
 - Broken Vietnamese (no diacritics) is blocked by `Rule_Gate_31_NoBrokenVietnamese`.
 - The voice itself is judgment.
-- The reply: "kho" alone in a line the agent shows the person is blocked the same way (Do 9).
-- Guard (`reply-door.cjs`, the person 06/12: a law blocks at once, as the agent writes): at every tool call, the text the
-  agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
-  a hit blocks the call with the whole law, no flag, and the line written again passes. The end of the turn then judges only
-  the text after the last tool result (a repo without the guard: the whole turn, as before).
+- The reply: "kho" alone in a line the agent shows the person is blocked the same way (Do 7).
+- Guard (`reply-door.cjs`): at every tool call, the text the agent wrote since the last tool result and the call's description
+  are judged by the same check before the call runs; a hit blocks the call with the whole law, no flag, and the line written
+  again passes. The end of the turn then judges only the text after the last tool result (a repo without the guard: the whole
+  turn).
 
 ## Links · Liên kết
+- Implements · Thi hành: `Skill_Harness_RuleGate` — the law spec: the five parts and the newcomer read · quy cách luật: năm phần và lượt đọc như người mới
+- Implements · Thi hành: `Skill_Harness_Structure` — the slot spec · quy cách slot
 - Related · Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — Vietnamese with diacritics · tiếng Việt có dấu
 - Related · Liên quan: `Rule_Gate_02_ReaderText` — text for readers outside the harness · văn bản cho người đọc ngoài harness
 - Related · Liên quan: `Struc_Region_Workspace` — what an owner is · tổng quản là gì

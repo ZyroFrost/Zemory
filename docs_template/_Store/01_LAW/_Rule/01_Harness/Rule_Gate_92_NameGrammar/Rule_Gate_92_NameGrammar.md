@@ -1,7 +1,7 @@
 ---
 id: Rule_92
 name: name-grammar
-version: 4
+version: 5
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_85_ProposeChecked, Root_136_Principles, Skill_Harness_Structure]
@@ -58,7 +58,7 @@ first. The table is the one source; the machine reads the same table from `backe
 - HS test: every part name parses against `harness-names.ts`; a name that does not is red.
 - HS test: every folder and file inside a part matches a line of the table; a name that does not is red.
 - The table here and `harness-names.ts` list the same patterns (one source, two views).
-- Hook `hook.cjs` (v4, the person 06/12: a law blocks at the act): a new part folder, chapter or part file on HS (a file tool,
+- Hook `hook.cjs`: a new part folder, chapter or part file on HS (a file tool,
   `mkdir`, a redirect, a copy or move target) whose name the table does not cover is blocked before it is written, by the same
   `harness-names.ts`; no flag. A name already on disk is left to the HS test.
 

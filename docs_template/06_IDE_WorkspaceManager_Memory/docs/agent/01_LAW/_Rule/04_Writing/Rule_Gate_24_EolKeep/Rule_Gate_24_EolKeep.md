@@ -2,10 +2,10 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 13
+version: 14
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v13 #11086923e9c6
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v14 #c09314fbe35e
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
 
@@ -36,7 +36,7 @@ writing it all back.
 ## Check
 - The guard blocks a write that turns CRLF into LF (or back), and a shell rewrite that does the same: PowerShell's
   `Set-Content` · `Out-File` · `>` over an LF file on Windows (it writes CRLF; `Get-Content -Raw … | Set-Content -NoNewline`
-  passes, and so does a `-NoNewline` write whose `-Value` spells no CR, as it writes the text as given - v13),
+  passes, and so does a `-NoNewline` write whose `-Value` spells no CR, as it writes the text as given),
   `unix2dos` · `dos2unix`.
 
 ## Links · Liên kết

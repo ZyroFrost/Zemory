@@ -1,80 +1,82 @@
 ---
-version: 25
+version: 26
 lang: vi
 ---
-# Rule_Gate_27_HarnessLanguage — Cách viết docs harness, và chữ dùng trong đó
+# Rule_Gate_27_HarnessLanguage — Docs harness viết thế nào, và dùng từ gì
 
-## Luật là gì
-Mỗi phần của harness (luật, khung hiến pháp, slot, structure, skill) có MỘT file gốc `<phần>.md` viết tiếng Anh: file duy nhất
-agent đọc, và là nguồn sự thật. Bản dịch cho từng ngôn ngữ người đọc nằm cạnh nó, mỗi ngôn ngữ một file
-`<phần>.<mã ISO 639-1>.md` (`Rule_Gate_27_HarnessLanguage.vi.md`). Docs harness viết giọng đặc tả rõ ràng, mỗi thứ một chữ cố
-định, không trích lời ai, không ghi ngày chốt.
+## What
+Mỗi phần harness (luật, khung hiến pháp, slot, structure, skill) có MỘT file gốc `<phần>.md` viết tiếng Anh: file duy nhất agent
+đọc, và là nguồn sự thật. Bản dịch cho mỗi ngôn ngữ người đọc nằm cạnh nó thành file riêng `<phần>.<mã ISO 639-1>.md`
+(`Rule_Gate_27_HarnessLanguage.vi.md`). Docs harness viết bằng giọng đặc tả trơn, mỗi thứ một từ cố định, và không bao giờ trích
+lời một người hay ghi ngày một quyết định.
 
-## Khi nào áp
-- Viết hoặc sửa bất kỳ docs harness nào.
+## When
+- Viết hay sửa bất kỳ doc harness nào.
 - Gọi tên một thứ của harness trong bất kỳ văn bản nào agent đọc.
 
-## Phải làm gì
-1. Viết file gốc chỉ bằng tiếng Anh. Ngôn ngữ của người đọc nằm ở các file dịch bên cạnh, mỗi ngôn ngữ một file; thêm một
-   ngôn ngữ bằng cách chép file gốc thành `<phần>.<mã>.md` rồi dịch. Phần không có bản dịch vẫn đủ.
-2. Bản dịch có cùng các mục, cùng số bước với file gốc, và `version:` bằng version của file gốc nó dịch từ. Sửa file gốc trước,
-   rồi đưa từng bản dịch lên version đó.
-3. Viết luật theo năm phần: Luật là gì · Khi nào áp · Phải làm gì · Ví dụ (✗ sai / ✓ đúng, dùng tên thật, số thật) · Máy kiểm
-   (máy chặn gì, hoặc "không có máy, agent tự giữ"). Câu ngắn; thuật ngữ nội bộ giải thích ở lần đầu.
-4. Trước khi chốt một luật, đọc lại như người mới và tự giải ví dụ; hiểu sai ⇒ viết lại.
-5. Không trích lời ai, không ghi ngày chốt, không tên người hay email, không đường dẫn mang tên người. Lời gốc, ngày và sự cố ghi
-   ở `05_CHANGES` và Global Memory.
-6. Dùng đúng chữ trong bảng dưới; không bao giờ viết "kho" trơn — viết DW hoặc HS.
-7. Thứ đã có tên trong hệ thống (vai, lệnh, phần, khoá) gọi bằng định danh tiếng Anh của nó, ở mọi ngôn ngữ: `workspace-manager`,
-   `dept`, `zemory sync`. Một tên viết trọn một ngôn ngữ: không đặt nhãn nửa Anh nửa Việt cho thứ đã có tên ("repo con"). Văn
-   quanh nó viết rõ ràng, chuyên nghiệp.
+## Do
+1. Viết file gốc chỉ bằng tiếng Anh. Ngôn ngữ của người đọc nằm trong các file dịch bên cạnh, mỗi ngôn ngữ một file; thêm một
+   ngôn ngữ là chép file gốc sang `<phần>.<mã>.md` rồi dịch. Phần không có bản dịch vẫn đủ.
+2. Bản dịch có cùng các mục và cùng số bước với file gốc, và `version:` bằng version của file gốc mà nó dịch từ. Sửa file gốc
+   trước, rồi đưa từng bản dịch lên version đó.
+3. Luật viết theo quy cách luật (`Skill_Harness_RuleGate` §0, `Rule_Gate_103_LawSpecFirst`); slot viết theo quy cách slot
+   (`Skill_Harness_Structure` § Viết một slot). Agent ở máy khác làm theo được mà không phải hỏi.
+4. Không trích lời ai đã nói, không ghi ngày quyết định, không tên người hay e-mail, không đường dẫn mang tên người. Lời, ngày và sự
+   cố ghi vào `05_CHANGES` và Global Memory.
+5. Dùng các từ ở bảng dưới; không bao giờ viết "kho" đứng một mình — viết DW hoặc HS.
+6. Gọi một thứ có tên trong hệ (vai, lệnh, phần, khoá) bằng định danh tiếng Anh của nó, ở mọi ngôn ngữ: `workspace-manager`,
+   `dept`, `zemory sync`. Một tên viết trọn một ngôn ngữ: không bao giờ một nhãn nửa Anh nửa Việt cho một thứ có tên ("repo con").
+   Câu chữ xung quanh trơn và chuyên nghiệp.
 
-| Chữ | Nghĩa |
+| Từ | Nghĩa |
 |---|---|
-| HS (harness store) | `docs_template/_Store` trong zemory — nơi duy nhất làm luật, khung, slot, structure, skill |
-| DW | kho dữ liệu của vùng |
-| bộ mẫu | thư mục `docs_template/0N_*` ráp từ HS |
-| phần | một thư mục trên HS: luật, khung, slot, structure hoặc skill |
-| luật | phần trong `01_LAW/_Rule`, dùng chung cho mọi repo của bộ mẫu |
-| khung | phần trong `01_LAW/_Cons`, bắt repo khai một loại bất biến trong `Cons.md` |
-| bộ luật · chương | thư mục chia luật (`01_Harness` …) · chia khung (`01_Scope` …) theo chủ đề |
-| sổ | `04_TODO.md` · `05_CHANGES.md` — trí nhớ của repo, không phải harness |
-| tổng quản | repo quyết khung và chuẩn của repo khác (`Struc_Region_Workspace`) |
-| `workspace-manager` · `dept` | vai của repo tổng quản một cụm và của các repo phòng ban nó quản (`role.name` trong structure của chúng) |
-| bộ câu truy vấn · thư viện icon · bảng thuật ngữ | các câu truy vấn có tên · icon của vùng · bảng thuật ngữ nghiệp vụ của vùng |
-| tồn kho · nhập kho · kho hàng | hàng hoá trong kho hàng thật — từ nghiệp vụ, không phải DW |
-8. Một slot hay một luật trong HS nói bằng câu đầy đủ: để làm gì · cái gì bắt buộc (nói rõ là bắt buộc) và cái gì tuỳ chọn · từng
-   bước · một ví dụ thật với đường dẫn thật · ngoại lệ và cách xử lý · máy kiểm bằng gì. Agent ở máy khác làm theo được mà không
-   cần hỏi.
-9. Tên ngắn HS (harness store) và DW (data warehouse) dùng ở mọi chỗ agent viết: câu trả lời, plan, sổ, commit message, tin gửi
-   phiên khác.
+| HS (harness store) | `docs_template/_Store` trong zemory — nơi duy nhất làm ra luật, khung, slot, structure và skill |
+| DW | data warehouse của vùng ("kho dữ liệu") |
+| bộ (set) | một thư mục `docs_template/0N_*` lắp từ HS |
+| phần (part) | một thư mục trên HS: một luật, một khung, một slot, một structure hay một skill |
+| luật (law) | một phần trong `01_LAW/_Rule`, dùng chung cho mọi repo của một bộ |
+| khung (frame) | một phần trong `01_LAW/_Cons` buộc repo khai một loại bất biến trong `Cons.md` của nó |
+| bộ luật · chương | thư mục gom luật (`01_Harness` …) · khung (`01_Scope` …) theo chủ đề |
+| sổ (ledger) | `04_TODO.md` · `05_CHANGES.md` — trí nhớ của repo, không phải harness |
+| tổng quản (owner) | repo quyết định khung và chuẩn của repo khác (`Struc_Region_Workspace`) |
+| `workspace-manager` · `dept` | vai của repo quản một workspace và của các repo phòng ban nó quản (`role.name` trong structure của chúng) |
+| bộ truy vấn · thư viện icon · từ điển | các truy vấn có tên · icon của vùng · từ điển nghiệp vụ của vùng |
+| hàng tồn ("tồn kho" · "nhập kho" · "kho hàng") | hàng trong kho hàng — từ nghiệp vụ, không phải DW |
+7. Tên ngắn HS (harness store) và DW (data warehouse) dùng ở mọi chỗ agent viết: câu trả lời, plan, sổ, lời commit, tin nhắn
+   sang phiên khác.
 
-## Ví dụ
+## Example
 - Tình huống: thêm một luật mới sau một sự cố mất dữ liệu.
-- ✗ Sai: luật kể lại sự cố, trích lời người nói kèm ngày, và gọi DW bằng một chữ cũng có thể hiểu là HS.
-- ✓ Đúng: file gốc tiếng Anh của luật ghi Khi nào áp · Phải làm gì · Máy kiểm và ghi "sửa bảng trên DW", còn `.vi.md` nói đúng
-  điều đó bằng tiếng Việt, cùng version; câu chuyện, lời gốc và ngày để ở changelog.
+- ✗ Sai: luật kể lại sự cố, trích lời người dùng kèm ngày, và gọi data warehouse bằng một từ cũng có thể là HS.
+- ✓ Đúng: file gốc tiếng Anh của luật nêu When · Do · Check và viết "sửa bảng trong DW", còn `.vi.md` nói đúng như vậy bằng tiếng
+  Việt ở cùng version; câu chuyện, lời nói và ngày vào changelog.
 - Tình huống: cần harness bằng tiếng Nhật.
-- ✗ Sai: thêm chữ tiếng Nhật ngay dưới tiếng Anh trong file gốc, nên mỗi lần agent đọc phải trả tiền cho cả hai.
-- ✓ Đúng: viết `Rule_Gate_27_HarnessLanguage.ja.md` cạnh file gốc, đủ năm mục và bảy bước `Phải làm gì`, `version:` bằng file gốc.
+- ✗ Sai: thêm chữ Nhật dưới chữ Anh ngay trong file gốc, nên mỗi lần agent đọc phải trả cho cả hai.
+- ✓ Đúng: viết `Rule_Gate_27_HarnessLanguage.ja.md` cạnh file gốc với cùng năm mục và bảy bước `Do`, `version:` bằng của file gốc.
 
-## Máy kiểm
-- Guard chặn agent Read một bản dịch (`<phần>.<mã>.md` trong HS hoặc trong bất kỳ `docs/agent` nào) và chỉ sang file gốc tiếng
-  Anh; mở bản dịch để sửa cần cờ dùng một lần `.allow-translation`.
-- Kiểm tra của HS báo đỏ file gốc còn mang mục của ngôn ngữ khác, và bản dịch thiếu một mục hoặc lệch số bước `Phải làm gì` so
-  với file gốc. Bản dịch có `version:` thấp hơn file gốc được nêu tên (chỉ nhắc).
-- Hook chặn, trong các dòng mới của docs harness: lời trích của một người, ngày chốt, email, đường dẫn mang tên người.
-  Từ quyết định cạnh một ngày (`chốt` · `decided` · `approved` … + ngày) và lời trích sau `nói:` · `said:` bị bắt dù không có
-  chữ nào chỉ người giao việc; dòng do lệnh shell ghi cũng được xét y như vậy.
-- Cùng hook đó chặn chữ "kho" đứng trơn trong dòng mới của MỌI file văn xuôi repo viết — docs harness, plan, hai sổ, spec của
-  case, README (trừ archive và attic): viết DW hoặc HS. Cho qua "kho dữ liệu" và các từ kho hàng "tồn kho" · "nhập kho" ·
+## Check
+- Guard chặn agent Read một bản dịch (`<phần>.<mã>.md` trong HS hay trong bất kỳ `docs/agent` nào) và chỉ sang file gốc tiếng
+  Anh; mở một bản dịch để sửa cần cờ dùng một lần `.allow-translation`.
+- Phép kiểm HS báo đỏ file gốc mang mục của ngôn ngữ khác, và bản dịch thiếu một mục hay có số bước `Do` khác file gốc. Bản dịch
+  có `version:` thấp hơn file gốc được nêu tên (chỉ khuyên).
+- Một hook chặn, trong dòng mới của doc harness: lời trích của một người, ngày quyết định, e-mail, đường dẫn mang tên người. Một
+  từ quyết định cạnh một ngày (`chốt` · `decided` · `approved` … + ngày) và lời trích sau `nói:` · `said:` bị bắt dù không có
+  từ nào gọi tên người; dòng do lệnh shell ghi cũng bị xét như vậy.
+- Cùng hook đó chặn chữ "kho" đứng một mình trong dòng mới của MỌI file văn xuôi repo viết — doc harness, plan, hai sổ, spec của
+  case, README (trừ archive và attic): viết DW hoặc HS. Nó cho qua "kho dữ liệu" và các từ kho hàng "tồn kho" · "nhập kho" ·
   "xuất kho" · "kiểm kho" · "kho hàng".
-- Cùng hook đó chặn nhãn ghép "repo con" · "repo cha" trong dòng mới của cùng các file: gọi bằng vai (`dept`), hoặc nói repo đó
-  là gì bằng một ngôn ngữ. Cổng HS đếm cùng các chữ đó: một file HS không được tệ hơn HEAD.
-- Tiếng Việt mất dấu do `Rule_Gate_31_NoBrokenVietnamese` chặn.
-- Giọng văn là phán đoán.
-- Câu trả lời: chữ "kho" đứng một mình trong dòng agent đưa người dùng đọc cũng bị chặn như vậy (Do 9).
-- Guard (`reply-door.cjs`, người dùng 06/12: luật chặn ngay lúc agent ghi): ở mỗi lần gọi công cụ, chữ agent viết kể từ
-  kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, in toàn
-  bộ luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
-  cả lượt như cũ).
+- Cùng hook đó chặn nhãn lai "repo con" · "repo cha" trong dòng mới của cùng các file: gọi tên vai (`dept`), hoặc nói repo đó là
+  gì bằng một ngôn ngữ. Cổng HS đếm cùng các từ này: một file HS không được tệ hơn HEAD.
+- Tiếng Việt hỏng (không dấu) do `Rule_Gate_31_NoBrokenVietnamese` chặn.
+- Bản thân giọng văn là phán đoán.
+- Câu trả lời: chữ "kho" đứng một mình trong một dòng agent cho người xem bị chặn như vậy (Do 7).
+- Guard (`reply-door.cjs`): ở mỗi lời gọi công cụ, phần chữ agent viết từ kết quả công cụ gần nhất và mô tả của lời gọi được xét
+  bằng cùng phép kiểm trước khi lời gọi chạy; trúng thì chặn lời gọi kèm nguyên luật, không cờ, và viết lại dòng đó thì qua. Cuối
+  lượt chỉ xét phần chữ sau kết quả công cụ cuối cùng (repo không có guard: cả lượt).
+
+## Links · Liên kết
+- Implements · Thi hành: `Skill_Harness_RuleGate` — the law spec: the five parts and the newcomer read · quy cách luật: năm phần và lượt đọc như người mới
+- Implements · Thi hành: `Skill_Harness_Structure` — the slot spec · quy cách slot
+- Related · Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — Vietnamese with diacritics · tiếng Việt có dấu
+- Related · Liên quan: `Rule_Gate_02_ReaderText` — text for readers outside the harness · văn bản cho người đọc ngoài harness
+- Related · Liên quan: `Struc_Region_Workspace` — what an owner is · tổng quản là gì

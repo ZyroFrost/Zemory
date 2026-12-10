@@ -2,10 +2,10 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 16
+version: 18
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v16 #a49baca903eb
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v18 #d9f2935b05db
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
@@ -31,28 +31,23 @@ to them is forbidden unless the requester approved it in this session.
    its settings · a command that creates · deletes · changes on another machine. Read-only commands pass.
 7. Work across repos that the person assigned is the permission: state the plan once (what · which repos · reversible or
    not), then do it without asking again at each step; commit only the paths this session wrote. The guard is opened once
-   for the whole job: write the line `scope: <that repo's folder>` into `.allow-outside`; it covers every write under that
-   folder while it is used at least once an hour. Another machine, SQL on a server or a folder outside the scope still asks
-   per action.
+   for the whole job by a scope line in `.allow-outside` (how: `Skill_Harness_Structure` § Writing into another repo).
+   Another machine, SQL on a server or a folder outside the scope still asks per action.
 8. Before calling a repo clean, run `git status` without hiding its error output: exit code 128 means it is not a repository.
 9. A place outside the repo is chosen by the disk standard (`Struc_Disk_Data` and its region levels), never invented: a program
    goes to `Software/<Group>/<App>/{Setup,App,Data}`, code to `Workspace/`. Approval to do the work does not choose the place;
    a path the standard has no slot for is placed where the standard puts its kind, or a slot is proposed to HS.
-10. A HOST repo may give guest repos a place of their own in it (v15, the person 08/12: "dashboard như tổng quản full module
-    dashboard, nó làm phần nào cũng dc, còn mấy dept khác có thể phụ nhưng đúng chỗ nó dc cấp"). The host is the manager of the
+10. A HOST repo may give guest repos a place of their own in it. The host is the manager of the
     whole product: it may work anywhere in it, and it alone keeps the shared parts, the build, the tests, the release and the
     grants. A guest helps only where it was granted:
     a. The host's session writes the grant into its own `docs/.harness.json`, on the person's word, naming the guest by its
-       folder name: `"grants": [{"repo": "Dept_ABC", "paths": ["backend/app/abc/", "docs/plan/17_abc_*.md"], "by": "<the
-       person's words, date>"}]`. A path ending in `/` grants the folder; `*` stands for any name inside one folder. A guest
-       never writes or widens a grant.
+       folder name (the format: `Skill_Harness_Structure` § Writing into another repo). A guest never writes or widens a grant.
     b. The guest writes inside its granted paths with no flag. Every other path of the host is outside, as in Do 2: a shared
        file it needs changed (a common component, a language file, a route list) is asked of the host session, never edited.
     c. No grant ever covers the host's harness and git: `docs/agent/` · `docs/.harness.json` ·
        `docs/.harness-state/` · `.claude/` · `.git/` · `.github/`. A grant naming one of them opens nothing there.
-    d. The host commits and releases. The guest leaves its edit uncommitted, runs the host's own check for what it touched
-       when it can, and messages the host session the paths it changed and what it measured (`Rule_Gate_89_MessageOnlyWithWork`);
-       the host reviews, runs its gate, commits those paths (`--only`) and deploys. Two guests never share a path.
+    d. The host commits and releases. The guest leaves its edit uncommitted and messages the host session the paths it changed
+       and what it measured (`Rule_Gate_89_MessageOnlyWithWork`). Two guests never share a path.
 
 ## Example
 - Situation: working in one repo, the agent sees the repo next door has its ledgers off-standard.
@@ -80,6 +75,7 @@ to them is forbidden unless the requester approved it in this session.
   the guard notes in `02_STRUCTURE/_Host/IDE`.
 
 ## Links · Liên kết
+- Implements · Thi hành: `Skill_Harness_Structure` — the scope line and the grants of a host · dòng scope và quyền cấp của repo chủ
 - Implements · Thi hành: `Skill_Harness_RepoMove` — moving a repo writes outside the working repo · dời repo là ghi ngoài repo đang làm
 - Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — a repo's harness changes only through HS · harness của repo chỉ đổi qua HS
 - Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — what the guard cannot see · thứ guard không thấy

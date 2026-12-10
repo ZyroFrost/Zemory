@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 23
 lang: vi
 ---
 
@@ -121,6 +121,20 @@ Tên slot viết **thường**, nhiều từ nối bằng `_`. Tên file/vendor 
 8. Thiết kế cấu trúc của chuẩn là việc của agent: soát chỗ hở, thiết kế trọn lời giải, in cả cây kèm chú thích từng dòng để duyệt, ghi
    khi được duyệt. Không hỏi câu nhiều lựa chọn; chỉ một câu hỏi ở chỗ thật sự còn rẽ nhánh. Chuẩn là từ điển tên để tra, không bao giờ
    là danh sách thư mục phải tạo: không thư mục rỗng.
+
+## Viết một slot
+Một slot nêu bằng câu đầy đủ: nó để làm gì · cái gì bắt buộc (nói rõ là bắt buộc) và cái gì tuỳ chọn · các bước · một ví dụ thật
+với đường dẫn thật · các ngoại lệ và cách xử lý · chốt máy. Agent ở máy khác làm theo được mà không phải hỏi
+(`Rule_Gate_27_HarnessLanguage` Do 3).
+
+## Ghi vào repo khác (`Rule_Gate_44_RepoScope` Do 7, Do 10)
+- **Dòng scope:** việc xuyên repo người dùng giao mở guard một lần cho cả việc — ghi dòng `scope: <thư mục của repo đó>` vào
+  `.allow-outside`; nó phủ mọi lần ghi dưới thư mục đó chừng nào còn được dùng ít nhất mỗi giờ một lần.
+- **Quyền cấp của repo chủ:** trong chính `docs/.harness.json` của repo chủ:
+  `"grants": [{"repo": "Dept_ABC", "paths": ["backend/app/abc/", "docs/plan/17_abc_*.md"], "by": "<lời người dùng, ngày>"}]`.
+  Đường dẫn kết thúc bằng `/` cấp cả thư mục; `*` thay cho bất kỳ tên nào trong một thư mục.
+- **Phần sửa của repo khách:** repo khách chạy phép kiểm của chính repo chủ cho phần nó đụng khi chạy được, rồi nhắn phiên của repo
+  chủ; repo chủ xem lại, chạy cổng của mình, commit các đường dẫn đó (`git commit --only`) và deploy.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_85_ProposeChecked` — proposing a slot or a structure template · đề xuất slot hay template cấu trúc

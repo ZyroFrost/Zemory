@@ -1,7 +1,7 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 4
+version: 5
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
@@ -41,10 +41,10 @@ out, not turned into choices.
 ## Check
 - Reminder door (prompt hook): the person's words that point at work handed back fire the reminder once per session.
 - Measured: the session's replies end with the work done or with one question on a decision the person owns.
-- Stop hook (v3, the person 05/12): a reply that asks the person to run, open, press, edit or install something (a request
+- Stop hook: a reply that asks the person to run, open, press, edit or install something (a request
   word before or after the verb, or an English "you can run") is blocked once with this law; a sign-in, a secret, UAC or an
   interactive `! <command>` passes, being a step only the person can take.
-- Guard (`reply-door.cjs`, the person 06/12: a law blocks at once, as the agent writes): at every tool call, the text the
+- Guard (`reply-door.cjs`): at every tool call, the text the
   agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
   a hit blocks the call with the whole law, no flag, and the line written again passes. The end of the turn then judges only
   the text after the last tool result (a repo without the guard: the whole turn, as before).

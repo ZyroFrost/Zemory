@@ -2,7 +2,7 @@
 id: Skill_Harness_Audit
 aka: audit
 name: harness-audit
-version: 23
+version: 24
 type: process
 description: Run a full review of the project across every dimension, verifying each finding against real files before reporting it. Use only when explicitly asked for a thorough audit, or before a major milestone such as a release or a large batch of changes. This is not a quick check. Vietnamese triggers - "audit toàn diện", "soi hết", "kiểm tra toàn bộ", "rà lại hết", "review tổng thể".
 ---
@@ -263,6 +263,29 @@ them all stuffs the ledger, and the ledger is loaded in EVERY session.
   Conclude only when all three agree; one source unreachable ⇒ write "not verifiable" with the sources tried. The measuring machine:
   `zemory todo verify` (do the symbols an item names exist · does the item's own measurement still hold · did the source change after the ledger line
   was written; exit ≠ 0 when off).
+
+## Measures that lie, and findings about data (`Rule_Gate_11_VerifyClaims`)
+
+- Four kinds of error to look out for: a broken tool that quietly returns empty · a loose comparison that cries wolf · a
+  criterion that sounds right but is wrong in substance · a ledger that says something other than reality.
+- Measuring tools: a home-made measure copies every parameter of the official one; several tests failing the same way ⇒ suspect
+  the measure first; the number must fit the physical cost of the work — suspiciously fast is a false green until shown otherwise.
+- The decision history: with the CLI `zemory` ⇒ `zemory memory search "<q>" --all`; without it ⇒ `docs/archive/`. A number such
+  as "N days left" runs out by itself. The ledger measure: `zemory todo verify`. A ledger item untouched for more than 7 days is
+  suspect.
+- A table is read over its whole used range from the first pass.
+
+### Findings about data
+- Two sources that agree confirm each other only when shown independent (they may be one number seen from two sides); trace an
+  effect from the database up, not from the model down: a table the model never loads can still bend a number upstream.
+- A formula matching one period proves nothing: run it over the whole series. A gap in one direction growing toward the recent
+  periods means late documents (the formula holds); a gap in both directions means a wrong formula or source.
+- One fault found ⇒ sweep its whole cluster (the block, every sheet, the derived columns) and report once: the first fault with
+  its number reads as the whole damage.
+- An old deliverable is a comparison, never the standard; the spec and its own constraints are.
+- Asked why two totals differ ⇒ measure both totals, build the bridge from one to the other with an amount on every step, mark
+  each step as causing, offsetting or unclear, and only then name the causes. A count mismatch (orders vs units, names) is kept
+  apart from a money gap.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ

@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 17
+version: 19
 kind: action
 code: 03_Safety
 ---
@@ -42,22 +42,20 @@ approval before doing it. Original inputs received from outside are only read, n
   scratch folder and any path with a `_scratch_*` segment, recursive and globs too - and other targets in a temp folder. The
   target is read the way the shell reads it: a `cd` before it, quotes glued to a word, `$TEMP` / `$env:TEMP`, a variable set in
   the command, a `Get-ChildItem -Filter` piped into `Remove-Item $_`. A target that is not scratch on the same line still asks.
-- A script FILE is read before it runs (v12, 07/12): the one an interpreter names, every file `node --test` names, every script
-  under a folder it names (v16, 07/12: `node --test suite/` ran them unread; `node_modules` and hidden folders are not), and the
+- A script FILE is read before it runs: the one an interpreter names, every file `node --test` names, every script
+  under a folder it names, and the
   command after the heartbeat wrapper's `--`. A script the repo tracks in git is a known tool and is not read; with no git, every
-  script is read. A syntax check runs nothing and is not read (v17, 08/12: `node --check x.mjs` and `bash -n x.sh` were blocked).
-- A JS script is read as code (v17, 08/12: 12 of the 71 test files that delete were blocked, for a delete aimed at their own
-  temp folder through a helper or an object member, or for a string that only names a delete). Each delete call must aim at a
+  script is read. A syntax check runs nothing and is not read.
+- A JS script is read as code. Each delete call must aim at a
   temp folder the script made itself (`mkdtempSync` · `tempDir(` · `tmpdir()` · a `_scratch_` name), followed through any
   number of joins, local helpers and the arguments they are called with, object members and destructuring; a target holding
-  `..` anywhere never counts (v16 read a target only to its first comma, so `rmSync(join(d, "..", ".."))` passed). Its strings
+  `..` anywhere never counts, wherever it stands in the call (`rmSync(join(d, "..", ".."))`). Its strings
   and comments are read only when the file can run a string (`execSync` · `exec` · `eval` · a spawn through a shell), and a
   spawned delete program (`rm` · `git` · `find`) is read as its command line. Any other script is read as text: `xargs … rm` is
-  a sweep only within one command; a whole-line comment is not read (v13, 07/12: a test was blocked for two comment lines that
-  quote a delete); a comment after code on the same line still is.
+  a sweep only within one command; a whole-line comment is not read; a comment after code on the same line still is.
 - A command after a shell keyword (`do` · `then` · `else` · `if` · `while` · `!`) or inside `( … )` · `{ … }` · `$( … )` is read
-  like any other (v14, 07/12: `for d in data; do rm -rf "$d"; done` passed, its command word was `do`; v15: so did a
-  PowerShell `if (Test-Path data) { Remove-Item data -Recurse }`). A script named at run time is made
+  like any other (`for d in data; do rm -rf "$d"; done` · `if (Test-Path data) { Remove-Item data -Recurse }`). A script named
+  at run time is made
   the way the shell would before it is read: a variable set in the command, a `for … in` list, an environment variable, a
   glob in the file name (`node --test test/kit*.test.mjs`); a name that still cannot be made (`$(…)`, a variable set nowhere)
   asks.

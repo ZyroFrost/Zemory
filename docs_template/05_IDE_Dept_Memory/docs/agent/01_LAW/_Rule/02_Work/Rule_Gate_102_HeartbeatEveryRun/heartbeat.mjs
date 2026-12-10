@@ -107,8 +107,10 @@ if (has('--watch')) {
   if (!cmd.length) die('the command goes after --');
   const beat = path.join(dir, label + '.beat');
   let listed = false;
+  // the session that started the run owns its news: only that session is told, never another one of the same repo
+  const owner = /^[\w-]+$/.test(process.env.CLAUDE_CODE_SESSION_ID ?? "") ? process.env.CLAUDE_CODE_SESSION_ID : "";
   // v8: every run is listed for the zemory daemon, which watches it outside the session (a session that ends kills its watch)
-  try { const reg = path.join(os.tmpdir(), 'zemory-heartbeat', 'registry'); fs.mkdirSync(reg, {recursive: true}); fs.writeFileSync(path.join(reg, label + '-' + Buffer.from(beat).toString('base64url').slice(-24) + '.json'), JSON.stringify({beat, label, cwd: process.cwd()})); listed = true; } catch { /* the daemon then misses it; the run goes on */ }
+  try { const reg = path.join(os.tmpdir(), 'zemory-heartbeat', 'registry'); fs.mkdirSync(reg, {recursive: true}); fs.writeFileSync(path.join(reg, label + '-' + Buffer.from(beat).toString('base64url').slice(-24) + '.json'), JSON.stringify({beat, label, cwd: process.cwd(), session: owner})); listed = true; } catch { /* the daemon then misses it; the run goes on */ }
   fs.writeFileSync(path.join(dir, label + '.watched'), listed ? 'daemon' : '');   // empty = not watched yet: the guard asks for a Monitor watch   // emptied, never deleted: an empty marker = not watched yet
   const write = line => { fs.appendFileSync(beat, line + '\n'); };
   fs.writeFileSync(beat, '');
@@ -119,7 +121,7 @@ if (has('--watch')) {
   const quote = a => /^[\w@%+=:,./\\-]+$/.test(a) ? a : process.platform === 'win32' ? '"' + a.replace(/"/g, '\\"') + '"' : "'" + a.replace(/'/g, "'\\''") + "'";
   const line = cmd.length === 1 ? cmd[0] : cmd.map(quote).join(' ');
   const child = spawn(line, {shell: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32'});
-  write(`START ${label} every=${every} stall=${stall} pid=${child.pid} wrapper=${process.pid} basis="${basis}" cmd="${line.slice(0, 160)}"`);
+  write(`START ${label} every=${every} stall=${stall} pid=${child.pid} wrapper=${process.pid}${owner ? ` session=${owner}` : ""} basis="${basis}" cmd="${line.slice(0, 160)}"`);
   let lastOut = Date.now(), lastLine = '', cpu = 0, io = 0, cpuAt = Date.now(), alarmed = false;
   const take = s => (d => { s.write(d); const lines = String(d).split(/\r?\n/).filter(x => x.trim()); if (lines.length) { lastLine = lines.at(-1).trim().slice(0, 160); lastOut = Date.now(); } });
   child.stdout.on('data', take(process.stdout));

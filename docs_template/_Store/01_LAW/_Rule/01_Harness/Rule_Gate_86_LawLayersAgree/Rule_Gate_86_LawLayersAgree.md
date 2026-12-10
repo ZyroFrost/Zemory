@@ -1,7 +1,7 @@
 ---
 id: Rule_86
 name: law-layers-agree
-version: 5
+version: 6
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_35_OneHome, Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact]
@@ -39,7 +39,7 @@ others it is tied to.
 - `conform` and the HS test: every name in `## Links` and `## Implements` is a living part, and both directions match.
 - `conform`: a section of the frame that the repo's `Cons.md` dropped or left with a template mark `<…>` is red.
 - The app shows the same findings (it uses the conform engine).
-- Hook `hook.cjs` (v5, the person 06/12: a law blocks at the act): a write to a part's header file on HS that adds a name under
+- Hook `hook.cjs`: a write to a part's header file on HS that adds a name under
   `## Links` or `## Implements` HS does not have is blocked before it is written, read by the same `law-links.ts`; no flag.
   Both directions of a link need two files changed and stay with conform.
 

@@ -2,10 +2,10 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 13
+version: 14
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v13 #ea878c71b354
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v14 #9a40d60a8063
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -42,8 +42,8 @@ command. History is never rewritten or destroyed without asking first.
 - A Basic set (no guard): the host's own permissions from `gate.json › native` — `git push` asks, a force-push is denied.
 - The end-of-turn hook commits the session's own files locally whenever they differ from HEAD, and says so in one line. A part of
   the HS store the session wrote brings its copies in every set (`docs/agent/…` · `.claude/skills/<name>` · its `installs`):
-  assembling writes them through a shell, so the transcript never names them (11/11: a part committed without set 09's copy).
-- Reply door (v13): a line of the agent's own text that asks whether to commit (a question naming a commit, with no push, no
+  assembling writes them through a shell, so the transcript never names them.
+- Reply door: a line of the agent's own text that asks whether to commit (a question naming a commit, with no push, no
   delete and no commit hash on the line) is blocked at the next tool call, and at the end of the turn by the Stop hook, with
   this law. A line asking about a push or a delete passes: those do ask.
 

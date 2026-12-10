@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
@@ -35,7 +35,7 @@ bị viết lại hay phá khi chưa hỏi trước.
 - Bộ Basic (không có guard): quyền gốc của host lấy từ `gate.json › native` — `git push` thì hỏi, force-push thì chặn.
 - Hook cuối lượt tự commit cục bộ các file của phiên hễ khác HEAD, và báo một dòng. Linh kiện kho HS phiên đã ghi kéo theo bản
   sao của nó trong mọi bộ (`docs/agent/…` · `.claude/skills/<name>` · các file `installs`): lệnh ráp ghi chúng qua shell nên
-  transcript không nêu tên (11/11: một linh kiện được commit mà sót bản sao bộ 09).
-- Cửa câu trả lời (v13): một dòng agent tự viết hỏi có commit không (câu hỏi nêu commit, trên dòng không có push, không có xoá,
+  transcript không nêu tên.
+- Cửa câu trả lời: một dòng agent tự viết hỏi có commit không (câu hỏi nêu commit, trên dòng không có push, không có xoá,
   không có mã commit) bị chặn ở lệnh kế tiếp, và cuối lượt bị Stop hook chặn, kèm luật này. Dòng hỏi về push hay xoá thì qua:
   hai việc đó có hỏi.

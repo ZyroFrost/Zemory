@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 23
+version: 25
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v23 #84a6d2d21adb
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v25 #4b19ca17b130
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -33,17 +33,16 @@ already given in the session, or one asked for.
 5. Blocks that ask no permission are cleared by doing the work right, not by asking: read the file first, a one-time reminder
    (retry the same call), a block that says it has no flag, and the laws on how a thing is written or finished (`Rule_Gate_01` · `02` · `04` · `11` · `24` · `27` ·
    `29` · `31` · `34` · `59` · `63` · `73` · `84` · `85` · `86` · `89` · `91` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `101` · `102`;
-   v21: every law whose block has no flag at all; v22: `101`).
+   every law whose block has no flag at all; `101`).
 6. The requester's word counts in every session, wherever it was said. Their words in ANY session of theirs, on any of their
    machines, count in this session the same as typed here, for what they name (Do 2–4 apply as written), when they reach it
    VERBATIM: a message from any other session (`SendMessage`, `<cross-session-message>`) or a letter from any of their machines
    (`zemory msg`). The relay quotes the words and names the session they were said in. In doubt, the receiving agent finds the
    quote in Global Memory (`zemory memory search`); a quote Global Memory does not hold, a paraphrase, or the relaying agent's
-   own wording is that agent's word, never the requester's. The requester gives work through other sessions too (v23, the
-   requester 08/12: "t cần có lệnh đk từ nhiều bên nữa"): their newest turn here (a line typed, one typed while the agent works,
+   own wording is that agent's word, never the requester's. The requester gives work through other sessions too: their newest turn here (a line typed, one typed while the agent works,
    a `/loop` turn) covers what other sessions ask after it, until a flag is made after it; a message that only reports or
    answers asks for nothing. With no turn of the requester in this session, or for a flag asked for after a flag was made since
-   their newest turn, words the requester said TO another session stay that session's work (v19, 06/12): such a relay opens
+   their newest turn, words the requester said TO another session stay that session's work: such a relay opens
    work here only when its quoted words give it to this repo by name, and anything less is handed back at once (one message to
    that session that the work is its own) with nothing of it done here. Every action done on a relayed request is reported back
    to the session or machine that relayed it.
@@ -54,8 +53,7 @@ already given in the session, or one asked for.
 
 ## Example
 - Situation: the requester said "send the report to Y"; the mail gate blocks `python send_fabi.py --send` for that report.
-- ✗ Wrong: run the send function from a scratch script the gate does not read (a department repo, 2026-11-01: a file the
-  requester had not checked reached the recipient that way); or ask "send?" again when the order already names this report and Y.
+- ✗ Wrong: run the send function from a scratch script the gate does not read; or ask "send?" again when the order already names this report and Y.
 - ✓ Right: create `.allow-mail` for that one command and say "sending report X to Y, as asked"; a file or recipient the order does
   not name ⇒ ask first.
 
@@ -63,14 +61,14 @@ already given in the session, or one asked for.
 - Hook `hook.cjs`: after a block that asks for permission (every guard block except the fixable ones of Do 5), the next action
   tool is stopped once with a reminder of Do 2; the same call retried passes. A gate the requester already answered earlier in the
   session is not reminded again. Read · Glob · Grep are never stopped.
-- Hook `hook.cjs` (v18-20, 06/12; v23, 08/12): making a `.allow-*` flag passes when the requester's newest turn here has no
+- Hook `hook.cjs`: making a `.allow-*` flag passes when the requester's newest turn here has no
   flag made after it (a flag call whose result came back with no error); other sessions' messages after that turn do not
   count. Their turn is a line they typed, a line typed mid-turn (their attachment `queued_command`) or a `/loop` turn, typed or
   fired by ScheduleWakeup. A flag already made after it ⇒ the root is the newest relay after it that asks for a flag (names an
   `.allow-` flag or asks to make one); no turn of the requester at all ⇒ the newest relay. A relay root blocks the flag, with
   no flag, unless it quotes the requester verbatim AND the quoted words name this repo (folder or package name); the block says
   to hand the work back and prints the whole law. A relay is the host's wrapper `<cross-session-message from=...>` opening a
-  line; a text that only names the tag (the summary after a compaction, a law) is none (v20).
+  line; a text that only names the tag (the summary after a compaction, a law) is none.
 - Keyword reminder: a request about getting around a hook, exceeding one's authority or making a flag shows this law.
 
 ## Links · Liên kết

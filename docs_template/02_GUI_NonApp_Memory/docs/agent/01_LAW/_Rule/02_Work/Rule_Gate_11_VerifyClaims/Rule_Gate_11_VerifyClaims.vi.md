@@ -1,65 +1,55 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
-# Rule_Gate_11_VerifyClaims — Not verified is not a fact
+# Rule_Gate_11_VerifyClaims — Chưa kiểm chứng thì chưa phải sự thật
 
-## Luật là gì
-Mọi khẳng định (con số · trạng thái · nguyên nhân · đã làm hay chưa) truy được về một nguồn kiểm được: đọc file · chạy lệnh · gọi
-bề mặt thật · tra tài liệu ngoài. Thứ không truy được thì nói là chưa xác minh, không lấp bằng suy đoán.
+## What
+Mọi khẳng định (một con số · một trạng thái · một nguyên nhân · việc đã làm hay chưa) phải lần về được một nguồn kiểm được: đọc
+một file · chạy một lệnh · gọi bề mặt thật · tra một tài liệu bên ngoài. Điều không lần được thì nói là chưa kiểm chứng, không bao
+giờ đoán để lấp vào.
 
-## Khi nào áp
+## When
 - Sắp nêu một con số, một kết luận, một nguyên nhân, hay rằng một việc đã làm.
-- Sắp xoá một thứ gì.
+- Sắp xoá một thứ.
 - Sắp liệt kê, báo cáo hay hỏi về một mục trong sổ (`04_TODO` · plan · changelog).
 
-## Phải làm gì
-1. Truy mỗi khẳng định về một nguồn kiểm được. Không ra ⇒ nói "chưa xác minh được" kèm các đường đã thử.
-2. Trước khi báo một con số, một kết luận, hay xoá ⇒ đo lại bằng đường thứ hai khác cơ chế (đổi công cụ · đổi hướng đếm · gọi bề
-   mặt thật).
-3. Soát bốn dạng sai: công cụ hỏng lặng lẽ trả rỗng · phép so lỏng báo oan · tiêu chí nghe hợp lý mà sai bản chất · sổ nói khác
-   thực tế.
-4. Thước đo: phép đo tự dựng chép đủ tham số của thước chính thức; nhiều phép thử cùng hỏng một hướng ⇒ nghi thước trước; số đo
-   phải khớp chi phí vật lý của việc đó — nhanh bất thường là xanh giả cho tới khi chứng minh được điều ngược lại.
-5. Việc · lỗi · quyết định ở phiên khác ⇒ tra lịch sử quyết định trước khi khẳng định: có CLI `zemory` ⇒
-   `zemory memory search "<q>" --all`; không có ⇒ `docs/archive/`. Tra đúng câu đang cần trả lời. Không ghi hay khẳng định theo
-   bản tóm tắt hoặc kết quả subagent chưa kiểm. Con số hay mốc ngày tra ra theo cách đó là ảnh chụp lúc viết: dẫn kèm ngày đo,
-   hoặc đo lại ("còn N ngày" tự hết đúng sau N ngày).
-6. Mục trong sổ là một khẳng định trạng thái. Trước khi liệt kê, báo cáo hay hỏi về một mục ⇒ đo lại bằng đủ ba nguồn: mã/file ·
-   lịch sử quyết định · chạy thật. Áp mọi lúc, không chờ chốt phiên. Ba nguồn khớp ⇒ kết luận; lệch ⇒ cái mới hơn thắng; không
-   chạm được một nguồn ⇒ ghi "chưa xác minh được", không mặc định "chưa làm". Mục quá 7 ngày không ai đụng ⇒ nghi ngờ. Hỏi lại
-   một việc đã chốt là lỗi.
-7. Kiểm một file, một bản giao hay một bảng ⇒ máy đọc MỌI ô, dòng, cột của vùng liên quan (cả vùng đang dùng, ngay từ lượt đầu),
-   không chọn mẫu. Câu gửi ra khỏi repo (mail, báo cáo) chép từ kết quả quét và nêu đúng cột, dòng; câu nào không truy về được một
-   dòng của kết quả đó thì không viết.
+## Do
+1. Lần mỗi khẳng định về một nguồn kiểm được. Không thấy ⇒ nói "chưa kiểm chứng" kèm các cách đã thử.
+2. Trước khi báo một con số, một kết luận, hay xoá ⇒ đo lại bằng cách thứ hai có cơ chế khác (công cụ khác · đếm theo chiều ngược ·
+   bề mặt thật), và bằng một phép đo đã được kiểm (các bẫy: `Skill_Harness_Audit`).
+3. Việc · lỗi · quyết định từ phiên khác ⇒ dò lịch sử quyết định đúng câu hỏi đang trả lời trước khi khẳng định. Không bao giờ viết
+   hay khẳng định từ một bản tóm tắt hay kết quả subagent chưa kiểm. Con số hay ngày tìm được như vậy là ảnh chụp lúc nó được
+   viết: ghi kèm ngày đó hoặc đo lại.
+4. Một mục trong sổ là một khẳng định về trạng thái. Trước khi liệt kê, báo cáo hay hỏi về nó ⇒ đo lại bằng cả ba nguồn: code/file
+   · lịch sử quyết định · một lần chạy thật, ở mọi lúc, không chỉ lúc chốt phiên. Ba nguồn khớp ⇒ kết luận; lệch ⇒ nguồn mới hơn
+   thắng; một nguồn không với tới ⇒ ghi "chưa kiểm chứng", không bao giờ mặc định "chưa làm". Hỏi lại điều đã chốt là lỗi.
+5. Kiểm một file, một sản phẩm giao hay một bảng ⇒ đọc bằng máy MỌI ô, hàng và cột của vùng liên quan, không bao giờ lấy mẫu. Một
+   câu gửi ra khỏi repo (mail, báo cáo) chép từ kết quả quét và nêu cột và hàng; câu không lần về được một dòng của kết quả đó
+   thì không viết.
+6. Một câu cấm điều gì dựa trên một khẳng định kỹ thuật phải kèm phép đo của nó, hoặc nói "chưa đo" và cách đo; một khẳng định
+   trơn về sau sẽ bị đọc như một luật đã chốt.
+7. Trước khi gán một tiến trình (console, git, tiến trình con) cho chương trình khác, đọc tiến trình cha của nó.
+8. Chẩn đoán, hay hỏi một câu thiết kế ⇒ dò bộ nhớ chung trước và dẫn điều đã chốt. Không thấy ⇒ dò các repo đang dùng tìm ca
+   tương tự trước khi thiết kế cái mới.
+9. Tìm gốc bằng cách đo; không bao giờ vá một triệu chứng đoán ra. Một hệ có tên để học theo thì học trọn trước khi bỏ bất kỳ
+   phần nào, và chỉ bỏ một phần vì nó không cần.
+10. Một phát hiện về dữ liệu chỉ được nêu sau các phép kiểm phát hiện dữ liệu (`Skill_Harness_Audit` § Phát hiện về dữ liệu);
+    không bao giờ đưa ra một nguyên nhân nghe hợp lý trước các số tiền chứng minh nó.
 
-Cách đo, bẫy báo oan: `.claude/skills/harness-audit/SKILL.md`. Máy đo sổ (khi có CLI): `zemory todo verify`.
-8. Một câu cấm dựa trên khẳng định kỹ thuật phải kèm số đo, hoặc ghi "chưa đo" và cách đo; câu khẳng định trần về sau bị đọc như
-   luật đã chốt.
-9. Trước khi gán một tiến trình (cửa sổ console, git, tiến trình con) cho chương trình khác, đọc tiến trình cha của nó.
-10. Chẩn đoán, hoặc hỏi một câu thiết kế ⇒ tra bộ nhớ chung trước và dẫn lại điều đã chốt. Không ra ⇒ tìm ca tương tự trong các repo
-   đang chạy trước khi thiết kế cái mới.
-11. Tìm gốc bằng phép đo; không vá một triệu chứng đoán ra. Hệ được chỉ tên để học thì nghiên cứu trọn trước khi bỏ mảnh nào, và chỉ
-   bỏ một mảnh vì nó thừa.
-12. Kết luận về số liệu:
-   - hai nguồn khớp nhau chỉ xác nhận cho nhau khi đã chứng minh chúng độc lập (có thể là một con số nhìn từ hai phía); tra ảnh
-     hưởng đi từ cơ sở dữ liệu lên, không từ model xuống: bảng model không nạp vẫn có thể bóp một con số ở tầng trên;
-   - công thức khớp một kỳ không chứng minh gì: chạy trên cả chuỗi kỳ. Lệch MỘT chiều, tăng dần về kỳ mới ⇒ chứng từ về muộn
-     (công thức đúng); lệch HAI chiều ⇒ sai công thức hoặc sai nguồn;
-   - tìm ra một lỗi ⇒ soát hết cả cụm của nó (cả khối, mọi sheet, các cột dẫn xuất) rồi báo một lượt: lỗi đầu tiên kèm con số
-     đọc ra như toàn bộ thiệt hại;
-   - deliverable cũ là đối chứng, không phải chuẩn; chuẩn là spec và ràng buộc nội tại của nó;
-   - được hỏi vì sao hai tổng lệch ⇒ đo cả hai tổng, dựng cầu nối từ tổng này sang tổng kia với số tiền ở từng bước, đánh dấu mỗi
-     bước là gây lệch, bù trừ hay chưa rõ, rồi mới nêu nguyên nhân; không đưa ra một nguyên nhân nghe hợp lý trước khi có số. Lệch
-     về số lượng (đơn so với đơn vị, tên gọi) tách riêng khỏi lệch về tiền.
+## Example
+- Tình huống: agent kiểm bảng khách hàng và báo "120 khách trùng, đề xuất xoá".
+- ✗ Sai: con số lấy từ phép so tên không phân biệt hoa thường; phần lớn là khách khác nhau cùng tên, xoá thì mất dữ liệu thật.
+- ✓ Đúng: đếm lại cách khác (mã khách, số điện thoại); chỉ báo con số khi hai cách khớp; chưa chắc ⇒ nói là chưa kiểm chứng.
 
-## Ví dụ
-- Tình huống: agent soát bảng khách hàng và báo "có 120 khách trùng, đề nghị xoá".
-- ✗ Sai: con số lấy từ một phép so tên không phân biệt hoa thường; phần lớn là khách khác nhau trùng tên, xoá đi là mất dữ liệu
-  thật.
-- ✓ Đúng: đếm lại bằng đường khác (mã khách, số điện thoại); hai cách khớp mới báo số; chưa chắc thì nói là chưa xác minh được.
+## Check
+- Nhắc theo từ khoá: một yêu cầu về việc còn lại, một phiên trước, một báo cáo hay một lượt audit hiện luật này. Phép đo sổ:
+  `zemory todo verify`.
+- Stop hook: một câu trả lời nêu kết quả như vừa có (đã chạy · qua N/N · test qua · đã kiểm) trong một lượt không chạy công cụ
+  nào, và không nêu thời điểm hay commit đã đo, bị chặn một lần kèm luật này.
 
-## Máy kiểm
-- Nhắc theo từ khoá: lời yêu cầu hỏi còn gì, phiên trước, báo cáo hay audit thì hiện luật này. Máy đo sổ: `zemory todo verify`.
-- Hook Stop (v15, người dùng 05/12): lời trả lời báo một kết quả như vừa có (đã chạy · đạt N/N · test qua · đã kiểm) trong một
-  lượt không chạy công cụ nào, và không nêu lúc hay commit đã đo, thì bị chặn một lần kèm luật này.
+## Links · Liên kết
+- Implements · Thi hành: `Skill_Harness_Audit` — how to measure and the false-alarm traps · cách đo và bẫy báo oan
+- Implements · Thi hành: `Skill_Dev_Debug` — the cause of a bug taken from evidence · nguyên nhân lỗi lấy từ bằng chứng
+- Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done is measured · xong là đã đo
+- Related · Liên quan: `Rule_Gate_38_TodoDoor` — the ledger items · các mục trong sổ việc

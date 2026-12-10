@@ -1,7 +1,7 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 3
+version: 4
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
@@ -44,7 +44,7 @@ by naming it.
   run is blocked once per turn with this law, unless the requester's own words in this turn named that time. Code and
   quotes are mentions, not uses.
 - Keyword reminder: the requester's words about night, waiting or rescheduling show this law.
-- Guard (`reply-door.cjs`, the person 06/12: a law blocks at once, as the agent writes): at every tool call, the text the
+- Guard (`reply-door.cjs`): at every tool call, the text the
   agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
   a hit blocks the call with the whole law, no flag, and the line written again passes. The end of the turn then judges only
   the text after the last tool result (a repo without the guard: the whole turn, as before).

@@ -2,7 +2,7 @@
 id: Skill_Harness_Structure
 aka: structure
 name: harness-structure
-version: 21
+version: 23
 type: process
 description: Folder standard and routing table for a non-app project (BI, report, data, docs-only, design) — decides where every file belongs. Use before creating, naming, moving, or tidying any file or folder, or when asked where something should go. Vietnamese triggers - "để ở đâu", "đặt file này vào đâu", "sắp xếp lại thư mục", "tạo thư mục", "dọn cho gọn", "file này thuộc chỗ nào".
 ---
@@ -125,6 +125,21 @@ Slot names are **lowercase**, several words joined by `_`. Existing file/vendor 
 8. Designing the standard's structure is the agent's work: audit the gap, design the whole answer, print the full tree with a
    note on every line for approval, write it once approved. No questions with several choices; one question only where a real
    fork remains. The standard is a dictionary of names to look up, never a list of folders to create: no empty folder.
+
+## Writing a slot
+A slot states, in full sentences: what it is for · what is mandatory (said as such) and what is optional · the steps · a real
+example with a real path · the exceptions and how they are handled · the machine check. An agent on another machine follows it
+without asking (`Rule_Gate_27_HarnessLanguage` Do 3).
+
+## Writing into another repo (`Rule_Gate_44_RepoScope` Do 7, Do 10)
+- **The scope line:** work across repos the person assigned opens the guard once for the whole job — write the line
+  `scope: <that repo's folder>` into `.allow-outside`; it covers every write under that folder while it is used at least once an
+  hour.
+- **A grant of a host:** in the host's own `docs/.harness.json`:
+  `"grants": [{"repo": "Dept_ABC", "paths": ["backend/app/abc/", "docs/plan/17_abc_*.md"], "by": "<the person's words, date>"}]`.
+  A path ending in `/` grants the folder; `*` stands for any name inside one folder.
+- **The guest's edit:** the guest runs the host's own check for what it touched when it can, then messages the host session;
+  the host reviews, runs its gate, commits those paths (`git commit --only`) and deploys.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_85_ProposeChecked` — proposing a slot or a structure template · đề xuất slot hay template cấu trúc

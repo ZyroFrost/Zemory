@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 
@@ -259,6 +259,27 @@ hết là nhồi sổ, mà sổ thì nạp MỌI phiên.
   Ba nguồn khớp mới kết luận; không chạm được một nguồn ⇒ ghi "chưa xác minh được" kèm nguồn đã thử. Máy đo:
   `zemory todo verify` (ký hiệu mục nêu có thật không · phép đo mục tự nêu còn đúng không · nguồn có đổi sau khi dòng sổ
   được viết không; exit ≠ 0 khi lệch).
+
+## Phép đo nói dối, và phát hiện về dữ liệu (`Rule_Gate_11_VerifyClaims`)
+
+- Bốn loại lỗi phải để ý: công cụ hỏng lặng lẽ trả về rỗng · phép so lỏng báo động giả · tiêu chí nghe đúng mà sai về bản chất · sổ
+  nói khác với thực tế.
+- Công cụ đo: phép đo tự làm chép mọi tham số của phép đo chính thức; nhiều test hỏng cùng một kiểu ⇒ nghi phép đo trước; con số
+  phải khớp với chi phí vật lý của việc — nhanh đáng ngờ là xanh giả cho tới khi chứng minh được.
+- Lịch sử quyết định: có CLI `zemory` ⇒ `zemory memory search "<q>" --all`; không có ⇒ `docs/archive/`. Một con số như "còn N
+  ngày" tự hết hạn. Phép đo sổ: `zemory todo verify`. Mục sổ không ai đụng hơn 7 ngày là đáng nghi.
+- Một bảng được đọc trên toàn vùng đang dùng ngay từ lượt đầu.
+
+### Phát hiện về dữ liệu
+- Hai nguồn khớp nhau chỉ xác nhận nhau khi chứng minh được là độc lập (có thể là một con số nhìn từ hai phía); lần một ảnh hưởng
+  từ DB đi lên, không từ model đi xuống: một bảng model không bao giờ nạp vẫn có thể bẻ một con số ở thượng nguồn.
+- Một công thức khớp một kỳ không chứng minh gì: chạy nó trên cả chuỗi. Chênh một chiều tăng dần về các kỳ gần đây là chứng từ về
+  trễ (công thức đúng); chênh cả hai chiều là sai công thức hay sai nguồn.
+- Thấy một lỗi ⇒ quét cả cụm của nó (khối đó, mọi sheet, các cột dẫn xuất) và báo một lần: lỗi đầu tiên kèm con số sẽ bị đọc như
+  toàn bộ thiệt hại.
+- Sản phẩm giao cũ là để so, không bao giờ là chuẩn; chuẩn là spec và các ràng buộc của chính nó.
+- Được hỏi vì sao hai tổng lệch nhau ⇒ đo cả hai tổng, dựng cầu nối từ tổng này sang tổng kia với số tiền ở mọi bước, đánh dấu mỗi
+  bước là gây lệch, bù trừ hay chưa rõ, rồi mới nêu nguyên nhân. Lệch số lượng (đơn hàng với đơn vị, tên) để riêng với lệch tiền.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ

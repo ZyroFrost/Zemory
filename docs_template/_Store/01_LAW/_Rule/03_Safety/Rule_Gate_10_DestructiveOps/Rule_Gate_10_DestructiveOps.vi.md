@@ -1,59 +1,60 @@
 ---
-version: 17
+version: 19
 lang: vi
 ---
-# Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
+# Rule_Gate_10_DestructiveOps — Phá huỷ bất cứ thứ gì cần được duyệt; dữ liệu gốc chỉ đọc
 
-## Luật là gì
-Xoá hay ghi đè đều coi là không đảo được: agent nêu đối tượng và lý do, chờ chấp thuận rồi mới làm. Đầu vào gốc nhận từ bên ngoài
-chỉ được đọc, không bao giờ bị sửa.
+## What
+Xoá hay ghi đè được coi là việc không đảo được: agent nêu đích và lý do, rồi chờ duyệt trước khi làm. Dữ liệu gốc nhận từ bên ngoài
+chỉ được đọc, không bao giờ bị đổi.
 
-## Khi nào áp
-- Sắp xoá file · code · hàm · lệnh · chức năng · sản phẩm giao đi (deliverable · measure) · script · nội dung docs · thư mục.
+## When
+- Sắp xoá một file · code · một hàm · một lệnh · một tính năng · một sản phẩm đã giao (sản phẩm giao · measure) · một script · nội
+  dung docs · một thư mục.
 - Sắp ghi đè một thứ đang có.
-- Làm việc với đầu vào gốc (file được gửi tới · bản kéo từ nguồn).
-- Bãi bỏ một luật.
+- Làm việc với dữ liệu gốc (file ai đó gửi · dữ liệu kéo từ nguồn).
+- Bỏ một luật.
 
-## Phải làm gì
-1. Ghi đè cũng là xoá: thêm chức năng ⇒ mở rộng cái cũ, không thay cái cũ; chỉ thay khi yêu cầu nói rõ.
-2. Trước khi xoá hoặc ghi đè ⇒ nêu đối tượng và lý do, chờ chấp thuận rồi mới làm; không làm rồi báo sau.
-3. Thứ dư thừa hoặc không còn dùng ⇒ đề xuất; không tự xoá. Bổ sung · mở rộng không cần xác nhận; xoá · thu hẹp luôn cần.
-   File agent tạo ra để làm việc (nháp, `Rule_Gate_04_ScratchFiles`) không thuộc loại này: agent tự xoá.
-4. Đầu vào gốc ⇒ chỉ đọc: không sửa, không ghi đè, không xoá; làm sạch trên bản chép. Mất đầu vào là mất hẳn, phải xin lại bên
-   gửi. Chỗ đặt đầu vào gốc và bản trung gian: các slot của `02_STRUCTURE`.
-5. Bãi bỏ một luật ⇒ giữ số, ghi *bãi bỏ*.
+## Do
+1. Ghi đè cũng là xoá: thêm tính năng ⇒ mở rộng cái cũ, không thay nó; chỉ thay khi yêu cầu nói vậy.
+2. Trước khi xoá hay ghi đè ⇒ nêu đích và lý do, chờ duyệt, rồi mới làm; không bao giờ làm rồi mới báo.
+3. Thứ không dùng hay thừa ⇒ đề xuất; không bao giờ tự xoá. Thêm · mở rộng không cần duyệt; xoá · thu hẹp luôn cần. File agent tự
+   tạo để làm việc (nháp, `Rule_Gate_04_ScratchFiles`) không thuộc diện này: agent tự xoá.
+4. Dữ liệu gốc ⇒ chỉ đọc: không sửa, ghi đè hay xoá; làm sạch trên một bản chép. Mất dữ liệu gốc là mất hẳn, phải xin lại. Bản gốc
+   và bản trung gian nằm ở đâu: các slot của `02_STRUCTURE`.
+5. Bỏ một luật ⇒ giữ số của nó và đánh dấu *retired*.
 
-## Ví dụ
-- Tình huống: bên kinh doanh gửi file Excel doanh số tháng có vài cột sai định dạng; trong thư mục còn ba file cũ có vẻ không ai
-  dùng.
-- ✗ Sai: sửa thẳng file gốc rồi lưu đè, xoá luôn ba file cũ và ghi "đã dọn file thừa"; một file là bản phòng khác vẫn mở hằng tuần.
-- ✓ Đúng: chép file gốc sang chỗ xử lý để làm sạch, giữ nguyên bản gốc; liệt kê ba file cũ kèm lý do, chờ đồng ý từng file rồi mới
-  xoá.
+## Example
+- Tình huống: đội bán hàng gửi file Excel doanh số tháng có vài cột sai định dạng; thư mục còn ba file cũ trông như không dùng.
+- ✗ Sai: sửa file gốc rồi lưu đè, xoá ba file cũ và ghi "đã dọn file thừa"; một trong ba là bản một phòng khác mở mỗi tuần.
+- ✓ Đúng: chép bản gốc sang chỗ làm việc để làm sạch, giữ nguyên bản gốc; liệt ba file cũ kèm lý do và chờ duyệt từng file trước
+  khi xoá.
 
-## Máy kiểm
-- Guard chặn lệnh xoá file trong repo (`rm` · `del` · `Remove-Item` · `git rm` · xoá trong script) và lần sửa làm mất số luật, khi
-  chưa có cờ `.allow-delete`. Miễn, không cần cờ: nháp của chính agent — thư mục nháp của phiên và mọi đường có một đoạn
-  `_scratch_*`, kể cả xoá đệ quy và mẫu `*` — cùng đích khác nằm trong thư mục tạm. Đích được đọc như shell đọc: `cd` đứng trước,
-  dấu nháy dính vào chữ, `$TEMP` / `$env:TEMP`, biến gán trong cùng lệnh, `Get-ChildItem -Filter` nối sang `Remove-Item $_`. Một
-  đích không phải nháp trên cùng dòng vẫn phải hỏi.
-- File script được đọc trước khi chạy (v12, 07/12): file mà trình thông dịch gọi, mọi file `node --test` nêu, mọi script dưới
-  thư mục nó nêu (v16, 07/12: `node --test suite/` chạy chúng mà không đọc; `node_modules` và thư mục ẩn thì không), và lệnh đứng sau
-  `--` của wrapper heartbeat. Script repo đã theo dõi trong git là công cụ đã biết, không đọc; không có git thì đọc mọi script.
-  Lệnh chỉ kiểm cú pháp không chạy gì nên không đọc (v17, 08/12: `node --check x.mjs` và `bash -n x.sh` từng bị chặn).
-- Script JS được đọc như mã (v17, 08/12: 12 trong 71 file test có lệnh xoá bị chặn, vì lệnh xoá nhắm thư mục tạm của chính nó
-  qua một hàm phụ hay một thuộc tính đối tượng, hoặc vì một chuỗi chỉ nhắc tới lệnh xoá). Mỗi lệnh xoá phải nhắm thư mục tạm do
-  chính script tạo (`mkdtempSync` · `tempDir(` · `tmpdir()` · tên `_scratch_`), lần qua bao nhiêu tầng `join` cũng được, qua
-  hàm phụ trong file và đối số truyền vào nó, thuộc tính đối tượng và phép tách biến; đích có `..` ở bất kỳ đâu không bao giờ
-  được tính (v16 chỉ đọc đích tới dấu phẩy đầu, nên `rmSync(join(d, "..", ".."))` lọt). Chuỗi và chú thích chỉ được đọc khi file
-  có thể chạy một chuỗi (`execSync` · `exec` · `eval` · spawn qua shell), và chương trình xoá được spawn (`rm` · `git` · `find`)
-  được đọc như dòng lệnh của nó. Script khác đọc như chữ: `xargs … rm` chỉ tính là quét khi nằm trong cùng một lệnh; dòng chỉ có
-  chú thích thì không đọc (v13, 07/12: một file test bị chặn vì hai dòng chú thích nhắc tới lệnh xoá); chú thích đứng sau mã trên
-  cùng dòng thì vẫn đọc.
-- Lệnh đứng sau từ khoá shell (`do` · `then` · `else` · `if` · `while` · `!`) hoặc trong `( … )` · `{ … }` · `$( … )` được
-  đọc như mọi lệnh khác (v14, 07/12: `for d in data; do rm -rf "$d"; done` lọt qua vì chữ lệnh của nó là `do`; v15:
-  khối PowerShell `if (Test-Path data) { Remove-Item data -Recurse }` cũng lọt). Tên script dựng lúc chạy được dựng
-  như shell dựng rồi mới đọc: biến gán trong cùng lệnh, danh sách `for … in`, biến môi trường, mẫu glob ở tên file
-  (`node --test test/kit*.test.mjs`); tên vẫn không dựng được (`$(…)`, biến không gán ở đâu) thì phải hỏi.
-- Đầu vào gốc: khoá `protected` của marker (glob, ví dụ `data/*/01_raw`).
-- Bộ Basic (không có guard): quyền gốc của host lấy từ `gate.json › native` hỏi trước `rm -r` · `Remove-Item` ·
-  `git reset --hard` · `git clean` · `git checkout --`; lệnh xoá giấu trong script thì không thấy, chữ của luật quyết.
+## Check
+- Guard chặn lệnh xoá trong repo (`rm` · `del` · `Remove-Item` · `git rm` · một lệnh xoá trong script) và lần sửa làm mất một số
+  luật, tới khi có cờ `.allow-delete`. Miễn, không cần cờ: nháp của chính agent - thư mục nháp của phiên và mọi đường dẫn có đoạn
+  `_scratch_*`, cả xoá đệ quy và glob - và các đích khác trong một thư mục tạm. Đích được đọc như shell đọc: một `cd` đứng trước,
+  dấu nháy dính vào chữ, `$TEMP` / `$env:TEMP`, một biến gán trong lệnh, một `Get-ChildItem -Filter` nối ống vào `Remove-Item $_`.
+  Một đích không phải nháp trên cùng dòng vẫn phải hỏi.
+- Một FILE script được đọc trước khi chạy: file mà trình thông dịch nêu, mọi file `node --test` nêu, mọi script dưới một thư mục nó
+  nêu, và lệnh sau dấu `--` của wrapper heartbeat. Script repo đang theo dõi trong git là công cụ đã biết và không bị đọc; không có
+  git thì mọi script đều bị đọc. Một lần kiểm cú pháp không chạy gì và không bị đọc.
+- Script JS được đọc như code. Mỗi lời gọi xoá phải nhắm vào một thư mục tạm chính script tạo (`mkdtempSync` · `tempDir(` ·
+  `tmpdir()` · một tên `_scratch_`), lần theo qua mọi lần nối, hàm phụ cục bộ và đối số truyền vào chúng, thành viên của object và
+  destructuring; một đích có `..` ở bất kỳ đâu không bao giờ được tính, dù nó đứng ở chỗ nào trong lời gọi
+  (`rmSync(join(d, "..", ".."))`). Chuỗi và comment của nó chỉ bị đọc khi file có thể chạy một chuỗi (`execSync` · `exec` · `eval`
+  · spawn qua shell), và một chương trình xoá được spawn (`rm` · `git` · `find`) bị đọc như dòng lệnh của nó. Mọi script khác bị đọc
+  như văn bản: `xargs … rm` chỉ là quét trong một lệnh; dòng comment trọn dòng không bị đọc; comment sau code trên cùng dòng vẫn bị
+  đọc.
+- Một lệnh đứng sau từ khoá shell (`do` · `then` · `else` · `if` · `while` · `!`) hay bên trong `( … )` · `{ … }` · `$( … )` bị đọc
+  như mọi lệnh khác (`for d in data; do rm -rf "$d"; done` · `if (Test-Path data) { Remove-Item data -Recurse }`). Script được nêu
+  tên lúc chạy thì được dựng tên như shell sẽ dựng trước khi đọc: một biến gán trong lệnh, danh sách `for … in`, một biến môi
+  trường, một glob trong tên file (`node --test test/kit*.test.mjs`); tên vẫn không dựng được (`$(…)`, một biến không gán ở đâu)
+  thì hỏi.
+- Dữ liệu gốc: khoá đánh dấu `protected` (glob, ví dụ `data/*/01_raw`).
+- Bộ Basic (không guard): quyền riêng của host từ `gate.json › native` hỏi trước `rm -r` · `Remove-Item` · `git reset --hard` ·
+  `git clean` · `git checkout --`; lệnh xoá giấu trong script thì ở đó không thấy, phần chữ của luật quyết.
+
+## Links · Liên kết
+- Repo declares · Repo khai: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources · repo khai nguồn chỉ đọc
+- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — a flag lets one approved action through · cờ cho qua đúng một việc đã duyệt

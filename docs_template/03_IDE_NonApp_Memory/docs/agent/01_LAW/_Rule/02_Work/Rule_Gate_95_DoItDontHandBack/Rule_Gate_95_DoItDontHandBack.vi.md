@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_95_DoItDontHandBack — Việc agent làm được thì tự làm; không đẩy về cho người dùng
@@ -33,10 +33,10 @@ Việc agent tự làm được — dọn dẹp trong tầm tay, file do app qu�
 ## Máy kiểm
 - Cửa nhắc (hook prompt): lời người dùng chỉ ra việc bị đẩy về thì nhắc luật một lần mỗi phiên.
 - Đo: câu trả lời của phiên kết thúc bằng việc đã làm, hoặc một câu hỏi về quyết định thuộc người dùng.
-- Hook Stop (v3, người dùng 05/12): lời trả lời nhờ người dùng chạy, mở, bấm, sửa hay cài một thứ (có chữ nhờ trước hay sau
+- Hook Stop: lời trả lời nhờ người dùng chạy, mở, bấm, sửa hay cài một thứ (có chữ nhờ trước hay sau
   động từ, hoặc "you can run") thì bị chặn một lần kèm luật này; đăng nhập, bí mật, UAC hay lệnh tương tác `! <lệnh>` thì qua,
   vì chỉ người dùng làm được.
-- Guard (`reply-door.cjs`, người dùng 06/12: luật chặn ngay lúc agent ghi): ở mỗi lần gọi công cụ, chữ agent viết kể từ
+- Guard (`reply-door.cjs`): ở mỗi lần gọi công cụ, chữ agent viết kể từ
   kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, in toàn
   bộ luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
   cả lượt như cũ).

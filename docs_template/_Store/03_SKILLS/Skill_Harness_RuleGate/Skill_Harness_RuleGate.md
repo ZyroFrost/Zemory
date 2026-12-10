@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 13
+version: 14
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
@@ -27,6 +27,10 @@ description: Write a new rule, constitution frame or skill for a harness, place 
   requester how many agents and about how many tokens it takes, and wait for the answer.
 - The Vietnamese copy carries every idea of the English, with the same number of steps.
 
+- A law has five parts: What · When · Do · Example (✗ wrong / ✓ right, with real names and numbers) · Check (what the machine
+  blocks, or "no machine check, the agent keeps it"). Short sentences; an internal term is explained the first time. Before a law
+  is finished it is read again as a newcomer and its example solved; misread ⇒ rewrite (`Rule_Gate_27_HarnessLanguage` Do 3).
+
 ## 1. Find the home before writing
 
 - A sentence about how the agent works in every repo ⇒ a shared law (`01_LAW/_Rule`).
@@ -38,6 +42,22 @@ description: Write a new rule, constitution frame or skill for a harness, place 
   common (true in every repo) · a group law (`applies`) or a suggested constitution article · a skill (how to do a kind of work)
   · the structure with its `conform` check · merged or dropped. Present the table, then rearrange; never polish a law that sits
   in the wrong home.
+
+- Weighing a new law, a change to a law or a new gate against the real cases (`Rule_Gate_85_ProposeChecked` Do 8): the
+  person's own words about that kind of work and the agent calls that did it (`zemory memory search "<the kind of work>" --all`;
+  for a door, `zemory gates misses`), and the ledger for a fix already made (`zemory changelog search`).
+- Cases (`Rule_Gate_85_ProposeChecked`):
+  · The workspace manager template needs `requirements.txt` and its shared standards in a content folder of the repo ⇒ not new
+    slots `Root_142_Requirements` and `Content_141_WorkspaceStandard`: `requirements.txt` is a dependency manifest, so extend the
+    path of `Root_059_PackageJson`; shared standards belong in HS parts (laws, skills, frames), so dissolve the folder into them.
+  · Every slicer of a report must offer Select all ⇒ not a 🔴 line in `Skill_PBI_White` and a check in its gate script weighing
+    nothing: search the laws and the PBI skills for the duty, name them in `checked:`, raise `version`, name the law the skill
+    carries out under `## Implements`, and name the check `select-all` in the skill's text.
+  · An agent sent a letter to the other machine on its own and the thread grew into an evening of work nobody gave ⇒ not a gate
+    that blocks every new letter unless the person names that machine in the session: Global Memory holds the person telling the
+    agents, again and again, to work and talk with each other on their own, and the gate would block exactly that. Search Global
+    Memory and the ledger first — the person's own cases of agents working with each other, and the fix already recorded for an
+    agent that starts work when it was only asked what is left — and propose nothing new.
 
 ## 2. Classify by the question: when it is broken, what does the machine see?
 
@@ -102,6 +122,19 @@ description: Write a new rule, constitution frame or skill for a harness, place 
   `tests/<case>/` (`prompt.md` + `graders/skill_fired.md`, a `tool_used: Skill` grader with `min: 1`; a request it must leave alone
   takes `min: 0, max: 0`; shape: `Skill_Dev_Debug/tests/`). Run `claude plugin eval .claude/skills/<host-name> --eval-dir tests
   --no-publish --runs 1` before and after the fix: red before, green after. Each case is a paid agent run, so the gate never runs them.
+
+## 7. Changing a part on HS and carrying it to the repos (`Rule_Gate_83_HarnessFromStore` step 3a)
+
+Once the requester approved the change, the session `Rule_Gate_83_HarnessFromStore` step 7 names:
+1. edits the part on HS (`docs_template/_Store` in the zemory clone) and raises its `version`;
+2. runs `zemory impact <part>` to list every repo that carries it;
+3. commits the part in the zemory repo, naming only its own paths (`git commit --only <paths>`): several sessions write HS at
+   once, and sync holds back every set that carries a part not yet committed — it neither rebuilds the set nor writes a repo
+   that uses it, and names the paths it waits on;
+4. runs `zemory sync` in its own repo: it rebuilds every set folder that fell behind HS, then brings the repo up; commits the set
+   folders it rebuilt, naming only those paths;
+5. runs `zemory sync` in every other repo the impact listed, and messages the sessions open in them
+   (`Rule_Gate_89_MessageOnlyWithWork`).
 
 ## Implements · Thi hành luật
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check · phân loại luật và dựng chốt máy

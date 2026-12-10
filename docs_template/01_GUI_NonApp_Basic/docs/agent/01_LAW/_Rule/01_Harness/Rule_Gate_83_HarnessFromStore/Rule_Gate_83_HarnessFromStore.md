@@ -1,11 +1,11 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 18
-checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git]
+version: 19
+checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v18 #4c34df3525df
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v19 #e0ebc6306c82
 ---
 # Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
@@ -29,18 +29,10 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
    law of its own making into the constitution.
 3. Need a change? Find the part on HS first (`Rule_Gate_85_ProposeChecked`), then:
    a. the part is wrong or missing for every repo that uses it ⇒ ask the requester (one question with the change written out,
-      `Rule_Gate_79_HarnessEdit`). Approved ⇒ the session step 7 names does it:
-      1. edits the part on HS (`docs_template/_Store` in the zemory clone) and raises its `version`;
-      2. runs `zemory impact <part>` to list every repo that carries it;
-      3. commits the part in the zemory repo, naming only its own paths (`git commit --only <paths>`): several sessions write HS
-         at once, and sync holds back every set that carries a part not yet committed — it neither rebuilds the set nor writes
-         a repo that uses it, and names the paths it waits on;
-      4. runs `zemory sync` in this repo: it rebuilds every set folder that fell behind HS, then brings this repo up; commits
-         the set folders it rebuilt, naming only those paths;
-      5. runs `zemory sync` in every other repo the impact listed, and messages the sessions open in them
-         (`Rule_Gate_89_MessageOnlyWithWork`).
-      A sync that says a set "waits on uncommitted HS paths" of another session ⇒ that session commits; the paths are never
-      committed, reverted or assembled by a session that did not write them.
+      `Rule_Gate_79_HarnessEdit`). Approved ⇒ the session step 7 names edits the part on HS with its `version` raised, commits
+      only its own paths, rebuilds the sets that fell behind, and brings every repo that carries the part up to it, messaging the
+      sessions open there (`Skill_Harness_RuleGate` §7). A sync that says a set "waits on uncommitted HS paths" of another
+      session ⇒ that session commits; the paths are never committed, reverted or assembled by a session that did not write them.
    b. only this repo needs it different ⇒ a part of its own: an article of its own constitution goes in
       `01_LAW/_Cons/Cons_<Gate|Keys|Core>_1NN_<Name>/` (numbered from 101, no `from:` line); the repo writes it once the requester
       approves the article in the session (one-use flag `.allow-docs-write`). A copy of a shared part is never edited here.
@@ -48,8 +40,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
 5. Retiring a part keeps its number and marks it retired; sync carries that state to every repo.
 6. The ledgers (`04_TODO.md`, `05_CHANGES.md`) are the repo's memory, not harness: the repo writes them, under
    `Rule_Gate_38_TodoDoor` for new TODO items.
-7. Who does HS work (v18, the requester 06/12: "luật nào sửa cho chính repo đó thì nó phải tự làm, zemory thường quản các luật
-   chung, luật cao cấp"), in this order:
+7. Who does HS work, in this order:
    a. a law that serves the asking repo's own kind of work (a `05_Domain` law, a skill that is not `Skill_Harness_*`) - that
       repo's session makes it itself (step 3a), never hands it to the zemory session;
    b. a shared, high-level law (`01_Harness` to `04_Writing`, the guard and its hooks, a constitution frame, a `Skill_Harness_*`)
@@ -80,7 +71,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
   `.allow-docs-write`. A write into HS needs that flag too (`Rule_Gate_79_HarnessEdit`).
 - conform `harness-edited-here`: a copy that differs from what was assembled is red.
 - No machine blocks a message asking the zemory session for HS work. When one reaches it (a part name with a word of change,
-  or a sync asked of it), the prompt hook tells the zemory session whose work it is (step 7, v18): a `05_Domain` law or a skill
+  or a sync asked of it), the prompt hook tells the zemory session whose work it is (step 7): a `05_Domain` law or a skill
   not of the harness => hand it back; a shared law => zemory's on the requester's words naming it; busy => a session with no
   work running, else the asking session schedules it. `Rule_Gate_61` blocks the flag a relay without those words would open.
 - `zemory impact <part>` lists every repo carrying the part and its state (`current` · `behind` · `edited` · `absent`); exit 1
@@ -91,6 +82,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
   meets another one writing waits, then stops and names the holder, writing nothing.
 
 ## Links · Liên kết
+- Implements · Thi hành: `Skill_Harness_RuleGate` — the steps of a change on HS and of carrying it to the repos · các bước sửa trên HS và đưa xuống các repo
 - Implements · Thi hành: `Skill_Harness_Reshape` — applying HS to a repo · áp HS xuống một repo
 - Related · Liên quan: `Rule_Gate_85_ProposeChecked` — searching HS before changing it · dò HS trước khi sửa
 - Related · Liên quan: `Rule_Gate_79_HarnessEdit` — changing HS itself needs the requester's approval · sửa chính HS cần người dùng cho phép

@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 10
 lang: vi
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
@@ -10,7 +10,7 @@ trước khi sửa một file nguồn đang có và trước khi dò code tìm c
 trả lời được là lỗi.
 
 ## Khi nào áp
-- Sắp sửa một file nguồn đang có (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`), không phải file test, cũng không phải đầu ra biên dịch (`dist/` · `build/` · `out/` · thư mục ẩn · thư mục `_scratch_*`), cũng không phải file nháp của chính agent (`_scratch_*`, v8: graph không chứa file nháp).
+- Sắp sửa một file nguồn đang có (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`), không phải file test, cũng không phải đầu ra biên dịch (`dist/` · `build/` · `out/` · thư mục ẩn · thư mục `_scratch_*`), cũng không phải file nháp của chính agent (`_scratch_*`, graph không chứa file nháp).
 - Sắp dò code tìm ai gọi, ai import hay ai phụ thuộc vào một thứ.
 
 ## Phải làm gì
@@ -31,7 +31,7 @@ trả lời được là lỗi.
 - Hook: sửa một file nguồn đang có bị chặn cho tới khi phiên đã hỏi graph về đúng file đó — `graph_impact` hay `graph_neighbors`
   với đường dẫn của nó hoặc một đoạn cuối của đường dẫn, hoặc lệnh CLI có đường dẫn đó làm tham số; lời gọi của các subagent
   trong phiên cũng được tính, và bản ghi zemory viết ngay lúc trả lời cũng được tính (`.seen-graph.json` trong thư mục trạng thái
-  của guard: lời gọi vừa trả lời vài giây trước có thể chưa kịp vào transcript). v7: mỗi mục ghi kèm phiên đã hỏi và chỉ tính
+  của guard: lời gọi vừa trả lời vài giây trước có thể chưa kịp vào transcript). Mỗi mục ghi kèm phiên đã hỏi và chỉ tính
   cho phiên đó, trong 2 giờ; mục không có phiên chỉ tính trong 2 phút. Phiên khác hỏi thì phiên này không được qua. Gọi lại y
   hệt không qua, hỏi về file khác cũng không qua. Host mà hook không đọc được transcript thì được cho qua. Sửa bằng lệnh shell
   (`sed -i` · `-replace … | Set-Content` · chuyển hướng đè lên file) cũng tính là sửa.

@@ -1,11 +1,11 @@
 ---
 id: Rule_99
 name: graph-first
-version: 8
+version: 10
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v8 #78f06704bee6
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v10 #0e4fbce6cb93
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
 
@@ -15,7 +15,7 @@ agent asks it before changing an existing source file and before searching the c
 file reads for a question the graph answers are a fault.
 
 ## When
-- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`) that is not a test, nor build output (`dist/` · `build/` · `out/` · a hidden folder · a `_scratch_*` folder), nor the agent's own scratch file (`_scratch_*`, v8: no graph holds one).
+- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`) that is not a test, nor build output (`dist/` · `build/` · `out/` · a hidden folder · a `_scratch_*` folder), nor the agent's own scratch file (`_scratch_*`, no graph holds one).
 - About to search the code for who calls, imports or depends on something.
 
 ## Do
@@ -36,7 +36,7 @@ file reads for a question the graph answers are a fault.
 - Hook: a change of an existing source file is blocked until the session has asked the graph about that file — `graph_impact`
   or `graph_neighbors` with its path or a suffix of it, or the CLI with the path as an argument; the calls of the session's
   subagents count, and so does the record zemory writes as it answers (`.seen-graph.json` in the guard's state folder: a
-  call answered seconds before may not be in the transcript yet). v7: an entry carries the asking session and counts for
+  call answered seconds before may not be in the transcript yet). An entry carries the asking session and counts for
   that session only, for 2 hours; an entry with no session counts for 2 minutes. Another session's question does not pass. Retrying does not pass, and neither
   does a call about another file. A host whose transcript the hook cannot read is let through. A change made by a shell
   command (`sed -i` · `-replace … | Set-Content` · a redirect over the file) counts as a change.
