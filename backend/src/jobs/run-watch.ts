@@ -198,6 +198,41 @@ export function runsCheck(reg = registryDir(), now = Date.now(), isAlive = alive
   };
 }
 
+/** Rule_Gate_102 Do 6: the labels of the runs this session started that are still alive (running or stalled). */
+export function liveOwnRuns(session: string, reg = registryDir(), now = Date.now(), isAlive = alive): string[] {
+  if (!session) return [];
+  const live: string[] = [];
+  let names: string[] = [];
+  try {
+    names = readdirSync(reg).filter((n) => n.endsWith(".json"));
+  } catch {
+    return live;
+  }
+  for (const name of names) {
+    try {
+      const { beat, label, session: owner = "" } = JSON.parse(readFileSync(join(reg, name), "utf8")) as { beat: string; label: string; session?: string };
+      if (owner !== session || !existsSync(beat)) continue;
+      const { state } = judgeBeat(readFileSync(beat, "utf8"), statSync(beat).mtimeMs, now, isAlive);
+      if (state === "running" || state === "stalled") live.push(label);
+    } catch {
+      /* one bad entry does not hide the others */
+    }
+  }
+  return live;
+}
+
+/**
+ * The Stop hook's side of Do 6: the host has no event that can hold a session open, so every turn end of a session with a
+ * live run of its own must name that run, and the person sees it before closing. null = nothing alive, or each one named.
+ */
+export function replyLiveRuns(reply: string, session: string, reg = registryDir(), now = Date.now(), isAlive = alive): string | null {
+  const unnamed = liveOwnRuns(session, reg, now, isAlive).filter((l) => !reply.includes(l));
+  if (!unnamed.length) return null;
+  return `Rule_Gate_102_HeartbeatEveryRun (Do 6): run(s) this session started are still alive and die if the session is closed: ` +
+    `${unnamed.join(", ")}. Name each one in the reply with what becomes of it - waited for, stopped and noted in the ledger, ` +
+    `or detached (Skill_Dev_LongRun section 4) - so the person sees it before closing.`;
+}
+
 /**
  * The hook's side: claim the events of this repo that this session owns (an exclusive create = one waiter only), all that wait - one
  * wake for a burst (07/12: eight events after a daemon downtime woke one session eight times). The wake text, or "".
