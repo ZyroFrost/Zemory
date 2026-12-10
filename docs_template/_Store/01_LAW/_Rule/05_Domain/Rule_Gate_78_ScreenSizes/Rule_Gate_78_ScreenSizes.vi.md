@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
@@ -40,7 +40,7 @@ sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính l�
   đặt cỡ đó trong cùng file (`[[1440, 900], …]`, `width: 1440`, `1440x900`) - vào một file không lấy danh sách (`screens.mjs`,
   `REQUIRED_SCREENS`, `SCREENS`). Các script dùng chung (`screens`, `sneat_glass_check`, `report_layout_check`, `ui_check`) và
   các thư mục harness không bị đọc.
-- Chạy deploy của một app mà bộ kiểm trình duyệt (những gì script deploy chạy, sâu ba tầng, đọc xuyên tới bộ chạy chung của hệ trong `frontend/test/` của repo khung cạnh repo, 28/11) không lấy danh sách, hoặc truyền
+- Chạy deploy của một app mà bộ kiểm trình duyệt (những gì script deploy chạy, sâu ba tầng, đọc xuyên tới bộ chạy chung của hệ trong `frontend/test/` của repo khung cạnh repo) không lấy danh sách, hoặc truyền
   `--widths`, bị chặn một lần mỗi phiên như lời nhắc; chạy lại thì qua, trong lúc các app chuyển dần sang danh sách. `zemory
   conform` (`rule-conform`, chỉ báo) nêu mọi script deploy như vậy theo hiện trạng repo.
 - Hook lỗi thì cho qua.

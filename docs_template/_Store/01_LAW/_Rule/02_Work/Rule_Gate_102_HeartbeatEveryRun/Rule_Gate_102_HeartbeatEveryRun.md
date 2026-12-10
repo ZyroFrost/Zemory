@@ -1,10 +1,10 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 13
+version: 14
 kind: action
 code: 02_Work
-checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun]
+checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -26,34 +26,22 @@ the session that started it, never to another session of the repo.
   watched or stopped.
 
 ## Do
-1. Measure the beat first: how long did the same run take before (its log, the changelog, a quick timing)? Set `--every` to about
-   a tenth of that, between 15 s and 600 s, and `--stall` to at least two beats and at most an hour. Write what you measured in
-   `--basis`.
-2. Start the run in the background through the wrapper of this law:
-   `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --label <name>
-   --basis "<measured from>" [--kill-on-stall] -- <command>`. It runs the command, names the session that started it (its
-   owner) and writes one line per beat to `docs/.harness-state/heartbeat/<name>.beat`: `START` · `HEARTBEAT` (elapsed, CPU of
-   the process tree, quiet time, last line) · `STALL ALARM` · `DONE exit=<n>`. The words after `--` reach the shell as given:
-   each word holding a space or a shell sign is quoted. To chain commands, give them as one string (`-- "a && b"`); to run in
-   another folder, `cd` there first.
-3. The zemory daemon watches every run started through the wrapper, outside the session: it judges each beat file in code and
-   wakes the owner session, and no other, only when the run stalls (no output, no CPU, no I/O past `--stall`), dies with no
-   `DONE` (its session ended, its wrapper was killed) or ends with a failing exit code. The wake is one `[zemory-watch]` line;
-   act on it at once (Do 4). Global Memory never keeps it. No Monitor is armed. Only where the daemon does not run, arm the
-   watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. The watch is silent: it prints only `STALL ALARM`, once
-   per stall until the run moves again; the end comes from the host's own notice of the background run (`--done` prints `DONE`
-   too, for a host without one; `--beats` adds every beat, for a run the person wants to follow). A beat file that stops moving
-   says the run itself died. A watch that expires is armed again with `--new`, and the agent writes nothing in the chat for it:
-   an expiry or a beat with no news gets no reply. Progress is CPU that moved since the last beat, up or down (a step that ends
-   drops the sum), or a new output line. A silent watch is not a broken one: to see progress, read the `.beat` file once; never
-   a watch that reads the `.beat` file itself or filters `HEARTBEAT` back in.
+1. Measure the beat first, from how long the same run took before: `--every` about a tenth of it, between 15 s and 600 s;
+   `--stall` at least two beats and at most an hour; what was measured goes in `--basis`.
+2. Start the run in the background through the wrapper of this law,
+   `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs`, which names the session that started it
+   (its owner) and writes its beats to `docs/.harness-state/heartbeat/<name>.beat`. How: `Skill_Dev_LongRun` §1–§2.
+3. The zemory daemon watches every wrapped run and wakes the owner session, and no other, only when the run stalls, dies with no
+   `DONE` or ends with a failing exit code; the wake is one `[zemory-watch]` line, acted on at once (Do 4). Where the daemon does
+   not run, the agent arms the silent watch itself (`Skill_Dev_LongRun` §3). A beat or an expired watch with no news gets no
+   reply in the chat. Global Memory never keeps a watch notice.
 4. A `STALL ALARM` or a dead run of this session ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for
    them to notice. A run another session started is never taken up here.
 5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
    stops moving.
 6. The run, its wrapper and its watch die with the session that started them, so a session is not closed over a run of its own
-   that is still alive: each one is waited for to its end, stopped and noted in the ledger, or detached (a scheduled task or a
-   service, the wrapper inside it). A run longer than a session can be trusted with (hours) is detached from the start.
+   that is still alive: each one is waited for to its end, stopped and noted in the ledger, or detached from the session. A run
+   longer than a session can be trusted with (hours) is detached from the start (`Skill_Dev_LongRun` §4).
 7. A session closed with a run of its own unfinished gets that run's news when it is opened again, with the person's first
    message, and carries its own work on. Nothing reaches a session before the person has written in it.
 
@@ -94,6 +82,7 @@ the session that started it, never to another session of the repo.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
 
 ## Links · Liên kết
+- Implements · Thi hành: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching · đo nhịp, wrapper, canh, tách khỏi phiên
 - Related · Liên quan: `Rule_Gate_100_NoDeferral` — a long run starts now and is watched · việc dài chạy ngay và được canh
 - Related · Liên quan: `Rule_Keys_03_ShowSteps` — the work shows its steps · làm việc phải hiện từng bước
 - Related · Liên quan: `Rule_Keys_22_FailLoud` — a failure is never hidden · lỗi không bao giờ bị giấu

@@ -169,8 +169,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 131 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.md` | 55 |
 | 132 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.vi.md` | 50 |
 | 133 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/gate.json` | 32 |
-| 134 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.md` | 101 |
-| 135 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 92 |
+| 134 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.md` | 90 |
+| 135 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 82 |
 | 136 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/gate.json` | 214 |
 | 137 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs` | 146 |
 | 138 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 64 |
@@ -227,8 +227,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 189 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 81 |
 | 190 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 76 |
 | 191 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/gate.json` | 97 |
-| 192 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.md` | 52 |
-| 193 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.vi.md` | 41 |
+| 192 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.md` | 53 |
+| 193 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.vi.md` | 46 |
 | 194 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/gate.json` | 36 |
 | 195 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/Rule_Gate_71_LogNeverDeleted.md` | 63 |
 | 196 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/Rule_Gate_71_LogNeverDeleted.vi.md` | 50 |

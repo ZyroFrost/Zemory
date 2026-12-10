@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Mọi việc chạy dài hay chạy nền đều báo nhịp về phiên theo nhịp đã đo
@@ -20,33 +20,22 @@ của repo.
   `zemory msg wait` ở nền, như ống thường trực của zemory: không bọc, không canh, không dừng.
 
 ## Làm
-1. Đo nhịp trước: lần trước việc đó chạy bao lâu (log, changelog, đo nhanh)? Đặt `--every` khoảng một phần mười thời gian đó,
-   trong 15 s đến 600 s, và `--stall` ít nhất hai nhịp, nhiều nhất một giờ. Ghi điều đã đo vào `--basis`.
-2. Chạy ở nền qua wrapper của luật này:
-   `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --label <name>
-   --basis "<đo từ đâu>" [--kill-on-stall] -- <command>`. Nó chạy lệnh, ghi tên phiên đã khởi chạy (phiên chủ) và ghi mỗi nhịp
-   một dòng vào `docs/.harness-state/heartbeat/<name>.beat`: `START` · `HEARTBEAT` (thời gian đã chạy, CPU của cây tiến trình,
-   thời gian im, dòng cuối) · `STALL ALARM` · `DONE exit=<n>`. Các từ sau `--` đến shell đúng như đưa: từ nào có dấu cách hay
-   ký hiệu shell thì đặt trong ngoặc kép. Nối nhiều lệnh thì đưa thành một chuỗi (`-- "a && b"`); chạy ở thư mục khác thì `cd`
-   sang đó trước.
-3. Daemon zemory canh mọi lượt chạy qua wrapper, ngoài phiên: nó xét từng file nhịp bằng code và đánh thức phiên chủ, không
-   phiên nào khác, chỉ khi lượt chạy treo (không output, không CPU, không I/O quá `--stall`), chết mà không có `DONE` (phiên của
-   nó đã kết thúc, wrapper bị giết) hoặc kết thúc với mã thoát lỗi. Lời đánh thức là một dòng `[zemory-watch]`; xử lý ngay (Làm 4).
-   Global Memory không giữ nó. Không bật Monitor. Chỉ nơi daemon không chạy mới bật canh bằng công cụ Monitor:
-   `node …/heartbeat.mjs --watch <name>`. Lần canh im lặng: chỉ in `STALL ALARM`, mỗi lần treo một lần cho tới khi lượt chạy
-   nhúc nhích lại; lúc kết thúc đến từ thông báo riêng của host về việc chạy nền (`--done` in cả `DONE`, cho host không có thông
-   báo đó; `--beats` thêm mọi nhịp, cho lượt người dùng muốn theo dõi). File nhịp đứng yên nghĩa là chính lượt chạy đã chết.
-   Lần canh hết hạn thì bật lại bằng `--new`, và agent không viết gì vào chat cho nó: hết hạn hay nhịp không có tin mới thì
-   không trả lời. Tiến độ là CPU đã đổi từ nhịp trước, lên hay xuống (một bước xong làm tổng giảm), hoặc một dòng output mới.
-   Canh im lặng không phải canh hỏng: muốn xem tiến độ thì đọc file `.beat` một lần; không bao giờ canh bằng cách đọc thẳng file
-   `.beat` hay lọc `HEARTBEAT` vào lại.
+1. Đo nhịp trước, từ thời gian lần trước cùng việc đó đã chạy: `--every` khoảng một phần mười, trong 15 s đến 600 s; `--stall`
+   ít nhất hai nhịp, nhiều nhất một giờ; điều đã đo ghi vào `--basis`.
+2. Chạy ở nền qua wrapper của luật này,
+   `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs`, wrapper ghi tên phiên đã khởi chạy (phiên
+   chủ) và ghi nhịp vào `docs/.harness-state/heartbeat/<name>.beat`. Cách làm: `Skill_Dev_LongRun` §1–§2.
+3. Daemon zemory canh mọi lượt chạy qua wrapper và đánh thức phiên chủ, không phiên nào khác, chỉ khi lượt chạy treo, chết không
+   có `DONE` hoặc kết thúc với mã thoát lỗi; lời đánh thức là một dòng `[zemory-watch]`, xử lý ngay (Làm 4). Nơi daemon không
+   chạy, agent tự bật lần canh im lặng (`Skill_Dev_LongRun` §3). Nhịp hay lần canh hết hạn không có tin mới thì không trả lời
+   trong chat. Global Memory không bao giờ giữ thông báo canh.
 4. `STALL ALARM` hay một lượt chạy chết của phiên này ⇒ báo người dùng ngay, dừng lượt chạy, tìm nguyên nhân, sửa, chạy lại.
    Không bao giờ chờ họ tự thấy. Lượt chạy của phiên khác không bao giờ được nhận làm ở đây.
 5. Bản thân lệnh cũng giới hạn mọi lần chờ bên ngoài (giao thức trình duyệt, HTTP, SSH, cơ sở dữ liệu) và tự kết thúc, không
    xanh, khi nó đứng yên.
 6. Lượt chạy, wrapper và lần canh của nó chết theo phiên đã khởi chạy, nên không đóng phiên khi còn lượt của chính nó đang sống:
-   mỗi lượt được chờ tới khi xong, dừng hẳn và ghi vào sổ, hoặc tách khỏi phiên (scheduled task hay service, wrapper nằm bên
-   trong). Lượt dài hơn mức một phiên giữ được (nhiều giờ) thì tách ngay từ đầu.
+   mỗi lượt được chờ tới khi xong, dừng hẳn và ghi vào sổ, hoặc tách khỏi phiên. Lượt dài hơn mức một phiên giữ được (nhiều giờ)
+   thì tách ngay từ đầu (`Skill_Dev_LongRun` §4).
 7. Phiên bị đóng khi còn lượt của chính nó chưa xong sẽ nhận tin của lượt đó khi được mở lại, cùng với tin nhắn đầu tiên của
    người dùng, và làm tiếp việc của mình. Không gì đến một phiên trước khi người dùng đã viết vào phiên đó.
 
@@ -86,6 +75,7 @@ của repo.
 - Không cờ nào mở nó. Ví dụ cổng trong `gate.json` chạy lại từng trường hợp cả hai chiều.
 
 ## Links · Liên kết
+- Implements · Thi hành: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching · đo nhịp, wrapper, canh, tách khỏi phiên
 - Related · Liên quan: `Rule_Gate_100_NoDeferral` — a long run starts now and is watched · việc dài chạy ngay và được canh
 - Related · Liên quan: `Rule_Keys_03_ShowSteps` — the work shows its steps · làm việc phải hiện từng bước
 - Related · Liên quan: `Rule_Keys_22_FailLoud` — a failure is never hidden · lỗi không bao giờ bị giấu

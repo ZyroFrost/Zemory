@@ -1,0 +1,32 @@
+{
+  "trigger": "chạy nền · chạy lâu · chạy dài · lượt chạy · heartbeat · bị treo · chạy qua đêm · tách khỏi phiên",
+  "prompt": {
+    "kind": "dev-long-run",
+    "re": "\\b(chay nen|chay lau|chay dai|luot chay|heartbeat|bi treo|chay qua dem|tach khoi phien|background run|long run)\\b",
+    "text": "[zemory] A long or background run: follow skill dev-long-run — measure the beat, start it through the heartbeat wrapper, and close no session over a run of its own still alive."
+  },
+  "block": [
+    {
+      "note": "a request of this kind",
+      "prompt": "chạy nền cái build này giúp t"
+    },
+    {
+      "note": "a request of this kind",
+      "prompt": "deploy chạy lâu lắm, canh nó cho t"
+    },
+    {
+      "note": "a request of this kind",
+      "prompt": "sao lượt chạy bị treo vậy"
+    }
+  ],
+  "pass": [
+    {
+      "note": "an unrelated request",
+      "prompt": "đổi màu nút lưu"
+    },
+    {
+      "note": "running the app is not a long run",
+      "prompt": "mở app lên xem thử"
+    }
+  ]
+}

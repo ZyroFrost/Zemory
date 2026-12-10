@@ -1,11 +1,11 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 6
+version: 7
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v6 #7cf0bea47c44
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v7 #4fcef3ec4501
 ---
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 
@@ -47,7 +47,7 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
   (`screens.mjs`, `REQUIRED_SCREENS`, `SCREENS`). The shared scripts (`screens`, `sneat_glass_check`, `report_layout_check`,
   `ui_check`) and the harness folders are not read.
 - Running the deploy of an app whose browser check (what the deploy script runs, three levels down, read through to the family's
-  shared runner in the frame's `frontend/test/` beside the repo, 28/11) does not take the list, or
+  shared runner in the frame's `frontend/test/` beside the repo) does not take the list, or
   that passes `--widths`, is blocked once per session as a warning; the retry passes while the apps move to the list.
   `zemory conform` (`rule-conform`, advisory) names every such deploy script as the repo stands.
 - The hook failing lets the call through.

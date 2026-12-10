@@ -2,10 +2,10 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 14
+version: 15
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v14 #9a40d60a8063
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v15 #6f018a7c801c
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -19,8 +19,7 @@ command. History is never rewritten or destroyed without asking first.
 
 ## Do
 1. Commit locally in the repo's commit style; no need to ask, and never leave finished work waiting for a question: only
-   deleting asks. At the end of every turn the hook commits the session's own uncommitted files locally, however small (only
-   the files the session wrote, plus the set copies of a store part it wrote, through the pre-commit check, never pushed).
+   deleting asks.
 2. Push only when the request contains a push command. Work done ⇒ run the check, report, stop. One push command covers the whole
    batch in progress: later fixes of the same batch are pushed without asking again.
 3. Writing the changelog · committing · "it's done" is not a push command. Pushing is not how a fix takes effect on the running
@@ -40,7 +39,9 @@ command. History is never rewritten or destroyed without asking first.
 ## Check
 - The guard blocks `git push` without a command and the history-breaking commands (flag `discard`).
 - A Basic set (no guard): the host's own permissions from `gate.json › native` — `git push` asks, a force-push is denied.
-- The end-of-turn hook commits the session's own files locally whenever they differ from HEAD, and says so in one line. A part of
+- The end-of-turn hook commits the session's own files locally whenever they differ from HEAD, however small (only the files the
+  session wrote, plus the set copies of a store part it wrote, through the pre-commit check, never pushed), and says so in one
+  line. A part of
   the HS store the session wrote brings its copies in every set (`docs/agent/…` · `.claude/skills/<name>` · its `installs`):
   assembling writes them through a shell, so the transcript never names them.
 - Reply door: a line of the agent's own text that asks whether to commit (a question naming a commit, with no push, no

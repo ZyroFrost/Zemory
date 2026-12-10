@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 
@@ -132,3 +132,5 @@ Khi người dùng đã duyệt thay đổi, phiên mà `Rule_Gate_83_HarnessFro
 - `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check · gắn chốt máy cho luật mà vi phạm không đảo được
 - `Rule_Gate_85_ProposeChecked` — proposing a new part after the store was searched · đề xuất phần mới sau khi đã dò HS
 - `Rule_Gate_103_LawSpecFirst` — the law spec read before touching a law · quy cách luật đọc trước khi đụng vào luật
+- `Rule_Gate_27_HarnessLanguage` — the five-parts format of a law and how a newcomer reads it (§0) · khuôn năm phần của luật và cách người mới đọc
+- `Rule_Gate_83_HarnessFromStore` — changing a part on HS and carrying it to the repos (§7) · đổi một phần trên HS và đưa về các repo

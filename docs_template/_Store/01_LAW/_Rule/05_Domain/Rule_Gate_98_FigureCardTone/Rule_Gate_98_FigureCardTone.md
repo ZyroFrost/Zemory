@@ -1,7 +1,7 @@
 ---
 id: Rule_98
 name: figure-card-tone
-version: 3
+version: 4
 kind: action
 code: 05_Domain
 checked: [Skill_App_Report, Skill_App_SneatGlass, Rule_Gate_97_BarOneSize]
@@ -12,7 +12,7 @@ checked: [Skill_App_Report, Skill_App_SneatGlass, Rule_Gate_97_BarOneSize]
 On a report page of an app of a Sneat or Glass kind, every figure card (`.kpi-card` in a card row) carries a tone
 (`data-tone`, one slot of the theme, card *i* → slot *i*) and is filled with it: a pastel - the slot colour at a low alpha
 (`--tone-bg`) - with the words in the text colour and the icon in the full slot colour. Never the bare glass of the frame,
-never white, never the tone shown only as a stripe or a border on one side (the frame's glass had painted over the figure cards' own fill, "cái này là skill, nên có hook cho skill").
+never white, never the tone shown only as a stripe or a border on one side.
 
 ## When
 - Writing or editing a style rule (`.css` · `.scss` · `.less`) whose selector ends on a figure card (`.kpi-card`, a
@@ -25,8 +25,6 @@ never white, never the tone shown only as a stripe or a border on one side (the 
 2. The tone is never an edge: no `border-left` / `border-top` stripe, no coloured border alone.
 3. The frame keeps the fill of a card that carries `data-tone` (its glass falls on cards without one); an app never raises
    a selector's weight to win it back.
-4. The shared rule `rp-card-tone` of `scripts/report_layout_check.mjs` (skill app-report) runs on every report page in the
-   repo's browser test: every figure card has its tone and a tinted fill.
 
 ## Example
 - Situation: the cards of a sales board are made "lighter" with a coloured line on the left.
@@ -43,8 +41,9 @@ never white, never the tone shown only as a stripe or a border on one side (the 
   an `rgba()` of a colour, `color-mix()`) · a rule on what is inside the card (its title, figure, % line, icon) · a hover ·
   a border set to `0` / `none` · a repo of another style · a declaration already there. The hook failing lets the write
   through.
-- What the hook cannot see (an inline style, a card drawn by a script, the frame's own glass) the shared rule
-  `rp-card-tone` catches on the drawn page.
+- What the hook cannot see (an inline style, a card drawn by a script, the frame's own glass) the shared rule `rp-card-tone` of
+  `scripts/report_layout_check.mjs` (skill app-report) catches on the drawn page: it runs on every report page in the repo's
+  browser test and fails a figure card with no tone or no tinted fill.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Report` — the figure cards of a report page · thẻ chỉ số của trang báo cáo

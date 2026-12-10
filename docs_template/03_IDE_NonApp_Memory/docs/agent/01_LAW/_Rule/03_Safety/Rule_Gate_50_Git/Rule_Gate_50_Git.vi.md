@@ -1,41 +1,46 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
-# Rule_Gate_50_Git — Commit freely, push on command, never break history
+# Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
 
-## Luật là gì
-Commit cục bộ đảo được nên agent commit không cần xin. Push không gỡ được nên chỉ làm khi người dùng ra lệnh. Lịch sử không bao giờ
-bị viết lại hay phá khi chưa hỏi trước.
+## Là gì
+Commit cục bộ đảo được, nên agent commit không cần hỏi. Push không đảo được, nên chỉ push khi người yêu cầu ra lệnh. Lịch sử
+không bao giờ bị viết lại hay phá đi mà không hỏi trước.
 
-## Khi nào áp
-- Việc xong, sẵn sàng commit.
+## Khi nào
+- Việc đã xong và sẵn sàng commit.
 - Sắp push, force-push, viết lại lịch sử, xoá tag hay nhánh trên remote, hoặc bỏ việc chưa commit.
 
-## Phải làm gì
-1. Commit cục bộ theo phong cách commit của repo; không cần xin, và không để việc xong nằm chờ một câu hỏi: chỉ xoá mới hỏi.
-   Cuối mỗi lượt hook tự commit cục bộ các file chưa commit của phiên, nhỏ mấy cũng commit (chỉ các file phiên đã ghi, cộng bản
-   sao trong các bộ của linh kiện kho mà phiên đã ghi, đi qua phép kiểm pre-commit, không bao giờ push).
-2. Chỉ push khi lời yêu cầu có lệnh push. Xong việc ⇒ chạy phép kiểm, báo, dừng. Một lệnh push phủ cả đợt đang làm: các bản vá kế
-   tiếp của cùng đợt push luôn, không hỏi lại.
-3. Ghi changelog · commit · "xong rồi" không phải lệnh push. Push không phải cách để bản sửa có hiệu lực trên máy đang chạy: build
-   lại là đủ.
-4. Chưa hỏi trước ⇒ không force-push · không viết lại lịch sử đã push · không xoá tag hay nhánh trên remote · không `reset --hard`
-   hay `clean` lên việc chưa commit.
-5. Ở repo khác, chỉ commit đúng đường phiên này đã ghi (`git commit --only <đường>`); phần phiên của repo đó đang sửa để cho nó.
-6. Một đợt việc = một số version, push một lần khi đợt đã kiểm xong; bản vá giữa đợt không phải một lần phát hành riêng.
+## Làm
+1. Commit cục bộ theo kiểu commit của repo; không cần hỏi, và không bao giờ để việc đã xong chờ một câu hỏi: chỉ việc xoá mới
+   hỏi.
+2. Chỉ push khi yêu cầu có lệnh push. Việc xong ⇒ chạy kiểm, báo, dừng. Một lệnh push phủ cả đợt việc đang làm: các bản sửa sau
+   của cùng đợt được push mà không hỏi lại.
+3. Ghi changelog · commit · "xong rồi" không phải lệnh push. Push không phải cách để bản sửa có hiệu lực trên máy đang chạy:
+   build lại là đủ.
+4. Không hỏi trước ⇒ không force-push · không viết lại lịch sử đã push · không xoá tag hay nhánh trên remote · không
+   `reset --hard` hay `clean` đè lên việc chưa commit.
+5. Ở repo khác, chỉ commit các đường mà phiên này đã ghi (`git commit --only <paths>`); những gì phiên riêng của repo đó đang
+   sửa thì để cho nó.
+6. Một đợt việc = một số phiên bản, push một lần khi đợt đã được kiểm; bản sửa giữa đợt không phải một lần phát hành riêng.
 
 ## Ví dụ
-- Tình huống: agent sửa xong một lỗi tính tổng trong báo cáo, test xanh, người dùng bảo ghi sổ rồi commit.
-- ✗ Sai: commit rồi tự đẩy lên remote vì "xong rồi thì đẩy".
-- ✓ Đúng: ghi sổ, commit cục bộ, báo kết quả, dừng; chỉ đẩy khi có lệnh push.
+- Tình huống: agent sửa một tổng trong báo cáo, test xanh, người yêu cầu bảo ghi sổ và commit.
+- ✗ Sai: commit, rồi push lên remote vì "xong là push".
+- ✓ Đúng: ghi sổ, commit cục bộ, báo, dừng; chỉ push khi có lệnh push.
 
-## Máy kiểm
-- Guard chặn `git push` chưa có lệnh và nhóm lệnh phá lịch sử (cờ `discard`).
-- Bộ Basic (không có guard): quyền gốc của host lấy từ `gate.json › native` — `git push` thì hỏi, force-push thì chặn.
-- Hook cuối lượt tự commit cục bộ các file của phiên hễ khác HEAD, và báo một dòng. Linh kiện kho HS phiên đã ghi kéo theo bản
-  sao của nó trong mọi bộ (`docs/agent/…` · `.claude/skills/<name>` · các file `installs`): lệnh ráp ghi chúng qua shell nên
-  transcript không nêu tên.
-- Cửa câu trả lời: một dòng agent tự viết hỏi có commit không (câu hỏi nêu commit, trên dòng không có push, không có xoá,
-  không có mã commit) bị chặn ở lệnh kế tiếp, và cuối lượt bị Stop hook chặn, kèm luật này. Dòng hỏi về push hay xoá thì qua:
-  hai việc đó có hỏi.
+## Kiểm
+- Hook gác chặn `git push` khi không có lệnh và các lệnh phá lịch sử (cờ `discard`).
+- Bộ Basic (không có hook gác): quyền riêng của host từ `gate.json › native` — `git push` thì hỏi, force-push thì bị từ chối.
+- Hook cuối lượt commit cục bộ các file của chính phiên mỗi khi chúng khác HEAD, dù nhỏ thế nào (chỉ các file phiên đã ghi, cùng
+  các bản sao trong bộ của một phần HS phiên đã ghi, qua bước kiểm trước commit, không bao giờ push), và báo một dòng. Một phần
+  của HS mà phiên đã ghi kéo theo các bản sao của nó trong mọi bộ (`docs/agent/…` · `.claude/skills/<name>` · `installs` của
+  nó): việc dựng bộ ghi chúng qua shell, nên transcript không bao giờ nêu tên chúng.
+- Cửa trả lời: một dòng agent tự viết hỏi có nên commit không (câu hỏi nêu commit, không có push, không có xoá và không có mã
+  commit trên dòng) bị chặn ở lệnh công cụ kế tiếp, và ở cuối lượt bởi hook Stop, kèm luật này. Dòng hỏi về push hay xoá thì
+  qua: những việc đó phải hỏi.
+
+## Links · Liên kết
+- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — discarding work is destroying · bỏ việc chưa commit là phá dữ liệu
+- Related · Liên quan: `Skill_App_Release` — version numbers and release · số phiên bản và phát hành

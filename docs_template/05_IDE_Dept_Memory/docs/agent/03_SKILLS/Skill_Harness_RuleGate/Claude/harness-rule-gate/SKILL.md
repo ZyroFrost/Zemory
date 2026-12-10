@@ -1,11 +1,11 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 14
+version: 15
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
-from: _Store/03_SKILLS/Skill_Harness_RuleGate @v14 #08e9259c471a
+from: _Store/03_SKILLS/Skill_Harness_RuleGate @v15 #74cd10871d4c
 ---
 
 # harness-rule-gate — writing a law and building its machine check
@@ -142,3 +142,5 @@ Once the requester approved the change, the session `Rule_Gate_83_HarnessFromSto
 - `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check · gắn chốt máy cho luật mà vi phạm không đảo được
 - `Rule_Gate_85_ProposeChecked` — proposing a new part after the store was searched · đề xuất phần mới sau khi đã dò HS
 - `Rule_Gate_103_LawSpecFirst` — the law spec read before touching a law · quy cách luật đọc trước khi đụng vào luật
+- `Rule_Gate_27_HarnessLanguage` — the five-parts format of a law and how a newcomer reads it (§0) · khuôn năm phần của luật và cách người mới đọc
+- `Rule_Gate_83_HarnessFromStore` — changing a part on HS and carrying it to the repos (§7) · đổi một phần trên HS và đưa về các repo
