@@ -158,6 +158,28 @@
           "docs/agent/03_SKILLS/Skill_Doc_WriteStyle/Claude/doc-write-style/SKILL.md"
         ],
         "skill": "doc-write-style"
+      },
+      {
+        "when": "path_prefix",
+        "prefix": "docs_template/_Store/01_LAW",
+        "read": ".claude/skills/harness-rule-gate/SKILL.md",
+        "alt": [
+          "docs/agent/03_SKILLS/Skill_Harness_RuleGate/Skill_Harness_RuleGate.md",
+          "docs/agent/03_SKILLS/Skill_Harness_RuleGate/SKILL.md",
+          "docs/agent/03_SKILLS/Skill_Harness_RuleGate/Claude/harness-rule-gate/SKILL.md"
+        ],
+        "skill": "harness-rule-gate"
+      },
+      {
+        "when": "path_prefix",
+        "prefix": "docs/agent/01_LAW",
+        "read": ".claude/skills/harness-rule-gate/SKILL.md",
+        "alt": [
+          "docs/agent/03_SKILLS/Skill_Harness_RuleGate/Skill_Harness_RuleGate.md",
+          "docs/agent/03_SKILLS/Skill_Harness_RuleGate/SKILL.md",
+          "docs/agent/03_SKILLS/Skill_Harness_RuleGate/Claude/harness-rule-gate/SKILL.md"
+        ],
+        "skill": "harness-rule-gate"
       }
     ]
   },

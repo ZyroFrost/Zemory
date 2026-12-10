@@ -1,5 +1,5 @@
 ---
-version: 45
+version: 46
 lang: vi
 ---
 
@@ -479,6 +479,43 @@ git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `mig
 - **Thư mục tạm của test:** bộ chạy test gom thư mục tạm của mọi tiến trình con vào một thư mục cha của lượt chạy, xoá khi
   xong và dọn các lượt bỏ dở; số thư mục trong thư mục tạm của hệ thống trước và sau một lượt chạy bằng nhau
   (`Rule_Gate_04_ScratchFiles`).
+
+- **App của một hệ — phần chuyển từ luật 90** (`Rule_Keys_90_AppFamilyContract`):
+  - **Không DB riêng** (Do 1): mọi DB của hệ nằm trên một server, nên tách ra chỉ thêm việc mà không thêm độ bền (độ bền là một
+    server thứ hai).
+  - **Khung quyền** (Do 2): bốn cấp, cùng một số là cùng một cấp ở mọi app — 1 `viewer` (đọc) · 2 `operator` (làm việc trên dữ
+    liệu của app) · 3 `manager` (+ tạo tài khoản và cấp quyền dưới cấp mình, chỉ trong app đó) · 4 `admin` (mọi thứ trong app; cấp
+    tới `manager`). App chỉ lấy các cấp nó cần (hai cấp là đủ) và có thể thêm hay bỏ một cấp sau này. Màn quản trị của
+    `system-manager` có mỗi app một cột quyền. Bộ quyền của một app (tên quyền, thứ tự trên màn, nhãn) là một bảng trong DB của
+    hệ; DB từ chối quyền không có trong bộ của app, màn quản trị và mọi app đọc bộ quyền từ bảng đó. App mới hay bộ quyền đổi ⇒
+    repo `app-data` đổi các dòng của app bằng một model. Chức danh hay phòng ban là thuộc tính của người lấy từ HR, app dùng để thu
+    hẹp dữ liệu người đó thấy, không bao giờ gõ vào thành quyền.
+  - **Nhật ký thao tác** (Do 3): người chưa đăng nhập là NULL, không phải chuỗi rỗng. Repo đã làm ghi vào cột repo-thực-hiện của
+    nhật ký, NULL với người dùng trên trình duyệt. Tên của nó là tên thư mục gốc của repo — `git rev-parse --show-toplevel`, không
+    có thì thư mục chứa `docs/.harness.json` — không bao giờ đoán theo mẫu đặt tên. Mọi lời gọi agent gửi tới một app của hệ mang
+    header `X-Acting-Repo: <tên đó>`; app chỉ nhận tên thuần (`[A-Za-z0-9._-]`, tối đa 64 ký tự) và ghi vào cột. Code ghi thẳng vào
+    DB của hệ liệt cột này trong câu INSERT với cùng tên. Quyền vẫn đến từ quyền của người.
+  - **Phiên không kiểm được** (Do 4): trang 503 báo bằng cả hai ngôn ngữ rằng máy chủ tài khoản không trả lời và tự tải lại.
+  - **Các ca** (luật 90):
+    · Một app đồng bộ file vào sau cổng của hệ mà vẫn còn trang đăng nhập riêng ⇒ bỏ trang và cookie đó, đọc phiên của
+      `system-manager` và kiểm quyền của mình ở backend, đưa người chưa có phiên sang trang đăng nhập chung kèm địa chỉ quay về,
+      và vẫn tự phục vụ trang của mình dưới đường dẫn riêng — không bao giờ nhờ `system-manager` phục vụ hộ.
+    · DB của hệ treo hai phút ⇒ coi lần tra hỏng là "không có phiên" thì chuyển sang trang đăng nhập chung, `system-manager` thấy
+      phiên còn sống và trả người về, người dùng bị dội qua lại cổng mà nhật ký không ghi vì sao. Đúng: trang 503 và băng báo của
+      mục "Không kiểm được ≠ đã đăng xuất", một dòng nhật ký lúc kiểm bắt đầu hỏng và một dòng lúc trở lại.
+    · Một app chỉ đội IT dùng bỏ quyền chỉ-đọc ⇒ không bao giờ sửa danh sách quyền trong code của app và một bản khác trong code
+      của `system-manager` (hai bản trôi lệch, màn quản trị vẫn mời một quyền app đã từ chối): repo `app-data` đổi các dòng của app
+      trong bảng quyền, cả hai cùng đọc bộ mới.
+    · Một app sổ rủi ro muốn quyền đặt theo chức danh ⇒ chức danh gõ thành quyền sẽ trôi lệch với HR và không ai biết chức danh nào
+      được cấp cho chức danh nào: lấy các cấp của khung cho việc người đó được làm; chức danh và phòng ban từ HR thu hẹp bảng và
+      dòng được thấy.
+    · Agent của nhiều repo phòng ban đẩy file qua một app đồng bộ file ⇒ không bao giờ mỗi agent một tài khoản (nhật ký chỉ thấy
+      agent, không thấy người) và không đoán repo theo quy tắc đặt tên như `Dept_<name>`: agent dùng tài khoản của người và gửi
+      `X-Acting-Repo: Dept_ABC`; dòng nhật ký ghi người `jane.doe` · repo `Dept_ABC` · `push_apply`.
+    · Popover bộ lọc của một app báo cáo tràn khỏi cửa sổ trong khi trang của `system-manager` vẫn ổn ⇒ không bao giờ sửa trong
+      bản khung chép riêng của app (bản chép sau đem lỗi trở lại): báo trang, độ rộng và theme cho `system-manager`, bên đó dựng lại
+      lỗi, sửa `frontend/shell/`, phát khung `1.0.1`; app dời ghim từ `1.0.0` sang `1.0.1` và chạy kiểm trình duyệt
+      (`Skill_App_ShellUse`).
 
 ## Implements · Thi hành luật
 - `Cons_Gate_13_Architecture` — how the layers of an app are built · cách dựng các lớp của app

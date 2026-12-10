@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 14
 lang: vi
 ---
 
@@ -7,6 +7,23 @@ lang: vi
 
 > Chỉ chạy khi người dùng đã duyệt việc thêm hoặc sửa luật (`Rule_Gate_79_HarnessEdit`). Quy tắc đặt tên và xếp nhà:
 > `docs_template/_Store/README.md`. Đóng một cửa bị sót (§6) không cần duyệt thêm: ghi lại ca bị sót chính là bản sửa.
+
+## 0. Luật chứa gì — quy cách luật (đọc trọn trước khi đụng vào luật: `Rule_Gate_103_LawSpecFirst`)
+
+- Luật chỉ nêu nghĩa vụ: khi nào áp, điều gì phải đúng, máy kiểm gì. Mọi cách làm (các bước, khuôn, tên cột hay header, luồng,
+  lệnh) nằm trong skill mà luật nêu ở `Implements`. Áp cho mọi luật, dài hay ngắn; không phải cách chữa dành riêng cho luật dài.
+- Luật không mang ghi chú phiên bản, ngày, lời trích của một người hay chuyện sự cố cũ (`Rule_Gate_27_HarnessLanguage`). Ví dụ chỉ
+  giữ khi nó dạy điều phần chữ chưa nói.
+- Thấy luật đang chứa cách làm ⇒ chuyển phần đó sang skill, không xoá. Trước hết có một bảng định đoạt từng câu của luật (giữ ·
+  chuyển sang skill nào · bỏ, chỉ cho ghi chú, ngày, lời trích hay chuyện sự cố), người giao việc duyệt rồi mới ghi.
+- Rồi chứng minh không mất gì: nhiều agent độc lập trả lời bộ câu hỏi dựng từ bản gốc; luật cùng skill trả lời đúng mọi câu,
+  riêng luật đúng mọi câu về nghĩa vụ, khi nào áp và máy kiểm. Trước khi cho agent đọc, báo người giao việc cần bao nhiêu agent,
+  ước chừng bao nhiêu token, và chờ trả lời.
+- Bản tiếng Việt mang đủ mọi ý của bản tiếng Anh, cùng số bước.
+
+- Một luật có năm mục: What · When · Do · Example (✗ sai / ✓ đúng, với tên và số thật) · Check (máy chặn gì, hoặc "không có chốt
+  máy, agent tự giữ"). Câu ngắn; thuật ngữ nội bộ giải thích ở lần đầu. Trước khi xong, luật được đọc lại như người mới và giải ví
+  dụ của nó; hiểu sai ⇒ viết lại (`Rule_Gate_27_HarnessLanguage` Do 3).
 
 ## 1. Xếp nhà trước khi viết
 
@@ -18,6 +35,21 @@ lang: vi
 - Mọi việc đụng tới một tập luật (thêm ví dụ, sửa chữ, đẩy chuẩn) bắt đầu bằng một bảng xếp nhà cho từng luật: luật chung (đúng ở
   mọi repo) · luật nhóm (`applies`) hoặc điều hiến pháp gợi ý · skill (cách làm một loại việc) · cấu trúc kèm cổng `conform` · gộp
   hoặc bỏ. Trình bảng rồi mới sắp lại; không trau chuốt một luật đang nằm sai nhà.
+
+- Cân một luật mới, một thay đổi luật hay một cổng mới với các ca thật (`Rule_Gate_85_ProposeChecked` Do 8): chính lời người dùng
+  về loại việc đó và các lời gọi của agent đã làm nó (`zemory memory search "<loại việc>" --all`; với một cửa, `zemory gates
+  misses`), và sổ để tìm một lần sửa đã làm (`zemory changelog search`).
+- Các ca (`Rule_Gate_85_ProposeChecked`):
+  · Template workspace manager cần `requirements.txt` và các chuẩn chung của nó trong một thư mục nội dung của repo ⇒ không phải
+    slot mới `Root_142_Requirements` và `Content_141_WorkspaceStandard`: `requirements.txt` là file khai phụ thuộc, nên mở rộng
+    đường dẫn của `Root_059_PackageJson`; chuẩn chung thuộc về các phần của HS (luật, skill, khung), nên tan thư mục đó vào chúng.
+  · Mọi slicer của một báo cáo phải có Select all ⇒ không phải một dòng 🔴 trong `Skill_PBI_White` và một phép kiểm trong script
+    cổng của nó mà không cân gì: dò các luật và các skill PBI tìm nghĩa vụ đó, nêu chúng trong `checked:`, nâng `version`, nêu luật
+    skill thi hành dưới `## Implements`, và nêu tên phép kiểm `select-all` trong chữ của skill.
+  · Một agent tự gửi thư sang máy kia và mạch thư phình thành cả buổi tối làm việc không ai giao ⇒ không phải một cổng chặn mọi thư
+    mới trừ khi người dùng gọi tên máy đó trong phiên: Global Memory ghi người dùng nhiều lần bảo các agent tự làm và tự nói chuyện
+    với nhau, và cổng đó sẽ chặn đúng điều ấy. Dò Global Memory và sổ trước — các ca người dùng cho agent làm việc với nhau, và lần
+    sửa đã ghi cho agent bắt tay làm khi chỉ được hỏi còn gì — rồi không đề xuất gì mới.
 
 ## 2. Phân loại theo câu hỏi: lúc vi phạm, máy thấy gì?
 
@@ -83,7 +115,20 @@ lang: vi
   `min: 0, max: 0`; khuôn: `Skill_Dev_Debug/tests/`). Chạy `claude plugin eval .claude/skills/<tên-host> --eval-dir tests --no-publish --runs 1`
   trước và sau khi sửa: trước đỏ, sau xanh. Mỗi ca là một lượt agent tốn tiền, nên cổng test không chạy chúng.
 
+## 7. Sửa một phần trên HS và đưa xuống các repo (`Rule_Gate_83_HarnessFromStore` bước 3a)
+
+Khi người dùng đã duyệt thay đổi, phiên mà `Rule_Gate_83_HarnessFromStore` bước 7 chỉ ra:
+1. sửa phần đó trên HS (`docs_template/_Store` trong bản clone zemory) và nâng `version`;
+2. chạy `zemory impact <part>` để liệt mọi repo mang nó;
+3. commit phần đó trong repo zemory, chỉ nêu các đường dẫn của mình (`git commit --only <paths>`): nhiều phiên cùng ghi HS một lúc,
+   và sync giữ lại mọi bộ mang một phần chưa commit — nó không dựng lại bộ đó, không ghi repo dùng nó, và nêu các đường dẫn nó
+   đang chờ;
+4. chạy `zemory sync` trong repo của mình: nó dựng lại mọi thư mục bộ đã tụt sau HS, rồi đưa repo lên; commit các thư mục bộ nó
+   dựng lại, chỉ nêu các đường dẫn đó;
+5. chạy `zemory sync` trong mọi repo khác mà impact liệt kê, và nhắn các phiên đang mở ở đó (`Rule_Gate_89_MessageOnlyWithWork`).
+
 ## Implements · Thi hành luật
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check · phân loại luật và dựng chốt máy
 - `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check · gắn chốt máy cho luật mà vi phạm không đảo được
 - `Rule_Gate_85_ProposeChecked` — proposing a new part after the store was searched · đề xuất phần mới sau khi đã dò HS
+- `Rule_Gate_103_LawSpecFirst` — the law spec read before touching a law · quy cách luật đọc trước khi đụng vào luật
