@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 12
+version: 13
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
@@ -11,6 +11,21 @@ description: Write a new rule, constitution frame or skill for a harness, place 
 
 > Runs only once the requester has approved adding or changing a law (`Rule_Gate_79_HarnessEdit`). Naming and where each piece lives:
 > `docs_template/_Store/README.md`. Closing a door that missed (§6) needs no further approval: recording the missed case is the fix.
+
+## 0. What a law holds — the law spec (read whole before touching a law: `Rule_Gate_103_LawSpecFirst`)
+
+- A law states only the duty: when it applies, what must hold, what the machine checks. Every way of doing the work (steps,
+  formats, names of columns or headers, flows, commands) lives in the skill the law names under `Implements`. This holds for
+  every law, long or short; it is not a remedy kept for long laws.
+- A law carries no version tags, dates, quotes of a person or stories of past incidents (`Rule_Gate_27_HarnessLanguage`). An
+  example stays only when it teaches what the text does not say.
+- A law found holding how-to ⇒ move that text into the skill, never delete it. First a table gives each sentence of the law its
+  fate (kept · moved to which skill · dropped, only for a tag, a date, a quote or a story), approved by the requester before
+  anything is written.
+- Then prove nothing was lost: independent readers answer questions built from the original; the law with its skill answers
+  every question right, the law alone every question on the duty, the trigger and the check. Before any reader runs, tell the
+  requester how many agents and about how many tokens it takes, and wait for the answer.
+- The Vietnamese copy carries every idea of the English, with the same number of steps.
 
 ## 1. Find the home before writing
 
@@ -92,3 +107,4 @@ description: Write a new rule, constitution frame or skill for a harness, place 
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check · phân loại luật và dựng chốt máy
 - `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check · gắn chốt máy cho luật mà vi phạm không đảo được
 - `Rule_Gate_85_ProposeChecked` — proposing a new part after the store was searched · đề xuất phần mới sau khi đã dò HS
+- `Rule_Gate_103_LawSpecFirst` — the law spec read before touching a law · quy cách luật đọc trước khi đụng vào luật
