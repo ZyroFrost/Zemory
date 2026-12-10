@@ -2849,14 +2849,15 @@ export const PROBES = [
           let unit = f.money_unit === 'auto' ? (size[col] ? col : abs >= 1e9 ? 'bn' : abs >= 1e6 ? 'm' : 'vnd') : f.money_unit;
           if (f.money_unit === 'auto' && size[col]) { value = abs / size[col]; dp = f.money_dp; suffix = words[col]; unit = null; }
           while (unit && abs > 0 && unit !== 'vnd' && abs < size[unit]) unit = below[unit];
-          if (unit === 'vnd') { value = Math.round(abs / f.money_round) * f.money_round; dp = 0; }
+          // (frame 1.62.4) a full figure in dong is never rounded; only a short unit rounds, by its decimals
+          if (unit === 'vnd') { value = Math.round(abs); dp = 0; }
           else if (unit) { value = abs / size[unit]; dp = f.money_dp; suffix = words[unit]; } }
         const fixed = value.toFixed(dp), [int, frac] = fixed.split('.');
         const group = f.sep === 'comma' ? ',' : f.sep === 'space' ? ' ' : '.', point = f.sep === 'comma' ? '.' : ',';
         const body = int.replace(/\\B(?=(\\d{3})+(?!\\d))/g, group) + (frac ? point + frac : '') + suffix;
         return negative && Number(fixed) !== 0 ? (f.neg === 'paren' ? '(-' + body + ')' : '-' + body) : body;
       };
-      const base = {money_unit: 'auto', money_dp: 1, money_round: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
+      const base = {money_unit: 'auto', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
       // saved as Settings saves it; the frame reads the person again when the window takes the focus
       // the person's settings are saved and read with a clean fetch (a blank frame of the same origin): an app may wrap the page's
       // fetch and send /api/ calls that are not the frame's to its own server
@@ -2869,7 +2870,7 @@ export const PROBES = [
       let start = base; try { start = {...base, ...JSON.parse(before || '{}')}; } catch { /* the default */ }
       const kinds = new Set(cells().map(c => c.dataset.rpNum));
       const tries = [];
-      if (kinds.has('money')) tries.push({money_unit: 'vnd', money_round: 1000}, {money_unit: 'k', money_dp: 3}, {money_unit: 'm', money_dp: 0}, {money_unit: 'bn', money_dp: 2});
+      if (kinds.has('money')) tries.push({money_unit: 'vnd'}, {money_unit: 'k', money_dp: 3}, {money_unit: 'm', money_dp: 0}, {money_unit: 'bn', money_dp: 2});
       if (kinds.has('count')) tries.push({count_dp: start.count_dp === 2 ? 0 : 2});
       if (kinds.has('pct')) tries.push({pct_dp: start.pct_dp === 2 ? 0 : 2});
       tries.push({sep: start.sep === 'comma' ? 'space' : 'comma', count_dp: 1, pct_dp: 1}, {neg: 'paren'});

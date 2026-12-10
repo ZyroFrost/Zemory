@@ -952,7 +952,7 @@ export const RULES = [
 
   // K. The person's number format (v9, user 06/11: "setting 1 lần sẽ cho hiện ở cái báo cáo dashboard hết, chỉ lấy của table")
   rule('rp-num-format', 'every number of a report table shows in the person\'s number format (Settings > Numbers, on <html data-num-format>): its cell says what it is (data-rp-num = money | count | pct) and its value (data-rp-raw), and shows exactly the format of that value - a negative in red carries text-danger; a number with no data-rp-num is outside the person\'s format', `
-    let f = {money_unit: 'auto', money_dp: 1, money_round: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
+    let f = {money_unit: 'auto', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
     try { f = {...f, ...JSON.parse(document.documentElement.dataset.numFormat || '{}')}; } catch {}
     const words = document.documentElement.lang === 'en' ? {k: 'K', m: 'M', bn: 'B'} : {k: ' N', m: ' tr', bn: ' tỷ'};
     // the same steps as the frame's fmtNum (shell 1.33.6, the user 18/11): an amount under the chosen unit steps down to the unit
@@ -968,7 +968,8 @@ export const RULES = [
         let unit = f.money_unit === 'auto' ? (size[col] ? col : abs >= 1e9 ? 'bn' : abs >= 1e6 ? 'm' : 'vnd') : f.money_unit;
         if (f.money_unit === 'auto' && size[col]) { value = abs / size[col]; dp = f.money_dp; suffix = words[col]; unit = null; }
         while (unit && abs > 0 && unit !== 'vnd' && abs < size[unit]) unit = below[unit];
-        if (unit === 'vnd') { value = Math.round(abs / f.money_round) * f.money_round; dp = 0; }
+        // (frame 1.62.4) a full figure in dong is never rounded; only a short unit rounds, by its decimals
+        if (unit === 'vnd') { value = Math.round(abs); dp = 0; }
         else if (unit) { value = abs / size[unit]; dp = f.money_dp; suffix = words[unit]; } }
       const fixed = value.toFixed(dp), [int, frac] = fixed.split('.');
       const group = f.sep === 'comma' ? ',' : f.sep === 'space' ? ' ' : '.', point = f.sep === 'comma' ? '.' : ',';
