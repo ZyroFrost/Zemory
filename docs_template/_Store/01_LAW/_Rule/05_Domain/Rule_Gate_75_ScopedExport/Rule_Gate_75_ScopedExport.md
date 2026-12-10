@@ -1,7 +1,7 @@
 ---
 id: Rule_75
 name: scoped-export
-version: 2
+version: 3
 kind: action
 code: 05_Domain
 checked: [Skill_App_Export, Skill_App_Base, Rule_Keys_90_AppFamilyContract, Rule_Keys_87_NoSilentBlankPage]
@@ -36,10 +36,6 @@ them holds the duty of an export.
    `<app>-<entity>-<yyyymmdd-hhmm>.<ext>`.
 5. Tests: rank · no scope · an unknown column · no purpose · the log row first · a failed log gives no file · the column order;
    breaking each condition turns a test red. The browser test opens the dialog from the button.
-
-## Right way
-When this rule blocks a file answer: put the export behind the dialog and its checks, and write the log row (the app's export
-code) in the same route before the answer - skill `app-export` has the routes, the dialog and the tests.
 
 ## Example
 - Situation: a members app gets an "Export CSV" button for the marketing team.

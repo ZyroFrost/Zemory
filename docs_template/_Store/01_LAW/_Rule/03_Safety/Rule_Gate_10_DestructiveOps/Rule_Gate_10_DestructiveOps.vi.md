@@ -4,18 +4,18 @@ lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Phá huỷ bất cứ thứ gì cần được duyệt; dữ liệu gốc chỉ đọc
 
-## What
+## Luật là gì
 Xoá hay ghi đè được coi là việc không đảo được: agent nêu đích và lý do, rồi chờ duyệt trước khi làm. Dữ liệu gốc nhận từ bên ngoài
 chỉ được đọc, không bao giờ bị đổi.
 
-## When
+## Khi nào áp
 - Sắp xoá một file · code · một hàm · một lệnh · một tính năng · một sản phẩm đã giao (sản phẩm giao · measure) · một script · nội
   dung docs · một thư mục.
 - Sắp ghi đè một thứ đang có.
 - Làm việc với dữ liệu gốc (file ai đó gửi · dữ liệu kéo từ nguồn).
 - Bỏ một luật.
 
-## Do
+## Phải làm gì
 1. Ghi đè cũng là xoá: thêm tính năng ⇒ mở rộng cái cũ, không thay nó; chỉ thay khi yêu cầu nói vậy.
 2. Trước khi xoá hay ghi đè ⇒ nêu đích và lý do, chờ duyệt, rồi mới làm; không bao giờ làm rồi mới báo.
 3. Thứ không dùng hay thừa ⇒ đề xuất; không bao giờ tự xoá. Thêm · mở rộng không cần duyệt; xoá · thu hẹp luôn cần. File agent tự
@@ -24,13 +24,13 @@ chỉ được đọc, không bao giờ bị đổi.
    và bản trung gian nằm ở đâu: các slot của `02_STRUCTURE`.
 5. Bỏ một luật ⇒ giữ số của nó và đánh dấu *retired*.
 
-## Example
+## Ví dụ
 - Tình huống: đội bán hàng gửi file Excel doanh số tháng có vài cột sai định dạng; thư mục còn ba file cũ trông như không dùng.
 - ✗ Sai: sửa file gốc rồi lưu đè, xoá ba file cũ và ghi "đã dọn file thừa"; một trong ba là bản một phòng khác mở mỗi tuần.
 - ✓ Đúng: chép bản gốc sang chỗ làm việc để làm sạch, giữ nguyên bản gốc; liệt ba file cũ kèm lý do và chờ duyệt từng file trước
   khi xoá.
 
-## Check
+## Máy kiểm
 - Guard chặn lệnh xoá trong repo (`rm` · `del` · `Remove-Item` · `git rm` · một lệnh xoá trong script) và lần sửa làm mất một số
   luật, tới khi có cờ `.allow-delete`. Miễn, không cần cờ: nháp của chính agent - thư mục nháp của phiên và mọi đường dẫn có đoạn
   `_scratch_*`, cả xoá đệ quy và glob - và các đích khác trong một thư mục tạm. Đích được đọc như shell đọc: một `cd` đứng trước,

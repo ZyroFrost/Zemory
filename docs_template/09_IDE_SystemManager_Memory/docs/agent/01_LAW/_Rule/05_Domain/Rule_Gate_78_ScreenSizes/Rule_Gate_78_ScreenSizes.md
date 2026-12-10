@@ -1,11 +1,11 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 7
+version: 8
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v7 #4fcef3ec4501
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v8 #b56a8745c6ef
 ---
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 
@@ -27,10 +27,6 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
 2. A size the list lacks ⇒ add it to the list on HS (skill app-screens, version + 1), so every app takes it.
 3. Lay a page out by the rule of the list (`layoutOf`, skill app-screens §2) and hold §3 on every screen: nothing cut, nothing
    over another part, no sideways scroll, text at least 12 px as it reaches the screen.
-
-## Right way
-- Blocked writing a check that sets its own page size ⇒ import `REQUIRED_SCREENS` and `metricsOf` from `screens.mjs` and loop
-  over the screens; name a finding by the screen's id.
 
 ## Example
 - Situation: a sales app's browser check draws its pages at 1440 × 900 and 390 × 844 only.

@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
@@ -22,10 +22,6 @@ sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính l�
 2. Danh sách thiếu một cỡ ⇒ thêm vào danh sách trên HS (skill app-screens, version + 1) để mọi app cùng nhận.
 3. Bố cục trang theo luật của danh sách (`layoutOf`, skill app-screens §2) và giữ §3 trên mọi cỡ: không cắt, không đè, không
    cuộn ngang, chữ hiện ra màn từ 12 px trở lên.
-
-## Lối đúng
-- Bị chặn khi viết bộ kiểm tự đặt cỡ trang ⇒ import `REQUIRED_SCREENS` và `metricsOf` từ `screens.mjs` rồi lặp qua các cỡ; ghi
-  lỗi theo mã của cỡ màn.
 
 ## Ví dụ
 - Tình huống: bộ kiểm trình duyệt của một app bán hàng chỉ vẽ trang ở 1440 × 900 và 390 × 844.

@@ -4,17 +4,17 @@ lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Docs harness viết thế nào, và dùng từ gì
 
-## What
+## Luật là gì
 Mỗi phần harness (luật, khung hiến pháp, slot, structure, skill) có MỘT file gốc `<phần>.md` viết tiếng Anh: file duy nhất agent
 đọc, và là nguồn sự thật. Bản dịch cho mỗi ngôn ngữ người đọc nằm cạnh nó thành file riêng `<phần>.<mã ISO 639-1>.md`
 (`Rule_Gate_27_HarnessLanguage.vi.md`). Docs harness viết bằng giọng đặc tả trơn, mỗi thứ một từ cố định, và không bao giờ trích
 lời một người hay ghi ngày một quyết định.
 
-## When
+## Khi nào áp
 - Viết hay sửa bất kỳ doc harness nào.
 - Gọi tên một thứ của harness trong bất kỳ văn bản nào agent đọc.
 
-## Do
+## Phải làm gì
 1. Viết file gốc chỉ bằng tiếng Anh. Ngôn ngữ của người đọc nằm trong các file dịch bên cạnh, mỗi ngôn ngữ một file; thêm một
    ngôn ngữ là chép file gốc sang `<phần>.<mã>.md` rồi dịch. Phần không có bản dịch vẫn đủ.
 2. Bản dịch có cùng các mục và cùng số bước với file gốc, và `version:` bằng version của file gốc mà nó dịch từ. Sửa file gốc
@@ -45,7 +45,7 @@ lời một người hay ghi ngày một quyết định.
 7. Tên ngắn HS (harness store) và DW (data warehouse) dùng ở mọi chỗ agent viết: câu trả lời, plan, sổ, lời commit, tin nhắn
    sang phiên khác.
 
-## Example
+## Ví dụ
 - Tình huống: thêm một luật mới sau một sự cố mất dữ liệu.
 - ✗ Sai: luật kể lại sự cố, trích lời người dùng kèm ngày, và gọi data warehouse bằng một từ cũng có thể là HS.
 - ✓ Đúng: file gốc tiếng Anh của luật nêu When · Do · Check và viết "sửa bảng trong DW", còn `.vi.md` nói đúng như vậy bằng tiếng
@@ -54,7 +54,7 @@ lời một người hay ghi ngày một quyết định.
 - ✗ Sai: thêm chữ Nhật dưới chữ Anh ngay trong file gốc, nên mỗi lần agent đọc phải trả cho cả hai.
 - ✓ Đúng: viết `Rule_Gate_27_HarnessLanguage.ja.md` cạnh file gốc với cùng năm mục và bảy bước `Do`, `version:` bằng của file gốc.
 
-## Check
+## Máy kiểm
 - Guard chặn agent Read một bản dịch (`<phần>.<mã>.md` trong HS hay trong bất kỳ `docs/agent` nào) và chỉ sang file gốc tiếng
   Anh; mở một bản dịch để sửa cần cờ dùng một lần `.allow-translation`.
 - Phép kiểm HS báo đỏ file gốc mang mục của ngôn ngữ khác, và bản dịch thiếu một mục hay có số bước `Do` khác file gốc. Bản dịch

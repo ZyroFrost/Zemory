@@ -4,19 +4,19 @@ lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
 
-## What
+## Luật là gì
 Harness của một repo — luật, khung hiến pháp, slot cấu trúc và skill — được làm trong harness store (HS) của zemory rồi chép vào
 repo. Repo không bao giờ sửa bản chép của mình: sửa ở đó thì không tới repo nào khác, và lần sync sau gặp một bản chép khác HS.
 Thay đổi được làm ngay trên HS, khi người dùng duyệt, bởi phiên mà loại luật đó thuộc về (bước 7): luật của một loại repo do repo
 đó làm, luật chung do phiên zemory làm, kế đến một phiên đang rảnh, cuối cùng là chính phiên hỏi. Repo điền vào các chỗ trống
 mà khung chừa cho nó.
 
-## When
+## Khi nào áp
 - Agent làm việc trong một repo muốn đổi một file dưới `docs/agent/01_LAW`, `docs/agent/02_STRUCTURE`, `docs/agent/03_SKILLS`
   hay `.claude/skills`.
 - Repo cần một luật, slot hay skill đang thiếu, sai, hoặc phải khác cho riêng nó.
 
-## Do
+## Phải làm gì
 1. Việc hằng ngày đọc bản chép harness của chính repo; HS chỉ đọc khi sắp làm một thay đổi.
 2. Điền chỗ khung chừa trống, ngay trong repo: `Cons.md` của một khung hiến pháp, một skill của repo dựng trên khung skill
    (`Skill_Own_<Name>`), giá trị của các khoá đánh dấu. Không bao giờ thêm, bỏ hay đổi tên một mục của khung. Mọi thay đổi một
@@ -51,7 +51,7 @@ mà khung chừa cho nó.
 9. Phiên của repo giữ HS không bao giờ sync hay commit một bộ vào repo khác thay cho nó, và không bao giờ ghi "repo X chưa sync"
    vào sổ của mình: mỗi repo tự sync.
 
-## Example
+## Ví dụ
 - Tình huống: phiên OPS tìm ra một bước tốt hơn cho skill dựng báo cáo.
 - ✗ Sai: sửa `.claude/skills/pbi-white/SKILL.md` trong repo OPS — các phòng khác không bao giờ nhận được bước đó, và lần sync sau
   gặp một bản chép khác HS. Sai nữa: gửi cho phiên zemory - skill của các phòng là của các phòng.
@@ -60,7 +60,7 @@ mà khung chừa cho nó.
   được dựng lại trước), rồi ở từng repo phòng mà impact liệt kê, nhắn các phiên phòng đang mở, và commit skill cùng các bộ dựng
   lại trong zemory.
 
-## Check
+## Máy kiểm
 - Guard của repo chặn mọi Write / Edit dưới bốn thư mục harness, không cờ (đường dẫn so không phân biệt hoa thường trên Windows),
   và mọi lệnh shell ghi vào đó (`sed -i` · chuyển hướng · `Set-Content` · chép); một lần điền khung giữ nguyên các mục của khung và
   chỉ qua với cờ dùng một lần `.allow-docs-write` của người dùng; một điều riêng của repo (`Cons_*_1NN`, không `from:`) qua với cờ

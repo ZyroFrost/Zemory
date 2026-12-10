@@ -1,20 +1,19 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
 
-## Là gì
+## Luật là gì
 Commit cục bộ đảo được, nên agent commit không cần hỏi. Push không đảo được, nên chỉ push khi người yêu cầu ra lệnh. Lịch sử
 không bao giờ bị viết lại hay phá đi mà không hỏi trước.
 
-## Khi nào
+## Khi nào áp
 - Việc đã xong và sẵn sàng commit.
 - Sắp push, force-push, viết lại lịch sử, xoá tag hay nhánh trên remote, hoặc bỏ việc chưa commit.
 
-## Làm
-1. Commit cục bộ theo kiểu commit của repo; không cần hỏi, và không bao giờ để việc đã xong chờ một câu hỏi: chỉ việc xoá mới
-   hỏi.
+## Phải làm gì
+1. Commit cục bộ theo kiểu commit của repo; không cần hỏi, và không bao giờ để việc đã xong chờ một câu hỏi: việc phải hỏi là các việc ở bước 4 và việc xoá (`Rule_Gate_10_DestructiveOps`).
 2. Chỉ push khi yêu cầu có lệnh push. Việc xong ⇒ chạy kiểm, báo, dừng. Một lệnh push phủ cả đợt việc đang làm: các bản sửa sau
    của cùng đợt được push mà không hỏi lại.
 3. Ghi changelog · commit · "xong rồi" không phải lệnh push. Push không phải cách để bản sửa có hiệu lực trên máy đang chạy:
@@ -23,14 +22,14 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
    `reset --hard` hay `clean` đè lên việc chưa commit.
 5. Ở repo khác, chỉ commit các đường mà phiên này đã ghi (`git commit --only <paths>`); những gì phiên riêng của repo đó đang
    sửa thì để cho nó.
-6. Một đợt việc = một số phiên bản, push một lần khi đợt đã được kiểm; bản sửa giữa đợt không phải một lần phát hành riêng.
+6. Một đợt việc = một số phiên bản, đặt khi đợt đã được kiểm; bản sửa giữa đợt không có số phiên bản riêng.
 
 ## Ví dụ
 - Tình huống: agent sửa một tổng trong báo cáo, test xanh, người yêu cầu bảo ghi sổ và commit.
 - ✗ Sai: commit, rồi push lên remote vì "xong là push".
 - ✓ Đúng: ghi sổ, commit cục bộ, báo, dừng; chỉ push khi có lệnh push.
 
-## Kiểm
+## Máy kiểm
 - Hook gác chặn `git push` khi không có lệnh và các lệnh phá lịch sử (cờ `discard`).
 - Bộ Basic (không có hook gác): quyền riêng của host từ `gate.json › native` — `git push` thì hỏi, force-push thì bị từ chối.
 - Hook cuối lượt commit cục bộ các file của chính phiên mỗi khi chúng khác HEAD, dù nhỏ thế nào (chỉ các file phiên đã ghi, cùng

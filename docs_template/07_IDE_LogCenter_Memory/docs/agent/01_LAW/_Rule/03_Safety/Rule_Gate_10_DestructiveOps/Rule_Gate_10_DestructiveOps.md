@@ -5,7 +5,7 @@ name: destructive-ops
 version: 19
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps @v19 #32811fe034b4
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps @v19 #bdbdd05f5e5b
 ---
 # Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
 

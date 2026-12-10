@@ -2,10 +2,10 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 15
+version: 16
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v15 #6f018a7c801c
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v16 #c03187442760
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -18,8 +18,7 @@ command. History is never rewritten or destroyed without asking first.
 - About to push, force-push, rewrite history, delete a remote tag or branch, or discard uncommitted work.
 
 ## Do
-1. Commit locally in the repo's commit style; no need to ask, and never leave finished work waiting for a question: only
-   deleting asks.
+1. Commit locally in the repo's commit style; no need to ask, and never leave finished work waiting for a question: what needs asking is the acts of Do 4 and deleting (`Rule_Gate_10_DestructiveOps`).
 2. Push only when the request contains a push command. Work done ⇒ run the check, report, stop. One push command covers the whole
    batch in progress: later fixes of the same batch are pushed without asking again.
 3. Writing the changelog · committing · "it's done" is not a push command. Pushing is not how a fix takes effect on the running
@@ -28,8 +27,7 @@ command. History is never rewritten or destroyed without asking first.
    `clean` over uncommitted work.
 5. In another repo, commit only the paths this session wrote (`git commit --only <paths>`); what that repo's own session is
    editing stays for it.
-6. One batch of work = one version number, pushed once when the batch is checked; a fix in the middle of a batch is not a
-   release of its own.
+6. One batch of work = one version number, given when the batch is checked; a fix in the middle of a batch gets no version number of its own.
 
 ## Example
 - Situation: the agent fixed a total in a report, the tests are green, the requester says write the ledger and commit.

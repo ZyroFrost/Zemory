@@ -5,7 +5,7 @@ version: 4
 kind: action
 code: 05_Domain
 checked: [Skill_App_SneatGlass, Skill_App_Shell, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize @v4 #75618c4c61db
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize @v4 #341282085784
 ---
 # Rule_Gate_97_BarOneSize — Every control of the page bar is the bar's one size
 

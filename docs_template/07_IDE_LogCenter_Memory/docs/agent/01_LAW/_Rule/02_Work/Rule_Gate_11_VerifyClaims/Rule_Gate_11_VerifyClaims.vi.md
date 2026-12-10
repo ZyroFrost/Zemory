@@ -4,17 +4,17 @@ lang: vi
 ---
 # Rule_Gate_11_VerifyClaims — Chưa kiểm chứng thì chưa phải sự thật
 
-## What
+## Luật là gì
 Mọi khẳng định (một con số · một trạng thái · một nguyên nhân · việc đã làm hay chưa) phải lần về được một nguồn kiểm được: đọc
 một file · chạy một lệnh · gọi bề mặt thật · tra một tài liệu bên ngoài. Điều không lần được thì nói là chưa kiểm chứng, không bao
 giờ đoán để lấp vào.
 
-## When
+## Khi nào áp
 - Sắp nêu một con số, một kết luận, một nguyên nhân, hay rằng một việc đã làm.
 - Sắp xoá một thứ.
 - Sắp liệt kê, báo cáo hay hỏi về một mục trong sổ (`04_TODO` · plan · changelog).
 
-## Do
+## Phải làm gì
 1. Lần mỗi khẳng định về một nguồn kiểm được. Không thấy ⇒ nói "chưa kiểm chứng" kèm các cách đã thử.
 2. Trước khi báo một con số, một kết luận, hay xoá ⇒ đo lại bằng cách thứ hai có cơ chế khác (công cụ khác · đếm theo chiều ngược ·
    bề mặt thật), và bằng một phép đo đã được kiểm (các bẫy: `Skill_Harness_Audit`).
@@ -37,12 +37,12 @@ giờ đoán để lấp vào.
 10. Một phát hiện về dữ liệu chỉ được nêu sau các phép kiểm phát hiện dữ liệu (`Skill_Harness_Audit` § Phát hiện về dữ liệu);
     không bao giờ đưa ra một nguyên nhân nghe hợp lý trước các số tiền chứng minh nó.
 
-## Example
+## Ví dụ
 - Tình huống: agent kiểm bảng khách hàng và báo "120 khách trùng, đề xuất xoá".
 - ✗ Sai: con số lấy từ phép so tên không phân biệt hoa thường; phần lớn là khách khác nhau cùng tên, xoá thì mất dữ liệu thật.
 - ✓ Đúng: đếm lại cách khác (mã khách, số điện thoại); chỉ báo con số khi hai cách khớp; chưa chắc ⇒ nói là chưa kiểm chứng.
 
-## Check
+## Máy kiểm
 - Nhắc theo từ khoá: một yêu cầu về việc còn lại, một phiên trước, một báo cáo hay một lượt audit hiện luật này. Phép đo sổ:
   `zemory todo verify`.
 - Stop hook: một câu trả lời nêu kết quả như vừa có (đã chạy · qua N/N · test qua · đã kiểm) trong một lượt không chạy công cụ

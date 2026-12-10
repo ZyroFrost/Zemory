@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 14
+version: 15
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v14 #548e3041fbaa
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v15 #8897fd4790d1
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -21,7 +21,7 @@ the session that started it, never to another session of the repo.
   five minutes.
 - Before a session closes while a run it started is still alive.
 - The law covers the agent's timed runs (a deploy, a build, a measurement, a dev server, a script, a background agent). The mail
-  waiter is zemory's hidden hook `zemory hook mail-wake` (SessionStart and Stop, `async` + `asyncRewake`, wired by
+  waiter is zemory's hidden hook `zemory hook mail-wake` (wired at SessionStart and Stop, it waits only from Stop; `async` + `asyncRewake`, wired by
   `zemory hook install`): a letter wakes the session by itself and nothing else shows, so the agent starts no waiter. Only on a
   machine without that hook does the agent run `zemory msg wait` in the background, as zemory's standing pipe: never wrapped,
   watched or stopped.
@@ -36,7 +36,7 @@ the session that started it, never to another session of the repo.
    `DONE` or ends with a failing exit code; the wake is one `[zemory-watch]` line, acted on at once (Do 4). Where the daemon does
    not run, the agent arms the silent watch itself (`Skill_Dev_LongRun` §3). A beat or an expired watch with no news gets no
    reply in the chat. Global Memory never keeps a watch notice.
-4. A `STALL ALARM` or a dead run of this session ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for
+4. A `STALL ALARM`, a dead run or a failing exit code of this session's run ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for
    them to notice. A run another session started is never taken up here.
 5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
    stops moving.
@@ -44,13 +44,13 @@ the session that started it, never to another session of the repo.
    that is still alive: each one is waited for to its end, stopped and noted in the ledger, or detached from the session. A run
    longer than a session can be trusted with (hours) is detached from the start (`Skill_Dev_LongRun` §4).
 7. A session closed with a run of its own unfinished gets that run's news when it is opened again, with the person's first
-   message, and carries its own work on. Nothing reaches a session before the person has written in it.
+   message, and carries its own work on. Nothing wakes a session or runs in it before the person has written in it; a note in its opening context is acted on only with that first message.
 
 ## Example
 - Situation: a deploy whose browser gate took 40 to 55 minutes before.
 - ✗ Wrong: start the deploy with `run_in_background` and wait for its end notice; the gate hangs on a wedged browser and three
   hours later the person asks why nothing moved.
-- ✓ Right: start it through the wrapper with `--every 120 --stall 900 --basis "the last two gates ran 40-55 min"`; at minute 15
+- ✓ Right: start it through the wrapper with `--every 300 --stall 900 --basis "the last two gates ran 40-55 min"`; at minute 15
   of silence the session gets `STALL ALARM`, says so, stops the run and fixes the cause.
 
 ## Check

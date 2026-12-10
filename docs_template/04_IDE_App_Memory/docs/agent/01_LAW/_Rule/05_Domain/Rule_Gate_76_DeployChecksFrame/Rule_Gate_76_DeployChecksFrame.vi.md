@@ -4,7 +4,7 @@ lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
 
-## What
+## Luật là gì
 App mang khung của hệ (ghim một bản trong `frontend/config/shell.json`) chỉ ship một bản build qua một phép kiểm trình duyệt nạp
 luật chung của khung: `RULES` · `PROBES` · `DIALOG_RULES` của `scripts/sneat_glass_check.mjs`, cộng `RULES` của
 `scripts/report_layout_check.mjs` khi app có trang báo cáo (`data-rp-page`). Phép kiểm của app đó còn đo hiệu ứng khi chúng đang
@@ -13,10 +13,10 @@ chạy (`fxLive` của `scripts/fx_live_check.mjs`) trên mọi trang báo cáo 
 trước và được kiểm ngay sau, trên chính bản đã ship; một lỗi đỏ được nói ra và sửa ngay. Bản khung ghim không bao giờ thấp hơn sàn
 của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 
-## When
+## Khi nào áp
 - Chạy script deploy của một app ghim bản khung (`deploy*.ps1` · `deploy*.sh`), không phải kiểm khô hay rollback.
 
-## Do
+## Phải làm gì
 1. Deploy cài trước, rồi chạy phép kiểm trình duyệt trên bản đã ship (cách làm: `Skill_App_ShellUse` §6). Đỏ ⇒ deploy tự báo hỏng,
    lỗi đỏ được nói ra, sửa và ship lại ngay. Người dùng không phải chờ phép kiểm nào mới có bản build. Các cổng nhanh của chính script
    deploy (vài giây: đăng nhập fail-closed, tài khoản, đường dẫn khung) vẫn chạy trước khi cài. Deploy không bao giờ chờ máy: phép
@@ -35,13 +35,13 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
    `{"version": "latest"}` trong `frontend/config/shell.json`; một con số ở đó chỉ để giữ một bản cho rollback (cách làm:
    `Skill_App_ShellUse` §2).
 
-## Example
+## Ví dụ
 - Tình huống: script deploy của một app báo cáo chạy unit test và build, rồi ship.
 - ✗ Sai: deploy; các trang chưa từng được vẽ đối chiếu luật của khung, và một thanh trang sai cỡ lên production.
 - ✓ Đúng: deploy cài xong, rồi chạy `scripts/sneat_check.mjs` trên bản mock dựng từ cùng commit, nó import `RULES`, `PROBES`,
   `DIALOG_RULES` và `RULES` báo cáo; một lỗi đỏ báo deploy hỏng, được sửa và ship lại ngay.
 
-## Check
+## Máy kiểm
 - Hook chặn việc chạy script deploy trong repo có `frontend/config/shell.json` khi: những gì script chạy (các file `.mjs` và `.py`
   nó nêu, các script `npm run`, và những gì chúng chạy hay import, sâu ba tầng; comment không tính) không nạp các tên chung · app có
   `data-rp-page` mà luật báo cáo, `fxLive` hay `REQUIRED_SCREENS` không được nạp · lệnh mang một công tắc bỏ phép kiểm (`-Skip…` ·

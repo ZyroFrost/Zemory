@@ -4,18 +4,18 @@ lang: vi
 ---
 # Rule_Gate_98_FigureCardTone — Thẻ chỉ số mặc nền pha màu theo tông của nó
 
-## Là gì
+## Luật là gì
 Trên trang báo cáo của app kiểu Sneat hay Glass, mọi thẻ chỉ số (`.kpi-card` trong một hàng thẻ) mang một tông (`data-tone`,
 một ô màu của theme, thẻ thứ *i* → ô *i*) và được tô bằng nó: màu pastel - màu của ô ở độ trong thấp (`--tone-bg`) - chữ màu
 chữ, biểu tượng màu đầy của ô. Không bao giờ để kính trần của khung, không bao giờ nền trắng, không bao giờ chỉ thể hiện tông
 bằng một vạch hay viền ở một cạnh.
 
-## Khi nào
+## Khi nào áp
 - Viết hay sửa một luật style (`.css` · `.scss` · `.less`) có selector kết thúc ở thẻ chỉ số (`.kpi-card`, thẻ có
   `[data-tone]`) trong repo mà `frontend/config/ui.json` khai kiểu Sneat hay Glass.
 - Thêm một thẻ chỉ số vào trang báo cáo.
 
-## Làm
+## Phải làm gì
 1. Thẻ mang `data-tone="<ô>"`; style của nó lấy `background: var(--tone-bg)` (hoặc màu của ô pha nhạt thành pastel), ở cả hai
    theme.
 2. Tông không bao giờ là một cạnh: không vạch `border-left` / `border-top`, không chỉ một viền có màu.
@@ -29,7 +29,7 @@ bằng một vạch hay viền ở một cạnh.
 - ✓ Đúng: `.kpi-card[data-tone] { background: var(--tone-bg); }`, màu của ô ở độ trong thấp; con số màu chữ, biểu tượng màu
   của ô.
 
-## Kiểm
+## Máy kiểm
 - Hook chặn lần ghi vào file style mà thêm, dưới selector kết thúc ở thẻ chỉ số, nền none, trong suốt, trắng (`#fff`,
   `rgb(255, 255, 255 …)`, `rgb(255 255 255 / …)`, `hsl(0 0% 100%)`) hay kính trần (`var(--g-glass…)`), viền màu ở một cạnh,
   bóng trong dọc một cạnh (`inset 4px 0 0 …`), hay cả viền hoặc outline mang màu của tông (`var(--tone…)`); luật lồng được đọc

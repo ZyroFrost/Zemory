@@ -4,7 +4,7 @@ lang: vi
 ---
 # Rule_Keys_90_AppFamilyContract — App của một hệ dùng một DB chung, một đăng nhập chung, một màn quản trị chung và mã log của hệ
 
-## What
+## Luật là gì
 Các app thuộc một hệ (repo có vai `app`, do một `system-manager` quản, dùng một repo `app-data`) dùng chung năm thứ và không
 bao giờ tự dựng bản riêng: một DB giao dịch của hệ, một đăng nhập của `system-manager`, một màn quản trị quyền của nó, bộ mã
 nhật ký thao tác do repo `app-data` giữ, và khung giao diện do `system-manager` giữ. `system-manager` chỉ giữ phần dùng chung —
@@ -14,12 +14,12 @@ Vì sao thành luật riêng: `Rule_Gate_35_OneHome` đòi mỗi thứ một nh�
 `Skill_App_Base` và `Skill_Db_Base` dạy cách làm, không nêu nghĩa vụ này; structure `Struc_Repo_SystemManager` và
 `Struc_Repo_AppData` khai vai nhưng không giao nghĩa vụ giữa chúng với nhau.
 
-## When
+## Khi nào áp
 - Dựng hay đổi một app của hệ: một bảng nó cần, đăng nhập, quyền, màn quản trị, nhật ký, trang hay API của nó.
 - Có người đề xuất DB riêng cho một app, trang đăng nhập hay màn quản trị bên trong một app, hoặc đặt trang hay API của app vào
   `system-manager`.
 
-## Do
+## Phải làm gì
 1. Dữ liệu nằm trong một DB của hệ, do repo `app-data` giữ. App không có DB riêng, app lớn cũng vậy. Cần bảng hay cột mới ⇒
    nhờ repo `app-data`; app không bao giờ đổi cấu trúc (`Cons_Gate_11_WriteBoundary`).
 2. Danh tính dùng chung: mỗi người một tài khoản cho mọi app. Quyền theo từng app (mỗi người một quyền trong mỗi app), cấp từ một
@@ -48,13 +48,13 @@ Vì sao thành luật riêng: `Rule_Gate_35_OneHome` đòi mỗi thứ một nh�
 7. Cách làm từng nghĩa vụ: `Skill_App_Base` § App của một hệ (khung quyền, dòng nhật ký, đăng nhập chung, các ca),
    `Skill_App_Shell` và `Skill_App_ShellUse` (khung).
 
-## Example
+## Ví dụ
 - Tình huống: một app báo cáo mới cần quyền cho người xem và muốn ghi ai đã mở bảng nào.
 - ✗ Sai: cho app một DB riêng có bảng `users`, một trang quản trị để cấp quyền, và mã log tự đặt tại chỗ.
 - ✓ Đúng: thêm một dòng app trong DB của hệ, cấp quyền trên màn quản trị của `system-manager`, và ghi nhật ký đăng nhập, từ chối và
   đổi quyền bằng mã của repo `app-data`; việc xem một bảng không ghi nhật ký.
 
-## Check
+## Máy kiểm
 - Nhắc theo từ khoá: một yêu cầu về DB riêng của app, đăng nhập riêng hay chung, màn quản trị, quyền, nhật ký thao tác hay khung
   chung hiện luật này; phần còn lại là phán đoán.
 - `zemory conform` chỉ chấp nhận `frontend/shell/` trong repo lắp từ `Struc_Repo_SystemManager`.

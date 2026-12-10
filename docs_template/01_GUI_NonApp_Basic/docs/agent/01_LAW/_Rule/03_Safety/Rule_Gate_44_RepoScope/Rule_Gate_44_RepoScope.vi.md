@@ -4,16 +4,16 @@ lang: vi
 ---
 # Rule_Gate_44_RepoScope — Chỉ ghi bên trong project đang mở
 
-## What
+## Luật là gì
 Ghi, sửa và các lệnh có ghi chỉ đụng tới thư mục của project đang mở. Project khác được đọc; ghi vào chúng bị cấm trừ khi người
 dùng đã duyệt trong phiên này.
 
-## When
+## Khi nào áp
 - Sắp ghi, sửa hay chạy một lệnh có ghi.
 - Đang đứng trong một repo chỉ được đọc để tham khảo.
 - Sắp làm việc cho một repo khác.
 
-## Do
+## Phải làm gì
 1. Ở trong thư mục của project đang mở.
 2. Project khác: đọc để tham khảo thì được; mọi lần ghi mặc định bị cấm. Cần đụng vào ⇒ dừng và hỏi trước, nói rõ gì · ở đâu · vì
    sao; chỉ làm khi đã được duyệt trong phiên này. Có thể có phiên khác đang làm việc ở đó.
@@ -45,7 +45,7 @@ dùng đã duyệt trong phiên này.
     d. Repo chủ commit và phát hành. Repo khách để phần sửa của mình chưa commit và nhắn phiên của repo chủ các đường dẫn nó đã đổi
        và những gì nó đã đo (`Rule_Gate_89_MessageOnlyWithWork`). Hai repo khách không bao giờ dùng chung một đường dẫn.
 
-## Example
+## Ví dụ
 - Tình huống: đang làm trong một repo, agent thấy repo bên cạnh có sổ lệch chuẩn.
 - ✗ Sai: chạy sync chuẩn hay sửa file trong repo bên cạnh "tiện thể".
 - ✓ Đúng: chỉ làm trong project đang mở; báo điều đã thấy ở repo kia; không được phép thì không ghi gì ở đó.
@@ -54,7 +54,7 @@ dùng đã duyệt trong phiên này.
 - ✓ Đúng: `docs/.harness.json` của webapp cấp cho `Dept_ABC` các thư mục bảng của nó; phiên phòng ban chỉ sửa những chỗ đó, nhờ
   phiên webapp đổi component dùng chung, và nhắn cho nó các đường dẫn cần commit và deploy.
 
-## Check
+## Máy kiểm
 - Guard chặn bốn loại trên (cờ `.allow-outside`: một việc, hoặc với một dòng `scope:` thì mọi lần ghi dưới thư mục đó - Do 7) và
   các lệnh `zemory` ghi từ một thư mục làm việc khác.
 - Do 9: trước khi xét tới cờ, cửa bố cục của guard (`layout-door.cjs`) xét mọi đích ghi dưới gốc cây đã khai của máy theo chuẩn ổ

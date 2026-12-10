@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_75_ScopedExport — Dữ liệu chỉ rời app thành tệp khi có phạm vi, cột đã chọn, định dạng đã chọn và một dòng nhật ký
@@ -31,10 +31,6 @@ gian, cột, định dạng và chỗ lưu tệp; backend kiểm lại tất c�
    `<app>-<thực thể>-<yyyymmdd-hhmm>.<đuôi>`.
 5. Test: bậc vai · không phạm vi · cột lạ · thiếu mục đích · nhật ký ghi trước · nhật ký hỏng thì không có tệp · thứ tự cột;
    phá từng điều kiện thì một test đỏ. Bài kiểm trình duyệt mở hộp thoại từ nút xuất.
-
-## Cách làm đúng
-Khi luật này chặn một câu trả lời gửi tệp: đặt chức năng xuất sau hộp thoại và các phép kiểm của nó, ghi dòng nhật ký (mã xuất
-của app) trong cùng route trước câu trả lời - skill `app-export` có các route, hộp thoại và test.
 
 ## Ví dụ
 - Tình huống: một app thành viên cần nút "Xuất CSV" cho đội marketing.
