@@ -349,7 +349,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
       agent: ".allow-agent",
       // skill session-launch: ONE more Claude session opened while another opened one is alive, or a second in one repo,
       // on the person's own word (session-latch.cjs)
-      launch: ".allow-launch", keep_window: ".allow-keep-window", // the window of a killed session stays (session-latch.cjs checkClosed)
+      launch: ".allow-launch", keep_window: ".allow-keep-window", kill_busy: ".allow-kill-busy", // the window of a killed session stays (session-latch.cjs checkClosed)
     },
     flags_comment:
       "A flag = the user approving ONE job. The guard lets it through, then STAMPS `ZEMORY-USED <command fingerprint> <timestamp>` " +

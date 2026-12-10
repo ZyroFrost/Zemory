@@ -790,7 +790,8 @@
     "mail": ".allow-mail",
     "agent": ".allow-agent",
     "launch": ".allow-launch",
-    "keep_window": ".allow-keep-window"
+    "keep_window": ".allow-keep-window",
+    "kill_busy": ".allow-kill-busy"
   },
   "flags_comment": "A flag = the user approving ONE job. The guard lets it through, then STAMPS `ZEMORY-USED <command fingerprint> <timestamp>` into the flag file itself — it is NOT deleted at once. Within 90 seconds THAT SAME command may be retried (a PreToolUse hook cannot know whether the command really ran; another host layer blocking it would cost the flag for nothing). Asking for a DIFFERENT job, or going past 90 seconds, REVOKES the flag and it must be requested again. An agent may only create a flag after the user has said so explicitly in the session."
 }

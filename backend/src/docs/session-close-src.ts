@@ -11,21 +11,49 @@
 // Appended to session-latch.cjs (the same generated file, the same probe); any failure of its own lets the call through.
 // Written with String.raw - DO NOT use backticks or dollar-brace inside the source below.
 export const SESSION_CLOSE_BODY = String.raw`
-// The pids and the "every claude" forms a command kills; null when it kills nothing.
+// The pids and the "every claude" forms a command kills; null when it kills nothing. A kill by a variable (taskkill /PID
+// $x.ProcessId, Stop-Process -Id $_.ProcessId, ... | Stop-Process, .Kill(), Terminate) names no pid: byVar, and its target is
+// each session whose name the command carries (targetsOf). Measured 10/12: an opener killed a session at work with
+// "taskkill /PID $x.ProcessId /T /F", the pid found by "--name <its name>"; this check read no pid in it and let it through.
 function killsOf(raw) {
   const cmd = String(raw || "");
   const pids = new Set();
-  let all = false;
+  let all = false, byVar = false;
   for (const m of cmd.matchAll(/\btaskkill(?:\.exe)?\b([^\n;|]*)/gi)) {
     for (const p of m[1].matchAll(/\/PID\s+(\d+)/gi)) pids.add(Number(p[1]));
-    if (/\/IM\s+["']?claude(\.exe)?["']?(\s|$)/i.test(m[1])) all = true;
+    if (/\/PID\s+["']?[$(]/i.test(m[1])) byVar = true;
+    if (/\/IM\s+["']?(claude|WindowsTerminal)(\.exe)?["']?(\s|$)/i.test(m[1])) all = true;
   }
   for (const m of cmd.matchAll(/(?:^|[\s;&|(])(?:Stop-Process|spps|kill)\b([^\n;|]*)/gi)) {
     for (const p of m[1].matchAll(/(?:^|[\s,])(\d{2,})\b/g)) pids.add(Number(p[1]));
-    if (/-Name\s+["']?claude\b/i.test(m[1])) all = true;
+    if (/-Name\s+["']?(claude|WindowsTerminal)\b/i.test(m[1])) all = true;
+    if (/(?:^|\s)(?:-Id\s+|-InputObject\s+)?["']?[$(]/i.test(m[1])) byVar = true;
   }
   if (/Get-Process\s+(?:-Name\s+)?["']?claude\b/i.test(cmd) && /\|\s*(Stop-Process|spps|kill)\b/i.test(cmd)) all = true;
-  return pids.size || all ? { pids, all } : null;
+  if (/\|\s*(?:Stop-Process|spps)\b/i.test(cmd) || /\.Kill\(\)|\bTerminate\b/i.test(cmd)) byVar = true;
+  return pids.size || all || byVar ? { pids, all, byVar } : null;
+}
+// A command that closes a Windows Terminal window (WindowPattern ... .Close(), WM_CLOSE): the session inside ends with it.
+function closesWindow(raw) {
+  const cmd = String(raw || "");
+  return (/WindowPattern/.test(cmd) && /\.Close\(\)/.test(cmd)) || /\bWM_CLOSE\b|PostMessage\w*\([^)]*,\s*(?:0x0*10|16)\s*,/i.test(cmd);
+}
+// The name stands in the command as a whole word (Repo_Claude_1-1-2026 is not Repo_Claude_1-1-20261).
+function mentions(cmd, name) {
+  const c = String(cmd).toLowerCase(), k = String(name).toLowerCase();
+  for (let i = c.indexOf(k); k && i >= 0; i = c.indexOf(k, i + 1)) {
+    if (!/[\w-]/.test(c[i - 1] || " ") && !/[\w-]/.test(c[i + k.length] || " ")) return true;
+  }
+  return false;
+}
+// The claude.exe a command ends: a pid it names or the tree above one, every claude, or - for a kill by a variable or a
+// window close - each session whose name the command carries. mine = this session and its ancestors, never a target.
+function targetsOf(cmd, procs, mine) {
+  const kill = killsOf(cmd), shut = closesWindow(cmd);
+  if (!kill && !shut) return [];
+  return procs.filter((p) => !mine.has(Number(p.pid)) && (
+    (kill && (kill.all || kill.pids.has(p.pid) || kill.pids.has(p.ppid))) ||
+    ((shut || (kill && kill.byVar)) && !!nameOf(p.cmd) && mentions(cmd, nameOf(p.cmd)))));
 }
 
 const CLOSING_MAX_H = 24;
@@ -63,23 +91,99 @@ function judgeClosed(list, titles, live) {
   return list.filter((x) => !live.some((n) => String(n).toLowerCase() === String(x.name).toLowerCase()) && titles.some((t) => ends(String(t).trim(), x.name)));
 }
 
+// A session still at work is never closed by another (the person 10/12, after an opener killed a session in the middle of a
+// tool call, twice, while it worked on a task a third session had given it). Its own record in ~/.claude/sessions/<pid>.json
+// reads anything but "idle" (busy, shell); or its transcript holds a message from a session other than the one closing it, newer than its last reply to
+// that session (work it has not reported back yet). Either one blocks the kill; the person's word opens it once
+// (.allow-kill-busy), for a session that hangs.
+function sessionRecord(pid) {
+  try {
+    const home = process.env.ZEMORY_CLAUDE_HOME || path.join(os.homedir(), ".claude");
+    return JSON.parse(fs.readFileSync(path.join(home, "sessions", pid + ".json"), "utf8"));
+  } catch { return null; }
+}
+function ownName(payload) {
+  try {
+    const home = process.env.ZEMORY_CLAUDE_HOME || path.join(os.homedir(), ".claude");
+    const sid = String((payload && payload.session_id) || "");
+    for (const f of fs.readdirSync(path.join(home, "sessions"))) {
+      if (!f.endsWith(".json")) continue;
+      const j = JSON.parse(fs.readFileSync(path.join(home, "sessions", f), "utf8"));
+      if (j && j.sessionId === sid) return String(j.name || "");
+    }
+  } catch { /* none */ }
+  return "";
+}
+// The senders whose newest message came after the session's last SendMessage to them; the closing session left out.
+function openWork(rec, closer) {
+  try {
+    const home = process.env.ZEMORY_CLAUDE_HOME || path.join(os.homedir(), ".claude");
+    const dir = String(rec.cwd || "").replace(/[:\\/_. ]/g, "-");
+    const lines = fs.readFileSync(path.join(home, "projects", dir, rec.sessionId + ".jsonl"), "utf8").split("\n");
+    const got = new Map(), sent = new Map();
+    // each line is read as the record it is, the text of its message searched (a raw line escapes the pipe's backslashes)
+    const texts = (c) => (typeof c === "string" ? [c] : Array.isArray(c) ? c.map((x) => (x && typeof x.text === "string" ? x.text : typeof x === "string" ? x : "")) : []);
+    lines.forEach((l, i) => {
+      if (!l.includes("cross-session-message") && !l.includes('"SendMessage"')) return;
+      let r; try { r = JSON.parse(l); } catch { return; }
+      const msg = (r && r.message) || {};
+      if (r.type === "user") {
+        for (const t of texts(msg.content)) for (const m of t.matchAll(/<cross-session-message from="([^"]+)"[^>]*?from-name="([^"]+)"/g)) got.set(m[2], { addr: m[1], at: i });
+      }
+      if (r.type === "assistant" && Array.isArray(msg.content)) {
+        for (const c of msg.content) if (c && c.type === "tool_use" && c.name === "SendMessage" && c.input && c.input.to) sent.set(String(c.input.to), i);
+      }
+    });
+    const out = [];
+    for (const [name, g] of got) {
+      if (!name || name === closer) continue;
+      const last = Math.max(sent.get(name) ?? -1, sent.get(g.addr) ?? -1);
+      if (g.at > last) out.push(name);
+    }
+    return out;
+  } catch { return []; }
+}
+function judgeBusy(hit, closer) {
+  const why = [];
+  for (const p of hit) {
+    const rec = sessionRecord(p.pid);
+    if (!rec || (closer && rec.name === closer)) continue;
+    const name = rec.name || nameOf(p.cmd) || "pid " + p.pid;
+    // only "idle" waits at the prompt; "busy" and "shell" (a tool or a command still running) are at work
+    if (rec.status && rec.status !== "idle") why.push(name + " is at work (its own record reads " + rec.status + ")");
+    else { const w = openWork(rec, closer); if (w.length) why.push(name + " holds work from " + w.join(", ") + " not reported back"); }
+  }
+  return why;
+}
+
 function checkClosed(payload, root, policy) {
   if (process.platform !== "win32") return null;
   const ti = (payload && payload.tool_input) || {};
   const cmd = typeof ti.command === "string" ? ti.command : "";
   const file = closingFile(payload);
   const kill = cmd ? killsOf(cmd) : null;
-  if (kill) {
+  if (kill || (cmd && closesWindow(cmd))) {
     const pr = probe();
     if (!pr) return null;
-    const mine = new Set(pr.ancestors.map(Number));
-    const hit = pr.procs.filter((p) => !mine.has(p.pid) && nameOf(p.cmd) && (kill.all || kill.pids.has(p.pid)));
-    if (hit.length) {
+    const hit = targetsOf(cmd, pr.procs, new Set(pr.ancestors.map(Number)));
+    const busy = judgeBusy(hit, ownName(payload));
+    const busyFlag = policy && policy.flags && policy.flags.kill_busy ? path.join(root, policy.flags_dir || "", policy.flags.kill_busy) : "";
+    // the kill goes ahead: its names are recorded, so its windows are measured closed afterwards
+    if (kill && (!busy.length || (busyFlag && fs.existsSync(busyFlag)))) {
       const list = readClosing(file);
-      for (const p of hit) if (!list.some((x) => x.name === nameOf(p.cmd))) list.push({ name: nameOf(p.cmd), at: Date.now() });
+      for (const p of hit) { const n = nameOf(p.cmd); if (n && !list.some((x) => x.name === n)) list.push({ name: n, at: Date.now() }); }
       writeClosing(file, list);
     }
-    return null;
+    if (!busy.length) return null;
+    // the guard spends the person's flag on this call when it is there
+    return {
+      msg: "BLOCKED (guard layer 1): skill session-launch - a session still at work is never closed by another, by a kill or by " +
+        "closing its window. " + busy.join("; ") + ". Ask it by SendMessage; close it only after it answers that every task it " +
+        "holds is done and reported to the session that gave it, and its record reads idle. A session that hangs: only the " +
+        "person's word makes the flag (one use).",
+      flag: "kill_busy",
+      subject: busy.join("; "),
+    };
   }
   const list = readClosing(file);
   if (!list.length) return null;
@@ -110,4 +214,8 @@ function checkClosed(payload, root, policy) {
 module.exports.checkClosed = checkClosed;
 module.exports.judgeClosed = judgeClosed;
 module.exports.killsOf = killsOf;
+module.exports.judgeBusy = judgeBusy;
+module.exports.openWork = openWork;
+module.exports.targetsOf = targetsOf;
+module.exports.closesWindow = closesWindow;
 `;
