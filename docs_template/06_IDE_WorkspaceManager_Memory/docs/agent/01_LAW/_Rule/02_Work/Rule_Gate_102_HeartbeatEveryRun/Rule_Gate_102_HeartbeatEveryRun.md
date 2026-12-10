@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 15
+version: 16
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v15 #ce18acfa83aa
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v16 #a97ebd1d6399
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -79,7 +79,9 @@ the session that started it, never to another session of the repo.
   which death was told), with its last beat; a beat file of another session is never named.
 - Stop hook: a turn woken only by a watch notice with no news (a beat, or a watch that expired) whose reply writes to the
   chat is blocked once with Do 3; a turn that used the wake for other work passes.
-- Not checked by a machine yet: a session closed over a live run of its own (Do 6).
+- Stop hook (Do 6): the host has no event that can hold a session open, so at every turn end of a session with a live run of
+  its own (running or stalled in the registry, this session as owner) a reply that does not name each such run is blocked once,
+  with the names. Measured: a live wrapped run unnamed was blocked, the same reply naming it passed.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
 
 ## Links · Liên kết

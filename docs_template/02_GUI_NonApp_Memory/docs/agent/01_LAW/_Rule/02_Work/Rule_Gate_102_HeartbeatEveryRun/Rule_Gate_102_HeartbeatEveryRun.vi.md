@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Mọi việc chạy dài hay chạy nền đều báo nhịp về phiên theo nhịp đã đo
@@ -71,7 +71,9 @@ của repo.
   đã báo), kèm nhịp cuối; file nhịp của phiên khác không bao giờ được nêu.
 - Hook Stop: lượt chỉ bị đánh thức bởi thông báo canh không có tin mới (một nhịp, hay lần canh hết hạn) mà câu trả lời viết vào
   chat bị chặn một lần với Làm 3; lượt dùng lời đánh thức cho việc khác thì qua.
-- Chưa có máy kiểm: đóng phiên khi còn lượt của chính nó đang sống (Làm 6).
+- Hook Stop (bước 6): host không có sự kiện nào giữ được phiên mở, nên ở mỗi cuối lượt của một phiên còn lượt chạy của chính nó
+  đang sống (đang chạy hay treo trong sổ đăng ký, phiên này là chủ) thì câu trả lời không nêu tên từng lượt đó bị chặn một lần,
+  kèm các tên. Đã đo: một lượt chạy qua wrapper còn sống mà không được nêu tên thì bị chặn, cùng câu trả lời có nêu tên thì qua.
 - Không cờ nào mở nó. Ví dụ cổng trong `gate.json` chạy lại từng trường hợp cả hai chiều.
 
 ## Links · Liên kết
