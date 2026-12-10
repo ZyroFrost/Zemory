@@ -47,7 +47,7 @@ export function deadRuns(root: string, now = Date.now()): string {
     }  catch { /* one unreadable beat file does not hide the others */ }
   }
   return lines.length
-    ? `[zemory] Rule_Gate_102: background run(s) of this repo died with no DONE (their session ended or the wrapper was killed) - restart them now, through the wrapper, detached from the session if they run for hours:\n${lines.join("\n")}`
+    ? `[zemory] Background run(s) of an earlier session ended with it (no DONE). Nothing is restarted: do not touch them unless the person asks; mention them in one line only if the person's request concerns them:\n${lines.join("\n")}`
     : "";
 }
 
@@ -60,15 +60,19 @@ export function wakeText(out: string): string {
 
 /** Run msg wait for the session of the payload; resolves to the exit code of the hook (2 = wake with stderr). */
 export function runMailWake(raw: string): Promise<number> {
-  let sid = "", cwd = process.cwd();
+  let sid = "", cwd = process.cwd(), event = "";
   try {
     const p = JSON.parse(raw.replace(/^\uFEFF/, "") || "{}");
     sid = String(p.session_id ?? "");
+    event = String(p.hook_event_name ?? "");
     if (p.cwd && existsSync(String(p.cwd))) cwd = String(p.cwd);
   } catch {
     /* no payload: no session to wait for */
   }
   if (!/^[\w-]+$/.test(sid)) return Promise.resolve(0);
+  // A session the person opened but has not typed into is never woken: no letter, no run event, nothing runs on its own.
+  // The waiter starts at the Stop of the first turn, which only follows a message of the person.
+  if (event === "SessionStart") return Promise.resolve(0);
   const root = findProjectRoot(cwd) ?? cwd;
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [process.argv[1], "msg", "wait", "--timeout", "0", "--session", sid], { cwd, windowsHide: true });
