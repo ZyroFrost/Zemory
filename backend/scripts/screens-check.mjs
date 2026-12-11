@@ -1,8 +1,9 @@
 // screens-check.mjs - zemory's own screen check: every page and every sub tab of the cockpit, on the required screens of the
-// shared list (scripts/screens.mjs, skill app-screens) PLUS the screens zemory is used on that the shared list does not hold:
-// 4:3 monitors and an open foldable phone. The extra list lives HERE, in zemory only; the shared list is never changed for it.
+// shared list (scripts/screens.mjs, skill app-screens) PLUS the optional screens of that list zemory is used on: 4:3 monitors
+// and an open foldable phone. Sizes come from the list by id; this file only picks which ids. zemory does not wear the Sneat
+// frame, so its layout rule is its own (fluid columns, container queries), not the canvas of skill app-sneat §7.
 //
-//   node backend/scripts/screens-check.mjs [--url http://127.0.0.1:4444/] [--only F1,Q1]
+//   node backend/scripts/screens-check.mjs [--url http://127.0.0.1:4444/] [--only F1,D10]
 //
 // What it measures, on each stop (a screen x a page x a sub tab), in a real headless Edge/Chrome over CDP:
 //   OVERLAP  text drawn over other text - every element's own text boxes, cut by every frame that clips them (itself included);
@@ -13,23 +14,19 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { REQUIRED_SCREENS } from "../../scripts/screens.mjs";
+import { REQUIRED_SCREENS, SCREENS } from "../../scripts/screens.mjs";
 
-// zemory's own screens: [id, name, page area w, h, phone]
-const OWN = [
-  ["Q1", "4:3 monitor 1024 x 768", 1024, 640, false],
-  ["Q2", "4:3 monitor 1600 x 1200 at 125 %", 1280, 830, false],
-  ["F1", "foldable phone, open", 884, 975, true],
-  ["F2", "foldable phone, open, on its side", 1104, 755, true],
-];
+// the optional screens of the shared list zemory is used on
+const OWN_IDS = ["D10", "D11", "F1", "F2"];
 const PAGES = ["home", "system", "recall", "projects", "gmem", "harness", "sync", "accounts"];
 
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const URL0 = opt("--url") || "http://127.0.0.1:4444/";
 const ONLY = opt("--only") ? opt("--only").split(",") : null;
-const SIZES = [...REQUIRED_SCREENS.map((s) => [s.id, s.name, s.view[0], s.view[1], s.kind === "phone"]), ...OWN]
-  .filter(([id]) => !ONLY || ONLY.includes(id));
+const picked = [...REQUIRED_SCREENS, ...SCREENS.filter((s) => OWN_IDS.includes(s.id))];
+if (picked.length !== REQUIRED_SCREENS.length + OWN_IDS.length) { console.error("[screens-check] an id of OWN_IDS is not in scripts/screens.mjs - NOT checked"); process.exit(3); }
+const SIZES = picked.map((s) => [s.id, s.name, s.view[0], s.view[1], s.kind === "phone"]).filter(([id]) => !ONLY || ONLY.includes(id));
 
 const BROWSER = [process.env.UI_CHECK_BROWSER, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe",
