@@ -27,7 +27,8 @@
     "dev": "tsx backend/src/cli.ts",
     "start": "node dist/cli.js",
     "preflight": "node backend/scripts/preflight-gate.mjs",
-    "check:clone": "node backend/scripts/clone-check.mjs"
+    "check:clone": "node backend/scripts/clone-check.mjs",
+    "ui:screens": "node backend/scripts/screens-check.mjs"
   },
   "engines": {
     "node": ">=20.11 <25"
