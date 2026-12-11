@@ -12,7 +12,8 @@
     projects:['Projects','ttl.projects'],
     gmem:['Global Memory','ttl.gmem'],
     harness:['Harness','ttl.harness'],
-    sync:['nav.sync','ttl.sync']};
+    sync:['nav.sync','ttl.sync'],
+    accounts:['nav.accounts','ttl.accounts']};
   // screen → attribute của sub-tab trong màn đó (cho data-goto="screen:sub")
   var SUBATTR={recall:'data-rc',gmem:'data-gm',harness:'data-ht',projects:'data-pj',sync:'data-sy'};
   var scrollEl=document.getElementById('scroll'); // đổi tên: window.scroll là hàm builtin, de-IIFE mà giữ tên cũ là ghi đè nó

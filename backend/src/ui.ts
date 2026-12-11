@@ -2750,10 +2750,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       const { clusterMachines } = await import("./memory/channel/index.js");
       return json(res, { host: hostname(), machines: clusterMachines() });
     }
-    if (p === "/phone/list") {
-      const { listPhones } = await import("./memory/phone.js");
-      return json(res, { host: hostname(), phones: listPhones().map((x) => ({ name: x.name, createdAt: x.createdAt })) });
-    }
+    if (p === "/phone/list") return json(res, { host: hostname(), phones: (await import("./memory/phone.js")).listPhones().map((x) => ({ name: x.name, createdAt: x.createdAt })) });
+    // plan/42 prototype: the Accounts page from what sits on this machine only (no network call, no write to an agent's files)
+    if (p === "/accounts-preview") return json(res, (await import("./modules/accounts/preview.js")).accountsPreview());
     if (req.method === "POST" && p === "/phone/pair") {
       const { pairPhone, pairingCode } = await import("./memory/phone.js");
       const { channelIdentity } = await import("./memory/channel/index.js");

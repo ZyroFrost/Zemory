@@ -1,0 +1,113 @@
+/**
+ * plan/42 prototype: the Accounts page drawn from what already sits on this machine — the account list and usage cache of
+ * claude-swap, the newest Codex transcript's `rate_limits`, and zemory's own web slots. No network call, no write to any
+ * agent's files: the page only shows the layout before the real accounts module is built. Every read fails open (an absent
+ * file is an empty group, never an error).
+ */
+import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { listConnections } from "../../memory/connections.js";
+
+export interface PreviewWindow { name: string; pct: number; resetsAt: string | null }
+export interface PreviewAccount {
+  id: string;
+  label: string;
+  org?: string;
+  active: boolean;
+  windows: PreviewWindow[];
+  /** where the numbers came from, and when they were read there */
+  source: "cache" | "transcript" | "none";
+  readAt: string | null;
+}
+export interface PreviewWeb { platform: string; slot: string; connected: boolean }
+export interface PreviewGroup { agent: string; service: string; accounts: PreviewAccount[]; web: PreviewWeb[] }
+
+// outside files of unknown shape: every field is checked where it is read
+type Loose = any;
+const readJson = (p: string): Loose => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
+const isoOfSeconds = (s: unknown): string | null => (typeof s === "number" && s > 0 ? new Date(s * 1000).toISOString() : null);
+
+/** Claude Code: the accounts claude-swap keeps, with the last good usage it cached (read only). */
+function claudeAccounts(home: string): PreviewAccount[] {
+  const dir = join(home, ".claude-swap-backup");
+  const seq = readJson(join(dir, "sequence.json"));
+  const usage = readJson(join(dir, "cache", "usage.json"))?.accounts ?? {};
+  if (!seq?.accounts) return [];
+  const order: number[] = Array.isArray(seq.sequence) ? seq.sequence : Object.keys(seq.accounts).map(Number);
+  return order.map((n) => {
+    const a = seq.accounts[String(n)] ?? {};
+    const u = usage[String(n)] ?? {};
+    const g = u.lastGood ?? {};
+    const win = (name: string, w: Loose): PreviewWindow[] => (w && typeof w.pct === "number" ? [{ name, pct: w.pct, resetsAt: w.resets_at ?? null }] : []);
+    const windows = [...win("5h", g.five_hour), ...win("7d", g.seven_day),
+      ...((Array.isArray(g.scoped) ? g.scoped : []) as Loose[]).flatMap((s) => win(`7d · ${s.name}`, s))];
+    return { id: String(n), label: String(a.email ?? `#${n}`), org: a.organizationName, active: seq.activeAccountNumber === n,
+      windows, source: windows.length ? "cache" : "none", readAt: isoOfSeconds(u.fetchedAt) };
+  });
+}
+
+/** The newest Codex transcripts (year/month/day folders, newest first), at most `max`. */
+function newestTranscripts(root: string, max: number): string[] {
+  const files: string[] = [];
+  const walk = (d: string, depth: number): void => {
+    let names: string[];
+    try { names = readdirSync(d).sort().reverse(); } catch { return; }
+    for (const n of names) {
+      if (files.length >= max) return;
+      if (depth < 3) walk(join(d, n), depth + 1);
+      else if (n.endsWith(".jsonl")) files.push(join(d, n));
+    }
+  };
+  walk(root, 0);
+  return files;
+}
+
+/** The last `rate_limits` of the newest Codex transcripts that carry one, read from the tail of each file only. */
+function codexLimits(home: string): { limits: Loose; at: string } | null {
+  for (const f of newestTranscripts(join(home, ".codex", "sessions"), 20)) {
+    try {
+      const size = statSync(f).size, len = Math.min(size, 256 * 1024), buf = Buffer.alloc(len), fd = openSync(f, "r");
+      try { readSync(fd, buf, 0, len, size - len); } finally { closeSync(fd); }
+      const lines = buf.toString("utf8").split("\n").filter((l) => l.includes('"rate_limits"'));
+      for (let i = lines.length - 1; i >= 0; i--) {
+        try { const o = JSON.parse(lines[i]); if (o?.payload?.rate_limits) return { limits: o.payload.rate_limits, at: o.timestamp }; } catch { /* a cut first line */ }
+      }
+    } catch { /* unreadable file: try the next */ }
+  }
+  return null;
+}
+
+/** Codex: the signed-in identity (the e-mail claim of its id token, nothing else kept) and the transcript's limits. */
+function codexAccounts(home: string): PreviewAccount[] {
+  const auth = readJson(join(home, ".codex", "auth.json"));
+  if (!auth) return [];
+  let email = "Codex";
+  try { email = JSON.parse(Buffer.from(String(auth.tokens?.id_token ?? "").split(".")[1] ?? "", "base64url").toString("utf8")).email ?? email; } catch { /* no claim */ }
+  const rl = codexLimits(home);
+  const win = (name: string, w: Loose): PreviewWindow[] => (w && typeof w.used_percent === "number" ? [{ name, pct: w.used_percent, resetsAt: isoOfSeconds(w.resets_at) }] : []);
+  const windows = rl ? [...win("5h", rl.limits.primary), ...win("7d", rl.limits.secondary)] : [];
+  return [{ id: "codex", label: email, active: true, windows, source: windows.length ? "transcript" : "none", readAt: rl?.at ?? null }];
+}
+
+/** zemory's web slots of one platform, from the same rows as the Sources tree. */
+function webSlots(platform: string): PreviewWeb[] {
+  try {
+    // two sources can sit on one platform's slot (claude.ai chats and Cowork): one slot, linked when either row is
+    const by = new Map<string, PreviewWeb>();
+    for (const r of listConnections()) {
+      if (r.kind !== "web" || r.platform !== platform) continue;
+      const slot = r.account ?? "main", had = by.get(slot);
+      by.set(slot, { platform, slot, connected: r.connected || (had?.connected ?? false) });
+    }
+    return [...by.values()];
+  } catch { return []; }
+}
+
+export function accountsPreview(home = homedir()): { groups: PreviewGroup[]; preview: true } {
+  const groups: PreviewGroup[] = [
+    { agent: "claude-code", service: "anthropic", accounts: claudeAccounts(home), web: webSlots("claude") },
+    { agent: "codex", service: "openai", accounts: codexAccounts(home), web: webSlots("chatgpt") },
+  ];
+  return { groups: groups.filter((g) => g.accounts.length || g.web.length || existsSync(join(home, g.agent === "codex" ? ".codex" : ".claude"))), preview: true };
+}
