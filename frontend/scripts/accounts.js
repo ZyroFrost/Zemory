@@ -10,7 +10,7 @@ function accBar(w){var p=Math.max(0,Math.min(100,w.pct));
   return '<div class="acc-win"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p)+'" style="width:'+p+'%"></i></span>'
     +'<b>'+p+'%</b><span class="muted">'+stdEsc(accLeft(w.resetsAt))+'</span></div>';}
 function accRow(a){
-  var src=a.source==='none'?t('acc.srcNone'):t('acc.src_'+a.source)+(a.readAt?' · '+relTime(a.readAt):'');
+  var src=a.source==='none'?t('acc.srcNone'):t('acc.src_'+a.source)+(a.readAt?' · '+relTime(a.readAt).big:'');
   var act=function(k){return '<button class="btn sm" disabled title="'+stdEsc(t('acc.previewBtn'))+'">'+stdEsc(t('acc.act_'+k))+'</button>';};
   return '<div class="acc-row'+(a.active?' on':'')+'"><div class="acc-id"><b>'+stdEsc(a.label)+'</b>'
     +(a.active?'<span class="pill ok">'+stdEsc(t('acc.active'))+'</span>':'')
