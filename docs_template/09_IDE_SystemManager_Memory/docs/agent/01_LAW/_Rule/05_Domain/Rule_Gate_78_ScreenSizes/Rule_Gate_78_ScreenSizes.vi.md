@@ -1,14 +1,14 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
 
 ## Luật là gì
-Các app của một hệ dùng chung một danh sách cỡ màn (skill app-screens, `scripts/screens.mjs`): 15 cỡ từ màn 21:9 tới điện thoại
-xoay ngang, mỗi cỡ có kích thước, tỉ lệ và vùng trang mà trình duyệt chừa lại. Trang được bố cục cho mọi cỡ trong danh sách theo
-một luật - khung 1920 × 1080 co theo cửa sổ, lớp điện thoại khi rộng từ 768 px trở xuống hoặc cao từ 500 px trở xuống, một cột cho trang một cảnh khi cửa sổ dọc hay
-nhỏ - và bộ kiểm trình duyệt đo 7 cỡ bắt buộc của danh sách. Bộ kiểm không bao giờ đo một danh sách cỡ của riêng nó: các danh
+Các app của một hệ dùng chung một danh sách cỡ màn (skill app-screens, `scripts/screens.mjs`): 19 cỡ từ màn 21:9 và màn 4:3 tới
+điện thoại gập và điện thoại xoay ngang, mỗi cỡ có kích thước, tỉ lệ và vùng trang mà trình duyệt chừa lại. Trang phải giữ được
+trên mọi cỡ của danh sách; CÁCH bố cục theo cửa sổ thuộc kiểu giao diện (khung Sneat: khung 1920 × 1080 co theo cửa sổ, skill
+app-sneat §7). Bộ kiểm trình duyệt đo 7 cỡ bắt buộc và thêm các cỡ tuỳ chọn mà app được dùng. Bộ kiểm không bao giờ đo một danh sách cỡ của riêng nó: các danh
 sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính là chỗ vỡ.
 
 ## Khi nào áp
@@ -19,8 +19,9 @@ sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính l�
 ## Phải làm gì
 1. Lấy cỡ từ danh sách: `import {REQUIRED_SCREENS, metricsOf} from './screens.mjs'`, vùng trang của mỗi cỡ làm cỡ trang,
    `mobile` cho điện thoại. Bộ kiểm còn thời gian thì lấy đủ `SCREENS`.
-2. Danh sách thiếu một cỡ ⇒ thêm vào danh sách trên HS (skill app-screens, version + 1) để mọi app cùng nhận.
-3. Bố cục trang theo luật của danh sách (`layoutOf`, skill app-screens §2) và giữ §3 trên mọi cỡ: không cắt, không đè, không
+2. Danh sách thiếu một cỡ ⇒ thêm vào danh sách trên HS (skill app-screens, version + 1) để mọi app cùng nhận - là cỡ tuỳ
+   chọn, trừ khi mọi app đều phải đo; cỡ bắt buộc chỉ đổi khi quyết cho mọi app.
+3. Bố cục trang theo luật của kiểu (khung Sneat: `layoutOf`, skill app-sneat §7) và giữ §3 của skill app-screens trên mọi cỡ: không cắt, không đè, không
    cuộn ngang, chữ hiện ra màn từ 12 px trở lên.
 
 ## Ví dụ

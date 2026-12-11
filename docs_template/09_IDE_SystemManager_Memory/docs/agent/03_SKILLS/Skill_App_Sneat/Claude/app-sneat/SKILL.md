@@ -1,11 +1,11 @@
 ---
 id: Skill_App_Sneat
 name: app-sneat
-version: 5
+version: 6
 type: process
 checked: [Skill_App_Glass, Skill_App_Base, Design_172_Design]
 description: The Sneat kind of an app surface - the layout of the Sneat admin kit as the kit has it (menu, navbar, cards, tables, dialogs), inside one shell shared by every app of a family. Use when a repo declares {"style": "Sneat"} or {"style": "SneatGlass"} in frontend/config/ui.json, or when building, porting or fixing a Sneat surface, its template, its shell or its menus. The Sneat layout with the Glass look is app-sneat-glass. Vietnamese triggers - "kiểu sneat", "khung sneat", "mẫu sneat", "template sneat", "menu theo app", "trang chủ launcher".
-from: _Store/03_SKILLS/Skill_App_Sneat @v5 #df9e07c7ec19
+from: _Store/03_SKILLS/Skill_App_Sneat @v6 #dd6ad921cdf4
 ---
 
 # app-sneat — the Sneat kind of an app surface
@@ -100,5 +100,30 @@ app's pages.
   above. A rule added to this skill adds its check to that test in the same change. A `SneatGlass` repo runs them through
   `scripts/sneat_glass_check.mjs` (`app-sneat-glass` §6).
 
+## 7. The layout a window gets (the canvas)
+
+> Moved here from skill app-screens §2: the screen list is shared by every app, this rule is the Sneat frame's. The checks
+> compute it with `layoutOf` · `zoomOf` · `textUpOf` of `scripts/screens.mjs`.
+
+**An app page inside the frame** (`layoutOf(w, h)`):
+- 768 px wide or less, or 500 px tall or less ⇒ the phone layer: no zoom, touch sizes, full-screen dialogs (skill app-base, the
+  phone section); one column and the page scrolls. A phone on its side (P4, 844 × 340) is a phone: on the canvas its text falls
+  under 12 px and a list cannot be one screen and ten rows at once (v2, the requester 30/11, CRM · Infrastructure · Dashboard at P4).
+- Wider ⇒ the page is drawn on the 1920 × 1080 canvas and zoomed to the window: zoom = min(w / 1920, h / 1080), kept between
+  0.7 and 1. The canvas takes the rest of the window (w / zoom × h / zoom): a wide or tall window gives more room, the page is
+  never stretched.
+
+**A full-screen scene** - the sign-in page, a launcher splash, a board on a wall (`layoutOf(w, h, 'scene')`):
+- 900 × 560 or more and at least 1.2 times wider than tall ⇒ the canvas, zoom = min(w / 1920, h / 1080) with no cap. The text
+  grows on a small screen so it stays readable: `--up` = `textUpOf(w, h)` = clamp(1, 1 / zoom, 1.5), and the boxes that hold
+  the text grow with it.
+- Otherwise ⇒ one column that scrolls: a portrait screen, a narrow window, a phone on its side.
+
+- On a 21:9 screen the content stays at its canvas size in the middle, the wallpaper at the sides; a tall screen gives the rows
+  more room.
+- Sizes are written in canvas px (the zoom does the rest); a box sized to the window reads the frame's `--app-w` / `--app-h`,
+  not plain `vw` / `vh` (skill app-shell-use).
+
 ## Implements · Thi hành luật
+- `Rule_Gate_78_ScreenSizes` — the layout of the Sneat frame for every screen of the list · bố cục của khung Sneat trên mọi cỡ của danh sách
 - `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved on its template before it is ported · kiểu được duyệt trên template trước khi chép sang app

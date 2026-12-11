@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 
@@ -92,5 +92,27 @@ từng app.
   trên. Thêm một luật vào skill này thì thêm phép kiểm của nó vào bài kiểm đó trong cùng một lần sửa. Repo `SneatGlass` chạy
   chúng qua `scripts/sneat_glass_check.mjs` (`app-sneat-glass` §6).
 
+## 7. Cửa sổ được bố cục nào (khung 1920)
+
+> Dời từ skill app-screens §2 sang đây: danh sách cỡ màn dùng chung cho mọi app, còn luật này là của khung Sneat. Bộ kiểm
+> tính nó bằng `layoutOf` · `zoomOf` · `textUpOf` của `scripts/screens.mjs`.
+
+**Trang app trong khung** (`layoutOf(w, h)`):
+- Rộng 768 px trở xuống, hoặc cao 500 px trở xuống ⇒ lớp điện thoại: không co giãn, cỡ chạm, hộp thoại toàn màn (skill app-base,
+  phần điện thoại); một cột, trang cuộn. Điện thoại xoay ngang (P4, 844 × 340) là điện thoại: trên khung 1920 × 1080 chữ của nó
+  dưới 12 px, và danh sách không thể vừa một màn mà vẫn hiện mười dòng (v2, người dùng 30/11, CRM · Infrastructure · Dashboard ở P4).
+- Rộng hơn ⇒ trang vẽ trên khung 1920 × 1080 rồi co theo cửa sổ: zoom = min(w / 1920, h / 1080), giữ trong 0,7 tới 1. Khung
+  chiếm phần còn lại của cửa sổ (w / zoom × h / zoom): cửa sổ rộng hay cao thì có thêm chỗ, trang không bị kéo giãn.
+
+**Trang một cảnh toàn màn** - trang đăng nhập, màn chờ của launcher, bảng treo tường (`layoutOf(w, h, 'scene')`):
+- Từ 900 × 560 trở lên và ngang gấp 1,2 lần dọc trở lên ⇒ khung 1920 × 1080, zoom = min(w / 1920, h / 1080) không chặn. Chữ to
+  lên trên màn nhỏ để còn đọc được: `--up` = `textUpOf(w, h)` = kẹp(1, 1 / zoom, 1,5), các hộp chứa chữ to theo.
+- Còn lại ⇒ một cột cuộn dọc: màn dọc, cửa sổ hẹp, điện thoại xoay ngang.
+
+- Màn 21:9 giữ nội dung đúng cỡ khung ở giữa, hai bên là hình nền; màn cao thì các hàng có thêm chỗ.
+- Cỡ viết bằng px của khung (zoom lo phần còn lại); hộp theo cỡ cửa sổ đọc `--app-w` / `--app-h` của khung, không dùng `vw` /
+  `vh` trần (skill app-shell-use).
+
 ## Implements · Thi hành luật
+- `Rule_Gate_78_ScreenSizes` — the layout of the Sneat frame for every screen of the list · bố cục của khung Sneat trên mọi cỡ của danh sách
 - `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved on its template before it is ported · kiểu được duyệt trên template trước khi chép sang app

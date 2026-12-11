@@ -1,19 +1,20 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 10
+version: 11
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v10 #6eaa1756ad50
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v11 #6e0d09b64195
 ---
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 
 ## What
-The apps of a system share one list of screens (skill app-screens, `scripts/screens.mjs`): 15 screens from a 21:9 monitor to a
-phone on its side, each with its size, its ratio and the page area a browser leaves. A page is laid out for every screen of the
-list by one rule - the 1920 × 1080 canvas zoomed to the window, the phone layer at 768 px wide or less or 500 px tall or less, one column for a full-screen
-scene on a tall or small window - and a browser check measures the 7 required screens of the list. A check never measures a
+The apps of a system share one list of screens (skill app-screens, `scripts/screens.mjs`): 19 screens from a 21:9 monitor and a 4:3
+monitor to a foldable phone and a phone on its side, each with its size, its ratio and the page area a browser leaves. A page holds
+on every screen of the list; HOW it is laid out for a window belongs to the kind of its surface (the Sneat frame: the 1920 × 1080
+canvas zoomed to the window, skill app-sneat §7). A browser check measures the 7 required screens and adds the optional screens
+of the list the app is used on. A check never measures a
 list of sizes of its own: such lists drift from app to app, and the screen nobody listed is the one that breaks.
 
 ## When
@@ -24,8 +25,9 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
 ## Do
 1. Take the sizes from the list: `import {REQUIRED_SCREENS, metricsOf} from './screens.mjs'`, each screen's page area as the page
    size, `mobile` for a phone. A check with time to spare takes all of `SCREENS`.
-2. A size the list lacks ⇒ add it to the list on HS (skill app-screens, version + 1), so every app takes it.
-3. Lay a page out by the rule of the list (`layoutOf`, skill app-screens §2) and hold §3 on every screen: nothing cut, nothing
+2. A size the list lacks ⇒ add it to the list on HS (skill app-screens, version + 1), so every app takes it - as an optional
+   screen unless every app must be measured on it; the required screens change only by a decision for every app.
+3. Lay a page out by the rule of its kind (the Sneat frame: `layoutOf`, skill app-sneat §7) and hold skill app-screens §3 on every screen: nothing cut, nothing
    over another part, no sideways scroll, text at least 12 px as it reaches the screen.
 
 ## Example
