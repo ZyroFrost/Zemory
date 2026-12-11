@@ -1,5 +1,5 @@
 ---
-version: 46
+version: 47
 lang: vi
 ---
 
@@ -360,7 +360,7 @@ ngang thanh cuộn là lỗi phải bắt) và đo bố cục:
 | U10 | F1b | tiêu đề cột bảng đang hiển thị thiếu tay nắm kéo có nhãn, từ khổ máy tính bảng trở lên (điện thoại ẩn tay nắm, v41); QA của app còn kéo, tải lại và đặt lại một cột |
 
 - **Cấu hình** `ui_check.json` ở gốc repo: `url` (máy chủ dev hoặc một bản mẫu `file:///`) · `pages` (mỗi trang `{name, hash}` hoặc
-  `{name, click: "<selector>"}`) · `widths` (bỏ trống: 7 cỡ bắt buộc của skill app-screens, mỗi cỡ ở vùng trang của nó; danh sách widths chỉ để xem nhanh - cổng
+  `{name, click: "<selector>"}`) · `widths` (bỏ trống: các cỡ bắt buộc của skill app-screens, mỗi cỡ ở vùng trang của nó; danh sách widths chỉ để xem nhanh - cổng
   kiểm đo các cỡ bắt buộc, `Rule_Gate_78_ScreenSizes`) · `settle_ms` (chờ
   animation) · `ignore` (selector không bao giờ xét: nền trang trí, lớp phủ đang đóng) · `codes` (`{"U4": {"min_fill": 0.5}}`,
   `{"U6": {"off": true}}` — tắt một mã là một miễn trừ: ghi lý do trong repo).
