@@ -34,46 +34,6 @@
   function gMode(){var s=zid('gLayout');return (s&&s.value)||'force';}
   function gLayout(nodes,edges){var mode=gMode();if(mode==='cluster')return gLayoutCluster(nodes);if(mode==='layers')return gLayoutLayers(nodes,edges);return gLayoutForce(nodes,edges);}
   // ---- paint graph ----
-  // ── Four levels (plan/13 §0c): workspace → repo → slot (+ its code). `gData` always holds the repo payload; the level
-  //    decides which part of it is drawn. Level 1 comes from /workspace-graph.
-  var gLevel='repo',gLevelSlot='',gLevelFile='',gWs=null;
-  var G_STD_ID=/^(set|structure|slot|rule|cons|skill|gate|hook|doc|plan|hp|concern|layer):/;
-  function gWithDegree(nodes,edges){var d={};edges.forEach(function(e){(d[e.from]=d[e.from]||{i:0,o:0}).o++;(d[e.to]=d[e.to]||{i:0,o:0}).i++;});
-    return nodes.map(function(n){var x=d[n.id]||{i:0,o:0};var c={};for(var k in n)c[k]=n[k];c.fanIn=x.i;c.fanOut=x.o;return c;});}
-  function gLevelView(data){
-    if(gLevel==='workspace'&&gWs&&gWs.nodes.length){
-      var we=gWs.edges.map(function(e){return {from:e.from,to:e.to,kind:e.kind,rel:'declared',label:e.label};});
-      return {nodes:gWithDegree(gWs.nodes.map(function(n){return {id:n.id,label:n.label,type:n.type,dir:n.dir,src:n.root,root:n.root,loc:0};}),we),edges:we};}
-    var all=(data&&data.nodes)||[],keep={};
-    // level 4: the local graph of one file - the file and every code file it touches or is touched by, every edge kind
-    if(gLevel==='file'){keep[gLevelFile]=1;
-      ((data&&data.edges)||[]).forEach(function(e){if(e.from===gLevelFile&&!G_STD_ID.test(e.to))keep[e.to]=1;if(e.to===gLevelFile&&!G_STD_ID.test(e.from))keep[e.from]=1;});
-      var fe=((data&&data.edges)||[]).filter(function(e){return keep[e.from]&&keep[e.to]&&(e.from===gLevelFile||e.to===gLevelFile);});
-      return {nodes:gWithDegree(all.filter(function(n){return keep[n.id];}),fe),edges:fe};}
-    all.forEach(function(n){var std=G_STD_ID.test(n.id);
-      if(gLevel==='slot'?(n.id==='slot:'+gLevelSlot||(!std&&n.slot===gLevelSlot)):std)keep[n.id]=1;});
-    var edges=((data&&data.edges)||[]).filter(function(e){return keep[e.from]&&keep[e.to];});
-    return {nodes:gWithDegree(all.filter(function(n){return keep[n.id];}),edges),edges:edges};}
-  function gRenderCrumb(){var el=zid('gCrumb');if(!el)return;var parts=[];
-    if(gWs&&gWs.nodes.length)parts.push(gLevel==='workspace'?'<b>'+stdEsc(t('graph.lvWorkspace'))+'</b>':'<a data-glevel="workspace">'+stdEsc(t('graph.lvWorkspace'))+'</a>');
-    if(gLevel!=='workspace'){var nm=(zid('projName')&&zid('projName').textContent)||'';
-      parts.push(gLevel==='repo'?'<b>'+stdEsc(nm)+'</b>':'<a data-glevel="repo">'+stdEsc(nm)+'</a>');
-      if(gLevel==='slot')parts.push('<b>'+stdEsc(gLevelSlot)+'</b>');
-      if(gLevel==='file'){if(gLevelSlot)parts.push('<a data-glevel="slot" data-slot="'+stdEsc(gLevelSlot)+'">'+stdEsc(gLevelSlot)+'</a>');
-        parts.push('<b>'+stdEsc(gLevelFile.split('/').pop())+'</b>');}}
-    el.innerHTML=parts.join(' › ');}
-  function gSetLevel(level,slot,file){gLevel=level;if(level!=='file')gLevelSlot=slot||'';gLevelFile=file||'';gSelIds=[];if(gData)paintProjGraph(gData);
-    if(level==='file'&&gState&&gNodeById(gLevelFile)){gSelIds=[gLevelFile];gPaintSel();}}
-  /** Double-click a node = open the level below it: a repo of the workspace → that repo · a slot → its files · a code
-   *  file → its local graph. A rule, hook, skill or other standard node has none: it shows its source in the tree. */
-  function gOpenNode(id){var nd=gNodeById(id);if(!nd)return;
-    if(gLevel==='workspace'){if(!nd.root)return;var nm=zid('projName');if(nm)nm.textContent=nd.label||'';gLevel='repo';
-      showProjDetail(/^(app|system-manager)$/.test(nd.type||'')?'app':'non-app',nd.root);return;}
-    if(/^slot:/.test(id)){gSetLevel('slot',id.slice(5));return;}
-    if(!G_STD_ID.test(id)){if(gLevel==='file'&&id===gLevelFile)return;if(gLevel==='repo')gLevelSlot=nd.slot||'';gSetLevel('file',gLevelSlot,id);return;}
-    if(nd.src)gRevealTreeFile(nd.src);}
-  function gLoadWorkspace(root){gWs=null;zGet('/workspace-graph?root='+encodeURIComponent(root)).then(function(d){gWs=d&&d.nodes?d:null;gRenderCrumb();}).catch(function(){gWs=null;});}
-  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('#gCrumb [data-glevel]');if(a)gSetLevel(a.dataset.glevel,a.dataset.slot);});
   function paintProjGraph(data){var box=zid('gcanvas');if(!box)return;gData=data;var view=gLevelView(data);var nodes=view.nodes,edges=view.edges;gState={nodes:nodes,edges:edges};gRenderCrumb();
     // the counts line describes what is drawn: the level's nodes and edges, the repo's fitness and build time
     var sd={nodes:nodes,edges:edges,stats:data.stats,orphans:data.orphans,builtAt:data.builtAt,fitness:data.fitness};
@@ -81,14 +41,14 @@
     var orphanOnly=zid('gOrphans')&&zid('gOrphans').checked,orph={};(data.orphans||[]).forEach(function(o){orph[o]=1;});
     gRenderEdgeFilter(view);gRenderLegend({nodes:nodes,deadPaths:gLevel==='workspace'?0:data.deadPaths});
     // Bộ lọc ẩn HẲN khỏi bản vẽ (khác `dim` — dim vẫn chiếm chỗ và vẫn bấm được).
-    var hid={};nodes.forEach(function(n){if(gNodeHidden(n))hid[n.id]=1;});
-    var L=gLayout(nodes,edges);gState.pos=L.pos;var maxDeg=Math.max(1,Math.max.apply(null,nodes.map(function(n){return n.fanIn+n.fanOut;})));
+    var hid={};nodes.forEach(function(n){if(gNodeHidden(n))hid[n.id]=1;});var vis=edges.filter(function(e){return !gEdgeHidden(e,hid);}),vdeg={};vis.forEach(function(e){vdeg[e.from]=(vdeg[e.from]||0)+1;vdeg[e.to]=(vdeg[e.to]||0)+1;});
+    var L=gLayout(nodes,vis);gState.pos=L.pos;var maxDeg=Math.max(1,Math.max.apply(null,nodes.map(function(n){return vdeg[n.id]||0;}))); // a hidden edge kind neither pulls the layout nor sizes a node
     // a small level is read by its names: every node labelled; a large one keeps the size threshold
     var allLabels=nodes.length<=60;
     var svg='<svg viewBox="0 0 '+L.W+' '+L.H+'" preserveAspectRatio="xMidYMid meet">';
     edges.forEach(function(e){if(gEdgeHidden(e,hid))return;var a=L.pos[e.from],b=L.pos[e.to];if(!a||!b)return;
       svg+='<line class="gedge'+((e.rel==='inferred')?' inferred':'')+'" data-from="'+stdEsc(e.from)+'" data-to="'+stdEsc(e.to)+'" data-kind="'+stdEsc(e.kind||'imports')+'" x1="'+a.x.toFixed(1)+'" y1="'+a.y.toFixed(1)+'" x2="'+b.x.toFixed(1)+'" y2="'+b.y.toFixed(1)+'"/>';});
-    nodes.forEach(function(nd){if(hid[nd.id])return;var p=L.pos[nd.id];if(!p)return;var deg=nd.fanIn+nd.fanOut,r=3+Math.sqrt(deg/maxDeg)*9,isO=orph[nd.id],cls='gnode'+(nd.deadPaths?' dead':'')+(isO?' orphan':'')+(orphanOnly&&!isO?' dim':'');
+    nodes.forEach(function(nd){if(hid[nd.id])return;var p=L.pos[nd.id];if(!p)return;var deg=vdeg[nd.id]||0,r=3+Math.sqrt(deg/maxDeg)*9,isO=orph[nd.id],cls='gnode'+(nd.deadPaths?' dead':'')+(isO?' orphan':'')+(orphanOnly&&!isO?' dim':'');
       svg+='<g class="'+cls+'" data-id="'+stdEsc(nd.id)+'" data-dir="'+stdEsc(nd.dir||'')+'"><circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+gSlotColor(gColorKey(nd))+'"><title>'+stdEsc(nd.id)+'</title></circle>'+(allLabels||r>=7?'<text x="'+p.x.toFixed(1)+'" y="'+(p.y-r-2).toFixed(1)+'" text-anchor="middle">'+stdEsc(nd.label)+'</text>':'')+'</g>';});
     svg+='</svg>';box.innerHTML=svg;
     gview={x:0,y:0,w:L.W,h:L.H,W:L.W,H:L.H};gUndo=[];gRedo=[];
@@ -138,7 +98,7 @@
   //    Viewer, user duyệt 2026-07-26). gEdgeOff/gSlotOff = những thứ đang bị TẮT.
   // `slot_unused` (slot chuẩn có khai mà repo chưa dùng) ẩn MẶC ĐỊNH: hữu ích khi cần soi
   // độ phủ chuẩn, nhưng bật sẵn thì ~48 node treo lơ lửng làm rối graph. Bấm legend là hiện.
-  var gEdgeOff={},gSlotOff={slot_unused:1};
+  var gEdgeOff={assembled:1},gSlotOff={slot_unused:1}; // `assembled` (every part → the one set node) off too: on, it knots the repo level
   function gEdgeKinds(data){var m={};((data&&data.edges)||[]).forEach(function(e){
     var k=e.kind||'imports';(m[k]=m[k]||{n:0,rel:e.rel||'declared'}).n++;});return m;}
   function gRenderEdgeFilter(data){
@@ -397,7 +357,7 @@
         +'<div class="row"><span class="nm">Fan-in</span><b>'+nd.fanIn+'</b></div><div class="row"><span class="nm">Fan-out</span><b>'+nd.fanOut+'</b></div>'+(nd.loc?'<div class="row"><span class="nm">'+t('graph.lines')+'</span><b>'+zN(nd.loc)+'</b></div>':'')
         +(nd.touchedBy?'<div class="row"><span class="nm">'+t('graph.touchedBy')+'</span><b>'+zN(nd.touchedBy)+'</b></div>':'')
         +'<div class="row" style="border:0"><span class="nm">'+(nd.loc?'File':'ID')+'</span><span class="muted" style="font-size:10.5px;word-break:break-all">'+stdEsc(nd.id)+'</span></div>'+syms
-        +gDeadListHtml(nd)
+        +(gCanOpen(nd)?'<button class="btn sm" style="margin-top:8px" data-gopen="'+stdEsc(nd.id)+'">'+stdEsc(t('graph.openBelow'))+'</button>':'')+gDeadListHtml(nd)
         +gEdgeListHtml(nd.id);
       return;
     }

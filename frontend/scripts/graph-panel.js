@@ -36,8 +36,8 @@
     var tw=ev.target.closest('#pgTree .ttw');if(tw&&!tw.classList.contains('leaf')){var path=tw.dataset.tw;gCollapsed[path]=!gCollapsed[path];gSaveColl();var node=tw.closest('.tnode');if(node)node.classList.toggle('collapsed',!!gCollapsed[path]);tw.classList.toggle('collapsed',!!gCollapsed[path]);return;}
     var r=ev.target.closest('#pgTree .trow');
     if(!r){gDeselectAll();return;} // clicked empty tree space → cancel selection, both sides
-    if(r.dataset.file==='1'){gSelectNode(r.dataset.path);return;}
-    gHiDir(r.dataset.path);document.querySelectorAll('#pgTree .trow').forEach(function(x){x.classList.remove('active');});r.classList.add('active');});
+    if(r.dataset.file==='1'){gTreeGo(r.dataset.path,true);return;}
+    gTreeGo(r.dataset.path,false);document.querySelectorAll('#pgTree .trow').forEach(function(x){x.classList.remove('active');});r.classList.add('active');});
   // ---- toolbar (layout picker · orphan · giãn cách · tự xếp lại) ----
   document.addEventListener('change',function(e){if(!e.target)return;
     if(e.target.id==='gLayout'){try{localStorage.setItem('zemory.pglayout',e.target.value);}catch(_){}if(gData)paintProjGraph(gData);}

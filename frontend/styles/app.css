@@ -598,6 +598,15 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .graph-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;flex:0 0 auto;margin-bottom:2px;min-width:0}
 .graph-toolbar>*{flex:0 0 auto}
 .graph-toolbar>#gStats,.graph-toolbar>#gCrumb{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the four-level bar has a row of its own above the controls: the level standing, the way back, the way down */
+.graph-toolbar:has(>#gCrumb){flex-wrap:wrap;row-gap:6px}
+.graph-toolbar>#gCrumb{flex:1 0 100%;font-size:12.5px}
+#gCrumb .gstep{padding:2px 8px;border-radius:var(--ctl-r,6px)}
+#gCrumb .gstep.on{background:var(--surface-2);color:var(--primary);font-weight:600}
+#gCrumb a.gstep{cursor:pointer;color:var(--text)}
+#gCrumb a.gstep:hover{background:var(--surface-2)}
+#gCrumb .gstep.off{color:var(--text-dim)}
+#gCrumb .ghint{margin-left:14px;color:var(--text-dim);font-size:11.5px}
 .gpop{width:440px;max-width:90vw;max-height:60vh;overflow-y:auto;overflow-x:hidden}
 .gpop .glegend{padding:0}
 .tnode{display:block}
