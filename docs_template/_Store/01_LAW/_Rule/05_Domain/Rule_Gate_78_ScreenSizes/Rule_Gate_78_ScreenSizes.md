@@ -50,6 +50,7 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
 - The hook failing lets the call through.
 
 ## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Screens` — the list and the layout rule · danh sách và luật chọn bố cục
+- Implements · Thi hành: `Skill_App_Screens` — the list of screens and the browser check · danh sách cỡ màn và bộ kiểm trình duyệt
+- Implements · Thi hành: `Skill_App_Sneat` — the layout of the Sneat frame for a window (§7) · bố cục của khung Sneat theo cửa sổ (§7)
 - Related · Liên quan: `Rule_Gate_76_DeployChecksFrame` — the deploy runs the frame's browser check · deploy chạy bộ kiểm của khung
 - Related · Liên quan: `Skill_App_Base` — the phone layer and the checker · lớp điện thoại và bộ đo
