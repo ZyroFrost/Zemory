@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 
@@ -139,3 +139,5 @@ với đường dẫn thật · các ngoại lệ và cách xử lý · chốt m
 ## Implements · Thi hành luật
 - `Rule_Gate_85_ProposeChecked` — proposing a slot or a structure template · đề xuất slot hay template cấu trúc
 - `Rule_Gate_92_NameGrammar` — how to propose a name on HS · cách đề xuất tên trên HS
+- `Rule_Gate_27_HarnessLanguage` — the slot spec · quy cách slot
+- `Rule_Gate_44_RepoScope` — the scope line and the grants of a host · dòng scope và quyền cấp của repo chủ

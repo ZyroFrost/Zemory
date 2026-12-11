@@ -65,8 +65,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 27 | `.claude/skills/harness-session-open/SKILL.md` | 126 |
 | 28 | `.claude/skills/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 114 |
 | 29 | `.claude/skills/harness-session-open/scripts/type_line.ps1` | 68 |
-| 30 | `.claude/skills/harness-structure/SKILL.md` | 147 |
-| 31 | `.claude/skills/harness-structure/Skill_Harness_Structure.vi.md` | 141 |
+| 30 | `.claude/skills/harness-structure/SKILL.md` | 149 |
+| 31 | `.claude/skills/harness-structure/Skill_Harness_Structure.vi.md` | 143 |
 | 32 | `.claude/skills/harness-structure/references/conventions.md` | 151 |
 | 33 | `.claude/skills/harness-structure/scripts/check_structure.py` | 248 |
 | 34 | `.claude/skills/harness-sync-path/SKILL.md` | 112 |
@@ -421,12 +421,12 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 383 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.vi.md` | 114 |
 | 384 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/gate.json` | 40 |
 | 385 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1` | 68 |
-| 386 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/SKILL.md` | 147 |
-| 387 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/Skill_Harness_Structure.vi.md` | 141 |
+| 386 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/SKILL.md` | 149 |
+| 387 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/Skill_Harness_Structure.vi.md` | 143 |
 | 388 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/references/conventions.md` | 151 |
 | 389 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/scripts/check_structure.py` | 248 |
-| 390 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Skill_Harness_Structure.md` | 147 |
-| 391 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Skill_Harness_Structure.vi.md` | 141 |
+| 390 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Skill_Harness_Structure.md` | 149 |
+| 391 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Skill_Harness_Structure.vi.md` | 143 |
 | 392 | `docs/agent/03_SKILLS/Skill_Harness_Structure/gate.json` | 20 |
 | 393 | `docs/agent/03_SKILLS/Skill_Harness_Structure/references/conventions.md` | 151 |
 | 394 | `docs/agent/03_SKILLS/Skill_Harness_Structure/scripts/check_structure.py` | 248 |
