@@ -1,0 +1,15 @@
+{
+  "url": "http://127.0.0.1:4444/",
+  "pages": [
+    { "name": "home", "click": ".nav a[data-s=home]" },
+    { "name": "system", "click": ".nav a[data-s=system]" },
+    { "name": "recall", "click": ".nav a[data-s=recall]" },
+    { "name": "projects", "click": ".nav a[data-s=projects]" },
+    { "name": "gmem", "click": ".nav a[data-s=gmem]" },
+    { "name": "harness", "click": ".nav a[data-s=harness]" },
+    { "name": "sync", "click": ".nav a[data-s=sync]" },
+    { "name": "accounts", "click": ".nav a[data-s=accounts]" }
+  ],
+  "settle_ms": 1500,
+  "ignore": [".qh", ".donut-lbl"]
+}

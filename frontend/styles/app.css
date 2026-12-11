@@ -942,7 +942,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .hs-prob,.hs-ok{font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--border)}
 .hs-prob:last-child,.hs-ok:last-child{border-bottom:0}
 /* ── Accounts page (plan/42 §5.3): one card per agent, one row per account, one bar per usage window ── */
-.acc-body{display:flex;flex-direction:column;gap:14px;min-width:0}
+.acc-body{display:flex;flex-direction:column;gap:14px;min-width:0;container:acc/inline-size}
 .acc-note{font-size:11.5px}
 /* every column a fixed share, so the bars, figures and buttons of all rows line up whatever each row holds */
 .acc-row{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.2fr) 240px;gap:14px;align-items:center;padding:10px;border-bottom:1px solid var(--border);min-width:0}
@@ -959,8 +959,8 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .acc-bar i.warn{background:var(--warn)} .acc-bar i.bad{background:var(--danger)}
 .acc-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .acc-webs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:10px;font-size:11.5px}
-@media (max-width:768px){.acc-row{grid-template-columns:minmax(0,1fr)}.acc-acts{justify-content:flex-start}
-  .acc-win{grid-template-columns:minmax(52px,auto) minmax(0,1fr) 40px}.acc-win>.muted{grid-column:1/-1;margin-top:-3px}}
+@container acc (max-width:880px){.acc-row{grid-template-columns:minmax(0,1fr) auto}.acc-wins{grid-column:1/-1;grid-row:2}}
+@container acc (max-width:520px){.acc-row{grid-template-columns:minmax(0,1fr)}.acc-acts{justify-content:flex-start}.acc-win{grid-template-columns:minmax(52px,auto) minmax(0,1fr) 40px}.acc-win>.muted{grid-column:1/-1;margin-top:-3px}}
 .acc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .acc-add{display:flex;flex-direction:column;gap:10px;font-size:12.5px}
 .acc-opt{display:flex;align-items:center;gap:8px;cursor:pointer}
