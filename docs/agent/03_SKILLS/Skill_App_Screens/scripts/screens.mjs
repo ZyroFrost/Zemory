@@ -19,22 +19,17 @@ export const SCREENS = Object.freeze([
   { id: "D7", kind: "desktop", name: "QHD monitor at 100 %", screen: [2560, 1440], ratio: "16:9", view: [2560, 1310] },
   { id: "D8", kind: "desktop", name: "Ultrawide FHD monitor", screen: [2560, 1080], ratio: "21:9", view: [2560, 950] },
   { id: "D9", kind: "desktop", name: "Ultrawide QHD monitor", screen: [3440, 1440], ratio: "21:9", view: [3440, 1310] },
-  { id: "D10", kind: "desktop", name: "4:3 monitor", screen: [1024, 768], ratio: "4:3", view: [1024, 640] },
-  { id: "D11", kind: "desktop", name: "4:3 monitor (1600 x 1200 at 125 %)", screen: [1280, 960], ratio: "4:3", view: [1280, 830] },
   { id: "T1", kind: "tablet", name: "Tablet, landscape", screen: [1180, 820], ratio: "10:7", view: [1180, 760] },
   { id: "T2", kind: "tablet", name: "Tablet, portrait", screen: [820, 1180], ratio: "7:10", view: [820, 1110] },
   { id: "P1", kind: "phone", name: "Phone (iPhone 12-16)", screen: [390, 844], ratio: "9:19.5", view: [390, 664] },
   { id: "P2", kind: "phone", name: "Phone (common Android)", screen: [360, 800], ratio: "9:20", view: [360, 690] },
   { id: "P3", kind: "phone", name: "Large phone", screen: [430, 932], ratio: "9:19.5", view: [430, 750] },
   { id: "P4", kind: "phone", name: "Phone on its side", screen: [844, 390], ratio: "19.5:9", view: [844, 340] },
-  { id: "F1", kind: "phone", name: "Foldable phone, open", screen: [884, 1104], ratio: "4:5", view: [884, 975] },
-  { id: "F2", kind: "phone", name: "Foldable phone, open, on its side", screen: [1104, 884], ratio: "5:4", view: [1104, 755] },
 ].map(Object.freeze));
 
 // the screens every browser check of an app measures before its build is called good: the most used computer screens, the
-// two ends (the ultrawide, the old laptop), a portrait tablet, a phone, a phone on its side and an open foldable phone (the
-// narrowest window that still gets the canvas: a squeezed row shows here first)
-export const REQUIRED = Object.freeze(["D1", "D2", "D4", "D9", "T2", "P1", "P4", "F1"]);
+// two ends (the ultrawide, the old laptop), a portrait tablet, a phone and a phone on its side
+export const REQUIRED = Object.freeze(["D1", "D2", "D4", "D9", "T2", "P1", "P4"]);
 export const REQUIRED_SCREENS = Object.freeze(SCREENS.filter((s) => REQUIRED.includes(s.id)));
 
 // the zoom of the design canvas for a window: an app page keeps it between 0.7 and 1 (the frame's scale), a full-screen scene

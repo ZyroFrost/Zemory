@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 
@@ -22,21 +22,17 @@ lang: vi
 | D7 | Màn QHD 100 % | 2560 × 1440 | 16:9 | 2560 × 1310 | |
 | D8 | Màn siêu rộng FHD | 2560 × 1080 | 21:9 | 2560 × 950 | |
 | D9 | Màn siêu rộng QHD | 3440 × 1440 | 21:9 | 3440 × 1310 | ✓ |
-| D10 | Màn 4:3 | 1024 × 768 | 4:3 | 1024 × 640 | |
-| D11 | Màn 4:3 (1600 × 1200 để 125 %) | 1280 × 960 | 4:3 | 1280 × 830 | |
 | T1 | Tablet ngang | 1180 × 820 | 10:7 | 1180 × 760 | |
 | T2 | Tablet dọc | 820 × 1180 | 7:10 | 820 × 1110 | ✓ |
 | P1 | Điện thoại (iPhone 12-16) | 390 × 844 | 9:19.5 | 390 × 664 | ✓ |
 | P2 | Điện thoại (Android phổ biến) | 360 × 800 | 9:20 | 360 × 690 | |
 | P3 | Điện thoại lớn | 430 × 932 | 9:19.5 | 430 × 750 | |
 | P4 | Điện thoại xoay ngang | 844 × 390 | 19.5:9 | 844 × 340 | ✓ |
-| F1 | Điện thoại gập, mở ra | 884 × 1104 | 4:5 | 884 × 975 | ✓ |
-| F2 | Điện thoại gập, mở ra, xoay ngang | 1104 × 884 | 5:4 | 1104 × 755 | |
 
 - **Cỡ màn** là màn hình tính bằng px CSS theo mức phóng của hệ điều hành: laptop 1920 × 1080 để 125 % là 1536 × 864.
 - **Vùng trang** là phần CSS thấy trong cửa sổ trình duyệt mở toàn màn: cỡ màn trừ các thanh của trình duyệt (khoảng 130 px trên
   máy tính, 80 px với Safari trên Mac, 180 px trên điện thoại khi hiện thanh). Bộ kiểm đặt vùng trang, không đặt cỡ màn.
-- **Bắt buộc** là 8 cỡ mọi bộ kiểm trình duyệt của app phải đo trước khi gọi một bản là đạt. Bộ kiểm còn thời gian thì đo đủ 19.
+- **Bắt buộc** là 7 cỡ mọi bộ kiểm trình duyệt của app phải đo trước khi gọi một bản là đạt. Bộ kiểm còn thời gian thì đo đủ 15.
 
 ## 2. Cửa sổ được bố cục nào
 

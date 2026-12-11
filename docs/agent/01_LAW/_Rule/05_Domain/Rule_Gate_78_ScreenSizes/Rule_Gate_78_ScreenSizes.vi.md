@@ -1,14 +1,14 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
 
 ## Luật là gì
-Các app của một hệ dùng chung một danh sách cỡ màn (skill app-screens, `scripts/screens.mjs`): mọi cỡ từ màn 21:9 và màn 4:3 tới
-điện thoại gập và điện thoại xoay ngang, mỗi cỡ có kích thước, tỉ lệ và vùng trang mà trình duyệt chừa lại. Trang được bố cục cho mọi cỡ trong danh sách theo
+Các app của một hệ dùng chung một danh sách cỡ màn (skill app-screens, `scripts/screens.mjs`): 15 cỡ từ màn 21:9 tới điện thoại
+xoay ngang, mỗi cỡ có kích thước, tỉ lệ và vùng trang mà trình duyệt chừa lại. Trang được bố cục cho mọi cỡ trong danh sách theo
 một luật - khung 1920 × 1080 co theo cửa sổ, lớp điện thoại khi rộng từ 768 px trở xuống hoặc cao từ 500 px trở xuống, một cột cho trang một cảnh khi cửa sổ dọc hay
-nhỏ - và bộ kiểm trình duyệt đo các cỡ bắt buộc của danh sách. Bộ kiểm không bao giờ đo một danh sách cỡ của riêng nó: các danh
+nhỏ - và bộ kiểm trình duyệt đo 7 cỡ bắt buộc của danh sách. Bộ kiểm không bao giờ đo một danh sách cỡ của riêng nó: các danh
 sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính là chỗ vỡ.
 
 ## Khi nào áp
@@ -27,7 +27,7 @@ sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính l�
 - Tình huống: bộ kiểm trình duyệt của một app bán hàng chỉ vẽ trang ở 1440 × 900 và 390 × 844.
 - ✗ Sai: giữ hai cỡ đó; laptop 1366 × 768 của quản lý cửa hàng cắt mất thanh lọc, màn 21:9 kéo giãn các thẻ, không bộ kiểm nào
   thấy.
-- ✓ Đúng: bộ kiểm import `REQUIRED_SCREENS` và vẽ mọi trang trên các cỡ bắt buộc; thanh lọc bị cắt hiện đỏ ở D4 trước khi bản được gọi là đạt.
+- ✓ Đúng: bộ kiểm import `REQUIRED_SCREENS` và vẽ mọi trang trên 7 cỡ; thanh lọc bị cắt hiện đỏ ở D4 trước khi bản được gọi là đạt.
 
 ## Máy kiểm
 - Hook chặn một lần Write hay Edit trong repo app (có `frontend/config/shell.json`, hoặc `frontend/shell/` của khung) thêm vào
