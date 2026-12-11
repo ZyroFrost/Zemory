@@ -166,7 +166,7 @@
                seam RIÊNG neo từ mép phải (`data-seam-side="after"`) — luật panel resize đòi mọi
                vùng ≥2 panel kề nhau phải kéo được, và engine seam là data-driven nên thêm cột
                chỉ là khai báo, không chép logic. -->
-          <div class="grid grow rzgrid" style="grid-template-columns:var(--sess,300px) 8px 1fr 8px var(--sessf,240px)">
+          <div class="grid grow rzgrid sess3col" style="grid-template-columns:var(--sess,300px) 8px 1fr 8px var(--sessf,240px)">
             <div class="card"><div class="card-h"><div class="t"><span class="ci">🗂</span> <span data-i18n="rc.sess">Phiên</span></div></div>
               <div class="card-b" id="sessList"><div class="muted" data-i18n="st.loading">…</div></div>
             </div>
@@ -218,8 +218,8 @@
             <button class="btn sm" data-act="pruneproj" data-i18n-title="act.pruneTip" title="Gỡ khỏi danh sách những project mà folder không còn tồn tại">🧹 <span data-i18n="act.prune">Dọn dự án đã mất</span></button>
             <span id="scanProjMsg" class="muted" style="font-size:11px"></span>
             </div>
-            <div id="projDiscovered"></div>
-            <div class="muted" style="font-size:11.5px;margin-top:8px"><span data-i18n="proj.deepHint">Repo nằm ngoài các nguồn đã biết?</span> <a data-goto="gmem:sync" style="cursor:pointer" data-i18n="proj.deepLink">Quét sâu ở Global Memory →</a></div>
+            <div id="projDiscovered" style="flex:0 0 auto"></div>
+            <div class="muted" style="font-size:11.5px;margin-top:8px;flex:0 0 auto"><span data-i18n="proj.deepHint">Repo nằm ngoài các nguồn đã biết?</span> <a data-goto="gmem:sync" style="cursor:pointer" data-i18n="proj.deepLink">Quét sâu ở Global Memory →</a></div>
           </div>
         </div>
         <div id="projDetail" class="grow" style="display:none;flex-direction:column;gap:12px">
