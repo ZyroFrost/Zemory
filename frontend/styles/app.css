@@ -808,14 +808,14 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .drv-facts .p2p-fact-hint{color:var(--text-faint);opacity:.8;font-size:11px;min-width:0}
 .p2p-fact-act{display:flex;justify-content:flex-end}
 .p2p-fact.wide>.p2p-fact-hint{grid-column:2 / 5}
-.p2p-fact.wide>b{grid-column:1 / 4;text-align:left;font-family:ui-monospace,monospace;letter-spacing:.02em} @media (max-width:768px){.drv-facts>.p2p-fact{display:flex;flex-wrap:wrap;gap:4px 10px}.drv-facts>.p2p-fact>b,.drv-facts>.p2p-fact>.p2p-fact-hint{flex:1 1 100%;text-align:left}.drv-facts .p2p-fact-act{margin-left:auto}}
+.p2p-fact.wide>b{grid-column:1 / 4;text-align:left;font-family:ui-monospace,monospace;letter-spacing:.02em} @container facts (max-width:560px){.drv-facts>.p2p-fact{display:flex;flex-wrap:wrap;gap:4px 10px}.drv-facts>.p2p-fact>b,.drv-facts>.p2p-fact>.p2p-fact-hint{flex:1 1 100%;text-align:left}.drv-facts .p2p-fact-act{margin-left:auto}}
 .zspin-lbl{display:inline-flex;align-items:center;gap:5px}
 .zspin-lbl::before{content:'';width:8px;height:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:zspin .7s linear infinite;flex:none}
 .btn.busy::before{content:'';width:9px;height:9px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:zspin .7s linear infinite;flex:none}
 .scanmsg.hit{color:var(--primary);font-weight:600;background:var(--wash);border:1px solid var(--primary-dim);border-radius:7px;padding:5px 9px}
 .scanmsg.err{color:var(--danger);font-weight:600}
 /* Mốc kiểm chứng của Drive: nhãn trái, số phải; đỏ lên khi lần đẩy cũ hơn tin mới nhất. */
-.drv-facts{display:flex;flex-direction:column;gap:3px;margin:8px 0 10px;font-size:11.5px}
+.drv-facts{display:flex;flex-direction:column;gap:3px;margin:8px 0 10px;font-size:11.5px;container:facts/inline-size}
 .drv-facts>div{display:flex;justify-content:space-between;gap:10px}
 .drv-facts span{color:var(--text-faint)}
 .drv-facts b{font-variant-numeric:tabular-nums;font-weight:600}
