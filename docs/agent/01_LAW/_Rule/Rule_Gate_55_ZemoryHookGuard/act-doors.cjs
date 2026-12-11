@@ -2,6 +2,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
 
 // The text of a tool call that a door is matched against; "" for a call that carries none (Read, an MCP tool...). A file tool's
 // text starts with its path (forward slashes) on its own line, so a door can open on the file being changed (a .tmdl, a
@@ -28,8 +29,7 @@ function actHit(re, payload) {
   try { return new RegExp(re, "i").test(text); } catch { return false; }
 }
 
-// The law's own text, whole (the requester 06/12: a block prints the full law): its header file without front matter, up to its
-// Links or its Vietnamese half.
+// The law's header file (rel) and its text without front matter, up to its Links or its Vietnamese half.
 function lawText(root, dir) {
   try {
     const file = path.join(root, dir, path.basename(dir) + ".md");
@@ -44,9 +44,50 @@ function lawText(root, dir) {
   }
 }
 
-// Every block quotes the law it applies (the requester 06/12: a block shows the agent the law itself, in every hook): the rule
-// or article the message names ("HP 2" or "constitution article 19" is Cons_*_102 / _119), else the rule of its kind. "" when the
-// message already quotes one or none is found.
+// A block points at its law instead of printing it (the requester 11/12: the whole law in the terminal is too long to scroll):
+// the agent reads the file with Read, and the guard holds every other call of the session until it has (lawLatch). Once read,
+// the law is not asked for again in that session. The list lives per session id in the temp folder; no id = a pointer only.
+function lawStateFile(sid) { return /^[\w-]+$/.test(String(sid || "")) ? path.join(os.tmpdir(), "zemory-law-read", sid + ".json") : ""; }
+function lawState(sid) {
+  try { const st = JSON.parse(fs.readFileSync(lawStateFile(sid), "utf8")); return { pending: st.pending || [], read: st.read || [] }; }
+  catch { return { pending: [], read: [] }; }
+}
+function saveLawState(sid, st) {
+  const f = lawStateFile(sid);
+  if (!f) return;
+  try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(st)); } catch { /* fail-open */ }
+}
+const sameFile = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+function lawPointer(root, rel, kind, sid) {
+  const abs = path.resolve(root, rel);
+  const st = lawState(sid);
+  if (st.read.some((r) => sameFile(r, abs))) return "\n\nThe " + kind + ": " + rel + " (read already in this session).";
+  if (lawStateFile(sid) && !st.pending.some((r) => sameFile(r, abs))) { st.pending.push(abs); saveLawState(sid, st); }
+  return "\n\nThe " + kind + ": " + rel + " - read it whole with the Read tool before anything else; every other call waits until it is read.";
+}
+// The hold: a law pointed at and not read yet stops every call but the Read of that file (from its first line, to its end).
+function lawLatch(payload, root) {
+  const sid = String((payload && payload.session_id) || "");
+  const st = lawState(sid);
+  if (!st.pending.length) return null;
+  const ti = (payload && payload.tool_input) || {};
+  if (payload.tool_name === "Read" && ti.file_path) {
+    const i = st.pending.findIndex((r) => sameFile(r, path.resolve(root, String(ti.file_path))));
+    if (i >= 0) {
+      let whole = !ti.offset || Number(ti.offset) <= 1;
+      if (whole && ti.limit) { try { whole = Number(ti.limit) >= fs.readFileSync(st.pending[i], "utf8").split(/\r?\n/).length; } catch { whole = true; } }
+      if (whole) { st.read.push(st.pending[i]); st.pending.splice(i, 1); saveLawState(sid, st); return null; }
+    }
+  }
+  const live = st.pending.filter((r) => fs.existsSync(r));
+  if (live.length !== st.pending.length) { st.pending = live; saveLawState(sid, st); }
+  if (!live.length) return null;
+  return "HOLD (guard layer 1): a block pointed at its law and the law is not read yet. Read it whole with the Read tool (no offset, no limit), then retry this call:\n" +
+    live.map((r) => "  - " + path.relative(root, r).replace(/\\/g, "/")).join("\n");
+}
+
+// The law a block applies: the rule or article the message names ("HP 2" or "constitution article 19" is Cons_*_102 / _119),
+// else the rule of its kind. "" when the message already quotes or points at one, or none is found.
 const LAW_OF = [
   [/git push|git add|--no-verify|DISCARDING|LOCAL BACKUP/i, "Rule_Gate_50_Git"],
   [/delet|EMPTYING|OVERWRITING/i, "Rule_Gate_10_DestructiveOps"],
@@ -55,8 +96,8 @@ const LAW_OF = [
   [/is a translation/i, "Rule_Gate_27_HarnessLanguage"],
   [/harness docs|protected/i, "Rule_Gate_79_HarnessEdit"],
 ];
-function lawQuote(root, msg) {
-  if (/\n\nThe (rule|skill|article) \(/.test(msg)) return "";
+function lawQuote(root, msg, sid) {
+  if (/\n\nThe (rule|skill|article)( \(|: )/.test(msg) || /^HOLD \(guard/.test(msg)) return "";
   const named = /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+_[A-Za-z]+/.exec(msg);
   const art = /\b(?:HP|constitution article) (\d+)/i.exec(msg);
   const want = named ? named[0] : art ? new RegExp("^Cons_[A-Za-z]+_" + (100 + Number(art[1])) + "_") : (LAW_OF.find((x) => x[0].test(msg)) || [])[1];
@@ -70,18 +111,18 @@ function lawQuote(root, msg) {
     });
     const hit = dirs.find((d) => (typeof want === "string" ? path.basename(d) === want : want.test(path.basename(d))));
     const law = hit ? lawText(root, hit) : null;
-    if (law && law.text) return "\n\nThe " + (base.endsWith("_Cons") ? "article" : "rule") + " (" + law.rel + "):\n" + law.text;
+    if (law && law.text) return lawPointer(root, law.rel, base.endsWith("_Cons") ? "article" : "rule", sid);
   }
   return "";
 }
 
-// The block with its law whole: a quote a hook cut short (25 hooks cut at 30 lines, 06/12) is put back whole from the same file;
-// a block with no quote gets the law it names (lawQuote).
-function withWholeLaw(root, msg) {
+// The block with a pointer to its law: a quote a hook put in (the rule hooks quote 30 lines) is cut and replaced by the pointer to
+// the same file; a block with no quote gets the law it names (lawQuote).
+function withLawPointer(root, msg, sid) {
   const m = /\n\nThe (rule|skill|article) \(([^)\n]+\.md)\):\n[\s\S]*$/.exec(msg);
-  if (!m) return msg + lawQuote(root, msg);
+  if (!m) return msg + lawQuote(root, msg, sid);
   const law = lawText(root, path.dirname(m[2]));
-  return law && law.text ? msg.slice(0, m.index) + "\n\nThe " + m[1] + " (" + law.rel + "):\n" + law.text : msg;
+  return law && law.text ? msg.slice(0, m.index) + lawPointer(root, law.rel, m[1], sid) : msg;
 }
 
 // Once per session per door, remembered in <flags_dir>/.seen.json like the other one-time reminders.
@@ -107,14 +148,15 @@ function check(payload, root, policy) {
     if (!firstTime(payload, root, policy, "act:" + d.dir)) continue;
     const name = path.basename(d.dir);
     const law = lawText(root, d.dir);
+    const sid = String((payload && payload.session_id) || "");
     const skill = /^Skill_/.test(name);
     return "REMINDER (guard layer 1): " + name + " - this call is the kind of work " + (skill
       ? "this skill covers. Read the whole skill and follow it before going on (Rule_Gate_63_SkillTrigger)."
       : "this law covers. Check it against the law before going on; a decision that belongs to the person is asked first.") +
       "\nThis is a reminder, shown once per session: retry the same call to continue." +
-      (law && law.text ? "\n\nThe " + (skill ? "skill" : "rule") + " (" + law.rel + "):\n" + law.text : "");
+      (law && law.text ? lawPointer(root, law.rel, skill ? "skill" : "rule", sid) : "");
   }
   return null;
 }
 
-module.exports = { check, actHit, actText, lawQuote, withWholeLaw };
+module.exports = { check, actHit, actText, lawQuote, withLawPointer, lawLatch };
