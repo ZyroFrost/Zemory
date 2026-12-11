@@ -3,7 +3,7 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 47
+version: 48
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
@@ -377,7 +377,7 @@ to catch) and measures the layout:
 | U10 | F1b | a visible table header lacks a visible, labelled column-resize handle, from a tablet up (a phone hides the handles, v41); app QA also drags, reloads, and resets a column |
 
 - **Config** `ui_check.json` at the repo root: `url` (the dev server or a `file:///` mock-up) · `pages` (each `{name, hash}` or
-  `{name, click: "<selector>"}`) · `widths` (left out: the 7 required screens of skill app-screens, each at its page area; a list of widths is for a quick look
+  `{name, click: "<selector>"}`) · `widths` (left out: the required screens of skill app-screens, each at its page area; a list of widths is for a quick look
   only - a gate measures the required screens, `Rule_Gate_78_ScreenSizes`) · `settle_ms` (wait
   for animations) · `ignore` (selectors never judged: a decorative background, a closed overlay) · `codes` (`{"U4": {"min_fill": 0.5}}`,
   `{"U6": {"off": true}}` — turning a code off is an exemption: write its reason in the repo).

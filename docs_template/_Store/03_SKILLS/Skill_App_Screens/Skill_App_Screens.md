@@ -1,11 +1,11 @@
 ---
 id: Skill_App_Screens
 name: app-screens
-version: 3
+version: 4
 type: process
 checked: [Skill_App_Base, Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report]
 installs: [scripts/screens.mjs]
-description: The screens every app of a system is built for and checked on - one list of 15 screens (monitors, laptops, tablets, phones) with their size, ratio and the page area a browser leaves, the rule that picks the layout from the window (the 1920 x 1080 canvas zoomed to it, the phone layer, one column for a full-screen scene), and the 7 screens every browser check measures. Use when building or checking a page for screen sizes, a scale to the window, a phone or tablet layout, a full-screen page, or the page size of a browser check. Vietnamese triggers - "tỉ lệ màn hình", "cỡ màn hình", "kích thước màn hình", "tự scale", "co giãn theo màn", "màn dọc", "màn siêu rộng", "responsive".
+description: The screens every app of a system is built for and checked on - one list of 19 screens (monitors, laptops, tablets, phones, foldable phones) with their size, ratio and the page area a browser leaves, the rule that picks the layout from the window (the 1920 x 1080 canvas zoomed to it, the phone layer, one column for a full-screen scene), and the 8 screens every browser check measures. Use when building or checking a page for screen sizes, a scale to the window, a phone or tablet layout, a full-screen page, or the page size of a browser check. Vietnamese triggers - "tỉ lệ màn hình", "cỡ màn hình", "kích thước màn hình", "tự scale", "co giãn theo màn", "màn dọc", "màn siêu rộng", "responsive".
 ---
 
 # app-screens — one list of screens for every app
@@ -27,18 +27,22 @@ description: The screens every app of a system is built for and checked on - one
 | D7 | QHD monitor at 100 % | 2560 × 1440 | 16:9 | 2560 × 1310 | |
 | D8 | Ultrawide FHD monitor | 2560 × 1080 | 21:9 | 2560 × 950 | |
 | D9 | Ultrawide QHD monitor | 3440 × 1440 | 21:9 | 3440 × 1310 | ✓ |
+| D10 | 4:3 monitor | 1024 × 768 | 4:3 | 1024 × 640 | |
+| D11 | 4:3 monitor (1600 × 1200 at 125 %) | 1280 × 960 | 4:3 | 1280 × 830 | |
 | T1 | Tablet, landscape | 1180 × 820 | 10:7 | 1180 × 760 | |
 | T2 | Tablet, portrait | 820 × 1180 | 7:10 | 820 × 1110 | ✓ |
 | P1 | Phone (iPhone 12-16) | 390 × 844 | 9:19.5 | 390 × 664 | ✓ |
 | P2 | Phone (common Android) | 360 × 800 | 9:20 | 360 × 690 | |
 | P3 | Large phone | 430 × 932 | 9:19.5 | 430 × 750 | |
 | P4 | Phone on its side | 844 × 390 | 19.5:9 | 844 × 340 | ✓ |
+| F1 | Foldable phone, open | 884 × 1104 | 4:5 | 884 × 975 | ✓ |
+| F2 | Foldable phone, open, on its side | 1104 × 884 | 5:4 | 1104 × 755 | |
 
 - **Screen** is the screen in CSS px at the scaling the system sets: a 1920 × 1080 laptop at 125 % is 1536 × 864.
 - **Page area** is what CSS sees in a full-screen browser window: the screen less the browser's bars (about 130 px on a
   computer, 80 px in Safari on a Mac, 180 px on a phone with its bars shown). A check sets the page area, never the screen.
-- **Required** are the 7 screens every browser check of an app measures before a build is called good. A check with time to
-  spare measures all 15.
+- **Required** are the 8 screens every browser check of an app measures before a build is called good. A check with time to
+  spare measures all 19.
 
 ## 2. The layout a window gets
 
