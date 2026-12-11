@@ -292,7 +292,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
    tiêu đề, con số phụ, chip, công tắc — mà `space-between` không sinh khoảng cách giữa các phần
    tử bị dồn về cùng một phía. Đo 2026-09-17: 26 thanh đầu thẻ đều thiếu, biểu hiện là chip dính
    sát chữ ở thẻ Nhật ký. Vá một chỗ thì chỗ kế tiếp lại dính. */
-.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex:0 0 auto}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex:0 0 auto;flex-wrap:wrap;row-gap:6px}
 .card-h .t{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600}
 /* `.card-h` là flex KHÔNG gap, và cái công tắc cuối hàng mang `margin-left:auto` — nên mọi thứ
    đứng trước nó bị dồn dính vào nhau: user đọc ra "Đồng bộ Drive6 bundle" (2026-09-16).
@@ -688,7 +688,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .seam[data-seam-dir="row"]::after{top:50%;bottom:auto;left:0;right:0;width:auto;height:2px;transform:translateY(-50%)}
 /* Khung hẹp: bớt cột thay vì đẩy ngang (§F12). Thẻ máy cũng phải hạ sàn, nếu không lưới con
    tràn ra khỏi cột nửa màn. */
-@media (max-width:900px){.p2p2col{grid-template-columns:1fr !important}.p2p2col>.seam{display:none}}
+@media (max-width:900px){.p2p2col{grid-template-columns:1fr !important}.p2p2col>.seam{display:none}} @media (max-width:1100px){.sess3col{grid-template-columns:var(--sess,260px) 8px minmax(0,1fr) !important;grid-template-rows:minmax(0,1fr) minmax(0,.55fr) !important}.sess3col>.seam[data-seam=sessf]{display:none}.sess3col>.card:last-child{grid-column:1/-1}}
 .drv2col>.card{min-width:0}
 /* PHÂN MỤC PHẢI CÓ VẠCH + KHOẢNG CÁCH. `.section-t` trần chỉ là một dòng chữ nhỏ; nhiều mục xếp
    liền nhau đọc thành một khối chữ (user báo nhiều lần). Khuôn đã có sẵn ở `.set-row` — mỗi hàng
