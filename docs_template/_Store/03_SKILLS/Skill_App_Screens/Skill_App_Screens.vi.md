@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 
@@ -22,39 +22,34 @@ lang: vi
 | D7 | Màn QHD 100 % | 2560 × 1440 | 16:9 | 2560 × 1310 | |
 | D8 | Màn siêu rộng FHD | 2560 × 1080 | 21:9 | 2560 × 950 | |
 | D9 | Màn siêu rộng QHD | 3440 × 1440 | 21:9 | 3440 × 1310 | ✓ |
+| D10 | Màn 4:3 | 1024 × 768 | 4:3 | 1024 × 640 | |
+| D11 | Màn 4:3 (1600 × 1200 để 125 %) | 1280 × 960 | 4:3 | 1280 × 830 | |
 | T1 | Tablet ngang | 1180 × 820 | 10:7 | 1180 × 760 | |
 | T2 | Tablet dọc | 820 × 1180 | 7:10 | 820 × 1110 | ✓ |
 | P1 | Điện thoại (iPhone 12-16) | 390 × 844 | 9:19.5 | 390 × 664 | ✓ |
 | P2 | Điện thoại (Android phổ biến) | 360 × 800 | 9:20 | 360 × 690 | |
 | P3 | Điện thoại lớn | 430 × 932 | 9:19.5 | 430 × 750 | |
 | P4 | Điện thoại xoay ngang | 844 × 390 | 19.5:9 | 844 × 340 | ✓ |
+| F1 | Điện thoại gập, mở ra | 884 × 1104 | 4:5 | 884 × 975 | |
+| F2 | Điện thoại gập, mở ra, xoay ngang | 1104 × 884 | 5:4 | 1104 × 755 | |
 
 - **Cỡ màn** là màn hình tính bằng px CSS theo mức phóng của hệ điều hành: laptop 1920 × 1080 để 125 % là 1536 × 864.
 - **Vùng trang** là phần CSS thấy trong cửa sổ trình duyệt mở toàn màn: cỡ màn trừ các thanh của trình duyệt (khoảng 130 px trên
   máy tính, 80 px với Safari trên Mac, 180 px trên điện thoại khi hiện thanh). Bộ kiểm đặt vùng trang, không đặt cỡ màn.
-- **Bắt buộc** là 7 cỡ mọi bộ kiểm trình duyệt của app phải đo trước khi gọi một bản là đạt. Bộ kiểm còn thời gian thì đo đủ 15.
+- **Bắt buộc** là 7 cỡ mọi bộ kiểm trình duyệt của app phải đo trước khi gọi một bản là đạt. Bộ kiểm còn thời gian thì đo đủ 19. App được dùng trên một cỡ tuỳ
+  chọn (màn 4:3, điện thoại gập mở ra) thêm cỡ đó vào bộ kiểm của mình theo mã; 7 cỡ bắt buộc vẫn là sàn.
 
 ## 2. Cửa sổ được bố cục nào
 
-**Trang app trong khung** (`layoutOf(w, h)`):
-- Rộng 768 px trở xuống, hoặc cao 500 px trở xuống ⇒ lớp điện thoại: không co giãn, cỡ chạm, hộp thoại toàn màn (skill app-base,
-  phần điện thoại); một cột, trang cuộn. Điện thoại xoay ngang (P4, 844 × 340) là điện thoại: trên khung 1920 × 1080 chữ của nó
-  dưới 12 px, và danh sách không thể vừa một màn mà vẫn hiện mười dòng (v2, người dùng 30/11, CRM · Infrastructure · Dashboard ở P4).
-- Rộng hơn ⇒ trang vẽ trên khung 1920 × 1080 rồi co theo cửa sổ: zoom = min(w / 1920, h / 1080), giữ trong 0,7 tới 1. Khung
-  chiếm phần còn lại của cửa sổ (w / zoom × h / zoom): cửa sổ rộng hay cao thì có thêm chỗ, trang không bị kéo giãn.
-
-**Trang một cảnh toàn màn** - trang đăng nhập, màn chờ của launcher, bảng treo tường (`layoutOf(w, h, 'scene')`):
-- Từ 900 × 560 trở lên và ngang gấp 1,2 lần dọc trở lên ⇒ khung 1920 × 1080, zoom = min(w / 1920, h / 1080) không chặn. Chữ to
-  lên trên màn nhỏ để còn đọc được: `--up` = `textUpOf(w, h)` = kẹp(1, 1 / zoom, 1,5), các hộp chứa chữ to theo.
-- Còn lại ⇒ một cột cuộn dọc: màn dọc, cửa sổ hẹp, điện thoại xoay ngang.
+Bố cục không thuộc danh sách: nó thuộc kiểu giao diện, vì hai kiểu sắp trang khác nhau.
+- Khung Sneat (Sneat, SneatGlass): khung 1920 × 1080 co theo cửa sổ, lớp điện thoại, một cột cho trang một cảnh - skill
+  app-sneat §7. `layoutOf` · `zoomOf` · `textUpOf` trong `scripts/screens.mjs` tính luật đó cho các bộ kiểm import chúng.
+- Kiểu khác tự viết luật của nó ở nơi giữ giao diện của nó, và giữ §3 trên mọi cỡ của danh sách.
 
 ## 3. Trang phải giữ được gì trên mọi cỡ
 
 - Không bị cắt, không phần nào đè phần nào, trang không cuộn ngang (bảng rộng thì cuộn trong khung của nó).
 - Chữ hiện ra màn không dưới 12 px (đã tính zoom); nút không thấp hơn 32 px trên máy tính, 44 px trên điện thoại.
-- Màn 21:9 giữ nội dung đúng cỡ khung ở giữa, hai bên là hình nền; màn cao thì các hàng có thêm chỗ.
-- Cỡ viết bằng px của khung (zoom lo phần còn lại); hộp theo cỡ cửa sổ đọc `--app-w` / `--app-h` của khung, không dùng `vw` /
-  `vh` trần (skill app-shell-use).
 
 ## 4. Bộ kiểm trình duyệt
 
@@ -67,6 +62,7 @@ for (const s of REQUIRED_SCREENS) {
 ```
 
 - Không bao giờ tự đặt một danh sách cỡ riêng, không dùng `--widths`: thiếu cỡ nào thì thêm vào danh sách.
+- Cỡ tuỳ chọn app được dùng: `SCREENS.filter(s => ['F1', 'D10'].includes(s.id))` cạnh `REQUIRED_SCREENS`.
 - `node scripts/screens.mjs --list` in bảng kèm bố cục mỗi cỡ nhận; `--required` in 7 vùng trang; `--json` in tất cả.
 - `scripts/ui_check.mjs` (skill app-base) đo các cỡ bắt buộc trừ khi cấu hình của nó tự ghi widths.
 
