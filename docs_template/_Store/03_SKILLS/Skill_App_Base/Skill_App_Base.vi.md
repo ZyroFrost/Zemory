@@ -1,5 +1,5 @@
 ---
-version: 49
+version: 50
 lang: vi
 ---
 
@@ -353,14 +353,14 @@ ngang thanh cuộn là lỗi phải bắt) và đo bố cục:
 | U3 | F0c | control trên cùng một hàng lệch chiều cao quá 0,6 px |
 | U4 | F0 | khoảng trống chết: một bảng chiếm chưa tới `min_fill` (mặc định 60 %) bề ngang khung chứa nó |
 | U5 | F5 · F13 | chữ đè chữ, hoặc chữ đè lên biểu đồ (≥ 60×30) trong dòng chảy trang — đo trên phần còn hiện trên màn hình (dòng bị cắt khuất dưới mép một thẻ cuộn không xét); nhãn cố ý đặt lên biểu đồ (absolute) không xét |
-| U6 | — | khung biểu đồ (`chart` · `bars` · `spark` · `donut` · `ring` · `graph`) không vẽ gì; nhãn đặt đè lên biểu đồ (absolute, cạnh một svg hay canvas) không phải khung |
+| U6 | — | khung biểu đồ (`chart` · `bars` · `spark` · `donut` · `ring` · `graph`) không vẽ gì |
 | U7 | F14 | vùng cuộn thiếu `scrollbar-gutter: stable` |
 | U8 | F4 ② | control hoặc link không có nhãn đọc được |
-| U9 | F4 ③ | chữ Việt bị mã hoá vỡ thành `?` (`Th?ng k?`, một dấu `?` đứng một mình thay cho `—`; dấu `?` một mình trên nút hay phần tử có tiêu đề là ký hiệu trợ giúp) |
+| U9 | F4 ③ | chữ Việt bị mã hoá vỡ thành `?` (`Th?ng k?`, một dấu `?` đứng một mình thay cho `—`) |
 | U10 | F1b | tiêu đề cột bảng đang hiển thị thiếu tay nắm kéo có nhãn, từ khổ máy tính bảng trở lên (điện thoại ẩn tay nắm, v41); QA của app còn kéo, tải lại và đặt lại một cột |
 
 - **Cấu hình** `ui_check.json` ở gốc repo: `url` (máy chủ dev hoặc một bản mẫu `file:///`) · `pages` (mỗi trang `{name, hash}` hoặc
-  `{name, click: "<selector>"}`) · `widths` (bỏ trống: các cỡ bắt buộc của skill app-screens, mỗi cỡ ở vùng trang của nó; danh sách widths chỉ để xem nhanh - cổng
+  `{name, click: "<selector>"}`) · `widths` (bỏ trống: 7 cỡ bắt buộc của skill app-screens, mỗi cỡ ở vùng trang của nó; danh sách widths chỉ để xem nhanh - cổng
   kiểm đo các cỡ bắt buộc, `Rule_Gate_78_ScreenSizes`) · `settle_ms` (chờ
   animation) · `ignore` (selector không bao giờ xét: nền trang trí, lớp phủ đang đóng) · `codes` (`{"U4": {"min_fill": 0.5}}`,
   `{"U6": {"off": true}}` — tắt một mã là một miễn trừ: ghi lý do trong repo).

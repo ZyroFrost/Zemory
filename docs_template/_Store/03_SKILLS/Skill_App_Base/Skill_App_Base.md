@@ -3,7 +3,7 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 49
+version: 50
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
@@ -370,14 +370,14 @@ to catch) and measures the layout:
 | U3 | F0c | controls on one row differ in height by more than 0.6 px |
 | U4 | F0 | dead space: a table fills less than `min_fill` (default 60 %) of its frame's width |
 | U5 | F5 · F13 | text overlaps text, or text overlaps a chart (≥ 60×30), in the page flow — measured on the part left on screen (rows clipped below the edge of a scrolling card are not judged); a label placed on a chart on purpose (absolute) is not judged |
-| U6 | — | a chart frame (`chart` · `bars` · `spark` · `donut` · `ring` · `graph`) has nothing drawn in it; a label laid over a chart (absolute, beside an svg or canvas) is not a frame |
+| U6 | — | a chart frame (`chart` · `bars` · `spark` · `donut` · `ring` · `graph`) has nothing drawn in it |
 | U7 | F14 | a scroll area without `scrollbar-gutter: stable` |
 | U8 | F4 ② | a control or link without a readable label |
-| U9 | F4 ③ | Vietnamese broken into `?` by an encoding (`Th?ng k?`, a `?` shown alone instead of `—`; a lone `?` on a control or a titled element is a help sign) |
+| U9 | F4 ③ | Vietnamese broken into `?` by an encoding (`Th?ng k?`, a `?` shown alone instead of `—`) |
 | U10 | F1b | a visible table header lacks a visible, labelled column-resize handle, from a tablet up (a phone hides the handles, v41); app QA also drags, reloads, and resets a column |
 
 - **Config** `ui_check.json` at the repo root: `url` (the dev server or a `file:///` mock-up) · `pages` (each `{name, hash}` or
-  `{name, click: "<selector>"}`) · `widths` (left out: the required screens of skill app-screens, each at its page area; a list of widths is for a quick look
+  `{name, click: "<selector>"}`) · `widths` (left out: the 7 required screens of skill app-screens, each at its page area; a list of widths is for a quick look
   only - a gate measures the required screens, `Rule_Gate_78_ScreenSizes`) · `settle_ms` (wait
   for animations) · `ignore` (selectors never judged: a decorative background, a closed overlay) · `codes` (`{"U4": {"min_fill": 0.5}}`,
   `{"U6": {"off": true}}` — turning a code off is an exemption: write its reason in the repo).
