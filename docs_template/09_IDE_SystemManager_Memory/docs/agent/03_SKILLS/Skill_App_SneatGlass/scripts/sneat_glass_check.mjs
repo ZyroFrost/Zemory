@@ -1370,6 +1370,42 @@ export const RULES = [
       return true;
     })()`,
   },
+  // (v126, the user 11/12 through the system-manager repo: "vẫn lỗi menu title phụ sao ko sửa màu? cổng kiểm dò hụt à?") frame 1.63.2
+  // filled the menu of the brand tone with red and left the area's name under the logo dark on it, and nothing measured the words
+  // of the frame against what they sit on: every word the menu and the top panel show is read against the first solid fill under
+  // it (a gradient counts by its first colour), its own colour laid over that fill by its alpha
+  {
+    id: 'frame-ink-contrast',
+    rule: 'every word a filled menu or top panel shows (a tone that paints them a solid colour or a gradient) reads against what it sits on - at least 3:1 between its colour (laid over the fill by its alpha) and the first solid fill or gradient under it, the chosen menu row against its pill',
+    check: `(() => {
+      const parse = s => { const m = String(s).match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return p.length >= 3 && p.slice(0, 3).every(Number.isFinite) ? [p[0], p[1], p[2], p.length > 3 && Number.isFinite(p[3]) ? p[3] : 1] : null; };
+      const lum = c => c.slice(0, 3).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const contrast = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+      const over = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1);
+      const fillOf = e => { const c = getComputedStyle(e); const solid = parse(c.backgroundColor); if (solid && solid[3] >= .99) return solid;
+        if (/gradient/.test(c.backgroundImage)) { const g = parse(c.backgroundImage); if (g && g[3] >= .99) return g; } return null; };
+      const bad = [];
+      for (const root of [document.getElementById('layout-menu'), document.getElementById('layout-navbar')]) {
+        // only a menu or panel the tone fills (a solid colour or a gradient): the glass ones are judged by the tone's own rules
+        if (!root || !root.getClientRects().length || !fillOf(root)) continue;
+        const pill = root.querySelector('.menu-inner > .g-pill');
+        for (const e of root.querySelectorAll('*')) {
+          if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+          const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) continue;
+          const c = getComputedStyle(e); if (c.visibility !== 'visible') continue;
+          let faded = false; for (let a = e; a && a !== root.parentElement; a = a.parentElement) if (parseFloat(getComputedStyle(a).opacity) < .1) { faded = true; break; }
+          if (faded) continue;
+          // the chosen menu row sits on the moving pill, a sibling of the rows, not an ancestor
+          let bg = pill && e.closest('.menu-item.active') ? fillOf(pill) : null;
+          for (let a = e; a && !bg; a = a.parentElement) bg = fillOf(a);
+          const fg = parse(c.color); if (!bg || !fg) continue;
+          const k = contrast(over(fg, bg), bg);
+          if (k < 3) bad.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/\\s+/)[0]) + ' "' + e.textContent.trim().slice(0, 20) + '" ' + k.toFixed(2) + ':1 (rgb(' + fg.slice(0, 3).join(',') + ') at ' + fg[3] + ' on rgb(' + bg.slice(0, 3).join(',') + '))');
+        }
+      }
+      return bad.length ? 'words of the frame that do not read on their fill: ' + bad.slice(0, 6).join('; ') : true;
+    })()`,
+  },
   {
     id: 'menu-fits',
     rule: 'every name in the menu stays inside the menu: a group label, a section header or a page name never runs past the menu edge over the page - a long name ends in "..." (and shows whole on hover), and a name is the name alone, no description joined to it',
