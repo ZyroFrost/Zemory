@@ -39,7 +39,7 @@ import { messageKey, receiveVectorsFrom, shipVectorsInto } from "./vecship.js";
 import { markVectorsShipped, unshippedVectorIds } from "./vectors.js";
 import { type ScopeLane, isExcluded, laneSqlClause } from "./scope.js";
 import { type SyncLevel, getScopeExclude, getSyncAttachments, getSyncLevel } from "../config/settings.js";
-import { Q } from "./store/queries.js"; import { lostOwnSince, recordOwnBlock } from "./drive-lost.js"; // plan/08 §8c ⑤
+import { Q } from "./store/queries.js"; import { lostOwnSince, recordOwnBlock } from "./drive-lost.js"; import { quarantineTail } from "./channel-tail.js"; // plan/08 §8c ⑤
 import { applyReplaces, followReplacedText, receiveReplaces, shipReplaces } from "./replace.js";
 import { mergeTitles, shipTitles } from "./retitle.js";
 import { markTrainingShipped, mergeTrainingFiles, restoreTrainingFiles, shipTrainingFiles, storeTrainingFiles, trainingRoot } from "./training-files.js";
@@ -1286,7 +1286,7 @@ function listChunksRetry(path: string, what: string): ChunkRef[] {
 }
 
 export function appendChunkVerified(containerPath: string, bundlePath: string, expected: number): number {
-  const sizeBefore = existsSync(containerPath) ? statSync(containerPath).size : 0;
+  const sizeBefore = existsSync(containerPath) ? quarantineTail(containerPath, listChunksRetry(containerPath, "before appending")) : 0; // unreadable tail moved aside first
   let written = 0;
   let lastErr: unknown = null;
   for (let attempt = 1; attempt <= APPEND_ATTEMPTS; attempt++) {

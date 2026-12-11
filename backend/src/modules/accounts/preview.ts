@@ -8,6 +8,7 @@ import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, s
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { listConnections } from "../../memory/connections.js";
+import { liveClaudeUsage } from "./live.js";
 
 export interface PreviewWindow { name: string; pct: number; resetsAt: string | null }
 export interface PreviewAccount {
@@ -16,8 +17,12 @@ export interface PreviewAccount {
   org?: string;
   active: boolean;
   windows: PreviewWindow[];
+  /** the service's own account id, when it is known (Claude: the uuid claude-swap keeps) */
+  uuid?: string;
+  /** zemory keeps this account's login in its vault (added on the Accounts page) */
+  saved?: boolean;
   /** where the numbers came from, and when they were read there */
-  source: "cache" | "transcript" | "none";
+  source: "api" | "cache" | "transcript" | "none";
   readAt: string | null;
 }
 export interface PreviewWeb { platform: string; slot: string; connected: boolean }
@@ -42,7 +47,7 @@ function claudeAccounts(home: string): PreviewAccount[] {
     const win = (name: string, w: Loose): PreviewWindow[] => (w && typeof w.pct === "number" ? [{ name, pct: w.pct, resetsAt: w.resets_at ?? null }] : []);
     const windows = [...win("5h", g.five_hour), ...win("7d", g.seven_day),
       ...((Array.isArray(g.scoped) ? g.scoped : []) as Loose[]).flatMap((s) => win(`7d · ${s.name}`, s))];
-    return { id: String(n), label: String(a.email ?? `#${n}`), org: a.organizationName, active: seq.activeAccountNumber === n,
+    return { id: String(n), label: String(a.email ?? `#${n}`), org: a.organizationName, uuid: a.uuid, active: seq.activeAccountNumber === n,
       windows, source: windows.length ? "cache" : "none", readAt: isoOfSeconds(u.fetchedAt) };
   });
 }
@@ -102,6 +107,20 @@ function webSlots(platform: string): PreviewWeb[] {
     }
     return [...by.values()];
   } catch { return []; }
+}
+
+/** plan/42 phase 1: the same page with the live usage of the Claude Code account signed in now (its uuid decides which row). */
+export async function accountsPreviewLive(home = homedir()): Promise<{ groups: PreviewGroup[]; preview: true }> {
+  const r = accountsPreview(home);
+  const live = await liveClaudeUsage(home);
+  const claude = r.groups.find((g) => g.agent === "claude-code");
+  if (live && claude) {
+    for (const a of claude.accounts) {
+      a.active = a.uuid === live.accountUuid;
+      if (a.active && live.windows.length) Object.assign(a, { windows: live.windows, source: "api", readAt: live.readAt });
+    }
+  }
+  return r;
 }
 
 export function accountsPreview(home = homedir()): { groups: PreviewGroup[]; preview: true } {

@@ -2752,7 +2752,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     }
     if (p === "/phone/list") return json(res, { host: hostname(), phones: (await import("./memory/phone.js")).listPhones().map((x) => ({ name: x.name, createdAt: x.createdAt })) });
     // plan/42 prototype: the Accounts page from what sits on this machine only (no network call, no write to an agent's files)
-    if (p === "/accounts-preview") return json(res, (await import("./modules/accounts/preview.js")).accountsPreview());
+    if (p.startsWith("/accounts")) { const r = await (await import("./modules/accounts/routes.js")).accountsRoute(req, p); if (r !== null) return json(res, r); }
     if (req.method === "POST" && p === "/phone/pair") {
       const { pairPhone, pairingCode } = await import("./memory/phone.js");
       const { channelIdentity } = await import("./memory/channel/index.js");

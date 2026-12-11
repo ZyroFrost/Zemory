@@ -13,7 +13,7 @@ function accRow(a){
   var src=a.source==='none'?t('acc.srcNone'):t('acc.src_'+a.source)+(a.readAt?' · '+relTime(a.readAt).big:'');
   var act=function(k){return '<button class="btn sm" disabled title="'+stdEsc(t('acc.previewBtn'))+'">'+stdEsc(t('acc.act_'+k))+'</button>';};
   return '<div class="acc-row'+(a.active?' on':'')+'"><div class="acc-id"><b>'+stdEsc(a.label)+'</b>'
-    +(a.active?'<span class="pill ok">'+stdEsc(t('acc.active'))+'</span>':'')
+    +(a.active?'<span class="pill ok">'+stdEsc(t('acc.active'))+'</span>':'')+(a.saved?' <span class="pill">'+stdEsc(t('acc.saved'))+'</span>':'')
     +(a.org?'<div class="muted">'+stdEsc(a.org)+'</div>':'')+'<div class="muted">'+stdEsc(src)+'</div></div>'
     +'<div class="acc-wins">'+(a.windows.length?a.windows.map(accBar).join(''):'<span class="muted">'+stdEsc(t('acc.noUsage'))+'</span>')+'</div>'
     +'<div class="acc-acts">'+(a.active?'':act('use'))+act('run')+act('off')+'</div></div>';}
@@ -34,7 +34,8 @@ function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   zset('railAccN','Claude · '+top.name+' '+top.pct+'%');zset('railAccSub',a.label);}
 function loadAccounts(){return zGet('/accounts-preview').then(function(r){var groups=(r&&r.groups)||[];accChip(groups);
   var box=zid('accBody');if(!box)return;
-  box.innerHTML='<div class="acc-note muted">'+stdEsc(t('acc.previewNote'))+'</div>'+groups.map(accGroup).join('')+accAuto();
+  box.innerHTML='<div class="acc-head"><span class="acc-note muted">'+stdEsc(t('acc.previewNote'))+'</span><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
+    +groups.map(accGroup).join('')+accAuto();
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.nav a[data-s="accounts"],#railAcc');if(a)loadAccounts();});
 // the chip is filled at start and every five minutes (the cache it reads moves about that often)
