@@ -1,5 +1,5 @@
 {
   "floor": "1.50.3",
-  "latest": "1.63.1",
+  "latest": "1.63.2",
   "why": "1.50.1-1.50.3: a list opened from the filter popover was hidden under it (since 1.45.0) or ran out of the window - every filter of a page could not be set; raised with the requester's yes"
 }
