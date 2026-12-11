@@ -22,7 +22,7 @@ import { harnessPathsAt, readMarker } from "../../core/config.js";
 import { constitutionArticles } from "../../docs/validate.js";
 import { isFolderHarness, isRetired, leafOf, listParts, listStructures, mainOf, mainPath, structureSlots, withStoreReadCache, type Part } from "../../docs/store.js";
 import { implementsOf, linksOf } from "../../docs/law-links.js";
-import { hooksOf } from "../../docs/rule-core.js";
+import { hooksOf } from "../../docs/rule-core.js"; import { storeStateReader } from "../../docs/law-sync.js";
 import { LEDGER, SHELF } from "../../docs/harness-names.js";
 import { findRegionRepo as findRegionRepoOnDisk, regionBase, regionRepos, repoRole } from "../../docs/region-links.js";
 import { slotDictFor } from "./graph.js";
@@ -44,10 +44,10 @@ export interface StdNode {
   id: string;
   label: string;
   type: StdNodeType;
-  /** thư mục ảo, để layout "theo folder" xếp nhóm được */
-  dir: string;
-  /** vị trí khai báo, cho người truy ngược về nguồn */
-  src?: string;
+  dir: string; // a virtual folder, so the "by folder" layout can group nodes
+  src?: string; // where the node is declared, for a person to trace it back to its source
+  /** a part assembled from HS: its copy against the store, read by law-sync's own measure (plan/13 §0c) */
+  state?: "current" | "behind" | "edited";
 }
 
 export interface StdEdge {
@@ -420,10 +420,10 @@ function addFolderParts(
   const setId = typeof kit === "string" && kit ? `set:${kit}` : null;
   if (setId) add({ id: setId, label: String(kit), type: "set", dir: ".", src: "docs/.harness.json" });
 
-  const byLeaf = new Map<string, string>();
+  const byLeaf = new Map<string, string>(), stateOf = storeStateReader();
   const placed: Array<{ p: Part; id: string }> = [];
   const put = (p: Part, id: string, label: string, type: StdNodeType): void => {
-    add({ id, label, type, dir: rel(dirname(p.dir)), src: rel(mainPath(p.dir, mainOf(p))) });
+    add({ id, label, type, dir: rel(dirname(p.dir)), src: rel(mainPath(p.dir, mainOf(p))), state: stateOf(p) });
     byLeaf.set(leafOf(p.folder), id);
     placed.push({ p, id });
     if (setId && p.from) edge(setId, id, "assembled");

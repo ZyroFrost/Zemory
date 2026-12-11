@@ -63,5 +63,5 @@
     if(/^slot:/.test(id)){gSetLevel('slot',id.slice(5));return;}
     if(!G_STD_ID.test(id)){if(gLevel==='file'&&id===gLevelFile)return;if(gLevel==='repo')gLevelSlot=nd.slot||'';gSetLevel('file',gLevelSlot,id);return;}
     if(nd.src)gRevealTreeFile(nd.src);}
-  function gLoadWorkspace(root){gWs=null;zGet('/workspace-graph?root='+encodeURIComponent(root)).then(function(d){gWs=d&&d.nodes?d:null;gRenderCrumb();}).catch(function(){gWs=null;});}
+  function gLoadWorkspace(root){gWs=null;gLoadGates();zGet('/workspace-graph?root='+encodeURIComponent(root)).then(function(d){gWs=d&&d.nodes?d:null;gRenderCrumb();}).catch(function(){gWs=null;});}
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('#gCrumb [data-glevel]');if(a)gSetLevel(a.dataset.glevel,a.dataset.slot);});

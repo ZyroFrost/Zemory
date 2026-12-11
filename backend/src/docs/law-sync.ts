@@ -28,6 +28,27 @@ export interface PartImpact {
   repos: Array<{ name: string; root: string; state: CopyState; folder?: string }>;
 }
 
+/** The state of a repo's copy against the store, for the graph (plan/13 §0c): `edited` · `current` · `behind`, undefined for a
+ *  part of the repo's own (no `from:`) or one the store does not hold. The store is indexed once per reader, by leaf folder name. */
+export function storeStateReader(storeDir = STORE_DIR): (p: Part) => Exclude<CopyState, "absent"> | undefined {
+  let index: Map<string, Part> | null = null;
+  const hashes = new Map<string, Set<string>>();
+  return (p) => {
+    const s = copyState(p);
+    if (!s.from) return undefined;
+    if (s.edited) return "edited";
+    const leaf = leafOf(s.from.folder);
+    if (!hashes.has(leaf)) {
+      index ??= new Map(existsSync(storeDir) ? SHELVES.flatMap((sh) => listParts(storeDir, sh).map((q) => [leafOf(q.folder), q] as [string, Part])) : []);
+      const sp = index.get(leaf);
+      // a Basic repo's copy is stamped with the hash of the part without its Node hooks (plan/28 §0m), as in partImpact
+      hashes.set(leaf, sp ? new Set([partHash(sp.dir, sp.shelf, mainOf(sp)), partHash(sp.dir, sp.shelf, mainOf(sp), BASIC_DROP)]) : new Set());
+    }
+    const h = hashes.get(leaf)!;
+    return h.size ? (h.has(s.from.hash) ? "current" : "behind") : undefined;
+  };
+}
+
 /** A store part by folder (`Skill_PBI_Mix` · `Rule_Gate_83_HarnessFromStore`), id (`Rule_83`), or a law number (`83` · `02-83`). */
 export function findStorePart(ref: string, storeDir = STORE_DIR): Part | null {
   const n = /^(?:02-|Rule_)?0*(\d+)$/i.exec(ref.trim())?.[1];

@@ -48,11 +48,11 @@
     var svg='<svg viewBox="0 0 '+L.W+' '+L.H+'" preserveAspectRatio="xMidYMid meet">';
     edges.forEach(function(e){if(gEdgeHidden(e,hid))return;var a=L.pos[e.from],b=L.pos[e.to];if(!a||!b)return;
       svg+='<line class="gedge'+((e.rel==='inferred')?' inferred':'')+'" data-from="'+stdEsc(e.from)+'" data-to="'+stdEsc(e.to)+'" data-kind="'+stdEsc(e.kind||'imports')+'" x1="'+a.x.toFixed(1)+'" y1="'+a.y.toFixed(1)+'" x2="'+b.x.toFixed(1)+'" y2="'+b.y.toFixed(1)+'"/>';});
-    nodes.forEach(function(nd){if(hid[nd.id])return;var p=L.pos[nd.id];if(!p)return;var deg=vdeg[nd.id]||0,r=3+Math.sqrt(deg/maxDeg)*9,isO=orph[nd.id],cls='gnode'+(nd.deadPaths?' dead':'')+(isO?' orphan':'')+(orphanOnly&&!isO?' dim':'');
-      svg+='<g class="'+cls+'" data-id="'+stdEsc(nd.id)+'" data-dir="'+stdEsc(nd.dir||'')+'"><circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+gSlotColor(gColorKey(nd))+'"><title>'+stdEsc(nd.id)+'</title></circle>'+(allLabels||r>=7?'<text x="'+p.x.toFixed(1)+'" y="'+(p.y-r-2).toFixed(1)+'" text-anchor="middle">'+stdEsc(nd.label)+'</text>':'')+'</g>';});
+    nodes.forEach(function(nd){if(hid[nd.id])return;var p=L.pos[nd.id];if(!p)return;var deg=vdeg[nd.id]||0,r=3+Math.sqrt(deg/maxDeg)*9,isO=orph[nd.id],cls='gnode'+(nd.deadPaths?' dead':'')+(isO?' orphan':'')+(orphanOnly&&!isO?' dim':'')+gStateCls(nd);
+      svg+='<g class="'+cls+'" data-id="'+stdEsc(nd.id)+'" data-dir="'+stdEsc(nd.dir||'')+'"><circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+gSlotColor(gColorKey(nd))+'"><title>'+stdEsc(nd.id+gStateTip(nd))+'</title></circle><text'+(allLabels||r>=7?'':' class="minor"')+' x="'+p.x.toFixed(1)+'" y="'+(p.y-r-2).toFixed(1)+'" text-anchor="middle">'+stdEsc(nd.label)+'</text></g>';}); // a minor label shows once zoomed in (gZoomLabels)
     svg+='</svg>';box.innerHTML=svg;
     gview={x:0,y:0,w:L.W,h:L.H,W:L.W,H:L.H};gUndo=[];gRedo=[];
-    gStats(sd);}
+    gStats(sd);gAfterPaint();}
   function gMetricName(m){return t(m==='hub_pct'?'graph.mHub':m==='isolated_pct'?'graph.mIso':m==='util_violations'?'graph.mUtil':m);}
   // ── XU HƯỚNG FITNESS ─────────────────────────────────────────────────────────
   // Một mốc = một lần code THẬT SỰ đổi (server chỉ ghi khi chữ ký nguồn khác), nên
@@ -136,7 +136,7 @@
       html+='<span class="lg dead'+(gDeadOnly?' on':'')+'" data-deadonly="1" title="'+stdEsc(t('graph.deadTip').replace('{n}',dn).replace('{f}',files))+'">'
         +'<span class="dot"></span>'+stdEsc(t('graph.deadLegend'))+' <span class="n">'+dn+'</span></span>';
     }
-    box.innerHTML=html;
+    box.innerHTML=html+gStateLegend(data&&data.nodes);
   }
   /** Chỉ hiện node đang mang đường dẫn chết — cùng khuôn công tắc `Chỉ orphan` đã có. */
   var gDeadOnly=false;
@@ -175,7 +175,7 @@
       rows+='<div class="row"'+(last?' style="border:0"':'')+'><div class="l"><span class="pill '+(m.passed?'ok':'warn')+'">'+(m.passed?'OK':'⚠')+'</span><span class="nm">'+stdEsc(gMetricName(m.metric))+' '+m.value+pc+'</span></div><a class="muted" title="'+stdEsc(m.detail||'')+'">'+t('graph.ckThreshold')+' '+m.threshold+pc+'</a></div>';});
     el.innerHTML=rows;}
   // ---- zoom/pan/drag node ----
-  function gApply(){var svg=document.querySelector('#gcanvas svg');if(svg&&gview)svg.setAttribute('viewBox',gview.x+' '+gview.y+' '+gview.w+' '+gview.h);}
+  function gApply(){var svg=document.querySelector('#gcanvas svg');if(svg&&gview)svg.setAttribute('viewBox',gview.x+' '+gview.y+' '+gview.w+' '+gview.h);gZoomLabels();}
   function gMap(svg,cx,cy){var r=svg.getBoundingClientRect(),s=Math.min(r.width/gview.w,r.height/gview.h),ox=(r.width-gview.w*s)/2,oy=(r.height-gview.h*s)/2;return {x:gview.x+(cx-r.left-ox)/s,y:gview.y+(cy-r.top-oy)/s,s:s};}
   function gMoveNode(id,x,y){var g=document.querySelector('#gcanvas .gnode[data-id="'+id.replace(/"/g,'\\"')+'"]');if(!g)return;var c=g.querySelector('circle');if(!c)return;var r=parseFloat(c.getAttribute('r'))||5;
     c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));var tx=g.querySelector('text');if(tx){tx.setAttribute('x',x.toFixed(1));tx.setAttribute('y',(y-r-2).toFixed(1));}
@@ -356,7 +356,7 @@
         +'<span class="tagx">'+stdEsc(nd.type||'file')+'</span> '+stdEsc(nd.src||nd.dir||'(root)')+'</div>'
         +'<div class="row"><span class="nm">Fan-in</span><b>'+nd.fanIn+'</b></div><div class="row"><span class="nm">Fan-out</span><b>'+nd.fanOut+'</b></div>'+(nd.loc?'<div class="row"><span class="nm">'+t('graph.lines')+'</span><b>'+zN(nd.loc)+'</b></div>':'')
         +(nd.touchedBy?'<div class="row"><span class="nm">'+t('graph.touchedBy')+'</span><b>'+zN(nd.touchedBy)+'</b></div>':'')
-        +'<div class="row" style="border:0"><span class="nm">'+(nd.loc?'File':'ID')+'</span><span class="muted" style="font-size:10.5px;word-break:break-all">'+stdEsc(nd.id)+'</span></div>'+syms
+        +'<div class="row" style="border:0"><span class="nm">'+(nd.loc?'File':'ID')+'</span><span class="muted" style="font-size:10.5px;word-break:break-all">'+stdEsc(nd.id)+'</span></div>'+gStateRow(nd)+syms
         +(gCanOpen(nd)?'<button class="btn sm" style="margin-top:8px" data-gopen="'+stdEsc(nd.id)+'">'+stdEsc(t('graph.openBelow'))+'</button>':'')+gDeadListHtml(nd)
         +gEdgeListHtml(nd.id);
       return;

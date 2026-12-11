@@ -346,7 +346,7 @@
         '</span><span>'+stdEsc(t('gates.colRules'))+'</span><span>'+stdEsc(t('gates.colHp'))+'</span><span>'+stdEsc(t('gates.colSkills'))+'</span><span>'+stdEsc(t('gates.colRf'))+'</span><span>'+stdEsc(t('gates.colSweep'))+'</span></div>';
       var body=rows.length?head+rows.map(function(g){
         var tag=g.host?'<small class="muted gchk-host">'+stdEsc(t('gates.otherMachine').replace('{h}',g.host).replace('{t}',when(g.hostAt)))+'</small>':'';
-        return '<div class="gchk"><b title="'+stdEsc(g.root||'')+'">'+stdEsc(g.name)+tag+'</b>'+gateCells(g).map(cell).join('')+'</div>';
+        return '<div class="gchk"><b title="'+stdEsc(g.root||'')+'">'+(g.host?stdEsc(g.name):'<a data-gate-open="'+stdEsc(g.root||'')+'">'+stdEsc(g.name)+'</a>')+tag+'</b>'+gateCells(g).map(cell).join('')+'</div>';
       }).join(''):GATES===null?'':'<div class="muted">'+stdEsc(t('gates.allOk'))+'</div>';
       zDialog({iconHtml:ZICON.gates,size:'lg',tag:'gates',title:t('gates.title'),bodyHtml:'<div style="font-size:12.5px">'+body+'</div>',
         okLabel:t('gates.recheck'),onOk:function(){

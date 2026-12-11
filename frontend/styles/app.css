@@ -590,6 +590,15 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .gnode.dead circle{stroke:var(--danger);stroke-width:2}
 .glegend .lg.dead .dot{background:var(--danger)}
 .glegend .lg.dead.on{outline:1px solid var(--danger);border-radius:6px}
+/* a node's state is its border (plan/13 §0c): edited here = red dashed, behind HS / gates missing = amber; the fill stays its kind */
+.gnode.st-edited circle{stroke:var(--danger);stroke-width:2.2;stroke-dasharray:3 2}
+.gnode.st-behind circle,.gnode.st-gaps circle{stroke:var(--warn);stroke-width:2.2}
+.glegend .lg.st-edited .dot{background:transparent;border:2px dashed var(--danger)}
+.glegend .lg.st-behind .dot,.glegend .lg.st-gaps .dot{background:transparent;border:2px solid var(--warn)}
+.st-txt.st-edited{color:var(--danger)} .st-txt.st-behind,.st-txt.st-gaps{color:var(--warn)} .st-txt.st-current{color:var(--success)}
+/* labels follow the zoom: a small node's label shows once zoomed in; hover lights a node and its neighbours */
+.gnode text.minor{display:none} #gcanvas svg.zoomed .gnode text.minor{display:inline}
+#gcanvas svg.hov .gnode:not(.nb){opacity:.15} #gcanvas svg.hov .gnode.nb text.minor{display:inline} #gcanvas svg.hov .gedge:not(.hot){opacity:.06}
 .pg-tree{overflow-y:auto;overflow-x:hidden;padding:8px 10px}
 .pg-right{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;overflow-x:hidden}
 .pg-top{display:none;gap:12px;flex:0 0 auto;margin-bottom:2px;max-height:40%;overflow-y:auto;overflow-x:hidden}
