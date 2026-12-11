@@ -80,7 +80,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .brand small{display:block;color:var(--text-faint);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;margin-top:1px}
 /* the menu gives way when the window is short (it scrolls); the status chips never do: they stay anchored at the bottom.
    Before, the rail clipped the chips that did not fit (overflow:hidden) - four chips showed as two, then one. */
-.nav{display:flex;flex-direction:column;gap:2px;margin-top:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:6px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-gutter:stable}
 .nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:9px;color:var(--text-dim);cursor:pointer;font-size:14px;user-select:none;transition:background .12s,color .12s}
 .nav a .ic{width:18px;text-align:center;opacity:.9}
 .nav a:hover{background:var(--surface-2);color:var(--text)}
@@ -174,7 +174,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .fold>summary::before{content:'▸ ';color:var(--primary)}
 .fold[open]>summary::before{content:'▾ '}
 .fold>summary:hover{color:var(--text)}
-.fold pre.code{margin:0;padding:9px 11px;border-top:1px solid var(--border);max-height:420px;overflow:auto;
+.fold pre.code{margin:0;padding:9px 11px;border-top:1px solid var(--border);max-height:420px;overflow:auto;scrollbar-gutter:stable;
   white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.5}
 /* Global Memory › Đồng bộ & Sao lưu: 3 cột có lượng nội dung LỆCH NHAU nhiều (Máy này ngắn,
    Drive dài). Để card kéo full chiều cao thì cột ngắn chừa nửa màn trống (thấy qua ảnh chụp
@@ -385,7 +385,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
    15px sinh ra để nép cạnh một nhãn chữ; để nguyên khổ đó là một nút thấp lè tè giữa hàng. */
 .filters .qh{width:var(--ctl-h);height:var(--ctl-h);font-size:12px}
 .recall-in.fsm,.recall-in.fgrow{padding:0 var(--ctl-px);border-radius:var(--ctl-r);gap:7px}
-.recall-in.fsm input,.recall-in.fgrow input{font-size:var(--ctl-fs);line-height:1.45}
+.recall-in.fsm input,.recall-in.fgrow input{font-size:var(--ctl-fs);line-height:1.45} .recall-in.fgrow>input,.recall-in.fgrow>.btn{align-self:stretch;height:auto}
 .recall-in.fsm>span,.recall-in.fgrow>span{font-size:var(--ctl-fs);line-height:1.45}
 .recall-in.fsm{flex:0 1 220px;min-width:150px}
 .recall-in.fgrow{flex:1 1 240px;min-width:200px}
@@ -468,7 +468,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
    và một chấm rỗng đứng đó mãi là đúng thứ §F0 gọi là phần tử ai cũng phải bỏ qua. */
 .tabs button .qbadge{display:inline-block;margin-left:6px;min-width:16px;padding:0 5px;border-radius:9px;background:var(--warn);color:var(--bg);font-size:10px;font-weight:700;line-height:16px;text-align:center;vertical-align:1px}
 .tabs button .qbadge:empty{display:none}
-.sub{display:none;flex:1;min-height:0;flex-direction:column;gap:14px}
+.sub{display:none;flex:1;min-height:0;flex-direction:column;gap:14px;scrollbar-gutter:stable}
 .sub.on{display:flex}
 /* project chat (plan/41 §6b): prompts waiting on top, the letters scroll, the send row at the bottom - all one card
    style; the send row's three controls take --ctl-h (§F0c), the list never scrolls sideways (§F12) */
