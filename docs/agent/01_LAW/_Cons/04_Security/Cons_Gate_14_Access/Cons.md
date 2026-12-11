@@ -19,7 +19,7 @@ và lệnh xoá.
 | Khối mã hoá | `*.enc` | GM đã mã hoá trên đường đi và trong thư mục kênh chung |
 | GM | `global_memory*.db` | Global Memory, mang nội dung mọi phiên chat |
 | ZEMORY_SHARE_KEY | — (biến môi trường của máy) | thay cho file share.key khi không có file |
-| Token tài khoản agent | `_ConfigVault/zemory/credentials/accounts/<dịch vụ>/<id>.json` | đăng nhập của từng tài khoản Claude Code · Codex · Z.AI (`plan/42`); không vào git, GM, kênh chung hay máy khác |
+| Token tài khoản agent | `_ConfigVault/zemory/credentials/accounts/*/*` | đăng nhập của từng tài khoản Claude Code · Codex · Z.AI (`plan/42`); không vào git, GM, kênh chung hay máy khác |
 
 ## Dữ liệu cá nhân
 Nội dung các phiên chat — mã hoá AES-256-GCM khi rời máy — khoá là share.key ở `data/` của máy. Thứ có dạng mật khẩu, token bị redact

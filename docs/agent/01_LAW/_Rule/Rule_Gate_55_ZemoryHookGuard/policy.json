@@ -42,7 +42,7 @@
     "share.key",
     "*.enc",
     "global_memory*.db",
-    "_ConfigVault/zemory/credentials/accounts//.json"
+    "_ConfigVault/zemory/credentials/accounts/*/*"
   ],
   "secret_allow": [
     ".env.example",
