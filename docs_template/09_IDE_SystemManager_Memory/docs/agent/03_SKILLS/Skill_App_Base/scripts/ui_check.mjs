@@ -15,7 +15,7 @@
 // Codes (Skill_App_Base › THE CHECKER):
 //   U1 page scrolls sideways / a phone widens the layout     U2 an element sticks out of the window (clipped)
 //   U3 controls on one row differ in height (> 0.6 px)       U4 dead space: a table or block fills too little of its frame
-//   U5 text overlaps text or a chart inside one card          U6 a chart frame is empty (nothing drawn)
+//   U5 text overlaps text or a chart on the page               U6 a chart frame is empty (nothing drawn)
 //   U7 a scroll area without scrollbar-gutter: stable        U8 a control without a readable label
 //   U9 Vietnamese broken into '?' (encoding)
 import { spawn } from "node:child_process";
@@ -129,15 +129,20 @@ const MEASURE = (ignore, o) => `(() => {
       add('U4', t, 'table fills ' + Math.round(100 * tw / fw) + '% of its frame (' + Math.round(tw) + ' of ' + Math.round(fw) + 'px)'); }
   // U5 - text over text, or text over a drawing (chart >= 60x30), inside the page flow. Not judged: icons (small svg), a label
   // placed on a chart on purpose (position absolute/fixed - the centre of a ring), the two parts of one control.
-  const textLeaf = e => e.childElementCount === 0 && e.textContent.trim().length > 1 && !e.closest('svg');
+  const textLeaf = e => !e.closest('svg') && [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim().length > 1);
   const drawing = e => e.matches('svg,canvas') && (r => r.width >= 60 && r.height >= 30)(e.getBoundingClientRect());
   // placed on purpose: the element, or a wrapper of it below the box both share, is absolute/fixed (a label in a ring's centre)
   const placed = (e, other) => { for (let p = e; p && p !== document.body && !p.contains(other); p = p.parentElement)
     if (/^(absolute|fixed)$/.test(getComputedStyle(p).position)) return true; return false; };
   // onScreen: the part of an element left on screen once every frame that cuts its content has clipped it (rows still below the
   // edge of a scrolling card are not on screen, so they cannot cover the pager under that card); null = nothing left
-  const onScreen = e => { const r = e.getBoundingClientRect(); let l = r.left, t = r.top, rt = r.right, b = r.bottom;
-    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+  // a text element is measured by its own text boxes (an icon or a wide padding is not text), clipped by itself as well
+  const boxOf = e => { if (!textLeaf(e)) return e.getBoundingClientRect(); let l = 1e9, t = 1e9, rt = -1e9, b = -1e9;
+    for (const n of e.childNodes) { if (n.nodeType !== 3 || !n.nodeValue.trim()) continue; const g = document.createRange(); g.selectNodeContents(n);
+      for (const q of g.getClientRects()) { l = Math.min(l, q.left); t = Math.min(t, q.top); rt = Math.max(rt, q.right); b = Math.max(b, q.bottom); } }
+    return { left: l, top: t, right: rt, bottom: b }; };
+  const onScreen = e => { const r = boxOf(e); let l = r.left, t = r.top, rt = r.right, b = r.bottom;
+    for (let p = textLeaf(e) ? e : e.parentElement; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue; const q = p.getBoundingClientRect();
       l = Math.max(l, q.left); t = Math.max(t, q.top); rt = Math.min(rt, q.right); b = Math.min(b, q.bottom); }
     return rt - l > 1 && b - t > 1 ? {left: l, top: t, right: rt, bottom: b, width: rt - l, height: b - t} : null; };
@@ -152,6 +157,7 @@ const MEASURE = (ignore, o) => `(() => {
   // U6 - an empty chart: a chart frame with nothing drawn in it.
   for (const c of all.filter(e => /chart|bars|spark|donut|ring|graph/.test(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className))) {
     const b = c.getBoundingClientRect(); if (b.height < 40 || b.width < 80) continue;
+    if (/^(absolute|fixed)$/.test(getComputedStyle(c).position) && c.parentElement && c.parentElement.querySelector('svg,canvas')) continue;
     const drawn = [...c.querySelectorAll('rect,path,circle,polyline,line,i,span,div,canvas')].filter(x => { const r = x.getBoundingClientRect();
       return r.height > 2 && r.width > 1 && !/^\\s*\\d*\\s*[a-zA-Z]*\\s*$/.test(x.textContent || '') || x.tagName !== 'SPAN'; })
       .filter(x => { const r = x.getBoundingClientRect(); return r.height > 2 && r.width > 1; });
@@ -167,14 +173,14 @@ const MEASURE = (ignore, o) => `(() => {
   // U9 - Vietnamese broken into '?': a '?' inside a word, or a '?' shown alone as a value.
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walker.nextNode());) { const t = n.nodeValue; const p = n.parentElement; if (!p || !vis(p) || ign(p)) continue;
-    if (/[A-Za-zÀ-ỹ]\\?[A-Za-zÀ-ỹ]/.test(t) || /^\\s*\\?\\s*$/.test(t)) add('U9', p, 'broken text: "' + t.trim().slice(0, 30) + '"'); }
+    if (/[A-Za-zÀ-ỹ]\\?[A-Za-zÀ-ỹ]/.test(t) || (/^\\s*\\?\\s*$/.test(t) && !p.closest('button,a,[role=button],[title],[aria-label]'))) add('U9', p, 'broken text: "' + t.trim().slice(0, 30) + '"'); }
   return out;
 })()`;
 
 let code = 0;
 const findings = [];
 try {
-  let tabs; for (let i = 0; i < 60; i++) { try { tabs = await (await fetch(`http://localhost:${PORT}/json`)).json(); break; } catch { await sleep(250); } }
+  let tabs; for (let i = 0; i < 120; i++) { try { tabs = await (await fetch(`http://localhost:${PORT}/json`)).json(); break; } catch { await sleep(250); } }
   if (!tabs) throw Object.assign(Error("browser did not open its DevTools port"), { notChecked: true });
   ws = new WebSocket(tabs.find(t => t.type === "page").webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });

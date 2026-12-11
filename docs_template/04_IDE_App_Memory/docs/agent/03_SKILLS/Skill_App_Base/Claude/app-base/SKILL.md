@@ -3,12 +3,12 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 48
+version: 49
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
 description: Chuẩn thiết kế của một APP do repo này dựng — FE (bề mặt người dùng) và BE (tiến trình, tài nguyên). Mở khi đụng bất kỳ bề mặt nào của app, hoặc khi thêm/đổi một tiến trình nền.
-from: _Store/03_SKILLS/Skill_App_Base @v48 #f310129d133e
+from: _Store/03_SKILLS/Skill_App_Base @v49 #60db1485da46
 ---
 
 # app-base — the APP design standard (FE + BE)
@@ -371,10 +371,10 @@ to catch) and measures the layout:
 | U3 | F0c | controls on one row differ in height by more than 0.6 px |
 | U4 | F0 | dead space: a table fills less than `min_fill` (default 60 %) of its frame's width |
 | U5 | F5 · F13 | text overlaps text, or text overlaps a chart (≥ 60×30), in the page flow — measured on the part left on screen (rows clipped below the edge of a scrolling card are not judged); a label placed on a chart on purpose (absolute) is not judged |
-| U6 | — | a chart frame (`chart` · `bars` · `spark` · `donut` · `ring` · `graph`) has nothing drawn in it |
+| U6 | — | a chart frame (`chart` · `bars` · `spark` · `donut` · `ring` · `graph`) has nothing drawn in it; a label laid over a chart (absolute, beside an svg or canvas) is not a frame |
 | U7 | F14 | a scroll area without `scrollbar-gutter: stable` |
 | U8 | F4 ② | a control or link without a readable label |
-| U9 | F4 ③ | Vietnamese broken into `?` by an encoding (`Th?ng k?`, a `?` shown alone instead of `—`) |
+| U9 | F4 ③ | Vietnamese broken into `?` by an encoding (`Th?ng k?`, a `?` shown alone instead of `—`; a lone `?` on a control or a titled element is a help sign) |
 | U10 | F1b | a visible table header lacks a visible, labelled column-resize handle, from a tablet up (a phone hides the handles, v41); app QA also drags, reloads, and resets a column |
 
 - **Config** `ui_check.json` at the repo root: `url` (the dev server or a `file:///` mock-up) · `pages` (each `{name, hash}` or
