@@ -202,7 +202,7 @@ export function runsCheck(reg = registryDir(), now = Date.now(), isAlive = alive
 export function liveOwnRuns(session: string, reg = registryDir(), now = Date.now(), isAlive = alive): string[] {
   if (!session) return [];
   const live: string[] = [];
-  let names: string[] = [];
+  let names: string[];
   try {
     names = readdirSync(reg).filter((n) => n.endsWith(".json"));
   } catch {
