@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 15
+version: 16
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
@@ -72,7 +72,7 @@ description: Write a new rule, constitution frame or skill for a harness, place 
 4. **Judgment that an action announces** (a limit set on a login · a `.tmdl` edited · a table created · a file written into HS) ⇒
    an action door beside the keywords: `gate.json › prompt.act`, a pattern over the text of the agent's own tool call — the
    command of Bash or PowerShell, or the path (first line) and the content of a Write or Edit, or a Grep/Glob pattern. The first
-   matching call of a session is stopped once with the part's text; the same call retried passes. A law or a skill alike. It
+   matching call of a session is stopped once with the path of the part, which the agent reads; the same call retried passes. A law or a skill alike. It
    needs its own tool-call examples both ways (`{"tool_name": "Edit", "tool_input": {"file_path": …, "new_string": …}}`).
 - A law whose breach cannot be undone (a secret in a commit · a write to a protected path · a push not asked for) ⇒ must have a machine check; text alone
   is not enough.

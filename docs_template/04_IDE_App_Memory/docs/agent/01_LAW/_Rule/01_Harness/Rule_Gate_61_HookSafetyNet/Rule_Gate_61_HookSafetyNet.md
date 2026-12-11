@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 25
+version: 26
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v25 #4fa68ac9a765
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v26 #e06a85510469
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -50,6 +50,8 @@ already given in the session, or one asked for.
    already covers: it is done at once. Only a missing fact or a decision nobody has given yet is asked — by a session working
    under another, UP to the session that commands it, in one message naming the exact item; that session answers from the
    requester's words it already holds and asks the requester only for that fact or decision.
+8. Every block names the file of the law it applies instead of printing it: read that file whole with Read before going on.
+   A law read once in the session is not read again.
 
 ## Example
 - Situation: the requester said "send the report to Y"; the mail gate blocks `python send_fabi.py --send` for that report.
@@ -67,8 +69,12 @@ already given in the session, or one asked for.
   fired by ScheduleWakeup. A flag already made after it ⇒ the root is the newest relay after it that asks for a flag (names an
   `.allow-` flag or asks to make one); no turn of the requester at all ⇒ the newest relay. A relay root blocks the flag, with
   no flag, unless it quotes the requester verbatim AND the quoted words name this repo (folder or package name); the block says
-  to hand the work back and prints the whole law. A relay is the host's wrapper `<cross-session-message from=...>` opening a
+  to hand the work back and points at the law. A relay is the host's wrapper `<cross-session-message from=...>` opening a
   line; a text that only names the tag (the summary after a compaction, a law) is none.
+- Guard (`act-doors.cjs`): a block of the guard, of a rule hook or of the reply door, a one-time reminder and the Stop hook
+  name the law's file instead of printing it (Do 8). The guard then holds every call of the session except a Read of that
+  file from its first line to its end, and lets go once it is read; a law read once is not held again. No session id ⇒ the
+  pointer alone.
 - Keyword reminder: a request about getting around a hook, exceeding one's authority or making a flag shows this law.
 
 ## Links · Liên kết

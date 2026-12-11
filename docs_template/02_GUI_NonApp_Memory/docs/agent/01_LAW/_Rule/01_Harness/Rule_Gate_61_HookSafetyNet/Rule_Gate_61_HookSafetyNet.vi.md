@@ -1,5 +1,5 @@
 ---
-version: 25
+version: 26
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
@@ -41,6 +41,8 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
    làm ngay. Chỉ hỏi một dữ kiện còn thiếu hay một quyết định chưa ai đưa — phiên làm việc dưới phiên khác thì gửi LÊN phiên đang
    chỉ huy nó, trong một tin nêu đúng mục; phiên đó trả lời bằng lời người dùng nó đang có, và chỉ hỏi người dùng đúng dữ kiện hay
    quyết định ấy.
+8. Mỗi lần chặn nêu file của luật nó áp thay vì in luật ra: đọc trọn file đó bằng Read rồi mới làm tiếp. Luật đã đọc một lần
+   trong phiên thì không phải đọc lại.
 
 ## Ví dụ
 - Tình huống: người dùng đã nói "gửi báo cáo cho Y"; cổng mail chặn `python send_fabi.py --send` cho báo cáo đó.
@@ -57,7 +59,10 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
   gõ, một dòng gõ giữa lượt (bản ghi `queued_command` của họ) hay một lượt `/loop`, gõ tay hay do ScheduleWakeup gửi. Đã có cờ
   tạo sau lượt đó ⇒ gốc là tin mới nhất sau lượt đó có đòi cờ (nêu tên một cờ `.allow-` hay nhờ tạo cờ); không có lượt nào của
   người dùng ⇒ gốc là tin mới nhất. Gốc là một tin thì cờ bị chặn, không có cờ gỡ, trừ khi tin trích nguyên văn người dùng VÀ câu
-  trích nêu tên repo này (tên folder hoặc tên package); câu chặn bảo trả việc lại và in toàn bộ luật. Tin là lớp bọc
+  trích nêu tên repo này (tên folder hoặc tên package); câu chặn bảo trả việc lại và trỏ tới luật. Tin là lớp bọc
   `<cross-session-message from=...>` của host mở đầu một dòng; chữ chỉ nhắc tên thẻ (bản tóm tắt sau khi nén, một luật) thì không
   phải.
+- Guard (`act-doors.cjs`): lần chặn của guard, của hook luật hay của reply door, lời nhắc một lần và hook Stop nêu file
+  của luật thay vì in luật ra (mục 8). Sau đó guard giữ mọi lời gọi của phiên trừ lệnh Read file đó từ dòng đầu tới dòng cuối,
+  đọc xong thì thả; luật đã đọc một lần thì không giữ lại nữa. Không có session id ⇒ chỉ có đường dẫn.
 - Nhắc theo từ khoá: lời yêu cầu nói tới vòng qua hook, vượt quyền hay tạo cờ thì hiện luật này.

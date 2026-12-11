@@ -21,7 +21,7 @@ Repo này dùng harness của zemory, hệ **APP-DATA**: repo giữ cơ sở d�
 2. **Luật tự đến, không phải đọc trước** — mỗi loại một đường:
    - `Core` và `Keys` (luật phán đoán) cùng hiến pháp của repo được chèn nguyên văn lúc mở phiên và sau mỗi lần nén;
    - `Keys` còn nhắc lại một dòng khi câu gõ trúng từ khoá của luật đó;
-   - `Gate` chặn đúng lúc định làm sai — câu chặn mang tên đầy đủ và nguyên văn luật.
+   - `Gate` chặn đúng lúc định làm sai — câu chặn mang tên đầy đủ và đường dẫn tới luật; agent đọc luật đó rồi mới làm tiếp.
 3. **Đọc `docs/agent/04_TODO.md`** và mọi `Cons.md` đã viết trước khi làm.
 4. **Tra khi cần, không đọc hết:** luật `docs/agent/01_LAW/_Rule/` · hiến pháp `docs/agent/01_LAW/_Cons/` · cấu trúc
    `docs/agent/02_STRUCTURE/` (`INDEX.md`: mục lục slot do máy sinh lúc sync, không sửa tay; slot ở `_Slot/`) · lịch sử `zemory changelog search` (phủ cả

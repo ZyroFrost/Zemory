@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 
@@ -64,7 +64,7 @@ lang: vi
 4. **Phán đoán mà một hành động báo trước** (đặt giới hạn lên login · sửa file `.tmdl` · tạo bảng · ghi file vào HS) ⇒ cửa hành
    động cạnh từ khoá: `gate.json › prompt.act`, một mẫu dò nội dung lời gọi công cụ của chính agent — lệnh Bash hay PowerShell,
    hoặc đường dẫn (dòng đầu) và nội dung của Write hay Edit, hoặc mẫu Grep/Glob. Lời gọi khớp đầu tiên của phiên bị dừng một lần
-   kèm nguyên văn phần đó; gọi lại đúng lệnh thì qua. Áp cho cả luật lẫn skill. Cửa này cần ca mẫu dạng lời gọi công cụ cả hai
+   kèm đường dẫn tới phần đó để agent đọc; gọi lại đúng lệnh thì qua. Áp cho cả luật lẫn skill. Cửa này cần ca mẫu dạng lời gọi công cụ cả hai
    chiều (`{"tool_name": "Edit", "tool_input": {"file_path": …, "new_string": …}}`).
 - Luật mà vi phạm là không đảo được (bí mật vào commit · ghi đường cấm · push chưa xin) ⇒ phải có chốt máy; chữ một mình
   không đủ.

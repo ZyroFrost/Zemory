@@ -1,11 +1,11 @@
 ---
 id: Rule_96
 name: reply-language
-version: 8
+version: 9
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage, Rule_Gate_100_NoDeferral, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v8 #59b7153e0796
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v9 #0340583e6dd2
 ---
 # Rule_Gate_96_ReplyLanguage — Reply in the person's language, the whole turn
 
@@ -35,7 +35,7 @@ does not switch the language.
   ⇒ the end of the turn is blocked once with this law; the rewritten reply passes.
 - Hook `hook.cjs`: at every tool call, the text the agent wrote
   since the last tool result and the call's description are judged before it runs - the person's last own words Vietnamese,
-  and the text 6 prose words or more with under 15 % Vietnamese words ⇒ the call is blocked with the whole law, no flag; the
+  and the text 6 prose words or more with under 15 % Vietnamese words ⇒ the call is blocked with a pointer to the law, no flag; the
   same call with the line written again in Vietnamese passes. The end-of-turn check alone let 15 English lines be read first. The person's last words include a message they
   typed while the agent was working. English means 2 English glue words or more (the, to, of,
   is ...) as well: a Vietnamese line of plain words and tech nouns holds none and passes. A background task's notice that came mid-turn is not the person's

@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Gate_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt
@@ -30,7 +30,7 @@ phần suy nghĩ hiển thị. Một chuỗi việc dài, hay một commit messa
 
 - Hook `hook.cjs`: ở mỗi lần gọi công cụ, chữ agent viết kể từ
   kết quả công cụ gần nhất và phần mô tả lệnh được kiểm trước khi lệnh chạy - người dùng viết tiếng Việt mà chữ đó từ 6 từ trở
-  lên, dưới 15 % từ tiếng Việt ⇒ chặn lệnh, in toàn bộ luật, không có cờ gỡ; viết lại bằng tiếng Việt rồi gọi lại thì qua. Lời cuối của người
+  lên, dưới 15 % từ tiếng Việt ⇒ chặn lệnh, kèm đường dẫn tới luật, không có cờ gỡ; viết lại bằng tiếng Việt rồi gọi lại thì qua. Lời cuối của người
   dùng gồm cả tin họ gõ trong lúc agent đang làm. Tiếng Anh còn phải có từ 2 hư từ tiếng Anh
   trở lên (the, to, of, is ...): dòng tiếng Việt không dấu xen danh từ kỹ thuật không có hư từ nào nên qua. Thông báo tác vụ nền đến giữa
   lượt không phải lời người dùng.

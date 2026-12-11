@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_95_DoItDontHandBack — Việc agent làm được thì tự làm; không đẩy về cho người dùng
@@ -37,8 +37,8 @@ Việc agent tự làm được — dọn dẹp trong tầm tay, file do app qu�
   động từ, hoặc "you can run") thì bị chặn một lần kèm luật này; đăng nhập, bí mật, UAC hay lệnh tương tác `! <lệnh>` thì qua,
   vì chỉ người dùng làm được.
 - Guard (`reply-door.cjs`): ở mỗi lần gọi công cụ, chữ agent viết kể từ
-  kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, in toàn
-  bộ luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
+  kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, kèm
+  đường dẫn tới luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
   cả lượt như cũ).
 
 ## Liên kết

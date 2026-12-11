@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_100_NoDeferral — Việc được giao chạy ngay, làm vòng lặp tới khi xong; agent không bao giờ tự dời sang lúc khác
@@ -41,8 +41,8 @@ việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn h
   nhắc tới, không phải dùng.
 - Nhắc theo từ khoá: lời người dùng nói về đêm, chờ đợi hay dời lịch làm hiện luật này.
 - Guard (`reply-door.cjs`): ở mỗi lần gọi công cụ, chữ agent viết kể từ
-  kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, in toàn
-  bộ luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
+  kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, kèm
+  đường dẫn tới luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
   cả lượt như cũ).
 
 ## Liên kết

@@ -1,11 +1,11 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 5
+version: 6
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack @v5 #03c4d6977e27
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack @v6 #35bd829fc258
 ---
 # Rule_Gate_95_DoItDontHandBack — What the agent can do, it does; it does not hand the work back
 
@@ -47,7 +47,7 @@ out, not turned into choices.
   interactive `! <command>` passes, being a step only the person can take.
 - Guard (`reply-door.cjs`): at every tool call, the text the
   agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
-  a hit blocks the call with the whole law, no flag, and the line written again passes. The end of the turn then judges only
+  a hit blocks the call with a pointer to the law, no flag, and the line written again passes. The end of the turn then judges only
   the text after the last tool result (a repo without the guard: the whole turn, as before).
 
 ## Links · Liên kết

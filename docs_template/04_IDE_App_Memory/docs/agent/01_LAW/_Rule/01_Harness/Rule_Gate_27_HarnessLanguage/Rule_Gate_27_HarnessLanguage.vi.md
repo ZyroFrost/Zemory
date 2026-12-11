@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Docs harness viết thế nào, và dùng từ gì
@@ -71,7 +71,7 @@ lời một người hay ghi ngày một quyết định.
 - Bản thân giọng văn là phán đoán.
 - Câu trả lời: chữ "kho" đứng một mình trong một dòng agent cho người xem bị chặn như vậy (Do 7).
 - Guard (`reply-door.cjs`): ở mỗi lời gọi công cụ, phần chữ agent viết từ kết quả công cụ gần nhất và mô tả của lời gọi được xét
-  bằng cùng phép kiểm trước khi lời gọi chạy; trúng thì chặn lời gọi kèm nguyên luật, không cờ, và viết lại dòng đó thì qua. Cuối
+  bằng cùng phép kiểm trước khi lời gọi chạy; trúng thì chặn lời gọi kèm đường dẫn tới luật, không cờ, và viết lại dòng đó thì qua. Cuối
   lượt chỉ xét phần chữ sau kết quả công cụ cuối cùng (repo không có guard: cả lượt).
 
 ## Links · Liên kết

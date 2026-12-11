@@ -2,10 +2,10 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 26
+version: 27
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v26 #9193465e6754
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v27 #8c671306c6f5
 ---
 # Rule_Gate_27_HarnessLanguage — How harness docs are written, and the words they use
 
@@ -78,7 +78,7 @@ fixed word for each thing, and never quote a person or date a decision.
 - The voice itself is judgment.
 - The reply: "kho" alone in a line the agent shows the person is blocked the same way (Do 7).
 - Guard (`reply-door.cjs`): at every tool call, the text the agent wrote since the last tool result and the call's description
-  are judged by the same check before the call runs; a hit blocks the call with the whole law, no flag, and the line written
+  are judged by the same check before the call runs; a hit blocks the call with a pointer to the law, no flag, and the line written
   again passes. The end of the turn then judges only the text after the last tool result (a repo without the guard: the whole
   turn).
 

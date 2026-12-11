@@ -1,7 +1,7 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 4
+version: 5
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
@@ -46,7 +46,7 @@ by naming it.
 - Keyword reminder: the requester's words about night, waiting or rescheduling show this law.
 - Guard (`reply-door.cjs`): at every tool call, the text the
   agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
-  a hit blocks the call with the whole law, no flag, and the line written again passes. The end of the turn then judges only
+  a hit blocks the call with a pointer to the law, no flag, and the line written again passes. The end of the turn then judges only
   the text after the last tool result (a repo without the guard: the whole turn, as before).
 
 ## Links · Liên kết
