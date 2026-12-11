@@ -5,7 +5,7 @@ version: 11
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v11 #6e0d09b64195
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v11 #e82779e9187a
 ---
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 
@@ -51,6 +51,7 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
 - The hook failing lets the call through.
 
 ## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Screens` — the list and the layout rule · danh sách và luật chọn bố cục
+- Implements · Thi hành: `Skill_App_Screens` — the list of screens and the browser check · danh sách cỡ màn và bộ kiểm trình duyệt
+- Implements · Thi hành: `Skill_App_Sneat` — the layout of the Sneat frame for a window (§7) · bố cục của khung Sneat theo cửa sổ (§7)
 - Related · Liên quan: `Rule_Gate_76_DeployChecksFrame` — the deploy runs the frame's browser check · deploy chạy bộ kiểm của khung
 - Related · Liên quan: `Skill_App_Base` — the phone layer and the checker · lớp điện thoại và bộ đo
