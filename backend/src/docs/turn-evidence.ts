@@ -266,10 +266,10 @@ export function stopDecision(
       vmDataLeft(callsThisTurn(text), root), /^[\w-]+$/.test(String(payload.session_id ?? "")) ? replyLiveRuns(last, String(payload.session_id)) : null,
       downloadsLeft(callsThisTurn(text), typedThisTurn(text)),
     ].filter((x): x is string => Boolean(x));
-    // each block quotes the law it applies, verbatim, once per law (the requester 06/12)
+    // each block points at the law it applies, once per law; the guard holds the next call until it is read (11/12)
     const quoted = new Set<string>();
     const withLaw = why.map((w) => {
-      const q = lawQuote(root, w);
+      const q = lawQuote(root, w, /^[\w-]+$/.test(String(payload.session_id ?? "")) ? String(payload.session_id) : "");
       if (!q || quoted.has(q)) return w;
       quoted.add(q);
       return w + q;

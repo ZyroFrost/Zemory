@@ -22,10 +22,11 @@ const ROOT = path.resolve(HERE, ...(POLICY.hooks_dir || POLICY.flags_dir).split(
 // Why a flag that was on disk opened nothing (set by consumeFlag when it revokes one): said in the block, so nobody has to guess
 // why a flag created a moment ago did not work (Dept_BUY 2026-10-19: "the flag works one time and not the next").
 let FLAG_NOTE = "";
+let SID = ""; // the session id, set by main(): a block puts its law on this session's to-read list
 function deny(msg) {
-  // every block carries the law it applies, verbatim (act-doors.cjs lawQuote); a missing file only drops the quote
+  // every block points at the law it applies (act-doors.cjs withLawPointer); the agent reads it, lawLatch holds the rest
   let text = String(msg).trim();
-  try { text = require(path.join(HERE, "act-doors.cjs")).withWholeLaw(ROOT, text); } catch { /* the block as it is */ }
+  try { text = require(path.join(HERE, "act-doors.cjs")).withLawPointer(ROOT, text, SID); } catch { /* the block as it is */ }
   const why = text + (FLAG_NOTE ? "\\n(" + FLAG_NOTE + ")" : "");
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }));
   process.stderr.write(why + "\\n");
