@@ -99,11 +99,39 @@
       "note": "a request this rule's keywords catch",
       "prompt": "card chỉ số tô nền pastel"
     },
-    {"note": "an inset shadow along one side", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/a.css", "content": ".kpi-card { box-shadow: inset 4px 0 0 var(--tone-fg); }\n"}},
-    {"note": "the whole border in the tone's colour", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/b.css", "content": ".kpi-card { border: 2px solid var(--tone-fg); }\n"}},
-    {"note": "bare white in the space form", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/c.css", "content": ".kpi-card { background: rgb(255 255 255 / 8%); }\n"}}
-  ],
-  "pass": [
+    {
+      "note": "an inset shadow along one side",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/styles/a.css",
+        "content": ".kpi-card { box-shadow: inset 4px 0 0 var(--tone-fg); }\n"
+      }
+    },
+    {
+      "note": "the whole border in the tone's colour",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/styles/b.css",
+        "content": ".kpi-card { border: 2px solid var(--tone-fg); }\n"
+      }
+    },
+    {
+      "note": "bare white in the space form",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/styles/c.css",
+        "content": ".kpi-card { background: rgb(255 255 255 / 8%); }\n"
+      }
+    },
     {
       "note": "the tone's tinted fill",
       "files": {
@@ -111,14 +139,8 @@
       },
       "tool_name": "Write",
       "tool_input": {
-        "file_path": "frontend/src/styles/app.css",
-        "content": ".kpi-card[data-tone] { background: var(--tone-bg); }\n.kpi-card[data-tone=\"b\"] { --tone-bg: rgba(46, 156, 122, .14); }\n"
-      },
-      "policy": {
-        "rules_file": "docs/agent/01_LAW/_Rule",
-        "todo_file": "docs/agent/04_TODO.md",
-        "flags_dir": "docs/hooks",
-        "flags": {}
+        "file_path": "frontend/src/styles/e.css",
+        "content": ".kpi-card[data-tone] { background: var(--tone-bg); }\n"
       }
     },
     {
@@ -128,16 +150,23 @@
       },
       "tool_name": "Write",
       "tool_input": {
-        "file_path": "frontend/src/styles/app.css",
+        "file_path": "frontend/src/styles/f.css",
         "content": ".kpi-card { background: color-mix(in srgb, var(--tone) 14%, transparent); }\n"
-      },
-      "policy": {
-        "rules_file": "docs/agent/01_LAW/_Rule",
-        "todo_file": "docs/agent/04_TODO.md",
-        "flags_dir": "docs/hooks",
-        "flags": {}
       }
     },
+    {
+      "note": "a gradient of the card's tone",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/styles/g.css",
+        "content": ".kpi-card[data-tone] {\n  background: linear-gradient(160deg, color-mix(in srgb, var(--kpi-c) 34%, transparent), transparent);\n  border: 1px solid color-mix(in srgb, var(--kpi-c) 30%, transparent); }\n"
+      }
+    }
+  ],
+  "pass": [
     {
       "note": "what is inside the card",
       "files": {
@@ -246,11 +275,32 @@
       "note": "an unrelated request",
       "prompt": "sửa câu SQL"
     },
-    {"note": "a soft shadow all round", "files": {"frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/styles/d.css", "content": ".kpi-card[data-tone] { background: var(--tone-bg); box-shadow: 0 2px 8px rgba(var(--g-shade-rgb), .2); }\n"}}
+    {
+      "note": "a soft shadow all round",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/styles/d.css",
+        "content": ".kpi-card { box-shadow: 0 2px 8px rgba(var(--g-shade-rgb), .2); }\n"
+      }
+    },
+    {
+      "note": "the tone on the icon",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/styles/h.css",
+        "content": ".kpi-card .avatar-initial { background: rgba(46, 156, 122, .14); }\n"
+      }
+    }
   ],
   "prompt": {
     "kind": "app-card-tone",
     "re": "\\b(card chỉ số|thẻ chỉ số|card kpi|kpi card|nền pastel|tô nền (card|thẻ)|pastel|data-tone)\\b",
-    "text": "[zemory] Rule_Gate_98_FigureCardTone: every figure card of a report page carries data-tone (card i -> slot i) and the tinted fill of its tone - background: var(--tone-bg), the slot colour at a low alpha; never bare glass, white, or a stripe/border alone. The shared rule rp-card-tone of scripts/report_layout_check.mjs must hold."
+    "text": "[zemory] Rule_Gate_98_FigureCardTone: a figure card of a report page wears the frame's plain card fill, as every card - no data-tone fill, stripe or tone border on it; its tone colours its icon only (bg-label-<slot>), the figure in the text colour. The shared rule rp-card-tone of scripts/report_layout_check.mjs must hold."
   }
 }

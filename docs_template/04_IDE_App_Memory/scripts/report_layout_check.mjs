@@ -265,15 +265,32 @@ export const RULES = [
       if (n.length > 1 && (Math.max(...n) - Math.min(...n) > 1 || Math.min(...n) === 1)) return 'card lines of uneven length: ' + n.join(' + ');
     }
     return true;`),
-  rule('rp-card-tone', 'a figure card carries its tone (data-tone) and the tinted fill of it - a pastel of the slot colour; never the bare glass, white, or the tone as a stripe alone (v12, the user 09/11, Rule_Gate_98_FigureCardTone)', `
+  rule('rp-card-tone', 'a figure card wears the plain fill of the frame\'s cards - no tone fill (data-tone) on it; its tone colours its icon only (v65, the user 12/12, Rule_Gate_98_FigureCardTone)', `
+    const plain = [...document.querySelectorAll('.card')].find(c => c.getClientRects().length && !c.classList.contains('kpi-card') && !c.parentElement.closest('.card'));
     for (const c of document.querySelectorAll('[data-rp-visual=cards] .kpi-card')) {
       if (!c.getClientRects().length || c.parentElement.closest('.kpi-card')) continue;
-      if (!c.dataset.tone) return 'a figure card with no tone (data-tone): ' + txt(c).slice(0, 30);
+      if (c.dataset.tone) return 'a figure card carries a tone fill (data-tone=' + c.dataset.tone + '); put the tone on its icon: ' + txt(c).slice(0, 30);
       const st = getComputedStyle(c);
-      // a fill of a colour: its own colour, or a colour of its gradient (a glass sheen is white and does not count)
-      const colours = [st.backgroundColor, ...(st.backgroundImage.match(/rgba?\\([^)]*\\)/g) || [])];
-      const tinted = colours.some(v => !clear(v) && sat(v) >= .08 && (rgb(v)[3] ?? 1) >= .04);
-      if (!tinted) return 'a figure card without the tinted fill of its tone (' + st.backgroundColor + '): ' + txt(c).slice(0, 30);
+      if (/gradient/.test(st.backgroundImage)) return 'a figure card painted with a gradient: ' + txt(c).slice(0, 30);
+      if (plain && st.backgroundColor !== getComputedStyle(plain).backgroundColor)
+        return 'a figure card filled ' + st.backgroundColor + ', the frame\'s cards ' + getComputedStyle(plain).backgroundColor + ': ' + txt(c).slice(0, 30);
+    }
+    return true;`),
+  rule('rp-cards-fill', 'a row of figure cards takes as few lines as the cards fit at about 220 px each, and every line reaches the row\'s right edge: no line ends in an empty slot, no wide screen split in two columns (v65, the user 12/12: "chia đôi ntn xấu và tốn chỗ quá, mọi card phải tự cân chỉnh mức chia")', `
+    for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
+      if (!row.getClientRects().length) continue;
+      const cards = [...row.querySelectorAll('.kpi-card')].filter(c => c.getClientRects().length && !c.parentElement.closest('.kpi-card'));
+      if (cards.length < 2) continue;
+      const r = box(row), gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const lines = new Map();
+      for (const c of cards) { const k = Math.round(box(c).top / 4); if (!lines.has(k)) lines.set(k, []); lines.get(k).push(c); }
+      const fit = Math.max(1, Math.floor((r.width + gap) / ((r.width < 576 ? 150 : 220) + gap)));
+      const least = Math.ceil(cards.length / Math.min(cards.length, fit));
+      if (lines.size > least) return cards.length + ' cards on ' + lines.size + ' lines where ' + least + ' would hold them (' + Math.round(r.width) + ' px row)';
+      for (const line of lines.values()) {
+        const end = Math.max(...line.map(c => box(c.closest('[data-rp-visual=cards] > *') || c).right));
+        if (r.right - end > 4) return 'a line of ' + line.length + ' cards ends ' + Math.round(r.right - end) + ' px short of the row: ' + txt(line[0]).slice(0, 30);
+      }
     }
     return true;`),
   rule('rp-card-no-overflow', 'the figure of a card never runs past its edge: words shrink and end in "…" (v13, the user 09/11)', `

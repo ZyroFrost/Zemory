@@ -1,4 +1,4 @@
-// 05-98_figure-card-tone.cjs - Rule_Gate_98_FigureCardTone: a figure card wears the tinted fill of its tone.
+// 05-98_figure-card-tone.cjs - Rule_Gate_98_FigureCardTone: a figure card wears the frame's plain card fill; its tone lives on its icon.
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -86,21 +86,18 @@ function blocked(root, policy, id, what) {
   return "BLOCKED (guard layer 1): rule " + id + " - " + what + (text ? "\n\nThe rule (" + policy.rules_file + "):\n" + text : "");
 }
 
-// Rule_Gate_98_FigureCardTone: a figure card of a report wears the tinted fill of its tone - never bare glass, never a stripe.
+// Rule_Gate_98_FigureCardTone (v5): the frame paints a figure card as every card - the app sets no fill, stripe or tone border on it.
 const STYLE_EXT = /\.(css|scss|less)$/i;
 // the selector ends on a figure card itself (its children - title, figure, % line, icon - are not the card)
 const lastPart = (sel) => sel.split(/\s+|\s*[>+~]\s*/).filter(Boolean).pop() || "";
 const CARD = /(\.kpi-card|\[data-tone)/;
 const NOT_THE_CARD = /(::?before|::?after|\.kpi-title|\.kpi-main|\.kpi-percentage|\.kpi-secondary|\.avatar|\.bx\b|\bsvg\b|\.card-body|\.card-title|:hover|:focus)/;
-// a fill that drops the tone: none, transparent, white, or the plain glass of the frame
-// (04/12: the space form rgb(255 255 255 / 8%) and hsl(0 0% 100%) are bare white too)
-const BARE = /^(none|transparent|initial|unset|inherit|#fff(fff)?|white|rgba?\(\s*255\s*,\s*255\s*,\s*255\b[^)]*\)|rgba?\(\s*255\s+255\s+255\b[^)]*\)|hsla?\(\s*0(deg)?[\s,]+0%[\s,]+100%[^)]*\)|var\(--g-glass[\w-]*\))\s*(!important)?$/i;
 // a tone shown as an edge: a coloured stripe on one side of the card
 const STRIPE = /^border-(left|top|right|bottom|inline-start|inline-end|block-start|block-end)(-color|-width)?\s*:/i;
 // 04/12: the same edge drawn another way - an inset shadow along one side (inset 4px 0 0 …), or the whole border / outline in
 // the tone's colour
 const INSET_EDGE = /^box-shadow\s*:.*\binset\s+(?:-?[\d.]+(?:px|rem|em)\s+0(?:px)?|0(?:px)?\s+-?[\d.]+(?:px|rem|em))\s+0(?:px)?\b/i;
-const TONE_EDGE = /^(border|border-color|outline|outline-color)\s*:.*var\(--tone/i;
+const TONE_EDGE = /^(border|border-color|outline|outline-color)\s*:.*var\(--(tone|kpi-c|kpi-rgb)/i;
 function ownUi(root) {
   for (const rel of ["frontend/config/ui.json", "config/ui.json"]) {
     try { return String(JSON.parse(fs.readFileSync(path.join(root, rel), "utf8")).style || ""); } catch { /* next */ }
@@ -156,15 +153,14 @@ function check(payload, root, policy) {
         for (const raw of b.body.split(/;|\n/)) {
           const decl = raw.trim().replace(/\s+/g, " ");
           if (!decl || oldDecls.has(decl)) continue;
-          const bg = /^background(-color|-image)?\s*:\s*(.+)$/i.exec(decl);
-          if (bg && BARE.test(bg[2].trim())) {
-            return blocked(root, policy, "05-98", e.rel + ": `" + sel + " { " + decl + " }` takes the tone's fill off a figure card. A " +
-              "figure card wears the tinted (pastel) fill of its tone: `data-tone` on the card, `background: var(--tone-bg)` (its slot " +
-              "colour at a low alpha), the words in the text colour.");
+          if (/^background(-color|-image)?\s*:/i.test(decl)) {
+            return blocked(root, policy, "05-98", e.rel + ": `" + sel + " { " + decl + " }` paints the fill of a figure card. The frame " +
+              "paints a figure card as every other card (its glass, or the solid fill); the card's tone goes on its icon " +
+              "(`<span class=\"avatar-initial bg-label-<slot>\">`), the figure stays in the text colour.");
           }
           if ((STRIPE.test(decl) && !/:\s*(0|none|0px)\s*(!important)?$/i.test(decl)) || INSET_EDGE.test(decl) || TONE_EDGE.test(decl)) {
-            return blocked(root, policy, "05-98", e.rel + ": `" + sel + " { " + decl + " }` shows a figure card's tone as an edge. The tone " +
-              "is the card's tinted fill (`background: var(--tone-bg)`), never a stripe on one side or a border alone.");
+            return blocked(root, policy, "05-98", e.rel + ": `" + sel + " { " + decl + " }` puts a colour on a figure card's edge. The " +
+              "card wears the frame's plain fill and edge; its tone goes on its icon (`bg-label-<slot>`).");
           }
         }
       }
