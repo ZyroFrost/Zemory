@@ -53,7 +53,6 @@ export function replyCommitAsk(reply: string): string | null {
 const P = "(?:anh|chị|bạn|anh/chị)", I = "(?:tôi|mình|em)";
 export const WAITS = new RegExp([
   `(?:${I} )?(?:vẫn |đang )?(?:chờ|đợi) ${P} (?:quyết|trả lời|duyệt|chọn|gật|cho phép|đồng ý|nói|gõ)`,
-  `vẫn (?:chờ|đợi) ${P}(?![\\p{L}])`,
   `cho (?:tới|đến) khi ${P} (?:trả lời|quyết|duyệt|gõ|nói|cho)`,
   `${P} (?:đồng ý|gật|duyệt|cho phép|chọn xong) (?:thì|là) ${I}`,
   `${P} (?:có )?muốn (?:thì|là) ${I}`, // 07/12: "Anh muốn thì tôi bắt tay vào luôn" - an offer that waits all the same
@@ -65,13 +64,17 @@ export const WAITS = new RegExp([
 // what only the person decides: a delete, a push, money, a secret, two items that compete, a fact that is missing, and a
 // new item for the TODO ledger (Rule_Gate_38: it enters only once approved - 07/12, the door would have blocked that ask), and
 // more sessions at once (skill session-launch: spare RAM lets the agent propose more windows, only the person says yes - 07/12)
-export const ONLY_THEIRS = /(xo[áa]|\bdelete\b|push|đẩy lên|force|tiền|mua |chi phí|token|mật khẩu|bí mật|secret|việc nào trước|tranh nhau|thiếu (?:dữ kiện|thông tin|số)|chưa biết|không biết .{0,30}(?:nào|đâu)|\bTODO\b|sổ việc|(?:thêm|mở) (?:\d+ )?(?:cửa sổ|phiên|session)|song song|cùng lúc)/iu;
+// 12/12 (plan/38 §10): an ask another law demands - a deploy, a write outside the repo, HS, a law or a shared skill, a plan,
+// a DW/DB write, a restart, a tunnel, an install - is a decision of the person too; measured: 50 of 100 blocks were these
+export const ONLY_THEIRS = /(deploy|phát hành|ra ngoài repo|ngoài repo|\bHS\b|harness|(?:sửa|đổi|thêm|viết) (?:luật|skill|hiến pháp)|skill dùng chung|bộ gốc|\bplan\b|AGENTS\.md|\bDW\b|\bDB\b|database|tạo bảng|ghi bảng|DDL|khởi động lại|restart|daemon|server|máy chủ|sasin-dev|publish|chuyển file|tải .{0,40} về|dọn|tắt (?:cả )?(?:hai )?bản|đường hầm|tunnel|cài đặt|gỡ cài|xo[áa]|\bdelete\b|push|đẩy lên|force|tiền|mua |chi phí|token|mật khẩu|bí mật|secret|việc nào trước|tranh nhau|thiếu (?:dữ kiện|thông tin|số)|chưa biết|không biết .{0,30}(?:nào|đâu)|\bTODO\b|sổ việc|(?:thêm|mở) (?:\d+ )?(?:cửa sổ|phiên|session)|song song|cùng lúc)/iu;
 
 /** null = the reply does not end waiting for the person · string = the block reason. Only the reply's last lines are read. */
 export function replyWaits(reply: string): string | null {
   const own = (l: string) => l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, "");
   const tail = prose(reply).filter((l) => l.trim()).slice(-4);
-  const bad = tail.filter((l) => WAITS.test(own(l)) && !ONLY_THEIRS.test(l));
+  // a reminder of a question already asked passed the door when it was asked (plan/38 §10: 32 of 100 blocks were reminders)
+  const reminder = (l: string) => /(?:^|[^\p{L}])(?:vẫn|còn) (?:đang )?(?:chờ|đợi|cần)(?![\p{L}])/iu.test(l);
+  const bad = tail.filter((l) => WAITS.test(own(l)) && !ONLY_THEIRS.test(l) && !reminder(l));
   if (!bad.length) return null;
   return "Rule_Gate_95_DoItDontHandBack: this reply ends by waiting for the person. Work the person's words already cover is " +
     "done now, not asked about; keep the question only for what only they decide (a delete, a push, money, two items that " +
