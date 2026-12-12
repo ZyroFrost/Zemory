@@ -9,48 +9,21 @@
  * cswap's register is told which account is in use, so its own next switch saves the right slot.
  * Every running Claude Code session moves to the new account the next time it reads its login.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { expiryOf as expiry, savedLogins } from "./logins.js";
 import { captureCurrent, saveClaudeLogin, vaultDir } from "./store.js";
 
 // outside files of unknown shape: every field is checked where it is read
 type Loose = any;
 const readJson = (p: string): Loose => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
-const expiry = (cred: Loose): number => Number(cred?.claudeAiOauth?.expiresAt ?? 0) || 0;
 
 /** Written through a temp name in the same folder, so a reader never sees half a file. */
 function writeWhole(path: string, data: string): void {
   const tmp = `${path}.zemory-tmp`;
   writeFileSync(tmp, data);
   renameSync(tmp, path);
-}
-
-interface Login { cred: Loose; account: Loose; from: "vault" | "cswap" }
-
-function fromVault(id: string): Login | null {
-  const dir = join(vaultDir(), "anthropic");
-  const cred = readJson(join(dir, `${id}.credentials.json`));
-  if (!cred?.claudeAiOauth) return null;
-  return { cred, account: readJson(join(dir, `${id}.oauthAccount.json`)) ?? {}, from: "vault" };
-}
-
-/** cswap keeps each account as `credentials/.creds-<n>-<email>.enc` (base64 of the login) and `configs/.claude-config-<n>-<email>.json`. */
-function fromCswap(id: string, home: string): Login | null {
-  const root = join(home, ".claude-swap-backup");
-  const seq = readJson(join(root, "sequence.json"));
-  const hit = Object.entries(seq?.accounts ?? {}).find(([, a]) => (a as Loose)?.uuid === id);
-  if (!hit) return null;
-  const [n, a] = hit as [string, Loose];
-  try {
-    const enc = readFileSync(join(root, "credentials", `.creds-${n}-${a.email}.enc`), "utf8").trim();
-    const cred = JSON.parse(Buffer.from(enc, "base64").toString("utf8"));
-    if (!cred?.claudeAiOauth) return null;
-    const cfgDir = join(root, "configs");
-    const cfgName = existsSync(cfgDir) ? readdirSync(cfgDir).find((f) => f.startsWith(`.claude-config-${n}-`)) : undefined;
-    const account = (cfgName && readJson(join(cfgDir, cfgName))?.oauthAccount) || { accountUuid: id, emailAddress: a.email, organizationUuid: a.organizationUuid, organizationName: a.organizationName };
-    return { cred, account, from: "cswap" };
-  } catch { return null; }
 }
 
 /** While cswap is installed its register must name the account in use, or its next switch saves this login into another
@@ -70,10 +43,10 @@ export function useClaudeAccount(id: string, home = homedir()): UseResult {
   const cfgPath = join(home, ".claude.json");
   const cur = readJson(credPath);
   const curId = cur?.claudeAiOauth?.accountUuid;
-  const candidates = [fromVault(id), fromCswap(id, home)].filter((x): x is Login => !!x);
+  const candidates = savedLogins(id, home);
   if (curId === id) return { ok: true, changed: false, label: String(candidates[0]?.account?.emailAddress ?? id) };
   if (!candidates.length) throw new Error("this account has no saved login yet - sign in to it once, then Add it");
-  const target = candidates.sort((x, y) => expiry(y.cred) - expiry(x.cred))[0];
+  const target = candidates[0];
   if (expiry(target.cred) && expiry(target.cred) < Date.now() && !target.cred.claudeAiOauth.refreshToken)
     throw new Error("the saved login of this account has expired - sign in to it once, then Add it again");
 

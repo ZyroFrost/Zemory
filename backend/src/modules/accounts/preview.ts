@@ -8,7 +8,8 @@ import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, s
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { listConnections } from "../../memory/connections.js";
-import { liveClaudeUsage } from "./live.js";
+import { signedInLogin } from "./logins.js";
+import { cachedUsage, refreshAllClaude } from "./usage.js";
 
 export interface PreviewWindow { name: string; pct: number; resetsAt: string | null }
 export interface PreviewAccount {
@@ -109,18 +110,23 @@ function webSlots(platform: string): PreviewWeb[] {
   } catch { return []; }
 }
 
-/** plan/42 phase 1: the same page with the live usage of the Claude Code account signed in now (its uuid decides which row). */
+/** Every Claude Code row gets its own API reading (usage.ts), in use or not; the signed-in file decides which row is active. */
+export async function withLiveUsage(groups: PreviewGroup[], home = homedir()): Promise<PreviewGroup[]> {
+  await refreshAllClaude(home);
+  const claude = groups.find((g) => g.agent === "claude-code");
+  const inUse = signedInLogin(home)?.uuid;
+  for (const a of claude?.accounts ?? []) {
+    if (inUse) a.active = a.uuid === inUse;
+    const u = a.uuid ? cachedUsage(a.uuid) : null;
+    if (u?.windows.length) Object.assign(a, { windows: u.windows, source: "api", readAt: u.readAt });
+  }
+  return groups;
+}
+
+/** plan/42 phase 1 page with the live readings. */
 export async function accountsPreviewLive(home = homedir()): Promise<{ groups: PreviewGroup[]; preview: true }> {
   const r = accountsPreview(home);
-  const live = await liveClaudeUsage(home);
-  const claude = r.groups.find((g) => g.agent === "claude-code");
-  if (live && claude) {
-    for (const a of claude.accounts) {
-      a.active = a.uuid === live.accountUuid;
-      if (a.active && live.windows.length) Object.assign(a, { windows: live.windows, source: "api", readAt: live.readAt });
-    }
-  }
-  return r;
+  return { ...r, groups: await withLiveUsage(r.groups, home) };
 }
 
 export function accountsPreview(home = homedir()): { groups: PreviewGroup[]; preview: true } {

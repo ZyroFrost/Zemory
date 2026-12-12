@@ -3,7 +3,7 @@
  * Adding an account answers with the listed entry only; a token never travels back.
  */
 import type { IncomingMessage } from "node:http";
-import { accountsPreviewLive, type PreviewAccount, type PreviewGroup } from "./preview.js";
+import { accountsPreview, withLiveUsage, type PreviewAccount, type PreviewGroup } from "./preview.js";
 import { addToken, captureCurrent, listAccounts } from "./store.js";
 import { useClaudeAccount } from "./switch.js";
 
@@ -36,8 +36,8 @@ function withSaved(groups: PreviewGroup[]): PreviewGroup[] {
 /** null = not an accounts route. */
 export async function accountsRoute(req: IncomingMessage, p: string): Promise<unknown | null> {
   if (p === "/accounts-preview") {
-    const r = await accountsPreviewLive();
-    return { ...r, groups: withSaved(r.groups) };
+    const r = accountsPreview();
+    return { ...r, groups: await withLiveUsage(withSaved(r.groups)) }; // saved-only rows get their reading too
   }
   if (req.method === "POST" && p === "/accounts/add") {
     try {

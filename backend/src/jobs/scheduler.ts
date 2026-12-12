@@ -983,7 +983,7 @@ export function startScheduler(): void {
   // Đồng hồ sync nay là CỔNG 60 s hỏi lịch (`autosyncDue`): mặc định `interval 30′` = đúng nhịp cũ, tính từ mốc BỀN
   // trong config — restart không làm đồng hồ về 0. Tới hạn mà máy đang bận (scan/embed) thì `syncTick` tự hẹn lại 3′.
   syncTimer = setInterval(syncGate, 60_000);
-  void SYNC_EVERY_MS;
+  void SYNC_EVERY_MS; void import("../modules/accounts/watch.js").then((m) => m.startAccountWatch()).catch(() => undefined); // plan/42: every account's usage
   // The HTTP server keeps the process alive; don't let these timers do it.
   maintainTimer.unref?.();
   syncTimer.unref?.();
