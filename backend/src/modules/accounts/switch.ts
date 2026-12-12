@@ -6,6 +6,7 @@
  * The target's login comes from zemory's vault or, while cswap is still installed, from cswap's own copy - whichever token
  * lives longer (a refresh rotates the token, so the older copy may be dead). The account left behind is saved to the vault
  * first, with the token Claude Code refreshed last. Secrets are copied, never printed (Rule_Gate_21).
+ * cswap's register is told which account is in use, so its own next switch saves the right slot.
  * Every running Claude Code session moves to the new account the next time it reads its login.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
@@ -52,6 +53,16 @@ function fromCswap(id: string, home: string): Login | null {
   } catch { return null; }
 }
 
+/** While cswap is installed its register must name the account in use, or its next switch saves this login into another
+ *  account's slot: `activeAccountNumber` is set the way cswap sets it (a number, `lastUpdated` as `YYYY-MM-DDTHH:MM:SSZ`). */
+function markCswapActive(id: string, home: string): void {
+  const p = join(home, ".claude-swap-backup", "sequence.json");
+  const seq = readJson(p);
+  const hit = Object.entries(seq?.accounts ?? {}).find(([, a]) => (a as Loose)?.uuid === id);
+  if (!seq || !hit) return;
+  writeWhole(p, JSON.stringify({ ...seq, activeAccountNumber: Number(hit[0]), lastUpdated: new Date().toISOString().replace(/\.\d+Z$/, "Z") }, null, 2));
+}
+
 export interface UseResult { ok: true; changed: boolean; label: string; from?: string }
 
 export function useClaudeAccount(id: string, home = homedir()): UseResult {
@@ -82,6 +93,7 @@ export function useClaudeAccount(id: string, home = homedir()): UseResult {
     if (existsSync(join(backup, "claude.json"))) copyFileSync(join(backup, "claude.json"), cfgPath);
     throw new Error(`the switch failed and was rolled back: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   }
+  try { markCswapActive(id, home); } catch { /* cswap's register is best effort: the switch itself is done */ }
   if (target.from === "cswap") saveClaudeLogin(target.cred, target.account); // listed and kept in zemory's vault from now on
   return { ok: true, changed: true, label: String(target.account?.emailAddress ?? id), from: target.from };
 }
