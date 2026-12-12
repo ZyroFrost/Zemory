@@ -273,7 +273,7 @@ export const RULES = [
       const st = getComputedStyle(c);
       if (/gradient/.test(st.backgroundImage)) return 'a figure card painted with a gradient: ' + txt(c).slice(0, 30);
       if (plain && st.backgroundColor !== getComputedStyle(plain).backgroundColor)
-        return 'a figure card filled ' + st.backgroundColor + ', the frame\'s cards ' + getComputedStyle(plain).backgroundColor + ': ' + txt(c).slice(0, 30);
+        return 'a figure card filled ' + st.backgroundColor + ', the frame cards ' + getComputedStyle(plain).backgroundColor + ': ' + txt(c).slice(0, 30);
     }
     return true;`),
   rule('rp-cards-fill', 'a row of figure cards takes as few lines as the cards fit at about 220 px each, and every line reaches the row\'s right edge: no line ends in an empty slot, no wide screen split in two columns (v65, the user 12/12: "chia đôi ntn xấu và tốn chỗ quá, mọi card phải tự cân chỉnh mức chia")', `
