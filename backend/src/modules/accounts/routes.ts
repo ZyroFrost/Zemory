@@ -1,10 +1,11 @@
 /**
- * plan/42 — the HTTP routes of the Accounts page, one entry from `ui.ts`: GET /accounts-preview · POST /accounts/add.
+ * plan/42 — the HTTP routes of the Accounts page, one entry from `ui.ts`: GET /accounts-preview · POST /accounts/add · POST /accounts/use.
  * Adding an account answers with the listed entry only; a token never travels back.
  */
 import type { IncomingMessage } from "node:http";
 import { accountsPreviewLive, type PreviewAccount, type PreviewGroup } from "./preview.js";
 import { addToken, captureCurrent, listAccounts } from "./store.js";
+import { useClaudeAccount } from "./switch.js";
 
 const MAX_BODY = 64 * 1024;
 
@@ -45,6 +46,15 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
         : b.kind === "token" ? addToken(String(b.service ?? ""), String(b.token ?? ""), String(b.label ?? ""))
         : null;
       return entry ? { ok: true, entry } : { ok: false, error: "unknown kind" };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  if (req.method === "POST" && p === "/accounts/use") {
+    try {
+      const b = await bodyOf(req);
+      if (b.agent !== "claude-code") return { ok: false, error: "only Claude Code accounts can be switched for now" };
+      return useClaudeAccount(String(b.id ?? ""));
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }

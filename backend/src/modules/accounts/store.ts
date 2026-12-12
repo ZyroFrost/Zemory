@@ -55,6 +55,15 @@ function captureClaude(home: string): AccountEntry {
   return saveEntry({ agent: "claude-code", service: "anthropic", id: String(uuid), label: String(acc.emailAddress ?? uuid), org: acc.organizationName, auth: "oauth", addedAt: new Date().toISOString() });
 }
 
+/** A Claude login taken from elsewhere (cswap's copy): kept in the vault as two files and listed, the same shape as a capture. */
+export function saveClaudeLogin(cred: Loose, acc: Loose): AccountEntry {
+  const uuid = String(cred?.claudeAiOauth?.accountUuid ?? acc?.accountUuid ?? "");
+  if (!uuid) throw new Error("the login names no account");
+  writeFileSync(vaultFile("anthropic", `${uuid}.credentials.json`), JSON.stringify(cred));
+  writeFileSync(vaultFile("anthropic", `${uuid}.oauthAccount.json`), JSON.stringify(acc ?? {}));
+  return saveEntry({ agent: "claude-code", service: "anthropic", id: uuid, label: String(acc?.emailAddress ?? uuid), org: acc?.organizationName, auth: "oauth", addedAt: new Date().toISOString() });
+}
+
 /** Codex: its login file (`~/.codex/auth.json`); identity from the e-mail claim of its id token. */
 function captureCodex(home: string): AccountEntry {
   const auth = join(home, ".codex", "auth.json");
