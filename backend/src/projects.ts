@@ -13,7 +13,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isConnected, projectKey, readMarker } from "./core/config.js";
 import { currentMemoryDir } from "./memory/db.js";
-import { samePlace, toLocalPath } from "./util/hostpath.js";
+import { samePlace, toLocalPath } from "./util/hostpath.js"; import { wslOffline } from "./util/wsl-offline.js";
 
 /** The pre-2026-08-05 location, kept ONLY so an existing registry still loads. */
 function legacyRegistryFile(): string {
@@ -303,7 +303,7 @@ export function pruneDeadProjects(): number {
 
 /** Một mục sổ là CHẾT khi folder mất, không còn harness, hoặc là thư mục nháp. */
 function isDeadEntry(root: string): boolean {
-  return !isConnected(root) || isScratchRoot(root);
+  if (wslOffline(root)) return false; return !isConnected(root) || isScratchRoot(root); // a stopped WSL distro: offline, not dead (realpath there blocks too)
 }
 
 /**

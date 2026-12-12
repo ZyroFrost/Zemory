@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripBom } from "../util/read-text.js";
-import { toHostPath, toLocalPath } from "../util/hostpath.js";
+import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { wslOffline } from "../util/wsl-offline.js";
 import type { Context, HarnessConfig, HarnessPaths } from "./types.js";
 import { LEDGER_NAMES } from "../docs/harness-names.js";
 
@@ -60,7 +60,7 @@ export function uiPort(): number {
  *  Đây là phép thử "đã nối harness chưa" DUY NHẤT; đừng tự ghép `join(root, CONFIG_FILE)`
  *  ở chỗ khác, vì làm vậy là mù với hai bậc kia của thang. */
 export function findMarker(projectRoot: string): string | null {
-  for (const rel of MARKER_CANDIDATES) {
+  if (wslOffline(projectRoot)) return null; for (const rel of MARKER_CANDIDATES) { // a stopped WSL distro blocks each check 70-90 s
     // the root rung inside a repo's own `docs/` or `harness/` folder is that repo's rung-1/2 marker seen from one level down,
     // not a project of its own - unless the folder is a git repo itself. Measured 2026-11-27: a command run in
     // `Zemory\docs\plan` climbed to `Zemory\docs`, took `docs/.harness.json` as a root marker, registered `…\Zemory\docs`, and
