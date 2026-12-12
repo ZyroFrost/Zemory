@@ -1188,15 +1188,13 @@ const chart = (title, colour, n, fields) => `<div class="card" data-rp-visual="c
   `<h6 data-rp-title>${title}</h6><div class="bars" data-rp-body>${bars(n, colour)}</div></div>`;
 const rowsOf = n => Array.from({length: n}, (_, i) => `<tr><td>N${i}</td><td data-rp-num="count" data-rp-raw="${i}">${i}</td></tr>`).join('');
 
-// (v12) a figure card of the good page carries its tone
-const toned = html => html.replace(/class="card kpi-card"/g, (m, at) => m + ' data-tone="' + 'abcd'[(at / 7 | 0) % 4] + '"');
 export const SELF_TEST = {
   // (v22) the numbers follow the table text size; (v43) the chart labels keep their chart's size
   // (v52) the good page carries the frame's chart effect on its marks, as a build on the latest frame does
-  good: SHELL(toned(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}@keyframes rp-fx-row{from{opacity:0}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}[data-rp-visual] table>tbody>tr,[data-rp-visual] table>tbody>tr>td{animation:rp-fx-row .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
+  good: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}@keyframes rp-fx-row{from{opacity:0}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}[data-rp-visual] table>tbody>tr,[data-rp-visual] table>tbody>tr>td{animation:rp-fx-row .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
     `<div class="row" data-rp-visual="cards">${card('Doanh thu', '1.200', '+5,2% MoM', 'up', 'text-success')}` +
     `${card('Huỷ món', '35', '+3,0% MoM', 'down', 'text-danger')}${card('Bill', '420', '(1,0)% MoM', 'up', 'text-danger')}` +
-    `${card('Tỷ trọng', '40%', '+2,0 pp MoM', 'up', 'text-success')}</div>`) +
+    `${card('Tỷ trọng', '40%', '+2,0 pp MoM', 'up', 'text-success')}</div>` +
     `<div class="row">${chart('Theo giờ', 'rgb(61, 126, 191)', 12, 'hour').replace('<h6 data-rp-title>', '<button class="rp-focus-btn" style="float:right">+</button><h6 data-rp-title>')}${chart('Theo ngày', 'rgb(46, 156, 122)', 12, 'day').replace('<h6 data-rp-title>', '<button class="rp-focus-btn" style="float:right">+</button><h6 data-rp-title>')}</div>` +
     `<div class="row"><div class="card" data-rp-visual="table" data-rp-detail style="flex:1"><h6 data-rp-title>Chi tiết</h6><table><thead><tr><th>Nhà</th><th>Số</th></tr></thead>` +
     // (v33, Dashboard 20/11) a long name clamped to two lines is two lines, whatever lines the clamp hides
@@ -1227,6 +1225,9 @@ export const SELF_TEST = {
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
   faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
+    // (v65) figure cards with a tone fill (rp-card-tone), two a line on a 1200 px page where four fit on one (rp-cards-fill)
+    `<div data-rp-visual="cards" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px">` +
+    [1, 2, 3, 4].map(n => `<div class="card kpi-card" data-tone="a"><p class="kpi-title">Thẻ ${n}</p><div class="kpi-main">${n}</div></div>`).join('') + `</div>` +
     // (v53) a figure in a fixed dark colour on a dark panel (rp-figure-contrast)
     `<div class="card" data-rp-visual="table" style="background:rgb(28,29,35);margin:10px"><table class="fx-rows"><tbody><tr><td>Bán</td><td style="color:#262626">12.345</td></tr></tbody></table></div>` +
     // (v53) a target % over a target set for part of the scope only (rp-pct-sane)
