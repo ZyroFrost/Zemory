@@ -10,9 +10,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { currentMemoryDir } from "../memory/db.js";
-import { scanOneFile } from "../memory/ingest.js";
+import { currentMemoryDb, currentMemoryDir } from "../memory/db.js";
+import { scanOneFile, stampAccount } from "../memory/ingest.js";
 import { writeJsonAtomic } from "../util/fs-atomic.js";
+
+/** The account the session ran on, seen by the hook in the session's own environment (plan/42 §3.0); the drain stamps it. */
+export interface IngestStamp { session: string; account: string }
 
 export interface QueuedIngest {
   /** the note file */
@@ -21,6 +24,7 @@ export interface QueuedIngest {
   path: string;
   /** a fresh token per write — a note re-written while it is being ingested must survive the drain */
   id: string;
+  stamp?: IngestStamp;
 }
 
 export function ingestQueueDir(): string {
@@ -33,10 +37,10 @@ function noteFor(transcriptPath: string): string {
 }
 
 /** Hook side: remember a transcript the store was too busy to take. Never throws (a hook must not break the session). */
-export function deferIngest(transcriptPath: string): boolean {
+export function deferIngest(transcriptPath: string, stamp?: IngestStamp | null): boolean {
   try {
     mkdirSync(ingestQueueDir(), { recursive: true });
-    writeJsonAtomic(noteFor(transcriptPath), { path: transcriptPath, id: randomUUID(), at: new Date().toISOString() });
+    writeJsonAtomic(noteFor(transcriptPath), { path: transcriptPath, id: randomUUID(), at: new Date().toISOString(), ...(stamp ? { stamp } : {}) });
     return true;
   } catch {
     return false;
@@ -64,7 +68,8 @@ export function queuedIngests(): QueuedIngest[] {
     const file = join(ingestQueueDir(), n);
     try {
       const j = JSON.parse(readFileSync(file, "utf8"));
-      if (typeof j?.path === "string" && typeof j?.id === "string") out.push({ file, path: j.path, id: j.id });
+      const stamp = typeof j?.stamp?.session === "string" && typeof j?.stamp?.account === "string" ? { session: j.stamp.session, account: j.stamp.account } : undefined;
+      if (typeof j?.path === "string" && typeof j?.id === "string") out.push({ file, path: j.path, id: j.id, stamp });
       else rmSync(file, { force: true }); // unreadable shape: nothing could ever ingest it
     } catch {
       /* half-written or gone: the next drain sees it again */
@@ -91,7 +96,7 @@ export interface DrainResult {
 }
 
 /** Child side (`fastrun.js ingest`): ingest every queued transcript, incrementally, then drop its note. */
-export function drainIngestQueue(scan: (p: string) => { newMessages: number } = (p) => scanOneFile(p)): DrainResult {
+export function drainIngestQueue(scan: (p: string) => { newMessages: number } = (p) => scanOneFile(p), dbPath?: string): DrainResult {
   const r: DrainResult = { files: 0, newMessages: 0, missing: 0 };
   for (const e of queuedIngests()) {
     if (!existsSync(e.path)) {
@@ -100,6 +105,7 @@ export function drainIngestQueue(scan: (p: string) => { newMessages: number } = 
       continue;
     }
     const s = scan(e.path); // throws ⇒ the note stays and the lane retries after its rest
+    if (e.stamp) stampAccount(dbPath ?? currentMemoryDb(), [e.stamp.session], e.stamp.account); // an empty cell only
     r.files++;
     r.newMessages += s.newMessages ?? 0;
     settle(e);

@@ -143,6 +143,13 @@ export const APP_PROCESSES: AppProcess[] = [
     hidden: true,
     note: "Shows one Windows notification; the text goes through environment variables. Detached, exits once the toast is shown.",
   },
+  {
+    shownAs: "cmd.exe → a console running claude (Run in terminal)",
+    spawnedBy: "modules/accounts/profile.ts (Accounts page · `zemory account run` · MCP account_run_command)",
+    lifetime: "window",
+    hidden: false,
+    note: "Opens a new console window running Claude Code as one saved account (CLAUDE_CONFIG_DIR = its profile, plan/42). Visible on purpose: it is the person's terminal; detached, it lives as long as they keep it open.",
+  },
 ];
 
 /**
@@ -152,4 +159,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn mà không cập nhật cả hai ⇒ đỏ. Cố tình để là SỐ chứ không phải danh sách đường dẫn —
  * đường dẫn đổi theo mỗi lần dời file, còn "có bao nhiêu chỗ phóng tiến trình" thì không.
  */
-export const spawnSites = 24;
+export const spawnSites = 25;

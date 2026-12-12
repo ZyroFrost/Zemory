@@ -22,7 +22,7 @@ import { lastCompactAt, readContextUsage, scanCompactions } from "./context-guar
 import { currentMemoryDir } from "./db.js";
 import { daemonJobBusyExternal } from "../jobs/writegate.js";
 import { deferIngest } from "../jobs/ingestqueue.js";
-import { tryWriteTurnSync } from "../jobs/writeturn.js"; import { stampLocalAccount } from "./session-account.js";
+import { tryWriteTurnSync } from "../jobs/writeturn.js"; import { localStamp, stampLocalAccount } from "./session-account.js";
 
 /** Longest the Stop hook waits for the store's write turn before it defers the ingest instead. */
 const HOOK_TURN_WAIT_MS = 3_000;
@@ -79,7 +79,7 @@ function ingestCurrent(payload: any): { newMessages: number; ms: number } | null
   // silently either: leave a note the daemon ingests the moment the slot frees (plan/24 §12.6). The bare skip kept an
   // hour of chat out of the store while the fast lane held the slot almost continuously and the scheduler was off (12/10).
   if (daemonJobBusyExternal()) {
-    deferIngest(path);
+    deferIngest(path, localStamp(payload));
     return null;
   }
   // The embed lane may be writing vectors beside the slot (plan/24 §12.7) ⇒ take the store's write turn. Its turns last
@@ -87,7 +87,7 @@ function ingestCurrent(payload: any): { newMessages: number; ms: number } | null
   step("ingest: write turn");
   const release = tryWriteTurnSync(HOOK_TURN_WAIT_MS);
   if (!release) {
-    deferIngest(path);
+    deferIngest(path, localStamp(payload));
     return null;
   }
   let r: ReturnType<typeof scanOneFile>;

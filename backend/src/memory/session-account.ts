@@ -19,9 +19,15 @@ export function accountOfHost(env: NodeJS.ProcessEnv = process.env, home = homed
   }
 }
 
-/** Stamps the hook's session with that e-mail; the caller holds the store's write turn. */
-export function stampLocalAccount(payload: { session_id?: unknown }, dbPath = currentMemoryDb()): number {
+/** The hook's session and that e-mail, or null: what a deferred ingest carries so the daemon stamps it later (ingestqueue.ts). */
+export function localStamp(payload: { session_id?: unknown }): { session: string; account: string } | null {
   const sid = typeof payload?.session_id === "string" ? payload.session_id : "";
   const who = sid ? accountOfHost() : null;
-  return who ? stampAccount(dbPath, [sid], who) : 0;
+  return who ? { session: sid, account: who } : null;
+}
+
+/** Stamps the hook's session with that e-mail; the caller holds the store's write turn. */
+export function stampLocalAccount(payload: { session_id?: unknown }, dbPath = currentMemoryDb()): number {
+  const s = localStamp(payload);
+  return s ? stampAccount(dbPath, [s.session], s.account) : 0;
 }
