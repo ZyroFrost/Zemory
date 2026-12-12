@@ -60,6 +60,11 @@ export function startTray(url: string, hooks: TrayHooks): void {
   );
 }
 
+/** The icon's hover text: zemory and its address, then a line the caller adds (the account in use, plan/42 §5.3). */
+export function setTrayStatus(line: string): void {
+  tray?.setTooltip(line ? `zemory — ${line}` : "zemory");
+}
+
 /**
  * Bỏ icon khay (lúc tắt daemon / trong test).
  *

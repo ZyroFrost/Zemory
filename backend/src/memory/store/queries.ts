@@ -69,7 +69,7 @@ export const Q = {
   // a block this machine appended to the Drive channel, `<wm>#own:<sig>:<from>` (memory/drive-lost.ts, plan/08 §8c ⑤)
   ownBlockNote: "INSERT OR REPLACE INTO sync_state (bundle, last_message_id, updated_at) VALUES (?, ?, ?)",
   ownBlockPrune: "DELETE FROM sync_state WHERE bundle LIKE ? AND updated_at < ?",
-  ownBlockList: "SELECT bundle FROM sync_state WHERE bundle LIKE ? AND updated_at >= ?",
+  ownBlockList: "SELECT bundle, updated_at FROM sync_state WHERE bundle LIKE ? AND updated_at >= ?",
   ownBlockDrop: "DELETE FROM sync_state WHERE bundle = ?",
 
   // ── sessions ──────────────────────────────────────────────────────────────

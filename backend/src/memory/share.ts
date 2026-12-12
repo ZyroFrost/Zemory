@@ -604,7 +604,7 @@ function timestamp(): string {
 }
 
 /** Decrypt a bundle's SQLite payload to `outPath` (must not yet exist). */
-async function decryptBundleToFile(
+export async function decryptBundleToFile(
   opts: MemoryShareKeyOptions & { bundlePath: string },
   outPath: string,
 ): Promise<BundleHeader> {
@@ -2291,7 +2291,7 @@ async function pushAppend(o: {
   // `segs.length === 0` chỉ được đọc là "kênh trống" khi phép liệt kê THÀNH CÔNG — xem
   // `segmentsReadVerdict`. `segs` ở đây lấy bằng thước NGHIÊM nên rỗng là rỗng thật.
   // "Empty" for a p2p pen means the WHOLE channel (root + every pen) — `channelEmptyForBaseline`.
-  const since = compacting || channelEmptyForBaseline(segs.length) ? 0 : lostOwnSince(dir, wmKey, dbPath) ?? readExportWatermark(wmKey, dbPath); // a block of ours the channel lost goes again
+  const since = compacting || channelEmptyForBaseline(segs.length) ? 0 : (await lostOwnSince(dir, wmKey, dbPath, Date.now(), keyFile)) ?? readExportWatermark(wmKey, dbPath); // a block of ours the channel lost or garbled goes again
 
   const tmp = mkdtempSync(join(tmpdir(), "zemory-push-"));
   const part = join(tmp, "part.enc");

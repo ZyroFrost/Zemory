@@ -68,38 +68,13 @@
       // mượn được, chỉ là được ít hơn; câu phải nói rõ đóng trình duyệt kia để vào THẲNG.
       +(c.borrowBlocked?'<div class="muted" style="margin-top:6px">'+stdEsc(t(c.canBorrow?'conn.borrowSsoOnly':'conn.borrowBlocked').replace(/\{b\}/g,c.borrowBlocked))+'</div>':'')
       +'</div>';
-    // Chỉ mời hành động khi CÓ việc để làm: nguồn đang nối tốt thì hộp này thuần thông tin.
-    //
-    // 🔴 VÀ chỉ khi biết NỐI VÀO ĐÂU (user bắt 2026-09-02: *"sao link lại nằm ở dòng hiển thị web
-    // tổng, account nào hư thì hiện liên kết ở đó chứ, link ở đây rồi nó biết link vào đâu"*).
-    // Hàng CHA gộp từ nhiều khe con (`c.kids`) không mang một khe cụ thể — `account` của nó rơi
-    // về 'main' theo mặc định, nên bấm Link ở đó là **âm thầm nối khe main** dù khe hỏng có thể là
-    // khe 2. Nay hàng cha chỉ BÁO, việc nối nằm ở đúng hàng tài khoản đang hỏng.
+    // Only an action when there is work: a source linked well makes this box information only. Signing a web slot in again
+    // lives on the Accounts page, one card per account with its Reconnect (plan/42 §5.4: one job, one home), so a slot that
+    // lost its sign-in points there; a parent row of several slots (`c.kids`) only reports, the card names the slot.
     var act=web&&c.linked===false&&!c.kids;
     zDialog({icon:c.linked===false?'⚠':'🔗',title:t('scope.detTitle'),bodyHtml:body,
-      okLabel:act?t(c.canBorrow?'conn.borrow':'conn.link'):t('scope.detClose'),
-      onOk:act?function(){
-        // Hộp giữ mở trong lúc chờ ⇒ nút OK bấm được lần hai = một `/connect` thứ hai chạy
-        // chồng lượt đầu. Khoá nút cho tới khi có kết quả.
-        var okb=zid('zDlgOk');if(okb)okb.disabled=true;
-        zDlgMsg(t('conn.linking'));
-        // Đường này TRƯỚC ĐÂY vẽ lại đúng MỘT lần rồi thôi ⇒ người dùng đăng nhập xong (daemon đã
-        // nhận, kho đã đổi) mà cây vẫn ⚠ — "app đơ" (user 2026-08-29). Nay: đăng ký chờ y như
-        // đường nút "Đăng nhập" (`connPoll`): vẽ lại mỗi 5 s tới 15 phút, nối xong thì toast.
-        var plat=c.platform||'';
-        connPending[plat]=true;
-        zPost('/connect?platform='+encodeURIComponent(plat)+'&account='+encodeURIComponent(c.account||'main'))
-          .then(function(r){
-            zDlgClose();CONN_ROWS=(r&&r.rows)||CONN_ROWS;openSignInView(r);
-            zGet('/memory-status?fresh=1').then(renderMem);
-            // Khớp theo `detailArgs.who` (mã + tham số), không dò chuỗi `detail` — server không còn ghép câu chữ cho web (2026-09-07).
-            var row=(r&&r.rows||[]).filter(function(x){return x.platform===plat&&x.connected&&(!c.who||(x.detailArgs&&x.detailArgs.who===c.who));})[0];
-            if(row){delete connPending[plat];zToast(t('conn.done').replace('{p}',plat));}
-            else connPoll(180);
-          })
-          .catch(function(){zDlgMsg(t('scope.detLinkFailed'));if(okb)okb.disabled=false;});
-        return true; // giữ hộp mở: đăng nhập là việc của NGƯỜI, đóng ngay là cắt ngang họ
-      }:null});
+      okLabel:act?t('nav.accounts'):t('scope.detClose'),
+      onOk:act?function(){var a=document.querySelector('.nav a[data-s="accounts"]');if(a)a.click();}:null});
   }
   document.addEventListener('click',function(e){
     var b=e.target.closest?e.target.closest('[data-srcdet]'):null;if(!b)return;

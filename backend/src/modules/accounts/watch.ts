@@ -24,6 +24,11 @@ export function claudeReadings(home = homedir()): Reading[] {
   });
 }
 
+/** The tray's hover line for the account in use (plan/42 §5.3): "Claude a@b.c · 5h 41% · 7d 84%"; no reading, the e-mail alone. */
+export function trayLine(label: string, windows: { name: string; pct: number }[]): string {
+  return ["Claude " + label, ...windows.filter((w) => !w.name.includes("·")).map((w) => `${w.name} ${Math.round(w.pct)}%`)].join(" · ");
+}
+
 let timer: ReturnType<typeof setInterval> | null = null;
 
 export async function accountsTick(): Promise<void> {
@@ -32,6 +37,8 @@ export async function accountsTick(): Promise<void> {
     const active = signedInLogin(homedir())?.uuid;
     if (!active) return;
     const readings = claudeReadings();
+    const label = readings.find((r) => r.id === active)?.label ?? active;
+    (await import("../../platform/tray.js")).setTrayStatus(trayLine(label, cachedUsage(active)?.windows ?? []));
     applyDecision(decide("claude-code", active, readings, readSettings(), lastAutoSwitchAt(), Date.now()), (id) => readings.find((r) => r.id === id)?.label ?? id);
   } catch { /* the next round tries again */ }
 }

@@ -22,7 +22,7 @@ import { lastCompactAt, readContextUsage, scanCompactions } from "./context-guar
 import { currentMemoryDir } from "./db.js";
 import { daemonJobBusyExternal } from "../jobs/writegate.js";
 import { deferIngest } from "../jobs/ingestqueue.js";
-import { tryWriteTurnSync } from "../jobs/writeturn.js";
+import { tryWriteTurnSync } from "../jobs/writeturn.js"; import { stampLocalAccount } from "./session-account.js";
 
 /** Longest the Stop hook waits for the store's write turn before it defers the ingest instead. */
 const HOOK_TURN_WAIT_MS = 3_000;
@@ -93,7 +93,7 @@ function ingestCurrent(payload: any): { newMessages: number; ms: number } | null
   let r: ReturnType<typeof scanOneFile>;
   try {
     step("ingest: scan one file");
-    r = scanOneFile(path);
+    r = scanOneFile(path); if (r.ingested) stampLocalAccount(payload); // plan/42 §3.0: the account this session runs on
   } finally {
     release();
   }

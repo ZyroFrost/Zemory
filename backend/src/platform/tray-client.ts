@@ -66,6 +66,8 @@ export function trayBinary(): string | null {
 
 export interface TrayHandle {
   kill: () => void;
+  /** The hover text of the icon, changed while it runs (the helper's `update-menu`, same menu, new tooltip). */
+  setTooltip: (text: string) => void;
 }
 
 /**
@@ -142,6 +144,15 @@ export function openTray(menu: TrayMenu, onGone?: () => void): TrayHandle | null
   }
 
   return {
+    setTooltip: (text: string) => {
+      if (done) return;
+      const m = JSON.parse(payload) as Record<string, unknown>;
+      try {
+        child.stdin?.write(JSON.stringify({ type: "update-menu", menu: { ...m, tooltip: text } }) + "\n");
+      } catch {
+        /* a helper that went away is reported by its exit, not here */
+      }
+    },
     kill: () => {
       done = true; // tự tắt thì đừng bắn `onGone`
       try {
