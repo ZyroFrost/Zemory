@@ -41,7 +41,10 @@ function accCard(c,g,i,n){
 function accGroupCards(g){
   var cards=accCards(g),n=g.accounts.length;
   var auto=g.agent==='claude-code'?'<label class="acc-auto"><input type="checkbox" '+(g.auto?'checked ':'')+'data-acc-auto="'+stdEsc(g.agent)+'"> '+stdEsc(t('acc.autoOn'))+'</label>':'';
-  return '<div class="card"><div class="card-h"><div class="t">'+stdEsc(t('acc.agent_'+g.agent))+' <span class="muted">· '+stdEsc(t('acc.svc_'+g.service))+'</span></div>'+auto+'</div>'
+  // the one door to add a web slot (plan/42 §5.4): the same data-conn / data-addacct buttons the sign-in flow of sources.js serves
+  var plat={'claude-code':'claude','codex':'chatgpt'}[g.agent],linked=(g.web||[]).some(function(w){return w.connected;});
+  var addWeb=!plat?'':linked?'<button class="btn sm" data-addacct="'+plat+'">'+stdEsc(t('src.addMore'))+'</button>':'<button class="btn sm" data-conn="'+plat+'" data-acct="main">'+stdEsc(t('src.addLogin'))+'</button>';
+  return '<div class="card"><div class="card-h"><div class="t">'+stdEsc(t('acc.agent_'+g.agent))+' <span class="muted">· '+stdEsc(t('acc.svc_'+g.service))+'</span></div>'+addWeb+auto+'</div>'
     +'<div class="card-b">'+(cards.length?'<div class="acc-cards">'+cards.map(function(c,i){return accCard(c,g,i,n);}).join('')+'</div>':'<div class="muted">'+stdEsc(t('acc.none'))+'</div>')
     +(g.agent==='claude-code'?'<div class="muted acc-note">'+stdEsc(t('acc.autoNote'))+'</div>':'')+'</div></div>';
 }
