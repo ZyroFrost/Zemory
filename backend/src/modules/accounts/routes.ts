@@ -1,10 +1,13 @@
 /**
- * plan/42 — the HTTP routes of the Accounts page, one entry from `ui.ts`: GET /accounts-preview · POST /accounts/add · POST /accounts/use.
+ * plan/42 — the HTTP routes of the Accounts page, one entry from `ui.ts`: GET /accounts-preview · POST /accounts/add · /use ·
+ * /run (a terminal as one account) · /set (off, tied folders, reserve) · /agent (priority order, auto switch).
  * Adding an account answers with the listed entry only; a token never travels back.
  */
 import type { IncomingMessage } from "node:http";
 import { accountsPreview, withLiveUsage, type PreviewAccount, type PreviewGroup } from "./preview.js";
 import { addToken, captureCurrent, listAccounts } from "./store.js";
+import { runInTerminal } from "./profile.js";
+import { limitOf, ordered, readSettings, setAccount, setAgent } from "./settings.js";
 import { useClaudeAccount } from "./switch.js";
 
 const MAX_BODY = 64 * 1024;
@@ -33,11 +36,27 @@ function withSaved(groups: PreviewGroup[]): PreviewGroup[] {
   return groups;
 }
 
+/** Each row carries what the person set (off, folders, reserve, its limit, its place in the list); each group its order and
+ *  auto switch; the rows are listed in priority order. */
+function withSettings(groups: PreviewGroup[]): PreviewGroup[] {
+  const s = readSettings();
+  for (const g of groups) {
+    const key = (a: PreviewAccount): string => a.uuid ?? a.id;
+    const order = ordered(g.agent, g.accounts.map(key), s);
+    g.accounts.sort((x, y) => order.indexOf(key(x)) - order.indexOf(key(y)));
+    g.accounts.forEach((a, i) => Object.assign(a, { ...(s.accounts[`${g.agent}:${key(a)}`] ?? {}), limitPct: limitOf(g.agent, key(a), s), rank: i + 1 }));
+    Object.assign(g, { auto: !!s.agents[g.agent]?.auto });
+  }
+  return groups;
+}
+
+const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : String(e) });
+
 /** null = not an accounts route. */
 export async function accountsRoute(req: IncomingMessage, p: string): Promise<unknown | null> {
   if (p === "/accounts-preview") {
     const r = accountsPreview();
-    return { ...r, groups: await withLiveUsage(withSaved(r.groups)) }; // saved-only rows get their reading too
+    return { ...r, groups: withSettings(await withLiveUsage(withSaved(r.groups))) }; // saved-only rows get their reading too
   }
   if (req.method === "POST" && p === "/accounts/add") {
     try {
@@ -58,6 +77,24 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
+  }
+  if (req.method === "POST" && p === "/accounts/run") {
+    try { const b = await bodyOf(req); return runInTerminal(String(b.id ?? ""), b.dir ? String(b.dir) : undefined); } catch (e) { return fail(e); }
+  }
+  if (req.method === "POST" && p === "/accounts/set") {
+    try {
+      const b = await bodyOf(req);
+      const patch = { ...(typeof b.off === "boolean" ? { off: b.off } : {}), ...(Array.isArray(b.dirs) ? { dirs: b.dirs.map(String) } : {}),
+        ...(typeof b.reservePct === "number" ? { reservePct: b.reservePct } : {}) };
+      return { ok: true, setting: setAccount(String(b.agent ?? ""), String(b.id ?? ""), patch) };
+    } catch (e) { return fail(e); }
+  }
+  if (req.method === "POST" && p === "/accounts/agent") {
+    try {
+      const b = await bodyOf(req);
+      const patch = { ...(Array.isArray(b.order) ? { order: b.order.map(String) } : {}), ...(typeof b.auto === "boolean" ? { auto: b.auto } : {}) };
+      return { ok: true, setting: setAgent(String(b.agent ?? ""), patch) };
+    } catch (e) { return fail(e); }
   }
   return null;
 }

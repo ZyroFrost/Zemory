@@ -67,6 +67,6 @@ export function useClaudeAccount(id: string, home = homedir()): UseResult {
     throw new Error(`the switch failed and was rolled back: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   }
   try { markCswapActive(id, home); } catch { /* cswap's register is best effort: the switch itself is done */ }
-  if (target.from === "cswap") saveClaudeLogin(target.cred, target.account); // listed and kept in zemory's vault from now on
+  if (target.from !== "vault") saveClaudeLogin(target.cred, target.account); // listed and kept in zemory's vault from now on
   return { ok: true, changed: true, label: String(target.account?.emailAddress ?? id), from: target.from };
 }

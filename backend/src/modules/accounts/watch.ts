@@ -1,14 +1,34 @@
 /**
  * plan/42 — the daemon's watch over the accounts: every account's usage is read again on its own beat (usage.ts gaps each
  * account to six minutes), whether the Accounts page is open or not, so a figure never waits for the account to be picked.
+ * After each round the account in use is held against its reserve (autoswitch.ts, plan/42 §4.1): a warning, and with the auto
+ * switch on, the next account of the priority list.
  * Started once from the scheduler; a failed round is skipped and the next one tries again.
  */
-import { MIN_GAP_MS, refreshAllClaude } from "./usage.js";
+import { homedir } from "node:os";
+import { applyDecision, decide, lastAutoSwitchAt, type Reading } from "./autoswitch.js";
+import { allClaudeLogins, signedInLogin } from "./logins.js";
+import { readSettings } from "./settings.js";
+import { MIN_GAP_MS, cachedUsage, refreshAllClaude } from "./usage.js";
+
+/** Each Claude account's highest window from its last reading (null = no reading yet). */
+export function claudeReadings(home = homedir()): Reading[] {
+  return allClaudeLogins(home).map((l) => {
+    const w = (cachedUsage(l.uuid)?.windows ?? []).reduce<{ name: string; pct: number } | null>((m, x) => (!m || x.pct > m.pct ? x : m), null);
+    return { id: l.uuid, label: String(l.account?.emailAddress ?? l.uuid), pct: w ? w.pct : null, window: w?.name };
+  });
+}
 
 let timer: ReturnType<typeof setInterval> | null = null;
 
 export async function accountsTick(): Promise<void> {
-  try { await refreshAllClaude(); } catch { /* the next round tries again */ }
+  try {
+    await refreshAllClaude();
+    const active = signedInLogin(homedir())?.uuid;
+    if (!active) return;
+    const readings = claudeReadings();
+    applyDecision(decide("claude-code", active, readings, readSettings(), lastAutoSwitchAt(), Date.now()), (id) => readings.find((r) => r.id === id)?.label ?? id);
+  } catch { /* the next round tries again */ }
 }
 
 export function startAccountWatch(): void {

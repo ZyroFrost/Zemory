@@ -12,7 +12,7 @@ import { vaultDir } from "./store.js";
 type Loose = any;
 const readJson = (p: string): Loose => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 
-export interface ClaudeLogin { uuid: string; cred: Loose; account: Loose; from: "signed-in" | "vault" | "cswap" }
+export interface ClaudeLogin { uuid: string; cred: Loose; account: Loose; from: "signed-in" | "vault" | "cswap" | "profile" }
 export const expiryOf = (cred: Loose): number => Number(cred?.claudeAiOauth?.expiresAt ?? 0) || 0;
 
 export function signedInLogin(home: string): ClaudeLogin | null {
@@ -27,6 +27,15 @@ export function vaultLogin(id: string): ClaudeLogin | null {
   const cred = readJson(join(dir, `${id}.credentials.json`));
   if (!cred?.claudeAiOauth) return null;
   return { uuid: id, cred, account: readJson(join(dir, `${id}.oauthAccount.json`)) ?? {}, from: "vault" };
+}
+
+/** The profile of "Run in terminal" (profile.ts): a session there refreshes its token, so its copy may be the freshest. */
+export const profileDir = (id: string): string => join(vaultDir(), "profiles", `claude-code-${id}`);
+export function profileLogin(id: string): ClaudeLogin | null {
+  const dir = profileDir(id);
+  const cred = readJson(join(dir, ".credentials.json"));
+  if (!cred?.claudeAiOauth) return null;
+  return { uuid: id, cred, account: readJson(join(dir, ".claude.json"))?.oauthAccount ?? {}, from: "profile" };
 }
 
 const cswapRoot = (home: string): string => join(home, ".claude-swap-backup");
@@ -47,9 +56,9 @@ export function cswapLogin(id: string, home: string): ClaudeLogin | null {
   } catch { return null; }
 }
 
-/** The saved copies of one account (vault and cswap), the longest-living token first. */
+/** The saved copies of one account (vault, cswap, its terminal profile), the longest-living token first. */
 export function savedLogins(id: string, home: string): ClaudeLogin[] {
-  return [vaultLogin(id), cswapLogin(id, home)].filter((x): x is ClaudeLogin => !!x).sort((x, y) => expiryOf(y.cred) - expiryOf(x.cred));
+  return [vaultLogin(id), cswapLogin(id, home), profileLogin(id)].filter((x): x is ClaudeLogin => !!x).sort((x, y) => expiryOf(y.cred) - expiryOf(x.cred));
 }
 
 /** Every Claude account the machine knows, with its best login: the signed-in file for the account in use, else the saved copy
