@@ -1,7 +1,7 @@
 ---
 id: Host_IDE
 name: host-ide
-version: 13
+version: 14
 kind: host
 ---
 # IDE The IDE host — the agent inside a code editor
@@ -44,7 +44,7 @@ kind: host
 ## Read before writing (`Rule_Gate_59_ReadFirst`)
 
 - The read-first gate compares line by line: a line already seen (through Read, or written by the agent with Edit/Write) need not be read again; a file changed outside Edit/Write ⇒ only the changed lines are asked for.
-- A context compaction does not force reading again: the `SessionStart` hook puts back the core and the constitution verbatim. Commands reading Global Memory and looking up sessions (`zemory memory …` · `peers` · `graph`) are not blocked.
+- A context compaction does not force reading the core, the constitution, the ledger or a spec again: the `SessionStart` hook puts back the core and the constitution verbatim. A skill is different: only a Read of it (or its load by name) after the last compaction (the transcript's `compact_boundary` record) counts, so the first write of its area after a compaction asks for it again. Commands reading Global Memory and looking up sessions (`zemory memory …` · `peers` · `graph`) are not blocked.
 - More files to read first: the marker key `readFirst`. A host that writes no transcript ⇒ let through (fail-open).
 
 ## Sessions and messages between sessions

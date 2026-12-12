@@ -1,0 +1,130 @@
+// The ledger half of the read-before-write latch (02-59): what the session has SEEN, from its transcript and the guard's own
+// cache. Split out of read-first-src.ts (12/12, the file was over 300 lines); READ_FIRST_SOURCE joins it back in, after the
+// shell half, so fs, path and norm of the joined source are in scope. String.raw: DO NOT use backticks or dollar-brace inside
+// the source below.
+//
+// A context compaction voids the reads of a SKILL, not of other files (the person, 12/12, reversing their 08/10 choice): after a
+// compaction the agent keeps a summary, not the skill's rules, and a session that read app-report and app-sneat-glass whole on
+// 11/12 rebuilt, after two compactions, a frame defect the skill tells how to avoid. A rule set or a spec stays read.
+export const READ_FIRST_LEDGER = String.raw`// One session = the parent transcript and its subagents' transcripts.
+// A subagent's hook receives the PARENT transcript, while its own reads and edits land in
+// "<session>/subagents/agent-*.jsonl" (measured 2026-10-08: four trimming subagents were blocked for good — their first edit
+// looked like "someone else changed the file", and their re-reads were never seen).
+function sessionFiles(transcript) {
+  const out = [transcript];
+  try {
+    const dir = path.join(path.dirname(transcript), path.basename(transcript).replace(/\.jsonl$/i, ""), "subagents");
+    for (const f of fs.readdirSync(dir)) if (/^agent-.*\.jsonl$/i.test(f)) out.push(path.join(dir, f));
+  } catch {}
+  return out;
+}
+// The text of the whole session, read once while its files stay the same (the ledger, the skills loaded and the compaction all
+// need it in one check; a hook worker that lives on sees the files grow, so the key is every file's size and time).
+let TEXT_MEMO = { key: "", text: null };
+function sessionText(transcript) {
+  const files = sessionFiles(transcript);
+  const key = files.map((f) => { try { const st = fs.statSync(f); return f + ":" + st.size + ":" + st.mtimeMs; } catch { return f + ":-"; } }).join("|");
+  if (TEXT_MEMO.key === key) return TEXT_MEMO.text;
+  let text = null;
+  try { text = fs.readFileSync(transcript, "utf8"); } catch {}
+  if (text !== null) for (const f of files.slice(1)) { try { text += "\n" + fs.readFileSync(f, "utf8"); } catch {} }
+  TEXT_MEMO = { key, text };
+  return text;
+}
+const atOf = (j) => { const t = Date.parse(j && j.timestamp); return Number.isFinite(t) ? t : 0; };
+
+// When the context was last compacted (ms), 0 if never: the host writes a system record "compact_boundary".
+function lastCompactAt(transcript) {
+  let at = 0;
+  for (const line of String(sessionText(transcript) || "").split("\n")) {
+    if (!line.includes("\"compact_boundary\"")) continue;
+    let j; try { j = JSON.parse(line); } catch { continue; }
+    if (j.subtype === "compact_boundary") at = Math.max(at, atOf(j));
+  }
+  return at;
+}
+
+// Skills the host LOADED (the agent invoked the Skill tool with that name) at or after "since": its text is in the session as
+// surely as a Read of the file, so the door counts it read.
+function skillsLoaded(transcript, since) {
+  const out = new Set();
+  for (const line of String(sessionText(transcript) || "").split("\n")) {
+    if (!line.includes("\"name\":\"Skill\"")) continue;
+    let j; try { j = JSON.parse(line); } catch { continue; }
+    if (since && atOf(j) < since) continue;
+    const c = j.message && Array.isArray(j.message.content) ? j.message.content : [];
+    for (const x of c) if (x && x.type === "tool_use" && x.name === "Skill" && x.input && x.input.skill) out.add(String(x.input.skill).replace(/^[^:]+:/, ""));
+  }
+  return out;
+}
+
+// The lines this session has SEEN, per file, at or after "since" (0 = the whole session): the text of every Read, the full
+// lines of every Edit hunk (context + added), the content of every Write. Only the files in "keys" are kept (the transcript
+// runs to tens of MB).
+const splitLines = (t) => String(t).split("\n").map((l) => l.replace(/\r$/, ""));
+function ledger(transcript, keys, since) {
+  const known = new Map();
+  const add = (k, lines) => {
+    if (keys && !keys.has(k)) return;
+    if (!known.has(k)) known.set(k, new Set());
+    const set = known.get(k);
+    for (const l of lines) set.add(l);
+  };
+  const text = sessionText(transcript);
+  if (text === null) return null;
+  // Cheap filter before JSON.parse: a record about a needed file names that file (the path is JSON-escaped, the name is not).
+  const names = keys ? [...keys].map((k) => k.split("/").pop()) : null;
+  for (const line of text.split("\n")) {
+    if (!line.includes("\"toolUseResult\"")) continue;
+    if (names) { const low = line.toLowerCase(); if (!names.some((n) => low.includes(n))) continue; }
+    let j; try { j = JSON.parse(line); } catch { continue; }
+    if (since && atOf(j) < since) continue;
+    const r = j.toolUseResult;
+    if (!r || typeof r !== "object") continue;
+    if (r.type === "text" && r.file && r.file.filePath) {
+      add(norm(r.file.filePath), typeof r.file.content === "string" ? splitLines(r.file.content) : []);
+    } else if (r.filePath) {
+      const k = norm(r.filePath);
+      if (typeof r.content === "string" && (r.type === "create" || r.type === "update")) add(k, splitLines(r.content));
+      if (Array.isArray(r.structuredPatch) && r.structuredPatch.length) {
+        for (const h of r.structuredPatch) add(k, (h.lines || []).filter((l) => l[0] === " " || l[0] === "+").map((l) => l.slice(1).replace(/\r$/, "")));
+      } else if (typeof r.newString === "string") {
+        add(k, splitLines(r.newString)); // no patch recorded: the replacement text itself
+      }
+    }
+  }
+  // what this session's own reads and writes put in, recorded when the guard let them through (writeCache): a second Edit of a
+  // file in the same turn runs its hook before the first one's result reaches the transcript
+  const cache = readCache(transcript);
+  for (const k of Object.keys(cache)) add(k, cacheLines(cache[k], since));
+  return { known };
+}
+
+// The session's own reads and writes, by file, each line with the time it was seen (2026-10-19: the guard asked to read again
+// the very line the agent had just edited, twice in one turn). Kept in the OS temp folder, one small file per transcript. An
+// entry of the old shape (a plain list) has no time: it counts for the whole session, never after a compaction.
+function cacheFile(transcript) {
+  const h = require("crypto").createHash("sha1").update(norm(transcript)).digest("hex").slice(0, 16);
+  return path.join(require("os").tmpdir(), "zemory-read-cache", h + ".json");
+}
+function readCache(transcript) {
+  try { return JSON.parse(fs.readFileSync(cacheFile(transcript), "utf8")) || {}; } catch { return {}; }
+}
+function cacheLines(entry, since) {
+  if (Array.isArray(entry)) return since ? [] : entry;
+  return Object.keys(entry || {}).filter((l) => !since || entry[l] >= since);
+}
+function writeCache(transcript, abs, texts) {
+  try {
+    const all = readCache(transcript);
+    const k = norm(abs);
+    const now = Date.now();
+    const seen = Array.isArray(all[k]) ? Object.fromEntries(all[k].map((l) => [l, 0])) : (all[k] || {});
+    for (const t of texts) for (const l of splitLines(t)) if (l.trim() !== "") seen[l] = now;
+    const keep = Object.keys(seen).sort((a, b) => seen[b] - seen[a]).slice(0, 5000);
+    all[k] = Object.fromEntries(keep.map((l) => [l, seen[l]]));
+    const f = cacheFile(transcript);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, JSON.stringify(all));
+  } catch {} // fail-open: without the cache the transcript still carries every finished edit
+}`;

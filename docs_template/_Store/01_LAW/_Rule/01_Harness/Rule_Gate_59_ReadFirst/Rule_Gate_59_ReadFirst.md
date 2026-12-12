@@ -2,7 +2,7 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 13
+version: 14
 kind: action
 code: 01_Harness
 generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
@@ -23,6 +23,8 @@ TODO ledger. Reading a little of a file does not count.
 2. Read what the write needs: writing in `tasks/<case>/` ⇒ that case's spec and mail template; creating a folder ⇒ the repo's
    assembled structure (`02_STRUCTURE/INDEX.md`, then the slot); work matching a skill ⇒ that skill (`Rule_Gate_63_SkillTrigger`).
 3. `grep`, `head` or skimming is not reading; open the file with Read.
+4. After a context compaction a skill is read again before the next write its area needs: the summary keeps that the skill
+   was read, not its rules. The laws, the constitution, the ledger and a case's spec stay read.
 
 ## Example
 - Situation: a new session opens a report repo to change the weekly e-mail template.

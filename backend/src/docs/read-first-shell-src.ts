@@ -93,4 +93,54 @@ function shellActs(cmd) {
 function inlineCode(cmd) {
   return segments(String(cmd || "")).filter((s) =>
     /^(node|python3?|py|deno|bun|pwsh|powershell|bash|sh)(\.exe)?\s(?:[^"']*\s)?(-e|-p|-c|--eval|--print|-Command)\s/i.test(s.trim()));
+}
+
+// The scripts a command RUNS — the first script after an interpreter, or a script standing as the command itself. A file the
+// command merely names (a test fed to "node --test", a path handed to grep) is not run: reading its text made a test that
+// names a mail library in a fixture demand write-style (caught in the zemory session that fixed Dept_FIN's report, 2026-10-08).
+// Moved here from read-first-src.ts (12/12, that file was over 300 lines); it uses fs, path and norm of the joined source.
+const INTERP = /^(python|python3|py|node|deno|bun|pwsh|powershell|bash|sh|cmd|uv|poetry)$/;
+const TESTISH = /(^|[\\\/])(tests?|__tests__)[\\\/]|\.test\.|_test\.|(^|[\\\/])test_[^\\\/]*$/i;
+function scriptsRun(cmd) {
+  const out = [];
+  for (const seg of segments(cmd)) {
+    // A quoted string standing first is a VALUE ("$f = 'x.js'"), not a command — caught live the same day.
+    if (/^["']/.test(seg.replace(/^\$[A-Za-z_][\w:]*\s*=\s*/, "").trim())) continue;
+    const w = words(seg);
+    if (!w.length) continue;
+    const name = w[0].replace(/\\/g, "/").split("/").pop().toLowerCase().replace(/\.exe$/, "");
+    // A script token is a PLAIN path — "@('a.cjs','b.json')" (a PowerShell array) is data, not a run (caught live).
+    const isScript = (x) => /^[\w.\-\\\/:~]+\.(py|ps1|js|mjs|cjs|cmd|bat|sh)$/i.test(x);
+    let s = null;
+    if (isScript(w[0])) s = w[0];
+    else if (INTERP.test(name)) s = w.slice(1).find(isScript) || null;
+    if (s && !TESTISH.test(s)) out.push(s);
+  }
+  return out;
+}
+
+// Contents of the script files a text names (relative to the repo root or to the naming file's folder), following
+// "hops" more levels. Files over 512 KB or unreadable are skipped (fail-open).
+const SCRIPT_RE = /[A-Za-z0-9_.\-\\\/:]+\.(py|ps1|js|mjs|cjs|cmd|bat|sh)\b/gi;
+function scriptsOf(root, text, hops, from, seen) {
+  seen = seen || new Set();
+  const out = [];
+  for (const m of String(text).match(SCRIPT_RE) || []) {
+    const rel = m.replace(/^["']+/, "");
+    for (const base of [from, root]) {
+      if (!base) continue;
+      const abs = path.resolve(base, rel);
+      if (seen.has(norm(abs))) break;
+      let st = null;
+      try { st = fs.statSync(abs); } catch {}
+      if (!st || !st.isFile() || st.size > 512 * 1024) continue;
+      seen.add(norm(abs));
+      let txt = "";
+      try { txt = fs.readFileSync(abs, "utf8"); } catch { break; }
+      out.push(txt);
+      if (hops > 0) out.push(...scriptsOf(root, txt, hops - 1, path.dirname(abs), seen));
+      break;
+    }
+  }
+  return out;
 }`;

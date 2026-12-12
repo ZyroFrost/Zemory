@@ -19,13 +19,14 @@ export const ACCOUNT_TOOLS = [
     name: "account_status",
     description:
       "The agent accounts of this machine (Claude Code, Codex): which one is in use, the usage of each window (5h, 7d), " +
-      "each account's limit, whether it is off, its place in the priority list, and whether auto switch is on. Read only.",
+      "each account's limit, whether it is off, its place in the priority list, and whether auto switch is on. Read only. " +
+      "WHEN TO CALL: the person asks about usage, limits or accounts, and before account_use or account_run_command.",
     inputSchema: { type: "object", properties: { agent: { type: "string", description: "Only this agent's list (claude-code · codex)." } }, additionalProperties: false },
   },
   {
     name: "account_use",
     description:
-      "Switch the whole machine to another Claude Code account - call it only when the person asked for a switch. Running " +
+      "Switch the whole machine to another Claude Code account. WHEN TO CALL: only when the person asked for a switch. Running " +
       "sessions take the new login at their next token refresh. The account is always named: read account_status, then pass " +
       "the one the person chose.",
     inputSchema: { type: "object", properties: { account: ACCOUNT_ARG }, required: ["account"], additionalProperties: false },
@@ -34,7 +35,7 @@ export const ACCOUNT_TOOLS = [
     name: "account_run_command",
     description:
       "The command that opens a new terminal running Claude Code as one account, leaving the machine's login and every other " +
-      "terminal as they are. Run the returned command yourself.",
+      "terminal as they are. WHEN TO CALL: the person wants one terminal on another account. Run the returned command yourself.",
     inputSchema: {
       type: "object",
       properties: { account: ACCOUNT_ARG, folder: { type: "string", description: "Folder to open in; default its tied folder." } },
