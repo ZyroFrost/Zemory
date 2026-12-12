@@ -26,7 +26,8 @@ export interface PreviewAccount {
   source: "api" | "cache" | "transcript" | "none";
   readAt: string | null;
 }
-export interface PreviewWeb { platform: string; slot: string; connected: boolean }
+/** A web sign-in slot (plan/07 §16) as the merged account card shows it (plan/42 §5.4): who signed in, its state, the chats pulled. */
+export interface PreviewWeb { platform: string; slot: string; connected: boolean; who?: string; state?: string; checkedAt?: string; messages?: number; watching?: boolean; canBorrow?: boolean }
 export interface PreviewGroup { agent: string; service: string; accounts: PreviewAccount[]; web: PreviewWeb[] }
 
 // outside files of unknown shape: every field is checked where it is read
@@ -104,7 +105,9 @@ function webSlots(platform: string): PreviewWeb[] {
     for (const r of listConnections()) {
       if (r.kind !== "web" || r.platform !== platform) continue;
       const slot = r.account ?? "main", had = by.get(slot);
-      by.set(slot, { platform, slot, connected: r.connected || (had?.connected ?? false) });
+      by.set(slot, { platform, slot, connected: r.connected || (had?.connected ?? false), who: r.detailArgs?.who ?? had?.who,
+        state: r.connected || had?.connected ? "ok" : r.unknown ? "unknown" : (r.detailCode ?? had?.state), checkedAt: r.detailArgs?.at ?? had?.checkedAt,
+        messages: (had?.messages ?? 0) + (r.messages ?? 0), watching: !!(r.watching || had?.watching), canBorrow: !!(r.canBorrow || had?.canBorrow) });
     }
     return [...by.values()];
   } catch { return []; }

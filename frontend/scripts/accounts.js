@@ -1,48 +1,47 @@
-// The Accounts page (plan/42 §5.3): every account of every agent, a bar per usage window, its web slot, the actions. This is
-// It reads /accounts-preview; "Use" switches the Claude Code account of the whole machine (POST /accounts/use, plan/42 phase
-// 2); the other buttons do not run yet. Also fills the rail chip: the active Claude Code account and its highest window.
-var ACC_WARN=80,ACC_LIMIT=90; // the chip turns amber at 80 %, red at the auto-switch threshold (plan/42 §2.1: 90 %)
+// The Accounts page (plan/42 §5.3 · §5.4): one card per account (accounts-card.js) - usage bars against the account's own limit,
+// its reserve, Use (the whole machine), Run in terminal, its tied folder, on/off, its place in the priority list, its web slot;
+// per agent the auto switch. Reads /accounts-preview; writes through /accounts/use · run · set · agent and the web /connect.
+// Also fills the rail chip: the active Claude Code account and its highest window.
+var ACC_WARN_GAP=10; // a bar turns amber this many points before the account's own limit, red at the limit
 function accLeft(iso){if(!iso)return '';var ms=new Date(iso).getTime()-Date.now();if(!(ms>0))return t('acc.resetNow');
   var m=Math.round(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;
   return t('acc.resetIn').replace('{t}',d?d+'d '+h+'h':h?h+'h '+mm+'m':mm+'m');}
-function accLevel(p){return p>=ACC_LIMIT?'bad':p>=ACC_WARN?'warn':'ok';}
-function accBar(w){var p=Math.max(0,Math.min(100,w.pct));
-  return '<div class="acc-win"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p)+'" style="width:'+p+'%"></i></span>'
+function accLevel(p,limit){var l=limit||90;return p>=l?'bad':p>=l-ACC_WARN_GAP?'warn':'ok';}
+function accBar(w,limit){var p=Math.max(0,Math.min(100,w.pct));
+  return '<div class="acc-win"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p,limit)+'" style="width:'+p+'%"></i></span>'
     +'<b>'+p+'%</b><span class="muted">'+stdEsc(accLeft(w.resetsAt))+'</span></div>';}
-function accRow(a,agent){
-  var src=a.source==='none'?t('acc.srcNone'):t('acc.src_'+a.source)+(a.readAt?' · '+relTime(a.readAt).big:'');
-  var act=function(k){return '<button class="btn sm" disabled title="'+stdEsc(t('acc.previewBtn'))+'">'+stdEsc(t('acc.act_'+k))+'</button>';};
-  var use=agent==='claude-code'&&a.uuid?'<button class="btn sm primary" data-acc-use="'+stdEsc(a.uuid)+'" title="'+stdEsc(t('acc.useTip'))+'">'+stdEsc(t('acc.act_use'))+'</button>':act('use');
-  return '<div class="acc-row'+(a.active?' on':'')+'"><div class="acc-id"><b>'+stdEsc(a.label)+'</b>'
-    +(a.active?'<span class="pill ok">'+stdEsc(t('acc.active'))+'</span>':'')+(a.saved?' <span class="pill">'+stdEsc(t('acc.saved'))+'</span>':'')
-    +(a.org?'<div class="muted">'+stdEsc(a.org)+'</div>':'')+'<div class="muted">'+stdEsc(src)+'</div></div>'
-    +'<div class="acc-wins">'+(a.windows.length?a.windows.map(accBar).join(''):'<span class="muted">'+stdEsc(t('acc.noUsage'))+'</span>')+'</div>'
-    +'<div class="acc-acts">'+(a.active?'':use)+act('run')+act('off')+'</div></div>';}
-function accWeb(w){return '<span class="pill '+(w.connected?'ok':'warn')+'">'+stdEsc(t('acc.web').replace('{s}',w.slot))+' '+(w.connected?'✓':'⚠')+'</span>';}
-function accGroup(g){
-  return '<div class="card"><div class="card-h"><div class="t">'+stdEsc(t('acc.agent_'+g.agent))+' <span class="muted">· '+stdEsc(t('acc.svc_'+g.service))+'</span></div></div>'
-    +'<div class="card-b">'+(g.accounts.length?g.accounts.map(function(a){return accRow(a,g.agent);}).join(''):'<div class="muted">'+stdEsc(t('acc.none'))+'</div>')
-    +(g.web.length?'<div class="acc-webs"><span class="muted">'+stdEsc(t('acc.webSlots'))+'</span> '+g.web.map(accWeb).join(' ')+'</div>':'')+'</div></div>';}
-function accAuto(){var row=function(k,v){return '<div class="row"><span class="nm">'+stdEsc(t('acc.auto_'+k))+'</span><b>'+stdEsc(v)+'</b></div>';};
-  return '<div class="card frozen"><div class="card-h"><div class="t">'+stdEsc(t('acc.autoH'))+'</div></div><div class="card-b">'
-    +row('state',t('acc.autoOff'))+row('threshold',ACC_LIMIT+'%')+row('gap','10%')+row('rest','5m')+row('strategy',t('acc.autoBest'))+'</div></div>';}
-/** The rail chip: the active Claude Code account's highest window. */
+/** The rail chip: the active Claude Code account's highest window, coloured against that account's limit. */
 function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   var g=(groups||[]).filter(function(x){return x.agent==='claude-code';})[0],a=g&&g.accounts.filter(function(x){return x.active;})[0];
   if(!a||!a.windows.length){chip.style.display='none';return;}
-  var top=a.windows.reduce(function(m,w){return w.pct>m.pct?w:m;},a.windows[0]),lv=accLevel(top.pct);
+  var top=a.windows.reduce(function(m,w){return w.pct>m.pct?w:m;},a.windows[0]),lv=accLevel(top.pct,a.limitPct);
   chip.style.display='';chip.classList.toggle('warn',lv!=='ok');var d=chip.querySelector('.dot');if(d)d.className=lv==='ok'?'dot':'dot warn';
   zset('railAccN','Claude · '+top.name+' '+top.pct+'%');zset('railAccSub',a.label);}
-function loadAccounts(){return zGet('/accounts-preview').then(function(r){var groups=(r&&r.groups)||[];accChip(groups);
+var ACC_GROUPS=[];
+function loadAccounts(){return zGet('/accounts-preview').then(function(r){var groups=(r&&r.groups)||[];ACC_GROUPS=groups;accChip(groups);
   var box=zid('accBody');if(!box)return;
-  box.innerHTML='<div class="acc-head"><span class="acc-note muted">'+stdEsc(t('acc.previewNote'))+'</span><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
-    +groups.map(accGroup).join('')+accAuto();
+  box.innerHTML='<div class="acc-head"><span class="acc-note muted">'+stdEsc(t('acc.pageNote'))+'</span><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
+    +groups.map(accGroupCards).join('');
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
-document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.nav a[data-s="accounts"],#railAcc');if(a)loadAccounts();
-  var u=e.target.closest&&e.target.closest('[data-acc-use]');if(!u)return;u.disabled=true;
-  fetch('/accounts/use',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent:'claude-code',id:u.dataset.accUse})})
-    .then(function(r){return r.json();}).then(function(r){
-      if(r&&r.ok){zToast(t('acc.useDone').replace('{n}',r.label||''));loadAccounts();}else{u.disabled=false;zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');}})
-    .catch(function(){u.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});});
-// the chip is filled at start and every five minutes (the cache it reads moves about that often)
+function accPost(path,body,okMsg,el){if(el)el.disabled=true;
+  return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();})
+    .then(function(r){if(r&&r.ok){if(okMsg)zToast(okMsg(r));loadAccounts();}else{if(el)el.disabled=false;zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');}})
+    .catch(function(){if(el)el.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}
+/** Moves one account up or down its agent's priority list. */
+function accMove(agent,id,step){var g=ACC_GROUPS.filter(function(x){return x.agent===agent;})[0];if(!g)return;
+  var ids=g.accounts.map(function(a){return a.uuid||a.id;}),i=ids.indexOf(id),j=i+step;if(i<0||j<0||j>=ids.length)return;
+  ids[i]=ids[j];ids[j]=id;accPost('/accounts/agent',{agent:agent,order:ids});}
+document.addEventListener('click',function(e){var q=function(s){return e.target.closest&&e.target.closest(s);};
+  if(q('.nav a[data-s="accounts"],#railAcc'))loadAccounts();
+  var u=q('[data-acc-use]');if(u)return accPost('/accounts/use',{agent:'claude-code',id:u.dataset.accUse},function(r){return t('acc.useDone').replace('{n}',r.label||'');},u);
+  var run=q('[data-acc-run]');if(run)return accPost('/accounts/run',{id:run.dataset.accRun},function(r){return t('acc.runDone').replace('{n}',r.label||'').replace('{d}',r.cwd||'');},run);
+  var mv=q('[data-acc-mv]');if(mv)return accMove(mv.dataset.agent,mv.dataset.id,Number(mv.dataset.accMv));
+  var cn=q('[data-acc-connect]');if(cn){cn.disabled=true;zPost('/connect?platform='+encodeURIComponent(cn.dataset.accConnect)+'&account='+encodeURIComponent(cn.dataset.slot||'main'))
+    .then(function(r){if(typeof openSignInView==='function')openSignInView(r);setTimeout(loadAccounts,4000);}).catch(function(){cn.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}});
+document.addEventListener('change',function(e){var el=e.target;if(!el||!el.dataset)return;
+  if(el.dataset.accOff)accPost('/accounts/set',{agent:el.dataset.agent,id:el.dataset.accOff,off:!el.checked});
+  else if(el.dataset.accReserve)accPost('/accounts/set',{agent:el.dataset.agent,id:el.dataset.accReserve,reservePct:Number(el.value)||0});
+  else if(el.dataset.accDir!==undefined&&el.matches('[data-acc-dir]'))accPost('/accounts/set',{agent:'claude-code',id:el.dataset.accDir,dirs:el.value.trim()?[el.value.trim()]:[]},function(){return t('acc.saved');});
+  else if(el.dataset.accAuto)accPost('/accounts/agent',{agent:el.dataset.accAuto,auto:el.checked},function(){return t(el.checked?'acc.autoOnDone':'acc.autoOffDone');});});
+// the chip is filled at start and every five minutes (the daemon reads every account's usage on that beat)
 loadAccounts();setInterval(loadAccounts,300000);
