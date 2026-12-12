@@ -1,6 +1,8 @@
 /**
  * plan/42 — the daemon's watch over the accounts: every account's usage is read again on its own beat (usage.ts gaps each
- * account to six minutes), whether the Accounts page is open or not, so a figure never waits for the account to be picked.
+ * account to five minutes), whether the Accounts page is open or not, so a figure never waits for the account to be picked.
+ * The round runs every minute, so an account is read as soon as its gap is over (a round as long as the gap skipped a beat
+ * whenever the timer fired a few ms early, and a reading could reach twice the gap).
  * After each round the account in use is held against its reserve (autoswitch.ts, plan/42 §4.1): a warning, and with the auto
  * switch on, the next account of the priority list.
  * Started once from the scheduler; a failed round is skipped and the next one tries again.
@@ -9,7 +11,10 @@ import { homedir } from "node:os";
 import { applyDecision, decide, lastAutoSwitchAt, type Reading } from "./autoswitch.js";
 import { allClaudeLogins, signedInLogin } from "./logins.js";
 import { readSettings } from "./settings.js";
-import { MIN_GAP_MS, cachedUsage, refreshAllClaude } from "./usage.js";
+import { cachedUsage, refreshAllClaude } from "./usage.js";
+
+/** How often the round looks for accounts that are due; usage.ts decides who is asked. */
+const ROUND_MS = 60_000;
 
 /** Each Claude account's highest window from its last reading (null = no reading yet). */
 export function claudeReadings(home = homedir()): Reading[] {
@@ -33,7 +38,7 @@ export async function accountsTick(): Promise<void> {
 
 export function startAccountWatch(): void {
   if (timer) return;
-  timer = setInterval(() => void accountsTick(), MIN_GAP_MS);
+  timer = setInterval(() => void accountsTick(), ROUND_MS);
   timer.unref?.();
   setTimeout(() => void accountsTick(), 30_000).unref?.();
 }

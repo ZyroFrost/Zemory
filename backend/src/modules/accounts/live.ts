@@ -1,8 +1,8 @@
 /**
  * plan/42 phase 1 — the live usage of the Claude Code account signed in on this machine, read with its own token through the
- * Anthropic client (Cons_Gate_14 § network). Kept in the daemon's memory only (nothing written), asked at most every six
- * minutes (plan/42 §7: half of claude-swap's 1 / 3 min, two machines may share one account's budget) and never before the
- * Retry-After of a 429 has passed. The token is read from Claude Code's own credential file and never leaves this function.
+ * Anthropic client (Cons_Gate_14 § network). Kept in the daemon's memory only (nothing written), asked at most every five
+ * minutes (usage.ts MIN_GAP_MS, the person's choice of 12/12; plan/42 §7) and never before the Retry-After of a 429 has
+ * passed. The token is read from Claude Code's own credential file and never leaves this function.
  */
 // Since 12/12 every account has its own reading and its own gap (usage.ts); this is that reading for the account in use.
 import { homedir } from "node:os";

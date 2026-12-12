@@ -43,5 +43,6 @@ document.addEventListener('change',function(e){var el=e.target;if(!el||!el.datas
   else if(el.dataset.accReserve)accPost('/accounts/set',{agent:el.dataset.agent,id:el.dataset.accReserve,reservePct:Number(el.value)||0});
   else if(el.dataset.accDir!==undefined&&el.matches('[data-acc-dir]'))accPost('/accounts/set',{agent:'claude-code',id:el.dataset.accDir,dirs:el.value.trim()?[el.value.trim()]:[]},function(){return t('acc.saved');});
   else if(el.dataset.accAuto)accPost('/accounts/agent',{agent:el.dataset.accAuto,auto:el.checked},function(){return t(el.checked?'acc.autoOnDone':'acc.autoOffDone');});});
-// the chip is filled at start and every five minutes (the daemon reads every account's usage on that beat)
-loadAccounts();setInterval(loadAccounts,300000);
+// the chip and the page are filled at start and every minute, so a reading the daemon took (each account every five minutes)
+// shows within a minute; a round is skipped while the tab is hidden or a field is being typed in, so no edit is wiped
+loadAccounts();setInterval(function(){var a=document.activeElement;if(document.hidden||(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))return;loadAccounts();},60000);

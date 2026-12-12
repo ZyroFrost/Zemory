@@ -14,7 +14,8 @@ import { allClaudeLogins, expiryOf } from "./logins.js";
 export interface UsageReading { windows: UsageWindow[]; readAt: string }
 interface Slot { last: UsageReading | null; nextAt: number }
 
-export const MIN_GAP_MS = 6 * 60_000;
+/** Each account is asked again every five minutes (the person's choice of 12/12, to see the usage all the time); a 429 waits longer. */
+export const MIN_GAP_MS = 5 * 60_000;
 const slots = new Map<string, Slot>();
 
 /** One account's reading: the last good one, asked again when its gap allows (or at once with `force`). */
