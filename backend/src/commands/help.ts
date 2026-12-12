@@ -33,6 +33,7 @@ function usageLines(): string[] {
       "  plan      search project specs (.md is source; DB = index): ls · show · search",
       "  changelog changelog (.md is source; DB = index): ls · search",
       "  memory     scan/search the global memory (memory scan | search | show)",
+      "  account   the agent accounts of this machine: usage and limits · use [<x>] · run <x> · add · enable|disable · reserve · map · move · auto (help for the list)",
       "  mcp       run the local MCP stdio server (memory_search/show, plan_search/show)",
       "  hook      runtime hooks: install for Claude/Codex · session-start · stop",
       "  project   project move <from> <to> [--apply]: move a repo folder with its memory, Claude Code sessions and settings (dry run by default)",

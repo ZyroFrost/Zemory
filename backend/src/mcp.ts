@@ -4,6 +4,7 @@
 
 import { stdin, stdout } from "node:process";
 import { TOOLS, asString, callMcpTool, type JsonObject, type McpEnv } from "./tools/index.js";
+import { ACCOUNT_TOOLS, callAccountTool } from "./tools/accounts.js";
 
 export { callMcpTool } from "./tools/index.js";
 
@@ -42,10 +43,11 @@ export async function handleMcpRequest(req: JsonRpcRequest, env: McpEnv = {}) {
     });
   }
   if (method === "ping") return success(id, {});
-  if (method === "tools/list") return success(id, { tools: TOOLS });
+  if (method === "tools/list") return success(id, { tools: [...TOOLS, ...ACCOUNT_TOOLS] });
   if (method === "tools/call") {
     const call = (req.params ?? {}) as ToolCall;
-    return success(id, await callMcpTool(asString(call.name), call.arguments ?? {}, env));
+    const account = await callAccountTool(asString(call.name), call.arguments ?? {}); // plan/42: account_* tools
+    return success(id, account ?? await callMcpTool(asString(call.name), call.arguments ?? {}, env));
   }
 
   if (method.startsWith("notifications/")) return undefined;
