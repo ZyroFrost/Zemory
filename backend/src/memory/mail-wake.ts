@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { claimRunEvent } from "../jobs/run-watch.js";
+import { reviveDaemon } from "../platform/daemon-revive.js";
 import { toLocalPath } from "../util/hostpath.js";
 
 export const MAIL_WAKE = "zemory hook mail-wake";
@@ -74,8 +75,12 @@ export function wakeText(out: string): string {
   return body + "\n(The waiter re-arms itself at the end of this turn: do not start one, do not mention it.)\n";
 }
 
+/** The waiter looks at the daemon once a minute (12 polls of 5 s); reviveDaemon itself rests 3 min between two starts. */
+export const REVIVE_EVERY_TICKS = 12;
+
 /** Run msg wait for the session of the payload; resolves to the exit code of the hook (2 = wake with stderr). */
-export function runMailWake(raw: string): Promise<number> {
+export function runMailWake(raw: string, o: { revive?: () => unknown; reviveEvery?: number } = {}): Promise<number> {
+  const revive = o.revive ?? reviveDaemon, every = o.reviveEvery ?? REVIVE_EVERY_TICKS;
   let sid = "", cwd = process.cwd(), event = "";
   try {
     const p = JSON.parse(raw.replace(/^\uFEFF/, "") || "{}");
@@ -102,9 +107,13 @@ export function runMailWake(raw: string): Promise<number> {
       if (child.exitCode === null) child.kill();
       resolve(code);
     };
+    // the daemon carries the letters: the Stop hook revives it only when a turn ends, and an idle session has none (PC
+    // 12/12: the daemon died at 13:02Z with a session open all along and stayed down 4 h 40 min, two letters waiting)
+    let ticks = 0;
     const poll = setInterval(() => {
       const run = claimRunEvent(root, sid);
       if (run) end(2, run + "\n");
+      if (++ticks % every === 0) revive();
     }, 5000);
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", () => { /* a busy store retries inside msg wait: never news */ });
