@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_59_ReadFirst — Read before the first write
@@ -18,6 +18,8 @@ không tính.
 2. Đọc thứ lần ghi cần: ghi vào `tasks/<case>/` ⇒ spec và mẫu mail của case đó; tạo thư mục ⇒ cấu trúc đã ráp của repo
    (`02_STRUCTURE/INDEX.md`, rồi tới slot); việc khớp một skill ⇒ skill đó (`Rule_Gate_63_SkillTrigger`).
 3. `grep`, `head` hay đọc lướt không tính là đã đọc; mở file bằng Read.
+4. Sau khi nén ngữ cảnh, skill được đọc lại trước lần ghi kế tiếp vào phần nó lo: bản tóm tắt chỉ giữ việc đã đọc skill, không
+   giữ luật trong đó. Luật, hiến pháp, sổ việc và spec của case vẫn tính là đã đọc.
 
 ## Ví dụ
 - Tình huống: phiên mới mở repo báo cáo, được giao sửa mẫu email gửi hằng tuần.

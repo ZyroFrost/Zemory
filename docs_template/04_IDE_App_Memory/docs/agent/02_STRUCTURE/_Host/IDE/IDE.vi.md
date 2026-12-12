@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -42,7 +42,7 @@ lang: vi
 ## Đọc trước khi ghi (`Rule_Gate_59_ReadFirst`)
 
 - Chốt read-first so theo nội dung từng dòng: dòng đã thấy (qua Read, hoặc tự ghi bằng Edit/Write) không phải đọc lại; file đổi ngoài Edit/Write ⇒ chỉ đòi đúng các dòng đã đổi.
-- Nén context không bắt đọc lại: hook `SessionStart` chèn lại nguyên văn lõi và hiến pháp. Lệnh đọc Global Memory và dò phiên (`zemory memory …` · `peers` · `graph`) không bị chặn.
+- Nén context không bắt đọc lại lõi, hiến pháp, sổ việc hay spec: hook `SessionStart` chèn lại nguyên văn lõi và hiến pháp. Skill thì khác: chỉ lần Read (hoặc nạp theo tên) sau lần nén cuối (bản ghi `compact_boundary` của transcript) mới tính, nên lần ghi đầu vào phần skill lo sau khi nén sẽ đòi đọc lại. Lệnh đọc Global Memory và dò phiên (`zemory memory …` · `peers` · `graph`) không bị chặn.
 - Khai thêm file bắt đọc: khoá marker `readFirst`. Host không ghi transcript ⇒ cho qua (fail-open).
 
 ## Phiên và nhắn liên phiên
