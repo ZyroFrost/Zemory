@@ -265,15 +265,32 @@ export const RULES = [
       if (n.length > 1 && (Math.max(...n) - Math.min(...n) > 1 || Math.min(...n) === 1)) return 'card lines of uneven length: ' + n.join(' + ');
     }
     return true;`),
-  rule('rp-card-tone', 'a figure card carries its tone (data-tone) and the tinted fill of it - a pastel of the slot colour; never the bare glass, white, or the tone as a stripe alone (v12, the user 09/11, Rule_Gate_98_FigureCardTone)', `
+  rule('rp-card-tone', 'a figure card wears the plain fill of the frame\'s cards - no tone fill (data-tone) on it; its tone colours its icon only (v65, the user 12/12, Rule_Gate_98_FigureCardTone)', `
+    const plain = [...document.querySelectorAll('.card')].find(c => c.getClientRects().length && !c.classList.contains('kpi-card') && !c.parentElement.closest('.card'));
     for (const c of document.querySelectorAll('[data-rp-visual=cards] .kpi-card')) {
       if (!c.getClientRects().length || c.parentElement.closest('.kpi-card')) continue;
-      if (!c.dataset.tone) return 'a figure card with no tone (data-tone): ' + txt(c).slice(0, 30);
+      if (c.dataset.tone) return 'a figure card carries a tone fill (data-tone=' + c.dataset.tone + '); put the tone on its icon: ' + txt(c).slice(0, 30);
       const st = getComputedStyle(c);
-      // a fill of a colour: its own colour, or a colour of its gradient (a glass sheen is white and does not count)
-      const colours = [st.backgroundColor, ...(st.backgroundImage.match(/rgba?\\([^)]*\\)/g) || [])];
-      const tinted = colours.some(v => !clear(v) && sat(v) >= .08 && (rgb(v)[3] ?? 1) >= .04);
-      if (!tinted) return 'a figure card without the tinted fill of its tone (' + st.backgroundColor + '): ' + txt(c).slice(0, 30);
+      if (/gradient/.test(st.backgroundImage)) return 'a figure card painted with a gradient: ' + txt(c).slice(0, 30);
+      if (plain && st.backgroundColor !== getComputedStyle(plain).backgroundColor)
+        return 'a figure card filled ' + st.backgroundColor + ', the frame cards ' + getComputedStyle(plain).backgroundColor + ': ' + txt(c).slice(0, 30);
+    }
+    return true;`),
+  rule('rp-cards-fill', 'a row of figure cards takes as few lines as the cards fit at about 220 px each, and every line reaches the row\'s right edge: no line ends in an empty slot, no wide screen split in two columns (v65, the user 12/12: "chia đôi ntn xấu và tốn chỗ quá, mọi card phải tự cân chỉnh mức chia")', `
+    for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
+      if (!row.getClientRects().length) continue;
+      const cards = [...row.querySelectorAll('.kpi-card')].filter(c => c.getClientRects().length && !c.parentElement.closest('.kpi-card'));
+      if (cards.length < 2) continue;
+      const r = box(row), gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const lines = new Map();
+      for (const c of cards) { const k = Math.round(box(c).top / 4); if (!lines.has(k)) lines.set(k, []); lines.get(k).push(c); }
+      const fit = Math.max(1, Math.floor((r.width + gap) / ((r.width < 576 ? 150 : 220) + gap)));
+      const least = Math.ceil(cards.length / Math.min(cards.length, fit));
+      if (lines.size > least) return cards.length + ' cards on ' + lines.size + ' lines where ' + least + ' would hold them (' + Math.round(r.width) + ' px row)';
+      for (const line of lines.values()) {
+        const end = Math.max(...line.map(c => box(c.closest('[data-rp-visual=cards] > *') || c).right));
+        if (r.right - end > 4) return 'a line of ' + line.length + ' cards ends ' + Math.round(r.right - end) + ' px short of the row: ' + txt(line[0]).slice(0, 30);
+      }
     }
     return true;`),
   rule('rp-card-no-overflow', 'the figure of a card never runs past its edge: words shrink and end in "…" (v13, the user 09/11)', `
@@ -1171,15 +1188,13 @@ const chart = (title, colour, n, fields) => `<div class="card" data-rp-visual="c
   `<h6 data-rp-title>${title}</h6><div class="bars" data-rp-body>${bars(n, colour)}</div></div>`;
 const rowsOf = n => Array.from({length: n}, (_, i) => `<tr><td>N${i}</td><td data-rp-num="count" data-rp-raw="${i}">${i}</td></tr>`).join('');
 
-// (v12) a figure card of the good page carries its tone
-const toned = html => html.replace(/class="card kpi-card"/g, (m, at) => m + ' data-tone="' + 'abcd'[(at / 7 | 0) % 4] + '"');
 export const SELF_TEST = {
   // (v22) the numbers follow the table text size; (v43) the chart labels keep their chart's size
   // (v52) the good page carries the frame's chart effect on its marks, as a build on the latest frame does
-  good: SHELL(toned(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}@keyframes rp-fx-row{from{opacity:0}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}[data-rp-visual] table>tbody>tr,[data-rp-visual] table>tbody>tr>td{animation:rp-fx-row .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
+  good: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}@keyframes rp-fx-row{from{opacity:0}}[data-rp-mark]{animation:rp-fx-grow-y .01s backwards}[data-rp-visual] table>tbody>tr,[data-rp-visual] table>tbody>tr>td{animation:rp-fx-row .01s backwards}:root{--num-scale:1}[data-rp-visual] [data-rp-label]{font-size:10px!important}td[data-rp-num]{font-size:calc(14px * var(--num-scale))}</style>` +
     `<div class="row" data-rp-visual="cards">${card('Doanh thu', '1.200', '+5,2% MoM', 'up', 'text-success')}` +
     `${card('Huỷ món', '35', '+3,0% MoM', 'down', 'text-danger')}${card('Bill', '420', '(1,0)% MoM', 'up', 'text-danger')}` +
-    `${card('Tỷ trọng', '40%', '+2,0 pp MoM', 'up', 'text-success')}</div>`) +
+    `${card('Tỷ trọng', '40%', '+2,0 pp MoM', 'up', 'text-success')}</div>` +
     `<div class="row">${chart('Theo giờ', 'rgb(61, 126, 191)', 12, 'hour').replace('<h6 data-rp-title>', '<button class="rp-focus-btn" style="float:right">+</button><h6 data-rp-title>')}${chart('Theo ngày', 'rgb(46, 156, 122)', 12, 'day').replace('<h6 data-rp-title>', '<button class="rp-focus-btn" style="float:right">+</button><h6 data-rp-title>')}</div>` +
     `<div class="row"><div class="card" data-rp-visual="table" data-rp-detail style="flex:1"><h6 data-rp-title>Chi tiết</h6><table><thead><tr><th>Nhà</th><th>Số</th></tr></thead>` +
     // (v33, Dashboard 20/11) a long name clamped to two lines is two lines, whatever lines the clamp hides
@@ -1210,6 +1225,9 @@ export const SELF_TEST = {
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
   faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
+    // (v65) figure cards with a tone fill (rp-card-tone), two a line on a 1200 px page where four fit on one (rp-cards-fill)
+    `<div data-rp-visual="cards" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px">` +
+    [1, 2, 3, 4].map(n => `<div class="card kpi-card" data-tone="a"><p class="kpi-title">Thẻ ${n}</p><div class="kpi-main">${n}</div></div>`).join('') + `</div>` +
     // (v53) a figure in a fixed dark colour on a dark panel (rp-figure-contrast)
     `<div class="card" data-rp-visual="table" style="background:rgb(28,29,35);margin:10px"><table class="fx-rows"><tbody><tr><td>Bán</td><td style="color:#262626">12.345</td></tr></tbody></table></div>` +
     // (v53) a target % over a target set for part of the scope only (rp-pct-sane)

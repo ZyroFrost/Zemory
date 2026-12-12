@@ -1,19 +1,19 @@
 ---
 id: Rule_98
 name: figure-card-tone
-version: 4
+version: 5
 kind: action
 code: 05_Domain
 checked: [Skill_App_Report, Skill_App_SneatGlass, Rule_Gate_97_BarOneSize]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v4 #19eb6a11620a
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v5 #870dbeb59df2
 ---
-# Rule_Gate_98_FigureCardTone — A figure card wears the tinted fill of its tone
+# Rule_Gate_98_FigureCardTone — A figure card wears the frame's plain card fill; its tone lives on its icon
 
 ## What
-On a report page of an app of a Sneat or Glass kind, every figure card (`.kpi-card` in a card row) carries a tone
-(`data-tone`, one slot of the theme, card *i* → slot *i*) and is filled with it: a pastel - the slot colour at a low alpha
-(`--tone-bg`) - with the words in the text colour and the icon in the full slot colour. Never the bare glass of the frame,
-never white, never the tone shown only as a stripe or a border on one side.
+On a report page of an app of a Sneat or Glass kind, a figure card (`.kpi-card` in a card row) is filled by the frame, as
+every other card: the glass, or the solid fill of the solid switch. The app paints no fill, stripe or border of colour on it.
+The card's tone (a slot of the theme) colours its icon only (`bg-label-<slot>` on the icon); the figure stands in the text
+colour; the change line takes the colour of what the change means (good, bad, flat).
 
 ## When
 - Writing or editing a style rule (`.css` · `.scss` · `.less`) whose selector ends on a figure card (`.kpi-card`, a
@@ -21,30 +21,26 @@ never white, never the tone shown only as a stripe or a border on one side.
 - Adding a figure card to a report page.
 
 ## Do
-1. The card carries `data-tone="<slot>"`; its style takes `background: var(--tone-bg)` (or the slot colour mixed down to a
-   pastel), in both themes.
-2. The tone is never an edge: no `border-left` / `border-top` stripe, no coloured border alone.
-3. The frame keeps the fill of a card that carries `data-tone` (its glass falls on cards without one); an app never raises
-   a selector's weight to win it back.
+1. The card carries no `data-tone`; the tone goes on the icon: `<span class="avatar-initial bg-label-<slot>">`.
+2. No style of the app sets the card's background, nor a coloured border, outline or inset edge on it.
+3. The figure keeps the text colour; colour on the card is the icon's, and the change line's by its meaning.
 
 ## Example
-- Situation: the cards of a sales board are made "lighter" with a coloured line on the left.
-- ✗ Wrong: `.kpi-card { background: transparent; border-left: 4px solid var(--tone); }` - the card reads as the glass of
-  the page, its tone a thin line.
-- ✓ Right: `.kpi-card[data-tone] { background: var(--tone-bg); }`, the slot colour at a low alpha; the figure in the text
-  colour, the icon in the slot colour.
+- Situation: a sales board's eight figure cards are each filled with a pastel of a different colour.
+- ✗ Wrong: `.kpi-card[data-tone] { background: linear-gradient(160deg, color-mix(in srgb, var(--kpi-c) 34%, transparent), …); }` -
+  eight colours that mean nothing, the page reads as a patchwork.
+- ✓ Right: no fill rule on `.kpi-card`; `<span class="avatar-initial bg-label-success">` on the icon of the card; the frame
+  paints the card as the cards around it.
 
 ## Check
-- The hook blocks a write to a style file that adds, under a selector ending on a figure card, a fill of none, transparent,
-  white (`#fff`, `rgb(255, 255, 255 …)`, `rgb(255 255 255 / …)`, `hsl(0 0% 100%)`) or the plain glass (`var(--g-glass…)`), a
-  coloured border on one side, an inset shadow along one side (`inset 4px 0 0 …`), or the whole border or outline in the tone's
-  colour (`var(--tone…)`); nested rules are read with their parents joined. Passed: a tinted fill (`var(--tone-bg)`,
-  an `rgba()` of a colour, `color-mix()`) · a rule on what is inside the card (its title, figure, % line, icon) · a hover ·
-  a border set to `0` / `none` · a repo of another style · a declaration already there. The hook failing lets the write
-  through.
-- What the hook cannot see (an inline style, a card drawn by a script, the frame's own glass) the shared rule `rp-card-tone` of
-  `scripts/report_layout_check.mjs` (skill app-report) catches on the drawn page: it runs on every report page in the repo's
-  browser test and fails a figure card with no tone or no tinted fill.
+- The hook blocks a write to a style file that adds, under a selector ending on a figure card, any `background` /
+  `background-color` / `background-image` declaration, a coloured border on one side, an inset shadow along one side
+  (`inset 4px 0 0 …`), or the whole border or outline in a tone's colour (`var(--tone…)`, `var(--kpi-c…)`); nested rules are
+  read with their parents joined. Passed: a rule on what is inside the card (its title, figure, % line, icon) · a hover · a
+  border set to `0` / `none` · a repo of another style · a declaration already there. The hook failing lets the write through.
+- What the hook cannot see (an inline style, a card drawn by a script) the shared rule `rp-card-tone` of
+  `scripts/report_layout_check.mjs` (skill app-report) catches on the drawn page: a figure card whose fill differs from the
+  frame's card fill fails.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Report` — the figure cards of a report page · thẻ chỉ số của trang báo cáo

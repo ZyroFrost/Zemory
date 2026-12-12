@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 64
+version: 65
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v64 #4c48ae5ab12a
+from: _Store/03_SKILLS/Skill_App_Report @v65 #6a48bbe0f335
 ---
 
 # app-report — the report pages of an app
@@ -50,11 +50,16 @@ from: _Store/03_SKILLS/Skill_App_Report @v64 #4c48ae5ab12a
 - **Too many cards for one line split top and bottom into even lines** (v11): the cards keep their size and design - never
   squeezed narrower than 140 px to keep one line; the lines are even (8 → 4 + 4, 15 → 8 + 7, 7 → 4 + 3) and no card stands
   alone on a line. [rp-cards-wrap]
-- **A figure card wears the tinted fill of its tone** (v12): every
-  card of a card row carries `data-tone` (card *i* → slot *i* of the theme) and is filled with a pastel of it - the slot colour
-  at a low alpha (`--tone-bg`), the figure in the text colour, the icon in the full slot colour - in both themes. Never the bare
-  glass of the frame, never white, never the tone as a stripe or a border on one side; the frame keeps the fill of a card with
-  `data-tone`. Locked by `Rule_Gate_98_FigureCardTone` (its hook blocks the style that takes the fill off). [rp-card-tone]
+- **A figure card wears the frame's plain card fill; its tone lives on its icon** (v65, the user 12/12, replacing the tinted
+  fill of v12): the frame paints a figure card as every other card (its glass, or the solid fill); the card carries no
+  `data-tone` and the app sets no fill, stripe or tone border on it. The tone colours the icon only
+  (`<span class="avatar-initial bg-label-<slot>">`), the figure stands in the text colour, the change line in the colour of what
+  it means. Locked by `Rule_Gate_98_FigureCardTone` (its hook blocks a fill on the card). [rp-card-tone]
+- **A row of figure cards fills its lines on every screen** (v65, the user 12/12: a wide board split in two columns wasted the
+  screen): the row carries the frame's class `kpi-grid` and sets no columns of its own; the frame picks the columns from the
+  row's width and its cards - the most cards a line holds at about 220 px each (150 px on a phone, two a line), then even
+  lines (8 → 4 + 4, 7 → 4 + 3) - and the cards of a shorter last line grow to fill it. Never a fixed count of columns (`col-6`,
+  `--kpi-cols: 2`) on a report row. [rp-cards-fill]
 - **A figure is never rounded to 0 with a unit** (v10: a Group Size of 1,75 read "0 k"): a value below the unit
   shows in a smaller unit or in full; `0 k` · `0 tr` · `0 tỷ` never appear. A true zero (its `data-rp-raw` is 0) stays in the unit the person chose (v24, 18/11). [rp-figure-scale]
 - **A figure that fits one line never wraps** (v25, 18/11: "88.76 %" broke in two beside a bar with room to spare): a
@@ -302,7 +307,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v64 #4c48ae5ab12a
 | `.rp-focus-btn` · `.bar-name` | a chart's enlarge button · a ranking bar's name | [rp-focus] [rp-rank-name] |
 | `aria-pressed="true"` on `.rp-focus-btn` · `data-rp-focused` | the visual in focus (v29) | never blank [rp-focus-whole] |
 | `data-rp-cards-own` | the page root (v29) | the owner settled the cards: no top-up to four [rp-cards] |
-| `data-tone` = a slot of the theme | each figure card | its pastel fill [rp-card-tone] |
+| `bg-label-<slot>` on `.avatar-initial` | the icon of each figure card | its tone - the card itself wears the frame's fill [rp-card-tone] |
+| `kpi-grid` | the row of figure cards | the frame picks its columns, its lines full [rp-cards-fill] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | a table · its total row | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (on the visual or a parent) | the visual is one of the report it rebuilds: a table of few groups stays a table (v35) | [rp-table-few] |
 | `data-rp-glossary` (`data-rp-common`) · `data-rp-term` | the glossary · each line | [rp-glossary] |

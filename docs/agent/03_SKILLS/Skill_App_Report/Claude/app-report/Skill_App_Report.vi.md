@@ -1,5 +1,5 @@
 ---
-version: 63
+version: 65
 lang: vi
 ---
 
@@ -40,11 +40,15 @@ lang: vi
 - **Card quá nhiều cho một dòng thì chia trên dưới thành các dòng đều nhau** (v11): card giữ đúng cỡ và thiết kế - không
   bao giờ bị ép hẹp dưới 140 px để giữ một dòng; các dòng dài đều nhau (8 → 4 + 4, 15 → 8 + 7, 7 → 4 + 3) và không card nào
   đứng một mình một dòng. [rp-cards-wrap]
-- **Thẻ chỉ số mang nền tô màu theo tông của nó** (v12): mọi thẻ trong
-  hàng thẻ mang `data-tone` (thẻ *i* → ô màu *i* của theme) và được tô bằng màu pastel của tông đó - màu ô ở độ đậm thấp
-  (`--tone-bg`), số màu chữ thường, icon màu ô đậm - ở cả hai theme. Không bao giờ là kính trơn của khung, không trắng, không
-  hiện tông bằng vạch hay viền một bên; khung giữ nền của thẻ có `data-tone`. Khoá bởi `Rule_Gate_98_FigureCardTone` (hook chặn
-  style gỡ nền). [rp-card-tone]
+- **Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng** (v65, user 12/12, thay nền pha màu của v12): khung
+  tô thẻ chỉ số như mọi thẻ khác (kính, hoặc nền đặc); thẻ không mang `data-tone` và app không đặt nền, vạch hay viền màu tông
+  lên nó. Tông chỉ tô biểu tượng (`<span class="avatar-initial bg-label-<ô>">`), con số giữ màu chữ, dòng chênh lệch mang màu
+  theo nghĩa của nó. Khoá bởi `Rule_Gate_98_FigureCardTone` (hook chặn mọi nền đặt lên thẻ). [rp-card-tone]
+- **Hàng thẻ chỉ số lấp đầy các dòng của nó trên mọi màn** (v65, user 12/12: bảng rộng chia đôi hai cột tốn chỗ): hàng mang
+  lớp `kpi-grid` của khung và không tự đặt số cột; khung chọn số cột theo bề rộng hàng và số thẻ - nhiều thẻ nhất một dòng
+  chứa được ở khoảng 220 px mỗi thẻ (150 px trên điện thoại, hai thẻ một dòng), rồi chia các dòng đều nhau (8 → 4 + 4,
+  7 → 4 + 3) - và các thẻ của dòng cuối ngắn hơn giãn ra lấp kín dòng. Không bao giờ cố định số cột (`col-6`,
+  `--kpi-cols: 2`) cho hàng thẻ của trang báo cáo. [rp-cards-fill]
 - **Con số không bao giờ làm tròn về 0 kèm đơn vị** (v10: Group Size 1,75 hiện "0 k"): giá trị nhỏ hơn đơn vị thì
   hiện bằng đơn vị nhỏ hơn hoặc số đầy đủ; không bao giờ có `0 k` · `0 tr` · `0 tỷ`. Số 0 thật (`data-rp-raw` bằng 0) giữ đơn vị người xem đã chọn (v24, 18/11). [rp-figure-scale]
 - **Số vừa một dòng thì không xuống dòng** (v25, 18/11: "88.76 %" bị ngắt đôi cạnh thanh bar còn dư chỗ): nhãn số, số cuối
@@ -268,7 +272,8 @@ lang: vi
 | `.rp-focus-btn` · `.bar-name` | nút phóng to của chart · tên của thanh xếp hạng | [rp-focus] [rp-rank-name] |
 | `aria-pressed="true"` trên `.rp-focus-btn` · `data-rp-focused` | visual đang phóng to (v29) | không bao giờ trắng [rp-focus-whole] |
 | `data-rp-cards-own` | gốc trang (v29) | chủ bảng đã chốt card riêng: không bù cho đủ bốn [rp-cards] |
-| `data-tone` = một ô màu của theme | mỗi thẻ chỉ số | nền pastel của nó [rp-card-tone] |
+| `bg-label-<ô>` trên `.avatar-initial` | biểu tượng của mỗi thẻ chỉ số | tông của nó - thẻ mặc nền của khung [rp-card-tone] |
+| `kpi-grid` | hàng thẻ chỉ số | khung chọn số cột, các dòng đầy [rp-cards-fill] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | bảng · dòng tổng | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (trên visual hoặc khung cha) | visual là của chính report đang dựng lại: bảng ít nhóm giữ là bảng (v35) | [rp-table-few] |
 | `data-rp-glossary` (`data-rp-common`) · `data-rp-term` | bảng giải thích · mỗi dòng | [rp-glossary] |
