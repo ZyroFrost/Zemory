@@ -29,6 +29,8 @@ import { syncTargets } from "../memory/channel/index.js";
       curPhase = phase.startsWith("lock-wait:") ? "lock-wait" : phase;
       curSince = now;
       console.error(`[phase] ${phase}`);
+      // the time of each step, for the failure detail: the 12/12 run reached "done" and hung 47 min with no way to tell where
+      console.error(`[phase-at] ${new Date(now).toISOString()} ${phase}`);
     };
     // Chạy TUẦN TỰ, không song song: hai lượt xuất cùng lúc là hai kẻ đọc-ghi cùng cuốn sổ delta
     // và cùng khoá ghi của kho — đúng thứ điều 11 cấm.
@@ -39,6 +41,8 @@ import { syncTargets } from "../memory/channel/index.js";
     const embed = process.env.ZEMORY_EMBED_LANE === "1" ? false : undefined;
     for (const tgt of targets) {
       const one = await syncDrive({ driveDir: tgt.dir, channel: tgt.channel, keyFile: resolveShareKey(process.cwd()), onProgress, ...(embed === false ? { embed } : {}) });
+      // past "done" syncDrive still stamps the version on the Drive folder: this line tells a hang there from one after it
+      console.error(`[phase-at] ${new Date().toISOString()} returned ${tgt.channel}`);
       channels.push({ channel: tgt.channel, dir: tgt.dir, push: one.push, exportedBytes: one.exportedBytes });
       // Kết quả CHÍNH giữ nguyên hình dạng cũ cho `/sync-status` (kênh đầu tiên = Drive khi có).
       if (!r) r = one;
@@ -48,7 +52,9 @@ import { syncTargets } from "../memory/channel/index.js";
       .filter(([k, ms]) => k !== "done" && ms >= 1000)
       .map(([k, ms]) => `${k} ${Math.round(ms / 1000)}s`)
       .join(" · ");
-    console.log(JSON.stringify({ ok: true, ...r, channels, phases }));
+    // the result is the job's end: exit once it is written, so a handle left open (a timer, a worker, a socket) cannot keep
+    // this process alive for the daemon to find stuck
+    process.stdout.write(`${JSON.stringify({ ok: true, ...r, channels, phases })}\n`, () => process.exit(0));
   } catch (e) {
     // 🔴 STACK RA STDERR, không chỉ `message` vào JSON (2026-08-26). Lỗi thật của lượt sync
     // 26/08 để lại đúng bốn chữ `UNKNOWN: unknown error, write` — không đủ để biết phép ghi
