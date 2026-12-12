@@ -54,19 +54,21 @@ const imageOf = (pid: number): string => {
 };
 const killHard = (pid: number): void => void spawnSync("taskkill.exe", ["/F", "/T", "/PID", String(pid)], { timeout: 10_000, windowsHide: true });
 
-/** Alive with a still beat: the first look notes the beat, a look REVIVE_HUNG_MS later on the same beat kills. True = killed. */
-function killHung(d: ReviveDeps, logs: string, launcher: string, pid: number, beatAt: number, now: number): boolean {
-  if (now - beatAt < REVIVE_HUNG_MS) return false;
+/** Alive with a still beat: the first look notes the beat, a look REVIVE_HUNG_MS later on the same beat kills. "" = not hung.
+ *  A daemon stuck in kernel I/O outlives taskkill /F (PC 12/12, pid 19952): a new one is started all the same - it came up
+ *  beside the stuck one there and took the mail over the relay; a port the stuck one still holds makes the new one exit. */
+function killHung(d: ReviveDeps, logs: string, launcher: string, pid: number, beatAt: number, now: number): string {
+  if (now - beatAt < REVIVE_HUNG_MS) return "";
   const note = join(logs, "daemon-hung"), seen = existsSync(note) ? readFileSync(note, "utf8").trim().split(" ") : [];
   if (seen[0] !== String(pid) || seen[1] !== String(beatAt)) {
     writeFileSync(note, `${pid} ${beatAt} ${now}\n`);
-    return false;
+    return "";
   }
-  if (now - Number(seen[2]) < REVIVE_HUNG_MS) return false;
+  if (now - Number(seen[2]) < REVIVE_HUNG_MS) return "";
   const exe = /([A-Za-z]:\\[^"]+?\.exe)/.exec(readFileSync(launcher, "utf8"))?.[1]?.split("\\").pop()?.toLowerCase() ?? "zemory.exe";
-  if ((d.imageOf ?? imageOf)(pid) !== exe) return false; // the pid is another program now: never kill it
+  if ((d.imageOf ?? imageOf)(pid) !== exe) return ""; // the pid is another program now: never kill it
   (d.kill ?? killHard)(pid);
-  return !(d.isAlive ?? alive)(pid);
+  return (d.isAlive ?? alive)(pid) ? "hung (no beat) and outlived its kill" : "hung (no beat) and was killed";
 }
 
 /** One look. Returns what it did ("" = nothing); every outside part is a parameter, for the tests. Never throws. */
@@ -80,18 +82,15 @@ export function reviveDaemon(d: ReviveDeps = {}): string {
     const pid = Number(/pid=(\d+)/.exec(hb)?.[1] ?? 0);
     const now = d.now ?? Date.now(), mark = join(logs, "daemon-revive");
     if (!pid || !killedFromOutside(hb, pid)) return "";
-    let hung = false;
-    if ((d.isAlive ?? alive)(pid)) {
-      if (!killHung(d, logs, launcher, pid, statSync(beatFile).mtimeMs, now)) return "";
-      hung = true;
-    }
+    let hung = "";
+    if ((d.isAlive ?? alive)(pid) && !(hung = killHung(d, logs, launcher, pid, statSync(beatFile).mtimeMs, now))) return "";
     if (!hung && now - statSync(beatFile).mtimeMs < REVIVE_GRACE_MS) return ""; // stopped just now: a build or a restart starts it
     const exe = /([A-Za-z]:\\[^"]+?\.exe)/.exec(readFileSync(launcher, "utf8"))?.[1];
     if (exe && !existsSync(exe)) return ""; // mid-build: wscript would show an error box and start nothing
     if (existsSync(mark) && now - statSync(mark).mtimeMs < REVIVE_REST_MS) return "";
     writeFileSync(mark, `${new Date(now).toISOString()} after pid=${pid}\n`);
     (d.start ?? startLauncher)(launcher);
-    const said = `[revive] daemon pid ${pid} ${hung ? "hung (no beat) and was killed" : "ended without its exit mark"} (last beat ${hb.trim().split(" ")[0]}): a crash or a kill from outside - started again with ${launcher}`;
+    const said = `[revive] daemon pid ${pid} ${hung || "ended without its exit mark"} (last beat ${hb.trim().split(" ")[0]}): a crash or a kill from outside - started again with ${launcher}`;
     (d.log ?? daemonLog)(said);
     return said;
   } catch {
