@@ -1,5 +1,5 @@
 ---
-version: 65
+version: 66
 lang: vi
 ---
 
@@ -44,11 +44,6 @@ lang: vi
   tô thẻ chỉ số như mọi thẻ khác (kính, hoặc nền đặc); thẻ không mang `data-tone` và app không đặt nền, vạch hay viền màu tông
   lên nó. Tông chỉ tô biểu tượng (`<span class="avatar-initial bg-label-<ô>">`), con số giữ màu chữ, dòng chênh lệch mang màu
   theo nghĩa của nó. Khoá bởi `Rule_Gate_98_FigureCardTone` (hook chặn mọi nền đặt lên thẻ). [rp-card-tone]
-- **Hàng thẻ chỉ số lấp đầy các dòng của nó trên mọi màn** (v65, user 12/12: bảng rộng chia đôi hai cột tốn chỗ): hàng mang
-  lớp `kpi-grid` của khung và không tự đặt số cột; khung chọn số cột theo bề rộng hàng và số thẻ - nhiều thẻ nhất một dòng
-  chứa được ở khoảng 220 px mỗi thẻ (150 px trên điện thoại, hai thẻ một dòng), rồi chia các dòng đều nhau (8 → 4 + 4,
-  7 → 4 + 3) - và các thẻ của dòng cuối ngắn hơn giãn ra lấp kín dòng. Không bao giờ cố định số cột (`col-6`,
-  `--kpi-cols: 2`) cho hàng thẻ của trang báo cáo. [rp-cards-fill]
 - **Con số không bao giờ làm tròn về 0 kèm đơn vị** (v10: Group Size 1,75 hiện "0 k"): giá trị nhỏ hơn đơn vị thì
   hiện bằng đơn vị nhỏ hơn hoặc số đầy đủ; không bao giờ có `0 k` · `0 tr` · `0 tỷ`. Số 0 thật (`data-rp-raw` bằng 0) giữ đơn vị người xem đã chọn (v24, 18/11). [rp-figure-scale]
 - **Số vừa một dòng thì không xuống dòng** (v25, 18/11: "88.76 %" bị ngắt đôi cạnh thanh bar còn dư chỗ): nhãn số, số cuối
@@ -273,7 +268,6 @@ lang: vi
 | `aria-pressed="true"` trên `.rp-focus-btn` · `data-rp-focused` | visual đang phóng to (v29) | không bao giờ trắng [rp-focus-whole] |
 | `data-rp-cards-own` | gốc trang (v29) | chủ bảng đã chốt card riêng: không bù cho đủ bốn [rp-cards] |
 | `bg-label-<ô>` trên `.avatar-initial` | biểu tượng của mỗi thẻ chỉ số | tông của nó - thẻ mặc nền của khung [rp-card-tone] |
-| `kpi-grid` | hàng thẻ chỉ số | khung chọn số cột, các dòng đầy [rp-cards-fill] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | bảng · dòng tổng | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (trên visual hoặc khung cha) | visual là của chính report đang dựng lại: bảng ít nhóm giữ là bảng (v35) | [rp-table-few] |
 | `data-rp-glossary` (`data-rp-common`) · `data-rp-term` | bảng giải thích · mỗi dòng | [rp-glossary] |

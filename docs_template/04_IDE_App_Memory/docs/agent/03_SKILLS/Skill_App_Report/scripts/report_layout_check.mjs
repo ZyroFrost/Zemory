@@ -276,23 +276,6 @@ export const RULES = [
         return 'a figure card filled ' + st.backgroundColor + ', the frame cards ' + getComputedStyle(plain).backgroundColor + ': ' + txt(c).slice(0, 30);
     }
     return true;`),
-  rule('rp-cards-fill', 'a row of figure cards takes as few lines as the cards fit at about 220 px each, and every line reaches the row\'s right edge: no line ends in an empty slot, no wide screen split in two columns (v65, the user 12/12: "chia đôi ntn xấu và tốn chỗ quá, mọi card phải tự cân chỉnh mức chia")', `
-    for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
-      if (!row.getClientRects().length) continue;
-      const cards = [...row.querySelectorAll('.kpi-card')].filter(c => c.getClientRects().length && !c.parentElement.closest('.kpi-card'));
-      if (cards.length < 2) continue;
-      const r = box(row), gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-      const lines = new Map();
-      for (const c of cards) { const k = Math.round(box(c).top / 4); if (!lines.has(k)) lines.set(k, []); lines.get(k).push(c); }
-      const fit = Math.max(1, Math.floor((r.width + gap) / ((r.width < 576 ? 150 : 220) + gap)));
-      const least = Math.ceil(cards.length / Math.min(cards.length, fit));
-      if (lines.size > least) return cards.length + ' cards on ' + lines.size + ' lines where ' + least + ' would hold them (' + Math.round(r.width) + ' px row)';
-      for (const line of lines.values()) {
-        const end = Math.max(...line.map(c => box(c.closest('[data-rp-visual=cards] > *') || c).right));
-        if (r.right - end > 4) return 'a line of ' + line.length + ' cards ends ' + Math.round(r.right - end) + ' px short of the row: ' + txt(line[0]).slice(0, 30);
-      }
-    }
-    return true;`),
   rule('rp-card-no-overflow', 'the figure of a card never runs past its edge: words shrink and end in "…" (v13, the user 09/11)', `
     for (const m of document.querySelectorAll('[data-rp-visual=cards] .kpi-card .kpi-main, [data-rp-visual=cards] .kpi-card .kpi-main *')) {
       if (!m.getClientRects().length || !m.textContent.trim()) continue;
@@ -1225,7 +1208,7 @@ export const SELF_TEST = {
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
   faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
-    // (v65) figure cards with a tone fill (rp-card-tone), two a line on a 1200 px page where four fit on one (rp-cards-fill)
+    // (v65) figure cards with a tone fill (rp-card-tone)
     `<div data-rp-visual="cards" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px">` +
     [1, 2, 3, 4].map(n => `<div class="card kpi-card" data-tone="a"><p class="kpi-title">Thẻ ${n}</p><div class="kpi-main">${n}</div></div>`).join('') + `</div>` +
     // (v53) a figure in a fixed dark colour on a dark panel (rp-figure-contrast)
