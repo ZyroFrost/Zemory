@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 
@@ -72,7 +72,7 @@ lang: vi
   · `isPicked`. Các hình và KPI đọc dòng đã lọc; không hình nào giữ lựa chọn riêng.
 - Công thức KPI ở MỘT chỗ (chỉ số của server); bản tính lại ở trình duyệt lặp đúng công thức đó, ghi rõ trong chú thích, và đổi
   trong cùng một lần đổi.
-- Màu của trạng thái chọn / mờ là token của kiểu (`--g-accent`), chuyển động dừng khi người dùng bật giảm chuyển động.
+- Màu của trạng thái chọn / mờ là token của kiểu (`--g-accent`), chuyển động chỉ dừng bằng công tắc Hiệu ứng của người dùng (`html.fx-off`), không theo chế độ giảm chuyển động của hệ thống (skill app-glass).
 
 ## 5. Kiểm
 

@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 
@@ -67,9 +67,11 @@ Template gắn mỗi hiệu ứng một dấu `FX:`; bản chép giữ dấu đ�
   trước có chi tiết nhỏ bên dưới. Hình nền quá mịn có thể che mất thay đổi; vùng xem trước phải phân biệt rõ 0 với 40 px.
   Cổng kiểm so computed `backdrop-filter` của panel và vùng xem trước trước/sau khi kéo và sau tải lại; giữ hành vi
   không blur của công tắc solid.
-- **Giảm chuyển động:** dưới `@media (prefers-reduced-motion: reduce)` mọi hiệu ứng có chuyển động ở trên (trôi · pill · route ·
-  reveal · ripple · toast trượt · tooltip nhấc) dừng hoặc đổi tức thì. Mỗi file hiệu ứng một khối phủ hết; hiệu ứng thêm sau được
-  thêm vào khối đó trong cùng lượt sửa.
+- **Giảm chuyển động không tắt hiệu ứng nào:** thiết lập `prefers-reduced-motion: reduce` của hệ thống (máy remote đặt nó)
+  không đổi gì: mọi hiệu ứng ở trên (trôi · pill · route · reveal · ripple · toast trượt · tooltip nhấc) chạy như khi không có nó
+  (người dùng 12/12: "nếu t remote mà ko thấy hiệu ứng cũng là lỗi ko chấp nhận dc", "cấm tắt hiệu ứng"). Hiệu ứng chỉ tắt bằng công tắc Hiệu ứng của người dùng trong Cài đặt (`html.fx-off`). CSS của app
+  không có khối `@media (prefers-reduced-motion: reduce)`; bộ giao diện có sẵn khối đó trong CSS (Bootstrap) được build qua plugin
+  PostCSS bỏ chúng (`shell/util/keep-motion.mjs` của khung, 1.64.4).
 - **Ảnh được cung cấp** (logo, hình) giữ màu gốc trên nền kính (`app-base` F20): không blend mode, không filter.
 - **Icon:** một bộ icon, một độ dày nét và một thang cỡ cho cả app; nút chỉ có icon vẫn mang nhãn (`app-base` F4 ②).
 
@@ -88,8 +90,8 @@ Template gắn mỗi hiệu ứng một dấu `FX:`; bản chép giữ dấu đ�
 - `scripts/ui_check.mjs` của `app-base` chạy trên mọi trang, mọi bề rộng, cả hai theme và khi bật công tắc solid.
 - Mọi khoá `--g-` dùng trong luật CSS đều được khai ở `:root` và khai lại ở `[data-theme="light"]` ở chỗ template có khai: so hai
   danh sách khoá của file kiểu trong repo với của template.
-- `prefers-reduced-motion`: mở app khi bật thiết lập đó của hệ thống; không gì trôi, trượt hay nảy. Duyệt bằng MẮT, chưa có mã máy
-  kiểm.
+- Giảm chuyển động: bài kiểm trình duyệt giả lập `prefers-reduced-motion: reduce`; hiệu ứng vẫn chạy, và không stylesheet nào
+  của trang còn khối `reduce` (`test/qa-motion.mjs` của khung đo cả hai).
 
 ## 5. Bề mặt chung của mọi app Glass
 

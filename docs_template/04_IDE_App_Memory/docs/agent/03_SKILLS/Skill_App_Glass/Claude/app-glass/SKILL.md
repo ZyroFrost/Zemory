@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Glass
 name: app-glass
-version: 11
+version: 12
 type: process
 checked: [Skill_App_Base, Skill_PBI_White, Design_172_Design]
 installs: [scripts/fx_check.mjs]
 description: The Glass kind of an app surface - translucent panels over a coloured wallpaper, light and dark, a switch to solid panels. Use when a repo declares {"style": "Glass"} in frontend/config/ui.json, or when building, porting or changing colours, fonts, spacing, shadows, blur, animations or icons of a Glass app. The rules every kind shares are in app-base. Vietnamese triggers - "kiểu glass", "kính mờ", "giao diện glass", "đổi màu theme", "hiệu ứng", "bóng đổ", "blur".
-from: _Store/03_SKILLS/Skill_App_Glass @v11 #11cf532a66aa
+from: _Store/03_SKILLS/Skill_App_Glass @v12 #da7086e3489f
 ---
 
 # app-glass — the Glass kind of an app surface
@@ -74,9 +74,11 @@ The template names each effect with an `FX:` marker; a port keeps the marker so 
   high-detail preview under the slider. A smooth wallpaper can hide the change, so the preview must make 0 and 40 px
   visibly different. Gate: compare computed `backdrop-filter` on a panel and the preview before/after input and reload;
   preserve the solid switch's zero-blur behavior.
-- **Reduced motion:** under `@media (prefers-reduced-motion: reduce)` every effect above that moves (drift · pill · route ·
-  reveal · ripple · toast slide · tooltip lift) stops or becomes an instant change. One block per effect file covers all of them;
-  an effect added later is added to that block in the same change.
+- **Reduced motion stops no effect:** the system's `prefers-reduced-motion: reduce` (a remote desktop sets it) changes
+  nothing: every effect above (drift · pill · route · reveal · ripple · toast slide · tooltip lift) runs under it as without it
+  (the person 12/12: "nếu t remote mà ko thấy hiệu ứng cũng là lỗi ko chấp nhận dc", "cấm tắt hiệu ứng"). Effects stop only by the person's Effects switch in Settings (`html.fx-off`). The app's CSS carries no
+  `@media (prefers-reduced-motion: reduce)` block; a kit whose CSS has such blocks (Bootstrap) is built with a PostCSS plugin
+  that drops them (the frame's `shell/util/keep-motion.mjs`, 1.64.4).
 - **Supplied artwork** (logos, pictures) keeps its own colours over glass (`app-base` F20): no blend mode, no filter on it.
 - **Icons:** one icon set, one stroke width and one size scale across the app; an icon-only button still carries a label
   (`app-base` F4 ②).
@@ -95,8 +97,8 @@ The template names each effect with an `FX:` marker; a port keeps the marker so 
 - `scripts/ui_check.mjs` of `app-base` runs on every page at every width, in both themes and with the solid switch on.
 - Every `--g-` key used in a rule is declared at `:root` and again in `[data-theme="light"]` where the template declares it:
   compare the two key lists of the repo's kind file with the template's.
-- `prefers-reduced-motion`: open the app with the system setting on; nothing drifts, slides or springs. Accepted by EYE, not yet
-  by a checker code.
+- Reduced motion: the browser test emulates `prefers-reduced-motion: reduce`; the effects still run, and no stylesheet of the
+  page holds a `reduce` block (the frame's `test/qa-motion.mjs` measures both).
 
 ## 5. Surfaces every Glass app shares
 

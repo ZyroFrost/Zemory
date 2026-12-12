@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 66
+version: 67
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -402,7 +402,7 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
     never grows. [rp-steady-panels]
   - Every such click plays an effect in its panel: a row opens growing and folds shrinking (about 0.3 s: the kit's collapse,
     Bootstrap `.collapsing` on height, or opacity; never a transform on the row), a visual redrawn by a switch plays its entry
-    again. Reduced motion and `fx-off` stand outside. [fx-every-action]
+    again. Only `fx-off` stands outside; reduced motion does not (skill app-glass). [fx-every-action]
   - `PANEL_ACTIONS` of `scripts/panel_action_check.mjs`, run by `fxLive` on desktop, clicks every control of every
     `.rp-panel` (buttons, `role=button`, in-page links; a cross-filter point, the enlarged view, a dialog, a download, a link
     leaving the page left out) after scrolling it to the middle; a row opened is folded again and measured too, a switch gives

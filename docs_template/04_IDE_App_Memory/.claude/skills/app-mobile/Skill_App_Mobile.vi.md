@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 
@@ -60,7 +60,7 @@ frontend/
 ## 5. Màn hình
 
 - Các cỡ điện thoại của `Skill_App_Screens` (P1 · P4); không cuộn ngang; nội dung trong vùng an toàn (`env(safe-area-inset-*)`);
-  vùng chạm ít nhất 48 dp; sáng và tối theo cài đặt của máy; tắt chuyển động khi máy yêu cầu giảm chuyển động.
+  vùng chạm ít nhất 48 dp; sáng và tối theo cài đặt của máy; chuyển động chỉ tắt bằng công tắc Hiệu ứng của app, không theo yêu cầu giảm chuyển động của máy (skill app-glass).
 - Màu lấy từ token (`Rule_Gate_77_ColoursFromTheme`); giao diện đóng gói không có khung thì tự định nghĩa token một lần.
 - Mỗi màn một việc chính ở tầm ngón cái (ghi, dừng, gửi); trạng thái mạng và trạng thái việc luôn thấy được.
 

@@ -2269,10 +2269,10 @@ export const PROBES = [
   // class, and no rule ever moved the pointer: the probe moves it over each effect as a person does and measures what it does
   {
     id: 'fx-alive',
-    rule: 'the pointer effects are alive and seen: over a .sheen panel the light spot follows the pointer (--mx moves) in a colour that shows in the tone on screen (--g-sheen not transparent), a .tilt panel leans towards the pointer, a .magnet button is pulled towards it - unless the person turned the effects off (html.fx-off); tilt and magnet rest under reduced motion',
+    rule: 'the pointer effects are alive and seen: over a .sheen panel the light spot follows the pointer (--mx moves) in a colour that shows in the tone on screen (--g-sheen not transparent), a .tilt panel leans towards the pointer, a .magnet button is pulled towards it - unless the person turned the effects off (html.fx-off); reduced motion stops none of them',
     check: `(async () => {
       if (document.documentElement.classList.contains('fx-off')) return true;
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const still = false; // (v127, the person 12/12 "cấm tắt hiệu ứng") reduced motion stops no effect, only html.fx-off does
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const shown = e => { const r = e.getBoundingClientRect(); return r.width > 40 && r.height > 20 && r.bottom > 0 && r.top < innerHeight; };
       const name = e => e.id ? '#' + e.id : '.' + String(e.className).trim().split(/\\s+/).slice(0, 3).join('.');

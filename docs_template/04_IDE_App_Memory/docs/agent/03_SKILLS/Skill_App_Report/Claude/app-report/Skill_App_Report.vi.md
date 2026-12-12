@@ -1,5 +1,5 @@
 ---
-version: 66
+version: 67
 lang: vi
 ---
 
@@ -359,7 +359,7 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
     [rp-steady-panels]
   - Mỗi cú bấm như vậy có hiệu ứng trong panel của nó: dòng mở ra lớn dần, gập lại thu dần (khoảng 0,3 s: collapse của bộ kit,
     Bootstrap `.collapsing` trên chiều cao, hoặc opacity; không bao giờ transform trên hàng), visual vẽ lại do bật tắt thì chạy
-    lại hiệu ứng vào. Giảm chuyển động và `fx-off` đứng ngoài. [fx-every-action]
+    lại hiệu ứng vào. Chỉ `fx-off` đứng ngoài; giảm chuyển động thì không (skill app-glass). [fx-every-action]
   - `PANEL_ACTIONS` của `scripts/panel_action_check.mjs`, do `fxLive` chạy ở desktop, bấm mọi nút của mọi `.rp-panel` (button,
     `role=button`, link trong trang; điểm lọc chéo, khung phóng to, hộp thoại, tải về, link rời trang đứng ngoài) sau khi cuộn
     nó ra giữa; dòng đã mở được gập lại và đo luôn, nút bật tắt được trả về lựa chọn cũ. Đỏ: top hay chiều cao của một
