@@ -1,7 +1,7 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 6
+version: 7
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
@@ -44,6 +44,10 @@ out, not turned into choices.
 - Stop hook: a reply that asks the person to run, open, press, edit or install something (a request
   word before or after the verb, or an English "you can run") is blocked once with this law; a sign-in, a secret, UAC or an
   interactive `! <command>` passes, being a step only the person can take.
+- Stop hook: a reply whose last lines stop to wait for the person ("you agree, then I…", "shall I…?") is blocked once; a
+  question on what only the person decides passes - a delete, a push, money, a secret, a TODO item, and an ask another law
+  demands (a deploy, a write outside the repo, HS, a law or a plan, a DW/DB write, a restart, a server) - and so does a reminder
+  of a question already asked ("still waiting for…").
 - Guard (`reply-door.cjs`): at every tool call, the text the
   agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
   a hit blocks the call with a pointer to the law, no flag, and the line written again passes. The end of the turn then judges only
