@@ -643,7 +643,9 @@ function safeConnections(dbPath: string): ConnectionRow[] {
 function localHealth(source: string, conns: ConnectionRow[]): NonNullable<ScopeNode["conn"]> {
   const r = conns.find((c) => c.kind === "local" && c.source === source);
   if (!r) return { kind: "local", linked: null, state: "never" };
-  return { kind: "local", linked: r.connected, state: "never", detail: r.detail, detailCode: r.detailCode };
+  // no store of this source on this machine is not a lost link (the data came from another machine): neutral, never a warning;
+  // only a store this machine had and lost is one (the rule of the Sources tree)
+  return { kind: "local", linked: r.connected ? true : r.detailCode === "noStore" ? null : false, state: "never", detail: r.detail, detailCode: r.detailCode };
 }
 
 /** Khe trình duyệt ĐANG CÓ của nền đứng sau một nguồn web (`claude-web` → nền `claude`).

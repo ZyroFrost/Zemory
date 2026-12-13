@@ -15,7 +15,7 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { currentMemoryDir, openMemory } from "./db.js";
+import { currentMemoryDir, currentStoreRoot, openMemory } from "./db.js";
 import { allAdapters } from "./adapters/index.js";
 import { borrowBlockedBy, findBorrowSource } from "./borrowcookies.js";
 import { accountsOf, webLaneLinked } from "./webslots.js";
@@ -110,6 +110,9 @@ export function probeDue(lastAt: number | undefined, now: number, ttlMs: number)
  * sách cứng — Sources hiện gì thì bảng này có đúng cái đó, khỏi lệch nhau. Riêng hai
  * nền web thì luôn có mặt kể cả khi chưa nạp tin nào, vì đó chính là thứ cần nối.
  */
+/** Local sources written by zemory itself into GM (no adapter, no store folder): the `MAIL_SOURCE` of `mail-gm.ts`. */
+const GM_BUILT_IN = new Set(["zemory-mail"]);
+
 export function listConnections(dbPath?: string): ConnectionRow[] {
   const db = openMemory(dbPath);
   let rows: { source: string; origin: string; n: number }[];
@@ -208,6 +211,14 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
     // (`~/<signature>`). Đo 2026-08-29: `claude-code-memory` đọc chung `.claude/projects` với
     // claude-code nên chưa từng có hàng riêng trong sổ ⇒ bảng phán "không có kho trên máy này"
     // ngay trên máy đang có 224 tin của nó. Thiếu sổ ≠ thiếu kho.
+    // Sources zemory writes straight into Global Memory (the letters between machines, `mail-gm.ts` MAIL_SOURCE): no store
+    // folder exists to look for, GM itself is the store. 13/12: zemory-mail read "no store on this machine" and put a warning
+    // on this machine's whole row of the Sources tree while every letter was in GM.
+    if (GM_BUILT_IN.has(source)) {
+      const root = currentStoreRoot();
+      out.push({ source, label: LOCAL_LABEL[source] ?? source, kind: "local", connected: true, detail: root, detailCode: "storePath", detailArgs: { path: root }, messages });
+      continue;
+    }
     let mine = stores.filter((s) => s.source === source);
     if (!mine.length) {
       const sig = allAdapters().find((a) => a.source === source)?.signature;
