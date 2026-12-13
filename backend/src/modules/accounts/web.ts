@@ -1,0 +1,52 @@
+/**
+ * plan/42 §5.4 — the web chat accounts of the Accounts page (the person 13/12: the Accounts page is where accounts are managed,
+ * with every action; the Sources list only shows). One row per web lane that holds chats (source + e-mail, from the provenance
+ * tree, so an e-mail with history but no sign-in slot keeps its "load into memory" switch), joined to the sign-in state of its
+ * platform's slot; plus every web platform zemory supports, for the Add dialog. The tree costs ~1.6 s, so the answer is kept
+ * 30 s; a toggle asks for a fresh one.
+ */
+import { listConnections, type ConnectionRow } from "../../memory/connections.js";
+import { scopeTree, type ScopeNode } from "../../memory/scope.js";
+
+export interface WebAccount {
+  source: string; platform: string; account: string; label: string; messages: number; included: boolean;
+  connected: boolean; state: string; slot: string; canBorrow: boolean; watching: boolean;
+}
+export interface WebPlatform { platform: string; source: string; linked: boolean }
+
+let cache: { at: number; value: { rows: WebAccount[]; platforms: WebPlatform[] } } | null = null;
+const TTL_MS = 30_000;
+
+/** Pure: the rows from a provenance tree and the connection rows (tested with made-up ones). */
+export function webAccountsFrom(tree: ScopeNode[], conns: ConnectionRow[]): { rows: WebAccount[]; platforms: WebPlatform[] } {
+  const web = conns.filter((c) => c.kind === "web" && c.platform);
+  const webRoot = tree.find((n) => n.lane?.origin === "web" && !n.lane.source);
+  const rows: WebAccount[] = [];
+  for (const src of webRoot?.children ?? []) {
+    const source = src.lane.source ?? src.label;
+    const slotRows = web.filter((c) => c.source === source);
+    const platform = slotRows[0]?.platform ?? source.replace(/-(web|cowork)$/, "");
+    const kids = src.children?.length ? src.children : [];
+    for (const acc of kids) {
+      const email = acc.lane.account ?? acc.label;
+      // by e-mail; else a lane named by its slot (`main`: older sessions of Copilot, M365); else the one lane of a source with one slot
+      // (a lost ChatGPT slot no longer names who signed in)
+      const slot = slotRows.find((c) => c.detailArgs?.who === email) ?? slotRows.find((c) => (c.account ?? "main") === email)
+        ?? (kids.length === 1 && slotRows.length === 1 ? slotRows[0] : undefined);
+      const label = /^(main|\d+)$/.test(email) ? slot?.detailArgs?.who ?? acc.label : email; // the tree's label keeps who it was
+      rows.push({ source, platform, account: email, label, messages: acc.messages, included: !acc.effectiveExcluded,
+        connected: !!slot?.connected, state: slot ? (slot.connected ? "ok" : slot.unknown ? "unknown" : "lost") : "none",
+        slot: slot?.account ?? "main", canBorrow: !!slot?.canBorrow, watching: !!slot?.watching });
+    }
+  }
+  const platforms = [...new Map(web.map((c) => [c.platform as string, { platform: c.platform as string, source: c.source, linked: web.some((x) => x.platform === c.platform && x.connected) }])).values()];
+  return { rows, platforms };
+}
+
+export function webAccounts(fresh = false): { rows: WebAccount[]; platforms: WebPlatform[] } {
+  if (!fresh && cache && Date.now() - cache.at < TTL_MS) return cache.value;
+  let value: { rows: WebAccount[]; platforms: WebPlatform[] };
+  try { value = webAccountsFrom(scopeTree(), listConnections()); } catch { value = { rows: [], platforms: [] }; }
+  cache = { at: Date.now(), value };
+  return value;
+}

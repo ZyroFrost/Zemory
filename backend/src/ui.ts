@@ -2963,7 +2963,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       const s = u.searchParams.get("source");
       if (o) lane.origin = o;
       if (h) lane.host = h;
-      if (s) lane.source = s;
+      if (s) lane.source = s; const a = u.searchParams.get("account"); if (a) lane.account = a; // a web account lane (v24): without it a per-account switch filtered the whole source
       const exclude = u.searchParams.get("on") === "1";
       if (lane.origin || lane.host || lane.source) {
         setScopeExclude(toggleLane(getScopeExclude(), lane, exclude));

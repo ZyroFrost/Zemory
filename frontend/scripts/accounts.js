@@ -17,11 +17,13 @@ function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   var top=a.windows.reduce(function(m,w){return w.pct>m.pct?w:m;},a.windows[0]),lv=accLevel(top.pct,a.limitPct);
   chip.style.display='';chip.classList.toggle('warn',lv!=='ok');var d=chip.querySelector('.dot');if(d)d.className=lv==='ok'?'dot':'dot warn';
   zset('railAccN','Claude · '+top.name+' '+top.pct+'%');zset('railAccSub',a.label);}
-var ACC_GROUPS=[];
-function loadAccounts(){return zGet('/accounts-preview').then(function(r){var groups=(r&&r.groups)||[];ACC_GROUPS=groups;accChip(groups);
+var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]};
+/** The agent cards and the Web chat card, from two reads (the web one costs ~1.6 s server side and is kept 30 s there). */
+function loadAccounts(fresh){return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
+  var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accChip(groups);
   var box=zid('accBody');if(!box)return;
   box.innerHTML='<div class="acc-head" style="justify-content:flex-end"><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
-    +groups.map(accGroupCards).join('');
+    +groups.filter(function(g){return g.accounts.length;}).map(accGroupCards).join('')+accWebCard(ACC_WEB);
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
 function accPost(path,body,okMsg,el){if(el)el.disabled=true;
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();})
@@ -47,6 +49,9 @@ document.addEventListener('click',function(e){var q=function(s){return e.target.
   var cn=q('[data-acc-connect]');if(cn){cn.disabled=true;zPost('/connect?platform='+encodeURIComponent(cn.dataset.accConnect)+'&account='+encodeURIComponent(cn.dataset.slot||'main'))
     .then(function(r){if(typeof openSignInView==='function')openSignInView(r);setTimeout(loadAccounts,4000);}).catch(function(){cn.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}});
 document.addEventListener('change',function(e){var el=e.target;if(!el||!el.dataset)return;
+  // load a web chat account into memory or leave it out: the same provenance lane switch the Sources list used to carry
+  if(el.dataset.webLane){var l={};try{l=JSON.parse(el.dataset.webLane);}catch(_){}var q=new URLSearchParams({origin:l.origin||'web',source:l.source||'',account:l.account||'',on:el.checked?'0':'1'});
+    el.disabled=true;fetch('/set-scope-exclude?'+q.toString(),{method:'POST'}).then(function(){return loadAccounts(true);}).catch(function(){el.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});return;}
   if(el.dataset.accOff)accPost('/accounts/set',{agent:el.dataset.agent,id:el.dataset.accOff,off:!el.checked});
   // "used up to N %" is stored as its reserve (100 - N); 100 or empty = no reserve: used up, then switched
   else if(el.dataset.accLimit){var v=Math.round(Number(el.value));accPost('/accounts/set',{agent:el.dataset.agent,id:el.dataset.accLimit,reservePct:v>0&&v<100?100-v:0});}

@@ -121,98 +121,9 @@
     else { mark='✓'; cls='conn-ok'; tip=t(c.kids?'scope.tipAggOk':'scope.tipOk'); }
     return '<button class="zbadge '+cls+'" data-srcdet="'+stdEsc(n.key)+'" title="'+stdEsc(tip)+'">'+mark+'</button> ';
   }
-  // Nhánh Web của cây lần vẽ gần nhất — hộp "Thêm nguồn" đọc từ đây để khỏi gọi lại máy chủ.
-  var WEB_TREE=null;
-
-  /**
-   * HỘP "THÊM NGUỒN" — nút ＋ dưới panel Sources (user chốt 2026-08-28: đặt dưới panel,
-   * không phải Settings — nguồn sống ở đây thì thêm nguồn cũng ở đây).
-   *
-   * Mỗi nền web một hàng: đã nối ⇒ email + "＋ tài khoản nữa" (mở profile MỚI, không đụng
-   * phiên đang có) · chưa nối ⇒ "Đăng nhập". Nút dùng đúng hai data-attr sẵn có
-   * (`data-addacct` / `data-conn`) nên toàn bộ luồng gọi + chờ đăng nhập (`connPoll`) chạy
-   * y như cũ — hộp chỉ là chỗ ĐẶT nút, không phải một luồng mới.
-   *
-   * Nguồn LOCAL cố ý KHÔNG có trong hộp: chúng được Quét sâu tự tìm — bày ô "thêm Codex"
-   * ở đây là hứa một việc tay mà máy đã tự làm.
-   */
-  // Hàng `/connections` lần đọc gần nhất — hộp "Thêm nguồn" đọc cờ `watching` (daemon đang canh
-  // cửa sổ đăng nhập) từ đây, và vẽ lại khi hàng đổi (đăng nhập xong ⇒ email + "＋ tài khoản nữa").
+  // The newest /connections rows: the sign-in flow (data-conn / data-addacct) waits on them. Adding and signing in web
+  // accounts happens on the Accounts page; the Sources list only shows (the person 13/12).
   var CONN_ROWS=[];
-  function connWatching(p){return CONN_ROWS.some(function(x){return x.kind==='web'&&x.platform===p&&(x.account||'main')==='main'&&x.watching;});}
-  function refreshAddSource(){var d=zid('zDlg');if(d&&d.classList.contains('on')&&zid('zDlgTitle')&&zid('zDlgTitle').textContent===t('src.addTitle'))openAddSource();}
-  /**
-   * Mở hộp "＋ Thêm nguồn" — LẤY DỮ LIỆU XONG RỒI MỚI DỰNG, không dựng trước rồi mở lại.
-   *
-   * 🔴 Hộp này là bề mặt KHÁM PHÁ (mọi nền zemory hỗ trợ) và nguồn của nó là `/connections`. Mở
-   * lúc `CONN_ROWS` còn rỗng là một CUỘC ĐUA: nó rơi về danh sách lấy từ CÂY, mà cây nay chỉ bày
-   * nền ĐÃ nối ⇒ bề mặt khám phá chỉ còn đúng những thứ đã có. Đo 2026-09-11: `Microsoft Copilot`
-   * biến mất khỏi hộp dù `/connections` có đủ hàng của nó.
-   *
-   * Bản vá ĐẦU của tôi là "dựng ngay rồi refresh khi dữ liệu về" — sai: `refreshAddSource` gọi lại
-   * chính hàm dựng, nên hộp mở chồng lên mình rồi biến mất (đo: `KHONG CO DIALOG`). Chờ một nhịp
-   * rồi dựng MỘT lần thì hết cả hai bệnh.
-   */
-  function openAddSource(){
-    if(CONN_ROWS&&CONN_ROWS.length)return buildAddSource();
-    return zGet('/connections')
-      .then(function(d){CONN_ROWS=(d&&d.rows)||CONN_ROWS;buildAddSource();})
-      .catch(function(){buildAddSource();}); // hỏng vẫn phải mở được — hộp rỗng còn hơn không mở
-  }
-  function buildAddSource(){
-    // Tên bày ra cho người đọc. Thiếu một nền là hàng đó hiện KHOÁ THÔ (`gemini` · `copilot`) —
-    // đo 2026-09-11 trên app thật, đúng hai nền thêm hôm 10/09 mà không ai bổ sung tên.
-    var NAME={chatgpt:'ChatGPT',claude:'Claude.ai',gemini:'Gemini',copilot:'GitHub Copilot',mscopilot:'Microsoft Copilot',m365copilot:'Microsoft 365 Copilot',
-      grok:'Grok',deepseek:'DeepSeek',perplexity:'Perplexity',mistral:'Le Chat (Mistral)',qwen:'Qwen Chat',kimi:'Kimi'};
-    // 🔴 NGUỒN của hộp này là `/connections`, KHÔNG phải cây (đổi 2026-09-11). Từ hôm nay cây chỉ
-    // bày nền ĐÃ dùng (user: *"cái này t phải bấm add nguồn mới ra chứ"*), nên dựng hộp Add từ cây
-    // là nó chỉ mời được đúng những nền đã có rồi — tức bề mặt KHÁM PHÁ mất sạch thứ để khám phá.
-    // Hai bề mặt hai vai: cây = *"tôi đang có gì"*, hộp này = *"zemory hỗ trợ những gì"*.
-    var plats={};
-    (CONN_ROWS||[]).forEach(function(r){
-      if(r.kind!=='web'||!r.platform)return;
-      var cur=plats[r.platform]||{linked:null,who:''};
-      if(r.connected)cur.linked=true;else if(cur.linked!==true)cur.linked=false;
-      var w=(r.detailArgs&&r.detailArgs.who)||r.who;
-      if(w)cur.who=cur.who?(cur.who.indexOf(w)>=0?cur.who:cur.who+' · '+w):w;
-      plats[r.platform]=cur;
-    });
-    ((WEB_TREE&&WEB_TREE.children)||[]).forEach(function(n){
-      var c=n.conn,p=webPlat((n.lane||{}).source||'');if(!p)return;
-      var cur=plats[p]||{linked:null,who:''};
-      // Một nền có thể đẻ nhiều nguồn (claude → claude-web + claude-cowork): giữ bản "tốt nhất".
-      if(c){if(c.linked===true)cur.linked=true;else if(c.linked===false&&cur.linked!==true)cur.linked=false;if(c.who)cur.who=c.who;}
-      // 🔴 `who` KHÔNG SỐNG QUA PHÉP GỘP. Hàng NGUỒN có con thì `conn` của nó do `aggregateConn`
-      // dựng, mà hàm đó chỉ mang kind/linked/state/bad/kids — KHÔNG mang `who`. Nên hộp này đọc
-      // hàng nguồn rồi in "chưa nối" cho cả ChatGPT · Claude · Gemini đang nối tốt, ngay cạnh nút
-      // "＋ Thêm tài khoản" — một hàng tự đá nhau (đo 2026-09-11). Danh tính nằm ở hàng CON.
-      (n.children||[]).forEach(function(kid){
-        var kc=kid.conn;if(!kc)return;
-        if(kc.linked===true)cur.linked=true;
-        if(kc.who)cur.who=cur.who?(cur.who.indexOf(kc.who)>=0?cur.who:cur.who+' · '+kc.who):kc.who;
-      });
-      plats[p]=cur;
-    });
-    var rows=Object.keys(plats).map(function(p){
-      var v=plats[p];
-      var st=v.who?'<span class="muted" style="font-size:11px">'+stdEsc(v.who)+'</span>'
-                  :'<span class="muted" style="font-size:11px">'+stdEsc(t('src.addNotLinked'))+'</span>';
-      var btn=v.linked===true
-        ? '<button class="btn sm" data-addacct="'+stdEsc(p)+'">'+stdEsc(t('src.addMore'))+'</button>'
-        : connWatching(p)
-          ? '<button class="btn sm primary" disabled>'+stdEsc(t('conn.waiting'))+'</button>'
-          : '<button class="btn sm primary" data-conn="'+stdEsc(p)+'" data-acct="main">'+stdEsc(t('src.addLogin'))+'</button>';
-      return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)"><span style="min-width:80px;font-weight:600">'+stdEsc(NAME[p]||p)+'</span>'+st+'<span style="flex:1"></span>'+btn+'</div>';
-    }).join('');
-    // Dòng "Gemini — chưa hỗ trợ" ĐÃ GỠ (2026-09-11): nó hardcode từ thời chưa làm nền này, và từ
-    // 10/09 Gemini là một hàng THẬT dựng từ cây ⇒ hộp bày Gemini HAI LẦN, hai dòng nói ngược nhau.
-    // Bài học: chữ "sắp có" phải chết cùng lúc thứ nó hứa ra đời, không thì nó thành lời nói dối
-    // tồn tại lâu hơn cả lý do sinh ra nó.
-    var body='<div style="font-size:12.5px">'+rows
-      +'</div>';
-    zDialog({icon:'＋',title:t('src.addTitle'),bodyHtml:body,okLabel:t('scope.detClose')});
-  }
-  document.addEventListener('click',function(e){if(e.target&&e.target.id==='mAddSrc')openAddSource();});
 
   // the legend popover (? beside the panel title) opens through the app's one popover mechanism (chrome.js, data-zpop)
 
@@ -229,10 +140,9 @@
   });
   function renderScope(nodes){
     if(!nodes||!nodes.length)return '<div class="muted">none</div>';
-    WEB_TREE=(nodes||[]).find(function(n){return (n.lane||{}).origin==='web';})||null;
     var dl=scopeDiff(nodes);
     function walk(n,dep){
-      var checked=!n.effectiveExcluded,dis=n.effectiveExcluded&&!n.excluded;
+      var web=(n.lane||{}).origin==='web',checked=!n.effectiveExcluded,dis=(n.effectiveExcluded&&!n.excluded)||web; // web lanes: shown here, switched on the Accounts page (the person 13/12)
       var dv=dl[scopeKey(n)],badge=dv?'<span class="scope-d" title="'+stdEsc(t('scope.justScanned'))+'">+'+zN(dv)+'</span>':'';
       // Nguồn zemory HỖ TRỢ nhưng chưa nạp gì: vẫn hiện, nói rõ là chưa có dữ liệu và
       // chỉ luôn lệnh nạp. Ẩn đi thì thành vòng luẩn quẩn — muốn có dữ liệu phải tick,
@@ -257,7 +167,7 @@
         ?'<button type="button" class="zcaret" data-fold="'+stdEsc(n.key)+'" aria-expanded="'+(folded?'false':'true')+'" title="'+stdEsc(t(folded?'scope.expand':'scope.collapse'))+'">'+(folded?'▸':'▾')+'</button>'
         :'<span class="zcaret zcaret-empty"></span>';
       var nameAttr=hasKids?' data-fold="'+stdEsc(n.key)+'" style="cursor:pointer"':'';
-      var h='<div class="set-row" style="padding:5px 0 5px '+(dep*14+2)+'px;border:0"><span class="nm" style="font-size:12px">'+caret+'<input type="checkbox" class="zscope"'+(checked?' checked':'')+(dis?' disabled':'')+' data-lane="'+stdEsc(JSON.stringify(n.lane||{}))+'" style="margin-right:7px;vertical-align:-2px"> <span'+nameAttr+'>'+stdEsc(n.label)+'</span>'+who+'</span><span class="scope-n">'+badge+'<span class="muted"'+cntTip+'>'+zN(n.messages)+'</span></span></div>';
+      var h='<div class="set-row" style="padding:5px 0 5px '+(dep*14+2)+'px;border:0"><span class="nm" style="font-size:12px">'+caret+'<input type="checkbox" class="zscope"'+(checked?' checked':'')+(dis?' disabled':'')+' data-lane="'+stdEsc(JSON.stringify(n.lane||{}))+'"'+(web?' title="'+stdEsc(t('src.webOnAccounts'))+'"':'')+' style="margin-right:7px;vertical-align:-2px"> <span'+nameAttr+'>'+stdEsc(n.label)+'</span>'+who+'</span><span class="scope-n">'+badge+'<span class="muted"'+cntTip+'>'+zN(n.messages)+'</span></span></div>';
       if(hasKids){h+='<div class="scope-kids"'+(folded?' hidden':'')+' data-kids="'+stdEsc(n.key)+'">';(n.children||[]).forEach(function(c){h+=walk(c,dep+1);});h+='</div>';}
       return h;
     }
@@ -479,7 +389,6 @@
     return zGet('/sync-pulse').then(function(d){
       if(d&&d.drive)renderDriveDonut(d.drive);
       var sc=zid('mScope');if(sc&&d&&d.scopeTree)sc.innerHTML=renderScope(d.scopeTree); // renderScope tự cập nhật WEB_TREE
-      refreshAddSource();
     }).catch(function(){});
   }
   // GIỮ LẠI hàng `/connections` vừa lấy: từ 2026-09-11 hộp "＋ Thêm nguồn" dựng từ chúng (bề mặt
@@ -506,7 +415,7 @@
           delete connPending[x.platform];
           zToast(t('conn.done').replace('{p}',x.platform));
         });
-        CONN_ROWS=(d&&d.rows)||CONN_ROWS;refreshAddSource();
+        CONN_ROWS=(d&&d.rows)||CONN_ROWS;
         if(pend.length)connPoll(left-1);
       }).catch(function(){connPoll(left-1);});
     },5000);

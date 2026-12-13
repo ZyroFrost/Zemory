@@ -80,6 +80,7 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
+  if (p === "/accounts-web") return (await import("./web.js")).webAccounts(new URL(req.url ?? "/", "http://x").searchParams.get("fresh") === "1");
   if (req.method === "POST" && p === "/accounts/remove") {
     try {
       const b = await bodyOf(req), agent = String(b.agent ?? ""), id = String(b.id ?? "");
