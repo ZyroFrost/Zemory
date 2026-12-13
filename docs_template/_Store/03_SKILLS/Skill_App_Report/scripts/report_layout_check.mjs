@@ -978,7 +978,10 @@ export const RULES = [
       return {text: neg ? (f.neg === 'paren' ? '(-' + body + ')' : '-' + body) : body, neg};
     };
     const looks = /^\\(?-?\\d[\\d.,\\s]*(%|K|M|B| N| tr| tỷ)?\\)?$/;
-    for (const cell of document.querySelectorAll('[data-rp-page] [data-rp-visual="table"] td')) {
+    // (v69) a cell of short lines ([data-rp-lines]) is judged line by line: each child is a cell of its own (its data-rp-num, its
+    // data-rp-raw, its text), never the lines run together ('2.222.1702.222.170')
+    const units = [...document.querySelectorAll('[data-rp-page] [data-rp-visual="table"] td')].flatMap(td => td.querySelector('[data-rp-lines]') ? [...td.querySelectorAll('[data-rp-lines] > *')] : [td]);
+    for (const cell of units) {
       if (!cell.getClientRects().length || cell.closest('[data-rp-id]')) continue;   // (v15) a code (employee 03163) is no number
       const shown = (cell.textContent || '').replace(/\\s+/g, ' ').trim();
       if (!cell.dataset.rpNum) { if (looks.test(shown)) return 'a number outside the format of the person (no data-rp-num): ' + shown; continue; }

@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 68
+version: 69
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v68 #f0e24585ced4
+from: _Store/03_SKILLS/Skill_App_Report @v69 #4360dc1d3ce4
 ---
 
 # app-report — the report pages of an app
@@ -311,7 +311,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v68 #f0e24585ced4
 | `data-rp-id` | a cell or column of codes (an employee's 03163) | not a number [rp-num-format] |
 | `data-rp-unit` = `bn` · `m` · `k` | a money cell of a column held in one unit (v33): under the person's `auto` it stands in that unit, never stepping down (-770000 in `m` = -0,8 tr); a unit the person chose wins | [rp-num-format] [num-format-works] |
 | `data-rp-name` | a cell holding the name of one thing from the data (a material "Thớt nhựa (…), 25cm, cái") | one fact: its commas are no list [one-fact] (v20) |
-| `data-rp-lines` | a cell listing short lines, one child element a line | each line at most 80 characters, not the whole cell [rp-sentences] (v68) |
+| `data-rp-lines` | a cell listing short lines, one child element a line | each line at most 80 characters, not the whole cell [rp-sentences] (v68); each line a number cell of its own, with its `data-rp-num` and `data-rp-raw` [rp-num-format] (v69) |
 | `data-rp-log` | a cell showing one stored record word for word (a log line "upn · tid …" as its source wrote it) | one fact: never parted, its " · " is no list [one-fact] (v46, Audit 30/11) |
 
 Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-main` · `kpi-percentage` · `kpi-secondary`).
