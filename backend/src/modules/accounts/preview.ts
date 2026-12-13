@@ -9,7 +9,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { listConnections } from "../../memory/connections.js";
 import { signedInLogin } from "./logins.js";
-import { cachedUsage, refreshAllClaude } from "./usage.js";
+import { cachedUsage, refreshAllClaude, usageProblem } from "./usage.js";
 
 export interface PreviewWindow { name: string; pct: number; resetsAt: string | null }
 export interface PreviewAccount {
@@ -131,6 +131,7 @@ export async function withLiveUsage(groups: PreviewGroup[], home = homedir()): P
     if (inUse) a.active = a.uuid === inUse;
     const u = a.uuid ? cachedUsage(a.uuid) : null;
     if (u?.windows.length) Object.assign(a, { windows: u.windows, source: "api", readAt: u.readAt });
+    else if (a.uuid && usageProblem(a.uuid)) Object.assign(a, { usageProblem: usageProblem(a.uuid) }); // why the row has no figure
   }
   return dropPastWindows(groups);
 }

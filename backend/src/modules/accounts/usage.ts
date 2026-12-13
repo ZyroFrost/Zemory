@@ -17,6 +17,8 @@ interface Slot { last: UsageReading | null; nextAt: number }
 
 /** Each account is asked again every five minutes (the person's choice of 12/12, to see the usage all the time); a 429 waits longer. */
 export const MIN_GAP_MS = 5 * 60_000;
+/** A first read that failed is tried again this soon. */
+export const FAIL_RETRY_MS = 30_000;
 /** A token this close to its end is refreshed before it is used. */
 const REFRESH_AHEAD_MS = 10 * 60_000;
 const slots = new Map<string, Slot>();
@@ -31,7 +33,10 @@ export async function readAccountUsage(uuid: string, token: string, now = Date.n
   if (!s) { s = { last: null, nextAt: 0 }; slots.set(uuid, s); }
   if (!force && now < s.nextAt) return s.last;
   const r = await fetchClaudeUsage(token, fetchImpl);
-  s.nextAt = now + Math.max(MIN_GAP_MS, (r.retryAfterS ?? 0) * 1000);
+  // a failed read with nothing to show is tried again in 30 s, never left blank for five minutes (13/12: right after a daemon
+  // restart every row read "no usage" and the rail chip went with them); a 429 still waits for its Retry-After
+  const gap = r.ok || s.last ? MIN_GAP_MS : FAIL_RETRY_MS;
+  s.nextAt = now + Math.max(gap, (r.retryAfterS ?? 0) * 1000);
   if (r.ok) { s.last = { windows: r.windows, readAt: new Date(now).toISOString() }; problems.delete(uuid); }
   else if (!s.last) problems.set(uuid, r.status ? `usage-http-${r.status}` : "usage-unreachable");
   return s.last;
