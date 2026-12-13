@@ -11,7 +11,7 @@ function accAddDialog(){
       +'<input id="accAddLabel" placeholder="'+stdEsc(t('acc.addLabelPh'))+'" aria-label="'+stdEsc(t('acc.addLabelPh'))+'">'
       +'<input id="accAddTok" type="password" autocomplete="off" placeholder="'+stdEsc(t('acc.addTokPh'))+'" aria-label="'+stdEsc(t('acc.addTokPh'))+'"></div>'
       +opt('web','acc.addWeb')
-      +'<div class="acc-add-web"><select id="accAddPlat"><option value="claude">claude.ai</option><option value="chatgpt">ChatGPT</option></select></div>'
+      +'<div class="acc-add-web"><select id="accAddPlat">'+((ACC_WEB&&ACC_WEB.platforms)||[]).map(function(p){return '<option value="'+stdEsc(p.platform)+'" data-linked="'+(p.linked?1:0)+'">'+stdEsc(accWebName(p))+'</option>';}).join('')+'</select></div>'
       +'</div>',
     onOk:function(){
       var k=(document.querySelector('input[name="accAddKind"]:checked')||{}).value,okb=zid('zDlgOk');
@@ -21,7 +21,9 @@ function accAddDialog(){
       if(okb)okb.disabled=true;zDlgMsg(t('acc.adding'));
       var p=k==='cap-claude'?accAddPost({kind:'capture',agent:'claude-code'}):k==='cap-codex'?accAddPost({kind:'capture',agent:'codex'})
         :k==='token'?accAddPost({kind:'token',service:zid('accAddSvc').value,label:zid('accAddLabel').value,token:zid('accAddTok').value})
-        :zPost('/add-account?platform='+encodeURIComponent(zid('accAddPlat').value)).then(function(r){if(r&&r.ok&&typeof openSignInView==='function')openSignInView(r);return r;});
+        :(function(){var sel=zid('accAddPlat'),o=sel.options[sel.selectedIndex],pl=encodeURIComponent(sel.value);
+          // a platform already signed in gets a NEW slot; one never signed in uses its main slot (the Sources box did the same)
+          return zPost(o&&o.dataset.linked==='1'?'/add-account?platform='+pl:'/connect?platform='+pl+'&account=main').then(function(r){if(r&&r.ok!==false&&typeof openSignInView==='function')openSignInView(r);return r&&r.ok===undefined?Object.assign({ok:true},r):r;});})();
       p.then(done).catch(function(){done(null);});
       return true; // stays open until the daemon answers
     }});
