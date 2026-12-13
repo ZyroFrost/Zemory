@@ -805,7 +805,8 @@ async function recheckSignedLanes(): Promise<void> {
     if (r.kind !== "web" || !r.platform || r.connected) return;
     const acct = r.account ?? "main", lane = webLaneKey(r.platform, acct);
     if (loginWatch.has(lane) || Date.now() - (lastSignedLook.get(lane) ?? 0) < 60_000) return;
-    if (jarHasSession(join(webProfileDir(r.platform, acct), "Default", "Network", "Cookies"), r.platform) !== true) return;
+    // a session in the jar, or a jar a window holds locked (null): look - an open window is read through itself
+    if (jarHasSession(join(webProfileDir(r.platform, acct), "Default", "Network", "Cookies"), r.platform) === false) return;
     lastSignedLook.set(lane, Date.now());
     try {
       const probe = await scanWeb({ platform: r.platform, account: acct, probeOnly: true });
@@ -3580,6 +3581,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       if (!WEB_PLATFORMS.includes(platform)) return json(res, { ok: false, error: `unknown platform '${platform}'` });
       const account = nextAccountSlot(platform);
       const web = await scanWebPlatforms([platform], account);
+      // 13/12: Sign in on the Accounts page opened its window and nobody watched it - the sign-in never came back
+      if (web[0]?.status !== "done") startLoginWatch(platform, account);
       invalidateDashboard();
       return json(res, { ok: true, account, web, loginView: signInView(web), rows: await liveConnections() });
     }
