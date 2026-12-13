@@ -6,7 +6,7 @@
  * Tests point both elsewhere with ZEMORY_ACCOUNTS_STATE and ZEMORY_ACCOUNTS_VAULT.
  */
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { currentMemoryDir } from "../../memory/db.js";
@@ -81,6 +81,28 @@ export function captureCurrent(agent: string, home = homedir()): AccountEntry {
   if (agent === "claude-code") return captureClaude(home);
   if (agent === "codex") return captureCodex(home);
   throw new Error(`unknown agent '${agent}'`);
+}
+
+/**
+ * Takes an account off the page (plan/42 §5.4 "Xoá tài khoản", asked again on the page): its vault files move to
+ * `<vault>/_removed/<stamp>/` - set aside, not deleted, so a wrong click is undone by moving them back - and its register entry
+ * goes. The login the agent uses now is refused: removing it would leave the machine signed in with nothing listed.
+ */
+export function removeAccount(agent: string, id: string, signedIn: string | null): { ok: true; moved: number } {
+  if (!id) throw new Error("no account named");
+  if (signedIn && signedIn === id) throw new Error("this is the account in use - switch to another one first");
+  const service = agent === "codex" ? "openai" : agent === "zai" ? "zai" : "anthropic";
+  const dir = join(vaultDir(), service), aside = join(vaultDir(), "_removed", new Date().toISOString().replace(/[:.]/g, "-"), service);
+  let moved = 0;
+  for (const f of existsSync(dir) ? readdirSync(dir) : []) {
+    if (!f.startsWith(`${id}.`)) continue;
+    mkdirSync(aside, { recursive: true });
+    renameSync(join(dir, f), join(aside, f));
+    moved++;
+  }
+  const rest = listAccounts().filter((x) => !(x.agent === agent && x.id === id)), p = join(stateDir(), "registry.json");
+  if (existsSync(p)) { writeFileSync(`${p}.tmp`, JSON.stringify({ accounts: rest }, null, 1)); renameSync(`${p}.tmp`, p); }
+  return { ok: true, moved };
 }
 
 const TOKEN_SERVICES: Record<string, { agent: string; auth: AuthKind }> = {
