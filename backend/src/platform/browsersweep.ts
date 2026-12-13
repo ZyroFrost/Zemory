@@ -48,10 +48,12 @@ export interface BrowserSweepResult {
   /** vì sao không làm gì (nếu không làm gì). */ skipped?: string;
 }
 
-interface Proc {
+export interface Proc {
   pid: number;
   cmd: string;
   ageMs: number;
+  /** Windows: the process owns a top-level window (minimised counts). undefined = not known (POSIX). */
+  windowed?: boolean;
 }
 
 /** Liệt kê tiến trình Chromium kèm dòng lệnh + tuổi. Windows dùng CIM; POSIX dùng `ps`. */
@@ -61,11 +63,15 @@ function listChromium(): Proc[] {
     // chính PowerShell để Node khỏi phải parse khuôn đó.
     const ps = String.raw`
 $ErrorActionPreference='SilentlyContinue'
+$win = @{}
+Get-Process msedge,chrome,brave | ForEach-Object { if ($_.MainWindowHandle -ne 0) { $win[$_.Id] = 1 } }
 Get-CimInstance Win32_Process -Filter "Name='msedge.exe' or Name='chrome.exe' or Name='brave.exe'" |
   ForEach-Object {
     $t = 0
     try { $t = [int]((Get-Date) - $_.CreationDate).TotalMilliseconds } catch {}
-    '{0}|{1}|{2}' -f $_.ProcessId, $t, ($_.CommandLine -replace '\r|\n',' ')
+    $w = 0
+    if ($win.ContainsKey([int]$_.ProcessId)) { $w = 1 }
+    '{0}|{1}|{2}|{3}' -f $_.ProcessId, $t, $w, ($_.CommandLine -replace '\r|\n',' ')
   }`;
     const out = execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], {
       encoding: "utf8",
@@ -79,7 +85,8 @@ Get-CimInstance Win32_Process -Filter "Name='msedge.exe' or Name='chrome.exe' or
       .map((l) => {
         const i = l.indexOf("|");
         const j = l.indexOf("|", i + 1);
-        return { pid: Number(l.slice(0, i)), ageMs: Number(l.slice(i + 1, j)), cmd: l.slice(j + 1) };
+        const k = l.indexOf("|", j + 1);
+        return { pid: Number(l.slice(0, i)), ageMs: Number(l.slice(i + 1, j)), windowed: l.slice(j + 1, k) === "1", cmd: l.slice(k + 1) };
       })
       .filter((p) => Number.isInteger(p.pid) && p.pid > 0);
   }
@@ -107,6 +114,37 @@ function killPid(pid: number): boolean {
   } catch {
     return false; // đã tự thoát, hoặc không đủ quyền — lượt sau thử lại
   }
+}
+
+const userDataDir = (cmd: string): string | null => {
+  const m = /--user-data-dir=(?:"([^"]+)"|(\S+))/u.exec(cmd);
+  return m ? (m[1] ?? m[2]).replace(/\\/gu, "/").replace(/\/+$/u, "").toLowerCase() : null;
+};
+const isMain = (cmd: string): boolean => !/\s--type=/u.test(cmd);
+
+/** A browser's main process with no top-level window in any process of its tree (same user-data-dir). Unknown ⇒ false. */
+export function windowless(p: Proc, all: Proc[]): boolean {
+  if (!isMain(p.cmd) || p.windowed === undefined) return false;
+  const dir = userDataDir(p.cmd);
+  if (!dir) return false;
+  return !all.some((q) => q.windowed && userDataDir(q.cmd) === dir);
+}
+
+/**
+ * Frees a slot profile a zemory browser still holds, before the profile is replaced (borrow) or reopened (reconnect).
+ * "open": a window of it is on screen - the person may be signing in there, nothing is closed. "freed": only browsers with
+ * no window held it; they are closed. "none": nothing held it (the lock is something else).
+ */
+export function freeSlotProfile(profileDir: string): "open" | "freed" | "none" {
+  if (platform() !== "win32") return "none";
+  const dir = profileDir.replace(/\\/gu, "/").replace(/\/+$/u, "").toLowerCase();
+  let procs: Proc[];
+  try { procs = listChromium(); } catch { return "none"; }
+  const holders = procs.filter((q) => userDataDir(q.cmd) === dir);
+  if (!holders.length) return "none";
+  if (holders.some((q) => q.windowed)) return "open";
+  for (const q of holders.filter((h) => isMain(h.cmd))) killPid(q.pid);
+  return "freed";
 }
 
 /** Thư mục tạm `zemory-*` mà tiến trình đang giữ (nếu có) — xoá kèm sau khi đóng. */
@@ -138,8 +176,10 @@ export function sweepOrphanBrowsers(opts: { profileRoot: string; busy?: boolean;
   }
   for (const p of procs) {
     const cmd = p.cmd ?? "";
-    // ② chỉ headless — cửa sổ thấy được là cửa sổ đăng nhập của người dùng
-    if (!/--headless/u.test(cmd)) continue;
+    // ② headless, or a visible-kind browser that owns no window at all: a sign-in window the person closed while the
+    // browser stayed in the background, or one whose daemon died (13/12: two such Brave held the ChatGPT and Copilot
+    // profiles for hours and every Borrow said "the sign-in window is open"). A window the person can see is never closed.
+    if (!/--headless/u.test(cmd) && !windowless(p, procs)) continue;
     // ③ quá tuổi
     if (!(p.ageMs >= minAge)) continue;
     const norm = cmd.replace(/\\/gu, "/").toLowerCase();

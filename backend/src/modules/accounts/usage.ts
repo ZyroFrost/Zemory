@@ -1,22 +1,29 @@
 /**
  * plan/42 — the usage of EVERY Claude Code account, each read with its own token through the Anthropic client
  * (Cons_Gate_14 § network), not only the one signed in: a reading per account, kept in the daemon's memory only, asked at most
- * every six minutes per account (plan/42 §7) and never before a 429's Retry-After. The daemon refreshes them in the background
- * (watch.ts), so an account not in use - or the page not open - still shows a fresh number (12/12: the account just left kept
- * cswap's old figure until it was picked again).
- * A token is used only while it is valid: an expired one is skipped, never refreshed here, because a refresh rotates the token
- * and would kill the copy cswap still holds (logins.ts picks the longest-living copy).
+ * every five minutes per account (plan/42 §7) and never before a 429's Retry-After. The daemon refreshes them in the background
+ * (watch.ts), so an account not in use - or the page not open - still shows a fresh number.
+ * An expired token of an account NOT signed in is refreshed here with its refresh token and the new login is written back to
+ * zemory's vault, its only holder since cswap was removed (05_CHANGES [2026-12-12g]): before, an expired token was skipped and
+ * the account showed no usage for good. The signed-in account is never refreshed here: Claude Code refreshes its own.
  */
 import { homedir } from "node:os";
-import { fetchClaudeUsage, type UsageWindow } from "../../integrations/anthropic-usage.js";
-import { allClaudeLogins, expiryOf } from "./logins.js";
+import { fetchClaudeUsage, refreshClaudeToken, type UsageWindow } from "../../integrations/anthropic-usage.js";
+import { allClaudeLogins, expiryOf, signedInLogin, type ClaudeLogin } from "./logins.js";
+import { saveClaudeCred } from "./store.js";
 
 export interface UsageReading { windows: UsageWindow[]; readAt: string }
 interface Slot { last: UsageReading | null; nextAt: number }
 
 /** Each account is asked again every five minutes (the person's choice of 12/12, to see the usage all the time); a 429 waits longer. */
 export const MIN_GAP_MS = 5 * 60_000;
+/** A token this close to its end is refreshed before it is used. */
+const REFRESH_AHEAD_MS = 10 * 60_000;
 const slots = new Map<string, Slot>();
+/** Why an account has no reading (a refresh the server refused, no refresh token); cleared by the next good reading. */
+const problems = new Map<string, string>();
+const refreshNextAt = new Map<string, number>();
+const inflight = new Map<string, Promise<string | null>>();
 
 /** One account's reading: the last good one, asked again when its gap allows (or at once with `force`). */
 export async function readAccountUsage(uuid: string, token: string, now = Date.now(), fetchImpl: typeof fetch = fetch, force = false): Promise<UsageReading | null> {
@@ -25,14 +32,48 @@ export async function readAccountUsage(uuid: string, token: string, now = Date.n
   if (!force && now < s.nextAt) return s.last;
   const r = await fetchClaudeUsage(token, fetchImpl);
   s.nextAt = now + Math.max(MIN_GAP_MS, (r.retryAfterS ?? 0) * 1000);
-  if (r.ok) s.last = { windows: r.windows, readAt: new Date(now).toISOString() };
+  if (r.ok) { s.last = { windows: r.windows, readAt: new Date(now).toISOString() }; problems.delete(uuid); }
+  else if (!s.last) problems.set(uuid, r.status ? `usage-http-${r.status}` : "usage-unreachable");
   return s.last;
 }
 
 export const cachedUsage = (uuid: string): UsageReading | null => slots.get(uuid)?.last ?? null;
+export const usageProblem = (uuid: string): string | null => problems.get(uuid) ?? null;
 
-/** Every account with a valid token is asked when it is due, side by side; `force` names one account to ask now. */
+/** A saved login with a live access token: refreshed first when its token ended (or ends within ten minutes). null = unusable. */
+async function liveToken(l: ClaudeLogin, signedIn: string | undefined, now: number, fetchImpl: typeof fetch): Promise<string | null> {
+  const oauth = l.cred?.claudeAiOauth;
+  if (!oauth?.accessToken) return null;
+  const exp = expiryOf(l.cred);
+  if (!exp || exp - REFRESH_AHEAD_MS > now) return String(oauth.accessToken);
+  if (l.uuid === signedIn || l.from !== "vault") return exp > now ? String(oauth.accessToken) : null; // Claude Code owns that copy
+  if (!oauth.refreshToken) { problems.set(l.uuid, "no-refresh-token"); return null; }
+  if (now < (refreshNextAt.get(l.uuid) ?? 0)) return exp > now ? String(oauth.accessToken) : null;
+  // one refresh per account at a time: a second one in parallel would send the refresh token the first just rotated away
+  const running = inflight.get(l.uuid);
+  if (running) return running;
+  const p = refreshOne(l, oauth, exp, now, fetchImpl).finally(() => inflight.delete(l.uuid));
+  inflight.set(l.uuid, p);
+  return p;
+}
+
+async function refreshOne(l: ClaudeLogin, oauth: Record<string, unknown>, exp: number, now: number, fetchImpl: typeof fetch): Promise<string | null> {
+  const r = await refreshClaudeToken(String(oauth.refreshToken), now, fetchImpl);
+  if (!r.ok || !r.accessToken) {
+    refreshNextAt.set(l.uuid, now + MIN_GAP_MS);
+    problems.set(l.uuid, r.status ? `refresh-http-${r.status}` : "refresh-unreachable");
+    return exp > now ? String(oauth.accessToken) : null;
+  }
+  const next = { ...oauth, accessToken: r.accessToken, expiresAt: r.expiresAt, ...(r.refreshToken ? { refreshToken: r.refreshToken } : {}), ...(r.scopes ? { scopes: r.scopes } : {}) };
+  saveClaudeCred(l.uuid, { ...l.cred, claudeAiOauth: next }); // the rotated refresh token must not be lost
+  return r.accessToken;
+}
+
+/** Every account is asked when it is due, side by side; an expired saved login is refreshed first; `force` names one to ask now. */
 export async function refreshAllClaude(home = homedir(), now = Date.now(), fetchImpl: typeof fetch = fetch, force?: string): Promise<void> {
-  const due = allClaudeLogins(home).filter((l) => l.cred?.claudeAiOauth?.accessToken && (!expiryOf(l.cred) || expiryOf(l.cred) > now));
-  await Promise.all(due.map((l) => readAccountUsage(l.uuid, String(l.cred.claudeAiOauth.accessToken), now, fetchImpl, l.uuid === force).catch(() => null)));
+  const signedIn = signedInLogin(home)?.uuid;
+  await Promise.all(allClaudeLogins(home).map(async (l) => {
+    const token = await liveToken(l, signedIn, now, fetchImpl).catch(() => null);
+    if (token) await readAccountUsage(l.uuid, token, now, fetchImpl, l.uuid === force).catch(() => null);
+  }));
 }

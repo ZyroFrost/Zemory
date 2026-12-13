@@ -1206,7 +1206,10 @@ export function browserArgs(profileDir: string, port: number, url: string, hidde
 
 
 function launchBrowser(exe: string, profileDir: string, port: number, url: string, hidden = false): number | undefined {
-  const child = spawn(exe, browserArgs(profileDir, port, url, hidden), { detached: true, stdio: "ignore", windowsHide: true });
+  // windowsHide only for a hidden run: Chromium takes the SW_HIDE Node passes for its FIRST window, so a sign-in window
+  // launched with it never showed and the browser lived on in the background holding the slot profile (13/12, measured:
+  // spawned with windowsHide true -> no window, false -> a window). A browser opens no console, so nothing black shows.
+  const child = spawn(exe, browserArgs(profileDir, port, url, hidden), { detached: true, stdio: "ignore", windowsHide: hidden });
   child.unref();
   return child.pid;
 }

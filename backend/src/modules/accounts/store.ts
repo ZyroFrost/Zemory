@@ -64,6 +64,14 @@ export function saveClaudeLogin(cred: Loose, acc: Loose): AccountEntry {
   return saveEntry({ agent: "claude-code", service: "anthropic", id: uuid, label: String(acc?.emailAddress ?? uuid), org: acc?.organizationName, auth: "oauth", addedAt: new Date().toISOString() });
 }
 
+/** A refreshed token of a saved Claude login: only its vault credential file changes, written whole (tmp + rename); the
+ *  account's entry in the register stays as it is. */
+export function saveClaudeCred(uuid: string, cred: Loose): void {
+  const p = vaultFile("anthropic", `${uuid}.credentials.json`), tmp = `${p}.tmp`;
+  writeFileSync(tmp, JSON.stringify(cred));
+  renameSync(tmp, p);
+}
+
 /** Codex: its login file (`~/.codex/auth.json`); identity from the e-mail claim of its id token. */
 function captureCodex(home: string): AccountEntry {
   const auth = join(home, ".codex", "auth.json");

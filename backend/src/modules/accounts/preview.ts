@@ -113,6 +113,15 @@ function webSlots(platform: string): PreviewWeb[] {
   } catch { return []; }
 }
 
+/** A window whose reset time has passed since it was read holds nothing of that figure any more: it reads 0 % (its reset
+ *  time stays, so the page says "reset"). 13/12: Codex showed 5 % and 1 % read from a transcript of 26/11 as if current. */
+export function dropPastWindows(groups: PreviewGroup[], now = Date.now()): PreviewGroup[] {
+  for (const g of groups) for (const a of g.accounts) {
+    a.windows = (a.windows ?? []).map((w) => (w.resetsAt && Date.parse(w.resetsAt) < now ? { ...w, pct: 0 } : w));
+  }
+  return groups;
+}
+
 /** Every Claude Code row gets its own API reading (usage.ts), in use or not; the signed-in file decides which row is active. */
 export async function withLiveUsage(groups: PreviewGroup[], home = homedir()): Promise<PreviewGroup[]> {
   await refreshAllClaude(home);
@@ -123,7 +132,7 @@ export async function withLiveUsage(groups: PreviewGroup[], home = homedir()): P
     const u = a.uuid ? cachedUsage(a.uuid) : null;
     if (u?.windows.length) Object.assign(a, { windows: u.windows, source: "api", readAt: u.readAt });
   }
-  return groups;
+  return dropPastWindows(groups);
 }
 
 /** plan/42 phase 1 page with the live readings. */

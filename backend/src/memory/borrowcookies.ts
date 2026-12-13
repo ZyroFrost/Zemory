@@ -28,6 +28,7 @@
 
 import Database from "better-sqlite3";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { freeSlotProfile } from "../platform/browsersweep.js";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { currentMemoryDir } from "./db.js";
@@ -447,6 +448,14 @@ export function borrowBlockedBy(platform: string, sources?: CookieSource[]): str
  * Copy ONE site's live session from a real browser profile into zemory's profile for
  * that platform. Returns what it kept/dropped so the caller can report honestly.
  */
+/** One rename, retried while a just-closed browser lets go of its files (`tries` × 500 ms). */
+function tryRename(from: string, to: string, tries = 1): boolean {
+  for (let i = 0; i < tries; i++) {
+    try { renameSync(from, to); return true; } catch { if (i + 1 < tries) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500); }
+  }
+  return false;
+}
+
 export function borrowCookies(opts: BorrowOptions): BorrowResult {
   const platform = opts.platform;
   const hosts = PLATFORM_HOSTS[platform];
@@ -494,11 +503,16 @@ export function borrowCookies(opts: BorrowOptions): BorrowResult {
   let backup: string | undefined;
   if (existsSync(target)) {
     backup = `${target}.bak-${process.hrtime.bigint().toString(36)}`;
-    try {
-      renameSync(target, backup);
-    } catch {
-      // the rename failed: nothing moved, nothing to restore
-      return { ok: false, platform, source: src.key, error: "the sign-in window of this slot is open - sign in there, or close it and retry" }; // locked by an open window: deleting it threw EPERM mid-way and hung /connect (13/12), never delete a live profile
+    if (!tryRename(target, backup)) {
+      // Locked. A browser of zemory's with no window (the person closed the sign-in window, the browser stayed in the
+      // background) is closed and the move tried again; a window on screen is the person's: nothing is closed (13/12).
+      const held = freeSlotProfile(target);
+      if (held !== "freed" || !tryRename(target, backup, 20)) {
+        const error = held === "open"
+          ? "the sign-in window of this slot is open - sign in there, or close it and retry"
+          : "the profile of this slot is locked by another program - close it and retry";
+        return { ok: false, platform, source: src.key, error }; // never delete a live profile: EPERM mid-way hung /connect (13/12)
+      }
     }
   }
   mkdirSync(join(target, "Default", "Network"), { recursive: true });

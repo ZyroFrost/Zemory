@@ -47,3 +47,31 @@ export async function fetchClaudeUsage(accessToken: string, fetchImpl: typeof fe
     return { ok: false, windows: [], error: e instanceof Error ? e.name : String(e) };
   }
 }
+
+// Claude Code's own OAuth client, as claude-swap refreshes with it (`oauth.py` 18-19, 136-160).
+const OAUTH_TOKEN_URL = "https://platform.claude.com/v1/oauth/token";
+const OAUTH_CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
+
+export interface RefreshResult { ok: boolean; accessToken?: string; refreshToken?: string; expiresAt?: number; scopes?: string[]; status?: number; error?: string }
+
+/** One OAuth refresh: a new access token (and the rotated refresh token) for a login. Bounded (10 s); never throws. */
+export async function refreshClaudeToken(refreshToken: string, now = Date.now(), fetchImpl: typeof fetch = fetch): Promise<RefreshResult> {
+  try {
+    const res = await fetchImpl(OAUTH_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": "zemory-accounts/1" },
+      body: JSON.stringify({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: OAUTH_CLIENT_ID }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return { ok: false, status: res.status };
+    const d: Loose = await res.json();
+    if (typeof d?.access_token !== "string" || typeof d?.expires_in !== "number") return { ok: false, error: "bad-shape" };
+    return {
+      ok: true, accessToken: d.access_token, expiresAt: now + d.expires_in * 1000,
+      refreshToken: typeof d.refresh_token === "string" && d.refresh_token ? d.refresh_token : undefined,
+      scopes: typeof d.scope === "string" && d.scope ? d.scope.split(" ") : undefined,
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.name : String(e) };
+  }
+}
