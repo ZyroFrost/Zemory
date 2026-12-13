@@ -15,7 +15,7 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { currentMemoryDir, currentStoreRoot, openMemory } from "./db.js";
+import { currentMemoryDir, openMemory } from "./db.js";
 import { allAdapters } from "./adapters/index.js";
 import { borrowBlockedBy, findBorrowSource } from "./borrowcookies.js";
 import { accountsOf, webLaneLinked } from "./webslots.js";
@@ -110,7 +110,7 @@ export function probeDue(lastAt: number | undefined, now: number, ttlMs: number)
  * sách cứng — Sources hiện gì thì bảng này có đúng cái đó, khỏi lệch nhau. Riêng hai
  * nền web thì luôn có mặt kể cả khi chưa nạp tin nào, vì đó chính là thứ cần nối.
  */
-/** Local sources written by zemory itself into GM (no adapter, no store folder): the `MAIL_SOURCE` of `mail-gm.ts`. */
+/** Local sources zemory writes itself, with no adapter: the letters (`MAIL_SOURCE` of `mail-gm.ts`, store `mail/mail.db`). */
 const GM_BUILT_IN = new Set(["zemory-mail"]);
 
 export function listConnections(dbPath?: string): ConnectionRow[] {
@@ -211,12 +211,13 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
     // (`~/<signature>`). Đo 2026-08-29: `claude-code-memory` đọc chung `.claude/projects` với
     // claude-code nên chưa từng có hàng riêng trong sổ ⇒ bảng phán "không có kho trên máy này"
     // ngay trên máy đang có 224 tin của nó. Thiếu sổ ≠ thiếu kho.
-    // Sources zemory writes straight into Global Memory (the letters between machines, `mail-gm.ts` MAIL_SOURCE): no store
-    // folder exists to look for, GM itself is the store. 13/12: zemory-mail read "no store on this machine" and put a warning
-    // on this machine's whole row of the Sources tree while every letter was in GM.
+    // The letters between machines (`mail-gm.ts` MAIL_SOURCE) have no adapter: their store is this machine's mail.db (the path of
+    // `mail.ts` mailDbPath, not imported here: mail.ts reaches this file through mail-gm). 13/12: the adapter path it looked for
+    // never exists, so it read "no store on this machine" and warned on this machine's whole row of the Sources tree.
     if (GM_BUILT_IN.has(source)) {
-      const root = currentStoreRoot();
-      out.push({ source, label: LOCAL_LABEL[source] ?? source, kind: "local", connected: true, detail: root, detailCode: "storePath", detailArgs: { path: root }, messages });
+      const root = join(currentMemoryDir(), "mail", "mail.db");
+      const has = existsSync(root);
+      out.push({ source, label: LOCAL_LABEL[source] ?? source, kind: "local", connected: has, detail: root, detailCode: has ? "storePath" : "noStore", detailArgs: { path: root }, messages });
       continue;
     }
     let mine = stores.filter((s) => s.source === source);

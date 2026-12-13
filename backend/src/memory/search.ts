@@ -800,6 +800,31 @@ function mixByCosine(hits: SearchHit[], qv: Float32Array | undefined, dbPath: st
 }
 
 /**
+ * A letter between machines is part of the session that sent or got it (13/12, the person), and it is: the session's transcript
+ * carries its full id (`── mail <id>` when it arrives, `queued <id>` when it is sent) - measured 498 of 508 letters. The copy in
+ * its mail thread (`mail-gm.ts`, source `zemory-mail`) is the net for a letter no session printed; a thread hit whose letter id
+ * a working session holds is dropped, so recall answers with the session. Fail-open: any error keeps the list as it is.
+ */
+function dropMailEchoes(db: MemoryDB, ordered: { rowid: number; s: number }[], window: number): { rowid: number; s: number }[] {
+  try {
+    const head = ordered.slice(0, window).map((o) => o.rowid);
+    if (!head.length) return ordered;
+    const mail = db
+      .prepare(`SELECT m.id, m.uuid FROM messages m JOIN sessions s ON s.id = m.session_id WHERE s.source = 'zemory-mail' AND m.id IN (${head.map(() => "?").join(",")})`)
+      .all(...head) as { id: number; uuid: string | null }[];
+    if (!mail.length) return ordered;
+    const inSession = db.prepare(
+      `SELECT 1 FROM messages_fts_tri f JOIN messages m ON m.id = f.rowid JOIN sessions s ON s.id = m.session_id
+        WHERE messages_fts_tri MATCH ? AND s.source <> 'zemory-mail' LIMIT 1`,
+    );
+    const drop = new Set(mail.filter((r) => r.uuid && /^[0-9a-f-]{36}$/i.test(r.uuid) && inSession.get(`"${r.uuid}"`)).map((r) => r.id));
+    return drop.size ? ordered.filter((o) => !drop.has(o.rowid)) : ordered;
+  } catch {
+    return ordered;
+  }
+}
+
+/**
  * Chặng cuối dùng chung cho CẢ HAI đường (FTS và hybrid): lấy dư → trộn cosine → gộp
  * near-duplicate → cắt về `limit`. Một chỗ duy nhất để hai đường không lệch thứ tự (bài học
  * `demoteToolOutput` từng chỉ nằm ở một đường, và đường bị bỏ sót lại chính là đường mặc định).
@@ -809,12 +834,13 @@ function mixByCosine(hits: SearchHit[], qv: Float32Array | undefined, dbPath: st
  */
 function finish(
   db: MemoryDB,
-  ordered: { rowid: number; s: number }[],
+  orderedIn: { rowid: number; s: number }[],
   terms: string[],
   opts: SearchOptions,
   qv?: Float32Array,
 ): SearchHit[] {
   const limit = opts.limit ?? DEFAULT_SEARCH_LIMIT;
+  const ordered = dropMailEchoes(db, orderedIn, limit * COLLAPSE_OVERFETCH * 2);
   const collapse = collapseEnabled(opts.collapse);
   const mix = vecMixEnabled(opts.vecMix);
   if (!collapse && !mix) return hydrate(db, ordered, terms, opts);

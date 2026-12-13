@@ -232,6 +232,10 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
   } finally {
     db.close();
   }
+  // The letters between machines are not a source of their own (13/12, the person: a letter is part of the session that sent or
+  // got it - and it is: the sessions' transcripts carry it). Their threads (`mail-gm.ts` MAIL_SOURCE) stay in GM only as the net
+  // for a letter no session printed; the tree neither shows nor counts them.
+  rows = rows.filter((r) => r.source !== "zemory-mail");
 
   // BỘ CHUẨN: mọi nguồn zemory hỗ trợ, kể cả nguồn CHƯA có dữ liệu. Trước đây cây chỉ
   // dựng từ `GROUP BY sessions` nên một adapter mới (vd claude-web) vô hình cho tới khi
