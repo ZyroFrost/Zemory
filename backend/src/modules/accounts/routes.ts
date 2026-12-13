@@ -73,7 +73,9 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
     try {
       const b = await bodyOf(req);
       if (b.agent !== "claude-code") return { ok: false, error: "only Claude Code accounts can be switched for now" };
-      return useClaudeAccount(String(b.id ?? ""));
+      const r = useClaudeAccount(String(b.id ?? ""));
+      (await import("./autoswitch.js")).setHandPick(String(b.id ?? "")); // auto switch never undoes a pick (autoswitch.ts)
+      return r;
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }

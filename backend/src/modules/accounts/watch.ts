@@ -8,7 +8,7 @@
  * Started once from the scheduler; a failed round is skipped and the next one tries again.
  */
 import { homedir } from "node:os";
-import { applyDecision, decide, lastAutoSwitchAt, type Reading } from "./autoswitch.js";
+import { applyDecision, decide, lastAutoSwitchAt, liveHandPick, type Reading } from "./autoswitch.js";
 import { allClaudeLogins, signedInLogin } from "./logins.js";
 import { readSettings } from "./settings.js";
 import { cachedUsage, refreshAllClaude } from "./usage.js";
@@ -39,7 +39,8 @@ export async function accountsTick(): Promise<void> {
     const readings = claudeReadings();
     const label = readings.find((r) => r.id === active)?.label ?? active;
     (await import("../../platform/tray.js")).setTrayStatus(trayLine(label, cachedUsage(active)?.windows ?? []));
-    applyDecision(decide("claude-code", active, readings, readSettings(), lastAutoSwitchAt(), Date.now()), (id) => readings.find((r) => r.id === id)?.label ?? id);
+    const s = readSettings(), held = liveHandPick("claude-code", active, readings, s); // a pick by hand is never undone
+    applyDecision(decide("claude-code", active, readings, s, lastAutoSwitchAt(), Date.now(), held), (id) => readings.find((r) => r.id === id)?.label ?? id);
   } catch { /* the next round tries again */ }
 }
 
