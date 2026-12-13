@@ -1,5 +1,5 @@
 ---
-version: 65
+version: 69
 lang: vi
 ---
 
@@ -40,15 +40,10 @@ lang: vi
 - **Card quá nhiều cho một dòng thì chia trên dưới thành các dòng đều nhau** (v11): card giữ đúng cỡ và thiết kế - không
   bao giờ bị ép hẹp dưới 140 px để giữ một dòng; các dòng dài đều nhau (8 → 4 + 4, 15 → 8 + 7, 7 → 4 + 3) và không card nào
   đứng một mình một dòng. [rp-cards-wrap]
-- **Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng** (v65, user 12/12, thay nền pha màu của v12): khung
+- **Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng** (v65, người giao việc 12/12, thay nền pha màu của v12): khung
   tô thẻ chỉ số như mọi thẻ khác (kính, hoặc nền đặc); thẻ không mang `data-tone` và app không đặt nền, vạch hay viền màu tông
   lên nó. Tông chỉ tô biểu tượng (`<span class="avatar-initial bg-label-<ô>">`), con số giữ màu chữ, dòng chênh lệch mang màu
   theo nghĩa của nó. Khoá bởi `Rule_Gate_98_FigureCardTone` (hook chặn mọi nền đặt lên thẻ). [rp-card-tone]
-- **Hàng thẻ chỉ số lấp đầy các dòng của nó trên mọi màn** (v65, user 12/12: bảng rộng chia đôi hai cột tốn chỗ): hàng mang
-  lớp `kpi-grid` của khung và không tự đặt số cột; khung chọn số cột theo bề rộng hàng và số thẻ - nhiều thẻ nhất một dòng
-  chứa được ở khoảng 220 px mỗi thẻ (150 px trên điện thoại, hai thẻ một dòng), rồi chia các dòng đều nhau (8 → 4 + 4,
-  7 → 4 + 3) - và các thẻ của dòng cuối ngắn hơn giãn ra lấp kín dòng. Không bao giờ cố định số cột (`col-6`,
-  `--kpi-cols: 2`) cho hàng thẻ của trang báo cáo. [rp-cards-fill]
 - **Con số không bao giờ làm tròn về 0 kèm đơn vị** (v10: Group Size 1,75 hiện "0 k"): giá trị nhỏ hơn đơn vị thì
   hiện bằng đơn vị nhỏ hơn hoặc số đầy đủ; không bao giờ có `0 k` · `0 tr` · `0 tỷ`. Số 0 thật (`data-rp-raw` bằng 0) giữ đơn vị người xem đã chọn (v24, 18/11). [rp-figure-scale]
 - **Số vừa một dòng thì không xuống dòng** (v25, 18/11: "88.76 %" bị ngắt đôi cạnh thanh bar còn dư chỗ): nhãn số, số cuối
@@ -145,7 +140,8 @@ lang: vi
 - **Tiêu đề không là tên trường** (v15): kiểu CamelCase (`StoreName2`, `ShortName`) hay có số bản sao (`Vị Trí1`) thì đọc tên
   của trường trên trang. [rp-header-words]
 - **Câu chữ không là ô bảng** (v15): measure chữ không có trường (kết luận, nhận xét) là khối chữ xuống dòng trong panel.
-  [rp-sentences] Measure chữ viết ra một số (số đếm, % theo công tắc) thì hiện như số đó, theo định dạng của người xem.
+  [rp-sentences] Ô gồm nhiều dòng ngắn, mỗi dòng một tên (một sản phẩm quy ra hai, ba sản phẩm gốc), khai danh sách đó
+  `data-rp-lines` và mỗi dòng được xét riêng (v68). Measure chữ viết ra một số (số đếm, % theo công tắc) thì hiện như số đó, theo định dạng của người xem.
 - **Số sắp theo giá trị** (v16): số viết kèm đơn vị (`2,8 tỷ`, `15 tr`, `3k`) không phải số với bộ sắp đọc chữ; ô mang giá trị
   của nó (`data-sort-value`, chữ số trơn, không dấu phân cách). Dòng tổng đứng ngoài phần thân được sắp (`tfoot`): luôn ở cuối.
   [rp-sort-value] Bấm tiêu đề thì cột được sắp và không panel nào đổi bề ngang: panel chỉ nới cho bảng phần bảng tràn ra ngoài
@@ -273,7 +269,6 @@ lang: vi
 | `aria-pressed="true"` trên `.rp-focus-btn` · `data-rp-focused` | visual đang phóng to (v29) | không bao giờ trắng [rp-focus-whole] |
 | `data-rp-cards-own` | gốc trang (v29) | chủ bảng đã chốt card riêng: không bù cho đủ bốn [rp-cards] |
 | `bg-label-<ô>` trên `.avatar-initial` | biểu tượng của mỗi thẻ chỉ số | tông của nó - thẻ mặc nền của khung [rp-card-tone] |
-| `kpi-grid` | hàng thẻ chỉ số | khung chọn số cột, các dòng đầy [rp-cards-fill] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | bảng · dòng tổng | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (trên visual hoặc khung cha) | visual là của chính report đang dựng lại: bảng ít nhóm giữ là bảng (v35) | [rp-table-few] |
 | `data-rp-glossary` (`data-rp-common`) · `data-rp-term` | bảng giải thích · mỗi dòng | [rp-glossary] |
@@ -281,6 +276,7 @@ lang: vi
 | `data-rp-id` | ô hay cột mã (mã nhân viên 03163) | không phải số [rp-num-format] |
 | `data-rp-unit` = `bn` · `m` · `k` | ô tiền của một cột giữ một đơn vị (v33): khi người dùng để `auto`, số đứng đúng đơn vị đó, không hạ xuống (-770000 theo `m` = -0,8 tr); đơn vị người dùng tự chọn thì thắng | [rp-num-format] [num-format-works] |
 | `data-rp-name` | ô chứa tên một thứ lấy từ dữ liệu (vật tư "Thớt nhựa (…), 25cm, cái") | một dữ kiện: dấu phẩy trong tên không phải danh sách [one-fact] (v20) |
+| `data-rp-lines` | ô liệt kê các dòng ngắn, mỗi phần tử con một dòng | mỗi dòng tối đa 80 ký tự, không tính cả ô [rp-sentences] (v68); mỗi dòng là một ô số riêng, có `data-rp-num` và `data-rp-raw` của nó [rp-num-format] (v69) |
 | `data-rp-log` | ô hiện nguyên văn một bản ghi đã lưu (dòng log "upn · tid …" đúng như nguồn ghi) | một dữ kiện: không tách, dấu " · " không phải danh sách [one-fact] (v46, Audit 30/11) |
 
 Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` · `kpi-percentage` · `kpi-secondary`).
@@ -365,7 +361,7 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
     [rp-steady-panels]
   - Mỗi cú bấm như vậy có hiệu ứng trong panel của nó: dòng mở ra lớn dần, gập lại thu dần (khoảng 0,3 s: collapse của bộ kit,
     Bootstrap `.collapsing` trên chiều cao, hoặc opacity; không bao giờ transform trên hàng), visual vẽ lại do bật tắt thì chạy
-    lại hiệu ứng vào. Giảm chuyển động và `fx-off` đứng ngoài. [fx-every-action]
+    lại hiệu ứng vào. Chỉ `fx-off` đứng ngoài; giảm chuyển động thì không (skill app-glass). [fx-every-action]
   - `PANEL_ACTIONS` của `scripts/panel_action_check.mjs`, do `fxLive` chạy ở desktop, bấm mọi nút của mọi `.rp-panel` (button,
     `role=button`, link trong trang; điểm lọc chéo, khung phóng to, hộp thoại, tải về, link rời trang đứng ngoài) sau khi cuộn
     nó ra giữa; dòng đã mở được gập lại và đo luôn, nút bật tắt được trả về lựa chọn cũ. Đỏ: top hay chiều cao của một

@@ -25,7 +25,7 @@ export const PANEL_ACTIONS = mode => `(async () => {
   const controls = p => [...p.querySelectorAll(CTRL)].filter(b => live(b) && !b.matches(SKIP) && !on(b));
   const frame = document.querySelector('#page') || document.body;
   const rects = () => { const o = frame.getBoundingClientRect().top; return panels().map(p => { const r = p.getBoundingClientRect(); return [p, Math.round(r.top - o), Math.round(r.height)]; }); };
-  const still = document.documentElement.classList.contains('fx-off') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = document.documentElement.classList.contains('fx-off'); // (v67) reduced motion stops no effect, only html.fx-off
   const idle = async max => { await wait(300); for (let t = 300; t < max; t += 100) { if (!document.getAnimations().some(a => a.playState === 'running' && a.effect?.getTiming?.().iterations !== Infinity)) return; await wait(100); } };
   const moved = [], silent = [], url = location.href;
   // What to click is listed once, by panel and label; each is found again before its click (a switch redraws its panel).

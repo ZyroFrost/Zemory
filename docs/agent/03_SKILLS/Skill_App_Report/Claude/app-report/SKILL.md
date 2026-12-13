@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 65
+version: 69
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v65 #6a48bbe0f335
+from: _Store/03_SKILLS/Skill_App_Report @v69 #4360dc1d3ce4
 ---
 
 # app-report — the report pages of an app
@@ -50,16 +50,11 @@ from: _Store/03_SKILLS/Skill_App_Report @v65 #6a48bbe0f335
 - **Too many cards for one line split top and bottom into even lines** (v11): the cards keep their size and design - never
   squeezed narrower than 140 px to keep one line; the lines are even (8 → 4 + 4, 15 → 8 + 7, 7 → 4 + 3) and no card stands
   alone on a line. [rp-cards-wrap]
-- **A figure card wears the frame's plain card fill; its tone lives on its icon** (v65, the user 12/12, replacing the tinted
+- **A figure card wears the frame's plain card fill; its tone lives on its icon** (v65, the person 12/12, replacing the tinted
   fill of v12): the frame paints a figure card as every other card (its glass, or the solid fill); the card carries no
   `data-tone` and the app sets no fill, stripe or tone border on it. The tone colours the icon only
   (`<span class="avatar-initial bg-label-<slot>">`), the figure stands in the text colour, the change line in the colour of what
   it means. Locked by `Rule_Gate_98_FigureCardTone` (its hook blocks a fill on the card). [rp-card-tone]
-- **A row of figure cards fills its lines on every screen** (v65, the user 12/12: a wide board split in two columns wasted the
-  screen): the row carries the frame's class `kpi-grid` and sets no columns of its own; the frame picks the columns from the
-  row's width and its cards - the most cards a line holds at about 220 px each (150 px on a phone, two a line), then even
-  lines (8 → 4 + 4, 7 → 4 + 3) - and the cards of a shorter last line grow to fill it. Never a fixed count of columns (`col-6`,
-  `--kpi-cols: 2`) on a report row. [rp-cards-fill]
 - **A figure is never rounded to 0 with a unit** (v10: a Group Size of 1,75 read "0 k"): a value below the unit
   shows in a smaller unit or in full; `0 k` · `0 tr` · `0 tỷ` never appear. A true zero (its `data-rp-raw` is 0) stays in the unit the person chose (v24, 18/11). [rp-figure-scale]
 - **A figure that fits one line never wraps** (v25, 18/11: "88.76 %" broke in two beside a bar with room to spare): a
@@ -168,7 +163,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v65 #6a48bbe0f335
 - **A header is never a field name** (v15): CamelCase (`StoreName2`, `ShortName`) or a copy number (`Vị Trí1`) reads the
   page's name of the field. [rp-header-words]
 - **A sentence is never a table cell** (v15): a text measure with no field (a conclusion, a commentary) is wrapped text in its
-  panel. [rp-sentences] A text measure that writes a number (a count, a % under a switch) is that number in the person's format.
+  panel. [rp-sentences] A cell of several short lines, one name a line (a product made of two or three base products), marks
+  its list `data-rp-lines` and each line is judged on its own (v68). A text measure that writes a number (a count, a % under a switch) is that number in the person's format.
 - **A figure sorts by its value** (v16): a figure written with a unit (`2,8 tỷ`, `15 tr`, `3k`) is no number to a sort that reads
   the text; the cell carries its value (`data-sort-value`, plain digits, no separator). A total row stands outside the body
   that is sorted (`tfoot`): it stays last whatever the order. [rp-sort-value] A click on a header sorts the column and moves no
@@ -308,7 +304,6 @@ from: _Store/03_SKILLS/Skill_App_Report @v65 #6a48bbe0f335
 | `aria-pressed="true"` on `.rp-focus-btn` · `data-rp-focused` | the visual in focus (v29) | never blank [rp-focus-whole] |
 | `data-rp-cards-own` | the page root (v29) | the owner settled the cards: no top-up to four [rp-cards] |
 | `bg-label-<slot>` on `.avatar-initial` | the icon of each figure card | its tone - the card itself wears the frame's fill [rp-card-tone] |
-| `kpi-grid` | the row of figure cards | the frame picks its columns, its lines full [rp-cards-fill] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | a table · its total row | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (on the visual or a parent) | the visual is one of the report it rebuilds: a table of few groups stays a table (v35) | [rp-table-few] |
 | `data-rp-glossary` (`data-rp-common`) · `data-rp-term` | the glossary · each line | [rp-glossary] |
@@ -316,6 +311,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v65 #6a48bbe0f335
 | `data-rp-id` | a cell or column of codes (an employee's 03163) | not a number [rp-num-format] |
 | `data-rp-unit` = `bn` · `m` · `k` | a money cell of a column held in one unit (v33): under the person's `auto` it stands in that unit, never stepping down (-770000 in `m` = -0,8 tr); a unit the person chose wins | [rp-num-format] [num-format-works] |
 | `data-rp-name` | a cell holding the name of one thing from the data (a material "Thớt nhựa (…), 25cm, cái") | one fact: its commas are no list [one-fact] (v20) |
+| `data-rp-lines` | a cell listing short lines, one child element a line | each line at most 80 characters, not the whole cell [rp-sentences] (v68); each line a number cell of its own, with its `data-rp-num` and `data-rp-raw` [rp-num-format] (v69) |
 | `data-rp-log` | a cell showing one stored record word for word (a log line "upn · tid …" as its source wrote it) | one fact: never parted, its " · " is no list [one-fact] (v46, Audit 30/11) |
 
 Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-main` · `kpi-percentage` · `kpi-secondary`).
@@ -409,7 +405,7 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
     never grows. [rp-steady-panels]
   - Every such click plays an effect in its panel: a row opens growing and folds shrinking (about 0.3 s: the kit's collapse,
     Bootstrap `.collapsing` on height, or opacity; never a transform on the row), a visual redrawn by a switch plays its entry
-    again. Reduced motion and `fx-off` stand outside. [fx-every-action]
+    again. Only `fx-off` stands outside; reduced motion does not (skill app-glass). [fx-every-action]
   - `PANEL_ACTIONS` of `scripts/panel_action_check.mjs`, run by `fxLive` on desktop, clicks every control of every
     `.rp-panel` (buttons, `role=button`, in-page links; a cross-filter point, the enlarged view, a dialog, a download, a link
     leaving the page left out) after scrolling it to the middle; a row opened is folded again and measured too, a switch gives

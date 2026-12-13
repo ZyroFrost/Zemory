@@ -1,12 +1,12 @@
 ---
 id: Skill_App_CrossFilter
 name: app-cross-filter
-version: 17
+version: 18
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_PBI_Base]
 installs: [scripts/crossfilter_check.mjs, scripts/crossfilter_table_check.mjs]
 description: Cross-filtering between the visuals of one report page, as Power BI does it - a click on a data point (a bar, a column, a donut part, a table row) filters every other visual, table and KPI of the page; Ctrl adds points; the clicked visual only dims; chips show what is picked; Escape clears. Use when building or fixing a report page of an app (charts, KPI tiles, tables over the same facts), or when a chart is asked to "filter the others". Vietnamese triggers - "lọc chéo", "bấm chart lọc", "chart lọc lẫn nhau", "liên kết chart", "filter như PBI", "cross filter", "bấm vào cột lọc".
-from: _Store/03_SKILLS/Skill_App_CrossFilter @v17 #cb223b2afc63
+from: _Store/03_SKILLS/Skill_App_CrossFilter @v18 #3970ed324e93
 ---
 
 # app-cross-filter — the visuals of a report page filter each other
@@ -82,7 +82,7 @@ from: _Store/03_SKILLS/Skill_App_CrossFilter @v17 #cb223b2afc63
   except)` · `isPicked`. The visuals and the KPIs read the filtered rows; no visual keeps a selection of its own.
 - The KPI formulas stay in ONE home (the server's measures); a client recomputation repeats the same formula, says so in its
   comment, and is changed in the same change.
-- Colours of the picked / dimmed states are tokens of the kind (`--g-accent`), and motion stops under reduced motion.
+- Colours of the picked / dimmed states are tokens of the kind (`--g-accent`), and motion stops only by the person's Effects switch (`html.fx-off`), never by the system's reduced motion (skill app-glass).
 
 ## 5. Check
 
