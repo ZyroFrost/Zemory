@@ -11,7 +11,7 @@ function accWebName(r){return (ACC_WEB_NAME[r.platform]||r.platform)+(/-cowork$/
 function accWebRow(r){
   var st=r.state==='ok'?'ok':r.state==='none'?'none':r.state==='unknown'?'unknown':'lost';
   var lane=JSON.stringify({origin:'web',source:r.source,account:r.account});
-  return '<div class="acc-wrow"><b>'+stdEsc(accWebName(r))+'</b><span class="acc-wmail">'+stdEsc(r.label||r.account)+'</span>'
+  return '<div class="acc-wrow" data-web-key="'+stdEsc(r.source+'|'+r.account)+'"><b>'+stdEsc(accWebName(r))+'</b><span class="acc-wmail">'+stdEsc(r.label||r.account)+'</span>'
     +'<span class="pill '+(st==='ok'?'ok':st==='none'?'':'warn')+'">'+stdEsc(t('acc.web_'+st))+'</span>'
     +'<span class="muted">'+stdEsc(t('acc.msgs').replace('{n}',zN(r.messages||0)))+'</span>'
     +'<label class="acc-off"><input type="checkbox" '+(r.included?'checked ':'')+"data-web-lane='"+stdEsc(lane)+"'> "+stdEsc(t('acc.loadMem'))+'</label>'

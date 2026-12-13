@@ -497,8 +497,8 @@ export function borrowCookies(opts: BorrowOptions): BorrowResult {
     try {
       renameSync(target, backup);
     } catch {
-      backup = undefined;
-      rmSync(target, { recursive: true, force: true }); // bị khoá — không còn đường nào khác
+      // the rename failed: nothing moved, nothing to restore
+      return { ok: false, platform, source: src.key, error: "the sign-in window of this slot is open - sign in there, or close it and retry" }; // locked by an open window: deleting it threw EPERM mid-way and hung /connect (13/12), never delete a live profile
     }
   }
   mkdirSync(join(target, "Default", "Network"), { recursive: true });

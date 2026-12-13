@@ -17,13 +17,15 @@ function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   var top=a.windows.reduce(function(m,w){return w.pct>m.pct?w:m;},a.windows[0]),lv=accLevel(top.pct,a.limitPct);
   chip.style.display='';chip.classList.toggle('warn',lv!=='ok');var d=chip.querySelector('.dot');if(d)d.className=lv==='ok'?'dot':'dot warn';
   zset('railAccN','Claude · '+top.name+' '+top.pct+'%');zset('railAccSub',a.label);}
-var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]};
+var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]},ACC_FOCUS=null; // ACC_FOCUS: the web row a Sources link asked for
 /** The agent cards and the Web chat card, from two reads (the web one costs ~1.6 s server side and is kept 30 s there). */
 function loadAccounts(fresh){return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
   var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accChip(groups);
   var box=zid('accBody');if(!box)return;
   box.innerHTML='<div class="acc-head" style="justify-content:flex-end"><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
     +groups.filter(function(g){return g.accounts.length;}).map(accGroupCards).join('')+accWebCard(ACC_WEB);
+  if(ACC_FOCUS){var row=box.querySelector('.acc-wrow[data-web-key="'+ACC_FOCUS.replace(/"/g,'\\"')+'"]');ACC_FOCUS=null;
+    if(row){row.scrollIntoView({block:'center'});row.classList.add('acc-hl');setTimeout(function(){row.classList.remove('acc-hl');},2500);}}
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
 function accPost(path,body,okMsg,el){if(el)el.disabled=true;
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();})
@@ -43,11 +45,15 @@ document.addEventListener('drop',function(e){var c=accDrag&&e.target.closest&&e.
   e.preventDefault();accMoveTo(accDrag.agent,accDrag.id,c.dataset.accCard);});
 document.addEventListener('click',function(e){var q=function(s){return e.target.closest&&e.target.closest(s);};
   if(q('.nav a[data-s="accounts"],#railAcc'))loadAccounts();
+  var fo=q('[data-acc-focus]');if(fo){ACC_FOCUS=fo.dataset.accFocus;loadAccounts(true);} // shell.js's data-goto switches the screen
   var u=q('[data-acc-use]');if(u)return accPost('/accounts/use',{agent:'claude-code',id:u.dataset.accUse},function(r){return t('acc.useDone').replace('{n}',r.label||'');},u);
   var rm=q('[data-acc-remove]');if(rm)return zConfirm({danger:true,title:t('acc.remove'),body:t('acc.removeAsk').replace('{n}',rm.dataset.label||''),okLabel:t('acc.remove'),
     onOk:function(){accPost('/accounts/remove',{agent:rm.dataset.agent,id:rm.dataset.accRemove},function(){return t('acc.removeDone').replace('{n}',rm.dataset.label||'');},rm);}});
-  var cn=q('[data-acc-connect]');if(cn){cn.disabled=true;zPost('/connect?platform='+encodeURIComponent(cn.dataset.accConnect)+'&account='+encodeURIComponent(cn.dataset.slot||'main'))
-    .then(function(r){if(typeof openSignInView==='function')openSignInView(r);setTimeout(loadAccounts,4000);}).catch(function(){cn.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}});
+  // Reconnect / borrow: say what happened (signed in · waiting in the window it opened · why it failed), then read fresh
+  var cn=q('[data-acc-connect]');if(cn){cn.disabled=true;cn.textContent=t('conn.linking');zPost('/connect?platform='+encodeURIComponent(cn.dataset.accConnect)+'&account='+encodeURIComponent(cn.dataset.slot||'main'))
+    .then(function(r){if(typeof openSignInView==='function')openSignInView(r);var w=r&&r.web&&r.web[0];
+      if(!r||r.ok===false)zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');else zToast(w&&w.status==='done'?t('acc.connDone'):t('conn.waiting'));
+      loadAccounts(true);}).catch(function(){cn.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}});
 document.addEventListener('change',function(e){var el=e.target;if(!el||!el.dataset)return;
   // load a web chat account into memory or leave it out: the same provenance lane switch the Sources list used to carry
   if(el.dataset.webLane){var l={};try{l=JSON.parse(el.dataset.webLane);}catch(_){}var q=new URLSearchParams({origin:l.origin||'web',source:l.source||'',account:l.account||'',on:el.checked?'0':'1'});

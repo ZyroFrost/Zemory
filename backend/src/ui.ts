@@ -3588,7 +3588,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
           : rawAccount && rawAccount.includes("@")
             ? (slotOfIdentity(getWebAuth(), platform, rawAccount) ?? freeAccountSlot(platform))
             : rawAccount;
-      const src = account && account !== "main" ? null : findBorrowSource(platform);
+      const src = (account && account !== "main") || loginWatch.has(webLaneKey(platform, account ?? "main")) ? null : findBorrowSource(platform); // a sign-in window already open holds the profile: no borrow over it (13/12)
       let backup: string | undefined;
       if (src) {
         const b = borrowCookies({ platform, from: src.from, profile: src.profile, replace: true });
