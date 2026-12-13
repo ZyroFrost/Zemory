@@ -40,7 +40,7 @@ lang: vi
 - **Card quá nhiều cho một dòng thì chia trên dưới thành các dòng đều nhau** (v11): card giữ đúng cỡ và thiết kế - không
   bao giờ bị ép hẹp dưới 140 px để giữ một dòng; các dòng dài đều nhau (8 → 4 + 4, 15 → 8 + 7, 7 → 4 + 3) và không card nào
   đứng một mình một dòng. [rp-cards-wrap]
-- **Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng** (v65, user 12/12, thay nền pha màu của v12): khung
+- **Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng** (v65, người giao việc 12/12, thay nền pha màu của v12): khung
   tô thẻ chỉ số như mọi thẻ khác (kính, hoặc nền đặc); thẻ không mang `data-tone` và app không đặt nền, vạch hay viền màu tông
   lên nó. Tông chỉ tô biểu tượng (`<span class="avatar-initial bg-label-<ô>">`), con số giữ màu chữ, dòng chênh lệch mang màu
   theo nghĩa của nó. Khoá bởi `Rule_Gate_98_FigureCardTone` (hook chặn mọi nền đặt lên thẻ). [rp-card-tone]

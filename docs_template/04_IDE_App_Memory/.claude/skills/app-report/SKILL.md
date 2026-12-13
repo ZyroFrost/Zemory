@@ -6,7 +6,7 @@ type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v67 #046db3f8833a
+from: _Store/03_SKILLS/Skill_App_Report @v67 #ed344acf4fc3
 ---
 
 # app-report — the report pages of an app
@@ -50,7 +50,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v67 #046db3f8833a
 - **Too many cards for one line split top and bottom into even lines** (v11): the cards keep their size and design - never
   squeezed narrower than 140 px to keep one line; the lines are even (8 → 4 + 4, 15 → 8 + 7, 7 → 4 + 3) and no card stands
   alone on a line. [rp-cards-wrap]
-- **A figure card wears the frame's plain card fill; its tone lives on its icon** (v65, the user 12/12, replacing the tinted
+- **A figure card wears the frame's plain card fill; its tone lives on its icon** (v65, the person 12/12, replacing the tinted
   fill of v12): the frame paints a figure card as every other card (its glass, or the solid fill); the card carries no
   `data-tone` and the app sets no fill, stripe or tone border on it. The tone colours the icon only
   (`<span class="avatar-initial bg-label-<slot>">`), the figure stands in the text colour, the change line in the colour of what
