@@ -3,7 +3,7 @@
  * with every action; the Sources list only shows). One row per web lane that holds chats (source + e-mail, from the provenance
  * tree, so an e-mail with history but no sign-in slot keeps its "load into memory" switch), joined to the sign-in state of its
  * platform's slot; plus every web platform zemory supports, for the Add dialog. The tree costs ~1.6 s, so the answer is kept
- * 30 s; a toggle asks for a fresh one.
+ * 5 min; a toggle asks for a fresh one.
  */
 import { listConnections, type ConnectionRow } from "../../memory/connections.js";
 import { scopeTree, type ScopeNode } from "../../memory/scope.js";
@@ -15,7 +15,7 @@ export interface WebAccount {
 export interface WebPlatform { platform: string; source: string; linked: boolean }
 
 let cache: { at: number; value: { rows: WebAccount[]; platforms: WebPlatform[] } } | null = null;
-const TTL_MS = 30_000;
+const TTL_MS = 5 * 60_000; // the tree blocks the daemon ~1.6 s and the page asks each minute; a switch asks fresh=1
 
 /** Pure: the rows from a provenance tree and the connection rows (tested with made-up ones). */
 export function webAccountsFrom(tree: ScopeNode[], conns: ConnectionRow[]): { rows: WebAccount[]; platforms: WebPlatform[] } {
