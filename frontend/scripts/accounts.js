@@ -6,7 +6,7 @@ var ACC_WARN_GAP=10; // a bar turns amber this many points before the account's 
 function accLeft(iso){if(!iso)return '';var ms=new Date(iso).getTime()-Date.now();if(!(ms>0))return t('acc.resetNow');
   var m=Math.round(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;
   return t('acc.resetIn').replace('{t}',d?d+'d '+h+'h':h?h+'h '+mm+'m':mm+'m');}
-function accLevel(p,limit){var l=limit||90;return p>=l?'bad':p>=l-ACC_WARN_GAP?'warn':'ok';}
+function accLevel(p,limit){var l=limit||100;return p>=l?'bad':p>=l-ACC_WARN_GAP?'warn':'ok';}
 function accBar(w,limit){var p=Math.max(0,Math.min(100,w.pct));
   return '<div class="acc-win"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p,limit)+'" style="width:'+p+'%"></i></span>'
     +'<b>'+p+'%</b><span class="muted">'+stdEsc(accLeft(w.resetsAt))+'</span></div>';}

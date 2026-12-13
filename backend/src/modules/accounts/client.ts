@@ -9,7 +9,7 @@ import { uiPort } from "../../core/config.js";
 import { accountsRoute } from "./routes.js";
 import type { PreviewAccount, PreviewGroup } from "./preview.js";
 
-export type StatusAccount = PreviewAccount & { off?: boolean; dirs?: string[]; reservePct?: number; limitPct?: number; rank?: number };
+export type StatusAccount = PreviewAccount & { off?: boolean; dirs?: string[]; reservePct?: number; limitPct?: number | null; rank?: number };
 export type StatusGroup = Omit<PreviewGroup, "accounts"> & { accounts: StatusAccount[]; auto?: boolean };
 
 // the answer of a route: its shape is the route's own, checked where it is read

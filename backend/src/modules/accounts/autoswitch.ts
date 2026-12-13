@@ -1,6 +1,6 @@
 /**
  * plan/42 §4.1 — the reserve of each account, the warning and the auto switch along the priority list (person 12/12).
- * - An account may be used up to its limit: 100 - its reserve, else the default limit (settings.ts).
+ * - An account may be used up to its limit: 100 - its reserve. No reserve set = no limit: never warned, never switched away.
  * - The account in use reaches its limit (its highest window: 5 h, 7 days, a model) ⇒ a warning.
  * - Auto switch on ⇒ the FIRST account of the agent's priority list that is not in use, not off, and has a reading below its own
  *   limit. Going from the top gives 1 → 2 → 3 as each fills, and back to 1 once 1 has reset - only when the account in use reaches
@@ -35,7 +35,7 @@ export function setHandPick(id: string | null, now = Date.now()): void {
 /** The hand pick that still holds: ended (and forgotten) once another account is in use or the held one is under its limit. */
 export function liveHandPick(agent: string, activeId: string, readings: Reading[], s: AccountSettings): string | null {
   const held = handPick(), cur = readings.find((r) => r.id === activeId);
-  if (held && (held !== activeId || (cur?.pct != null && cur.pct < limitOf(agent, activeId, s)))) { setHandPick(null); return null; }
+  if (held && (held !== activeId || (cur?.pct != null && cur.pct < (limitOf(agent, activeId, s) ?? 100)))) { setHandPick(null); return null; }
   return held;
 }
 
@@ -43,13 +43,13 @@ export function decide(agent: string, activeId: string, readings: Reading[], s: 
   const cur = readings.find((r) => r.id === activeId);
   if (!cur || cur.pct === null) return null;
   const limit = limitOf(agent, activeId, s);
-  if (cur.pct < limit) return null;
+  if (limit === null || cur.pct < limit) return null; // no reserve set: used to the end, never switched
   const d: Decision = { warn: true, from: activeId, pct: cur.pct, window: cur.window, limit };
   if (!s.agents[agent]?.auto) return { ...d, why: "auto switch off" };
   if (held === activeId) return { ...d, why: "picked by hand - pick another account to move on" };
   if (now - lastSwitchAt < REST_MS) return { ...d, why: "resting after the last switch" };
   const next = ordered(agent, readings.map((r) => r.id), s).map((id) => readings.find((r) => r.id === id)!)
-    .find((r) => r.id !== activeId && !s.accounts[`${agent}:${r.id}`]?.off && r.pct !== null && r.pct < limitOf(agent, r.id, s));
+    .find((r) => r.id !== activeId && !s.accounts[`${agent}:${r.id}`]?.off && r.pct !== null && r.pct < (limitOf(agent, r.id, s) ?? 100));
   return next ? { ...d, to: next.id, toLabel: next.label } : { ...d, why: "every account of the list has reached its reserve" };
 }
 
