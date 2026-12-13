@@ -49,7 +49,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 - **Too many cards for one line split top and bottom into even lines** (v11): the cards keep their size and design - never
   squeezed narrower than 140 px to keep one line; the lines are even (8 → 4 + 4, 15 → 8 + 7, 7 → 4 + 3) and no card stands
   alone on a line. [rp-cards-wrap]
-- **A figure card wears the frame's plain card fill; its tone lives on its icon** (v65, the user 12/12, replacing the tinted
+- **A figure card wears the frame's plain card fill; its tone lives on its icon** (v65, the person 12/12, replacing the tinted
   fill of v12): the frame paints a figure card as every other card (its glass, or the solid fill); the card carries no
   `data-tone` and the app sets no fill, stripe or tone border on it. The tone colours the icon only
   (`<span class="avatar-initial bg-label-<slot>">`), the figure stands in the text colour, the change line in the colour of what
