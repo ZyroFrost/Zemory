@@ -44,7 +44,7 @@ export function formatStatus(groups: StatusGroup[]): string {
       const wins = a.windows.map((w) => `${w.name} ${Math.round(w.pct)}%`).join(" · ") || "no reading";
       const marks = [a.active ? "in use" : "", a.off ? "off" : "", a.saved ? "" : "not saved"].filter(Boolean).join(", ");
       out.push(`  ${a.active ? "*" : " "} ${String(a.rank ?? "").padStart(2)}. ${a.label}${marks ? `  [${marks}]` : ""}`);
-      out.push(`        ${wins}  · ${a.limitPct != null ? `limit ${a.limitPct}%` : "no reserve (never switched)"}  · read ${fmtTime(a.readAt)} (${a.source})${a.dirs?.length ? `  · folder ${a.dirs[0]}` : ""}`);
+      out.push(`        ${wins}  · limit ${a.limitPct ?? "-"}%${a.reservePct ? "" : " (no reserve: used up, then switched)"}  · read ${fmtTime(a.readAt)} (${a.source})${a.dirs?.length ? `  · folder ${a.dirs[0]}` : ""}`);
     }
   }
   return out.join("\n");

@@ -13,8 +13,9 @@ export interface AccountSetting { off?: boolean; dirs?: string[]; reservePct?: n
 export interface AgentSetting { order?: string[]; auto?: boolean }
 export interface AccountSettings { accounts: Record<string, AccountSetting>; agents: Record<string, AgentSetting> }
 
-/** An account with no reserve of its own has no limit: it is used to the end and never switched away from (the person 13/12:
- *  a 0% reserve means never switch; the old default of 90%, cswap's threshold, switched accounts the person never set). */
+/** An account with no reserve of its own is used to the end: its limit is 100%, so the auto switch moves on only once it is
+ *  used up (the person 13/12; the old default of 90%, cswap's threshold, switched accounts at 90% the person never set). */
+export const FULL_PCT = 100;
 
 const file = (): string => join(stateDir(), "settings.json");
 
@@ -60,10 +61,10 @@ export function setAgent(agent: string, patch: AgentSetting): AgentSetting {
 }
 
 export const accountSetting = (agent: string, id: string, s = readSettings()): AccountSetting => s.accounts[`${agent}:${id}`] ?? {};
-/** The usage an account may reach: 100 minus its reserve; null when it keeps no reserve (no limit, never switched away). */
-export const limitOf = (agent: string, id: string, s = readSettings()): number | null => {
+/** The usage an account may reach: 100 minus its reserve; with no reserve, all of it (FULL_PCT). */
+export const limitOf = (agent: string, id: string, s = readSettings()): number => {
   const r = accountSetting(agent, id, s).reservePct;
-  return typeof r === "number" && r > 0 ? 100 - r : null;
+  return typeof r === "number" && r > 0 ? FULL_PCT - r : FULL_PCT;
 };
 
 /** The ids in priority order: the set order first, then every other known id in the order given. */

@@ -25,7 +25,7 @@ function accCliBlock(a,g){
     +'<div class="acc-wins">'+(a.windows.length?a.windows.map(function(w){return accBar(w,a.limitPct);}).join(''):'<span class="muted">'+stdEsc(t('acc.noUsage'))+'</span>')+'</div>'
     +'<div class="acc-kv muted">'+stdEsc(a.source==='none'?t('acc.srcNone'):t('acc.src_'+a.source)+(a.readAt?' · '+relTime(a.readAt).big:''))+'</div>'
     +'<div class="acc-set"><label>'+stdEsc(t('acc.reserve'))+' <input type="number" min="0" max="95" step="5" value="'+(a.reservePct||0)+'" data-acc-reserve="'+stdEsc(id)+'" data-agent="'+stdEsc(g.agent)+'" aria-label="'+stdEsc(t('acc.reserve'))+'">%</label>'
-    +'<span class="muted">'+stdEsc(a.limitPct?t('acc.limitIs').replace('{p}',a.limitPct):t('acc.noLimit'))+'</span></div>'
+    +'<span class="muted">'+stdEsc(a.reservePct?t('acc.limitIs').replace('{p}',a.limitPct):t('acc.noLimit'))+'</span></div>'
     +(claude?'<div class="acc-set"><input class="acc-dir" value="'+stdEsc(dir)+'" placeholder="'+stdEsc(t('acc.dirPh'))+'" data-acc-dir="'+stdEsc(id)+'" aria-label="'+stdEsc(t('acc.dirPh'))+'"></div>':'')
     +'<div class="acc-acts">'+(a.active?'':btn('data-acc-use','acc.act_use',claude,true,'acc.useTip'))+btn('data-acc-run','acc.act_run',claude,false,'acc.runTip')+'</div></div>';
 }
