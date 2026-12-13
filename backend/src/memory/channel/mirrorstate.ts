@@ -1013,7 +1013,7 @@ export function autoResolve(
     const pick = autoChoice(row, policy, selfId, { mine, theirs, grown, origin: pair.origin ?? null });
     if (!pick) { out.left++; continue; }
     let stash: string | undefined;
-    if (pick.stashMine && abs && existsSync(abs)) {
+    if ((pick.stashMine || pick.choice !== "mine") && abs && existsSync(abs)) { // any automatic overwrite keeps the replaced bytes (13/12: two ledgers lost on a "take")
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       stash = join(opts.stashRoot ?? stashDir(), row.area, `${row.rel}.${stamp}`);
       try {
