@@ -33,7 +33,9 @@ export function webAccountsFrom(tree: ScopeNode[], conns: ConnectionRow[]): { ro
       // (a lost ChatGPT slot no longer names who signed in)
       const slot = slotRows.find((c) => c.detailArgs?.who === email) ?? slotRows.find((c) => (c.account ?? "main") === email)
         ?? (kids.length === 1 && slotRows.length === 1 ? slotRows[0] : undefined);
-      const label = /^(main|\d+)$/.test(email) ? slot?.detailArgs?.who ?? acc.label : email; // the tree's label keeps who it was
+      // a lane named by its slot shows who signed in there, else the name the tree kept; nobody known ⇒ empty (the page says
+      // "e-mail unknown"), never the tree's placeholder "(no account yet)" - the lane HAS chats, only the name is lost
+      const label = /^(main|\d+)$/.test(email) ? slot?.detailArgs?.who ?? (/^\(.*\)$/.test(acc.label) ? "" : acc.label) : email;
       rows.push({ source, platform, account: email, label, messages: acc.messages, included: !acc.effectiveExcluded,
         connected: !!slot?.connected, state: slot ? (slot.connected ? "ok" : slot.unknown ? "unknown" : "lost") : "none",
         slot: slot?.account ?? "main", canBorrow: !!slot?.canBorrow, watching: !!slot?.watching });

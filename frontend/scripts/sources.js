@@ -138,11 +138,11 @@
     var btn=document.querySelector('.zcaret[data-fold="'+key.replace(/"/g,'\\"')+'"]');
     if(btn){btn.textContent=fold?'▸':'▾';btn.setAttribute('aria-expanded',fold?'false':'true');btn.title=t(fold?'scope.expand':'scope.collapse');}
   });
-  function renderScope(nodes){
+  function webLine(n){var k=0;(n.children||[]).forEach(function(s){k+=(s.children||[]).length||1;});return '<div class="set-row" style="padding:5px 0 5px 2px;border:0"><span class="nm" style="font-size:12px"><span class="zcaret zcaret-empty"></span>'+stdEsc(n.label)+' <a data-goto="accounts" style="cursor:pointer;font-size:11px;margin-left:6px">'+stdEsc(t('src.webOnAccounts').replace('{n}',zN(k)))+'</a></span><span class="scope-n"><span class="muted">'+zN(n.messages)+'</span></span></div>';} function renderScope(nodes){ // webLine: the Web chat branch as ONE line - accounts, messages, a link to the Accounts page
     if(!nodes||!nodes.length)return '<div class="muted">none</div>';
     var dl=scopeDiff(nodes);
     function walk(n,dep){
-      var web=(n.lane||{}).origin==='web',checked=!n.effectiveExcluded,dis=(n.effectiveExcluded&&!n.excluded)||web; // web lanes: shown here, switched on the Accounts page (the person 13/12)
+      var web=(n.lane||{}).origin==='web',checked=!n.effectiveExcluded,dis=(n.effectiveExcluded&&!n.excluded)||web; if(web&&dep===0)return webLine(n); // web chat: one line here, its accounts on the Accounts page (the person 13/12)
       var dv=dl[scopeKey(n)],badge=dv?'<span class="scope-d" title="'+stdEsc(t('scope.justScanned'))+'">+'+zN(dv)+'</span>':'';
       // Nguồn zemory HỖ TRỢ nhưng chưa nạp gì: vẫn hiện, nói rõ là chưa có dữ liệu và
       // chỉ luôn lệnh nạp. Ẩn đi thì thành vòng luẩn quẩn — muốn có dữ liệu phải tick,
@@ -167,7 +167,7 @@
         ?'<button type="button" class="zcaret" data-fold="'+stdEsc(n.key)+'" aria-expanded="'+(folded?'false':'true')+'" title="'+stdEsc(t(folded?'scope.expand':'scope.collapse'))+'">'+(folded?'▸':'▾')+'</button>'
         :'<span class="zcaret zcaret-empty"></span>';
       var nameAttr=hasKids?' data-fold="'+stdEsc(n.key)+'" style="cursor:pointer"':'';
-      var h='<div class="set-row" style="padding:5px 0 5px '+(dep*14+2)+'px;border:0"><span class="nm" style="font-size:12px">'+caret+'<input type="checkbox" class="zscope"'+(checked?' checked':'')+(dis?' disabled':'')+' data-lane="'+stdEsc(JSON.stringify(n.lane||{}))+'"'+(web?' title="'+stdEsc(t('src.webOnAccounts'))+'"':'')+' style="margin-right:7px;vertical-align:-2px"> '+(web&&n.lane.account?'<a data-goto="accounts" data-acc-focus="'+stdEsc((n.lane.source||'')+'|'+n.lane.account)+'" title="'+stdEsc(t('acc.goManage'))+'" style="cursor:pointer">'+stdEsc(n.label)+'</a>':'<span'+nameAttr+'>'+stdEsc(n.label)+'</span>')+who+'</span><span class="scope-n">'+badge+'<span class="muted"'+cntTip+'>'+zN(n.messages)+'</span></span></div>';
+      var h='<div class="set-row" style="padding:5px 0 5px '+(dep*14+2)+'px;border:0"><span class="nm" style="font-size:12px">'+caret+'<input type="checkbox" class="zscope"'+(checked?' checked':'')+(dis?' disabled':'')+' data-lane="'+stdEsc(JSON.stringify(n.lane||{}))+'"'+' style="margin-right:7px;vertical-align:-2px"> <span'+nameAttr+'>'+stdEsc(n.label)+'</span>'+who+'</span><span class="scope-n">'+badge+'<span class="muted"'+cntTip+'>'+zN(n.messages)+'</span></span></div>';
       if(hasKids){h+='<div class="scope-kids"'+(folded?' hidden':'')+' data-kids="'+stdEsc(n.key)+'">';(n.children||[]).forEach(function(c){h+=walk(c,dep+1);});h+='</div>';}
       return h;
     }

@@ -1,4 +1,4 @@
-// The Accounts page (plan/42 §5.3 · §5.4): one card per account (accounts-card.js) - usage bars against the account's own limit,
+// The Accounts page (plan/42 §5.3 · §5.4): one row per account (accounts-card.js) - usage bars against the account's own limit,
 // the limit it may be used up to, Use (the whole machine), on/off, remove, its place in the priority list (dragged), its web slot;
 // per agent the auto switch. Reads /accounts-preview; writes through /accounts/use · set · agent · remove and the web /connect.
 // Also fills the rail chip: the active Claude Code account and its highest window.
@@ -7,9 +7,6 @@ function accLeft(iso){if(!iso)return '';var ms=new Date(iso).getTime()-Date.now(
   var m=Math.round(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;
   return t('acc.resetIn').replace('{t}',d?d+'d '+h+'h':h?h+'h '+mm+'m':mm+'m');}
 function accLevel(p,limit){var l=limit||100;return p>=l?'bad':p>=l-ACC_WARN_GAP?'warn':'ok';}
-function accBar(w,limit){var p=Math.max(0,Math.min(100,w.pct));
-  return '<div class="acc-win"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p,limit)+'" style="width:'+p+'%"></i></span>'
-    +'<b>'+p+'%</b><span class="muted">'+stdEsc(accLeft(w.resetsAt))+'</span></div>';}
 /** The rail chip: the active Claude Code account's highest window, coloured against that account's limit. */
 function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   var g=(groups||[]).filter(function(x){return x.agent==='claude-code';})[0],a=g&&g.accounts.filter(function(x){return x.active;})[0];
@@ -17,15 +14,13 @@ function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   var top=a.windows.reduce(function(m,w){return w.pct>m.pct?w:m;},a.windows[0]),lv=accLevel(top.pct,a.limitPct);
   chip.style.display='';chip.classList.toggle('warn',lv!=='ok');var d=chip.querySelector('.dot');if(d)d.className=lv==='ok'?'dot':'dot warn';
   zset('railAccN','Claude · '+top.name+' '+top.pct+'%');zset('railAccSub',a.label);}
-var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]},ACC_FOCUS=null; // ACC_FOCUS: the web row a Sources link asked for
-/** The agent cards and the Web chat card, from two reads (the web one costs ~1.6 s server side and is kept 30 s there). */
+var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]};
+/** The agent tables and the Web chat table, from two reads (the web one costs ~1.6 s server side and is kept 5 min there). */
 function loadAccounts(fresh){return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
   var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accChip(groups);
   var box=zid('accBody');if(!box)return;
   box.innerHTML='<div class="acc-head" style="justify-content:flex-end"><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
     +groups.filter(function(g){return g.accounts.length;}).map(accGroupCards).join('')+accWebCard(ACC_WEB);
-  if(ACC_FOCUS){var row=box.querySelector('.acc-wrow[data-web-key="'+ACC_FOCUS.replace(/"/g,'\\"')+'"]');ACC_FOCUS=null;
-    if(row){row.scrollIntoView({block:'center'});row.classList.add('acc-hl');setTimeout(function(){row.classList.remove('acc-hl');},2500);}}
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
 function accPost(path,body,okMsg,el){if(el)el.disabled=true;
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();})
@@ -38,19 +33,20 @@ function accMoveTo(agent,id,beforeId){var g=ACC_GROUPS.filter(function(x){return
 var accDrag=null;
 document.addEventListener('dragstart',function(e){var c=e.target.closest&&e.target.closest('[data-acc-card]');if(!c)return;
   accDrag={id:c.dataset.accCard,agent:c.dataset.agent};c.classList.add('drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',accDrag.id);}catch(_){}});
-document.addEventListener('dragend',function(){accDrag=null;document.querySelectorAll('.acc-card.drag,.acc-card.drop').forEach(function(c){c.classList.remove('drag','drop');});});
+document.addEventListener('dragend',function(){accDrag=null;document.querySelectorAll('[data-acc-card].drag,[data-acc-card].drop').forEach(function(c){c.classList.remove('drag','drop');});});
 document.addEventListener('dragover',function(e){var c=accDrag&&e.target.closest&&e.target.closest('[data-acc-card]');if(!c||c.dataset.agent!==accDrag.agent)return;
-  e.preventDefault();document.querySelectorAll('.acc-card.drop').forEach(function(x){if(x!==c)x.classList.remove('drop');});c.classList.add('drop');});
+  e.preventDefault();document.querySelectorAll('[data-acc-card].drop').forEach(function(x){if(x!==c)x.classList.remove('drop');});c.classList.add('drop');});
 document.addEventListener('drop',function(e){var c=accDrag&&e.target.closest&&e.target.closest('[data-acc-card]');if(!c||c.dataset.agent!==accDrag.agent)return;
   e.preventDefault();accMoveTo(accDrag.agent,accDrag.id,c.dataset.accCard);});
 document.addEventListener('click',function(e){var q=function(s){return e.target.closest&&e.target.closest(s);};
   if(q('.nav a[data-s="accounts"],#railAcc'))loadAccounts();
-  var fo=q('[data-acc-focus]');if(fo){ACC_FOCUS=fo.dataset.accFocus;loadAccounts(true);} // shell.js's data-goto switches the screen
   var u=q('[data-acc-use]');if(u)return accPost('/accounts/use',{agent:'claude-code',id:u.dataset.accUse},function(r){return t('acc.useDone').replace('{n}',r.label||'');},u);
   var rm=q('[data-acc-remove]');if(rm)return zConfirm({danger:true,title:t('acc.remove'),body:t('acc.removeAsk').replace('{n}',rm.dataset.label||''),okLabel:t('acc.remove'),
     onOk:function(){accPost('/accounts/remove',{agent:rm.dataset.agent,id:rm.dataset.accRemove},function(){return t('acc.removeDone').replace('{n}',rm.dataset.label||'');},rm);}});
   // Reconnect / borrow: say what happened (signed in · waiting in the window it opened · why it failed), then read fresh
-  var cn=q('[data-acc-connect]');if(cn){cn.disabled=true;cn.textContent=t('conn.linking');zPost('/connect?platform='+encodeURIComponent(cn.dataset.accConnect)+'&account='+encodeURIComponent(cn.dataset.slot||'main'))
+  // Sign in: an e-mail with chats but no slot of its own gets a NEW slot (the platform's slot holds another e-mail)
+  var cn=q('[data-acc-connect],[data-acc-signin]');if(cn){cn.disabled=true;cn.textContent=t('conn.linking');var pf=encodeURIComponent(cn.dataset.accConnect||cn.dataset.accSignin);
+    zPost(cn.dataset.accSignin?'/add-account?platform='+pf:'/connect?platform='+pf+'&account='+encodeURIComponent(cn.dataset.slot||'main'))
     .then(function(r){if(typeof openSignInView==='function')openSignInView(r);var w=r&&r.web&&r.web[0];
       if(!r||r.ok===false)zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');else zToast(w&&w.status==='done'?t('acc.connDone'):t('conn.waiting'));
       loadAccounts(true);}).catch(function(){cn.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}});

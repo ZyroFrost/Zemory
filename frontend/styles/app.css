@@ -941,26 +941,26 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .hs-foot .tin{flex:1}
 .hs-prob,.hs-ok{font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--border)}
 .hs-prob:last-child,.hs-ok:last-child{border-bottom:0}
-/* ── Accounts page (plan/42 §5.3): one card per agent, one row per account, one bar per usage window ── */
+/* ── Accounts page (plan/42 §5.3): one table per agent and one for web chat, one row per account, one bar per usage window ── */
 .acc-body{display:flex;flex-direction:column;gap:14px;min-width:0;container:acc/inline-size}
-.acc-grip{cursor:grab;color:var(--text-dim);font-size:13px;letter-spacing:-2px;flex:0 0 auto;user-select:none} .acc-card.drag{opacity:.5} .acc-card.drop{border-color:var(--primary);border-style:dashed}
-/* every column a fixed share, so the bars, figures and buttons of all rows line up whatever each row holds */
-.acc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
-.acc-card{border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--surface);container:card/inline-size} .acc-card.on{border-color:var(--primary);background:var(--surface-2)} .acc-card.off{opacity:.6}
-.acc-card-h{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0} .acc-card-h .acc-id{flex:1 1 auto;min-width:0} .acc-tools{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex:0 0 auto} .acc-off,.acc-auto{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
-.acc-id{min-width:0;font-size:12.5px}
-.acc-id b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:100%;vertical-align:middle;margin-right:6px}
-.acc-wrows{display:flex;flex-direction:column;min-width:0} .acc-wrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;min-width:0;padding:7px 0;border-top:1px solid var(--border)} .acc-wrow:first-child{border-top:0} .acc-wrow.acc-hl{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--primary)} .acc-wrow>b{flex:0 0 150px;min-width:0} .acc-wmail{flex:1 1 180px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acc-wins{display:flex;flex-direction:column;gap:5px;min-width:0}
-.acc-win{display:grid;grid-template-columns:88px minmax(80px,1fr) 44px 124px;gap:8px;align-items:center;font-size:11.5px}
-.acc-win .nm{white-space:nowrap}
-.acc-bar{height:7px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.acc-grip{cursor:grab;color:var(--text-dim);font-size:13px;letter-spacing:-2px;user-select:none} .acc-tr.drag{opacity:.5} .acc-tr.drop{box-shadow:inset 0 2px 0 var(--primary)}
+/* every row takes the columns its table sets (grid-template-columns: inherit), so bars, figures and switches of all rows line up under one header */
+.acc-tbl{display:flex;flex-direction:column;min-width:0} .acc-tr{display:grid;grid-template-columns:inherit;gap:10px;align-items:center;padding:6px 8px;border-top:1px solid var(--border);font-size:12px;min-width:0}
+.acc-th{border-top:0;padding-top:0;font-size:11px;color:var(--text-dim)} .acc-tr.on{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--primary)} .acc-tr.off{opacity:.6} .acc-tr>*{min-width:0}
+.acc-cell{display:grid;grid-template-columns:minmax(24px,1fr) 34px;gap:6px;align-items:center;font-size:11.5px} .acc-cell b{text-align:right} .acc-cell .nm,.acc-lbl{display:none} .acc-auto{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
+.acc-id{min-width:0;font-size:12.5px;display:flex;align-items:center;gap:6px} .acc-id .pill{flex:0 0 auto}
+.acc-id b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.acc-tr .num{text-align:right;color:var(--text-dim)} .acc-act{display:flex;justify-content:flex-end} .acc-sw{display:flex;align-items:center;justify-content:center;gap:5px} .acc-tr>.acc-nouse{font-size:11.5px}
+.acc-lim{display:inline-flex;align-items:center;gap:4px} .acc-lim input{height:var(--ctl-h);width:54px;box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--ctl-r,6px);color:var(--text);padding:0 6px;font-size:12px}
+/* narrow: no header row; a row wraps and each cell names itself (.nm, .acc-lbl) */
+@container acc (max-width:720px){.acc-th{display:none}.acc-tr{display:flex;flex-wrap:wrap;gap:6px 12px}.acc-id{flex:1 1 calc(100% - 40px)}.acc-cell{flex:1 1 100%;grid-template-columns:64px minmax(0,1fr) 34px}.acc-cell .nm,.acc-lbl{display:inline}.acc-sw,.acc-lim{gap:6px}.acc-act{margin-left:auto}}
+.acc-bar{height:7px;border-radius:4px;background:var(--border-strong);overflow:hidden}
 .acc-bar i{display:block;height:100%;border-radius:4px;background:var(--success)}
 .acc-bar i.warn{background:var(--warn)} .acc-bar i.bad{background:var(--danger)}
 
-.acc-set{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;min-width:0} .acc-set input{height:var(--ctl-h,30px);box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--ctl-r,6px);color:var(--text);padding:0 8px;font-size:12px} .acc-set input[type=number]{width:64px} .acc-set .btn{margin-left:auto}
-@container card (max-width:440px){.acc-win{grid-template-columns:minmax(52px,auto) minmax(0,1fr) 40px}.acc-win>.muted{grid-column:1/-1;margin-top:-3px}}
-@container acc (max-width:520px){.acc-cards{grid-template-columns:minmax(0,1fr)}}
+
+
+
 .acc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .acc-add{display:flex;flex-direction:column;gap:10px;font-size:12.5px}
 .acc-opt{display:flex;align-items:center;gap:8px;cursor:pointer}
