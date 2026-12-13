@@ -20,7 +20,7 @@ function accChip(groups){var chip=zid('railAcc');if(!chip)return;
 var ACC_GROUPS=[];
 function loadAccounts(){return zGet('/accounts-preview').then(function(r){var groups=(r&&r.groups)||[];ACC_GROUPS=groups;accChip(groups);
   var box=zid('accBody');if(!box)return;
-  box.innerHTML='<div class="acc-head"><span class="acc-note muted">'+stdEsc(t('acc.pageNote'))+'</span><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
+  box.innerHTML='<div class="acc-head" style="justify-content:flex-end"><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
     +groups.map(accGroupCards).join('');
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
 function accPost(path,body,okMsg,el){if(el)el.disabled=true;

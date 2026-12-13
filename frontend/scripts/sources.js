@@ -209,7 +209,7 @@
     // Bài học: chữ "sắp có" phải chết cùng lúc thứ nó hứa ra đời, không thì nó thành lời nói dối
     // tồn tại lâu hơn cả lý do sinh ra nó.
     var body='<div style="font-size:12.5px">'+rows
-      +'<div class="muted" style="font-size:11px;margin-top:8px">'+stdEsc(t('src.addLocalHint'))+'</div></div>';
+      +'</div>';
     zDialog({icon:'＋',title:t('src.addTitle'),bodyHtml:body,okLabel:t('scope.detClose')});
   }
   document.addEventListener('click',function(e){if(e.target&&e.target.id==='mAddSrc')openAddSource();});
@@ -304,7 +304,7 @@
       return '<div class="lgd-row"><span class="ptype '+tplClass(b.dir)+'">'+stdEsc(bundleTag(b))+'</span>'
         +'<div><div class="lgd-t">'+stdEsc(b.dir)+'</div>'
         +'<div class="muted" style="font-size:11.5px">'+stdEsc(bundleDesc(b))+'</div></div></div>';
-    }).join('')+'<div class="muted" style="font-size:11.5px;margin-top:10px">'+stdEsc(t('proj.legendNote'))+'</div>';
+    }).join('');
   }
   function projLegendOpen(){
     var d=zid('projLegendDlg');if(!d)return;
@@ -582,7 +582,7 @@
       +'<div id="asTimes" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:4px 10px;padding-left:24px;font-size:11.5px">'
       +hours.map(function(hh){return '<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" class="asT" value="'+hh+'"'+((s.times||[]).indexOf(hh)>=0?' checked':'')+'> '+hh+'</label>';}).join('')
       +'</div>'
-      +'<div class="muted" style="font-size:11px">'+stdEsc(t('as.note'))+'</div></div>';
+      +'</div>';
     asTimesDim();
   }
   // Chọn "sau mỗi khoảng" thì lưới giờ vô nghĩa ⇒ làm mờ, đừng để nó trông như đang có tác dụng.
@@ -625,7 +625,7 @@
     zDialog({icon:'📌',title:t('sc.title'),
       bodyHtml:'<div style="font-size:13px"><div>'+stdEsc(t('sc.intro'))+'</div>'
         +row('scMenu',t('sc.menu'),sm)+row('scDesk',t('sc.desk'),dk)
-        +'<div class="muted" style="font-size:11px;margin-top:10px">'+stdEsc(t('sc.note'))+'</div></div>',
+        +'</div>',
       okLabel:t('sc.create'),cancelLabel:t('sc.skip'),
       onOk:function(){
         var m=(zid('scMenu')||{}).checked?'1':'0',d=(zid('scDesk')||{}).checked?'1':'0';
@@ -848,7 +848,7 @@
     zDialog({icon:'⇢',title:t('mg.title'),okLabel:t('mg.ok'),focus:'#mgSel',
       bodyHtml:'<div style="font-size:13px;margin-bottom:8px">'+t('mg.from')+' <b>'+stdEsc(zProjName(from))+'</b></div>'
         +'<label style="font-size:12px;color:var(--text-dim)">'+t('mg.into')+'</label><select id="mgSel" class="zdi" style="margin-top:4px">'+opts+'</select>'
-        +'<div class="muted" style="font-size:11px;margin-top:8px">'+t('mg.note')+'</div>',
+        +'',
       onOk:function(){var sel=zid('mgSel');var to=sel&&sel.value;if(!to)return true;
         zDlgMsg(t('mg.merging'));zid('zDlgOk').disabled=true;
         zPost('/merge-project?from='+encodeURIComponent(from)+'&to='+encodeURIComponent(to)).then(function(){zDlgClose();return zGet('/memory-status?fresh=1').then(renderMem);}).catch(function(){zDlgMsg('✗ '+t('q.err'));zid('zDlgOk').disabled=false;});
