@@ -1,6 +1,6 @@
 // The Accounts page (plan/42 §5.3 · §5.4): one card per account (accounts-card.js) - usage bars against the account's own limit,
-// its reserve, Use (the whole machine), Run in terminal, its tied folder, on/off, its place in the priority list, its web slot;
-// per agent the auto switch. Reads /accounts-preview; writes through /accounts/use · run · set · agent and the web /connect.
+// the limit it may be used up to, Use (the whole machine), on/off, remove, its place in the priority list (dragged), its web slot;
+// per agent the auto switch. Reads /accounts-preview; writes through /accounts/use · set · agent · remove and the web /connect.
 // Also fills the rail chip: the active Claude Code account and its highest window.
 var ACC_WARN_GAP=10; // a bar turns amber this many points before the account's own limit, red at the limit
 function accLeft(iso){if(!iso)return '';var ms=new Date(iso).getTime()-Date.now();if(!(ms>0))return t('acc.resetNow');
@@ -27,21 +27,29 @@ function accPost(path,body,okMsg,el){if(el)el.disabled=true;
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();})
     .then(function(r){if(r&&r.ok){if(okMsg)zToast(okMsg(r));loadAccounts();}else{if(el)el.disabled=false;zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');}})
     .catch(function(){if(el)el.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}
-/** Moves one account up or down its agent's priority list. */
-function accMove(agent,id,step){var g=ACC_GROUPS.filter(function(x){return x.agent===agent;})[0];if(!g)return;
-  var ids=g.accounts.map(function(a){return a.uuid||a.id;}),i=ids.indexOf(id),j=i+step;if(i<0||j<0||j>=ids.length)return;
-  ids[i]=ids[j];ids[j]=id;accPost('/accounts/agent',{agent:agent,order:ids});}
+/** Puts the dragged account just before the one it was dropped on, in its agent's priority list. */
+function accMoveTo(agent,id,beforeId){var g=ACC_GROUPS.filter(function(x){return x.agent===agent;})[0];if(!g||id===beforeId)return;
+  var ids=g.accounts.map(function(a){return a.uuid||a.id;}).filter(function(x){return x!==id;}),j=ids.indexOf(beforeId);if(j<0)return;
+  ids.splice(j,0,id);accPost('/accounts/agent',{agent:agent,order:ids});}
+var accDrag=null;
+document.addEventListener('dragstart',function(e){var c=e.target.closest&&e.target.closest('[data-acc-card]');if(!c)return;
+  accDrag={id:c.dataset.accCard,agent:c.dataset.agent};c.classList.add('drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',accDrag.id);}catch(_){}});
+document.addEventListener('dragend',function(){accDrag=null;document.querySelectorAll('.acc-card.drag,.acc-card.drop').forEach(function(c){c.classList.remove('drag','drop');});});
+document.addEventListener('dragover',function(e){var c=accDrag&&e.target.closest&&e.target.closest('[data-acc-card]');if(!c||c.dataset.agent!==accDrag.agent)return;
+  e.preventDefault();document.querySelectorAll('.acc-card.drop').forEach(function(x){if(x!==c)x.classList.remove('drop');});c.classList.add('drop');});
+document.addEventListener('drop',function(e){var c=accDrag&&e.target.closest&&e.target.closest('[data-acc-card]');if(!c||c.dataset.agent!==accDrag.agent)return;
+  e.preventDefault();accMoveTo(accDrag.agent,accDrag.id,c.dataset.accCard);});
 document.addEventListener('click',function(e){var q=function(s){return e.target.closest&&e.target.closest(s);};
   if(q('.nav a[data-s="accounts"],#railAcc'))loadAccounts();
   var u=q('[data-acc-use]');if(u)return accPost('/accounts/use',{agent:'claude-code',id:u.dataset.accUse},function(r){return t('acc.useDone').replace('{n}',r.label||'');},u);
-  var run=q('[data-acc-run]');if(run)return accPost('/accounts/run',{id:run.dataset.accRun},function(r){return t('acc.runDone').replace('{n}',r.label||'').replace('{d}',r.cwd||'');},run);
-  var mv=q('[data-acc-mv]');if(mv)return accMove(mv.dataset.agent,mv.dataset.id,Number(mv.dataset.accMv));
+  var rm=q('[data-acc-remove]');if(rm)return zConfirm({danger:true,title:t('acc.remove'),body:t('acc.removeAsk').replace('{n}',rm.dataset.label||''),okLabel:t('acc.remove'),
+    onOk:function(){accPost('/accounts/remove',{agent:rm.dataset.agent,id:rm.dataset.accRemove},function(){return t('acc.removeDone').replace('{n}',rm.dataset.label||'');},rm);}});
   var cn=q('[data-acc-connect]');if(cn){cn.disabled=true;zPost('/connect?platform='+encodeURIComponent(cn.dataset.accConnect)+'&account='+encodeURIComponent(cn.dataset.slot||'main'))
     .then(function(r){if(typeof openSignInView==='function')openSignInView(r);setTimeout(loadAccounts,4000);}).catch(function(){cn.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}});
 document.addEventListener('change',function(e){var el=e.target;if(!el||!el.dataset)return;
   if(el.dataset.accOff)accPost('/accounts/set',{agent:el.dataset.agent,id:el.dataset.accOff,off:!el.checked});
-  else if(el.dataset.accReserve)accPost('/accounts/set',{agent:el.dataset.agent,id:el.dataset.accReserve,reservePct:Number(el.value)||0});
-  else if(el.dataset.accDir!==undefined&&el.matches('[data-acc-dir]'))accPost('/accounts/set',{agent:'claude-code',id:el.dataset.accDir,dirs:el.value.trim()?[el.value.trim()]:[]},function(){return t('acc.saved');});
+  // "used up to N %" is stored as its reserve (100 - N); 100 or empty = no reserve: used up, then switched
+  else if(el.dataset.accLimit){var v=Math.round(Number(el.value));accPost('/accounts/set',{agent:el.dataset.agent,id:el.dataset.accLimit,reservePct:v>0&&v<100?100-v:0});}
   else if(el.dataset.accAuto)accPost('/accounts/agent',{agent:el.dataset.accAuto,auto:el.checked},function(){return t(el.checked?'acc.autoOnDone':'acc.autoOffDone');});});
 // the chip and the page are filled at start and every minute, so a reading the daemon took (each account every five minutes)
 // shows within a minute; a round is skipped while the tab is hidden or a field is being typed in, so no edit is wiped
