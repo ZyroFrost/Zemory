@@ -174,7 +174,7 @@ const VM_DATA_FOLDERS = ["01_raw", "02_processing", "03_output"];
 /**
  * A task on the VM (tasks/<task>/vm_deploy.json) keeps no data on the work PC: data/<task>/01_raw and 03_output hold only
  * `_SharePoint*.url`, plus reference/ (kept on the PC AND copied to the VM as its backup); 02_processing is empty once a
- * trial is looked at (Skill_Task_VmAutomation; 07/12 Dept_OPS: a trial's inputs stayed in 02_processing/_input unseen).
+ * trial is looked at (Skill_Task_VmAutomation; 07/12 in a department repo: a trial's inputs stayed in 02_processing/_input unseen).
  */
 export function vmTaskDataFindings(root: string): string[] {
   const out: string[] = [];

@@ -1,4 +1,4 @@
-// Skill downloads-triage at the end of a turn (07/12, Dept_OPS, the person: "why are the files still outside, the law says
+// Skill downloads-triage at the end of a turn (07/12, a department repo, the person: "why are the files still outside, the law says
 // move them - did you break the law or did the law miss it"): asked to move files out of Downloads, the agent copied them
 // home and left the Downloads copies; the skill says a move is copy, hash equal, delete the source, and no hook read the
 // end of that turn.

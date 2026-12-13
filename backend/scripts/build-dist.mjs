@@ -1,8 +1,8 @@
 // The compile step of `npm run build`: tsc writes into a fresh folder outside the repo, then dist/ is brought up to it file by
 // file. dist/ is never empty, so the zemory command every session's hooks run (the global install points at this dist/) keeps
 // working while a build runs. Measured 07/12: `npm run clean && tsc` left dist/ without cli.js for minutes per build, and the
-// hooks of the other sessions on the machine failed with "Cannot find module ...zemory/dist/cli.js" (Dashboard 23 times,
-// Meeting 13, DW 8, _SasinONE 8 in one day) - the memory guard among them, failing open. A compile that fails now leaves
+// hooks of the other sessions on the machine failed with "Cannot find module ...zemory/dist/cli.js" (one app 23 times,
+// three other repos 13, 8 and 8 times in one day) - the memory guard among them, failing open. A compile that fails now leaves
 // dist/ as it was; before, clean had already emptied it.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync } from "node:fs";

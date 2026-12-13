@@ -1,4 +1,4 @@
-// Skill_Task_VmAutomation at the end of a turn (07/12, Dept_OPS: an agent ran two VM tasks by hand on the work PC; their
+// Skill_Task_VmAutomation at the end of a turn (07/12, a department repo: an agent ran two VM tasks by hand on the work PC; their
 // results stayed in 03_output and their inputs in 02_processing/_input, no hook said a word, and the session closed as clean:
 // tidy skipped the gitignored data/, validate was green, only conform saw it - and session-close did not run conform).
 import { findProjectRoot } from "../core/config.js";
