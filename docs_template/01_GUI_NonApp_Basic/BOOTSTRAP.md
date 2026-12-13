@@ -214,7 +214,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 176 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/gate.json` | 19 |
 | 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.md` | 32 |
 | 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.vi.md` | 25 |
-| 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/gate.json` | 19 |
+| 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/gate.json` | 23 |
 | 180 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 50 |
 | 181 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.vi.md` | 36 |
 | 182 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/gate.json` | 179 |

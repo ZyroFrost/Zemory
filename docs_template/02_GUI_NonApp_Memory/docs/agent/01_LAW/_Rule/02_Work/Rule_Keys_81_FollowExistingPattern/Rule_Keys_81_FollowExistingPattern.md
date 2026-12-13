@@ -4,7 +4,7 @@ name: follow-existing-pattern
 version: 5
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern @v5 #723f81c07b2c
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern @v5 #4b53ab15a930
 ---
 # Rule_Keys_81_FollowExistingPattern — Adding to something that exists: follow its pattern
 
