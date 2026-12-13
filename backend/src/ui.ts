@@ -791,6 +791,29 @@ async function liveConnections(): Promise<ReturnType<typeof listConnections>> {
   return rows;
 }
 
+/** Last look per web lane from the Accounts page (`recheckSignedLanes`). */
+const lastSignedLook = new Map<string, number>();
+/**
+ * The Accounts page's own look at its web rows (13/12: "almost every sign-in does not come back as signed in"): a lane the
+ * page shows as not signed in whose jar now holds a session (a file read, no browser) is probed at once, at most once a
+ * minute per lane, so a sign-in finished in a window that has since closed shows on the next load.
+ */
+async function recheckSignedLanes(): Promise<void> {
+  let rows: ReturnType<typeof listConnections>;
+  try { rows = listConnections(); } catch { return; }
+  await Promise.all(rows.map(async (r) => {
+    if (r.kind !== "web" || !r.platform || r.connected) return;
+    const acct = r.account ?? "main", lane = webLaneKey(r.platform, acct);
+    if (loginWatch.has(lane) || Date.now() - (lastSignedLook.get(lane) ?? 0) < 60_000) return;
+    if (jarHasSession(join(webProfileDir(r.platform, acct), "Default", "Network", "Cookies"), r.platform) !== true) return;
+    lastSignedLook.set(lane, Date.now());
+    try {
+      const probe = await scanWeb({ platform: r.platform, account: acct, probeOnly: true });
+      if (probe.status === "done") { setWebAuth(lane, true, probe.email ?? undefined); invalidateDashboard(); }
+    } catch { /* fail-open: the row keeps its state */ }
+  }));
+}
+
 /**
  * Latest sync timestamp (max sync_state.updated_at) — Home "Last Sync". null if nothing has
  * synced yet or the table predates schema v13 (fail-open).
@@ -2752,7 +2775,16 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     }
     if (p === "/phone/list") return json(res, { host: hostname(), phones: (await import("./memory/phone.js")).listPhones().map((x) => ({ name: x.name, createdAt: x.createdAt })) });
     // plan/42 prototype: the Accounts page from what sits on this machine only (no network call, no write to an agent's files)
-    if (p.startsWith("/accounts")) { const r = await (await import("./modules/accounts/routes.js")).accountsRoute(req, p); if (r !== null) return json(res, r); }
+    // the page waits at most 12 s for the look; a longer one goes on and the next load shows it
+    if (p === "/accounts-web") await Promise.race([recheckSignedLanes(), new Promise<void>((r) => setTimeout(r, 12_000).unref?.())]);
+    if (p.startsWith("/accounts")) {
+      const r = await (await import("./modules/accounts/routes.js")).accountsRoute(req, p);
+      // the web rows say whether the daemon is watching their sign-in window now (the page reads again while it is)
+      if (p === "/accounts-web" && r && Array.isArray((r as { rows?: unknown[] }).rows))
+        for (const row of (r as { rows: { platform?: string; slot?: string; watching?: boolean }[] }).rows)
+          if (row.platform) row.watching = loginWatch.has(webLaneKey(row.platform, row.slot ?? "main"));
+      if (r !== null) return json(res, r);
+    }
     if (req.method === "POST" && p === "/phone/pair") {
       const { pairPhone, pairingCode } = await import("./memory/phone.js");
       const { channelIdentity } = await import("./memory/channel/index.js");
@@ -3607,13 +3639,13 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         else {
           restoreProfile(webProfileDir(platform, account), backup);
           const after = await scanWebPlatforms([platform], account);
-          if (after[0]?.status === "need-login") startLoginWatch(platform, account);
+          if (after[0]?.status !== "done") startLoginWatch(platform, account);
           invalidateDashboard();
           return json(res, { ok: true, borrowed: null, borrowFailed: true, web: after, loginView: signInView(after), rows: await liveConnections() });
         }
       }
       // Cửa sổ đăng nhập đang mở ⇒ daemon canh tiếp; UI không phải giữ vòng hỏi nào.
-      if (web[0]?.status === "need-login") startLoginWatch(platform, account);
+      if (web[0]?.status !== "done") startLoginWatch(platform, account); // any answer but signed in: keep looking (13/12)
       invalidateDashboard();
       return json(res, { ok: true, borrowed: src ? { ...src } : null, web, loginView: signInView(web), rows: await liveConnections() });
     }

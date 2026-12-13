@@ -1175,7 +1175,10 @@ async function connectWhenReady(port: number, tabRe: RegExp, secs: number): Prom
   return null;
 }
 
-async function awaitOrigin(cdp: Cdp, siteUrl: string, log: (m: string) => void, tries = 20): Promise<boolean> {
+/** Last hidden sign-in check per profile (a probe whose window has closed, `scanWebInner`). */
+const hiddenProbeAt = new Map<string, number>();
+
+async function awaitOrigin(cdp: Cdp, siteUrl: string, log: (m: string) => void, tries = 20, also?: RegExp): Promise<boolean> {
   const want = new URL(siteUrl).origin;
   for (let i = 0; i < tries; i++) {
     let here: string | null = null;
@@ -1184,7 +1187,9 @@ async function awaitOrigin(cdp: Cdp, siteUrl: string, log: (m: string) => void, 
     } catch {
       /* context đang đổi — thử lại nhịp sau */
     }
-    if (here === want) return true;
+    // 13/12: Microsoft now sends m365.cloud.microsoft/chat on to copilot.cloud.microsoft/home (redirfrom=mcmToCcm); a
+    // signed-in M365 never reached the old origin and every look said "not signed in". The platform's own tab pattern counts.
+    if (here === want || (here && also?.test(here))) return true;
     await sleep(1000);
   }
   log(`  trang chưa về ${want} sau ${tries}s — KHÔNG kết luận là chưa đăng nhập`);
@@ -1793,7 +1798,16 @@ async function scanWebInner(
   if (!(await portUp(port))) {
     // Vòng chờ đăng nhập hỏi lại liên tục — cửa sổ chưa sống thì trả lời "chưa" chứ
     // KHÔNG mở thêm cửa sổ, không thì mỗi nhịp hỏi lại bật một cửa sổ mới.
-    if (opts.probeOnly) return { status: "need-login", platform: p.key, source: p.source, url: p.url };
+    if (opts.probeOnly) {
+      // 13/12: the person signed in to M365 and the window closed before the next 5 s look; every look after it answered
+      // "not yet" from the closed port alone and the page kept "lost". A jar that holds a session is checked for real, in a
+      // hidden browser the caller closes when done (opts.hidden).
+      if (jarHasSession(join(profileDir, "Default", "Network", "Cookies"), p.key) !== true) return { status: "need-login", platform: p.key, source: p.source, url: p.url };
+      // the watch asks every 5 s: one hidden check per profile a minute, never a browser per tick
+      if (Date.now() - (hiddenProbeAt.get(profileDir) ?? 0) < 60_000) return { status: "need-login", platform: p.key, source: p.source, url: p.url };
+      hiddenProbeAt.set(profileDir, Date.now());
+      opts.hidden = true;
+    }
     const exe = profileBrowser(profileDir, opts.browser, hasSession, log);
     if (!exe) return { status: "no-browser", platform: p.key, source: p.source, url: p.url };
     restoreShelvedSession(profileDir, exe, p.key, log);
@@ -1859,7 +1873,7 @@ async function scanWebInner(
       //
       // Chờ theo TRẠNG THÁI (đã tới origin chưa) thay vì theo THỜI GIAN — cùng doctrine với
       // `02_RULES §Hành xử`: đo cái mình cần biết, đừng đoán bằng một con số thời gian.
-      if (!(await awaitOrigin(cdp, p.url, log))) return false;
+      if (!(await awaitOrigin(cdp, p.url, log, 20, p.tabRe))) return false;
       try {
         const a = await cdp.evaluate<{ token: boolean; email: string | null; err?: string }>(p.authExpr);
         if (a?.token) {

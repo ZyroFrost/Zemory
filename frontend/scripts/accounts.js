@@ -17,7 +17,7 @@ function accChip(groups){var chip=zid('railAcc');if(!chip)return;
 var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]};
 /** The agent tables and the Web chat table, from two reads (the web one costs ~1.6 s server side and is kept 5 min there). */
 function loadAccounts(fresh){return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
-  var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accChip(groups);
+  var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accChip(groups);accWatchPoll();
   var box=zid('accBody');if(!box)return;
   box.innerHTML='<div class="acc-head" style="justify-content:flex-end"><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
     +groups.filter(function(g){return g.accounts.length;}).map(accGroupCards).join('')+accWebCard(ACC_WEB);
@@ -62,3 +62,11 @@ document.addEventListener('change',function(e){var el=e.target;if(!el||!el.datas
 // shows within a minute; a round is skipped while the tab is hidden or a field is being typed in, so no edit is wiped
 document.addEventListener('DOMContentLoaded',function(){loadAccounts();}); // after chrome.js (loaded later) defines t()
 setInterval(function(){var a=document.activeElement;if(document.hidden||(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))return;loadAccounts();},60000);
+
+/** A sign-in comes back on the page by itself (13/12: "almost every sign-in does not come back as signed in"): while the daemon
+ *  watches a sign-in window the page reads again every 6 s, and coming back to the app window reads at once. */
+var ACC_POLL=null;
+function accShown(){var b=zid('accBody');return !!(b&&b.offsetParent);}
+function accWatchPoll(){if(ACC_POLL)return;var w=(ACC_WEB.rows||[]).some(function(r){return r.watching;});
+  if(w&&accShown())ACC_POLL=setTimeout(function(){ACC_POLL=null;loadAccounts(true);},6000);}
+window.addEventListener('focus',function(){if(accShown())loadAccounts(true);});
