@@ -28,7 +28,7 @@ import type { HarnessStaleRow } from "./docs/harness-updates.js";
 import { kitSync } from "./docs/kit-sync.js";
 import { memoryInfo, memorySummary, refreshSessionTitles, scan } from "./memory/ingest.js";
 import { WEB_PLATFORMS, accountsOf, scanWeb, scanWebPlatforms, showLinkedPage } from "./memory/scanweb.js";
-import { borrowCookies, dropBackup, findBorrowSource, restoreProfile } from "./memory/borrowcookies.js";
+import { borrowCookies, dropBackup, findBorrowSource, jarHasSession, restoreProfile } from "./memory/borrowcookies.js";
 import { listConnections, probeDue, webProfileDir } from "./memory/connections.js";
 import { currentMemoryDb, currentMemoryDir, openMemory } from "./memory/db.js";
 import { applyRetitle, displayTitles, planRetitle } from "./memory/retitle.js";
@@ -3588,7 +3588,10 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
           : rawAccount && rawAccount.includes("@")
             ? (slotOfIdentity(getWebAuth(), platform, rawAccount) ?? freeAccountSlot(platform))
             : rawAccount;
-      const src = (account && account !== "main") || loginWatch.has(webLaneKey(platform, account ?? "main")) ? null : findBorrowSource(platform); // a sign-in window already open holds the profile: no borrow over it (13/12)
+      // no borrow over a profile that already holds a session (13/12: the person's fresh login was swapped out by a borrow and
+      // shelved) nor over an open sign-in window: the slot is opened and checked as it is
+      const hasOwn = jarHasSession(join(webProfileDir(platform, account), "Default", "Network", "Cookies"), platform) === true;
+      const src = (account && account !== "main") || hasOwn || loginWatch.has(webLaneKey(platform, account ?? "main")) ? null : findBorrowSource(platform);
       let backup: string | undefined;
       if (src) {
         const b = borrowCookies({ platform, from: src.from, profile: src.profile, replace: true });

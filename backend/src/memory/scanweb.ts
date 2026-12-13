@@ -1011,6 +1011,14 @@ export function restoreShelvedSession(profileDir: string, exe: string, platformK
   return false;
 }
 
+/** Any platform's session cookie in a slot profile's jar - or a jar that cannot be read (a window holds it): both mean keep. */
+function hasLiveJar(profileDir: string): boolean {
+  const jar = join(profileDir, "Default", "Network", "Cookies");
+  if (!existsSync(jar)) return false;
+  const platformKey = basename(profileDir).replace(/-\d+$/u, "");
+  return jarHasSession(jar, platformKey) !== false;
+}
+
 /** @param keepSession profile này có phiên đăng nhập đáng giữ không (xem chú thích trong thân). */
 function profileBrowser(profileDir: string, override?: string, keepSession = false, log: (m: string) => void = () => {}): string | null {
   const exe = override && existsSync(override) ? override : findBrowser(override);
@@ -1037,7 +1045,11 @@ function profileBrowser(profileDir: string, override?: string, keepSession = fal
     // lần — ĐÚNG BẰNG cái giá của nhánh cũ, nhưng không phá một profile đang chạy được.
     try {
       const hasContent = readdirSync(profileDir).some((f) => f !== BRAND_FILE);
-      if (hasContent && !keepSession) built = EDGE_PATHS.find((x) => existsSync(x)) ?? null;
+      // 13/12, the third bite: a profile Borrow builds carries no marker either; the person signed in there at 00:21 and the
+      // background pull at 00:22 (keepSession false) took it for Edge and shelved the live session (`chatgpt.msedge-bak-…`).
+      // The caller's flag is not a measure: the jar is. A session in it, or a jar that cannot be read, keeps the profile.
+      const live = keepSession || hasLiveJar(profileDir);
+      if (hasContent && !keepSession && !live) built = EDGE_PATHS.find((x) => existsSync(x)) ?? null;
     } catch {
       /* thư mục chưa tồn tại — profile mới tinh */
     }

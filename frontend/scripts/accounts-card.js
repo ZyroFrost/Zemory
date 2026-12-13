@@ -33,9 +33,14 @@ function accWebCard(web){var rows=(web&&web.rows)||[];
 /** The usage windows a group shows: every window one of its accounts reports, minus a side window (`7d · Fable`) none has used. */
 function accWinNames(g){var seen=[],used={};g.accounts.forEach(function(a){(a.windows||[]).forEach(function(w){if(seen.indexOf(w.name)<0)seen.push(w.name);if(w.pct>0)used[w.name]=1;});});
   return seen.filter(function(n){return used[n]||n.indexOf('·')<0;});}
-/** One usage cell: bar + figure, coloured against the account's own limit; when it resets is the tooltip. */
-function accCell(w,limit){if(!w)return '<span class="acc-cell muted">—</span>';var p=Math.max(0,Math.min(100,w.pct));
-  return '<span class="acc-cell" title="'+stdEsc(w.name+' · '+accLeft(w.resetsAt))+'"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p,limit)+'" style="width:'+p+'%"></i></span><b>'+p+'%</b></span>';}
+/** The day a window resets, short (`T6 19/12` · `Fri 19/12`); '' when unknown or already past. */
+function accResetDay(iso){var d=iso?new Date(iso):null;if(!d||isNaN(d)||d.getTime()<=Date.now())return '';
+  return d.toLocaleDateString(LANG==='en'?'en-GB':'vi-VN',{weekday:'short',day:'2-digit',month:'2-digit'});}
+/** One usage cell: bar + figure, coloured against the account's own limit; under it the countdown to the reset and its day
+ *  (13/12: the table had moved them into the tooltip, and the person reads them at a glance, as cswap showed them). */
+function accCell(w,limit){if(!w)return '<span class="acc-cell muted">—</span>';var p=Math.max(0,Math.min(100,w.pct)),day=accResetDay(w.resetsAt);
+  return '<span class="acc-cell" title="'+stdEsc(w.name+' · '+accLeft(w.resetsAt))+'"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p,limit)+'" style="width:'+p+'%"></i></span><b>'+p+'%</b>'
+    +(w.resetsAt?'<span class="acc-rs muted">'+stdEsc(accLeft(w.resetsAt)+(day?' · '+day:''))+'</span>':'')+'</span>';}
 function accCols(n){return '18px minmax(150px,1.6fr) repeat('+n+',minmax(90px,1fr)) 82px 52px 64px 24px';}
 /** One agent login, one row: grip · e-mail (+ in use) · a cell per window · use up to % · may be switched to · Use · remove. */
 function accRow(a,g,names){
