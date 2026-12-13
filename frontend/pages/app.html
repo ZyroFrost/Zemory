@@ -219,7 +219,7 @@
             <span id="scanProjMsg" class="muted" style="font-size:11px"></span>
             </div>
             <div id="projDiscovered" style="flex:0 0 auto"></div>
-            <div class="muted" style="font-size:11.5px;margin-top:8px;flex:0 0 auto"><span data-i18n="proj.deepHint">Repo nằm ngoài các nguồn đã biết?</span> <a data-goto="gmem:sync" style="cursor:pointer" data-i18n="proj.deepLink">Quét sâu ở Global Memory →</a></div>
+            <div class="muted" style="font-size:11.5px;margin-top:8px;flex:0 0 auto"><a data-goto="gmem:sync" style="cursor:pointer" data-i18n="proj.deepLink">Quét sâu ở Global Memory →</a></div>
           </div>
         </div>
         <div id="projDetail" class="grow" style="display:none;flex-direction:column;gap:12px">
@@ -270,7 +270,7 @@
               <button class="btn sm" id="gRebuild">↻ <span data-i18n="graph.relayout">Tự xếp lại</span></button>
               <span class="zpop-wrap"><button type="button" class="btn sm" data-zpop="gHelpPop" aria-expanded="false" data-i18n-title="graph.help" title="Cách thao tác">?</button>
                 <div class="zpop gpop" id="gHelpPop" role="dialog" data-i18n-aria="graph.help" aria-label="Cách thao tác" hidden>
-                  <div data-i18n="graph.hint2">Kéo node · Shift+kéo nền = bôi chọn nhiều · Ctrl+bấm = thêm/bớt · kéo 1 node đã chọn = kéo cả nhóm · lăn = zoom · kéo nền = di chuyển · Ctrl+Z hoàn tác · bấm đúp node = mở cấp dưới · bấm đúp nền = 1:1</div>
+                  
                 </div></span>
               <span style="flex:1"></span>
               <button class="btn sm" id="gTreeToggle" data-i18n-title="graph.collapseTree" title="Thu gọn cây folder">◀</button>
@@ -384,7 +384,7 @@
                 <div class="zpop-r"><span class="zbadge scope-dim">•</span><span data-i18n="src.legendUnknown">chưa kiểm lần nào</span></div>
                 <div class="zpop-r"><span class="zbadge">—</span><span data-i18n="src.legendParent">hàng nguồn / hàng máy gộp từ các hàng con: một con ⚠ ⇒ cha ⚠</span></div>
               </div></span></div><div class="card-b">
-            <div class="muted" style="font-size:11.5px;margin-bottom:6px" data-i18n="mem.sourcesD">Bỏ tick lane để loại khỏi sync + recall (bộ lọc, không xoá). <a data-goto="accounts" style="cursor:pointer" data-i18n="mem.toAccounts">Đăng nhập, khe web và tài khoản: trang Tài khoản →</a></div>
+            <div class="muted" style="font-size:11.5px;margin-bottom:6px"><a data-goto="accounts" style="cursor:pointer" data-i18n="mem.toAccounts">Đăng nhập, khe web và tài khoản: trang Tài khoản →</a></div>
             <div id="mScope"><div class="muted">…</div></div>
             <!-- ＋ Thêm nguồn (user chốt 2026-08-28): NGAY DƯỚI panel, không phải Settings —
                  nguồn sống ở đây thì thêm nguồn cũng ở đây (luật IA plan/15: một việc một chỗ).
@@ -399,16 +399,16 @@
           <!-- Col 2: This Machine + tự động -->
           <div class="card"><div class="card-h"><div class="t" data-i18n="mem.thisMachine">Máy này</div><span style="display:flex;gap:8px;align-items:center"></span></div><div class="card-b">
             <div style="display:flex;gap:8px"><button class="btn sm" style="flex:1" data-act="scan" data-i18n="act.scanKnown">Quét nguồn đã biết</button><button class="btn primary sm" style="flex:1" data-act="deepscan" data-i18n="act.deepScan">Quét sâu</button></div>
-            <div class="muted" style="font-size:11px;margin-top:6px" data-i18n="mem.scanHint"><b>Quét nguồn đã biết</b>: quét lại các store agent đã biết (nhanh). · <b>Quét sâu</b>: dò toàn ổ tìm agent/máy mới.</div>
+            
             <div id="scanMsg" class="scanmsg"></div>
             <div class="section-t" style="display:flex;align-items:center;gap:8px"><span data-i18n="mem.disksH">Ổ đĩa trên máy</span><button class="btn xs" data-act="rescan-disks" data-i18n="mem.disksRescan" style="margin-left:auto">Quét lại</button></div>
             <div id="mDisks"><div class="muted" style="font-size:11.5px">…</div></div>
             <div class="section-t" data-i18n="mem.storesH">Nơi lưu nguồn đã quét</div>
             <div id="mStores"><div class="muted" style="font-size:11.5px">…</div></div>
             <div class="section-t" data-i18n="mem.autoH">Tự động — daemon tự làm gì khi BẬT</div>
-            <div class="set-row"><div class="sl"><b data-i18n="mem.realtime">Lưu tức thì mỗi tin</b><small data-i18n="mem.realtimeD">BẬT: mỗi lượt trả lời xong là phiên được nạp ngay vào bộ nhớ (&lt;1s), không chờ nhịp nền. Kèm cảnh báo khi context gần đầy và tự chốt sổ trước khi bị nén.</small></div><div class="toggle" data-auto="realtime"></div></div>
-            <div class="set-row"><div class="sl"><b data-i18n="mem.ctxWarn">Ngưỡng nhắc context</b><small data-i18n="mem.ctxWarnD">Chạm % này của cửa sổ context là nhắc chốt việc + tự lưu phiên (một lần mỗi chu kỳ). 95% của 200k chừa ~10k token; của 1M chừa ~50k — chỉnh theo mức an toàn bạn muốn.</small></div><div style="display:flex;align-items:center;gap:4px"><input type="number" id="ctxWarnPct" min="50" max="99" step="1" data-i18n-aria="mem.ctxWarn" aria-label="Ngưỡng nhắc context" style="width:58px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;color:var(--text);font-size:12px;outline:none;text-align:right"><span style="font-size:12px;color:var(--text-dim)">%</span></div></div>
-            <div class="set-row" style="border:0"><div class="sl"><b data-i18n="mem.scheduler">Lưới bù nền</b><small data-i18n="mem.schedulerD">BẬT: mỗi 30 phút daemon quét vét nguồn không có hook, chạy embed cho phần tồn và dựng lại digest; nhường quyền ghi cho CLI.</small></div><div class="toggle" data-auto="scheduler"></div></div>
+            <div class="set-row"><div class="sl"><b data-i18n="mem.realtime" data-i18n-title="mem.realtimeD">Lưu tức thì mỗi tin</b></div><div class="toggle" data-auto="realtime"></div></div>
+            <div class="set-row"><div class="sl"><b data-i18n="mem.ctxWarn" data-i18n-title="mem.ctxWarnD">Ngưỡng nhắc context</b></div><div style="display:flex;align-items:center;gap:4px"><input type="number" id="ctxWarnPct" min="50" max="99" step="1" data-i18n-aria="mem.ctxWarn" aria-label="Ngưỡng nhắc context" style="width:58px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;color:var(--text);font-size:12px;outline:none;text-align:right"><span style="font-size:12px;color:var(--text-dim)">%</span></div></div>
+            <div class="set-row" style="border:0"><div class="sl"><b data-i18n="mem.scheduler" data-i18n-title="mem.schedulerD">Lưới bù nền</b></div><div class="toggle" data-auto="scheduler"></div></div>
           </div></div>
         </div>
         </div>
@@ -455,13 +455,11 @@
                 </div>
                 <div id="drvSpace" data-needs-drive></div>
 
-                <div class="section-t" data-i18n="drv.grpLink">Thư mục dùng chung</div>
-                <div class="muted" style="font-size:11px;margin-bottom:4px" data-i18n="drv.chooseFolder">Mỗi máy ghi bundle mã hoá vào cùng một folder trên Drive; máy khác đọc về rồi gộp.</div>
-                <div class="muted" style="font-size:11px;margin-bottom:6px;line-height:1.6" data-i18n="drv.needApp">Cần cài Google Drive cho máy tính trước, rồi trỏ vào một folder nằm trong ổ Drive đã gắn.</div>
-                <div style="display:flex;gap:6px;align-items:center"><input id="driveInput" class="tin" data-i18n-ph="drv.ph" placeholder="vd G:\My Drive\zemory" style="flex:1"><button class="btn sm" data-act="browse-drive" data-i18n-title="addp.browse" title="Chọn folder…">📁</button><button class="btn sm" data-act="drivelink">Link</button></div>
-                <div class="section-t" data-i18n="mem.autosync" data-needs-drive>Tự sync memory</div>
+                <div class="section-t" data-i18n="drv.grpLink" data-i18n-title="drv.chooseFolder">Thư mục dùng chung</div>
+                <div style="display:flex;gap:6px;align-items:center"><input id="driveInput" class="tin" data-i18n-ph="drv.ph" data-i18n-title="drv.needApp" placeholder="vd G:\My Drive\zemory" style="flex:1"><button class="btn sm" data-act="browse-drive" data-i18n-title="addp.browse" title="Chọn folder…">📁</button><button class="btn sm" data-act="drivelink">Link</button></div>
+                <div class="section-t" data-i18n="mem.autosync" data-i18n-title="mem.autosyncD" data-needs-drive>Tự sync memory</div>
                 <div class="set-row" style="border:0;padding:0 0 6px" data-needs-drive>
-                  <div class="sl"><small data-i18n="mem.autosyncD">Có tin mới thì tự đóng gói và đẩy đi; gói mới của máy khác thì tự gộp về. Đi qua mọi kênh đang bật.</small></div>
+                  
                   <div class="toggle" data-auto="autosync"></div>
                 </div>
                 <div id="asInline" data-needs-drive></div>
@@ -482,14 +480,14 @@
             <div class="card">
               <div class="card-h"><div class="t" data-i18n="p2p.meH">Máy này</div><span class="tgl-l" data-i18n="p2p.enable" style="margin-left:auto">Dùng kênh máy-tới-máy</span><div class="toggle" id="p2pToggle" data-act="p2p-toggle" data-i18n-aria="p2p.enable" aria-label="Bật kênh máy-tới-máy"><i></i></div></div>
               <div class="card-b">
-                <div class="muted" style="font-size:11px;margin:0 0 6px;line-height:1.5" data-i18n="p2p.enableD">Nhận khối trực tiếp từ máy đã kết nối, không qua Drive. Có thể bật đồng thời với Drive; đây là chiều nhận.</div>
+                
                 <div class="drv-facts">
                   <div><span data-i18n="p2p.port">Cổng nghe</span><b id="p2pPort">—</b></div>
                 </div>
                 <div class="drv-facts" id="p2pAddrs" style="margin-top:0"></div>
                 <div class="drv-facts" id="p2pCodeRow" style="margin-top:0"></div>
                 <div class="drv-facts" id="p2pKeyRow" data-live style="margin-top:0"></div>
-                <div class="muted" style="font-size:11px;margin:6px 0 0;line-height:1.5" data-i18n="p2p.reachD">Cùng mạng: hai máy tự nhận ra nhau. Khác mạng: dán mã của máy kia, app tự tìm đường — kể cả khi cả hai kín NAT.</div>
+                
               </div>
             </div>
             <div class="seam" data-seam="p2p1"></div>
@@ -590,22 +588,22 @@
     <div class="dlg-h"><span class="ci" style="color:var(--primary)">⚙</span><b data-i18n="set.title">Cài đặt</b><span class="muted" style="font-size:11px" id="dlgVer">v1.0.0</span><button class="x" id="settingsClose" data-i18n-aria="act.close" aria-label="Đóng">✕</button></div>
     <div class="dlg-b">
       <div class="set-row"><div class="sl"><b data-i18n="set.theme">Giao diện</b><small>Dark · Light (gold-on-white)</small></div><div class="filters"><div class="fchip on" id="setDark">Dark</div><div class="fchip" id="setLight">Light</div></div></div>
-      <div class="set-row"><div class="sl"><b data-i18n="set.lang">Ngôn ngữ</b><small data-i18n="set.langD">ngôn ngữ giao diện</small></div><div class="filters"><div class="fchip" id="langVi" data-lang="vi">VI</div><div class="fchip" id="langEn" data-lang="en">EN</div></div></div>
+      <div class="set-row"><div class="sl"><b data-i18n="set.lang" data-i18n-title="set.langD">Ngôn ngữ</b></div><div class="filters"><div class="fchip" id="langVi" data-lang="vi">VI</div><div class="fchip" id="langEn" data-lang="en">EN</div></div></div>
             <!-- set-row CUỐI phải border:0 — ngay dưới là khối About có border-top, để border
            của row này thì ra HAI vạch sát nhau (user báo 2026-07-25 "dư line ngang"). -->
-      <div class="set-row"><div class="sl"><b data-i18n="mem.autostart">Mở cùng PC</b><small data-i18n="mem.autostartD">BẬT: đăng nhập máy là daemon đã chạy nền sẵn ở port 4444 (không phải mở tay).</small></div><div class="toggle" data-auto="autostart"></div></div>
-      <div class="set-row"><div class="sl"><b data-i18n="set.shortcut">Lối tắt (Start Menu + Desktop)</b><small data-i18n="set.shortcutD">tạo/gỡ lối tắt mở app — cả mục Start Menu lẫn icon ngoài desktop</small></div><div class="toggle" data-auto="shortcut"></div></div>
+      <div class="set-row"><div class="sl"><b data-i18n="mem.autostart" data-i18n-title="mem.autostartD">Mở cùng PC</b></div><div class="toggle" data-auto="autostart"></div></div>
+      <div class="set-row"><div class="sl"><b data-i18n="set.shortcut" data-i18n-title="set.shortcutD">Lối tắt (Start Menu + Desktop)</b></div><div class="toggle" data-auto="shortcut"></div></div>
       <!-- Ở ⚙ chứ KHÔNG ở khối "Tự động" của Global Memory: khối đó tự khai "daemon tự làm gì khi
            BẬT", mà việc này chạy trong CỬA SỔ (nhịp của trang, tắt cửa sổ là ngừng) — xếp cạnh các
            việc nền của daemon là nói sai thứ nó làm, và user đi tìm ở ⚙ không thấy (2026-09-09). -->
-      <div class="set-row" style="border:0"><div class="sl"><b data-i18n="mem.checksAuto">Tự kiểm lại tính năng</b><small data-i18n="mem.checksAutoD">BẬT: màn Tính năng tự chạy lại các phép kiểm theo chu kỳ, khỏi bấm “Kiểm lại tất cả”. Chỉ chạy khi cửa sổ đang mở.</small></div><select id="ckEvery" class="rsel" data-i18n-aria="mem.checksAutoEvery" aria-label="Chu kỳ tự kiểm" style="margin-right:8px;flex:0 0 auto"><option value="15">15′</option><option value="30">30′</option><option value="60">60′</option><option value="180">3h</option></select><div class="toggle" data-auto="checks"></div></div>
+      <div class="set-row" style="border:0"><div class="sl"><b data-i18n="mem.checksAuto" data-i18n-title="mem.checksAutoD">Tự kiểm lại tính năng</b></div><select id="ckEvery" class="rsel" data-i18n-aria="mem.checksAutoEvery" aria-label="Chu kỳ tự kiểm" style="margin-right:8px;flex:0 0 auto"><option value="15">15′</option><option value="30">30′</option><option value="60">60′</option><option value="180">3h</option></select><div class="toggle" data-auto="checks"></div></div>
       <div id="setMsg" class="muted" style="font-size:11.5px;min-height:1em;margin-top:8px"></div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
         <b style="font-size:12.5px" data-i18n="set.about">Giới thiệu</b>
         <div class="row" style="padding:7px 0"><span class="muted" data-i18n="set.version">Phiên bản</span><span class="mono" id="aboutVer">—</span></div>
         <div class="row" style="padding:7px 0"><span class="muted" data-i18n="set.machine">Máy này</span><span class="mono" id="aboutHost">—</span></div>
         <div class="row" style="padding:7px 0;border:0"><span class="muted" data-i18n="set.engine">Engine</span><span data-i18n="set.engineV">Local-first · 0 model API · Apache-2.0</span></div>
-        <div class="muted" style="font-size:11px;margin-top:6px" data-i18n="set.updateHint">Cập nhật bản cài local: git pull → npm run build.</div>
+        
       </div>
     </div>
   </div>
@@ -622,7 +620,7 @@
   <div class="dlg sm" role="dialog" data-i18n-aria="p2p.addMachine" aria-label="Thêm máy">
     <div class="dlg-h"><span class="ci" style="color:var(--primary)">⇄</span><b data-i18n="p2p.addMachine">+ Thêm máy…</b><button class="x" id="addPeerClose" data-i18n-aria="act.close" aria-label="Đóng">✕</button></div>
     <div class="dlg-b">
-      <div class="muted" style="font-size:11.5px;margin:0 0 8px;line-height:1.6" data-i18n="p2p.byAddrD">Dán mã của máy kia, lấy ở mục "Máy này" trên máy đó. Sau lần kết nối đầu, hai máy tự ghi nhớ nhau.</div>
+      
       <div style="display:flex;flex-direction:column;gap:6px">
         <input id="p2pAddrIn" class="tin" data-i18n-ph="p2p.byAddrPh" placeholder="dán mã máy kia">
         <input id="p2pAddKey" class="tin" type="password" autocomplete="off" spellcheck="false" data-i18n-ph="p2p.keyH" placeholder="Khoá chia sẻ" data-i18n-aria="p2p.keyH" aria-label="Khoá chia sẻ">
@@ -653,7 +651,7 @@
   <div class="dlg sm" role="dialog" data-i18n-aria="addp.title" aria-label="Thêm dự án">
     <div class="dlg-h"><span class="ci" style="color:var(--primary)">＋</span><b data-i18n="addp.title">Thêm dự án</b><button class="x" id="addProjClose" data-i18n-aria="act.close" aria-label="Đóng">✕</button></div>
     <div class="dlg-b">
-      <p class="muted" style="font-size:12px;margin:0 0 10px" data-i18n="addp.desc">Dán đường dẫn folder của dự án, hoặc bấm Chọn folder… để mở hộp thoại hệ điều hành.</p>
+      
       <div style="display:flex;gap:6px">
         <input type="text" id="addProjPath" class="tin" data-i18n-ph="addp.ph" placeholder="vd D:\Zyro\App\MyProject" style="flex:1">
         <button class="btn sm" id="addProjBrowse" style="flex:0 0 auto">📁 <span data-i18n="addp.browse">Chọn folder…</span></button>

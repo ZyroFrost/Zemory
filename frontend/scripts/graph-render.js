@@ -367,7 +367,7 @@
     var inner=0;
     if(gState)gState.edges.forEach(function(e){if(gSelIds.indexOf(e.from)>=0&&gSelIds.indexOf(e.to)>=0)inner++;});
     ins.innerHTML='<b style="font-size:14px">'+nds.length+' '+t('graph.selN')+'</b>'
-      +'<div class="muted" style="font-size:11px;margin-bottom:8px">'+t('graph.selHint')+'</div>'
+      +''
       +'<div class="row"><span class="nm">'+t('graph.selEdges')+'</span><b>'+inner+'</b></div>'
       +'<div class="row"><span class="nm">Fan-in</span><b>'+nds.reduce(function(a,x){return a+(x.fanIn||0);},0)+'</b></div>'
       +'<div class="row"><span class="nm">Fan-out</span><b>'+nds.reduce(function(a,x){return a+(x.fanOut||0);},0)+'</b></div>'

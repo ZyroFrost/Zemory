@@ -1483,7 +1483,7 @@ window.zFileView = (function () {
       zset('capTxt',t('drv.spaceFreeN').replace('{v}',gb(v.free)));
       // Phụ đề mang Ý NGHĨA của vòng (tiêu đề cũ nằm trên donut làm panel phải lệch 17px so với
       // panel trái — user muốn hai vòng ngang nhau). Số 'đã dùng/tổng' đã có ở khối dưới, không lặp.
-      zset('capSub',t('drv.spaceH')+' · '+(v.root||''));
+      zset('capSub',t('drv.spaceH')+' · '+(v.root||''));var cs=zid('capSub');if(cs)cs.title=t('drv.spaceNote');
       var seg=function(w,cls,lbl,val){return '<div class="cap-seg '+cls+'" style="width:'+w+'%" title="'+stdEsc(lbl+': '+val)+'"></div>';};
       box.innerHTML='<div class="cap-bar">'+seg(pc(store),'is-store',t('drv.spaceStore'),gb(store))
         +seg(pc(other),'is-other',t('drv.spaceOther'),gb(other))
@@ -1494,7 +1494,7 @@ window.zFileView = (function () {
         +'<span><i class="is-free"></i>'+stdEsc(t('drv.spaceFree'))+' <b>'+gb(v.free)+'</b></span>'
         +'</div>'
         +'<div class="muted" style="font-size:11px;margin-top:5px">'+stdEsc(v.root||'')+' · '+stdEsc(t('drv.spaceUsed'))+' '+gb(used)+' / '+gb(v.total)+'</div>'
-        +'<div class="muted" style="font-size:11px;margin-top:2px">'+stdEsc(t('drv.spaceNote'))+'</div>';
+        +'';
     }).catch(function(){ box.innerHTML='<div class="muted" style="font-size:11.5px">'+stdEsc(t('ph.err'))+'</div>'; });
   }
 

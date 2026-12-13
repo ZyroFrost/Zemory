@@ -12,7 +12,7 @@ function accAddDialog(){
       +'<input id="accAddTok" type="password" autocomplete="off" placeholder="'+stdEsc(t('acc.addTokPh'))+'" aria-label="'+stdEsc(t('acc.addTokPh'))+'"></div>'
       +opt('web','acc.addWeb')
       +'<div class="acc-add-web"><select id="accAddPlat"><option value="claude">claude.ai</option><option value="chatgpt">ChatGPT</option></select></div>'
-      +'<div class="muted acc-add-note">'+stdEsc(t('acc.addNote'))+'</div></div>',
+      +'</div>',
     onOk:function(){
       var k=(document.querySelector('input[name="accAddKind"]:checked')||{}).value,okb=zid('zDlgOk');
       var done=function(r){if(okb)okb.disabled=false;
