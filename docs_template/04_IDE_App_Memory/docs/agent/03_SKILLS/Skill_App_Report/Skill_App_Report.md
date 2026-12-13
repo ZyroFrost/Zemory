@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 67
+version: 68
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v67 #ed344acf4fc3
+from: _Store/03_SKILLS/Skill_App_Report @v68 #f0e24585ced4
 ---
 
 # app-report — the report pages of an app
@@ -163,7 +163,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v67 #ed344acf4fc3
 - **A header is never a field name** (v15): CamelCase (`StoreName2`, `ShortName`) or a copy number (`Vị Trí1`) reads the
   page's name of the field. [rp-header-words]
 - **A sentence is never a table cell** (v15): a text measure with no field (a conclusion, a commentary) is wrapped text in its
-  panel. [rp-sentences] A text measure that writes a number (a count, a % under a switch) is that number in the person's format.
+  panel. [rp-sentences] A cell of several short lines, one name a line (a product made of two or three base products), marks
+  its list `data-rp-lines` and each line is judged on its own (v68). A text measure that writes a number (a count, a % under a switch) is that number in the person's format.
 - **A figure sorts by its value** (v16): a figure written with a unit (`2,8 tỷ`, `15 tr`, `3k`) is no number to a sort that reads
   the text; the cell carries its value (`data-sort-value`, plain digits, no separator). A total row stands outside the body
   that is sorted (`tfoot`): it stays last whatever the order. [rp-sort-value] A click on a header sorts the column and moves no
@@ -310,6 +311,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v67 #ed344acf4fc3
 | `data-rp-id` | a cell or column of codes (an employee's 03163) | not a number [rp-num-format] |
 | `data-rp-unit` = `bn` · `m` · `k` | a money cell of a column held in one unit (v33): under the person's `auto` it stands in that unit, never stepping down (-770000 in `m` = -0,8 tr); a unit the person chose wins | [rp-num-format] [num-format-works] |
 | `data-rp-name` | a cell holding the name of one thing from the data (a material "Thớt nhựa (…), 25cm, cái") | one fact: its commas are no list [one-fact] (v20) |
+| `data-rp-lines` | a cell listing short lines, one child element a line | each line at most 80 characters, not the whole cell [rp-sentences] (v68) |
 | `data-rp-log` | a cell showing one stored record word for word (a log line "upn · tid …" as its source wrote it) | one fact: never parted, its " · " is no list [one-fact] (v46, Audit 30/11) |
 
 Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-main` · `kpi-percentage` · `kpi-secondary`).

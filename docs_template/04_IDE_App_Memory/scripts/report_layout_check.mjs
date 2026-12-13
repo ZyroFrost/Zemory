@@ -1038,9 +1038,12 @@ export const RULES = [
       if (/^[a-z]*[A-Z][a-z]+[A-Z][a-z]+\\d*$/.test(h) || /\\p{Ll}{2,}\\d$/u.test(h)) return 'a header that is a field name: ' + h;
     }
     return true;`),
-  rule('rp-sentences', 'a sentence is never a table cell: a text measure with no field is written as wrapped text in its panel (v15)', `
+  rule('rp-sentences', 'a sentence is never a table cell: a text measure with no field is written as wrapped text in its panel (v15); a cell of short lines ([data-rp-lines], one name a line) is judged line by line (v68)', `
     for (const td of document.querySelectorAll('[data-rp-page] [data-rp-visual=table] td')) {
-      if (td.getClientRects().length && (td.textContent || '').trim().length > 80) return 'a sentence in a table cell: ' + td.textContent.trim().slice(0, 40);
+      if (!td.getClientRects().length) continue;
+      const lines = td.querySelector('[data-rp-lines]') ? [...td.querySelectorAll('[data-rp-lines] > *')].map(l => (l.textContent || '').trim()) : [(td.textContent || '').trim()];
+      const long = lines.find(l => l.length > 80);
+      if (long) return 'a sentence in a table cell: ' + long.slice(0, 40);
     }
     return true;`),
   // G. v16 (user 11/11): a combo's columns stood 250 px above the foot of a panel stretched by a table beside it; a sort click
