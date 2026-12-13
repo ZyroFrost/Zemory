@@ -44,7 +44,7 @@ export function runInTerminal(id: string, dir?: string, home = homedir()): { ok:
   const cwd = [dir, accountSetting("claude-code", id).dirs?.[0], home].find((d): d is string => !!d && existsSync(d)) ?? home;
   const title = `Claude - ${p.label}`.replace(/["&|<>^]/g, "");
   const child = spawn("cmd.exe", ["/c", "start", `"${title}"`, "cmd", "/k", "claude"], {
-    cwd, env: { ...process.env, CLAUDE_CONFIG_DIR: p.dir }, detached: true, stdio: "ignore", windowsVerbatimArguments: true,
+    cwd, env: { ...process.env, CLAUDE_CONFIG_DIR: p.dir }, detached: true, stdio: "ignore", windowsVerbatimArguments: true, windowsHide: true, // hides the go-between cmd; start still shows its window (measured 13/12)
   });
   child.unref();
   return { ok: true, label: p.label, cwd };
