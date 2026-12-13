@@ -129,6 +129,15 @@ function isConsentFlag(rel: string, name: string): boolean {
   return name.startsWith(".allow-") && (segs.includes("hooks") || segs.includes(".harness-state"));
 }
 
+/** One machine's own harness state: run beats, the sync lock, the one-time reminders a session has seen (13/12: a PC on an
+ *  old build sent its beats, its sync.lock and its .seen.json, and they queued as edits). `repo-gates/<machine>.json` does
+ *  travel: the other machine's cockpit shows it. */
+function isMachineState(rel: string, name: string): boolean {
+  const segs = rel.split("/");
+  if (!segs.includes(".harness-state") && !segs.includes("hooks")) return false;
+  return segs.includes("heartbeat") || name.endsWith(".lock") || name.startsWith(".seen");
+}
+
 /**
  * Lý do một đường dẫn bị loại, hoặc `null` nếu nó được chở.
  *
@@ -139,6 +148,7 @@ export function excludeReason(rel: string, name: string, size: number): string |
   if (rel.split("/").some((seg) => SKIP_DIRS.has(seg))) return "thư mục kỹ thuật";
   if (isDatabaseFile(name)) return "file database — không bao giờ đi dạng file (HP điều 11)";
   if (isConsentFlag(rel, name)) return "cờ đồng ý của guard — thẩm quyền thuộc về MÁY (HP điều 14)";
+  if (isMachineState(rel, name)) return "trạng thái riêng của máy";
   if (isScratchFile(name)) return "file nháp";
   if (size > MAX_MIRROR_FILE_BYTES) return `vượt trần ${Math.round(MAX_MIRROR_FILE_BYTES / 1024 / 1024)} MB`;
   return null;

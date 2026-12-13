@@ -38,7 +38,7 @@ import { channelIdentity } from "./index.js";
 import { writeFileAtomic } from "../../util/fs-atomic.js";
 import { merge3 } from "../../docs/standard.js";
 import {
-  hashBytes,
+  excludeReason, hashBytes,
   MAX_TEXT_MERGE_BYTES,
   MIRROR_AREAS,
   mirrorRootFor,
@@ -440,7 +440,7 @@ export function receiveFile(
   const root = mirrorRootFor(area, opts);
   if (!root) return { verdict: "none", applied: false, queued: false, error: `không xác định được chỗ đặt mục ${area} trên máy này` };
   const abs = resolveMirrorPath(root, rel);
-  if (!abs) return { verdict: "none", applied: false, queued: false, error: "đường dẫn bị từ chối" };
+  if (!abs) return { verdict: "none", applied: false, queued: false, error: "đường dẫn bị từ chối" }; const why = excludeReason(rel, rel.split("/").pop() ?? rel, body.length); if (why) return { verdict: "none", applied: false, queued: false, error: `refused: ${why}` }; // the scan's rules hold on the way in too: a peer on an old build still sends them (13/12)
 
   const theirHash = hashBytes(body);
   const mine = safeRead(abs);
