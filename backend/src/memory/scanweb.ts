@@ -2004,7 +2004,7 @@ async function scanWebInner(
     // Listed chats belong to the account signed in (stamped); an unowned chat the list misses is asked for by id (web-owner.ts).
     if (isEmail(email)) {
       const n = restampAccount(dbPath, ids.map((x) => `${p.sessionPrefix}${x.id}`), email);
-      const k = await (await import("./web-owner.js")).claimUnowned(dbPath, p, email, (x) => cdp.evaluate(x)).catch(() => 0);
+      const k = await (await import("./web-owner.js")).claimUnowned(dbPath, p, email, (x) => cdp.evaluate(x), Date.now(), log).catch(() => 0);
       if (n || k) log(`  stamped ${n + k} stored session(s) with ${email}${k ? ` (${k} asked for by id)` : ""}`);
     }
 
@@ -2076,7 +2076,7 @@ async function scanWebInner(
           await sleep(200);
         }
       }
-      log(`  + ${added} conversation(s) across ${Object.keys(projects).length} project(s) → ${ids.length} total`);
+      log(`  + ${added} conversation(s) across ${Object.keys(projects).length} project(s) → ${ids.length} total`); if (added && isEmail(email)) restampAccount(dbPath, ids.map((x) => `${p.sessionPrefix}${x.id}`), email); // project chats are this account's too (14/12)
     }
 
     // B2: ingest in batches so a mid-run crash never loses what was pulled. Each
