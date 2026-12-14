@@ -131,7 +131,9 @@ export async function withLiveUsage(groups: PreviewGroup[], home = homedir()): P
     if (inUse) a.active = a.uuid === inUse;
     const u = a.uuid ? cachedUsage(a.uuid) : null;
     if (u?.windows.length) Object.assign(a, { windows: u.windows, source: "api", readAt: u.readAt });
-    else if (a.uuid && usageProblem(a.uuid)) Object.assign(a, { usageProblem: usageProblem(a.uuid) }); // why the row has no figure
+    // why the row has no live figure; a login that is dead (refresh refused, none) drops its old cached figure (14/12: cswap's 0 %
+    // of 27/11 stood beside a refused refresh), a passing failure (network, 5xx) keeps it until the read 30 s later
+    else if (a.uuid && usageProblem(a.uuid)) Object.assign(a, { usageProblem: usageProblem(a.uuid) }, /^(refresh-|no-refresh)/.test(usageProblem(a.uuid) ?? "") ? { windows: [], source: "none" } : {});
   }
   // Codex is read live the same way (14/12, the person: shown and read like Claude); its transcript stays the fallback
   const codex = groups.find((g) => g.agent === "codex")?.accounts[0];

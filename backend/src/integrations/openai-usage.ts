@@ -17,7 +17,14 @@ type Loose = any;
 /** The windows of a Codex usage response, in the same shape as Claude's. */
 export function codexWindows(data: Loose, now = Date.now()): UsageWindow[] {
   const out: UsageWindow[] = [];
-  const add = (name: string, w: Loose): void => {
+  // a window is named by its length, not its place (14/12: a free plan has one 30-day window, read as "5h")
+  const nameOf = (w: Loose, fallback: string): string => {
+    const s = Number(w?.limit_window_seconds);
+    if (!Number.isFinite(s) || s <= 0) return fallback;
+    return s % 86400 === 0 ? `${s / 86400}d` : s % 3600 === 0 ? `${s / 3600}h` : `${Math.round(s / 60)}m`;
+  };
+  const add = (fallback: string, w: Loose): void => {
+    const name = nameOf(w, fallback);
     if (typeof w?.used_percent !== "number" || !Number.isFinite(w.used_percent)) return;
     const at = typeof w.reset_at === "number" ? w.reset_at * 1000 : typeof w.reset_after_seconds === "number" ? now + w.reset_after_seconds * 1000 : NaN;
     out.push({ name, pct: Math.round(w.used_percent), resetsAt: Number.isFinite(at) ? new Date(at).toISOString() : null });
