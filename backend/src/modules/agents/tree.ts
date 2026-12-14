@@ -8,6 +8,7 @@ import { readMarker } from "../../core/config.js";
 import { repoRole } from "../../docs/region-links.js";
 import { isSelfRoot, listKnownProjects, selfRepoRoot } from "../../projects.js";
 import { writeJsonAtomic } from "../../util/fs-atomic.js";
+import { vietnameseParts } from "./names.js";
 import { isWriteLevel, listTemplates, type WriteLevel } from "./templates.js";
 
 /** One agent of a repo, as its marker declares it (`agents: [...]`). */
@@ -74,6 +75,8 @@ export function addAgent(root: string, input: Record<string, unknown>): RepoAgen
   if (!marker) throw new Error("this folder has no harness marker (docs/.harness.json)");
   const name = String(input.name ?? "").trim();
   if (!AGENT_NAME.test(name)) throw new Error("name: 2-40 characters, lower-case letters, digits and -");
+  const vi = vietnameseParts(name);
+  if (vi.length) throw new Error(`name: English only, not Vietnamese (${vi.join(", ")})`);
   const tpl = listTemplates().find((t) => t.name === input.template);
   if (!tpl) throw new Error(`no template "${String(input.template ?? "")}" on HS`);
   const job = String(input.job ?? "").trim();
