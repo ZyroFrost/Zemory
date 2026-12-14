@@ -5,7 +5,7 @@
  */
 import type { IncomingMessage } from "node:http";
 import { accountsPreview, withLiveUsage, type PreviewAccount, type PreviewGroup } from "./preview.js";
-import { addToken, captureCurrent, listAccounts, removeAccount } from "./store.js";
+import { addToken, captureCurrent, listAccounts, removeAccount, signOutCodex } from "./store.js";
 import { runInTerminal } from "./profile.js";
 import { limitOf, ordered, readSettings, setAccount, setAgent } from "./settings.js";
 import { useClaudeAccount } from "./switch.js";
@@ -86,7 +86,8 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
     try {
       const b = await bodyOf(req), agent = String(b.agent ?? ""), id = String(b.id ?? "");
       const { signedInLogin } = await import("./logins.js"), { homedir } = await import("node:os");
-      const r = removeAccount(agent, id, agent === "claude-code" ? signedInLogin(homedir())?.uuid ?? null : null);
+      const r = agent === "codex" ? signOutCodex(homedir(), (await import("./codex-usage.js")).codexRunning) // its row is its login file
+        : removeAccount(agent, id, agent === "claude-code" ? signedInLogin(homedir())?.uuid ?? null : null);
       setAccount(agent, id, { off: false, dirs: [], reservePct: 0 }); // its settings go with it (an empty setting is removed)
       return r;
     } catch (e) { return fail(e); }

@@ -6,7 +6,7 @@
  * Tests point both elsewhere with ZEMORY_ACCOUNTS_STATE and ZEMORY_ACCOUNTS_VAULT.
  */
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { currentMemoryDir } from "../../memory/db.js";
@@ -108,6 +108,19 @@ export function captureCurrent(agent: string, home = homedir()): AccountEntry {
  * `<vault>/_removed/<stamp>/` - set aside, not deleted, so a wrong click is undone by moving them back - and its register entry
  * goes. The login the agent uses now is refused: removing it would leave the machine signed in with nothing listed.
  */
+/** ✕ on the Codex row (14/12, the person: "I do not use it"): Codex is signed out on this machine - its login file is moved aside
+ *  into the vault (`_removed/<time>/openai/auth.json`, never deleted), not while a Codex process runs. */
+export function signOutCodex(home: string, running: () => boolean): { ok: true; moved: number } {
+  const f = join(home, ".codex", "auth.json");
+  if (!existsSync(f)) return { ok: true, moved: 0 };
+  if (running()) throw new Error("Codex is running - close it, then remove its login");
+  const aside = join(vaultDir(), "_removed", new Date().toISOString().replace(/[:.]/g, "-"), "openai");
+  mkdirSync(aside, { recursive: true });
+  copyFileSync(f, join(aside, "auth.json"));
+  rmSync(f);
+  return { ok: true, moved: 1 };
+}
+
 export function removeAccount(agent: string, id: string, signedIn: string | null): { ok: true; moved: number } {
   if (!id) throw new Error("no account named");
   if (signedIn && signedIn === id) throw new Error("this is the account in use - switch to another one first");

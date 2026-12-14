@@ -42,7 +42,7 @@ document.addEventListener('drop',function(e){var c=accDrag&&e.target.closest&&e.
 document.addEventListener('click',function(e){var q=function(s){return e.target.closest&&e.target.closest(s);};
   if(q('.nav a[data-s="accounts"],#railAcc'))loadAccounts();
   var u=q('[data-acc-use]');if(u)return accPost('/accounts/use',{agent:'claude-code',id:u.dataset.accUse},function(r){return t('acc.useDone').replace('{n}',r.label||'');},u);
-  var rm=q('[data-acc-remove]');if(rm)return zConfirm({danger:true,title:t('acc.remove'),body:t('acc.removeAsk').replace('{n}',rm.dataset.label||''),okLabel:t('acc.remove'),
+  var rm=q('[data-acc-remove]');if(rm)return zConfirm({danger:true,title:t('acc.remove'),body:t(rm.dataset.agent==='codex'?'acc.removeAskCodex':'acc.removeAsk').replace('{n}',rm.dataset.label||''),okLabel:t('acc.remove'),
     onOk:function(){accPost('/accounts/remove',{agent:rm.dataset.agent,id:rm.dataset.accRemove},function(){return t('acc.removeDone').replace('{n}',rm.dataset.label||'');},rm);}});
   // ✕ on a web chat account: sign out, keep its chats (the person 14/12)
   var wr=q('[data-acc-web-remove]');if(wr)return zConfirm({danger:true,title:t('acc.webRemove'),body:t('acc.webRemoveAsk').replace('{n}',wr.dataset.label||''),okLabel:t('acc.webRemove'),

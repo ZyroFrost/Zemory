@@ -17,6 +17,8 @@ export interface PreviewAccount {
   label: string;
   org?: string;
   active: boolean;
+  /** Codex only: whether it ran in the last day (the badge says "in use"; else "signed in"). */
+  recent?: boolean;
   windows: PreviewWindow[];
   /** the service's own account id, when it is known (Claude: the uuid claude-swap keeps) */
   uuid?: string;
@@ -94,7 +96,11 @@ function codexAccounts(home: string): PreviewAccount[] {
   const rl = codexLimits(home);
   const win = (name: string, w: Loose): PreviewWindow[] => (w && typeof w.used_percent === "number" ? [{ name, pct: w.used_percent, resetsAt: isoOfSeconds(w.resets_at) }] : []);
   const windows = rl ? [...win("5h", rl.limits.primary), ...win("7d", rl.limits.secondary)] : [];
-  return [{ id: "codex", label: email, active: true, windows, source: windows.length ? "transcript" : "none", readAt: rl?.at ?? null }];
+  // "in use" only when Codex ran in the last day; else it is just signed in (14/12, the person: "two in use? I do not use this one")
+  const newest = newestTranscripts(join(home, ".codex", "sessions"), 1)[0];
+  let recent = false;
+  try { recent = !!newest && Date.now() - statSync(newest).mtimeMs < 24 * 3600_000; } catch { /* unreadable: not recent */ }
+  return [{ id: "codex", label: email, active: true, recent, windows, source: windows.length ? "transcript" : "none", readAt: rl?.at ?? null }];
 }
 
 /** zemory's web slots of one platform, from the same rows as the Sources tree. */

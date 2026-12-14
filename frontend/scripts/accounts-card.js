@@ -54,15 +54,15 @@ function accRow(a,g,names){
   (a.windows||[]).forEach(function(w){byName[w.name]=w;});
   var cells=a.windows.length?names.map(function(n){return accCell(byName[n],a.limitPct);}).join('')
     :'<span class="acc-cell acc-nouse muted" style="grid-column:span '+Math.max(names.length,1)+'">'+stdEsc(t('acc.noUsage')+accWhy(a.usageProblem))+'</span>';
-  return '<div class="acc-tr'+(a.active?' on':'')+(a.off?' off':'')+'" draggable="true" data-acc-card="'+stdEsc(id)+'"'+ag+'>'
+  return '<div class="acc-tr'+(a.active&&a.recent!==false?' on':'')+(a.off?' off':'')+'" draggable="true" data-acc-card="'+stdEsc(id)+'"'+ag+'>'
     +'<span class="acc-grip" title="'+stdEsc(t('acc.drag'))+'" aria-label="'+stdEsc(t('acc.drag'))+'">⋮⋮<b>'+stdEsc(String(a.rank||''))+'</b></span>'
-    +'<span class="acc-id"><b title="'+stdEsc(a.label||'')+'">'+stdEsc(a.label||id)+'</b>'+(a.active?'<span class="pill ok">'+stdEsc(t('acc.active'))+'</span>':'')+'</span>'
+    +'<span class="acc-id"><b title="'+stdEsc(a.label||'')+'">'+stdEsc(a.label||id)+'</b>'+(a.active?(a.recent===false?'<span class="pill">'+stdEsc(t('acc.signedIn'))+'</span>':'<span class="pill ok">'+stdEsc(t('acc.active'))+'</span>'):'')+'</span>'
     +cells
     +'<span class="acc-lim">'+accLbl('acc.useUpTo')+'<input type="number" min="5" max="100" step="5" value="'+(a.limitPct||100)+'" data-acc-limit="'+stdEsc(id)+'"'+ag+' aria-label="'+stdEsc(t('acc.useUpTo'))+'">%</span>'
     +'<span class="acc-sw">'+accLbl('acc.colSwitch')+'<input type="checkbox" '+(a.off?'':'checked ')+'data-acc-off="'+stdEsc(id)+'"'+ag+' aria-label="'+stdEsc(t('acc.colSwitch'))+'" title="'+stdEsc(t('acc.switchTip'))+'"></span>'
     +'<span class="acc-act">'+(a.active||!claude?'':'<button class="btn sm primary" data-acc-use="'+stdEsc(id)+'" title="'+stdEsc(t('acc.useTip'))+'">'+stdEsc(t('acc.act_use'))+'</button>')+'</span>'
     // every row has its ✕; the one in use cannot go (switch first) and says so (14/12: no ✕ read as "cannot be removed")
-    +'<span><button class="acc-x"'+(a.active?' disabled title="'+stdEsc(t('acc.removeActive'))+'"':' data-acc-remove="'+stdEsc(id)+'"'+ag+' data-label="'+stdEsc(a.label||'')+'" title="'+stdEsc(t('acc.remove'))+'"')+' aria-label="'+stdEsc(t('acc.remove'))+'">✕</button></span></div>';
+    +'<span><button class="acc-x"'+(a.active&&g.agent!=='codex'?' disabled title="'+stdEsc(t('acc.removeActive'))+'"':' data-acc-remove="'+stdEsc(id)+'"'+ag+' data-label="'+stdEsc(a.label||'')+'" title="'+stdEsc(t('acc.remove'))+'"')+' aria-label="'+stdEsc(t('acc.remove'))+'">✕</button></span></div>';
 }
 function accGroupCards(g){
   var names=accWinNames(g),cols=accCols(Math.max(names.length,1));
