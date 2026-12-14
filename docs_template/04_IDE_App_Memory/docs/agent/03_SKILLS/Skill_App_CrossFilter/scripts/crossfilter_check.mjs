@@ -245,7 +245,11 @@ export const EVERY_CLICK = `(async () => {
   // (v12, Dashboard 24/11) the text and the marks' shape: at 390 a column chart shows no figure, so a filter moves only its bars
   //   (height 5.3% -> 13.5%) and the text alone read "filters nothing"
   const shape = v => [...v.querySelectorAll('[data-rp-mark]')].map(m => m.style.cssText + '|' + ['d', 'height', 'width', 'x', 'y', 'r', 'points'].map(a => m.getAttribute(a) || '').join(',')).join(';');
-  const sig = except => visuals().filter(v => !except || !v.contains(except)).map(v => v.innerText + '\\u0001' + shape(v)).join('#');
+  // (v19, Dashboard 14/12: biz01 instore, store 45 changed the cards and charts, but only the ranking held points) the change is
+  //   read on every visual and figure card of the page that does not hold the point, as INTERACTION reads kpis()
+  const seen = () => [...document.querySelectorAll('[data-rp-visual], .card, .kpi-card, [data-kpi]')];
+  const sig = except => seen().filter(v => !except || !v.contains(except)).map(v => v.innerText + '\\u0001' + shape(v)).join('#');
+  const still = () => !document.querySelector('[data-fx-counting]');   // a figure counting up is a passing value
   if ((() => { const d = [...document.querySelectorAll('[data-rp-visual]')].filter(v => v.getClientRects().length && v.dataset.rpVisual !== 'cards' && !v.parentElement.closest('[data-rp-visual]')); return d.length === 1 && d[0].dataset.rpVisual === 'table'; })()) return true;   // (v10) a page of one matrix: nothing else to filter
   document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); await wait(300);
   const out = [];
@@ -253,11 +257,12 @@ export const EVERY_CLICK = `(async () => {
     // (v11, Dashboard 20/11) a point of the Measure filter (data-cf-dim="measure") dims series and filters no row by design (§2)
     const p = [...v.querySelectorAll('[data-cf-value]')].find(e => e.getClientRects().length && e.dataset.cfDim !== 'measure');
     if (!p) continue;
+    for (let t = 0; t < 3000 && !still(); t += 100) await wait(100);
     const dim = p.dataset.cfDim, value = p.dataset.cfValue, whole = sig(null), others = sig(p);
     const point = () => document.querySelector('[data-cf-dim="' + CSS.escape(dim) + '"][data-cf-value="' + CSS.escape(value) + '"]');
     // (v11) a large page redraws in more than 400 ms (Dashboard ops01 daily, a dev build: 1.6 s to filter, 4.3 s back): each
     //   click waits until the page shows the change, 3 s at most - a page that never changes still fails, only later
-    const until = async f => { for (let t = 0; t < 3000; t += 100) { if (f()) return true; await wait(100); } return f(); };
+    const until = async f => { for (let t = 0; t < 3000; t += 100) { if (still() && f()) return true; await wait(100); } return f(); };
     p.dispatchEvent(new MouseEvent('click', {bubbles: true}));   // (v9) an svg mark has no click()
     const changed = await until(() => sig(point()) !== others);
     point()?.dispatchEvent(new MouseEvent('click', {bubbles: true}));
