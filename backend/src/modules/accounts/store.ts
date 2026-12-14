@@ -10,13 +10,15 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { currentMemoryDir } from "../../memory/db.js";
+import { placeVault } from "./vault-place.js";
 
 export type AuthKind = "oauth" | "api-key" | "web-token";
 export interface AccountEntry { agent: string; service: string; id: string; label: string; org?: string; auth: AuthKind; addedAt: string }
 
 export const stateDir = (): string => process.env.ZEMORY_ACCOUNTS_STATE || join(currentMemoryDir(), "state", "accounts");
-/** zemory's data dir is `<_ConfigVault>/zemory/data`: the vault of its logins sits beside it. */
-export const vaultDir = (): string => process.env.ZEMORY_ACCOUNTS_VAULT || join(dirname(currentMemoryDir()), "credentials", "accounts");
+/** zemory's data dir is `<_ConfigVault>/zemory/data`: the vault of its logins sits beside it - unless that is inside a repo,
+ *  then `~/.zemory/credentials/accounts` (vault-place.ts: a login never sits in a git worktree). */
+export const vaultDir = (): string => process.env.ZEMORY_ACCOUNTS_VAULT || placeVault(join(dirname(currentMemoryDir()), "credentials", "accounts"), homedir(), (m) => console.error(m));
 
 // outside files of unknown shape: every field is checked where it is read
 type Loose = any;

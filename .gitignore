@@ -30,6 +30,8 @@ coverage/
 # vào git, ai clone về cũng nhận bản cụt (vỏ skill, không có ruột). Runtime của repo
 # vẫn chỉ nằm ở gốc nên neo lại không mất gì.
 /data/
+# the login vault (plan/42) beside a data dir that sits in the repo (the PC, 14/12) - never in git; zemory also moves it out
+/credentials/
 # GỐC KHO (plan/25): kho + kênh + files/ — dữ liệu thật, cùng hạng với /data/ về mặt git.
 # Neo ở gốc vì cùng một lý do như trên. Nó ĐI sang máy khác qua kênh máy-tới-máy, KHÔNG
 # qua git — "được phép rời máy" và "được phép vào commit" là hai chuyện khác nhau.
