@@ -41,6 +41,9 @@ export function profileLogin(id: string): ClaudeLogin | null {
 const cswapRoot = (home: string): string => join(home, ".claude-swap-backup");
 const cswapAccounts = (home: string): [string, Loose][] => Object.entries(readJson(join(cswapRoot(home), "sequence.json"))?.accounts ?? {});
 
+/** The account ids cswap's leftover list names (for `zemory account import --from cswap`). */
+export const cswapIds = (home: string): string[] => cswapAccounts(home).map(([, a]) => String(a?.uuid ?? "")).filter(Boolean);
+
 export function cswapLogin(id: string, home: string): ClaudeLogin | null {
   const hit = cswapAccounts(home).find(([, a]) => a?.uuid === id);
   if (!hit) return null;

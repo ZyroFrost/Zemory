@@ -1,0 +1,31 @@
+/**
+ * Web chats the store holds with no owner (14/12: 10 ChatGPT chats of Oct–Dec, 164 messages, showed as an account "e-mail not
+ * known" on the Accounts page). Stamping by the platform's list misses a chat the list no longer returns (archived, deleted from
+ * the list, pulled on another machine), so each one is asked for by id with the login in the tab: the account that can open it
+ * owns it and it is stamped; one it cannot open stays unowned and is not asked again for a day. Never guessed from who is in.
+ * No new layer: it writes `sessions.account`, which the sync already carries.
+ */
+import { openMemory } from "./db.js";
+import { restampAccount } from "./ingest.js";
+import { Q } from "./store/queries.js";
+
+const MAX_PER_RUN = 40;
+const ASK_AGAIN_MS = 24 * 3600_000;
+const notMine = new Map<string, number>(); // `<email>|<session>` → when it was asked and could not be opened
+
+export interface OwnerProbe { source: string; sessionPrefix: string; convExpr: (id: string) => string }
+
+/** The unowned sessions of `p.source` the signed-in `email` can open, stamped with it; returns how many. Fails open. */
+export async function claimUnowned(dbPath: string, p: OwnerProbe, email: string, evaluate: (expr: string) => Promise<unknown>, now = Date.now()): Promise<number> {
+  let ids: string[] = [];
+  try {
+    const db = openMemory(dbPath);
+    try { ids = (db.prepare(Q.unownedWebSessions).all(p.source) as { id: string }[]).map((r) => r.id); } finally { db.close(); }
+  } catch { return 0; }
+  const mine: string[] = [];
+  for (const sid of ids.filter((s) => now - (notMine.get(`${email}|${s}`) ?? 0) > ASK_AGAIN_MS).slice(0, MAX_PER_RUN)) {
+    if (!sid.startsWith(p.sessionPrefix)) continue;
+    try { await evaluate(p.convExpr(sid.slice(p.sessionPrefix.length))); mine.push(sid); } catch { notMine.set(`${email}|${sid}`, now); }
+  }
+  return mine.length ? restampAccount(dbPath, mine, email) : 0;
+}

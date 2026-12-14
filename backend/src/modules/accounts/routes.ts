@@ -1,6 +1,6 @@
 /**
  * plan/42 — the HTTP routes of the Accounts page, one entry from `ui.ts`: GET /accounts-preview · POST /accounts/add · /use ·
- * /run (a terminal as one account) · /set (off, tied folders, reserve) · /agent (priority order, auto switch).
+ * /run (a terminal as one account) · /set (off, tied folders, reserve, alias) · /agent (priority order, auto switch).
  * Adding an account answers with the listed entry only; a token never travels back.
  */
 import type { IncomingMessage } from "node:http";
@@ -38,13 +38,14 @@ function withSaved(groups: PreviewGroup[]): PreviewGroup[] {
 
 /** Each row carries what the person set (off, folders, reserve, its limit, its place in the list); each group its order and
  *  auto switch; the rows are listed in priority order. */
-function withSettings(groups: PreviewGroup[]): PreviewGroup[] {
+export function withSettings(groups: PreviewGroup[]): PreviewGroup[] {
   const s = readSettings();
   for (const g of groups) {
     const key = (a: PreviewAccount): string => a.uuid ?? a.id;
     const order = ordered(g.agent, g.accounts.map(key), s);
     g.accounts.sort((x, y) => order.indexOf(key(x)) - order.indexOf(key(y)));
     g.accounts.forEach((a, i) => Object.assign(a, { ...(s.accounts[`${g.agent}:${key(a)}`] ?? {}), limitPct: limitOf(g.agent, key(a), s), rank: i + 1 }));
+    for (const a of g.accounts as (PreviewAccount & { alias?: string; email?: string })[]) if (a.alias) Object.assign(a, { email: a.label, label: a.alias });
     Object.assign(g, { auto: !!s.agents[g.agent]?.auto });
   }
   return groups;
@@ -97,7 +98,7 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
     try {
       const b = await bodyOf(req);
       const patch = { ...(typeof b.off === "boolean" ? { off: b.off } : {}), ...(Array.isArray(b.dirs) ? { dirs: b.dirs.map(String) } : {}),
-        ...(typeof b.reservePct === "number" ? { reservePct: b.reservePct } : {}) };
+        ...(typeof b.reservePct === "number" ? { reservePct: b.reservePct } : {}), ...(typeof b.alias === "string" ? { alias: b.alias } : {}) };
       return { ok: true, setting: setAccount(String(b.agent ?? ""), String(b.id ?? ""), patch) };
     } catch (e) { return fail(e); }
   }

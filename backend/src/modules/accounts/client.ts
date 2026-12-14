@@ -48,7 +48,7 @@ export function findAccount(groups: StatusGroup[], name: string, agent?: string)
   if (!q) throw new Error("name an account: its number in the list, its e-mail or its id");
   const pool = groups.filter((g) => !agent || g.agent === agent);
   const all = pool.flatMap((group) => group.accounts.map((account) => ({ group, account })));
-  const exact = all.filter(({ account: a }) => [a.id, a.uuid, a.label].some((v) => v?.toLowerCase() === q));
+  const exact = all.filter(({ account: a }) => [a.id, a.uuid, a.label, (a as { email?: string }).email].some((v) => v?.toLowerCase() === q));
   if (exact.length === 1) return exact[0];
   if (/^\d+$/.test(q)) {
     const byRank = all.filter(({ account: a }) => a.rank === Number(q));

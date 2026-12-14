@@ -291,4 +291,6 @@ export const Q = {
      AND length(m.content) < 1500 ORDER BY m.timestamp`,
   agentTextBefore: `SELECT content FROM messages WHERE session_id = ? AND id < ? AND role = 'assistant'
      AND tool_name IS NULL ORDER BY id DESC LIMIT 1`,
+  /** web-owner.ts: the sessions of one web source with no owner stamped, newest first. */
+  unownedWebSessions: "SELECT id FROM sessions WHERE source = ? AND COALESCE(account, '') = '' ORDER BY started_at DESC",
 } as const;

@@ -8,7 +8,7 @@ import { accountsCall, accountsStatus, findAccount, keyOf, useAccount, type Stat
 
 const USAGE = [
   "usage: zemory account                      every account, its usage and limit (--json)",
-  "       zemory account use [<x>]              switch the machine to <x>; no <x> = the next one on in the list",
+  "       zemory account use|swap [<x>]         switch the machine to <x>; no <x> = the next one on in the list",
   "       zemory account run <x> [<folder>]     a new terminal running Claude Code as <x>; the rest stay as they are",
   "       zemory account add [<agent>]          save the login the agent uses now (default claude-code)",
   "       zemory account add <service> --token - [--label <name>]   save a token read from stdin",
@@ -17,6 +17,11 @@ const USAGE = [
   "       zemory account map <x> [<folder>...]  folders tied to <x> (run opens the first); none = untie",
   "       zemory account move <x> <place>       put <x> at <place> in its agent's priority list",
   "       zemory account auto on|off [<agent>]  switch on its own when the account in use reaches its limit",
+  "       zemory account alias <x> [<name>]     show <x> as <name>; no <name> = its e-mail again",
+  "       zemory account remove <x>             forget <x>: its saved login and its settings (not the one in use)",
+  "       zemory account export <file> --password -   every saved login in one file locked with a password read from stdin",
+  "       zemory account import <file> --password -   take in what this machine lacks; a login of its own is kept",
+  "       zemory account import --from cswap    take cswap's leftover logins into zemory once",
 ].join("\n");
 
 const flag = (args: string[], name: string): string | undefined => {
@@ -27,7 +32,7 @@ const flag = (args: string[], name: string): string | undefined => {
 function words(args: string[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--agent" || args[i] === "--label" || args[i] === "--token") { i++; continue; }
+    if (["--agent", "--label", "--token", "--password", "--from"].includes(args[i])) { i++; continue; }
     if (!args[i].startsWith("--")) out.push(args[i]);
   }
   return out;
@@ -67,7 +72,7 @@ export async function cmdAccount(args: string[]): Promise<void> {
     return;
   }
   if (verb === "help") { console.log(USAGE); return; }
-  if (verb === "use") {
+  if (verb === "use" || verb === "swap") {
     const r = await useAccount(rest[0], agent ?? "claude-code");
     check(r);
     console.log(r.changed ? `now in use: ${r.label} (was ${r.from ?? "another"} login) - running sessions take it at their next token refresh` : `already in use: ${r.label}`);
@@ -84,6 +89,24 @@ export async function cmdAccount(args: string[]): Promise<void> {
     const r = await accountsCall("/accounts/add", { kind: "capture", agent: rest[0] ?? "claude-code" });
     check(r);
     console.log(`saved: ${r.entry.label} (${r.entry.agent})`);
+    return;
+  }
+  if (verb === "export" || verb === "import") {
+    const t = await import("../modules/accounts/transfer.js");
+    if (verb === "import" && flag(args, "--from") === "cswap") {
+      const r = t.importFromCswap();
+      console.log(r.taken.length ? `taken from cswap: ${r.taken.join(" · ")}` : "nothing to take from cswap", r.had ? `(${r.had} already in zemory)` : "");
+      return;
+    }
+    if (!rest[0] || flag(args, "--password") !== "-") throw new Error(`zemory account ${verb} <file> --password -  (the password is read from stdin)`);
+    const file = resolve(rest[0]), pw = await readStdin();
+    if (verb === "export") {
+      const r = t.exportAccounts(file, pw);
+      console.log(`written: ${file} - ${r.accounts} account(s), ${r.files} vault file(s); it holds logins: carry it by hand, never through a synced folder`);
+    } else {
+      const r = t.importAccounts(file, pw);
+      console.log(`imported: ${r.added} file(s) added, ${r.refreshed} login(s) renewed, ${r.kept} kept as they were, ${r.listed} account(s) listed`);
+    }
     return;
   }
   if (verb === "auto") {
@@ -115,6 +138,13 @@ export async function cmdAccount(args: string[]): Promise<void> {
     const dirs = rest.slice(1).map((d) => resolve(d));
     check(await accountsCall("/accounts/set", { agent: group.agent, id, dirs }));
     console.log(dirs.length ? `${account.label}: tied to ${dirs.join(" · ")}` : `${account.label}: no folder`);
+  } else if (verb === "alias") {
+    const name = rest.slice(1).join(" ").trim();
+    check(await accountsCall("/accounts/set", { agent: group.agent, id, alias: name }));
+    console.log(name ? `${account.label}: shown as ${name}` : `${account.label}: shown by its e-mail again`);
+  } else if (verb === "remove") {
+    check(await accountsCall("/accounts/remove", { agent: group.agent, id }));
+    console.log(`${account.label}: removed from this machine`);
   } else if (verb === "move") {
     const place = Number(rest[1]);
     if (!Number.isInteger(place) || place < 1) throw new Error("move takes a place from 1");

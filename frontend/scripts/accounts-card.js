@@ -9,26 +9,29 @@ function accWebName(r){return (ACC_WEB_NAME[r.platform]||r.platform)+(/-cowork$/
 // One table per group (the person 13/12: one row per account): the header row and every row share the columns the table sets, so the bars,
 // figures and switches of all rows line up; a column title is written once, never on each row. On a narrow screen a row wraps
 // and each cell shows its own small label instead (.acc-lbl, .acc-cell .nm).
-function accTh(heads){return '<div class="acc-tr acc-th" aria-hidden="true">'+heads.map(function(h){return '<span>'+stdEsc(h)+'</span>';}).join('')+'</div>';}
+// a title takes the alignment of its cells ([text, class]: `num` right, `acc-sw` centred) - 14/12: the titles sat left over
+// right-aligned counts and centred switches, so each read as the title of the next column
+function accTh(heads){return '<div class="acc-tr acc-th" aria-hidden="true">'+heads.map(function(h){var x=Array.isArray(h)?h:[h,''];return '<span'+(x[1]?' class="'+x[1]+'"':'')+'>'+stdEsc(x[0])+'</span>';}).join('')+'</div>';}
 function accLbl(k){return '<span class="acc-lbl muted">'+stdEsc(t(k))+'</span>';}
 var ACC_WEB_COLS='minmax(110px,1fr) minmax(150px,1.6fr) 120px 70px 64px 120px';
 /** One web chat account: platform · e-mail · sign-in state · chats pulled · load into memory · Reconnect when lost; Sign in when
  *  the e-mail has chats but no sign-in slot (another e-mail holds the platform's slot). */
 function accWebRow(r){
-  var st=r.state==='ok'?'ok':r.state==='none'?'none':r.state==='unknown'?'unknown':'lost';
+  // chats whose owner is not known yet are no account: no sign-in state and no Sign in (web-owner.ts stamps them at the next pull)
+  var st=!r.account?'orphan':r.state==='ok'?'ok':r.state==='none'?'none':r.state==='unknown'?'unknown':'lost';
   var lane=JSON.stringify({origin:'web',source:r.source,account:r.account});
   var act=st==='lost'?'<button class="btn sm" data-acc-connect="'+stdEsc(r.platform)+'" data-slot="'+stdEsc(r.slot)+'">'+stdEsc(t(r.canBorrow?'conn.borrow':'acc.reconnect'))+'</button>'
     :st==='none'?'<button class="btn sm" data-acc-signin="'+stdEsc(r.platform)+'">'+stdEsc(t('acc.signIn'))+'</button>':'';
   return '<div class="acc-tr" data-web-key="'+stdEsc(r.source+'|'+r.account)+'"><b>'+stdEsc(accWebName(r))+'</b>'
-    +'<span class="acc-id">'+(r.label?'<b title="'+stdEsc(r.label)+'">'+stdEsc(r.label)+'</b>':'<span class="muted">'+stdEsc(t('acc.webOnly'))+'</span>')+'</span>'
-    +'<span><span class="pill '+(st==='ok'?'ok':st==='none'?'':'warn')+'">'+stdEsc(t('acc.web_'+st))+'</span></span>'
+    +'<span class="acc-id">'+(r.label?'<b title="'+stdEsc(r.label)+'">'+stdEsc(r.label)+'</b>':'<span class="muted">'+stdEsc(t(st==='orphan'?'acc.orphan':'acc.webOnly'))+'</span>')+'</span>'
+    +'<span><span class="pill '+(st==='ok'?'ok':st==='none'||st==='orphan'?'':'warn')+'">'+stdEsc(t('acc.web_'+st))+'</span></span>'
     +'<span class="num">'+accLbl('acc.colMsgs')+' '+zN(r.messages||0)+'</span>'
     +'<span class="acc-sw">'+accLbl('acc.colMem')+'<input type="checkbox" '+(r.included?'checked ':'')+"data-web-lane='"+stdEsc(lane)+"' aria-label=\""+stdEsc(t('acc.loadMem'))+'" title="'+stdEsc(t('acc.loadMem'))+'"></span>'
     +'<span class="acc-act">'+act+'</span></div>';
 }
 function accWebCard(web){var rows=(web&&web.rows)||[];
   return '<div class="card"><div class="card-h"><div class="t">'+stdEsc(t('acc.webChatH'))+'</div></div><div class="card-b">'
-    +(rows.length?'<div class="acc-tbl" style="grid-template-columns:'+ACC_WEB_COLS+'">'+accTh(['',t('acc.colAcc'),t('acc.colState'),t('acc.colMsgs'),t('acc.colMem'),''])
+    +(rows.length?'<div class="acc-tbl" style="grid-template-columns:'+ACC_WEB_COLS+'">'+accTh(['',t('acc.colAcc'),t('acc.colState'),[t('acc.colMsgs'),'num'],[t('acc.colMem'),'acc-sw'],''])
       +rows.map(accWebRow).join('')+'</div>':'<div class="muted">'+stdEsc(t('acc.none'))+'</div>')+'</div></div>';}
 /** The usage windows a group shows: every window one of its accounts reports, minus a side window (`7d · Fable`) none has used. */
 function accWinNames(g){var seen=[],used={};g.accounts.forEach(function(a){(a.windows||[]).forEach(function(w){if(seen.indexOf(w.name)<0)seen.push(w.name);if(w.pct>0)used[w.name]=1;});});
@@ -39,12 +42,12 @@ function accResetDay(iso){var d=iso?new Date(iso):null;if(!d||isNaN(d)||d.getTim
 /** One usage cell: bar + figure, coloured against the account's own limit; under it the countdown to the reset and its day
  *  (13/12: the table had moved them into the tooltip, and the person reads them at a glance, as cswap showed them). */
 function accCell(w,limit){if(!w)return '<span class="acc-cell muted">—</span>';var p=Math.max(0,Math.min(100,w.pct)),day=accResetDay(w.resetsAt);
-  return '<span class="acc-cell" title="'+stdEsc(w.name+' · '+accLeft(w.resetsAt))+'"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p)+'" style="width:'+p+'%"></i>'+(limit&&limit<100?'<s class="acc-lim" style="left:'+limit+'%"></s>':'')+'</span><b>'+p+'%</b>'
+  return '<span class="acc-cell" title="'+stdEsc(w.name+' · '+accLeft(w.resetsAt))+'"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p)+'" style="width:'+p+'%"></i>'+(limit&&limit<100?'<s class="acc-tick" style="left:'+limit+'%"></s>':'')+'</span><b>'+p+'%</b>'
     +(w.resetsAt?'<span class="acc-rs muted">'+stdEsc(accLeft(w.resetsAt)+(day?' · '+day:''))+'</span>':'')+'</span>';}
 /** Why a row has no figure (usageProblem code from the daemon) as words, or nothing. */
 function accWhy(c){if(!c)return '';var m=/-(\d+)$/.exec(c),k=c==='no-refresh-token'?'noRefresh':/^refresh-/.test(c)?'refresh':c==='usage-unreachable'?'offline':/^usage-http/.test(c)?'usage':'';
   return k?' · '+t('acc.why.'+k).replace('{c}',m?'HTTP '+m[1]:c):' · '+c;}
-function accCols(n){return '18px minmax(150px,1.6fr) repeat('+n+',minmax(90px,1fr)) 82px 52px 64px 24px';}
+function accCols(n){return '36px minmax(150px,1.6fr) repeat('+n+',minmax(90px,1fr)) 82px 52px 64px 24px';}
 /** One agent login, one row: grip · e-mail (+ in use) · a cell per window · use up to % · may be switched to · Use · remove. */
 function accRow(a,g,names){
   var id=a.uuid||a.id,claude=g.agent==='claude-code'&&a.uuid,ag=' data-agent="'+stdEsc(g.agent)+'"',byName={};
@@ -52,7 +55,7 @@ function accRow(a,g,names){
   var cells=a.windows.length?names.map(function(n){return accCell(byName[n],a.limitPct);}).join('')
     :'<span class="acc-cell acc-nouse muted" style="grid-column:span '+Math.max(names.length,1)+'">'+stdEsc(t('acc.noUsage')+accWhy(a.usageProblem))+'</span>';
   return '<div class="acc-tr'+(a.active?' on':'')+(a.off?' off':'')+'" draggable="true" data-acc-card="'+stdEsc(id)+'"'+ag+'>'
-    +'<span class="acc-grip" title="'+stdEsc(t('acc.drag'))+'" aria-label="'+stdEsc(t('acc.drag'))+'">⋮⋮</span>'
+    +'<span class="acc-grip" title="'+stdEsc(t('acc.drag'))+'" aria-label="'+stdEsc(t('acc.drag'))+'">⋮⋮<b>'+stdEsc(String(a.rank||''))+'</b></span>'
     +'<span class="acc-id"><b title="'+stdEsc(a.label||'')+'">'+stdEsc(a.label||id)+'</b>'+(a.active?'<span class="pill ok">'+stdEsc(t('acc.active'))+'</span>':'')+'</span>'
     +cells
     +'<span class="acc-lim">'+accLbl('acc.useUpTo')+'<input type="number" min="5" max="100" step="5" value="'+(a.limitPct||100)+'" data-acc-limit="'+stdEsc(id)+'"'+ag+' aria-label="'+stdEsc(t('acc.useUpTo'))+'">%</span>'
@@ -65,7 +68,7 @@ function accGroupCards(g){
   var auto=g.agent==='claude-code'?'<label class="acc-auto" title="'+stdEsc(t('acc.autoNote'))+'"><input type="checkbox" '+(g.auto?'checked ':'')+'data-acc-auto="'+stdEsc(g.agent)+'"> '+stdEsc(t('acc.autoOn'))+'</label>':'';
   return '<div class="card"><div class="card-h"><div class="t">'+stdEsc(t('acc.agent_'+g.agent))+'</div>'+auto+'</div>'
     +'<div class="card-b">'+(g.accounts.length?'<div class="acc-tbl" style="grid-template-columns:'+cols+'">'
-      +accTh(['',t('acc.colAcc')].concat(names.length?names:['']).concat([t('acc.useUpTo'),t('acc.colSwitch'),'','']))
+      +accTh([t('acc.colRank'),t('acc.colAcc')].concat(names.length?names:['']).concat([t('acc.useUpTo'),[t('acc.colSwitch'),'acc-sw'],'','']))
       +g.accounts.map(function(a){return accRow(a,g,names);}).join('')+'</div>':'<div class="muted">'+stdEsc(t('acc.none'))+'</div>')
     +'</div></div>';
 }

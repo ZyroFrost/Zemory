@@ -1,7 +1,7 @@
 /**
  * plan/42 §4 · §4.1 — what the person sets per account and per agent, no secret in it (`<data dir>/state/accounts/settings.json`):
  * - per account (`<agent>:<id>`): off (skipped by Use-next and the auto switch) · the folders it is tied to (Run in terminal opens
- *   there) · its reserve (keep N % back: the account is used up to 100 - N %);
+ *   there) · its reserve (keep N % back: the account is used up to 100 - N %) · its alias (shown instead of the e-mail);
  * - per agent: the priority order of its accounts and whether the auto switch is on.
  * Written whole through a temp name; an account with no setting has none of these keys.
  */
@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stateDir } from "./store.js";
 
-export interface AccountSetting { off?: boolean; dirs?: string[]; reservePct?: number }
+export interface AccountSetting { off?: boolean; dirs?: string[]; reservePct?: number; alias?: string }
 export interface AgentSetting { order?: string[]; auto?: boolean }
 export interface AccountSettings { accounts: Record<string, AccountSetting>; agents: Record<string, AgentSetting> }
 
@@ -39,6 +39,7 @@ const clean = (a: AccountSetting): AccountSetting => {
   if (a.off) out.off = true;
   if (a.dirs?.length) out.dirs = [...new Set(a.dirs.map((d) => d.trim()).filter(Boolean))];
   if (typeof a.reservePct === "number" && a.reservePct > 0) out.reservePct = Math.min(95, Math.round(a.reservePct));
+  if (typeof a.alias === "string" && a.alias.trim()) out.alias = a.alias.trim().slice(0, 40); // a name the person gives it
   return out;
 };
 

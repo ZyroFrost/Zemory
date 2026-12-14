@@ -2001,12 +2001,11 @@ async function scanWebInner(
     }
     if (!ids) return { status: "no-tab", platform: p.key, source: p.source, url: p.url };
     log(`enumerated ${ids.length} loose conversation(s)`);
-    // Phiên nào nền LIỆT KÊ ra là của tài khoản ĐANG đăng nhập — đóng dấu danh tính lên cả
-    // phiên đã có trong kho (sẽ bị bỏ qua lúc kéo). Phiên khe này từng kéo cho tài khoản KHÁC
-    // thì không nằm trong danh sách ⇒ giữ nguyên, không bị "đổi chủ" (xem `webslots.accountKey`).
+    // Listed chats belong to the account signed in (stamped); an unowned chat the list misses is asked for by id (web-owner.ts).
     if (isEmail(email)) {
       const n = restampAccount(dbPath, ids.map((x) => `${p.sessionPrefix}${x.id}`), email);
-      if (n) log(`  gắn ${n} phiên đã có vào tài khoản ${email}`);
+      const k = await (await import("./web-owner.js")).claimUnowned(dbPath, p, email, (x) => cdp.evaluate(x)).catch(() => 0);
+      if (n || k) log(`  stamped ${n + k} stored session(s) with ${email}${k ? ` (${k} asked for by id)` : ""}`);
     }
 
     // Project ("folder") map: gizmo id → name. Used both to LABEL pulled chats

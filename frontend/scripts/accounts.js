@@ -14,9 +14,10 @@ function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   var top=a.windows.reduce(function(m,w){return w.pct>m.pct?w:m;},a.windows[0]),lv=accLevel(top.pct,a.limitPct);
   chip.style.display='';chip.classList.toggle('warn',lv!=='ok');var d=chip.querySelector('.dot');if(d)d.className=lv==='ok'?'dot':'dot warn';
   zset('railAccN','Claude · '+top.name+' '+top.pct+'%');zset('railAccSub',a.label);}
-var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]};
+var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]},accDrag=null;
 /** The agent tables and the Web chat table, from two reads (the web one costs ~1.6 s server side and is kept 5 min there). */
-function loadAccounts(fresh){return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
+function loadAccounts(fresh){if(accDrag)return Promise.resolve(); // a read in the middle of a drag would rebuild the rows under it
+  return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
   var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accChip(groups);accWatchPoll();
   var box=zid('accBody');if(!box)return;
   box.innerHTML='<div class="acc-head" style="justify-content:flex-end"><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
@@ -26,11 +27,11 @@ function accPost(path,body,okMsg,el){if(el)el.disabled=true;
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();})
     .then(function(r){if(r&&r.ok){if(okMsg)zToast(okMsg(r));loadAccounts();}else{if(el)el.disabled=false;zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');}})
     .catch(function(){if(el)el.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}
-/** Puts the dragged account just before the one it was dropped on, in its agent's priority list. */
-function accMoveTo(agent,id,beforeId){var g=ACC_GROUPS.filter(function(x){return x.agent===agent;})[0];if(!g||id===beforeId)return;
-  var ids=g.accounts.map(function(a){return a.uuid||a.id;}).filter(function(x){return x!==id;}),j=ids.indexOf(beforeId);if(j<0)return;
-  ids.splice(j,0,id);accPost('/accounts/agent',{agent:agent,order:ids});}
-var accDrag=null;
+/** Puts the dragged account in the place of the one it was dropped on, in its agent's priority list: dragged up it goes before
+ *  that row, dragged down after it (14/12: before-only meant a drag downwards never moved anything). */
+function accMoveTo(agent,id,onId){var g=ACC_GROUPS.filter(function(x){return x.agent===agent;})[0];if(!g||id===onId)return;
+  var all=g.accounts.map(function(a){return a.uuid||a.id;}),from=all.indexOf(id),to=all.indexOf(onId);if(from<0||to<0)return;
+  all.splice(from,1);all.splice(to,0,id);accPost('/accounts/agent',{agent:agent,order:all});}
 document.addEventListener('dragstart',function(e){var c=e.target.closest&&e.target.closest('[data-acc-card]');if(!c)return;
   accDrag={id:c.dataset.accCard,agent:c.dataset.agent};c.classList.add('drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',accDrag.id);}catch(_){}});
 document.addEventListener('dragend',function(){accDrag=null;document.querySelectorAll('[data-acc-card].drag,[data-acc-card].drop').forEach(function(c){c.classList.remove('drag','drop');});});
