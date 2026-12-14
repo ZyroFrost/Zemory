@@ -15,7 +15,7 @@ export interface LiveUsage { accountUuid: string; windows: UsageWindow[]; readAt
 /** The last good reading of the signed-in account, refreshed when its gap allows; null with no login or an expired token. */
 export async function liveClaudeUsage(home = homedir(), now = Date.now(), fetchImpl: typeof fetch = fetch): Promise<LiveUsage | null> {
   const who = signedInLogin(home)?.cred?.claudeAiOauth;
-  if (!who?.accessToken || !who?.accountUuid || (typeof who.expiresAt === "number" && who.expiresAt <= Date.now())) return null;
+  if (!who?.accessToken || !who?.accountUuid || (typeof who.expiresAt === "number" && who.expiresAt <= now)) return null;
   const r = await readAccountUsage(String(who.accountUuid), String(who.accessToken), now, fetchImpl);
   return r ? { accountUuid: String(who.accountUuid), ...r } : null;
 }
