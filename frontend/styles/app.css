@@ -24,7 +24,7 @@
   --tpl-1:#C084FC;--tpl-2:#22D3EE;--tpl-3:#34D399;--tpl-4:#7DA8FF;--tpl-5:#FFD166;
   --accent-2:#7DA8FF;
   --wash:rgba(255,209,102,.08);--wash-2:rgba(255,255,255,.03);
-  --wash-ok:rgba(52,211,153,.10);--wash-warn:rgba(251,191,36,.12);
+  --wash-ok:rgba(52,211,153,.10);--wash-warn:rgba(251,191,36,.12);--agent:#A78BFA;--wash-agent:rgba(167,139,250,.12);
   --scrim:rgba(0,0,0,.55);--logo-plate:#0d0d0d;
   --glow:0 0 24px rgba(255,209,102,.10);--shadow:0 10px 30px rgba(0,0,0,.45);
 }
@@ -38,7 +38,7 @@
   --tpl-1:#7E22CE;--tpl-2:#0E7490;--tpl-3:#0E9F6E;--tpl-4:#2563EB;--tpl-5:#C99700;
   --accent-2:#2563EB;
   --wash:rgba(201,151,0,.08);--wash-2:rgba(0,0,0,.02);
-  --wash-ok:rgba(14,159,110,.10);--wash-warn:rgba(180,83,9,.10);
+  --wash-ok:rgba(14,159,110,.10);--wash-warn:rgba(180,83,9,.10);--agent:#7C3AED;--wash-agent:rgba(124,58,237,.10);
   --scrim:rgba(20,22,28,.42);--logo-plate:#0d0d0d;
   --glow:0 0 0 transparent;--shadow:0 8px 24px rgba(20,22,28,.10);
 }
@@ -967,4 +967,46 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .acc-opt{display:flex;align-items:center;gap:8px;cursor:pointer}
 .acc-add-tok,.acc-add-web{display:flex;gap:8px;flex-wrap:wrap;padding-left:24px}
 .acc-add-tok input,.acc-add-tok select,.acc-add-web select{height:var(--ctl-h,30px);box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--ctl-r,6px);color:var(--text);padding:0 8px;font-size:12px;min-width:0;flex:1 1 180px}
+
+/* plan/44 §8 — the management tree (Projects › Org chart) and Add agent. Agents wear their own colour (--agent) and stack under
+   their repo, so they never widen the tree; connectors are borders of the nested lists. */
+.org{display:flex;justify-content:center;padding:12px 0 8px;min-width:0}
+.org ul{display:flex;justify-content:center;padding:18px 0 0;margin:0;position:relative}
+.org li{list-style:none;display:flex;flex-direction:column;align-items:center;position:relative;padding:18px 6px 0}
+.org li::before,.org li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1px solid var(--border-strong)}
+.org li::after{right:auto;left:50%;border-left:1px solid var(--border-strong)}
+.org li:only-child::before,.org li:only-child::after{display:none}
+.org li:only-child{padding-top:0}
+.org li:first-child::before,.org li:last-child::after{border:0 none}
+.org li:last-child::before{border-right:1px solid var(--border-strong);border-radius:0 6px 0 0}
+.org li:first-child::after{border-radius:6px 0 0 0}
+.org ul ul::before{content:'';position:absolute;top:0;left:50%;height:18px;border-left:1px solid var(--border-strong)}
+.org>ul{padding-top:0}
+.org .nd{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;min-width:110px;max-width:160px;font-size:12px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.org .nd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.org .nd .r{display:flex;gap:5px;flex-wrap:wrap}
+.org .nd.root{border-color:var(--primary)}
+.org .nd.sel{background:var(--surface-3)}
+.org .nd.more{border-style:dashed;color:var(--text-dim);align-items:center}
+.org .agl{display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:10px;position:relative}
+.org .agl::before{content:'';position:absolute;top:0;left:50%;height:10px;border-left:1px dashed var(--agent)}
+.org .ag,.pagents .agc{background:var(--wash-agent);border:1px solid var(--agent);color:var(--text);border-radius:8px;font-size:11.5px;white-space:nowrap}
+.org .ag{padding:4px 9px;min-width:100px;text-align:center}
+.org .ag::before,.pagents .agc::before{content:'✦ ';color:var(--agent)}
+.pagents{display:flex;flex-wrap:wrap;gap:5px}
+.pagents .agc{padding:1px 7px;font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tabs button.ag-tab.on{color:var(--agent);border-color:var(--agent)}
+.ag-f{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px 16px;align-items:center;font-size:12.5px;max-width:900px}
+.ag-f>label{color:var(--text-dim)} .ag-f>label.top{align-self:start;padding-top:7px}
+.ag-f .ag-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.ag-f .ag-in,.ag-f textarea{box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--ctl-r);color:var(--text);padding:0 9px;font:inherit;font-size:12.5px}
+.ag-f .ag-in{height:var(--ctl-h);min-width:0;flex:0 1 320px}
+.ag-f textarea{width:100%;min-height:110px;padding:8px 9px;resize:vertical}
+.ag-f .sec{grid-column:1/-1;border-top:1px solid var(--border)}
+.ag-f .seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--ctl-r);overflow:hidden}
+.ag-f .seg button{height:var(--ctl-h);box-sizing:border-box;padding:0 12px;font-size:12px;background:none;border:0;border-right:1px solid var(--border);color:var(--text-dim);cursor:pointer}
+.ag-f .seg button:last-child{border-right:0}
+.ag-f .seg button.on{background:var(--wash-agent);color:var(--text)}
+.ag-err{color:var(--danger);font-size:11.5px} .ag-err:empty{display:none}
+.ag-foot{display:flex;justify-content:flex-end;gap:8px;max-width:900px;margin-top:16px}
 

@@ -188,7 +188,7 @@
         <div id="projList" class="grow" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto">
           <!-- HAI TAB LỚN (user 2026-08-29, cùng khuôn với Tìm kiếm | Phiên): "Dự án" = danh sách đã liên kết;
                "Thêm dự án" = nút thêm/quét/dọn + phần chưa liên kết. Repo nhiều nên tách để danh sách sạch. -->
-          <div class="tabs"><button class="on" data-pj="list">📁 <span data-i18n="pj.tabList">Dự án</span></button><button data-pj="add">＋ <span data-i18n="pj.tabAdd">Thêm dự án</span></button></div>
+          <div class="tabs"><button class="on" data-pj="list">▦ <span data-i18n="pj.tabList">Lưới</span></button><button data-pj="tree">⑂ <span data-i18n="pj.tabTree">Sơ đồ</span></button><button data-pj="add">＋ <span data-i18n="pj.tabAdd">Thêm dự án</span></button><button data-pj="agent" class="ag-tab">✦ <span data-i18n="pj.tabAgent">Thêm agent</span></button></div>
           <div class="sub on" data-pj="list" style="overflow-y:auto">
           <!-- CÙNG khuôn hàng lọc với Recall (§F0b: một chức năng — một khung, một bộ CSS).
                Trước đây ô tìm ở đây là một `<input>` gõ style THẲNG vào HTML, nên màn Dự án có một
@@ -221,6 +221,9 @@
             <div id="projDiscovered" style="flex:0 0 auto"></div>
             <div class="muted" style="font-size:11.5px;margin-top:8px;flex:0 0 auto"><a data-goto="gmem:sync" style="cursor:pointer" data-i18n="proj.deepLink">Quét sâu ở Global Memory →</a></div>
           </div>
+          <!-- plan/44 §8: the management tree (agents-tree.js) and the Add agent form (agents-add.js) -->
+          <div class="sub" data-pj="tree" style="overflow-y:auto;overflow-x:hidden"><div id="pjTree"></div></div>
+          <div class="sub" data-pj="agent" style="overflow-y:auto;overflow-x:hidden"><div class="card"><div class="card-b" id="pjAgentForm"></div></div></div>
         </div>
         <div id="projDetail" class="grow" style="display:none;flex-direction:column;gap:12px">
           <!-- Tên project + nút back nằm CÙNG HÀNG với tab, đẩy sang phải (user 2026-07-27):
@@ -736,6 +739,7 @@
 <script src="/scripts/graph-panel.js"></script>
 <script src="/scripts/accounts-card.js"></script><script src="/scripts/accounts.js"></script>
 <script src="/scripts/accounts-add.js"></script>
+<script src="/scripts/agents-tree.js"></script><script src="/scripts/agents-add.js"></script>
 <script src="/scripts/gm.js"></script>
 <script src="/scripts/session.js"></script>
 <script src="/scripts/sources.js"></script>

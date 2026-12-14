@@ -2778,8 +2778,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // plan/42 prototype: the Accounts page from what sits on this machine only (no network call, no write to an agent's files)
     // the page waits at most 12 s for the look; a longer one goes on and the next load shows it
     if (p === "/accounts-web") await Promise.race([recheckSignedLanes(), new Promise<void>((r) => setTimeout(r, 12_000).unref?.())]);
-    if (p.startsWith("/accounts")) {
-      const r = await (await import("./modules/accounts/routes.js")).accountsRoute(req, p);
+    if (p.startsWith("/accounts") || p.startsWith("/agents")) { // plan/42 accounts · plan/44 the management tree
+      const r = await (await import("./modules/routes.js")).moduleRoute(req, p);
       // the web rows say whether the daemon is watching their sign-in window now (the page reads again while it is)
       if (p === "/accounts-web" && r && Array.isArray((r as { rows?: unknown[] }).rows))
         for (const row of (r as { rows: { platform?: string; slot?: string; watching?: boolean }[] }).rows)
