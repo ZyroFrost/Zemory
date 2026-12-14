@@ -133,6 +133,14 @@ export async function withLiveUsage(groups: PreviewGroup[], home = homedir()): P
     if (u?.windows.length) Object.assign(a, { windows: u.windows, source: "api", readAt: u.readAt });
     else if (a.uuid && usageProblem(a.uuid)) Object.assign(a, { usageProblem: usageProblem(a.uuid) }); // why the row has no figure
   }
+  // Codex is read live the same way (14/12, the person: shown and read like Claude); its transcript stays the fallback
+  const codex = groups.find((g) => g.agent === "codex")?.accounts[0];
+  if (codex) {
+    const { readCodexUsage, codexUsageProblem } = await import("./codex-usage.js");
+    const u = await readCodexUsage(home).catch(() => null);
+    if (u?.windows.length) Object.assign(codex, { windows: u.windows, source: "api", readAt: u.readAt });
+    else if (codexUsageProblem()) Object.assign(codex, { usageProblem: codexUsageProblem() });
+  }
   return dropPastWindows(groups);
 }
 

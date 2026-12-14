@@ -45,7 +45,7 @@ function accCell(w,limit){if(!w)return '<span class="acc-cell muted">—</span>'
   return '<span class="acc-cell" title="'+stdEsc(w.name+' · '+accLeft(w.resetsAt))+'"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p)+'" style="width:'+p+'%"></i>'+(limit&&limit<100?'<s class="acc-tick" style="left:'+limit+'%"></s>':'')+'</span><b>'+p+'%</b>'
     +(w.resetsAt?'<span class="acc-rs muted">'+stdEsc(accLeft(w.resetsAt)+(day?' · '+day:''))+'</span>':'')+'</span>';}
 /** Why a row has no figure (usageProblem code from the daemon) as words, or nothing. */
-function accWhy(c){if(!c)return '';var m=/-(\d+)$/.exec(c),k=c==='no-refresh-token'?'noRefresh':/^refresh-/.test(c)?'refresh':c==='usage-unreachable'?'offline':/^usage-http/.test(c)?'usage':'';
+function accWhy(c){if(!c)return '';var m=/-(\d+)$/.exec(c),k=c==='no-refresh-token'?'noRefresh':c==='codex-running'?'codexRunning':/^refresh-/.test(c)?'refresh':c==='usage-unreachable'?'offline':/^usage-http/.test(c)?'usage':'';
   return k?' · '+t('acc.why.'+k).replace('{c}',m?'HTTP '+m[1]:c):' · '+c;}
 function accCols(n){return '36px minmax(150px,1.6fr) repeat('+n+',minmax(90px,1fr)) 82px 52px 64px 24px';}
 /** One agent login, one row: grip · e-mail (+ in use) · a cell per window · use up to % · may be switched to · Use · remove. */

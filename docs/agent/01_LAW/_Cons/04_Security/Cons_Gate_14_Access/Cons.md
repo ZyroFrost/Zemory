@@ -28,5 +28,6 @@ ngay lúc ghi nhận (điều 7).
 ## Phạm vi mạng
 Chỉ máy cục bộ: daemon và MCP nghe ở `127.0.0.1`. Ra ngoài chỉ có: đường nối giữa các máy đã ghép đôi (dữ liệu đã mã hoá) · máy chủ
 dò toàn cầu (chỉ địa chỉ) · thư mục kênh chung trên Drive (khối đã mã hoá) · endpoint mức dùng và OAuth của dịch vụ agent (Anthropic
-`/api/oauth/usage` · `/api/oauth/profile` · làm mới token; Z.AI `/api/monitor/usage/*`) — chỉ bằng token của chính tài khoản đó,
+`/api/oauth/usage` · `/api/oauth/profile` · làm mới token; OpenAI cho Codex `chatgpt.com/backend-api/wham/usage`; Z.AI
+`/api/monitor/usage/*`) — chỉ bằng token của chính tài khoản đó,
 nhịp có trần (`plan/42`). Không bao giờ endpoint MODEL (HP điều 6).
