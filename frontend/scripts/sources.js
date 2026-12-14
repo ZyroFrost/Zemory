@@ -294,7 +294,7 @@
         // nhau thì cho đứng sát nhau"). Hàng 1 chỉ còn [icon][tên][3 nút] nên nút không bao giờ
         // bị badge đẩy xuống — nó ở đúng góc phải trên dù thẻ co tới đâu.
         +'<div class="pbadges">'+old+deadB+'</div>'
-        +'<div class="pmeta"><span>'+zN(p.messages)+' msg</span><span>'+zN(p.agents)+' agents</span><span>'+t('src.updated')+(p.last?String(p.last).slice(0,10):'—')+'</span></div>'+(typeof zAgentRow==='function'?zAgentRow(root):'')+'</div>'; // plan/44: the repo's agents (agents-tree.js)
+        +'<div class="pmeta"><span>'+zN(p.messages)+' msg</span><span title="'+stdEsc(t('proj.aiSrcTip'))+'">'+zN(p.agents)+' '+t('proj.aiSrc')+'</span><span>'+t('src.updated')+(p.last?String(p.last).slice(0,10):'—')+'</span></div>'+(typeof zAgentRow==='function'?zAgentRow(root):'')+'</div>'; // plan/44: the repo's agents (agents-tree.js)
     }).join('');
   }
   document.addEventListener('click',function(e){

@@ -13,7 +13,7 @@ function agNodes(n,out){out=out||[];if(!n)return out;out.push(n);(n.children||[]
 function agFind(root){var k=agKey(root);return agNodes(Z.agentTree&&Z.agentTree.tree).filter(function(n){return agKey(n.root)===k;})[0];}
 /** The agents of one repo as a line on its card in the Grid tab ('' when it has none). */
 function zAgentRow(root){var n=agFind(root);if(!n||!n.agents||!n.agents.length)return '';
-  return '<div class="pagents">'+n.agents.map(function(a){return '<span class="agc" title="'+agA(a.job)+'">'+stdEsc(a.name)+'</span>';}).join('')+'</div>';}
+  return '<div class="pagents">'+n.agents.map(function(a){return '<span class="agc" title="'+agA(a.template+' · '+(a.model||'')+'\n'+(a.job||''))+'">'+stdEsc(a.name)+'</span>';}).join('')+'<span class="agi" title="'+agA(t('ag.idleTip'))+'">'+stdEsc(t('ag.idle'))+'</span></div>';}
 /** What the memory knows of a repo (sessions, last update) and whether its harness is behind - the same sources as the Grid cards. */
 function agInfo(root){var k=agKey(root),cov=(Z.mem&&Z.mem.coverage)||{};
   var p=(cov.projects||[]).filter(function(x){return x.host===cov.localHost&&agKey(x.path)===k;})[0]||{};

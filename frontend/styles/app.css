@@ -992,7 +992,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .og .ag,.pagents .agc{background:var(--wash-agent);border:1px solid var(--agent);color:var(--text);border-radius:8px;font-size:11px;white-space:nowrap}
 .og .ag{padding:2px 8px}
 .og .ag::before,.pagents .agc::before{content:'✦ ';color:var(--agent)}
-.pagents{display:flex;flex-wrap:wrap;gap:5px}
+.pagents{display:flex;flex-wrap:wrap;align-items:center;gap:5px} .pagents .agi{font-size:11px;color:var(--text-faint)}
 .pagents .agc{padding:1px 7px;font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tabs button.ag-tab.on{color:var(--agent);border-color:var(--agent)}
 .ag-f{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px 16px;align-items:center;font-size:12.5px;max-width:900px}
