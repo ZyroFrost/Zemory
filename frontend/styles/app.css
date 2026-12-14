@@ -954,7 +954,8 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .acc-lim{display:inline-flex;align-items:center;gap:4px} .acc-lim input{height:var(--ctl-h);width:54px;box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--ctl-r,6px);color:var(--text);padding:0 6px;font-size:12px}
 /* narrow: no header row; a row wraps and each cell names itself (.nm, .acc-lbl) */
 @container acc (max-width:720px){.acc-th{display:none}.acc-tr{display:flex;flex-wrap:wrap;gap:6px 12px}.acc-id{flex:1 1 calc(100% - 40px)}.acc-cell{flex:1 1 100%;grid-template-columns:64px minmax(0,1fr) 34px}.acc-cell .nm,.acc-lbl{display:inline}.acc-sw,.acc-lim{gap:6px}.acc-act{margin-left:auto}}
-.acc-bar{height:7px;border-radius:4px;background:var(--border-strong);overflow:hidden}
+.acc-bar{position:relative;height:7px;border-radius:4px;background:var(--border-strong);overflow:hidden}
+.acc-bar .acc-lim{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--text)}
 .acc-bar i{display:block;height:100%;border-radius:4px;background:var(--success)}
 .acc-bar i.warn{background:var(--warn)} .acc-bar i.bad{background:var(--danger)}
 

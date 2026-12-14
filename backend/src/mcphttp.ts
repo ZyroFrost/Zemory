@@ -25,7 +25,7 @@ const MAX_BODY = 1_000_000; // JSON-RPC của MCP là tin nhắn nhỏ; chặn �
 function send(res: ServerResponse, code: number, body: unknown): void {
   const text = typeof body === "string" ? body : JSON.stringify(body);
   res.writeHead(code, {
-    "content-type": typeof body === "string" ? "text/plain; charset=utf-8" : "application/json",
+    "content-type": typeof body === "string" ? "text/plain; charset=utf-8" : "application/json; charset=utf-8",
     "content-length": Buffer.byteLength(text),
   });
   res.end(text);

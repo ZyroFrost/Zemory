@@ -39,7 +39,7 @@ function accResetDay(iso){var d=iso?new Date(iso):null;if(!d||isNaN(d)||d.getTim
 /** One usage cell: bar + figure, coloured against the account's own limit; under it the countdown to the reset and its day
  *  (13/12: the table had moved them into the tooltip, and the person reads them at a glance, as cswap showed them). */
 function accCell(w,limit){if(!w)return '<span class="acc-cell muted">—</span>';var p=Math.max(0,Math.min(100,w.pct)),day=accResetDay(w.resetsAt);
-  return '<span class="acc-cell" title="'+stdEsc(w.name+' · '+accLeft(w.resetsAt))+'"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p,limit)+'" style="width:'+p+'%"></i></span><b>'+p+'%</b>'
+  return '<span class="acc-cell" title="'+stdEsc(w.name+' · '+accLeft(w.resetsAt))+'"><span class="nm">'+stdEsc(w.name)+'</span><span class="acc-bar"><i class="'+accLevel(p)+'" style="width:'+p+'%"></i>'+(limit&&limit<100?'<s class="acc-lim" style="left:'+limit+'%"></s>':'')+'</span><b>'+p+'%</b>'
     +(w.resetsAt?'<span class="acc-rs muted">'+stdEsc(accLeft(w.resetsAt)+(day?' · '+day:''))+'</span>':'')+'</span>';}
 /** Why a row has no figure (usageProblem code from the daemon) as words, or nothing. */
 function accWhy(c){if(!c)return '';var m=/-(\d+)$/.exec(c),k=c==='no-refresh-token'?'noRefresh':/^refresh-/.test(c)?'refresh':c==='usage-unreachable'?'offline':/^usage-http/.test(c)?'usage':'';

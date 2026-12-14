@@ -2,11 +2,11 @@
 // the limit it may be used up to, Use (the whole machine), on/off, remove, its place in the priority list (dragged), its web slot;
 // per agent the auto switch. Reads /accounts-preview; writes through /accounts/use · set · agent · remove and the web /connect.
 // Also fills the rail chip: the active Claude Code account and its highest window.
-var ACC_WARN_GAP=10; // a bar turns amber this many points before the account's own limit, red at the limit
+var ACC_WARN_AT=50,ACC_BAD_AT=80; // the colour reads the usage itself (14/12: green under 50, amber to 80, red from 80); the account's own limit is a tick on the bar
 function accLeft(iso){if(!iso)return '';var ms=new Date(iso).getTime()-Date.now();if(!(ms>0))return t('acc.resetNow');
   var m=Math.round(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;
   return t('acc.resetIn').replace('{t}',d?d+'d '+h+'h':h?h+'h '+mm+'m':mm+'m');}
-function accLevel(p,limit){var l=limit||100;return p>=l?'bad':p>=l-ACC_WARN_GAP?'warn':'ok';}
+function accLevel(p){return p>=ACC_BAD_AT?'bad':p>=ACC_WARN_AT?'warn':'ok';}
 /** The rail chip: the active Claude Code account's highest window, coloured against that account's limit. */
 function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   var g=(groups||[]).filter(function(x){return x.agent==='claude-code';})[0],a=g&&g.accounts.filter(function(x){return x.active;})[0];

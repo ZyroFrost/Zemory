@@ -2631,7 +2631,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   const installRoot = () => resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const root = () => daemonProjectRoot(currentProjectRoot(), installRoot(), isConnected);
   const json = (res: ServerResponse, obj: unknown) => {
-    res.writeHead(200, { "content-type": "application/json" });
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
     res.end(JSON.stringify(obj));
   };
 
@@ -2888,7 +2888,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { body = null; }
       const no = cliRefusal(req.headers, ensureCliToken(), body);
       if (no) {
-        res.writeHead(403, { "content-type": "application/json" });
+        res.writeHead(403, { "content-type": "application/json; charset=utf-8" });
         return res.end(JSON.stringify({ error: no }));
       }
       return runCliRelay(res, body!.argv!, body!.cwd ?? null);

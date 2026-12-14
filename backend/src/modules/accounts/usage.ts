@@ -10,7 +10,7 @@
 import { homedir } from "node:os";
 import { fetchClaudeUsage, refreshClaudeToken, type UsageWindow } from "../../integrations/anthropic-usage.js";
 import { allClaudeLogins, expiryOf, signedInLogin, type ClaudeLogin } from "./logins.js";
-import { saveClaudeCred } from "./store.js";
+import { adoptClaudeLogin, saveClaudeCred } from "./store.js";
 
 export interface UsageReading { windows: UsageWindow[]; readAt: string }
 interface Slot { last: UsageReading | null; nextAt: number }
@@ -51,7 +51,9 @@ async function liveToken(l: ClaudeLogin, signedIn: string | undefined, now: numb
   if (!oauth?.accessToken) return null;
   const exp = expiryOf(l.cred);
   if (!exp || exp - REFRESH_AHEAD_MS > now) return String(oauth.accessToken);
-  if (l.uuid === signedIn || l.from !== "vault") return exp > now ? String(oauth.accessToken) : null; // Claude Code owns that copy
+  // the signed-in copy and a terminal profile belong to Claude Code, which refreshes them; the vault and cswap's leftover copy
+  // have no other owner (cswap is removed), so zemory refreshes them and keeps the result in the vault
+  if (l.uuid === signedIn || (l.from !== "vault" && l.from !== "cswap")) return exp > now ? String(oauth.accessToken) : null;
   if (!oauth.refreshToken) { problems.set(l.uuid, "no-refresh-token"); return null; }
   if (now < (refreshNextAt.get(l.uuid) ?? 0)) return exp > now ? String(oauth.accessToken) : null;
   // one refresh per account at a time: a second one in parallel would send the refresh token the first just rotated away
@@ -70,7 +72,9 @@ async function refreshOne(l: ClaudeLogin, oauth: Record<string, unknown>, exp: n
     return exp > now ? String(oauth.accessToken) : null;
   }
   const next = { ...oauth, accessToken: r.accessToken, expiresAt: r.expiresAt, ...(r.refreshToken ? { refreshToken: r.refreshToken } : {}), ...(r.scopes ? { scopes: r.scopes } : {}) };
-  saveClaudeCred(l.uuid, { ...l.cred, claudeAiOauth: next }); // the rotated refresh token must not be lost
+  // the rotated refresh token must not be lost; a cswap copy moves into the vault with who it is
+  if (l.from === "cswap") adoptClaudeLogin(l.uuid, { ...l.cred, claudeAiOauth: next }, l.account);
+  else saveClaudeCred(l.uuid, { ...l.cred, claudeAiOauth: next });
   return r.accessToken;
 }
 

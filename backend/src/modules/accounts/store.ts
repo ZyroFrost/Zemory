@@ -64,6 +64,15 @@ export function saveClaudeLogin(cred: Loose, acc: Loose): AccountEntry {
   return saveEntry({ agent: "claude-code", service: "anthropic", id: uuid, label: String(acc?.emailAddress ?? uuid), org: acc?.organizationName, auth: "oauth", addedAt: new Date().toISOString() });
 }
 
+/** A refreshed login that came from cswap's leftover copy (cswap removed, 14/12 on the PC): kept in the vault from now on, with
+ *  who it is; listed only when the register does not have it yet, so a listed account keeps its own settings. */
+export function adoptClaudeLogin(uuid: string, cred: Loose, acc: Loose): void {
+  saveClaudeCred(uuid, cred);
+  writeFileSync(vaultFile("anthropic", `${uuid}.oauthAccount.json`), JSON.stringify(acc ?? {}));
+  if (!listAccounts().some((x) => x.agent === "claude-code" && x.id === uuid))
+    saveEntry({ agent: "claude-code", service: "anthropic", id: uuid, label: String(acc?.emailAddress ?? uuid), org: acc?.organizationName, auth: "oauth", addedAt: new Date().toISOString() });
+}
+
 /** A refreshed token of a saved Claude login: only its vault credential file changes, written whole (tmp + rename); the
  *  account's entry in the register stays as it is. */
 export function saveClaudeCred(uuid: string, cred: Loose): void {
