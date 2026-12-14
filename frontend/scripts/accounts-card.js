@@ -13,7 +13,7 @@ function accWebName(r){return (ACC_WEB_NAME[r.platform]||r.platform)+(/-cowork$/
 // right-aligned counts and centred switches, so each read as the title of the next column
 function accTh(heads){return '<div class="acc-tr acc-th" aria-hidden="true">'+heads.map(function(h){var x=Array.isArray(h)?h:[h,''];return '<span'+(x[1]?' class="'+x[1]+'"':'')+'>'+stdEsc(x[0])+'</span>';}).join('')+'</div>';}
 function accLbl(k){return '<span class="acc-lbl muted">'+stdEsc(t(k))+'</span>';}
-var ACC_WEB_COLS='minmax(110px,1fr) minmax(150px,1.6fr) 120px 70px 64px 120px';
+var ACC_WEB_COLS='minmax(110px,1fr) minmax(150px,1.6fr) 120px 70px 64px 150px';
 /** One web chat account: platform · e-mail · sign-in state · chats pulled · load into memory · Reconnect when lost; Sign in when
  *  the e-mail has chats but no sign-in slot (another e-mail holds the platform's slot). */
 function accWebRow(r){
@@ -27,7 +27,7 @@ function accWebRow(r){
     +'<span><span class="pill '+(st==='ok'?'ok':st==='none'||st==='orphan'?'':'warn')+'">'+stdEsc(t('acc.web_'+st))+'</span></span>'
     +'<span class="num">'+accLbl('acc.colMsgs')+' '+zN(r.messages||0)+'</span>'
     +'<span class="acc-sw">'+accLbl('acc.colMem')+'<input type="checkbox" '+(r.included?'checked ':'')+"data-web-lane='"+stdEsc(lane)+"' aria-label=\""+stdEsc(t('acc.loadMem'))+'" title="'+stdEsc(t('acc.loadMem'))+'"></span>'
-    +'<span class="acc-act">'+act+'</span></div>';
+    +'<span class="acc-act">'+act+'<button class="acc-x" data-acc-web-remove="'+stdEsc(r.source)+'" data-account="'+stdEsc(r.account)+'" data-label="'+stdEsc(r.label||accWebName(r))+'" title="'+stdEsc(t('acc.webRemove'))+'" aria-label="'+stdEsc(t('acc.webRemove'))+'">✕</button></span></div>';
 }
 function accWebCard(web){var rows=(web&&web.rows)||[];
   return '<div class="card"><div class="card-h"><div class="t">'+stdEsc(t('acc.webChatH'))+'</div></div><div class="card-b">'
@@ -61,7 +61,8 @@ function accRow(a,g,names){
     +'<span class="acc-lim">'+accLbl('acc.useUpTo')+'<input type="number" min="5" max="100" step="5" value="'+(a.limitPct||100)+'" data-acc-limit="'+stdEsc(id)+'"'+ag+' aria-label="'+stdEsc(t('acc.useUpTo'))+'">%</span>'
     +'<span class="acc-sw">'+accLbl('acc.colSwitch')+'<input type="checkbox" '+(a.off?'':'checked ')+'data-acc-off="'+stdEsc(id)+'"'+ag+' aria-label="'+stdEsc(t('acc.colSwitch'))+'" title="'+stdEsc(t('acc.switchTip'))+'"></span>'
     +'<span class="acc-act">'+(a.active||!claude?'':'<button class="btn sm primary" data-acc-use="'+stdEsc(id)+'" title="'+stdEsc(t('acc.useTip'))+'">'+stdEsc(t('acc.act_use'))+'</button>')+'</span>'
-    +'<span>'+(a.active?'':'<button class="cbtn" data-acc-remove="'+stdEsc(id)+'"'+ag+' data-label="'+stdEsc(a.label||'')+'" aria-label="'+stdEsc(t('acc.remove'))+'" title="'+stdEsc(t('acc.remove'))+'">✕</button>')+'</span></div>';
+    // every row has its ✕; the one in use cannot go (switch first) and says so (14/12: no ✕ read as "cannot be removed")
+    +'<span><button class="acc-x"'+(a.active?' disabled title="'+stdEsc(t('acc.removeActive'))+'"':' data-acc-remove="'+stdEsc(id)+'"'+ag+' data-label="'+stdEsc(a.label||'')+'" title="'+stdEsc(t('acc.remove'))+'"')+' aria-label="'+stdEsc(t('acc.remove'))+'">✕</button></span></div>';
 }
 function accGroupCards(g){
   var names=accWinNames(g),cols=accCols(Math.max(names.length,1));

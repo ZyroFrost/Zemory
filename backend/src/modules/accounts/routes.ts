@@ -91,6 +91,18 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
       return r;
     } catch (e) { return fail(e); }
   }
+  if (req.method === "POST" && p === "/accounts/web-remove") {
+    try {
+      const b = await bodyOf(req), web = await import("./web.js");
+      const rows = web.webAccounts(true).rows, me = rows.find((r) => r.source === b.source && r.account === b.account);
+      if (!me) return { ok: false, error: "no such web account" };
+      const slot = me.state === "none" ? undefined : me.slot; // a row with no sign-in slot (chats only) is just hidden
+      const sharedWith = rows.filter((r) => r !== me && r.platform === me.platform && r.state !== "none" && r.slot === me.slot).length;
+      const r = (await import("./web-remove.js")).removeWebAccount({ platform: me.platform, slot, source: me.source, account: me.account, sharedWith });
+      web.webAccounts(true); // the page reads the rows again without it
+      return r;
+    } catch (e) { return fail(e); }
+  }
   if (req.method === "POST" && p === "/accounts/run") {
     try { const b = await bodyOf(req); return runInTerminal(String(b.id ?? ""), b.dir ? String(b.dir) : undefined); } catch (e) { return fail(e); }
   }

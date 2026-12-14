@@ -7,6 +7,7 @@
  */
 import { listConnections, type ConnectionRow } from "../../memory/connections.js";
 import { scopeTree, type ScopeNode } from "../../memory/scope.js";
+import { hiddenWebRows, isHiddenRow } from "./web-remove.js";
 
 export interface WebAccount {
   source: string; platform: string; account: string; label: string; messages: number; included: boolean;
@@ -48,7 +49,11 @@ export function webAccountsFrom(tree: ScopeNode[], conns: ConnectionRow[]): { ro
 export function webAccounts(fresh = false): { rows: WebAccount[]; platforms: WebPlatform[] } {
   if (!fresh && cache && Date.now() - cache.at < TTL_MS) return cache.value;
   let value: { rows: WebAccount[]; platforms: WebPlatform[] };
-  try { value = webAccountsFrom(scopeTree(), listConnections()); } catch { value = { rows: [], platforms: [] }; }
+  try {
+    value = webAccountsFrom(scopeTree(), listConnections());
+    const hidden = hiddenWebRows(); // a row the person removed (✕) stays off until it is signed in again (web-remove.ts)
+    value.rows = value.rows.filter((r) => !isHiddenRow(hidden, r.source, r.account, r.connected));
+  } catch { value = { rows: [], platforms: [] }; }
   cache = { at: Date.now(), value };
   return value;
 }

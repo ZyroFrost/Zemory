@@ -44,6 +44,9 @@ document.addEventListener('click',function(e){var q=function(s){return e.target.
   var u=q('[data-acc-use]');if(u)return accPost('/accounts/use',{agent:'claude-code',id:u.dataset.accUse},function(r){return t('acc.useDone').replace('{n}',r.label||'');},u);
   var rm=q('[data-acc-remove]');if(rm)return zConfirm({danger:true,title:t('acc.remove'),body:t('acc.removeAsk').replace('{n}',rm.dataset.label||''),okLabel:t('acc.remove'),
     onOk:function(){accPost('/accounts/remove',{agent:rm.dataset.agent,id:rm.dataset.accRemove},function(){return t('acc.removeDone').replace('{n}',rm.dataset.label||'');},rm);}});
+  // ✕ on a web chat account: sign out, keep its chats (the person 14/12)
+  var wr=q('[data-acc-web-remove]');if(wr)return zConfirm({danger:true,title:t('acc.webRemove'),body:t('acc.webRemoveAsk').replace('{n}',wr.dataset.label||''),okLabel:t('acc.webRemove'),
+    onOk:function(){accPost('/accounts/web-remove',{source:wr.dataset.accWebRemove,account:wr.dataset.account},function(){return t('acc.webRemoveDone').replace('{n}',wr.dataset.label||'');},wr);}});
   // Reconnect / borrow: say what happened (signed in · waiting in the window it opened · why it failed), then read fresh
   // Sign in: an e-mail with chats but no slot of its own gets a NEW slot (the platform's slot holds another e-mail)
   var cn=q('[data-acc-connect],[data-acc-signin]');if(cn){cn.disabled=true;cn.textContent=t('conn.linking');var pf=encodeURIComponent(cn.dataset.accConnect||cn.dataset.accSignin);
