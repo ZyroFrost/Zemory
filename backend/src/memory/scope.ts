@@ -509,11 +509,10 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
           // Chỉ gắn sức khoẻ cho lane ĐANG TICK: lane người dùng đã tắt thì "không về" là
           // đúng ý họ, cảnh báo ở đó là tiếng ồn (và tiếng ồn làm người ta bỏ qua cả cảnh
           // báo thật — chính là cách một cổng tự phá giá trị của mình).
-          // Tầng con THU LẠI (0–1 tài khoản) ⇒ hàng nguồn phải mang trạng thái của CHÍNH khe
-          // đó, không phải trạng thái gộp. Gộp thì `linked` ra `null` và hàng hiện `•` "chưa
-          // kiểm" trong khi tài khoản duy nhất của nó đang nối bình thường — bề mặt lại nói sai.
-          // Hàng NGUỒN gộp từ hàng tài khoản (một con ⚠ ⇒ cha ⚠); không có con thì tự đo khe main.
-          ...(m.effectiveExcluded ? {} : { conn: kids ? aggregateConn(kids) : webHealth(source, pull, newest[source], realSlots[0] ?? "main") }),
+          // The source row sums its account rows (one ⚠ child => ⚠ parent); with no children it measures slot main itself.
+          // 14/12: the "(no account yet)" row of old unstamped sessions keeps its own ⚠ and button but does not turn the source
+          // ⚠ while a row that knows who it is exists (chatgpt-web read ⚠ for 10 old sessions with zyrofrost linked).
+          ...(m.effectiveExcluded ? {} : { conn: kids ? aggregateConn(kids.some((k) => !k.conn || (k.conn as { account?: string }).account !== "new") ? kids.filter((k) => (k.conn as { account?: string } | undefined)?.account !== "new") : kids) : webHealth(source, pull, newest[source], realSlots[0] ?? "main") }),
           ...(kids ? { children: kids } : {}),
         });
       }

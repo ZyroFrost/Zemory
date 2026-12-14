@@ -410,7 +410,7 @@ function cmdSyncRun(argv: string[]): void {
       process.exitCode = 1;
       return;
     }
-    const behind = r.steps.filter((s) => s.verdict !== "current" && s.verdict !== "own");
+    const behind = r.steps.filter((s) => (s.verdict !== "current" && s.verdict !== "own") || (s.verdict === "current" && /^edited here/.test(s.reason ?? ""))); // 14/12: a copy edited here differs from the store though "current"
     for (const s of behind) console.log(`  ⚠ ${s.part.shelf}/${s.part.folder} @v${s.part.version} — ${s.verdict}${s.reason ? ` (${s.reason})` : ""}`);
     const stale = guardDrift(root);
     if (stale.length) console.log(`  ⚠ guard OUT OF DATE: ${stale.join(" · ")} — run \`zemory hook guard\` again`);
