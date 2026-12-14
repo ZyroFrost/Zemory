@@ -323,7 +323,7 @@
     renderProjGrid((Z.mem&&Z.mem.coverage)||{});
   });
   // Projects filter/search/sort — re-render the grid live; type+sort persisted.
-  function pjRerender(){renderProjGrid((Z.mem&&Z.mem.coverage)||{});}
+  function pjRerender(){renderProjGrid((Z.mem&&Z.mem.coverage)||{});if(typeof agDraw==='function')agDraw();} // the Org chart reads the same memory figures
   document.addEventListener('input',function(e){if(e.target&&e.target.id==='pjSearch')pjRerender();});
   document.addEventListener('change',function(e){if(e.target&&(e.target.id==='pjType'||e.target.id==='pjSort')){try{localStorage.setItem('zemory.'+e.target.id,e.target.value);}catch(_){}pjRerender();}});
   (function(){try{var pt=localStorage.getItem('zemory.pjType');if(pt&&zid('pjType'))zid('pjType').value=pt;var pss=localStorage.getItem('zemory.pjSort');if(pss&&zid('pjSort'))zid('pjSort').value=pss;}catch(_){}})();

@@ -968,31 +968,30 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .acc-add-tok,.acc-add-web{display:flex;gap:8px;flex-wrap:wrap;padding-left:24px}
 .acc-add-tok input,.acc-add-tok select,.acc-add-web select{height:var(--ctl-h,30px);box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--ctl-r,6px);color:var(--text);padding:0 8px;font-size:12px;min-width:0;flex:1 1 180px}
 
-/* plan/44 §8 — the management tree (Projects › Org chart) and Add agent. Agents wear their own colour (--agent) and stack under
-   their repo, so they never widen the tree; connectors are borders of the nested lists. */
-.org{display:flex;justify-content:center;padding:12px 0 8px;min-width:0}
-.org ul{display:flex;justify-content:center;padding:18px 0 0;margin:0;position:relative}
-.org li{list-style:none;display:flex;flex-direction:column;align-items:center;position:relative;padding:18px 6px 0}
-.org li::before,.org li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1px solid var(--border-strong)}
-.org li::after{right:auto;left:50%;border-left:1px solid var(--border-strong)}
-.org li:only-child::before,.org li:only-child::after{display:none}
-.org li:only-child{padding-top:0}
-.org li:first-child::before,.org li:last-child::after{border:0 none}
-.org li:last-child::before{border-right:1px solid var(--border-strong);border-radius:0 6px 0 0}
-.org li:first-child::after{border-radius:6px 0 0 0}
-.org ul ul::before{content:'';position:absolute;top:0;left:50%;height:18px;border-left:1px solid var(--border-strong)}
-.org>ul{padding-top:0}
-.org .nd{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;min-width:110px;max-width:160px;font-size:12px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
-.org .nd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
-.org .nd .r{display:flex;gap:5px;flex-wrap:wrap}
-.org .nd.root{border-color:var(--primary)}
-.org .nd.sel{background:var(--surface-3)}
-.org .nd.more{border-style:dashed;color:var(--text-dim);align-items:center}
-.org .agl{display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:10px;position:relative}
-.org .agl::before{content:'';position:absolute;top:0;left:50%;height:10px;border-left:1px dashed var(--agent)}
-.org .ag,.pagents .agc{background:var(--wash-agent);border:1px solid var(--agent);color:var(--text);border-radius:8px;font-size:11.5px;white-space:nowrap}
-.org .ag{padding:4px 9px;min-width:100px;text-align:center}
-.org .ag::before,.pagents .agc::before{content:'✦ ';color:var(--agent)}
+/* plan/44 §8 — the management tree (Projects › Org chart) and Add agent: the top box, then one lane per cluster manager and one
+   for the repos directly under the top; lanes wrap, so the page never scrolls sideways. Agents wear their own colour (--agent). */
+.og{display:flex;flex-direction:column;padding:6px 0 8px}
+.og-top{display:flex;justify-content:center;position:relative;padding-bottom:18px}
+.og-top::after{content:'';position:absolute;bottom:0;left:50%;height:18px;border-left:1px solid var(--border-strong)}
+.og-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start;border-top:1px solid var(--border-strong);padding-top:16px}
+.og-lane{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.og-lane ul{list-style:none;margin:0 0 0 10px;padding:0 0 0 12px;display:flex;flex-direction:column;gap:6px;border-left:1px solid var(--border-strong)}
+.og-lane li{position:relative;min-width:0} .og-lane li::before{content:'';position:absolute;left:-12px;top:17px;width:10px;border-top:1px solid var(--border-strong)}
+.og-n{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px;cursor:pointer;min-width:0}
+.og-n:hover{border-color:var(--border-strong)} .og-n.sel{background:var(--surface-3);border-color:var(--text-dim)}
+.og-n.root{width:min(520px,100%);box-sizing:border-box;border-color:var(--primary);padding:10px 14px} .og-n.root .og-t b{font-size:15px}
+.og-n.head{background:var(--surface-3);border-color:var(--border-strong)} .og-n.head.plain{cursor:default;background:none;border-style:dashed}
+.og-t{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;width:100%}
+.og-t b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.og-r{flex:none;font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--surface-3);color:var(--text-dim);white-space:nowrap}
+.og-r.r-root,.og-r.r-mgr{color:var(--primary);background:color-mix(in srgb,var(--primary) 14%,transparent)}
+.og-r.r-dept{color:var(--success);background:color-mix(in srgb,var(--success) 14%,transparent)}
+.og-go{margin-left:auto;flex:none;background:none;border:0;color:var(--text-faint);cursor:pointer;font-size:12px;padding:0 2px} .og-go:hover{color:var(--text)}
+.og-m{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:3px 12px;font-size:11px;color:var(--text-dim)} .og-old{color:var(--warn)}
+.og-a{display:flex;flex-wrap:wrap;gap:5px}
+.og .ag,.pagents .agc{background:var(--wash-agent);border:1px solid var(--agent);color:var(--text);border-radius:8px;font-size:11px;white-space:nowrap}
+.og .ag{padding:2px 8px}
+.og .ag::before,.pagents .agc::before{content:'✦ ';color:var(--agent)}
 .pagents{display:flex;flex-wrap:wrap;gap:5px}
 .pagents .agc{padding:1px 7px;font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tabs button.ag-tab.on{color:var(--agent);border-color:var(--agent)}
