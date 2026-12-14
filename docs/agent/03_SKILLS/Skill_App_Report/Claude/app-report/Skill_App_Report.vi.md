@@ -1,5 +1,5 @@
 ---
-version: 69
+version: 70
 lang: vi
 ---
 
@@ -346,6 +346,10 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   tab nền không bao giờ giữ số 0); `rp-figure-scale` bỏ qua nó. Đo 06/12 (cổng deploy Dashboard 1.55.20): "0,0 k" · "0 tr" ·
   "0,00 tỷ" trên 20 trang khi máy tải nặng, đọc ngay sau khi `num-format-works` đổi đơn vị và số đếm lại; cùng các trang đó lúc
   rảnh thì không có.
+- **v70 (Dashboard 14/12, BIZ_01): con số có hiệu ứng đếm mà nằm ngoài màn hình thì `rp-figure-scale` không xét.** Hiệu ứng
+  đếm chỉ bắt đầu khi thẻ vào màn hình, nên thẻ ở dưới vẫn ghi "0 tr" (franchise "DT cửa hàng NQ", raw 24.377.175). Con số trong
+  `[data-fx="count"]`, `data-rp-raw` khác 0, nằm ngoài cửa sổ thì bỏ qua; cùng "0 tr" mà ở trên màn hình thì vẫn đỏ. Đo bằng
+  Edge headless: ngoài màn hình thì qua; trên màn hình, hoặc số không có hiệu ứng đếm, thì vẫn đỏ.
 - **v61 (Dashboard 09/12, mọi repo trong hệ): hàng và số của bảng hiện lần lượt, thanh ngang mọc lại khi vẽ lại.**
   - Các hàng của bảng hiện dần lần lượt, khoảng 60 ms một hàng (chỉ opacity: hàng không xê dịch, cột ghim đứng yên); rồi số
     trong hàng hiện theo từng cột, khoảng 40 ms một cột (opacity và nhích lên 4 px trong ô). Dashboard `board.css`:

@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 69
+version: 70
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v69 #4360dc1d3ce4
+from: _Store/03_SKILLS/Skill_App_Report @v70 #a2ea30f575bb
 ---
 
 # app-report — the report pages of an app
@@ -388,6 +388,11 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   timer when frames do not run, so a background tab never keeps a 0); `rp-figure-scale` skips it. Measured 06/12 (Dashboard
   1.55.20 deploy gate): "0,0 k" · "0 tr" · "0,00 tỷ" on 20 pages of a loaded machine, read right after `num-format-works`
   changed the unit and the count restarted; none on the same pages at rest.
+- **v70 (Dashboard 14/12, BIZ_01): a figure that counts and stands off the screen is not judged by `rp-figure-scale`.** A
+  count-up that starts when its card comes into view keeps "0 tr" while the card is below the fold (franchise "DT cửa hàng
+  NQ", raw 24,377,175). A figure inside `[data-fx="count"]`, whose `data-rp-raw` is not 0, outside the window is skipped; the
+  same "0 tr" on the screen still fails. Measured in Edge headless: off screen passes, on screen and a figure with no count
+  stay red.
 - **v61 (Dashboard 09/12, every repo of the family): table rows and figures in turn, horizontal bars grow again when
   redrawn.**
   - A table's rows fade in one after the other, about 60 ms a row (opacity only: the row never moves, a sticky column stays

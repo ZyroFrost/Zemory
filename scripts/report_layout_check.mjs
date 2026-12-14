@@ -305,6 +305,10 @@ export const RULES = [
       // (v24, the user 18/11) a true zero (its cell's data-rp-raw is 0) stays in the unit the person chose: not a figure rounded to 0
       if (e.closest('[data-fx-counting]')) continue;   // (v60) a figure still counting up (FX: reveal) is a passing value, not the figure
       const rawAt = e.closest('[data-rp-raw]'); if (rawAt && rawAt.dataset.rpRaw !== '' && Number(rawAt.dataset.rpRaw) === 0) continue;
+      // (v70, Dashboard 14/12: biz01 franchise "0 tr", raw 24377175) a count-up off the screen has not started (it starts in view):
+      //   a figure that counts, whose raw is not 0, outside the window is skipped; on screen "0 tr" still fails
+      const er = e.getBoundingClientRect(), off = er.bottom < 0 || er.top > innerHeight || er.right < 0 || er.left > innerWidth;
+      if (off && e.closest('[data-fx="count"]') && rawAt && Number(rawAt.dataset.rpRaw)) continue;
       const t = txt(e);
       if (zero.test(t)) return 'a figure rounded to 0 with its unit: "' + t + '" in ' + name(v);
     }
