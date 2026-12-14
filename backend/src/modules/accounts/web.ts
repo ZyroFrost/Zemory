@@ -8,10 +8,14 @@
 import { listConnections, type ConnectionRow } from "../../memory/connections.js";
 import { scopeTree, type ScopeNode } from "../../memory/scope.js";
 import { hiddenWebRows, isHiddenRow } from "./web-remove.js";
+import { currentMemoryDb } from "../../memory/db.js";
+import { unownedTitles } from "../../memory/web-owner.js";
 
 export interface WebAccount {
   source: string; platform: string; account: string; label: string; messages: number; included: boolean;
   connected: boolean; state: string; slot: string; canBorrow: boolean; watching: boolean;
+  /** A row of chats with no owner: a few of their titles. */
+  titles?: string[];
 }
 export interface WebPlatform { platform: string; source: string; linked: boolean }
 
@@ -53,6 +57,8 @@ export function webAccounts(fresh = false): { rows: WebAccount[]; platforms: Web
     value = webAccountsFrom(scopeTree(), listConnections());
     const hidden = hiddenWebRows(); // a row the person removed (✕) stays off until it is signed in again (web-remove.ts)
     value.rows = value.rows.filter((r) => !isHiddenRow(hidden, r.source, r.account, r.connected));
+    // chats with no owner name a few of their titles, so the person knows which account to sign in for them (14/12)
+    for (const r of value.rows) if (!r.account) r.titles = unownedTitles(currentMemoryDb(), r.source);
   } catch { value = { rows: [], platforms: [] }; }
   cache = { at: Date.now(), value };
   return value;

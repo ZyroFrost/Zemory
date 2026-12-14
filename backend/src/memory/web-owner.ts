@@ -13,6 +13,14 @@ const MAX_PER_RUN = 40;
 const ASK_AGAIN_MS = 24 * 3600_000;
 const notMine = new Map<string, number>(); // `<email>|<session>` → when it was asked and could not be opened
 
+/** The titles of a web source's unowned chats, newest first, so the person can tell which account they were (the Accounts page). */
+export function unownedTitles(dbPath: string, source: string): string[] {
+  try {
+    const db = openMemory(dbPath);
+    try { return (db.prepare(Q.unownedWebTitles).all(source) as { title: string }[]).map((r) => r.title); } finally { db.close(); }
+  } catch { return []; }
+}
+
 export interface OwnerProbe { source: string; sessionPrefix: string; convExpr: (id: string) => string }
 
 /** The unowned sessions of `p.source` the signed-in `email` can open, stamped with it; returns how many. Fails open. */

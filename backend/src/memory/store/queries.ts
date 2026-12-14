@@ -293,4 +293,5 @@ export const Q = {
      AND tool_name IS NULL ORDER BY id DESC LIMIT 1`,
   /** web-owner.ts: the sessions of one web source with no owner stamped, newest first. */
   unownedWebSessions: "SELECT id FROM sessions WHERE source = ? AND COALESCE(account, '') = '' ORDER BY started_at DESC",
+  unownedWebTitles: "SELECT title FROM sessions WHERE source = ? AND COALESCE(account, '') = '' AND COALESCE(title, '') <> '' ORDER BY started_at DESC LIMIT 6",
 } as const;

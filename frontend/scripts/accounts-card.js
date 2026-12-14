@@ -20,10 +20,12 @@ function accWebRow(r){
   // chats whose owner is not known yet are no account: no sign-in state and no Sign in (web-owner.ts stamps them at the next pull)
   var st=!r.account?'orphan':r.state==='ok'?'ok':r.state==='none'?'none':r.state==='unknown'?'unknown':'lost';
   var lane=JSON.stringify({origin:'web',source:r.source,account:r.account});
-  var act=st==='lost'?'<button class="btn sm" data-acc-connect="'+stdEsc(r.platform)+'" data-slot="'+stdEsc(r.slot)+'">'+stdEsc(t(r.canBorrow?'conn.borrow':'acc.reconnect'))+'</button>'
+  // chats with no owner: sign in the account they belong to (a new slot); its first pull claims them (web-owner.ts)
+  var act=st==='orphan'?'<button class="btn sm" data-acc-signin="'+stdEsc(r.platform)+'" title="'+stdEsc(t('acc.signInOtherTip'))+'">'+stdEsc(t('acc.signInOther'))+'</button>'
+    :st==='lost'?'<button class="btn sm" data-acc-connect="'+stdEsc(r.platform)+'" data-slot="'+stdEsc(r.slot)+'">'+stdEsc(t(r.canBorrow?'conn.borrow':'acc.reconnect'))+'</button>'
     :st==='none'?'<button class="btn sm" data-acc-signin="'+stdEsc(r.platform)+'">'+stdEsc(t('acc.signIn'))+'</button>':'';
   return '<div class="acc-tr" data-web-key="'+stdEsc(r.source+'|'+r.account)+'"><b>'+stdEsc(accWebName(r))+'</b>'
-    +'<span class="acc-id">'+(r.label?'<b title="'+stdEsc(r.label)+'">'+stdEsc(r.label)+'</b>':'<span class="muted">'+stdEsc(t(st==='orphan'?'acc.orphan':'acc.webOnly'))+'</span>')+'</span>'
+    +'<span class="acc-id'+(st==='orphan'?' acc-orphan':'')+'">'+(r.label?'<b title="'+stdEsc(r.label)+'">'+stdEsc(r.label)+'</b>':'<span class="muted">'+stdEsc(t(st==='orphan'?'acc.orphan':'acc.webOnly'))+'</span>'+(r.titles&&r.titles.length?'<span class="acc-titles muted" title="'+stdEsc(r.titles.join('\n'))+'">'+stdEsc(r.titles.join(' · '))+'</span>':''))+'</span>'
     +'<span><span class="pill '+(st==='ok'?'ok':st==='none'||st==='orphan'?'':'warn')+'">'+stdEsc(t('acc.web_'+st))+'</span></span>'
     +'<span class="num">'+accLbl('acc.colMsgs')+' '+zN(r.messages||0)+'</span>'
     +'<span class="acc-sw">'+accLbl('acc.colMem')+'<input type="checkbox" '+(r.included?'checked ':'')+"data-web-lane='"+stdEsc(lane)+"' aria-label=\""+stdEsc(t('acc.loadMem'))+'" title="'+stdEsc(t('acc.loadMem'))+'"></span>'
