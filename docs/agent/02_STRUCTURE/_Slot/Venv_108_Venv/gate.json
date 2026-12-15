@@ -1,0 +1,83 @@
+{
+  "conform": {
+    "forbid": [
+      {
+        "path": ".venv",
+        "why": "inside the system a repo runs the shared Python of config/runtime.json through bin/_python.cmd; a .venv only for a repo whose AGENTS.md says it runs cut off from the system and that has no config/runtime.json",
+        "unless": { "contains": { "AGENTS.md": "runs cut off from the system" }, "missing": ["config/runtime.json"] }
+      },
+      {
+        "path": "backend/.venv",
+        "why": "inside the system a repo runs the shared Python of config/runtime.json through bin/_python.cmd; a .venv only for a repo whose AGENTS.md says it runs cut off from the system and that has no config/runtime.json",
+        "unless": { "contains": { "AGENTS.md": "runs cut off from the system" }, "missing": ["config/runtime.json"] }
+      }
+    ]
+  },
+  "prompt": {
+    "kind": "python-shared",
+    "re": "\\b(tao|dung|lam|cai) (lai )?(moi truong ao|venv|virtualenv)\\b|\\bpython -m venv\\b|\\bvirtualenv\\b|\\buv venv\\b",
+    "text": "[zemory] Python: a repo inside the system runs the shared Python of its version (config/runtime.json + bin\\_python.cmd, slot Venv_108_Venv) - never a .venv of its own; a missing library goes into that version's pinned list. A .venv only for a repo cut off from the system, said so in its AGENTS.md.",
+    "act": "-m\\s+venv\\b|\\bvirtualenv\\b|\\buv\\s+venv\\b"
+  },
+  "block": [
+    {
+      "note": "15/12: Media_Siphon declares Python 3.12.10 in config/runtime.json and still holds a .venv",
+      "files": { "config/runtime.json": "{\"python\": \"3.12.10\"}\n", ".venv/pyvenv.cfg": "version = 3.12.10\n", "AGENTS.md": "# Media_Siphon\n" }
+    },
+    {
+      "note": "a .venv under backend beside a declared shared version",
+      "files": { "config/runtime.json": "{\"python\": \"3.12.10\"}\n", "backend/.venv/pyvenv.cfg": "version = 3.12.10\n", "AGENTS.md": "# x\n" }
+    },
+    {
+      "note": "a .venv, no runtime.json, and AGENTS.md does not say the repo runs cut off",
+      "files": { ".venv/pyvenv.cfg": "version = 3.12.10\n", "AGENTS.md": "# x\n" }
+    },
+    {
+      "note": "says it runs cut off yet also declares the shared version: one repo uses one way, never both",
+      "files": { "config/runtime.json": "{\"python\": \"3.12.10\"}\n", ".venv/pyvenv.cfg": "version = 3.12.10\n", "AGENTS.md": "This repo runs cut off from the system: a team clone.\n" }
+    },
+    {
+      "note": "15/12: the call that built the .venv of Media_Siphon on 03/12, from its README",
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "$py='D:\\Software\\Dev\\Python\\3.12.10\\App\\python.exe'; & $py -m venv .venv; & .\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt" }
+    },
+    {
+      "note": "uv builds the same environment",
+      "tool_name": "Bash",
+      "tool_input": { "command": "uv venv && uv pip install -r requirements.txt" }
+    },
+    {
+      "note": "a README that tells the next agent to build a venv",
+      "tool_name": "Write",
+      "tool_input": { "file_path": "README.md", "content": "## Install\n\npython -m venv .venv\n.venv\\Scripts\\pip install -r requirements.txt\n" }
+    },
+    {
+      "note": "the person asks for an environment of the repo's own",
+      "prompt": "tạo venv cho repo này rồi cài requirements"
+    }
+  ],
+  "pass": [
+    {
+      "note": "the shared way: runtime.json and the launcher, no .venv",
+      "files": { "config/runtime.json": "{\"python\": \"3.12.10\"}\n", "bin/_python.cmd": "@echo off\n", "AGENTS.md": "# x\n" }
+    },
+    {
+      "note": "a repo really cut off: says so, no runtime.json",
+      "files": { ".venv/pyvenv.cfg": "version = 3.12.10\n", "AGENTS.md": "This repo runs cut off from the system: other people clone and run it on their own machines.\n" }
+    },
+    {
+      "note": "running the shared Python is no venv",
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "cmd /c \"bin\\_python.cmd -m pip install -r requirements.txt\"" }
+    },
+    {
+      "note": "a launcher that runs the shared Python",
+      "tool_name": "Write",
+      "tool_input": { "file_path": "backend/scripts/run.bat", "content": "@echo off\ncall \"%~dp0..\\..\\bin\\_python.cmd\" -m mediasiphon %*\n" }
+    },
+    {
+      "note": "a test run is no environment build",
+      "prompt": "chạy test python của backend"
+    }
+  ]
+}

@@ -2,9 +2,10 @@
 id: Slot_108
 aka: 03-108
 name: .venv
-version: 7
+version: 8
 path: .venv/ · backend/.venv/
-from: _Store/02_STRUCTURE/_Slot/Venv_108_Venv @v7 #50c0b0edc074
+checked: [Software_149_Program, Skill_Harness_Reshape, Rule_Gate_73_GateEveryRule]
+from: _Store/02_STRUCTURE/_Slot/Venv_108_Venv @v8 #6498b92419f3
 ---
 # Venv_108_Venv .venv — reserve Python environment of a repo cut off from the system
 
@@ -46,7 +47,11 @@ Not a reason to use `.venv/`:
 1. Build `.venv/` from the repo's dependency file with the tool it names (`python -m venv .venv` · `uv venv`), then install the
    dependency file into it.
 2. The repo has no `config/runtime.json` Python line: one repo uses one way, never both.
-3. The repo states in its `AGENTS.md` that it runs cut off and why (who runs it, on which machines).
+3. The repo states in its `AGENTS.md`, in these words, that it `runs cut off from the system` and why (who runs it, on which
+   machines). `conform` reads that sentence.
+
+**A README or launcher that tells how to install:** it names `bin\_python.cmd`, never `python -m venv`; an agent that follows
+an old README builds the very `.venv` this slot forbids.
 
 ## Inside
 
@@ -62,6 +67,7 @@ Not a reason to use `.venv/`:
 ## Check
 
 - `.gitignore` of the repo names `.venv/`.
-- A repo has `.venv/` and also declares a shared version in `config/runtime.json` ⇒ delete `.venv/` (steps above).
-- A repo has `.venv/`, no `config/runtime.json`, and its `AGENTS.md` does not say it runs cut off ⇒ it is a repo inside the
-  system on the wrong way: move it to the shared way (steps above).
+- `conform` (`gate.json › conform › forbid`, blocking): `.venv/` or `backend/.venv/` exists while the repo declares
+  `config/runtime.json`, or while its `AGENTS.md` does not say it `runs cut off from the system` ⇒ red; fix by the steps above.
+- Action door (`gate.json › prompt.act`): a call that builds an environment (`-m venv` · `virtualenv` · `uv venv`), a README
+  written with it included, is stopped once with this slot; the keywords of a request for one show it too.
