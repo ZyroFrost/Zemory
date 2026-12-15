@@ -150,6 +150,13 @@ export const APP_PROCESSES: AppProcess[] = [
     hidden: false,
     note: "Opens a new console window running Claude Code as one saved account (CLAUDE_CONFIG_DIR = its profile, plan/42). Visible on purpose: it is the person's terminal; detached, it lives as long as they keep it open.",
   },
+  {
+    shownAs: "cmd.exe → a console running `claude auth login` or `codex login` (Add account › sign in a new account)",
+    spawnedBy: "modules/accounts/login.ts (Accounts page › Add account)",
+    lifetime: "window",
+    hidden: false,
+    note: "Opens the provider's own sign-in for a NEW account against a fresh folder (CLAUDE_CONFIG_DIR / CODEX_HOME), so the machine's login is untouched. Visible on purpose: the sign-in finishes in the browser it opens and may print a code; detached, it lives until the person closes it.",
+  },
 ];
 
 /**
@@ -159,4 +166,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn mà không cập nhật cả hai ⇒ đỏ. Cố tình để là SỐ chứ không phải danh sách đường dẫn —
  * đường dẫn đổi theo mỗi lần dời file, còn "có bao nhiêu chỗ phóng tiến trình" thì không.
  */
-export const spawnSites = 25;
+export const spawnSites = 26;
