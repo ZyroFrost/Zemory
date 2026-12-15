@@ -1390,7 +1390,7 @@ export const RULES = [
       for (const root of [document.getElementById('layout-menu'), document.getElementById('layout-navbar')]) {
         // only a menu or panel the tone fills (a solid colour or a gradient): the glass ones are judged by the tone's own rules
         if (!root || !root.getClientRects().length || !fillOf(root)) continue;
-        const pill = root.querySelector('.menu-inner > .g-pill');
+        const pill = root.querySelector('.menu-inner > .g-pill'), tabPill = root.querySelector('.page-tabs-panel > .page-tabs-pill');
         for (const e of root.querySelectorAll('*')) {
           if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
           const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) continue;
@@ -1401,6 +1401,8 @@ export const RULES = [
           // row - an open group holding it is marked active too, yet its rows stand on the menu's fill
           const row = e.closest('.menu-item');
           let bg = pill && row && row.classList.contains('active') && !(row.classList.contains('open') && row.querySelector(':scope > .menu-sub')) ? fillOf(pill) : null;
+          // (v133) the chosen page tab sits on the tabs' own sliding pill, a sibling of the list too (dark: ink on the accent)
+          if (!bg && tabPill && e.closest('.page-tabs-list .nav-link.active')) bg = fillOf(tabPill);
           for (let a = e; a && !bg; a = a.parentElement) bg = fillOf(a);
           const fg = parse(c.color); if (!bg || !fg) continue;
           const k = contrast(over(fg, bg), bg);
