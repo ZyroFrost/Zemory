@@ -237,7 +237,7 @@ export const RULES = [
       const dash = cards.find(c => /^[—–-]?$/.test(txt(c.querySelector('.kpi-main') || c)));
       if (dash) return 'a card that shows only "—" (drop it): ' + txt(dash).slice(0, 30);
     }
-    // (v28 §18: "mỗi trang có ít nhất 4 card") a page of charts tops its cards up to four from what it reads; not an export page
+    // (v28 §18: "every page has at least 4 cards") a page of charts tops its cards up to four from what it reads; not an export page
     // (one table) or a board whose owner settled its own cards (data-rp-cards-own on the page root)
     const page = document.querySelector('[data-rp-page]');
     if (page && !page.hasAttribute('data-rp-cards-own') && !lone() && !vis().some(v => v.dataset.rpVisual === 'cards')
@@ -482,7 +482,7 @@ export const RULES = [
       if (missing.length) return (v.querySelector('[data-rp-title]')?.textContent.trim() || 'a chart') + ': its tooltip leaves out the legend\\'s ' + missing.join(', ');
     }
     return true;`),
-  // (v22, 16/11) a table's numbers follow --num-scale. (v43, the user 27/11: "miễn sao đều nhau đồng bộ 1 size" - the setting is
+  // (v22, 16/11) a table's numbers follow --num-scale. (v43, the user 27/11: "as long as they are even, one size throughout" - the setting is
   // the size of the TABLE's text since frame 1.49.9, and a chart's figure grew while the words beside it stayed) a chart's labels
   // never follow it: doubled for a moment, a table number must double and a chart label must keep its size
   rule('rp-num-size', 'one size for words and figures: a number of a table grows and shrinks with the table text size (Settings > Numbers, --num-scale on <html>), a label of a chart keeps the size of its chart, never the table setting (v43, 27/11)', `
@@ -591,8 +591,8 @@ export const RULES = [
       if (/(auto|scroll)/.test(getComputedStyle(f).overflowX) && f.scrollWidth > f.clientWidth + 1) return 'scrolls sideways: ' + name(v);
     }
     return true;`),
-  // (v7, user 06/11: "mỗi dashboard dạng list nên có giới hạn bao nhiêu dòng, rồi phần còn lại cho scrollbar tự động trong
-  // chính dashboard đó, chứ không có dài cả đống ra") - replaces rp-scroll-alone: a long table stays on the page with the others
+  // (v7, user 06/11: "every list dashboard needs a row limit, the rest scrolls by itself inside
+  // that dashboard, never one long pile") - replaces rp-scroll-alone: a long table stays on the page with the others
   rule('rp-table-rows-cap', 'a table of a report page shows ten rows at least and no more than the screen holds, and scrolls the rest inside its own frame - never a page-long list, never rows scrolled above empty screen; it stays on the page beside the other visuals', `
     for (const table of document.querySelectorAll('[data-rp-page] table')) {
       const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.getClientRects().length);
@@ -636,7 +636,7 @@ export const RULES = [
       if (list.every(v => box(v).width >= box(page).width * 0.9)) continue;
       const spread = xs => Math.max(...xs) - Math.min(...xs);
       if (spread(list.map(v => box(v).height)) > 1) return 'visuals of one kind with different heights: ' + k;
-      // (v25, the user 18/11: "không dồn 1 hàng mà tách ra 2 hàng, vẫn cùng 1 nội dung") a line too tight splits into even lines of
+      // (v25, the user 18/11: "not crammed into 1 line but split into 2 lines, the same content") a line too tight splits into even lines of
       // the same content - 5 = 3 + 2, 6 = 3 + 3 - none alone on a line, every line split evenly over the same width (no hole)
       const lines = new Map();
       for (const v of list) { const t = Math.round(box(v).top), at = [...lines.keys()].find(x => Math.abs(x - t) <= 1) ?? t; lines.set(at, [...(lines.get(at) || []), v]); }
@@ -905,13 +905,13 @@ export const RULES = [
     for (const w of new Set(shown.match(/\\b[A-Z][A-Z0-9]+\\b/g) || [])) if (!known.has(w) && !common.has(w)) return 'an abbreviation the glossary does not spell out: ' + w;
     return true;`),
 
-  // H. One view (§8, user 06/11: "dashboard hầu như dùng được tính năng grid list đâu, bỏ hẳn đi")
+  // H. One view (§8, user 06/11: "dashboards hardly use the grid / list switch, drop it entirely")
   rule('rp-no-view-switch', 'a report page shows no list / grid switch: a report has one view, and a switch only takes room on the bar', `
     if (!document.querySelector('[data-rp-page]') || !vis().length) return true;
     const sw = [...document.querySelectorAll('#view-list, #view-grid, .view-switch > .btn')].filter(e => e.getClientRects().length && !e.disabled);
     return sw.length ? 'a report page with a list / grid switch: ' + sw.map(e => e.id || e.className).join(', ') : true;`),
 
-  // I. Tooltips (§3, user 05/11: "mọi chỗ khi trỏ vào đều phải ra thông tin nhỏ… giống pbi")
+  // I. Tooltips (§3, user 05/11: "everything pointed at shows a small tip… like PBI")
   rule('rp-tooltip', 'every data mark a person can point at outside a table (a bar, a stacked part, a dot, a slice) names what it stands for with its value, through the frame\'s tooltip (data-tip), never the browser\'s plain title', `
     // (v8) the data marks, and a point that shows no words of its own; an axis tick or a key entry names itself on screen
     const marks = [...document.querySelectorAll('[data-rp-page] [data-rp-mark], [data-rp-page] [data-cf-value]')].filter(m => m.getClientRects().length && !m.closest('table')
@@ -954,7 +954,7 @@ export const RULES = [
     }
     return true;`),
 
-  // K. The person's number format (v9, user 06/11: "setting 1 lần sẽ cho hiện ở cái báo cáo dashboard hết, chỉ lấy của table")
+  // K. The person's number format (v9, user 06/11: "set once, it shows in every dashboard report, taken from the table only")
   rule('rp-num-format', 'every number of a report table shows in the person\'s number format (Settings > Numbers, on <html data-num-format>): its cell says what it is (data-rp-num = money | count | pct) and its value (data-rp-raw), and shows exactly the format of that value - a negative in red carries text-danger; a number with no data-rp-num is outside the person\'s format', `
     let f = {money_unit: 'auto', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
     try { f = {...f, ...JSON.parse(document.documentElement.dataset.numFormat || '{}')}; } catch {}

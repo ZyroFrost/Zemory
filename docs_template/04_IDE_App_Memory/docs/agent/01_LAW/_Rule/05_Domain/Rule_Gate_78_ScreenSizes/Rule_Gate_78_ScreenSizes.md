@@ -1,11 +1,11 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 11
+version: 12
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v11 #e82779e9187a
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v12 #c6fbb199371c
 ---
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 

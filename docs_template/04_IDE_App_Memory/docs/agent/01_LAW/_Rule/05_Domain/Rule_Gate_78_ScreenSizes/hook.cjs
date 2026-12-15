@@ -1,6 +1,6 @@
 // Rule_Gate_78_ScreenSizes - a browser check of an app takes its page sizes from the system's list of screens (skill
-// app-screens, scripts/screens.mjs), never from a list of its own (built 27/11 for the requester's "cho t 1 list các tỉ lệ màn
-// hình chính ... để mọi app dựa vào list áp vào dc ... có cổng kiểm và luật chung").
+// app-screens, scripts/screens.mjs), never from a list of its own (built 27/11 for the requester's "give me a list of the main screen
+// ratios ... so every app can rely on that list ... with a check and a shared law").
 //   (1) Write / Edit: a line of code that sets a browser page's size with a number, in a file that does not take the list => blocked.
 //   (2) the deploy of an app whose browser check does not take the list, or passes --widths => blocked once per session (a warning).
 "use strict";
