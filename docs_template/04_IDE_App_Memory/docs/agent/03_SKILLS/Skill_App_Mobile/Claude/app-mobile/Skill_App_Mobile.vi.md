@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 
@@ -72,6 +72,11 @@ frontend/
 3. Gói phát hành được kiểm là không mang mã giả (tìm trong bundle đã build bên trong APK).
 4. Máy ảo trên máy làm việc chỉ chạy khi người yêu cầu cho phép: nó nặng và đã từng làm treo máy làm việc.
 5. Nghiệm thu cuối trên điện thoại thật: cài, đăng nhập, luồng chính từ đầu tới cuối, hành vi chạy nền và tắt màn.
+6. Web và điện thoại có cùng tính năng (đồng bộ tính năng). Mỗi nút của một tính năng mang `data-feature="<id>"`. Một danh sách,
+   `frontend/config/features.json`, ghi mọi id tính năng; tính năng cố ý chỉ có ở một bên nằm trong `pending` kèm lý do. Một test
+   trong `npm test` của repo đi theo import từ mỗi lối vào (`src/main.tsx` cho web, `phone/main.tsx` cho điện thoại). Test đỏ khi
+   một tính năng trong danh sách không có nút được đánh dấu ở một bên, hay khi một id được đánh dấu không có trong danh sách. Tính
+   năng mới được thêm vào danh sách và đánh dấu ở cả hai bên trong cùng một commit.
 
 ## 7. Phát hành
 
