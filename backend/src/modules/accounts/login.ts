@@ -10,9 +10,9 @@
  * failed or expired. Providers reached on the web (ChatGPT, Gemini …) sign in through the web slot route, not here.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { profileDir } from "./logins.js";
 import { captureCurrent, saveClaudeLogin, vaultDir, type AccountEntry } from "./store.js";
 
@@ -51,14 +51,16 @@ const strip = (s: string): string => s.replace(/\u001b\]8;;[^\u0007]*\u0007/g, "
  * whether a code is asked; the page's code goes to its stdin (sendCode). It ends with the sign-in, or is stopped after the wait.
  * The CLI still opens the browser itself.
  */
-function runSignIn(id: string, cmd: string, args: string[], env: Record<string, string>, cwd: string): void {
+function runSignIn(id: string, cmd: string, args: string[], env: Record<string, string>, cwd: string, onUrl?: (url: string) => void): void {
   const child = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   procs.set(id, child);
   let out = "";
   const seen = (d: Buffer): void => {
     out = (out + d.toString("utf8")).slice(-4000);
-    const st = pending.get(id), text = strip(out);
-    if (st?.state === "waiting") pending.set(id, { state: "waiting", url: text.match(URL_RE)?.[0] ?? st.url, askCode: ASKS_CODE.test(text) || st.askCode });
+    const st = pending.get(id), text = strip(out), url = text.match(URL_RE)?.[0];
+    if (st?.state !== "waiting") return;
+    if (url && !st.url && onUrl) onUrl(url); // the first time the address shows
+    pending.set(id, { state: "waiting", url: url ?? st.url, askCode: ASKS_CODE.test(text) || st.askCode });
   };
   child.stdout?.on("data", seen);
   child.stderr?.on("data", seen);
@@ -71,6 +73,60 @@ function runSignIn(id: string, cmd: string, args: string[], env: Record<string, 
       pending.set(id, { state: "failed", error: last, ...(NO_PLAN.test(last) ? { code: "no-plan" } : {}) });
     }
   });
+}
+
+/**
+ * The sign-in page in a browser window Zemory drives (15/12). The tab the CLI opens itself hands the result back through
+ * localhost, which a browser may block (Brave's localhost shield) - the web then says "signed in" and the app hears nothing. So
+ * the CLI opens no tab (BROWSER=none); Zemory opens the address it prints in a window with a fresh profile (the person picks the
+ * account) and a debugging port, reads the tabs every second, and when the page lands on its callback with `code=` it sends
+ * `code#state` to the sign-in itself - nobody pastes anything. The window and its profile go when the sign-in ends.
+ */
+const windows = new Map<string, { pid?: number; port: number; profile: string }>();
+async function closeWindow(id: string): Promise<void> {
+  const w = windows.get(id);
+  if (!w) return;
+  windows.delete(id);
+  // through the debugging port: the pid spawn returns may be a launcher that handed over and left (measured 15/12: Brave);
+  // closing every tab ends the browser of this profile
+  try {
+    const tabs = (await (await fetch(`http://127.0.0.1:${w.port}/json`)).json()) as Array<{ id?: string }>;
+    for (const t of tabs) if (t.id) await fetch(`http://127.0.0.1:${w.port}/json/close/${t.id}`).catch(() => undefined);
+  } catch { /* already gone */ }
+  // a browser still starting has no port yet (measured 15/12: 7 s on a fresh profile): every process of THIS profile goes,
+  // found by the profile folder in its command line - never another browser of the person
+  const leaf = basename(w.profile).replace(/[^\w-]/g, "");
+  spawnSync("powershell", ["-NoProfile", "-Command", `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${leaf}*' -and $_.Name -ne 'powershell.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { windowsHide: true });
+  setTimeout(() => { try { rmSync(w.profile, { recursive: true, force: true }); } catch { /* a file still held: the OS temp cleanup takes it */ } }, 4000).unref();
+}
+/** The code a sign-in callback address carries, in its query or its fragment: `code#state`, or null. */
+export function codeOf(address: string): string | null {
+  let u: URL;
+  try { u = new URL(address); } catch { return null; }
+  if (!/callback/i.test(u.pathname)) return null;
+  const q = new URLSearchParams(u.search || u.hash.replace(/^#/, ""));
+  const code = q.get("code");
+  if (!code) return null;
+  const state = q.get("state");
+  return state ? `${code}#${state}` : code;
+}
+async function openSignInWindow(id: string, url: string): Promise<void> {
+  const web = await import("../../memory/scanweb.js");
+  const exe = web.findBrowser();
+  if (!exe) return; // no browser found: the page offers the address and the code box instead
+  const port = await web.freePort(), profile = join(tmpdir(), `zemory-signin-${id}`);
+  const child = spawn(exe, web.browserArgs(profile, port, url), { detached: true, stdio: "ignore" });
+  child.unref();
+  windows.set(id, { pid: child.pid, port, profile });
+  const timer = setInterval(async () => {
+    if (pending.get(id)?.state !== "waiting") { clearInterval(timer); void closeWindow(id); return; }
+    try {
+      const tabs = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as Array<{ url?: string }>;
+      const code = tabs.map((t) => codeOf(String(t.url ?? ""))).find(Boolean);
+      if (code) { clearInterval(timer); sendCode(id, code); setTimeout(() => { void closeWindow(id); }, 4000).unref(); }
+    } catch { /* the browser is still starting, or the person closed it: the code box stays as the way out */ }
+  }, 1000);
+  timer.unref();
 }
 
 /** The code the browser showed, sent to the sign-in that asked for it. */
@@ -133,7 +189,9 @@ export function startLogin(agent: string, email: string, home = homedir()): { ok
       return entry;
     });
     // the sign-in finishes in the browser it opens; a code the page shows comes back through the dialog (sendCode)
-    runSignIn(id, "claude", ["auth", "login", "--claudeai", ...(mail ? ["--email", mail] : [])], { CLAUDE_CONFIG_DIR: dir }, home);
+    // BROWSER=none: the CLI opens no tab of its own; Zemory's window takes the page and reads the code back (openSignInWindow)
+    runSignIn(id, "claude", ["auth", "login", "--claudeai", ...(mail ? ["--email", mail] : [])], { CLAUDE_CONFIG_DIR: dir, BROWSER: "none" }, home,
+      (url) => { void openSignInWindow(id, url); });
     return { ok: true, id };
   }
   if (agent === "codex") {

@@ -930,7 +930,7 @@ function defaultBrowserProgId(): string | null {
   }
 }
 
-function findBrowser(override?: string): string | null {
+export function findBrowser(override?: string): string | null {
   if (override && existsSync(override)) return override;
   const env = process.env.ZEMORY_BROWSER?.trim();
   if (env && existsSync(env)) return env;
@@ -1110,7 +1110,7 @@ function tcpBusy(port: number): Promise<boolean> {
 }
 
 /** Ask the OS for a free ephemeral port. */
-function freePort(): Promise<number> {
+export function freePort(): Promise<number> {
   return new Promise((res, rej) => {
     const srv = createNetServer();
     srv.once("error", rej);

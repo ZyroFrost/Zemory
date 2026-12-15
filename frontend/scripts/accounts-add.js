@@ -13,11 +13,13 @@ function accAddDialog(){
       +'<option value="cli:claude-code">'+stdEsc(t('acc.provClaude'))+'</option><option value="cli:codex">'+stdEsc(t('acc.provCodex'))+'</option>'
       +((ACC_WEB&&ACC_WEB.platforms)||[]).map(function(p){return '<option value="web:'+stdEsc(p.platform)+'" data-linked="'+(p.linked?1:0)+'">'+stdEsc(accWebName(p)+' '+t('acc.provWeb'))+'</option>';}).join('')+'</select>'
       +'<input id="accAddEmail" type="email" autocomplete="off" placeholder="'+stdEsc(t('acc.addEmailPh'))+'" aria-label="'+stdEsc(t('acc.addEmailPh'))+'"></div>'
-      // shown once a sign-in runs: its page (the CLI opened it too). The sign-in finishes on the web and hands the result back by
-      // itself; only when the page cannot (it then shows a code for the app) does the person open the code box with the small link
-      +'<div class="acc-add-tok" id="accAddCode" hidden><a id="accAddUrl" class="btn" target="_blank" rel="noopener">'+stdEsc(t('acc.loginOpen'))+'</a>'
+      // shown once a sign-in runs. The tab the CLI opens by itself hands the result back to the machine (localhost): nothing to do
+      // here. The address the CLI PRINTS is its fallback: that page ends with a code to paste back, never a hand-back - so the
+      // fallback page and the code box come together, behind the small link, only when the browser did not open (15/12)
+      +'<div class="acc-add-tok" id="accAddCode" hidden>'
       +'<button type="button" class="acc-link" id="accAddCodeShow">'+stdEsc(t('acc.codeAsk'))+'</button>'
-      +'<span id="accAddCodeRow" hidden><input id="accAddCodeIn" autocomplete="off" placeholder="'+stdEsc(t('acc.codePh'))+'" aria-label="'+stdEsc(t('acc.codePh'))+'">'
+      +'<span id="accAddCodeRow" hidden><a id="accAddUrl" class="btn" target="_blank" rel="noopener">'+stdEsc(t('acc.loginOpen'))+'</a>'
+      +'<input id="accAddCodeIn" autocomplete="off" placeholder="'+stdEsc(t('acc.codePh'))+'" aria-label="'+stdEsc(t('acc.codePh'))+'">'
       +'<button type="button" class="btn" id="accAddCodeBtn">'+stdEsc(t('acc.codeSend'))+'</button></span></div>'
       +opt('cap-claude','acc.addCapClaude')+opt('cap-codex','acc.addCapCodex')+opt('token','acc.addToken')
       +'<div class="acc-add-tok"><select id="accAddSvc"><option value="anthropic">'+stdEsc(t('acc.svcKey_anthropic'))+'</option><option value="zai">'+stdEsc(t('acc.svcKey_zai'))+'</option></select>'

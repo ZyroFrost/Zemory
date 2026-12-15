@@ -157,6 +157,13 @@ export const APP_PROCESSES: AppProcess[] = [
     hidden: true,
     note: "Runs the provider's own sign-in for a NEW account against a fresh folder (CLAUDE_CONFIG_DIR / CODEX_HOME), so the machine's login is untouched. No window: the daemon reads its output (the address, a code asked) for the dialog and writes the pasted code to its stdin; the CLI opens the browser itself. Stopped on failure or after 10 minutes.",
   },
+  {
+    shownAs: "the default browser (Brave / Edge / Chrome) - a sign-in window with a fresh profile",
+    spawnedBy: "modules/accounts/login.ts (Add account › sign in a new Claude account)",
+    lifetime: "window",
+    hidden: false,
+    note: "Shows the provider's sign-in page; Zemory reads its tabs through the debugging port and takes the code from the callback address, so nobody pastes it. Closed with its tree and its temporary profile removed once the sign-in ends.",
+  },
 ];
 
 /**
@@ -166,4 +173,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn mà không cập nhật cả hai ⇒ đỏ. Cố tình để là SỐ chứ không phải danh sách đường dẫn —
  * đường dẫn đổi theo mỗi lần dời file, còn "có bao nhiêu chỗ phóng tiến trình" thì không.
  */
-export const spawnSites = 26;
+export const spawnSites = 27;
