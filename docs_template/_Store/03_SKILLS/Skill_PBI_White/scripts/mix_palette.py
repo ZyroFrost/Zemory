@@ -166,8 +166,8 @@ def paint(v, start=0):
             objs.setdefault('labels', []).append({'properties': {
                 'color': B.pct_color(name, PALETTE['pct_threshold'][name], up=B.UP_ON_BARS),
                 'bold': {'expr': {'Literal': {'Value': 'true'}}}, **PCT_LABEL_BOX}, 'selector': per_point(m)})
-    # EVERY label: no box behind it, EVERY % number bold (user 2026-10-01: "đã có luật ko tạo nền cho % phía sau rồi mà,
-    # nó làm che mất chart, chỉ in đậm bold số lên thôi, in đậm mọi số %" - 10 label entries still had a box, on the
+    # EVERY label: no box behind it, EVERY % number bold (user 2026-10-01: "there is already a law: no box behind the %,
+    # it hides the chart, only make the figures bold, bold every % figure" - 10 label entries still had a box, on the
     # whole chart ('all') or on amount series, which the Y2-only pass above never touched)
     for e in objs.get('labels', []):
         pr = e.setdefault('properties', {})
@@ -367,7 +367,7 @@ def paint_cards(dry):
             continue
         for r, tiles in card_rows(pg).items():
             for i, (_, f, d, nl) in enumerate(tiles):
-                want = order[i % len(order)]          # tile i of a row -> colour i of the set (user 2026-09-30: "card cũng phải đủ bộ màu")
+                want = order[i % len(order)]          # tile i of a row -> colour i of the set (user 2026-09-30: "cards also take the full colour set")
                 ch = False
                 for e in d['visual'].get('objects', {}).get('value', []):
                     pr = e.get('properties', {})
@@ -381,8 +381,8 @@ def paint_cards(dry):
     print('card values %s: %d' % ('to change' if dry else 'changed', n))
 
 
-# ---- MATRIX STYLE (user 2026-09-30: "matrix đang quá xấu, ko có cả header bold, màu header, rồi màu condition - phải
-# đưa vào luật và skill áp dụng cho mọi matrix"). One look for every pivotTable / tableEx of a White report; keys all read
+# ---- MATRIX STYLE (user 2026-09-30: "the matrix looks bad, no bold header, no header colour, no conditional colour - put it
+# into the law and the skill for every matrix"). One look for every pivotTable / tableEx of a White report; keys all read
 # from Desktop-written files (columnHeaders.backColor 356x, values.backColorSecondary 172x, subTotals.bold 15x ...).
 MX = {'head_bg': '#44546A', 'head_fg': '#FFFFFF', 'text': '#2D2D2D', 'band1': '#FFFFFF', 'band2': '#F4F6F8',
       'total_bg': '#E3E8EE', 'grid': '#E3E3E3', 'size': '10D'}
@@ -533,7 +533,7 @@ def bars_to_columns(dry):
     print('charts %s: %d' % ('to change' if dry else 'changed', n))
 
 
-# ---- HEAT MAP (user 2026-10-04: "có nên thêm màu mức độ cho dễ phân biệt" -> tô cả 2 bảng, một tông #015A80). One hue, white
+# ---- HEAT MAP (user 2026-10-04: "should a level colour be added so it reads more easily" -> both tables shaded, one tone #015A80). One hue, white
 # to #015A80 lightened 45% (#73A4B9): the dark text #2D2D2D stays 5.3:1 on the darkest cell, so no value-dependent font
 # colour is needed (no Desktop-written shape for one to copy). Scale over the whole table (one gradient per measure).
 HEAT = ('#FFFFFF', '#73A4B9')
