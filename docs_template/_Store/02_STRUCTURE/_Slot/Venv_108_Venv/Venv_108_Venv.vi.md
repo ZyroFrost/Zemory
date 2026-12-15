@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Venv_108_Venv .venv — môi trường Python dự phòng của repo bị tách khỏi hệ thống
@@ -41,7 +41,11 @@ Không phải lý do để dùng `.venv/`:
 1. Dựng `.venv/` từ file khai thư viện của repo bằng công cụ file đó nêu (`python -m venv .venv` · `uv venv`), rồi cài file khai
    thư viện vào đó.
 2. Repo không có dòng Python ở `config/runtime.json`: một repo dùng một đường, không dùng cả hai.
-3. `AGENTS.md` của repo ghi rõ repo chạy tách lẻ và vì sao (ai chạy, trên máy nào).
+3. `AGENTS.md` của repo ghi rõ, đúng câu tiếng Anh `runs cut off from the system`, rằng repo chạy tách lẻ và vì sao (ai chạy,
+   trên máy nào). `conform` đọc câu đó.
+
+**README hay launcher hướng dẫn cài đặt:** ghi `bin\_python.cmd`, không bao giờ `python -m venv`; agent làm theo một README cũ
+sẽ dựng đúng cái `.venv` mà slot này cấm.
 
 ## Bên trong
 
@@ -57,6 +61,7 @@ Không phải lý do để dùng `.venv/`:
 ## Phép kiểm
 
 - `.gitignore` của repo có dòng `.venv/`.
-- Repo vừa có `.venv/` vừa khai bản dùng chung ở `config/runtime.json` ⇒ xoá `.venv/` (các bước trên).
-- Repo có `.venv/`, không có `config/runtime.json`, và `AGENTS.md` không ghi là chạy tách lẻ ⇒ đó là repo trong hệ thống đi sai
-  đường: chuyển sang đường dùng chung (các bước trên).
+- `conform` (`gate.json › conform › forbid`, chặn): có `.venv/` hoặc `backend/.venv/` trong khi repo khai `config/runtime.json`,
+  hoặc `AGENTS.md` không ghi `runs cut off from the system` ⇒ đỏ; sửa theo các bước trên.
+- Cửa hành động (`gate.json › prompt.act`): lệnh dựng môi trường (`-m venv` · `virtualenv` · `uv venv`), kể cả một README ghi
+  lệnh đó, bị dừng một lần kèm slot này; từ khoá của một yêu cầu dựng venv cũng hiện slot này.
