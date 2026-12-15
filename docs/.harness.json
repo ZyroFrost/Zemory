@@ -17,5 +17,16 @@
     "docs/agent/01_LAW/_Cons"
   ],
   "dockerPrune": true,
-  "kit": "04_IDE_App_Memory"
+  "kit": "04_IDE_App_Memory",
+  "agents": [
+    {
+      "name": "harness-keeper",
+      "template": "harness-keeper",
+      "job": "Measure the repo against its standard and its paths; sync when a file or guard is missing, repair a dead path with one unique target, report the rest. Done when the card shows no stale or dead mark, or each mark left names why it needs the person.",
+      "model": "claude-sonnet-5-5",
+      "write": "dir",
+      "budgetUsd": 1,
+      "createdAt": "2026-12-14T12:57:52.320Z"
+    }
+  ]
 }

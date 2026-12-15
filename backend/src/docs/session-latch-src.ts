@@ -83,23 +83,62 @@ function check(payload, root, policy) {
   return judge(cmd, pr, path.join(home, "sessions"), path.join(home, "projects"));
 }
 
-// Resume, never duplicate (skill session-launch step 2): the repo's newest session, when it is recent (7 days) and light
-// (under 20 MB, which --continue still loads), is the one to resume. Measured 01/12: the person opened a department repo's
-// session at 09:51 (3.3 MB, stopped at 10:52); at 15:20 another session found no LIVE session there and opened a second one
-// of the same name, the same day, without --continue (05_CHANGES 2026-12-01g).
-const RESUME_DAYS = 7;
-const RESUME_MB = 20;
+// Resume, never duplicate (skill session-launch step 2): the repo's newest session is the one to resume until it is spent.
+// Measured 01/12: the person opened a department repo's session at 09:51 (stopped at 10:52); at 15:20 another session found
+// no LIVE session there and opened a second one of the same name, the same day, without --continue (05_CHANGES 2026-12-01g).
 // only claude's own flags count: a wrapper's '-c' (bash -c "claude ...") is not a resume
 function isResume(cmd) {
   const own = String(cmd).slice(Math.max(0, String(cmd).search(/(^|[^\w-])claude(\.exe)?["']?\s/)));
   return /(^|\s)(--resume|--continue|-r|-c)(\s|=|$)/.test(own);
 }
-// A session folder counts as a session even with no transcript in it: a session opened by another session leaves only
-// <id>/tool-results/ while it runs (measured 04/12: Infrastructure had two folders of that day and no .jsonl newer than
-// 16/11, so the latch saw no recent session and let a second one open).
+// A session id: the name of a transcript (<id>.jsonl). A session still running with no transcript yet is caught as a live
+// session by its process, never by its folder.
 const SESSION_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Only the context decides (the person 15/12: not the age of a session nor its size - a repo closed for a month reopens
+// its own session): a session is spent once it was compacted and has run harness-session-close since, or once its context
+// is at SPENT_PCT or more of its model's window.
+const SPENT_PCT = 80;
+// The window: the machine's own setting for the model (~/.claude/settings.json › modelSettings › <model> › autoCompactWindow,
+// a number), else 1M for a [1m] model or a model of generation 5, else 200k. Measured 15/12: claude-opus-5-5 sessions reach
+// 664k and claude-sonnet-5 435k, and the automatic compactions came at 245k to 709k, so neither 200k nor a compaction is the window.
+function windowOf(model) {
+  try {
+    const home = process.env.ZEMORY_CLAUDE_HOME || path.join(os.homedir(), ".claude");
+    const w = JSON.parse(fs.readFileSync(path.join(home, "settings.json"), "utf8")).modelSettings?.[model.replace(/\[1m\]$/i, "")]?.autoCompactWindow;
+    if (typeof w === "number" && w > 0) return w;
+  } catch { /* no settings: the model decides */ }
+  return /\[1m\]/i.test(model) || /^claude-[a-z]+-5(?:\b|-)/i.test(model) ? 1000000 : 200000;
+}
+function spentOf(file) {
+  let t = "";
+  try { t = fs.readFileSync(file, "utf8"); } catch { return null; }
+  const at = t.lastIndexOf('"compact_boundary"');
+  if (at >= 0 && /"skill"\s*:\s*"harness-session-close"/.test(t.slice(at))) return "it was compacted and has run harness-session-close since";
+  const lines = t.trimEnd().split("\n");
+  let used = 0, model = "";
+  for (let i = lines.length - 1; i >= 0 && !used; i--) {
+    if (lines[i].indexOf('"usage"') < 0) continue;
+    try {
+      const o = JSON.parse(lines[i]);
+      const u = o.type === "assistant" && o.message && o.message.usage;
+      if (u) { used = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0); model = String(o.message.model || ""); }
+    } catch { /* a torn line */ }
+  }
+  const win = windowOf(model);
+  const pct = used ? Math.round((used * 100) / win) : 0;
+  return pct >= SPENT_PCT ? "its context is at " + pct + "% (" + used + " of about " + win + " tokens)" : null;
+}
+// the session a --resume <id> names (null for --continue, -c or a bare -r: the newest one)
+function resumeId(cmd) {
+  const m = /(?:^|\s)(?:--resume|-r)[\s=]+["']?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(String(cmd));
+  return m ? m[1].toLowerCase() : null;
+}
+// A new launch while the repo's newest session is not spent ⇒ that session (resume it). A resume into a spent session ⇒ that
+// session with the reason, so the launch is refused. Only transcripts count: a folder with no transcript has no context to read.
 function resumable(cmd, repo, pdir, now) {
-  if (!pdir || !repo || isResume(cmd)) return null;
+  if (!pdir || !repo) return null;
+  const resuming = isResume(cmd);
+  const want = resuming ? resumeId(cmd) : null;
   // the project folder is the repo path with every character outside [A-Za-z0-9] turned into '-'; its tail is the repo
   const tail = ("-" + repo.replace(/[^A-Za-z0-9]/g, "-")).toLowerCase();
   let best = null;
@@ -108,23 +147,22 @@ function resumable(cmd, repo, pdir, now) {
   for (const d of dirs) {
     let names = [];
     try { names = fs.readdirSync(path.join(pdir, d)); } catch { continue; }
-    const seen = new Set(names.filter((f) => /\.jsonl$/.test(f)).map((f) => f.replace(/\.jsonl$/, "")));
     for (const f of names) {
+      if (!/\.jsonl$/.test(f) || !SESSION_DIR.test(f.replace(/\.jsonl$/, ""))) continue;
       const id = f.replace(/\.jsonl$/, "");
-      const isFile = /\.jsonl$/.test(f);
-      if (!isFile && (!SESSION_DIR.test(f) || seen.has(id))) continue; // a folder with its transcript beside it is that transcript
+      if (want && id.toLowerCase() !== want) continue;
       try {
         const st = fs.statSync(path.join(pdir, d, f));
-        if (!isFile && !st.isDirectory()) continue;
-        if (!best || st.mtimeMs > best.mtime) best = { file: isFile ? path.join(pdir, d, f) : "", id, mtime: st.mtimeMs, size: isFile ? st.size : 0 };
+        if (!best || st.mtimeMs > best.mtime) best = { file: path.join(pdir, d, f), id, mtime: st.mtimeMs, size: st.size };
       } catch { /* gone meanwhile */ }
     }
   }
   if (!best) return null;
-  const days = ((now || Date.now()) - best.mtime) / 86400000;
   const mb = best.size / 1048576;
-  if (days > RESUME_DAYS || mb >= RESUME_MB) return null;
-  if (!best.file) return { id: best.id, title: "", mb: 0, at: new Date(best.mtime), noTranscript: true };
+  const spent = spentOf(best.file);
+  if (resuming) return spent ? { id: best.id, title: "", mb, at: new Date(best.mtime), spent, resuming: true } : null;
+  if (spent) return null; // the new task opens a new session
+  void now;
   let title = "";
   try {
     for (const m of fs.readFileSync(best.file, "utf8").matchAll(/"customTitle"\s*:\s*"([^"]+)"/g)) title = m[1];
@@ -169,17 +207,17 @@ function judge(cmd, pr, sdir, pdir, now) {
   const why = [];
   if (wrongDay) why.push("  - the name " + nameOf(cmd) + " carries another day: a new session is named for today, " + launch.repo + "_Claude_" +
     today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear() + " (_2, _3 for a second one the same day).");
-  if (prior && prior.noTranscript) {
-    why.push("  - " + launch.repo + " has a recent session " + prior.id + " (folder written " + prior.at.toISOString().slice(0, 16).replace("T", " ") +
-      ") with NO transcript on disk: it cannot be resumed, and a new one would be a second session of the repo. Stop and tell the person; a new one only on their word (flag .allow-launch).");
+  if (prior && prior.resuming) {
+    why.push("  - this resumes " + launch.repo + " session " + prior.id + ", and that session is spent: " + prior.spent +
+      ". A new task goes to a NEW session (no --resume / --continue), whose first message runs harness-session-open. The same task still in progress there only on the person's word (flag .allow-launch).");
   } else if (prior) {
     const two = (n) => String(n).padStart(2, "0");
     const at = prior.at.getFullYear() + "-" + two(prior.at.getMonth() + 1) + "-" + two(prior.at.getDate()) + " " + two(prior.at.getHours()) + ":" + two(prior.at.getMinutes());
     const same = prior.title && nameOf(cmd) && prior.title.toLowerCase() === String(nameOf(cmd)).toLowerCase();
     why.push("  - " + launch.repo + " already has a session to resume: " + (prior.title || "(no title)") + " (" + prior.id + ", last written " + at + ", " +
       prior.mb.toFixed(1) + " MB)" + (same ? " - the SAME name as this launch" : "") + " => resume it: claude --resume " + prior.id +
-      " (in the same launch line, in place of a new session); never a second session of one repo. A new one only on the person's word (flag .allow-launch), or when the newest is older than " +
-      RESUME_DAYS + " days or " + RESUME_MB + " MB and more.");
+      " (in the same launch line, in place of a new session); never a second session of one repo. A new one only on the person's word (flag .allow-launch), or once that session is spent (compacted and closed since, or its context at " +
+      SPENT_PCT + "% and more).");
   }
   for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ", " + addr(s.pid) + ") => hand it the task by SendMessage to that address; never a second session in one repo.");
   for (const p of opened) {
@@ -195,7 +233,7 @@ function judge(cmd, pr, sdir, pdir, now) {
   };
 }
 
-module.exports = { check, judge, launchOf, nameOf, resumable };
+module.exports = { check, judge, launchOf, nameOf, resumable, spentOf };
 `;
 
 export const SESSION_LATCH_SOURCE =
