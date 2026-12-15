@@ -18,7 +18,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { merge3 } from "./standard.js";
 import { archiveDirOf } from "../core/config.js";
-import { relinkFrom } from "./relink.js";
+import { relinkFrom } from "./relink.js"; import { slotForbidFailures } from "./slot-forbid.js";
 import { CONS_CHAPTERS, CONS_REPO_FILE, HOST_KIND, PART_FILE, PART_FIXED_FILES, PART_FOLDERS, PART_WORD, RULE_CODES, LEDGER, LEDGER_NAMES, LEGACY_LEDGER, LEGACY_SETS, LEGACY_SHELF, SHELF, TOOL_FORCED_NAMES, citationKey, enforcementOf, keyOf, legacyKey, parsePartName, parseSetName, promptMatches, slotArea } from "./harness-names.js";
 import { viName } from "./vi-name-judge.js";
 
@@ -1716,7 +1716,7 @@ export function folderCoreFiles(agentDir: string): string[] {
 export function slotGateFailures(root: string, slotDir: string): string[] {
   const p = join(slotDir, "gate.json");
   if (!existsSync(p)) return [];
-  let c: { require?: unknown; contains?: unknown; absent?: unknown } | undefined;
+  let c: { require?: unknown; contains?: unknown; absent?: unknown; forbid?: unknown } | undefined;
   try {
     c = (JSON.parse(readFileSync(p, "utf8")) as { conform?: typeof c }).conform;
   } catch {
@@ -1749,7 +1749,7 @@ export function slotGateFailures(root: string, slotDir: string): string[] {
       }
     }
   }
-  return out;
+  return [...out, ...slotForbidFailures(root, c.forbid)]; // a path the slot forbids (slot-forbid.ts: Venv_108 › .venv)
 }
 
 // ── gates that live beside their owner (a skill or a rule) — plan/27 §2c, plan/28 §0n ─────────────────────────────
@@ -1851,7 +1851,7 @@ export function promptGates(skillsDir: string, agentDir: string): PromptGate[] {
   const out = repoSkillDirs(skillsDir, agentDir).map((s) => gateOf(s.gates)?.prompt).filter(ok);
   // A law with a reminder is not in the forced read list (folderCoreFiles, user 2026-10-18), so the reminder carries the
   // law word for word, as a block message does — the agent meets the whole law at the moment it applies.
-  for (const shelf of [SHELF.rules, SHELF.constitution] as const) {
+  for (const shelf of [SHELF.rules, SHELF.constitution, SHELF.structure] as const) { // a slot's own words too (15/12: Venv_108)
     for (const p of listParts(agentDir, shelf)) {
       const g = isRetired(p) ? undefined : gateOf(p.dir)?.prompt;
       if (!ok(g)) continue;
