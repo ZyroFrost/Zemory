@@ -18,14 +18,19 @@ var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]},accDrag=null;
 /** The agent tables and the Web chat table, from two reads (the web one costs ~1.6 s server side and is kept 5 min there). */
 function loadAccounts(fresh){if(accDrag)return Promise.resolve(); // a read in the middle of a drag would rebuild the rows under it
   return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
-  var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accChip(groups);accWatchPoll();
-  var box=zid('accBody');if(!box)return;
-  box.innerHTML='<div class="acc-head" style="justify-content:flex-end"><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
-    +groups.filter(function(g){return g.accounts.length;}).map(accGroupCards).join('')+accWebCard(ACC_WEB);
+  var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accWatchPoll();accRender();
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
-function accPost(path,body,okMsg,el){if(el)el.disabled=true;
+/** Draws the page from ACC_GROUPS / ACC_WEB as they stand - after a read, or at once after a switch (accUseNow). */
+function accRender(){accChip(ACC_GROUPS);var box=zid('accBody');if(!box)return;
+  box.innerHTML='<div class="acc-head" style="justify-content:flex-end"><button class="btn sm primary" id="accAddBtn">+ '+stdEsc(t('acc.addTitle'))+'</button></div>'
+    +ACC_GROUPS.filter(function(g){return g.accounts.length;}).map(accGroupCards).join('')+accWebCard(ACC_WEB);}
+/** A switch the daemon confirmed shows at once (15/12: the page waited 2-3 s for the usage read and the click looked stuck):
+ *  the chosen Claude Code account becomes the one in use on the page, then the real read follows. */
+function accUseNow(id){ACC_GROUPS.forEach(function(g){if(g.agent!=='claude-code')return;
+  g.accounts.forEach(function(a){var me=(a.uuid||a.id)===id;a.active=me;if(me)a.recent=true;});});accRender();}
+function accPost(path,body,okMsg,el,now){if(el)el.disabled=true;
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();})
-    .then(function(r){if(r&&r.ok){if(okMsg)zToast(okMsg(r));loadAccounts();}else{if(el)el.disabled=false;zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');}})
+    .then(function(r){if(r&&r.ok){if(now)now(r);if(okMsg)zToast(okMsg(r));loadAccounts();}else{if(el)el.disabled=false;zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');}})
     .catch(function(){if(el)el.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}
 /** Puts the dragged account in the place of the one it was dropped on, in its agent's priority list: dragged up it goes before
  *  that row, dragged down after it (14/12: before-only meant a drag downwards never moved anything). */
@@ -41,7 +46,7 @@ document.addEventListener('drop',function(e){var c=accDrag&&e.target.closest&&e.
   e.preventDefault();accMoveTo(accDrag.agent,accDrag.id,c.dataset.accCard);});
 document.addEventListener('click',function(e){var q=function(s){return e.target.closest&&e.target.closest(s);};
   if(q('.nav a[data-s="accounts"],#railAcc'))loadAccounts();
-  var u=q('[data-acc-use]');if(u)return accPost('/accounts/use',{agent:'claude-code',id:u.dataset.accUse},function(r){return t('acc.useDone').replace('{n}',r.label||'');},u);
+  var u=q('[data-acc-use]');if(u)return accPost('/accounts/use',{agent:'claude-code',id:u.dataset.accUse},function(r){return t('acc.useDone').replace('{n}',r.label||'');},u,function(){accUseNow(u.dataset.accUse);});
   var rm=q('[data-acc-remove]');if(rm)return zConfirm({danger:true,title:t('acc.remove'),body:t(rm.dataset.agent==='codex'?'acc.removeAskCodex':'acc.removeAsk').replace('{n}',rm.dataset.label||''),okLabel:t('acc.remove'),
     onOk:function(){accPost('/accounts/remove',{agent:rm.dataset.agent,id:rm.dataset.accRemove},function(){return t('acc.removeDone').replace('{n}',rm.dataset.label||'');},rm);}});
   // ✕ on a web chat account: sign out, keep its chats (the person 14/12)
