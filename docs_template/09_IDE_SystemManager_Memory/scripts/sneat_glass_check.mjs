@@ -1018,7 +1018,9 @@ export const RULES = [
     check: `(() => {
       const button = document.querySelector('.page-toolbar #filter-toggle');
       if (!button || button.disabled) return true;
-      const box = document.querySelector('#filter-pop, #filter-row');
+      // (v134) the row on the bar and the popover both exist when the filters are on the bar: the one that holds filters is read
+      // (a row none fits in is empty while the popover holds them all)
+      const boxes = [...document.querySelectorAll('#filter-pop, #filter-row')], box = boxes.find(b => b.querySelector('.filter-field')) || boxes[0];
       if (!box) return button.getAttribute('aria-expanded') === 'true' ? 'the filter button is open but shows no filter set' : true;   // folded away
       const fields = [...box.querySelectorAll('.filter-field')];
       // (v108, Audit 1/12: its data down, every page lost its filters - frame 1.50.4 drops a filter with nothing to pick) a page
