@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 73
+version: 74
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -224,6 +224,9 @@ description: The report pages of an app - what a page of figures, charts and tab
   [rp-tab-label]
 - **Page and tab names** carry no department code and no word Report / Dashboard / Báo cáo; a board with one page names it
   Tổng quan (Overview). [rp-page-name]
+- **The overview comes first** (v74): a board with a page Tổng quan (Overview) shows it as its first tab in every list of its
+  pages (the tab strip, its "more" menu, the catalog card) and opens on it; the other pages follow in the reading order.
+  [rp-tab-overview-first]
 - **Every visual has a title,** aligned left, one size on the page; legends at the top left (a donut's beside it).
   [rp-title]
 - **The title and the legend share the head by length** (v28, 19/11, Dashboard Cons_Gate_102 §7), never a fixed half: the
