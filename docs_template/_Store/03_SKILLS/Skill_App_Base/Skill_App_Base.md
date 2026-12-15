@@ -3,7 +3,7 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 50
+version: 51
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
@@ -106,6 +106,11 @@ Every table rendered as columns must expose a resize handle on every header, inc
 ### F2. Dialogs / modals
 This rule is shared by every app. An app must use one dialog component with an explicit S, M or L choice at each call site; the rendered frame and ESC/backdrop behavior are checked at every size used.
 ONLY 3 sizes S/M/L, all 3 the SAME STANDARD SCREEN RATIO **16:9** (a balanced landscape frame like the screen, NOT a tall dangling box). **Each size = a % of the APP FRAME in BOTH directions** (16:9), the formula `width: min(Pvw, calc(Pvh*16/9))` + `aspect-ratio:16/9` ⇒ exactly P% on a 16:9 screen, smaller (never overflowing) on screens of other ratios: **S 40% · M 60% · L 90%** (Settings = L). 3 sizes = 3 SCALES of the same ratio; S not enough → choose M/L, **still exactly 16:9, NEVER distorted**. **THE FRAME NEVER JUMPS with the content** (switching a Settings tab and the frame swells/shrinks = WRONG); overflow → scroll INSIDE the dialog (`overflow:auto` on the body, the body being a grid/flex child needs `min-height:0` to scroll). NO fixed-Nvh (produces distorted tall boxes), NO random/dynamic resizing/chaotic reflow. Layout state the person using the app adjusts (resize/position/size) must be SAVED + restored exactly. Tokens/sizes in `frontend/styles/`. **ESC ALWAYS closes the top dialog** (every overlay/popup registers 1 global keydown; ESC closes ONE layer per press in visually-topmost order) + clicking the backdrop also closes — EXCEPT a dialog running an uncancellable task (e.g. a sync in progress), which blocks both ESC and the backdrop until done.
+
+**The bar of a dialog stays put.** A dialog whose body scrolls keeps its toolbar (buttons, facts, find box) pinned at the top of
+the body while the rows scroll. The bar is opaque, no row shows above it or between it and the table head, and the table's
+header row pins right under the bar (§F21). Measure: scroll the body past the first rows, then bar top = body top and header
+top = bar bottom (≤ 1 px).
 
 ### F3. A surface dies with its background
 **Every surface depending on a background process (app window · tab · panel · waiting CLI) MUST detect the background dying and DIE WITH IT — or report a VISIBLE error. NEVER leave an empty shell looking alive.** The typical case: the background process dies while the window stays open — every button sends requests into nothing, the "syncing…" spinner turns FOREVER, the person using the app reads it as "stuck" and waits for hours while NOTHING is running. An empty shell is the WORST failure — it does not report an error, it LIES, and the person using the app has no way to tell it from really running. How: a periodic heartbeat to the background; deliberate tolerance (count only AFTER the background has been seen alive at least once, and only N CONSECUTIVE missed beats conclude — a background busy for one beat ≠ a dead background); after N beats close/report. Symmetric with the fail-open rule: a broken secondary layer falls back to the layer below **and says so**, never pretends to still run.
