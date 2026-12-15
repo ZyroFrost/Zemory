@@ -1126,7 +1126,7 @@ export const RULES = [
   },
   {
     id: 'crumbs',
-    rule: 'the top bar is one glass head of two rows: row 1 = the crumbs taking its room from the start, then the search (from a desktop up the middle third of the bar, row1-thirds; below 1200 px right beside the actions) and the actions at its end, no day and time; the greeting lives in the account menu; row 2 = the page bar (its filters and tools); the crumbs are app / [group] / page, no family layer (v123: the menu brand leads home; a small app: its name / its page; the home app: <home app> / ...), every layer before the current page a link to that layer home, only the current page plain text',
+    rule: 'the top bar is one glass head of two rows: row 1 = the crumbs taking its room from the start, then the search in the middle (from a desktop up the middle third of the bar, row1-thirds; the same row from 768 px, the crumbs and the greeting giving way first) and the actions at its end, no day and time; row 2 = the page bar (its filters and tools); the crumbs are app / [group] / page, no family layer (v123: the menu brand leads home; a small app: its name / its page; the home app: <home app> / ...), every layer before the current page a link to that layer home, only the current page plain text',
     check: `(() => {
       const head = document.querySelector('#layout-navbar');
       if (!head) return 'no top bar';
@@ -1143,7 +1143,6 @@ export const RULES = [
         const search = row1.querySelector('.navbar-search'), actions = row1.querySelector('.navbar-actions');
         const c = crumbs.getBoundingClientRect(), s = search.getBoundingClientRect(), a = actions.getBoundingClientRect();
         if (c.right > s.left + 1 || s.right > a.left + 1) return 'row 1 is not crumbs · search · actions in that order';
-        if (innerWidth < 1200 && a.left - s.right > 24) return 'the search does not stand beside the actions (' + Math.round(a.left - s.right) + ' px between)';
         if (row1.querySelector('#today, .navbar-today')) return 'the day and time still stand in row 1';
       }
       const tools = row2.querySelector(':scope > .page-toolbar > .card-tools');
