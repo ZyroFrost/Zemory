@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 
@@ -30,6 +30,10 @@ lang: vi
 
 - Một loạt bản vá đẩy liền nhau trong một đợt ⇒ gom một số.
 - Đợt chỉ đụng docs ⇒ đẩy không nâng số: docs không sinh bản build, nâng số là báo bản mới khi không có.
+- App chưa chạy chính thức ở dưới 1.0 (`0.x.y`): thêm tính năng nâng số giữa, sửa lỗi nâng số cuối.
+- Chỉ lên **1.0.0** khi chạy chính thức: đủ mọi tính năng cần có và không còn lỗi đã biết (`04_TODO` không còn mục lỗi, cổng
+  xanh). Người dùng chỉ định thời điểm đó; agent không tự nâng app lên 1.0.
+- App đã từ 1.0 trở lên giữ cách đánh số của nó.
 
 ## 3. Đẩy
 
@@ -38,3 +42,6 @@ lang: vi
 - Vẫn phải hỏi trước: force-push · xoá tag hoặc nhánh trên remote.
 - Chốt máy: guard so số trong `package.json` với số đã phát hành (repo Node); repo dùng file version khác chưa có chốt
   máy ⇒ soát bằng tay ở bước 2.
+
+## Implements · Thi hành luật
+- `Rule_Gate_50_Git` — một đợt một số phiên bản; đẩy khi có lệnh

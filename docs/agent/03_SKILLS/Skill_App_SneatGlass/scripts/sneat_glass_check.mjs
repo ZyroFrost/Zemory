@@ -40,7 +40,7 @@ export const RULES = [
     })()`,
   },
   // (v102, the requester 27/11 through the system-manager repo: a row of a log table drew its figures bigger than its words -
-  // "setting phải luôn đồng nhất số phải luôn bằng nhau") one row, one size: the person's size scales the whole table, never
+  // "the setting must be uniform, the figures always the same size") one row, one size: the person's size scales the whole table, never
   // the figures alone
   {
     id: 'row-one-size',
@@ -75,7 +75,7 @@ export const RULES = [
         const box = bar && bar.querySelector('.page-search .form-control'), filter = bar && bar.querySelector('.page-filter > .btn');
         const views = bar ? [...bar.querySelectorAll('.view-switch > .btn')] : [];
         // no switch = a page of one view (user 06/11: a faded switch only took room); a switch has two views or more
-        // (v72, the user 14/11 through Dashboard: "khung lọc là khung giả, ko nhập dc") a page with nothing to search draws no box at
+        // (v72, the user 14/11 through Dashboard: "the filter box is a fake, nothing can be typed in it") a page with nothing to search draws no box at
         // all - a box that takes no typing is the fake; bar-works catches a box shown that filters nothing
         if (!filter || views.length === 1) return 'a page card lacks ' + [!filter && 'the filter button', views.length === 1 && 'a second view in its switch'].filter(Boolean).join(', ');
         const look = e => { const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.borderTopLeftRadius, c.backgroundColor].join(' '); };
@@ -342,7 +342,7 @@ export const RULES = [
       const bad = [document.querySelector('#layout-menu .app-brand-logo'), document.querySelector('#layout-menu .app-brand'), ...document.querySelectorAll('#layout-menu .menu-icon, #layout-menu .menu-inner > .menu-item > .menu-link > i')]
         .find(e => e && e.getClientRects().length && Math.abs((e.getBoundingClientRect().left + e.getBoundingClientRect().right) / 2 - c) > 1);
       if (bad) return 'off the rail centre: ' + (bad.className || bad.tagName);
-      // (v44, user 08/11: "bóp khung menu lại thì cái ô vuông khi chọn cũng phải vuông lại theo") the lit pill of the folded menu is a square
+      // (v44, user 08/11: "when the menu folds, the selected box must fold into a square too") the lit pill of the folded menu is a square
       const pill = document.querySelector('#layout-menu .menu-inner > .g-pill');
       if (pill && getComputedStyle(pill).opacity !== '0' && pill.getClientRects().length) {
         const p = pill.getBoundingClientRect();
@@ -495,7 +495,7 @@ export const RULES = [
     check: `(() => {
       const start = document.querySelector('#page-bar #card-start, .page-toolbar #card-start, .page-toolbar .card-start');
       if (!start) return true;
-      // (v42, user 07/11: "chiều cao của nút riêng phải luôn bằng chiều cao của nguyên bộ filter bên phải") the height is the
+      // (v42, user 07/11: "the height of the own buttons always equals the height of the whole filter set on the right") the height is the
       // filter button's as drawn, within 1 px - the add button and every coloured one too
       const bar = start.closest('.page-toolbar') || start, filter = bar.querySelector('.page-filter > .btn');
       // (v64) a filter button inside the framed seek cluster stands 8 px shorter than the bar: the bar's height is its + 8
@@ -744,7 +744,7 @@ export const RULES = [
         const span = !flat ? (start && start.getBoundingClientRect()) : kids.length ? kids.map(k => k.getBoundingClientRect()).reduce((a, b) => ({left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom)})) : null;
         if (span && (flat || shown(start)) && !moved) {
           const from = shown(lead) ? lead.getBoundingClientRect().right : left;
-          // (v64, the user 12/11: "mặc định… luôn là tab, nút trang, thông tin, filter") the tab cluster in row 2 opens the row by
+          // (v64, the user 12/11: "by default… always tabs, page buttons, information, filters") the tab cluster in row 2 opens the row by
           // default: the left group is whatever cluster stands first
           const tabsIn = bar.querySelector('#page-tabs-slot > .page-tabs-panel');
           const opens = shown(tabsIn) ? Math.min(span.left, tabsIn.getBoundingClientRect().left) : span.left;
@@ -1133,7 +1133,7 @@ export const RULES = [
       const row1 = head.querySelector(':scope > .nav-row1'), row2 = head.querySelector(':scope > #page-bar');
       if (!row1 || !row2) return 'the top bar is not one head of two rows (row 1 and the page bar)';
       if (document.querySelector('.page-toolbar .page-crumbs')) return 'the crumbs still sit in the page bar - they start row 1';
-      // (v94, the user 26/11: "chào + tên sso ở ngoài luôn") the greeting with the name stands in row 1 right before the actions;
+      // (v94, the user 26/11: "the greeting + the SSO name outside, always") the greeting with the name stands in row 1 right before the actions;
       // a frame before 1.47.4 still greets in the account menu - either place, never at the start of row 1 nor beside the crumbs
       if ([...row1.querySelectorAll('.navbar-hello, #greeting')].some(e => !e.closest('#account-menu, .navbar-end')))
         return 'the greeting stands in row 1 anywhere but right before the actions';
@@ -1370,7 +1370,7 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v126, the user 11/12 through the system-manager repo: "vẫn lỗi menu title phụ sao ko sửa màu? cổng kiểm dò hụt à?") frame 1.63.2
+  // (v126, the user 11/12 through the system-manager repo: "the menu subtitle is still wrong, why is its colour not fixed? did the check miss it?") frame 1.63.2
   // filled the menu of the brand tone with red and left the area's name under the logo dark on it, and nothing measured the words
   // of the frame against what they sit on: every word the menu and the top panel show is read against the first solid fill under
   // it (a gradient counts by its first colour), its own colour laid over that fill by its alpha
@@ -1504,7 +1504,7 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v30, user 06/11: "hiệu ứng kính không được áp dụng với dialog box" - app-base F18, now with its machine check)
+  // (v30, user 06/11: "the glass effect is not applied to the dialog box" - app-base F18, now with its machine check)
   {
     id: 'surface-opaque',
     rule: 'a dialog, a menu and a popover are opaque in every theme, glass on or off: the page behind never reads through them (their shadow, radius and opening stay)',
@@ -1519,8 +1519,8 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v30, user 06/11: "mọi chỗ thông báo phải có template nằm ngay ngắn và theo chuẩn thiết kế"; "loading không được để chữ,
-  // nó phải là spinner lớn ở giữa")
+  // (v30, user 06/11: "every notice has a template, neatly placed and on the design standard"; "loading shows no text,
+  // it is a big spinner in the middle")
   {
     id: 'state-template',
     rule: 'an empty place and a wait wear the one template: centred where they stand - an empty place a round icon, a title and a hint, a wait the kit\'s large spinner (its words for screen readers only); never a lone line of text such as "no matching rows" or "loading"',
@@ -1554,7 +1554,7 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v31, user 06/11: "filter có sẵn rồi, tự nhiên hiện text ngày chi nữa? không hiện mấy thông tin thừa này")
+  // (v31, user 06/11: "the filter is already there, why show the date as text too? do not show this extra information")
   {
     id: 'bar-no-extra-text',
     rule: 'the top bar holds its crumbs and its controls only: no loose line of dates or words beside them - a period the page holds is said by its filter, not repeated as text',
@@ -1582,7 +1582,7 @@ export const RULES = [
       return loose ? 'words about the page stand loose in its body, not in the info cluster: ' + loose.textContent.trim().slice(0, 40) : true;
     })()`,
   },
-  // (v89, the user 25/11: "chỉnh lại cái search này vào giữa cho cân bằng" - over v51's one third at the end of row 1)
+  // (v89, the user 25/11: "move this search to the middle so it is balanced" - over v51's one third at the end of row 1)
   {
     id: 'row1-thirds',
     rule: 'from a desktop up (1200 px), row 1 is three thirds of the top bar: the crumbs, the search in the middle with its centre on the centre of the bar, the actions ending at the end of the row, each apart from the next by the own gap of the page bar (the gap of its tools); the search fills the middle third, narrower only by what the crumbs need to read whole (from both ends, so it stays centred), never below 14rem; crumbs longer still push it right at 14rem',
@@ -1622,7 +1622,7 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v53, the user 09/11: "mọi điểm dừng ở path đều cần có 1 trang danh sách chứa toàn bộ các chi tiết của trang sau")
+  // (v53, the user 09/11: "every stop of the path needs a list page holding every detail of the page after it")
   {
     id: 'nav-stops',
     rule: 'every stop of the path is a page: a menu row with sub-rows opens its list page (an href, never "#"), and a list page holds every page and branch its row holds',
@@ -1641,7 +1641,7 @@ export const RULES = [
       return lost.length ? 'the list page leaves out ' + lost.length + ' of what its row holds: ' + lost.slice(0, 3).join(', ') : true;
     })()`,
   },
-  // (v52, the user 09/11 through an app of the family: "khung panel này đang bị thiếu viền cong ở dưới")
+  // (v52, the user 09/11 through an app of the family: "this panel frame is missing its rounded border at the bottom")
   {
     id: 'tabs-round',
     rule: 'the tab strip over a board ends the top bar\'s block with rounded lower corners; over a page card its lower corners join the card (v56: its upper corners are the bar\'s join, tabs-dock)',
@@ -1667,7 +1667,7 @@ export const RULES = [
       return n <= set.size || 'the filter button counts ' + n + ' with ' + set.size + ' filter(s) set (a fixed period counted?)';
     })()`,
   },
-  // (v51, the user 09/11 through an app of the family: "1 dòng = 1 thông tin ko dc xuống dòng", "size chuẩn ko dc nhỏ")
+  // (v51, the user 09/11 through an app of the family: "1 line = 1 piece of information, never wrapped", "the standard size is never small")
   {
     id: 'tip-lines',
     rule: 'the frame tip (data-tip) shows each of its lines as ONE line - never wrapped, the box as wide as its longest line - at the size of the page words, never smaller',
@@ -1684,7 +1684,7 @@ export const RULES = [
       return lines === 2 || 'a tip of two lines drew ' + lines + ' lines (one line of the tip is one line, never wrapped)';
     })()`,
   },
-  // (v51, the user 09/11: "filter nên có nút current month để mọi dashboard tự lấy tháng gần nhất")
+  // (v51, the user 09/11: "the filter needs a current month button so every dashboard takes the latest month by itself")
   {
     id: 'date-relative',
     rule: 'a date range drawn with its two dates offers the relative periods as Power BI: This month, Last month, This year (three quick picks beside the dates)',
@@ -1763,7 +1763,7 @@ export const RULES = [
       return need + 48 > free || 'automatic, the tab cluster (' + Math.round(need) + ' px) stands as row 3 while row 2 has ' + Math.round(free) + ' px free';
     })()`,
   },
-  // (v58, the user 11/11: "khu vực nút riêng, khu vực thông tin riêng, và khu vực tab… riêng, để ko dính chùm", for every app)
+  // (v58, the user 11/11: "a zone for the buttons, a zone for the information and a zone for the tabs… each its own, never lumped together", for every app)
   {
     id: 'bar-zones',
     rule: 'row 2 stands in zones - the page\'s buttons, its info (words and figures in .page-info) and the tab cluster; (v62, plan 06 §7: managed in clusters) the buttons stand side by side in ONE framed cluster led by its grip, the info in one framed cluster led by its grip with an edge that shortens it, the tab cluster framed with only the row\'s gap before it; (v63) every cluster at one height, the info framed like the buttons and the tabs, and two clusters side by side parted by the row\'s own padding at its ends; no words of the page stand loose among its buttons',
@@ -1808,7 +1808,7 @@ export const RULES = [
       const t = document.getElementById('page-tabs'), slot = t && t.parentElement;
       if (t && slot && slot.id === 'page-tabs-slot' && [...start.children].some(c => c.getClientRects().length && c.getBoundingClientRect().width > 0)
         && !(parseFloat(getComputedStyle(t).borderInlineStartWidth) >= 1)) return 'the tab cluster in row 2 stands against the page zone with no frame of its own';
-      // (v60, the user 11/11: "cái cục tab nên cho khít vào slot… nó bị cách tới 2 lần") the framed cluster needs no divider: only
+      // (v60, the user 11/11: "the tab cluster should fit its slot… it is spaced off twice") the framed cluster needs no divider: only
       // the row's gap stands before it
       if (t && slot && slot.id === 'page-tabs-slot' && (parseFloat(getComputedStyle(slot).paddingInlineStart) > 1 || parseFloat(getComputedStyle(slot).borderInlineStartWidth) >= 1))
         return 'the tab cluster in row 2 stands behind a divider and room of its own besides its frame - parted twice';
@@ -1836,7 +1836,7 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v58, the user 11/11: "thêm tính năng user kéo đổi chỗ vị trí các tab")
+  // (v58, the user 11/11: "add a feature for the user to drag the tabs into another order")
   {
     id: 'tabs-reorder',
     rule: 'every tab of the cluster on a desktop can be dragged to reorder the group, the person\'s order kept',
@@ -1847,8 +1847,8 @@ export const RULES = [
       return !fixed || 'a tab cannot be dragged to reorder its group: ' + fixed.textContent.trim().slice(0, 30);
     })()`,
   },
-  // (v63, the user 12/11: "thêm chức năng có thể tùy chỉnh dc tab dạng nén hay dạng dài ra… lỡ như ở trên hàng 2 đang kẹt filter
-  // ghim mà bung ra nữa nếu dài sẽ đụng nhau")
+  // (v63, the user 12/11: "add a setting for tabs folded or spread out… in case row 2 is already crowded with pinned filters
+  // and spreading them out would make them collide")
   {
     id: 'tabs-style',
     rule: 'the tab cluster carries its short / long switch beside its grip (short: the tab on screen and "more (n)"; long: every tab), the person\'s choice kept per group and the same in Settings; in row 2 the cluster never runs over the seek group or its pinned filters - long only when every tab fits, else it stays short and offers row 3',
@@ -1857,7 +1857,7 @@ export const RULES = [
       if (!t || !t.getClientRects().length) return true;
       const sw = t.querySelector('#page-tabs-style');
       if (!sw || !sw.getClientRects().length) return 'the tab cluster has no short / long switch';
-      // (v64, the user 12/11: "lỗi tràn khung") every tab and "more (n)" stands inside the cluster's frame
+      // (v64, the user 12/11: "it overflows the frame") every tab and "more (n)" stands inside the cluster's frame
       const fr = t.getBoundingClientRect();
       const out = [...t.querySelectorAll('.page-tabs-list > .nav-item')].find(li => li.getClientRects().length && (li.getBoundingClientRect().right > fr.right + 1 || li.getBoundingClientRect().left < fr.left - 1));
       if (out) return 'a tab runs past the frame of its cluster: ' + out.textContent.trim().slice(0, 30);
@@ -1871,8 +1871,8 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v64, the user 12/11: "khu vực filter search tính là 1 khu vực riêng thứ 4 và dời được… khu trải filter nó đang bị cấn vào chỗ tab
-  // nén… chỉ lấy các filter ở đầu ra thôi… 1 khung filter nhỏ xíu cũng ko bấm vào dc")
+  // (v64, the user 12/11: "the filter and search zone counts as a fourth zone of its own and can be moved… the spread filters bump into the
+  // folded tabs… take only the first filters out… a tiny filter box cannot even be clicked")
   {
     id: 'seek-cluster',
     rule: 'the seek group (pinned filters, filter button, filter box, view switch) is the fourth cluster of row 2, framed and led by a grip like the others, anchored at the row\'s right end by default (the person drags it elsewhere, or drags one pinned filter onto another to reorder them); its pinned filters never run over another cluster, and each one on the bar keeps a width it can be pressed at (at least 6rem of the page) - the first pinned ones stand there, the ones that do not fit wait in the popover; measured in the page\'s own px, so every display size fits its own count',
@@ -1880,7 +1880,7 @@ export const RULES = [
       const bar = document.querySelector('#page-bar > .page-toolbar'), tools = bar && bar.querySelector(':scope > .card-tools');
       if (!bar || !tools || !bar.getClientRects().length) return true;
       if (!tools.matches('.bar-cluster[data-cluster="seek"]') || !(parseFloat(getComputedStyle(tools).borderTopWidth) >= 1)) return 'the seek group is no framed cluster of row 2';
-      // (the user 12/11: "filter… nắm kéo dc cả cụm như 3 cụm kia… mặc định nó dính vào đó… khi user kéo thì vẫn dc") led by its grip;
+      // (the user 12/11: "filters… the whole cluster can be dragged like the other 3… by default it sticks there… the user can still drag it") led by its grip;
       // standing last (the default) it is anchored at the row's right end
       const grip = tools.querySelector(':scope > .bar-grip');
       if (!grip || !grip.getClientRects().length) return 'the seek cluster has no grip to drag it';
@@ -1908,7 +1908,7 @@ export const RULES = [
         const rf = pack(rights, right, -1);
         if (rf) return 'a cluster of the right group floats away from the right end: ' + rf;
       }
-      // (the user 12/11: "khung filter phải theo size filter tổng chứ ko dc dài hơn") the frame is as wide as what it holds
+      // (the user 12/11: "the filter frame follows the size of all the filters, never longer") the frame is as wide as what it holds
       const ts = getComputedStyle(tools), kids = [...tools.children].filter(k => k.getClientRects().length && k.getBoundingClientRect().width > 0);
       const holds = kids.reduce((a, k) => a + k.getBoundingClientRect().width, 0) + Math.max(0, kids.length - 1) * (parseFloat(ts.columnGap) || 0)
         + parseFloat(ts.paddingLeft) + parseFloat(ts.paddingRight) + parseFloat(ts.borderLeftWidth) + parseFloat(ts.borderRightWidth);
@@ -1927,7 +1927,7 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v63, the user 12/11: "khung chuẩn của nút riêng phải luôn có nút refresh với chú thích glossary đi kèm")
+  // (v63, the user 12/11: "the standard frame of the own buttons always has a refresh button with the glossary beside it")
   {
     id: 'page-std-tools',
     rule: 'every page\'s buttons cluster opens with the frame\'s refresh button and its glossary button, and (v65) every page hands the words of what it shows - the glossary is never empty or turned off - an app hands its own loading (onRefresh) and its words (glossary), never a refresh or glossary button of its own beside them',
@@ -1940,7 +1940,7 @@ export const RULES = [
       if (!shown(r)) return 'the page buttons have no refresh button';
       if (!shown(g)) return 'the page buttons have no glossary button';
       if (r.closest('.bar-cluster') !== g.closest('.bar-cluster')) return 'refresh and glossary stand in different clusters';
-      // (v65, the user 12/11: "nhiều trang đang ko có bảng mô tả ở nút mô tả, nút mô tả phải mô tả thông tin của trang") every
+      // (v65, the user 12/11: "many pages have no description table behind the description button; that button must describe the page's information") every
       // page hands the words of what it shows: a glossary turned off, or with no word, is red
       if (g.disabled || !(Number(g.dataset.count) > 0)) return 'the glossary of this page holds no words - hand the page\\'s terms (glossary) to its PageCard / PageToolbar / DomPage';
       const own = [...start.querySelectorAll('button, a.btn')].filter(b => shown(b) && b !== r && b !== g && /\\bbx-(refresh|book-open|list-ul)\\b/.test(b.innerHTML) && !b.closest('.dropdown-menu, .modal'));
@@ -1967,7 +1967,7 @@ export const RULES = [
       return true;
     })()`,
   },
-  // (v50, the user 09/11: "mẫu người ta là màu trắng")
+  // (v50, the user 09/11: "the reference design is white")
   {
     id: 'menu-pill-glass',
     rule: 'the menu row of the page on screen keeps the template look: it stands on the white glass pill (no accent fill of its own), its words the text colour, its icon the accent',
@@ -1985,7 +1985,7 @@ export const RULES = [
       return getComputedStyle(icon).color === accent || 'the chosen row icon is ' + getComputedStyle(icon).color + ', not the accent ' + accent;
     })()`,
   },
-  // (v50, the user 09/11: "tự scale 1 cấu trúc tỉ lệ thôi")
+  // (v50, the user 09/11: "just scale one structure by its ratio")
   {
     id: 'ui-scale',
     rule: 'zoomed to the window, the frame still fills it exactly: --app-h times the zoom is the window height (heights come from the frame, never from vh)',
@@ -1998,7 +1998,7 @@ export const RULES = [
     })()`,
   },
   {
-    // (v85, CRM 23/11, approved by the user: "làm luôn") a floating layer - an open drawer, an open dialog's body, an open menu -
+    // (v85, CRM 23/11, approved by the user: "do it now") a floating layer - an open drawer, an open dialog's body, an open menu -
     // is a surface over the page: its fill nearly opaque, or what is behind it blurred. CRM's member drawer read through to the
     // page on frame 1.43.2 (the glass theme's paper colour, 7 % white, without a blur), fixed in frame 1.43.4
     id: 'layer-solid',
@@ -2172,7 +2172,7 @@ export const RULES = [
           // a part of several blocks (a heading, a person's line, a table) is read block by block, through plain wrappers
           let blocks = [...part.children].filter(shown);
           while (blocks.length === 1 && !isLeaf(blocks[0]) && !blocks[0].matches('table, .table-responsive, .table-window, .table-scroller, .matrix-frame, svg') && blocks[0].children.length) blocks = [...blocks[0].children].filter(shown);
-          // (v78, the user 16/11: "từ mép padding tới chữ và khung matrix luôn") a table stands in a framed box of its own: the box,
+          // (v78, the user 16/11: "from the padding edge to the text, and the matrix frame too") a table stands in a framed box of its own: the box,
           // not its words, keeps the room from both edges of the panel (its words stand --table-pad inside it, table-edges)
           // (the page card's own body may carry .table-scroller: it is the panel's body, never a table's box)
           const TBOX = ':is(.table-responsive, .table-window, .table-scroller, .list-window, .matrix-frame):not(.page-card-body), :is(.card, .card-body, .page-card-body, [class*="dom-page"]) > :is(table, .table), :is(.card-body, .page-card-body, [class*="dom-page"]) > div:not(.page-card-body, [class*="dom-page"], .card, .row):has(> table), :is(.rp-body, [data-rp-body]) > div:not(.card, .row):has(> table)';
@@ -2264,15 +2264,15 @@ export const DIALOG_RULES = [
 
 /** (v31) Probes: async browser expressions (evaluate with awaitPromise) that move the page and measure it, then put it back. */
 export const PROBES = [
-  // (v99, the requester 27/11 through the system-manager repo: "hiệu ứng ánh sáng theo con trỏ t vừa kiểm thì bị mất, cổng kiểm ko
-  // thấy cái này à? mọi effect cũng cần cổng kiểm") the White tone set the light to transparent and a page's cards had lost the
+  // (v99, the requester 27/11 through the system-manager repo: "the pointer light I just checked is gone, did the check not
+  // see it? every effect needs a check too") the White tone set the light to transparent and a page's cards had lost the
   // class, and no rule ever moved the pointer: the probe moves it over each effect as a person does and measures what it does
   {
     id: 'fx-alive',
     rule: 'the pointer effects are alive and seen: over a .sheen panel the light spot follows the pointer (--mx moves) in a colour that shows in the tone on screen (--g-sheen not transparent), a .tilt panel leans towards the pointer, a .magnet button is pulled towards it - unless the person turned the effects off (html.fx-off); reduced motion stops none of them',
     check: `(async () => {
       if (document.documentElement.classList.contains('fx-off')) return true;
-      const still = false; // (v127, the person 12/12 "cấm tắt hiệu ứng") reduced motion stops no effect, only html.fx-off does
+      const still = false; // (v127, the person 12/12 "never turn the effects off") reduced motion stops no effect, only html.fx-off does
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const shown = e => { const r = e.getBoundingClientRect(); return r.width > 40 && r.height > 20 && r.bottom > 0 && r.top < innerHeight; };
       const name = e => e.id ? '#' + e.id : '.' + String(e.className).trim().split(/\\s+/).slice(0, 3).join('.');
@@ -2281,8 +2281,8 @@ export const PROBES = [
       const alpha = c => { const p = c.replace(/^rgba?\\(|\\)$/g, '').split(/[\\s,\\/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
       try {
         const sheen = [...document.querySelectorAll('.sheen')].find(shown);
-        // (v109, the user 1/12 through the system-manager repo: "ánh sáng con trỏ phải là lớp trên cùng chứ, rê vào khoảng hở nó
-        // mất là ko đúng") from frame 1.50.5 the light is ONE layer over the whole page (.g-spot): it follows the pointer over a
+        // (v109, the user 1/12 through the system-manager repo: "the pointer light must be the top layer; it vanishing over a gap
+        // is wrong") from frame 1.50.5 the light is ONE layer over the whole page (.g-spot): it follows the pointer over a
         // card and over the gap beside it, stands above every part shown and takes no pointer. A frame before 1.50.5 (no .g-spot)
         // is measured the old way, on the card's own ::after.
         const spot = document.querySelector('.g-spot');
@@ -2297,7 +2297,7 @@ export const PROBES = [
             const hit = cand.find(([x, y]) => x < innerWidth - 2 && y < innerHeight - 2 && !(document.elementFromPoint(x, y) || document.body).closest('.card, .sheen'));
             if (hit) { points.push(['in the gap beside ' + name(c), hit[0], hit[1]]); break; }
           }
-          // (v110, the user 1/12: "khối sáng bị lệch trung tâm con chuột" - frame 1.50.5 wrote the pointer's screen px into a layer
+          // (v110, the user 1/12: "the light is off the centre of the mouse" - frame 1.50.5 wrote the pointer's screen px into a layer
           // of the zoomed page, so the light stood off the pointer by the zoom, and v109 compared --mx with clientX and saw nothing)
           // the centre of the light is measured ON SCREEN: the layer's left edge plus --mx scaled from the page's px to the
           // screen's (its rect width over its own width), within 2 px of the pointer; a screen the page is not zoomed on is
@@ -2366,7 +2366,7 @@ export const PROBES = [
       } finally { rest(); }
     })()`,
   },
-  // (v91, the user 25/11 through Dashboard: "mấy cái popover và dialogbox phải luôn ở lớp cao nhất") the layers of the frame stand in
+  // (v91, the user 25/11 through Dashboard: "popovers and dialog boxes always stand on the top layer") the layers of the frame stand in
   // their order, and every menu or popover opened from the head is seen over anything of the page: a cover at the focus layer
   // (the highest a page may reach) laid over what an opener opens never hides it
   {
@@ -2418,8 +2418,8 @@ export const PROBES = [
       return out.length ? out.join(' | ') : true;
     })()`,
   },
-  // (v90, the user 25/11: "toàn bộ màu sắc của scroolbarr, nút khi bật, màu table … đều đang là màu cố định … chọn theme phải
-  // đổi toàn bộ ko chỉ cái ảnh nền") the page is seen under two tones: every accent surface of the page shows a different colour
+  // (v90, the user 25/11: "every colour of the scrollbar, the buttons when on, the tables … is a fixed colour … choosing a theme must
+  // change all of it, not only the background picture") the page is seen under two tones: every accent surface of the page shows a different colour
   // in each - one that keeps its colour is written as a literal (Rule_Gate_77_ColoursFromTheme). A frame older than 1.44.0, whose
   // tones change only the wallpaper, is not asked.
   {
@@ -2459,8 +2459,8 @@ export const PROBES = [
       return still.length ? 'these keep one colour whatever the tone (a colour written as a literal): ' + still.slice(0, 5).map(name).join(', ') : true;
     })()`,
   },
-  // (v64, the user 12/11: "bộ kiểm phải kiểm luôn filter và search và mọi cụm chức năng đều phải hoạt động dc để các repo nó tự dò
-  // và sửa") every control of row 2 is pressed as a person would and must do what it says; the page is left as it was
+  // (v64, the user 12/11: "the checker must also check that the filter, the search and every control cluster really work, so the repos find
+  // and fix it themselves") every control of row 2 is pressed as a person would and must do what it says; the page is left as it was
   {
     id: 'bar-works',
     rule: 'every cluster of row 2 works when pressed: refresh asks the server again (a request within 8 s); the glossary opens its dialog with its words and Escape closes it (or it stands turned off with no words); the filter button opens its popover, which holds filters, and Escape closes it; the filter box filters what the page shows (a text no row holds leaves no row or the empty state, clearing it gives every row back); the short / long switch of the tabs changes them or offers the ways out; the page is left as it was',
@@ -2513,8 +2513,8 @@ export const PROBES = [
           if (!(await until(() => pop.hidden || !shown(pop), 2000))) out.push('Escape left the filter popover open');
         }
       }
-      // filter box: a text no row holds empties the list; clearing gives the rows back. (v71, the user 14/11: "rất nhiều trang
-      // khung lọc là khung giả, ko nhập dc ... nút search phải bấm dc thật ko dc nút ảo") a box shown takes typing - a disabled
+      // filter box: a text no row holds empties the list; clearing gives the rows back. (v71, the user 14/11: "on many pages
+      // the filter box is a fake, nothing can be typed ... the search button must really work, never a fake one") a box shown takes typing - a disabled
       // or read-only box is a fake - and typing changes what the page shows: its table rows or its chart items
       for (const b of document.querySelectorAll('#page-search input, .page-toolbar .page-search input')) {
         if (shown(b) && (b.disabled || b.readOnly)) out.push('the filter box "' + (b.placeholder || b.getAttribute('aria-label') || '') + '" takes no typing - a fake box: give the page a search or show no box');

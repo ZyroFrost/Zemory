@@ -3,10 +3,11 @@ id: Skill_App_Release
 aka: dev-release
 name: app-release
 replaces: [Skill_Dev_Release]
-version: 6
+version: 7
+checked: [Rule_Gate_50_Git]
 type: process
 description: Release a build of an app - pick the version number, read the version that is running, check the tree before pushing, and push with the bump in the same commit. Use whenever a build is about to be pushed or packaged, or a release, publish, bump or deploy is asked for. Vietnamese triggers - "lên version", "phát hành", "đóng gói", "đẩy bản mới", "push bản build".
-from: _Store/03_SKILLS/Skill_App_Release @v6 #90d3536d1245
+from: _Store/03_SKILLS/Skill_App_Release @v7 #f0d6f0b46738
 ---
 
 # app-release — releasing a build
@@ -36,6 +37,10 @@ from: _Store/03_SKILLS/Skill_App_Release @v6 #90d3536d1245
 
 - A run of patches pushed back to back in one batch ⇒ one number for all.
 - A batch touching only docs ⇒ push without raising the number: docs produce no build, raising the number announces a new build when there is none.
+- An app not yet in official use stays below 1.0 (`0.x.y`): a feature added raises the middle number, a fix the last.
+- It goes to **1.0.0** only when it runs officially: every feature it needs is in and no known bug is left open (its `04_TODO` holds
+  no bug item and its gate is green). The person names that moment; the agent never raises an app to 1.0 on its own.
+- An app already at 1.0 or above keeps its numbering.
 
 ## 3. Pushing
 
@@ -44,3 +49,6 @@ from: _Store/03_SKILLS/Skill_App_Release @v6 #90d3536d1245
 - Still ask first: force-push · deleting a tag or branch on the remote.
 - Machine check: a guard compares the number in `package.json` with the released number (Node repos); a repo using another version file has no machine
   check yet ⇒ checked by hand in step 2.
+
+## Implements · Thi hành luật
+- `Rule_Gate_50_Git` — one batch, one version number; push on command · một đợt một số phiên bản; đẩy khi có lệnh
