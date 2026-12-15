@@ -1186,7 +1186,7 @@ export const RULES = [
     check: `(() => {
       const brand = document.querySelector('#layout-menu .app-brand-name');
       if (!brand || !brand.getClientRects().length) return true;
-      // (v130, frame 1.67.1) a tone that fills the menu with a colour (the Sasin tone: the brand red) paints the name in a colour that
+      // (v130) a tone that fills the menu with a colour (a tone filled with the brand colour itself) paints the name in a colour that
       // reads on it - the brand red on the brand red would vanish; frame-ink-contrast judges those words instead
       if (/gradient/.test(getComputedStyle(document.getElementById('layout-menu')).backgroundImage)) return true;
       const accent = brand.querySelector('.text-primary');
