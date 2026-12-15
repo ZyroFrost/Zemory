@@ -1,5 +1,5 @@
 ---
-version: 50
+version: 51
 lang: vi
 ---
 
@@ -99,6 +99,11 @@ Mọi bảng đang hiển thị theo cột phải có tay nắm kéo ở từng 
 ### F2. Dialog / modal
 Quy tắc này áp dụng chung cho mọi app. Mỗi app dùng một component dialog và chỉ định rõ S, M hoặc L tại từng nơi gọi; cổng kiểm đo khung thực tế và hành vi ESC/backdrop ở mọi cỡ đã dùng.
 CHỈ 3 size S/M/L, cả 3 CÙNG MỘT TỈ LỆ CHUẨN MÀN HÌNH **16:9** (khung landscape cân đối như màn, KHÔNG phải hộp dài-thòng đứng). **Mỗi size = một % của KHUNG APP theo CẢ HAI CHIỀU** (16:9), công thức `width: min(Pvw, calc(Pvh*16/9))` + `aspect-ratio:16/9` ⇒ đúng P% trên màn 16:9, nhỏ hơn (không tràn) trên màn lệch tỉ lệ: **S 40% · M 60% · L 90%** (Settings = L). 3 size = 3 SCALE cùng tỉ lệ; S không đủ → chọn M/L, **vẫn đúng 16:9, KHÔNG bóp méo**. **KHUNG KHÔNG BAO GIỜ NHẢY theo nội dung** (đổi tab Settings mà khung phình/co = SAI); tràn → cuộn TRONG dialog (`overflow:auto` ở thân, thân là grid/flex child phải `min-height:0` mới cuộn). KHÔNG cố-định-Nvh (đẻ hộp cao méo), KHÔNG random/đổi-động/reflow loạn. Trạng thái layout người dùng chỉnh (resize/vị-trí/size) phải LƯU + khôi phục y nguyên. Token/size ở `frontend/styles/`. **ESC LUÔN đóng dialog trên cùng** (mọi overlay/popup phải đăng ký 1 global keydown; ESC đóng MỘT lớp/lần theo thứ tự visually-topmost) + bấm nền (backdrop) cũng đóng — TRỪ dialog đang chạy tác vụ bất-khả-huỷ (vd sync đang chạy) thì chặn cả ESC lẫn backdrop cho tới khi xong.
+
+**Thanh công cụ của dialog đứng yên.** Dialog có thân cuộn thì giữ thanh công cụ (nút, thông tin, ô tìm) neo ở mép trên của
+thân trong lúc các dòng cuộn. Thanh có nền đặc, không dòng nào lộ ra phía trên nó hay giữa nó với tiêu đề bảng, và hàng tiêu đề
+của bảng neo ngay dưới thanh (§F21). Đo: cuộn thân qua mấy dòng đầu, rồi mép trên thanh = mép trên thân và mép trên tiêu đề =
+mép dưới thanh (≤ 1 px).
 
 ### F3. Bề mặt chết theo nền
 **Mọi bề mặt phụ thuộc một tiến trình nền (cửa sổ app · tab · panel · CLI chờ) PHẢI phát hiện nền chết và CHẾT THEO — hoặc báo lỗi THẤY ĐƯỢC. TUYỆT ĐỐI không để lại vỏ rỗng trông như đang sống.** Ca điển hình: tiến trình nền chết mà cửa sổ vẫn mở — mọi nút bấm gửi request vào chỗ trống, vòng xoay "đang sync…" quay MÃI, người dùng đọc thành "kẹt" và chờ hàng giờ trong khi KHÔNG có gì đang chạy. Vỏ rỗng là kiểu hỏng TỆ NHẤT — nó không báo lỗi, nó NÓI DỐI, và người dùng không có cách nào phân biệt với đang-chạy-thật. Cách làm: nhịp tim định kỳ tới nền; chịu lỗi có chủ đích (chỉ đếm SAU khi đã thấy nền sống ít nhất một lần, và phải trượt LIÊN TIẾP N nhịp mới kết luận — nền bận một nhịp ≠ nền chết); hết N nhịp thì đóng/ báo. Đối xứng với luật fail-open: lớp phụ hỏng thì rơi về lớp dưới **và nói ra**, không giả vờ vẫn chạy.
