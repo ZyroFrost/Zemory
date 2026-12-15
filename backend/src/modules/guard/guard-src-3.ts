@@ -75,14 +75,14 @@ function scriptNamer(bare, expandLit) {
 // 02_RULES §Git: every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared
 // 3.5.0, so the other machine's \`selfupdate\` compared numbers, saw "same", and never pulled the fix. Docs-only pushes are
 // exempt (the rule says so). No flag: the fix is to bump the number, not to ask permission. Fail-open on any git error.
-function versionClash() {
+function versionClash(root = ROOT) {
   try {
-    const pkgPath = path.join(ROOT, "package.json");
+    const pkgPath = path.join(root, "package.json");
     if (!fs.existsSync(pkgPath)) return null;
     const mine = JSON.parse(fs.readFileSync(pkgPath, "utf8")).version;
     if (!mine) return null;
     const { execFileSync } = require("node:child_process");
-    const git = (...a) => String(execFileSync("git", ["-C", ROOT, ...a], { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })).trim();
+    const git = (...a) => String(execFileSync("git", ["-C", root, ...a], { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })).trim();
     const up = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
     if (!up) return null;
     let theirs = null;
@@ -96,12 +96,43 @@ function versionClash() {
   }
 }
 
+// The repo a push aims at: \`git -C <dir> ... push\` or a leading \`cd <dir> && git ... push\`, made its git root; none, or any
+// git error, is this repo. 15/12: a department session pushing HS in the zemory clone (a repo with a remote) was refused
+// as "this repo's git is its LOCAL BACKUP" - the role of the session's own repo, not of the repo pushed.
+function pushRoot(bare) {
+  try {
+    const unq = (s) => s.replace(/^["']|["']$/g, "");
+    const c = /\\bgit\\s+-C\\s+("[^"]+"|'[^']+'|\\S+)[^\\n;&|]*?\\bpush\\b/.exec(bare);
+    const d = /(?:^|[;&|]\\s*)cd\\s+(?:\\/d\\s+)?("[^"]+"|'[^']+'|[^\\s;&|]+)\\s*(?:&&|;)\\s*git\\b[^\\n;&|]*?\\bpush\\b/i.exec(bare);
+    const dir = c ? unq(c[1]) : d ? unq(d[1]) : null;
+    if (!dir) return ROOT;
+    const { execFileSync } = require("node:child_process");
+    const top = String(execFileSync("git", ["-C", path.resolve(ROOT, dir), "rev-parse", "--show-toplevel"],
+      { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })).trim();
+    return top ? path.resolve(top) : ROOT;
+  } catch {
+    return ROOT;
+  }
+}
+const sameRepo = (a, b) => path.resolve(a).replace(/\\\\/g, "/").toLowerCase() === path.resolve(b).replace(/\\\\/g, "/").toLowerCase();
+function hasRemote(root) {
+  try {
+    const { execFileSync } = require("node:child_process");
+    return String(execFileSync("git", ["-C", root, "remote"], { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })).trim() !== "";
+  } catch {
+    return false;
+  }
+}
+
 function checkBash(cmd) {
   const bare = stripMessages(cmd);
+  const target = pushRoot(bare);
+  // A push into ANOTHER repo that has a remote is judged by that repo: not this repo's local backup.
+  const foreignPush = !sameRepo(target, ROOT) && hasRemote(target);
 
   // A repo whose git is its local backup (template role git: local — the department repos): it has no remote and is never
   // pushed; copies to other machines go through zemory's backup and Syncthing. No flag: the user settled it for the role.
-  if (POLICY.git_local && hitsIn(bare, GIT_WORD, /\\bgit\\s+(?:-[A-Za-z]\\s+\\S+\\s+)*(push\\b|remote\\s+(add|set-url)\\b)/)) {
+  if (POLICY.git_local && !foreignPush && hitsIn(bare, GIT_WORD, /\\bgit\\s+(?:-[A-Za-z]\\s+\\S+\\s+)*(push\\b|remote\\s+(add|set-url)\\b)/)) {
     deny("BLOCKED (guard layer 1): this repo's git is its LOCAL BACKUP - no remote, never pushed (its template's role: git local). " +
       "Commit as often as you like; another machine gets the repo through zemory's backup and Syncthing, not git. There is no flag for this.");
   }
@@ -119,7 +150,7 @@ function checkBash(cmd) {
   }
 
   if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + PUSH_ARG))) {
-    const clash = versionClash();
+    const clash = versionClash(target);
     if (clash) {
       deny("BLOCKED (guard layer 1): \`git push\` carries code but package.json still says " + clash.version +
         ", the same version as " + clash.upstream + " (" + clash.files + " code file(s) in the push) - bump the version first (Skill_App_Release: every push of code carries a NEW version; docs-only pushes are exempt). There is no flag for this.");
