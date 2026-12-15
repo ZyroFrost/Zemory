@@ -8,8 +8,8 @@ import { projectKey } from "../core/config.js";
 import { Q } from "./store/queries.js";
 import { useProjectKey } from "./retitle.js";
 
-// MỘT bản so-path cho cả hệ (F4, 2026-08-02) — bản cũ ở đây không cắt gạch cuối nên
-// `D:\X\` trượt trong khi các chỗ khác khớp.
+// ONE path comparison for the whole system (F4, 2026-08-02) — the old one here did not trim the trailing slash so
+// `D:\X\` missed while the other places matched.
 const norm = projectKey;
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "—");
 
@@ -24,8 +24,8 @@ interface Row {
   pinned: number;
 }
 
-/** Ghim/bỏ ghim MỘT phiên. Trả false khi không có phiên đó — im lặng "thành công" trên một
- *  id gõ sai là cách chắc chắn nhất để user tưởng đã ghim mà thật ra chưa. */
+/** Pin/unpin ONE session. Returns false when that session does not exist — a silent "success" on a
+ *  mistyped id is the surest way for the user to think it is pinned when it is not. */
 export function pinSession(sessionId: string, pinned: boolean, dbPath: string = currentMemoryDb()): boolean {
   const db = openMemory(dbPath);
   try {
@@ -35,7 +35,7 @@ export function pinSession(sessionId: string, pinned: boolean, dbPath: string = 
   }
 }
 
-/** Các phiên đang ghim (mọi project, hoặc một project). */
+/** The pinned sessions (every project, or one project). */
 export function listPinned(project?: string, dbPath: string = currentMemoryDb()): Row[] {
   const db = openMemory(dbPath);
   try {

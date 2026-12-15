@@ -1,4 +1,4 @@
-// The mail waiter as a hidden hook (the person 05/12: "ko muốn agent cứ spam mấy lệnh chờ, hệ thống cũng ko dc spam").
+// The mail waiter as a hidden hook (the person 05/12: "I do not want the agent spamming wait commands, the system must not spam either").
 // `zemory hook mail-wake` is wired at SessionStart and Stop with Claude Code's `async` + `asyncRewake`: it runs out of
 // sight, a letter ends it with exit 2 and the letter on stderr (the host wakes the session, idle or not, with that text
 // alone), anything else ends it with exit 0 and nothing shown. No background task, no Monitor, no "took over" notice:

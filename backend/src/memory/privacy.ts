@@ -16,8 +16,8 @@ function timestamp(): string {
 }
 
 function defaultBackupPath(dbPath: string): string {
-  // Cùng lý lẽ `backupDir()`: bản sao lưu là vật của MÁY NÀY, không đi theo gốc kho
-  // sang máy khác (plan/25 §1). Kho khác kho mặc định thì vẫn để cạnh chính nó.
+  // The same reasoning as `backupDir()`: a backup belongs to THIS MACHINE, it does not follow the store root
+  // to another machine (plan/25 §1). A store other than the default still keeps it beside itself.
   const dir = resolve(dbPath) === resolve(currentMemoryDb()) ? join(currentMemoryDir(), "backups") : join(dirname(resolve(dbPath)), "backups");
   const base = basename(dbPath).replace(/\.db$/i, "");
   return join(dir, `${base}-${timestamp()}.db`);

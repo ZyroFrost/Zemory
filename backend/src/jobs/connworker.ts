@@ -1,8 +1,8 @@
-// Worker thread: dò kết nối các nguồn local (`listConnections`) NGOÀI event loop của daemon.
+// Worker thread: probes the connections of local sources (`listConnections`) OUTSIDE the daemon's event loop.
 //
-// Đo 2026-09-25: `listConnections` mất 2,5 s lúc lạnh và ~0,37 s lúc ấm — nó dò thư mục transcript
-// của từng adapter trên đĩa, ĐỒNG BỘ. Nó nằm trong cây nguồn, mà cây nguồn đi kèm cả bảng số lẫn
-// /sync-pulse ⇒ mỗi lượt làm tươi chặn mọi endpoint. Worker trả về đúng mảng hàng (dữ liệu thuần).
+// Measured 2026-09-25: `listConnections` takes 2.5 s cold and ~0.37 s warm — it probes the transcript folders
+// of every adapter on disk, SYNCHRONOUSLY. It sits in the source tree, and the source tree comes with both the figures table and
+// /sync-pulse ⇒ every refresh blocked every endpoint. The worker returns exactly the row array (plain data).
 import { parentPort, workerData } from "node:worker_threads";
 import { listConnections } from "../memory/connections.js";
 

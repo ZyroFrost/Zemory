@@ -61,7 +61,7 @@ export const Q = {
       WHERE @uuid IS NOT NULL OR NOT EXISTS (
         SELECT 1 FROM messages WHERE session_id = @session AND uuid IS NULL
            AND role IS @role AND timestamp IS @ts AND content IS @content)`,
-  // Whole-replace re-ingest of ONE session from its source transcript (HP điều 3: the transcript is the source).
+  // Whole-replace re-ingest of ONE session from its source transcript (constitution article 3: the transcript is the source).
   deleteSessionMessages: "DELETE FROM messages WHERE session_id = ?",
 
   // a delta mark (`sync_state`): the highest message id a channel / a receiving machine already has

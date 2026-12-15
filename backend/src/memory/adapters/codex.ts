@@ -61,9 +61,9 @@ export const codexAdapter: Adapter = {
 };
 
 // Codex content blocks: { type: 'input_text'|'output_text'|'text', text }
-// Khác 3 adapter kia: chỗ này VỐN đã để lại dấu `[<type>]` cho block không phải text, nên
-// ảnh không biến mất hoàn toàn — nhưng cũng chỉ còn cái tên, nội dung thì mất. Nay nếu
-// block mang ảnh (base64 kiểu OpenAI `image_url`) thì tách ra đính kèm thật.
+// Unlike the other 3 adapters: this place ALREADY left a `[<type>]` mark for a non-text block, so
+// a picture did not vanish entirely — but only its name remained, the content was lost. Now if
+// the block carries a picture (OpenAI-style base64 `image_url`) it is split out as a real attachment.
 function flatten(content: unknown, atts?: ParsedAttachment[]): string {
   if (content == null) return "";
   if (typeof content === "string") return content.trim();

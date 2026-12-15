@@ -4,7 +4,7 @@
 // pattern with a keyword when it does not catch the case yet, proves every example of the part still behaves, assembles
 // the sets and commits the part with them. Every repo then gets it through its normal `zemory sync`.
 //
-// Measured 30/11: a request "sót luật là mô hình search luật đang lủng…" did not open the rule-writing skill, and a session
+// Measured 30/11: a request "a missed law means the law search is leaking…" did not open the rule-writing skill, and a session
 // set a statement limit on a shared login from a heredoc with no reminder; both were fixed by hand on HS, one file at a time.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";

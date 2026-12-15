@@ -1805,7 +1805,7 @@ function repoSkillDirs(skillsDir: string, agentDir?: string): Array<{ host: stri
  *  and its own) and, prefixed `~/`, the machine's (`<home>/.claude/skills`). User 24/11: every skill has a hook that fires
  *  by itself; `zemory gates` and the rail's "Cổng skill" column show the ones that do not. A frame (`frame: true`) is copied
  *  and filled, never run. A machine skill with no gate.json at all was installed from elsewhere and loads by its own
- *  description, so it is not counted (user 24/11: "chỉ nhắc bổ sung cho skill mới"); one with a gate.json is zemory's. */
+ *  description, so it is not counted (user 24/11: "only remind to fill in for a new skill"); one with a gate.json is zemory's. */
 export function skillsWithoutPrompt(skillsDir: string, agentDir: string, home: string | null): string[] {
   // A reminder counts only when it WORKS on its own examples: every `block` sentence fires it, no `pass` sentence does.
   // Reconcile 26/11: a heredoc turned `\\b` into a backspace, the regex matched nothing, and the repo still read green.

@@ -2,7 +2,7 @@
 import { KHO_QUOTED } from "./turn-evidence.js";
 
 // Rule 100 in what the agent SAYS: given work moved to a later time on the agent's own (the requester complained about it
-// more than twenty times, 04/10-27/11, most in the warehouse repo: "sao cứ đợi đêm quài"). Future times only: "last night"
+// more than twenty times, 04/10-27/11, most in the warehouse repo: "why always wait for the night"). Future times only: "last night"
 // is a report, not a deferral.
 // 04/12 audit: "phiên sau", "lần chạy sau", "next run" and a clock time ("để 22h chạy") passed
 // 07/12, measured on 363 real replies of this machine: the plural form (the later runs) reported runs already made in 66 of
@@ -14,8 +14,8 @@ export const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|nex
  *  holds "mai" and let every deferral through (04/12). */
 export const NAMES_TIME = /(?<![\p{L}\d])(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
 
-/** The person only ASKED what is left (07/12: "rồi m còn việc gì ko"): no work was given, so none is to be done. The block told
- *  the agent to "go on with the work" and it made four commits nobody asked for ("t chỉ hỏi vệc cần làm gì thôi mà"). */
+/** The person only ASKED what is left (07/12: "so what work is left"): no work was given, so none is to be done. The block told
+ *  the agent to "go on with the work" and it made four commits nobody asked for ("I only asked what needs doing"). */
 export const ASKS_LEFT = /(còn (?:gì|việc gì|việc nào|gì nữa)(?: (?:làm|cần làm))?|việc gì (?:làm|cần làm|nữa)|cần làm gì|làm gì (?:nữa|tiếp)|what(?:'s| is) left|anything (?:left|else) to do)/iu;
 
 /** null = the reply moves nothing to later · string = the block reason with the lines that do (code and quotes are mentions). */

@@ -1,12 +1,12 @@
 // Semantic overlay for the code graph (plan 13 §4 — the INFERRED hazard class).
 // For each source file, its nearest neighbours by embedding cosine become
 // `semantic_neighbor` edges. Strictly labeled kind:"inferred" — it must NEVER
-// masquerade as a declared import/call edge (HP điều 13, the invariant this whole
+// masquerade as a declared import/call edge (constitution article 13, the invariant this whole
 // two-class split exists to protect).
 //
 // OFF THE DAEMON THREAD BY CONSTRUCTION: this runs only inside the `graph export`
 // CLI process (opt-in --semantic), never in a daemon request handler — embedding
-// is ONNX and would freeze /ping (the bug fixed 2026-07-21). Fail-open (HP điều 9):
+// is ONNX and would freeze /ping (the bug fixed 2026-07-21). Fail-open (constitution article 9):
 // no model → no vectors → zero semantic edges, the declared graph stands alone.
 
 import { readFileSync } from "node:fs";

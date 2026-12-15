@@ -1,10 +1,10 @@
 // Navigation cost — what zemory's structure actually BUYS, in tokens.
 //
-// zemory's core claim (HP điều 1 + 03_STRUCTURE §1) is that a harness index +
+// zemory's core claim (constitution article 1 + 03_STRUCTURE §1) is that a harness index +
 // folder tree + code graph + global memory let an agent go STRAIGHT to the right
 // place instead of sweeping the whole project. This module MEASURES that claim.
 //
-// HONESTY CONTRACT (HP điều 12). We do NOT emit a "you saved N tokens" figure —
+// HONESTY CONTRACT (constitution article 12). We do NOT emit a "you saved N tokens" figure —
 // that is a counterfactual (nobody knows what an agent WOULD have read). What we
 // emit is a comparison of TWO CONCRETE, COMPUTED READING STRATEGIES over the same
 // repo, both sides measured from real bytes on disk / real rows in the memory:
@@ -13,7 +13,7 @@
 // Every number below is a sum of real file sizes or real message lengths. The one
 // modelling assumption ("blind = read it all") is stated in the label, not hidden.
 //
-// Deterministic, 0 LLM (HP điều 6). Fail-open (HP điều 9): a missing docs file or
+// Deterministic, 0 LLM (constitution article 6). Fail-open (constitution article 9): a missing docs file or
 // an unreadable memory degrades that one lane to `available: false`, never throws.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -106,7 +106,7 @@ function priorContext(root: string, dbPath?: string): { chars: number; sessions:
       db.close();
     }
   } catch {
-    return { chars: 0, sessions: 0 }; // memory optional — fail open (HP điều 9)
+    return { chars: 0, sessions: 0 }; // memory optional — fail open (constitution article 9)
   }
 }
 

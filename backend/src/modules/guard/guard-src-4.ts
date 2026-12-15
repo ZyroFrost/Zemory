@@ -37,7 +37,7 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
           //      SHORT*. A gate with no path for the user to approve is the machine acting as THE DECIDER.
           // Use the \`delete\` flag and NOT \`docs_write\`: a round where the user approved WRITING to a
           // protected path must not turn into approval to DELETE. The fingerprint follows the COMMAND, so one flag covers
-          // tron lenh xoa do (cung khuon vua vá cho nhanh doi ten).
+          // that whole delete command (the same shape just patched for the rename branch).
           // ⚠ Do NOT \`return\` here: it would exit the WHOLE guard function, skipping the secret check
           // on the remaining tokens, the RECURSIVE delete check, and the \`mv\`/redirection branch
           // below - meaning one delete flag would open the door for everything else on the same command line.

@@ -65,9 +65,9 @@ function flatten(content: unknown, atts?: ParsedAttachment[]): string {
   const parts: string[] = [];
   for (const b of content) {
     if (!b || typeof b !== "object") continue;
-    // Bản cũ CHỈ lấy `.text` ⇒ mọi block khác biến mất KHÔNG dấu vết (cùng họ lỗi làm mất
-    // 93 MB ảnh ở lớp Claude Code). Ảnh nay thành đính kèm + để lại nhãn; block lạ vẫn bỏ
-    // qua như cũ — KHÔNG đoán hình dạng chưa từng thấy.
+    // The old version took ONLY `.text` ⇒ every other block vanished WITHOUT a trace (the same family of fault that lost
+    // 93 MB of pictures in the Claude Code layer). Pictures now become attachments + leave a label; an unknown block is still skipped
+    // as before — NO guessing at a shape never seen.
     const a = imageAttachment(b);
     if (a) {
       atts?.push(a);

@@ -1,4 +1,4 @@
-// The other machine's repos on the gates chip (user 2026-11-26: "gộp cả repo PC" - the chip counts the PC's repos too,
+// The other machine's repos on the gates chip (user 2026-11-26: "merge in the PC's repos too" - the chip counts the PC's repos too,
 // saying which machine). Each daemon publishes its own `/repo-gates` rows as ONE file named after its host, in the tool
 // repo's state folder; the machine-to-machine mirror carries `docs/` (consent flags excluded, channel/mirror.ts), so the
 // other machine reads it with no new channel. One writer per file => nothing to merge. A machine whose file stops coming

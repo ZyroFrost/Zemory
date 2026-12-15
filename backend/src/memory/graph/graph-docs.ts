@@ -1,11 +1,11 @@
-// Docs graph (plan 13 §4 — DECLARED edges, 0 LLM). The "phụ" companion to the
+// Docs graph (plan 13 §4 — DECLARED edges, 0 LLM). The "secondary" companion to the
 // code graph: how the harness docs point at each other.
 //   • references — a markdown link from one doc to another (RULES → 03_STRUCTURE,
 //     a plan → 01_CONSTITUTION, etc.). Parsed from the link syntax, deterministic.
 //   • supersede  — a changelog entry that reverses an earlier decision, marked
 //     `> 🔄 Supersede: … "(YYYY-MM-DD)"`. Edge new-entry → superseded-entry.
 //
-// Derived + fail-open (HP điều 3/9): rebuilt from the .md files; a missing docs/
+// Derived + fail-open (constitution articles 3/9): rebuilt from the .md files; a missing docs/
 // dir just yields an empty graph. No DB, no LLM.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -106,7 +106,7 @@ export function buildDocsGraph(root: string): DocsGraph {
         // prose line containing "supersede" + fanning to every same-date entry
         // produced ~33/34 false edges on real data (2026-07-16 alone has 12
         // entries) — measured in the 2026-07-21 audit. Declared edges must be
-        // "luôn đúng" (điều 13), so: anchored marker + UNIQUE date target only.
+        // "always right" (article 13), so: anchored marker + UNIQUE date target only.
         const line = e.body.split("\n").find((l) => /^>\s*(?:🔄\s*)?\*{0,2}supersede/i.test(l.trim()));
         if (!line) continue;
         for (const dm of line.matchAll(/(\d{4}-\d{2}-\d{2})/g)) {

@@ -4,7 +4,7 @@
 // user happens to hover over it. This ports DuAnA's fix: on startup, send
 // WM_MOUSEMOVE across the tray toolbars (visible + overflow) so explorer re-validates
 // every icon and drops the ones whose owning process is gone — the same thing hover
-// does, without touching the real cursor. Best-effort, fire-and-forget (HP điều 9).
+// does, without touching the real cursor. Best-effort, fire-and-forget (constitution article 9).
 //
 // The toolbar is found by ENUMERATING descendants for class ToolbarWindow32, not by
 // the fixed Shell_TrayWnd→TrayNotifyWnd→SysPager→ToolbarWindow32 chain: on this

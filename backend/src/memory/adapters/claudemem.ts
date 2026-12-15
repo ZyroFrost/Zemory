@@ -3,9 +3,9 @@
 // MEMORY.md) — as a separate, filterable lane: source "claude-code-memory".
 //
 // Why this exists: memory-promotion (#12) needs high-signal curated facts, and the
-// agent ALREADY distills them into these files. Ingesting them is 0-LLM (điều 6),
-// read-only (điều 3/10 — never write back), redacted by the shared ingest path
-// (điều 7), and re-ingested on change via the whole-replace machinery (source_sig
+// agent ALREADY distills them into these files. Ingesting them is 0-LLM (article 6),
+// read-only (articles 3/10 — never write back), redacted by the shared ingest path
+// (article 7), and re-ingested on change via the whole-replace machinery (source_sig
 // = ingest_state size/mtime, same as every whole-mode adapter).
 //
 // Shape: ONE memory FILE = ONE session (one distilled fact = one recallable unit);
@@ -14,7 +14,7 @@
 //
 // Session ids carry the HOSTNAME on purpose: the same project path exists on every
 // machine, so a host-less id would make two machines' genuinely different files
-// merge into one session on sync — provenance must not blend (điều 11).
+// merge into one session on sync — provenance must not blend (article 11).
 //
 // The signature is SHARED with the claude-code transcript adapter (.claude/projects)
 // — same store root, different files (it takes *.jsonl at depth 1, we take

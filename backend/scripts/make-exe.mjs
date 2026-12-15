@@ -88,12 +88,12 @@ export async function main() {
 
 
 /**
- * Chép nhị phân khay của `systray2` sang TÊN CỦA APP (`app-design` §B1).
+ * Copy the tray binary of `systray2` under THE APP'S NAME (`app-design` §B1).
  *
- * Thư viện khoá cứng tên `tray_windows_release.exe`, nên trên bảng tiến trình app hiện ra một dòng
- * mang tên thư viện trong khi `node.exe` đã thành `zemory.exe`. Đổi một nửa còn tệ hơn không đổi.
- * Ta chỉ CHÉP nhị phân (MIT, không sửa gì) — client phóng nó là mã của mình (`platform/tray-client.ts`).
- * Thiếu nguồn ⇒ bỏ qua, client tự rơi về bản gốc: mất cái tên đẹp còn hơn mất cái khay.
+ * The library hard-codes the name `tray_windows_release.exe`, so the app's process table shows a line
+ * named after the library while `node.exe` already became `zemory.exe`. Renaming half is worse than none.
+ * We only COPY the binary (MIT, nothing changed) — the client launching it is our own code (`platform/tray-client.ts`).
+ * No source ⇒ skip, the client falls back to the original: losing the nice name beats losing the tray.
  */
 export function brandTrayBinary() {
   const src = {

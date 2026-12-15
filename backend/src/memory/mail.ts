@@ -355,7 +355,7 @@ export function mailHooks(path?: string): MailHooks {
   };
 }
 
-// ── Waiters (user 20/11: "msg watch phải luôn tự bật cho mọi phiên") ─────────────────────────────────────────────────
+// ── Waiters (user 20/11: "msg watch must always turn itself on for every session") ─────────────────────────────────────────────────
 // Only a background task wakes an IDLE session, and it wakes only the session that started it. Measured on the PC
 // 20/11: a session with no waiter left two letters unread for about an hour, until the person typed. So every
 // `msg wait`/`msg watch` started for a session registers here (one file per process, removed on exit), and the Stop hook

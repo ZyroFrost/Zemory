@@ -24,7 +24,7 @@
 // no images. Response parts that carry no `value` string (`mcpServersStarting`,
 // `autoModeResolution`, and whatever tool calls turn out to look like) are SKIPPED, not
 // invented. Same boundary as `copilot.ts`: a parser that guesses a shape poisons the store
-// (HP điều 15), while skipping costs one scan.
+// (constitution article 15), while skipping costs one scan.
 
 import { basename, dirname, join } from "node:path";
 import { existsSync, readFileSync } from "node:fs";

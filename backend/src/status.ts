@@ -88,9 +88,9 @@ function listFeatures(): FeatureStatus[] {
 export async function gatherStatus(rootArg?: string): Promise<StatusReport> {
   // Always have a target: explicit picker root → found project → the launch folder.
   const root = rootArg ? normalizeRoot(rootArg) : currentProjectRoot();
-  // ADAPT v2 · N5 — "đã nối" nghĩa là TÌM THẤY marker ở bất kỳ bậc nào của thang, không
-  // phải "có đúng file docs/.harness.json". Đây chính là chỗ repo trỏ harness sang
-  // `harness/` bị trả về "not connected" dù nối đúng theo luật ADAPT.
+  // ADAPT v2 · N5 — "connected" means the marker is FOUND at any step of the ladder, not
+  // "exactly the file docs/.harness.json". This is exactly where a repo pointing its harness at
+  // `harness/` was returned "not connected" although connected rightly by the ADAPT rule.
   const connected = isConnected(root);
   const report: StatusReport = {
     ts: new Date().toISOString(),

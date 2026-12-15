@@ -1,4 +1,4 @@
-// The watch of the agent sessions themselves (the person 06/12: "kiểm mỗi session có chạy treo ko", shown on each session
+// The watch of the agent sessions themselves (the person 06/12: "check whether each session hangs", shown on each session
 // of the Sessions list). Claude Code writes one file per open session in ~/.claude/sessions/<pid>.json with its status
 // ("busy" while a turn runs). This code judges each in code: closed (its process is gone), working, idle, waiting (the host
 // asks the person) or stuck - busy while its transcript has not grown for STUCK_MS. A stuck session cannot be woken (it is

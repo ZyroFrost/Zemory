@@ -151,8 +151,8 @@ function scopeOf() {
   if (Date.now() - mtime > SCOPE_IDLE_MS) { try { fs.unlinkSync(p); } catch {} return null; }
   return { p, dir: normPath(m[1]) };
 }
-// 08/12 (the person, Rule_Gate_44 Do 10): a HOST repo grants a guest repo a place of its own - "dashboard như tổng quản full
-// module dashboard, nó làm phần nào cũng dc, còn mấy dept khác có thể phụ nhưng đúng chỗ nó dc cấp". The host's own marker
+// 08/12 (the person, Rule_Gate_44 Do 10): a HOST repo grants a guest repo a place of its own - "dashboard as the full overall manager
+// of the dashboard module, it can work on any part, the other depts may help but only where they are granted". The host's own marker
 // (docs/.harness.json, nearest above the target, never this repo's) holds grants: [{repo, paths: [...], by}]; a write whose
 // target is inside a path granted to THIS repo (its folder name) passes without a flag. A grant never covers the host's
 // harness, its marker or git: those paths stay blocked whatever the grant says. No flag is spent.

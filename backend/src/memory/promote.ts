@@ -1,9 +1,9 @@
 // Memory promotion (#12, Phase 2 — user approved 2026-08-24): find user corrections
 // and decisions that REPEAT across sessions in the episodic store, and PROPOSE
 // promoting them to a durable rule. Proposal only — zemory never writes a rule
-// itself (điều 3: no auto-summary source; the user says yes, the agent edits docs).
+// itself (article 3: no auto-summary source; the user says yes, the agent edits docs).
 //
-// 0-LLM by construction (điều 6): the pipeline is marker-regex → vectors ALREADY
+// 0-LLM by construction (article 6): the pipeline is marker-regex → vectors ALREADY
 // in the index (cosine measures meaning, generates nothing) → deterministic greedy
 // clustering (id-ordered, so the same store always yields the same clusters).
 //
@@ -48,7 +48,7 @@ export interface PromotionCandidate {
   count: number;
   sessions: number;
   projects: string[];
-  /** Anchor message ids — drill down with `memory show <id>` to verify (điều 8). */
+  /** Anchor message ids — drill down with `memory show <id>` to verify (article 8). */
   anchors: number[];
   lastSeen: string | null;
   /** Best-matching curated memory fact (≥ coveredSim) — already written down. */
@@ -194,7 +194,7 @@ export function promotionReport(opts: PromoteOptions = {}): PromotionReport {
   try {
     vecs = vectorsByRowid(cands.map((c) => c.id), dbPath);
   } catch (e) {
-    // Fail-open (điều 9): no vector layer → no clustering. Say so instead of
+    // Fail-open (article 9): no vector layer → no clustering. Say so instead of
     // pretending an empty report means "no repeated corrections".
     notes.push(`vector layer unavailable (${e instanceof Error ? e.message : "error"}) — cannot cluster; report is empty, NOT clean`);
     return { scanned: cands.length, withVector: 0, clusters: 0, candidates: [], notes };

@@ -1,4 +1,4 @@
-// MCP stdio SURFACE (thin, per 03_STRUCTURE §2 "surface/entry MỎNG"): JSON-RPC
+// MCP stdio SURFACE (thin, per 03_STRUCTURE §2 "a THIN surface/entry"): JSON-RPC
 // framing (line- and Content-Length-delimited) over stdin/stdout. Tool
 // DEFINITIONS + binding live in ./tools/ — this file only ships them.
 

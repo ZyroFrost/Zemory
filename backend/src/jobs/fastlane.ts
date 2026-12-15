@@ -1,4 +1,4 @@
-// p2p FAST LANE, daemon side (plan/24 §12 — user 2026-10-12: "nó phải sync liền như zalo là dc").
+// p2p FAST LANE, daemon side (plan/24 §12 — user 2026-10-12: "it must sync instantly like zalo").
 //
 // Before this, a block was sealed only by the 30′ auto-sync, and a received block reached the store only through a whole
 // sync round that gave up when the store was busy — so a message took up to ~60′ to show on the other machine.
@@ -10,8 +10,8 @@
 //   ② RECEIVE — a link put a block in the inbox ⇒ `requestMerge()`; the next tick runs `fastrun.js merge` (merge only — no
 //      scan, embed or export) and reports the merged block ids, which the links answer with `ack`. Store busy ⇒ the request
 //      stays queued and runs as soon as the slot frees.
-//   ③ VECTORS — ① does not wait for the embedder (user 2026-10-12: "Tin trước, vector sau"; embedding first made every
-//      block 17–75 s). `fastrun.js vectors` is the EMBED LANE (§12.7, user: "1 hàng đưa vào và 1 hàng nhúng"): it runs IN
+//   ③ VECTORS — ① does not wait for the embedder (user 2026-10-12: "Messages first, vectors after"; embedding first made every
+//      block 17–75 s). `fastrun.js vectors` is the EMBED LANE (§12.7, user: "1 queue to put in and 1 queue to embed"): it runs IN
 //      PARALLEL with ⓪②, outside the job slot — the model computes freely, every write takes the store's write turn
 //      (`writeturn.ts`). Started after a send that moved messages, and whenever the embed frontier is behind; when it
 //      embedded something it kicks the links, which ship the new vectors from the db.

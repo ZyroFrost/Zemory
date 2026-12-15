@@ -1,4 +1,4 @@
-// THE WRITE QUEUE of the local store (plan/24 §12.7 — user 2026-10-12: "1 hàng đưa vào và 1 hàng nhúng").
+// THE WRITE QUEUE of the local store (plan/24 §12.7 — user 2026-10-12: "1 queue to put in and 1 queue to embed").
 //
 // Two queues, one store. Heavy work that does NOT write — computing vectors with the ONNX model, ~2 s per text window — runs
 // freely in parallel. Every WRITE to the store takes a turn here, first come first served, and holds it only for the

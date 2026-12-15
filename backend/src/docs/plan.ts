@@ -82,8 +82,8 @@ export function importDoc(
 }
 
 /** Resolve a docs-relative path, rejecting anything that escapes `docs/`.
- *  Phép kiểm "còn nằm trong nền" dùng CHUNG `isWithinBase` với `readDoc` (`ui.ts`) —
- *  hai bên resolve khác nhau nhưng bất biến an toàn thì chỉ được có MỘT bản. */
+ *  The "still inside the base" check uses `isWithinBase` SHARED with `readDoc` (`ui.ts`) —
+ *  the two resolve differently but a safety invariant may have only ONE copy. */
 export function resolveDocPath(projectRoot: string, docPath: string): string {
   const docsRoot = resolve(projectRoot, "docs");
   const abs = resolve(projectRoot, docPath);
@@ -189,7 +189,7 @@ export function searchSections(query: string, opts: { project?: string; limit?: 
 
 /** Drop doc rows (and their sections) whose source `.md` no longer exists on disk.
  *
- *  The index is DERIVED (điều 3 — FILE WINS), so a row without a file behind it is not
+ *  The index is DERIVED (article 3 — FILE WINS), so a row without a file behind it is not
  *  history, it is a wrong answer: `plan search` prints the stale path and the reader opens
  *  nothing. Nothing pruned before this, and it showed the moment three dead plans were
  *  moved to `attic/dead-plans/` (2026-07-29) — search kept pointing at `docs/plan/…`.

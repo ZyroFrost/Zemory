@@ -28,10 +28,10 @@ export function readStdin(): Promise<string> {
     process.stdin.setEncoding("utf8");
     process.stdin.on("data", (c) => (d += c));
     process.stdin.on("end", () => resolve(d));
-    // Lưới an toàn: đừng treo nếu không bao giờ có EOF. `.unref()` là phần THIẾU — không có
-    // nó thì timer giữ event loop sống nốt 800ms KỂ CẢ khi stdin đã đóng và promise đã
-    // resolve. Đo 2026-08-02 trên đường hook: mỗi lượt trả lời tốn thêm ~0,8s hoàn toàn vô
-    // ích — với capture per-message thì đó là thuế đánh vào MỌI tin nhắn.
+    // Safety net: do not hang if EOF never comes. `.unref()` is the MISSING part — without
+    // it the timer keeps the event loop alive for the remaining 800ms EVEN when stdin has closed and the promise has
+    // resolved. Measured 2026-08-02 on the hook path: every reply cost ~0.8s more, entirely
+    // useless — with per-message capture that is a tax on EVERY message.
     setTimeout(() => resolve(d), 800).unref?.();
   });
 }

@@ -1,4 +1,4 @@
-// `zemory hook <install|stop|...>` — the 0-token capture hook wiring (HP điều 10).
+// `zemory hook <install|stop|...>` — the 0-token capture hook wiring (constitution article 10).
 import { appendFileSync, mkdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 // capture-hook is loaded only where used: the hook itself runs it in a worker, and a static import loaded it twice
@@ -40,9 +40,9 @@ export async function cmdHook(args: string[]): Promise<void> {
     return;
   }
   if (sub === "guard") {
-    // ADAPT v2 · §4b — sinh chốt chặn lớp ① từ marker. CHỈ SINH FILE trong nhà harness;
-    // việc cắm con trỏ runtime (.claude/settings.json · pre-commit) in ra cho user quyết —
-    // tự cắm hook vào cấu hình đang chạy của người ta là đúng loại hành vi N1 cấm.
+    // ADAPT v2 · §4b — build the layer ① latch from the marker. ONLY WRITES FILES in the harness home;
+    // plugging the runtime pointers (.claude/settings.json · pre-commit) is printed for the user to decide —
+    // plugging a hook into someone's running configuration on our own is exactly the behaviour N1 forbids.
     // Unknown flags are refused, not ignored (same shape as `archive`): measured 2026-10-06, `hook guard --help`
     // REWROTE the repo's guard.cjs instead of printing help — harmless that time only because it was already current.
     const extra = args.slice(1);

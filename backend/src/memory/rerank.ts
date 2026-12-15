@@ -67,7 +67,7 @@ async function getCrossEncoder(): Promise<CrossEncoder> {
         text: string[],
         opts: Record<string, unknown>,
       ) => Promise<Record<string, unknown>>;
-      const session_options = ortSessionOptions(); // cùng knob RAM/CPU với embedder (xem embed.ts)
+      const session_options = ortSessionOptions(); // the same RAM/CPU knob as the embedder (see embed.ts)
       const model = (await AutoModelForSequenceClassification.from_pretrained(cfg.model, {
         dtype: cfg.dtype,
         ...(session_options ? { session_options } : {}),

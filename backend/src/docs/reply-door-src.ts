@@ -1,5 +1,5 @@
 // REPLY DOOR - the laws judged in what the agent SAYS, judged at every tool call instead of only at the end of the turn (the
-// requester 06/12: "nó phải chặn liền ngay lúc agent ghi"). The Stop hook judged the whole turn's text once, after every line
+// requester 06/12: "it must block right at the moment the agent writes"). The Stop hook judged the whole turn's text once, after every line
 // had been read; here the text the agent wrote since the last tool result, and the call's own description, are judged before
 // the call runs. Rule_Gate_27 ("kho" alone) · Rule_Gate_100 (work moved to later) · Rule_Gate_95 (work handed back) · Rule_Gate_50 (a commit asked about).
 // Rule_Gate_96 has its own hook beside the rule; Rule_Gate_11 stays at the end: a line before a call is followed by that call.

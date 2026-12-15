@@ -139,7 +139,7 @@ function nameMatches(rel, patterns) {
   return patterns.some((p) => globToRe(p).test(name));
 }
 
-// MOT hàm khop duy nhat cho CA HAI nhanh (ghi + xoa).
+// ONE matching function for BOTH branches (write + delete).
 // Match a PREFIX (a fixed path) OR a GLOB (with \`*\`) - a glob can express what a prefix
 // cannot: \`data/*/01_raw\` (the raw input of EVERY case, whose names are not known in advance).
 // Without globs you would either list every case by hand (nobody can maintain that) or block all of \`data\`

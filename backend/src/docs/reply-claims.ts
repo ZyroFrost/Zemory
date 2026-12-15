@@ -48,7 +48,7 @@ export function replyCommitAsk(reply: string): string | null {
 
 // Rule_Gate_95, the end of a reply: the agent stops to wait for the person instead of doing the work. Measured 07/12 on 14 days
 // of GM: 368 replies ended waiting (delete/push/money left out); the person's next words were a go-ahead or a complaint 133
-// times ("ok làm đi", "sao ko làm đi") - an ask that was not needed. A real decision is also asked this way, so the Stop hook
+// times ("ok do it", "why not just do it") - an ask that was not needed. A real decision is also asked this way, so the Stop hook
 // blocks it once: the second reply passes, and a question that names what only the person decides passes the first time.
 const P = "(?:anh|chị|bạn|anh/chị)", I = "(?:tôi|mình|em)";
 export const WAITS = new RegExp([
