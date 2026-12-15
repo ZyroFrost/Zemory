@@ -37,7 +37,7 @@ function accAddDialog(){
             .then(function(j){if(!j||!j.ok)zDlgMsg('✗ '+((j&&j.error)||t('acc.addFail')));}).catch(function(){zDlgMsg('✗ '+t('acc.addFail'));});};
         return new Promise(function(res){var tick=function(){fetch('/accounts/login-status?id='+encodeURIComponent(r.id)).then(function(x){return x.json();}).then(function(s){
           if(s.state==='done'){if(box)box.hidden=true;res({ok:true,entry:s.entry});}
-          else if(s.state==='failed'||s.state==='unknown'){if(box)box.hidden=true;res({ok:false,error:s.error||t('acc.addFail')});}
+          else if(s.state==='failed'||s.state==='unknown'){if(box)box.hidden=true;res({ok:false,error:s.code?t('acc.err_'+s.code.replace(/-/g,'_')):(s.error||t('acc.addFail'))});}
           else{if(box&&s.url){box.hidden=false;zid('accAddUrl').href=s.url;}setTimeout(tick,2000);}
         }).catch(function(){setTimeout(tick,2000);});};tick();});};
       var prov=zid('accAddProv'),pv=(prov&&prov.value)||'',cli=k==='login'&&pv.indexOf('cli:')===0;

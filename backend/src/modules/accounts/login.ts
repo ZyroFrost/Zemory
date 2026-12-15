@@ -23,7 +23,10 @@ const EMAIL = /^[^\s@"'&|<>^]+@[^\s@"'&|<>^]+\.[^\s@"'&|<>^]+$/;
 const WAIT_MS = 10 * 60_000, EVERY_MS = 2_000;
 const SHARED_ITEMS = ["settings.json", "keybindings.json", "CLAUDE.md", "skills", "commands", "agents"];
 
-export type LoginState = { state: "waiting"; url?: string; askCode?: boolean } | { state: "done"; entry: AccountEntry } | { state: "failed"; error: string };
+// `code` names a failure the page words itself (both languages): no-plan = the account has no Claude plan Claude Code can use
+export type LoginState = { state: "waiting"; url?: string; askCode?: boolean } | { state: "done"; entry: AccountEntry } | { state: "failed"; error: string; code?: string };
+export const NO_PLAN = /subscription|no (active )?plan|upgrade|not (have|eligible)|access to claude code/i;
+export const planless = (cred: Loose): boolean => { const s = String(cred?.claudeAiOauth?.subscriptionType ?? "").toLowerCase(); return !s || s === "free" || s === "null"; };
 const pending = new Map<string, LoginState>();
 /** The running sign-in of each id: its stdin takes the code the page sends (sendCode). */
 const procs = new Map<string, ChildProcess>();
@@ -64,8 +67,8 @@ function runSignIn(id: string, cmd: string, args: string[], env: Record<string, 
     procs.delete(id);
     // a sign-in that ended with an error says why in its last line ("That code wasn't accepted ...")
     if (code && pending.get(id)?.state === "waiting") {
-      const last = strip(out).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? `the sign-in ended with code ${code}`;
-      pending.set(id, { state: "failed", error: last.replace(/^Paste code here if prompted >\s*/i, "") });
+      const last = (strip(out).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? `the sign-in ended with code ${code}`).replace(/^Paste code here if prompted >\s*/i, "");
+      pending.set(id, { state: "failed", error: last, ...(NO_PLAN.test(last) ? { code: "no-plan" } : {}) });
     }
   });
 }
@@ -88,7 +91,11 @@ function watch(id: string, found: () => AccountEntry | null): void {
     try {
       const entry = found();
       if (entry) { end({ state: "done", entry }); return; }
-    } catch (e) { end({ state: "failed", error: e instanceof Error ? e.message : String(e) }); return; }
+    } catch (e) {
+      const code = (e as { code?: unknown })?.code;
+      end({ state: "failed", error: e instanceof Error ? e.message : String(e), ...(typeof code === "string" ? { code } : {}) });
+      return;
+    }
     if (pending.get(id)?.state === "failed") { clearInterval(timer); return; } // the sign-in itself ended with an error
     if (Date.now() - started > WAIT_MS) end({ state: "failed", error: "no sign-in within 10 minutes - open Add account again" });
   }, EVERY_MS);
@@ -118,6 +125,8 @@ export function startLogin(agent: string, email: string, home = homedir()): { ok
     watch(id, () => {
       const got = readLogin(dir);
       if (!got) return null;
+      // signed in, but with no plan Claude Code cannot run on it: say so and keep it off the list
+      if (planless(got.cred)) throw Object.assign(new Error(`${String(got.account?.emailAddress ?? "this account")} has no Claude plan (Pro, Max, Team or Enterprise) - Claude Code cannot use it`), { code: "no-plan" });
       const entry = saveClaudeLogin(got.cred, got.account);
       const own = profileDir(entry.id); // the folder becomes the account's profile when it has none yet
       if (!existsSync(own)) { try { renameSync(dir, own); } catch { /* a process still on it keeps it in place */ } }
