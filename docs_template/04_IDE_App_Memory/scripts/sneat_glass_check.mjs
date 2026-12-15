@@ -1402,7 +1402,10 @@ export const RULES = [
           // the chosen menu row sits on the moving pill, a sibling of the rows, not an ancestor; (v131) only the chosen page's own
           // row - an open group holding it is marked active too, yet its rows stand on the menu's fill
           const row = e.closest('.menu-item');
-          let bg = pill && row && row.classList.contains('active') && !(row.classList.contains('open') && row.querySelector(':scope > .menu-sub')) ? fillOf(pill) : null;
+          // (v135) a frame that marks the row under its pill (.g-picked, frame 1.67.9) is read by that mark: an open group whose own
+          // page is on screen stands on the pill too; an older frame keeps the guess below
+          const marked = root.querySelector('.menu-link.g-picked');
+          let bg = pill && (marked ? e.closest('.menu-link.g-picked') : row && row.classList.contains('active') && !(row.classList.contains('open') && row.querySelector(':scope > .menu-sub'))) ? fillOf(pill) : null;
           // (v133) the chosen page tab sits on the tabs' own sliding pill, a sibling of the list too (dark: ink on the accent)
           if (!bg && tabPill && e.closest('.page-tabs-list .nav-link.active')) bg = fillOf(tabPill);
           for (let a = e; a && !bg; a = a.parentElement) bg = fillOf(a);
