@@ -1,9 +1,9 @@
 ---
 id: Skill_App_Mobile
 name: app-mobile
-version: 5
+version: 6
 type: process
-checked: [Skill_App_Base, Skill_App_Screens, Skill_App_Release, Skill_App_ShellUse]
+checked: [Skill_App_Base, Skill_App_Screens, Skill_App_Release, Skill_App_ShellUse, Skill_App_Report]
 description: Build a phone app of an app repo (Android first, iOS the same way) - choose between a thin native shell over the app's served pages and a bundled interface that works with no network, lay out its code (screens in pages, reused parts in components, state in hooks, device and server calls in service classes, native code in bridge / service / data / ui layers), sign in through the system browser with PKCE, keep data on the phone locked by the platform keystore with an offline queue, call only the pinned host, ask permissions at the moment of use, follow the phone screen rules, check the screens in a browser mock and on a real phone, and release one APK per chip with the version raised. Use when building, porting, checking or releasing a phone app, or touching its native project. Vietnamese triggers - "app mobile", "app điện thoại", "app android", "app ios", "apk", "capacitor", "đóng gói apk", "lên android".
 ---
 
@@ -77,6 +77,11 @@ frontend/
 3. The release package is checked to carry no mock code (search the built bundle inside the APK).
 4. An emulator on the work PC runs only with the requester's word: it is heavy and has frozen a work PC before.
 5. Final acceptance on a real phone: install, sign-in, the main flow end to end, background and screen-off behaviour.
+6. Web and phone carry the same features (feature parity). Every control of a feature carries `data-feature="<id>"`. One list,
+   `frontend/config/features.json`, names every feature id; a feature kept on one side on purpose sits under `pending` with its
+   reason. A test in the repo's `npm test` follows the imports from each entry (`src/main.tsx` for the web, `phone/main.tsx` for
+   the phone). It goes red when a listed feature has no marked control on one side, or when a marked id is not in the list. A
+   new feature is added to the list and marked on both sides in the same commit.
 
 ## 7. Release
 
