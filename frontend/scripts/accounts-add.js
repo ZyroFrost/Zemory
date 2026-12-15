@@ -13,10 +13,12 @@ function accAddDialog(){
       +'<option value="cli:claude-code">'+stdEsc(t('acc.provClaude'))+'</option><option value="cli:codex">'+stdEsc(t('acc.provCodex'))+'</option>'
       +((ACC_WEB&&ACC_WEB.platforms)||[]).map(function(p){return '<option value="web:'+stdEsc(p.platform)+'" data-linked="'+(p.linked?1:0)+'">'+stdEsc(accWebName(p)+' '+t('acc.provWeb'))+'</option>';}).join('')+'</select>'
       +'<input id="accAddEmail" type="email" autocomplete="off" placeholder="'+stdEsc(t('acc.addEmailPh'))+'" aria-label="'+stdEsc(t('acc.addEmailPh'))+'"></div>'
-      // shown once a sign-in runs: its page (the CLI opened it too) and, when the page shows a code, the box that sends it back
+      // shown once a sign-in runs: its page (the CLI opened it too). The sign-in finishes on the web and hands the result back by
+      // itself; only when the page cannot (it then shows a code for the app) does the person open the code box with the small link
       +'<div class="acc-add-tok" id="accAddCode" hidden><a id="accAddUrl" class="btn" target="_blank" rel="noopener">'+stdEsc(t('acc.loginOpen'))+'</a>'
-      +'<input id="accAddCodeIn" autocomplete="off" placeholder="'+stdEsc(t('acc.codePh'))+'" aria-label="'+stdEsc(t('acc.codePh'))+'">'
-      +'<button type="button" class="btn" id="accAddCodeBtn">'+stdEsc(t('acc.codeSend'))+'</button></div>'
+      +'<button type="button" class="acc-link" id="accAddCodeShow">'+stdEsc(t('acc.codeAsk'))+'</button>'
+      +'<span id="accAddCodeRow" hidden><input id="accAddCodeIn" autocomplete="off" placeholder="'+stdEsc(t('acc.codePh'))+'" aria-label="'+stdEsc(t('acc.codePh'))+'">'
+      +'<button type="button" class="btn" id="accAddCodeBtn">'+stdEsc(t('acc.codeSend'))+'</button></span></div>'
       +opt('cap-claude','acc.addCapClaude')+opt('cap-codex','acc.addCapCodex')+opt('token','acc.addToken')
       +'<div class="acc-add-tok"><select id="accAddSvc"><option value="anthropic">'+stdEsc(t('acc.svcKey_anthropic'))+'</option><option value="zai">'+stdEsc(t('acc.svcKey_zai'))+'</option></select>'
       +'<input id="accAddLabel" placeholder="'+stdEsc(t('acc.addLabelPh'))+'" aria-label="'+stdEsc(t('acc.addLabelPh'))+'">'
@@ -31,7 +33,8 @@ function accAddDialog(){
       // a new account: the daemon opens Claude Code's own sign-in in the browser (email filled) and saves the account once
       // its login file appears; the dialog asks every 2 s until done, failed or expired (login.ts)
       var poll=function(r){if(!r||!r.ok||!r.id)return r;zDlgMsg(t('acc.loginWait'));
-        var box=zid('accAddCode'),btn=zid('accAddCodeBtn');
+        var box=zid('accAddCode'),btn=zid('accAddCodeBtn'),ask=zid('accAddCodeShow');
+        if(ask)ask.onclick=function(){zid('accAddCodeRow').hidden=false;ask.hidden=true;zid('accAddCodeIn').focus();};
         if(btn)btn.onclick=function(){var c=zid('accAddCodeIn');zDlgMsg(t('acc.codeSent'));
           fetch('/accounts/login-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,code:c?c.value:''})}).then(function(x){return x.json();})
             .then(function(j){if(!j||!j.ok)zDlgMsg('✗ '+((j&&j.error)||t('acc.addFail')));}).catch(function(){zDlgMsg('✗ '+t('acc.addFail'));});};
