@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
@@ -42,4 +42,4 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — discarding work is destroying · bỏ việc chưa commit là phá dữ liệu
-- Related · Liên quan: `Skill_App_Release` — version numbers and release · số phiên bản và phát hành
+- Implements · Thi hành: `Skill_App_Release` — version numbers and release · số phiên bản và phát hành
