@@ -1398,8 +1398,10 @@ export const RULES = [
           const c = getComputedStyle(e); if (c.visibility !== 'visible') continue;
           let faded = false; for (let a = e; a && a !== root.parentElement; a = a.parentElement) if (parseFloat(getComputedStyle(a).opacity) < .1) { faded = true; break; }
           if (faded) continue;
-          // the chosen menu row sits on the moving pill, a sibling of the rows, not an ancestor
-          let bg = pill && e.closest('.menu-item.active') ? fillOf(pill) : null;
+          // the chosen menu row sits on the moving pill, a sibling of the rows, not an ancestor; (v131) only the chosen page's own
+          // row - an open group holding it is marked active too, yet its rows stand on the menu's fill
+          const row = e.closest('.menu-item');
+          let bg = pill && row && row.classList.contains('active') && !(row.classList.contains('open') && row.querySelector(':scope > .menu-sub')) ? fillOf(pill) : null;
           for (let a = e; a && !bg; a = a.parentElement) bg = fillOf(a);
           const fg = parse(c.color); if (!bg || !fg) continue;
           const k = contrast(over(fg, bg), bg);

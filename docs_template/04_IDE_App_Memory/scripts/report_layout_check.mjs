@@ -809,6 +809,20 @@ export const RULES = [
       if (code && s.toUpperCase().split(/[^A-Z0-9]+/).includes(code)) return 'a page name carries the department code: ' + s;
     }
     return true;`),
+  // (v74) every list of a board's pages, in the order it draws them: the tab strip (its tabs shown), its "more" menu while open,
+  // a catalog card's pages, any tablist - hidden items count, the order is the board's
+  rule('rp-tab-overview-first', 'a board with an overview page (Tổng quan / Overview) shows it first in every list of its pages', `
+    const overview = s => /^(tổng quan|overview)$/i.test(s);
+    const lists = [
+      ...[...document.querySelectorAll('.page-tabs-list')].map(l => [...l.querySelectorAll(':scope > li[data-to]')]),
+      ...[...document.querySelectorAll('#page-tabs-menu, .board-tabs')].map(l => [...l.children]),
+      ...[...document.querySelectorAll('[role=tablist], nav')].map(l => [...l.querySelectorAll('[role=tab]')]),
+    ];
+    for (const items of lists) {
+      const names = items.map(e => (e.textContent || '').trim()).filter(Boolean), at = names.findIndex(overview);
+      if (at > 0) return 'the overview tab stands ' + (at + 1) + ' in its list, after ' + names.slice(0, at).join(', ');
+    }
+    return true;`),
   rule('rp-title', 'every visual has a title, aligned left, all titles of a page the same size', `
     const sizes = new Set();
     for (const v of vis().filter(v => v.dataset.rpVisual !== 'cards')) {
@@ -1246,7 +1260,7 @@ export const SELF_TEST = {
     `<table><thead><tr><th>a</th></tr></thead><tbody>${Array.from({length: 20}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
     `<div class="card" data-rp-visual="table" data-rp-detail style="width:400px"><h6>x</h6><table><thead><tr><th>b</th></tr></thead><tbody>${rowsOf(4).replace(/<tr>/g, '<tr style="background:#fff">')}` +
     `<tr data-rp-total><td>Tổng</td><td>1</td></tr></tbody></table></div></div>` +
-    `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
+    `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><nav><a role="tab">Nhân viên</a><a role="tab">Tổng quan</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
     `<div class="view-switch"><button class="btn" id="view-list">L</button><button class="btn" id="view-grid">G</button></div>` +
     `<div class="row"><div data-rp-visual="table" style="flex:1"><table><thead><tr><th>Long</th></tr></thead><tbody>${Array.from({length: 12}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
     `<div data-rp-card data-built style="width:300px"><ul data-rp-card-pages style="display:grid;grid-template-columns:1fr"><li>A</li><li>B</li></ul></div>` +
