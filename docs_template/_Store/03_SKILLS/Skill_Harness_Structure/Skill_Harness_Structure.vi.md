@@ -1,5 +1,5 @@
 ---
-version: 24
+version: 25
 lang: vi
 ---
 
@@ -133,8 +133,10 @@ với đường dẫn thật · các ngoại lệ và cách xử lý · chốt m
 - **Quyền cấp của repo chủ:** trong chính `docs/.harness.json` của repo chủ:
   `"grants": [{"repo": "Dept_ABC", "paths": ["backend/app/abc/", "docs/plan/17_abc_*.md"], "by": "<lời người dùng, ngày>"}]`.
   Đường dẫn kết thúc bằng `/` cấp cả thư mục; `*` thay cho bất kỳ tên nào trong một thư mục.
-- **Phần sửa của repo khách:** repo khách chạy phép kiểm của chính repo chủ cho phần nó đụng khi chạy được, rồi nhắn phiên của repo
-  chủ; repo chủ xem lại, chạy cổng của mình, commit các đường dẫn đó (`git commit --only`) và deploy.
+- **Việc của repo khách, trọn từ đầu tới cuối, do chính nó làm:** nó sửa các đường dẫn được cấp, và một file dùng chung mà việc của
+  nó cần dưới dòng scope `scope: <thư mục repo chủ>`; chạy test và build của repo chủ cho phần nó đụng; chỉ commit các đường dẫn
+  của mình (`git commit --only <paths>`); phát hành bằng skill phát hành của repo chủ (nâng version cùng lần push, theo lệnh người
+  dùng). Không nhắn phiên của repo chủ về việc này, dù phiên đó có mở hay không.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_85_ProposeChecked` — proposing a slot or a structure template · đề xuất slot hay template cấu trúc
