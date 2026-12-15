@@ -966,7 +966,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 .acc-add{display:flex;flex-direction:column;gap:10px;font-size:12.5px}
 .acc-opt{display:flex;align-items:center;gap:8px;cursor:pointer}
 .acc-add-tok,.acc-add-web{display:flex;gap:8px;flex-wrap:wrap;padding-left:24px}
-.acc-add-tok input,.acc-add-tok select,.acc-add-web select{height:var(--ctl-h,30px);box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--ctl-r,6px);color:var(--text);padding:0 8px;font-size:12px;min-width:0;flex:1 1 180px}
+.acc-add-tok input:not([type=checkbox]),.acc-add-tok select,.acc-add-web select{height:var(--ctl-h,30px);box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--ctl-r,6px);color:var(--text);padding:0 8px;font-size:12px;min-width:0;flex:1 1 180px}
 
 /* plan/44 §8 — the management tree (Projects › Org chart) and Add agent: the top box, then one lane per cluster manager and one
    for the repos directly under the top; lanes wrap, so the page never scrolls sideways. Agents wear their own colour (--agent). */

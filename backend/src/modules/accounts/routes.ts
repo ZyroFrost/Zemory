@@ -62,6 +62,8 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
   if (req.method === "POST" && p === "/accounts/add") {
     try {
       const b = await bodyOf(req);
+      // a NEW Claude account: its own sign-in in a window of its own; the page polls /accounts/login-status (login.ts)
+      if (b.kind === "login") return (await import("./login.js")).startClaudeLogin(String(b.email ?? ""), b.sso === true);
       const entry = b.kind === "capture" ? captureCurrent(String(b.agent ?? ""))
         : b.kind === "token" ? addToken(String(b.service ?? ""), String(b.token ?? ""), String(b.label ?? ""))
         : null;
@@ -70,6 +72,7 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
+  if (p === "/accounts/login-status") return (await import("./login.js")).loginStatus(new URL(req.url ?? "/", "http://x").searchParams.get("id") ?? "");
   if (req.method === "POST" && p === "/accounts/use") {
     try {
       const b = await bodyOf(req);
