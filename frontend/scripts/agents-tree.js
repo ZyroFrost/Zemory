@@ -1,7 +1,8 @@
 // plan/44 §8 — the management tree on the Projects page: tab "Org chart" puts zemory on top with the totals, then one lane
 // per cluster manager listing the repos it manages (nested ones indented), and one lane for the repos directly under the top.
 // Every box says its role, its sessions, its last update, a stale harness, and its agents in their own colour. Lanes wrap,
-// so the page never scrolls sideways. The Grid tab shows the same agents on each card (zAgentRow); one read feeds all three tabs.
+// so the page never scrolls sideways. The Agents tab lists every agent of every repo, one row each (agListDraw); the Grid cards
+// carry no agents (15/12: chips on the repo cards read as agents mixed into the repo list). One read feeds the tabs.
 var AG_SEL='';
 window.Z=window.Z||{};
 function agA(s){return stdEsc(String(s==null?'':s)).replace(/"/g,'&quot;');} // an attribute value
@@ -11,9 +12,19 @@ function agRole(r){return AG_ROLE[r]?t(AG_ROLE[r]):/-manager$/.test(r||'')?t('ag
 /** Every node of the tree, depth first. */
 function agNodes(n,out){out=out||[];if(!n)return out;out.push(n);(n.children||[]).forEach(function(c){agNodes(c,out);});return out;}
 function agFind(root){var k=agKey(root);return agNodes(Z.agentTree&&Z.agentTree.tree).filter(function(n){return agKey(n.root)===k;})[0];}
-/** The agents of one repo as a line on its card in the Grid tab ('' when it has none). */
-function zAgentRow(root){var n=agFind(root);if(!n||!n.agents||!n.agents.length)return '';
-  return '<div class="pagents">'+n.agents.map(function(a){return '<span class="agc" title="'+agA(a.template+' · '+(a.model||'')+'\n'+(a.job||''))+'">'+stdEsc(a.name)+'</span>';}).join('')+'<span class="agi" title="'+agA(t('ag.idleTip'))+'">'+stdEsc(t('ag.idle'))+'</span></div>';}
+/** The Agents tab: every agent of every repo, one row each - its name, the repo it works in (↗ opens the repo), what it does,
+ *  its template and model, and that it has not run yet. Same row frame as the discovered list (app-design §F0b). */
+function agListDraw(){var box=zid('pjAgents');if(!box)return;var d=Z.agentTree;
+  if(!d||!d.tree){box.innerHTML='<div class="muted">'+stdEsc(t(d&&d.error?'ag.loadErr':'st.loading'))+'</div>';return;}
+  var rows=[];agNodes(d.tree).forEach(function(n){(n.agents||[]).forEach(function(a){rows.push({a:a,n:n});});});
+  box.innerHTML=rows.length?rows.map(function(r){var a=r.a;
+    return '<div class="disc-row"><div style="min-width:0;flex:1"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="nm">'+stdEsc(a.name)+'</span>'
+      +(a.template&&a.template!==a.name?'<span class="ag">'+stdEsc(a.template)+'</span>':'')+ // the template only when it says more than the name (§F0)
+(a.model?'<span class="muted" style="font-size:11px">'+stdEsc(a.model)+'</span>':'')
+      +'<span class="agi" title="'+agA(t('ag.idleTip'))+'">'+stdEsc(t('ag.idle'))+'</span></div>'
+      +'<div class="muted" style="font-size:11.5px" title="'+agA(a.job||'')+'">'+stdEsc(a.job||'')+'</div></div>'
+      +'<button class="btn sm" data-open-detail data-root="'+agA(r.n.root)+'" title="'+agA(t('pj.open'))+'" style="flex:0 0 auto">'+stdEsc(r.n.name)+' ↗</button></div>';}).join('')
+    :'<div class="muted">'+stdEsc(t('ag.none'))+'</div>';}
 /** What the memory knows of a repo (sessions, last update) and whether its harness is behind - the same sources as the Grid cards. */
 function agInfo(root){var k=agKey(root),cov=(Z.mem&&Z.mem.coverage)||{};
   var p=(cov.projects||[]).filter(function(x){return x.host===cov.localHost&&agKey(x.path)===k;})[0]||{};
@@ -47,8 +58,8 @@ function agDraw(){var box=zid('pjTree');if(!box)return;var d=Z.agentTree;
 /** Reads the tree once and redraws everything that shows it. */
 function loadAgentTree(){return zGet('/agents-tree').then(function(r){Z.agentTree=r&&r.ok?r:{error:true};})
   .catch(function(){Z.agentTree={error:true};})
-  .then(function(){agDraw();if(typeof agFormFill==='function')agFormFill();if(typeof pjRerender==='function')pjRerender();});}
+  .then(function(){agDraw();agListDraw();if(typeof agFormFill==='function')agFormFill();});}
 document.addEventListener('click',function(e){var q=function(s){return e.target.closest&&e.target.closest(s);};
   var nd=!q('[data-open-detail]')&&q('[data-ag-node]');if(nd){AG_SEL=agKey(nd.dataset.agNode);agDraw();return;} // a click selects, never opens (app-design §F10)
-  if(q('.nav a[data-s="projects"]')||q('.tabs button[data-pj="tree"]')||q('.tabs button[data-pj="agent"]'))loadAgentTree();});
+  if(q('.nav a[data-s="projects"]')||q('.tabs button[data-pj="tree"]')||q('.tabs button[data-pj="agents"]')||q('.tabs button[data-pj="agent"]'))loadAgentTree();});
 document.addEventListener('DOMContentLoaded',function(){loadAgentTree();});

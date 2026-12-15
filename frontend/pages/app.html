@@ -188,7 +188,7 @@
         <div id="projList" class="grow" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto">
           <!-- HAI TAB LỚN (user 2026-08-29, cùng khuôn với Tìm kiếm | Phiên): "Dự án" = danh sách đã liên kết;
                "Thêm dự án" = nút thêm/quét/dọn + phần chưa liên kết. Repo nhiều nên tách để danh sách sạch. -->
-          <div class="tabs"><button class="on" data-pj="list">▦ <span data-i18n="pj.tabList">Lưới</span></button><button data-pj="tree">⑂ <span data-i18n="pj.tabTree">Sơ đồ</span></button><button data-pj="add">＋ <span data-i18n="pj.tabAdd">Thêm dự án</span></button><button data-pj="agent" class="ag-tab">✦ <span data-i18n="pj.tabAgent">Thêm agent</span></button></div>
+          <div class="tabs"><button class="on" data-pj="list">▦ <span data-i18n="pj.tabList">Lưới</span></button><button data-pj="tree">⑂ <span data-i18n="pj.tabTree">Sơ đồ</span></button><button data-pj="add">＋ <span data-i18n="pj.tabAdd">Thêm dự án</span></button><button data-pj="agents">☰ <span data-i18n="pj.tabAgents">Agent</span></button><button data-pj="agent" class="ag-tab">✦ <span data-i18n="pj.tabAgent">Thêm agent</span></button></div>
           <div class="sub on" data-pj="list" style="overflow-y:auto">
           <!-- CÙNG khuôn hàng lọc với Recall (§F0b: một chức năng — một khung, một bộ CSS).
                Trước đây ô tìm ở đây là một `<input>` gõ style THẲNG vào HTML, nên màn Dự án có một
@@ -223,6 +223,8 @@
           </div>
           <!-- plan/44 §8: the management tree (agents-tree.js) and the Add agent form (agents-add.js) -->
           <div class="sub" data-pj="tree" style="overflow-y:auto;overflow-x:hidden"><div id="pjTree"></div></div>
+          <!-- every agent of every repo, one row each (15/12: the agents were chips on the repo cards and read as part of the repo list) -->
+          <div class="sub" data-pj="agents" style="overflow-y:auto;overflow-x:hidden"><div id="pjAgents"></div></div>
           <div class="sub" data-pj="agent" style="overflow-y:auto;overflow-x:hidden"><div class="card"><div class="card-b" id="pjAgentForm"></div></div></div>
         </div>
         <div id="projDetail" class="grow" style="display:none;flex-direction:column;gap:12px">
