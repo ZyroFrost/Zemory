@@ -2,10 +2,10 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 18
+version: 19
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v18 #37bd3e5d46f3
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v19 #8736fad43a1a
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
@@ -38,25 +38,30 @@ to them is forbidden unless the requester approved it in this session.
    goes to `Software/<Group>/<App>/{Setup,App,Data}`, code to `Workspace/`. Approval to do the work does not choose the place;
    a path the standard has no slot for is placed where the standard puts its kind, or a slot is proposed to HS.
 10. A HOST repo may give guest repos a place of their own in it. The host is the manager of the
-    whole product: it may work anywhere in it, and it alone keeps the shared parts, the build, the tests, the release and the
-    grants. A guest helps only where it was granted:
+    whole product: it may work anywhere in it and keeps the grants. A guest owns the work of its own place end to end and does
+    all of it itself, whether or not a host session is open; it never hands that work to the host session:
     a. The host's session writes the grant into its own `docs/.harness.json`, on the person's word, naming the guest by its
        folder name (the format: `Skill_Harness_Structure` § Writing into another repo). A guest never writes or widens a grant.
-    b. The guest writes inside its granted paths with no flag. Every other path of the host is outside, as in Do 2: a shared
-       file it needs changed (a common component, a language file, a route list) is asked of the host session, never edited.
+    b. The guest writes inside its granted paths with no flag. A shared file its work needs (a common component, a language
+       file, a route list, a generated query file) it changes itself, under the scope line of Do 7 for the host's folder,
+       touching only what its work needs and keeping the host's checks green for every other part.
     c. No grant ever covers the host's harness and git: `docs/agent/` · `docs/.harness.json` ·
        `docs/.harness-state/` · `.claude/` · `.git/` · `.github/`. A grant naming one of them opens nothing there.
-    d. The host commits and releases. The guest leaves its edit uncommitted and messages the host session the paths it changed
-       and what it measured (`Rule_Gate_89_MessageOnlyWithWork`). Two guests never share a path.
+    d. The guest runs the host's checks for what it touched (tests, build), commits only the paths it wrote
+       (`git commit --only`), and releases with the host's own release skill, pushing on the person's command
+       (`Rule_Gate_50_Git`). It sends the host session no request, hand-over or report about its own work. Two guests never
+       share a granted path.
 
 ## Example
 - Situation: working in one repo, the agent sees the repo next door has its ledgers off-standard.
 - ✗ Wrong: run the standard sync or edit files in the next repo "while at it".
 - ✓ Right: act only in the open project; report what was seen in the other repo; without permission, write nothing there.
 - Situation (Do 10): a webapp repo holds the boards of several departments; the sales department's session must fix its own board.
-- ✗ Wrong: the department session edits the shared table component as well "since it is there", and commits in the webapp repo.
-- ✓ Right: the webapp's `docs/.harness.json` grants `Dept_ABC` the folders of its board; the department session edits only
-  those, asks the webapp session for the change to the shared component, and messages it the paths to commit and deploy.
+- ✗ Wrong: the department session edits its board, then messages the webapp session to add two words to the shared language
+  file, to commit its paths and to deploy, and waits on it.
+- ✓ Right: the webapp's `docs/.harness.json` grants `Dept_ABC` the folders of its board; the department session edits them,
+  adds the two words to the shared language file itself, runs the webapp's tests and build, commits only its own paths and
+  releases on the person's command, with no message to the webapp session.
 
 ## Check
 - The guard blocks the four kinds above (flag `.allow-outside`: one action, or with a `scope:` line every write under that

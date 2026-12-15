@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Chỉ ghi bên trong project đang mở
@@ -33,26 +33,30 @@ dùng đã duyệt trong phiên này.
    trình vào `Software/<Group>/<App>/{Setup,App,Data}`, code vào `Workspace/`. Được duyệt làm việc không có nghĩa là được chọn chỗ;
    một đường dẫn chuẩn không có slot thì đặt ở nơi chuẩn đặt loại của nó, hoặc đề xuất một slot lên HS.
 10. Một repo CHỦ có thể cho các repo khách một chỗ của riêng chúng trong nó. Repo chủ là bên quản cả sản phẩm: nó được làm ở bất
-    kỳ đâu trong đó, và chỉ mình nó giữ phần dùng chung, bản build, các test, việc phát hành và các quyền cấp. Repo khách chỉ phụ ở
-    chỗ được cấp:
+    kỳ đâu trong đó và giữ các quyền cấp. Repo khách nắm trọn việc ở chỗ của mình và tự làm hết, dù có hay không có phiên của repo
+    chủ đang mở; nó không bao giờ giao việc đó cho phiên của repo chủ:
     a. Phiên của repo chủ ghi quyền cấp vào chính `docs/.harness.json` của nó, theo lời người dùng, gọi repo khách bằng tên thư mục
        (định dạng: `Skill_Harness_Structure` § Ghi vào repo khác). Repo khách không bao giờ ghi hay nới một quyền cấp.
-    b. Repo khách ghi bên trong các đường dẫn được cấp mà không cần cờ. Mọi đường dẫn khác của repo chủ là bên ngoài, như Do 2: một
-       file dùng chung nó cần đổi (một component chung, một file ngôn ngữ, một danh sách route) thì nhờ phiên của repo chủ, không
-       bao giờ tự sửa.
+    b. Repo khách ghi bên trong các đường dẫn được cấp mà không cần cờ. Một file dùng chung mà việc của nó cần (một component chung,
+       một file ngôn ngữ, một danh sách route, một file truy vấn sinh ra) thì nó tự đổi, dưới dòng scope của Do 7 cho thư mục repo
+       chủ, chỉ đụng tới chỗ việc của nó cần và giữ các bài kiểm của repo chủ xanh cho mọi phần khác.
     c. Không quyền cấp nào phủ harness và git của repo chủ: `docs/agent/` · `docs/.harness.json` · `docs/.harness-state/` ·
        `.claude/` · `.git/` · `.github/`. Một quyền cấp nêu một trong số đó không mở gì ở đó.
-    d. Repo chủ commit và phát hành. Repo khách để phần sửa của mình chưa commit và nhắn phiên của repo chủ các đường dẫn nó đã đổi
-       và những gì nó đã đo (`Rule_Gate_89_MessageOnlyWithWork`). Hai repo khách không bao giờ dùng chung một đường dẫn.
+    d. Repo khách chạy các bài kiểm của repo chủ cho phần nó đụng tới (test, build), chỉ commit các đường dẫn nó đã ghi
+       (`git commit --only`), và phát hành bằng chính skill phát hành của repo chủ, push theo lệnh của người dùng
+       (`Rule_Gate_50_Git`). Nó không gửi phiên của repo chủ yêu cầu, lời giao hay báo cáo nào về việc của chính nó. Hai repo
+       khách không bao giờ dùng chung một đường dẫn được cấp.
 
 ## Ví dụ
 - Tình huống: đang làm trong một repo, agent thấy repo bên cạnh có sổ lệch chuẩn.
 - ✗ Sai: chạy sync chuẩn hay sửa file trong repo bên cạnh "tiện thể".
 - ✓ Đúng: chỉ làm trong project đang mở; báo điều đã thấy ở repo kia; không được phép thì không ghi gì ở đó.
 - Tình huống (Do 10): một repo webapp chứa các bảng của nhiều phòng; phiên của phòng kinh doanh phải sửa bảng của chính nó.
-- ✗ Sai: phiên phòng ban sửa luôn component bảng dùng chung "vì nó ở đó", rồi commit trong repo webapp.
-- ✓ Đúng: `docs/.harness.json` của webapp cấp cho `Dept_ABC` các thư mục bảng của nó; phiên phòng ban chỉ sửa những chỗ đó, nhờ
-  phiên webapp đổi component dùng chung, và nhắn cho nó các đường dẫn cần commit và deploy.
+- ✗ Sai: phiên phòng ban sửa bảng của nó, rồi nhắn phiên webapp thêm hai từ vào file ngôn ngữ dùng chung, commit các đường dẫn
+  của nó và deploy, rồi ngồi chờ.
+- ✓ Đúng: `docs/.harness.json` của webapp cấp cho `Dept_ABC` các thư mục bảng của nó; phiên phòng ban sửa chúng, tự thêm hai từ
+  vào file ngôn ngữ dùng chung, chạy test và build của webapp, chỉ commit các đường dẫn của mình và phát hành theo lệnh người
+  dùng, không nhắn gì cho phiên webapp.
 
 ## Máy kiểm
 - Guard chặn bốn loại trên (cờ `.allow-outside`: một việc, hoặc với một dòng `scope:` thì mọi lần ghi dưới thư mục đó - Do 7) và

@@ -2,10 +2,10 @@
 id: Skill_Harness_Structure
 aka: structure
 name: harness-structure
-version: 24
+version: 25
 type: process
 description: Folder standard and routing table for a non-app project (BI, report, data, docs-only, design) — decides where every file belongs. Use before creating, naming, moving, or tidying any file or folder, or when asked where something should go. Vietnamese triggers - "để ở đâu", "đặt file này vào đâu", "sắp xếp lại thư mục", "tạo thư mục", "dọn cho gọn", "file này thuộc chỗ nào".
-from: _Store/03_SKILLS/Skill_Harness_Structure @v24 #a31fbb0f0649
+from: _Store/03_SKILLS/Skill_Harness_Structure @v25 #9e531b04282a
 ---
 
 # Folder standard — the NON-APP system
@@ -139,8 +139,10 @@ without asking (`Rule_Gate_27_HarnessLanguage` Do 3).
 - **A grant of a host:** in the host's own `docs/.harness.json`:
   `"grants": [{"repo": "Dept_ABC", "paths": ["backend/app/abc/", "docs/plan/17_abc_*.md"], "by": "<the person's words, date>"}]`.
   A path ending in `/` grants the folder; `*` stands for any name inside one folder.
-- **The guest's edit:** the guest runs the host's own check for what it touched when it can, then messages the host session;
-  the host reviews, runs its gate, commits those paths (`git commit --only`) and deploys.
+- **The guest's work, end to end, by the guest itself:** it edits its granted paths, and a shared file its work needs under
+  the scope line `scope: <host folder>`; runs the host's tests and build for what it touched; commits only its own paths
+  (`git commit --only <paths>`); releases with the host's release skill (version bump with the push, on the person's command).
+  No message to the host session about this work, whether or not one is open.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_85_ProposeChecked` — proposing a slot or a structure template · đề xuất slot hay template cấu trúc
