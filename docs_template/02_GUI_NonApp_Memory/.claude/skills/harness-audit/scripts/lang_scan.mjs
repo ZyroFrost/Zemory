@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Language-discipline probe for the audit skill, face 12.
-// Three measurements over every git-tracked text file:
+// Four measurements, the first three over every git-tracked text file:
 //   1. names   - file and directory names that are not plain English ASCII
 //   2. idents  - declared identifiers that are not plain English ASCII
 //   3. noDiacritic - Vietnamese written without diacritics (banned everywhere)
+//   4. dataNames - names kept as data (the agents of docs/.harness.json) that are not plain English
 // Report only, never a gate: it prints what it scanned so a clean run cannot be
 // mistaken for "scanned nothing". Verify every hit by hand (audit rule 2).
 //
@@ -214,6 +215,18 @@ for (const f of files) {
     }
   })
 }
+
+// 4. dataNames - names kept as data are code names too: the agents the marker declares (docs/.harness.json › agents[].name).
+// The identifier face never reads them: an agent named `giu-chuan` passed every other face.
+out.dataNames = []
+try {
+  const mk = JSON.parse(fs.readFileSync(path.join(root, 'docs', '.harness.json'), 'utf8'))
+  for (const ag of Array.isArray(mk.agents) ? mk.agents : []) {
+    const name = String((ag && ag.name) || '')
+    const { a, b } = hits(words(name), true)
+    if (a.length || b.length >= 2 || DIACRITIC.test(name)) out.dataNames.push(['docs/.harness.json', 'agents', name, [...a, ...b].join(',')])
+  }
+} catch { /* no marker */ }
 
 console.log(`SCANNED  files=${scanned.files} code=${scanned.code} lines=${scanned.lines} decls=${scanned.decls} path-parts=${scanned.parts}`)
 const perFile = {}
