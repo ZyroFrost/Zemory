@@ -151,7 +151,7 @@
       b.textContent=r&&r.skipped?t('sys.sweepBusy'):(t('sys.sweepDone').replace('{n}',(r&&r.killed)||0));
       return zGet('/check?feature=procs&fresh=1').then(function(c){if(c&&c.feature){Z.checks=Z.checks||{};Z.checks.procs=c;renderSystem();}});
     }).catch(function(){b.textContent=o;}).then(function(){setTimeout(function(){b.textContent=o;b.disabled=false;},2500);});});
-  document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('[data-add-proj]'):null;if(!a)return;var p=a.dataset.addProj;a.textContent='…';zPost('/add-project?root='+encodeURIComponent(p)).then(function(r){if(r&&r.knownProjects&&Z.status)Z.status.knownProjects=r.knownProjects;return zGet('/memory-status?fresh=1').then(renderMem);}).catch(function(){});});
+  document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('[data-add-proj]'):null;if(!a)return;var p=a.dataset.addProj;a.textContent='…';a.disabled=true;zPost('/add-project?root='+encodeURIComponent(p)).then(function(r){if(!r||r.ok===false)throw 0;if(r.knownProjects&&Z.status)Z.status.knownProjects=r.knownProjects;zToast(t('toast.added').replace('{p}',zProjName(p)),'ok');return zGet('/memory-status?fresh=1').then(renderMem);}).catch(function(){a.disabled=false;a.textContent='＋ Add';zToast('✗ '+t('q.err'),'err');});}); // 15/12: the click reported nothing, success or failure, and looked dead
   document.addEventListener('click',function(e){
     var tg=e.target.closest?e.target.closest('[data-sys-toggle]'):null;
     var au=e.target.closest?e.target.closest('[data-sys-auto]'):null;
@@ -257,14 +257,13 @@
   var SYS_CHECKS=FEATURES.filter(function(f){return f.kind==='check'&&f.feat;}).map(function(f){return f.feat;});
   /** Load the real checks (/check) then redraw the inventory. `fresh` = skip the daemon's 10′ cache —
    *  the true meaning of the ↻ button; the normal load path still uses the cache so opening the window does not measure from scratch. */
-  function refreshChecks(fresh){
-    return Promise.all(SYS_CHECKS.map(function(f){
-      return zGet('/check?feature='+f+(fresh?'&fresh=1':'')).then(function(r){Z.checks[f]=r;})
-        // Network error/daemon busy: mark only when there is NO result yet. Overwriting a right result with 'off'
-        // would turn a passing miss into a false red light — exactly the lying surface
-        // `02_RULES §A surface DIES WITH its background` forbids; keeping the old number for the next round to fix is more honest.
-        .catch(function(){if(!Z.checks[f])Z.checks[f]={state:'off',detail:'err'};});
-    })).then(function(){renderSystem();});
+  function refreshChecks(fresh){ // ONE at a time (15/12): seven at once held most of the browser's 6 connections for 60+ s on a cold daemon and every click queued
+    var q=SYS_CHECKS.slice(),next=function(){var f=q.shift();if(!f)return Promise.resolve();
+      return zGet('/check?feature='+f+(fresh?'&fresh=1':'')).then(function(r){Z.checks[f]=r;renderSystem();})
+        // Network error/daemon busy: mark only when there is NO result yet. Overwriting a right result with 'off' would turn a passing
+        // miss into a false red light (a surface dies with its background); keeping the old number for the next round is more honest.
+        .catch(function(){if(!Z.checks[f])Z.checks[f]={state:'off',detail:'err'};}).then(next);};
+    return next().then(function(){renderSystem();});
   }
 
   // ── The UPDATE exclamation on the rail (2026-08-21, user decision): a repo in the registry OLD against the current

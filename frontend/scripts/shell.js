@@ -175,8 +175,8 @@
     var p=(zid('addProjPath')&&zid('addProjPath').value.trim())||'';
     if(!p){zset('addProjMsg',t('addp.needPath'));return;}
     zset('addProjMsg',t('addp.adding'));
-    zPost('/add-project?root='+encodeURIComponent(p)).then(function(r){
-      if(!r||r.ok===false){zset('addProjMsg','✗ '+((r&&r.error)||t('q.err')));return;}
+    zPost('/add-project?check=1&root='+encodeURIComponent(p)).then(function(r){
+      if(!r||r.ok===false){zset('addProjMsg','✗ '+(r&&r.error==='nofolder'?t('addp.noFolder'):((r&&r.error)||t('q.err'))));return;}
       if(r.knownProjects&&Z.status)Z.status.knownProjects=r.knownProjects;
       closeAddProjDlg();zToast(t('toast.added').replace('{p}',zProjName(p)),'ok');
       zGet('/memory-status?fresh=1').then(renderMem);

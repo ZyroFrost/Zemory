@@ -3318,8 +3318,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     if (req.method === "POST" && p === "/add-project") {
       // Link a DISCOVERED project (has sessions but not in the registry) into
       // zemory's managed list, and pin it. rememberProject skips scratch roots.
-      const root = u.searchParams.get("root") ?? "";
-      if (root) {
+      const root = u.searchParams.get("root") ?? ""; // a path TYPED in the Add dialog (check=1) must be a folder here (15/12)
+      if (root && u.searchParams.get("check") === "1" && !existsSync(root)) return json(res, { ok: false, error: "nofolder" }); else if (root) {
         rememberProject(root);
         pinProject(root, true);
       }
