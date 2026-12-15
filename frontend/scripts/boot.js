@@ -1,13 +1,13 @@
-// TÁCH TỪ app.js 2026-08-06 — global scope (không IIFE), thứ tự nạp khai ở app.html.
-// Cắt CƠ HỌC giữ hành vi; dời hàm giữa file là việc của đợt sau. Xem 06_CHANGES.
+// SPLIT FROM app.js 2026-08-06 — global scope (no IIFE), load order declared in app.html.
+// A MECHANICAL cut that keeps behaviour; moving functions between files is a later round. See 06_CHANGES.
 // Runs LAST: every definition is loaded. renderHarness() lives in harness.js (the Harness screen, plan/31).
   renderHarness();
   zboot();
-  // ── restore: theme → sub-tab của từng màn → màn đang mở (go() nạp đúng sub đó)
+  // ── restore: theme → each screen's sub-tab → the open screen (go() loads exactly that sub)
   try{var st=localStorage.getItem('zemory.app.theme');if(st)setTheme(st);}catch(e){}
   Object.keys(PERSIST).forEach(function(a){try{var v=localStorage.getItem('zemory.sub.'+PERSIST[a]);if(v)subApply(a,v);}catch(_){}});
-  // Màn cũ (Sessions · Insights · System · Settings) đã gộp → map sang màn+sub-tab mới,
-  // để ai còn lưu tên cũ trong localStorage không mở lên thấy trắng trang.
+  // Old screens (Sessions · Insights · System · Settings) were merged → mapped to the new screen+sub-tab,
+  // so anyone with an old name still in localStorage does not open onto a blank page.
   var LEGACY={sessions:['recall','sess'],insights:['gmem','mem'],memory:['gmem','sync'],settings:['home',null]};
   try{
     var sc=localStorage.getItem('zemory.app.screen')||'home',lg=LEGACY[sc];

@@ -1,7 +1,7 @@
-// TÁCH TỪ app.js 2026-08-06 — global scope (không IIFE), thứ tự nạp khai ở app.html.
-// Cắt CƠ HỌC giữ hành vi; dời hàm giữa file là việc của đợt sau. Xem 06_CHANGES.
-// CANVAS: layout · vẽ · zoom/pan/kéo node · chọn (gSelIds là nguồn sự thật) · inspector
-// · bộ lọc hạng cạnh · legend · xu hướng fitness. Nạp TRƯỚC graph-panel.js.
+// SPLIT FROM app.js 2026-08-06 — global scope (no IIFE), load order declared in app.html.
+// A MECHANICAL cut that keeps behaviour; moving functions between files is a later round. See 06_CHANGES.
+// CANVAS: layout · drawing · zoom/pan/node drag · selection (gSelIds is the source of truth) · inspector
+// · edge class filter · legend · fitness trends. Loads BEFORE graph-panel.js.
   // ---- layouts (force · cluster · layers) ----
   function gRnd(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
   // Node spacing (user setting): scales the layout's virtual canvas — node/label
@@ -40,7 +40,7 @@
     if(!nodes.length){box.innerHTML='<div class="muted" style="padding:20px;max-width:420px">'+t('graph.noLocal')+'</div>';gStats(sd);return;}
     var orphanOnly=zid('gOrphans')&&zid('gOrphans').checked,orph={};(data.orphans||[]).forEach(function(o){orph[o]=1;});
     gRenderEdgeFilter(view);gRenderLegend({nodes:nodes,deadPaths:gLevel==='workspace'?0:data.deadPaths});
-    // Bộ lọc ẩn HẲN khỏi bản vẽ (khác `dim` — dim vẫn chiếm chỗ và vẫn bấm được).
+    // A filter hides ENTIRELY from the drawing (unlike `dim` — dim still takes room and is still clickable).
     var hid={};nodes.forEach(function(n){if(gNodeHidden(n))hid[n.id]=1;});var vis=edges.filter(function(e){return !gEdgeHidden(e,hid);}),vdeg={};vis.forEach(function(e){vdeg[e.from]=(vdeg[e.from]||0)+1;vdeg[e.to]=(vdeg[e.to]||0)+1;});
     var L=gLayout(nodes,vis);gState.pos=L.pos;var maxDeg=Math.max(1,Math.max.apply(null,nodes.map(function(n){return vdeg[n.id]||0;}))); // a hidden edge kind neither pulls the layout nor sizes a node
     // a small level is read by its names: every node labelled; a large one keeps the size threshold
@@ -54,14 +54,14 @@
     gview={x:0,y:0,w:L.W,h:L.H,W:L.W,H:L.H};gUndo=[];gRedo=[];
     gStats(sd);gAfterPaint();}
   function gMetricName(m){return t(m==='hub_pct'?'graph.mHub':m==='isolated_pct'?'graph.mIso':m==='util_violations'?'graph.mUtil':m);}
-  // ── XU HƯỚNG FITNESS ─────────────────────────────────────────────────────────
-  // Một mốc = một lần code THẬT SỰ đổi (server chỉ ghi khi chữ ký nguồn khác), nên
-  // trục X là nhịp thay đổi của code chứ không phải nhịp mở tab. Cần ≥2 mốc mới có
-  // "xu hướng" — 1 mốc thì nói thẳng là chưa đủ, không vẽ đường giả.
+  // ── FITNESS TRENDS ─────────────────────────────────────────────────────────
+  // One mark = one time the code REALLY changed (the server writes only when the source signature differs), so
+  // the X axis is the beat of code change, not the beat of opening the tab. It takes ≥2 marks to have
+  // a "trend" — with 1 mark say plainly there is not enough yet, never draw a fake line.
   function gTrendLine(vals,mx){
     if(vals.length<2)return '';
-    // Trần = mx*1.15 chứ KHÔNG phải mx: chuỗi phẳng (mọi mốc bằng nhau) mà chia cho mx
-    // sẽ bị ghim sát mép trên, đọc như "kịch trần" trong khi thực tế là không đổi.
+    // The ceiling = mx*1.15, NOT mx: a flat series (every mark equal) divided by mx
+    // would be pinned to the top edge, reading as "maxed out" while in fact it does not change.
     var top=(mx||1)*1.15,step=100/(vals.length-1);
     return vals.map(function(v,i){return (i*step).toFixed(2)+','+(30-(v/top*28)).toFixed(2);}).join(' ');
   }
@@ -75,7 +75,7 @@
       var vals=points.map(function(p){return Number((p.values||{})[k]||0);});
       var mx=vals.reduce(function(a,b){return Math.max(a,b);},0);
       var first=vals[0],last=vals[vals.length-1],dl=last-first;
-      // Mọi metric ở đây "thấp hơn = tốt hơn" (hub%, isolated%, số vi phạm).
+      // Every metric here is "lower = better" (hub%, isolated%, violation count).
       var cls=dl>0?'bad':dl<0?'good':'flat',sign=dl>0?'▲ +':dl<0?'▼ ':'= ';
       return '<div style="margin-bottom:10px">'
         +'<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;margin-bottom:3px">'
@@ -94,26 +94,26 @@
       .then(function(d){gRenderTrend((d&&d.points)||[]);})
       .catch(function(){var b=zid('gTrend');if(b)b.innerHTML='<div class="muted" style="font-size:11.5px">'+t('graph.trendNone')+'</div>';});
   }
-  // ── Bộ lọc HẠNG CẠNH + legend slot + đếm "đang lọc / tổng" (mượn ý Knowledge Graph
-  //    Viewer, user duyệt 2026-07-26). gEdgeOff/gSlotOff = những thứ đang bị TẮT.
-  // `slot_unused` (slot chuẩn có khai mà repo chưa dùng) ẩn MẶC ĐỊNH: hữu ích khi cần soi
-  // độ phủ chuẩn, nhưng bật sẵn thì ~48 node treo lơ lửng làm rối graph. Bấm legend là hiện.
+  // ── The EDGE CLASS filter + legend slot + the "filtered / total" count (idea borrowed from Knowledge Graph
+  //    Viewer, user approved 2026-07-26). gEdgeOff/gSlotOff = the things switched OFF.
+  // `slot_unused` (a standard slot declared but not used by the repo yet) is hidden BY DEFAULT: useful when checking
+  // standard coverage, but on by default ~48 nodes dangle and clutter the graph. Clicking the legend shows them.
   var gEdgeOff={assembled:1},gSlotOff={slot_unused:1}; // `assembled` (every part → the one set node) off too: on, it knots the repo level
   function gEdgeKinds(data){var m={};((data&&data.edges)||[]).forEach(function(e){
     var k=e.kind||'imports';(m[k]=m[k]||{n:0,rel:e.rel||'declared'}).n++;});return m;}
   function gRenderEdgeFilter(data){
     var box=zid('gEdgeFilter');if(!box)return;var kinds=gEdgeKinds(data),keys=Object.keys(kinds);
-    if(keys.length<2){box.innerHTML='';return;} // 1 hạng thì bộ lọc vô nghĩa
+    if(keys.length<2){box.innerHTML='';return;} // 1 class makes a filter meaningless
     box.innerHTML=keys.map(function(k){var v=kinds[k];
       return '<label title="'+stdEsc(v.rel==='declared'?t('graph.relDeclared'):t('graph.relInferred'))+'">'
         +'<input type="checkbox" data-ekind="'+stdEsc(k)+'"'+(gEdgeOff[k]?'':' checked')+'> '
         +stdEsc(k)+' <span class="rel">'+stdEsc(v.rel)+'</span> <span class="muted">'+zN(v.n)+'</span></label>';}).join('');
   }
-  // KHOÁ, không phải nhãn. Giá trị này do BACKEND sinh (`ui.ts`: `type: n.slot ?? "(ngoài
-  // chuẩn)"`) và được dùng làm khoá của `cnt`, `gSlotOff`, `data-slot`. Dịch nó là đổi khoá ⇒
-  // trạng thái bật/tắt slot lệch ngay khi người dùng đổi ngôn ngữ — đúng lỗi vừa phải sửa ở
-  // `system.js` (nhóm bị tách làm hai vì nửa khai key nửa khai giá trị).
-  // Nên: khoá giữ NGUYÊN, chỉ dịch ở đúng chỗ HIỂN THỊ (gSlotLabel).
+  // A KEY, not a label. This value is produced by the BACKEND (`ui.ts`: `type: n.slot ?? "(ngoài
+  // chuẩn)"`) and used as the key of `cnt`, `gSlotOff`, `data-slot`. Translating it changes the key ⇒
+  // the slot on/off state drifts the moment the user changes the language — exactly the fault just fixed in
+  // `system.js` (a group split in two because half declared the key and half the value).
+  // So: the key stays AS IS, translated only where it is SHOWN (gSlotLabel).
   var G_NO_SLOT='(ngoài chuẩn)';
   function gSlotLabel(s){return s===G_NO_SLOT?t('graph.outOfStd'):s;}
   // the one colour key of a node, for the canvas and the legend alike (standard-layer nodes carry a type, not a slot)
@@ -126,10 +126,10 @@
       return '<span class="lg'+(gSlotOff[s]?' off':'')+'" data-slot="'+stdEsc(s)+'" title="'+t('graph.legendTip')+'">'
         +'<span class="dot" style="background:'+gSlotColor(gColorKey({type:s}))+'"></span>'
         +stdEsc(gSlotLabel(s))+' <span class="n">'+cnt[s]+'</span></span>';}).join('');
-    // TRẠNG THÁI, không phải một hạng node: một đường chết nằm TRÊN node đã có hạng riêng
-    // (`plan_spec`, `harness_doc`, file mã…), nên nó không thể là một mục type. Chip này đếm
-    // ĐƯỜNG (khớp con số chip rail đang báo), tooltip nói thêm nó rải trên bao nhiêu file.
-    // Ẩn hẳn khi bằng 0 — một chip luôn hiện "0" là chỗ mắt học cách bỏ qua.
+    // A STATE, not a node class: a dead path sits ON a node that already has its own class
+    // (`plan_spec`, `harness_doc`, a code file…), so it cannot be a type item. This chip counts
+    // PATHS (matching the number the rail chip reports), the tooltip adds over how many files they are spread.
+    // Hidden entirely at 0 — a chip always showing "0" is where the eye learns to skip.
     var dn=(data&&data.deadPaths)||0;
     if(dn){
       var files=((data&&data.nodes)||[]).filter(function(n){return n.deadPaths;}).length;
@@ -138,11 +138,11 @@
     }
     box.innerHTML=html+gStateLegend(data&&data.nodes);
   }
-  /** Chỉ hiện node đang mang đường dẫn chết — cùng khuôn công tắc `Chỉ orphan` đã có. */
+  /** Show only the nodes carrying dead paths — the same switch shape as the existing `Orphans only`. */
   var gDeadOnly=false;
   document.addEventListener('click',function(ev){var d=ev.target.closest?ev.target.closest('#gLegend .lg[data-deadonly]'):null;if(!d)return;
     gDeadOnly=!gDeadOnly;if(gData)paintProjGraph(gData);});
-  /** Node/cạnh có đang bị bộ lọc ẩn không (dùng chung cho vẽ + đếm). */
+  /** Whether a node/edge is hidden by the filter (shared by drawing + counting). */
   function gNodeHidden(n){if(gDeadOnly&&!n.deadPaths)return true;return !!gSlotOff[n.type||n.slot||G_NO_SLOT];}
   function gEdgeHidden(e,hid){return !!gEdgeOff[e.kind||'imports']||hid[e.from]||hid[e.to];}
   document.addEventListener('change',function(ev){var c=ev.target.closest?ev.target.closest('[data-ekind]'):null;if(!c)return;
@@ -150,7 +150,7 @@
   document.addEventListener('click',function(ev){var l=ev.target.closest?ev.target.closest('#gLegend .lg'):null;if(!l)return;
     var s=l.dataset.slot;if(gSlotOff[s])delete gSlotOff[s];else gSlotOff[s]=1;if(gData)paintProjGraph(gData);});
   function gStats(data){var el=zid('gStats');if(el){var s=data.stats||{};
-    // Đếm ĐANG LỌC / TỔNG — thấy ngay bộ lọc đang giấu bao nhiêu (đo trung thực, điều 12).
+    // FILTERED / TOTAL count — see at once how much the filter hides (an honest measure, article 12).
     var hid={},nShown=0;((data.nodes)||[]).forEach(function(n){if(gNodeHidden(n))hid[n.id]=1;else nShown++;});
     var eAll=(data.edges||[]).length,eShown=(data.edges||[]).filter(function(e){return !gEdgeHidden(e,hid);}).length;
     var nAll=(data.nodes||[]).length;
@@ -190,12 +190,12 @@
       lastNode=node?{id:node.dataset.id,t:Date.now()}:null;
       var sc=gMap(svg,ev.clientX,ev.clientY).s;
       if(node){var id=node.dataset.id,p=gState&&gState.pos&&gState.pos[id];if(!p)return;
-        // Kéo một node ĐANG nằm trong lựa chọn nhiều ⇒ kéo CẢ NHÓM; ngoài ra kéo một mình.
+        // Dragging a node that IS in a multi-selection ⇒ drag THE WHOLE GROUP; otherwise drag it alone.
         var ids=(gSelIds.length>1&&gSelIds.indexOf(id)>=0)?gSelIds.slice():[id];
         var group=ids.map(function(nid){var q=gState.pos[nid];return q?{id:nid,x:q.x,y:q.y}:null;}).filter(Boolean);
         ndrag={id:id,cx:ev.clientX,cy:ev.clientY,s:sc,moved:false,group:group,add:!!(ev.ctrlKey||ev.metaKey)};}
       else if(ev.shiftKey){
-        // Shift+kéo nền = BÔI CHỌN nhiều node. Kéo nền TRẦN vẫn là pan (giữ thói quen cũ).
+        // Shift+drag the background = SELECT several nodes. A BARE background drag is still pan (keeping the old habit).
         marq={cx:ev.clientX,cy:ev.clientY,add:!!(ev.ctrlKey||ev.metaKey),el:null,moved:false};}
       else{pan={cx:ev.clientX,cy:ev.clientY,x:gview.x,y:gview.y,s:sc,moved:false};}
       if(box.setPointerCapture)box.setPointerCapture(ev.pointerId);});
@@ -220,14 +220,14 @@
     // ignores that one click, then clears the flag for next time.
     var endPan=function(){
       if(ndrag&&ndrag.moved){gSuppressClick=true;
-        // Một bước undo = CẢ nhóm vừa kéo (không phải mỗi node một bước).
+        // One undo step = THE WHOLE group just dragged (not one step per node).
         var moves=ndrag.group.map(function(m){var cur=gState&&gState.pos&&gState.pos[m.id];
           return cur?{id:m.id,from:{x:m.x,y:m.y},to:{x:cur.x,y:cur.y}}:null;}).filter(Boolean);
         if(moves.length){gUndo.push({moves:moves});gRedo=[];}}
-      // BẤM (không kéo) một node ⇒ CHỌN ngay tại pointerup, dùng id đã bắt được ở
-      // pointerdown. KHÔNG dựa vào event `click`: `setPointerCapture` bên dưới bắt con trỏ
-      // về #gcanvas nên click bị đổi target sang canvas, `closest('.gnode')` trả null và
-      // handler rơi vào nhánh gDeselectAll ⇒ bấm node KHÔNG chọn được gì (user báo 2026-07-26).
+      // A CLICK (no drag) on a node ⇒ SELECT it at pointerup, with the id caught at pointerdown.
+      // NOT on `click`: the `setPointerCapture` below captures the pointer to #gcanvas, so
+      // the click targets the canvas, `closest('.gnode')` is null and the handler falls into
+      // gDeselectAll ⇒ clicking a node selected nothing (user reported 2026-07-26).
       else if(ndrag&&!ndrag.moved){gSuppressClick=true;if(gState)gSelectNode(ndrag.id,ndrag.add);}
       else if(marq){
         if(marq.moved){gSuppressClick=true;gSelectInRect(marq.cx,marq.cy,marq.lastX,marq.lastY,marq.add);}
@@ -244,16 +244,16 @@
     // the graph is the project detail's only sub-view (#gArea); the old tab attribute data-pt="graph" is gone, so undo never ran
     if(!document.querySelector('.screen[data-s="projects"].on')||!document.querySelector('#projDetail #gArea.on'))return;
     if(!gState||!gState.pos)return;var tag=(ev.target&&ev.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea')return;
-    // Mỗi bước undo là CẢ nhóm vừa kéo (kéo 5 node = 1 lần Ctrl+Z, không phải 5 lần).
+    // Each undo step is THE WHOLE group just dragged (dragging 5 nodes = 1 Ctrl+Z, not 5).
     if(undo&&gUndo.length){ev.preventDefault();var c=gUndo.pop();c.moves.forEach(function(m){gMoveNode(m.id,m.from.x,m.from.y);});gRedo.push(c);}
     else if(redo&&gRedo.length){ev.preventDefault();var c2=gRedo.pop();c2.moves.forEach(function(m){gMoveNode(m.id,m.to.x,m.to.y);});gUndo.push(c2);}});
   // ---- node click → select + highlight neighbours + sync tree + inspector ----
   function gHiTreeFolder(dir){document.querySelectorAll('#pgTree .trow').forEach(function(r){r.classList.toggle('active',r.dataset.path===dir);});}
-  // Bấm node trên canvas → làm HIỆN dòng file đó trong cây: mở mọi folder cha đang thu
-  // gọn, đánh dấu active, rồi cuộn tới. Trị bug user báo 2026-07-25 "bấm node không
-  // hiện lên tree": ① `gHiTreeFolder(nd.dir)` bị chính dòng ngay sau ghi đè sạch class
-  // active ⇒ highlight chết · ② file nằm trong folder đang collapsed thì có set class
-  // cũng KHÔNG ai thấy (không mở cha, không cuộn tới).
+  // Clicking a node on the canvas → SHOWS that file's line in the tree: opens every folded parent
+  // folder, marks it active, then scrolls to it. Fixes the bug the user reported 2026-07-25 "clicking a node does not
+  // show it in the tree": ① `gHiTreeFolder(nd.dir)` was wiped by the very next line clearing the active
+  // class ⇒ the highlight died · ② a file inside a collapsed folder got the class set yet
+  // NOBODY saw it (no parent opened, no scroll to it).
   function gRevealTreeFile(id){
     var sel='#pgTree .trow[data-path="'+String(id).replace(/"/g,'\\"')+'"]';
     document.querySelectorAll('#pgTree .trow').forEach(function(x){x.classList.toggle('active',x.dataset.path===id);});
@@ -268,7 +268,7 @@
       p=p.parentElement;
     }
     if(changed)gSaveColl();
-    // Cuộn TRONG panel cây thôi (scrollIntoView sẽ cuộn cả trang vì .scroll cũng scrollable).
+    // Scroll INSIDE the tree panel only (scrollIntoView would scroll the whole page since .scroll is scrollable too).
     var host=zid('pgTree');
     if(host){
       var hr=host.getBoundingClientRect(),rr=row.getBoundingClientRect();
@@ -276,11 +276,11 @@
         host.scrollTop+=(rr.top-hr.top)-(host.clientHeight/2-rr.height/2);
     }
   }
-  // Lọc theo folder ⇒ xoá luôn lựa chọn node để không có 2 nguồn sự thật.
+  // Filtering by folder ⇒ clear the node selection too so there are never 2 sources of truth.
   function gHiDir(dir){if(!gState)return;gSelIds=[];document.querySelectorAll('#gcanvas .gnode').forEach(function(x){var under=x.dataset.dir===dir||(x.dataset.dir+'/').indexOf(dir+'/')===0;x.classList.toggle('dim',!under);x.classList.remove('sel');});document.querySelectorAll('#gcanvas .gedge').forEach(function(ln){ln.classList.remove('hot');});}
-  // ── LỰA CHỌN: `gSelIds` là NGUỒN SỰ THẬT (1 hoặc nhiều node); mọi cách chọn (bấm node ·
-  //    Ctrl+bấm · Shift+bôi · bấm file trong cây) chỉ sửa mảng này rồi gọi gPaintSel().
-  //    Nhờ vậy graph ↔ cây ↔ inspector luôn đồng nhất, không nơi nào tự vẽ riêng.
+  // ── SELECTION: `gSelIds` is THE SOURCE OF TRUTH (1 or more nodes); every way of selecting (click a node ·
+  //    Ctrl+click · Shift+drag · click a file in the tree) only edits this array then calls gPaintSel().
+  //    That keeps graph ↔ tree ↔ inspector always in step, no place drawing on its own.
   function gNodeById(id){return gState?gState.nodes.filter(function(x){return x.id===id;})[0]:null;}
   function gPaintSel(){
     var sel={},n=gSelIds.length;gSelIds.forEach(function(id){sel[id]=1;});
@@ -291,8 +291,8 @@
       var i0=zid('gInspect');if(i0)i0.innerHTML='<div class="muted" style="font-size:11.5px">'+t('graph.pickNode')+'</div>';
       return;
     }
-    // 1 node: làm nổi cả LÁNG GIỀNG (blast-radius, UX cũ). Nhiều node: chỉ làm nổi đúng nhóm
-    // đã chọn — kéo theo láng giềng của N node thì sáng gần hết graph, vô nghĩa.
+    // 1 node: also highlight its NEIGHBOURS (blast-radius, the old UX). Several nodes: highlight only exactly the group
+    // selected — dragging in the neighbours of N nodes lights up nearly the whole graph, meaningless.
     var keep={};gSelIds.forEach(function(id){keep[id]=1;});
     document.querySelectorAll('#gcanvas .gedge').forEach(function(ln){
       var hot=n===1?(ln.dataset.from===gSelIds[0]||ln.dataset.to===gSelIds[0])
@@ -306,11 +306,11 @@
     else document.querySelectorAll('#pgTree .trow').forEach(function(x){x.classList.toggle('active',!!sel[x.dataset.path]);});
     gRenderInspect();
   }
-  // Danh sách cạnh ĐI RA / ĐI VÀO có KIỂU, bấm nhảy sang node đó (ý hay nhất mượn được
-  // từ Knowledge Graph Viewer). Trước đây inspector chỉ hiện CON SỐ fan-in/out — biết
-  // "5 file import mình" mà không biết file nào thì không dùng để tra blast-radius được.
-  /** Danh sách đường dẫn chết của MỘT node — `file:line` + chuỗi đã chết (plan/13 §4c).
-   *  Số này tới từ state của sweep, cùng nguồn với chip rail; nó KHÔNG tự quét lại. */
+  // A TYPED list of OUTGOING / INCOMING edges, click to jump to that node (the best idea borrowed
+  // from Knowledge Graph Viewer). The inspector used to show only the fan-in/out NUMBERS — knowing
+  // "5 files import me" without knowing which cannot be used to trace the blast-radius.
+  /** The dead path list of ONE node — `file:line` + the dead string (plan/13 §4c).
+   *  These numbers come from the sweep's state, the same source as the rail chip; it does NOT rescan by itself. */
   function gDeadListHtml(nd){
     var at=(nd&&nd.deadAt)||[];if(!at.length)return '';
     return '<div class="section-t">'+stdEsc(t('graph.deadIn'))+' ('+(nd.deadPaths||at.length)+')</div>'
@@ -340,7 +340,7 @@
     }
     return sec(t('graph.edgeOut'),out,'to')+sec(t('graph.edgeIn'),inn,'from');
   }
-  // Bấm một dòng trong danh sách cạnh → chọn node đó (graph + cây + inspector cùng nhảy)
+  // Clicking a line in the edge list → selects that node (graph + tree + inspector jump together)
   document.addEventListener('click',function(ev){
     var g=ev.target.closest?ev.target.closest('[data-goto-node]'):null;if(!g)return;
     if(gState)gSelectNode(g.dataset.gotoNode,false);
@@ -350,8 +350,8 @@
     if(gSelIds.length===1){
       var nd=gNodeById(gSelIds[0]);if(!nd){ins.innerHTML='';return;}
       var syms=(nd.symbolsDetail||[]).length?'<div class="muted" style="font-size:10.5px;margin-top:6px;word-break:break-word">'+nd.symbolsDetail.map(function(s){return stdEsc(s.name)+' ('+stdEsc(s.kind)+' L'+s.line+')';}).join(' · ')+'</div>':((nd.symbols||[]).length?'<div class="muted" style="font-size:10.5px;margin-top:6px;word-break:break-word">'+nd.symbols.map(stdEsc).join(' · ')+'</div>':'');
-      // Node của LỚP CHUẨN (hp_dieu · skill · plan_spec · slot · concern) không phải file:
-      // không có số dòng/symbol, nhưng có `src` = chỗ nó được KHAI BÁO trong docs.
+      // A node of the STANDARD LAYER (hp_dieu · skill · plan_spec · slot · concern) is not a file:
+      // no line number/symbol, but it has `src` = where it is DECLARED in the docs.
       ins.innerHTML='<b style="font-size:14px">'+stdEsc(nd.label)+'</b><div class="muted" style="font-size:11px;margin-bottom:8px">'
         +'<span class="tagx">'+stdEsc(nd.type||'file')+'</span> '+stdEsc(nd.src||nd.dir||'(root)')+'</div>'
         +'<div class="row"><span class="nm">Fan-in</span><b>'+nd.fanIn+'</b></div><div class="row"><span class="nm">Fan-out</span><b>'+nd.fanOut+'</b></div>'+(nd.loc?'<div class="row"><span class="nm">'+t('graph.lines')+'</span><b>'+zN(nd.loc)+'</b></div>':'')
@@ -361,7 +361,7 @@
         +gEdgeListHtml(nd.id);
       return;
     }
-    // Nhiều node: tổng hợp ĐO ĐƯỢC (đếm/cộng thẳng từ graph), không suy diễn gì thêm.
+    // Several nodes: a MEASURED summary (counted/summed straight from the graph), nothing inferred.
     var nds=gSelIds.map(gNodeById).filter(Boolean);
     var loc=nds.reduce(function(a,x){return a+(x.loc||0);},0);
     var inner=0;
@@ -375,14 +375,14 @@
       +'<div class="muted" style="font-size:10.5px;margin-top:8px;word-break:break-all;max-height:180px;overflow:auto">'
       +nds.map(function(x){return stdEsc(x.id);}).join('<br>')+'</div>';
   }
-  /** Chọn/bỏ-chọn 1 node. `additive` (Ctrl/Cmd) = thêm-bớt vào nhóm đang chọn. */
+  /** Select/deselect 1 node. `additive` (Ctrl/Cmd) = add to/remove from the selected group. */
   function gSelectNode(id,additive){
     if(!gState||!gNodeById(id))return;
     if(additive){var i=gSelIds.indexOf(id);if(i>=0)gSelIds.splice(i,1);else gSelIds.push(id);}
     else gSelIds=[id];
     gPaintSel();
   }
-  /** BÔI CHỌN: mọi node có tâm nằm trong hình chữ nhật vừa kéo (toạ độ MÀN HÌNH → graph). */
+  /** DRAG SELECT: every node whose centre lies inside the rectangle just dragged (SCREEN coordinates → graph). */
   function gSelectInRect(sx0,sy0,sx1,sy1,additive){
     var box=zid('gcanvas'),svg=box&&box.querySelector('svg');
     if(!svg||!gState||!gState.pos)return;
@@ -394,13 +394,13 @@
     gPaintSel();
   }
   // Cancel any selection — graph (sel/dim/hot) AND tree (active) always move
-  // together, never one without the other (user 2026-07-23: "phải luôn đồng
-  // nhất với nhau"). Fires on: click empty canvas · click empty tree area.
+  // together, never one without the other (user 2026-07-23: "they must always be
+  // in step with each other"). Fires on: click empty canvas · click empty tree area.
   function gDeselectAll(){gSelIds=[];gPaintSel();}
   document.addEventListener('click',function(ev){
     var box=zid('gcanvas');if(!box||!ev.target.closest||!box.contains(ev.target))return;
     if(gSuppressClick){gSuppressClick=false;return;} // that click was actually a node-drag or a background pan
     var g=ev.target.closest('.gnode');
-    if(g&&gState)gSelectNode(g.dataset.id,!!(ev.ctrlKey||ev.metaKey)); // Ctrl/Cmd = thêm/bớt
+    if(g&&gState)gSelectNode(g.dataset.id,!!(ev.ctrlKey||ev.metaKey)); // Ctrl/Cmd = add/remove
     else gDeselectAll(); // clicked empty canvas space → cancel selection, both sides
   });

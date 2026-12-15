@@ -1,11 +1,11 @@
-// TÁCH TỪ app.js 2026-08-06 — global scope (không IIFE), thứ tự nạp khai ở app.html.
-// Cắt CƠ HỌC giữ hành vi; dời hàm giữa file là việc của đợt sau. Xem 06_CHANGES.
-  // 6 màn nav (gộp 2026-07-25 từ 9 — Sessions→Recall›Phiên · Insights→Global Memory›Xu hướng
-  // · System→Trang chủ›Tính năng). Mỗi màn nhiều việc thì tách SUB-TAB, không đẻ tab nav mới.
-  // 5 màn nav. Gộp 2026-07-25/26 từ 9: Sessions→Recall›Phiên · Insights+Nạp&Đồng bộ→Global
-  // Memory · System→Trang chủ›Tính năng. Màn nào nhiều việc thì tách SUB-TAB, KHÔNG đẻ tab nav.
-  // Tiêu đề + phụ đề từng màn. Giữ dạng KEY chứ không phải chữ cứng: `go()` gọi t() lúc
-  // vẽ nên đổi ngôn ngữ là đổi luôn, không cần dựng lại bảng.
+// SPLIT FROM app.js 2026-08-06 — global scope (no IIFE), load order declared in app.html.
+// A MECHANICAL cut that keeps behaviour; moving functions between files is a later round. See 06_CHANGES.
+  // 6 nav screens (merged 2026-07-25 from 9 — Sessions→Recall›Sessions · Insights→Global Memory›Trends
+  // · System→Home›Features). A screen with many jobs splits into SUB-TABS, never a new nav tab.
+  // 5 nav screens. Merged 2026-07-25/26 from 9: Sessions→Recall›Sessions · Insights+Load&Sync→Global
+  // Memory · System→Home›Features. A screen with many jobs splits into SUB-TABS, NEVER a new nav tab.
+  // Title + subtitle of each screen. Kept as KEYS, not fixed text: `go()` calls t() when
+  // drawing so changing the language changes it too, no table rebuild.
   var TITLES={home:['Home','ttl.home'],
     system:['nav.system','ttl.system'],
     recall:['Recall','ttl.recall'],
@@ -14,14 +14,14 @@
     harness:['Harness','ttl.harness'],
     sync:['nav.sync','ttl.sync'],
     accounts:['nav.accounts','ttl.accounts']};
-  // screen → attribute của sub-tab trong màn đó (cho data-goto="screen:sub")
+  // screen → the sub-tab attribute inside that screen (for data-goto="screen:sub")
   var SUBATTR={recall:'data-rc',gmem:'data-gm',harness:'data-ht',projects:'data-pj',sync:'data-sy'};
-  var scrollEl=document.getElementById('scroll'); // đổi tên: window.scroll là hàm builtin, de-IIFE mà giữ tên cũ là ghi đè nó
+  var scrollEl=document.getElementById('scroll'); // renamed: window.scroll is a builtin function, de-IIFE keeping the old name overwrote it
   function go(s){
     document.querySelectorAll('.nav a').forEach(function(a){a.classList.toggle('on',a.dataset.s===s);});
     document.querySelectorAll('.screen').forEach(function(el){el.classList.toggle('on',el.dataset.s===s);});
     var ti=TITLES[s]||['',''];
-    // t() trả về chính key khi không có bản dịch ⇒ 'Home'/'Recall' giữ nguyên, an toàn.
+    // t() returns the key itself when there is no translation ⇒ 'Home'/'Recall' stay as they are, safe.
     document.getElementById('topTitle').innerHTML='<h1>'+stdEsc(t(ti[0]))+'</h1><p>'+stdEsc(t(ti[1]))+'</p>';
     if(scrollEl)scrollEl.scrollTop=0;try{localStorage.setItem('zemory.app.screen',s);}catch(e){}
     if(s==='projects')showProjList();
@@ -29,7 +29,7 @@
   }
   document.getElementById('nav').addEventListener('click',function(e){var a=e.target.closest('a[data-s]');if(a)go(a.dataset.s);});
   // ── SUB-TAB (data-ht harness · data-rc recall · data-gm gmem · data-pj · data-sy)
-  //    subApply = chỉ lật class (dùng lúc restore) · subSet = lật + nhớ + nạp dữ liệu.
+  //    subApply = only flips the class (used when restoring) · subSet = flips + remembers + loads the data.
   function subApply(attr,v){
     var b=document.querySelector('.tabs button['+attr+'="'+v+'"]');if(!b)return null;
     var scope=b.closest('.screen, #projDetail');if(!scope)return null;
@@ -40,28 +40,28 @@
   function subLoad(attr,v){
     if(attr==='data-rc'&&v==='sess')loadSessions();
     else if(attr==='data-gm'&&v==='mem')renderInsights();
-    // Tab Đồng bộ & Sao lưu: ổ đĩa + nơi nguồn quét được nằm. Nạp ĐÚNG LÚC VÀO — hỏi sẵn lúc
-    // không ai mở là dò ổ đĩa suông, mà dò ổ phải phóng một tiến trình con.
+    // The Sync & Backup tab: the drives + where the scanned sources live. Loaded RIGHT WHEN ENTERED — asking ahead while
+    // nobody opens it is probing drives for nothing, and probing a drive launches a child process.
     else if(attr==='data-gm'&&v==='sync'&&typeof renderMachineInfo==='function')renderMachineInfo();
-    // Màn Đồng bộ: nhịp nhật ký CHỈ chạy khi tab máy-tới-máy đang mở — hỏi log mỗi 15s trong lúc
-    // không ai nhìn là đốt I/O suông.
+    // The Sync screen: the log beat runs ONLY while the machine-to-machine tab is open — asking for the log every 15s while
+    // nobody looks burns I/O for nothing.
     else if(attr==='data-sy'&&window.zSyncScreen)window.zSyncScreen(v==='p2p');
     // Project detail: Graph · Chat (plan/41 §6b) - the room polls only while its tab is open
     else if(attr==='data-pd'&&typeof zChat==='object')zChat.show(v==='chat');
   }
   function subOf(screen){var a=SUBATTR[screen];if(!a)return null;
     var b=document.querySelector('.screen[data-s="'+screen+'"] .tabs button['+a+'].on');return b?b.getAttribute(a):null;}
-  // Nhóm data-pt đã gỡ 2026-09-16 cùng khối "Tài liệu dự án" — chi tiết dự án chỉ còn Graph.
+  // The data-pt group was removed 2026-09-16 with the "Project documents" block — the project detail now has only Graph.
   var PERSIST={'data-rc':'recall','data-gm':'gmem','data-ht':'harness','data-pj':'projects','data-sy':'sync'};
   function subSet(attr,v){if(!subApply(attr,v))return;
     var k=PERSIST[attr];if(k){try{localStorage.setItem('zemory.sub.'+k,v);}catch(_){}}
     subLoad(attr,v);
   }
-  // Vào 1 màn thì chỉ nạp đúng sub-tab đang mở (không fetch cho sub đang ẩn).
+  // Entering a screen loads only the sub-tab that is open (no fetch for a hidden sub).
   function ensureScreen(s){
-    if(s==='system'){renderSystem();return;}   // màn phẳng, không sub-tab
-    // Màn Đồng bộ cũng phẳng. Nạp ĐÚNG LÚC VÀO: số kênh/đường dẫn/nhật ký cũ là số sai, mà
-    // đây là màn người ta tới để SỬA. Rời màn thì `zSyncScreen(false)` tắt nhịp log.
+    if(s==='system'){renderSystem();return;}   // a flat screen, no sub-tab
+    // The Sync screen is flat too. Loaded RIGHT WHEN ENTERED: old channel/path/log numbers are wrong numbers, and
+    // this is the screen people come to in order to FIX things. Leaving it, `zSyncScreen(false)` stops the log beat.
     var a=SUBATTR[s],v=subOf(s);if(a&&v)subLoad(a,v);
   }
   function subtabs(attr){
@@ -70,17 +70,17 @@
       subSet(attr,b.getAttribute(attr));
     });
   }
-  subtabs('data-ht');subtabs('data-rc');subtabs('data-gm');subtabs('data-pj');subtabs('data-sy');subtabs('data-pd'); // data-pj: Projects → Dự án | Thêm dự án (user 2026-08-29)
-  // Cây Nguồn TỰ TƯƠI khi đang mở Global Memory: nhịp nền/watcher kéo xong là daemon xoá cache, nhưng FE
-  // trước đây chỉ vẽ lại theo cú bấm ⇒ user thấy ⚠ + số cũ 10 phút sau khi kho đã đổi (2026-08-29, ảnh
-  // "linked rồi mà vẫn chấm đỏ"). Đọc bản cache (~40 ms) mỗi 60 s, chỉ khi màn đó đang hiện.
+  subtabs('data-ht');subtabs('data-rc');subtabs('data-gm');subtabs('data-pj');subtabs('data-sy');subtabs('data-pd'); // data-pj: Projects → Projects | Add project (user 2026-08-29)
+  // The Sources tree REFRESHES ITSELF while Global Memory is open: the background beat/watcher clears the cache when done, but the FE
+  // used to redraw only on a click ⇒ the user saw ⚠ + old numbers 10 minutes after the store changed (2026-08-29, screenshot
+  // "linked already yet still a red dot"). Reads the cached copy (~40 ms) every 60 s, only while that screen shows.
   setInterval(function(){
     if(document.hidden)return;
     if(!document.querySelector('.screen.on[data-s="gmem"]'))return;
     zGet('/memory-status').then(function(m){if(typeof renderMem==='function')renderMem(m);if(typeof gmPollOk==='function')gmPollOk();})
       .catch(function(){if(typeof gmPollFailed==='function')gmPollFailed();}); // two silent polls in a row -> red stale-data light
   },60000);
-  // data-goto="screen:sub" — nhảy màn + mở đúng sub-tab (thay cho việc đẻ tab nav mới)
+  // data-goto="screen:sub" — jumps to the screen + opens exactly that sub-tab (instead of breeding a new nav tab)
   document.addEventListener('click',function(e){
     var g=e.target.closest&&e.target.closest('[data-goto]');if(!g)return;
     var p=String(g.dataset.goto).split(':');go(p[0]);if(p[1]&&SUBATTR[p[0]])subSet(SUBATTR[p[0]],p[1]);
@@ -102,9 +102,9 @@
   // handled by the Phase-2 wiring block below, not here, to avoid double firing).
   document.addEventListener('click',function(e){
     var pc=e.target.closest('.proj-card');
-    // BẤM THẺ = CHỌN, KHÔNG mở (user chốt 2026-09-16). Mở chi tiết phải bấm nút ↗ riêng.
-    // Vì sao: mở ngay khi bấm làm người dùng đọc thành "bị nhảy sang màn khác" — khung chi tiết
-    // trông giống màn Harness, mà thao tác thì không hề có ý định rời danh sách.
+    // CLICKING A CARD = SELECTING, NOT opening (user decision 2026-09-16). Opening the detail takes the separate ↗ button.
+    // Why: opening on click made the user read it as "thrown onto another screen" — the detail frame
+    // looks like the Harness screen, while the action had no intent of leaving the list.
     if(pc&&!e.target.closest('.acts')){
       document.querySelectorAll('.proj-card.sel').forEach(function(x){x.classList.remove('sel');});
       pc.classList.add('sel');
@@ -132,15 +132,15 @@
     if(e.target.id==='topSettings'){openSettings();return;}
     if(e.target.id==='settingsClose'||e.target.id==='settingsDlg')closeSettings();
   });
-  // ESC đóng ĐÚNG MỘT LỚP — lớp trên cùng, theo `02_RULES §Dialog`.
+  // ESC closes EXACTLY ONE LAYER — the top one, per `02_RULES §Dialog`.
   //
-  // Bản cũ đóng SẠCH mọi `.dlg-back.on` trong một nhịp. Nó chưa lộ ra khi app gần như không bao giờ
-  // chồng dialog, nhưng từ lúc có hộp lớp hai (Dữ liệu & Đồng bộ mở TỪ trong ⚙) thì một phím ESC
-  // thổi bay cả hộp con LẪN ⚙ — người dùng chỉ định lùi một bước và mất luôn chỗ đang đứng.
+  // The old version closed EVERY `.dlg-back.on` in one go. It did not show while the app almost never
+  // stacked dialogs, but once a second-layer box existed (Data & Sync opened FROM INSIDE ⚙) one ESC key
+  // blew away both the child box AND ⚙ — the user meant to step back once and lost the place they stood.
   //
-  // "Trên cùng" = z-index lớn nhất; bằng nhau thì lớp KHAI SAU trong DOM nằm trên (đúng quy tắc xếp
-  // chồng của CSS). Đo bằng `getComputedStyle` chứ không đoán theo thứ tự mở, vì `.on` được bật ở
-  // rất nhiều nơi và không nơi nào ghi lại thứ tự.
+  // "Top" = the largest z-index; on a tie the layer DECLARED LATER in the DOM is on top (the CSS stacking
+  // rule). Measured with `getComputedStyle`, not guessed from the opening order, because `.on` is switched on in
+  // many places and none records the order.
   document.addEventListener('keydown',function(e){
     if(e.key!=='Escape')return;
     var open=Array.prototype.slice.call(document.querySelectorAll('.dlg-back.on'));
@@ -190,7 +190,7 @@
   document.addEventListener('keydown',function(e){if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='addProjPath'){confirmAddProj();}});
   // fake graph
 
-  // ── DỜI TỪ graph.js 2026-08-07: màn Home, không phải graph
+  // ── MOVED FROM graph.js 2026-08-07: the Home screen, not graph
   function loadRecentSessions(){
     var box=zid('homeSessions');if(!box)return;
     // 20 = the ceiling `/recent-sessions` enforces, and the query returns at most one session per
@@ -198,26 +198,26 @@
     // on screen follow the window height instead of a fixed count — same fix as Recent Projects.
     zGet('/recent-sessions?limit=20').then(function(list){
       if(!list||!list.length){box.innerHTML='<div class="muted">'+t('home.noSessions')+'</div>';return;}
-      // KHÔNG đoán App/Non-app từ TÊN project ở đây. Bản cũ dùng regex /PBI|powerbi/ —
-      // đúng cái "badge đoán bừa" đã bị gỡ khỏi card project (changelog 2026-07-25), nhưng
-      // còn sót lại ở hàng này. Payload /recent-sessions không mang `profile`, và một nhãn
-      // ĐOÁN thì tệ hơn không có nhãn: người đọc tưởng đó là sự thật đọc từ .harness.json.
+      // NO guessing App/Non-app from the project NAME here. The old version used the regex /PBI|powerbi/ —
+      // exactly the "wild-guess badge" removed from the project card (changelog 2026-07-25), but
+      // still left over on this row. The /recent-sessions payload carries no `profile`, and a
+      // GUESSED label is worse than none: the reader takes it for a fact read from .harness.json.
       box.innerHTML=list.map(function(s){var title=(s.title&&String(s.title).trim())||t('sess.untitled');return '<div class="row" data-open-proj="'+stdEsc(s.project||'')+'" style="cursor:pointer"><div class="l"><div class="ico">◆</div><div><div class="nm">'+stdEsc(String(title).slice(0,50))+'</div><div class="meta">'+stdEsc(zProjName(s.project))+' · '+stdEsc(s.source||'')+'</div></div></div><span class="meta">'+relTime(s.endedAt).big+'</span></div>';}).join('');
     }).catch(function(){});
   }
-  // Roll-up sức khoẻ — đếm TRUNG THỰC (không trọng số bịa, điều 12): 'on'=OK ·
-  // 'warn'/'off'=cảnh báo · 'dim'=tắt-có-chủ-đích, KHÔNG tính là lỗi.
-  // MỘT nguồn duy nhất = FEATURES + sysStatus() (trước 2026-07-25 còn một list check
-  // thứ hai hardcode ở Home — 2 chỗ phải sửa song song, tất yếu lệch nhau).
+  // Health roll-up — an HONEST count (no invented weights, article 12): 'on'=OK ·
+  // 'warn'/'off'=warning · 'dim'=off on purpose, NOT counted as an error.
+  // ONE single source = FEATURES + sysStatus() (before 2026-07-25 there was a second check list
+  // hardcoded on Home — 2 places to fix in parallel, bound to drift apart).
 
-/* ── KHAI "ĐANG PHÓNG TO HAY KHÔNG" CHO CỬA SỔ ──────────────────────────────────
+/* ── DECLARING "MAXIMISED OR NOT" FOR THE WINDOW ──────────────────────────────────
  *
- * Cửa sổ native tự đo được vị trí và kích thước của nó, nhưng KHÔNG biết màn hình rộng bao nhiêu
- * nên không tự suy ra được là đang phóng to hay chỉ đang to. Trang thì biết (`screen.availWidth`).
- * Nên phân vai: trang khai đúng MỘT boolean, mọi toạ độ vẫn do cửa sổ tự đo — tránh hẳn cái bẫy
- * toạ độ nội dung ≠ toạ độ cửa sổ (lấy nhầm là mỗi lần mở cửa sổ lại tụt xuống một thanh tiêu đề).
+ * The native window can measure its own position and size, but does NOT know how wide the screen is
+ * so it cannot infer whether it is maximised or just big. The page knows (`screen.availWidth`).
+ * So the roles split: the page declares exactly ONE boolean, every coordinate is still measured by the window itself — avoiding the trap
+ * content coordinates ≠ window coordinates (taking the wrong one made the window drop one title bar lower at every opening).
  *
- * Chỉ chạy dưới cửa sổ native; mở bằng trình duyệt thì không có kênh này và cũng không cần.
+ * Runs only under the native window; opened in a browser there is no such channel and no need.
  */
 (function(){
   var ch=window.chrome&&window.chrome.webview; if(!ch||!ch.postMessage)return;
@@ -225,8 +225,8 @@
   function tell(){
     var max=(outerWidth>=screen.availWidth-24)&&(outerHeight>=screen.availHeight-24);
     if(max===last)return; last=max;
-    // Gửi kèm VÙNG LÀM VIỆC của màn hình: cửa sổ cần nó để tự nhận ra "cỡ này là cỡ phóng to"
-    // mà không phải đoán theo thứ tự sự kiện — thứ tự đó đo ra là không tin được.
+    // Sends the WORK AREA of the screen along: the window needs it to recognise "this size is the maximised size"
+    // without guessing from the order of events — that order was measured to be unreliable.
     try{ch.postMessage(JSON.stringify({t:'winmax',v:max,aw:screen.availWidth,ah:screen.availHeight}));}catch(_){}
   }
   addEventListener('resize',function(){clearTimeout(timer);timer=setTimeout(tell,150);});

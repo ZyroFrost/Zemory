@@ -1,6 +1,6 @@
-// TÁCH TỪ app.js 2026-08-06 — global scope (không IIFE), thứ tự nạp khai ở app.html.
-// Cắt CƠ HỌC giữ hành vi; dời hàm giữa file là việc của đợt sau. Xem 06_CHANGES.
-  // ---- i18n (chuẩn 02_RULES §16: 2 dict vi/en, mặc định VI, GIỮ thuật ngữ kỹ thuật) ----
+// SPLIT FROM app.js 2026-08-06 — global scope (no IIFE), load order declared in app.html.
+// A MECHANICAL cut that keeps behaviour; moving functions between files is a later round. See 06_CHANGES.
+  // ---- i18n (standard 02_RULES §16: 2 dicts vi/en, VI by default, technical terms KEPT) ----
   var LANG='vi';
   var I18N={vi:{
     'top.ver':'phiên bản','top.settings':'Cài đặt','home.projLinked':'đã liên kết','home.storeLocal':'cục bộ','recall.ph':'Tìm trong bộ nhớ… (Enter)','recall.go':'Tìm ✦','recall.allMachines':'Cả máy','drv.pushedPct':'% tin nhắn của máy này đã đẩy lên Drive','act.cancel':'Huỷ','act.close':'Đóng',
@@ -173,8 +173,8 @@
   }};
   function t(k){var d=I18N[LANG]||I18N.vi;return (d&&d[k]!=null)?d[k]:(I18N.vi[k]!=null?I18N.vi[k]:k);}
   function applyI18n(lang){if(lang)LANG=(lang==='en'?'en':'vi');
-    // Nút VI/EN sáng theo LANG ngay tại đây — trước chỉ tô trong renderMem, tức chờ /memory-status (lượt lạnh 7–74 s)
-    // trong khi /ping đã mang lang từ ~100 ms đầu ⇒ "mở lên rất lâu nút mới sáng" (user 2026-09-10).
+    // The VI/EN button lights by LANG right here — it used to be painted only in renderMem, that is, waiting for /memory-status (a cold run 7–74 s)
+    // while /ping already carried lang from the first ~100 ms ⇒ "it opens and the button takes ages to light" (user 2026-09-10).
     var lv=zid('langVi'),le=zid('langEn');if(lv)lv.classList.toggle('on',LANG==='vi');if(le)le.classList.toggle('on',LANG==='en');
     document.querySelectorAll('[data-i18n]').forEach(function(el){var k=el.getAttribute('data-i18n');var v=t(k);if(v!=null)el.innerHTML=v;});
     document.querySelectorAll('[data-i18n-title]').forEach(function(el){var k=el.getAttribute('data-i18n-title');el.title=t(k);});
@@ -229,12 +229,12 @@
   function zboot(){
     initSeams();
     // Real version + host from the daemon (was hardcoded v1.0.0 / "local · memory only").
-    // NGÔN NGỮ TRƯỚC, MỌI THỨ KHÁC SAU. LANG mặc định 'vi' và trước đây chỉ được sửa khi
-    // /memory-status về (lượt lạnh 7–74 s), trong khi rail chip (system.js) và card Drive (gm.js)
-    // đã vẽ bằng t() theo fetch riêng của chúng — applyI18n chỉ áp lại data-i18n*, không vẽ lại
-    // chữ đã render ⇒ mỗi lần mở lạnh, màn EN lộ tiếng Việt (ảnh headless 2026-09-07). /ping là
-    // lời gọi rẻ nhất (~100 ms) và nay mang `lang`, nên chờ nó xong rồi mới phát các fetch còn lại:
-    // trả giá ≤200 ms ở lần vẽ đầu, đổi lấy không widget nào vẽ trước khi biết ngôn ngữ.
+    // LANGUAGE FIRST, EVERYTHING ELSE AFTER. LANG defaults to 'vi' and used to be corrected only when
+    // /memory-status arrived (a cold run 7–74 s), while the rail chip (system.js) and the Drive card (gm.js)
+    // had already drawn with t() from their own fetches — applyI18n only reapplies data-i18n*, it does not redraw
+    // text already rendered ⇒ at every cold start the EN screen showed Vietnamese (headless shot 2026-09-07). /ping is
+    // the cheapest call (~100 ms) and now carries `lang`, so wait for it before firing the other fetches:
+    // paying ≤200 ms on the first draw, in exchange for no widget drawing before the language is known.
     // A load that fails while the daemon is down is tried again every 3 s, 10 times (a daemon restart takes ~20 s).
     function zGetRetry(path,left){
       left=left===undefined?10:left;
@@ -245,30 +245,30 @@
     }
     zGet('/ping').then(function(p){
       if(p&&p.version){var vs='v'+p.version;var tv=zid('topVersion');if(tv)tv.textContent=vs;var dv=zid('dlgVer');if(dv)dv.textContent=vs;}
-      // Tên máy đổ THẲNG vào hộp Cài đặt. Trước đây nó đọc nhờ chữ của chip "This machine" ở thanh
-      // bên; chip đã gỡ (user 2026-09-17: *"chả mấy khi coi"*), mà một bề mặt đọc nhờ chữ của bề mặt
-      // khác thì gỡ cái kia là cái này câm, không lỗi nào nổ.
+      // The machine name goes STRAIGHT into the Settings box. It used to borrow the text of the "This machine" chip on the side
+      // bar; that chip was removed (user 2026-09-17: *"hardly ever looked at"*), and a surface borrowing the text of another
+      // surface goes mute when the other is removed, with no error raised.
       var ah=zid('aboutHost');if(ah)ah.textContent=(p&&p.host?p.host:'local');
       if(p&&p.lang)applyI18n(p.lang);
-      // CÔNG TẮC SÁNG ĐÚNG NGAY LƯỢT VẼ ĐẦU (2026-09-10). Trước đây hybrid/rerank/scope/pathsWatch chỉ
-      // tới từ /memory-status — đo trên kho này lượt lạnh **152.253 ms** ⇒ suốt 2,5 phút màn Tính năng
-      // vẽ `!!undefined` = Off dù config.json ghi `true`, tức người dùng đọc thành *"gạt xong không lưu"*.
-      // Gieo vào CHÍNH `Z.mem` (không đẻ nguồn thứ hai): renderMem sẽ thay nguyên đối tượng này bằng
-      // payload đầy đủ khi nó về, mang đúng những giá trị đó.
+      // THE SWITCHES LIGHT RIGHT ON THE FIRST DRAW (2026-09-10). hybrid/rerank/scope/pathsWatch used to come only
+      // from /memory-status — measured on this store a cold run of **152,253 ms** ⇒ for 2.5 minutes the Features screen
+      // drew `!!undefined` = Off while config.json said `true`, so the user read it as *"flipped but not saved"*.
+      // Seeded into `Z.mem` ITSELF (no second source): renderMem replaces this whole object with the
+      // full payload when it arrives, carrying exactly those values.
       if(p){Z.mem=Z.mem||{};['hybrid','rerank','scope','pathsWatch'].forEach(function(k){if(p[k]!==undefined)Z.mem[k]=p[k];});
         var rh=zid('rHybrid'),rr=zid('rRerank');if(rh)rh.classList.toggle('on',!!Z.mem.hybrid);if(rr)rr.classList.toggle('on',!!Z.mem.rerank);
         if(typeof renderSystem==='function')renderSystem();}
     }).catch(function(){}).then(function(){
-      // Check Healthy chạy NGAY, song song — không xếp hàng sau /memory-status: lượt LẠNH của
-      // nó đo được >30s khi máy bận (2026-08-21), và suốt lúc đó 3 pill check treo "…" nhìn
-      // như TẮT — user phải bấm Recheck oan (bệnh "heal mở lại là tắt"). Daemon đã mồi + cache
-      // sẵn kết quả nên lời gọi này trả tức thì.
+      // The Healthy check runs AT ONCE, in parallel — not queued after /memory-status: its COLD run
+      // measured >30s on a busy machine (2026-08-21), and all that time the 3 check pills hung on "…" looking
+      // OFF — the user had to press Recheck for nothing (the "heal reopens as off" ailment). The daemon already primed + cached
+      // the results so this call returns at once.
       refreshChecks();
-      // Rail chip vẽ SAU /status, không phải trước. Nó cần LANG + #topVersion (đã có từ /ping) NHƯNG
-      // cũng đọc Z.status.knownProjects, mà thứ đó chỉ có khi /status về. Vẽ trước thì chip ghi
-      // "0 repo đã liên kết" trong lúc có 17, và vì nhịp vẽ lại là 10 PHÚT nên con số sai đó nằm đó
-      // suốt — đo 2026-09-17: t=8s·20s·35s·60s đều "0" trong khi Z.status.knownProjects=17.
-      // Không thêm request nào: chỉ dời vào đúng mắt xích đã có.
+      // The rail chip draws AFTER /status, not before. It needs LANG + #topVersion (already there from /ping) BUT
+      // also reads Z.status.knownProjects, which exists only once /status returns. Drawn earlier the chip said
+      // "0 repos linked" while there were 17, and since the redraw beat is 10 MINUTES that wrong number stayed there
+      // all along — measured 2026-09-17: t=8s·20s·35s·60s all "0" while Z.status.knownProjects=17.
+      // No extra request: only moved into the right link of the existing chain.
       // Retried: a window that opened while the daemon restarted lost these two loads for good, and the rail chip stood
       // yellow ("Vector index +1", "0 repo") with every feature healthy until the window was reloaded (01/12).
       zGetRetry('/status').then(renderStatus).catch(function(){}).then(function(){

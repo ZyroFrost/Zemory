@@ -1,10 +1,10 @@
-// TÁCH TỪ app.js 2026-08-06 — global scope (không IIFE), thứ tự nạp khai ở app.html.
-// Cắt CƠ HỌC giữ hành vi; dời hàm giữa file là việc của đợt sau. Xem 06_CHANGES.
-// KHUNG quanh canvas: cây thư mục (vẽ + tương tác) · toolbar · 3-way resize seam ·
-// loadProjGraph (điều phối). Gọi sang graph-render.js nên phải nạp SAU nó.
+// SPLIT FROM app.js 2026-08-06 — global scope (no IIFE), load order declared in app.html.
+// A MECHANICAL cut that keeps behaviour; moving functions between files is a later round. See 06_CHANGES.
+// THE FRAME around the canvas: the folder tree (draw + interact) · toolbar · 3-way resize seam ·
+// loadProjGraph (orchestration). It calls into graph-render.js so it must load AFTER it.
   // ── Per-project code graph + folder tree beside it (nodes=files, label=file name,
-  //    edges=imports). Structure ↔ graph sync · zoom/pan · kéo node · Ctrl+Z · layouts.
-  // gSelIds = NGUỒN SỰ THẬT của lựa chọn trên graph (1 hoặc nhiều node) — xem gPaintSel().
+  //    edges=imports). Structure ↔ graph sync · zoom/pan · node drag · Ctrl+Z · layouts.
+  // gSelIds = THE SOURCE OF TRUTH of the selection on the graph (1 or more nodes) — see gPaintSel().
   var curProjRoot='',gData=null,gLoadedRoot=null,gState=null,gview=null,gUndo=[],gRedo=[],gSuppressClick=false,gSelIds=[];
   var gTreeCache=null,gCollapsed={},gTreeRoot='';
   var GCOLORS=['var(--success)','#7fb2e8','var(--primary)','var(--warn)','#b08fe8','#8fd3d3','#c9c98f'];
@@ -38,7 +38,7 @@
     if(!r){gDeselectAll();return;} // clicked empty tree space → cancel selection, both sides
     if(r.dataset.file==='1'){gTreeGo(r.dataset.path,true);return;}
     gTreeGo(r.dataset.path,false);document.querySelectorAll('#pgTree .trow').forEach(function(x){x.classList.remove('active');});r.classList.add('active');});
-  // ---- toolbar (layout picker · orphan · giãn cách · tự xếp lại) ----
+  // ---- toolbar (layout picker · orphan · spacing · auto re-layout) ----
   document.addEventListener('change',function(e){if(!e.target)return;
     if(e.target.id==='gLayout'){try{localStorage.setItem('zemory.pglayout',e.target.value);}catch(_){}if(gData)paintProjGraph(gData);}
     else if(e.target.id==='gOrphans'){if(gData)paintProjGraph(gData);}
