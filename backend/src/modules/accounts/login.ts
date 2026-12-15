@@ -1,13 +1,15 @@
 /**
- * "Add an account" › sign in a NEW account of a provider whose agent has a CLI (15/12): the agent's own sign-in runs in a console
- * window of its own against a fresh folder, so the login the machine uses now is never touched -
+ * "Add an account" › sign in a NEW account of a provider whose agent has a CLI (15/12): the agent's own sign-in runs with no
+ * window, driven by the daemon, against a fresh folder, so the login the machine uses now is never touched -
  *   Claude Code: `claude auth login --claudeai [--email <e-mail>]` with `CLAUDE_CONFIG_DIR` = the folder;
  *   Codex: `codex login` with `CODEX_HOME` = the folder.
- * The daemon watches that folder; once the login file names an account it is saved like a capture (vault + register). A Claude
+ * The dialog shows the sign-in address and, when the browser shows a code instead of handing the result back, takes the code and
+ * the daemon writes it to the sign-in (sendCode). The daemon watches the folder; once the login file names an account it is saved
+ * like a capture (vault + register) and the dialog says so; a sign-in that fails says why. A Claude
  * folder becomes that account's profile, the one "Run in terminal" opens. The page asks `loginStatus(id)` until it says done,
  * failed or expired. Providers reached on the web (ChatGPT, Gemini …) sign in through the web slot route, not here.
  */
-import { spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -21,8 +23,10 @@ const EMAIL = /^[^\s@"'&|<>^]+@[^\s@"'&|<>^]+\.[^\s@"'&|<>^]+$/;
 const WAIT_MS = 10 * 60_000, EVERY_MS = 2_000;
 const SHARED_ITEMS = ["settings.json", "keybindings.json", "CLAUDE.md", "skills", "commands", "agents"];
 
-export type LoginState = { state: "waiting" } | { state: "done"; entry: AccountEntry } | { state: "failed"; error: string };
+export type LoginState = { state: "waiting"; url?: string; askCode?: boolean } | { state: "done"; entry: AccountEntry } | { state: "failed"; error: string };
 const pending = new Map<string, LoginState>();
+/** The running sign-in of each id: its stdin takes the code the page sends (sendCode). */
+const procs = new Map<string, ChildProcess>();
 
 /** Where the login of a NEW account lands: its credentials and its account record, or null while not signed in yet. */
 export function readLogin(dir: string): { cred: Loose; account: Loose } | null {
@@ -34,24 +38,59 @@ export function readLogin(dir: string): { cred: Loose; account: Loose } | null {
 /** Is the agent's CLI on this machine? */
 const hasCli = (cmd: string): boolean => spawnSync("where", [cmd], { windowsHide: true }).status === 0;
 
-/** A visible console running one sign-in command with the given environment. */
-function openWindow(title: string, cmd: string, args: string[], env: Record<string, string>, cwd: string): void {
-  const child = spawn("cmd.exe", ["/c", "start", `"${title.replace(/["&|<>^]/g, "")}"`, "cmd", "/k", cmd, ...args], {
-    cwd, env: { ...process.env, ...env }, detached: true, stdio: "ignore", windowsVerbatimArguments: true, windowsHide: true,
+// the sign-in prints its address (inside a terminal hyperlink) and, when the browser cannot hand the result back, asks for a code
+const URL_RE = /https:\/\/[^\s\u0007\u001b]+/;
+const ASKS_CODE = /paste code/i;
+const strip = (s: string): string => s.replace(/\u001b\]8;;[^\u0007]*\u0007/g, "").replace(/\u001b\[[0-9;]*[A-Za-z]/g, "");
+
+/**
+ * Runs one sign-in command with no window (the person never has to find a console): its output gives the page the address and
+ * whether a code is asked; the page's code goes to its stdin (sendCode). It ends with the sign-in, or is stopped after the wait.
+ * The CLI still opens the browser itself.
+ */
+function runSignIn(id: string, cmd: string, args: string[], env: Record<string, string>, cwd: string): void {
+  const child = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+  procs.set(id, child);
+  let out = "";
+  const seen = (d: Buffer): void => {
+    out = (out + d.toString("utf8")).slice(-4000);
+    const st = pending.get(id), text = strip(out);
+    if (st?.state === "waiting") pending.set(id, { state: "waiting", url: text.match(URL_RE)?.[0] ?? st.url, askCode: ASKS_CODE.test(text) || st.askCode });
+  };
+  child.stdout?.on("data", seen);
+  child.stderr?.on("data", seen);
+  child.on("error", (e) => { if (pending.get(id)?.state === "waiting") pending.set(id, { state: "failed", error: e.message }); });
+  child.on("exit", (code) => {
+    procs.delete(id);
+    // a sign-in that ended with an error says why in its last line ("That code wasn't accepted ...")
+    if (code && pending.get(id)?.state === "waiting") {
+      const last = strip(out).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? `the sign-in ended with code ${code}`;
+      pending.set(id, { state: "failed", error: last.replace(/^Paste code here if prompted >\s*/i, "") });
+    }
   });
-  child.unref();
+}
+
+/** The code the browser showed, sent to the sign-in that asked for it. */
+export function sendCode(id: string, code: string): { ok: boolean; error?: string } {
+  const p = procs.get(id), c = code.trim();
+  if (!p || !p.stdin || p.stdin.destroyed) return { ok: false, error: "this sign-in is no longer running - open Add account again" };
+  if (!c || /[\r\n]/.test(c)) return { ok: false, error: "paste the code the sign-in page shows" };
+  p.stdin.write(c + "\n");
+  return { ok: true };
 }
 
 /** Watches until `found()` gives an entry, failing after the wait; the page reads the state through loginStatus(id). */
 function watch(id: string, found: () => AccountEntry | null): void {
   pending.set(id, { state: "waiting" });
   const started = Date.now();
+  const end = (s: LoginState): void => { clearInterval(timer); pending.set(id, s); const p = procs.get(id); if (p && s.state === "failed") p.kill(); };
   const timer = setInterval(() => {
     try {
       const entry = found();
-      if (entry) { clearInterval(timer); pending.set(id, { state: "done", entry }); return; }
-    } catch (e) { clearInterval(timer); pending.set(id, { state: "failed", error: e instanceof Error ? e.message : String(e) }); return; }
-    if (Date.now() - started > WAIT_MS) { clearInterval(timer); pending.set(id, { state: "failed", error: "no sign-in within 10 minutes - open Add account again" }); }
+      if (entry) { end({ state: "done", entry }); return; }
+    } catch (e) { end({ state: "failed", error: e instanceof Error ? e.message : String(e) }); return; }
+    if (pending.get(id)?.state === "failed") { clearInterval(timer); return; } // the sign-in itself ended with an error
+    if (Date.now() - started > WAIT_MS) end({ state: "failed", error: "no sign-in within 10 minutes - open Add account again" });
   }, EVERY_MS);
   timer.unref();
 }
@@ -76,25 +115,25 @@ export function startLogin(agent: string, email: string, home = homedir()): { ok
       const from = join(home, ".claude", item);
       if (existsSync(from)) cpSync(from, join(dir, item), { recursive: true, force: true });
     }
-    // the window stays visible: the sign-in finishes in the browser it opens, and may need the code it prints
-    openWindow(`Claude sign-in${mail ? ` - ${mail}` : ""}`, "claude", ["auth", "login", "--claudeai", ...(mail ? ["--email", mail] : [])], { CLAUDE_CONFIG_DIR: dir }, home);
     watch(id, () => {
       const got = readLogin(dir);
       if (!got) return null;
       const entry = saveClaudeLogin(got.cred, got.account);
       const own = profileDir(entry.id); // the folder becomes the account's profile when it has none yet
-      if (!existsSync(own)) { try { renameSync(dir, own); } catch { /* a window still open on it keeps it in place */ } }
+      if (!existsSync(own)) { try { renameSync(dir, own); } catch { /* a process still on it keeps it in place */ } }
       return entry;
     });
+    // the sign-in finishes in the browser it opens; a code the page shows comes back through the dialog (sendCode)
+    runSignIn(id, "claude", ["auth", "login", "--claudeai", ...(mail ? ["--email", mail] : [])], { CLAUDE_CONFIG_DIR: dir }, home);
     return { ok: true, id };
   }
   if (agent === "codex") {
     if (!hasCli("codex")) throw new Error("Codex CLI is not installed on this machine (npm i -g @openai/codex)");
     const id = `codex-login-${stamp}`, base = join(vaultDir(), "profiles", id), dir = join(base, ".codex");
     mkdirSync(dir, { recursive: true });
-    openWindow(`Codex sign-in${mail ? ` - ${mail}` : ""}`, "codex", ["login"], { CODEX_HOME: dir }, home);
     // captureCurrent reads <home>/.codex/auth.json: the folder is laid out the same way
     watch(id, () => (existsSync(join(dir, "auth.json")) ? captureCurrent("codex", base) : null));
+    runSignIn(id, "cmd.exe", ["/d", "/c", "codex", "login"], { CODEX_HOME: dir }, home); // codex is an npm .cmd shim
     return { ok: true, id };
   }
   throw new Error(`no sign-in for '${agent}' - providers on the web sign in through the web slot`);

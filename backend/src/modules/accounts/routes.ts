@@ -72,6 +72,7 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
+  if (req.method === "POST" && p === "/accounts/login-code") { const b = await bodyOf(req); return (await import("./login.js")).sendCode(String(b.id ?? ""), String(b.code ?? "")); }
   if (p === "/accounts/login-agents") return { agents: (await import("./login.js")).loginAgents() };
   if (p === "/accounts/login-status") return (await import("./login.js")).loginStatus(new URL(req.url ?? "/", "http://x").searchParams.get("id") ?? "");
   if (req.method === "POST" && p === "/accounts/use") {

@@ -13,6 +13,10 @@ function accAddDialog(){
       +'<option value="cli:claude-code">'+stdEsc(t('acc.provClaude'))+'</option><option value="cli:codex">'+stdEsc(t('acc.provCodex'))+'</option>'
       +((ACC_WEB&&ACC_WEB.platforms)||[]).map(function(p){return '<option value="web:'+stdEsc(p.platform)+'" data-linked="'+(p.linked?1:0)+'">'+stdEsc(accWebName(p)+' '+t('acc.provWeb'))+'</option>';}).join('')+'</select>'
       +'<input id="accAddEmail" type="email" autocomplete="off" placeholder="'+stdEsc(t('acc.addEmailPh'))+'" aria-label="'+stdEsc(t('acc.addEmailPh'))+'"></div>'
+      // shown once a sign-in runs: its page (the CLI opened it too) and, when the page shows a code, the box that sends it back
+      +'<div class="acc-add-tok" id="accAddCode" hidden><a id="accAddUrl" class="btn" target="_blank" rel="noopener">'+stdEsc(t('acc.loginOpen'))+'</a>'
+      +'<input id="accAddCodeIn" autocomplete="off" placeholder="'+stdEsc(t('acc.codePh'))+'" aria-label="'+stdEsc(t('acc.codePh'))+'">'
+      +'<button type="button" class="btn" id="accAddCodeBtn">'+stdEsc(t('acc.codeSend'))+'</button></div>'
       +opt('cap-claude','acc.addCapClaude')+opt('cap-codex','acc.addCapCodex')+opt('token','acc.addToken')
       +'<div class="acc-add-tok"><select id="accAddSvc"><option value="anthropic">'+stdEsc(t('acc.svcKey_anthropic'))+'</option><option value="zai">'+stdEsc(t('acc.svcKey_zai'))+'</option></select>'
       +'<input id="accAddLabel" placeholder="'+stdEsc(t('acc.addLabelPh'))+'" aria-label="'+stdEsc(t('acc.addLabelPh'))+'">'
@@ -27,8 +31,14 @@ function accAddDialog(){
       // a new account: the daemon opens Claude Code's own sign-in in the browser (email filled) and saves the account once
       // its login file appears; the dialog asks every 2 s until done, failed or expired (login.ts)
       var poll=function(r){if(!r||!r.ok||!r.id)return r;zDlgMsg(t('acc.loginWait'));
+        var box=zid('accAddCode'),btn=zid('accAddCodeBtn');
+        if(btn)btn.onclick=function(){var c=zid('accAddCodeIn');zDlgMsg(t('acc.codeSent'));
+          fetch('/accounts/login-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,code:c?c.value:''})}).then(function(x){return x.json();})
+            .then(function(j){if(!j||!j.ok)zDlgMsg('✗ '+((j&&j.error)||t('acc.addFail')));}).catch(function(){zDlgMsg('✗ '+t('acc.addFail'));});};
         return new Promise(function(res){var tick=function(){fetch('/accounts/login-status?id='+encodeURIComponent(r.id)).then(function(x){return x.json();}).then(function(s){
-          if(s.state==='done')res({ok:true,entry:s.entry});else if(s.state==='failed'||s.state==='unknown')res({ok:false,error:s.error||t('acc.addFail')});else setTimeout(tick,2000);
+          if(s.state==='done'){if(box)box.hidden=true;res({ok:true,entry:s.entry});}
+          else if(s.state==='failed'||s.state==='unknown'){if(box)box.hidden=true;res({ok:false,error:s.error||t('acc.addFail')});}
+          else{if(box&&s.url){box.hidden=false;zid('accAddUrl').href=s.url;}setTimeout(tick,2000);}
         }).catch(function(){setTimeout(tick,2000);});};tick();});};
       var prov=zid('accAddProv'),pv=(prov&&prov.value)||'',cli=k==='login'&&pv.indexOf('cli:')===0;
       var p=cli?accAddPost({kind:'login',agent:pv.slice(4),email:zid('accAddEmail').value}).then(poll)
