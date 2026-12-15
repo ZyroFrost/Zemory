@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 131
+version: 132
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs]
@@ -76,7 +76,8 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   over v51's one third at the end): from a desktop up (1200 px) row 1 is three thirds of the top bar - the crumbs, the search
   with its centre on the bar's, the actions ending at the end of the row, apart from each other by the page bar's own gap. The
   search fills the middle third; where the crumbs need more room to read whole it gives way from both ends, staying centred,
-  never below 14rem; crumbs longer still push it right at 14rem. Below 1200 px the search stands right beside the actions. [row1-thirds]
+  never below 14rem; crumbs longer still push it right at 14rem. From 768 px to a desktop row 1 is the same row: the crumbs, the
+  search in the middle, the greeting and the actions, the crumbs and the greeting shrinking to "…" first. [row1-thirds]
   **The crumbs are parted by the kit's chevron,** never a typed "/" ("cái path nên thành >"). [crumb-chevron]
 - **What is chosen is lit, the rest wears the grey frame** (v42): every tab of a row is framed at rest; the chosen tab, the chosen view of
   the switch and a tool that is on are filled with the accent (white words), and a light runs across the one just chosen,
@@ -229,8 +230,8 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   scroll only: the header row, a pinned first column and the page bar always stay. A page with no bar of its own shows row 1 only. [crumbs] [frame] The head grows with its two rows - never the kit's fixed
   `block-size: 4rem` that the page bar spills out of - and the page starts below it, nothing of the page under the bar.
   [head-whole]
-- **Row 1 gives its room to the crumbs:** the crumbs from its start, the one search in the middle (row1-thirds; below 1200 px right
-  beside the buttons), the buttons at its end, and the buttons are only apps · bell · account. No day and time. A phone drops the crumbs from row 1. [crumbs] The app
+- **Row 1 gives its room to the crumbs:** the crumbs from its start, the one search in the middle (row1-thirds; the same row from
+  768 px), the buttons at its end, and the buttons are only apps · bell · account. No day and time. A phone drops the crumbs from row 1. [crumbs] The app
   and the page on screen always read whole; only the layers between them shrink to "…" and show their whole name on
   hover. [crumbs-whole]
 - **The crumbs are app / [group] / page** (v123): no family layer - the family is always the same and the menu's brand leads
@@ -241,7 +242,7 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   (`aria-current="page"`); no title repeats the last crumb. [crumbs]
 - **The greeting stands in row 1, right before the actions** (v94, the requester 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn,
   chức vụ để lại trong popover tài khoản"): "Good morning, <the account's full name>" on one line, cut with "…" when long, from
-  1200 px. **The account menu is the kit's:** the name (its part before " - ") with the role under it; then My profile,
+  768 px. **The account menu is the kit's:** the name (its part before " - ") with the role under it; then My profile,
   Settings, the quick settings - language (VI · EN), light / dark, the glass switch - and Sign out. [crumbs] [bar-switches]
 - **The version of the open app stands at the foot of the menu** (`v<M.m.p>`, read from the app's health), hidden while the
   menu is folded; never in row 1.
