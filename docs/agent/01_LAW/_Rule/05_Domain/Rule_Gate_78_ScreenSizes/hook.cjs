@@ -213,5 +213,3 @@ function check(payload, root, policy) {
   }
 }
 module.exports = { check, conform };
-
-

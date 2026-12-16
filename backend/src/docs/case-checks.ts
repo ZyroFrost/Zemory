@@ -445,7 +445,7 @@ export function ownTextFiles(root: string): [string, string][] {
       const r = rel(root, p);
       if (e.isDirectory()) {
         if (SCAN_SKIP_DIRS.has(e.name) || isDistVariant(e.name) || e.name.startsWith(".") && e.name !== ".claude") continue;
-        if (r === archiveRel || r === skillsRel || r === `${agentRel}/.harness-state`) continue;
+        if (r === archiveRel || r === skillsRel || r === `${agentRel}/.harness-state` || r === ".claude/worktrees") continue; // a worktree: another checkout (16/12: 7 false reds)
         // a Power BI report's layout (`<name>.Report/`: visual.json · page.json · bookmarks) is written whole by Power BI Desktop
         // on every save, not by the repo; its model (`<name>.SemanticModel/`: .tmdl · M · DAX) is still read. Measured 30/11 on
         // a department repo: 10,084 of the 10,910 files read, 0 findings from them
