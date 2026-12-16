@@ -1,9 +1,9 @@
 ---
 id: Slot_169
 name: workspaces
-version: 2
+version: 3
 path: workspaces/
-checked: [Data_094_Data]
+checked: [Data_094_Data, Root_085_Gitignore, Rule_Gate_73_GateEveryRule]
 ---
 # Workspaces_169_Workspaces workspaces — the output an app produces
 
@@ -38,4 +38,6 @@ its owner. The fact that splits them: deleting `data/` resets the app; deleting 
 
 ## Check
 
-No machine check yet.
+- `zemory conform` (`slot-gate`, `gate.json › conform › ignored`): a `workspaces/` that git does not ignore is red.
+- A secret kept here instead of `.env` is caught by `Rule_Gate_21_WhatEntersGit` when it is committed; how units and items are
+  named inside is judged by the owner.
