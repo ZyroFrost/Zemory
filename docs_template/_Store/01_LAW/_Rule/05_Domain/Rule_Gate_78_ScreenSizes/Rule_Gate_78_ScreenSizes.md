@@ -1,7 +1,7 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 13
+version: 14
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
@@ -13,7 +13,7 @@ The apps of a system share one list of screens (skill app-screens, `scripts/scre
 monitor to a foldable phone and a phone on its side, each with its size, its ratio and the page area a browser leaves. A page holds
 on every screen of the list; HOW it is laid out for a window belongs to the kind of its surface (the Sneat frame: the 1920 × 1080
 canvas zoomed to the window, skill app-sneat §7). A browser check measures the required screens - every ratio of the list on its
-side and upright (v13, the user 16/12: "tính theo tỉ lệ màn hình rồi xoay ngang dọc chứ đâu có ai tính từng độ phân giải"), 16
+side and upright (v13, the person 16/12: "tính theo tỉ lệ màn hình rồi xoay ngang dọc chứ đâu có ai tính từng độ phân giải"), 16
 screens - and may add the others. A check never measures a
 list of sizes of its own: such lists drift from app to app, and the screen nobody listed is the one that breaks.
 
