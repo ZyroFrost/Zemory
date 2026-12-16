@@ -39,12 +39,12 @@ interface ZConfig {
   /** UI UI layout (panel sizes / resize positions) — persisted so a reopen
    *  restores exactly what the user dragged (localStorage resets per random port). */
   ui?: Record<string, unknown>;
-  /** Khung cửa sổ lần trước: vị trí · kích thước · có đang phóng to không.
-   *  Mở lại phải ra ĐÚNG chỗ cũ — mở full thì lần sau full, để ở góc nào thì lần sau ở đó
-   *  (user chốt 2026-09-17). Lưu ở đây chứ không phải localStorage: cổng daemon đổi thì
-   *  localStorage mất, mà khung cửa sổ là thứ người ta chỉnh một lần rồi muốn nó nằm yên. */
+  /** The window frame of the last run: position · size · whether it was maximised.
+   *  Reopening must land in the SAME place - opened full means full next time, left in a corner means that corner next time
+   *  (user settled 2026-09-17). Kept here, not in localStorage: when the daemon port changes
+   *  localStorage is lost, and the window frame is something people set once and want left alone. */
   windowBox?: { x: number; y: number; w: number; h: number; max: boolean };
-  /** Kênh Drive đang bật hay tắt. TÁCH khỏi `drive` (đường dẫn) để tắt kênh không làm mất đường. */
+  /** Whether the Drive channel is on or off. SEPARATE from `drive` (the path) so turning the channel off does not lose the path. */
   driveOn?: boolean;
   /** Start zemory when the OS starts (plan 14 §6.B). Default false. */
   autostart?: boolean;
@@ -56,77 +56,77 @@ interface ZConfig {
   /** Idle background scheduler (scan → embed → digest) while the daemon runs
    *  (plan 14 §6.B). Default true — this is the "it just keeps itself current" bit. */
   scheduler?: boolean;
-  /** % cửa sổ context mà hook nhắc chốt sổ. Mặc định 95, kẹp [50,99]. */
+  /** % of the context window at which the hook reminds to close the books. Default 95, clamped to [50,99]. */
   contextWarnPercent?: number;
-  /** Realtime capture: nạp phiên vào GM sau MỖI lượt trả lời (Stop hook của host).
-   *  Default true — đây là đường nạp CHÍNH; scheduler chỉ còn là lưới bù. */
+  /** Realtime capture: load the session into GM after EVERY reply (the host's Stop hook).
+   *  Default true - this is the MAIN loading path; the scheduler is only the safety net. */
   realtime?: boolean;
   /** How DEEP a cross-machine sync carries (plan 08 §7). "lean" = source rows
    *  only (default, ~74% smaller); "full" = whole-DB snapshot incl. derived
    *  layers (disaster-restore copy). */
   syncLevel?: SyncLevel;
-  /** L3: chở blob đính kèm trong bundle sync (mặc định TẮT — xem getSyncAttachments). */
+  /** L3: carry attachment blobs in the sync bundle (default OFF - see getSyncAttachments). */
   syncAttachments?: boolean;
-  /** Chip cập nhật có KIỂM các repo khác trong registry còn khớp chuẩn không (mặc định có). Tắt ⇒ chip chỉ báo
-   *  bản zemory mới trên kênh chung — cho máy chỉ dùng zemory làm bộ nhớ, không quản chuẩn repo (user 2026-08-29). */
+  /** Whether the update chip CHECKS that the other repos of the registry still match the standard (default yes). Off ⇒ the chip only reports
+   *  a new zemory build on the shared channel - for a machine that uses zemory as memory only, not to manage repo standards (user 2026-08-29). */
   repoStdCheck?: boolean;
   /** plan/21 §5.7 — watch dead paths across linked repos (row · chip · badge · daemon sweep). Default ON. */
   pathsWatch?: boolean;
-  /** Đã HỎI người dùng về lối tắt (Start Menu + Desktop) lúc cài chưa. Chỉ là "đã hỏi", KHÔNG phải
-   *  "đã tạo" — hỏi rồi mà chọn KHÔNG thì vẫn không được hỏi lại. Cờ này là thứ duy nhất giữ cho
-   *  lời mời lúc cài khỏi thành một lời nhắc lải nhải. */
+  /** Whether the person was ASKED about the shortcuts (Start Menu + Desktop) at install. It only means "asked", NOT
+   *  "created" - asked and answered NO is still never asked again. This flag is the only thing that keeps
+   *  the install offer from turning into a nagging reminder. */
   shortcutPrompted?: boolean;
-  /** plan/24 §5 — peer-to-peer channel. NHẬN qua kênh p2p; bật được cùng lúc với Drive. Default OFF. */
+  /** plan/24 §5 - peer-to-peer channel. RECEIVE over the p2p channel; can be on together with Drive. Default OFF. */
   p2pEnabled?: boolean;
-  /** plan/24 §5 — đích GHI, đúng MỘT tại một thời điểm (hai kẻ ghi đã hỏng kho hai lần, HP điều 11). */
+  /** plan/24 §5 - the WRITE target, exactly ONE at a time (two writers broke the store twice, constitution article 11). */
   syncTransport?: "drive" | "p2p";
   /**
-   * plan/24 §5 — device ID của máy đã ghép đôi. Rỗng ⇒ không nhận ai.
+   * plan/24 §5 - device IDs of the paired machines. Empty ⇒ receive from nobody.
    *
-   * 🔄 **Nâng lên BẢN GHI 2026-09-23** (`plan/24 §9.2`): mỗi cặp ghép mang thêm CHIỀU đồng bộ
-   * của lớp mirror thư mục. Hai dạng cùng đọc được — chuỗi trần là cặp ghép đời trước, hiểu là
-   * `two-way` (mặc định). Giữ được cả hai dạng là điều kiện để `p2pPeers` KHÔNG phải một
-   * migration: cấu hình cũ chạy y nguyên, và `getP2pPeers()` vẫn trả về đúng danh sách ID như
-   * trước nên 15 chỗ gọi không đổi một chữ.
+   * 🔄 **Raised to a RECORD 2026-09-23** (`plan/24 §9.2`): each pair also carries the sync DIRECTION
+   * of the folder mirror layer. Both forms are read - a bare string is a pair from the earlier build, read as
+   * `two-way` (the default). Keeping both forms readable is what makes `p2pPeers` NOT a
+   * migration: an old config runs unchanged, and `getP2pPeers()` still returns the same list of IDs as
+   * before, so its 15 callers change not one word.
    */
   p2pPeers?: Array<string | PeerRecord>;
   p2pPeerAddrs?: Record<string, string[]>;
-  /** plan/24 §9 — lượt nối GẦN NHẤT với từng máy: `{ at, via, ok }`. Xem getPeerLastSync. */
+  /** plan/24 §9 - the LATEST link to each machine: `{ at, via, ok }`. See getPeerLastSync. */
   p2pPeerLastSync?: Record<string, { at?: string; via?: string; ok?: boolean; error?: string }>;
-  /** Tên máy đã ghép theo vân tay — xem `getPeerNames`. */
+  /** Names of the paired machines by fingerprint - see `getPeerNames`. */
   p2pPeerNames?: Record<string, string>;
   /** 02-61 Do 6 — xem getMainMachine. */
   mainMachine?: string;
-  /** plan/24 §5 — cổng lớp kênh nghe. */
+  /** plan/24 §5 - the port the channel layer listens on. */
   p2pPort?: number;
-  /** plan/24 §9.6b — tự duyệt hàng chờ hai chiều — xem getMirrorAuto. */
+  /** plan/24 §9.6b - approve the two-way queue automatically - see getMirrorAuto. */
   mirrorAuto?: { mode?: string; machine?: string };
-  /** Lịch tự sync — xem getAutosyncSchedule. */
+  /** The auto-sync schedule - see getAutosyncSchedule. */
   autosyncSchedule?: { mode?: string; everyMin?: number; times?: string[] };
-  /** Tự kiểm lại màn Tính năng theo chu kỳ — xem getChecksAuto. */
+  /** Re-run the Features screen checks on a schedule - see getChecksAuto. */
   checksAuto?: { on?: boolean; everyMin?: number };
-  /** Root "chưa liên kết" người dùng bảo BỎ QUA (không đưa lên danh sách chọn). Chỉ là bộ lọc của danh sách —
-   *  phiên vẫn trong kho, vẫn recall/sync. Khôi phục được từ nhóm "Đã bỏ qua" (user chốt 2026-08-29). */
+  /** "Unlinked" roots the person said to SKIP (kept off the pick list). Only a filter of that list -
+   *  the sessions stay in the store, still recalled and synced. Restorable from the "Skipped" group (user settled 2026-08-29). */
   ignoredRoots?: string[];
-  /** Mốc tự sync gần nhất (ms epoch) — xem getAutosyncLastAt. */
+  /** Time of the last auto-sync (ms epoch) - see getAutosyncLastAt. */
   autosyncLastAt?: number;
-  /** Mốc lượt ĐỐI CHIẾU KÊNH gần nhất (ms epoch) — xem getVecReconcileLastAt. */
+  /** Time of the last CHANNEL RECONCILE round (ms epoch) - see getVecReconcileLastAt. */
   vecReconcileLastAt?: number;
-  /** Mốc lượt tự sync ĐANG chạy (ms epoch), xoá khi có kết cục — xem getAutosyncRunAt. */
+  /** Time of the auto-sync round RUNNING now (ms epoch), cleared when it has an outcome - see getAutosyncRunAt. */
   autosyncRunAt?: number | null;
-  /** Kết cục lượt tự sync GẦN NHẤT — xem getAutosyncLastResult. */
+  /** Outcome of the LATEST auto-sync round - see getAutosyncLastResult. */
   autosyncLastResult?: { at: string; ok: boolean; kind?: string; detail?: string };
-  /** Kết quả kiểm đăng nhập gần nhất của từng nền web — xem getWebAuth. */
+  /** The latest sign-in check of each web platform - see getWebAuth. */
   webAuth?: Record<string, { ok: boolean; at: string; who?: string }>;
   /**
-   * Kết cục lượt KÉO gần nhất của từng lane web — xem getWebPull.
+   * Outcome of the latest PULL of each web lane - see getWebPull.
    *
-   * Tách khỏi `webAuth` vì đây là hai sự thật khác nhau: *"đăng nhập còn sống không"* và
-   * *"lượt kéo vừa rồi ra sao"*. Gộp lại thì không phân biệt nổi **chưa bao giờ chạy** với
-   * **chạy rồi và hỏng** — mà đó đúng là hai thứ người dùng cần đọc khác nhau.
+   * Separate from `webAuth` because these are two different facts: *"is the sign-in still alive"* and
+   * *"how did the last pull go"*. Merged, **never ran** cannot be told from
+   * **ran and broke** - and those are exactly the two things the person needs to read differently.
    */
   webPull?: Record<string, { at: string; ok: boolean; status: string; pulled?: number; error?: string }>;
-  /** Tên các tool mà tin `tool_use` của chúng ĐƯỢC nhúng vector — xem getEmbedTools. */
+  /** Names of the tools whose `tool_use` messages ARE embedded as vectors - see getEmbedTools. */
   embedTools?: string[];
   /** Embedding paused on this machine — see getEmbedPaused. */
   embedPaused?: { reason: string; at: string };
@@ -169,12 +169,12 @@ export function setTreeRoot(path: string | string[]): void {
 }
 
 /**
- * Lớp tin TOOL nào được nhúng vector, MẶC ĐỊNH — phạm vi này là kết quả ĐO, không phải
- * phỏng đoán: nó phủ đủ 14/14 nhãn `tool_use` của corpus và đưa lớp đó từ **0% lên 21%@10**
- * (`06_CHANGES [2026-08-11f]`). Các tool còn lại (`Read` · `Grep` · `TodoWrite` · `Glob`…)
- * CỐ Ý đứng ngoài: 29% lớp này dưới 200 ký tự — đường dẫn, pattern, tham số — tức token
- * literal mà FTS word khớp tốt hơn, nhúng một đường dẫn thành 768 chiều gần như vô nghĩa
- * (`plan/17 §3.2`). Thêm chúng vào là ~19.600 tin ≈ nhiều giờ máy cho phần rẻ nhất.
+ * Which TOOL messages get vectors BY DEFAULT - this scope is a MEASURED result, not a
+ * guess: it covers 14/14 `tool_use` labels of the corpus and took that layer from **0% to 21%@10**
+ * (`06_CHANGES [2026-08-11f]`). The other tools (`Read` · `Grep` · `TodoWrite` · `Glob`…)
+ * stay out ON PURPOSE: 29% of that layer is under 200 characters - paths, patterns, arguments - literal
+ * tokens that FTS word matching finds better; embedding a path into 768 dimensions means almost nothing
+ * (`plan/17 §3.2`). Adding them is ~19,600 messages ≈ hours of machine time for the cheapest part.
  */
 export const EMBED_TOOLS_DEFAULT = ["Edit", "Write", "Bash", "PowerShell", "Artifact"];
 
@@ -201,18 +201,18 @@ function write(c: ZConfig): void {
 }
 
 /**
- * Phạm vi nhúng lớp tool — LƯU TRONG CONFIG, không phải biến môi trường.
+ * The tool-layer embed scope - KEPT IN CONFIG, not in an environment variable.
  *
- * 🔴 Vì sao phải đổi (đo 2026-08-12): phạm vi này từng CHỈ sống ở `ZEMORY_EMBED_TOOLS`, tức
- * nó chết theo cửa sổ terminal đã gõ lệnh. Job 11/08 chạy với biến đó và phủ 100%; nhưng
- * daemon + scheduler + hook chạy KHÔNG có biến ⇒ mọi tin tool sinh ra sau đó không ai nhặt.
- * Đo được nhịp rò: **72 tin lúc 10h → 146 tin lúc 11h30 ≈ 50 tin/giờ** trôi ra ngoài lớp
- * vector. Và vì `vectorRemaining()` đếm bằng CHÍNH bộ lọc này, chúng không xuất hiện trong
- * bất kỳ con số nào — `/memory-status` vẫn báo `remaining 0`. Một lớp tự teo, không cổng nào
- * kêu, đúng kiểu hỏng lặng mà `02_RULES` cấm.
+ * 🔴 Why it had to change (measured 2026-08-12): this scope used to live ONLY in `ZEMORY_EMBED_TOOLS`, so
+ * it died with the terminal window the command was typed in. The 11/08 job ran with that variable and covered 100%; but
+ * the daemon + scheduler + hook run WITHOUT it ⇒ every tool message made after that was picked up by nobody.
+ * The leak rate measured: **72 messages at 10:00 → 146 at 11:30 ≈ 50 messages/hour** drifting out of the vector
+ * layer. And because `vectorRemaining()` counts with THIS same filter, they showed up in no
+ * number at all - `/memory-status` still said `remaining 0`. A layer shrinking by itself with no gate
+ * crying out, exactly the silent breakage `02_RULES` forbids.
  *
- * Nằm trong config thì MỌI tiến trình đọc được: một lần chỉnh là scheduler tự lo từ đó về sau.
- * Biến môi trường VẪN thắng khi có mặt (đường thử nghiệm một lần, không ghi vào config).
+ * In config EVERY process can read it: set once and the scheduler takes care of it from then on.
+ * The environment variable STILL wins when present (a one-off trial path, not written to config).
  */
 export function getEmbedTools(): string[] {
   const v = read().embedTools;
@@ -267,12 +267,12 @@ export function setQueryDtype(dtype: string | null): void {
   write(c);
 }
 
-/** Khung cửa sổ lần trước — `null` nghĩa là chưa từng lưu (lần đầu chạy). */
+/** The window frame of the last run - `null` means never saved (first run). */
 export function getWindowBox(): { x: number; y: number; w: number; h: number; max: boolean } | null {
   const b = read().windowBox;
   if (!b || typeof b.w !== "number" || typeof b.h !== "number") return null;
-  // Khung vô lý (cửa sổ thu nhỏ hết cỡ, hoặc số rác) thì coi như CHƯA CÓ — thà mở mặc định
-  // còn hơn mở một cửa sổ 1×1 mà người dùng không tìm thấy.
+  // A senseless frame (a window minimised to nothing, or junk numbers) counts as NONE - better to open the default
+  // than a 1×1 window the person cannot find.
   if (b.w < 320 || b.h < 240) return null;
   return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h), max: !!b.max };
 }
@@ -295,14 +295,14 @@ export function setHybridSetting(on: boolean): void {
 }
 
 /**
- * Cross-encoder rerank on? **MẶC ĐỊNH TẮT** — `plan/05 §4.E` chốt rerank là *opt-in*, bật
- * qua nút UI / `ZEMORY_RERANK=1` / `--rerank`; và HP điều 12 cấm bật mặc định một lớp chưa
- * qua gate thắng net.
+ * Cross-encoder rerank on? **OFF BY DEFAULT** - `plan/05 §4.E` settled rerank as *opt-in*, turned on
+ * by the UI button / `ZEMORY_RERANK=1` / `--rerank`; and constitution article 12 forbids turning on by default a layer that has not
+ * passed a net-win gate.
  *
- * Trước đây hàm này trả `?? true` với lý do "UI defaults all filters on" — cái giá đo được
- * 2026-07-28 trên corpus thật: **rerank=false 4.616 ms · rerank=true 29.304 ms (6,3×)**.
- * Đợt 07-26 đã bắt đúng triệu chứng nhưng chỉ vá GIÁ TRỊ trong `config.json`; khi file đó
- * rỗng thì mặc định lại bật lên và recall lại 23–29 s. Sửa đúng chỗ là ở đây.
+ * This function used to return `?? true` because "UI defaults all filters on" - the cost measured
+ * 2026-07-28 on the real corpus: **rerank=false 4,616 ms · rerank=true 29,304 ms (6.3×)**.
+ * The 07-26 round caught the right symptom but only patched the VALUE in `config.json`; when that file was
+ * empty the default turned it on again and recall went back to 23–29 s. The right place to fix it is here.
  */
 export function getRerankSetting(): boolean {
   return read().rerank === true;
@@ -319,10 +319,10 @@ export function getScopeSetting(): boolean {
   return read().scope ?? true;
 }
 
-// `setScopeSetting` GỠ 2026-09-09 (audit mặt ③): không một lời gọi nào, kể cả test. Nó mất người
-// gọi khi route `/set-scope` bị xoá ở 2.15.1 (FE dùng `/set-scope-exclude`); từ đó cờ `scope` chỉ
-// còn ĐỌC (`getScopeSetting` → payload `/memory-status`). Giữ một setter không ai với tới được là
-// giữ một lời hứa sai: đọc code tưởng cờ này chỉnh được, mà thực tế không có đường nào chỉnh.
+// `setScopeSetting` REMOVED 2026-09-09 (audit face ③): not one caller, tests included. It lost its
+// caller when the `/set-scope` route was deleted in 2.15.1 (the FE uses `/set-scope-exclude`); since then the `scope` flag is
+// only READ (`getScopeSetting` → the `/memory-status` payload). Keeping a setter nobody can reach is
+// keeping a false promise: the code reads as if this flag can be set, when in fact there is no way to set it.
 
 /** Start-with-OS toggle (the config flag; the actual OS hook is in autostart.ts). */
 export function getAutostart(): boolean {
@@ -353,13 +353,13 @@ export function setAutosyncSetting(on: boolean): void {
 }
 
 /**
- * Realtime capture — nạp phiên vào GM sau MỖI lượt trả lời (Stop hook), thay vì chờ nhịp nền.
+ * Realtime capture - load the session into GM after EVERY reply (Stop hook), instead of waiting for the background beat.
  *
- * Mặc định BẬT (user chốt 2026-08-02: *"mỗi 1 mes phải tự đưa lên luôn mới đúng"*). Rẻ hơn
- * poll chứ không đắt hơn: hook trả chi phí theo CÔNG VIỆC (không tin = 0 chạy, có tin = <1s
- * cho MỘT file), còn nhịp 10' trả theo THỜI GIAN (6 lần scan/giờ kể cả máy rảnh, 1,8–7s/lần).
- * Cờ này chỉ là Ý ĐỊNH của user; thứ thực sự làm việc là hook trong settings của host, nên
- * `setRealtimeSetting` phải kéo theo install/uninstall (xem ui.ts `/set-realtime`).
+ * On BY DEFAULT (user settled 2026-08-02: *"every single message must go up by itself, that is what is right"*). Cheaper than
+ * polling, not dearer: the hook pays by WORK (no message = 0 runs, a message = <1 s
+ * for ONE file), while a 10' beat pays by TIME (6 scans/hour even on an idle machine, 1.8–7 s each).
+ * This flag is only the user's INTENT; what really does the work is the hook in the host's settings, so
+ * `setRealtimeSetting` must carry install/uninstall with it (see ui.ts `/set-realtime`).
  */
 export function getRealtime(): boolean {
   return read().realtime ?? true;
@@ -380,17 +380,17 @@ export function setSchedulerSetting(on: boolean): void {
   write(c);
 }
 
-/** Mặc định ngưỡng cảnh báo context (%). Xem `getContextWarnPercent`. */
+/** Default context warning threshold (%). See `getContextWarnPercent`. */
 const CONTEXT_WARN_PERCENT_DEFAULT = 95;
 
 /**
- * Ngưỡng % cửa sổ context mà hook `UserPromptSubmit` chốt sổ + nhắc MỘT lần.
+ * The % of the context window at which the `UserPromptSubmit` hook closes the books + reminds ONCE.
  *
- * Trước đây là hằng `WARN_AT_PERCENT` chôn trong `capture-hook.ts` với lý do "chưa ai xin
- * thì đừng phơi ra". Nay phơi vì cùng một ngưỡng KHÔNG hợp cho mọi cửa sổ: ở 200k thì 95%
- * còn chừa ~10k token để chốt việc, ở 1M thì 95% chừa 50k — mà ở 200k, 95% có khi đã trễ.
- * Kẹp trong [50, 99]: dưới 50 là nhắc suốt ngày (thành tiếng ồn, rồi bị bỏ qua), từ 100 trở
- * lên là không bao giờ kịp nhắc.
+ * This used to be the constant `WARN_AT_PERCENT` buried in `capture-hook.ts`, on the grounds that "nobody asked for it,
+ * so do not expose it". Exposed now because one threshold does NOT suit every window: at 200k, 95%
+ * leaves ~10k tokens to wrap up, at 1M 95% leaves 50k - and at 200k, 95% may already be too late.
+ * Clamped to [50, 99]: under 50 it reminds all day (noise, then ignored), from 100
+ * up it is never in time.
  */
 export function getContextWarnPercent(): number {
   const raw = read().contextWarnPercent;
@@ -415,11 +415,11 @@ export function setSyncLevel(level: SyncLevel): void {
 }
 
 /**
- * L3 (plan 08 §7 bước ③) — có chở ẢNH/FILE đính kèm trong bundle sync không.
+ * L3 (plan 08 §7 step ③) - whether IMAGES/FILES attached are carried in the sync bundle.
  *
- * MẶC ĐỊNH TẮT, và cố ý: bundle lean vừa cắt được −74%, thả 54 MB blob vào là xoá phần
- * lớn lợi ích đó. Nên đây là CÔNG TẮC theo máy (user chốt 2026-07-28: *"dạng check có lấy
- * hay không, giống setting đang có"*) — máy nào cần ảnh xuyên máy thì tự bật.
+ * OFF BY DEFAULT, on purpose: the lean bundle has just been cut by −74%, dropping 54 MB of blobs in erases most
+ * of that gain. So this is a per-machine SWITCH (user settled 2026-07-28: *"a check box for whether to take them
+ * or not, like the settings we already have"*) - a machine that needs images across machines turns it on itself.
  */
 export function getSyncAttachments(): boolean {
   return read().syncAttachments === true;
@@ -431,10 +431,10 @@ export function setSyncAttachments(on: boolean): void {
 }
 
 /**
- * LỊCH tự sync (user chốt 2026-08-29: ⚙ ở panel Auto-sync → hộp chọn). Hai kiểu, một lúc một kiểu:
- *  · `interval` — sau mỗi `everyMin` phút (mặc định 30 = hành vi cũ, không đổi gì nếu chưa chỉnh);
- *  · `times` — vào các mốc giờ trong ngày (`"12:00"` · `"18:00"`, giờ máy), mỗi mốc bắn một lần/ngày.
- * Nút "Đồng bộ ngay" không bị lịch này ràng.
+ * The auto-sync SCHEDULE (user settled 2026-08-29: ⚙ on the Auto-sync panel → a picker). Two kinds, one at a time:
+ *  · `interval` - after every `everyMin` minutes (default 30 = the old behaviour, nothing changes until set);
+ *  · `times` - at the times of day listed (`"12:00"` · `"18:00"`, machine time), each fires once a day.
+ * The "Sync now" button is not bound by this schedule.
  */
 export interface AutosyncSchedule {
   mode: "interval" | "times";
@@ -457,10 +457,10 @@ export function setAutosyncSchedule(v: Partial<AutosyncSchedule>): void {
 }
 
 /**
- * TỰ KIỂM LẠI các phép kiểm của màn Tính năng (user 2026-09-09). Mặc định TẮT, cùng lý lẽ với
- * autostart/autosync: thứ tự chạy theo đồng hồ phải là lựa chọn có ý thức, không phải mặc định.
- * `everyMin` kẹp [5, 1440] — dưới 5 phút là gõ cửa daemon vô ích (kết quả `/check` vốn đã có cache
- * 10 phút phía daemon), trên một ngày thì không còn là "định kỳ" nữa.
+ * RE-RUN the Features screen checks (user 2026-09-09). Off by default, on the same grounds as
+ * autostart/autosync: running things by the clock must be a conscious choice, not a default.
+ * `everyMin` clamped to [5, 1440] - under 5 minutes is knocking on the daemon for nothing (the `/check` result is already cached
+ * for 10 minutes on the daemon side), over a day it is no longer "periodic".
  */
 export interface ChecksAuto {
   on: boolean;
@@ -480,8 +480,8 @@ export function setChecksAuto(v: Partial<ChecksAuto>): void {
   write(c);
 }
 
-/** Mốc lượt TỰ sync gần nhất — LƯU BỀN, không phải biến trong tiến trình (đo 2026-08-29: 28 lần daemon khởi động lại
- *  trong ngày, mỗi lần đồng hồ sync về 0 rồi nhường embed ⇒ 8 giờ không một lượt tự sync nào, 5.896 tin chưa đẩy). */
+/** Time of the last AUTO sync - KEPT ON DISK, not a variable in the process (measured 2026-08-29: the daemon restarted 28 times
+ *  that day, each time the sync clock went back to 0 and yielded to embed ⇒ 8 hours without one auto sync, 5,896 messages not pushed). */
 export function getAutosyncLastAt(): number | null {
   const v = read().autosyncLastAt;
   return typeof v === "number" && Number.isFinite(v) ? v : null;
@@ -493,15 +493,15 @@ export function setAutosyncLastAt(ms: number): void {
 }
 
 /**
- * Mốc lượt ĐỐI CHIẾU KÊNH gần nhất — dựng lại kho chung vào kho tạm rồi so vector (`vectors-catchup`).
+ * Time of the last CHANNEL RECONCILE round - rebuild the shared store into a temp store, then compare the vectors (`vectors-catchup`).
  *
- * Vì sao phải có một mốc RIÊNG, không dùng chung với `autosyncLastAt`: hai việc trả lời hai câu
- * khác nhau. Lượt sync hỏi CUỐN SỔ (`vec_shipped`) *"tôi đã gửi cái này chưa"*; lượt đối chiếu hỏi
- * CHÍNH KÊNH *"cái này có thật sự nằm trên đó không"*. Sổ được **gieo** bằng toàn bộ vector đang có
- * lúc nâng schema v23, nên nó mù cấu trúc với phần hụt có TRƯỚC mốc đó (`plan/08 §8b`) — nghĩa là
- * đường sync sẽ KHÔNG BAO GIỜ tự phát hiện, dù chạy bao nhiêu lượt.
- * LƯU BỀN chứ không phải biến trong tiến trình: daemon khởi động lại hàng chục lần mỗi ngày (đo
- * 2026-08-29: 28 lần), mốc trong RAM sẽ về 0 mỗi lần và biến nhịp 7 ngày thành "mỗi lần khởi động".
+ * Why it needs its OWN time, not the one of `autosyncLastAt`: the two jobs answer two different
+ * questions. The sync round asks THE LEDGER (`vec_shipped`) *"have I sent this yet"*; the reconcile asks
+ * THE CHANNEL ITSELF *"is this really on it"*. The ledger was **seeded** with every vector there was
+ * at the schema v23 upgrade, so it is structurally blind to a gap from BEFORE that point (`plan/08 §8b`) - meaning
+ * the sync path will NEVER find it by itself, however many rounds it runs.
+ * KEPT ON DISK, not a variable in the process: the daemon restarts dozens of times a day (measured
+ * 2026-08-29: 28 times), an in-RAM time would go to 0 every time and turn a 7-day beat into "every start".
  */
 export function getVecReconcileLastAt(): number | null {
   const v = read().vecReconcileLastAt;
@@ -514,12 +514,12 @@ export function setVecReconcileLastAt(ms: number): void {
 }
 
 /**
- * Mốc lượt tự sync ĐANG chạy — đặt lúc phóng job, xoá lúc có kết cục.
+ * Time of the auto-sync round RUNNING now - set when the job starts, cleared when it has an outcome.
  *
- * Còn sót lại lúc daemon khởi động = lượt đó chết mà KHÔNG kịp báo gì (callback kết cục sống
- * trong tiến trình daemon, daemon chết là nó chết theo). Đo 2026-08-30: 11 lượt tự sync kể từ
- * lúc có log kết cục (27/08) thì **7 lượt CÂM** — không OK, không FAIL, chỉ một dòng "starting"
- * rồi im, vì lần khởi động lại kế tiếp cắt ngang. Phải LƯU BỀN mới nói được câu đó ở phiên sau.
+ * Still there when the daemon starts = that round died WITHOUT a word (the outcome callback lives
+ * in the daemon process, the daemon dies and it dies with it). Measured 2026-08-30: of the 11 auto syncs since
+ * the outcome log existed (27/08), **7 were SILENT** - no OK, no FAIL, only a "starting" line
+ * and then nothing, because the next restart cut it off. It must be KEPT ON DISK to say so in the next session.
  */
 export function getAutosyncRunAt(): number | null {
   const v = read().autosyncRunAt;
@@ -532,13 +532,13 @@ export function setAutosyncRunAt(ms: number | null): void {
 }
 
 /**
- * Kết cục lượt tự sync GẦN NHẤT — để UI đọc được, không riêng `daemon.log`.
+ * Outcome of the LATEST auto-sync round - so the UI can read it, not only `daemon.log`.
  *
- * Vì sao phải LƯU BỀN (user chốt 2026-08-30, nguyên văn: *"nó gãy ở drive thì cũng phải báo
- * sync vấn đề… user chỉ nhìn thông số và dashboard"*): kết cục trước đây chỉ đi vào log, mà
- * người dùng không đọc log — họ nhìn card Drive Sync. Một lượt hỏng (Drive chập · bị restart
- * cắt) không được hiển thị ở đâu ⇒ dashboard hiện số CŨ như thể mọi thứ ổn. `kind`:
- * `"fail"` = chạy xong và hỏng · `"interrupted"` = chết không kịp báo (phát hiện lúc daemon lên).
+ * Why it is KEPT ON DISK (user settled 2026-08-30: *"if it breaks at Drive it must still report
+ * the sync problem… the user only looks at the figures and the dashboard"*): the outcome used to go only into the log, and
+ * the person does not read the log - they look at the Drive Sync card. A failed round (Drive flaky · cut by a
+ * restart) was shown nowhere ⇒ the dashboard showed OLD numbers as if all were fine. `kind`:
+ * `"fail"` = ran to the end and broke · `"interrupted"` = died without a word (found when the daemon comes up).
  */
 export function getAutosyncLastResult(): { at: string; ok: boolean; kind?: string; detail?: string } | null {
   const v = read().autosyncLastResult;
@@ -554,7 +554,7 @@ export function getIgnoredRoots(): string[] {
   const v = read().ignoredRoots;
   return Array.isArray(v) ? v.filter((x) => typeof x === "string" && x) : [];
 }
-/** Thêm/bỏ một root khỏi danh sách bỏ qua — so không phân biệt hoa/thường (đường Windows). */
+/** Add/remove a root from the skip list - compared case-insensitively (Windows paths). */
 export function setIgnoredRoot(root: string, on: boolean): string[] {
   const c = read();
   const cur = getIgnoredRoots().filter((r) => r.toLowerCase() !== root.toLowerCase());
@@ -583,7 +583,7 @@ export function setPathsWatch(on: boolean): void {
   write(c);
 }
 
-/** Đã hỏi về lối tắt lúc cài chưa (xem `shortcutPrompted`). Mặc định CHƯA. */
+/** Whether the shortcuts were asked about at install (see `shortcutPrompted`). Default NOT YET. */
 export function getShortcutPrompted(): boolean {
   return read().shortcutPrompted === true;
 }
@@ -594,14 +594,14 @@ export function setShortcutPrompted(on: boolean): void {
 }
 
 /**
- * KÊNH MÁY-TỚI-MÁY (plan/24 §5). Mặc định **TẮT** — bật là lựa chọn có ý thức của
- * từng máy, và tắt thì mọi thứ chạy y như hôm nay (Drive nguyên trạng).
+ * THE MACHINE-TO-MACHINE CHANNEL (plan/24 §5). **OFF** by default - turning it on is a conscious choice of
+ * each machine, and off means everything runs exactly as today (Drive unchanged).
  *
- * 🔴 Hai khái niệm TÁCH ĐÔI, đừng gộp vào một công tắc:
- *   · `p2pEnabled`   = có NHẬN qua kênh máy-tới-máy không  → bật được CÙNG LÚC với Drive.
- *   · `syncTransport` = GỬI đi đâu, **đúng MỘT đích** tại một thời điểm.
- * Hai kẻ cùng GHI đã làm hỏng kho HAI LẦN (HP điều 11, plan/22 §0); một cái tick
- * đọc ra thành "bật thêm kênh nữa" là đúng cách người ta hiểu sai chỗ này.
+ * 🔴 Two SEPARATE notions, never merge them into one switch:
+ *   · `p2pEnabled`   = whether to RECEIVE over the machine-to-machine channel  → can be on TOGETHER with Drive.
+ *   · `syncTransport` = where to SEND, **exactly ONE target** at a time.
+ * Two writers broke the store TWICE (constitution article 11, plan/22 §0); a tick box
+ * read as "turn on one more channel" is exactly how people get this wrong.
  */
 export function getP2pEnabled(): boolean {
   return read().p2pEnabled === true;
@@ -611,7 +611,7 @@ export function setP2pEnabled(on: boolean): void {
   c.p2pEnabled = on;
   write(c);
 }
-/** Đích GHI hiện hành. `drive` là mặc định và là đường đã chạy lâu nay. */
+/** The current WRITE target. `drive` is the default and the path that has run all along. */
 export function getSyncTransport(): "drive" | "p2p" {
   return read().syncTransport === "p2p" ? "p2p" : "drive";
 }
@@ -620,18 +620,18 @@ export function setSyncTransport(t: "drive" | "p2p"): void {
   c.syncTransport = t;
   write(c);
 }
-/** Máy đã ghép đôi (device ID). Rỗng ⇒ không nhận ai — không bao giờ mặc định mở. */
+/** Paired machines (device IDs). Empty ⇒ receive from nobody - never open by default. */
 export function getP2pPeers(): string[] {
   return readPeerRecords().map((r) => r.id);
 }
 export function setP2pPeers(peers: string[]): void {
   const c = read();
-  // 🔴 XOÁ SẠCH SỔ MÁY là thao tác BẤT KHẢ ĐẢO đối với người dùng: mất ghép đôi nghĩa là
-  // không máy nào gọi vào được nữa, và không gì trên bề mặt nói vì sao. Đã xảy ra HAI LẦN
-  // (23/09 và 24/09) và sổ ghi thẳng *"không tìm ra kẻ ghi"* — vì lượt ghi đó IM LẶNG.
+  // 🔴 WIPING THE MACHINE LIST is IRREVERSIBLE for the person: losing the pairing means
+  // no machine can call in any more, and nothing on the surface says why. It happened TWICE
+  // (23/09 and 24/09) and the ledger says flatly *"writer not found"* - because that write was SILENT.
   //
-  // Không CẤM (gỡ máy cuối cùng là việc hợp lệ), nhưng bắt nó để lại DẤU VẾT kèm chồng lời
-  // gọi. Lần sau sổ rỗng thì có tên thủ phạm ngay trong nhật ký thay vì một phiên đi dò.
+  // Not FORBIDDEN (removing the last machine is legitimate), but it must leave a TRACE with the call
+  // stack. Next time the list is empty the culprit is named in the log instead of a session hunting for it.
   const before = readPeerRecords().length;
   if (before > 0 && peers.filter((p) => p.trim()).length === 0) {
     console.error(
@@ -640,9 +640,9 @@ export function setP2pPeers(peers: string[]): void {
         (new Error("stack").stack ?? "(không có chồng lời gọi)"),
     );
   }
-  // Giữ chiều đồng bộ đã đặt cho máy còn trong danh sách — bản ghi cũ không được rơi chỉ vì
-  // một chỗ gọi đời trước chỉ biết truyền mảng ID. Đây là nửa còn lại của tương thích ngược:
-  // đọc được dạng cũ là chưa đủ, phải GIỮ được phần dạng mới khi đường cũ ghi đè.
+  // Keep the direction already set for a machine still on the list - an old record must not drop just because
+  // an earlier caller only knows how to pass an array of IDs. This is the other half of backward compatibility:
+  // reading the old form is not enough, the new form's part must SURVIVE when the old path writes over it.
   const known = new Map(readPeerRecords().map((r) => [normPeerId(r.id), r]));
   const seen = new Set<string>();
   const out: Array<string | PeerRecord> = [];
@@ -660,26 +660,26 @@ export function setP2pPeers(peers: string[]): void {
 }
 
 /**
- * CHIỀU đồng bộ của lớp mirror thư mục, theo TỪNG CẶP GHÉP (`plan/24 §9.2`).
+ * The sync DIRECTION of the folder mirror layer, PER PAIR (`plan/24 §9.2`).
  *
- * `two-way` (mặc định) — hai bên đều đẩy, áp luật phân loại + hàng đợi duyệt.
- * `one-way` — `source` là máy NGUỒN; máy còn lại chỉ đọc, nhận và áp thẳng, không đẩy ngược
- * và không có hàng đợi (không có gì để tranh).
+ * `two-way` (default) - both sides push, the classification rules + approval queue apply.
+ * `one-way` - `source` is the SOURCE machine; the other side only reads, receives and applies straight, never pushes back
+ * and has no queue (nothing to contend for).
  */
 export type PeerDirection = "two-way" | "one-way";
 export interface PeerRecord {
   id: string;
   direction?: PeerDirection;
-  /** Device ID của máy NGUỒN. Chỉ có nghĩa khi `direction === "one-way"`. */
+  /** Device ID of the SOURCE machine. Means something only when `direction === "one-way"`. */
   source?: string;
   /**
-   * Device ID của máy GỐC khi `two-way`: hai bên vẫn đẩy và vẫn duyệt, nhưng tệp bị chặn được GỢI Ý giữ bản
-   * của máy này, và hàng đợi có nút giữ bản gốc cho mọi tệp (user 13/10: *"bên nào là gốc thì bên đó giữ"*).
+   * Device ID of the ORIGIN machine when `two-way`: both sides still push and still approve, but a blocked file SUGGESTS keeping the copy
+   * of this machine, and the queue has a keep-origin button for every file (user 13/10: *"whichever side is the origin keeps its copy"*).
    */
   origin?: string;
 }
 
-/** So device ID bỏ gạch nối + không phân biệt hoa thường — cùng phép `sameDeviceId` của lớp kênh. */
+/** Compare device IDs without dashes, case-insensitively - the same `sameDeviceId` as the channel layer. */
 const normPeerId = (s: string): string => s.replace(/-/g, "").toUpperCase();
 
 function readPeerRecords(): PeerRecord[] {
@@ -697,22 +697,22 @@ function readPeerRecords(): PeerRecord[] {
 }
 
 /**
- * LƯỢT NỐI GẦN NHẤT với từng máy — thứ bề mặt cần để nói *"đã nối được"* thay vì *"chưa rõ"*.
+ * The LATEST link to each machine - what the surface needs to say *"linked"* instead of *"unknown"*.
  *
- * 🔴 Vì sao phải LƯU chứ không suy từ tầng dò: thẻ máy trước đây đọc DUY NHẤT tầng dò LAN, nên
- * hai máy khác mạng thì nó vĩnh viễn hiện *"chưa phát hiện"* — kể cả lúc đang chở file qua relay
- * ngay tại thời điểm đó. Bề mặt nói ngược với sự thật, đúng hạng *vỏ rỗng* mà `app-design §F3`
- * cấm. Dò LAN trả lời *"có thấy trên mạng nội bộ không"*; nó KHÔNG trả lời *"có nối được không"*.
+ * 🔴 Why it is KEPT, not derived from the discovery layer: the machine card used to read ONLY LAN discovery, so
+ * two machines on different networks forever showed *"not found"* - even while files were moving over the relay
+ * at that very moment. The surface said the opposite of the truth, exactly the *empty shell* that `app-design §F3`
+ * forbids. LAN discovery answers *"is it seen on the local network"*; it does NOT answer *"can it be reached"*.
  *
- * Lưu vào cấu hình chứ không giữ trong RAM daemon: người dùng khởi động lại app luôn, mà mất
- * trạng thái là thẻ lại về *"chưa rõ"* đúng lúc họ vừa mở app lên xem.
+ * Kept in config, not in the daemon's RAM: people restart the app all the time, and losing the
+ * state puts the card back to *"unknown"* just as they open the app to look.
  */
 /**
- * TÊN máy đã ghép, theo vân tay — thứ thẻ máy in ra thay cho một mẩu vân tay.
+ * NAMES of the paired machines, by fingerprint - what the machine card prints instead of a piece of fingerprint.
  *
- * Tên chỉ tới từ dò LAN (và từ `hello` ở bản mới); đi relay thì không có ⇒ phải NHỚ. Không nhớ thì
- * hai máy khác mạng thấy nhau là `SGEKJ2R3-A6KS7XNZ…` (user 25/09: *"số dài là số gì, phải lấy tên máy"*).
- * Tên là chuỗi do máy KHÁC gửi ⇒ nơi ghi đã lọc ký tự + cắt ngắn.
+ * Names only come from LAN discovery (and from `hello` in the new build); over the relay there is none ⇒ they must be REMEMBERED. Without that
+ * two machines on different networks see each other as `SGEKJ2R3-A6KS7XNZ…` (user 25/09: *"what is the long number, it must take the machine name"*).
+ * A name is a string ANOTHER machine sends ⇒ the writer filters characters + cuts it short.
  */
 export function getPeerNames(): Record<string, string> {
   const v = read().p2pPeerNames;
@@ -723,7 +723,7 @@ export function setPeerName(peerId: string, name: string): void {
   const nm = name.replace(/[^\w.-]/g, "").slice(0, 40);
   if (!id || !nm) return;
   const c = read();
-  if (c.p2pPeerNames?.[id] === nm) return; // không đổi thì không ghi — dò LAN báo 30 s một lần
+  if (c.p2pPeerNames?.[id] === nm) return; // unchanged ⇒ not written - LAN discovery reports every 30 s
   c.p2pPeerNames = { ...(c.p2pPeerNames ?? {}), [id]: nm };
   write(c);
 }
@@ -747,7 +747,7 @@ export function getPeerLastSync(): Record<string, { at?: string; via?: string; o
 }
 export function setPeerLastSync(peerId: string, info: { at: string; via: string; ok: boolean; error?: string }): void {
   const id = peerId.trim();
-  if (!id) return; // không có danh tính thì không ghi sổ — đừng đẻ một hàng "(không rõ)"
+  if (!id) return; // no identity ⇒ nothing written - do not spawn a "(unknown)" row
   const c = read();
   c.p2pPeerLastSync = { ...(c.p2pPeerLastSync ?? {}), [id]: info };
   write(c);
@@ -778,7 +778,7 @@ export function setMirrorAuto(v: MirrorAuto): void {
   write(c);
 }
 
-/** Cấu hình chiều của một máy. Máy lạ hoặc cặp đời cũ ⇒ `two-way` — mặc định của `§9.2`. */
+/** Direction setting of one machine. An unknown machine or an old pair ⇒ `two-way` - the default of `§9.2`. */
 export function getPeerSync(peerId: string): { direction: PeerDirection; source?: string; origin?: string } {
   const key = normPeerId(peerId);
   const rec = readPeerRecords().find((r) => normPeerId(r.id) === key);
@@ -787,18 +787,18 @@ export function getPeerSync(peerId: string): { direction: PeerDirection; source?
 }
 
 /**
- * Đặt chiều cho một cặp ghép.
+ * Set the direction of one pair.
  *
- * 🔴 KHÔNG kiểm "hai bên đã hội tụ chưa" ở đây — đó là chốt ① của `§9.2` và nó thuộc về CỬA
- * người dùng bấm (nơi đọc được số file còn lệch để nêu lý do từ chối), không thuộc về bộ ghi
- * cấu hình. Đặt phép kiểm ở đây thì mọi đường ghi cấu hình khác lại phải nhớ nó lần nữa.
+ * 🔴 Do NOT check "have both sides converged" here - that is latch ① of `§9.2` and it belongs to the DOOR
+ * the person presses (where the number of files still apart can be read to give the reason for a refusal), not to the config
+ * writer. A check here would make every other config write path remember it once more.
  */
 export function setPeerSync(peerId: string, cfg: { direction: PeerDirection; source?: string; origin?: string }): void {
   const c = read();
   const key = normPeerId(peerId);
   const recs = readPeerRecords();
   const next: Array<string | PeerRecord> = [];
-  // two-way + máy gốc ⇒ bản ghi; two-way trơn ⇒ ID trần như đời cũ.
+  // two-way + origin machine ⇒ a record; plain two-way ⇒ a bare ID as in the earlier build.
   const rec = (id: string): string | PeerRecord =>
     cfg.direction === "one-way"
       ? { id, direction: "one-way", source: cfg.source }
@@ -819,12 +819,12 @@ export function setPeerSync(peerId: string, cfg: { direction: PeerDirection; sou
   write(c);
 }
 /**
- * Địa chỉ ĐÃ BIẾT của từng máy đã ghép: `{ <device id>: ["203.0.113.7:21038", …] }`.
+ * The KNOWN addresses of each paired machine: `{ <device id>: ["203.0.113.7:21038", …] }`.
  *
- * Người dùng KHÔNG cầm IP. Mã máy dán sang đã mang sẵn địa chỉ (user chốt 2026-09-19: *"1 id sẽ chứa
- * cả ip"*), nên ghép xong là có đường quay số — kể cả khi hai máy khác mạng, nơi tầng dò LAN không
- * thấy gì. Tầng dò vẫn chạy song song và luôn thắng khi nó thấy máy kia: địa chỉ nó báo là địa chỉ
- * HÔM NAY, còn địa chỉ trong mã là địa chỉ lúc tạo mã.
+ * The person does NOT handle IPs. The machine code pasted across already carries the address (user settled 2026-09-19: *"one id will carry
+ * the ip too"*), so once paired there is a way to dial - even when the two machines are on different networks, where LAN discovery sees
+ * nothing. Discovery still runs alongside and always wins when it sees the other machine: the address it reports is
+ * TODAY's, while the address in the code is the one from when the code was made.
  */
 export function getP2pPeerAddrs(): Record<string, string[]> {
   const v = read().p2pPeerAddrs;
@@ -841,7 +841,7 @@ export function setP2pPeerAddrs(map: Record<string, string[]>): void {
   write(c);
 }
 
-/** Cổng lớp kênh nghe. 0 ⇒ để hệ tự chọn (dùng cho test). */
+/** The port the channel layer listens on. 0 ⇒ let the system choose (for tests). */
 export function getP2pPort(): number {
   const raw = read().p2pPort;
   // an explicit 0 stays 0 so the OS picks a free port (measured 20/11: read as 21038, the gate's channel-serve tests
@@ -857,11 +857,11 @@ export function setP2pPort(port: number): void {
 }
 
 /**
- * Kết quả kiểm đăng nhập GẦN NHẤT của từng nền web.
+ * The LATEST sign-in check of each web platform.
  *
- * Kiểm thật thì phải mở trình duyệt, nên bảng "Liên kết" không thể tự kiểm mỗi lần vẽ.
- * Nó hiện kết quả lần cuối KÈM thời điểm — nói rõ mình đang trưng số cũ, thay vì đoán
- * "chắc còn nối" (điều 12). Không có bản ghi ⇒ hiện "chưa kiểm lần nào", khác hẳn "đứt".
+ * A real check has to open a browser, so the "Link" table cannot check by itself every time it draws.
+ * It shows the last result WITH its time - saying plainly it shows an old figure, instead of guessing
+ * "probably still linked" (article 12). No record ⇒ it shows "never checked", quite different from "broken".
  */
 export function getWebAuth(): Record<string, { ok: boolean; at: string; who?: string }> {
   const v = read().webAuth;
@@ -869,9 +869,9 @@ export function getWebAuth(): Record<string, { ok: boolean; at: string; who?: st
 }
 export function setWebAuth(platform: string, ok: boolean, who?: string): void {
   const c = read();
-  // GIỮ danh tính cũ khi lượt kiểm không mang `who` (mất phiên ⇒ `ok:false` không biết email). Bản cũ xoá
-  // `who` ⇒ email không tra ra khe nào ⇒ bấm "Liên kết" trên hàng zyrofrost mở KHE MỚI `chatgpt#2` thay vì
-  // khe main đang giữ lịch sử (đo 2026-08-29 06:15Z). Mất phiên là đổi TRẠNG THÁI, không đổi NGƯỜI.
+  // KEEP the old identity when a check carries no `who` (a lost session ⇒ `ok:false` with no email). The old build cleared
+  // `who` ⇒ the email matched no slot ⇒ pressing "Link" on the zyrofrost row opened a NEW SLOT `chatgpt#2` instead of
+  // the main slot holding the history (measured 2026-08-29 06:15Z). A lost session changes the STATE, not the PERSON.
   const prev = c.webAuth?.[platform];
   const keep = who ?? prev?.who;
   c.webAuth = { ...(c.webAuth ?? {}), [platform]: { ok, at: new Date().toISOString(), ...(keep ? { who: keep } : {}) } };
@@ -883,9 +883,9 @@ export function getWebPull(): Record<string, { at: string; ok: boolean; status: 
 }
 
 /**
- * Ghi kết cục một lượt kéo. **Ghi CẢ khi hỏng** — đó là toàn bộ lý do bảng này tồn tại
- * (user chốt 2026-08-28: *"bất cứ source nào check vào mà nó lỗi ko kéo dc là phải báo"*).
- * Chỉ ghi lúc thành công thì một nguồn chết trông y hệt một nguồn chưa tới lượt.
+ * Record the outcome of one pull. **Record it ALSO when it fails** - that is the whole reason this table exists
+ * (user settled 2026-08-28: *"any source that is checked and fails to pull must be reported"*).
+ * Recording only successes makes a dead source look exactly like one whose turn has not come.
  */
 export function setWebPull(lane: string, v: { ok: boolean; status: string; pulled?: number; error?: string }): void {
   const c = read();
@@ -901,16 +901,16 @@ export function getDriveDir(): string {
 }
 
 /**
- * Kênh Drive có đang BẬT không. Mặc định: bật khi đã có đường.
+ * Whether the Drive channel is ON. Default: on once a path exists.
  *
- * ⚠ Vì sao tách khỏi đường dẫn: bản cũ dùng CHÍNH đường dẫn làm công tắc — gạt tắt là gọi
- * `/set-drive?path=` tức XOÁ đường khỏi config. Tắt một tính năng không được phép làm mất cấu
- * hình của nó: bật lại là phải đi tìm lại thư mục, mà chính app vừa quên nó. Đo 2026-09-17:
- * `drive` trong config về chuỗi rỗng đúng sau một cú gạt, và thẻ hiện "chưa link".
+ * ⚠ Why separate from the path: the old build used THE PATH ITSELF as the switch - turning it off called
+ * `/set-drive?path=`, i.e. DELETED the path from config. Turning a feature off must never lose its
+ * configuration: turning it back on meant hunting for the folder again, which the app itself had just forgotten. Measured 2026-09-17:
+ * `drive` in config went to an empty string right after one flick, and the card showed "not linked".
  */
 export function getDriveOn(): boolean {
   const c = read();
-  if (!(c.drive ?? "")) return false;      // chưa có đường thì không có gì để bật
+  if (!(c.drive ?? "")) return false;      // no path yet ⇒ nothing to turn on
   return c.driveOn !== false;
 }
 
@@ -949,7 +949,7 @@ export function setScopeExclude(lanes: ScopeLane[]): void {
   write(c);
 }
 
-// getUiState/setUiState đã gỡ 2026-07-27 cùng cockpit cũ. Chúng tồn tại vì cockpit
-// bind cổng ngẫu nhiên mỗi lần chạy nên localStorage (khoá theo origin) mất layout;
-// app hiện chốt cổng 4444 nên seam tự lưu qua localStorage. Khoá `ui` trong
-// config.json của máy cũ trở thành mồ côi — vô hại, không cần migration để xoá.
+// getUiState/setUiState removed 2026-07-27 together with the old cockpit. They existed because the cockpit
+// bound a random port on every run, so localStorage (keyed by origin) lost the layout;
+// the app now pins port 4444, so the seam saves itself through localStorage. The `ui` key in
+// config.json of old machines becomes an orphan - harmless, no migration needed to delete it.
