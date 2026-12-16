@@ -6,7 +6,7 @@ version: 6
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v6 #787eafeb1152
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v6 #f3840241cd77
 ---
 # Rule_Gate_73_GateEveryRule — Every duty in the harness has a machine check in its own folder; text is never the check
 
