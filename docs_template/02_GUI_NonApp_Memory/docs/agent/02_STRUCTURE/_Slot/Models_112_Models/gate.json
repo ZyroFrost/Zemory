@@ -1,0 +1,32 @@
+{
+  "conform": {
+    "names": [
+      {
+        "dir": "models",
+        "select": "\\.sql$",
+        "match": "^\\d{2}_[a-z0-9_]+\\.sql$",
+        "why": "a chain file of models/ is NN_<slug>.sql: two-digit stage, lower-case English ASCII slug"
+      }
+    ]
+  },
+  "block": [
+    {
+      "note": "a chain file with no stage number",
+      "files": { "models/create_dw.sql": "-- x\n" }
+    },
+    {
+      "note": "a chain file with a capital letter in its slug",
+      "files": { "models/02_Create_DW.sql": "-- x\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "the chain as DW keeps it, with its README",
+      "files": { "models/01_schema.sql": "-- x\n", "models/02_create_dw.sql": "-- x\n", "models/README.md": "# chain\n" }
+    },
+    {
+      "note": "a repo with no models/ folder",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

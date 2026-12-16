@@ -2,10 +2,10 @@
 id: Slot_112
 aka: 03-112
 name: models
-version: 5
+version: 6
 path: models/
-checked: [Models_142_Database, Scripts_128_Scripts, Data_101_Models]
-from: _Store/02_STRUCTURE/_Slot/Models_112_Models @v5 #3b09c4df7396
+checked: [Models_142_Database, Scripts_128_Scripts, Data_101_Models, Rule_Gate_73_GateEveryRule]
+from: _Store/02_STRUCTURE/_Slot/Models_112_Models @v6 #8c6b1e4b82f4
 ---
 # Models_112_Models models — deliverable data: the model layer, or the build chain of one database
 
@@ -37,4 +37,6 @@ dbt imposes the name `models/`. Chain files: `NN_<slug>.sql`, English ASCII, low
 
 ## Check
 
-No machine check yet.
+- `zemory conform` (`slot-gate`, `gate.json › conform › names`): a `.sql` file right inside `models/` not named `NN_<slug>.sql` —
+  two-digit stage, lower-case English ASCII slug — is red.
+- That every file is safe to run again and the numbers run in order is judged by the owner, with the chain's `README.md`.

@@ -5,7 +5,7 @@ name: scripts
 version: 8
 path: scripts/
 checked: [Models_112_Models, Models_142_Database, Tasks_118_Pipeline]
-from: _Store/02_STRUCTURE/_Slot/Scripts_128_Scripts @v8 #f11fbd827400
+from: _Store/02_STRUCTURE/_Slot/Scripts_128_Scripts @v8 #db39f6c2b943
 ---
 # Scripts_128_Scripts scripts — automation: pull / fill / upload, and setting up the repo's own machine
 
@@ -40,4 +40,7 @@ Code cloned from outside (→ `external/`) · a script of a single case (→ `ta
 
 ## Check
 
-No machine check yet.
+- A launcher left at the repo root instead of `scripts/` or `bin/` is red in `zemory conform` (`bin-launcher`).
+- A script of an HS skill edited in its copy is red (`harness-edited-here`).
+- A secret or an internal address written into a script is stopped at commit by `Rule_Gate_21_WhatEntersGit`.
+- Check-before-change, fail-loud and the header that says how to run are judged by the owner.
