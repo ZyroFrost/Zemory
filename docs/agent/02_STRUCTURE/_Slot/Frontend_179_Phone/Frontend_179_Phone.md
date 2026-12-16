@@ -4,7 +4,7 @@ name: phone
 version: 1
 path: frontend/phone/
 checked: [Frontend_003_Frontend, Frontend_176_Mobile, Frontend_063_Pages, Frontend_072_Public]
-from: _Store/02_STRUCTURE/_Slot/Frontend_179_Phone @v1 #193a29de1795
+from: _Store/02_STRUCTURE/_Slot/Frontend_179_Phone @v1 #afb9410f2cac
 ---
 # Frontend_179_Phone phone — the entry of the bundled phone interface
 
@@ -43,4 +43,4 @@ build:phone` builds them into `dist-phone/`, and Capacitor copies that into `fro
 
 ## Check
 
-- `zemory conform` accepts `frontend/phone/` in an app repo.
+- `zemory conform` accepts `frontend/phone/` in an app repo; a code folder no slot takes is red (`off-standard-dir`).
