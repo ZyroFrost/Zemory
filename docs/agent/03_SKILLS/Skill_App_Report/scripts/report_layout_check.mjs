@@ -237,7 +237,7 @@ export const RULES = [
       const dash = cards.find(c => /^[—–-]?$/.test(txt(c.querySelector('.kpi-main') || c)));
       if (dash) return 'a card that shows only "—" (drop it): ' + txt(dash).slice(0, 30);
     }
-    // (v28 §18: "every page has at least 4 cards") a page of charts tops its cards up to four from what it reads; not an export page
+    // (v28 §18: "mỗi trang có ít nhất 4 card") a page of charts tops its cards up to four from what it reads; not an export page
     // (one table) or a board whose owner settled its own cards (data-rp-cards-own on the page root)
     const page = document.querySelector('[data-rp-page]');
     if (page && !page.hasAttribute('data-rp-cards-own') && !lone() && !vis().some(v => v.dataset.rpVisual === 'cards')
@@ -482,7 +482,7 @@ export const RULES = [
       if (missing.length) return (v.querySelector('[data-rp-title]')?.textContent.trim() || 'a chart') + ': its tooltip leaves out the legend\\'s ' + missing.join(', ');
     }
     return true;`),
-  // (v22, 16/11) a table's numbers follow --num-scale. (v43, the user 27/11: "as long as they are even, one size throughout" - the setting is
+  // (v22, 16/11) a table's numbers follow --num-scale. (v43, the user 27/11: "miễn sao đều nhau đồng bộ 1 size" - the setting is
   // the size of the TABLE's text since frame 1.49.9, and a chart's figure grew while the words beside it stayed) a chart's labels
   // never follow it: doubled for a moment, a table number must double and a chart label must keep its size
   rule('rp-num-size', 'one size for words and figures: a number of a table grows and shrinks with the table text size (Settings > Numbers, --num-scale on <html>), a label of a chart keeps the size of its chart, never the table setting (v43, 27/11)', `
@@ -591,8 +591,8 @@ export const RULES = [
       if (/(auto|scroll)/.test(getComputedStyle(f).overflowX) && f.scrollWidth > f.clientWidth + 1) return 'scrolls sideways: ' + name(v);
     }
     return true;`),
-  // (v7, user 06/11: "every list dashboard needs a row limit, the rest scrolls by itself inside
-  // that dashboard, never one long pile") - replaces rp-scroll-alone: a long table stays on the page with the others
+  // (v7, user 06/11: "mỗi dashboard dạng list nên có giới hạn bao nhiêu dòng, rồi phần còn lại cho scrollbar tự động trong
+  // chính dashboard đó, chứ không có dài cả đống ra") - replaces rp-scroll-alone: a long table stays on the page with the others
   rule('rp-table-rows-cap', 'a table of a report page shows ten rows at least and no more than the screen holds, and scrolls the rest inside its own frame - never a page-long list, never rows scrolled above empty screen; it stays on the page beside the other visuals', `
     for (const table of document.querySelectorAll('[data-rp-page] table')) {
       const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.getClientRects().length);
@@ -636,7 +636,7 @@ export const RULES = [
       if (list.every(v => box(v).width >= box(page).width * 0.9)) continue;
       const spread = xs => Math.max(...xs) - Math.min(...xs);
       if (spread(list.map(v => box(v).height)) > 1) return 'visuals of one kind with different heights: ' + k;
-      // (v25, the user 18/11: "not crammed into 1 line but split into 2 lines, the same content") a line too tight splits into even lines of
+      // (v25, the user 18/11: "không dồn 1 hàng mà tách ra 2 hàng, vẫn cùng 1 nội dung") a line too tight splits into even lines of
       // the same content - 5 = 3 + 2, 6 = 3 + 3 - none alone on a line, every line split evenly over the same width (no hole)
       const lines = new Map();
       for (const v of list) { const t = Math.round(box(v).top), at = [...lines.keys()].find(x => Math.abs(x - t) <= 1) ?? t; lines.set(at, [...(lines.get(at) || []), v]); }
@@ -809,6 +809,40 @@ export const RULES = [
       if (code && s.toUpperCase().split(/[^A-Z0-9]+/).includes(code)) return 'a page name carries the department code: ' + s;
     }
     return true;`),
+  // (v74) every list of a board's pages, in the order it draws them: the tab strip (its tabs shown), its "more" menu while open,
+  // a catalog card's pages, any tablist - hidden items count, the order is the board's
+  rule('rp-tab-overview-first', 'a board with an overview page (Tổng quan / Overview) shows it first in every list of its pages', `
+    const overview = s => /^(tổng quan|overview)$/i.test(s);
+    const lists = [
+      ...[...document.querySelectorAll('.page-tabs-list')].map(l => [...l.querySelectorAll(':scope > li[data-to]')]),
+      ...[...document.querySelectorAll('#page-tabs-menu, .board-tabs')].map(l => [...l.children]),
+      ...[...document.querySelectorAll('[role=tablist], nav')].map(l => [...l.querySelectorAll('[role=tab]')]),
+    ];
+    for (const items of lists) {
+      const names = items.map(e => (e.textContent || '').trim()).filter(Boolean), at = names.findIndex(overview);
+      if (at > 0) return 'the overview tab stands ' + (at + 1) + ' in its list, after ' + names.slice(0, at).join(', ');
+    }
+    return true;`),
+  // (v75, Dashboard 16/12: PUR_01 By Quarter / By Month, MKT_01 Follow Month / Follow Week) two pages of one board whose visuals
+  // and measures are the same once the period is set aside are one page: the signature of each page (kind, fields and title of
+  // every visual, period words dropped) is kept per board for the run (sessionStorage), and pages shown together are compared too
+  rule('rp-period-pages', 'two pages of one board with the same visuals and measures, apart only by their period (year, quarter, month, week, day, hour), are one page with a period switch on its bar', `
+    const roots = [...document.querySelectorAll('[data-rp-page]')].filter(r => r.getClientRects().length && !r.querySelector('[data-rp-page]'));
+    if (!roots.length) return true;
+    const P = /\\b(L[MWQYD]|MoM|WoW|QoQ|YoY|DoD|[MWQY]TD|by (month|week|quarter|year|day|hour)|(month|week|quarter|year|day|hour)(ly)?|daily)\\b|theo (tháng|tuần|quý|năm|ngày|giờ)|tháng|tuần|quý|năm|ngày|giờ/gi;
+    const norm = s => String(s || '').replace(P, ' ').replace(/[\\s·:-]+/g, ' ').trim().toLowerCase();
+    const sigOf = r => [...r.querySelectorAll('[data-rp-visual]')].filter(v => v.closest('[data-rp-page]') === r && v.getClientRects().length)
+      .map(v => v.dataset.rpVisual + '|' + norm(v.dataset.rpFields) + '|' + norm(txt(v.querySelector('[data-rp-title]') || document.createElement('i')))).sort().join(' / ');
+    const key = 'rp-period-pages:' + location.pathname;
+    let seen = {}; try { seen = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch { seen = {}; }
+    const here = roots.map((r, i) => [location.hash + '#' + (r.dataset.rpPage || i), sigOf(r)]).filter(([, s]) => s.split(' / ').length >= 2);
+    for (const [page, sig] of here) {
+      const twin = [...here, ...Object.entries(seen)].find(([p, s]) => p !== page && s === sig);
+      if (twin) return 'page ' + page + ' has the same visuals and measures as page ' + twin[0] + ' apart from the period: one page with a period switch on its bar';
+    }
+    for (const [page, sig] of here) seen[page] = sig;
+    try { sessionStorage.setItem(key, JSON.stringify(seen)); } catch { /* storage off: only pages shown together are compared */ }
+    return true;`),
   rule('rp-title', 'every visual has a title, aligned left, all titles of a page the same size', `
     const sizes = new Set();
     for (const v of vis().filter(v => v.dataset.rpVisual !== 'cards')) {
@@ -905,13 +939,13 @@ export const RULES = [
     for (const w of new Set(shown.match(/\\b[A-Z][A-Z0-9]+\\b/g) || [])) if (!known.has(w) && !common.has(w)) return 'an abbreviation the glossary does not spell out: ' + w;
     return true;`),
 
-  // H. One view (§8, user 06/11: "dashboards hardly use the grid / list switch, drop it entirely")
+  // H. One view (§8, user 06/11: "dashboard hầu như dùng được tính năng grid list đâu, bỏ hẳn đi")
   rule('rp-no-view-switch', 'a report page shows no list / grid switch: a report has one view, and a switch only takes room on the bar', `
     if (!document.querySelector('[data-rp-page]') || !vis().length) return true;
     const sw = [...document.querySelectorAll('#view-list, #view-grid, .view-switch > .btn')].filter(e => e.getClientRects().length && !e.disabled);
     return sw.length ? 'a report page with a list / grid switch: ' + sw.map(e => e.id || e.className).join(', ') : true;`),
 
-  // I. Tooltips (§3, user 05/11: "everything pointed at shows a small tip… like PBI")
+  // I. Tooltips (§3, user 05/11: "mọi chỗ khi trỏ vào đều phải ra thông tin nhỏ… giống pbi")
   rule('rp-tooltip', 'every data mark a person can point at outside a table (a bar, a stacked part, a dot, a slice) names what it stands for with its value, through the frame\'s tooltip (data-tip), never the browser\'s plain title', `
     // (v8) the data marks, and a point that shows no words of its own; an axis tick or a key entry names itself on screen
     const marks = [...document.querySelectorAll('[data-rp-page] [data-rp-mark], [data-rp-page] [data-cf-value]')].filter(m => m.getClientRects().length && !m.closest('table')
@@ -954,28 +988,27 @@ export const RULES = [
     }
     return true;`),
 
-  // K. The person's number format (v9, user 06/11: "set once, it shows in every dashboard report, taken from the table only")
+  // K. The person's number format (v9, user 06/11: "setting 1 lần sẽ cho hiện ở cái báo cáo dashboard hết, chỉ lấy của table")
   rule('rp-num-format', 'every number of a report table shows in the person\'s number format (Settings > Numbers, on <html data-num-format>): its cell says what it is (data-rp-num = money | count | pct) and its value (data-rp-raw), and shows exactly the format of that value - a negative in red carries text-danger; a number with no data-rp-num is outside the person\'s format', `
-    let f = {money_unit: 'auto', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
+    let f = {money_unit: 'vnd', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
     try { f = {...f, ...JSON.parse(document.documentElement.dataset.numFormat || '{}')}; } catch {}
     const words = document.documentElement.lang === 'en' ? {k: ' k', m: ' m', bn: ' bn'} : {k: ' k', m: ' tr', bn: ' tỷ'};
     // the same steps as the frame's fmtNum (shell 1.33.6, the user 18/11): an amount under the chosen unit steps down to the unit
     // it fills (a zero stays in it); the bracket form keeps its minus, (-132); a count whole by rule (people, data-rp-whole) has no
     // decimals whatever count_dp says (the user 13/11)
     const fmt = (raw, kind, whole = false, col = '') => {
-      const negative = raw < 0, abs = Math.abs(raw); let value = abs, dp = 0, suffix = '';
-      if (kind === 'pct') { value = abs * 100; dp = f.pct_dp; suffix = '%'; }
-      else if (kind === 'count') dp = whole ? 0 : f.count_dp;
-      else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3};
+      const negative = raw < 0, abs = Math.abs(raw); let fixed, suffix = '';
+      // (v72, frame 1.65.0, the user 15/12: no unit ever rounds) a unit only moves the point; money_dp is the least decimals
+      const shift = p => { const d = Math.round(abs).toFixed(0).padStart(p + 1, '0'), fr = d.slice(-p).replace(/0+$/, '').padEnd(f.money_dp, '0'); return d.slice(0, -p) + (fr ? '.' + fr : ''); };
+      if (kind === 'pct') { fixed = (abs * 100).toFixed(f.pct_dp); suffix = '%'; }
+      else if (kind === 'count') fixed = abs.toFixed(whole ? 0 : f.count_dp);
+      else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3}, pow = {bn: 9, m: 6, k: 3};
         // (v33, Dashboard 20/11, its Cons_Gate_102 §10: one unit for a whole money column) a cell naming its column's unit
-        // (data-rp-unit = bn | m | k) stands in it under 'auto', never stepping down (-770000 in m = -0,8 tr); a unit the person chose wins
+        // (data-rp-unit = bn | m | k) stands in it under 'auto', never stepping down; a unit the person chose wins
         let unit = f.money_unit === 'auto' ? (size[col] ? col : abs >= 1e9 ? 'bn' : abs >= 1e6 ? 'm' : 'vnd') : f.money_unit;
-        if (f.money_unit === 'auto' && size[col]) { value = abs / size[col]; dp = f.money_dp; suffix = words[col]; unit = null; }
-        while (unit && abs > 0 && unit !== 'vnd' && abs < size[unit]) unit = below[unit];
-        // (frame 1.62.4) a full figure in dong is never rounded; only a short unit rounds, by its decimals
-        if (unit === 'vnd') { value = Math.round(abs); dp = 0; }
-        else if (unit) { value = abs / size[unit]; dp = f.money_dp; suffix = words[unit]; } }
-      const fixed = value.toFixed(dp), [int, frac] = fixed.split('.');
+        if (!(f.money_unit === 'auto' && size[col])) while (abs > 0 && unit !== 'vnd' && abs < size[unit]) unit = below[unit];
+        fixed = unit === 'vnd' ? Math.round(abs).toFixed(0) : shift(pow[unit]); if (unit !== 'vnd') suffix = words[unit]; }
+      const [int, frac] = fixed.split('.');
       const sep = f.sep === 'dot' && document.documentElement.lang === 'en' ? 'comma' : f.sep; const group = sep === 'comma' ? ',' : sep === 'space' ? ' ' : '.', point = sep === 'comma' ? '.' : ',';
       const body = int.replace(/\\B(?=(\\d{3})+(?!\\d))/g, group) + (frac ? point + frac : '') + suffix;
       const neg = negative && Number(fixed) !== 0;
@@ -1193,7 +1226,7 @@ export const SELF_TEST = {
     // (v33, Dashboard 20/11) a long name clamped to two lines is two lines, whatever lines the clamp hides
     `<tbody>${rowsOf(7)}<tr><td data-rp-name><div class="rp-clamp" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:90px">CÔNG TY CỔ PHẦN TRANG TRÍ NỘI THẤT MIỀN NAM</div></td><td data-rp-num="count" data-rp-raw="7">7</td></tr>` +
     // (v33) a money column of one unit: an amount under it stays in it
-    `<tr><td>N8</td><td data-rp-num="money" data-rp-raw="-770000" data-rp-unit="m" data-sort-value="-770000">-0,8 tr</td></tr></tbody><tfoot><tr data-rp-total style="font-weight:700"><td>Tổng</td><td data-rp-num="money" data-rp-raw="1234567890" data-sort-value="1234567890">1,2 tỷ</td></tr></tfoot></table></div></div>` +
+    `<tr><td>N8</td><td data-rp-num="money" data-rp-raw="-770000" data-rp-unit="m" data-sort-value="-770000">-770.000</td></tr></tbody><tfoot><tr data-rp-total style="font-weight:700"><td>Tổng</td><td data-rp-num="money" data-rp-raw="1234567890" data-sort-value="1234567890">1.234.567.890</td></tr></tfoot></table></div></div>` +
     `<div class="row"><div class="card" data-rp-visual="chart" data-rp-fields="year" style="flex:1;position:relative;display:flex;flex-direction:column"><div style="display:flex;gap:8px;align-items:flex-start"><h6 data-rp-title>Theo năm</h6>` +
     `<div data-rp-legend style="display:flex;gap:6px;white-space:nowrap"><span data-cf-dim="year" data-cf-value="2025" style="height:20px">2025</span><span data-cf-dim="year" data-cf-value="2026" style="height:20px">2026</span><button class="rp-focus-btn" style="height:20px;padding:0">+</button></div></div>` +
     `<div class="bars" data-rp-body style="flex:1 0 120px"><i data-rp-mark data-tip="Năm: 2025\\nDoanh thu: 1.200" data-cf-dim="store|year" data-cf-value="A|2025" style="height:60px;background:rgb(61, 126, 191);position:relative"><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px">60</span><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px;visibility:hidden">61</span></i>` +
@@ -1247,7 +1280,10 @@ export const SELF_TEST = {
     `<table><thead><tr><th>a</th></tr></thead><tbody>${Array.from({length: 20}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
     `<div class="card" data-rp-visual="table" data-rp-detail style="width:400px"><h6>x</h6><table><thead><tr><th>b</th></tr></thead><tbody>${rowsOf(4).replace(/<tr>/g, '<tr style="background:#fff">')}` +
     `<tr data-rp-total><td>Tổng</td><td>1</td></tr></tbody></table></div></div>` +
-    `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
+    // (v75) two pages of one board apart only by their period (rp-period-pages)
+    ['Theo tháng', 'Theo tuần'].map(p => `<div data-rp-page="${p}"><div class="row">${chart('Doanh thu ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, p === 'Theo tháng' ? 'month' : 'week')}` +
+      `${chart('Bill ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, 'store')}</div></div>`).join('') +
+    `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><nav><a role="tab">Nhân viên</a><a role="tab">Tổng quan</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
     `<div class="view-switch"><button class="btn" id="view-list">L</button><button class="btn" id="view-grid">G</button></div>` +
     `<div class="row"><div data-rp-visual="table" style="flex:1"><table><thead><tr><th>Long</th></tr></thead><tbody>${Array.from({length: 12}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
     `<div data-rp-card data-built style="width:300px"><ul data-rp-card-pages style="display:grid;grid-template-columns:1fr"><li>A</li><li>B</li></ul></div>` +
@@ -1294,3 +1330,5 @@ export const SELF_TEST = {
 };
 
 if (process.argv.includes('--list')) for (const r of RULES) console.log(r.id.padEnd(22) + r.rule);
+
+

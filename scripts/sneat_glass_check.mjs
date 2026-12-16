@@ -2876,24 +2876,23 @@ export const PROBES = [
       // the same steps as the frame's fmtNum and the report rule rp-num-format
       // (v81, shell 1.33.6, the user 18/11) an amount under the chosen unit steps down to the unit it fills; the bracket form keeps its minus
       const fmt = (f, raw, kind, whole = false, col = '') => {
-        const negative = raw < 0, abs = Math.abs(raw); let value = abs, dp = 0, suffix = '';
-        if (kind === 'pct') { value = abs * 100; dp = f.pct_dp; suffix = '%'; }
-        else if (kind === 'count') dp = whole ? 0 : f.count_dp;
-        else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3};
+        const negative = raw < 0, abs = Math.abs(raw); let fixed, suffix = '';
+        // (frame 1.65.0, the user 15/12: no unit ever rounds) a unit only moves the point; money_dp is the least decimals
+        const shift = (p, min) => { const d = Math.round(abs).toFixed(0).padStart(p + 1, '0'), fr = d.slice(-p).replace(/0+$/, '').padEnd(min, '0'); return d.slice(0, -p) + (fr ? '.' + fr : ''); };
+        if (kind === 'pct') { fixed = (abs * 100).toFixed(f.pct_dp); suffix = '%'; }
+        else if (kind === 'count') fixed = abs.toFixed(whole ? 0 : f.count_dp);
+        else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3}, pow = {bn: 9, m: 6, k: 3};
           // (v33, Dashboard 20/11, its Cons_Gate_102 §10: one unit for a whole money column) a cell naming its column's unit
-          // (data-rp-unit = bn | m | k) stands in it under 'auto', never stepping down (-770000 in m = -0,8 tr); a unit the person chose wins
+          // (data-rp-unit = bn | m | k) stands in it under 'auto', never stepping down; a unit the person chose wins
           let unit = f.money_unit === 'auto' ? (size[col] ? col : abs >= 1e9 ? 'bn' : abs >= 1e6 ? 'm' : 'vnd') : f.money_unit;
-          if (f.money_unit === 'auto' && size[col]) { value = abs / size[col]; dp = f.money_dp; suffix = words[col]; unit = null; }
-          while (unit && abs > 0 && unit !== 'vnd' && abs < size[unit]) unit = below[unit];
-          // (frame 1.62.4) a full figure in dong is never rounded; only a short unit rounds, by its decimals
-          if (unit === 'vnd') { value = Math.round(abs); dp = 0; }
-          else if (unit) { value = abs / size[unit]; dp = f.money_dp; suffix = words[unit]; } }
-        const fixed = value.toFixed(dp), [int, frac] = fixed.split('.');
+          if (!(f.money_unit === 'auto' && size[col])) while (abs > 0 && unit !== 'vnd' && abs < size[unit]) unit = below[unit];
+          fixed = unit === 'vnd' ? Math.round(abs).toFixed(0) : shift(pow[unit], f.money_dp); if (unit !== 'vnd') suffix = words[unit]; }
+        const [int, frac] = fixed.split('.');
         const sep = f.sep === 'dot' && document.documentElement.lang === 'en' ? 'comma' : f.sep; const group = sep === 'comma' ? ',' : sep === 'space' ? ' ' : '.', point = sep === 'comma' ? '.' : ',';
         const body = int.replace(/\\B(?=(\\d{3})+(?!\\d))/g, group) + (frac ? point + frac : '') + suffix;
         return negative && Number(fixed) !== 0 ? (f.neg === 'paren' ? '(-' + body + ')' : '-' + body) : body;
       };
-      const base = {money_unit: 'auto', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
+      const base = {money_unit: 'vnd', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
       // saved as Settings saves it; the frame reads the person again when the window takes the focus
       // the person's settings are saved and read with a clean fetch (a blank frame of the same origin): an app may wrap the page's
       // fetch and send /api/ calls that are not the frame's to its own server
