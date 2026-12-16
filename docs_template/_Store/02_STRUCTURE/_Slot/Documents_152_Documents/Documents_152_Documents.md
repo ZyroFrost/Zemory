@@ -45,4 +45,5 @@ English, PascalCase, no spaces: `Identity` · `Avatar` · `CV` · `Secret` · `F
 ## Check
 
 `zemory conform --layout <data root>` reds (`unknown-value`) a folder in `Documents\` other than `Profile` and `Family`, and a repo
-inside (`repo-outside-workspace`). No machine check yet for a secret leaking into a synced folder.
+inside (`repo-outside-workspace`). `Profile\Secret\` inside a git work tree, or inside a Syncthing folder whose `.stignore` does not
+leave it out, is red (`secret-synced`).

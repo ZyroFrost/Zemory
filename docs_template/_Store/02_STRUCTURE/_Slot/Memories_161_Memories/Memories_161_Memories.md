@@ -55,4 +55,6 @@ Not in git. Originals: keep at least one backup copy on another storage place.
 
 ## Check
 
-`zemory conform --layout <data root>` accepts `Memories\` as a top-level folder. The topic and event naming has no machine check yet.
+`zemory conform --layout <data root>` accepts `Memories\` as a top-level folder (`unknown-folder` otherwise) and reds a folder that
+starts with a date but is not `<YYYY-MM>_<Event>` or `<YYYY-MM-DD>_<Event>`, at the topic or who level (`memories-event`). Which
+topic a set of pictures belongs to is judged by the owner.

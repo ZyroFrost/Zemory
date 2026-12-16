@@ -42,4 +42,5 @@ Exactly `_WorkspaceManager` — one per organisation, no suffix.
 - `zemory conform --layout <drive>\Workspace\Company\<Org>`: `_WorkspaceManager\` is a known slot; a folder named like it with another spelling is
   an unknown folder (`unknown-folder`).
 - `zemory conform` run INSIDE the department repos checks that their `owner` names the managing repo.
-- "One manager per organisation" (`Struc_Region_Company`, one provider per service role) is judged by the owner; no machine check yet.
+- `zemory conform --layout <drive>\Workspace\Company\<Org>` reds an organisation holding two repos or more assembled from the
+  workspace-manager set (`manager-count`): one manager per organisation (`Struc_Region_Company`, one provider per service role).

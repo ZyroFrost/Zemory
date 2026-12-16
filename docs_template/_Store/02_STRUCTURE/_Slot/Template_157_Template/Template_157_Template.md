@@ -31,5 +31,6 @@ Example: `D:\Workspace\Company\Acme\_Design\PBI_Template\` holds Acme's Power BI
 
 ## Check
 
-`zemory conform --layout <drive>\Workspace\Company\<Org>` accepts `_Design\` at the organisation level. No machine check yet for
-what is inside.
+`zemory conform --layout <drive>\Workspace\Company\<Org>` accepts `_Design\` at the organisation level (`unknown-folder` otherwise)
+and reds a `<Tool>_Template\` whose tool is not in capitals, or that is a git repo (`template-name`). That it holds only the
+tool's template files is judged by the owner.

@@ -33,5 +33,6 @@ _Glossary\
 
 ## Check
 
-`zemory conform --layout <drive>\Workspace\Company\<Org>` checks `_Glossary` is a valid folder of the organisation. No machine check yet
-for what is inside.
+`zemory conform --layout <drive>\Workspace\Company\<Org>` checks `_Glossary` is a valid folder of the organisation (`unknown-folder`
+otherwise), and reds a folder inside other than `Business\` and `Data\`, and a `_Glossary\` that is a git repo (`glossary-shape`).
+That it holds definitions only, never reports or data, is judged by the owner.

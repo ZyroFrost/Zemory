@@ -163,5 +163,7 @@ secrets a person reads ⇒ `Documents\Profile\Secret\` · repos ⇒ `Workspace\`
 
 ## Check
 
-`zemory conform --layout <data root>` accepts `_ConfigVault` and reds a repo inside it (`repo-outside-workspace`). No machine check
-yet for a secret leaking into git or a synced folder, nor for the naming above.
+`zemory conform --layout <data root>` accepts `_ConfigVault` and reds a repo inside it (`repo-outside-workspace`); a vault that sits
+inside a git work tree, or inside a Syncthing folder whose `.stignore` does not leave it out, is red at the machine and at every
+organisation (`secret-synced`). A misspelt vault (`_ConfigVault_<Org>`) is a folder no slot takes (`unknown-folder`). The tool
+folders inside are judged by the owner.
