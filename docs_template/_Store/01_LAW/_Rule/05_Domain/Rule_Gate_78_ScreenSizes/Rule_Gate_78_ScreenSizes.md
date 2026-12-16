@@ -1,7 +1,7 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 12
+version: 13
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
@@ -9,11 +9,12 @@ checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_De
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 
 ## What
-The apps of a system share one list of screens (skill app-screens, `scripts/screens.mjs`): 19 screens from a 21:9 monitor and a 4:3
+The apps of a system share one list of screens (skill app-screens, `scripts/screens.mjs`): 24 screens from a 21:9 monitor and a 4:3
 monitor to a foldable phone and a phone on its side, each with its size, its ratio and the page area a browser leaves. A page holds
 on every screen of the list; HOW it is laid out for a window belongs to the kind of its surface (the Sneat frame: the 1920 × 1080
-canvas zoomed to the window, skill app-sneat §7). A browser check measures the 7 required screens and adds the optional screens
-of the list the app is used on. A check never measures a
+canvas zoomed to the window, skill app-sneat §7). A browser check measures the required screens - every ratio of the list on its
+side and upright (v13, the user 16/12: "tính theo tỉ lệ màn hình rồi xoay ngang dọc chứ đâu có ai tính từng độ phân giải"), 16
+screens - and may add the others. A check never measures a
 list of sizes of its own: such lists drift from app to app, and the screen nobody listed is the one that breaks.
 
 ## When
@@ -33,7 +34,7 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
 - Situation: a sales app's browser check draws its pages at 1440 × 900 and 390 × 844 only.
 - ✗ Wrong: keep the two sizes; a store manager's 1366 × 768 laptop cuts the filter bar, a 21:9 monitor stretches the cards, and
   no check ever saw either.
-- ✓ Right: the check imports `REQUIRED_SCREENS` and draws every page on the 7 screens; the cut bar shows red at D4 before the
+- ✓ Right: the check imports `REQUIRED_SCREENS` and draws every page on the 16 required screens; the cut bar shows red at D10 before the
   build is called good.
 
 ## Check

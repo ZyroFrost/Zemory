@@ -165,7 +165,7 @@ function screenGap(root, script, seg) {
   const takes = texts.some((t) => USES.test(t));
   if (takes && !own) return null;
   return rel(script) + (own ? " hands its browser check a list of widths of its own (--widths)" : " runs a browser check that does not take the system's list of screens (scripts/screens.mjs)") +
-    ": the check measures every page on " + BT + "REQUIRED_SCREENS" + BT + " (D1 D2 D4 D9 T2 P1 P4, skill app-screens).";
+    ": the check measures every page on " + BT + "REQUIRED_SCREENS" + BT + " (each ratio on its side and upright, 16 screens, skill app-screens).";
 }
 function scriptOf(root, p) {
   const s = path.isAbsolute(p) ? p : path.join(root, p);
