@@ -20,7 +20,7 @@ Per file, in order — the local copy is removed ONLY when both copies are verif
      Office files on upload — property promotion — so bytes never match).
      SKIPPED — VM only — for a task that does not publish its own file: `delivers_to: mail`, or an `output_url` in another
      department's folder (it resends the file that department made; pushing there would put a second copy in their folder).
-  2. VM, E:\\Automation\\<Repo>\\data\\<Task>\\03_output\\ (the task's working data): same name + same content -> nothing to do;
+  2. VM, <vm_run_dir>\\<Repo>\\data\\<Task>\\03_output\\ (the task's working data): same name + same content -> nothing to do;
      same name + DIFFERENT content -> stored as `<stem>__local<ext>` (never overwritten); verified by SHA-256 on the VM.
   3. both verified -> local file removed.
   reference/ (01_raw/reference = templates of an INPUT, 03_output/reference = of the DELIVERABLE: the files a run is rebuilt
@@ -43,6 +43,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from region_values import manager_root, value as region_value  # noqa: E402
 import vault_conn  # noqa: E402
 HOST = region_value(str(Path.cwd()), "vm_ssh_alias", "")
+# where tasks run on the VM (region value vm_run_dir); 16/12: a fixed drive here failed every copy once the VM moved it
+RUN_DIR = region_value(str(Path.cwd()), "vm_run_dir", "") or sys.exit("no region value vm_run_dir (Data_140_WorkspaceValues): nothing moved")
 ROOT = Path.cwd()
 APPLY = "--apply" in sys.argv
 REF_ONLY = "--reference" in sys.argv     # Dept_PPL 19/10: report reference/ the VM lacks
@@ -227,7 +229,7 @@ def copy_reference(task, sub):
     bad = 0
     for f in files:
         part = f.relative_to(src).parent
-        rdir = "E:\\Automation\\%s\\data\\%s\\%s\\reference%s" % (REPO, task, sub, "" if str(part) == "." else "\\" + str(part).replace("/", "\\"))
+        rdir = "%s\\%s\\data\\%s\\%s\\reference%s" % (RUN_DIR, REPO, task, sub, "" if str(part) == "." else "\\" + str(part).replace("/", "\\"))
         h = sha(f.read_bytes())
         rh = vm_hash(rdir + "\\" + f.name)
         if rh == h:
@@ -283,7 +285,7 @@ for vm_json in sorted(ROOT.glob("tasks/*/vm_deploy.json")):
                 print("== %s/%s: %d file but spec.md has no output_url — fill it first, nothing moved" % (task, sub, len(files)))
                 kept += len(files); continue
             drive, folder, url = t
-        rdir = "E:\\Automation\\%s\\data\\%s\\%s" % (REPO, task, sub)
+        rdir = "%s\\%s\\data\\%s\\%s" % (RUN_DIR, REPO, task, sub)
         print("== %s/%s (%d file) -> %sVM %s:%s" % (task, sub, len(files), ("SharePoint %s + " % url) if to_sp else "", HOST, rdir))
         if APPLY:
             ssh_ps("New-Item -ItemType Directory -Force -Path '%s' | Out-Null" % rdir)
