@@ -47,14 +47,19 @@ function listedInGitignore(root: string, path: string): boolean {
   return readFileSync(f, "utf8").split(/\r?\n/).some((l) => l.trim().replace(/^\/+|\/+$/g, "") === want);
 }
 
-/** `ignored`: a path that exists must be ignored by git (Workspaces_169: output is data, never code). */
+/**
+ * `ignored`: nothing under a path enters git (Workspaces_169: output is data, never code). In a work tree: no file under it is
+ * tracked - a repo may ignore by patterns below the folder (three department repos ignore `data/*` piece by piece, nothing
+ * tracked). Outside one (a gate example's folder): the root `.gitignore` names the path.
+ */
 export function slotIgnoredFailures(root: string, ignored: unknown): string[] {
   const out: string[] = [];
   for (const g of Array.isArray(ignored) ? (ignored as { path?: unknown; why?: unknown }[]) : []) {
     if (!g || typeof g.path !== "string" || !existsSync(join(root, g.path))) continue;
-    const r = spawnSync("git", ["check-ignore", "-q", g.path], { cwd: root, windowsHide: true });
-    const ok = r.status === 0 || (r.status !== 1 && listedInGitignore(root, g.path)); // 128: not a work tree
-    if (!ok) out.push(`${g.path} is not ignored by git${typeof g.why === "string" && g.why ? ` (${g.why})` : ""}`);
+    const r = spawnSync("git", ["ls-files", "--", g.path], { cwd: root, windowsHide: true, encoding: "utf8" });
+    const tracked = r.status === 0 ? r.stdout.split("\n").filter(Boolean).length : -1; // -1: not a work tree
+    const ok = tracked === 0 || (tracked < 0 && listedInGitignore(root, g.path));
+    if (!ok) out.push(`${g.path} ${tracked > 0 ? `has ${tracked} file(s) tracked by git` : "is not ignored by git"}${typeof g.why === "string" && g.why ? ` (${g.why})` : ""}`);
   }
   return out;
 }

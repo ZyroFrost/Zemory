@@ -15,6 +15,9 @@ export interface SlotCoverage {
   promiseNoCode: string[];
   /** `slot: code` - a finding code a `## Check` names in brackets, ``(`code`)``, that no check of zemory emits. */
   unknownCode: string[];
+  /** Slots with no `## Check` at all: a slot states its machine check (Skill_Harness_Structure § Writing a slot), so a slot that
+   *  says nothing has a duty no one can tell checked from unchecked. */
+  noCheck: string[];
 }
 
 const MACHINE_KEYS = ["conform", "prompt", "hook", "gate", "read"];
@@ -44,14 +47,14 @@ function machineKeys(slotDir: string): boolean {
 
 /** Read the slots under `<shelf>/_Slot` (HS or a repo's copy) and sort out the ones whose duty has no working check. */
 export function slotCoverage(structureDir: string, codes: Set<string> = knownCodes()): SlotCoverage {
-  const res: SlotCoverage = { openGap: [], promiseNoCode: [], unknownCode: [] };
+  const res: SlotCoverage = { openGap: [], promiseNoCode: [], unknownCode: [], noCheck: [] };
   const slots = join(structureDir, "_Slot");
   if (!existsSync(slots)) return res;
   for (const name of readdirSync(slots).sort()) {
     const md = join(slots, name, `${name}.md`);
     if (!existsSync(md)) continue;
     const check = /## Check\r?\n([\s\S]*?)(?=\r?\n## |$)/.exec(readFileSync(md, "utf8"))?.[1];
-    if (!check) continue;
+    if (!check || !check.trim()) { res.noCheck.push(name); continue; }
     if (OPEN.test(check)) res.openGap.push(name);
     for (const m of check.matchAll(NAMED)) if (!codes.has(m[1])) res.unknownCode.push(`${name}: ${m[1]}`);
     const named = [...check.matchAll(CODE)].some((m) => codes.has(m[1]));
@@ -66,5 +69,6 @@ export function slotCoverageLines(c: SlotCoverage): string[] {
   if (c.promiseNoCode.length) out.push(`${c.promiseNoCode.length} slot(s) promise a machine check with no code named and no gate.json key (Rule_Gate_73): ${c.promiseNoCode.join(" · ")}`);
   if (c.openGap.length) out.push(`${c.openGap.length} slot(s) declare a part with no machine check yet (Rule_Gate_73): ${c.openGap.join(" · ")}`);
   if (c.unknownCode.length) out.push(`${c.unknownCode.length} code(s) a slot names that no check emits: ${c.unknownCode.join(" · ")}`);
+  if (c.noCheck.length) out.push(`${c.noCheck.length} slot(s) with no ## Check (Skill_Harness_Structure: a slot states its machine check): ${c.noCheck.join(" · ")}`);
   return out;
 }

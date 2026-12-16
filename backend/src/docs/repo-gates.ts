@@ -71,7 +71,7 @@ export function repoGates(root: string, name: string, home: string | null = home
   const skills = folder ? skillsWithoutPrompt(harnessPathsAt(root).skills, agentDir, home) : null;
   const store = join(root, "docs_template", "_Store", "02_STRUCTURE");
   const slots = existsSync(store) ? slotCoverage(store) : null;
-  const slotGaps = slots ? slots.openGap.length + slots.promiseNoCode.length + slots.unknownCode.length : 0;
+  const slotGaps = slots ? slots.openGap.length + slots.promiseNoCode.length + slots.unknownCode.length + slots.noCheck.length : 0;
   const gaps =
     (wiring === null ? 1 : wiring.length ? 1 : 0) +
     (precommit === "none" || precommit === "other" || precommit === "dead" ? 1 : 0) +
