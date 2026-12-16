@@ -4,7 +4,7 @@ name: training
 version: 1
 path: data/training/
 checked: [Data_094_Data, Data_096_Cache, Data_101_Models, Data_131_Case, Backend_025_Evals]
-from: _Store/02_STRUCTURE/_Slot/Data_175_Training @v1 #2d9d561c699b
+from: _Store/02_STRUCTURE/_Slot/Data_175_Training @v1 #3dcf35173b79
 ---
 # Data_175_Training training — the data and results of training a model
 
@@ -52,5 +52,5 @@ classifier on the holdout.
 
 ## Check
 
-- `zemory conform` accepts `data/training/` in a repo assembled from `Struc_Repo_App`, and reports a code file inside it.
-- `git check-ignore data/training` answers yes.
+- `git check-ignore data/training` answers yes: the repo ignores `data/` as a whole (slot `Root_085_Gitignore`).
+- That no code file sits inside is judged by the owner; the code of a run lives in `Backend_174_Training`.

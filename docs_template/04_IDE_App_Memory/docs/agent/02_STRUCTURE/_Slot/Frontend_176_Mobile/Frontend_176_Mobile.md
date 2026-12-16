@@ -4,7 +4,7 @@ name: mobile
 version: 3
 path: frontend/mobile/
 checked: [Frontend_003_Frontend, Frontend_173_Shell, Frontend_063_Pages, Frontend_178_Features]
-from: _Store/02_STRUCTURE/_Slot/Frontend_176_Mobile @v3 #e2a8afdcbac3
+from: _Store/02_STRUCTURE/_Slot/Frontend_176_Mobile @v3 #fc1d1a585817
 ---
 # Frontend_176_Mobile mobile — the native phone project of the app
 
@@ -67,4 +67,4 @@ recorder, `data/` the sign-in session kept under the Android Keystore and the cl
 ## Check
 
 - `zemory conform` accepts `frontend/mobile/<platform>/` in an app repo; a phone project anywhere else in the tree is off the
-  standard.
+  standard (`off-standard-dir`).

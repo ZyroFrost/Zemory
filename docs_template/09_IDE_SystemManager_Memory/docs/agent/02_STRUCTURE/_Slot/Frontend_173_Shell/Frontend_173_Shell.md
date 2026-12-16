@@ -4,7 +4,7 @@ name: shell
 version: 1
 path: frontend/shell/
 checked: [Frontend_003_Frontend, Frontend_061_Components, Frontend_064_Layouts, Frontend_062_Styles]
-from: _Store/02_STRUCTURE/_Slot/Frontend_173_Shell @v1 #dfba9df446d5
+from: _Store/02_STRUCTURE/_Slot/Frontend_173_Shell @v1 #2a85954ffd77
 ---
 # Frontend_173_Shell shell — the frame every app of a system wears
 
@@ -58,5 +58,6 @@ menu built from its own boards.
 ## Check
 
 - `zemory conform` accepts `frontend/shell/` in a repo assembled from `Struc_Repo_SystemManager`, and reports it as off the
-  standard anywhere else.
-- The repo's own boundary check (in its build) reds an app file reaching inside the frame and a frame file importing the app.
+  standard anywhere else (`off-standard-dir`).
+- The boundary between frame and app is judged by the owner: the `system-manager` repo's own check in its build reds an app file
+  reaching inside the frame and a frame file importing the app.

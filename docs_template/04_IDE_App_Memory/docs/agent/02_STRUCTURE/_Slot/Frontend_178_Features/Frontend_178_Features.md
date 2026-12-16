@@ -4,7 +4,7 @@ name: features
 version: 1
 path: frontend/features/
 checked: [Frontend_003_Frontend, Frontend_063_Pages, Frontend_061_Components, Frontend_066_Hooks, Frontend_067_Client, Backend_044_Modules]
-from: _Store/02_STRUCTURE/_Slot/Frontend_178_Features @v1 #ac56900ff6a6
+from: _Store/02_STRUCTURE/_Slot/Frontend_178_Features @v1 #511ca1f470d1
 ---
 # Frontend_178_Features features — the interface cut by feature
 
@@ -45,4 +45,4 @@ wrapping the native plugin), `features/meetings/` (list, transcript, `MeetingRep
 
 ## Check
 
-- `zemory conform` accepts `frontend/features/<feature>/` in an app repo.
+- `zemory conform` accepts `frontend/features/<feature>/` in an app repo; a code folder no slot takes is red (`off-standard-dir`).
