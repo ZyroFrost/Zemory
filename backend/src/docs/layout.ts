@@ -6,7 +6,7 @@
 import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
 import { join, parse } from "node:path";
 import { SHELF } from "./harness-names.js";
-import { softwareFindings } from "./layout-software.js";
+import { softwareFindings } from "./layout-software.js"; import { layoutRuleFindings, unmatchedStudy, type RuleCheck } from "./layout-rules.js";
 import { listParts, listStructures, STORE_DIR, structureSlotNames, type Part } from "./store.js";
 
 export type LayoutKind = "drive" | "workspace" | "company";
@@ -31,7 +31,7 @@ export interface LayoutSlot {
 
 export interface LayoutFinding {
   level: "blocking" | "advice";
-  check: "loose-file" | "unknown-folder" | "repo-outside-workspace" | "unknown-value" | "program-stray" | "program-name" | "repo-under-company" | "assembled-external" | "study-unmatched";
+  check: "loose-file" | "unknown-folder" | "repo-outside-workspace" | "unknown-value" | "program-stray" | "program-name" | "repo-under-company" | "assembled-external" | RuleCheck;
   path: string;
   fix: string;
 }
@@ -146,26 +146,6 @@ const SPLIT_MARK = "_README.md";
 const FIXED_CHILDREN = /^(Game|Documents|Media)$/; const FIXED_SLOT: Record<string, string> = { Game: "Game_164", Documents: "Documents_152", Media: "Media_162" };
 /** At an organisation level a non-repo folder with neither prefix is a work folder (Struc_Region_Company) and passes. */
 const ROLE_PREFIX = /^(_|Dept_)/;
-
-/**
- * Step 1 of Personal_145: a study project belongs to a subject the owner studies or studied. Every
- * `Workspace\Personal\StudyProjects\School\<School>\<Subject>\` and `…\Self\<Field>\` either mirrors a folder of `Study\`,
- * or - when no learning material is kept, so no `Study\` folder exists - carries `_README.md` naming the course.
- */
-function unmatchedStudy(root: string): string[] {
-  const sp = join(root, "Workspace", "Personal", "StudyProjects");
-  if (!existsSync(sp)) return [];
-  const out: string[] = [];
-  const dirs = (p: string): string[] => entries(p).filter((x) => x.dir).map((x) => x.name);
-  const matched = (rel: string[]): boolean => existsSync(join(root, "Study", ...rel)) || existsSync(join(sp, ...rel, SPLIT_MARK));
-  for (const school of dirs(join(sp, "School"))) {
-    for (const subject of dirs(join(sp, "School", school))) {
-      if (!matched(["School", school, subject])) out.push(join(sp, "School", school, subject));
-    }
-  }
-  for (const field of dirs(join(sp, "Self"))) if (!matched(["Self", field])) out.push(join(sp, "Self", field));
-  return out;
-}
 
 
 /**
@@ -341,5 +321,6 @@ export function checkLayout(root: string, kind: LayoutKind = layoutKindOf(root) 
       }
     }
   }
+  out.findings.push(...layoutRuleFindings(root, kind)); // what a folder holds, inside names, secrets out of git and sync (layout-rules.ts)
   return out;
 }
