@@ -216,7 +216,7 @@
         e.preventDefault();sm.classList.add('drag');
         var after=sm.dataset.seamSide==='after';
         // The drag direction is declared as DATA (`data-seam-dir="row"`), not a branch by kind:
-        // app-design F1(3) doi MOT engine dung chung, them seam = them khai bao.
+        // app-design F1(3) asks for ONE shared engine: a new seam is a new declaration, never new code.
         var row=sm.dataset.seamDir==='row';
         var ref=after?sm.nextElementSibling:sm.previousElementSibling;if(!ref)return;
         var cr=cont.getBoundingClientRect(),rr=ref.getBoundingClientRect();
