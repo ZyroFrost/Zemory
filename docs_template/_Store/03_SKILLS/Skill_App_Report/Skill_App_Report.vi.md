@@ -141,7 +141,8 @@ lang: vi
   dòng đó trở lên (rp-table-slack bên dưới).
 - **Không chữ nào của bảng bị cắt** (v76): không "…", không chữ bị xén, không từ bị bẻ đôi qua hai dòng, ở tiêu đề, tên hay dòng
   tổng. Bảng giữ dòng của nó bằng cách cắt chữ là thiếu chỗ y như bảng tràn khỏi panel: hàng tách thành các dòng đều. Chỉ tên kẹp
-  hai dòng (`-webkit-line-clamp`) được cắt. [rp-no-cut]
+  hai dòng (`-webkit-line-clamp`) được cắt. Áp cho mọi màn hình, cả điện thoại (v77): bảng trên điện thoại cuộn ngang trong khung của
+  nó thay vì cắt chữ. [rp-no-cut]
 - **Hai bảng dư chỗ chung một dòng** (v76): bảng đứng riêng một dòng mà chữ của nó chỉ cần từ 60 % dòng trở xuống (cột đầu bị kéo
   qua chỗ trống) chung dòng với một bảng như thế khác của trang mà chữ vừa đứng cạnh, mỗi panel rộng đúng bằng chữ của nó cần; cột
   đầu không bao giờ là cột ôm phần chỗ thừa. [rp-table-slack]

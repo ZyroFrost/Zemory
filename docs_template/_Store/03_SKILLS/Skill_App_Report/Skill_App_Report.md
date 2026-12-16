@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 76
+version: 77
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -164,7 +164,8 @@ description: The report pages of an app - what a page of figures, charts and tab
   empty (rp-table-slack below).
 - **No word of a table is cut** (v76): no "…", no clipped text, no word broken in two across lines, in a header, a name or a
   total. A table that keeps its line by cutting its words is short of room exactly as one that runs past its panel: the line
-  splits into even lines. Only a name clamped to two lines (`-webkit-line-clamp`) is cut. [rp-no-cut]
+  splits into even lines. Only a name clamped to two lines (`-webkit-line-clamp`) is cut. On every screen, a phone too (v77):
+  a phone's table scrolls sideways inside its frame instead. [rp-no-cut]
 - **Two roomy tables share a line** (v76): a table alone on a line whose words need 60 % of it or less (its first column
   stretched over empty room) shares the line with another such table of the page whose words fit beside it, each panel as wide
   as its words need; the first column is never the one that takes the room left. [rp-table-slack]
