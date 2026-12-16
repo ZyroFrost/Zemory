@@ -1,0 +1,23 @@
+{
+  "conform": {
+    "ignored": [
+      { "path": "coverage", "why": "test coverage output, rebuilt each run, never committed" }
+    ]
+  },
+  "block": [
+    {
+      "note": "coverage that git still takes",
+      "files": { "coverage/lcov.info": "x\n", ".gitignore": "README.md.bak\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "ignored as the slot says",
+      "files": { "coverage/lcov.info": "x\n", ".gitignore": "coverage/\n" }
+    },
+    {
+      "note": "a repo without it",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

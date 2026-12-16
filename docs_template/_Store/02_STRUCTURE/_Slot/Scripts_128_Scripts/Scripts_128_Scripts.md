@@ -39,7 +39,7 @@ Code cloned from outside (→ `external/`) · a script of a single case (→ `ta
 
 ## Check
 
-- A launcher left at the repo root instead of `scripts/` or `bin/` is red in `zemory conform` (`bin-launcher`).
+- A launcher in `bin/` that calls a script path that is gone (renamed, retired, moved) is red in `zemory conform` (`bin-launcher`).
 - A script of an HS skill edited in its copy is red (`harness-edited-here`).
 - A secret or an internal address written into a script is stopped at commit by `Rule_Gate_21_WhatEntersGit`.
 - Check-before-change, fail-loud and the header that says how to run are judged by the owner.

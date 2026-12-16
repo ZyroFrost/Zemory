@@ -18,3 +18,8 @@ path: data/<case>/
   - Kept apart from `tasks/<case>/` on purpose (heavy files).
 - May hold / may not hold: ONLY THE 3 STAGES, each when it has a file: `01_raw/` · `02_processing/` · `03_output/`.
 - Naming: Mirrors the EXACT NAME of `tasks/<case>/`.
+
+## Check
+
+- Lives under `data/`: `Data_094_Data` keeps every file of `data/` out of git (`slot-gate`).
+- What goes inside, by the rules above, is judged by the owner.

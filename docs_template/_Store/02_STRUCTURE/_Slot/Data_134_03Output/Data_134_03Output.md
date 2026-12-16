@@ -13,3 +13,8 @@ path: data/<case>/03_output/
 - Naming: BUSINESS names (e.g. `YYYYMMDD_..._REPORT.xlsx`), NO number prefix — they are files that are handed in. Follow the naming of the party that
   sent the original; a full-period copy has a plain name, a part-period copy carries its date range — two different deliverables never share a name
   (`Skill_Task_Case` `references/naming.md` §5). The deliverables of every period sit together here.
+
+## Check
+
+- Lives under `data/`: `Data_094_Data` keeps every file of `data/` out of git (`slot-gate`).
+- What goes inside, by the rules above, is judged by the owner.

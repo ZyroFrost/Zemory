@@ -11,3 +11,8 @@ path: data/<case>/01_raw/
 - May hold / may not hold: READ ONLY, never overwritten (`Rule_Gate_10_DestructiveOps`); cleaning happens on a copy in `02_processing/`.
 - The three stages of a case have three lifecycles: `01_raw` cannot be undone · `02_processing` is deleted freely and rebuilt · `03_output` is kept for checking.
 - Machine lock: declare the glob `data/*/01_raw` in the marker's `protected` key (one glob covers every case, new ones included).
+
+## Check
+
+- Lives under `data/`: `Data_094_Data` keeps every file of `data/` out of git (`slot-gate`).
+- What goes inside, by the rules above, is judged by the owner.

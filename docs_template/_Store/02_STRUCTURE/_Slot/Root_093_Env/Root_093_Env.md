@@ -2,8 +2,9 @@
 id: Slot_93
 aka: 03-93
 name: .env
-version: 5
+version: 6
 path: .env
+checked: [Root_085_Gitignore, Data_094_Data, Rule_Gate_73_GateEveryRule]
 ---
 # Root_093_Env .env — the repo's ONE private home of secrets
 
@@ -16,3 +17,8 @@ path: .env
   - Code reads a private secret by name with `vault_conn.private(<NAME>)` (skill `Skill_Task_VmAutomation`), never printing it.
   - `config/` and `sources/` point at a secret by its env NAME (`password_env`), never holding the value.
   - The template `.env.example` is tracked at the root (the tool forces it).
+
+## Check
+
+- `zemory conform` (`slot-gate`, `gate.json › conform › ignored`): a file under `.env` tracked by git is red.
+- A secret written into a tracked file is stopped at commit by Rule_Gate_21_WhatEntersGit; which secrets belong here and not in the machine vault is judged by the owner.

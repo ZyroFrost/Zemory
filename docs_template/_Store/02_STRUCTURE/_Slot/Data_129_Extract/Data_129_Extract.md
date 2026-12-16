@@ -9,3 +9,8 @@ path: data/extract/
 
 - Role: A raw PULL SHARED by several cases (SQL dump / rar / pulled from a VM) — heavy, PII, gitignored. The target of the PULL step.
 - May hold / may not hold: Not split into the three stages.
+
+## Check
+
+- Lives under `data/`: `Data_094_Data` keeps every file of `data/` out of git (`slot-gate`).
+- What goes inside, by the rules above, is judged by the owner.

@@ -8,3 +8,8 @@ path: data/snapshots/
 # Data_100_Snapshots snapshots — data snapshots
 
 - Role: Runtime data snapshots.
+
+## Check
+
+- Lives under `data/`: `Data_094_Data` keeps every file of `data/` out of git (`slot-gate`).
+- What goes inside, by the rules above, is judged by the owner.
