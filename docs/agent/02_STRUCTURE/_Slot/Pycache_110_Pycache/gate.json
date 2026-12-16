@@ -1,0 +1,23 @@
+{
+  "conform": {
+    "ignored": [
+      { "path": "__pycache__", "why": "Python bytecode, rebuilt by the interpreter, never committed" }
+    ]
+  },
+  "block": [
+    {
+      "note": "__pycache__ that git still takes",
+      "files": { "__pycache__/m.cpython-312.pyc": "x\n", ".gitignore": "README.md.bak\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "ignored as the slot says",
+      "files": { "__pycache__/m.cpython-312.pyc": "x\n", ".gitignore": "__pycache__/\n" }
+    },
+    {
+      "note": "a repo without it",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

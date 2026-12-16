@@ -4,7 +4,7 @@ aka: 03-6
 name: plan
 version: 6
 path: docs/plan/
-from: _Store/02_STRUCTURE/_Slot/Docs_006_Plan @v6 #f77e103cb351
+from: _Store/02_STRUCTURE/_Slot/Docs_006_Plan @v6 #99eabbfce663
 ---
 # Docs_006_Plan plan — specs / plans by section
 
@@ -18,3 +18,7 @@ from: _Store/02_STRUCTURE/_Slot/Docs_006_Plan @v6 #f77e103cb351
 - Cap: one spec about 1,000 lines (key `thresholds.plan_spec_lines`) — whoever edits a spec reads it whole. `docs/plan` as a whole has no cap: no session reads the whole folder; a spec is looked up with `plan search`, or by opening exactly the `plan/NN §section` a gate or hook message points to. The `validate` gate errors on a machine-generated block and warns when a spec passes the cap. Trimming a plan: skill `harness-plan-trim`.
 - May hold / may not hold: Holds: flat `NN_name.md` files, no sub-folders.
 - Naming: `NN_name.md` — `NN` two digits, `00` = overview; a name of several words joined by `_`.
+
+## Check
+
+- The design written in each plan, and its size, is judged by the owner.

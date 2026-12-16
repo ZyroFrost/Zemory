@@ -1,0 +1,23 @@
+{
+  "conform": {
+    "ignored": [
+      { "path": "node_modules", "why": "Node dependencies, installed from the lock file, never committed" }
+    ]
+  },
+  "block": [
+    {
+      "note": "node_modules that git still takes",
+      "files": { "node_modules/x/index.js": "x\n", ".gitignore": "README.md.bak\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "ignored as the slot says",
+      "files": { "node_modules/x/index.js": "x\n", ".gitignore": "node_modules/\n" }
+    },
+    {
+      "note": "a repo without it",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

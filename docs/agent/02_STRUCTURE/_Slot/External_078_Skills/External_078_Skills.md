@@ -4,7 +4,7 @@ aka: 03-78
 name: skills
 version: 6
 path: external/skills/
-from: _Store/02_STRUCTURE/_Slot/External_078_Skills @v6 #02126ac2da80
+from: _Store/02_STRUCTURE/_Slot/External_078_Skills @v6 #52f60035767e
 ---
 # External_078_Skills skills — the vendored skill store
 
@@ -14,3 +14,7 @@ from: _Store/02_STRUCTURE/_Slot/External_078_Skills @v6 #02126ac2da80
   - Read on demand; never copied into each project.
 - May hold / may not hold: Cloned as is: drop `.git`, KEEP `LICENSE`, never edit the content.
 - Naming: One skill = one folder with EXACTLY THE ORIGINAL REPO'S NAME: `external/skills/<repo-name>/`.
+
+## Check
+
+- The vendored skill store is kept as cloned; what is taken from it is judged by the owner.
