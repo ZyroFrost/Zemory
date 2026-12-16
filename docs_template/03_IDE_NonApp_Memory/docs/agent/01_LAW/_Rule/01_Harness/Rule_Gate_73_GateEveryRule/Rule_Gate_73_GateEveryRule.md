@@ -2,45 +2,56 @@
 id: Rule_73
 aka: 02-73
 name: gate-every-rule
-version: 5
+version: 6
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v5 #1472a3755b05
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v6 #787eafeb1152
 ---
-# Rule_Gate_73_GateEveryRule — Every law and every slot has a machine check; the text alone is the last layer
+# Rule_Gate_73_GateEveryRule — Every duty in the harness has a machine check in its own folder; text is never the check
 
 ## What
-Every law (of HS and a repo's own) and every slot has the strongest check the machine can see: a block (hook · gate · conform ·
-read) where a breach is visible to a machine, and at least a keyword reminder (`prompt`) where it is not. The text alone is never
-the only layer: an agent forgets text, a hook it cannot forget.
+Every part of the harness that states a duty — a law, a constitution article, a slot, a skill — has the strongest check the
+machine can see, in the part's own folder: a block (hook · gate · conform · act · read) where a breach is visible to a machine,
+and at least a keyword reminder (`prompt`) where it is not. Text alone is never the check, and neither is a word in the text that
+names a check: a `## Check` that promises a machine check names the code that does it, and that code exists. A case a check
+misses is added to that check in the same session. This law's own gate is `zemory gates`: it counts every part whose duty has no
+working check.
 
 ## When
-- Writing, adopting or editing a law or a slot.
-- The requester's message is about a law's topic and no reminder fired.
-- A law was broken in the session and no hook said anything.
+- Writing, adopting or editing a law, an article, a slot or a skill.
+- The requester's message is about a part's topic and no reminder fired.
+- A duty was broken in the session and no hook said anything.
 
 ## Do
 1. Classify by the question "when it is broken, what does the machine see?" and build the check (`Skill_Harness_RuleGate` §2–3).
 2. The floor: every law's `gate.json` holds at least a `prompt` whose `re` covers how people say it — Vietnamese with and without
    diacritics, English, and the words the requester actually used. A law no word can announce writes `"core": "<why>"` instead;
    that is the only way below the floor.
-3. A word the requester used for a law's topic that the reminder missed ⇒ add it to that law's `re` in the same session, with the
-   requester's sentence as a `block` case (an HS edit: say it in one line, then add it).
-4. A law broken while no hook fired ⇒ before the work is closed, build or tighten its check; the miss is the measurement.
-5. A slot: what a machine can see (an item in the wrong place, a part a rule demands) goes into `conform`; the rest the slot's
-   `## Check` names as judged by the owner.
+3. A word the requester used for a part's topic that the reminder missed ⇒ add it to that part's `re` in the same session, with
+   the requester's sentence as a `block` case (an HS edit: say it in one line, then add it).
+4. A duty broken while no hook fired ⇒ before the work is closed, build or tighten its check (`zemory gates learn`); the miss is
+   the measurement.
+5. A slot or a skill: what a machine can see (an item in the wrong place, a part a rule demands, a command, a file written) goes
+   into the part's `gate.json` or a named code of `zemory conform`; its `## Check` names that code in backticks. What no machine
+   can see, the `## Check` says in so many words is judged by the owner. "No machine check yet" is an open gap, not an answer.
+6. No allowance for old debt: a part that falls short is a gap to close, never a number to keep under.
 
 ## Example
-- Situation: the requester writes "đừng đẻ thư mục rỗng nữa"; the law against empty folders exists, but its reminder only knows
-  "folder rỗng".
-- ✗ Wrong: answer and leave the reminder as it is; the next session misses the same sentence.
-- ✓ Right: answer, then add "thư mục rỗng" / "thu muc rong" to the law's `re`, with the requester's sentence as a block case.
+- Situation: a slot says "a repo on the shared Python never holds `.venv/`", and its `## Check` says `conform` reds it; no code
+  does, and the HS test counted the word `conform` in the text as the check.
+- ✗ Wrong: leave the slot as it is because its text mentions `conform`; twelve days later an agent builds a `.venv` from an old
+  README and nothing stops it.
+- ✓ Right: add `conform › forbid` and an action door to the slot's `gate.json` with block and pass cases; the `## Check` names
+  them; `zemory gates` counts the slot as covered only once its cases run.
 
 ## Check
 - The HS test: every law has a `gate.json` holding `hook` · `gate` · `conform` · `read` · `prompt`, or a `core` reason.
-- The HS test: the number of slots whose check is text only never grows (a ratchet: it may only fall).
-- `zemory gates`: a law without its gate mark, a core law that carries one, the core over its cap.
+- The HS test: a code a slot's `## Check` names in backticks exists in zemory's checks; a slot counts as checked by its
+  `gate.json` keys and its named codes, never by words in its text.
+- `zemory gates` in the repo that keeps HS: every slot whose `## Check` promises a machine check with no code behind it, and every
+  slot that declares an open gap, is listed by name as an open gap; so is a law without its gate mark, a core law that carries
+  one, and the core over its cap.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — how to classify a law and build its check · cách phân loại luật và dựng chốt
