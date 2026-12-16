@@ -17,9 +17,9 @@ import {
   appUpdateStatus,
   ensureHarness,
 } from "./docs/adopt.js";
-// `refreshRemoteVersion` đã rời khỏi đây cùng lượt bàn giao selfupdate 2026-09-18: việc dựng nay
-// xảy ra ở tiến trình NGOÀI, nên daemon này không còn "sau khi dựng xong" để mà đo lại. Daemon MỚI
-// tự đo ở nhịp của nó, và vì `have` lúc đó đã bằng `latest` nên chip không kêu oan.
+// `refreshRemoteVersion` left here with the selfupdate handover round of 2026-09-18: the build now
+// happens in an OUTSIDE process, so this daemon no longer has an "after the build finished" to re-measure. The NEW daemon
+// measures on its own beat, and since `have` already equals `latest` by then, the chip does not cry wolf.
 import { cacheDue, readUpdateCache } from "./update/remote-version.js";
 import { npmInvocation } from "./platform/npm.js";
 import { runtimeOutsideDist, underDist } from "./platform/runtime-copy.js";
@@ -35,8 +35,8 @@ import { currentMemoryDb, currentMemoryDir, openMemory } from "./memory/db.js";
 import { applyRetitle, displayTitles, planRetitle } from "./memory/retitle.js";
 import { attachmentBlob, attachmentsFor } from "./memory/attachments.js";
 import type { AttachmentMeta } from "./memory/attachments.js";
-// `recall` (hybrid+rerank) KHÔNG còn được gọi từ daemon nữa — nó là lớp đắt, nay chạy ở
-// tiến trình con qua `deepSearchChild`. Bề mặt này chỉ giữ đường RẺ (`search` = FTS + lọc).
+// `recall` (hybrid+rerank) is NO LONGER called from the daemon — it is the expensive layer, now run in
+// a child process via `deepSearchChild`. This surface only keeps the CHEAP path (`search` = FTS + filters).
 import { DEFAULT_SEARCH_LIMIT, SNIPPET_MAX_CHARS, getMessageContext, getSessionThread, search } from "./memory/search.js";
 import { digestBackfill } from "./memory/digest.js";
 import { relocateMemory, storageInfo } from "./memory/relocate.js";
@@ -54,32 +54,32 @@ import { loadRepoSweep, type RepoGateRow } from "./docs/repo-sweep.js";
 import { otherMachineGates, publishRepoGates } from "./docs/machine-gates.js";
 import { localChangePlan, readLastUpdate, restoreKept, setAsideClashes } from "./update/local-changes.js";
 
-// Cache của /harness-updates — phép đo rẻ nhưng chạy trên MỌI project trong registry.
+// Cache of /harness-updates — a cheap measurement but it runs over EVERY project in the registry.
 /**
- * MỌI địa chỉ IPv4 của máy này mà máy khác gọi tới được — không phải "cái đoán là đúng".
+ * EVERY IPv4 address of this machine that other machines can reach — not "the one guessed to be right".
  *
- * Vì sao trả về DANH SÁCH: máy thật thường có nhiều card. Đo 2026-09-16 trên một máy thật: MỘT card
- * Wi-Fi và MỘT card LAN dây, ở HAI dải khác nhau — máy kia chỉ tới được một dải, nên khai nhầm card là
- * đưa một địa chỉ KHÔNG BAO GIỜ tới được, mà cả hai bên đều không có cách nào biết mình vừa đưa nhầm.
- * Bỏ loopback và link-local (`169.254.*`): cả hai không bao giờ là đường máy kia đi vào.
+ * Why it returns a LIST: real machines often have several cards. Measured 2026-09-16 on a real machine: ONE
+ * Wi-Fi card and ONE wired LAN card, on TWO different ranges — the other machine can only reach one range, so declaring the wrong card
+ * hands out an address that can NEVER be reached, and neither side has any way of knowing it just handed out the wrong one.
+ * Skips loopback and link-local (`169.254.*`): neither is ever the way another machine comes in.
  */
-/** Tách dòng cho cả CRLF lẫn LF. */
+/** Splits lines for both CRLF and LF. */
 const SPLIT_LINES = /\r?\n/;
 
 /**
- * Địa chỉ nào CỐ ĐỊNH — đọc từ hệ điều hành, đệm lại vì nó gần như không đổi.
+ * Which addresses are STATIC — read from the operating system, cached because it almost never changes.
  *
- * `os.networkInterfaces()` KHÔNG nói được cấp phát tĩnh hay DHCP, nên phải hỏi OS. Chỉ Windows có
- * đường rẻ (`PrefixOrigin`); OS khác trả rỗng ⇒ bề mặt không dán nhãn, KHÔNG đoán (điều 9 + điều 12).
- * Vì sao đáng hỏi: đo 2026-09-20 trên chính máy này, địa chỉ Wi-Fi đổi `.90` → `.81` trong một buổi,
- * còn địa chỉ LAN dây khai `Manual` thì đứng yên — người dùng cần biết cái nào đưa đi mới dùng lại được.
+ * `os.networkInterfaces()` CANNOT tell static assignment from DHCP, so the OS must be asked. Only Windows has
+ * a cheap path (`PrefixOrigin`); other OSes return empty ⇒ the surface puts no label, does NOT guess (constitution articles 9 + 12).
+ * Why it is worth asking: measured 2026-09-20 on this very machine, the Wi-Fi address changed `.90` → `.81` within a session,
+ * while the wired LAN address declared `Manual` stayed put — the user needs to know which one can be handed out and reused.
  */
 let fixedAddrCache: { at: number; set: Set<string> } | null = null;
 let fixedAddrInFlight = false;
 /**
- * 🔴 KHÔNG BAO GIỜ chặn: PowerShell khởi động ~1 s và tới 6 s khi máy bận — bản cũ chạy nó ĐỒNG BỘ
- * trong lượt trả lời trạng thái kênh (CPU profiler 25/09: 1,2 s chặn event loop). Nay trả bản ĐỆM ngay
- * (lần đầu: rỗng — nhãn "cố định" hiện ở lượt vẽ kế), còn lời hỏi PowerShell chạy BẤT ĐỒNG BỘ phía sau.
+ * 🔴 NEVER blocks: PowerShell takes ~1 s to start and up to 6 s when the machine is busy — the old version ran it SYNCHRONOUSLY
+ * inside the channel-status reply (CPU profiler 25/09: 1.2 s blocking the event loop). Now it returns the CACHED copy at once
+ * (first time: empty — the "static" label shows on the next draw), while the PowerShell query runs ASYNCHRONOUSLY behind it.
  */
 function fixedAddresses(): Set<string> {
   const stale = !fixedAddrCache || Date.now() - fixedAddrCache.at >= 300_000;
@@ -93,7 +93,7 @@ function fixedAddresses(): Set<string> {
         fixedAddrInFlight = false;
         const set = new Set<string>();
         if (!err) for (const line of String(out).split(SPLIT_LINES)) { const v = line.trim(); if (v) set.add(v); }
-        // fail-open: không hỏi được thì giữ bản cũ (nếu có), đừng dán nhãn bừa
+        // fail-open: if it cannot be asked keep the old copy (if any), do not label at random
         fixedAddrCache = { at: Date.now(), set: err && fixedAddrCache ? fixedAddrCache.set : set };
       },
     );
@@ -113,7 +113,7 @@ function lanAddresses(): Array<{ addr: string; iface: string; fixed: boolean }> 
       }
     }
   } catch {
-    /* fail-open — không đọc được card mạng thì thôi, đừng làm chết cả bề mặt */
+    /* fail-open — if the network cards cannot be read, let it go, do not kill the whole surface */
   }
   return out;
 }
@@ -173,12 +173,12 @@ function kickHarnessUpd(): void {
     });
 }
 /**
- * LÀM MỚI số phiên bản của remote — ở TIẾN TRÌNH CON, không bao giờ trong vòng lặp sự kiện.
+ * REFRESHES the remote's version number — in a CHILD PROCESS, never in the event loop.
  *
- * `measureRemoteVersion` chạy hai ba lệnh git có mạng: nhanh thì 1 s, mạng xấu thì tới hạn 30 s.
- * Gọi thẳng ở đây là đóng băng daemon đúng khoảng đó — mọi nút bấm, mọi nhịp tim của cửa sổ đều
- * đi qua chính vòng lặp này. Nên: đọc cache (rẻ), hết hạn thì PHÓNG `selfupdate --check` rồi trả
- * lời ngay bằng số cũ; số mới hiện ở nhịp hỏi sau.
+ * `measureRemoteVersion` runs two or three networked git commands: 1 s when fast, up to the 30 s limit on a bad network.
+ * Calling it directly here freezes the daemon for exactly that long — every button click, every window heartbeat
+ * goes through this very loop. So: read the cache (cheap), when expired LAUNCH `selfupdate --check` and answer
+ * at once with the old number; the new number shows on the next poll.
  *
  * Why it hooks in HERE and not in the scheduler's maintenance chain: that chain sits behind the `scheduler` switch,
  * and turning the scheduler off does not mean "stop telling me about new versions" - one switch must not carry
@@ -187,7 +187,7 @@ function kickHarnessUpd(): void {
 let remoteCheckRunning = false;
 function kickRemoteVersionCheck(): void {
   try {
-    // Truyền bản ĐANG CHẠY vào: đổi bản ⇒ đệm hết hạn ngay, xem chú thích ở `cacheDue`.
+    // Passes the RUNNING version in: a version change ⇒ the cache expires at once, see the comment at `cacheDue`.
     if (remoteCheckRunning || !cacheDue(readUpdateCache(), Date.now(), undefined, undefined, appVersion())) return;
     const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
     remoteCheckRunning = true;
@@ -198,15 +198,15 @@ function kickRemoteVersionCheck(): void {
     remoteCheckRunning = false; /* fail-open — không đo được thì thôi, chip im */
   }
 }
-// Cache của /check — pill Healthy phải có sẵn khi cửa sổ mở, không bắt user bấm Recheck oan.
+// Cache of /check — the Healthy pill must be ready when the window opens, not making the user click Recheck for nothing.
 const checkCache = new Map<string, { at: number; r: unknown }>();
 /** Checks being measured again in the background for a stale cache entry: one pass per key at a time. */
 const checkRunning = new Set<string>();
 /**
- * Bộ kiểm sức khoẻ ở WORKER. `runCheck` khai async nhưng bên trong ĐỒNG BỘ: quét đường dẫn docs, `git`
- * qua `spawnSync`, liệt kê tiến trình trình duyệt bằng `execFileSync` — CPU profiler 25/09 bắt được
- * chúng trong các khoảng daemon đứng (2,4 s riêng phần liệt kê trình duyệt). Worker hỏng ⇒ chạy tại
- * chỗ (chậm nhưng không để chip sức khoẻ trống).
+ * The health check in a WORKER. `runCheck` is declared async but is SYNCHRONOUS inside: scans docs paths, runs `git`
+ * via `spawnSync`, lists browser processes with `execFileSync` — CPU profiler 25/09 caught
+ * them in the daemon's stall windows (2.4 s for the browser listing alone). Worker broken ⇒ runs in
+ * place (slow but does not leave the health chip empty).
  */
 async function runCheckOffLoop(feature: string, rootArg?: string): Promise<unknown> {
   const w = await runInWorker<unknown>("checks.js", "runCheck", rootArg === undefined ? [feature] : [feature, rootArg], 180_000);
@@ -319,11 +319,11 @@ function serveFrontend(res: ServerResponse, sub: string, file: string, type: str
     res.end("forbidden");
     return;
   }
-  // ĐỌC XONG RỒI MỚI cam kết header. Thứ tự ngược lại (writeHead 200 trước, readFileSync
-  // sau) là một bẫy TREO chứ không phải 404: file thiếu ⇒ readFileSync ném, nhưng header
-  // 200 đã gửi rồi nên writeHead(404) trong catch lại ném ERR_HTTP_HEADERS_SENT ⇒ res.end()
-  // không bao giờ chạy ⇒ client chờ mãi, không timeout, không lỗi. Đo được 2026-07-27 khi
-  // xin một file của cockpit cũ vừa nghỉ hưu: curl treo hẳn, còn app.js thì 200 bình thường.
+  // Commit the header ONLY AFTER THE READ IS DONE. The reverse order (writeHead 200 first, readFileSync
+  // after) is a HANG trap rather than a 404: missing file ⇒ readFileSync throws, but the 200
+  // header was already sent so writeHead(404) in the catch throws ERR_HTTP_HEADERS_SENT ⇒ res.end()
+  // never runs ⇒ the client waits forever, no timeout, no error. Measured 2026-07-27 when
+  // requesting a file of the old cockpit just retired: curl hung completely, while app.js returned 200 normally.
   let body: string;
   try {
     body = readFileSync(target, "utf8");
@@ -332,11 +332,11 @@ function serveFrontend(res: ServerResponse, sub: string, file: string, type: str
     res.end("not found");
     return;
   }
-  // KHÔNG có header cache thì trình duyệt áp cache PHỎNG ĐOÁN: sửa xong app.js/app.css
-  // mà cửa sổ đang mở vẫn chạy bản cũ, và không có cách nào biết ngoài việc nhìn thấy
-  // tính năng "không có". Vỏ HTML đã `no-store` từ trước; script/style thì bị bỏ sót nên
-  // vỏ mới đi kèm script cũ. Đây là file đọc thẳng từ đĩa của một daemon cục bộ ⇒ không
-  // cache là đúng, chi phí bằng không.
+  // WITHOUT a cache header the browser applies HEURISTIC caching: after editing app.js/app.css
+  // the open window still runs the old version, and there is no way to know other than seeing
+  // a feature "missing". The HTML shell was already `no-store`; scripts/styles were overlooked so
+  // a new shell came with an old script. These are files read straight from disk by a local daemon ⇒ no
+  // caching is right, at zero cost.
   res.writeHead(200, { "content-type": type, "cache-control": "no-store" });
   res.end(body);
 }
@@ -358,7 +358,7 @@ function serveBinary(res: ServerResponse, sub: string, file: string): void {
     return;
   }
   const ext = file.slice(file.lastIndexOf(".")).toLowerCase();
-  // Cùng bẫy treo như serveFrontend — đọc trước, cam kết header sau.
+  // Same hang trap as serveFrontend — read first, commit the header after.
   let body: Buffer;
   try {
     body = readFileSync(target);
@@ -386,7 +386,7 @@ const APP_VERSION: string = (() => {
 interface DriveSummary {
   path: string;
   linked: boolean;
-  /** Kênh có đang BẬT không — tách khỏi `linked` (có đường và đường đó dùng được). */
+  /** Whether the channel is ON — separate from `linked` (there is a path and that path works). */
   on: boolean;
   exists: boolean;
   writable: boolean;
@@ -394,42 +394,42 @@ interface DriveSummary {
   error: string | null;
   /** Sync depth (plan 08 §7): "lean" rows bundle (default) | "full" snapshot. */
   level: "lean" | "full";
-  /** L3 (§7 bước ③): có chở ảnh/file đính kèm trong bundle không. Độc lập với `level`. */
+  /** L3 (§7 step ③): whether attachments/images are carried in the bundle. Independent of `level`. */
   atts: boolean;
-  /** % tin đã đẩy lên Drive, ĐẾM THEO HÀNG (không phải theo id). 100 khi bộ nhớ rỗng. */
+  /** % of messages pushed to Drive, COUNTED BY ROWS (not by id). 100 when memory is empty. */
   syncPercent: number;
   syncedMessages: number;
   totalMessages: number;
   pendingMessages: number;
-  /** Lần đẩy Drive gần nhất của máy này (sync_state.updated_at) — null = chưa từng. */
+  /** This machine's latest Drive push (sync_state.updated_at) — null = never. */
   lastPushAt: string | null;
-  /** Thời điểm của tin MỚI NHẤT trong bộ nhớ — để đối chiếu "đã đủ" có thật là mới nhất không. */
+  /** Time of the NEWEST message in memory — to check whether "complete" is really the newest. */
   newestAt: string | null;
-  /** Đèn sức khoẻ sync gộp mọi tầng (job hỏng · bị cắt · kẹt · ứ lâu) — xem `syncHealthOf`. */
+  /** Sync health light combining every layer (failed job · cut off · stuck · long backlog) — see `syncHealthOf`. */
   health: { level: "ok" | "warn" | "error"; code: string; mins?: number; detail?: string };
 }
 
 /**
- * Watermark đẩy Drive của MÁY NÀY so với số tin nó đang giữ.
+ * THIS MACHINE's Drive push watermark against the number of messages it holds.
  *
- * ĐẾM THEO HÀNG, KHÔNG theo id. Bản cũ lấy `MAX(id)` làm "tổng số tin" và
- * `MAX(id) − watermark` làm "số tin chờ" — sai vì id là AUTOINCREMENT CÓ LỖ HỔNG
- * (forget, whole-replace re-ingest). Đo trên DB thật 2026-07-27: MAX(id) = 1.836.847
- * nhưng COUNT(*) chỉ 172.333 — lệch **10,7×**. Với một watermark trễ thật
- * (1.127.371) công thức cũ báo **709.476 tin chờ** trong khi sự thật là **70.247**:
- * bịa ra 639.229 tin không tồn tại (điều 12 cấm số phản-thực).
+ * COUNTED BY ROWS, NOT by id. The old version took `MAX(id)` as the "total messages" and
+ * `MAX(id) − watermark` as "messages pending" — wrong because the id is an AUTOINCREMENT WITH GAPS
+ * (forget, whole-replace re-ingest). Measured on the real DB 2026-07-27: MAX(id) = 1.836.847
+ * while COUNT(*) was only 172.333 — off by **10.7×**. With a really lagging watermark
+ * (1.127.371) the old formula reported **709.476 messages pending** while the truth was **70.247**:
+ * inventing 639.229 messages that do not exist (constitution article 12 forbids counterfactual numbers).
  *
- * Kèm `lastPushAt` + `newestAt` để UI nói được VÌ SAO đang "đủ" — user báo card này
- * "luôn kêu đã đủ" trong khi panel quét bảo có tin mới; hai panel trả lời hai câu
- * khác nhau (nạp vào DB ≠ đẩy lên Drive) nên phải hiện mốc thời gian mới đối chiếu được.
+ * Comes with `lastPushAt` + `newestAt` so the UI can say WHY it is "complete" — the user reported this card
+ * "always says complete" while the scan panel said there were new messages; the two panels answer two different
+ * questions (ingested into the DB ≠ pushed to Drive) so timestamps must be shown to compare them.
  */
 /**
- * Phần trăm đã đẩy — 100 là LỜI KHẲNG ĐỊNH, không phải phép làm tròn (user chốt 2026-08-30:
- * *"hụt mấy trăm mess thì không bao giờ được tính là 100%"*). Bản cũ `Math.round` cho
- * 321.320/321.818 (thiếu 498 tin) ra tròn **"100%"** — donut xanh đặc nói "đủ" trong khi kênh
- * đang hụt, và người dùng nhìn donut để quyết có cần bấm Sync hay không. Nay: chỉ khi đẩy ĐỦ
- * TỪNG TIN mới là 100; còn thiếu thì floor + trần 99 — thà báo thiếu 1% oan còn hơn báo đủ điêu.
- * Hàm thuần, export cho cổng đo (`last-sync.test.mjs`).
+ * Percentage pushed — 100 is a CLAIM, not a rounding (user settled 2026-08-30:
+ * *"short a few hundred messages can never count as 100%"*). The old `Math.round` turned
+ * 321.320/321.818 (498 messages missing) into a round **"100%"** — a solid green donut saying "complete" while the channel
+ * was short, and the user looks at the donut to decide whether to click Sync. Now: only when EVERY SINGLE
+ * MESSAGE is pushed is it 100; otherwise floor + cap at 99 — better to wrongly report 1% missing than falsely report complete.
+ * Pure function, exported for the measuring gate (`last-sync.test.mjs`).
  */
 export function syncPercentOf(synced: number, total: number): number {
   if (total <= 0 || synced >= total) return 100;
@@ -437,14 +437,14 @@ export function syncPercentOf(synced: number, total: number): number {
 }
 
 /**
- * MỘT ĐÈN SỨC KHOẺ SYNC gộp mọi tầng — user chốt 2026-08-30 sau ca ổ G: đơ cả buổi mà dashboard
- * im re: *"nó gãy ở drive thì cũng phải báo sync vấn đề… user chỉ nhìn thông số và dashboard,
- * chứ ai cần biết vấn đề nằm ở đâu"*. Trước đó mỗi tầng hỏng một kiểu và KHÔNG tầng nào lên UI:
- * lượt hỏng chỉ vào `daemon.log` · lượt bị cắt không để lại gì · con sync kẹt syscall thì chạy
- * "mãi mãi" · tin ứ + lần đẩy cũ dần mà donut vẫn xanh. Hàm THUẦN để cổng đo (`last-sync.test`).
+ * ONE SYNC HEALTH LIGHT combining every layer — user settled 2026-08-30 after the case where drive G: froze all session while the dashboard
+ * stayed silent: *"if it breaks at drive it still has to report a sync problem… the user only looks at the figures and the dashboard,
+ * who cares where the problem is"*. Before that each layer failed its own way and NO layer reached the UI:
+ * a failed round only went into `daemon.log` · a cut-off round left nothing · a sync child stuck in a syscall ran
+ * "forever" · messages piled up + the last push aged while the donut stayed green. PURE function for the measuring gate (`last-sync.test`).
  *
- * Trả `code` (khoá i18n phía UI) + tham số — KHÔNG trả câu chữ, vì UI phải song ngữ đủ hai dict.
- * Thứ tự xét = mức nguy giảm dần; `detail` là nội dung động (câu lỗi của lượt hỏng), passthrough.
+ * Returns a `code` (i18n key on the UI side) + parameters — NOT wording, because the UI must be bilingual with both dicts complete.
+ * Evaluation order = descending danger; `detail` is dynamic content (the error text of a failed round), passed through.
  */
 export function syncHealthOf(s: {
   pending: number;
@@ -457,21 +457,21 @@ export function syncHealthOf(s: {
   phase?: string | null;
 }): { level: "ok" | "warn" | "error"; code: string; mins?: number; detail?: string } {
   const mins = (ms: number): number => Math.max(0, Math.round(ms / 60_000));
-  // ① Lượt đang chạy quá lâu = nghi kẹt (hai ca thật: 29/08 kẹt 55′, 30/08 kẹt ~70′ vì ổ G: đơ —
-  //   cả hai đều "đang chạy" mãi mãi mà không ai báo). Trần THEO BƯỚC (báo oan thật 14:27 cùng
-  //   ngày: embed 56′ đang cày 3.552 s CPU mà đèn hô "Drive hang?" — embed là việc LOCAL, tin
-  //   tool-dump dài làm 500 tin/lượt tốn 30–60′ hợp lệ): bước đụng DRIVE quá 45′ = đỏ; `embed`
-  //   quá 45′ chỉ VÀNG "đang nhúng lô lớn", quá 180′ mới đỏ (đồng bộ với trần watchdog).
+  // ① A round running too long = suspected stuck (two real cases: 29/08 stuck 55′, 30/08 stuck ~70′ because drive G: froze —
+  //   both "running" forever with no one reporting). The cap is PER STEP (a real false alarm at 14:27 the same
+  //   day: embed at 56′ grinding 3.552 s of CPU while the light shouted "Drive hang?" — embed is LOCAL work, long
+  //   tool-dump messages make 500 messages/round take a legitimate 30–60′): a step touching DRIVE over 45′ = red; `embed`
+  //   over 45′ is only YELLOW "embedding a large batch", red only past 180′ (in step with the watchdog cap).
   if (s.runningForMs !== null && s.runningForMs > 45 * 60_000) {
     const m = mins(s.runningForMs);
     if (s.phase !== "embed") return { level: "error", code: "runStuck", mins: m };
     if (s.runningForMs > SYNC_WATCHDOG_EMBED_MS) return { level: "error", code: "runStuck", mins: m };
     return { level: "warn", code: "embedLong", mins: m };
   }
-  // ② Đang chạy bình thường ⇒ nói "đang chạy, phút thứ mấy, bước nào" — chưa xong thì KHÔNG được
-  //   im như đã xong (user: "chưa chạy xong… đéo có được nói là xong").
+  // ② Running normally ⇒ say "running, minute N, which step" — while not finished it must NOT
+  //   stay silent as if finished (user: "it hasn't finished running… damn well can't say it's done").
   if (s.runningForMs !== null) return { level: "ok", code: "running", mins: mins(s.runningForMs), detail: s.phase ?? undefined };
-  // ③ Lượt gần nhất hỏng/bị cắt VÀ vẫn còn tin chờ (chưa có lượt nào chuộc lại) ⇒ đỏ.
+  // ③ The latest round failed/was cut off AND messages are still pending (no round has redeemed it yet) ⇒ red.
   if (s.lastResult && !s.lastResult.ok && s.pending > 0) {
     const pushedAfter = s.lastPushAt !== null && Date.parse(s.lastPushAt) > Date.parse(s.lastResult.at);
     if (!pushedAfter) {
@@ -483,8 +483,8 @@ export function syncHealthOf(s: {
       };
     }
   }
-  // ④ Tin ứ mà lịch tự sync bật và lần đẩy cuối đã quá 3 chu kỳ (sàn 90′) ⇒ tự sync đang
-  //   KHÔNG tới lượt — vàng. (Tự sync tắt = user chủ động sync tay, số pending hiện sẵn, không báo.)
+  // ④ Messages piling up while auto-sync is on and the last push is over 3 cycles old (floor 90′) ⇒ auto-sync is
+  //   NOT getting its turn — yellow. (Auto-sync off = the user deliberately syncs by hand, the pending number is shown already, no report.)
   if (s.pending > 0 && s.autosyncOn) {
     const staleMs = Math.max(3 * s.intervalMin * 60_000, 90 * 60_000);
     if (s.lastPushAt === null) return { level: "warn", code: "neverPushed" };
@@ -501,19 +501,19 @@ type DriveProgress = {
   pendingMessages: number;
   lastPushAt: string | null;
   newestAt: string | null;
-  /** Worker hỏng ⇒ số của lượt đếm được gần nhất (hoặc 0 khi chưa đếm được lần nào), không phải số tươi. */
+  /** Worker broken ⇒ the number of the latest successful count (or 0 if never counted), not a fresh number. */
   stale?: true;
   /** No count has landed yet (the first one after a start is still running): the numbers are placeholders, not zeros. */
   counting?: true;
 };
 
 /**
- * Tiến độ đẩy Drive, KHÔNG khoá event loop — đường chính của bảng số và /sync-pulse.
+ * Drive push progress, WITHOUT locking the event loop — the main path of the figures table and /sync-pulse.
  *
- * Đếm ở worker (`jobs/driveprogress.ts`); TTL ngắn (5 s) + một lượt tại một thời điểm, để một loạt
- * request dồn không đẻ một loạt lượt quét toàn bảng. Worker hỏng ⇒ trả SỐ CŨ gắn `stale`, KHÔNG đếm
- * lại trên event loop. Đo 13/10 (máy nhà, kho 4,6 GB trên HDD): worker quá 60 s, đường lùi đồng bộ
- * đứng daemon 400 s (12/10: 889 s) — không nạp, không gửi, không merge. Số cũ vài phút rẻ hơn thế.
+ * Counted in a worker (`jobs/driveprogress.ts`); short TTL (5 s) + one round at a time, so a burst of
+ * requests does not spawn a burst of full-table scans. Worker broken ⇒ returns the OLD NUMBER tagged `stale`, does NOT recount
+ * on the event loop. Measured 13/10 (home machine, 4.6 GB store on HDD): worker over 60 s, the synchronous fallback
+ * stalled the daemon 400 s (12/10: 889 s) — no ingest, no send, no merge. A number a few minutes old is cheaper than that.
  */
 const DRIVE_PROG_TTL_MS = 5_000;
 let driveProgCache: { at: number; v: DriveProgress } | null = null;
@@ -556,14 +556,14 @@ function driveProgressCount(): Promise<DriveProgress> {
 }
 
 /** Probe a Drive sync folder: exists? writable? how many bundles inside? */
-// ── PROBE DRIVE — KHÔNG BAO GIỜ sờ ổ đám mây trên event loop của daemon (vá 2026-08-30) ─────
-// Logic thật DỜI sang `jobs/driveprobe.ts` và chạy trong TIẾN TRÌNH CON có trần giờ. Vì sao:
-// Google Drive File Stream đơ HAI LẦN trong một giờ (đo cùng ngày) — syscall trên G: không trả
-// về cũng không ném, và mỗi lượt poll /memory-status gọi probe đồng bộ ⇒ event loop đông cứng,
-// nhịp tim đứng 13′, /ping chết, dashboard thành ảnh tĩnh không một dòng đỏ. Syscall treo
-// trong-tiến-trình không ngắt được, nhưng tiến trình CON thì GIẾT được (execFile timeout —
-// đã kiểm chứng trên chính cú treo thật). Daemon chỉ đọc CACHE; con tự làm tươi ở nền.
-// Shape của probe IMPORT từ driveprobe.ts — một nguồn, không chép tay bản thứ hai để rồi lệch.
+// ── DRIVE PROBE — NEVER touch a cloud drive on the daemon's event loop (patched 2026-08-30) ─────
+// The real logic MOVED to `jobs/driveprobe.ts` and runs in a CHILD PROCESS with a time limit. Why:
+// Google Drive File Stream froze TWICE in one hour (measured the same day) — syscalls on G: neither returned
+// nor threw, and every /memory-status poll called the probe synchronously ⇒ the event loop froze solid,
+// the heartbeat stopped 13′, /ping died, the dashboard became a still image without a single red line. A syscall hung
+// in-process cannot be interrupted, but a CHILD process can be KILLED (execFile timeout —
+// verified on the real hang itself). The daemon only reads the CACHE; the child refreshes it in the background.
+// The probe's shape is IMPORTED from driveprobe.ts — one source, no second hand-copied version to drift.
 const PROBE_TTL_MS = 30_000;
 const PROBE_TIMEOUT_MS = 8_000;
 let probeCache: { at: number; dir: string; v: DriveProbe } | null = null;
@@ -573,7 +573,7 @@ function driveprobeEntry(): string {
   return fileURLToPath(new URL("./jobs/driveprobe.js", import.meta.url));
 }
 
-/** Kết quả probe khi ổ KHÔNG trả lời — nói thẳng, không đoán "folder not found". */
+/** Probe result when the drive does NOT answer — say it plainly, do not guess "folder not found". */
 function probeHungResult(dir: string): DriveProbe {
   return { path: dir.trim(), linked: !!dir.trim(), exists: false, writable: false, bundles: 0, error: "drive not responding (cloud drive hung?)", volume: null, storeBytes: 0 };
 }
@@ -588,26 +588,26 @@ function kickProbe(dir: string): void {
         probeCache = { at: Date.now(), dir, v: JSON.parse(String(stdout)) as DriveProbe };
         return;
       } catch {
-        /* stdout hỏng — rơi xuống nhánh lỗi */
+        /* broken stdout — falls to the error branch */
       }
     }
-    // Con bị giết vì quá giờ / chết bất thường ⇒ ổ đang treo. Đây là THÔNG TIN, không phải lỗi
-    // cần giấu: card Drive hiện "✗ drive not responding" — đúng yêu cầu "gãy ở drive phải báo".
+    // Child killed for timing out / died abnormally ⇒ the drive is hung. This is INFORMATION, not an error
+    // to hide: the Drive card shows "✗ drive not responding" — exactly the requirement "a break at drive must be reported".
     probeCache = { at: Date.now(), dir, v: probeHungResult(dir) };
   });
 }
 
-/** Bản cache — trả NGAY (không sờ G:), tự làm tươi ở nền khi quá TTL. */
+/** Cached copy — returns AT ONCE (does not touch G:), refreshes itself in the background past the TTL. */
 function probeDrive(dir: string): DriveProbe {
   const now = Date.now();
   if (!probeCache || probeCache.dir !== dir || now - probeCache.at > PROBE_TTL_MS) kickProbe(dir);
   if (probeCache && probeCache.dir === dir) return probeCache.v;
-  // Chưa từng có số cho đường này (vừa đổi path / vừa khởi động): nói "đang dò", KHÔNG chặn.
+  // Never had a number for this path (path just changed / just started): say "probing", do NOT block.
   const path = dir.trim();
   return { path, linked: !!path, exists: false, writable: false, bundles: 0, error: path ? "probing…" : null, volume: null, storeBytes: 0 };
 }
 
-/** Probe TƯƠI cho cú bấm Link — user vừa gõ đường mới, cần phán ngay; chặn CÓ TRẦN 8 s. */
+/** FRESH probe for the Link click — the user just typed a new path and needs a verdict now; blocks WITH A CAP of 8 s. */
 function probeDriveFresh(dir: string): DriveProbe {
   try {
     const out = execFileSync(runtimeOutsideDist("probe"), [driveprobeEntry(), dir], { timeout: PROBE_TIMEOUT_MS, windowsHide: true, encoding: "utf8" });
@@ -621,7 +621,7 @@ function probeDriveFresh(dir: string): DriveProbe {
   }
 }
 
-/** Đèn sức khoẻ sync tại thời điểm gọi — gom số kho + sổ kết cục + job đang chạy vào `syncHealthOf`. */
+/** Sync health light at call time — gathers store counts + the outcome log + running jobs into `syncHealthOf`. */
 function driveHealthNow(prog: DriveProgress): ReturnType<typeof syncHealthOf> {
   const st = syncJobStatus();
   return syncHealthOf({
@@ -644,10 +644,10 @@ async function driveSummary(): Promise<DriveSummary> {
 }
 
 // `WebScanRow` · `WEB_PLATFORMS` · `platformsInUse` · `accountsOf` · `scanWebPlatforms`
-// đã DỜI xuống `memory/scanweb.ts` (2026-08-28) — nghiệp vụ thuộc domain, surface chỉ
-// wire (`03_STRUCTURE §4`). Chúng được import ở đầu file; ở đây chỉ còn phần thuộc UI.
+// MOVED down to `memory/scanweb.ts` (2026-08-28) — the business logic belongs to the domain, the surface only
+// wires (`03_STRUCTURE §4`). They are imported at the top of the file; only the UI part remains here.
 
-/** Khe trống kế tiếp — nút "thêm tài khoản" không bắt người dùng tự đặt tên. */
+/** Next free slot — the "add account" button does not make the user pick a name. */
 function nextAccountSlot(platform: string): string {
   const have = new Set(accountsOf(platform));
   for (let i = 2; i < 20; i++) if (!have.has(String(i))) return String(i);
@@ -655,10 +655,10 @@ function nextAccountSlot(platform: string): string {
 }
 
 /**
- * Khe để đăng nhập MỘT tài khoản chưa có khe: dùng lại khe phụ đang TRỐNG (chưa từng nối được)
- * trước, hết mới đẻ khe mới. Đo 2026-08-28: mỗi lần bấm hàng "chưa nối" là một khe mới (2·3·4·5)
- * — bốn thư mục profile, bốn cổng CDP, không cái nào đăng nhập được; người dùng bấm lại vì
- * lần trước chưa xong, không phải vì muốn thêm tài khoản.
+ * Slot for signing in to ONE account that has no slot yet: reuse a spare slot that is EMPTY (never connected)
+ * first, only then spawn a new slot. Measured 2026-08-28: every click on a "not connected" row made a new slot (2·3·4·5)
+ * — four profile folders, four CDP ports, none of them signed in; the user clicked again because
+ * the previous attempt had not finished, not because they wanted to add an account.
  */
 function freeAccountSlot(platform: string): string {
   const auth = getWebAuth();
@@ -670,38 +670,38 @@ function freeAccountSlot(platform: string): string {
 }
 
 /**
- * Kéo web chat cho từng nền, KHÔNG tương tác.
+ * Pulls web chat for each platform, NON-interactively.
  *
- * Vì sao không tương tác: `scanWeb` nhận `onNeedLogin` để HỎI rồi chạy tiếp — hợp với CLI
- * (có TTY), nhưng qua HTTP thì giữ request mở chờ người dùng đăng nhập là treo daemon.
- * Nên ở đây bỏ callback: `scanWeb` vẫn MỞ cửa sổ đăng nhập rồi trả 'need-login', UI đọc
- * dòng đó, hiện dialog, và bấm "chạy tiếp" là gọi `/memory-scan-web?platform=…`.
+ * Why non-interactive: `scanWeb` takes `onNeedLogin` to ASK and then carry on — fine for the CLI
+ * (has a TTY), but over HTTP holding the request open while waiting for the user to sign in hangs the daemon.
+ * So the callback is dropped here: `scanWeb` still OPENS the sign-in window and returns 'need-login', the UI reads
+ * that line, shows a dialog, and clicking "continue" calls `/memory-scan-web?platform=…`.
  *
- * Một nền hỏng KHÔNG được kéo nền kia theo (fail-open, HP điều 9) — lỗi ghi vào dòng của
- * chính nền đó.
+ * One broken platform must NOT drag the other down (fail-open, constitution article 9) — the error goes into the line of
+ * that platform itself.
  */
 /**
- * Bảng Liên kết + kiểm LẠI mọi nền web đang có cửa sổ mở.
+ * The Links table + RE-checks every web platform that has an open window.
  *
- * Vì sao phải kiểm ở đây: user đăng nhập trong cửa sổ claude, nhưng app lúc đó chỉ đang
- * theo dõi nền vừa được BẤM (chatgpt) ⇒ hàng claude đứng nguyên ở ⚠ dù đã đăng nhập
- * xong (*"vào web xong nhưng app ko hề nhận dc đăng nhập"*). Nay mỗi lần đọc bảng là
- * hỏi lại tất cả — `probeOnly` nên nó KHÔNG mở cửa sổ và không kéo gì; cửa sổ nào không
- * sống thì giữ nguyên kết quả lần kiểm trước.
+ * Why check here: the user signed in inside the claude window, but the app at that moment was only
+ * watching the platform just CLICKED (chatgpt) ⇒ the claude row stayed at ⚠ even though sign-in had
+ * finished (*"got into the web but the app never picked up the sign-in"*). Now every read of the table
+ * asks all of them again — `probeOnly` so it does NOT open windows and pulls nothing; for a window that is not
+ * alive the result of the previous check is kept.
  */
 /**
- * CANH ĐĂNG NHẬP — daemon là người nhận, không phải UI (user 2026-08-28: *"đăng nhập xong web
- * claude nó phải trả lại đăng nhập xong… rồi app nhận đăng nhập mới đúng"*).
+ * SIGN-IN WATCH — the daemon is the receiver, not the UI (user 2026-08-28: *"once signed in on the claude
+ * web it has to report back that sign-in is done… and then the app receives the sign-in, that's right"*).
  *
- * Đo ca hỏng: `/connect` mở cửa sổ, trả `need-login` sau ~73 s rồi BUÔNG. Người dùng đăng nhập
- * xong (backend probe sau đó thấy `connected=true`), nhưng không ai KÉO và không ai BÁO — kho vẫn
- * 0 phiên claude-web mới từ 16/07, hộp "Thêm nguồn" đứng ở "đang chờ…". Trước đây phần canh nằm ở
- * UI (`connPoll`), tức chỉ chạy khi cửa sổ app còn mở và chỉ 3 phút; cờ `connPending` lại không
- * được đặt ở đường nút "Đăng nhập" nên có thấy cũng không kéo.
+ * Measured failure: `/connect` opened the window, returned `need-login` after ~73 s and then LET GO. The user signed in
+ * (a backend probe afterwards saw `connected=true`), but no one PULLED and no one REPORTED — the store still had
+ * 0 new claude-web sessions since 16/07, the "Add source" box stuck at "waiting…". Before, the watch lived in
+ * the UI (`connPoll`), i.e. it only ran while the app window was open and only for 3 minutes; the `connPending` flag was not
+ * set on the "Sign in" button path, so even when it saw the sign-in it did not pull.
  *
- * Nay: sau mỗi `need-login`, daemon probe khe đó 5 s/lượt tới 15 phút; thấy đăng nhập ⇒ ghi
- * `webAuth`, KÉO ngay qua chính cửa sổ đang mở (`scanWebPlatforms` — attach, không mở thêm cửa sổ
- * nhờ luật MỘT KHE = MỘT CỬA SỔ), ghi `webPull`, làm tươi dashboard. UI chỉ vẽ lại theo `/connections`.
+ * Now: after each `need-login`, the daemon probes that slot every 5 s for up to 15 minutes; once signed in ⇒ writes
+ * `webAuth`, PULLS right away through the very window that is open (`scanWebPlatforms` — attach, no extra window
+ * thanks to the ONE SLOT = ONE WINDOW rule), writes `webPull`, refreshes the dashboard. The UI only redraws from `/connections`.
  */
 /** The page that shows a sign-in window the daemon just opened, when the user cannot see it on their screen (Docker). */
 function signInView(web: { status?: string }[] | undefined): string | null {
@@ -714,7 +714,7 @@ const LOGIN_WATCH_EVERY_MS = 5_000;
 function startLoginWatch(platform: string, account: string | undefined): void {
   const acct = account ?? "main";
   const lane = webLaneKey(platform, acct);
-  if (loginWatch.has(lane)) return; // một khe một người canh
+  if (loginWatch.has(lane)) return; // one watcher per slot
   loginWatch.set(lane, { since: Date.now() });
   const tick = async (): Promise<void> => {
     if (Date.now() - (loginWatch.get(lane)?.since ?? 0) > LOGIN_WATCH_MS) {
@@ -731,13 +731,13 @@ function startLoginWatch(platform: string, account: string | undefined): void {
         const r = web[0];
         if (r) setWebPull(lane, { ok: r.status === "done", status: r.status, pulled: r.pulled, error: r.error });
         invalidateDashboard();
-        // Bước 2 của vòng đăng nhập: trang "✓ Đã liên kết" ngay trong cửa sổ vừa đăng nhập.
+        // Step 2 of the sign-in loop: the "✓ Linked" page right inside the window just signed in.
         const q = new URLSearchParams({ platform, who: probe.email ?? "", pulled: String(r?.pulled ?? 0), total: String((r?.pulled ?? 0) + (r?.skipped ?? 0)) });
         void showLinkedPage(platform, acct, `http://127.0.0.1:${uiPort()}/linked?${q.toString()}`);
         return;
       }
     } catch {
-      /* fail-open: lượt probe hỏng thì thử lại nhịp sau */
+      /* fail-open: a failed probe round retries on the next beat */
     }
     setTimeout(() => void tick(), LOGIN_WATCH_EVERY_MS).unref?.();
   };
@@ -758,17 +758,17 @@ async function liveConnections(): Promise<ReturnType<typeof listConnections>> {
     rows.map(async (r) => {
       if (r.kind !== "web" || !r.platform || r.connected) return;
       const laneKey = webLaneKey(r.platform, r.account ?? "main");
-      // 🔴 KHE CHƯA TỪNG NỐI ⇒ KHÔNG DÒ (user 2026-09-11: *"sao cứ tự nối quài vậy"*).
-      // Dò là để KIỂM LẠI một phiên đã từng có, không phải để đi thử một nền người dùng chưa
-      // hề chọn. Và nó không hề vô hại: `scanWebInner` tạo thư mục profile + `imports/` NGAY
-      // dòng đầu, nên một lượt dò "chỉ đọc" để lại dấu chân vĩnh viễn — mà `platformsInUse()`
-      // lại định nghĩa "nền đang dùng" = CÓ THƯ MỤC. Tức một lượt dò tự phong cho nền đó tư
-      // cách đang-dùng, rồi các lượt quét gộp sau nhận nó vào.
-      // Đo 2026-09-11: thêm hai nền Microsoft Copilot xong, mở app một lần là `/connections`
-      // đẻ ngay `browser/mscopilot` + `browser/m365copilot` + hai thư mục imports — 24 giây sau
-      // khi daemon khởi động, không một dòng log, không ai bấm gì. Đúng thứ chú thích
-      // `scanWebPlatforms` đã cảnh báo: *"một profile trống do lượt dò để lại KHÔNG được biến
-      // thành lời mời đăng nhập"* — cảnh báo đó đúng, chỉ là chưa ai chặn ở ĐÂY.
+      // 🔴 A SLOT NEVER CONNECTED ⇒ NO PROBE (user 2026-09-11: *"why does it keep auto-connecting like that"*).
+      // Probing is to RE-CHECK a session that once existed, not to go try a platform the user has never
+      // chosen. And it is not harmless at all: `scanWebInner` creates the profile folder + `imports/` ON
+      // its first line, so a "read-only" probe leaves a permanent footprint — and `platformsInUse()`
+      // defines "platform in use" = HAS A FOLDER. So one probe self-promotes that platform to
+      // in-use status, and the later combined scans take it in.
+      // Measured 2026-09-11: after adding the two Microsoft Copilot platforms, opening the app once made `/connections`
+      // spawn `browser/mscopilot` + `browser/m365copilot` + two imports folders right away — 24 seconds after
+      // the daemon started, not one log line, no one clicked anything. Exactly what the comment on
+      // `scanWebPlatforms` warned about: *"an empty profile left by a probe must NOT turn
+      // into a sign-in invitation"* — that warning was right, it is just that no one blocked it HERE.
       if (!getWebAuth()[laneKey]) return;
       // One browser probe per lane per PROBE_TTL_MS, not one per Sources-panel load (measured
       // 2026-09-07: 29–30 s per load with one disconnected lane). The user's explicit "Link"
@@ -785,7 +785,7 @@ async function liveConnections(): Promise<ReturnType<typeof listConnections>> {
           r.canBorrow = undefined;
         }
       } catch {
-        /* fail-open: giữ trạng thái đã lưu */
+        /* fail-open: keep the saved state */
       }
     }),
   );
@@ -838,23 +838,23 @@ export function parseSyncTimestamp(raw: string | number | null | undefined): str
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-// "Last Sync" đọc đúng MỘT nguồn: hàng `drive:<host>` mà worker đếm tiến độ Drive (`jobs/driveprogress.ts`) vốn đã dùng —
-// tức lượt đồng bộ THẬT của máy này. Xem chỗ gọi trong `dashboardMemory()`.
+// "Last Sync" reads exactly ONE source: the `drive:<host>` row that the Drive progress counting worker (`jobs/driveprogress.ts`) already uses —
+// i.e. this machine's REAL sync round. See the call site in `dashboardMemory()`.
 //
-// Bản cũ tự đẻ một truy vấn riêng `SELECT MAX(updated_at) FROM sync_state` — MAX trên TOÀN bảng,
-// nên nó nhặt cả những hàng KHÔNG phải đồng bộ thật. Đo 2026-08-13: trong 11 hàng có 6 hàng
-// `.tmp` do phép thử để lại (`timed.tmp` · `probe5.tmp` · `probe4.tmp` …) cộng `keytest.enc`,
-// `test.zemory.enc`, `cli-lean.enc`. Hôm nay hàng `drive:` tình cờ mới nhất nên số nhìn có vẻ
-// đúng — chỉ cần một phép thử chạy sau lượt sync là ô này hiện giờ của MỘT LƯỢT TEST.
+// The old version spawned its own query `SELECT MAX(updated_at) FROM sync_state` — MAX over the WHOLE table,
+// so it also picked up rows that were NOT real syncs. Measured 2026-08-13: of 11 rows, 6 were
+// `.tmp` rows left by tests (`timed.tmp` · `probe5.tmp` · `probe4.tmp` …) plus `keytest.enc`,
+// `test.zemory.enc`, `cli-lean.enc`. Today the `drive:` row happened to be the newest so the number looked
+// right — all it takes is one test run after a sync round for this cell to show the time of A TEST ROUND.
 //
-// Đây là cùng một bệnh với ô "đã đủ" hồi trước: HAI truy vấn trả lời HAI câu khác nhau rồi cùng
-// đổ vào một ô. Cách chữa không phải sửa truy vấn thứ hai cho khéo hơn, mà là BỎ nó đi.
+// This is the same disease as the "complete" cell before: TWO queries answering TWO different questions and both
+// pouring into one cell. The cure is not to make the second query smarter, but to DROP it.
 
 /**
- * Gắn metadata đính kèm vào từng hàng có `id` — MỘT lượt truy vấn cho cả lô, không
- * phải mỗi hàng một lần. Chỉ metadata (sha/mime/bytes), KHÔNG kèm bytes: bytes đi
- * riêng qua `/attachment?sha=` để payload JSON không phình theo kích thước ảnh.
- * Hàng không có đính kèm thì KHÔNG mọc thêm khoá `atts` (giữ payload cũ y nguyên).
+ * Attaches attachment metadata to each row with an `id` — ONE query for the whole batch, not
+ * one per row. Only metadata (sha/mime/bytes), WITHOUT the bytes: bytes go
+ * separately through `/attachment?sha=` so the JSON payload does not swell with image size.
+ * A row without attachments does NOT grow an `atts` key (keeps the old payload exactly as it was).
  */
 function withAttachments<T extends { id: number }>(rows: T[]): Array<T | (T & { atts: AttachmentMeta[] })> {
   if (!rows.length) return rows;
@@ -946,7 +946,7 @@ function insightsData(days: number): unknown {
           GROUP BY month ORDER BY month`,
       )
       .all();
-    // Project nào đang chiếm bộ nhớ nhiều nhất — COUNT/SUM thẳng, 0 suy diễn (điều 12).
+    // Which projects take up the most memory — straight COUNT/SUM, 0 inference (constitution article 12).
     const projects = db
       .prepare(
         `SELECT COALESCE(NULLIF(project_root, ''), '(không rõ)') AS project,
@@ -969,12 +969,12 @@ function insightsData(days: number): unknown {
 
 /** List sessions (NOT project-deduped) for the Session Viewer screen, newest first. */
 /**
- * Danh sách phiên cho tab Recall › Phiên, LỌC Ở SERVER.
+ * Session list for the Recall › Sessions tab, FILTERED ON THE SERVER.
  *
- * Vì sao không lọc ở client: danh sách chỉ tải 120 phiên đầu trong khi DB có 1.206 —
- * lọc phía client là tìm trong 120/1.206 mà giao diện vẫn nói như thể đã tìm hết. Cùng
- * họ "bề mặt chỉ-đọc nói sai" đã trị ở F1. Nên trả kèm `total` = số phiên KHỚP THẬT,
- * không phải số hàng vừa trả về.
+ * Why not filter on the client: the list only loads the first 120 sessions while the DB has 1.206 —
+ * client-side filtering searches 120/1.206 while the interface still talks as if it searched everything. Same
+ * family of "a read-only surface saying wrong things" cured in F1. So it also returns `total` = the number of sessions that REALLY MATCH,
+ * not the number of rows just returned.
  */
 function querySessions(
   limit: number,
@@ -983,9 +983,9 @@ function querySessions(
 ): { items: unknown[]; total: number } {
   const db = openMemory();
   try {
-    // Số ảnh THEO PHIÊN, tính một lần: đi qua `attachment_link` (ánh xạ đầy đủ) rồi quy về
-    // session của message, KHÔNG dùng `attachment.session_id` — cột đó chỉ ghi phiên của tin
-    // ĐẦU TIÊN mang nội dung ấy, nên một ảnh dùng lại ở phiên khác sẽ đếm thiếu.
+    // Image count PER SESSION, computed once: goes through `attachment_link` (the full mapping) then maps to
+    // the message's session, NOT using `attachment.session_id` — that column only records the session of the
+    // FIRST message carrying that content, so an image reused in another session would be undercounted.
     const attRows = db
       .prepare(
         `SELECT m.session_id AS sid, count(DISTINCT al.attachment_id) AS n
@@ -1025,8 +1025,8 @@ function querySessions(
       args.push(o.host);
     }
     if (o.withAtt) {
-      // Danh sách phiên-có-ảnh nhỏ (đo thật: 73/1.206) ⇒ đưa thẳng vào IN rẻ hơn nhiều so
-      // với EXISTS chạy lại cho từng phiên.
+      // The list of sessions-with-images is small (measured: 73/1.206) ⇒ putting it straight into IN is much cheaper than
+      // an EXISTS re-run for each session.
       const ids = [...attBySession.keys()];
       if (!ids.length) return { items: [], total: 0 };
       cond.push(`s.id IN (${ids.map(() => "?").join(",")})`);
@@ -1083,12 +1083,12 @@ function queryRecentSessions(limit: number): unknown[] {
 
 /** Read one harness doc for the viewer — AGENTS.md (root), docs/agent/* or
  *  docs/plan/* — path-guarded so a request can't escape the project docs. */
-/** Export để test soi ĐÚNG hàm đang chạy — hai bề mặt này hỏng ở tầng TRÌNH BÀY (cây file
- *  rỗng, mọi file "not found") nên không cổng nào bắt được, mà test chép lại logic thì canh
- *  bản sao chứ không canh bản thật (bài học audit: bộ test từng neo vào bản đã bị thay). */
-// `probeDriveForTest` trỏ vào BẢN ĐO THẬT (`probeDriveFs` — logic đếm/stat sống ở driveprobe.ts từ
-// 2026-08-30); `probeDrive` trong file này nay là lớp CACHE + tiến trình con, lượt đầu cố ý trả
-// "probing…" nên test đếm bundle mà gọi nó là đo nhầm lớp.
+/** Exported so tests inspect EXACTLY the function that runs — these two surfaces broke at the PRESENTATION layer (empty file
+ *  tree, every file "not found") so no gate caught it, and a test that copies the logic guards
+ *  the copy rather than the real thing (audit lesson: the test suite was once anchored to a version already replaced). */
+// `probeDriveForTest` points at the REAL MEASUREMENT (`probeDriveFs` — the count/stat logic has lived in driveprobe.ts since
+// 2026-08-30); `probeDrive` in this file is now the CACHE layer + child process, whose first round deliberately returns
+// "probing…", so a test counting bundles through it would measure the wrong layer.
 export { probeDriveFs as probeDriveForTest } from "./jobs/driveprobe.js";
 export { listHarnessFiles as listHarnessFilesForTest, readDoc as readProjectDocForTest };
 
@@ -1102,14 +1102,14 @@ function readDoc(projectRoot: string, rel: string): { ok: boolean; file: string;
       return notFound;
     }
   }
-  // ADAPT v2 · N2 — nhà harness lấy từ MARKER, không phải hằng `docs/`. Trước đó bề mặt này
-  // đọc cứng `docs/agent`, nên với project đặt harness ở `harness/` thì tab Harness của UI
-  // trả "(file not found — run zemory init/sync)" cho MỌI file, tức mời người ta chạy đúng
-  // lệnh sẽ scaffold vào `docs/` của team.
+  // ADAPT v2 · N2 — the harness home comes from the MARKER, not a hard-coded `docs/`. Before, this surface
+  // read `docs/agent` hard-coded, so for a project that put its harness in `harness/` the UI's Harness tab
+  // returned "(file not found — run zemory init/sync)" for EVERY file, i.e. inviting people to run exactly the
+  // command that would scaffold into the team's `docs/`.
   const hp = harnessPathsAt(root);
-  // `base` = cha của agent-dir: nhánh `plan/` tính từ đó (nếp `docs/agent` ↔ `docs/plan`,
-  // `harness/agent` ↔ `harness/plan`). Phép kiểm thoát-thư-mục vẫn dùng CHUNG với
-  // `resolveDocPath` — xem `util/safe-path.ts` để biết vì sao không gộp thẳng hai hàm.
+  // `base` = the parent of the agent dir: the `plan/` branch is computed from it (the `docs/agent` ↔ `docs/plan`,
+  // `harness/agent` ↔ `harness/plan` habit). The folder-escape check is still SHARED with
+  // `resolveDocPath` — see `util/safe-path.ts` for why the two functions are not merged outright.
   const base = resolve(hp.agent, "..");
   const target = rel.startsWith("plan/") ? resolve(hp.plan, rel.slice("plan/".length)) : resolve(hp.agent, rel);
   if (!isWithinBase(base, target)) return { ok: false, file: rel, content: "invalid path" };
@@ -1146,14 +1146,14 @@ function listHarnessFiles(projectRoot: string): { hasAgents: boolean; agent: str
 // case-insensitively (search.ts), but the coverage view grouped by the RAW
 // project_root and so split the same repo into two rows (user 2026-07-21). Group
 // by a canonical form (uppercased drive letter) instead. This is a READ-time
-// normalization — the stored session rows keep their captured cwd (HP điều 3).
+// normalization — the stored session rows keep their captured cwd (constitution article 3).
 const CANON_ROOT =
   "CASE WHEN substr(project_root,2,1)=':' THEN upper(substr(project_root,1,1))||substr(project_root,2) ELSE project_root END";
 
 function captureCoverage(limit = 10): {
   stores: { source: string; root: string; foundAt: string | null }[];
-  /** `sources` = các nguồn góp phiên (vd `claude-code` · `chatgpt-web`) — để danh sách "chưa liên kết" phân biệt REPO
-   *  thật (agent local) với TÊN PROJECT trên web (ChatGPT/Claude project), thứ không có folder để Add (user 2026-08-29). */
+  /** `sources` = the sources contributing sessions (e.g. `claude-code` · `chatgpt-web`) — so the "not linked" list can tell real REPOS
+   *  (local agents) from PROJECT NAMES on the web (ChatGPT/Claude projects), which have no folder to Add (user 2026-08-29). */
   projects: { host: string; path: string; sessions: number; messages: number; agents: number; sources?: string; last: string | null; profile: "app" | "non-app" | null; adapt?: boolean; gone?: boolean; ignored?: boolean }[];
   totals: { stores: number; projectFolders: number };
   /** THIS machine's hostname — lets the UI mark the local group and split
@@ -1197,12 +1197,12 @@ function captureCoverage(limit = 10): {
       // are genuinely unknowable; the UI hides the badge instead of guessing).
       ...p,
       profile: p.host === localHost && isConnected(p.path) ? projectProfile(p.path) : null,
-      // Trục THỨ HAI, không gộp vào `profile`: repo hệ ADAPT vẫn có profile app/non-app riêng.
+      // A SECOND axis, not merged into `profile`: an ADAPT-layout repo still has its own app/non-app profile.
       adapt: p.host === localHost && isConnected(p.path) ? projectIsAdapt(p.path) : false,
-      // `gone` = folder không còn trên MÁY NÀY (chỉ đo được cho host local). UI gom các root này vào
-      // nhóm "folder đã mất" thay vì bày lẫn với repo đang sống (user 2026-08-29: nút Dọn "không làm gì").
+      // `gone` = the folder no longer exists on THIS MACHINE (only measurable for local hosts). The UI groups these roots into
+      // a "lost folders" group instead of mixing them with live repos (user 2026-08-29: the Clean button "does nothing").
       ...(p.host === localHost && /^[A-Za-z]:[\\/]/.test(String(p.path)) ? { gone: !existsSync(String(p.path)) } : {}),
-      // `ignored` = người dùng bảo bỏ qua (danh sách chọn ẩn nó, nhóm "Đã bỏ qua" giữ đường khôi phục).
+      // `ignored` = the user said to ignore it (the picker hides it, the "Ignored" group keeps the way to bring it back).
       ...(ignored.has(String(p.path).toLowerCase()) ? { ignored: true } : {}),
     }));
     const totals = db
@@ -1225,7 +1225,7 @@ function captureCoverage(limit = 10): {
 // aggregate: on a 595MB memory one pass costs ~4s of SYNCHRONOUS SQLite work, and
 // Node is single-threaded — while it runs, every click, tab switch and search
 // waits behind it. Polled every 2.5s that meant the server never caught up (the
-// "app rất lag" report, 2026-07-20). Two TTLs, because the numbers move at very
+// "the app is very laggy" report, 2026-07-20). Two TTLs, because the numbers move at very
 // different speeds; a scan/sync/relocate busts the cache explicitly.
 // Must exceed the client poll period (30s) so consecutive polls HIT the cache
 // instead of each one triggering a recompute (poll 30s > old TTL 15s meant the
@@ -1242,39 +1242,39 @@ let heavyCache: {
   value: { tokensEst: number; count: number; remaining: number; covered: number; embeddable: number; outOfScope: number };
 } | null = null;
 
-/** Nơi ướp `heavyCache` qua các lần khởi động. Lớp DẪN XUẤT thuần (điều 3) — xoá lúc nào cũng được. */
+/** Where `heavyCache` is preserved across restarts. A purely DERIVED layer (constitution article 3) — can be deleted any time. */
 function heavyCacheFile(): string {
   return join(currentMemoryDir(), "dash-stats.json");
 }
 
 /**
- * ƯỚP BẢNG SỐ QUA CÁC LẦN KHỞI ĐỘNG — vì `heavyCache` chỉ sống trong RAM daemon.
+ * PRESERVES THE FIGURES TABLE ACROSS RESTARTS — because `heavyCache` only lives in the daemon's RAM.
  *
- * 🔴 Vì sao (đo 2026-09-10): restart là mất sạch cache, nên lượt `/memory-status` ĐẦU TIÊN sau mỗi
- * lần bật lại trả nguyên hoá đơn quét toàn bảng — **66,8 s** ngay cả sau khi đã gộp một-lượt-quét
- * (trước khi gộp là 152–181 s). Mà "vừa mở app" đúng là lúc người dùng nhìn vào bảng số. Lượt thứ
- * hai chỉ 203 ms, tức cái giá này rơi trọn vào ấn tượng đầu tiên.
+ * 🔴 Why (measured 2026-09-10): a restart wipes the cache, so the FIRST `/memory-status` after each
+ * restart pays the whole full-table-scan bill — **66.8 s** even after merging into a single scan
+ * (152–181 s before the merge). And "just opened the app" is exactly when the user looks at the figures. The second
+ * round took only 203 ms, i.e. this cost lands entirely on the first impression.
  *
- * Cơ chế "có số cũ thì trả ngay, tính lại ở con phía sau" ĐÃ CÓ trong `heavyStatsAsync` — chỗ này
- * chỉ cho nó một điểm khởi đầu thay vì bắt đầu từ trống. Không đổi hành vi nào khác: số nạp từ đĩa
- * đi đúng nhánh "cache quá hạn" sẵn có, nên nó luôn được làm tươi ở nền ngay lượt đầu.
+ * The "if there is an old number return it at once, recompute in a child behind" mechanism ALREADY EXISTS in `heavyStatsAsync` — this
+ * only gives it a starting point instead of starting from empty. No other behaviour changes: numbers loaded from disk
+ * go down the existing "cache expired" branch, so they are always refreshed in the background on the very first round.
  *
- * KHÔNG phải nguồn sự thật (điều 3): file hỏng/thiếu/cũ ⇒ bỏ qua im lặng, tính lại như trước
- * (điều 9). Và `at` được ướp theo để `statsAt` trên payload nói ĐÚNG số này đo lúc nào — trưng số
- * cũ mà giấu tuổi của nó là đúng thứ điều 12 cấm.
+ * NOT a source of truth (constitution article 3): broken/missing/old file ⇒ silently skipped, recomputed as before
+ * (constitution article 9). And `at` is preserved too so `statsAt` on the payload says EXACTLY when these numbers were measured — showing old
+ * numbers while hiding their age is exactly what constitution article 12 forbids.
  */
 /**
- * CHỈ đọc đĩa MỘT LẦN mỗi tiến trình — và đây là phần cốt lõi của thiết kế, không phải tối ưu vặt.
+ * Reads the disk ONLY ONCE per process — and this is the core of the design, not a minor optimisation.
  *
- * 🔴 Bản đầu để `invalidateDashboard()` XOÁ file, và nó tự vô hiệu hoá lớp ướp: hàm đó chạy sau mỗi
- * lượt scan/sync, nên bản ướp vừa ghi xong là bị xoá ngay — đo được, lượt-đầu-sau-khởi-động-lại vẫn
- * **54,6 s** y như chưa vá. (Cổng tôi viết lúc đó còn bắt buộc PHẢI có `rmSync` — tức nó khẳng định
- * đúng cái sai; đã sửa.)
+ * 🔴 The first version had `invalidateDashboard()` DELETE the file, and it neutralised the preservation layer: that function runs after every
+ * scan/sync round, so the just-written preserved copy was deleted at once — measured, the first-round-after-restart was still
+ * **54.6 s** just as if unpatched. (The gate I wrote then even REQUIRED an `rmSync` — i.e. it asserted
+ * exactly the bug; fixed.)
  *
- * Nay: đĩa chỉ được đọc ở lượt heavy ĐẦU TIÊN của tiến trình, đúng chỗ nó có giá. Từ đó về sau RAM
- * là sự thật, nên `invalidateDashboard()` và `?fresh=1` giữ NGUYÊN hành vi cũ (null ⇒ tính lại), và
- * không có đường nào để một con số đã bị tuyên bố hết hiệu lực quay lại trong cùng phiên.
- * Bản trên đĩa vẫn được ghi đè mỗi lần tính xong, nên nó luôn là số đo GẦN NHẤT của máy này.
+ * Now: the disk is only read on the process's FIRST heavy round, exactly where it is worth it. From then on RAM
+ * is the truth, so `invalidateDashboard()` and `?fresh=1` keep EXACTLY the old behaviour (null ⇒ recompute), and
+ * there is no path for a number already declared invalid to come back within the same session.
+ * The copy on disk is still overwritten after every computation, so it is always this machine's LATEST measurement.
  */
 let heavyDiskLoaded = false;
 
@@ -1288,17 +1288,17 @@ function loadHeavyCache(): void {
       heavyCache = { at: raw.at, value: v };
     }
   } catch {
-    /* chưa có / hỏng ⇒ tính lại như trước (điều 9) */
+    /* missing / broken ⇒ recompute as before (constitution article 9) */
   }
 }
 
-/** Ghi kèm mỗi lần `heavyCache` đổi. Best-effort: hỏng thì phiên này vẫn chạy, chỉ mất lớp ướp. */
+/** Written along with every change of `heavyCache`. Best-effort: on failure this session still runs, only the preservation layer is lost. */
 function saveHeavyCache(): void {
   if (!heavyCache) return;
   try {
     writeJsonAtomic(heavyCacheFile(), heavyCache);
   } catch {
-    /* ướp là tiện nghi, không phải nghĩa vụ */
+    /* preservation is a convenience, not an obligation */
   }
 }
 
@@ -1344,20 +1344,20 @@ function heavyStatsSync(): {
   const now = Date.now();
   loadHeavyCache();
   if (heavyCache && now - heavyCache.at < HEAVY_TTL_MS) return heavyCache.value;
-  // MỘT LƯỢT QUÉT cho cả năm con số (`memoryStats`, 2026-09-10) — trước đây là BỐN lượt đi bộ
-  // riêng qua cùng bảng `messages` 3 GB: `SUM(LENGTH(content))` 22,8 s · `vectorCoverage` 48,7 s
-  // · `vectorRemaining` 38,2 s · `vectorOutOfScope` 18,8 s = **129 s trên tổng 137 s** của
-  // `/memory-status`. Ngữ nghĩa từng số giữ nguyên vẹn và đã đối chứng khớp — xem `memoryStats()`.
+  // ONE SCAN for all five numbers (`memoryStats`, 2026-09-10) — before it was FOUR separate walks
+  // over the same 3 GB `messages` table: `SUM(LENGTH(content))` 22.8 s · `vectorCoverage` 48.7 s
+  // · `vectorRemaining` 38.2 s · `vectorOutOfScope` 18.8 s = **129 s of the total 137 s** of
+  // `/memory-status`. The semantics of each number are kept intact and cross-checked to match — see `memoryStats()`.
   //
-  // `tokensEst` vẫn là con số THẬT (kho đang chứa bao nhiêu chữ ≈ chars/4), KHÔNG phải lời khoe
-  // "đã tiết kiệm N" mà điều 12 cấm — capture không tốn token nào (hook đọc file transcript).
+  // `tokensEst` is still a REAL number (how much text the store holds ≈ chars/4), NOT a boast
+  // "saved N" which constitution article 12 forbids — capture costs no tokens (the hook reads the transcript file).
   let tokensEst = 0;
   let count = 0;
   let remaining = 0;
   let covered = 0;
   let embeddable = 0;
-  // TIN CỐ Ý BỎ NGOÀI PHẠM VI NHÚNG — phải đo CÙNG CHỖ với coverage (cùng một lượt quét, nên
-  // hai con số không bao giờ lệch nhịp nhau nữa; trước chỉ chia chung TTL).
+  // MESSAGES DELIBERATELY LEFT OUT OF EMBEDDING SCOPE — must be measured IN THE SAME PLACE as coverage (the same scan, so
+  // the two numbers never fall out of step again; before they only shared a TTL).
   let outOfScope = 0;
   try {
     const s = memoryStats();
@@ -1367,32 +1367,32 @@ function heavyStatsSync(): {
     remaining = s.remaining;
     outOfScope = s.outOfScope;
   } catch {
-    /* vector lane is optional — fail open (HP điều 9) */
+    /* vector lane is optional — fail open (constitution article 9) */
   }
   try {
     count = vectorCount();
   } catch {
-    /* đếm hàng trong vec_chunks là bảng KHÁC, hỏng riêng — không kéo bốn số trên chết theo */
+    /* counting rows in vec_chunks is a DIFFERENT table that fails on its own — it does not drag the four numbers above down with it */
   }
   const value = { tokensEst, count, remaining, covered, embeddable, outOfScope };
-  // ĐÓNG DẤU LÚC XONG, không phải lúc BẮT ĐẦU (vá 2026-09-02) — xem khối chú thích ở `dashCache`.
+  // STAMPED AT FINISH, not at START (patched 2026-09-02) — see the comment block at `dashCache`.
   heavyCache = { at: Date.now(), value };
   saveHeavyCache();
   return value;
 }
 
 /**
- * Lấy bốn số nặng mà KHÔNG khoá event loop của daemon.
+ * Gets the four heavy numbers WITHOUT locking the daemon's event loop.
  *
- * Bản đồng bộ ở trên mất **16,7 giây** lượt lạnh (đo 2026-08-23, kho 284k tin) — và trong 16,7
- * giây đó mọi endpoint khác đứng hình, nên chip ở rail treo "…" nhìn như đã tắt. Nay:
- *   · còn hạn TTL ⇒ trả cache, y như cũ;
- *   · hết hạn mà ĐÃ có số cũ ⇒ **trả số cũ NGAY**, tính lại ở tiến trình con phía sau;
- *   · chưa có số nào (lượt lạnh đầu tiên) ⇒ chờ con, nhưng event loop vẫn rảnh cho request khác.
- * Đúng một lượt tính chạy tại một thời điểm (`heavyInFlight`) — hai request cùng lúc không được
- * đẻ hai lượt quét toàn bảng.
+ * The synchronous version above took **16.7 seconds** on a cold round (measured 2026-08-23, store of 284k messages) — and during those 16.7
+ * seconds every other endpoint froze, so the rail chip hung at "…" looking switched off. Now:
+ *   · within the TTL ⇒ return the cache, just as before;
+ *   · expired but an old number EXISTS ⇒ **return the old number AT ONCE**, recompute in a child process behind;
+ *   · no number yet (the first cold round) ⇒ wait for the child, but the event loop stays free for other requests.
+ * Exactly one computation runs at a time (`heavyInFlight`) — two simultaneous requests must not
+ * spawn two full-table scans.
  *
- * `dashCache` (60 s) vẫn nằm trên, nên đường thường ngày không đụng tới đây.
+ * `dashCache` (60 s) still sits above, so the everyday path does not touch this.
  */
 let heavyInFlight: Promise<HeavyStats | null> | null = null;
 async function heavyStatsAsync(): Promise<{ tokensEst: number; count: number; remaining: number; covered: number; embeddable: number; outOfScope: number }> {
@@ -1405,7 +1405,7 @@ async function heavyStatsAsync(): Promise<{ tokensEst: number; count: number; re
     });
   }
   const pending = heavyInFlight;
-  // Có số cũ thì KHÔNG chờ: số nặng đổi rất chậm, và một bảng hơi cũ tốt hơn một giao diện đứng.
+  // If there is an old number, do NOT wait: heavy numbers change very slowly, and a slightly old table beats a frozen interface.
   if (heavyCache) {
     void pending.then((v) => {
       if (v) { heavyCache = { at: Date.now(), value: v }; saveHeavyCache(); }
@@ -1418,24 +1418,24 @@ async function heavyStatsAsync(): Promise<{ tokensEst: number; count: number; re
     saveHeavyCache();
     return v;
   }
-  // Con hỏng ⇒ rơi về đường đồng bộ (fail-open, HP điều 9): thà chậm một lượt còn hơn trả rỗng.
+  // Child broken ⇒ fall back to the synchronous path (fail-open, constitution article 9): better slow for one round than return empty.
   return heavyStatsSync();
 }
 
 /**
- * CÔNG TẮC người dùng gạt — đọc TƯƠI, không bao giờ đi qua cache.
+ * SWITCHES the user flips — read FRESH, never through the cache.
  *
- * 🔴 Vì sao tách khỏi payload (đo 2026-09-10): bốn cờ này là `config.json`, đọc mất ~0 ms, nhưng
- * chúng đang đi ké gói NẶNG NHẤT của app. Hai hậu quả đo được, cả hai đều hiện ra thành *"gạt
- * xong không lưu"*:
- * · **Lượt lạnh 152.253 ms** trên kho này ⇒ suốt 2,5 phút sau khi mở app, `Z.mem` còn rỗng nên
- *   màn Tính năng vẽ Hybrid = Off dù `config.json` ghi `true`. Cùng bệnh với nút VI/EN đã vá ở
- *   `[2026-09-10e]` — lần đó chỉ chuyển `lang` sang `/ping`, ba cờ còn lại bị bỏ quên.
- * · **`dashCache` (TTL 60 s) đóng băng luôn cả cờ**, mà `/set-hybrid` không xoá cache ⇒ một
- *   payload đúc trước cú bấm vẫn mang trạng thái CŨ và vẽ đè lên nút vừa gạt.
+ * 🔴 Why separate from the payload (measured 2026-09-10): these four flags are `config.json`, read in ~0 ms, but
+ * they were riding along in the app's HEAVIEST package. Two measured consequences, both showing up as *"flipped
+ * it and it didn't save"*:
+ * · **Cold round 152.253 ms** on this store ⇒ for 2.5 minutes after opening the app, `Z.mem` is still empty so
+ *   the Features screen draws Hybrid = Off even though `config.json` says `true`. Same disease as the VI/EN button patched in
+ *   `[2026-09-10e]` — that time only `lang` moved to `/ping`, the other three flags were forgotten.
+ * · **`dashCache` (TTL 60 s) froze the flags too**, and `/set-hybrid` does not clear the cache ⇒ a
+ *   payload cast before the click still carries the OLD state and draws over the button just flipped.
  *
- * Trải lên hàng cache ở MỌI đường trả về, nên gói có cũ tới đâu thì cờ vẫn là sự thật hiện tại.
- * Cùng bộ này đi kèm `/ping` để bề mặt sáng đúng ngay lượt vẽ đầu.
+ * Spread onto the cached row on EVERY return path, so however old the package is, the flags are the current truth.
+ * The same set goes with `/ping` so the surface lights up correctly on the very first draw.
  */
 function liveFlags(): Record<string, unknown> {
   return {
@@ -1450,7 +1450,7 @@ function liveFlags(): Record<string, unknown> {
 let dashRevalidating = false;
 async function dashboardMemory(opts: { fresh?: boolean; revalidate?: boolean } = {}): Promise<unknown> {
   const now = Date.now();
-  // Stale-while-revalidate (user 26/11: a window opened again "cứ chạy lại"): any cached payload is answered at once; a
+  // Stale-while-revalidate (user 26/11: a window opened again "keeps running again"): any cached payload is answered at once; a
   // stale one is computed again after this answer, never in front of it. Only `fresh` (the user's refresh) waits.
   if (!opts.fresh && !opts.revalidate && dashCache) {
     if (now - dashCache.at >= (dashCache.ttl ?? DASH_TTL_MS) && !dashRevalidating) {
@@ -1462,8 +1462,8 @@ async function dashboardMemory(opts: { fresh?: boolean; revalidate?: boolean } =
     return { ...dashCache.value, ...liveFlags(), cached: true, cachedAgeMs: now - dashCache.at };
   }
   if (opts.fresh) invalidateDashboard();
-  // Đo TỪNG phần: SQLite ở đây chạy ĐỒNG BỘ, nên mỗi mili-giây ở phần đồng bộ là cả daemon đứng
-  // (đo 25/09: một lượt tính lại chặn /ping 6,3 s; một lần daemon im 213 s chưa rõ gốc).
+  // Measure EACH part: SQLite here runs SYNCHRONOUSLY, so every millisecond in the synchronous part stalls the whole daemon
+  // (measured 25/09: one recomputation blocked /ping for 6.3 s; once the daemon went silent for 213 s, root cause unknown).
   const lap: Array<[string, number]> = [];
   let t0 = performance.now();
   const mark = (k: string): void => {
@@ -1485,23 +1485,23 @@ async function dashboardMemory(opts: { fresh?: boolean; revalidate?: boolean } =
     } catch {
       /* vec module not loadable → leave blank */
     }
-    // COVERAGE lấy từ `vectorCoverage()` — message-CÓ-vector / message-embed-được.
-    // Công thức cũ `vectorCount / messages` cho ra **114,6%** trên DB thật (trái điều 12):
-    // tử số đếm cả CHUNK của message dài, mẫu số lại gồm cả tool-message vốn không nằm
-    // trong diện embed. Xem ghi chú đầy đủ ở `vectors.ts vectorCoverage()`.
-    // Con số y hệt như trước, chỉ đổi chỗ TÍNH: nay nằm trong `heavyStats()` (TTL 300s).
+    // COVERAGE comes from `vectorCoverage()` — messages-WITH-a-vector / embeddable messages.
+    // The old formula `vectorCount / messages` gave **114.6%** on the real DB (against constitution article 12):
+    // the numerator counted the CHUNKS of long messages, while the denominator included tool messages that are not
+    // in embedding scope. See the full note at `vectors.ts vectorCoverage()`.
+    // Exactly the same number as before, only WHERE it is computed changed: now in `heavyStats()` (TTL 300s).
     vectors = {
       count: heavy.count,
       remaining: heavy.remaining,
       coverage: heavy.embeddable ? Number(((heavy.covered / heavy.embeddable) * 100).toFixed(1)) : null,
       dims: dimsLabel,
-      // 🔴 `coverage 100% · remaining 0` MỘT MÌNH LÀ CON SỐ NÓI DỐI (audit 2026-09-03).
-      // `vectorRemaining()` đếm bằng CHÍNH bộ lọc dùng để chọn tin, nên thứ nằm ngoài phạm vi
-      // không xuất hiện trong bất kỳ con số nào — đo trên kho thật: **23.221 tin** không có
-      // vector (7,0% kho) mà bề mặt vẫn trưng `remaining 0 · coverage 100%`. `vectorOutOfScope()`
-      // được viết ĐÚNG để chữa việc đó từ 12/08 và test của nó assert *"phải NHÌN THẤY được"* —
-      // nhưng nó chưa từng có người gọi ngoài test, nên số đó chưa bao giờ lên bề mặt nào.
-      // Hai con số cạnh nhau thì "cố ý bỏ" mới phân biệt được với "chưa kịp làm".
+      // 🔴 `coverage 100% · remaining 0` ON ITS OWN IS A LYING NUMBER (audit 2026-09-03).
+      // `vectorRemaining()` counts with THE VERY filter used to pick messages, so what lies out of scope
+      // does not appear in any number — measured on the real store: **23.221 messages** without a
+      // vector (7.0% of the store) while the surface still showed `remaining 0 · coverage 100%`. `vectorOutOfScope()`
+      // was written PRECISELY to cure that back on 12/08 and its test asserts *"must be VISIBLE"* —
+      // but it never had a caller outside the test, so that number never reached any surface.
+      // Only with the two numbers side by side can "deliberately left out" be told apart from "not done yet".
       outOfScope: heavy.outOfScope,
     };
   } catch (error) {
@@ -1515,9 +1515,9 @@ async function dashboardMemory(opts: { fresh?: boolean; revalidate?: boolean } =
     };
   }
   const tokensEst = heavy.tokensEst;
-  // MỘT lời gọi, dùng cho CẢ hai ô: panel Drive và ô "Last Sync". Trước đây `lastSync` đi qua
-  // một truy vấn riêng (MAX toàn bảng `sync_state`) nên hai ô có thể nói hai mốc khác nhau về
-  // cùng một sự việc — xem chú thích ở `parseSyncTimestamp()`.
+  // ONE call, used for BOTH cells: the Drive panel and the "Last Sync" cell. Before, `lastSync` went through
+  // a separate query (MAX over the whole `sync_state` table) so the two cells could state two different times for
+  // the same event — see the comment at `parseSyncTimestamp()`.
   const drive = await driveSummary();
   mark("drive");
   const coverageNow = captureCoverage();
@@ -1535,9 +1535,9 @@ async function dashboardMemory(opts: { fresh?: boolean; revalidate?: boolean } =
     tokensEst,
     coverage: coverageNow,
     // The MEASURED cost of USING the memory (not a counterfactual "saved" number,
-    // which HP điều 12 forbids): a default recall injects at most
+    // which constitution article 12 forbids): a default recall injects at most
     // DEFAULT_SEARCH_LIMIT hits × SNIPPET_MAX_CHARS chars of snippet ≈ tokens/4.
-    // Full message text is opened on demand (progressive disclosure, HP điều 8).
+    // Full message text is opened on demand (progressive disclosure, constitution article 8).
     recall: {
       hits: DEFAULT_SEARCH_LIMIT,
       snippetChars: SNIPPET_MAX_CHARS,
@@ -1548,27 +1548,27 @@ async function dashboardMemory(opts: { fresh?: boolean; revalidate?: boolean } =
     scopeExcluded: getScopeExclude().length,
     scopeRules: getScopeExclude(),
     drive,
-    // Thời điểm ĐỒNG BỘ THẬT của máy này (hàng `drive:<host>`), chuẩn hoá về ISO.
+    // This machine's REAL SYNC time (the `drive:<host>` row), normalized to ISO.
     lastSync: parseSyncTimestamp(drive.lastPushAt),
     storage: safeStorage(),
-    // `lang` KHÔNG lặp ở đây — nó nằm trong `liveFlags()` phía trên (một chỗ khai, một chỗ đọc).
-    // TUỔI THẬT của khối số nặng (tokens · vector · coverage). Tách khỏi `generatedAt` vì hai
-    // mốc khác nhau: gói được đúc BÂY GIỜ, nhưng bốn số nặng có thể là bản ướp từ lần chạy trước
-    // (xem `loadHeavyCache`). Gộp một mốc là để người đọc tưởng số nặng cũng vừa đo (điều 12).
+    // `lang` is NOT repeated here — it is in `liveFlags()` above (one place declares, one place reads).
+    // The REAL AGE of the heavy-number block (tokens · vector · coverage). Separate from `generatedAt` because the two
+    // times differ: the package is cast NOW, but the four heavy numbers may be the preserved copy from the previous run
+    // (see `loadHeavyCache`). A single time would make the reader think the heavy numbers were just measured too (constitution article 12).
     statsAt: heavyCache ? new Date(heavyCache.at).toISOString() : null,
     generatedAt: new Date().toISOString(),
   };
-  // 🔴 ĐÓNG DẤU LÚC XONG, KHÔNG PHẢI LÚC BẮT ĐẦU (vá 2026-09-02, đo được).
+  // 🔴 STAMPED AT FINISH, NOT AT START (patched 2026-09-02, measured).
   //
-  // `now` ở đầu hàm là mốc REQUEST VÀO. Đóng dấu bằng nó thì một lượt tính lâu hơn TTL sinh ra
-  // một hàng cache **đã quá hạn ngay khi vừa ghi** ⇒ lượt kế lại tính lại ⇒ cache CHẾT đúng trên
-  // những kho mà nó tồn tại để bảo vệ. Đo trên kho thật 2.732 MB: `/memory-status` lượt lạnh
-  // **74 s** (DASH_TTL_MS chỉ 60 s), và lượt NGAY SAU vẫn **9,5 s** thay vì ~40 ms như chú thích
-  // phía trên hứa — tức chuỗi tối ưu công phu ở đây bị vô hiệu bởi đúng một chữ.
-  // Hệ quả thật, đã cắn trong phiên 2026-09-02: 74 s đó chặn event loop nên `/connections` gọi
-  // ngay sau khi khởi động daemon **timeout hai lần** (45 s rồi 240 s).
-  // Bằng chứng nội tại rằng đây là SÓT, không phải chủ ý: nhánh async ở `heavyStatsAsync` đã dùng
-  // `Date.now()` lúc hoàn tất từ trước (hai chỗ), chỉ hai đường đồng bộ này còn dùng mốc vào.
+  // `now` at the top of the function is the REQUEST ARRIVAL time. Stamping with it makes a computation longer than the TTL produce
+  // a cache row **already expired the moment it is written** ⇒ the next round recomputes ⇒ the cache DIES exactly on
+  // the stores it exists to protect. Measured on a real 2.732 MB store: `/memory-status` cold round
+  // **74 s** (DASH_TTL_MS is only 60 s), and the round RIGHT AFTER was still **9.5 s** instead of the ~40 ms the comment
+  // above promises — i.e. the elaborate optimisation chain here was neutralised by a single word.
+  // Real consequence, which bit in the 2026-09-02 session: those 74 s blocked the event loop so `/connections` called
+  // right after the daemon started **timed out twice** (45 s then 240 s).
+  // Internal evidence that this was an OVERSIGHT, not intent: the async branch in `heavyStatsAsync` already used
+  // `Date.now()` at completion before (two places), only these two synchronous paths still used the arrival time.
   // built on old heavy numbers (their recount is running): hold it 5 s, not the full TTL, so the fresh ones show soon
   const heavyOld = !heavyCache || Date.now() - heavyCache.at >= HEAVY_TTL_MS;
   dashCache = { at: Date.now(), value: payload, ttl: heavyOld ? 5_000 : DASH_TTL_MS };
@@ -1615,7 +1615,7 @@ function windowPidFile(): string {
 
 /**
  * Close the window a PREVIOUS `zemory ui` opened, so a new open REPLACES it
- * instead of piling up (user: "mở mới phải tắt cũ, đừng đẻ một đống icon ma").
+ * instead of piling up (user: "opening a new one must close the old one, don't spawn a pile of ghost icons").
  * The pid file records `pid|imageName`; the kill is FILTERED by that image so a
  * REUSED pid (the file survives manual window closes and reboots) can never
  * take down an unrelated process (audit 2026-07-21).
@@ -1675,18 +1675,18 @@ function closePrevWindow(): void {
   }
 }
 
-/** Cờ khung cửa sổ cho lần mở này — đúng chỗ cũ, đúng cỡ cũ, và phóng to thì vẫn phóng to. */
+/** Window frame flags for this launch — same place as before, same size as before, and maximized stays maximized. */
 function windowArgs(): string[] {
   const b = getWindowBox();
   if (!b) return ["--window-size=1320,920"];
-  // Phóng to: KHÔNG kèm --window-size, vì cỡ lúc phóng to là việc của hệ điều hành; truyền cả hai
-  // thì trình duyệt mở cỡ đó rồi mới phóng, thấy rõ một nhịp giật.
+  // Maximized: NO --window-size, because the size when maximized is the operating system's business; passing both
+  // makes the browser open at that size and then maximize, a visible jolt.
   if (b.max) return ["--start-maximized"];
   return [`--window-position=${b.x},${b.y}`, `--window-size=${b.w},${b.h}`];
 }
 
-/** Ổ đĩa của máy — bản đệm. Dò trong TIẾN TRÌNH CON vì `statfs` trên ổ mây treo thì nằm im
- *  (xem `jobs/diskprobe.ts`). Đổi rất chậm nên 10 phút mới dò lại một lần. */
+/** The machine's disk drives — cached copy. Probed in a CHILD PROCESS because `statfs` on a hung cloud drive just sits there
+ *  (see `jobs/diskprobe.ts`). Changes very slowly so it is only re-probed every 10 minutes. */
 let diskCache: { at: number; v: DiskInfo[] } | null = null;
 let diskInFlight = false;
 const DISK_TTL_MS = 600_000;
@@ -1700,25 +1700,25 @@ function kickDiskProbe(): void {
   diskInFlight = true;
   execFile(runtimeOutsideDist("probe"), [diskprobeEntry()], { timeout: PROBE_TIMEOUT_MS, windowsHide: true }, (err, stdout) => {
     diskInFlight = false;
-    if (err) return;   // ổ treo ⇒ con bị giết ⇒ GIỮ bản cũ, đừng thay bằng danh sách rỗng
+    if (err) return;   // drive hung ⇒ child killed ⇒ KEEP the old copy, do not replace it with an empty list
     try {
       diskCache = { at: Date.now(), v: JSON.parse(String(stdout)) as DiskInfo[] };
     } catch {
-      /* stdout hỏng — giữ bản cũ */
+      /* broken stdout — keep the old copy */
     }
   });
 }
 
 function disksNow(fresh = false): DiskInfo[] {
-  // `fresh` = cú bấm "Quét lại". Phải dò NGAY và CHỜ, đúng như cú bấm Link của Drive: vứt đệm rồi
-  // trả về trong lúc con còn đang chạy thì bề mặt nhận danh sách RỖNG — nút "quét lại" hoá ra xoá
-  // sạch bảng (đo 2026-09-17: 3 ổ → 0 ổ ngay sau cú bấm). Chặn CÓ TRẦN, không vô hạn.
+  // `fresh` = the "Rescan" click. It must probe NOW and WAIT, just like Drive's Link click: dropping the cache and
+  // returning while the child is still running hands the surface an EMPTY list — the "rescan" button turned out to wipe
+  // the table (measured 2026-09-17: 3 drives → 0 drives right after the click). Blocks WITH A CAP, not forever.
   if (fresh) {
     try {
       const out = execFileSync(runtimeOutsideDist("probe"), [diskprobeEntry()], { timeout: PROBE_TIMEOUT_MS, windowsHide: true, encoding: "utf8" });
       diskCache = { at: Date.now(), v: JSON.parse(String(out)) as DiskInfo[] };
     } catch {
-      /* ổ treo / con chết ⇒ GIỮ bản đệm cũ, thà số cũ còn hơn bảng trống */
+      /* drive hung / child dead ⇒ KEEP the old cached copy, better old numbers than an empty table */
     }
     return diskCache?.v ?? [];
   }
@@ -1748,15 +1748,15 @@ function openWindowMsedge(url: string): void {
       `--user-data-dir=${profileDir}`,
       "--no-first-run",
       "--no-default-browser-check",
-      // Khung cửa sổ lần trước. Chưa có thì dùng mặc định như cũ.
+      // The window frame from last time. If there is none, use the default as before.
       //
-      // Vì sao truyền cờ chứ không phó mặc trình duyệt tự nhớ: bản cũ truyền CỨNG
-      // `--window-size=1320,920` mỗi lần mở, tức là có nhớ cũng bị đè. Và trạng thái PHÓNG TO
-      // không diễn tả được bằng kích thước — phóng to là một trạng thái riêng, nên nó có cờ riêng.
+      // Why pass flags instead of leaving it to the browser to remember: the old version passed a HARD-CODED
+      // `--window-size=1320,920` on every launch, i.e. even if it remembered it got overridden. And the MAXIMIZED state
+      // cannot be expressed as a size — maximized is a state of its own, so it has its own flag.
       ...windowArgs(),
     ],
-    // windowsHide: trình duyệt tự mở cửa sổ GUI của nó; cờ này chỉ chặn Node kèm thêm một
-    // console — thứ mà đóng nhầm là giết tiến trình (`plan/24 §10.1`).
+    // windowsHide: the browser opens its own GUI window; this flag only stops Node from attaching an extra
+    // console — one that, closed by mistake, kills the process (`plan/24 §10.1`).
     { detached: true, stdio: "ignore", windowsHide: true },
   );
   child.on("error", () => console.log(`  (couldn't launch window - open ${url} manually)`));
@@ -1779,7 +1779,7 @@ function appIcon(): string {
 /**
  * Open the cockpit window. Prefers a NATIVE webview window that owns the Zemory
  * icon (taskbar shows Z, not the browser); falls back to `msedge --app` if the
- * native helper can't start — no prebuilt binary / no WebView2 (HP điều 9).
+ * native helper can't start — no prebuilt binary / no WebView2 (constitution article 9).
  */
 function openWindow(url: string, why = "?"): void {
   // Every open is logged with its CAUSE (boot · tray): a window popping over the user's screen several times a second
@@ -1791,9 +1791,9 @@ function openWindow(url: string, why = "?"): void {
     openWindowMsedge(url);
     return;
   }
-  // Đường SỔ đi kèm: cửa sổ tự ghi tên nó vào đó và tự đóng cửa sổ cũ còn ghi trong sổ (xem
-  // `platform/window.ts` §MỘT APP = MỘT CỬA SỔ). Trước đây chỉ CHỖ NÀY ghi sổ, nên cửa sổ mở bằng
-  // đường khác không được ghi ⇒ lượt mở sau không biết mà đóng, và người dùng thấy hai cửa sổ.
+  // The LOG path goes along: the window writes its own name into it and closes the old windows still listed in the log (see
+  // `platform/window.ts` §ONE APP = ONE WINDOW). Before, only THIS PLACE wrote the log, so a window opened through
+  // another path was not recorded ⇒ the next launch did not know to close it, and the user saw two windows.
   let errFd: number | "ignore" = "ignore";
   try {
     errFd = openSync(join(logsDir(), "window.log"), "a");
@@ -1841,8 +1841,8 @@ function openWindow(url: string, why = "?"): void {
 
 /** The UI home address. One fixed port so it is bookmarkable and the
  *  browser keeps per-origin state; override with ZEMORY_UI_PORT when 4444 clashes. */
-// `DEFAULT_UI_PORT` + `uiPort()` đã DỜI sang `core/config.ts` (2026-08-28) — cấu hình mọi
-// bề mặt cần, không phải nghiệp vụ của máy chủ. Re-export để nơi gọi cũ không phải đổi.
+// `DEFAULT_UI_PORT` + `uiPort()` MOVED to `core/config.ts` (2026-08-28) — configuration every
+// surface needs, not server business logic. Re-exported so old call sites need not change.
 export { DEFAULT_UI_PORT } from "./core/config.js";
 export { uiPort };
 
@@ -1855,79 +1855,79 @@ export { uiPort };
  *
  * A received block is merged into the db by the fast lane before it is acked (plan/24 §13): nothing waits in a folder.
  */
-// ── VÒNG TỰ NỐI ────────────────────────────────────────────────────────────────────────────────
+// ── THE AUTO-CONNECT LOOP ────────────────────────────────────────────────────────────────────────────────
 /**
- * Trần cho MỖI máy trong một lượt tự nối — ngắn hơn hẳn 25 giây của cú bấm.
+ * Cap for EACH machine in one auto-connect round — much shorter than the 25 seconds of a click.
  *
- * Không ai đang ngồi chờ, nên thà bỏ lượt này và thử lại sau 5 phút còn hơn giữ event loop của
- * daemon bận lâu. Với nhiều máy trong sổ thì `trần × số máy` mới là con số thật — 12 giây giữ nó
- * ở mức đọc được ngay cả khi sổ dài.
+ * No one is sitting there waiting, so better to drop this round and retry in 5 minutes than keep the daemon's
+ * event loop busy for long. With many machines in the registry `cap × machine count` is the real number — 12 seconds keeps it
+ * readable even when the registry is long.
  */
 const AUTO_CONNECT_BUDGET_MS = 12_000;
-/** Lượt trước sổ có rỗng không — chỉ nói ra khi trạng thái ĐỔI, đừng kêu mỗi nhịp. */
+/** Whether the registry was empty on the previous round — only say it when the state CHANGES, do not shout every beat. */
 let autoLastEmpty: boolean | null = null;
 
 /**
- * Chờ bao lâu trước lần nối lại thứ `fails` — 2s, 4s, 8s… trần 60s.
+ * How long to wait before reconnect attempt number `fails` — 2s, 4s, 8s… capped at 60s.
  *
- * 🔴 Khác hẳn thụt lùi cũ (5 → 30 PHÚT), và khác vì câu hỏi đã đổi. Vòng cũ hỏi *"bao lâu thì thử
- * đồng bộ một lần"* — thưa là đúng, vì mỗi lượt là một lần bắt tay đắt. Vòng này hỏi *"máy kia vừa
- * rụng, bao lâu thì nối lại"*, mà user chốt 2026-09-24: *"phải luôn kết nối và tự động kết nối dù
- * đổi mạng"*. Đổi Wi-Fi rồi ngồi chờ 30 phút thì không gọi là *"luôn kết nối"* được.
+ * 🔴 Entirely different from the old backoff (5 → 30 MINUTES), and different because the question changed. The old loop asked *"how often to try
+ * syncing"* — sparse was right, because each round is an expensive handshake. This loop asks *"the other machine just
+ * dropped, how soon to reconnect"*, and the user settled 2026-09-24: *"must always be connected and auto-connect even when
+ * the network changes"*. Changing Wi-Fi and then waiting 30 minutes cannot be called *"always connected"*.
  *
- * Vẫn PHẢI có thụt lùi: máy kia tắt cả tuần mà cứ 2 giây gọi một lần là đốt pin và đốt relay công
- * khai cho việc chắc chắn hỏng. Trần 60 giây là chỗ dừng — đủ thưa để không phiền ai, đủ dày để
- * người dùng mở máy kia lên thì trong vòng một phút là thấy nối.
+ * There STILL MUST be a backoff: the other machine off for a whole week while we call every 2 seconds burns battery and burns the public
+ * relay on something certain to fail. A 60-second cap is the stopping point — sparse enough to bother no one, dense enough that
+ * when the user turns the other machine on, it shows connected within a minute.
  */
 export function reconnectDelayMs(fails: number, baseMs = 2_000, capMs = 60_000): number {
-  if (fails <= 0) return 0; // vừa rụng lần đầu ⇒ thử lại NGAY, đừng bắt chờ
+  if (fails <= 0) return 0; // just dropped for the first time ⇒ retry AT ONCE, do not make it wait
   return Math.min(capMs, baseMs * 2 ** (fails - 1));
 }
 
 
 /**
- * Một nhịp tự nối: thử lại với MỌI máy đã từng nối được.
+ * One auto-connect beat: retry with EVERY machine that has ever connected.
  *
- * 🔴 Vì sao vòng này tồn tại (user chốt 2026-09-22: *"kết nối 1 lần, để nó ghi nhớ trong list tự
- * nối luôn"*): nối một lần là máy kia đã vào sổ (`setP2pPeers` ở cả hai cửa nhận), nhưng trước
- * bản này **không có gì tự chạy lại** — máy kia bật lên hay đổi IP thì máy này mù cho tới lúc có
- * người bấm. Mà cả hai chuyện đó xảy ra liên tục: địa chỉ ngoài của máy này đổi BỐN lần trong
- * chưa tới hai ngày.
+ * 🔴 Why this loop exists (user settled 2026-09-22: *"connect once, let it remember it in the list and auto-
+ * connect from then on"*): connecting once puts the other machine in the registry (`setP2pPeers` at both receiving doors), but before
+ * this version **nothing re-ran by itself** — when the other machine turned on or changed IP this machine was blind until
+ * someone clicked. And both of those happen constantly: this machine's external address changed FOUR times in
+ * less than two days.
  *
- * **Thụt lùi nhân đôi khi trượt, về đáy khi nối được.** Máy kia tắt cả tuần mà cứ 5 phút gọi một
- * lần là đốt ngân sách cho việc chắc chắn hỏng; nhưng vừa nối được thì phải nhạy trở lại ngay.
+ * **Backoff doubles on a miss, drops to the floor on a connect.** The other machine off for a whole week while we call every 5 minutes
+ * burns budget on something certain to fail; but once connected it must become responsive again at once.
  *
- * **Log CHỈ khi đổi trạng thái.** Ghi mỗi nhịp là mỗi ngày mấy trăm dòng "không nối được" — một
- * cổng kêu suốt là cổng sắp bị bỏ qua (`02_RULES §Guardrail`), và nó chôn mất dòng đáng đọc.
+ * **Log ONLY on a state change.** Logging every beat means hundreds of "cannot connect" lines a day — a
+ * gate that shouts all the time is a gate about to be ignored (`02_RULES §Guardrail`), and it buries the lines worth reading.
  */
 /**
- * Trạng thái LIÊN KẾT với một máy — thứ thẻ máy vẽ, và thứ thay cho "lượt thử gần nhất".
+ * The LINK state with a machine — what the machine card draws, and what replaces "the latest attempt".
  *
- * 🔴 Ba trạng thái này KHÁC câu hỏi cũ. Bản trước ghi *"lượt nối gần nhất hỏng lúc X"*, nên một
- * máy đang đồng bộ tốt vẫn hiện *"không nối được"* chỉ vì lượt trước đó rụng — user đọc đúng chỗ
- * sai: *"card nối vào cứ hiện ko rõ dù đã nối"*. Liên kết thường trực thì câu đúng là *"ĐANG nối
- * hay không"*, một câu trả lời được tức thời chứ không phải đọc trong lịch sử.
+ * 🔴 These three states answer a DIFFERENT question from the old one. The previous version recorded *"the latest connect round failed at X"*, so a
+ * machine syncing fine still showed *"cannot connect"* just because the round before had dropped — the user read the right place
+ * wrong: *"the connected card keeps showing unknown even though it's connected"*. With a permanent link the right question is *"connected NOW
+ * or not"*, one that can be answered instantly rather than read from history.
  */
 export type LinkState = "up" | "connecting" | "off";
 
-/** Đường mà liên kết đang đi. Thẻ máy in ra, và `linkTick` dùng để biết khi nào đáng đổi đường. */
+/** The path the link is taking. The machine card prints it, and `linkTick` uses it to know when switching paths is worth it. */
 export type LinkVia = "direct" | "relay";
 
-/** Phần tuỳ chọn của phiên mà lớp liên kết cần luồn xuống — MỘT chỗ khai, ba cửa dùng lại. */
+/** The session options the link layer needs to thread down — ONE place declares, three doors reuse. */
 type LinkOptions = Pick<
   import("./memory/channel/peer.js").SessionOptions,
   "persistent" | "stop" | "onSyncRound" | "onKick" | "roundGapMs" | "pingIdleMs" | "linkDeadMs"
 > & {
-  /** Bắt tay xong — kèm ĐƯỜNG đã đi, vì phiên không tự biết nó đang chạy trên relay hay gọi thẳng. */
+  /** Handshake done — with the PATH taken, because the session does not know on its own whether it runs over relay or a direct call. */
   onOpen?: (via: LinkVia) => void;
 };
 
 /**
- * Nắn `LinkOptions` thành tuỳ chọn phiên cho MỘT đường cụ thể — chỗ duy nhất gắn `via` vào `onOpen`.
+ * Shapes `LinkOptions` into session options for ONE specific path — the only place that attaches `via` to `onOpen`.
  *
- * Phiên (`runSession`) không biết nó đi qua đâu: ống relay và ống gọi thẳng trông y hệt nhau ở tầng
- * đó. Chỉ nơi GỌI mới biết, nên nơi gọi gắn nhãn — và gắn ở một hàm để hai đường không mỗi bên tự
- * gắn một kiểu.
+ * The session (`runSession`) does not know which way it goes: a relay pipe and a direct-call pipe look identical at that
+ * layer. Only the CALLER knows, so the caller attaches the label — and attaches it in one function so the two paths do not each
+ * label it their own way.
  */
 function linkOpts(l: LinkOptions | undefined, via: LinkVia): Partial<import("./memory/channel/peer.js").SessionOptions> {
   if (!l) return {};
@@ -1939,20 +1939,20 @@ interface LinkEntry {
   ctrl: AbortController;
   fails: number;
   state: LinkState;
-  /** Mốc của trạng thái hiện tại — bề mặt in "đã nối N phút". */
+  /** Timestamp of the current state — the surface prints "connected N minutes". */
   since: number;
   lastError?: string;
-  /** Đường đang đi — có từ lúc bắt tay xong. `relay` mà máy kia hiện trên LAN thì `linkTick` đổi đường. */
+  /** The path being taken — present once the handshake is done. If it is `relay` while the other machine shows on the LAN, `linkTick` switches paths. */
   via?: LinkVia;
-  /** Tay đá của phiên đang sống — mở lượt kế NGAY. Xem `SessionOptions.onKick`. */
+  /** Kick handle of the live session — starts the next round AT ONCE. See `SessionOptions.onKick`. */
   kick?: () => boolean;
-  /** Cắt giấc ngủ thụt lùi — nối lại NGAY thay vì chờ tới 60 s. */
+  /** Cuts the backoff sleep short — reconnect AT ONCE instead of waiting up to 60 s. */
   wake?: () => void;
-  /** Lượt đồng bộ gần nhất đã đóng sổ — mặt trước so mốc này với lúc bấm để biết "đã xong chưa". */
+  /** The latest sync round has closed its books — the front end compares this timestamp with the click time to know "is it done yet". */
   lastRound?: { at: number; receivedBlocks: number; sentBlocks: number; receivedFiles: number; sentFiles: number; queuedFiles: number };
 }
 
-/** Liên kết đang giữ, theo vân tay máy. Một máy MỘT liên kết — hai là hai bên cùng chở một thứ. */
+/** Links being held, by machine fingerprint. One machine ONE link — two means both sides carry the same thing. */
 const links = new Map<string, LinkEntry>();
 
 /** p2p fast lane (plan/24 §12): offer new messages and land received blocks in seconds. Created when the daemon starts. */
@@ -1965,33 +1965,33 @@ function onBlocksReceived(blocks: number, via: string): void {
 }
 
 /**
- * Máy kia vừa hoàn tất một lượt trên liên kết ĐẾN ⇒ liên kết với nó đang SỐNG.
+ * The other machine just completed a round on an INCOMING link ⇒ the link with it is ALIVE.
  *
- * 🔴 Vì sao thẻ không được chỉ đọc liên kết ĐI: NAT có thể một chiều. Máy kia gọi được ta trong
- * khi ta gọi không được nó là chuyện thường — lúc đó liên kết **có thật**, dữ liệu đang chảy, mà
- * lớp giữ-liên-kết bên này không biết gì và thẻ vẫn hiện *"đang nối lại"*. Đúng con bug đang vá,
- * chỉ đổi nguyên nhân.
+ * 🔴 Why the card must not read only the OUTGOING link: NAT can be one-way. The other machine being able to call us
+ * while we cannot call it is common — then the link **is real**, data is flowing, but
+ * the link-keeping layer on this side knows nothing and the card still shows *"reconnecting"*. Exactly the bug being patched,
+ * just with a different cause.
  *
- * Không đụng `ctrl`: liên kết đến do lớp NGHE sở hữu, cắt nó là việc của `stopChannelServer`.
+ * Does not touch `ctrl`: the incoming link is owned by the LISTEN layer, cutting it is the job of `stopChannelServer`.
  */
 /**
- * Số phiên ĐẾN đang sống, theo máy. 🔴 Có phiên đến sống thì KHÔNG gọi đi (`keepLink`).
+ * Number of live INCOMING sessions, by machine. 🔴 With a live incoming session, do NOT call out (`keepLink`).
  *
- * Đo 2026-09-25, hai máy cùng ≥3.5.21 khác mạng: máy kia gọi sang và giữ được liên kết, vậy mà vòng
- * giữ-liên-kết bên này vẫn gọi đi qua relay mỗi ~20 s; phiên thừa bị huỷ sau <0,5 s (`ECONNABORTED`)
- * và vòng đó hạ cả liên kết xuống *"rụng — đang nối lại"* — 393 lần trong 5 giờ, thẻ nhấp nháy.
- * Một máy MỘT liên kết: đường đến đang chở thì đường đi là thừa.
+ * Measured 2026-09-25, two machines both ≥3.5.21 on different networks: the other machine called over and held the link, yet the
+ * link-keeping loop on this side still called out via relay every ~20 s; the extra session was cancelled after <0.5 s (`ECONNABORTED`)
+ * and that loop dragged the whole link down to *"dropped — reconnecting"* — 393 times in 5 hours, the card flickering.
+ * One machine ONE link: while the incoming path carries data the outgoing path is redundant.
  */
 const inboundOpen = new Map<string, number>();
 export function inboundAlive(peerId: string): boolean {
   return (inboundOpen.get(peerId) ?? 0) > 0;
 }
-/** Phiên đến bắt tay xong. */
+/** Incoming session handshake done. */
 export function noteInboundOpen(peerId: string, via?: LinkVia): void {
   inboundOpen.set(peerId, (inboundOpen.get(peerId) ?? 0) + 1);
   noteInboundLink(peerId, via);
 }
-/** Phiên đến đã đóng. Hết phiên đến thì đánh thức vòng giữ-liên-kết để nó gọi đi NGAY. */
+/** Incoming session closed. When no incoming sessions remain, wake the link-keeping loop so it calls out AT ONCE. */
 export function noteInboundClose(peerId: string): void {
   const n = (inboundOpen.get(peerId) ?? 0) - 1;
   if (n > 0) {
@@ -2002,7 +2002,7 @@ export function noteInboundClose(peerId: string): void {
   const e = links.get(peerId);
   if (!e) return;
   if (e.state === "up" && !e.kick) {
-    // Mục này chỉ "up" nhờ đường đến (đường đi không có tay đá) ⇒ nay thật sự đang nối lại.
+    // This entry was only "up" thanks to the incoming path (the outgoing path has no kick handle) ⇒ now it really is reconnecting.
     e.state = "connecting";
     e.since = Date.now();
     daemonLog(`[channel] liên kết đến từ ${peerId.slice(0, 11)}… đã đóng — tự gọi đi`);
@@ -2024,14 +2024,14 @@ function noteInboundLink(peerId: string, via?: LinkVia): void {
     delete cur.lastError;
     return;
   }
-  // Chưa có mục nào (vòng giữ-liên-kết chưa kịp tạo) ⇒ dựng một mục CHỈ để bề mặt nói đúng.
-  // `ctrl` đã huỷ sẵn: mục này không sở hữu ống nào, nên nó không được giả vờ cắt được gì.
+  // No entry yet (the link-keeping loop has not created it) ⇒ build an entry ONLY so the surface says the right thing.
+  // `ctrl` is already cancelled: this entry owns no pipe, so it must not pretend it can cut anything.
   const ctrl = new AbortController();
   ctrl.abort();
   links.set(peerId, { ctrl, fails: 0, state: "up", since: Date.now(), ...(via ? { via } : {}) });
 }
 
-/** Ảnh chụp cho bề mặt. Trả bản sao: bề mặt không được cầm tham chiếu vào trạng thái sống. */
+/** Snapshot for the surface. Returns a copy: the surface must not hold a reference into live state. */
 export function linkStates(): Record<string, { state: LinkState; since: number; fails: number; error?: string; via?: LinkVia; lastRound?: LinkEntry["lastRound"] }> {
   const out: Record<string, { state: LinkState; since: number; fails: number; error?: string; via?: LinkVia; lastRound?: LinkEntry["lastRound"] }> = {};
   for (const [id, e] of links) {
@@ -2041,10 +2041,10 @@ export function linkStates(): Record<string, { state: LinkState; since: number; 
 }
 
 /**
- * NGẮT liên kết với một máy — đường DUY NHẤT, và `unpair` phải đi qua đây.
+ * CUTS the link with a machine — the ONLY path, and `unpair` must go through here.
  *
- * Xoá tên khỏi sổ mà không ngắt ống là gỡ cặp trên giấy: hai máy vẫn chở dữ liệu cho nhau, người
- * dùng thì tin là đã cắt. Trả về có thật sự có liên kết để cắt hay không.
+ * Removing the name from the registry without cutting the pipe is unpairing on paper: the two machines still carry data for each other, while the
+ * user believes it was cut. Returns whether there really was a link to cut.
  */
 export function dropLink(peerId: string, reason = "người dùng ngắt liên kết"): boolean {
   const e = links.get(peerId);
@@ -2058,12 +2058,12 @@ export function dropLink(peerId: string, reason = "người dùng ngắt liên k
 }
 
 /**
- * *Đồng bộ ngay* / *Thử lại* cho MỘT máy đã ghép — một cửa, dùng lại liên kết đang có.
+ * *Sync now* / *Retry* for ONE paired machine — one door, reusing the existing link.
  *
- * · Liên kết đang sống ⇒ đá một lượt NGAY trên chính ống đó (`kicked`). Không dựng phiên thứ hai:
- *   bản trước dựng lại từ đầu và mất hơn 90 giây, trong khi ống đã mở sẵn.
- * · Chưa có liên kết ⇒ đánh thức vòng nối lại NGAY, xoá thụt lùi (`redial`).
- * · Không có vòng nào cho máy này (kênh vừa bật, sổ vừa đổi) ⇒ `none`, nơi gọi tự dựng.
+ * · Link alive ⇒ kick a round AT ONCE on that very pipe (`kicked`). No second session is built:
+ *   the previous version rebuilt from scratch and took over 90 seconds, while the pipe was already open.
+ * · No link yet ⇒ wake the reconnect loop AT ONCE, clear the backoff (`redial`).
+ * · No loop for this machine (channel just turned on, registry just changed) ⇒ `none`, the caller builds one itself.
  */
 export function kickLink(peerId: string): "kicked" | "redial" | "none" {
   const e = links.get(peerId);
@@ -2077,12 +2077,12 @@ export function kickLink(peerId: string): "kicked" | "redial" | "none" {
 
 
 /**
- * GIỮ một liên kết sống với một máy, tới khi có người ngắt.
+ * KEEPS a live link with a machine, until someone cuts it.
  *
- * 🔴 Vòng này là chỗ *"tự động kết nối dù đổi mạng"* thành thật. Mỗi lần vào vòng, `channelSyncOnce`
- * dò LẠI địa chỉ từ đầu — dò LAN, bảng chung, cụm dò toàn cầu, relay. Nên đổi Wi-Fi, đổi IP, máy
- * kia khởi động lại: không có gì phải nhớ, lượt sau tự tìm ra chỗ mới. Đó cũng là lý do KHÔNG cache
- * một địa chỉ "đang dùng" ở đây.
+ * 🔴 This loop is where *"auto-connect even when the network changes"* comes true. Every time it enters the loop, `channelSyncOnce`
+ * probes addresses AGAIN from scratch — LAN probe, shared table, global discovery cluster, relay. So changing Wi-Fi, changing IP, the other
+ * machine restarting: nothing to remember, the next round finds the new place on its own. That is also why NO
+ * "in use" address is cached here.
  */
 function keepLink(peerId: string, projectRoot: string): void {
   if (links.has(peerId)) return;
@@ -2090,7 +2090,7 @@ function keepLink(peerId: string, projectRoot: string): void {
   const entry: LinkEntry = { ctrl, fails: 0, state: "connecting", since: Date.now() };
   links.set(peerId, entry);
 
-  // Ngủ mà ĐÁNH THỨC được — nối lại NGAY khi người bấm *Thử lại* hoặc khi phiên đến vừa đóng.
+  // A sleep that CAN BE WOKEN — reconnect AT ONCE when someone clicks *Retry* or when an incoming session just closed.
   const nap = (ms: number): Promise<void> =>
     new Promise<void>((resolve) => {
       const done = (): void => {
@@ -2105,14 +2105,14 @@ function keepLink(peerId: string, projectRoot: string): void {
 
   void (async () => {
     while (!ctrl.signal.aborted) {
-      // Đường ĐẾN đang chở ⇒ không gọi đi. Không tính là trượt, không đụng trạng thái (đã "up").
+      // The INCOMING path is carrying data ⇒ do not call out. Not counted as a miss, state untouched (already "up").
       if (inboundAlive(peerId)) {
         await nap(30_000);
         continue;
       }
       try {
-        // Lời hứa này chỉ tan khi LIÊN KẾT chết — trong lúc nó còn sống, từng lượt đồng bộ báo về
-        // qua `onSyncRound`. Đây là khác biệt với vòng cũ: ở đó mỗi lời gọi là một lượt rồi thôi.
+        // This promise only settles when the LINK dies — while it lives, each sync round reports back
+        // via `onSyncRound`. That is the difference from the old loop: there each call was one round and done.
         const r = await channelSyncOnce(peerId, {
           budgetMs: AUTO_CONNECT_BUDGET_MS,
           armWait: false,
@@ -2120,8 +2120,8 @@ function keepLink(peerId: string, projectRoot: string): void {
           link: {
             persistent: true,
             stop: ctrl.signal,
-            // Bắt tay xong = ĐANG NỐI. Không đợi lượt đầu đóng sổ: lượt đầu có thể chở 800 MB qua
-            // relay, nhiều phút, và suốt lúc đó thẻ nói "đang nối lại" là thẻ nói dối (đo 25/09).
+            // Handshake done = CONNECTED. Do not wait for the first round to close its books: the first round may carry 800 MB over
+            // relay, many minutes, and all that time a card saying "reconnecting" is a lying card (measured 25/09).
             onOpen: (via): void => {
               const cur = links.get(peerId);
               if (!cur || cur.ctrl !== ctrl) return;
@@ -2157,7 +2157,7 @@ function keepLink(peerId: string, projectRoot: string): void {
                 cur.since = Date.now();
                 daemonLog(`[channel] đã nối với ${peerId.slice(0, 11)}… — giữ liên kết`);
               }
-              // Nối được thì thụt lùi về đáy: lần rụng kế phải nhạy lại ngay.
+              // Connected ⇒ backoff to the floor: the next drop must be responsive again at once.
               cur.fails = 0;
               delete cur.lastError;
             },
@@ -2170,7 +2170,7 @@ function keepLink(peerId: string, projectRoot: string): void {
         entry.lastError = e instanceof Error ? e.message.slice(0, 120) : String(e).slice(0, 120);
       }
       if (ctrl.signal.aborted) break;
-      // Phiên ĐI hỏng trong lúc một phiên ĐẾN đang sống: liên kết vẫn sống — không hạ, không đếm trượt.
+      // The OUTGOING session failed while an INCOMING session is alive: the link is still alive — no downgrade, no miss counted.
       if (inboundAlive(peerId)) {
         entry.kick = undefined;
         continue;
@@ -2180,9 +2180,9 @@ function keepLink(peerId: string, projectRoot: string): void {
         entry.since = Date.now();
         daemonLog(`[channel] liên kết với ${peerId.slice(0, 11)}… rụng — đang nối lại`);
       }
-      entry.kick = undefined; // ống cũ đã chết — tay đá của nó không còn nghĩa
+      entry.kick = undefined; // the old pipe is dead — its kick handle no longer means anything
       entry.fails++;
-      // Ngủ thụt lùi mà ĐÁNH THỨC được: người bấm *Thử lại* thì nối lại NGAY, không chờ tới 60 s.
+      // A backoff sleep that CAN BE WOKEN: when someone clicks *Retry* reconnect AT ONCE, without waiting up to 60 s.
       await nap(reconnectDelayMs(entry.fails));
     }
     if (links.get(peerId) === entry) links.delete(peerId);
@@ -2190,19 +2190,19 @@ function keepLink(peerId: string, projectRoot: string): void {
 }
 
 /**
- * Nhịp canh: MỌI máy trong sổ phải có một liên kết đang được giữ, và không máy nào ngoài sổ có.
+ * Watch beat: EVERY machine in the registry must have a link being held, and no machine outside the registry has one.
  *
- * Chỉ làm việc canh sổ — việc nối nằm trong `keepLink`, việc nối lại nằm trong chính vòng đó. Nhịp
- * này rẻ (đọc sổ + so hai tập), nên chạy dày được mà không tốn gì.
+ * Only does registry watching — connecting lives in `keepLink`, reconnecting lives in that very loop. This beat
+ * is cheap (read the registry + compare two sets), so it can run often at no cost.
  */
 async function linkTick(projectRoot: string): Promise<void> {
   const { getP2pEnabled, getP2pPeers } = await import("./config/settings.js");
   const on = getP2pEnabled();
   const peers = on ? getP2pPeers() : [];
 
-  // 🔴 KÊNH BẬT mà SỔ RỖNG là một trạng thái CHẾT và hoàn toàn im lặng: không có ai để nối, nên
-  // không vòng nào chạy và máy trông như đang hoạt động bình thường. Gặp thật 23/09, phải đo bằng
-  // tay mới thấy. Nói ra MỘT lần khi trạng thái đổi.
+  // 🔴 CHANNEL ON with an EMPTY REGISTRY is a DEAD and completely silent state: there is no one to connect to, so
+  // no loop runs and the machine looks like it is working normally. Hit for real on 23/09, it took measuring by
+  // hand to see it. Say it ONCE when the state changes.
   if (on && peers.length === 0) {
     if (autoLastEmpty !== true) {
       autoLastEmpty = true;
@@ -2213,16 +2213,16 @@ async function linkTick(projectRoot: string): Promise<void> {
   }
 
   const want = new Set(peers.map((p) => p.trim()).filter(Boolean));
-  // Ra khỏi sổ (gỡ cặp) hoặc tắt kênh ⇒ CẮT ống, không chỉ quên cái tên.
+  // Out of the registry (unpaired) or channel turned off ⇒ CUT the pipe, do not just forget the name.
   for (const id of [...links.keys()]) if (!want.has(id)) dropLink(id);
   for (const id of want) keepLink(id, projectRoot);
 
-  // 🔴 ĐỔI ĐƯỜNG: liên kết đang đi RELAY mà máy kia hiện trên LAN ⇒ cắt và nối lại để đi thẳng.
+  // 🔴 SWITCH PATHS: the link is going over RELAY while the other machine shows on the LAN ⇒ cut and reconnect to go direct.
   //
-  // Đo 2026-09-25: hai máy cùng Wi-Fi mà chở 800 MB qua relay công cộng. Lượt gọi đầu chạy 2 giây
-  // sau khi daemon lên, dò LAN chưa thấy ai, nên ứng viên duy nhất là IP công cộng (hairpin, bị từ
-  // chối) rồi rơi xuống relay — và liên kết thường trực **ở lì** trên relay vì không bao giờ dò lại.
-  // Một liên kết sống không có lý do để tự hỏi "có đường tốt hơn không"; nhịp canh sổ này hỏi hộ.
+  // Measured 2026-09-25: two machines on the same Wi-Fi carrying 800 MB over a public relay. The first call ran 2 seconds
+  // after the daemon came up, the LAN probe had not seen anyone yet, so the only candidate was the public IP (hairpin,
+  // refused) and it fell down to relay — and the permanent link **stayed put** on relay because it never probed again.
+  // A live link has no reason to ask itself "is there a better path"; this registry watch beat asks on its behalf.
   try {
     const ch = await import("./memory/channel/index.js");
     const onLan = ch.seenPeers();
@@ -2234,36 +2234,36 @@ async function linkTick(projectRoot: string): Promise<void> {
       keepLink(id, projectRoot);
     }
   } catch {
-    /* không đọc được tầng dò ⇒ giữ đường đang có (điều 9) */
+    /* cannot read the probe layer ⇒ keep the current path (constitution article 9) */
   }
 }
 
 /**
- * MỘT lượt nối + đồng bộ với một máy — dùng chung cho **cú bấm** và **vòng TỰ NỐI**.
+ * ONE connect + sync round with a machine — shared by the **click** and the **AUTO-CONNECT loop**.
  *
- * 🔴 Vì sao là MỘT hàm chứ không phải hai bản: thứ tự thử địa chỉ ở đây là một LUẬT (xếp theo độ
- * tươi — dò LAN → bảng chung → cụm dò toàn cầu → địa chỉ trong mã → địa chỉ đã nhớ), và nó đã
- * sai hai lần rồi mới đúng. Chép ra bản thứ hai cho vòng tự chạy là dựng sẵn chỗ để hai bản lệch
- * nhau — đúng cách hai bề mặt của cùng một chức năng tách đôi (bài học `zemory sweep` 12/09).
+ * 🔴 Why ONE function and not two copies: the order of trying addresses here is a RULE (sorted by
+ * freshness — LAN probe → shared table → global discovery cluster → address in the code → remembered address), and it was
+ * wrong twice before it was right. Copying out a second version for the self-running loop builds in a place for the two copies to drift
+ * apart — exactly how two surfaces of the same feature split in two (the `zemory sweep` lesson 12/09).
  *
- * `rawInput` rỗng ⇒ tự đi theo sổ máy đã biết. `budgetMs` là trần cho CẢ lượt, không phải cho
- * từng ứng viên.
+ * Empty `rawInput` ⇒ follows the registry of known machines on its own. `budgetMs` is the cap for the WHOLE round, not for
+ * each candidate.
  *
- * ⛔ `armWait` chỉ bật cho CÚ BẤM. Vòng tự nối KHÔNG được mở chỗ chờ đục lỗ: `startChannelServer`
- * đã giữ sẵn một chỗ vĩnh viễn, nên mở thêm mỗi nhịp là giữ lỗ NAT cho một việc không ai bấm —
- * và mỗi chỗ chờ sống 10 phút, tức chúng chồng lên nhau.
+ * ⛔ `armWait` is only on for a CLICK. The auto-connect loop must NOT open a hole-punch wait slot: `startChannelServer`
+ * already holds a permanent one, so opening another every beat holds a NAT hole for something no one clicked —
+ * and each wait slot lives 10 minutes, so they pile on top of each other.
  */
 /**
- * Cú bấm *Đồng bộ ngay* nhắm vào ĐÂU — hàm THUẦN, tách riêng để cổng gọi thẳng được.
+ * WHERE the *Sync now* click aims — a PURE function, kept separate so the gate can call it directly.
  *
- * 🔴 Đây là phép đã sai và đã tốn của user nhiều ngày. Gõ một địa chỉ ⇒ nhắm địa chỉ đó. KHÔNG
- * gõ gì ⇒ nhắm **từng máy đã ghép**, KHÔNG phải chuỗi rỗng: chuỗi rỗng nghĩa là *"không nhắm
- * ai"*, và nhánh đó chỉ gom địa chỉ từ dò LAN + bảng chung + địa chỉ đã nhớ rồi **bỏ qua cả cụm
- * dò toàn cầu lẫn relay** — hai tầng chỉ tra được khi biết ID, tức đúng hai tầng dựng riêng cho
- * ca KHÁC MẠNG. Lớp giữ-liên-kết (`keepLink`) vốn đã truyền ID nên nó chạy đúng; chỉ cú bấm tay
- * rơi xuống nhánh LAN. Triệu chứng: *"hôm qua nối được là do cùng mạng"*.
+ * 🔴 This is the step that was wrong and cost the user many days. Typing an address ⇒ aim at that address. Typing
+ * nothing ⇒ aim at **each paired machine**, NOT the empty string: the empty string means *"aim at
+ * no one"*, and that branch only gathers addresses from the LAN probe + shared table + remembered addresses and **skips both the global
+ * discovery cluster and relay** — the two layers that can only be looked up when the ID is known, i.e. exactly the two layers built for
+ * the DIFFERENT NETWORK case. The link-keeping layer (`keepLink`) already passed the ID so it ran correctly; only the manual click
+ * fell into the LAN branch. Symptom: *"yesterday it connected because we were on the same network"*.
  *
- * Trả về MẢNG chứ không phải một đích: nhiều máy đã ghép thì phải thử hết, không im lặng bỏ sót.
+ * Returns an ARRAY rather than one target: with several paired machines all must be tried, not silently skipped.
  */
 export function syncTargets(typed: string, peers: readonly string[]): string[] {
   const one = typed.trim();
@@ -2278,63 +2278,63 @@ async function channelSyncOnce(
     armWait: boolean;
     projectRoot: string;
     /**
-     * Bật LIÊN KẾT THƯỜNG TRỰC. Có ⇒ lời hứa chỉ tan khi liên kết CHẾT, không phải khi đồng bộ
-     * xong. Vắng ⇒ y hệt đời cũ: một lượt rồi trả về.
+     * Turns on the PERMANENT LINK. Present ⇒ the promise only settles when the link DIES, not when the sync
+     * finishes. Absent ⇒ exactly like the old generation: one round and return.
      *
-     * Luồn qua ĐÂY chứ không dựng một hàm nối thứ hai: thứ tự thử địa chỉ (dò LAN → bảng chung →
-     * cụm dò toàn cầu → mã → đã nhớ) là một LUẬT đã sai hai lần rồi mới đúng, và nó cũng chính là
-     * thứ làm *"tự nối lại dù đổi mạng"* thành thật — mỗi lần vào vòng là dò lại từ đầu.
+     * Threaded through HERE rather than building a second connect function: the order of trying addresses (LAN probe → shared table →
+     * global discovery cluster → code → remembered) is a RULE that was wrong twice before it was right, and it is also exactly
+     * what makes *"auto-reconnect even when the network changes"* come true — every entry into the loop probes again from scratch.
      */
     link?: LinkOptions;
   },
 ): Promise<Record<string, unknown>> {
   const ch = await import("./memory/channel/index.js");
-  // Nhận đúng chuỗi bề mặt IN RA (`203.0.113.7:21038`) — không bắt người cắt đôi rồi gõ hai ô.
-  // `port` rời vẫn nhận (đường cũ, và CLI/script đang gọi), nhưng cổng trong chuỗi thắng.
-  // KHÔNG có `host` ⇒ tự đi: địa chỉ tầng dò LAN đang thấy (mới nhất) + địa chỉ đã nhớ từ mã máy.
-  // Người dùng không phải gõ gì; họ chỉ dán mã một lần lúc ghép.
+  // Accepts exactly the string the surface PRINTS (`203.0.113.7:21038`) — no making people split it and type two boxes.
+  // A separate `port` is still accepted (the old path, and CLI/scripts calling it), but the port in the string wins.
+  // NO `host` ⇒ goes on its own: the address the LAN probe layer currently sees (newest) + the address remembered from the machine code.
+  // The user need not type anything; they only paste the code once when pairing.
   const { getP2pPeerAddrs } = await import("./config/settings.js");
   const raw = rawInput.trim();
-  // Dán MÃ MÁY (hoặc ID trần) ⇒ tra địa chỉ HIỆN TẠI qua tầng dò LAN. Mã cố ý KHÔNG mang địa chỉ:
-  // địa chỉ DHCP đổi (đo 2026-09-21: `.90 → .81 → .6` trong một ngày), nhét vào mã là để người ta
-  // dán lại sau rồi gọi vào chỗ không còn ai.
+  // Pasting a MACHINE CODE (or a bare ID) ⇒ look up the CURRENT address through the LAN probe layer. The code deliberately does NOT carry an address:
+  // DHCP addresses change (measured 2026-09-21: `.90 → .81 → .6` in one day), stuffing one in the code means people
+  // paste it again later and call a place where no one is left.
   const code = raw ? ch.parseMachineCode(raw) : null;
   const wantId = code ? code.fingerprint : raw && ch.deviceIdLooksTyped(raw) ? raw : "";
   const known = getP2pPeerAddrs();
   const seenAddrs = ch.seenPeers().map((s) => `${s.host}:${s.port}`);
-  // Địa chỉ NGOÀI nằm trong chính mã vừa dán — đây là thứ mở được ca KHÁC MẠNG mà không ai gõ
-  // một IP. Xếp SAU địa chỉ tầng dò LAN: cùng mạng thì đường LAN rẻ hơn và tươi hơn (`§1c`).
+  // The EXTERNAL address sits in the very code just pasted — this is what opens the DIFFERENT NETWORK case without anyone typing
+  // an IP. Ranked AFTER the LAN probe layer's address: on the same network the LAN path is cheaper and fresher (`§1c`).
   const fromCode = code?.external ? [`${code.external.host}:${code.external.port}`] : [];
-  // 🔴 BẢNG ĐỊA CHỈ đứng TRƯỚC địa chỉ trong mã (`plan/24 §11`). Mã là một ẢNH CHỤP — đo được:
-  // địa chỉ ngoài của một máy đổi BA lần trong ~17 giờ, nên mã đã chép thường trỏ vào một địa
-  // chỉ đã đổi chủ. Bảng chung thì mỗi máy tự làm tươi, và mục quá 10 phút bị bỏ.
-  // Đây là thứ làm ca KHÁC MẠNG chạy được mà không ai phải canh giờ dán mã.
+  // 🔴 The ADDRESS TABLE stands BEFORE the address in the code (`plan/24 §11`). The code is a SNAPSHOT — measured:
+  // a machine's external address changed THREE times in ~17 hours, so a copied code often points at an address
+  // that has changed hands. The shared table is refreshed by each machine itself, and entries older than 10 minutes are dropped.
+  // This is what makes the DIFFERENT NETWORK case work without anyone having to time the code paste.
   const me = ch.channelStatus();
-  // Bảng presence nằm trên ổ ĐỒNG BỘ (Drive) — đọc nó ĐỒNG BỘ từng chặn daemon 1,4 s (CPU profiler 25/09),
-  // và ổ Drive treo thì còn lâu hơn. Đọc ở worker; hỏng thì coi như bảng rỗng (fail-open).
+  // The presence table sits on a SYNCED drive (Drive) — reading it SYNCHRONOUSLY once blocked the daemon 1.4 s (CPU profiler 25/09),
+  // and a hung Drive takes even longer. Read in a worker; on failure treat it as an empty table (fail-open).
   const pres = await runInWorker<ReturnType<typeof ch.readPresence>>("memory/channel/presence.js", "readPresence", [
     getDriveDir(),
     { selfDeviceId: me.deviceId, allowedPeers: wantId ? [wantId] : me.peers },
   ], 15_000);
   const presence = pres.ok ? pres.value : [];
-  // Mục CHỈ có relay (máy kia chưa đo được địa chỉ ngoài) không có gì để gọi thẳng — lọc ra, chứ
-  // đừng dựng một ứng viên `:21038` cụt đầu rồi tốn một lượt bắt tay chắc chắn trượt.
+  // An entry with ONLY a relay (the other machine has not measured its external address yet) has nothing to call directly — filter it out, rather
+  // than build a headless `:21038` candidate and waste a handshake round certain to miss.
   const fresh = presence.filter((e) => e.host).map((e) => `${e.host}:${e.port}`);
-  // 🔴 DÒ TOÀN CẦU — cụm server công khai của Syncthing (`plan/24 §1c` tầng 3). Đây là đường
-  // KHÁC MẠNG không cần gì của user: không tài khoản, không máy chủ phải nuôi, không thư mục
-  // chung, và **không cần STUN** (ta khai `0.0.0.0`, server lấy IP nguồn của gói).
-  // Chỉ tra được khi biết ID ⇒ bỏ qua ở nhánh người dùng gõ thẳng một địa chỉ.
-  // Trần 5 giây, bắn song song — nó phải nằm gọn trong ngân sách 25 giây của cả lượt.
+  // 🔴 GLOBAL DISCOVERY — Syncthing's public server cluster (`plan/24 §1c` layer 3). This is the
+  // DIFFERENT NETWORK path that needs nothing from the user: no account, no server to maintain, no shared
+  // folder, and **no STUN needed** (we declare `0.0.0.0`, the server takes the packet's source IP).
+  // Can only be looked up when the ID is known ⇒ skipped in the branch where the user types an address directly.
+  // 5-second cap, fired in parallel — it must fit within the 25-second budget of the whole round.
   const globalAddrs = wantId
     ? await ch
         .lookupGlobalAddresses(wantId, { identity: ch.channelIdentity(), timeoutMs: 5000 })
         .catch(() => ({ direct: [], relays: [] }))
     : { direct: [], relays: [] };
   const fromGlobal = globalAddrs.direct;
-  // Thứ tự có Ý, xếp theo ĐỘ TƯƠI: LAN (rẻ + tươi nhất) → BẢNG CHUNG (≤10 phút, tự cập nhật)
-  // → CỤM DÒ (máy kia đăng lại theo nhịp server nói, ~63 phút, nhưng đăng NGAY khi đổi địa
-  // chỉ) → địa chỉ trong mã (ảnh chụp, hay hết hạn) → địa chỉ đã nhớ (cũ nhất).
-  // Cụm dò xếp sau bảng chung vì nhịp dài hơn, nhưng TRƯỚC mã vì mã không tự tươi bao giờ.
+  // The order is DELIBERATE, sorted by FRESHNESS: LAN (cheapest + freshest) → SHARED TABLE (≤10 minutes, self-updating)
+  // → DISCOVERY CLUSTER (the other machine re-announces at the beat the server sets, ~63 minutes, but announces AT ONCE when its address
+  // changes) → address in the code (a snapshot, often expired) → remembered address (oldest).
+  // The discovery cluster ranks after the shared table because its beat is longer, but BEFORE the code because the code never refreshes itself.
   const candidates = [
     ...new Set(
       wantId
@@ -2350,20 +2350,20 @@ async function channelSyncOnce(
         : [...seenAddrs, ...fresh, ...me.peers.flatMap((id) => known[id] ?? [])],
     ),
   ];
-  // 🔴 HAIRPIN: địa chỉ ngoài của máy kia TRÙNG địa chỉ ngoài của máy này ⇒ hai máy cùng một router,
-  // và gọi ra IP công cộng của chính mạng mình thì router từ chối (đo 25/09: `ECONNREFUSED` đúng
-  // ở địa chỉ đó, suốt cả ngày). Bỏ qua thay vì tốn một cú gọi chắc chắn trượt — và nói ra là đã
-  // bỏ, để nhật ký không đọc thành "không thử".
+  // 🔴 HAIRPIN: the other machine's external address EQUALS this machine's external address ⇒ the two machines share one router,
+  // and calling out to your own network's public IP gets refused by the router (measured 25/09: `ECONNREFUSED` exactly
+  // at that address, all day long). Skip it instead of wasting a call certain to miss — and say that it was
+  // skipped, so the log does not read as "not tried".
   const myExt = ch.externalAddress()?.host ?? null;
   const hairpin = myExt ? candidates.filter((c) => ch.parsePeerAddress(c)?.host === myExt) : [];
   const dialable = candidates.filter((c) => !hairpin.includes(c));
   if (!candidates.length) {
-    // 🔴 Câu ở đây đã SAI HAI LẦN, mỗi lần vì một vế của spec đi trước mà chữ ở lại.
-    // ① *"đục lỗ NAT chưa dựng"* — sai từ 21/09 khi lớp đục lỗ ship (`§6f`).
-    // ② *"mã máy chỉ mang vân tay"* — sai từ `[2026-09-21l]`, khi mã BẮT ĐẦU chở địa chỉ ngoài
-    //    (`§6g`). Người dùng đọc câu đó rồi đi tìm một IP để gõ tay, trong khi thứ thật sự
-    //    thiếu là **máy KIA chưa đo được địa chỉ ngoài của chính nó** nên mã nó xuất ra là bản
-    //    TRẦN. Bảo người ta làm một việc không giải quyết gì là tệ hơn im lặng.
+    // 🔴 The sentence here was WRONG TWICE, each time because one part of the spec moved ahead while the words stayed behind.
+    // ① *"NAT hole punching not built yet"* — wrong since 21/09 when the hole-punch layer shipped (`§6f`).
+    // ② *"the machine code only carries the fingerprint"* — wrong since `[2026-09-21l]`, when the code STARTED carrying the external address
+    //    (`§6g`). The user read that sentence and went looking for an IP to type by hand, while what was really
+    //    missing was that **the OTHER machine had not measured its own external address yet** so the code it exported was the
+    //    BARE version. Telling people to do something that solves nothing is worse than silence.
     return ({
       ok: false,
       error: wantId
@@ -2375,23 +2375,23 @@ async function channelSyncOnce(
   const keyFile = resolveShareKey(o.projectRoot);
   if (!keyFile || !existsSync(keyFile)) return ({ ok: false, error: "chưa có chìa share" });
   const st = ch.channelStatus();
-  // Người dùng tự gõ địa chỉ ⇒ đó LÀ lời xin nối tới một máy có thể chưa quen.
-  // Xin ghép CHỈ khi máy đích chưa có trong sổ. Vân tay của một máy ĐÃ quen (lớp giữ-liên-kết, nút
-  // Thử lại) không phải lời xin ghép — coi nó là lời xin thì phiên gửi `pair` thay cho `have` và lượt
-  // không bao giờ đóng sổ (xem `peer.ts`, nhánh `proof`).
+  // The user typed an address themselves ⇒ that IS a request to connect to a machine that may not be known yet.
+  // Ask to pair ONLY when the target machine is not in the registry yet. The fingerprint of an ALREADY known machine (link-keeping layer, the
+  // Retry button) is not a pairing request — treating it as one makes the session send `pair` instead of `have` and the round
+  // never closes its books (see `peer.ts`, the `proof` branch).
   const wantPair = Boolean(raw) && !st.peers.some((p) => ch.sameDeviceId(p, wantId || raw));
-  // Thử LẦN LƯỢT tới khi có một đường đi được. Một máy có nhiều card mạng, và địa chỉ trong mã có
-  // thể đã cũ — báo đường CUỐI cùng đã thử để người đọc biết nó vừa gọi tới đâu.
+  // Try ONE BY ONE until a path works. A machine has several network cards, and the address in the code may
+  // be stale — report the LAST path tried so the reader knows where it just called.
   let last: Record<string, unknown> = { error: "không còn địa chỉ nào để thử" };
-  // 🔴 TRẦN CHO CẢ LƯỢT, không chỉ cho từng ứng viên. Một máy có nhiều card mạng nên danh
-  // sách ứng viên dài ra được, và `trần mỗi ứng viên × số ứng viên` là một con số không ai
-  // hứa với người bấm. Endpoint phải trả trong thời gian đọc được, kể cả khi mọi địa chỉ đều
-  // chết — treo thì cửa sổ app đọc thành CHẾT (máy thứ hai báo đúng triệu chứng đó 22/09).
+  // 🔴 A CAP FOR THE WHOLE ROUND, not just per candidate. A machine has several network cards so the
+  // candidate list can grow, and `cap per candidate × candidate count` is a number no one
+  // promised the person clicking. The endpoint must reply within a readable time, even when every address is
+  // dead — a hang makes the app window read it as DEAD (the second machine reported exactly that symptom 22/09).
   const untilAll = Date.now() + o.budgetMs;
-  // 🔴 Ghi lại TỪNG ứng viên đã trượt. Bản trước chỉ giữ `last` (ứng viên CUỐI), nên thẻ máy ghi
-  // `ECONNREFUSED` của một địa chỉ cũ trong khi cú gọi LAN — ứng viên ĐẦU, và là đường duy nhất
-  // đáng quan tâm khi hai máy cùng Wi-Fi — trượt vì lý do khác mà không ai thấy. Đo 2026-09-25:
-  // mất hơn một giờ soi nhầm vì đúng chỗ mù này.
+  // 🔴 Records EACH candidate that missed. The previous version only kept `last` (the LAST candidate), so the machine card showed
+  // the `ECONNREFUSED` of an old address while the LAN call — the FIRST candidate, and the only path
+  // worth caring about when two machines share Wi-Fi — missed for another reason that no one saw. Measured 2026-09-25:
+  // over an hour lost looking in the wrong place because of exactly this blind spot.
   const tried: string[] = hairpin.map((h) => `${h} → bỏ qua (IP ngoài của chính mạng này)`);
   for (const cand of dialable) {
     const a = ch.parsePeerAddress(cand);
@@ -2409,14 +2409,14 @@ async function channelSyncOnce(
         appVersion: appVersion(),
         allowedPeers: st.peers,
         wantPair,
-        // Lớp MIRROR THƯ MỤC (plan/24 §9) — CÙNG bộ hook với daemon và với CLI. Ba cửa, một
-        // bản cài đặt: cửa nào thiếu nó là cửa đó âm thầm bỏ qua bốn thư mục.
+        // The FOLDER MIRROR layer (plan/24 §9) — the SAME hook set as the daemon and the CLI. Three doors, one
+        // implementation: any door lacking it silently skips the four folders.
         mirror: ch.mirrorHooks(),
         hostName: hostname(),
         onPeerName: (id: string, nm: string) => { void import("./config/settings.js").then((s) => s.setPeerName(id, nm)); },
-        // Liên kết THƯỜNG TRỰC (nếu lớp giữ-liên-kết xin) — cùng một đường nối, chỉ khác lúc buông.
+        // PERMANENT link (if the link-keeping layer asks for it) — the same connect path, only differing in when it lets go.
         ...linkOpts(o.link, "direct"),
-        // Máy kia nhận ghép ⇒ ghi vân tay + ĐỊA CHỈ vừa dùng, để lần sau khỏi cần mã lẫn địa chỉ.
+        // The other machine accepts pairing ⇒ record its fingerprint + the ADDRESS just used, so next time neither code nor address is needed.
         onPaired: (peerId: string): void => {
           setP2pPeers([...getP2pPeers(), peerId]);
           setP2pPeerAddrs({ ...getP2pPeerAddrs(), [peerId]: [`${a.host}:${a.port}`] });
@@ -2426,27 +2426,27 @@ async function channelSyncOnce(
     );
     last = { ...r, addr: cand };
     if (r.error) tried.push(`${cand} → ${String(r.error).slice(0, 60)}`);
-    // Ghi sổ MỌI kết cục, kể cả hỏng: thẻ máy cần phân biệt "chưa thử lần nào" với "thử rồi và
-    // hỏng vì lý do X" — gộp hai cái đó thành một chữ "chưa rõ" là bắt người dùng đoán.
+    // Log EVERY outcome, including failures: the machine card must tell "never tried" from "tried and
+    // failed for reason X" — folding the two into one word "unknown" makes the user guess.
     ch.notePeerSync(r.peerDeviceId, "gọi thẳng", r);
     if (!r.error) return ({ ok: true, ...last });
   }
-  // Nói ra MỘT dòng cho cả lượt gọi thẳng — không phải một dòng mỗi ứng viên (lớp giữ-liên-kết
-  // gọi lại mỗi vài giây tới một phút; mỗi ứng viên một dòng là nhật ký ngập trong một giờ).
+  // Say ONE line for the whole direct-call round — not one line per candidate (the link-keeping layer
+  // calls again every few seconds up to a minute; one line per candidate floods the log within an hour).
   if (tried.length) daemonLog(`[channel] gọi thẳng tới ${(wantId || raw).slice(0, 11)}…: ${tried.join(" · ")}`);
 
-  // ── ĐƯỜNG CUỐI: QUA RELAY CÔNG KHAI ────────────────────────────────────────────────────
+  // ── LAST PATH: THROUGH A PUBLIC RELAY ────────────────────────────────────────────────────
   //
-  // 🔴 Chỉ tới đây khi MỌI đường gọi thẳng đã trượt — tức nhiều khả năng cả hai đầu kín NAT,
-  // đúng ca `§6d` đo được và là ca duy nhất không code nào chữa được nếu không có máy thứ ba.
-  // Xếp TRƯỚC chỗ chờ đục lỗ vì relay là một lượt nối THẬT (ăn hoặc không), còn chỗ chờ chỉ là
-  // lời hẹn — trả `waiting` cho người bấm trong khi relay đã nối được là bỏ phí một đường ngon.
-  // 🔴 Gom địa chỉ relay từ CẢ HAI nguồn. Bản đầu chỉ đọc cụm dò toàn cầu, nên trên máy nào lượt
-  // ĐĂNG KÝ thất bại thì danh sách rỗng và tầng 4 **không bao giờ được thử** — dù cả hai máy đều
-  // đang chờ sẵn ở relay. Đo 23/09 trên hai máy thật khác mạng: cả hai vào relay, cả hai thấy
-  // nhau trong bảng chung, mà không bên nào gọi được bên nào.
+  // 🔴 Only reached when EVERY direct-call path has missed — i.e. most likely both ends are closed behind NAT,
+  // exactly the `§6d` case that was measured and the only case no code can cure without a third machine.
+  // Ranked BEFORE the hole-punch wait slot because relay is a REAL connect round (it works or it doesn't), while the wait slot is only
+  // an appointment — returning `waiting` to the person clicking while relay already connected wastes a good path.
+  // 🔴 Gathers relay addresses from BOTH sources. The first version only read the global discovery cluster, so on any machine where
+  // REGISTRATION failed the list was empty and layer 4 **was never tried** — even though both machines were
+  // already waiting at the relay. Measured 23/09 on two real machines on different networks: both on the relay, both seeing
+  // each other in the shared table, yet neither could call the other.
   //
-  // Bảng chung xếp TRƯỚC: nó làm tươi mỗi 60 giây, còn cụm dò chỉ đăng lại theo nhịp server nói.
+  // The shared table ranks FIRST: it refreshes every 60 seconds, while the discovery cluster only re-announces at the beat the server sets.
   const relayUrls = [...new Set([...presence.map((e) => e.relay).filter((r): r is string => Boolean(r)), ...globalAddrs.relays])];
   if (wantId && relayUrls.length) {
     const viaRelay = await ch
@@ -2454,8 +2454,8 @@ async function channelSyncOnce(
         relayUrls,
         budgetMs: 45_000,
         log: (m: string) => daemonLog(m),
-        // 🔴 Phải luồn xuống CẢ đường này, không chỉ đường gọi thẳng. Hai máy khác mạng kín NAT thì
-        // relay là đường DUY NHẤT nối được — bỏ sót ở đây là đúng ca user đang gặp vẫn rụng như cũ.
+        // 🔴 Must be threaded down THIS path too, not only the direct-call path. For two machines on different networks behind closed NAT
+        // relay is the ONLY path that connects — missing it here means exactly the case the user is facing keeps dropping as before.
         ...(o.link ? { link: linkOpts(o.link, "relay") } : {}),
         peerDeviceId: wantId,
         shareKey: readFileSync(keyFile, "utf8").trim(),
@@ -2474,43 +2474,43 @@ async function channelSyncOnce(
       .catch(() => null);
     if (viaRelay) ch.notePeerSync(viaRelay.peerDeviceId ?? wantId, "relay", viaRelay);
     if (viaRelay && !viaRelay.error) return { ok: true, ...viaRelay, via: "relay" };
-    // 🔴 Relay đã CHẠY mà hỏng ⇒ giữ lại lỗi đó. Bản trước vứt đi rồi rơi thẳng xuống chỗ chờ đục
-    // lỗ, nên bề mặt chỉ còn `dialFailed: ETIMEDOUT` của đường gọi thẳng — một câu nói về đường
-    // KHÁC, trong khi thứ vừa thất bại là relay. Người đọc đi sửa nhầm chỗ.
+    // 🔴 Relay DID RUN but failed ⇒ keep that error. The previous version threw it away and fell straight to the hole-punch
+    // wait slot, so the surface was left with only the direct-call path's `dialFailed: ETIMEDOUT` — a sentence about a
+    // DIFFERENT path, while what just failed was the relay. The reader goes off fixing the wrong place.
     if (viaRelay?.error) last = { ...last, relayError: String(viaRelay.error).slice(0, 160) };
   }
 
-  // ĐỤC LỖ NAT — MỞ CHỖ CHỜ, không chạy một lượt 20 giây rồi trả lỗi (`plan/24 §6f`).
+  // NAT HOLE PUNCHING — OPENS A WAIT SLOT, rather than running a 20-second round and returning an error (`plan/24 §6f`).
   //
-  // 🔴 Bản đầu await thẳng `punchToPeer` ở đây, nên hai máy phải bấm gần như CÙNG LÚC. User bác
-  // đúng chỗ đó: *"ai lại canh đi bấm cùng lúc"* · *"phải tạo sẵn slot chờ để bên kia nhận chứ"*.
-  // Nay cú bấm **mở một chỗ chờ trong daemon** rồi trả về NGAY; bên kia bấm lúc nào cũng gặp.
-  // Chỉ đi khi mã lỗi nghĩa là *không có đường vào* — chìa lệch hay máy lạ thì đục lỗ vô ích.
+  // 🔴 The first version awaited `punchToPeer` directly here, so the two machines had to click almost AT THE SAME TIME. The user rejected
+  // exactly that: *"who is going to time clicking at the same moment"* · *"you have to create a wait slot ready for the other side to receive"*.
+  // Now the click **opens a wait slot in the daemon** and returns AT ONCE; whenever the other side clicks, they meet.
+  // Only goes when the error code means *no way in* — with a mismatched key or an unknown machine, hole punching is useless.
   const noWayIn = new Set(["ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "ECONNREFUSED", "ECONNRESET"]);
   const target = ch.parsePeerAddress(String(candidates[candidates.length - 1] ?? ""));
   if (o.armWait && target && noWayIn.has(String(last.error ?? ""))) {
     const info = ch.armPunchWait({
-      // Nhắm CỔNG ĐỤC LỖ của máy kia, không nhắm cổng NGHE của nó: cổng nghe do daemon bên đó
-      // giữ nên bên đó không thể tự mở lỗ trên chính nó (`EADDRINUSE`). Hai máy suy ra cùng số.
+      // Aims at the other machine's HOLE-PUNCH PORT, not its LISTEN port: the listen port is held by the daemon over there
+      // so that side cannot open a hole on itself (`EADDRINUSE`). Both machines derive the same number.
       target: { host: target.host, port: ch.punchPortOf(target.port), deviceId: wantId || st.peers[0] },
       shareKey: readFileSync(keyFile, "utf8").trim(),
       appVersion: appVersion(),
       allowedPeers: st.peers,
       wantPair,
-      // 🔴 `acceptPeer` PHẢI có ở đây, cùng lý do như chỗ chờ tự giữ — và thiếu nó thì đường
-      // lùi *"dán mã ở CẢ HAI bên"* (`plan/24 §6g`) chết hẳn, đúng lúc cần nó nhất.
+      // 🔴 `acceptPeer` MUST be here, for the same reason as the self-held wait slot — and without it the fallback
+      // *"paste the code on BOTH sides"* (`plan/24 §6g`) dies completely, right when it is needed most.
       //
-      // Vai GỌI/NGHE do cú bắt tay nào ăn trước quyết định. Khi ta rơi vào vai NGHE và máy kia
-      // chưa có trong sổ, `peer.ts` đòi một trong hai cửa: `acceptPeer`, hoặc lời xin ghép của
-      // bên kia. Bản cũ chỉ có `wantPair` (cửa của bên GỌI) + `onPaired` (hook của bên GỌI) ⇒
-      // hai máy **đều vừa bấm**, đều chưa quen nhau, và cả hai cùng chờ bên kia mở cửa ⇒ phiên
-      // chết bằng *"máy này không nhận kết nối mới"*. Chìa chung vẫn là thứ gác cửa thật.
+      // The CALLER/LISTENER role is decided by whichever handshake wins first. When we land in the LISTENER role and the other machine
+      // is not in the registry yet, `peer.ts` demands one of two doors: `acceptPeer`, or a pairing request from
+      // the other side. The old version only had `wantPair` (the CALLER's door) + `onPaired` (the CALLER's hook) ⇒
+      // both machines **had just clicked**, neither knew the other, and both waited for the other to open the door ⇒ the session
+      // died with *"this machine does not accept new connections"*. The shared key is still the real gatekeeper.
       acceptPeer: (peerId: string): boolean => {
         if (!getP2pPeers().some((x) => x === peerId)) setP2pPeers([...getP2pPeers(), peerId]);
         daemonLog(`[channel] đã kết nối máy ${peerId.slice(0, 11)}… qua phiên chờ`);
         return true;
       },
-      // Cổng đục lỗ KHÔNG được là cổng daemon đang nghe — nửa NGHE sẽ trượt sạch.
+      // The hole-punch port must NOT be the port the daemon listens on — the LISTEN half would miss completely.
       localPort: ch.punchPortOf(st.port),
       onPaired: (peerId: string): void => {
         setP2pPeers([...getP2pPeers(), peerId]);
@@ -2520,8 +2520,8 @@ async function channelSyncOnce(
       onReceived: (blocks: number): void => onBlocksReceived(blocks, "waiting session"),
       log: (m: string) => daemonLog(m),
     });
-    // `waiting` là thứ bề mặt PHẢI đọc: trả `ok:true` với 0 khối mà không có cờ này thì nó in
-    // "✓ gửi 0 · nhận 0" — đọc thành ĐÃ XONG, tức bề mặt nói dối về một việc chưa xảy ra.
+    // `waiting` is what the surface MUST read: returning `ok:true` with 0 blocks without this flag makes it print
+    // "✓ sent 0 · received 0" — read as DONE, i.e. the surface lying about something that has not happened.
     return ({ ok: true, waiting: true, ...info, dialFailed: String(last.error ?? "") });
   }
   return ({ ok: false, ...last });
@@ -2535,8 +2535,8 @@ async function refreshChannelServer(): Promise<void> {
     const r = await ch.startChannelServer({
       shareKey: keyFile && existsSync(keyFile) ? readFileSync(keyFile, "utf8").trim() : null,
       appVersion: appVersion(),
-      // Máy nào chứng minh được cùng chìa thì nhận — ghi vân tay nó vào sổ ngay tại đây, để lần
-      // sau khỏi ai phải gõ địa chỉ. Không còn mã một lần: xem `channel/peer.ts` `acceptPeer`.
+      // Any machine that proves it has the same key is accepted — its fingerprint is recorded in the registry right here, so next
+      // time no one has to type an address. No more one-time codes: see `channel/peer.ts` `acceptPeer`.
       acceptPeer: (peerId: string): boolean => {
         if (getP2pPeers().some((x) => x === peerId)) return true;
         setP2pPeers([...getP2pPeers(), peerId]);
@@ -2544,10 +2544,10 @@ async function refreshChannelServer(): Promise<void> {
         return true;
       },
       log: (m: string) => daemonLog(m),
-      // Liên kết ĐẾN cũng là một liên kết — thẻ máy phải thấy nó.
+      // An INCOMING link is a link too — the machine card must see it.
       onLinkRound: (peerId: string) => noteInboundLink(peerId),
-      // Bắt tay xong ở cửa NGHE cũng là "đang nối" — không đợi lượt đầu (đo 25/09: máy kia xanh
-      // vì đường ĐI của nó lên ngay lúc bắt tay, còn bên này chỉ có đường ĐẾN và đợi trọn lượt).
+      // A handshake done at the LISTEN door is also "connected" — do not wait for the first round (measured 25/09: the other machine was green
+      // because its OUTGOING path came up right at the handshake, while this side only had the INCOMING path and waited a whole round).
       onLinkOpen: (peerId: string, via: LinkVia) => noteInboundOpen(peerId, via),
       onLinkClose: (peerId: string) => noteInboundClose(peerId),
       // never merged on the daemon's event loop (measured 24/09: TLS + heartbeats frozen for minutes): every received block
@@ -2605,12 +2605,12 @@ async function probeZemoryUi(port: number): Promise<{ pid: number; runtime: Runt
   }
 }
 
-/** `window: false` = dựng daemon + serve nhưng KHÔNG tự bật cửa sổ (cờ `--no-window`).
+/** `window: false` = builds the daemon + serve but does NOT open a window by itself (the `--no-window` flag).
  *
- *  Vì sao (user chốt 2026-08-24): `zemory ui` luôn ném một cửa sổ thật lên desktop — đúng cho
- *  người dùng, sai cho smoke-test/tự động hoá (sự cố 3 cửa sổ rỗng đêm 06/08, và mỗi lần agent
- *  restart daemon là một cửa sổ nhảy vào mặt user). Cờ này chỉ tắt các lượt mở TỰ ĐỘNG; nút
- *  "Open" trên tray vẫn mở như thường — đó là hành động người dùng bấm, không phải máy tự tiện. */
+ *  Why (user settled 2026-08-24): `zemory ui` always throws a real window onto the desktop — right for
+ *  users, wrong for smoke tests/automation (the 3-empty-windows incident on the night of 06/08, and every time an agent
+ *  restarts the daemon a window jumps in the user's face). This flag only turns off AUTOMATIC launches; the
+ *  "Open" button on the tray still opens as usual — that is an action the user clicks, not the machine acting on its own. */
 export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   const showWindow = opts.window !== false;
   const autoOpen = (url: string): void => {
@@ -2636,27 +2636,27 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     res.end(JSON.stringify(obj));
   };
 
-  // Guard loopback (Host + Origin + Sec-Fetch-Site) nay ở `util/loopback.ts` — dùng CHUNG
-  // với MCP-over-HTTP. Trước đây nó nằm inline ngay đây; tách ra vì bề mặt HTTP thứ hai
-  // cần đúng luật đó, mà chép sang bản thứ hai là tạo chỗ để vá sót về sau.
+  // The loopback guard (Host + Origin + Sec-Fetch-Site) now lives in `util/loopback.ts` — SHARED
+  // with MCP-over-HTTP. It used to sit inline right here; split out because the second HTTP surface
+  // needs exactly that rule, and copying it into a second version creates a place for missed patches later.
 
-  // Endpoint LÀM ĐỔI TRẠNG THÁI ⇒ bắt buộc POST. Đây là mảnh còn thiếu của guard trên:
-  // trình duyệt KHÔNG gửi `Origin` cho GET subresource, nên `<img src="http://127.0.0.1:
-  // 4444/set-drive?path=…">` trên một trang bất kỳ vẫn lọt qua (ảnh không tải được,
-  // nhưng REQUEST ĐÃ CHẠY — CORS chặn đọc kết quả, không chặn gửi đi). Cổng 4444 cố định
-  // và có ghi trong README nên đoán được. Cross-site POST thì LUÔN kèm `Origin`, và
-  // guard bên dưới đã chặn — nên chỉ cần ép POST là bịt cả họ.
-  // Đo 2026-07-27: 24 endpoint đổi trạng thái, 14 trong số đó đang nhận GET.
+  // STATE-CHANGING endpoints ⇒ POST required. This is the missing piece of the guard above:
+  // browsers do NOT send `Origin` for GET subresources, so `<img src="http://127.0.0.1:
+  // 4444/set-drive?path=…">` on any page would still get through (the image fails to load,
+  // but THE REQUEST HAS RUN — CORS blocks reading the result, not sending it). Port 4444 is fixed
+  // and written in the README so it can be guessed. A cross-site POST ALWAYS carries `Origin`, and
+  // the guard below already blocks it — so forcing POST is enough to seal the whole family.
+  // Measured 2026-07-27: 24 state-changing endpoints, 14 of them were accepting GET.
   const MUTATING =
     /^\/(set-|drive-sync|forget-project|prune-projects|memory-(forget|redact|restore|scan|digest|embed|retitle)|relocate|sync$|migrate$|gate-(acquire|release)|mirror-apply)/;
-  // `mirror-apply` GHI RA ĐĨA (duyệt một dòng chờ ⇒ ghi đè một file trong `docs/`…), nên nó
-  // thuộc hạng này dù tên không bắt đầu bằng `set-`. Bắt được lúc thử tay sau khi mở app:
-  // endpoint ghi mà đi được bằng GET là một đường ghi chỉ cần một URL.
-  // `mirror-queue`/`mirror-diff` CHỈ ĐỌC ⇒ cố ý KHÔNG neo `mirror-` trần, nếu không hai bề
-  // mặt đọc-liên-tục đó ăn 405 — đúng bài học `sync$` ngay dưới đây.
-  // `sync$`/`migrate$` neo cuối CÓ CHỦ Ý: bản đầu tôi viết `sync|migrate` trần và nó bắt
-  // nhầm `/sync-pulse` + `/sync-status` — hai endpoint CHỈ ĐỌC mà UI gọi bằng GET liên
-  // tục. Một luật bảo mật quá tay thì hỏng đúng thứ nó định bảo vệ.
+  // `mirror-apply` WRITES TO DISK (approving a pending row ⇒ overwrites a file in `docs/`…), so it
+  // belongs to this class even though its name does not start with `set-`. Caught during a manual test after opening the app:
+  // a writing endpoint reachable by GET is a write path that needs only a URL.
+  // `mirror-queue`/`mirror-diff` ONLY READ ⇒ deliberately NOT anchoring a bare `mirror-`, otherwise those two
+  // constantly-reading surfaces would get 405 — exactly the `sync$` lesson right below.
+  // `sync$`/`migrate$` are anchored at the end ON PURPOSE: my first version wrote a bare `sync|migrate` and it wrongly
+  // caught `/sync-pulse` + `/sync-status` — two READ-ONLY endpoints the UI calls by GET
+  // constantly. A security rule that overreaches breaks exactly what it meant to protect.
 
   const guard = (req: IncomingMessage, res: ServerResponse): boolean => {
     const verdict = checkLoopback(req);
@@ -2693,9 +2693,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // language before any widget renders. It used to arrive only with /memory-status (7–74 s cold),
     // while the rail chip and Drive card had already painted through t() in the default 'vi' and
     // were never repainted: every cold start showed Vietnamese on an English screen (2026-09-07).
-    // `...liveFlags()` mang theo cả `lang` (đường cũ, giữ nguyên tên khoá) lẫn ba công tắc
-    // hybrid/rerank/scope/pathsWatch. Đây là lời gọi RẺ NHẤT của app (~100 ms) và là lượt đầu
-    // tiên FE phát ra, nên công tắc sáng đúng ngay lần vẽ đầu thay vì chờ `/memory-status`.
+    // `...liveFlags()` carries both `lang` (the old path, key name kept) and the three switches
+    // hybrid/rerank/scope/pathsWatch. This is the app's CHEAPEST call (~100 ms) and the first
+    // one the FE fires, so the switches light up correctly on the very first draw instead of waiting for `/memory-status`.
     if (p === "/ping") return json(res, { app: "zemory", ui: true, pid: process.pid, version: APP_VERSION, host: hostname(), runtime: RUNTIME, ...liveFlags() });
     // Agent mail (plan/40 §4): a hook asks whether the repo of its session has unread letters. Counts and sender hosts
     // only - no subject, no body: the letter itself is read with `zemory msg read` inside the session.
@@ -2907,24 +2907,24 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       releaseCliWrite(u.searchParams.get("db") ?? undefined);
       return json(res, { ok: true, held: false });
     }
-    // /init-fresh đã gỡ 2026-07-27 (audit F2): 0 người gọi ở cả FE lẫn CLI, mà nó là
-    // thao tác DỜI docs cũ đi. Năng lực không mất — `zemory init --fresh` gọi thẳng
-    // freshHarness(). Không nên mở một thao tác phá huỷ trên HTTP khi không ai dùng.
-    // `GET /migrate` GỠ 2026-09-18: không FE, không CLI, không MCP nào gọi (đo bằng cách so mọi
-    // route với mọi lời gọi). Năng lực KHÔNG mất — `analyzeMigration()` vẫn chạy qua
-    // `zemory` CLI (`commands/harness.ts`). Giữ một cửa mạng chết chỉ để "biết đâu cần" là
-    // thêm một chỗ phải bảo trì và phải soi mỗi lượt audit.
+    // /init-fresh removed 2026-07-27 (audit F2): 0 callers in both the FE and the CLI, and it was
+    // an operation that MOVES old docs away. The capability is not lost — `zemory init --fresh` calls
+    // freshHarness() directly. A destructive operation should not be open over HTTP when no one uses it.
+    // `GET /migrate` REMOVED 2026-09-18: no FE, no CLI, no MCP calls it (measured by comparing every
+    // route with every call). The capability is NOT lost — `analyzeMigration()` still runs through the
+    // `zemory` CLI (`commands/harness.ts`). Keeping a dead network door just "in case it's needed" is
+    // one more place to maintain and to inspect on every audit round.
     if (p === "/check") {
-      // Cache 10' phía daemon (2026-08-21): trước đây MỖI cửa sổ mở đo lại từ đầu và pill
-      // check treo "…" tới khi xong — user đọc thành "heal mở lại là tắt". Nay kết quả sống
-      // theo daemon; `fresh=1` (nút ↻ Recheck) mới đo lại thật — nút giữ đúng nghĩa của nó.
+      // Daemon-side 10' cache (2026-08-21): before, EVERY window opening re-measured from scratch and the check pill
+      // hung at "…" until done — the user read it as "health turns off when reopened". Now the result lives
+      // with the daemon; only `fresh=1` (the ↻ Recheck button) really re-measures — the button keeps its proper meaning.
       const feat = u.searchParams.get("feature") ?? "";
       // Key by the RESOLVED root, not the raw query: two callers that mean the same project (one
       // passing `?root=`, one relying on the default) must share a cache entry, and a fallback that
       // changes the root must not serve the previous root's verdict.
       const key = `${feat}|${target}`;
       const hit = checkCache.get(key);
-      // Stale-while-revalidate (user 26/11: "ẩn xuống chỉ ẩn giao diện chứ đâu có tắt đâu mà cứ chạy lại"): a window
+      // Stale-while-revalidate (user 26/11: "hiding it only hides the interface, it doesn't turn it off, so why does it keep running again"): a window
       // opened after the 10' mark waited for every check to run again from scratch, its rows sitting on "…". The last
       // verdict is answered at once and a stale one is measured again in the background; only `fresh=1` (the user's ↻)
       // waits for a new measurement.
@@ -2948,22 +2948,22 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // `fresh=1` = the user pressed refresh; the poll takes whatever is cached.
     if (p === "/memory-status") return json(res, await dashboardMemory({ fresh: u.searchParams.get("fresh") === "1" }));
     if (p === "/sync-pulse") {
-      // NHỊP NHANH: chỉ những con số mà một lần quét vừa làm đổi — Drive còn thiếu bao
-      // nhiêu, và cây Sources. Toàn truy vấn rẻ (đo: ~0,2 s tổng), KHÔNG đụng gì tới
-      // vector/token/kích-thước-file.
+      // FAST BEAT: only the numbers a scan just changed — how much Drive is still
+      // missing, and the Sources tree. All cheap queries (measured: ~0.2 s total), NOT touching
+      // vector/token/file size.
       //
-      // Vì sao tách khỏi /memory-status: ba panel Máy này · Sources · Drive nằm cạnh nhau
-      // vì chúng LIÊN QUAN NHAU (user 2026-07-27) — quét xong thì Drive phải hiện thiếu
-      // NGAY. Nhưng /memory-status gói cả `vectorCoverage()` nên user phải chờ ~69 s mới
-      // thấy số nhảy ("kẹt rất lâu mới lên"). Đã tối ưu coverage 38 s → 0,58 s, nhưng vẫn
-      // KHÔNG nên bắt một cập nhật tức thời đi qua cả gói nặng: cái nào phải tức thời thì
-      // phải có đường riêng, không phụ thuộc thứ nặng nhất trong gói.
+      // Why separate from /memory-status: the three panels This machine · Sources · Drive sit side by side
+      // because they ARE RELATED (user 2026-07-27) — after a scan Drive must show what is missing
+      // AT ONCE. But /memory-status bundles `vectorCoverage()` so the user had to wait ~69 s to
+      // see the numbers jump ("stuck a very long time before it updates"). Coverage was optimised 38 s → 0.58 s, but it is still
+      // WRONG to make an instant update go through the whole heavy package: whatever must be instant
+      // must have its own path, not depending on the heaviest thing in the package.
       {
-        // Kèm đèn sức khoẻ — /sync-pulse là đường TƯƠI của card Drive, thiếu đèn ở đây thì
-        // đúng lúc cần báo nhất (vừa quét/vừa sync xong) card lại vẽ bản không có đèn.
+        // Comes with the health light — /sync-pulse is the FRESH path of the Drive card, without the light here
+        // right when a report is needed most (just scanned/just synced) the card would draw a version without the light.
         const prog = await driveSyncProgressAsync();
-        // Kèm cờ BẬT/TẮT kênh: card Drive vẽ từ CẢ HAI đường (/memory-status lúc nạp, /sync-pulse lúc
-        // tươi). Thiếu cờ ở một đường thì bề mặt lúc ẩn lúc hiện tuỳ đường nào về sau.
+        // Comes with the channel ON/OFF flag: the Drive card draws from BOTH paths (/memory-status on load, /sync-pulse when
+        // fresh). Missing the flag on one path makes the surface appear and disappear depending on which path arrives last.
         return json(res, { drive: { ...prog, on: getDriveOn(), health: driveHealthNow(prog) }, scopeTree: safeScopeTree() });
       }
     }
@@ -2985,10 +2985,10 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       setRerankSetting(u.searchParams.get("on") === "1");
       return json(res, { ok: true, rerank: getRerankSetting() });
     }
-    // /ui-state + /set-ui-state đã nghỉ hưu cùng cockpit cũ (2026-07-27). Chúng tồn
-    // tại vì cockpit bind cổng ngẫu nhiên mỗi lần chạy nên localStorage (khoá theo
-    // origin) mất layout. App hiện chốt cổng 4444 ⇒ localStorage giữ được, seam tự
-    // lưu lấy. Nguồn cũ ở attic/frontend-cockpit/.
+    // /ui-state + /set-ui-state retired along with the old cockpit (2026-07-27). They existed
+    // because the cockpit bound a random port on each run so localStorage (keyed by
+    // origin) lost the layout. The app now pins port 4444 ⇒ localStorage persists, the seam saves
+    // it by itself. The old source is in attic/frontend-cockpit/.
     if (p === "/set-scope-exclude") {
       // Toggle one provenance lane in/out of the exclude list (sync + recall).
       const lane: ScopeLane = {};
@@ -3009,17 +3009,17 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: true, scopeExcluded: getScopeExclude().length });
     }
     if (req.method === "POST" && p === "/set-drive-on") {
-      // Gạt KÊNH, không đụng tới ĐƯỜNG. Tắt rồi bật lại là chạy tiếp, không phải đi tìm lại thư mục.
+      // Flips the CHANNEL, does not touch the PATH. Turn off then on again and it carries on, no need to find the folder again.
       setDriveOn(u.searchParams.get("on") === "1");
-      // Bảng điều khiển có CACHE; không xoá thì bề mặt còn đọc bản cũ và công tắc "gạt xong không đổi"
-      // — đúng ca đo được 2026-09-17: endpoint trả on=true trong khi trang vẫn giữ on=false.
+      // The dashboard has a CACHE; without clearing it the surface still reads the old copy and the switch "flipped but nothing changed"
+      // — exactly the case measured 2026-09-17: the endpoint returned on=true while the page still held on=false.
       invalidateDashboard();
       return json(res, { ok: true, on: getDriveOn() });
     }
     if (p === "/set-drive") {
       const path = (u.searchParams.get("path") ?? "").trim();
       setDriveDir(path);
-      // Cú bấm Link cần phán TƯƠI (user vừa gõ đường mới) — chặn có trần 8 s, không vô hạn.
+      // The Link click needs a FRESH verdict (the user just typed a new path) — blocks with an 8 s cap, not forever.
       return json(res, probeDriveFresh(path));
     }
     if (p === "/doc") {
@@ -3029,17 +3029,17 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, listHarnessFiles(targetLocal));
     }
     if (p === "/standard-bundles") {
-      // MỌI bộ mẫu trên đĩa + cây file đọc được của từng bộ. Màn Harness vẽ chip và cây
-      // từ ĐÂY, nên thêm một bộ vào `docs_template/` là nó hiện ra ngay — trước đó chip
-      // và cây đều gõ cứng trong `app.html` (2 chip cho 5 bộ, 8 hàng cho 20 file).
+      // EVERY template set on disk + the readable file tree of each set. The Harness screen draws chips and the tree
+      // from HERE, so adding a set to `docs_template/` makes it show up at once — before, both chips
+      // and tree were hard-coded in `app.html` (2 chips for 5 sets, 8 rows for 20 files).
       return json(res, {
         bundles: listTemplateBundles().map((b) => {
           const files = listBundleDocs(b.dir);
           return {
             ...b,
             files,
-            // Chỉ bộ có `agent/03_STRUCTURE.md` mới dựng được cây + routing; bộ phân phối
-            // thì không, và bề mặt phải NÓI ra thay vì để một tab chết.
+            // Only sets with `agent/03_STRUCTURE.md` can build the tree + routing; distribution sets
+            // cannot, and the surface must SAY so instead of leaving a dead tab.
             hasStructure: files.includes("agent/03_STRUCTURE.md"),
           };
         }),
@@ -3092,9 +3092,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
     }
     if (p === "/graph-fitness-history") {
-      // Xu hướng fitness theo thời gian. Một hàng mỗi lần graph dựng lại thật, nên
-      // trục X là nhịp THAY ĐỔI CODE, không phải nhịp mở tab. Rỗng ở project mới —
-      // chuỗi bắt đầu từ lần dựng đầu tiên, quá khứ không bịa (điều 12).
+      // Fitness trend over time. One row per real graph rebuild, so
+      // the X axis is the beat of CODE CHANGES, not the beat of opening the tab. Empty for a new project —
+      // the series starts from the first build, the past is not invented (constitution article 12).
       return json(res, { points: fitnessHistory(target) });
     }
     if (p === "/code-graph") {
@@ -3105,14 +3105,14 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       const parts = await codeGraphParts(targetLocal);
       if (!parts) return json(res, { nodes: [], edges: [], error: "code graph build failed" });
       const { graph: g, fitness, builtAt, sig } = parts;
-      // Ghi mốc fitness Ở ĐÂY, không phải trong getCodeGraph: daemon phục vụ graph của
-      // một project là chỗ duy nhất quan sát được "project này vừa đổi code". Đặt trong
-      // getCodeGraph thì mọi test dựng repo tạm cũng ghi vào global_memory.db THẬT.
-      // recordFitness tự bỏ qua khi chữ ký nguồn không đổi ⇒ cache-hit không đẻ hàng.
+      // Records the fitness mark HERE, not in getCodeGraph: the daemon serving a project's graph is
+      // the only place that can observe "this project just changed code". Put in
+      // getCodeGraph, every test building a temp repo would also write into the REAL global_memory.db.
+      // recordFitness skips itself when the source signature is unchanged ⇒ a cache hit spawns no row.
       recordFitness(target, fitness, { sig, builtAt, files: g.stats.files, edges: g.stats.edges });
-      // HAI HẠNG CẠNH, GẮN NHÃN RÕ (HP điều 13 — cạnh suy luận KHÔNG được giả dạng
-      // khai báo). Trước đây payload chỉ có `imports` và KHÔNG có nhãn nào, nên cạnh
-      // `calls` (Phase C, đã build từ 07-21) chỉ dùng được qua CLI, UI không thấy.
+      // TWO EDGE KINDS, CLEARLY LABELLED (constitution article 13 — inferred edges must NOT pretend to be
+      // declared). Before, the payload only had `imports` and NO labels at all, so the
+      // `calls` edge (Phase C, built since 07-21) was only usable via the CLI, the UI could not see it.
       const edges: {
         from: string;
         to: string;
@@ -3120,9 +3120,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         rel: "declared" | "inferred";
         count?: number;
         confidence?: string;
-        /** cạnh `api`: các route FE→BE mà cạnh này đại diện (gộp về mức file) */
+        /** `api` edge: the FE→BE routes this edge represents (collapsed to file level) */
         routes?: string[];
-        /** id ổn định để trích dẫn — đóng dấu sau khi gộp đủ 3 lớp cạnh */
+        /** stable id for citation — stamped after all 3 edge layers are merged */
         eid?: string;
       }[] = g.edges.map((e) => ({ ...e, kind: "imports", rel: "declared" as const }));
       // calls (one edge per file pair, none where an import edge exists) and the api seam (plan 13 §4: which BE route
@@ -3131,8 +3131,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       for (const s of parts.seams) {
         edges.push({ from: s.from, to: s.to, kind: "api", rel: "inferred", confidence: s.confidence, count: s.count, routes: s.routes });
       }
-      // touchedBy = số phiên agent từng đụng file (graph ↔ memory, 0 LLM). Là THUỘC
-      // TÍNH của node, KHÔNG dựng thành cạnh: nối mọi cặp file cùng-một-phiên sẽ nổ N².
+      // touchedBy = number of agent sessions that ever touched the file (graph ↔ memory, 0 LLM). It is an ATTRIBUTE
+      // of the node, NOT built into edges: joining every pair of files from the same session would explode N².
       let touched: Record<string, number> = {};
       let digests = 0;
       try {
@@ -3147,16 +3147,16 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
       // callSites are Phase-C raw material for the CLI (impact/callers) — heavy
       // and unrendered in the page, so they stay out of the payload.
-      // `type` của node FILE = VAI TRÒ SLOT đã khai trong chuẩn (SLOT_ROLES, 68 slot).
-      // Trước đây graph chỉ có đúng một loại node ("file") dù vai trò đã nằm sẵn đó.
+      // The `type` of a FILE node = the SLOT ROLE declared in the standard (SLOT_ROLES, 68 slots).
+      // Before, the graph had exactly one node type ("file") even though the role was already there.
       const nodes: Record<string, unknown>[] = g.nodes.map((n) => ({
         ...n,
         type: n.slot ?? "(ngoài chuẩn)",
         touchedBy: touched[n.id] ?? 0,
       }));
-      // Lớp TAXONOMY TỪ BẢN CHUẨN (plan 13 §4 đặc tả đã lâu, tới giờ mới nối vào UI):
-      // hp_dieu · skill · plan_spec · harness_doc · slot · concern + cạnh routing/contains/
-      // references. Toàn bộ hạng KHAI BÁO — parse tất định, 0 LLM (điều 6/13).
+      // The TAXONOMY layer FROM THE STANDARD (plan 13 §4 specified it long ago, only now wired into the UI):
+      // hp_dieu · skill · plan_spec · harness_doc · slot · concern + routing/contains/
+      // references edges. All DECLARED kinds — deterministic parsing, 0 LLM (constitution articles 6/13).
       let stdStats: unknown = null;
       const std = parts.standard;
       if (std) {
@@ -3164,19 +3164,19 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         for (const e of std.edges) edges.push({ from: e.from, to: e.to, kind: e.kind, rel: "declared" });
         stdStats = std.stats;
       }
-      // ── TRẠNG THÁI NODE: ĐƯỜNG DẪN CHẾT (plan/13 §4c — user chốt 2026-09-16 "báo cáo dạng
-      //    node status"). Nguồn = state của sweep, KHÔNG quét sống: cùng tập `newlyDead` mà chip
-      //    rail + badge thẻ Dự án đang dùng, nên ba bề mặt không nói ba số khác nhau (plan/21 §5.5b).
-      //    `pathsWatch` TẮT ⇒ không tô gì: tắt là mọi bề mặt im CÙNG LÚC, graph không có ngoại lệ.
+      // ── NODE STATUS: DEAD PATHS (plan/13 §4c — user settled 2026-09-16 "report it as
+      //    node status"). Source = the sweep's state, NO live scanning: the same `newlyDead` set as the chip
+      //    rail + the in-use Projects card badge, so three surfaces do not state three different numbers (plan/21 §5.5b).
+      //    `pathsWatch` OFF ⇒ nothing is painted: off means every surface goes silent AT ONCE, the graph is no exception.
       let deadTotal = 0;
       if (getPathsWatch()) {
         try {
           const byFile = deadPathsByFile(loadPathsState(pathsStateFile()), target);
-          // Tra theo CẢ HAI khoá. Node lớp chuẩn mang id riêng (`doc:agent/05_TODO.md`,
-          // `plan:12_x.md`) chứ không phải đường dẫn, nên tra mỗi `id` là bỏ sót chúng và đẻ
-          // một `doc_file` thứ hai cho CÙNG một file — đúng thứ `plan/13 §4c` cấm. Đo trước khi
-          // vá, trên `_Warehouse_Old`: `docs/agent/05_TODO.md` và `docs/plan/01_*.md`
-          // hiện ra hai lần. `src` là chỗ node chuẩn khai nó được sinh từ file nào.
+          // Looks up by BOTH keys. Standard-layer nodes carry their own id (`doc:agent/05_TODO.md`,
+          // `plan:12_x.md`) rather than a path, so looking up only `id` misses them and spawns
+          // a second `doc_file` for THE SAME file — exactly what `plan/13 §4c` forbids. Measured before
+          // the patch, on `_Warehouse_Old`: `docs/agent/05_TODO.md` and `docs/plan/01_*.md`
+          // showed up twice. `src` is where a standard node declares which file it was generated from.
           const nodeById = new Map<string, Record<string, unknown>>();
           for (const n of nodes) {
             nodeById.set(n.id as string, n);
@@ -3187,16 +3187,16 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
             deadTotal += hits.length;
             const existing = nodeById.get(file);
             if (existing) {
-              // File ĐÃ là node (mã nguồn, `plan_spec`, `harness_doc`) ⇒ chỉ gắn thuộc tính.
-              // Đẻ node thứ hai cho cùng một đường dẫn là tự tạo hai sự thật về một file.
+              // A file that IS ALREADY a node (source code, `plan_spec`, `harness_doc`) ⇒ only attach attributes.
+              // Spawning a second node for the same path creates two truths about one file.
               existing.deadPaths = hits.length;
               existing.deadAt = hits.slice(0, 8);
               continue;
             }
-            // Chưa là node: dựng CÓ ĐIỀU KIỆN. Đo 2026-09-16 trên `_Warehouse_Old`:
-            // 24/24 đường mới chết nằm trong `.md`, mà lớp code chỉ có node cho mã nguồn và lớp
-            // chuẩn chỉ phủ `docs/agent/*` + `docs/plan/*` ⇒ 15/24 không có gì để tô. Node mọc
-            // VÌ nó hỏng và biến mất khi hết hỏng; dựng node cho MỌI `.md` là nhấn chìm graph.
+            // Not a node yet: build one CONDITIONALLY. Measured 2026-09-16 on `_Warehouse_Old`:
+            // 24/24 newly dead paths were in `.md`, while the code layer only has nodes for source code and the
+            // standard layer only covers `docs/agent/*` + `docs/plan/*` ⇒ 15/24 had nothing to paint. The node appears
+            // BECAUSE it is broken and disappears once no longer broken; building nodes for EVERY `.md` would drown the graph.
             const dir = file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "";
             const n: Record<string, unknown> = {
               id: file,
@@ -3214,15 +3214,15 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
             };
             nodes.push(n);
             nodeById.set(file, n);
-            // Treo vào tầng chứa nó để layout "theo folder" không bỏ node lơ lửng giữa canvas.
+            // Hung onto the tier that contains it so the "by folder" layout does not leave the node floating mid-canvas.
             if (dir) edges.push({ from: `layer:${dir}`, to: file, kind: "contains", rel: "declared" });
           }
         } catch {
-          /* fail-open (điều 9): state hỏng/thiếu `where` ⇒ graph vẫn dựng, chỉ không tô đỏ */
+          /* fail-open (constitution article 9): broken state/missing `where` ⇒ the graph still builds, just without red paint */
         }
       }
-      // Bậc của node tính trên TOÀN BỘ cạnh (kể cả cạnh chuẩn) — nếu không, node
-      // hp_dieu/skill/slot đều bậc 0 ⇒ vẽ ra chấm bé xíu, không có nhãn, coi như vô hình.
+      // Node degree computed over ALL edges (including standard edges) — otherwise
+      // hp_dieu/skill/slot nodes all have degree 0 ⇒ drawn as tiny dots, no labels, as good as invisible.
       const deg: Record<string, { i: number; o: number }> = {};
       for (const e of edges) {
         (deg[e.from] ??= { i: 0, o: 0 }).o++;
@@ -3235,9 +3235,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
           n.fanOut = d.o;
         }
       }
-      // Mọi cạnh nhận một id ỔN ĐỊNH để trích dẫn được (`edge:9f2c…`). Đóng dấu Ở ĐÂY,
-      // sau khi cả BA lớp đã gộp (imports · calls · chuẩn) — làm ở từng lớp thì chắc
-      // chắn sót một lớp, và sót thì đúng cạnh đó là cạnh không dẫn nguồn được.
+      // Every edge gets a STABLE id so it can be cited (`edge:9f2c…`). Stamped HERE,
+      // after all THREE layers are merged (imports · calls · standard) — doing it per layer would surely
+      // miss one layer, and when one is missed exactly those edges are the ones whose source cannot be cited.
       for (const e of edges) e.eid = edgeId(e.from, e.to, e.kind, e.rel);
       return json(res, {
         ...g,
@@ -3246,8 +3246,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         fitness,
         builtAt,
         touchDigests: digests,
-        // Tổng số đường MỚI CHẾT đang được tô trên graph (0 khi `pathsWatch` tắt). Bề mặt dùng nó
-        // cho mục legend — cùng con số mà chip rail đang báo, không phải một phép đếm thứ hai.
+        // Total number of NEWLY DEAD paths being painted on the graph (0 when `pathsWatch` is off). The surface uses it
+        // for the legend entry — the same number the rail chip reports, not a second count.
         deadPaths: deadTotal,
         standard: stdStats,
       });
@@ -3391,11 +3391,11 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: results.every((r) => r.ok), results, newlyDead });
     }
     if (req.method === "POST" && p === "/harness-apply") {
-      // Nút "Cập nhật repo" trong hộp cập nhật (user 2026-08-29: *"có cập nhật luôn được không"*). Ghi vào repo KHÁC —
-      // được phép vì chính cú bấm của người dùng là lời cho phép, cho ĐÚNG repo đó, ĐÚNG lượt đó (02_RULES §Phạm vi).
-      // Làm y hệt `zemory sync` + `zemory hook guard` chạy bên trong repo: bù file harness THIẾU (file có sẵn giữ nguyên —
-      // file wins) + sinh lại bộ guard từ marker + chở bản sửa chuẩn vào file đã có (hợp nhất, giữ chữ repo tự viết).
-      // Không cắm hook vào runtime của họ.
+      // The "Update repo" button in the update dialog (user 2026-08-29: *"can it just update right away"*). Writes into ANOTHER repo —
+      // allowed because the user's click itself is the permission, for EXACTLY that repo, EXACTLY that round (02_RULES §Phạm vi).
+      // Does exactly what `zemory sync` + `zemory hook guard` do run inside the repo: fills in MISSING harness files (existing files kept as is —
+      // file wins) + regenerates the guard set from the marker + carries standard fixes into existing files (merged, keeping text the repo wrote itself).
+      // Does not plug hooks into their runtime.
       const root = u.searchParams.get("root") ?? "";
       const known = listKnownProjects().find((k) => k.root.toLowerCase() === root.toLowerCase());
       if (!known) return json(res, { ok: false, error: "not a linked project" });
@@ -3428,16 +3428,16 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         } catch (e) {
           daemonLog(`[harness-apply] guard ${known.root}: ${e instanceof Error ? e.message : e}`);
         }
-        // Bản sửa CHUẨN cho file đã có (plan/26 bước ④) — cùng một phép với `zemory sync --standard --apply`,
-        // cùng các luật từ chối (đoạn chồng · chưa có dấu · sẽ mất chữ repo tự viết). Cú bấm là lời cho phép.
+        // The STANDARD fix for existing files (plan/26 step ④) — the same operation as `zemory sync --standard --apply`,
+        // the same refusal rules (overlapping sections · no mark yet · would lose text the repo wrote itself). The click is the permission.
         const std = applyStandard(known.root, { apply: true });
-        // Skill CHUNG đi cùng cú bấm (2026-10-04) — cùng phép với `sync --standard --apply`; skill đã sửa tay chỉ báo.
+        // SHARED skills go along with the click (2026-10-04) — same operation as `sync --standard --apply`; hand-edited skills are only reported.
         const sk = applySkills(known.root, { apply: true });
         const skWritten = sk.filter((x) => x.action === "added" || x.action === "replaced").length;
         const skLocal = sk.filter((x) => x.action === "kept-local").length;
         const written = std.filter((x) => x.action === "written").length;
         const skipped = std.filter((x) => x.action === "skipped").length;
-        harnessUpdCache = null; // đo lại ngay ở lượt /harness-updates kế
+        harnessUpdCache = null; // re-measured right away on the next /harness-updates round
         daemonLog(`[harness-apply] ${known.root}: +${r.added.length} file · chuẩn ${written} ghi / ${skipped} bỏ qua · skill ${skWritten} ghi / ${skLocal} sửa tay · guard ${guard ? "ok" : "skipped"}`);
         return json(res, { ok: true, added: r.added, kept: r.present.length, needsReconcile: r.needsReconcile, guard, stdWritten: written, stdSkipped: skipped, skillsWritten: skWritten, skillsLocal: skLocal });
       } catch (e) {
@@ -3473,21 +3473,21 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         if (keepDir) restoreKept(root, keepDir, true);
       };
       const have = appVersion();
-      // BÀN GIAO ra một tiến trình NGOÀI daemon — không dựng tại chỗ được, và đây là lý do:
-      // daemon chạy dưới `dist/zemory.exe`, Windows KHOÁ ảnh đang nạp, nên `npm run build` gọi
-      // `clean` gọi `rmSync(dist)` và chết bằng **EPERM**. Đo 2026-09-18 trên chính tệp exe
-      // 89 MB đang chạy: `EPERM, Permission denied … dist\zemory.exe`. Không cờ nào lách được —
-      // một tiến trình không thể dựng lại thư mục nó đang chạy từ đó. Nên thứ tự bắt buộc là
-      // daemon THOÁT trước, rồi mới dựng, rồi phóng bản mới.
-      // Người thợ nằm ở `backend/scripts/` chứ KHÔNG phải `dist/`: để trong `dist/` thì bước
-      // `clean` xoá mất chính nó giữa chừng.
+      // HANDS OFF to a process OUTSIDE the daemon — it cannot build in place, and here is why:
+      // the daemon runs under `dist/zemory.exe`, Windows LOCKS a loaded image, so `npm run build` calls
+      // `clean` which calls `rmSync(dist)` and dies with **EPERM**. Measured 2026-09-18 on the very
+      // 89 MB exe running: `EPERM, Permission denied … dist\zemory.exe`. No flag gets around it —
+      // a process cannot rebuild the folder it is running from. So the mandatory order is
+      // the daemon EXITS first, then the build, then the new version is launched.
+      // The worker lives in `backend/scripts/` and NOT `dist/`: inside `dist/` the
+      // `clean` step would delete it midway.
       const helper = join(root, "backend", "scripts", "selfupdate-run.mjs");
       if (!existsSync(helper)) {
         putBack();
         return json(res, { ok: false, error: `missing updater: ${helper}` });
       }
-      // Cách gọi npm do ĐÂY tính (một nguồn duy nhất: `platform/npm.ts`) rồi truyền xuống. Người
-      // thợ cố tình không tự quyết — thêm một bản sao logic nữa chính là thứ đã làm hai chỗ cùng hỏng.
+      // How npm is invoked is computed HERE (one single source: `platform/npm.ts`) and passed down. The
+      // worker deliberately does not decide on its own — one more copy of the logic is exactly what made two places break together.
       const inv = npmInvocation([]);
       const latest = appUpdateStatus()?.latest ?? have;
       // ⚠ Never start the updater with `process.execPath`: the daemon runs as `dist/zemory.exe`, so the updater would lock
@@ -3516,16 +3516,16 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
       daemonLog(`[selfupdate] bàn giao cho ${helper} (npm qua ${inv.via}) — thoát để nhả khoá dist/`);
       json(res, { ok: true, handoff: true, have, latest });
-      // Thoát để NHẢ KHOÁ trên dist/. Người thợ đang chờ đúng pid này chết rồi mới dựng, và chính
-      // nó phóng daemon mới — ở đây không phóng nữa, phóng sớm là lại khoá dist/ lần nữa.
+      // Exits to RELEASE THE LOCK on dist/. The worker waits for exactly this pid to die before building, and it itself
+      // launches the new daemon — no launch here, launching early would lock dist/ again.
       setTimeout(() => shutdown("selfupdate"), 800);
       return;
     }
     if (req.method === "POST" && p === "/prune-projects") {
-      // "Dọn dự án đã mất" — HAI lớp (user chốt 2026-08-29): ① registry (dự án đã liên kết mà folder mất) như cũ;
-      // ② root "chưa liên kết" của MÁY NÀY mà folder không còn: cùng TÊN folder với một dự án đang liên kết ⇒
-      // GỘP (trỏ lại project_root + ghim, không xoá — cùng phép với project_merge); không có đích ⇒ để UI gom vào
-      // nhóm "folder đã mất". `?dry=1` chỉ liệt kê để hộp xác nhận in từng dòng trước khi làm.
+      // "Clean up lost projects" — TWO layers (user settled 2026-08-29): ① registry (linked projects whose folder is gone) as before;
+      // ② "not linked" roots of THIS MACHINE whose folder no longer exists: same folder NAME as a linked project ⇒
+      // MERGE (repoint project_root + pin, no deletion — same operation as project_merge); no target ⇒ let the UI group them into
+      // the "lost folders" group. `?dry=1` only lists so the confirm dialog prints each line before acting.
       const dry = u.searchParams.get("dry") === "1";
       const host = hostname();
       const linked = listKnownProjects().filter((k) => existsSync(k.local));
@@ -3544,7 +3544,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
           if (to && to.toLowerCase() !== x.r.toLowerCase()) merges.push({ from: x.r, to, n: x.n });
           else gone.push({ root: x.r, n: x.n });
         }
-        // Đếm trên sổ THÔ, cùng phép thử với `pruneDeadProjects` — xem `deadProjectEntries`.
+        // Counts on the RAW registry, with the same test as `pruneDeadProjects` — see `deadProjectEntries`.
         const regDead = deadProjectEntries();
         if (dry) return json(res, { ok: true, dry: true, removeReg: regDead.length, merges, gone });
         const upd = db.prepare("UPDATE sessions SET project_root = ?, project_pinned = 1 WHERE project_root = ? AND host = ?");
@@ -3560,21 +3560,21 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     }
     if (req.method === "POST" && p === "/memory-scan") {
       const r = scan({ deep: u.searchParams.get("deep") === "1" });
-      // MỘT nút Quét làm cả hai: nguồn trên máy rồi web chat của những nền đang dùng.
-      // Quét đĩa TRƯỚC, vì phần web mở trình duyệt và có thể dừng lại hỏi đăng nhập —
-      // người dùng vẫn phải nhận được kết quả quét đĩa trong mọi trường hợp. Chạy KHÔNG
-      // tương tác: `scanWeb` mở sẵn cửa sổ rồi trả 'need-login', UI hỏi bằng dialog (giữ
-      // request HTTP mở để chờ người đăng nhập là treo cả daemon).
-      // NGẦM: nút Quét không được bật cửa sổ trình duyệt vào mặt người dùng (user 2026-08-29). Khe mất
-      // phiên ⇒ `need-login` ghi sổ, cây hiện ⚠, người dùng bấm nối mới có cửa sổ — không mở form ở đây.
+      // ONE Scan button does both: sources on the machine, then web chat of the platforms in use.
+      // Scan the disk FIRST, because the web part opens a browser and may stop to ask for sign-in —
+      // the user must still get the disk scan result in every case. Runs NON-
+      // interactively: `scanWeb` opens the window up front and returns 'need-login', the UI asks with a dialog (holding
+      // the HTTP request open to wait for a person to sign in hangs the whole daemon).
+      // SILENT: the Scan button must not pop browser windows in the user's face (user 2026-08-29). A slot that lost
+      // its session ⇒ `need-login` is logged, the tree shows ⚠, and only when the user clicks connect does a window appear — no form opened here.
       const webResults = u.searchParams.get("web") === "0" ? undefined : await scanWebPlatforms(undefined, undefined, { hidden: true });
       invalidateDashboard();
       return json(res, { ...r, web: webResults });
     }
     if (req.method === "POST" && p === "/add-account") {
-      // THÊM TÀI KHOẢN cho một nền: mở một profile trình duyệt MỚI (khe trống kế tiếp) để
-      // người dùng đăng nhập tài khoản khác, KHÔNG đụng tới tài khoản đang có. Hội thoại
-      // nằm theo tài khoản — đo 2026-07-31: 3 phiên Cowork cần tra nằm ở tài khoản khác.
+      // ADD ACCOUNT for a platform: opens a NEW browser profile (the next free slot) so
+      // the user can sign in to another account, NOT touching the existing account. Conversations
+      // live by account — measured 2026-07-31: 3 Cowork sessions to look up were in another account.
       const platform = u.searchParams.get("platform") ?? "";
       if (!WEB_PLATFORMS.includes(platform)) return json(res, { ok: false, error: `unknown platform '${platform}'` });
       const account = nextAccountSlot(platform);
@@ -3585,9 +3585,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: true, account, web, loginView: signInView(web), rows: await liveConnections() });
     }
     if (p === "/linked") {
-      // Trang tĩnh một màn, hiện trong CHÍNH cửa sổ đăng nhập sau khi daemon nhận + kéo xong
-      // (user chốt 2026-08-29: vòng đăng nhập phải có bước "đã đăng nhập", không trả về trang chủ).
-      // Song ngữ trên một trang (cửa sổ này không có công tắc ngôn ngữ của app); không nút bấm.
+      // A one-screen static page, shown in the VERY sign-in window after the daemon has received + finished pulling
+      // (user settled 2026-08-29: the sign-in loop must have a "signed in" step, not return to the home page).
+      // Bilingual on one page (this window has no app language switch); no buttons.
       const who = u.searchParams.get("who") ?? "";
       const plat = u.searchParams.get("platform") ?? "";
       const pulled = Number(u.searchParams.get("pulled") ?? 0);
@@ -3605,19 +3605,19 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return res.end(html);
     }
     if (p === "/connections") {
-      // Bảng "Liên kết" cạnh Sources: nguồn nào đang nối, nguồn nào đứt + nút nối lại.
+      // The "Links" table next to Sources: which sources are connected, which are broken + a reconnect button.
       return json(res, { ok: true, rows: await liveConnections() });
     }
     if (req.method === "POST" && p === "/connect") {
-      // Nút "Liên kết" của một nguồn web: có phiên sẵn trong trình duyệt thật thì MƯỢN
-      // (không gõ mật khẩu); không thì mở cửa sổ đăng nhập rồi kiểm lại.
+      // The "Link" button of a web source: if a session already exists in the real browser, BORROW it
+      // (no password typing); otherwise open a sign-in window and check again.
       const platform = u.searchParams.get("platform") ?? "";
-      // `account` có thể là DANH TÍNH (email của một hàng tài khoản trên cây): tra khe đang giữ
-      // nó; không khe nào ⇒ mở KHE MỚI để đăng nhập tài khoản đó, không đè lên khe của người khác.
+      // `account` may be an IDENTITY (the email of an account row on the tree): look up the slot holding
+      // it; no slot ⇒ open a NEW SLOT to sign in to that account, not overwriting someone else's slot.
       const rawAccount = u.searchParams.get("account") ?? undefined;
       const account =
         rawAccount === "new"
-          ? freeAccountSlot(platform) // hàng "chưa gắn tài khoản": đăng nhập tài khoản chủ vào khe trống
+          ? freeAccountSlot(platform) // "no account attached" row: sign the owner account into an empty slot
           : rawAccount && rawAccount.includes("@")
             ? (slotOfIdentity(getWebAuth(), platform, rawAccount) ?? freeAccountSlot(platform))
             : rawAccount;
@@ -3632,9 +3632,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         backup = b.backup;
       }
       const web = await scanWebPlatforms([platform], account);
-      // LÙI LẠI nếu mượn không ăn. Đo 2026-07-30: cookie chép từ Chrome sang profile khác
-      // KHÔNG mở được phiên (App-Bound Encryption) — mà profile vừa bị thay có thể đang
-      // đăng nhập ngon. Không có bước này thì nút "thử mượn" là nút phá.
+      // ROLL BACK if borrowing does not work. Measured 2026-07-30: cookies copied from Chrome to another profile
+      // did NOT open the session (App-Bound Encryption) — while the profile just replaced may have been
+      // signed in fine. Without this step the "try borrowing" button is a destroy button.
       if (backup) {
         if (web[0]?.status === "done") dropBackup(backup);
         else {
@@ -3645,7 +3645,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
           return json(res, { ok: true, borrowed: null, borrowFailed: true, web: after, loginView: signInView(after), rows: await liveConnections() });
         }
       }
-      // Cửa sổ đăng nhập đang mở ⇒ daemon canh tiếp; UI không phải giữ vòng hỏi nào.
+      // Sign-in window open ⇒ the daemon keeps watching; the UI need not hold any polling loop.
       if (web[0]?.status !== "done") startLoginWatch(platform, account); // any answer but signed in: keep looking (13/12)
       invalidateDashboard();
       return json(res, { ok: true, borrowed: src ? { ...src } : null, web, loginView: signInView(web), rows: await liveConnections() });
@@ -3658,14 +3658,14 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       invalidateDashboard();
       return json(res, { ok: true, ...r });
     }
-    // TÌM: mặc định lớp RẺ (FTS + bộ lọc), lớp ngữ nghĩa chỉ chạy khi được XIN (`deep=1`).
+    // SEARCH: by default the CHEAP layer (FTS + filters), the semantic layer only runs when ASKED for (`deep=1`).
     //
-    // Đây là quay về đúng thiết kế gốc (HP điều 8 — progressive disclosure) mà bề mặt này đã
-    // trôi khỏi: nó gọi thẳng `recall()` = hybrid + rerank cho MỌI lần gõ. Đo trên kho thật
-    // 2026-08-02: **FTS 360ms · hybrid 20,5s · hybrid+rerank 63,6s** (51s cả khi model đã
-    // ấm) — và vì chạy ngay trên event loop của daemon, mỗi lần tìm là cả giao diện đứng
-    // hình, kể cả `/memory-status` vốn 4ms. Nay: gõ tìm = 360ms; muốn ngữ nghĩa thì bấm xin,
-    // và lớp đó chạy ở TIẾN TRÌNH CON để daemon không nghẹt (cùng lý do embed/sync đã tách).
+    // This is a return to exactly the original design (constitution article 8 — progressive disclosure) that this surface had
+    // drifted from: it called `recall()` = hybrid + rerank directly for EVERY keystroke. Measured on the real store
+    // 2026-08-02: **FTS 360ms · hybrid 20.5s · hybrid+rerank 63.6s** (51s even with the model
+    // warm) — and since it ran right on the daemon's event loop, every search froze the whole
+    // interface, even `/memory-status` which normally takes 4ms. Now: typing a search = 360ms; for semantics click to ask,
+    // and that layer runs in a CHILD PROCESS so the daemon does not choke (the same reason embed/sync were split out).
     if (p === "/memory-search") {
       const days = Number(u.searchParams.get("days") || 0);
       const opts = {
@@ -3677,10 +3677,10 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         sinceMs: days > 0 ? Date.now() - days * 86400000 : undefined,
         hasAttachment: u.searchParams.get("withAtt") === "1",
       };
-      // `also` = cách diễn đạt KHÁC của cùng câu hỏi (đa-truy-vấn RRF, plan 17 §1.1). Nhận
-      // nhiều tham số `also=` hoặc một chuỗi ngăn bằng `|`. Có `also` ⇒ BUỘC đi đường sâu:
-      // gộp nhiều lối nói cần lớp vector, mà lớp đó chỉ sống ở tiến trình con (nạp ONNX trên
-      // event loop của daemon là treo cả app — cùng lý do đường nhanh vẫn là FTS thuần).
+      // `also` = OTHER phrasings of the same question (multi-query RRF, plan 17 §1.1). Accepts
+      // several `also=` parameters or one string separated by `|`. With `also` ⇒ FORCED onto the deep path:
+      // merging several phrasings needs the vector layer, and that layer only lives in the child process (loading ONNX on
+      // the daemon's event loop hangs the whole app — the same reason the fast path stays pure FTS).
       const also = [
         ...u.searchParams.getAll("also"),
         ...(u.searchParams.get("alsoList") ?? "").split("|"),
@@ -3701,8 +3701,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ...ctx, messages: withAttachments(ctx.messages) });
     }
     if (p === "/attachments") {
-      // MỘT endpoint cho cả hai lăng kính của plan/25 §5: màn Tệp (tổng hợp) và panel
-      // "Tệp của phiên". Trả METADATA; byte vẫn đi qua `/attachment?sha=` sẵn có.
+      // ONE endpoint for both lenses of plan/25 §5: the Files screen (overview) and the
+      // "Files of the session" panel. Returns METADATA; bytes still go through the existing `/attachment?sha=`.
       const { listFiles } = await import("./memory/filestore.js");
       const num = (k: string, d: number) => {
         const v = Number(u.searchParams.get(k));
@@ -3721,11 +3721,11 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       );
     }
     if (req.method === "POST" && p === "/attachments-add") {
-      // LÀN `picked` (plan/25 §1b): NGƯỜI đưa tệp vào kho. Cú bấm/thả này LÀ lời cho phép ghi
-      // — cùng doctrine `/paths-fix-apply`. Hai đường vào, vì chúng mang hai thứ khác nhau:
-      //  · `?path=` — chọn qua hộp thoại của hệ (`/pick-file`) ⇒ có ĐƯỜNG THẬT, Node đọc đĩa;
-      //  · `?name=` + body nhị phân — KÉO-THẢ, vì trình duyệt cố ý KHÔNG cho trang biết đường
-      //    dẫn thật của tệp được thả, nên chỉ còn nội dung để gửi.
+      // The `picked` LANE (plan/25 §1b): a PERSON puts a file into the store. This click/drop IS the write permission
+      // — same doctrine as `/paths-fix-apply`. Two ways in, because they carry two different things:
+      //  · `?path=` — picked through the system dialog (`/pick-file`) ⇒ there is a REAL PATH, Node reads the disk;
+      //  · `?name=` + binary body — DRAG-AND-DROP, because the browser deliberately does NOT tell the page the real
+      //    path of a dropped file, so only the content is left to send.
       const { addPickedFiles } = await import("./memory/filestore.js");
       const path = u.searchParams.get("path");
       const name = u.searchParams.get("name") ?? undefined;
@@ -3733,7 +3733,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         const r = addPickedFiles([{ path }]);
         return json(res, { ok: r.added > 0 || r.already > 0, ...r });
       }
-      // Trần để một cú thả nhầm (file máy ảo, video vài GB) không nuốt hết RAM của daemon.
+      // A cap so a mistaken drop (a VM file, a video of several GB) does not swallow all of the daemon's RAM.
       const MAX = 64 * 1024 * 1024;
       const chunks: Buffer[] = [];
       let total = 0;
@@ -3753,30 +3753,30 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: r.added > 0 || r.already > 0, ...r });
     }
     if (p === "/attachment") {
-      // Content-addressed ⇒ một sha luôn ra cùng bytes ⇒ cache vĩnh viễn được. `private`
-      // vì đây là dữ liệu riêng của máy này. Đọc TRƯỚC rồi mới cam kết header — cùng bẫy
-      // treo đã vá ở `serveFrontend`/`serveBinary` (writeHead(200) trước readFileSync).
+      // Content-addressed ⇒ one sha always yields the same bytes ⇒ can be cached forever. `private`
+      // because this is this machine's private data. Read FIRST then commit the header — the same hang
+      // trap patched in `serveFrontend`/`serveBinary` (writeHead(200) before readFileSync).
       const a = attachmentBlob(u.searchParams.get("sha") ?? "");
       if (!a) {
         res.writeHead(404, { "content-type": "text/plain" });
         return res.end("not found");
       }
-      // CHARSET là bắt buộc với mọi kiểu CHỮ. Thiếu nó + `nosniff` ⇒ trình duyệt KHÔNG được
-      // phép đoán, nên nó rơi về bảng mã Tây Âu và mọi dấu tiếng Việt thành `Ã¡`/`â€"`.
-      // Đo 2026-09-15 trên `/attachment`: `text/markdown` trần ⇒ mojibake toàn bộ chú thích.
-      // Kho luôn giữ byte UTF-8 (redact + ingest đều làm việc trên chuỗi UTF-8).
+      // A CHARSET is mandatory for every TEXT type. Without it + `nosniff` ⇒ the browser is NOT
+      // allowed to guess, so it falls back to the Western European code page and every Vietnamese diacritic becomes `Ã¡`/`â€"`.
+      // Measured 2026-09-15 on `/attachment`: a bare `text/markdown` ⇒ mojibake across all the comments.
+      // The store always holds UTF-8 bytes (redact + ingest both work on UTF-8 strings).
       const isText = /^text\/|^application\/(json|sql|xml|javascript|x-sh)\b/i.test(a.mime);
       const ctype = isText && !/charset=/i.test(a.mime) ? `${a.mime}; charset=utf-8` : a.mime;
       res.writeHead(200, {
         "content-type": ctype,
         "content-length": String(a.bytes.length),
-        // `inline` = vẫn hiện trong trang, nhưng ĐẶT TÊN cho lúc "Save image as" — nếu
-        // không, trình duyệt lấy đoạn cuối đường dẫn và mọi ảnh đều lưu thành "attachment".
-        // Tên đã lọc ký tự cấm ở `downloadName()`, nên nhét vào header là an toàn.
+        // `inline` = still shown in the page, but GIVES A NAME for "Save image as" — otherwise
+        // the browser takes the last path segment and every image saves as "attachment".
+        // The name has forbidden characters filtered in `downloadName()`, so putting it in a header is safe.
         "content-disposition": `inline; filename="${a.name}"`,
         "cache-control": "private, max-age=31536000, immutable",
-        // Ảnh do người khác gửi vào chat: chặn trình duyệt tự đoán kiểu và chặn nhúng
-        // chéo trang, phòng ca một "ảnh" thật ra là HTML.
+        // Images sent into the chat by other people: stop the browser from guessing the type and block
+        // cross-site embedding, in case an "image" is really HTML.
         "x-content-type-options": "nosniff",
         "content-security-policy": "default-src 'none'; sandbox",
       });
@@ -3821,13 +3821,13 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // Session Viewer: full session list (not deduped), newest first.
       // `fresh=1` first refreshes titles from each transcript's tail so a session the user
       // just renamed (`/title`) shows its NEW name without waiting for the next full scan
-      // (user 2026-07-26: "tui đổi xong thì trên app phải lấy cái mới nhất tự đổi theo").
+      // (user 2026-07-26: "once I change it, the app must pick up the newest one and follow automatically").
       // Cheap + fail-open: metadata only, never touches messages/ingest_state.
       if (u.searchParams.get("fresh") === "1") {
         try {
           refreshSessionTitles();
         } catch {
-          /* fail-open (điều 9): danh sách vẫn trả được với tên đang có trong DB */
+          /* fail-open (constitution article 9): the list can still be returned with the names currently in the DB */
         }
       }
       const sDays = Number(u.searchParams.get("days") || 0);
@@ -3849,18 +3849,18 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // Context per session: a SECOND PASS after the list (141 ms per 80 sessions + ~11.5 ms each for the transcript tail),
       // so the list draws at once and the badge comes after - never block a surface for a secondary number.
       //
-      // HAI LOẠI SỐ, KHÔNG ĐƯỢC TRỘN (user chốt 2026-09-02 — *"đừng tự tạo khung đoán riêng"*):
-      //  · `measured` — chỉ có ở phiên `claude-code`: sổ `<sid>.ctx.json` do hook `stop` ghi từ
-      //    `usage` mà HOST tự khai. Có cả tử số và mẫu số ⇒ nói được PHẦN TRĂM.
-      //  · `estimate` — mọi nguồn khác (web, codex…): `SUM(LENGTH(content))/4` từ nội dung đã
-      //    lưu. Đây là số THẬT về độ lớn hội thoại, nhưng **không có mẫu số** — zemory không biết
-      //    hội thoại đó chạy model nào, cửa sổ bao nhiêu. Nên trả token, TUYỆT ĐỐI không trả %:
-      //    đổi nó thành % là phải bịa mẫu số. (Và `chars/4` đếm HỤT với tiếng Việt, nên bề mặt
-      //    phải luôn kèm dấu "~".)
-      // TRẦN 40 id/lượt, và FE tự chia lô. Vì sao có trần: `readContextUsage` là I/O ĐỒNG BỘ
-      // (~11,5 ms/phiên), chạy thẳng trên event loop của daemon. 40 phiên ≈ 460 ms — chấp nhận
-      // được; 120 phiên là ~1,4 s và trong 1,4 s đó MỌI endpoint khác đứng hình, đúng lỗi đã trả
-      // giá 2026-08-23 (lượt lạnh 16,7 s làm chip ở rail treo "…" nhìn như app đã tắt).
+      // TWO KINDS OF NUMBERS, NEVER TO BE MIXED (user settled 2026-09-02 — *"don't make up your own guessing frame"*):
+      //  · `measured` — only for `claude-code` sessions: the `<sid>.ctx.json` log written by the `stop` hook from
+      //    the `usage` the HOST itself declares. It has both numerator and denominator ⇒ can state a PERCENTAGE.
+      //  · `estimate` — every other source (web, codex…): `SUM(LENGTH(content))/4` from the stored
+      //    content. This is a REAL number for conversation size, but **has no denominator** — zemory does not know
+      //    which model that conversation ran on, or how big its window is. So return tokens, NEVER a %:
+      //    turning it into a % would mean inventing a denominator. (And `chars/4` UNDERCOUNTS for Vietnamese, so the surface
+      //    must always add a "~" mark.)
+      // CAP of 40 ids/round, and the FE splits batches itself. Why the cap: `readContextUsage` is SYNCHRONOUS I/O
+      // (~11.5 ms/session), running right on the daemon's event loop. 40 sessions ≈ 460 ms — acceptable;
+      // 120 sessions is ~1.4 s and during those 1.4 s EVERY other endpoint freezes, exactly the bug paid
+      // for on 2026-08-23 (a 16.7 s cold round made the rail chip hang at "…" looking like the app had shut down).
       const ids = (u.searchParams.get("ids") || "")
         .split(",")
         .map((x) => x.trim())
@@ -3869,23 +3869,23 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       if (!ids.length) return json(res, { items: {} });
       const items: Record<string, unknown> = {};
       const warnPct = getContextWarnPercent();
-      // ① Sổ bền do hook `stop` ghi — nguồn TƯƠI nhất, có cho phiên đang chạy.
+      // ① The durable log written by the `stop` hook — the FRESHEST source, available for running sessions.
       for (const id of ids) {
         const st = readContextState(id);
         if (st) items[id] = { kind: "measured", percent: st.percent, tokens: st.tokens, window: st.window, threshold: st.threshold, over: st.over, at: st.at, compactions: st.compactions ?? 0, totalTokens: st.totalTokens ?? st.tokens };
       }
-      // ② ĐỌC THẲNG TRANSCRIPT cho phiên CŨ — nguồn số ĐO, không phải ước tính.
+      // ② READ THE TRANSCRIPT DIRECTLY for OLD sessions — a MEASURED source, not an estimate.
       //
-      // 🔴 Vì sao phải có nhánh này (user bắt được 2026-09-02: *"sao có mấy cái nó ko hiện %"*):
-      // bản đầu chỉ đọc sổ `.ctx.json`, mà sổ chỉ tồn tại từ lúc bản vá `stop` chạy ⇒ MỌI phiên
-      // trước đó rơi về `estimate` dù transcript của chúng còn nguyên trên đĩa và mang `usage` do
-      // host tự khai. Tức endpoint đọc thiếu một nguồn, không phải zemory không đo được.
+      // 🔴 Why this branch must exist (the user caught it 2026-09-02: *"why don't some of them show a %"*):
+      // the first version only read the `.ctx.json` log, and the log only exists since the `stop` patch ran ⇒ EVERY session
+      // before that fell back to `estimate` even though their transcripts were still intact on disk carrying `usage` the
+      // host declared itself. I.e. the endpoint was missing a source, not that zemory could not measure.
       //
-      // `ingest_state` đã giữ `file_path` ↔ `session_id` nên chỉ cần MỘT truy vấn (đo: 7 ms/40 id).
-      // Hai bẫy đã đo và phải xử: · một session id có thể có NHIỀU `file_path` (cùng phiên ingest
-      // từ nhiều đường — sau khi dời thư mục, hoặc từ máy khác) ⇒ chọn đường TỒN TẠI tại chỗ ·
-      // 16/52 đường là của MÁY KHÁC (đo trên kho này) ⇒ không đọc được, phải rơi về ước tính chứ
-      // không được im.
+      // `ingest_state` already holds `file_path` ↔ `session_id` so only ONE query is needed (measured: 7 ms/40 ids).
+      // Two measured traps that must be handled: · one session id may have SEVERAL `file_path`s (the same session ingested
+      // from several paths — after moving folders, or from another machine) ⇒ pick the path that EXISTS locally ·
+      // 16/52 paths belong to OTHER MACHINES (measured on this store) ⇒ unreadable, must fall back to the estimate rather
+      // than stay silent.
       const needMeasure = ids.filter((id) => !items[id]);
       if (needMeasure.length) {
         try {
@@ -3897,30 +3897,30 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
               .all(...needMeasure) as { session_id: string; file_path: string }[];
             const byId = new Map<string, string>();
             for (const r of rows) {
-              // Đường đã chọn mà vẫn tồn tại thì giữ; chỉ thay khi đường mới tồn tại mà cũ không.
+              // If the chosen path still exists, keep it; only replace it when the new path exists and the old one does not.
               if (!r.file_path || !existsSync(r.file_path)) continue;
               if (!byId.has(r.session_id)) byId.set(r.session_id, r.file_path);
             }
-            // NGÂN SÁCH BYTE cho phần quét nén: `scanCompactions` phải đọc CẢ file (bản ghi
-            // `compact_boundary` nằm rải, không đọc đuôi được) — đo 66 ms/file, 40 file là 2,6 s
-            // đứng hình mọi endpoint khác. Nên: quét cho tới khi hết ngân sách, phần dư để lượt
-            // sau. Chỉ 2/40 phiên từng nén nên thực tế ngân sách gần như không bị dùng hết.
+            // A BYTE BUDGET for the compaction scan: `scanCompactions` must read the WHOLE file (the
+            // `compact_boundary` records are scattered, the tail alone will not do) — measured 66 ms/file, 40 files is 2.6 s
+            // freezing every other endpoint. So: scan until the budget runs out, leave the rest for the next
+            // round. Only 2/40 sessions ever compacted so in practice the budget is almost never used up.
             let scanBudget = 40 * 1024 * 1024;
             for (const [id, fp] of byId) {
               const usage = readContextUsage(fp);
               if (!usage || usage.percent === null || usage.window === null) continue;
               let at: string | undefined;
               try {
-                // Mốc là mtime của TRANSCRIPT, không phải "lúc tôi đọc": FE dùng mốc này để phân
-                // biệt phiên ĐANG CHẠY (● ) vs ĐÃ ĐÓNG (◐). Lấy `Date.now()` là mọi phiên cũ đều
-                // hiện như đang chạy — bề mặt nói dối.
+                // The timestamp is the TRANSCRIPT's mtime, not "when I read it": the FE uses this timestamp to tell
+                // RUNNING sessions (● ) from CLOSED ones (◐). Using `Date.now()` would make every old session
+                // look like it is running — the surface lying.
                 at = new Date(statSync(fp).mtimeMs).toISOString();
               } catch {
-                /* không lấy được mtime ⇒ để trống, FE coi là đã đóng */
+                /* cannot get the mtime ⇒ leave it empty, the FE treats it as closed */
               }
-              // Cộng dồn nén cho phiên CŨ (chưa có sổ). Hết ngân sách ⇒ trả 0 lần nén thay vì
-              // đoán: "chưa đo được" phải im, không được hiện thành "chưa nén lần nào" sai lệch —
-              // nên FE chỉ hiện phần cộng dồn khi `compactions > 0`.
+              // Accumulated compactions for OLD sessions (no log yet). Budget exhausted ⇒ return 0 compactions rather than
+              // guess: "not measured yet" must stay silent, not show up as a misleading "never compacted" —
+              // so the FE only shows the accumulated part when `compactions > 0`.
               let compactions = 0;
               let totalTokens = usage.tokens;
               try {
@@ -3934,7 +3934,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
                   }
                 }
               } catch {
-                /* fail-open: không đo được phần nén thì vẫn trả % hiện tại */
+                /* fail-open: if the compaction part cannot be measured, still return the current % */
               }
               items[id] = {
                 kind: "measured",
@@ -3952,10 +3952,10 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
             db.close();
           }
         } catch {
-          /* fail-open (điều 9): rơi về ước tính còn hơn gãy danh sách */
+          /* fail-open (constitution article 9): falling back to an estimate beats breaking the list */
         }
       }
-      // ③ Còn lại: ước tính từ nội dung. Một truy vấn nhóm cho cả lô, không N+1.
+      // ③ The rest: estimate from content. One grouped query for the whole batch, no N+1.
       const rest = ids.filter((id) => !items[id]);
       if (rest.length) {
         try {
@@ -3970,31 +3970,31 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
             db.close();
           }
         } catch {
-          /* fail-open (điều 9): thiếu badge còn hơn gãy danh sách */
+          /* fail-open (constitution article 9): a missing badge beats breaking the list */
         }
       }
       return json(res, { items, warnPercent: warnPct });
     }
     if (p === "/machine-info") {
-      // Hai câu hỏi về CHÍNH MÁY NÀY, trả chung một lượt vì bề mặt hỏi chúng cùng lúc:
-      //   ① còn bao nhiêu chỗ trên các ổ · ② những gì quét được nằm ở ĐÂU.
-      // ② đọc thẳng sổ `known_stores` — đó là nơi bộ quét ghi lại từng gốc store nó tìm thấy,
-      // nên không có con số thứ hai để lệch với cây Nguồn.
+      // Two questions about THIS MACHINE ITSELF, answered in one round because the surface asks them together:
+      //   ① how much room is left on the drives · ② WHERE the scanned things live.
+      // ② reads the `known_stores` log directly — that is where the scanner records each store root it finds,
+      // so there is no second number to drift from the Sources tree.
       const db = openMemory();
       let rows: { root: string; source: string }[] = [];
       try {
         rows = db.prepare("SELECT store_root AS root, source FROM known_stores ORDER BY source, store_root").all() as { root: string; source: string }[];
       } catch {
-        /* sổ chưa có (kho mới) — trả rỗng, bề mặt tự nói "chưa quét được gì" */
+        /* log does not exist yet (new store) — return empty, the surface says "nothing scanned yet" itself */
       }
-      // ⚠ `known_stores` ĐI THEO ĐỒNG BỘ, nên nó chứa cả gốc store của MÁY KHÁC. Panel này tên là
-      // "Máy này" ⇒ chỉ được nói về máy này. Đo 2026-09-17: sổ 27 hàng, chỉ 8 hàng có thật ở đây —
-      // 19 hàng còn lại là của user/máy khác. Bày cả 27 là nói dối bằng một danh sách đúng-kiểu.
+      // ⚠ `known_stores` GOES WITH SYNC, so it also holds store roots of OTHER MACHINES. This panel is called
+      // "This machine" ⇒ it may only talk about this machine. Measured 2026-09-17: the log had 27 rows, only 8 really exist here —
+      // the other 19 belong to other users/machines. Showing all 27 is lying with a correctly-shaped list.
       // the store keeps host paths; in the container they are looked up under their mounts
       const here = rows.filter((r) => { try { return existsSync(toLocalPath(r.root)); } catch { return false; } });
-      // Nguồn WEB không có store riêng: mọi nền đều đổ vào CÙNG một thư mục `imports/`. Liệt kê từng
-      // nền là sáu dòng cho đúng một chỗ (user 2026-09-17: *"toàn nằm trong import"*) ⇒ gộp lại một
-      // dòng cho mỗi thư mục imports, kèm số nền đang nằm trong đó.
+      // WEB sources have no store of their own: every platform pours into THE SAME `imports/` folder. Listing each
+      // platform means six lines for one single place (user 2026-09-17: *"it's all in import"*) ⇒ merged into one
+      // line per imports folder, with the number of platforms living in it.
       const isImport = (p: string): boolean => /[\\/]imports[\\/]/i.test(p);
       const impRoots = new Map<string, Set<string>>();
       for (const r of here.filter((x) => isImport(x.root))) {
@@ -4040,15 +4040,15 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: true, scheduler: getScheduler() });
     }
     if (p === "/set-context-warn") {
-      // Ngưỡng % context mà hook nhắc chốt sổ. Giá trị lạ (chữ, rỗng, ngoài khoảng) KHÔNG
-      // được làm hỏng cấu hình: `setContextWarnPercent` tự kẹp, còn NaN thì giữ nguyên bản cũ.
+      // The context % threshold at which the hook reminds to close the books. Odd values (text, empty, out of range) must NOT
+      // break the configuration: `setContextWarnPercent` clamps by itself, and NaN keeps the old value.
       const raw = Number(u.searchParams.get("percent"));
       if (Number.isFinite(raw)) setContextWarnPercent(raw);
       return json(res, { ok: Number.isFinite(raw), contextWarnPercent: getContextWarnPercent() });
     }
-    // Realtime capture: cờ config CHỈ là ý định — thứ thật sự nạp là hook trong settings của
-    // host. Nên công tắc phải kéo theo install/uninstall, không thì bật xong không có gì chạy
-    // (và tắt xong hook vẫn còn) — đúng kiểu "sổ nói khác code" mà repo này ghét nhất.
+    // Realtime capture: the config flag is ONLY an intention — what really loads is the hook in the host's
+    // settings. So the switch must drive install/uninstall, otherwise turning it on runs nothing
+    // (and turning it off leaves the hook in place) — exactly the "log says something different from the code" this repo hates most.
     if (p === "/set-realtime") {
       const on = u.searchParams.get("on") === "1";
       // Docker: the hooks are the host's (its settings.json is mounted read-only here, and its commands post to this
@@ -4071,15 +4071,15 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       setSyncLevel(u.searchParams.get("level") === "full" ? "full" : "lean");
       return json(res, { ok: true, level: getSyncLevel() });
     }
-    // L3 (plan 08 §7 bước ③) — công tắc chở ảnh/file trong bundle sync. MẶC ĐỊNH TẮT:
-    // bundle lean vừa cắt −74%, thả blob vào là xoá phần lớn lợi ích đó nên phải là
-    // lựa chọn có ý thức của từng máy.
+    // L3 (plan 08 §7 step ③) — switch for carrying images/files in the sync bundle. OFF BY DEFAULT:
+    // the lean bundle was just cut −74%, dropping blobs in would erase most of that gain so it must be
+    // a conscious choice per machine.
     if (p === "/set-sync-attachments") {
       setSyncAttachments(u.searchParams.get("on") === "1");
       return json(res, { ok: true, syncAttachments: getSyncAttachments() });
     }
     if (p === "/set-project-ignore") {
-      // "Bỏ qua" / "Khôi phục" một root chưa liên kết. Bộ lọc của danh sách chọn, KHÔNG đụng kho.
+      // "Ignore" / "Bring back" a not-linked root. A filter of the picker list, does NOT touch the store.
       const root = u.searchParams.get("root") ?? "";
       if (!root) return json(res, { ok: false, error: "root required" });
       const list = setIgnoredRoot(root, u.searchParams.get("on") !== "0");
@@ -4087,7 +4087,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: true, ignoredRoots: list });
     }
     if (p === "/set-autosync-schedule") {
-      // ⚙ panel Auto-sync: `mode=interval&every=30` hoặc `mode=times&times=12:00,18:00`.
+      // ⚙ Auto-sync panel: `mode=interval&every=30` or `mode=times&times=12:00,18:00`.
       const mode = u.searchParams.get("mode") === "times" ? "times" : "interval";
       const every = Number(u.searchParams.get("every") ?? "");
       const times = (u.searchParams.get("times") ?? "").split(",").map((s) => s.trim()).filter((s) => /^\d{2}:\d{2}$/.test(s));
@@ -4095,9 +4095,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: true, autosyncSchedule: getAutosyncSchedule() });
     }
     if (p === "/set-checks-auto") {
-      // ⚙ ⚡ Tự động → "Tự kiểm lại": `on=1` bật/tắt, `every=<phút>` đổi chu kỳ. Hai tham số ĐỘC LẬP
-      // nhau có chủ đích — người dùng đổi chu kỳ khi đang tắt thì con số vẫn được nhớ cho lần bật sau,
-      // và bật/tắt không được âm thầm đặt lại chu kỳ họ vừa chọn. Kẹp [5,1440] nằm ở settings.
+      // ⚙ ⚡ Automatic → "Self-recheck": `on=1` toggles on/off, `every=<minutes>` changes the cycle. The two parameters are INDEPENDENT
+      // on purpose — a user changing the cycle while it is off still has the number remembered for the next time it is on,
+      // and toggling must not silently reset the cycle they just chose. The [5,1440] clamp lives in settings.
       const every = Number(u.searchParams.get("every") ?? "");
       setChecksAuto({
         ...(u.searchParams.has("on") ? { on: u.searchParams.get("on") === "1" } : {}),
@@ -4106,77 +4106,77 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: true, checksAuto: getChecksAuto() });
     }
     if (p === "/set-paths-watch") {
-      // Công tắc theo dõi đường dẫn chết (plan/21 §5.7). Tắt ⇒ hàng Off · chip/badge im · daemon bỏ bước sweep.
+      // Switch for watching dead paths (plan/21 §5.7). Off ⇒ Off row · chip/badge silent · daemon skips the sweep step.
       setPathsWatch(u.searchParams.get("on") === "1");
       checkCache.delete("paths|" + root());
       return json(res, { ok: true, pathsWatch: getPathsWatch() });
     }
     if (p === "/channel-status") {
-      // Kênh máy-tới-máy (plan/24 §5). Chỉ ĐỌC — không mở socket, không dò gì.
+      // Machine-to-machine channel (plan/24 §5). READ only — opens no socket, probes nothing.
       const ch = await import("./memory/channel/index.js");
       const st = ch.channelStatus();
-      // Đo lại ở NỀN, không chặn lượt trả về: STUN giới hạn nhịp nên chỉ hỏi khi đệm quá tuổi
-      // (bẫy đã trả giá ở `§6e` — nện một server ba lượt là năm phép sau hết giờ sạch).
+      // Re-measured in the BACKGROUND, not blocking the reply: STUN is rate-limited so it only asks when the cache is too old
+      // (a trap already paid for in `§6e` — hammering one server three times means the next five calls all time out).
       if (ch.externalAddressStale()) void ch.refreshExternalAddress(st.port);
       return json(res, {
         ok: true,
         ...st,
-        // 🔴 Trạng thái LIÊN KẾT — câu hỏi *"đang nối hay không"*, trả lời được TỨC THÌ.
+        // 🔴 LINK state — the question *"connected or not"*, answerable INSTANTLY.
         //
-        // Nó thay cho `peerState`, vốn chỉ đọc được LỊCH SỬ (*"lượt thử gần nhất hỏng lúc X"*).
-        // Với liên kết một-lượt-rồi-đóng thì lịch sử là tất cả những gì có; với liên kết thường
-        // trực thì lịch sử là câu trả lời SAI — user đọc đúng chỗ đó: *"card nối vào cứ hiện ko rõ
-        // dù đã nối"*.
+        // It replaces `peerState`, which could only read HISTORY (*"the latest attempt failed at X"*).
+        // For a one-round-then-close link history is all there is; for a permanent
+        // link history is the WRONG answer — the user read exactly that: *"the connected card keeps showing unknown
+        // even though it's connected"*.
         links: linkStates(),
-        // Chìa share: CHỈ dấu tay, không bao giờ giá trị, không cả đường dẫn (plan/16 §4).
+        // Share key: ONLY the fingerprint, never the value, not even the path (plan/16 §4).
         shareKey: await (async () => {
           const k = (await import("./memory/share.js")).shareKeyStatus(currentProjectRoot());
           return { found: k.found, source: k.source, ...(k.fingerprint ? { fingerprint: k.fingerprint } : {}) };
         })(),
-        // TRẠNG THÁI THẬT, không phải ý định: cổng đang nghe (`null` = không nghe) và máy nào
-        // tầng 1 đã thấy trên cùng mạng. Thiếu hai thứ này thì bề mặt chỉ nói "đã bật" trong khi
-        // người dùng không có cách nào biết nó có tìm được ai không.
+        // REAL STATE, not intention: the port being listened on (`null` = not listening) and which machines
+        // layer 1 has seen on the same network. Without these two the surface only says "turned on" while
+        // the user has no way of knowing whether it can find anyone.
         listening: ch.channelServingPort(),
-        // CHỖ CHỜ đục lỗ — trạng thái NỀN, nên bề mặt phải đọc được nó ở đây chứ không chỉ trong
-        // câu trả lời của cú bấm: đóng hộp thoại rồi mở lại vẫn phải thấy nó đang chờ ai.
+        // The hole-punch WAIT SLOT — a BACKGROUND state, so the surface must be able to read it here and not only in
+        // the click's reply: closing the dialog and reopening it must still show who it is waiting for.
         punchWait: ch.punchWaitState(),
-        // MỘT chuỗi duy nhất để đưa máy kia — gom vân tay + relay + địa chỉ LAN. Bề mặt chỉ cần
-        // một hàng và một nút Chép; người dùng thôi phải chọn "đưa địa chỉ nào".
-        // Mã mang ĐỊA CHỈ NGOÀI khi đã đo được — đó là thứ làm ca KHÁC MẠNG chạy bằng một chuỗi
-        // (user chốt 2026-09-13: *"ID chính là bộ khai báo IP"*). Chưa đo được ⇒ mã không mang gì và
-        // ca cùng mạng vẫn chạy y nguyên (fail-open).
+        // ONE single string to hand to the other machine — gathering fingerprint + relay + LAN addresses. The surface only needs
+        // one row and one Copy button; the user no longer has to choose "which address to hand out".
+        // The code carries the EXTERNAL ADDRESS once it has been measured — that is what makes the DIFFERENT NETWORK case work with one string
+        // (user settled 2026-09-13: *"the ID is the IP declaration"*). Not measured yet ⇒ the code carries nothing and
+        // the same-network case still works exactly as before (fail-open).
         machineCode: ch.encodeMachineCode({ fingerprint: st.deviceId, external: ch.externalAddress() ?? undefined }),
         externalAddr: ch.externalAddress(),
-        // Vì sao CHƯA có địa chỉ ngoài — `dns` (bộ giải tên của máy) vs `no-answer` (mạng chặn
-        // STUN). Hai bệnh vá hai kiểu; một `null` trần bắt người đọc đoán, và máy thứ hai đã
-        // kẹt đúng chỗ đó 22/09.
+        // Why there is NO external address yet — `dns` (the machine's name resolver) vs `no-answer` (the network blocks
+        // STUN). Two diseases, two different fixes; a bare `null` makes the reader guess, and the second machine got
+        // stuck exactly there on 22/09.
         externalAddrWhy: ch.externalAddressWhy(),
-        // SỐ MÁY (9 chữ số) đi kèm ở MỌI chỗ có vân tay — bề mặt không tự tính được (băm nằm ở
-        // backend), mà bắt người đọc một chuỗi 52 ký tự thì không ai gõ lại nổi.
-        // Tầng dò LAN chỉ còn một việc THẦM LẶNG: tìm lại địa chỉ MỚI của máy đã ghép khi IP đổi.
-        // Nó không phải một đường ghép thứ hai, nên bề mặt không mời người dùng chọn nó.
+        // The MACHINE NUMBER (9 digits) goes along EVERYWHERE there is a fingerprint — the surface cannot compute it (the hash lives in the
+        // backend), and making people read a 52-character string means no one can type it back.
+        // The LAN probe layer has only one QUIET job left: find the NEW address of a paired machine when its IP changes.
+        // It is not a second pairing path, so the surface does not invite the user to choose it.
         seen: ch.seenPeers(),
 
-        // ĐỦ MỌI địa chỉ, không đoán một cái: đo 2026-09-16 trên máy thật thấy HAI card ở hai dải
-        // khác nhau. Khai nhầm card là ca "đưa IP mà bên kia không tới được", và
-        // người dùng không có cách nào biết mình vừa đưa nhầm.
+        // ALL addresses, not guessing one: measured 2026-09-16 on a real machine, TWO cards on two different
+        // ranges. Declaring the wrong card is the "handed out an IP the other side cannot reach" case, and
+        // the user has no way of knowing they just handed out the wrong one.
         addrs: lanAddresses(),
       });
     }
     if (p === "/mirror-queue") {
-      // HÀNG ĐỢI DUYỆT của lớp mirror thư mục (plan/24 §9.6). Chỉ ĐỌC.
+      // The REVIEW QUEUE of the folder mirror layer (plan/24 §9.6). READ only.
       //
-      // User chốt: thay đổi từ máy kia KHÔNG tự áp — *"bên đây phải confirm chấp nhận sửa đó
-      // thì sẽ tự động lên"*. Endpoint này là thứ làm hàng đợi NHÌN THẤY ĐƯỢC; thiếu nó thì
-      // mọi thay đổi nằm im trong kho và người dùng không có cách nào biết có gì đang chờ —
-      // đúng hạng "năng lực đã xây mà một bề mặt không thấy" (0% dùng được).
+      // User settled: changes from the other machine are NOT auto-applied — *"this side must confirm accepting that change
+      // and then it goes in automatically"*. This endpoint is what makes the queue VISIBLE; without it
+      // every change sits silently in the store and the user has no way of knowing what is waiting —
+      // exactly the "capability built but invisible on a surface" class (0% usable).
       const ch = await import("./memory/channel/index.js");
       try {
-        // `freshen`: verdict tính LẠI theo tệp đang có trên đĩa — verdict lúc nhận là ảnh chụp, và
-        // nút *Nhận* trên một ảnh chụp cũ đã xoá mất việc vừa sửa một lần (xem `freshenRow`).
+        // `freshen`: the verdict is recomputed AGAIN against the file currently on disk — the verdict at receipt is a snapshot, and
+        // the *Accept* button on an old snapshot once wiped out an edit just made (see `freshenRow`).
         const rows = ch.listQueue(ch.mirrorDb(), undefined, { freshen: true });
-        // Mỗi dòng mang TÊN máy gửi + máy GỐC của cặp đó (`origin`: "peer" | "me" | null) — thẻ nói tệp từ máy nào và
-        // gợi ý giữ bản gốc (user 13/10). Mọi dòng đều là bản của MÁY KIA gửi tới, nên "gốc = máy kia" ⇒ gợi ý `theirs`.
+        // Each row carries the NAME of the sending machine + the ORIGIN machine of that pair (`origin`: "peer" | "me" | null) — the card says which machine the file is from and
+        // suggests keeping the original (user 13/10). Every row is a version the OTHER MACHINE sent, so "origin = the other machine" ⇒ suggest `theirs`.
         const { getPeerNames, getPeerSync } = await import("./config/settings.js");
         const names = getPeerNames();
         const self = ch.channelIdentity().deviceId;
@@ -4186,15 +4186,15 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
           const name = Object.entries(names).find(([k]) => norm(k) === norm(r.peerId))?.[1] ?? null;
           return { ...r, peerName: name, origin: !o ? null : norm(o) === norm(self) ? "me" : "peer" };
         });
-        // `count` = thứ đang CHỜ NGƯỜI; mục "để sau" vẫn trong hàng (máy kia thôi gửi) nhưng không đếm.
+        // `count` = what is WAITING FOR A PERSON; "later" entries stay in the queue (the other machine stops sending) but are not counted.
         return json(res, { ok: true, count: out.filter((r) => !r.dismissedAt).length, rows: out });
       } catch (e) {
         return json(res, { ok: false, error: e instanceof Error ? e.message : String(e), count: 0, rows: [] });
       }
     }
     if (p === "/mirror-diff") {
-      // Xem khác biệt TRƯỚC khi duyệt (§9.6). Trả CHỮ cho file chữ; nhị phân thì nói thẳng là
-      // không so được thay vì trưng một đống byte — người đọc không quyết được bằng thứ đó.
+      // See the difference BEFORE approving (§9.6). Returns TEXT for text files; for binaries it says plainly that
+      // they cannot be compared instead of showing a pile of bytes — a reader cannot decide from that.
       const ch = await import("./memory/channel/index.js");
       const id = Number(u.searchParams.get("id")) || 0;
       try {
@@ -4225,15 +4225,15 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
     }
     if (p === "/mirror-apply") {
-      // MỘT cửa cho việc "chốt một dòng chờ", bốn lựa chọn (HP điều 17 — không đẻ endpoint thứ
-      // hai cho `dismiss`, nó là cùng một chức năng: *giải quyết dòng này*).
-      //   theirs  — lấy bản máy kia      ·  merged — lấy bản đã gộp
-      //   mine    — giữ bản của mình (không ghi byte nào; mốc = bản CỦA HỌ ⇒ lượt sau ĐẨY bản mình sang)
-      //   dismiss — để sau (GIỮ dòng để máy kia thôi gửi lại; họ đổi nội dung mới hỏi lại — 🔄 supersede
-      //             bản "xoá dòng, lượt sau hỏi lại": với liên kết thường trực đó là hỏi lại mỗi 30 giây)
-      // Mọi lựa chọn GHI đều tính lại verdict theo đĩa trước khi ghi; lệch ⇒ từ chối và trả `verdict`
-      // mới để mặt trước vẽ lại — không bao giờ đè lên thứ vừa sửa vì một ảnh chụp cũ.
-      // Cú bấm LÀ lời cho phép ghi — cùng doctrine `/paths-fix-apply`.
+      // ONE door for "settling a pending row", four choices (constitution article 17 — no second endpoint
+      // for `dismiss`, it is the same function: *resolve this row*).
+      //   theirs  — take the other machine's version      ·  merged — take the merged version
+      //   mine    — keep our own version (no byte written; baseline = THEIR version ⇒ the next round PUSHES ours over)
+      //   dismiss — later (KEEPS the row so the other machine stops resending; it only asks again when they change the content — 🔄 supersedes
+      //             the "delete the row, ask again next round" version: with a permanent link that meant asking again every 30 seconds)
+      // Every WRITING choice recomputes the verdict against disk before writing; a mismatch ⇒ refuse and return the new `verdict`
+      // so the front end redraws — never overwriting something just edited because of an old snapshot.
+      // The click IS the write permission — same doctrine as `/paths-fix-apply`.
       const ch = await import("./memory/channel/index.js");
       const id = Number(u.searchParams.get("id")) || 0;
       const choice = (u.searchParams.get("choice") ?? "theirs").trim();
@@ -4244,7 +4244,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         if (choice !== "theirs" && choice !== "merged" && choice !== "mine") {
           return json(res, { ok: false, error: `lựa chọn lạ: ${choice}` });
         }
-        // `seen` = verdict mặt trước ĐÃ VẼ lúc người bấm — lệch với đĩa bây giờ thì kho từ chối.
+        // `seen` = the verdict the front end HAD DRAWN when the person clicked — if it differs from disk now, the store refuses.
         const seen = (u.searchParams.get("seen") ?? "").trim() || undefined;
         const r = ch.applyQueued(ch.mirrorDb(), id, choice, {}, seen);
         return json(res, r.ok ? { ok: true, wrote: r.wrote, path: r.path } : { ok: false, error: r.error, verdict: r.verdict });
@@ -4253,15 +4253,15 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
     }
     if (p === "/daemon-log") {
-      // Nhật ký ĐỌC ĐƯỢC TRONG APP (`plan/24 §10.3`) — thứ bắt buộc phải có khi đã cấm cửa sổ
-      // console (`§10.1`). Chỉ ĐỌC; daemon vốn chỉ bind loopback nên không thêm bề mặt mạng mới.
+      // A log READABLE INSIDE THE APP (`plan/24 §10.3`) — a must once console windows are
+      // forbidden (`§10.1`). READ only; the daemon only binds loopback anyway so no new network surface is added.
       const tail = Math.min(2000, Math.max(1, Number(u.searchParams.get("tail")) || 300));
       const needle = u.searchParams.get("filter") ?? "";
       try {
         const f = join(logsDir(), "daemon.log");
         if (!existsSync(f)) return json(res, { ok: true, lines: [], file: f });
-        // Đọc CẢ file rồi cắt đuôi: log này do chính daemon xoay vòng, và đọc ngược từng khối
-        // là phức tạp hơn nhiều cho một file cỡ vài MB. Trần `tail` chặn phần đắt ở đầu ra.
+        // Reads the WHOLE file then cuts the tail: this log is rotated by the daemon itself, and reading backwards block by block
+        // is far more complex for a file of a few MB. The `tail` cap limits the expensive part on output.
         const all = readFileSync(f, "utf8").split(SPLIT_LINES).filter(Boolean);
         const hit = needle ? all.filter((l) => l.includes(needle)) : all;
         return json(res, { ok: true, lines: hit.slice(-tail), file: f, total: hit.length });
@@ -4270,30 +4270,30 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
     }
     if (p === "/set-p2p") {
-      // 🔴 HAI KHÁI NIỆM TÁCH ĐÔI, đừng gộp (plan/24 §5):
-      //   `on`        = có NHẬN qua kênh p2p không — bật được CÙNG LÚC với Drive;
-      //   `transport` = GỬI đi đâu, ĐÚNG MỘT đích. Hai kẻ cùng ghi đã hỏng kho HAI LẦN (HP điều 11).
+      // 🔴 TWO SEPARATE CONCEPTS, do not merge them (plan/24 §5):
+      //   `on`        = whether to RECEIVE over the p2p channel — can be on AT THE SAME TIME as Drive;
+      //   `transport` = where to SEND, EXACTLY ONE target. Two writers broke the store TWICE (constitution article 11).
       const { setP2pEnabled, setSyncTransport, getP2pEnabled, getSyncTransport } = await import("./config/settings.js");
       const on = u.searchParams.get("on");
       const transport = u.searchParams.get("transport");
       if (on !== null) setP2pEnabled(on === "1");
       if (transport === "drive" || transport === "p2p") setSyncTransport(transport);
-      // Gạt công tắc là ĂN NGAY: cùng một hàm với lúc daemon khởi động, nên không có chuyện
-      // bật trong ⚙ rồi phải mở lại app mới nghe (người dùng sẽ đọc cảnh đó thành hỏng).
+      // Flipping the switch TAKES EFFECT AT ONCE: the same function as at daemon startup, so there is no case of
+      // turning it on in ⚙ and then having to reopen the app before it listens (the user would read that as broken).
       await refreshChannelServer();
       const ch = await import("./memory/channel/index.js");
       return json(res, {
         ok: true,
         enabled: getP2pEnabled(),
         transport: getSyncTransport(),
-        // Trạng thái THẬT, không phải ý định: cổng đang nghe, hoặc `null` nếu không nghe được.
+        // REAL state, not intention: the port being listened on, or `null` if it cannot listen.
         listening: ch.channelServingPort(),
       });
     }
     if (req.method === "POST" && p === "/share-key") {
-      // Ô nhập chìa của bề mặt — CÙNG đường ghi với `zemory memory key set` (`setShareKey`), không
-      // đường thứ hai. Chìa đi trong BODY, không trong query: query nằm lại ở nhật ký và lịch sử.
-      // Trả về CHỈ dấu tay (plan/16 §4) — giá trị chìa không bao giờ quay lại bề mặt hay vào log.
+      // The surface's key input box — the SAME write path as `zemory memory key set` (`setShareKey`), no
+      // second path. The key travels in the BODY, not the query: the query stays behind in logs and history.
+      // Returns ONLY the fingerprint (plan/16 §4) — the key value never comes back to the surface or into the log.
       const chunks: Buffer[] = [];
       let total = 0;
       for await (const c of req) {
@@ -4303,7 +4303,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
       const { setShareKey, shareKeyStatus, shareKeyFingerprint } = await import("./memory/share.js");
       const value = Buffer.concat(chunks).toString("utf8");
-      // Dán lại ĐÚNG chìa đang có (hộp Thêm máy luôn mời dán) ⇒ không ghi, không bắt xác nhận thay.
+      // Pasting EXACTLY the existing key again (the Add machine dialog always invites pasting) ⇒ no write, no replace confirmation.
       const cur = shareKeyStatus(currentProjectRoot());
       if (cur.found && value.trim() && cur.fingerprint === shareKeyFingerprint(value)) {
         return json(res, { ok: true, fingerprint: cur.fingerprint, same: true });
@@ -4311,7 +4311,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       try {
         const r = setShareKey(value, { force: u.searchParams.get("force") === "1" });
         daemonLog(`[share] đã ${r.replaced ? "thay" : "ghi"} chìa share — dấu tay ${r.fingerprint}`);
-        // Kênh máy-tới-máy không nghe khi chưa có chìa ⇒ có chìa rồi thì dựng lại lớp nghe ngay.
+        // The machine-to-machine channel does not listen without a key ⇒ once there is a key, rebuild the listen layer at once.
         void refreshChannelServer();
         invalidateDashboard();
         return json(res, { ok: true, fingerprint: r.fingerprint, replaced: r.replaced });
@@ -4321,7 +4321,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
     }
     // Sync direction of one pair (plan/24 §9.2 · §9.6). A MIRROR of `channel mirror direction`:
-    // both call `setPeerDirection`, which owns check ① (HP điều 17). `set-` ⇒ POST only (MUTATING).
+    // both call `setPeerDirection`, which owns check ① (constitution article 17). `set-` ⇒ POST only (MUTATING).
     if (p === "/set-peer-direction") {
       const id = (u.searchParams.get("id") ?? "").trim();
       const direction = u.searchParams.get("direction");
@@ -4329,7 +4329,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       const ms = await import("./memory/channel/mirrorstate.js");
       const ch = await import("./memory/channel/index.js");
       const source = direction === "one-way" ? (u.searchParams.get("source") === "peer" ? id : ch.channelIdentity().deviceId) : undefined;
-      // Máy GỐC của cặp two-way: `origin=peer` | `origin=me`; vắng ⇒ không có gốc.
+      // ORIGIN machine of a two-way pair: `origin=peer` | `origin=me`; absent ⇒ no origin.
       const og = u.searchParams.get("origin");
       const origin = direction === "two-way" && (og === "peer" || og === "me") ? (og === "peer" ? id : ch.channelIdentity().deviceId) : undefined;
       const r = ms.setPeerDirection(id, { direction, source, origin });
@@ -4402,25 +4402,25 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
 
       const norm = (s: string): string => s.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
       if (!id) return json(res, { ok: false, error: "thiếu id" });
-      // Chỉ còn MỘT thứ đi vào sổ: VÂN TAY. Ghép là việc của `/channel-sync?host=&code=` (địa chỉ + mã
-      // ghép một lần) — endpoint này còn lại để BỎ ghép, và để lớp ghép ghi vân tay vào sổ.
+      // Only ONE thing goes into the registry now: the FINGERPRINT. Pairing is the job of `/channel-sync?host=&code=` (address + one-time
+      // pairing code) — this endpoint remains for UNpairing, and for the pairing layer to write the fingerprint into the registry.
       const want = id;
       const cur = getP2pPeers();
       setP2pPeers(drop ? cur.filter((x) => norm(x) !== norm(want)) : [...cur, want]);
       if (drop) {
         const keep = Object.fromEntries(Object.entries(getP2pPeerAddrs()).filter(([k]) => norm(k) !== norm(want)));
         setP2pPeerAddrs(keep);
-        // 🔴 CẮT ỐNG, không chỉ xoá cái tên. Từ khi liên kết là THƯỜNG TRỰC, bỏ sót dòng này nghĩa
-        // là gỡ cặp chỉ đổi nhãn trên màn hình: ống vẫn mở, hai máy vẫn chở dữ liệu cho nhau, và
-        // người dùng tin là đã cắt. `linkTick` cũng dọn theo sổ, nhưng nó chạy 30 giây một lần —
-        // với một hành động người dùng vừa bấm thì 30 giây im lặng đã là quá dài.
+        // 🔴 CUT THE PIPE, do not just delete the name. Since the link became PERMANENT, missing this line means
+        // unpairing only changes a label on screen: the pipe stays open, the two machines still carry data for each other, and
+        // the user believes it was cut. `linkTick` also cleans up per the registry, but it runs once every 30 seconds —
+        // for an action the user just clicked, 30 seconds of silence is already too long.
         for (const cur of [...getP2pPeers(), want]) if (norm(cur) === norm(want)) dropLink(cur);
-        // Và cắt cả ống ĐẾN. Liên kết đến do lớp NGHE sở hữu, không có tay ngắt riêng từng máy —
-        // dựng lại lớp nghe là cách cắt nó, và lớp nghe mới đọc sổ ĐÃ bỏ máy này nên nó không
-        // được nhận lại. Các máy còn lại rụng một nhịp rồi tự nối lại; bỏ qua bước này thì gỡ cặp
-        // chỉ cắt được một nửa, và nửa còn lại vẫn chở dữ liệu.
+        // And cut the INCOMING pipe too. The incoming link is owned by the LISTEN layer, there is no per-machine cut handle —
+        // rebuilding the listen layer is how to cut it, and the new listen layer reads a registry that HAS dropped this machine so it is not
+        // accepted again. The remaining machines drop for one beat then reconnect on their own; skipping this step means unpairing
+        // cuts only half, and the other half still carries data.
         void refreshChannelServer();
-        // Và quên trạng thái mirror của nó — hàng đợi duyệt không được còn trỏ vào máy đã gỡ.
+        // And forget its mirror state — the review queue must not keep pointing at an unpaired machine.
         try {
           const ms = await import("./memory/channel/mirrorstate.js");
           const f = ms.forgetPeerMirror(ms.mirrorDb(), want);
@@ -4433,21 +4433,21 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     }
     if (p === "/channel-sync") {
       const ch2 = await import("./memory/channel/index.js");
-      // HUỶ chỗ chờ — CÙNG cửa, không đẻ endpoint thứ hai (HP điều 17). Một chỗ chờ không rút lại
-      // được là một cái bẫy: nó giữ lỗ và bắn đều trong nhiều phút mà người bấm không gỡ ra được.
+      // CANCELS the wait slot — the SAME door, no second endpoint (constitution article 17). A wait slot that cannot be withdrawn
+      // is a trap: it holds a hole and fires steadily for minutes while the person who clicked cannot remove it.
       if (u.searchParams.get("cancel") === "1") {
         const had = ch2.punchWaitState();
         ch2.cancelPunchWait();
         if (had) daemonLog(`[channel] đã huỷ phiên chờ tới ${had.addr} sau ${had.rounds} vòng`);
         return json(res, { ok: true, cancelled: Boolean(had) });
       }
-      // Người BẤM = lượt có chủ đích: trần 25 giây cho cả lượt, và ĐƯỢC mở chỗ chờ đục lỗ.
+      // A person CLICKING = a deliberate round: a 25-second cap for the whole round, and ALLOWED to open a hole-punch wait slot.
       const typed = (u.searchParams.get("host") ?? "").trim();
-      // 🔴 MÁY ĐÃ GHÉP ⇒ dùng LIÊN KẾT ĐANG CÓ, không dựng phiên thứ hai. Bản trước luôn dựng lại từ
-      // đầu (dò địa chỉ → gọi thẳng → relay → chỗ chờ đục lỗ): đo 2026-09-25 không trả lời sau 90
-      // giây, nút không xoay, người dùng đọc thành "nút hỏng" — trong khi ống đã mở sẵn. Nay: đá một
-      // lượt trên ống đó, hoặc đánh thức vòng nối lại. Trả lời TỨC THÌ; mặt trước theo dõi kết quả
-      // qua `links[id].lastRound` / `state`. Đường dựng-từ-đầu chỉ còn cho máy CHƯA ghép (dán mã).
+      // 🔴 A PAIRED MACHINE ⇒ use the EXISTING LINK, do not build a second session. The previous version always rebuilt from
+      // scratch (probe addresses → direct call → relay → hole-punch wait slot): measured 2026-09-25 no reply after 90
+      // seconds, the button did not spin, the user read it as "button broken" — while the pipe was already open. Now: kick a
+      // round on that pipe, or wake the reconnect loop. Replies INSTANTLY; the front end follows the result
+      // via `links[id].lastRound` / `state`. The build-from-scratch path only remains for machines NOT YET paired (pasting a code).
       const pairedNow = ch2.channelStatus().peers;
       const targetIds = typed ? pairedNow.filter((pid) => ch2.sameDeviceId(pid, typed)) : syncTargets("", pairedNow);
       if (targetIds.length) {
@@ -4457,7 +4457,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         for (const pid of targetIds) {
           const a = kickLink(pid);
           if (a === "none") {
-            // Chưa có vòng nào (kênh vừa bật, sổ vừa đổi) ⇒ dựng ngay, không đợi nhịp canh sổ 30 giây.
+            // No loop yet (channel just turned on, registry just changed) ⇒ build one now, do not wait for the 30-second registry watch beat.
             void linkTick(root());
             actions[pid] = "redial";
           } else actions[pid] = a;
@@ -4467,22 +4467,22 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       if (typed) {
         return json(res, await channelSyncOnce(syncTargets(typed, [])[0], { budgetMs: 25_000, armWait: true, projectRoot: root() }));
       }
-      // 🔴 KHÔNG nhập gì ⇒ nhắm TỪNG MÁY ĐÃ GHÉP, đúng như lớp giữ-liên-kết vẫn làm.
+      // 🔴 NOTHING typed ⇒ aim at EACH PAIRED MACHINE, exactly as the link-keeping layer does.
       //
-      // Bản trước truyền chuỗi RỖNG xuống, và chuỗi rỗng nghĩa là *"không nhắm ai"*: nhánh đó chỉ
-      // gom địa chỉ từ dò LAN + bảng chung + địa chỉ đã nhớ, rồi **bỏ qua cả cụm dò toàn cầu lẫn
-      // relay** — vì hai tầng đó chỉ tra được khi biết ID. Tức đúng hai tầng dựng riêng cho ca
-      // KHÁC MẠNG bị cú bấm bỏ qua, trong khi vòng nền vẫn dùng đủ. Triệu chứng người dùng thấy:
-      // *"hôm qua nối được là do cùng mạng"*, và bấm tay thì im.
+      // The previous version passed an EMPTY string down, and the empty string means *"aim at no one"*: that branch only
+      // gathers addresses from the LAN probe + shared table + remembered addresses, then **skips both the global discovery cluster and
+      // relay** — because those two layers can only be looked up when the ID is known. I.e. exactly the two layers built for the
+      // DIFFERENT NETWORK case were skipped by the click, while the background loop used them all. The symptom the user saw:
+      // *"yesterday it connected because we were on the same network"*, and clicking by hand did nothing.
       //
-      // Dùng LẠI `channelSyncOnce` cho từng ID thay vì nới nhánh rỗng: vòng nền đã chạy đúng
-      // đường này hàng trăm lượt, nên đây là một cửa gọi thứ hai vào CÙNG một bản cài đặt, không
-      // phải một bản thứ hai (HP điều 17).
+      // REUSES `channelSyncOnce` for each ID instead of loosening the empty branch: the background loop has already run exactly
+      // this path hundreds of times, so this is a second calling door into THE SAME implementation, not
+      // a second copy (constitution article 17).
       const peerIds = syncTargets("", ch2.channelStatus().peers);
       if (peerIds.length === 0) {
         return json(res, { ok: false, error: "chưa ghép đôi máy nào — dán mã máy kia một lần" });
       }
-      // Trần chia đều cho số máy, sàn 10 giây: một máy chết không được ăn hết ngân sách của máy sống.
+      // The cap is split evenly by machine count, floor 10 seconds: one dead machine must not eat all of a live machine's budget.
       const each = Math.max(10_000, Math.floor(25_000 / peerIds.length));
       let lastTry: Record<string, unknown> = { ok: false, error: "không máy nào trả lời" };
       for (const id of peerIds) {
@@ -4493,29 +4493,29 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, lastTry);
     }
     if (p === "/channel-probe") {
-      // Đo tầng 2 (mở cổng tự động). Fail-open: không router nào trả lời KHÔNG phải lỗi.
+      // Measures layer 2 (automatic port opening). Fail-open: no router answering is NOT an error.
       const ch = await import("./memory/channel/index.js");
       const m = await ch.mapPort(ch.channelStatus().port, { lifetimeSeconds: 60 });
       return json(res, { ok: true, mapped: !!m, externalPort: m?.externalPort ?? null, gateways: ch.guessGateways().length });
     }
     if (p === "/sweep-procs") {
-      // CÚ BẤM = LỜI CHO PHÉP ĐÓNG (cùng doctrine `/paths-fix-apply`): vòng dọn nền chạy mỗi 6 giờ,
-      // nhưng khi người dùng NHÌN THẤY con số thì họ phải dọn được ngay, không phải chờ.
+      // THE CLICK = PERMISSION TO CLOSE (same doctrine as `/paths-fix-apply`): the background cleanup loop runs every 6 hours,
+      // but when the user SEES the number they must be able to clean up at once, not wait.
       //
-      // `busy` KHÔNG phải tham số của người gọi: nó là sự thật của máy, đọc từ khoá job. Để bề mặt
-      // truyền vào là mở đường cho một cú bấm cắt ngang lượt quét web đang chạy.
+      // `busy` is NOT a caller parameter: it is a fact of the machine, read from the job lock. Letting the surface
+      // pass it in opens the way for a click to cut off a web scan in progress.
       //
-      // 🔴 CHẶN ĐÚNG THỨ CẦN CHẶN, không chặn mọi thứ. Bản đầu dùng `daemonJobBusy() !== null` —
-      // tức bất kỳ job nào (nhúng vector · digest · backup) cũng làm nút thành vô hiệu, và đo ngay
-      // lúc thử: bấm sau khi daemon vừa khởi động ⇒ *"đang bận"* trong khi việc đang chạy chẳng
-      // liên quan gì tới trình duyệt. Một nút bấm không ăn mà không nói rõ vì sao thì người dùng
-      // đọc thành hỏng. Thứ THẬT SỰ xung đột chỉ là job có thể ĐANG SỞ HỮU một trình duyệt.
+      // 🔴 BLOCK EXACTLY WHAT NEEDS BLOCKING, not everything. The first version used `daemonJobBusy() !== null` —
+      // i.e. any job at all (vector embedding · digest · backup) disabled the button, and it showed right away
+      // when tried: clicking just after the daemon started ⇒ *"busy"* while the work in progress had nothing
+      // to do with browsers. A button that does not work without saying clearly why gets read by the user
+      // as broken. What REALLY conflicts is only a job that may CURRENTLY OWN a browser.
       const job = daemonJobBusy();
       const busy = job === "web-pull" || job === "scan" || cliHoldsWrite();
-      // NGƯỠNG TUỔI khác vòng nền có chủ đích: nền chạy khi KHÔNG AI NHÌN nên phải dè dặt (30 phút);
-      // cú bấm là người đang ngồi đó nói "dọn đi", nên 5 phút — đủ để không cắt ngang một lượt dò
-      // vừa mở, nhưng không bắt họ chờ nửa tiếng để dọn thứ họ đang nhìn thấy.
-      // Ở WORKER: liệt kê tiến trình bằng execFileSync + quét thư mục tạm từng chặn daemon ~5 s (CPU profiler 25/09).
+      // AGE THRESHOLD different from the background loop on purpose: the background runs when NO ONE IS WATCHING so it must be cautious (30 minutes);
+      // a click is a person sitting there saying "clean it", so 5 minutes — enough not to cut off a probe
+      // just opened, but not making them wait half an hour to clean what they are looking at.
+      // In a WORKER: listing processes with execFileSync + scanning temp folders once blocked the daemon ~5 s (CPU profiler 25/09).
       const w1 = await runInWorker<OrphanSweepResult>("platform/browsersweep.js", "sweepOrphanBrowsers", [{ profileRoot: join(currentMemoryDir(), "browser"), busy, minAgeMs: UI_SWEEP_MIN_AGE_MS }]);
       if (!w1.ok) return json(res, { ok: false, error: w1.error });
       const r = w1.value;
@@ -4566,22 +4566,22 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { checkedAt: new Date(repoGatesCache.at).toISOString(), repos: repoGatesCache.rows, machines: otherMachineGates(), ...sweepState() });
     }
     if (p === "/harness-updates") {
-      // "Chấm than update" (2026-08-21): repo nào trong registry đang CŨ so với bộ chuẩn
-      // hiện hành (file template thiếu / guard lỗi thời). CHỈ ĐO — hành động áp là việc của
-      // agent/user bên repo đó. Cache 5': phép đo là vài trăm existsSync, rẻ nhưng không free,
-      // và độ tươi từng phút không có giá trị với thứ đổi vài lần một tuần.
+      // "Update exclamation mark" (2026-08-21): which repos in the registry are OUTDATED against the current
+      // standard set (missing template files / stale guards). ONLY MEASURES — applying is the job of the
+      // agent/user in that repo. 5' cache: the measurement is a few hundred existsSync calls, cheap but not free,
+      // and minute-level freshness has no value for something that changes a few times a week.
       const now = Date.now();
-      // `fresh=1` sau khi vừa áp chuẩn cho một repo: đo lại ngay, không đợi hết 5′ cache.
+      // `fresh=1` right after applying the standard to a repo: re-measure at once, do not wait out the 5′ cache.
       if (!harnessUpdCache || now - harnessUpdCache.at > 300_000 || u.searchParams.get("fresh") === "1") kickHarnessUpd();
       const measuring = !harnessUpdCache; // no repo measurement yet: the chip says so instead of claiming all is current
-      // `appUpdate` là sự thật cấp MÁY (bản zemory này cũ hơn bản đã phát hành), KHÔNG cache theo
-      // 5' của vòng repo: nó rẻ (đọc một file JSON nhỏ) và là thứ user cần thấy sớm nhất.
+      // `appUpdate` is a MACHINE-level fact (this zemory version is older than the released one), NOT cached on
+      // the repo loop's 5': it is cheap (reads one small JSON file) and is what the user needs to see soonest.
       kickRemoteVersionCheck();
       // Per-repo NEWLY-dead paths from the sweep's state (plan/21 §2.3) — one small JSON read, no scan, and
       // independent of the repo-std switch: the sweep runs regardless, so its verdict is shown regardless.
       let deadPaths: ReturnType<typeof deadPathsSummary> = [];
-      // "Không kết luận được" đi kèm — chết mà không có bằng chứng từng sống (plan/21 §2.3b). Không đổi màu,
-      // nhưng phải HIỆN: user 2026-09-17 *"cái nào không dò được thì phải báo không dò được"*.
+      // "Inconclusive" comes along — dead without evidence it ever lived (plan/21 §2.3b). No colour change,
+      // but it must SHOW: user 2026-09-17 *"whatever cannot be probed must be reported as not probed"*.
       let unprovenPaths: ReturnType<typeof unprovenPathsSummary> = [];
       try {
         // Watch OFF ⇒ nothing here: the chip and the Projects badges read this field, and OFF means quiet.
@@ -4600,34 +4600,34 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // State for the ⚙ automation panel: config flags + real autostart status.
       return json(res, {
         autostart: getAutostart(), autosync: getAutosync(), scheduler: getScheduler(), autosyncSchedule: getAutosyncSchedule(),
-        // Tự kiểm lại màn Tính năng theo chu kỳ (user 2026-09-09). Đi chung payload với các công tắc
-        // tự động khác vì nó CÙNG loại: một việc chạy theo đồng hồ mà người dùng bật/tắt được.
+        // Periodic self-recheck of the Features screen (user 2026-09-09). Shares the payload with the other automatic
+        // switches because it is the SAME kind: a clock-driven job the user can turn on/off.
         checksAuto: getChecksAuto(),
-        // `realtime` = ý định; `realtimeWired` = SỰ THẬT (hook có trong settings của host
-        // không). Phơi cả hai vì chúng lệch được: user sửa tay settings.json, hoặc cài trên
-        // máy chưa có Claude Code. Chỉ hiện cờ config là hứa suông.
+        // `realtime` = intention; `realtimeWired` = FACT (is the hook in the host's settings
+        // or not). Both are exposed because they can diverge: the user hand-edits settings.json, or installs on
+        // a machine without Claude Code. Showing only the config flag is an empty promise.
         realtime: getRealtime(), realtimeWired: hooksInstalled(),
-        // Ngưỡng % context mà hook nhắc chốt sổ (kẹp [50,99] ở settings). Đi cùng công tắc
-        // realtime vì lời nhắc là một phần của tính năng đó — UI chỉnh qua /set-context-warn.
+        // The context % threshold at which the hook reminds to close the books (clamped [50,99] in settings). Goes with the
+        // realtime switch because the reminder is part of that feature — the UI adjusts it via /set-context-warn.
         contextWarnPercent: getContextWarnPercent(),
         os: autostartStatus(), shortcut: desktopShortcutStatus(), shortcutPrompted: getShortcutPrompted(),
-        // Có ĐANG chạy job nền không (embed/scan). Đo 2026-07-28: job embed nền ngốn
-        // 4.592 s CPU làm MỌI endpoint chậm 2–9× mà giao diện không hề nói gì — phải mở
-        // `Get-Process` mới thấy. Phơi ra đây để lần sau nhìn là biết.
+        // Whether a background job IS running (embed/scan). Measured 2026-07-28: a background embed job ate
+        // 4.592 s of CPU making EVERY endpoint 2–9× slower while the interface said nothing — it took opening
+        // `Get-Process` to see it. Exposed here so next time a glance tells.
         embedRunning: schedulerChildRunning(),
       });
     }
     if (p === "/set-shortcut") {
-      // `menu`/`desk` = hai ô tick của hộp thoại lúc cài. Không nêu ⇒ CẢ HAI (công tắc trong ⚙
-      // giữ nguyên hành vi cũ). `asked=1` đóng dấu "đã hỏi rồi" để lời mời lúc cài không lải nhải.
+      // `menu`/`desk` = the two checkboxes of the install dialog. Not given ⇒ BOTH (the switch in ⚙
+      // keeps its old behaviour). `asked=1` stamps "already asked" so the install invitation does not nag.
       const pick = { startMenu: u.searchParams.get("menu") !== "0", desktop: u.searchParams.get("desk") !== "0" };
       const st = setDesktopShortcut(u.searchParams.get("on") === "1", pick);
       if (u.searchParams.get("asked") === "1") setShortcutPrompted(true);
       return json(res, { ok: true, shortcut: st });
     }
     if (p === "/shortcut-asked") {
-      // Người dùng đã THẤY lời mời (bấm Tạo, bấm Bỏ qua, hay đóng hộp) ⇒ thôi mời. "Đã hỏi"
-      // KHÔNG phải "đã tạo": chọn không mà bị hỏi lại mỗi lần mở app là một kiểu phiền có thật.
+      // The user has SEEN the invitation (clicked Create, clicked Skip, or closed the dialog) ⇒ stop inviting. "Asked"
+      // is NOT "created": choosing no and being asked again on every app launch is a real annoyance.
       setShortcutPrompted(true);
       return json(res, { ok: true });
     }
@@ -4639,13 +4639,13 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // return immediately; the page polls /sync-status.
       if (!getDriveDir()) return json(res, { ok: false, error: "no Drive folder linked" });
       if (cliHoldsWrite()) return json(res, { ok: false, error: "a CLI write is running — try again shortly" });
-      // `preempt`: đây là NGƯỜI bấm, không phải máy tự chạy ⇒ chuỗi bảo trì phải nhường
-      // (user chốt 2026-08-28). Auto-sync của scheduler KHÔNG truyền cờ này — nó xếp hàng.
+      // `preempt`: this is a PERSON clicking, not the machine running on its own ⇒ the maintenance chain must yield
+      // (user settled 2026-08-28). The scheduler's auto-sync does NOT pass this flag — it queues.
       const st = startSyncJob(() => invalidateDashboard(), { preempt: true });
       if (!st.running && st.ok === false) {
-        // `yielding…` KHÔNG phải lỗi: chuỗi bảo trì đang rút lui và sync sẽ tự khởi động sau
-        // vài giây. Trả `ok:true` để bề mặt hiện "đang chờ tới lượt" thay vì một câu đỏ cụt —
-        // báo hỏng cho một việc đang chạy đúng kế hoạch là cách nhanh nhất làm người dùng bấm loạn.
+        // `yielding…` is NOT an error: the maintenance chain is backing off and sync will start itself in
+        // a few seconds. Returns `ok:true` so the surface shows "waiting for its turn" instead of a terse red line —
+        // reporting failure for something running exactly as planned is the fastest way to make the user click wildly.
         if (st.error?.startsWith("yielding")) return json(res, { ok: true, running: false, pending: true, note: st.error });
         return json(res, { ok: false, error: st.error ?? "could not start sync" });
       }
@@ -4660,25 +4660,25 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     if (p === "/favicon.ico") return serveBinary(res, "assets", "favicon.ico");
     if (p === "/manifest.webmanifest") return serveBinary(res, "assets", "manifest.webmanifest");
     if (p.startsWith("/assets/")) return serveBinary(res, "assets", basename(p));
-    // UI refactor (plan 15) — vỏ "AI Memory OS" 5 màn là app DUY NHẤT (phục vụ ở /
-    // và /app). Cockpit cũ đã nghỉ hưu 2026-07-27: 18 file chuyển sang
-    // attic/frontend-cockpit/, route /cockpit gỡ bỏ. Nó từng là đường lui trong lúc
-    // chuyển đổi, nhưng giữ lâu thành nợ: cả bộ test UI vẫn neo vào nó nên UI thật
-    // chạy nhiều vòng mà không có gate nào (nay là backend/test/app-ui.test.mjs).
-    // Đường LẠ mà trông như API thì phải 404, KHÔNG rơi vào vỏ app.
+    // UI refactor (plan 15) — the 5-screen "AI Memory OS" shell is the ONLY app (served at /
+    // and /app). The old cockpit retired 2026-07-27: 18 files moved to
+    // attic/frontend-cockpit/, the /cockpit route removed. It was a fallback during
+    // the transition, but kept long it became debt: the whole UI test suite was still anchored to it so the real UI
+    // ran many rounds with no gate at all (now backend/test/app-ui.test.mjs).
+    // An UNKNOWN path that looks like an API must 404, NOT fall into the app shell.
     //
-    // Trước đây mọi path không khớp đều trả 200 + HTML. Hệ quả đo được trong audit
-    // 2026-08-02: phép quét bề mặt sống của tôi gọi `/scope-tree` (endpoint KHÔNG tồn tại —
-    // dữ liệu đó nằm trong `/memory-status`) và nhận **200**, nên bảng kết quả báo "TẤT CẢ
-    // 200" trong khi một mục là hư không. Client cũng chịu chung: gõ sai một chữ trong tên
-    // endpoint thì nhận HTML rồi vỡ ở `JSON.parse`, với thông báo chẳng liên quan gì.
-    // Chỉ hai đường được nhận vỏ app: `/` và `/app` — phần còn lại là thật hoặc là 404.
+    // Before, every unmatched path returned 200 + HTML. A consequence measured in the audit
+    // 2026-08-02: my live surface scan called `/scope-tree` (an endpoint that does NOT exist —
+    // that data lives in `/memory-status`) and got **200**, so the result table reported "ALL
+    // 200" while one entry was nothing. Clients suffered too: mistype one letter in an
+    // endpoint name and you got HTML then broke at `JSON.parse`, with an unrelated message.
+    // Only two paths get the app shell: `/` and `/app` — everything else is real or a 404.
     if (p !== "/" && p !== "/app") {
       res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
       return res.end(JSON.stringify({ error: "not found", path: p }));
     }
-    // no-store: vỏ đọc thẳng từ đĩa mỗi request; thiếu nó thì cửa sổ WebView2 có thể
-    // hiện trang cũ đã cache sau khi sửa + khởi động lại.
+    // no-store: the shell is read straight from disk on each request; without it the WebView2 window could
+    // show an old cached page after an edit + restart.
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     res.end(readFileSync(join(FRONTEND_DIR, "pages", "app.html"), "utf8"));
   });
@@ -4751,17 +4751,17 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       })
       .catch((e) => daemonLog(`mail backfill failed: ${e instanceof Error ? e.message : String(e)}`));
   }, 5000).unref();
-  // Mồi 3 check RẺ (FTS query · đọc docs · đọc skill — <1s mỗi cái) để cửa sổ đầu tiên mở ra
-  // là pill sáng liền. CỐ Ý không mồi probe sâu (vector/rerank nạp model 8s+ — giữ thủ công).
+  // Primes 3 CHEAP checks (FTS query · read docs · read skill — <1s each) so the first window that opens
+  // has the pill lit right away. DELIBERATELY does not prime deep probes (vector/rerank load a model for 8s+ — kept manual).
   setTimeout(() => {
-    // `templates` cũng RẺ (một lượt readdir) và là hàng NHẮC — mồi luôn để nó sáng ngay lượt mở
-    // đầu, thay vì chờ ai đó bấm Kiểm mới biết có bộ mẫu chưa nối.
+    // `templates` is CHEAP too (one readdir pass) and is a REMINDER row — primed too so it lights up on the first
+    // launch, instead of waiting for someone to click Check to learn there is an unwired template set.
     for (const f of ["memory", "validate", "grill", "templates"]) {
       void runCheckOffLoop(f).then((r) => checkCache.set(`${f}|`, { at: Date.now(), r })).catch(() => {});
     }
   }, 1500);
-  // Nhịp tim mỗi 30 s — thứ DUY NHẤT còn lại khi daemon bị giết cứng (xem daemon-log.ts).
-  // `unref` để nó không giữ tiến trình sống thêm một nhịp nào.
+  // Heartbeat every 30 s — the ONLY thing left when the daemon is hard-killed (see daemon-log.ts).
+  // `unref` so it does not keep the process alive for a single extra beat.
   daemonHeartbeat();
   setInterval(() => { daemonHeartbeat(); void import("./jobs/run-watch.js").then((m) => m.runWatchTick()).catch(() => {}); void import("./jobs/session-watch.js").then((m) => m.sessionWatchTick()).catch(() => {}); }, 30_000).unref(); // + run and session watch
   // repos behind HS are measured (and synced, jobs/repo-autoupdate.ts) every 15 minutes with no window open too; the first
@@ -4770,10 +4770,10 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   setInterval(kickHarnessUpd, 15 * 60_000).unref();
   // Before the first link opens: a block a session receives is merged by the fast lane's child, never on this event loop.
   const blockSink = useFastLaneMerge(() => fastLane?.requestMerge());
-  // GIỮ LIÊN KẾT — nhịp này chỉ canh SỔ (mọi máy đã ghép phải có một liên kết đang giữ, và không
-  // máy nào ngoài sổ được giữ). Việc nối và nối lại nằm trong chính vòng của từng liên kết, nên
-  // nhịp ở đây rẻ và không cần dày. Chạy ngay một lượt: chờ 30 giây đầu là 30 giây người dùng mở
-  // app lên và thấy "chưa nối" mà không hiểu vì sao.
+  // KEEP LINKS — this beat only watches the REGISTRY (every paired machine must have a link being held, and no
+  // machine outside the registry may be held). Connecting and reconnecting live in each link's own loop, so
+  // the beat here is cheap and need not be dense. Runs one round right away: waiting the first 30 seconds means 30 seconds of the user opening
+  // the app and seeing "not connected" without understanding why.
   void linkTick(root());
   setInterval(() => void linkTick(root()), 30_000).unref();
   reconcileAutostart(getAutostart());
@@ -4806,11 +4806,11 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     onBlocksMerged: (r) => blockSink.merged(r),
   });
   setInterval(() => fastLane?.tick(), 2_000).unref();
-  // KÊNH MÁY-TỚI-MÁY: bắt đầu NGHE nếu người dùng đã bật (plan/24 §7 bước ④).
-  // Mặc định TẮT ⇒ máy chưa bật thì dòng này không làm gì và không mở cổng nào.
+  // MACHINE-TO-MACHINE CHANNEL: start LISTENING if the user has turned it on (plan/24 §7 step ④).
+  // OFF by default ⇒ on a machine where it is not on, this line does nothing and opens no port.
   void refreshChannelServer();
   autoOpen(url);
-  // System-tray presence (fail-open, HP điều 9): Open re-focuses the window, Quit
+  // System-tray presence (fail-open, constitution article 9): Open re-focuses the window, Quit
   // stops the daemon. Only the instance that WON the port reaches here — the
   // attach paths above already returned — so there is never a second icon.
   // Clear any GHOST tray icon a hard-killed / crashed prior instance left behind
@@ -4836,9 +4836,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // The tray helper needs a moment to tell Windows to REMOVE its icon; exiting
     // synchronously here is what left the ghost icon behind (user 2026-07-21).
     // Hard backstop so a wedged helper can never block the exit.
-    // `stopTray` nay ĐỒNG BỘ: ta tự phóng tiến trình khay nên giết nó là tín hiệu OS, không còn
-    // vòng IPC nào để chờ — và cũng không còn cửa cho icon ma. Vẫn giữ một nhịp ngắn trước khi
-    // thoát để OS kịp thu hồi icon.
+    // `stopTray` is now SYNCHRONOUS: we launch the tray process ourselves so killing it is an OS signal, there is no longer
+    // an IPC loop to wait for — and no more door for ghost icons. A short beat is still kept before
+    // exiting so the OS has time to reclaim the icon.
     stopTray();
     setTimeout(() => process.exit(0), 120).unref();
   }

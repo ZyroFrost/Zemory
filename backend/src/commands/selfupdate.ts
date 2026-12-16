@@ -1,13 +1,13 @@
-// `zemory selfupdate` — kéo bản mới của CHÍNH công cụ về rồi dựng lại, bằng MỘT lệnh.
+// `zemory selfupdate` — pull the new version of the tool ITSELF and rebuild, in ONE command.
 //
-// Vì sao có lệnh này (user chốt 2026-08-23): chip vàng + hook đã biết nói *"có bản mới"*
-// (tem kênh chung, `share.ts §TEM PHIÊN BẢN`), nhưng người/agent bên repo khác vẫn phải nhớ
-// bốn lệnh — mà sổ ghi thẳng: *"Repo CÙNG máy làm được NGAY; máy kia chờ push."* Một lệnh
-// copy-paste là đủ để agent bên đó tự áp, không cần đợi ai nhắc.
+// Why this command exists (user settled 2026-08-23): the yellow chip + hook already knew how to say *"there is a new version"*
+// (shared channel stamp, `share.ts §VERSION STAMP`), but people/agents in other repos still had to remember
+// four commands — while the ledger says plainly: *"A repo on the SAME machine can do it RIGHT AWAY; the other machine waits for a push."* One
+// copy-paste command is enough for the agent over there to apply it itself, without waiting for anyone to remind it.
 //
-// Vì sao KHÔNG tự chạy (user chốt cùng lượt): tự `git pull` vào một cây có thể đang có phiên
-// agent khác làm việc là ghi đè việc của người ta — đụng thẳng `02_RULES §Phạm vi project`.
-// Lệnh này chỉ chạy khi CÓ NGƯỜI GÕ.
+// Why it does NOT run by itself (user settled in the same round): an automatic `git pull` into a tree that may have another agent
+// session working in it overwrites someone's work — running straight into `02_RULES §Project scope`.
+// This command only runs when SOMEONE TYPES IT.
 //
 // One updater, two doors (constitution article 17): this command asks about local edits, then runs the same
 // backend/scripts/selfupdate-run.mjs the app's Update button runs, in the foreground. The two doors had drifted - the button
@@ -28,7 +28,7 @@ import { localChangePlan, setAsideClashes } from "../update/local-changes.js";
 import { logsDir } from "../logging/daemon-log.js";
 import { createInterface } from "node:readline/promises";
 
-/** Gốc repo của chính công cụ (dist/commands/… → lên hai bậc). */
+/** Repo root of the tool itself (dist/commands/… → up two levels). */
 function toolRoot(): string {
   return join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 }
@@ -82,10 +82,10 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
   const dryRun = args.includes("--dry-run");
   const root = toolRoot();
 
-  // ── `--check`: CHỈ ĐO, không đụng gì ──────────────────────────────────────
-  // Đây là lượt đo THẬT (có mạng) đứng sau mọi bề mặt nhắc: daemon phóng đúng lệnh này ở tiến
-  // trình con khi cache hết hạn, và người gõ tay cũng chạy được để biết ngay. Tách khỏi lượt
-  // CẬP NHẬT vì hai việc khác cấp: đo là đọc, cập nhật là ghi đè cây mã.
+  // ── `--check`: MEASURE ONLY, touch nothing ──────────────────────────────────────
+  // This is the REAL measurement (with network) behind every reminder surface: the daemon launches exactly this command in a child
+  // process when the cache expires, and a person typing it by hand can run it to know at once. Kept apart from the
+  // UPDATE run because the two jobs are of different grades: measuring is reading, updating overwrites the code tree.
   if (args.includes("--check")) {
     const have = appVersion();
     const c = refreshRemoteVersion(root, undefined, appVersion());

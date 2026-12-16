@@ -12,14 +12,14 @@ const VERSION = JSON.parse(
 
 const [cmd, ...args] = process.argv.slice(2);
 
-// LỐI TẮT cho hook — phải đứng TRƯỚC mọi import khác của CLI.
+// SHORTCUT for the hook — must stand BEFORE every other import of the CLI.
 //
-// Vì sao: `hook stop` chạy sau MỖI lượt trả lời (capture per-message), mà import tĩnh của
-// ESM được kéo hết trước khi một dòng code chạy — nghĩa là mỗi tin nhắn phải trả tiền nạp
-// cả `ui.ts`, `mcp`, `graph`, `memory`… trong khi hook chỉ cần đúng một module. Đo
-// 2026-08-02: cả CLI ~340ms, việc thật ~70ms. Nạp ĐỘNG đúng thứ cần cắt phần lớn khoản đó.
-// Các lệnh khác giữ nguyên đường cũ bên dưới (đổi hết sang động là refactor rộng hơn việc
-// đang làm, và không lệnh nào khác chạy mỗi tin).
+// Why: `hook stop` runs after EVERY reply turn (per-message capture), and ESM static imports
+// are all pulled in before a single line of code runs — meaning every message pays for loading
+// all of `ui.ts`, `mcp`, `graph`, `memory`… while the hook needs exactly one module. Measured
+// 2026-08-02: whole CLI ~340ms, the real work ~70ms. Loading DYNAMICALLY just what is needed cuts most of that.
+// Other commands keep the old path below (switching all to dynamic is a wider refactor than the work
+// at hand, and no other command runs on every message).
 try {
   // The container reads the committed HS from git for the commands that walk it (plan/30 §3f ⑥); before any module that
   // loads the store. Native: does nothing. `init` assembles the sets as sync does: from the working tree it was refused
@@ -61,8 +61,8 @@ try {
     await runRest();
   }
 } catch (error) {
-  // Một chỗ bắt cho MỌI lệnh: lỗi ném ra in một dòng gọn + exit 1, không phải stack
-  // UnhandledRejection thô (vd export sai đường dẫn).
+  // One catch point for EVERY command: a thrown error prints one short line + exit 1, not a raw
+  // UnhandledRejection stack (e.g. export with a wrong path).
   console.error(`zemory ${cmd ?? ""}: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
 }
@@ -116,7 +116,7 @@ switch (cmd) {
       console.log(`zemory ui: started under ${handed.exe}${handed.pid ? ` (pid ${handed.pid})` : ""} — this node.exe exits.`);
       break;
     }
-    // `--no-window`: dựng daemon + serve, không tự bật cửa sổ (smoke-test / restart bởi agent).
+    // `--no-window`: start daemon + serve, do not open the window (smoke-test / restart by an agent).
     await startUi({ window: !args.includes("--no-window") });
     break;
   }
@@ -157,8 +157,8 @@ switch (cmd) {
     await cmdMemory(args);
     break;
   case "mcp":
-    // stdio là đường mặc định (host tự spawn tiến trình). `--http` cho host KHÔNG spawn
-    // được: agent trong máy ảo/sandbox, hoặc host chỉ nói HTTP. Cùng một bộ tool.
+    // stdio is the default path (the host spawns the process itself). `--http` for hosts that CANNOT spawn:
+    // an agent in a VM/sandbox, or a host that only speaks HTTP. Same tool set.
     if (args.includes("--http")) {
       const at = args.indexOf("--port");
       const port = at >= 0 ? Number(args[at + 1]) : undefined;

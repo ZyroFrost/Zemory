@@ -2,7 +2,7 @@
 // nobody has to type a password into a window zemory opened.
 //
 // Why this exists (user, 2026-07-30): being asked for a password is both annoying and
-// suspicious-looking — *"cookie là cái có sẵn thì phải xài"*. Correct: a live session
+// suspicious-looking — *"a cookie that's already there should be used"*. Correct: a live session
 // already sits in their normal Chrome/Edge profile. This moves that ONE session across.
 //
 // WHAT IT DOES NOT DO — this is the whole design, not a disclaimer:
@@ -61,11 +61,11 @@ export function cookieSources(): CookieSource[] {
       exe: ["C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"].find((p) => existsSync(p)) ?? "",
     },
     {
-      // 🔴 THIẾU TỪ ĐẦU, user bắt 2026-09-02 (*"mở browser đó thì lấy chính cookie web đã có"*).
-      // Danh sách này chỉ có Chrome + Edge, trong khi **trình duyệt mặc định của máy này là Brave**
-      // — và chính zemory cũng mở Brave (`opening chatgpt window in brave.exe` trong log). Nên
-      // phiên thật của người dùng nằm ở Brave mà bộ mượn **không bao giờ nhìn tới**: nó báo
-      // "không có trình duyệt nào còn phiên" trong khi phiên đang nằm ngay đó.
+      // 🔴 MISSING FROM THE START, caught by the user 2026-09-02 (*"when you open that browser, take the web cookie it already has"*).
+      // This list only had Chrome + Edge, while **this machine's default browser is Brave**
+      // — and zemory itself opens Brave (`opening chatgpt window in brave.exe` in the log). So
+      // the user's real session lived in Brave, which the borrower **never looked at**: it reported
+      // "no browser still has a session" while the session sat right there.
       key: "brave",
       label: "Brave",
       userData: join(LOCAL, "BraveSoftware", "Brave-Browser", "User Data"),
@@ -87,19 +87,19 @@ export function listSourceProfiles(src: CookieSource): string[] {
 const PLATFORM_HOSTS: Record<string, string[]> = {
   chatgpt: ["chatgpt.com", "openai.com"],
   claude: ["claude.ai", "anthropic.com"],
-  // Nền hạng CHỈ-NỐI (2026-09-10). Gemini đăng nhập BẰNG phiên Google, nên host của nền chính là
-  // `google.com` — trùng với AUTH_HOSTS, và đó là lý do đường Mượn hợp lý ở đây: người dùng đã đăng
-  // nhập Google trong trình duyệt của họ thì không phải gõ lại gì.
+  // LINK-ONLY class platform (2026-09-10). Gemini signs in WITH the Google session, so the platform's host is
+  // `google.com` — the same as AUTH_HOSTS, and that is why the Borrow path makes sense here: a user already signed
+  // in to Google in their browser does not have to type anything again.
   gemini: ["gemini.google.com", "google.com"],
   copilot: ["github.com"],
-  // Hai nền Copilot của Microsoft: phiên nằm ở chính miền của chúng; AUTH_HOSTS sẵn có lo
-  // phần đăng nhập Microsoft nên không cần nhét login.* vào đây.
+  // Microsoft's two Copilot platforms: the session lives on their own domains; the existing AUTH_HOSTS handle
+  // the Microsoft sign-in part so there is no need to put login.* in here.
   mscopilot: ["copilot.microsoft.com"],
   m365copilot: ["m365.cloud.microsoft", "copilot.cloud.microsoft"],
-  // Nền hạng CHỈ-NỐI thêm 2026-09-12. Giữ HẸP — đúng miền của nền, không kéo theo miền mẹ: `grok`
-  // đăng nhập qua X nhưng nhét `x.com` vào đây là chép cả phiên mạng xã hội của người dùng sang
-  // profile của zemory, rộng hơn hẳn thứ việc này cần. Ai đã đăng nhập X sẵn thì `AUTH_HOSTS` không
-  // phủ — họ đăng nhập một lần trong cửa sổ, đúng đường mặc định của hạng này.
+  // LINK-ONLY class platform added 2026-09-12. Kept NARROW — exactly the platform's domain, not dragging in the parent domain: `grok`
+  // signs in through X but putting `x.com` here would copy the user's whole social network session into
+  // zemory's profile, far wider than this job needs. Anyone already signed in to X is not covered by `AUTH_HOSTS`
+  // — they sign in once in the window, exactly the default path of this class.
   grok: ["grok.com"],
   deepseek: ["deepseek.com"],
   perplexity: ["perplexity.ai"],
@@ -124,32 +124,32 @@ const PLATFORM_HOSTS: Record<string, string[]> = {
 const SESSION_COOKIE_LIKE: Record<string, string | null> = {
   chatgpt: "__Secure-next-auth.session-token%",
   claude: "sessionKey",
-  // Tên cookie phải CHỨNG MINH có phiên, không phải cookie vãng lai (bài học 2026-09-02: một cookie
-  // lạc của chatgpt.com làm bề mặt mời mượn từ nguồn KHÔNG có phiên). `__Secure-1PSID` = Google đã
-  // đăng nhập · `user_session` = GitHub đã đăng nhập.
+  // The cookie name must PROVE a session, not be a passing cookie (lesson 2026-09-02: a stray cookie
+  // of chatgpt.com made the surface offer borrowing from a source with NO session). `__Secure-1PSID` = Google signed
+  // in · `user_session` = GitHub signed in.
   gemini: "__Secure-1PSID",
   copilot: "user_session",
-  // ⚠ `mscopilot` VẪN CHƯA ĐO (máy này không có tài khoản Microsoft cá nhân — user chốt 2026-09-11
-  // *"ko cần, t ko có tk này"*). Giữ tên theo tài liệu công khai; sai thì hậu quả là KHÔNG mời mượn
-  // (bỏ sót), không phải mời nhầm một nguồn rỗng — hướng an toàn hơn.
+  // ⚠ `mscopilot` STILL NOT MEASURED (this machine has no personal Microsoft account — user settled 2026-09-11
+  // *"not needed, I don't have that account"*). The name is kept from public docs; if wrong the consequence is NOT offering borrow
+  // (a miss), not wrongly offering an empty source — the safer direction.
   mscopilot: "%ESTSAUTH%",
-  // 🔴 `m365copilot` ĐÃ ĐO 2026-09-11 và tên cũ (`%ESTSAUTH%`) SAI — sai theo kiểu tệ nhất: hàm này
-  // đòi cookie nằm trên HOST CỦA NỀN, mà `ESTSAUTH` sống ở `login.microsoftonline.com` (nhà cung cấp
-  // danh tính), không ở `m365.cloud.microsoft`. Kết quả: `jarHasSession` trả **false** cho một khe
-  // ĐANG đăng nhập — đo được trên chính profile vừa đọc ra 11 hội thoại thật. Hai thứ hỏng theo:
-  // `restoreShelvedSession` không bao giờ trả phiên về (nó đòi bak có `true`), và vòng tự kéo đọc
-  // "khe này mất phiên" rồi bỏ qua vĩnh viễn.
-  // Tên ĐO ĐƯỢC trên host của nền: `OhpAuth` (cookie PHIÊN, 3.498 byte, `m365.cloud.microsoft`) —
-  // cùng jar còn `OhpToken` bền trên `.m365.cloud.microsoft`. Lấy `Ohp%` để phủ cả hai mà không
-  // đụng cookie vãng lai (`CS` · `NavSS` · `SSREnabled` đều không mang chữ Ohp).
+  // 🔴 `m365copilot` MEASURED 2026-09-11 and the old name (`%ESTSAUTH%`) WAS WRONG — wrong in the worst way: this function
+  // requires the cookie on the PLATFORM'S HOST, while `ESTSAUTH` lives at `login.microsoftonline.com` (the identity
+  // provider), not at `m365.cloud.microsoft`. Result: `jarHasSession` returned **false** for a slot
+  // THAT WAS signed in — measured on the very profile that had just read out 11 real conversations. Two things broke as a result:
+  // `restoreShelvedSession` never gave the session back (it requires the bak to have `true`), and the auto-pull loop read
+  // "this slot lost its session" and skipped it forever.
+  // The name MEASURED on the platform's host: `OhpAuth` (SESSION cookie, 3,498 bytes, `m365.cloud.microsoft`) —
+  // the same jar also has a durable `OhpToken` on `.m365.cloud.microsoft`. Use `Ohp%` to cover both without
+  // touching passing cookies (`CS` · `NavSS` · `SSREnabled` none carry the letters Ohp).
   m365copilot: "Ohp%",
-  // ── Nền hạng CHỈ-NỐI thêm 2026-09-12: `null` = **CHƯA ĐO**, và đó là một khẳng định có chủ đích,
-  // không phải chỗ bỏ trống. Máy dựng chúng không có tài khoản nào (user: *"t ko có tk"*), nên tên
-  // cookie phiên không đo được — mà ĐOÁN thì đã trả giá đúng ở chỗ này: `m365copilot` từng khai
-  // `%ESTSAUTH%` theo tài liệu công khai và tên đó SAI, khiến `jarHasSession` trả `false` cho một
-  // khe ĐANG đăng nhập rồi kéo theo hai lớp hỏng. `null` đi vào nhánh "không kết luận được" sẵn có
-  // của `jarHasSession` (trả `null` = *hands off*) và của hai đường Mượn — tức mất phép lọc nguồn
-  // rác, KHÔNG mất chức năng. Đo được tên thật thì điền vào đây, đừng bỏ trống.
+  // ── LINK-ONLY class platforms added 2026-09-12: `null` = **NOT YET MEASURED**, and that is a deliberate statement,
+  // not a blank. The machine that built them has no account (user: *"I don't have an account"*), so the session
+  // cookie name could not be measured — and GUESSING already cost us right here: `m365copilot` once declared
+  // `%ESTSAUTH%` from public docs and that name was WRONG, making `jarHasSession` return `false` for a
+  // slot THAT WAS signed in and then dragging two layers of failure with it. `null` goes into the existing "cannot conclude" branch
+  // of `jarHasSession` (returns `null` = *hands off*) and of the two Borrow paths — so we lose the junk-source
+  // filter, NOT the function. Once the real name is measured, fill it in here, do not leave it blank.
   grok: null,
   deepseek: null,
   perplexity: null,
@@ -162,10 +162,10 @@ const SESSION_COOKIE_LIKE: Record<string, string | null> = {
  * Identity-provider hosts kept ALONGSIDE the platform during borrow, so the OAuth login shows
  * the account chooser instead of a blank email form.
  *
- * 🔴 WIDER than one site ON PURPOSE — user chose this 2026-09-02 (*"phải nó có cookie hiện lên web
- * khi đăng nhập"*), knowing the tradeoff: the Google/Microsoft SSO session (the master key to
+ * 🔴 WIDER than one site ON PURPOSE — user chose this 2026-09-02 (*"it has to have the cookie show up on the web
+ * when signed in"*), knowing the tradeoff: the Google/Microsoft SSO session (the master key to
  * Gmail/Drive) then lives in zemory's LOCAL profile under `data/browser/` (gitignored, encrypted
- * per-machine — HP điều 14). This overrides the original header rule "borrows ONE site's cookies,
+ * per-machine — constitution article 14). This overrides the original header rule "borrows ONE site's cookies,
  * not the jar". Still narrow: only these identity providers, never bank/mail/arbitrary sites.
  */
 const AUTH_HOSTS = ["accounts.google.com", "google.com", "login.microsoftonline.com", "login.live.com", "appleid.apple.com"];
@@ -173,8 +173,8 @@ const AUTH_HOSTS = ["accounts.google.com", "google.com", "login.microsoftonline.
 /** Whether an identity provider in AUTH_HOSTS holds a LIVE session (names only). */
 function hasAuthSession(dbPath: string): boolean {
   if (!existsSync(dbPath)) return false;
-  // Câu hỏi này KHÔNG phụ thuộc nền — mọi nền hỏi y hệt nhau, nên trước khi có đệm nó bị lặp
-  // đúng N-nền lần trên cùng một kho. Đây là phần đắt nhất của lượt quét.
+  // This question does NOT depend on the platform — every platform asks exactly the same, so before the cache it was repeated
+  // exactly N-platforms times on the same jar. This is the most expensive part of a scan.
   return jarCached(dbPath, "auth", () => hasAuthSessionRaw(dbPath));
 }
 
@@ -211,42 +211,42 @@ export function jarHasSession(dbPath: string, platform: string): boolean | null 
 
 /** Rows whose NAME marks a live session for this platform. Names only — values are never read. */
 /**
- * Đệm kết quả đọc kho cookie theo (đường kho · mốc sửa · câu hỏi).
+ * Cache of cookie-jar read results by (jar path · modification time · question).
  *
- * 🔴 Vì sao cần — ĐO 2026-09-12 trong lượt audit: `/connections` mất **10–12 giây** ở lượt ẤM, và
- * truy xuống thì chi phí không nằm ở việc đọc (ba kho cộng lại chỉ **0,6 MB**) mà ở việc **MỞ** file
- * SQLite đang bị chính trình duyệt của người dùng giữ: một lượt quét ba kho mất **1.455 ms**. Mà
- * `listConnections` hỏi lại đúng ba kho đó cho TỪNG nền — `hostCounts` · `sessionCount` ·
- * `hasAuthSession` — nên 12 nền thành ~17 s. Đo A/B một biến: 6 nền cũ 7,3 s · 12 nền 16,2 s. Tức
- * đợt thêm sáu nền CHỈ-NỐI đã nhân đôi một chi phí vốn đã đắt sẵn.
+ * 🔴 Why it is needed — MEASURED 2026-09-12 during the audit: `/connections` took **10–12 seconds** on a WARM run, and
+ * digging down the cost was not in the reading (the three jars together are only **0.6 MB**) but in **OPENING** the
+ * SQLite file held by the user's own browser: one scan of the three jars took **1,455 ms**. And
+ * `listConnections` asked those same three jars again for EACH platform — `hostCounts` · `sessionCount` ·
+ * `hasAuthSession` — so 12 platforms became ~17 s. One-variable A/B measurement: 6 old platforms 7.3 s · 12 platforms 16.2 s. So
+ * the round adding six LINK-ONLY platforms doubled a cost that was already expensive.
  *
- * Đệm theo **mốc sửa file**, không chỉ theo thời gian: người dùng đăng nhập vào trình duyệt là kho
- * cookie đổi ⇒ khoá đệm tự lệch ⇒ lượt sau đọc lại thật. Trần 30 giây là lưới thứ hai cho ca
- * Chromium còn giữ thay đổi trong WAL mà chưa chạm file chính. Cửa sổ cũ nhất có thể thấy vì vậy là
- * 30 giây, và thứ nó ảnh hưởng chỉ là GỢI Ý *"mượn được từ Chrome"* — không phải quyết định ghi.
+ * Cached by **file modification time**, not just by time: the user signing in to the browser changes the cookie
+ * jar ⇒ the cache key drifts by itself ⇒ the next run really reads again. The 30-second cap is the second net for the case where
+ * Chromium still holds changes in the WAL without touching the main file. The oldest window one can see is therefore
+ * 30 seconds, and all it affects is the HINT *"can borrow from Chrome"* — not a write decision.
  */
 const JAR_TTL_MS = 30_000;
 const jarCache = new Map<string, { at: number; mtimeMs: number; v: number | boolean }>();
-/** Kho MỞ KHÔNG ĐƯỢC, nhớ theo lượt — xem `jarCached`. */
+/** Jars that CANNOT BE OPENED, remembered per run — see `jarCached`. */
 const jarUnreadable = new Map<string, number>();
 
-/** Số lượt THẬT SỰ chạm vào kho, và số lượt được đệm cứu. Chỉ để ĐO — xem `jarProbeCounters`. */
+/** Number of runs that REALLY touched the jar, and number of runs saved by the cache. For MEASURING only — see `jarProbeCounters`. */
 const jarProbe = { opened: 0, skipped: 0 };
 
 /**
- * Đếm lượt chạm kho, cho cổng đo được thứ bản vá hứa.
+ * Count jar touches, so the gate can measure what the fix promises.
  *
- * Vì sao phải phơi ra: hiệu quả ở đây là **không làm một việc**, mà "không làm" thì không quan sát
- * được từ kết quả trả về — hai bản (có đệm và không) trả y hệt nhau, chỉ khác thời gian. Neo cổng
- * vào thời gian thì nó chập chờn theo máy; neo vào bộ đếm thì nó đo đúng cơ chế. Không có nó,
- * bản vá này mục đi mà mọi cổng vẫn xanh — đúng cách `/connections` tụt xuống 16 giây mà không ai
- * biết (audit 2026-09-12).
+ * Why it must be exposed: the effect here is **not doing something**, and "not doing" cannot be observed
+ * from the return value — the two versions (with and without cache) return exactly the same, only the time differs. Anchoring the gate
+ * on time makes it flaky by machine; anchoring on the counter measures the mechanism itself. Without it,
+ * this fix rots away while every gate stays green — exactly how `/connections` slid to 16 seconds with no one
+ * knowing (audit 2026-09-12).
  */
 export function jarProbeCounters(): { opened: number; skipped: number } {
   return { ...jarProbe };
 }
 
-/** Test seam: bỏ đệm để một ca dựng kho rồi đọc lại trong cùng tiến trình không thấy giá trị cũ. */
+/** Test seam: drop the cache so a case that builds a jar then reads it again in the same process does not see the old value. */
 export function clearJarCache(): void {
   jarCache.clear();
   jarUnreadable.clear();
@@ -255,18 +255,18 @@ export function clearJarCache(): void {
 }
 
 /**
- * 🔴 CHỖ ĐẮT THẬT SỰ, đo 2026-09-12: **một kho KHÔNG mở được**. Trình duyệt đang chạy giữ khoá
- * `Cookies` của nó, và một lượt `new Database(...)` trượt mất **1.448 ms** mới chịu ném — trong khi
- * hai kho mở được chỉ tốn **0–1 ms**. Code cũ thử lại đúng kho bị giữ đó cho TỪNG nền, nên
- * `/connections` = số nền × 1,45 s: đo 12 nền **17,4 s**, và `findBorrowSource` 12 nền **16,2 s**.
- * Sáu nền thêm hôm nay không tạo ra chi phí này — chúng chỉ nhân đôi nó (6 nền: 7,3 s).
+ * 🔴 THE REALLY EXPENSIVE PART, measured 2026-09-12: **a jar that CANNOT be opened**. A running browser holds the lock on
+ * its `Cookies`, and one failing `new Database(...)` takes **1,448 ms** before it gives up and throws — while
+ * two jars that open cost only **0–1 ms**. The old code retried that same locked jar for EACH platform, so
+ * `/connections` = number of platforms × 1.45 s: measured 12 platforms **17.4 s**, and `findBorrowSource` 12 platforms **16.2 s**.
+ * The six platforms added today did not create this cost — they only doubled it (6 platforms: 7.3 s).
  *
- * Nên đệm ở đây gồm HAI phần: kết quả đọc được (theo mốc sửa file — người dùng đăng nhập là kho
- * đổi, khoá tự lệch, đọc lại thật) **và** sự kiện *"kho này mở không được"*. Vế thứ hai mới là vế
- * cứu thời gian: nhớ một lần rồi ném NGAY, thay vì chờ hết 1,45 s cho mỗi nền.
- * Hành vi phía ngoài KHÔNG đổi — vẫn ném đúng như trước, người gọi vẫn `try/catch` như cũ.
- * Cái giá: đóng trình duyệt xong thì tối đa 30 giây zemory mới thấy kho mở được. Chấp nhận được,
- * vì thứ bị ảnh hưởng chỉ là GỢI Ý *"mượn được từ Chrome"*, không phải một phép ghi.
+ * So the cache here has TWO parts: the result read (by file modification time — the user signing in changes the jar,
+ * the key drifts by itself, it really reads again) **and** the event *"this jar cannot be opened"*. The second part is the one
+ * that saves time: remember once then throw AT ONCE, instead of waiting out 1.45 s for every platform.
+ * Outside behaviour does NOT change — it still throws exactly as before, callers still `try/catch` as before.
+ * The cost: after closing the browser it takes at most 30 seconds for zemory to see the jar can open. Acceptable,
+ * since all that is affected is the HINT *"can borrow from Chrome"*, not a write.
  */
 function jarCached<T extends number | boolean>(dbPath: string, question: string, read: () => T): T {
   const now = Date.now();
@@ -279,7 +279,7 @@ function jarCached<T extends number | boolean>(dbPath: string, question: string,
   try {
     mtimeMs = statSync(dbPath).mtimeMs;
   } catch {
-    return read(); // không stat được thì đừng đệm — đọc thẳng, fail-open
+    return read(); // cannot stat ⇒ do not cache — read directly, fail-open
   }
   const key = `${dbPath}|${question}`;
   const hit = jarCache.get(key);
@@ -319,7 +319,7 @@ export interface BorrowResult {
   /** How many rows were dropped as none of zemory's business. */
   dropped?: number;
   browser?: string;
-  /** Bản profile cũ được dời sang một bên — gọi restoreProfile() để trả lại nguyên trạng. */
+  /** The old profile copy moved aside — call restoreProfile() to put it back as it was. */
   backup?: string;
   error?: string;
 }
@@ -378,12 +378,12 @@ export function findBorrowSource(platform: string, sources?: CookieSource[]): Bo
   const hosts = PLATFORM_HOSTS[platform];
   if (!hosts || !WIN) return null;
   const sessionLike = SESSION_COOKIE_LIKE[platform];
-  // 🔴 PHIÊN NỀN THẮNG PHIÊN SSO — thứ tự này LOAD-BEARING, không phải sở thích.
-  // Nguồn có phiên NỀN cho đăng nhập THẲNG; nguồn chỉ có SSO chỉ cho một cú bấm ở trang OAuth.
-  // Quét một lượt "ai qualify trước thì thắng" là để THỨ TỰ THƯ MỤC quyết định, mà thứ tự đó là
-  // chrome→edge→brave. Đo 2026-09-02 trên máy thật: chrome chỉ có phiên Google (0 phiên ChatGPT)
-  // vẫn THẮNG brave đang giữ phiên nền thật ⇒ bề mặt mời đúng đường YẾU HƠN và giấu đường mạnh.
-  // Nên: gặp phiên nền là trả NGAY; nguồn SSO chỉ được nhớ làm ĐƯỜNG LÙI.
+  // 🔴 A PLATFORM SESSION BEATS AN SSO SESSION — this order is LOAD-BEARING, not a preference.
+  // A source with a PLATFORM session gives DIRECT sign-in; a source with only SSO gives just one click on the OAuth page.
+  // Scanning once with "whoever qualifies first wins" lets the FOLDER ORDER decide, and that order is
+  // chrome→edge→brave. Measured 2026-09-02 on a real machine: chrome with only a Google session (0 ChatGPT sessions)
+  // still BEAT brave holding a real platform session ⇒ the surface offered exactly the WEAKER path and hid the strong one.
+  // So: on meeting a platform session return AT ONCE; an SSO source is only remembered as a FALLBACK.
   let ssoFallback: BorrowSource | null = null;
   for (const src of sources ?? cookieSources()) {
     for (const profile of listSourceProfiles(src)) {
@@ -401,32 +401,32 @@ export function findBorrowSource(platform: string, sources?: CookieSource[]): Bo
           ssoFallback = { from: src.key, label: src.label, profile, cookies: n, via: "sso" };
         }
       } catch {
-        // Hồ sơ bị khoá/không đọc được ⇒ thử hồ sơ kế. Việc NÓI RA "đang khoá" là của
-        // `borrowBlockedBy` — trộn vào đây thì một giá trị trả về phải mang hai nghĩa.
+        // Profile locked/unreadable ⇒ try the next profile. SAYING "it is locked" is the job of
+        // `borrowBlockedBy` — mixing it in here would make one return value carry two meanings.
         continue;
       }
     }
   }
   if (ssoFallback) return ssoFallback;
-  // Không tìm được nguồn ĐỌC ĐƯỢC. Nếu có nguồn bị khoá thì đó là câu trả lời KHÁC hẳn
-  // ("cửa đang khoá") và người gọi phải phân biệt được — xem `borrowBlockedBy`.
+  // No READABLE source found. If some source is locked, that is a COMPLETELY different answer
+  // ("the door is locked") and the caller must be able to tell — see `borrowBlockedBy`.
   return null;
 }
 
 /**
- * Có nguồn cookie nào ĐANG BỊ KHOÁ vì trình duyệt còn mở không — trả về TÊN nguồn, hoặc null.
+ * Is any cookie source CURRENTLY LOCKED because the browser is still open — returns the source NAME, or null.
  *
- * Tách khỏi `findBorrowSource` thay vì nhồi một giá trị đặc biệt (`cookies: -1`) vào cùng kiểu
- * trả về: người gọi hiện đang làm `Boolean(findBorrowSource(...))`, nên một object 'khoá' sẽ
- * lặng lẽ thành `canBorrow: true` ⇒ UI mời **Mượn** rồi thất bại. Hai câu hỏi khác nhau —
- * "mượn được không" và "có phải đang khoá không" — thì hai hàm, không phải một kiểu trả về
- * mang cờ ngầm.
+ * Split from `findBorrowSource` instead of stuffing a special value (`cookies: -1`) into the same return
+ * type: callers currently do `Boolean(findBorrowSource(...))`, so a 'locked' object would
+ * silently become `canBorrow: true` ⇒ the UI offers **Borrow** and then fails. Two different questions —
+ * "can we borrow" and "is it locked" — means two functions, not one return type
+ * carrying a hidden flag.
  *
- * Đo trên máy này 2026-09-02: Chromium giữ khoá độc quyền trên kho cookie khi đang chạy — đọc
- * thẳng ném `unable to open database file`, và `copyFileSync` ném **EBUSY**. Tức khi trình duyệt
- * còn mở thì KHÔNG có đường đọc nào; câu duy nhất dùng được cho người dùng là *đóng nó rồi thử
- * lại*. Bản cũ nuốt lỗi và báo 'không có trình duyệt nào còn phiên' — sai, và không chỉ được
- * việc phải làm.
+ * Measured on this machine 2026-09-02: Chromium holds an exclusive lock on the cookie jar while running — reading
+ * directly throws `unable to open database file`, and `copyFileSync` throws **EBUSY**. So while the browser
+ * is open there is NO read path; the only sentence useful to the user is *close it and try
+ * again*. The old version swallowed the error and reported 'no browser still has a session' — wrong, and it did not point to
+ * what had to be done.
  */
 export function borrowBlockedBy(platform: string, sources?: CookieSource[]): string | null {
   const hosts = PLATFORM_HOSTS[platform];
@@ -496,10 +496,10 @@ export function borrowCookies(opts: BorrowOptions): BorrowResult {
   if (existsSync(target) && readdirSync(target).length && !opts.replace) {
     return { ok: false, platform, source: src.key, error: `zemory already has a ${platform} browser profile — pass --replace to overwrite it (its current session is lost)` };
   }
-  // ĐỔI CHỖ, KHÔNG XOÁ. Đo 2026-07-30: cookie mượn về KHÔNG chắc mở được phiên (App-Bound
-  // Encryption), mà profile bị thay có thể đang đăng nhập ngon lành — xoá thẳng là biến
-  // một nút "thử xem có mượn được không" thành nút phá. Người gọi kiểm xong: mượn được
-  // thì dọn bản lùi, không được thì `restoreProfile()` trả nguyên trạng.
+  // SWAP, DO NOT DELETE. Measured 2026-07-30: borrowed cookies are NOT sure to open the session (App-Bound
+  // Encryption), while the replaced profile may be signed in perfectly well — deleting outright turns
+  // a "try whether borrowing works" button into a destroy button. The caller checks after: borrowing works
+  // ⇒ clean up the fallback copy, does not ⇒ `restoreProfile()` puts it back as it was.
   let backup: string | undefined;
   if (existsSync(target)) {
     backup = `${target}.bak-${process.hrtime.bigint().toString(36)}`;
@@ -519,11 +519,11 @@ export function borrowCookies(opts: BorrowOptions): BorrowResult {
 
   try {
     copyFileSync(srcLocalState, join(target, "Local State")); // holds the app-bound key
-    // KHÔNG copyFileSync cho cookie DB: Chromium chạy WAL, nên phần ghi gần nhất — đúng
-    // cái cookie phiên vừa đăng nhập — còn nằm ở `Cookies-wal`, chưa vào file chính.
-    // Chép file trần khi trình duyệt đang mở là lấy về một bản CŨ, và triệu chứng của nó
-    // là "mượn xong vẫn báo chưa đăng nhập". `VACUUM INTO` đọc qua SQLite nên gộp cả WAL
-    // và cho một bản sao nhất quán. (Đọc read-only ⇒ không đụng gì tới file gốc.)
+    // NO copyFileSync for the cookie DB: Chromium runs WAL, so the most recent write — exactly
+    // the session cookie just signed in — still sits in `Cookies-wal`, not yet in the main file.
+    // Copying the bare file while the browser is open gets an OLD copy, and its symptom
+    // is "borrowed but still says not signed in". `VACUUM INTO` reads through SQLite so it folds in the WAL
+    // and gives a consistent copy. (Read-only ⇒ nothing touches the original file.)
     const srcDb = new Database(srcCookies, { readonly: true });
     try {
       srcDb.prepare("VACUUM INTO ?").run(join(target, "Default", "Network", "Cookies"));
@@ -557,7 +557,7 @@ export function borrowCookies(opts: BorrowOptions): BorrowResult {
     }
   } catch (e) {
     rmSync(target, { recursive: true, force: true }); // never leave a half-pruned jar behind
-    if (backup) renameSync(backup, target); // trả lại profile cũ
+    if (backup) renameSync(backup, target); // give back the old profile
     return { ok: false, platform, source: src.key, error: `pruning failed, nothing kept: ${e instanceof Error ? e.message : e}` };
   }
 
@@ -567,15 +567,15 @@ export function borrowCookies(opts: BorrowOptions): BorrowResult {
 }
 
 /**
- * Trả profile về trạng thái trước khi mượn (mượn không ăn thì không được để lại hậu quả).
+ * Put the profile back to its state before borrowing (a borrow that did not work must leave no consequences).
  *
- * 🔴 KIỂM BẢN LÙI CÒN ĐÓ TRƯỚC KHI PHÁ ĐÍCH (vá 2026-09-02, phản biện audit chỉ ra).
- * Thứ tự cũ là `rmSync(target)` rồi `renameSync(backup, target)` — cả hai trong MỘT `try` nuốt lỗi.
- * Bản lùi biến mất vì bất kỳ lý do (vòng dọn 6 giờ chạy trúng lúc `/connect` còn đang chờ
- * `scanWebPlatforms` mở trình duyệt · lỗi đĩa · người dùng xoá tay) ⇒ `rmSync` xoá THÀNH CÔNG
- * profile sống, `renameSync` ném, `catch` nuốt ⇒ **khe mất trắng cả profile mà không một dòng báo**.
- * Đây là kiểu hỏng tệ nhất theo `02_RULES`: nó không báo lỗi, nó phá rồi im.
- * Không còn bản lùi ⇒ THÔI, giữ nguyên hiện trạng: profile mượn-hụt vẫn tệ hơn không có gì.
+ * 🔴 CHECK THE FALLBACK COPY IS STILL THERE BEFORE DESTROYING THE TARGET (fix 2026-09-02, pointed out by an audit critique).
+ * The old order was `rmSync(target)` then `renameSync(backup, target)` — both in ONE error-swallowing `try`.
+ * The fallback copy vanishing for any reason (the 6-hour cleanup loop running right while `/connect` was still waiting for
+ * `scanWebPlatforms` to open the browser · a disk error · the user deleting by hand) ⇒ `rmSync` SUCCESSFULLY deleted
+ * the live profile, `renameSync` threw, `catch` swallowed ⇒ **the slot lost its whole profile without a single line reported**.
+ * This is the worst kind of failure by `02_RULES`: it reports no error, it destroys and goes silent.
+ * No fallback copy left ⇒ STOP, keep things as they are: a half-borrowed profile is still better than nothing.
  */
 export function restoreProfile(target: string, backup: string): void {
   if (!existsSync(backup)) return;
@@ -583,15 +583,15 @@ export function restoreProfile(target: string, backup: string): void {
     rmSync(target, { recursive: true, force: true });
     renameSync(backup, target);
   } catch {
-    /* fail-open: bản lùi vẫn nằm cạnh đó, người dùng đổi tên tay được */
+    /* fail-open: the fallback copy still sits next to it, the user can rename it by hand */
   }
 }
 
-/** Dọn bản lùi khi đã chắc chắn không cần nữa. */
+/** Clean up the fallback copy once it is certain it is no longer needed. */
 export function dropBackup(backup: string): void {
   try {
     rmSync(backup, { recursive: true, force: true });
   } catch {
-    /* để lại cũng vô hại */
+    /* leaving it is harmless too */
   }
 }

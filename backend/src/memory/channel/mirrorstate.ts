@@ -1,33 +1,33 @@
 /**
- * MỐC `base`, PHÉP PHÂN LOẠI và HÀNG ĐỢI DUYỆT của lớp mirror (plan/24 §9.3–§9.5).
+ * The `base` MARK, the CLASSIFICATION and the APPROVAL QUEUE of the mirror layer (plan/24 §9.3–§9.5).
  *
- * ── VÌ SAO PHẢI CÓ MỐC ────────────────────────────────────────────────────────────────
+ * ── WHY A MARK IS NEEDED ────────────────────────────────────────────────────────────────
  *
- * Với mỗi (máy, mục, đường) ta giữ ba giá trị: băm bản CỦA MÌNH · băm bản BÊN KIA khai ·
- * `base` = băm **lần gặp gần nhất hai bên đã khớp**. Không có `base` thì *"bên kia sửa"*
- * và *"mình xoá"* đọc ra giống hệt nhau — đó là lý do mọi hệ đồng bộ nghiêm túc đều lưu
- * mốc, không phải một tối ưu.
+ * For each (machine, entry, path) we keep three values: hash of OUR version · hash of the version the OTHER SIDE declared ·
+ * `base` = hash at **the last time the two sides matched**. Without `base`, *"the other side edited"*
+ * and *"we deleted"* read exactly the same — that is why every serious sync system stores
+ * a mark, it is not an optimisation.
  *
- * ── HAI ĐIỀU CỐ Ý KHÔNG LÀM, và cả hai là quyết định chứ không phải thiếu sót ──────────
+ * ── TWO THINGS DELIBERATELY NOT DONE, and both are decisions, not omissions ──────────
  *
- * ① **MIRROR KHÔNG BAO GIỜ XOÁ FILE.** Xoá là thao tác duy nhất không đảo được ở đây
- *    (`§9.2` chốt ②, `§9.7` ca 4). Nên: bên kia thiếu một file ⇒ ta ĐỀ NGHỊ thêm, không
- *    bao giờ ta tự xoá của mình; ta đã xoá một file sau lần gặp cuối (`base` còn, bản ta
- *    mất, bản họ đúng bằng `base`) ⇒ ta **KHÔNG hồi sinh** nó. Xoá vì thế không lan sang
- *    máy kia, mà cũng không bị máy kia đảo ngược. Hệ quả nói thẳng: muốn xoá ở cả hai máy
- *    thì phải xoá ở cả hai — máy không đoán hộ.
- * ② **Không tự áp bất cứ thay đổi nào của mục CHỮ.** User chốt: *"bên đây phải confirm
- *    chấp nhận sửa đó thì sẽ tự động lên"*. Chỗ KHÁC Syncthing (nó áp thẳng) và giống git.
- *    Ngoại lệ đúng hai ca, cả hai đã chốt: mục `files/` (địa chỉ theo nội dung ⇒ không thể
- *    xung đột, `§9.1` mục 4) và cặp `one-way` ở phía máy ĐÍCH (`§9.2`).
+ * ① **MIRROR NEVER DELETES A FILE.** Deleting is the only irreversible operation here
+ *    (`§9.2` settled ②, `§9.7` case 4). So: the other side lacks a file ⇒ we PROPOSE adding it, we
+ *    never delete ours by ourselves; we deleted a file after the last meeting (`base` still there, our version
+ *    gone, theirs exactly equal to `base`) ⇒ we **DO NOT resurrect** it. So a delete does not spread to
+ *    the other machine, and is not reversed by the other machine either. The consequence said plainly: to delete on both machines
+ *    you must delete on both — the machine does not guess for you.
+ * ② **No change to a TEXT entry is applied automatically.** User settled: *"this side has to confirm
+ *    accepting that edit, then it goes in automatically"*. Where it DIFFERS from Syncthing (which applies directly) and is like git.
+ *    Exactly two exceptions, both settled: the `files/` entry (content-addressed ⇒ cannot
+ *    conflict, `§9.1` item 4) and a `one-way` pair on the TARGET machine side (`§9.2`).
  *
- * ── DÙNG LẠI BỘ HỢP NHẤT ĐÃ CÓ, KHÔNG VIẾT BẢN THỨ HAI ────────────────────────────────
+ * ── REUSE THE EXISTING MERGER, DO NOT WRITE A SECOND ONE ────────────────────────────────
  *
- * `merge3`/`hunks` của `docs/standard.ts` (plan/26) **chính là** luật `§9.4`: chú thích
- * của nó nói thẳng *"plan/24 §9.4 đã chốt luật này cho lớp file và ở đây dùng lại nguyên
- * văn"*. Viết một bản thứ hai ở đây là dựng hai cài đặt cho cùng một việc (HP điều 1 và
- * điều 17) — và hai bản trộn ba chiều trôi lệch nhau thì lệch đúng ở chỗ quyết định mất
- * hay giữ việc của người ta.
+ * `merge3`/`hunks` of `docs/standard.ts` (plan/26) **is exactly** rule `§9.4`: its comment
+ * says plainly *"plan/24 §9.4 already settled this rule for the file layer and it is reused here
+ * verbatim"*. Writing a second one here builds two implementations of the same job (constitution article 1 and
+ * article 17) — and two three-way mergers drifting apart drift exactly where it is decided whether to lose
+ * or keep someone's work.
  */
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { hostname } from "node:os";
@@ -52,44 +52,44 @@ import { mirrorInventoryCached } from "./mirror-scan.js";
 import { mergedText, splitLines } from "./mirror-merge.js";
 
 /**
- * Kết luận cho MỘT đường dẫn, nhìn từ máy NHẬN.
+ * The verdict for ONE path, seen from the RECEIVING machine.
  *
- * `push` là kết luận của phía GỬI trong cùng một tình huống (`§9.3` hàng 2) — giữ trong
- * cùng một kiểu để hai chiều đọc bằng một bảng, thay vì hai bảng phải nhớ là đối xứng.
+ * `push` is the verdict of the SENDING side in the same situation (`§9.3` row 2) — kept in
+ * the same type so both directions read from one table, instead of two tables one must remember are symmetric.
  */
 export type MirrorVerdict =
-  | "same" // hai bên giống nhau ⇒ không làm gì
-  | "none" // không có việc (bên kia không có file, hoặc ta đã cố ý xoá)
-  | "take" // chỉ bên kia sửa (hoặc file mới) ⇒ vào hàng đợi
-  | "push" // chỉ mình sửa ⇒ đẩy đi, không hỏi
-  | "merge" // hai bên cùng sửa, KHÔNG chồng đoạn ⇒ gộp rồi vẫn hỏi
-  | "block"; // hai bên cùng sửa và CHỒNG đoạn, hoặc không có mốc ⇒ chặn, hỏi chọn bên
+  | "same" // both sides identical ⇒ do nothing
+  | "none" // nothing to do (the other side has no file, or we deleted it on purpose)
+  | "take" // only the other side edited (or a new file) ⇒ into the queue
+  | "push" // only we edited ⇒ push, no asking
+  | "merge" // both sides edited, NOT overlapping ⇒ merge but still ask
+  | "block"; // both sides edited and OVERLAPPING, or no mark ⇒ block, ask which side
 
 /**
- * Phân loại bằng BĂM — hàm THUẦN, và đó là chủ đích.
+ * Classify by HASH — a PURE function, and that is on purpose.
  *
- * Phép ở đây quyết định *có mất việc của ai không*, nên nó phải soi được bằng cổng mà
- * không cần hai máy, không cần đĩa, không cần mạng (bài học `plan/24 §6f`: cổng đầu-cuối
- * chứng minh "chạy được", nó không chứng minh "chạy vì lý do này").
+ * The method here decides *whether anyone's work is lost*, so it must be inspectable by a gate
+ * without two machines, without disk, without network (lesson `plan/24 §6f`: an end-to-end gate
+ * proves "it runs", it does not prove "it runs for this reason").
  *
- * Trả `merge` nghĩa là *"đáng thử gộp"*; chồng đoạn hay không thì chỉ `merge3` biết, và
- * đó là bước sau — ở đây chưa có nội dung trong tay.
+ * Returning `merge` means *"worth trying to merge"*; whether it overlaps only `merge3` knows, and
+ * that is the later step — here we have no content in hand yet.
  */
 export function classify(baseHash: string | null, mineHash: string | null, theirHash: string | null): MirrorVerdict {
-  if (!theirHash) return "none"; // bên kia không có ⇒ không có gì để nhận (ta KHÔNG xoá theo)
+  if (!theirHash) return "none"; // the other side does not have it ⇒ nothing to receive (we do NOT delete to follow)
   if (!mineHash) {
-    if (!baseHash) return "take"; // chưa từng gặp, ta chưa có ⇒ file mới
-    if (baseHash === theirHash) return "none"; // ta đã xoá sau lần gặp cuối ⇒ KHÔNG hồi sinh
-    return "block"; // ta xoá, họ sửa — xoá không đảo được, không để bên nào thắng lặng
+    if (!baseHash) return "take"; // never met, we do not have it ⇒ new file
+    if (baseHash === theirHash) return "none"; // we deleted after the last meeting ⇒ DO NOT resurrect
+    return "block"; // we deleted, they edited — a delete cannot be undone, do not let either side win silently
   }
   if (mineHash === theirHash) return "same";
-  if (!baseHash) return "block"; // §9.4 mục 4: không mốc ⇒ coi như trùng ⇒ chặn và hỏi
+  if (!baseHash) return "block"; // §9.4 item 4: no mark ⇒ treat as overlapping ⇒ block and ask
   if (baseHash === mineHash) return "take";
   if (baseHash === theirHash) return "push";
   return "merge";
 }
 
-// ── Mốc `base` ────────────────────────────────────────────────────────────────────────
+// ── The `base` mark ────────────────────────────────────────────────────────────────────────
 
 export interface BaseRow {
   hash: string | null;
@@ -104,8 +104,8 @@ export function readBase(db: MemoryDB, peerId: string, area: MirrorArea, rel: st
 }
 
 /**
- * Ghi mốc. `body` chỉ giữ cho file CHỮ dưới ngưỡng (`§9.3`) — nhị phân hoặc quá ngưỡng
- * thì mốc chỉ có BĂM, và ca đó rơi về chọn-cả-file (`§9.5`) thay vì hợp nhất theo đoạn.
+ * Write the mark. `body` is only kept for TEXT files under the threshold (`§9.3`) — binary or over the threshold
+ * and the mark holds only the HASH, and that case falls back to whole-file choice (`§9.5`) instead of merging by hunk.
  */
 export function writeBase(db: MemoryDB, peerId: string, area: MirrorArea, rel: string, hash: string, body: Buffer | null): void {
   db.prepare(
@@ -114,13 +114,13 @@ export function writeBase(db: MemoryDB, peerId: string, area: MirrorArea, rel: s
   ).run(peerId, area, rel, hash, body, new Date().toISOString());
 }
 
-/** Nội dung có phải CHỮ hợp nhất theo đoạn được không. Byte 0 là dấu nhị phân đủ chắc và rẻ. */
+/** Is the content TEXT that can be merged by hunk. Byte 0 is a sure and cheap enough binary sign. */
 export function isMergeableText(body: Buffer): boolean {
   if (body.length > MAX_TEXT_MERGE_BYTES) return false;
   return !body.includes(0);
 }
 
-// ── Hàng đợi duyệt ────────────────────────────────────────────────────────────────────
+// ── Approval queue ────────────────────────────────────────────────────────────────────
 
 export interface QueueRow {
   id: number;
@@ -132,16 +132,16 @@ export interface QueueRow {
   mineHash: string | null;
   size: number;
   createdAt: string;
-  /** "Để sau" — vẫn trong hàng đợi (máy kia thôi gửi lại), chỉ ẩn khỏi mặt trước. */
+  /** "Later" — still in the queue (the other machine stops resending), just hidden from the front. */
   dismissedAt: string | null;
 }
 
 /**
- * Đặt một mục vào hàng đợi. MỘT dòng cho mỗi (máy, mục, đường) — lượt sau ghi đè.
+ * Put an item into the queue. ONE row per (machine, entry, path) — the next round overwrites.
  *
- * Vì sao ghi đè chứ không xếp chồng: thứ đáng duyệt luôn là bản MỚI NHẤT bên kia đang có.
- * Giữ lịch sử thì người dùng phải duyệt một chuỗi bản đã chết để tới bản đang sống, và
- * mỗi dòng duyệt nhầm là một lần ghi đè bằng nội dung cũ.
+ * Why overwrite and not stack: the thing worth approving is always the NEWEST version the other side has.
+ * Keeping history makes the user approve a chain of dead versions to reach the live one, and
+ * every row approved by mistake is an overwrite with old content.
  */
 export function enqueue(
   db: MemoryDB,
@@ -160,7 +160,7 @@ export function enqueue(
     "INSERT INTO peer_file_queue (peer_id, area, rel, verdict, their_hash, their_body, mine_hash, merged_body, created_at) " +
       "VALUES (?,?,?,?,?,?,?,?,?) " +
       "ON CONFLICT(peer_id, area, rel) DO UPDATE SET verdict=excluded.verdict, their_hash=excluded.their_hash, " +
-      // Nội dung MỚI từ máy kia ⇒ quyết định "để sau" cũ hết hiệu lực ⇒ hỏi lại. Đúng nghĩa "để sau".
+      // NEW content from the other machine ⇒ the old "later" decision expires ⇒ ask again. Exactly what "later" means.
       "their_body=excluded.their_body, mine_hash=excluded.mine_hash, merged_body=excluded.merged_body, created_at=excluded.created_at, dismissed_at=NULL",
   ).run(
     row.peerId,
@@ -213,15 +213,15 @@ export function listQueue(
 }
 
 /**
- * Tính LẠI verdict của một dòng chờ theo tệp ĐANG có trên đĩa. Trả `null` nếu dòng đã hết lý do.
+ * RE-compute the verdict of a waiting row against the file CURRENTLY on disk. Returns `null` if the row no longer has a reason.
  *
- * 🔴 Verdict được tính lúc NHẬN rồi đóng băng, mà tệp trên đĩa thì không đứng yên — agent sửa
- * docs suốt ngày. Đo tại trận 2026-09-25: dòng `plan/24` nhận lúc 13:06 với verdict `take` (*"họ
- * đổi, tôi không đổi"*); tới 14:00 máy này đã thêm §9.10, verdict đúng phải là `block`. Nút *Nhận*
- * vẫn hiện, bấm là §9.10 **bay im lặng** — đúng cách mục 3.5.10 của `06_CHANGES` đã mất thật.
+ * 🔴 The verdict was computed at RECEIVE time and then frozen, while the file on disk does not stand still — agents edit
+ * docs all day. Measured on the spot 2026-09-25: the `plan/24` row received at 13:06 with verdict `take` (*"they
+ * changed, I did not"*); by 14:00 this machine had added §9.10, the right verdict should be `block`. The *Take* button
+ * still showed, clicking it made §9.10 **vanish silently** — exactly how item 3.5.10 of `06_CHANGES` was really lost.
  *
- * Nên verdict chỉ là bộ đệm; sự thật là `classify(base, đĩa-bây-giờ, họ)`. Mọi cửa ĐỌC (mặt trước)
- * và mọi cửa GHI (`applyQueued`) đều đi qua đây trước — hai cửa, một luật.
+ * So the verdict is only a cache; the truth is `classify(base, disk-now, theirs)`. Every READ door (the front)
+ * and every WRITE door (`applyQueued`) goes through here first — two doors, one rule.
  */
 export function freshenRow(db: MemoryDB, row: QueueRow, opts: { repoRoot?: string; storeRoot?: string } = {}): QueueRow | null {
   if (!row.theirHash) return row;
@@ -231,19 +231,19 @@ export function freshenRow(db: MemoryDB, row: QueueRow, opts: { repoRoot?: strin
   if (!abs) return row;
   const mine = safeRead(abs);
   const mineHash = mine ? hashBytes(mine) : null;
-  if (mineHash === row.mineHash) return row; // đĩa không đổi ⇒ verdict cũ còn đúng, đừng tính lại vô ích
+  if (mineHash === row.mineHash) return row; // disk unchanged ⇒ the old verdict still holds, do not recompute for nothing
 
   const { theirs } = queueBodies(db, row.id);
   const base = readBase(db, row.peerId, row.area, row.rel);
   const v = classify(base?.hash ?? null, mineHash, row.theirHash);
   if (v === "same") {
-    // Người dùng tự tay chép cho khớp ⇒ hai bên gặp nhau ⇒ đóng mốc, dòng hết lý do.
+    // The user copied by hand to match ⇒ the two sides meet ⇒ close the mark, the row has no reason left.
     writeBase(db, row.peerId, row.area, row.rel, row.theirHash, theirs && isMergeableText(theirs) ? theirs : null);
     db.prepare(Q.deletePeerFileQueued).run(row.id);
     return null;
   }
   if (v === "push" || v === "none") {
-    // Bản máy này mới hơn (họ chưa đổi kể từ mốc) ⇒ lượt sau ta ĐẨY, không có gì để nhận.
+    // This machine's version is newer (they have not changed since the mark) ⇒ next round we PUSH, nothing to receive.
     db.prepare(Q.deletePeerFileQueued).run(row.id);
     return null;
   }
@@ -260,7 +260,7 @@ export function freshenRow(db: MemoryDB, row: QueueRow, opts: { repoRoot?: strin
   return { ...row, verdict: final, mineHash };
 }
 
-/** Nội dung hai bản của một dòng chờ — để bề mặt xem khác biệt trước khi duyệt (`§9.6`). */
+/** Content of both versions of a waiting row — so the surface can view the difference before approving (`§9.6`). */
 export function queueBodies(db: MemoryDB, id: number): { theirs: Buffer | null; merged: Buffer | null; row: QueueRow | null } {
   const r = db
     .prepare(
@@ -305,36 +305,36 @@ export function queueBodies(db: MemoryDB, id: number): { theirs: Buffer | null; 
 export type ApplyChoice = "theirs" | "merged" | "mine";
 
 /**
- * Duyệt MỘT dòng. `mine` = giữ bản của mình ⇒ không ghi byte nào, chỉ **đóng mốc**.
+ * Approve ONE row. `mine` = keep our version ⇒ write no byte, only **close the mark**.
  *
- * 🔴 Đóng mốc ngay cả khi chọn `mine` là phần dễ bỏ sót nhất và thiếu nó thì hàng đợi
- * thành vòng lặp: không có mốc mới, lượt sau lại thấy *"hai bên khác nhau, không có
- * base"* ⇒ CHẶN lại đúng file vừa quyết. Người dùng đọc thành *"bấm mà không ăn"*.
- * Chọn `mine` nghĩa là **đã nhìn cả hai bản và chốt** — đó đúng là một lần hai máy gặp
- * nhau, chỉ khác là kết luận nghiêng về bản của mình.
+ * 🔴 Closing the mark even when choosing `mine` is the easiest part to miss and without it the queue
+ * becomes a loop: no new mark, the next round again sees *"the two sides differ, no
+ * base"* ⇒ BLOCKS again the very file just decided. The user reads it as *"I click and nothing happens"*.
+ * Choosing `mine` means **having looked at both versions and settled** — that is exactly a time the two machines meet,
+ * only the verdict leans towards our version.
  */
 export function applyQueued(
   db: MemoryDB,
   id: number,
   choice: ApplyChoice,
   opts: { repoRoot?: string; storeRoot?: string } = {},
-  /** Verdict người bấm ĐÃ THẤY trên màn hình — lệch với đĩa bây giờ thì từ chối. Vắng ⇒ so với verdict đã lưu. */
+  /** The verdict the clicker HAS SEEN on screen — differs from the disk now ⇒ refuse. Absent ⇒ compare with the stored verdict. */
   seen?: string,
 ):
   | { ok: true; wrote: boolean; path?: string }
   | { ok: false; error: string; verdict?: string } {
   let { theirs, merged, row } = queueBodies(db, id);
   if (!row) return { ok: false, error: "dòng chờ không còn" };
-  // 🔴 GHI ĐÈ thì phải hỏi đĩa TRƯỚC: verdict trong dòng là ảnh chụp lúc nhận, còn tệp thì không
-  // đứng yên. Bấm *Nhận* trên một `take` đã cũ là đè lên phần máy này vừa sửa — mất im lặng, và
-  // đã mất thật một lần (xem `freshenRow`). Chọn `mine` không ghi byte nào nên không cần kiểm.
+  // 🔴 An OVERWRITE must ask the disk FIRST: the verdict in the row is a snapshot at receive time, while the file does not
+  // stand still. Clicking *Take* on a stale `take` overwrites what this machine just edited — lost silently, and
+  // it really was lost once (see `freshenRow`). Choosing `mine` writes no byte so no check is needed.
   if (choice !== "mine") {
     const fresh = freshenRow(db, row, opts);
     if (!fresh) return { ok: false, error: "tệp đã hội tụ hoặc bản máy này mới hơn — không còn gì để nhận", verdict: "gone" };
-    // So với verdict người bấm ĐÃ THẤY (`seen`), không chỉ với verdict đã lưu: cửa ĐỌC vừa làm tươi
-    // dòng thì "đã lưu" đã bằng "đĩa", còn màn hình của người bấm có thể vẫn là ảnh chụp trước đó.
-    // Cổng bắt đúng ca này: sau một lượt đọc, cửa ghi không còn gì để so và vẫn đè. Không có `seen`
-    // (CLI, script) thì so với verdict đã lưu — vẫn chặn được ca đĩa đổi sau khi dòng được đọc.
+    // Compare with the verdict the clicker HAS SEEN (`seen`), not only with the stored verdict: the READ door just refreshed
+    // the row so "stored" already equals "disk", while the clicker's screen may still be the earlier snapshot.
+    // The gate caught exactly this case: after a read, the write door had nothing to compare and still overwrote. No `seen`
+    // (CLI, script) ⇒ compare with the stored verdict — still blocks the case where the disk changed after the row was read.
     const expect = seen ?? row.verdict;
     if (fresh.verdict !== expect) {
       return { ok: false, error: `tệp đã đổi từ lúc nhận — giờ là "${fresh.verdict}", xem lại khác biệt trước khi chọn`, verdict: fresh.verdict };
@@ -342,8 +342,8 @@ export function applyQueued(
     if (fresh !== row) ({ theirs, merged, row } = queueBodies(db, id));
     if (!row) return { ok: false, error: "dòng chờ không còn" };
   }
-  // GHI ⇒ gốc "SẼ nằm đâu", không phải gốc "đang có". Duyệt một mục của máy trắng phải tạo
-  // được thư mục; dùng `mirrorRoots()` ở đây là tái tạo đúng vòng luẩn quẩn đã trả giá.
+  // WRITE ⇒ the root "WHERE IT WILL LIVE", not the root "that exists". Approving an entry of a blank machine must be able to create
+  // the folder; using `mirrorRoots()` here recreates exactly the vicious circle already paid for.
   const root = mirrorRootFor(row.area, opts);
   if (!root) return { ok: false, error: `không xác định được chỗ đặt mục ${row.area} trên máy này` };
   const abs = resolveMirrorPath(root, row.rel);
@@ -351,8 +351,8 @@ export function applyQueued(
 
   let body: Buffer | null = null;
   if (choice === "theirs") body = theirs;
-  // `merged` KHÔNG rơi về `theirs`: người bấm "lấy bản đã gộp" mà nhận trọn bản máy kia là mất
-  // phần của mình đúng chỗ họ tưởng đã được giữ. Không có bản gộp ⇒ từ chối, nói rõ.
+  // `merged` does NOT fall back to `theirs`: a clicker who "takes the merged version" yet receives the other machine's whole version loses
+  // their part exactly where they thought it was kept. No merged version ⇒ refuse, say so clearly.
   else if (choice === "merged") body = merged;
   if (choice !== "mine" && !body) {
     return { ok: false, error: choice === "merged" ? "không có bản gộp — tệp đã đổi, xem lại khác biệt" : "không còn nội dung để áp" };
@@ -364,15 +364,15 @@ export function applyQueued(
     return { ok: false, error: e instanceof Error ? e.message : "ghi file thất bại" };
   }
   if (choice === "mine") {
-    // 🔴 Giữ bản mình ⇒ mốc là bản CỦA HỌ, không phải của mình.
+    // 🔴 Keeping our version ⇒ the mark is THEIR version, not ours.
     //
-    // Bản trước đặt mốc = bản của mình. Lượt sau: họ vẫn khác mốc, mình bằng mốc ⇒ `classify` ra
-    // `take` ⇒ hỏi lại y nguyên — mỗi 30 giây, mãi mãi. User: *"t bấm xong 1 hồi nó hiện lại"*.
-    // Mốc = bản của họ nghĩa là *"tôi đã thấy bản này và từ chối"*: lượt sau họ bằng mốc, mình khác
-    // ⇒ `push` ⇒ bản của mình SANG họ. Đó mới là nghĩa của "giữ bản máy này".
+    // The previous version set the mark = our version. Next round: they still differ from the mark, we equal the mark ⇒ `classify` gives
+    // `take` ⇒ asks again exactly the same — every 30 seconds, forever. User: *"I click it and a while later it shows up again"*.
+    // Mark = their version means *"I have seen this version and refused it"*: next round they equal the mark, we differ
+    // ⇒ `push` ⇒ our version goes OVER to them. That is what "keep this machine's version" really means.
     if (row.theirHash) writeBase(db, row.peerId, row.area, row.rel, row.theirHash, theirs && isMergeableText(theirs) ? theirs : null);
   } else if (body) {
-    // Mốc mới = nội dung HAI MÁY vừa thống nhất.
+    // New mark = the content the TWO MACHINES just agreed on.
     writeBase(db, row.peerId, row.area, row.rel, hashBytes(body), isMergeableText(body) ? body : null);
   }
   db.prepare(Q.deletePeerFileQueued).run(id);
@@ -380,13 +380,13 @@ export function applyQueued(
 }
 
 /**
- * "Để sau" GIỮ dòng, không xoá.
+ * "Later" KEEPS the row, does not delete it.
  *
- * 🔄 Supersede bản trước (*xoá dòng, lượt sau hỏi lại*). Phần khai `pending` của `mfiles` đọc từ
- * chính bảng này để máy kia thôi gửi lại; xoá dòng là máy kia thấy ta "còn thiếu" và chở lại ngay
- * lượt sau — với liên kết thường trực là **30 giây**. User: *"t bấm xong 1 hồi nó hiện lại"*.
- * "Để sau" phải nghĩa là *hỏi lại khi có cái MỚI*: máy kia đổi nội dung ⇒ `enqueue` upsert xoá
- * dấu này ⇒ dòng hiện lại. Không đổi ⇒ im.
+ * 🔄 Supersedes the previous version (*delete the row, ask again next round*). The `pending` declaration of `mfiles` reads from
+ * this very table so the other machine stops resending; deleting the row makes the other machine see us as "still missing" and carry it again right
+ * the next round — with a permanent link that is **30 seconds**. User: *"I click it and a while later it shows up again"*.
+ * "Later" must mean *ask again when there is something NEW*: the other machine changes the content ⇒ the `enqueue` upsert clears
+ * this flag ⇒ the row shows again. No change ⇒ silence.
  */
 export function dismissQueued(db: MemoryDB, id: number): boolean {
   return db.prepare("UPDATE peer_file_queue SET dismissed_at=? WHERE id=?").run(new Date().toISOString(), id).changes > 0;
@@ -400,13 +400,13 @@ function safeRead(abs: string): Buffer | null {
   }
 }
 
-// ── Nhận một file từ máy kia ──────────────────────────────────────────────────────────
+// ── Receiving a file from the other machine ──────────────────────────────────────────────────────────
 
 export interface IncomingResult {
   verdict: MirrorVerdict;
-  /** Đã ghi thẳng ra đĩa (mục địa chỉ-theo-nội-dung, hoặc cặp một chiều ở phía đích). */
+  /** Written directly to disk (a content-addressed entry, or a one-way pair on the target side). */
   applied: boolean;
-  /** Đã đặt vào hàng đợi chờ người duyệt. */
+  /** Put into the queue waiting for a person to approve. */
   queued: boolean;
   error?: string;
 }
@@ -423,10 +423,10 @@ export function isOtherMachineState(area: MirrorArea, rel: string, self = hostna
 }
 
 /**
- * Xử một file vừa nhận. Đây là CỬA DUY NHẤT của chiều nhận — mọi quyết định áp-hay-hỏi
- * sống ở đây, để không có đường nào lách qua hàng đợi.
+ * Handle a file just received. This is the ONLY DOOR of the receiving direction — every apply-or-ask decision
+ * lives here, so no path can slip past the queue.
  *
- * `autoApply` bật cho đúng hai ca đã chốt: mục `files/` và phía ĐÍCH của cặp một chiều.
+ * `autoApply` is on for exactly the two settled cases: the `files/` entry and the TARGET side of a one-way pair.
  */
 export function receiveFile(
   db: MemoryDB,
@@ -436,8 +436,8 @@ export function receiveFile(
   body: Buffer,
   opts: { autoApply?: boolean; repoRoot?: string; storeRoot?: string } = {},
 ): IncomingResult {
-  // NHẬN ⇒ gốc "SẼ nằm đâu". Đây CHÍNH LÀ chỗ đã hỏng: máy chưa có `docs_visual/` thì mọi
-  // file của mục đó bị từ chối, nên thư mục vĩnh viễn không ra đời (xem `mirrorRootFor`).
+  // RECEIVE ⇒ the root "WHERE IT WILL LIVE". This IS EXACTLY where it broke: a machine without `docs_visual/` refused every
+  // file of that entry, so the folder was never born (see `mirrorRootFor`).
   const root = mirrorRootFor(area, opts);
   if (!root) return { verdict: "none", applied: false, queued: false, error: `không xác định được chỗ đặt mục ${area} trên máy này` };
   const abs = resolveMirrorPath(root, rel);
@@ -450,15 +450,15 @@ export function receiveFile(
   const base = readBase(db, peerId, area, rel);
   const verdict = classify(base?.hash ?? null, mineHash, theirHash);
   if (verdict === "same") {
-    // Hai bên khớp ⇒ đây LÀ một lần gặp nhau. Đóng mốc, nếu không thì lượt sau lại "không có base".
+    // Both sides match ⇒ this IS a meeting. Close the mark, otherwise the next round again has "no base".
     writeBase(db, peerId, area, rel, theirHash, isMergeableText(body) ? body : null);
     return { verdict, applied: false, queued: false };
   }
   if (verdict === "none" || verdict === "push") return { verdict, applied: false, queued: false };
 
   if (opts.autoApply) {
-    // Cặp MỘT CHIỀU, phía đích: nguồn thắng, không hỏi. `§9.7` ca 5 đòi UI nói TRƯỚC là sẽ bị đè —
-    // đó là việc của bề mặt lúc đặt chiều, không phải chỗ này im lặng không ghi gì.
+    // ONE-WAY pair, target side: the source wins, no asking. `§9.7` case 5 requires the UI to say BEFOREHAND it will be overwritten —
+    // that is the surface's job when setting the direction, not a reason for this place to silently write nothing.
     try {
       writeFileAtomic(abs, body);
     } catch (e) {
@@ -483,18 +483,18 @@ export function receiveFile(
 
 // splitLines · eolOf · mergedText: mirror-merge.ts
 
-// ── Cửa cho bề mặt ────────────────────────────────────────────────────────────────────
+// ── Doors for the surface ────────────────────────────────────────────────────────────────────
 
 /**
- * Kết nối DÙNG LẠI cho lớp mirror.
+ * A REUSED connection for the mirror layer.
  *
- * 🔴 Vì sao không mở-rồi-đóng mỗi lượt: `openMemory()` chạy trọn `SCHEMA` + `FTS` + kiểm
- * migration ở MỖI lần mở. Lượt mirror đầu tiên xử **5.446 tệp** (đo 2026-09-23), nên mở
- * theo từng file là trả cái giá đó năm nghìn lượt cho một việc chỉ cần một lần.
+ * 🔴 Why not open-then-close every round: `openMemory()` runs the whole `SCHEMA` + `FTS` + migration
+ * check on EVERY open. The first mirror round handled **5,446 files** (measured 2026-09-23), so opening
+ * per file pays that cost five thousand times for a job that needs it only once.
  *
- * Khoá theo ĐƯỜNG KHO, không phải một cờ bật/tắt: `memory relocate` đổi đường giữa lúc
- * daemon sống, và một handle ướp cứng sẽ ghi tiếp vào kho CŨ — đúng họ lỗi hằng `MEMORY_DB`
- * đóng băng lúc nạp module đã trả giá ngày 2026-09-15.
+ * Keyed by STORE PATH, not an on/off flag: `memory relocate` changes the path while the
+ * daemon is alive, and a hard-cached handle would keep writing into the OLD store — exactly the bug family of the constant `MEMORY_DB`
+ * frozen at module load, paid for on 2026-09-15.
  */
 let mirrorDbCache: { path: string; db: MemoryDB } | null = null;
 export function mirrorDb(): MemoryDB {
@@ -503,39 +503,39 @@ export function mirrorDb(): MemoryDB {
   try {
     mirrorDbCache?.db.close();
   } catch {
-    /* đóng được thì tốt */
+    /* closing works, fine */
   }
   mirrorDbCache = { path, db: openMemory(path) };
   return mirrorDbCache.db;
 }
 
 /**
- * Bộ hook cho lớp phiên (`peer.ts`) — CỬA DUY NHẤT nối dây với trạng thái.
+ * The hook set for the session layer (`peer.ts`) — the ONLY DOOR wiring the wire to the state.
  *
- * Bốn chỗ trong `index.ts` dựng phiên (nghe · gọi thẳng · qua relay · qua đục lỗ) đều lấy
- * từ đây. Dựng riêng ở từng chỗ là cách bốn bản lệch nhau, mà lệch ở lớp này nghĩa là một
- * đường nào đó **áp thẳng thay vì hỏi** — đúng thứ hàng đợi duyệt sinh ra để chặn.
+ * The four places in `index.ts` that build sessions (listen · direct call · via relay · via hole punching) all take
+ * from here. Building separately at each place is how four versions drift apart, and drifting at this layer means some
+ * path **applies directly instead of asking** — exactly what the approval queue was born to stop.
  *
- * Fail-open ở mọi nhánh (điều 9): quét hỏng ⇒ kiểm kê rỗng; kho không mở được ⇒ coi như
- * không nhận gì. Lớp mirror hỏng KHÔNG bao giờ được kéo lớp khối theo.
+ * Fail-open on every branch (constitution article 9): scan failed ⇒ empty inventory; store cannot open ⇒ treat as
+ * receiving nothing. A broken mirror layer must NEVER drag the block layer down.
  */
 /**
- * Bản của máy kia mà ta ĐÃ XÉT và CỐ Ý không nhận — theo máy · đường dẫn · băm CỦA HỌ.
+ * Versions of the other machine that we HAVE CONSIDERED and DELIBERATELY not taken — by machine · path · THEIR hash.
  *
- * 🔴 Đo 2026-09-25: máy kia chở lại đúng 4 file docs MỖI LƯỢT (527 lượt liên tiếp). Ta đã sửa chúng
- * sau lần gặp cuối ⇒ phân loại ra `push` (bản mình mới hơn) ⇒ không ghi, không xếp hàng, và KHÔNG
- * KHAI gì — nên bên gửi vẫn thấy băm lệch và chở lại mãi. Cùng bệnh với hàng đợi trước khi có `pending`.
- * Khai kèm `pending` ⇒ bên gửi bỏ qua đúng bản đó; bản đó đổi băm thì lại được chở và XÉT LẠI.
- * Giữ trong bộ nhớ tiến trình: khởi động lại thì tốn đúng một lượt chở lại rồi tự khai tiếp.
+ * 🔴 Measured 2026-09-25: the other machine carried exactly the same 4 docs files again EVERY ROUND (527 rounds in a row). We had edited them
+ * after the last meeting ⇒ classified as `push` (our version newer) ⇒ not written, not queued, and NOTHING
+ * DECLARED — so the sender still saw a hash mismatch and carried them again forever. The same illness as the queue before `pending` existed.
+ * Declared along with `pending` ⇒ the sender skips exactly that version; once that version changes hash it is carried again and RE-CONSIDERED.
+ * Kept in process memory: a restart costs exactly one round of re-carrying and then it declares again by itself.
  */
 const declined = new Map<string, Map<string, string>>();
 
 /**
- * Hai trí nhớ chống "hỏi lại bản của chính mình" (user 25/09 — máy kia duyệt xong thì máy này lại
- * bị hỏi về đúng nội dung nó đã gửi đi):
- *   · `knownBase` — mốc đã ghi, để lượt khớp không phải hỏi kho cho từng file mỗi lượt;
- *   · `sentHashes` — băm máy này đã CHỞ đi, theo máy · đường dẫn (giữ vài bản gần nhất).
- * Giữ trong bộ nhớ tiến trình; khởi động lại thì lượt khớp đầu tiên tự dựng lại `knownBase`.
+ * Two memories against "asking again about our own version" (user 25/09 — once the other machine approved, this machine was
+ * asked about exactly the content it had sent out):
+ *   · `knownBase` — the marks written, so a matching round does not have to ask the store for each file every round;
+ *   · `sentHashes` — hashes this machine has CARRIED out, by machine · path (keeping the last few versions).
+ * Kept in process memory; after a restart the first matching round rebuilds `knownBase` by itself.
  */
 const knownBase = new Map<string, string>();
 const sentHashes = new Map<string, string[]>();
@@ -587,9 +587,9 @@ export function mirrorHooks(opts: {
   converged: (peerId: string, area: MirrorArea, rel: string, hash: string) => void;
   sent: (peerId: string, area: MirrorArea, rel: string, hash: string) => void;
 } {
-  // Tra chiều đồng bộ. Tiêm được vì cổng dựng HAI "máy" trong MỘT tiến trình, mà cấu hình
-  // thì chỉ có một — không tiêm thì cả hai máy giả đọc chung một chiều và ca `one-way`
-  // không dựng lại được. Mặc định vẫn là cấu hình thật, nên đường production không đổi.
+  // Look up the sync direction. Injectable because the gate builds TWO "machines" in ONE process, while the config
+  // is only one — without injection both fake machines read the same direction and the `one-way` case
+  // cannot be reproduced. The default is still the real config, so the production path is unchanged.
   const lookup: PeerSyncLookup = opts.peerSync ?? getPeerSync;
   // Injected roots (gates build two fake machines) ⇒ keep the inventory file inside them, so a test
   // can never write into the real machine dir. Production (no roots) ⇒ the machine dir.
@@ -613,10 +613,10 @@ export function mirrorHooks(opts: {
       }
     },
     declared: (peerId, entries) => rememberPeerInventory(peerId, entries, invFile),
-    // CÙNG `opts` với `inventory` — đó là cả điểm của việc phép đọc sống ở đây chứ không ở
-    // lớp dây: một gốc, một câu trả lời cho *"file này nằm đâu"*.
+    // The SAME `opts` as `inventory` — that is the whole point of the read living here and not in
+    // the wire layer: one root, one answer to *"where does this file live"*.
     read: (area, rel) => {
-      // ĐỌC: gốc chưa có thì `safeRead` trả `null` — cùng kết cục, một đường.
+      // READ: root missing ⇒ `safeRead` returns `null` — same outcome, one path.
       const root = mirrorRootFor(area, opts);
       if (!root) return null;
       const abs = resolveMirrorPath(root, rel);
@@ -624,11 +624,11 @@ export function mirrorHooks(opts: {
     },
     receive: (peerId, area, rel, body) => {
       try {
-        // Cặp MỘT CHIỀU mà NGUỒN là máy kia ⇒ ta là đích ⇒ áp thẳng, không hàng đợi (§9.2).
+        // ONE-WAY pair whose SOURCE is the other machine ⇒ we are the target ⇒ apply directly, no queue (§9.2).
         const cfg = lookup(peerId);
         const autoApply = (cfg.direction === "one-way" && isSourcePeer(cfg.source, peerId)) || isOtherMachineState(area, rel);
-        // Bản quay về đúng là thứ máy này đã chở đi ⇒ hai bên từng khớp ở đó: dời mốc TRƯỚC khi phân
-        // loại, để nó ra "push" (bản mình mới hơn) thay vì "hai bên cùng sửa" — không hỏi lại.
+        // The version coming back is exactly what this machine carried out ⇒ the two sides matched there: move the mark BEFORE
+        // classifying, so it comes out "push" (our version newer) instead of "both sides edited" — no asking again.
         const incoming = hashBytes(body);
         if ((sentHashes.get(memKey(peerId, area, rel)) ?? []).includes(incoming)) {
           writeBase(opts.db ?? mirrorDb(), peerId, area, rel, incoming, isMergeableText(body) ? body : null);
@@ -652,7 +652,7 @@ export function mirrorHooks(opts: {
             }
           }
         }
-        // Cố ý không nhận (bản mình mới hơn · mình đã xoá) ⇒ nhớ để khai; mọi kết cục khác ⇒ quên.
+        // Deliberately not taken (our version newer · we deleted it) ⇒ remember to declare it; every other outcome ⇒ forget.
         const skip = !r.applied && !r.queued && !r.error && (r.verdict === "push" || r.verdict === "none");
         noteDeclined(peerId, area, rel, skip ? hashBytes(body) : null);
         return { applied: r.applied, queued: r.queued, error: r.error, verdict: r.verdict };
@@ -661,14 +661,14 @@ export function mirrorHooks(opts: {
       }
     },
     /**
-     * Những gì ta ĐÃ CẦM của máy đó mà còn chờ người duyệt — khai ra để nó thôi gửi lại.
+     * What we HAVE TAKEN from that machine but is still waiting for a person to approve — declared so it stops resending.
      *
-     * 🔴 Không có phần khai này thì một mục trong hàng đợi bị chở lại MỖI LƯỢT, mãi mãi: file chờ
-     * duyệt không bao giờ nằm trên đĩa nên kiểm kê không thấy nó, và bên kia đọc ra *"máy này còn
-     * thiếu"*. Với liên kết thường trực (lượt cách nhau 30 giây) thì một hàng đợi 114 mục là 114
-     * file chạy lại suốt ngày — đo thật 24/09 ngay khi liên kết vừa thành thường trực.
+     * 🔴 Without this declaration an item in the queue is carried again EVERY ROUND, forever: a file waiting
+     * for approval never sits on disk so the inventory does not see it, and the other side reads *"this machine still
+     * lacks it"*. With a permanent link (rounds 30 seconds apart) a queue of 114 items is 114
+     * files running again all day — really measured 24/09 right as the link became permanent.
      *
-     * Fail-open: kho hỏng ⇒ khai rỗng ⇒ cùng lắm chở thừa, không được làm chết pha mirror.
+     * Fail-open: store broken ⇒ declare empty ⇒ at worst carry extra, must not kill the mirror phase.
      */
     pending: (peerId) => {
       try {
@@ -693,13 +693,13 @@ export function mirrorHooks(opts: {
           const root = mirrorRootFor(area, opts);
           const abs = root ? resolveMirrorPath(root, rel) : null;
           const body = abs ? safeRead(abs) : null;
-          // Chỉ ghi khi byte trên đĩa ĐÚNG là băm đó — kiểm kê có thể đã cũ một nhịp.
+          // Only write when the bytes on disk ARE exactly that hash — the inventory may be one beat stale.
           if (!body || hashBytes(body) !== hash) return;
           writeBase(db, peerId, area, rel, hash, isMergeableText(body) ? body : null);
         }
         knownBase.set(k, hash);
       } catch {
-        /* fail-open: thiếu mốc thì cùng lắm hỏi thừa một lần, không làm chết pha mirror */
+        /* fail-open: a missing mark at worst means asking once too many, it does not kill the mirror phase */
       }
     },
     sent: (peerId, area, rel, hash) => {
@@ -712,8 +712,8 @@ export function mirrorHooks(opts: {
     mayPush: (peerId) => {
       try {
         const cfg = lookup(peerId);
-        // Một chiều: chỉ máy NGUỒN được đẩy. Nguồn chưa khai ⇒ KHÔNG đẩy — thà không đồng bộ
-        // còn hơn đoán ai là chủ rồi đè lên bản của người ta.
+        // One-way: only the SOURCE machine may push. Source not declared ⇒ DO NOT push — better not to sync
+        // than to guess who the owner is and overwrite someone's version.
         if (cfg.direction === "one-way") return !isSourcePeer(cfg.source, peerId);
         return true;
       } catch {
@@ -725,7 +725,7 @@ export function mirrorHooks(opts: {
 
 export type PeerSyncLookup = (peerId: string) => { direction: "two-way" | "one-way"; source?: string; origin?: string };
 
-/** Máy kia có phải NGUỒN của cặp một chiều không. So bỏ gạch nối, không phân biệt hoa thường. */
+/** Is the other machine the SOURCE of a one-way pair. Compared with dashes removed, case-insensitive. */
 function isSourcePeer(source: string | undefined, peerId: string): boolean {
   if (!source) return false;
   const n = (s: string): string => s.replace(/-/g, "").toUpperCase();
@@ -733,12 +733,12 @@ function isSourcePeer(source: string | undefined, peerId: string): boolean {
 }
 
 /**
- * GỠ MÁY ⇒ quên trọn trạng thái mirror của máy đó: hàng đợi duyệt · mốc `base` · phần đã từ chối.
+ * UNPAIR A MACHINE ⇒ forget the whole mirror state of that machine: approval queue · `base` marks · the refused part.
  *
- * 🔴 Hàm tiền thân (`clearPeerQueue`) có từ lúc dựng mirror nhưng KHÔNG AI GỌI (audit 25/09): gỡ máy
- * xong, các file chờ duyệt của nó vẫn nằm trong *Cụm máy* và nút Nhận vẫn ghi được chúng ra đĩa. Mốc
- * `base` cũ còn lại thì lần ghép lại sau sẽ phân loại theo một lần gặp đã hết nghĩa.
- * So vân tay theo dạng CHUẨN HOÁ (bỏ gạch, không phân biệt hoa thường) — sổ và phiên có thể ghi khác nhau.
+ * 🔴 The predecessor function (`clearPeerQueue`) existed since mirror was built but NO ONE CALLED IT (audit 25/09): after unpairing
+ * a machine, its files waiting for approval still sat in *Machine cluster* and the Take button could still write them to disk. Old
+ * `base` marks left behind meant the next re-pairing would classify by a meeting that no longer meant anything.
+ * Fingerprints are compared in NORMALISED form (dashes removed, case-insensitive) — the ledger and the session may write them differently.
  */
 export function forgetPeerMirror(db: MemoryDB, peerId: string): { queue: number; bases: number } {
   const norm = (s: string): string => s.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -830,7 +830,7 @@ export type DirectionResult =
   | { ok: false; reason: "pending" | "no-inventory" | "diverged"; count?: number; at?: string };
 
 /**
- * THE one place that changes a pair's sync direction (HP điều 17: CLI and HTTP both call this).
+ * THE one place that changes a pair's sync direction (constitution article 17: CLI and HTTP both call this).
  *
  * Going to one-way, or changing the source, is allowed only when both sides have converged:
  *   ① quick: no item of that peer is still waiting for review in the queue;
@@ -866,16 +866,16 @@ export function setPeerDirection(
   return { ok: true, direction: c.direction, ...(c.source ? { source: c.source } : {}), ...(c.origin ? { origin: c.origin } : {}) };
 }
 
-// ── TỰ DUYỆT hàng chờ hai chiều (plan/24 §9.6b) ──────────────────────────────────────────
+// ── AUTO-APPROVE the two-way queue (plan/24 §9.6b) ──────────────────────────────────────────
 //
-// Hàng chờ vẫn là cửa duy nhất; cài đặt `mirrorAuto` chỉ quyết thay người bấm. Mỗi quyết định đi qua
-// `applyQueued` — nên chốt "đĩa đổi sau khi nhận thì không đè" vẫn giữ nguyên.
-//   · `author`: bên kia sửa (mình không) ⇒ nhận · khác đoạn ⇒ gộp · cùng đoạn ⇒ bản SỬA TRƯỚC thắng: mình sửa sau thì
-//     bản của mình được CẤT vào `mirror-stash/` (thư mục máy, không đồng bộ) để làm tiếp trên bản mới; không biết bên nào
-//     trước (thiếu giờ sửa, hoặc trùng giờ) ⇒ hỏi. Cả hai máy tính cùng một bên thắng nên tự hội tụ.
-//   · `fixed`: bản của máy được chọn thắng (máy này ⇒ giữ bản máy này; máy kia ⇒ nhận, khác đoạn thì gộp); mục đến từ
-//     một máy thứ ba khi mình không phải máy được chọn ⇒ hỏi.
-// Mục "để sau" không bị đụng: người dùng đã nói hỏi lại khi có cái mới.
+// The queue is still the only door; the `mirrorAuto` setting only decides in place of the clicker. Every decision goes through
+// `applyQueued` — so the lock "disk changed after receiving ⇒ do not overwrite" stays as is.
+//   · `author`: the other side edited (we did not) ⇒ take · different hunks ⇒ merge · same hunk ⇒ the version EDITED FIRST wins: if we edited later then
+//     our version is STASHED into `mirror-stash/` (a machine folder, not synced) to keep working on top of the new version; unknown which side
+//     came first (missing edit time, or same time) ⇒ ask. Both machines compute the same winner so they converge by themselves.
+//   · `fixed`: the chosen machine's version wins (this machine ⇒ keep this machine's version; the other machine ⇒ take, different hunks ⇒ merge); items from
+//     a third machine when we are not the chosen machine ⇒ ask.
+// "Later" items are not touched: the user already said to ask again when there is something new.
 
 export interface AutoAction {
   at: string;

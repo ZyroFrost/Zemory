@@ -1,5 +1,5 @@
 /**
- * Named SQL for the memory domain — ONE place per query (02_RULES §Luật khi VIẾT "SQL — 1 CÁCH", plan/27 §2g).
+ * Named SQL for the memory domain — ONE place per query (02_RULES §Rules when WRITING "SQL — 1 WAY", plan/27 §2g).
  *
  * Before writing a query, look here: if it exists, call it by name; if not, add ONE named entry here instead of writing
  * the string at the call site. The guard hook and the ratchet gate read this file to recognise a query that already has

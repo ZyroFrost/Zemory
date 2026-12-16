@@ -1,31 +1,31 @@
-// SỔ TIẾN TRÌNH — mọi tiến trình app này sinh ra, khai một chỗ.
+// PROCESS LEDGER — every process this app spawns, declared in one place.
 //
-// Vì sao là MÃ chứ không phải một trang docs (`app-design` §B1 đòi "phải có sổ liệt kê"): sổ viết
-// tay trôi khỏi thực tế ngay lượt ai đó thêm một `spawn` mà quên ghi — và không gì kêu. Ở đây nó
-// là dữ liệu, nên cổng `process-ledger` đối chiếu được **sổ** với **số nơi spawn thật trong mã**;
-// thêm tiến trình mà không khai ⇒ gate ĐỎ.
+// Why it is CODE rather than a docs page (`app-design` §B1 demands "there must be a ledger listing them"): a hand-written
+// ledger drifts from reality the moment someone adds a `spawn` and forgets to record it — and nothing complains. Here it
+// is data, so the `process-ledger` gate can compare the **ledger** with **the number of real spawn sites in the code**;
+// adding a process without declaring it ⇒ the gate goes RED.
 //
-// Ca thật đẻ ra sổ này (user báo 2026-09-16): `tray_windows_release.exe` đứng lẻ trên Task Manager
-// suốt gần hai tháng. Đo lại thì nó KHÔNG mồ côi — nó là con của daemon, nên tab Processes đã gom
-// đúng; thứ lộ ra là **cái tên của thư viện** ở tab Details. Không ai biết vì không có chỗ nào khai
-// "app này sinh ra những tiến trình nào".
+// The real case that gave birth to this ledger (user reported 2026-09-16): `tray_windows_release.exe` stood alone in Task Manager
+// for nearly two months. Measured again, it is NOT orphaned — it is the daemon's child, so the Processes tab grouped it
+// correctly; what showed was **the library's name** in the Details tab. Nobody knew because there was no place declaring
+// "which processes this app spawns".
 
-/** Một tiến trình app có thể sinh ra. */
+/** One process the app can spawn. */
 export interface AppProcess {
-  /** Tên HIỆN RA trên bảng tiến trình của HĐH. */
+  /** The name SHOWN in the OS process table. */
   shownAs: string;
-  /** File mã phóng nó. */
+  /** The code file that launches it. */
   spawnedBy: string;
-  /** Sống bao lâu: cùng daemon · một lượt việc · cho tới khi người dùng đóng. */
+  /** How long it lives: with the daemon · one job run · until the user closes it. */
   lifetime: "daemon" | "job" | "window" | "oneshot";
-  /** Ẩn cửa sổ console chưa (`app-design` §B2). */
+  /** Whether the console window is hidden (`app-design` §B2). */
   hidden: boolean;
   note: string;
 }
 
 /**
- * ⚠ THÊM MỘT `spawn` MỚI LÀ PHẢI THÊM MỘT DÒNG Ở ĐÂY. Cổng đối chiếu số nơi spawn trong
- * `backend/src/` với `spawnSites` bên dưới — lệch là đỏ, kể cả khi tiến trình mới chạy đúng.
+ * ⚠ ADDING A NEW `spawn` MEANS ADDING A LINE HERE. The gate compares the number of spawn sites in
+ * `backend/src/` with `spawnSites` below — a mismatch is red, even when the new process runs correctly.
  */
 export const APP_PROCESSES: AppProcess[] = [
   {
@@ -174,10 +174,10 @@ export const APP_PROCESSES: AppProcess[] = [
 ];
 
 /**
- * Số nơi gọi `spawn(` trong `backend/src/` mà sổ trên đã phủ.
+ * The number of `spawn(` call sites in `backend/src/` that the ledger above covers.
  *
- * Con số này là DÂY NỐI giữa sổ và mã: cổng đếm số nơi spawn thật rồi so với đây. Thêm một nơi
- * spawn mà không cập nhật cả hai ⇒ đỏ. Cố tình để là SỐ chứ không phải danh sách đường dẫn —
- * đường dẫn đổi theo mỗi lần dời file, còn "có bao nhiêu chỗ phóng tiến trình" thì không.
+ * This number is the WIRE between the ledger and the code: the gate counts the real spawn sites and compares with this. Adding a
+ * spawn site without updating both ⇒ red. Deliberately a NUMBER rather than a list of paths —
+ * paths change with every file move, while "how many places launch processes" does not.
  */
 export const spawnSites = 27;

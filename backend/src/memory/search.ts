@@ -27,29 +27,29 @@ export interface SearchHit {
   score: number;
   snippet: string;
   /**
-   * Đính kèm của tin này — ĐƯỜNG DẪN để agent MỞ RA XEM, không phải để tìm bằng ảnh.
+   * Attachments of this message — a PATH for the agent to OPEN AND LOOK AT, not for searching by image.
    *
-   * Khuyết khi tin không có đính kèm (gần hết số tin), nên payload thường ngày không nặng thêm.
-   * Ảnh không nằm trong FTS cũng không có vector: recall tìm bằng CHỮ quanh ảnh rồi dẫn tới đây,
-   * và chỗ này là thứ cho agent nhìn được vật chứng (HP điều 6 bậc ②, `plan/23 §7` cấm OCR).
+   * Absent when the message has no attachment (nearly all messages), so the everyday payload gets no heavier.
+   * Images are not in FTS and have no vector: recall finds them by the TEXT around the image and then leads here,
+   * and this is what lets the agent see the evidence (constitution article 6 step ②, `plan/23 §7` forbids OCR).
    */
   attachments?: RecallAttachment[];
-  /** Gộp near-duplicate: số bản gần trùng đã xếp sau dòng này (plan 17 §1.2). Khuyết = 0. */
+  /** Near-duplicate collapsing: number of near-duplicates ranked behind this row (plan 17 §1.2). Absent = 0. */
   similar?: number;
   /**
-   * ID của các bản gần trùng đã gom vào dòng này (tối đa `SIMILAR_IDS_CAP`).
+   * IDs of the near-duplicates gathered into this row (at most `SIMILAR_IDS_CAP`).
    *
-   * Vì sao trả ID chứ chỉ đếm số: có số mà không có ID thì agent muốn xem bản khác phải TÌM
-   * LẠI toàn bộ với `collapse:false` — một lượt search nữa cho một việc đáng lẽ là một lượt
-   * `memory_show`. Có ID thì mở đúng cái cần, không cái nào bị che (điều 8: hiện lớp mỏng
-   * trước, đào sâu khi cần — KHÔNG phải ẩn bớt).
+   * Why return IDs rather than only a count: with a count and no IDs an agent wanting to see another copy has to SEARCH
+   * AGAIN in full with `collapse:false` — one more search for what should be one
+   * `memory_show`. With IDs it opens exactly what it needs, nothing is hidden (constitution article 8: show the thin layer
+   * first, dig deeper when needed — NOT hide some away).
    */
   similarIds?: number[];
 }
 
 export interface SearchOptions {
   dbPath?: string;
-  /** Tắt việc hạ điểm tin tool (mặc định tin tool bị hạ trong recall thường). */
+  /** Turn off the demotion of tool messages (by default tool messages are demoted in ordinary recall). */
   includeTools?: boolean;
   /** Restrict to this project root (normalized match). Ignored if `all`. */
   project?: string;
@@ -65,19 +65,19 @@ export interface SearchOptions {
   source?: string;
   /** Filter: only this origin bucket ('local' agent transcripts | 'web' chat). */
   origin?: string;
-  /** Filter: only this message role — 'user' (người thật gõ) · 'assistant' · 'tool'. */
+  /** Filter: only this message role — 'user' (a real person typed it) · 'assistant' · 'tool'. */
   role?: string;
   /** Filter: only messages at/after this epoch-ms timestamp. */
   sinceMs?: number;
-  /** Filter: only messages that carry at least one attachment (chip "Có ảnh"). */
+  /** Filter: only messages that carry at least one attachment (the "Has image" chip). */
   hasAttachment?: boolean;
   /** Recency blend override: true/false force on/off, undefined = default (on). */
   recency?: boolean;
-  /** Gộp near-duplicate: true/false ép bật/tắt, undefined = mặc định (TẮT — trượt cổng recall). */
+  /** Near-duplicate collapsing: true/false forces on/off, undefined = default (OFF — failed the recall gate). */
   collapse?: boolean;
-  /** Cổng "không biết": true/false ép bật/tắt, undefined = mặc định (TẮT — còn nợ đo lường). */
+  /** "Don't know" gate: true/false forces on/off, undefined = default (OFF — measurement still owed). */
   abstain?: boolean;
-  /** Trộn cosine vào thứ hạng (rerank rẻ): true/false ép, undefined = mặc định (BẬT). */
+  /** Mix cosine into the ranking (cheap rerank): true/false forces, undefined = default (ON). */
   vecMix?: boolean;
   /** Provenance lanes to EXCLUDE from results; undefined = the saved scope list. */
   excludeLanes?: ScopeLane[];
@@ -88,60 +88,60 @@ export interface SearchOptions {
 export const DEFAULT_SEARCH_LIMIT = 12;
 
 const RRF_K = 60;
-// Bốn trọng số này ĐO ĐƯỢC nên phải chỉnh được từ ngoài (cùng lý lẽ như POOL bên dưới): không
-// thì mỗi lần thử một cấu hình lại phải sửa code + build, và không ai sweep nổi.
+// These four weights are MEASURABLE so they must be tunable from outside (same reasoning as POOL below): otherwise
+// every attempt at a config means editing code + building, and nobody could run a sweep.
 //
-// ⚠ TỔNG trọng số lexical phải cân với vector — bài học đo 2026-08-08. Khi ba luồng FTS mới
-// sống hẳn (bản vá `17fe270`), tổng lexical thành 1.0+0.6+0.6 = 2.2 đè vector 1.0, tức semantic
-// bị áp phiếu 2,2:1. Đo trên 34 câu prose: vector-thuần @10 59% · @3 50%, còn fused chỉ @10 53%
-// · @3 41% — có 3 câu vector xếp hạng 1 mà fusion đẩy ra ngoài top-10. Trước bản vá luồng `tri`
-// trả 0 kết quả cho 56/56 câu nên FTS gần như không có phiếu và hybrid ≈ vector-thuần; bản vá
-// làm chúng sống lại mà KHÔNG cân lại trọng số ⇒ prose tụt.
+// ⚠ The TOTAL lexical weight must balance the vector — lesson measured 2026-08-08. When the three new FTS lanes
+// came fully alive (patch `17fe270`), the lexical total became 1.0+0.6+0.6 = 2.2 against vector 1.0, so semantic
+// was outvoted 2.2:1. Measured on 34 prose queries: pure vector @10 59% · @3 50%, while fused only @10 53%
+// · @3 41% — 3 queries ranked first by vector were pushed out of the top-10 by fusion. Before the patch the `tri` lane
+// returned 0 results for 56/56 queries so FTS had almost no vote and hybrid ≈ pure vector; the patch
+// brought them back to life WITHOUT rebalancing the weights ⇒ prose dropped.
 //
-// CÂN LẠI 2026-08-08 (hai vòng sweep, 56 câu có nhãn, kho 768 — cổng điều 12):
-//   trước  word 1.0 · tri 0.6 · or 0.6 · vec 1.0 → @1 20% @3 25% @10 32% @40 43% MRR 0.235 · prose@10 53%
+// REBALANCED 2026-08-08 (two sweep rounds, 56 labelled queries, 768 store — constitution article 12 gate):
+//   before  word 1.0 · tri 0.6 · or 0.6 · vec 1.0 → @1 20% @3 25% @10 32% @40 43% MRR 0.235 · prose@10 53%
 //   sau    word 1.0 · tri 0.3 · or 0.3 · vec 1.6 → @1 16% @3 30% @10 39% @40 45% MRR 0.255 · prose@10 62%
-// Net thắng: @3 +5 · @10 +7 · @40 +2 · MRR +8,5% · prose +9 điểm (đúng lại mốc 62% từng đo trước
-// bản vá) · tool_result@10 0% → 13%. ĐÁNH ĐỔI ĐÃ BIẾT: @1 tụt 4 điểm (2 câu/56) — nâng luồng AND
-// lên 1.5 rồi 2.0 đều KHÔNG lấy lại được, nên đó là giá của việc bỏ phiếu-lexical-áp-đảo, không
-// phải lỗi cấu hình. Chạy lại cùng cấu hình cho ra y hệt ⇒ kho trôi không phải nhiễu.
-// `tool_use` giữ 0% ở MỌI cấu hình — lớp đó không có vector lẫn trigram, trọng số không cứu được.
+// Net win: @3 +5 · @10 +7 · @40 +2 · MRR +8.5% · prose +9 points (back at the 62% mark measured before
+// the patch) · tool_result@10 0% → 13%. KNOWN TRADE-OFF: @1 drops 4 points (2 queries/56) — raising the AND lane
+// to 1.5 and then 2.0 did NOT win it back, so that is the price of dropping the lexical-majority vote, not
+// a config error. Re-running the same config gives exactly the same ⇒ the store drifting is not noise.
+// `tool_use` stays at 0% in EVERY config — that class has neither vector nor trigram, weights cannot save it.
 const W_WORD = Number(process.env.ZEMORY_W_WORD) || 1.0;
 const W_TRI = Number(process.env.ZEMORY_W_TRI) || 0.3;
-/** Luồng "khớp BẤT KỲ từ nào" — lưới vét cho truy vấn dài. Trọng số THẤP hơn AND có chủ ý:
- *  nó rộng nên dùng để pool không rỗng, không phải để quyết thứ hạng đầu. */
+/** The "match ANY word" lane — a sweep net for long queries. Weight deliberately LOWER than AND:
+ *  it is broad so it is used to keep the pool non-empty, not to decide the top ranks. */
 const W_OR = Number(process.env.ZEMORY_W_OR) || 0.3;
 const W_VEC = Number(process.env.ZEMORY_W_VEC) || 1.6; // semantic stream weight (hybrid)
-// Số ứng viên kéo về TỪ MỖI LUỒNG trước khi gộp RRF. Đây là **TRẦN** của cả hệ: thứ không
-// lọt vào đây thì không lớp xếp nào cứu được. Đo 2026-08-03 trên corpus 34 câu có nhãn: với
-// POOL=60, hybrid đạt recall@40 = 56% ⇒ **44% số câu đáp án không hề có trong pool**. Chuẩn
-// ngành khuyên lớp lấy nên kéo 50–1.000 ứng viên và tối ưu RECALL, còn rerank lo PRECISION.
-// Để chỉnh được từ ngoài vì đây là thứ ĐO ĐƯỢC — xem `evals/recallbench.ts`.
+// Number of candidates pulled FROM EACH LANE before RRF merging. This is the **CEILING** of the whole system: what does not
+// get in here no ranking layer can save. Measured 2026-08-03 on a corpus of 34 labelled queries: with
+// POOL=60, hybrid reached recall@40 = 56% ⇒ **for 44% of the queries the answer was not in the pool at all**. Industry
+// practice advises the retrieval layer to pull 50–1,000 candidates and optimise RECALL, with rerank handling PRECISION.
+// Tunable from outside because this is MEASURABLE — see `evals/recallbench.ts`.
 const POOL = Number(process.env.ZEMORY_POOL) || 60;
-// Hai hằng số này ĐO ĐƯỢC nên phải chỉnh được từ ngoài — không thì mỗi lần thử một cấu hình
-// lại phải sửa mã + build lại, và người sau muốn kiểm chứng số của tôi cũng không làm nổi.
-// Bối cảnh (bench 34 câu có nhãn, 2026-08-03): bật rerank làm recall@10 TỤT 41% → 26% và MRR
-// 0,238 → 0,129. Giả thuyết "mô hình không đọc được tiếng Việt" đã bị BÁC bằng phép thử phân
-// biệt (`bge-reranker-base` tách đúng/sai chủ đề rất rõ). Hai nghi can còn lại chính là đây:
-//   · CHARS=2000 cắt cụt tin dài ⇒ cross-encoder không thấy đoạn phân biệt, trong khi vector
-//     đã nhúng cả tin;
-//   · POOL=40 cho nó quá nhiều cơ hội xáo lại thứ hạng vốn đã tốt của hybrid — mà 40 ứng viên
-//     ở kho này đều CÙNG chủ đề, tức không có cái nào "lạc đề" để nó loại.
+// These two constants are MEASURABLE so they must be tunable from outside — otherwise every attempt at a config
+// means editing code + rebuilding, and someone later wanting to verify my numbers could not either.
+// Context (bench of 34 labelled queries, 2026-08-03): turning rerank on made recall@10 DROP 41% → 26% and MRR
+// 0.238 → 0.129. The hypothesis "the model cannot read Vietnamese" was REJECTED by a discrimination
+// test (`bge-reranker-base` separates on-topic/off-topic very clearly). The two remaining suspects are exactly these:
+//   · CHARS=2000 truncates long messages ⇒ the cross-encoder does not see the distinguishing passage, while the vector
+//     embedded the whole message;
+//   · POOL=40 gives it too many chances to reshuffle hybrid's already good ranking — and the 40 candidates
+//     in this store are all on the SAME topic, so there is nothing "off-topic" for it to remove.
 const RERANK_POOL = Number(process.env.ZEMORY_RERANK_POOL) || 40; // top RRF candidates rescored by the cross-encoder
 const RERANK_CHARS = Number(process.env.ZEMORY_RERANK_CHARS) || 2000; // doc chars fed to the reranker
 
 /**
- * Vai THẬT của một message, cho bộ lọc `role`.
+ * The REAL role of a message, for the `role` filter.
  *
- * API của Anthropic trả `tool_result` TRONG LƯỢT `user`, nên transcript — và cột
- * `messages.role` dẫn xuất từ nó — ghi 'user' cho cả output của máy. Trung thực với nguồn,
- * nhưng lọc `role='user'` thì kéo về toàn rác: đo 2026-07-26 trên DB thật, **44.102/69.324
- * tin role='user' (63,6%) là `tool_result`**, chỉ 36,4% là người gõ. `tool_name` ở role=user
- * = 0 dòng nên không phân biệt được bằng metadata; mọi tin tool_result đều BẮT ĐẦU bằng
- * marker (44.102 = 44.102) ⇒ luật dưới đây tất định, không đoán.
+ * Anthropic's API returns `tool_result` INSIDE the `user` TURN, so the transcript — and the
+ * `messages.role` column derived from it — records 'user' even for machine output. Faithful to the source,
+ * but filtering `role='user'` pulls back pure junk: measured 2026-07-26 on the real DB, **44,102/69,324
+ * role='user' messages (63.6%) are `tool_result`**, only 36.4% typed by a person. `tool_name` at role=user
+ * = 0 rows so metadata cannot tell them apart; every tool_result message STARTS with the
+ * marker (44,102 = 44,102) ⇒ the rule below is deterministic, no guessing.
  *
- * Nhờ vậy `role='user'` = **người thật hỏi gì**, còn `role='tool'` = output công cụ.
- * (`digest.ts` đã loại đúng từ trước bằng `NON_NL`, không đụng tới.)
+ * Thanks to that `role='user'` = **what a real person asked**, and `role='tool'` = tool output.
+ * (`digest.ts` already excluded these correctly with `NON_NL`, not touched.)
  */
 const TOOL_RESULT_PREFIX = /^\s*\[tool[_ ]result/i;
 function roleMatches(role: string, content: string, want: string): boolean {
@@ -151,7 +151,7 @@ function roleMatches(role: string, content: string, want: string): boolean {
   return role === want;
 }
 
-// MỘT bản so-path cho cả hệ (F4, 2026-08-02) — bản cũ ở đây không cắt gạch cuối.
+// ONE path-comparison version for the whole system (F4, 2026-08-02) — the old one here did not strip the trailing slash.
 const norm = projectKey;
 
 /** The project as `sessions.project_root` stores it (the host spelling), for the SQL filter of the FTS streams: in the
@@ -202,46 +202,46 @@ interface WeightedStream {
 }
 
 /**
- * BA luồng FTS cho một truy vấn, gộp bằng RRF.
+ * THREE FTS lanes for one query, merged by RRF.
  *
- * Vì sao ba chứ không phải hai (đo 2026-08-08 trên corpus 56 câu có nhãn, kho 768d):
- * bản cũ chỉ có `word` (AND ngầm) + `tri` (khớp NGUYÊN CỤM cả câu). Cả hai đều đòi hỏi quá
- * chặt với **câu hỏi dài tự nhiên** — thứ agent thật sự gửi vào `memory_search`:
- *   · `tri` khớp nguyên cụm ⇒ **56/56 câu trả 0 kết quả**. Nửa sức FTS chết hẳn, và vì
- *     fail-open nên KHÔNG có gì báo — cổng vẫn xanh, chỉ recall âm thầm mất.
- *   · `word` AND ⇒ trung bình còn **5,4 ứng viên** trên cả kho 215k tin; `prose` recall@10
- *     chỉ **3%**. Pool bị cắt sạch TRƯỚC khi có gì để xếp hạng.
- * Đây là lời giải cho báo cáo "search trả rác": hỏi câu dài thì nhận về một hai kết quả
- * gần như ngẫu nhiên. Không phải lỗi model (đã đo: đồng nghĩa VI 0,824 vs khác nghĩa 0,602),
- * cũng không phải số chiều.
+ * Why three and not two (measured 2026-08-08 on a corpus of 56 labelled queries, 768d store):
+ * the old version had only `word` (implicit AND) + `tri` (match the WHOLE PHRASE of the query). Both demand far too
+ * much of **long natural questions** — what an agent actually sends to `memory_search`:
+ *   · `tri` matching the whole phrase ⇒ **56/56 queries returned 0 results**. Half of FTS was dead, and since
+ *     it is fail-open NOTHING reported it — the gate stayed green, recall just silently lost.
+ *   · `word` AND ⇒ on average **5.4 candidates** left over the whole 215k-message store; `prose` recall@10
+ *     only **3%**. The pool was cut clean BEFORE there was anything to rank.
+ * This is the answer to the "search returns junk" report: ask a long question and get back one or two results
+ * almost at random. Not a model error (measured: VI synonyms 0.824 vs different meaning 0.602),
+ * nor the dimension count.
  *
- * Thêm `word` OR làm LƯỚI VÉT, và cho `tri` khớp theo TỪ thay vì nguyên cụm. Kết quả đo:
- *   câu DÀI  — prose @10 **3% → 38%** · tool_use 0% → 14% · tool_result 0% → 13%
- *   câu NGẮN — không thua chỗ nào: tool_use 86%@1 giữ nguyên, tool_result 75% → **88%**@1,
+ * Added `word` OR as a SWEEP NET, and made `tri` match by WORD instead of the whole phrase. Measured results:
+ *   LONG queries  — prose @10 **3% → 38%** · tool_use 0% → 14% · tool_result 0% → 13%
+ *   SHORT queries — no loss anywhere: tool_use 86%@1 unchanged, tool_result 75% → **88%**@1,
  *              prose @10 76% → 88%
  *
- * ⚠ GIỮ lane AND, đừng bỏ. Bảng câu-dài xét riêng thì bỏ AND còn hơn (@10 41% so với 38%),
- * nhưng đo trên truy vấn NGẮN 2–3 từ khoá — lối dùng phổ biến nhất — thì bỏ AND kéo
- * `tool_result` @1 **75% → 63%**. Đổi 3 điểm ở nhóm yếu lấy 12 điểm ở nhóm mạnh là lỗ.
- * Trọng số OR cố ý THẤP hơn AND: nó rộng nên là lưới vét, không phải luồng chính.
+ * ⚠ KEEP the AND lane, do not drop it. On the long-query table alone dropping AND is better (@10 41% vs 38%),
+ * but measured on SHORT queries of 2–3 keywords — the most common usage — dropping AND pulls
+ * `tool_result` @1 **75% → 63%**. Trading 3 points in the weak group for 12 points in the strong group is a loss.
+ * The OR weight is deliberately LOWER than AND: it is broad so it is a sweep net, not the main lane.
  */
 function ftsStreams(db: MemoryDB, terms: string[], scopedProject?: string): WeightedStream[] {
   const quoted = terms.map((t) => `"${t}"`);
-  const wordAnd = quoted.join(" "); // AND ngầm — chính xác cao khi truy vấn NGẮN
-  const anyTerm = quoted.join(" OR "); // lưới vét — cứu truy vấn DÀI
+  const wordAnd = quoted.join(" "); // implicit AND — high precision when the query is SHORT
+  const anyTerm = quoted.join(" OR "); // sweep net — rescues LONG queries
   const streams: WeightedStream[] = [
     { ranks: streamRanks(db, "messages_fts", wordAnd, scopedProject), w: W_WORD },
     { ranks: streamRanks(db, "messages_fts_tri", anyTerm, scopedProject), w: W_TRI },
     { ranks: streamRanks(db, "messages_fts", anyTerm, scopedProject), w: W_OR },
   ];
   if (rareEnabled()) {
-    // LUỒNG TỪ-HIẾM: chỉ giữ vài từ IDF cao NHẤT của chính câu hỏi.
+    // RARE-WORD LANE: keeps only the few HIGHEST-IDF words of the question itself.
     //
-    // Khác RM3 ở chỗ then chốt: RM3 THÊM từ mới (và đo được là thêm nhiễu), còn luồng này
-    // BỎ BỚT — nó hỏi lại kho bằng đúng phần mang thông tin của câu người dùng đã gõ.
-    // Cơ sở: BM25 bão hoà kém với truy vấn dài; câu 15–25 từ nhét vào hàng chục từ thông
-    // dụng làm loãng trọng số của `crypto_pipeline_binance`·`8756`·`suno_dl.py`. Dò tay
-    // 2026-08-09: hỏi bằng 3 từ hiếm thì đáp án nằm hạng 6–24, còn cả câu thì KHÔNG vào pool.
+    // Differs from RM3 at the key point: RM3 ADDS new words (and measurably adds noise), while this lane
+    // DROPS some — it asks the store again with exactly the information-bearing part of what the user typed.
+    // Basis: BM25 saturates poorly on long queries; a 15–25 word question stuffs in dozens of common
+    // words that dilute the weight of `crypto_pipeline_binance`·`8756`·`suno_dl.py`. Probed by hand
+    // 2026-08-09: asking with 3 rare words put the answer at rank 6–24, while the whole question did NOT get into the pool.
     const rare = rareTerms(db, terms);
     if (rare.length) {
       const match = rare.map((t) => `"${t}"`).join(" OR ");
@@ -260,37 +260,37 @@ function ftsStreams(db: MemoryDB, terms: string[], scopedProject?: string): Weig
 
 // ─────────────────────────── RM3 — pseudo-relevance feedback ───────────────────────────
 //
-// VẤN ĐỀ ĐO ĐƯỢC (2026-08-09): nghẽn recall của kho này KHÔNG phải kích thước pool — nới
-// `POOL` 60 → 200 → 500 hồi 05/08 không đổi MỘT con số nào. Nghẽn nằm ở chỗ ứng viên được
-// SINH RA: đáp án của lớp `tool_use` chỉ vào pool 1/14 dù dò thẳng chỉ mục FTS bằng 3 từ
-// HIẾM thì chúng nằm ở hạng 6–24. Khác biệt duy nhất là cách dựng truy vấn — câu hỏi tự
-// nhiên dài 15–25 từ, và BM25 bão hoà kém với truy vấn dài: từ đặc trưng
-// (`crypto_pipeline_binance`, `8756`, `suno_dl.py`) bị pha loãng giữa hàng chục từ thông dụng.
+// MEASURED PROBLEM (2026-08-09): this store's recall bottleneck is NOT the pool size — widening
+// `POOL` 60 → 200 → 500 back on 05/08 did not change ONE number. The bottleneck is where candidates are
+// GENERATED: answers of the `tool_use` class only got into the pool 1/14 even though probing the FTS index directly with 3
+// RARE words put them at rank 6–24. The only difference is how the query is built — a natural question
+// 15–25 words long, and BM25 saturates poorly on long queries: the distinctive words
+// (`crypto_pipeline_binance`, `8756`, `suno_dl.py`) get diluted among dozens of common words.
 //
-// RM3 là lời giải kinh điển và hợp điều 6 bậc ① (script tất định làm được thì script làm):
-//   ① chạy truy vấn gốc → lấy top-k tài liệu phản hồi
-//   ② rút từ có tf cao trong k tài liệu đó, cân theo IDF của cả kho
-//   ③ thêm các từ đó thành MỘT luồng RRF nữa (không thay truy vấn gốc)
+// RM3 is the classic answer and fits constitution article 6 step ① (if a deterministic script can do it, a script does it):
+//   ① run the original query → take the top-k feedback documents
+//   ② draw the words with high tf in those k documents, weighted by IDF over the whole store
+//   ③ add those words as ONE more RRF lane (does not replace the original query)
 //
-// Vì sao THÊM LUỒNG chứ không viết lại truy vấn: cùng doctrine đã thắng ở `vecMix` — *trộn*
-// ăn hơn *thay hẳn*. Truy vấn gốc giữ nguyên trọng số của nó; RM3 chỉ góp thêm ứng viên.
-// Hỏng/rỗng ⇒ trả mảng rỗng ⇒ không có luồng thứ tư, hành vi y như cũ (điều 9 fail-open).
+// Why ADD A LANE rather than rewrite the query: the same doctrine that won in `vecMix` — *mixing*
+// beats *replacing outright*. The original query keeps its weight; RM3 only contributes extra candidates.
+// Broken/empty ⇒ returns an empty array ⇒ no fourth lane, behaviour exactly as before (constitution article 9 fail-open).
 //
-// Đây là bản KHÔNG-CẦN-LLM của thứ đã chứng minh thắng ở kho này: đa-truy-vấn (agent gửi 3
-// lối nói) cho `prose@40` 68% → 94%. RM3 lấy cùng lợi ích đó cho NGƯỜI dùng trong app, nơi
-// không có agent nào viết biến thể hộ.
-const RM3_FB = Number(process.env.ZEMORY_RM3_FB) || 10; // số tài liệu phản hồi
-const RM3_TERMS = Number(process.env.ZEMORY_RM3_TERMS) || 8; // số từ giãn thêm
-const RM3_CAND = Number(process.env.ZEMORY_RM3_CAND) || 40; // trần ứng viên đem đi tra df
-const RM3_MAX_DF = Number(process.env.ZEMORY_RM3_MAX_DF) || 0.05; // bỏ từ có mặt ở >5% kho
-const RM3_MIN_DOCS = Number(process.env.ZEMORY_RM3_MIN_DOCS) || 2; // phải ≥2 tài liệu cùng xác nhận
-const RM3_DOC_CHARS = Number(process.env.ZEMORY_RM3_DOC_CHARS) || 2000; // cắt đuôi dump
+// This is the NO-LLM-NEEDED version of what has been proven to win in this store: multi-query (the agent sends 3
+// phrasings) gave `prose@40` 68% → 94%. RM3 takes that same benefit for the PERSON using the app, where
+// no agent writes the variants for them.
+const RM3_FB = Number(process.env.ZEMORY_RM3_FB) || 10; // number of feedback documents
+const RM3_TERMS = Number(process.env.ZEMORY_RM3_TERMS) || 8; // number of expansion words
+const RM3_CAND = Number(process.env.ZEMORY_RM3_CAND) || 40; // ceiling on candidates taken to look up df
+const RM3_MAX_DF = Number(process.env.ZEMORY_RM3_MAX_DF) || 0.05; // drop words present in >5% of the store
+const RM3_MIN_DOCS = Number(process.env.ZEMORY_RM3_MIN_DOCS) || 2; // at least 2 documents must confirm
+const RM3_DOC_CHARS = Number(process.env.ZEMORY_RM3_DOC_CHARS) || 2000; // cut the tail of dumps
 const W_RM3 = Number(process.env.ZEMORY_W_RM3) || 0.35;
 
-const RARE_K = Number(process.env.ZEMORY_RARE_K) || 3; // giữ mấy từ hiếm nhất
+const RARE_K = Number(process.env.ZEMORY_RARE_K) || 3; // how many rarest words to keep
 const W_RARE = Number(process.env.ZEMORY_W_RARE) || 0.45;
 
-/** Mặc định TẮT cho tới khi qua cổng (điều 12). Bật: `ZEMORY_RARE=1`. */
+/** OFF by default until it passes the gate (constitution article 12). Turn on: `ZEMORY_RARE=1`. */
 export function rareEnabled(force?: boolean): boolean {
   if (force !== undefined) return force;
   const v = process.env.ZEMORY_RARE?.trim().toLowerCase();
@@ -298,8 +298,8 @@ export function rareEnabled(force?: boolean): boolean {
 }
 
 /**
- * `RARE_K` từ hiếm nhất của truy vấn (df thấp nhất), bỏ từ quá phổ biến.
- * Truy vấn vốn đã ngắn (≤ RARE_K từ) ⇒ trả rỗng: luồng này sẽ trùng lane OR, thêm chỉ tốn.
+ * The `RARE_K` rarest words of the query (lowest df), dropping words that are too common.
+ * A query that is already short (≤ RARE_K words) ⇒ returns empty: this lane would duplicate the OR lane, adding only costs.
  */
 function rareTerms(db: MemoryDB, terms: string[]): string[] {
   if (terms.length <= RARE_K) return [];
@@ -312,14 +312,14 @@ function rareTerms(db: MemoryDB, terms: string[]): string[] {
   }
 }
 
-/** Mặc định TẮT cho tới khi qua cổng corpus có nhãn (điều 12). Bật: `ZEMORY_RM3=1`. */
+/** OFF by default until it passes the labelled corpus gate (constitution article 12). Turn on: `ZEMORY_RM3=1`. */
 export function rm3Enabled(force?: boolean): boolean {
   if (force !== undefined) return force;
   const v = process.env.ZEMORY_RM3?.trim().toLowerCase();
   return v === "1" || v === "true" || v === "on";
 }
 
-/** df của một term, cache trong tiến trình — đo 2026-08-09: ~3 ms/từ chưa cache. */
+/** df of a term, cached in the process — measured 2026-08-09: ~3 ms/word uncached. */
 const dfCache = new Map<string, number>();
 function docFreq(db: MemoryDB, term: string): number {
   const hit = dfCache.get(term);
@@ -329,14 +329,14 @@ function docFreq(db: MemoryDB, term: string): number {
     n = (db.prepare("SELECT count(*) c FROM messages_fts WHERE messages_fts MATCH ?").get(`"${term}"`) as { c: number })
       .c;
   } catch {
-    n = 0; // term hỏng sau sanitize ⇒ coi như không tra được, sẽ bị loại
+    n = 0; // term broken after sanitize ⇒ treated as not lookup-able, will be dropped
   }
-  if (dfCache.size > 5000) dfCache.clear(); // trần thô, tránh phình theo phiên dài
+  if (dfCache.size > 5000) dfCache.clear(); // crude ceiling, avoids growing over a long session
   dfCache.set(term, n);
   return n;
 }
 
-/** Tách từ cho phía TÀI LIỆU — rộng hơn `ftsTerms` vì phải cắt cả dấu câu trong văn bản thật. */
+/** Tokenizer for the DOCUMENT side — broader than `ftsTerms` because it must also cut punctuation in real text. */
 function docTokens(text: string): string[] {
   return text
     .toLowerCase()
@@ -349,24 +349,24 @@ function rm3Expand(db: MemoryDB, terms: string[], scopedProject?: string): strin
   try {
     const seedMatch = terms.map((t) => `"${t}"`).join(" OR ");
     const seed = streamRanks(db, "messages_fts", seedMatch, scopedProject).slice(0, RM3_FB);
-    if (seed.length < 3) return []; // quá ít phản hồi ⇒ giãn từ chỉ thêm nhiễu
+    if (seed.length < 3) return []; // too little feedback ⇒ expanding words only adds noise
     const ids = seed.map((r) => r.rowid);
     const rows = db
       .prepare(`SELECT content FROM messages WHERE id IN (${ids.map(() => "?").join(",")})`)
       .all(...ids) as { content: string | null }[];
 
-    // ĐẾM THEO SỐ TÀI LIỆU CHỨA TỪ, KHÔNG cộng dồn tần suất thô.
+    // COUNT BY THE NUMBER OF DOCUMENTS CONTAINING THE WORD, do NOT sum raw frequency.
     //
-    // Bản đầu của chính hàm này cộng tf qua mọi tài liệu và HỎNG ngay lần đo đầu: một tin
-    // tool dump dài vài chục KB đóng góp hàng trăm token nên chiếm trọn danh sách giãn —
-    // đo được nó nhả ra `os.listdir`·`qubit`·`app_name`, tức từ vựng của ĐÚNG MỘT tài liệu
-    // lạc đề. Đây là "query drift" kinh điển: RM3 khuếch đại chất lượng của lượt lấy đầu,
-    // nên lượt đầu lẫn rác thì nó nhân rác lên.
+    // The first version of this very function summed tf over every document and BROKE at the first measurement: one
+    // tool dump message a few dozen KB long contributed hundreds of tokens and so took over the whole expansion list —
+    // measured, it spat out `os.listdir`·`qubit`·`app_name`, i.e. the vocabulary of EXACTLY ONE off-topic
+    // document. This is classic "query drift": RM3 amplifies the quality of the first retrieval,
+    // so if the first retrieval holds junk it multiplies the junk.
     //
-    // Cân theo SỰ HIỆN DIỆN (có mặt ở mấy trong k tài liệu) làm hai việc cùng lúc: chặn một
-    // tài liệu dài thống trị, và đòi từ phải được NHIỀU tài liệu cùng xác nhận mới đáng tin.
-    // Kèm cắt nội dung mỗi tài liệu ở `RM3_DOC_CHARS` — phần đuôi của một dump không mang
-    // thêm tín hiệu chủ đề, chỉ mang thêm token.
+    // Weighting by PRESENCE (present in how many of the k documents) does two things at once: it stops one
+    // long document from dominating, and it requires a word to be confirmed by SEVERAL documents to be trusted.
+    // Plus cutting each document's content at `RM3_DOC_CHARS` — the tail of a dump carries no
+    // extra topic signal, only extra tokens.
     const already = new Set(terms);
     const docCount = new Map<string, number>();
     for (const r of rows) {
@@ -381,18 +381,18 @@ function rm3Expand(db: MemoryDB, terms: string[], scopedProject?: string): strin
 
     const total = (db.prepare(Q.countMessages).get() as { c: number }).c || 1;
     const maxDf = total * RM3_MAX_DF;
-    // Cắt theo tf TRƯỚC rồi mới tra df — df là phần tốn tiền, đừng tra cho cả nghìn token.
+    // Cut by tf FIRST, then look up df — df is the costly part, do not look it up for thousands of tokens.
     const cand = [...tf.entries()].sort((a, b) => b[1] - a[1]).slice(0, RM3_CAND);
     const scored: { t: string; s: number }[] = [];
     for (const [t, f] of cand) {
       const d = docFreq(db, t);
-      if (d <= 0 || d > maxDf) continue; // quá phổ biến ⇒ đúng thứ đang làm loãng truy vấn
+      if (d <= 0 || d > maxDf) continue; // too common ⇒ exactly what is diluting the query
       scored.push({ t, s: f * Math.log(total / d) });
     }
     scored.sort((a, b) => b.s - a.s);
     return scored.slice(0, RM3_TERMS).map((x) => x.t);
   } catch {
-    return []; // fail-open: không có luồng RM3 thì hệ chạy y như trước
+    return []; // fail-open: without the RM3 lane the system runs exactly as before
   }
 }
 
@@ -439,42 +439,42 @@ function rankWithRecency(
 }
 
 /**
- * HẠ ĐIỂM đầu ra của tool trong recall thường — chống "recall blindness".
+ * DEMOTE tool output in ordinary recall — against "recall blindness".
  *
- * Vấn đề đo được 2026-07-27: 20 kết quả đầu cho một truy vấn thật có **8 là tin TOOL**
- * (40% ngân sách recall đổ vào nội dung máy sinh — dump file, kết quả lệnh). Chúng khớp
- * từ khoá rất tốt vì dài và đầy mã định danh, nên đẩy câu trả lời thật của con người
- * xuống dưới. (Hermes xử cùng vấn đề bằng cách ẩn hẳn phiên `subagent`/`tool` khỏi search
- * mặc định; ở đây chọn cách nhẹ hơn — xem dưới.)
+ * Problem measured 2026-07-27: of the first 20 results for a real query, **8 were TOOL messages**
+ * (40% of the recall budget spent on machine-generated content — file dumps, command results). They match
+ * keywords very well because they are long and full of identifiers, so they push a person's real answer
+ * down. (Hermes handles the same problem by hiding `subagent`/`tool` sessions from search entirely
+ * by default; here a lighter way is chosen — see below.)
  *
- * HẠ ĐIỂM, KHÔNG LOẠI BỎ — có chủ ý:
- *   · Loại hẳn thì mất luôn trường hợp câu trả lời CHỈ nằm trong tool output.
- *   · Đã đo trường hợp xấu nhất (truy vấn thông báo lỗi — `ERR_HTTP_HEADERS_SENT`,
- *     `BFCArena`, `ENOENT`…): văn xuôi vẫn chiếm 8–10/10 vì agent có bàn về lỗi bằng lời.
- *     Nên rủi ro mất thông tin là thấp, còn khi tool là nguồn DUY NHẤT thì nó vẫn ra.
- *   · Hỏi thẳng `--role tool` thì KHÔNG phạt gì cả.
+ * DEMOTE, NOT REMOVE — on purpose:
+ *   · Removing outright loses the case where the answer is ONLY in tool output.
+ *   · The worst case was measured (error-message queries — `ERR_HTTP_HEADERS_SENT`,
+ *     `BFCArena`, `ENOENT`…): prose still takes 8–10/10 because the agent did discuss the error in words.
+ *     So the risk of losing information is low, and when the tool is the ONLY source it still comes out.
+ *   · Asking directly with `--role tool` applies NO penalty at all.
  *
- * Đặt SAU RRF/rerank, cùng tầng với recency: nó điều biến thứ tự cuối chứ không tranh
- * chấp với phép xếp hạng theo thứ tự của RRF.
+ * Placed AFTER RRF/rerank, at the same layer as recency: it modulates the final order rather than competing
+ * with RRF's rank-order ranking.
  */
-// HAI MỨC, chọn theo LANE — không phải một hằng số cho cả hệ (đo 2026-08-09, 68 nhãn):
+// TWO LEVELS, chosen by LANE — not one constant for the whole system (measured 2026-08-09, 68 labels):
 //
-//   TOOL_DEMOTE   FTS-thuần MRR   hybrid MRR
+//   TOOL_DEMOTE   pure-FTS MRR   hybrid MRR
 //   0,3           **0,204**       0,282
 //   0,5           0,105           0,298
 //   0,7           0,121           **0,319**
 //
-// FTS-thuần ở 0,3 hơn 0,7 tới **69%**; hybrid thì ngược lại. Không mức nào tốt cho cả hai, và
-// lý do rất vật lý: trong FTS-thuần, tin tool khớp từ khoá RẤT mạnh (dài, đầy mã định danh —
-// đúng phát hiện gốc 2026-07-27: 8/20 kết quả đầu là tin tool) và **không có lane vector để
-// bù**; trong hybrid thì vector bù được, nên phạt nhẹ đi lại lợi. Tiêu chí tách vì thế là
-// "có tín hiệu semantic tham gia hay không", KHÔNG phải "hàm nào được gọi" — vector fail-open
-// trả rỗng thì lane đó THỰC SỰ là FTS-thuần và phải dùng mức mạnh.
+// Pure FTS at 0.3 beats 0.7 by **69%**; hybrid is the opposite. No level is good for both, and
+// the reason is very physical: in pure FTS, tool messages match keywords VERY strongly (long, full of identifiers —
+// exactly the original finding of 2026-07-27: 8/20 first results were tool messages) and **there is no vector lane to
+// compensate**; in hybrid the vector compensates, so a lighter penalty pays off. The splitting criterion is therefore
+// "does a semantic signal take part or not", NOT "which function is called" — when the vector fails open
+// and returns empty, that lane IS truly pure FTS and must use the strong level.
 //
-// 🔴 Bài học cách đo: bản vá 0,3→0,7 đầu tiên quét CHỈ bằng `searchHybrid`, nên không thấy
-// lane FTS-thuần tụt MRR 0,204 → 0,121 — mà đó là **đường nhanh của app** (`search()`) và
-// đường fail-open. Đo một cấu hình bằng bề mặt HẸP HƠN bề mặt sẽ chịu ảnh hưởng là cách làm
-// hỏng thứ không ai đang nhìn.
+// 🔴 Measurement lesson: the first 0.3→0.7 patch swept ONLY with `searchHybrid`, so it did not see
+// the pure-FTS lane drop MRR 0.204 → 0.121 — and that is **the app's fast path** (`search()`) and
+// the fail-open path. Measuring a config on a surface NARROWER than the surface it affects is how you
+// break the thing nobody is looking at.
 const TOOL_DEMOTE_FTS = Number(process.env.ZEMORY_TOOL_DEMOTE_FTS) || 0.3;
 const TOOL_DEMOTE_HYBRID = Number(process.env.ZEMORY_TOOL_DEMOTE) || 0.7;
 
@@ -482,10 +482,10 @@ function demoteToolOutput(
   db: MemoryDB,
   ranked: { rowid: number; s: number }[],
   opts: SearchOptions,
-  /** Lane vector CÓ THẬT SỰ tham gia không (không phải "có gọi hybrid không"). */
+  /** Whether the vector lane REALLY takes part (not "whether hybrid is called"). */
   hasVector = false,
 ): { rowid: number; s: number }[] {
-  if (opts.role === "tool" || opts.includeTools) return ranked; // hỏi thẳng tool ⇒ không phạt
+  if (opts.role === "tool" || opts.includeTools) return ranked; // asking for tool directly ⇒ no penalty
   if (ranked.length < 2) return ranked;
   const factor = hasVector ? TOOL_DEMOTE_HYBRID : TOOL_DEMOTE_FTS;
   const ids = ranked.map((r) => r.rowid);
@@ -497,7 +497,7 @@ function demoteToolOutput(
     .all(...ids) as { id: number; role: string; head: string; tool_name: string | null }[];
   const isTool = new Map<number, boolean>();
   for (const r of rows) {
-    // Cùng dấu hiệu tất định mà roleMatches() dùng — một định nghĩa "tin tool" duy nhất.
+    // The same deterministic marker roleMatches() uses — one single definition of "tool message".
     isTool.set(r.id, Boolean(r.tool_name) || (r.role === "user" && TOOL_RESULT_PREFIX.test(r.head)));
   }
   return ranked
@@ -551,83 +551,83 @@ export function collapseEnabled(force?: boolean): boolean {
   return !(v === "0" || v === "false" || v === "off");
 }
 
-// ── CỔNG "KHÔNG BIẾT" (abstention — plan 17 §1.3) ────────────────────────────
-// Bệnh đo được 2026-08-08: **8/8** câu hỏi mà kho CHẮC CHẮN không có đáp án vẫn trả về ~40
-// kết quả, và ĐIỂM ĐẦU gần bằng ca có đáp án thật ⇒ người đọc không phân biệt được thật với
-// rác. Đây đúng triệu chứng user báo ("search trả kết quả lạc repo, không liên quan").
+// ── THE "DON'T KNOW" GATE (abstention — plan 17 §1.3) ────────────────────────────
+// Illness measured 2026-08-08: **8/8** questions the store CERTAINLY has no answer to still returned ~40
+// results, and the TOP SCORE was close to the case with a real answer ⇒ the reader cannot tell real from
+// junk. This is exactly the symptom the user reported ("search returns off-repo, unrelated results").
 //
-// ⚙ **HIỆU CHỈNH LẠI 2026-08-24 trên corpus ĐÃ LỚN GẤP RƯỠI** (108 nhãn dương · 8 ca âm cũ ·
-// **20 ca âm GIỮ RIÊNG**, trong đó 10 ca viết mới hôm nay chưa từng tham gia chọn tham số).
-// Hai thay đổi, cả hai đều do SỐ ĐO ép:
+// ⚙ **RECALIBRATED 2026-08-24 on a corpus NOW ONE AND A HALF TIMES LARGER** (108 positive labels · 8 old negative cases ·
+// **20 HELD-OUT negative cases**, of which 10 written fresh today never took part in choosing parameters).
+// Two changes, both forced by the NUMBERS:
 //
-//   ① θ 0,86 → **0,84**. Ngưỡng cũ chọn khi corpus mới 68 nhãn; đo lại theo LỚP thì trần thật
-//      của câu dương nằm ở **prose 0,812 · tool_result 0,778 · tool_use 0,764** — chỉ lớp
-//      `keyword` chạm 0,864, và đó là lớp §4.2 vốn cảnh báo "nằm xa một cách HỢP LỆ".
-//   ② **BỎ HẲN vế `margin`.** Nó là tín hiệu DUY NHẤT sống sót vòng đo 2026-08-09, nhưng trên
-//      corpus lớn nó là gánh nặng: cùng θ=0,84, thêm `margin<0,06` kéo chặn **7/8 → 5/8** ca âm
-//      cũ và **17/20 → 15/20** giữ riêng, mà KHÔNG cứu được câu dương nào (oan y nguyên 3).
+//   ① θ 0.86 → **0.84**. The old threshold was chosen when the corpus had only 68 labels; measured again by CLASS, the real ceiling
+//      of positive queries sits at **prose 0.812 · tool_result 0.778 · tool_use 0.764** — only the
+//      `keyword` class reaches 0.864, and that is the class §4.2 already warned "sits LEGITIMATELY far".
+//   ② **DROPPED the `margin` clause entirely.** It was the ONLY signal surviving the 2026-08-09 measurement round, but on a
+//      large corpus it is a burden: at the same θ=0.84, adding `margin<0.06` pulls blocking **7/8 → 5/8** old negative
+//      cases and **17/20 → 15/20** held-out, while saving NO positive query (still 3 wrongly blocked).
 //
-// Số của cấu hình chốt `θ>0,84` một mình: chặn **7/8 ca âm cũ · 17/20 GIỮ RIÊNG (85%)** ·
-// **mất 0 kết quả đang ở top-10**. Ba câu dương bị chặn đều thuộc lớp `keyword` và **đang trượt
-// sẵn** (thứ hạng đáp án 0 · 0 · 33) ⇒ cổng biến một lượt trả-rác-tự-tin thành một câu "không
-// biết" trung thực, không cướp đi kết quả nào người dùng đang dùng được.
+// Numbers for the settled config `θ>0.84` alone: blocks **7/8 old negative cases · 17/20 HELD-OUT (85%)** ·
+// **loses 0 results currently in the top-10**. The three positive queries blocked all belong to the `keyword` class and **were already
+// missing** (answer ranks 0 · 0 · 33) ⇒ the gate turns a confident-junk return into an honest "don't
+// know", taking away no result the user can currently use.
 //
-// 🔴 **ĐỘ ĐỒNG THUẬN GIỮA CÁC LANE — ĐÃ THỬ, VÔ DỤNG. Đừng dựng lại.** Đây chính là "hướng chưa
-// thử" mà `plan/17 §1.3` đề xuất. Đo phép ABLATION: `θ>0,84` một mình và `θ>0,84 & ov10<=2` cho
-// **BỘ SỐ TRÙNG KHÍT** (7/8 · 17/20 · oan 3 · cùng thứ hạng), tức vế đồng thuận không gánh một
-// chút việc nào. Lý do cơ học: độ chồng nhau FTS↔vector ở top-10 có trung vị **0 cho CẢ câu
-// dương lẫn câu lạc đề** — hai lane vốn hiếm khi trùng nhau, nên "không trùng" không phân biệt
-// được gì. Dùng nó một mình (`ov10<=1`) thì chặn đẹp 20/20 nhưng giết oan **101/108 câu thật**.
+// 🔴 **AGREEMENT BETWEEN LANES — TRIED, USELESS. Do not rebuild it.** This is exactly the "untried
+// direction" that `plan/17 §1.3` proposed. Measured by ABLATION: `θ>0.84` alone and `θ>0.84 & ov10<=2` gave
+// **AN IDENTICAL SET OF NUMBERS** (7/8 · 17/20 · 3 wrongly blocked · same ranks), i.e. the agreement clause carries not
+// a bit of the work. Mechanical reason: the FTS↔vector overlap in the top-10 has a median of **0 for BOTH positive
+// and off-topic queries** — the two lanes rarely overlap anyway, so "no overlap" distinguishes
+// nothing. Using it alone (`ov10<=1`) blocks a clean 20/20 but wrongly kills **101/108 real queries**.
 const ABSTAIN_DIST = Number(process.env.ZEMORY_ABSTAIN_DIST) || 0.84;
 
-// 🔴 SÀN KÍCH THƯỚC — audit 2026-08-24 bắt được: ngưỡng TUYỆT ĐỐI ở trên chỉ có nghĩa khi chỉ mục
-// đủ DÀY. Đo trên kho dựng từ nội dung THẬT, cùng một truy vấn:
+// 🔴 SIZE FLOOR — caught by the 2026-08-24 audit: the ABSOLUTE threshold above only means something when the index
+// is DENSE enough. Measured on a store built from REAL content, the same query:
 //     N=3 → topDist 0,9925 · N=20 → 0,9681 · N=60 → 0,9215 · N=150 → 0,9162
-// trong khi trên kho thật 278k vector, câu DƯƠNG có p50 **0,717** và trần 0,864. Nghĩa là ở kho
-// nhỏ, "hàng xóm gần nhất ở xa" KHÔNG nói *kho không có đáp án* — nó chỉ nói *kho còn thưa*.
-// Hậu quả nếu thiếu sàn (đã đo, không phải suy đoán): kho 3 tin ⇒ cổng nổ ⇒ **0 kết quả** dù FTS
-// tìm được 2 hit và đáp án đúng NẰM TRONG kho. Tức máy vừa cài xong thì recall câm với MỌI câu —
-// kiểu hỏng tệ nhất vì nó trông y như "kho không có gì".
+// while on the real store of 278k vectors, POSITIVE queries have p50 **0.717** and a ceiling of 0.864. So in a
+// small store, "the nearest neighbour is far" does NOT say *the store has no answer* — it only says *the store is still sparse*.
+// Consequence without the floor (measured, not guessed): a 3-message store ⇒ the gate fires ⇒ **0 results** even though FTS
+// found 2 hits and the right answer IS IN the store. So on a freshly installed machine recall is mute for EVERY query —
+// the worst kind of failure because it looks exactly like "the store has nothing".
 //
-// ⚠ Sàn này là CHỌN THẬN TRỌNG, **chưa hiệu chỉnh**: vùng 150…278k vector chưa ai đo, nên con số
-// dưới đây chỉ bảo đảm phía an toàn (thà không chặn còn hơn chặn oan — cùng chiều fail-open điều 9).
-// Muốn siết cho đúng thì phải đo topDist theo kích thước kho trên corpus CÓ NHÃN, rồi mới hạ sàn.
+// ⚠ This floor is a CAUTIOUS CHOICE, **not calibrated**: the 150…278k vector range has never been measured, so the number
+// below only guarantees the safe side (better not to block than to block wrongly — the same direction as fail-open, constitution article 9).
+// To tighten it properly, measure topDist against store size on a LABELLED corpus, and only then lower the floor.
 const ABSTAIN_MIN_VECTORS = Number(process.env.ZEMORY_ABSTAIN_MIN_VECTORS) || 10_000;
 
 /**
- * Cổng "không biết" — **MẶC ĐỊNH BẬT từ 2026-08-24 (user chốt)**; tắt bằng `ZEMORY_ABSTAIN=0`.
+ * The "don't know" gate — **ON BY DEFAULT since 2026-08-24 (user settled)**; turn off with `ZEMORY_ABSTAIN=0`.
  *
- * Đường tới mặc định đi ĐÚNG cửa điều 12: hai món nợ đo lường của `plan/17 §4.1/§4.2` (bộ âm GIỮ
- * RIÊNG → 20 ca · lớp nhãn `keyword` → 23 nhãn) trả xong, rồi cấu hình mới QUA cổng nghiệm thu
- * của chính plan đó — chặn **7/8 ca âm cũ · 17/20 giữ riêng (85%)** · **mất 0 kết quả đang ở
- * top-10**. User chốt bật sau khi nghe cả phần rủi ro còn lại (xem `plan/17 §1.3b`).
+ * The road to default went through EXACTLY the constitution article 12 door: the two measurement debts of `plan/17 §4.1/§4.2` (HELD-OUT
+ * negative set → 20 cases · `keyword` label class → 23 labels) were paid, then the new config PASSED the acceptance gate
+ * of that same plan — blocks **7/8 old negative cases · 17/20 held-out (85%)** · **loses 0 results currently in the
+ * top-10**. The user settled turning it on after hearing the remaining risk too (see `plan/17 §1.3b`).
  *
- * ⚠ Rủi ro đã KHAI BÁO khi chốt, để phiên sau biết chỗ mà soi nếu có ai báo "tìm không ra":
- * cổng chấm bằng KHOẢNG CÁCH VECTOR, nên về nguyên tắc một truy vấn kiểu từ khoá mà FTS tìm ra
- * được nhưng vector chấm xa vẫn có thể bị chặn. Đo trên 23 nhãn `keyword`: 3 câu vượt ngưỡng và
- * cả 3 ĐANG trượt sẵn (hạng 0 · 0 · 33) ⇒ chưa mất gì, nhưng 23 nhãn là bằng chứng MỎNG cho
- * riêng lớp đó. Có ca thật ngược lại thì đường lùi là một biến môi trường, không phải một bản vá.
+ * ⚠ Risk DECLARED when settling, so a later session knows where to look if someone reports "can't find it":
+ * the gate scores by VECTOR DISTANCE, so in principle a keyword-style query that FTS can find
+ * but the vector scores far could still be blocked. Measured on 23 `keyword` labels: 3 queries exceed the threshold and
+ * all 3 ARE already missing (ranks 0 · 0 · 33) ⇒ nothing lost yet, but 23 labels is THIN evidence for
+ * that class alone. If a real counter-case appears, the way back is an environment variable, not a patch.
  */
 export function abstainEnabled(force?: boolean): boolean {
   if (force !== undefined) return force;
   const v = process.env.ZEMORY_ABSTAIN?.trim().toLowerCase();
   if (v === "0" || v === "false" || v === "off") return false;
   if (v === "1" || v === "true" || v === "on") return true;
-  return true; // mặc định BẬT (user chốt 2026-08-24)
+  return true; // ON by default (user settled 2026-08-24)
 }
 
 /**
- * Có nên nói "kho không có gì đủ khớp" không: hit vector gần nhất vẫn XA hơn ngưỡng.
+ * Whether to say "the store has nothing close enough": the nearest vector hit is still FARTHER than the threshold.
  *
- * 🔴 BA điều kiện phụ đã bị BÁC bằng đo — ghi lại để không ai dựng lại:
- *   · *"lane AND rỗng"* — lane AND **không bao giờ rỗng**: nó trả 1–3 ứng viên cho cả câu
- *     "công thức nấu phở bò gia truyền Nam Định". Cửa không bao giờ mở.
- *   · *"truy vấn không mang từ hiếm"* — NGƯỢC DẤU: ca âm mang từ HIẾM HƠN ca dương (`minDF`
- *     trung vị 19 so với 213), vì câu lạc đề chứa từ vựng kho gần như không có.
- *   · *"margin"* và *"đồng thuận giữa các lane"* — xem khối ghi chú ngay trên: margin làm TỤT
- *     tỉ lệ chặn, đồng thuận cộng thêm đúng số không.
+ * 🔴 THREE extra conditions were REJECTED by measurement — written down so nobody rebuilds them:
+ *   · *"AND lane empty"* — the AND lane is **never empty**: it returns 1–3 candidates even for the query
+ *     "a family recipe for Nam Dinh beef pho" (asked in Vietnamese). The door never opens.
+ *   · *"query carries no rare word"* — OPPOSITE SIGN: negative cases carry RARER words than positive ones (`minDF`
+ *     median 19 vs 213), because off-topic questions contain vocabulary the store almost does not have.
+ *   · *"margin"* and *"agreement between lanes"* — see the note block right above: margin LOWERS
+ *     the blocking rate, agreement adds exactly zero.
  *
- * Còn lại đúng MỘT tín hiệu, và nó là tín hiệu đơn giản nhất: khoảng cách tuyệt đối.
+ * Exactly ONE signal remains, and it is the simplest: the absolute distance.
  */
 export function shouldAbstain(
   topDist: number | undefined,
@@ -636,28 +636,28 @@ export function shouldAbstain(
   indexSize?: number,
 ): boolean {
   if (!abstainEnabled(force)) return false;
-  // Kho chưa đủ dày ⇒ KHÔNG chặn, dù khoảng cách có xa tới đâu (xem ABSTAIN_MIN_VECTORS).
+  // Store not dense enough ⇒ do NOT block, however far the distance (see ABSTAIN_MIN_VECTORS).
   if (indexSize !== undefined && indexSize < ABSTAIN_MIN_VECTORS) return false;
-  if (topDist === undefined) return false; // không có số đo ⇒ KHÔNG chặn (điều 9)
+  if (topDist === undefined) return false; // no measurement ⇒ do NOT block (constitution article 9)
   return topDist > ABSTAIN_DIST;
 }
 
 function cosine(a: Float32Array, b: Float32Array): number {
   let s = 0;
   for (let i = 0; i < a.length; i++) s += a[i] * b[i];
-  return s; // vector trong chỉ mục đã chuẩn hoá đơn vị ⇒ dot product LÀ cosine
+  return s; // vectors in the index are unit-normalised ⇒ the dot product IS the cosine
 }
 
 /**
- * Gộp các hit gần trùng nội dung: đại diện cụm (hit xếp cao nhất) lên trước, bản trùng
- * **HẠ XUỐNG SAU** chứ KHÔNG bị loại — cùng doctrine với `demoteToolOutput`.
+ * Collapse hits with near-duplicate content: the cluster representative (highest-ranked hit) goes first, duplicates
+ * are **MOVED DOWN BEHIND** rather than removed — the same doctrine as `demoteToolOutput`.
  *
- * 🔴 Vì sao phải HẠ chứ không XOÁ (bài học đo được 2026-08-08, sửa bản đầu của chính mình):
- * bản đầu xoá bản trùng và giữ mỗi đại diện. Đo trên kho thật thì nó làm recall **TỆ ĐI**
- * (`@40` 64% → 41%): khi một tin gần trùng xếp CAO HƠN tin đang tìm, tin đang tìm bị xoá
- * hẳn khỏi kết quả. Phép thử ngoại tuyến của tôi không thấy điều đó vì nó chấm theo "cụm
- * của đáp án nằm ở vị trí mấy" — tức tính điểm cho một cụm dù thứ TRẢ VỀ là tin khác. Hạ
- * xuống thì mặt trên sạch mà không mất gì: `@40` giữ nguyên, `similar` cho biết có bản trùng.
+ * 🔴 Why MOVE DOWN rather than DELETE (lesson measured 2026-08-08, fixing my own first version):
+ * the first version deleted duplicates and kept only the representative. Measured on the real store it made recall **WORSE**
+ * (`@40` 64% → 41%): when a near-duplicate ranked HIGHER than the message being sought, the sought message was removed
+ * from the results entirely. My offline test did not see that because it scored by "at which position the answer's
+ * cluster sits" — i.e. it gave a cluster credit even when what was RETURNED was another message. Moving
+ * down keeps the top clean while losing nothing: `@40` unchanged, `similar` says there are duplicates.
  */
 function collapseHits(hits: SearchHit[], dbPath: string | undefined, limit: number): SearchHit[] {
   if (hits.length < 2) return hits.slice(0, limit);
@@ -674,7 +674,7 @@ function collapseHits(hits: SearchHit[], dbPath: string | undefined, limit: numb
       for (const r of reps) {
         if (r.vec && cosine(v, r.vec) >= COLLAPSE_SIM) {
           r.hit.similar = (r.hit.similar ?? 0) + 1;
-          // Kèm ID để mở được đúng bản cần bằng một lượt `memory_show`, khỏi tìm lại cả kho.
+          // With IDs so the exact copy needed can be opened with one `memory_show`, no searching the whole store again.
           if ((r.hit.similarIds ??= []).length < SIMILAR_IDS_CAP) r.hit.similarIds.push(h.id);
           dupes.push({ ...h });
           joined = true;
@@ -701,9 +701,9 @@ function hydrate(
      FROM messages m JOIN sessions s ON s.id = m.session_id WHERE m.id = ?`,
   );
   const wantProject = !opts.all && opts.project ? norm(opts.project) : null;
-  // Tra qua `attachment_link` (ánh xạ ĐẦY ĐỦ tin↔đính kèm), KHÔNG qua `attachment.message_id`
-  // — cột đó chỉ giữ tin đầu tiên mang nội dung ấy vì dedup theo sha256. `message_id` là cột
-  // dẫn đầu của PRIMARY KEY nên phép tra này đi thẳng vào index.
+  // Looked up through `attachment_link` (the FULL message↔attachment mapping), NOT through `attachment.message_id`
+  // — that column only keeps the first message carrying that content because of sha256 dedup. `message_id` is the leading
+  // column of the PRIMARY KEY so this lookup goes straight into the index.
   const hasAtt = opts.hasAttachment
     ? db.prepare("SELECT 1 FROM attachment_link WHERE message_id = ? LIMIT 1")
     : null;
@@ -739,9 +739,9 @@ function hydrate(
     });
     if (hits.length >= limit) break;
   }
-  // MỘT lượt tra cho CẢ danh sách, và FAIL-OPEN (điều 9): lớp đính kèm là thứ THÊM, hỏng thì
-  // recall vẫn phải trả chữ như cũ. Đặt ở `finish` vì đây là chỗ DUY NHẤT dựng hit — mọi đường
-  // (search · hybrid · đa-truy-vấn · gộp gần trùng) đều đi qua, không phải vá bốn nơi rồi lệch.
+  // ONE lookup for the WHOLE list, and FAIL-OPEN (constitution article 9): the attachment layer is an ADDITION, if it breaks
+  // recall must still return text as before. Placed in `finish` because this is the ONLY place hits are built — every path
+  // (search · hybrid · multi-query · near-duplicate collapsing) goes through it, rather than patching four places that drift.
   try {
     if (hits.length) {
       const byMsg = attachmentsForMessages(hits.map((h) => h.id), { db });
@@ -751,40 +751,40 @@ function hydrate(
       }
     }
   } catch {
-    /* không có gì để mở thì thôi — KHÔNG được làm hỏng lượt recall */
+    /* nothing to open, then fine — must NOT break the recall run */
   }
   // NOTE: recall is NOT logged as a token "saving" — its benefit is
   // counterfactual, so claiming a % would be fake.
   return hits;
 }
 
-// ── TRỘN COSINE (rerank RẺ — plan 17 §3.1 đường ③) ───────────────────────────
-// Xếp lại ứng viên bằng cosine trên vector ĐÃ LƯU rồi TRỘN với thứ tự RRF. Đo 2026-08-09 trên
-// 68 nhãn: MRR 0,258 → **0,282** · `@1` 18% → 21% · `prose` MRR 0,410 → **0,458** (`@1` 26% →
-// 35%) · `tool_result` MRR 0,039 → 0,087. Giá **119 ms/truy vấn** — cross-encoder tốn 10–32
-// GIÂY và làm recall TỆ ĐI, nên đây là lớp rerank duy nhất ở repo này vừa rẻ vừa thắng.
+// ── COSINE MIXING (CHEAP rerank — plan 17 §3.1 path ③) ───────────────────────────
+// Re-rank candidates by cosine on the STORED vectors then MIX with the RRF order. Measured 2026-08-09 on
+// 68 labels: MRR 0.258 → **0.282** · `@1` 18% → 21% · `prose` MRR 0.410 → **0.458** (`@1` 26% →
+// 35%) · `tool_result` MRR 0.039 → 0.087. Cost **119 ms/query** — a cross-encoder costs 10–32
+// SECONDS and made recall WORSE, so this is the only rerank layer in this repo that is both cheap and a win.
 //
-// TRỘN chứ không THAY: thay hẳn bằng cosine cho MRR 0,276, trộn cho 0,282 — giữ lại tín hiệu
-// từ khoá là có giá trị thật.
-// ⚠ ĐÁNH ĐỔI ĐÃ BIẾT: lớp `keyword` tệ đi (`@1` 25% → 17%) — xếp lại theo NGỮ NGHĨA đúng là
-// thứ làm hỏng truy vấn mà người ta gõ nguyên văn từ khoá. Tắt bằng `ZEMORY_VECMIX=0`.
+// MIX rather than REPLACE: replacing outright with cosine gives MRR 0.276, mixing gives 0.282 — keeping the keyword
+// signal has real value.
+// ⚠ KNOWN TRADE-OFF: the `keyword` class gets worse (`@1` 25% → 17%) — re-ranking by MEANING is exactly
+// what breaks queries where people type the keyword verbatim. Turn off with `ZEMORY_VECMIX=0`.
 const VECMIX_POOL = 60;
 
-/** Trộn cosine vào thứ hạng: mặc định BẬT (thắng net trên corpus có nhãn — điều 12). */
+/** Mix cosine into the ranking: ON by default (a net win on the labelled corpus — constitution article 12). */
 export function vecMixEnabled(force?: boolean): boolean {
   if (force !== undefined) return force;
   const v = process.env.ZEMORY_VECMIX?.trim().toLowerCase();
   return !(v === "0" || v === "false" || v === "off");
 }
 
-/** RRF giữa thứ tự hiện có và thứ tự cosine tới truy vấn. Thiếu vector ⇒ giữ nguyên (điều 9). */
+/** RRF between the current order and the cosine-to-query order. Missing vectors ⇒ unchanged (constitution article 9). */
 function mixByCosine(hits: SearchHit[], qv: Float32Array | undefined, dbPath: string | undefined): SearchHit[] {
   if (!qv || hits.length < 3) return hits;
   const ids = hits.slice(0, VECMIX_POOL).map((h) => h.id);
   const vecs = vectorsByRowid(ids, dbPath ?? currentMemoryDb());
   if (!vecs.size) return hits;
-  // Tin không có vector: điểm -2 ⇒ rơi xuống đáy của lượt cosine nhưng KHÔNG bị loại, vì nó
-  // vẫn giữ nguyên hạng trong lượt RRF và hai lượt được cộng lại.
+  // A message without a vector: score -2 ⇒ falls to the bottom of the cosine pass but is NOT removed, because it
+  // keeps its rank in the RRF pass and the two passes are added together.
   const byCos = [...ids]
     .map((id) => ({ id, s: vecs.get(id) ? cosine(qv, vecs.get(id) as Float32Array) : -2 }))
     .sort((a, b) => b.s - a.s)
@@ -820,12 +820,12 @@ function dropMailEchoes(db: MemoryDB, ordered: { rowid: number; s: number }[], w
 }
 
 /**
- * Chặng cuối dùng chung cho CẢ HAI đường (FTS và hybrid): lấy dư → trộn cosine → gộp
- * near-duplicate → cắt về `limit`. Một chỗ duy nhất để hai đường không lệch thứ tự (bài học
- * `demoteToolOutput` từng chỉ nằm ở một đường, và đường bị bỏ sót lại chính là đường mặc định).
+ * Final stage shared by BOTH paths (FTS and hybrid): fetch extra → mix cosine → collapse
+ * near-duplicates → cut to `limit`. One single place so the two paths do not drift in order (lesson:
+ * `demoteToolOutput` once lived on only one path, and the path left out was the default one).
  *
- * Thứ tự này KHÔNG tuỳ tiện: trộn cosine đặt đúng chỗ phép đo đã chạy — trên danh sách ĐÃ qua
- * hạ-điểm-tool và recency, chứ không phải trên thứ hạng RRF thô.
+ * This order is NOT arbitrary: cosine mixing sits exactly where the measurement ran — on the list AFTER
+ * tool demotion and recency, not on the raw RRF ranking.
  */
 function finish(
   db: MemoryDB,
@@ -921,7 +921,7 @@ async function fusedSearch(query: string, opts: SearchOptions, useVector: boolea
   const probe = useVector ? await vectorProbe(query, { dbPath: opts.dbPath, pool: POOL }) : { ranks: [] };
   const vec = probe.ranks;
   const topDistance = vec.length ? vec[0].dist : undefined;
-  // Độ vượt trội của hit đầu so với nhóm — tín hiệu của cổng "không biết" (xem shouldAbstain).
+  // How far the first hit stands out from the group — a signal for the "don't know" gate (see shouldAbstain).
   const spread = vec.length >= 3 ? vec.slice(0, 10) : [];
   const margin = spread.length >= 3 ? (spread[spread.length - 1].dist ?? 0) - (spread[0].dist ?? 0) : undefined;
   if (!terms.length && !vec.length) return { hits: [] };
@@ -932,24 +932,24 @@ async function fusedSearch(query: string, opts: SearchOptions, useVector: boolea
     if (vec.length) streams.push({ ranks: vec, w: W_VEC });
     let ranked = rrf(streams);
     if (!ranked.length) return { hits: [], topDistance };
-    // Cổng "không biết" — hai tầng. Tầng khoảng cách chấm trước (rẻ, đã có sẵn số), CHỈ khi nó
-    // đã vượt ngưỡng mới đi đếm chỉ mục: đường tìm thường ngày không phải trả phí đếm này.
+    // The "don't know" gate — two tiers. The distance tier scores first (cheap, the number is already there), ONLY when it
+    // has crossed the threshold does it go count the index: the everyday search path does not pay this counting cost.
     if (shouldAbstain(topDistance, margin, opts.abstain)) {
-      let indexSize = 0; // đếm lỗi ⇒ coi như kho mỏng ⇒ KHÔNG chặn (fail-open, điều 9)
+      let indexSize = 0; // counting failed ⇒ treat the store as thin ⇒ do NOT block (fail-open, constitution article 9)
       try {
         indexSize = vectorCount(opts.dbPath ?? currentMemoryDb());
       } catch {
-        /* chỉ mục không đọc được thì thà trả kết quả còn hơn câm */
+        /* index unreadable — better to return results than be mute */
       }
       if (shouldAbstain(topDistance, margin, opts.abstain, indexSize)) {
         return { hits: [], abstained: true, topDistance };
       }
     }
     ranked = await maybeRerank(db, ranked, query, opts.rerank);
-    // SAU rerank, TRƯỚC recency — cùng vị trí như ở search() để hai đường cho cùng
-    // thứ tự. Bỏ sót đây là bỏ sót đường CHÍNH: hybrid bật mặc định, UI đi lối này.
-    // `vec.length > 0`, KHÔNG phải `useVector`: vector fail-open trả rỗng thì lane này thực sự
-    // là FTS-thuần và phải chịu mức phạt mạnh của FTS.
+    // AFTER rerank, BEFORE recency — the same position as in search() so both paths give the same
+    // order. Leaving it out here leaves out the MAIN path: hybrid is on by default, the UI goes this way.
+    // `vec.length > 0`, NOT `useVector`: when the vector fails open and returns empty this lane really
+    // is pure FTS and must bear FTS's strong penalty.
     ranked = demoteToolOutput(db, ranked, opts, vec.length > 0);
     ranked = rankWithRecency(db, ranked, opts);
     return { hits: finish(db, ranked, terms, opts, probe.qv), topDistance };
@@ -959,15 +959,15 @@ async function fusedSearch(query: string, opts: SearchOptions, useVector: boolea
 }
 
 /**
- * Kết quả recall KÈM LÝ DO — bề mặt nào cần phân biệt *"không tìm thấy"* với *"có tìm nhưng
- * không đủ khớp nên tôi không trả"* thì gọi đường này (plan 17 §1.3). Trả rỗng mà im lặng
- * là đúng cái làm người đọc tưởng kho trống.
+ * Recall results WITH THE REASON — any surface that must tell *"nothing found"* from *"found some but
+ * not close enough so I won't return them"* calls this path (plan 17 §1.3). Returning empty silently
+ * is exactly what makes the reader think the store is empty.
  */
 export interface RecallResult {
   hits: SearchHit[];
-  /** Cổng "không biết" đã nổ: có ứng viên nhưng không cái nào đủ gần. */
+  /** The "don't know" gate fired: there are candidates but none is close enough. */
   abstained?: boolean;
-  /** Khoảng cách cosine của hit vector gần nhất — số để người/agent tự phán. */
+  /** Cosine distance of the nearest vector hit — a number for the person/agent to judge. */
   topDistance?: number;
 }
 
@@ -976,7 +976,7 @@ export async function recall(query: string, opts: SearchOptions = {}): Promise<S
   return (await fusedSearch(query, opts, hybridEnabled())).hits;
 }
 
-/** Như `recall()` nhưng nói luôn vì sao rỗng (dùng cho CLI/MCP). */
+/** Like `recall()` but also says why it is empty (used by CLI/MCP). */
 export async function recallChecked(query: string, opts: SearchOptions = {}): Promise<RecallResult> {
   return fusedSearch(query, opts, hybridEnabled());
 }
@@ -992,47 +992,47 @@ export async function searchHybrid(query: string, opts: SearchOptions = {}): Pro
 }
 
 /**
- * Như `searchHybrid` nhưng KÈM LÝ DO rỗng. Bề mặt nào in kết quả cho người đọc phải dùng đường
- * này: *"không tìm thấy gì"* và *"có ứng viên nhưng không cái nào đủ gần nên tôi không trả"* là
- * hai sự thật khác nhau, và gộp chúng thành một câu "no matches" là để bề mặt nói dối — đúng thứ
- * `02_RULES` cấm (bề mặt CHẾT THEO nền / không vỏ rỗng).
+ * Like `searchHybrid` but WITH THE REASON for empty. Any surface that prints results for a reader must use this
+ * path: *"found nothing"* and *"there are candidates but none close enough so I won't return them"* are
+ * two different facts, and merging them into one "no matches" sentence lets the surface lie — exactly what
+ * `02_RULES` forbids (the surface DIES WITH its backend / no empty shell).
  */
 export async function searchHybridChecked(query: string, opts: SearchOptions = {}): Promise<RecallResult> {
   return fusedSearch(query, opts, true);
 }
 
 /**
- * ĐA-TRUY-VẤN: một câu hỏi, nhiều cách diễn đạt, gộp bằng RRF (plan 17 §1.1).
+ * MULTI-QUERY: one question, several phrasings, merged by RRF (plan 17 §1.1).
  *
- * Vì sao: đo 2026-08-08 trên corpus 56 nhãn — hỏi cùng một việc bằng BA cách nâng
- * `@10` 39% → 50% và `@40` 45% → 64%; riêng lớp `prose` `@40` **68% → 94%**. Tức cái
- * "trần pool" từng bị chẩn là nghẽn ở lớp NHÚNG (lý do bỏ 43 giờ dựng 768 chiều) phần
- * lớn là giới hạn của MỘT cách diễn đạt, không phải của model.
+ * Why: measured 2026-08-08 on a 56-label corpus — asking the same thing THREE ways raised
+ * `@10` 39% → 50% and `@40` 45% → 64%; the `prose` class alone `@40` **68% → 94%**. So the
+ * "pool ceiling" once diagnosed as a bottleneck in the EMBEDDING layer (the reason for dropping 43 hours of building 768 dimensions) is
+ * mostly a limit of ONE phrasing, not of the model.
  *
- * AI sinh biến thể? **AGENT ĐANG GỌI** — HP điều 6② (token của phiên nó; lõi zemory không
- * sinh văn bản). Ở đây chỉ gộp, thuần tất định.
+ * WHO generates the variants? **THE CALLING AGENT** — constitution article 6② (its session's tokens; the zemory core does not
+ * generate text). Here it only merges, purely deterministic.
  *
- * Gộp ở tầng DANH SÁCH CUỐI, không phải tầng stream: đó đúng là chỗ phép đo đã chạy, nên
- * số đo và code nói về cùng một thứ. Một truy vấn ⇒ đi thẳng `recall()`, hành vi y như cũ.
+ * Merged at the FINAL LIST layer, not the stream layer: that is exactly where the measurement ran, so
+ * the numbers and the code talk about the same thing. One query ⇒ goes straight to `recall()`, behaviour as before.
  */
 export async function searchMulti(queries: string[], opts: SearchOptions = {}): Promise<SearchHit[]> {
   const qs = queries.map((q) => q.trim()).filter(Boolean);
   if (!qs.length) return [];
   if (qs.length === 1) return recall(qs[0], opts);
   const limit = opts.limit ?? DEFAULT_SEARCH_LIMIT;
-  // Từng lượt lấy DƯ và KHÔNG gộp: gộp phải xảy ra SAU khi hợp nhất, vì bản gần trùng của
-  // nhau thường do các lối nói KHÁC nhau kéo về — gộp sớm ở từng danh sách thì mỗi danh sách
-  // chỉ thấy một phần của cụm. Đây cũng đúng chỗ phép thử đã đo (gộp trên danh sách đã fuse).
+  // Each run fetches EXTRA and does NOT collapse: collapsing must happen AFTER merging, because near-duplicates of
+  // each other are usually pulled in by DIFFERENT phrasings — collapsing early in each list means each list
+  // sees only part of the cluster. This is also exactly where the test measured (collapsing on the fused list).
   const sub = { ...opts, collapse: false, limit: limit * COLLAPSE_OVERFETCH };
   const lists: SearchHit[][] = [];
-  // Tuần tự có chủ ý: mỗi truy vấn nhúng một lần qua CÙNG một session ONNX; chạy song song
-  // là hai lượt giẫm chân nhau trên cùng CPU (bài học bench↔embed 2026-08-07).
+  // Sequential on purpose: each query is embedded once through the SAME ONNX session; running in parallel
+  // is two runs stepping on each other on the same CPU (bench↔embed lesson 2026-08-07).
   for (const q of qs) lists.push(await recall(q, sub));
   const fused = fuseHitLists(lists, limit * COLLAPSE_OVERFETCH);
   return collapseEnabled(opts.collapse) ? collapseHits(fused, opts.dbPath, limit) : fused.slice(0, limit);
 }
 
-/** RRF trên nhiều danh sách hit đã hoàn chỉnh; giữ metadata của lần xuất hiện đầu tiên. */
+/** RRF over several finished hit lists; keeps the metadata of the first appearance. */
 function fuseHitLists(lists: SearchHit[][], limit: number): SearchHit[] {
   const score = new Map<number, number>();
   const meta = new Map<number, SearchHit>();

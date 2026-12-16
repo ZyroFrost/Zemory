@@ -1,40 +1,40 @@
-// Ghi file NGUYÊN TỬ — ghi tạm cùng thư mục rồi rename đè.
+// ATOMIC file writes — write a temp file in the same folder, then rename over.
 //
-// Vì sao cần (audit 2026-07-27, học từ `atomic_replace` của Hermes): repo đang ghi
-// thẳng bằng `writeFileSync` vào những file mà hỏng là mất thật:
-//   · `docs/agent/06_CHANGES.md` — `archive` CẮT NGẮN nó; điều 3 tuyên bố .md LÀ NGUỒN
-//   · `~/.zemory/location.json` — con trỏ tới nơi đặt DB; hỏng ⇒ zemory đi tìm DB rỗng
-//   · `config.json` — toàn bộ thiết lập người dùng
-//   · settings của CHÍNH agent (capture-hook ghi vào file cấu hình Claude Code)
-// Cả bốn đều là JSON/markdown: chết giữa lúc ghi để lại file cụt, parse là lỗi.
+// Why it is needed (audit 2026-07-27, learned from Hermes's `atomic_replace`): the repo was writing
+// directly with `writeFileSync` into files where a corruption is a real loss:
+//   · `docs/agent/06_CHANGES.md` — `archive` TRUNCATES it; constitution article 3 declares the .md IS THE SOURCE
+//   · `~/.zemory/location.json` — the pointer to where the DB lives; corrupted ⇒ zemory goes looking for an empty DB
+//   · `config.json` — all the user's settings
+//   · the agent's OWN settings (capture-hook writes into Claude Code's config file)
+// All four are JSON/markdown: dying mid-write leaves a truncated file, parsing it is an error.
 //
-// `writeFileSync` KHÔNG nguyên tử: nó truncate rồi mới ghi. Mất điện / kill -9 / ổ đầy
-// đúng khoảnh khắc đó là mất nội dung cũ mà chưa có nội dung mới.
+// `writeFileSync` is NOT atomic: it truncates first, then writes. A power cut / kill -9 / full disk
+// at that exact moment loses the old content before the new content exists.
 //
-// Cách này an toàn hơn NGHIÊM NGẶT: bản gốc không hề bị đụng tới cho đến lúc rename.
-// Rename hỏng ⇒ ném lỗi, bản gốc CÒN NGUYÊN — thà báo lỗi to còn hơn hỏng lặng lẽ.
+// This way is STRICTLY safer: the original is not touched at all until the rename.
+// Rename fails ⇒ throws, the original STAYS INTACT — better a loud error than a silent corruption.
 
 import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-/** Ngủ đồng bộ thật (không busy-wait) — dùng cho retry rename trên Windows. */
+/** A real synchronous sleep (no busy-wait) — used for rename retries on Windows. */
 function sleepSync(ms: number): void {
   const shared = new Int32Array(new SharedArrayBuffer(4));
   Atomics.wait(shared, 0, 0, ms);
 }
 
-// Windows: trình quét virus / indexer / editor có thể giữ handle file trong vài ms và
-// làm rename ném EPERM/EBUSY. Thử lại vài nhịp ngắn rồi mới chịu thua.
+// Windows: virus scanners / indexers / editors may hold a file handle for a few ms and
+// make rename throw EPERM/EBUSY. Retry a few short beats before giving up.
 const RETRY_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
 
 export interface AtomicWriteOptions {
-  /** Giữ một bản `.bak` của nội dung CŨ trước khi đè, ĐẶT VÀO thư mục này. Bật cho thao
-   *  tác phá huỷ (vd `archive` cắt ngắn changelog) — rẻ, và là đường lùi duy nhất khi ghi nhầm.
+  /** Keep a `.bak` of the OLD content before overwriting, PLACED IN this folder. Turn it on for destructive
+   *  operations (e.g. `archive` truncating the changelog) — cheap, and the only way back after a wrong write.
    *
-   *  Vì sao là THƯ MỤC chứ không phải cờ bật/tắt: bản đầu ghi `<file>.bak` ngay cạnh đích,
-   *  nên `archive` để lại `05_TODO.md.bak` + `06_CHANGES.md.bak` đọng trong `docs/agent/` —
-   *  đúng nơi luật bắt agent "ĐỌC HẾT", nên nó trông y như rác lọt và chủ repo đã hiểu nhầm
-   *  là rác đúng hai lần. Lưới lùi thì giữ, nhưng phải nằm NGOÀI vùng docs. */
+   *  Why a FOLDER and not an on/off flag: the first version wrote `<file>.bak` right next to the target,
+   *  so `archive` left `05_TODO.md.bak` + `06_CHANGES.md.bak` lying in `docs/agent/` —
+   *  exactly where the rules make the agent "READ EVERYTHING", so it looked just like leaked junk and the repo owner took it
+   *  for junk exactly twice. Keep the safety net, but it must sit OUTSIDE the docs area. */
   backupDir?: string;
   /** How long the rename may keep retrying while another process holds the target (default: five short tries, ~0.3 s). A file
    *  several running programs read and refresh - Claude Code's `.credentials.json` - takes longer: measured 16/12, a 150 ms
@@ -43,31 +43,31 @@ export interface AtomicWriteOptions {
 }
 
 /**
- * Ghi `data` vào `target` một cách nguyên tử.
+ * Atomically writes the `data` argument, with `target` as the destination path.
  *
- * File tạm PHẢI nằm CÙNG THƯ MỤC với đích: rename chỉ nguyên tử trong cùng volume,
- * để ở %TEMP% là dính EXDEV khi đích nằm ổ khác (repo ở D:, temp ở C: — đúng máy này).
+ * The temp file MUST sit in the SAME FOLDER as the target: rename is only atomic within one volume,
+ * putting it in %TEMP% hits EXDEV when the target is on another drive (repo on D:, temp on C: — exactly this machine).
  *
- * `data` nhận cả `Buffer` (thêm 2026-09-23 cho lớp mirror thư mục — ảnh trong
- * `docs_visual/` và `global-memory/files/` là nhị phân). `writeSync` vốn nhận cả hai,
- * nên đây chỉ là nới KIỂU: thà nới một đường ghi đã có đủ fsync + retry rename + dọn
- * file tạm, còn hơn đẻ một đường ghi thứ hai cho nhị phân rồi hai bản trôi lệch.
+ * `data` accepts a `Buffer` too (added 2026-09-23 for the folder mirror layer — the images in
+ * `docs_visual/` and `global-memory/files/` are binary). `writeSync` takes both already,
+ * so this only widens the TYPE: better to widen one write path that already has fsync + rename retry + temp-file
+ * cleanup than to spawn a second write path for binary and have the two drift apart.
  */
 export function writeFileAtomic(target: string, data: string | Buffer, opts: AtomicWriteOptions = {}): void {
   const dir = dirname(target);
   mkdirSync(dir, { recursive: true });
   const tmp = join(dir, `.${process.pid}.${Date.now().toString(36)}.tmp`);
 
-  // MỘT khối try duy nhất bao cả GHI lẫn RENAME. Bản đầu tôi tách hai khối: lỗi ở giai
-  // đoạn ghi (data không phải chuỗi, ổ đầy…) thoát ra ngoài mà không ai dọn file tạm —
-  // chính test mô phỏng crash bắt được, để lại 1 file rác.
+  // ONE single try block covering both WRITE and RENAME. My first version split them into two blocks: an error in the
+  // write stage (non-string payload, disk full…) escaped without anyone cleaning up the temp file —
+  // the crash-simulation test caught exactly that, leaving 1 junk file.
   try {
-    // fsync trước khi rename: không có nó thì rename có thể "xong" trong khi dữ liệu vẫn
-    // nằm ở cache của OS ⇒ mất điện là được một file rỗng đã đổi tên xong.
+    // fsync before rename: without it the rename can "finish" while the bytes still
+    // sit in the OS cache ⇒ a power cut gives an empty file that has already been renamed.
     const fd = openSync(tmp, "w");
     try {
-      // Hai nhánh vì `writeSync` có hai chữ ký (chuỗi ↔ buffer) và TypeScript không chọn
-      // được khi kiểu là hợp của cả hai. Nội dung hai nhánh giống hệt nhau về hành vi.
+      // Two branches because `writeSync` has two signatures (string ↔ buffer) and TypeScript cannot choose
+      // when the type is the union of both. The two branches behave exactly the same.
       if (typeof data === "string") writeSync(fd, data);
       else writeSync(fd, data);
       fsyncSync(fd);
@@ -93,17 +93,17 @@ export function writeFileAtomic(target: string, data: string | Buffer, opts: Ato
     }
     throw lastError;
   } catch (error) {
-    // Dọn file tạm, KHÔNG đụng bản gốc. Gọi hàm này thất bại = đích còn nguyên vẹn.
+    // Cleans up the temp file, does NOT touch the original. This function being called on failure = the target is intact.
     try {
       if (existsSync(tmp)) unlinkSync(tmp);
     } catch {
-      /* dọn dẹp là best-effort */
+      /* cleanup is best-effort */
     }
     throw error;
   }
 }
 
-/** Tiện ích cho JSON — cùng bảo đảm nguyên tử, thêm newline cuối như code hiện tại. */
+/** Helper for JSON — the same atomic guarantee, plus a trailing newline like the current code. */
 export function writeJsonAtomic(target: string, value: unknown, opts: AtomicWriteOptions = {}): void {
   writeFileAtomic(target, `${JSON.stringify(value, null, 2)}\n`, opts);
 }
