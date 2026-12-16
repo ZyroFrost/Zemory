@@ -58,7 +58,7 @@ document.addEventListener('click',function(e){var q=function(s){return e.target.
   var cn=q('[data-acc-connect],[data-acc-signin]');if(cn){cn.disabled=true;cn.textContent=t('conn.linking');var pf=encodeURIComponent(cn.dataset.accConnect||cn.dataset.accSignin);
     zPost(cn.dataset.accSignin?'/add-account?platform='+pf:'/connect?platform='+pf+'&account='+encodeURIComponent(cn.dataset.slot||'main'))
     .then(function(r){if(typeof openSignInView==='function')openSignInView(r);var w=r&&r.web&&r.web[0];
-      if(!r||r.ok===false)zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');else zToast(w&&w.status==='done'?t('acc.connDone'):t('conn.waiting'));
+      if(!r||r.ok===false)zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');else{zToast(w&&w.status==='done'?t('acc.connDone'):t('conn.waiting'));if(!(w&&w.status==='done')&&typeof connWaitFor==='function')connWaitFor(cn.dataset.accConnect||cn.dataset.accSignin);}
       loadAccounts(true);}).catch(function(){cn.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}});
 document.addEventListener('change',function(e){var el=e.target;if(!el||!el.dataset)return;
   // load a web chat account into memory or leave it out: the same provenance lane switch the Sources list used to carry

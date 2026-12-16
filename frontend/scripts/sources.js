@@ -121,7 +121,7 @@
     else { mark='✓'; cls='conn-ok'; tip=t(c.kids?'scope.tipAggOk':'scope.tipOk'); }
     return '<button class="zbadge '+cls+'" data-srcdet="'+stdEsc(n.key)+'" title="'+stdEsc(tip)+'">'+mark+'</button> ';
   }
-  // The newest /connections rows: the sign-in flow (data-conn) waits on them. Adding and signing in web
+  // The newest /connections rows: the sign-in wait (connWaitFor) reads them. Adding and signing in web
   // accounts happens on the Accounts page; the Sources list only shows (the person 13/12).
   var CONN_ROWS=[];
 
@@ -415,6 +415,7 @@
           delete connPending[x.platform];
           zToast(t('conn.done').replace('{p}',x.platform));
         });
+        if(fresh.length&&typeof loadAccounts==='function')loadAccounts(true);
         CONN_ROWS=(d&&d.rows)||CONN_ROWS;
         if(pend.length)connPoll(left-1);
       }).catch(function(){connPoll(left-1);});
@@ -431,30 +432,8 @@
     box.appendChild(a);
   }
   var connPending={};
-  document.addEventListener('click',function(e){
-    var c=e.target.closest?e.target.closest('[data-conn]'):null;if(!c)return;
-    var p=c.dataset.conn,acct=c.dataset.acct||'main';
-    if(connWait)clearTimeout(connWait);
-    c.textContent=t('conn.linking');c.disabled=true;
-    connPending[p]=true; // so the UI shows a toast once the daemon reports connected — the previous version forgot to set it on this path
-    zPost('/connect?platform='+encodeURIComponent(p)+'&account='+encodeURIComponent(acct)).then(function(r){
-      CONN_ROWS=(r&&r.rows)||CONN_ROWS;
-      renderConn(r);
-      if(r&&r.ok===false)zToast('✗ '+(r.error||''));
-      openSignInView(r);
-      zGet('/memory-status?fresh=1').then(renderMem);
-      var row=(r&&r.rows||[]).filter(function(x){return x.platform===p&&(x.account||'main')===acct;})[0];
-      if(row&&row.connected)delete connPending[p];
-      if(row&&!row.connected){
-        // Still not in ⇒ the sign-in window is open, start waiting.
-        var b=document.querySelector('[data-conn="'+p+'"]');
-        if(b){b.textContent=t('conn.waiting');b.disabled=true;}
-        // The previous version called `connPoll(p,36)`: the first argument was a STRING ⇒ `left-1` = NaN ⇒ `NaN<=0`
-        // never true ⇒ asked `/connections` every 5 s FOREVER, each one a CDP probe.
-        connPoll(180); // 15 minutes — matching how long the daemon watches the slot (LOGIN_WATCH_MS)
-      }
-    }).catch(function(){loadConn();});
-  });
+  // The sign-in wait, called by the Accounts page once a sign-in window is open (the Sources button that started it went 13/12)
+  function connWaitFor(p){connPending[p]=true;if(connWait)clearTimeout(connWait);connPoll(180);}
   function setTog(name,on){document.querySelectorAll('[data-auto="'+name+'"]').forEach(function(t){t.classList.toggle('on',!!on);});}
   // `realtime` shows the TRUTH (`realtimeWired` = the hook is in the host's settings), not
   // the config flag: the two can differ (the user edits settings.json by hand, or the machine has no Claude

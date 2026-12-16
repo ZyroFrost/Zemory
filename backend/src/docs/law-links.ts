@@ -101,8 +101,10 @@ export function lawLinkFindings(root: string = STORE_DIR, storeDir = STORE_DIR):
 
 /** Every part tied to `leaf` in the store, both ways: what its own text links to, and what links to it (a law's `## Links`
  *  line or a skill's `## Implements` line). `zemory impact` prints it: changing one layer means checking the ones tied to it. */
-export function partLinks(leaf: string, storeDir = STORE_DIR): { to: LawLink[]; from: Array<{ name: string; kind: LinkKind }> } {
-  const nodes = nodesAt(storeDir);
+/** Every part of HS read once, for many partLinks calls (a draft check asks once per skill: it read HS once per skill). */
+export const linkNodes = (storeDir = STORE_DIR): Map<string, Node> => nodesAt(storeDir);
+
+export function partLinks(leaf: string, storeDir = STORE_DIR, nodes = nodesAt(storeDir)): { to: LawLink[]; from: Array<{ name: string; kind: LinkKind }> } {
   const self = nodes.get(leaf);
   const to = self ? (self.shelf === SHELF.skills ? implementsOf(self.text).map((name) => ({ kind: "implements" as const, name })) : linksOf(self.text)) : [];
   const from: Array<{ name: string; kind: LinkKind }> = [];

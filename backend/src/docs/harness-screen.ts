@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { harnessPathsAt } from "../core/config.js";
 import { HOST_KIND, parseSetName, SHELF, TIER } from "./harness-names.js";
 import { assembleSet } from "./kit-apply.js";
-import { partLinks } from "./law-links.js";
+import { linkNodes, partLinks } from "./law-links.js";
 import { frontMatter, hostSkillOf, type Kit, kitCluster, kitParts, leafOf, listParts, listStructures, mainOf, readKits, setDir, SLOT_LAYER, STORE_DIR, structureSlotNames, translationsOf, type Part } from "./store.js";
 
 export type ShelfKey = "rules" | "constitution" | "structure" | "slots" | "skills";
@@ -198,8 +198,9 @@ export function draftProblems(d: Draft, storeDir = STORE_DIR): Problem[] {
   // a skill that implements a law the set does not carry: the law layers would not agree (Rule_Gate_86)
   const ruleLeaves = new Set(cat.rules.filter((r) => d.rules.includes(r.id)).map((r) => leafOf(r.folder)));
   const lawLeaves = new Set([...cat.rules.map((r) => leafOf(r.folder))]);
+  const graph = d.skills.length ? linkNodes(storeDir) : undefined; // HS read once, not once per skill (504 s in a test, 16/12)
   for (const s of d.skills) {
-    for (const l of partLinks(leafOf(s), storeDir).to) {
+    for (const l of partLinks(leafOf(s), storeDir, graph).to) {
       if (l.kind === "implements" && lawLeaves.has(l.name) && !ruleLeaves.has(l.name)) out.push({ code: "link", a: s, b: l.name });
     }
   }
