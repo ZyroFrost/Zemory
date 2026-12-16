@@ -3,15 +3,15 @@
 //   - origin='local' adapters read agent transcript files on disk.
 //   - origin='web' adapters read web-chat exports/dumps (e.g. chatgpt-web reads
 //     ~/.zemory/imports/chatgpt/*.json; fed by export or `memory scan-web`).
-// KHAI DANH, CHƯA PARSE (2026-09-10): `gemini-web` và `copilot-web` đã có adapter để nền HIỆN
-// trên cây Nguồn và đăng nhập được; `parseFileMulti` của chúng trả null tới khi đường kéo được dò
-// trên một phiên thật (`plan/07 §17`).
-// CÒN HOÃN (định dạng nhị phân/sqlite, chưa nối):
-//   - Gemini CLI / Antigravity (~/.gemini) — protobuf .pb + sqlite .db; máy này chưa cài
+// DECLARED, NOT PARSED YET (2026-09-10): `gemini-web` and `copilot-web` have adapters so the platform SHOWS
+// in the Sources tree and can be signed in to; their `parseFileMulti` returns null until the pull path is probed
+// on a real session (`plan/07 §17`).
+// STILL DEFERRED (binary/sqlite formats, not wired):
+//   - Gemini CLI / Antigravity (~/.gemini) — protobuf .pb + sqlite .db; not installed on this machine
 //   - Cursor (workspaceStorage state.vscdb) — sqlite
-// Mỗi cái cần một decoder riêng; ghi lại cho lượt sau.
-// ✅ Copilot Chat của VS Code — ĐÃ NỐI 2026-09-12 (`copilotchat.ts`): máy này có phiên thật đầu
-//    tiên nên hình dạng patch-jsonl đo được; số đo ở `plan/07 §17.6`.
+// Each needs its own decoder; noted for a later round.
+// ✅ VS Code Copilot Chat — WIRED 2026-09-12 (`copilotchat.ts`): this machine had its first real
+//    session so the patch-jsonl shape could be measured; figures in `plan/07 §17.6`.
 
 import { chatgptAdapter } from "./chatgpt.js";
 import { copilotAdapter } from "./copilot.js";
@@ -30,11 +30,11 @@ import { lmstudioAdapter } from "./lmstudio.js";
 import type { Adapter } from "./types.js";
 
 /**
- * Nền web hạng CHỈ-NỐI thêm 2026-09-12 (user: *"thêm vào các nguồn đầy đủ của các con AI người ta
- * hay xài, cả web lẫn local… chỉ tạo đường nối chứ ko nối sẵn"*). Chúng có mặt để người dùng CÓ tài
- * khoản bấm nối được; máy này không có tài khoản nào nên đường KÉO chưa đo — xem `webdeclared.ts`.
- * Thứ tự khai ở đây không quan trọng (khớp theo `signature`), nhưng phải khớp `PLATFORMS` từng chữ:
- * cổng `web-platform-parity` so hai bên và đỏ nếu lệch.
+ * CONNECT-ONLY web platforms added 2026-09-12 (user: *"add the full set of sources of the AIs people
+ * commonly use, both web and local… only create the connection path, don't connect them up front"*). They are there so a user WHO HAS an
+ * account can click connect; this machine has no such accounts so the PULL path is not measured yet — see `webdeclared.ts`.
+ * The declaration order here does not matter (matched by `signature`), but it must match `PLATFORMS` word for word:
+ * the `web-platform-parity` gate compares the two sides and goes red if they differ.
  */
 const DECLARED_WEB: Adapter[] = [
   declaredWebAdapter("grok", "grok-web"),

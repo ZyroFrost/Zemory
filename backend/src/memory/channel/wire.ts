@@ -1,27 +1,27 @@
 /**
- * KHUNG + TIN của giao thức kênh máy-tới-máy (plan/24 §7c ②).
+ * FRAMES + MESSAGES of the machine-to-machine channel protocol (plan/24 §7c ②).
  *
- * Khung: `<1 byte kiểu><4 byte độ dài, big-endian><thân>`.
- *   kiểu 0 = JSON điều khiển · kiểu 1 = BYTE THÔ của một khối · kiểu 2 = BYTE THÔ của một FILE mirror.
+ * Frame: `<1 byte type><4 byte length, big-endian><body>`.
+ *   type 0 = control JSON · type 1 = RAW BYTES of a block · type 2 = RAW BYTES of a mirror FILE.
  *
- * 🔴 Vì sao thân khối KHÔNG đi qua JSON: đo được base64-trong-JSON tốn **+33%**
- * (plan/24 §6b — thân 0,300 MB thành 0,400 MB trên dây). Khối là phần nặng nhất
- * của mọi lượt, nên một tầng mã hoá văn bản ở đây là thuế đánh vào đúng chỗ đắt.
+ * 🔴 Why the block body does NOT go through JSON: base64-in-JSON was measured to cost **+33%**
+ * (plan/24 §6b — a 0.300 MB body became 0.400 MB on the wire). Blocks are the heaviest part
+ * of every round, so a text encoding layer here is a tax levied exactly on the expensive spot.
  *
- * Khung chưa TRỌN thì chưa bao giờ chạm đĩa — đó là thứ làm phép ④ (đứt dây giữa
- * lúc chở) đạt: bộ đọc gom byte tới khi đủ độ dài mới giao một tin hoàn chỉnh.
+ * A frame that is not COMPLETE never touches disk — that is what makes test ④ (wire broken mid
+ * carry) pass: the reader gathers bytes until the length is reached before handing over a complete message.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const FRAME_JSON = 0;
 export const FRAME_BLOCK = 1;
 /**
- * Byte thô của một FILE mirror (plan/24 §9). Khung riêng chứ không dùng lại `FRAME_BLOCK`:
- * hai thứ đi vào hai nơi khác hẳn — khối nối vào khúc `.enc` của kho, file ghi ra cây thư
- * mục — nên gộp một kiểu là để một lỗi đặt nhầm chỗ trở thành một lỗi GHI SAI CHỖ.
+ * Raw bytes of a mirror FILE (plan/24 §9). Its own frame rather than reusing `FRAME_BLOCK`:
+ * the two go to quite different places — blocks join a `.enc` chunk of the store, files are written into the folder
+ * tree — so merging into one type would turn a misplaced bug into a WRONG-PLACE WRITE bug.
  */
 export const FRAME_FILE = 2;
-/** Trần một khung — chặn bên kia khai độ dài điên rồ làm ta cấp phát vô hạn. */
+/** Cap of one frame — stops the other side declaring a crazy length that makes us allocate without limit. */
 export const MAX_FRAME_BYTES = 512 * 1024 * 1024;
 /** The block protocol of this build (`HelloMessage.proto`). A peer that says another number cannot sync with this one. */
 export const P2P_PROTO = 2;
@@ -31,18 +31,18 @@ export interface HelloMessage {
   deviceId: string;
   appVersion: string;
   nonce: string;
-  /** Bên gọi là `true`; quyết thứ tự ghép nonce khi tính bằng chứng. */
+  /** `true` for the caller; decides the order of joining nonces when computing the proof. */
   initiator: boolean;
   /**
-   * Máy này biết MIRROR THƯ MỤC (plan/24 §9). Khai năng lực, không phải bật/tắt.
+   * This machine knows FOLDER MIRROR (plan/24 §9). A capability declaration, not an on/off switch.
    *
-   * 🔴 Thiếu trường này thì bản mới nối bản cũ là **TREO tới hết giờ**: bản mới chờ một
-   * `mdone` mà bản cũ không biết gửi, và phiên chỉ chết sau trần 120 giây — mỗi lượt sync
-   * hai phút, không lỗi nào giải thích. Bản cũ đọc JSON và chỉ lấy trường nó biết, nên
-   * thêm một khoá là an toàn một chiều; vắng khoá ⇒ coi là KHÔNG có ⇒ bỏ hẳn pha mirror.
+   * 🔴 Without this field a new version connecting to an old version **HANGS until timeout**: the new version waits for an
+   * `mdone` the old version does not know to send, and the session only dies after the 120-second cap — every sync round
+   * two minutes, no error to explain it. The old version reads JSON and only takes the fields it knows, so
+   * adding a key is safe one way; missing key ⇒ treated as NOT present ⇒ the mirror phase is dropped entirely.
    */
   mirror?: boolean;
-  /** Tên máy (hostname) — để máy kia in TÊN thay cho vân tay khi không thấy nhau trên LAN. Bản cũ không gửi. */
+  /** Machine name (hostname) — so the other machine prints a NAME instead of a fingerprint when they cannot see each other on the LAN. Old versions do not send it. */
   name?: string;
   /**
    * The block protocol (`P2P_PROTO`). 2 = blocks are made from the db per receiving machine and merged straight into the
@@ -141,38 +141,38 @@ export interface DoneMessage {
   sent: number;
 }
 /**
- * Bên GỌI xin được nhận vào sổ. Chỉ gửi SAU khi đã chứng minh cùng chìa.
+ * The CALLER asks to be accepted into the ledger. Only sent AFTER proving the same key.
  *
- * 🔄 Trường `code` đã BỎ (user chốt 2026-09-20) — xem `peer.ts` `acceptPeer`. Tin này nay là một
- * lời xin TRẦN: thứ cho phép nó đi tiếp là bằng chứng cùng `share.key` ở bước trước, không phải
- * một con số người dùng phải đọc qua điện thoại.
+ * 🔄 The `code` field was DROPPED (user settled 2026-09-20) — see `peer.ts` `acceptPeer`. This message is now a
+ * BARE request: what lets it go on is the same-`share.key` proof in the previous step, not
+ * a number the user has to read out over the phone.
  */
 export interface PairMessage {
   t: "pair";
 }
-/** Bên NGHE nhận lời xin: khai vân tay của mình để bên gọi ghi lại, khỏi chép tay chiều ngược. */
+/** The LISTENER accepts the request: declares its own fingerprint so the caller writes it down, no copying by hand in the other direction. */
 export interface PairedMessage {
   t: "paired";
   id: string;
 }
 /**
- * Kiểm kê FILE của mục mirror (`plan/24 §9`) — đối xứng với `have` của lớp khối.
+ * FILE inventory of the mirror entries (`plan/24 §9`) — symmetric with the block layer's `have`.
  *
- * `hash` vắng ở mục địa chỉ-theo-nội-dung (`files/`): tên file ĐÃ là chữ ký, băm lại
- * 832 MB mỗi lượt là trả tiền cho một câu hỏi đã có đáp án (`mirror.ts`).
+ * `hash` is absent for content-addressed entries (`files/`): the file name IS the signature, rehashing
+ * 832 MB every round pays for a question that already has an answer (`mirror.ts`).
  */
 export interface MirrorListMessage {
   t: "mfiles";
   entries: Array<{ a: string; p: string; h?: string; s: number }>;
   /**
-   * Đã nhận nhưng CHỜ DUYỆT — đừng gửi lại. Vắng (máy đời cũ) ⇒ xử y như trước: gửi lại.
-   * Xem `MirrorPendingEntry` để biết vì sao nó không được gộp vào `entries`.
+   * Received but WAITING FOR APPROVAL — do not resend. Absent (old-generation machine) ⇒ handled as before: resend.
+   * See `MirrorPendingEntry` for why it must not be merged into `entries`.
    */
   pending?: MirrorPendingEntry[];
-  /** Còn trang nữa — chừa sẵn cho kho nhiều tệp, chưa dùng ở lượt đầu. */
+  /** More pages to come — reserved for stores with many files, not used in the first round. */
   more?: boolean;
 }
-/** Tiêu đề đi NGAY TRƯỚC một khung `FRAME_FILE`. Byte không tự nói nó thuộc đường nào. */
+/** Header sent RIGHT BEFORE a `FRAME_FILE` frame. The bytes do not say which path they belong to. */
 export interface MirrorFileMessage {
   t: "mfile";
   a: string;
@@ -180,36 +180,36 @@ export interface MirrorFileMessage {
   h: string;
   s: number;
 }
-/** Xong phần mirror của mình. Tách khỏi `done` của lớp khối: hai lớp kết thúc độc lập. */
+/** Our mirror part is done. Kept apart from the block layer's `done`: the two layers finish independently. */
 export interface MirrorDoneMessage {
   t: "mdone";
   sent: number;
 }
 /**
- * NHỊP TIM — giữ liên kết sống, và là thứ DUY NHẤT phân biệt *"im vì rảnh"* với *"chết"*.
+ * HEARTBEAT — keeps the link alive, and is the ONLY thing that tells *"silent because idle"* from *"dead"*.
  *
- * 🔴 Vì sao phải có (user chốt 2026-09-24): *"nó phải luôn kết nối và tự động kết nối dù đổi mạng,
- * ko được hết phiên, trừ khi t bấm unpair"* — tức liên kết phải cư xử như cặp ghép điện thoại.
- * Không có nhịp tim thì một liên kết RẢNH trông y hệt một liên kết CHẾT, nên bất kỳ đồng hồ nào
- * cũng buộc phải chọn: hoặc chém nhầm liên kết còn sống, hoặc ôm mãi một ống đã đứt. Nhịp tim gỡ
- * đúng thế lưỡng nan đó — im mà vẫn trả lời là sống, im mà không trả lời là chết.
+ * 🔴 Why it is needed (user settled 2026-09-24): *"it must always be connected and reconnect automatically even when the network changes,
+ * the session must not end, unless I click unpair"* — i.e. the link must behave like a phone pairing.
+ * Without a heartbeat an IDLE link looks exactly like a DEAD link, so any clock
+ * is forced to choose: either wrongly chop a live link, or hold forever onto a broken pipe. The heartbeat resolves
+ * exactly that dilemma — silent yet answering means alive, silent and not answering means dead.
  */
 export interface PingMessage {
   t: "ping";
 }
 /**
- * Phần khai THÊM trong `mfiles`: những gì máy này ĐÃ CẦM nhưng còn CHỜ NGƯỜI DUYỆT (`§9.3`).
+ * The EXTRA declaration in `mfiles`: what this machine HAS TAKEN but is still WAITING FOR A PERSON TO APPROVE (`§9.3`).
  *
- * 🔴 Vì sao tách khỏi `entries` chứ không nhét chung: `entries` trả lời *"trên ĐĨA tôi đang có
- * gì"*, còn đây trả lời *"tôi đã nhận rồi, đừng gửi lại"*. Gộp hai câu là nói dối câu thứ nhất —
- * bên kia sẽ tưởng file đã nằm trên đĩa máy này.
+ * 🔴 Why kept apart from `entries` rather than stuffed in together: `entries` answers *"what do I have ON
+ * DISK"*, while this answers *"I already received it, do not resend"*. Merging the two lies about the first —
+ * the other side would think the file already sits on this machine's disk.
  *
- * Vì sao bắt buộc phải có, và vì sao nó thành gấp khi liên kết trở nên thường trực: file vào hàng
- * đợi thì KHÔNG bao giờ xuất hiện trong kiểm kê đĩa, nên bên gửi thấy *"máy kia còn thiếu"* và
- * chở lại — **mỗi lượt một lần, mãi mãi**. Với nhịp cũ 5–30 phút thì nó chỉ phí; với liên kết
- * thường trực (lượt cách nhau 30 giây) thì một hàng đợi 114 mục là 114 file chạy lại suốt ngày.
- * Người dùng gạt một mục đi thì hàng của nó biến mất khỏi khai báo này ⇒ lượt sau được mời lại —
- * tự lành, không cần sổ sách gì thêm.
+ * Why it is mandatory, and why it became urgent when the link went permanent: a file in the
+ * queue NEVER appears in the disk inventory, so the sender sees *"the other machine still lacks it"* and
+ * carries it again — **once every round, forever**. With the old 5–30 minute beat it was only waste; with a permanent
+ * link (rounds 30 seconds apart) a queue of 114 items is 114 files running again all day.
+ * When the user dismisses an item its row disappears from this declaration ⇒ the next round invites it again —
+ * self-healing, no extra bookkeeping needed.
  */
 export interface MirrorPendingEntry {
   a: string;
@@ -265,8 +265,8 @@ export interface DecodedFrame {
 }
 
 /**
- * Bộ gom khung. Trả về các khung ĐÃ TRỌN; phần dở giữ lại chờ byte kế.
- * Ném khi bên kia khai độ dài vượt trần — đóng kết nối là đúng, không đoán.
+ * Frame gatherer. Returns the COMPLETE frames; the unfinished part is kept waiting for the next bytes.
+ * Throws when the other side declares a length over the cap — closing the connection is right, no guessing.
  */
 export function createFrameReader(): (data: Buffer) => DecodedFrame[] {
   let buf: Buffer = Buffer.alloc(0);
@@ -294,15 +294,15 @@ export function parseControl(body: Buffer): ControlMessage | null {
   }
 }
 
-// ── Bằng chứng CÙNG CHÌA: hỏi–đáp có nonce ───────────────────────────────────
+// ── SAME-KEY proof: challenge–response with a nonce ───────────────────────────────────
 /**
- * 🔴 KHÔNG dùng một giá trị tĩnh dẫn xuất từ chìa (kiểu `sha256(nhãn ‖ chìa)`).
- * `memory key set` cho người dùng DÁN chìa tự chọn, nên một giá trị tĩnh là tính
- * trước được. Nonce tươi mỗi phiên ⇒ không dựng bảng tra, và phát lại bằng chứng
- * của phiên cũ cũng vô dụng. Cùng họ bài học salt-cố-định ở plan/16 §5.
+ * 🔴 DO NOT use a static value derived from the key (like `sha256(label ‖ key)`).
+ * `memory key set` lets the user PASTE a key of their choice, so a static value can be
+ * precomputed. A fresh nonce per session ⇒ no lookup table can be built, and replaying the proof
+ * of an old session is useless too. Same family as the fixed-salt lesson in plan/16 §5.
  *
- * Không có bước này thì hai máy KHÁC chìa vẫn chở hết khối cho nhau rồi mới chết
- * lúc giải mã — tốn cả lượt truyền để nhận một lỗi lẽ ra biết từ giây đầu.
+ * Without this step two machines with DIFFERENT keys would carry all their blocks to each other and only then die
+ * at decryption — spending a whole transfer to get an error that could have been known from the first second.
  */
 export const newNonce = (): string => randomBytes(32).toString("base64");
 
@@ -310,7 +310,7 @@ export function computeProof(shareKey: string, initiatorNonce: string, responder
   return createHmac("sha256", shareKey).update(`${initiatorNonce}|${responderNonce}`).digest("base64");
 }
 
-/** So bằng chứng theo thời gian HẰNG — tránh rò rỉ qua thời gian so sánh. */
+/** Compare the proof in CONSTANT time — avoids leaking through comparison timing. */
 export function proofMatches(expected: string, got: string): boolean {
   const a = Buffer.from(expected, "base64");
   const b = Buffer.from(got, "base64");

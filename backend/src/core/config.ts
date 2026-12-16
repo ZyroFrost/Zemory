@@ -6,17 +6,17 @@ import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { wslOffli
 import type { Context, HarnessConfig, HarnessPaths } from "./types.js";
 import { LEDGER_NAMES } from "../docs/harness-names.js";
 
-/** Đường marker MẶC ĐỊNH khi tạo mới (nếp cũ — repo của chính zemory dùng nó).
- *  ĐỌC thì KHÔNG được dùng hằng này: hãy gọi `findMarker()`, vì marker có thể nằm
- *  ở `harness/` hoặc ở gốc (ADAPT v2 · N5). */
+/** The DEFAULT marker path when creating new (the old way — zemory's own repo uses it).
+ *  READING must NOT use this constant: call `findMarker()`, because the marker may sit
+ *  in `harness/` or at the root (ADAPT v2 · N5). */
 export const CONFIG_FILE = join("docs", ".harness.json");
 
-/** Thang tìm marker tại MỘT thư mục, theo đúng thứ tự ưu tiên (ADAPT v2 · N5).
- *  ① `harness/` — mặc định v2, đo trên 23 repo lớn: 0/23 cấn tên.
- *  ② `docs/`    — nếp cũ 1.1.0. Đứng thứ hai để repo đang chạy KHÔNG phải sửa gì.
- *  ③ gốc repo   — dùng cho ca N4 (tên folder harness phải đổi vì bị chiếm); nội dung
- *     có thể chỉ là con trỏ `{"home": "<folder>"}`. Dot-entry ở gốc là khe cắm được
- *     96% mẫu repo chấp nhận, nên nó không cấn ai. */
+/** The ladder for finding the marker in ONE folder, in exact priority order (ADAPT v2 · N5).
+ *  ① `harness/` — the v2 default, measured on 23 large repos: 0/23 name clashes.
+ *  ② `docs/`    — the old 1.1.0 way. Second so running repos do NOT have to change anything.
+ *  ③ repo root  — used for case N4 (the harness folder name must change because it is taken); the content
+ *     may be just a pointer `{"home": "<folder>"}`. A dot-entry at the root is a slot
+ *     96% of sampled repos accept, so it clashes with nobody. */
 export const MARKER_CANDIDATES = [
   join("harness", ".harness.json"),
   join("docs", ".harness.json"),
@@ -24,13 +24,13 @@ export const MARKER_CANDIDATES = [
 ] as const;
 
 /**
- * Số hiệu bản zemory đang chạy — MỘT nguồn cho mọi bề mặt (`/ping`, UI, tem kênh chung).
+ * The version number of the running zemory — ONE source for every surface (`/ping`, UI, the shared channel stamp).
  *
- * Trước đây `package.json` bị đọc rời ở hai chỗ; thêm chỗ thứ ba là đúng kiểu "nguồn trùng"
- * mà mặt ③ của `audit` gọi tên. `cli.ts` CỐ Ý giữ bản đọc riêng của nó: nó chạy trước mọi
- * import tĩnh để giữ lối tắt hook (~340ms → ~70ms), nhập module này vào đó là phá lối tắt.
+ * `package.json` used to be read separately in two places; adding a third is exactly the "duplicate source" kind
+ * that facet ③ of `audit` names. `cli.ts` DELIBERATELY keeps its own read: it runs before every
+ * static import to keep the hook shortcut (~340ms → ~70ms); importing this module there would break the shortcut.
  *
- * Fail-open: đọc hỏng ⇒ chuỗi rỗng, người gọi tự hiểu là "không tra được".
+ * Fail-open: a failed read ⇒ empty string, the caller understands it as "could not look it up".
  */
 export function appVersion(): string {
   try {
@@ -42,12 +42,12 @@ export function appVersion(): string {
 }
 
 /**
- * Cổng daemon — CHỐT 4444 (plan 14 §3, user 2026-07-18), đổi được qua `ZEMORY_UI_PORT`.
+ * Daemon port — SETTLED at 4444 (plan 14 §3, user 2026-07-18), changeable through `ZEMORY_UI_PORT`.
  *
- * Ở đây chứ không ở `ui.ts` vì cùng lý lẽ với `appVersion()`: đây là **cấu hình mọi bề mặt
- * cần biết**, không phải nghiệp vụ của máy chủ HTTP. Đo 2026-08-28: `tools/index.ts` cần
- * biết cổng để hỏi daemon *"anh đang làm gì"*, mà nhập `ui.js` vào đó là kéo NGUYÊN máy chủ
- * (kèm scheduler · tray · autostart) vào tiến trình MCP stdio — thứ chỉ cần đọc một số.
+ * Here and not in `ui.ts` for the same reason as `appVersion()`: this is **config every surface
+ * needs to know**, not the HTTP server's business. Measured 2026-08-28: `tools/index.ts` needs
+ * to know the port to ask the daemon *"what are you doing"*, and importing `ui.js` there would drag the WHOLE server
+ * (with scheduler · tray · autostart) into the MCP stdio process — something that only needs to read a number.
  */
 export const DEFAULT_UI_PORT = 4444;
 
@@ -56,9 +56,9 @@ export function uiPort(): number {
   return Number.isInteger(raw) && raw > 0 && raw < 65536 ? raw : DEFAULT_UI_PORT;
 }
 
-/** Marker THẬT của một project root — đường tuyệt đối, hoặc null nếu chưa nối harness.
- *  Đây là phép thử "đã nối harness chưa" DUY NHẤT; đừng tự ghép `join(root, CONFIG_FILE)`
- *  ở chỗ khác, vì làm vậy là mù với hai bậc kia của thang. */
+/** The REAL marker of a project root — an absolute path, or null if the harness is not connected yet.
+ *  This is the ONLY "is the harness connected" test; do not build `join(root, CONFIG_FILE)` yourself
+ *  elsewhere, because doing so is blind to the other two rungs of the ladder. */
 export function findMarker(projectRoot: string): string | null {
   if (wslOffline(projectRoot)) return null; for (const rel of MARKER_CANDIDATES) { // a stopped WSL distro blocks each check 70-90 s
     // the root rung inside a repo's own `docs/` or `harness/` folder is that repo's rung-1/2 marker seen from one level down,
@@ -80,21 +80,21 @@ function isRungFolder(dir: string): boolean {
   return (name === "docs" || name === "harness") && !existsSync(toLocalPath(join(dir, ".git")));
 }
 
-/** Repo đã nối harness chưa (bất kể harness nằm ở đâu). */
+/** Whether the repo has the harness connected (wherever the harness sits). */
 export function isConnected(projectRoot: string): boolean {
   return findMarker(projectRoot) !== null;
 }
 
-/** ĐỌC + PARSE marker — MỘT hàm cho mọi người đọc "mềm" (fail-open trả null).
+/** READ + PARSE the marker — ONE function for every "soft" reader (fail-open returns null).
  *
- *  Vì sao phải gom: từng có 5 chỗ tự `JSON.parse(readFileSync(marker))` riêng
- *  (loadContext · foreignLayout · buildPolicy · projectProfile · doctor) — đúng lớp lỗi
- *  "5 bản norm", và cả 5 cùng ngã trên một ca Windows RẤT thật: PowerShell 5.1
- *  `Set-Content -Encoding utf8` ghi BOM (U+FEFF), `JSON.parse` ném ngay ký tự đầu. Hậu quả đo được
- *  trên fixture: buildPolicy nuốt lỗi im lặng ⇒ policy MẤT `protected`; harnessPathsAt
- *  rơi fallback ⇒ guard sinh nhầm chỗ. Sai-im-lặng, không ai biết mình đang mất gì.
- *  (`loadContext` KHÔNG dùng hàm này — nó phải NÉM TO khi marker hỏng, chỉ mượn bước
- *  lột BOM.) */
+ *  Why it had to be consolidated: there used to be 5 places each doing their own `JSON.parse(readFileSync(marker))`
+ *  (loadContext · foreignLayout · buildPolicy · projectProfile · doctor) — exactly the bug class
+ *  "5 copies of norm", and all 5 fell on one VERY real Windows case: PowerShell 5.1
+ *  `Set-Content -Encoding utf8` writes a BOM (U+FEFF), and `JSON.parse` throws on the first character. Measured consequence
+ *  on a fixture: buildPolicy swallowed the error silently ⇒ the policy LOST `protected`; harnessPathsAt
+ *  fell to the fallback ⇒ the guard generated in the wrong place. Silently wrong, nobody knew what they were losing.
+ *  (`loadContext` does NOT use this function — it must THROW LOUDLY when the marker is broken, it only borrows the
+ *  BOM-stripping step.) */
 export function readMarker(projectRoot: string): { path: string; data: Record<string, unknown> } | null {
   const p = findMarker(projectRoot);
   if (!p) return null;
@@ -113,10 +113,10 @@ function assertConfig(value: unknown, markerRel: string): HarnessConfig {
   if (typeof config.docs !== "string" || !config.docs.trim()) {
     throw new Error(`Invalid ${markerRel}: docs must be a relative path.`);
   }
-  // ADAPT v2 · N1/N2 — BỎ ràng buộc "docs phải nằm trong docs/" của bản 1.1.0.
-  // Ràng buộc đó là lý do repo trỏ harness sang `harness/` bị `zemory doctor` trả
-  // "not connected": tool hứa thích nghi mọi repo nhưng lại ép đúng một tên folder.
-  // Thứ CẦN chặn là thoát ra ngoài gốc repo, và việc đó `resolveHarnessRel` lo.
+  // ADAPT v2 · N1/N2 — DROPS the 1.1.0 constraint "docs must live inside docs/".
+  // That constraint is why a repo pointing its harness at `harness/` got
+  // "not connected" from `zemory doctor`: the tool promised to adapt to every repo but forced exactly one folder name.
+  // What NEEDS blocking is escaping outside the repo root, and `resolveHarnessRel` handles that.
   if (!config.adapters || typeof config.adapters !== "object") config.adapters = {};
   if (!config.thresholds || typeof config.thresholds !== "object") config.thresholds = {};
   // Structure profile: which standard validate/structure enforce (03_STRUCTURE).
@@ -176,15 +176,15 @@ function realOf(abs: string): string {
 }
 
 /**
- * Chuẩn hoá CHỮ Ổ ĐĨA cho giá trị ghi vào `sessions.project_root` / `sessions.cwd` — KHÔNG `resolve`.
+ * Normalise the DRIVE LETTER for values written into `sessions.project_root` / `sessions.cwd` — NO `resolve`.
  *
- * Khác `normalizeRoot`: cột này chứa cả đường dẫn Windows (`d:\user\Project\Personal\Zemory`) lẫn TÊN
- * project của nguồn web (`Tarot study`) — `resolve("Tarot study")` sẽ biến tên thành một đường
- * dẫn tuyệt đối vô nghĩa. Nên chỉ đụng đúng mẫu `<chữ>:\` hoặc `<chữ>:/`; mọi giá trị khác trả
- * nguyên. Vì sao cần (đo 2026-08-29): fix `[2026-07-29d]` chắn ở sổ docs/project nhưng đường nạp
- * transcript vẫn ghi cwd thô ⇒ **79 phiên `d:\…` + 172 `cwd`** chẻ đôi nhóm project trên UI/digest,
- * và vẫn sinh mới mỗi ngày. Không phụ thuộc platform: bundle từ máy Windows merge trên máy khác
- * cũng phải ra cùng một khoá.
+ * Unlike `normalizeRoot`: this column holds both Windows paths (`d:\user\Project\Personal\Zemory`) and project
+ * NAMES from web sources (`Tarot study`) — `resolve("Tarot study")` would turn the name into a meaningless absolute
+ * path. So it only touches the exact pattern `<letter>:\` or `<letter>:/`; every other value is returned
+ * unchanged. Why it is needed (measured 2026-08-29): fix `[2026-07-29d]` guarded the docs/project register but the transcript
+ * ingest path still wrote the raw cwd ⇒ **79 `d:\…` sessions + 172 `cwd`** split project groups in two on the UI/digest,
+ * and new ones were still being created every day. Platform-independent: a bundle from a Windows machine merged on another machine
+ * must yield the same key too.
  */
 export function canonProjectRoot<T extends string | null | undefined>(v: T): T {
   if (typeof v !== "string") return v;
@@ -192,17 +192,17 @@ export function canonProjectRoot<T extends string | null | undefined>(v: T): T {
 }
 
 /**
- * KHOÁ SO SÁNH của một đường dẫn project — MỘT bản duy nhất cho cả hệ.
+ * The COMPARISON KEY of a project path — ONE single version for the whole system.
  *
- * Khác `normalizeRoot` (trả về dạng CHUẨN để GHI vào index): hàm này trả về khoá để SO,
- * nên nó nắn thêm ba thứ mà việc so hay vấp: dấu phân cách (`/` ↔ `\`), gạch cuối, và
- * hoa/thường trên Windows (hệ tệp không phân biệt).
+ * Unlike `normalizeRoot` (which returns the CANONICAL form to WRITE into the index): this function returns a key to COMPARE,
+ * so it additionally straightens three things comparisons often trip on: separators (`/` ↔ `\`), trailing slash, and
+ * case on Windows (a case-insensitive file system).
  *
- * Vì sao phải gom (audit 2026-08-02 — F4): repo từng có **5 bản** tự chế —
+ * Why it had to be consolidated (audit 2026-08-02 — F4): the repo once had **5 home-made versions** —
  * `projects.ts::key` · `mergeprojects.ts::key` · `search.ts::norm` · `recall.ts::norm` ·
- * `graph-memory.ts::norm` — và chúng ĐÃ LỆCH NHAU: hai bản `norm` không cắt gạch cuối, bản
- * graph đổi ngược `\`→`/`. Hệ quả đo được: `D:\X\` khớp qua `key()` nhưng TRƯỢT qua `norm()`
- * của recall — cùng một thư mục, hai câu trả lời. Một sự thật thì phải có một hàm.
+ * `graph-memory.ts::norm` — and they HAD DRIFTED APART: two `norm` versions did not cut the trailing slash, the
+ * graph version converted `\`→`/` the other way. Measured consequence: `D:\X\` matched through `key()` but MISSED through recall's
+ * `norm()` — the same folder, two answers. One truth must have one function.
  *
  * In the container (ZEMORY_PATH_MAP set) the key is the HOST spelling: the store keeps `D:\Workspace\…` while a command
  * run here names the repo `/host/workspace/…` (measured 2026-11-04: `memory search` scoped to this project found 0 hits
@@ -220,8 +220,8 @@ export function projectKey(path: string): string {
   return process.platform === "win32" ? abs.toLowerCase() : abs;
 }
 
-/** Walk up from `start` to find the nearest project root — thư mục MANG marker,
- *  bất kể marker nằm ở bậc nào của thang N5. */
+/** Walk up from `start` to find the nearest project root — the folder CARRYING the marker,
+ *  whichever rung of the N5 ladder the marker sits on. */
 export function findProjectRoot(start: string = process.cwd()): string | null {
   let dir = normalizeRoot(start);
   const ceilings = projectCeilings();
@@ -293,9 +293,9 @@ export function loadContext(rootIn: string): Context {
       { cause: error },
     );
   }
-  // Bậc ③ của thang N5: marker ở gốc có thể chỉ là CON TRỎ `{"home": "<folder>"}` —
-  // dùng khi tên folder harness mặc định bị repo chiếm (N4). Đi theo con trỏ đúng MỘT
-  // bước; con trỏ trỏ tới con trỏ là vòng lặp không ai cần, nên không đuổi tiếp.
+  // Rung ③ of the N5 ladder: the marker at the root may be just a POINTER `{"home": "<folder>"}` —
+  // used when the default harness folder name is taken by the repo (N4). Follow the pointer exactly ONE
+  // step; a pointer to a pointer is a loop nobody needs, so it is not followed further.
   const pointer = (raw as { home?: unknown } | null)?.home;
   if (typeof pointer === "string" && pointer.trim()) {
     const homeMarker = join(resolveHarnessRel(projectRoot, pointer), ".harness.json");
@@ -321,9 +321,9 @@ export function loadContext(rootIn: string): Context {
   };
 }
 
-/** Phân giải một đường của harness, CHẶN thoát ra ngoài gốc repo.
- *  Đây là ràng buộc còn lại sau khi bỏ luật "phải nằm trong docs/": harness được đặt ở
- *  đâu trong repo cũng được, nhưng không được trỏ ra ngoài cây repo. */
+/** Resolve a harness path, BLOCKING escape outside the repo root.
+ *  This is the constraint left after dropping the "must live inside docs/" rule: the harness may be placed
+ *  anywhere in the repo, but must not point outside the repo tree. */
 function resolveHarnessRel(projectRoot: string, rel: string): string {
   const abs = resolve(projectRoot, rel);
   const out = relative(projectRoot, abs);
@@ -334,26 +334,26 @@ function resolveHarnessRel(projectRoot: string, rel: string): string {
 }
 
 /**
- * MỌI đường của harness — MỘT hàm, MỘT sự thật (ADAPT v2 · N2).
+ * EVERY path of the harness — ONE function, ONE truth (ADAPT v2 · N2).
  *
- * Trước v2, `docs/agent` · `docs/plan` · `.claude/skills` là literal nằm rải ở ≥6 module
- * (đo lúc viết hàm này: 147 chỗ / 37 file). Mỗi bản sao là một cơ hội lệch — đúng bài học
- * `projectKey` đã trả giá: *"5 bản norm đã lệch nhau — một sự thật thì phải có một hàm"*.
+ * Before v2, `docs/agent` · `docs/plan` · `.claude/skills` were literals scattered across ≥6 modules
+ * (measured when writing this function: 147 places / 37 files). Each copy is a chance to drift — exactly the lesson
+ * `projectKey` already paid for: *"5 copies of norm had drifted apart — one truth must have one function"*.
  *
- * Suy diễn giữ NGUYÊN nếp cũ khi marker không khai `paths`: `plan` là anh em cạnh `agent`,
- * `archive` nằm trong `agent`. Nhờ vậy repo đang chạy chuẩn 1.1.0 không phải sửa một chữ.
+ * Derivation keeps the old way UNCHANGED when the marker declares no `paths`: `plan` is a sibling of `agent`,
+ * `archive` lives inside `agent`. So a repo running the 1.1.0 standard does not have to change a single word.
  */
-/** Bảng đường harness của một repo, chỉ từ đường gốc — cho chỗ gọi không cầm `Context`
- *  (gate, checks, graph). FAIL-OPEN (điều 9): repo chưa nối hoặc marker hỏng ⇒ trả bộ mặc
- *  định theo nếp cũ, để cổng vẫn chạy được chứ không ném giữa chừng. */
+/** A repo's harness path table, from the root path alone — for callers that do not hold a `Context`
+ *  (gate, checks, graph). FAIL-OPEN (article 9): a repo not connected or a broken marker ⇒ returns the default set
+ *  the old way, so the gate still runs instead of throwing midway. */
 export function harnessPathsAt(projectRoot: string): HarnessPaths {
   try {
     return harnessPaths(loadContext(projectRoot));
   } catch {
-    // Repo chưa nối / marker hỏng ⇒ vẫn đi qua CHÍNH harnessPaths() với context mặc định
-    // nếp cũ — KHÔNG chép tay bộ đường ở đây. Bản đầu của hàm này chép tay 5 đường và đó
-    // đúng là lớp lỗi "5 bản norm đã lệch nhau" (audit F4): đổi mặc định trong
-    // harnessPaths() là bản chép quên theo, mà fallback thì không test nào soi thường xuyên.
+    // Repo not connected / broken marker ⇒ still goes through harnessPaths() ITSELF with the old-way default
+    // context — do NOT hand-copy the path set here. The first version of this function hand-copied 5 paths and that
+    // was exactly the "5 copies of norm had drifted apart" bug class (audit F4): change the default in
+    // harnessPaths() and the copy forgets to follow, and no test watches the fallback regularly.
     const local = toLocalPath(projectRoot);
     return harnessPaths({
       projectRoot: local,

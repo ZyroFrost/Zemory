@@ -4,7 +4,7 @@
 // @nativewindow/webview (MIT, wry+tao — WebView2 on Windows) as an OPTIONAL dep.
 //
 // Standalone entry: the daemon spawns `node dist/platform/window.js <url> <icon>`.
-// FAIL-OPEN (HP điều 9): ANY failure exits non-zero and ui.ts falls back to
+// FAIL-OPEN (constitution article 9): ANY failure exits non-zero and ui.ts falls back to
 // `msedge --app`, so a missing prebuilt binary / no WebView2 never breaks "open
 // the UI" — it just loses the custom icon.
 
@@ -16,16 +16,16 @@ import { getWindowBox, setWindowBox } from "../config/settings.js";
 import { killedFromOutside, logsDir } from "../logging/daemon-log.js";
 
 /**
- * MỘT APP = MỘT CỬA SỔ (user chốt 2026-09-12: *"mở app lại mà app UI cũ vẫn còn, không biết cái nào
- * mới đúng"*).
+ * ONE APP = ONE WINDOW (user settled 2026-09-12: *"I reopen the app and the old app UI is still there, I don't know which one
+ * is the right one"*).
  *
- * Sổ đăng ký là MỘT file `<kho>/cockpit/window.pid`. Trước đây **chỉ `ui.ts` ghi** nó lúc spawn, nên
- * cửa sổ mở bằng đường khác (lối tắt, tray, gõ tay) KHÔNG được ghi sổ ⇒ lượt mở sau không biết mà
- * đóng. Nay CHÍNH CỬA SỔ tự ghi sổ: nó đóng cửa sổ cũ còn ghi trong sổ rồi mới ghi tên mình vào.
- * Ai mở cũng vậy, không phụ thuộc người gọi nhớ làm đúng.
+ * The registry is ONE file `<store>/cockpit/window.pid`. Before, **only `ui.ts` wrote** it at spawn, so
+ * a window opened another way (shortcut, tray, typed by hand) was NOT registered ⇒ the next open did not know to
+ * close it. Now THE WINDOW ITSELF registers: it closes the old window still in the registry, then writes its own name in.
+ * Whoever opens it, the same happens, without depending on the caller remembering to do it right.
  *
- * Đường sổ: đối số thứ 4 → env `ZEMORY_WINDOW_PID` → suy từ `WEBVIEW2_USER_DATA_FOLDER`
- * (`ui.ts` trỏ nó vào `<kho>/cockpit/webview`, nên thư mục cha chính là `<kho>/cockpit`).
+ * Registry path: the 4th argument → env `ZEMORY_WINDOW_PID` → inferred from `WEBVIEW2_USER_DATA_FOLDER`
+ * (`ui.ts` points it at `<store>/cockpit/webview`, so the parent folder is exactly `<store>/cockpit`).
  */
 function pidFilePath(): string | null {
   const fromArg = process.argv[4];
@@ -36,8 +36,8 @@ function pidFilePath(): string | null {
   return wv ? join(dirname(wv), "window.pid") : null;
 }
 
-/** Đóng cửa sổ đang ghi trong sổ (nếu có) rồi ghi tên mình vào. Best-effort — không bao giờ
- *  chặn việc mở cửa sổ mới (fail-open, HP điều 9). */
+/** Closes the window currently in the registry (if any), then writes its own name in. Best-effort — never
+ *  blocks opening the new window (fail-open, constitution article 9). */
 function claimSingleWindow(file: string): void {
   try {
     if (existsSync(file)) {
@@ -46,7 +46,7 @@ function claimSingleWindow(file: string): void {
       if (Number.isInteger(prev) && prev > 0 && prev !== process.pid) {
         if (process.platform === "win32") {
           const args = ["/F", "/T", "/FI", `PID eq ${prev}`];
-          // Lọc theo TÊN ẢNH để một pid đã được hệ dùng lại thành vô hại thay vì bị giết oan.
+          // Filters by IMAGE NAME so a pid the system has reused becomes harmless instead of being killed by mistake.
           if (image) args.push("/FI", `IMAGENAME eq ${image}`);
           // The daemon runs under the same image (zemory.exe) and has no window: the TITLE makes a pid the system gave
           // to the daemon a no-op instead of a kill of the daemon and its whole tree (closePrevWindow in ui.ts does the same).
@@ -58,18 +58,18 @@ function claimSingleWindow(file: string): void {
       }
     }
   } catch {
-    /* sổ hỏng/không đọc được — cứ mở cửa sổ mới */
+    /* registry broken/unreadable — just open the new window */
   }
   try {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, `${process.pid}|${basename(process.execPath)}|Zemory`);
   } catch {
-    /* không ghi được sổ thì lượt sau không đóng được — vẫn hơn là không mở nổi cửa sổ */
+    /* if the registry cannot be written, the next open cannot close it — still better than failing to open the window */
   }
 }
 
-/** Xoá tên mình khỏi sổ khi đóng — để lượt mở sau không đi giết một pid đã chết (hoặc pid được
- *  hệ dùng lại cho tiến trình khác). */
+/** Removes its own name from the registry on close — so the next open does not go kill a dead pid (or a pid
+ *  the system reused for another process). */
 function releaseWindow(file: string | null): void {
   if (!file) return;
   try {
@@ -84,17 +84,17 @@ function releaseWindow(file: string | null): void {
 type Box = { x: number; y: number; w: number; h: number; max: boolean };
 
 /**
- * Ghi nhớ khung cửa sổ khi người dùng KÉO hoặc ĐỔI CỠ, để lượt mở sau dựng lại y hệt.
+ * Remembers the window frame when the user DRAGS or RESIZES it, so the next open rebuilds it exactly.
  *
- * Điểm khó duy nhất: **cỡ lúc phóng to không phải cỡ người dùng chọn.** Ghi đè nó vào khung đã
- * nhớ thì lần sau bỏ phóng to sẽ ra một cửa sổ to bằng màn hình — mất luôn cỡ họ từng đặt. Mà
- * cửa sổ native KHÔNG có API hỏi "đang phóng to không", cũng không biết màn hình rộng bao nhiêu.
- * Thứ biết điều đó là TRANG, nên trang gửi VÙNG LÀM VIỆC của màn hình qua kênh `postMessage`.
+ * The only hard point: **the maximized size is not the size the user chose.** Writing it over the remembered
+ * frame means the next un-maximize gives a window as big as the screen — losing the size they once set. And
+ * a native window has NO API to ask "are you maximized", nor does it know how wide the screen is.
+ * What knows that is the PAGE, so the page sends the screen's WORK AREA over the `postMessage` channel.
  *
- * ⚠ Bản đầu chỉ nhờ trang khai một boolean rồi "hoàn nguyên một bước" khi nghe tin phóng to —
- * ĐO RA LÀ KHÔNG ĂN: một cú phóng to sinh nhiều hơn một `onResize`, nên bước lùi rơi vào đúng
- * một cỡ màn hình khác. Nay không phụ thuộc thứ tự sự kiện nữa: biết vùng làm việc rồi thì cửa
- * sổ tự nhận ra "cỡ này là cỡ phóng to" và không cho nó chạm vào cỡ đã nhớ.
+ * ⚠ The first version only had the page declare a boolean and then "undo one step" on hearing of a maximize —
+ * MEASURED NOT TO WORK: one maximize produces more than one `onResize`, so the step back landed on
+ * another screen size. Now it no longer depends on event order: once the work area is known, the window
+ * recognizes by itself "this size is the maximized size" and does not let it touch the remembered size.
  */
 function rememberBox(win: { onResize: (cb: (w: number, h: number) => void) => void; onMove: (cb: (x: number, y: number) => void) => void; onMessage: (cb: (m: string, src: string) => void) => void }, saved: Box | null): void {
   let box: Box = saved ?? { x: 0, y: 0, w: 1320, h: 920, max: false };
@@ -102,24 +102,24 @@ function rememberBox(win: { onResize: (cb: (w: number, h: number) => void) => vo
   let timer: ReturnType<typeof setTimeout> | null = null;
   const later = (): void => {
     if (timer) clearTimeout(timer);
-    // Gộp nhịp: kéo một cái sinh hàng chục sự kiện, ghi từng cái là đập vào đĩa vô ích.
+    // Batches beats: one drag produces dozens of events, writing each one hammers the disk for nothing.
     timer = setTimeout(() => {
       try {
         setWindowBox(box);
       } catch {
-        /* ghi hỏng thì thôi — mất chỗ cửa sổ không đáng để giết cửa sổ */
+        /* a failed write is fine — losing the window position is not worth killing the window */
       }
     }, 800);
   };
-  /** Cỡ này có phải cỡ lúc phóng to không? Chưa biết màn hình thì đành coi là không. */
+  /** Is this the maximized size? With the screen not known yet, we have to say no. */
   const isMaxSize = (w: number, h: number): boolean => !!area && w >= area.w - 24 && h >= area.h - 24;
   win.onResize((width, height) => {
-    // CHƯA biết màn hình rộng bao nhiêu thì KHÔNG kết luận được cỡ này là do người dùng chọn hay
-    // do phóng to ⇒ không ghi gì. Lượt mở đầu nổ `onResize` trước khi trang kịp khai vùng làm việc;
-    // ghi bừa ở đó là bê nguyên cỡ phóng to đè lên cỡ người dùng từng đặt (đã đo đúng ca này).
+    // While the screen width is NOT known yet, we CANNOT conclude whether this size was chosen by the user or
+    // comes from maximizing ⇒ write nothing. The first open fires `onResize` before the page gets to declare the work area;
+    // writing blindly there would carry the maximized size over the size the user once set (measured exactly this case).
     if (!area) return;
     if (isMaxSize(width, height)) {
-      // Cỡ của hệ điều hành, không phải cỡ người dùng chọn ⇒ chỉ ghi nhận TRẠNG THÁI.
+      // The operating system's size, not the size the user chose ⇒ only record the STATE.
       if (!box.max) { box = { ...box, max: true }; later(); }
       return;
     }
@@ -127,7 +127,7 @@ function rememberBox(win: { onResize: (cb: (w: number, h: number) => void) => vo
     later();
   });
   win.onMove((x, y) => {
-    if (box.max) return;   // vị trí lúc phóng to là của hệ điều hành (thường âm vài pixel)
+    if (box.max) return;   // the position while maximized belongs to the operating system (usually a few pixels negative)
     box = { ...box, x, y };
     later();
   });
@@ -141,7 +141,7 @@ function rememberBox(win: { onResize: (cb: (w: number, h: number) => void) => vo
       box = { ...box, max };
       later();
     } catch {
-      /* tin nhắn không phải của mình — bỏ qua */
+      /* a message that is not ours — skip */
     }
   });
 }
@@ -188,15 +188,15 @@ async function main(): Promise<void> {
   const { NativeWindow } = await import("@nativewindow/webview");
   // `new NativeWindow` auto-initializes the native subsystem and pumps events, so
   // the process stays alive until the window closes.
-  // ── KHUNG CỬA SỔ ĐƯỢC NHỚ ───────────────────────────────────────────────────
+  // ── THE REMEMBERED WINDOW FRAME ───────────────────────────────────────────────────
   //
-  // Mở lại phải ra ĐÚNG chỗ cũ: mở full thì lần sau full, để ở góc nào thì lần sau ở đó
-  // (user chốt 2026-09-17).
+  // Reopening must come out in EXACTLY the old place: open full and next time it is full, leave it in some corner and next time it is there
+  // (user settled 2026-09-17).
   //
-  // Vì sao GHI Ở ĐÂY chứ không để trang web tự khai: trong trang, `screenX/screenY` là gốc của
-  // vùng NỘI DUNG, không phải gốc CỬA SỔ. Dựng lại cửa sổ tại đúng toạ độ đó thì mỗi lần mở nó
-  // tụt xuống thêm một thanh tiêu đề — cửa sổ "đi bộ" dần xuống góc màn hình. `onMove`/`onResize`
-  // của chính cửa sổ trả đúng hệ toạ độ mà hàm dựng nhận, nên vòng lưu–khôi phục khép kín.
+  // Why it is WRITTEN HERE rather than letting the web page declare it: in the page, `screenX/screenY` is the origin of the
+  // CONTENT area, not the origin of the WINDOW. Rebuilding the window at those exact coordinates makes it, on every open,
+  // drop down one more title bar — the window "walks" gradually down to the corner of the screen. The window's own `onMove`/`onResize`
+  // return exactly the coordinate system the build function takes, so the save–restore loop closes.
   const saved = getWindowBox();
   const win = new NativeWindow({
     title: "Zemory",
@@ -206,13 +206,13 @@ async function main(): Promise<void> {
     minWidth: 900,
     minHeight: 600,
   });
-  // Phóng to là TRẠNG THÁI riêng, không diễn tả được bằng kích thước: dựng theo khung-chưa-phóng
-  // rồi mới phóng, nên lúc người dùng bỏ phóng to sẽ về đúng cỡ họ từng chọn.
+  // Maximized is a separate STATE, not expressible as a size: build with the un-maximized frame
+  // and only then maximize, so when the user un-maximizes it returns to exactly the size they once chose.
   if (saved?.max) {
     try {
       win.maximize();
     } catch {
-      /* không phóng được thì vẫn có cửa sổ đúng cỡ — không chặn lượt mở */
+      /* if it cannot maximize there is still a window of the right size — does not block the open */
     }
   }
   rememberBox(win, saved);
@@ -227,8 +227,8 @@ async function main(): Promise<void> {
   // stderr goes to `<logs>/window.log` (ui.ts openWindow): one line per life of a window, so a window that opens and
   // closes in a loop leaves a trail instead of nothing (2026-10-07).
   console.error(`${new Date().toISOString()} [zemory window] pid ${process.pid} opened ${url}`);
-  // Ghi sổ SAU khi cửa sổ dựng được: hỏng trước đó thì `ui.ts` rơi về `msedge --app`, và một cái
-  // sổ trỏ tới tiến trình vừa chết chỉ làm lượt mở sau đi giết nhầm.
+  // Registers AFTER the window was built: a failure before that makes `ui.ts` fall back to `msedge --app`, and a
+  // registry pointing at a process that just died would only make the next open kill the wrong thing.
   const pidFile = pidFilePath();
   if (pidFile) claimSingleWindow(pidFile);
   win.onClose(() => {
@@ -248,52 +248,52 @@ async function main(): Promise<void> {
   process.on("SIGTERM", bye);
   process.on("SIGINT", bye);
 
-  // NHỊP TIM — cửa sổ KHÔNG được sống lâu hơn daemon (user chốt 2026-08-10).
+  // HEARTBEAT — the window must NOT outlive the daemon (user settled 2026-08-10).
   //
-  // Ca thật: daemon chết lúc nào không rõ, cửa sổ vẫn mở nguyên và hiển thị ảnh chụp
-  // cuối cùng. Mọi nút bấm từ đó gửi request vào chỗ trống ⇒ vòng xoay "đang sync…"
-  // quay MÃI MÃI. User đọc thành "sync bị kẹt" và chờ hàng giờ — trong khi thực tế
-  // không có gì đang chạy cả. Vỏ rỗng trông y như đang sống là kiểu hỏng TỆ NHẤT:
-  // nó không báo lỗi, nó nói dối.
+  // A real case: the daemon died at some unknown moment, the window stayed open and showed the last
+  // snapshot. Every button from then on sent requests into the void ⇒ the "syncing…" spinner
+  // spun FOREVER. The user read it as "sync is stuck" and waited for hours — while in reality
+  // nothing was running at all. An empty shell that looks alive is the WORST kind of failure:
+  // it does not report an error, it lies.
   //
-  // Chịu lỗi có chủ đích: chỉ đếm SAU khi đã thấy daemon sống ít nhất một lần (đừng
-  // giết cửa sổ lúc daemon còn đang khởi động), và phải trượt LIÊN TIẾP `MAX_MISS`
-  // lần mới đóng — daemon bận một nhịp (quét/embed) không phải là chết.
+  // Deliberate tolerance: only counts AFTER having seen the daemon alive at least once (do not
+  // kill the window while the daemon is still starting), and it must miss `MAX_MISS` times IN A ROW
+  // before closing — a daemon busy for one beat (scan/embed) is not dead.
   const HEARTBEAT_MS = 5000;
-  const MAX_MISS = 3; // ~15 s cổng ĐÓNG liên tiếp mới coi là chết
-  // 🔴 BẬN ≠ CHẾT (2026-08-28). Bản cũ gộp mọi lỗi thành một bộ đếm, nên daemon còn sống
-  // nhưng đang nghẽn cũng bị tính là chết sau 15 s — mà đo được ngay sau khởi động `/ping`
-  // nghẽn **12,3 s** (embed + `/memory-status` lượt lạnh khoá event loop), tức cửa sổ có thể
-  // tự đóng đúng lúc daemon đang khởi động bận nhất. User: *"app UI lâu lâu cứ tự ẩn trong
-  // khi t ko làm gì hết"*. Nay tách hai bộ đếm theo THỨ ĐO ĐƯỢC:
-  //   · cổng bị TỪ CHỐI (ECONNREFUSED) ⇒ tiến trình không còn nghe ⇒ đếm CHẾT, 3 nhịp;
-  //   · HẾT GIỜ (timeout) ⇒ tiến trình còn nghe nhưng bận ⇒ đếm BẬN, chịu tới ~3 phút.
-  // 3 phút là mốc "kẹt thật" chứ không phải "đang bận": nghẽn dài nhất đo được là 12 s, còn
-  // job nặng thì chạy ở tiến trình CON nên không khoá event loop của daemon.
-  const MAX_BUSY = 36; // 36 × 5 s = 3 phút hết giờ liên tiếp
+  const MAX_MISS = 3; // ~15 s of the port being CLOSED in a row before it counts as dead
+  // 🔴 BUSY ≠ DEAD (2026-08-28). The old version lumped every error into one counter, so a daemon that was alive
+  // but congested also counted as dead after 15 s — and right after startup `/ping` was measured
+  // congested for **12.3 s** (embed + a cold `/memory-status` lock the event loop), i.e. the window could
+  // close itself exactly while the daemon was at its busiest startup. User: *"the app UI keeps hiding itself every so often
+  // while I'm not doing anything"*. Now two counters, split by WHAT CAN BE MEASURED:
+  //   · port REFUSED (ECONNREFUSED) ⇒ the process is no longer listening ⇒ counts as DEAD, 3 beats;
+  //   · TIMEOUT ⇒ the process is still listening but busy ⇒ counts as BUSY, tolerated up to ~3 minutes.
+  // 3 minutes is the "really stuck" mark, not "busy": the longest congestion measured is 12 s, while
+  // heavy jobs run in a CHILD process so they do not lock the daemon's event loop.
+  const MAX_BUSY = 36; // 36 × 5 s = 3 minutes of timeouts in a row
   let seenAlive = false;
   let miss = 0;
   let busy = 0;
-  // 🔴 BÁM THEO ĐÚNG TIẾN TRÌNH DAEMON, KHÔNG PHẢI CỔNG (vá 2026-09-12).
+  // 🔴 FOLLOWS THE EXACT DAEMON PROCESS, NOT THE PORT (patched 2026-09-12).
   //
-  // Nhịp tim cũ chỉ hỏi *"cổng 4444 còn trả lời không"* — mà một daemon MỚI cũng nghe đúng cổng đó.
-  // Nên khi daemon bị tắt rồi bật lại (mỗi lần build là một lần như vậy), cửa sổ CŨ thấy ping vẫn
-  // OK ⇒ sống tiếp, trong khi daemon mới mở thêm cửa sổ của nó. Kết quả: HAI cửa sổ cùng "chạy
-  // được", người dùng không biết cái nào là bản mới — user báo đúng ca này 2026-09-12.
-  // `/ping` vốn đã trả `pid` của daemon, nên chỉ cần nhớ nó: pid đổi = nền đã bị thay ⇒ cửa sổ này
-  // là vỏ của một nền không còn tồn tại ⇒ tự đóng. Đây cũng chính là luật §Bề mặt CHẾT THEO nền,
-  // chỉ là đo cho đúng thứ cần đo.
+  // The old heartbeat only asked *"does port 4444 still answer"* — and a NEW daemon listens on that same port.
+  // So when the daemon was shut down and started again (every build is one such time), the OLD window saw ping still
+  // OK ⇒ lived on, while the new daemon opened its own window. Result: TWO windows both "working",
+  // and the user did not know which one was the new version — the user reported exactly this case 2026-09-12.
+  // `/ping` already returns the daemon's `pid`, so it only needs to remember it: pid changed = the backend was replaced ⇒ this window
+  // is the shell of a backend that no longer exists ⇒ closes itself. This is also exactly the rule §Bề mặt CHẾT THEO nền,
+  // just measuring the right thing.
   let daemonPid: number | null = null;
   const beat = setInterval(() => {
     void (async () => {
       let alive = false;
       let refused = false;
       try {
-        // 20 s chứ không phải 3 s (user 2026-08-30: *"đang sync mà sao UI tự tắt?"*): daemon gánh
-        // sync+embed trả `/ping` trong **12–16 s** (đo cùng ngày) — chờ 3 s thì NHỊP NÀO CŨNG hết
-        // giờ, 36 nhịp × 5 s = 3 phút là cửa sổ tự đóng giữa một lượt sync 40 phút, trong khi daemon
-        // SỐNG và đang làm việc. BẬN ≠ CHẾT (02_RULES §Bề mặt chết theo nền): vỏ rỗng thật (treo
-        // cứng, không trả nổi byte nào trong 20 s × 36 nhịp) vẫn bị giết như cũ.
+        // 20 s rather than 3 s (user 2026-08-30: *"it's syncing, so why does the UI close itself?"*): a daemon carrying
+        // sync+embed answers `/ping` in **12–16 s** (measured the same day) — waiting 3 s means EVERY BEAT times
+        // out, 36 beats × 5 s = 3 minutes and the window closes itself in the middle of a 40-minute sync, while the daemon
+        // is ALIVE and working. BUSY ≠ DEAD (02_RULES §Bề mặt chết theo nền): a truly empty shell (hard
+        // hang, not a single byte answered in 20 s × 36 beats) is still killed as before.
         const res = await fetch(new URL("/ping", url), { signal: AbortSignal.timeout(20_000) });
         alive = res.ok;
         if (alive) {
@@ -310,7 +310,7 @@ async function main(): Promise<void> {
           }
         }
       } catch (e) {
-        // undici bọc lỗi socket trong `cause`; hết giờ là TimeoutError/AbortError không có cause.
+        // undici wraps socket errors in `cause`; a timeout is a TimeoutError/AbortError with no cause.
         const code = (e as { cause?: { code?: string } })?.cause?.code ?? "";
         refused = code === "ECONNREFUSED" || code === "ECONNRESET";
       }
@@ -320,7 +320,7 @@ async function main(): Promise<void> {
         busy = 0;
         return;
       }
-      if (!seenAlive) return; // chưa từng thấy sống ⇒ đang khởi động, chờ tiếp
+      if (!seenAlive) return; // never seen alive ⇒ still starting, keep waiting
       if (refused) {
         if (++miss < MAX_MISS) return;
         console.error(`[zemory window] cổng daemon bị từ chối ${MAX_MISS} nhịp liên tiếp — daemon đã tắt, đóng cửa sổ`);
@@ -333,11 +333,11 @@ async function main(): Promise<void> {
       bye();
     })();
   }, HEARTBEAT_MS);
-  beat.unref?.(); // đừng giữ tiến trình sống chỉ vì cái hẹn giờ này
+  beat.unref?.(); // do not keep the process alive just because of this timer
 }
 
 /**
- * A daemon killed from outside comes back by itself (user 24/11: "ko có cái nào tự động bảo đảm nó tự chạy"). Measured
+ * A daemon killed from outside comes back by itself (user 24/11: "nothing automatically makes sure it runs by itself"). Measured
  * 24/11: three daemons ended with no `process exit` line, no crash report and no Windows event - TerminateProcess from
  * another process (logging/daemon-log.ts), which no handler in the daemon can catch. The window is a process of its
  * own and sees it: the port refuses and the heartbeat has no ` exit` mark. It writes the processes created in the

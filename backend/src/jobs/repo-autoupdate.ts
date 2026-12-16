@@ -1,5 +1,5 @@
 // Repo auto-update (user 24/11: "every little thing turns it yellow, is there nothing automatic making sure it runs green"). Every HS
-// change leaves every linked repo behind its set (parts · guard) until someone presses "Cập nhật repo" in each. The daemon
+// change leaves every linked repo behind its set (parts · guard) until someone presses "Update repo" in each. The daemon
 // now runs that same pass itself: `zemory sync` inside each repo the measure (docs/harness-updates.ts) finds behind - one
 // repo at a time, each in a child process so the daemon's loop never waits on it (the button runs it on the loop).
 //
@@ -51,7 +51,7 @@ function cliEntry(): string {
 }
 
 /**
- * Pure: the commands of one repo's pass - what "Cập nhật repo" does (ui.ts /harness-apply). A kit repo: `zemory sync` is
+ * Pure: the commands of one repo's pass - what "Update repo" does (ui.ts /harness-apply). A kit repo: `zemory sync` is
  * the whole update. A file-harness repo: `zemory sync` only fills the missing files, so the guard and the standard's
  * edits to files it has need their own commands (PC 24/11: three such repos stayed "guardStale 10" after a plain sync).
  */

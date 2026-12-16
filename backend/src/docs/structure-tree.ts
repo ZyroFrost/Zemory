@@ -4,7 +4,7 @@
 // standard role, and flags any that are not part of the standard — so the tree
 // doubles as a folder-structure conformance check.
 //
-// Deterministic, 0 LLM (HP điều 6). It only READS the tree; it never moves files
+// Deterministic, 0 LLM (constitution article 6). It only READS the tree; it never moves files
 // (reconcile is agent-driven — 03_STRUCTURE §8).
 
 import { existsSync, readFileSync } from "node:fs";
@@ -76,14 +76,14 @@ export const SLOT_ROLES: Record<string, string> = {
   memory: "domain: global memory (store/ingest/search/digest/ai)",
   docs: "harness docs (agent/ + plan/) OR domain — by context",
   adapters: "per-host ingest adapters (Claude/Codex/…)",
-  // Slot LỒNG trong domain (không phải capability thứ 5 — HP điều 13). Khai tên chính thức
-  // 2026-07-26 sau khi `zemory conform` bắt được cùng một tên tự phát ở 2 repo độc lập
-  // (zemory `memory/graph/`, DuAnB `integrations/graph/`) ⇒ concern thật, không ngẫu nhiên.
+  // Slot NESTED inside a domain (not a 5th capability — constitution article 13). Name declared officially
+  // 2026-07-26 after `zemory conform` caught the same spontaneous name in 2 independent repos
+  // (zemory `memory/graph/`, DuAnB `integrations/graph/`) ⇒ a real concern, not chance.
   graph: "engine graph dẫn xuất: import/symbol/docs/touches (lồng trong domain)",
-  // Cùng hạng `graph`/`adapters`: slot LỒNG trong domain. Khai tên 2026-09-13 khi build
-  // lớp kênh máy-tới-máy (plan/24) và `conform` bắt đúng `memory/channel` là tên tự phát —
-  // y hệt cách `graph/` được khai 2026-07-26. TÁCH bạch có chủ đích: module định dạng gói
-  // (`share.ts`) sở hữu ĐỊNH DẠNG + mã hoá, `channel/` chỉ sở hữu ĐƯỜNG ĐI.
+  // Same rank as `graph`/`adapters`: a slot NESTED inside a domain. Name declared 2026-09-13 while building
+  // the machine-to-machine channel layer (plan/24) and `conform` caught `memory/channel` as a spontaneous name —
+  // exactly how `graph/` was declared on 2026-07-26. SEPARATED on purpose: the package format module
+  // (`share.ts`) owns the FORMAT + encryption, `channel/` owns only the ROUTE.
   channel: "đường truyền ngang hàng: danh tính · bắt tay · dò · chở khối (lồng trong domain)",
   packaging: "packaging resources: exe/tray icons (.spec reads)",
   skills: "vendored skills: one folder per upstream repo, kept verbatim (03 §3)",
@@ -157,7 +157,7 @@ const ROOT_ROLES: Record<string, string> = {
  * `name/` token on a §3 TREE line of this repo's own 03_STRUCTURE (including multi-slot lines like
  * `state/ cache/ settings/`, which `declaredSlots` deliberately takes only the first of — that one
  * feeds conform, where the tight parse is the point). Description text after the `[opt]`/★ column
- * is NOT read: "trạng thái/cache/setting-user" is prose, not names. Fail-open to the static sets.
+ * is NOT read: "state/cache/user-setting" is prose, not names. Fail-open to the static sets.
  */
 /** The file holding a repo's own structure text: `03_STRUCTURE.md` (file harness) or `03_STRUCTURE/INDEX.md` (folder
  *  harness, plan/28 §0c — the old file becomes the repo's INDEX when it moves). */
@@ -193,14 +193,14 @@ export function standardNames(root: string): Set<string> {
 
 /**
  * Slots a PROJECT declares in ITS OWN `03_STRUCTURE.md §3` — the per-repo standard
- * (HP điều 3: file wins; điều 13: a concern is made real by declaring it in 03, then
+ * (constitution article 3: file wins; article 13: a concern is made real by declaring it in 03, then
  * the machine honours it). `SLOT_ROLES` is the shared BASELINE dictionary; this reads
  * the extra, project-specific slots a repo has written into its tree (e.g. a Python
  * repo's `app/`, a FastAPI `schemas/`, a project's own `workspaces/`).
  *
  * Parse is deliberately tight: only folder names that appear as an actual TREE ENTRY
  * (right after a `├──`/`└──` branch, ending in `/`) count — prose mentions and
- * `<placeholder>/` tokens do NOT. Fail-open to an empty set (điều 9): a repo with no
+ * `<placeholder>/` tokens do NOT. Fail-open to an empty set (article 9): a repo with no
  * §3 (or a foreign layout) simply gets no extra slots, i.e. behaves as before.
  */
 export function declaredSlots(root: string): Set<string> {
@@ -209,13 +209,13 @@ export function declaredSlots(root: string): Set<string> {
     const md = readFileSync(structureFile(root), "utf8");
     let inSec = false;
     for (const line of md.split(/\r?\n/)) {
-      // BÁM TÊN SECTION, KHÔNG BÁM SỐ. Hai chuẩn đánh số khác nhau cho cùng một mục: cây thư mục
-      // là §3 ở chuẩn APP nhưng §2 ở chuẩn NON-APP (nó không có mục "hai cách sắp xếp code").
-      // Ghim `^## 3.` nghĩa là với mọi repo non-app ta đọc nhầm sang mục ROUTING ⇒ không thấy dòng
-      // cây nào ⇒ trả về TẬP RỖNG, âm thầm. Đo 2026-09-16 trên `Dept_TEC`: `declaredSlots` = 0, nên
-      // `tasks/` — slot mà chính §2 của nó khai — bị cả cây lẫn graph gọi là "ngoài chuẩn".
+      // MATCH THE SECTION NAME, NOT THE NUMBER. The two standards number the same section differently: the folder tree
+      // is §3 in the APP standard but §2 in the NON-APP standard (it has no "two ways to arrange code" section).
+      // Pinning `^## 3.` means that for every non-app repo we would misread the ROUTING section ⇒ see no tree
+      // line ⇒ return an EMPTY SET, silently. Measured 2026-09-16 on `Dept_TEC`: `declaredSlots` = 0, so
+      // `tasks/` — a slot its own §2 declares — was called "off-standard" by both the tree and the graph.
       if (/^##\s*\d+\.\s*Cây thư mục/u.test(line)) { inSec = true; continue; }
-      if (inSec && /^##\s/.test(line)) break; // hết section cây
+      if (inSec && /^##\s/.test(line)) break; // end of the tree section
       if (!inSec) continue;
       const m = line.match(/(?:├──|└──)\s+([A-Za-z][A-Za-z0-9_.-]*)\//);
       if (m) out.add(m[1]);
@@ -364,7 +364,7 @@ function walk(absDir: string, relDir: string, depth: number, root: string, decla
     } else if (sqlOnly ? isSqlFile(name) : isSourceLeaf(name)) {
       // Source-file leaf — same extension set as the code graph (`isSourceLeaf`:
       // SRC_EXT + EXTRA_LANG_EXT + .sql), so every graph node has a matching row here
-      // (structure ↔ graph parity). Đừng inline lại một tập đuôi thứ hai ở đây.
+      // (structure ↔ graph parity). Do not inline a second set of extensions here again.
       files.push({ name, path: rel, known: true, isFile: true, children: [] });
     }
   }

@@ -165,20 +165,20 @@ const docker = ping?.app === "zemory" && ping?.runtime === "docker";
 const busy = [];
 if (auto?.embedRunning) busy.push("embed");
 if (sync?.running) busy.push("sync");
-// Daemon SỐNG (dù rảnh) cũng chặn — không riêng lúc nó chạy job. Đo 2026-08-27: gate chạy 4 worker,
-// nhóm test nhúng mỗi worker nạp model ONNX ~1 GB, cộng daemon + con embed giữ ~4 GB (tắt xong
-// RAM trống nhảy 352 → 4.414 MB) ⇒ máy 16 GB tràn, phiên agent chết giữa gate — lần thứ hai. Và
-// scheduler của daemon có thể phóng job GIỮA lúc gate đang chạy, tức "rảnh lúc kiểm" không bảo đảm
-// "rảnh suốt gate". Tắt daemon trước, chạy gate, bật lại — hoặc ZEMORY_GATE_FORCE=1 nếu chấp nhận.
+// A LIVE daemon (even idle) also blocks — not only while it runs a job. Measured 2026-08-27: the gate runs 4 workers,
+// the embedding test group loads an ONNX model of ~1 GB per worker, plus the daemon + embed child hold ~4 GB (after stopping them
+// free RAM jumped 352 → 4.414 MB) ⇒ a 16 GB machine overflows, the agent session dies mid-gate — the second time. And
+// the daemon's scheduler can launch a job IN THE MIDDLE of a gate run, so "idle at check time" does not guarantee
+// "idle for the whole gate". Stop the daemon first, run the gate, start it again — or ZEMORY_GATE_FORCE=1 if you accept the risk.
 if (auto && !busy.length && docker) console.log("[preflight] the Docker zemory is up and idle: its dist/ and store are its own, the gate runs beside it.");
 if (auto && !busy.length && !docker) busy.push("daemon sống (rảnh, nhưng giữ RAM và có thể phóng job giữa gate)");
 
-// Đọc SỔ BỀN, không hỏi daemon: câu này phải nói được ĐÚNG LÚC daemon đã tắt (xem khối THIRD THING).
+// Reads the DURABLE LOG, does not ask the daemon: this line must be able to speak EXACTLY WHEN the daemon is off (see the THIRD THING block).
 const cutNote = syncCutNote(readAutosyncRunAt(), Date.now(), Boolean(auto));
 
-// exitCode (không phải process.exit): gọi exit trong lúc undici còn đang đóng socket làm Node
-// trên Windows chết bằng assertion của libuv và trả 127 — tức chính phép kiểm canh gate lại là
-// thứ làm gate đỏ. Đặt mã thoát rồi để tiến trình tự kết thúc.
+// exitCode (not process.exit): calling exit while undici is still closing sockets makes Node
+// on Windows die on a libuv assertion and return 127 — i.e. the very check that guards the gate becomes
+// the thing that turns the gate red. Set the exit code and let the process end on its own.
 const floor = process.env.ZEMORY_GATE_MIN_FREE_MB === undefined ? MIN_FREE_MB_DEFAULT : Number(process.env.ZEMORY_GATE_MIN_FREE_MB);
 const memNote = busy.length ? null : memoryNote(availableMb(), floor);
 if (memNote && process.env.ZEMORY_GATE_FORCE === "1") {

@@ -237,8 +237,8 @@ export function cmdInit(args: string[]): void {
   }
 }
 
-/** ADAPT v2 — hai thông báo mà im lặng chính là lỗi (N1 + 4.2), in chung cho init/sync.
- *  Không in gì khi rỗng: trường hợp thường phải yên tĩnh. */
+/** ADAPT v2 — two notices where silence itself is the bug (N1 + 4.2), printed together for init/sync.
+ *  Prints nothing when empty: the normal case must be quiet. */
 function printAdoptNotices(r: { untouchedLegacyPlan: string[]; entriesUnlinked: Array<{ file: string; pointer: string }> }): void {
   if (r.untouchedLegacyPlan.length) {
     console.log(`  · found the repo's OWN plan folder (NOT touched): ${r.untouchedLegacyPlan.join(", ")}`);
@@ -253,11 +253,11 @@ function printAdoptNotices(r: { untouchedLegacyPlan: string[]; entriesUnlinked: 
 
 // Reconcile guide now lives in docs/agent/03_STRUCTURE.md §8 (single source). Print a short pointer.
 export function cmdMigrate(): void {
-  // Audit 2026-07-27 (F2): `analyzeMigration()` là một năng lực THẬT (soi docs/ của repo
-  // lạ: thiếu file chuẩn nào · file lạ đoán được vai trò gì · có sẵn plan/ chưa) nhưng
-  // MỒ CÔI — đường duy nhất chạm tới nó là endpoint `/migrate` mà không FE nào gọi, còn
-  // lệnh CLI cùng tên thì chỉ in hướng dẫn. Nay in bảng phân tích THẬT trước, rồi mới
-  // tới các bước. Fail-open: repo chưa có docs/ thì bỏ qua phần bảng.
+  // Audit 2026-07-27 (F2): `analyzeMigration()` is a REAL capability (it examines the docs/ of a foreign
+  // repo: which standard files are missing · what role an unknown file can be guessed to play · whether plan/ exists) but
+  // ORPHANED — the only path reaching it is the `/migrate` endpoint, which no FE calls, while the
+  // CLI command of the same name only printed instructions. Now it prints the REAL analysis table first, then
+  // the steps. Fail-open: a repo without docs/ skips the table part.
   const root = currentProjectRoot();
   const rep = analyzeMigration(root);
   if (rep) {
@@ -324,17 +324,17 @@ function cmdSyncRun(argv: string[]): void {
   const args = dryRun ? [...argv.filter((a) => a !== "--dry-run"), ...(argv.includes("--standard") || argv.includes("--all") ? [] : ["--check"])] : argv;
   const ri = args.indexOf("--root");
   const root = ri >= 0 && args[ri + 1] ? resolve(args[ri + 1]) : currentProjectRoot();
-  // `--standard` = áp BẢN SỬA của chuẩn vào file ĐÃ CÓ (plan/26 bước ③). Không phải lệnh mới:
-  // HP điều 17 cấm hai lệnh cho một chức năng, và "đưa repo về đúng chuẩn" vốn đã là việc của `sync`.
-  // MẶC ĐỊNH DRY-RUN — `--apply` mới ghi. Ghi vào repo khác chỉ xảy ra khi có CẢ `--root` lẫn `--apply`.
-  // `--stamp` = MỒI: đóng dấu cho repo đã có harness mà chưa có dấu. Ngày trong dấu là ngày của bản
-  // template mà file BÁM SÁT NHẤT, đo trên lịch sử git — không phải ngày hôm nay. Chỉ thêm một dòng
-  // chú thích cuối file, không đụng nội dung.
+  // `--standard` = apply the standard's REVISION to files that ALREADY EXIST (plan/26 step ③). Not a new command:
+  // constitution article 17 forbids two commands for one function, and "bringing a repo back to the standard" is already `sync`'s job.
+  // DRY-RUN BY DEFAULT — only `--apply` writes. Writing into another repo only happens with BOTH `--root` and `--apply`.
+  // `--stamp` = PRIMING: stamps a repo that already has a harness but no stamp yet. The date in the stamp is the date of the
+  // template version the file FOLLOWS MOST CLOSELY, measured on git history — not today's date. It only adds one
+  // comment line at the end of the file, without touching the content.
   // The guard covers the FILE standard (docs_template flowing back into its source). A kit is assembled from the parts
   // store like any other repo, and the source repo moves to its kit the same way (plan/39 §6, plan/28 §0l ⑤).
   const kitMove = args.includes("--standard") && args.includes("--kit");
   if ((args.includes("--stamp") || args.includes("--standard")) && isStandardSource(root) && !kitMove && !repoKit(root)) {
-    // Nói ra, đừng im: "không có gì để áp" ở repo nguồn nghe như "đã khớp", mà sự thật là KHÔNG ĐO.
+    // Say it, do not stay silent: "nothing to apply" in the source repo sounds like "already matching", while the truth is NOT MEASURED.
     console.log(`zemory sync — ${root}`);
     console.log("  · this is the template SOURCE repo: the standard flows OUT from here, never back in (plan/26 §8).");
     return;
@@ -382,7 +382,7 @@ function cmdSyncRun(argv: string[]): void {
     if (!apply) console.log("  — add `--apply` to move");
     return;
   }
-  // A kit repo: plain `zemory sync` IS the update from the store (user 2026-10-19: "khi cần t chỉ gọi sync") — assemble,
+  // A kit repo: plain `zemory sync` IS the update from the store (user 2026-10-19: "when needed I just call sync") — assemble,
   // guard, and the off-standard block in the TODO ledger. `--standard` stays the dry run that shows what a pass would do.
   // Writing into ANOTHER repo (`--root`) still needs `--apply`.
   if (args.includes("--all")) {
@@ -439,8 +439,8 @@ function cmdSyncRun(argv: string[]): void {
     if (s) console.log("  ✗ skipped files must be fixed BY HAND in that repo — the tool does not guess (plan/26 §4 layer C).");
     return;
   }
-  // `--check` = DRY-RUN "chấm than update" (2026-08-21): chỉ ĐO repo này cũ chỗ nào so với
-  // bộ chuẩn hiện hành, KHÔNG ghi gì. Cùng một phép đo với hook mỗi-phiên và /harness-updates.
+  // `--check` = DRY-RUN "update exclamation mark" (2026-08-21): only MEASURES where this repo is behind
+  // the current standard set, writes NOTHING. The same measurement as the per-session hook and /harness-updates.
   if (args.includes("--check")) {
     const sc = syncCheck(root);
     console.log(`zemory sync --check — ${root}`);
@@ -450,8 +450,8 @@ function cmdSyncRun(argv: string[]): void {
       return;
     }
     if (sc.appUpdate) {
-      // Nói ĐÚNG nguồn đã trả lời: git (commit) hay tem kênh chung (máy đóng dấu). Câu cũ ghi
-      // cứng "trên kênh chung" cho mọi ca ⇒ sau 15/09 nó sẽ khai sai nguồn.
+      // Name the source that ACTUALLY answered: git (commit) or the shared channel stamp (stamped by a machine). The old sentence hard-coded
+      // "on the shared channel" for every case ⇒ after 15/09 it would misstate the source.
       const u = sc.appUpdate;
       const where = u.source === "git" ? `on git (commit ${u.from || "?"})` : `on the shared channel (stamped by ${u.from} at ${u.at})`;
       console.log(`  ⚠ zemory ${u.have} — a NEWER version ${u.latest} is ${where}. Apply: \`zemory selfupdate\``);
@@ -463,10 +463,10 @@ function cmdSyncRun(argv: string[]): void {
     if (sc.guardStale.length) {
       console.log(`  ⚠ guard OUT OF DATE: ${sc.guardStale.join(" · ")} — run \`zemory hook guard\` again`);
     }
-    // Lệch CHỮ — file CÓ nhưng nội dung cũ (plan/26). Gap-fill không với tới ca này: `ensureHarness`
-    // chỉ bù file THIẾU và không bao giờ ghi đè, nên một bản sửa chuẩn nằm mãi ở template. Báo ở ĐÂY
-    // chứ không đẻ lệnh riêng — hỏi "repo này lệch chuẩn chỗ nào" thì chỉ nên có MỘT chỗ trả lời.
-    const verdicts = standardDiff(root).files; // một lượt — mỗi file là một lời gọi git, đừng đo hai lần
+    // TEXT drift — the file EXISTS but its content is old (plan/26). Gap-fill cannot reach this case: `ensureHarness`
+    // only fills MISSING files and never overwrites, so a standard revision stays in the template forever. Reported HERE
+    // rather than spawning a separate command — asking "where does this repo drift from the standard" should have only ONE place to answer.
+    const verdicts = standardDiff(root).files; // one round — each file is a git call, do not measure twice
     const drift = verdicts.filter((f) => f.verdict === "clean" || f.verdict === "local");
     const unsure = verdicts.filter((f) => f.verdict === "unknown");
     if (drift.length) {
@@ -480,9 +480,9 @@ function cmdSyncRun(argv: string[]): void {
       console.log(`  ? ${unsure.length} file(s) not concluded yet: ${unsure.map((f) => f.file).join(" · ")}`);
       console.log(`      (${unsure[0].reason} — no base to compare against yet, see plan/26 §3)`);
     }
-    // ✓ chỉ được in khi KHÔNG còn ô nào chưa đo được. "5 file chưa kết luận" đứng cạnh "đang khớp"
-    // là một câu tự chống lại mình, và người đọc sẽ tin vế xanh (`02_RULES §Hành xử` — chưa xác minh
-    // thì chưa phải sự thật).
+    // ✓ may only be printed when NO cell remains unmeasured. "5 files not yet concluded" next to "matching"
+    // is a sentence that contradicts itself, and the reader will believe the green clause (`02_RULES §Hành xử` — not verified
+    // means not yet a fact).
     const skills = skillDiff(root).filter((s) => s.verdict !== "current");
     if (skills.length) {
       const byKind = (k: string): number => skills.filter((s) => s.verdict === k).length;
@@ -502,8 +502,8 @@ function cmdSyncRun(argv: string[]): void {
   if (r.createdConfig) console.log("  + created .harness.json");
   if (r.added.length) console.log(`  + added missing: ${r.added.join(", ")}`);
   if (r.present.length) console.log(`  · kept existing: ${r.present.join(", ")}`);
-  // "kept existing" nói file CÒN, không nói nó còn ĐÚNG. Nếu chữ trong đó đã cũ thì phải nói ra ngay
-  // tại đây, nếu không người chạy sync sẽ đọc dòng trên thành "xong rồi" (plan/26 §0).
+  // "kept existing" says the file is STILL THERE, not that it is still RIGHT. If the text in it is old, say so right
+  // here, otherwise whoever runs sync will read the line above as "done" (plan/26 §0).
   const behind = standardDiff(root).files.filter((f) => f.verdict === "clean" || f.verdict === "local");
   if (behind.length) {
     console.log(`  ⚠ ${behind.length} of those file(s) have outdated TEXT — gap-fill does not edit content.`);
@@ -521,13 +521,13 @@ function cmdSyncRun(argv: string[]): void {
 }
 
 /**
- * Cảnh báo khi có HAI file `config.json`: bản THẬT nằm cạnh DB (`currentMemoryDir()`), còn
- * `~/.zemory/config.json` là bản CŨ còn sót sau khi `memory relocate` dời DB khỏi ổ hệ thống.
+ * Warn when there are TWO `config.json` files: the REAL one sits next to the DB (`currentMemoryDir()`), while
+ * `~/.zemory/config.json` is an OLD copy left behind after `memory relocate` moved the DB off the system drive.
  *
- * Vì sao đáng cảnh báo: file mồ côi đó đọc được, trông hợp lệ, và nội dung LỆCH hẳn — audit
- * 2026-07-28 đã đọc nhầm nó rồi kết luận sai về một setting đang bật. Cùng họ lỗi "kho import
- * nằm cạnh DB mà discovery chỉ tìm ở home" (changelog 07-28c). Chỉ BÁO, không tự xoá — xoá
- * file của người dùng phải do người dùng quyết.
+ * Why it is worth warning: that orphan file is readable, looks valid, and its content DIFFERS entirely — the audit of
+ * 2026-07-28 misread it and drew a wrong conclusion about a setting that was on. Same family of bugs as "the import store
+ * sits next to the DB while discovery only looks in home" (changelog 07-28c). Only REPORTS, never deletes on its own — deleting
+ * a user's file must be the user's decision.
  */
 function warnStrayConfig(): void {
   const live = resolve(currentMemoryDir(), "config.json");
@@ -602,9 +602,9 @@ export async function cmdDoctor(): Promise<void> {
   console.log(`  docs: ${missing.length === 0 ? "✓ all present" : `✗ ${missing.length} missing (run \`zemory sync\`)`}`);
   for (const d of missing) console.log(`      ✗ ${d.file}`);
 
-  // ADAPT v2 · 4.2 — trạng thái CỬA VÀO, ba mức chứ không phải hai. "Repo có bản riêng
-  // chưa nối" phải nhìn thấy được: entry không trỏ tới harness thì mọi luật phía trong
-  // thành vô hình, và trước đây trạng thái đó bị gộp im lặng vào "đã có".
+  // ADAPT v2 · 4.2 — ENTRY DOOR state, three levels rather than two. "The repo has its own copy
+  // not connected" must be visible: an entry that does not point to the harness makes every law inside
+  // invisible, and that state used to be silently lumped into "already present".
   if (s.project.root) {
     const hp = harnessPathsAt(s.project.root);
     const agentRel = relative(s.project.root, hp.agent).replace(/\\/g, "/");
@@ -619,10 +619,10 @@ export async function cmdDoctor(): Promise<void> {
       console.log(`      → the harness is NOT loaded through any entry — add a pointer line to \`${agentRel}/\` (see \`zemory sync\`)`);
     }
 
-    // ADAPT v2 · §4b ⓐ — "luật lớp ① chưa được cưỡng chế" phải có máy nhắc, đừng dựa
-    // agent nhớ. Repo đã KHAI đường cấm (khoá `protected` trong marker) tức là đã nhận
-    // mình có luật bất-khả-đảo — mà chưa sinh chốt thì luật đó chỉ có chữ gác, đúng lỗ
-    // đã làm lộ secret 04/08. Chỉ BÁO; sinh hay không là quyết định của user.
+    // ADAPT v2 · §4b ⓐ — "layer ① laws not yet enforced" must have a machine reminder, do not rely on
+    // the agent remembering. A repo that has DECLARED forbidden paths (the `protected` key in the marker) has acknowledged
+    // it has irreversible laws — and without a generated lock that law is guarded by words only, exactly the hole
+    // that leaked a secret on 04/08. Only REPORTS; whether to generate is the user's decision.
     try {
       const mj = readMarker(s.project.root)?.data as { protected?: unknown } | undefined;
       const declared = Array.isArray(mj?.protected) && mj.protected.length > 0;
@@ -634,9 +634,9 @@ export async function cmdDoctor(): Promise<void> {
         console.log(`  guard: ⚠ NO machine guard yet${declared ? " although the marker declares `protected`" : ""} — layer ① rules and the read-first latch are words only`);
         console.log("      → run `zemory hook guard` to generate policy + guard (Rule_Gate_59_ReadFirst)");
       } else {
-        // Guard KHÔNG tự làm mới — mỗi lần zemory vá guard, repo đã cắm giữ bản HỞ cho tới
-        // khi ai đó NHỚ chạy lại `hook guard`. Đề xuất 05_TODO, thành máy sau ngày có HAI
-        // vòng vá guard (2026-08-20). Chỉ báo file mang dấu zemory mà lệch bản sinh hôm nay.
+        // The guard does NOT refresh itself — every time zemory patches the guard, a repo that installed it keeps the LEAKY version until
+        // someone REMEMBERS to rerun `hook guard`. Proposed in 05_TODO, turned into a machine check after the day with TWO
+        // guard patch rounds (2026-08-20). Only reports files carrying the zemory mark that differ from today's generated version.
         const stale = guardDrift(s.project.root);
         if (stale.length) {
           console.log(`  guard: ⚠ guard OUT OF DATE vs today's \`hook guard\` output: ${stale.join(" · ")}`);
@@ -660,7 +660,7 @@ export async function cmdDoctor(): Promise<void> {
         }
       }
     } catch {
-      /* marker hỏng — validate/conform đã có chỗ báo, doctor không lặp */
+      /* broken marker — validate/conform already report it, doctor does not repeat */
     }
   }
 
@@ -694,19 +694,19 @@ export async function cmdDoctor(): Promise<void> {
     if (!c.ok) failed = true;
   }
 
-  // Kho ↔ vùng đồng bộ đám mây — BẢN ĐẦY ĐỦ chỉ đường (check `storage-safety` ở trên chỉ
-  // in một dòng). `formatCloudReport` viết sau sự cố 04/08 (Drive cuốn cả kho + chìa lên
-  // mây dạng TRẦN) nhưng nằm mồ côi 0 lời gọi từ đó (đo 2026-08-15 + 20) — lưới đỡ cho sự
-  // cố ĐÃ XẢY RA THẬT mà không ai in ra. Nối tại đây; sạch thì im (không thêm dòng thừa).
+  // Store ↔ cloud sync area — the FULL version with directions (the `storage-safety` check above only
+  // prints one line). `formatCloudReport` was written after the 04/08 incident (Drive swept the whole store + key up to the
+  // cloud UNENCRYPTED) but sat orphaned with 0 calls since then (measured 2026-08-15 + 20) — a safety net for an incident
+  // that REALLY HAPPENED that nobody printed. Wired in here; when clean it stays quiet (no extra line).
   try {
     const cloud = formatCloudReport(cloudSyncReport(currentMemoryDir(), { dbPath: currentMemoryDb() }));
     if (cloud.trim()) for (const line of cloud.split("\n")) console.log(`  ${line}`);
   } catch {
-    /* fail-open — check storage-safety phía trên đã có chỗ báo lỗi */
+    /* fail-open — the storage-safety check above already has a place to report errors */
   }
 
-  // Thư mục nháp — người dùng không có chỗ nào NHÌN THẤY nó chiếm bao nhiêu (đo 2026-08-20:
-  // 2,9 GB tích lại trong khi scratchTick chưa chạy vì daemon còn mã cũ). `dryRun` chỉ báo.
+  // Scratch folder — the user had nowhere to SEE how much it takes up (measured 2026-08-20:
+  // 2.9 GB piled up while scratchTick had not run because the daemon still had old code). `dryRun` only reports.
   try {
     const sw = sweepScratchpads({ dryRun: true });
     if (sw.root) {
@@ -719,7 +719,7 @@ export async function cmdDoctor(): Promise<void> {
       }
     }
   } catch {
-    /* fail-open — báo cáo phụ, không được làm doctor chết */
+    /* fail-open — a side report, it must not kill doctor */
   }
 
   // HP 18: the GM folder holds global_memory.db alone (+ SQLite's -wal/-shm). Until plan/24 §13 has moved the channel
@@ -738,13 +738,13 @@ export async function cmdDoctor(): Promise<void> {
       console.log("  gm-folder: ✓ global_memory.db alone");
     }
   } catch {
-    /* fail-open — báo cáo phụ, không được làm doctor chết */
+    /* fail-open — a side report, it must not kill doctor */
   }
 
-  // Bundle đã RỜI KHỎI MÁY chưa — sự cố 2026-08-11: client Drive kẹt hàng đợi, gói 317 MB +
-  // bản bàn giao 1,63 GB nằm im 3 NGÀY trong khi `memory sync` vẫn báo "đã xuất" thành công.
-  // "Đã ghi vào thư mục Drive" ≠ "đã lên mây"; khoảng giữa hai câu đó hỏng im lặng nên phải
-  // có người canh (plan/18 mặt ⑨). Đọc SỔ của client (chỉ-đọc, fail-open) — user gật 24/08.
+  // Has the bundle LEFT THE MACHINE yet — incident 2026-08-11: the Drive client's queue was stuck, a 317 MB package +
+  // a 1.63 GB handover copy sat still for 3 DAYS while `memory sync` kept reporting "exported" successfully.
+  // "Written into the Drive folder" ≠ "uploaded to the cloud"; the gap between the two fails silently so
+  // someone must watch it (plan/18 facet ⑨). Reads the client's REGISTER (read-only, fail-open) — user approved 24/08.
   try {
     const dd = getDriveDir();
     if (dd) {
@@ -767,20 +767,20 @@ export async function cmdDoctor(): Promise<void> {
       }
     }
   } catch {
-    /* fail-open — sổ là của client, đọc lỗi không được làm doctor chết */
+    /* fail-open — the register belongs to the client, a read error must not kill doctor */
   }
 
   if (failed) process.exitCode = 1;
 }
 
 /**
- * `zemory archive [--dry-run]` — dọn hai file sổ.
+ * `zemory archive [--dry-run]` — tidies the two ledger files.
  *
- * 🔴 CỜ LẠ BỊ TỪ CHỐI, KHÔNG BỎ QUA. Trước 2026-08-22 hàm này **không nhận đối số nào**, nên mọi
- * cờ rơi vào hư không và lệnh CHẠY THẬT — bẫy đúng hai lần trong một phiên: `archive --help` dời
- * 5 entry + 6 mục (người gõ tưởng đang đọc trợ giúp), rồi `archive --dry-run` in *"moved 2 closed
- * item(s)"* và **dời thật** (người gõ tưởng đang xem trước). Đây là lệnh DỜI NỘI DUNG giữa hai
- * file, nên hướng an toàn là **fail-closed**: không hiểu thì đừng làm gì.
+ * 🔴 UNKNOWN FLAGS ARE REJECTED, NOT IGNORED. Before 2026-08-22 this function **took no arguments**, so every
+ * flag fell into the void and the command RAN FOR REAL — a trap sprung twice in one session: `archive --help` moved
+ * 5 entries + 6 items (the person typing thought they were reading help), then `archive --dry-run` printed *"moved 2 closed
+ * item(s)"* and **really moved them** (the person typing thought they were previewing). This is a command that MOVES CONTENT between two
+ * files, so the safe direction is **fail-closed**: if it does not understand, do nothing.
  */
 export function cmdArchive(args: string[] = []): void {
   const flags = args.filter((a) => a.startsWith("-"));
@@ -823,8 +823,8 @@ export function cmdArchive(args: string[] = []): void {
       );
     }
   } else {
-    // 🔴 Xem trước phải nói "SẼ", không nói "đã" — audit 25/09: dry-run in "marked … archived" trong khi
-    // không ghi gì, đúng kiểu bề mặt nói dối mà cờ này sinh ra để tránh.
+    // 🔴 A preview must say "WILL", not "did" — audit 25/09: dry-run printed "marked … archived" while
+    // writing nothing, exactly the lying surface this flag was born to avoid.
     console.log(
       dryRun
         ? `zemory archive: would archive ${r.moved} old entr(ies).`
@@ -856,11 +856,11 @@ export function cmdArchive(args: string[] = []): void {
 }
 
 /**
- * `zemory conform [--json] [--gate]` — chấm ĐỘ BÁM CHUẨN của repo.
+ * `zemory conform [--json] [--gate]` — scores the repo's ADHERENCE TO THE STANDARD.
  *
- * Khác `validate` (bộ docs harness có đúng khuôn không): lệnh này hỏi CODE + DOCS có bám
- * chuẩn đã KHAI không. Máy chấm miễn phí, ra bảng lệch ngắn để agent đọc (~vài trăm token)
- * thay vì nạp cả graph (~56k token). `--gate` → exit 1 khi có mục `blocking`, dùng cho CI.
+ * Unlike `validate` (is the harness docs set in the right shape): this command asks whether CODE + DOCS follow
+ * the DECLARED standard. Scored for free by the machine, producing a short drift table for the agent to read (~a few hundred tokens)
+ * instead of loading the whole graph (~56k tokens). `--gate` → exit 1 when there is a `blocking` item, for CI.
  */
 /** `zemory paths check [--gate] [--strict] [--json] [--root <dir>] [--reset-baseline]` and
  *  `zemory paths sweep [--root <dir>]… [--json]` — plan/21.
@@ -983,7 +983,7 @@ function cmdPathsSweep(args: string[]): void {
       const r = monitorPaths(loadContext(root));
       out.push({ root, newlyDead: r.monitor.newlyDead.length, dead: r.dead.length, files: r.scanned.files, baselined: r.monitor.baselined });
     } catch (e) {
-      // One broken project must not stop the sweep of the others (điều 9).
+      // One broken project must not stop the sweep of the others (article 9).
       out.push({ root, newlyDead: 0, dead: 0, files: 0, baselined: false, error: e instanceof Error ? e.message : String(e) });
     }
   }
@@ -1123,16 +1123,16 @@ export function cmdValidate(): void {
 }
 
 /**
- * LỐI TẮT LÚC CÀI — mô tả rõ, rồi HỎI (user chốt 2026-09-15).
+ * SHORTCUTS AT INSTALL TIME — describe clearly, then ASK (user settled 2026-09-15).
  *
- * Vì sao phải hỏi ở đây *và* trong cửa sổ app: lệnh cài thường do agent/CI chạy, **không có
- * người gõ**. Một prompt ngồi chờ stdin ở đó là treo phiên — đúng kiểu hỏng `02_RULES` cấm. Nên:
- * có TTY thật thì hỏi ngay tại đây; không có thì **không hỏi**, chỉ nói ra là app sẽ hỏi lần mở
- * đầu, và nêu cờ để bản cài theo kịch bản tự quyết.
+ * Why ask here *and* in the app window: the install command is usually run by an agent/CI, **with no
+ * person typing**. A prompt waiting on stdin there hangs the session — exactly the breakage `02_RULES` forbids. So:
+ * with a real TTY, ask right here; without one, **do not ask**, just say the app will ask on first
+ * open, and name the flags so a scripted install can decide on its own.
  *
- * Vì sao phải mô tả chứ không chỉ hỏi: trước đợt này zemory VẪN tạo mục Start Menu (từ lâu), mà
- * không bề mặt nào nói ra — nhãn duy nhất là *"Lối tắt Desktop"*. User đọc thành "chưa có chức
- * năng này". Thứ tồn tại mà không ai biết thì bằng không tồn tại.
+ * Why describe rather than just ask: before this round zemory ALREADY created a Start Menu entry (for a long time), yet
+ * no surface said so — the only label was *"Desktop shortcut"*. The user read it as "this feature
+ * does not exist yet". Something that exists without anyone knowing is as good as not existing.
  */
 function printShortcutPlan(): void {
   const st = desktopShortcutStatus();
@@ -1150,22 +1150,22 @@ function printShortcutPlan(): void {
   console.log("    Remove/recreate any time: ⚙ Settings → Shortcuts. No registry changes, no service installed.");
 }
 
-/** Hỏi Y/n trên TTY THẬT. Không phải TTY ⇒ trả `null` (chưa hỏi), KHÔNG chờ stdin. */
+/** Ask Y/n on a REAL TTY. Not a TTY ⇒ returns `null` (not asked), does NOT wait on stdin. */
 function askYesNo(question: string): boolean | null {
   if (!process.stdin.isTTY || !process.stdout.isTTY) return null;
   try {
-    // Đọc một dòng bằng fd 0 — `readline` cần vòng lặp sự kiện, mà lệnh này chạy đồng bộ.
+    // Read a line via fd 0 — `readline` needs the event loop, and this command runs synchronously.
     process.stdout.write(question);
     const buf = Buffer.alloc(64);
     const n = readSync(0, buf, 0, 64, null);
     const answer = buf.subarray(0, n).toString("utf8").trim().toLowerCase();
     return answer === "" || answer === "y" || answer === "yes" || answer === "c" || answer === "có";
   } catch {
-    return null; // đọc hỏng ⇒ coi như chưa hỏi, để app hỏi lại. Không bao giờ chặn lượt cài.
+    return null; // a failed read ⇒ treated as not asked, so the app asks again. Never blocks the install.
   }
 }
 
-// AGENTS.md = router thuần (điều hướng). Luật/quy trình sống ở docs/agent/*. Print short install steps + pointer.
+// AGENTS.md = pure router (navigation). Laws/procedures live in docs/agent/*. Print short install steps + pointer.
 export function cmdSetup(args: string[] = []): void {
   if (args[0] === "mcp") {
     cmdSetupMcp(args.slice(1));
@@ -1182,7 +1182,7 @@ export function cmdSetup(args: string[] = []): void {
   console.log("");
   printShortcutPlan();
 
-  // Cờ cho bản cài theo kịch bản: quyết dứt khoát, không cần TTY.
+  // Flags for a scripted install: decide firmly, no TTY needed.
   const forced = args.includes("--shortcut") ? true : args.includes("--no-shortcut") ? false : null;
   if (forced !== null) {
     const st = setDesktopShortcut(forced);
@@ -1205,10 +1205,10 @@ export function cmdSetup(args: string[] = []): void {
   console.log("Session entry point: AGENTS.md at the root (ask app/non-app before init). Rules + workflows (editing docs · reconcile · grill): docs/agent/* (02_RULES + 03_STRUCTURE Reconcile).");
 }
 
-/** `zemory setup mcp [agent] [--force]` — khai zemory vào cấu hình MCP của agent.
+/** `zemory setup mcp [agent] [--force]` — registers zemory in the agent's MCP config.
  *
- *  Gọi TRẦN thì chỉ LIỆT KÊ, không ghi gì: các file này nằm ngoài project, mà `02_RULES
- *  §Phạm vi` đặt "ghi ra ngoài" ở mức cấm mặc định. Phải nêu đích danh agent mới ghi. */
+ *  Called BARE it only LISTS, writes nothing: these files live outside the project, and `02_RULES
+ *  §Phạm vi` puts "writing outside" at the forbidden-by-default level. The agent must be named explicitly before it writes. */
 function cmdSetupMcp(args: string[]): void {
   const root = currentProjectRoot();
   const targets = agentTargets(root);
@@ -1265,14 +1265,14 @@ function cmdSetupMcp(args: string[]): void {
     console.log("  each write does TWO things: declares the server + installs the PROTOCOL for when to call memory (`--no-protocol` skips the second)");
     console.log("  always backs up to .bak before writing · NEVER touches other servers in the file");
     console.log("  cannot be wired automatically yet (wire by hand): " + UNSUPPORTED.map((u) => `${u.id} — ${u.why}`).join(" · "));
-    // 🔄 ĐẢO 2026-08-27 — đo trên máy thật thì vế cũ SAI.
-    // Câu cũ: "Cowork KHÔNG dùng được MCP: nó chạy trong máy ảo riêng, không với tới `zemory`
-    // trên máy thật." Nó viết CÙNG LÚC với lỗ đường dẫn MSIX (`mcpsetup.ts`), nên chưa bao giờ
-    // thử được — và không ai thử lại. Nghiệm thu 27/08: nối MCP vào Claude Desktop (bản Store)
-    // rồi hỏi trong một phiên COWORK ⇒ nó liệt kê đủ `mcp__zemory__memory_*` và `memory_stats`
-    // trả về ĐÚNG kho chung: `messages` 303.977 — khớp tuyệt đối với số đo cùng thời điểm ở
-    // máy thật, trong khi số đo 30 phút trước là 303.434. Trùng đúng con số ĐANG THAY ĐỔI là
-    // bằng chứng nó đọc kho SỐNG, không phải bản sao.
+    // 🔄 REVERSED 2026-08-27 — measured on a real machine, the old clause was WRONG.
+    // The old sentence: "Cowork CANNOT use MCP: it runs in its own virtual machine, it cannot reach `zemory`
+    // on the real machine." It was written AT THE SAME TIME as the MSIX path hole (`mcpsetup.ts`), so it could never
+    // be tested — and nobody tested it again. Acceptance 27/08: connected MCP to Claude Desktop (the Store version)
+    // then asked in a COWORK session ⇒ it listed all of `mcp__zemory__memory_*` and `memory_stats`
+    // returned the RIGHT shared store: `messages` 303,977 — an exact match with the count taken at the same moment on the
+    // real machine, while the count 30 minutes earlier was 303,434. Matching a number that is CHANGING exactly is
+    // proof it reads the LIVE store, not a copy.
     console.log("  ⓘ Cowork CAN use MCP through Claude Desktop (accepted 2026-08-27): wire `claude-desktop`");
     console.log("    and a Cowork session sees `mcp__zemory__memory_*` and reads the REAL shared store, not a copy.");
     return;
@@ -1301,7 +1301,7 @@ function cmdSetupMcp(args: string[]): void {
     if (r.reason === "bad-json") process.exitCode = 1;
   }
 
-  // Vế hai: khai server chỉ cho agent CÓ tool; lời dặn mới làm nó BIẾT LÚC NÀO gọi.
+  // Second clause: registering the server only gives the agent the TOOLS; the new instruction makes it KNOW WHEN to call.
   if (!args.includes("--no-protocol")) {
     const p = writeProtocol(target);
     const pw: Record<string, string> = {
@@ -1373,16 +1373,16 @@ export function cmdGrill(): void {
 
 export function cmdReindex(): void {
   const root = currentProjectRoot();
-  // ADAPT v2 · N2 — nhà của harness lấy từ MARKER. Bản trước ghép cứng `docs/plan` và
-  // `docs/agent`, nên repo đặt harness ở `harness/` chạy `reindex` được một chỉ mục RỖNG
-  // mà không báo lỗi gì: lệnh in "0 plan doc" như thể repo không có spec nào. Đường ghi vào
-  // index cũng phải là đường THẬT, không thì `plan search` trả về đường dẫn không tồn tại.
+  // ADAPT v2 · N2 — the harness home comes from the MARKER. The previous version hard-joined `docs/plan` and
+  // `docs/agent`, so a repo with its harness in `harness/` ran `reindex` into an EMPTY index
+  // without any error: the command printed "0 plan doc" as if the repo had no specs. The path written into
+  // the index must also be the REAL path, otherwise `plan search` returns paths that do not exist.
   const hp = harnessPathsAt(root);
-  // KHÔNG chuẩn hoá sang `/`: index hiện lưu đường theo separator của OS (đo 2026-08-07 —
-  // 23 doc row của repo này đều dạng `docs\agent\…`), và mọi chỗ TRA cũng ghép bằng `join`.
-  // Đổi một đầu sang posix là đẻ doc row TRÙNG cho cùng một file, rồi `plan ls`/`plan search`
-  // tra dạng này lại không khớp dạng kia. Muốn chuyển sang posix thì đó là một migration
-  // riêng (đổi cả index cũ), không phải việc của đợt vét literal.
+  // NOT normalised to `/`: the index currently stores paths with the OS separator (measured 2026-08-07 —
+  // this repo's 23 doc rows are all of the form `docs\agent\…`), and every LOOKUP joins with `join` too.
+  // Changing one end to posix would spawn DUPLICATE doc rows for the same file, and then `plan ls`/`plan search`
+  // looking up one form would not match the other. Moving to posix would be a separate migration
+  // (changing the old index too), not the job of the literal sweep.
   const rel = (p: string) => relative(root, p);
   const planDir = hp.plan;
   let files: string[] = [];
@@ -1434,7 +1434,7 @@ export function cmdReindex(): void {
     deadDocs++;
   }
 
-  // Prune rows whose source .md no longer exists (điều 3 — FILE WINS: the index is
+  // Prune rows whose source .md no longer exists (article 3 — FILE WINS: the index is
   // derived, so a row with no file behind it is a lie). Nothing did this before, so
   // moving the three dead plans to attic/ on 2026-07-29 left `plan search "quota-safe"`
   // answering with `docs\plan\03_….md` — a path that no longer existed. A stale hit is
@@ -1463,10 +1463,10 @@ export function cmdReindex(): void {
 
 
 /**
- * `zemory todo verify` — đo lại từng mục `05_TODO` bằng CODE, in bảng LỆCH.
+ * `zemory todo verify` — re-measures each `05_TODO` item against the CODE, prints a DRIFT table.
  *
- * Gate: exit 1 khi có lệch, để nối được vào `npm run check` như mọi cổng khác. Luật
- * `02_RULES §Hành xử` đòi "soát sổ = đo lại"; lệnh này là phần MÁY của đòi hỏi đó.
+ * Gate: exit 1 when there is drift, so it can be wired into `npm run check` like every other gate. The law
+ * `02_RULES §Hành xử` demands "auditing the ledger = re-measuring"; this command is the MACHINE part of that demand.
  */
 export function cmdTodoVerify(args: string[]): void {
   const sub = args[0];

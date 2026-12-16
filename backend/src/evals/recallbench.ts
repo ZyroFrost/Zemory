@@ -1,18 +1,18 @@
-// Recall bench trên KHO THẬT — cổng để trả lời "lớp nào đáng bật mặc định" bằng bằng chứng.
+// Recall bench on the REAL STORE — the gate for answering "which layer deserves to be on by default" with evidence.
 //
-// Vì sao cần, dù đã có `ragbench`: corpus của ragbench là **8 tài liệu** rời rạc chủ đề (bánh
-// ngọt · con mèo · leo núi) với 1 đáp án đúng mỗi truy vấn. Hybrid đạt 8/8 ở đó là chuyện
-// đương nhiên, và **rerank không còn gì để chứng minh** — pool rerank là 40 mà cả corpus chỉ
-// có 8 doc. Đo trên corpus bão hoà rồi kết luận "rerank không thắng" là sai phương pháp; đây
-// là chỗ đã suýt dẫn tới quyết định tắt rerank (rút lại 2026-08-03).
+// Why it is needed even though `ragbench` exists: ragbench's corpus is **8 documents** on unrelated topics (cakes
+// · cats · mountain climbing) with 1 correct answer per query. Hybrid scoring 8/8 there is a given,
+// and **rerank has nothing left to prove** — the rerank pool is 40 while the whole corpus only
+// has 8 docs. Measuring on a saturated corpus and concluding "rerank does not win" is a method error; this
+// is what nearly led to the decision to turn rerank off (withdrawn 2026-08-03).
 //
-// Corpus này khác ở đúng ba điểm quyết định:
-//   · TÀI LIỆU = toàn bộ kho thật (~198k tin) ⇒ pool 40 mới có nghĩa;
-//   · MỒI NHIỄU tự nhiên GẦN chủ đề (tin cùng repo, cùng giai đoạn) ⇒ đúng chỗ rerank ăn tiền;
-//   · TRUY VẤN diễn đạt lại, cố ý tránh trùng từ khoá ⇒ đúng chỗ FTS thua.
+// This corpus differs on exactly three decisive points:
+//   · DOCUMENTS = the whole real store (~198k messages) ⇒ only then does a pool of 40 mean anything;
+//   · natural DISTRACTORS CLOSE to the topic (messages from the same repo, same period) ⇒ exactly where rerank earns its keep;
+//   · QUERIES are paraphrased, deliberately avoiding keyword overlap ⇒ exactly where FTS loses.
 //
-// Nhãn neo bằng `(session_id, uuid)` — bền qua re-ingest, và KHÔNG chở nội dung tin vào git
-// (điều 7). Máy không có đúng kho đó thì bench báo thiếu nhãn chứ không giả vờ có kết quả.
+// Labels are anchored by `(session_id, uuid)` — stable across re-ingest, and they do NOT carry message content into git
+// (constitution article 7). A machine without that exact store makes the bench report missing labels rather than pretend to have results.
 
 import { type MemoryDB, currentMemoryDb, openMemory } from "../memory/db.js";
 import { type SearchHit, search, searchHybrid } from "../memory/search.js";
@@ -24,50 +24,50 @@ export type { LabeledQuery };
 
 export interface LaneResult {
   lane: string;
-  /** Số truy vấn tìm ĐÚNG tin đích trong top-k. */
+  /** Number of queries that find the RIGHT target message in the top-k. */
   hit1: number;
   hit3: number;
   hit10: number;
   /**
-   * TRẦN CỦA POOL — đáp án có NẰM TRONG pool mà rerank được phép sắp lại hay không.
+   * POOL CEILING — whether the answer IS IN the pool that rerank is allowed to reorder.
    *
-   * Vì sao đây là con số quan trọng nhất, và vì sao trước đó không có (tra chuẩn ngành
-   * 2026-08-03): mọi hướng dẫn RAG đều nói **lớp LẤY phải tối ưu RECALL, rerank là lớp
-   * PRECISION** — lấy dư 3–5 lần rồi rerank lọc xuống. Nếu `hit40 ≈ hit10` thì đáp án
-   * **không có trong pool**, và không mô hình rerank nào cứu được: nó chỉ đang xáo lại một
-   * đống câu sai. Nghẽn khi đó nằm ở lớp LẤY, không phải lớp XẾP.
-   * Tôi đã mò ba lượt tham số rerank trước khi hỏi câu này — đó là sai thứ tự.
+   * Why this is the most important number, and why it was missing before (checked industry standards
+   * 2026-08-03): every RAG guide says **the RETRIEVE layer must optimise RECALL, rerank is the
+   * PRECISION layer** — retrieve 3–5x too many then let rerank filter down. If `hit40 ≈ hit10` the answer
+   * **is not in the pool**, and no rerank model can save it: it is just reshuffling a
+   * pile of wrong answers. The bottleneck then is in the RETRIEVE layer, not the RANK layer.
+   * I fumbled through three rounds of rerank parameters before asking this question — that was the wrong order.
    */
   hit40: number;
-  /** Mean Reciprocal Rank — thước nhạy hơn recall@k khi so hai lớp gần nhau. */
+  /** Mean Reciprocal Rank — a more sensitive measure than recall@k when comparing two close layers. */
   mrr: number;
   msAvg: number;
-  /** Thứ hạng của tin đích từng truy vấn (0 = không thấy trong top-N). */
+  /** Rank of the target message for each query (0 = not found in the top-N). */
   ranks: number[];
   /**
-   * THƯỚC THỨ HAI — "TƯƠNG ĐƯƠNG": hit khi tin trả về LÀ đáp án **hoặc** gần trùng nội dung
-   * với nó (cosine ≥ `EQUIV_SIM` trên vector ĐÃ CÓ, 0 gọi model).
+   * SECOND MEASURE — "EQUIVALENT": a hit when the returned message IS the answer **or** nearly identical in content
+   * to it (cosine ≥ `EQUIV_SIM` on vectors ALREADY PRESENT, 0 model calls).
    *
-   * 🔴 Vì sao BẮT BUỘC phải có (đo 2026-08-09, sau khi 8 giả thuyết liên tiếp cùng thất bại
-   * theo CÙNG MỘT hướng): kho này bàn đi bàn lại một việc ở nhiều phiên, nên khi recall trả
-   * về một tin **tương đương từ phiên khác**, thước nhãn-đơn-uuid đếm là TRƯỢT. Soi 6 ca
-   * "đáp án bị tụt": **4/6 kẻ chiếm chỗ gần trùng nội dung (≥0,80), 0/6 lạc đề**. Chuẩn ngành
-   * (Natural Questions) tính hit khi BẤT KỲ đoạn nào chứa đáp án — tức thước cũ đang phạt oan
-   * đúng thứ hệ làm tốt, và nó đã làm tôi BÁC những thay đổi đáng ship.
+   * 🔴 Why it is MANDATORY (measured 2026-08-09, after 8 hypotheses in a row all failed
+   * in THE SAME direction): this store discusses the same thing over and over across sessions, so when recall returns
+   * an **equivalent message from another session**, the single-uuid-label measure counts it as a MISS. Inspecting 6 cases
+   * of "answer dropped": **4/6 of the usurpers were near-identical in content (≥0.80), 0/6 off-topic**. The industry standard
+   * (Natural Questions) counts a hit when ANY passage contains the answer — i.e. the old measure was wrongly penalising
+   * exactly what the system does well, and it made me REJECT changes worth shipping.
    *
-   * GIỮ CẢ HAI, không thay thế: nghiêm trả lời *"có trả đúng cái được đánh dấu"*, tương đương
-   * trả lời *"người dùng có nhận được câu trả lời"*. Hai câu khác nhau; dùng lẫn là ra quyết
-   * định sai — đó chính là lỗi đã mắc suốt 8 phép thử.
+   * KEEP BOTH, do not replace: strict answers *"does it return exactly what was marked"*, equivalent
+   * answers *"does the user get the answer"*. Two different questions; mixing them up leads to wrong
+   * decisions — that is exactly the mistake made throughout the 8 trials.
    */
   equiv?: { hit1: number; hit3: number; hit10: number; hit40: number; mrr: number };
   /**
-   * Cùng số đo, TÁCH THEO LỚP truy vấn (`prose` · `tool_use` · `tool_result`).
+   * The same measurements, SPLIT BY query CLASS (`prose` · `tool_use` · `tool_result`).
    *
-   * Vì sao con số gộp không đủ (đo thành phần kho 2026-08-07): ba lớp được tìm bằng những
-   * đường KHÁC HẲN nhau — `prose` có cả vector lẫn trigram, `tool_result` có vector nhưng
-   * không trigram, `tool_use` chỉ còn FTS word. Gộp lại thành một tỉ lệ thì một lớp sập
-   * hoàn toàn vẫn có thể bị lớp khác kéo cho đẹp, và ta mất đúng thứ cần biết để quyết
-   * "có đáng embed thêm / cắt bớt lớp nào không" (HP điều 15: cắt hay thêm đều phải đo trước).
+   * Why the combined number is not enough (measured store composition 2026-08-07): the three classes are searched by
+   * ENTIRELY DIFFERENT paths — `prose` has both vector and trigram, `tool_result` has vector but
+   * no trigram, `tool_use` only has FTS word. Folded into one ratio, one class collapsing
+   * completely can still be dressed up by another class, and we lose exactly what we need to decide
+   * "is it worth embedding more / cutting some class" (constitution article 15: cutting or adding must both be measured first).
    */
   byKind: Record<string, KindStat>;
 }
@@ -86,37 +86,37 @@ export interface RecallBenchResult {
   resolved: number;
   missing: number;
   lanes: LaneResult[];
-  /** Mỗi lớp: `have` = nhãn GIẢI ĐƯỢC trên kho này / `total` = nhãn có trong corpus.
+  /** Per class: `have` = labels RESOLVABLE on this store / `total` = labels in the corpus.
    *
-   *  Vì sao phải tách (lỗ audit 2026-08-07 để lọt một lượt): `missing` là số đếm GỘP, còn
-   *  bảng theo lớp chỉ tính trên nhãn giải được — nên một lớp mất gần hết nhãn (chạy trên
-   *  máy khác, kho khác) vẫn in ra một tỉ lệ recall trông như đầy đủ, hoặc biến mất khỏi
-   *  bảng mà không ai hay. Tỉ lệ tính trên 2/14 câu KHÔNG so được với tỉ lệ tính trên 14/14,
-   *  và đó đúng là kiểu số liệu sai mà không báo lỗi. */
+   *  Why it must be split (an audit hole 2026-08-07 let one round slip through): `missing` is a COMBINED count, while
+   *  the per-class table only counts resolvable labels — so a class that lost nearly all its labels (run on
+   *  another machine, another store) still prints a recall ratio that looks complete, or vanishes from
+   *  the table without anyone noticing. A ratio over 2/14 questions CANNOT be compared with a ratio over 14/14,
+   *  and that is exactly the kind of wrong figure that raises no error. */
   coverage: Record<string, { have: number; total: number }>;
-  /** Mặt TRÁI: hệ có bịa không. Đo trên `NEGATIVE_CORPUS` — câu hỏi kho chắc chắn không có
-   *  câu trả lời. Thiếu vế này thì mọi thay đổi nới pool đều "cải thiện", vì cái thước chỉ
-   *  đo một chiều (lỗ đo được 2026-08-08, ngay sau khi thêm luồng OR). */
+  /** The FLIP side: does the system make things up. Measured on `NEGATIVE_CORPUS` — questions the store certainly has no
+   *  answer to. Without this half every change that widens the pool "improves", because the measure only
+   *  measures one direction (a hole measured 2026-08-08, right after adding the OR stream). */
   negative?: NegativeResult;
 }
 
 export interface NegativeResult {
   n: number;
-  /** Số câu hệ trả về RỖNG — hành vi lý tưởng cho câu hỏi không có đáp án. */
+  /** Number of questions where the system returns EMPTY — the ideal behaviour for a question with no answer. */
   empty: number;
-  /** Số kết quả trung bình trả về khi kho KHÔNG có gì để trả. Càng thấp càng tốt. */
+  /** Average number of results returned when the store has NOTHING to return. Lower is better. */
   hitsAvg: number;
-  /** Điểm RRF của kết quả đầu, trung bình. So với ca dương để biết hệ có "tự tin sai" không. */
+  /** RRF score of the top result, averaged. Compared with the positive case to tell whether the system is "confidently wrong". */
   topScoreAvg: number;
 }
 
-/** Corpus là module TS (không phải .json) để `tsc` ship nó theo `dist` — repo này không có
- *  bước copy asset, và một fixture đọc từ `backend/src/` sẽ chết khi cài qua npm. */
+/** The corpus is a TS module (not .json) so `tsc` ships it with `dist` — this repo has no
+ *  asset copy step, and a fixture read from `backend/src/` would die when installed via npm. */
 function loadCorpus(): LabeledQuery[] {
   return RECALL_CORPUS;
 }
 
-/** Nhãn (session,uuid) → id hiện hành trong DB này. Không thấy ⇒ null (đếm vào `missing`). */
+/** Label (session,uuid) → current id in this DB. Not found ⇒ null (counted in `missing`). */
 function resolveGold(db: MemoryDB, q: LabeledQuery): number | null {
   const row = db.prepare(Q.messageIdByUuid).get(q.session, q.uuid) as
     | { id: number }
@@ -129,21 +129,21 @@ const rankOf = (hits: SearchHit[], gold: number): number => {
   return i < 0 ? 0 : i + 1;
 };
 
-/** Ngưỡng "cùng nội dung" cho thước TƯƠNG ĐƯƠNG. Đo 2026-08-09: các tin chiếm chỗ đáp án nằm
- *  ở 0,757–0,889; 0,85 là mức đòi giống RÕ, không phải chỉ cùng chủ đề. Chỉnh được từ ngoài
- *  vì nó là tham số ĐO — không phải hằng số hành vi. */
+/** "Same content" threshold for the EQUIVALENT measure. Measured 2026-08-09: the messages usurping the answer sit
+ *  at 0.757–0.889; 0.85 demands a CLEAR resemblance, not just the same topic. Adjustable from outside
+ *  because it is a MEASUREMENT parameter — not a behaviour constant. */
 const EQUIV_SIM = Number(process.env.ZEMORY_EQUIV_SIM) || 0.85;
 
 const cosine = (a: Float32Array, b: Float32Array): number => {
   let s = 0;
   for (let i = 0; i < a.length; i++) s += a[i] * b[i];
-  return s; // vector trong chỉ mục đã chuẩn hoá đơn vị
+  return s; // vectors in the index are already unit-normalized
 };
 
 /**
- * Hạng theo thước TƯƠNG ĐƯƠNG: vị trí đầu tiên mà tin trả về LÀ đáp án hoặc gần trùng nó.
- * Thiếu vector (lớp `tool_use` không có vector nào) ⇒ rơi về đúng thước nghiêm, KHÔNG bịa
- * điểm cho lớp không đo được (điều 12).
+ * Rank by the EQUIVALENT measure: the first position where the returned message IS the answer or nearly identical to it.
+ * Missing vectors (the `tool_use` class has no vectors at all) ⇒ falls back to exactly the strict measure, does NOT invent
+ * a score for a class that cannot be measured (constitution article 12).
  */
 const rankEquivOf = (hits: SearchHit[], gold: number): number => {
   const strict = rankOf(hits, gold);
@@ -160,19 +160,19 @@ const rankEquivOf = (hits: SearchHit[], gold: number): number => {
 };
 
 export interface RecallBenchOptions {
-  /** Chỉ chạy N truy vấn đầu (chạy nhanh khi thử). */
+  /** Run only the first N queries (a quick run when trying things). */
   limit?: number;
-  /** Bỏ lane rerank (nó chậm hàng chục lần). */
+  /** Drop the rerank lane (it is dozens of times slower). */
   skipRerank?: boolean;
-  /** Bỏ vế ÂM TÍNH. Chỉ dùng khi cố tình chỉ muốn số recall — mặc định KHÔNG bỏ, vì
-   *  thiếu nó thì mọi thay đổi nới pool đều trông như cải thiện thuần. */
+  /** Drop the NEGATIVE half. Use only when deliberately wanting just the recall number — NOT dropped by default, because
+   *  without it every change that widens the pool looks like a pure improvement. */
   skipNegative?: boolean;
   topN?: number;
 }
 
 export async function runRecallBench(opts: RecallBenchOptions = {}): Promise<RecallBenchResult> {
-  // 40, không phải 10: phải nhìn HẾT pool rerank mới đo được trần (hit40). Chỉ số @1/@3/@10
-  // vẫn tính đúng vì chúng lọc theo thứ hạng, không theo số kết quả trả về.
+  // 40, not 10: we must see the WHOLE rerank pool to measure the ceiling (hit40). The @1/@3/@10 figures
+  // are still correct because they filter by rank, not by the number of results returned.
   const topN = opts.topN ?? 40;
   const all = loadCorpus();
   const corpus = opts.limit ? all.slice(0, opts.limit) : all;
@@ -197,14 +197,14 @@ export async function runRecallBench(opts: RecallBenchOptions = {}): Promise<Rec
     for (const it of items) {
       const t = Date.now();
       const hits = await fn(it.q.q);
-      ms += Date.now() - t; // đo TRƯỚC khi chấm: thước tương đương tra vector nên tốn thêm,
-      ranks.push(rankOf(hits, it.gold)); //   mà đó là chi phí của PHÉP ĐO, không phải của recall.
+      ms += Date.now() - t; // measured BEFORE scoring: the equivalent measure looks up vectors so it costs extra,
+      ranks.push(rankOf(hits, it.gold)); //   and that is the cost of the MEASUREMENT, not of recall.
       eqRanks.push(rankEquivOf(hits, it.gold));
     }
     const hitAt = (k: number) => ranks.filter((r) => r > 0 && r <= k).length;
     const eqAt = (k: number) => eqRanks.filter((r) => r > 0 && r <= k).length;
-    // Tách theo lớp: đi qua CÙNG mảng ranks nên không chạy lại truy vấn nào — chỉ là cách
-    // đọc khác trên cùng số đo, không thêm chi phí và không thể lệch với con số gộp.
+    // Split by class: goes over the SAME ranks array so no query is re-run — just another way
+    // of reading the same measurements, no added cost and it cannot drift from the combined number.
     const byKind: Record<string, KindStat> = {};
     items.forEach((it, i) => {
       const k = it.q.kind ?? "prose";
@@ -242,22 +242,22 @@ export async function runRecallBench(opts: RecallBenchOptions = {}): Promise<Rec
   await run("hybrid", (q) => searchHybrid(q, { limit: topN, all: true, rerank: false }));
   if (!opts.skipRerank) await run("hybrid+rerank", (q) => searchHybrid(q, { limit: topN, all: true, rerank: true }));
 
-  // Độ phủ nhãn theo lớp — `corpusByKind()` là nguồn "tổng có bao nhiêu", `items` là
-  // "giải được bao nhiêu trên kho NÀY".
+  // Label coverage per class — `corpusByKind()` is the source of "how many in total", `items` is
+  // "how many resolve on THIS store".
   const coverage: Record<string, { have: number; total: number }> = {};
   for (const [kind, list] of corpusByKind()) coverage[kind] = { have: 0, total: list.length };
   for (const it of items) {
     const k = it.q.kind ?? "prose";
     (coverage[k] ??= { have: 0, total: 0 }).have++;
   }
-  // Mặt TRÁI — chạy trên cùng đường `hybrid` (đường mặc định của recall), vì đó là thứ
-  // người dùng thật chạm vào. Đo ba con số bổ nhau: có trả rỗng không · trả bao nhiêu ·
-  // điểm đầu bao nhiêu (so với ca dương thì mới biết hệ "tự tin sai" tới mức nào).
-  // CHẠY CẢ HAI bộ âm: bộ cũ (đã dùng để chỉnh ngưỡng cổng "không biết") và bộ GIỮ RIÊNG
-  // (chưa từng tham gia chọn tham số). Bản trước chỉ chạy bộ cũ, nên thước chính thức đo trên
-  // đúng dữ liệu người ta đã fit — luôn cho điểm đẹp. Đo 2026-08-09 cho thấy khác biệt là
-  // THẬT: ca âm gần nhất của bộ cũ ở 0,844 còn bộ giữ riêng tụt tới 0,806, và chính con số đó
-  // làm "tách hoàn hảo" của cổng bốc hơi.
+  // The FLIP side — runs on the same `hybrid` path (recall's default path), because that is what
+  // real users touch. Measures three complementary figures: does it return empty · how many does it return ·
+  // what is the top score (only compared with the positive case do we know how "confidently wrong" the system is).
+  // RUNS BOTH negative sets: the old set (already used to tune the "don't know" gate threshold) and the HELD-OUT set
+  // (never involved in picking parameters). The previous version only ran the old set, so the official measure ran on
+  // exactly the data that had been fitted — always scoring nicely. Measured 2026-08-09 the difference is
+  // REAL: the old set's nearest negative case sat at 0.844 while the held-out set dropped to 0.806, and that very number
+  // made the gate's "perfect separation" evaporate.
   let negative: NegativeResult | undefined;
   const negAll = [...NEGATIVE_CORPUS, ...NEGATIVE_HOLDOUT];
   if (!opts.skipNegative && negAll.length) {
@@ -293,9 +293,9 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     out.push(
       `  ${l.lane.padEnd(16)} ${pct(l.hit1).padStart(9)} ${pct(l.hit3).padStart(6)} ${pct(l.hit10).padStart(6)} ${pct(l.hit40).padStart(6)} ${l.mrr.toFixed(3).padStart(7)} ${String(l.msAvg).padStart(12)}`,
     );
-    // Dòng TƯƠNG ĐƯƠNG in ngay dưới dòng nghiêm, cùng cột — để không ai đọc một thước rồi
-    // tưởng đó là toàn bộ sự thật. Chênh lệch giữa hai dòng CHÍNH LÀ phần thước nghiêm phạt
-    // oan vì kho có nhiều bản gần trùng (đo 2026-08-09: 4/6 kẻ chiếm chỗ là bản gần trùng).
+    // The EQUIVALENT line prints right under the strict line, same columns — so no one reads one measure and
+    // takes it for the whole truth. The gap between the two lines IS EXACTLY the part the strict measure wrongly
+    // penalises because the store has many near-duplicates (measured 2026-08-09: 4/6 usurpers were near-duplicates).
     if (l.equiv) {
       const e = l.equiv;
       out.push(
@@ -307,25 +307,25 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     `  (dòng "tương đương": hit khi tin trả về LÀ đáp án HOẶC gần trùng nội dung ≥ ${EQUIV_SIM} —` +
       ` quy tắc chuẩn ngành "bất kỳ đoạn nào chứa đáp án". Lớp không có vector rơi về thước nghiêm.)`,
   );
-  // `@40` là TRẦN: đáp án có nằm trong pool rerank được phép sắp lại không. `@40 ≈ @10` ⇒ nghẽn
-  // ở lớp LẤY, rerank không có gì để cứu. `@40` cao hơn hẳn ⇒ đáp án có trong pool mà bị xếp
-  // tụt, lúc đó rerank mới có cửa.
-  // BẢNG THEO LỚP — thứ con số gộp che mất. Chỉ in cho `hybrid` (đường recall mặc định);
-  // muốn so lane khác thì đọc `byKind` trong kết quả JSON.
-  // Điều kiện in xét ĐỘ PHỦ CỦA CORPUS, không xét kết quả: bản đầu dùng
-  // `Object.keys(hyb.byKind).length > 1` — nghĩa là đúng lúc một lớp mất sạch nhãn (chỉ còn
-  // một lớp có kết quả) thì cả bảng biến mất, che luôn thứ cần báo. Test bắt được ca này.
+  // `@40` is the CEILING: whether the answer is in the pool rerank is allowed to reorder. `@40 ≈ @10` ⇒ bottleneck
+  // in the RETRIEVE layer, rerank has nothing to save. `@40` clearly higher ⇒ the answer is in the pool but ranked
+  // low, only then does rerank stand a chance.
+  // PER-CLASS TABLE — what the combined number hides. Printed only for `hybrid` (the default recall path);
+  // to compare other lanes read `byKind` in the JSON result.
+  // The print condition looks at CORPUS COVERAGE, not results: the first version used
+  // `Object.keys(hyb.byKind).length > 1` — meaning exactly when one class lost all its labels (only
+  // one class left with results) the whole table vanished, hiding the very thing to report. A test caught this case.
   const hyb = r.lanes.find((l) => l.lane === "hybrid");
   if (hyb && Object.keys(r.coverage ?? {}).length > 1) {
     out.push("");
     out.push(`  hybrid theo LỚP (mỗi lớp tìm bằng đường khác nhau — KHÔNG so lớp này với lớp kia):`);
     out.push(`  ${"lớp".padEnd(16)} ${"n".padStart(4)} ${"@1".padStart(6)} ${"@3".padStart(6)} ${"@10".padStart(6)} ${"@40".padStart(6)} ${"MRR".padStart(7)}`);
-    // Ghi chú theo CHÍNH SÁCH chỉ mục đang hiệu lực (migration v21), không phải theo trạng
-    // thái đo được của từng kho — kho có thể còn tin chưa nhúng xong.
-    // ⚠ Dòng `tool_use: "CHỈ FTS word"` cũ đã SAI suốt một thời gian: đo 2026-08-12 thấy
-    // 77,6% tin tool_use vẫn nằm trong trigram (do `salvage` chạy 'rebuild'), tức lớp đó
-    // vốn đã có hai luồng trong khi bảng này vẫn in "CHỈ" — và chẩn đoán của mấy phiên sau
-    // đều dựa vào dòng chữ đó. Sửa nhãn ở đây thì nhớ sửa cả `plan/17 §3c`.
+    // Notes follow the index POLICY in force (migration v21), not the measured
+    // state of each store — a store may still have messages not yet embedded.
+    // ⚠ The old line `tool_use: "CHỈ FTS word"` was WRONG for a while: measured 2026-08-12,
+    // 77.6% of tool_use messages were still in trigram (because `salvage` ran 'rebuild'), i.e. that class
+    // already had two streams while this table still printed "ONLY" — and the diagnoses of several later sessions
+    // all relied on that line of text. If you fix the label here remember to fix `plan/17 §3c` too.
     const NOTE: Record<string, string> = {
       prose: "word · trigram · vector",
       tool_use: "word · trigram (v21) · vector nếu đã nhúng",
@@ -334,15 +334,15 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     for (const [kind, s] of Object.entries(hyb.byKind).sort()) {
       const p = (n: number) => `${((100 * n) / (s.n || 1)).toFixed(0)}%`;
       const cov = r.coverage?.[kind];
-      // Cột `n` in dạng `giải-được/tổng` khi có nhãn không giải được: tỉ lệ tính trên 2/14 câu
-      // KHÔNG so được với tỉ lệ tính trên 14/14, mà nhìn thì hai bên giống hệt nhau.
+      // The `n` column prints as `resolved/total` when some labels cannot be resolved: a ratio over 2/14 questions
+      // CANNOT be compared with a ratio over 14/14, yet the two look exactly alike.
       const nCol = cov && cov.have !== cov.total ? `${s.n}/${cov.total}` : String(s.n);
       out.push(
         `  ${kind.padEnd(16)} ${nCol.padStart(6)} ${p(s.hit1).padStart(6)} ${p(s.hit3).padStart(6)} ${p(s.hit10).padStart(6)} ${p(s.hit40).padStart(6)} ${s.mrr.toFixed(3).padStart(7)}` +
           (NOTE[kind] ? `   ${NOTE[kind]}` : ""),
       );
     }
-    // Lớp MẤT SẠCH nhãn không có hàng nào ở trên — phải nói ra, không thì nó im lặng biến mất.
+    // A class that LOST ALL its labels has no row above — it must be said, otherwise it silently disappears.
     const gone = Object.entries(r.coverage ?? {}).filter(([k, c]) => c.have === 0 && c.total > 0 && !hyb.byKind[k]);
     for (const [k, c] of gone) {
       out.push(`  ${k.padEnd(16)} ${`0/${c.total}`.padStart(6)}   — KHÔNG nhãn nào giải được trên kho này ⇒ lớp này CHƯA được đo`);
@@ -350,8 +350,8 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     out.push("");
   }
 
-  // MẶT TRÁI — in NGAY dưới bảng recall, không để cuối: người đọc phải thấy cả hai chiều
-  // cùng lúc, nếu không sẽ đọc recall tăng là "tốt lên" mà không biết giá phải trả.
+  // THE FLIP SIDE — printed RIGHT under the recall table, not at the end: the reader must see both directions
+  // at once, otherwise they read a recall gain as "better" without knowing the price paid.
   if (r.negative) {
     const g = r.negative;
     out.push("");

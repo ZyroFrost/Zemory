@@ -105,8 +105,8 @@ function printScanReport(r: ScanReport): void {
     `  mode: ${r.deep ? `deep (walked ${r.roots.length} root(s))` : "fast (known locations)"}`,
   );
   console.log(`  scanned ${r.scannedFiles} file(s), ${r.changedFiles} with new data`);
-  // Lane bị loại phải HIỆN RA. Cắt âm thầm là cách người dùng ngồi tự hỏi vì sao thiếu
-  // dữ liệu mà không có chỗ nào nói — cùng nguyên tắc `memory scope ls` đánh dấu ✗ EXCLUDED.
+  // Excluded lanes must SHOW. Cutting silently is how the user ends up wondering why things are
+  // missing with nowhere that says so — the same principle as `memory scope ls` marking ✗ EXCLUDED.
   for (const s of r.skippedLanes) {
     console.log(`  ✗ skipped ${s.files} file(s) of lane ${s.lane} (excluded — \`zemory memory scope ls\`)`);
   }
@@ -164,8 +164,8 @@ function printHits(query: string, scopeLabel: string, hits: SearchHit[], abstain
       `  #${h.id} [${h.source}] ${proj} · ${fmtDate(h.timestamp)} · ${h.role}`,
     );
     console.log(`     ${h.snippet}`);
-    // ĐÍNH KÈM: in ĐƯỜNG DẪN để agent mở ra xem. Chưa có byte thì nói VÌ SAO, không đưa một
-    // đường không tồn tại — cùng luật "chưa xác minh thì đừng khẳng định".
+    // ATTACHMENTS: print the PATH so the agent can open it and look. No bytes yet ⇒ say WHY, do not hand over a
+    // path that does not exist — the same rule as "unverified, then do not assert".
     for (const a of h.attachments ?? []) {
       const where = a.path ?? (a.state === "not-fetched" ? "(bytes not fetched)" : a.state === "in-db" ? "(still in the store)" : "(text)");
       console.log(`     🖼 ${a.name ?? a.mime ?? "file"} → ${where}`);
@@ -190,17 +190,17 @@ const HEAVY_WRITES = new Set(["scan", "scan-web", "embed", "digest", "sync", "fo
 const FORCE_MEANS_APPLY = new Set(["forget", "redact", "reship"]);
 
 /**
- * CỜ LẠ BỊ TỪ CHỐI — không "bỏ qua âm thầm rồi chạy thật".
+ * UNKNOWN FLAGS ARE REFUSED — no "silently skip and then run for real".
  *
- * Ba lệnh dưới đều GHI vào kho và không lệnh nào có `--help`, nên gõ sai một cờ là chạy
- * job thật thay vì in trợ giúp. Đã dính đúng hai lần ngày 2026-08-22: `memory embed --help`
- * khởi động job nhúng (giữ `cli-write.lock` hàng giờ, bỏ đói backup) và `memory scan --help`
- * quét + nạp thật. Nặng hơn ca `zemory archive` đã vá `[2026-08-22b]` vì cùng bề mặt còn có
- * `--rebuild` — lệnh XOÁ nguyên chỉ mục véc-tơ, mà cờ lạ được cho qua thì không còn đường
- * "xem thử" nào an toàn.
+ * The three commands below all WRITE to the store and none of them has `--help`, so mistyping a flag runs
+ * the real job instead of printing help. This bit exactly twice on 2026-08-22: `memory embed --help`
+ * started the embedding job (holding `cli-write.lock` for hours, starving the backup) and `memory scan --help`
+ * really scanned + loaded. Worse than the `zemory archive` case patched in `[2026-08-22b]` because the same surface also has
+ * `--rebuild` — a command that WIPES the whole vector index, and with unknown flags let through there is no safe
+ * "dry look" path left.
  *
- * Chốt đặt TRƯỚC write-gate có chủ đích: từ chối phải xảy ra khi chưa ghi byte nào và chưa
- * giữ khoá. Đặt sau đó thì lệnh vẫn chiếm khoá rồi mới báo lỗi.
+ * The latch sits BEFORE the write-gate on purpose: the refusal must happen before any byte is written and before
+ * the lock is held. Placed after it, the command would still take the lock and only then report the error.
  */
 const HEAVY_FLAGS: Record<string, { allow: Set<string>; usage: string }> = {
   // `--force` overrides a FRESH write lock held by another process — the lock message itself tells
@@ -223,7 +223,7 @@ const HEAVY_FLAGS: Record<string, { allow: Set<string>; usage: string }> = {
   },
 };
 
-/** true ⇒ đã in usage + đặt exit code; NGƯỜI GỌI PHẢI DỪNG, không chạy gì. */
+/** true ⇒ usage printed + exit code set; THE CALLER MUST STOP, run nothing. */
 export function rejectUnknownFlags(sub: string, args: string[]): boolean {
   const spec = HEAVY_FLAGS[sub];
   if (!spec) return false;
@@ -256,7 +256,7 @@ async function daemonPort(): Promise<number | null> {
 }
 export async function cmdMemory(args: string[]): Promise<void> {
   const sub = args[0];
-  // Cờ lạ ⇒ dừng NGAY, trước cả write-gate (xem `rejectUnknownFlags`).
+  // Unknown flag ⇒ stop AT ONCE, even before the write-gate (see `rejectUnknownFlags`).
   if (rejectUnknownFlags(sub, args)) return;
   // One install per machine (util/install-choice.ts): the native command on a machine that chose Docker answers from a
   // store nobody writes any more, so it stops and names the way that answers - every memory command, reads too. The
@@ -316,21 +316,21 @@ export async function cmdMemory(args: string[]): Promise<void> {
   // the daemon already serialized it via its job token — gating here made the
   // child wait on ITSELF and its hold blocked the sync button for the whole run.
   if (process.env.ZEMORY_DAEMON_CHILD === "1") {
-    // Con của daemon bỏ qua cổng HTTP + khoá file CỦA CHÍNH NÓ — daemon đã giữ job token,
-    // gating ở đây từng làm nó chờ chính mình. NHƯNG token đó chỉ điều phối giữa các job
-    // CỦA DAEMON; nó mù với CLI chạy tay bên ngoài.
+    // The daemon's child skips the HTTP gate + ITS OWN file lock — the daemon already holds the job token,
+    // gating here once made it wait for itself. BUT that token only coordinates between the DAEMON's
+    // jobs; it is blind to a CLI run by hand outside.
     //
-    // 🔴 Đây là nguyên nhân GỐC của ca 2026-08-08 (hai `embed --all` cùng ghi một kho): khi
-    // user bật app, scheduler sinh con với cờ này, con bỏ qua sạch write-gate và ghi đè lên
-    // một backfill đang chạy — trong khi `cli-write.lock` ghi rõ pid khác đang giữ. Bỏ qua
-    // khoá CỦA MÌNH là đúng; bỏ qua khoá của NGƯỜI KHÁC là đúng tổ hợp đã hỏng kho 03/08.
+    // 🔴 This is the ROOT cause of the 2026-08-08 case (two `embed --all` writing one store): when
+    // the user opened the app, the scheduler spawned a child with this flag, the child skipped the write-gate entirely and overwrote
+    // a running backfill — while `cli-write.lock` clearly said another pid held it. Skipping
+    // ITS OWN lock is right; skipping SOMEONE ELSE's lock is exactly the combination that corrupted the store on 03/08.
     if (HEAVY_WRITES.has(sub)) {
       const held = cliWriteHolder();
       if (held && held.pid !== process.pid && held.pid !== Number(process.env.ZEMORY_DAEMON_PID)) {
         console.error(
           `zemory memory ${sub} (background job): SKIPPED — another CLI is writing the store (pid ${held.pid}, ${held.label}).`,
         );
-        return; // lượt nền bỏ qua là chuyện thường; lượt sau sẽ lượm lại
+        return; // a skipped background run is normal; the next run will pick it up
       }
     }
     await cmdMemoryInner(args);
@@ -350,23 +350,23 @@ export async function cmdMemory(args: string[]): Promise<void> {
   let port: number | null = null;
   let locked = false;
   if (HEAVY_WRITES.has(sub)) {
-    // KHOÁ FILE trước, độc lập với daemon. Cổng HTTP bên dưới chỉ để bảo scheduler nhường;
-    // nó KHÔNG loại trừ CLI↔CLI và biến mất khi daemon chết (xem `writegate.ts`).
+    // FILE LOCK first, independent of the daemon. The HTTP gate below only tells the scheduler to give way;
+    // it does NOT exclude CLI↔CLI and disappears when the daemon dies (see `writegate.ts`).
     //
-    // 🔴 SỬA 2026-08-08 — bản trước chờ 2 phút rồi CHẠY LUÔN, và điều đó biến khoá thành vô
-    // nghĩa cho đúng loại việc cần nó nhất. Bắt được ĐANG XẢY RA: hai `memory embed --all`
-    // cùng ghi một kho (pid 15640 + pid 11092 do daemon sinh khi vừa bật app) — đúng tổ hợp
-    // đã hỏng kho 03/08. `cli-write.lock` lúc đó ghi rõ pid 15640 đang giữ, tức khoá ĐÃ từ
-    // chối đúng; chỉ là NGƯỜI GỌI bỏ qua lời từ chối. Với job embed dài hàng giờ thì nhánh
-    // "chạy luôn" là nhánh LUÔN LUÔN được chọn.
+    // 🔴 FIXED 2026-08-08 — the previous version waited 2 minutes and then RAN ANYWAY, and that made the lock
+    // meaningless for exactly the kind of work that needs it most. Caught WHILE IT HAPPENED: two `memory embed --all`
+    // writing one store (pid 15640 + pid 11092 spawned by the daemon right as the app opened) — exactly the combination
+    // that corrupted the store on 03/08. `cli-write.lock` at that time clearly said pid 15640 held it, i.e. the lock HAD
+    // refused correctly; it was just the CALLER ignoring the refusal. With an embed job lasting hours, the
+    // "run anyway" branch is the branch ALWAYS chosen.
     //
-    // Nay phân biệt khoá TƯƠI với khoá MỒ CÔI thay vì đếm thời gian chờ. Ý định gốc của
-    // "chờ rồi chạy" là chống kẹt vĩnh viễn (điều 9) — nhưng `cliWriteHolder()` ĐÃ tự loại
-    // khoá của pid chết và khoá quá `CLI_LOCK_STALE_MS`. Nên khoá còn sống = chủ nó còn sống
-    // THẬT ⇒ phải DỪNG, không ghi đè. Muốn ép thì có `--force`, và đó là lựa chọn có ý thức.
-    // Chờ NGẮN (30 s), không phải 2 phút: đủ cho một job ngắn (digest/scan nhỏ) chạy xong và
-    // nhường, nhưng không bắt người gõ lệnh ngồi đợi 2 phút chỉ để nhận lời từ chối. Job dài
-    // hàng giờ thì chờ bao lâu cũng vô ích — trả lời sớm mới đúng.
+    // Now it tells a FRESH lock from an ORPHAN lock instead of counting wait time. The original intent of
+    // "wait then run" was to prevent getting stuck forever (constitution article 9) — but `cliWriteHolder()` ALREADY drops
+    // locks of dead pids and locks older than `CLI_LOCK_STALE_MS`. So a live lock = its owner is REALLY
+    // alive ⇒ must STOP, not overwrite. To force it there is `--force`, and that is a conscious choice.
+    // A SHORT wait (30 s), not 2 minutes: enough for a short job (digest/small scan) to finish and
+    // give way, but it does not make the person typing the command sit 2 minutes just to get a refusal. For a job lasting
+    // hours no wait helps — answering early is right.
     const forced = args.includes("--force") && !FORCE_MEANS_APPLY.has(sub);
     for (let i = 0; i < (forced ? 1 : 6); i++) {
       const g = acquireCliWriteLock(sub);
@@ -392,7 +392,7 @@ export async function cmdMemory(args: string[]): Promise<void> {
         process.exitCode = 1;
         return;
       }
-      // Khoá đã mồ côi (chủ chết / quá hạn) — hoặc user ép bằng --force.
+      // The lock is orphaned (owner dead / expired) — or the user forced it with --force.
       console.log(`  write lock ${held ? "overridden (--force)" : "was orphaned"} — continuing.`);
     }
     port = await daemonPort();
@@ -490,13 +490,13 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    // --account <khe>: khe tài khoản của nền (main · 2 · 3…). Thiếu cờ này (tới 2026-08-28) thì
-    // mọi lượt CLI đều bám khe main — một lần đo "khe 4" đã đọc nhầm sang cửa sổ main vì thế.
+    // --account <slot>: the platform's account slot (main · 2 · 3…). Without this flag (until 2026-08-28)
+    // every CLI run stuck to the main slot — one measurement of "slot 4" read the main window by mistake because of it.
     const account = flagValue(args, "--account") ?? undefined;
     console.log(`zemory memory scan-web — ${platform}${account && account !== "main" ? `#${account}` : ""} (web-chat capture, origin=web)`);
     const r = await scanWeb({ platform, account, refresh, limit, delayMs, onNeedLogin: loginPrompt() }, (m) => console.log("  " + m));
-    // CLI cũng là một đường kéo ⇒ cũng phải ghi sổ nối + sổ kéo, không thì cây trên app nói
-    // "chưa kéo lần nào" về đúng lane vừa kéo xong ở terminal (đo 2026-08-29).
+    // The CLI is also a pull path ⇒ it must also write the connect ledger + pull ledger, otherwise the tree in the app says
+    // "never pulled" about the very lane just pulled in the terminal (measured 2026-08-29).
     {
       const laneKey = !account || account === "main" ? platform : `${platform}#${account}`;
       if (r.status === "done" || r.status === "need-login") setWebAuth(laneKey, r.status === "done", r.email ?? undefined);
@@ -540,9 +540,9 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     return;
   }
   if (sub === "borrow-cookies") {
-    // Mượn phiên ĐÃ đăng nhập từ trình duyệt thật, để không ai phải gõ mật khẩu vào
-    // cửa sổ do zemory mở. Chỉ chở cookie của ĐÚNG một nền; giá trị cookie không bao
-    // giờ được đọc, chỉ xoá dòng không thuộc nền đó.
+    // Borrows an ALREADY signed-in session from the real browser, so nobody has to type a password into
+    // a window zemory opened. Only carries the cookies of EXACTLY one platform; cookie values are never
+    // read, only rows not belonging to that platform are deleted.
     const platform = flagValue(args, "--platform") ?? "chatgpt";
     const from = flagValue(args, "--from");
     const profile = flagValue(args, "--profile");
@@ -625,8 +625,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     // (as this did until 2026-08-02) meant `search foo --limit 3` searched for "foo 3":
     // the stray token silently changed the ranking, which is worse than ignoring the flag
     // because the output still looks like a normal answer.
-    // `--also` LẶP ĐƯỢC: cách diễn đạt KHÁC của cùng câu hỏi (plan 17 §1.1 — đa-truy-vấn RRF).
-    // Agent gửi 2–3 lối nói trong MỘT lời gọi; đo được `@10` 39% → 50%, `prose@40` 68% → 94%.
+    // `--also` is REPEATABLE: OTHER phrasings of the same question (plan 17 §1.1 — multi-query RRF).
+    // The agent sends 2–3 phrasings in ONE call; measured `@10` 39% → 50%, `prose@40` 68% → 94%.
     const alsoQueries = rest.flatMap((a, i) => (rest[i - 1] === "--also" && !a.startsWith("--") ? [a] : []));
     const VALUE_FLAGS = new Set(["--origin", "--limit", "--also"]);
     const query = rest.filter((a, i) => !a.startsWith("--") && !VALUE_FLAGS.has(rest[i - 1] ?? "")).join(" ");
@@ -660,8 +660,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     // Rerank rides the hybrid pipeline; on the plain FTS path it has no effect.
     const useRerank = useHybrid && rerankEnabled(rerankOpt);
     const sOpts = { project, all, origin: originOpt, rerank: rerankOpt, recency: recencyOpt, limit };
-    // Đường một-truy-vấn hybrid đi qua bản CÓ LÝ DO để phân biệt được "rỗng vì không có gì" với
-    // "rỗng vì cổng không-biết nổ". Hai đường còn lại không sinh phán quyết đó.
+    // The single-query hybrid path goes through the version WITH A REASON so it can tell "empty because there is nothing" from
+    // "empty because the don't-know gate fired". The other two paths do not produce that verdict.
     let abstained = false;
     let hits: SearchHit[];
     if (alsoQueries.length) {
@@ -673,8 +673,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     } else {
       hits = search(query, { project, all, origin: originOpt, recency: recencyOpt, limit });
     }
-    // `--json`: đường máy-đọc, cho daemon gọi tìm-sâu ở TIẾN TRÌNH CON thay vì tự chạy ONNX
-    // trên event loop của mình (xem jobs/searchjob.ts). In THUẦN JSON, không thêm chữ nào.
+    // `--json`: the machine-readable path, for the daemon to call deep search in a CHILD PROCESS instead of running ONNX
+    // on its own event loop (see jobs/searchjob.ts). Prints PURE JSON, not a single extra word.
     if (rest.includes("--json")) {
       console.log(JSON.stringify(hits));
       return;
@@ -692,10 +692,10 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     return;
   }
   if (sub === "keygen") {
-    // Không có đối số ⇒ ghi vào ĐƯỜNG CHUẨN (cạnh DB) thay vì in usage rồi bỏ đi. Trước
-    // đây bắt buộc truyền đường dẫn, nên người dùng phải tự đoán chỗ đặt — đoán sai thì
-    // `resolveShareKey` không thấy và sync báo "Missing share key" trong khi chìa CÓ, chỉ
-    // nằm sai chỗ.
+    // No argument ⇒ writes to the STANDARD PATH (next to the DB) instead of printing usage and walking away. Before,
+    // a path was required, so the user had to guess where to put it — guessing wrong meant
+    // `resolveShareKey` did not see it and sync reported "Missing share key" while the key EXISTED, just
+    // in the wrong place.
     const out = positionalArgs(args.slice(1))[0] ?? shareKeyPath();
     writeMemoryShareKey(out, { force: args.includes("--force") });
     console.log(`zemory memory keygen — wrote ${out}`);
@@ -705,9 +705,9 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     return;
   }
   if (sub === "key") {
-    // `key set` = nhập chìa ĐANG CÓ (thêm máy thứ hai) · `keygen` = sinh chìa MỚI (máy đầu).
-    // Chìa CHÍNH LÀ danh tính: zemory local-only (điều 7), không có server nào chứng thực
-    // "cùng một user", nên danh tính phải do NGƯỜI mang vào từng máy. Đây là ô nhập đó.
+    // `key set` = import the key you ALREADY HAVE (add a second machine) · `keygen` = generate a NEW key (first machine).
+    // The key IS the identity: zemory is local-only (constitution article 7), there is no server to certify
+    // "the same user", so the identity must be carried to each machine by the PERSON. This is that input box.
     const action = positionalArgs(args.slice(1))[0] ?? "show";
     if (action === "show" || action === "status") {
       const st = shareKeyStatus(currentProjectRoot());
@@ -727,9 +727,9 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       return;
     }
     if (action === "set") {
-      // Đọc từ STDIN (dán rồi Ctrl+Z trên Windows, hoặc pipe từ file). KHÔNG nhận chìa qua
-      // đối số dòng lệnh: đối số đi vào history của shell VÀ vào transcript của agent, tức
-      // rò đúng kiểu vừa đi vá.
+      // Reads from STDIN (paste then Ctrl+Z on Windows, or pipe from a file). Does NOT accept the key as a
+      // command-line argument: arguments go into the shell history AND into the agent's transcript, i.e.
+      // leak in exactly the way just patched.
       // `--from <file>`: the key of another install on this machine (moving native → Docker, plan/30 §5 ⑤). zemory reads
       // the file itself, so the value never crosses a shell, an output or a transcript - only its fingerprint is printed.
       const from = flagValue(args, "--from");
@@ -752,11 +752,11 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
   }
   if (sub === "export") return cmdMemoryExport(args);
   if (sub === "import") return cmdMemoryImport(args);
-  // BÙ VECTOR cho kho chung — NỐI THÊM một khối, không ghi đè (HP điều 16). Tách khỏi `sync`
-  // vì nó phải DỰNG LẠI kho chung vào file tạm để biết bên đó thiếu gì (vài phút), không phải
-  // việc chạy mỗi 30 phút.
+  // VECTOR CATCH-UP for the shared store — APPENDS a block, no overwrite (constitution article 16). Split from `sync`
+  // because it must REBUILD the shared store into a temp file to know what that side lacks (a few minutes), not
+  // something to run every 30 minutes.
   if (sub === "channel") {
-    // Đường dùng được KHI DAEMON ĐÃ CHẾT — tức đúng lúc cần nhất (plan/24 §5).
+    // A path usable WHEN THE DAEMON IS DEAD — i.e. exactly when it is needed most (plan/24 §5).
     const { channelStatus, channelIdentity, blockIO, connectToPeer, guessGateways, mapPort, measureNat, holePunchViable, punchToPeer, mirrorHooks } =
       await import("../memory/channel/index.js");
     const { getP2pPeers, setP2pPeers, setP2pEnabled, getP2pEnabled } = await import("../config/settings.js");
@@ -764,7 +764,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     const action = rest[0] ?? "status";
 
     if (action === "id") {
-      // MỘT dòng, một vai: vân tay — thứ hai máy so lúc nối. Không còn con số song song.
+      // ONE line, one role: the fingerprint — what the two machines compare when connecting. No parallel number anymore.
       console.log(channelIdentity().deviceId);
       return;
     }
@@ -778,11 +778,11 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       return;
     }
     if (action === "mirror") {
-      // MIRROR THƯ MỤC (plan/24 §9) — hàng đợi duyệt, đường CLI.
+      // FOLDER MIRROR (plan/24 §9) — the review queue, CLI path.
       //
-      // Vì sao CLI cần cửa này dù UI đã có: hàng đợi nằm trong kho, và lúc daemon chết thì
-      // UI cũng chết theo — đúng lúc người ta cần xem *"cái gì đang chờ tôi"* nhất. Cùng lý
-      // lẽ với mọi verb `channel` khác ở file này.
+      // Why the CLI needs this door even though the UI has it: the queue lives in the store, and when the daemon dies
+      // the UI dies with it — exactly when people most need to see *"what is waiting for me"*. The same
+      // reasoning as every other `channel` verb in this file.
       const { mirrorDb, listQueue, applyQueued, dismissQueued, scanMirror } = await import("../memory/channel/index.js");
       const act = rest[1] ?? "list";
       if (act === "list") {
@@ -791,7 +791,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
         console.log(`zemory memory channel mirror — ${rows.length} item(s) awaiting review`);
         console.log(`  watching : ${scan.entries.length} file(s)`);
         if (scan.skipped.length > 0) {
-          // Loại trong im lặng thì không phân biệt được với quét sót — luôn nói ra.
+          // Excluded in silence is indistinguishable from missed by the scan — always say it.
           const byReason = new Map<string, number>();
           for (const s of scan.skipped) byReason.set(s.reason, (byReason.get(s.reason) ?? 0) + 1);
           console.log(`  excluded : ${[...byReason].map(([r, n]) => `${n} ${r}`).join(" · ")}`);
@@ -814,8 +814,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
           console.log(dismissQueued(mirrorDb(), id) ? `dismissed item #${id} (the next run will ask again)` : `no item #${id}`);
           return;
         }
-        // Mặc định là NHẬN BẢN BÊN KIA — đó là thứ người ta bấm approve để làm. `--mine` giữ
-        // bản của mình (không ghi byte nào, chỉ đóng mốc), `--merged` lấy bản đã gộp.
+        // The default is TAKE THE OTHER SIDE'S VERSION — that is what people press approve for. `--mine` keeps
+        // one's own version (writes no byte, only closes the mark), `--merged` takes the merged version.
         const choice = args.includes("--mine") ? "mine" : args.includes("--merged") ? "merged" : "theirs";
         const r = applyQueued(mirrorDb(), id, choice);
         if (!r.ok) {
@@ -827,12 +827,12 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
         return;
       }
       if (act === "direction") {
-        // CHIỀU ĐỒNG BỘ của một cặp ghép (plan/24 §9.2).
+        // SYNC DIRECTION of a paired couple (plan/24 §9.2).
         const { getPeerSync } = await import("../config/settings.js");
         const peer = rest[2];
         const dir = rest[3];
         if (!peer) {
-          // Không có tham số ⇒ LIỆT KÊ, không phải báo lỗi: đó là câu hỏi hay gặp nhất.
+          // No argument ⇒ LIST, not an error: that is the most common question.
           for (const id of channelStatus().peers) {
             const c = getPeerSync(id);
             console.log(`  ${id}  ${c.direction}${c.source ? ` · source ${c.source}` : ""}`);
@@ -846,7 +846,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
           return;
         }
         // plan/24 §9.2 check ① lives in ONE place — `setPeerDirection` — shared with the HTTP door
-        // `/set-peer-direction` (HP điều 17). It runs the quick check (queue) and the full one
+        // `/set-peer-direction` (constitution article 17). It runs the quick check (queue) and the full one
         // (this machine's files vs the peer's last declared inventory).
         const source = flagValue(args, "--source") ?? (dir === "one-way" ? channelIdentity().deviceId : undefined);
         const { setPeerDirection } = await import("../memory/channel/mirrorstate.js");
@@ -881,8 +881,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
         process.exitCode = 1;
         return;
       }
-      // Chỉ nhận VÂN TAY. Kết nối thường ngày đi bằng địa chỉ trong app; đường CLI này để
-      // sửa sổ khi daemon chết, nên nó nhận đúng thứ nằm trong sổ chứ không tra cứu gì.
+      // Accepts only the FINGERPRINT. Everyday connecting goes by the address in the app; this CLI path is for
+      // fixing the ledger when the daemon is dead, so it takes exactly what sits in the ledger and looks nothing up.
       const want = id;
       const cur = getP2pPeers();
       const next =
@@ -891,7 +891,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
           : cur.filter((p) => p.replace(/[^A-Za-z0-9]/g, "").toUpperCase() !== want.replace(/[^A-Za-z0-9]/g, "").toUpperCase());
       setP2pPeers(next);
       console.log(`zemory memory channel ${action} — ${next.length} machine(s) connected`);
-      // Cùng luật với nút gỡ trên app: gỡ máy thì quên trạng thái mirror của nó.
+      // Same rule as the remove button in the app: removing a machine forgets its mirror state.
       if (action === "unpair") {
         const ms = await import("../memory/channel/mirrorstate.js");
         const f = ms.forgetPeerMirror(ms.mirrorDb(), want);
@@ -919,14 +919,14 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       return;
     }
     if (action === "probe") {
-      // Đo tầng 2: router có nói NAT-PMP không. KHÔNG mở cổng thật, chỉ hỏi rồi thả.
+      // Measures tier 2: whether the router speaks NAT-PMP. Does NOT open a real port, only asks and then lets go.
       const gws = guessGateways();
       console.log(`zemory memory channel probe — gateways guessed: ${gws.join(", ") || "(none)"}`);
       const m = await mapPort(channelStatus().port, { lifetimeSeconds: 60 });
-      // 🔴 Câu báo lúc THẤT BẠI từng là *"Không sao: chỉ cần ĐẦU KIA mở được cổng"* — nó NÓI DỐI
-      // đúng ca tệ nhất: **cả hai đầu cùng câm** thì hết đường, mà người đọc lại được trấn an.
-      // Bắt được 2026-09-15 bằng phép đo ⑧ trên hai mạng thật (`plan/24 §6d`). Nay nó nói ĐIỀU
-      // KIỆN, không nói kết luận — vì máy này không biết gì về đầu kia.
+      // 🔴 The message on FAILURE used to be *"No problem: only the OTHER END needs to open a port"* — it LIED
+      // in exactly the worst case: **both ends mute** means no way through, while the reader was reassured.
+      // Caught 2026-09-15 by measurement ⑧ on two real networks (`plan/24 §6d`). Now it states the CONDITION,
+      // not a conclusion — because this machine knows nothing about the other end.
       console.log(
         m
           ? `  ✓ opened external port ${m.externalPort} via ${m.gateway} (lease ${m.lifetimeSeconds}s)`
@@ -937,14 +937,14 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
             "       · NAT hole punching — see the measurement below.",
       );
 
-      // ── Kiểu NAT: thứ quyết định đục lỗ (plan/24 §7 ⑩) có cửa hay không.
-      // Phải chạy ở CẢ HAI máy rồi mới kết luận được — máy này không biết gì về đầu kia.
+      // ── NAT type: what decides whether hole punching (plan/24 §7 ⑩) has a chance.
+      // It must run on BOTH machines before anything can be concluded — this machine knows nothing about the other end.
       console.log("\n  NAT type (public STUN — no account, no server of yours):");
       const nat = await measureNat({ localPort: channelStatus().port });
-      // 🔴 DNS TRƯỚC MỌI THỨ KHÁC. Máy thứ hai in *"no server answered (0 asked)"* ngày 21/09 và
-      // người đọc đi soi tường lửa — trong khi lượt đó **chưa gửi một gói nào**: cả 6 tên đều
-      // không giải được. `asked = 0` và *"không ai trả lời"* là HAI câu khác nhau; gộp chúng là
-      // bề mặt nói dối về thứ nó biết.
+      // 🔴 DNS BEFORE ANYTHING ELSE. The second machine printed *"no server answered (0 asked)"* on 21/09 and
+      // the reader went checking the firewall — while that run **had not sent a single packet**: all 6 names
+      // failed to resolve. `asked = 0` and *"nobody answered"* are TWO different statements; merging them is
+      // a surface lying about what it knows.
       if (nat.dns.resolved === 0) {
         console.log(`    ✗ DNS: could not resolve ANY of the ${nat.dns.names} STUN hostnames — nothing was asked.`);
         console.log("      This is a name-resolution problem on this machine, not a NAT or firewall one.");
@@ -1004,25 +1004,25 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
         shareKey: readFileSync(keyFile, "utf8").trim(),
         appVersion: appVersion(),
         allowedPeers: st.peers,
-        // Lớp MIRROR THƯ MỤC (plan/24 §9). CLI phải có NÓ y hệt daemon: một cửa thiếu là một
-        // đường đồng bộ im lặng bỏ qua bốn thư mục, và người dùng không có cách nào biết.
+        // The FOLDER MIRROR layer (plan/24 §9). The CLI must have IT exactly like the daemon: one missing door is one
+        // sync path silently skipping four folders, and the user has no way to know.
         mirror: mirrorHooks(),
       };
       console.log(`zemory memory channel sync — ${host}:${port}`);
 
-      // ĐỤC LỖ chỉ là ĐƯỜNG RƠI XUỐNG, không phải đường mặc định (plan/24 §1c: thử RẺ trước).
-      // Gọi thẳng ăn thì xong trong một nhịp; chỉ khi không có đường vào mới bỏ ~20 giây đục lỗ.
+      // HOLE PUNCHING is only the FALLBACK PATH, not the default (plan/24 §1c: try the CHEAP thing first).
+      // A direct call that works finishes in one beat; only when there is no way in are ~20 seconds spent on hole punching.
       const onlyPunch = args.includes("--punch");
-      // Mã mạng nghĩa là *"không có đường vào địa chỉ đó"* — đúng ca đục lỗ sinh ra để chữa.
-      // Mã KHÁC (chìa lệch, máy lạ, bắt tay hỏng) thì đục lỗ cũng vô ích: đừng bỏ 20 giây cho nó.
+      // A network code means *"no way into that address"* — exactly the case hole punching was born to fix.
+      // ANOTHER code (key mismatch, unknown machine, failed handshake) and hole punching is useless too: do not spend 20 seconds on it.
       const noWayIn = new Set(["ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "ECONNREFUSED", "ECONNRESET"]);
       let r = onlyPunch ? null : await connectToPeer({ host, port }, session);
       if (r && !r.error) {
         console.log("  route       : direct call");
       } else if (onlyPunch || noWayIn.has(r?.error ?? "")) {
         if (r?.error) console.log(`  direct call failed (${r.error}) ⇒ NAT hole punching`);
-        // Cổng đục lỗ KHÔNG được là cổng daemon đang nghe — nửa NGHE sẽ trượt sạch vì
-        // chính máy này đang giữ cổng đó. Lệch một nấc, và hai máy tự ra cùng số.
+        // The hole-punching port must NOT be the port the daemon listens on — the LISTENING half would fail completely because
+        // this very machine holds that port. Off by one step, and the two machines come up with the same number on their own.
         const localPort = Number(flagValue(args, "--local-port") ?? st.port + 1);
         console.log(`  hole punch  : local port ${localPort} · the other machine must run the SAME command at the SAME time`);
         const p = await punchToPeer(
@@ -1087,14 +1087,14 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
         tmpDir: flagValue(args, "--tmp"),
         onBlock: (p) => console.log(`  ↑ block ${p.block}/${p.blocks}: ${p.vectors} vector(s) · ${mb(p.bytes)} so far`),
       });
-      // 🔴 VẾ "CÓ HỤT KHÔNG" — in TRƯỚC vế vector, vì nó nặng hơn và vì con số vector một mình
-      // ĐÃ TỪNG NÓI DỐI: 2026-09-03 kênh mất hẳn khúc 1 (2,22 GB / 48 khối) mà lệnh này vẫn báo
-      // "thiếu 6.551", nghe như lành. Kênh càng CỤT thì kho tạm càng ít tin ⇒ số vector thiếu
-      // càng NHỎ. Nên phải in cả hai, và phải in cái này trước.
-      // Hạng NẶNG NHẤT, in trước cả số đếm: khúc không giải mã được. Máy mới dựng lại sẽ CHẾT
-      // ngay ở đó, không phải chỉ nhận thiếu. Đo 2026-09-03 trên kênh thật: khúc 1 bị một lượt
-      // gộp trượt để lại 0 byte ⇒ bản trước của lệnh này NÉM ngay tại vòng dựng và không in nổi
-      // một con số nào — công cụ chẩn đoán câm đúng lúc cần nó nhất.
+      // 🔴 THE "IS ANYTHING MISSING" PART — printed BEFORE the vector part, because it is heavier and because the vector number alone
+      // HAS LIED BEFORE: on 2026-09-03 the channel lost chunk 1 entirely (2.22 GB / 48 blocks) while this command still reported
+      // "missing 6,551", which sounded healthy. The more TRUNCATED the channel, the fewer messages the temp store has ⇒ the missing vector count
+      // gets SMALLER. So both must be printed, and this one first.
+      // The HEAVIEST tier, printed even before the counts: chunks that cannot be decrypted. A new machine rebuilding will DIE
+      // right there, not just receive less. Measured 2026-09-03 on the real channel: chunk 1 was left with 0 bytes by a failed
+      // merge ⇒ the previous version of this command THREW right in the rebuild loop and could not print
+      // a single number — the diagnostic tool went mute exactly when it was needed most.
       for (const u of r.unreadable) console.log(`  🔴 UNREADABLE SEGMENT: ${u.file} — ${u.error}`);
       if (r.unreadable.length) {
         console.log(`     A new machine receiving the channel will fail at exactly this segment. Check it before any number below.`);
@@ -1104,17 +1104,17 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       for (const v of r.vectorsSkipped) console.log(`  🟠 VECTORS NOT REBUILT from ${v.file}: ${v.reason} - the vector counts below are not real, nothing is appended`);
       if (r.vectorsSkipped.length) process.exitCode = 1;
       console.log(`  rebuilt from the channel: ${r.probeSessions} session(s) · ${r.probeMessages} message(s)   (this machine's store: ${r.localSessions} session(s) · ${r.localMessages} message(s))`);
-      // Kênh giữ dữ liệu của MỌI máy nên bình thường nó phải ≥ kho máy này; thiếu chút là do delta
-      // chưa đẩy (bị chặn theo ranh giới đã nhúng). Hụt NHIỀU nghĩa là kênh mất khúc — thứ không
-      // lượt sync nào tự chữa. Sàn ĐẾM để kho bé không kêu oan (cùng doctrine ISOLATED_MIN_COUNT).
+      // The channel holds the content of EVERY machine, so normally it must be ≥ this machine's store; a small shortfall comes from deltas
+      // not pushed yet (blocked at the embedded boundary). A LARGE shortfall means the channel lost chunks — something no
+      // sync run fixes by itself. A COUNT floor so a small store does not cry wolf (same doctrine as ISOLATED_MIN_COUNT).
       const shortBy = r.localMessages - r.probeMessages;
       if (r.localMessages >= 1000 && shortBy > r.localMessages * 0.05) {
         console.log(`  🔴 CHANNEL SHORT by ${shortBy} message(s) vs this machine's store (>5%) — almost certainly a LOST SEGMENT, not a delayed delta.`);
         console.log(`     Inspect the channel folder: \`global_memory.enc\` (segment 1) must be readable, then \`.002.enc\`, \`.003.enc\`…`);
         console.log(`     The "missing vectors" number below is NOT usable while the channel is truncated — it only sees the part the channel has.`);
-        // RA STDERR + EXIT ≠ 0, không phải để "báo lỗi lệnh" mà để phát hiện này ĐI ĐƯỢC TỚI
-        // `daemon.log`: `runStep` chỉ log DÒNG CUỐI của stdout (nên dòng trên sẽ mất), nhưng nó
-        // đổ tới 20 dòng stderr khi exit ≠ 0. Dùng đúng đường sẵn có thay vì thêm một kênh báo mới.
+        // TO STDERR + EXIT ≠ 0, not to "report a command error" but so this finding CAN REACH
+        // `daemon.log`: `runStep` only logs the LAST LINE of stdout (so the line above would be lost), but it
+        // dumps up to 20 lines of stderr when exit ≠ 0. Uses the existing path rather than adding a new reporting channel.
         console.error(`CHANNEL SHORT by ${shortBy} message(s) (channel ${r.probeMessages} / store ${r.localMessages}) — suspected lost segment; check segment 1 of the shared store.`);
         process.exitCode = 1;
       }
@@ -1124,10 +1124,10 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       else console.log(`  ↑ APPENDED ${r.blocks ?? 1} catch-up block(s): ${r.messagesShipped} message(s) · ${r.shipped} vector(s), ${mb(r.bytes)} — the shared store was not overwritten.`);
     } catch (error) {
       console.log(`  ⚠ ${error instanceof Error ? error.message : "catch-up failed"}`);
-      // 🔴 STACK RA STDERR (2026-08-26). Lượt hỏng đầu tiên chỉ để lại `⚠ UNKNOWN: unknown error,
-      // read` — không đủ để biết phép đọc NÀO ném, nên chẩn đoán phải chạy lại bằng một script
-      // riêng chỉ để lấy stack. Cùng lỗ đã vá ở `jobs/syncrun.ts`; đường CLI thì bỏ sót.
-      // `console.log` là bề mặt người dùng đọc, `console.error` là kênh chẩn đoán — tách hai.
+      // 🔴 STACK TO STDERR (2026-08-26). The first failed run only left `⚠ UNKNOWN: unknown error,
+      // read` — not enough to know WHICH read threw, so the diagnosis had to rerun a separate script
+      // just to get the stack. The same hole patched in `jobs/syncrun.ts`; the CLI path was missed.
+      // `console.log` is the surface the user reads, `console.error` is the diagnostic channel — keep them apart.
       if (error instanceof Error && error.stack) console.error(error.stack);
       process.exitCode = 1;
     }
@@ -1145,8 +1145,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       return;
     }
 
-    // Dọn series của HOST ĐÃ CHẾT. Tách khỏi đường sync thường vì nó XOÁ file của máy
-    // khác — mặc định DRY-RUN, và chỉ chạy khi tự chứng minh được là không mất gì.
+    // Cleans up the series of DEAD HOSTS. Split from the normal sync path because it DELETES files of other
+    // machines — DRY-RUN by default, and only runs when it can prove by itself that nothing is lost.
     const pruneHost = flagValue(args, "--prune-host");
     if (pruneHost !== undefined) {
       const apply = args.includes("--apply");
@@ -1261,13 +1261,13 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     console.log("  note: this is a raw local SQLite backup. Use `memory export` for encrypted sharing.");
     return;
   }
-  // `salvage` — đường sống khi DB đã hỏng (`database disk image is malformed`). Sinh từ sự cố
-  // thật 2026-08-03. Nó cho lại NHIỀU hơn `restore` một bản backup cũ, và đi cặp với
-  // `memory scan`: cứu xong thì đặt lại `ingest_state.last_line = 0` cho phiên bị thủng rồi
-  // quét lại — transcript gốc còn trên đĩa nên tin nằm trên trang hỏng về đủ.
-  // KHÔNG đụng file gốc; ghi sang đường mới rồi người dùng tự đổi chỗ khi yên tâm.
-  // `verify` — kho có lành không. Rẻ, chạy đều được; trước 2026-08-03 KHÔNG AI HỎI câu này
-  // nên hỏng lúc nào không rõ, chỉ lộ ra khi tình cờ chạy bench.
+  // `salvage` — the lifeline when the DB is corrupted (`database disk image is malformed`). Born from a real
+  // incident 2026-08-03. It gives back MORE than `restore` of an old backup, and pairs with
+  // `memory scan`: after salvaging, reset `ingest_state.last_line = 0` for the punctured sessions and then
+  // rescan — the original transcripts are still on disk, so the messages on the broken pages come back in full.
+  // Does NOT touch the original file; writes to a new path and the user swaps them in when confident.
+  // `verify` — is the store healthy. Cheap, can run regularly; before 2026-08-03 NOBODY ASKED this question
+  // so it was unknown when it broke, it only showed up when bench happened to run.
   if (sub === "verify") {
     const db = flagValue(args, "--db") ?? currentMemoryDb();
     const r = verifyMemory(db);
@@ -1275,7 +1275,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     // quick_check` on a multi-GB store never blocks its event loop (measured 2026-09-07: 59–301 s
     // frozen per start, ~137 GB read/day at the old every-30-min cadence — scheduler.ts
     // `VERIFY_EVERY_MS`). Exit 2 = corrupt in BOTH modes: the scheduler reads exactly 2 as
-    // "corrupt" and any other non-zero as "could not check" (fail-open, điều 9).
+    // "corrupt" and any other non-zero as "could not check" (fail-open, constitution article 9).
     if (args.includes("--json")) console.log(JSON.stringify(r));
     else {
       console.log(`zemory memory verify — ${db}\n  ${r.ok ? (r.fresh ? `· ${r.detail}` : "✓ healthy") : `✗ CORRUPT: ${r.detail}`}`);
@@ -1284,7 +1284,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     if (!r.ok) process.exitCode = 2;
     return;
   }
-  // `reopen` — mở lại đường nạp cho phiên bị thủng để `scan` kéo lại từ transcript GỐC.
+  // `reopen` — reopens the load path for punctured sessions so `scan` pulls them again from the ORIGINAL transcript.
   if (sub === "reopen") {
     const db = flagValue(args, "--db") ?? currentMemoryDb();
     const all = args.includes("--all");
@@ -1312,17 +1312,17 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     console.log("  rebuilding the FTS index…");
     for (const f of rebuildFts(out)) if (!f.ok) console.log(`  ✗ ${f.table}`);
 
-    // CỨU LUÔN CHỈ MỤC VECTOR — nửa sau của đường cứu hộ, trước 2026-08-11 KHÔNG AI GỌI.
+    // ALSO SALVAGES THE VECTOR INDEX — the second half of the rescue path, which NOBODY CALLED before 2026-08-11.
     //
-    // `salvageMemory` cố ý chỉ chép bảng NGUỒN (chú thích của chính nó: "KHÔNG dựng lại
-    // FTS/vector ở đây — gọi …"), còn `salvageVectors` được tách riêng vì nó cần extension
-    // vec0. Nhưng lệnh này chỉ gọi vế đầu rồi dừng, và câu dặn cuối bảo người dùng đi
-    // `memory embed --all` — tức chấp nhận đốt lại TOÀN BỘ công nhúng. Đo 2026-08-11: chỗ đó
-    // là **~55 giờ máy** (43 giờ đợt 768 chiều + 12–16 giờ lớp tool). FTS dựng lại rẻ nên
-    // dựng; vector thì chép được bao nhiêu hay bấy nhiêu — vẫn hơn dựng lại từ đầu.
+    // `salvageMemory` deliberately only copies the SOURCE tables (its own comment: "do NOT rebuild
+    // FTS/vector here — call …"), while `salvageVectors` is split out because it needs the vec0
+    // extension. But this command only called the first half and stopped, and the final note told the user to run
+    // `memory embed --all` — i.e. accepted burning the ENTIRE embedding work again. Measured 2026-08-11: that
+    // is **~55 machine hours** (43 hours for the 768-dimension round + 12–16 hours for the tool layer). FTS is cheap to rebuild, so
+    // rebuild it; vectors are copied as far as possible — still better than rebuilding from scratch.
     //
-    // Fail-open (HP điều 9): kho nguồn chưa từng có vector, hoặc vùng hỏng nuốt luôn
-    // `vec_config` ⇒ BỎ QUA và nói ra, tuyệt đối không làm hỏng lượt cứu hộ đang chạy.
+    // Fail-open (constitution article 9): the source store never had vectors, or the broken region swallowed
+    // `vec_config` too ⇒ SKIP and say so, never break the rescue run in progress.
     const dims = vectorDimsOf(src);
     if (dims > 0) {
       console.log(`  rescuing the vector index (${dims} dimensions)…`);
@@ -1400,8 +1400,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     return;
   }
   if (sub === "audit") {
-    // Chiều VÀO của redact: soi ký tự điều hướng ẩn (memory poisoning). THUẦN ĐỌC —
-    // không sửa, không xoá, không chặn; người quyết định là user, không phải zemory.
+    // The INBOUND side of redact: inspects hidden direction characters (memory poisoning). READ ONLY —
+    // does not edit, does not delete, does not block; the one who decides is the user, not zemory.
     const hits = scanHiddenChars(flagValue(args, "--db"));
     if (!hits.length) {
       console.log("zemory memory audit — ✓ no hidden control characters found.");
@@ -1723,9 +1723,9 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       console.log("  next: `zemory memory bench --prompts --train --prepare [--sample 3000]`");
       return;
     }
-    // `--recall`: cổng ĐO TRÊN KHO THẬT (corpus có nhãn, mồi nhiễu gần chủ đề). Khác hẳn
-    // bench mặc định bên dưới — bench đó chạy corpus 8 tài liệu rời chủ đề, đủ để gác hybrid
-    // nhưng KHÔNG đủ để phán về rerank (pool rerank 40 > cả corpus). Xem evals/recallbench.ts.
+    // `--recall`: the gate MEASURED ON THE REAL STORE (labelled corpus, near-topic distractors). Entirely different from
+    // the default bench below — that bench runs an 8-document off-topic corpus, enough to guard hybrid
+    // but NOT enough to judge rerank (rerank pool 40 > the whole corpus). See evals/recallbench.ts.
     if (args.includes("--recall")) {
       const { corpusAvailable } = await import("../evals/recall-corpus.js");
       if (!corpusAvailable()) {
@@ -1820,17 +1820,17 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     return;
   }
   if (sub === "stats") {
-    // Bảng số của dashboard — tách thành lệnh riêng để daemon gọi ở TIẾN TRÌNH CON.
-    // better-sqlite3 chạy đồng bộ, nên gọi thẳng trong daemon là khoá event loop: đo
-    // 2026-08-23 lượt LẠNH **16,7 giây** (ấm 0,06 s), và trong 16,7 s đó MỌI endpoint khác
-    // đứng hình ⇒ chip ở rail treo "…" nhìn như đã tắt. Chỉ ĐỌC, không xin write-gate.
+    // The dashboard's number table — split into its own command so the daemon calls it in a CHILD PROCESS.
+    // better-sqlite3 runs synchronously, so calling it directly in the daemon locks the event loop: measured
+    // 2026-08-23 a COLD run at **16.7 seconds** (warm 0.06 s), and during those 16.7 s EVERY other endpoint
+    // froze ⇒ the rail chips hung on "…" looking as if turned off. READ ONLY, does not ask for the write-gate.
     //
-    // 🔴 ĐÂY LÀ ĐƯỜNG PRODUCTION THẬT của bảng số, nên nó phải mang bản vá một-lượt-quét
-    // (`memoryStats`, 2026-09-10) — không thì `ui.ts` nhanh mà con vẫn bò. Trước: bốn lượt đi
-    // bộ riêng qua cùng bảng `messages` 3 GB = **129 s trên tổng 137 s**, sát ngay trần
-    // `TIMEOUT_MS` 180 s của `statsjob.ts` ⇒ kho lớn thêm chút nữa là con bị giết và bảng số
-    // im lặng không bao giờ có số (fail-open trả `null`). Tức đây không chỉ là chậm, nó là
-    // một cái trần đang tiến tới.
+    // 🔴 THIS IS THE REAL PRODUCTION PATH of the number table, so it must carry the one-pass-scan fix
+    // (`memoryStats`, 2026-09-10) — otherwise `ui.ts` is fast while the child still crawls. Before: four separate
+    // walks over the same 3 GB `messages` table = **129 s out of 137 s total**, right at the
+    // 180 s `TIMEOUT_MS` ceiling of `statsjob.ts` ⇒ a slightly bigger store and the child gets killed and the number table
+    // silently never gets numbers (fail-open returns `null`). So this is not just slow, it is
+    // a ceiling getting closer.
     let tokensEst = 0, count = 0, remaining = 0, covered = 0, embeddable = 0, outOfScope = 0;
     try {
       const s = memoryStats();
@@ -1840,12 +1840,12 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       remaining = s.remaining;
       outOfScope = s.outOfScope;
     } catch {
-      /* lane vector là tuỳ chọn — fail open (HP điều 9) */
+      /* the vector lane is optional — fail open (constitution article 9) */
     }
     try {
       count = vectorCount();
     } catch {
-      /* đếm hàng trong vec_chunks là bảng KHÁC, hỏng riêng — không kéo năm số trên chết theo */
+      /* counting rows in vec_chunks is a DIFFERENT table that fails on its own — must not drag the five numbers above down with it */
     }
     console.log(JSON.stringify({ tokensEst, count, remaining, covered, embeddable, outOfScope }));
     return;
@@ -1857,10 +1857,10 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       console.log(`  ${t.name.padEnd(13)} ${String(t.rows).padStart(7)}${t.detail ? "   · " + t.detail : ""}`);
     }
     const remaining = vectorRemaining();
-    // `remaining` một mình NÓI DỐI: nó đếm bằng chính bộ lọc chọn tin, nên tin nằm NGOÀI phạm vi
-    // nhúng không lọt vào con số nào — đo 2026-09-03 trên kho thật: `remaining 0` trong khi
-    // **23.221 tin** không có vector. Nói cả hai thì "cố ý bỏ" mới phân biệt được với "chưa kịp
-    // làm"; im về vế thứ hai là để người đọc tin kho đã phủ 100%. Xem `vectors.ts vectorOutOfScope()`.
+    // `remaining` alone LIES: it counts with the very filter that selects messages, so messages OUTSIDE the embedding
+    // scope fall into no number — measured 2026-09-03 on the real store: `remaining 0` while
+    // **23,221 messages** had no vector. Saying both is what tells "deliberately skipped" apart from "not done
+    // yet"; staying silent about the second part lets the reader believe the store is 100% covered. See `vectors.ts vectorOutOfScope()`.
     const outOfScope = vectorOutOfScope();
     console.log(
       `  ${"vec_chunks".padEnd(13)} ${String(vectorCount()).padStart(7)}   · semantic embeddings (RAG)${remaining ? ` · ${remaining} remaining` : ""}` +
@@ -1871,7 +1871,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
   if (sub === "promote") {
     // #12 memory promotion — REPORT ONLY. Finds user corrections/decisions repeated
     // across sessions and proposes promoting them to a durable rule. zemory never
-    // writes the rule (điều 3): the user approves, the agent edits the docs.
+    // writes the rule (constitution article 3): the user approves, the agent edits the docs.
     const flags = args.slice(1).filter((a) => a.startsWith("--"));
     const bad = flags.filter((f) => !["--json", "--limit", "--min"].includes(f));
     if (bad.length) {
@@ -1923,7 +1923,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     }
     console.log(`#${id} [${m.source}] ${m.project_root ?? "(unknown)"} · ${fmtDate(m.timestamp)} · ${m.role}`);
     if (m.title) console.log(`session: ${m.title}`);
-    // Cùng một phép tra với recall — hai bề mặt nói khác nhau về cùng một tệp là lỗi đã trả giá.
+    // The same lookup as recall — two surfaces saying different things about the same file is a bug already paid for.
     const att = attachmentsForMessages([id]).get(id) ?? [];
     for (const a of att) {
       const where = a.path ?? (a.state === "not-fetched" ? "(bytes not fetched)" : a.state === "in-db" ? "(still in the store)" : "(text)");
@@ -1984,8 +1984,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       return;
     }
     if (verb === "collect") {
-      // Làn `created` (plan/25 §1b): nhận TỆP DO AGENT TẠO. Mặc định dry-run vì nó ghi
-      // cả file lẫn hàng DB; người phải thấy số trước khi bấm.
+      // The `created` lane (plan/25 §1b): takes FILES CREATED BY THE AGENT. Dry-run by default because it writes
+      // both files and DB rows; a person must see the numbers before pressing.
       const { collectCreated } = await import("../memory/filestore.js");
       const r = collectCreated({ dryRun: !apply, limit: Number(flagValue(args, "--limit")) || undefined });
       console.log(`zemory memory files collect${apply ? "" : " — DRY RUN (add --apply to really write)"}`);
@@ -1995,9 +1995,9 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       return;
     }
     if (verb === "fetch") {
-      // Tải byte cho hàng `ref` (plan/23 §2 · plan/25 ④). Cần MỘT CỬA SỔ của khe đã đăng nhập:
-      // đo 2026-09-15 cho thấy Node tải thẳng `download_url` đã ký vẫn nhận 403, byte buộc phải
-      // đi qua trang. Mặc định DRY-RUN nên lượt đếm KHÔNG mở/đụng trình duyệt nào.
+      // Downloads bytes for `ref` rows (plan/23 §2 · plan/25 ④). Needs ONE WINDOW of a signed-in slot:
+      // measured 2026-09-15, Node downloading the signed `download_url` directly still gets 403, the bytes must
+      // go through the page. DRY-RUN by default, so a counting run does NOT open/touch any browser.
       const { fetchRefs, chatgptRefFetcher } = await import("../memory/fetchrefs.js");
       const account = flagValue(args, "--account") ?? undefined;
       const delayRaw = flagValue(args, "--delay");
@@ -2015,10 +2015,10 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
         console.log(`  ${r.remaining} ref row(s) left in the store.`);
         return;
       }
-      // KHOÁ GHI: lượt thật chạy hàng giờ và sửa hàng DB liên tục. Hai kẻ ghi là đúng tổ hợp
-      // đã hỏng kho 03/08 và 04/08 (HP điều 11) — `HEAVY_WRITES` ở trên khoá theo lệnh cấp hai,
-      // mà ở đây chỉ verb NÀY ghi lâu, nên khoá đặt đúng chỗ thay vì phủ cả nhóm `files`
-      // (phủ cả nhóm là bắt `files verify` — thuần đọc — phải chờ, tức dựng một cổng kêu oan).
+      // WRITE LOCK: a real run lasts hours and modifies DB rows constantly. Two writers is exactly the combination
+      // that corrupted the store on 03/08 and 04/08 (constitution article 11) — `HEAVY_WRITES` above locks by second-level command,
+      // while here only THIS verb writes for long, so the lock sits in the right place instead of covering the whole `files` group
+      // (covering the whole group would make `files verify` — read only — wait, i.e. build a gate that cries wolf).
       const g = acquireCliWriteLock("files fetch");
       if (!g.ok) {
         const held = cliWriteHolder();
@@ -2031,8 +2031,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       const port = accountPort(p.port, account);
       const cdp = await Cdp.connect(port, p.tabRe);
       if (!cdp) {
-        // Nói CÁCH MỞ chứ không chỉ báo hỏng: cửa sổ khe do một lệnh khác mở, và người đọc
-        // câu lỗi này đang đứng đúng chỗ cần biết lệnh đó.
+        // Says HOW TO OPEN it rather than just reporting failure: the slot window is opened by another command, and the reader of
+        // this error message is standing exactly where they need to know that command.
         console.log(`  ✗ could not connect to the ${label} slot window on port ${port}.`);
         console.log(`    open it first: zemory memory scan-web --platform chatgpt${account ? ` --account ${account}` : ""} --limit 1`);
         releaseCliWriteLock();
@@ -2048,9 +2048,9 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
         });
         console.log(`  downloaded: ${r.fetched} file(s) · ${(r.bytes / 1048576).toFixed(1)} MB`);
         if (r.failed.length) {
-          // GOM NHÓM thay vì in 5 dòng đầu: hàng lỗi TÍCH TỤ ở đầu danh sách (tải được thì rời
-          // danh sách, hỏng thì ở lại), nên "5 dòng đầu" luôn là cùng 5 hàng cũ và giấu mất
-          // hình dạng thật của phần còn lại — đúng kiểu bề mặt nói đúng mà vẫn khiến đọc sai.
+          // GROUP instead of printing the first 5 lines: failed rows PILE UP at the start of the list (downloaded ones leave
+          // the list, failed ones stay), so "the first 5 lines" are always the same 5 old rows and hide
+          // the real shape of the rest — exactly the kind of surface that says true things yet still causes a misreading.
           // `/trùng hàng/` matches the Vietnamese reason fetchrefs.ts writes — keep it byte-exact.
           const kind = (s: string): string =>
             /trùng hàng/.test(s) ? "content duplicates an existing row" : /HTTP (\d+)/.test(s) ? `HTTP ${/HTTP (\d+)/.exec(s)![1]}` : s.slice(0, 48);
@@ -2069,9 +2069,9 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       return;
     }
     if (verb === "add") {
-      // Làn `picked` (plan/25 §1b): NGƯỜI đưa tệp vào kho. Không dry-run — gõ lệnh KÈM đường dẫn
-      // đã là lời cho phép tường minh cho đúng những tệp đó, khác hẳn `extract`/`collect` vốn
-      // quét hàng loạt và phải cho người xem số trước.
+      // The `picked` lane (plan/25 §1b): a PERSON puts files into the store. No dry-run — typing the command WITH paths
+      // is already an explicit permission for exactly those files, entirely different from `extract`/`collect`, which
+      // scan in bulk and must show the person the numbers first.
       const { addPickedFiles } = await import("../memory/filestore.js");
       const paths = positionalArgs(args.slice(1)).slice(1);
       if (!paths.length) {
@@ -2133,8 +2133,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       }
       console.log(`zemory memory relocate — moved memory → ${r.dbPath}`);
       console.log(`  ${(r.movedBytes / 1048576).toFixed(1)} MB · ${r.messages} message(s) verified`);
-      // Nói THẲNG cụm nào đi theo. Bản cũ chỉ in "settings moved" trong khi bỏ lại chìa +
-      // két + 8 thư mục khác — câu đúng-một-nửa đó khiến không ai biết mình còn hở.
+      // Says PLAINLY which bundle goes along. The old version only printed "settings moved" while leaving behind the key +
+      // vault + 8 other folders — that half-true sentence left nobody knowing they were still exposed.
       if (r.cluster.moved.length) console.log(`  carried along: ${r.cluster.moved.join(" · ")}`);
       if (r.cluster.left.length) console.log(`  left in place (backups / corrupt evidence / stale locks): ${r.cluster.left.join(" · ")}`);
       if (r.cluster.conflict.length) console.log(`  ⚠ already existed at the target, source KEPT: ${r.cluster.conflict.join(" · ")}`);
@@ -2153,10 +2153,10 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       "  scan              ingest agent transcripts from known locations into the",
       "                    global memory (<repo>/data/global_memory.db) — fast, incremental.",
       "  scan --deep       walk the whole machine to find agents ANYWHERE.",
-      // Danh sách SINH RA từ `WEB_PLATFORMS`, không gõ tay: bản cũ liệt kê sáu nền và đứng im khi
-      // đợt 2026-09-12 thêm sáu nền nữa — người gõ `--help` thấy một nửa năng lực đang có. Cùng họ
-      // với `WEB_LABEL` thiếu `copilot-web` (10/09) làm cả một lane vắng mặt khỏi `/connections`:
-      // một danh sách chép tay là một chỗ chắc chắn sẽ lệch.
+      // The list is GENERATED from `WEB_PLATFORMS`, not typed by hand: the old version listed six platforms and stood still when
+      // the 2026-09-12 round added six more — someone typing `--help` saw half of the capability on hand. Same family
+      // as `WEB_LABEL` missing `copilot-web` (10/09), which made a whole lane absent from `/connections`:
+      // a hand-copied list is a place certain to drift.
       `  scan-web [--platform ${WEB_PLATFORMS.join("|")}] [--limit N] [--refresh]`,
       "                    capture web-chat (ChatGPT · claude.ai · Microsoft 365 Copilot) via a login-once browser",
       "                    window (origin=web). Ingests in batches + resumes; --limit N pulls",

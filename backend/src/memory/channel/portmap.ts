@@ -1,17 +1,17 @@
 /**
- * MỞ CỔNG TỰ ĐỘNG — tầng 2 của chồng kết nối (plan/24 §1c · §7c ③).
+ * AUTOMATIC PORT OPENING — layer 2 of the connection stack (plan/24 §1c · §7c ③).
  *
- * Đây là mảnh trả lời câu *"cài app là chạy, không VPN, không phải vào router"*:
- * app tự xin router mở một cổng cho kết nối vào, rồi tự gia hạn.
+ * This is the piece that answers *"install the app and it runs, no VPN, no going into the router"*:
+ * the app asks the router itself to open a port for inbound connections, then renews it itself.
  *
- * Làm **NAT-PMP/PCP trước** (RFC 6886): gói yêu cầu 12 byte qua UDP cổng 5351,
- * tự viết bằng `node:dgram` ⇒ giữ được vế **0 dependency**. UPnP-IGD (SSDP + SOAP +
- * XML) nặng hơn hẳn và CHỈ làm nếu đo thấy router không nói NAT-PMP — dựng trước là
- * xây cho một ca chưa biết có tồn tại không (plan/24 §7c ③).
+ * Does **NAT-PMP/PCP first** (RFC 6886): a 12-byte request packet over UDP port 5351,
+ * hand-written with `node:dgram` ⇒ keeps the **0 dependency** promise. UPnP-IGD (SSDP + SOAP +
+ * XML) is much heavier and is ONLY done if measurement shows the router does not speak NAT-PMP — building it first means
+ * building for a case not known to exist (plan/24 §7c ③).
  *
- * **Fail-open tuyệt đối** (HP điều 9): không mở được cổng thì máy này **vẫn gọi RA
- * được**, và chỉ cần ĐẦU KIA mở được là đồng bộ vẫn chạy. Lớp này không bao giờ
- * được phép chặn đường đồng bộ.
+ * **Absolute fail-open** (constitution article 9): if the port cannot be opened this machine **can still call OUT**,
+ * and as long as THE OTHER END can open one, sync still runs. This layer is never
+ * allowed to block the sync path.
  */
 import dgram from "node:dgram";
 import { networkInterfaces } from "node:os";
@@ -24,15 +24,15 @@ export interface PortMapping {
   externalPort: number;
   lifetimeSeconds: number;
   gateway: string;
-  /** Địa chỉ công khai router tự khai — có thể vắng; ĐỪNG coi là chân lý. */
+  /** Public address the router declares itself — may be absent; DO NOT treat it as truth. */
   externalAddress?: string;
 }
 
 /**
- * Đoán gateway: `.1` của mỗi mạng IPv4 riêng đang có.
- * ⚠ Đây là PHỎNG ĐOÁN, không phải bảng định tuyến thật — phần lớn router gia đình
- * đúng, một số mạng thì không. Đoán sai chỉ tốn một gói UDP hết giờ, nên chấp nhận
- * được; đọc bảng route thật là việc của bản sau nếu đo thấy cần.
+ * Gateway guess: the `.1` of each private IPv4 network present.
+ * ⚠ This is a GUESS, not the real routing table — most home routers
+ * fit it, some networks do not. A wrong guess only costs one UDP packet timing out, so it is
+ * acceptable; reading the real route table is a job for a later version if measurement shows it is needed.
  */
 export function guessGateways(): string[] {
   const out = new Set<string>();
@@ -51,12 +51,12 @@ export function guessGateways(): string[] {
   return [...out];
 }
 
-/** Gói yêu cầu NAT-PMP map cổng: version 0, op 2 (TCP), 12 byte. */
+/** NAT-PMP port-mapping request packet: version 0, op 2 (TCP), 12 bytes. */
 export function buildMapRequest(internalPort: number, externalPort: number, lifetimeSeconds: number): Buffer {
   const b = Buffer.alloc(12);
   b.writeUInt8(0, 0);              // version
   b.writeUInt8(OP_MAP_TCP, 1);     // opcode: map TCP
-  b.writeUInt16BE(0, 2);           // dự trữ
+  b.writeUInt16BE(0, 2);           // reserved
   b.writeUInt16BE(internalPort, 4);
   b.writeUInt16BE(externalPort, 6);
   b.writeUInt32BE(lifetimeSeconds, 8);
@@ -70,10 +70,10 @@ export interface MapReply {
   lifetimeSeconds: number;
 }
 
-/** Đọc trả lời NAT-PMP (16 byte). `resultCode` khác 0 là router từ chối. */
+/** Reads a NAT-PMP reply (16 bytes). A non-zero `resultCode` means the router refused. */
 export function parseMapReply(buf: Buffer): MapReply | null {
   if (buf.length < 16) return null;
-  if (buf.readUInt8(1) !== OP_MAP_TCP + 128) return null; // op trả lời = op + 128
+  if (buf.readUInt8(1) !== OP_MAP_TCP + 128) return null; // reply op = op + 128
   const resultCode = buf.readUInt16BE(2);
   return {
     ok: resultCode === 0,
@@ -94,7 +94,7 @@ function askGateway(gateway: string, req: Buffer, timeoutMs: number): Promise<Ma
       try {
         sock.close();
       } catch {
-        /* đóng được thì tốt */
+        /* good if it closes */
       }
       resolve(r);
     };
@@ -110,9 +110,9 @@ function askGateway(gateway: string, req: Buffer, timeoutMs: number): Promise<Ma
 }
 
 /**
- * Xin router mở cổng. Trả `null` khi không router nào trả lời — đó là câu trả lời
- * HỢP LỆ, không phải lỗi: nghĩa là máy này không gọi-vào-được, và đầu kia phải là
- * bên mở cổng.
+ * Asks the router to open a port. Returns `null` when no router answers — that is a
+ * VALID answer, not an error: it means this machine cannot be called into, and the other end must be
+ * the one that opens a port.
  */
 export async function mapPort(
   internalPort: number,

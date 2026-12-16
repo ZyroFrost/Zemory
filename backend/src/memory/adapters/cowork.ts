@@ -1,15 +1,15 @@
 // Cowork (claude.ai) web adapter — lane `claude-cowork`, origin=web.
 //
-// Cowork là phiên AGENT chạy trên claude.ai, KHÔNG phải chat thường: nó không nằm trong
-// `chat_conversations` mà ở `/v1/code/sessions`, nên trước đây cả lane này rơi ngoài bộ
-// nhớ và sổ ghi *"mọi quyết định bàn trong Cowork là không tra lại được"*.
+// Cowork is an AGENT session running on claude.ai, NOT a regular chat: it is not in
+// `chat_conversations` but in `/v1/code/sessions`, so this whole lane used to fall outside the
+// memory and the log said *"every decision discussed in Cowork cannot be looked up again"*.
 //
-// Hình dạng (đo 2026-07-31 trên phiên thật, 218 event):
-//   · `user`      → `payload.message.content` là **CHUỖI**
-//   · `assistant` → `payload.message.content` là **MẢNG block** `{type:'text',text}`
-//   · còn lại (`system` · `control_request/response` · `env_manager_log` · `result` ·
-//     `active_goal` · `prompt_suggestion` · `rate_limit_event`) là điều khiển/log — BỎ.
-//     Đây là lọc theo VAI, không phải cắt nội dung: hai loại trên mới là hội thoại.
+// Shape (measured 2026-07-31 on a real session, 218 events):
+//   · `user`      → `payload.message.content` is a **STRING**
+//   · `assistant` → `payload.message.content` is an **ARRAY of blocks** `{type:'text',text}`
+//   · the rest (`system` · `control_request/response` · `env_manager_log` · `result` ·
+//     `active_goal` · `prompt_suggestion` · `rate_limit_event`) is control/log — DROPPED.
+//     This filters by ROLE, it does not cut content: only the two kinds above are conversation.
 
 import { basename, join } from "node:path";
 import { readFileSync } from "node:fs";
@@ -31,7 +31,7 @@ interface CoworkSession {
   events?: CoworkEvent[];
 }
 
-/** Nội dung một event → text. Hai vai có hai hình dạng khác nhau (xem đầu file). */
+/** The content of one event → text. The two roles have two different shapes (see the top of the file). */
 function eventText(e: CoworkEvent): string {
   const c = e.payload?.message?.content;
   if (typeof c === "string") return c;
@@ -41,7 +41,7 @@ function eventText(e: CoworkEvent): string {
     if (!b || typeof b !== "object") continue;
     const kind = String(b.type ?? "");
     if (kind === "text" && typeof b.text === "string") parts.push(b.text);
-    // Giữ khối tool, gắn nhãn đúng quy ước các adapter Claude khác — lớp FULL (điều 3).
+    // Keep tool blocks, labelled by the same convention as the other Claude adapters — FULL layer (constitution article 3).
     else if (kind === "tool_use") parts.push(`[tool_use:${b.name ?? "?"}]\n${JSON.stringify(b.input ?? null)}`);
     else if (kind === "tool_result") parts.push(`[tool_result]\n${typeof b.content === "string" ? b.content : JSON.stringify(b.content ?? null)}`);
     else if (kind === "thinking" && typeof b.text === "string") parts.push(`[thinking]\n${b.text}`);
@@ -84,7 +84,7 @@ export const coworkAdapter: Adapter = {
       const messages: ParsedMessage[] = [];
       for (const e of events) {
         const role = e?.event_type === "assistant" ? "assistant" : e?.event_type === "user" ? "user" : null;
-        if (!role) continue; // control/log — không phải hội thoại
+        if (!role) continue; // control/log — not conversation
         const content = eventText(e);
         if (!content.trim()) continue;
         messages.push({

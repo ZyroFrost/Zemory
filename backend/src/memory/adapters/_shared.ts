@@ -5,42 +5,42 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { ParsedAttachment, TranscriptFile } from "./types.js";
 
-// GỠ 2026-07-26: `clip()` từng cắt cụt mọi block > 4.000 ký tự.
+// REMOVED 2026-07-26: `clip()` used to truncate every block > 4,000 characters.
 //
-// Vì sao gỡ: `plan/06 §6` khai lớp `messages` là lớp **ĐẦY** ("digest (mỏng) → anchor →
-// messages (đầy)"), digest mới là lớp lọc. Nhưng clip() cắt thẳng vào lớp đầy, và cắt MÙ —
-// không phân biệt trùng / rác / secret, chỉ xét độ dài. Bốn tầng lọc còn lại đều CÓ LÝ DO và
-// được giữ: dedup `UNIQUE(session_id,uuid)` · `redact()` · bỏ dòng rỗng/không-parse-được ·
-// bỏ `thinking` (nguồn vốn rỗng, xem 05_TODO).
+// Why removed: `plan/06 §6` declares the `messages` layer to be the **FULL** layer ("digest (thin) → anchor →
+// messages (full)"), digest is the filtering layer. But clip() cut straight into the full layer, and cut BLINDLY —
+// not telling duplicates / junk / secrets apart, only looking at length. The other four filter layers all HAVE A REASON and
+// are kept: dedup `UNIQUE(session_id,uuid)` · `redact()` · drop empty/unparseable lines ·
+// drop `thinking` (the source is empty anyway, see 05_TODO).
 //
-// Đo trước khi gỡ (374 transcript · 83.337 block · 92,7 MB): **95,25% block < 4k**, chỉ
-// **4,75% bị cắt**, block lớn nhất **1,30 MB** — không có ca bệnh lý nào ⇒ bỏ cap an toàn.
-// Mất mát đang gánh: **16,8% khối lượng lớp full**.
+// Measured before removing (374 transcripts · 83,337 blocks · 92.7 MB): **95.25% of blocks < 4k**, only
+// **4.75% truncated**, largest block **1.30 MB** — no pathological case ⇒ dropping the cap is safe.
+// The loss being carried: **16.8% of the full layer's volume**.
 //
-// Rủi ro còn lại (ghi rõ, không giấu): giờ KHÔNG còn trần nào. Một lần paste/tool-dump khổng
-// lồ sẽ vào DB nguyên vẹn. Chấp nhận có chủ đích — "đầy" là yêu cầu của chuẩn; muốn chặn ca
-// bệnh lý thì thêm trần CAO (vd 8 MB) chứ đừng quay lại cắt ở 4k.
+// Remaining risk (stated plainly, not hidden): there is now NO cap at all. One giant paste/tool-dump
+// will go into the DB whole. Accepted on purpose — "full" is what the standard requires; to block a
+// pathological case add a HIGH cap (e.g. 8 MB) rather than going back to cutting at 4k.
 
-/** Trần blob một đính kèm. Vượt ⇒ hạ xuống `ref` (ghi nhận từng có), KHÔNG bỏ im lặng. */
+/** Blob cap for one attachment. Over it ⇒ downgraded to `ref` (records that it existed), NOT dropped silently. */
 export const MAX_BLOB_BYTES = 8 * 1024 * 1024;
 
 /**
- * Một block nội dung → đính kèm, cho MỌI adapter (một định nghĩa duy nhất — trước đây
- * chỉ `claude.ts` biết đọc ảnh, và 4 adapter còn lại bỏ im lặng mọi block không phải text:
- * `chatgpt` lọc `typeof p === "string"`, `continue`/`lmstudio` chỉ lấy `.text`. Đó đúng là
- * họ lỗi đã làm mất 93 MB ảnh ở lớp Claude Code).
+ * One content block → an attachment, for EVERY adapter (one single definition — before, only
+ * `claude.ts` knew how to read images, and the other 4 adapters silently dropped every non-text block:
+ * `chatgpt` filtered `typeof p === "string"`, `continue`/`lmstudio` only took `.text`. That is exactly
+ * the bug family that lost 93 MB of images in the Claude Code layer).
  *
- * Ba hình dạng ĐÃ ĐƯỢC KHAI trong hợp đồng công khai của nền:
- *  ① Anthropic  `{type:'image', source:{type:'base64', media_type, data}}` — đo thật, 678 ảnh.
+ * Three shapes DECLARED in the platforms' public contracts:
+ *  ① Anthropic  `{type:'image', source:{type:'base64', media_type, data}}` — really measured, 678 images.
  *  ② OpenAI     `{type:'image_url', image_url:{url:'data:<mime>;base64,<data>'}}`.
  *  ③ ChatGPT export `{content_type:'image_asset_pointer', asset_pointer:'file-service://…'}`
- *     — KHÔNG có bytes trong file export ⇒ `kind:'ref'`: thà ghi nhận "từng có ảnh ở đây"
- *     còn hơn để nó biến mất không dấu vết.
- *  ④ Anthropic TÀI LIỆU `{type:'document', source:{type:'base64', media_type:'application/pdf', data}}`
- *     — CÙNG hình dạng ① , chỉ khác `type`. Nhánh này thêm 2026-09-15 sau khi đo transcript
- *     THẬT (357 file): đúng 1 khối, `application/pdf`. Trước đó adapter rẽ theo `case "image"`
- *     nên tài liệu rơi vào nhánh mặc định và mất im lặng — cùng họ lỗi đã làm mất 93 MB ảnh.
- * Hình dạng lạ ⇒ `null` (người gọi giữ nguyên hành vi cũ), KHÔNG đoán bừa.
+ *     — NO bytes in the export file ⇒ `kind:'ref'`: better to record "there was an image here"
+ *     than let it vanish without a trace.
+ *  ④ Anthropic DOCUMENT `{type:'document', source:{type:'base64', media_type:'application/pdf', data}}`
+ *     — the SAME shape as ① , only `type` differs. This branch was added 2026-09-15 after measuring REAL
+ *     transcripts (357 files): exactly 1 block, `application/pdf`. Before that the adapter branched on `case "image"`
+ *     so documents fell into the default branch and were lost silently — the same bug family that lost 93 MB of images.
+ * Unknown shape ⇒ `null` (the caller keeps the old behaviour), NO wild guessing.
  */
 export function fileAttachment(block: unknown): ParsedAttachment | null {
   if (!block || typeof block !== "object") return null;
@@ -67,7 +67,7 @@ export function fileAttachment(block: unknown): ParsedAttachment | null {
     return {
       mime: "image/*",
       bytes,
-      // Không có nội dung ⇒ băm CON TRỎ để hai lần gặp cùng ảnh vẫn dedup về một hàng.
+      // No content ⇒ hash the POINTER so two encounters with the same image still dedup into one row.
       sha256: createHash("sha256").update("asset:" + ptr).digest("hex"),
       kind: "ref",
       srcPath: ptr,
@@ -87,16 +87,16 @@ export function fileAttachment(block: unknown): ParsedAttachment | null {
   return { mime, bytes: buf.length, sha256, kind: "blob", blob: buf };
 }
 
-/** Nhãn một dòng để lại trong `content` — người đọc và FTS vẫn thấy "có ảnh ở đây". */
+/** A one-line label left in `content` — readers and FTS still see "there is an image here". */
 export function imageLabel(a: ParsedAttachment): string {
-  // Nhãn để lại trong CHỮ của tin. Ảnh giữ nguyên chữ `image:` — đổi là làm chết mọi
-  // chỗ đang cắt nhãn đó ra (viewer, ô Xem trước, bộ lọc "Có ảnh"), mà đó là bề mặt
-  // người dùng nhìn. Tài liệu dùng chữ riêng vì nó KHÔNG hiện được như ảnh.
+  // The label left in the message TEXT. Images keep the word `image:` — changing it kills every
+  // place that cuts that label out (viewer, Preview box, "Has image" filter), and that is the surface
+  // the user looks at. Documents use their own word because they CANNOT be shown like an image.
   const tag = (a.mime ?? "").startsWith("image/") || a.mime === "image/*" ? "image" : "file";
   return `[${tag}:${a.mime ?? "?"} ${(a.bytes / 1024).toFixed(0)}KB ${a.sha256.slice(0, 12)}]`;
 }
 
-/** Tên cũ — GIỮ để 7 chỗ gọi hiện có không phải sửa cùng lúc; cùng một hàm. */
+/** Old name — KEPT so the 7 existing call sites need not be changed at once; the same function. */
 export const imageAttachment = fileAttachment;
 
 /** Load the project-id → project-name map dropped next to the transcript as

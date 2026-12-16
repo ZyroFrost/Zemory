@@ -46,7 +46,7 @@ interface MsgRow {
 
 const DECISION_RE = /\b(ch[oố]t|quy[eế]t[- ]?đ[iị]nh|th[oố]ng nh[aấ]t|decide[dr]?|use\b|drop\b|ch[oọ]n)\b|CH[OỐ]T/i;
 // STRUCTURAL error signals only — a doc/read tool_result that merely mentions the
-// word "error"/"lỗi" is NOT an error, so bare-word matches are deliberately excluded.
+// word "error" (or its Vietnamese equivalent) is NOT an error, so bare-word matches are deliberately excluded.
 const ERROR_RE = /(traceback|exception|exit code [1-9]|\bexit [1-9]\d*\b|not recognized|command not found|no such file|permission denied|\berror:|IndentationError|SyntaxError|cannot find|✗)/i;
 // Windows drive paths, or unix paths NOT preceded by a word char (so "a/b/c"
 // inside prose like "registry/router/hooks" is not mistaken for a real path).
@@ -63,32 +63,32 @@ function clip(s: string, n = 180): string {
 }
 
 /**
- * Cắt sạch một ứng viên path mà PATH_RE vừa bắt.
+ * Cleanly trim a path candidate that PATH_RE just caught.
  *
- * PATH_RE nhánh Windows CỐ Ý cho khoảng trắng trong segment (`Program Files` · `My Drive`
- * là đường thật) — nhưng chính vì thế nó nuốt luôn văn xuôi đứng sau tên file: đo trên kho
- * thật 2026-08-06 có **153/5.918 path (2,6%)** dạng `…\charts.py has been updated
- * successfully.` hoặc đuôi khoảng-trắng-thẳng-cột từ bảng tool output. Path bẩn làm bẩn
- * cả `touches` của graph (khoá `src/x.ts has been…` không bao giờ khớp node nào).
+ * The Windows branch of PATH_RE DELIBERATELY allows spaces in a segment (`Program Files` · `My Drive`
+ * are real paths) — but exactly because of that it also swallows prose following a file name: measured on the real
+ * store 2026-08-06 there were **153/5,918 paths (2.6%)** like `…\charts.py has been updated
+ * successfully.` or trailing column-aligned spaces from tool output tables. Dirty paths dirty
+ * the graph's `touches` too (the key `src/x.ts has been…` never matches any node).
  *
- * Luật cắt TẤT ĐỊNH: khoảng trắng hợp lệ chỉ nằm TRƯỚC tên file — một khi đã thấy
- * `tên.đuôi` (đuôi 2–5 ký tự, mở đầu bằng chữ) mà liền sau là khoảng trắng, thì path đã
- * TRỌN VẸN, phần sau là văn xuôi ⇒ cắt ngay sau đuôi. Kèm: gọt khoảng trắng + dấu câu
- * cuối câu bám ở đuôi (`sửa D:\x\y.ts.` → bỏ dấu chấm trần).
+ * DETERMINISTIC trimming rule: valid spaces only sit BEFORE the file name — once
+ * `name.ext` (ext 2–5 characters, starting with a letter) is seen followed by a space, the path is
+ * COMPLETE, the rest is prose ⇒ cut right after the extension. Also: trim trailing spaces + sentence-final
+ * punctuation stuck to the end (`fix D:\x\y.ts.` → drop the bare period).
  */
 const EXT_THEN_SPACE = /\.[A-Za-z][A-Za-z0-9]{1,4}(?=\s)/;
 export function cleanPath(raw: string): string {
   let p = raw.trim();
   const m = EXT_THEN_SPACE.exec(p);
   if (m) p = p.slice(0, m.index + m[0].length);
-  // Dấu câu cuối câu dính đuôi (path đứng cuối câu văn). KHÔNG gọt trong thân path.
+  // Sentence-final punctuation stuck to the end (path at the end of a prose sentence). DO NOT trim inside the path body.
   p = p.replace(/[.,;:!?…'")\]]+$/, "");
   return p;
 }
 
 // Bump when the extraction logic changes → every stored digest's signature no
 // longer matches, so `memory scan` / `memory digest --all` regenerates them all.
-// v4 (2026-08-06): cleanPath — cắt văn xuôi/đuôi trắng khỏi paths_touched.
+// v4 (2026-08-06): cleanPath — cut prose/trailing whitespace off paths_touched.
 const DIGEST_VERSION = 4;
 
 /** Staleness signature: logic version + message count + last id + last timestamp. */

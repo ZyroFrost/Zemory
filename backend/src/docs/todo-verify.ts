@@ -1,20 +1,20 @@
-// `zemory todo verify` — ĐO LẠI từng mục trong `05_TODO.md` thay vì đọc rồi chép.
+// `zemory todo verify` — RE-MEASURES each item in `05_TODO.md` instead of reading and copying.
 //
-// Vì sao có file này (user chốt 2026-08-06, sau khi lỗi TÁI DIỄN SUỐT MỘT THÁNG): mỗi mục
-// TODO là một **khẳng định về trạng thái** ("chưa làm", "chưa có", "còn thiếu"), mà khẳng
-// định thì phải truy được về nguồn kiểm được. `.md` là nguồn của NỘI DUNG, KHÔNG phải nguồn
-// của SỰ THẬT HỆ THỐNG. Đọc sổ rồi báo lại y nguyên = báo cáo chưa xác minh — và đo tay
-// 2026-08-05 cho thấy **11/58 mục sai (~19%)**.
+// Why this file exists (user settled 2026-08-06, after the bug RECURRED FOR A WHOLE MONTH): every
+// TODO item is a **claim about state** ("not done", "not there yet", "still missing"), and a claim
+// must trace back to a checkable source. The `.md` is the source of CONTENT, NOT the source
+// of SYSTEM TRUTH. Reading the log and reporting it back verbatim = an unverified report — and a manual measurement
+// on 2026-08-05 showed **11/58 items wrong (~19%)**.
 //
-// Luật `02_RULES §Hành xử` đã cấm chuyện đó TỪ TRƯỚC và vẫn hỏng ⇒ thêm chữ là vô nghĩa,
-// phải có MÁY canh. Đúng doctrine `structure-sync`: *thứ chặn drift là code, không phải rule
-// dễ quên.*
+// The rule `02_RULES §Hành xử` forbade that ALREADY and it still broke ⇒ adding words is pointless,
+// a MACHINE must watch. Exactly the `structure-sync` doctrine: *what stops drift is code, not a rule
+// that is easy to forget.*
 //
-// RANH GIỚI CỐ Ý (HP điều 13 — máy dựng, agent kiểm): công cụ này KHÔNG phán "mục này đã
-// xong". Nó chỉ trả lời những câu TẤT ĐỊNH — *"cái tên mục này nhắc tới có tồn tại trong
-// repo không?"* — rồi in bảng LỆCH. Phần ngữ nghĩa ("tồn tại nghĩa là đã làm xong chưa")
-// thuộc về agent/người đọc. Máy đoán ngữ nghĩa thì sẽ đẻ ra một lớp khẳng định chưa xác
-// minh MỚI, đúng thứ nó sinh ra để diệt.
+// DELIBERATE BOUNDARY (constitution article 13 — the machine builds, the agent checks): this tool does NOT rule "this item is
+// done". It only answers DETERMINISTIC questions — *"does the name this item mentions exist in the
+// repo?"* — then prints a DRIFT table. The semantic part ("does existing mean it is done?")
+// belongs to the agent/reader. A machine guessing semantics would spawn a NEW layer of unverified
+// claims, exactly what it was built to kill.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -26,23 +26,23 @@ import { listDir } from "../util/list-dir.js";
 export type TodoStatus = "open" | "doing" | "done";
 
 export interface TodoRef {
-  /** Chuỗi nguyên văn trong backtick. */
+  /** The literal string inside backticks. */
   raw: string;
   kind: "file" | "symbol" | "endpoint";
-  /** Tìm thấy ở đâu (đường tương đối repo), rỗng nếu không thấy. */
+  /** Where it was found (repo-relative path), empty if not found. */
   foundAt: string;
   exists: boolean;
 }
 
 export interface TodoItem {
-  /** Dòng bắt đầu mục trong `05_TODO.md` (1-based) — để nhảy thẳng tới. */
+  /** Line where the item starts in `05_TODO.md` (1-based) — to jump straight to it. */
   line: number;
   /** Last line of the item (1-based, continuation lines included); the item's time is the NEWEST line in line..lastLine. */
   lastLine: number;
   status: TodoStatus;
-  /** Dòng đầu, cắt ngắn cho bảng. */
+  /** First line, shortened for the table. */
   title: string;
-  /** Toàn văn mục (gồm dòng nối tiếp) — nguồn để rút ref. */
+  /** Full text of the item (including continuation lines) — the source refs are pulled from. */
   body: string;
   refs: TodoRef[];
 }
@@ -54,7 +54,7 @@ export interface TodoFinding {
   detail: string;
 }
 
-/** Giây epoch của lần commit cuối chạm `file`; 0 = không tra được (chưa commit / không có git). */
+/** Epoch seconds of the last commit touching `file`; 0 = could not look up (not committed / no git). */
 function lastCommitTime(root: string, file: string): number {
   try {
     const out = execFileSync("git", ["log", "-1", "--format=%ct", "--", file], { windowsHide: true,
@@ -69,10 +69,10 @@ function lastCommitTime(root: string, file: string): number {
 }
 
 /**
- * Giây epoch của lần commit cuối chạm TỪNG DÒNG của một file (1-based).
+ * Epoch seconds of the last commit touching EACH LINE of a file (1-based).
  *
- * Một lệnh `git blame` cho cả file thay vì mỗi dòng một lệnh — 57 mục thì đó là khác biệt
- * giữa "chạy được trong gate" và "không ai bật".
+ * One `git blame` for the whole file instead of one command per line — with 57 items that is the difference
+ * between "runs inside the gate" and "no one turns it on".
  */
 function blameLineTimes(root: string, file: string): Map<number, number> {
   const out = new Map<number, number>();
@@ -85,7 +85,7 @@ function blameLineTimes(root: string, file: string): Map<number, number> {
       stdio: ["ignore", "pipe", "ignore"],
     });
   } catch {
-    return out; // không có git / file chưa commit ⇒ bỏ trục thời gian, không bịa
+    return out; // no git / file not committed ⇒ drop the time axis, do not make things up
   }
   let line = 0;
   let time = 0;
@@ -106,20 +106,20 @@ function blameLineTimes(root: string, file: string): Map<number, number> {
 export interface TodoVerifyReport {
   file: string;
   items: TodoItem[];
-  /** Mục có ít nhất một ref kiểm được. */
+  /** An item with at least one checkable ref. */
   checkable: number;
   findings: TodoFinding[];
 }
 
-// ── Rút tham chiếu KIỂM ĐƯỢC ────────────────────────────────────────────────
-// Chỉ nhận ba khuôn có thể tra tất định. Mọi thứ khác trong backtick (câu lệnh, số đo,
-// tên người) cố ý BỎ QUA: bắt bừa thì bảng lệch đầy nhiễu, mà bảng nhiễu thì không ai đọc —
-// đúng cách cảnh báo cũ đã chết.
+// ── Pulling out CHECKABLE references ────────────────────────────────────────────────
+// Only accepts three shapes that can be looked up deterministically. Everything else in backticks (commands, measurements,
+// people's names) is DELIBERATELY IGNORED: catching everything fills the drift table with noise, and a noisy table no one reads —
+// exactly how the old warning died.
 const RE_FILE = /`([A-Za-z0-9_@][A-Za-z0-9_./-]*\.(?:ts|tsx|mjs|cjs|js|py|md|json|toml))`/g;
 const RE_SYMBOL = /`([A-Za-z_][A-Za-z0-9_]{3,})\(\)`|`([A-Z][A-Z0-9_]{4,})`/g;
 const RE_ENDPOINT = /`(\/[a-z][a-z0-9-]{2,})`/g;
 
-/** Tên file được nhắc kiểu rút gọn (`commands/memory.ts`) ⇒ khớp theo ĐUÔI đường dẫn. */
+/** A file mentioned in short form (`commands/memory.ts`) ⇒ matched by the path SUFFIX. */
 function findFile(root: string, needle: string): string {
   const want = needle.replace(/\\/g, "/").toLowerCase();
   // A path written in full from the repo root is looked up as it stands, before the walk and its SKIP list: measured
@@ -127,9 +127,9 @@ function findFile(root: string, needle: string): string {
   // the walk never enters `attic`.
   const direct = join(root, needle);
   if (needle.includes("/") && existsSync(direct) && !statSync(direct).isDirectory()) return needle.replace(/\\/g, "/");
-  // `.claude/` và `docs_template/` LÀ nội dung repo (skill, bản mẫu) — bỏ qua chúng thì
-  // `SKILL.md`/`conventions.md` bị báo chết oan. `data/` thì bỏ thật: nó là runtime,
-  // gitignored, và chứa cache model hàng nghìn file.
+  // `.claude/` and `docs_template/` ARE repo content (skills, templates) — skipping them makes
+  // `SKILL.md`/`conventions.md` wrongly reported dead. `data/` is really skipped: it is runtime,
+  // gitignored, and holds a model cache of thousands of files.
   const SKIP = new Set(["node_modules", ".git", "dist", "attic", "data"]);
   let hit = "";
   const walk = (dir: string, depth: number): void => {
@@ -193,7 +193,7 @@ function findInSource(src: { byFile: Map<string, string> }, needle: string): str
   return "";
 }
 
-/** Tách `05_TODO.md` thành các mục checklist, gom cả dòng nối tiếp thụt lề. */
+/** Splits `05_TODO.md` into checklist items, gathering indented continuation lines too. */
 export function parseTodoItems(md: string): TodoItem[] {
   const lines = md.split(/\r?\n/);
   const items: TodoItem[] = [];
@@ -212,7 +212,7 @@ export function parseTodoItems(md: string): TodoItem[] {
       cur = { line: i + 1, lastLine: i + 1, status, title: m[3].slice(0, 110), body: m[3], refs: [] };
       continue;
     }
-    // Dòng nối tiếp: thụt lề và KHÔNG mở mục mới.
+    // Continuation line: indented and NOT opening a new item.
     if (cur && /^\s+\S/.test(ln)) {
       cur.body += `\n${ln}`;
       cur.lastLine = i + 1;
@@ -224,10 +224,10 @@ export function parseTodoItems(md: string): TodoItem[] {
   return items;
 }
 
-/** Những mục đã tự khai là "hoãn" thì không soi — user chốt gác lại, không phải nợ. */
+/** Items that declare themselves "deferred" are not inspected — the user settled to shelve them, they are not debt. */
 const isDeferred = (it: TodoItem): boolean => it.title.startsWith("⏸") || it.body.includes("HOÃN VÔ THỜI HẠN");
 
-/** Cách nhau dưới 1 ngày thì coi như cùng một đợt sửa — không phải drift. */
+/** Less than 1 day apart counts as the same round of edits — not drift. */
 const STALE_MARGIN_S = 86_400;
 const ymd = (t: number): string => new Date(t * 1000).toISOString().slice(0, 10);
 
@@ -254,12 +254,12 @@ export function deniesExistence(sentence: string, raw: string): boolean {
 }
 
 /**
- * Cắt câu trên văn bản markdown.
+ * Splits sentences in markdown text.
  *
- * Phải GỠ dấu nhấn (`**`, `*`, `_`) TRƯỚC khi cắt: docs ở đây viết `**Edge id chưa ai TIÊU
- * THỤ.** Mới có phía phát…` — dấu chấm bị `**` chen giữa nên phép cắt "chấm rồi khoảng
- * trắng" không nhận ra, hai câu dính làm một và phủ định của câu trước rỉ sang câu sau.
- * Đó chính là cách bản đầu báo oan `/code-graph`.
+ * Emphasis marks (`**`, `*`, `_`) must be REMOVED BEFORE splitting: docs here write `**Edge id chưa ai TIÊU
+ * THỤ.** Mới có phía phát…` — the period has `**` wedged in, so the "period then whitespace" split
+ * does not see it, two sentences stick together and the negation of the first leaks into the next.
+ * That is exactly how the first version wrongly flagged `/code-graph`.
  */
 export function markdownSentences(body: string): string[] {
   const flat = body.replace(/\*\*/g, "").replace(/(?<!\w)[*_](?!\w)/g, "");
@@ -270,9 +270,9 @@ export function markdownSentences(body: string): string[] {
 }
 
 export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
-  // Nhà của sổ lấy từ MARKER (ADAPT v2 · N2): repo đặt harness ở `harness/agent` mà gate đi
-  // tìm `docs/agent/05_TODO.md` thì nó báo "0 mục" — một cổng KHÔNG BAO GIỜ ĐỎ ĐƯỢC, tức tệ
-  // hơn không có cổng (nó phát ra lời bảo đảm trong khi chưa hề nhìn).
+  // The log's home comes from the MARKER (ADAPT v2 · N2): a repo that puts its harness in `harness/agent` while the gate goes
+  // looking for `docs/agent/05_TODO.md` reports "0 items" — a gate that CAN NEVER GO RED, i.e. worse
+  // than no gate (it issues a guarantee without having looked at all).
   const file = todoPath ?? harnessPathsAt(root).todo;
   if (!existsSync(file)) throw new Error(`Không thấy ${file}`);
   const items = parseTodoItems(readTextFile(file));
@@ -314,18 +314,18 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
   for (const it of items) {
     if (isDeferred(it) || !it.refs.length) continue;
 
-    // Luật ở đây BẤT ĐỐI XỨNG, và phải vậy. Một mục TODO nói về artefact theo hai giọng
-    // trái ngược, nên cùng một sự kiện ("có tồn tại") mang ý nghĩa ngược nhau:
-    //   · giọng PHỦ ĐỊNH ("`X` chưa wire", "chưa có `X`") ⇒ tồn tại = ĐÁNG NGỜ (sổ thối).
-    //   · giọng KHẲNG ĐỊNH ("sửa `X`", "xem `X`")         ⇒ THIẾU  = ĐÁNG NGỜ (trỏ vào hư vô).
-    // Bản đầu bỏ qua chiều giọng nên gắn nhãn *"sổ khẳng định có, repo không có"* cho
-    // `/session-raw` — trong khi sổ nói rõ nó CHƯA làm. Báo ngược hẳn ý người viết.
+    // The rule here is ASYMMETRIC, and it must be. A TODO item speaks about an artefact in two
+    // opposite voices, so the same event ("it exists") carries opposite meanings:
+    //   · NEGATIVE voice ("`X` not wired yet", "no `X` yet") ⇒ existing = SUSPICIOUS (stale log).
+    //   · AFFIRMATIVE voice ("fix `X`", "see `X`")         ⇒ MISSING  = SUSPICIOUS (points at nothing).
+    // The first version ignored the voice and labelled *"log claims it exists, repo does not have it"* on
+    // `/session-raw` — while the log said clearly it was NOT done yet. Reported the exact opposite of what the writer meant.
     const sentences = markdownSentences(it.body);
     const negated = (raw: string): boolean => sentences.some((s) => s.includes(`\`${raw}\``) && NEG.test(s));
 
-    // ① REF CHẾT — ref được nhắc với giọng KHẲNG ĐỊNH mà repo không có.
-    //    Chỉ tính ref có dấu `/` (doc đang khẳng định VỊ TRÍ) hoặc endpoint; tên trần
-    //    (`MEMORY.md`, `graph.json`) bỏ qua vì hay trỏ ra ngoài repo / là file sinh lúc chạy.
+    // ① DEAD REF — a ref mentioned in the AFFIRMATIVE voice that the repo does not have.
+    //    Only counts refs with a `/` (the doc is claiming a LOCATION) or endpoints; bare names
+    //    (`MEMORY.md`, `graph.json`) are skipped because they often point outside the repo / are files generated at runtime.
     const dead = it.refs.filter(
       (r) => !r.exists && !negated(r.raw) && (r.kind === "endpoint" || r.raw.includes("/")),
     );
@@ -340,9 +340,9 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
 
     if (it.status !== "open" && it.status !== "doing") continue;
 
-    // ② "0 match" — sổ tự nêu một PHÉP ĐO (`mcp.ts` 0 match `graph`). Đo lại đúng phép đó
-    //    thay vì chỉ hỏi file có tồn tại không: câu này khẳng định NỘI DUNG, không phải sự
-    //    tồn tại. Đây là loại khẳng định thối nhanh nhất — code mọc thêm là nó sai ngay.
+    // ② "0 match" — the log itself states a MEASUREMENT (`mcp.ts` 0 match `graph`). Re-run exactly that measurement
+    //    instead of only asking whether the file exists: this sentence claims CONTENT, not
+    //    existence. It is the fastest-rotting kind of claim — the moment code grows it is wrong.
     const measured = new Set<string>();
     for (const m of it.body.matchAll(/`([A-Za-z0-9_./-]+\.(?:ts|mjs|js|py))`\s*0 match\s*`([A-Za-z0-9_]+)`/g)) {
       const [, fileRaw, term] = m;
@@ -359,22 +359,22 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
       }
     }
 
-    // ④ CODE MỚI HƠN SỔ — trục THỜI GIAN, và đây mới là trục bắt được ca đã trả giá nặng
-    //    nhất. Ca write-gate thật KHÔNG heuristic chữ nghĩa nào bắt nổi: sổ ghi "chưa sửa"
-    //    và nêu tên hàm CŨ (`acquireCliWrite`), còn bản vá landing dưới một tên HOÀN TOÀN
-    //    MỚI (`acquireCliWriteLock`) mà sổ không hề nhắc. Chữ trong sổ không mâu thuẫn với
-    //    chữ nào trong code — nhưng git thì biết: file đó đã bị sửa SAU khi dòng sổ này
-    //    được viết. "Đã đụng vào sau" không chứng minh "đã xong", nên đây là NGHI VẤN để
-    //    người đọc đo lại, đúng vai máy-nêu-sự-kiện.
+    // ④ CODE NEWER THAN THE LOG — the TIME axis, and this is the axis that catches the case that cost the
+    //    most. The real write-gate case could NOT be caught by any wording heuristic: the log said "not fixed"
+    //    and named the OLD function (`acquireCliWrite`), while the patch landed under an ENTIRELY
+    //    NEW name (`acquireCliWriteLock`) the log never mentioned. No word in the log contradicts
+    //    any word in the code — but git knows: that file was changed AFTER this log line
+    //    was written. "Touched afterwards" does not prove "done", so this is a SUSPICION for
+    //    the reader to re-measure, exactly the machine-states-the-event role.
     // The item's time is its NEWEST line, not just the first: a re-measure note is usually written in the body
     // while the first line stays untouched, so the first line alone kept flagging items just re-measured (Dashboard 21/11).
     let itemTime = 0;
     for (let l = it.line; l <= it.lastLine; l++) itemTime = Math.max(itemTime, lineTimes.get(l) ?? 0);
     if (itemTime) {
       const newer = it.refs
-        // Chỉ canh file CODE. Đo 2026-08-07: để cả `.md` thì `AGENTS.md`/`CLAUDE.md` — hub
-        // docs đổi hàng tuần vì đủ lý do không liên quan — flag oan 2/4 mục; ca thật
-        // (write-gate) là file .ts. Gate ồn là gate chết (bài học cloudguard).
+        // Only watches CODE files. Measured 2026-08-07: including `.md` made `AGENTS.md`/`CLAUDE.md` — hub
+        // docs that change weekly for all sorts of unrelated reasons — falsely flag 2/4 items; the real case
+        // (write-gate) was a .ts file. A noisy gate is a dead gate (the cloudguard lesson).
         .filter((r) => r.exists && r.kind === "file" && r.foundAt && !r.foundAt.endsWith(".md"))
         .map((r) => ({ r, t: fileTimeCache.get(r.foundAt) ?? 0 }))
         .filter((x) => x.t > itemTime + STALE_MARGIN_S);
@@ -390,10 +390,10 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
       }
     }
 
-    // ③ NGHI ĐÃ XONG — sổ nói "X chưa có" ngay trong câu nêu tên X, mà X tồn tại thật.
-    //    Đúng khuôn hai ca đã trả giá: write-gate ghi "chưa sửa" trong khi
-    //    `acquireCliWriteLock` có kèm test; plan 14 ghi "chưa chốt tray" trong khi
-    //    `platform/tray.ts` nặng 24 KB.
+    // ③ SUSPECTED DONE — the log says "X not there yet" in the very sentence naming X, while X really exists.
+    //    Exactly the shape of two cases that cost us: write-gate said "not fixed" while
+    //    `acquireCliWriteLock` came with a test; plan 14 said "tray not settled" while
+    //    `platform/tray.ts` weighed 24 KB.
     const suspects = it.refs.filter(
       (r) => r.exists && !measured.has(r.raw) && sentences.some((s) => deniesExistence(s, r.raw)),
     );
@@ -431,8 +431,8 @@ export function formatTodoVerify(r: TodoVerifyReport): string {
       out.push(`\n  ✗ REF CHẾT (${dead.length}) — sổ trỏ vào thứ không còn tồn tại:`);
       for (const f of dead) out.push(`    ${base}:${f.line}  ${f.title}\n        ${f.detail}`);
     }
-    // Loại này từng bị NUỐT: findings có (exit 1) mà bảng in 0 dòng — gate đỏ không nói vì
-    // sao là gate bị tắt. Bắt buộc mọi kind có mặt trong bảng; kind mới phải thêm ở ĐÂY.
+    // This kind was once SWALLOWED: findings existed (exit 1) but the table printed 0 rows — a red gate that does not say why
+    // is a gate turned off. Every kind must be present in the table; a new kind must be added HERE.
     if (newer.length) {
       out.push(`\n  ⏱ CODE MỚI HƠN SỔ (${newer.length}) — file mục nêu tên đã bị sửa SAU khi dòng sổ được viết (đo lại rồi cập nhật sổ):`);
       for (const f of newer) out.push(`    ${base}:${f.line}  ${f.title}\n        ${f.detail}`);

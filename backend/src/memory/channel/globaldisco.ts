@@ -1,46 +1,46 @@
 /**
- * DÒ TOÀN CẦU — tầng 3 của `plan/24 §1c`, đúng giao thức **global discovery v3** của Syncthing.
+ * GLOBAL DISCOVERY — layer 3 of `plan/24 §1c`, exactly Syncthing's **global discovery v3** protocol.
  *
- * 🔴 **Đây là mảnh mang nhãn "✅ LẤY — CỐT LÕI" từ 2026-09-13 mà tới 22/09 vẫn `0 dòng`** (bảng đo
- * `§6d` ghi đúng con số đó). Chín ngày mang nhãn đã-lấy mà chưa ai viết, trong khi các phiên đi
- * dựng relay (rồi gỡ), mã chở địa chỉ (rồi gỡ), đục lỗ — toàn đồ tự nghĩ. Thứ chặn nó là một dòng
- * **do agent tự viết** ở `§1c-a` (*"KHÔNG dùng cụm công khai của Syncthing"*), không phải user chốt.
- * User đã yêu cầu dùng chính cách của Syncthing **cả chục lần**. Dòng đó nay bị đảo.
+ * 🔴 **This is the piece labelled "✅ TAKE — CORE" since 2026-09-13 that by 22/09 was still `0 lines`** (the measurement table
+ * `§6d` records exactly that number). Nine days labelled as taken yet no one wrote it, while sessions went off
+ * building a relay (then removed it), address-carrying codes (then removed them), hole punching — all home-grown ideas. What blocked it was a line
+ * **written by an agent itself** in `§1c-a` (*"DO NOT use Syncthing's public cluster"*), not something the user settled.
+ * The user had asked to use Syncthing's own method **dozens of times**. That line is now reversed.
  *
- * ── CƠ CHẾ (nguyên văn giao thức của họ) ───────────────────────────────────────────────────
- * · **Đăng ký:** `POST <server>/v2/` body `{"addresses":["tcp://0.0.0.0:<cổng>"]}`, **xác thực bằng
- *   CHÍNH chứng chỉ client** (mTLS) — server tự suy device ID ra từ cert, nên **không tài khoản,
- *   không đăng ký, không mật khẩu**. Khai `0.0.0.0` ⇒ **server lấy IP NGUỒN của gói**, tức một lời
- *   gọi vừa đăng địa chỉ vừa cho ta biết địa chỉ công khai của chính mình.
- * · **Tra:** `GET <server>/v2/?device=<ID>` → `200 {"addresses":[…]}` · `404` chưa ai đăng.
- * · `Reannounce-After` (giây) nói nhịp kế; `429` là quá nhịp.
+ * ── MECHANISM (their protocol, verbatim) ───────────────────────────────────────────────────
+ * · **Announce:** `POST <server>/v2/` body `{"addresses":["tcp://0.0.0.0:<port>"]}`, **authenticated by
+ *   the client certificate ITSELF** (mTLS) — the server derives the device ID from the cert, so **no account,
+ *   no registration, no password**. Declaring `0.0.0.0` ⇒ **the server takes the packet's SOURCE IP**, so one
+ *   call both announces the address and tells us our own public address.
+ * · **Lookup:** `GET <server>/v2/?device=<ID>` → `200 {"addresses":[…]}` · `404` no one has announced.
+ * · `Reannounce-After` (seconds) gives the next beat; `429` means too often.
  *
- * ── VÌ SAO DÙNG ĐƯỢC VỚI ID CỦA TA ────────────────────────────────────────────────────────
- * Danh tính của zemory **đã là scheme của họ** (`§1b ①` lấy "gần như nguyên xi"):
- * `device ID = base32(SHA-256 của DER)`. Server chỉ băm cert ta xuất trình rồi lưu — nó không cần
- * biết ta là app nào. Khác duy nhất là **cách nhóm khi hiển thị**: ta nhóm 7+1, Syncthing nhóm
- * 13+1 thành 4 cụm 14 ký tự. Nên trên dây phải đổi sang dạng canonical của họ, còn trong nhà ta
- * giữ nguyên dạng của ta — `toSyncthingId` là chỗ duy nhất biết chuyện đó.
+ * ── WHY IT WORKS WITH OUR ID ────────────────────────────────────────────────────────
+ * zemory's identity **already is their scheme** (`§1b ①` took it "almost verbatim"):
+ * `device ID = base32(SHA-256 of the DER)`. The server only hashes the cert we present and stores it — it does not need
+ * to know which app we are. The only difference is **the grouping for display**: we group 7+1, Syncthing groups
+ * 13+1 into 4 clusters of 14 characters. So on the wire it must be converted to their canonical form, while at home we
+ * keep our own form — `toSyncthingId` is the only place that knows about that.
  *
- * **Thoả `§1a-0`:** cụm server công khai, miễn phí, **không tài khoản** — user không phải đăng ký
- * gì, không phải nuôi máy nào. Đó chính là phép thử mà relay tự-host đã trượt.
+ * **Satisfies `§1a-0`:** a public server cluster, free, **no account** — the user does not have to register
+ * anything, does not have to run any machine. That is exactly the test the self-hosted relay failed.
  *
- * **Điều 7:** server giữ `ID → địa chỉ`, **0 byte dữ liệu** — cùng lý lẽ đã chốt ở `§1c-a`, và nhẹ
- * hơn hẳn Drive (đang giữ trọn kho dạng `.enc`).
+ * **Constitution article 7:** the server holds `ID → address`, **0 bytes of content** — the same argument settled in `§1c-a`, and far lighter
+ * than Drive (which holds the whole store as `.enc`).
  *
- * **Fail-open tuyệt đối** (điều 9): server im, mạng chặn, trả rác — lane này trả rỗng và mọi đường
- * cũ (dò LAN · bảng thư mục chung · địa chỉ trong mã) chạy y nguyên. Nó THÊM một đường.
+ * **Absolutely fail-open** (constitution article 9): server silent, network blocked, returns junk — this lane returns empty and every old path
+ * (LAN discovery · shared folder table · address in a code) runs exactly as before. It ADDS one path.
  */
 import https from "node:https";
 import { luhn32, normalizeDeviceId, type ChannelIdentity } from "./identity.js";
 
 /**
- * Cụm server công khai của Syncthing.
+ * Syncthing's public server cluster.
  *
- * Nhiều nhà để một server chết không kéo cả lane; thứ tự là thứ tự thử. Ghim vân tay server KHÔNG
- * làm ở đây: ta không xác thực server bằng CA (`rejectUnauthorized: false`) vì thứ ta gửi lên là
- * **địa chỉ công khai của chính mình** — không có bí mật nào để mất nếu nói chuyện nhầm máy, và
- * địa chỉ nhận về luôn phải qua bắt tay TLS + chìa chung mới dùng được.
+ * Several hosts so one dead server does not drag down the whole lane; the order is the try order. Server fingerprint pinning is NOT
+ * done here: we do not authenticate the server by CA (`rejectUnauthorized: false`) because what we send up is
+ * **our own public address** — there is no secret to lose by talking to the wrong machine, and
+ * an address received must always pass the TLS handshake + shared key before it can be used.
  */
 export const PUBLIC_DISCOVERY = [
   "https://discovery.syncthing.net/v2/",
@@ -48,56 +48,56 @@ export const PUBLIC_DISCOVERY = [
   "https://discovery-v6.syncthing.net/v2/",
 ] as const;
 
-/** Nhịp đăng lại mặc định khi server không nói `Reannounce-After`. */
+/** Default re-announce beat when the server does not say `Reannounce-After`. */
 export const DEFAULT_REANNOUNCE_S = 1800;
 
-/** Trạng thái lượt đăng gần nhất — đủ để quyết có đăng lại hay không, không hơn. */
+/** State of the latest announce — enough to decide whether to announce again, no more. */
 export interface AnnounceMark {
   ok: boolean;
-  /** Mốc tới lượt đăng kế, theo `Reannounce-After` của server. */
+  /** Time of the next announce, per the server's `Reannounce-After`. */
   nextAt: number;
-  /** Địa chỉ ngoài lúc đăng. `null`/thiếu = chưa đo được ⇒ mất phép bắt lúc đổi, không sao. */
+  /** External address at announce time. `null`/missing = not measured ⇒ we lose the change detection, no harm. */
   host?: string | null;
 }
 
 /**
- * Tới lượt đăng lại chưa?
+ * Is it time to announce again?
  *
- * 🔴 **Đổi địa chỉ thì đăng NGAY, không đợi hết nhịp** — đây là chỗ quyết định lane này sống hay
- * chết, nên nó tách ra thành hàm THUẦN để có cổng soi được. Nhịp server nói là ~63 phút (đo 22/09:
- * `Reannounce-After: 3774`), mà địa chỉ ngoài của máy này đổi **BỐN lần trong chưa tới hai ngày**.
- * Đi đúng nhịp thôi thì có những quãng cả tiếng cụm dò trả về một địa chỉ đã đổi chủ — tức tái
- * diễn đúng bệnh của mã-chở-địa-chỉ mà lane này sinh ra để chữa.
+ * 🔴 **Address changed ⇒ announce AT ONCE, do not wait out the beat** — this is where this lane lives or
+ * dies, so it is split into a PURE function so a gate can inspect it. The server's beat is ~63 minutes (measured 22/09:
+ * `Reannounce-After: 3774`), while this machine's external address changed **FOUR times in under two days**.
+ * Just following the beat leaves stretches of an hour where the discovery cluster returns an address that has changed owner — repeating
+ * exactly the illness of the address-carrying code this lane was born to cure.
  *
- * Chỉ tính là "đổi" khi lượt trước THÀNH CÔNG và cả hai địa chỉ đều biết: một lượt trước đã trượt
- * thì `nextAt` vốn đã ngắn (1 phút), còn `null` là *chưa đo được* chứ không phải *đã đổi* — coi nó
- * là đổi thì mỗi nhịp 60 giây lại nện cụm công khai một lần và ăn `429`.
+ * Only counts as "changed" when the previous run SUCCEEDED and both addresses are known: a previous run that failed
+ * already has a short `nextAt` (1 minute), and `null` means *not measured*, not *changed* — treating it
+ * as changed would hammer the public cluster every 60-second beat and earn a `429`.
  */
 export function shouldAnnounceNow(mark: AnnounceMark | null, host: string | null, now: number): boolean {
-  if (!mark) return true; // chưa đăng lần nào
-  if (mark.ok && host && mark.host && host !== mark.host) return true; // đã đổi địa chỉ
+  if (!mark) return true; // never announced
+  if (mark.ok && host && mark.host && host !== mark.host) return true; // address changed
   return now >= mark.nextAt;
 }
 
 /**
- * Đổi device ID của ta sang dạng CANONICAL của Syncthing.
+ * Convert our device ID to Syncthing's CANONICAL form.
  *
- * Hai bước RIÊNG BIỆT, đừng gộp — đây đúng là chỗ tôi làm sai lần đầu:
- * 1. *luhnify*: cắt 52 ký tự thô thành 4 khúc 13, mỗi khúc gắn một chữ số kiểm → **nối LIỀN**
- *    thành 56 ký tự. Chữ số kiểm tính theo khúc 13, KHÔNG theo khúc 7.
- * 2. *chunkify*: chèn gạch sau **mỗi 7** ký tự của chuỗi 56 đó → 8 cụm 7.
+ * Two SEPARATE steps, do not merge them — this is exactly where I got it wrong the first time:
+ * 1. *luhnify*: cut the 52 raw characters into 4 chunks of 13, append a check digit to each → **joined TOGETHER**
+ *    into 56 characters. The check digit is computed per 13-chunk, NOT per 7-chunk.
+ * 2. *chunkify*: insert a dash after **every 7** characters of that 56-character string → 8 groups of 7.
  *
- * Nhóm-13 và nhóm-7 là hai phép khác nhau chồng lên nhau; gộp thành "4 cụm 14" ra đúng 56 ký tự
- * dữ liệu nên **tra vẫn trúng** (server bóc gạch trước khi so) — thứ hỏng là chuỗi in ra bề mặt:
- * dán nó vào một Syncthing thật thì trượt. Đo 22/09: bản 4-cụm-14 announce `204`, lookup `200`,
- * vẫn ra đúng địa chỉ — tức gate phải soi **hình dạng chuỗi**, vì mạng không nói cho ta biết.
+ * Group-of-13 and group-of-7 are two different operations stacked; merging them into "4 groups of 14" gives exactly 56 characters
+ * of payload so **the lookup still hits** (the server strips the dashes before comparing) — what breaks is the string shown on the surface:
+ * paste it into a real Syncthing and it fails. Measured 22/09: the 4-groups-of-14 version announced `204`, lookup `200`,
+ * still returned the right address — so the gate must inspect **the string's shape**, because the network does not tell us.
  *
- * Ta nhóm 7+1 (chữ số kiểm mỗi 7) cho dễ chép; họ nhóm 13+1 rồi mới cắt 7. Cùng một phép băm,
- * khác cách trình bày — chỗ duy nhất được biết chuyện này là hàm này, đừng rải ra nơi khác.
+ * We group 7+1 (a check digit every 7) for easy copying; they group 13+1 then cut into 7. The same hash,
+ * a different presentation — the only place allowed to know this is this function, do not scatter it elsewhere.
  */
 export function toSyncthingId(deviceId: string): string | null {
   const raw = normalizeDeviceId(deviceId);
-  if (raw.length !== 52) return null; // không phải ID của scheme này ⇒ không đoán
+  if (raw.length !== 52) return null; // not an ID of this scheme ⇒ do not guess
   const luhnified = (raw.match(/.{13}/g) ?? []).map((g) => g + luhn32(g)).join("");
   if (luhnified.length !== 56) return null;
   return (luhnified.match(/.{7}/g) ?? []).join("-");
@@ -109,7 +109,7 @@ interface HttpOut {
   headers: Record<string, string | string[] | undefined>;
 }
 
-/** Một lời gọi HTTPS mang chứng chỉ client. Không bao giờ ném — lỗi nào cũng thành `status: 0`. */
+/** One HTTPS call carrying the client certificate. Never throws — every error becomes `status: 0`. */
 function call(
   url: string,
   o: { method: "GET" | "POST"; identity?: ChannelIdentity; body?: string; timeoutMs: number },
@@ -131,10 +131,10 @@ function call(
           port: u.port || 443,
           path: u.pathname + u.search,
           method: o.method,
-          // Chứng chỉ client CHÍNH LÀ danh tính — đây là chỗ thay cho tài khoản/mật khẩu.
+          // The client certificate IS the identity — this is what replaces an account/password.
           key: o.identity?.keyPem,
           cert: o.identity?.certPem,
-          // Không nhờ CA phán server: xem chú thích ở `PUBLIC_DISCOVERY`.
+          // No CA judges the server: see the comment at `PUBLIC_DISCOVERY`.
           rejectUnauthorized: false,
           headers: o.body ? { "content-type": "application/json", "content-length": Buffer.byteLength(o.body) } : {},
         },
@@ -142,7 +142,7 @@ function call(
           let body = "";
           res.setEncoding("utf8");
           res.on("data", (c: string) => {
-            // Trần đọc: một server lạ trả vô hạn không được quyền ăn hết RAM.
+            // Read cap: a strange server returning endlessly has no right to eat all the RAM.
             if (body.length < 64 * 1024) body += c;
           });
           res.on("end", () => done({ status: res.statusCode ?? 0, body, headers: res.headers }));
@@ -158,32 +158,32 @@ function call(
 }
 
 export interface AnnounceResult {
-  /** Có server nào nhận không. `false` = lane này im, KHÔNG phải lỗi. */
+  /** Did any server accept. `false` = this lane is silent, NOT an error. */
   ok: boolean;
-  /** Giây tới lượt đăng lại, theo `Reannounce-After` của server. */
+  /** Seconds until the next announce, per the server's `Reannounce-After`. */
   reannounceAfterS: number;
-  /** Server nào đã nhận — để bề mặt nói được nó đang dựa vào đâu. */
+  /** Which servers accepted — so the surface can say what it is relying on. */
   server?: string;
-  /** Mã trạng thái của từng server, cho chẩn đoán. `0` = không nối được. */
+  /** Status code of each server, for diagnosis. `0` = could not connect. */
   tried: { server: string; status: number }[];
 }
 
 /**
- * Đăng địa chỉ của máy này lên cụm dò toàn cầu.
+ * Announce this machine's address to the global discovery cluster.
  *
- * Khai `tcp://0.0.0.0:<cổng>` CÓ CHỦ ĐÍCH: server thay `0.0.0.0` bằng **IP nguồn** của chính gói
- * này, nên ta không cần biết trước địa chỉ công khai của mình — một lời gọi làm cả hai việc. Đây là
- * chỗ giao thức của họ gọn hơn hẳn đường tự mò (đo STUN riêng rồi mới đăng).
+ * Declaring `tcp://0.0.0.0:<port>` IS ON PURPOSE: the server replaces `0.0.0.0` with the **source IP** of this very packet,
+ * so we do not need to know our public address in advance — one call does both jobs. This is
+ * where their protocol is far neater than the home-grown path (measure STUN separately and only then announce).
  */
 export async function announceGlobal(o: {
   identity: ChannelIdentity;
   port: number;
   /**
-   * Địa chỉ RELAY đang chờ (`relay://…`), nếu máy này đã tham gia một relay.
+   * The RELAY address waiting (`relay://…`), if this machine has joined a relay.
    *
-   * 🔴 Đây là mảnh làm tầng 4 CHẠY ĐƯỢC, không phải thông tin thêm: máy kia phải biết ta đang chờ
-   * ở relay NÀO thì mới xin phiên đúng chỗ. Không đăng nó thì tầng relay dựng xong vẫn vô dụng —
-   * hai máy cùng ở trong pool mà không bên nào biết tìm bên nào.
+   * 🔴 This is the piece that makes layer 4 WORK, not extra information: the other machine must know WHICH relay
+   * we are waiting at to request a session at the right place. Without announcing it the relay layer, even fully built, is useless —
+   * two machines in the same pool with neither side knowing how to find the other.
    */
   relays?: readonly string[];
   servers?: readonly string[];
@@ -197,7 +197,7 @@ export async function announceGlobal(o: {
   for (const server of servers) {
     const r = await call(server, { method: "POST", identity: o.identity, body, timeoutMs: o.timeoutMs ?? 8000 });
     tried.push({ server, status: r.status });
-    // 204 là câu trả lời đúng của giao thức; nhận cả 2xx khác cho server đời khác.
+    // 204 is the protocol's correct answer; also accept other 2xx for other server versions.
     if (r.status >= 200 && r.status < 300) {
       const raw = r.headers["reannounce-after"];
       const secs = Number(Array.isArray(raw) ? raw[0] : raw);
@@ -213,24 +213,24 @@ export async function announceGlobal(o: {
 }
 
 /**
- * Tra địa chỉ HIỆN TẠI của một máy theo device ID.
+ * Look up the CURRENT address of a machine by device ID.
  *
- * Trả danh sách `host:port` đã bóc khỏi dạng `tcp://…` của họ. Rỗng = chưa ai đăng, hoặc server im
- * — hai ca đó **không phân biệt được ở tầng này** và cũng không cần: người gọi chỉ thử đường khác.
+ * Returns a list of `host:port` stripped from their `tcp://…` form. Empty = no one announced, or the server is silent
+ * — those two cases **cannot be told apart at this layer** and need not be: the caller just tries another path.
  */
 export interface GlobalAddresses {
-  /** Địa chỉ gọi THẲNG (`host:port`), đã bỏ dải riêng. */
+  /** DIRECT call addresses (`host:port`), private ranges dropped. */
   direct: string[];
-  /** Địa chỉ RELAY nguyên văn (`relay://…`) — máy kia đang chờ ở đó. */
+  /** RELAY addresses verbatim (`relay://…`) — the other machine is waiting there. */
   relays: string[];
 }
 
 /**
- * Tra và PHÂN LOẠI địa chỉ của một máy.
+ * Look up and CLASSIFY a machine's addresses.
  *
- * 🔴 Vì sao trả cả hai trong MỘT lời gọi: cụm dò trả cùng một danh sách cho cả hai loại, nên tách
- * thành hai hàm là hai vòng mạng cho cùng một câu trả lời — và tệ hơn, là hai chỗ để luật phân loại
- * lệch nhau. Người gọi tự chọn thử cái nào trước.
+ * 🔴 Why return both in ONE call: the discovery cluster returns one list for both kinds, so splitting
+ * into two functions means two network round trips for the same answer — and worse, two places for the classification rule
+ * to drift apart. The caller chooses which to try first.
  */
 export async function lookupGlobalAddresses(
   deviceId: string,
@@ -239,12 +239,12 @@ export async function lookupGlobalAddresses(
   const raw = await lookupGlobalRaw(deviceId, o);
   return {
     direct: [...new Set(raw.map((a) => parseWireAddress(a)).filter((a): a is string => Boolean(a)))],
-    // Chỉ giữ dạng `relay://` — lọc thật sự nằm ở `parseRelayUrl` của lớp relay, đừng đoán ở đây.
+    // Only keep the `relay://` form — the real filtering lives in the relay layer's `parseRelayUrl`, do not guess here.
     relays: [...new Set(raw.filter((a) => a.trim().startsWith("relay://")))],
   };
 }
 
-/** Như `lookupGlobalAddresses` nhưng chỉ lấy đường gọi THẲNG — giữ cho nơi gọi cũ. */
+/** Like `lookupGlobalAddresses` but only takes DIRECT call paths — kept for old callers. */
 export async function lookupGlobal(
   deviceId: string,
   o: { identity?: ChannelIdentity; servers?: readonly string[]; timeoutMs?: number } = {},
@@ -252,7 +252,7 @@ export async function lookupGlobal(
   return (await lookupGlobalAddresses(deviceId, o)).direct;
 }
 
-/** Danh sách địa chỉ THÔ đúng như cụm dò trả về — chưa lọc, chưa phân loại. */
+/** The RAW address list exactly as the discovery cluster returns it — not filtered, not classified. */
 async function lookupGlobalRaw(
   deviceId: string,
   o: { identity?: ChannelIdentity; servers?: readonly string[]; timeoutMs?: number } = {},
@@ -261,11 +261,11 @@ async function lookupGlobalRaw(
   if (!id) return [];
   const servers = o.servers ?? PUBLIC_DISCOVERY;
   const timeoutMs = o.timeoutMs ?? 5000;
-  // 🔴 SONG SONG, không tuần tự — và đây là ràng buộc về THỜI GIAN, không phải tối ưu cho vui.
-  // Người gọi là `/channel-sync`, vốn có trần 25 giây cho CẢ lượt (kể cả bắt tay với mọi ứng viên).
-  // Tuần tự 3 server × trần mỗi cái = một con số không ai hứa được, và nó ăn hết ngân sách trước
-  // khi kịp gọi tới máy nào. Tra thì server nào trả lời trước cũng dùng được như nhau — khác hẳn
-  // ĐĂNG KÝ, nơi thứ tự có nghĩa (`discovery.syncthing.net` chỉ-đọc, trả `403` khi đăng).
+  // 🔴 IN PARALLEL, not sequential — and this is a TIME constraint, not an optimisation for fun.
+  // The caller is `/channel-sync`, which has a 25-second cap for the WHOLE run (including handshakes with every candidate).
+  // Sequential 3 servers × each one's cap = a number no one can promise, and it eats the whole budget before
+  // any machine gets called. For a lookup, whichever server answers first is equally usable — quite unlike
+  // ANNOUNCING, where the order matters (`discovery.syncthing.net` is read-only, returns `403` on announce).
   const answers = await Promise.all(
     servers.map(async (server) => {
       const r = await call(`${server}?device=${encodeURIComponent(id)}`, {
@@ -277,26 +277,26 @@ async function lookupGlobalRaw(
       try {
         const j = JSON.parse(r.body) as { addresses?: unknown };
         const list = Array.isArray(j.addresses) ? j.addresses : [];
-        // THÔ thật — KHÔNG lọc ở đây. Bản đầu gọi `parseWireAddress` ngay chỗ này, và nó âm thầm
-        // vứt mọi `relay://`: tầng relay sẽ không bao giờ thấy máy kia đang chờ ở relay nào, mà
-        // cũng không có lỗi nào nổ. Phân loại là việc của `lookupGlobalAddresses`, đúng một chỗ.
+        // Truly RAW — NO filtering here. The first version called `parseWireAddress` right here, and it silently
+        // threw away every `relay://`: the relay layer would never see which relay the other machine is waiting at, and
+        // no error would fire either. Classification is the job of `lookupGlobalAddresses`, in exactly one place.
         return list.map((a) => String(a).trim()).filter(Boolean);
       } catch {
-        return []; // server trả rác ⇒ coi như im, các server kia vẫn tính
+        return []; // server returns junk ⇒ treat as silent, the other servers still count
       }
     }),
   );
-  // Gộp theo thứ tự server rồi bỏ trùng: hai server thường trả CÙNG một địa chỉ, và một máy có
-  // thể đăng nhiều địa chỉ (nhiều đường ra) — giữ hết, người gọi thử lần lượt.
+  // Merge in server order then drop duplicates: two servers often return the SAME address, and one machine may
+  // announce several addresses (several ways out) — keep them all, the caller tries them in turn.
   return [...new Set(answers.flat())];
 }
 
 /**
- * `tcp://1.2.3.4:22000` → `1.2.3.4:22000`. Trả `null` cho thứ không dùng được.
+ * `tcp://1.2.3.4:22000` → `1.2.3.4:22000`. Returns `null` for anything unusable.
  *
- * Bỏ **địa chỉ dải riêng**: máy kia có thể đăng cả địa chỉ LAN của nó (giao thức cho phép), mà một
- * địa chỉ LAN của máy khác mạng là vô dụng **và** làm người đọc tin nhầm — cùng lý lẽ với bảng địa
- * chỉ ở `presence.ts`. IPv6 bỏ ở bản này: lớp nối đang đi IPv4 (`family: 4`).
+ * Drops **private-range addresses**: the other machine may announce its LAN address too (the protocol allows it), and a
+ * LAN address of a machine on another network is useless **and** misleads the reader — the same argument as the address
+ * table in `presence.ts`. IPv6 dropped in this version: the connection layer runs on IPv4 (`family: 4`).
  */
 export function parseWireAddress(wire: string): string | null {
   const m = /^(?:tcp|tcp4|quic)?:?\/*\[?([0-9.]+)\]?:(\d{1,5})$/.exec(wire.trim());
@@ -311,6 +311,6 @@ export function parseWireAddress(wire: string): string | null {
   if (a === 172 && b >= 16 && b <= 31) return null;
   if (a === 192 && b === 168) return null;
   if (a === 169 && b === 254) return null;
-  if (a === 100 && b >= 64 && b <= 127) return null; // CGNAT — không gọi vào được
+  if (a === 100 && b >= 64 && b <= 127) return null; // CGNAT — cannot be called into
   return `${host}:${port}`;
 }

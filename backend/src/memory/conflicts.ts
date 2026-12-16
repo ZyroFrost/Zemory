@@ -1,25 +1,25 @@
-// Xung đột ở TẦNG TRÍ NHỚ — hai bản ghi nói ngược nhau về cùng một chuyện.
+// Conflicts at the MEMORY LEVEL — two records that say opposite things about the same matter.
 //
-// Bối cảnh: 2026-08-02 zemory đã đánh dấu được quyết định bị đảo trong CHANGELOG (link
-// `supersedes_id` tất định). Nhưng changelog là thứ người viết tay; còn hai câu trong kho
-// nhớ nói ngược nhau thì vẫn nằm im cạnh nhau, và recall trả cả hai với vẻ chắc chắn như
-// nhau — phiên sau đọc trúng câu chết là làm sai.
+// Background: on 2026-08-02 zemory became able to mark decisions reversed in the CHANGELOG (a deterministic
+// `supersedes_id` link). But the changelog is written by hand; two sentences in the memory
+// store that contradict each other still sit quietly side by side, and recall returns both with the same
+// confidence — a later session that reads the dead one does the wrong thing.
 //
-// THỨ TỰ THEO HP ĐIỀU 6 (nới 2026-08-02b), và đây là chỗ ranh giới phải giữ cho chặt:
-//   ① SCRIPT (file này): lọc ra CẶP NGHI NGỜ — tất định, 0 token, lặp lại ra cùng kết quả.
-//      Dấu hiệu dùng được bằng máy: cùng chủ đề (cùng truy vấn kéo cả hai lên), CÁCH XA
-//      NHAU VỀ THỜI GIAN, và mang dấu hiệu QUYẾT ĐỊNH (từ khoá chốt/đảo, hai thứ tiếng).
-//   ② AGENT LIÊN KẾT phán "có thật sự ngược nhau không" — nó đã ở đó, dùng token của phiên
-//      đang chạy. Lời dặn nằm trong mô tả tool.
-//   ③ zemory tự gọi model: KHÔNG. Không cần tới, nên không mở.
-// Vì vậy file này TUYỆT ĐỐI không kết luận "A mâu thuẫn B" — nó chỉ nói "hai câu này đáng
-// để nhìn". Đặt tên hàm/field theo đúng mức tin đó (`candidates`, không phải `conflicts`).
+// ORDER PER CONSTITUTION ARTICLE 6 (loosened 2026-08-02b), and this is where the boundary must be held tight:
+//   ① SCRIPT (this file): filters out SUSPECT PAIRS — deterministic, 0 tokens, repeatable with the same result.
+//      Signals a machine can use: same topic (the same query pulls both up), FAR APART
+//      IN TIME, and carrying a DECISION signal (settle/reverse keywords, in both languages).
+//   ② The LINKED AGENT judges "are they really opposite" — it is already there, using the tokens of the
+//      running session. The instruction is in the tool description.
+//   ③ zemory calling a model itself: NO. Not needed, so not opened.
+// So this file NEVER concludes "A contradicts B" — it only says "these two sentences are worth
+// a look". Functions/fields are named for exactly that level of confidence (`candidates`, not `conflicts`).
 
 import { recall, getMessage } from "./search.js";
 import { currentMemoryDb } from "./db.js";
 
-/** Dấu hiệu một câu đang CHỐT/ĐẢO điều gì đó. Hai thứ tiếng vì kho nhớ song ngữ.
- *  Cố ý hẹp: bắt rộng thì mọi câu đều thành "quyết định" và bảng kết quả thành rác. */
+/** Signals that a sentence is SETTLING/REVERSING something. Two languages because the memory store is bilingual.
+ *  Deliberately narrow: catch broadly and every sentence becomes a "decision" and the result table turns to junk. */
 const DECISION = [
   /\bchốt\b/i,
   /\bquyết định\b/i,
@@ -45,7 +45,7 @@ export interface ConflictSide {
 }
 
 export interface ConflictCandidate {
-  /** Khoảng cách ngày giữa hai câu — càng xa càng đáng nghi là "luật đã đổi mà chưa ai ghi". */
+  /** Days between the two sentences — the further apart, the more suspect of "the law changed but nobody wrote it down". */
   daysApart: number;
   older: ConflictSide;
   newer: ConflictSide;
@@ -58,17 +58,17 @@ export interface ConflictOptions {
   project?: string;
   all?: boolean;
   limit?: number;
-  /** Ngưỡng ngày tối thiểu giữa hai câu để coi là đáng nhìn (mặc định 1). */
+  /** Minimum number of days between two sentences to count as worth a look (default 1). */
   minDaysApart?: number;
   dbPath?: string;
 }
 
 /**
- * Tìm CẶP NGHI NGỜ quanh một chủ đề. Không phán, không xoá, không sửa gì.
+ * Find SUSPECT PAIRS around a topic. No judging, no deleting, no editing anything.
  *
- * Cách chọn cặp: lấy các hit MANG DẤU HIỆU QUYẾT ĐỊNH, rồi ghép câu MỚI NHẤT với những câu
- * cũ hơn nó — vì ca đau thật là "luật mới đã có mà câu cũ vẫn trả về như đang sống". Ghép
- * mọi cặp với nhau sẽ nổ tổ hợp và phần lớn là rác.
+ * How pairs are picked: take the hits CARRYING A DECISION SIGNAL, then pair the NEWEST sentence with the
+ * older ones — because the real painful case is "the new law exists but the old sentence is still returned as if alive". Pairing
+ * every pair with every other would explode combinatorially and mostly be junk.
  */
 export async function conflictCandidates(
   topic: string,
@@ -92,7 +92,7 @@ export async function conflictCandidates(
       source: full.source,
       timestamp: full.timestamp,
       role: full.role,
-      // Cắt để cặp đọc được trong một lần nhìn; agent muốn đủ thì gọi `memory_show`.
+      // Cut so a pair reads in one glance; an agent that wants it whole calls `memory_show`.
       text: full.content.replace(/\s+/g, " ").slice(0, 700),
     });
   }

@@ -78,15 +78,15 @@ export function doctorFeatureKeys(base: string[], deep: boolean): string[] {
   return deep ? [...new Set([...base, ...DEEP_ONLY_CHECKS])] : base;
 }
 
-// ── Hạ tầng dùng chung cho ba tool ĐIỀU KHIỂN ────────────────────────────────
+// ── Shared infrastructure for the three CONTROL tools ────────────────────────────────
 
 /**
- * Ai đang ghi kho, hay `null` khi rảnh.
+ * Who is writing the store, or `null` when idle.
  *
- * Hai nguồn, và phải là hai nguồn ĐỌC ĐƯỢC TỪ TIẾN TRÌNH KHÁC: máy chủ MCP là một tiến
- * trình RIÊNG, nên `daemonJobBusy()` / `schedulerChildRunning()` (biến trong bộ nhớ daemon)
- * ở đây **luôn** trả false — dùng chúng là tự dựng một bề mặt nói dối. Khoá FILE và marker
- * FILE mới là thứ xuyên tiến trình.
+ * Two sources, and they must be two sources READABLE FROM ANOTHER PROCESS: the MCP server is a SEPARATE
+ * process, so `daemonJobBusy()` / `schedulerChildRunning()` (variables in the daemon's memory)
+ * **always** return false here — using them would build a lying surface. FILE locks and FILE
+ * markers are what cross processes.
  */
 function writeBusy(): string | null {
   const held = cliWriteHolder();
@@ -95,7 +95,7 @@ function writeBusy(): string | null {
   return null;
 }
 
-/** Hỏi daemon một endpoint. `null` = daemon không trả lời — KHÔNG suy ra "không có gì chạy". */
+/** Ask the daemon an endpoint. `null` = the daemon did not answer — do NOT infer "nothing is running". */
 async function askDaemon<T>(path: string, ms = 800): Promise<T | null> {
   try {
     const r = await fetch(`http://127.0.0.1:${uiPort()}${path}`, { signal: AbortSignal.timeout(ms) });
@@ -105,34 +105,34 @@ async function askDaemon<T>(path: string, ms = 800): Promise<T | null> {
   }
 }
 
-/** Đường tới CLI đã dựng — cùng phép tính với `scheduler.ts` (cả hai ở `dist/<slot>/`). */
+/** Path to the built CLI — the same computation as `scheduler.ts` (both in `dist/<slot>/`). */
 function cliEntry(): string {
   return join(dirname(fileURLToPath(import.meta.url)), "..", "cli.js");
 }
 
 /**
- * Số tin còn chờ nhúng — HỎI DAEMON TRƯỚC, đếm thẳng là đường CUỐI.
+ * Number of messages still waiting to be embedded — ASK THE DAEMON FIRST, counting directly is the LAST resort.
  *
- * Đo 2026-08-28 trên kho thật (309k tin · 2,5 GB): `vectorRemaining()` là anti-join toàn
- * bảng mất **15,7 giây**, trong khi daemon đã cache đúng con số đó và trả trong **107 ms**
- * (7,4 s lượt lạnh). Bản đầu của `memory_jobs` gọi thẳng `vectorRemaining()` và vì thế
- * KHÔNG kịp trả lời trong 6 giây — mô tả tool khi đó ghi "read-only and cheap", tức bề mặt
- * tự khai sai về chính mình. `ui.ts heavyStatsSync` đã ghi cùng bài học từ 08-23 (16,7 s
- * lượt lạnh làm đứng cả daemon); không có lý do để đi lại con đường đó ở tiến trình khác.
+ * Measured 2026-08-28 on the real store (309k messages · 2.5 GB): `vectorRemaining()` is a full-table anti-join
+ * taking **15.7 seconds**, while the daemon has cached exactly that number and returns it in **107 ms**
+ * (7.4 s on a cold round). The first version of `memory_jobs` called `vectorRemaining()` directly and so
+ * could NOT answer within 6 seconds — the tool description then said "read-only and cheap", i.e. the surface
+ * misdescribed itself. `ui.ts heavyStatsSync` recorded the same lesson on 08-23 (16.7 s
+ * cold round froze the whole daemon); there is no reason to walk that road again in another process.
  *
- * Trả kèm `source` để người đọc biết con số TƯƠI tới đâu — cache của daemon có tuổi, và
- * trình bày số cũ như số mới là đúng thứ điều 12 cấm.
+ * Returns `source` too so the reader knows how FRESH the number is — the daemon's cache has an age, and
+ * presenting an old number as new is exactly what article 12 forbids.
  */
 async function embedBacklog(dbPath: string | undefined, forceDirect = false): Promise<{ value: number | string; source: string }> {
-  // Kho RIÊNG ⇒ luôn đếm thẳng: daemon cache số của kho MẶC ĐỊNH, trả nó cho người đang hỏi
-  // một kho khác là đưa số của kho người ta. Suy ở ĐÂY chứ không bắt nơi gọi nhớ — hai nơi
-  // gọi hiện tại đều truyền đúng, nhưng "đúng vì có người nhớ" là chỗ hỏng của lần thứ ba.
+  // A SEPARATE store ⇒ always count directly: the daemon caches the number of the DEFAULT store; returning it to someone asking
+  // about another store hands them someone else's number. Inferred HERE rather than making callers remember — both current
+  // callers pass it correctly, but "correct because someone remembered" is where the third time breaks.
   const direct = forceDirect || Boolean(dbPath);
   if (!direct) {
-    // 6 s: đo 2026-08-28 — lượt ẤM 107 ms, lượt LẠNH 7,4 s. Ngưỡng 3 s của bản đầu bắt được
-    // lượt ấm nhưng trượt mọi lượt lạnh, mà lượt lạnh chính là lúc người ta cần con số nhất
-    // (vừa mở máy). Lạnh chỉ xảy ra một lần mỗi đời daemon: `heavyStats` sau đó trả số cũ
-    // NGAY rồi tính lại ở tiến trình con (`ui.ts §heavyStats`), nên đây không phải giá thường kỳ.
+    // 6 s: measured 2026-08-28 — WARM round 107 ms, COLD round 7.4 s. The first version's 3 s threshold caught the
+    // warm round but missed every cold one, and the cold round is exactly when people need the number most
+    // (just after starting the machine). Cold only happens once per daemon lifetime: `heavyStats` then returns the old number
+    // AT ONCE and recomputes in a child process (`ui.ts §heavyStats`), so this is not a recurring cost.
     const st = await askDaemon<{ vectors?: { remaining?: number }; cachedAgeMs?: number }>("/memory-status", 6000);
     const v = st?.vectors?.remaining;
     if (typeof v === "number") {
@@ -148,7 +148,7 @@ async function embedBacklog(dbPath: string | undefined, forceDirect = false): Pr
   try {
     return { value: vectorRemaining(dbPath), source: "direct count (full anti-join)" };
   } catch (e) {
-    // Điều 9 + điều 12: hỏng thì NÓI hỏng, đừng trả 0 (0 đọc ra là "đã nhúng xong hết").
+    // Article 9 + article 12: if it fails, SAY it failed, do not return 0 (0 reads as "everything is embedded").
     return { value: `unknown — could not count (${e instanceof Error ? e.message : "read failed"})`, source: "failed" };
   }
 }
@@ -162,22 +162,22 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
   if (name === "memory_search") {
     const query = asString(args.query).trim();
     if (!query) return errorResult("memory_search requires a non-empty query.");
-    // Mặc định: FTS + vector (hybrid), KHÔNG rerank. Đo trong tiến trình ĐÃ ẤM trên kho
-    // 198.334 tin: FTS 172ms · hybrid **746ms** · hybrid+rerank **29.420ms**. Trước đây tool
-    // này gọi `recall()` nên ăn theo công tắc rerank của máy — đo thật qua MCP: **27–34s MỖI
-    // lần tìm**, không chỉ lần đầu. Agent gọi search liên tục, nên đó là thuế khổng lồ để
-    // đổi lấy thứ chưa chứng minh được: trên corpus gate có nhãn, rerank 8/8 = hybrid 8/8.
-    // `deep=true` khi agent thật sự cần xếp hạng kỹ hơn — nó tự chọn, có số để chọn.
-    // `also`: cách diễn đạt KHÁC của cùng câu hỏi, gộp bằng RRF (plan 17 §1.1). Đo trên
-    // corpus 56 nhãn: `@10` 39% → 50%, `prose@40` **68% → 94%**. Giá: mỗi lối nói thêm là
-    // một lượt tìm nữa (~0,9 s). Agent viết biến thể — điều 6②, lõi không sinh văn bản.
+    // Default: FTS + vector (hybrid), NO rerank. Measured in an ALREADY WARM process on a store of
+    // 198,334 messages: FTS 172ms · hybrid **746ms** · hybrid+rerank **29,420ms**. This tool used to
+    // call `recall()` and so followed the machine's rerank switch — measured for real over MCP: **27–34s FOR EVERY
+    // search**, not just the first. Agents call search constantly, so that was a huge tax to
+    // pay for something unproven: on the labelled gate corpus, rerank 8/8 = hybrid 8/8.
+    // `deep=true` when the agent really needs finer ranking — it chooses, with numbers to choose by.
+    // `also`: OTHER phrasings of the same question, merged with RRF (plan 17 §1.1). Measured on the
+    // 56-label corpus: `@10` 39% → 50%, `prose@40` **68% → 94%**. Cost: each extra phrasing is
+    // one more search (~0.9 s). The agent writes the variants — article 6②, the core does not generate text.
     const also = Array.isArray(args.also) ? args.also.map(asString).filter((s) => s.trim()) : [];
     const sOpts = {
       all: Boolean(args.all),
       project: currentProject(args, env),
       limit: clampLimit(args.limit, 12, 50),
       rerank: Boolean(args.deep),
-      // `expand_duplicates:true` ⇒ TẮT gộp (liệt kê từng bản riêng). Mặc định gộp BẬT.
+      // `expand_duplicates:true` ⇒ merging OFF (list every copy separately). Merging is ON by default.
       ...(args.expand_duplicates ? { collapse: false } : {}),
       dbPath: env.dbPath,
     };
@@ -190,15 +190,15 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
     if (!Number.isFinite(id) || id <= 0) return errorResult("memory_show requires a positive numeric id.");
     const window = clampWindow(args.window);
     const value = window > 0 ? getMessageContext(id, window, env.dbPath) : getMessage(id, env.dbPath);
-    // ĐÍNH KÈM đi kèm tin: agent mở được ảnh thì mới trả lời được "xem lại ảnh vì sao".
-    // Fail-open (điều 9) — lớp này là thứ THÊM, hỏng thì vẫn phải trả nguyên văn tin.
+    // ATTACHMENTS come with the message: only if the agent can open the image can it answer "look at the image again to see why".
+    // Fail-open (article 9) — this layer is an ADDITION; if it fails the message text must still be returned verbatim.
     let withFiles = value;
     if (value) {
       try {
         const att = attachmentsForMessages([id], { dbPath: env.dbPath }).get(id);
         if (att?.length) withFiles = { ...(value as Record<string, unknown>), attachments: att };
       } catch {
-        /* không mở được kho tệp thì thôi */
+        /* if the file store cannot be opened, let it go */
       }
     }
     // memory_show is a drill-down WITHIN a recall already counted by memory_search;
@@ -244,8 +244,8 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
   }
 
   if (name === "memory_doctor") {
-    // Chỉ-đọc, và cố ý PROBE thật: bản chỉ-đọc-công-tắc từng báo "on" cho một engine không
-    // tải nổi model (sửa 2026-07-27). Một chẩn đoán nói dối còn tệ hơn không có chẩn đoán.
+    // Read-only, and deliberately a real PROBE: the switch-only read-only version once reported "on" for an engine that
+    // could not load its model (fixed 2026-07-27). A lying diagnosis is worse than no diagnosis.
     const root = asString(args.project) || env.projectRoot || undefined;
     const s = await gatherStatus(root ?? undefined);
     const keys = doctorFeatureKeys(s.features.map((f) => f.key), Boolean(args.deep));
@@ -265,8 +265,8 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
       plan: s.plan,
       features,
       failing: features.filter((f) => !f.ok).map((f) => f.key),
-      // Nói RÕ cái gì CHƯA được thử, thay vì để người đọc tưởng đã soi hết: một chẩn đoán
-      // im lặng về phần mình bỏ qua chính là cách nó nói dối.
+      // Say CLEARLY what has NOT been tried, instead of letting the reader think everything was examined: a diagnosis
+      // silent about the part it skipped is exactly how it lies.
       notProbed: args.deep ? [] : [...DEEP_ONLY_CHECKS],
       hint: args.deep ? undefined : "Pass deep=true to actually load and exercise the vector/rerank engines (~30-60s).",
     });
@@ -281,8 +281,8 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
       limit: clampLimit(args.limit, 20, 50),
       dbPath: env.dbPath,
     });
-    // Nói rõ mức tin: đây là CẶP ĐÁNG NHÌN, không phải phán quyết. zemory không phán —
-    // giữ đúng ranh giới điều 6 (script lọc, agent phán).
+    // State the confidence level clearly: these are PAIRS WORTH A LOOK, not a verdict. zemory does not judge —
+    // keeping exactly the article 6 boundary (the script filters, the agent judges).
     return toolResult({
       ...r,
       note:
@@ -302,8 +302,8 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
   }
 
   if (name === "project_merge") {
-    // Mặc định DRY RUN: đây là lệnh đổi dữ liệu, mà agent gọi tool thì không có ai gật ở
-    // giữa. Muốn ghi thì phải nói apply=true một cách tường minh.
+    // DRY RUN by default: this is a data-changing command, and when an agent calls a tool there is no one nodding
+    // in between. To write, apply=true must be said explicitly.
     const apply = Boolean(args.apply);
     const r = mergeSplitProjects({ apply, dbPath: env.dbPath });
     if (!r.groups.length) return toolResult({ split_groups: [], note: "No split projects found." });
@@ -335,44 +335,44 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
     return section ? toolResult(section) : errorResult(`No plan section #${id}.`);
   }
 
-  // ── Ba tool ĐIỀU KHIỂN (plan 14) ───────────────────────────────────────────
+  // ── The three CONTROL tools (plan 14) ───────────────────────────────────────────
 
   if (name === "memory_jobs") {
-    // Đọc-thuần, KHÔNG qua write-gate: đây chính là thứ NÓI cho người gọi biết gate đang
-    // bận hay rảnh. Bắt nó xin gate thì lúc bận nhất lại là lúc không hỏi được.
-    // THỨ TỰ CÓ CHỦ ĐÍCH: hỏi `/ping` (rẻ) TRƯỚC `/memory-status` (có thể nặng).
+    // Pure read, NOT through the write-gate: this is exactly what TELLS the caller whether the gate is
+    // busy or idle. Making it ask the gate would mean the busiest moment is when you cannot ask.
+    // THE ORDER IS DELIBERATE: ask `/ping` (cheap) BEFORE `/memory-status` (possibly heavy).
     //
-    // Bản đầu làm ngược và tự bắn vào chân mình — đo 2026-08-28: `/memory-status` lượt lạnh
-    // mất 7,4 s và KHOÁ event loop của daemon suốt thời gian đó, nên `/ping` gửi ngay sau
-    // xếp hàng phía sau rồi hết giờ ⇒ tool báo "daemon không trả lời" trong khi curl cùng
-    // lúc ping được trong 110 ms. Nghĩa là chính phép đo đã tạo ra thứ nó đo.
+    // The first version did it the other way round and shot itself in the foot — measured 2026-08-28: `/memory-status` on a cold round
+    // took 7.4 s and LOCKED the daemon's event loop the whole time, so the `/ping` sent right after
+    // queued behind it and timed out ⇒ the tool reported "daemon not responding" while a curl at the same
+    // moment pinged in 110 ms. That is, the measurement itself created what it measured.
     //
-    // 2 s chứ không 600 ms: `/ping` đo được 85–183 ms lúc rảnh, nhưng daemon đang chạy job
-    // nặng thì trả chậm hẳn — `06_CHANGES [2026-08-27b]` còn ghi một ca nghẽn ~4 phút sau
-    // khởi động. Ngưỡng chặt biến "đang bận" thành "đã chết".
+    // 2 s not 600 ms: `/ping` measured 85–183 ms when idle, but while the daemon runs a heavy job
+    // it answers much slower — `06_CHANGES [2026-08-27b]` even records a ~4-minute jam after
+    // startup. A tight threshold turns "busy" into "dead".
     const ping = await askDaemon<{ pid: number; version: string; host: string }>("/ping", 2000);
     const alive = ping !== null;
     const jobFresh = daemonJobBusyExternal();
-    // Ba sự thật CHỈ daemon biết. Daemon chết ⇒ "unknown", KHÔNG phải false — luật
-    // `02_RULES §Hành xử`: chưa xác minh được thì nói chưa xác minh được. Trả false ở đây
-    // là đúng kiểu "vỏ rỗng trông như đang sống" mà luật §Bề mặt CHẾT THEO nền cấm.
+    // Three facts ONLY the daemon knows. Daemon dead ⇒ "unknown", NOT false — the law
+    // `02_RULES §Hành xử`: what cannot be verified is said to be unverified. Returning false here
+    // is exactly the "empty shell that looks alive" kind that the §Bề mặt CHẾT THEO nền law forbids.
     //
-    // Hai endpoint RẺ này phải chạy TRƯỚC `embedBacklog` (đường `/memory-status`, lượt lạnh
-    // 7,4 s và khoá event loop): đo 2026-08-28, đặt sau nó thì cả hai bị bỏ đói và tool in
-    // "daemon not responding" ngay dưới dòng `alive:true`. Cùng một bài học hai lần trong
-    // một lượt — thứ tự hỏi LÀ một phần của phép đo, không phải chi tiết sắp xếp.
+    // These two CHEAP endpoints must run BEFORE `embedBacklog` (the `/memory-status` path, cold round
+    // 7.4 s and locks the event loop): measured 2026-08-28, placed after it both were starved and the tool printed
+    // "daemon not responding" right under the `alive:true` line. The same lesson twice in
+    // one round — the order of asking IS part of the measurement, not an ordering detail.
     const automation = alive ? await askDaemon<{ embedRunning: boolean; scheduler: boolean; autosync: boolean }>("/automation", 2000) : null;
     const sync = alive ? await askDaemon<Record<string, unknown>>("/sync-status", 2000) : null;
     const backlog = await embedBacklog(env.dbPath, Boolean(args.deep));
     const held = cliWriteHolder();
-    // Phân biệt HAI kiểu không-biết. Gộp chúng lại là nói dối một nửa: "daemon not
-    // responding" in ra cạnh `alive:true` thì người đọc không biết tin dòng nào.
+    // Distinguish TWO kinds of not-knowing. Merging them is half a lie: "daemon not
+    // responding" printed next to `alive:true` leaves the reader not knowing which line to trust.
     const UNKNOWN = alive ? "unknown — daemon is alive but did not answer in time" : "unknown — daemon not responding";
     return toolResult({
-      // KHÔNG trả lời ≠ ĐÃ CHẾT. Marker job của daemon còn tươi mà `/ping` im thì suy ra
-      // "daemon chết" là một câu SAI và tự mâu thuẫn với chính dòng `daemonJobRunning:true`
-      // ngay dưới — đo được đúng cặp đó lúc nghiệm thu 2026-08-28, và nó là lý do có nhánh
-      // thứ ba này thay vì một cờ nhị phân.
+      // NOT answering ≠ DEAD. With the daemon's job marker still fresh while `/ping` is silent, inferring
+      // "daemon dead" is a WRONG sentence that contradicts the `daemonJobRunning:true` line
+      // right below — exactly that pair was measured during acceptance on 2026-08-28, and it is why this third
+      // branch exists instead of a binary flag.
       daemon: alive
         ? { alive: true, pid: ping.pid, version: ping.version, host: ping.host }
         : { alive: jobFresh ? "unknown — not answering, but a background job marker is fresh (busy, not dead)" : false },
@@ -399,17 +399,17 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
   if (name === "memory_scan") {
     const busy = writeBusy();
     if (busy) return busyResult("memory_scan", busy);
-    // Khoá XUYÊN TIẾN TRÌNH: hai kẻ ghi cùng kho là nguyên nhân hỏng kho HAI LẦN (03+04/08,
-    // sinh ra HP điều 11). `acquireCliWriteLock` TỪ CHỐI khi tiến trình khác đang giữ —
-    // khác hẳn `acquireCliWrite` đời cũ vốn không bao giờ từ chối.
+    // A CROSS-PROCESS lock: two writers on the same store caused store breakage TWICE (03+04/08,
+    // which gave birth to constitution article 11). `acquireCliWriteLock` REFUSES when another process holds it —
+    // quite unlike the old `acquireCliWrite`, which never refused.
     const lock = acquireCliWriteLock("mcp memory_scan");
     if (!lock.ok) return busyResult("memory_scan", `${lock.heldBy?.label} (pid ${lock.heldBy?.pid})`);
     try {
       const report = scan({ deep: Boolean(args.deep), dbPath: env.dbPath });
-      // Quét đĩa TRƯỚC rồi mới tới web — phần web mở trình duyệt và có thể dừng hỏi đăng
-      // nhập, nhưng kết quả quét đĩa thì người dùng phải nhận được trong MỌI trường hợp.
+      // Scan the disk FIRST, then the web — the web part opens a browser and may stop to ask for a
+      // login, but the user must receive the disk scan result in EVERY case.
       const platform = asString(args.platform).trim();
-      // Agent gọi qua MCP ⇒ kéo NGẦM: không có người ngồi trước màn hình để đăng nhập, mở cửa sổ là mở vào khoảng không.
+      // An agent calling over MCP ⇒ pull SILENTLY: no person sits at the screen to log in, so opening a window opens into the void.
       const web = args.web ? await scanWebPlatforms(platform ? [platform] : undefined, undefined, { hidden: true }) : undefined;
       const needLogin = (web ?? []).filter((r) => r.status === "need-login");
       return toolResult({
@@ -418,12 +418,12 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
         scannedFiles: report.scannedFiles,
         changedFiles: report.changedFiles,
         totals: report.totals,
-        // Lane bị loại phải HIỆN RA — cắt âm thầm là cách bộ nhớ thiếu mà không ai biết.
+        // An excluded lane must SHOW — cutting silently is how memory goes missing without anyone knowing.
         skippedLanes: report.skippedLanes,
         unknownStores: report.unknown,
         web,
-        // Không đứng im khi trình duyệt đang chờ: đây là việc của NGƯỜI, và tool là chỗ
-        // duy nhất biết cửa sổ đã mở. Không nói ra thì user ngồi đợi một thứ đang đợi họ.
+        // Do not stand still while the browser is waiting: this is a PERSON's job, and the tool is the only
+        // place that knows the window has opened. Not saying so leaves the user waiting on something that is waiting for them.
         action_required: needLogin.length
           ? `A browser window is OPEN and waiting for the user to sign in: ${needLogin
               .map((r) => `${r.platform}${r.account && r.account !== "main" ? `#${r.account}` : ""}`)
@@ -438,22 +438,22 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
   if (name === "memory_embed") {
     const busy = writeBusy();
     if (busy) return busyResult("memory_embed", busy);
-    // Cache của daemon là đủ để quyết "có việc hay không": nó cũ nhiều nhất vài phút, còn
-    // đếm thẳng mất ~16 s cho một quyết định nhị phân. Không hỏi được daemon ⇒ mới đếm thật,
-    // vì ở đây con số PHẢI có: phóng một job giữ khoá ghi hàng giờ mà không có việc là chặn
-    // mọi lượt quét để đổi lấy con số không.
+    // The daemon's cache is enough to decide "is there work or not": it is at most a few minutes old, while
+    // counting directly takes ~16 s for a binary decision. Only when the daemon cannot be asked ⇒ count for real,
+    // because here the number MUST exist: launching a job that holds the write lock for hours with no work blocks
+    // every scan in exchange for a zero.
     const backlog = await embedBacklog(env.dbPath);
     const remaining = typeof backlog.value === "number" ? backlog.value : await embedBacklog(env.dbPath, true).then((b) => b.value);
     if (typeof remaining !== "number") return errorResult(`memory_embed could not count the backlog: ${remaining}`);
     if (remaining === 0) {
       return toolResult({ ok: true, started: false, remaining: 0, source: backlog.source, note: "Nothing to embed — every message already has a vector." });
     }
-    // PHÓNG RỒI TRẢ NGAY. Ba ràng buộc, mỗi cái có lý do đã trả giá:
-    //  · KHÔNG cầm khoá ở đây — con là một CLI bình thường, nó tự xin khoá; cầm hộ là để
-    //    nó chờ chính mình (đúng bug `ZEMORY_DAEMON_CHILD` sinh ra để tránh).
-    //  · `detached` + `unref` ⇒ job sống qua phiên agent (plan 19 §3: hai job dài từng
-    //    chết theo console ngày 10/08).
-    //  · `stdio: ignore` vì không ai đọc — tiến độ đọc bằng `memory_jobs`, không bằng log.
+    // LAUNCH AND RETURN AT ONCE. Three constraints, each with a reason already paid for:
+    //  · do NOT hold the lock here — the child is an ordinary CLI, it asks for the lock itself; holding it on its behalf makes
+    //    it wait for itself (exactly the bug `ZEMORY_DAEMON_CHILD` was born to avoid).
+    //  · `detached` + `unref` ⇒ the job outlives the agent session (plan 19 §3: two long jobs once
+    //    died with the console on 10/08).
+    //  · `stdio: ignore` because nobody reads it — progress is read through `memory_jobs`, not the log.
     let pid: number | undefined;
     try {
       const child = spawn(process.execPath, [cliEntry(), "memory", "embed", "--all"], {
@@ -467,8 +467,8 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
     } catch (e) {
       return errorResult(`memory_embed could not start the job: ${e instanceof Error ? e.message : "spawn failed"}`);
     }
-    // ~58 tin/phút đo trên máy này. Nêu ước lượng để agent biết đây là hàng GIỜ, không phải
-    // hàng giây — và nói rõ nó là ước lượng, không phải cam kết (điều 12).
+    // ~58 messages/minute measured on this machine. Give an estimate so the agent knows this is HOURS, not
+    // seconds — and say clearly it is an estimate, not a commitment (article 12).
     const etaMin = Math.max(1, Math.round(remaining / 58));
     return toolResult({
       ok: true,
@@ -483,13 +483,13 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
     });
   }
 
-  // ── Graph (plan 13 §5) — bản MIRROR của `zemory graph impact` cho host nói MCP.
+  // ── Graph (plan 13 §5) — the MIRROR of `zemory graph impact` for hosts that speak MCP.
   //
-  // Vì sao mãi tới giờ mới nối: hệ agent của user lái TERMINAL, nên CLI là đường giao hàng
-  // chính và MCP chỉ là gương (plan 13 §9). Nhưng "không ai dùng" khác "không nối được" —
-  // `mcp.ts` 0 match `graph` là một khoảng trống thật, và nó khiến host nào CÓ nối MCP thì
-  // mất hẳn lớp blast-radius. Hai tool này KHÔNG chặn sửa file (quyền thuộc host, HP điều
-  // 10) — chúng chỉ đưa dữ kiện, đúng vai "cổng TƯ VẤN".
+  // Why it was only wired now: the user's agent system drives the TERMINAL, so the CLI is the main delivery
+  // path and MCP is only a mirror (plan 13 §9). But "nobody uses it" is different from "cannot be wired" —
+  // `mcp.ts` with 0 matches for `graph` is a real gap, and it means any host that DOES connect MCP
+  // loses the blast-radius layer entirely. These two tools do NOT block file edits (the authority belongs to the host, constitution article
+  // 10) — they only provide facts, in the role of an "ADVISORY gate".
   if (name === "graph_impact" || name === "graph_neighbors") {
     const file = asString(args.file).trim();
     if (!file) return errorResult(`${name} requires a non-empty file.`);

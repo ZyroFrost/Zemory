@@ -17,7 +17,7 @@
 //      06_CHANGES · dated files · dated/superseded lines) is a record of a measurement; editing it
 //      would destroy evidence. `unresolved` is "we do not know", said out loud with a count.
 //
-// Deterministic, read-only, 0 LLM (HP điều 6①). Never writes anything (điều 3). Fail-open (điều 9):
+// Deterministic, read-only, 0 LLM (constitution article 6①). Never writes anything (constitution article 3). Fail-open (constitution article 9):
 // a file that cannot be read becomes one `unresolved: io-error`, never an exception.
 
 import { execFileSync } from "node:child_process";
@@ -53,11 +53,11 @@ export type UnresolvedReason =
   | "dictionary"
   | "slot-name"
   | "excluded-target"
-  /** đích khớp `.gitignore` của repo — file CỐ Ý không nằm trong git (`.env`, output), đường đúng, chỗ đứng đúng */
+  /** target matches the repo's `.gitignore` — a file DELIBERATELY not in git (`.env`, output), the path is right, its place is right */
   | "gitignored"
-  /** đường đi qua thư mục nháp (`scratchpad/` · `_scratch_*` · `.tmp_*`) — theo luật FILE TẠM nó PHẢI chết */
+  /** path goes through a scratch folder (`scratchpad/` · `_scratch_*` · `.tmp_*`) — by the TEMP FILE rule it MUST die */
   | "scratch"
-  /** ghép sau một BIẾN lúc chạy (`Join-Path $Root "X\…"`) — gốc của nó không phải repo, không chấm được từ đây */
+  /** joined after a runtime VARIABLE (`Join-Path $Root "X\…"`) — its root is not the repo, cannot be judged from here */
   | "var-joined"
   /** the line only TESTS for the file (`if exist` · `Test-Path` · `[ -f ]`) — written for when it is absent */
   | "existence-test"
@@ -66,7 +66,7 @@ export type UnresolvedReason =
   | "foreign-top"
   /** a regex, not a path: an escaped dot or alternation (`webhook_fabi\.py` · `archive/\|attic/`) */
   | "regex"
-  /** named only to say NOT to use it (`KHÔNG tách \`docs/dictionary.md\``) */
+  /** named only to say NOT to use it (a Vietnamese `NOT split \`docs/dictionary.md\``) */
   | "negated"
   /** code: the string is searched for or replaced in a text (`.split("docs/agent/archive/")`) — a pattern, not a place */
   | "text-match"
@@ -261,7 +261,7 @@ export function isVarJoined(line: string, cand: string): boolean {
 
 /** Files whose ROLE is a dictionary of names, not a set of pointers: the standard docs shipped from the
  *  template (01–04), the templates themselves, and skill playbooks. Their relative paths name SLOTS
- *  (`backend/src/api/`) — the repo's own words: "INDEX = TỪ ĐIỂN TÊN, KHÔNG phải checklist phải tạo".
+ *  (`backend/src/api/`) — the repo's own words: "INDEX = A DICTIONARY OF NAMES, NOT a checklist to create".
  *  Measured 2026-09-09 on zemory: 152 of 195 "dead" hits were exactly this. Relative strings in these
  *  files are `unresolved: dictionary`; ABSOLUTE strings are still judged (an absolute path inside a
  *  template is a real smell). 05_TODO / 06_CHANGES / docs/plan are NOT dictionaries — they point. */
@@ -315,7 +315,7 @@ export function isHistoryFile(relPath: string): boolean {
 }
 /** By LINE: an ISO date or a supersede marker. History also lives inside live files (a comment in
  *  config.ts still names the 2026-07 location) — the file rule alone mis-files those as dead.
- *  Deliberately NO Vietnamese word list ("cũ" · "từng"): "từng bước" and "code cũ" are everyday
+ *  Deliberately NO Vietnamese word list (the words for "old" · "once"): the Vietnamese for "step by step" and "old code" are everyday
  *  words in live instructions, and the ASCII `\b` of JS does not even delimit them correctly. */
 export function isHistoryLine(line: string): boolean {
   // a struck-through span (`~~…~~`) is a decision the line itself marks as superseded
@@ -386,17 +386,17 @@ interface Judge {
 type Verdict = { kind: "ok" } | { kind: "dead"; rels?: string[] } | { kind: "unresolved"; reason: UnresolvedReason };
 
 /**
- * Thư mục NHÁP theo chính luật của repo (`02_RULES §FILE TẠM`): `scratchpad/` của phiên, `_scratch_*`,
- * `.tmp_*`. Một đường đi qua đó mà chết là ĐÚNG THIẾT KẾ — thứ đó phải chết. Báo nó là "mục ruỗng" thì
- * mỗi phiên làm việc lại đẻ vài dòng đỏ (đo 2026-09-17: 4/24 ở `_Warehouse_Old`, 1/11 ở AcmeFlow).
+ * SCRATCH folders per the repo's own rule (`02_RULES` TEMP FILE section): the session's `scratchpad/`, `_scratch_*`,
+ * `.tmp_*`. A path through there that dies is BY DESIGN — that thing must die. Reporting it as "rot" makes
+ * every working session spawn a few red lines (measured 2026-09-17: 4/24 in `_Warehouse_Old`, 1/11 in AcmeFlow).
  */
 export function isScratchPath(s: string): boolean {
   return s.split(/[\\/]/).some((g) => /^scratchpad$/i.test(g) || /^_scratch_/i.test(g) || /^\.tmp_/i.test(g));
 }
 /**
- * "Đuôi" vừa hoa vừa thường (`.ItemID`) không phải đuôi file — đó là ký hiệu `Bảng.Cột`. Đuôi file thật
- * viết một kiểu (`.md` · `.SQL`); trộn hai kiểu trong một đuôi là dấu vân của định danh. Đo 2026-09-17:
- * `Fact_SaleModifier/Fact_SaleDiscount.ItemID` trong bảng so kiểu cột bị gọi là đường chết.
+ * An "extension" in mixed upper and lower case (`.ItemID`) is not a file extension — it is `Table.Column` notation. Real file extensions
+ * are written one way (`.md` · `.SQL`); mixing two cases in one extension is the fingerprint of an identifier. Measured 2026-09-17:
+ * `Fact_SaleModifier/Fact_SaleDiscount.ItemID` in a column type comparison table got called a dead path.
  */
 export function isIdentifierNotation(lastSeg: string): boolean {
   const m = /\.([A-Za-z0-9]{1,8})$/.exec(lastSeg);
@@ -482,7 +482,7 @@ export function classify(
     // build script is right on the machine that built and "dead" on the one that did not (DuAnA, 2026-09-09).
     // Same contract as the scan set: what we do not walk, we do not judge.
     if (!explicit && judge.exclude && excluded(posix(s).replace(/^\.\//, ""), judge.exclude)) return { kind: "unresolved", reason: "excluded-target" };
-    // Prose uses "/" as "or": `KHÔNG backend/frontend/` names two top-level folders, not a nested path.
+    // Prose uses "/" as "or": a Vietnamese `NOT backend/frontend/` names two top-level folders, not a nested path.
     // If EVERY segment is itself an existing entry at the repo root, that is what it is — abstain.
     // (Checked only after real resolution failed, so a genuine `docs/agent/` still resolves as `ok`.)
     if (!explicit && segs.length >= 2 && segs.every((g) => existsSync(join(judge.root, g)))) return { kind: "unresolved", reason: "shape-ambiguous" };
@@ -516,16 +516,16 @@ export function classify(
   if (!declaredHit) return { kind: "unresolved", reason: "outside-roots" };
   if (!judge.roots.present.includes(declaredHit)) return { kind: "unresolved", reason: "root-absent" };
   if (existsSync(abs)) return { kind: "ok" };
-  // Named only to say NOT to use it — an uppercase KHÔNG / NOT / NEVER right before the string (DW README:13). Last of the
+  // Named only to say NOT to use it — an uppercase NOT (Vietnamese or English) / NEVER right before the string (DW README:13). Last of the
   // abstentions on purpose: a more specific reason (`backend/docs/` = "or") wins, and only a would-be DEAD string is spared.
   if (opts.line) {
     const at = opts.line.indexOf(c.text);
     const before = at > 0 ? opts.line.slice(Math.max(0, at - 24), at) : "";
     if (/(^|[^A-Za-zÀ-ỹ])(KHÔNG|NOT|NEVER)([^A-Za-zÀ-ỹ]|$)/.test(before)) return { kind: "unresolved", reason: "negated" };
   }
-  // Hai cách đọc một đường tương đối (theo file · theo gốc) đều hợp lệ trong docs — bằng chứng git và
-  // check-ignore phải được hỏi CẢ HAI, không thì `backend/src/x.ts` viết trong `docs/plan/` bị hỏi thành
-  // `docs/plan/backend/src/x.ts` và git trả "chưa từng có" (probe 2026-09-17 bắt đúng lỗi này).
+  // Two ways of reading a relative path (by file · by root) are both valid in docs — git evidence and
+  // check-ignore must be asked BOTH, otherwise `backend/src/x.ts` written in `docs/plan/` gets asked as
+  // `docs/plan/backend/src/x.ts` and git answers "never existed" (the 2026-09-17 probe caught exactly this bug).
   return { kind: "dead", rels: [...new Set(relReadings)] };
 }
 
@@ -577,9 +577,9 @@ function emptyGitDir(): string | null {
   return emptyGitDirMemo;
 }
 /**
- * Mọi đường từng bị XOÁ hay ĐỔI TÊN trong lịch sử git (`--no-renames` để tên cũ hiện là D). Đây là bằng
- * chứng "từng sống" thứ hai, bù cho lượt quét đầu của một repo mới liên kết — lúc chưa có lượt nào ghi
- * nhận nó sống. Đo 2026-09-17 trên `_Warehouse_Old`: 264 đường, 1,3 s. Không phải git ⇒ rỗng.
+ * Every path ever DELETED or RENAMED in git history (`--no-renames` so the old name shows as D). This is the second
+ * "once alive" evidence, making up for the first scan of a newly linked repo — when no scan has yet recorded
+ * it alive. Measured 2026-09-17 on `_Warehouse_Old`: 264 paths, 1.3 s. Not git ⇒ empty.
  */
 function gitDeletedEver(root: string): Set<string> {
   try {
@@ -834,10 +834,10 @@ export function pathsCheck(ctx: Context, opts: { code?: boolean } = {}): PathsRe
       }
     }
   }
-  // HẬU KIỂM bằng git: đích CHẾT mà khớp `.gitignore` là file cố ý không nằm trong git — `.env`, output —
-  // đường viết đúng, chỗ đứng đúng, chỉ là máy này không có bản đó. Đo 2026-09-17: 6/24 "mới chết" ở
-  // `_Warehouse_Old` là đúng lớp này (`config/dw_load.env` · `pos_sky.env` · `ipos_loader.env`…).
-  // Một lượt `check-ignore` cho cả rổ, không hỏi từng chuỗi.
+  // POST-CHECK with git: a DEAD target matching `.gitignore` is a file deliberately not in git — `.env`, output —
+  // the path is written right, its place is right, just this machine does not have that copy. Measured 2026-09-17: 6/24 "newly dead" in
+  // `_Warehouse_Old` were exactly this class (`config/dw_load.env` · `pos_sky.env` · `ipos_loader.env`…).
+  // One `check-ignore` run for the whole basket, not asking string by string.
   // A folder without `.git` but with a `.gitignore` is asked too (`gitIgnored` lends it an empty git dir).
   if ((fromGit || existsSync(join(root, ".gitignore"))) && report.dead.length) {
     const ignored = gitIgnored(root, report.dead.flatMap((h) => h.rels ?? []));
@@ -920,7 +920,7 @@ export interface PathFixResult {
   ok: boolean;
   error?: string;
 }
-/** Rewrite ONE string on ONE line. Reads and writes the file's own EOL (02_RULES §Luật khi VIẾT — EOL: read bytes, write
+/** Rewrite ONE string on ONE line. Reads and writes the file's own EOL (02_RULES, the rules-when-WRITING section — EOL: read bytes, write
  *  the same kind back); replaces the FIRST occurrence on that line only; refuses if the string is no longer there
  *  (the proposal went stale) or the file is outside the root. `to` is inserted literally — no `// Sticky by construction: a newly-dead path stays counted until it resolves or is removed` expansion. */
 export function applyFix(root: string, fix: { file: string; line: number; from: string; to: string }): PathFixResult {
@@ -949,7 +949,7 @@ export function applyFix(root: string, fix: { file: string; line: number; from: 
 
 // Sticky by construction: a newly-dead path stays counted until it resolves or is removed — a flash
 // that disappears on the next tick would be a warning nobody sees. The state is a DERIVED file under the
-// zemory data dir (HP điều 3): delete it and the next run simply starts a new baseline.
+// zemory data dir (constitution article 3): delete it and the next run simply starts a new baseline.
 
 export interface PathsProjectState {
   baselineAt: string;
@@ -960,24 +960,24 @@ export interface PathsProjectState {
   /** key → ISO time first seen dead after the baseline */
   firstSeen: Record<string, string>;
   /**
-   * key → NƠI gặp nó trong lượt quét gần nhất (`plan/21 §5.5b`, user chốt 2026-09-16).
+   * key → WHERE it was met in the latest scan (`plan/21 §5.5b`, user settled 2026-09-16).
    *
-   * Đảo vế cũ *"state không giữ `file:line`"* — vế đó đúng khi người đọc duy nhất là chip/badge
-   * (chỉ cần ĐẾM). Nay lớp trạng thái node của graph (`plan/13 §4c`) cần biết đường chết nằm ở
-   * FILE NÀO để tô. Chọn lưu thay vì quét sống: `/code-graph` chạy mỗi lượt mở tab và mỗi lượt
-   * poll, quét sống ở đó vừa tốn ~0,5 s/repo vừa đẻ NGUỒN THỨ HAI cho cùng một câu hỏi — chip
-   * đọc state, graph đọc lượt quét riêng, và hai bên lệch nhau đúng lúc người dùng đối chiếu.
+   * Reverses the old clause *"state does not keep `file:line`"* — that clause was right when the only reader was the chip/badge
+   * (it only needs to COUNT). Now the graph's node state layer (`plan/13 §4c`) needs to know WHICH FILE a dead path
+   * sits in to colour it. Chose storing over live scanning: `/code-graph` runs every time the tab opens and every
+   * poll, live scanning there both costs ~0.5 s/repo and spawns a SECOND SOURCE for the same question — the chip
+   * reads state, the graph reads its own scan, and the two drift apart exactly when the user compares them.
    *
-   * CHỈ ghi cho MỚI CHẾT: di sản không đổi màu ở đâu (§2.3) nên lưu vị trí của nó là phình state
-   * mà không ai đọc (đo 2026-09-16: 105 dead / 24 mới chết ở `_Warehouse_Old`).
-   * Một khoá gặp ở nhiều file ⇒ giữ lần gặp ĐẦU trong lượt quét (tất định theo thứ tự duyệt).
-   * Tuỳ chọn: state đời cũ không có trường này ⇒ mọi thứ chạy y như trước (điều 9).
+   * ONLY recorded for NEWLY DEAD: legacy changes colour nowhere (§2.3) so storing its location bloats state
+   * with nobody reading it (measured 2026-09-16: 105 dead / 24 newly dead in `_Warehouse_Old`).
+   * A key met in several files ⇒ keep the FIRST meeting in the scan (deterministic by walk order).
+   * Optional: older state without this field ⇒ everything runs as before (constitution article 9).
    */
   where?: Record<string, { file: string; line: number }>;
   /**
-   * Khoá của mọi chuỗi TỪNG GIẢI ĐƯỢC ở một lượt quét nào đó — chỉ THÊM, không bớt. Đây là bằng chứng
-   * "từng sống", điều kiện để một đường chết được gọi là MỚI CHẾT (xem `monitorPaths`).
-   * State đời cũ không có trường này ⇒ đọc là rỗng; bằng chứng git bù phần lịch sử.
+   * Keys of every string that ONCE RESOLVED in some scan — ADD only, never remove. This is the
+   * "once alive" evidence, the condition for a dead path to be called NEWLY DEAD (see `monitorPaths`).
+   * Older state without this field ⇒ reads as empty; git evidence makes up the history part.
    */
   alive?: string[];
 }
@@ -1002,7 +1002,7 @@ export function loadPathsState(file: string): PathsState {
     const v = JSON.parse(readFileSync(file, "utf8")) as Partial<PathsState>;
     if (v && v.version === 1 && v.projects && typeof v.projects === "object") return v as PathsState;
   } catch {
-    /* missing or unreadable → fresh state (fail-open, điều 9) */
+    /* missing or unreadable → fresh state (fail-open, constitution article 9) */
   }
   return { version: 1, projects: {} };
 }
@@ -1037,16 +1037,16 @@ export function deadPathsSummary(state: PathsState, projects: Array<{ root: stri
 export interface UnprovenPathsRepo {
   root: string;
   name: string;
-  /** dead now · NOT legacy · NO evidence of life — "không kết luận được", listed, never coloured */
+  /** dead now · NOT legacy · NO evidence of life — "cannot conclude", listed, never coloured */
   unproven: number;
   /** first few keys — enough for the hand-over prompt to name them; exact lines via `paths check --root` */
   sample: string[];
 }
 /**
- * Đường CHẾT mà máy KHÔNG KẾT LUẬN được (user 2026-09-17: *"cái nào không dò được thì phải báo không dò được"*):
- * chết bây giờ, không phải di sản, nhưng không có bằng chứng từng sống (`plan/21 §2.3b`). Chúng KHÔNG đổi màu
- * chip — nhưng cũng KHÔNG được biến mất khỏi bề mặt: im lặng ở đây là "báo sai" theo chiều ngược. Đọc thẳng
- * state, 0 quét; đếm = `lastDead ∖ baseline ∖ firstSeen`.
+ * DEAD paths the machine CANNOT CONCLUDE on (user 2026-09-17: *"whatever can't be probed must be reported as can't be probed"*):
+ * dead now, not legacy, but no evidence of ever being alive (`plan/21 §2.3b`). They do NOT change the chip's
+ * colour — but they must NOT vanish from the surface either: silence here is "reporting wrong" in the opposite direction. Reads
+ * state directly, 0 scans; count = `lastDead ∖ baseline ∖ firstSeen`.
  */
 export function unprovenPathsSummary(state: PathsState, projects: Array<{ root: string; name: string }>): UnprovenPathsRepo[] {
   const out: UnprovenPathsRepo[] = [];
@@ -1062,18 +1062,18 @@ export function unprovenPathsSummary(state: PathsState, projects: Array<{ root: 
 }
 
 export interface DeadPathAt {
-  /** đường dẫn repo-relative của FILE chứa chuỗi đã chết */
+  /** repo-relative path of the FILE containing the dead string */
   file: string;
   line: number;
-  /** chính chuỗi đó (khoá hạ chữ thường — đủ để người đọc nhận ra, dòng chính xác vẫn ở CLI) */
+  /** the string itself (lowercased key — enough for the reader to recognise, the exact line is still in the CLI) */
   text: string;
 }
 /**
- * "File nào của repo này đang mang đường dẫn MỚI CHẾT" — đọc THẲNG state của sweep, **0 quét**.
+ * "Which files of this repo carry a NEWLY DEAD path" — reads the sweep's state DIRECTLY, **0 scans**.
  *
- * Người tiêu thụ: lớp trạng thái node của graph (`plan/13 §4c`). Dùng CÙNG tập `newlyDead` mà chip
- * rail và badge thẻ Dự án đang dùng, nên ba bề mặt không bao giờ nói ba số khác nhau.
- * State đời cũ (thiếu `where`) ⇒ trả rỗng: graph không tô gì, không ném (điều 9).
+ * Consumer: the graph's node state layer (`plan/13 §4c`). Uses the SAME `newlyDead` set the
+ * rail chip and the Projects card badge use, so the three surfaces never state three different numbers.
+ * Older state (no `where`) ⇒ returns empty: the graph colours nothing, does not throw (constitution article 9).
  */
 export function deadPathsByFile(state: PathsState, root: string): Map<string, DeadPathAt[]> {
   const out = new Map<string, DeadPathAt[]>();
@@ -1108,13 +1108,13 @@ export function monitorPaths(ctx: Context, opts: { stateFile?: string; resetBase
     baselined = true;
   }
   const base = new Set(entry.baseline);
-  // MỚI CHẾT = chết bây giờ ∧ không phải di sản ∧ **có bằng chứng từng sống**. Vế thứ ba là sửa đổi 2026-09-17
-  // (user chốt: *"mục đích là phải báo đúng hết, không được sai"*): định nghĩa cũ "chết mà không có trong
-  // baseline" gọi MỌI chuỗi mới viết mà không giải được là mục ruỗng — kể cả ký hiệu `Bảng.Cột`, đường sang
-  // repo khác, file trên share mạng. Đo trên 3 repo: 23/37 "mới chết" chưa từng là đường ở repo đó.
-  // Hai nguồn bằng chứng, đều tất định: ① lượt quét trước thấy nó SỐNG (`alive`) · ② git ghi nó đã bị
-  // xoá/đổi tên (kể cả một file dưới thư mục đó). Không có cả hai ⇒ vẫn nằm rổ `dead` cho người đọc,
-  // nhưng KHÔNG được đổi màu — "chưa xác minh thì chưa phải sự thật".
+  // NEWLY DEAD = dead now ∧ not legacy ∧ **has evidence of once being alive**. The third clause is a 2026-09-17 change
+  // (user settled: *"the point is it must report everything right, it can't be wrong"*): the old definition "dead and not in the
+  // baseline" called EVERY newly written string that did not resolve rot — including `Table.Column` notation, paths to
+  // other repos, files on a network share. Measured on 3 repos: 23/37 "newly dead" had never been a path in that repo.
+  // Two evidence sources, both deterministic: ① the previous scan saw it ALIVE (`alive`) · ② git records it as
+  // deleted/renamed (including a file under that folder). Neither ⇒ it still sits in the `dead` basket for the reader,
+  // but must NOT change colour — "not verified means not yet a fact".
   const aliveEver = new Set(entry.alive ?? []);
   const deleted = report.dead.length ? gitDeletedEver(report.root) : new Set<string>();
   const provenAlive = (h: PathHit): boolean => {
@@ -1122,7 +1122,7 @@ export function monitorPaths(ctx: Context, opts: { stateFile?: string; resetBase
     for (const rel of h.rels ?? []) {
       const r = rel.toLowerCase().replace(/\/+$/, "");
       if (deleted.has(r)) return true;
-      for (const d of deleted) if (d.startsWith(r + "/")) return true; // một file dưới thư mục đó từng tồn tại
+      for (const d of deleted) if (d.startsWith(r + "/")) return true; // a file under that folder once existed
     }
     return false;
   };
@@ -1132,13 +1132,13 @@ export function monitorPaths(ctx: Context, opts: { stateFile?: string; resetBase
   for (const h of newlyDead) {
     const k = hitKey(h);
     firstSeen[k] = entry.firstSeen[k] ?? now; // keep the first date; drop keys that resolved
-    // Lần gặp ĐẦU trong lượt quét thắng (`report.dead` giữ thứ tự duyệt file ⇒ tất định).
+    // The FIRST meeting in the scan wins (`report.dead` keeps the file walk order ⇒ deterministic).
     if (!where[k]) where[k] = { file: h.file, line: h.line };
   }
   entry.firstSeen = firstSeen;
   entry.where = where;
-  // Bằng chứng chỉ THÊM: một chuỗi từng sống thì mãi là "từng sống" — đó chính là thứ cho phép nó thành
-  // MỚI CHẾT ở lượt sau. Cắt nó đi khi nó chết là tự xoá bằng chứng.
+  // Evidence is ADD only: a string once alive is forever "once alive" — that is exactly what lets it become
+  // NEWLY DEAD in a later scan. Cutting it when it dies erases your own evidence.
   for (const k of report.alive ?? []) aliveEver.add(k);
   entry.alive = [...aliveEver].sort();
   entry.lastAt = now;

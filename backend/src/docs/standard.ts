@@ -20,8 +20,8 @@ import { samePlace } from "../util/hostpath.js";
  * Files the revision mechanism carries — only text that is genuinely SHARED across projects.
  *
  * Deliberately absent, and each for its own reason:
- *  · `01_CONSTITUTION.md` — per-app by definition. The file itself says "mỗi app một bản, như mỗi
- *    quốc gia một hiến pháp", and only the user may change it. Measured 2026-09-18 across 16 repos:
+ *  · `01_CONSTITUTION.md` — per-app by definition. The file itself says "one copy per app, like
+ *    one constitution per country", and only the user may change it. Measured 2026-09-18 across 16 repos:
  *    it differs from the template by 13 to 146 lines EVERYWHERE, which is the design working, not
  *    drift. Carrying it would overwrite somebody's constitution.
  *  · `04_SKILLS.md` — the registry of THAT repo's skills, so its content is per-repo too.
@@ -57,10 +57,10 @@ export type FileVerdict = {
 
 
 /**
- * `adopt.ts` thay `<PROJECT>` bằng tên repo lúc chép, nên file trong repo KHÔNG BAO GIỜ trùng byte
- * với template. Mọi phép so — và mọi lượt GHI — phải thay giống hệt, nếu không:
- *   · phép so: 0/85 file khớp bất kỳ bản lịch sử nào (đo 2026-09-18) ⇒ mọi thứ rơi vào "chưa kết luận";
- *   · phép ghi: ghi nguyên chữ `<PROJECT>` vào repo người ta.
+ * `adopt.ts` replaces `<PROJECT>` with the repo name when copying, so a file in a repo is NEVER byte-identical
+ * to the template. Every comparison — and every WRITE — must replace exactly the same way, otherwise:
+ *   · comparison: 0/85 files matched any historical version (measured 2026-09-18) ⇒ everything falls into "not concluded";
+ *   · write: writes the literal `<PROJECT>` into someone's repo.
  */
 function withProject(text: string, root: string): string {
   return text.replace(/<PROJECT>/g, basename(root));
@@ -88,11 +88,11 @@ const histCache = new Map<string, Rev[]>();
 const textCache = new Map<string, string | null>();
 
 /**
- * Mọi bản của một file template trong lịch sử git của zemory, MỚI NHẤT trước, **theo cả đổi tên**.
+ * Every version of a template file in zemory's git history, NEWEST first, **following renames too**.
  *
- * 🔴 `--follow` là bắt buộc: bộ mẫu đã đổi đường dẫn khi tách bundle, và bản đầu của hàm tra gốc dùng
- * `git rev-list -- <đường dẫn hiện tại>` nên mọi gốc TRƯỚC lần đổi tên tra ra rỗng — đúng những repo
- * nhận harness sớm nhất, tức những repo lệch nhiều nhất.
+ * 🔴 `--follow` is mandatory: the template set changed paths when the bundles were split, and the first version of the base-lookup function used
+ * `git rev-list -- <current path>` so every base BEFORE the rename looked up empty — exactly the repos
+ * that took the harness earliest, i.e. the repos that drifted the most.
  */
 export function templateHistory(profile: "app" | "non-app", file: string): Rev[] {
   // Both the current place and the place before the move into attic/ (plan/28 §0p F): `--follow` only walks back through
@@ -108,7 +108,7 @@ function historyAcrossMove(rel: string): Rev[] {
   return both.sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
 }
 
-/** Mọi bản của MỘT đường dẫn (tương đối gốc zemory) trong lịch sử git, mới nhất trước, theo cả đổi tên. */
+/** Every version of ONE path (relative to the zemory root) in git history, newest first, following renames too. */
 export function historyOfRel(rel: string): Rev[] {
   const hit = histCache.get(rel);
   if (hit) return hit;
@@ -128,7 +128,7 @@ export function historyOfRel(rel: string): Rev[] {
         out.push({ sha, date, path: ls.length > 1 ? ls[ls.length - 1] : rel });
       }
     } catch {
-      /* không có git ⇒ lịch sử rỗng ⇒ mọi thứ về "chưa kết luận", không đoán */
+      /* no git ⇒ empty history ⇒ everything is "not concluded", no guessing */
     }
   }
   histCache.set(rel, out);
@@ -152,7 +152,7 @@ export function revText(rev: Rev): string | null {
   return t;
 }
 
-/** Độ dài dãy con chung dài nhất — bản hai hàng, chỉ để ĐO khoảng cách, không để tách đoạn. */
+/** Length of the longest common subsequence — the two-row version, only for MEASURING distance, not for splitting hunks. */
 function lcsLen(a: string[], b: string[]): number {
   let prev = new Int32Array(b.length + 1);
   let cur = new Int32Array(b.length + 1);
@@ -168,21 +168,21 @@ export type BaseCandidate = { date: string; lines: string[] };
 export type PickedBase = { date: string; own: number; miss: number; common: number };
 
 /**
- * Chọn GỐC cho một file repo từ các bản của template (mới nhất trước) — thuần, không đụng git, để
- * test được mà không phụ thuộc lịch sử thật.
+ * Pick the BASE for a repo file from the template's versions (newest first) — pure, does not touch git, so
+ * it can be tested without depending on the real history.
  *
- * Luật, và vì sao từng vế:
- *  · khoảng cách = dòng CHỈ repo có + dòng CHỈ bản đó có (qua LCS). Nhỏ nhất thắng.
- *  · hoà ⇒ bản MỚI hơn thắng: coi repo đã hấp thụ nhiều chuẩn hơn thì bớt nguy cơ chở lại một dòng
- *    mà repo đã cố ý xoá.
- *  · cùng NỘI DUNG xuất hiện ở nhiều commit (vd commit đóng dấu không đổi chữ) ⇒ lấy ngày CŨ NHẤT của
- *    nội dung đó — ngày nó ra đời. `templateAt` tra ngày nào trong khoảng ấy cũng ra đúng chữ ấy.
- *  · NGOẠI LỆ: nội dung trùng BẢN HIỆN TẠI ⇒ dấu là dấu của template (`current`). Template đóng dấu
- *    theo lần cuối git CHẠM file, kể cả sửa khoảng trắng mà phép so bỏ qua; đo 2026-09-18: AGENTS.md
- *    bản non-app trùng chữ từ 23/08 mà dấu là 31/08. Không có vế này thì repo đang ĐÚNG bản mới nhất
- *    bị đọc ra là cũ và bị "hợp nhất" rỗng.
- *  · repo chung chưa tới NỬA số dòng của bản gần nhất ⇒ null: file đó không mọc ra từ template nào,
- *    và gọi một bản bất kỳ là "gốc" chỉ để hợp nhất được là đoán — đúng thứ plan/26 §8 cấm.
+ * The rules, and why each part:
+ *  · distance = lines ONLY the repo has + lines ONLY that version has (via LCS). Smallest wins.
+ *  · tie ⇒ the NEWER version wins: assuming the repo has absorbed more of the standard lowers the risk of carrying back a line
+ *    the repo deliberately deleted.
+ *  · the same CONTENT appearing in several commits (e.g. a stamping commit that changes no words) ⇒ take the OLDEST date of
+ *    that content — the date it was born. `templateAt` looking up any date in that range gets exactly those words.
+ *  · EXCEPTION: content equal to the CURRENT version ⇒ the stamp is the template's stamp (`current`). The template stamps
+ *    by the last time git TOUCHED the file, including whitespace edits the comparison ignores; measured 2026-09-18: AGENTS.md
+ *    of the non-app version had identical words since 23/08 while the stamp was 31/08. Without this part a repo that IS on the newest version
+ *    is read as old and gets an empty "merge".
+ *  · the repo shares under HALF the lines of the nearest version ⇒ null: that file did not grow from any template,
+ *    and calling some version the "base" just to be able to merge is guessing — exactly what plan/26 §8 forbids.
  */
 export function pickBase(revs: BaseCandidate[], mine: string[], current?: BaseCandidate): PickedBase | null {
   const groups = new Map<string, { firstIdx: number; oldest: string; lines: string[] }>();
@@ -206,7 +206,7 @@ export function pickBase(revs: BaseCandidate[], mine: string[], current?: BaseCa
   return { date, own: best.own, miss: best.miss, common: best.common };
 }
 
-/** Đo gốc của một file repo trên lịch sử thật của template. */
+/** Measure the base of a repo file against the template's real history. */
 export function measureBase(root: string, file: string, mineText: string): PickedBase | null {
   const profile = projectProfile(root);
   const revs: BaseCandidate[] = [];
@@ -228,8 +228,8 @@ export function measureBase(root: string, file: string, mineText: string): Picke
  * it there is no way to tell "the repo edited this" from "the standard moved on". Returns null when
  * git cannot answer — no guessing (plan/26 §8).
  *
- * Dấu chỉ mang NGÀY, mà một ngày có thể có vài commit cùng sửa file. Có `ctx` thì chọn bản trong ngày
- * đó khớp repo nhất; không có thì lấy bản cuối ngày. Theo cả đổi tên (`templateHistory`).
+ * The stamp only carries a DATE, and one date may have several commits editing the file. With `ctx`, pick the version of that
+ * day that best matches the repo; without it, take the last version of the day. Follows renames too (`templateHistory`).
  */
 export function templateAt(
   profile: "app" | "non-app",
@@ -286,11 +286,11 @@ function changedLines(a: string[], b: string[]): number {
 }
 
 /**
- * Repo NGUỒN của bộ mẫu — chính zemory. Chuẩn đi TỪ đây ra, nên không chở ngược vào.
+ * The SOURCE repo of the template set — zemory itself. The standard goes OUT FROM here, so nothing is carried back into it.
  *
- * Đo 2026-09-18: `02_RULES` của zemory mang lịch sử quyết định và số đo riêng (*"616 dòng / 28 file"*,
- * *"user chốt 2026-09-12"*), còn bộ mẫu là bản RÚT GỌN dẫn xuất từ đó. Chở bộ mẫu vào đây là xoá chữ gốc
- * để thay bằng bản rút gọn của chính nó. Chiều ngược lại (repo → bộ mẫu) thì §8 đã cấm từ đầu.
+ * Measured 2026-09-18: zemory's `02_RULES` carries its own decision history and numbers (*"616 lines / 28 files"*,
+ * *"user settled 2026-09-12"*), while the template set is a SHORTENED version derived from it. Carrying the template set in here would erase the original words
+ * to replace them with its own shortened copy. The reverse direction (repo → template set) §8 already forbade from the start.
  */
 export function isStandardSource(root: string): boolean {
   const self = selfRepoRoot();
@@ -326,10 +326,10 @@ export function standardDiff(root: string): { profile: "app" | "non-app"; files:
       continue;
     }
     if (repoStamp && tplStamp && repoStamp === tplStamp) {
-      // Dấu chỉ mang NGÀY. Cùng ngày mà bản mẫu đổi thêm một lần nữa (đo 2026-10-04: 9 repo áp bản sáng,
-      // bản mẫu sửa lại chiều cùng ngày) thì "trùng dấu = mới nhất" là SAI — repo dựng từ bản SỚM HƠN
-      // trong ngày sẽ không bao giờ nhận bản sửa. Chỉ coi là mới nhất khi bản gốc của repo (bản trong ngày
-      // khớp repo nhất) CHÍNH LÀ bản mẫu hiện tại; còn lại đi tiếp đường so ba bên như thường.
+      // The stamp only carries a DATE. When the template changed once more on the same day (measured 2026-10-04: 9 repos applied the morning version,
+      // the template was edited again that afternoon) then "same stamp = newest" is WRONG — a repo built from the EARLIER version
+      // of the day would never get the fix. Only count it as newest when the repo's base (the version of the day
+      // best matching the repo) IS the current template; otherwise go on down the normal three-way comparison path.
       const sameDayBase = templateAt(profile, file, repoStamp, { root, mine: contentLines(mine) });
       const builtFromCurrent =
         sameDayBase === null || contentLines(withProject(sameDayBase, root)).join("\n") === contentLines(theirs).join("\n");
@@ -377,13 +377,13 @@ export function standardDiff(root: string): { profile: "app" | "non-app"; files:
   return { profile, files };
 }
 
-// ── HỢP NHẤT BA BÊN (plan/26 §4, bước ③) ────────────────────────────────────────────────────────
+// ── THREE-WAY MERGE (plan/26 §4, step ③) ────────────────────────────────────────────────────────
 //
-// Vì sao tự viết thay vì kéo một thư viện diff: HP điều 2 (dependency mới phải rà license) và điều 1
-// (đừng thêm khi thứ có sẵn đủ dùng). File chuẩn dài ~330 dòng nên LCS O(n·m) là ~100k ô — rẻ hơn
-// nhiều so với chi phí nhận thêm một phụ thuộc vào lõi.
+// Why write it ourselves instead of pulling in a diff library: constitution article 2 (a new dependency must have its license reviewed) and article 1
+// (do not add when what exists is enough). Standard files are ~330 lines long so an O(n·m) LCS is ~100k cells — far cheaper
+// than the cost of taking one more dependency into the core.
 
-/** Bảng LCS: dùng để tách ra ĐOẠN thay đổi, không phải để in diff cho người đọc. */
+/** LCS table: used to split out CHANGED hunks, not to print a diff for a reader. */
 function lcs(a: string[], b: string[]): number[][] {
   const m = a.length;
   const n = b.length;
@@ -394,15 +394,15 @@ function lcs(a: string[], b: string[]): number[][] {
 }
 
 export type Hunk = {
-  /** vùng BỊ THAY trên BASE, nửa mở [start, end) */
+  /** the REPLACED region on BASE, half-open [start, end) */
   start: number;
   end: number;
-  /** dòng thay thế */
+  /** replacement lines */
   lines: string[];
 };
 
-/** Các đoạn biến `base` thành `other`. Đoạn liền nhau được gộp làm một để phép so chồng lấn
- *  không bị vụn thành hàng chục đoạn một dòng. */
+/** The hunks that turn `base` into `other`. Adjacent hunks are merged into one so the overlap check
+ *  does not crumble into dozens of one-line hunks. */
 export function hunks(base: string[], other: string[]): Hunk[] {
   const dp = lcs(base, other);
   const out: Hunk[] = [];
@@ -419,12 +419,12 @@ export function hunks(base: string[], other: string[]): Hunk[] {
       i++;
       j++;
     } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      // dòng của BASE bị bỏ
+      // a BASE line dropped
       cur ??= { start: i, end: i, lines: [] };
       cur.end = i + 1;
       i++;
     } else {
-      // dòng của OTHER được thêm
+      // an OTHER line added
       cur ??= { start: i, end: i, lines: [] };
       cur.lines.push(other[j]);
       j++;
@@ -440,37 +440,37 @@ export function hunks(base: string[], other: string[]): Hunk[] {
 }
 
 export type MergeResult =
-  /** `superseded` = số chỗ repo mang BẢN CŨ của chính chữ chuẩn, đã thay bằng bản chuẩn mới. */
+  /** `superseded` = number of places where the repo carried an OLD VERSION of the standard's own words, replaced with the new standard version. */
   | { ok: true; lines: string[]; mine: number; theirs: number; superseded: number }
   | { ok: false; reason: string; at?: { mine: Hunk; theirs: Hunk } };
 
 /**
- * Hợp nhất ba bên. CHỈ trộn khi hai bên sửa hai vùng KHÔNG chồng nhau; chồng nhau thì TỪ CHỐI và
- * nói ra chỗ chồng — `plan/24 §9.4` đã chốt luật này cho lớp file và ở đây dùng lại nguyên văn:
- * *trùng đoạn thì CHẶN và hỏi, không tự trộn*. Đoán ở đây là cách mất việc của người khác, mà 4 repo
- * đang mang phần tự viết (một repo +160 dòng).
+ * Three-way merge. ONLY merge when the two sides edited two NON-overlapping regions; overlapping ⇒ REFUSE and
+ * say where they overlap — `plan/24 §9.4` already settled this rule for the file layer and it is reused here verbatim:
+ * *overlapping hunks ⇒ BLOCK and ask, do not merge automatically*. Guessing here is how someone else's work gets lost, and 4 repos
+ * carry self-written parts (one repo +160 lines).
  */
 export function merge3(base: string[], mine: string[], theirs: string[], known?: ReadonlySet<string>): MergeResult {
   const hmAll = hunks(base, mine);
-  // Hai bên sửa Y HỆT nhau — cùng vùng, cùng chữ — nghĩa là repo đã tự chép bản sửa của chuẩn. Đó
-  // KHÔNG phải xung đột (git cũng không coi là xung đột): áp MỘT lần. Đo 2026-09-18: 28 file bị từ
-  // chối, và ca đầu tiên mở ra xem là đúng thế — repo và chuẩn cùng chèn một dòng `config` y hệt ở
-  // cùng một chỗ. Chỉ khớp TRỌN mới tính; lệch một ký tự vẫn là hai lời sửa khác nhau ⇒ vẫn từ chối.
+  // Both sides edited EXACTLY the same — same region, same words — meaning the repo copied the standard's edit itself. That is
+  // NOT a conflict (git does not count it as one either): apply ONCE. Measured 2026-09-18: 28 files were
+  // refused, and the first case opened was exactly that — the repo and the standard inserted an identical `config` line in
+  // the same place. Only an EXACT match counts; one character off is still two different edits ⇒ still refused.
   const same = (a: Hunk, b: Hunk): boolean =>
     a.start === b.start && a.end === b.end && a.lines.length === b.lines.length && a.lines.every((l, i) => l === b.lines[i]);
   const ht = hunks(base, theirs).filter((b) => !hmAll.some((a) => same(a, b)));
-  // Chạm nhau tính là chồng: hai đoạn kề sát nhau sửa cùng một chỗ về mặt ngữ nghĩa thường xuyên
-  // hơn là ngẫu nhiên, và đây là phía AN TOÀN của lỗi.
+  // Touching counts as overlapping: two adjacent hunks editing the same spot semantically happens more often
+  // than by chance, and this is the SAFE side of the error.
   const overlaps = (a: Hunk, b: Hunk): boolean => a.start <= b.end && b.start <= a.end;
-  // Repo mang BẢN CŨ của chính chữ chuẩn. Repo được cập nhật TỪNG MẢNH qua nhiều lần (agent chép một
-  // luật từ template lúc nào đó, template sau đó viết lại luật ấy), nên không một gốc nào giải thích
-  // trọn file và chỗ "chồng" thực ra là bản cũ ↔ bản mới của CÙNG một luật chuẩn. Đo 2026-09-18: sau
-  // khi nhận ca trùng khít vẫn còn 27/34 file bị từ chối, và những ca mở ra xem đều đúng khuôn này.
+  // The repo carries an OLD VERSION of the standard's own words. Repos get updated PIECE BY PIECE over many rounds (an agent copied a
+  // rule from the template at some point, the template later rewrote that rule), so no single base explains
+  // the whole file and the "overlap" is really old version ↔ new version of the SAME standard rule. Measured 2026-09-18: after
+  // accepting the exact-match case 27/34 files were still refused, and the cases opened all fit this mould.
   //
-  // Nhận diện được mà không đoán: mọi dòng repo THÊM ở chỗ đó đều từng có mặt trong một bản template
-  // nào đó (`known`) ⇒ đó là chữ chuẩn cũ, không phải chữ repo tự viết ⇒ lấy bản chuẩn mới không mất
-  // chữ nào của repo. Chỉ cần MỘT dòng repo tự viết là vẫn từ chối. Đoạn repo chỉ XOÁ (không thêm gì)
-  // cũng từ chối: xoá có chủ đích hay không thì máy không biết, và chở lại là hồi sinh thứ người ta bỏ.
+  // Recognisable without guessing: every line the repo ADDED there once existed in some template version
+  // (`known`) ⇒ it is old standard wording, not words the repo wrote itself ⇒ taking the new standard version loses
+  // no word of the repo. A single self-written repo line is enough to still refuse. A repo hunk that only DELETES (adds nothing)
+  // is refused too: the machine cannot know whether the delete was deliberate, and carrying it back resurrects what someone dropped.
   let superseded = 0;
   const hm: Hunk[] = [];
   for (const a of hmAll) {
@@ -499,7 +499,7 @@ export function merge3(base: string[], mine: string[], theirs: string[], known?:
   return { ok: true, lines: out, mine: hm.length, theirs: ht.length, superseded };
 }
 
-/** Mọi dòng từng có mặt trong BẤT KỲ bản nào của một file template (đã thay `<PROJECT>`). */
+/** Every line that ever existed in ANY version of a template file (with `<PROJECT>` replaced). */
 export function knownLines(root: string, file: string): Set<string> {
   const profile = projectProfile(root);
   const known = new Set<string>();
@@ -512,7 +512,7 @@ export function knownLines(root: string, file: string): Set<string> {
   return known;
 }
 
-/** Dòng của `before` KHÔNG còn trong `after` — đếm theo bội (hai dòng trùng mà mất một thì tính một). */
+/** Lines of `before` NO longer in `after` — counted with multiplicity (two identical lines with one lost counts as one). */
 export function lostLines(before: string[], after: string[]): string[] {
   const left = new Map<string, number>();
   for (const l of after) left.set(l, (left.get(l) ?? 0) + 1);
@@ -532,19 +532,19 @@ export type ApplyOne = {
   reason?: string;
   added?: number;
   removed?: number;
-  /** số chỗ repo mang bản chuẩn CŨ, đã thay bằng bản chuẩn mới */
+  /** number of places where the repo carried the OLD standard version, replaced with the new standard version */
   superseded?: number;
 };
 
 /**
- * Áp bản chuẩn mới vào MỘT repo. **Mặc định KHÔNG ghi** — `apply` phải được bật tường minh.
+ * Apply the new standard version to ONE repo. **By default it does NOT write** — `apply` must be turned on explicitly.
  *
- * Chỉ ghi hai hạng: `clean` (khớp gốc của chính nó ⇒ thay nguyên file, không mất gì) và `local` mà
- * hai bên sửa KHÔNG chồng nhau (⇒ hợp nhất). Mọi ca còn lại TỪ CHỐI và nói lý do: `unknown` không có
- * gốc để so, chồng đoạn thì người phải chọn (`plan/26 §4` lớp C).
+ * Only writes two classes: `clean` (matches its own base ⇒ replace the whole file, nothing lost) and `local` where
+ * the two sides' edits do NOT overlap (⇒ merge). Every other case is REFUSED with the reason: `unknown` has no
+ * base to compare, overlapping hunks need a person to choose (`plan/26 §4` class C).
  *
- * Giữ nguyên kiểu xuống dòng của FILE ĐÍCH và đóng lại dấu của bản chuẩn mới — ghi lại cả file bằng
- * LF là đẻ một diff toàn-file che mất thay đổi thật (`02_RULES §EOL`).
+ * Keeps the line-ending style of the TARGET FILE and re-stamps with the new standard version — rewriting the whole file with
+ * LF spawns a whole-file diff that hides the real change (`02_RULES §EOL`).
  */
 export function applyStandard(root: string, opts: { apply: boolean; only?: string[] }): ApplyOne[] {
   const { profile, files } = standardDiff(root);
@@ -577,7 +577,7 @@ export function applyStandard(root: string, opts: { apply: boolean; only?: strin
     let merged: string[];
     let superseded = 0;
     if (v.verdict === "clean") {
-      merged = theirs; // khớp gốc ⇒ thay thẳng, không có gì của repo để giữ
+      merged = theirs; // matches the base ⇒ replace directly, nothing of the repo to keep
     } else {
       const r = merge3(base, mine, theirs, known);
       if (!r.ok) {
@@ -588,9 +588,9 @@ export function applyStandard(root: string, opts: { apply: boolean; only?: strin
       superseded = r.superseded;
     }
 
-    // 🔴 LƯỚI CUỐI, độc lập với mọi logic hợp nhất ở trên: một dòng sắp BIẾN MẤT khỏi file thì phải là
-    // chữ từng có trong template. Chỉ một dòng repo tự viết sắp mất là TỪ CHỐI cả file — một lỗi ở
-    // `hunks`/`merge3` mai sau cũng không xoá được việc của người khác mà không ai hay.
+    // 🔴 THE LAST NET, independent of all the merge logic above: a line about to VANISH from the file must be
+    // wording that once existed in the template. A single self-written repo line about to be lost REFUSES the whole file — a bug in
+    // `hunks`/`merge3` some day still cannot delete someone else's work without anyone noticing.
     const lost = lostLines(mine, merged);
     const authored = lost.filter((l) => l.trim() !== "" && !known.has(l));
     if (authored.length) {
@@ -615,26 +615,26 @@ export function applyStandard(root: string, opts: { apply: boolean; only?: strin
 }
 
 /**
- * ĐÓNG DẤU MỒI cho một repo đã có harness nhưng chưa có dấu (plan/26 §3).
+ * SEED STAMP for a repo that already has the harness but no stamp yet (plan/26 §3).
  *
- * Dấu mang NGÀY CỦA BẢN TEMPLATE MÀ FILE BÁM SÁT NHẤT — đo trên lịch sử git (`measureBase`), không
- * lấy ngày của template hôm nay.
+ * The stamp carries the DATE OF THE TEMPLATE VERSION THE FILE FOLLOWS MOST CLOSELY — measured on git history (`measureBase`), not
+ * today's template date.
  *
- * 🔄 Bản đầu (2026-09-18) lấy ngày template HIỆN TẠI. Đóng dấu xong 51 file, cả 51 tự khai "đang ở
- * bản mới nhất" — trong khi đo lại thì phần lớn đứng ở bản tháng 7–8, AcmeHub/02_RULES thiếu 168 dòng.
- * Dấu sai làm phần lệch cũ VÔ HÌNH: `sync --check` báo xanh, `--standard` báo "không có gì để áp". Dấu
- * đo được thì hợp nhất ba chiều chở được đúng phần chuẩn repo còn thiếu, và giữ phần repo tự viết.
+ * 🔄 The first version (2026-09-18) took the CURRENT template date. After stamping 51 files, all 51 declared themselves "on
+ * the newest version" — while re-measuring showed most stood at the July–August version, AcmeHub/02_RULES missing 168 lines.
+ * A wrong stamp makes the old drift INVISIBLE: `sync --check` shows green, `--standard` says "nothing to apply". A
+ * measured stamp lets the three-way merge carry exactly the standard part the repo still lacks, and keep the repo's self-written part.
  *
- * Chỉ THÊM một dòng chú thích ở cuối file; không đụng một chữ nội dung nào. File đã có dấu thì KHÔNG
- * đo lại: sau một lượt hợp nhất thật, dấu là sự thật đã xảy ra, còn phép đo chỉ là suy luận — để phép đo
- * ghi đè sự thật thì một dòng repo cố ý xoá sẽ bị chở ngược lại.
+ * Only ADDS one comment line at the end of the file; does not touch a single word of content. A file that already has a stamp is NOT
+ * re-measured: after a real merge round, the stamp is a fact that happened, while the measurement is only inference — letting the measurement
+ * overwrite the fact would carry back a line the repo deliberately deleted.
  */
 export function stampRepo(
   root: string,
   opts: { apply: boolean },
 ): Array<{ file: string; action: string; date?: string; own?: number; miss?: number }> {
   const out: Array<{ file: string; action: string; date?: string; own?: number; miss?: number }> = [];
-  if (isStandardSource(root)) return out; // repo nguồn — không nhận chở ngược, nên cũng không cần dấu
+  if (isStandardSource(root)) return out; // source repo — takes no reverse carrying, so needs no stamp either
   for (const file of CARRIED) {
     const rp = repoPathOf(root, file);
     if (!existsSync(rp)) {
@@ -661,22 +661,22 @@ export function stampRepo(
 
 // ── SKILL CHUNG (2026-10-04) ────────────────────────────────────────────────────────────────────────
 //
-// `init` chép bộ skill của bộ mẫu một lần rồi KHÔNG BAO GIỜ cập nhật (`copyTree` không ghi đè; `CARRIED`
-// chỉ có ba file) ⇒ đo 2026-10-04: 6 phòng ban giữ `session-close` từ 24/08, thiếu cả bước quét rác —
-// mọi bản sửa skill từ đó tới nay không tới được repo nào đã init. Luật user: skill có CHUNG và RIÊNG.
-//   · CHUNG = skill CÓ trong bộ mẫu của profile repo (`docs_template/<profile>/.claude/skills/<tên>`).
-//   · RIÊNG = mọi skill khác — KHÔNG đọc, KHÔNG so, KHÔNG ghi.
-// Với từng tệp của skill chung:
-//   · repo chưa có ⇒ `absent` (áp: thêm vào);
-//   · khớp bản mẫu hiện tại ⇒ `current`;
-//   · khớp MỘT bản cũ trong lịch sử git của bộ mẫu ⇒ `clean` — repo chưa tự sửa (áp: thay bằng bản mới);
-//   · khác mọi bản ⇒ `local` — repo đã sửa tay (CHỈ BÁO, không ghi đè: ghi đè là mất chữ repo tự viết).
-// So bằng `contentLines` (bỏ qua kiểu xuống dòng, dòng trống cuối) — clone CRLF và bản mẫu LF không phải "sửa".
+// `init` copies the template set's skills once and then NEVER updates them (`copyTree` does not overwrite; `CARRIED`
+// has only three files) ⇒ measured 2026-10-04: 6 departments kept `session-close` from 24/08, missing even the junk-sweep step —
+// every skill fix since then never reached any repo that had run init. The user's rule: skills are SHARED and OWN.
+//   · SHARED = a skill that EXISTS in the template set of the repo's profile (`docs_template/<profile>/.claude/skills/<name>`).
+//   · OWN = every other skill — NOT read, NOT compared, NOT written.
+// For each file of a shared skill:
+//   · repo does not have it ⇒ `absent` (apply: add it);
+//   · matches the current template ⇒ `current`;
+//   · matches ONE old version in the template set's git history ⇒ `clean` — the repo has not edited it (apply: replace with the new version);
+//   · differs from every version ⇒ `local` — the repo edited it by hand (REPORT ONLY, no overwrite: overwriting loses the repo's own words).
+// Compared with `contentLines` (ignoring line-ending style, trailing blank lines) — a CRLF clone and an LF template are not an "edit".
 
 export type SkillVerdictKind = "current" | "clean" | "local" | "absent";
 export interface SkillVerdict {
   skill: string;
-  /** Đường dẫn trong thư mục skill, dạng posix (`SKILL.md`, `scripts/x.mjs`). */
+  /** Path inside the skill folder, posix form (`SKILL.md`, `scripts/x.mjs`). */
   file: string;
   verdict: SkillVerdictKind;
 }
@@ -691,7 +691,7 @@ function filesUnder(dir: string, base = dir): string[] {
   return out;
 }
 
-/** So skill CHUNG của repo với bộ mẫu. Repo nguồn (chính zemory) ⇒ rỗng: chuẩn đi TỪ đây ra. */
+/** Compare the repo's SHARED skills with the template set. Source repo (zemory itself) ⇒ empty: the standard goes OUT FROM here. */
 export function skillDiff(root: string): SkillVerdict[] {
   if (isStandardSource(root)) return [];
   const self = selfRepoRoot();
@@ -731,9 +731,9 @@ export interface SkillApply {
 }
 
 /**
- * Áp skill CHUNG. **Mặc định KHÔNG ghi** — `apply` phải bật tường minh (cùng luật `applyStandard`).
- * Chỉ ghi `absent` (thêm) và `clean` (thay — repo chưa tự sửa nên không mất gì). `local` CHỈ BÁO.
- * Giữ kiểu xuống dòng của FILE ĐÍCH khi thay (`02_RULES §EOL`).
+ * Apply SHARED skills. **By default it does NOT write** — `apply` must be turned on explicitly (same rule as `applyStandard`).
+ * Only writes `absent` (add) and `clean` (replace — the repo has not edited it so nothing is lost). `local` is REPORT ONLY.
+ * Keeps the TARGET FILE's line-ending style when replacing (`02_RULES §EOL`).
  */
 export function applySkills(root: string, opts: { apply: boolean }): SkillApply[] {
   const out: SkillApply[] = [];

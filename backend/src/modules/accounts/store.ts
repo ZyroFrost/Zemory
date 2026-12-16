@@ -104,7 +104,7 @@ export function captureCurrent(agent: string, home = homedir()): AccountEntry {
 }
 
 /**
- * Takes an account off the page (plan/42 §5.4 "Xoá tài khoản", asked again on the page): its vault files move to
+ * Takes an account off the page (plan/42 §5.4 "Delete account", asked again on the page): its vault files move to
  * `<vault>/_removed/<stamp>/` - set aside, not deleted, so a wrong click is undone by moving them back - and its register entry
  * goes. The login the agent uses now is refused: removing it would leave the machine signed in with nothing listed.
  */

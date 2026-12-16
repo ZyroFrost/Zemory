@@ -1,31 +1,31 @@
-// Chạy bộ test THÀNH HAI NHÓM để ghim đỉnh RAM — thay cho một lệnh `node --test --test-concurrency=4`.
+// Runs the test suite IN TWO GROUPS to pin the RAM peak — instead of one `node --test --test-concurrency=4` command.
 //
-// Vì sao (đo 2026-08-27): mỗi file test NẠP MODEL ONNX là một worker riêng giữ ~0,8–1,7 GB
-// (hai file song song đo được đỉnh 1.677 MB). Với 4 worker và 6 file nạp model, chúng có thể
-// trùng lượt ⇒ 4–6 GB; cộng daemon + con embed ~4 GB và IDE ~4 GB là máy 16 GB TRÀN — gate đã
-// làm sập phiên agent HAI lần trong một ngày, kéo theo các phiên ở repo khác trên cùng máy.
+// Why (measured 2026-08-27): each test file that LOADS AN ONNX MODEL is a separate worker holding ~0.8–1.7 GB
+// (two files in parallel measured a peak of 1,677 MB). With 4 workers and 6 model-loading files, they can
+// overlap ⇒ 4–6 GB; add the daemon + embed child ~4 GB and the IDE ~4 GB and a 16 GB machine OVERFLOWS — the gate has
+// crashed the agent session TWICE in one day, taking down sessions in other repos on the same machine.
 //
-// Cách làm: nhóm NHẸ (mọi file còn lại) chạy 4 worker như cũ; nhóm NẶNG (danh sách HEAVY dưới)
-// chạy 1 worker ⇒ đỉnh nhóm nặng ≤ một model. Danh sách là TƯỜNG MINH và có cổng canh
-// (`test-partition.test.mjs`): file nào import lớp embed/rerank mà không nằm trong HEAVY ⇒ đỏ,
-// để phân nhóm không âm thầm lệch khi ai thêm test mới.
+// How: the LIGHT group (every other file) runs 4 workers as before; the HEAVY group (the HEAVY list below)
+// runs 1 worker ⇒ the heavy group's peak ≤ one model. The list is EXPLICIT and has a guard gate
+// (`test-partition.test.mjs`): a file importing the embed/rerank layer that is not in HEAVY ⇒ red,
+// so the grouping does not silently drift when someone adds a new test.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import os from "node:os";
-// Danh sách + số worker + env nhóm nặng nằm ở module RIÊNG (không side effect) để cổng partition import được.
+// The list + worker counts + heavy group env live in a SEPARATE module (no side effects) so the partition gate can import it.
 import { HEAVY, HEAVY_CONCURRENCY, LIGHT_CONCURRENCY, HEAVY_ENV } from "./test-groups.mjs";
 
 const DIR = "backend/test";
 
-// ƯU TIÊN THẤP cho CHÍNH mình trước khi sinh con — con `node --test` kế thừa, khỏi đuổi theo từng pid.
-// User chốt 2026-08-27: gate phải nhường CPU cho người dùng và phiên agent khác cùng máy, chậm cũng được.
-// TRẦN RAM cứng cho cả cây nằm ở `gate-cage.ps1` (Job Object, Windows) — script này không tự lồng mình.
+// LOW PRIORITY for OURSELVES before spawning children — the `node --test` children inherit it, no chasing each pid.
+// User settled 2026-08-27: the gate must yield CPU to the user and other agent sessions on the same machine, slower is fine.
+// The hard RAM CEILING for the whole tree lives in `gate-cage.ps1` (Job Object, Windows) — this script does not cage itself.
 try {
   os.setPriority(process.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
 } catch {
-  /* thiếu quyền đổi ưu tiên — vẫn chạy, chỉ là không nhường */
+  /* no permission to change priority — still runs, just does not yield */
 }
 
 // One parent folder for every temp folder a test makes (measured 2026-10-16 on a work laptop: ~800 `z*` folders a day left
@@ -87,11 +87,11 @@ function run(label, files, concurrency, extraEnv = {}) {
 }
 
 /**
- * Tên các `test("…")` cấp cao trong một file — để chạy TỪNG CA MỘT TIẾN TRÌNH.
- * Vì sao (đo 2026-08-27): RAM của nhóm nạp model tích luỹ QUA các ca trong cùng tiến trình —
- * `vectors.test` cả file 6,1 GB (q8 vẫn vượt 4 GB, tắt arena còn tệ hơn: 12 GB), nhưng ca nặng
- * nhất chạy riêng chỉ 3,3 GB. Ranh giới tiến trình là ranh giới RAM. Giá: nạp model lại mỗi ca
- * (~8 s) — đúng đánh đổi "chậm lại" user chốt.
+ * Names of the top-level `test("…")` in a file — to run EACH CASE IN ITS OWN PROCESS.
+ * Why (measured 2026-08-27): the RAM of the model-loading group accumulates ACROSS cases in the same process —
+ * the whole `vectors.test` file 6.1 GB (q8 still over 4 GB, turning the arena off is even worse: 12 GB), but the heaviest
+ * case run alone is only 3.3 GB. The process boundary is the RAM boundary. Price: reloading the model for each case
+ * (~8 s) — exactly the "slower" trade-off the user settled.
  */
 function testNames(file) {
   const src = readFileSync(join(DIR, file), "utf8");
@@ -103,8 +103,8 @@ async function runHeavyIsolated(files, extraEnv) {
   let bad = 0;
   for (const f of files) {
     const names = testNames(f);
-    // TỰ KIỂM phép tách: số tên phải bằng số `test(` cấp cao và không trùng — thiếu một tên là một
-    // ca bị bỏ LẶNG (gate vẫn xanh mà không soi). Lệch ⇒ chạy cả file trong MỘT tiến trình và NÓI RA.
+    // SELF-CHECK of the split: the number of names must equal the number of top-level `test(` and have no duplicates — one missing name is one
+    // case SILENTLY skipped (the gate stays green without inspecting it). Mismatch ⇒ run the whole file in ONE process and SAY SO.
     const declared = (readFileSync(join(DIR, f), "utf8").match(/^test\(/gmu) ?? []).length;
     const unique = new Set(names).size;
     if (!names.length || names.length !== declared || unique !== names.length) {
@@ -146,9 +146,9 @@ if (missing.length) {
 const light = all.filter((f) => !heavySet.has(f));
 const heavy = all.filter((f) => heavySet.has(f));
 
-// Nhóm nhẹ trước (nhanh, đỏ sớm), nhóm nặng sau. Mã thoát là OR của hai nhóm — không nuốt lỗi.
+// Light group first (fast, red early), heavy group after. The exit code is the OR of the two groups — no swallowing errors.
 const a = await run("nhóm nhẹ", light, LIGHT_CONCURRENCY);
-// Nhóm nạp model: TUẦN TỰ (HEAVY_CONCURRENCY = 1) và từng ca một tiến trình — xem `runHeavyIsolated`.
+// Model-loading group: SEQUENTIAL (HEAVY_CONCURRENCY = 1) and one process per case — see `runHeavyIsolated`.
 const b = HEAVY_CONCURRENCY === 1 ? await runHeavyIsolated(heavy, HEAVY_ENV) : await run("nhóm nạp model", heavy, HEAVY_CONCURRENCY, HEAVY_ENV);
 removeRunTemp();
 process.exit(a || b ? 1 : 0);

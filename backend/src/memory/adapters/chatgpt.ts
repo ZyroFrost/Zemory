@@ -117,13 +117,13 @@ function flattenConversation(conv: any): ParsedMessage[] {
 }
 
 /**
- * `content.parts[]` trộn CHUỖI (văn bản) với OBJECT (ảnh…). Bản cũ lọc
- * `typeof p === "string"` nên mọi part object **biến mất không dấu vết** — cùng họ lỗi đã
- * làm mất 93 MB ảnh ở lớp Claude Code. Nay part ảnh thành đính kèm + để lại nhãn.
+ * `content.parts[]` mixes STRINGS (text) with OBJECTS (images…). The old version filtered
+ * `typeof p === "string"` so every object part **vanished without a trace** — the same family of bug that
+ * lost 93 MB of images in the Claude Code layer. Now an image part becomes an attachment + leaves a label.
  *
- * ChatGPT export KHÔNG kèm bytes (chỉ con trỏ `file-service://…`) ⇒ ra `kind:'ref'`:
- * ghi nhận "từng có ảnh ở đây" chứ không giả vờ có nội dung. Muốn bytes thì phải tải qua
- * phiên đã đăng nhập — việc khác, chưa làm.
+ * A ChatGPT export does NOT carry the bytes (only a `file-service://…` pointer) ⇒ emits `kind:'ref'`:
+ * records "there was an image here" without pretending to have the content. Getting the bytes means downloading through
+ * a signed-in session — a separate job, not done yet.
  */
 function flattenParts(content: any, atts?: ParsedAttachment[]): string {
   if (!content) return "";

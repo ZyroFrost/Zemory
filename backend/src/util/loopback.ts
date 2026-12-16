@@ -1,13 +1,13 @@
-// Guard "chỉ phục vụ máy này" — dùng chung cho MỌI server HTTP local của zemory
-// (daemon UI 4444 và MCP-over-HTTP). Một bản duy nhất: hai bản sao của một luật bảo
-// mật là hai chỗ để vá sót (`02_RULES` — 1 tên/concern).
+// "Only serve this machine" guard — shared by EVERY local HTTP server of zemory
+// (daemon UI 4444 and MCP-over-HTTP). One single copy: two copies of a security
+// rule are two places to miss a patch (`02_RULES` — 1 name/concern).
 //
-// Hai lớp, đã trả giá mới có (xem `06_CHANGES` mục guard của daemon):
-//   (a) `Host` phải là tên loopback — trang DNS-rebinding (evil.com trỏ về 127.0.0.1)
-//       gửi hostname của chính nó ⇒ rớt. `Origin` lạ cũng rớt.
-//   (b) `Sec-Fetch-Site`: trình duyệt gửi header này cho MỌI request kể cả <img>/<script>,
-//       nên chặn được cross-site ngay cả trên đường GET. CLI/curl không gửi ⇒ cho qua
-//       (fail-open ĐÚNG hướng: chỉ trình duyệt mới là nguồn nguy hiểm ở đây).
+// Two layers, learned the hard way (see the daemon guard item in `06_CHANGES`):
+//   (a) `Host` must be a loopback name — a DNS-rebinding page (evil.com pointing at 127.0.0.1)
+//       sends its own hostname ⇒ dropped. An unknown `Origin` is dropped too.
+//   (b) `Sec-Fetch-Site`: browsers send this header for EVERY request including <img>/<script>,
+//       so cross-site is blocked even on the GET path. CLI/curl do not send it ⇒ let through
+//       (fail-open in the RIGHT direction: only browsers are the dangerous source here).
 
 import type { IncomingMessage } from "node:http";
 

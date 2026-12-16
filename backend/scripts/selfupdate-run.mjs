@@ -1,14 +1,14 @@
-// Người thợ dựng lại bản cài — CHẠY NGOÀI daemon, và đó là toàn bộ lý do nó tồn tại.
+// The worker that rebuilds the install — RUNS OUTSIDE the daemon, and that is the whole reason it exists.
 //
-// Vì sao không dựng ngay trong daemon (cách cũ, hỏng từ bản 2.15.0): daemon chạy dưới
-// `dist/zemory.exe`, mà Windows KHOÁ ảnh đang nạp ⇒ `npm run build` gọi `clean` gọi
-// `rmSync(dist)` và chết ngay bằng **EPERM**. Đo 2026-09-18: xoá đúng tệp exe 89 MB đang chạy
-// trả về `EPERM, Permission denied … dist\zemory.exe`. Không có cờ nào lách được: tiến trình
-// không thể dựng lại chính cái thư mục nó đang chạy từ đó.
+// Why not build right inside the daemon (the old way, broken since 2.15.0): the daemon runs under
+// `dist/zemory.exe`, and Windows LOCKS a loaded image ⇒ `npm run build` calls `clean` which calls
+// `rmSync(dist)` and dies at once with **EPERM**. Measured 2026-09-18: deleting the very 89 MB exe that is running
+// returns `EPERM, Permission denied … dist\zemory.exe`. No flag gets around it: a process
+// cannot rebuild the very folder it is running from.
 //
-// Nên trình tự bắt buộc là: **daemon thoát TRƯỚC → mới dựng → rồi phóng daemon mới**. Tệp này
-// nằm ở `backend/scripts/` (mã NGUỒN, git chở) chứ không phải `dist/` — nếu nó nằm trong `dist/`
-// thì bước `clean` sẽ xoá mất chính nó giữa chừng.
+// So the required order is: **the daemon exits FIRST → then build → then launch the new daemon**. This file
+// lives in `backend/scripts/` (SOURCE code, carried by git) and not in `dist/` — if it lived in `dist/`
+// the `clean` step would delete it midway.
 //
 // One updater for both doors: the app's Update button spawns it detached (the arguments below are the ones every build of
 // the daemon passes, old ones included - a machine stuck on an old build reaches this file through the tree its last pull
@@ -55,8 +55,8 @@ const LOG = join(LOG_DIR, "selfupdate.log");
 function say(line) {
   const stamp = `${new Date().toISOString()} ${line}`;
   console.log(stamp);
-  // Nhật ký là thứ DUY NHẤT còn lại khi việc này hỏng: daemon đã thoát, cửa sổ app đã mất kết
-  // nối, nên không còn bề mặt nào báo lỗi. Hỏng ở tầng nào cũng phải để lại vết.
+  // The log is the ONLY thing left when this fails: the daemon has exited, the app window has lost its
+  // connection, so there is no surface left to report the error. A failure at any layer must leave a trace.
   try { mkdirSync(LOG_DIR, { recursive: true }); appendFileSync(LOG, stamp + "\n"); } catch { /* không có nhật ký thì vẫn phải chạy tiếp */ }
 }
 
@@ -103,14 +103,14 @@ const version = () => { try { return JSON.parse(readFileSync(join(ROOT, "package
       writeLast(ROOT, { ok: false, from: before, step: "stop the daemon", error: `the daemon (pid ${PID}) did not exit within 60 s` });
       process.exit(3);
     }
-    // Windows nhả handle trễ hơn lúc tiến trình biến mất một nhịp ngắn.
+    // Windows releases the handle a short beat later than the process disappears.
     await new Promise((r) => setTimeout(r, 1200));
     say("  ✓ daemon exited");
   }
 
-  // Hỏng giữa chừng thì PHẢI trả daemon lại. Đã đo 2026-09-18 ở lượt thử thật: bước pull đỏ,
-  // người thợ thoát, và người dùng mất hẳn app — daemon đã tắt từ trước mà không ai bật lại.
-  // Bỏ người ta ngồi với màn hình trống là kiểu hỏng tệ hơn cả việc cập nhật không thành.
+  // A failure midway MUST give the daemon back. Measured 2026-09-18 in a real trial: the pull step went red,
+  // the worker exited, and the user lost the app entirely — the daemon had been shut down beforehand and nobody started it again.
+  // Leaving someone sitting with a blank screen is a worse failure than the update not going through.
   const bail = (code, stepName, error) => {
     writeLast(ROOT, { ok: false, from: before, step: stepName, error, log: LOG });
     say(`  → update did not complete. Relaunching the daemon on the current build.`); relaunch(); process.exit(code);
@@ -172,13 +172,13 @@ function restoreKept(all) {
 }
 
 /**
- * Phóng daemon trở lại. Gọi ở CẢ đường thành công lẫn đường hỏng — daemon đã bị tắt từ đầu lượt,
- * nên không phóng lại là người dùng mất app, bất kể cập nhật có thành hay không.
+ * Launches the daemon again. Called on BOTH the success path and the failure path — the daemon was shut down at the start of the run,
+ * so not launching it again means the user loses the app, whether the update worked or not.
  *
- * Phóng bằng nhị phân trong `dist/`, KHÔNG bằng `process.execPath`: tiến trình này đang chạy từ
- * một BẢN CHÉP TẠM ngoài dist (bắt buộc thế, nếu không nó tự khoá thư mục nó sắp xoá). Phóng bằng
- * bản chép tạm thì daemon mới sống trong thư mục tạm — sai chỗ, và lượt cập nhật sau lại không xoá
- * nổi bản tạm đó. Đây đúng là dòng mà `zemory.vbs` chạy.
+ * Launches with the binary in `dist/`, NOT with `process.execPath`: this process is running from
+ * a TEMP COPY outside dist (it has to be, otherwise it locks the very folder it is about to delete). Launching from
+ * the temp copy would make the new daemon live in the temp folder — the wrong place, and the next update could not delete
+ * that temp copy either. This is exactly the line that `zemory.vbs` runs.
  */
 function relaunch() {
   if (!RELAUNCH) return;
@@ -192,13 +192,13 @@ function relaunch() {
 }
 
 /**
- * Dọn bản chép tạm đã phóng ra tiến trình này. Không xoá được chính mình lúc đang chạy (Windows
- * khoá ảnh đang nạp — đúng cái luật đã sinh ra cả tệp này), nên nhờ một tiến trình rời xoá hộ
- * sau một nhịp. Hỏng cũng không sao: đây là thư mục tạm của hệ điều hành.
+ * Cleans up the temp copy that launched this process. It cannot delete itself while running (Windows
+ * locks a loaded image — the very rule that gave rise to this whole file), so it asks a detached process to delete it
+ * after a beat. A failure is fine too: this is the operating system's temp folder.
  */
 function cleanupSelf() {
   const self = process.execPath;
-  if (!/zemory-updater-\d+\.exe$/i.test(self)) return;   // chạy bằng node thường ⇒ không có gì để dọn
+  if (!/zemory-updater-\d+\.exe$/i.test(self)) return;   // run with plain node ⇒ nothing to clean up
   try {
     spawn(process.platform === "win32" ? "cmd.exe" : "sh",
       process.platform === "win32" ? ["/c", "ping", "127.0.0.1", "-n", "4", ">nul", "&", "del", "/f", "/q", self] : ["-c", `sleep 3; rm -f '${self}'`],

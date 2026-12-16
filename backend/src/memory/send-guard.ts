@@ -1,6 +1,6 @@
 // PreToolUse latch for cross-session messaging (`SendMessage`) — user rulings 2026-10-07:
-//   "phải gọi vào session đang hoạt động, ko dc gọi mấy cái session Untitle mặc định nữa"
-//   "khi t ko đặt tên mới theo chuẩn tức là session đó là session chưa dc xài, ko dc chat vào đó"
+//   "must call into the active session, no more calling those default Untitled sessions"
+//   "when I haven't given it a new name by the standard, that session hasn't been used yet, don't chat into it"
 //   ⇒ message the session whose TITLE follows `<Repo>_<Brand>_<d-m-yyyy>` with the NEWEST date for that repo.
 //
 // 🔴 TWO NAMES PER SESSION (measured 2026-10-07, reported by the data-warehouse session):
@@ -18,7 +18,7 @@
 // jsonl files reach hundreds of MB, so titles are cached per file (size+mtime) and read incrementally from the last offset.
 //
 // Choice per repo (cwd): only live sessions WITH a dated title count; the newest DATE IN THE TITLE wins (the user's
-// words: "ngày mới nhất"), a tie goes to the most recent activity (jsonl mtime).
+// words: "newest date"), a tie goes to the most recent activity (jsonl mtime).
 
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -76,7 +76,7 @@ export function titleDate(title: string | null): number | null {
 /**
  * The session-title rule (`_Host/IDE`): `<Repo>_<Brand>_<d-m-yyyy>`, `_<n>` after the date for a later session that day —
  * `<Repo>` the repo folder name in its exact case, `<Brand>` the maker (never a model name such as `Opus`), no zero padding.
- * No topic word (user 08/12: "tên session ko có cái này nữa"); only a web chat titled in GM (`memory retitle`) keeps one,
+ * No topic word (user 08/12: "session names don't have this anymore"); only a web chat titled in GM (`memory retitle`) keeps one,
  * with `{ topic: true }`. An off-pattern title with a date still serves the send guard; `zemory peers` flags it.
  */
 export const TITLE_BRANDS = "Claude|Codex|ChatGPT|Continue|Copilot|Cursor|Gemini|LMStudio";
@@ -89,7 +89,7 @@ export function standardTitle(title: string | null, repo: string, opts: { topic?
 }
 
 /** How far a title date may sit from the session's first timestamp (user 2026-10-07: a session started late one day runs
- * into the next, or is titled one day back — "chênh lệch thường 1-2 ngày là cao nhất"). */
+ * into the next, or is titled one day back — "the gap is usually 1-2 days at most"). */
 export const MAX_TITLE_DRIFT_MS = 2 * 86_400_000;
 
 /**
@@ -197,7 +197,7 @@ export function suggestTitle(title: string | null, repo: string, startDay: numbe
 }
 
 /**
- * The title a session gets when it opens (skill session-open, user 13/11: "tự đặt tên session luôn"): `<Repo>_<Brand>_<d-m-yyyy>`
+ * The title a session gets when it opens (skill session-open, user 13/11: "name the session yourself right away"): `<Repo>_<Brand>_<d-m-yyyy>`
  * from its start day, `_<n>` when `n - 1` sessions of the same repo opened that day already carry a standard title of that
  * day. Any title the session holds is ignored: after `/clear` Claude Code hands the new session the old session's title.
  * A session the host moved to a new id starts on the day of its origin (`startDay` of a stored session already is), and the

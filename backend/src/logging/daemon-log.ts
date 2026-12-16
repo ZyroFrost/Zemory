@@ -12,7 +12,7 @@
 //      to any console, so console.error goes nowhere. Mirroring every lifecycle
 //      line to a FILE means the next boot can always see how the last one died.
 //
-// Fail-open at every step (HP điều 9): logging must never be the thing that kills
+// Fail-open at every step (constitution article 9): logging must never be the thing that kills
 // the process it exists to record.
 
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -23,9 +23,9 @@ import { currentMemoryDir } from "../memory/db.js";
  *  NOT `~/.zemory/logs`: the comment used to say that, and a later session went
  *  looking there, found nothing, and concluded there were no logs at all. Home
  *  only ever holds `location.json`; everything else lives beside the store. */
-/** Export vì bề mặt nhật ký trong app (`plan/24 §10.3`) cần đọc đúng thư mục này. Trước đó nó
- *  là riêng tư, và hệ quả là log CHỈ xem được bằng cách mở cửa sổ console của daemon — đúng thứ
- *  `§10.1` vừa cấm. Giấu console mà không mở đường xem log là bịt luôn phép chẩn đoán. */
+/** Exported because the in-app log surface (`plan/24 §10.3`) needs to read exactly this folder. Before that it
+ *  was private, and as a result the log could ONLY be seen by opening the daemon's console window — exactly what
+ *  `§10.1` had just forbidden. Hiding the console without opening a way to read the log shuts off diagnosis too. */
 export function logsDir(): string {
   const dir = join(currentMemoryDir(), "logs");
   mkdirSync(dir, { recursive: true });
@@ -34,26 +34,26 @@ export function logsDir(): string {
 
 /** Append one ISO-timestamped line to daemon.log AND mirror it to stderr. */
 /**
- * NHỊP TIM — dấu vết DUY NHẤT còn lại khi daemon bị GIẾT CỨNG.
+ * HEARTBEAT — the ONLY trace left when the daemon is HARD-KILLED.
  *
- * Đo 2026-08-10 trên một ca chết thật: KHÔNG có `shutting down`, KHÔNG có
- * `process exit code=`, KHÔNG có `report.*.json`, và Windows cũng không ghi
- * `Application Error` nào cho `node.exe`. Bốn nguồn cùng im lặng loại trừ hết các
- * đường thoát đi qua Node (tín hiệu · tray · uncaughtException · exit sạch) — còn
- * lại đúng một khả năng: **TerminateProcess từ bên ngoài**, và ca đó thì tiến trình
- * KHÔNG kịp chạy bất kỳ handler nào.
+ * Measured 2026-08-10 on a real death: NO `shutting down`, NO
+ * `process exit code=`, NO `report.*.json`, and Windows recorded no
+ * `Application Error` for `node.exe` either. Four sources silent together rule out every
+ * exit path that goes through Node (signal · tray · uncaughtException · clean exit) — leaving
+ * exactly one possibility: **TerminateProcess from outside**, and in that case the process
+ * gets NO chance to run any handler.
  *
- * ⇒ Hộp đen trong tiến trình về NGUYÊN TẮC không bắt được ca này. Thứ duy nhất còn
- * dùng được là dấu vết ghi TRƯỚC lúc chết: mỗi nhịp ghi đè một mốc thời gian, nên
- * lần sau ta biết nó chết trong PHÚT nào mà đối chiếu với nhật ký hệ thống, áp lực
- * RAM, hay việc người dùng vừa làm. Ghi đè (không nối) để file không phình.
+ * ⇒ An in-process black box can in PRINCIPLE not catch this case. The only thing still
+ * usable is a trace written BEFORE death: each beat overwrites a timestamp, so
+ * next time we know in which MINUTE it died and can compare with the system log, RAM
+ * pressure, or what the user just did. Overwrite (not append) so the file does not grow.
  */
 export function daemonHeartbeat(): void {
   try {
     mkdirSync(logsDir(), { recursive: true });
     writeFileSync(join(logsDir(), "daemon-heartbeat"), `${new Date().toISOString()} pid=${process.pid}\n`);
   } catch {
-    /* nhịp tim là chẩn đoán, hỏng thì thôi — không được làm daemon chết theo */
+    /* the heartbeat is diagnostics; if it fails, let it go — it must not take the daemon down with it */
   }
 }
 

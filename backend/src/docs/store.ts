@@ -1803,7 +1803,7 @@ function repoSkillDirs(skillsDir: string, agentDir?: string): Array<{ host: stri
 
 /** The skills that do not remind on the words of a request (no `gate.json › prompt`), by host name — a repo's (its set's
  *  and its own) and, prefixed `~/`, the machine's (`<home>/.claude/skills`). User 24/11: every skill has a hook that fires
- *  by itself; `zemory gates` and the rail's "Cổng skill" column show the ones that do not. A frame (`frame: true`) is copied
+ *  by itself; `zemory gates` and the rail's "Skill gate" column show the ones that do not. A frame (`frame: true`) is copied
  *  and filled, never run. A machine skill with no gate.json at all was installed from elsewhere and loads by its own
  *  description, so it is not counted (user 24/11: "only remind to fill in for a new skill"); one with a gate.json is zemory's. */
 export function skillsWithoutPrompt(skillsDir: string, agentDir: string, home: string | null): string[] {

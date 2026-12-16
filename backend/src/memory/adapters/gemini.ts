@@ -1,20 +1,20 @@
-// Gemini (gemini.google.com) web adapter — lane `gemini-web`, origin=web. **ĐÃ MỞ ĐƯỜNG KÉO 2026-09-11.**
+// Gemini (gemini.google.com) web adapter — lane `gemini-web`, origin=web. **PULL PATH OPENED 2026-09-11.**
 //
-// Nền này KHÔNG có REST cho lịch sử (đo 2026-09-10): mọi thứ đi qua RPC nội bộ
-// `POST /_/BardChatUi/data/batchexecute`. Đợt 09-11 dò được cả hai đầu trên phiên ĐÃ ĐĂNG NHẬP —
-// `MaZiqc` (danh sách) và `hNvQHb` (chi tiết); đường đi, tham số và các phép đo phụ nằm ở khối
-// `GEMINI_CALL` trong `memory/scanweb.ts` và `plan/07 §17.2`.
+// This platform has NO REST for history (measured 2026-09-10): everything goes through the internal RPC
+// `POST /_/BardChatUi/data/batchexecute`. The 09-11 round probed both ends on a LOGGED-IN session —
+// `MaZiqc` (list) and `hNvQHb` (detail); the routes, parameters and side measurements live in the
+// `GEMINI_CALL` block in `memory/scanweb.ts` and `plan/07 §17.2`.
 //
-// `scanweb` đã bóc giúp phần nặng nhất (khung batchexecute + mảng lồng theo VỊ TRÍ), nên file này
-// chỉ nhận một hình dạng phẳng, ổn định:
+// `scanweb` already peels off the heaviest part (the batchexecute frame + arrays nested by POSITION), so this file
+// only receives one flat, stable shape:
 //   { conversationId, title?, turns:[ { rid, at, user, model } ] }
 //
-// HAI RÀNG BUỘC không được quên — cả hai đều là cách hỏng câm:
-//  ① **Lượt trả về MỚI NHẤT TRƯỚC** (epoch giảm dần). Không đảo lại thì recall đọc ngược hội thoại,
-//     và `started_at`/`ended_at` của phiên cũng lộn đầu.
-//  ② **Khoá dedup là `rid` (`r_<hex>`) của chính nền, KHÔNG phải chỉ số thứ tự.** Đánh số theo thứ
-//     tự thì thêm một lượt mới là mọi id lệch một bậc ⇒ lần quét sau nạp lại cả hội thoại thành tin
-//     TRÙNG (dedup là `UNIQUE(session_id, uuid)`).
+// TWO CONSTRAINTS not to forget — both are silent ways to break:
+//  ① **Turns come back NEWEST FIRST** (epoch descending). Without reversing, recall reads the conversation backwards,
+//     and the session's `started_at`/`ended_at` are upside down too.
+//  ② **The dedup key is the platform's own `rid` (`r_<hex>`), NOT the ordinal index.** Numbering by
+//     order means one new turn shifts every id by one ⇒ the next scan re-ingests the whole conversation as
+//     DUPLICATE messages (dedup is `UNIQUE(session_id, uuid)`).
 
 import { basename, join } from "node:path";
 import { readFileSync } from "node:fs";
@@ -33,7 +33,7 @@ interface GeminiConv {
   turns?: GeminiTurn[];
 }
 
-/** epoch GIÂY → ISO. Trả `null` khi nền không kèm mốc (đo: 1/30 mục trong danh sách thiếu). */
+/** epoch SECONDS → ISO. Returns `null` when the platform gives no timestamp (measured: 1/30 list entries lack it). */
 function tsOf(at: number | null | undefined): string | null {
   return typeof at === "number" && at > 0 ? new Date(at * 1000).toISOString() : null;
 }
@@ -48,23 +48,23 @@ export const geminiAdapter: Adapter = {
     const out: TranscriptFile[] = [];
     for (const f of safeReaddir(storeRoot)) {
       if (!f.endsWith(".json")) continue;
-      if (f.startsWith("_")) continue; // sidecar (`_pulled.json`…), không phải transcript
+      if (f.startsWith("_")) continue; // sidecar (`_pulled.json`…), not a transcript
       const t = toTranscript("gemini-web", join(storeRoot, f));
       if (t) out.push(t);
     }
     return out;
   },
 
-  /** Khoá phiên theo TÊN FILE — ổn định và không cần parse (cùng lối `cowork`). */
+  /** Session key by FILE NAME — stable and needs no parsing (same way as `cowork`). */
   sessionId(filePath: string): string {
     return "gemini-file-" + basename(filePath).replace(/.[^.]+$/, "");
   },
 
-  // Hợp đồng: `whole` + `parseFileMulti` (một file nhiều phiên — `plan/07 §9`), y như hai adapter
-  // web kia. Trả `null` = "không đọc được file này", và `ingestFile` xử đúng nghĩa đó: bỏ qua, không
-  // ghi `ingest_state`, nên lượt quét sau nạp lại đủ, không mất gì.
-  // Tiền tố phiên của nền này là `geminiweb-` — khai sẵn ở `PLATFORMS.gemini.sessionPrefix`, và
-  // `scanweb-platforms.test` so hai giá trị đó nên chúng không thể lệch nhau.
+  // Contract: `whole` + `parseFileMulti` (one file, several sessions — `plan/07 §9`), exactly like the other two web
+  // adapters. Returning `null` = "cannot read this file", and `ingestFile` treats it exactly that way: skip, do not
+  // write `ingest_state`, so the next scan ingests it fully again, nothing lost.
+  // This platform's session prefix is `geminiweb-` — declared in `PLATFORMS.gemini.sessionPrefix`, and
+  // `scanweb-platforms.test` compares the two values so they cannot drift.
   parseFileMulti(filePath: string): ParsedSessionMulti[] | null {
     let data: unknown;
     try {
@@ -82,14 +82,14 @@ export const geminiAdapter: Adapter = {
     for (const conv of convs) {
       if (!conv || typeof conv !== "object") continue;
       const turns = Array.isArray(conv.turns) ? conv.turns : [];
-      // ĐẢO LẠI THỨ TỰ: nền trả mới-nhất-trước (ràng buộc ① ở đầu file).
+      // REVERSE THE ORDER: the platform returns newest-first (constraint ① at the top of the file).
       const chrono = [...turns].reverse();
       const messages: ParsedMessage[] = [];
       for (let i = 0; i < chrono.length; i++) {
         const t = chrono[i];
         if (!t || typeof t !== "object") continue;
-        // Khoá bền của nền; thiếu (nền đổi khuôn) thì lùi về vị trí trong DÃY ĐÃ ĐẢO — vẫn ổn định
-        // khi hội thoại chỉ MỌC THÊM ở cuối, đúng cách một hội thoại lớn lên.
+        // The platform's durable key; missing (the platform changed format) ⇒ fall back to the position in the REVERSED SEQUENCE — still stable
+        // when the conversation only GROWS at the end, exactly how a conversation grows.
         const rid = typeof t.rid === "string" && t.rid ? t.rid : `t${i}`;
         const ts = tsOf(t.at);
         const user = typeof t.user === "string" ? t.user.trim() : "";

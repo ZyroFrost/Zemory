@@ -1,4 +1,4 @@
-// RAG benchmark (docs/plan/05_rag.md, Giai đoạn D — the gate). Question: does
+// RAG benchmark (docs/plan/05_rag.md, Phase D — the gate). Question: does
 // hybrid (FTS + vector) beat FTS-only? Uses a small LABELED corpus — paraphrase
 // queries with KNOWN answers, deliberately worded WITHOUT keyword overlap — so
 // the gate is reproducible without the (unlabeled) real corpus. Vocabulary

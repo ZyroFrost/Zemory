@@ -1,17 +1,17 @@
-// Nối zemory vào các agent nói MCP — `zemory setup mcp [agent]`.
+// Wire zemory into agents that speak MCP — `zemory setup mcp [agent]`.
 //
-// Vì sao cần (đo 2026-08-02): `zemory mcp` đã là MCP server thật (trả lời `initialize` +
-// `tools/list`), nhưng KHÔNG có đường nào tự khai nó vào agent — người dùng phải biết file
-// cấu hình nằm đâu và viết JSON bằng tay. engram có `engram setup <agent>` làm hộ, và đó là
-// khác biệt lớn nhất giữa "có MCP" và "dùng được MCP": ai không rành thì coi như không có.
+// Why it is needed (measured 2026-08-02): `zemory mcp` was already a real MCP server (answers `initialize` +
+// `tools/list`), but there was NO path to declare it into an agent automatically — the user had to know where the config
+// file lives and write JSON by hand. engram has `engram setup <agent>` doing it for you, and that is
+// the biggest difference between "has MCP" and "MCP is usable": for anyone not well versed it might as well not exist.
 //
-// Ba ràng buộc, đều là luật của repo chứ không phải sở thích:
-//   · GHI vào file NGOÀI project (cấu hình agent của user) ⇒ chỉ ghi khi user gọi ĐÍCH DANH
-//     một agent; gọi trần thì chỉ LIỆT KÊ (`02_RULES §Phạm vi`: ghi ngoài phạm vi là cấm mặc định).
-//   · KHÔNG BAO GIỜ ghi đè: giữ nguyên mọi server khác, có sẵn `zemory` thì báo rồi dừng
-//     (trừ `--force`), và luôn sao lưu `.bak` trước khi ghi.
-//   · Không đoán đường dẫn: file không tồn tại thì TẠO, nhưng thư mục cha phải có sẵn —
-//     agent chưa cài mà tự dựng cây thư mục của nó là rác trên máy user.
+// Three constraints, all repo rules rather than preferences:
+//   · WRITES into files OUTSIDE the project (the user's agent config) ⇒ only write when the user names
+//     an agent EXPLICITLY; a bare call only LISTS (`02_RULES §Scope`: writing out of scope is forbidden by default).
+//   · NEVER overwrite: keep every other server as is, if `zemory` is already there report and stop
+//     (unless `--force`), and always back up to `.bak` before writing.
+//   · Do not guess paths: a missing file is CREATED, but its parent folder must already exist —
+//     building the folder tree of an agent that is not installed is junk on the user's machine.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -19,31 +19,31 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 export interface AgentTarget {
   id: string;
   label: string;
-  /** File cấu hình MCP đã CHỌN; null = không đường ứng viên nào có thư mục cha thật. */
+  /** The CHOSEN MCP config file; null = no candidate path has a real parent folder. */
   path: string | null;
-  /** Mọi đường ứng viên, theo thứ tự ưu tiên (tài liệu của agent đôi khi đổi chỗ). */
+  /** Every candidate path, in priority order (an agent's docs sometimes move things). */
   candidates: string[];
-  /** Khoá chứa bảng server trong file đó. */
+  /** Key holding the server table in that file. */
   key: string;
-  /** Cấu hình theo TỪNG PROJECT (ghi vào repo) hay theo máy. */
+  /** Config PER PROJECT (written into the repo) or per machine. */
   scope: "project" | "user";
-  /** File chỉ dẫn thường trực agent tự nạp mỗi phiên — chỗ dặn KHI NÀO gọi trí nhớ.
-   *  null = agent này không có chỗ AN TOÀN để dặn (lý do ở `memoWhy`). */
+  /** The standing instruction file the agent loads by itself each session — the place to say WHEN to call memory.
+   *  null = this agent has no SAFE place for the instruction (reason in `memoWhy`). */
   memo: string | null;
   memoCandidates: string[];
-  /** Vì sao không dặn được — in ra thay vì im lặng bỏ qua. */
+  /** Why the instruction cannot be placed — printed instead of being skipped silently. */
   memoWhy?: string;
-  /** Chỉ dẫn ghi theo project hay theo máy (khác `scope`: Cursor khai server theo máy
-   *  nhưng luật thì nạp từ repo). */
+  /** Instruction written per project or per machine (unlike `scope`: Cursor declares servers per machine
+   *  but loads rules from the repo). */
   memoScope: "project" | "user";
 }
 
-/** Chọn đường ứng viên: ưu tiên file ĐÃ CÓ, kế đến thư mục cha đã có (agent đã cài).
+/** Pick a candidate path: prefer a file that ALREADY EXISTS, then a parent folder that already exists (the agent is installed).
  *
- *  Vì sao không lấy đại cái đầu tiên: đường dẫn của mấy agent này lấy từ tài liệu/bản cài
- *  của bên thứ ba, KHÔNG đo được trên máy chưa cài chúng (đo 2026-08-02: 0/10 đường tồn tại
- *  ở đây). Chọn theo "thư mục cha có thật" biến chỗ đoán thành chỗ TỰ XÁC MINH: sai đường
- *  thì cùng lắm là không ghi gì, chứ không đẻ ra một file cấu hình ma ở nơi vô nghĩa. */
+ *  Why not just take the first one: these agents' paths come from third-party docs/installers,
+ *  NOT measurable on a machine that does not have them installed (measured 2026-08-02: 0/10 paths exist
+ *  here). Choosing by "parent folder really exists" turns a guess into a SELF-VERIFYING choice: a wrong path
+ *  at worst writes nothing, rather than spawning a ghost config file in a meaningless place. */
 function pickPath(candidates: string[], scope: "project" | "user"): string | null {
   if (scope === "project") return candidates[0] ?? null;
   const existingFile = candidates.find((c) => existsSync(c));
@@ -52,7 +52,7 @@ function pickPath(candidates: string[], scope: "project" | "user"): string | nul
   return installed ?? null;
 }
 
-/** Bảng đích. Đường dẫn theo tài liệu chính thức của từng agent; OS khác thì đổi gốc. */
+/** Target table. Paths per each agent's official docs; on another OS the root changes. */
 export function agentTargets(projectRoot: string): AgentTarget[] {
   const home = homedir();
   const os = platform();
@@ -63,20 +63,20 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
       : os === "darwin"
         ? join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json")
         : join(home, ".config", "Claude", "claude_desktop_config.json");
-  // 🔴 BẢN MSIX (cài từ Microsoft Store) CHUYỂN HƯỚNG AppData — 2026-08-27.
+  // 🔴 THE MSIX BUILD (installed from Microsoft Store) REDIRECTS AppData — 2026-08-27.
   //
-  // Gói MSIX chạy trong container: mọi phép ghi vào `%APPDATA%` bị lái sang
-  // `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Roaming\…`. Nên trên một máy ĐANG
-  // CHẠY Claude Desktop, đường `%APPDATA%\Claude\` vẫn TRỐNG và lệnh này báo "chưa cài" —
-  // đo được trên máy thật: tiến trình `Claude.exe` chạy từ
-  // `C:\Program Files\WindowsApps\Claude_1.37937.1.0_x64__pzs8sxrjxfjjc\`, còn config thật nằm ở
+  // An MSIX package runs in a container: every write to `%APPDATA%` is steered to
+  // `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Roaming\…`. So on a machine that IS
+  // RUNNING Claude Desktop, the path `%APPDATA%\Claude\` is still EMPTY and this command says "not installed" —
+  // measured on a real machine: the `Claude.exe` process runs from
+  // `C:\Program Files\WindowsApps\Claude_1.37937.1.0_x64__pzs8sxrjxfjjc\`, while the real config lives at
   // `…\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude_desktop_config.json`.
   //
-  // Cái giá của lỗ này KHÔNG phải một dòng báo sai: user kết luận "Desktop không đọc được kho"
-  // rồi đi dựng cả một bộ template riêng cho máy ảo — xem `plan/20`.
+  // The cost of this hole is NOT one wrong line: the user concluded "Desktop cannot read the store"
+  // and went off building a whole separate template set for a virtual machine — see `plan/20`.
   //
-  // Dò bằng GLOB theo tiền tố `Claude_` chứ không ghim đúng một PackageFamilyName: phần đuôi
-  // (`pzs8sxrjxfjjc`) là mã publisher, đổi theo kênh phát hành. Ghim cứng là vá cho đúng MỘT máy.
+  // Probed with a GLOB on the `Claude_` prefix rather than pinning one exact PackageFamilyName: the tail
+  // (`pzs8sxrjxfjjc`) is the publisher code, changing by release channel. Hard-pinning would fix it for exactly ONE machine.
   const msixDesktop: string[] = [];
   if (os === "win32") {
     const pkgRoot = join(process.env.LOCALAPPDATA ?? join(home, "AppData", "Local"), "Packages");
@@ -86,12 +86,12 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
         msixDesktop.push(join(pkgRoot, dir, "LocalCache", "Roaming", "Claude", "claude_desktop_config.json"));
       }
     } catch {
-      /* không đọc được thư mục Packages ⇒ coi như không có bản MSIX (fail-open) */
+      /* cannot read the Packages folder ⇒ treat as no MSIX build (fail-open) */
     }
   }
-  // Khai server = agent CÓ tool. Dặn trong file chỉ dẫn = agent BIẾT LÚC NÀO gọi. Thiếu vế
-  // sau thì tool nằm đó không ai đụng — đo trên chính repo này trước 2026-08-02: 0 dòng cài
-  // chỉ dẫn. Hai vế đi cùng nhau trong MỘT lệnh, không bắt user nhớ làm bước hai.
+  // Declaring the server = the agent HAS the tool. Instructing in the instruction file = the agent KNOWS WHEN to call it. Without the second
+  // half the tool sits there untouched — measured on this very repo before 2026-08-02: 0 lines of installed
+  // instruction. The two halves go together in ONE command, the user is not made to remember a second step.
   const raw: Omit<AgentTarget, "path" | "memo">[] = [
     {
       id: "claude-code",
@@ -99,9 +99,9 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
       candidates: [join(projectRoot, ".mcp.json")],
       key: "mcpServers",
       scope: "project",
-      // `AGENTS.md`/`CLAUDE.md` là file HARNESS của project (docs/agent làm chủ nội dung, gate
-      // đếm dòng nó) ⇒ zemory tự chèn vào là sửa tài sản của project. Claude Code đã nhận lời
-      // dặn qua MÔ TẢ TOOL (`tools/index.ts`, luật "mô tả = lời dặn" chốt 2026-08-02c).
+      // `AGENTS.md`/`CLAUDE.md` are the project's HARNESS files (docs/agent owns the content, a gate
+      // counts its lines) ⇒ zemory inserting into them would edit the project's property. Claude Code already gets the
+      // instruction through the TOOL DESCRIPTION (`tools/index.ts`, the rule "description = instruction" settled 2026-08-02c).
       memoCandidates: [],
       memoWhy: "AGENTS.md/CLAUDE.md do harness làm chủ — không tự chèn; lời dặn đã nằm trong mô tả tool",
       memoScope: "project",
@@ -109,7 +109,7 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
     {
       id: "claude-desktop",
       label: "Claude Desktop",
-      // MSIX TRƯỚC: máy cài từ Store thì `%APPDATA%\Claude` trống, ghi vào đó là ghi vào hư không.
+      // MSIX FIRST: on a machine installed from the Store `%APPDATA%\Claude` is empty, writing there writes into the void.
       candidates: [...msixDesktop, desktop],
       key: "mcpServers",
       scope: "user",
@@ -123,9 +123,9 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
       candidates: [join(home, ".cursor", "mcp.json")],
       key: "mcpServers",
       scope: "user",
-      // Cursor nạp rule từ `~/.cursor/rules/` (toàn máy) và `<project>/.cursor/rules/`.
-      // Ưu tiên bản toàn máy nếu Cursor đã cài; không thì rơi về rule của project.
-      // File mới phải mang `alwaysApply: true` mới được nạp mỗi phiên (xem writeProtocol).
+      // Cursor loads rules from `~/.cursor/rules/` (machine-wide) and `<project>/.cursor/rules/`.
+      // Prefer the machine-wide one if Cursor is installed; otherwise fall back to the project's rule.
+      // A new file must carry `alwaysApply: true` to be loaded each session (see writeProtocol).
       memoCandidates: [
         join(home, ".cursor", "rules", "zemory-memory.mdc"),
         join(projectRoot, ".cursor", "rules", "zemory-memory.mdc"),
@@ -141,7 +141,7 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
       memoCandidates: [join(home, ".codeium", "windsurf", "memories", "global_rules.md")],
       memoScope: "user",
     },
-    // Gemini: hai đường đang cùng lưu hành (bản cài khác nhau đặt khác chỗ) — thử cả hai.
+    // Gemini: two paths in circulation at once (different installers put it in different places) — try both.
     {
       id: "gemini",
       label: "Gemini CLI",
@@ -178,18 +178,18 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
       candidates: [join(home, ".gemini", "config", "mcp_config.json")],
       key: "mcpServers",
       scope: "user",
-      // Antigravity nạp `~/.gemini/GEMINI.md` — CÙNG file với Gemini CLI, nên khai cả hai
-      // vẫn an toàn: khối có marker nên lần thứ hai chỉ cập nhật đúng khối đó, không nhân đôi.
+      // Antigravity loads `~/.gemini/GEMINI.md` — the SAME file as Gemini CLI, so declaring both
+      // is still safe: the block has markers so the second time only updates that very block, no duplication.
       memoCandidates: [join(home, ".gemini", "GEMINI.md")],
       memoScope: "user",
     },
   ];
   const inProject = (p: string) => p.toLowerCase().startsWith(projectRoot.toLowerCase());
-  /** Chọn chỗ đặt lời dặn: ① file đã có → ② thư mục đã có (agent đã cài) → ③ đường nằm
-   *  TRONG repo (luôn tạo được) → ④ chịu. Bậc ③ là khác biệt so với `pickPath`: với file
-   *  cấu hình thì "chưa có thư mục" nghĩa là agent chưa cài nên thôi; còn rule trong repo
-   *  của chính user thì tạo là hợp lệ, và đó là đường duy nhất còn lại cho Cursor/Kiro
-   *  khi bản toàn máy chưa dựng. */
+  /** Pick where to put the instruction: ① existing file → ② existing folder (agent installed) → ③ a path
+   *  INSIDE the repo (always creatable) → ④ give up. Step ③ is the difference from `pickPath`: for a config
+   *  file "no folder yet" means the agent is not installed so skip it; but a rule inside the user's own
+   *  repo is fine to create, and it is the only path left for Cursor/Kiro
+   *  when the machine-wide one is not built. */
   const pickMemo = (candidates: string[]): string | null => {
     if (!candidates.length) return null;
     return (
@@ -200,10 +200,10 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
     );
   };
   return raw.map((r) => {
-    // Một agent có thể có ứng viên ở CẢ hai nơi (Cursor/Kiro: rule toàn máy hoặc rule của
-    // repo). Quyền "được tạo thư mục" phải theo ĐƯỜNG ĐÃ CHỌN, không theo nhãn khai sẵn:
-    // trong repo của user thì tạo thư mục là bình thường, còn dựng cây trong home của một
-    // agent chưa cài là để lại rác.
+    // An agent may have candidates in BOTH places (Cursor/Kiro: machine-wide rule or the repo's
+    // rule). The right to "create the folder" must follow the CHOSEN PATH, not a pre-declared label:
+    // inside the user's repo creating a folder is normal, while building a tree in the home of an
+    // agent that is not installed leaves junk.
     const memo = pickMemo(r.memoCandidates);
     return {
       ...r,
@@ -214,8 +214,8 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
   });
 }
 
-/** Agent KHÔNG khai được bằng bảng trên — nêu tên + lý do thay vì im lặng bỏ qua.
- *  Im lặng thì người dùng tưởng zemory không hỗ trợ; nói ra thì họ biết phải khai tay. */
+/** Agents that CANNOT be declared via the table above — give name + reason instead of skipping silently.
+ *  Silence makes the user think zemory does not support them; saying it lets them know to declare by hand. */
 export const UNSUPPORTED: { id: string; why: string }[] = [
   { id: "codex", why: "cấu hình là TOML (config.toml), không phải JSON — cần bộ ghi riêng" },
   { id: "opencode", why: "dùng khoá `mcp` với khuôn entry khác (`type: local`), không phải `mcpServers`" },
@@ -292,10 +292,10 @@ export interface MergeResult {
   reason: "added" | "already" | "replaced";
 }
 
-/** Trộn khai báo zemory vào JSON cấu hình có sẵn — HÀM THUẦN, không đụng đĩa.
+/** Merge the zemory declaration into an existing config JSON — a PURE FUNCTION, does not touch disk.
  *
- *  Tách riêng để test được: đây là chỗ dễ làm hỏng file của user nhất (xoá mất server khác,
- *  hoặc đè cấu hình họ đã sửa tay). Giữ nguyên mọi khoá lạ ở mọi tầng. */
+ *  Split out so it can be tested: this is the easiest place to break the user's file (deleting another server,
+ *  or overwriting config they edited by hand). Keep every unknown key at every level. */
 export function mergeServerConfig(
   existing: Record<string, unknown>,
   key: string,
@@ -320,14 +320,14 @@ export interface WriteReport {
   backup?: string;
 }
 
-/** Ghi khai báo vào ĐÚNG MỘT agent. Không tự tạo cây thư mục của agent chưa cài. */
+/** Write the declaration into EXACTLY ONE agent. Does not create the folder tree of an agent that is not installed. */
 export function wireAgent(target: AgentTarget, force = false): WriteReport {
   if (!target.path) return { target, wrote: false, reason: "no-parent-dir" };
   const parent = dirname(target.path);
   const fileExists = existsSync(target.path);
   if (!fileExists && !existsSync(parent)) {
-    // Project scope thì tạo thư mục là hợp lệ (đang ở trong repo của user); user scope thì
-    // KHÔNG: thiếu thư mục nghĩa là agent đó chưa cài, dựng cây cho nó là để lại rác.
+    // Project scope ⇒ creating the folder is fine (we are inside the user's repo); user scope
+    // NOT: a missing folder means that agent is not installed, building a tree for it leaves junk.
     if (target.scope !== "project") return { target, wrote: false, reason: "no-parent-dir" };
     mkdirSync(parent, { recursive: true });
   }
@@ -338,7 +338,7 @@ export function wireAgent(target: AgentTarget, force = false): WriteReport {
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) current = parsed;
       else return { target, wrote: false, reason: "bad-json" };
     } catch {
-      // File hỏng ⇒ DỪNG. Ghi đè một file JSON không parse được là xoá cấu hình của user.
+      // Broken file ⇒ STOP. Overwriting a JSON file that cannot be parsed deletes the user's config.
       return { target, wrote: false, reason: "bad-json" };
     }
   }
@@ -353,19 +353,19 @@ export function wireAgent(target: AgentTarget, force = false): WriteReport {
   return { target, wrote: true, reason: merged.reason, backup };
 }
 
-// ─── Memory protocol: dặn agent KHI NÀO gọi trí nhớ ────────────────────────────
+// ─── Memory protocol: tell the agent WHEN to call memory ────────────────────────────
 //
-// Khai server chỉ cho agent CÓ tool. Thứ quyết định nó có GỌI hay không là lời dặn nằm
-// trong file chỉ dẫn thường trực — với Cursor/Windsurf/Qwen/Gemini thì `AGENTS.md` của
-// project không chắc được nạp, nên tool có mà agent không biết lúc nào dùng.
+// Declaring the server only gives the agent the tool. What decides whether it CALLS it is the instruction sitting
+// in the standing instruction file — for Cursor/Windsurf/Qwen/Gemini the project's `AGENTS.md`
+// is not sure to be loaded, so the tool exists but the agent does not know when to use it.
 //
-// Viết bằng tiếng Anh: đây là văn bản cho AGENT đọc, không phải docs người đọc
-// (`02_RULES §Ngôn ngữ` — docs tiếng Việt, thứ agent/code đọc thì tiếng Anh).
+// Written in English: this is text for the AGENT to read, not docs for people
+// (`02_RULES §Language` — docs in Vietnamese, what agents/code read in English).
 
 export const PROTOCOL_BEGIN = "<!-- zemory:memory-protocol -->";
 export const PROTOCOL_END = "<!-- /zemory:memory-protocol -->";
 
-/** Thân khối. Ngắn có chủ đích: nó nằm trong ngữ cảnh MỌI phiên của agent đó. */
+/** Body of the block. Short on purpose: it sits in the context of EVERY session of that agent. */
 export const MEMORY_PROTOCOL = `## zemory — memory protocol
 
 This machine has a local cross-session memory (zemory MCP server). Use it instead of asking
@@ -398,18 +398,18 @@ export interface ProtocolMerge {
   reason: "added" | "updated" | "already" | "broken-marker";
 }
 
-/** Chèn/cập nhật khối chỉ dẫn trong một file markdown của user — HÀM THUẦN.
+/** Insert/update the instruction block in a user's markdown file — a PURE FUNCTION.
  *
- *  Neo bằng cặp marker để lần chạy sau GHI ĐÈ đúng khối cũ thay vì nối thêm bản thứ hai
- *  (chạy `setup mcp` ba lần mà ra ba khối là lỗi kinh điển của kiểu chèn-vào-cuối-file).
- *  Mọi chữ user tự viết nằm ngoài marker không bị đụng. */
+ *  Anchored by a pair of markers so the next run OVERWRITES exactly the old block instead of appending a second copy
+ *  (running `setup mcp` three times and getting three blocks is the classic bug of append-to-end-of-file).
+ *  Every word the user wrote outside the markers is untouched. */
 export function mergeProtocol(existing: string): ProtocolMerge {
   const block = protocolBlock();
   const b = existing.indexOf(PROTOCOL_BEGIN);
   const e = existing.indexOf(PROTOCOL_END);
   if (b >= 0 && e < 0) {
-    // Mở mà không đóng ⇒ ai đó đã cắt file. Đoán chỗ kết thúc là đoán vào văn bản của user;
-    // dừng lại và báo, đúng luật "chưa xác minh thì chưa phải sự thật".
+    // Opened but not closed ⇒ someone cut the file. Guessing where it ends is guessing into the user's text;
+    // stop and report, exactly the rule "not verified means not yet fact".
     return { next: existing, changed: false, reason: "broken-marker" };
   }
   if (b >= 0 && e > b) {
@@ -431,12 +431,12 @@ export interface ProtocolReport {
   backup?: string;
 }
 
-/** Cursor chỉ nạp một rule file mỗi phiên khi nó tự khai `alwaysApply`. File .mdc mới mà
- *  thiếu frontmatter này thì nằm im — tức là ghi xong vẫn không ai đọc. */
+/** Cursor only loads a rule file each session when it declares `alwaysApply` itself. A new .mdc file
+ *  missing this frontmatter just sits there — written yet read by no one. */
 const MDC_FRONTMATTER = "---\nalwaysApply: true\n---\n\n";
 
-/** Ghi lời dặn vào file chỉ dẫn của ĐÚNG MỘT agent. Cùng ba chốt chặn như `wireAgent`:
- *  không tự dựng cây thư mục của agent chưa cài · sao lưu `.bak` · không đè phần user viết. */
+/** Write the instruction into the instruction file of EXACTLY ONE agent. The same three safeguards as `wireAgent`:
+ *  does not build the folder tree of an agent that is not installed · backs up `.bak` · does not overwrite what the user wrote. */
 export function writeProtocol(target: AgentTarget): ProtocolReport {
   if (!target.memoCandidates.length) return { target, path: null, wrote: false, reason: "unsupported" };
   if (!target.memo) return { target, path: null, wrote: false, reason: "no-parent-dir" };
@@ -459,7 +459,7 @@ export function writeProtocol(target: AgentTarget): ProtocolReport {
   return { target, path, wrote: true, reason: merged.reason, backup };
 }
 
-/** Trạng thái lời dặn: đã cài · cài bản CŨ · chưa cài · không áp dụng. */
+/** Instruction state: installed · OLD version installed · not installed · not applicable. */
 export function inspectProtocol(
   target: AgentTarget,
 ): "installed" | "stale" | "absent" | "no-file" | "unsupported" | "broken-marker" {
@@ -471,7 +471,7 @@ export function inspectProtocol(
   return text.includes(protocolBlock()) ? "installed" : "stale";
 }
 
-/** Trạng thái hiện tại của một đích: đã khai zemory chưa. */
+/** Current state of a target: has zemory been declared yet. */
 export function inspectAgent(target: AgentTarget): "wired" | "stale" | "present-not-wired" | "no-file" | "bad-json" {
   if (!target.path || !existsSync(target.path)) return "no-file";
   try {

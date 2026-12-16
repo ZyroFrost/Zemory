@@ -1,114 +1,114 @@
 /**
- * ĐỤC LỖ NAT — mảnh cuối của Syncthing mà zemory còn thiếu (plan/24 §7 ⑩).
+ * NAT HOLE PUNCHING — the last piece of Syncthing that zemory still lacked (plan/24 §7 ⑩).
  *
- * Bài toán: hai máy đều sau NAT kín, không bên nào nhận được kết nối vào không mời
- * (đo `§6d`: NAT-PMP câm ở CẢ HAI đầu, UPnP không có). Đục lỗ giải nó bằng cách cho
- * **cả hai cùng gọi RA**: cú gọi ra tự tạo ánh xạ trên NAT của mình, và ánh xạ đó là
- * cái lỗ để gói của máy kia đi vào.
+ * The problem: both machines sit behind sealed NATs, neither side can receive an unsolicited incoming connection
+ * (measured `§6d`: NAT-PMP silent at BOTH ends, no UPnP). Hole punching solves it by having
+ * **both dial OUT at once**: the outgoing dial creates a mapping on its own NAT, and that mapping is
+ * the hole through which the other machine's packets come in.
  *
- * ── VÌ SAO HÌNH DẠNG NÀY, chứ không phải hai hình dạng sách vở ──────────────────
- * Đo trên Node 24 / Windows 10 (`§6e` hệ quả 1):
- *   · **nghe trên cổng P VÀ gọi ra từ chính P cùng lúc ⇒ `EADDRINUSE`.** Node không
- *     phơi `SO_REUSEADDR` cho TCP, nên hình dạng *listener + đục lỗ cùng cổng* —
- *     hình dạng tỉ lệ cao nhất — **viết không được**.
- *   · **TCP simultaneous open ⇒ CHƯA ĐO ĐƯỢC** (loopback trả RST ngay, phép đo vô
- *     hiệu). Không dựng thiết kế trên một thứ chưa ai đo.
- *   · **bắn lại từ cùng cổng nguồn sau một SYN trượt ⇒ 3/3 được.**
- * Còn lại đúng một hình dạng dùng được cả ba dữ kiện: **BẮN rồi NGHE, SO LE PHA.**
- * Mỗi vòng chia hai nửa — nửa *bắn* gọi ra từ cổng P (cú SYN đó đục lỗ, trượt cũng
- * không sao), nửa *nghe* bind đúng P để nhận SYN của máy kia đi qua cái lỗ vừa đục.
- * Không lúc nào cổng bị hai kẻ giữ ⇒ không `EADDRINUSE`.
+ * ── WHY THIS SHAPE, rather than the two textbook shapes ──────────────────
+ * Measured on Node 24 / Windows 10 (`§6e` consequence 1):
+ *   · **listening on port P AND dialing out from that same P at once ⇒ `EADDRINUSE`.** Node does not
+ *     expose `SO_REUSEADDR` for TCP, so the *listener + hole punch on the same port* shape —
+ *     the shape with the highest success rate — **cannot be written**.
+ *   · **TCP simultaneous open ⇒ NOT YET MEASURABLE** (loopback answers RST at once, the measurement is
+ *     void). Do not build a design on something nobody has measured.
+ *   · **firing again from the same source port after a missed SYN ⇒ 3/3 worked.**
+ * That leaves exactly one shape that uses all three facts: **FIRE then LISTEN, STAGGERED PHASES.**
+ * Each round splits in two halves — the *fire* half dials out from port P (that SYN punches the hole, a miss
+ * is fine too), the *listen* half binds exactly P to receive the other machine's SYN coming through the hole just punched.
+ * At no moment is the port held by two owners ⇒ no `EADDRINUSE`.
  *
- * 🔴 **SO LE PHA là thứ làm nó chạy, không phải chi tiết vặt.** Hai máy chạy CÙNG
- * lịch thì hai nửa *bắn* trùng nhau và hai nửa *nghe* trùng nhau ⇒ một cú gọi không
- * bao giờ gặp một lớp nghe. Nên pha suy TẤT ĐỊNH từ hai vân tay: bên có device ID
- * **nhỏ hơn** bắn ở nửa ĐẦU, bên kia nghe ở nửa đầu. Cả hai tự tính ra cùng một
- * cách chia từ dữ kiện đã có — **không thêm một tin thương lượng nào**.
+ * 🔴 **STAGGERED PHASES are what make it work, not a minor detail.** Two machines running the SAME
+ * schedule have their two *fire* halves coincide and their two *listen* halves coincide ⇒ a dial never
+ * meets a listener. So the phase is derived DETERMINISTICALLY from the two fingerprints: the side with the
+ * **smaller** device ID fires in the FIRST half, the other listens in the first half. Both compute the same
+ * split from data they already have — **not a single extra negotiation message**.
  *
- * ── Giữ nguyên mọi thứ đã có ────────────────────────────────────────────────────
- * Lớp này chỉ lo **mở được một socket TCP**. Xong rồi thì:
- *   bên NHẬN ⇒ TLS server · bên GỌI ⇒ TLS client · rồi `runSessionOn` NGUYÊN VẸN.
- * Không bản sao thứ hai của giao thức phiên (HP điều 1), không đổi định dạng khối,
- * không đụng merge/watermark (`§8` phi-mục-tiêu).
+ * ── Keep everything that already exists ────────────────────────────────────────────────────
+ * This layer only takes care of **opening a TCP socket**. Once that is done:
+ *   the RECEIVING side ⇒ TLS server · the DIALING side ⇒ TLS client · then `runSessionOn` UNCHANGED.
+ * No second copy of the session protocol (constitution article 1), no change to the block format,
+ * no touching merge/watermark (`§8` non-goals).
  *
- * **0 dependency mới** (HP điều 2): `node:net` · `node:tls`.
- * **Fail-open** (HP điều 9): hết vòng mà không nối được ⇒ trả lý do rõ, không ném,
- * và mọi đường cũ (cùng mạng · địa chỉ gõ tay) không bị đụng tới.
+ * **0 new dependencies** (constitution article 2): `node:net` · `node:tls`.
+ * **Fail-open** (constitution article 9): rounds run out without connecting ⇒ return a clear reason, do not throw,
+ * and every old path (same network · hand-typed address) is untouched.
  */
 import net from "node:net";
 import tls from "node:tls";
 import { normalizeDeviceId, type ChannelIdentity } from "./identity.js";
 import { emptyOutcome, runSessionOn, type SessionOptions, type SyncOutcome } from "./peer.js";
 
-/** Một vòng = một nửa bắn + một nửa nghe. 2 giây đủ cho một lượt bắt tay LAN/WAN. */
+/** One round = one fire half + one listen half. 2 seconds is enough for one LAN/WAN handshake. */
 export const DEFAULT_ROUND_MS = 2000;
-/** Mười vòng ≈ 20 giây. Quá mức này thì gần như chắc là NAT đối xứng, không phải kém may. */
+/** Ten rounds ≈ 20 seconds. Beyond that it is almost certainly symmetric NAT, not bad luck. */
 export const DEFAULT_ROUNDS = 10;
 
 export interface PunchTarget {
-  /** Địa chỉ NGOÀI của máy kia (máy đó tự đo bằng STUN rồi khai). */
+  /** The other machine's EXTERNAL address (that machine measured it with STUN and declared it). */
   host: string;
   port: number;
-  /** Vân tay máy kia — chỉ để báo cho người đọc; thứ GÁC CỬA vẫn là `allowedPeers`. */
+  /** Fingerprint of the other machine — only to inform the reader; what GUARDS THE DOOR is still `allowedPeers`. */
   deviceId?: string;
 }
 
 export interface PunchOptions extends SessionOptions {
-  /** Cổng NỘI dùng để bắn và để nghe. KHÔNG được là cổng daemon đang nghe. */
+  /** INTERNAL port used to fire and to listen. Must NOT be the port the daemon is listening on. */
   localPort: number;
   rounds?: number;
   roundMs?: number;
   /**
-   * Nhịp bắn lại TRONG một nửa. Mặc định dày (`RETRY_MS`) cho lượt NGẮN do người vừa bấm;
-   * chế độ CHỜ dài thì truyền số lớn hơn — giữ lỗ mở hàng phút không cần bắn dồn dập.
+   * Re-fire interval WITHIN one half. Dense by default (`RETRY_MS`) for a SHORT run started by a person who just clicked;
+   * a long WAITING mode passes a bigger number — keeping a hole open for minutes needs no rapid fire.
    */
   retryMs?: number;
   /**
-   * Dừng giữa đường. Điều kiện để có một CHỖ CHỜ huỷ được: không có nó thì một lượt chờ dài
-   * chỉ tắt bằng cách tắt daemon, và người dùng không rút lại được cú bấm của mình.
+   * Stop midway. The condition for having a cancellable WAITING SLOT: without it a long wait
+   * could only be stopped by stopping the daemon, and the user could not take back their click.
    */
   shouldStop?: () => boolean;
-  /** Báo tiến độ cho bề mặt — đục lỗ mất hàng chục giây, im lặng là bề mặt nói dối. */
+  /** Report progress to the surface — hole punching takes tens of seconds, silence makes the surface lie. */
   onRound?: (info: { round: number; phase: "ban" | "nghe"; note?: string }) => void;
 }
 
 export interface PunchResult extends SyncOutcome {
-  /** Cửa nào ăn: ta gọi được, hay ta nhận được. `null` = không vòng nào ăn. */
+  /** Which door won: we dialed through, or we received. `null` = no round won. */
   won: "goi" | "nhan" | null;
   rounds: number;
 }
 
-// Dựng từ `emptyOutcome()` chứ không gõ lại từng trường: hình dạng của `SyncOutcome` có
-// đúng MỘT nguồn, nên thêm một bộ đếm ở lớp phiên không để lại chỗ nào trả số thiếu.
+// Built from `emptyOutcome()` rather than retyping each field: the shape of `SyncOutcome` has
+// exactly ONE source, so adding a counter in the session layer leaves no place returning missing numbers.
 const fail = (error: string, rounds: number): PunchResult => ({ ...emptyOutcome(error), won: null, rounds });
 
 /**
- * Ai bắn ở nửa ĐẦU của vòng.
+ * Who fires in the FIRST half of the round.
  *
- * Tách thành hàm THUẦN để cổng test soi được luật mà không cần mạng: đây là chỗ mà
- * một đột biến (trả hằng số) làm cả cơ chế chết mà vẫn "chạy" — hai máy cùng pha thì
- * không bao giờ gặp nhau, và triệu chứng chỉ là *"đục lỗ không ăn"*, không phải một lỗi.
+ * Split out as a PURE function so a test gate can inspect the rule without a network: this is where
+ * a mutation (returning a constant) kills the whole mechanism while it still "runs" — two machines in the same phase
+ * never meet, and the only symptom is *"hole punching doesn't work"*, not an error.
  */
 export function dialsFirst(myDeviceId: string, peerDeviceId: string): boolean {
   const a = normalizeDeviceId(myDeviceId);
   const b = normalizeDeviceId(peerDeviceId);
-  if (!b) return true; // chưa biết máy kia ⇒ cứ bắn trước, còn hơn cả hai cùng nghe
+  if (!b) return true; // other machine unknown ⇒ just fire first, better than both listening
   return a < b;
 }
 
 /**
- * Pha của MỘT VÒNG cụ thể — biết máy kia thì cố định, chưa biết thì ĐỔI mỗi vòng.
+ * Phase of ONE SPECIFIC ROUND — fixed when the other machine is known, ALTERNATING every round when it is not.
  *
- * 🔴 Vì sao phải đổi pha khi chưa biết: `dialsFirst` trả `true` cho đối phương rỗng, tức ta bắn
- * ở nửa đầu MỌI vòng. Máy kia biết ta nên pha của nó cố định theo thứ tự ID — và nếu ID nó nhỏ
- * hơn thì nó CŨNG bắn nửa đầu ⇒ hai bên bắn cùng lúc, nghe cùng lúc, **không bao giờ gặp**.
- * Không lỗi nào nổ; triệu chứng duy nhất là *"đục lỗ không ăn"*. Đổi pha theo vòng thì dù pha
- * bên kia cố định kiểu nào, **cứ hai vòng là trùng một lần**.
+ * 🔴 Why the phase must alternate when unknown: `dialsFirst` returns `true` for an empty peer, i.e. we fire
+ * in the first half of EVERY round. The other machine knows us so its phase is fixed by ID order — and if its ID is smaller
+ * it ALSO fires in the first half ⇒ both sides fire at once, listen at once, **never meet**.
+ * No error fires; the only symptom is *"hole punching doesn't work"*. Alternating the phase by round means that however
+ * the other side's phase is fixed, **every two rounds they coincide once**.
  *
- * Tách thành hàm THUẦN có chủ đích: đây là luật mà một đột biến làm chết cả cơ chế trong khi mọi
- * thứ vẫn "chạy", nên nó phải soi được **không cần mạng**. Đo đầu-cuối KHÔNG đủ để canh nó —
- * hai bên trôi lệch theo thời gian nên đôi khi vẫn gặp nhau dù pha sai (đo được: đột biến cố
- * định pha vẫn làm cổng đầu-cuối XANH).
+ * Split out as a PURE function on purpose: this is a rule where a mutation kills the whole mechanism while everything
+ * still "runs", so it must be inspectable **without a network**. An end-to-end measurement is NOT enough to guard it —
+ * the two sides drift over time so they sometimes still meet even with the wrong phase (measured: a mutation that
+ * fixed the phase still left the end-to-end gate GREEN).
  */
 export function dialsFirstInRound(myDeviceId: string, peerDeviceId: string, round: number): boolean {
   if (!normalizeDeviceId(peerDeviceId)) return round % 2 === 1;
@@ -116,31 +116,31 @@ export function dialsFirstInRound(myDeviceId: string, peerDeviceId: string, roun
 }
 
 /**
- * Bọc TLS lên một socket TCP đã mở. Bên nhận là server, bên gọi là client.
+ * Wrap TLS over an open TCP socket. The receiving side is the server, the dialing side is the client.
  *
- * 🔴 **TRẦN THỜI GIAN Ở ĐÂY LÀ BẮT BUỘC, không phải cẩn thận thừa.** Bắt được lúc dựng
- * cổng: bản đầu không có trần và **test treo quá 7 phút**. Cơ chế: cú gọi của ta nối
- * được đúng lúc lớp nghe bên kia VỪA hết nửa của nó — hệ điều hành đã hoàn tất bắt tay
- * TCP vào hàng chờ trước khi server đóng, nên ta có một socket mở nhưng **bên kia không
- * còn ai đọc nó** ⇒ `tls.connect` chờ một `ServerHello` không bao giờ tới, vô hạn.
- * Đây đúng họ lỗi mà `02_RULES` gọi là treo lặng: không lỗi nào nổ, chỉ là không xong.
+ * 🔴 **THE TIME CEILING HERE IS MANDATORY, not excess caution.** Caught while building the
+ * gate: the first version had no ceiling and **the test hung for over 7 minutes**. Mechanism: our dial connected
+ * exactly as the other side's listener HAD JUST finished its half — the OS had completed the TCP handshake
+ * into the backlog before the server closed, so we got an open socket but **nobody on the other side
+ * reads it any more** ⇒ `tls.connect` waits for a `ServerHello` that never comes, forever.
+ * This is exactly the family of bugs `02_RULES` calls a silent hang: no error fires, it just never finishes.
  */
 /**
- * 🔄 XUẤT RA từ 2026-09-23: lớp RELAY dùng CHUNG hàm này. Phiên relay cũng chỉ là một socket
- * TCP, nên nó phải được bọc bằng ĐÚNG lớp TLS này — viết một bản TLS thứ hai cho relay là mở
- * đường cho hai bản lệch nhau đúng ở chỗ quyết định bảo mật.
+ * 🔄 EXPORTED since 2026-09-23: the RELAY layer SHARES this function. A relay session is also just a TCP
+ * socket, so it must be wrapped by EXACTLY this TLS layer — writing a second TLS copy for the relay opens
+ * the way for two copies drifting apart exactly where security is decided.
  */
 export function secureSocket(
   raw: net.Socket,
-  // CHỈ đòi thứ thật sự dùng — `PunchOptions` kéo theo `localPort`, thứ vô nghĩa với một phiên
-  // relay. Bắt người gọi dựng một trường giả để qua kiểu là cách chữ ký nói dối về phụ thuộc.
+  // Requires ONLY what is really used — `PunchOptions` drags in `localPort`, meaningless for a relay
+  // session. Making the caller build a fake field to pass the type check is how a signature lies about dependencies.
   o: { identity: ChannelIdentity },
   asServer: boolean,
   timeoutMs: number,
 ): Promise<tls.TLSSocket> {
   return new Promise((resolve, reject) => {
-    // Không có CA nào ở đây theo THIẾT KẾ — danh tính là vân tay chứng chỉ, kiểm
-    // trong `runSession`. Giống y `connectToPeer`/`serveChannel`, không nới một nấc nào.
+    // There is no CA here BY DESIGN — the identity is the certificate fingerprint, checked
+    // in `runSession`. Exactly like `connectToPeer`/`serveChannel`, not loosened one notch.
     const common = {
       key: o.identity.keyPem,
       cert: o.identity.certPem,
@@ -156,7 +156,7 @@ export function secureSocket(
         try {
           raw.destroy();
         } catch {
-          /* đóng được thì tốt */
+          /* closing it is nice to have */
         }
         reject(err);
         return;
@@ -176,29 +176,29 @@ export function secureSocket(
 }
 
 /**
- * Cổng vừa nhả ra chưa chắc bind lại được NGAY.
+ * A port just released cannot necessarily be bound again RIGHT AWAY.
  *
- * 🔴 Đây không phải phòng xa — nó là thứ đo được: cả hai nửa dùng CÙNG một cổng và đổi
- * vai mỗi ~350 ms, nên Windows thường xuyên còn giữ socket cũ một nhịp và bind kế tiếp
- * nhận `EADDRINUSE` **tạm thời**. Bản đầu coi đó là "nửa này trượt" rồi bỏ cả nửa ⇒ lượt
- * đục lỗ mất rất nhiều cơ hội, và cổng test dao động **474 ms ↔ 5.635 ms** giữa các lượt
- * (một cổng chập chờn thì tệ hơn không có cổng). Nay thử lại trong PHẠM VI cùng nửa đó.
+ * 🔴 This is not precaution — it is measured: both halves use the SAME port and swap
+ * roles every ~350 ms, so Windows often still holds the old socket for a beat and the next bind
+ * gets a **temporary** `EADDRINUSE`. The first version treated that as "this half missed" and dropped the whole half ⇒ the hole-punch
+ * run lost a great many chances, and the test gate swung **474 ms ↔ 5,635 ms** between runs
+ * (a flaky gate is worse than no gate). Now it retries WITHIN the same half.
  *
- * Phân biệt hai loại `EADDRINUSE`: **tạm** (vừa nhả, thử lại là được) và **thật**
- * (daemon của chính máy này đang giữ cổng — thử lại bao nhiêu cũng vậy). Không phân biệt
- * được bằng mã lỗi, nên cách duy nhất trung thực là **hết nửa thì thôi**, và người gọi
- * phải chọn cổng khác cổng daemon.
+ * Two kinds of `EADDRINUSE` are told apart: **temporary** (just released, a retry works) and **real**
+ * (this machine's own daemon holds the port — retrying any number of times is the same). They cannot be told apart
+ * by error code, so the only honest way is **stop when the half ends**, and the caller
+ * must pick a port other than the daemon's.
  */
 const RETRY_MS = 40;
 
-/** Nửa BẮN: một cú gọi ra từ `localPort`. Ăn ⇒ ta là bên GỌI. Trượt ⇒ lỗ vẫn đã đục. */
+/** FIRE half: one dial out from `localPort`. Success ⇒ we are the DIALER. Miss ⇒ the hole is punched anyway. */
 function dialHalf(
   target: PunchTarget,
   localPort: number,
   windowMs: number,
   retryMs: number,
   stop?: () => boolean,
-  /** Mã lỗi ĐẦU TIÊN của nửa này — chỉ một lần, để không rải log mỗi 40 ms. */
+  /** The FIRST error code of this half — only once, so as not to scatter logs every 40 ms. */
   report?: (code: string) => void,
 ): Promise<net.Socket | null> {
   return new Promise((resolve) => {
@@ -213,7 +213,7 @@ function dialHalf(
         try {
           current.destroy();
         } catch {
-          /* đóng được thì tốt */
+          /* closing it is nice to have */
         }
       }
       resolve(s);
@@ -238,13 +238,13 @@ function dialHalf(
         try {
           sock.destroy();
         } catch {
-          /* đóng được thì tốt */
+          /* closing it is nice to have */
         }
-        // 🔴 Thử lại với MỌI mã lỗi, không riêng `EADDRINUSE`.
-        // Bản trước chỉ thử lại khi cổng nguồn chưa nhả, và cổng test **đỏ 4/5 lượt**. Gốc:
-        // hai đầu đổi pha ĐỒNG THỜI, nên cú gọi luôn bắn trước lúc lớp nghe bên kia kịp lên
-        // ⇒ `ECONNREFUSED` ở millisecond đầu, rồi nằm im hết nửa. Một bộ đục lỗ thật thì
-        // **bắn lặp lại suốt nửa của nó** — mỗi cú SYN vừa là một lần thử vừa giữ lỗ mở.
+        // 🔴 Retry on EVERY error code, not only `EADDRINUSE`.
+        // The previous build only retried when the source port had not been released, and the test gate was **red 4/5 runs**. Root:
+        // both ends swap phase SIMULTANEOUSLY, so the dial always fires before the other side's listener has come up
+        // ⇒ `ECONNREFUSED` in the first millisecond, then lies still for the rest of the half. A real hole puncher
+        // **fires repeatedly throughout its half** — each SYN is both an attempt and a way to keep the hole open.
         if (Date.now() + retryMs < until) setTimeout(attempt, retryMs);
       });
     };
@@ -252,13 +252,13 @@ function dialHalf(
   });
 }
 
-/** Nửa NGHE: bind đúng `localPort` để nhận SYN đi qua cái lỗ vừa đục. */
+/** LISTEN half: binds exactly `localPort` to receive a SYN coming through the hole just punched. */
 function listenHalf(
   localPort: number,
   windowMs: number,
   retryMs: number,
   stop?: () => boolean,
-  /** Mã lỗi bind ĐẦU TIÊN của nửa này — nửa nghe không bind được là ca hỏng câm nhất. */
+  /** The FIRST bind error code of this half — a listen half that cannot bind is the most silent failure. */
   report?: (code: string) => void,
 ): Promise<net.Socket | null> {
   return new Promise((resolve) => {
@@ -269,19 +269,19 @@ function listenHalf(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      // Đóng lớp nghe NGAY khi đã nhận được: cổng phải rảnh cho nửa bắn của vòng sau.
-      // Socket đã nhận vẫn sống sau khi server đóng — đó là hành vi của `net`, và là
-      // điều kiện để phiên chạy tiếp trên nó.
+      // Close the listener AS SOON AS something is received: the port must be free for the next round's fire half.
+      // The received socket stays alive after the server closes — that is `net`'s behaviour, and it is
+      // the condition for the session to keep running on it.
       //
-      // 🔴 Nửa RỖNG (không nhận được ai) phải CHỜ cổng nhả THẬT rồi mới trả về.
-      // `server.close()` là bất đồng bộ; trả về ngay thì nửa BẮN của vòng sau giành đúng cổng
-      // đó và ăn `EADDRINUSE`, rồi nó quay vòng thử lại suốt nửa và giữ cổng, làm nửa NGHE kế
-      // tiếp cũng bind trượt — **đổ dây chuyền**, và triệu chứng duy nhất là *"đục lỗ không ăn"*.
-      // Đo được: cổng test gặp-nhau đỏ ~50% lượt, lượt đỏ chạy hết cả 8 vòng.
+      // 🔴 An EMPTY half (received nobody) must WAIT for the port to be REALLY released before returning.
+      // `server.close()` is asynchronous; returning at once makes the next round's FIRE half grab that very port
+      // and get `EADDRINUSE`, then it loops retrying throughout the half and holds the port, making the next LISTEN half
+      // fail to bind too — **a cascade**, and the only symptom is *"hole punching doesn't work"*.
+      // Measured: the meet-up test gate was red in ~50% of runs, a red run used up all 8 rounds.
       //
-      // CHỈ chờ khi nửa rỗng: `close(cb)` đợi mọi kết nối đang mở kết thúc, nên khi ĐÃ nhận
-      // được một socket (thứ ta cố tình giữ sống) thì callback sẽ không bao giờ tới.
-      // Thêm trần 150 ms để không bao giờ treo vì một handle cứng đầu.
+      // Wait ONLY when the half is empty: `close(cb)` waits for every open connection to end, so when a socket
+      // HAS been received (which we deliberately keep alive) the callback would never come.
+      // Plus a 150 ms ceiling so it never hangs because of a stubborn handle.
       if (!s && current?.listening) {
         let released = false;
         const release = (): void => {
@@ -305,7 +305,7 @@ function listenHalf(
       try {
         current?.close();
       } catch {
-        /* đóng được thì tốt */
+        /* closing it is nice to have */
       }
       resolve(s);
     };
@@ -315,8 +315,8 @@ function listenHalf(
       const srv = net.createServer();
       current = srv;
       srv.once("connection", (s) => finish(s));
-      // Cổng bị chiếm ⇒ nửa nghe thử lại trong phạm vi nửa này; hết nửa thì bỏ qua và
-      // KHÔNG làm chết cả lượt đục lỗ (fail-open, điều 9).
+      // Port taken ⇒ the listen half retries within this half; when the half ends it skips and
+      // does NOT kill the whole hole-punch run (fail-open, constitution article 9).
       srv.once("error", (err: NodeJS.ErrnoException) => {
         if (report) {
           report(err.code ?? "ERR");
@@ -325,7 +325,7 @@ function listenHalf(
         try {
           srv.close();
         } catch {
-          /* đóng được thì tốt */
+          /* closing it is nice to have */
         }
         if (Date.now() + retryMs < until) setTimeout(attempt, retryMs);
       });
@@ -336,35 +336,35 @@ function listenHalf(
 }
 
 /**
- * Đục lỗ tới một máy, rồi chạy MỘT phiên trên kết nối vừa mở.
+ * Punch a hole to a machine, then run ONE session on the connection just opened.
  *
- * ⚠ `localPort` **không được** là cổng daemon đang nghe — nửa nghe sẽ trượt sạch vì
- * cổng đã bị chính máy này giữ. Mặc định của bề mặt là `cổng kênh + 1`.
+ * ⚠ `localPort` **must not** be the port the daemon is listening on — the listen half would miss completely because
+ * the port is already held by this very machine. The surface's default is `channel port + 1`.
  */
 export async function punchToPeer(target: PunchTarget, o: PunchOptions): Promise<PunchResult> {
   const rounds = o.rounds ?? DEFAULT_ROUNDS;
   const roundMs = o.roundMs ?? DEFAULT_ROUND_MS;
   const half = Math.max(200, Math.floor(roundMs / 2));
   const retryMs = Math.max(20, o.retryMs ?? RETRY_MS);
-  // Trần CỦA CẢ LƯỢT. Từng nửa đã có trần riêng, nhưng một lượt đục lỗ nằm trên đường
-  // đồng bộ: nó phải hứa một mốc kết thúc, không được để người gọi treo vì một nhánh
-  // chậm nào chưa ai nghĩ tới. Nới 50% so với lịch để không cắt oan vòng cuối.
+  // Ceiling FOR THE WHOLE RUN. Each half already has its own ceiling, but a hole-punch run sits on the
+  // sync path: it must promise an end point, and must not leave the caller hanging because of some slow branch
+  // nobody thought of. Loosened 50% over the schedule so as not to wrongly cut the last round.
   const deadline = Date.now() + Math.ceil(rounds * roundMs * 1.5);
 
   for (let round = 1; round <= rounds; round++) {
-    // Người dùng rút lại cú bấm ⇒ dừng ở chốt AN TOÀN, không cắt giữa một nửa đang mở socket.
+    // The user takes back the click ⇒ stop at a SAFE checkpoint, never cutting in the middle of a half that has a socket open.
     if (o.shouldStop?.()) return fail(`đã huỷ sau ${round - 1} vòng`, round - 1);
     if (Date.now() > deadline) return fail(`đục lỗ hết giờ sau ${round - 1} vòng`, round - 1);
-    // Thứ tự hai nửa ĐẢO theo pha — đây là chỗ hai máy gặp được nhau. Luật nằm trong
-    // `dialsFirstInRound` (hàm THUẦN, có cổng riêng): biết máy kia ⇒ pha tất định theo hai vân
-    // tay, 0 tin thương lượng; chưa biết ⇒ đổi pha mỗi vòng.
+    // The order of the two halves FLIPS with the phase — this is where the two machines meet. The rule lives in
+    // `dialsFirstInRound` (a PURE function, with its own gate): other machine known ⇒ phase deterministic from the two finger-
+    // prints, 0 negotiation messages; unknown ⇒ alternate the phase every round.
     const dialFirstNow = dialsFirstInRound(o.identity.deviceId, target.deviceId ?? "", round);
     const order: ("ban" | "nghe")[] = dialFirstNow ? ["ban", "nghe"] : ["nghe", "ban"];
     for (const phase of order) {
       o.onRound?.({ round, phase });
-      // Mã lỗi đầu tiên của mỗi nửa đi ra `onRound` — "đục lỗ không ăn" mà không kèm lý do là
-      // câu vô dụng đúng lúc cần nhất: không phân biệt được *cổng bind trượt* với *bên kia chưa
-      // nghe* với *mạng không có đường*, mà ba thứ đó vá ba kiểu khác nhau.
+      // The first error code of each half goes out to `onRound` — "hole punching doesn't work" without a reason is
+      // a useless sentence exactly when it is needed most: you cannot tell *port bind missed* from *the other side not yet
+      // listening* from *the network has no path*, and those three are patched three different ways.
       const note = (what: string) => (code: string) => o.onRound?.({ round, phase, note: `${what}: ${code}` });
       const raw =
         phase === "ban"
@@ -377,17 +377,17 @@ export async function punchToPeer(target: PunchTarget, o: PunchOptions): Promise
       try {
         sock = await secureSocket(raw, o, asServer, half);
       } catch (e) {
-        // Bắt tay TLS trượt ⇒ hoặc máy lạ, hoặc dây đứt. Đóng rồi thử vòng sau; KHÔNG
-        // kết luận "đục lỗ không được" từ một cú bắt tay hỏng.
+        // TLS handshake missed ⇒ either a stranger or a broken wire. Close and try the next round; do NOT
+        // conclude "hole punching failed" from one failed handshake.
         try {
           raw.destroy();
         } catch {
-          /* đóng được thì tốt */
+          /* closing it is nice to have */
         }
         o.onRound?.({ round, phase, note: `bắt tay TLS trượt: ${(e as Error).message}` });
         continue;
       }
-      // Bên NHẬN là server ⇒ `initiator: false`, đúng y vai của `serveChannel`.
+      // The RECEIVING side is the server ⇒ `initiator: false`, exactly the role of `serveChannel`.
       const outcome = await runSessionOn(sock, o, !asServer);
       return { ...outcome, won: asServer ? "nhan" : "goi", rounds: round };
     }

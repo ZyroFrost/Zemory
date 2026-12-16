@@ -22,7 +22,7 @@ function legacyRegistryFile(): string {
 
 /**
  * Where the registry lives: BESIDE THE DATA DIR (`<data>/projects.json`), not in the
- * home folder — user rule 2026-08-05, `02_RULES §Luật khi VIẾT` (Secret Ở ĐÂU): the DB,
+ * home folder — user rule 2026-08-05, `02_RULES §Luật khi VIẾT` (WHERE secrets live): the DB,
  * its key, its config and this registry are ONE cluster that must move together, so
  * `memory relocate` can't leave half of it on the system drive. Only `location.json`
  * stays in home (it is the pointer that says where the data dir IS).
@@ -45,11 +45,11 @@ function registryReadFile(): string {
 
 /**
  * The repo zemory itself lives in. It is the tool's OWN home, so it is pinned for good and its
- * pin button is LOCKED — user rule 2026-09-17 ("zemory phải luôn nằm ở đầu và nút ghim nó khóa").
+ * pin button is LOCKED — user rule 2026-09-17 ("zemory must always sit at the top and its pin button is locked").
  * Walk up from this compiled module (`<repo>/dist/projects.js`) to the folder whose package.json
  * says `name: "zemory"` — works both when run from the repo and through the global junction,
  * and does NOT depend on cwd (the daemon's cwd is wherever the user launched it).
- * Fail-open to "" (HP điều 9): unknown self ⇒ nothing is locked, the picker still works.
+ * Fail-open to "" (constitution article 9): unknown self ⇒ nothing is locked, the picker still works.
  */
 let selfRootCache: string | null = null;
 export function selfRepoRoot(): string {
@@ -116,14 +116,14 @@ export function projectProfile(root: string): "app" | "non-app" {
 }
 
 /**
- * Repo có theo hệ ADAPT không (`layout: adapt|foreign` trong `.harness.json`).
+ * Does the repo follow the ADAPT layout (`layout: adapt|foreign` in `.harness.json`)?
  *
- * Trường RIÊNG, KHÔNG nhồi vào `projectProfile`: hệ ADAPT là một trục KHÁC — `04_adapt/AGENTS.md`
- * §2 vẫn bắt hỏi *"repo này APP hay NON-APP"*, nó chỉ bỏ phần ÉP tên folder. Gộp hai trục vào một
- * ô là mất hẳn thông tin profile của repo đó.
+ * A SEPARATE field, NOT stuffed into `projectProfile`: the ADAPT layout is a DIFFERENT axis — `04_adapt/AGENTS.md`
+ * §2 still requires asking *"is this repo APP or NON-APP"*, it only drops the part that FORCES folder names. Merging the two axes into one
+ * slot loses that repo's profile information entirely.
  *
- * Nhận cả hai tên vì `conform.ts` nhận cả hai: `adapt` là tên v2, `foreign` là marker đời trước.
- * Fail-open về `false` — đọc hỏng thì thẻ chỉ hiện hạng thường, không ném.
+ * Accepts both names because `conform.ts` accepts both: `adapt` is the v2 name, `foreign` is the earlier-generation marker.
+ * Fail-open to `false` — a failed read only shows the card at the normal tier, it does not throw.
  */
 export function projectIsAdapt(root: string): boolean {
   try {
@@ -139,7 +139,7 @@ export function projectIsAdapt(root: string): boolean {
  * same repo shows up as both `D:\…` and `d:\…` depending on how the shell spelled
  * it — without folding, one project renders as two tabs.
  *
- * Bản chép riêng ở đây đã gộp về `core/config::projectKey` ngày 2026-08-02 (F4).
+ * The separate copy that lived here was merged into `core/config::projectKey` on 2026-08-02 (F4).
  */
 const key = projectKey;
 
@@ -230,8 +230,8 @@ export function listKnownProjects(): KnownProject[] {
     .filter((e) => isConnected(e.root))
     .map((e) => {
       const self = isSelfRoot(e.root);
-      // Ghim CỨNG, không đọc cờ trong registry: kể cả file bị sửa tay thành `pinned:false`
-      // thì nhà của chính công cụ vẫn đứng đầu — một nguồn sự thật, không hai đường rẽ.
+      // HARD-pinned, not reading the flag in the registry: even if the file is hand-edited to `pinned:false`
+      // the tool's own home still stays on top — one source of truth, no two branching paths.
       // the name from a `/` path: in the container (Linux) basename does not split a Windows host path on `\`
       return { ...e, name: basename(e.root.replace(/\\/g, "/")), local: toLocalPath(e.root), profile: projectProfile(e.root), pinned: self || e.pinned, locked: self || undefined };
     })
@@ -244,8 +244,8 @@ export function listKnownProjects(): KnownProject[] {
 
 /**
  * Pin/unpin a project so the UI always shows it. Returns false if unknown — or if this is
- * zemory's OWN repo, whose pin is locked (user rule 2026-09-17). Khoá phải nằm Ở ĐÂY chứ không
- * chỉ ở nút bấm: bề mặt nào cũng gọi được endpoint này, nút disabled chỉ là lời nhắc.
+ * zemory's OWN repo, whose pin is locked (user rule 2026-09-17). The lock must live HERE and not
+ * only on the button: any surface can call this endpoint, a disabled button is only a hint.
  */
 export function pinProject(root: string, pinned: boolean): boolean {
   if (isSelfRoot(root)) return false;
@@ -301,18 +301,18 @@ export function pruneDeadProjects(): number {
   return list.length - next.length;
 }
 
-/** Một mục sổ là CHẾT khi folder mất, không còn harness, hoặc là thư mục nháp. */
+/** A registry entry is DEAD when its folder is gone, it no longer has a harness, or it is a scratch folder. */
 function isDeadEntry(root: string): boolean {
   if (wslOffline(root)) return false; return !isConnected(root) || isScratchRoot(root); // a stopped WSL distro: offline, not dead (realpath there blocks too)
 }
 
 /**
- * Các mục `pruneDeadProjects` SẼ gỡ — đọc sổ THÔ, cùng một phép thử với lượt chạy thật.
+ * The entries `pruneDeadProjects` WILL remove — reads the RAW registry, with the same test as the real run.
  *
- * 🔴 Bản nháp của nút "Dọn dự án đã mất" từng đếm trên `listKnownProjects()`, mà hàm đó ĐÃ lọc bỏ
- * mục có folder mất ⇒ luôn ra 0, trong khi lượt chạy thật đọc sổ thô và có xoá. Bản nháp nói
- * "không có gì", nút bấm thì làm việc. Bắt được 2026-09-19 với `AcmeAuto`: repo đổi tên, folder
- * cũ mất, mục sổ nằm lại — và vô hình với cả màn Dự án lẫn hộp xác nhận.
+ * 🔴 The dry run of the "Clean up lost projects" button used to count on `listKnownProjects()`, but that function ALREADY filters out
+ * entries whose folder is gone ⇒ always 0, while the real run read the raw registry and did delete. The dry run said
+ * "nothing there", the button did the work. Caught 2026-09-19 with `AcmeAuto`: the repo was renamed, the old folder
+ * gone, the registry entry left behind — and invisible to both the Projects screen and the confirm dialog.
  */
 export function deadProjectEntries(): string[] {
   return read()

@@ -1,10 +1,10 @@
-// Cửa vào của `npm test`: chạy `run-tests.mjs` TRONG LỒNG RAM khi có thể.
+// Entry point of `npm test`: runs `run-tests.mjs` INSIDE A RAM CAGE when possible.
 //
-// Windows: `gate-cage.ps1` (Job Object) ghim tổng RAM của cả cây tiến trình (mặc định 4 GB) và hạ ưu
-// tiên — user chốt 2026-08-27 sau hai lần gate tràn 16 GB làm chết phiên agent. OS khác: chưa có lồng
-// tương đương ở đây ⇒ chạy thẳng runner (runner vẫn tự hạ ưu tiên + tắt arena ONNX cho nhóm model),
-// và NÓI RÕ là đang chạy không lồng — im lặng bỏ qua một lớp bảo vệ là kiểu hỏng `02_RULES` cấm.
-// ZEMORY_GATE_NO_CAGE=1 để ép chạy thẳng trên Windows (gỡ lỗi PowerShell).
+// Windows: `gate-cage.ps1` (Job Object) caps the total RAM of the whole process tree (default 4 GB) and lowers
+// priority — user settled 2026-08-27 after two gate runs overflowed 16 GB and killed the agent session. Other OSes: no equivalent
+// cage here yet ⇒ run the runner directly (the runner still lowers its own priority + turns off the ONNX arena for the model group),
+// and SAY CLEARLY that it runs without a cage — silently skipping a protection layer is the kind of failure `02_RULES` forbids.
+// ZEMORY_GATE_NO_CAGE=1 forces a direct run on Windows (for debugging PowerShell).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 

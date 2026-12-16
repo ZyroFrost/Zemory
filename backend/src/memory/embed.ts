@@ -267,12 +267,12 @@ export function embedConfig(): EmbedConfig {
 }
 
 /**
- * Tuỳ chọn phiên ONNX dùng chung cho embed + rerank, đọc từ env — mặc định KHÔNG đặt gì (giữ
- * hành vi production). Vì sao có (2026-08-27): gate tràn 16 GB làm sập phiên hai lần; gate nay chạy
- * nhóm nạp model với `ZEMORY_ONNX_THREADS=4` để nhường CPU cho người dùng và phiên khác cùng máy.
- * ⚠ `ZEMORY_ONNX_MEM_ARENA=0` có ở đây để THÍ NGHIỆM, KHÔNG dùng cho gate: đo trên `vectors.test`,
- * tắt arena làm RAM phình NHANH HƠN (12 GB trong 125 s) so với arena bật (6,1 GB / 18 phút) — thứ
- * ăn RAM không phải arena. Không đặt env ⇒ `undefined` ⇒ runtime tự chọn như trước.
+ * Shared ONNX session options for embed + rerank, read from env — by default NOTHING is set (keeps
+ * production behavior). Why it exists (2026-08-27): the gate overflowed 16 GB and crashed the session twice; the gate now runs
+ * the model-loading group with `ZEMORY_ONNX_THREADS=4` to leave CPU to the user and other sessions on the same machine.
+ * ⚠ `ZEMORY_ONNX_MEM_ARENA=0` is here to EXPERIMENT, NOT for the gate: measured on `vectors.test`,
+ * turning the arena off makes RAM swell FASTER (12 GB in 125 s) than with the arena on (6.1 GB / 18 minutes) — what
+ * eats RAM is not the arena. No env set ⇒ `undefined` ⇒ the runtime picks on its own as before.
  */
 export function ortSessionOptions(): { enableCpuMemArena?: boolean; intraOpNumThreads?: number } | undefined {
   const arena = process.env.ZEMORY_ONNX_MEM_ARENA?.trim();

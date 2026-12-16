@@ -4,7 +4,7 @@
 //   • auto-sync      — when data drifts, push/pull the encrypted Drive bundle (opt-in: autosync)
 //
 // BUG 2026-07-30: this file only had embed + sync, while the UI has always
-// promised "daemon tự chạy scan → embed → digest". So NOTHING ingested new
+// promised "the daemon runs scan → embed → digest on its own". So NOTHING ingested new
 // transcripts automatically — a machine sat at +2.722 unscanned messages with the
 // daemon running and healthy, and `memory digest <session>` answered "no digest"
 // because digest never ran either. The user read that as "web scan is broken";
@@ -24,7 +24,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 
-/** Đuôi stdout/stderr giữ lại của mỗi con maintain — cùng cỡ với `syncjob.ts`. */
+/** Tail of stdout/stderr kept for each maintain child — same size as in `syncjob.ts`. */
 const CHILD_TAIL = 8192;
 import { constants, setPriority } from "node:os";
 import { dirname, join } from "node:path";
@@ -33,10 +33,10 @@ import { hostname } from "node:os";
 import { type AutosyncSchedule, getAutosync, getAutosyncLastAt, getAutosyncRunAt, getAutosyncSchedule, getDriveDir, getScheduler, getScopeExclude, getPathsWatch, getVecReconcileLastAt, getWebPull, setAutosyncLastAt, setAutosyncLastResult, setAutosyncRunAt, setVecReconcileLastAt, setWebPull } from "../config/settings.js";
 
 /**
- * LỊCH tự sync — hàm THUẦN để cổng đo (user chốt 2026-08-29: chọn "sau mỗi N phút/giờ" hoặc "theo khung giờ trong ngày").
- *  · `interval`: tới hạn khi đã qua `everyMin` phút kể từ lượt tự sync trước (chưa có lượt nào ⇒ tới hạn ngay).
- *  · `times`: tới hạn khi giờ máy HH:MM trùng một mốc và mốc đó CHƯA bắn hôm nay (`fired` giữ khoá `YYYY-MM-DD HH:MM`).
- * Trả khoá mốc đã bắn (để người gọi ghi vào `fired`) hoặc `null` khi chưa tới hạn. Nhịp gọi 60 s ⇒ không lỡ mốc phút.
+ * AUTO-SYNC SCHEDULE — a PURE function so the gate can measure it (user settled 2026-08-29: pick "every N minutes/hours" or "at set times of day").
+ *  · `interval`: due once `everyMin` minutes have passed since the previous auto-sync run (no run yet ⇒ due right away).
+ *  · `times`: due when the machine's HH:MM matches a slot and that slot has NOT fired today (`fired` holds the key `YYYY-MM-DD HH:MM`).
+ * Returns the key of the slot that fired (for the caller to write into `fired`) or `null` when not due. Called every 60 s ⇒ no minute slot is missed.
  */
 export function autosyncDue(s: AutosyncSchedule, lastAt: number | null, now: number, fired: Set<string>): string | null {
   if (s.mode === "interval") return lastAt === null || now - lastAt >= s.everyMin * 60_000 ? "interval" : null;
@@ -47,20 +47,20 @@ export function autosyncDue(s: AutosyncSchedule, lastAt: number | null, now: num
   return fired.has(key) ? null : key;
 }
 const firedTimes = new Set<string>();
-/** Export để cổng gõ đúng cửa mà lỗ ② từng nằm — mốc bị tiêu Ở ĐÂY hay không. */
+/** Exported so the gate knocks on exactly the door where hole ② used to be — whether the slot is spent HERE or not. */
 export function syncGate(): void {
-  // Watchdog chạy TRƯỚC cả lịch: một lượt kẹt (Drive treo — 2 ca thật 30/08) chặn mọi lượt sau
-  // vô hạn nếu không ai giết nó. Kết cục "watchdog killed" đi qua đúng đường onDone ⇒ vào sổ
-  // bền ⇒ đèn đỏ trên card; lượt kế tự thử lại — mọi bước ghi idempotent nên giết là an toàn.
+  // The watchdog runs BEFORE even the schedule: one stuck run (Drive hung — 2 real cases on 30/08) blocks every later run
+  // forever if no one kills it. The "watchdog killed" outcome goes through the very same onDone path ⇒ into the durable
+  // log ⇒ red light on the card; the next run retries on its own — every write step is idempotent so killing is safe.
   if (watchdogSyncJob()) log("🔴 auto-sync watchdog: lượt sync kẹt quá trần — đã dừng con để nhịp kế tự chạy lại (nghi Drive treo)");
-  // Mốc lượt trước đọc từ CONFIG (bền qua restart) — không phải biến tiến trình. Đo 2026-08-29: 28 lần restart trong
-  // ngày, mỗi lần đồng hồ về 0 rồi nhường embed 30′ ⇒ 8 giờ không lượt tự sync nào dù công tắc bật và lịch "mỗi 30′".
+  // The previous run's time is read from CONFIG (durable across restarts) — not a process variable. Measured 2026-08-29: 28 restarts in
+  // a day, each time the clock went back to 0 and then yielded to embed 30′ ⇒ 8 hours with no auto-sync run though the switch was on and the schedule "every 30′".
   const key = autosyncDue(getAutosyncSchedule(), getAutosyncLastAt(), Date.now(), firedTimes);
   if (!key) return;
   if (key !== "interval") firedTimes.add(key);
-  if (firedTimes.size > 64) firedTimes.clear(); // sổ nhỏ, chỉ cần nhớ hôm nay
-  // Mốc KHÔNG ghi ở đây nữa (vá 2026-08-30) — `syncTick` ghi khi lượt thật sự khởi động. Ghi ở
-  // đây thì một lượt bị chặn cũng tiêu mất suất 30′, mà hẹn-lại-3-phút không sống qua restart.
+  if (firedTimes.size > 64) firedTimes.clear(); // small log, only today needs remembering
+  // The slot is NO longer written here (fix 2026-08-30) — `syncTick` writes it when the run really starts. Writing it
+  // here meant a blocked run also spent the 30′ turn, and the retry-in-3-minutes did not survive a restart.
   syncTick();
 }
 import { PLATFORMS, platformsInUse, pullableAccountsOf, scanWeb } from "../memory/scanweb.js";
@@ -79,22 +79,22 @@ import { vectorRemainingInWorker } from "./vecworker.js";
 import { claimDaemonJob, cliHoldsWrite, cliWriteHolder, daemonJobBusy, registerJobYielder, releaseDaemonJob } from "./writegate.js";
 import { startSyncJob, type SyncJobStatus, syncJobRunning, watchdogSyncJob } from "./syncjob.js";
 
-// 2026-08-02 — VAI ĐỔI: nạp GM giờ là việc của Stop hook (per-message, <1s, đúng lúc có tin
-// thật). Vòng này TEO thành LƯỚI BÙ cho ba thứ per-message không làm được:
-//   ① embed — mỗi lần nạp model ONNX mất vài giây, không thể chạy mỗi tin;
-//   ② digest sweep + scan vét — nguồn không có hook (web, máy khác), hoặc hook trượt vì
-//      write-gate đang bận (đo: chờ = ~125s/lượt nên hook bỏ qua, để lưới bù lượm);
-//   ③ chiều IMPORT của Drive — bundle máy khác rơi xuống không phát sự kiện gì, phải poll.
-// Vì vậy nhịp giãn 10' → 30': trả tiền theo thời gian ít lại, phần tươi đã có hook lo.
-const MAINTAIN_EVERY_MS = 30 * 60_000; // lưới bù: scan vét → embed → digest
+// 2026-08-02 — ROLE CHANGED: ingesting GM is now the Stop hook's job (per-message, <1s, right when a real message
+// exists). This loop SHRANK into a SAFETY NET for three things per-message cannot do:
+//   ① embed — each load of the ONNX model takes a few seconds, cannot run per message;
+//   ② digest sweep + catch-up scan — sources with no hook (web, other machines), or the hook skipped because
+//      the write-gate was busy (measured: wait = ~125s/run so the hook skips, leaving it to the safety net);
+//   ③ the IMPORT direction of Drive — another machine's bundle lands without firing any event, it must be polled.
+// Hence the beat widened 10' → 30': less paid in time, the fresh part is already handled by the hook.
+const MAINTAIN_EVERY_MS = 30 * 60_000; // safety net: catch-up scan → embed → digest
 const SYNC_EVERY_MS = 30 * 60_000; // check Drive drift every 30 min
 // The backlog count is a full anti-join (messages NOT IN vec_chunks) run
 // synchronously on the event loop — hundreds of ms on a 595MB memory. When the
 // backlog was last seen EMPTY, back off to the sync cadence instead of paying
 // that scan every 5 minutes (audit 2026-07-21).
 const IDLE_BACKOFF_MS = 30 * 60_000;
-// Rác nháp lớn dần theo GIỜ chứ không theo phút — 6 tiếng một lượt là đủ dày mà gần như
-// không tốn gì (một lượt `readdir` + `stat`).
+// Scratch junk grows by the HOUR, not by the minute — one run every 6 hours is dense enough and costs
+// almost nothing (one `readdir` + `stat` pass).
 const SCRATCH_EVERY_MS = 6 * 60 * 60_000;
 // The sweep code itself loads only in the worker (docs/repo-sweep.js): the daemon's main thread never imports it.
 const REPO_SWEEP_EVERY_MS = 6 * 60 * 60_000;
@@ -104,8 +104,8 @@ let syncTimer: ReturnType<typeof setInterval> | null = null;
 let scratchTimer: ReturnType<typeof setInterval> | null = null;
 let repoSweepTimer: ReturnType<typeof setInterval> | null = null;
 let webTimer: ReturnType<typeof setInterval> | null = null;
-/** Nhịp HỎI "lane nào tới lượt" — rẻ (đọc settings). Việc tới lượt hay chưa do `webDue` phán,
- *  nên đồng hồ này dày hơn chu kỳ kéo mà không làm tăng số lần mở trình duyệt. */
+/** Beat for ASKING "which lane is due" — cheap (reads settings). Whether a lane is due is decided by `webDue`,
+ *  so this clock is denser than the pull cycle without raising the number of browser launches. */
 const WEB_TICK_EVERY_MS = 20 * 60_000;
 let child: ChildProcess | null = null;
 let chainRunning = false; // a maintain chain is between claim and release
@@ -116,10 +116,10 @@ let lastVerifyAt = 0;
  * How often the maintenance chain re-verifies the store. Was EVERY chain (30 min) — and in-process.
  * Measured 2026-09-07: `PRAGMA quick_check` walks the whole 2.86 GB file, so that was ~137 GB of
  * reads a day and the daemon's event loop frozen 59–301 s after every start (12 starts in the log),
- * with /ping, /sync-status and the window all unanswered meanwhile — the "vỏ rỗng" family
+ * with /ping, /sync-status and the window all unanswered meanwhile — the "empty shell" family
  * 02_RULES forbids, and the un-sourced "/ping 12 s cold" number in plan/14 §8. The check now runs
  * in a CHILD (`memory verify`) at start-up and otherwise once a day: corruption is noticed within 24 h
- * instead of 30 min. User chốt 2026-09-07.
+ * instead of 30 min. User settled 2026-09-07.
  */
 const VERIFY_EVERY_MS = 24 * 60 * 60_000;
 
@@ -130,7 +130,7 @@ export function verifyDue(lastAt: number, now: number, everyMs: number = VERIFY_
 
 /**
  * Run `memory verify` in a child. `ok` stamps `lastVerifyAt`; `corrupt` is exit 2 from the CLI;
- * anything else (spawn failure, killed) is `unknown` — fail-open (điều 9): a guard that could not
+ * anything else (spawn failure, killed) is `unknown` — fail-open (constitution article 9): a guard that could not
  * run must not stop maintenance, only a guard that said NO does.
  */
 async function verifyStore(): Promise<"ok" | "corrupt" | "unknown"> {
@@ -142,22 +142,22 @@ async function verifyStore(): Promise<"ok" | "corrupt" | "unknown"> {
   return code === 2 ? "corrupt" : "unknown";
 }
 /**
- * Cờ NHƯỜNG: một việc do NGƯỜI bấm cần kho, chuỗi bảo trì phải rút lui.
+ * YIELD flag: a job a PERSON clicked needs the store, the maintenance chain must back off.
  *
- * Vì sao cần cờ chứ không chỉ `child.kill()`: token job được giữ cho CẢ chuỗi
- * (scan→embed→digest), nên giết mỗi con đang chạy chỉ làm chuỗi bước sang bước KẾ —
- * token vẫn bị giữ, và kẻ bấm nút vẫn bị từ chối. Phải có chỗ cho chuỗi biết đường dừng hẳn.
+ * Why a flag and not just `child.kill()`: the job token is held for the WHOLE chain
+ * (scan→embed→digest), so killing only the running child just moves the chain to the NEXT step —
+ * the token is still held, and the one who clicked is still refused. The chain needs a place to learn to stop for good.
  */
 let chainAbort = false;
 
 function log(msg: string): void {
-  // 🔴 GHI RA ĐĨA, không chỉ stderr (2026-08-12).
-  // Bản cũ chỉ `console.error`, mà daemon được phóng TÁCH KHỎI console (autostart `.vbs`,
-  // `WshShell.Run(cmd,0,False)`) nên stderr không đi đâu cả — **không một dòng nào tới đĩa**.
-  // Cái giá đo được: lỗi bỏ đói autosync sống im lặng **2 giờ 34 phút**; nó CÓ in
-  // "auto-sync — starting background sync job", chỉ là không ai đọc được. Một lớp nền không
-  // để lại dấu vết thì mọi lỗi của nó đều là lỗi câm — đúng thứ `02_RULES §Bề mặt CHẾT THEO
-  // nền` cấm. `daemonLog` ghi `<thư mục kho>/logs/daemon.log` và vẫn mirror ra stderr.
+  // 🔴 WRITE TO DISK, not just stderr (2026-08-12).
+  // The old version only did `console.error`, but the daemon is launched DETACHED FROM the console (autostart `.vbs`,
+  // `WshShell.Run(cmd,0,False)`) so stderr goes nowhere — **not one line reached disk**.
+  // The measured cost: a bug starving autosync lived silently for **2 hours 34 minutes**; it DID print
+  // "auto-sync — starting background sync job", only no one could read it. A background layer that
+  // leaves no trace makes every one of its errors a silent error — exactly what `02_RULES §Surface DIES WITH
+  // background` forbids. `daemonLog` writes `<store folder>/logs/daemon.log` and still mirrors to stderr.
   daemonLog(`[scheduler] ${msg}`);
 }
 
@@ -172,24 +172,24 @@ export function schedulerChildRunning(): boolean {
 }
 
 /**
- * NHƯỜNG chuỗi bảo trì cho một việc NGƯỜI vừa bấm (user chốt 2026-08-28: *"muốn schedule với
- * cả bấm sync now"*).
+ * YIELD the maintenance chain to a job a PERSON just clicked (user settled 2026-08-28: *"want the schedule along with
+ * the sync now button too"*).
  *
- * Vì sao ĐƯỢC PHÉP cắt ngang — ba căn cứ, không phải cảm giác:
- *  · **Luật đã có**: `plan/14 §3` chốt *"chỉ hạ việc do MÁY tự chạy; việc NGƯỜI DÙNG bấm giữ
- *    Normal, vì lúc đó người dùng đang ngồi chờ kết quả"*. Ở đây chỉ là mở rộng cùng thứ tự ưu
- *    tiên từ CPU sang quyền vào kho.
- *  · **Embed dựng lại được**: nó ghi theo transaction TỪNG TIN (`vectors.ts insTx`), và
- *    `embedPending` luôn chọn phần CÒN THIẾU ⇒ cắt ngang mất nhiều nhất một tin, lượt sau nhúng lại.
- *  · **Đã đo thực địa, không phải suy luận**: log daemon 80 lượt embed khởi động / 48 lượt có
- *    dòng `finished` ⇒ **32 lượt đã bị giết giữa chừng** bởi các lần restart daemon, mà
- *    `verifyMemory` đầu mỗi chuỗi chưa lần nào báo `⛔ KHO HỎNG`.
+ * Why cutting in IS ALLOWED — three grounds, not a feeling:
+ *  · **The rule already exists**: `plan/14 §3` settles *"only lower jobs the MACHINE runs on its own; jobs the USER clicks stay
+ *    Normal, because the user is sitting there waiting for the result"*. Here it just extends the same priority
+ *    order from CPU to access to the store.
+ *  · **Embed can be rebuilt**: it writes one transaction PER MESSAGE (`vectors.ts insTx`), and
+ *    `embedPending` always picks what is STILL MISSING ⇒ cutting in loses at most one message, the next run embeds it again.
+ *  · **Measured in the field, not reasoned**: the daemon log has 80 embed runs started / 48 runs with a
+ *    `finished` line ⇒ **32 runs were killed midway** by daemon restarts, and
+ *    `verifyMemory` at the head of each chain has never once reported `⛔ STORE BROKEN`.
  *
- * KHÔNG cắt `scan`: nó là bước DUY NHẤT đưa tin mới vào, và nó ngắn (đo: 50–90 s). Cắt nó để
- * tiết kiệm một phút là đổi lấy nguy cơ đẩy một gói THIẾU tin lên kênh chung — sai đúng thứ
- * HP điều 16 canh.
+ * DO NOT cut `scan`: it is the ONLY step that brings new messages in, and it is short (measured: 50–90 s). Cutting it to
+ * save a minute trades for the risk of pushing a bundle MISSING messages onto the shared channel — wrong in exactly what
+ * constitution article 16 guards.
  *
- * @returns `true` nếu thật sự có chuỗi để nhường (người gọi phải CHỜ nó nhả token).
+ * @returns `true` if there really is a chain to yield (the caller must WAIT for it to release the token).
  */
 function yieldMaintainFor(reason: string): boolean {
   if (!chainRunning) return false;
@@ -200,7 +200,7 @@ function yieldMaintainFor(reason: string): boolean {
     try {
       c.kill();
     } catch {
-      /* con đã tự thoát — cờ abort vẫn làm chuỗi dừng ở chốt kế tiếp */
+      /* child already exited on its own — the abort flag still stops the chain at the next checkpoint */
     }
   } else {
     log(`nhường cho ${reason} — chuỗi đang giữa hai bước, dừng ở chốt kế tiếp`);
@@ -219,17 +219,17 @@ function runStep(label: string, args: string[]): Promise<number> {
     try {
       // ZEMORY_DAEMON_CHILD: the child skips the CLI write-gate — THIS daemon
       // already holds the job token for it (gating made it wait on itself).
-      // stdout/stderr là "pipe", KHÔNG "ignore". Đo 2026-08-27: con `embed --all` chạy 20 phút
-      // (730 s CPU) không ghi một hàng nào, và từ ngoài KHÔNG CÁCH NÀO biết nó đang khởi động
-      // chậm hay kẹt — mọi lời nó in đều rơi vào hư không, `daemon.log` chỉ có "running embed".
-      // Sync đã được vá đúng lỗ này ngày 26/08 (`syncjob.ts`), scan/embed/digest thì chưa.
-      // Chỉ giữ ĐUÔI (8 KB) — phần đáng đọc là chỗ ném hoặc dòng tiến độ cuối.
+      // stdout/stderr are "pipe", NOT "ignore". Measured 2026-08-27: the `embed --all` child ran 20 minutes
+      // (730 s CPU) without writing a single row, and from outside there was NO WAY to know whether it was starting
+      // slowly or stuck — everything it printed fell into the void, `daemon.log` only had "running embed".
+      // Sync was patched for exactly this hole on 26/08 (`syncjob.ts`), scan/embed/digest not yet.
+      // Keep only the TAIL (8 KB) — the part worth reading is where it threw or the last progress line.
       c = spawn(process.execPath, [cliEntry(), ...args], {
         stdio: ["ignore", "pipe", "pipe"],
         windowsHide: true,
-        // ZEMORY_DAEMON_PID: để con phân biệt khoá CỦA MÌNH (daemon giữ hộ) với khoá của
-        // một CLI NGOÀI đang ghi. Thiếu nó thì con không có cách nào biết, và sẽ ghi đè —
-        // đúng ca 2026-08-08 (hai `embed --all` cùng kho).
+        // ZEMORY_DAEMON_PID: so the child can tell ITS OWN lock (held by the daemon on its behalf) from the lock of
+        // an OUTSIDE CLI that is writing. Without it the child has no way to know, and would overwrite —
+        // exactly the case of 2026-08-08 (two `embed --all` on the same store).
         // runStep children are always machine-started ⇒ background thread cap (see childenv.ts).
         env: { ...backgroundChildEnv(process.env, true), ZEMORY_DAEMON_CHILD: "1", ZEMORY_DAEMON_PID: String(process.pid) },
       });
@@ -239,22 +239,22 @@ function runStep(label: string, args: string[]): Promise<number> {
       return;
     }
     child = c;
-    // NHƯỜNG CPU CHO NGƯỜI DÙNG. Việc nền (embed ONNX · scan · digest) chạy ở ưu tiên THẤP HƠN
-    // bình thường: máy rảnh thì nó vẫn ăn trọn 12 core, còn lúc người dùng đang gõ / chạy test
-    // thì hệ điều hành cắt nhịp cho việc trước mặt. Tốt hơn ghim cứng số core — ghim cứng thì
-    // lúc máy rảnh cũng chỉ dùng được phần đã ghim.
+    // YIELD CPU TO THE USER. Background work (ONNX embed · scan · digest) runs at a priority LOWER THAN
+    // normal: when the machine is idle it still eats all 12 cores, but while the user is typing / running tests
+    // the OS cuts its slices for the work in front. Better than hard-pinning a core count — hard-pinned,
+    // an idle machine could also only use the pinned part.
     //
-    // Vì sao cần (đo 2026-08-13): hook capture ghi ~23 tin/phút trong lúc làm việc, nên backlog
-    // embed gần như LUÔN dương và job nền gần như LUÔN chạy — ở ưu tiên Normal, nó tranh CPU
-    // ngang hàng với chính việc người dùng đang làm.
-    // Fail-open: thiếu quyền đổi ưu tiên thì chạy tiếp như cũ, không được giết job vì chuyện này.
+    // Why it is needed (measured 2026-08-13): the capture hook writes ~23 messages/minute while working, so the embed
+    // backlog is almost ALWAYS positive and the background job almost ALWAYS runs — at Normal priority it competes for CPU
+    // on equal footing with the very work the user is doing.
+    // Fail-open: lacking the right to change priority, keep running as before, the job must not be killed over this.
     try {
       if (c.pid) setPriority(c.pid, constants.priority.PRIORITY_BELOW_NORMAL);
     } catch {
-      /* không đổi được ưu tiên — vẫn chạy, chỉ là không nhường */
+      /* could not change priority — still runs, it just does not yield */
     }
-    // PHẢI hút cả hai ống, không chỉ mở: ống không ai đọc thì đầy 64 KB là con TREO ở `write` —
-    // biến một lớp chẩn đoán thành một kiểu hỏng mới.
+    // MUST drain both pipes, not just open them: a pipe no one reads fills at 64 KB and the child HANGS in `write` —
+    // turning a diagnostic layer into a new kind of failure.
     let out = "";
     let err = "";
     c.stdout?.on("data", (d: Buffer) => {
@@ -270,15 +270,15 @@ function runStep(label: string, args: string[]): Promise<number> {
       resolve(code);
     };
     c.on("exit", (code, signal) => {
-      // Dòng tiến độ cuối của con (CLI in `\r` để ghi đè tại chỗ ⇒ tách cả `\r`).
+      // The child's last progress line (the CLI prints `\r` to overwrite in place ⇒ split on `\r` too).
       const last = out.split(/[\r\n]+/u).map((l) => l.trim()).filter(Boolean).pop();
-      // Bị GIẾT khác CHẾT VÌ LỖI. Từ 2026-08-28 việc nhường cho nút người dùng bấm là đường
-      // BÌNH THƯỜNG, nên in `exit ?` cho nó là dạy người đọc log nghi ngờ một thứ đang chạy
-      // đúng — và làm loãng đúng dấu hiệu họ cần thấy khi có lỗi thật.
+      // KILLED differs from DIED OF AN ERROR. Since 2026-08-28 yielding to a button the user clicks is the NORMAL
+      // path, so printing `exit ?` for it teaches the log reader to suspect something that is running
+      // correctly — and dilutes exactly the sign they need to see when there is a real error.
       const how = code === null ? `bị dừng${signal ? ` (${signal})` : ""}` : `exit ${code}`;
       log(`${label}: finished (${how})${last ? " · " + last : ""}`);
-      // Lỗi thì nói RA lỗi gì — không để lại bốn chữ "exit 1" như ca sync 26/08.
-      // Con BỊ GIẾT thì stderr của nó không phải lỗi của nó ⇒ không đổ ra (nhiễu).
+      // On error, SAY what the error is — do not leave just the words "exit 1" as in the sync case of 26/08.
+      // A KILLED child's stderr is not its own error ⇒ do not dump it (noise).
       if (code !== null && code !== 0 && err.trim()) {
         for (const line of err.trim().split(/\r?\n/u).slice(-20)) log(`${label}: stderr · ${line}`);
       }
@@ -300,10 +300,10 @@ async function maintainTick(): Promise<void> {
   if (!claimDaemonJob("maintain")) return;
   chainRunning = true;
   try {
-    // 0. KHO CÓ LÀNH KHÔNG — hỏi TRƯỚC khi ghi thêm gì.
-    //    Sự cố 2026-08-03: kho hỏng lúc nào không ai biết, chỉ lộ ra vì tình cờ chạy bench.
-    //    Hỏng thì DỪNG cả chuỗi: ghi tiếp vào một file đã hỏng chỉ làm hỏng thêm.
-    //    Trong CON và theo nhịp (start-up · daily) — xem `VERIFY_EVERY_MS` vì sao không còn mỗi 30′.
+    // 0. IS THE STORE HEALTHY — ask BEFORE writing anything more.
+    //    Incident 2026-08-03: the store broke at some point and no one knew, it only showed because a bench happened to run.
+    //    Broken ⇒ STOP the whole chain: writing more into a broken file only breaks it further.
+    //    In the CHILD and on a beat (start-up · daily) — see `VERIFY_EVERY_MS` for why no longer every 30′.
     if (verifyDue(lastVerifyAt, Date.now())) {
       const v = await verifyStore();
       if (v === "corrupt") {
@@ -320,19 +320,19 @@ async function maintainTick(): Promise<void> {
     }
     // 1. scan — ingest new/changed transcripts. Incremental (dedup by uuid), and
     //    it is the ONLY step that brings new messages in, so it never backs off.
-    //    KHÔNG có chốt nhường trước bước này: xem `yieldMaintainFor` — scan ngắn, và bỏ nó
-    //    làm gói sync sau đó THIẾU tin.
+    //    NO yield checkpoint before this step: see `yieldMaintainFor` — scan is short, and skipping it
+    //    makes the following sync bundle MISS messages.
     await runStep("scan", ["memory", "scan"]);
-    if (chainAbort) return; // `finally` nhả token cho việc người dùng vừa bấm
+    if (chainAbort) return; // `finally` releases the token for the job the user just clicked
 
     // 2. embed — only when there is a vector backlog. Counting is a full
     //    anti-join (hundreds of ms on a 595MB memory), so when the backlog was
     //    last seen EMPTY, skip the count for a while (audit 2026-07-21).
     const skipCount = lastEmptyAt !== 0 && Date.now() - lastEmptyAt < IDLE_BACKOFF_MS;
     if (!skipCount) {
-      // Đếm ở WORKER: anti-join toàn bảng từng đứng daemon 3,85 s ngay sau "scan: finished" (đo 25/09).
-      // Worker hỏng/quá giờ ⇒ null ⇒ bỏ lượt đếm này, KHÔNG ghi mốc "trống" (ghi là hoãn đếm oan cả
-      // khoảng chờ), thử lại nhịp sau — và KHÔNG lùi về đếm đồng bộ (đó chính là thứ đang gỡ).
+      // Counted in a WORKER: a full-table anti-join once stalled the daemon 3.85 s right after "scan: finished" (measured 25/09).
+      // Worker broken/timed out ⇒ null ⇒ skip this count, DO NOT write an "empty" mark (writing it wrongly postpones counting for the whole
+      // wait), retry next beat — and DO NOT fall back to counting synchronously (that is exactly what is being removed).
       const counted = await vectorRemainingInWorker(currentMemoryDb());
       const remaining = counted ?? 0;
       if (counted === null) {
@@ -363,11 +363,11 @@ async function maintainTick(): Promise<void> {
       if (chainAbort) return;
     }
 
-    // 5. ĐỐI CHIẾU KÊNH — thưa (7 ngày). Xem `reconcileTick`.
+    // 5. CHANNEL RECONCILE — sparse (7 days). See `reconcileTick`.
     await reconcileTick();
   } finally {
-    // Nhả TRƯỚC khi hạ cờ: kẻ đang chờ token phải thấy nó trống, và một lượt `maintainTick`
-    // mới không được vào lại giữa hai câu lệnh này rồi ăn mất lượt của người dùng.
+    // Release BEFORE lowering the flag: whoever is waiting for the token must see it free, and a new `maintainTick`
+    // run must not slip in between these two statements and steal the user's turn.
     chainRunning = false;
     releaseDaemonJob();
     if (chainAbort) {
@@ -378,68 +378,68 @@ async function maintainTick(): Promise<void> {
 }
 
 /**
- * ĐỐI CHIẾU KÊNH — nhịp 7 NGÀY. Vì sao cần bước này, và vì sao đúng con số đó:
+ * CHANNEL RECONCILE — a 7-DAY beat. Why this step is needed, and why exactly that number:
  *
- * Đường sync thường ngày chở vector theo CUỐN SỔ `vec_shipped` (`unshippedVectorIds`): nó hỏi
- * *"tôi đã gửi cái này chưa"*. Nhưng sổ đó được **GIEO** bằng toàn bộ vector đang có lúc nâng
- * schema v23 — cố ý, vì không gieo thì lượt sync đầu chở lại ~290.000 vector. Cái giá: vector nào
- * lúc ấy có ở máy mà CHƯA thật sự lên kênh thì bị đóng dấu "đã gửi", và **không lượt sync nào còn
- * nhìn thấy nó nữa**, chạy bao nhiêu lượt cũng vậy. `plan/08 §8b` tự khai điều này và nói thẳng
- * con số của sổ chỉ là *giới hạn DƯỚI*. Đo 2026-09-03: sổ báo thiếu 497, dựng lại kênh thật ra
- * thiếu **6.310**.
+ * The everyday sync path carries vectors by the LEDGER `vec_shipped` (`unshippedVectorIds`): it asks
+ * *"have I sent this yet"*. But that ledger was **SEEDED** with every vector present at the upgrade to
+ * schema v23 — on purpose, since without seeding the first sync run would carry ~290,000 vectors again. The cost: any vector
+ * that was on the machine then but had NOT really reached the channel got stamped "sent", and **no sync run will
+ * ever see it again**, however many runs. `plan/08 §8b` declares this itself and says plainly
+ * the ledger's number is only a *LOWER bound*. Measured 2026-09-03: the ledger reported 497 missing, rebuilding the real channel showed
+ * **6,310** missing.
  *
- * Chỉ có MỘT phép nhìn ra: dựng lại kho chung vào kho TẠM rồi so bằng khoá bền — đúng thứ
- * `vectors-catchup` làm, và cũng đúng phép của diễn tập phục hồi (`plan/18 §4b`).
+ * There is only ONE way to see it: rebuild the shared store into a TEMP store and compare by durable key — exactly what
+ * `vectors-catchup` does, and also exactly the method of the recovery drill (`plan/18 §4b`).
  *
- * **7 ngày, không phải mỗi nhịp bảo trì:** phép này giải mã CẢ kênh (~2,3 GB, đo 6 phút). Chạy
- * mỗi 30 phút là đọc 2,3 GB × 48 lượt/ngày qua ổ ảo Drive — đúng tải đã làm DriveFS treo cứng hai
- * lần trong một giờ ngày 30/08 và đẻ ra cả lối chia khúc (`plan/08 §8e`). Bảy ngày ≈ 6 phút đọc
- * mỗi tuần: đủ thưa để vô hình, đủ dày để một lượt bàn giao máy mới không bao giờ cũ quá một tuần.
+ * **7 days, not every maintenance beat:** this method decrypts the WHOLE channel (~2.3 GB, measured 6 minutes). Running it
+ * every 30 minutes means reading 2.3 GB × 48 runs/day through the Drive virtual disk — exactly the load that hard-froze DriveFS twice
+ * within one hour on 30/08 and gave birth to the chunking path (`plan/08 §8e`). Seven days ≈ 6 minutes of reading
+ * per week: sparse enough to be invisible, dense enough that a hand-over to a new machine is never more than a week stale.
  *
- * **Vì sao nằm TRONG chuỗi bảo trì chứ không phải một `setInterval` riêng** (`02_RULES §Sổ việc`
- * hỏi: *gộp vào cái đã có được không*): chuỗi này đã giữ token daemon, đã có `chainAbort` để nhường
- * việc người dùng bấm, đã chạy con ở ưu tiên thấp. Thêm một tick riêng là thêm một đường claim, một
- * đường tranh khoá và một chỗ hỏng mới — cho một việc chạy mỗi tuần một lần.
+ * **Why it sits INSIDE the maintenance chain and not in its own `setInterval`** (`02_RULES §Job ledger`
+ * asks: *can it be merged into what already exists*): this chain already holds the daemon token, already has `chainAbort` to yield
+ * to jobs the user clicks, already runs children at low priority. A separate tick means one more claim path, one
+ * more lock race and one more place to break — for a job that runs once a week.
  *
- * **KHÁC diễn tập phục hồi ở `plan/18 §4c`**, nơi vế "định kỳ" đã bị BÁC — nói rõ để không ai đọc
- * thành mâu thuẫn: ở đó diễn tập là một phép ĐO để báo cáo, nên *"kết quả hết hiệu lực ngay lượt
- * sync kế"* làm lịch định kỳ thành vô nghĩa. Ở đây nó là phép TỰ CHỮA: thấy lệch thì VÁ ngay trong
- * cùng lượt, nên kết quả hết hạn không quan trọng — thứ quan trọng là kênh HỘI TỤ.
+ * **DIFFERENT from the recovery drill in `plan/18 §4c`**, where the "periodic" part was REJECTED — said plainly so no one reads it
+ * as a contradiction: there the drill is a MEASUREMENT for a report, so *"the result expires at the very next
+ * sync run"* makes a periodic schedule pointless. Here it is SELF-HEALING: on a mismatch it PATCHES within
+ * the same run, so the result expiring does not matter — what matters is that the channel CONVERGES.
  */
 const RECONCILE_EVERY_MS = 7 * 24 * 60 * 60_000;
 
 export function reconcileDue(lastAt: number | null, now = Date.now()): boolean {
-  if (!getDriveDir()) return false; // chưa nối kênh thì không có gì để đối chiếu
-  if (lastAt === null) return true; // chưa chạy lần nào ⇒ chạy lượt đầu
+  if (!getDriveDir()) return false; // channel not connected ⇒ nothing to reconcile
+  if (lastAt === null) return true; // never run ⇒ run the first time
   return now - lastAt >= RECONCILE_EVERY_MS;
 }
 
 async function reconcileTick(): Promise<void> {
   if (!reconcileDue(getVecReconcileLastAt())) return;
   log("đối chiếu kênh (7 ngày/lượt) — dựng lại kho chung vào kho tạm để so vector…");
-  // Ghi mốc TRƯỚC khi chạy: một lượt trượt không được biến thành vòng lặp thử lại mỗi 30 phút
-  // trên một phép đọc 2,3 GB. Trượt thì tuần sau thử lại.
+  // Write the mark BEFORE running: a failed run must not turn into a retry loop every 30 minutes
+  // on a 2.3 GB read. Failed ⇒ try again next week.
   setVecReconcileLastAt(Date.now());
   const code = await runStep("reconcile", ["memory", "vectors-catchup"]);
-  // Hai câu KHÁC NHAU cho hai kết cục (`plan/08 §8d` luật ⑤: một dòng log không phân biệt được
-  // thành/bại là tiếng ồn). Fail-open: trượt KHÔNG kéo chuỗi bảo trì theo (HP điều 9).
-  // Exit ≠ 0 mang HAI nghĩa và không được gộp: ① lệnh trượt thật (Drive chập…) · ② lệnh chạy xong
-  // và PHÁT HIỆN kênh hụt tin. Cả hai đều in lý do ra stderr, mà `runStep` đổ 20 dòng stderr khi
-  // exit ≠ 0 ⇒ dòng ngay dưới trong `daemon.log` nói rõ là cái nào. Đừng đoán hộ người đọc.
+  // Two DIFFERENT lines for two outcomes (`plan/08 §8d` rule ⑤: a log line that cannot tell
+  // success from failure is noise). Fail-open: a failure does NOT drag the maintenance chain down (constitution article 9).
+  // Exit ≠ 0 carries TWO meanings that must not be merged: ① the command really failed (Drive glitch…) · ② the command finished
+  // and FOUND the channel short of messages. Both print the reason to stderr, and `runStep` dumps 20 stderr lines on
+  // exit ≠ 0 ⇒ the line right below in `daemon.log` says which. Do not guess for the reader.
   if (code === 0) log("đối chiếu kênh: xong — kênh không hụt tin, và đủ vector (hoặc phần thiếu vừa được nối bù).");
   else log("🔴 đối chiếu kênh: exit " + code + " — HOẶC lệnh trượt, HOẶC phát hiện kênh HỤT TIN. Đọc dòng `reconcile: stderr ·` ngay dưới. Chạy tay: zemory memory vectors-catchup --dry-run");
 }
 
 /**
- * Dọn thư mục nháp của host (`<temp>/claude/<project>/<session>/scratchpad`).
+ * Clean up the host's scratch folder (`<temp>/claude/<project>/<session>/scratchpad`).
  *
- * Vì sao là JOB chứ không phải một dòng luật: đo 2026-08-20 trên đúng MỘT phiên làm việc nặng —
- * **3,97 GB** nằm im ở đó (model ONNX tải để đo, cache HuggingFace, profile trình duyệt). Không
- * ai dọn, không cổng nào kêu, và người dùng chỉ biết khi đĩa đầy. Nguyên văn user: *"đợi t kiểm
- * thì t ko nhớ và cũng lâu mới làm"*.
+ * Why a JOB and not a line of rules: measured 2026-08-20 on just ONE heavy work session —
+ * **3.97 GB** sitting there (ONNX model downloaded for measuring, HuggingFace cache, browser profile). No one
+ * cleaned it, no gate complained, and the user only found out when the disk was full. The user's exact words: *"wait while I check
+ * since I don't remember and only do it once in a long while"*.
  *
- * KHÔNG nằm trong token job và KHÔNG hỏi công tắc nào: nó không đụng kho, không tranh ghi với ai
- * (chỉ đọc/xoá trong thư mục tạm của host), nên không treo nó vào công tắc của tính năng khác. Fail-open như mọi lớp phụ (HP điều 9).
+ * NOT inside the job token and asks NO switch: it does not touch the store, does not compete for writes with anyone
+ * (only reads/deletes inside the host's temp folder), so it is not hung on another feature's switch. Fail-open like every side layer (constitution article 9).
  */
 /** Periodic repo sweep: conform · validate · todo verify over every registered repo, in a worker; report only. */
 async function repoSweepTick(): Promise<void> {
@@ -451,9 +451,9 @@ async function repoSweepTick(): Promise<void> {
 }
 
 async function scratchTick(): Promise<void> {
-  // 🔴 CẢ BỐN lượt dọn chạy ở WORKER (`fnworker.ts`). Đo 2026-09-25 bằng CPU profiler gắn vào daemon
-  // thật: chúng là `statSync`/`readdirSync` trên cả cây nháp + `execFileSync` liệt kê tiến trình —
-  // ~5 s chặn event loop mỗi lượt, trong khi daemon còn phải giữ liên kết và trả lời bảng số.
+  // 🔴 ALL FOUR cleanup passes run in a WORKER (`fnworker.ts`). Measured 2026-09-25 with a CPU profiler attached to the real
+  // daemon: they are `statSync`/`readdirSync` over the whole scratch tree + `execFileSync` listing processes —
+  // ~5 s blocking the event loop per pass, while the daemon still has to hold links and answer the stats board.
   const scratch = await runInWorker<ScratchSweepResult>("jobs/scratchpad.js", "sweepScratchpads", [{ keepSession: process.env.CLAUDE_SESSION_ID }]);
   try {
     if (!scratch.ok) throw new Error(scratch.error);
@@ -477,8 +477,8 @@ async function scratchTick(): Promise<void> {
   } catch (e) {
     log(`stale temp sweep skipped: ${(e as Error).message}`);
   }
-  // Cùng nhịp 6 giờ, cùng bản chất "rác lớn dần theo GIỜ, nằm dưới đường đã gitignore nên không
-  // cổng nào thấy". Bắt riêng try: một lượt hỏng ở đây không được cướp lượt dọn nháp ở trên.
+  // Same 6-hour beat, same nature: "junk grows by the HOUR, sits under a gitignored path so no
+  // gate sees it". Own try: a failed pass here must not steal the scratch cleanup pass above.
   const prof = await runInWorker<ProfileSweepResult>("memory/browser-rotate.js", "sweepBrowserProfiles", [{}]);
   try {
     if (!prof.ok) throw new Error(prof.error);
@@ -492,16 +492,16 @@ async function scratchTick(): Promise<void> {
   } catch (e) {
     log(`dọn profile trình duyệt bỏ qua: ${(e as Error).message}`);
   }
-  // Cùng nhịp, và là MẢNH CÒN THIẾU của chính vòng này: hai lượt trên dọn **THƯ MỤC**, không ai dọn
-  // **TIẾN TRÌNH**. Đo 2026-09-12: 75 tiến trình Edge headless còn sống từ sáng, mỗi cửa sổ giữ một
-  // profile tạm — không hiện trong `git status`, không cổng nào soi, người dùng chỉ thấy Task
-  // Manager đầy tiến trình lạ (user: *"cái này phải tự dọn chứ, sao để nó đẻ ra quài dc"*).
-  // Ràng buộc an toàn nằm trong `sweepOrphanBrowsers`; ở đây chỉ đưa thêm sự thật mà nó không tự
-  // biết: **có job web đang chạy hay không**. Đang chạy ⇒ không đụng gì.
+  // Same beat, and the MISSING PIECE of this very loop: the two passes above clean **FOLDERS**, no one cleans
+  // **PROCESSES**. Measured 2026-09-12: 75 headless Edge processes still alive since morning, each window holding a
+  // temp profile — not shown in `git status`, no gate looks, the user only sees Task
+  // Manager full of strange processes (user: *"this has to clean itself up, how can you let it keep spawning"*).
+  // The safety constraints live in `sweepOrphanBrowsers`; here we only add the fact it cannot know
+  // by itself: **whether a web job is running**. Running ⇒ touch nothing.
   try {
-    // Chặn đúng thứ có thể ĐANG SỞ HỮU một trình duyệt: lượt kéo web của chính daemon
-    // (`webRunning`), hoặc một job web/scan đang giữ token (kể cả do CLI ngoài chạy). Nhúng vector
-    // KHÔNG liên quan — chặn theo chúng là biến vòng dọn thành không bao giờ tới lượt.
+    // Block exactly what may CURRENTLY OWN a browser: the daemon's own web pull run
+    // (`webRunning`), or a web/scan job holding the token (including one run by an outside CLI). Vector embedding
+    // is NOT related — blocking on it turns the cleanup loop into one that never gets a turn.
     const job = daemonJobBusy();
     const busy = webRunning || job === "web-pull" || job === "scan" || cliHoldsWrite();
     const orphans = await runInWorker<OrphanSweepResult>("platform/browsersweep.js", "sweepOrphanBrowsers", [{ profileRoot: join(currentMemoryDir(), "browser"), busy }]);
@@ -519,31 +519,31 @@ async function scratchTick(): Promise<void> {
   }
 }
 
-// ── Tự kéo NỀN WEB ───────────────────────────────────────────────────────────
-// 🔄 ĐẢO luật cũ *"scheduler nền KHÔNG được tự kéo web"* (cổng `scanweb-platforms.test.mjs`,
-// lý do khi đó: *"10 phút một lần tự mở trình duyệt là sai"*).
+// ── Background WEB auto-pull ───────────────────────────────────────────────────────────
+// 🔄 REVERSES the old rule *"the background scheduler must NOT pull web on its own"* (gate `scanweb-platforms.test.mjs`,
+// reason at the time: *"opening a browser on its own every 10 minutes is wrong"*).
 //
-// **User chốt 2026-08-28, và lý lẽ là của BỀ MẶT, không phải của code:** panel trái tab
-// *Sync & Backup* bày `Web chat` thành các ô TICK, ngay cạnh khối *"AUTOMATION — what the
-// daemon does when on"*. Đã tick mà 24 ngày không về thì bề mặt đang hứa một đằng làm một nẻo
-// — đúng thứ `02_RULES §Bề mặt CHẾT THEO nền` gọi là NÓI DỐI. Nguyên văn: *"mọi source đã
-// check là nó phải tự động vào kho chạy hết, ko dc thiếu mới đúng"*.
+// **User settled 2026-08-28, and the argument belongs to the SURFACE, not the code:** the left panel of the tab
+// *Sync & Backup* lays out `Web chat` as TICK boxes, right next to the block *"AUTOMATION — what the
+// daemon does when on"*. Ticked yet nothing arrives for 24 days means the surface promises one thing and does another
+// — exactly what `02_RULES §Surface DIES WITH background` calls LYING. Exact words: *"every source that's
+// checked must go into the store automatically, all of it, nothing missing, that's what's right"*.
 //
-// Lý do CŨ không sai — nó chỉ hết đúng: cái sai là *cửa sổ nhảy vào mặt người dùng*, và điều
-// đó nay giải được bằng `hidden` (Chrome thật, đẩy ra ngoài màn hình; đo 2026-08-28: kéo
-// thành công 914 hội thoại được liệt kê, `status:done`, không cửa sổ nào hiện).
+// The OLD reason was not wrong — it just stopped being right: the wrong thing was *a window jumping into the user's face*, and that
+// is now solved by `hidden` (real Chrome, pushed off screen; measured 2026-08-28: pulled
+// 914 listed conversations successfully, `status:done`, no window shown).
 //
-// Hai ràng buộc KHÔNG được bỏ:
-//  · **ô KHÔNG tick ⇒ không đụng tới** — `scanWeb` tự trả `excluded`, và ở đây lọc TRƯỚC để
-//    không tốn một lần mở trình duyệt cho lane người ta đã tắt;
-//  · **hỏng là phải BÁO** (user: *"bất cứ source nào check vào mà nó lỗi ko kéo dc là phải
-//    báo"*) ⇒ mọi kết cục ghi vào `setWebPull`, kể cả kết cục hỏng.
+// Two constraints that must NOT be dropped:
+//  · **box NOT ticked ⇒ not touched** — `scanWeb` returns `excluded` itself, and here we filter FIRST so as
+//    not to spend a browser launch on a lane the person turned off;
+//  · **a failure must be REPORTED** (user: *"any source that's checked but errors and can't pull must
+//    be reported"*) ⇒ every outcome is written into `setWebPull`, failures included.
 
-/** Phiên hết hạn thì lùi HẲN, đừng thử lại mỗi nhịp: kéo web cần NGƯỜI đăng nhập, nên thử
- *  lại dày chỉ tốn máy và đẻ cửa sổ ngầm, không bao giờ tự khỏi. */
+/** Session expired ⇒ back off FULLY, do not retry every beat: a web pull needs a PERSON to sign in, so retrying
+ *  densely only wastes the machine and spawns hidden windows, it never heals itself. */
 const WEB_RETRY_AFTER_FAIL_MS = 6 * 60 * 60_000;
-/** Lane đang khoẻ vẫn phải hỏi lại theo nhịp — nhưng thưa hơn maintain, vì mỗi lượt là một
- *  lần mở trình duyệt thật (đo: ~1 phút chỉ để khởi động + liệt kê). */
+/** A healthy lane must still be re-asked on a beat — but more sparsely than maintain, since each run is a
+ *  real browser launch (measured: ~1 minute just to start + list). */
 const WEB_EVERY_MS = 3 * 60 * 60_000;
 let webRunning = false;
 
@@ -552,25 +552,25 @@ export function webLaneKey(platform: string, account: string): string {
 }
 
 /**
- * Khe `main` CHẾT VĨNH VIỄN — dừng tự thử, KHÔNG phải "lùi lâu hơn" (vá 2026-08-31).
+ * The `main` slot is PERMANENTLY DEAD — stop retrying, NOT "back off longer" (fix 2026-08-31).
  *
- * Vì sao khe `main` cần luật riêng: `accountsOf()` (webslots.ts) CỐ TÌNH luôn liệt kê `main`
- * dù thư mục profile của nó có tồn tại hay không — mọi khe KHÁC chỉ được kéo sau khi từng
- * đăng nhập thành công (`pullableAccountsOf`), riêng `main` thì không, vì nó là khe MẶC ĐỊNH
- * đầu tiên trước khi user biết tới khe số. Hệ quả đo được: khe `chatgpt` (main) hỏng từ
- * 2026-08-29, **0/0 lần kéo thành công** trong suốt log, và cứ mỗi ~6 giờ lại tự mở một cửa sổ
- * Brave (ẩn ngoài màn hình) rồi thất bại — mãi mãi, vì không dòng luật nào cho nó DỪNG.
+ * Why the `main` slot needs its own rule: `accountsOf()` (webslots.ts) DELIBERATELY always lists `main`
+ * whether or not its profile folder exists — every OTHER slot is only pulled after it has
+ * signed in successfully once (`pullableAccountsOf`), but `main` is not, since it is the DEFAULT slot,
+ * the first one before the user knows about numbered slots. Measured consequence: the `chatgpt` (main) slot broke since
+ * 2026-08-29, **0/0 successful pulls** across the whole log, and every ~6 hours it opened a
+ * Brave window on its own (hidden off screen) and failed — forever, since no rule let it STOP.
  *
- * Điều kiện dừng, cả hai PHẢI đúng — hẹp có chủ đích, để không đụng khe `main` đang sống
- * (ví dụ `claude` main vẫn kéo được bình thường, KHÔNG được vá này chạm tới):
- *  ① kết cục GẦN NHẤT của `main` là `need-login` — tín hiệu DỨT KHOÁT "cần NGƯỜI đăng nhập lại",
- *    khác hẳn lỗi thoáng qua (`no-tab`/CDP rớt) mà lượt sau có thể tự qua;
- *  ② một khe SỐ của CÙNG nền đang có kết cục `ok:true` — chứng minh nền đó ĐÃ được phủ, `main`
- *    là bản trùng chết, không phải "chưa ai đăng nhập bao giờ".
+ * Stop conditions, both MUST hold — narrow on purpose, so a live `main` slot is not touched
+ * (e.g. `claude` main still pulls normally, this fix must NOT reach it):
+ *  ① the LATEST outcome of `main` is `need-login` — the DECISIVE signal "a PERSON must sign in again",
+ *    quite unlike a passing error (`no-tab`/CDP dropped) that the next run may get past on its own;
+ *  ② a NUMBERED slot of the SAME platform has an `ok:true` outcome — proving that platform IS covered, `main`
+ *    is a dead duplicate, not "no one ever signed in".
  *
- * KHÔNG khoá vĩnh viễn theo nghĩa tuyệt đối: bấm Link/+ Thêm nguồn trên UI vẫn gọi thẳng
- * `scanWeb` (đường `probeOnly`/`/connect`), không đi qua `webPullTargets` — user tự tay đăng
- * nhập lại lúc nào cũng được, cái bị tắt chỉ là VÒNG TỰ THỬ NGẦM.
+ * NOT locked permanently in the absolute sense: clicking Link/+ Add source in the UI still calls
+ * `scanWeb` directly (the `probeOnly`/`/connect` path), not through `webPullTargets` — the user can sign
+ * in again by hand at any time, all that is turned off is the HIDDEN SELF-RETRY LOOP.
  */
 export function deadMainLane(platform: string, pulled: Record<string, { ok: boolean; status: string }>): boolean {
   const own = pulled[platform];
@@ -579,79 +579,79 @@ export function deadMainLane(platform: string, pulled: Record<string, { ok: bool
   return Object.entries(pulled).some(([lane, r]) => lane.startsWith(prefix) && r.ok === true);
 }
 
-/** Lane này tới lượt chưa? Hỏng gần đây ⇒ lùi; vừa chạy xong ⇒ chờ. */
+/** Is this lane due? Failed recently ⇒ back off; just finished ⇒ wait. */
 export function webDue(prev: { at: string; ok: boolean } | undefined, now = Date.now()): boolean {
-  if (!prev) return true; // chưa chạy lần nào
+  if (!prev) return true; // never run
   const age = now - Date.parse(prev.at);
-  if (!Number.isFinite(age)) return true; // dấu thời gian hỏng ⇒ coi như tới lượt, đừng kẹt vĩnh viễn
+  if (!Number.isFinite(age)) return true; // broken timestamp ⇒ treat as due, do not get stuck forever
   return age >= (prev.ok ? WEB_EVERY_MS : WEB_RETRY_AFTER_FAIL_MS);
 }
 
 /**
- * Lane web nào ĐÁNG kéo lượt này — hàm THUẦN, để cổng đo được HÀNH VI.
+ * Which web lanes are WORTH pulling this run — a PURE function, so the gate can measure BEHAVIOUR.
  *
- * Tách ra vì bản đầu để logic này nằm trong `webTick` và cổng chỉ còn cách grep chữ trong
- * `scheduler.ts`. Chạy đột biến thì lộ ngay: sửa `dist` mà cổng vẫn xanh — nó soi FILE NGUỒN
- * chứ không soi hành vi, tức đúng loại "cổng trang trí" mà `02_RULES` bắt phải chứng minh
- * đỏ-được. Hàm thuần thì một đột biến vào chính nó làm cổng đỏ thật.
+ * Split out because the first version kept this logic inside `webTick` and the gate could only grep words in
+ * `scheduler.ts`. A mutation run exposed it at once: editing `dist` left the gate green — it inspected the SOURCE FILE
+ * not the behaviour, exactly the kind of "decorative gate" that `02_RULES` requires to be proven
+ * able to go red. With a pure function, a mutation in it really turns the gate red.
  *
- * Ba luật, mỗi luật trị một kiểu sai:
- *  · **ô KHÔNG tick ⇒ loại NGAY, trước cả khi hỏi tới lượt chưa** — `scanWeb` cũng tự loại,
- *    nhưng tới đó thì đã tốn một lần mở trình duyệt cho lane người ta đã tắt;
- *  · **hỏng thì lùi lâu hơn** — kéo web cần NGƯỜI đăng nhập, thử lại dày không bao giờ tự khỏi;
- *  · **`main` chết hẳn khi khe số đã phủ (`deadMainLane`) ⇒ loại KHỎI vòng tự thử ngầm** — lùi
- *    6 giờ vẫn là lùi, không phải dừng; khe này sẽ tự thử tới vô tận nếu không có luật riêng.
+ * Three rules, each treats one kind of mistake:
+ *  · **box NOT ticked ⇒ dropped AT ONCE, before even asking whether it is due** — `scanWeb` drops it too,
+ *    but by then a browser launch has already been spent on a lane the person turned off;
+ *  · **failed ⇒ back off longer** — a web pull needs a PERSON to sign in, dense retries never heal by themselves;
+ *  · **`main` fully dead once a numbered slot covers it (`deadMainLane`) ⇒ removed FROM the hidden self-retry loop** — backing off
+ *    6 hours is still backing off, not stopping; this slot would retry forever without its own rule.
  */
 /**
- * Khe này đang CẦN NGƯỜI ĐĂNG NHẬP — vòng tự kéo phải BỎ QUA, vĩnh viễn, cho tới khi user tự
- * bấm nối lại.
+ * This slot NEEDS A PERSON TO SIGN IN — the auto-pull loop must SKIP it, permanently, until the user
+ * clicks reconnect themselves.
  *
- * 🔴 LỖI TÍNH NĂNG, user bắt 2026-09-02: *"t đâu có cho phép UI tự động bật đăng nhập đâu…
- * chỉ bật đăng nhập khi user chọn thôi chứ ai cho phép tự mở khung đăng nhập"*. Đúng: kéo NGẦM
- * là việc máy tự làm được; **bật một khung đăng nhập là đòi sự chú ý của người**, và không ai
- * cho phép máy tự làm việc đó.
+ * 🔴 FEATURE BUG, caught by the user 2026-09-02: *"I never allowed the UI to open sign-in on its own…
+ * only open sign-in when the user chooses, who allowed it to open the sign-in window by itself"*. Right: pulling IN THE BACKGROUND
+ * is something the machine may do itself; **opening a sign-in window demands a person's attention**, and no one
+ * allowed the machine to do that by itself.
  *
- * Đo được cái giá: máy đổi trình duyệt mặc định Brave → Edge ⇒ `borrowCookies` dời cả 4 profile
- * sang bên ⇒ **cả 4 khe `need-login` cùng lúc**. Với `WEB_RETRY_AFTER_FAIL_MS` = 6 giờ, mỗi khe
- * lại mở MỘT CỬA SỔ THẬT mỗi 6 tiếng ⇒ **4 cửa sổ / 6 giờ, vô hạn**. Log có đúng dấu vết đó:
- * 15:58 · 16:01 · 16:01 rồi 02:14 · 02:16 · 02:19 rồi 04:03, và user chụp 3 icon Edge trên
- * taskbar. `deadMainLane` không cứu được vì nó chỉ dập `main` KHI khe số cùng nền còn sống —
- * ở đây không khe nào sống.
+ * The measured cost: the machine switched default browser Brave → Edge ⇒ `borrowCookies` moved all 4 profiles
+ * over ⇒ **all 4 slots `need-login` at once**. With `WEB_RETRY_AFTER_FAIL_MS` = 6 hours, each slot
+ * opened ONE REAL WINDOW every 6 hours ⇒ **4 windows / 6 hours, forever**. The log has exactly that trace:
+ * 15:58 · 16:01 · 16:01 then 02:14 · 02:16 · 02:19 then 04:03, and the user screenshotted 3 Edge icons on the
+ * taskbar. `deadMainLane` could not save it since it only suppresses `main` WHEN a numbered slot of the same platform is alive —
+ * here no slot was alive.
  *
- * Vì sao là DỪNG HẲN chứ không phải lùi lâu hơn: `need-login` không tự khỏi **KHI KHÔNG CÓ NGƯỜI**.
- * Không có con người thì lùi 6 giờ hay 60 giờ đều chỉ là đổi nhịp của cùng một việc vô ích — và mỗi
- * lần vô ích đó là một cửa sổ đập vào mặt người dùng. Trạng thái này đã nằm trong `webPull` nên
- * UI hiện được dấu than "mất kết nối"; user bấm vào đó là đi đường `/connect` (do NGƯỜI khởi
- * xướng) và khe sống lại.
+ * Why STOP FULLY and not back off longer: `need-login` does not heal by itself **WHEN NO PERSON IS THERE**.
+ * With no human, backing off 6 hours or 60 hours only changes the beat of the same useless work — and each
+ * useless time is a window slapped in the user's face. This state already lives in `webPull` so
+ * the UI can show the "disconnected" exclamation mark; the user clicking it goes down the `/connect` path (started
+ * by a PERSON) and the slot comes back to life.
  *
- * 🔴 **NHƯNG KHI CÓ NGƯỜI THÌ NÓ TỰ KHỎI — và bản đầu của luật này làm khe TREO VĨNH VIỄN.**
- * Vế *"không bao giờ tự khỏi"* ở trên là chữ của tôi và nó SAI đúng ở ca thường gặp nhất: người
- * dùng đăng nhập TAY vào cửa sổ đang mở. Lúc đó phiên có thật, nhưng:
- *   · khe đã bị loại khỏi vòng tự kéo (dòng dưới) ⇒ không lượt nào kiểm lại;
- *   · `startLoginWatch` chỉ canh **15 phút** và sống trong RAM daemon ⇒ hết giờ, hoặc daemon khởi
- *     động lại, là mất luôn người canh.
- * ⇒ Bề mặt trưng "mất kết nối" cho một khe ĐANG đăng nhập, mãi mãi. Đo thật 2026-09-02 (user chụp
- * ảnh ChatGPT đăng nhập đầy đủ cạnh hộp báo *"NOT linked — signed out"*): khe `chatgpt#2` có
- * `webAuth ok:true` 08:27 nhưng `webPull need-login` 15:53, và 16 phút sau vẫn treo — cửa sổ ĐANG
- * mở và đã đăng nhập. Cùng một họ lỗi "bề mặt nói dối" như hai ca đã vá cùng ngày, chỉ ngược chiều.
+ * 🔴 **BUT WHEN A PERSON IS THERE IT DOES HEAL — and the first version of this rule left the slot HANGING FOREVER.**
+ * The phrase *"never heals by itself"* above was my wording and it is WRONG in exactly the most common case: the
+ * user signs in BY HAND in the open window. Then the session is real, but:
+ *   · the slot was already removed from the auto-pull loop (line below) ⇒ no run checks it again;
+ *   · `startLoginWatch` only watches for **15 minutes** and lives in daemon RAM ⇒ once the time is up, or the daemon
+ *     restarts, the watcher is gone.
+ * ⇒ The surface shows "disconnected" for a slot that IS signed in, forever. Really measured 2026-09-02 (the user screenshotted
+ * ChatGPT fully signed in next to the box saying *"NOT linked — signed out"*): slot `chatgpt#2` had
+ * `webAuth ok:true` 08:27 but `webPull need-login` 15:53, and 16 minutes later it still hung — the window WAS
+ * open and signed in. Same family of "the surface lies" bugs as the two cases fixed the same day, just in the opposite direction.
  *
- * **Cách thoát, không phá luật "máy không tự mở khung đăng nhập":** trước khi bỏ qua, ĐỌC kho
- * cookie của chính khe đó (`jarHasSession`) — một phép đọc file, **không mở cửa sổ nào**:
- *   · `true`  ⇒ phán quyết cũ đã CŨ, cho khe trở lại vòng kéo (kéo ngầm là việc máy được làm);
- *   · `false` ⇒ vẫn signed out thật ⇒ giữ nguyên: bỏ qua;
- *   · `null`  ⇒ không đọc được (Chromium giữ khoá vì cửa sổ đang mở) ⇒ **bỏ qua**, không đoán.
- *     Ca `null` tự khỏi ngay khi người dùng đóng cửa sổ: nhịp web kế đọc được jar và khe hồi.
+ * **The way out, without breaking the rule "the machine does not open a sign-in window on its own":** before skipping, READ the
+ * cookie jar of that very slot (`jarHasSession`) — a file read, **no window opened**:
+ *   · `true`  ⇒ the old verdict is STALE, put the slot back into the pull loop (background pulling is something the machine may do);
+ *   · `false` ⇒ really still signed out ⇒ keep as is: skip;
+ *   · `null`  ⇒ could not read (Chromium holds the lock because the window is open) ⇒ **skip**, do not guess.
+ *     The `null` case heals as soon as the user closes the window: the next web beat reads the jar and the slot recovers.
  */
 /**
- * Kho cookie của một khe web CÓ phiên đăng nhập không — CHỈ ĐỌC, không mở cửa sổ nào.
- * `null` = không kết luận được (Chromium giữ khoá vì cửa sổ đang mở · nền chưa khai tên cookie phiên).
+ * Does a web slot's cookie jar HAVE a signed-in session — READ ONLY, no window opened.
+ * `null` = cannot conclude (Chromium holds the lock because the window is open · the platform has not declared its session cookie name).
  */
 function webLaneSessionOnDisk(platform: string, account: string): boolean | null {
   try {
     const jar = join(webProfileDir(platform, account), "Default", "Network", "Cookies");
     return jarHasSession(jar, platform);
   } catch {
-    return null; // fail-safe: không đọc được thì đừng phán, giữ hành vi cũ
+    return null; // fail-safe: cannot read ⇒ do not judge, keep the old behaviour
   }
 }
 
@@ -660,7 +660,7 @@ export function needsLoginLane(
   laneHasSession?: () => boolean | null,
 ): boolean {
   if (!(!!prev && prev.ok === false && prev.status === "need-login")) return false;
-  // Chỉ `true` mới huỷ phán quyết cũ — `null`/lỗi giữ nguyên hành vi cũ (fail-safe, điều 9).
+  // Only `true` cancels the old verdict — `null`/error keeps the old behaviour (fail-safe, constitution article 9).
   try {
     return laneHasSession?.() !== true;
   } catch {
@@ -675,7 +675,7 @@ export function webPullTargets(
   excludes: Parameters<typeof isExcluded>[1],
   pulled: Record<string, { at: string; ok: boolean; status: string }>,
   now = Date.now(),
-  /** Khe này CÓ phiên trên đĩa không — chỉ đọc, không mở cửa sổ. Tiêm được để cổng đo khỏi cần đĩa. */
+  /** Does this slot HAVE a session on disk — read only, no window opened. Injectable so the gate needs no disk. */
   laneHasSession: (platform: string, account: string) => boolean | null = webLaneSessionOnDisk,
 ): { platform: string; account: string; lane: string }[] {
   const out: { platform: string; account: string; lane: string }[] = [];
@@ -686,14 +686,14 @@ export function webPullTargets(
       if (account === "main" && deadMainLane(platform, pulled)) continue;
       const lane = webLaneKey(platform, account);
       const prev = pulled[lane];
-      // Cần đăng nhập ⇒ RA KHỎI vòng tự kéo. Máy không được tự bật khung đăng nhập; UI hiện dấu
-      // than "mất kết nối", user bấm mới mở. NHƯNG nếu kho cookie của khe đã CÓ phiên trở lại
-      // (người dùng vừa đăng nhập tay) thì phán quyết cũ là CŨ — xem khối chú thích `needsLoginLane`.
+      // Needs sign-in ⇒ OUT OF the auto-pull loop. The machine must not open a sign-in window on its own; the UI shows the
+      // "disconnected" exclamation mark, it opens only when the user clicks. BUT if the slot's cookie jar HAS a session again
+      // (the user just signed in by hand) then the old verdict is STALE — see the comment block of `needsLoginLane`.
       if (needsLoginLane(prev, () => laneHasSession(platform, account))) continue;
-      // Lọt qua được dòng trên DÙ sổ ghi `need-login` ⇒ phiên đã trở lại thật. Cho tới lượt NGAY,
-      // đừng bắt chờ hết `WEB_RETRY_AFTER_FAIL_MS` (6 giờ) của lượt hỏng cũ: người dùng vừa đăng
-      // nhập và đang NHÌN bề mặt, mà bề mặt thì đang nói sai. Lượt kéo này vẫn NGẦM (cửa sổ đẩy
-      // khuất) nên không vi phạm luật "máy không tự đòi sự chú ý của người".
+      // Got past the line above EVEN THOUGH the log says `need-login` ⇒ the session really is back. Make it due AT ONCE,
+      // do not make it wait out the `WEB_RETRY_AFTER_FAIL_MS` (6 hours) of the old failed run: the user just signed
+      // in and is LOOKING at the surface, and the surface is saying something wrong. This pull run is still HIDDEN (window pushed
+      // out of sight) so it does not break the rule "the machine does not demand a person's attention on its own".
       const healedFromNeedLogin = !!prev && prev.ok === false && prev.status === "need-login";
       if (healedFromNeedLogin || webDue(prev, now)) out.push({ platform, account, lane });
     }
@@ -702,17 +702,17 @@ export function webPullTargets(
 }
 
 /**
- * 🔴 NHƯỜNG THÌ PHẢI HẸN QUAY LẠI — lần thứ BA repo này trả giá cho cùng một hình dạng lỗi.
+ * 🔴 IF YOU YIELD YOU MUST SCHEDULE A RETURN — the THIRD time this repo has paid for the same shape of bug.
  *
- * Bản đầu của `webTick` (viết 2026-08-28) chỉ `return` khi gặp kẻ ghi khác, đợi hết chu kỳ
- * 20 phút. Bắt được NGAY trong lượt nghiệm thu đầu tiên: daemon khởi động → chuỗi bảo trì
- * chạy embed (30 phút → 3 giờ) → `webTick` bắn ở phút thứ 3, thấy `child`, bỏ lượt. Với nhịp
- * 20 phút và embed dài hàng giờ thì nó **không bao giờ tới lượt** — đúng thứ vừa làm auto-sync
- * đứng 19 giờ, và trước đó làm nó đứng 2,5 giờ hồi 12/08.
+ * The first version of `webTick` (written 2026-08-28) just did `return` on meeting another writer, waiting out the
+ * 20-minute cycle. Caught RIGHT in the first acceptance run: daemon starts → maintenance chain
+ * runs embed (30 minutes → 3 hours) → `webTick` fires at minute 3, sees `child`, skips the run. With a beat of
+ * 20 minutes and an embed lasting hours it **never gets a turn** — exactly what just stalled auto-sync
+ * for 19 hours, and before that stalled it 2.5 hours back on 12/08.
  *
- * Ghi ra đây vì bài học không phải "nhớ thêm retry": nó là **mọi việc nền phải giả định kẻ
- * chặn KHÔNG có lúc nghỉ**. Chống bỏ đói bằng "đợi chu kỳ sau" chỉ ăn khi máy có lúc rảnh —
- * mà đo thật thì backlog embed gần như không bao giờ về 0 (`plan/14 §3`).
+ * Written here because the lesson is not "remember to add a retry": it is **every background job must assume the blocker
+ * NEVER takes a break**. Fighting starvation with "wait for the next cycle" only works when the machine has idle moments —
+ * and measured for real, the embed backlog almost never reaches 0 (`plan/14 §3`).
  */
 const WEB_RETRY_MS = 4 * 60_000;
 let webRetry: ReturnType<typeof setTimeout> | null = null;
@@ -729,8 +729,8 @@ async function webTick(): Promise<void> {
     }
     return;
   }
-  // Danh sách việc dựng TRƯỚC khi giành token: nếu chẳng có lane nào tới lượt thì đừng đụng
-  // vào cổng ghi — một lượt claim/release rỗng vẫn làm `memory_jobs` báo "đang bận".
+  // The work list is built BEFORE grabbing the token: if no lane is due then do not touch
+  // the write gate — an empty claim/release still makes `memory_jobs` report "busy".
   const todo = webPullTargets(
     platformsInUse().filter((k) => !PLATFORMS[k]?.loginOnly),
     pullableAccountsOf,
@@ -744,11 +744,11 @@ async function webTick(): Promise<void> {
   webRunning = true;
   try {
     for (const j of todo) {
-      if (chainAbort) break; // nút người dùng bấm — nhường ngay, phần còn lại để nhịp sau
+      if (chainAbort) break; // a button the user clicked — yield at once, the rest is left for the next beat
       try {
         const r = await scanWeb({ platform: j.platform, account: j.account, hidden: true }, (m) => log(`web ${j.lane}: ${m}`));
-        // `login-only` là KẾT CỤC TỐT cho nền chưa mở đường kéo: khe đã nối, không có gì để kéo.
-        // Xếp nó là thất bại thì hàng nguồn treo ⚠ vĩnh viễn cho một trạng thái hoàn toàn bình thường.
+        // `login-only` is a GOOD OUTCOME for a platform with no pull path yet: the slot is linked, nothing to pull.
+        // Counting it as a failure leaves the source row hanging ⚠ forever for a perfectly normal state.
         const ok = r.status === "done" || r.status === "login-only";
         setWebPull(j.lane, { ok, status: r.status, pulled: r.pulled });
         log(
@@ -770,28 +770,28 @@ async function webTick(): Promise<void> {
 }
 
 /**
- * 🔴 NHƯỜNG THÌ PHẢI QUAY LẠI — nếu không, nhường một lần là nhường mãi mãi.
+ * 🔴 IF YOU YIELD YOU MUST COME BACK — otherwise yielding once means yielding forever.
  *
- * Bản cũ: bị chặn ⇒ `return`, đợi hết chu kỳ 30 phút. Nghe vô hại, nhưng ghép với việc hai
- * đồng hồ CÙNG chu kỳ và được tạo CÙNG một khoảnh khắc thì thành **bỏ đói vĩnh viễn**:
- * `maintainTick` đăng ký TRƯỚC nên tới hạn nó chạy trước, và nó chạy đồng bộ tới tận lúc
- * `spawn` (gán `child`) rồi mới nhả event loop — `syncTick` chạy ngay sau, thấy `child` ⇒ bỏ
- * lượt. Cứ thế mỗi 30 phút.
+ * The old version: blocked ⇒ `return`, wait out the 30-minute cycle. Sounds harmless, but combined with two
+ * clocks of the SAME cycle created at the SAME instant it becomes **permanent starvation**:
+ * `maintainTick` registers FIRST so when due it runs first, and it runs synchronously right up to the moment
+ * of `spawn` (assigning `child`) before releasing the event loop — `syncTick` runs right after, sees `child` ⇒ skips
+ * the run. And so on every 30 minutes.
  *
- * Đo được 2026-08-12: bật scheduler lúc trưa ⇒ **2,5 giờ không một lượt sync nào**, Drive
- * trống trơn, không lỗi, không log. Trước đó autosync chạy đều **chỉ vì scheduler đang TẮT**
- * (maintainTick return sớm ⇒ không có `child` ⇒ sync thông đường). Tức bật một công tắc làm
- * chết một công tắc khác, và không cổng nào thấy.
+ * Measured 2026-08-12: turned the scheduler on at noon ⇒ **2.5 hours without a single sync run**, Drive
+ * completely empty, no error, no log. Before that autosync ran steadily **only because the scheduler was OFF**
+ * (maintainTick returned early ⇒ no `child` ⇒ sync had a clear road). So turning one switch on
+ * killed another switch, and no gate saw it.
  */
 const SYNC_RETRY_MS = 3 * 60_000;
 let syncRetry: ReturnType<typeof setTimeout> | null = null;
 
 /**
- * Một dòng tóm tắt lượt sync THÀNH CÔNG, đọc từ JSON con in ra.
+ * A one-line summary of a SUCCESSFUL sync run, read from the JSON the child prints.
  *
- * Cần vì "OK" trơ trọi không phân biệt được *"đẩy 3.812 tin"* với *"không có gì để đẩy"* — và
- * chính ca 26/08 là một chuỗi lượt tưởng-như-xong. Đọc mềm (`unknown` → thu hẹp) vì đây là JSON
- * qua ống giữa hai tiến trình, không phải giá trị trong cùng process.
+ * Needed because a bare "OK" cannot tell *"pushed 3,812 messages"* from *"nothing to push"* — and
+ * the 26/08 case itself was a string of runs that looked done. Read loosely (`unknown` → narrowed) since this is JSON
+ * over a pipe between two processes, not a value inside the same process.
  */
 export function describePush(result: unknown): string {
   const r = result as { push?: { kind?: string; messages?: number; bytes?: number }; embedded?: number; phases?: string } | undefined;
@@ -805,65 +805,65 @@ export function describePush(result: unknown): string {
 }
 
 /**
- * AI đang giữ kho — hàm THUẦN để cổng đo được, và để câu báo gọi ĐÚNG TÊN kẻ chặn.
+ * WHO is holding the store — a PURE function so the gate can measure it, and so the message calls the blocker by its RIGHT NAME.
  *
- * Thứ tự xét giữ nguyên ngữ nghĩa cũ (`child || syncJobRunning() || cliHoldsWrite()`); phần
- * thêm chỉ là *nói ra* kẻ nào. Một câu "đang chờ" không kèm tên thì người đọc vẫn phải đi mò
- * log của ba thứ khác nhau — tức vẫn là im lặng, chỉ dài hơn.
+ * The order of checks keeps the old semantics (`child || syncJobRunning() || cliHoldsWrite()`); the only
+ * addition is *saying* which one. A "waiting" line with no name still makes the reader dig through
+ * the logs of three different things — so it is still silence, just longer.
  */
 export function syncBlockedBy(s: {
   maintainChain: boolean;
   syncRunning: boolean;
   cliHolder: string | null;
   /**
-   * Nhãn của kẻ đang giữ khe job DAEMON (`claimDaemonJob`), nếu có — `null` là rảnh.
+   * Label of whoever holds the DAEMON job slot (`claimDaemonJob`), if any — `null` means free.
    *
-   * 🔴 Vì sao phải có chiều này (bug đo 2026-08-31): ba chiều trên KHÔNG phủ hết kẻ giữ token.
-   * `web-pull` (scheduler §web) cũng `claimDaemonJob`, nhưng nó không phải `child` của chuỗi bảo
-   * trì, không phải sync, không phải CLI ⇒ cổng này trả `null` = "rảnh" trong khi token đã bị
-   * giữ. Hậu quả đo được trên log thật: 08:24:56 cổng cho "vào lượt" → scheduler tiêu mốc lịch,
-   * mở sổ `autosyncRunAt`, in "starting background sync job" → rồi `claimDaemonJob("sync")` mới
-   * thất bại vì `web-pull` đang giữ. Hai lượt (08:24:56 · 08:25:56) "starting" mà KHÔNG lượt nào
-   * chạy, không kết cục nào được ghi, sổ kẹt mở ⇒ card Drive Sync báo đỏ "bị cắt giữa lượt" cho
-   * một lượt CHƯA TỪNG khởi động. Đèn đỏ nói dối là đèn đỏ mất giá.
+   * 🔴 Why this dimension is needed (bug measured 2026-08-31): the three dimensions above do NOT cover every token holder.
+   * `web-pull` (scheduler §web) also does `claimDaemonJob`, but it is not a `child` of the maintenance
+   * chain, not sync, not a CLI ⇒ this gate returned `null` = "free" while the token was
+   * held. Measured consequence in a real log: 08:24:56 the gate said "go" → the scheduler spent the schedule slot,
+   * opened the `autosyncRunAt` log, printed "starting background sync job" → only then did `claimDaemonJob("sync")`
+   * fail because `web-pull` was holding it. Two runs (08:24:56 · 08:25:56) "starting" yet NOT one
+   * ran, no outcome was written, the log stuck open ⇒ the Drive Sync card showed red "cut off mid-run" for
+   * a run that NEVER started. A red light that lies is a red light that loses its worth.
    */
   jobHolder?: string | null;
 }): string | null {
   if (s.maintainChain) return "chuỗi bảo trì (scan/embed/digest)";
   if (s.syncRunning) return "một lượt sync đang chạy";
-  // `"?"` = biết CÓ kẻ giữ nhưng không biết tên: cờ hold trong bộ nhớ daemon không mang nhãn, chỉ
-  // khoá FILE mới có. Nói "không rõ tên" thật thà hơn là bịa một cái tên nghe cho gọn.
+  // `"?"` = we know SOMEONE holds it but not the name: the hold flag in daemon memory carries no label, only
+  // the FILE lock has one. Saying "name unknown" is more honest than making up a tidy-sounding name.
   if (s.cliHolder) return s.cliHolder === "?" ? "một lệnh CLI đang ghi kho (không rõ tên)" : `lệnh CLI ${s.cliHolder}`;
-  // Xét CUỐI: ba chiều trên nói được câu CỤ THỂ hơn cho cùng một kẻ giữ (vd `sync` đã thành "một
-  // lượt sync đang chạy"), nên chỉ khi không chiều nào nhận mới rơi về nhãn thô của token.
+  // Checked LAST: the three dimensions above can say a MORE SPECIFIC line for the same holder (e.g. `sync` already became "a
+  // sync run is in progress"), so only when none of them claims it do we fall back to the token's raw label.
   if (s.jobHolder && s.jobHolder !== "sync") return `job ${s.jobHolder} đang giữ kho`;
   return null;
 }
 
-/** Đang trong một đợt chờ (đã in câu "đang chờ") — để không in lại câu đó mỗi 3 phút. */
+/** Inside a waiting spell (the "waiting" line was already printed) — so that line is not printed again every 3 minutes. */
 let waitingSince = 0;
 
 /**
- * 🔴 NHƯỜNG PHẢI NÓI RA, VÀ NHƯỜNG KHÔNG ĐƯỢC TIÊU MẤT SUẤT (vá 2026-08-30).
+ * 🔴 A YIELD MUST BE SAID OUT LOUD, AND A YIELD MUST NOT SPEND THE TURN (fix 2026-08-30).
  *
- * Hai lỗ đo được cùng lượt, cùng một họ *"lùi trong im lặng"*:
- *  ① nhánh nhường `return` CÂM — không một dòng nào. Bằng chứng: `autosyncLastAt` chỉ tới
- *    06:00:50Z mà `daemon.log` KHÔNG có dòng `starting` nào ở mốc đó ⇒ cổng đã bắn, đã nhường,
- *    và người dùng đọc log thì thấy y như *"auto-sync không hề chạy"* (nguyên văn user:
- *    *"giờ tui chỉ thấy sync tay thôi"*).
- *  ② `syncGate` ghi mốc TRƯỚC khi biết lượt có chạy được không ⇒ nhường một cái là **ăn mất
- *    một suất 30′**. Cái cứu là `syncRetry` 3 phút, nhưng nó là biến TRONG TIẾN TRÌNH: daemon
- *    khởi động lại là mất hẹn, trong khi mốc thì đã bền hoá. Nay mốc chỉ tiêu khi lượt THẬT SỰ
- *    khởi động (hoặc khi không còn gì để làm), nên nhường bao lâu cũng không mất lượt.
+ * Two holes measured in the same run, same family *"backing off in silence"*:
+ *  ① the yield branch `return`ed SILENTLY — not one line. Evidence: `autosyncLastAt` only reached
+ *    06:00:50Z while `daemon.log` had NO `starting` line at that time ⇒ the gate fired, yielded,
+ *    and a user reading the log sees exactly *"auto-sync never ran"* (the user's exact words:
+ *    *"now I only see manual syncs"*).
+ *  ② `syncGate` wrote the mark BEFORE knowing whether the run could go ⇒ one yield **eats
+ *    a 30′ turn**. The rescue was `syncRetry` at 3 minutes, but it is an IN-PROCESS variable: a daemon
+ *    restart loses the appointment, while the mark was already made durable. Now the mark is only spent when the run REALLY
+ *    starts (or when there is nothing left to do), so no matter how long it yields, no turn is lost.
  *
- * Trả verdict để `syncGate` và cổng test đọc được HÀNH VI, không phải đọc chữ trong log.
+ * Returns a verdict so `syncGate` and the test gate can read BEHAVIOUR, not words in the log.
  */
 type SyncTickVerdict = "started" | "blocked" | "off";
 
 function syncTick(): SyncTickVerdict {
-  // "off" cũng TIÊU suất, khác hẳn "blocked": công tắc tắt / chưa nối Drive là sự thật BỀN —
-  // hỏi lại sau 60 s chỉ tốn một lượt đọc config mà không đổi được gì. Không tiêu ở đây thì
-  // cổng 60 s quay vòng vô hạn. Kẻ chặn thì ngược lại: nó SẼ xong, nên suất phải giữ nguyên.
+  // "off" also SPENDS the turn, quite unlike "blocked": switch off / Drive not linked is a DURABLE fact —
+  // asking again after 60 s only costs a config read and changes nothing. Not spending it here makes
+  // the 60 s gate spin forever. A blocker is the opposite: it WILL finish, so the turn must be kept.
   if (!getAutosync() || !getDriveDir()) {
     setAutosyncLastAt(Date.now());
     return "off"; // no Drive folder linked → nothing to sync
@@ -875,7 +875,7 @@ function syncTick(): SyncTickVerdict {
     jobHolder: daemonJobBusy(),
   });
   if (holder) {
-    // Nhường kẻ đang ghi, nhưng HẸN QUAY LẠI sớm thay vì đợi hết chu kỳ.
+    // Yield to the writer, but SCHEDULE A RETURN soon instead of waiting out the cycle.
     if (!syncRetry) {
       syncRetry = setTimeout(() => {
         syncRetry = null;
@@ -883,8 +883,8 @@ function syncTick(): SyncTickVerdict {
       }, SYNC_RETRY_MS);
       syncRetry.unref?.();
     }
-    // In MỘT lần cho mỗi đợt chờ, không phải mỗi 3 phút — tiếng ồn làm người ta bỏ qua log,
-    // mà bỏ qua log đúng là cách ca 26/08 trôi 20 giờ.
+    // Print ONCE per waiting spell, not every 3 minutes — noise makes people skip the log,
+    // and skipping the log is exactly how the 26/08 case drifted for 20 hours.
     if (!waitingSince) {
       waitingSince = Date.now();
       log(`auto-sync — đang chờ ${holder}; thử lại mỗi ${Math.round(SYNC_RETRY_MS / 60_000)}′ (không mất lượt)`);
@@ -895,25 +895,25 @@ function syncTick(): SyncTickVerdict {
     log(`auto-sync — kẻ chặn đã xong sau ${Math.round((Date.now() - waitingSince) / 60_000)}′, vào lượt`);
     waitingSince = 0;
   }
-  // 🔴 KHÔNG tiêu mốc / KHÔNG mở sổ / KHÔNG in "starting" TRƯỚC KHI BIẾT LƯỢT CÓ CHẠY (vá 2026-08-31).
+  // 🔴 DO NOT spend the mark / DO NOT open the log / DO NOT print "starting" BEFORE KNOWING THE RUN WILL GO (fix 2026-08-31).
   //
-  // Bản cũ làm cả ba việc đó ở đây rồi mới gọi `startSyncJob`, mà hàm đó còn một cửa thất bại NỮA
-  // sau cổng trên: `claimDaemonJob("sync")` có thể trượt vì một job daemon khác đang giữ token —
-  // và ở nhánh không-preempt nó THOÁT SỚM, **không gọi `onDone`**, tức `setAutosyncRunAt(null)`
-  // không bao giờ chạy. Ba hậu quả cùng lúc, đo trên log thật 2026-08-31:
-  //   ① sổ `autosyncRunAt` KẸT MỞ ⇒ lần daemon lên sau in 🔴 "bị cắt giữa lượt" cho một lượt CHƯA
-  //      TỪNG khởi động, và card Drive Sync báo đỏ oan (chính cái làm user phải hỏi "lỗi này là sao");
-  //   ② `autosyncLastAt` bị tiêu ⇒ MẤT SUẤT: đúng lỗi ② mà đợt 2026-08-30 đã vá cho nhánh `holder`,
-  //      còn nhánh này bị bỏ sót — cùng một bug, hai đường vào, chỉ một đường được bịt;
-  //   ③ log in "starting background sync job" hai lần (08:24:56 · 08:25:56) cho hai lượt KHÔNG chạy
-  //      ⇒ dòng log đó nói dối, và nó là dòng người ta dựa vào để tin auto-sync còn sống.
-  // Nay: gọi trước, chỉ ghi sổ khi `running` là THẬT. Callback của `startSyncJob` chạy từ event
-  // 'exit'/'close' của con, tức KHÔNG THỂ bắn trước khi lời gọi này trả về, nên không có cửa sổ
-  // đua nào mà callback đóng sổ rồi ta mở lại.
+  // The old version did all three here and only then called `startSyncJob`, yet that function has ONE MORE failure door
+  // after the gate above: `claimDaemonJob("sync")` can miss because another daemon job holds the token —
+  // and in the no-preempt branch it EXITS EARLY, **without calling `onDone`**, so `setAutosyncRunAt(null)`
+  // never runs. Three consequences at once, measured in a real log 2026-08-31:
+  //   ① the `autosyncRunAt` log STUCK OPEN ⇒ the next daemon start printed 🔴 "cut off mid-run" for a run that NEVER
+  //      started, and the Drive Sync card showed a false red (exactly what made the user ask "what is this error");
+  //   ② `autosyncLastAt` got spent ⇒ TURN LOST: exactly bug ② that the 2026-08-30 round fixed for the `holder` branch,
+  //      while this branch was missed — the same bug, two ways in, only one way sealed;
+  //   ③ the log printed "starting background sync job" twice (08:24:56 · 08:25:56) for two runs that did NOT run
+  //      ⇒ that log line lies, and it is the line people rely on to believe auto-sync is alive.
+  // Now: call first, write the log only when `running` is REAL. The `startSyncJob` callback runs from the child's
+  // 'exit'/'close' event, so it CANNOT fire before this call returns, hence there is no race
+  // window where the callback closes the log and we then reopen it.
   const started = startSyncJob(onSyncOutcome, { lowPriority: true });
   if (!started.running) {
-    // Không phải LỖI — là nhường. Nói ra (im lặng đúng là cách ca 26/08 trôi 20 giờ) và GIỮ suất:
-    // `syncTick` hẹn lại, mốc lịch chưa tiêu nên lượt kế vẫn tới.
+    // Not an ERROR — a yield. Say it (silence is exactly how the 26/08 case drifted 20 hours) and KEEP the turn:
+    // `syncTick` schedules a retry, the schedule mark is not spent so the next run still comes.
     if (!syncRetry) {
       syncRetry = setTimeout(() => {
         syncRetry = null;
@@ -927,61 +927,61 @@ function syncTick(): SyncTickVerdict {
     }
     return "blocked";
   }
-  // Mốc tiêu Ở ĐÂY, không ở `syncGate` — xem ② trên.
+  // The mark is spent HERE, not in `syncGate` — see ② above.
   setAutosyncLastAt(Date.now());
-  // Sổ "đang chạy": còn sót lúc daemon lên = lượt này đã chết mà không kịp báo (xem `startScheduler`).
+  // "Running" log: still left when the daemon comes up = this run died without managing to report (see `startScheduler`).
   setAutosyncRunAt(Date.now());
   log("auto-sync — starting background sync job");
-  // lowPriority: lượt này do MÁY tự chạy. Nút "Đồng bộ ngay" gọi cùng hàm nhưng KHÔNG truyền cờ
-  // — lúc đó người dùng đang ngồi chờ.
-  // 🔴 LOG KẾT CỤC, không log "đã chạy xong" (2026-08-26). Câu cũ `auto-sync: job finished` in
-  // ra Y HỆT nhau cho lượt đẩy được và lượt hỏng — nên khi lượt 26/08 chết với `UNKNOWN: unknown
-  // error, write`, `daemon.log` vẫn chỉ nói "finished" và không ai biết có gì sai suốt 20 giờ
-  // (watermark đứng, kênh chung phình bằng khối trùng). Một dòng log không phân biệt được
-  // thành/bại thì nó không phải lớp quan sát, nó là tiếng ồn.
+  // lowPriority: this run is started by the MACHINE. The "Sync now" button calls the same function but does NOT pass the flag
+  // — then the user is sitting there waiting.
+  // 🔴 LOG THE OUTCOME, not "finished running" (2026-08-26). The old line `auto-sync: job finished` printed
+  // EXACTLY the same for a run that pushed and a run that failed — so when the 26/08 run died with `UNKNOWN: unknown
+  // error, write`, `daemon.log` still only said "finished" and no one knew anything was wrong for 20 hours
+  // (watermark stuck, the shared channel bloated with duplicate blocks). A log line that cannot tell
+  // success from failure is not an observation layer, it is noise.
   return "started";
 }
 
-/** Kết cục một lượt tự sync — tách khỏi `syncTick` để lời gọi `startSyncJob` đứng TRƯỚC phần ghi sổ. */
+/** Outcome of one auto-sync run — split out of `syncTick` so the `startSyncJob` call stands BEFORE the log writing. */
 function onSyncOutcome(s: SyncJobStatus): void {
-  setAutosyncRunAt(null); // có kết cục ⇒ đóng sổ "đang chạy"
-  // Kết cục vào SỔ BỀN cho card Drive Sync đọc — log là cho người đi soi, sổ là cho
-  // dashboard: user chỉ nhìn dashboard, gãy tầng nào cũng phải hiện ở ĐÓ (user 2026-08-30).
+  setAutosyncRunAt(null); // has an outcome ⇒ close the "running" log
+  // The outcome goes into the DURABLE LOG for the Drive Sync card to read — the log file is for people digging, the durable log is for the
+  // dashboard: the user only looks at the dashboard, whichever layer breaks must show THERE (user 2026-08-30).
   if (s.ok) setAutosyncLastResult({ ok: true, detail: describePush(s.result).replace(/^ · /, "") });
   else setAutosyncLastResult({ ok: false, kind: "fail", detail: s.error ?? "unknown" });
   if (s.ok) log(`auto-sync: OK${describePush(s.result)}`);
   else log(`🔴 auto-sync THẤT BẠI: ${s.error ?? "không rõ lý do"}`);
-  // In ở CẢ HAI kết cục. Lượt THÀNH CÔNG cũng có thể mang cảnh báo đáng đọc — ví dụ
-  // "Drive ném lỗi giả nhưng đếm lại thấy khối vẫn đủ"; nếu chỉ in khi hỏng thì đúng sự kiện
-  // hiếm và đáng giá nhất lại là sự kiện bị nuốt.
+  // Print on BOTH outcomes. A SUCCESSFUL run can also carry a warning worth reading — e.g.
+  // "Drive threw a false error but a recount shows the blocks are all there"; printing only on failure means exactly the
+  // rarest and most valuable event is the one swallowed.
   if (s.stderr) log(`auto-sync — chi tiết:\n${s.stderr}`);
 }
 
 /** Start the background loops. Idempotent — a second call is a no-op. */
 export function startScheduler(): void {
   if (maintainTimer || syncTimer) return;
-  // Khai với write-gate rằng chuỗi bảo trì NHƯỜNG được, để nút "Đồng bộ ngay" cắt vào giữa
-  // một lượt embed dài thay vì bị từ chối. Đăng ký qua write-gate (không gọi thẳng) vì
-  // `scheduler → syncjob` đã có sẵn, chiều ngược lại là import vòng tròn.
+  // Tell the write-gate that the maintenance chain CAN yield, so the "Sync now" button cuts into the middle of
+  // a long embed run instead of being refused. Registered via the write-gate (not called directly) since
+  // `scheduler → syncjob` already exists, the reverse direction would be a circular import.
   registerJobYielder(yieldMaintainFor);
   maintainTimer = setInterval(() => void maintainTick(), MAINTAIN_EVERY_MS);
-  // Nhịp kéo web: lệch pha để không tới hạn cùng lúc với maintain (cùng bài học bỏ đói ở
-  // `syncTick`). Mồi một lượt sau 3 phút để máy vừa bật là nguồn web đã bắt đầu về, chứ
-  // không phải chờ hết chu kỳ đầu.
+  // Web pull beat: phase-shifted so it does not come due at the same time as maintain (same starvation lesson as in
+  // `syncTick`). Prime one run after 3 minutes so that right after the machine starts the web sources begin arriving, rather
+  // than waiting out the first cycle.
   webTimer = setInterval(() => void webTick(), WEB_TICK_EVERY_MS);
   setTimeout(() => void webTick(), 3 * 60_000).unref?.();
   scratchTimer = setInterval(() => void scratchTick(), SCRATCH_EVERY_MS);
-  setTimeout(() => void scratchTick(), 90_000).unref?.(); // mồi một lượt sau khi daemon ổn định
+  setTimeout(() => void scratchTick(), 90_000).unref?.(); // prime one run after the daemon settles
   // Repo sweep (plan/28 §0q): its own clock like the scratch sweep — it reads, never writes a store, so it hangs on no
   // feature switch. First run 5 minutes after boot, off the other clocks' starting beats.
   repoSweepTimer = setInterval(() => void repoSweepTick(), REPO_SWEEP_EVERY_MS);
   repoSweepTimer.unref?.();
   setTimeout(() => void repoSweepTick(), 5 * 60_000).unref?.();
-  // LỆCH PHA nửa chu kỳ: hai đồng hồ cùng chu kỳ mà tạo cùng lúc thì tới hạn CÙNG một khoảnh
-  // khắc, và cái đăng ký trước luôn giành được lượt (xem chú thích ở syncTick). Đặt sync vào
-  // giữa hai nhịp bảo trì để lúc nó tới hạn thì chuỗi kia đã xong từ lâu.
-  // Đồng hồ sync nay là CỔNG 60 s hỏi lịch (`autosyncDue`): mặc định `interval 30′` = đúng nhịp cũ, tính từ mốc BỀN
-  // trong config — restart không làm đồng hồ về 0. Tới hạn mà máy đang bận (scan/embed) thì `syncTick` tự hẹn lại 3′.
+  // PHASE-SHIFTED by half a cycle: two clocks of the same cycle created at the same time come due at the SAME
+  // instant, and the one registered first always wins the turn (see the comment in syncTick). Put sync
+  // between two maintenance beats so by the time it is due the other chain finished long ago.
+  // The sync clock is now a 60 s GATE asking the schedule (`autosyncDue`): default `interval 30′` = exactly the old beat, counted from the DURABLE mark
+  // in config — a restart does not reset the clock to 0. Due while the machine is busy (scan/embed) ⇒ `syncTick` reschedules itself in 3′.
   syncTimer = setInterval(syncGate, 60_000);
   void SYNC_EVERY_MS; void import("../modules/accounts/watch.js").then((m) => m.startAccountWatch()).catch(() => undefined); // plan/42: every account's usage
   // The HTTP server keeps the process alive; don't let these timers do it.
@@ -991,24 +991,24 @@ export function startScheduler(): void {
   // Kick the chain shortly after boot, then on the interval.
   setTimeout(() => void maintainTick(), 15_000).unref?.();
   log(`started (maintain ${getScheduler() ? "on" : "off"}, auto-sync ${getAutosync() ? "on" : "off"})`);
-  // 🔴 Lượt trước chết mà không kịp báo thì PHẢI nói ra ở đây — đây là chỗ DUY NHẤT còn nói được.
+  // 🔴 If the previous run died without managing to report, it MUST be said here — this is the ONLY place left that can say it.
   const note = interruptedRunNote(getAutosyncRunAt(), Date.now());
   if (note) {
     log(note);
-    // Lượt bị cắt cũng là một KẾT CỤC — vào sổ bền cho dashboard, không chỉ vào log.
+    // A cut-off run is also an OUTCOME — into the durable log for the dashboard, not just the log file.
     setAutosyncLastResult({ ok: false, kind: "interrupted" });
-    setAutosyncRunAt(null); // báo xong thì đóng sổ, không để nó kêu lại mỗi lần khởi động
+    setAutosyncRunAt(null); // once reported, close the log, do not let it cry again on every start
   }
 }
 
 /**
- * Câu báo cho một lượt tự sync KHÔNG có kết cục — hàm THUẦN để cổng đo.
+ * Message for an auto-sync run with NO outcome — a PURE function so the gate can measure it.
  *
- * Kết cục của lượt sync nằm trong callback của `startSyncJob`, tức sống trong tiến trình daemon.
- * Daemon bị giết giữa chừng ⇒ callback không bao giờ chạy ⇒ `daemon.log` chỉ còn một dòng
- * "starting" rồi im. Đo 2026-08-30 trên log thật: **7/11 lượt câm đúng kiểu đó**, và mỗi lượt câm
- * đọc y hệt một lượt chưa từng chạy. Sổ bền `autosyncRunAt` là thứ duy nhất bắc được cầu qua
- * ranh giới tiến trình để lần khởi động sau nói được câu này.
+ * A sync run's outcome lives in the `startSyncJob` callback, i.e. inside the daemon process.
+ * Daemon killed midway ⇒ the callback never runs ⇒ `daemon.log` only has one
+ * "starting" line then silence. Measured 2026-08-30 on a real log: **7/11 runs silent in exactly that way**, and each silent run
+ * reads exactly like a run that never happened. The durable log `autosyncRunAt` is the only thing that can bridge
+ * the process boundary so the next start can say this line.
  */
 export function interruptedRunNote(runAt: number | null, now: number): string | null {
   if (runAt === null) return null;

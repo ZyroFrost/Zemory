@@ -29,7 +29,7 @@ export const HAND = new RegExp(`(?<![\\p{L}])(?:(?:anh|chị|bạn)\\s+(?:hãy|c
 // a step only the person can take: their sign-in, a secret, an interactive login (the `! <command>` hint)
 export const ONLY_THEM = /(đăng nhập|mật khẩu|mã otp|xác thực|password|passphrase|sign[ -]?in|log[ -]?in|\botp\b|2fa|\buac\b|quyền admin|`!\s)/iu;
 
-// Rule_Gate_50_Git: a local commit is made without asking (06/12: the agent asked "Commit 25 file ... không?" and the person
+// Rule_Gate_50_Git: a local commit is made without asking (06/12: the agent asked "Commit 25 files ... shall I?" and the person
 // answered that the law says commit). A question line naming a commit; a line that also names a push or a delete asks about
 // that (those do ask), and a line naming a commit hash reports one made.
 export const COMMIT_ASK = /\bcommit/iu;
@@ -55,7 +55,7 @@ export const WAITS = new RegExp([
   `(?:${I} )?(?:vẫn |đang )?(?:chờ|đợi) ${P} (?:quyết|trả lời|duyệt|chọn|gật|cho phép|đồng ý|nói|gõ)`,
   `cho (?:tới|đến) khi ${P} (?:trả lời|quyết|duyệt|gõ|nói|cho)`,
   `${P} (?:đồng ý|gật|duyệt|cho phép|chọn xong) (?:thì|là) ${I}`,
-  `${P} (?:có )?muốn (?:thì|là) ${I}`, // 07/12: "Anh muốn thì tôi bắt tay vào luôn" - an offer that waits all the same
+  `${P} (?:có )?muốn (?:thì|là) ${I}`, // 07/12: "If you want, I'll get started right away" - an offer that waits all the same
   `${P} (?:có )?muốn ${I}[^?\\n]{0,90}(?:không|chứ|nhé)\\s*\\?`,
   `${P} (?:có )?cho ${I}?[^?\\n]{0,90}không\\s*\\?`,
   `${I} (?:làm|chạy|sửa|ghi|dời|bắt đầu|tiếp tục|làm tiếp|deploy|gửi|nhắn)[^?\\n]{0,90}(?:nhé|không)\\s*\\?`,

@@ -1,22 +1,22 @@
 /**
- * TẢI BYTE cho các hàng `kind='ref'` (plan/23 §2 · plan/25 ④).
+ * DOWNLOADS BYTES for `kind='ref'` rows (plan/23 §2 · plan/25 ④).
  *
- * `ref` là một lời hứa chưa trả: lúc nạp, nền chỉ đưa CON TRỎ (`sediment://file_…`) chứ không
- * đưa nội dung, nên kho ghi nhận "từng có tệp ở đây" rồi thôi. Đo 2026-09-15: **3.223 hàng**,
- * 100% từ `chatgpt-web`. User chốt cùng ngày rằng byte tải từ nền web là **NGUỒN CẤP HAI**
- * (`plan/23 §1`) — nền xoá hội thoại thì bản trong kho là bản duy nhất ⇒ mỗi hàng chưa tải là
- * một khoản NỢ, không phải một trạng thái ổn.
+ * A `ref` is an unpaid promise: at load, the platform only hands over a POINTER (`sediment://file_…`), not
+ * the content, so the store records "there was a file here once" and that is all. Measured 2026-09-15: **3,223 rows**,
+ * 100% from `chatgpt-web`. The user settled the same day that bytes downloaded from a web platform are a **SECOND-TIER SOURCE**
+ * (`plan/23 §1`) — if the platform deletes the conversation, the copy in the store is the only copy ⇒ every row not downloaded is
+ * a DEBT, not a fine state.
  *
- * BỐN DỮ KIỆN ĐO ĐƯỢC ngày 2026-09-15, mỗi cái ràng buộc một chỗ trong file này:
- *  ① `GET /backend-api/files/<id>/download` (kèm `Bearer`) trả `{download_url}` có chữ ký `sig`;
- *     thiếu token ⇒ **403**.
- *  ② Node **KHÔNG** tải thẳng `download_url` được — 403 cả ba mẫu, dù URL đã ký. Byte buộc phải
- *     đi qua TRANG đã đăng nhập (đúng `plan/07 §5(c)`: fetch từ Node thuần bị chặn). Vì vậy
- *     đường lấy byte nằm sau một hàm TIÊM ĐƯỢC chứ không gọi `fetch` thẳng ở đây.
- *  ③ Cửa sổ chở được **4,76 MB** qua một lời gọi `Runtime.evaluate` (base64) trong 3,17 s, byte
- *     nguyên vẹn — trang tự băm và Node băm lại, khớp. Chưa chạm trần ở mức đó.
- *  ④ `bytes` đang lưu **không đáng tin**: hàng lớn nhất khai 7.900.654 B, nền trả 4.758.216 B.
- *     Nên mọi con số kích thước ở đây lấy từ BYTE THẬT, và hàng DB được sửa lại theo.
+ * FOUR FACTS MEASURED on 2026-09-15, each one constrains a spot in this file:
+ *  ① `GET /backend-api/files/<id>/download` (with `Bearer`) returns a `{download_url}` with a `sig` signature;
+ *     no token ⇒ **403**.
+ *  ② Node can **NOT** download `download_url` directly — 403 on all three samples, even though the URL is signed. The bytes must
+ *     go through the signed-in PAGE (exactly `plan/07 §5(c)`: fetch from plain Node is blocked). So
+ *     the byte-fetching path sits behind an INJECTABLE function rather than calling `fetch` directly here.
+ *  ③ The window can carry **4.76 MB** through one `Runtime.evaluate` call (base64) in 3.17 s, bytes
+ *     intact — the page hashes them itself and Node hashes them again, they match. No ceiling hit at that size.
+ *  ④ The stored `bytes` is **not reliable**: the largest row declares 7,900,654 B, the platform returns 4,758,216 B.
+ *     So every size number here comes from the REAL BYTES, and the DB row is corrected to match.
  *
  * The bytes go into the row itself (HP 18: the GM is one db file): the `ref` row becomes a `blob` row holding them, in one
  * statement, after the bytes' `sha256` is checked - no half state where a row claims bytes it does not have.
@@ -25,47 +25,47 @@ import { createHash } from "node:crypto";
 import { currentMemoryDb, openMemory, type MemoryDB } from "./db.js";
 import { Q } from "./store/queries.js";
 
-/** Con trỏ của ChatGPT. Hai lược đồ đo được: `sediment://` 3.208 · `file-service://` 15. */
+/** ChatGPT's pointer. Two schemes measured: `sediment://` 3,208 · `file-service://` 15. */
 const POINTER_RE = /^(?:sediment|file-service):\/\/(.+)$/;
 
 /**
- * Bao nhiêu lỗi LIÊN TIẾP thì kết luận *đường* hỏng chứ không phải *tệp* hỏng.
+ * How many errors IN A ROW before concluding the *path* is broken rather than a *file*.
  *
- * 20 đủ rộng để một chùm tệp đã xoá trên nền không làm dừng lượt, và đủ chặt để một cửa sổ bị
- * đóng giữa chừng không kéo theo 2.000 dòng lỗi vô ích che mất chỗ nó bắt đầu hỏng.
+ * 20 is wide enough that a cluster of files deleted on the platform does not stop the run, and tight enough that a window
+ * closed midway does not drag along 2,000 useless error lines hiding the point where it started to fail.
  */
 const FAIL_STREAK_STOP = 20;
 
 /**
- * Lỗi này nói ĐƯỜNG hỏng, hay chỉ nói TỆP NÀY hỏng?
+ * Does this error say the PATH is broken, or only that THIS FILE is broken?
  *
- * 🔴 Phân biệt này là bắt buộc, không phải tinh chỉnh. Bản đầu đếm MỌI lỗi vào chuỗi và hậu quả
- * đo được ngay lượt sau: hàng lỗi **tích tụ ở ĐẦU danh sách** (lượt nào cũng chạy từ id nhỏ
- * nhất, hàng tải được thì rời khỏi danh sách còn hàng hỏng thì ở lại), nên một cụm ~20 lỗi
- * *"nội dung trùng"* — thứ hoàn toàn vô hại — làm mọi lượt sau **dừng ngay khi vừa bắt đầu**.
- * Một chốt an toàn quá rộng không bảo vệ được gì, nó chỉ khoá cửa (`plan/14`: *"Chốt an toàn
- * QUÁ RỘNG cũng là lỗi"*).
+ * 🔴 This distinction is mandatory, not fine-tuning. The first version counted EVERY error into the streak, and the consequence
+ * was measured on the very next run: failed rows **pile up at the START of the list** (every run starts from the smallest
+ * id, rows that download leave the list while broken rows stay), so a cluster of ~20
+ * *"duplicate content"* errors — something entirely harmless — made every later run **stop right as it started**.
+ * A safety latch that is too wide protects nothing, it just locks the door (`plan/14`: *"A safety latch
+ * that is TOO WIDE is also a bug"*).
  *
- * Chỉ bốn dấu hiệu dưới đây mới là ĐƯỜNG: mất phiên, socket chết, hết giờ, nền lỗi 5xx, và byte
- * về hỏng. `403`/`404`/trùng nội dung/con trỏ lạ đều là chuyện của RIÊNG tệp đó.
+ * Only the signs below mean the PATH: a lost session, a dead socket, a timeout, a platform 5xx error, and bytes
+ * arriving broken. `403`/`404`/duplicate content/an unknown pointer are all the business of THAT file ALONE.
  */
 function isTransportFailure(reason: string): boolean {
   return /chưa đăng nhập|CDP socket|timed out|HTTP 5\d\d|byte hỏng trên đường về/i.test(reason);
 }
 
-/** Byte một tệp lấy về được, kèm thứ nền biết mà kho chưa có (tên gốc · mime thật). */
+/** The bytes of one file that could be fetched, plus what the platform knows and the store does not have yet (original name · real mime). */
 export interface FetchedFile {
   bytes: Buffer;
-  /** Tên gốc nền trả về; kho đang giữ `null` cho cả 3.223 hàng nên đây là phần được thêm. */
+  /** The original name the platform returns; the store holds `null` for all 3,223 rows, so this is the added part. */
   name: string | null;
-  /** Mime thật (`image/png`); kho đang giữ `image/*` — nhãn hạng, không phải mime. */
+  /** The real mime (`image/png`); the store holds `image/*` — a class label, not a mime. */
   mime: string | null;
 }
 
 /**
- * Cách lấy byte của MỘT tệp. Tiêm được có chủ đích: đường thật cần một cửa sổ trình duyệt đã
- * đăng nhập (dữ kiện ②), thứ không dựng được trong cổng test. Cổng tiêm hàm giả và vẫn soi
- * đúng phần đáng soi — ghi tệp, kiểm sha, sửa hàng, nhịp, tiếp tục sau khi đứt.
+ * How to fetch the bytes of ONE file. Injectable on purpose: the real path needs a signed-in browser
+ * window (fact ②), which cannot be built in the test gate. The gate injects a fake function and still inspects
+ * exactly the part worth inspecting — writing the file, checking the sha, fixing the row, the beat, resuming after a break.
  */
 export type RefFetcher = (fileId: string, row: RefRow) => Promise<FetchedFile>;
 
@@ -77,50 +77,50 @@ export interface RefRow {
   bytes: number | null;
   src_path: string;
   created_at: string | null;
-  /** Phiên mang tệp này — `chatgpt-<conversation id>`. Cần cho nhóm gizmo (xem `chatgptRefFetcher`). */
+  /** The session carrying this file — `chatgpt-<conversation id>`. Needed for the gizmo group (see `chatgptRefFetcher`). */
   session_id: string | null;
 }
 
 export interface FetchRefsResult {
   /** Rows that now hold their bytes. */
   fetched: number;
-  /** Byte THẬT đã ghi (không phải số `bytes` khai trong kho — xem dữ kiện ④). */
+  /** REAL bytes written (not the `bytes` number declared in the store — see fact ④). */
   bytes: number;
-  /** Hàng không lấy được, kèm lý do — nói ra chứ không nuốt. */
+  /** Rows that could not be fetched, with the reason — spoken out, not swallowed. */
   failed: Array<{ id: number; reason: string }>;
-  /** Còn bao nhiêu hàng `ref` sau lượt này (0 = hết nợ). */
+  /** How many `ref` rows remain after this run (0 = debt cleared). */
   remaining: number;
   dryRun: boolean;
-  /** Lý do dừng TRƯỚC khi hết danh sách — `undefined` nghĩa là đã đi hết. */
+  /** Reason for stopping BEFORE the end of the list — `undefined` means it went all the way. */
   stoppedEarly?: string;
 }
 
 export interface FetchRefsOptions {
   db?: MemoryDB;
   dbPath?: string;
-  /** Lấy byte về. Thiếu ⇒ hàm chỉ ĐẾM (dry-run ép buộc), không bịa đường tải. */
+  /** Fetches the bytes. Missing ⇒ the function only COUNTS (forced dry-run), does not invent a download path. */
   fetcher?: RefFetcher;
   limit?: number;
-  /** Nhịp giữa hai tệp. Mặc định 1,5 s theo `plan/07 §11` (tường 429 ở ~200 request liên tục). */
+  /** Beat between two files. Default 1.5 s per `plan/07 §11` (the 429 wall at ~200 continuous requests). */
   delayMs?: number;
   dryRun?: boolean;
   log?: (msg: string) => void;
-  /** Cho cổng test bấm giờ giả; mặc định là `setTimeout` thật. */
+  /** Lets the test gate use a fake clock; defaults to the real `setTimeout`. */
   sleep?: (ms: number) => Promise<void>;
 }
 
 /**
- * Nhịp giãn giữa hai tệp.
+ * The spacing beat between two files.
  *
- * 🔴 **KHÔNG `unref()`** — bản đầu có, và nó giết lượt chạy ở tệp thứ 1.100/3.119 với mã thoát
- * **13** (*unsettled top-level await*): `unref` bảo Node *"timer này không cần giữ tiến trình
- * sống"*, nên khi WebSocket CDP nhàn rỗi bị đóng thì không còn handle nào giữ, và Node thoát
- * ngay giữa lượt. `unref()` đúng cho một đồng hồ CANH CHỪNG (nó không được kéo dài đời tiến
- * trình), sai cho một nhịp mà công việc đang ĐỢI.
+ * 🔴 **NO `unref()`** — the first version had it, and it killed the run at file 1,100/3,119 with exit code
+ * **13** (*unsettled top-level await*): `unref` tells Node *"this timer need not keep the process
+ * alive"*, so when the idle CDP WebSocket was closed there was no handle left holding it, and Node exited
+ * right in the middle of the run. `unref()` is right for a WATCHDOG clock (it must not extend the process's
+ * life), wrong for a beat the work is WAITING on.
  */
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-/** Tách `file_…` khỏi con trỏ. Không khớp lược đồ đã biết ⇒ `null`, KHÔNG đoán. */
+/** Splits `file_…` out of the pointer. Not a known scheme ⇒ `null`, NO guessing. */
 export function fileIdOf(srcPath: string | null): string | null {
   if (!srcPath) return null;
   const m = POINTER_RE.exec(srcPath.trim());
@@ -128,11 +128,11 @@ export function fileIdOf(srcPath: string | null): string | null {
 }
 
 /**
- * Kéo byte về cho các hàng `ref`.
+ * Pulls bytes for the `ref` rows.
  *
- * Nhịp và cách tiếp tục sau khi đứt đều theo `plan/07 §11`: chậm đều, và **hàng đã tải xong
- * không còn là `ref`** nên lượt sau tự bỏ qua — không cần một cuốn sổ thứ hai để nhớ đã tới đâu
- * (một sổ riêng là thứ có thể lệch với sự thật; trạng thái nằm ngay trên hàng thì không).
+ * The beat and how to resume after a break both follow `plan/07 §11`: slow and steady, and **a row already downloaded
+ * is no longer a `ref`**, so the next run skips it by itself — no need for a second ledger to remember how far it got
+ * (a separate ledger is something that can drift from the truth; state sitting right on the row cannot).
  */
 export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsResult> {
   const db = opts.db ?? openMemory(opts.dbPath ?? currentMemoryDb());
@@ -145,9 +145,9 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
   const countRefs = (): number =>
     (db.prepare("SELECT COUNT(*) n FROM attachment WHERE kind = 'ref'").get() as { n: number }).n;
 
-  // Phiên lấy qua `attachment_link` chứ KHÔNG qua `attachment.session_id`: cột đó chỉ giữ tin
-  // ĐẦU TIÊN mang nội dung ấy (dedup theo sha256), đo 2026-07-28 là hụt 22% số tin. Ở đây nó
-  // load-bearing thật — sai phiên nghĩa là sai `gizmo_id`, tức tệp nhóm gizmo không tải được.
+  // The session is taken via `attachment_link`, NOT via `attachment.session_id`: that column only holds the FIRST
+  // message carrying that content (dedup by sha256), measured 2026-07-28 as missing 22% of messages. Here it is
+  // truly load-bearing — the wrong session means the wrong `gizmo_id`, i.e. gizmo-group files cannot be downloaded.
   const rows = db
     .prepare(
       `SELECT a.id, a.sha256, a.mime, a.name, a.bytes, a.src_path, a.created_at,
@@ -161,8 +161,8 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
     )
     .all() as RefRow[];
 
-  // Một hàng blob khác đã giữ CÙNG nội dung ⇒ `sha256` là UNIQUE nên không sửa hàng này được.
-  // Kiểm TRƯỚC khi ghi tệp: ghi rồi mới phát hiện là để lại một tệp mồ côi cho `files gc`.
+  // Another blob row already holds the SAME content ⇒ `sha256` is UNIQUE so this row cannot be fixed.
+  // Checked BEFORE writing the file: finding out after writing would leave an orphan file for `files gc`.
   const dupe = db.prepare("SELECT id FROM attachment WHERE sha256 = ? AND id <> ?");
   const upd = db.prepare(Q.attachmentRefFetched);
 
@@ -196,8 +196,8 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
       const sha = createHash("sha256").update(got.bytes).digest("hex");
       const clash = dupe.get(sha, r.id) as { id: number } | undefined;
       if (clash) {
-        // KHÔNG tự gộp và KHÔNG tự xoá: gộp hai hàng là đụng `attachment_link` của người khác,
-        // xoá là bất khả đảo (`02_RULES §Hành xử`). Nói ra để người quyết.
+        // Does NOT merge on its own and does NOT delete on its own: merging two rows touches someone else's `attachment_link`,
+        // deleting is irreversible (`02_RULES §Hành xử`). Say it so a person decides.
         out.failed.push({ id: r.id, reason: `nội dung trùng hàng #${clash.id} — chưa có chính sách gộp` });
         continue;
       }
@@ -209,10 +209,10 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
     } catch (error) {
       out.failed.push({ id: r.id, reason: error instanceof Error ? error.message.slice(0, 160) : "lỗi không rõ" });
     }
-    // Lỗi RẢI RÁC là chuyện bình thường (tệp đã xoá trên nền, nhóm chưa giải thích được).
-    // Lỗi LIÊN TIẾP thì không: nó nghĩa là ĐƯỜNG đã hỏng — cửa sổ bị đóng, phiên hết hạn,
-    // nền chặn. Đập đầu qua 2.000 tệp còn lại chỉ tổ biến một sự cố thành hai nghìn dòng lỗi
-    // và làm mất luôn dấu vết chỗ nó bắt đầu hỏng.
+    // SCATTERED errors are normal (files deleted on the platform, a group not explained yet).
+    // Errors IN A ROW are not: they mean the PATH is broken — the window was closed, the session expired,
+    // the platform is blocking. Banging through the remaining 2,000 files would only turn one incident into two thousand error lines
+    // and lose the trace of where it started to fail.
     const last = out.failed[out.failed.length - 1];
     const brokeHere = last?.id === r.id && isTransportFailure(last.reason);
     streak = brokeHere ? streak + 1 : 0;
@@ -231,16 +231,16 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
 }
 
 /**
- * Bề mặt tối thiểu của một trang đã đăng nhập: chạy được một biểu thức và trả giá trị.
+ * The minimal surface of a signed-in page: can run an expression and return a value.
  *
- * Khai hẹp có chủ đích — module này KHÔNG import `scanweb.ts` (nơi giữ cả luồng mở cửa sổ,
- * xác thực, dò tab). Người gọi nối CDP rồi đưa vào; ở đây chỉ cần đúng một phép.
+ * Declared narrow on purpose — this module does NOT import `scanweb.ts` (which holds the whole window-opening,
+ * authentication and tab-probing flow). The caller connects CDP and hands it in; here only exactly one operation is needed.
  */
 export interface PageEvaluator {
   evaluate<T = unknown>(expression: string, timeoutMs?: number): Promise<T>;
 }
 
-/** Trang trả về gì sau một lượt tải — hai đầu cùng băm để phát hiện hỏng đường truyền. */
+/** What the page returns after one download — both ends hash, to catch a broken transfer. */
 interface InPageResult {
   b64: string;
   sha: string;
@@ -248,11 +248,11 @@ interface InPageResult {
   name: string | null;
   mime: string | null;
   err?: string;
-  /** Mã HTTP khi hỏng — 403 là tín hiệu ĐỔI ĐƯỜNG (nhóm gizmo), không phải lỗi cuối. */
+  /** HTTP code on failure — 403 is the signal to SWITCH PATHS (gizmo group), not a final error. */
   status?: number;
 }
 
-/** Hội thoại của một phiên `chatgpt-<uuid>`; hình dạng khác ⇒ `null` (không đoán). */
+/** The conversation of a `chatgpt-<uuid>` session; any other shape ⇒ `null` (no guessing). */
 export function conversationIdOf(sessionId: string | null): string | null {
   if (!sessionId) return null;
   const m = /^chatgpt-([0-9a-f-]{16,})$/i.exec(sessionId.trim());
@@ -260,29 +260,29 @@ export function conversationIdOf(sessionId: string | null): string | null {
 }
 
 /**
- * Lấy byte QUA TRANG ChatGPT đã đăng nhập (dữ kiện ① ② ③ ở đầu file).
+ * Fetches bytes THROUGH the signed-in ChatGPT page (facts ① ② ③ at the top of the file).
  *
- * 🔴 **HAI NHÓM TỆP, HAI ĐƯỜNG — đo 2026-09-15 sau khi lượt thật hỏng 27/50 (54%).**
- * Tệp của hội thoại thường (`use_case:"multimodal"`) lấy được ở `/files/<id>/download`. Tệp nằm
- * trong một **Project/GPT** (`use_case:"gizmo"`, `direct_get_only:true`) trả **403 ở đúng endpoint
- * đó** dù `/files/<id>` vẫn trả 200 `state:"ready"` — tức tệp còn nguyên, chỉ là đường kia không
- * cấp URL cho nó. Tám biến thể endpoint đoán bằng tay đều trượt; đường thật tìm ra bằng cách **mở
- * hội thoại rồi nhìn chính trang gọi gì**: nó thêm đúng một tham số `gizmo_id`.
+ * 🔴 **TWO GROUPS OF FILES, TWO PATHS — measured 2026-09-15 after a real run failed 27/50 (54%).**
+ * Files of ordinary conversations (`use_case:"multimodal"`) can be fetched at `/files/<id>/download`. Files that sit
+ * in a **Project/GPT** (`use_case:"gizmo"`, `direct_get_only:true`) return **403 at that very endpoint**
+ * even though `/files/<id>` still returns 200 `state:"ready"` — i.e. the file is intact, that path just does not
+ * issue a URL for it. Eight endpoint variants guessed by hand all missed; the real path was found by **opening
+ * the conversation and watching what the page itself calls**: it adds exactly one `gizmo_id` parameter.
  *
- * `gizmo_id` KHÔNG có trong kho (`sessions.project_root` giữ TÊN project — "RAG" — chứ không giữ
- * id), nên phải hỏi lại nền một lần cho mỗi hội thoại rồi **nhớ trong phiên chạy**: đo được 3.106
- * /3.152 hàng `ref` thuộc hội thoại có project, mà một hội thoại thường mang nhiều ảnh.
+ * `gizmo_id` is NOT in the store (`sessions.project_root` holds the project NAME — "RAG" — not the
+ * id), so the platform must be asked once per conversation and the answer **remembered for the run**: measured 3,106
+ * /3,152 `ref` rows belong to conversations with a project, and one conversation usually carries many images.
  *
- * Thứ tự: thử đường THƯỜNG trước (rẻ, phủ nhóm lớn), 403 mới đi hỏi `gizmo_id`. Ngược lại là bắt
- * mọi tệp trả tiền cho một lời gọi mà phần lớn không cần.
+ * Order: try the ORDINARY path first (cheap, covers the large group), only a 403 goes to ask for `gizmo_id`. The reverse would make
+ * every file pay for a call most of them do not need.
  *
- * Trang tự băm `sha256` của byte nó vừa tải rồi gửi kèm base64; Node băm lại và so. Hai phép băm
- * độc lập nên lệch = chuyển đổi làm hỏng, khớp = đường ống sạch (`02_RULES §Hành xử` — kiểm bằng
- * đường thứ hai khác cơ chế). So độ dài KHÔNG đủ: base64 hỏng một ký tự vẫn ra đúng số byte.
+ * The page hashes the `sha256` of the bytes it just downloaded and sends it along with the base64; Node hashes again and compares. Two
+ * independent hashes, so a mismatch = the conversion broke something, a match = a clean pipe (`02_RULES §Hành xử` — check with
+ * a second path of a different mechanism). Comparing lengths is NOT enough: base64 broken by one character still gives the right byte count.
  */
 export function chatgptRefFetcher(page: PageEvaluator, timeoutMs = 180_000): RefFetcher {
-  // Hội thoại → gizmo_id, nhớ trong một lượt chạy. `null` = đã hỏi và hội thoại KHÔNG thuộc
-  // project nào (nhớ cả câu trả lời âm, để không hỏi lại 100 lần cho cùng một hội thoại).
+  // Conversation → gizmo_id, remembered within one run. `null` = asked, and the conversation does NOT belong to
+  // any project (negative answers remembered too, so the same conversation is not asked 100 times).
   const gizmoOf = new Map<string, string | null>();
 
   return async (fileId: string, row: RefRow): Promise<FetchedFile> => {
@@ -316,7 +316,7 @@ export function chatgptRefFetcher(page: PageEvaluator, timeoutMs = 180_000): Ref
       return page.evaluate<InPageResult>(expr, timeoutMs);
     };
 
-    /** Hỏi nền hội thoại này thuộc project nào. Hỏi đúng MỘT lần cho mỗi hội thoại. */
+    /** Asks the platform which project this conversation belongs to. Asks exactly ONCE per conversation. */
     const askGizmo = async (convId: string): Promise<string | null> => {
       if (gizmoOf.has(convId)) return gizmoOf.get(convId) ?? null;
       const expr = `
@@ -332,7 +332,7 @@ export function chatgptRefFetcher(page: PageEvaluator, timeoutMs = 180_000): Ref
         const r = await page.evaluate<{ gizmo: string | null }>(expr, timeoutMs);
         gid = typeof r?.gizmo === "string" && /^[A-Za-z0-9_-]{6,128}$/.test(r.gizmo) ? r.gizmo : null;
       } catch {
-        gid = null; // hỏi không được ⇒ coi như không có; lượt sau vẫn thử lại được
+        gid = null; // cannot ask ⇒ treat as none; the next run can still try again
       }
       gizmoOf.set(convId, gid);
       return gid;

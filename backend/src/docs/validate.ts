@@ -57,7 +57,7 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
     }
   }
 
-  // 1b. A plan holds SPEC, never open work (02_RULES §Tài liệu). A `- [ ]` in docs/plan is a task living outside the
+  // 1b. A plan holds SPEC, never open work (02_RULES §Docs). A `- [ ]` in docs/plan is a task living outside the
   // ledger, where `todo verify` and the hand-off never see it (rule audit 2026-10-07; zemory itself carried 5).
   const planHits = planOpenItems(join(agentDir, "..", "plan"));
   if (planHits.length) {
@@ -69,7 +69,7 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
 
   // 1b'. Plans must stay SMALL (user 2026-10-08, from _DB_Warehouse: 12.800 plan lines — an agent read them all, the
   // context compacted, re-reading did not fit). The read-everything rule stays; the plans shrink. WARN, not error, while repos
-  // trim (user chose "áp từng bước"): a spec over the cap, or the whole plan folder over the total.
+  // trim (user chose "apply step by step"): a spec over the cap, or the whole plan folder over the total.
   const autogen = planAutogenHits(join(agentDir, "..", "plan"));
   if (autogen.length) {
     issues.push({
@@ -77,15 +77,15 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
       msg: `plan: ${autogen.length} machine-generated block marker(s) in docs/plan — a plan is text a person writes; write generated tables next to their source and link them: ${autogen.slice(0, 4).join(" · ")}`,
     });
   }
-  // Spec cap 1000 (user 2026-10-08, "vậy chắc trần cho 1k"): trimmed with no idea lost, plan/24 still holds ~64k characters
+  // Spec cap 1000 (user 2026-10-08, "then the cap should probably be 1k"): trimmed with no idea lost, plan/24 still holds ~64k characters
   // = ~700 lines at the normal wrap; 300 then 500 were experiments. The total cap (5000, 2026-10-08) was dropped 2026-10-21:
   // nothing reads the folder whole any more.
   for (const msg of planSizeIssues(join(agentDir, "..", "plan"), ctx.config.thresholds?.plan_spec_lines ?? 1000)) {
     issues.push({ level: "warn", msg });
   }
 
-  // 1c. Every constitution article must name its machine gate (user 2026-10-07: "mỗi repo nếu có HP riêng phải tự tạo
-  // hook cho chính mình… tụi agent quên luật quá nhiều"). The mapping lives in 02_RULES `## Cổng cho hiến pháp` — NOT in
+  // 1c. Every constitution article must name its machine gate (user 2026-10-07: "every repo that has its own constitution must build
+  // hooks for itself… the agents forget the rules far too much"). The mapping lives in 02_RULES `## Cổng cho hiến pháp` — NOT in
   // the constitution, which only the user edits. A missing row is a warn; a repo agent closes it by building the gate
   // or writing why the article is words-only.
   const hpGap = hpGateGaps(agentDir);
@@ -126,7 +126,7 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
     }
     // A supersede clause with NO key, or naming a key no entry carries, links to nothing: the old decision keeps reading
     // as live (02_RULES §Changelog). It was only words until 2026-10-07 — the rule audit listed it as machine-checkable.
-    // ACTIVE tier only is an error: the archive holds clauses written before this rule (prose, plan sections, a "vế" of
+    // ACTIVE tier only is an error: the archive holds clauses written before this rule (prose, plan sections, a "clause" of
     // an entry) — history, not a defect to fix; it is counted at info level.
     const dangling = danglingSupersedes([tiers[0]], tiers);
     if (dangling.length) {
@@ -151,7 +151,7 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
     // p90 40 · max 53, so the median is already fine and the problem is the tail.
     // 30 sits between p75 and p90: it disciplines the tail without fighting a normal
     // entry. ADVISORY on purpose — a hard failure on prose length would block real work,
-    // and `validate` runs at every chốt phiên anyway (04_SKILLS §chốt phiên, bước cuối).
+    // and `validate` runs at every session close anyway (04_SKILLS §session close, last step).
     const entryMax = ctx.config.thresholds?.changes_entry_lines ?? 30;
     const long = longEntries(readFileSync(chFile, "utf8"), entryMax);
     if (long.length > 0) {
@@ -164,7 +164,7 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
   }
 
   // 2b. Closed items still sitting in the backlog. The standard is explicit in the
-  //     file's own header — "xong → ghi sang 06_CHANGES.md và xoá khỏi đây" — so the
+  //     file's own header — "done → write into 06_CHANGES.md and delete from here" — so the
   //     correct count is ZERO. Nothing checked it, and by 2026-07-29 it had reached
   //     107 items = 49.6 KB = 46% of 05_TODO, read into context every session. They
   //     are not a new mechanism's job: a done item belongs in the changelog, and the
@@ -195,7 +195,7 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
   //    exits non-zero only on `ok === false` (errors). Anything above "info" here would turn the
   //    Features screen amber on every repo with one stale path — the exact regression this check
   //    must not cause. Details live in `zemory paths check`; `--gate` is opt-in there.
-  //    Fail-open (điều 9): a failing scan becomes an info line, never a thrown validate().
+  //    Fail-open (article 9): a failing scan becomes an info line, never a thrown validate().
   let paths: PathsReport | undefined;
   if (opts.paths === false) return { issues, ok: !issues.some((i) => i.level === "error") };
   try {
@@ -222,7 +222,7 @@ const DELIVERABLES = ["reports", "models", "content", "design"];
 function checkStructure(root: string, profile: "app" | "non-app"): ValidateIssue[] {
   const out: ValidateIssue[] = [];
   const has = (p: string) => existsSync(join(root, p));
-  /** Repo có dòng code nào chưa — để phân biệt "code đặt sai chỗ" với "chưa có code". */
+  /** Whether the repo has any line of code yet — to tell "code in the wrong place" from "no code yet". */
   const hasAnyCode = (r: string): boolean => {
     const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|rb|php|cs|cpp|c|swift|kt)$/i;
     const SKIP = new Set(["node_modules", ".git", "docs", "docs_template", "dist", "build", ".claude", "attic", "data"]);
@@ -246,13 +246,13 @@ function checkStructure(root: string, profile: "app" | "non-app"): ValidateIssue
   };
   const deliverables = DELIVERABLES.filter((d) => has(d)).map((d) => `${d}/`);
 
-  // ADAPT v2 · N8 — APP/NON-APP chỉ là PRESET, KHÔNG phải chuẩn ép.
+  // ADAPT v2 · N8 — APP/NON-APP is only a PRESET, NOT an enforced standard.
   //
-  // Repo đã khai bảng ánh xạ riêng (`layout: adapt|foreign`) thì thước đo của nó là CHÍNH
-  // BẢNG ĐÓ, không phải `backend/`·`frontend/`. Bản trước không có nhánh này nên mọi repo
-  // ngoài đều bị đo bằng chuẩn APP rồi lĩnh cảnh báo "own code not under backend/" — cảnh
-  // báo mà người nhận không có cách nào sửa đúng, vì cấu trúc của họ là cố ý.
-  // `conform` mới là chỗ so thực tế với bản khoá; `validate` ở đây chỉ nói repo đang ở hệ nào.
+  // A repo that has declared its own mapping table (`layout: adapt|foreign`) is measured by THAT
+  // TABLE, not by `backend/`·`frontend/`. The previous version had no such branch, so every outside
+  // repo was measured by the APP standard and got the warning "own code not under backend/" — a
+  // warning its recipient had no way to fix correctly, because their structure is deliberate.
+  // `conform` is the place that compares reality with the lock; `validate` here only says which kind the repo is in.
   const adapt = foreignLayout(root);
   if (adapt) {
     const slots = Object.keys(adapt.slots).length;
@@ -313,11 +313,11 @@ function checkStructure(root: string, profile: "app" | "non-app"): ValidateIssue
         msg: `structure: own code not under \`backend/\` (or \`src/\`) — see ${structRef}; reconcile with the skill reconcile`,
       });
     } else {
-      // DỰ ÁN TRẮNG — vừa `zemory init`, CHƯA có dòng code nào. Không có code thì không thể
-      // "để code sai chỗ", nên cảnh báo ở đây là báo oan đúng phút đầu tiên người dùng mới gặp
-      // công cụ: `doctor` in "1 lỗi cần sửa" trong khi họ chưa làm gì sai.
-      // (Cùng lớp lỗi với `verify` báo máy cài mới là kho hỏng — xem 06_CHANGES [2026-08-03j]:
-      // phép kiểm viết cho trạng thái ĐÃ CÓ NỘI DUNG, nổ oan ở trạng thái TRẮNG.)
+      // BLANK PROJECT — just `zemory init`, NO line of code yet. With no code you cannot
+      // "put code in the wrong place", so a warning here is a false alarm in the very first minute a new user meets
+      // the tool: `doctor` prints "1 error to fix" while they have done nothing wrong.
+      // (Same class of bug as `verify` reporting a freshly installed machine as a broken store — see 06_CHANGES [2026-08-03j]:
+      // a check written for the HAS-CONTENT state fires falsely in the BLANK state.)
       out.push({
         level: "info",
         msg: "structure: chưa có code nào — dự án mới dựng. Khi thêm code, đặt dưới `backend/` (hoặc `src/`) theo 03_STRUCTURE §3.",
@@ -490,8 +490,8 @@ export function planOpenItems(planDir: string): string[] {
 }
 
 /**
- * Machine-generated blocks inside docs/plan (user 2026-10-08, from _DB_Warehouse: "plan đúng là phải full text… plan là bàn
- * và chốt thiết kế mà"). A plan is text a PERSON writes; a generator writes next to its own source and the plan links to it.
+ * Machine-generated blocks inside docs/plan (user 2026-10-08, from _DB_Warehouse: "a plan really must be full text… a plan is where
+ * design is discussed and settled"). A plan is text a PERSON writes; a generator writes next to its own source and the plan links to it.
  * Matches the MARKERS of a generated block only — plain prose ("hai máy sinh khối") never matches; fenced code is skipped.
  */
 const AUTOGEN_MARKERS = [/<!--\s*AUTOGEN/i, /\bAUTOGEN:/, /^#{1,6}\s.*SINH TỰ ĐỘNG/u, /MÁY SINH.{0,60}ĐỪNG SỬA TAY/u];

@@ -1,19 +1,19 @@
-// Nhật ký fitness của code-graph — chuỗi thời gian, KHÔNG phải ảnh chụp.
+// Fitness log of the code-graph — a time series, NOT a snapshot.
 //
-// Vì sao có: `graphFitness()` trả về đạt/không-đạt tại một thời điểm. Một điểm số lẻ
-// không nói được điều quan trọng nhất — HƯỚNG ĐI. Số node cô lập nhảy 8%→19% trong
-// một tuần là tín hiệu hồi quy thật; đọc riêng con số 19% thì không thấy gì cả.
-// (Đối chiếu "Graph Engineering" §VII.D 2026-07-27: theo dõi XU HƯỚNG, đừng theo dõi
-// điểm rời rạc.) Điều 12 đòi đo thật — thì phải có mốc để so.
+// Why it exists: `graphFitness()` returns pass/fail at one point in time. A lone score
+// cannot tell the most important thing — the DIRECTION. Isolated nodes jumping 8%→19% within
+// a week is a real regression signal; reading the number 19% alone shows nothing.
+// (Cross-reference "Graph Engineering" §VII.D 2026-07-27: track the TREND, do not track
+// discrete points.) Constitution article 12 requires real measurement — so there must be a mark to compare against.
 //
-// Ranh giới với điều 3 (lớp dẫn xuất dựng lại được): bảng này KHÔNG phải lớp dẫn
-// xuất. Graph dựng lại được từ code; fitness của HÔM QUA thì không — code hôm qua đã
-// không còn. Nên đây là trạng thái bền vững, mất là mất thật, và cũng vì thế mà
-// migration v18 cố tình không backfill (bịa số quá khứ = vi phạm điều 12).
+// Boundary with constitution article 3 (a derived layer can be rebuilt): this table is NOT a derived
+// layer. The graph can be rebuilt from code; YESTERDAY's fitness cannot — yesterday's code is
+// gone. So this is durable state, lost means really lost, and that is also why
+// migration v18 deliberately does not backfill (inventing past numbers = violating constitution article 12).
 //
-// Ghi ở đâu: chỉ tại lúc graph được DỰNG LẠI THẬT (chữ ký nguồn đổi), không phải mỗi
-// lần đọc — nếu không, mở tab graph 20 lần sẽ đẻ 20 hàng giống hệt và biểu đồ sẽ nói
-// dối về nhịp thay đổi của code.
+// Where it is written: only when the graph is REALLY REBUILT (the source signature changed), not on every
+// read — otherwise opening the graph tab 20 times would spawn 20 identical rows and the chart would lie
+// about the pace of code change.
 
 import { resolve } from "node:path";
 import { openMemory } from "../db.js";
@@ -24,25 +24,25 @@ export interface FitnessPoint {
   passed: boolean;
   files: number;
   edges: number;
-  /** metric → value, đã phẳng hoá để vẽ thẳng (hub_pct, isolated_pct, util_violations…). */
+  /** metric → value, flattened so it can be plotted directly (hub_pct, isolated_pct, util_violations…). */
   values: Record<string, number>;
 }
 
 /**
- * Ghi một mốc fitness. Fail-open (điều 9): mọi lỗi DB đều nuốt — graph vẫn phải
- * phục vụ được kể cả khi không ghi được nhật ký.
+ * Record one fitness mark. Fail-open (constitution article 9): every DB error is swallowed — the graph must still
+ * be served even when the log cannot be written.
  *
- * Chống trùng: bỏ qua nếu mốc mới nhất của project này CÙNG chữ ký nguồn. Khởi động
- * lại daemon sẽ dựng lại graph với chữ ký y hệt; đó không phải một thay đổi của code.
+ * Dedup: skip if the newest mark of this project has the SAME source signature. Restarting
+ * the daemon rebuilds the graph with an identical signature; that is not a change in the code.
  */
 export function recordFitness(
   project: string,
   fitness: GraphFitness,
   opts: { sig: string; builtAt: string; files: number; edges: number },
 ): void {
-  // CHUẨN HOÁ khoá: `D:/Zyro/Tool/Zemory` và `D:\Zyro\Tool\Zemory` là CÙNG một
-  // project, nhưng lưu thô thì thành hai chuỗi thời gian rời — đo được ngay lần soi
-  // mắt đầu tiên (curl dùng "/", UI dùng "\\", card báo "chưa có mốc nào" dù DB có 2).
+  // NORMALISE the key: `D:/Zyro/Tool/Zemory` and `D:\Zyro\Tool\Zemory` are the SAME
+  // project, but stored raw they become two separate time series — measured on the very first
+  // visual check (curl used "/", the UI used "\\", the card said "no marks yet" though the DB had 2).
   const key = resolve(project);
   try {
     const db = openMemory();
@@ -66,13 +66,13 @@ export function recordFitness(
       db.close();
     }
   } catch {
-    /* nhật ký là thứ phụ — không bao giờ được làm hỏng việc phục vụ graph */
+    /* the log is a side thing — it must never break serving the graph */
   }
 }
 
-/** Đọc mốc gần nhất trước → sau (cũ ở đầu) để vẽ thẳng theo trục thời gian. */
+/** Read the latest marks oldest → newest (old first) to plot straight along the time axis. */
 export function fitnessHistory(project: string, limit = 40): FitnessPoint[] {
-  const key = resolve(project); // cùng phép chuẩn hoá như recordFitness — nếu không, đọc không khớp ghi
+  const key = resolve(project); // the same normalisation as recordFitness — otherwise reads do not match writes
   try {
     const db = openMemory();
     try {
@@ -85,7 +85,7 @@ export function fitnessHistory(project: string, limit = 40): FitnessPoint[] {
           try {
             for (const m of JSON.parse(r.metrics) as { metric: string; value: number }[]) values[m.metric] = m.value;
           } catch {
-            /* hàng hỏng → vẫn giữ mốc, chỉ mất phần metric */
+            /* broken row → still keep the mark, only the metric part is lost */
           }
           return { builtAt: r.built_at, passed: r.passed === 1, files: r.files, edges: r.edges, values };
         })

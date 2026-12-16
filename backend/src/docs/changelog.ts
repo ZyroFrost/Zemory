@@ -11,22 +11,22 @@ const FENCE = /^[ \t]*(```|~~~)/;
 const H2 = /^## (.*?)[ \t]*$/;
 const DATE = /^\[([^\]]+)\][ \t]*[—-]*[ \t]*(.*)$/;
 
-/** Ngày viết KHÔNG ngoặc: `## 2026-07-28 — tiêu đề`.
+/** Date written WITHOUT brackets: `## 2026-07-28 — title`.
  *
- *  Vì sao cần (đo 2026-07-29): `PBI_DuAnA_Maintain` viết changelog theo dạng này —
- *  **16 head `##`, 0 head dạng `[ngày]`** — nên `DATE` trượt sạch, cả file rơi vào nhánh
- *  legacy "nhận mọi `##`", và các heading NẰM TRONG THÂN entry cũng bị đếm thành entry với
- *  `date=NULL`. Hậu tố chữ (`2026-07-28m`) là quy ước của zemory khi một ngày có nhiều
- *  entry, nên cho phép. Bắt buộc có dấu phân cách hoặc hết dòng sau ngày, để `## 2026 kế
- *  hoạch` không bị nhận là entry. */
+ *  Why it is needed (measured 2026-07-29): `PBI_DuAnA_Maintain` writes its changelog in this form —
+ *  **16 `##` heads, 0 heads of the `[date]` form** — so `DATE` missed them all, the whole file fell into the
+ *  legacy "accept every `##`" branch, and headings INSIDE an entry body were also counted as entries with
+ *  `date=NULL`. A letter suffix (`2026-07-28m`) is zemory's convention when one day has several
+ *  entries, so it is allowed. A separator or end of line after the date is required, so that `## 2026
+ *  plan` is not taken as an entry. */
 const DATE_BARE = /^(\d{4}-\d{2}-\d{2}[a-z]?)(?:[ \t]*[—–-]+[ \t]*(.*)|[ \t]*)$/;
 
-/** Dấu hiệu "file này LÀ changelog": H1 có chữ Change Log.
+/** Sign that "this file IS a changelog": an H1 containing the words Change Log.
  *
- *  Đo trên 5 repo thật + 2 template: **100%** changelog có H1 chứa `Change Log`
- *  (`# Change Log` · `# <PROJECT> — Change Log`), còn plan/TODO thì không. Cổng này chặn
- *  đúng ca đã xảy ra: trỏ `importChangelog` vào `plan/01_legacy_topology.md` khiến mỗi
- *  `##` (bảng SQL, "Chưa dò được"…) thành một entry. */
+ *  Measured on 5 real repos + 2 templates: **100%** of changelogs have an H1 containing `Change Log`
+ *  (`# Change Log` · `# <PROJECT> — Change Log`), while plan/TODO files do not. This gate blocks
+ *  exactly the case that happened: pointing `importChangelog` at `plan/01_legacy_topology.md` turned every
+ *  `##` (SQL tables, "Not probed yet"…) into an entry. */
 const H1_CHANGELOG = /^#[ \t]+.*change[ \t]*log/im;
 
 export interface ChEntry {
@@ -58,13 +58,13 @@ export function parseChangelog(input: string): ChEntry[] {
     const m = H2.exec(lines[i]);
     if (m) all.push({ idx: i, h: m[1] });
   }
-  // Head của entry = `## [<ngày>] — tiêu đề` HOẶC `## <ngày> — tiêu đề`. Một `## Foo`
-  // trần nằm trong thân entry là BODY, không phải entry mới.
+  // An entry head = `## [<date>] — title` OR `## <date> — title`. A bare `## Foo`
+  // inside an entry body is BODY, not a new entry.
   //
-  // Nhánh legacy (nhận mọi `##`) giữ lại cho changelog cũ chưa đánh ngày, nhưng nay CÓ
-  // CỔNG: chỉ chạy khi file thật sự là changelog (H1 có "Change Log"). Không cổng thì bất
-  // kỳ file .md nào bị trỏ vào `importChangelog` cũng sinh ra entry rác — đúng chuyện đã
-  // xảy ra với `plan/01_legacy_topology.md` (6 entry `date=NULL` mang thân là bảng SQL).
+  // The legacy branch (accept every `##`) is kept for old changelogs without dates, but now it HAS A
+  // GATE: it only runs when the file really is a changelog (H1 contains "Change Log"). Without the gate any
+  // .md file pointed at `importChangelog` produced junk entries — exactly what
+  // happened with `plan/01_legacy_topology.md` (6 `date=NULL` entries whose body was an SQL table).
   const dated = all.filter((x) => DATE.test(x.h) || DATE_BARE.test(x.h));
   const heads = dated.length > 0 ? dated : H1_CHANGELOG.test(text) ? all : [];
   const entries: ChEntry[] = [];
@@ -88,9 +88,9 @@ export function parseChangelog(input: string): ChEntry[] {
  *  `archived` stamps the rows as cold storage. The archive file
  *  (docs/agent/archive/06_CHANGES.md) is a SOURCE file like any other — git-tracked,
  *  rebuildable-from — it just sits outside the per-session read. Indexing it is
- *  ordinary derived-index behaviour (điều 3), and it is what plan/02 §3 has always
- *  described: "changelog search giữ cả active lẫn archived để quyết định cũ vẫn
- *  recall được". Measured 2026-07-28: that promise was not being kept — the index
+ *  ordinary derived-index behaviour (constitution article 3), and it is what plan/02 §3 has always
+ *  described: "changelog search keeps both active and archived so old decisions can still
+ *  be recalled". Measured 2026-07-28: that promise was not being kept — the index
  *  held 12 rows, all archived=0, while 56 archived entries were unreachable. */
 export function importChangelog(
   absPath: string,
@@ -140,8 +140,8 @@ export function importChangelog(
  *  surfaced the OLD decision gave no hint it had been reversed. That is the worst
  *  shape of wrong: the reader gets a real, confidently-worded ruling that is dead.
  *
- *  Linking is DETERMINISTIC and DELIBERATELY LOW-YIELD — no guessing (điều 6, "chưa xác
- *  minh thì chưa phải sự thật"). Measured on this repo's 42 supersede clauses: only 11
+ *  Linking is DETERMINISTIC and DELIBERATELY LOW-YIELD — no guessing (constitution article 6, "not verified
+ *  means not yet a fact"). Measured on this repo's 42 supersede clauses: only 11
  *  name a date at all (31 are pure prose), and quoting the old TITLE resolves just 2 —
  *  authors quote the decision's wording, not the heading. So most clauses are simply not
  *  machine-resolvable, and the honest result is 4 solid links, not 42 plausible ones.
@@ -175,11 +175,11 @@ function linkSupersedes(db: ReturnType<typeof openMemory>, projectRoot: string):
       const clause = m[1];
       // The key is the entry's DATED HEADING (`2026-07-29l`), never a `#id`: ids are
       // assigned by the index and change on every `reindex`, so writing one into the .md
-      // would put an unstable reference in the SOURCE (điều 3 — the file is the truth).
+      // would put an unstable reference in the SOURCE (constitution article 3 — the file is the truth).
       //
       // ① a date that resolves to EXACTLY ONE entry. A bare `2026-07-29` is REJECTED when
       //    suffixed siblings exist (…29e, …29f): measured 2026-08-02, that bare form matched
-      //    the one unsuffixed row and produced a confidently WRONG link (Phase 3 → "Hạ ngưỡng
+      //    the one unsuffixed row and produced a confidently WRONG link (Phase 3 → "Lower the
       //    archive" instead of the cowork-only ruling it actually reversed). Near-miss keys
       //    are worse than no key: the reader trusts them.
       const dates = [...new Set((clause.match(/\d{4}-\d{2}-\d{2}[a-z]?/g) ?? []).filter((d) => d !== r.date))];

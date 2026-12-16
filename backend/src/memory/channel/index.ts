@@ -1,9 +1,9 @@
 /**
- * Cửa vào của lớp kênh máy-tới-máy (plan/24).
+ * Entry point of the machine-to-machine channel layer (plan/24).
  *
- * Gom đường dẫn + cấu hình lại một chỗ để CLI, daemon và bề mặt UI cùng gọi MỘT
- * hàm — không nơi nào tự ghép đường hay tự đọc setting lần nữa (đó là cách hai bề
- * mặt của cùng một chức năng lệch nhau, bài học `zemory sweep` 12/09).
+ * Gathers the paths + config in one place so the CLI, the daemon and the UI surface all call ONE
+ * function — no place builds a path or reads a setting on its own again (that is how two surfaces
+ * of the same feature drift apart, the `zemory sweep` lesson of 12/09).
  */
 import { join } from "node:path";
 import { hostname } from "node:os";
@@ -128,26 +128,26 @@ const phoneRemotes = (): NonNullable<SessionOptions["remotes"]> => ({
 });
 
 /**
- * Ghi lại kết cục một lượt nối với một máy — CỬA DUY NHẤT, gọi từ MỌI đường phiên.
+ * Records the outcome of one connection attempt with a machine — the ONLY DOOR, called from EVERY session path.
  *
- * Bốn đường dẫn tới một phiên (nghe · gọi thẳng · relay · đục lỗ). Ghi sổ ở ba đường rồi quên
- * đường thứ tư thì thẻ máy nói sai đúng ở ca đi qua đường đó — mà vai GỌI/NGHE là do cú bắt tay
- * nào ăn trước quyết định, tức nó hỏng theo kiểu tung đồng xu.
+ * Four paths lead to a session (listen · direct dial · relay · hole punch). Record on three paths and forget
+ * the fourth, and the machine card says the wrong thing exactly in the case that goes through that path — and the DIALER/LISTENER role is decided by whichever
+ * handshake wins first, so it breaks like a coin toss.
  */
 /**
- * Thẻ máy đang ở trạng thái nào — hàm THUẦN, và nó là NGUỒN DUY NHẤT của phép này.
+ * Which state a machine card is in — a PURE function, and it is the ONLY SOURCE of this judgement.
  *
- * 🔴 Ca thật user báo 2026-09-24: thẻ hiện *"chưa phát hiện"* trong khi hai máy đang chở file
- * qua relay ngay lúc đó. Gốc: bề mặt tự phán bằng DUY NHẤT tầng dò LAN. Nhưng dò LAN trả lời
- * *"có thấy trên mạng nội bộ không"* — câu KHÁC hẳn *"có nối được không"*. Khác mạng thì câu
- * đầu vĩnh viễn là "không", nên thẻ nói ngược sự thật (`app-design §F3`: vỏ rỗng).
+ * 🔴 Real case the user reported 2026-09-24: the card showed *"not detected"* while the two machines were carrying files
+ * over the relay at that very moment. Root: the surface judged by the LAN discovery tier ALONE. But LAN discovery answers
+ * *"is it seen on the local network"* — a question entirely DIFFERENT from *"can it connect"*. On different networks the first
+ * question is forever "no", so the card says the opposite of the truth (`app-design §F3`: empty shell).
  *
- * BỐN trạng thái, xếp theo ĐỘ TƯƠI của bằng chứng — gộp ba cái cuối lại chính là lời nói dối:
- *   `lan`    thấy trên mạng nội bộ ngay bây giờ   · `synced` đã nối được, kèm lúc nào và qua đâu
- *   `failed` lần thử gần nhất KHÔNG nối được      · `never`  chưa thử lần nào
+ * FOUR states, ordered by how FRESH the evidence is — merging the last three is exactly the lie:
+ *   `lan`    seen on the local network right now   · `synced` connected before, with when and through what
+ *   `failed` the latest attempt did NOT connect      · `never`  never tried
  *
- * Để ở BACKEND chứ không ở bề mặt: bề mặt tự ghép hai nguồn thô là cách hai bề mặt (thẻ và
- * dòng trạng thái) trôi lệch nhau, và là chỗ cổng không với tới được.
+ * Kept in the BACKEND, not in the surface: a surface that combines two raw sources itself is how two surfaces (the card and
+ * the status line) drift apart, and is the place no gate can reach.
  */
 export function peerCardState(
   seenOnLan: boolean,
@@ -164,7 +164,7 @@ export function notePeerSync(peerDeviceId: string | null | undefined, via: strin
   try {
     setPeerLastSync(peerDeviceId, { at: new Date().toISOString(), via, ok: !r.error, ...(r.error ? { error: r.error } : {}) });
   } catch {
-    /* ghi sổ hỏng KHÔNG được làm hỏng lượt đồng bộ (điều 9) */
+    /* a failed record must NOT break the sync run (constitution article 9) */
   }
 }
 
@@ -183,25 +183,25 @@ export * from "./mirrorstate.js";
 export * from "./relaypool.js";
 
 /**
- * Nhà của chứng chỉ + KHOÁ RIÊNG của máy — ở lại THƯ MỤC MÁY NÀY, KHÔNG nằm trong
- * gốc kho.
+ * Home of this machine's certificate + PRIVATE KEY — stays in THIS MACHINE'S FOLDER, NOT in the
+ * store root.
  *
- * Vì sao tách khỏi `channelDir()`: `device.key` là danh tính TRANSPORT của máy này
- * (plan/24 §1b ①). Để nó trong thư mục đi sang máy khác thì máy đó giả danh được —
- * cùng hạng với `share.key`, nên nó về đúng nhà của bí mật: `secrets/` (HP điều 14).
+ * Why it is split from `channelDir()`: `device.key` is the TRANSPORT identity of this machine
+ * (plan/24 §1b ①). Keep it in a folder that travels to another machine and that machine can impersonate it —
+ * same class as `share.key`, so it goes to the right home for secrets: `secrets/` (constitution article 14).
  */
 export function identityDir(machineDir = currentMemoryDir()): string {
   const dir = join(machineDir, "secrets", "channel");
   mkdirSync(dir, { recursive: true });
-  // Bản trước để danh tính ở `<machineDir>/channel/identity`. DỜI, không sinh lại:
-  // deviceId là vân tay của chứng chỉ, sinh lại là đổi danh tính và cắt mọi cặp đã ghép.
+  // The previous build kept the identity in `<machineDir>/channel/identity`. MOVE it, do not regenerate:
+  // deviceId is the certificate's fingerprint; regenerating it changes the identity and cuts every paired pair.
   const legacy = join(machineDir, "channel", "identity");
   if (!existsSync(join(dir, "device.key")) && existsSync(join(legacy, "device.key"))) {
     for (const f of ["device.key", "device.crt"]) {
       try {
         copyFileSync(join(legacy, f), join(dir, f));
       } catch {
-        /* thiếu một file ⇒ để loadOrCreateIdentity xử như chưa có, không đoán */
+        /* a file missing ⇒ let loadOrCreateIdentity treat it as not there yet, do not guess */
       }
     }
   }
@@ -213,9 +213,9 @@ export function channelIdentity(machineDir = currentMemoryDir()): ChannelIdentit
 }
 
 export interface ChannelStatus {
-  /** Có NHẬN qua kênh p2p không. */
+  /** Whether it RECEIVES over the p2p channel. */
   enabled: boolean;
-  /** Đích GHI hiện hành — đúng MỘT (HP điều 11). */
+  /** The current WRITE target — exactly ONE (constitution article 11). */
   transport: "drive" | "p2p";
   /** Where the channel REALLY writes now: the chosen transport, or "none" when it is Drive and the Drive channel is off
    *  (05_TODO: `channel status` said "writes to: drive" with Drive switched off - the setting, not the fact). */
@@ -224,14 +224,14 @@ export interface ChannelStatus {
   port: number;
   peers: string[];
   /**
-   * Lượt nối GẦN NHẤT với từng máy đã ghép.
+   * The LATEST connection attempt with each paired machine.
    *
-   * 🔴 Đây là thứ bề mặt thiếu, và thiếu nó thì thẻ máy NÓI SAI: nó vốn chỉ đọc tầng dò LAN,
-   * nên hai máy khác mạng luôn hiện "chưa phát hiện" kể cả đang chở file qua relay. Dò LAN trả
-   * lời *"có thấy trên mạng nội bộ không"* — một câu KHÁC hẳn *"có nối được không"*.
+   * 🔴 This is what the surface lacked, and without it the machine card SAYS THE WRONG THING: it used to read only the LAN discovery tier,
+   * so two machines on different networks always showed "not detected" even while carrying files over the relay. LAN discovery
+   * answers *"is it seen on the local network"* — a question entirely DIFFERENT from *"can it connect"*.
    */
   peerSync: Record<string, { at?: string; via?: string; ok?: boolean; error?: string }>;
-  /** Trạng thái ĐÃ TÍNH của từng máy — xem `peerCardState`. Bề mặt vẽ theo đây, không tự phán. */
+  /** The COMPUTED state of each machine — see `peerCardState`. The surface draws from this, it does not judge on its own. */
   peerNames: Record<string, string>;
   /** Sync direction of each pair (plan/24 §9.2) — the peer card shows and changes it. */
   peerDirection: Record<string, { direction: "two-way" | "one-way"; source?: string }>;
@@ -241,7 +241,7 @@ export interface ChannelStatus {
    * so the user sees whether the other side's chat has arrived without asking over Zalo. Absent = nothing of it here yet.
    */
   peerLatest: Record<string, string>;
-  /** Tên máy NÀY — nhãn cho thẻ trong cụm máy; không phải danh tính (danh tính là `deviceId`). */
+  /** THIS machine's name — a label for the card in the machine cluster; not the identity (the identity is `deviceId`). */
   hostName: string;
 }
 
@@ -254,12 +254,12 @@ export function channelStatus(machineDir = currentMemoryDir()): ChannelStatus {
     deviceId: channelIdentity(machineDir).deviceId,
     port: getP2pPort(),
     peers: getP2pPeers(),
-    // Lượt nối gần nhất theo từng máy — thứ thẻ máy cần để thôi nói "chưa rõ" (xem `notePeerSync`).
+    // Latest connection attempt per machine — what the machine card needs to stop saying "unknown" (see `notePeerSync`).
     peerSync: getPeerLastSync(),
-    // Tên máy đã ghép (từ dò LAN + `hello`) — thẻ in TÊN, không in mẩu vân tay.
+    // Names of paired machines (from LAN discovery + `hello`) — the card prints the NAME, not a piece of the fingerprint.
     peerNames: getPeerNames(),
     peerDirection: Object.fromEntries(getP2pPeers().map((id) => [id, getPeerSync(id)])),
-    // Trạng thái ĐÃ TÍNH cho từng máy — bề mặt chỉ việc vẽ, không tự ghép hai nguồn thô.
+    // COMPUTED state for each machine — the surface only draws, it does not combine two raw sources itself.
     peerState: Object.fromEntries(
       getP2pPeers().map((id) => [id, peerCardState(seenPeers().some((s) => sameDeviceId(s.deviceId, id)), getPeerLastSync()[id])]),
     ),
@@ -293,22 +293,22 @@ export function peerLatestAt(names: Record<string, string>, dbPath = currentMemo
   return out;
 }
 
-/** Một đích ghi: kênh nào, và thư mục của nó. */
+/** One write target: which channel, and its folder. */
 export interface SyncTarget {
   channel: "drive" | "p2p";
   dir: string;
 }
 
 /**
- * MỌI kênh đang bật đều là một đích ghi — không còn chuyện chọn một.
+ * EVERY enabled channel is a write target — there is no more picking one.
  *
- * 🔴 Vì sao đảo (user chốt 2026-09-16: *"ko có vụ chọn bên nào hết, vì nó có đụng nhau đâu, xài
- * nhiều cái dc mà"*). User đúng: Drive và kênh máy-tới-máy là HAI đích khác nhau, ghi cả hai không
- * làm hỏng nhau — điều 11 cấm **hai kẻ ghi cùng MỘT kho**, không cấm một kẻ ghi vào hai kho.
+ * 🔴 Why this was flipped (user settled 2026-09-16: *"there's no picking a side at all, they don't collide, you can use
+ * several"*). The user is right: Drive and the machine-to-machine channel are TWO different targets, writing both does not
+ * break either — constitution article 11 forbids **two writers on the SAME store**, not one writer into two stores.
  *
- * Thứ thật sự chặn điều đó là cuốn SỔ DELTA dùng chung một khoá (`drive:<host>` cho mọi đích):
- * đẩy sang Drive xong là mốc nhảy lên, kênh kia không bao giờ còn thấy đám tin đó. Đã tách bằng
- * `wmKeyFor` (`share.ts`) — mỗi kênh một mốc — nên đây mới an toàn.
+ * What truly blocked that was the DELTA LEDGER sharing one key (`drive:<host>` for every target):
+ * once a push to Drive finished the watermark jumped, and the other channel never saw those messages again. Split by
+ * `wmKeyFor` (`share.ts`) — one watermark per channel — so only now is this safe.
  *
  * The p2p channel is NOT a target any more (plan/24 §13, HP 18): its links make blocks from the db per receiving machine,
  * so a sync round has nothing to write for it.
@@ -338,7 +338,7 @@ export function kickInboundLinks(): number {
   return n;
 }
 
-/** Bản ghi một máy chủ kênh đang chạy trong tiến trình này. */
+/** Record of a channel server running in this process. */
 let running: {
   server: ChannelServer;
   port: number;
@@ -347,96 +347,96 @@ let running: {
   phone?: NodeJS.Timeout;
   relay?: RelayJoin;
 } | null = null;
-// ── ĐỊA CHỈ NGOÀI CỦA MÁY NÀY — mảnh làm ca KHÁC MẠNG chạy bằng một mã ────────────────────────
+// ── THIS MACHINE'S EXTERNAL ADDRESS — the piece that makes the DIFFERENT-NETWORK case run with one code ────────────────────────
 /**
- * Khác mạng thì không tầng dò nào tìm ra máy kia, nên địa chỉ phải đi TRONG mã. Máy tự đo địa chỉ
- * ngoài của chính nó bằng STUN công khai (không tài khoản, không máy chủ của user — `§1a-0`), rồi
- * `encodeMachineCode` chở nó. Người dùng dán MỘT chuỗi và không bao giờ thấy một IP — đúng câu user
- * chốt 2026-09-13: *"ID chính là bộ khai báo IP, chỉ là IP không lộ ra bên ngoài thôi"*.
+ * On different networks no discovery tier finds the other machine, so the address must travel INSIDE the code. The machine measures its
+ * own external address with public STUN (no account, no server of the user's — `§1a-0`), then
+ * `encodeMachineCode` carries it. The user pastes ONE string and never sees an IP — exactly what the user
+ * settled 2026-09-13: *"the ID is the IP declaration, it's just that the IP doesn't show on the outside"*.
  *
- * 🔴 **Có ĐỆM, và đệm là bắt buộc chứ không phải tối ưu.** STUN công khai **giới hạn nhịp**: đo
- * 2026-09-21, nện cùng một IP server ba lượt liền là năm phép sau hết giờ sạch, và đọc thẳng thì ra
- * kết luận SAI *"mạng chặn"* (`§6e`). Bề mặt vẽ lại mã mỗi lần mở panel ⇒ hỏi STUN mỗi lượt vẽ là tự
- * bắn vào chân mình.
+ * 🔴 **There is a CACHE, and the cache is mandatory, not an optimisation.** Public STUN is **rate limited**: measured
+ * 2026-09-21, hitting the same server IP three runs in a row made the next five requests time out cleanly, and read at face value that gives
+ * the WRONG conclusion *"the network blocks it"* (`§6e`). The surface redraws the code every time the panel opens ⇒ asking STUN on every draw is
+ * shooting yourself in the foot.
  *
- * TTL 5 phút: địa chỉ ngoài đổi chậm hơn địa chỉ LAN nhưng KHÔNG bất biến ⇒ mã phải tươi lúc người
- * dùng chép. Làm mới ở NỀN, nên không ai phải chờ một lời gọi mạng để thấy mã của mình.
+ * TTL 5 minutes: the external address changes slower than the LAN address but is NOT immutable ⇒ the code must be fresh when the person
+ * copies it. Refreshed in the BACKGROUND, so nobody has to wait for a network call to see their own code.
  */
 /**
- * Cổng ĐỤC LỖ = cổng kênh + 1, suy TẤT ĐỊNH ở cả hai máy.
+ * HOLE-PUNCH port = channel port + 1, derived DETERMINISTICALLY on both machines.
  *
- * Vì sao phải lệch: daemon giữ cổng kênh để NGHE, và Node không cho chia một cổng TCP giữa lớp nghe
- * và lớp gọi (`EADDRINUSE`, đo ở `§6e`) ⇒ máy KHÔNG THỂ tự mở một lỗ trên chính cổng kênh. Cổng kề
- * bên thì mở được, và vì cả hai máy suy ra cùng một số nên mã chỉ cần chở **cổng kênh**.
+ * Why it must be offset: the daemon holds the channel port to LISTEN, and Node does not let one TCP port be shared between the listening layer
+ * and the dialing layer (`EADDRINUSE`, measured in `§6e`) ⇒ the machine CANNOT open a hole on the channel port itself. The adjacent port
+ * can be opened, and since both machines derive the same number the code only needs to carry the **channel port**.
  */
 export const PUNCH_PORT_OFFSET = 1;
 export function punchPortOf(channelPort: number): number {
   return channelPort + PUNCH_PORT_OFFSET;
 }
 
-// ── DÒ TOÀN CẦU — trạng thái lượt đăng ký gần nhất lên cụm công khai của Syncthing ────────────
+// ── GLOBAL DISCOVERY — state of the latest registration on Syncthing's public cluster ────────────
 /**
- * 🔴 **Lane này KHÔNG cần STUN.** Ta khai `0.0.0.0` và server thay bằng **IP nguồn của gói**, nên
- * nó đăng được địa chỉ đúng ngay cả trên máy STUN im — chính là ca máy thứ hai kẹt 22/09
- * (`externalAddr: null`). Đó là lý do nó xếp TRƯỚC bảng thư mục chung, vốn phải có STUN mới ghi
- * được một dòng.
+ * 🔴 **This lane does NOT need STUN.** We announce `0.0.0.0` and the server replaces it with the **packet's source IP**, so
+ * it registers the right address even on a machine where STUN is silent — exactly the case the second machine was stuck on 22/09
+ * (`externalAddr: null`). That is why it ranks BEFORE the shared folder table, which needs STUN to write
+ * a single row.
  *
- * Giữ mốc `nextAt` chứ không phải một bộ hẹn giờ riêng: nhịp đăng lại do SERVER nói
- * (`Reannounce-After`, đo được 3774 giây hôm 22/09) và nó dài gấp ~60 lần nhịp bảng chung. Một
- * timer thứ hai là một vòng đời thứ hai phải đóng khi tắt kênh — `beat()` 60 giây đã chạy sẵn, chỉ
- * cần nó tự hỏi *"tới lượt chưa"*. Đăng dày hơn nhịp server nói là ăn `429`.
+ * Keeps a `nextAt` mark rather than a timer of its own: the re-announce interval is set by the SERVER
+ * (`Reannounce-After`, measured at 3774 seconds on 22/09) and it is ~60 times longer than the shared table's interval. A
+ * second timer is a second lifecycle to close when the channel turns off — the 60-second `beat()` already runs, it only
+ * needs to ask itself *"is it time yet"*. Announcing more often than the server says earns a `429`.
  */
 export interface GlobalAnnounceState {
   ok: boolean;
   at: number;
   nextAt: number;
   server?: string;
-  /** Địa chỉ ngoài lúc đăng — mốc để biết máy đã đổi IP kể từ lượt đăng gần nhất. */
+  /** External address at announce time — the mark to know whether the machine changed IP since the latest announce. */
   host?: string | null;
-  /** Relay đã đăng kèm — mốc để biết ta vừa đổi relay kể từ lượt đăng gần nhất. */
+  /** Relay announced along with it — the mark to know whether we just changed relay since the latest announce. */
   relay?: string | null;
 }
 let globalAnn: GlobalAnnounceState | null = null;
 
 /**
- * Relay mà máy này đang CHỜ Ở ĐÓ — `null` = chưa tham gia được relay nào.
+ * The relay this machine is WAITING AT — `null` = has not joined any relay yet.
  *
- * 🔴 Địa chỉ này phải đi vào lượt ĐĂNG KÝ dò toàn cầu, nếu không tầng 4 dựng xong vẫn vô dụng:
- * hai máy cùng nằm trong pool mà không bên nào biết tìm bên kia ở relay nào. Đây đúng là chỗ
- * một tầng hoàn chỉnh vẫn có thể không nối được gì.
+ * 🔴 This address must go into the global discovery REGISTRATION, otherwise tier 4 is useless even when built:
+ * two machines both in the pool with neither knowing which relay to find the other at. This is exactly where
+ * a complete tier can still connect nothing.
  */
 let relayAt: RelayEndpoint | null = null;
-/** Đang có một lượt xin vào relay đi dở — chặn hai lượt chồng nhau khi nhịp tới sớm. */
+/** A relay join request is half done — blocks two overlapping requests when the beat comes early. */
 let relayJoining = false;
 
 /**
- * Một nhịp đăng ký toàn cầu — TỰ BỎ QUA khi chưa tới lượt.
+ * One global registration beat — SKIPS ITSELF when it is not time yet.
  *
- * Phép quyết *"tới lượt chưa"* nằm ở `shouldAnnounceNow` (hàm THUẦN, có cổng soi riêng) — kể cả
- * vế **đổi địa chỉ thì đăng ngay**, thứ quyết định lane này sống hay chết. Đừng chép lại luật đó
- * vào đây: hai bản của cùng một luật là hai bản lệch nhau.
+ * The *"is it time yet"* decision lives in `shouldAnnounceNow` (a PURE function, with its own gate) — including
+ * the **address changed, announce now** clause, which decides whether this lane lives or dies. Do not copy that rule
+ * here: two copies of one rule are two copies that drift apart.
  *
- * Khi thất bại thì hẹn lại SỚM (1 phút) chứ không theo nhịp dài: một lượt trượt thường là mạng vừa
- * chập hoặc máy vừa đổi IP, và chờ cả tiếng mới thử lại là để lane chết đúng lúc nó cần nhất.
- * Thành công thì theo đúng nhịp server nói — đó là giao kèo của họ, không phải con số ta chọn.
+ * On failure, retry SOON (1 minute) rather than on the long interval: a missed run is usually the network just
+ * blipping or the machine just changing IP, and waiting a whole hour to retry lets the lane die exactly when it is needed most.
+ * On success, follow the server's interval exactly — that is their contract, not a number we pick.
  */
 async function announceBeat(port: number, host: string | null, now = Date.now()): Promise<void> {
-  // Vừa tham gia được một relay KHÁC lượt đăng trước ⇒ đăng lại NGAY, đừng đợi hết nhịp: cho tới
-  // lúc đó cụm dò vẫn nói ta không có đường relay nào, và máy kia sẽ không thử tầng 4.
+  // Just joined a relay DIFFERENT from the previous announce ⇒ announce again NOW, do not wait out the interval: until
+  // then the discovery cluster still says we have no relay path, and the other machine will not try tier 4.
   const relayChanged = (globalAnn?.relay ?? null) !== (relayAt?.url ?? null);
   if (!relayChanged && !shouldAnnounceNow(globalAnn, host, now)) return;
   /**
-   * 🔴 CHỤP địa chỉ relay MỘT LẦN, dùng chung cho cả thân tin lẫn sổ. Ghi `relayAt` sau `await` là
-   * ghi thứ ta ĐỊNH gửi chứ không phải thứ ĐÃ gửi — và nó hỏng thật, bắt được lúc chạy app thật
+   * 🔴 SNAPSHOT the relay address ONCE, shared by both the message body and the ledger. Writing `relayAt` after `await`
+   * records what we INTENDED to send, not what WAS sent — and it broke for real, caught while running the real app
    * 23/09:
    *
-   *   `relayAt` còn `null` lúc dựng thân tin ⇒ lượt đăng đi KHÔNG mang relay · lượt tham gia relay
-   *   xong **trong lúc đang chờ HTTP** ⇒ `relayAt` có giá trị · lượt đăng trả về, sổ ghi giá trị
-   *   MỚI đó ⇒ nhịp sau so `url !== url` thấy *"không đổi"* và **không bao giờ đăng lại**.
+   *   `relayAt` is still `null` when the body is built ⇒ the announce goes out WITHOUT a relay · the relay join
+   *   finishes **while waiting on HTTP** ⇒ `relayAt` has a value · the announce returns, the ledger records that NEW
+   *   value ⇒ the next beat compares `url !== url`, sees *"unchanged"* and **never announces again**.
    *
-   * Kết cục: máy này ở trong pool relay, mà cụm dò vĩnh viễn nói nó không có đường relay nào — tầng
-   * 4 dựng xong vẫn vô dụng, và **không một lỗi nào nổ**. Cổng không bắt được ca này; chạy thật mới
-   * bắt được. Bài học rộng hơn: sổ phải ghi **thứ đã làm**, không phải thứ đang định làm.
+   * Outcome: this machine is in the relay pool, yet the discovery cluster forever says it has no relay path — tier
+   * 4 built and still useless, and **not a single error fires**. The gate did not catch this case; only a real run
+   * caught it. The wider lesson: a ledger must record **what was done**, not what is about to be done.
    */
   const sentRelay = relayAt?.url ?? null;
   try {
@@ -454,7 +454,7 @@ async function announceBeat(port: number, host: string | null, now = Date.now())
       relay: sentRelay,
     };
   } catch {
-    // Không bao giờ ném lên người gọi: lane này chỉ THÊM một đường (điều 9).
+    // Never throws to the caller: this lane only ADDS a path (constitution article 9).
     globalAnn = { ok: false, at: now, nextAt: now + 60_000, host, relay: sentRelay };
   }
 }
@@ -462,46 +462,46 @@ async function announceBeat(port: number, host: string | null, now = Date.now())
 const EXT_TTL_MS = 5 * 60_000;
 let extAddr: { host: string; port: number; at: number } | null = null;
 let extBusy = false;
-/** Vì sao chưa có địa chỉ ngoài — `dns` · `no-answer` · `null` (có rồi, hoặc chưa đo lần nào). */
+/** Why there is no external address yet — `dns` · `no-answer` · `null` (have one, or never measured). */
 let extWhy: "dns" | "no-answer" | null = null;
 
 /**
- * Lý do KHÔNG đo được địa chỉ ngoài, cho bề mặt nói đúng thứ cần sửa.
+ * The reason the external address could NOT be measured, so the surface names exactly what to fix.
  *
- * Một `externalAddr: null` trần bắt người đọc đoán giữa *DNS của máy hỏng* và *mạng chặn STUN* —
- * hai bệnh vá hai kiểu khác nhau. Máy thứ hai kẹt đúng chỗ này 2026-09-22.
+ * A bare `externalAddr: null` makes the reader guess between *the machine's DNS is broken* and *the network blocks STUN* —
+ * two illnesses patched two different ways. The second machine got stuck exactly here 2026-09-22.
  */
 export function externalAddressWhy(): "dns" | "no-answer" | null {
   return extWhy;
 }
 
-/** Địa chỉ ngoài đã đo, ĐỌC THUẦN — không mở socket, không chờ mạng. `null` = chưa đo được. */
+/** The measured external address, a PURE READ — no socket opened, no waiting on the network. `null` = not measured yet. */
 export function externalAddress(): { host: string; port: number } | null {
   return extAddr ? { host: extAddr.host, port: extAddr.port } : null;
 }
 
-/** Đệm đã quá tuổi chưa — người gọi tự quyết có làm mới không. */
+/** Whether the cache is past its age — the caller decides whether to refresh. */
 export function externalAddressStale(): boolean {
   return !extAddr || Date.now() - extAddr.at > EXT_TTL_MS;
 }
 
 /**
- * Đo lại địa chỉ ngoài — MỘT lời hỏi, không phải cả bảng phân loại NAT.
+ * Measure the external address again — ONE question, not the whole NAT classification table.
  *
- * `measureNat` hỏi mọi server để phân loại ánh xạ; ở đây chỉ cần *"tôi ở địa chỉ nào"*, nên
- * `stunPublicIp` đi server đầu tiên trả lời rồi dừng.
+ * `measureNat` asks every server to classify the mapping; here we only need *"which address am I at"*, so
+ * `stunPublicIp` takes the first server that answers and stops.
  *
- * 🔴 **Hỏi UDP TRƯỚC — bản cũ chỉ hỏi TCP và đó là bug thật, không phải tối ưu bỏ lỡ.** Đo
- * 21/09: UDP **5/6** server trả lời, TCP chỉ **2/6**. Máy nào rơi vào 0/6 phía TCP thì không
- * bao giờ có địa chỉ ngoài ⇒ mã máy ra bản TRẦN ⇒ máy kia dán vào nhận *"không thấy máy đó"*,
- * và không ai đoán ra vì bề mặt không nói nó đang thiếu ĐỊA CHỈ. Đúng ca máy thứ hai 21/09.
+ * 🔴 **Ask UDP FIRST — the old build asked only TCP and that was a real bug, not a missed optimisation.** Measured
+ * 21/09: UDP **5/6** servers answered, TCP only **2/6**. A machine that lands on 0/6 on the TCP side never
+ * gets an external address ⇒ the machine code comes out BARE ⇒ the other machine pastes it and gets *"that machine was not found"*,
+ * and nobody guesses why because the surface does not say it lacks the ADDRESS. Exactly the second machine's case on 21/09.
  *
- * Cổng lấy từ CẤU HÌNH, không lấy từ phép đo: phép đo đi bằng một cổng tuỳ ý nên cổng nó báo về
- * là cổng của chính nó, vô dụng với máy kia. Thứ máy kia phải gọi vào là **cổng kênh** của máy
- * này — và nó đúng ở ngoài vì NAT đo được là GIỮ NGUYÊN cổng nguồn (`§6e`).
+ * The port comes from CONFIG, not from the measurement: the measurement goes out through an arbitrary port so the port it reports back
+ * is its own, useless to the other machine. What the other machine must dial is this machine's **channel port** —
+ * and it is right on the outside because the measured NAT KEEPS the source port (`§6e`).
  *
- * **Fail-open** (điều 9): không đo được ⇒ giữ đệm cũ, mã rơi về bản KHÔNG mang địa chỉ và ca cùng
- * mạng chạy y nguyên. Chống gọi trùng: hai lượt cùng lúc thì lượt sau dùng đệm.
+ * **Fail-open** (constitution article 9): cannot measure ⇒ keep the old cache, the code falls back to the build that carries NO address and the
+ * same-network case runs unchanged. Against double calls: two runs at once, the later one uses the cache.
  */
 export async function refreshExternalAddress(localPort = getP2pPort()): Promise<{ host: string; port: number } | null> {
   if (extBusy) return externalAddress();
@@ -518,73 +518,73 @@ export async function refreshExternalAddress(localPort = getP2pPort()): Promise<
   }
 }
 
-// ── CHỖ CHỜ ĐỤC LỖ — "slot" mà bên dán mã trước mở ra để bên kia tới lúc nào cũng gặp ─────────
+// ── HOLE-PUNCH WAITING SLOT — the "slot" the side that pastes the code first opens so the other side meets it whenever it comes ─────────
 /**
- * 🔴 **Vì sao phải có, và vì sao nó là TRẠNG THÁI NỀN chứ không phải một cú bấm.**
+ * 🔴 **Why it must exist, and why it is a BACKGROUND STATE rather than a click.**
  *
- * Bản đầu của lớp đục lỗ chạy ~20 giây rồi trả kết quả, nên hai máy phải bấm *gần như cùng lúc*.
- * User bác đúng chỗ đó: *"ai lại canh đi bấm cùng lúc"* · *"phải tạo sẵn slot chờ để bên kia
- * nhận chứ"*. Họ đúng, và đó là lỗ thiết kế, không phải cách dùng sai.
+ * The first build of the hole-punch layer ran ~20 seconds and then returned a result, so both machines had to click *almost at the same time*.
+ * The user rejected exactly that: *"who would time clicking at the same moment"* · *"you have to set up a waiting slot so the other side
+ * can pick it up"*. They are right, and it is a design hole, not misuse.
  *
- * Điều kiện vật lý không đổi được: NAT chỉ cho gói của máy kia vào **sau khi ta đã gửi ra** địa
- * chỉ của nó, nên phải bắn đều đặn để giữ lỗ mở. Thứ sai là **thời lượng**: giữ lỗ là việc của
- * daemon (tiến trình vốn đã sống), không phải của một lần bấm. Nên: bấm Kết nối = **mở một chỗ
- * chờ**; bên kia bấm lúc nào cũng gặp trong vòng một hai vòng.
+ * The physical condition cannot change: NAT only lets the other machine's packets in **after we have sent out** to its
+ * address, so we must fire steadily to keep the hole open. What was wrong is the **duration**: keeping the hole is the job of the
+ * daemon (a process that is already alive), not of one click. So: clicking Connect = **open a waiting
+ * slot**; whenever the other side clicks, it meets within one or two rounds.
  *
- * Hai máy đều mở chỗ chờ thì càng chắc — đồng hồ hai bên tự do nên hai nửa *bắn/nghe* trôi lệch
- * nhau và chắc chắn có lúc chồng lên nhau. Pha so le theo vân tay (`dialsFirst`) lo đúng một ca
- * còn lại: hai bên tình cờ khởi động cùng một khoảnh khắc.
+ * Both machines opening a waiting slot is even surer — the two clocks run free so the two *fire/listen* halves drift
+ * against each other and certainly overlap at some point. The phase stagger by fingerprint (`dialsFirst`) handles exactly the one
+ * remaining case: both sides happening to start at the same instant.
  *
- * Nhịp CHỜ cố ý loãng hơn nhịp BẮN của lượt ngắn (`retryMs` ~300 ms thay vì 40 ms): giữ một cái
- * lỗ trong nhiều phút không cần bắn dồn dập, và nó phải rẻ đủ để nằm trong daemon.
+ * The WAITING beat is deliberately sparser than the FIRING beat of a short run (`retryMs` ~300 ms instead of 40 ms): keeping a
+ * hole open for many minutes does not need rapid fire, and it must be cheap enough to live in the daemon.
  */
 export interface PunchWaitInfo {
-  /** Vân tay máy đang chờ — để bề mặt nói ĐANG chờ ai, không nói chung chung. */
+  /** Fingerprint of the machine being waited for — so the surface says WHO it is waiting for, not something vague. */
   peerId: string;
   addr: string;
   since: string;
-  /** Đã qua bao nhiêu vòng — con số DUY NHẤT chứng minh nó còn sống, không phải cờ `true`. */
+  /** How many rounds have passed — the ONLY number that proves it is still alive, not a `true` flag. */
   rounds: number;
-  /** Có kết cục rồi thì giữ lại để bề mặt nói xong/hỏng, không im lặng biến mất. */
+  /** Once there is an outcome keep it so the surface says done/failed, rather than vanishing silently. */
   outcome?: { won: "goi" | "nhan" | null; error?: string; at: string; received: number; sent: number };
 }
 
 let punchWait: { info: PunchWaitInfo; stopped: boolean } | null = null;
 
-/** Chỗ chờ hiện tại (kể cả đã có kết cục), hoặc `null` khi chưa ai mở. */
+/** The current waiting slot (including one with an outcome), or `null` when nobody has opened one. */
 export function punchWaitState(): PunchWaitInfo | null {
   return punchWait ? { ...punchWait.info } : null;
 }
 
 /**
- * Sàn thời gian giữa hai lượt mở chỗ chờ TỰ GIỮ. Một lượt bình thường chạy hết trần (10 phút)
- * nên sàn này không bao giờ chạm tới; nó chỉ nổ khi lượt kết thúc bất thường nhanh — và đó
- * đúng lúc cần chặn vòng quay chặt.
+ * Floor on the time between two openings of a SELF-HELD waiting slot. A normal run uses up the ceiling (10 minutes)
+ * so this floor is never reached; it only fires when a run ends abnormally fast — and that is
+ * exactly when a tight spin must be blocked.
  */
 export const RENEW_FLOOR_MS = 3000;
 
-/** Đóng chỗ chờ. Rút lại được cú bấm của mình là điều kiện để nó không thành một cái bẫy. */
+/** Close the waiting slot. Being able to take back your own click is the condition for it not becoming a trap. */
 export function cancelPunchWait(): void {
   if (punchWait) punchWait.stopped = true;
   punchWait = null;
 }
 
 /**
- * Mở chỗ chờ tới một máy. Gọi lại ⇒ **thay** chỗ cũ (một lúc một chỗ chờ, không xếp hàng ngầm —
- * hai vòng đục lỗ cùng giữ một cổng là tự chặn nhau).
+ * Open a waiting slot to a machine. Called again ⇒ **replaces** the old slot (one waiting slot at a time, no hidden queue —
+ * two hole-punch loops holding the same port block each other).
  *
- * Trả về NGAY: người bấm thấy *"đang chờ"*, không đứng nhìn một thanh chạy 20 giây rồi nhận lỗi.
+ * Returns AT ONCE: the person who clicked sees *"waiting"*, rather than watching a 20-second bar and then getting an error.
  */
 export function armPunchWait(o: {
   /**
-   * Máy cần gặp. **`null` = GIỮ LỖ MỞ mà không biết máy kia ở đâu** — nửa *bắn* nhắm một server
-   * công khai chỉ để tạo ánh xạ, nửa *nghe* vẫn bind đúng cổng đục lỗ.
+   * The machine to meet. **`null` = KEEP THE HOLE OPEN without knowing where the other machine is** — the *fire* half aims at a server
+   * public one only to create a mapping, the *listen* half still binds exactly the hole-punch port.
    *
-   * 🔴 Đây là đường **MỘT BÊN DÁN**: A giữ lỗ, B dán mã của A (mã mang địa chỉ ngoài của A) rồi gọi
-   * vào. NAT của A lọc KHÔNG phụ thuộc đích ⇒ gói của B vào được và A không cần biết B là ai. Lọc
-   * phụ thuộc địa chỉ ⇒ không vào được, và lúc đó mới cần dán cả hai bên.
-   * ⚠ **Thuộc tính đó CHƯA ĐO ĐƯỢC từ một máy** (`§6e`: server 5780 duy nhất không tuân
-   * CHANGE-REQUEST) ⇒ dựng đường này là để HAI MÁY THẬT trả lời, không phải để khẳng định nó chạy.
+   * 🔴 This is the **ONE-SIDE-PASTES** path: A holds the hole, B pastes A's code (the code carries A's external address) and then dials
+   * in. A's NAT filters INDEPENDENT of the destination ⇒ B's packets get in and A does not need to know who B is. Filtering
+   * dependent on the address ⇒ they cannot get in, and only then do both sides need to paste.
+   * ⚠ **That property CANNOT YET BE MEASURED from one machine** (`§6e`: server 5780, the only one, does not honour
+   * CHANGE-REQUEST) ⇒ this path is built so TWO REAL MACHINES give the answer, not to claim that it works.
    */
   target: { host: string; port: number; deviceId?: string } | null;
   shareKey: string;
@@ -592,40 +592,40 @@ export function armPunchWait(o: {
   allowedPeers: string[];
   wantPair?: boolean;
   /**
-   * 🔴 **Nửa NGHE của chỗ chờ phải có cái này, nếu không nó TỪ CHỐI máy lạ và cả đường
-   * MỘT-BÊN-DÁN chết ngay từ cấu tạo.**
+   * 🔴 **The LISTEN half of the waiting slot must have this, otherwise it REFUSES strangers and the whole
+   * ONE-SIDE-PASTES path is dead by construction.**
    *
-   * Bản đầu chỉ truyền `onPaired` — mà `onPaired` là hook của bên GỌI (`peer.ts`), không bao
-   * giờ bắn ở bên nghe. Thứ mở cửa cho máy chưa quen là `acceptPeer`: `peer.ts` tính
-   * `pairing = !known && (typeof acceptPeer === "function" || wantPair)`, nên thiếu nó thì sổ
-   * máy rỗng ⇒ `"máy lạ, chưa ghép đôi"` ⇒ B dán mã của A xong ngồi chờ, A không nhận gì.
-   * Đúng triệu chứng user báo 21/09. Chìa vẫn gác cửa: hàm này chỉ chạy SAU bước chứng minh
-   * cùng `share.key`.
+   * The first build passed only `onPaired` — and `onPaired` is the DIALER side's hook (`peer.ts`), it never
+   * fires on the listening side. What opens the door to an unfamiliar machine is `acceptPeer`: `peer.ts` computes
+   * `pairing = !known && (typeof acceptPeer === "function" || wantPair)`, so without it the machine
+   * ledger is empty ⇒ the "stranger, not paired yet" refusal ⇒ B pastes A's code and sits waiting, A receives nothing.
+   * Exactly the symptom the user reported on 21/09. The key still guards the door: this function only runs AFTER the step proving
+   * the same `share.key`.
    */
   acceptPeer?: (peerDeviceId: string) => boolean;
   localPort: number;
-  /** Trần thời gian chờ. Vô hạn là một cái bẫy: lỗ giữ mãi mà không ai nói cho người dùng biết. */
+  /** Ceiling on waiting time. Unlimited is a trap: the hole kept forever with nobody telling the user. */
   waitMs?: number;
   /**
-   * Hết trần thì MỞ LẠI, chừng nào kênh còn bật. Chỉ dành cho chỗ chờ TỰ GIỮ (`target: null`).
+   * When the ceiling is reached, OPEN AGAIN, as long as the channel is still on. Only for a SELF-HELD waiting slot (`target: null`).
    *
-   * 🔴 Vì sao bắt buộc: `startChannelServer` mở chỗ chờ đúng MỘT lần lúc daemon bật, mà trần là
-   * 10 phút ⇒ từ phút 11 trở đi **không ai nghe cổng đục lỗ nữa**, trong khi bề mặt vẫn khai
-   * *"máy nào có mã của máy này đều gọi vào được"*. Đo trên log 21/09: chỗ chờ đóng lúc
-   * `14:52:57Z` rồi im tới hết ngày. Một lời hứa hết hạn sau 10 phút mà không ai nói là hỏng
-   * nặng hơn không hứa.
+   * 🔴 Why it is mandatory: `startChannelServer` opens the waiting slot exactly ONCE when the daemon starts, and the ceiling is
+   * 10 minutes ⇒ from minute 11 on **nobody listens on the hole-punch port any more**, while the surface still claims
+   * *"any machine that has this machine's code can dial in"*. Measured in the log of 21/09: the waiting slot closed at
+   * `14:52:57Z` and stayed silent for the rest of the day. A promise that expires after 10 minutes with nobody saying so is worse
+   * than no promise.
    *
-   * KHÔNG áp cho chỗ chờ do người BẤM (`target` khác `null`): cú bấm là một việc có hạn, tự
-   * mở lại mãi là giữ lỗ NAT cho một việc người dùng tưởng đã xong.
+   * NOT applied to a waiting slot a person CLICKED (`target` other than `null`): a click is a bounded task; reopening it
+   * forever keeps a NAT hole for a task the user thinks is done.
    */
   renew?: boolean;
   roundMs?: number;
   retryMs?: number;
   onPaired?: (peerDeviceId: string) => void;
-  /** Liên kết ĐẾN qua relay: từng lượt + lúc bắt tay — đi tiếp xuống `acceptRelayInvite`. */
+  /** INCOMING link over the relay: each round + the handshake moment — passed on down to `acceptRelayInvite`. */
   onLinkRound?: (peerDeviceId: string, r: SyncOutcome) => void;
   onLinkOpen?: (peerDeviceId: string, via: "direct" | "relay") => void;
-  /** Liên kết ĐẾN đã đóng — chỉ bắn cho phiên ĐÃ bắt tay xong (cặp với `onLinkOpen`). */
+  /** INCOMING link closed — fires only for a session that HAS finished the handshake (pairs with `onLinkOpen`). */
   onLinkClose?: (peerDeviceId: string) => void;
   onReceived?: (blocks: number) => void;
   log?: (msg: string) => void;
@@ -636,8 +636,8 @@ export function armPunchWait(o: {
   const waitMs = o.waitMs ?? 10 * 60_000;
   const info: PunchWaitInfo = {
     peerId: o.target?.deviceId ?? "",
-    // RỖNG = không nhắm máy nào (đang giữ lỗ mở). Trường này là DỮ LIỆU, không phải một câu:
-    // backend không soạn chữ tiếng Việt cho UI — chữ đi qua i18n (`§Ngôn ngữ`, audit 07/09 #3).
+    // EMPTY = not aiming at any machine (holding the hole open). This field is DATA, not a sentence:
+    // the backend does not compose Vietnamese text for the UI — text goes through i18n (the Language section, audit 07/09 #3).
     addr: o.target ? `${o.target.host}:${o.target.port}` : "",
     since: new Date().toISOString(),
     rounds: 0,
@@ -650,35 +650,35 @@ export function armPunchWait(o: {
       : `[channel] phiên chờ kết nối đang mở ở cổng ${o.localPort} — mọi máy có mã của máy này đều kết nối được`,
   );
 
-  // Không biết máy kia ⇒ bắn ra một đích CÔNG KHAI chỉ để tạo ánh xạ. Đích là gì không quan trọng;
-  // thứ quan trọng là NAT thấy một gói ĐI RA từ cổng này. Địa chỉ tài liệu RFC 5737 thì không ai
-  // trả lời (đủ để mở ánh xạ), nhưng dùng một server STUN THẬT thì gói còn được hồi đáp nên ánh xạ
-  // sống lâu hơn — và nó vốn đã nằm trong danh sách công khai của `stun.ts`.
+  // Other machine unknown ⇒ fire at a PUBLIC target only to create a mapping. What the target is does not matter;
+  // what matters is that the NAT sees a packet GOING OUT from this port. An RFC 5737 documentation address gets no
+  // answer (enough to open the mapping), but with a REAL STUN server the packet also gets a reply so the mapping
+  // lives longer — and it is already in the public list of `stun.ts`.
   const hold = { host: "203.0.113.1", port: 9, deviceId: o.target?.deviceId };
 
   const armedAt = Date.now();
   /**
-   * Mở lại chỗ chờ TỰ GIỮ khi lượt này kết thúc — kể cả lượt vừa GẶP được máy kia.
+   * Reopen the SELF-HELD waiting slot when this run ends — including a run that just MET the other machine.
    *
-   * Mở lại sau khi THẮNG cũng quan trọng ngang khi trượt: xong một phiên mà không mở lại thì
-   * máy này im từ đó, và lượt đồng bộ sau của máy kia không còn cửa nào vào.
+   * Reopening after a WIN matters as much as after a miss: finish one session without reopening and
+   * this machine goes silent from then on, and the other machine's next sync run has no door left to come in.
    *
-   * `RENEW_FLOOR_MS` chặn vòng quay chặt: lượt nào kết thúc bất thường nhanh (cổng bị chiếm
-   * vĩnh viễn chẳng hạn) mà mở lại ngay là đốt CPU cho một việc không bao giờ chạy được.
-   * `unref` để một bộ hẹn giờ nền không giữ tiến trình sống — đúng ca `stopChannelServer` đã
-   * phải vá khi một cổng test treo 10 phút; đây là đồng hồ CANH CHỪNG, không phải nhịp mà
-   * ai đó đang đợi (`05_TODO` bẫy `unref`).
+   * `RENEW_FLOOR_MS` blocks a tight spin: a run that ends abnormally fast (the port taken
+   * permanently, for example) and reopens at once burns CPU on a task that can never run.
+   * `unref` so a background timer does not keep the process alive — exactly the case `stopChannelServer` already
+   * had to patch when a test gate hung for 10 minutes; this is a WATCHDOG clock, not a beat that
+   * someone is waiting on (`05_TODO` `unref` trap).
    */
   const renewIfWanted = (): void => {
-    // Phép kiểm ở ĐÂY chỉ là lối thoát rẻ — nó KHÔNG phải cái gác. Trạng thái có thể đổi giữa
-    // lúc hẹn và lúc bắn, nên thứ thật sự quyết định là phép kiểm TRONG đồng hồ bên dưới.
-    // (Ghi ra vì một đột biến bỏ phép kiểm ở dòng này KHÔNG làm cổng đỏ — nó tương đương, và
-    // đọc nhầm nó thành "cổng không soi gì" là kết luận sai.)
+    // The check HERE is only a cheap exit — it is NOT the guard. The state can change between
+    // scheduling and firing, so what truly decides is the check INSIDE the clock below.
+    // (Written down because a mutation that drops the check on this line does NOT turn the gate red — it is equivalent, and
+    // misreading that as "the gate checks nothing" is a wrong conclusion.)
     if (!o.renew || slot.stopped || punchWait !== slot || !getP2pEnabled()) return;
     const timer = setTimeout(
       () => {
-        // 🔴 CÁI GÁC THẬT. Giữa lúc hẹn và lúc chạy, người dùng có thể đã tắt kênh hoặc mở một
-        // chỗ chờ khác; mở lại lúc đó là giữ một lỗ NAT cho một kênh đã tắt (`app-design §F15`).
+        // 🔴 THE REAL GUARD. Between scheduling and running, the user may have turned the channel off or opened another
+        // waiting slot; reopening then keeps a NAT hole for a channel that is off (`app-design §F15`).
         if (slot.stopped || punchWait !== slot || !getP2pEnabled()) return;
         armPunchWait(o);
       },
@@ -699,16 +699,16 @@ export function armPunchWait(o: {
     forward: forwardHub,
     // the peer addresses mail by host name: a punched session that did not say it carried no mail (plan/40)
     hostName: hostname(),
-    // Hai hook, hai VAI khác nhau — truyền thiếu một cái là bịt một chiều mà không lỗi nào nổ:
-    // `acceptPeer` mở cửa khi TA là bên nghe · `onPaired` ghi sổ khi TA là bên gọi.
+    // Two hooks, two different ROLES — pass one too few and one direction is sealed with no error firing:
+    // `acceptPeer` opens the door when WE are the listener · `onPaired` records when WE are the dialer.
     acceptPeer: o.acceptPeer,
     onPaired: o.onPaired,
     localPort: o.localPort,
     rounds: Math.max(1, Math.ceil(waitMs / roundMs)),
     roundMs,
     retryMs: o.retryMs ?? 300,
-    // Chốt dừng gồm CẢ phép so danh tính chỗ chờ: mở chỗ mới thì vòng cũ phải tự rút, nếu không
-    // hai vòng cùng giành một cổng và cả hai cùng trượt.
+    // The stop check includes the waiting slot identity comparison TOO: open a new slot and the old loop must withdraw itself, otherwise
+    // two loops fight over one port and both miss.
     shouldStop: () => slot.stopped || punchWait !== slot,
     onRound: ({ round }) => {
       slot.info.rounds = round;
@@ -740,37 +740,37 @@ export function armPunchWait(o: {
 }
 
 
-/** Tiền tố mã máy. Đổi bản là đổi tiền tố — máy cũ nhận ra ngay là không đọc được, không đoán. */
+/** Machine code prefix. Changing the version changes the prefix — an old machine sees at once it cannot read it, no guessing. */
 const CODE_PREFIX = "ZM1.";
 export interface MachineCode {
   fingerprint: string;
   /**
-   * Địa chỉ NGOÀI mà máy tự đo được bằng STUN. Vắng ⇒ mã chỉ dùng được khi hai máy CÙNG MẠNG.
+   * The EXTERNAL address the machine measured itself with STUN. Absent ⇒ the code only works when the two machines are on the SAME NETWORK.
    *
-   * 🔴 **Vì sao mã mang địa chỉ LẠI, sau khi đã gỡ hôm `[2026-09-21c]`.** Vế bị gỡ là **địa chỉ
-   * LAN**, và lý do là nó đổi (đo: `.90 → .81 → .6` trong một ngày) **và tầng dò LAN làm việc đó tốt
-   * hơn** — nó thấy địa chỉ HIỆN TẠI. Lý do đó **không áp cho địa chỉ ngoài**: khác mạng thì không có
-   * tầng dò nào thay được, nên mã là chỗ DUY NHẤT chở được nó.
+   * 🔴 **Why the code carries an address AGAIN, after it was removed on `[2026-09-21c]`.** The removed part was the **LAN
+   * address**, and the reason was that it changes (measured: `.90 → .81 → .6` in one day) **and the LAN discovery tier does that better**
+   * — it sees the CURRENT address. That reason **does not apply to the external address**: on different networks no
+   * discovery tier can replace it, so the code is the ONLY place that can carry it.
    *
-   * Đây đúng mô hình user chốt 2026-09-13: *"ID chính là bộ khai báo IP, chỉ là IP không lộ ra bên
-   * ngoài thôi — vẫn liên kết trực tiếp được"*. Người dùng dán MỘT chuỗi, không bao giờ thấy một IP.
+   * This is exactly the model the user settled 2026-09-13: *"the ID is the IP declaration, it's just that the IP doesn't show on the
+   * outside — it can still link directly"*. The user pastes ONE string, never sees an IP.
    *
-   * ⚠ **Chỉ nhận địa chỉ CÔNG KHAI.** Nhét một địa chỉ dải riêng vào đây là tái tạo đúng cái bẫy
-   * `[2026-09-21c]` vừa gỡ: nó vô dụng ở mạng khác và hết hạn nhanh. Có ca ÂM giữ.
+   * ⚠ **Only PUBLIC addresses are accepted.** Putting a private-range address here recreates exactly the trap
+   * `[2026-09-21c]` just removed: it is useless on another network and expires fast. A NEGATIVE case holds it.
    */
   external?: { host: string; port: number };
 }
 
-/** Kiểu địa chỉ trong mã. Byte này là byte `0` bỏ không từ thời relay — dùng lại, không nới khuôn. */
+/** Address type in the code. This byte is the byte `0` left unused since the relay days — reused, the format is not widened. */
 const CODE_ADDR_NONE = 0;
 const CODE_ADDR_IPV4 = 1;
 
 /**
- * Bốn byte của một địa chỉ IPv4 **CÔNG KHAI**, hoặc `null`.
+ * The four bytes of a **PUBLIC** IPv4 address, or `null`.
  *
- * Loại thẳng loopback · dải riêng (10/8 · 172.16/12 · 192.168/16) · link-local (169.254/16) ·
- * CGNAT (100.64/10). Một địa chỉ như thế trong mã không giúp được ca khác mạng, mà lại làm người
- * dùng tin là giúp — bề mặt nói dối bằng dữ liệu thay vì bằng chữ.
+ * Rejects outright loopback · private ranges (10/8 · 172.16/12 · 192.168/16) · link-local (169.254/16) ·
+ * CGNAT (100.64/10). Such an address in the code does not help the different-network case, yet makes the person
+ * believe it does — the surface lying with data instead of with words.
  */
 export function publicIpv4Bytes(host: string): Buffer | null {
   const parts = host.trim().split(".");
@@ -783,22 +783,22 @@ export function publicIpv4Bytes(host: string): Buffer | null {
   if (a === 192 && b === 168) return null;
   if (a === 169 && b === 254) return null;
   if (a === 100 && b >= 64 && b <= 127) return null;
-  if (a >= 224) return null; // multicast + dự trữ
+  if (a >= 224) return null; // multicast + reserved
   return Buffer.from(n);
 }
 /**
- * MỘT chuỗi để đưa cho máy kia: **vân tay + relay**. Dán một lần là máy kia biết mình LÀ AI và GẶP Ở
- * ĐÂU — không hỏi thêm gì (app-design §F0).
+ * ONE string to hand to the other machine: **fingerprint + relay**. Pasted once, the other machine knows WHO it is and WHERE TO
+ * MEET — asks nothing more (app-design §F0).
  *
- * 🔴 **KHÔNG mang địa chỉ LAN**, dù trước đó có. Hai lý do, lý do sau nặng hơn: nó chiếm hơn nửa chuỗi,
- * và nó **hết hạn** — đo 2026-09-21 trên chính máy này, địa chỉ Wi-Fi đổi **ba lần trong một ngày**
- * (`.90 → .81 → .6`). Một mã người ta chép đi rồi dán lại sau vài hôm mà mang địa chỉ chết thì chỉ
- * làm máy kia gọi vào chỗ không còn ai. Ca cùng mạng do tầng dò LAN lo (nó thấy địa chỉ HIỆN TẠI);
- * ai cần khai tay thì ô nhập vẫn nhận `host:port` như cũ.
+ * 🔴 **Does NOT carry the LAN address**, even though it used to. Two reasons, the second weighs more: it takes over half the string,
+ * and it **expires** — measured 2026-09-21 on this very machine, the Wi-Fi address changed **three times in one day**
+ * (`.90 → .81 → .6`). A code someone copies and pastes a few days later that carries a dead address only
+ * makes the other machine dial a place where nobody is. The same-network case is handled by the LAN discovery tier (it sees the CURRENT address);
+ * whoever needs to declare by hand, the input box still accepts `host:port` as before.
  *
- * Khuôn nhị phân, không JSON: `[ver 1][vân tay 32 byte][phần mở rộng 1 byte = 0]` rồi base32 — cùng
- * bảng chữ với device ID nên mã đọc và gõ lại được. Byte cuối để dành cho lớp ĐỤC LỖ NAT (`§7 ⑩`)
- * mang thêm dữ kiện điểm hẹn; bản nay luôn là 0.
+ * Binary format, not JSON: `[ver 1][fingerprint 32 bytes][extension 1 byte = 0]` then base32 — the same
+ * alphabet as the device ID so the code can be read and typed back. The last byte is reserved for the NAT HOLE-PUNCH layer (`§7 ⑩`)
+ * to carry rendezvous data; in this build it is always 0.
  */
 export function encodeMachineCode(m: MachineCode): string {
   const fp = deviceIdBytes(m.fingerprint);
@@ -814,15 +814,15 @@ export function encodeMachineCode(m: MachineCode): string {
   tail.writeUInt16BE(port, 5);
   return CODE_PREFIX + base32(Buffer.concat([Buffer.from([1]), fp, tail]));
 }
-/** Đọc mã máy. Không phải mã ⇒ `null` (để nơi gọi rơi về nhánh địa chỉ trần), KHÔNG ném. */
+/** Read a machine code. Not a code ⇒ `null` (so the caller falls back to the bare address branch), does NOT throw. */
 export function parseMachineCode(raw: string): MachineCode | null {
   const s = raw.trim();
   if (!s.startsWith(CODE_PREFIX)) return null;
   const buf = unbase32(s.slice(CODE_PREFIX.length).replace(/[^A-Za-z0-9]/g, "").toUpperCase());
   if (!buf || buf.length < 34 || buf.readUInt8(0) !== 1) return null;
   const out: MachineCode = { fingerprint: deviceIdFromBytes(buf.subarray(1, 33)) };
-  // Mã KHÔNG mang địa chỉ vẫn hợp lệ — đó là mã của một máy chưa đo được địa chỉ ngoài, và ca
-  // cùng mạng không cần nó. Đọc thêm CHỈ khi byte kiểu nói có, và chỉ khi địa chỉ là CÔNG KHAI.
+  // A code WITHOUT an address is still valid — it is the code of a machine that has not measured its external address, and the
+  // same-network case does not need it. Read further ONLY when the type byte says so, and only when the address is PUBLIC.
   if (buf.readUInt8(33) === CODE_ADDR_IPV4 && buf.length >= 40) {
     const host = Array.from(buf.subarray(34, 38)).join(".");
     const port = buf.readUInt16BE(38);
@@ -838,62 +838,62 @@ export interface ChannelServeResult {
 }
 
 /**
- * NGHE kết nối từ máy đã ghép đôi — mảnh cuối để hai máy nói chuyện được.
+ * LISTEN for connections from paired machines — the last piece that lets two machines talk.
  *
- * 🔴 Không có hàm này thì cả lớp kênh là một cánh cửa KHÔNG AI MỞ: `serveChannel` đã viết xong
- * từ 13/09 nhưng **không nơi nào gọi**, nên máy kia dù cài đúng bản vẫn không nối vào được, và
- * bề mặt thì vẫn khoe "kênh đã sẵn sàng". Đo 2026-09-15: `grep serveChannel` toàn `backend/src`
- * chỉ ra đúng một dòng — chính chỗ khai nó.
+ * 🔴 Without this function the whole channel layer is a door NOBODY OPENS: `serveChannel` was finished
+ * on 13/09 but **nothing called it**, so the other machine, even with the right build installed, still could not connect, and
+ * the surface still boasted "channel ready". Measured 2026-09-15: `grep serveChannel` over all of `backend/src`
+ * found exactly one line — the place that declares it.
  *
- * HAI CỬA TỪ CHỐI, và mỗi cửa nói rõ lý do thay vì im lặng không nghe:
- *  ① `p2pEnabled` tắt ⇒ không nghe (mặc định của mọi máy);
- *  ② chưa có chìa chung ⇒ không nghe, vì phép chứng minh cùng chìa (`plan/24 §7c ②`) là thứ chặn
- *    hai kho LẠ chở khối cho nhau — và từ 2026-09-20 nó là thứ DUY NHẤT gác cửa.
+ * TWO REFUSAL DOORS, and each states its reason instead of silently not listening:
+ *  ① `p2pEnabled` off ⇒ do not listen (the default on every machine);
+ *  ② no shared key yet ⇒ do not listen, because the same-key proof (`plan/24 §7c ②`) is what stops
+ *    two STRANGE stores carrying blocks to each other — and since 2026-09-20 it is the ONLY thing guarding the door.
  *
- * 🔄 Cửa "chưa ghép đôi máy nào" ĐÃ BỎ cùng mã kết nối (user chốt 2026-09-20). Nó tồn tại vì hồi đó
- * máy lạ còn phải đọc một mã 6 số, nên mở cổng khi chưa ghép ai là mở vô ích. Nay máy nào chứng minh
- * được cùng chìa là vào được, nên bật kênh = nghe ngay — đúng điều 16 mục 9 (*tự động, người dùng
- * không phải nhớ bấm gì*).
+ * 🔄 The "no machine paired yet" door was REMOVED together with the connection code (user settled 2026-09-20). It existed because back then
+ * a stranger still had to read a 6-digit code, so opening the port with nobody paired was pointless. Now any machine that proves
+ * the same key gets in, so turning the channel on = listening at once — exactly constitution article 16 item 9 (*automatic, the user
+ * does not have to remember to click anything*).
  *
- * Gọi lại khi đang chạy ⇒ đóng bản cũ rồi mở lại theo cấu hình mới (người dùng vừa đổi cổng
- * hoặc vừa ghép thêm máy). Fail-open (điều 9): cổng bận/đang bị chiếm ⇒ trả `reason`, KHÔNG
- * ném — một lỗi ở lớp phụ không được phép làm chết daemon.
+ * Called again while running ⇒ close the old instance and reopen with the new config (the user just changed the port
+ * or just paired another machine). Fail-open (constitution article 9): port busy/taken ⇒ return `reason`, do NOT
+ * throw — an error in a side layer is not allowed to kill the daemon.
  */
 export async function startChannelServer(o: {
   shareKey?: string | null;
   appVersion: string;
-  /** Máy vừa chứng minh cùng chìa xin vào sổ ⇒ hàm này ghi vân tay nó lại và trả `true`. */
+  /** A machine that just proved the same key asks to join the ledger ⇒ this function records its fingerprint and returns `true`. */
   acceptPeer?: (peerDeviceId: string) => boolean;
   onReceived?: (blocks: number) => void;
   /**
-   * Mỗi LƯỢT đồng bộ xong trên liên kết ĐẾN — thứ bề mặt cần để nói *"đang nối"*.
+   * Each sync ROUND finished on an INCOMING link — what the surface needs to say *"connected"*.
    *
-   * 🔴 Vì sao không dùng `onDone` được: từ khi lớp nghe thường trực, `onDone` chỉ nổ lúc liên kết
-   * CHẾT. Một liên kết khoẻ, chở dữ liệu suốt, sẽ **im lặng ở mọi hố báo** — và thẻ máy lại hiện
-   * *"chưa nối"* đúng như con bug đang vá, chỉ đổi nguyên nhân.
+   * 🔴 Why `onDone` cannot be used: since the listening layer became persistent, `onDone` only fires when the link
+   * DIES. A healthy link, carrying data all the time, would be **silent at every report hook** — and the machine card would again show
+   * *"not connected"* exactly like the bug being patched, only with a different cause.
    *
-   * Và nó là hố DUY NHẤT cho ca máy kia gọi được ta còn ta gọi không được nó (NAT một chiều):
-   * liên kết CÓ THẬT, nhưng lớp giữ-liên-kết bên này không biết gì về nó.
+   * And it is the ONLY hook for the case where the other machine can dial us but we cannot dial it (one-way NAT):
+   * the link IS REAL, but the link-keeping layer on this side knows nothing about it.
    */
   onLinkRound?: (peerDeviceId: string, r: SyncOutcome) => void;
   /**
-   * Bắt tay XONG trên một liên kết ĐẾN, kèm đường (thẳng/relay) — thẻ lên "đang nối" tại đây.
+   * Handshake DONE on an INCOMING link, with the path (direct/relay) — the card goes to "connected" here.
    *
-   * 🔴 Đo 2026-09-25: máy kia xanh, máy này không, cùng một liên kết. Vì đường ĐI của máy kia lên
-   * ngay lúc bắt tay (`onOpen` ở lớp giữ-liên-kết), còn máy này chỉ có đường ĐẾN và đường đó chỉ
-   * báo khi trọn một lượt (`onLinkRound`) — lượt đầu chở cả kho. Hai máy nhìn CÙNG một ống mà một
-   * bên nói "đang nối", một bên nói "đang nối lại".
+   * 🔴 Measured 2026-09-25: the other machine green, this one not, on the same link. Because the other machine's OUTGOING path comes up
+   * right at the handshake (`onOpen` in the link-keeping layer), while this machine has only the INCOMING path and that path only
+   * reports when a whole round completes (`onLinkRound`) — the first round carries the whole store. Two machines looking at the SAME pipe, one
+   * side saying "connected", the other saying "reconnecting".
    */
   onLinkOpen?: (peerDeviceId: string, via: "direct" | "relay") => void;
-  /** Liên kết ĐẾN đã đóng — chỉ bắn cho phiên ĐÃ bắt tay xong (cặp với `onLinkOpen`). */
+  /** INCOMING link closed — fires only for a session that HAS finished the handshake (pairs with `onLinkOpen`). */
   onLinkClose?: (peerDeviceId: string) => void;
   log?: (msg: string) => void;
 } ): Promise<ChannelServeResult> {
   const log = o.log ?? (() => {});
   stopChannelServer();
   if (!getP2pEnabled()) {
-    // Bất biến: TẮT kênh là tắt MỌI thứ của kênh. Để một chỗ chờ sống sau khi người dùng gạt tắt
-    // là giữ lỗ NAT mở cho một kênh họ vừa tắt — đúng kiểu công tắc không tắt thật mà §F15 cấm.
+    // Invariant: turning the channel OFF turns off EVERYTHING of the channel. Leaving a waiting slot alive after the user switches it off
+    // keeps a NAT hole open for a channel they just turned off — exactly the switch-that-does-not-really-switch-off that §F15 forbids.
     cancelPunchWait();
     return { listening: false, reason: "kênh đang TẮT" };
   }
@@ -901,15 +901,15 @@ export async function startChannelServer(o: {
   const key = (o.shareKey ?? "").trim();
   if (!key) return { listening: false, reason: "chưa có chìa share" };
   const port = getP2pPort();
-  // Số phiên ĐẾN đã bắt tay xong, theo máy — để `onLinkClose` chỉ bắn cho phiên đã mở.
+  // Number of INCOMING sessions that finished the handshake, per machine — so `onLinkClose` fires only for sessions that opened.
   const openedIn = new Map<string, number>();
   try {
     const server = await serveChannel(
       {
         port,
-        // KHÔNG `ensure`: bật kênh chưa phải là ghi. Lớp nhận khối (`blocks.ts`) tự tạo thư mục
-        // đúng lúc có khối thật. Tạo sẵn ở đây đẻ một folder RỖNG mà `conform` kêu mỗi lượt —
-        // đúng dấu chân đã phải vá hôm 15/09, và một cổng kêu suốt là cổng sắp bị bỏ qua.
+        // NO `ensure`: turning the channel on is not a write yet. The block receiving layer (`blocks.ts`) creates the folder itself
+        // exactly when there are real blocks. Creating it ahead here spawns an EMPTY folder that `conform` complains about every run —
+        // exactly the footprint that had to be patched on 15/09, and a gate that complains all the time is a gate about to be ignored.
         blocks: blockIO(),
         identity: channelIdentity(),
         shareKey: key,
@@ -922,20 +922,20 @@ export async function startChannelServer(o: {
     remotes: phoneRemotes(),
         hostName: hostname(),
         onPeerName: (id: string, nm: string) => setPeerName(id, nm),
-        // Cửa nghe THẲNG từng không truyền log ⇒ mọi phiên đến qua đường thẳng CÂM: không `phiên #n`,
-        // không chẩn đoán lượt kẹt, không dòng mirror nào (đo 25/09 khi liên kết chuyển sang đường thẳng).
+        // The DIRECT listening door used to pass no log ⇒ every session arriving over the direct path was MUTE: no `session #n` line,
+        // no diagnosis of a stuck round, not a single mirror line (measured 25/09 when the link switched to the direct path).
         log,
-        // 🔴 LỚP NGHE CŨNG PHẢI THƯỜNG TRỰC — một liên kết là thoả thuận của HAI máy.
+        // 🔴 THE LISTENING LAYER MUST ALSO BE PERSISTENT — a link is an agreement between TWO machines.
         //
-        // Đo tại trận 2026-09-24, ngay sau khi 3.5.8 lên cả hai máy: cả hai vĩnh viễn hiện *"đang
-        // nối lại"*, mà nhật ký lại có `phiên với … — đã nhận 122 khối` rồi `hợp nhất xong: 231
-        // khối mới`. Dữ liệu CÓ chảy; dòng đó chính là lúc phiên **kết thúc**. Bên gọi bật cờ
-        // thường trực, bên nghe thì không, nên đầu nghe đóng ống sau lượt một và giết luôn liên
-        // kết của đầu kia. Hai máy thay nhau làm việc đó ⇒ không bên nào giữ nổi liên kết.
+        // Measured on the spot 2026-09-24, right after 3.5.8 went onto both machines: both forever showed *"reconnecting"*,
+        // yet the log had "session with … — received 122 blocks" and then "merge done: 231
+        // new blocks". Data DID flow; that line is exactly when the session **ends**. The dialer set the persistent
+        // flag, the listener did not, so the listening end closed the pipe after round one and killed the other end's
+        // link too. The two machines took turns doing that ⇒ neither side could keep a link.
         //
-        // Cổng `p2p-mirror` đã bắt đúng lỗ này ngay lượt chạy đầu — nhưng nó được vá TRONG PHÉP
-        // THỬ mà quên vá ở đây. Bài học: phép thử bắt được một lỗ thì phải hỏi *"chỗ THẬT đã vá
-        // chưa"*, không chỉ *"phép thử xanh chưa"*.
+        // The `p2p-mirror` gate caught exactly this hole on its first run — but it was patched IN THE
+        // TEST and forgotten here. Lesson: when a test catches a hole, ask *"has the REAL place been patched
+        // yet"*, not only *"is the test green yet"*.
         persistent: true,
         // An INBOUND link needs a kick too: when the other machine is the one that dialled, this is the only live pipe,
         // and the fast lane (plan/24 §12) must offer a freshly sealed block on it now, not at the next 30 s round.
@@ -949,19 +949,19 @@ export async function startChannelServer(o: {
         onSyncRound: (r: SyncOutcome) => {
           notePeerSync(r.peerDeviceId, "nghe", r);
           if (r.peerDeviceId) o.onLinkRound?.(r.peerDeviceId, r);
-          // Chỉ nói khi có việc THẬT xảy ra. Liên kết thường trực chạy một lượt mỗi 30 giây; in
-          // cả lượt rỗng là mỗi ngày vài nghìn dòng, và một nhật ký ngập là nhật ký không ai đọc.
+          // Speak only when something REAL happens. A persistent link runs a round every 30 seconds; printing
+          // the empty rounds too is a few thousand lines a day, and a flooded log is a log nobody reads.
           if (r.receivedBlocks > 0 || r.receivedFiles > 0) {
             log(`[channel] nhận từ ${(r.peerDeviceId ?? "?").slice(0, 11)}… — ${r.receivedBlocks} khối · ${r.receivedFiles} file`);
           }
           if (r.receivedBlocks > 0) o.onReceived?.(r.receivedBlocks);
         },
       },
-      // Từ khi lớp nghe THƯỜNG TRỰC, hố này chỉ nổ lúc liên kết CHẾT — nên câu ở đây phải nói về
-      // cái chết, không phải về một lượt đồng bộ. Từng lượt đã báo ở `onSyncRound` bên trên.
+      // Since the listening layer became PERSISTENT, this hook only fires when the link DIES — so the sentence here must be about
+      // the death, not about a sync round. Each round is already reported in `onSyncRound` above.
       (r: SyncOutcome) => {
         notePeerSync(r.peerDeviceId, "nghe", r);
-        // Chỉ trả phiên ĐÃ mở: bắt tay hỏng không được xoá mất một liên kết đến khác đang sống.
+        // Only drop a session that HAS opened: a failed handshake must not erase another incoming link that is alive.
         const pid = r.peerDeviceId ?? "";
         const n = openedIn.get(pid) ?? 0;
         if (n > 0) {
@@ -975,10 +975,10 @@ export async function startChannelServer(o: {
         );
       },
     );
-    // TẦNG 1 — DÒ LAN (plan/24 §1c). Cùng lỗi với `serveChannel`: `startDiscovery` viết xong
-    // 13/09 mà KHÔNG nơi nào gọi, nên hai máy cùng mạng vẫn phải khai IP tay. Bật cùng lúc với
-    // bên nghe vì nó quảng bá đúng cái cổng đó; fail-open (điều 9) — dò hỏng thì kênh vẫn dùng
-    // được bằng địa chỉ khai tay, nên nó KHÔNG được phép làm hỏng lượt bật.
+    // TIER 1 — LAN DISCOVERY (plan/24 §1c). Same bug as `serveChannel`: `startDiscovery` was finished
+    // on 13/09 and NOTHING called it, so two machines on the same network still had to declare IPs by hand. Started together with
+    // the listener because it advertises that very port; fail-open (constitution article 9) — if discovery fails the channel is still usable
+    // with a hand-declared address, so it is NOT allowed to break the start-up.
     let discovery: DiscoveryHandle | undefined;
     try {
       discovery = startDiscovery({
@@ -986,7 +986,7 @@ export async function startChannelServer(o: {
         channelPort: server.port,
         allowedPeers: peers,
         onPeer: (p) => {
-          if (p.name) setPeerName(p.deviceId, p.name); // dò LAN có tên ⇒ nhớ, để khi đi relay thẻ vẫn in tên
+          if (p.name) setPeerName(p.deviceId, p.name); // LAN discovery has a name ⇒ remember it, so the card still prints the name when going through the relay
           log(`[channel] phát hiện máy ${p.deviceId.slice(0, 11)}… tại ${p.host}:${p.port} (mạng nội bộ)`);
         },
       });
@@ -994,40 +994,40 @@ export async function startChannelServer(o: {
       log(`[channel] không bật được dò mạng nội bộ: ${e instanceof Error ? e.message.slice(0, 90) : e}`);
     }
     running = { server, port: server.port, discovery };
-    // 🔴 Câu cũ là *"nhận từ N máy đã ghép đôi"* — với sổ rỗng nó in "nhận từ 0 máy", đọc ra
-    // thành **từ chối tất**, trong khi từ 2026-09-20 thứ gác cửa là CHÌA CHUNG chứ không phải sổ.
-    // Người dùng đọc dòng đó rồi đi tìm cách "ghép đôi" một cơ chế đã bị gỡ. Nay nói đúng luật
-    // đang chạy, và số máy đã biết chỉ là dữ kiện phụ.
+    // 🔴 The old sentence was *"receives from N paired machines"* — with an empty ledger it printed "receives from 0 machines", read
+    // as **refuse all**, while since 2026-09-20 what guards the door is the SHARED KEY, not the ledger.
+    // The user read that line and went looking for a way to "pair" a mechanism that had been removed. Now it states the rule
+    // actually running, and the number of known machines is only side data.
     log(
       `[channel] đang lắng nghe cổng ${server.port} · chấp nhận máy chứng minh được cùng khoá chia sẻ` +
         (peers.length ? ` · ${peers.length} máy đã biết` : "") +
         (discovery ? " · dò mạng nội bộ đang bật" : ""),
     );
 
-    // Đo địa chỉ ngoài ở NỀN để mã máy mang được nó ngay từ lượt vẽ đầu (fail-open).
-    // Đo địa chỉ ngoài rồi ĐĂNG lên bảng chung — mảnh làm ca KHÁC MẠNG chạy (`plan/24 §11`).
-    // Phải đăng SAU khi đo xong, nên nó nằm trong `.then` chứ không phải một lời gọi rời: đăng
-    // trước khi có địa chỉ là ghi một mục rỗng, và máy kia đọc được một dòng vô dụng.
+    // Measure the external address in the BACKGROUND so the machine code carries it from the first draw (fail-open).
+    // Measure the external address then PUBLISH it to the shared table — the piece that makes the DIFFERENT-NETWORK case run (`plan/24 §11`).
+    // It must publish AFTER the measurement finishes, so it sits in `.then` rather than a separate call: publishing
+    // before there is an address writes an empty entry, and the other machine reads a useless line.
     /**
-     * Đăng địa chỉ lên bảng chung, và ĐĂNG LẠI theo nhịp.
+     * Publish the address to the shared table, and PUBLISH AGAIN on a beat.
      *
-     * 🔴 Nhịp là bắt buộc, không phải tối ưu: mục quá `PRESENCE_STALE_MS` (10 phút) bị bên kia
-     * BỎ, nên đăng đúng một lần lúc bật là bảng chết sau 10 phút và cả lane khác-mạng chết theo.
-     * Và địa chỉ ngoài thì đổi thật — đo trên máy này: BA lần trong ~17 giờ.
+     * 🔴 The beat is mandatory, not an optimisation: entries older than `PRESENCE_STALE_MS` (10 minutes) are DROPPED by the other side,
+     * so publishing exactly once at start-up means the table dies after 10 minutes and the whole different-network lane dies with it.
+     * And the external address really changes — measured on this machine: THREE times in ~17 hours.
      *
-     * Nhịp 60 giây dùng ĐỆM địa chỉ (rẻ, không chạm mạng); chỉ khi đệm quá tuổi (5 phút) mới hỏi
-     * STUN lại — STUN giới hạn nhịp, nện nó mỗi phút là tự bắn vào chân mình (`§6e`).
+     * The 60-second beat uses the address CACHE (cheap, no network touched); only when the cache is past its age (5 minutes) does it ask
+     * STUN again — STUN is rate limited, hitting it every minute is shooting yourself in the foot (`§6e`).
      */
     const beat = async (): Promise<void> => {
       let host: string | null = null;
-      /** Đăng địa chỉ HIỆN TẠI lên bảng chung — gọi được nhiều lần trong một nhịp, xem cuối hàm. */
+      /** Publish the CURRENT address to the shared table — can be called several times in one beat, see the end of the function. */
       const publish = (): void => {
         publishPresence(getDriveDir(), {
           deviceId: channelIdentity().deviceId,
           host,
           port: server.port,
-          // Địa chỉ relay đi CÙNG bảng chung: đây là kênh động duy nhất còn lại khi lượt đăng ký
-          // lên cụm dò toàn cầu thất bại. Xem chú thích ở `PresenceEntry.relay`.
+          // The relay address goes WITH the shared table: this is the only dynamic channel left when the registration run
+          // on the global discovery cluster fails. See the note on `PresenceEntry.relay`.
           relay: relayAt?.url ?? null,
         });
       };
@@ -1036,29 +1036,29 @@ export async function startChannelServer(o: {
         host = ext?.host ?? null;
         publish();
       } catch {
-        /* ổ chung chập / STUN im — nhịp sau thử lại, đường cũ không bị đụng (điều 9) */
+        /* shared drive blipped / STUN silent — the next beat retries, the old path is untouched (constitution article 9) */
       }
-      // Đăng lên cụm công khai — RỜI khỏi `try` ở trên có chủ đích: lane này KHÔNG cần địa chỉ đo
-      // được (server tự lấy IP nguồn), nên một STUN chết không được phép kéo nó chết theo. `host`
-      // vào đây chỉ để BẮT LÚC ĐỔI, và `null` (chưa đo được) chỉ làm mất phép bắt đó chứ không
-      // chặn lượt đăng.
+      // Announce on the public cluster — kept OUT of the `try` above on purpose: this lane does NOT need a measured
+      // address (the server takes the source IP itself), so a dead STUN is not allowed to drag it down with it. `host`
+      // goes in here only to CATCH A CHANGE, and `null` (not measured yet) only loses that catch, it does not
+      // block the announce.
       await announceBeat(server.port, host);
-      // Giữ cho luôn có một relay để chờ: vào lại sau khi rớt, và thử lại sau một lượt trượt.
+      // Keep a relay to wait at at all times: rejoin after dropping, and retry after a miss.
       const relayBefore = relayAt?.url ?? null;
       await keepRelay(server, key, peers, o, log);
-      // 🔴 VÀO RELAY MỚI TRONG CHÍNH NHỊP NÀY ⇒ báo LẠI ngay, đừng đợi nhịp sau.
+      // 🔴 JOINED A NEW RELAY IN THIS VERY BEAT ⇒ report AGAIN at once, do not wait for the next beat.
       //
-      // `publish()` ở trên chạy TRƯỚC `keepRelay`, nên một relay vừa vào chỉ lên bảng chung ở nhịp
-      // kế — chậm trọn 60 giây. Trên mạng ổn định thì vô hình (vào relay đúng một lần lúc bật),
-      // nhưng trên mạng 4G xoay IP thì kết nối relay đứt mỗi lần đổi IP, nên **mỗi lần xoay là một
-      // lỗ 60 giây** máy kia tra đúng lúc đó sẽ thấy relay CŨ hoặc không thấy gì.
+      // `publish()` above runs BEFORE `keepRelay`, so a relay just joined only reaches the shared table on the next
+      // beat — a full 60 seconds late. On a stable network that is invisible (the relay is joined exactly once at start-up),
+      // but on a 4G network rotating IPs the relay connection breaks on every IP change, so **every rotation is a
+      // 60-second hole** in which the other machine, looking up at that moment, sees the OLD relay or nothing.
       //
-      // Đo 23/09 trên máy này: IP công khai đổi BA lần trong ~10 phút, và hai máy trượt nhau đúng
-      // theo kiểu đó — máy kia báo `connectViaRelay` trả `null` rồi rơi xuống đục lỗ.
+      // Measured 23/09 on this machine: the public IP changed THREE times in ~10 minutes, and the two machines missed each other exactly
+      // that way — the other machine reported `connectViaRelay` returning `null` and then fell down to hole punching.
       if ((relayAt?.url ?? null) !== relayBefore) {
         publish();
-        // Cụm dò toàn cầu cũng vừa bị bỏ lỡ vì cùng lý do: `announceBeat` ở trên chạy trước
-        // `keepRelay`. Gọi lại — nó tự thấy relay đã đổi và đăng ngay.
+        // The global discovery cluster was also just missed for the same reason: `announceBeat` above runs before
+        // `keepRelay`. Call it again — it sees for itself that the relay changed and announces at once.
         await announceBeat(server.port, host);
       }
     };
@@ -1068,8 +1068,8 @@ export async function startChannelServer(o: {
     });
     const presence = setInterval(() => void beat(), 60_000);
     presence.unref?.();
-    // Gắn vào bản ghi đang chạy để `stopChannelServer` đóng được — một nhịp sống sót sau khi tắt
-    // kênh là tiếp tục đăng địa chỉ cho một kênh đã tắt (§F15, và nó mời máy kia bắn vào cổng đóng).
+    // Attached to the running record so `stopChannelServer` can close it — a beat surviving after the channel is turned
+    // off keeps publishing the address of a channel that is off (§F15, and it invites the other machine to fire at a closed port).
     if (running) running.presence = presence;
     // Phone path 2 (plan/41 §5): letters to and from paired phones through `phone/` on the shared Drive folder.
     // Cheap when no phone is paired (one file read), so it rides the channel's lifetime like presence does.
@@ -1086,9 +1086,9 @@ export async function startChannelServer(o: {
     phone.unref?.();
     if (running) running.phone = phone;
 
-    // GIỮ LỖ MỞ — đường MỘT BÊN DÁN. Bật kênh là máy này tự mở một lỗ trên cổng đục lỗ, nên máy nào
-    // có mã của nó đều gọi vào được mà máy này không cần biết trước là ai. Không đè một chỗ chờ
-    // người dùng đang nhắm tới một máy cụ thể — cái đó đang làm việc cụ thể hơn.
+    // KEEP THE HOLE OPEN — the ONE-SIDE-PASTES path. Turning the channel on makes this machine open a hole on the hole-punch port itself, so any machine
+    // that has its code can dial in without this machine knowing beforehand who it is. Does not override a waiting slot
+    // the user is aiming at a specific machine — that one is doing a more specific job.
     const cur = punchWaitState();
     if (!cur || cur.outcome || !cur.peerId) {
       armPunchWait({
@@ -1098,29 +1098,29 @@ export async function startChannelServer(o: {
         allowedPeers: peers,
         localPort: punchPortOf(server.port),
         log,
-        // 🔴 `acceptPeer`, KHÔNG phải `onPaired`. Bản đầu truyền `onPaired: () => o.acceptPeer?.()`
-        // — mà `onPaired` chỉ bắn ở bên GỌI, nên nửa NGHE của chỗ chờ này chưa bao giờ nhận được
-        // một máy lạ nào: `peer.ts` thấy sổ rỗng và không có `acceptPeer` ⇒ `"máy lạ, chưa ghép đôi"`.
-        // Đường MỘT-BÊN-DÁN của `§6g` vì vậy chết từ cấu tạo, không phải vì NAT.
+        // 🔴 `acceptPeer`, NOT `onPaired`. The first build passed `onPaired: () => o.acceptPeer?.()`
+        // — and `onPaired` only fires on the DIALER side, so the LISTEN half of this waiting slot never received
+        // a single stranger: `peer.ts` saw an empty ledger and no `acceptPeer` ⇒ the "stranger, not paired yet" refusal.
+        // The ONE-SIDE-PASTES path of `§6g` was therefore dead by construction, not because of NAT.
         acceptPeer: o.acceptPeer,
-        // Chỗ chờ này là TRẠNG THÁI của kênh, không phải một cú bấm ⇒ hết trần thì mở lại.
+        // This waiting slot is a STATE of the channel, not a click ⇒ when the ceiling is reached it reopens.
         renew: true,
         onReceived: o.onReceived,
-        // Hai hố báo của liên kết ĐẾN đi tiếp xuống cửa nghe relay — không luồn là cửa đó câm.
+        // The two report hooks of the INCOMING link are passed on down to the relay listening door — not threaded through, that door is mute.
         onLinkRound: o.onLinkRound,
         onLinkOpen: o.onLinkOpen,
         onLinkClose: o.onLinkClose,
       });
     }
 
-    // ── TẦNG 4: THAM GIA CỤM RELAY CÔNG KHAI ──────────────────────────────────────────────
+    // ── TIER 4: JOIN THE PUBLIC RELAY CLUSTER ──────────────────────────────────────────────
     //
-    // 🔴 Vì sao phải có: đục lỗ chỉ ăn khi ít nhất MỘT đầu gọi vào được, mà `§6d` đã đo **cả hai**
-    // đầu kín NAT. Ca đó cần một máy thứ ba — sự thật vật lý. Cụm công khai cho ta máy đó mà user
-    // không phải nuôi gì (`§1c-d`), khác hẳn relay tự host đã gỡ 21/09 vì trượt `§1a-0`.
+    // 🔴 Why it must exist: hole punching only works when at least ONE end can be dialed, and `§6d` measured **both**
+    // ends sealed behind NAT. That case needs a third machine — a physical fact. The public cluster gives us that machine without the user
+    // having to run anything (`§1c-d`), quite unlike the self-hosted relay removed on 21/09 for failing `§1a-0`.
     //
-    // Nhịp `beat` (60 giây) gọi lại `keepRelay` — KHÔNG phải chạy đúng một lần lúc bật. Xem chú
-    // thích ở `keepRelay` để biết vì sao một-lần là sai.
+    // The `beat` (60 seconds) calls `keepRelay` again — it does NOT run exactly once at start-up. See the note
+    // on `keepRelay` for why once is wrong.
     void keepRelay(server, key, peers, o, log);
 
     return { listening: true, port: server.port };
@@ -1132,19 +1132,19 @@ export async function startChannelServer(o: {
 }
 
 /**
- * GIỮ cho máy này luôn có một relay để chờ — gọi lại mỗi nhịp, tự bỏ qua khi đã có.
+ * KEEP this machine always having a relay to wait at — called again every beat, skips itself when it already has one.
  *
- * 🔴 **Vì sao KHÔNG chạy đúng một lần lúc bật kênh.** Bản đầu làm vậy và nó hỏng theo hai kiểu,
- * cả hai bắt được lúc chạy app thật 23/09:
- * · **trượt cả pool thì im lặng** — lượt bật 19:08 không vào được relay nào và KHÔNG một dòng
- *   log nào nói ra; địa chỉ relay mà cụm dò trả về lúc đó là **đồ thừa của lượt chạy trước**,
- *   nên bề mặt nói dối bằng dữ liệu cũ. (Đo ngay sau đó từ một tiến trình rời: 4/4 relay nhận
- *   bình thường ⇒ đó là trục trặc nhất thời, đúng thứ một lượt thử lại sẽ qua.)
- * · **relay ngắt là tầng 4 chết hẳn** — `onClose` xoá `relayAt` nhưng KHÔNG có gì vào lại, nên
- *   một lần rớt mạng là mất tầng 4 tới lúc khởi động lại app, mà không ai biết.
+ * 🔴 **Why it does NOT run exactly once when the channel turns on.** The first build did that and it broke in two ways,
+ * both caught while running the real app on 23/09:
+ * · **missing the whole pool was silent** — the 19:08 start-up joined no relay and NOT a single
+ *   log line said so; the relay address the discovery cluster returned then was **a leftover from the previous run**,
+ *   so the surface lied with old data. (Measured right after from a separate process: 4/4 relays accepted
+ *   normally ⇒ it was a transient glitch, exactly what a retry would get past.)
+ * · **a relay disconnect killed tier 4 for good** — `onClose` cleared `relayAt` but NOTHING rejoined, so
+ *   one network drop lost tier 4 until the app restarted, with nobody knowing.
  *
- * Móc vào nhịp 60 giây có sẵn chứ không đẻ bộ hẹn giờ thứ hai: một vòng đời nữa là một chỗ nữa
- * phải nhớ đóng khi tắt kênh.
+ * Hooked into the existing 60-second beat rather than spawning a second timer: one more lifecycle is one more place
+ * to remember to close when the channel turns off.
  */
 async function keepRelay(
   server: ChannelServer,
@@ -1153,14 +1153,14 @@ async function keepRelay(
   o: { appVersion: string; acceptPeer?: (id: string) => boolean; onReceived?: (n: number) => void },
   log: (m: string) => void,
 ): Promise<void> {
-  if (relayAt || relayJoining) return; // đã có chỗ chờ, hoặc một lượt đang đi
+  if (relayAt || relayJoining) return; // already have a waiting slot, or a run is in flight
   relayJoining = true;
   try {
     const pool = await fetchRelayPool();
-    // Thử vài relay chứ không chỉ một: relay đầy hoặc đang chết là chuyện thường trong một cụm
-    // tình nguyện. Dừng ở cái đầu là để cả tầng 4 treo vào một máy của người lạ.
+    // Try several relays rather than one: a full or dying relay is common in a volunteer
+    // cluster. Stopping at the first is hanging the whole of tier 4 on one stranger's machine.
     for (const ep of pool.slice(0, 4)) {
-      if (!running || running.server !== server) return; // kênh đã tắt giữa chừng
+      if (!running || running.server !== server) return; // channel turned off midway
       try {
         const join = await joinRelay({
           endpoint: ep,
@@ -1169,7 +1169,7 @@ async function keepRelay(
             void acceptRelayInvite(ep, inv, server, shareKey, peers, o, log);
           },
           onClose: (why) => {
-            // Xoá mốc để nhịp sau VÀO LẠI. Không có dòng này thì một lần rớt là mất tầng 4 vĩnh viễn.
+            // Clear the mark so the next beat REJOINS. Without this line one drop loses tier 4 forever.
             if (relayAt?.url === ep.url) {
               relayAt = null;
               log(`[channel] relay ngắt (${why}) — sẽ tìm relay khác ở nhịp sau`);
@@ -1185,11 +1185,11 @@ async function keepRelay(
         log(`[channel] đang chờ ở relay công khai ${ep.host}:${ep.port} — máy kín NAT vẫn kết nối được`);
         return;
       } catch {
-        /* relay này không nhận ⇒ thử relay kế */
+        /* this relay did not accept ⇒ try the next relay */
       }
     }
-    // 🔴 NÓI RA khi trượt sạch. Im lặng ở đây là để bề mặt khoe một địa chỉ relay THỪA của lượt
-    // chạy trước — nói dối bằng dữ liệu cũ, thứ khó thấy hơn nói dối bằng chữ.
+    // 🔴 SAY SO when everything misses. Silence here lets the surface show off a LEFTOVER relay address from the previous
+    // run — lying with old data, harder to see than lying with words.
     log(
       pool.length
         ? `[channel] chưa vào được relay nào (thử ${Math.min(pool.length, 4)}/${pool.length}) — thử lại ở nhịp sau`
@@ -1201,14 +1201,14 @@ async function keepRelay(
 }
 
 /**
- * Nhận một phiên gọi tới qua relay: mở ống byte → bọc TLS → chạy phiên như mọi đường khác.
+ * Accept a session dialing in over the relay: open the byte pipe → wrap in TLS → run the session like every other path.
  *
- * 🔴 **Vai TLS do RELAY phân** (`inv.serverSocket`), không phải ta đoán. Lớp đục lỗ không có thứ
- * này — ở đó vai do cú bắt tay nào ăn trước quyết định, tức tung đồng xu, và đó đúng là họ lỗi đã
- * đốt nhiều ngày. Ở đây hai đầu nhận hai vai ngược nhau từ cùng một nguồn, nên không thể lệch.
+ * 🔴 **The TLS role is assigned by the RELAY** (`inv.serverSocket`), not guessed by us. The hole-punch layer does not have
+ * this — there the role is decided by whichever handshake wins first, a coin toss, and that is exactly the family of bugs that
+ * burned many days. Here the two ends receive opposite roles from the same source, so they cannot drift.
  *
- * `acceptPeer` PHẢI truyền xuống: đầu này là đầu NGHE, và thiếu nó thì `peer.ts` từ chối mọi máy
- * chưa có trong sổ — đúng lỗi đã làm đường một-bên-dán chết từ cấu tạo.
+ * `acceptPeer` MUST be passed down: this end is the LISTENING end, and without it `peer.ts` refuses every machine
+ * not yet in the ledger — exactly the bug that made the one-side-pastes path dead by construction.
  */
 async function acceptRelayInvite(
   ep: RelayEndpoint,
@@ -1244,10 +1244,10 @@ async function acceptRelayInvite(
       hostName: hostname(),
       onPeerName: (id: string, nm: string) => setPeerName(id, nm),
       log,
-      // 🔴 Cửa NGHE QUA RELAY cũng phải thường trực. Đo 25/09: `phiên qua relay với … — 0 khối`
-      // lúc 16:58:37 là cửa này đóng ống sau MỘT lượt — đúng lỗ đã vá ở cửa nghe thẳng (3.5.10)
-      // nhưng sót cửa này. Ba cửa nghe, một luật; sót một là máy kia rụng theo kiểu tung đồng xu
-      // (relay hay thẳng là do cú bắt tay nào ăn trước).
+      // 🔴 The LISTEN-OVER-RELAY door must also be persistent. Measured 25/09: "relay session with … — 0 blocks"
+      // at 16:58:37 is this door closing the pipe after ONE round — exactly the hole patched on the direct listening door (3.5.10)
+      // but missed on this door. Three listening doors, one rule; miss one and the other machine drops like a coin toss
+      // (relay or direct is decided by whichever handshake wins first).
       persistent: true,
       // The fast lane's kick must reach this pipe too (plan/24 §12). Measured 12/10: the home machine dialled in over the
       // relay, this was the ONLY live link, and every sealed block logged "no live link" and waited for the 30 s round —
@@ -1270,26 +1270,26 @@ async function acceptRelayInvite(
     };
     const sock = await secureSocket(raw, opts, inv.serverSocket, 20_000);
     const out = await runSessionOn(sock, opts, !inv.serverSocket);
-    // 🔴 KHÔNG nuốt lỗi phiên. Bản trước `return` câm ở đây, nên ca *bắt tay xong rồi phiên chết*
-    // hoàn toàn vô hình — đúng lớp cuối mà máy thứ hai chỉ ra 23/09: hai bên thấy "đang chạy
-    // phiên" rồi không khối nào đi, và không ai biết vì sao. Chìa lệch, phiên rớt ngay sau bắt
-    // tay, hay giao thức khối không chạy trên ống relay — ba bệnh khác nhau, cùng một sự im lặng.
+    // 🔴 Do NOT swallow session errors. The previous build did a mute `return` here, so the case *handshake done, then the session dies*
+    // was completely invisible — exactly the last layer the second machine pointed out on 23/09: both sides saw "running
+    // session" and then no block moved, and nobody knew why. Mismatched key, session dropped right after the hand-
+    // shake, or the block protocol not running over the relay pipe — three different illnesses, the same silence.
     if (out.error) {
       log(`[channel] phiên qua relay HỎNG sau khi bắt tay: ${String(out.error).slice(0, 120)}`);
       return;
     }
     log(
-      // Từ khi cửa này THƯỜNG TRỰC, dòng này chỉ in lúc liên kết CHẾT — nói về cái chết, không nói
-      // như một lượt vừa xong. Từng lượt đã báo ở `onSyncRound`.
+      // Since this door became PERSISTENT, this line only prints when the link DIES — speak of the death, not
+      // as a round that just finished. Each round is already reported in `onSyncRound`.
       `[channel] liên kết relay đến từ ${(out.peerDeviceId ?? "(không rõ)").slice(0, 11)}… đã đóng`,
     );
     if (out.receivedBlocks) o.onReceived?.(out.receivedBlocks);
   } catch {
-    // Một phiên hỏng KHÔNG được làm chết chỗ chờ relay — máy kia thử lại là gặp.
+    // A failed session must NOT kill the relay waiting slot — the other machine retries and meets it.
     try {
       raw.destroy();
     } catch {
-      /* đóng được thì tốt */
+      /* closing it is nice to have */
     }
   } finally {
     if (openedId) o.onLinkClose?.(openedId);
@@ -1297,13 +1297,13 @@ async function acceptRelayInvite(
 }
 
 /**
- * GỌI một máy qua relay — đường CUỐI, chỉ dùng khi mọi đường gọi thẳng đã trượt.
+ * DIAL a machine over the relay — the LAST path, used only when every direct dial path has missed.
  *
- * `relayUrls` là địa chỉ relay máy kia ĐÃ ĐĂNG lên cụm dò. Ta không đi dò cả pool: máy kia chỉ
- * chờ ở relay NÓ chọn, nên xin phiên ở relay khác là chắc chắn trượt — và tốn đúng một vòng
- * mạng cho mỗi lần đoán sai.
+ * `relayUrls` are the relay addresses the other machine HAS ANNOUNCED on the discovery cluster. We do not probe the whole pool: the other machine only
+ * waits at the relay IT picked, so asking for a session at another relay surely misses — and costs exactly one network round
+ * for each wrong guess.
  *
- * Trả `null` khi không đường nào đi được. Đây vẫn là fail-open: người gọi còn chỗ chờ đục lỗ.
+ * Returns `null` when no path goes through. This is still fail-open: the caller still has the hole-punch waiting slot.
  */
 export async function syncViaRelay(o: {
   relayUrls: readonly string[];
@@ -1315,19 +1315,19 @@ export async function syncViaRelay(o: {
   acceptPeer?: (id: string) => boolean;
   onPaired?: (id: string) => void;
   /**
-   * Trần cho CẢ pha relay. Đo 23/09: một lượt ăn **2 phút 20 giây** — mỗi địa chỉ relay cộng dồn
-   * xin-lời-mời + mở-phiên + bắt-tay, và bắt tay thì chờ tới hết giờ khi đầu kia không mở phiên.
-   * Người bấm không ai hứa được con số đó.
+   * Ceiling for the WHOLE relay phase. Measured 23/09: one run took **2 minutes 20 seconds** — each relay address adds up
+   * ask-for-invite + open-session + handshake, and the handshake waits until timeout when the other end does not open a session.
+   * Nobody can promise that number to the person clicking.
    */
   budgetMs?: number;
-  /** Nói ra từng bước — đường này từng IM HOÀN TOÀN khi trượt, nên hai máy chỉ còn nước đoán. */
+  /** Say each step — this path used to be COMPLETELY SILENT when it missed, so the two machines could only guess. */
   log?: (m: string) => void;
   /**
-   * Bật LIÊN KẾT THƯỜNG TRỰC cho phiên mở qua relay.
+   * Turn on the PERSISTENT LINK for a session opened over the relay.
    *
-   * 🔴 Bắt buộc phải luồn qua đây chứ không chỉ qua `connectToPeer`: hai máy KHÁC MẠNG kín NAT thì
-   * relay là đường duy nhất nối được (đo suốt 23–24/09). Bật thường trực ở mỗi đường gọi thẳng là
-   * để đúng ca người dùng đang gặp chạy y như cũ — nối rồi rụng.
+   * 🔴 It must be threaded through here, not only through `connectToPeer`: for two machines on DIFFERENT NETWORKS sealed behind NAT
+   * the relay is the only path that connects (measured throughout 23–24/09). Turning persistence on only on each direct dial path
+   * makes exactly the case the user is hitting run just as before — connected, then dropped.
    */
   link?: Pick<SessionOptions, "persistent" | "stop" | "onSyncRound" | "onOpen" | "onKick" | "roundGapMs" | "pingIdleMs" | "linkDeadMs">;
 }): Promise<SyncOutcome | null> {
@@ -1345,7 +1345,7 @@ export async function syncViaRelay(o: {
     }
     const inv = await connectViaRelay({ endpoint: ep, identity: channelIdentity(), peerDeviceId: o.peerDeviceId });
     if (!inv) {
-      // Relay nói máy kia KHÔNG ở đây: hoặc nó đã rời, hoặc địa chỉ ta đọc được đã cũ.
+      // The relay says the other machine is NOT here: either it has left, or the address we read is stale.
       say(`[channel] relay ${ep.host}:${ep.port}: máy kia không có ở đây (địa chỉ có thể đã cũ)`);
       continue;
     }
@@ -1373,13 +1373,13 @@ export async function syncViaRelay(o: {
         log: say,
         ...(o.link ?? {}),
       };
-      // Vai TLS do RELAY phân (`inv.serverSocket`) — hai đầu nhận hai vai ngược nhau từ CÙNG một
-      // nguồn, nên không thể lệch. Đây là thứ lớp đục lỗ không có.
+      // The TLS role is assigned by the RELAY (`inv.serverSocket`) — the two ends receive opposite roles from the SAME
+      // source, so they cannot drift. This is what the hole-punch layer does not have.
       const sock = await secureSocket(raw, opts, inv.serverSocket, 20_000);
       say(`[channel] relay ${ep.host}:${ep.port}: bắt tay xong — đang chạy phiên`);
       const out = await runSessionOn(sock, opts, !inv.serverSocket);
-      // Nói ra KẾT CỤC, không chỉ trả về. "Đang chạy phiên" rồi im là câu nói dở dang: người đọc
-      // tưởng xong, mà có thể phiên vừa chết hoặc chở 0 khối.
+      // Say the OUTCOME, do not just return. "Running session" followed by silence is an unfinished sentence: the reader
+      // thinks it is done, while the session may have just died or carried 0 blocks.
       say(
         out.error
           ? `[channel] relay ${ep.host}:${ep.port}: phiên hỏng — ${String(out.error).slice(0, 120)}`
@@ -1387,16 +1387,16 @@ export async function syncViaRelay(o: {
       );
       return out;
     } catch (e) {
-      // 🔴 Gần như luôn là MỘT ca: đầu kia nhận được lời mời nhưng KHÔNG mở phiên từ phía nó, nên
-      // cú bắt tay TLS của ta chờ tới hết giờ. Nói thẳng ra, đừng để hai máy đi đoán — chính chỗ
-      // im lặng này đã khiến cả hai bên soi nhầm sang mạng suốt 23/09.
+      // 🔴 Almost always ONE case: the other end got the invite but did NOT open a session from its side, so
+      // our TLS handshake waits until timeout. Say it plainly, do not leave the two machines guessing — this very
+      // silence made both sides wrongly look at the network all through 23/09.
       say(
         `[channel] relay ${ep.host}:${ep.port}: mở ống được nhưng không bắt tay được — nhiều khả năng máy kia không mở phiên từ phía nó (${e instanceof Error ? e.message.slice(0, 60) : "không rõ"})`,
       );
       try {
         raw.destroy();
       } catch {
-        /* đóng được thì tốt */
+        /* closing it is nice to have */
       }
     }
   }
@@ -1404,50 +1404,50 @@ export async function syncViaRelay(o: {
   return null;
 }
 
-/** Đóng máy chủ kênh nếu đang chạy. An toàn khi gọi lúc không có gì chạy. */
+/** Close the channel server if it is running. Safe to call when nothing is running. */
 export function stopChannelServer(): void {
-  // ĐÓNG là đóng MỌI thứ của kênh, kể cả chỗ chờ đang giữ lỗ. Thiếu dòng này thì một lượt bật-rồi-
-  // tắt để lại một vòng đục lỗ chạy 10 phút: trong daemon là giữ lỗ NAT cho một kênh đã tắt, và
-  // trong một TIẾN TRÌNH TEST thì bộ hẹn giờ của nó giữ event loop sống ⇒ **cổng treo 10 phút**.
-  // Bắt được đúng như vậy khi lượt quét đầy đủ đứng im ở nhóm `p2p-channel`.
+  // CLOSING closes EVERYTHING of the channel, including a waiting slot holding a hole. Without this line a turn-on-then-
+  // off leaves a hole-punch loop running 10 minutes: in the daemon that keeps a NAT hole for a channel that is off, and
+  // in a TEST PROCESS its timer keeps the event loop alive ⇒ **the gate hangs 10 minutes**.
+  // Caught exactly like that when the full sweep stood still at the `p2p-channel` group.
   cancelPunchWait();
   if (running?.presence) clearInterval(running.presence);
   if (running?.phone) clearInterval(running.phone);
-  // RỜI relay: một chỗ chờ sống sót sau khi tắt kênh là mời máy kia mở phiên tới một kênh đã
-  // tắt — và trong tiến trình test, kết nối thường trực đó giữ event loop sống mãi.
+  // LEAVE the relay: a waiting slot surviving after the channel is off invites the other machine to open a session to a channel that is
+  // off — and in a test process that persistent connection keeps the event loop alive forever.
   try {
     running?.relay?.stop();
   } catch {
-    /* đóng được thì tốt */
+    /* closing it is nice to have */
   }
   relayAt = null;
   relayJoining = false;
-  // Gỡ mục khỏi bảng chung: để nó ở lại là mời máy kia bắn vào một cổng vừa đóng (`§11`).
+  // Remove the entry from the shared table: leaving it invites the other machine to fire at a port just closed (`§11`).
   try {
     withdrawPresence(getDriveDir(), channelIdentity().deviceId);
   } catch {
-    /* gỡ được thì tốt; không thì mục tự hết hạn */
+    /* removing it is nice to have; otherwise the entry expires by itself */
   }
-  // Quên lượt đăng ký toàn cầu. Giao thức của họ KHÔNG có lệnh gỡ — mục tự hết hạn trên server —
-  // nên thứ duy nhất ta sửa được là **bề mặt**: để `globalAnn` ở lại là màn hình khoe "đang đăng
-  // trên cụm dò" cho một kênh đã tắt. Và mốc `nextAt` cũ (có thể còn cả tiếng) sẽ khiến lượt bật
-  // lại KHÔNG đăng — kênh mới cổng mới mà cụm dò vẫn giữ số cũ.
+  // Forget the global registration. Their protocol has NO remove command — the entry expires on the server by itself —
+  // so the only thing we can fix is **the surface**: leaving `globalAnn` makes the screen boast "announced
+  // on the discovery cluster" for a channel that is off. And the old `nextAt` mark (possibly an hour away still) would make the next
+  // start-up NOT announce — new channel, new port, while the discovery cluster still keeps the old number.
   globalAnn = null;
   if (!running) return;
   try {
     running.discovery?.stop();
   } catch {
-    /* vòng dò đã tắt */
+    /* discovery loop already off */
   }
   try {
     running.server.close();
   } catch {
-    /* đóng được thì tốt */
+    /* closing it is nice to have */
   }
   running = null;
 }
 
-/** Máy cùng mạng đã thấy qua tầng 1 — rỗng khi kênh tắt hoặc chưa ai quảng bá. */
+/** Machines on the same network seen through tier 1 — empty when the channel is off or nobody has advertised. */
 export function seenPeers(): PeerSighting[] {
   try {
     return running?.discovery?.seen() ?? [];
@@ -1456,31 +1456,31 @@ export function seenPeers(): PeerSighting[] {
   }
 }
 
-/** Cổng đang nghe, `null` nếu không nghe — cho bề mặt nói đúng trạng thái THẬT. */
+/** Port being listened on, `null` if not listening — so the surface states the REAL state. */
 export function channelServingPort(): number | null {
   return running?.port ?? null;
 }
 
 /**
- * Tách "địa chỉ máy cần nối" mà NGƯỜI dán vào — chấp nhận đúng cái bề mặt in ra.
+ * Split the "address of the machine to connect to" that a PERSON pastes — accepts exactly what the surface prints.
  *
- * Bề mặt in địa chỉ của máy thành MỘT chuỗi `203.0.113.7:21038`, nên bắt người ta cắt đôi rồi gõ vào
- * hai ô là tự đẻ một bước thừa (user 2026-09-19: *"mắc gì bắt người ta phải nhập"*). Cổng là của
- * RIÊNG từng máy nên vẫn phải nhập được — nhưng nó đi kèm trong chính chuỗi đó, và vắng thì rơi về
- * cổng mặc định của sản phẩm.
+ * The surface prints a machine's address as ONE string `203.0.113.7:21038`, so making people cut it in two and type it into
+ * two boxes invents an extra step (user 2026-09-19: *"why make people type it in"*). The port belongs to
+ * EACH machine so it must still be enterable — but it comes inside that same string, and when absent it falls back to
+ * the product's default port.
  *
- * Nhận: `host` · `host:port` · `[::1]:port` (IPv6 trong ngoặc) · có/không có `tcp://` dán kèm.
- * Trả `null` khi không có host, hoặc cổng nằm ngoài 1–65535 — người dán sai phải được BÁO, không
- * được lặng lẽ nối sang cổng khác.
+ * Accepts: `host` · `host:port` · `[::1]:port` (IPv6 in brackets) · with/without a pasted `tcp://`.
+ * Returns `null` when there is no host, or the port is outside 1–65535 — a person who pastes wrong must be TOLD, not
+ * quietly connected to another port.
  */
 export function parsePeerAddress(raw: string, fallbackPort = 21038): { host: string; port: number } | null {
   const s0 = (raw ?? "").trim().replace(/^[a-z]+:\/\//i, "");
-  // 🔴 IPv4 ánh xạ vào IPv6 KÈM cổng (`::ffff:203.0.113.29:21038`) — ca duy nhất mà luật *"nhiều
-  // dấu `:` không ngoặc ⇒ IPv6 trần, đừng cắt"* trả lời SAI. Nắn về IPv4 trước khi vào luật đó.
+  // 🔴 IPv4 mapped into IPv6 WITH a port (`::ffff:203.0.113.29:21038`) — the only case where the rule *"several
+  // `:` without brackets ⇒ bare IPv6, do not cut"* answers WRONG. Bend it back to IPv4 before entering that rule.
   //
-  // Gốc đã vá ở `normalizeSourceHost` (dò LAN không còn sinh ra dạng này). Vẫn chặn ở đây vì máy
-  // ĐỜI CŨ vẫn đẩy dạng đó lên bảng chung, và địa chỉ đã nhớ trong cấu hình cũng còn dạng đó —
-  // vá một đầu là để nguyên bug ở đường bên cạnh.
+  // The root is patched in `normalizeSourceHost` (LAN discovery no longer produces this form). Still blocked here because
+  // OLDER machines still push that form to the shared table, and addresses remembered in old config still have that form —
+  // patching one end leaves the bug intact on the path next to it.
   const s = stripMappedV4(s0);
   if (!s) return null;
   let host = s;
@@ -1491,7 +1491,7 @@ export function parsePeerAddress(raw: string, fallbackPort = 21038): { host: str
     if (v6[2]) port = Number(v6[2]);
   } else {
     const i = s.lastIndexOf(":");
-    // Nhiều dấu `:` mà không có ngoặc ⇒ IPv6 trần, KHÔNG được cắt khúc cuối làm cổng.
+    // Several `:` and no brackets ⇒ bare IPv6, the last segment must NOT be cut off as the port.
     if (i > 0 && s.indexOf(":") === i) {
       host = s.slice(0, i);
       const tail = s.slice(i + 1);
@@ -1500,7 +1500,7 @@ export function parsePeerAddress(raw: string, fallbackPort = 21038): { host: str
     }
   }
   host = host.trim();
-  // Dấu `:` mồ côi ở đầu/cuối = người dán hụt một vế (`:21038`) — báo, đừng nhận bừa.
+  // An orphan `:` at the start/end = the person pasted one half short (`:21038`) — report it, do not accept blindly.
   if (!host || /^:|:$/.test(host)) return null;
   if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
   return { host, port };

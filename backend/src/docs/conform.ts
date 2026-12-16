@@ -1,19 +1,19 @@
-// `zemory conform` — CHẤM ĐỘ BÁM CHUẨN: so *chuẩn đã KHAI* với *thực tế trong repo*,
-// ra một BẢNG LỆCH NGẮN. Tất định, 0 token, 0 LLM.
+// `zemory conform` — SCORES ADHERENCE TO THE STANDARD: compares *the DECLARED standard* with *what is really in the repo*,
+// producing a SHORT DRIFT TABLE. Deterministic, 0 tokens, 0 LLM.
 //
-// Vì sao tồn tại (user chốt 2026-07-26): agent luôn ở trong vòng (dựng repo mới, bảo trì)
-// — luật là GIẢM GÁNH cho agent, KHÔNG loại trừ nó. Nhưng đo thật: nạp cả graph vào ngữ
-// cảnh tốn **~56.000 token**, chỉ rẻ hơn đọc cả repo 4,8× ⇒ cho agent "đọc graph để kiểm"
-// là đốt quota. Nên MÁY chấm trước (miễn phí), agent chỉ đọc bảng lệch (~vài trăm token)
-// rồi phán phần ngữ nghĩa mà máy không hiểu được.
+// Why it exists (user settled 2026-07-26): the agent is always in the loop (building new repos, maintenance)
+// — rules LIGHTEN the agent's load, they do NOT exclude it. But measured for real: loading the whole graph into
+// context costs **~56,000 tokens**, only 4.8× cheaper than reading the whole repo ⇒ having the agent "read the graph to check"
+// burns quota. So the MACHINE scores first (free), the agent only reads the drift table (~a few hundred tokens)
+// and then judges the semantic part the machine cannot understand.
 //
-// Ranh giới với `validate`: `validate` hỏi "bộ docs harness có đúng khuôn không"
-// (link gãy · độ dài changelog · tầng folder). `conform` hỏi "CODE + DOCS có bám chuẩn
-// đã khai không". Hai việc khác nhau ⇒ hai lệnh (02_RULES: mỗi thứ làm đúng một việc).
+// Boundary with `validate`: `validate` asks "is the harness doc set in the right shape"
+// (broken links · changelog length · folder tiers). `conform` asks "do CODE + DOCS follow the declared
+// standard". Two different jobs ⇒ two commands (02_RULES: each thing does exactly one job).
 //
-// KHÔNG báo cái vốn ĐÚNG CHUẨN: slot khai mà repo không dùng là BÌNH THƯỜNG — chuẩn nói rõ
-// "INDEX = từ điển tên, KHÔNG phải checklist phải tạo; app điển hình chỉ 4–10 slot hiện
-// diện". Báo nó thành lỗi là hiểu ngược chuẩn.
+// Does NOT report what is already CORRECT: a slot declared but unused by the repo is NORMAL — the standard says plainly
+// "INDEX = a dictionary of names, NOT a checklist to create; a typical app has only 4–10 slots
+// present". Reporting it as an error is reading the standard backwards.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -39,17 +39,17 @@ import {
 import { stateDirOf } from "./guard-gen.js";
 
 export interface ConformItem {
-  /** mã kiểm, ổn định để CI bám */
+  /** check code, stable so CI can rely on it */
   check: string;
-  /** `blocking` = lệch chuẩn thật, gate đỏ · `advisory` = đáng xem, không chặn */
+  /** `blocking` = real drift from the standard, gate red · `advisory` = worth a look, does not block */
   level: "blocking" | "advisory";
   title: string;
-  /** vài ví dụ đại diện — CỐ Ý không in hết, bảng phải NGẮN mới rẻ token */
+  /** a few representative examples — DELIBERATELY not printing all, the table must be SHORT to be cheap in tokens */
   samples: string[];
   /** every finding, for the off-standard block `zemory sync` writes into the repo's TODO (the repo fixes from it, no re-run) */
   all?: string[];
   count: number;
-  /** sửa ở đâu — agent đọc là biết đường, khỏi đoán */
+  /** where to fix — the agent reads it and knows the way, no guessing */
   fix: string;
 }
 
@@ -68,35 +68,35 @@ function read(root: string, rel: string): string | null {
   return readText(join(root, rel));
 }
 
-/** Chấm độ bám chuẩn của một project. Thuần đọc — không sửa gì. */
-/** Bỏ dấu `/` thừa + chuẩn hoá `\` → `/` để so đường khai với đường thật không lệch vì hình thức. */
+/** Score how closely a project follows the standard. Pure read — changes nothing. */
+/** Drop a trailing `/` + normalise `\` → `/` so a declared path and a real path do not differ by form. */
 function normDir(d: string): string {
   return d.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
 }
 
 export interface ForeignLayout {
-  /** slot (từ điển zemory) → đường THẬT trong repo. */
+  /** slot (zemory dictionary) → REAL path in the repo. */
   slots: Record<string, string>;
-  /** Folder repo có mà từ điển không có — hợp lệ, nhưng phải được KHAI. */
+  /** Repo folders the dictionary does not have — valid, but they must be DECLARED. */
   extra: string[];
-  /** ADAPT v2 · N7 — CỘNG THÊM vào bộ ignore mặc định. Chỗ để repo khai một lần thứ
-   *  thuộc về nó mà harness không cần soi (vd `docs/` do team sở hữu). */
+  /** ADAPT v2 · N7 — ADDED to the default ignore set. The place for a repo to declare once what
+   *  belongs to it that the harness need not inspect (e.g. `docs/` owned by a team). */
   ignore: string[];
 }
 
 /**
- * Đọc khai báo hệ ADAPT từ `docs/.harness.json`, hay `null` nếu repo không ở hệ này.
+ * Read the ADAPT system declaration from `docs/.harness.json`, or `null` if the repo is not in this system.
  *
- * CỐ Ý chặt: chỉ nhận khi `layout === "foreign"` VÀ có ít nhất một khai báo. Thiếu là trả `null`
- * ⇒ rơi về cổng chuẩn (đòi slot), chứ KHÔNG im lặng bỏ qua. Một file `.harness.json` gõ sai
- * không được phép biến cổng thành vô hiệu — đó đúng là kiểu xanh-giả mà hệ này sinh ra để tránh.
+ * DELIBERATELY strict: only accepts when `layout === "foreign"` AND there is at least one declaration. Missing ⇒ returns `null`
+ * ⇒ falls back to the standard gate (requires slots), rather than silently skipping. A mistyped `.harness.json` file
+ * must not be allowed to disable the gate — that is exactly the false-green this system exists to avoid.
  */
 export function foreignLayout(root: string): ForeignLayout | null {
   try {
-    // ADAPT v2 · N5 — marker theo THANG (readMarker: một người đọc, đã lột BOM), không
-    // phải một đường cứng. Đọc cứng `docs/.harness.json` như bản trước có hệ quả trớ trêu:
-    // repo đặt harness ở `harness/` (đúng luật ADAPT) thì hàm này trả null ⇒ chính hệ
-    // ADAPT tự vô hiệu ⇒ repo bị đem đi soi bằng cổng chuẩn APP.
+    // ADAPT v2 · N5 — the marker by LADDER (readMarker: one reader, BOM already stripped), not
+    // a hard path. Reading `docs/.harness.json` hard as the previous build did had an ironic effect:
+    // a repo putting its harness in `harness/` (correct per the ADAPT rule) made this function return null ⇒ the ADAPT
+    // system disabled itself ⇒ the repo got inspected with the standard APP gate.
     const marker = readMarker(root);
     if (!marker) return null;
     const j = marker.data as {
@@ -105,7 +105,7 @@ export function foreignLayout(root: string): ForeignLayout | null {
       extra?: unknown;
       ignore?: unknown;
     };
-    // `"adapt"` là tên v2 của cùng một hệ; `"foreign"` giữ làm alias để marker cũ chạy y nguyên.
+    // `"adapt"` is the v2 name of the same system; `"foreign"` is kept as an alias so old markers run unchanged.
     if (j.layout !== "foreign" && j.layout !== "adapt") return null;
     const slots: Record<string, string> = {};
     if (j.slots && typeof j.slots === "object") {
@@ -113,7 +113,7 @@ export function foreignLayout(root: string): ForeignLayout | null {
     }
     const extra = Array.isArray(j.extra) ? j.extra.filter((x): x is string => typeof x === "string" && Boolean(x.trim())).map((x) => x.trim()) : [];
     const ignore = Array.isArray(j.ignore) ? j.ignore.filter((x): x is string => typeof x === "string" && Boolean(x.trim())).map((x) => x.trim()) : [];
-    if (!Object.keys(slots).length && !extra.length) return null; // khai rỗng = chưa nhận repo
+    if (!Object.keys(slots).length && !extra.length) return null; // empty declaration = repo not yet adopted
     return { slots, extra, ignore };
   } catch {
     return null;
@@ -176,52 +176,52 @@ function conformRun(root: string): ConformReport {
     items.push({ check, level, title, samples: all.slice(0, SAMPLE_CAP), all, count: all.length, fix });
   };
 
-  // ① File nằm trong thư mục KHÔNG khớp slot nào của từ điển ⇒ lệch chuẩn thật.
-  //    SÁU MIỄN TRỪ — đều là thứ CHUẨN CHO PHÉP, báo lên là báo oan (đã lộ ra khi chạy thử
-  //    trên 3 repo khác + báo cáo repo PBI 2026-08-20; checker kêu oan thì lần sau không
-  //    ai đọc nữa):
-  //    · gốc repo — "Tool ép root: MỌI config tool đọc từ root = ĐỂ YÊN" (03 §5)
-  //    · `backend` · `frontend` · `docs` — là 4 VAI TRÒ bắt buộc, không phải slot
-  //    · `NN_<tên>` — thư mục đánh số của hệ non-app (`tasks/NN_` · `pipelines/NN_` · `data/NN_`)
-  //      là convention ĐÃ KHAI, không phải lệch
-  //    · `docs_template/**` — TEMPLATE là hàng ship đi, không phải code sống của repo này;
-  //      ruột nó theo CHUẨN CỦA PROJECT ĐÍCH (bộ Cowork mang cả script tự kiểm `.py` là
-  //      thiết kế có chủ đích, 2026-07-29). Soi ruột template bằng thước của repo CHỨA nó
-  //      là lấy nhầm thước.
-  //    · profile NON-APP: con của `tasks/` · `pipelines/` · `data/` tên TỰ DO — chuẩn non-app
-  //      tự khai ở BA chỗ (`tasks/<case>/` · `pipelines/<domain>/` · `data/<case>/`, legacy
-  //      KHÔNG đánh số cùng tồn tại). Đo 2026-08-20: `pipelines/excel_loader/` bị chặn
-  //      blocking trong khi doc cho phép — máy chỉ miễn tiền tố `NN_`. CHỈ non-app: chuẩn
-  //      APP nói ngược lại ("trong domain chỉ dùng slot từ CÙNG từ điển"), miễn cả họ
-  //      subdir bên app là mở lỗ.
-  //    · `ignore` trong marker — trước CHỈ nhánh `layout:"foreign"` đọc, repo theo chuẩn
-  //      không có đường khai miễn nào; nay áp cả nhánh chuẩn.
+  // ① A file in a folder that matches NO slot of the dictionary ⇒ real drift from the standard.
+  //    SIX EXEMPTIONS — all things the STANDARD ALLOWS, reporting them is a false report (exposed by a trial run
+  //    on 3 other repos + the PBI repo report of 2026-08-20; when a checker cries wolf, next time nobody
+  //    reads it any more):
+  //    · the repo root — "Tools force root: EVERY tool config read from root = LEAVE IT ALONE" (03 §5)
+  //    · `backend` · `frontend` · `docs` — the 4 mandatory ROLES, not slots
+  //    · `NN_<name>` — numbered folders of the non-app system (`tasks/NN_` · `pipelines/NN_` · `data/NN_`)
+  //      are a DECLARED convention, not drift
+  //    · `docs_template/**` — a TEMPLATE is goods shipped out, not live code of this repo;
+  //      its insides follow the TARGET PROJECT'S STANDARD (the Cowork set carrying its own `.py` self-check scripts is
+  //      an intentional design, 2026-07-29). Inspecting a template's insides with the ruler of the repo CONTAINING it
+  //      is using the wrong ruler.
+  //    · NON-APP profile: children of `tasks/` · `pipelines/` · `data/` have FREE names — the non-app standard
+  //      declares them itself in THREE places (`tasks/<case>/` · `pipelines/<domain>/` · `data/<case>/`, legacy
+  //      UNNUMBERED ones coexisting). Measured 2026-08-20: `pipelines/excel_loader/` was blocked as
+  //      blocking while the doc allows it — the machine only exempted the `NN_` prefix. ONLY non-app: the APP
+  //      standard says the opposite ("inside a domain use only slots from the SAME dictionary"), exempting the whole
+  //      subdir family on the app side would open a hole.
+  //    · `ignore` in the marker — previously ONLY the `layout:"foreign"` branch read it, a standard repo
+  //      had no way to declare an exemption; now it applies to the standard branch too.
   // the folders conform does not judge, one source with the folder tree (structure-tree.ts)
   const exemptWhy = exemptDirReason(root);
   const exempt = (dir: string): boolean => exemptWhy(dir) !== null;
-  // ①bis — HỆ ADAPT (`layout: "foreign"`): repo có cấu trúc RIÊNG và KHÔNG được nắn (repo bên
-  // thứ ba, repo làm nhóm, repo có CI/import khoá cứng theo tên folder). Ở đây câu hỏi ĐỔI:
-  // không phải "có đúng slot chuẩn không" mà là **"có đúng bản đã KHAI không"**.
+  // ①bis — the ADAPT SYSTEM (`layout: "foreign"`): a repo with its OWN structure that must NOT be reshaped (third-party
+  // repos, team repos, repos with CI/imports hard-locked to folder names). Here the question CHANGES:
+  // not "is it the right standard slot" but **"is it the right DECLARED version"**.
   //
-  // Vì sao vẫn phải có cổng: nếu chuẩn uốn theo bất cứ thứ gì nó nhìn thấy thì `conform` thành
-  // lời nói vòng — "repo tuân thủ đúng cái repo đang là", luôn xanh, gác con số không. Nên bản
-  // ánh xạ phải được NGƯỜI DUYỆT rồi KHOÁ vào `.harness.json`, và từ đó cổng so **thực tế với
-  // bản khoá**. Folder mới mọc lên mà không ai khai ⇒ ĐỎ. Đường khai mà không tồn tại ⇒ ĐỎ.
+  // Why a gate is still needed: if the standard bent to whatever it sees, `conform` would become
+  // circular — "the repo complies with exactly what the repo is", always green, guarding zero. So the
+  // mapping must be APPROVED BY A PERSON and then LOCKED into `.harness.json`, and from then on the gate compares **reality with the
+  // locked version**. A new folder appears that nobody declared ⇒ RED. A declared path that does not exist ⇒ RED.
   const fh = foreignLayout(root);
   if (fh) {
     const declared = new Set([...Object.values(fh.slots), ...fh.extra].map(normDir));
     const tops = [...new Set(files.filter((n) => n.dir).map((n) => n.dir.split("/")[0]))].filter((d) => d && !exempt(d)).sort();
-    // ADAPT v2 · N7 — GÁNH KHAI BÁO KHÔNG ĐƯỢC ĐÈ LÊN REPO.
+    // ADAPT v2 · N7 — THE DECLARATION BURDEN MUST NOT CRUSH THE REPO.
     //
-    // Bản trước bắt khai MỌI thư mục cấp 1 và chặn (blocking) nếu thiếu. Đo trên repo thật:
-    // 4 lần chặn cho `.claude` · `.github` · `data` · `secrets` — KHÔNG cái nào là drift thật.
-    // Đo trên 23 repo lớn: 6–31 thư mục cấp 1 (trung vị ~13), và 22/23 mang ít nhất một
-    // dot-entry ở gốc. Tức luật cũ bắt người ta khai hàng chục mục rồi đỏ lại mỗi lần mọc
-    // thêm một cái — mà cổng kêu oan thì lần sau không ai đọc nữa (đúng bài học ①).
+    // The previous build required declaring EVERY top-level folder and blocked (blocking) if one was missing. Measured on a real repo:
+    // 4 blocks for `.claude` · `.github` · `data` · `secrets` — NONE of them real drift.
+    // Measured on 23 large repos: 6–31 top-level folders (median ~13), and 22/23 carry at least one
+    // dot-entry at the root. So the old rule made people declare dozens of entries and then went red again every time
+    // one more appeared — and when a gate cries wolf, next time nobody reads it any more (exactly lesson ①).
     //
-    // Nay chia hai mức: thư mục CHỨA CODE mà không khai ⇒ vẫn chặn (đây mới là drift thật,
-    // và giữ nó thì cổng vẫn nổ được); còn lại ⇒ advisory. `ignore` trong marker cộng thêm
-    // vào danh sách này, để repo khai một lần cho thứ riêng của mình (vd `docs/` của team).
+    // Now split into two levels: a folder CONTAINING CODE that is not declared ⇒ still blocks (this is the real drift,
+    // and keeping it means the gate can still fire); the rest ⇒ advisory. `ignore` in the marker adds
+    // to this list, so the repo declares once for its own things (e.g. a team's `docs/`).
     const IGNORED_TOPS = new Set([
       "node_modules", "dist", "build", "out", "coverage", "vendor", "third_party", "external",
       "__pycache__", ".pytest_cache", ".ruff_cache", ".venv", "venv", "target",
@@ -229,8 +229,8 @@ function conformRun(root: string): ConformReport {
     ]);
     const ignored = (d: string): boolean =>
       d.startsWith(".") || IGNORED_TOPS.has(d) || fh.ignore.some((i) => normDir(i) === normDir(d));
-    // "Chứa code" = code-graph đã index ít nhất một file NGUỒN trong đó. Thư mục chỉ có `.md`
-    // (vd `notes/`) không phải drift cấu trúc ⇒ không đáng chặn ai.
+    // "Contains code" = the code-graph has indexed at least one SOURCE file in it. A folder with only `.md`
+    // (e.g. `notes/`) is not structural drift ⇒ not worth blocking anyone.
     const hasCode = new Set(files.filter((n) => n.dir).map((n) => n.dir.split("/")[0]));
     const undeclared = tops.filter((d) => !declared.has(normDir(d)) && !ignored(d));
     push(
@@ -255,19 +255,19 @@ function conformRun(root: string): ConformReport {
       "bảng ánh xạ đã lỗi thời — chạy skill `adopt` để đọc lại cây thật",
     );
   } else {
-    // `noImportLayer` = file ngôn ngữ MỞ RỘNG (bash/java/go/rust…), vừa được nhận vào graph
-    // 2026-08-21. CỐ Ý loại khỏi phép chấm này: mở `SRC_EXT` cho graph mà để nó lan sang cổng
-    // BLOCKING là đổi hành vi conform ngoài phạm vi — đo thật cùng ngày: thư mục `devops/` chỉ
-    // chứa `deploy.sh` bỗng thành off-standard, tức mọi repo pull bản mới có thể ĐỎ ĐỘT NGỘT ở
-    // chỗ hôm qua còn xanh. Gate đỏ oan = gate bị bỏ qua (luật 7). Muốn conform soi cả ngôn ngữ
-    // mở rộng thì đó là QUYẾT ĐỊNH RIÊNG của user (đề xuất đã ghi `05_TODO`), không phải hệ quả
-    // âm thầm của một đợt build graph.
-    // Slot repo tự KHAI trong `03_STRUCTURE §3` (HP điều 3 file-wins · điều 13: khai vào chuẩn
-    // rồi máy honour) + hai quy ước chuẩn (python `backend/<pkg>/` · `api/vN`). Trước đây off-standard
-    // chỉ tra `SLOT_ROLES` cứng ⇒ báo oan concern đã khai (đo 2026-08-14 trên music_video_flow: 16
-    // mục blocking cho `backend/app` · `api/v1` · `schemas` · `workspaces/*` — không mục nào lệch
-    // thật, tool bảo "thêm slot vào chuẩn nếu là concern thật" rồi phớt lờ chính việc đó). `extraDirOk`
-    // KHÔNG nới cổng: dir tên vô nghĩa CHƯA khai (không phải pkg-root/api-version) vẫn rơi vào đây.
+    // `noImportLayer` = files of EXTENDED languages (bash/java/go/rust…), just accepted into the graph
+    // 2026-08-21. DELIBERATELY excluded from this scoring: opening `SRC_EXT` for the graph while letting it spread to the
+    // BLOCKING gate changes conform's behaviour out of scope — measured the same day: a `devops/` folder holding only
+    // `deploy.sh` suddenly became off-standard, i.e. every repo pulling the new build could turn RED SUDDENLY in
+    // places that were green yesterday. A falsely red gate = an ignored gate (rule 7). If conform should inspect extended
+    // languages too, that is a SEPARATE DECISION of the user (proposal recorded in `05_TODO`), not a silent
+    // side effect of a graph build.
+    // Slots the repo DECLARES itself in `03_STRUCTURE §3` (constitution article 3 file-wins · constitution article 13: declare into the standard
+    // and the machine honours it) + two standard conventions (python `backend/<pkg>/` · `api/vN`). Before, off-standard
+    // only looked up the hard `SLOT_ROLES` ⇒ falsely reported declared concerns (measured 2026-08-14 on music_video_flow: 16
+    // blocking entries for `backend/app` · `api/v1` · `schemas` · `workspaces/*` — none truly drifted,
+    // the tool said "add the slot to the standard if it is a real concern" and then ignored exactly that). `extraDirOk`
+    // does NOT loosen the gate: a meaningless dir name NOT declared (not a pkg-root/api-version) still falls in here.
     const declared = declaredSlots(root);
     const offDirs = [
       ...new Set(
@@ -285,12 +285,12 @@ function conformRun(root: string): ConformReport {
     );
   }
 
-  // ② Harness thiếu file bắt buộc.
+  // ② Harness missing a required file.
   //
-  // ADAPT v2 · N2 — đường lấy từ MARKER, không phải hằng số. Bản trước đóng cứng
-  // `docs/agent/01..06` + `docs/plan/00_overview.md`, nên repo đặt harness ở `harness/agent`
-  // (có ĐỦ cả 6 file) vẫn bị báo THIẾU cả 7 — cổng đi tìm ở chỗ không ai bảo nó tìm.
-  // Đo trên repo thật trước khi vá: đúng 7 mục báo oan, trong khi file nằm đủ bên `harness/`.
+  // ADAPT v2 · N2 — paths taken from the MARKER, not constants. The previous build hard-coded
+  // `docs/agent/01..06` + `docs/plan/00_overview.md`, so a repo putting its harness in `harness/agent`
+  // (with ALL 6 files) was still reported MISSING all 7 — the gate looked where nobody told it to look.
+  // Measured on a real repo before the patch: exactly 7 false reports, while the files sat complete in `harness/`.
   const hp = harnessPathsAt(root);
   // Folder harness (plan/28 §0c · §0q): the law and structure shelves are assembled folders; the files a repo owns are the
   // two INDEX files and the two ledgers (the constitution is the Cons.md of each frame — checked below).
@@ -302,8 +302,8 @@ function conformRun(root: string): ConformReport {
       : [...["01_CONSTITUTION", "02_RULES", "03_STRUCTURE", "04_SKILLS"].map((f) => join(hp.agent, `${f}.md`)), hp.todo, hp.changes]),
     join(hp.plan, "00_overview.md"),
   ];
-  // Hai cửa vào ở gốc: chỉ cần MỘT là harness nạp được (AGENTS.md là chuẩn liên-hãng,
-  // CLAUDE.md tồn tại vì Claude Code chỉ đọc tên đó). Đòi đủ cả hai là đòi thừa.
+  // Two entry doors at the root: only ONE is needed for the harness to load (AGENTS.md is the cross-vendor standard,
+  // CLAUDE.md exists because Claude Code only reads that name). Requiring both is requiring too much.
   const entryOk = hp.entries.some((e) => existsSync(e));
   push(
     "harness-missing",
@@ -469,8 +469,8 @@ function conformRun(root: string): ConformReport {
   push("dead-flag", "advisory", "A used one-use flag left in the state folder (revoked, opens nothing)", deadFlagFindings(root, stateDirOf(root)),
     "delete the file; a flag is created anew for each approval");
 
-  // ③ Điều hiến pháp KHÔNG được doc nào trích dẫn ⇒ luật có nguy cơ chết/bị quên.
-  //    Advisory: có điều đúng là nền tảng, không cần ai nhắc.
+  // ③ A constitution article NOT cited by any doc ⇒ the rule risks dying/being forgotten.
+  //    Advisory: some articles really are foundations, nobody needs to mention them.
   const cited = new Set(std.edges.filter((e) => e.kind === "references").map((e) => e.to));
   const uncited = std.nodes
     .filter((n) => n.type === "hp_dieu" && !cited.has(n.id))
@@ -483,13 +483,13 @@ function conformRun(root: string): ConformReport {
     "nếu điều còn hiệu lực: dẫn chiếu từ plan/rules liên quan; nếu đã lỗi thời: đề xuất user sửa hiến pháp",
   );
 
-  // ④ Sổ đăng ký skill (04_SKILLS) lệch với skill THẬT.
-  //    HAI hình dạng, vì Phase 3 (2026-07-31) dời playbook ra `.claude/skills/`:
-  //      · MỚI  — mỗi skill một thư mục; roster = bảng §2 của 04; đối chiếu 3 chiều
-  //               (thư mục ↔ §2 ↔ bảng trigger AGENTS), vì thiếu MỘT chỗ là skill mồ côi:
-  //               nó tồn tại mà không phiên nào tìm ra, tức tốn công viết mà không ai dùng.
-  //      · CŨ   — playbook inline; roster = dòng "Skill inline hiện có"; đối chiếu với `##`.
-  //    Giữ cả hai để project chưa migrate không bị báo oan.
+  // ④ The skill registry (04_SKILLS) drifts from the REAL skills.
+  //    TWO shapes, because Phase 3 (2026-07-31) moved the playbooks out to `.claude/skills/`:
+  //      · NEW  — one folder per skill; roster = table §2 of 04; cross-checked 3 ways
+  //               (folder ↔ §2 ↔ AGENTS trigger table), because missing ONE place makes the skill an orphan:
+  //               it exists but no session finds it, i.e. effort spent writing it with nobody using it.
+  //      · OLD  — inline playbooks; roster = the "existing inline skills" line (Vietnamese heading); cross-checked against `##`.
+  //    Both kept so projects not yet migrated are not falsely reported.
   // The list: `03_SKILLS/INDEX.md` in a folder harness (beside the sources it lists, plan/28 §0o), `04_SKILLS.md` before.
   const sk = read(root, relative(root, folder ? skillsIndexOf(hp.agent) : join(hp.agent, "04_SKILLS.md")).replace(/\\/g, "/"));
   const skillsDir = hp.skills;
@@ -558,17 +558,17 @@ function conformRun(root: string): ConformReport {
     }
   }
 
-  // ⑤ Thư mục slot TỒN TẠI trên đĩa nhưng KHÔNG chứa file nguồn nào ⇒ vi phạm luật
-  //    "KHÔNG tạo folder rỗng" (03 §5).
-  //    CỐ Ý KHÔNG báo "slot chuẩn khai mà repo không dùng": đó là TRẠNG THÁI ĐÚNG —
-  //    chuẩn nói "INDEX = từ điển tên, KHÔNG phải checklist phải tạo; app điển hình chỉ
-  //    4–10 slot hiện diện". Bản đầu tôi báo 48 mục như vậy: đúng kiểu nhiễu làm người
-  //    đọc mất tin vào báo cáo, và tự mâu thuẫn với chính ghi chú đầu file này.
-  //    "Rỗng" = KHÔNG có file nào (mọi loại), không phải "không có file source": `docs/`,
-  //    `docs_template/05_app/agent/`, `backend/resources/` đầy `.md`/resource — báo chúng là
-  //    rỗng thì sai hẳn (bản đầu dính đúng lỗi này vì đo bằng node của code-graph).
+  // ⑤ A slot folder EXISTS on disk but holds NO source file ⇒ breaks the rule
+  //    "do NOT create empty folders" (03 §5).
+  //    DELIBERATELY does NOT report "standard slot declared but unused by the repo": that is the CORRECT STATE —
+  //    the standard says "INDEX = a dictionary of names, NOT a checklist to create; a typical app has only
+  //    4–10 slots present". My first version reported 48 such entries: exactly the kind of noise that makes the
+  //    reader lose trust in the report, and contradicts the very note at the top of this file.
+  //    "Empty" = NO file at all (of any kind), not "no source file": `docs/`,
+  //    `docs_template/05_app/agent/`, `backend/resources/` are full of `.md`/resources — reporting them as
+  //    empty is plain wrong (the first version hit exactly this bug because it measured with code-graph nodes).
   const hasAnyFile = (rel: string, depth = 0): boolean => {
-    if (depth > 4) return true; // quá sâu thì coi như có, thà bỏ sót còn hơn báo oan
+    if (depth > 4) return true; // too deep ⇒ treat as non-empty, better to miss than to falsely report
     let ents;
     try {
       ents = readdirSync(join(root, rel), { withFileTypes: true });
@@ -607,22 +607,22 @@ function conformRun(root: string): ConformReport {
     "xoá folder rỗng, hoặc đưa file thật vào — slot chỉ tạo KHI CÓ concern",
   );
 
-  // ⑥ THAM CHIẾU TREO — docs trỏ tới thứ KHÔNG TỒN TẠI. Bộ dò mâu thuẫn của zemory,
-  //    tất định 100%: chỉ là phép trừ tập hợp, không suy đoán, không LLM (điều 6).
-  //    Cách làm phổ biến ngoài kia là hỏi model xem hai phát biểu có chọi nhau không;
-  //    ở đây nguồn vào ĐÃ CÓ CẤU TRÚC (chuẩn đã khai) nên so định danh là đủ và chắc.
+  // ⑥ DANGLING REFERENCES — docs pointing at things that DO NOT EXIST. zemory's contradiction finder,
+  //    100% deterministic: just set subtraction, no guessing, no LLM (constitution article 6).
+  //    The common approach out there is to ask a model whether two statements clash;
+  //    here the input IS ALREADY STRUCTURED (the declared standard) so comparing identifiers is enough and sure.
   //
-  //    ĐỌC THẲNG TỪ .md, KHÔNG đi qua cạnh của graph-standard: graph-standard `continue`
-  //    bỏ qua mọi tham chiếu không resolve được TRƯỚC khi tạo cạnh, nên soi cạnh thì
-  //    vĩnh viễn ra 0 — một check không bao giờ nổ được còn tệ hơn không có, vì nó
-  //    phát ra lời bảo đảm "không mâu thuẫn" trong khi chưa hề nhìn. (Bản đầu tôi viết
-  //    đúng kiểu đó; bắt được khi hỏi "cái gì làm nó đỏ?" mà không trả lời nổi.)
+  //    READ STRAIGHT FROM .md, NOT through graph-standard's edges: graph-standard `continue`s
+  //    past every unresolvable reference BEFORE creating an edge, so inspecting edges
+  //    forever yields 0 — a check that can never fire is worse than none, because it
+  //    issues a "no contradiction" guarantee without ever having looked. (My first version was written
+  //    exactly that way; caught when asked "what makes it red?" and no answer came.)
   //
-  //    Vì sao chặn (blocking): agent duyệt graph gặp ngõ cụt thường TỰ BỊA ra đích đến
-  //    thay vì báo thiếu — hỏng lặng lẽ, đắt hơn nhiều so với việc sửa một link.
+  //    Why it blocks: an agent walking the graph that hits a dead end usually MAKES UP a destination
+  //    instead of reporting it missing — a silent failure, far costlier than fixing a link.
   const dangling: string[] = [];
-  //    Liệt kê .md tại chỗ thay vì mượn helper của graph-standard: chúng là hàm nội
-  //    bộ ở đó, và conform không nên buộc graph-standard mở rộng bề mặt công khai.
+  //    Lists .md in place rather than borrowing graph-standard's helpers: they are internal
+  //    functions there, and conform should not force graph-standard to widen its public surface.
   const listMd = (sub: string): string[] => {
     try {
       return readdirSync(join(root, sub)).filter((f) => f.endsWith(".md")).sort().map((f) => join(sub, f));
@@ -630,19 +630,19 @@ function conformRun(root: string): ConformReport {
       return [];
     }
   };
-  // Đường lấy từ MARKER (N2). Ghép cứng `docs/agent`·`docs/plan` ở đây làm ba phép kiểm cuối
-  // (skill mồ côi · dangling-ref · control-char trong docs) MÙ HẲN trên repo đặt harness chỗ
-  // khác — mà mù thì `conform` vẫn in "không lệch chuẩn", tức phát ra lời bảo đảm cho thứ nó
-  // chưa hề nhìn. Audit cùng ngày bắt được đúng lỗ này sau khi các phần khác đã vét xong.
+  // Paths taken from the MARKER (N2). Hard-joining `docs/agent`·`docs/plan` here made the last three checks
+  // (orphan skill · dangling-ref · control-char in docs) COMPLETELY BLIND on repos placing the harness
+  // elsewhere — and when blind `conform` still prints "no drift", i.e. issues a guarantee for what it
+  // never looked at. The same-day audit caught exactly this hole after the other parts were swept.
   const hpRel = (abs: string) => relative(root, abs).replace(/\\/g, "/");
   const mdFiles: string[] = [...listMd(hpRel(hp.agent)), ...listMd(hpRel(hp.plan))];
-  //   (a) `điều N` trỏ tới số điều không có trong 01_CONSTITUTION. Đây đúng là kiểu
-  //       hỏng mà việc ĐÁNH SỐ LẠI hiến pháp từng gây ra ở chính repo này.
+  //   (a) a `constitution article N` reference (written in Vietnamese in the docs) points at an article number not in 01_CONSTITUTION. This is exactly the kind
+  //       of breakage that RENUMBERING the constitution once caused in this very repo.
   const dieuNums = new Set<string>();
   const consti = read(root, hpRel(join(hp.agent, "01_CONSTITUTION.md")));
   if (consti) {
-    // CHỈ quét từ mục "Điều khoản" trở đi: 01_CONSTITUTION có HAI danh sách đánh số
-    // (§Mục đích và §Điều khoản); quét cả file sẽ đẻ ra số điều ma.
+    // ONLY scans from the "Articles" section (Vietnamese heading) onward: 01_CONSTITUTION has TWO numbered lists
+    // (§Purpose and §Articles); scanning the whole file would spawn phantom article numbers.
     const body = consti.slice(consti.search(/^##\s*.*Điều khoản/m));
     for (const m of body.matchAll(/^(\d{1,2})\.\s/gm)) dieuNums.add(m[1]);
   }
@@ -658,24 +658,24 @@ function conformRun(root: string): ConformReport {
       }
     }
   }
-  //   (b) Link markdown nội bộ tới file không có trên đĩa.
+  //   (b) Internal markdown links to files not on disk.
   for (const rel of mdFiles) {
     const txt = read(root, rel);
     if (!txt) continue;
     for (const m of txt.matchAll(/\]\(([^)\s#]+\.md)(?:#[^)]*)?\)/g)) {
       const target = m[1];
-      if (/^[a-z]+:\/\//i.test(target)) continue; // link ngoài — không phải việc của conform
+      if (/^[a-z]+:\/\//i.test(target)) continue; // an outside link - not conform's job
       const abs = join(root, dirname(rel), target);
       if (!existsSync(abs)) dangling.push(`${rel} → ${target} (không có file này)`);
     }
   }
-  //   CỐ Ý KHÔNG kiểm "§4 định tuyến vào slot ngoài từ điển §3". Thử rồi: ra 13 mục
-  //   (`attic` `data` `dist` `external` `frontend` `logs` `secrets`…) và TẤT CẢ đều
-  //   báo oan — đó là TẦNG (§2) chứ không phải slot (§3), §4 trỏ tới chúng là đúng.
-  //   Gốc rễ là `slotOf()` bên graph-standard lấy đoạn cuối đường dẫn nên gọi mọi thứ
-  //   là "slot"; đó là chuyện của graph-standard, không phải một lệch chuẩn của repo.
-  //   Ghi vào 05_TODO. Bài học đã trả giá hai lần: checker kêu oan thì lần sau không
-  //   ai đọc nữa, và một mục nhiễu đủ giết cả bảng.
+  //   DELIBERATELY does NOT check "§4 routes into a slot outside the §3 dictionary". Tried it: 13 entries came out
+  //   (`attic` `data` `dist` `external` `frontend` `logs` `secrets`…) and ALL of them were
+  //   false reports — those are TIERS (§2), not slots (§3), §4 pointing at them is correct.
+  //   The root is that `slotOf()` in graph-standard takes the last path segment and so calls everything
+  //   a "slot"; that is graph-standard's business, not a drift of the repo.
+  //   Recorded in 05_TODO. A lesson paid for twice: when a checker cries wolf, next time nobody
+  //   reads it any more, and one noisy entry is enough to kill the whole table.
   push(
     "dangling-ref",
     "blocking",
@@ -684,21 +684,21 @@ function conformRun(root: string): ConformReport {
     "sửa NGUỒN .md: bỏ tham chiếu chết hoặc tạo lại đích — .md là nguồn, DB chỉ là index (điều 3)",
   );
 
-  // ⑦ KÝ TỰ ĐIỀU KHIỂN lọt vào file nguồn — thứ làm MÙ chính công cụ đo.
+  // ⑦ CONTROL CHARACTERS slipped into source files — the thing that BLINDS the measuring tool itself.
   //
-  //    Vì sao chặn: một byte NUL trong file .ts khiến ripgrep xếp cả file vào loại NHỊ PHÂN
-  //    rồi BỎ QUA nó. Ở repo này đã xảy ra thật (2026-07-28): `ingest.ts` (777 dòng) và
-  //    `ui.ts` — hai file lớn nhất của bề mặt — mang NUL gõ thẳng vào template literal làm
-  //    ký tự nối khoá, nên MỌI đợt audit bằng grep (export mồ côi · endpoint chết · i18n ·
-  //    chuỗi hardcode) chưa từng nhìn vào chúng. `tsc` xanh, test xanh, không dấu hiệu nào.
-  //    Đây đúng loại lỗi mà `04_SKILLS §audit toàn diện` luật 1 nói: gate xanh KHÔNG chứng
-  //    minh nó đang soi thứ đang chạy.
+  //    Why it blocks: one NUL byte in a .ts file makes ripgrep classify the whole file as BINARY
+  //    and SKIP it. It really happened in this repo (2026-07-28): `ingest.ts` (777 lines) and
+  //    `ui.ts` — the two biggest files of the surface — carried NUL typed straight into template literals as a
+  //    key-joining character, so EVERY grep-based audit (orphan exports · dead endpoints · i18n ·
+  //    hard-coded strings) had never looked at them. `tsc` green, tests green, no sign at all.
+  //    This is exactly the kind of bug rule 1 of the full-audit section of `04_SKILLS` speaks of: a green gate does NOT prove
+  //    it is inspecting what is running.
   //
-  //    Cùng họ: 4 byte 0x08 nằm sẵn trong docs vì chuỗi `\b` bị nuốt khi soạn, làm câu văn
-  //    mất chủ ngữ mà đọc lướt không thấy.
+  //    Same family: 4 bytes 0x08 sitting in the docs because the string `\b` was swallowed while composing, leaving a sentence
+  //    without its subject, unnoticed when skimming.
   //
-  //    Duyệt theo MÃ KÝ TỰ, không dùng regex: viết dải điều khiển trong class regex vừa khó
-  //    đọc vừa dễ nuốt nhầm — chính lỗi đó đã bị lint bắt khi vá đợt này.
+  //    Walks by CHARACTER CODE, no regex: writing the control range in a regex class is both hard to
+  //    read and easy to swallow wrongly — that very bug was caught by lint when patching this round.
   const firstCtrl = (txt: string): { line: number; code: number } | null => {
     for (let i = 0; i < txt.length; i++) {
       const c = txt.charCodeAt(i);
@@ -708,10 +708,10 @@ function conformRun(root: string): ConformReport {
     }
     return null;
   };
-  // KHÔNG soi code của người khác: file vendor/thư viện nhúng và bundle đã minify vốn
-  // chứa byte điều khiển hợp lệ, và ta cũng không có quyền sửa chúng. Đo trên repo tham
-  // chiếu: `app/public/vendor/mermaid.min.js` (3,3 MB, 0x01) bị báo — một phát hiện mà
-  // người nhận không thể hành động gì, tức đúng loại báo oan giết lòng tin vào cổng.
+  // Does NOT inspect other people's code: vendor/embedded library files and minified bundles legitimately
+  // contain control bytes, and we have no right to edit them either. Measured on a reference
+  // repo: `app/public/vendor/mermaid.min.js` (3.3 MB, 0x01) was reported — a finding the
+  // recipient can do nothing about, exactly the kind of false report that kills trust in the gate.
   const isVendored = (rel: string): boolean =>
     /(^|\/)(vendor|third_party|node_modules|external)\//.test(rel) || /\.min\.(js|css)$/.test(rel);
   const ctrlHits: string[] = [];

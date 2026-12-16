@@ -17,11 +17,11 @@ import { importDoc } from "./plan.js";
 import { relinkFrom } from "./relink.js";
 
 /**
- * `dryRun` = ĐẾM rồi trả về, KHÔNG ghi một byte nào (không đụng file sổ, không đụng archive,
- * không reindex). Thêm 2026-08-22: `zemory archive` trước đó **không nhận đối số nào cả**, nên
- * `--help`/`--dry-run` bị bỏ qua âm thầm và lệnh CHẠY THẬT — bẫy đúng hai lần trong một phiên
- * (`--help` dời 5 entry + 6 mục · `--dry-run` in "moved 2…" rồi dời thật). Lệnh DỜI NỘI DUNG
- * giữa hai file thì phải có đường XEM TRƯỚC, và cờ lạ phải bị TỪ CHỐI (xem `cmdArchive`).
+ * `dryRun` = COUNT and return, write NOT a single byte (does not touch the ledger file, does not touch archive,
+ * no reindex). Added 2026-08-22: `zemory archive` previously **took no arguments at all**, so
+ * `--help`/`--dry-run` were silently ignored and the command RAN FOR REAL — a trap sprung exactly twice in one session
+ * (`--help` moved 5 entries + 6 items · `--dry-run` printed "moved 2…" and then really moved them). A command that MOVES CONTENT
+ * between two files must have a PREVIEW path, and unknown flags must be REFUSED (see `cmdArchive`).
  */
 export interface ArchiveOptions {
   dryRun?: boolean;
@@ -59,16 +59,16 @@ const DATED_HEAD = /^## \[[^\]]+\]/;
 const ARCHIVE_INTRO =
   "<!-- Changelog ARCHIVE — entry cũ cắt khỏi 06_CHANGES.md. NGOÀI bộ đọc mỗi phiên; tra khi cần (vẫn trong git). -->\n# Change Log — Archive\n\n";
 
-/** ĐỌC SAO GHI VẬY (`02_RULES §Luật khi VIẾT`): đưa MỌI xuống dòng về EOL của file NGUỒN.
+/** WRITE AS YOU READ (`02_RULES §Rules when WRITING`): bring EVERY line break to the EOL of the SOURCE file.
  *
- *  Cần vì file archive được ghép từ ba mảnh có EOL khác nhau: phần cắt ra (`join(eol)` — đúng),
- *  hằng số INTRO ở trên (nhúng LF cứng, 3 chỗ mỗi hằng), và dấu nối `"\n" + prevBody`. Trên repo
- *  CRLF, cái ra là một file EOL LẪN — vài dòng LF nằm giữa một file CRLF.
- *  Đo 2026-09-04 trên `KhoDuLieuTrungTam` (47 file .md: 15 CRLF / 32 LF): một lượt ghi làm
- *  đảo EOL cả file đủ để `git diff` kêu 255/251 dòng trong khi thay đổi thật là 3 — thay đổi thật
- *  chìm trong nhiễu và blame theo dòng mất sạch. Đây là bản nhỏ của cùng lỗi đó.
- *  Chuẩn theo file NGUỒN, không theo file archive: một họ hai file thì đi cùng một kiểu, và nguồn
- *  là thứ người ta đọc mỗi phiên.                                                                */
+ *  Needed because the archive file is assembled from three pieces with different EOLs: the cut-out part (`join(eol)` — right),
+ *  the INTRO constants above (hard-embedded LF, 3 places per constant), and the joiner `"\n" + prevBody`. On a
+ *  CRLF repo, the result is a MIXED-EOL file — a few LF lines in the middle of a CRLF file.
+ *  Measured 2026-09-04 on `KhoDuLieuTrungTam` (47 .md files: 15 CRLF / 32 LF): one write that
+ *  flipped the EOL of a whole file was enough for `git diff` to report 255/251 lines while the real change was 3 — the real change
+ *  drowned in noise and line-by-line blame was wiped out. This is a small version of that same bug.
+ *  Follow the SOURCE file, not the archive file: a family of two files goes with one style, and the source
+ *  is what people read every session.                                                                */
 function toEol(text: string, eol: string): string {
   return eol === "\r\n" ? text.replace(/\r?\n/g, "\r\n") : text.replace(/\r\n/g, "\n");
 }
@@ -114,11 +114,11 @@ function ledgerBackup(ctx: Context, file: string): string | undefined {
 const TODO_INTRO =
   "<!-- TODO ARCHIVE — mục ĐÃ XONG cắt khỏi 05_TODO.md. NGOÀI bộ đọc mỗi phiên; tra khi cần (vẫn trong git). -->\n# TODO — Archive\n\n";
 
-/* Dấu trạng thái của một mục backlog. `✅` được nhận NGANG `[x]` (2026-08-21): quy ước viết
- * thật của repo dùng `- ✅ **…**` cho mục đã đóng — đo lúc chốt phiên: **0 mục `[x]` / 59 mục
- * `✅`**, nên `archive` chưa bao giờ nhặt được gì và `05_TODO` phình 2.327 dòng. Đúng bệnh
- * "107 mục đã xong chiếm 46% file" mà cơ chế này sinh ra để trị — nó chỉ trị nhánh không ai
- * dùng. Sổ nói khác code, và ở đây code là thứ phải chạy theo quy ước viết. */
+/* Status mark of a backlog item. `✅` is accepted ON A PAR with `[x]` (2026-08-21): the repo's real writing
+ * convention uses `- ✅ **…**` for closed items — measured at session close: **0 `[x]` items / 59
+ * `✅` items**, so `archive` had never picked up anything and `05_TODO` bloated to 2,327 lines. Exactly the illness
+ * "107 finished items taking 46% of the file" this mechanism was born to treat — it only treated the branch no one
+ * used. The ledger said one thing and the code another, and here the code is what must follow the writing convention. */
 /*
  * WHAT THE MACHINE MOVES — decided 2026-10-04 after a first attempt moved OPEN work.
  *
@@ -127,8 +127,8 @@ const TODO_INTRO =
  *   heading of the same or a higher level).
  * NOT moved, only REPORTED (`flagged`):
  *   · a numbered `1. ✅` or a heading `## ✅` — this repo uses ✅ as a status DECORATION on items
- *     that still carry open debts (measured on its own ledger: "0. ✅ … LỚP ĐÃ DỰNG" whose body
- *     lists "🔴 … còn nợ"). The 2026-08-23 decision (commit 859fe20) kept `## ✅` out on purpose;
+ *     that still carry open debts (measured on its own ledger: "0. ✅ … LAYER BUILT" whose body
+ *     lists "🔴 … still owed"). The 2026-08-23 decision (commit 859fe20) kept `## ✅` out on purpose;
  *   · any closed block that still contains an open item (`[ ]` / `[~]`).
  * Block end: the next heading, a `>` block, or ANY list line (bullet or numbered, marked or not)
  *   at the same or a shallower indent. The first attempt stopped only at MARKED items, so a
@@ -157,10 +157,10 @@ function openItem(line: string): boolean {
 }
 
 /**
- * Một dòng có phải mục backlog ĐÃ ĐÓNG mà máy sẽ dời không. Export để `validate` dùng CHUNG hàm này
- * thay vì giữ mẫu riêng — chính lỗi đó đã xảy ra và im lặng suốt: bản vá 2026-08-21 dạy `archive`
- * hiểu `✅`, nhưng để `validate.closedItems()` ở lại với mẫu chỉ-`[x]` (đo 2026-08-23: 7 mục `✅`,
- * `closedItems()` trả 0). Một sự thật một nhà (HP điều 3).
+ * Is a line a CLOSED backlog item that the machine will move. Exported so `validate` SHARES this function
+ * instead of keeping its own pattern — exactly that bug happened and stayed silent throughout: the 2026-08-21 fix taught `archive`
+ * to understand `✅`, but left `validate.closedItems()` with the `[x]`-only pattern (measured 2026-08-23: 7 `✅` items,
+ * `closedItems()` returned 0). One fact, one home (constitution article 3).
  */
 export function isClosedItemLine(line: string): boolean {
   return CLOSED_HEAD.test(line) || closedItem(line);
@@ -267,8 +267,8 @@ export function planTodo(lines: string[]): TodoPlan {
  *  into docs/archive/04_TODO.md, keeping open (`[ ]`) and in-progress (`[~]`)
  *  items plus all headings and narrative in place. Unconditional: no threshold.
  *
- *  Why unconditional: the backlog's own header has always read "xong → ghi sang
- *  06_CHANGES.md và xoá khỏi đây", so a closed item is misplaced the moment it closes.
+ *  Why unconditional: the backlog's own header has always read "done → write it into
+ *  06_CHANGES.md and delete it from here", so a closed item is misplaced the moment it closes.
  *  Nothing enforced that, and by 2026-07-29 the count had reached 107 items = 46% of
  *  the file, re-read into context every session. A size threshold is the wrong gate for
  *  a correctness rule — the give-away was the byte threshold firing with nothing to move.
@@ -292,8 +292,8 @@ export function archiveTodo(ctx: Context, dbPath: string, opts: ArchiveOptions =
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
 
-  // NO threshold. The backlog's own header has always said "xong → ghi sang
-  // 06_CHANGES.md và xoá khỏi đây", so a closed item is out of place the moment it is
+  // NO threshold. The backlog's own header has always said "done → write it into
+  // 06_CHANGES.md and delete it from here", so a closed item is out of place the moment it is
   // closed — file size has nothing to do with it. Gating on a threshold is what let
   // 107 of them pile up to 46% of the file; and the byte threshold was firing anyway
   // with nothing to move, which is the tell that it was measuring the wrong thing.
@@ -308,8 +308,8 @@ export function archiveTodo(ctx: Context, dbPath: string, opts: ArchiveOptions =
   const archivePath = archiveOf(harnessPaths(ctx).archive, mainPath, "todo");
   const movedText =
     relinkFrom(closed.map((b) => lines.slice(b.start, b.end).join(eol)).join(eol).replace(/\s+$/, ""), dirname(mainPath), dirname(archivePath)) + "\n";
-  // XEM TRƯỚC: trả về SỐ mà không ghi gì. Đặt chốt ở đây (sau khi đã đếm, trước byte đầu tiên)
-  // thay vì ở CLI — để mọi người gọi `archiveTodo` đều có đường xem trước, không riêng CLI.
+  // PREVIEW: return the NUMBERS without writing anything. The lock sits here (after counting, before the first byte)
+  // rather than in the CLI — so every caller of `archiveTodo` gets a preview path, not just the CLI.
   if (opts.dryRun) {
     const kept = lines.filter((_, i) => !drop.has(i)).join(eol).replace(/\s+$/, "") + eol;
     return { moved: closed.length, activeLines: kept.split(/\r?\n/).length, archivePath, ...report };
@@ -327,12 +327,12 @@ export function archiveTodo(ctx: Context, dbPath: string, opts: ArchiveOptions =
   // Reindex BOTH tiers immediately, same as archiveChanges. Without this the moved
   // items are only searchable after someone remembers to run `reindex` — and "someone
   // remembers" is exactly the failure mode this whole thread has been unpicking.
-  // Đường ghi vào index phải là đường THẬT của repo này, không phải hằng `docs/agent`:
-  // repo đặt harness ở `harness/` mà index ghi `docs/agent/05_TODO.md` thì mọi tra cứu sau
-  // đó trỏ vào file không tồn tại (đúng lớp lỗi `LEGACY_RENAME` từng trả giá — đổi chỗ file
-  // mà không dời hàng index).
-  // Separator của OS, KHÔNG chuẩn hoá posix — phải khớp dạng `reindex` đang ghi, nếu không
-  // một file có hai hàng index (xem ghi chú trong `cmdReindex`).
+  // The path written into the index must be the REAL path of this repo, not the constant `docs/agent`:
+  // a repo that puts its harness in `harness/` while the index records `docs/agent/05_TODO.md` makes every later lookup
+  // point at a file that does not exist (exactly the `LEGACY_RENAME` class of bug once paid for — moving a file
+  // without moving its index row).
+  // The OS separator, NOT normalised to posix — it must match the form `reindex` writes, otherwise
+  // one file gets two index rows (see the note in `cmdReindex`).
   const rel = (p: string) => relative(ctx.projectRoot, p);
   importDoc(mainPath, rel(mainPath), ctx.hostRoot ?? ctx.projectRoot, "agent", dbPath);
   importDoc(archivePath, rel(archivePath), ctx.hostRoot ?? ctx.projectRoot, "agent-archive", dbPath);
@@ -378,7 +378,7 @@ export function archiveChanges(
 
   // Prepend the moved block (newest-of-moved on top) to the archive file.
   const archivePath = archiveOf(harnessPaths(ctx).archive, mainPath, "changes");
-  // XEM TRƯỚC (xem `ArchiveOptions`): đếm xong thì dừng, không ghi byte nào.
+  // PREVIEW (see `ArchiveOptions`): stop once counted, write no byte.
   if (opts.dryRun) return { moved, activeLines: keptText.split(/\r?\n/).length, archivePath };
   mkdirSync(dirname(archivePath), { recursive: true });
   const prev = existsSync(archivePath) ? readTextFile(archivePath) : "";
@@ -386,8 +386,8 @@ export function archiveChanges(
   const movedText = notYetArchived(lines.slice(splitLine), prevBody, (t) => relinkFrom(t, dirname(mainPath), dirname(archivePath)));
   const body = movedText ? movedText + "\n" + (prevBody.trim() ? "\n" + prevBody : "") : prevBody;
   writeFileAtomic(archivePath, toEol(ARCHIVE_INTRO + body, eol));
-  // backup: đây là thao tác PHÁ HUỶ (cắt ngắn NGUỒN changelog) — giữ .bak để lùi được,
-  // nhưng đặt ở attic/ chứ không cạnh file (xem bakDir).
+  // backup: this is a DESTRUCTIVE operation (truncates the changelog SOURCE) — keep a .bak to roll back,
+  // but put it in attic/ rather than next to the file (see bakDir).
   writeFileAtomic(mainPath, keptText, { backupDir: ledgerBackup(ctx, mainPath) });
 
   // Reseed BOTH tiers from their source files (FILE WINS): the trimmed active file,

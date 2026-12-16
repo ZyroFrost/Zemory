@@ -21,12 +21,12 @@ import { Q } from "./store/queries.js";
 import { recordReplace } from "./replace.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 
-// v4 (2026-07-26): GỠ `clip()` 4.000 ký tự khỏi mọi adapter (lớp `messages` phải ĐẦY theo
-// `plan/06 §6`; đang mất 16,8% khối lượng) + nạp `attachment.type="file"` (file người dùng
-// kéo vào chat). Bump ⇒ `needsRebuild` bật ⇒ scan kế tiếp đọc lại từ dòng 0 và
-// whole-replace, nên phiên CŨ cũng đầy lại. Transcript gốc còn ⇒ dựng lại được (điều 3).
-// v5: nhánh `image` mới có trong adapters/claude.ts — 1.245 block ảnh (93 MB) trước
-// đây bị bỏ im lặng ở khâu nạp. Bump để mọi transcript nạp lại và ảnh vào bảng attachment.
+// v4 (2026-07-26): REMOVED the 4,000-character `clip()` from every adapter (the `messages` layer must be FULL per
+// `plan/06 §6`; 16.8% of the volume was being lost) + loads `attachment.type="file"` (files the user
+// drags into the chat). Bump ⇒ `needsRebuild` turns on ⇒ the next scan rereads from line 0 and
+// whole-replaces, so OLD sessions fill up again too. The original transcript remains ⇒ rebuildable (constitution article 3).
+// v5: the new `image` branch in adapters/claude.ts — 1,245 image blocks (93 MB) were
+// silently dropped at load before. Bump so every transcript reloads and images go into the attachment table.
 const PARSER_VERSION = 6;
 
 // The machine doing the ingest. Transcript files are local to the machine that
@@ -68,7 +68,7 @@ export interface ScanReport {
   sessions: SessionReport[];
   /** Transcript-shaped stores found in a deep scan that no adapter can read. */
   unknown: UnknownStore[];
-  /** Lane bị loại lúc nạp → số file đã bỏ qua. Hiện ra để KHÔNG cắt âm thầm. */
+  /** Lanes excluded at load → number of files skipped. Shown so it is NOT cut silently. */
   skippedLanes: { lane: string; files: number }[];
   totals: {
     agents: number;
@@ -88,20 +88,20 @@ export interface ScanOptions {
   deep?: boolean;
   /** Extra roots to walk in deep mode (e.g. other drives). */
   roots?: string[];
-  /** Lane bị loại NGAY LÚC NẠP. Bỏ trống ⇒ lấy danh sách đã lưu (`getScopeExclude`). */
+  /** Lanes excluded RIGHT AT LOAD. Left empty ⇒ takes the saved list (`getScopeExclude`). */
   excludeLanes?: ScopeLane[];
 }
 
 /**
- * Đóng dấu KHE TÀI KHOẢN lên các phiên vừa nạp (v24).
+ * Stamps the ACCOUNT SLOT on the sessions just loaded (v24).
  *
- * Vì sao là một bước RIÊNG sau `scan()` chứ không luồn qua adapter: đường web ghi hội thoại
- * ra file rồi mới gọi `scan()`, nên tài khoản phải đi qua **định dạng file + adapter + parser**
- * mới tới được `writeSession` — ba lớp phải đổi cho một cột. Ở đây `scanWeb` đã biết CẢ hai
- * (khe nào, và `ScanReport` trả về đúng id phiên vừa nạp), nên một `UPDATE` theo id là đường
- * ngắn nhất mà vẫn chính xác — không đoán, không đụng adapter nào.
+ * Why a SEPARATE step after `scan()` rather than threading it through the adapter: the web path writes conversations
+ * to a file and only then calls `scan()`, so the account would have to pass through **file format + adapter + parser**
+ * to reach `writeSession` — three layers changed for one column. Here `scanWeb` already knows BOTH
+ * (which slot, and `ScanReport` returns exactly the ids of the sessions just loaded), so one `UPDATE` by id is the
+ * shortest path that is still exact — no guessing, no adapter touched.
  *
- * Chỉ ghi khi ô đang trống: lượt kéo lại một phiên cũ không được đổi dấu tài khoản của nó.
+ * Writes only when the cell is empty: a re-pull of an old session must not change its account stamp.
  */
 export function stampAccount(dbPath: string, sessionIds: string[], account: string): number {
   if (!sessionIds.length) return 0;
@@ -114,7 +114,7 @@ export function stampAccount(dbPath: string, sessionIds: string[], account: stri
     })(sessionIds);
     return n;
   } catch {
-    return 0; // fail-open (điều 9): thiếu dấu tài khoản không được làm hỏng lượt kéo
+    return 0; // fail-open (constitution article 9): a missing account stamp must not break the pull
   } finally {
     db.close();
   }
@@ -149,12 +149,12 @@ export function scan(opts: ScanOptions = {}): ScanReport {
 
     const touched = new Map<string, SessionReport>();
     let changedFiles = 0;
-    // Scope áp NGAY LÚC NẠP (plan 08 §4 — điểm thứ ba, trước đây bỏ ngỏ). Từ trước tới nay
-    // `scan` nạp TOÀN BỘ rồi mới lọc ở recall/sync, nên "bỏ máy công ty ra khỏi bộ nhớ
-    // riêng" vẫn để dữ liệu đó nằm trong kho. Lọc ở đây là chặn từ cửa vào.
+    // Scope applied RIGHT AT LOAD (plan 08 §4 — the third point, left open before). Until now
+    // `scan` loaded EVERYTHING and only filtered at recall/sync, so "take the company machine out of private
+    // memory" still left that data sitting in the store. Filtering here blocks it at the entrance.
     //
-    // Bỏ qua = KHÔNG ghi `ingest_state`, nên bỏ một lane rồi lấy lại thì lần quét sau nạp
-    // đủ từ đầu — đúng tinh thần "exclude là BỘ LỌC, không phải xoá" (HP điều 11).
+    // Skipped = does NOT write `ingest_state`, so dropping a lane and then taking it back makes the next scan load
+    // in full from the start — true to the spirit "exclude is a FILTER, not a delete" (constitution article 11).
     const excludeLanes = opts.excludeLanes ?? getScopeExclude();
     const skippedLanes = new Map<string, number>();
 
@@ -198,23 +198,23 @@ export function scan(opts: ScanOptions = {}): ScanReport {
       }
     }
 
-    // Dọn vector MỒ CÔI sau scan. Khi một file bị whole-replace (bump PARSER_VERSION),
-    // `writeSession` DELETE rồi INSERT lại messages ⇒ message.id MỚI, còn vector cũ vẫn
-    // trỏ id đã mất. Đo sau re-ingest v4: **504 vector mồ côi**. `pruneOrphanVectors` vốn
-    // đã có nhưng CHỈ được gọi trong `share.ts` (lúc export) — nên rác nằm lại trong DB
-    // sống. Fail-open: module vector hỏng/thiếu thì scan vẫn phải thành công (điều 9).
+    // Cleans up ORPHAN vectors after scan. When a file is whole-replaced (PARSER_VERSION bump),
+    // `writeSession` DELETEs and then re-INSERTs messages ⇒ NEW message.id, while the old vectors still
+    // point at ids that are gone. Measured after the v4 re-ingest: **504 orphan vectors**. `pruneOrphanVectors` already
+    // existed but was ONLY called in `share.ts` (at export) — so the junk stayed in the live
+    // DB. Fail-open: if the vector module is broken/missing, scan must still succeed (constitution article 9).
     try {
       pruneOrphanVectors(dbPath);
     } catch {
-      /* vector là lớp dẫn xuất — dọn không được cũng không được làm hỏng ingest */
+      /* vectors are a derived layer — failing to clean up must not break ingest either */
     }
-    // Cùng lý do, cho lớp đính kèm: whole-replace đổi message id nên LIÊN KẾT cũ trỏ hụt.
-    // CHỈ dọn liên kết chết, KHÔNG đụng nội dung (xem ghi chú ở pruneOrphanAttachments —
-    // tiêu chí "message_id trỏ tin đã chết" sẽ xoá nhầm ảnh còn sống).
+    // Same reason, for the attachment layer: whole-replace changes message ids so the old LINKS point at nothing.
+    // ONLY cleans dead links, does NOT touch content (see the note at pruneOrphanAttachments —
+    // the criterion "message_id points at a dead message" would wrongly delete images that are still alive).
     try {
       pruneOrphanAttachments(dbPath);
     } catch {
-      /* fail-open: dọn rác không được thì cũng không được làm hỏng ingest (điều 9) */
+      /* fail-open: failing to clean up junk must not break ingest either (constitution article 9) */
     }
 
     const skipped = [...skippedLanes].map(([lane, files]) => ({ lane, files }));
@@ -236,17 +236,17 @@ export interface OneFileResult {
 /**
  * Ingest exactly ONE transcript file — the realtime capture path (per-message).
  *
- * Vì sao KHÔNG dùng `scan()`: `scan()` phải `discover()` toàn bộ store của mọi adapter rồi
- * đụng `ingest_state` của hàng nghìn file — đo 2026-08-02 trên kho thật: **1,8s khi rảnh,
- * 7,2s khi có tin mới, ~125s khi embed nền đang chạy**. Chạy sau MỖI lượt trả lời thì đó là
- * chi phí không chấp nhận được. Hook của host đã đưa sẵn `transcript_path`, nên đường này bỏ
- * hẳn khâu discover: mở đúng file đó, ingest phần đuôi mới (`ingest_state` vẫn là con trỏ
- * cũ ⇒ idempotent y hệt), rồi dựng lại digest của đúng phiên đó.
+ * Why NOT use `scan()`: `scan()` must `discover()` the whole store of every adapter and then
+ * touch the `ingest_state` of thousands of files — measured 2026-08-02 on the real store: **1.8s when idle,
+ * 7.2s when there are new messages, ~125s while background embedding runs**. Running after EVERY reply turn, that is
+ * an unacceptable cost. The host's hook already hands over `transcript_path`, so this path drops
+ * the discover step entirely: open exactly that file, ingest the new tail (`ingest_state` is still the same
+ * pointer ⇒ just as idempotent), then rebuild the digest of exactly that session.
  *
- * Ba thứ CỐ TÌNH không làm ở đây (chúng thuộc lưới bù, chạy theo nhịp):
- *   · embed  — mỗi lần nạp model ONNX mất vài giây, per-message là nạp model liên tục;
- *   · prune vector/attachment mồ côi — chỉ có nghĩa sau whole-replace, không phải mỗi tin;
- *   · quét các nguồn khác — đây là đường của MỘT phiên đang sống.
+ * Three things DELIBERATELY not done here (they belong to the catch-up net, which runs on a beat):
+ *   · embed  — each ONNX model load takes a few seconds, per-message would mean loading the model constantly;
+ *   · pruning orphan vectors/attachments — only meaningful after whole-replace, not on every message;
+ *   · scanning other sources — this is the path of ONE live session.
  */
 export function scanOneFile(filePath: string, opts: ScanOptions = {}): OneFileResult {
   const t0 = Date.now();
@@ -258,18 +258,18 @@ export function scanOneFile(filePath: string, opts: ScanOptions = {}): OneFileRe
   } catch {
     return { ingested: false, newMessages: 0, ms: Date.now() - t0 };
   }
-  // Adapter nào NHẬN file này? Khớp theo `signature` — chính cái tail mà `discovery` dùng để
-  // nhận ra store của agent đó (vd `.claude\projects`). Không đoán theo đuôi file: hai agent
-  // cùng ghi `.jsonl`, chỉ vị trí store mới phân biệt được. Không khớp ⇒ trả về "không nhận",
-  // KHÔNG rơi về quét cả kho (im lặng làm việc nặng là cách hỏng tệ nhất ở đường per-message).
+  // Which adapter TAKES this file? Matched by `signature` — the very tail `discovery` uses to
+  // recognize that agent's store (e.g. `.claude\projects`). No guessing by file extension: two agents
+  // both write `.jsonl`, only the store location tells them apart. No match ⇒ returns "not taken",
+  // does NOT fall back to scanning the whole store (silently doing heavy work is the worst way to fail on the per-message path).
   const norm = (p: string) => p.replace(/\//g, "\\").toLowerCase();
   const hay = norm(filePath);
   const adapter = adapters.find((a) => hay.includes(norm(a.signature) + "\\"));
   if (!adapter) return { ingested: false, newMessages: 0, ms: Date.now() - t0 };
 
-  // Cùng bộ lọc scope với `scan()`. Bỏ vế này thì cửa vào vẫn hở đúng ở đường NÓNG NHẤT:
-  // hook chạy sau MỖI lượt trả lời, nên một lane đã bị loại vẫn chảy vào kho từng tin một
-  // trong khi `scan` định kỳ thì chặn — hai đường nạp nói hai chuyện khác nhau.
+  // Same scope filter as `scan()`. Drop this part and the entrance stays open right on the HOTTEST path:
+  // the hook runs after EVERY reply turn, so an excluded lane would still flow into the store message by message
+  // while the periodic `scan` blocks it — two load paths saying two different things.
   const lanes = opts.excludeLanes ?? getScopeExclude();
   if (lanes.length && isExcluded({ origin: adapter.origin ?? "local", host: HOST, source: adapter.source }, lanes)) {
     return { ingested: false, newMessages: 0, ms: Date.now() - t0 };
@@ -284,7 +284,7 @@ export function scanOneFile(filePath: string, opts: ScanOptions = {}): OneFileRe
       try {
         buildDigest(db, s.id);
       } catch {
-        /* digest là lăng kính dẫn xuất — hỏng không được làm hỏng ingest (điều 9) */
+        /* the digest is a derived lens — its failure must not break ingest (constitution article 9) */
       }
     }
     return {
@@ -322,14 +322,14 @@ export function refreshSessionTitles(dbPath: string = currentMemoryDb(), limit =
   checked: number;
   updated: { sessionId: string; title: string }[];
 } {
-  // Đuôi 16 KB là quá đủ: record rename luôn là DÒNG CUỐI file.
+  // A 16 KB tail is more than enough: the rename record is always the LAST LINE of the file.
   const TAIL_BYTES = 16 * 1024;
   const db = openMemory(dbPath);
   try {
-    // Chỉ N phiên MỚI NHẤT của máy này — vừa khớp đúng những phiên UI đang liệt kê, vừa chặn
-    // trần IO. CỐ Ý không lọc "file đã mọc thêm" (size > ingested): sau một lần `scan` thì mọi
-    // size đã khớp, lọc như vậy khiến hàm không soi cái nào ⇒ tên sai không bao giờ tự lành
-    // (đã bị chính bug này khi test lần đầu).
+    // Only the N NEWEST sessions of this machine — matches exactly the sessions the UI lists, and caps
+    // IO. DELIBERATELY does not filter "files that grew" (size > ingested): after one `scan` every
+    // size already matches, so such a filter would make the function inspect none ⇒ a wrong name never heals by itself
+    // (hit by this very bug in the first test).
     const rows = db
       .prepare(
         `SELECT i.file_path AS path, i.session_id AS sid, s.title AS title
@@ -348,11 +348,11 @@ export function refreshSessionTitles(dbPath: string = currentMemoryDb(), limit =
       // stored as the host path; opened where this process sees it (util/hostpath.ts)
       const local = toLocalPath(r.path);
       const st = safeStatFile(local);
-      if (!st) continue; // file của máy khác / đã bị xoá → bỏ qua (fail-open)
+      if (!st) continue; // file from another machine / already deleted → skip (fail-open)
       checked++;
       const tail = readTail(local, Math.min(TAIL_BYTES, st.size));
       if (!tail) continue;
-      // Bỏ mảnh đầu (có thể bị cắt giữa dòng do đọc từ giữa file), quét từ CUỐI lên.
+      // Drop the first chunk (may be cut mid-line because reading starts mid-file), scan from the END upward.
       const lines = tail.split("\n").slice(1);
       let found: string | null = null;
       for (let i = lines.length - 1; i >= 0 && found === null; i--) {
@@ -364,7 +364,7 @@ export function refreshSessionTitles(dbPath: string = currentMemoryDb(), limit =
             found = o.customTitle.trim();
           }
         } catch {
-          /* dòng lỗi/bị cắt → bỏ, lần sau scan sẽ lo */
+          /* broken/cut line → drop it, the next scan will handle it */
         }
       }
       if (found !== null && found !== r.title) {
@@ -435,10 +435,10 @@ export function memoryInfo(dbPath: string = currentMemoryDb()): {
       sizeKB,
       tables: [
         { name: "sessions", rows: count("SELECT COUNT(*) c FROM sessions"), detail: sources.map((s) => `${s.source}:${s.c}`).join(" ") },
-        // Tổng tin lấy từ SUM(message_count) trên `sessions` (3k dòng, ~1 ms) thay vì COUNT(*) trên
-        // `messages` (427k dòng ⇒ quét b-tree/bảng 3.5GB, ĐO 2026-09-19: 68,6 s trên HDD) — số Y HỆT
-        // (đây cũng là tổng canonical `memorySummary` dùng). COUNT(*) sync này chặn event loop của
-        // daemon ~68 s mỗi lượt dashboard cold ⇒ /ping + app treo, card trống. (Bug đo trên DB 3.5GB.)
+        // The message total comes from SUM(message_count) over `sessions` (3k rows, ~1 ms) instead of COUNT(*) over
+        // `messages` (427k rows ⇒ a b-tree/table scan of 3.5GB, MEASURED 2026-09-19: 68.6 s on HDD) — the EXACT same number
+        // (this is also the canonical total `memorySummary` uses). That sync COUNT(*) blocked the daemon's event loop
+        // ~68 s on every cold dashboard ⇒ /ping + app hang, empty cards. (Bug measured on a 3.5GB DB.)
         { name: "messages", rows: count("SELECT COALESCE(SUM(message_count),0) c FROM sessions") },
         { name: "doc", rows: count("SELECT COUNT(*) c FROM doc"), detail: docKinds.map((d) => `${d.kind}:${d.c}`).join(" ") },
         { name: "section", rows: count("SELECT COUNT(*) c FROM section") },
@@ -571,12 +571,12 @@ interface FileResult {
 }
 
 /**
- * Ghi đính kèm của một message + liên kết. Dedup theo sha256: một ảnh lặp 20 lần = 1
- * hàng nội dung + 20 liên kết.
+ * Writes a message's attachments + links. Dedup by sha256: an image repeated 20 times = 1
+ * content row + 20 links.
  *
- * CÓ HAI đường ghi message (whole-replace và append-mode jsonl) — hàm này để cả hai
- * cùng gọi. Bản đầu tôi chỉ vá một đường và attachment im lặng không vào: nhãn
- * `[image:…]` đã hiện trong content mà bảng vẫn rỗng.
+ * There are TWO message write paths (whole-replace and append-mode jsonl) — this function is for both
+ * to call. My first version patched only one path and attachments silently did not go in: the
+ * `[image:…]` label showed in content while the table stayed empty.
  */
 function writeAttachments(
   db: MemoryDB,
@@ -595,7 +595,7 @@ function writeAttachments(
   for (const m of msgs) {
     if (!m.atts?.length) continue;
     const row = findMsg.get(sessionId, m.uuid) as { id: number } | undefined;
-    if (!row) continue; // không định vị được message ⇒ bỏ, KHÔNG dựng liên kết mồ côi
+    if (!row) continue; // cannot locate the message ⇒ drop, do NOT build an orphan link
     for (const at of m.atts) {
       insAtt.run(row.id, sessionId, at.name ?? null, at.mime ?? null, at.bytes, at.sha256, at.kind,
         at.content ?? null, at.blob ?? null, at.srcPath ?? null, now);
@@ -622,8 +622,8 @@ export interface WriteSessionArgs {
   /** Grouping folder → project_root (falls back to cwd when absent). */
   project?: string;
   title?: string;
-  /** v24 — KHE TÀI KHOẢN của nguồn web ('main','2',…). Bỏ trống ⇒ giữ nguyên dấu đã có,
-   *  KHÔNG đoán: một lượt nạp không biết tài khoản không được xoá dấu của lượt biết. */
+  /** v24 — the ACCOUNT SLOT of a web source ('main','2',…). Left empty ⇒ keeps the existing stamp,
+   *  NO guessing: a load that does not know the account must not erase the stamp of a load that did. */
   account?: string;
   msgs: PendingMsg[];
   wholeReplace: boolean;
@@ -1003,9 +1003,9 @@ function maxDate(a: string | null, b: string | null): string | null {
 }
 
 /**
- * Đổi nhãn tài khoản từ KHE sang DANH TÍNH cho các phiên vừa LIỆT KÊ được trên nền (kể cả phiên
- * đã có trong kho và bị bỏ qua lúc kéo). Chỉ đụng hàng còn mang khe/NULL — hàng đã có email là
- * của một người khác, không được ghi đè. Trả số hàng đổi.
+ * Relabels the account from SLOT to IDENTITY for the sessions just LISTED on the platform (including sessions
+ * already in the store and skipped during the pull). Only touches rows still carrying a slot/NULL — a row that already has an email
+ * belongs to someone else and must not be overwritten. Returns the number of rows changed.
  */
 export function restampAccount(dbPath: string, sessionIds: string[], identity: string): number {
   if (!sessionIds.length || !identity.includes("@")) return 0;
@@ -1018,7 +1018,7 @@ export function restampAccount(dbPath: string, sessionIds: string[], identity: s
     })(sessionIds);
     return n;
   } catch {
-    return 0; // fail-open (điều 9)
+    return 0; // fail-open (constitution article 9)
   } finally {
     db.close();
   }

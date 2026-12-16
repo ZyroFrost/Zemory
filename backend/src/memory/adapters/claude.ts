@@ -46,16 +46,16 @@ export const claudeAdapter: Adapter = {
     if (o.type === "ai-title" && typeof o.aiTitle === "string") {
       return { kind: "title", title: o.aiTitle };
     }
-    // FILE NGƯỜI DÙNG KÉO VÀO CHAT — record riêng ở cấp dòng (KHÔNG nằm trong
-    // `message.content`, nên `flatten()` không bao giờ thấy). Transcript chở luôn nội dung
-    // đầy đủ ở `attachment.content.file.content`.
+    // FILES THE USER DRAGS INTO THE CHAT — a separate record at line level (NOT inside
+    // `message.content`, so `flatten()` never sees it). The transcript carries the full
+    // content in `attachment.content.file.content`.
     //
-    // Chỉ nhận `type:"file"`. Các loại `attachment` khác là metadata NỘI BỘ của Claude Code
+    // Only accepts `type:"file"`. Other `attachment` kinds are Claude Code's INTERNAL metadata
     // (`todo_reminder` 3.838 · `queued_command` 520 · `deferred_tools_delta` · `skill_listing`…)
-    // — nạp vào là rác. Cũng KHÔNG nạp `edited_text_file` (chỉ là snippet có đánh số dòng của
-    // file đã nằm trong repo) và KHÔNG đụng `~/.claude/file-history/` (5.009 file · 211 MB
-    // snapshot của chính code trong repo ⇒ dựng kho thứ hai, trái điều 3, phình DB +35,7%).
-    // Đo 2026-07-26: loại này chỉ 62 file · 0,2 MB — rẻ, mà là dữ liệu KHÔNG có ở đâu khác.
+    // — ingesting them is junk. Also does NOT ingest `edited_text_file` (just a line-numbered snippet of a
+    // file already in the repo) and does NOT touch `~/.claude/file-history/` (5,009 files · 211 MB of
+    // snapshots of the repo's own code ⇒ building a second store, against constitution article 3, DB bloat +35.7%).
+    // Measured 2026-07-26: this kind is only 62 files · 0.2 MB — cheap, and it is data that exists NOWHERE else.
     if (o.type === "attachment") {
       const a = o.attachment;
       const body = a?.type === "file" ? a?.content?.file?.content : undefined;
@@ -65,7 +65,7 @@ export const claudeAdapter: Adapter = {
         kind: "message",
         msg: {
           uuid: o.uuid ?? null,
-          role: "user", // file do NGƯỜI dùng kéo vào — thuộc lượt user
+          role: "user", // a file the USER dragged in — belongs to the user turn
           content: `[file:${name}]\n${body}`,
           toolName: "attachment",
           timestamp: o.timestamp ?? null,
@@ -76,11 +76,11 @@ export const claudeAdapter: Adapter = {
       const m = o.message ?? {};
       rememberToolPaths(m.content);
       const { text, attachments } = flatten(m.content);
-      // ẢNH DO TOOL `Read` TRẢ VỀ — nằm ở `toolUseResult.file.base64`, NGOÀI
-      // `message.content`, nên `flatten()` không bao giờ thấy (đúng bẫy "hai đường ghi" đã
-      // dính với record `attachment`). Đo 2026-07-28: 166 ảnh chỉ tồn tại ở đường này.
-      // Đây cũng là chỗ DUY NHẤT có TÊN GỐC thật: ghép `tool_use_id` ngược về `file_path`
-      // của lời gọi tool — đo được 166/166 = 100% ghép trúng.
+      // IMAGES RETURNED BY THE `Read` TOOL — they sit in `toolUseResult.file.base64`, OUTSIDE
+      // `message.content`, so `flatten()` never sees them (exactly the "two write paths" trap already
+      // hit with the `attachment` record). Measured 2026-07-28: 166 images exist only on this path.
+      // This is also the ONLY place with a real ORIGINAL NAME: join `tool_use_id` back to the `file_path`
+      // of the tool call — measured 166/166 = 100% joined correctly.
       const viaTool = toolResultImage(o);
       if (viaTool) {
         attachments.push(viaTool);
@@ -117,20 +117,20 @@ export const claudeAdapter: Adapter = {
   },
 };
 
-// Ngưỡng lưu nhị phân + bộ đọc block ảnh nay dùng CHUNG ở `_shared.ts` (`MAX_BLOB_BYTES`,
-// `imageAttachment`, `imageLabel`): trước đây chỉ file này biết đọc ảnh, nên 4 adapter còn
-// lại bỏ im lặng mọi block không phải text. Một định nghĩa — nhân bản parser là cách chắc
-// chắn để hai bản lệch nhau (bài học F1 "nguồn trùng").
-// Đo trên corpus thật 2026-07-28: 1.245 ảnh, p90 182 KB, max 1,28 MB, tổng 93 MB ⇒ trần
-// 8 MB rộng rãi, gần như không ai chạm.
+// The binary storage threshold + the image block reader are now SHARED in `_shared.ts` (`MAX_BLOB_BYTES`,
+// `imageAttachment`, `imageLabel`): before, only this file knew how to read images, so the other 4 adapters
+// silently dropped every non-text block. One definition — duplicating a parser is the sure way
+// for two copies to drift apart (lesson F1 "duplicated source").
+// Measured on the real corpus 2026-07-28: 1,245 images, p90 182 KB, max 1.28 MB, total 93 MB ⇒ a
+// ceiling of 8 MB is generous, almost nobody reaches it.
 
 /**
- * `tool_use_id` → đường dẫn file của lời gọi tool, để ảnh do `Read` trả về lấy lại được
- * TÊN GỐC. Hợp đồng `parseLine` không có hook theo-file nên bảng này ở cấp module; id của
- * Anthropic (`toolu_…`) là duy nhất toàn cục nên không sợ đụng giữa các file.
- * CÓ TRẦN: một lần quét đi qua hàng trăm transcript, không chặn thì bảng phình vô hạn
- * trong daemon chạy dài. Quá trần thì bỏ nửa cũ — mất tên là mất một tiện ích, không phải
- * mất dữ liệu (ảnh vẫn vào, chỉ rơi về tên dự phòng).
+ * `tool_use_id` → file path of the tool call, so images returned by `Read` can recover their
+ * ORIGINAL NAME. The `parseLine` contract has no per-file hook so this table is module level; Anthropic's
+ * ids (`toolu_…`) are globally unique so there is no fear of collisions between files.
+ * CAPPED: one scan goes through hundreds of transcripts, unchecked the table would grow without limit
+ * in a long-running daemon. Past the cap, drop the old half — losing a name loses a convenience, not
+ * data (the image still goes in, it just falls back to the fallback name).
  */
 const WAIT_NOISE = /\[zemory-watch\] run `|a newer waiter of this session took over|<summary>Monitor event: [^<]*<\/summary>\s*<event>HEARTBEAT |\[Monitor expired after /;
 const TOOL_PATH_CAP = 5000;
@@ -152,7 +152,7 @@ function rememberToolPaths(content: unknown): void {
   }
 }
 
-/** Ảnh nằm ở `toolUseResult.file.base64` (kết quả `Read` một file ảnh), kèm tên gốc. */
+/** The image sits in `toolUseResult.file.base64` (the result of `Read` on an image file), with the original name. */
 function toolResultImage(rec: any): ParsedAttachment | null {
   const file = rec?.toolUseResult?.file;
   if (!file || typeof file !== "object" || typeof file.base64 !== "string" || !file.base64) return null;
@@ -188,15 +188,15 @@ function flatten(content: unknown): { text: string; attachments: ParsedAttachmen
       case "tool_result":
         parts.push(`[tool_result] ${resultText(block.content)}`);
         break;
-      // `document` đi CHUNG nhánh với `image`: cùng hình dạng `source.base64` (đo trên
-      // transcript thật 2026-09-15). Trước đây nó rơi vào nhánh mặc định ⇒ tài liệu gửi
-      // cho agent mất im lặng ngay lúc nạp — đúng họ lỗi đã làm mất 93 MB ảnh hồi 07-28.
+      // `document` goes in the SAME branch as `image`: the same `source.base64` shape (measured on a
+      // real transcript 2026-09-15). Before, it fell into the default branch ⇒ documents sent
+      // to the agent were silently lost right at ingest — the same family of bug that lost 93 MB of images back on 07-28.
       case "document":
       case "image": {
-        // Đo 2026-07-28: 1.245 block ảnh / 93 MB nằm trong transcript, và nhánh này
-        // TRƯỚC ĐÂY KHÔNG TỒN TẠI ⇒ toàn bộ bị bỏ im lặng ở khâu nạp. Nay tách sang
-        // `attachments`, chỉ để lại MỘT DÒNG NHÃN trong text: base64 mà vào `content`
-        // là thổi FTS5 lên mà không tìm được gì (bài học v16/v17).
+        // Measured 2026-07-28: 1,245 image blocks / 93 MB sit in transcripts, and this branch
+        // DID NOT EXIST BEFORE ⇒ all of them were silently dropped at ingest. Now split out into
+        // `attachments`, leaving only ONE LABEL LINE in the text: base64 going into `content`
+        // inflates FTS5 without finding anything (lesson v16/v17).
         const a = imageAttachment(block);
         if (a) {
           attachments.push(a);

@@ -17,7 +17,7 @@ import { type ConnectionRow } from "./connections.js";
 
 export type { ScopeLane };
 
-/** Máy đang chạy — cùng cách đóng dấu `host` lúc ingest (`ingest.ts`), để so được với hàng máy. */
+/** The running machine — stamped the same way as `host` at ingest (`ingest.ts`), so it can be compared with machine rows. */
 const thisHost = hostname() || "unknown";
 
 export interface ScopeSession {
@@ -31,12 +31,12 @@ export interface ScopeSession {
 /**
  * Stable key for a lane selector — UI toggle identity + dedup.
  *
- * 🔴 KHÔNG NÊU và CHUỖI RỖNG phải ra hai khoá KHÁC NHAU. Bản cũ dùng `?? ""` cho cả hai nên
- * lane `{source:'claude-web'}` (cả nguồn) và `{source:'claude-web', account:''}` (nhóm
- * "(không rõ)") sinh **cùng một khoá** — hai hàng khác nhau trên cây dùng chung một danh
- * tính toggle, tức bấm hàng này thì `mark()` đánh dấu luôn hàng kia. Cùng bẫy đó đã nằm sẵn
- * ở `host` (lane máy "(unknown machine)" dùng `host:''`), chỉ chưa ai chạm tới.
- * Dấu `*` là sentinel cho "không nêu": nó không phải giá trị hợp lệ của origin/host/source/account.
+ * 🔴 NOT GIVEN and EMPTY STRING must yield two DIFFERENT keys. The old version used `?? ""` for both, so
+ * the lane `{source:'claude-web'}` (the whole source) and `{source:'claude-web', account:''}` (the
+ * "(unknown)" group) produced **the same key** — two different rows on the tree sharing one toggle
+ * identity, i.e. clicking one row made `mark()` mark the other too. The same trap was already sitting
+ * in `host` (the "(unknown machine)" lane uses `host:''`), just nobody had touched it yet.
+ * The `*` mark is the sentinel for "not given": it is not a valid value of origin/host/source/account.
  */
 const laneField = (v: string | undefined): string => (v === undefined ? "*" : v);
 
@@ -108,9 +108,9 @@ export function laneSqlClause(alias: string, lanes: ScopeLane[]): { match: strin
       params.push(l.source);
     }
     if (l.account !== undefined) {
-      // `COALESCE(...,'')` để lane "(không rõ)" (`account:""`) khớp đúng hàng NULL. Thiếu
-      // nhánh này thì bỏ tick một tài khoản vẫn ngừng KÉO nhưng KHÔNG lọc lúc sync — tức
-      // đúng loại ô tick nói sai về chính nó mà chiều `account` sinh ra để diệt.
+      // `COALESCE(...,'')` so the "(unknown)" lane (`account:""`) matches the NULL rows correctly. Without
+      // this branch, unticking an account would still stop the PULL but would NOT filter at sync time — i.e.
+      // exactly the kind of checkbox lying about itself that the `account` dimension was born to kill.
       conds.push(`COALESCE(${alias}.account,'') = ?`);
       params.push(l.account);
     }
@@ -127,71 +127,71 @@ export interface ScopeNode {
   messages: number;
   excluded: boolean; // this exact lane is in the exclude list
   effectiveExcluded: boolean; // excluded by this lane OR an ancestor lane
-  /** true = zemory HỖ TRỢ nguồn này nhưng CHƯA có dữ liệu. Hiện ra để user biết nó tồn
-   *  tại và biết đường nạp; ẩn đi thì thành vòng luẩn quẩn "muốn có dữ liệu phải tick,
-   *  muốn tick phải có dữ liệu" (user 2026-07-27). */
+  /** true = zemory SUPPORTS this source but has NO data yet. Shown so the user knows it
+   *  exists and knows how to ingest it; hiding it creates the vicious circle "to get data you must tick,
+   *  to tick you must have data" (user 2026-07-27). */
   empty?: boolean;
   /**
-   * SỨC KHOẺ của một nguồn WEB đã tick — thêm 2026-08-28.
+   * The HEALTH of a ticked WEB source — added 2026-08-28.
    *
-   * Vì sao phải có: bảng Nguồn trước đây chỉ vẽ **ô tick + số tin**, nên một lane ngừng về
-   * từ 24 ngày trước trông y hệt một lane đang chạy tốt — số vẫn to, vẫn xanh. User bắt được
-   * đúng chỗ này (*"t thấy nó luôn xanh mà ko báo gì"*), và nó là "vỏ rỗng" mà
-   * `02_RULES §Bề mặt CHẾT THEO nền` gọi là kiểu hỏng TỆ NHẤT: nó không báo lỗi, nó nói dối.
+   * Why it must exist: the Sources table used to draw only **the checkbox + message count**, so a lane that stopped arriving
+   * 24 days ago looked exactly like a lane running fine — the number still big, still green. The user caught
+   * exactly this (*"I see it always green and it never reports anything"*), and it is the "empty shell" that
+   * `02_RULES §Bề mặt CHẾT THEO nền` calls the WORST kind of breakage: it does not report an error, it lies.
    *
-   * Luật đi kèm (user chốt cùng ngày): *"bất cứ source nào check vào mà nó lỗi ko kéo dc là
-   * phải báo"* ⇒ trường này CHỈ vắng khi lane không phải web, hoặc lane đang bị bỏ tick.
+   * The accompanying law (user settled the same day): *"any source that is checked and fails to pull must
+   * be reported"* ⇒ this field is ONLY absent when the lane is not web, or the lane is unticked.
    */
   /**
-   * TRẠNG THÁI LIÊN KẾT của chính hàng này — web VÀ local.
+   * The LINK STATE of this row itself — web AND local.
    *
-   * Đổi tên từ `web` và mở sang local 2026-08-28, vì gộp nửa vời là chưa gộp: bỏ nguồn web
-   * khỏi bảng dưới rồi mà `Claude Code` · `Codex` · `Continue` vẫn nằm đó, TRONG KHI cây
-   * Local ở trên đã có đúng những dòng ấy. User chỉ ra ngay: *"gộp lên thì ở dưới phải mất
-   * chứ sao còn"*. Có trường này cho mọi lá thì bảng dưới không còn gì để nói và bị gỡ hẳn.
+   * Renamed from `web` and opened to local on 2026-08-28, because a half merge is no merge: the web sources were removed
+   * from the table below, yet `Claude Code` · `Codex` · `Continue` were still there, WHILE the
+   * Local tree above already had exactly those lines. The user pointed it out at once: *"if it's merged up then the one below should be gone,
+   * why is it still there"*. With this field on every leaf, the table below has nothing left to say and was removed entirely.
    */
   conn?: {
-    /** `web` = phải đăng nhập trình duyệt · `local` = kho trên đĩa. Quyết định hành động khi bấm. */
+    /** `web` = must log in through the browser · `local` = a store on disk. Decides the action on click. */
     kind: "web" | "local";
-    /** Local của MÁY KHÁC (đồng bộ về): không soi đĩa được, chấm theo "còn đổ dữ liệu về không"
-     *  (`staleDays`). Máy ngưng ≥30 ngày = kho lưu trữ, không phải lỗi (user chốt 2026-08-29). */
+    /** Local of ANOTHER MACHINE (synced in): the disk cannot be examined, so it is judged by "is data still arriving"
+     *  (`staleDays`). A machine stopped ≥30 days = an archive store, not an error (user settled 2026-08-29). */
     remote?: boolean;
-    /** Hàng CHA (nguồn · máy): số con đang ⚠ / tổng con — cha gộp từ con, không tự đo. */
+    /** PARENT row (source · machine): number of children currently ⚠ / total children — the parent aggregates its children, it does not measure itself. */
     bad?: number;
     kids?: number;
     /**
-     * ĐÃ NỐI chưa (phiên đăng nhập còn sống) — `null` = chưa kiểm lần nào.
+     * CONNECTED or not (login session still alive) — `null` = never checked.
      *
-     * Khác `state` bên dưới, và phải đứng CẠNH nó: *"đã nối"* trả lời **kéo được không**,
-     * *"state"* trả lời **lượt kéo vừa rồi ra sao**. Một nguồn có thể ĐANG NỐI mà chưa kéo
-     * lần nào, hoặc MẤT PHIÊN nhưng lượt kéo cuối (từ lâu) vẫn "ok". Gộp hai thứ thành một
-     * đèn là mất đúng thông tin người dùng cần để biết phải BẤM hay chỉ CHỜ.
+     * Different from `state` below, and must stand NEXT to it: *"connected"* answers **can it pull**,
+     * *"state"* answers **how did the last pull go**. A source can be CONNECTED without ever having pulled,
+     * or have LOST ITS SESSION while its last pull (long ago) is still "ok". Merging the two into one
+     * light loses exactly the information the user needs to know whether to CLICK or just WAIT.
      *
-     * Trước 2026-08-28 vế này chỉ sống ở bảng "Liên kết" tách rời bên dưới — user chỉ ra đó
-     * chính là chỗ chưa gộp: *"mấy cái check link phải nằm ngay sau mấy cái check source"*.
+     * Before 2026-08-28 this clause lived only in the separate "Links" table below — the user pointed out that was
+     * exactly the unmerged spot: *"the link checks must sit right after the source checks"*.
      */
     linked: boolean | null;
-    /** Nền + khe để nút nối lại biết gọi ai (`platform`, `account`). */
+    /** Platform + slot so the reconnect button knows whom to call (`platform`, `account`). */
     platform?: string;
     account?: string;
-    /** TÊN tài khoản thật (email lúc kiểm đăng nhập) — hiện thẳng trên hàng (user chốt
-     *  2026-08-28). Chỉ có khi đã từng nối; đây là lý do người dùng phân biệt được hai
-     *  dòng claude của hai tài khoản khác nhau. */
+    /** The real account NAME (email at the login check) — shown directly on the row (user settled
+     *  2026-08-28). Only present once connected; this is how the user tells apart two
+     *  claude lines of two different accounts. */
     who?: string;
-    /** Có phiên sẵn trong trình duyệt thật ⇒ mượn được, khỏi gõ mật khẩu. */
+    /** There is a session in the real browser ⇒ it can be borrowed, no password typing needed. */
     canBorrow?: boolean;
-    /** Lượt kéo tự động gần nhất: `ok` xong xuôi · `fail` đã thử và trượt · `never` chưa lần nào ·
-     *  `loginOnly` nền hạng CHỈ-NỐI (`plan/07 §17`) — đã đăng nhập, đường kéo chưa dựng. Hạng cuối
-     *  phải RIÊNG: gộp vào `fail` là vu cho người dùng đăng nhập hỏng, gộp vào `ok` là hứa đã kéo. */
+    /** The latest automatic pull: `ok` completed · `fail` tried and missed · `never` not once yet ·
+     *  `loginOnly` a CONNECT-ONLY tier platform (`plan/07 §17`) — logged in, pull path not built yet. The last tier
+     *  must be SEPARATE: merging it into `fail` falsely accuses the user of a broken login, merging it into `ok` promises a pull happened. */
     state: "ok" | "fail" | "never" | "loginOnly";
-    /** Lý do khi trượt (`need-login` · `no-browser` · `error`…) — để bề mặt nói ĐÚNG việc phải làm. */
+    /** The reason when it missed (`need-login` · `no-browser` · `error`…) — so the surface says the RIGHT thing to do. */
     status?: string;
-    /** Lần kéo gần nhất (ISO), bất kể thành hay bại. */
+    /** The latest pull (ISO), success or failure. */
     at?: string;
-    /** Số ngày kể từ TIN MỚI NHẤT của lane — thứ người dùng thật sự muốn biết. */
+    /** Days since the lane's NEWEST MESSAGE — what the user really wants to know. */
     staleDays?: number;
-    /** Câu giải thích của nguồn LOCAL (đường kho, hoặc vì sao không nối) — cùng nội dung
-     *  bảng "Liên kết" cũ đưa ra, nay hiện trong hộp chi tiết khi bấm badge. */
+    /** The explanation sentence of a LOCAL source (store path, or why it is not connected) — the same content
+     *  the old "Links" table gave, now shown in the detail box when the badge is clicked. */
     detail?: string;
     detailCode?: string;
   };
@@ -202,7 +202,7 @@ interface LaneRow {
   origin: string;
   host: string;
   source: string;
-  /** v24 — khe tài khoản; "" = phiên chưa đóng dấu (nhóm "(không rõ)"). */
+  /** v24 — account slot; "" = session not yet stamped (the "(unknown)" group). */
   account: string;
   sessions: number;
   messages: number;
@@ -237,32 +237,32 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
   // for a letter no session printed; the tree neither shows nor counts them.
   rows = rows.filter((r) => r.source !== "zemory-mail");
 
-  // BỘ CHUẨN: mọi nguồn zemory hỗ trợ, kể cả nguồn CHƯA có dữ liệu. Trước đây cây chỉ
-  // dựng từ `GROUP BY sessions` nên một adapter mới (vd claude-web) vô hình cho tới khi
-  // capture được lần đầu — mà muốn capture thì user phải biết nó tồn tại đã. Vòng luẩn
-  // quẩn. Nay lane rỗng vẫn hiện, gắn cờ `empty` để UI nói rõ "chưa có dữ liệu".
+  // THE STANDARD SET: every source zemory supports, including sources with NO data yet. Before, the tree was only
+  // built from `GROUP BY sessions`, so a new adapter (e.g. claude-web) was invisible until
+  // its first capture — and to capture, the user first had to know it existed. A vicious
+  // circle. Now empty lanes still show, flagged `empty` so the UI says clearly "no data yet".
   //
-  // 🔴 GIỚI HẠN 2026-09-11 (user chốt sau khi đòi hai lần: *"cái này t phải bấm add nguồn mới
-  // ra chứ"*): vế trên chỉ đúng cho nguồn **LOCAL** — chúng được `memory scan` tự tìm thấy, nên
-  // bày sẵn là hợp lý. Với nguồn **WEB** thì không: một nền web chỉ tồn tại sau khi NGƯỜI DÙNG
-  // chọn và đăng nhập. Bày sẵn mọi nền zemory hỗ trợ khiến cây trông như đã nối sẵn những thứ
-  // họ chưa hề đụng — và càng thêm nền thì cây càng chật vì thứ chưa ai dùng (khai thêm hai
-  // Copilot của Microsoft là thấy ngay).
+  // 🔴 LIMITED 2026-09-11 (user settled after asking twice: *"for this I should have to click add new source
+  // for it to appear"*): the clause above only holds for **LOCAL** sources — `memory scan` finds them on its own, so
+  // laying them out in advance makes sense. Not for **WEB** sources: a web platform only exists after the USER
+  // picks it and logs in. Laying out every platform zemory supports makes the tree look as if already connected to things
+  // they have never touched — and the more platforms, the more cramped the tree gets with things nobody uses (declaring two more
+  // Microsoft Copilots made it obvious).
   //
-  // Vòng luẩn quẩn ("muốn thấy phải có dữ liệu, muốn có dữ liệu phải thấy") KHÔNG quay lại: chỗ
-  // KHÁM PHÁ nay là hộp **＋ Thêm nguồn** — nó dựng danh sách từ `WEB_PLATFORMS` nên hiện ĐỦ mọi
-  // nền kèm trạng thái thật. Hai bề mặt, hai vai: cây = *"bộ nhớ tôi đang có gì"*, hộp Add =
-  // *"zemory hỗ trợ những gì"*. Nền web chưa đụng tới thì không có gì để tick, bày ra chỉ tổ chật.
-  // "Đang dùng" đo bằng SỔ `webAuth` (đã từng nối), KHÔNG bằng sự tồn tại thư mục profile:
-  // chính thư mục là thứ một lượt dò tạo ra được, nên lấy nó làm thước thì thước tự bẩn.
+  // The vicious circle ("to see you need data, to have data you need to see") does NOT come back: the
+  // DISCOVERY place is now the **＋ Add source** box — it builds its list from `WEB_PLATFORMS`, so it shows ALL
+  // platforms with their real state. Two surfaces, two roles: the tree = *"what my memory has"*, the Add box =
+  // *"what zemory supports"*. A web platform never touched has nothing to tick; laying it out only adds clutter.
+  // "In use" is measured by the `webAuth` REGISTER (connected at some point), NOT by the existence of a profile folder:
+  // the folder itself is something a probe round can create, so using it as the yardstick dirties the yardstick.
   const usedPlat = new Set(Object.keys(getWebAuth()).map((k) => k.split("#")[0]));
   const seen = new Set(rows.map((r) => `${r.origin}|${r.source}`));
   for (const a of allAdapters()) {
     const origin = a.origin ?? "local";
     if (seen.has(`${origin}|${a.source}`)) continue;
-    // Nền web chưa từng nối và chưa có tin ⇒ KHÔNG dựng hàng. (Local vẫn bày như cũ.)
+    // A web platform never connected and with no messages ⇒ NO row is built. (Local is laid out as before.)
     if (origin === "web" && !usedPlat.has(a.source.replace(/-(web|cowork)$/u, ""))) continue;
-    // host rỗng: nguồn chưa có dữ liệu thì chưa gắn với máy nào cả.
+    // empty host: a source with no data yet is not attached to any machine.
     rows.push({ origin, host: "", source: a.source, account: "", sessions: 0, messages: 0 } as LaneRow);
   }
 
@@ -279,7 +279,7 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
     const originLane: ScopeLane = { origin };
     const originNode: ScopeNode = {
       key: laneKey(originLane),
-      label: origin === "local" ? "Local" : origin === "web" ? "Web chat" : origin, // "(agents)" thừa — user 2026-08-29
+      label: origin === "local" ? "Local" : origin === "web" ? "Web chat" : origin, // superfluous "(agents)" — user 2026-08-29
       lane: originLane,
       sessions: sum(orows, "sessions"),
       messages: sum(orows, "messages"),
@@ -287,8 +287,8 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
       children: [],
     };
 
-    // Đọc MỘT LẦN cho cả nhánh local (nó dò đĩa + đọc `known_stores`); gọi trong vòng lặp là
-    // lặp lại đúng phép dò đó cho mỗi máy × mỗi agent.
+    // Read ONCE for the whole local branch (it probes the disk + reads `known_stores`); calling it inside the loop would
+    // repeat exactly that probe for every machine × every agent.
     const conns = origin === "local" ? safeConnections(dbPath) : [];
     const newestHost = origin === "local" ? newestPerHostSource(dbPath) : {};
     if (origin === "local") {
@@ -315,14 +315,14 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
                 lane,
                 sessions: r.sessions,
                 messages: r.messages,
-                empty: r.sessions === 0, // nguồn được hỗ trợ nhưng chưa nạp gì
+                empty: r.sessions === 0, // source supported but nothing ingested yet
                 ...lm,
-                // Nguồn LOCAL cũng mang trạng thái ngay trên hàng — đó là điều kiện để gỡ hẳn
-                // bảng "Liên kết" bên dưới (nó chỉ lặp lại đúng những dòng này).
-                // CHỈ hàng của MÁY NÀY mới soi được kho trên đĩa. Hàng của máy khác (đồng bộ
-                // sang) không có store ở đây là ĐÚNG, không phải đứt — bản cũ gắn ⚠ "kho đã mất"
-                // lên codex/lmstudio/continue của DESKTOP (đường `C:\Users\Zyro\…`) trên máy
-                // MAY-A: báo oan (user 2026-08-29). Máy khác ⇒ không gắn `conn`.
+                // LOCAL sources also carry their state right on the row — that is the condition for removing entirely
+                // the "Links" table below (it only repeated exactly these lines).
+                // ONLY rows of THIS MACHINE can examine the store on disk. Rows of another machine (synced
+                // in) having no store here is CORRECT, not broken — the old version put ⚠ "store lost"
+                // on DESKTOP's codex/lmstudio/continue (path `C:\Users\Zyro\…`) on machine
+                // MAY-A: a false alarm (user 2026-08-29). Another machine ⇒ no `conn` attached.
                 ...(lm.effectiveExcluded
                   ? {}
                   : host === thisHost
@@ -350,14 +350,14 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
       for (const [source, acc] of [...bySource.entries()].sort((a, b) => b[1].sessions - a[1].sessions)) {
         const lane: ScopeLane = { origin, source };
         const m = mark(lane);
-        // TẦNG THỨ TƯ — mỗi KHE TÀI KHOẢN một dòng (v24, user chốt 2026-08-28: *"lỡ lấy từ
-        // nhiều tk thì sao? … có thể có 2 dòng claude khác nhau với 2 tên tk khác"*).
+        // THE FOURTH LEVEL — one row per ACCOUNT SLOT (v24, user settled 2026-08-28: *"what if it pulls from
+        // several accounts? … there could be 2 different claude lines with 2 different account names"*).
         //
-        // Hai nguồn hợp lại, cố ý:
-        //  · khe có DỮ LIỆU trong kho (`GROUP BY account`) — thứ tick/bỏ tick lọc được;
-        //  · khe có PROFILE trình duyệt mà chưa kéo được gì — nếu bỏ, một tài khoản vừa
-        //    thêm sẽ vô hình cho tới lần kéo đầu tiên, đúng vòng luẩn quẩn mà cờ `empty`
-        //    sinh ra để phá ("muốn thấy phải có dữ liệu, muốn có dữ liệu phải thấy").
+        // Two sources combined, deliberately:
+        //  · slots with DATA in the store (`GROUP BY account`) — what ticking/unticking can filter;
+        //  · slots with a browser PROFILE that has not pulled anything yet — if dropped, a just-added account
+        //    would be invisible until its first pull, exactly the vicious circle the `empty` flag
+        //    was born to break ("to see you need data, to have data you need to see").
         const srows = orows.filter((r) => r.source === source);
         const slots = new Map<string, { sessions: number; messages: number }>();
         for (const r of srows) {
@@ -366,50 +366,50 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
           a.messages += r.messages;
           slots.set(r.account, a);
         }
-        // 🔴 BỎ hàng giữ chỗ của nguồn CHƯA CÓ DỮ LIỆU (user báo 2026-09-10: đăng nhập Gemini xong
-        // thấy đẻ ra "một tk ảo no name"). Khối §BỘ CHUẨN ở trên cố ý đẩy vào một hàng
-        // `{account:"", sessions:0}` cho mọi adapter chưa có tin — để nguồn MỚI không vô hình.
-        // Đúng ở tầng NGUỒN, nhưng nó không được rơi xuống tầng TÀI KHOẢN: "(chưa gắn tài khoản)"
-        // nghĩa là *có phiên cũ chưa kịp đóng dấu danh tính*, mà ở đây không có phiên nào cả.
-        // Hậu quả đo được: `gemini-web` đẻ một con rỗng mang `linked:false` ⇒ ⚠ vĩnh viễn, và
-        // hàng cha gộp `bad:2/kids:2` nên cũng ⚠ — báo "chưa nối" cho một tài khoản ĐANG nối.
+        // 🔴 DROP the placeholder row of a source with NO DATA YET (user reported 2026-09-10: after logging into Gemini
+        // they saw "a phantom account with no name" appear). The §STANDARD SET block above deliberately pushes a row
+        // `{account:"", sessions:0}` for every adapter with no messages yet — so a NEW source is not invisible.
+        // Right at the SOURCE level, but it must not drop down to the ACCOUNT level: "(no account attached)"
+        // means *there are old sessions not yet stamped with an identity*, and here there are no sessions at all.
+        // Measured consequence: `gemini-web` spawned an empty child carrying `linked:false` ⇒ ⚠ forever, and
+        // the parent row aggregated `bad:2/kids:2` so it was ⚠ too — reporting "not connected" for an account that IS connected.
         if (slots.get("")?.sessions === 0) slots.delete("");
-        // 🔴 CHỈ khe THẬT mới được thành hàng — khe THẬT = **đã đăng nhập được ít nhất một
-        // lần** (`webAuth[..].ok`), hoặc **đang có dữ liệu** trong kho.
+        // 🔴 ONLY REAL slots may become rows — a REAL slot = **has logged in successfully at least
+        // once** (`webAuth[..].ok`), or **currently has data** in the store.
         //
-        // Vì sao (user chốt 2026-08-28, nguyên văn: *"chưa liên kết thì sẽ ko hiện, đéo có
-        // chuyện mà nó lưu thông tin nhảm tk2"*): `accountsOf` liệt kê theo THƯ MỤC profile,
-        // mà một thư mục được tạo ngay khi bấm "＋ thêm tài khoản" — kể cả khi người dùng
-        // đóng cửa sổ mà không đăng nhập. Kết quả: một vỏ rỗng 0 tin, chưa từng nối, đứng
-        // trên cây làm một hàng ⚠ VĨNH VIỄN. Đó không phải cảnh báo, đó là rác — và rác kiểu
-        // này làm người ta bỏ qua cả cảnh báo thật.
+        // Why (user settled 2026-08-28, verbatim: *"if it's not linked it won't show, no damn
+        // way it stores junk info for account 2"*): `accountsOf` lists by profile FOLDER,
+        // and a folder is created as soon as "＋ add account" is clicked — even when the user
+        // closes the window without logging in. Result: an empty shell with 0 messages, never connected, standing
+        // on the tree as a row that is ⚠ FOREVER. That is not a warning, it is junk — and junk of this
+        // kind makes people ignore real warnings too.
         const auth = getWebAuth();
         const plat = source.replace(/-(web|cowork)$/u, "");
-        // KHOÁ HÀNG = DANH TÍNH (email) khi biết, khe khi chưa biết (xem `webslots.accountKey`).
-        // Khe đã đăng nhập mà chưa có dữ liệu: hàng của nó mang email đang đăng nhập — và nếu
-        // email đó đã có hàng (dữ liệu cũ) thì KHÔNG đẻ hàng thứ hai. Ngược lại, dữ liệu của
-        // một email không còn khe nào đăng nhập vẫn giữ hàng riêng, hiện "chưa nối" — đó là
-        // "hiện song song các tài khoản" mà user yêu cầu 2026-08-28.
-        // Khoá hàng nào do CHÍNH lượt đăng nhập này đẻ ra (khe đã nối nhưng chưa có tin). Phải nhớ
-        // lại, không suy ngược: một khoá là tên khe (`main`) có thể tới từ HAI nguồn hoàn toàn khác
-        // nhau — khe vừa đăng nhập (BIẾT là ai), hoặc phiên đời cũ chưa đóng dấu danh tính (KHÔNG
-        // biết là ai). Nhìn vào chuỗi thì hai ca giống hệt; chỉ nguồn gốc phân biệt được.
-        // 🔴 VÀ khoá là tên khe THÌ KHE ĐÓ CHÍNH LÀ NGUỒN GỐC — kể cả khi hàng đã tồn tại sẵn từ
-        // phiên (vá 2026-09-11, user nhìn ra bằng mắt trên cây Nguồn).
+        // ROW KEY = IDENTITY (email) when known, the slot when not yet known (see `webslots.accountKey`).
+        // A slot that has logged in but has no data yet: its row carries the logged-in email — and if
+        // that email already has a row (old data) then NO second row is spawned. Conversely, the data of
+        // an email no slot is logged into any more still keeps its own row, showing "not connected" — that is
+        // the "show the accounts side by side" the user asked for on 2026-08-28.
+        // Which row keys were spawned by THIS login round itself (a connected slot with no messages yet). It must be
+        // remembered, not inferred backwards: a key that is a slot name (`main`) can come from TWO completely different
+        // sources — a slot just logged into (KNOWN who), or an old-generation session not yet stamped with an identity (NOT
+        // known who). Looking at the string the two cases are identical; only the origin tells them apart.
+        // 🔴 AND when the key is a slot name, THAT SLOT IS THE ORIGIN — even when the row already existed from
+        // sessions (fix of 2026-09-11, the user spotted it by eye on the Sources tree).
         //
-        // Lỗi đo được: nền có danh tính KHÔNG PHẢI EMAIL (M365 trả tên hiển thị *"Nguyễn Đức Huy -
-        // CNTT"*, GitHub trả tên đăng nhập) thì `accountKey` lùi về TÊN KHE, nên phiên kéo về đóng
-        // dấu `account='main'`. Vòng dưới đây gặp `slots.has("main")` ⇒ **bỏ qua** ⇒ `fromAuth`
-        // không bao giờ chứa `main` ⇒ nhãn rơi vào *"(chưa gắn tài khoản)"* và `known=false` ⇒
-        // `linked:false` ⇒ **⚠**. Tức: KÉO ĐƯỢC DỮ LIỆU LẠI LÀM HÀNG CHUYỂN SANG BÁO ĐỘNG —
-        // đo thật 09-11: `m365copilot-web` 6 phiên · 116 tin mang ⚠, trong khi kho ghi
+        // The measured bug: a platform whose identity is NOT AN EMAIL (M365 returns the display name *"Nguyễn Đức Huy -
+        // CNTT"*, GitHub returns the login name) makes `accountKey` fall back to the SLOT NAME, so pulled sessions get stamped
+        // `account='main'`. The loop below meets `slots.has("main")` ⇒ **skips** ⇒ `fromAuth`
+        // never contains `main` ⇒ the label falls into *"(no account attached)"* and `known=false` ⇒
+        // `linked:false` ⇒ **⚠**. I.e.: PULLING DATA SUCCESSFULLY TURNED THE ROW INTO AN ALARM —
+        // measured for real 09-11: `m365copilot-web` 6 sessions · 116 messages carrying ⚠, while the store recorded
         // `webAuth.m365copilot = {ok:true, who:"Nguyễn Đức Huy - CNTT"}`.
         //
-        // Vì sao đánh dấu hàng CÓ SẴN là an toàn, không phá luật *"đừng dán chủ hiện tại lên dữ liệu
-        // không rõ chủ"* (user chốt 2026-08-28): hàng "không rõ chủ" mang khoá **RỖNG** (`""`, nhãn
-        // *"(chưa gắn tài khoản)"*, xử riêng ở trên), còn khoá là TÊN KHE chỉ sinh ra từ đúng một
-        // đường — chính lượt kéo của khe đó đóng dấu qua `accountKey(who, slot)`. Chủ của nó là
-        // "ai đang đăng nhập ở khe này", và đó đúng là thứ `webAuth` ghi.
+        // Why marking an EXISTING row is safe and does not break the law *"do not paste the current owner onto data
+        // of unknown owner"* (user settled 2026-08-28): the "unknown owner" row carries an **EMPTY** key (`""`, label
+        // *"(no account attached)"*, handled separately above), while a key that is a SLOT NAME only comes from exactly one
+        // path — that slot's own pull stamping it through `accountKey(who, slot)`. Its owner is
+        // "whoever is logged into this slot", and that is exactly what `webAuth` records.
         const fromAuth = new Set<string>();
         for (const a of webSlotsOf(source)) {
           const rec = auth[a === "main" ? plat : `${plat}#${a}`];
@@ -419,19 +419,19 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
             slots.set(key, { sessions: 0, messages: 0 });
             fromAuth.add(key);
           } else if (!isEmail(rec.who) && slots.has(a)) {
-            // Danh tính KHÔNG PHẢI email ⇒ tên khe LÀ khoá chính thức của hàng (không có khoá nào
-            // khác để phiên đậu vào), nên hàng có sẵn cũng thuộc về khe này.
-            // ⛔ Cố ý KHÔNG áp cho nền trả EMAIL: ở đó `restampAccount` đã dời mọi phiên của tài
-            // khoản hiện tại sang hàng email, nên phần còn lại dưới khoá tên-khe là phiên KHÔNG
-            // được nền liệt kê (đã xoá, hoặc của tài khoản trước) — dán tên người đang đăng nhập
-            // lên đó đúng là "bịa danh tính" mà user cấm 2026-08-28.
+            // Identity that is NOT an email ⇒ the slot name IS the row's official key (there is no other key
+            // for sessions to land on), so the existing row belongs to this slot as well.
+            // ⛔ Deliberately NOT applied to platforms that return an EMAIL: there `restampAccount` has already moved every session of the
+            // current account to the email row, so what remains under the slot-name key are sessions NOT
+            // listed by the platform (deleted, or of a previous account) — pasting the logged-in person's name
+            // onto them is exactly the "inventing an identity" the user forbade on 2026-08-28.
             fromAuth.add(a);
           }
         }
-        // MỘT KHUÔN cho mọi nguồn web: hàng nguồn → hàng TÀI KHOẢN bên dưới, kể cả khi chỉ có
-        // một. (Bản chiều 2026-08-28 chỉ bung khi ≥2 ⇒ chatgpt dính email lên hàng nguồn còn
-        // claude tách hàng — user: *"thằng gpt lại dính lên 1 dòng nữa chứ"*.) Chỉ không bung
-        // khi KHÔNG có khe thật nào (chưa từng đăng nhập, không dữ liệu) — lúc đó chẳng có gì để bày.
+        // ONE MOULD for every web source: source row → ACCOUNT rows below, even when there is only
+        // one. (The version of the afternoon of 2026-08-28 only expanded at ≥2 ⇒ chatgpt stuck its email onto the source row while
+        // claude split rows — user: *"the gpt one is stuck onto one line again"*.) It only does not expand
+        // when there is NO real slot at all (never logged in, no data) — then there is nothing to lay out.
         const realSlots = [...slots.keys()].filter((a) => a !== "");
         const onlyUnknown = realSlots.length === 0;
         const kids = onlyUnknown
@@ -441,29 +441,29 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
               .map(([account, a]) => {
                 const kl: ScopeLane = { origin, source, account };
                 const km = mark(kl);
-                // NHÃN = DANH TÍNH web trả về lúc đăng nhập (email), KHÔNG gì khác. User chốt 2026-08-28:
-                // *"khi thông tin chính thức của web nhận về lưu thì lấy nó, đéo phải lấy lại cái cũ đã chế
-                // bị sai"* — không mượn email của khe, không suy từ tên org, không "main". Như đổi tài khoản
-                // trên Claude: mỗi tài khoản một hàng; mất nối ⇒ nút. Phiên đời cũ chưa có danh tính ⇒ MỘT
-                // hàng "chưa gắn tài khoản" + nút liên kết mở khe MỚI; đăng nhập xong, web liệt kê hội thoại
-                // của tài khoản đó ⇒ `restampAccount` gắn ⇒ hàng này tự hết. Không đoán chủ cũ từ sổ.
-                // 🔴 DANH TÍNH KHÔNG PHẢI LÚC NÀO CŨNG LÀ EMAIL (user báo 2026-09-11: đăng nhập
-                // GitHub Copilot xong hàng vẫn "(chưa gắn tài khoản)" + ⚠). GitHub trả về TÊN ĐĂNG
-                // NHẬP — đo được `webAuth.copilot = {ok:true, who:"ZyroFrost"}` và daemon đã log
-                // *"copilot: đã nối (ZyroFrost)"*. Phép `isEmail` viết hồi chỉ có ChatGPT/Claude,
-                // nên mọi danh tính không-phải-email rơi hết vào nhánh "chưa biết là ai" ⇒ bề mặt
-                // nói ngược lại chính cái kho vừa ghi.
+                // LABEL = the IDENTITY the web returns at login (email), NOTHING else. User settled 2026-08-28:
+                // *"when the web's official info comes back and is stored, use it, damn it, don't take back the old made-up
+                // wrong one"* — do not borrow the slot's email, do not infer from the org name, no "main". Like switching accounts
+                // on Claude: one row per account; connection lost ⇒ a button. Old-generation sessions with no identity ⇒ ONE
+                // "no account attached" row + a link button that opens a NEW slot; after logging in, the web lists the conversations
+                // of that account ⇒ `restampAccount` attaches them ⇒ this row disappears on its own. The old owner is not guessed from the register.
+                // 🔴 IDENTITY IS NOT ALWAYS AN EMAIL (user reported 2026-09-11: after logging into
+                // GitHub Copilot the row was still "(no account attached)" + ⚠). GitHub returns the LOGIN
+                // NAME — measured `webAuth.copilot = {ok:true, who:"ZyroFrost"}` and the daemon logged
+                // *"copilot: connected (ZyroFrost)"*. The `isEmail` test was written when there were only ChatGPT/Claude,
+                // so every non-email identity fell into the "don't know who" branch ⇒ the surface
+                // said the opposite of what the store had just recorded.
                 //
-                // Cách chữa KHÔNG phải nới `isEmail` cho nhận cả chuỗi thường: khoá hàng có thể là
-                // TÊN KHE (`main` · `2`), mà `main` trông y như một tên đăng nhập hợp lệ ⇒ nới ra là
-                // biến khe thành danh tính. Thay vì ĐOÁN từ hình dạng chuỗi, HỎI sổ: khe này web
-                // vừa trả về tên gì. Email thì khoá hàng chính là email; ngược lại khoá là tên khe
-                // và tên hiển thị tra từ `webAuth`.
-                // ⚠ CHỈ hàng do lượt đăng nhập đẻ ra mới được lấy tên từ `webAuth`. Hàng của PHIÊN
-                // ĐỜI CŨ (khoá cũng là tên khe) thì TUYỆT ĐỐI không — user chốt 2026-08-28: *"đéo
-                // phải lấy lại cái cũ đã chế bị sai"*; gán chủ hiện tại cho dữ liệu không rõ chủ là
-                // bịa danh tính. Bản đầu của chính bản vá này bỏ qua vế đó và cổng `scope-account`
-                // bắt được: hàng "(chưa gắn tài khoản)" bị dán nhãn `new@x.com`.
+                // The cure is NOT loosening `isEmail` to accept plain strings: a row key may be a
+                // SLOT NAME (`main` · `2`), and `main` looks just like a valid login name ⇒ loosening it would
+                // turn a slot into an identity. Instead of GUESSING from the string's shape, ASK the register: what name did the web
+                // just return for this slot. For an email the row key is the email; otherwise the key is the slot name
+                // and the display name is looked up in `webAuth`.
+                // ⚠ ONLY rows spawned by a login round may take their name from `webAuth`. Rows of OLD-GENERATION
+                // SESSIONS (whose key is also a slot name) ABSOLUTELY not — user settled 2026-08-28: *"don't
+                // take back the old made-up wrong one, damn it"*; assigning the current owner to data of unknown owner is
+                // inventing an identity. The first version of this very fix skipped that clause and the `scope-account` gate
+                // caught it: the "(no account attached)" row got labelled `new@x.com`.
                 const slotWho = isEmail(account)
                   ? account
                   : fromAuth.has(account)
@@ -475,13 +475,13 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
                   : known
                     ? webHealth(source, pull, newest[source], account)
                     : ({ kind: "web", linked: false, platform: plat, account: "new", state: "never" } as const);
-                // BA trạng thái, BA câu — gộp hai cái sau là nói dối một trong hai:
-                //  · biết là ai            ⇒ tên/email
-                //  · ĐÃ NỐI mà chưa rõ ai  ⇒ nói đúng vậy (M365 Copilot: `token:true` chắc chắn,
-                //    nhưng nhãn nút tài khoản render thất thường — đo 2026-09-11: một lượt thấy
-                //    "Nguyễn Đức Huy - CNTT, Work account", ba lượt sau rỗng). Dán
-                //    "(chưa gắn tài khoản)" lên đây là bảo người ta chưa nối, trong khi họ đã nối.
-                //  · chưa nối / phiên đời cũ chưa đóng dấu ⇒ "(chưa gắn tài khoản)"
+                // THREE states, THREE sentences — merging the last two is a lie about one of them:
+                //  · known who             ⇒ name/email
+                //  · CONNECTED but who unknown ⇒ say exactly that (M365 Copilot: `token:true` for certain,
+                //    but the account button label renders erratically — measured 2026-09-11: one round saw
+                //    "Nguyễn Đức Huy - CNTT, Work account", the next three empty). Pasting
+                //    "(no account attached)" here would tell people they are not connected, while they are.
+                //  · not connected / old-generation session not stamped ⇒ "(no account attached)"
                 const label =
                   slotWho ??
                   (fromAuth.has(account)
@@ -504,11 +504,11 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
           lane,
           sessions: acc.sessions,
           messages: acc.messages,
-          empty: acc.sessions === 0, // nguồn được hỗ trợ nhưng chưa nạp gì
+          empty: acc.sessions === 0, // source supported but nothing ingested yet
           ...m,
-          // Chỉ gắn sức khoẻ cho lane ĐANG TICK: lane người dùng đã tắt thì "không về" là
-          // đúng ý họ, cảnh báo ở đó là tiếng ồn (và tiếng ồn làm người ta bỏ qua cả cảnh
-          // báo thật — chính là cách một cổng tự phá giá trị của mình).
+          // Health is attached only to TICKED lanes: for a lane the user turned off, "not arriving" is
+          // exactly what they want; a warning there is noise (and noise makes people ignore real
+          // warnings too — exactly how a gate destroys its own value).
           // The source row sums its account rows (one ⚠ child => ⚠ parent); with no children it measures slot main itself.
           // 14/12: the "(no account yet)" row of old unstamped sessions keeps its own ⚠ and button but does not turn the source
           // ⚠ while a row that knows who it is exists (chatgpt-web read ⚠ for 10 old sessions with zyrofrost linked).
@@ -527,9 +527,9 @@ function sum(rows: LaneRow[], k: "sessions" | "messages"): number {
 }
 
 /**
- * Local của MÁY KHÁC: thứ đo được duy nhất là "dữ liệu máy đó còn về không". ≥30 ngày không
- * có tin mới ⇒ coi máy đã ngưng/đã dời — ✓ xám, tooltip nói là kho lưu trữ; không bao giờ ⚠
- * vì không có gì để người dùng bấm ở đây. Không có mốc nào ⇒ chưa biết.
+ * Local of ANOTHER MACHINE: the only measurable thing is "is that machine's data still arriving". ≥30 days with no
+ * new message ⇒ the machine is considered stopped/moved — a grey ✓, the tooltip says it is an archive store; never ⚠
+ * because there is nothing for the user to click here. No timestamp at all ⇒ unknown.
  */
 function remoteHealth(newest: string | undefined, now = Date.now()): NonNullable<ScopeNode["conn"]> {
   if (!newest) return { kind: "local", remote: true, linked: null, state: "never" };
@@ -538,9 +538,9 @@ function remoteHealth(newest: string | undefined, now = Date.now()): NonNullable
 }
 
 /**
- * Hàng CHA gộp từ con — thuần. Một con ⚠ (mất nối / kéo hỏng) ⇒ cha ⚠ kèm `bad/kids`;
- * không con nào ⚠ và có ít nhất một con ✓ ⇒ ✓; toàn con chưa biết ⇒ chưa biết.
- * Cha KHÔNG tự đo: cha nói khác con là đúng loại "hai bề mặt hai sự thật" đã trả giá.
+ * A PARENT row aggregates its children — pure. One child ⚠ (connection lost / pull broken) ⇒ parent ⚠ with `bad/kids`;
+ * no child ⚠ and at least one child ✓ ⇒ ✓; all children unknown ⇒ unknown.
+ * The parent does NOT measure itself: a parent saying something different from its children is exactly the "two surfaces, two truths" already paid for.
  */
 function aggregateConn(children: ScopeNode[]): NonNullable<ScopeNode["conn"]> | undefined {
   const cs = children.map((c) => c.conn).filter((c): c is NonNullable<ScopeNode["conn"]> => !!c);
@@ -555,57 +555,57 @@ function aggregateConn(children: ScopeNode[]): NonNullable<ScopeNode["conn"]> | 
   return { kind, linked: true, state: "ok", kids: cs.length, ...(remote ? { remote } : {}), ...(stale.length ? { staleDays: Math.min(...stale) } : {}) };
 }
 
-/** Tin mới nhất theo (máy, nguồn) — khoá `host\0source`; thước cho hàng local của máy khác. */
+/** Newest message per (machine, source) — key `host\0source`; the yardstick for local rows of other machines. */
 function newestPerHostSource(dbPath: string): Record<string, string> {
   const db: MemoryDB = openMemory(dbPath);
   try {
     const rows = db.prepare(`SELECT COALESCE(host,'') AS h, source, MAX(ended_at) AS t FROM sessions GROUP BY h, source`).all() as { h: string; source: string; t: string | null }[];
     return Object.fromEntries(rows.filter((r) => r.t).map((r) => [`${r.h} ${r.source}`, r.t as string]));
   } catch {
-    return {}; // fail-open (điều 9)
+    return {}; // fail-open (article 9)
   } finally {
     db.close();
   }
 }
 
-/** Tin mới nhất của mỗi nguồn — thước "lane này còn về không" mà số tổng KHÔNG nói được. */
+/** Newest message of each source — the yardstick "is this lane still arriving" that the total CANNOT tell. */
 function newestPerSource(dbPath: string): Record<string, string> {
   const db: MemoryDB = openMemory(dbPath);
   try {
     const rows = db.prepare(`SELECT source, MAX(ended_at) AS t FROM sessions GROUP BY source`).all() as { source: string; t: string | null }[];
     return Object.fromEntries(rows.filter((r) => r.t).map((r) => [r.source, r.t as string]));
   } catch {
-    return {}; // fail-open (điều 9): không đo được độ tươi thì vẫn phải vẽ được cây
+    return {}; // fail-open (article 9): if freshness cannot be measured the tree must still be drawable
   } finally {
     db.close();
   }
 }
 
 /**
- * Sức khoẻ một lane web đã tick. Ghép HAI sự thật khác nhau, cố ý không gộp:
- *  · **kéo** — lượt tự động gần nhất thành hay bại (từ `webPull`); trả lời *"máy có đang cố không"*;
- *  · **tươi** — tin mới nhất cách đây bao lâu (từ kho); trả lời *"có gì mới về không"*.
- * Một lane có thể kéo THÀNH CÔNG mà vẫn cũ (bạn không chat trên đó nữa) — gộp hai thứ này
- * thành một cờ xanh/đỏ là lại đẻ ra đúng loại bề mặt nói dối mà luật đang đi vá.
+ * The health of a ticked web lane. Combines TWO different truths, deliberately not merged:
+ *  · **pull** — whether the latest automatic round succeeded or failed (from `webPull`); answers *"is the machine trying"*;
+ *  · **fresh** — how long ago the newest message was (from the store); answers *"is anything new arriving"*.
+ * A lane can pull SUCCESSFULLY and still be old (you no longer chat there) — merging these two
+ * into one green/red flag spawns again exactly the kind of lying surface the law is patching.
  */
 /**
- * Trạng thái một nguồn LOCAL — đọc từ CHÍNH `listConnections()` mà bảng "Liên kết" cũ đọc.
+ * The state of a LOCAL source — read from the VERY `listConnections()` the old "Links" table read.
  *
- * Dùng lại nguồn đó chứ không tự dò kho lần nữa: hai bề mặt tự đo riêng là hai bề mặt sẽ có
- * ngày nói khác nhau, và đó đúng là thứ mặt ③ của `audit` gọi tên (NGUỒN TRÙNG) — hôm nay
- * đã trả giá một lần vì `browserAccounts` là bản sao của `accountsOf`.
+ * Reuses that source rather than probing the store again: two surfaces measuring separately are two surfaces that will one
+ * day say different things, and that is exactly what facet ③ of `audit` names (DUPLICATE SOURCE) — today
+ * we already paid once because `browserAccounts` was a copy of `accountsOf`.
  */
 /**
- * Kết nối nguồn local — đọc từ ĐỆM, làm tươi ở WORKER (`jobs/connworker.ts`).
+ * Local source connections — read from a CACHE, refreshed in a WORKER (`jobs/connworker.ts`).
  *
- * 🔴 Đo 2026-09-25: `listConnections` 2,5 s lạnh / 0,37 s ấm, đồng bộ, và cây nguồn đi kèm cả bảng số
- * lẫn /sync-pulse ⇒ mỗi lượt làm tươi chặn mọi endpoint (một lượt tính lại bảng số chặn /ping 6,3 s).
- * Hết hạn ⇒ trả bản CŨ ngay, worker làm tươi phía sau; chỉ lần ĐẦU (chưa có gì) mới tính đồng bộ.
+ * 🔴 Measured 2026-09-25: `listConnections` 2.5 s cold / 0.37 s warm, synchronous, and the source tree comes along with both the stats board
+ * and /sync-pulse ⇒ every refresh blocked every endpoint (one recomputation of the stats board blocked /ping for 6.3 s).
+ * Expired ⇒ return the OLD copy at once, the worker refreshes behind; only the FIRST time (nothing yet) computes synchronously.
  */
 const CONN_TTL_MS = 60_000;
 let connCache: { at: number; dbPath: string; rows: ConnectionRow[] } | null = null;
 let connInFlight = false;
-/** Kết nối có thể đã đổi (vừa quét, vừa thêm nguồn) — đánh dấu CŨ, không xoá: xoá là ép lượt sau tính đồng bộ. */
+/** Connections may have changed (just scanned, just added a source) — mark as STALE, do not delete: deleting forces the next round to compute synchronously. */
 export function markConnectionsStale(): void {
   if (connCache) connCache.at = 0;
 }
@@ -619,7 +619,7 @@ function refreshConnections(dbPath: string): void {
       if (m.ok && m.rows) connCache = { at: Date.now(), dbPath, rows: m.rows };
     });
     w.once("error", () => {
-      /* fail-open: giữ bản cũ, lượt sau thử lại */
+      /* fail-open: keep the old copy, the next round tries again */
     });
     w.once("exit", () => {
       connInFlight = false;
@@ -639,7 +639,7 @@ function safeConnections(dbPath: string): ConnectionRow[] {
     refreshConnections(dbPath);
     return [];
   } catch {
-    return []; // fail-open (điều 9): không dò được kho thì cây vẫn phải dựng được
+    return []; // fail-open (article 9): if the store cannot be probed the tree must still be buildable
   }
 }
 
@@ -651,8 +651,8 @@ function localHealth(source: string, conns: ConnectionRow[]): NonNullable<ScopeN
   return { kind: "local", linked: r.connected ? true : r.detailCode === "noStore" ? null : false, state: "never", detail: r.detail, detailCode: r.detailCode };
 }
 
-/** Khe trình duyệt ĐANG CÓ của nền đứng sau một nguồn web (`claude-web` → nền `claude`).
- *  Fail-open: dò không được thì trả rỗng — cây vẫn dựng từ dữ liệu trong kho. */
+/** The browser slots CURRENTLY PRESENT for the platform behind a web source (`claude-web` → platform `claude`).
+ *  Fail-open: if probing fails, return empty — the tree is still built from the data in the store. */
 function webSlotsOf(source: string): string[] {
   try {
     return accountsOf(source.replace(/-(web|cowork)$/u, ""));
@@ -667,20 +667,20 @@ function webHealth(
   newest: string | undefined,
   account?: string,
 ): NonNullable<ScopeNode["conn"]> {
-  // `webPull` khoá theo NỀN (`chatgpt`), còn lane khoá theo NGUỒN (`chatgpt-web`); một nền có
-  // thể đẻ nhiều nguồn (claude → `claude-web` + `claude-cowork`) nên lấy lượt kéo MỚI NHẤT
-  // trong các khe của nền đó.
+  // `webPull` is keyed by PLATFORM (`chatgpt`), while lanes are keyed by SOURCE (`chatgpt-web`); one platform can
+  // spawn several sources (claude → `claude-web` + `claude-cowork`), so take the NEWEST pull
+  // among that platform's slots.
   const plat = source.replace(/-(web|cowork)$/u, "");
-  // `account` có thể là DANH TÍNH (email) — tra khe đang giữ nó trong `webAuth`; không khe nào
-  // ⇒ tài khoản đó hiện KHÔNG đăng nhập ở đâu: hàng vẫn đứng (giữ lịch sử), trạng thái "chưa nối".
+  // `account` may be an IDENTITY (email) — look up the slot holding it in `webAuth`; no slot
+  // ⇒ that account is currently NOT logged in anywhere: the row still stands (keeping history), state "not connected".
   const identity = isEmail(account) ? account : undefined;
   const slotName = identity ? slotOfIdentity(getWebAuth(), plat, identity) : account;
   if (identity && slotName === null) {
     const staleDays0 = newest ? Math.floor((Date.now() - Date.parse(newest)) / 86_400_000) : undefined;
     return { kind: "web", linked: false, platform: plat, account: identity, who: identity, state: "never", ...(staleDays0 === undefined ? {} : { staleDays: staleDays0 }) };
   }
-  // Khoá của `webPull`/`webAuth`: `<nền>` cho khe main, `<nền>#<khe>` cho khe phụ. Hỏi một
-  // khe cụ thể ⇒ lấy ĐÚNG khoá đó; hỏi cả nguồn ⇒ lấy lượt mới nhất trong mọi khe của nền.
+  // Key of `webPull`/`webAuth`: `<platform>` for the main slot, `<platform>#<slot>` for secondary slots. Asking for a
+  // specific slot ⇒ take EXACTLY that key; asking for the whole source ⇒ take the newest round among all the platform's slots.
   const slot = slotName === undefined ? null : slotName === "main" || slotName === "" ? plat : `${plat}#${slotName}`;
   const mine = slot
     ? Object.entries(pull).filter(([k]) => k === slot)
@@ -688,12 +688,12 @@ function webHealth(
   const last = mine.map(([, v]) => v).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   const staleDays = newest ? Math.floor((Date.now() - Date.parse(newest)) / 86_400_000) : undefined;
 
-  // ĐÃ NỐI chưa — qua ĐÚNG MỘT hàm dùng chung với bảng "Liên kết" (`webLaneLinked`), để hai
-  // bề mặt KHÔNG BAO GIỜ nói khác nhau. Trước 2026-09-02 mỗi bên tự đọc `webAuth` và chúng đã
-  // lệch thật: hộp chi tiết hiện `Link: linked` ngay trên `Last pull: need-login`.
+  // CONNECTED or not — through EXACTLY ONE function shared with the "Links" table (`webLaneLinked`), so the two
+  // surfaces NEVER say different things. Before 2026-09-02 each side read `webAuth` on its own and they really
+  // drifted: the detail box showed `Link: linked` right above `Last pull: need-login`.
   const auth = slot ? getWebAuth()[slot] : undefined;
   const linked = webLaneLinked(auth, slot ? pull[slot] : undefined);
-  // `account` trả về cho nút nối lại: khe thật khi đã tra được, danh tính khi chỉ biết email.
+  // `account` returned for the reconnect button: the real slot once looked up, the identity when only the email is known.
   const acct = slotName === "" || slotName === undefined || slotName === null ? "main" : slotName;
 
   const base = {
@@ -701,26 +701,26 @@ function webHealth(
     linked,
     platform: plat,
     account: acct,
-    // TÊN TÀI KHOẢN thật (email lúc kiểm đăng nhập) — user chốt 2026-08-28: *"cái nào liên
-    // kết tk web thì ghi luôn tk đó"*. Đây là ĐỊNH DANH, không phải trạng thái: nối vào đâu
-    // phải đọc được ngay trên hàng, không phải mở hộp mới biết. Chỉ có khi đã từng nối.
+    // The real ACCOUNT NAME (email at the login check) — user settled 2026-08-28: *"whichever links a
+    // web account, write that account right there"*. This is an IDENTIFIER, not a state: where it is connected
+    // must be readable right on the row, not only after opening a box. Only present once connected.
     ...(auth?.who ? { who: auth.who } : {}),
-    // Chỉ mời mượn khi THẬT SỰ có cookie: mời rồi báo "trình duyệt cũng đăng xuất" tệ hơn
-    // là không mời. Khe phụ không mượn được (cookie của trình duyệt thật là của MỘT tài khoản).
+    // Only offer borrowing when there REALLY is a cookie: offering and then reporting "the browser is logged out too" is worse
+    // than not offering. Secondary slots cannot borrow (the real browser's cookie belongs to ONE account).
     ...(linked === false && acct === "main" ? { canBorrow: Boolean(findBorrowSource(plat)) } : {}),
     ...(staleDays === undefined ? {} : { staleDays }),
   };
-  // Không có sổ kéo nhưng KHO CÓ TIN của nguồn này ⇒ đã kéo (sổ `webPull` ra đời 28/08, lượt
-  // kéo cũ không ghi). Nói "chưa kéo lần nào" cạnh 31.803 tin là bề mặt nói ngược dữ liệu.
+  // No pull register but the STORE HAS MESSAGES from this source ⇒ it has pulled (the `webPull` register was born 28/08, old
+  // pulls did not record). Saying "never pulled" next to 31,803 messages is a surface contradicting the data.
   if (!last && newest) return { ...base, state: "ok" as const };
   if (!last) return { ...base, state: "never" as const };
-  // 🔴 `login-only` KHÔNG PHẢI lượt kéo hỏng — nó là kết cục ĐÚNG THIẾT KẾ của nền hạng
-  // `loginOnly` (`plan/07 §17`): xác thực xong thì DỪNG, vì đường kéo (`listExpr`/`convExpr`)
-  // chưa dựng. Chấm nó là `fail` tức bảo người dùng *"đăng nhập hỏng"* ngay sau khi họ vừa
-  // đăng nhập thành công — đo 2026-09-10: `webAuth.gemini {ok:true, who:tai.khoan@canhan.example}`
-  // mà hàng vẫn ⚠. Đây đúng lỗi mà `[2026-09-10h]` đã vá ở sổ `webAuth` ("ghi false là hàng
-  // nguồn báo mất phiên oan") nhưng bỏ sót ở sổ `webPull` — cùng một bệnh, hai cuốn sổ.
-  // Trạng thái RIÊNG chứ không gộp vào `ok`: "đã nối, chưa mở đường kéo" khác "đã kéo xong".
+  // 🔴 `login-only` is NOT a failed pull — it is the BY-DESIGN outcome of a platform of the
+  // `loginOnly` tier (`plan/07 §17`): it STOPS after authenticating, because the pull path (`listExpr`/`convExpr`)
+  // is not built yet. Scoring it `fail` tells the user *"the login is broken"* right after they have just
+  // logged in successfully — measured 2026-09-10: `webAuth.gemini {ok:true, who:tai.khoan@canhan.example}`
+  // yet the row was still ⚠. This is exactly the bug `[2026-09-10h]` fixed in the `webAuth` register ("writing false makes the source
+  // row falsely report a lost session") but missed in the `webPull` register — the same illness, two registers.
+  // A SEPARATE state rather than merged into `ok`: "connected, pull path not opened" differs from "pulled".
   if (!last.ok && last.status === "login-only") return { ...base, state: "loginOnly" as const, status: last.status, at: last.at };
   return { ...base, state: last.ok ? ("ok" as const) : ("fail" as const), status: last.status, at: last.at };
 }

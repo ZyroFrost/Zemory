@@ -43,57 +43,57 @@ export function templateDir(profile: StructureProfile = "app"): string {
   return join(TEMPLATE_DIR, profile === "non-app" ? "03_nonapp" : "05_app");
 }
 
-/** Một bộ mẫu tìm thấy trong `docs_template/`. */
+/** A template set found in `docs_template/`. */
 export interface TemplateBundle {
-  /** Tên thư mục, ví dụ `04_adapt`. */
+  /** Folder name, e.g. `04_adapt`. */
   dir: string;
-  /** `harness` = cây docs đầy đủ (có `agent/`) · `kit` = gói phân phối (BOOTSTRAP/README…). */
+  /** `harness` = a full docs tree (has `agent/`) · `kit` = a distribution package (BOOTSTRAP/README…). */
   kind: "harness" | "kit";
-  /** Bộ này có đường nào để app dùng tới không (đang được `templateDir` ánh xạ). */
+  /** Whether this set has any path for the app to reach it (currently mapped by `templateDir`). */
   wired: boolean;
-  /** Profile mà `init`/`sync` rót bộ này ra — `null` khi bộ không rót được.
-   *  SUY từ chính `templateDir`, nên đổi ánh xạ ở đó là nhãn trên UI theo ngay. */
+  /** The profile that `init`/`sync` pours this set out for — `null` when the set cannot be poured.
+   *  INFERRED from `templateDir` itself, so changing the mapping there makes the UI label follow at once. */
   profile: StructureProfile | null;
   /**
-   * Bộ ĐỌC ĐƯỢC nhưng KHÔNG rót ra được — `init`/`sync` không với tới nó.
+   * A set that is READABLE but CANNOT be poured out — `init`/`sync` do not reach it.
    *
-   * SUY RA từ `kind` + `wired`, **không phải một danh sách gõ tay** (danh sách gõ tay là thứ sẽ
-   * lệch — cùng bài học `SYS_CHECKS` vs `FEATURES`). User chốt 2026-09-17: `04_adapt` đứng hạng
-   * này, nên hàng nhắc trên màn Tính năng KHÔNG còn coi nó là thiếu sót.
+   * INFERRED from `kind` + `wired`, **not a hand-typed list** (a hand-typed list is what will
+   * drift — same lesson as `SYS_CHECKS` vs `FEATURES`). User settled 2026-09-17: `04_adapt` stands in this tier,
+   * so the reminder row on the Features screen NO LONGER treats it as a gap.
    *
-   * ⚠ Hệ quả phải nói ra, không để ngầm: bộ tham chiếu có skill riêng (`04_adapt` ships
-   * `.claude/skills/adopt/`) thì skill đó **không repo nào nhận được qua `init`** — người dùng đọc
-   * trong app rồi chép tay. Đó là cái giá của hạng này, và nhãn phải nói đúng như vậy.
+   * ⚠ The consequence must be said, not left implicit: if a reference set has its own skill (`04_adapt` ships
+   * `.claude/skills/adopt/`) then **no repo receives that skill through `init`** — the user reads it
+   * in the app and copies it by hand. That is the price of this tier, and the label must say exactly that.
    */
   reference: boolean;
 }
 
-/** Các đuôi file ĐỌC ĐƯỢC trong trình xem docs của màn Harness. Ảnh/`.docx`/script không mở được
- *  bằng `stdMd`, nên chúng không lên cây — cây phải chỉ chứa thứ bấm vào là xem được. */
+/** File extensions READABLE in the docs viewer of the Harness screen. Images/`.docx`/scripts cannot be opened
+ *  with `stdMd`, so they do not go into the tree — the tree must hold only things that can be viewed with a click. */
 const BUNDLE_DOC_EXT = [".md", ".json"];
 
-/** Đường có đi vào cây docs của một bộ mẫu không. Bỏ thư mục ảnh và mọi thứ không đọc được. */
+/** Whether a path goes into the docs tree of a template set. Skips image folders and everything unreadable. */
 function isBundleDoc(rel: string): boolean {
   const lower = rel.toLowerCase();
   return BUNDLE_DOC_EXT.some((ext) => lower.endsWith(ext));
 }
 
 /**
- * Liệt kê file ĐỌC ĐƯỢC của một bộ mẫu, đường tương đối so với gốc bộ đó.
+ * Lists the READABLE files of a template set, paths relative to that set's root.
  *
- * ⚠ Đọc TỪ ĐĨA, không gõ tay — cây docs trên UI trước đây là 8 hàng cứng trong `app.html`, nên
- * `.claude/skills/*` (11 skill của `05_app`) **chưa bao giờ đọc được trong app** dù chúng là một
- * phần của bản chuẩn. Cùng lớp lỗi với hai bảng cây/routing từng hardcode (thiếu 55/90 hàng).
+ * ⚠ Reads FROM DISK, not hand-typed — the docs tree in the UI used to be 8 hard-coded rows in `app.html`, so
+ * `.claude/skills/*` (the 11 skills of `05_app`) **were never readable in the app** even though they are
+ * part of the standard. Same class of bug as the two tree/routing tables that used to be hard-coded (missing 55/90 rows).
  *
- * Trả về RỖNG khi không đọc được — người gọi tự quyết, hàm này không ném (điều 9).
+ * Returns EMPTY when unreadable — the caller decides, this function does not throw (constitution article 9).
  */
 export function listBundleDocs(dir: string): string[] {
   const base = join(TEMPLATE_DIR, dir);
   const out: string[] = [];
   const walk = (abs: string, prefix: string, depth: number): void => {
     if (depth > 4) return;
-    // Kiểu khai TƯỜNG MINH: `ReturnType<typeof readdirSync>` bắt trúng nạp chồng Buffer
-    // (`Dirent<NonSharedBuffer>`), nên `e.name` thành Buffer và mọi phép ghép đường đỏ.
+    // EXPLICIT type declaration: `ReturnType<typeof readdirSync>` picks the Buffer overload
+    // (`Dirent<NonSharedBuffer>`), so `e.name` becomes a Buffer and every path join goes red.
     let entries: { name: string; isDirectory(): boolean }[];
     try {
       entries = readdirSync(abs, { withFileTypes: true });
@@ -111,11 +111,11 @@ export function listBundleDocs(dir: string): string[] {
 }
 
 /**
- * Giải tên thư mục bộ mẫu thành đường tuyệt đối — CHẶN đường đi ra ngoài `docs_template/`.
+ * Resolves a template set folder name to an absolute path — BLOCKS paths leading outside `docs_template/`.
  *
- * Phép kiểm là "tên này có trong danh sách đọc được từ đĩa không", KHÔNG phải một allowlist gõ tay:
- * thêm một bộ vào đĩa là nó dùng được ngay, và `..`/đường tuyệt đối không bao giờ khớp một tên
- * thư mục thật nên chúng bị loại mà không cần luật riêng.
+ * The check is "is this name in the list read from disk", NOT a hand-typed allowlist:
+ * adding a set to disk makes it usable at once, and `..`/absolute paths never match a real folder
+ * name so they are excluded without a special rule.
  */
 export function templateBundleDir(dir: string): string | null {
   if (!listTemplateBundles().some((b) => b.dir === dir)) return null;
@@ -123,15 +123,15 @@ export function templateBundleDir(dir: string): string | null {
 }
 
 /**
- * ĐỌC thư mục template lúc chạy — KHÔNG gõ tay danh sách.
+ * READS the template folder at runtime — NO hand-typed list.
  *
- * ⚠ Vì sao cần: `templateDir` ánh xạ đúng HAI tên (`03_nonapp`, `05_app`), nên bộ mẫu thứ ba trở đi
- * thêm vào đĩa là **vô hình với cả app lẫn cổng** — không ai dùng, không ai canh, và nó lặng lẽ lệch
- * khỏi phần vỏ dùng chung. Đo 2026-09-17: đĩa có 5 bộ, chỉ 2 bộ được ánh xạ; `04_adapt` là một cây
- * harness đầy đủ mà không cổng nào so nó với hai cây kia (user: *"5 template mà vẫn có 2 cái không
- * đúng, nên có cơ chế nhắc nhở… phải tự động đọc được khu vực template"*).
+ * ⚠ Why it is needed: `templateDir` maps exactly TWO names (`03_nonapp`, `05_app`), so any third template set onward
+ * added to disk is **invisible to both the app and the gates** — no one uses it, no one watches it, and it quietly drifts
+ * away from the shared shell. Measured 2026-09-17: the disk had 5 sets, only 2 were mapped; `04_adapt` was a full
+ * harness tree that no gate compared with the other two (user: *"5 templates and still 2 of them are not
+ * right, there should be a reminder mechanism… it must automatically read the template area"*).
  *
- * Trả về RỖNG khi không đọc được thư mục — người gọi tự quyết, hàm này không ném.
+ * Returns EMPTY when the folder cannot be read — the caller decides, this function does not throw.
  */
 export function listTemplateBundles(): TemplateBundle[] {
   let names: string[];
@@ -145,7 +145,7 @@ export function listTemplateBundles(): TemplateBundle[] {
     [basename(templateDir("non-app")), "non-app"],
   ]);
   return names.map((dir) => {
-    // Cây harness nhận ra bằng thư mục `agent/` — đó là thứ `init`/`sync` chép đi.
+    // A harness tree is recognised by its `agent/` folder — that is what `init`/`sync` copy out.
     const kind: TemplateBundle["kind"] = existsSync(join(TEMPLATE_DIR, dir, "agent")) ? "harness" : "kit";
     const profile = byProfile.get(dir) ?? null;
     return { dir, kind, wired: profile !== null, profile, reference: kind === "harness" && profile === null };
@@ -159,14 +159,14 @@ export interface AdoptResult {
   docsRel: string;
   /** Existing docs don't match the standard → an agent must reconcile them. */
   needsReconcile: boolean;
-  /** Thư mục plan/planning CÓ SẴN của repo mà harness KHÔNG đụng vào (ADAPT v2 · N1).
-   *  Trước đây chúng bị `renameSync` vào `docs/plan` âm thầm; nay chỉ báo để người
-   *  quyết. Rỗng là trường hợp thường. Đường tương đối so với gốc project. */
+  /** PRE-EXISTING plan/planning folders of the repo that the harness does NOT touch (ADAPT v2 · N1).
+   *  They used to be silently `renameSync`-ed into `docs/plan`; now they are only reported for a person to
+   *  decide. Empty is the normal case. Paths relative to the project root. */
   untouchedLegacyPlan: string[];
-  /** ADAPT v2 · 4.2 — entry gốc (AGENTS.md/CLAUDE.md) là BẢN RIÊNG của repo và KHÔNG
-   *  nhắc gì tới harness. Trạng thái thứ ba, phải nhìn thấy được: "chưa nối" khác hẳn
-   *  "đã có" — harness không nạp được thì mọi luật phía trong thành vô hình. Mỗi mục
-   *  kèm dòng con trỏ đề xuất để user (hoặc agent, sau khi user duyệt) tự thêm. */
+  /** ADAPT v2 · 4.2 — root entries (AGENTS.md/CLAUDE.md) that are the repo's OWN and do NOT
+   *  mention the harness at all. A third state, which must be visible: "not linked" is quite different from
+   *  "present" — if the harness cannot be loaded every rule inside becomes invisible. Each item
+   *  comes with a suggested pointer line for the user (or the agent, after the user approves) to add. */
   entriesUnlinked: Array<{ file: string; pointer: string }>;
 }
 
@@ -184,17 +184,17 @@ const STANDARD_AGENT = ["01_CONSTITUTION.md", "02_RULES.md", "03_STRUCTURE.md", 
 const ROOT_ENTRIES = ["AGENTS.md", "CLAUDE.md"];
 
 /**
- * File ở GỐC bộ mẫu mà KHÔNG phải entry doc — rót nguyên văn, và **chép theo BYTE**.
+ * Files at the template set ROOT that are NOT entry docs — poured verbatim, and **copied BYTE for BYTE**.
  *
- * Vì sao tách khỏi `ROOT_ENTRIES`: danh sách kia mang ngữ nghĩa *"entry trỏ tới harness chưa"*
- * (`entryStates`), nên nhét một file cấu hình vào đó là bắt nó trả lời một câu không dành cho nó.
+ * Why separate from `ROOT_ENTRIES`: that list carries the meaning *"does the entry point to the harness yet"*
+ * (`entryStates`), so stuffing a config file in there forces it to answer a question not meant for it.
  *
- * Vì sao `copyFileSync` chứ không đọc-rồi-ghi: việc của `.gitattributes` **chính là khoá EOL**, nên
- * nó là file cuối cùng được phép đi qua một vòng đọc-text-rồi-ghép-lại (`02_RULES §EOL`).
+ * Why `copyFileSync` rather than read-then-write: the job of `.gitattributes` **is precisely to lock EOL**, so
+ * it is the last file allowed to go through a read-text-then-reassemble round (`02_RULES §EOL`).
  *
- * 🔴 Bắt được bằng CỔNG, không bằng mắt: `.gitattributes` vào bốn bộ mẫu ngày 2026-09-21 (commit
- * `618f819`) nhưng `init` không rót nó, nên ca *"init phải rót ĐỦ"* của `adopt.test` đỏ — đúng lý do
- * ca đó tồn tại (*"một file thêm vào bộ mẫu mà init không chép thì bộ harness thiếu vĩnh viễn"*).
+ * 🔴 Caught by a GATE, not by eye: `.gitattributes` went into four template sets on 2026-09-21 (commit
+ * `618f819`) but `init` did not pour it, so the *"init must pour EVERYTHING"* case of `adopt.test` went red — exactly why
+ * that case exists (*"a file added to a template set that init does not copy leaves the harness set permanently incomplete"*).
  */
 const ROOT_ASSETS = [".gitattributes"];
 
@@ -221,12 +221,12 @@ const LEGACY_RENAME: Record<string, string> = {
   "01_RULES.md": "02_RULES.md",
 };
 
-/** ADAPT v2 · 4.2 — trạng thái MỘT cửa vào, ba mức. "linked" tính cả nối GIÁN TIẾP:
- *  CLAUDE.md chỉ chứa `@AGENTS.md` mà AGENTS.md đã trỏ harness thì CLAUDE.md cũng nối —
- *  đó chính là khuôn "một nguồn, hai cửa" mà template của chính zemory ship, nên báo
- *  "chưa nối" cho ca đó là tự báo oan lên thiết kế của mình (đã dính trên repo tham chiếu).
- *  Fixpoint trên danh sách entry (nhỏ, thường là 2) — không giới hạn một bậc để khỏi
- *  phải nhớ thứ tự file. MỘT hàm cho cả adopt lẫn doctor: hai bản tự chế sẽ lệch nhau. */
+/** ADAPT v2 · 4.2 — the state of ONE entry, three levels. "linked" also counts INDIRECT links:
+ *  a CLAUDE.md holding only `@AGENTS.md` where AGENTS.md already points to the harness is linked too —
+ *  that is exactly the "one source, two doors" shape zemory's own template ships, so reporting
+ *  "not linked" for that case would be falsely flagging our own design (it happened on the reference repo).
+ *  Fixpoint over the entry list (small, usually 2) — not limited to one level so we don't
+ *  have to remember file order. ONE function for both adopt and doctor: two home-made copies would drift apart. */
 export function entryStates(
   projectRoot: string,
   agentDirAbs: string,
@@ -273,9 +273,9 @@ export const DEFAULT_CONFIG: HarnessConfig = {
  */
 export function ensureHarness(projectRoot: string, profile?: StructureProfile): AdoptResult {
   const projectName = basename(projectRoot);
-  // ADAPT v2 · N5 — dùng marker ĐANG CÓ (bất kể bậc nào của thang); chỉ khi repo chưa
-  // nối mới tạo mới ở đường mặc định. Ghép cứng `docs/.harness.json` như bản trước sẽ
-  // đẻ marker THỨ HAI cho repo đã đặt harness ở `harness/` — hai nguồn sự thật.
+  // ADAPT v2 · N5 — uses the marker that ALREADY EXISTS (whatever rung of the ladder); only when the repo is not
+  // linked yet is a new one created at the default path. Hard-wiring `docs/.harness.json` like the previous version would
+  // spawn a SECOND marker for a repo that put its harness in `harness/` — two sources of truth.
   const configPath = findMarker(projectRoot) ?? join(projectRoot, CONFIG_FILE);
   let createdConfig = false;
   if (!existsSync(configPath)) {
@@ -310,20 +310,20 @@ export function ensureHarness(projectRoot: string, profile?: StructureProfile): 
   mkdirSync(docsDir, { recursive: true });
   mkdirSync(planDir, { recursive: true });
 
-  // ADAPT v2 · N1 (chủ quyền) — KHÔNG dời bất cứ thứ gì của repo.
+  // ADAPT v2 · N1 (sovereignty) — does NOT move anything of the repo.
   //
-  // Bản trước gom `docs/planning` + `<root>/plan` + `<root>/planning` vào `docs/plan`
-  // bằng `renameSync`. Với repo của CHÍNH mình thì tiện; với repo NGOÀI thì đó là tool
-  // tự ý DỜI thư mục của người ta ngay trong `init`/`sync` — mất dữ liệu, và mâu thuẫn
-  // thẳng với luật ADAPT mà chính bản này ship (*"Trùng tên với thứ có sẵn → đổi đường
-  // HARNESS, không đổi thứ của repo"*). Đo trên 23 repo lớn (plan 08 §2): `plan/`·
-  // `planning/` cấp 1 = 0/23, tức hành vi này gần như không giúp ai, nhưng khi nổ thì
-  // nổ vào dữ liệu không dựng lại được.
+  // The previous version gathered `docs/planning` + `<root>/plan` + `<root>/planning` into `docs/plan`
+  // with `renameSync`. For OUR OWN repo that was handy; for an OUTSIDE repo it was the tool
+  // moving other people's folders on its own right inside `init`/`sync` — data loss, and it directly
+  // contradicts the ADAPT rule this very version ships (*"Name clash with something existing → change the HARNESS
+  // path, not the repo's thing"*). Measured on 23 large repos (plan 08 §2): top-level `plan/`·
+  // `planning/` = 0/23, i.e. this behaviour helps almost no one, but when it blows up
+  // it blows up on data that cannot be rebuilt.
   //
-  // Nay: chỉ ĐỌC và BÁO. Thư mục cũ giữ nguyên tại chỗ; người/agent tự quyết có gộp hay
-  // không. Đây là quyết định một chiều — không thêm cờ để bật lại hành vi dời.
+  // Now: only READS and REPORTS. The old folders stay in place; the person/agent decides whether to merge or
+  // not. This is a one-way decision — no flag is added to turn the move behaviour back on.
   const legacyPlanDirs = [
-    join(dirname(docsDir), "planning"), // docs/planning (nếp cũ của chính zemory)
+    join(dirname(docsDir), "planning"), // docs/planning (zemory's own old habit)
     join(projectRoot, "plan"),
     join(projectRoot, "planning"),
   ].filter((d) => d !== planDir && existsSync(d));
@@ -418,16 +418,16 @@ export function ensureHarness(projectRoot: string, profile?: StructureProfile): 
       writeFileSync(dst, fresh);
       added.push(entry);
     } else {
-      // 🔴 KHÔNG ghi đè — kể cả file mang dấu `<!-- zemory`. Nhánh cũ coi dấu đó là "file máy sinh thuần"
-      // và thay NGUYÊN FILE hễ khác bản mẫu một ký tự. Sai: chính harness bảo repo THÊM dòng vào bảng
-      // kích hoạt của AGENTS.md mỗi khi có skill riêng (`04_SKILLS §4`). Bắt tại trận 2026-09-19 bằng phép
-      // thử thật nút "Cập nhật repo": `Dept_FIN` mất 2 dòng skill riêng (`pbip`, `pbi-classic`) và tiêu đề
-      // `# PBI_FIN` bị đổi thành tên THƯ MỤC. Bản sửa chuẩn cho file đã có đi đường hợp nhất ba chiều
-      // (`docs/standard.ts`), vốn giữ nguyên chữ repo tự viết — đường ghi đè ở đây không còn lý do tồn tại.
+      // 🔴 Does NOT overwrite — not even files carrying the `<!-- zemory` mark. The old branch treated that mark as "a purely machine-generated file"
+      // and replaced the WHOLE FILE whenever it differed from the template by one character. Wrong: the harness itself tells repos to ADD lines to the
+      // trigger table of AGENTS.md whenever they have their own skill (`04_SKILLS §4`). Caught red-handed 2026-09-19 by a real
+      // test of the "Update repo" button: `Dept_FIN` lost 2 of its own skill rows (`pbip`, `pbi-classic`) and the title
+      // `# PBI_FIN` was changed to the FOLDER name. The standard fix for existing files goes through the three-way merge
+      // (`docs/standard.ts`), which keeps the text the repo wrote itself — the overwrite path here no longer has a reason to exist.
       present.push(entry);
     }
   }
-  // File gốc không phải entry doc (xem `ROOT_ASSETS`) — cùng luật KHÔNG ghi đè.
+  // Root files that are not entry docs (see `ROOT_ASSETS`) — same NO-overwrite rule.
   for (const asset of ROOT_ASSETS) {
     const src = join(tplBase, asset);
     const dst = join(projectRoot, asset);
@@ -440,10 +440,10 @@ export function ensureHarness(projectRoot: string, profile?: StructureProfile): 
     added.push(asset);
   }
 
-  // ADAPT v2 · 4.2 — bản RIÊNG của repo (43% repo lớn đã có AGENTS.md sẵn): KHÔNG ghi
-  // đè (N1), nhưng cũng KHÔNG được lặn mất tăm như trước — entry không trỏ tới harness
-  // thì mọi thứ bên trong không bao giờ được nạp, và không ai biết. Tính SAU vòng scaffold
-  // để nối GIÁN TIẾP (CLAUDE.md → @AGENTS.md → harness) được nhìn thấy.
+  // ADAPT v2 · 4.2 — the repo's OWN copy (43% of large repos already have an AGENTS.md): NOT
+  // overwritten (N1), but also NOT allowed to vanish without a trace as before — an entry that does not point to the harness
+  // means nothing inside is ever loaded, and no one knows. Computed AFTER the scaffold round
+  // so INDIRECT links (CLAUDE.md → @AGENTS.md → harness) are visible.
   {
     const agentRel = relative(projectRoot, docsDir).replace(/\\/g, "/");
     for (const st of entryStates(projectRoot, docsDir, ROOT_ENTRIES.map((e) => join(projectRoot, e)))) {
@@ -536,50 +536,50 @@ export function freshHarness(projectRoot: string): FreshResult {
   return { ...r, renamedTo, renamedPlanTo };
 }
 
-// ── "Chấm than update" — phép đo DRY-RUN dùng chung cho doctor · daemon · hook (2026-08-21).
+// ── "Update exclamation mark" — the DRY-RUN measurement shared by doctor · daemon · hook (2026-08-21).
 //
-// Vì sao tồn tại (user chốt): repo mỗi lúc một nhiều, "gọi từng con áp update" không scale —
-// cần mỗi repo TỰ THẤY mình cũ (pull-based, kiểu chấm than VSCode). Hàm này CHỈ ĐO, không ghi
-// gì — hành động áp vẫn là `zemory sync` + `hook guard` do agent/user BÊN repo đó chạy
-// (02_RULES §Phạm vi project: cấm ghi chéo; hook là lưới đỡ, không phải người quyết).
-// Tiêu chí "thiếu" bám ĐÚNG ngữ nghĩa gap-fill của ensureHarness: file template mà repo chưa
-// có (agent-standard · root entries · skills); file ĐÃ có thì file-wins, không tính.
+// Why it exists (user settled): repos keep multiplying, "calling each one to apply the update" does not scale —
+// each repo must SEE FOR ITSELF that it is outdated (pull-based, like the VSCode exclamation mark). This function ONLY MEASURES, writes
+// nothing — applying is still `zemory sync` + `hook guard`, run by the agent/user IN that repo
+// (02_RULES §Phạm vi project: no cross-writing; the hook is a safety net, not the decider).
+// The "missing" criterion follows EXACTLY the gap-fill semantics of ensureHarness: template files the repo does not
+// have yet (agent-standard · root entries · skills); files that ALREADY exist are file-wins, not counted.
 
 export interface SyncCheckResult {
-  /** false = repo không có marker — không phải repo harness, đừng nhắc gì. */
+  /** false = the repo has no marker — not a harness repo, say nothing. */
   connected: boolean;
-  /** File của bộ chuẩn hiện hành mà repo này CHƯA có (sync sẽ gap-fill đúng các file này). */
+  /** Files of the current standard set this repo does NOT have yet (sync will gap-fill exactly these files). */
   missing: string[];
-  /** File chốt lớp ① đã sinh nhưng trôi khỏi bản `hook guard` hôm nay (guardDrift). */
+  /** Layer-① lock files that were generated but drifted from today's `hook guard` version (guardDrift). */
   guardStale: string[];
   /**
-   * Có bản zemory MỚI HƠN bản đang chạy không — đo từ GIT, tem kênh chung chỉ là nguồn phụ.
+   * Is there a NEWER zemory version than the one running — measured from GIT, the shared channel stamp is only a secondary source.
    *
-   * Khác hai trường trên ở CẤP: `missing`/`guardStale` nói *repo này* cũ so với bản zemory
-   * đang cài; `appUpdate` nói *chính máy này* cũ so với bản đã phát hành. Trước 2026-08-23
-   * không ai đo vế thứ hai ⇒ máy A pull+build thì repo trên máy A được nhắc, còn **máy B mù
-   * hoàn toàn**. Nguồn duy nhất lúc đó là tem Drive, và tem đó đo được là KHÔNG ĐỦ TIN: xem
-   * `update/remote-version.ts` (máy thứ hai kẹt ở 2.18.0 qua hai bản phát hành).
-   * Không đo được / bản này đã mới nhất ⇒ `undefined` (fail-open).
+   * Differs from the two fields above in LEVEL: `missing`/`guardStale` say *this repo* is outdated against the installed zemory
+   * version; `appUpdate` says *this machine itself* is outdated against the released version. Before 2026-08-23
+   * no one measured the second part ⇒ machine A pulled+built so the repos on machine A got the reminder, while **machine B was completely
+   * blind**. The only source then was the Drive stamp, and that stamp was measured as NOT TRUSTWORTHY ENOUGH: see
+   * `update/remote-version.ts` (the second machine stuck at 2.18.0 across two releases).
+   * Cannot measure / this version is already the newest ⇒ `undefined` (fail-open).
    */
   appUpdate?: AppUpdate;
   /**
-   * Bản trên máy ĐI TRƯỚC repo — ngược chiều `appUpdate`.
+   * The version on the machine is AHEAD of the repo — the opposite direction of `appUpdate`.
    *
-   * Có trường riêng chứ không nhồi vào `appUpdate`: hai ca đòi hai câu khác hẳn nhau, và gộp
-   * lại là mời người dùng "cập nhật" xuống một bản cũ hơn.
+   * Has its own field instead of being stuffed into `appUpdate`: the two cases call for two entirely different messages, and merging
+   * them would invite the user to "update" down to an older version.
    */
   appAhead?: { have: string; latest: string; from: string };
 }
 
-/** Máy này có đang chạy bản cũ hơn bản đã phát hành không. Fail-open: mọi trục trặc ⇒ undefined.
- *  Export vì `/harness-updates` cần nó ngay cả khi registry KHÔNG có project nào — đây là
- *  sự thật cấp MÁY, không phải cấp repo.
+/** Is this machine running a version older than the released one. Fail-open: any trouble ⇒ undefined.
+ *  Exported because `/harness-updates` needs it even when the registry has NO project — this is
+ *  a MACHINE-level fact, not a repo-level one.
  *
- *  Chỉ ĐỌC: số của git lấy từ cache trên đĩa (`update-check.json`), không bao giờ gọi mạng ở
- *  đây. Bề mặt này chạy trong hook capture và trong mỗi nhịp hỏi của UI — một lời gọi mạng
- *  đồng bộ ở đây là treo cả hai. Lượt đo thật do `zemory selfupdate --check` làm, daemon gọi
- *  nó ở tiến trình con khi cache hết hạn. */
+ *  READ only: the git number comes from the on-disk cache (`update-check.json`), never calling the network
+ *  here. This surface runs inside the capture hook and in every UI poll — a synchronous network call
+ *  here would hang both. The real measurement is done by `zemory selfupdate --check`, which the daemon calls
+ *  in a child process when the cache expires. */
 export function appUpdateStatus(): SyncCheckResult["appUpdate"] {
   try {
     const have = appVersion();
@@ -591,7 +591,7 @@ export function appUpdateStatus(): SyncCheckResult["appUpdate"] {
   }
 }
 
-/** Bản trên máy có đi trước repo không — đọc THUẦN từ đệm, không chạm mạng (cùng lý lẽ `appUpdateStatus`). */
+/** Is the version on the machine ahead of the repo — read PURELY from the cache, no network (same reasoning as `appUpdateStatus`). */
 export function appAheadStatus(): SyncCheckResult["appAhead"] {
   try {
     const have = appVersion();
@@ -635,7 +635,7 @@ export function syncCheck(projectRoot: string): SyncCheckResult {
     walk(join(tplBase, ".claude", "skills"), join(projectRoot, ".claude", "skills"), ".claude/skills/");
     out.guardStale = guardDrift(projectRoot);
   } catch {
-    /* fail-open — phép NHẮC không bao giờ được làm chết đường chính */
+    /* fail-open — a REMINDER must never kill the main path */
   }
   return out;
 }

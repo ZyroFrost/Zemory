@@ -1,19 +1,19 @@
-// Dò dung lượng các ổ đĩa của máy — chạy trong TIẾN TRÌNH CON, cùng lý lẽ với `driveprobe.ts`.
+// Probes the capacity of the machine's disk drives — runs in a CHILD PROCESS, for the same reason as `driveprobe.ts`.
 //
-// Vì sao lại là tiến trình con: `statfs` trên một ổ mây/ổ mạng đang treo thì KHÔNG trả về và cũng
-// KHÔNG ném — nó nằm im. Ca thật đã đo được trên chính máy này (Google Drive File Stream treo ở
-// tầng hệ điều hành, mọi syscall trên `G:` đứng). Gọi thẳng trong daemon là đóng băng cả bề mặt
-// HTTP; gọi trong con thì quá giờ là giết con, daemon không hề hấn.
+// Why a child process: `statfs` on a hung cloud/network drive does NOT return and does
+// NOT throw — it just sits there. A real case was measured on this very machine (Google Drive File Stream hung at
+// the operating-system level, every syscall on `G:` stalled). Calling it directly in the daemon freezes the whole
+// HTTP surface; calling it in a child means on timeout the child is killed, and the daemon is unharmed.
 import { statfsSync } from "node:fs";
 
 export interface DiskInfo {
-  /** Gốc ổ, ví dụ `C:\` (Windows) hoặc `/` (POSIX). */
+  /** Drive root, e.g. `C:\` (Windows) or `/` (POSIX). */
   root: string;
   total: number;
   free: number;
 }
 
-/** Các gốc cần thử. Windows: A..Z. POSIX: chỉ `/` — các mount khác không đoán được bằng tên. */
+/** Roots to try. Windows: A..Z. POSIX: only `/` — other mounts cannot be guessed by name. */
 function candidateRoots(): string[] {
   if (process.platform !== "win32") return ["/"];
   const out: string[] = [];
@@ -28,18 +28,18 @@ export function probeDisks(): DiskInfo[] {
       const s = statfsSync(root);
       const total = Number(s.blocks) * Number(s.bsize);
       const free = Number(s.bavail) * Number(s.bsize);
-      // Ổ không tồn tại thì `statfs` ném; ổ tồn tại mà báo 0 byte (ổ đĩa rỗng, thẻ nhớ rút ra)
-      // thì KHÔNG đưa vào — một thanh 0/0 không nói được gì, chỉ làm người đọc phân vân.
+      // A drive that does not exist makes `statfs` throw; a drive that exists but reports 0 bytes (empty disk drive, memory card pulled out)
+      // is NOT included — a 0/0 bar says nothing, it only makes the reader hesitate.
       if (total > 0) out.push({ root, total, free });
     } catch {
-      /* không có ổ này — bỏ qua, đó là trường hợp thường */
+      /* this drive does not exist — skip it, that is the normal case */
     }
   }
   return out;
 }
 
-// Điểm vào của con: `node dist/jobs/diskprobe.js` → một dòng JSON trên stdout.
-// Giữ CHUNG một module với phần logic để chỉ có đúng một bản cài đặt, không có bản thứ hai để lệch.
+// Entry point of the child: `node dist/jobs/diskprobe.js` → one JSON line on stdout.
+// Kept in ONE module with the logic so there is exactly one implementation, no second copy to drift.
 if (process.argv[1]?.replace(/\\/g, "/").endsWith("jobs/diskprobe.js")) {
   process.stdout.write(JSON.stringify(probeDisks()));
 }

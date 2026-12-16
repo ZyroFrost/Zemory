@@ -1,5 +1,5 @@
-// Rules with NO machine gate go to the TOP (user 2026-10-07: "các luật nào mà ko viết hook dc thì đưa lên đầu để nó ko
-// đọc lướt… kể cả hiến pháp luôn"). A gated rule has a net under it; a words-only rule is held by the reader alone, so it
+// Rules with NO machine gate go to the TOP (user 2026-10-07: "rules that can't be written as a hook go to the top so it doesn't
+// skim them… the constitution too"). A gated rule has a net under it; a words-only rule is held by the reader alone, so it
 // is the one that must not be skimmed. Article NUMBERS never move ("HP 16" is referenced from tests, plans, the gate
 // table): a GENERATED block at the top of 01_CONSTITUTION and 02_RULES lists the ungated articles instead, built from
 // 02_RULES `## Cổng cho hiến pháp`. In 02_RULES the judgement section (`## Hành xử`) stands first as well.

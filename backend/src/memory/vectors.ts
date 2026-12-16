@@ -1,4 +1,4 @@
-// Vector lane for hybrid recall (docs/plan/05_rag.md, Giai đoạn B). Stores
+// Vector lane for hybrid recall (docs/plan/05_rag.md, Phase B). Stores
 // embeddings in a sqlite-vec `vec0` table INSIDE global_memory.db — same file,
 // derived index (rebuildable). FTS stays the baseline; this only adds a
 // semantic stream that the RRF fuser in search.ts blends in.
@@ -35,11 +35,11 @@ import { getEmbedPaused, getEmbedTools, getScopeExclude } from "../config/settin
 import { laneSqlClause } from "./scope.js";
 
 /**
- * Loại tin của lane BỎ TICK khỏi hàng đợi embed — cùng bộ chọn với scan (ingest) · recall · sync.
- * User chốt 2026-08-29: *"cái nào check tức là source đó được phép lên GM và được embed"* — trước đây
- * bỏ tick chỉ ngăn NẠP; tin đã có trong kho của lane đó vẫn được nhúng vector (tốn giờ máy cho thứ
- * người dùng đã bảo không lấy). Trả `""` khi không loại gì. Dùng ở CẢ chọn-để-nhúng lẫn đếm-còn-lại,
- * không thì bộ đếm "còn N" không bao giờ về 0 và vòng embed chạy mãi.
+ * Message kinds of UNTICKED lanes are excluded from the embed queue — the same selector as scan (ingest) · recall · sync.
+ * User settled 2026-08-29: *"whichever is checked means that source may go up to GM and be embedded"* — before,
+ * unticking only prevented INGEST; messages already in the store for that lane were still vector-embedded (spending machine hours on what
+ * the user had said not to take). Returns `""` when nothing is excluded. Used in BOTH pick-to-embed and count-remaining,
+ * otherwise the "N left" counter never reaches 0 and the embed loop runs forever.
  */
 function SCOPE_EXCLUDE_SQL(): { sql: string; params: unknown[] } {
   const lanes = getScopeExclude();
@@ -98,7 +98,7 @@ function tableExists(db: Conn, name = "vec_chunks"): boolean {
  * `vec_chunks_rowids` is vec0's shadow table (`rowid INTEGER PRIMARY KEY`): one indexed lookup
  * per row — same query, 13.3 s. Same set by construction (462 = 462 on the live store). The shadow
  * table can be absent on a store that never embedded (plan/08 §8b trap), so fall back to the
- * virtual table rather than throw (điều 9).
+ * virtual table rather than throw (article 9).
  */
 export function hasVectorSql(db: Conn, idExpr = "messages.id"): string {
   return tableExists(db, "vec_chunks_rowids")
@@ -106,7 +106,7 @@ export function hasVectorSql(db: Conn, idExpr = "messages.id"): string {
     : `EXISTS (SELECT 1 FROM vec_chunks WHERE vec_chunks.rowid = ${idExpr})`;
 }
 
-/** Phủ định của `hasVectorSql`, dạng MẢNH `WHERE` nối được (giữ nguyên chữ ký cũ — nhiều nơi gọi). */
+/** Negation of `hasVectorSql`, as a joinable `WHERE` FRAGMENT (keeps the old signature — many callers). */
 export function noVectorYetSql(db: Conn, idExpr = "messages.id"): string {
   return ` AND NOT ${hasVectorSql(db, idExpr)}`;
 }
@@ -116,26 +116,26 @@ export function noVectorYetSql(db: Conn, idExpr = "messages.id"): string {
 // NOT embedded — FTS keyword search still covers them fully, and skipping them
 // cuts the daily embed workload by a third. ZEMORY_EMBED_TOOLS=1 re-includes.
 //
-// 🔴 NHƯNG "gần như không có giá trị ngữ nghĩa" chỉ đúng với PHẦN LỚN, không phải tất cả —
-// đo thành phần lớp này 2026-08-09 (62.284 tin): `Read` 10.863 tin dài trung bình **117 ký
-// tự** (một đường dẫn — nhúng thành 768 chiều là vô nghĩa, FTS word khớp tốt hơn) · `Bash`
-// 17.162 + `PowerShell` 7.652 là lệnh shell (token literal) · **29% cả lớp dưới 200 ký tự**.
-// Nhưng `Edit` 16.215 (avg 1.233, mang cả `old_string`/`new_string`) và `Write` 3.350 (avg
-// 3.201, mang NGUYÊN nội dung file) là **code thật** — chất liệu ngữ nghĩa đúng nghĩa.
+// 🔴 BUT "almost no semantic value" only holds for MOST of it, not all —
+// composition of this layer measured 2026-08-09 (62,284 messages): `Read` 10,863 messages averaging **117
+// characters** (a path — embedding it into 768 dimensions is meaningless, FTS word matches better) · `Bash`
+// 17,162 + `PowerShell` 7,652 are shell commands (literal tokens) · **29% of the whole layer under 200 characters**.
+// But `Edit` 16,215 (avg 1,233, carrying both `old_string`/`new_string`) and `Write` 3,350 (avg
+// 3,201, carrying the WHOLE file content) are **real code** — semantic material in the true sense.
 //
-// Phép thử trong RAM (khuôn dims-test, pool 326 tin trong đó 218 tin tool làm nhiễu CÙNG
-// HẠNG): nhúng `Edit`+`Write` đưa lớp `tool_use` từ **0% tuyệt đối** lên `@1` 57% · `@10`
-// 100% (MRR 0 → 0,672), và nhóm truy vấn gõ-nguyên-văn lên `@1` 50% (MRR 0,015 → 0,615).
-// ⚠ Pool nhỏ nên số tuyệt đối bị thổi lên — chỉ đọc như phép so A/B, không so với kho thật.
+// An in-RAM test (dims-test mould, pool of 326 messages of which 218 are tool messages adding noise of the SAME
+// RANK): embedding `Edit`+`Write` takes the `tool_use` layer from **an absolute 0%** to `@1` 57% · `@10`
+// 100% (MRR 0 → 0.672), and the verbatim-typed query group to `@1` 50% (MRR 0.015 → 0.615).
+// ⚠ The pool is small so the absolute numbers are inflated — read it only as an A/B comparison, not against the real store.
 //
-// Vì vậy cờ nay nhận DANH SÁCH tên tool, để embed đúng 19.565 tin đáng nhúng (~9–16 giờ,
-// ~60 MB) thay vì cả 62.284 tin (gấp ~3 lần công cho phần lớn là đường dẫn và lệnh).
-//   ZEMORY_EMBED_TOOLS=1            → mọi tin tool (nếp cũ, giữ nguyên)
-//   ZEMORY_EMBED_TOOLS=Edit,Write   → chỉ các tool nêu tên
+// So the flag now accepts a LIST of tool names, to embed exactly the 19,565 messages worth embedding (~9–16 hours,
+// ~60 MB) instead of all 62,284 messages (~3 times the work for what is mostly paths and commands).
+//   ZEMORY_EMBED_TOOLS=1            → every tool message (the old way, unchanged)
+//   ZEMORY_EMBED_TOOLS=Edit,Write   → only the named tools
 function embedToolNames(): string[] | "all" | null {
-  // Thứ tự: env (đường thử một lần) → config (đường CHÍNH, bền qua tiến trình).
-  // Trước 2026-08-12 chỉ có env, nên phạm vi chết theo cửa sổ terminal và tin tool mới
-  // âm thầm không được nhúng — xem getEmbedTools() để biết nhịp rò đo được.
+  // Order: env (the one-off path) → config (the MAIN path, durable across processes).
+  // Before 2026-08-12 there was only env, so the scope died with the terminal window and new tool messages
+  // silently went unembedded — see getEmbedTools() for the measured leak rate.
   const raw = process.env.ZEMORY_EMBED_TOOLS?.trim() || getEmbedTools().join(",");
   if (!raw) return null;
   if (raw === "1" || raw.toLowerCase() === "all") return "all";
@@ -147,8 +147,8 @@ const EMBEDDABLE = (): string => {
   const want = embedToolNames();
   if (want === "all") return "";
   if (!want) return " AND tool_name IS NULL";
-  // Tên tool đến từ env nên KHÔNG nội suy thẳng vào SQL: lọc còn ký tự an toàn rồi mới ghép
-  // (cùng kỷ luật "SQL 1 cách" của 02_RULES — không rải chuỗi người dùng vào câu lệnh).
+  // Tool names come from env so they are NOT interpolated directly into SQL: filter down to safe characters before joining
+  // (the same "SQL one way" discipline of 02_RULES — do not scatter user strings into statements).
   const safe = want.filter((n) => /^[A-Za-z0-9_-]{1,40}$/.test(n)).map((n) => `'${n}'`);
   if (!safe.length) return " AND tool_name IS NULL";
   return ` AND (tool_name IS NULL OR tool_name IN (${safe.join(",")}))`;
@@ -456,18 +456,18 @@ export async function embedPending(
       return rowid;
     };
 
-    // MỘT giao dịch cho cả bộ ba `vec_map` → `vec_chunks` → `vec_hash`.
+    // ONE transaction for the whole trio `vec_map` → `vec_chunks` → `vec_hash`.
     //
-    // Vì sao: ba lệnh này từng là ba autocommit RIÊNG, mà `vec_map` lại được ghi TRƯỚC vector.
-    // Khe giữa chúng (tiến trình khác ghi xen, hoặc bị kill) để lại `vec_map` trỏ vào vector
-    // chưa tồn tại. Bọc chung thì hoặc có đủ ba, hoặc không có gì.
+    // Why: these three statements used to be three SEPARATE autocommits, and `vec_map` was written BEFORE the vector.
+    // The gap between them (another process writing in between, or a kill) left a `vec_map` pointing at a vector
+    // that did not exist yet. Wrapped together, either all three exist or none.
     //
-    // ⚠ ĐÍNH CHÍNH (2026-08-03e): tôi từng ghi ở đây rằng sự cố hỏng DB là BẰNG CHỨNG cho lỗi
-    // này, viện dẫn "vec_hash 119.784 vs vec_chunks 142.840". SAI — `vec_hash` **điền dần**
-    // theo thiết kế (xem `ensureHashTable`), chênh lệch đó là bình thường. Vật chứng cho thấy
-    // **toàn bộ bảng vector còn LÀNH**; hỏng nằm ở cây bóng FTS5. Sửa này đúng về nguyên tắc
-    // (SQLite: nhiều bảng đổi cùng lúc thì phải một giao dịch) nhưng KHÔNG do sự cố đó chứng
-    // minh. Đừng dùng nó làm lý lẽ.
+    // ⚠ CORRECTION (2026-08-03e): I once wrote here that the DB breakage was EVIDENCE of this bug,
+    // citing "vec_hash 119,784 vs vec_chunks 142,840". WRONG — `vec_hash` **fills in gradually**
+    // by design (see `ensureHashTable`), that difference is normal. The evidence shows
+    // **all the vector tables were still HEALTHY**; the breakage was in the FTS5 shadow tree. This fix is right in principle
+    // (SQLite: several tables changed together must be one transaction) but it is NOT proven by that incident.
+    // Do not use it as an argument.
     const insTx = db.transaction((messageId: number, seq: number, blob: Buffer, key: string | null): number => {
       const rowid = targetRowid(messageId, seq);
       writeVectorRaw(db, rowid, blob);
@@ -475,7 +475,7 @@ export async function embedPending(
       return rowid;
     });
 
-    /** Đường CHÉP LẠI (dedup): không gọi model, nhưng vẫn ghi map + vector ⇒ vẫn phải bọc. */
+    /** The COPY path (dedup): no model call, but it still writes map + vector ⇒ it must still be wrapped. */
     const copyTx = db.transaction((messageId: number, seq: number, blob: Buffer): void => {
       writeVectorRaw(db, targetRowid(messageId, seq), blob);
     });
@@ -483,7 +483,7 @@ export async function embedPending(
     const ins = (messageId: number, seq: number, vec: number[], key: string | null = null): number => {
       if (dims === null) {
         dims = vec.length;
-        ensureVecTable(db, dims, profile); // DDL: phải nằm NGOÀI giao dịch ghi
+        ensureVecTable(db, dims, profile); // DDL: must be OUTSIDE the write transaction
       }
       const rowid = insTx(messageId, seq, toBlob(vec), key);
       embedded++;
@@ -520,7 +520,7 @@ export async function embedPending(
         const canonical = (hashGet.get(key) as { rowid: number } | undefined)?.rowid;
         const blob = canonical != null && tableExists(db) ? vectorOf(db, canonical) : null;
         if (blob) {
-          copyTx(r.id, seq, blob); // cùng một giao dịch: map + vector đi chung
+          copyTx(r.id, seq, blob); // the same transaction: map + vector go together
           embedded++;
           deduped++;
           if (seq === 0) tick(r.id);
@@ -554,8 +554,8 @@ export async function embedPending(
         const r = batch[j];
         const v = vectors[j] ? sliceNormalize(vectors[j] as number[], dimsTarget) : null;
         if (v) {
-          // `key` đi CÙNG giao dịch — trước đây `hashPut` chạy sau, tách rời, nên một lần
-          // kill đúng khe đó để lại vector không có hash (hoặc ngược lại).
+          // `key` goes in the SAME transaction — before, `hashPut` ran afterwards, separately, so a
+          // kill exactly in that gap left a vector without a hash (or the reverse).
           seenThisRun.set(r.key, ins(r.messageId, r.seq, v, r.key));
         }
         if (r.seq === 0) tick(r.messageId);
@@ -605,10 +605,10 @@ export interface VecRank {
   rowid: number;
   rank: number;
   /**
-   * Khoảng cách cosine tới truy vấn (0 = trùng khớp, càng lớn càng xa). Chỉ có khi chỉ mục
-   * vector trả được — cần cho cổng "không biết" (plan 17 §1.3): thứ hạng nói *cái nào gần
-   * nhất*, còn khoảng cách mới nói *có cái nào đủ gần hay không*. Hai câu hỏi khác nhau, và
-   * chỉ câu thứ hai phân biệt được "kho có đáp án" với "kho chẳng có gì mà vẫn xếp hạng".
+   * Cosine distance to the query (0 = exact match, larger = further). Only present when the vector
+   * index can return it — needed for the "don't know" gate (plan 17 §1.3): rank says *which one is closest*,
+   * while distance says *whether any is close enough at all*. Two different questions, and
+   * only the second tells "the store has the answer" from "the store has nothing yet still ranks".
    */
   dist?: number;
 }
@@ -621,18 +621,18 @@ export interface VecRank {
  */
 export interface VectorProbe {
   ranks: VecRank[];
-  /** Vector của TRUY VẤN, đã cắt đúng dims của chỉ mục — để người gọi chấm lại ứng viên mà
-   *  KHÔNG phải nhúng lần hai (lớp trộn cosine ở `search.ts` dùng nó). */
+  /** The QUERY's vector, already cut to the index's dims — so the caller can re-score candidates
+   *  WITHOUT embedding a second time (the cosine blending layer in `search.ts` uses it). */
   qv?: Float32Array;
 }
 
-/** Như `vectorRanks` nhưng trả kèm vector truy vấn (tránh nhúng hai lần cho cùng một câu). */
+/** Like `vectorRanks` but also returns the query vector (avoids embedding the same sentence twice). */
 export async function vectorProbe(query: string, opts: { dbPath?: string; pool?: number } = {}): Promise<VectorProbe> {
   const ranks = await vectorRanks(query, opts, lastQueryVector);
   return { ranks, qv: lastQueryVector.v };
 }
 
-/** Ô nhớ một-chỗ để `vectorRanks` trả vector truy vấn ra ngoài mà không đổi chữ ký công khai. */
+/** A single-slot cell so `vectorRanks` can hand the query vector out without changing its public signature. */
 const lastQueryVector: { v?: Float32Array } = {};
 
 export async function vectorRanks(
@@ -701,12 +701,12 @@ export async function vectorRanks(
 }
 
 /**
- * Vector của một nhóm message, để so tin-với-tin (gộp near-duplicate — plan 17 §1.2).
+ * Vectors of a group of messages, for message-to-message comparison (merging near-duplicates — plan 17 §1.2).
  *
- * Chỉ đọc hàng CHÍNH của mỗi tin (`rowid = messages.id`), KHÔNG đi qua `vec_map`: cửa sổ
- * chồng lấn của một tin dài không phải "tin khác", đưa vào chỉ làm nhiễu phép so. Tin nào
- * không có vector thì KHÔNG có mặt trong Map — người gọi phải coi đó là "đứng riêng"
- * (fail-open, điều 9), tuyệt đối không suy ra là "giống nhau".
+ * Reads only the MAIN row of each message (`rowid = messages.id`), NOT through `vec_map`: the overlapping
+ * windows of a long message are not "another message"; including them only adds noise to the comparison. A message
+ * without a vector is NOT present in the Map — the caller must treat it as "standing alone"
+ * (fail-open, article 9), and must never infer "they are the same".
  */
 export function vectorsByRowid(ids: number[], dbPath: string = currentMemoryDb()): Map<number, Float32Array> {
   const out = new Map<number, Float32Array>();
@@ -730,7 +730,7 @@ export function vectorsByRowid(ids: number[], dbPath: string = currentMemoryDb()
       db.close();
     }
   } catch {
-    /* thiếu sqlite-vec / bảng chưa có ⇒ Map rỗng: mọi tin đứng riêng, recall không vỡ */
+    /* missing sqlite-vec / table not there yet ⇒ empty Map: every message stands alone, recall does not break */
   }
   return out;
 }
@@ -748,16 +748,16 @@ export function vectorCount(dbPath: string = currentMemoryDb()): number {
 
 /** How many non-empty EMBEDDABLE messages still need an embedding. */
 /**
- * Coverage ĐO ĐÚNG KHÁI NIỆM: bao nhiêu MESSAGE embed-được đã thật sự có vector.
+ * Coverage MEASURING THE RIGHT CONCEPT: how many embeddable MESSAGES actually have a vector.
  *
- * Vì sao cần hàm riêng thay vì chia hai con số sẵn có (điều 12 — không trưng số vô lý):
- *  · `vectorCount()` đếm HÀNG trong `vec_chunks`, mà một message dài bị chunk thành nhiều
- *    vector (rowid tổng hợp ≥ 2^40, ánh xạ qua `vec_map`) ⇒ lấy nó làm tử số thì vượt 100%
- *    (UI từng hiện **114,6%**).
- *  · Mẫu số cũng không phải "mọi message": khi `embedToolCalls()` tắt thì tool-message
- *    KHÔNG nằm trong diện embed, tính chúng vào mẫu số là tự bôi đen coverage.
- * Nên: tử = message embed-được CÓ vector (trực tiếp hoặc qua `vec_map`); mẫu = message
- * embed-được. Không bao giờ vượt 100%, và 100% nghĩa là "hết việc", đúng như nhãn UI.
+ * Why a separate function instead of dividing two existing numbers (article 12 — do not display absurd numbers):
+ *  · `vectorCount()` counts ROWS in `vec_chunks`, and a long message is chunked into several
+ *    vectors (synthetic rowid ≥ 2^40, mapped through `vec_map`) ⇒ using it as the numerator exceeds 100%
+ *    (the UI once showed **114.6%**).
+ *  · The denominator is not "every message" either: when `embedToolCalls()` is off, tool messages
+ *    are NOT in embed scope; counting them in the denominator blackens coverage for nothing.
+ * So: numerator = embeddable messages WITH a vector (directly or through `vec_map`); denominator = embeddable
+ * messages. Never exceeds 100%, and 100% means "no work left", exactly as the UI label says.
  */
 export function vectorCoverage(dbPath: string = currentMemoryDb()): { covered: number; embeddable: number } {
   const db = vecConnect(dbPath);
@@ -765,12 +765,12 @@ export function vectorCoverage(dbPath: string = currentMemoryDb()): { covered: n
     const base = `FROM messages WHERE content IS NOT NULL AND content!=''${EMBEDDABLE()}`;
     const embeddable = (db.prepare(`SELECT count(*) c ${base}`).get() as { c: number }).c;
     if (!tableExists(db)) return { covered: 0, embeddable };
-    // Dùng `IN (…UNION…)` chứ KHÔNG phải hai `EXISTS` tương quan. Hai EXISTS bắt SQLite
-    // dò `vec_chunks` (bảng ảo vec0 — không có index rowid như bảng thường) MỘT LẦN CHO
-    // MỖI HÀNG messages; đo trên DB thật 2026-07-27: **23,0 s**. Dạng IN cho nó dựng tập
-    // id một lần rồi tra: **0,5 s — nhanh 46×, ĐÁP SỐ Y HỆT** (80.936 = 80.936, đã đối chứng).
-    // Đây là đường nóng: dashboard gọi nó mỗi lần refresh `fresh=1`, nên 23 s biến thành
-    // ~69 s chờ trước khi số Drive/Sources kịp nhảy sau một lần quét (user báo "kẹt rất lâu").
+    // Uses `IN (…UNION…)` and NOT two correlated `EXISTS`. Two EXISTS make SQLite
+    // probe `vec_chunks` (a vec0 virtual table — no rowid index like a normal table) ONCE FOR
+    // EVERY messages ROW; measured on the real DB 2026-07-27: **23.0 s**. The IN form lets it build the id
+    // set once and then look up: **0.5 s — 46× faster, THE SAME ANSWER** (80,936 = 80,936, cross-checked).
+    // This is a hot path: the dashboard calls it on every `fresh=1` refresh, so 23 s turned into
+    // ~69 s of waiting before the Drive/Sources numbers updated after a scan (user reported "stuck for a very long time").
     const covered = (
       db
         .prepare(
@@ -786,26 +786,26 @@ export function vectorCoverage(dbPath: string = currentMemoryDb()): { covered: n
 }
 
 /**
- * RANH GIỚI ĐÃ NHÚNG — id nhỏ nhất của một tin ĐÁNG NHÚNG mà chưa có vector, tính trong cửa
- * sổ GẦN ĐÂY. `null` = không có gì phải chờ.
+ * THE EMBEDDED BOUNDARY — the smallest id of a message WORTH EMBEDDING that has no vector yet, counted within the
+ * RECENT window. `null` = nothing to wait for.
  *
- * 🔴 Vì sao cần: gói đồng bộ chở vector KÈM đợt tin mới (`shipVectorsInto` lọc theo cùng dải
- * `messages.id > watermark`). Nhưng nhúng chạy SAU tin ~30 phút (scheduler), nên lúc gói đi
- * thì tin chưa có vector; khi vector có thì id tin đã nằm dưới watermark và **không lượt nào
- * quay lại chở nó**. Đo 2026-08-25 bằng diễn tập phục hồi: kho dựng từ kênh chung thiếu
- * **~22.000 vector** so với kho gốc ⇒ máy nhận phải nhúng lại 27.035 tin (~12 giờ), trái
- * HP điều 16 (*"một tin lên kho chung là mang theo TRỌN bộ RAG của chính nó"*). Bệnh này đã
- * cắn thật: 13/08 máy kia merge xong còn **137.063 tin cần nhúng**, chỉ thoát nhờ có người
- * đẩy tay một gói full.
+ * 🔴 Why it is needed: the sync package carries vectors ALONG WITH the batch of new messages (`shipVectorsInto` filters by the same range
+ * `messages.id > watermark`). But embedding runs ~30 minutes AFTER the message (scheduler), so when the package leaves
+ * the message has no vector yet; once the vector exists the message id is already below the watermark and **no round
+ * comes back to carry it**. Measured 2026-08-25 in a recovery drill: a store rebuilt from the shared channel lacked
+ * **~22,000 vectors** versus the original store ⇒ the receiving machine had to re-embed 27,035 messages (~12 hours), against
+ * constitution article 16 (*"a message going up to the shared store carries its own COMPLETE RAG set"*). This illness has
+ * bitten for real: on 13/08 the other machine finished merging with **137,063 messages to embed**, saved only because someone
+ * pushed a full package by hand.
  *
- * Cách chặn: xuất gói DỪNG ngay trước tin này — tin và vector của nó đi CÙNG chuyến sau.
+ * The block: the package export STOPS right before this message — the message and its vector go TOGETHER on the next trip.
  *
- * Hai ràng buộc fail-open (điều 9), vì cổng này nằm chắn đường đồng bộ:
- * · **Kho chưa có vector nào ⇒ `null`.** Máy không chạy nhúng (thiếu model, tắt có chủ đích)
- *   thì chờ cũng vô ích — chặn ở đây sẽ làm nó KHÔNG BAO GIỜ gửi được gì.
- * · **Chỉ tin trong `recentWindowMs` mới được chặn.** Một tin cũ không nhúng nổi (nội dung
- *   hỏng, từng lỗi model) mà chặn vĩnh viễn thì cả đường sync đứng — đúng kiểu "thêm một lớp
- *   là thêm một chỗ hỏng". Quá cửa sổ ⇒ cho đi, lỗ đó bù ở lượt gộp container kế tiếp.
+ * Two fail-open constraints (article 9), because this gate stands across the sync path:
+ * · **A store with no vectors at all ⇒ `null`.** A machine that does not run embedding (missing model, deliberately off)
+ *   gains nothing by waiting — blocking here would make it NEVER able to send anything.
+ * · **Only messages within `recentWindowMs` may block.** An old message that cannot be embedded (broken
+ *   content, a past model error) blocking forever would stall the whole sync path — exactly the "adding a layer
+ *   adds a place to break" kind. Past the window ⇒ let it go; that gap is filled at the next container merge round.
  */
 export function embedFrontierId(
   dbPath: string = currentMemoryDb(),
@@ -813,15 +813,15 @@ export function embedFrontierId(
 ): number | null {
   const db = vecConnect(dbPath);
   try {
-    if (!tableExists(db)) return null; // kho chưa từng nhúng — không có gì để chờ
-    // Hỏi BẢNG BÓNG, không hỏi vec0 (xem `hasVectorSql`): `count(*)` và `NOT IN (SELECT rowid FROM vec_chunks …)` trên
-    // bảng ảo quét cả kho vector — đo 12/10: 1,1–2,2 s MỖI lần gọi, mà đường nhanh p2p gọi nó hai lần mỗi khối.
+    if (!tableExists(db)) return null; // the store has never been embedded — nothing to wait for
+    // Ask the SHADOW TABLE, not vec0 (see `hasVectorSql`): `count(*)` and `NOT IN (SELECT rowid FROM vec_chunks …)` on the
+    // virtual table scan the whole vector store — measured 12/10: 1.1–2.2 s PER call, and the p2p fast path calls it twice per block.
     const any = tableExists(db, "vec_chunks_rowids") ? "SELECT 1 FROM vec_chunks_rowids LIMIT 1" : "SELECT 1 FROM vec_chunks LIMIT 1";
     if (!db.prepare(any).get()) return null;
     const cutoff = new Date(Date.now() - recentWindowMs).toISOString();
-    // Cận dưới của id = tin ĐẦU TIÊN trong cửa sổ, lấy qua index phủ `(session_id, timestamp)` (`ORDER BY session_id`
-    // là để bộ lập kế hoạch đi index đó thay vì đọc từng dòng theo rowid). Không đổi kết quả — mọi tin trong cửa sổ có
-    // id ≥ cận đó — mà phép quét chính khỏi đọc nội dung cả kho: đo 12/10 cửa sổ 24 h 505 ms → 52 ms.
+    // The id lower bound = the FIRST message in the window, taken through the covering index `(session_id, timestamp)` (`ORDER BY session_id`
+    // makes the planner walk that index instead of reading row by row by rowid). It does not change the result — every message in the window has
+    // id ≥ that bound — but the main scan avoids reading the content of the whole store: measured 12/10 for a 24 h window 505 ms → 52 ms.
     const row = db
       .prepare(
         `SELECT MIN(id) m FROM messages
@@ -831,7 +831,7 @@ export function embedFrontierId(
       .get(cutoff, cutoff) as { m: number | null };
     return row?.m ?? null;
   } catch {
-    return null; // mọi trục trặc ⇒ KHÔNG chặn đường sync
+    return null; // any hiccup ⇒ do NOT block the sync path
   } finally {
     db.close();
   }
@@ -855,21 +855,21 @@ export function vectorRemaining(dbPath: string = currentMemoryDb()): number {
 }
 
 /**
- * Bao nhiêu tin bị phạm vi hiện tại CỐ Ý bỏ qua (chưa có vector và sẽ không bao giờ có,
- * chừng nào phạm vi chưa đổi).
+ * How many messages the current scope DELIBERATELY skips (no vector yet and never will have one,
+ * as long as the scope does not change).
  *
- * 🔴 Vì sao phải có hàm này: `vectorRemaining()` đếm bằng **chính bộ lọc** dùng để chọn tin,
- * nên thứ nằm ngoài phạm vi không xuất hiện trong bất kỳ con số nào — `/memory-status` báo
- * `remaining 0 · coverage 100%` trong khi 19.620 tin không có vector và 146 tin vừa trôi ra
- * ngoài (đo 2026-08-12). Đồng hồ đo đúng cái nó định làm, và vì thế nó NÓI DỐI về cái nó
- * không định làm. Hai con số cạnh nhau thì "cố ý bỏ" phân biệt được với "chưa kịp làm" —
- * chính là ranh giới mà một con số đơn lẻ xoá mất.
+ * 🔴 Why this function must exist: `vectorRemaining()` counts with **the very filter** used to pick messages,
+ * so what lies outside the scope appears in no number at all — `/memory-status` reported
+ * `remaining 0 · coverage 100%` while 19,620 messages had no vector and 146 messages had just drifted
+ * out (measured 2026-08-12). The gauge measures exactly what it intends to do, and therefore it LIES about what it
+ * does not intend to do. Two numbers side by side let "deliberately skipped" be told apart from "not done yet" —
+ * exactly the boundary a single number erases.
  */
 export function vectorOutOfScope(dbPath: string = currentMemoryDb()): number {
   const db = vecConnect(dbPath);
   try {
     const inScope = EMBEDDABLE();
-    if (!inScope) return 0; // phạm vi = tất cả ⇒ không có gì bị bỏ
+    if (!inScope) return 0; // scope = everything ⇒ nothing is skipped
     const notInScope = `NOT (1=1${inScope})`;
     const base = `SELECT count(*) c FROM messages WHERE content IS NOT NULL AND content!='' AND ${notInScope}`;
     const sql = tableExists(db) ? `${base} AND id NOT IN (SELECT rowid FROM vec_chunks)` : base;
@@ -879,40 +879,40 @@ export function vectorOutOfScope(dbPath: string = currentMemoryDb()): number {
   }
 }
 
-/** Năm con số của dashboard, lấy trong MỘT lượt quét. Xem `memoryStats()`. */
+/** The dashboard's five numbers, taken in ONE scan. See `memoryStats()`. */
 export interface MemoryStats {
-  /** `SUM(LENGTH(content))` trên toàn bảng — nguyên liệu cho ô Tokens (≈ chars/4). */
+  /** `SUM(LENGTH(content))` over the whole table — the raw material for the Tokens cell (≈ chars/4). */
   chars: number;
-  /** Tin đáng nhúng (mẫu số của coverage). */
+  /** Messages worth embedding (the coverage denominator). */
   embeddable: number;
-  /** Tin đáng nhúng ĐÃ có vector (tử số) — tính cả tin dài chỉ có cửa sổ phụ. */
+  /** Messages worth embedding that ALREADY have a vector (numerator) — including long messages that only have secondary windows. */
   covered: number;
-  /** Tin đáng nhúng, lane chưa bị bỏ tick, CHƯA có vector. */
+  /** Messages worth embedding, lane not unticked, with NO vector yet. */
   remaining: number;
-  /** Tin CỐ Ý nằm ngoài phạm vi nhúng và chưa có vector. */
+  /** Messages DELIBERATELY outside the embedding scope and without a vector. */
   outOfScope: number;
 }
 
 /**
- * NĂM CON SỐ, MỘT LƯỢT QUÉT — thay cho bốn lượt đi bộ riêng qua cùng một bảng.
+ * FIVE NUMBERS, ONE SCAN — replacing four separate walks over the same table.
  *
- * 🔴 Vì sao (đo 2026-09-10, kho 3.092 MB · 355.462 vector): `/memory-status` mất **137,3 s**, và
- * bốn phép dưới đây chiếm **129 s (94%)** — `vectorCoverage` 48,7 · `vectorRemaining` 38,2 ·
- * `SUM(LENGTH(content))` 22,8 · `vectorOutOfScope` 18,8. Cả bốn quét CÙNG bảng `messages`, mỗi
- * cái mở một kết nối riêng và tự dựng lại tập vector từ đầu. Người dùng đọc cái giá đó thành
- * *"mở app đứng 2–3 phút"*, và vì cờ công tắc từng đi ké gói này nên còn đọc thành *"setting
- * không lưu"*. Việc tìm kiếm THẬT không dính dáng: đo cùng ngày, recall hybrid **1,8–3,2 s**.
+ * 🔴 Why (measured 2026-09-10, store 3,092 MB · 355,462 vectors): `/memory-status` took **137.3 s**, and
+ * the four operations below took **129 s (94%)** — `vectorCoverage` 48.7 · `vectorRemaining` 38.2 ·
+ * `SUM(LENGTH(content))` 22.8 · `vectorOutOfScope` 18.8. All four scan the SAME `messages` table, each
+ * opening its own connection and rebuilding the vector set from scratch. The user read that cost as
+ * *"opening the app freezes for 2–3 minutes"*, and because the toggle flags used to ride along in this package, also as *"settings
+ * don't save"*. REAL search was unaffected: measured the same day, hybrid recall **1.8–3.2 s**.
  *
- * **Ngữ nghĩa giữ NGUYÊN VẸN, không nhân dịp gộp mà nắn lại.** Hai chỗ dễ nắn nhầm:
- * · `covered` tính cả tin chỉ có cửa sổ phụ (`vec_map`), `remaining`/`outOfScope` thì KHÔNG.
- *   Đo được hai định nghĩa lệch **đúng 2 hàng** trên 6.740 tin bị chunk — nhỏ, nhưng thật, nên
- *   hàm này giữ hai biểu thức riêng thay vì gộp thành một cho gọn.
- * · Bộ lọc lane bỏ-tick chỉ áp cho `remaining` (đúng như bản cũ), không áp cho ba số kia.
+ * **Semantics kept FULLY INTACT, not reshaped while merging.** Two places easy to reshape by mistake:
+ * · `covered` counts messages that only have secondary windows (`vec_map`), `remaining`/`outOfScope` do NOT.
+ *   The two definitions were measured to differ by **exactly 2 rows** over 6,740 chunked messages — small, but real, so
+ *   this function keeps two separate expressions instead of merging them into one for tidiness.
+ * · The unticked-lane filter applies only to `remaining` (exactly as the old version), not to the other three numbers.
  *
- * Rẻ hơn nhờ hai điều, không nhờ mẹo nào khác: một lượt đi bộ thay vì bốn, và phép *"hàng này
- * có vector chưa"* hỏi **bảng bóng `vec_chunks_rowids`** (`rowid INTEGER PRIMARY KEY` — một tra
- * cứu chỉ mục) thay vì bảng ảo vec0, vốn trả lời một phép tra bằng cách nạp cả khối ~3 MB.
- * Cùng bài học `coverage()` học ngày 27/07 và `embedPending` học 07/09.
+ * Cheaper thanks to two things, no other trick: one walk instead of four, and the question *"does this row
+ * have a vector yet"* asks **the shadow table `vec_chunks_rowids`** (`rowid INTEGER PRIMARY KEY` — an index
+ * lookup) instead of the vec0 virtual table, which answers a lookup by loading a whole ~3 MB block.
+ * The same lesson `coverage()` learned on 27/07 and `embedPending` learned on 07/09.
  */
 export function memoryStats(dbPath: string = currentMemoryDb()): MemoryStats {
   const db = vecConnect(dbPath);
@@ -922,11 +922,11 @@ export function memoryStats(dbPath: string = currentMemoryDb()): MemoryStats {
     const nonEmpty = "content IS NOT NULL AND content!=''";
     const scoped = `(1=1${inScope})`;
     const notExcluded = `(1=1${ex.sql})`;
-    // Kho chưa từng nhúng ⇒ không có bảng nào để hỏi. Rơi về ĐÚNG hành vi của bốn hàm gốc:
-    // `covered` = 0, còn `remaining`/`outOfScope` đếm mà không lọc vector (điều 9).
+    // A store never embedded ⇒ no table to ask. Falls back to EXACTLY the behaviour of the four original functions:
+    // `covered` = 0, while `remaining`/`outOfScope` count without filtering by vector (article 9).
     const has = tableExists(db);
     const hasBase = has ? hasVectorSql(db) : "0";
-    // `covered` cộng thêm tin dài chỉ hiện diện qua cửa sổ phụ. `vec_map(message_id)` có index.
+    // `covered` also adds long messages present only through secondary windows. `vec_map(message_id)` is indexed.
     const hasAny = has ? `(${hasBase} OR EXISTS (SELECT 1 FROM vec_map m WHERE m.message_id = messages.id))` : "0";
     const sum = (cond: string) => `COALESCE(SUM(CASE WHEN ${cond} THEN 1 ELSE 0 END),0)`;
     const row = db
@@ -939,7 +939,7 @@ export function memoryStats(dbPath: string = currentMemoryDb()): MemoryStats {
          FROM messages`,
       )
       .get(...ex.params) as MemoryStats;
-    // Phạm vi = tất cả ⇒ không có gì bị bỏ ngoài (bản cũ thoát sớm trả 0; giữ y hệt).
+    // Scope = everything ⇒ nothing is left out (the old version returned 0 early; kept exactly).
     return { ...row, outOfScope: inScope ? row.outOfScope : 0 };
   } finally {
     db.close();
@@ -1038,10 +1038,10 @@ export function pruneOrphanVectors(dbPath: string): void {
 }
 
 /**
- * Vector CHÍNH có ở kho nhưng CHƯA ghi sổ `vec_shipped`, giới hạn tin id ≤ `upTo` (tin đã lên
- * kênh — tin mới hơn đi theo delta như thường). Trả về danh sách id để `exportMemoryBundle`
- * chở kèm qua `vectorCatchUpIds`. Có TRẦN để một lượt sync không phình vô hạn; phần dư đi lượt sau.
- * Fail-open: kho chưa nhúng / chưa có sổ ⇒ [].
+ * MAIN vectors present in the store but NOT yet recorded in `vec_shipped`, limited to message id ≤ `upTo` (messages already on the
+ * channel — newer messages travel with the delta as usual). Returns a list of ids for `exportMemoryBundle`
+ * to carry via `vectorCatchUpIds`. CAPPED so a sync round does not grow without limit; the rest goes next round.
+ * Fail-open: store not embedded / no register yet ⇒ [].
  */
 export function unshippedVectorIds(dbPath: string = currentMemoryDb(), upTo?: number, cap = 20000): number[] {
   const db = vecConnect(dbPath);
@@ -1065,7 +1065,7 @@ export function unshippedVectorIds(dbPath: string = currentMemoryDb(), upTo?: nu
   }
 }
 
-/** Ghi sổ: các vector này ĐÃ lên kho chung (gọi SAU khi khối chứng minh được có mặt). */
+/** Record: these vectors HAVE reached the shared store (called AFTER the block is proven present). */
 export function markVectorsShipped(dbPath: string = currentMemoryDb(), ids: number[]): number {
   if (!ids.length) return 0;
   const db = vecConnect(dbPath);
@@ -1079,7 +1079,7 @@ export function markVectorsShipped(dbPath: string = currentMemoryDb(), ids: numb
     });
     return tx(ids);
   } catch {
-    return 0; // sổ là lớp tối ưu: mất một lần ghi thì lượt sau chở lại, không sai kết quả
+    return 0; // the register is an optimisation layer: if one write is lost the next round carries it again, the result is not wrong
   } finally {
     db.close();
   }

@@ -17,15 +17,15 @@ export interface DriveProbe {
   writable: boolean;
   bundles: number;
   error: string | null;
-  /** Sức chứa của Ổ ĐĨA chứa thư mục này — KHÔNG phải hạn mức đám mây.
+  /** Capacity of the DISK DRIVE holding this folder — NOT the cloud quota.
    *
-   *  Google Drive Desktop gắn một ổ ảo và báo lại thông số của ĐĨA LOCAL: đo 2026-09-17 trên máy
-   *  này, `G:` và `C:` có Size TRÙNG KHÍT tới từng byte (300.596.076.544). Muốn biết quota
-   *  Google thì phải hỏi API của họ bằng tài khoản đã đăng nhập, mà zemory không bao giờ cầm mật
-   *  khẩu/2FA — nên con số đó nằm ngoài tầm với, và BỀ MẶT PHẢI GỌI ĐÚNG TÊN thứ nó đang đo
-   *  (§F4: không bịa, không để người đọc hiểu nhầm thành dung lượng Drive còn lại). */
+   *  Google Drive Desktop mounts a virtual drive and reports the figures of the LOCAL DISK: measured 2026-09-17 on this
+   *  machine, `G:` and `C:` have a Size IDENTICAL down to the byte (300.596.076.544). Knowing the Google
+   *  quota means asking their API with a signed-in account, and zemory never holds a password/
+   *  2FA — so that figure is out of reach, and THE SURFACE MUST NAME CORRECTLY what it measures
+   *  (§F4: no making things up, no letting the reader mistake it for the Drive space left). */
   volume: { total: number; free: number; root: string } | null;
-  /** Tổng byte các khúc `.enc` — phần kho chung của zemory chiếm trong thư mục đó. */
+  /** Total bytes of the `.enc` chunks — the share of zemory's shared store inside that folder. */
   storeBytes: number;
 }
 
@@ -79,26 +79,26 @@ export function probeDriveFs(dir: string): DriveProbe {
   let bundles = 0;
   let storeBytes = 0;
   try {
-    // ĐẾM MỌI `.enc`, KHÔNG chỉ hậu tố đời cũ `.zemory.enc`.
+    // COUNTS EVERY `.enc`, NOT only the old-generation suffix `.zemory.enc`.
     //
-    // Bug đo được 2026-08-09: Drive có 3 bundle thật (634 MB) mà ô này hiện **0**. Hậu tố
-    // `.zemory.enc` chính là thứ `share.ts:714` tự gọi là `legacyName`; bộ ghi/đọc series
-    // hiện tại sinh `global_memory.<host>.<seq>.enc` và khớp bằng `.enc` (`share.ts:721`,
-    // `:894`). Nên máy nào đã lên định dạng series thì ô đếm **vĩnh viễn ra 0** — sai lệch
-    // im lặng, không cổng nào đỏ, và nó khiến người dùng tưởng chưa từng sync (đúng ca
-    // user báo hôm đó). Chỉ sai HIỂN THỊ: merge và ghi series vốn khớp đúng.
+    // Bug measured 2026-08-09: Drive held 3 real bundles (634 MB) while this cell showed **0**. The suffix
+    // `.zemory.enc` is exactly what `share.ts:714` itself calls `legacyName`; the current series
+    // writer/reader produces `global_memory.<host>.<seq>.enc` and matches on `.enc` (`share.ts:721`,
+    // `:894`). So any machine that moved to the series format had the counter **permanently at 0** — a silent
+    // error, no gate red, and it made the user believe they had never synced (exactly the case
+    // the user reported that day). Only the DISPLAY was wrong: merge and series writing matched correctly all along.
     const encs = readdirSync(path).filter((f) => f.endsWith(".enc"));
     bundles = encs.length;
     for (const f of encs) {
-      // Một khúc hỏng/biến mất giữa chừng KHÔNG được làm rơi cả phép đo: cộng thiếu một khúc vẫn
-      // hơn là mất trắng cả ô số liệu (fail-open, HP điều 9).
+      // One chunk broken/vanished midway must NOT drop the whole measurement: a sum short by one chunk is still
+      // better than losing the whole figure cell (fail-open, constitution article 9).
       try { storeBytes += statSync(join(path, f)).size; } catch { /* khúc lỗi — bỏ qua */ }
     }
   } catch {
     /* ignore */
   }
-  // statfs trên ổ đám mây cũng có thể treo — nhưng cả hàm này đã chạy trong TIẾN TRÌNH CON có trần
-  // giờ, nên treo thì bị giết cùng, không đụng tới daemon.
+  // statfs on a cloud drive can hang too — but this whole function already runs in a CHILD PROCESS with a time
+  // limit, so a hang gets killed along with it, never touching the daemon.
   let volume: DriveProbe["volume"] = null;
   try {
     const s = statfsSync(path);
@@ -106,7 +106,7 @@ export function probeDriveFs(dir: string): DriveProbe {
     const free = Number(s.bavail) * Number(s.bsize);
     if (total > 0) volume = { total, free, root: parse(path).root || path };
   } catch {
-    /* ổ không trả lời thông số — để null, bề mặt tự biết là KHÔNG ĐO ĐƯỢC */
+    /* the drive did not answer with figures — leave null, the surface knows it is NOT MEASURABLE */
   }
   return { path, linked: true, exists: true, writable, bundles, error: writable ? null : "not writable", volume, storeBytes };
 }

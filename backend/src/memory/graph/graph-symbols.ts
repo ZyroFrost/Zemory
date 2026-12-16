@@ -3,11 +3,11 @@
 // UPGRADE LAYER, not a replacement: buildCodeGraph() stays sync with its regex
 // symbol scan as the always-working baseline; enrichGraphSymbols() then swaps in
 // AST-accurate symbols (function/class/method + line spans) where tree-sitter
-// can parse. Fail-open at every level (HP điều 9): a missing wasm, an ABI
+// can parse. Fail-open at every level (constitution article 9): a missing wasm, an ABI
 // mismatch, or one unparsable file degrades to the regex names — never throws.
 //
 // Runtime: web-tree-sitter (MIT) + prebuilt grammars from tree-sitter-wasms
-// (Unlicense). Both land via npm into node_modules — nothing committed (điều 2).
+// (Unlicense). Both land via npm into node_modules — nothing committed (constitution article 2).
 
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -35,8 +35,8 @@ interface ParserCtor {
   Language?: { load(path: string): Promise<unknown> };
 }
 
-/** key → tên file wasm trong tree-sitter-wasms/out. Nhóm mở rộng (detect-then-load 2026-08-21):
- *  chỉ nạp khi repo THẬT SỰ có file ngôn ngữ đó — repo ts/js/py không tốn thêm gì. */
+/** key → wasm file name in tree-sitter-wasms/out. The extended group (detect-then-load 2026-08-21):
+ *  only loaded when the repo REALLY has files in that language — ts/js/py repos pay nothing extra. */
 const LANG_WASM: Record<string, string> = {
   ts: "tree-sitter-typescript.wasm",
   tsx: "tree-sitter-tsx.wasm",
@@ -47,7 +47,7 @@ const LANG_WASM: Record<string, string> = {
   go: "tree-sitter-go.wasm",
   rust: "tree-sitter-rust.wasm",
   c_sharp: "tree-sitter-c_sharp.wasm",
-  ruby: "tree-sitter-ruby.wasm", // đo 2026-08-21: LOAD FAIL trên runtime 0.20.8 — nằm đây làm ca fail-open
+  ruby: "tree-sitter-ruby.wasm", // measured 2026-08-21: LOAD FAIL on runtime 0.20.8 — kept here as the fail-open case
 };
 
 interface TsRuntime {
@@ -56,7 +56,7 @@ interface TsRuntime {
   out: string;
 }
 let runtimeReady: Promise<TsRuntime | null> | null = null;
-/** Cache per-key — kể cả FAIL (null) để một grammar hỏng không bị thử lại mỗi file. */
+/** Per-key cache — including FAIL (null) so a broken grammar is not retried for every file. */
 const langCache = new Map<string, unknown | null>();
 
 async function loadRuntime(): Promise<TsRuntime | null> {
@@ -84,7 +84,7 @@ async function getLang(rt: TsRuntime, key: string): Promise<unknown | null> {
     const wasm = file ? join(rt.out, file) : "";
     if (wasm && existsSync(wasm)) lang = await rt.Language.load(wasm);
   } catch {
-    lang = null; // grammar hỏng/ABI lệch (ca ruby) → ngôn ngữ đó ở lại regex baseline
+    lang = null; // broken grammar/ABI mismatch (the ruby case) → that language stays on the regex baseline
   }
   langCache.set(key, lang);
   return lang;
@@ -191,14 +191,14 @@ function collect(root: TNode, isPy: boolean): { defs: SymbolDetail[]; calls: Cal
         walk(c, null, rec ?? encl);
         continue;
       }
-      // ── Nhóm ngôn ngữ mở rộng (đo node-type thật 2026-08-21, không đoán) ──
+      // ── Extended language group (real node types measured 2026-08-21, not guessed) ──
       if (t === "method_declaration" || t === "constructor_declaration") { // java · c_sharp · go method
         const name = c.childForFieldName("name")?.text;
         const rec = push(cls && name ? `${cls}.${name}` : name, "method", c);
         walk(c, null, rec ?? encl);
         continue;
       }
-      if (t === "function_item") { // rust — đo: walker cũ khớp 0 với rust vì tên node này
+      if (t === "function_item") { // rust — measured: the old walker matched 0 for rust because of this node name
         const rec = push(c.childForFieldName("name")?.text, "function", c);
         walk(c, null, rec ?? encl);
         continue;
@@ -238,7 +238,7 @@ export async function enrichGraphSymbols(g: CodeGraph): Promise<number> {
   for (const node of g.nodes) {
     const key = langKey(node.id);
     if (!key) continue;
-    const lang = await getLang(rt, key); // nạp LƯỜI theo nhu cầu — repo không có Go thì Go không bao giờ nạp
+    const lang = await getLang(rt, key); // loaded LAZILY on demand — a repo without Go never loads Go
     if (!lang) continue;
     try {
       parser.setLanguage(lang);

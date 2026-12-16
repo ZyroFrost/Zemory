@@ -43,9 +43,9 @@ export interface DiscoverOptions {
   knownStores?: StoreRef[];
   /** Extra roots to walk in deep mode (e.g. other drives). */
   roots?: string[];
-  /** Kho import của web-capture (thường `<thư mục DB>/imports`). Truyền VÀO chứ không
-   *  đọc toàn cục: test dùng DB tạm, đọc `currentMemoryDir()` sẽ quét nhầm kho THẬT và
-   *  nuốt dữ liệu ngoài vào kết quả (3 test drive-sync đỏ đúng vì lỗi này). */
+  /** The web-capture import store (usually `<DB folder>/imports`). Passed IN rather than
+   *  read globally: tests use a temp DB, reading `currentMemoryDir()` would scan the REAL store by mistake and
+   *  swallow outside data into the result (3 drive-sync tests went red exactly because of this bug). */
   importsRoot?: string;
   maxDepth?: number;
 }
@@ -68,24 +68,24 @@ const IGNORE_TAILS = [
 /**
  * Roots the FAST scan joins each adapter signature onto.
  *
- * 🔴 Sửa 2026-09-12: bản cũ bỏ `%APPDATA%`/`%LOCALAPPDATA%` khi chúng nằm DƯỚI home — mà trên
- * Windows chúng LUÔN nằm dưới home (`C:\Users\<u>\AppData\Roaming`), nên thực tế fast scan chỉ
- * còn đúng một root. Không ai thấy suốt một năm vì mọi adapter tới nay đều cất kho thẳng dưới
- * home (`.claude` · `.codex` · `.continue` · `.lmstudio`). Adapter đầu tiên có kho trong
- * `%APPDATA%` (Copilot Chat của VS Code) lộ ngay: `memory scan` báo "scanned 323 file(s)" và
- * KHÔNG hề đụng tới nó — hỏng LẶNG, lệnh vẫn xanh.
+ * 🔴 Fixed 2026-09-12: the old version dropped `%APPDATA%`/`%LOCALAPPDATA%` when they sat UNDER home — and on
+ * Windows they ALWAYS sit under home (`C:\Users\<u>\AppData\Roaming`), so in practice fast scan was left with
+ * exactly one root. Nobody noticed for a whole year because every adapter so far kept its store directly under
+ * home (`.claude` · `.codex` · `.continue` · `.lmstudio`). The first adapter with a store in
+ * `%APPDATA%` (VS Code's Copilot Chat) exposed it at once: `memory scan` reported "scanned 323 file(s)" and
+ * did NOT touch it at all — a SILENT failure, the command stayed green.
  *
- * Phép lọc cũ là tối ưu đặt sai chỗ: fast scan chỉ `join(root, signature)` + một `isDir` cho mỗi
- * cặp (adapter, root) — thêm hai root là thêm vài chục lời gọi stat, không phải một lượt đi bộ.
- * Trùng lặp vẫn vô hại: `recordStore` khử theo đường và `seen` khử theo file.
+ * The old filter was an optimization in the wrong place: fast scan only does `join(root, signature)` + one `isDir` per
+ * (adapter, root) pair — two more roots is a few dozen more stat calls, not a walk.
+ * Duplicates are still harmless: `recordStore` dedupes by path and `seen` dedupes by file.
  *
- * 🔴 Và CHỈ khi đang quét home THẬT. Người gọi truyền `home` khác nghĩa là họ muốn một gốc CÔ LẬP
- * (test, hồ sơ người dùng khác) — kéo `%APPDATA%` của máy vào đó là nhiễm bẩn. Bản trước lỗi đúng
- * chiều ngược lại (`!startsWith`) nên *im lặng* làm cả hai điều sai: quét thật thì thiếu root, quét
- * cô lập thì thừa root. Cổng `scope-ingest` bắt được vế thứ hai ngay khi có adapter đầu tiên cất kho
- * trong `%APPDATA%` — trước đó nó nhiễm bẩn mà không hàng nào rơi vào nên không ai thấy.
- * So sánh với `homedir()` thay vì đoán theo tiền tố: hồ sơ roaming của công ty trỏ `%APPDATA%` ra
- * ngoài home vẫn phải được quét.
+ * 🔴 And ONLY when scanning the REAL home. A caller passing a different `home` means they want an ISOLATED root
+ * (tests, another user's profile) — pulling the machine's `%APPDATA%` into it is contamination. The previous version erred in exactly
+ * the opposite direction (`!startsWith`), so it *silently* did both wrong things: a real scan lacked roots, an isolated
+ * scan had extra roots. The `scope-ingest` gate caught the second half as soon as the first adapter kept its store
+ * in `%APPDATA%` — before that it contaminated without any row falling in, so nobody saw it.
+ * Compares with `homedir()` instead of guessing by prefix: a company roaming profile that points `%APPDATA%`
+ * outside home must still be scanned.
  */
 function defaultRoots(home: string): string[] {
   const roots = [home];
@@ -141,17 +141,17 @@ function fastDiscover(adapters: Adapter[], opts: DiscoverOptions): DiscoveryResu
       recordStore({ source: a.source, root: storeRoot });
     }
   }
-  // Kho IMPORT của web-capture nằm CẠNH DB, không nằm ở home: `scan-web` ghi vào
-  // `currentMemoryDir()/imports/<platform>`. Signature của adapter lại viết theo
-  // `.zemory/imports/<platform>` — đúng khi DB còn ở ~/.zemory, SAI ngay khi user chạy
-  // `memory relocate` để dời DB khỏi ổ C:.
-  // Hệ quả đo được 2026-07-28: capture claude.ai báo "ingested 2" nhưng DB có 0 phiên,
-  // và ChatGPT cũng vậy — mọi lần capture sau khi relocate đều rơi vào chỗ không ai
-  // nhìn. Hỏng LẶNG LẼ: lệnh báo thành công, dữ liệu không bao giờ tới.
+  // The web-capture IMPORT store sits NEXT TO the DB, not in home: `scan-web` writes into
+  // `currentMemoryDir()/imports/<platform>`. Yet the adapter signature is written as
+  // `.zemory/imports/<platform>` — right while the DB is still at ~/.zemory, WRONG as soon as the user runs
+  // `memory relocate` to move the DB off drive C:.
+  // Measured consequence 2026-07-28: capturing claude.ai reported "ingested 2" but the DB had 0 sessions,
+  // and ChatGPT the same — every capture after the relocate fell where nobody
+  // looks. A SILENT failure: the command reports success, the data never arrives.
   const importsRoot = opts.importsRoot;
   for (const a of adapters) {
     if (!importsRoot) break;
-    if (a.origin !== "web") continue; // chỉ adapter web mới đọc từ kho import
+    if (a.origin !== "web") continue; // only web adapters read from the import store
     const platform = a.signature.split(sep).pop() ?? "";
     if (!platform) continue;
     const storeRoot = join(importsRoot, platform);

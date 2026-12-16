@@ -733,7 +733,7 @@ function migrate(db: MemoryDB, fromVersion: number): void {
   }
   if (version < 15) {
     // v15 adds sessions.project_pinned: when the user MERGES a discovered folder
-    // into another project (UI "Gộp"), project_root is repointed and pinned so the
+    // into another project (UI "Merge"), project_root is repointed and pinned so the
     // next scan's COALESCE upsert can't revert it to cwd. Existing rows = 0 (not
     // user-merged); the NOT NULL DEFAULT 0 backfills them.
     if (!hasColumn(db, "sessions", "project_pinned")) {
@@ -742,14 +742,14 @@ function migrate(db: MemoryDB, fromVersion: number): void {
     version = 15;
   }
   if (version < 16) {
-    // v16: lane TRIGRAM thôi index tool-dump. `messages_fts_tri_data` đo được **435,4 MB
-    // = 42% cả DB**, gấp đôi text gốc — trigram trên JSON/code dump gần như vô dụng cho
-    // tìm kiếm mà cực tốn. Lane word (`messages_fts`) GIỮ NGUYÊN index tất cả nên tool-dump
-    // vẫn tìm được bằng từ khoá; `messages` KHÔNG đụng tới (nguồn phải đầy — plan/06 §6).
+    // v16: the TRIGRAM lane stops indexing tool dumps. `messages_fts_tri_data` measured **435.4 MB
+    // = 42% of the whole DB**, double the original text — trigram over JSON/code dumps is nearly useless for
+    // search yet extremely costly. The word lane (`messages_fts`) KEEPS indexing everything, so tool dumps
+    // are still findable by keyword; `messages` is NOT touched (the source must be complete — plan/06 §6).
     //
-    // Trigger cũ gộp 2 lane trong một BEGIN…END ⇒ phải thay hẳn bộ trigger, rồi dựng lại
-    // postings CHỈ cho hàng `tool_name IS NULL`. Dùng 'delete-all' (hợp lệ với external
-    // content) thay vì 'rebuild' — 'rebuild' sẽ nạp lại TOÀN BỘ, đúng thứ đang muốn tránh.
+    // The old trigger merged the 2 lanes in one BEGIN…END ⇒ the trigger set must be replaced outright, then the
+    // postings rebuilt ONLY for rows with `tool_name IS NULL`. Uses 'delete-all' (valid with external
+    // content) instead of 'rebuild' — 'rebuild' would reload EVERYTHING, exactly what we want to avoid.
     for (const t of ["messages_ai", "messages_ad", "messages_au", "messages_ai_tri", "messages_ad_tri", "messages_au_tri_del", "messages_au_tri_ins"]) {
       db.exec(`DROP TRIGGER IF EXISTS ${t}`);
     }
@@ -761,13 +761,13 @@ function migrate(db: MemoryDB, fromVersion: number): void {
     version = 16;
   }
   if (version < 17) {
-    // v17 VÁ LỖI CỦA v16: điều kiện "tool_name IS NULL" KHÔNG bắt được `tool_result`.
-    // Adapter chỉ set `tool_name` cho `tool_use` (firstTool đọc tên tool của assistant);
-    // còn `[tool_result]` nằm trong LƯỢT USER và `tool_name = NULL` (đo: 0/44.102 hàng có
-    // tool_name) ⇒ đúng phần dump TO NHẤT vẫn lọt vào trigram. Đo sau v16: trigram mới giảm
-    // 435→309 MB, còn 46,9 MB tool_result nằm trong đó.
-    // Dùng CÙNG dấu hiệu tất định mà `search.ts roleMatches()` đang dùng: tiền tố
-    // '[tool_result]' (mọi tin chứa nó đều BẮT ĐẦU bằng nó — đo 44.102 = 44.102).
+    // v17 FIXES A BUG OF v16: the condition "tool_name IS NULL" does NOT catch `tool_result`.
+    // The adapter only sets `tool_name` for `tool_use` (firstTool reads the assistant's tool name);
+    // `[tool_result]` sits in the USER turn with `tool_name = NULL` (measured: 0/44,102 rows have
+    // tool_name) ⇒ exactly the BIGGEST dumps still slipped into trigram. Measured after v16: trigram only dropped
+    // 435→309 MB, with 46.9 MB of tool_result still inside.
+    // Uses the SAME deterministic signal that `search.ts roleMatches()` uses: the prefix
+    // '[tool_result]' (every message containing it STARTS with it — measured 44,102 = 44,102).
     for (const t of ["messages_ai_tri", "messages_ad_tri", "messages_au_tri_del", "messages_au_tri_ins"]) {
       db.exec(`DROP TRIGGER IF EXISTS ${t}`);
     }
@@ -780,50 +780,50 @@ function migrate(db: MemoryDB, fromVersion: number): void {
     version = 17;
   }
   if (version < 18) {
-    // v18 thêm bảng graph_fitness (lịch sử fitness code-graph). Bảng do khối SCHEMA
-    // ở trên tạo bằng CREATE TABLE IF NOT EXISTS, và lịch sử quá khứ thì KHÔNG dựng
-    // lại được từ code hiện tại — nên cố tình không backfill: chuỗi thời gian bắt
-    // đầu từ lần dựng graph kế tiếp. Bịa số cho quá khứ là vi phạm điều 12.
+    // v18 adds the graph_fitness table (code-graph fitness history). The table is created by the SCHEMA block
+    // above with CREATE TABLE IF NOT EXISTS, and past history CANNOT be rebuilt
+    // from the current code — so it deliberately does not backfill: the time series starts
+    // from the next graph build. Inventing numbers for the past violates article 12.
     version = 18;
   }
   if (version < 19) {
-    // v19 thêm `attachment` + `attachment_link` (file đính kèm của message). Cả hai do
-    // khối SCHEMA ở trên tạo bằng CREATE TABLE IF NOT EXISTS.
-    // KHÔNG backfill: 52 tin đính kèm đã ingest đang nằm ở messages.content dạng
-    // "[file:<đường dẫn>]" + nội dung, và VẪN ĐÚNG — chúng là lớp full, tìm được, đọc
-    // được. Chuyển chúng sang bảng mới là viết lại dữ liệu NGUỒN chỉ để gọn gàng hơn,
-    // không đáng (điều 3). Bảng mới nhận đính kèm TỪ ĐÂY VỀ SAU.
+    // v19 adds `attachment` + `attachment_link` (a message's attached files). Both are created by the
+    // SCHEMA block above with CREATE TABLE IF NOT EXISTS.
+    // NO backfill: the 52 attachment messages already ingested sit in messages.content in the form
+    // "[file:<path>]" + content, and are STILL CORRECT — they are the full layer, searchable, readable.
+    // Moving them to the new table would rewrite SOURCE data just to be tidier,
+    // not worth it (article 3). The new table takes attachments FROM HERE ON.
     version = 19;
   }
   if (version < 20) {
-    // v20 thêm `sessions.pinned` — ghim MỘT PHIÊN để nó nổi lên đầu `memory_context`.
-    // CỘT RIÊNG, cố ý không mượn `project_pinned`: cột đó đang gánh nghĩa khác và chịu
-    // lực ("project_root do user gộp tay ⇒ scan sau CẤM ghi đè", dùng trong upsert của
-    // ingest). Mượn nó thì ghim một phiên = khoá luôn đường cập nhật project_root của
-    // phiên đó — một lỗi âm thầm, không ai thấy cho tới lúc scan không cập nhật nữa.
+    // v20 adds `sessions.pinned` — pin ONE SESSION so it floats to the top of `memory_context`.
+    // A SEPARATE COLUMN, deliberately not borrowing `project_pinned`: that column carries another meaning and bears
+    // load ("project_root merged by hand by the user ⇒ a later scan is FORBIDDEN to overwrite it", used in the ingest
+    // upsert). Borrowing it would make pinning a session = also locking the project_root update path of
+    // that session — a silent bug nobody sees until the scan stops updating.
     if (!hasColumn(db, "sessions", "pinned")) {
       db.exec("ALTER TABLE sessions ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
     }
     version = 20;
   }
   if (version < 21) {
-    // v21 ĐẢO v16/v17 cho lớp `tool_use`: nay CÓ trigram (lý do + số đo ở MESSAGES_FTS_SQL).
+    // v21 REVERSES v16/v17 for the `tool_use` layer: it now HAS trigram (reason + measurements at MESSAGES_FTS_SQL).
     //
-    // DELETE-ALL rồi nạp lại TOÀN BỘ theo chính sách mới, thay vì "chỉ thêm phần thiếu".
-    // Hai lý do, cái thứ hai mới là cái quyết định:
-    //  ① không có cách RẺ và CHẮC nào để biết một hàng đã có posting hay chưa — bảng
-    //    `_docsize` là bảng bóng nội bộ của FTS5, dựa vào nó là dựa vào chi tiết cài đặt;
-    //  ② kho thật đang ở trạng thái NỬA VỜI mà không ai cố ý tạo ra: `salvage.ts` chạy
-    //    'rebuild' (nạp TẤT CẢ, bỏ qua điều kiện trigger) nên tin có trước lần cứu hộ
-    //    cuối thì có posting, tin sau thì không — đo 2026-08-12: tháng 5–7 phủ 98–100%,
-    //    tháng 8 chỉ 8%. Nạp-phần-thiếu sẽ GIỮ NGUYÊN mọi lệch lạc khác đang có; nạp lại
-    //    tất cả đưa chỉ mục về đúng một trạng thái suy ra được từ nguồn (điều 3).
-    // Giá đo trên bản sao 1,9 GB: ~40 s nạp + ~20 s optimize, 0 lời gọi model.
+    // DELETE-ALL then reload EVERYTHING under the new policy, instead of "only adding the missing part".
+    // Two reasons, the second is the decisive one:
+    //  ① there is no CHEAP and SURE way to know whether a row already has postings — the
+    //    `_docsize` table is an internal shadow table of FTS5, relying on it relies on an implementation detail;
+    //  ② the real store is in a HALF-AND-HALF state nobody intended: `salvage.ts` ran
+    //    'rebuild' (loads EVERYTHING, ignoring the trigger condition), so messages from before the last
+    //    rescue have postings and later ones do not — measured 2026-08-12: months 5–7 covered 98–100%,
+    //    month 8 only 8%. Loading-the-missing-part would KEEP every other existing skew; reloading
+    //    everything brings the index to exactly one state derivable from the source (article 3).
+    // Cost measured on a 1.9 GB copy: ~40 s load + ~20 s optimize, 0 model calls.
     //
-    // Migration này KIÊM luôn bản vá lỗi thứ tự trigger UPDATE (xem MESSAGES_FTS_SQL): hai
-    // trigger `_del`/`_ins` bị thay bằng MỘT `messages_au_tri`. Dựng lại toàn bộ postings ở
-    // đây cũng chính là thứ dọn sạch những hàng đã rơi khỏi trigram vì lỗi đó — chúng không
-    // đếm được bằng cách nào rẻ hơn, vì index không lưu dấu vết của thứ nó đã đánh mất.
+    // This migration DOUBLES as the fix for the UPDATE trigger ordering bug (see MESSAGES_FTS_SQL): the two
+    // triggers `_del`/`_ins` are replaced by ONE `messages_au_tri`. Rebuilding all postings
+    // here is also exactly what cleans up the rows that fell out of trigram because of that bug — they cannot
+    // be counted any cheaper, because an index keeps no trace of what it has lost.
     for (const t of ["messages_ai_tri", "messages_ad_tri", "messages_au_tri_del", "messages_au_tri_ins", "messages_au_tri"]) {
       db.exec(`DROP TRIGGER IF EXISTS ${t}`);
     }
@@ -833,29 +833,29 @@ function migrate(db: MemoryDB, fromVersion: number): void {
       "INSERT INTO messages_fts_tri(rowid, content) SELECT id, COALESCE(content, '') FROM messages " +
         "WHERE COALESCE(content, '') NOT LIKE '[tool_result]%'",
     );
-    // Gộp segment ngay: bỏ qua bước này thì truy vấn đầu tiên sau migration phải đọc rất
-    // nhiều segment rời — người dùng gặp một lượt tìm chậm bất thường mà không hiểu vì sao.
+    // Merge segments now: skip this step and the first query after the migration must read very
+    // many loose segments — the user meets an unusually slow search without understanding why.
     db.exec("INSERT INTO messages_fts_tri(messages_fts_tri) VALUES('optimize')");
     version = 21;
   }
   if (version < 22) {
-    // v22 ĐẢO v17: lane trigram nhận LẠI `tool_result`.
+    // v22 REVERSES v17: the trigram lane takes `tool_result` BACK.
     //
-    // v17 cắt nó để tiết kiệm đĩa (trigram 435 -> 309 MB). Nhưng lớp đó hoá ra là lớp YẾU
-    // NHẤT của recall trong khi chiếm ~31% kho, và nó chỉ còn HAI luồng (word + vector) —
-    // mà quan hệ "số luồng -> recall" là đơn điệu và đã đo nhiều lần (plan/17 §3c).
+    // v17 cut it to save disk (trigram 435 -> 309 MB). But that layer turned out to be the WEAKEST
+    // layer of recall while taking ~31% of the store, and it had only TWO streams left (word + vector) —
+    // and the "number of streams -> recall" relation is monotonic and has been measured many times (plan/17 §3c).
     //
-    // Đo A/B trên BẢN SAO trước khi làm (HP điều 15), corpus 108 nhãn, hybrid, --no-rerank:
-    //   tool_result  @1 0% -> 12% · @10 20% -> 28% · MRR 0,060 -> 0,167  (+178%)
-    //   prose        y NGUYÊN (26/41/47/59 · 0,349 -> 0,350)
-    //   tool_use     MRR 0,152 -> 0,171
-    //   keyword      MRR 0,250 -> 0,201  <- TỤT, nằm đúng ngưỡng nhiễu của n=23
-    //   tổng nghiêm  MRR 0,214 -> 0,233 · tương đương 0,435 -> 0,451  (cả hai thước LÊN)
-    // Giá: kho 2.042 -> 2.304 MB (+262 MB) · truy vấn 1.333 -> 1.645 ms (+23%).
-    // Cổng "không lớp nào tụt" TRƯỢT ở keyword ⇒ **user chốt** đánh đổi này (điều 12), vì
-    // phần được ở lớp yếu nhất vượt xa nhiễu còn phần mất thì không.
+    // A/B measured on a COPY before doing it (constitution article 15), 108-label corpus, hybrid, --no-rerank:
+    //   tool_result  @1 0% -> 12% · @10 20% -> 28% · MRR 0.060 -> 0.167  (+178%)
+    //   prose        UNCHANGED (26/41/47/59 · 0.349 -> 0.350)
+    //   tool_use     MRR 0.152 -> 0.171
+    //   keyword      MRR 0.250 -> 0.201  <- DROPPED, right at the noise threshold of n=23
+    //   strict total MRR 0.214 -> 0.233 · equivalent 0.435 -> 0.451  (both measures UP)
+    // Cost: store 2,042 -> 2,304 MB (+262 MB) · query 1,333 -> 1,645 ms (+23%).
+    // The "no layer drops" gate FAILED on keyword ⇒ **user settled** this trade-off (article 12), because
+    // the gain on the weakest layer far exceeds noise while the loss does not.
     //
-    // Chỉ NẠP BÙ phần thiếu, KHÔNG 'rebuild': rebuild nạp lại toàn bộ (~200 MB công vô ích).
+    // Only LOAD the missing part, NOT 'rebuild': rebuild reloads everything (~200 MB of wasted work).
     for (const t of ["messages_ai_tri", "messages_ad_tri", "messages_au_tri"]) {
       db.exec(`DROP TRIGGER IF EXISTS ${t}`);
     }
@@ -864,17 +864,17 @@ function migrate(db: MemoryDB, fromVersion: number): void {
       "INSERT INTO messages_fts_tri(rowid, content) SELECT id, COALESCE(content, '') FROM messages " +
         "WHERE COALESCE(content, '') LIKE '[tool_result]%'",
     );
-    // Gộp segment ngay: nạp một phát 89k hàng đẻ rất nhiều segment rời, để nguyên thì lượt
-    // tìm đầu tiên chậm bất thường mà không ai hiểu vì sao (cùng bài học v21).
+    // Merge segments now: loading 89k rows in one go spawns very many loose segments; left alone, the
+    // first search is unusually slow without anyone understanding why (same lesson as v21).
     db.exec("INSERT INTO messages_fts_tri(messages_fts_tri) VALUES('optimize')");
     version = 22;
   }
   if (version < 23) {
-    // v23: sổ `vec_shipped`. GIEO bằng mọi vector ĐANG CÓ (chỉ hàng chính, rowid < 2^40 — cửa sổ
-    // phụ đi theo tin của nó): giả định kho chung đã đủ tới hôm nâng cấp. Giả định đó SAI cho
-    // phần đã rò trước đó — vì thế lượt `memory vectors-catchup` đầu tiên sau nâng cấp là bước
-    // nghiệm thu bắt buộc (nó dò thiếu bằng cách dựng lại kênh, không tin sổ). Không gieo thì lượt
-    // sync đầu chở lại TOÀN BỘ ~290k vector (~900 MB) — một khối rác đúng nghĩa.
+    // v23: the `vec_shipped` register. SEEDED with every vector CURRENTLY present (main rows only, rowid < 2^40 — secondary
+    // windows go with their message): assumes the shared store was complete up to the upgrade day. That assumption is WRONG for
+    // the part that had leaked before — so the first `memory vectors-catchup` round after the upgrade is a mandatory
+    // acceptance step (it detects gaps by rebuilding the channel, not trusting the register). Without seeding, the first
+    // sync round would carry ALL ~290k vectors again (~900 MB) — a block of junk in the true sense.
     db.exec("CREATE TABLE IF NOT EXISTS vec_shipped (message_id INTEGER PRIMARY KEY)");
     const hasVec = db.prepare(Q.hasVecRowidsTable).get();
     if (hasVec) {
@@ -883,45 +883,45 @@ function migrate(db: MemoryDB, fromVersion: number): void {
     version = 23;
   }
   if (version < 24) {
-    // v24 (2026-08-28): TÀI KHOẢN của phiên web.
+    // v24 (2026-08-28): the ACCOUNT of a web session.
     //
-    // Vì sao cần một CỘT chứ không suy từ chỗ khác: hội thoại nằm theo TÀI KHOẢN, nhưng mọi
-    // tài khoản của cùng một nền đổ chung vào một `source` (`claude-web`). Trước v24 kho
-    // KHÔNG có chiều nào phân biệt chúng ⇒ bày ô tick theo tài khoản là bày một ô không lọc
-    // được gì — đúng thứ "ô tick nói sai về chính nó" mà user bắt 2026-08-28.
+    // Why a COLUMN is needed rather than inferring from elsewhere: conversations live per ACCOUNT, but all
+    // accounts of the same platform pour into one `source` (`claude-web`). Before v24 the store
+    // had NO dimension telling them apart ⇒ showing a checkbox per account showed a box that filters
+    // nothing — exactly the "checkbox lying about itself" the user caught on 2026-08-28.
     //
-    // **CỐ Ý để NULL cho phiên cũ, KHÔNG đoán.** Suy "chắc là main" thì gán sai cho mọi hội
-    // thoại đã kéo từ tài khoản phụ, mà sai kiểu đó thì không ai phát hiện được nữa (điều 12).
-    // Bề mặt hiển thị NULL là "(không rõ)" — một sự thật đọc được, hơn một phỏng đoán im lặng.
-    // Idempotent: kho dựng MỚI đã có cột từ DDL; ép version lùi rồi migrate lại (cổng
-    // `db-migrate-vecshipped` làm đúng thế) mà ALTER mù là `SQLITE_ERROR duplicate column`
-    // — bắt được 2026-08-28 ngay lượt đầu, nhờ cổng cũ chạy QUA v24 chứ không dừng ở v23.
+    // **DELIBERATELY left NULL for old sessions, NO guessing.** Inferring "probably main" would mislabel every
+    // conversation pulled from a secondary account, and that kind of error can never be detected again (article 12).
+    // The display surface shows NULL as "(unknown)" — a readable truth, better than a silent guess.
+    // Idempotent: a FRESHLY built store already has the column from the DDL; forcing the version back and migrating again (the
+    // `db-migrate-vecshipped` gate does exactly that) with a blind ALTER gives `SQLITE_ERROR duplicate column`
+    // — caught on 2026-08-28 on the very first round, thanks to the old gate running PAST v24 instead of stopping at v23.
     const hasAccount = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).some((c) => c.name === "account");
     if (!hasAccount) db.exec("ALTER TABLE sessions ADD COLUMN account TEXT");
     db.exec("CREATE INDEX IF NOT EXISTS idx_sessions_account ON sessions(account)");
     version = 24;
   }
   if (version < 25) {
-    // v25 (2026-08-28, cùng ngày): phiên WEB cũ (account NULL) ⇒ 'main'.
+    // v25 (2026-08-28, the same day): old WEB sessions (account NULL) ⇒ 'main'.
     //
-    // v24 cố ý để NULL "không đoán". Đo lại trên sổ thì đây KHÔNG phải đoán: trước v24 khe
-    // duy nhất từng đăng nhập ĐƯỢC là `main` — mọi khe phụ có bản ghi đều `ok:false`
-    // (`claude#2`), và khe phụ đầu tiên đăng nhập được (`claude#3`) xuất hiện SAU khi v24 đã
-    // đóng dấu mọi lượt nạp mới. Tin NULL vì thế chỉ có thể do `main` kéo về. Còn để NULL thì
-    // cây đẻ một hàng "(không rõ)" lặp lại số của cha — user: *"tự nhiên có ko rõ… là vớ vẩn"*.
-    // Nguồn LOCAL không đụng: chúng không có khái niệm tài khoản, NULL là đúng.
+    // v24 deliberately left NULL "no guessing". Re-measured against the register, this is NOT a guess: before v24 the only
+    // slot that EVER logged in successfully was `main` — every secondary slot with a record is `ok:false`
+    // (`claude#2`), and the first secondary slot that logged in (`claude#3`) appeared AFTER v24 had already
+    // stamped every new ingest. NULL messages can therefore only have been pulled by `main`. Leaving NULL would make
+    // the tree spawn an "(unknown)" row repeating its parent's number — user: *"suddenly there's an unknown… that's nonsense"*.
+    // LOCAL sources are not touched: they have no notion of an account, NULL is correct.
     db.exec("UPDATE sessions SET account='main' WHERE COALESCE(origin,'local')='web' AND account IS NULL");
     version = 25;
   }
   if (version < 26) {
-    // v26 (2026-09-23): mirror thư mục (plan/24 §9). Hai bảng MỚI, không đụng bảng nào sẵn có.
+    // v26 (2026-09-23): folder mirror (plan/24 §9). Two NEW tables, no existing table touched.
     //
-    // **Cố ý KHÔNG gieo gì.** Sổ `vec_shipped` ở v23 phải gieo vì không gieo thì lượt sync đầu
-    // chở lại ~290k vector; ở đây ngược lại — gieo `base` bằng trạng thái hôm nay là khai rằng
-    // hai máy ĐÃ từng khớp ở mọi file, mà điều đó chưa bao giờ đúng (lớp này chưa từng chạy).
-    // Khai bừa một mốc gặp-nhau làm phép phân loại §9.3 đọc mọi khác biệt thật thành "bên kia
-    // sửa" và tự áp — đúng thứ hàng đợi duyệt sinh ra để chặn. Không có `base` ⇒ `§9.4` mục 4
-    // xử là CHẶN-và-hỏi, tức lượt gặp đầu tiên đi qua mắt người. Đó là kết cục ĐÚNG.
+    // **Deliberately seeds NOTHING.** The `vec_shipped` register in v23 had to be seeded because without it the first sync round
+    // would carry ~290k vectors again; here it is the opposite — seeding `base` with today's state would declare that
+    // the two machines HAD matched on every file, which has never been true (this layer has never run).
+    // Declaring a meeting point at random would make the §9.3 classification read every real difference as "the other side
+    // edited" and apply it on its own — exactly what the review queue was born to block. No `base` ⇒ `§9.4` item 4
+    // treats it as BLOCK-and-ask, i.e. the first meeting passes before human eyes. That is the CORRECT outcome.
     db.exec(
       "CREATE TABLE IF NOT EXISTS peer_file_state (" +
         "peer_id TEXT NOT NULL, area TEXT NOT NULL, rel TEXT NOT NULL, " +
@@ -936,15 +936,15 @@ function migrate(db: MemoryDB, fromVersion: number): void {
     version = 26;
   }
   if (version < 27) {
-    // v27 (2026-09-25): "Để sau" là một quyết định phải GIỮ, không phải một dòng để xoá.
+    // v27 (2026-09-25): "Later" is a decision to KEEP, not a row to delete.
     //
-    // Bản trước `dismiss` = DELETE. Phần khai `pending` của `mfiles` (3.5.8) đọc từ chính bảng
-    // này, nên xoá dòng là máy kia thôi thấy ta "đang cầm" và gửi lại ngay lượt sau — với liên
-    // kết thường trực là 30 giây. User: *"t bấm xong 1 hồi nó hiện lại"*. Cột này giữ dòng ở lại
-    // (máy kia thôi gửi) nhưng ẩn nó khỏi mặt trước; máy kia đổi nội dung ⇒ upsert xoá dấu này
-    // ⇒ hỏi lại — đúng nghĩa "để sau": hỏi lại khi CÓ CÁI MỚI, không phải mỗi nửa phút.
+    // Before, `dismiss` = DELETE. The `pending` declaration of `mfiles` (3.5.8) reads from this very table,
+    // so deleting the row makes the other machine stop seeing us as "holding" it and resend it on the next round — with a standing
+    // link that is 30 seconds. User: *"I click it and a while later it shows up again"*. This column keeps the row
+    // (the other machine stops sending) but hides it from the front; the other machine changes the content ⇒ the upsert clears this mark
+    // ⇒ asks again — exactly what "later" means: ask again when there is SOMETHING NEW, not every half minute.
     //
-    // ALTER có kiểm: kho dựng MỚI đã có cột từ `SCHEMA`, thêm lần nữa là "duplicate column".
+    // ALTER with a check: a FRESHLY built store already has the column from `SCHEMA`; adding it again gives "duplicate column".
     const cols = db.prepare("PRAGMA table_info(peer_file_queue)").all() as Array<{ name: string }>;
     if (!cols.some((c) => c.name === "dismissed_at")) {
       db.exec("ALTER TABLE peer_file_queue ADD COLUMN dismissed_at TEXT");
@@ -1004,18 +1004,18 @@ export function openMemory(dbPath: string = currentMemoryDb()): MemoryDB {
   if (!existsSync(dbDir)) mkdirSync(dbDir, { recursive: true });
   const db = new Database(dbPath);
   db.pragma("journal_mode = WAL"); // many readers, single writer
-  // FULL, không phải NORMAL — đổi sau sự cố hỏng DB 2026-08-03, và ĐÃ ĐO chứ không đoán.
+  // FULL, not NORMAL — changed after the DB breakage of 2026-08-03, and MEASURED, not guessed.
   //
-  // Vật chứng của lần hỏng đó: cây bóng FTS5 trỏ tới trang VƯỢT `page_count` — tức trang được
-  // tham chiếu nhưng **chưa bao giờ xuống đĩa**. Đó là chữ ký của MẤT GHI, không phải tranh
-  // chấp ghi (tranh chấp cho ra lệch logic, không tạo được con trỏ vượt cuối file). Đã dựng
-  // phép tái hiện giết cứng tiến trình giữa lúc FTS5 đang trộn: **0/8 lượt hỏng** — nên kill
-  // KHÔNG phải nguyên nhân. Nghi can còn lại là mất ghi ở tầng HĐH/đĩa; máy này là laptop và
-  // nhật ký Windows có "entering sleep — Sleep Reason: Battery".
+  // Evidence of that breakage: the FTS5 shadow tree pointed at pages BEYOND `page_count` — pages that were
+  // referenced but **never reached disk**. That is the signature of LOST WRITES, not of write
+  // contention (contention gives logical skew, it cannot create a pointer past the end of the file). A
+  // reproduction was built that hard-kills the process while FTS5 is merging: **0/8 rounds broken** — so a kill
+  // is NOT the cause. The remaining suspect is lost writes at the OS/disk level; this machine is a laptop and
+  // the Windows log has "entering sleep — Sleep Reason: Battery".
   //
-  // Với WAL, `NORMAL` không fsync ở mỗi commit; `FULL` thì có. Chi phí ĐO ĐƯỢC trên chính tải
-  // per-message của repo (200 giao dịch × 20 tin, có trigger FTS): **12,3ms → 13,0ms mỗi lượt,
-  // đắt hơn 5%**. Đổi lấy việc không mất ghi khi máy ngủ/hết pin thì quá rẻ.
+  // With WAL, `NORMAL` does not fsync at every commit; `FULL` does. The cost MEASURED on the repo's own
+  // per-message load (200 transactions × 20 messages, with the FTS trigger): **12.3ms → 13.0ms per round,
+  // 5% more expensive**. In exchange for not losing writes when the machine sleeps/runs out of battery, that is very cheap.
   db.pragma("synchronous = FULL");
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");

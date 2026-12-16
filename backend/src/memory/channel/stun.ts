@@ -1,39 +1,39 @@
 /**
- * ĐO KIỂU NAT qua STUN công khai — bước ĐO của plan/24 §7 ⑩ (đục lỗ NAT).
+ * MEASURES THE NAT TYPE via public STUN — the MEASURE step of plan/24 §7 ⑩ (NAT hole punching).
  *
- * Vì sao lớp này tồn tại: `§7 ⑩` cấm chọn đường đục lỗ **trên giấy** — phải đo tỉ lệ
- * thành công thật giữa hai mạng TRƯỚC. Mà không đo được nếu không có dụng cụ chạy
- * được ở CẢ HAI máy. Đây là dụng cụ đó, và nó cũng chính là thứ lớp đục lỗ sau này
- * dùng để biết địa chỉ ngoài của chính mình.
+ * Why this layer exists: `§7 ⑩` forbids choosing a hole-punching path **on paper** — the real success
+ * rate between two networks must be measured FIRST. And it cannot be measured without a tool that runs
+ * on BOTH machines. This is that tool, and it is also exactly what the hole-punching layer will later
+ * use to learn its own external address.
  *
- * **Thoả phép thử `§1a-0`:** STUN công khai — không tài khoản, không đăng ký, không
- * máy chủ của user. Server chỉ trả lời *"tôi thấy bạn ở địa chỉ nào"*, giữ **0 byte
- * dữ liệu** ⇒ không đụng HP điều 7 (cùng lý lẽ đã chốt cho dò toàn cầu ở `§1c-a`).
+ * **Passes the `§1a-0` test:** public STUN — no account, no sign-up, no
+ * server of the user's. The server only answers *"I see you at this address"*, keeps **0 bytes
+ * of data** ⇒ does not touch constitution article 7 (the same reasoning settled for global discovery in `§1c-a`).
  *
- * **0 dependency mới** (HP điều 2): `node:dgram` · `node:net` · `node:dns` ·
- * `node:crypto`. STUN Binding Request là 20 byte, không cần thư viện nào.
+ * **0 new dependencies** (constitution article 2): `node:dgram` · `node:net` · `node:dns` ·
+ * `node:crypto`. A STUN Binding Request is 20 bytes, no library needed.
  *
- * **Fail-open tuyệt đối** (HP điều 9): mạng chặn STUN, DNS trượt, server im — lớp này
- * trả `unknown` và KHÔNG BAO GIỜ ném. Nó là thước, không phải cửa chặn.
+ * **Absolute fail-open** (constitution article 9): the network blocks STUN, DNS misses, the server stays silent — this layer
+ * returns `unknown` and NEVER throws. It is a yardstick, not a gate.
  *
- * 🔴 **Điều 13 — kết luận và không-kết-luận không được lẫn.** Phân loại NAT chỉ hợp lệ
- * khi có **≥ 2 IP server KHÁC NHAU** trả lời: một server trả lời thì không thể phân biệt
- * *cone* với *đối xứng*, và đoán theo hướng dễ chịu là đúng lỗi điều 12 cấm. Ca đó trả
- * `unknown`, không trả `endpoint-independent`.
+ * 🔴 **Constitution article 13 — a conclusion and a non-conclusion must not be mixed up.** A NAT classification is only valid
+ * when **≥ 2 DIFFERENT server IPs** answer: with one server answering it is impossible to tell
+ * *cone* from *symmetric*, and guessing the comfortable way is exactly the error constitution article 12 forbids. That case returns
+ * `unknown`, not `endpoint-independent`.
  *
- * 🔴 **Bẫy đã trả giá khi đo lần đầu 2026-09-21 — vì sao mã này DEDUP THEO IP và GIÃN NHỊP:**
- * `stun.l.google.com` và `stun1.l.google.com` giải ra **CÙNG một địa chỉ**
- * (`74.125.250.129`), nên lượt đo đầu nện nó hai lượt rồi năm phép sau đó **hết giờ sạch**.
- * Đọc thành *"mạng chặn"* thì sai hoàn toàn: hỏi lại chính IP đó bằng một socket mới sau
- * 5 giây thì nó trả lời trong **107 ms** — đó là **giới hạn nhịp của server**, không phải
- * của mạng. Năm phép cùng trượt về một hướng ⇒ nghi cái THƯỚC (`02_RULES §BA LUẬT ĐO ②`).
+ * 🔴 **A trap paid for at the first measurement 2026-09-21 — why this code DEDUPES BY IP and SPACES THE BEATS:**
+ * `stun.l.google.com` and `stun1.l.google.com` resolve to **THE SAME address**
+ * (`74.125.250.129`), so the first run hit it twice and then the five probes after that **all timed out**.
+ * Reading that as *"the network blocks"* is completely wrong: asking that same IP again with a new socket after
+ * 5 seconds, it answered in **107 ms** — that is the **server's rate limit**, not
+ * the network's. Five probes all failing in one direction ⇒ suspect the YARDSTICK (`02_RULES §BA LUẬT ĐO ②`).
  */
 import dgram from "node:dgram";
 import net from "node:net";
 import dns from "node:dns/promises";
 import { randomBytes } from "node:crypto";
 
-/** Magic cookie của RFC 5389 — có nó mới phân biệt được STUN mới với RFC 3489 cũ. */
+/** RFC 5389's magic cookie — it is what tells the new STUN apart from the old RFC 3489. */
 const MAGIC_COOKIE = 0x2112a442;
 const TYPE_BINDING_REQUEST = 0x0001;
 const TYPE_BINDING_SUCCESS = 0x0101;
@@ -42,12 +42,12 @@ const ATTR_XOR_MAPPED_ADDRESS = 0x0020;
 const FAMILY_IPV4 = 0x01;
 
 /**
- * Server STUN công khai mặc định. Cố tình nhiều nhà khác nhau: phân loại NAT đòi
- * **≥ 2 IP khác nhau** trả lời, nên một nhà duy nhất là không đủ dù nó có bao nhiêu tên.
+ * Default public STUN servers. Deliberately many different providers: NAT classification needs
+ * **≥ 2 different IPs** answering, so a single provider is not enough however many names it has.
  *
- * Đo 2026-09-21 trên mạng của máy này: UDP **5/6 trả lời**; TCP chỉ **2/7**
- * (`stun.nextcloud.com:443` · `stun.antisip.com:3478`) — phần lớn server đơn giản là
- * KHÔNG phục vụ STUN trên TCP, đó không phải dấu hiệu mạng chặn.
+ * Measured 2026-09-21 on this machine's network: UDP **5/6 answered**; TCP only **2/7**
+ * (`stun.nextcloud.com:443` · `stun.antisip.com:3478`) — most servers simply do
+ * NOT serve STUN over TCP, that is not a sign of the network blocking.
  */
 export const PUBLIC_STUN_SERVERS = [
   "stun.cloudflare.com:3478",
@@ -69,11 +69,11 @@ export interface MappedAddress {
   port: number;
 }
 
-/** Một yêu cầu Binding kèm mã giao dịch để đối chiếu câu trả lời. */
+/** A Binding request with a transaction ID to match the answer against. */
 export function buildBindingRequest(): { request: Buffer; txid: Buffer } {
   const request = Buffer.alloc(20);
   request.writeUInt16BE(TYPE_BINDING_REQUEST, 0);
-  request.writeUInt16BE(0, 2); // không thuộc tính
+  request.writeUInt16BE(0, 2); // no attributes
   request.writeUInt32BE(MAGIC_COOKIE, 4);
   const txid = randomBytes(12);
   txid.copy(request, 8);
@@ -81,11 +81,11 @@ export function buildBindingRequest(): { request: Buffer; txid: Buffer } {
 }
 
 /**
- * Bóc địa chỉ server thấy được. Ưu tiên `XOR-MAPPED-ADDRESS`, rơi về `MAPPED-ADDRESS`
- * cho server đời cũ (đo được: `stun.ekiga.net` chỉ trả bản KHÔNG xor).
+ * Extracts the address the server sees. Prefers `XOR-MAPPED-ADDRESS`, falls back to `MAPPED-ADDRESS`
+ * for old servers (measured: `stun.ekiga.net` only returns the NON-xor version).
  *
- * Trả `null` cho mọi thứ không đọc được — kể cả khi mã giao dịch lệch. Bỏ phép kiểm đó
- * là nhận câu trả lời của một yêu cầu KHÁC, tức đọc sai cổng ngoài của chính mình.
+ * Returns `null` for anything unreadable — including when the transaction ID mismatches. Dropping that check
+ * means accepting the answer to ANOTHER request, i.e. reading your own external port wrong.
  */
 export function parseMappedAddress(msg: Buffer, txid: Buffer): MappedAddress | null {
   if (msg.length < 20) return null;
@@ -109,23 +109,23 @@ export function parseMappedAddress(msg: Buffer, txid: Buffer): MappedAddress | n
     if (type === ATTR_MAPPED_ADDRESS && value.length >= 8 && value[1] === FAMILY_IPV4) {
       plain = { ip: Array.from(value.subarray(4, 8)).join("."), port: value.readUInt16BE(2) };
     }
-    offset += 4 + length + ((4 - (length % 4)) % 4); // thuộc tính đệm về bội số 4
+    offset += 4 + length + ((4 - (length % 4)) % 4); // attributes padded to a multiple of 4
   }
   return plain;
 }
 
 /**
- * Giải MỘT tên ra IPv4 — **`dns.lookup` TRƯỚC, `dns.resolve4` làm đường lùi**.
+ * Resolves ONE name to IPv4 — **`dns.lookup` FIRST, `dns.resolve4` as the fallback**.
  *
- * 🔴 Vì sao thứ tự này, đo trên máy thứ hai 2026-09-21: `channel probe` ở đó in
- * *"không server nào trả lời (0 đã hỏi)"* — **0 đã hỏi**, tức nó chưa gửi một gói nào.
- * Gốc là bản cũ chỉ gọi `dns.resolve4`, mà hàm đó đi thẳng tới DNS server bằng c-ares và
- * **bỏ qua bộ giải tên của hệ điều hành**: không đọc `hosts`, không dùng cache/DoH của
- * Windows, và hỏi nhầm DNS server khi máy có adapter ảo (máy đó có một adapter
- * Hyper-V/WSL). `dns.lookup` đi `getaddrinfo` — cùng đường mọi app khác dùng, nên nó ra.
+ * 🔴 Why this order, measured on the second machine 2026-09-21: `channel probe` there printed
+ * *"no server answered (0 asked)"* — **0 asked**, i.e. it had not sent a single packet.
+ * The root was the old version only calling `dns.resolve4`, and that function goes straight to the DNS server through c-ares and
+ * **skips the operating system's name resolver**: it does not read `hosts`, does not use Windows's cache/DoH,
+ * and asks the wrong DNS server when the machine has a virtual adapter (that machine has a
+ * Hyper-V/WSL adapter). `dns.lookup` goes through `getaddrinfo` — the same path every other app uses, so it resolves.
  *
- * Giữ `resolve4` làm đường lùi vì có ca ngược lại: `getaddrinfo` bị hỏng/chậm trong khi
- * DNS thẳng vẫn ra. Hai đường khác cơ chế ⇒ bịt được hai kiểu hỏng khác nhau.
+ * Keeps `resolve4` as the fallback because the reverse case exists: `getaddrinfo` broken/slow while
+ * direct DNS still resolves. Two paths of different mechanisms ⇒ covers two different kinds of failure.
  */
 async function resolveOne(host: string): Promise<string | null> {
   const viaOs = await dns
@@ -137,20 +137,20 @@ async function resolveOne(host: string): Promise<string | null> {
   return ips[0] ?? null;
 }
 
-/** Kết quả giải tên — giữ luôn phần TRƯỢT để bề mặt nói đúng thứ đang hỏng. */
+/** Name resolution result — keeps the MISSES too so the surface names exactly what is failing. */
 export interface StunResolution {
   servers: StunServer[];
-  /** Tên KHÔNG giải được. Rỗng hết ⇒ bệnh là DNS, KHÁC HẲN "server im". */
+  /** Names that could NOT be resolved. All empty ⇒ the illness is DNS, ENTIRELY DIFFERENT from "server silent". */
   unresolved: string[];
 }
 
 /**
- * Giải tên server rồi **khử trùng THEO IP**. Hai tên trỏ cùng một máy đếm là MỘT —
- * xem bẫy nhịp ở đầu file: trùng IP vừa làm phân loại vô nghĩa, vừa tự gây hết giờ.
+ * Resolves the server names, then **dedupes BY IP**. Two names pointing at the same machine count as ONE —
+ * see the rate trap at the top of the file: a duplicate IP both makes the classification meaningless and causes timeouts by itself.
  *
- * Trả cả danh sách TRƯỢT: không có nó thì `asked = 0` đọc ra thành *"hỏi rồi không ai
- * trả lời"*, trong khi sự thật là **chưa hỏi ai**. Đó đúng kiểu bề mặt nói dối mà
- * `02_RULES §Hành xử` cấm, và nó đã đốt một lượt chẩn đoán thật.
+ * Returns the list of MISSES too: without it `asked = 0` reads as *"asked and nobody
+ * answered"*, while the truth is **nobody was asked yet**. That is exactly the lying surface
+ * `02_RULES §Hành xử` forbids, and it burned one real diagnosis.
  */
 export async function resolveStunServersDetailed(
   hostports: readonly string[] = PUBLIC_STUN_SERVERS,
@@ -178,7 +178,7 @@ export async function resolveStunServers(hostports: readonly string[] = PUBLIC_S
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-/** Một lượt hỏi qua UDP trên socket ĐÃ MỞ — giữ nguyên socket là điều kiện để đo ánh xạ. */
+/** One query over UDP on an ALREADY OPEN socket — keeping the same socket is the condition for measuring the mapping. */
 export function stunQueryUdp(
   socket: dgram.Socket,
   server: { ip: string; port: number },
@@ -212,11 +212,11 @@ export function stunQueryUdp(
 }
 
 /**
- * Một lượt hỏi qua TCP (RFC 5389 cho phép Binding Request trên TCP 3478).
+ * One query over TCP (RFC 5389 allows a Binding Request over TCP 3478).
  *
- * Đây là nửa QUYẾT ĐỊNH của `§7 ⑩`: lớp kênh nói **TCP + TLS 1.3**. Nếu NAT ánh xạ TCP
- * y như UDP thì đục lỗ TCP dùng lại `runSession` **không sửa một dòng**, khỏi phải viết
- * lớp tin cậy trên UDP — đúng khoản đắt nhất mà plan cảnh báo trước.
+ * This is the DECIDING half of `§7 ⑩`: the channel layer speaks **TCP + TLS 1.3**. If the NAT maps TCP
+ * just like UDP, then TCP hole punching reuses `runSession` **without changing a line**, no need to write
+ * a reliability layer over UDP — exactly the most expensive item the plan warned about.
  */
 export function stunQueryTcp(
   server: { ip: string; port: number },
@@ -234,7 +234,7 @@ export function stunQueryTcp(
       try {
         socket.destroy();
       } catch {
-        /* đóng được thì tốt */
+        /* closing is nice if it works */
       }
       resolve(r);
     };
@@ -257,24 +257,24 @@ export function stunQueryTcp(
   });
 }
 
-/** Kiểu ánh xạ của NAT — thứ quyết định đục lỗ có khả thi hay không. */
+/** The NAT's mapping type — what decides whether hole punching is feasible. */
 export type NatMapping =
-  /** Cùng cổng ngoài tới mọi đích ⇒ cone, đục lỗ có cửa. */
+  /** Same external port to every destination ⇒ cone, hole punching has a chance. */
   | "endpoint-independent"
-  /** Cổng ngoài đổi theo đích ⇒ NAT đối xứng, đục lỗ chết từ phía này. */
+  /** External port changes per destination ⇒ symmetric NAT, hole punching is dead from this side. */
   | "address-dependent"
-  /** Chưa đủ dữ kiện để phán — KHÔNG được đọc thành một trong hai vế trên. */
+  /** Not enough facts to judge — must NOT be read as either of the two above. */
   | "unknown";
 
 export interface NatSide {
   asked: number;
   answered: number;
-  /** Số IP server KHÁC NHAU đã trả lời — dưới 2 thì không phân loại được. */
+  /** Number of DIFFERENT server IPs that answered — below 2 it cannot be classified. */
   distinctServers: number;
   mapping: NatMapping;
-  /** Cổng ngoài có bằng cổng nội hay không; `null` = chưa đo được. */
+  /** Whether the external port equals the internal port; `null` = not measured yet. */
   portPreserved: boolean | null;
-  /** Địa chỉ ngoài server thấy được — dùng cho điểm hẹn của lớp đục lỗ. */
+  /** The external address the server sees — used for the hole-punching layer's rendezvous. */
   externalAddress?: string;
   externalPorts: number[];
 }
@@ -282,12 +282,12 @@ export interface NatSide {
 export interface NatMeasurement {
   udp: NatSide;
   tcp: NatSide;
-  /** Ánh xạ có bền qua nhiều lượt cách nhau hay không; `null` = chưa đo được. */
+  /** Whether the mapping stays stable across spaced-out runs; `null` = not measured yet. */
   stable: boolean | null;
   /**
-   * Giải tên được mấy trên mấy. **`resolved === 0` là bệnh DNS, không phải bệnh mạng** —
-   * thiếu trường này thì `asked = 0` đọc thành *"không server nào trả lời"* và người đọc
-   * đi soi tường lửa cho một lượt chưa gửi gói nào (đã xảy ra thật, máy thứ hai 21/09).
+   * How many names resolved out of how many. **`resolved === 0` is a DNS illness, not a network illness** —
+   * without this field `asked = 0` reads as *"no server answered"* and the reader
+   * goes checking the firewall for a run that never sent a packet (this really happened, second machine 21/09).
    */
   dns: { names: number; resolved: number };
 }
@@ -302,10 +302,10 @@ const emptySide = (asked: number): NatSide => ({
 });
 
 /**
- * Phán kiểu ánh xạ từ tập cổng ngoài đã thấy.
+ * Judges the mapping type from the set of external ports seen.
  *
- * Tách thành hàm THUẦN để cổng test soi được luật mà không cần mạng — và để đột biến
- * bỏ phép kiểm `< 2 server` chứng minh được là ĐỎ.
+ * Split out as a PURE function so the test gate can inspect the rule without a network — and so a mutation
+ * removing the `< 2 servers` check can be proven to go RED.
  */
 export function classifyMapping(externalPorts: readonly number[], distinctServers: number): NatMapping {
   if (distinctServers < 2 || externalPorts.length < 2) return "unknown";
@@ -324,18 +324,18 @@ const closeQuietly = (socket: dgram.Socket): void => {
   try {
     socket.close();
   } catch {
-    /* đã đóng thì thôi */
+    /* already closed, fine */
   }
 };
 
 /**
- * Đo cả hai nửa UDP và TCP.
+ * Measures both halves, UDP and TCP.
  *
- * `localPort` là cổng nghe của kênh: đo bằng CHÍNH cổng đó mới trả lời được câu thật
- * sự cần — *"cổng ngoài của máy này có đoán được từ cổng nghe không"*. Đoán được thì
- * điểm hẹn chỉ phải trao ĐỊA CHỈ, không phải thương lượng cổng.
+ * `localPort` is the channel's listening port: measuring with THAT very port is what answers the question that is
+ * really needed — *"can this machine's external port be predicted from its listening port"*. If it can,
+ * the rendezvous only has to exchange an ADDRESS, not negotiate a port.
  *
- * Nhịp giãn `spacingMs` không phải thứ trang trí: xem bẫy giới hạn nhịp ở đầu file.
+ * The `spacingMs` spacing is not decoration: see the rate-limit trap at the top of the file.
  */
 export async function measureNat(
   o: { localPort: number; servers?: readonly string[]; timeoutMs?: number; spacingMs?: number } = { localPort: 0 },
@@ -347,11 +347,11 @@ export async function measureNat(
   const dnsInfo = { names, resolved: servers.length };
   if (!servers.length) return { udp: emptySide(0), tcp: emptySide(0), stable: null, dns: dnsInfo };
 
-  // ── UDP: MỘT socket hỏi mọi server. Giữ nguyên socket là toàn bộ phép thử —
-  // đổi socket giữa các lượt thì cổng ngoài đổi vì lý do khác, và phân loại thành vô nghĩa.
+  // ── UDP: ONE socket asks every server. Keeping the same socket is the whole test —
+  // changing sockets between queries changes the external port for other reasons, and the classification becomes meaningless.
   const udp: NatSide = emptySide(servers.length);
-  // Cổng nghe bị chiếm ⇒ rơi về cổng tuỳ ý. Vẫn đo được KIỂU ánh xạ, chỉ mất vế
-  // "cổng ngoài có bằng cổng nghe không" — nên đo tiếp chứ không bỏ cuộc (điều 9).
+  // Listening port taken ⇒ fall back to an arbitrary port. The mapping TYPE can still be measured, only the part
+  // "does the external port equal the listening port" is lost — so keep measuring rather than give up (constitution article 9).
   const socket: dgram.Socket | null = await openUdp(o.localPort).catch(() => openUdp(0).catch(() => null));
   const udpLocalPort = socket?.address().port ?? 0;
   if (socket) {
@@ -369,8 +369,8 @@ export async function measureNat(
   udp.mapping = classifyMapping(udp.externalPorts, udp.distinctServers);
   udp.portPreserved = udp.externalPorts.length && udpLocalPort ? udp.externalPorts.every((p) => p === udpLocalPort) : null;
 
-  // ── Bền theo thời gian: cùng socket, XOAY server để không server nào bị nện.
-  // Ánh xạ nhảy cổng giữa hai lượt là giết cả sơ đồ "hai bên cùng gọi vào cổng đã đoán".
+  // ── Stability over time: the same socket, ROTATING servers so no server gets hammered.
+  // A mapping that jumps ports between two queries kills the whole "both sides call into the predicted port" scheme.
   let stable: boolean | null = null;
   if (socket && servers.length) {
     const seen: number[] = [];
@@ -383,8 +383,8 @@ export async function measureNat(
   }
   if (socket) closeQuietly(socket);
 
-  // ── TCP: mỗi server một cổng nội RIÊNG. Dùng lại một cổng nội cho lượt thứ hai thì
-  // Windows để nó trong TIME_WAIT và phép đo tự trượt — đó là cái thước, không phải NAT.
+  // ── TCP: each server its OWN internal port. Reusing one internal port for the second query
+  // leaves it in TIME_WAIT on Windows and the measurement fails by itself — that is the yardstick, not the NAT.
   const tcp: NatSide = emptySide(servers.length);
   let tcpIndex = 0;
   for (const server of servers) {
@@ -400,8 +400,8 @@ export async function measureNat(
     tcpIndex += 1;
     await sleep(spacingMs);
   }
-  // Cổng nội khác nhau mỗi lượt ⇒ tập cổng ngoài không so được trực tiếp. Khi cổng được
-  // GIỮ NGUYÊN thì chính điều đó đã là bằng chứng ánh xạ không phụ thuộc đích.
+  // Internal ports differ per query ⇒ the external port sets cannot be compared directly. When the port is
+  // KEPT THE SAME, that itself is proof that the mapping does not depend on the destination.
   tcp.mapping =
     tcp.distinctServers >= 2 && tcp.portPreserved === true
       ? "endpoint-independent"
@@ -411,29 +411,29 @@ export async function measureNat(
 }
 
 /**
- * Địa chỉ ngoài của chính máy này — **UDP TRƯỚC, TCP làm đường lùi**.
+ * This machine's own external address — **UDP FIRST, TCP as the fallback**.
  *
- * Tách khỏi `measureNat` vì hai câu hỏi khác nhau: kia phân loại NAT (phải hỏi MỌI server,
- * giãn nhịp, mất chục giây), đây chỉ cần *"tôi ở địa chỉ nào"* ⇒ server đầu tiên trả lời
- * là xong.
+ * Split from `measureNat` because the two questions differ: that one classifies the NAT (must ask EVERY server,
+ * space the beats, takes tens of seconds), this one only needs *"what address am I at"* ⇒ the first server that answers
+ * is enough.
  *
- * 🔴 **Thứ tự UDP-trước là bản vá, không phải gu.** Bản cũ (`refreshExternalAddress`) chỉ
- * hỏi TCP, mà đo 2026-09-21: UDP **5/6** server trả lời, TCP chỉ **2/6** — phần lớn server
- * không phục vụ STUN trên TCP. Máy nào rơi vào 0/6 TCP thì **không bao giờ** đo được địa
- * chỉ ngoài ⇒ mã máy ra bản TRẦN 59 ký tự ⇒ máy kia dán vào nhận *"không thấy máy đó"*.
- * Đó đúng ca đã gặp trên máy thứ hai.
+ * 🔴 **The UDP-first order is a fix, not a taste.** The old version (`refreshExternalAddress`) only
+ * asked TCP, and measured 2026-09-21: UDP **5/6** servers answered, TCP only **2/6** — most servers
+ * do not serve STUN over TCP. A machine that lands on 0/6 TCP can **never** measure its external
+ * address ⇒ the machine code comes out as the BARE 59-character version ⇒ the other machine pastes it and gets *"cannot see that machine"*.
+ * That is exactly the case met on the second machine.
  *
- * Fail-open (điều 9): không đo được ⇒ `null`, người gọi tự xử.
+ * Fail-open (constitution article 9): cannot measure ⇒ `null`, the caller handles it.
  */
 export interface PublicIpResult {
   ip: string | null;
   /**
-   * Vì sao KHÔNG có địa chỉ. `null` = có rồi.
-   * · `dns` — không giải được tên server nào ⇒ bệnh ở bộ giải tên của MÁY, không phải mạng.
-   * · `no-answer` — giải được tên, hỏi rồi, **không ai trả lời** ⇒ mạng chặn STUN.
+   * Why there is NO address. `null` = there is one.
+   * · `dns` — no server name could be resolved ⇒ the illness is in the MACHINE's name resolver, not the network.
+   * · `no-answer` — names resolved, queried, **nobody answered** ⇒ the network blocks STUN.
    *
-   * 🔴 Vì sao phải tách: `null` trần không nói gì, và máy thứ hai đã kẹt đúng chỗ đó 22/09 —
-   * mã máy ra bản TRẦN, người đọc không có cách nào biết phải đi sửa DNS hay đi sửa tường lửa.
+   * 🔴 Why they must be split: a bare `null` says nothing, and the second machine got stuck exactly there on 22/09 —
+   * the machine code came out BARE, and the reader had no way to know whether to go fix DNS or the firewall.
    */
   why: "dns" | "no-answer" | null;
   names: number;
@@ -446,8 +446,8 @@ export async function stunPublicIp(o: { timeoutMs?: number; servers?: readonly s
   const { servers } = await resolveStunServersDetailed(o.servers);
   const base = { names, resolved: servers.length };
   if (!servers.length) return { ip: null, why: "dns", ...base };
-  // MỘT socket cho mọi lượt hỏi UDP: mở socket mới mỗi lượt là đổi cổng nguồn, tốn thêm
-  // một ánh xạ NAT cho việc chỉ cần đọc địa chỉ.
+  // ONE socket for every UDP query: opening a new socket per query changes the source port, costing another
+  // NAT mapping for something that only needs to read the address.
   const socket = await openUdp(0).catch(() => null);
   if (socket) {
     try {
@@ -467,10 +467,10 @@ export async function stunPublicIp(o: { timeoutMs?: number; servers?: readonly s
 }
 
 /**
- * Đục lỗ có cửa hay không, nói bằng một câu.
+ * Whether hole punching has a chance, said in one sentence.
  *
- * Trả `null` khi CHƯA ĐỦ DỮ KIỆN — gọi là "không được" cũng sai như gọi là "được"
- * (điều 12: không đo được thì ghi *chưa đo*, đừng ghi *sạch*).
+ * Returns `null` when there are NOT ENOUGH FACTS — calling it "not possible" is as wrong as calling it "possible"
+ * (constitution article 12: what cannot be measured is written as *not measured*, not as *clean*).
  */
 export function holePunchViable(m: NatMeasurement): boolean | null {
   const sides = [m.udp, m.tcp];

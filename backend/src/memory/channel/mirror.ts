@@ -1,52 +1,52 @@
 /**
- * MIRROR THƯ MỤC — lớp FILE của kênh máy-tới-máy (plan/24 §9).
+ * FOLDER MIRROR — the FILE layer of the machine-to-machine channel (plan/24 §9).
  *
- * Kênh vốn chỉ chở **KHỐI** của kho bộ nhớ. Mục này chở thứ còn lại: bốn thư mục mà
- * `§9.1` chốt, và chúng là những thứ **KHÔNG đi qua git** (`.gitignore` neo `/docs/` ·
- * `/docs_visual/` · `/attic/` · `/global-memory/`) nên trước nay không có đường nào
- * sang máy khác. Đó là nguyên văn chỗ user chỉ 2026-09-23: *"bên kia xem được nhưng
- * không nhận được mirror thư mục từ bên đây"*.
+ * The channel used to carry only **BLOCKS** of the memory store. This section carries the rest: the four folders that
+ * `§9.1` settled, and they are things that **DO NOT go through git** (`.gitignore` anchors `/docs/` ·
+ * `/docs_visual/` · `/attic/` · `/global-memory/`) so until now they had no path
+ * to another machine. That is verbatim what the user pointed out 2026-09-23: *"the other side can view it but
+ * does not receive the folder mirror from this side"*.
  *
- * ── HAI HẠNG, HAI BÀI TOÁN (§9.0 · §9.1) ──────────────────────────────────────────────
+ * ── TWO KINDS, TWO PROBLEMS (§9.0 · §9.1) ──────────────────────────────────────────────
  *
  * | | `files/` | `docs/` · `docs_visual/` · `attic/` |
  * |---|---|---|
- * | định danh | **TÊN LÀ sha256** ⇒ trùng tên = trùng nội dung | đường dẫn; nội dung đổi được |
- * | hai máy cùng đụng | **không thể** | **có thật** |
- * | cách hội tụ | chở thẳng, chỉ THÊM | luật `§9.4`, có hàng đợi duyệt |
+ * | identity | **THE NAME IS the sha256** ⇒ same name = same content | the path; content can change |
+ * | both machines touch it | **impossible** | **really happens** |
+ * | how it converges | carried straight, ADD only | rule `§9.4`, with a review queue |
  *
- * Vì thế `files/` **không băm lại** — `plan/25 §2` chốt tệp trong đó BẤT BIẾN và tên
- * mang sẵn chữ ký, nên băm lại 832 MB mỗi lượt là trả tiền cho một câu hỏi đã có đáp
- * án. Ba thư mục kia chỉ ~2 MB tổng (đo bên dưới) nên băm trọn là rẻ.
+ * So `files/` is **not re-hashed** — `plan/25 §2` settled that files in it are IMMUTABLE and the name
+ * already carries the signature, so re-hashing 832 MB every round is paying for a question that already has an
+ * answer. The other three folders are only ~2 MB in total (measured below) so hashing them fully is cheap.
  *
- * ── 🔴 KHÔNG BAO GIỜ CHỞ FILE DATABASE — luật cứng, không phải bộ lọc tiện tay ─────────
+ * ── 🔴 NEVER CARRY A DATABASE FILE — a hard rule, not a convenience filter ─────────
  *
- * HP điều 11 cấm đặt kho sống trong vùng đồng bộ, và repo này đã hỏng kho **hai lần**
- * (03/08 · 04/08) đúng vì vế đó. `§9.7` điều 8 đòi cổng phải ĐỎ nếu `global_memory.db`
- * lọt vào danh sách chở — luật ở đây là **cùng một bất biến, mở rộng cho mọi file
- * database**, không phải một luật mới:
+ * Constitution article 11 forbids putting a live store in a synced area, and this repo has broken its store **twice**
+ * (03/08 · 04/08) exactly because of that. `§9.7` item 8 demands the gate go RED if `global_memory.db`
+ * slips into the carry list — the rule here is **the same invariant, extended to every
+ * database file**, not a new rule:
  *
- * · một file `.db` đang mở WAL thì bản chép được là bản RÁCH — nội dung nằm một nửa
- *   trong `-wal`, và chở cả cặp cũng không cứu được vì hai file chụp ở hai thời điểm;
- * · nó lớn và nó **không hợp nhất được** — hai máy cùng sửa thì không có "đoạn" nào để
- *   trộn, chỉ có chọn cả file, tức mất trọn việc của một bên.
+ * · a `.db` file with an open WAL gives a TORN copy — half the content sits
+ *   in `-wal`, and carrying the pair does not save it because the two files are captured at two moments;
+ * · it is big and it **cannot be merged** — when two machines both edit it there is no "section" to
+ *   blend, only picking the whole file, i.e. losing all of one side's work.
  *
- * **Đo 2026-09-23, và đây là lý do luật này phải có ngay từ lượt đầu:** `attic/` cân
- * **1.181 MB**, trong đó **1.237 MB là MỘT file** — `attic/zemory-lab/lab.db`, bản sao
- * kho của lượt thí nghiệm `plan/19` đã chốt KHÔNG tráo. Không có luật này thì lượt
- * mirror đầu tiên chở 1,2 GB một kho chết qua dây. Trừ nó ra: `attic` còn **~2 MB**.
+ * **Measured 2026-09-23, and this is why the rule had to exist from the first round:** `attic/` weighs
+ * **1.181 MB**, of which **1.237 MB is ONE file** — `attic/zemory-lab/lab.db`, a copy of the
+ * store from the `plan/19` experiment that was settled as NOT swapped in. Without this rule the first
+ * mirror round would carry 1.2 GB of a dead store over the wire. Without it: `attic` is **~2 MB**.
  *
- * ── TRẦN MỘT FILE ────────────────────────────────────────────────────────────────────
+ * ── ONE-FILE CAP ────────────────────────────────────────────────────────────────────
  *
- * Khối đi trong MỘT khung (`wire.ts`), nên file cũng vậy. Trần đặt ở 64 MB chứ không
- * phải `MAX_FRAME_BYTES` (512 MB): một khung 512 MB là 512 MB Buffer nằm trong RAM ở
- * CẢ HAI đầu cùng lúc. File lớn nhất trong phạm vi thật là 6,5 MB (ảnh), nên 64 MB đã
- * là rất rộng.
+ * A block travels in ONE frame (`wire.ts`), and so does a file. The cap is set at 64 MB and not
+ * `MAX_FRAME_BYTES` (512 MB): a 512 MB frame is a 512 MB Buffer sitting in RAM at
+ * BOTH ends at once. The largest file in the real scope is 6.5 MB (an image), so 64 MB is already
+ * very generous.
  *
- * Và cùng doctrine `blocks.ts`: **thứ mình không chở nổi thì KHÔNG KHAI**. Khai rồi
- * không gửi là nói với máy kia *"tôi có"* cho một thứ nó sẽ không bao giờ nhận được,
- * mà nó đọc lời khai đó rồi thôi không hỏi nữa ⇒ hai máy lệch vĩnh viễn trong im lặng.
- * Bỏ qua thì phải NÓI RA.
+ * And the same doctrine as `blocks.ts`: **what we cannot carry we DO NOT DECLARE**. Declaring it
+ * and not sending it tells the other machine *"I have it"* for something it will never receive,
+ * and it reads that declaration and stops asking ⇒ the two machines drift forever in silence.
+ * Skipping something must be SAID OUT LOUD.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -58,46 +58,46 @@ export type MirrorArea = "docs" | "docs_visual" | "attic";
 
 export const MIRROR_AREAS: readonly MirrorArea[] = ["docs", "docs_visual", "attic"] as const;
 
-/** Trần một file. Xem khối chú thích đầu file: đây là trần RAM, không phải trần giao thức. */
+/** One-file cap. See the comment block at the top of the file: this is a RAM cap, not a protocol cap. */
 export const MAX_MIRROR_FILE_BYTES = 64 * 1024 * 1024;
 
 /**
- * Ngưỡng giữ NỘI DUNG bản `base` để hợp nhất theo đoạn (`§9.3`).
- * Trên ngưỡng, hoặc nhị phân ⇒ rơi về chọn-cả-file (`§9.5`).
+ * Threshold for keeping the CONTENT of the `base` version for section-level merging (`§9.3`).
+ * Above the threshold, or binary ⇒ falls back to pick-the-whole-file (`§9.5`).
  */
 export const MAX_TEXT_MERGE_BYTES = 1024 * 1024;
 
 export interface MirrorRoot {
   area: MirrorArea;
-  /** Đường tuyệt đối TRÊN MÁY NÀY. Máy kia có đường của nó — đường không bao giờ đi qua dây. */
+  /** Absolute path ON THIS MACHINE. The other machine has its own path — paths never go over the wire. */
   path: string;
 }
 
 export interface MirrorEntry {
   area: MirrorArea;
-  /** Đường tương đối trong mục, luôn dùng `/` — đây là thứ DUY NHẤT đi trên dây. */
+  /** Relative path within the section, always using `/` — this is the ONLY thing that goes on the wire. */
   rel: string;
   size: number;
   mtimeMs: number;
-  /** sha256 hex. Vắng ở mục địa chỉ-theo-nội-dung (tên đã là chữ ký). */
+  /** sha256 hex. Absent for content-addressed sections (the name is already the signature). */
   hash?: string;
 }
 
 export interface ScanResult {
   entries: MirrorEntry[];
-  /** File bị bỏ qua kèm lý do — để bề mặt nói ra thay vì lệch trong im lặng. */
+  /** Files skipped with the reason — so the surface says it instead of drifting in silence. */
   skipped: Array<{ rel: string; reason: string; size: number }>;
 }
 
 /**
- * Tên file KHÔNG BAO GIỜ được chở. Kiểm theo ĐUÔI, hạ chữ thường.
+ * File names that are NEVER carried. Checked by SUFFIX, lowercased.
  *
- * `-wal`/`-shm` nằm trong danh sách dù chúng vô nghĩa nếu thiếu `.db`: bỏ sót chúng là
- * để lại đúng hai file làm người đọc tưởng kho đã đi qua.
+ * `-wal`/`-shm` are in the list even though they are meaningless without the `.db`: missing them would
+ * leave behind exactly two files that make a reader think the store went across.
  */
 const DB_SUFFIXES = [".db", ".db-wal", ".db-shm", ".sqlite", ".sqlite3", ".sqlite-wal", ".sqlite-shm"];
 
-/** Thư mục không bao giờ đi vào: máy móc của git/npm, và thư mục nháp theo `02_RULES §FILE TẠM`. */
+/** Folders never entered: git/npm machinery, and scratch folders per `02_RULES §FILE TẠM`. */
 const SKIP_DIRS = new Set([".git", "node_modules", ".venv", "__pycache__", "scratchpad", "dist"]);
 
 function isDatabaseFile(name: string): boolean {
@@ -105,23 +105,23 @@ function isDatabaseFile(name: string): boolean {
   return DB_SUFFIXES.some((s) => low.endsWith(s));
 }
 
-/** File nháp theo chính luật của repo — thứ *phải* chết, chở đi là chở rác. */
+/** Scratch files per the repo's own rule — things that *must* die, carrying them is carrying junk. */
 function isScratchFile(name: string): boolean {
   return name.startsWith("_scratch_") || name.startsWith(".tmp_") || name.endsWith(".md.bak");
 }
 
 /**
- * CỜ ĐỒNG Ý của guard (`docs/hooks/.allow-*`) — không bao giờ rời máy đã sinh ra nó.
+ * The guard's CONSENT FLAGS (`docs/hooks/.allow-*`) — never leave the machine that created them.
  *
- * 🔴 Bắt tại trận 2026-09-24: `docs/hooks/.allow-push` nằm trong hàng đợi duyệt của máy này, chở
- * sang từ máy kia. Tệp đó KHÔNG phải tài liệu — nó là **mã uỷ quyền một-lần** cho đúng một việc
- * người dùng vừa cho phép trên MỘT máy (`guard.cjs §consumeFlag`). Bay sang máy thứ hai thì guard
- * bên đó mở cửa cho một lệnh mà chủ máy chưa hề đồng ý, và tệ hơn: nó vượt cửa **im lặng**, đúng
- * kiểu hỏng mà cả lớp guard sinh ra để chặn.
+ * 🔴 Caught red-handed 2026-09-24: `docs/hooks/.allow-push` sat in this machine's review queue, carried
+ * over from the other machine. That file is NOT a document — it is a **one-time authorisation code** for exactly one action
+ * the user just allowed on ONE machine (`guard.cjs §consumeFlag`). Flown to a second machine, the guard
+ * there opens the door for a command the machine's owner never agreed to, and worse: it passes **silently**, exactly
+ * the kind of failure the whole guard layer exists to block.
  *
- * Cùng hạng với `data/` trong `§9.8` (khoá chia sẻ · bí mật · phiên đăng nhập): **thẩm quyền là
- * thuộc tính của MÁY, không phải của repo**. Chặn theo HẠNG (`.allow-*` dưới `hooks/`) chứ không
- * theo một cái tên, vì thêm một cờ mới — `.allow-delete`, `.allow-docs-write` — là lỗ mở lại.
+ * Same class as `data/` in `§9.8` (share key · secrets · sign-in sessions): **authority is
+ * a property of the MACHINE, not of the repo**. Blocked by CLASS (`.allow-*` under `hooks/`) rather than
+ * by one name, because adding a new flag — `.allow-delete`, `.allow-docs-write` — would reopen the hole.
  */
 function isConsentFlag(rel: string, name: string): boolean {
   // File harness keeps flags in `docs/hooks/`; folder harness in `docs/.harness-state/` (policy `flags_dir`).
@@ -139,10 +139,10 @@ function isMachineState(rel: string, name: string): boolean {
 }
 
 /**
- * Lý do một đường dẫn bị loại, hoặc `null` nếu nó được chở.
+ * The reason a path is excluded, or `null` if it is carried.
  *
- * Tách thành hàm THUẦN để cổng soi thẳng được — cổng đầu-cuối không chứng minh nổi
- * *"vì sao"* một file không có mặt (bài học `plan/24 §6f`: đo đầu-cuối không canh nổi luật pha).
+ * Split into a PURE function so the gate can check it directly — an end-to-end gate cannot prove
+ * *"why"* a file is absent (lesson of `plan/24 §6f`: end-to-end measurement cannot guard a phase rule).
  */
 export function excludeReason(rel: string, name: string, size: number): string | null {
   if (rel.split("/").some((seg) => SKIP_DIRS.has(seg))) return "thư mục kỹ thuật";
@@ -155,37 +155,37 @@ export function excludeReason(rel: string, name: string, size: number): string |
 }
 
 /**
- * Bốn gốc trên MÁY NÀY. Gốc không tồn tại thì vắng mặt — fail-open (điều 9): một máy
- * chưa có `docs_visual/` vẫn đồng bộ được ba mục còn lại.
+ * The four roots ON THIS MACHINE. A root that does not exist is absent — fail-open (constitution article 9): a machine
+ * without `docs_visual/` yet can still sync the other three sections.
  *
- * `docs`/`docs_visual`/`attic` treo ở repo của CHÍNH zemory (`selfRepoRoot`), không
- * phải ở kho: chúng là hồ sơ của bản cài, nằm trong cây repo. `files` treo ở gốc KHO
- * (`filesRoot`) vì nó đi cùng kho (plan/25 §1).
+ * `docs`/`docs_visual`/`attic` hang off zemory's OWN repo (`selfRepoRoot`), not
+ * the store: they are the install's records, living in the repo tree. `files` hangs off the STORE root
+ * (`filesRoot`) because it goes with the store (plan/25 §1).
  */
 export function mirrorRoots(opts: { repoRoot?: string; storeRoot?: string } = {}): MirrorRoot[] {
   return MIRROR_AREAS.map((area) => mirrorRootFor(area, opts)).filter((r): r is MirrorRoot => Boolean(r) && existsSync((r as MirrorRoot).path));
 }
 
 /**
- * Chỗ một mục SẼ nằm trên máy này — **tồn tại hay chưa cũng trả về**.
+ * Where a section WILL live on this machine — **returned whether it exists yet or not**.
  *
- * 🔴 Đây là nửa còn lại của `mirrorRoots()`, và thiếu nó là một lỗi ĐÃ TRẢ GIÁ THẬT
- * (đo trên hai máy 2026-09-24). Chiều NHẬN từng gọi chính `mirrorRoots()`, tức nó chỉ nhận
- * được mục mà máy này **đã có thư mục**. Nhưng thư mục đó chỉ sinh ra khi có file đầu tiên
- * được ghi vào — mà phép ghi lại bị chặn vì thư mục chưa có. Vòng luẩn quẩn khép kín:
- * **một máy mới không bao giờ nhận được gì**, và không lỗi nào nổ ở đầu gửi.
+ * 🔴 This is the other half of `mirrorRoots()`, and lacking it was a bug that WAS REALLY PAID FOR
+ * (measured on two machines 2026-09-24). The RECEIVE side used to call `mirrorRoots()` itself, i.e. it could only receive
+ * sections for which this machine **already had a folder**. But that folder only comes into being when the first file
+ * is written into it — and the write was blocked because the folder did not exist. A closed vicious circle:
+ * **a new machine never receives anything**, and no error fires at the sending end.
  *
- * Triệu chứng đo được: đầu gửi log `đã gửi "xong" (5560 file)` **lặp lại nguyên con số đó**
- * qua tám lượt liên tiếp — giữ được dù một file thì lượt sau phải tụt. Đúng ca "máy mới nhận
- * bàn giao" mà HP điều 16 đặt làm mục đích của cả hệ.
+ * Measured symptom: the sender logged `đã gửi "xong" (5560 file)` **repeating that exact number**
+ * over eight rounds in a row — had even one file been kept, the next round's count would have dropped. Exactly the "new machine takes
+ * the handover" case that constitution article 16 sets as the purpose of the whole system.
  *
- * Hai hàm, hai câu hỏi, đừng gộp lại: *"quét cái gì"* chỉ hỏi thứ CÓ THẬT · *"ghi vào đâu"*
- * phải trả lời được cả khi chưa có gì. `writeFileAtomic` tự tạo thư mục cha, nên chỗ ghi
- * đầu tiên là chỗ thư mục ra đời.
+ * Two functions, two questions, do not merge them: *"what to scan"* only asks about what REALLY EXISTS · *"where to write"*
+ * must be answerable even when nothing exists yet. `writeFileAtomic` creates the parent folder itself, so the first
+ * write is where the folder is born.
  */
 export function mirrorRootFor(area: MirrorArea, opts: { repoRoot?: string; storeRoot?: string } = {}): MirrorRoot | null {
   const repo = opts.repoRoot ?? selfRepoRoot();
-  // Không biết repo nằm đâu thì TỪ CHỐI — đoán một chỗ để ghi vào là tệ hơn không ghi.
+  // If we do not know where the repo is, REFUSE — guessing a place to write into is worse than not writing.
   return repo ? { area, path: join(repo, area) } : null;
 }
 
@@ -205,7 +205,7 @@ export function scanArea(root: MirrorRoot): ScanResult {
     try {
       names = readdirSync(dir);
     } catch {
-      return; // thư mục đọc không được ⇒ bỏ qua, không làm chết cả lượt (điều 9)
+      return; // unreadable folder ⇒ skip it, do not kill the whole round (constitution article 9)
     }
     for (const name of names) {
       const abs = join(dir, name);
@@ -246,7 +246,7 @@ export function scanArea(root: MirrorRoot): ScanResult {
   return { entries, skipped };
 }
 
-/** Quét cả bốn mục. */
+/** Scans all four sections. */
 export function scanMirror(opts: { repoRoot?: string; storeRoot?: string } = {}): ScanResult {
   const entries: MirrorEntry[] = [];
   const skipped: ScanResult["skipped"] = [];
@@ -271,23 +271,23 @@ export function hashBytes(bytes: Buffer): string {
 }
 
 /**
- * Đường tuyệt đối của một mục trên máy này — và là CỬA DUY NHẤT dịch `rel` thành đường.
+ * Absolute path of a section on this machine — and the ONLY DOOR that translates `rel` into a path.
  *
- * 🔴 Trả `null` cho mọi đường thoát ra ngoài gốc. `rel` tới TỪ MÁY KIA, nên nó là dữ
- * liệu không tin được: `../` hay một đường tuyệt đối trong đó là lệnh ghi ra ngoài vùng
- * mirror — tức một máy đã ghép đôi ghi được vào bất cứ đâu trên đĩa của ta. Kiểm bằng
- * cách dựng đường rồi so tiền tố, KHÔNG bằng cách soi chuỗi tìm `..` (soi chuỗi trượt
- * trên `%2e%2e`, trên `...`, và trên mọi kiểu viết lạ).
+ * 🔴 Returns `null` for any path escaping the root. `rel` comes FROM THE OTHER MACHINE, so it is
+ * untrusted data: a `../` or an absolute path in it is a command to write outside the mirror
+ * area — i.e. a paired machine could write anywhere on our disk. Checked by
+ * building the path and comparing the prefix, NOT by scanning the string for `..` (string scanning misses
+ * `%2e%2e`, `...`, and every odd spelling).
  */
 export function resolveMirrorPath(root: MirrorRoot, rel: string): string | null {
   if (!rel || rel.startsWith("/") || rel.startsWith("\\") || /^[A-Za-z]:/.test(rel)) return null;
   const abs = join(root.path, rel);
   const base = root.path.endsWith(sep) ? root.path : root.path + sep;
   if (!abs.startsWith(base)) return null;
-  if (isDatabaseFile(basename(abs))) return null; // luật cứng áp cả chiều NHẬN
-  // Cờ đồng ý cũng áp HAI ĐẦU: chặn bên gửi mới chỉ vá máy đã cập nhật, mà thứ nguy hiểm đến từ
-  // máy KIA. Một máy đời cũ vẫn chở `.allow-push` sang, nên bên nhận phải tự từ chối — cùng lý do
-  // `resolveMirrorPath` đã tự kiểm `../` thay vì tin tiêu đề của đối phương.
+  if (isDatabaseFile(basename(abs))) return null; // the hard rule applies on the RECEIVE side too
+  // Consent flags also apply at BOTH ENDS: blocking on the sending side only patches updated machines, while the danger comes from
+  // the OTHER machine. An old-generation machine still carries `.allow-push` over, so the receiver must refuse on its own — the same reason
+  // `resolveMirrorPath` checks `../` itself instead of trusting the peer's header.
   if (isConsentFlag(rel.replace(/\\/g, "/"), basename(abs))) return null;
   return abs;
 }

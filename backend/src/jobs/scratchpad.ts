@@ -1,43 +1,43 @@
-// Dọn thư mục nháp của host — thứ phình vô hạn mà không ai nhìn.
+// Clean up the host's scratch folders — something that grows without limit while no one looks.
 //
-// Vì sao cần: harness cho agent một thư mục tạm mỗi PHIÊN (`<temp>/claude/<project>/<session>/
-// scratchpad`). Một phiên làm việc nặng để lại hàng GB ở đó — đo 2026-08-20 trên đúng một phiên:
-// **3,97 GB** (model ONNX tải về để đo, cache HuggingFace, profile trình duyệt, JSON số liệu).
-// Không tiến trình nào dọn, không cổng nào kêu, và người dùng chỉ phát hiện khi đĩa đầy.
+// Why it is needed: the harness gives the agent a temp folder per SESSION (`<temp>/claude/<project>/<session>/
+// scratchpad`). A heavy work session leaves GBs there — measured 2026-08-20 on just one session:
+// **3.97 GB** (ONNX model downloaded for measuring, HuggingFace cache, browser profile, metrics JSON).
+// No process cleans it, no gate complains, and the user only finds out when the disk is full.
 //
-// Vì sao là JOB chứ không phải lời dặn: user nói thẳng — *"đợi t kiểm thì t ko nhớ và cũng lâu
-// mới làm"*. Cùng doctrine với `structure-sync`/`conform`: thứ CHẶN drift là code, không phải
-// một dòng luật ai đó phải nhớ.
+// Why a JOB and not an instruction: the user said it plainly — *"waiting for me to check, I won't remember and only do it
+// once in a long while"*. Same doctrine as `structure-sync`/`conform`: what BLOCKS drift is code, not
+// a line of rules someone has to remember.
 //
-// BỐN RÀNG BUỘC AN TOÀN (đây là job tự xoá file — phải khắt khe hơn bình thường):
-//  ① CHỈ đụng thư mục khớp đúng khuôn `.../claude/<project>/<session>/scratchpad` — không nhận
-//     một đường dẫn tuỳ ý nào khác. Ghi nhầm chỗ ở đây là xoá nhầm dữ liệu người ta.
-//  ② KHÔNG BAO GIỜ đụng phiên đang chạy (bỏ qua `keepSession`, và bỏ qua mọi thư mục vừa được
-//     ghi trong `MIN_AGE_MS`) — dọn dưới chân một phiên đang làm việc là phá việc đang làm.
-//  ③ Xoá phiên CŨ NHẤT trước, và chỉ tới khi về dưới trần; không "dọn cho sạch".
-//  ④ Fail-open tuyệt đối (HP điều 9): mọi lỗi đều nuốt, job này hỏng không được kéo theo ai.
+// FOUR SAFETY CONSTRAINTS (this is a job that deletes files by itself — it must be stricter than usual):
+//  ① ONLY touch folders matching exactly the mould `.../claude/<project>/<session>/scratchpad` — accept no
+//     other arbitrary path. A wrong place here means deleting someone's files by mistake.
+//  ② NEVER touch a running session (skip `keepSession`, and skip every folder written
+//     within `MIN_AGE_MS`) — cleaning under the feet of a working session breaks the work in progress.
+//  ③ Delete the OLDEST session first, and only until back under the cap; no "cleaning it all out".
+//  ④ Absolutely fail-open (constitution article 9): every error is swallowed, a failure of this job must not drag anyone down.
 
 import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Giữ lại phiên mới hơn mốc này, kể cả khi tổng vượt trần. */
-const MIN_AGE_MS = 6 * 60 * 60_000; // 6 giờ
-/** Trần tổng dung lượng của TẤT CẢ scratchpad cộng lại. */
+/** Keep sessions newer than this mark, even when the total exceeds the cap. */
+const MIN_AGE_MS = 6 * 60 * 60_000; // 6 hours
+/** Cap on the total size of ALL scratchpads combined. */
 const BUDGET_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
-/** Quá hạn này thì dọn dù tổng chưa chạm trần — rác cũ không có lý do tồn tại. */
-const MAX_AGE_MS = 7 * 24 * 60 * 60_000; // 7 ngày
+/** Past this age, clean even if the total has not hit the cap — old junk has no reason to exist. */
+const MAX_AGE_MS = 7 * 24 * 60 * 60_000; // 7 days
 
 export interface SweepResult {
-  /** Thư mục gốc đã quét (null = không tìm thấy, không phải lỗi). */
+  /** Root folder scanned (null = not found, not an error). */
   root: string | null;
   totalBytes: number;
   removed: { path: string; bytes: number; ageDays: number; why: "quá hạn" | "vượt trần" }[];
   keptBytes: number;
 }
 
-/** Cộng dung lượng một cây thư mục; lỗi đọc ⇒ tính 0 (không đoán, không ném). */
+/** Sum the size of a folder tree; read error ⇒ count 0 (no guessing, no throwing). */
 function dirBytes(dir: string): number {
   let total = 0;
   let entries: string[];
@@ -52,13 +52,13 @@ function dirBytes(dir: string): number {
       const st = statSync(p);
       total += st.isDirectory() ? dirBytes(p) : st.size;
     } catch {
-      // file biến mất giữa chừng (phiên khác đang dọn) — bỏ qua
+      // file vanished midway (another session is cleaning) — skip
     }
   }
   return total;
 }
 
-/** Mốc thời gian mới nhất trong cây — dùng làm "phiên này còn sống không". */
+/** Newest timestamp in the tree — used as "is this session still alive". */
 function newestMtime(dir: string): number {
   let entries: string[];
   try {
@@ -66,7 +66,7 @@ function newestMtime(dir: string): number {
   } catch {
     return 0;
   }
-  // stat thư mục hỏng ⇒ coi như chưa biết mốc (0), để phần duyệt con quyết định.
+  // stat of the folder failed ⇒ treat the mark as unknown (0), let the child walk decide.
   let newest: number;
   try {
     newest = statSync(dir).mtimeMs;
@@ -80,13 +80,13 @@ function newestMtime(dir: string): number {
       const t = st.isDirectory() ? newestMtime(p) : st.mtimeMs;
       if (t > newest) newest = t;
     } catch {
-      // như trên
+      // as above
     }
   }
   return newest;
 }
 
-/** Thư mục nháp gốc của host, hoặc null nếu máy này không có. */
+/** The host's root scratch folder, or null if this machine has none. */
 function scratchpadRoot(): string | null {
   const root = join(tmpdir(), "claude");
   try {
@@ -97,8 +97,8 @@ function scratchpadRoot(): string | null {
 }
 
 /**
- * Quét và dọn. `dryRun` chỉ báo cáo, không xoá — dùng cho lệnh kiểm và cho test.
- * `keepSession` là id phiên đang chạy (không bao giờ đụng tới).
+ * Scan and clean. `dryRun` only reports, deletes nothing — used for the check command and for tests.
+ * `keepSession` is the id of the running session (never touched).
  */
 export function sweepScratchpads(
   opts: { root?: string | null; dryRun?: boolean; keepSession?: string; budgetBytes?: number; now?: number } = {},
@@ -109,8 +109,8 @@ export function sweepScratchpads(
   const now = opts.now ?? Date.now();
   const budget = opts.budgetBytes ?? BUDGET_BYTES;
 
-  // Khuôn BẮT BUỘC: <root>/<project>/<session>/scratchpad. Bất cứ thứ gì không khớp đều bị bỏ
-  // qua — job này không được phép "tự hiểu" một bố cục khác rồi xoá theo phỏng đoán.
+  // MANDATORY mould: <root>/<project>/<session>/scratchpad. Anything that does not match is
+  // skipped — this job is not allowed to "figure out" a different layout and delete by guesswork.
   const found: { path: string; bytes: number; mtime: number; session: string }[] = [];
   let projects: string[];
   try {
@@ -138,21 +138,21 @@ export function sweepScratchpads(
     }
   }
 
-  // Cũ nhất trước — thứ tự này quyết định ai bị dọn khi vượt trần.
+  // Oldest first — this order decides who gets cleaned when over the cap.
   found.sort((a, b) => a.mtime - b.mtime);
   let running = out.totalBytes;
   for (const f of found) {
     const ageMs = now - f.mtime;
     const isCurrent = opts.keepSession && f.session === opts.keepSession;
     const tooYoung = ageMs < MIN_AGE_MS;
-    if (isCurrent || tooYoung) continue; // ràng buộc ②
+    if (isCurrent || tooYoung) continue; // constraint ②
     const why = ageMs > MAX_AGE_MS ? "quá hạn" : running > budget ? "vượt trần" : null;
     if (!why) continue;
     if (!opts.dryRun) {
       try {
         rmSync(f.path, { recursive: true, force: true, maxRetries: 2 });
       } catch {
-        continue; // xoá không được thì bỏ qua, không tính là đã dọn
+        continue; // cannot delete ⇒ skip, not counted as cleaned
       }
     }
     out.removed.push({ path: f.path, bytes: f.bytes, ageDays: Math.round(ageMs / 86_400_000), why });

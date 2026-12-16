@@ -1,23 +1,23 @@
-// CLIENT KHAY CỦA MÌNH — để tiến trình khay mang TÊN CỦA APP.
+// OUR OWN TRAY CLIENT — so the tray process carries THE APP'S NAME.
 //
-// 🔴 Vì sao không dùng thẳng `systray2` nữa (user chốt 2026-09-16, `app-design` §B1): thư viện đó
-// **khoá cứng tên nhị phân** — `getTrayBinPath()` ghép tên `tray_windows_release.exe` rồi tìm ở
-// `./traybin/` hoặc trong chính package, không có tuỳ chọn đổi. Hệ quả: trên bảng tiến trình của
-// Windows (tab Details, danh sách phẳng) app hiện ra một dòng mang tên của THƯ VIỆN, trong khi
-// `node.exe` đã được đổi thành `zemory.exe` ngay từ đầu. Đổi một nửa còn tệ hơn không đổi: người
-// đọc tưởng đã gom đủ. Đo 2026-09-16: nó KHÔNG mồ côi (là con của daemon), nhưng tên thì lộ.
+// 🔴 Why `systray2` is no longer used directly (user settled 2026-09-16, `app-design` §B1): that library
+// **hard-codes the binary name** — `getTrayBinPath()` builds the name `tray_windows_release.exe` then looks in
+// `./traybin/` or inside the package itself, with no option to change it. Consequence: on the Windows process
+// table (Details tab, a flat list) the app showed up as a line carrying the LIBRARY'S name, while
+// `node.exe` had been renamed to `zemory.exe` from the start. Renaming half is worse than renaming none: the
+// reader thinks everything is gathered. Measured 2026-09-16: it is NOT orphaned (it is the daemon's child), but the name shows.
 //
-// Thứ ta thay chỉ là **cách phóng**: nhị phân Go vẫn là của `systray2` (MIT), chỉ được chép sang
-// `dist/zemory-tray[.exe]` lúc build (`scripts/make-exe.mjs`) — cùng thủ thuật đã dùng cho
-// `zemory.exe`. KHÔNG chép mã nguồn của họ vào `backend/` (HP điều 2); phần dưới đây là client của
-// mình, viết theo giao thức quan sát được:
-//   ① phóng nhị phân, không tham số, `windowsHide`;
-//   ② đọc stdout theo DÒNG, mỗi dòng là một JSON;
-//   ③ nhận `{type:"ready"}` ⇒ ghi MỘT dòng JSON mô tả menu vào stdin;
-//   ④ nhận `{type:"clicked", __id}` ⇒ tra `__id` ra mục đã khai.
-// `__id` do phía ta đánh số 1..n theo thứ tự duyệt (đúng như `addInternalId` của họ).
+// What we replace is only **how it is launched**: the Go binary is still `systray2`'s (MIT), just copied to
+// `dist/zemory-tray[.exe]` at build time (`scripts/make-exe.mjs`) — the same trick already used for
+// `zemory.exe`. Their source code is NOT copied into `backend/` (constitution article 2); what follows is our own
+// client, written to the observed protocol:
+//   ① launch the binary, no arguments, `windowsHide`;
+//   ② read stdout by LINE, each line is one JSON;
+//   ③ receive `{type:"ready"}` ⇒ write ONE JSON line describing the menu to stdin;
+//   ④ receive `{type:"clicked", __id}` ⇒ look `__id` up to the declared item.
+// `__id` is numbered 1..n on our side in walk order (exactly like their `addInternalId`).
 //
-// Fail-open (điều 9): mọi trục trặc ⇒ không có icon khay, daemon chạy y như cũ.
+// Fail-open (constitution article 9): any glitch ⇒ no tray icon, the daemon runs as before.
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -30,12 +30,12 @@ export interface TrayMenuItem {
   title: string;
   tooltip?: string;
   enabled?: boolean;
-  /** Bấm vào thì chạy gì. Mục ngăn cách không có. */
+  /** What runs when clicked. Separator items have none. */
   onClick?: () => void;
 }
 
 export interface TrayMenu {
-  /** Ảnh icon dạng base64 — ICO cho Windows, PNG cho macOS/Linux. */
+  /** Icon image as base64 — ICO for Windows, PNG for macOS/Linux. */
   icon: string;
   title: string;
   tooltip: string;
@@ -43,15 +43,15 @@ export interface TrayMenu {
   items: TrayMenuItem[];
 }
 
-/** Mục ngăn cách — đúng chuỗi mà nhị phân Go hiểu. */
+/** Separator item — exactly the string the Go binary understands. */
 export const TRAY_SEPARATOR: TrayMenuItem = { title: "<SEPARATOR>", enabled: true };
 
 /**
- * Nhị phân khay, ưu tiên BẢN ĐÃ ĐẶT TÊN LẠI.
+ * The tray binary, preferring THE RENAMED COPY.
  *
- * Thiếu bản đổi tên (cây chưa build lại) ⇒ rơi về bản gốc trong `node_modules` để khay vẫn chạy —
- * mất cái tên đẹp còn hơn mất cái khay. Đường `node_modules` chỉ dùng làm lối lùi, không phải
- * đường chính.
+ * Renamed copy missing (tree not rebuilt yet) ⇒ fall back to the original in `node_modules` so the tray still runs —
+ * losing the nice name is better than losing the tray. The `node_modules` path is only a fallback, not the
+ * main path.
  */
 export function trayBinary(): string | null {
   const here = dirname(fileURLToPath(import.meta.url)); // dist/platform
@@ -71,10 +71,10 @@ export interface TrayHandle {
 }
 
 /**
- * Mở khay. Trả `null` nếu không phóng được — người gọi chỉ việc chạy tiếp.
+ * Open the tray. Returns `null` if it cannot launch — the caller just carries on.
  *
- * `onGone` bắn khi tiến trình khay chết (người dùng tắt, hoặc nó tự lỗi) để người gọi bỏ tham
- * chiếu — không có nó thì daemon giữ một cái xác và lần bật sau tưởng khay đang sống.
+ * `onGone` fires when the tray process dies (the user closed it, or it errored) so the caller drops the
+ * reference — without it the daemon keeps a corpse and the next start thinks the tray is alive.
  */
 export function openTray(menu: TrayMenu, onGone?: () => void): TrayHandle | null {
   const bin = trayBinary();
@@ -86,7 +86,7 @@ export function openTray(menu: TrayMenu, onGone?: () => void): TrayHandle | null
     return null;
   }
 
-  // Đánh số 1..n theo thứ tự duyệt — cùng quy ước với nhị phân, và là thứ `clicked.__id` trỏ về.
+  // Numbered 1..n in walk order — the same convention as the binary, and what `clicked.__id` points back to.
   const byId = new Map<number, TrayMenuItem>();
   const wire = menu.items.map((it, i) => {
     byId.set(i + 1, it);
@@ -123,7 +123,7 @@ export function openTray(menu: TrayMenu, onGone?: () => void): TrayHandle | null
       try {
         msg = JSON.parse(line) as { type?: string; __id?: number };
       } catch {
-        return; // dòng rác — bỏ, không bao giờ ném
+        return; // junk line — drop it, never throw
       }
       if (msg.type === "ready") {
         try {
@@ -137,7 +137,7 @@ export function openTray(menu: TrayMenu, onGone?: () => void): TrayHandle | null
         try {
           byId.get(msg.__id)?.onClick?.();
         } catch {
-          /* lỗi trong handler của người gọi không được giết khay */
+          /* an error in the caller's handler must not kill the tray */
         }
       }
     });
@@ -154,11 +154,11 @@ export function openTray(menu: TrayMenu, onGone?: () => void): TrayHandle | null
       }
     },
     kill: () => {
-      done = true; // tự tắt thì đừng bắn `onGone`
+      done = true; // closing it ourselves ⇒ do not fire `onGone`
       try {
         child.kill();
       } catch {
-        /* đã chết rồi */
+        /* already dead */
       }
     },
   };

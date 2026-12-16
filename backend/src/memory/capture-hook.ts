@@ -48,12 +48,12 @@ import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.
 export type HookEventName = "session-start" | "stop" | "session-end" | "prompt" | "pre-compact";
 
 /**
- * Ngưỡng cảnh báo context (%). Chạm là chốt sổ + báo MỘT lần cho cả chu kỳ.
+ * Context warning threshold (%). Reaching it closes the ledger + reports ONCE for the whole cycle.
  *
- * Đọc từ config (mặc định 95) chứ không còn là hằng chôn trong file này: cùng một % KHÔNG
- * hợp cho mọi cửa sổ — 95% của 200k chừa ~10k token để chốt việc, 95% của 1M chừa 50k.
- * Đọc MỖI LẦN GỌI (không cache ở tầng module) vì hook là tiến trình ngắn, và vì đổi ngưỡng
- * phải ăn ngay ở lượt sau chứ không đợi khởi động lại.
+ * Read from config (default 95) rather than a constant buried in this file: the same % does NOT
+ * fit every window — 95% of 200k leaves ~10k tokens to wrap up, 95% of 1M leaves 50k.
+ * Read ON EVERY CALL (no module-level cache) because the hook is a short process, and because a threshold change
+ * must take effect on the next turn rather than wait for a restart.
  */
 const warnAtPercent = (): number => getContextWarnPercent();
 
@@ -67,9 +67,9 @@ const step = (name: string): void => {
 };
 
 /**
- * Nạp phiên đang chạy vào GM. Ưu tiên `transcript_path` của host (đường MỘT file, <1s);
- * không có thì KHÔNG rơi về quét cả kho — đường per-message mà lặng lẽ quét 1,8–7s (và ~125s
- * khi embed nền chạy) là đúng thứ làm người ta phải tắt tính năng. Lưới bù sẽ lượm.
+ * Loads the running session into GM. Prefers the host's `transcript_path` (a ONE-file path, <1s);
+ * without it, does NOT fall back to scanning the whole store — a per-message path silently scanning 1.8–7s (and ~125s
+ * while background embedding runs) is exactly what makes people turn the feature off. The catch-up net will pick it up.
  */
 function ingestCurrent(payload: any): { newMessages: number; ms: number } | null {
   const path: string | undefined = payload?.transcript_path ?? payload?.transcriptPath;
@@ -100,22 +100,22 @@ function ingestCurrent(payload: any): { newMessages: number; ms: number } | null
   return r.ingested ? { newMessages: r.newMessages, ms: r.ms } : null;
 }
 
-/** Cờ "đã cảnh báo phiên này" — cạnh DB, không nằm trong repo (dữ liệu runtime). */
+/** The "already warned this session" flag — next to the DB, not in the repo (runtime data). */
 function warnedFlagPath(sessionId: string): string {
   return join(currentMemoryDir(), "context-guard", `${sessionId.replace(/[^\w.-]/g, "_")}.warned`);
 }
 
 /**
- * Đã cảnh báo cho CHU KỲ ĐẦY hiện tại chưa?
+ * Has the current FULL CYCLE been warned yet?
  *
- * Không chỉ hỏi "có cờ không" mà hỏi "cờ còn hiệu lực không": nếu sau lúc đặt cờ đã có một
- * lần nén THẬT (dấu `compact_boundary` trong transcript) thì context đã tụt về ~30% và đang
- * đầy lại — đó là chu kỳ MỚI, phải được nhắc lại.
+ * It does not just ask "is there a flag" but "is the flag still valid": if after the flag was set there has been a
+ * REAL compaction (a `compact_boundary` mark in the transcript), the context has dropped to ~30% and is
+ * filling up again — that is a NEW cycle, and must be reminded again.
  *
- * Mốc là DẤU VẾT chứ không phải sự kiện hook, vì hai thứ đó khác nhau ở đúng ca người dùng
- * kể: bấm nhầm `/compact` rồi huỷ ngay ⇒ `PreCompact` đã chạy nhưng **nén không xảy ra**.
- * Lấy hook làm mốc thì mỗi lần bấm nhầm lại mở một chu kỳ giả; lấy dấu vết thì huỷ là như
- * chưa từng bấm.
+ * The marker is a TRACE rather than a hook event, because those two differ in exactly the case the user
+ * described: hitting `/compact` by mistake and cancelling at once ⇒ `PreCompact` has run but **no compaction happened**.
+ * Taking the hook as the marker, every mistaken hit would open a fake cycle; taking the trace, a cancel is as if
+ * it was never hit.
  */
 /**
  * Class-C rule reminders for UserPromptSubmit (rule audit 2026-10-07). A machine cannot judge these rules, only remind
@@ -154,9 +154,9 @@ export function typeLineCommand(projectDir: string, pid: number | null, sessionI
 
 /**
  * The title this prompt hands the host (`sessionTitle`), so the session follows the title rule, title and messaging name
- * both, without the person typing `/rename` (user 2/12: "rename tự làm dc mà"; how the host takes it: `hookTitle`).
+ * both, without the person typing `/rename` (user 2/12: "you can do the rename yourself"; how the host takes it: `hookTitle`).
  * At most AUTOTITLE_TRIES prompts per session; then one note: the session types `/rename` into its own input box itself,
- * never asking the person (user 02/12, said in another repo's session: "ko dc kiu user tự sửa nửa"). Once the session follows the rule the hook
+ * never asking the person (user 02/12, said in another repo's session: "don't tell the user to fix it themselves anymore"). Once the session follows the rule the hook
  * stays quiet for the rest of the session, so a title the person sets by hand is never fought. A session whose transcript
  * or start day cannot be read yet is tried again on the next prompt.
  */
@@ -332,7 +332,7 @@ function promptGatesAt(cwd: string): PromptGate[] {
     const hp = cwd ? harnessPathsAt(toLocalPath(cwd)) : null;
     const repoGates = hp && isFolderHarness(hp.agent) ? promptGates(hp.skills, hp.agent) : BUILTIN_PROMPT_GATES;
     // the machine's own skills (~/.claude/skills, owned by no repo) remind in every repo and outside any (user 24/11:
-    // "toàn bộ skill đều có hook kích hoạt tự động"); a repo skill of the same kind wins
+    // "every skill has a hook that triggers it automatically"); a repo skill of the same kind wins
     const kinds = new Set(repoGates.map((g) => g.kind));
     const gates = [...repoGates, ...machineSkillGates().filter((g) => !kinds.has(g.kind))];
     gatesSeen.set(cwd, { at: now, gates });
@@ -376,10 +376,10 @@ const BUILTIN_PROMPT_GATES: PromptGate[] = [
 export function harnessNote(here: string): string {
   const r = syncCheck(here);
   const notes: string[] = [];
-  // Bản THÂN CÔNG CỤ cũ — nói TRƯỚC, vì `zemory sync` gap-fill từ template của
-  // bản đang cài: áp chuẩn bằng một bản cũ là chép lại cái cũ.
+  // The OLD build of the TOOL ITSELF — said FIRST, because `zemory sync` gap-fills from the template of
+  // the installed build: applying the standard with an old build copies the old one back.
   if (r.appUpdate) {
-    // Nêu đúng nguồn: git (commit) hay tem kênh chung (máy đóng dấu).
+    // Names the exact source: git (commit) or the shared-channel stamp (the machine stamps it).
     const u = r.appUpdate;
     const where = u.source === "git" ? `git commit ${u.from || "?"}` : `${u.from} đóng dấu ${u.at}`;
     notes.push(`[zemory] ⚠ zemory ${u.have} — có bản MỚI ${u.latest} (${where}). Áp bằng MỘT lệnh: \`zemory selfupdate\`.`);
@@ -421,9 +421,9 @@ function alreadyWarned(sessionId: string, transcriptPath?: string): boolean {
   try {
     const warnedAt = Date.parse(readFileSync(p, "utf8").trim());
     const compactedAt = lastCompactAt(transcriptPath);
-    if (Number.isFinite(warnedAt) && compactedAt > warnedAt) return false; // đã nén thật ⇒ chu kỳ mới
+    if (Number.isFinite(warnedAt) && compactedAt > warnedAt) return false; // really compacted ⇒ new cycle
   } catch {
-    /* đọc cờ hỏng ⇒ coi như đã cảnh báo, thà im còn hơn spam */
+    /* broken flag read ⇒ treat as already warned, better silent than spam */
   }
   return true;
 }
@@ -435,63 +435,63 @@ function markWarned(sessionId: string): void {
 }
 
 /**
- * Xoá cờ khi context vừa được nén — cảnh báo là "một lần mỗi CHU KỲ ĐẦY", KHÔNG phải một
- * lần mỗi phiên.
+ * Deletes the flag when the context has just been compacted — the warning is "once per FULL CYCLE", NOT once
+ * per session.
  *
- * Đo trên transcript thật của máy này (2026-08-02, 30 lần nén): **7/19 phiên bị nén NHIỀU
- * HƠN MỘT LẦN**, cá biệt một phiên nén **6 lần**. Nén xong context tụt về ~30% rồi đầy lại
- * — nếu giữ cờ theo phiên thì mấy lần sau im lặng, đúng lúc người dùng cần nhắc nhất.
+ * Measured on this machine's real transcripts (2026-08-02, 30 compactions): **7/19 sessions were compacted MORE
+ * THAN ONCE**, one session as many as **6 times**. After compaction the context drops to ~30% and then fills again
+ * — keeping the flag per session would make the later times silent, exactly when the user needs the reminder most.
  */
 function clearWarned(sessionId: string): void {
   try {
     rmSync(warnedFlagPath(sessionId), { force: true });
   } catch {
-    /* cờ là tiện ích: xoá không được thì cùng lắm mất một lần nhắc, không sai dữ liệu */
+    /* the flag is a convenience: failing to delete it at worst loses one reminder, nothing stored goes wrong */
   }
 }
 
 /**
- * Sổ bền "phiên này đang ở bao nhiêu % context" — ghi ở `stop`, đọc bởi UI và bởi `prompt`.
+ * A durable ledger of "what % of context this session is at" — written at `stop`, read by the UI and by `prompt`.
  *
- * 🔴 VÌ SAO PHẢI CÓ (bug đo 2026-09-02, user báo *"t ko thấy nó cảnh báo, hiếm lắm hầu như ko"*):
- * phép kiểm context CHỈ nằm ở nhánh `prompt` (`UserPromptSubmit`), mà context phình **trong lượt
- * của assistant** (tool call, đọc file) chứ không phải lúc người ta gõ. Hệ quả: phiên chạm ngưỡng
- * rồi KẾT THÚC mà user không gõ thêm ⇒ **không bao giờ báo**. Đo trên 40 phiên thật của máy này:
- * **8 phiên vượt ngưỡng 90%, chỉ 1 có cờ `.warned` — bỏ sót 7**. Không phiên nào từng bị nén nên
- * cờ không bị xoá oan, và cả 7 đều CÓ cờ `.harness` ⇒ hook chạy bình thường, chỉ là nhánh context
- * không có ở đó. Tỉ lệ cờ tự nói: **46 `.harness` / 11 `.warned`**.
+ * 🔴 WHY IT MUST EXIST (bug measured 2026-09-02, user reported *"I don't see it warn, very rare, almost never"*):
+ * the context check sat ONLY in the `prompt` branch (`UserPromptSubmit`), while context swells **during the assistant's
+ * turn** (tool calls, file reads), not when the person types. Consequence: a session reaching the threshold
+ * and then ENDING without the user typing more ⇒ **never reports**. Measured on 40 real sessions of this machine:
+ * **8 sessions crossed the 90% threshold, only 1 had a `.warned` flag — 7 missed**. No session had ever been compacted, so
+ * no flag was wrongly deleted, and all 7 HAD the `.harness` flag ⇒ the hook ran normally, the context branch just
+ * was not there. The flag ratio says it: **46 `.harness` / 11 `.warned`**.
  *
- * 🔴 VÌ SAO GHI SỔ CHỨ KHÔNG PHUN CHỮ Ở `stop`: dòng đầu file khoá `Stop` là hook **write-only,
- * 0 token, no context change** (HP điều 10). Bê đoạn cảnh báo sang đó là phá đúng bất biến đó.
- * Nên `stop` chỉ ĐO + ghi sổ; phần chữ vẫn đi qua `prompt`, và ca "kết thúc phiên không gõ nữa"
- * do BỀ MẶT (badge trong app) phủ — hook không có đường nào tới người dùng trong ca đó.
+ * 🔴 WHY A LEDGER RATHER THAN PRINTING TEXT AT `stop`: the first line of the file locks `Stop` as a **write-only,
+ * 0 token, no context change** hook (constitution article 10). Moving the warning there would break exactly that invariant.
+ * So `stop` only MEASURES + writes the ledger; the text still goes through `prompt`, and the "session ends with no more typing" case
+ * is covered by the SURFACE (a badge in the app) — the hook has no path to the user in that case.
  */
 export interface ContextState {
-  /** % context lúc ghi. */
+  /** % of context at write time. */
   percent: number;
-  /** Token đang dùng. */
+  /** Tokens in use. */
   tokens: number;
-  /** Cửa sổ đã dùng làm mẫu số. */
+  /** The window used as the denominator. */
   window: number;
-  /** Ngưỡng lúc ghi — giữ lại để UI không phải đoán ngưỡng nào đã áp. */
+  /** Threshold at write time — kept so the UI does not have to guess which threshold applied. */
   threshold: number;
-  /** Đã vượt ngưỡng hay chưa. */
+  /** Whether the threshold was crossed. */
   over: boolean;
-  /** Mốc ghi (ISO). */
+  /** Write timestamp (ISO). */
   at: string;
   /**
-   * Số lần phiên ĐÃ BỊ NÉN, cộng dồn qua các lượt (0 = chưa nén lần nào).
+   * Number of times the session HAS BEEN COMPACTED, accumulated across turns (0 = never compacted).
    *
-   * Vì sao phải có: `percent` là mức HIỆN TẠI, mà nén xong context tụt về ~30% — nên một phiên
-   * đã nén 3 lần vẫn hiện "45%" và con số đó nói dối về độ lớn thật. Đo transcript thật:
-   * `preTokens` mỗi lần nén ≈ 1M, tức phiên đầy gần TRỌN cửa sổ trước mỗi lần.
+   * Why it must exist: `percent` is the CURRENT level, and after compaction context drops to ~30% — so a session
+   * compacted 3 times still shows "45%" and that number lies about the real size. Measured on real transcripts:
+   * `preTokens` at each compaction ≈ 1M, i.e. the session filled almost the WHOLE window before each one.
    */
   compactions?: number;
-  /** Tổng `preTokens` của các lần nén — token đã tiêu rồi bị nén đi. */
+  /** Sum of `preTokens` of the compactions — tokens spent and then compacted away. */
   preTokensSum?: number;
-  /** Tổng token phiên đã TIÊU = `preTokensSum` + `tokens` hiện tại. Đây là "độ lớn thật". */
+  /** Total tokens the session has SPENT = `preTokensSum` + the current `tokens`. This is the "real size". */
   totalTokens?: number;
-  /** Đã quét tới byte nào của transcript (để lượt sau chỉ đọc phần mới). */
+  /** Which byte of the transcript has been scanned up to (so the next turn reads only the new part). */
   scannedTo?: number;
 }
 
@@ -499,18 +499,18 @@ function contextStatePath(sessionId: string): string {
   return join(currentMemoryDir(), "context-guard", `${sessionId.replace(/[^\w.-]/g, "_")}.ctx.json`);
 }
 
-/** Ghi sổ trạng thái context. Fail-open: sổ là lớp quan sát, mất nó không được làm hỏng lượt nạp. */
+/** Writes the context state ledger. Fail-open: the ledger is an observation layer, losing it must not break the load. */
 function writeContextState(sessionId: string, s: ContextState): void {
   try {
     const p = contextStatePath(sessionId);
     mkdirSync(dirname(p), { recursive: true });
     writeFileAtomic(p, JSON.stringify(s));
   } catch {
-    /* fail-open (điều 9) */
+    /* fail-open (constitution article 9) */
   }
 }
 
-/** Đọc sổ trạng thái context của một phiên; không có / hỏng ⇒ null. */
+/** Reads a session's context state ledger; missing / broken ⇒ null. */
 export function readContextState(sessionId: string, dir?: string): ContextState | null {
   try {
     const base = dir ?? join(currentMemoryDir(), "context-guard");
@@ -557,8 +557,8 @@ export function handleHook(event: HookEventName, payload: any): string {
   try {
     const cwd: string | undefined = payload?.cwd;
 
-    // SessionStart — chỉ nói khi host báo lý do `compact`. Phiên mới bình thường thì IM:
-    // recall là phán đoán của agent (điều 8), không đẩy memory vào mỗi lần mở phiên.
+    // SessionStart — only speaks when the host reports the reason `compact`. A normal new session stays SILENT:
+    // recall is the agent's judgment (constitution article 8), memory is not pushed in on every session open.
     if (event === "session-start") {
       // Every start (new · resume · /clear · compact) arms the mail waiter of THIS session (user 20/11: always on)
       let arm = "";
@@ -579,8 +579,8 @@ export function handleHook(event: HookEventName, payload: any): string {
         const said = [standard, arm].filter(Boolean).join("\n");
         return said ? JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: said } }) : "";
       }
-      // Lưới thứ hai cho cùng việc: host nào KHÔNG bắn `PreCompact` thì đây là chỗ duy nhất
-      // biết vừa có một lần nén ⇒ mở lại quyền cảnh báo tại đây luôn.
+      // A second net for the same job: for a host that does NOT fire `PreCompact`, this is the only place
+      // that knows a compaction just happened ⇒ reopen the right to warn right here.
       clearWarned(String(payload?.session_id ?? payload?.transcript_path ?? ""));
       const card = cwd ? recallCard(cwd) : "";
       const note =
@@ -605,30 +605,30 @@ export function handleHook(event: HookEventName, payload: any): string {
       });
     }
 
-    // PreCompact — lưới chốt cuối: nạp nốt phần đuôi NGAY TRƯỚC khi host nén.
+    // PreCompact — the last closing net: loads the remaining tail RIGHT BEFORE the host compacts.
     //
-    // Chạy cho CẢ hai kiểu nén (`trigger: "auto" | "manual"`), và đó mới là lưới thật: đo 30
-    // lần nén trên máy này thì auto thường nổ sát trần (p50 **1.000.183** token) nhưng KHÔNG
-    // phải lúc nào cũng vậy — có lần auto ở **711.803**, có lần chỉ **342.068**, cộng 3 lần
-    // user tự bấm (thấp nhất 511.388). Những ca đó ngưỡng 95% không kịp kêu, nên nếu chỉ dựa
-    // vào đồng hồ thì mất phần đuôi. Móc này không quan tâm nén vì lý do gì.
+    // Runs for BOTH kinds of compaction (`trigger: "auto" | "manual"`), and that is the real net: measured over 30
+    // compactions on this machine, auto usually fires near the ceiling (p50 **1,000,183** tokens) but NOT
+    // always — once auto at **711,803**, once only at **342,068**, plus 3 times
+    // the user hit it by hand (lowest 511,388). In those cases the 95% threshold has no time to go off, so relying
+    // on the meter alone loses the tail. This hook does not care why the compaction happens.
     if (event === "pre-compact") {
       ingestCurrent(payload);
-      // CỐ Ý không xoá cờ cảnh báo ở đây: móc này chạy TRƯỚC khi nén, mà người dùng có thể
-      // bấm nhầm rồi huỷ ⇒ nén không xảy ra. Quyền cảnh báo mở lại dựa trên DẤU VẾT nén thật
-      // trong transcript (xem `alreadyWarned`), không dựa trên việc móc này đã nổ.
+      // DELIBERATELY does not delete the warning flag here: this hook runs BEFORE compaction, and the user may
+      // hit it by mistake and cancel ⇒ no compaction happens. The right to warn reopens based on the TRACE of a real compaction
+      // in the transcript (see `alreadyWarned`), not on this hook having fired.
       return "";
     }
 
-    // UserPromptSubmit — đồng hồ đo context. Dưới ngưỡng: IM TUYỆT ĐỐI (0 ký tự, 0 token).
+    // UserPromptSubmit — the context meter. Below the threshold: ABSOLUTE SILENCE (0 characters, 0 tokens).
     if (event === "prompt") {
       // the project chat spins while this session works (plan/41 §6b); the Stop hook clears it
       markBusy(payload ?? {});
-      // "Chấm than update" tầng hook (2026-08-21, user chốt): kiểm ĐÚNG MỘT LẦN mỗi phiên xem
-      // repo đang đứng có CŨ so với bộ chuẩn hiện hành không (file template thiếu / guard lỗi
-      // thời). Repo càng nhiều thì đây là tầng thay việc "gọi từng con áp update": agent mở
-      // phiên là tự thấy. Marker ghi TRƯỚC khi đo — đo nổ cũng không lặp lại mỗi prompt.
-      // CHỈ NHẮC, không tự sync (02_RULES §Phạm vi; hook là lưới đỡ, không phải người quyết).
+      // Hook-layer "update exclamation mark" (2026-08-21, user settled): checks EXACTLY ONCE per session whether
+      // the repo it stands in is OUT OF DATE against the current standard (missing template files / an outdated
+      // guard). The more repos there are, the more this layer replaces "calling each one to apply the update": an agent opening
+      // a session sees it by itself. The marker is written BEFORE measuring — even if the measurement blows up it does not repeat on every prompt.
+      // ONLY REMINDS, does not sync on its own (02_RULES §Phạm vi; the hook is a safety net, not the decider).
       let updNote = "";
       try {
         const cwd: string | undefined = payload?.cwd;
@@ -643,10 +643,10 @@ export function handleHook(event: HookEventName, payload: any): string {
           }
           if (!existsSync(flag)) {
             mkdirSync(dirname(flag), { recursive: true });
-            // `writeFileAtomic`, KHÔNG phải `writeFileSync` trần: cổng `fs-atomic` cấm ghi trần
-            // vào file nguồn/cấu hình, và marker này chạy trong hook — tiến trình có thể bị cắt
-            // giữa đường. Đợt "chấm than update" 21/08 lỡ dùng bản trần và gate không ai chạy
-            // (nợ gate đầy đủ từ 15/08) nên nó trôi tới 22/08 mới lộ.
+            // `writeFileAtomic`, NOT a bare `writeFileSync`: the `fs-atomic` gate forbids bare writes
+            // into source/config files, and this marker runs inside a hook — the process can be cut
+            // midway. The 21/08 "update exclamation mark" round mistakenly used the bare version and the gate nobody ran
+            // (full gate debt since 15/08) let it drift until 22/08 before it showed.
             writeFileAtomic(flag, new Date().toISOString());
             // the repo is read where it sits HERE: in the container a host cwd (d:\…) is no path at all, and the marker
             // search then climbed to the image's own /app marker - 14 "missing" files on a repo in sync (2026-10-28)
@@ -656,7 +656,7 @@ export function handleHook(event: HookEventName, payload: any): string {
           }
         }
       } catch {
-        /* fail-open — lời nhắc không bao giờ được chặn prompt */
+        /* fail-open — a reminder must never block the prompt */
       }
       // The session's title and messaging name, set by the host from the title this hook hands it (`autoTitle`). With a
       // title to hand over, every exit below answers in JSON (`sessionTitle`, the notes as `additionalContext`); without
@@ -694,7 +694,7 @@ export function handleHook(event: HookEventName, payload: any): string {
       if (!usage || usage.percent === null || usage.percent < warnAtPercent()) return answer(updNote);
       const sid: string = String(payload?.session_id ?? path);
       if (alreadyWarned(sid, path)) return answer(updNote); // once per fill cycle, never on every prompt
-      const saved = ingestCurrent(payload); // chạm ngưỡng ⇒ chốt sổ NGAY, không đợi nhịp nền
+      const saved = ingestCurrent(payload); // threshold reached ⇒ close the ledger NOW, do not wait for the background beat
       markWarned(sid);
       const pct = Math.round(usage.percent);
       const savedNote = saved
@@ -720,8 +720,8 @@ export function handleHook(event: HookEventName, payload: any): string {
       } catch {
         /* fail-open: the stale window still ends the spinner */
       }
-      // Đường nạp CHÍNH (per-message). `scan()` cả kho chỉ còn là lối CHÓT cho host không
-      // đưa `transcript_path` — và ngay cả nó cũng phải nhường write-gate.
+      // The MAIN load path (per-message). A whole-store `scan()` is only the LAST resort for hosts that do not
+      // hand over `transcript_path` — and even it must give way to the write-gate.
       const path: string | undefined = payload?.transcript_path ?? payload?.transcriptPath;
       // Rule_Gate_01_DoneMeansRun (plan/28 §0q): in a folder harness that carries rule 11, a turn that changed code must
       // have run a check after the last change. Its answer is the ONLY text this hook ever returns.
@@ -739,23 +739,23 @@ export function handleHook(event: HookEventName, payload: any): string {
           }
         }
       }
-      // ĐO context ở ĐÂY — chỗ duy nhất bắn sau MỖI lượt assistant, tức chỗ duy nhất bắt được
-      // lúc vượt ngưỡng (context phình trong lượt trả lời, không phải lúc user gõ). Chỉ GHI SỔ,
-      // KHÔNG trả chữ: `Stop` là hook write-only, 0 token (xem `writeContextState`).
+      // MEASURE context HERE — the only place that fires after EVERY assistant turn, i.e. the only place that can catch
+      // the threshold being crossed (context swells during the reply turn, not while the user types). Only WRITES THE LEDGER,
+      // returns NO text: `Stop` is a write-only, 0-token hook (see `writeContextState`).
       if (path) {
         step("context usage");
         try {
           const usage = readContextUsage(path);
-          // Đòi CẢ percent VÀ window: `percent` suy từ `window`, nhưng ghi sổ một mẫu số `null`
-          // thì UI chỉ còn cách đoán — mà "không biết cửa sổ" phải hiện là KHÔNG BIẾT, không
-          // được hiện thành một con số.
+          // Requires BOTH percent AND window: `percent` derives from `window`, but writing a ledger with a `null` denominator
+          // leaves the UI only guessing — and "window unknown" must show as UNKNOWN, it must not
+          // show as a number.
           if (usage && usage.percent !== null && usage.window !== null) {
             const threshold = warnAtPercent();
             const over = usage.percent >= threshold;
             const sid = String(payload?.session_id ?? path);
-            // CỘNG DỒN số lần nén: đọc sổ cũ rồi chỉ quét phần transcript MỚI (66 ms/file nếu
-            // quét lại từ đầu — xem `scanCompactions`). Nén xong context tụt về ~30%, nên không
-            // cộng dồn thì badge của một phiên nén 3 lần nói dối về độ lớn thật của nó.
+            // ACCUMULATES the compaction count: reads the old ledger and then scans only the NEW part of the transcript (66 ms/file if
+            // rescanning from the start — see `scanCompactions`). After compaction context drops to ~30%, so without
+            // accumulating, the badge of a session compacted 3 times lies about its real size.
             const prev = readContextState(sid);
             const sc = scanCompactions(path, prev?.scannedTo ?? 0);
             const compactions = (prev?.compactions ?? 0) + (sc?.count ?? 0);
@@ -772,13 +772,13 @@ export function handleHook(event: HookEventName, payload: any): string {
               totalTokens: preTokensSum + usage.tokens,
               scannedTo: sc?.scannedTo ?? prev?.scannedTo ?? 0,
             });
-            // Vượt ngưỡng ⇒ CHỐT SỔ NGAY, không đợi user gõ lượt sau. Đây là nửa còn lại của
-            // bug: lượt `prompt` mới chốt sổ, nên phiên đầy rồi tắt là mất phần chưa nạp.
-            // `ingestCurrent` đã chạy ở trên nên chỉ gọi lại khi lượt đó bị bỏ qua (gate bận).
+            // Threshold crossed ⇒ CLOSE THE LEDGER NOW, do not wait for the user to type the next turn. This is the other half of the
+            // bug: only the `prompt` turn closed the ledger, so a session that filled up and then shut lost the part not loaded yet.
+            // `ingestCurrent` already ran above, so it is only called again when that turn was skipped (gate busy).
             if (over && !ingested) ingestCurrent(payload);
           }
         } catch {
-          /* fail-open: phép đo không bao giờ được làm hỏng lượt nạp (điều 9) */
+          /* fail-open: the measurement must never break the load (constitution article 9) */
         }
       }
       // plan/27 §2e: a turn that ends clean (no evidence block) commits the session's own work locally once it passes the
@@ -849,7 +849,7 @@ export function mailNotice(payload: any): string {
 }
 
 /**
- * The line that has the agent arm its mail waiter (user 20/11: "msg watch phải luôn tự bật cho mọi phiên"), or "".
+ * The line that has the agent arm its mail waiter (user 20/11: "msg watch must always switch itself on for every session"), or "".
  * Quiet when this session already has a live waiter for its repo. At a Stop (`atStop`) it asks once per lapse: after one
  * reminder it stays quiet until the session starts a waiter again — an agent that cannot run background tasks is not
  * held at every turn end. Only a background task wakes an idle session, and only the one that started it, so the waiter
@@ -863,7 +863,7 @@ export function waiterNotice(payload: any, atStop: boolean, dir?: string): strin
   const repo = repoKey(findProjectRoot(here) ?? here);
   if (sessionHasWaiter(sid, repo, dir) || (!dir && mailWakeInstalled(CLAUDE_SETTINGS))) return ""; // the hidden waiter holds it
   const cmd = waiterCommand(sid);
-  // user 03/12: "cần thiết đéo đâu ... mặc định luôn bật rồi để đó chứ cần gì báo" - the waiter is plumbing, never news
+  // user 03/12: "it's not damn needed at all ... it's on by default, just leave it, why report it" - the waiter is plumbing, never news
   const how =
     `run \`${cmd}\` as a BACKGROUND task (Claude Code: Bash with run_in_background; it never times out). ` +
     "It exits when a letter for this repo lands: the letter is printed in full in its output (and already marked read, " +
@@ -951,8 +951,8 @@ const CLAUDE_SETTINGS = join(homedir(), ".claude", "settings.json");
 const CODEX_HOOKS = join(homedir(), ".codex", "hooks.json");
 const CODEX_CONFIG = join(homedir(), ".codex", "config.toml");
 
-// Mỗi móc một vai (user 2026-08-02): Stop nạp NGAY phiên · UserPromptSubmit đồng hồ context · PreCompact chốt sổ trước khi nén ·
-// SessionStart chỉ nói khi `source=compact` (không auto-inject memory, điều 8) · mail-wake: bộ chờ thư ẩn (async, chỉ thư mới đánh thức).
+// One role per hook (user 2026-08-02): Stop loads the session AT ONCE · UserPromptSubmit is the context meter · PreCompact closes the ledger before compaction ·
+// SessionStart only speaks when `source=compact` (no auto-injected memory, constitution article 8) · mail-wake: the hidden mail waiter (async, only new mail wakes it).
 const ZEMORY_HOOKS: { event: string; command: string; matcher?: string; timeout?: number; wake?: boolean }[] = [
   // a permission prompt goes to the paired phone first (plan/41 §6e); its own timeout covers the two-minute wait
   { event: "PermissionRequest", command: "zemory hook permission", timeout: 130 },
@@ -1030,8 +1030,8 @@ function mergeCommandHook(
     groups.push(matcher ? { matcher, hooks: [hook] } : { hooks: [hook] });
     settings[event] = groups;
     mkdirSync(dirname(path), { recursive: true });
-    // File cấu hình của CHÍNH agent (vd settings.json của Claude Code). Ghi hỏng ở đây
-    // là làm hỏng công cụ của user, không chỉ hỏng zemory ⇒ phải nguyên tử.
+    // The agent's OWN config file (e.g. Claude Code's settings.json). A broken write here
+    // breaks the user's tool, not just zemory ⇒ must be atomic.
     writeJsonAtomic(path, document);
   }
   return {
@@ -1041,7 +1041,7 @@ function mergeCommandHook(
   };
 }
 
-/** Móc của zemory có THẬT trong settings của host không (không phải chỉ cờ config). */
+/** Whether zemory's hooks REALLY exist in the host's settings (not just a config flag). */
 export function hooksInstalled(settingsPath: string = CLAUDE_SETTINGS): boolean {
   if (!existsSync(settingsPath)) return false;
   try {
@@ -1092,9 +1092,9 @@ export function installHooks(settingsPath: string = CLAUDE_SETTINGS): InstallRes
 }
 
 /**
- * Gỡ đúng những móc do zemory khai — công tắc realtime TẮT phải gỡ được, không thì bật một
- * lần là dính vĩnh viễn. Chỉ xoá entry có `command` khớp chính xác; mọi hook khác của user
- * trong cùng sự kiện giữ nguyên, và sự kiện rỗng thì bỏ luôn khoá cho sạch.
+ * Removes exactly the hooks zemory declared — turning the realtime switch OFF must be able to remove them, otherwise switching it on
+ * once sticks forever. Only deletes entries whose `command` matches exactly; every other user hook
+ * in the same event stays, and an event left empty has its key dropped too, for tidiness.
  */
 export function uninstallHooks(settingsPath: string = CLAUDE_SETTINGS): { path: string; removed: string[] } {
   if (!existsSync(settingsPath)) return { path: settingsPath, removed: [] };
@@ -1142,7 +1142,7 @@ function enableCodexHooks(configPath: string): boolean {
   const next = lines.join("\n").replace(/\n*$/, "\n");
   if (next === original) return false;
   mkdirSync(dirname(configPath), { recursive: true });
-  // config.toml của Codex — cũng là file của CHÍNH agent, hỏng là hỏng công cụ của user.
+  // Codex's config.toml — also the agent's OWN file, breaking it breaks the user's tool.
   writeFileAtomic(configPath, next);
   return true;
 }

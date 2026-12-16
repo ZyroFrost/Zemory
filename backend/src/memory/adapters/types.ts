@@ -8,21 +8,21 @@ export interface ParsedMessage {
   content: string; // flattened, searchable text
   toolName: string | null;
   timestamp: string | null;
-  /** File/ảnh đính kèm của message này. Đi RIÊNG khỏi `content` có chủ ý: `content`
-   *  nuôi FTS5, nhét base64 vào đó là thổi index mà không tìm được gì (v16/v17: trigram
-   *  nuốt tool-dump làm DB phình 435 MB). `content` chỉ giữ MỘT DÒNG NHÃN để người và
-   *  search vẫn thấy "ở đây từng có ảnh". */
+  /** Files/images attached to this message. Kept SEPARATE from `content` on purpose: `content`
+   *  feeds FTS5, stuffing base64 in there inflates the index without finding anything (v16/v17: trigram
+   *  swallowed tool dumps and the DB bloated 435 MB). `content` only keeps ONE LABEL LINE so people and
+   *  search still see "there was an image here". */
   attachments?: ParsedAttachment[];
 }
 
-/** Một file/ảnh đính kèm, đã tách khỏi text. */
+/** One attached file/image, separated from the text. */
 export interface ParsedAttachment {
   name?: string;
   mime?: string;
   bytes: number;
-  /** sha256 của NỘI DUNG — khoá dedup: một file lặp 20 lần = 1 hàng. */
+  /** sha256 of the CONTENT — the dedup key: a file repeated 20 times = 1 row. */
   sha256: string;
-  /** 'text' = ở `content` · 'blob' = ở `blob` · 'ref' = chỉ ghi nhận, không lưu nội dung. */
+  /** 'text' = in `content` · 'blob' = in `blob` · 'ref' = only recorded, content not stored. */
   kind: "text" | "blob" | "ref";
   content?: string;
   blob?: Buffer;

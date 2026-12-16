@@ -36,11 +36,11 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
 
   // --- Tool/memory-level features (no project needed) ---
   if (feature === "templates") {
-    // NHẮC khi có bộ mẫu trên đĩa mà app KHÔNG với tới được.
+    // REMIND when there is a template set on disk that the app CANNOT reach.
     //
-    // `templateDir` ánh xạ đúng hai tên, nên bộ mẫu thứ ba trở đi là vô hình: không ai dùng, không
-    // ai canh. Phép kiểm này ĐỌC thư mục lúc chạy nên bộ mới vừa thêm là hiện ra ngay — thay vì đợi
-    // ai đó nhớ ra (user 2026-09-17: *"có cơ chế nhắc nhở… phải tự động đọc được khu vực template"*).
+    // `templateDir` maps exactly two names, so the third template set onward is invisible: nobody uses it, nobody
+    // watches it. This check READS the folder at run time, so a set just added shows up at once — instead of waiting
+    // for someone to remember (user 2026-09-17: *"have a reminder mechanism… it must read the template area automatically"*).
     const bundles = listTemplateBundles();
     if (!bundles.length) {
       return { feature, ok: false, state: "warn", detail: tr("không đọc được docs_template/", "could not read docs_template/") };
@@ -49,9 +49,9 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
     const wired = trees.filter((b) => b.wired).length;
     const refs = trees.filter((b) => b.reference).length;
     const kits = bundles.filter((b) => b.kind === "kit").length;
-    // KHÔNG còn warn cho cây harness chưa nối (user chốt 2026-09-17: `04_adapt` là bộ THAM CHIẾU —
-    // đọc được trong app, không rót ra được). Hàng này nay chỉ ĐẾM, và đếm đủ cả ba hạng: một hạng
-    // không được gọi tên là một hạng sẽ bị quên. Warn giữ đúng một ca THẬT là hỏng: đọc rỗng.
+    // NO more warn for an unwired harness tree (user settled 2026-09-17: `04_adapt` is a REFERENCE set —
+    // readable in the app, not pourable). This row now only COUNTS, and counts all three ranks: a rank
+    // that is not named is a rank that will be forgotten. Warn is kept for exactly one REAL broken case: an empty read.
     return {
       feature,
       ok: true,
@@ -121,13 +121,13 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
   }
 
   if (feature === "profile-reclaim") {
-    // Phép kiểm ĐO ĐĨA THẬT, không đọc cấu hình: câu hỏi là *"còn bao nhiêu rác đang nằm đó"*,
-    // và một công tắc bật không chứng minh được rác đã được dọn. Ba kết cục, mỗi cái nói ra SỐ:
-    //  · không còn bản nào quá hạn ⇒ `on` (vòng dọn đang theo kịp — hoặc chưa từng có gì để dọn);
-    //  · còn bản quá hạn ⇒ `warn` kèm số MB + tuổi bản cũ nhất; lượt quét 6 giờ sẽ lượm, nên đây
-    //    là "chưa tới lượt", KHÔNG phải hỏng ⇒ không được làm `doctor` đỏ (điều 9, fail-open).
-    // Tuyệt đối không đếm khe đang sống vào con số này — `listSetAside` lọc theo `-bak-`, thứ
-    // duy nhất chứng minh được là do `scanweb.borrowCookies` sinh ra.
+    // This check MEASURES THE REAL DISK, it does not read config: the question is *"how much junk is still lying there"*,
+    // and a switch that is on does not prove the junk has been cleaned. Three outcomes, each stating a NUMBER:
+    //  · no copy past its age ⇒ `on` (the cleanup loop is keeping up — or there was never anything to clean);
+    //  · copies past their age remain ⇒ `warn` with the MB + age of the oldest copy; the 6-hour sweep will pick them up, so this
+    //    is "not its turn yet", NOT broken ⇒ it must not turn `doctor` red (article 9, fail-open).
+    // Never count live slots into this number — `listSetAside` filters on `-bak-`, the only thing
+    // that proves it was produced by `scanweb.borrowCookies`.
     try {
       const { listSetAside, setAsideToReclaim, DEFAULT_BROWSER_KEEP_MS } = await import("./memory/browser-rotate.js");
       const all = listSetAside();
@@ -155,7 +155,7 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
               if (st.isDirectory()) stack.push(p);
               else total += st.size;
             } catch {
-              /* biến mất giữa chừng */
+              /* vanished midway */
             }
           }
         }
@@ -181,7 +181,7 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
       const oldest = days(now - overdue[overdue.length - 1].mtimeMs);
       return {
         feature,
-        ok: true, // "chưa tới lượt quét" KHÔNG phải lỗi — không được làm doctor đỏ
+        ok: true, // "not the sweep's turn yet" is NOT an error — it must not turn doctor red
         state: "warn",
         detail: tr(
           `${overdue.length} bản quá 7 ngày (~${mb(bytes)} MB, cũ nhất ${oldest}d) — lượt quét 6 giờ sẽ thu hồi`,
@@ -189,15 +189,15 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
         ),
       };
     } catch (e) {
-      // Fail-open: phép đo hỏng KHÔNG được biến thành "tính năng tắt" (điều 9).
+      // Fail-open: a broken measurement must NOT turn into "feature off" (article 9).
       return { feature, ok: true, state: "warn", detail: tr(`chưa đo được: ${(e as Error).message}`, `could not measure: ${(e as Error).message}`) };
     }
   }
 
   if (feature === "storage-safety") {
-    // Phép kiểm tồn tại vì kho THẬT đã hỏng hai lần và không lệnh nào kêu trước đó: cả
-    // hai lần đều do Google Drive đồng bộ chính file DB, mà đường dẫn thì không mang chữ
-    // "Drive" nào nên heuristic tên thư mục im re. Đây là cảnh báo SỚM (HP điều 11/14).
+    // This check exists because the REAL store broke twice and no command warned beforehand: both
+    // times Google Drive was syncing the DB file itself, and the path did not contain the word
+    // "Drive" anywhere, so the folder-name heuristic stayed silent. This is an EARLY warning (constitution article 11/14).
     try {
       const r = cloudSyncReport(currentMemoryDir(), { dbPath: currentMemoryDb() });
       if (r.atRisk) {
@@ -211,8 +211,8 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
           ),
         };
       }
-      // Không đo được thì NÓI, không trả xanh trơn: "sạch" và "không kiểm được" là hai
-      // câu trả lời khác nhau, gộp lại là đúng lỗi fail-open-giấu-lỗi của 05/08.
+      // If it cannot be measured, SAY so, do not return plain green: "clean" and "could not check" are two
+      // different answers; merging them is exactly the fail-open-hides-errors bug of 05/08.
       if (r.inconclusive.length) {
         return {
           feature,
@@ -264,18 +264,18 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
     }
   }
 
-  // Vector + rerank: trước đây HAI mục này chỉ hiện trạng thái theo CÔNG TẮC trong config —
-  // tức nó nói "on" kể cả khi model không tải nổi. `embedProbe`/`rerankProbe`/`embedDims`
-  // vốn viết ra đúng để kiểm thật nhưng bị bỏ mồ côi (audit 2026-07-28). Nay nối vào:
-  // công tắc chỉ nói Ý ĐỊNH, probe mới nói SỰ THẬT. Fail-open — model hỏng thì báo off chứ
-  // không ném (điều 9).
+  // Vector + rerank: these TWO items used to show only the state of the SWITCH in config —
+  // i.e. they said "on" even when the model could not load. `embedProbe`/`rerankProbe`/`embedDims`
+  // were written precisely to check for real but were left orphaned (audit 2026-07-28). Now wired in:
+  // the switch only states INTENT, the probe states the TRUTH. Fail-open — a broken model reports off instead of
+  // throwing (article 9).
   if (feature === "vector") {
     try {
       const p = await embedProbe();
-      // Dims phải lấy từ INDEX ĐÃ BUILD (`vec_config.dims`), KHÔNG phải dims thô của model:
-      // pattern *stored-dims-authoritative* (plan 12). Bản đầu của tôi in dims model = 768
-      // trong khi index thật là 256 — một bề mặt chỉ-đọc mà nói sai còn nguy hơn báo lỗi.
-      // Chưa có index (máy mới) thì mới rơi về dims model.
+      // Dims must come from the BUILT INDEX (`vec_config.dims`), NOT the model's raw dims:
+      // the *stored-dims-authoritative* pattern (plan 12). My first version printed model dims = 768
+      // while the real index was 256 — a read-only surface that says something wrong is worse than reporting an error.
+      // Only with no index yet (a new machine) does it fall back to the model dims.
       let stored: number | null = null;
       try {
         stored = vectorIndexInfo().dims;
@@ -300,8 +300,8 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
   if (feature === "rerank") {
     try {
       const p = await rerankProbe();
-      // Rerank là opt-in (plan/05 §4.E): TẮT là trạng thái ĐÚNG, không phải lỗi — nên khi
-      // tắt vẫn báo ok, chỉ ghi rõ nó đang tắt. Đo 2026-07-28: bật thì recall chậm 6,3×.
+      // Rerank is opt-in (plan/05 §4.E): OFF is the CORRECT state, not an error — so when
+      // off it still reports ok, just stating clearly that it is off. Measured 2026-07-28: with it on, recall is 6.3× slower.
       const on = getRerankSetting();
       if (!on) {
         return {
@@ -347,12 +347,12 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
             : tr(`0 mới chết kể từ ${since} · ${r.dead.length} chết cũ`, `0 newly dead since ${since} · ${r.dead.length} legacy dead`),
       };
     }
-    // TIẾN TRÌNH THỪA — hàng chính thức từ 2026-09-12 (user: *"thêm chức năng dọn tiến trình thừa đi"*).
+    // LEFTOVER PROCESSES — an official row since 2026-09-12 (user: *"add a feature to clean up leftover processes"*).
     //
     // Process junk is not in `git status` and takes no visible space (measured 2026-09-12: 75 headless Edge processes alive
     // since the morning). What nobody SEES nobody cleans: a row makes it visible.
-    // Hàng này CHỈ ĐẾM (`dryRun`), không bao giờ tự đóng cái gì: đóng là việc của vòng dọn nền hoặc
-    // của cú bấm *Dọn ngay*. Một hàng kiểm mà tự ý giết tiến trình là cổng vượt quyền.
+    // This row ONLY COUNTS (`dryRun`), it never closes anything by itself: closing is the job of the background cleanup loop or
+    // of a click on *Clean now*. A check row that kills processes on its own is a gate overstepping its authority.
     case "procs": {
       const r = sweepOrphanBrowsers({ profileRoot: join(currentMemoryDir(), "browser"), dryRun: true, minAgeMs: UI_SWEEP_MIN_AGE_MS });
       if (r.skipped) return { feature, ok: true, state: "on", detail: tr(`bỏ lượt: ${r.skipped}`, `skipped: ${r.skipped}`) };

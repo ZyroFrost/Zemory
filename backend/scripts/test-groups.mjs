@@ -1,8 +1,8 @@
-// Danh sách file test NẠP MODEL ONNX (embed / rerank) — tách riêng để `test-partition.test.mjs`
-// import được mà KHÔNG kéo runner chạy (module runner có side effect lúc nạp: spawn + exit).
-// Thêm file vào đây khi cổng partition đỏ; lý do tách nhóm ở `run-tests.mjs`.
+// List of test files that LOAD ONNX MODELS (embed / rerank) — kept separate so `test-partition.test.mjs`
+// can import it WITHOUT pulling the runner into running (the runner module has side effects on load: spawn + exit).
+// Add a file here when the partition gate goes red; the reason for the groups is in `run-tests.mjs`.
 export const HEAVY = [
-  // nạp model ONNX (embed / rerank)
+  // loads ONNX models (embed / rerank)
   "embed.test.mjs",
   "embed-profile.test.mjs",
   "ingest-no-uuid-dedup.test.mjs", // embeds through the real model; measured with gate-cage 2026-10-26: ~2 GB peak
@@ -11,9 +11,9 @@ export const HEAVY = [
   "vecship-chunks.test.mjs",
   "vector-write-atomic.test.mjs",
   "vectors.test.mjs",
-  // nạp grammar tree-sitter WASM cho graph — đo 2026-08-27 từng file: graph-langs 1.937 MB ·
-  // graph-semantic 1.769 · graph 1.154 · graph-cache 1.147 · mcp-graph 770. Hai file trùng lượt ở
-  // nhóm nhẹ 2 worker là ~3,7 GB — đúng chỗ gate chạm trần 4 GB dù mọi ca vẫn xanh.
+  // loads tree-sitter WASM grammars for graph — measured 2026-08-27 per file: graph-langs 1,937 MB ·
+  // graph-semantic 1,769 · graph 1,154 · graph-cache 1,147 · mcp-graph 770. Two files landing in the same turn in
+  // the light group with 2 workers is ~3.7 GB — exactly where the gate hit the 4 GB ceiling even though every case was green.
   "graph.test.mjs",
   "graph-cache.test.mjs",
   "graph-langs.test.mjs",
@@ -21,16 +21,16 @@ export const HEAVY = [
   "mcp-graph.test.mjs",
 ];
 /**
- * File KHỚP regex "nạp runtime nặng" của cổng partition nhưng đo thật là NHẸ (chỉ nhắc/ import API graph,
- * không nạp grammar). Đo bằng Job Object từng file 2026-08-27 — con số ghi kèm để lần sau đo lại có mốc.
- * Thêm file vào đây là một QUYẾT ĐỊNH có số đo, không phải chỗ nhét cho cổng khỏi đỏ: quá 500 MB ⇒ vào HEAVY.
+ * Files that MATCH the partition gate's "loads heavy runtime" regex but measure as LIGHT (they only mention/import the graph API,
+ * they do not load grammars). Measured with a Job Object per file 2026-08-27 — the number is written alongside so the next measurement has a baseline.
+ * Adding a file here is a DECISION backed by a measurement, not a place to stuff things so the gate stops being red: over 500 MB ⇒ goes into HEAVY.
  */
 export const LIGHT_DESPITE_MATCH = {
   "audit-fixes.test.mjs": 129,
   // Measured with gate-cage 2026-12-02: buildCodeGraph over small SQL repos, never enrichGraphSymbols - no tree-sitter.
   "graph-sql.test.mjs": 58,
-  // Đo bằng gate-cage 2026-09-02: chỉ import API `graphFitness`/`isEntryClassFile` rồi chấm trên
-  // graph GIẢ dựng bằng tay — không gọi `buildCodeGraph` nên không nạp grammar tree-sitter.
+  // Measured with gate-cage 2026-09-02: only imports the `graphFitness`/`isEntryClassFile` API and then scores on
+  // a FAKE graph built by hand — does not call `buildCodeGraph`, so it does not load tree-sitter grammars.
   "fitness-entry-class.test.mjs": 47,
   // Measured with gate-cage 2026-10-22: graphFitness over a hand-built graph, two walk orders - no tree-sitter.
   "fitness-order.test.mjs": 55,
@@ -40,31 +40,31 @@ export const LIGHT_DESPITE_MATCH = {
   "embed-pause.test.mjs": 52,
   // Measured with gate-cage 2026-11-18: settings + queryDtypeNow only, no model is loaded.
   "query-dtype.test.mjs": 46,
-  // Đo bằng gate-cage 2026-10-12: đẩy/gộp khối kênh với `embed: false` + con chạy giả — không nạp model.
+  // Measured with gate-cage 2026-10-12: pushes/merges channel blocks with `embed: false` + a fake runner — does not load a model.
   "fastlane.test.mjs": 130,
   "graph-docs.test.mjs": 129,
   "graph-edge-id.test.mjs": 129,
   "graph-path.test.mjs": 129,
   "graph-seam.test.mjs": 58,
   "graph-standard.test.mjs": 80,
-  // Đo bằng gate-cage 2026-10-10: gọi `buildStandardGraph` (đồ thị phân loại từ docs) — không nạp grammar tree-sitter.
+  // Measured with gate-cage 2026-10-10: calls `buildStandardGraph` (the classification graph from docs) — does not load tree-sitter grammars.
   "hp-articles.test.mjs": 47,
   "graph-touches.test.mjs": 77,
   "mcp.test.mjs": 141,
   "nav-cost.test.mjs": 129,
   "structure-sync.test.mjs": 129,
   "todo-verify.test.mjs": 129,
-  // Đo bằng gate-cage 2026-09-07: chỉ tạo vec0 4 chiều trong DB tạm + EXPLAIN QUERY PLAN — không nạp model.
+  // Measured with gate-cage 2026-09-07: only creates a 4-dimension vec0 in a temp DB + EXPLAIN QUERY PLAN — does not load a model.
   "vec-pending-plan.test.mjs": 48,
-  // Đo bằng gate-cage 2026-10-14: chỉ ĐỌC mã nguồn backend/src để đếm chuỗi SQL viết tại chỗ — không nạp model/grammar.
+  // Measured with gate-cage 2026-10-14: only READS backend/src source code to count inline SQL strings — does not load a model/grammar.
   "sql-one-way.test.mjs": 69,
 };
-/** Nhóm nạp model chạy TUẦN TỰ — đỉnh RAM ≤ một model. Đổi số này là bỏ luôn lý do tách nhóm. */
+/** The model-loading group runs SEQUENTIALLY — peak RAM ≤ one model. Changing this number throws away the reason for the groups. */
 export const HEAVY_CONCURRENCY = 1;
-/** Nhóm nhẹ 2 worker (từng là 4): user chốt 2026-08-27 "cho nó chạy chậm lại" để nhường RAM/CPU cho
- *  phiên khác cùng máy. Đo với daemon tắt: 4 worker đỉnh 2.182 MB — 2 worker để dành biên cho trần 4 GB. */
+/** Light group with 2 workers (was 4): user settled 2026-08-27 "let it run slower" to leave RAM/CPU to
+ *  other sessions on the same machine. Measured with the daemon off: 4 workers peak 2,182 MB — 2 workers keep headroom under the 4 GB ceiling. */
 export const LIGHT_CONCURRENCY = 2;
-/** Env riêng cho nhóm nạp model (xem `embed.ts › ortSessionOptions`): giới hạn luồng ONNX để nhường CPU.
- *  ⚠ KHÔNG đặt `ZEMORY_ONNX_MEM_ARENA=0` ở đây: đo 2026-08-27, tắt arena làm `vectors.test` phình
- *  NHANH HƠN (12 GB trong 125 s, so với 6,1 GB/18 phút khi arena bật) — knob đó sai hướng cho RAM. */
+/** Env for the model-loading group only (see `embed.ts › ortSessionOptions`): limits ONNX threads to leave CPU free.
+ *  ⚠ Do NOT set `ZEMORY_ONNX_MEM_ARENA=0` here: measured 2026-08-27, turning the arena off makes `vectors.test` swell
+ *  FASTER (12 GB in 125 s, versus 6.1 GB/18 minutes with the arena on) — that knob goes the wrong way for RAM. */
 export const HEAVY_ENV = { ZEMORY_ONNX_THREADS: "4" };

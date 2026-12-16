@@ -40,15 +40,15 @@ export interface SyncOutcome {
   sentBlocks: number;
   receivedBlocks: number;
   bytesSent: number;
-  /** plan/24 §9 — lớp FILE. Tách khỏi bộ đếm khối: hai lớp hỏng độc lập nên phải đọc độc lập. */
+  /** plan/24 §9 — the FILE layer. Kept apart from the block counter: the two layers fail independently so they must be read independently. */
   sentFiles: number;
   receivedFiles: number;
-  /** File nhận được đã ghi thẳng (mục địa chỉ-theo-nội-dung, hoặc cặp một chiều phía đích). */
+  /** Received files written directly (content-addressed entries, or the target side of a one-way pair). */
   appliedFiles: number;
-  /** File nhận được đang CHỜ người duyệt (§9.3). */
+  /** Received files WAITING for a person to approve (§9.3). */
   queuedFiles: number;
-  /** File CÒN THIẾU ở máy kia mà lượt này không kịp chở — bề mặt phải nói ra, nếu không
-   *  người dùng thấy "xong" rồi lượt sau vẫn còn việc và không hiểu vì sao. */
+  /** Files STILL MISSING on the other machine that this run had no time to carry — the surface must say so, otherwise
+   *  the user sees "done" and then the next run still has work and does not understand why. */
   filesLeft: number;
   error?: string;
   /** Set when the other end was a paired phone (plan/41): the caller must not book it as a machine. */
@@ -56,12 +56,12 @@ export interface SyncOutcome {
 }
 
 /**
- * Kết quả RỖNG — MỘT nguồn duy nhất cho hình dạng của nó.
+ * The EMPTY result — ONE single source for its shape.
  *
- * 🔴 Vì sao là một hàm chứ không phải gõ tay ở từng chỗ: thêm một trường vào `SyncOutcome`
- * mà quên một chỗ dựng thì hoặc gãy lúc biên dịch (may), hoặc trả về một bộ đếm thiếu mà
- * bề mặt đọc thành `0` (không may) — cùng bài học *"thêm một trường vào trạng thái = đi HẾT
- * mọi đường trả nó"* đã trả giá ở `plan/14`. Nay chỉ có một đường.
+ * 🔴 Why a function and not typed by hand at each place: add a field to `SyncOutcome`
+ * and forget one construction site, and either it breaks at compile time (lucky), or it returns a counter set missing a field that
+ * the surface reads as `0` (unlucky) — the same lesson *"adding a field to a state = walk ALL
+ * the paths that return it"* already paid for in `plan/14`. Now there is only one path.
  */
 export function emptyOutcome(error?: string): SyncOutcome {
   return {
@@ -79,49 +79,49 @@ export function emptyOutcome(error?: string): SyncOutcome {
 }
 
 /**
- * Cái mà phiên cần để chạy lớp mirror. Tiêm vào chứ không gọi thẳng `mirrorstate` từ đây:
- * phiên là lớp DÂY, nó không được sở hữu quyết định *áp hay hỏi* — quyết định đó sống ở
- * một chỗ duy nhất (`mirrorstate.receiveFile`), và tiêm được là điều kiện để cổng chạy
- * phiên trên loopback mà không đụng kho thật.
+ * What the session needs to run the mirror layer. Injected rather than calling `mirrorstate` directly from here:
+ * the session is the WIRE layer, it must not own the decision *apply or ask* — that decision lives in
+ * one single place (`mirrorstate.receiveFile`), and being injectable is the condition for the gate to run
+ * the session over loopback without touching the real store.
  */
 export interface MirrorHooks {
-  /** Kiểm kê của MÁY NÀY. Vắng ⇒ phiên không chạy pha mirror. */
+  /** Inventory of THIS MACHINE. Absent ⇒ the session does not run the mirror phase. */
   inventory: () => MirrorEntry[];
   /** The PEER's declared inventory (`mfiles`) — kept for the full convergence check of §9.2 ①. */
   declared?: (peerId: string, entries: MirrorEntry[]) => void;
   /**
-   * Byte của MỘT mục trong kiểm kê. `null` = không đọc được (file vừa biến mất, quyền, …)
-   * ⇒ bỏ qua một file, không giết cả lượt.
+   * Bytes of ONE entry in the inventory. `null` = could not read (file just vanished, permissions, …)
+   * ⇒ skip one file, do not kill the whole run.
    *
-   * 🔴 **Phiên KHÔNG được tự giải đường dẫn.** Bản đầu gọi thẳng `mirrorRoots()` ở đây, tức
-   * kiểm kê đi qua gốc ĐƯỢC TIÊM còn phép đọc đi qua gốc MẶC ĐỊNH — hai nguồn sự thật cho
-   * cùng một câu hỏi *"file này nằm đâu"*. Cổng bắt được ngay lượt chạy đầu: máy giả khai một
-   * file của mình nhưng chở đi nội dung file CÙNG TÊN trong repo thật. Trên máy production hai
-   * gốc trùng nhau nên lỗi này **vô hình mãi mãi** — đúng hạng lỗi mà một cổng phải bắt hộ.
+   * 🔴 **The session must NOT resolve paths by itself.** The first version called `mirrorRoots()` directly here, so
+   * the inventory went through the INJECTED root while the read went through the DEFAULT root — two sources of truth for
+   * the same question *"where does this file live"*. The gate caught it on the very first run: the fake machine declared one
+   * of its files but carried the content of the SAME-NAMED file in the real repo. On a production machine the two
+   * roots coincide so this bug is **invisible forever** — exactly the class of bug a gate must catch for us.
    */
   read: (area: MirrorArea, rel: string) => Buffer | null;
   /**
-   * Xử một file vừa nhận. Trả về đã ghi thẳng hay đã vào hàng đợi.
+   * Handle a file just received. Returns whether it was written directly or queued.
    *
-   * Nhận `peerId` làm tham số chứ không gắn cứng vào hook: MỘT bộ hook phục vụ mọi phiên,
-   * kể cả lượt NGHE nơi ta không biết trước ai sẽ gọi tới. Phiên biết vân tay đối phương
-   * ngay từ bước đọc chứng chỉ, trước cả tin đầu tiên, nên nó luôn truyền được.
+   * Takes `peerId` as a parameter rather than hard-wiring it into the hook: ONE hook set serves every session,
+   * including LISTEN runs where we do not know in advance who will call. The session knows the other side's fingerprint
+   * from the certificate-reading step, before even the first message, so it can always pass it.
    */
   receive: (peerId: string, area: MirrorArea, rel: string, body: Buffer) => { applied: boolean; queued: boolean; error?: string; verdict?: string };
-  /** Máy này có được ĐẨY sang máy đó không — `false` ở phía đích của cặp một chiều (§9.2). */
+  /** May this machine PUSH to that machine — `false` on the target side of a one-way pair (§9.2). */
   mayPush: (peerId: string) => boolean;
   /**
-   * Những gì máy này đã NHẬN nhưng còn chờ người duyệt — khai ra để bên kia thôi gửi lại.
-   * Vắng ⇒ không khai, và bên kia cư xử y như bản cũ. Xem `MirrorPendingEntry`.
+   * What this machine has RECEIVED but is still waiting for a person to approve — declared so the other side stops resending.
+   * Absent ⇒ not declared, and the other side behaves exactly like the old version. See `MirrorPendingEntry`.
    */
   pending?: (peerId: string) => Array<{ area: string; rel: string; hash: string }>;
   /**
-   * Hai bên ĐÃ KHỚP ở băm này (kiểm kê của máy kia = file của máy này) ⇒ ghi mốc `base`.
-   * Thiếu nó thì mốc chỉ được ghi ở phía NHẬN, và bên gửi giữ mốc cũ mãi — lượt sau bản của
-   * CHÍNH NÓ quay về bị đọc thành "máy kia sửa" và hỏi lại (user 25/09).
+   * Both sides HAVE MATCHED at this hash (the other machine's inventory = this machine's file) ⇒ write the `base` mark.
+   * Without it the mark was only written on the RECEIVING side, and the sender kept the old mark forever — on the next run its
+   * OWN version coming back was read as "the other machine edited it" and asked again (user 25/09).
    */
   converged?: (peerId: string, area: MirrorArea, rel: string, hash: string) => void;
-  /** Máy này vừa CHỞ bản này đi — bản đó quay về là bản của chính mình, không phải việc mới. */
+  /** This machine just CARRIED this version out — that version coming back is our own, not new work. */
   sent?: (peerId: string, area: MirrorArea, rel: string, hash: string) => void;
 }
 
@@ -167,78 +167,78 @@ export interface SessionOptions {
   identity: ChannelIdentity;
   shareKey: string;
   appVersion: string;
-  /** ID được phép nói chuyện. Rỗng ⇒ TỪ CHỐI tất (không bao giờ mặc định mở). */
+  /** IDs allowed to talk. Empty ⇒ REFUSE all (never open by default). */
   allowedPeers: string[];
   /**
-   * Bên GỌI: người dùng vừa gõ địa chỉ để nối tới một máy CHƯA quen ⇒ xin nhận sau khi chứng minh
-   * cùng chìa. Không bật ⇒ phiên chỉ nói chuyện với máy đã có trong sổ.
+   * CALLER side: the user just typed an address to connect to an UNKNOWN machine ⇒ ask to be accepted after proving
+   * the same key. Not set ⇒ the session only talks to machines already in the ledger.
    */
   wantPair?: boolean;
   /**
-   * Bên NGHE: ghi vân tay máy vừa chứng minh cùng chìa vào sổ, trả `true` nếu nhận.
+   * LISTENER side: write the fingerprint of the machine that just proved the same key into the ledger, return `true` if accepted.
    *
-   * 🔄 **Bỏ MÃ KẾT NỐI (user chốt 2026-09-20).** Trước đây đây là `acceptPair(code, peerId)` và máy
-   * lạ phải đọc thêm một mã 6 số. Đo lại thứ tự bắt tay thì mã nằm SAU bước chứng minh cùng
-   * `share.key` — mà chìa đó đã giải mã được TOÀN BỘ kho, nên mã canh một cánh cửa nằm sau một cánh
-   * cửa mạnh hơn nó nhiều. Nguyên văn user: *"giờ xài ip thì 1 cơ chế nhập ip thôi chứ còn nhập mã
-   * chi cho rối thêm"*. Bỏ mã KHÔNG mất lớp bảo vệ nào có thật, và trả lại điều 16 mục 9
-   * (*tự động — người dùng không phải nhớ bấm gì*).
+   * 🔄 **PAIRING CODE dropped (user settled 2026-09-20).** This used to be `acceptPair(code, peerId)` and an unknown
+   * machine had to read out an extra 6-digit code. Re-measuring the handshake order, the code came AFTER the step proving the same
+   * `share.key` — and that key can already decrypt the WHOLE store, so the code guarded a door that sat behind a door
+   * far stronger than it. The user's exact words: *"now that we use IP, just one mechanism to enter the IP, why also enter a code
+   * and make it messier"*. Dropping the code loses NO real layer of protection, and gives back constitution article 16 item 9
+   * (*automatic — the user does not have to remember to click anything*).
    */
   acceptPeer?: (peerDeviceId: string) => boolean;
-  /** Bên GỌI: máy kia đã nhận, đây là vân tay của nó — ghi lại để lần sau khỏi gõ địa chỉ.*/
+  /** CALLER side: the other machine accepted, here is its fingerprint — write it down so next time no address needs typing.*/
   onPaired?: (peerDeviceId: string) => void;
   /**
-   * Trần IM LẶNG của một phiên — bao lâu KHÔNG có byte nào đi qua thì coi là treo. Chỉ chạy SAU
-   * khi bắt tay xong. Đây KHÔNG phải trần tổng thời gian: phiên còn chở hàng thì còn sống (xem
-   * đồng hồ trong `runSession`).
+   * SILENCE cap of a session — how long with NO byte passing before it counts as hung. Only runs AFTER
+   * the handshake is done. This is NOT a total time cap: while the session still carries cargo it stays alive (see
+   * the clock in `runSession`).
    */
   timeoutMs?: number;
   /**
-   * Trần cho NỐI + BẮT TAY (`connectToPeer`). Khác `timeoutMs`: cái kia canh PHIÊN, cái này canh
-   * quãng TRƯỚC phiên — quãng duy nhất mà một địa chỉ nuốt gói làm treo vô hạn.
+   * Cap for CONNECT + HANDSHAKE (`connectToPeer`). Unlike `timeoutMs`: that one guards the SESSION, this one guards
+   * the stretch BEFORE the session — the only stretch where an address swallowing packets hangs forever.
    */
   connectTimeoutMs?: number;
   /**
-   * Nói ra những chuyện xảy ra TRONG phiên mà không phải lỗi — ví dụ một khối bị bỏ qua.
+   * Report things that happen IN the session that are not errors — e.g. a block being skipped.
    *
-   * Không có hố này thì mọi quyết định lặng của phiên đều vô hình, và hai máy lệch nhau một khối
-   * mà không bên nào biết.
+   * Without this hole every silent decision of the session is invisible, and two machines drift one block apart
+   * with neither side knowing.
    */
   log?: (m: string) => void;
   /**
-   * Lớp MIRROR THƯ MỤC (plan/24 §9). Vắng ⇒ phiên chạy y như trước, chỉ chở khối.
+   * The FOLDER MIRROR layer (plan/24 §9). Absent ⇒ the session runs exactly as before, carrying blocks only.
    *
-   * Vắng cũng có nghĩa là ta **không khai** `mirror` trong `hello`, nên máy kia biết ngay
-   * là đừng chờ `mdone` của ta — cùng một luật với bản cũ, chỉ khác lý do.
+   * Absent also means we **do not declare** `mirror` in `hello`, so the other machine knows right away
+   * not to wait for our `mdone` — the same rule as the old version, just a different reason.
    */
   mirror?: MirrorHooks;
   /**
-   * LIÊN KẾT THƯỜNG TRỰC — phiên KHÔNG đóng sau một lượt đồng bộ.
+   * PERMANENT LINK — the session does NOT close after one sync round.
    *
-   * 🔴 User chốt 2026-09-24: *"nó phải luôn kết nối và tự động kết nối dù đổi mạng, ko được hết
-   * phiên, trừ khi t bấm unpair"*. Bật cờ này thì lời hứa của `runSession` chỉ tan khi **dây đứt**,
-   * còn từng lượt đồng bộ báo về qua `onRound`. Mặc định TẮT: mọi nơi gọi đời cũ chờ một lượt rồi
-   * đi tiếp, đổi ngữ nghĩa lời hứa đó là treo hết.
+   * 🔴 User settled 2026-09-24: *"it must always be connected and reconnect automatically even when the network changes, the session must not
+   * end, unless I click unpair"*. With this flag on, `runSession`'s promise only settles when **the wire breaks**,
+   * while each sync round reports through `onRound`. Default OFF: every old caller waits for one round and then
+   * moves on, changing that promise's semantics would hang them all.
    */
   persistent?: boolean;
   /**
-   * Mỗi lượt đồng bộ xong báo về đây (chỉ ở chế độ thường trực). Ảnh CHỤP, không phải tham chiếu sống.
+   * Each finished sync round reports here (permanent mode only). A SNAPSHOT, not a live reference.
    *
-   * Tên có tiền tố `Sync` vì `onRound` đã có chủ ở lớp đục lỗ, với nghĩa KHÁC HẲN (vòng bắn gói).
-   * Hai khái niệm trùng tên trong cùng một hợp đồng là chỗ để đọc nhầm — trình biên dịch bắt được
-   * lần này, nhưng nó chỉ bắt được vì hai kiểu lệch nhau.
+   * The name has the `Sync` prefix because `onRound` already has an owner in the hole-punching layer, with a COMPLETELY DIFFERENT meaning (packet firing round).
+   * Two concepts with the same name in one contract is a place for misreading — the compiler caught it
+   * this time, but it only caught it because the two types differ.
    */
   onSyncRound?: (r: SyncOutcome) => void;
   /**
-   * Bắt tay XONG (cùng chìa, đã quen) — liên kết đã SỐNG, dù chưa lượt nào đóng sổ.
+   * Handshake DONE (same key, already known) — the link is ALIVE, even though no round has closed its books yet.
    *
-   * 🔴 Vì sao không dùng `onSyncRound` thay được: lượt đầu giữa hai máy có thể chở 800 MB qua
-   * relay công cộng — nhiều phút. Suốt lúc đó thẻ máy vẫn ghi *"đang nối lại"* nếu chỉ đổi trạng
-   * thái khi trọn một lượt xong. Đo 2026-09-25: phiên relay bắt tay 16:31:38, đã gửi khối và file,
-   * mà thẻ nói dối tới tận lúc soi log. "Đang nối" phải nghĩa là *ống đang mở*, không phải *đã hội tụ*.
+   * 🔴 Why `onSyncRound` cannot replace it: the first round between two machines can carry 800 MB over a
+   * public relay — many minutes. All that time the machine card would still say *"reconnecting"* if the state only
+   * changed when a whole round finished. Measured 2026-09-25: a relay session shook hands at 16:31:38, had sent blocks and files,
+   * yet the card lied until the log was inspected. "Connected" must mean *the pipe is open*, not *has converged*.
    */
   onOpen?: (peerDeviceId: string) => void;
-  /** Tên máy của ta, khai trong `hello`. */
+  /** Our machine name, declared in `hello`. */
   hostName?: string;
   /**
    * Agent mail (plan/40). Absent => no `mail` capability in `hello` and no letter is carried. Letters go once both sides
@@ -264,35 +264,35 @@ export interface SessionOptions {
    * other machine forwarded to us.
    */
   forward?: ForwardHub;
-  /** Máy kia khai tên trong `hello` ⇒ ghi sổ. */
+  /** The other machine declared its name in `hello` ⇒ write it to the ledger. */
   onPeerName?: (peerDeviceId: string, name: string) => void;
   /**
-   * Trao cho nơi gọi một TAY ĐÁ: gọi nó là mở lượt đồng bộ kế NGAY, không chờ `ROUND_GAP_MS`.
+   * Hand the caller a KICK: calling it opens the next sync round AT ONCE, without waiting for `ROUND_GAP_MS`.
    *
-   * 🔴 Vì sao phải có: nút *Đồng bộ ngay* trước đây dựng một phiên nối MỚI từ đầu (dò địa chỉ →
-   * gọi thẳng → relay) trong khi liên kết thường trực đã có sẵn — đo 2026-09-25: không trả lời sau
-   * **90 giây**, nút không xoay, người dùng đọc thành "nút hỏng". Liên kết đang sống thì việc đúng
-   * là một khung `have` trên chính ống đó — vài mili-giây.
-   * Trả `true` nếu đã mở lượt (hoặc một lượt đang chạy sẵn), `false` nếu ống đã chết.
+   * 🔴 Why it is needed: the *Sync now* button used to build a NEW connection session from scratch (probe addresses →
+   * direct call → relay) while the permanent link was already there — measured 2026-09-25: no answer after
+   * **90 seconds**, the button did not spin, the user read it as "button broken". With the link alive the right thing
+   * is one `have` frame on that very pipe — a few milliseconds.
+   * Returns `true` if a round was opened (or one is already running), `false` if the pipe is dead.
    */
   onKick?: (kick: () => boolean) => void;
-  /** Im bao lâu thì bắn nhịp tim. Mặc định `PING_IDLE_MS` — cổng hạ xuống vài trăm ms để soi nhanh. */
+  /** How long silent before firing a heartbeat. Default `PING_IDLE_MS` — the gate lowers it to a few hundred ms to inspect quickly. */
   pingIdleMs?: number;
-  /** Không nghe thấy gì bao lâu thì coi là đứt (chỉ ở chế độ thường trực). Mặc định `LINK_DEAD_MS`. */
+  /** How long hearing nothing before counting it as broken (permanent mode only). Default `LINK_DEAD_MS`. */
   linkDeadMs?: number;
-  /** Cách nhau bao lâu thì mở lượt đồng bộ kế (chỉ ở chế độ thường trực). */
+  /** How far apart to open the next sync round (permanent mode only). */
   roundGapMs?: number;
   /** A stuck round ends the session after this long. Default `STUCK_ROUND_MS`; tests shorten it. */
   stuckRoundMs?: number;
   /** A round still open this long after both "done"s of the other machine landed is called stuck. Default `STUCK_SAY_MS`. */
   stuckSayMs?: number;
   /**
-   * TAY NGẮT của liên kết thường trực — và là đường DUY NHẤT để người dùng cắt nó.
+   * The DISCONNECT HANDLE of the permanent link — and the ONLY path for the user to cut it.
    *
-   * 🔴 User chốt 2026-09-24: liên kết *"ko được hết phiên, trừ khi t bấm unpair"*. Vế sau là một
-   * yêu cầu ngang hàng với vế trước: một liên kết không bao giờ tự hết hạn mà lại KHÔNG có đường
-   * cắt thì `unpair` chỉ xoá được cái tên trong sổ, còn ống thì vẫn chạy và vẫn chở dữ liệu —
-   * người dùng bấm gỡ mà hai máy vẫn đồng bộ, đúng hạng hỏng im lặng tệ nhất.
+   * 🔴 User settled 2026-09-24: the link *"must not end the session, unless I click unpair"*. The second half is a
+   * requirement on a par with the first: a link that never expires on its own yet has NO way to
+   * cut it means `unpair` only erases the name in the ledger, while the pipe keeps running and carrying content —
+   * the user clicks remove yet the two machines still sync, exactly the worst class of silent failure.
    */
   stop?: AbortSignal;
 }
@@ -300,25 +300,25 @@ export interface SessionOptions {
 const DEFAULT_TIMEOUT_MS = 120_000;
 let sessionSeq = 0;
 
-/** Im bao lâu thì gửi một nhịp tim. Xem `PingMessage` để biết vì sao nhịp tim là bắt buộc. */
+/** How long silent before sending a heartbeat. See `PingMessage` for why the heartbeat is mandatory. */
 export const PING_IDLE_MS = 20_000;
 /** How often an open link looks at the outbox (plan/40 §6 ③: a letter must reach the other inbox within seconds). */
 export const MAIL_SCAN_MS = 3_000;
 /** A letter sent on this link with no `mailack` yet is offered again after this; the receiver keeps one copy by id. */
 export const MAIL_RESEND_MS = 60_000;
 /**
- * Không nghe thấy gì bao lâu thì coi là ĐỨT.
+ * How long hearing nothing before counting it as BROKEN.
  *
- * Phải là BỘI của `PING_IDLE_MS`, không phải một số đẹp: đặt sát nhau thì một nhịp tim rớt vì mạng
- * chập là cắt nhầm một liên kết còn sống. Ba nhịp là chỗ thở cho hai lần rớt liên tiếp.
+ * Must be a MULTIPLE of `PING_IDLE_MS`, not a round number: set them close and one heartbeat dropped by a network
+ * glitch wrongly cuts a live link. Three beats leave room for two drops in a row.
  */
 export const LINK_DEAD_MS = PING_IDLE_MS * 3;
 /**
- * Cách nhau bao lâu thì mở lượt đồng bộ kế trên liên kết đã có.
+ * How far apart to open the next sync round on an existing link.
  *
- * Không cần dày: khung `have` chỉ nói *"tôi đang có những gì"*, hội tụ rồi thì lượt sau chở 0 khối
- * / 0 file và tắt ngay. Thưa quá thì một thay đổi vừa ghi phải nằm chờ; dày quá là quét lại cả
- * kiểm kê (5.559 file, ~1,6 giây đọc đĩa) liên tục mà hầu hết lượt không mua gì.
+ * No need to be dense: the `have` frame only says *"here is what I have"*, once converged the next round carries 0 blocks
+ * / 0 files and stops at once. Too sparse and a change just written has to wait; too dense means rescanning the whole
+ * inventory (5,559 files, ~1.6 seconds of disk reading) over and over while most rounds buy nothing.
  */
 export const ROUND_GAP_MS = 30_000;
 /** A round stuck this long after saying so ends the session (see `stuckTimer`). */
@@ -331,50 +331,50 @@ export const STUCK_ROUND_MS = 10 * 60_000;
 export const STUCK_SAY_MS = 3 * 60_000;
 
 /**
- * Đã tới lúc gửi nhịp tim chưa — im quá `PING_IDLE_MS` kể từ lần CUỐI có byte đi qua.
+ * Is it time to send a heartbeat — silent past `PING_IDLE_MS` since the LAST time a byte passed.
  *
- * Tách thuần để cổng soi được luật mà không cần hai máy và không cần ngồi chờ hai mươi giây.
+ * Kept pure so the gate can inspect the rule without two machines and without sitting through twenty seconds.
  */
 export function keepaliveDue(now: number, lastTraffic: number, idleMs = PING_IDLE_MS): boolean {
   return now - lastTraffic >= idleMs;
 }
 
 /**
- * Liên kết đã CHẾT chưa — chỉ khi máy kia không trả lời gì suốt `LINK_DEAD_MS`.
+ * Is the link DEAD — only when the other machine answers nothing for the whole `LINK_DEAD_MS`.
  *
- * 🔴 Đây là chỗ thay cho trần "hết giờ phiên" cũ, và khác nó ở bản chất chứ không ở con số. Trần
- * cũ đếm từ lúc BẮT TAY, nên nó chém cả phiên đang chở hàng: đo thật 24/09 giữa hai máy khác mạng,
- * kiểm kê là **5.559 file / 829,8 MB** qua relay công khai — riêng phần đó cần nhiều PHÚT trên dây,
- * nên lượt nào cũng chết giữa chừng, `mdone` không đi qua, hai bên không đóng sổ, và thẻ máy báo
- * *"không nối được"* trong khi file vẫn đang chảy.
+ * 🔴 This replaces the old "session timeout" cap, and differs from it in nature, not in the number. The old
+ * cap counted from the HANDSHAKE, so it chopped even a session carrying cargo: really measured 24/09 between two machines on different networks,
+ * the inventory was **5,559 files / 829.8 MB** over a public relay — that part alone needs many MINUTES on the wire,
+ * so every round died midway, `mdone` did not pass, neither side closed its books, and the machine card said
+ * *"cannot connect"* while files were still flowing.
  *
- * Luật mới đếm từ lần CUỐI nghe thấy máy kia. Liên kết bận thì mốc đó dời liên tục ⇒ không bao giờ
- * chạm trần. Liên kết rảnh thì nhịp tim dời nó ⇒ cũng không chạm. Chỉ máy kia thật sự mất mới chạm
- * — tức nó gác ĐÚNG bệnh mà trần cũ định gác (`plan/24 §6f`: phiên treo vì đầu kia im), và gác
- * CHẶT HƠN: chết thật thì lộ trong một phút, không phải đợi hết hai phút của một phiên đang khoẻ.
+ * The new rule counts from the LAST time the other machine was heard. A busy link keeps moving that mark ⇒ it never
+ * hits the cap. An idle link has the heartbeat move it ⇒ it does not hit either. Only a machine that is really gone hits it
+ * — so it guards EXACTLY the illness the old cap meant to guard (`plan/24 §6f`: session hung because the other end went silent), and guards it
+ * MORE TIGHTLY: a real death shows within a minute, not after the two minutes of a healthy session.
  */
 export function linkDead(now: number, lastHeard: number, deadMs = LINK_DEAD_MS): boolean {
   return now - lastHeard > deadMs;
 }
 
 /**
- * Ghi MỘT khung rồi ĐỢI ống thoát nếu bộ đệm đã đầy.
+ * Write ONE frame then WAIT for the pipe to drain if the buffer is full.
  *
- * 🔴 Vì sao lớp mirror phải ghi qua đây chứ không gọi thẳng `sock.write`:
+ * 🔴 Why the mirror layer must write through here and not call `sock.write` directly:
  *
- * `write()` trả về **ngay** kể cả khi byte còn nằm nguyên trong bộ đệm của tiến trình — nó chỉ
- * trả `false` để BÁO là đầy, và bản trước không ai đọc cái `false` đó. Hệ quả đo được trên hai
- * máy thật qua relay (24/09): vòng chở xếp trọn **4.586 file / ~800 MB** vào ống trong **6 giây**
- * rồi tuyên bố "đã gửi xong". Nhưng dây thật chỉ chảy vài MB mỗi giây, nên máy kia còn đang nuốt
- * thân file thứ vài trăm khi ta đã hết 120 giây — nó chưa đọc tới khung `mdone` thì không thể đóng
- * sổ, và phiên nào cũng chết ở ĐÚNG trần với dòng *"hết giờ phiên"*.
+ * `write()` returns **immediately** even when the bytes are still sitting in the process buffer — it only
+ * returns `false` to SIGNAL it is full, and the previous version had no one reading that `false`. Measured consequence on two
+ * real machines over relay (24/09): the carry loop queued all **4,586 files / ~800 MB** into the pipe in **6 seconds**
+ * then declared "all sent". But the real wire only flows a few MB per second, so the other machine was still swallowing
+ * the body of file number several hundred when we had used up 120 seconds — it had not read up to the `mdone` frame so it could not close
+ * its books, and every session died at EXACTLY the cap with the line *"session timed out"*.
  *
- * Nói cách khác: ngân sách `mirrorBudgetMs` vốn đúng, nhưng nó đang bấm NHẦM ĐỒNG HỒ — đo thời
- * gian *liệt kê* (6 giây) thay vì thời gian *trên dây* (nhiều phút). Đợi ống thoát làm hai đồng hồ
- * đó thành một, và chỉ khi đó "chở vừa sức một lượt" mới có nghĩa.
+ * In other words: the `mirrorBudgetMs` budget was right, but it was pressing the WRONG CLOCK — measuring
+ * *listing* time (6 seconds) instead of time *on the wire* (many minutes). Waiting for the pipe to drain makes those two clocks
+ * one, and only then does "carry what fits in one round" mean anything.
  *
- * `close`/`error` cũng mở khoá, không chỉ `drain`: dây đứt giữa lúc chờ mà chỉ nghe `drain` là
- * treo vĩnh viễn một lời hứa không ai gọi — phiên chết nhưng vòng chở thì không bao giờ biết.
+ * `close`/`error` also unlock, not just `drain`: the wire breaking during the wait while only listening for `drain`
+ * hangs forever on a promise no one calls — the session dies but the carry loop never knows.
  */
 export function writeFlow(
   sock: {
@@ -399,30 +399,30 @@ export function writeFlow(
 }
 
 /**
- * Bao nhiêu thời gian của một phiên được dành cho lớp MIRROR.
+ * How much of a session's time is given to the MIRROR layer.
  *
- * Nửa trần im lặng: nửa còn lại là chỗ thở để `mdone` của cả hai bên đi qua, để lớp khối làm nốt
- * phần của nó, và để bên nhận ghi những file cuối xuống đĩa.
+ * Half the silence cap: the other half is breathing room for both sides' `mdone` to pass, for the block layer to finish
+ * its part, and for the receiver to write the last files to disk.
  *
- * ⚠ Từ khi trần phiên thành trần IM LẶNG, ngân sách này KHÔNG còn là "phần được phép dùng trước
- * khi bị chém" — phiên đang chở thì không bị chém nữa. Nó nay là *"chở bao nhiêu thì ĐÓNG SỔ một
- * lượt"*: mỗi phiên một phần vừa sức, `mdone` đi qua, hàng đợi bên nhận tiến lên, lượt sau khung
- * `have` tự nói phần còn thiếu. Một phiên khổng lồ không đóng sổ lần nào thì bên nhận không duyệt
- * được gì — đó mới là thứ ngân sách này đang gác.
+ * ⚠ Since the session cap became a SILENCE cap, this budget is NO longer "the part allowed before
+ * being chopped" — a session that is carrying is no longer chopped. It is now *"how much to carry before CLOSING THE BOOKS on a
+ * round"*: each session a part that fits, `mdone` passes, the receiver's queue moves forward, the next round's
+ * `have` frame says by itself what is still missing. A giant session that never closes its books leaves the receiver unable to approve
+ * anything — that is what this budget is guarding.
  *
- * Tách thành hàm THUẦN để cổng soi được luật mà không cần hai máy và không cần chờ hai phút.
+ * Split into a PURE function so the gate can inspect the rule without two machines and without waiting two minutes.
  */
 export function mirrorBudgetMs(sessionTimeoutMs: number): number {
   return Math.max(5_000, Math.floor(sessionTimeoutMs / 2));
 }
 
-/** Khoá của một file trên dây. Mục + đường, không bao giờ là đường tuyệt đối. */
+/** Key of a file on the wire. Entry + path, never an absolute path. */
 const fileKey = (area: string, rel: string): string => `${area}/${rel}`;
 
-/** Mục hợp lệ. Dựng TỪ danh sách của `mirror.ts` — gõ tay lần thứ hai là để hai chỗ trôi lệch. */
+/** Valid entries. Built FROM the list of `mirror.ts` — typing it by hand a second time lets the two places drift apart. */
 const MIRROR_AREA_SET: ReadonlySet<string> = new Set<string>(MIRROR_AREAS);
 
-/** Lái một phiên trên socket đã bắt tay TLS. Dùng chung cho cả bên gọi lẫn bên nghe. */
+/** Drive a session over a socket that has finished the TLS handshake. Shared by both the caller and the listener. */
 function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Promise<SyncOutcome> {
   return new Promise((resolve) => {
     const out: SyncOutcome = emptyOutcome();
@@ -430,7 +430,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     const myNonce = newNonce();
     let peerNonce = "";
     let proofOk = false;
-    /** Ta đã GỬI lời xin ghép và đang chờ trả lời — xem nhánh `have` để biết vì sao cần nhớ. */
+    /** We have SENT a pairing request and are waiting for the answer — see the `have` branch for why this must be remembered. */
     let pairAsked = false;
     let sentDone = false;
     let gotDone = false;
@@ -443,16 +443,16 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     /** Blocks I received that are still merging into my db - their `ack` goes when the merge ends. */
     let merging = 0;
 
-    // ── Lớp MIRROR (plan/24 §9) — sổ riêng, kết thúc riêng ──────────────────────────
-    /** Máy kia có khai biết mirror không. Chưa nhận `hello` ⇒ chưa biết ⇒ chưa gửi gì. */
+    // ── MIRROR layer (plan/24 §9) — its own books, its own ending ──────────────────────────
+    /** Did the other machine declare it knows mirror. No `hello` received yet ⇒ not known yet ⇒ nothing sent yet. */
     let peerMirror = false;
     let mSentDone = false;
     let mGotDone = false;
-    /** Hẹn giờ mở lượt kế trên liên kết thường trực — xem `tryFinish`. */
+    /** Timer to open the next round on the permanent link — see `tryFinish`. */
     let roundTimer: ReturnType<typeof setTimeout> | null = null;
     /** A kick landed mid-round ⇒ the next round opens the moment this one closes (see `onKick`). */
     let kickPending = false;
-    /** Đã nói "lượt chưa đóng sổ" cho lượt này chưa — một dòng mỗi lượt, không kêu mỗi khung. */
+    /** Have we said "round not closed" for this round yet — one line per round, not a cry per frame. */
     let stuckSaid = false;
     /**
      * A round that said it is stuck and still has not closed after this long ends the session: the link reconnects and opens a
@@ -460,14 +460,14 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
      * relay, a merge report lost) held the live link idle for good (2026-10-25: 25 minutes with no round on either machine).
      */
     let stuckTimer: ReturnType<typeof setTimeout> | null = null;
-    /** Số phiên trong tiến trình — hai phiên song song với CÙNG một máy chỉ phân biệt được bằng số này. */
+    /** Session number within the process — two parallel sessions with the SAME machine can only be told apart by this number. */
     const sid = ++sessionSeq;
     let peerVersion = "?";
-    /** Số lượt đã đóng sổ trên phiên này — nhật ký chi tiết chỉ in ở lượt 0 để không ngập. */
+    /** Number of rounds closed on this session — the detailed log only prints at round 0 so it does not flood. */
     let roundNo = 0;
-    /** Tiêu đề của khung `FRAME_FILE` sắp tới. Byte không tự nói nó thuộc đường nào. */
+    /** Header of the upcoming `FRAME_FILE` frame. The bytes do not say which path they belong to. */
     let pendingFile: { area: MirrorArea; rel: string; hash: string; size: number } | null = null;
-    /** Lớp mirror của ta có chạy trong phiên này không — cần CẢ hai đầu biết nó. */
+    /** Does our mirror layer run in this session — BOTH ends must know it. */
     const mirrorOn = (): boolean => Boolean(o.mirror) && peerMirror;
 
     // ── Agent MAIL (plan/40) - its own ledger, never part of a round ──────────────────────────────
@@ -521,16 +521,16 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     };
 
     /**
-     * Lỗi lúc NHẬN file: in vài dòng đầu, phần còn lại GOM lại một dòng ở cuối phiên.
+     * Errors while RECEIVING a file: print the first few lines, GATHER the rest into one line at the end of the session.
      *
-     * 🔴 Vì sao phải chặn: lỗi ở đây gần như không bao giờ lẻ tẻ — nó là lỗi HỆ THỐNG, nên
-     * một lượt hỏng là hỏng CẢ kiểm kê. Đo ca thật 24/09: phía nhận từ chối trọn **5.560**
-     * file mỗi lượt. In mỗi file một dòng là 5.560 dòng mỗi 30 phút, tức nhấn chìm đúng cái
-     * nhật ký mà `plan/24 §10.1` bắt buộc phải có sau khi giấu cửa sổ console. Nhật ký ngập
-     * là nhật ký không ai đọc — cùng doctrine *"một cổng kêu suốt là cổng sắp bị bỏ qua"*.
+     * 🔴 Why it must be capped: errors here are almost never isolated — they are SYSTEMIC errors, so
+     * one failed round fails the WHOLE inventory. Measured in a real case 24/09: the receiving side refused all **5,560**
+     * files every round. One line per file is 5,560 lines every 30 minutes, drowning exactly the
+     * log that `plan/24 §10.1` makes mandatory after hiding the console window. A flooded log
+     * is a log no one reads — the same doctrine *"a gate that cries all the time is a gate about to be ignored"*.
      *
-     * Gom theo LÝ DO, không theo đường dẫn: người đọc cần biết *bệnh gì* và *bao nhiêu*, còn
-     * 5.560 đường dẫn thì không nói thêm điều gì.
+     * Gathered by REASON, not by path: the reader needs to know *what illness* and *how many*, while
+     * 5,560 paths say nothing more.
      */
     const RECV_ERR_SHOWN = 3;
     let idleShown = 0;
@@ -549,12 +549,12 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     };
 
     /**
-     * 🔴 `end()` để ĐẨY NỐT, `destroy()` chỉ khi HỎNG.
+     * 🔴 `end()` to FLUSH the rest, `destroy()` only on FAILURE.
      *
-     * Bug thật bắt được lúc dựng cổng: bản đầu gọi `end()` rồi `destroy()` ngay dòng
-     * sau. `destroy()` **huỷ phần ghi chưa kịp đẩy**, nên bên kia mất đúng những khối
-     * vừa được xếp vào bộ đệm — biểu hiện là `nối khối trượt (thấy 0 khối, chờ 1)`.
-     * Đường lành phải để `end()` làm nốt việc của nó; chỉ ca lỗi/hết giờ mới cắt phũ.
+     * A real bug caught while building the gate: the first version called `end()` then `destroy()` on the very next
+     * line. `destroy()` **discards writes not yet flushed**, so the other side lost exactly the blocks
+     * just queued into the buffer — showing up as `block join missed (saw 0 blocks, expected 1)`.
+     * The healthy path must let `end()` finish its work; only the error/timeout case cuts hard.
      */
     const finish = (error?: string): void => {
       if (settled) return;
@@ -573,43 +573,43 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         if (error) sock.destroy();
         else sock.end();
       } catch {
-        /* đóng được thì tốt, không thì thôi */
+        /* closing works, fine; if not, never mind */
       }
       resolve(out);
     };
 
     /**
-     * 🔴 Trần của phiên là trần IM LẶNG, KHÔNG phải trần tổng thời gian.
+     * 🔴 The session cap is a SILENCE cap, NOT a total time cap.
      *
-     * Bản trước hẹn giờ một lần từ lúc bắt tay rồi chém khi hết giờ — nghĩa là nó **giết cả phiên
-     * đang chở hàng**. Đo thật 24/09 giữa hai máy khác mạng: kiểm kê là **5.559 file / 829,8 MB**,
-     * mà relay công khai chảy vài MB mỗi giây ⇒ riêng phần `files/` cần nhiều PHÚT trên dây. Trần
-     * 120 giây không bao giờ với tới, nên lượt nào cũng chết giữa chừng với đúng một dòng *"hết giờ
-     * phiên"*, `mdone` không đi qua, hai bên không đóng sổ — và thẻ máy báo *"không nối được"*
-     * trong khi file vẫn đang chảy. User nói thẳng chỗ sai: *"kết nối thì phải kết nối luôn chứ
-     * sao lại hết phiên"*.
+     * The previous version set a timer once from the handshake and chopped when time was up — meaning it **killed a session
+     * carrying cargo**. Really measured 24/09 between two machines on different networks: the inventory was **5,559 files / 829.8 MB**,
+     * and a public relay flows a few MB per second ⇒ the `files/` part alone needs many MINUTES on the wire. The
+     * 120-second cap was never reachable, so every round died midway with exactly one line *"session timed
+     * out"*, `mdone` did not pass, neither side closed its books — and the machine card said *"cannot connect"*
+     * while files were still flowing. The user said plainly where it was wrong: *"a connection should just stay connected,
+     * why does the session expire"*.
      *
-     * Trần đó sinh ra để gác **phiên TREO vì đầu kia im** (`§6f`) — và trần im lặng gác đúng bệnh
-     * ấy, gác CHẶT HƠN: phiên chết thật thì chết ngay khi im, không phải đợi hết hai phút; phiên
-     * đang chạy thì sống chừng nào còn chạy. Mốc được dời mỗi khi có byte THẬT đi qua: khung vào
-     * (máy kia còn sống) hoặc ống vừa thoát (byte của ta vừa rời máy).
+     * That cap was born to guard a **session HUNG because the other end went silent** (`§6f`) — and the silence cap guards exactly that illness,
+     * guards it MORE TIGHTLY: a really dead session dies as soon as it goes silent, not after two minutes; a session
+     * that is running lives as long as it runs. The mark moves whenever REAL bytes pass: a frame comes in
+     * (the other machine is alive) or the pipe just drained (our bytes just left the machine).
      */
     let lastHeard = Date.now();
     const bump = (): void => {
       lastHeard = Date.now();
     };
     /**
-     * Liên kết THƯỜNG TRỰC: không đóng sau một lượt, sống tới khi dây đứt hoặc người dùng gỡ cặp.
+     * PERMANENT link: does not close after one round, lives until the wire breaks or the user unpairs.
      *
-     * Chỉ bật cho lớp quản-liên-kết. Mọi nơi gọi đời cũ (`channel sync`, cú bấm, đục lỗ) vẫn nhận
-     * đúng lời hứa MỘT LƯỢT như trước — đổi ngữ nghĩa của lời hứa đó là treo hết mọi nơi gọi.
+     * Only turned on for the link-management layer. Every old caller (`channel sync`, a click, hole punching) still gets
+     * exactly the ONE-ROUND promise as before — changing that promise's semantics would hang every caller.
      */
     const persistent = o.persistent === true;
     const idleMs = o.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const pingMs = o.pingIdleMs ?? PING_IDLE_MS;
     const deadMs = persistent ? (o.linkDeadMs ?? LINK_DEAD_MS) : idleMs;
-    // Nhịp soi: đủ dày để trần nhỏ (cổng dùng vài trăm ms) vẫn đúng, đủ thưa để trần thật không
-    // đánh thức tiến trình hàng trăm lần.
+    // Inspection beat: dense enough that a small cap (the gate uses a few hundred ms) is still right, sparse enough that the real cap does not
+    // wake the process hundreds of times.
     const tickMs = Math.min(5_000, Math.max(50, Math.floor(Math.min(pingMs, deadMs) / 4)));
     let lastPingAt = 0;
     const timer = setInterval(() => {
@@ -617,8 +617,8 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       if (linkDead(now, lastHeard, deadMs)) return finish(persistent ? "máy kia mất tín hiệu" : "máy kia im quá lâu");
       // a letter queued while the link is open goes within one scan (the CLI writes the outbox in another process)
       if (now - lastMailScan >= MAIL_SCAN_MS) flushMail();
-      // Nhịp tim chỉ có nghĩa ở liên kết thường trực. Lượt một-phát vốn đã có việc để làm; bắn
-      // thêm nhịp vào đó là thêm khung mà không mua gì.
+      // The heartbeat only means something on a permanent link. A one-shot round already has work to do; firing
+      // extra beats into it adds frames that buy nothing.
       // A one-shot round pings too while it waits on answers: the peer may merge a large block for minutes, silently.
       if (!proofOk || (!persistent && awaiting.size === 0 && merging === 0)) return;
       if (keepaliveDue(now, Math.max(lastHeard, lastPingAt), pingMs)) {
@@ -626,16 +626,16 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         try {
           send(encodeJson({ t: "ping" }));
         } catch {
-          /* ghi hỏng ⇒ đồng hồ chết sẽ lo, đừng ném trong một cái hẹn giờ */
+          /* write failed ⇒ the dead clock will take care of it, do not throw inside a timer */
         }
       }
     }, tickMs);
-    // Đồng hồ KHÔNG được giữ tiến trình sống: ống đã tự giữ rồi, mà một liên kết thường trực còn
-    // sót thì cái hẹn giờ này một mình đủ để tiến trình không bao giờ thoát (bắt được ở cổng —
-    // cụm phép thử treo vô hạn thay vì đỏ).
+    // The clock must NOT keep the process alive: the pipe already does, and a leftover permanent link
+    // would make this timer alone enough to stop the process from ever exiting (caught by the gate —
+    // the test cluster hung forever instead of going red).
     timer.unref?.();
-    // NGẮT theo yêu cầu — `unpair` đi qua đúng đường này. Đã ngắt sẵn trước khi phiên chạy thì
-    // cắt ngay, đừng mở một liên kết mà ta biết chắc là không ai muốn.
+    // DISCONNECT on request — `unpair` goes through exactly this path. Already disconnected before the session runs ⇒
+    // cut at once, do not open a link we know for sure no one wants.
     if (o.stop) {
       // The caller says WHY on the signal (`dropLink(id, reason)`). A bare `abort()` sets a DOMException
       // as the reason, so only a string counts; anything else keeps the old default.
@@ -645,15 +645,15 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       stop.addEventListener("abort", () => finish(why()), { once: true });
     }
 
-    // ① Vân tay đối phương — TỰ tính, không nhờ CA phán.
+    // ① The other side's fingerprint — computed OURSELVES, not left to a CA to judge.
     const peerId = peerDeviceId(sock.getPeerCertificate()?.raw);
     out.peerDeviceId = peerId;
     if (!peerId) return finish("đối phương không xuất trình chứng chỉ");
-    // Máy lạ chỉ đi tiếp được khi bên này ĐANG MỞ cửa sổ ghép — và vẫn phải qua bằng chứng cùng chìa
-    // trước khi được ghi vào sổ. Không có cửa sổ ⇒ từ chối y như cũ.
+    // An unknown machine can only go on while this side HAS the pairing window OPEN — and must still pass the same-key proof
+    // before being written into the ledger. No window ⇒ refuse just as before.
     const known = o.allowedPeers.some((a) => sameDeviceId(a, peerId));
-    // HAI ĐẦU đều phải nới: bên NGHE khi đang mở cửa sổ ghép, bên GỌI khi cầm mã ghép. Bản đầu chỉ
-    // nới bên nghe, nên lượt ghép đầu tiên chết ngay ở chính máy đi gọi — danh sách của nó còn rỗng.
+    // BOTH ENDS must loosen: the LISTENER while the pairing window is open, the CALLER while holding the pairing code. The first version only
+    // loosened the listener, so the first pairing run died right at the calling machine — its list was still empty.
     const pairing = !known && (typeof o.acceptPeer === "function" || Boolean(o.wantPair));
     // A paired phone has no fingerprint on file (its pairing code carries only a token), so a stranger is heard up to its
     // `hello` when this side accepts phones; a hello that is not a phone's ends the session there (see `hello`).
@@ -671,18 +671,18 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       out.bytesSent += buf.length;
       sock.write(buf);
     };
-    /** Ghi CÓ ĐỢI ỐNG THOÁT — chỉ lớp mirror dùng, vì chỉ nó chở hàng trăm MB (xem `writeFlow`). */
+    /** Write WITH WAITING FOR THE PIPE TO DRAIN — only the mirror layer uses it, since only it carries hundreds of MB (see `writeFlow`). */
     const sendFlow = async (buf: Buffer): Promise<void> => {
       out.bytesSent += buf.length;
       await writeFlow(sock, buf);
-      bump(); // ống vừa nhận xong khung này ⇒ phiên ĐANG chạy, không phải đang treo
+      bump(); // the pipe just finished taking this frame ⇒ the session IS running, not hung
     };
 
     /**
-     * Sau khi bằng chứng khớp mới khai kho — không nói gì với máy chưa chứng minh cùng chìa.
+     * Only declare the store after the proof matches — say nothing to a machine that has not proved the same key.
      *
-     * Kiểm kê FILE đi CÙNG LÚC với kiểm kê khối, không xếp sau: hai lớp độc lập nhau, và
-     * nối tiếp chúng là để một lớp chậm giữ lớp kia lại mà không được gì.
+     * The FILE inventory goes AT THE SAME TIME as the block inventory, not queued after: the two layers are independent, and
+     * chaining them only lets a slow layer hold the other back for nothing.
      */
     const sendHave = (): void => {
       send(encodeJson({ t: "have" }));
@@ -695,19 +695,19 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       try {
         entries = o.mirror?.inventory() ?? [];
       } catch (e) {
-        // Quét hỏng KHÔNG được giết lượt chở khối — lớp mirror là lớp THÊM (điều 9).
+        // A failed scan must NOT kill the block-carrying round — the mirror layer is an EXTRA layer (constitution article 9).
         o.log?.(`[channel] mirror: quét thư mục thất bại (${e instanceof Error ? e.message : "?"}) — bỏ pha mirror lượt này`);
         send(encodeJson({ t: "mdone", sent: 0 }));
         mSentDone = true;
         return;
       }
-      // Khai luôn phần ĐANG CHỜ DUYỆT: không khai thì bên kia thấy ta "còn thiếu" và chở lại mỗi
-      // lượt — vô hại với nhịp 30 phút, nhưng liên kết thường trực chạy lượt mỗi 30 giây.
+      // Also declare what is WAITING FOR APPROVAL: otherwise the other side sees us as "still missing" and carries it again every
+      // round — harmless at a 30-minute beat, but the permanent link runs a round every 30 seconds.
       let pending: Array<{ a: string; p: string; h: string }> = [];
       try {
         pending = (o.mirror?.pending?.(peerId ?? "") ?? []).map((q) => ({ a: q.area, p: q.rel, h: q.hash }));
       } catch {
-        /* đọc hàng đợi hỏng ⇒ khai thiếu, cùng lắm là chở thừa — không được giết pha mirror */
+        /* reading the queue failed ⇒ declare less, at worst something is carried twice — must not kill the mirror phase */
       }
       send(
         encodeJson({
@@ -795,8 +795,8 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         if ((m.proto ?? 1) !== P2P_PROTO) {
           return finish(`the other machine runs sync protocol ${m.proto ?? 1} (app ${peerVersion}), this one ${P2P_PROTO} - update both machines to the same version`);
         }
-        // Khai năng lực tới TRƯỚC mọi thứ khác, nên tới lúc khai kho ta đã biết có chạy pha
-        // mirror hay không. Bản cũ không có trường này ⇒ `undefined` ⇒ tắt, đúng như phải vậy.
+        // Capabilities are declared BEFORE everything else, so by the time the store is declared we already know whether to run the
+        // mirror phase. The old version had no such field ⇒ `undefined` ⇒ off, exactly as it should be.
         peerMirror = m.mirror === true;
         peerMail = m.mail === true;
         peerName = typeof m.name === "string" ? m.name.slice(0, 64) : "";
@@ -808,11 +808,11 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         if (!peerNonce) return finish("nhận bằng chứng trước khi có nonce");
         const [a, b] = initiator ? [myNonce, peerNonce] : [peerNonce, myNonce];
         if (!proofMatches(computeProof(o.shareKey, a, b), m.hmac)) {
-          // Ngắt TRƯỚC khi chở byte nào — khác chìa thì mọi khối đều vô dụng.
+          // Disconnect BEFORE carrying any byte — with a different key every block is useless.
           return finish("chìa share KHÁC nhau — hai máy không đọc được kho của nhau");
         }
         proofOk = true;
-        // Máy đã quen + cùng chìa ⇒ liên kết SỐNG ngay tại đây, không đợi lượt đầu đóng sổ.
+        // Known machine + same key ⇒ the link is ALIVE right here, without waiting for the first round to close its books.
         if (paired && persistent) {
           o.log?.(`[channel] phiên #${sid} với ${(peerId ?? "?").slice(0, 11)}… (bản ${peerVersion}) — ${initiator ? "ta gọi" : "máy kia gọi"}`);
         }
@@ -821,8 +821,8 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         if (paired && persistent) {
           o.onKick?.((): boolean => {
             if (settled) return false;
-            // Đang giữa một lượt ⇒ không chồng hai lượt. Nhưng `have` của lượt này đã khai TRƯỚC khối vừa đóng (đường gửi
-            // liền, plan/24 §12) ⇒ nhớ cú đá, lượt đóng sổ xong mở lượt kế NGAY thay vì ngủ `roundGapMs` (tới 30 s).
+            // In the middle of a round ⇒ do not stack two rounds. But this round's `have` was declared BEFORE the block just closed (the continuous
+            // send path, plan/24 §12) ⇒ remember the kick, once the round closes its books open the next round AT ONCE instead of sleeping `roundGapMs` (up to 30 s).
             if (!roundTimer) {
               kickPending = true;
               return true;
@@ -837,39 +837,39 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
             return true;
           });
         }
-        // Bên GỌI đang nối tới máy chưa quen ⇒ xin nhận trước khi khai kho.
+        // The CALLER is connecting to an unknown machine ⇒ ask to be accepted before declaring the store.
         //
-        // 🔴 `acceptPeer` cũng tính là "sẵn sàng làm quen", không riêng `wantPair`. Thiếu vế đó
-        // thì một bên mở cửa cho máy lạ nhưng KHÔNG BAO GIỜ tự xin khi nó rơi vào vai GỌI — mà
-        // vai nào là do cú bắt tay nào ăn trước quyết định, tức **tung đồng xu**. Nửa số lượt
-        // sẽ chết bằng `"khai kho trước khi ghép đôi"`: bên kia khai kho vì nó đã quen ta, còn
-        // ta thì vẫn đang chờ một lời xin ghép mà chính ta lẽ ra phải gửi. Cổng `cửa lạ` bắt
-        // được ca này ngay lượt chạy đầu.
+        // 🔴 `acceptPeer` also counts as "ready to get acquainted", not just `wantPair`. Without that half
+        // one side opens its door to unknown machines but NEVER asks by itself when it falls into the CALLER role — and
+        // which role it gets is decided by which handshake wins first, i.e. **a coin toss**. Half the rounds
+        // would die with `"declared the store before pairing"`: the other side declared its store because it already knew us, while
+        // we were still waiting for a pairing request that we ourselves should have sent. The `unknown door` gate caught
+        // this case on the very first run.
         //
-        // `!paired` để không gửi lời xin thừa khi hai bên vốn đã quen nhau.
-        // `wantPair` giữ nguyên nghĩa cũ — người dùng vừa gõ địa chỉ là đang TỰ GIỚI THIỆU, và
-        // ta không biết bên kia có nhớ ta hay không, nên cứ xin. Vế `acceptPeer` là phần THÊM:
-        // bên mở cửa cho máy lạ cũng phải biết tự xin khi nó rơi vào vai GỌI.
-        // 🔴 CHỈ xin ghép khi CHƯA quen. Bản trước xin cả khi `wantPair` bật với máy ĐÃ quen: gửi `pair`
-        // THAY cho `have`, bên nghe đáp `paired`, và nhánh `paired` bên dưới thấy mình vốn đã quen ⇒
-        // `return` mà KHÔNG khai kho. Bên nghe chờ `have` mãi, không bao giờ gửi `done`, lượt không
-        // bao giờ đóng sổ. Đo tại trận 2026-09-25 bằng số phiên (`#1 ta gọi` nhận kiểm kê của máy kia
-        // mà máy kia không nhận của ta; `#2 máy kia gọi` ngược lại). Lớp giữ-liên-kết truyền vân tay
-        // làm địa chỉ ⇒ `wantPair` luôn bật ⇒ MỌI cú gọi của nó dính. Đây cũng là gốc của `hết giờ
-        // phiên` ở giây 120 suốt 24/09 — phiên một-lượt chờ `done` không bao giờ tới.
+        // `!paired` so no extra request is sent when the two sides already know each other.
+        // `wantPair` keeps its old meaning — the user just typed an address so they are INTRODUCING THEMSELVES, and
+        // we do not know whether the other side remembers us, so just ask. The `acceptPeer` half is the EXTRA part:
+        // a side that opens its door to unknown machines must also know to ask by itself when it falls into the CALLER role.
+        // 🔴 ONLY ask to pair when NOT yet acquainted. The previous version asked even when `wantPair` was on with an ALREADY known machine: it sent `pair`
+        // INSTEAD of `have`, the listener answered `paired`, and the `paired` branch below saw it was already acquainted ⇒
+        // `return` WITHOUT declaring the store. The listener waited for `have` forever, never sent `done`, the round never
+        // closed its books. Measured on the spot 2026-09-25 by session number (`#1 we call` received the other machine's inventory
+        // while the other machine did not receive ours; `#2 the other machine calls` the reverse). The link-keeping layer passes the fingerprint
+        // as the address ⇒ `wantPair` always on ⇒ EVERY call of it got stuck. This is also the root of the `session timed
+        // out` at second 120 all through 24/09 — a one-round session waiting for a `done` that never comes.
         if (initiator && !paired && (o.wantPair || typeof o.acceptPeer === "function")) {
           pairAsked = true;
           send(encodeJson({ t: "pair" }));
           return;
         }
-        if (!paired) return; // bên NGHE: chờ lời xin nhận, chưa khai gì cả
+        if (!paired) return; // LISTENER: wait for the request to be accepted, declare nothing yet
         sendHave();
         return;
       }
       if (m.t === "pair") {
         if (!proofOk) return finish("xin kết nối trước khi chứng minh cùng chìa");
-        // Đã quen nhau rồi ⇒ vẫn phải TRẢ LỜI. Bỏ qua im lặng thì bên kia ngồi chờ một câu
-        // không bao giờ tới; một lời xin không được đáp là đúng kiểu treo lặng.
+        // Already acquainted ⇒ must still ANSWER. Skipping silently leaves the other side waiting for a line
+        // that never comes; a request left unanswered is exactly a silent hang.
         if (paired) {
           send(encodeJson({ t: "paired", id: o.identity.deviceId }));
           return;
@@ -883,11 +883,11 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         return;
       }
       if (m.t === "paired") {
-        // Bên GỌI: máy kia đã nhận. Ghi vân tay của nó rồi mới khai kho.
+        // CALLER: the other machine accepted. Write down its fingerprint and only then declare the store.
         if (!proofOk) return finish("nhận xác nhận ghép trước khi chứng minh cùng chìa");
-        // Đã ghép rồi thì lời xác nhận thứ hai là thừa — khai kho lần nữa là chở TRÙNG.
-        // Đã quen mà vẫn nhận `paired` (máy kia đời cũ, hoặc ta xin thừa) ⇒ vẫn phải KHAI KHO nếu chưa
-        // khai — `return` câm ở đây chính là nửa kia của con bug trên.
+        // Already paired ⇒ a second confirmation is redundant — declaring the store again would carry DUPLICATES.
+        // Already acquainted yet still receiving `paired` (an old-version machine, or we asked needlessly) ⇒ must still DECLARE THE STORE if not yet
+        // declared — a silent `return` here is exactly the other half of the bug above.
         if (paired) {
           if (pairAsked) sendHave();
           return;
@@ -899,37 +899,37 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       }
       if (m.t === "have") {
         if (persistent && roundNo === 0) o.log?.(`[channel] #${sid} round opened by the other machine`);
-        // 🔴 Máy kia MỞ LƯỢT trong lúc ta đang chờ lượt kế ⇒ NHẬP lượt đó ngay. Một lượt chỉ đóng sổ
-        // khi CẢ HAI bên đã khai `have` (mỗi bên chở phần bên kia thiếu dựa trên `have` nhận được);
-        // tay đá (`onKick`) chỉ làm MỘT bên khai, bên kia vẫn ngủ tới `roundGapMs` — cổng bắt đúng
-        // ca này: đá xong, lượt thứ hai không bao giờ đóng sổ. Lượt đầu `roundTimer` là null nên
-        // không khai đôi; hai đồng hồ nổ cùng lúc thì bên nhận thấy `roundTimer` đã null, cũng không.
+        // 🔴 The other machine OPENS A ROUND while we are waiting for the next round ⇒ JOIN that round at once. A round only closes its books
+        // when BOTH sides have declared `have` (each side carries what the other lacks based on the `have` it received);
+        // the kick (`onKick`) only makes ONE side declare, the other side still sleeps until `roundGapMs` — the gate caught exactly
+        // this case: after the kick, the second round never closed its books. In the first round `roundTimer` is null so
+        // no double declaration; if the two clocks fire at once the receiver sees `roundTimer` already null, so no either.
         if (persistent && roundTimer) {
           clearTimeout(roundTimer);
           roundTimer = null;
           sendHave();
         }
-        // 🔴 Nhận `have` trong lúc ĐANG XIN ghép = bên kia VỐN ĐÃ quen ta. Đó chính là lời
-        // chấp nhận, chỉ đến bằng một đường khác — và nó tới TRƯỚC lời xin của ta vì bên kia
-        // khai kho ngay sau bước chứng minh chìa, không đợi ai.
+        // 🔴 Receiving `have` WHILE ASKING to pair = the other side ALREADY knew us. That is the
+        // acceptance itself, just arriving by another path — and it arrives BEFORE our request because the other side
+        // declares its store right after the key-proof step, waiting for no one.
         //
-        // Thiếu nhánh này thì ca *"ta chưa quen nó, nó đã quen ta"* chết bằng câu
-        // `"khai kho trước khi ghép đôi"` — mà vai GỌI/NGHE do cú bắt tay nào ăn trước quyết
-        // định, tức nó hỏng theo kiểu TUNG ĐỒNG XU. Cổng `cửa lạ` bắt được ngay lượt đầu.
+        // Without this branch the case *"we do not know it yet, it already knows us"* dies with the line
+        // `"declared the store before pairing"` — and the CALLER/LISTENER role is decided by which handshake wins
+        // first, so it fails like a COIN TOSS. The `unknown door` gate caught it on the very first run.
         //
-        // `sendHave()` ở đây là bắt buộc: không khai kho của mình thì bên kia không biết ta
-        // thiếu gì và **không bao giờ chở về**, và lượt đồng bộ thành một chiều mà không ai báo.
+        // `sendHave()` here is mandatory: without declaring our store the other side does not know what we
+        // lack and **never carries anything back**, and the sync round becomes one-way with no one reporting it.
         if (!paired && proofOk) {
           if (pairAsked) {
-            // Ta đang xin ghép, và bên kia khai kho ⇒ nó vốn đã quen ta. Đó LÀ lời chấp nhận.
+            // We are asking to pair, and the other side declares its store ⇒ it already knew us. That IS the acceptance.
             paired = true;
             o.onPaired?.(peerId || "");
             sendHave();
           } else if (peerId && o.acceptPeer?.(peerId)) {
-            // Ta là bên NGHE, chưa quen nó, nhưng cửa của ta là `acceptPeer` và nó đã chứng minh
-            // cùng chìa. Ca này có THẬT và là ca của máy người dùng: sổ máy A bị dọn khi cơ chế
-            // ghép đổi (20/09) trong khi B vẫn còn nhớ A ⇒ B không thấy cần xin ghép, A thì
-            // không có gì để mở cửa. Hai bên đều "đúng" theo sổ của mình và phiên chết lặng.
+            // We are the LISTENER, we do not know it yet, but our door is `acceptPeer` and it has proved
+            // the same key. This case is REAL and is the user's machine case: machine A's ledger was cleared when the pairing
+            // mechanism changed (20/09) while B still remembered A ⇒ B saw no need to ask to pair, and A
+            // had nothing to open the door with. Both sides were "right" by their own ledger and the session died silently.
             paired = true;
             sendHave();
           }
@@ -958,8 +958,8 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
           .finally(() => tryFinish());
         return;
       }
-      // Nhịp tim: trả lời NGAY, không kiểm gì thêm. Nó không chạm dữ liệu nên không có gì để gác,
-      // và `bump()` ở tầng `data` đã ghi nhận máy kia còn sống trước khi tới đây.
+      // Heartbeat: answer AT ONCE, check nothing more. It touches no content so there is nothing to guard,
+      // and `bump()` at the `data` level has already recorded that the other machine is alive before reaching here.
       if (m.t === "ping") {
         send(encodeJson({ t: "pong" }));
         return;
@@ -1002,8 +1002,8 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         return;
       }
       if (m.t === "done") {
-        // Nói ra cả hai chiều `done`: một phiên treo tới hết giờ hầu như luôn là MỘT bên không
-        // đóng sổ, và không có hai dòng này thì không cách nào biết bên nào.
+        // Say both directions of `done`: a session hanging until timeout is almost always ONE side not
+        // closing its books, and without these two lines there is no way to know which side.
         o.log?.(`[channel] #${sid} nhận "xong" từ máy kia (${m.sent ?? "?"} khối)`);
         gotDone = true;
         tryFinish();
@@ -1027,9 +1027,9 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       }
       if (m.t === "mfile") {
         if (!proofOk) return finish("gửi file trước khi chứng minh cùng chìa");
-        // Tiêu đề KHÔNG được tin: `p` tới từ máy kia. Phép chặn đường thoát nằm ở
-        // `resolveMirrorPath` phía `mirrorstate`, nhưng mục thì kiểm ngay ở đây — một mục
-        // lạ nghĩa là hai bản lệch giao thức, và đoán tiếp là ghi vào chỗ không ai khai.
+        // The header must NOT be trusted: `p` comes from the other machine. The path-escape block lives in
+        // `resolveMirrorPath` on the `mirrorstate` side, but the entry is checked right here — an unknown
+        // entry means two versions drifting apart in protocol, and guessing on means writing to a place no one declared.
         if (!MIRROR_AREA_SET.has(m.a)) {
           o.log?.(`[channel] mirror: bỏ qua mục lạ "${m.a}"`);
           pendingFile = null;
@@ -1040,8 +1040,8 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       }
       if (m.t === "mdone") {
         o.log?.(`[channel] #${sid} mirror: nhận "xong" từ máy kia (${m.sent ?? "?"} file)`);
-        // Gom lỗi NGAY ở đây, không đợi `finish()`: `finish()` cũng chạy ở nhánh đứt dây và
-        // hết giờ, còn đây là chỗ duy nhất biết chắc bên kia đã chở xong phần của nó.
+        // Gather errors RIGHT here, not waiting for `finish()`: `finish()` also runs in the wire-broken and
+        // timeout branches, while this is the only place that knows for sure the other side has finished carrying its part.
         flushRecvErrors();
         mGotDone = true;
         tryFinish();
@@ -1049,17 +1049,17 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     };
 
     /**
-     * 🔴 CHỈ đóng phiên khi ĐÃ NỐI XONG mọi khối đang chờ.
+     * 🔴 ONLY close the session once ALL pending blocks HAVE BEEN JOINED.
      *
-     * Bug thật bắt được lúc dựng cổng: khung `done` và các khung KHỐI về trong
-     * CÙNG một lượt `data`. Bản đầu xử lý `done` đồng bộ rồi `finish()` ngay, trong
-     * khi khối vẫn đang nối vào đĩa bất đồng bộ ⇒ `destroy()` cắt ngang và bên nhận
-     * mất khối — im lặng, đúng loại hỏng mà cả plan này sinh ra để chặn.
+     * A real bug caught while building the gate: the `done` frame and the BLOCK frames arrive in
+     * the SAME `data` pass. The first version handled `done` synchronously then called `finish()` right away,
+     * while the blocks were still being joined to disk asynchronously ⇒ `destroy()` cut in and the receiver
+     * lost blocks — silently, exactly the kind of failure this whole plan was born to stop.
      */
     const tryFinish = (): void => {
-      // Liên kết thường trực: lượt mà CẢ HAI tin "xong" của máy kia đã tới nhưng vẫn không đóng sổ là
-      // lượt KẸT — dữ liệu ngừng chảy mà ống vẫn sống. Nói ra đúng cờ nào còn thiếu, một lần mỗi lượt
-      // (đo 2026-09-25: nhận `done` + `mdone` rồi im, không biết vì sao).
+      // Permanent link: a round where BOTH "done" messages of the other machine have arrived yet it still does not close its books is
+      // a STUCK round — content stops flowing while the pipe is still alive. Say exactly which flag is still missing, once per round
+      // (measured 2026-09-25: received `done` + `mdone` then silence, no idea why).
       if (persistent && gotDone && (mGotDone || !mirrorOn()) && !stuckSaid) {
         const miss = [
           !sentDone && "my done",
@@ -1096,22 +1096,22 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         }
       }
       if (!sentDone || !gotDone) return;
-      // Lớp mirror chỉ được tính vào điều kiện đóng khi nó THẬT SỰ chạy. Đòi `mdone` của một
-      // máy không biết mirror là treo tới hết giờ — xem `HelloMessage.mirror`.
+      // The mirror layer only counts toward the closing condition when it REALLY runs. Demanding `mdone` from a
+      // machine that does not know mirror hangs until timeout — see `HelloMessage.mirror`.
       if (mirrorOn() && (!mSentDone || !mGotDone)) return;
       if (pending.length > 0 || draining || merging > 0 || awaiting.size > 0) return;
       if (!persistent) return finish();
 
-      // ── LIÊN KẾT THƯỜNG TRỰC: đóng sổ LƯỢT, không đóng LIÊN KẾT ────────────────────────
+      // ── PERMANENT LINK: close the books on the ROUND, not close the LINK ────────────────────────
       //
-      // 🔴 Đây là chỗ đổi bản chất. Trước đây "xong một lượt" = "đóng ống", nên mỗi lần đồng bộ là
-      // một lần nối lại từ đầu: dò địa chỉ, xin relay, bắt tay, chứng minh cùng chìa — rồi vứt hết.
-      // Giữa hai lượt, hai máy KHÔNG có liên kết nào, nên bề mặt không có gì để gọi là "đang nối".
+      // 🔴 This is where the nature changes. Before, "one round done" = "close the pipe", so every sync was
+      // a reconnect from scratch: probe addresses, request a relay, handshake, prove the same key — then throw it all away.
+      // Between two rounds, the two machines had NO link at all, so the surface had nothing to call "connected".
       //
-      // Nay ống ở lại. Lượt sau chỉ là một khung `have` nữa trên cùng ống đó.
+      // Now the pipe stays. The next round is just one more `have` frame on that same pipe.
       o.onSyncRound?.({ ...out });
-      // Bộ đếm về 0 cho lượt kế: giữ lại là lượt sau cộng dồn số của lượt trước, và bề mặt đọc
-      // thành "vẫn đang chở" trong khi thực ra đã hội tụ.
+      // Counters back to 0 for the next round: keeping them makes the next round add up the previous round's numbers, and the surface reads
+      // it as "still carrying" while it has actually converged.
       out.sentBlocks = 0;
       out.receivedBlocks = 0;
       out.sentFiles = 0;
@@ -1131,14 +1131,14 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       const gap = kickPending ? 0 : (o.roundGapMs ?? ROUND_GAP_MS);
       kickPending = false;
       roundTimer = setTimeout(() => {
-        roundTimer = null; // hết chờ ⇒ đang chạy lượt; tay đá đọc biến này để biết
+        roundTimer = null; // done waiting ⇒ a round is running; the kick reads this variable to know
         if (settled) return;
-        // Khai lại kho của mình = mở lượt mới. Máy kia thấy `have` thì tự chở phần ta còn thiếu,
-        // đúng một bản luật với lượt đầu — không có đường đồng bộ thứ hai (HP điều 17).
+        // Declaring our store again = opening a new round. The other machine sees `have` and carries what we lack by itself,
+        // exactly the same rule as the first round — there is no second sync path (constitution article 17).
         try {
           sendHave();
         } catch {
-          /* hỏng ở đây thì đồng hồ chết sẽ lo; đừng ném trong một cái hẹn giờ */
+          /* failing here, the dead clock will take care of it; do not throw inside a timer */
         }
       }, gap);
       roundTimer.unref?.();
@@ -1175,15 +1175,15 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     };
 
     /**
-     * Chở phần FILE máy kia còn thiếu (plan/24 §9).
+     * Carry the FILE part the other machine still lacks (plan/24 §9).
      *
-     * Hai mục hai luật, và chúng KHÁC NHAU ở chỗ quyết định:
-     * · `files/` — địa chỉ theo nội dung ⇒ chỉ gửi đường nào bên kia **không có**. Trùng tên
-     *   là trùng nội dung, nên gửi lại một file họ đã có là ném byte đi không mua gì.
-     * · `docs/` · `docs_visual/` · `attic/` — gửi khi bên kia **thiếu HOẶC khác băm**. Ta cố ý
-     *   KHÔNG tự phán ai đúng ở đây: phép phân loại `§9.3` cần mốc `base`, mà mốc đó là của
-     *   BÊN NHẬN — nó mới biết lần gặp gần nhất hai bên khớp ở đâu. Gửi ứng viên, để bên nhận
-     *   quyết. Đây cũng là lý do hàng đợi duyệt nằm ở phía nhận chứ không phía gửi.
+     * Two entries, two rules, and they DIFFER at the deciding point:
+     * · `files/` — content-addressed ⇒ only send paths the other side **does not have**. Same name
+     *   means same content, so resending a file they already have throws bytes away and buys nothing.
+     * · `docs/` · `docs_visual/` · `attic/` — send when the other side **lacks it OR has a different hash**. We deliberately
+     *   do NOT judge who is right here: the `§9.3` classification needs the `base` mark, and that mark belongs to
+     *   the RECEIVER — only it knows where the two sides last matched. Send candidates, let the receiver
+     *   decide. This is also why the approval queue lives on the receiving side, not the sending side.
      */
     const shipMirror = async (
       peerEntries: Array<{ a: string; p: string; h?: string; s: number }>,
@@ -1192,15 +1192,15 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
       if (!mirrorOn()) return;
       try {
         if (!o.mirror?.mayPush(peerId ?? "")) {
-          // Phía ĐÍCH của cặp một chiều: nhận thì nhận, đẩy thì không bao giờ (§9.2).
+          // The TARGET side of a one-way pair: receives, yes; pushes, never (§9.2).
           send(encodeJson({ t: "mdone", sent: 0 }));
           mSentDone = true;
           tryFinish();
           return;
         }
         const theirs = new Map(peerEntries.map((e) => [fileKey(e.a, e.p), e.h ?? ""]));
-        // "Đã cầm rồi, đang chờ người duyệt" tính là ĐÃ TỚI — khoá theo đường dẫn + BĂM, vì cùng
-        // một đường dẫn mà ta vừa sửa lần nữa thì bản mới vẫn phải đi.
+        // "Already held, waiting for a person to approve" counts as ARRIVED — keyed by path + HASH, because for the same
+        // path that we just edited again, the new version must still go.
         const theirPending = new Set(peerPending.map((q) => `${fileKey(q.a, q.p)}\u0000${q.h}`));
         let shipped = 0;
         let left = 0;
@@ -1212,31 +1212,31 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
             if (e.hash) o.mirror.converged?.(peerId ?? "", e.area, e.rel, e.hash);
             continue;
           }
-          // Bản NÀY đã nằm trong hàng đợi duyệt của họ ⇒ chở lại là chở đúng thứ họ đang cầm.
+          // THIS version is already in their approval queue ⇒ carrying it again carries exactly what they hold.
           if (theirPending.has(`${k}\u0000${e.hash ?? ""}`)) continue;
-          // 🔴 HẾT NGÂN SÁCH ⇒ ĐÓNG SỔ SẠCH, phần còn lại để lượt sau. KHÔNG cố chở hết.
+          // 🔴 OUT OF BUDGET ⇒ CLOSE THE BOOKS CLEANLY, the rest is left for the next round. DO NOT try to carry it all.
           //
-          // Ca thật đo 2026-09-24 trên hai máy qua relay: lượt mirror đầu là ~820 MB, mà phiên
-          // có trần 120 giây. Bên gửi xếp trọn 5.117 file vào ống rồi phiên bị chém giữa chừng
-          // — `mdone` không bao giờ đi qua, hai bên không đóng sổ, và log chỉ nói *"hết giờ
-          // phiên"*. Lượt nào cũng vậy: nhích được vài trăm file rồi chết, mãi không xong.
+          // A real case measured 2026-09-24 on two machines over relay: the first mirror round was ~820 MB, while the session
+          // had a 120-second cap. The sender queued all 5,117 files into the pipe and then the session was chopped midway
+          // — `mdone` never passed, neither side closed its books, and the log only said *"session timed
+          // out"*. Every round the same: crept forward a few hundred files then died, never finishing.
           //
-          // Nới trần phiên lên hàng chục phút là SAI HƯỚNG — trần đó đang gác một bệnh khác
-          // (phiên treo vì đầu kia im, đã trả giá `§6f`). Thứ đúng là chở THEO LƯỢT: mỗi phiên
-          // một phần vừa sức, đóng sổ đàng hoàng, lượt sau `have` tự nói phần còn thiếu nên nó
-          // tiếp tục đúng chỗ — resume có sẵn trong giao thức, không cần sổ sách gì thêm.
+          // Raising the session cap to tens of minutes is the WRONG DIRECTION — that cap guards a different illness
+          // (session hung because the other end went silent, already paid for in `§6f`). The right thing is to carry IN ROUNDS: each session
+          // a part that fits, close the books properly, the next round's `have` says by itself what is still missing so it
+          // continues at the right place — resume is built into the protocol, no extra bookkeeping needed.
           if (Date.now() > until) {
             left++;
             continue;
           }
-          // File biến mất giữa lúc quét và lúc gửi là chuyện thường (agent đang làm việc).
-          // Bỏ qua MỘT file, không giết cả lượt.
+          // A file vanishing between the scan and the send is normal (an agent is working).
+          // Skip ONE file, do not kill the whole round.
           const bytes = o.mirror.read(e.area, e.rel);
           if (!bytes) continue;
           await sendFlow(encodeJson({ t: "mfile", a: e.area, p: e.rel, h: e.hash ?? "", s: bytes.length }));
           await sendFlow(encodeFile(bytes));
-          // Phiên có thể đã chết TRONG lúc ta chờ ống thoát. Ghi tiếp vào một ống đã đóng là ném
-          // byte đi, còn gửi `mdone` sau đó là đóng sổ cho một phiên không còn ai bên kia.
+          // The session may have died WHILE we waited for the pipe to drain. Writing more into a closed pipe throws
+          // bytes away, and sending `mdone` after that closes the books for a session with no one on the other side.
           if (settled) return;
           if (e.hash) o.mirror.sent?.(peerId ?? "", e.area, e.rel, e.hash);
           out.sentFiles++;
@@ -1251,7 +1251,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
         mSentDone = true;
         tryFinish();
       } catch (e) {
-        // Lớp mirror hỏng KHÔNG được kéo theo lớp khối (điều 9): đóng sổ mirror rồi đi tiếp.
+        // A broken mirror layer must NOT drag the block layer down (constitution article 9): close the mirror books and move on.
         o.log?.(`[channel] mirror: lỗi khi chở file (${e instanceof Error ? e.message : "?"})`);
         if (!mSentDone) {
           send(encodeJson({ t: "mdone", sent: 0 }));
@@ -1301,7 +1301,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     const read = createFrameReader();
     sock.on("data", (data: Buffer) => {
       if (settled) return;
-      bump(); // byte từ máy kia ⇒ nó còn sống, dù khung này chưa trọn
+      bump(); // bytes from the other machine ⇒ it is still alive, even though this frame is not complete yet
       let frames;
       try {
         frames = read(data);
@@ -1326,9 +1326,9 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
           void drain();
         } else if (f.kind === FRAME_FILE) {
           if (!proofOk) return finish("gửi file trước khi chứng minh cùng chìa");
-          // 🔴 Byte KHÔNG có tiêu đề ⇒ VỨT, không đoán. Ghi một file mà không biết nó thuộc
-          // đường nào thì chỗ duy nhất để đoán là một cái tên bịa ra — đúng thứ không được làm
-          // với dữ liệu tới từ máy khác.
+          // 🔴 Bytes with NO header ⇒ DISCARD, do not guess. Writing a file without knowing which path it
+          // belongs to leaves only an invented name to guess with — exactly what must not be done
+          // with content arriving from another machine.
           const head = pendingFile;
           pendingFile = null;
           if (!head) {
@@ -1342,9 +1342,9 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
           if (r.applied) out.appliedFiles++;
           if (r.queued) out.queuedFiles++;
           if (r.error) noteRecvError(head.area, head.rel, r.error);
-          // 🔴 Nhận mà KHÔNG ghi, KHÔNG xếp hàng, KHÔNG lỗi = máy kia sẽ chở lại MỖI LƯỢT, và trước
-          // đây không để lại dấu vết nào (đo 25/09: 527 lượt liên tiếp "1 file" mà không ai biết file
-          // nào). Nói ra đường dẫn + lý do, có trần mỗi phiên.
+          // 🔴 Received but NOT written, NOT queued, NO error = the other machine will carry it again EVERY ROUND, and before
+          // it left no trace at all (measured 25/09: 527 rounds in a row of "1 file" with no one knowing which
+          // file). Say the path + reason, capped per session.
           else if (!r.applied && !r.queued && r.verdict && idleShown++ < RECV_ERR_SHOWN) {
             o.log?.(`[channel] #${sid} mirror: ${head.area}/${head.rel} — nhận nhưng không áp (${r.verdict})`);
           }
@@ -1353,7 +1353,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
     });
     sock.on("error", (e: NodeJS.ErrnoException) => finish(e.code ?? e.message));
     sock.on("close", () => {
-      // Dây đứt KHÔNG có nghĩa là bỏ phần đã nhận: nối nốt rồi mới đóng sổ.
+      // A broken wire does NOT mean dropping what was received: finish joining, then close the books.
       if (pending.length === 0 && !draining) finish();
     });
 
@@ -1374,32 +1374,32 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
 }
 
 /**
- * Chạy MỘT phiên trên một socket TLS đã bắt tay xong — cho lớp relay (`relay.ts`) dùng lại
- * NGUYÊN giao thức phiên trên một ống đi qua bên thứ ba. Không có bản sao logic thứ hai.
+ * Run ONE session over a TLS socket that has finished its handshake — so the relay layer (`relay.ts`) reuses
+ * the WHOLE session protocol over a pipe going through a third party. No second copy of the logic.
  */
 export function runSessionOn(sock: TLSSocket, o: SessionOptions, initiator: boolean): Promise<SyncOutcome> {
   return runSession(sock, o, initiator);
 }
 
 /**
- * Trần cho NỐI + BẮT TAY của `connectToPeer`.
+ * Cap for CONNECT + HANDSHAKE of `connectToPeer`.
  *
- * 🔴 **Thiếu trần ở đây là treo VÔ HẠN, và nó đã xảy ra thật** (máy thứ hai báo 2026-09-22,
- * bản 3.4.1): nối tới một địa chỉ khác mạng mà tường lửa NUỐT gói — TCP bắt tay xong nhưng
- * `ServerHello` không bao giờ tới — thì `tls.connect` chờ mãi, `/channel-sync` `await` nó nên
- * **endpoint không bao giờ trả**, và cửa sổ app đọc thành CHẾT.
+ * 🔴 **Without a cap here it hangs FOREVER, and it really happened** (the second machine reported 2026-09-22,
+ * version 3.4.1): connecting to an address on another network whose firewall SWALLOWS packets — the TCP handshake finishes but
+ * `ServerHello` never arrives — makes `tls.connect` wait forever, `/channel-sync` `await`s it so
+ * **the endpoint never returns**, and the app window reads it as DEAD.
  *
- * Đây đúng ca mà `punch.ts` `secure()` đã tả bằng một chú thích dài rồi vá bằng `setTimeout` —
- * nhưng bản vá đó **chỉ áp cho đường đục lỗ**, còn đường gọi thẳng bị bỏ sót. Cùng một cơ chế
- * hỏng, hai đường gọi, vá một nửa: bài học là *vá một ca thì đi soi MỌI chỗ gọi cùng lớp đó*.
+ * This is exactly the case `punch.ts` `secure()` already described in a long comment and then patched with `setTimeout` —
+ * but that patch **only applied to the hole-punching path**, while the direct call path was missed. The same failure
+ * mechanism, two call paths, half patched: the lesson is *patch one case, then inspect EVERY call site of that same layer*.
  *
- * `error` của socket KHÔNG cứu được ca này: nó chỉ bắn khi TCP hỏng, không bắn khi TCP lành mà
- * TLS im. Và `SessionOptions.timeoutMs` cũng không — đồng hồ đó nằm TRONG `runSession`, tức chỉ
- * chạy SAU khi bắt tay xong.
+ * The socket's `error` CANNOT save this case: it only fires when TCP fails, not when TCP is healthy but
+ * TLS is silent. Nor can `SessionOptions.timeoutMs` — that clock lives INSIDE `runSession`, i.e. it only
+ * runs AFTER the handshake is done.
  */
 export const CONNECT_TIMEOUT_MS = 10_000;
 
-/** Gọi sang một máy đã ghép đôi. */
+/** Call a paired machine. */
 export function connectToPeer(addr: { host: string; port: number }, o: SessionOptions): Promise<SyncOutcome> {
   return new Promise((resolve) => {
     let settled = false;
@@ -1413,7 +1413,7 @@ export function connectToPeer(addr: { host: string; port: number }, o: SessionOp
       try {
         sock.destroy();
       } catch {
-        /* đóng được thì tốt */
+        /* closing works, fine */
       }
       done(emptyOutcome(code));
     };
@@ -1423,20 +1423,20 @@ export function connectToPeer(addr: { host: string; port: number }, o: SessionOp
         port: addr.port,
         key: o.identity.keyPem,
         cert: o.identity.certPem,
-        // Không có CA nào ở đây theo THIẾT KẾ: danh tính là vân tay chứng chỉ,
-        // kiểm trong `runSession`. Bỏ qua bước này là mở cửa cho máy lạ.
+        // There is no CA here BY DESIGN: identity is the certificate fingerprint,
+        // checked in `runSession`. Skipping this step opens the door to unknown machines.
         rejectUnauthorized: false,
         minVersion: "TLSv1.3",
       },
       () => {
-        // Bắt tay xong ⇒ trần của PHIÊN (`runSession`) tiếp quản. Giữ đồng hồ này chạy tiếp là
-        // cắt ngang một lượt chở khối đang lành.
+        // Handshake done ⇒ the SESSION cap (`runSession`) takes over. Keeping this clock running would
+        // cut into a healthy block-carrying round.
         clearTimeout(timer);
         void runSession(sock, o, true).then(done);
       },
     );
-    // Đồng hồ khai SAU `sock` để nó là `const` (lint), và hai hàm trên vẫn trỏ tới được vì chúng
-    // chỉ CHẠY về sau — không có lượt nào đọc `timer` trước khi nó tồn tại.
+    // The clock is declared AFTER `sock` so it is a `const` (lint), and the two functions above can still point to it since they
+    // only RUN later — no run reads `timer` before it exists.
     const timer = setTimeout(() => giveUp("ETIMEDOUT"), o.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
     sock.on("error", (e: NodeJS.ErrnoException) => giveUp(e.code ?? e.message));
   });
@@ -1447,7 +1447,7 @@ export interface ChannelServer {
   close: () => void;
 }
 
-/** Nghe kết nối từ máy đã ghép đôi. `onDone` bắn sau mỗi phiên để bề mặt cập nhật. */
+/** Listen for connections from paired machines. `onDone` fires after each session so the surface updates. */
 export function serveChannel(
   o: SessionOptions & { port: number; host?: string },
   onDone?: (r: SyncOutcome) => void,
@@ -1457,8 +1457,8 @@ export function serveChannel(
       {
         key: o.identity.keyPem,
         cert: o.identity.certPem,
-        requestCert: true,          // BẮT BUỘC: không có cert thì không có danh tính
-        rejectUnauthorized: false,  // tự xử vân tay, không nhờ CA
+        requestCert: true,          // MANDATORY: no cert means no identity
+        rejectUnauthorized: false,  // handle the fingerprint ourselves, not via a CA
         minVersion: "TLSv1.3",
       },
       (sock) => {
@@ -1474,7 +1474,7 @@ export function serveChannel(
           try {
             srv.close();
           } catch {
-            /* đóng được thì tốt */
+            /* closing works, fine */
           }
         },
       });

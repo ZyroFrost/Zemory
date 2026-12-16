@@ -43,26 +43,26 @@ export function releaseCliWrite(db?: string): void {
 }
 
 /**
- * True while a CLI holds the write gate. Nhìn CẢ HAI nguồn: cờ trong bộ nhớ daemon (CLI báo
- * qua HTTP) VÀ khoá file (CLI nào cũng đặt được, kể cả khi daemon chết).
+ * True while a CLI holds the write gate. Looks at BOTH sources: the flag in the daemon's memory (the CLI reports
+ * over HTTP) AND the file lock (any CLI can set it, even when the daemon is dead).
  */
 export function cliHoldsWrite(): boolean {
   return Date.now() < holdUntil || cliWriteHolder() !== null;
 }
 
-// ── Khoá ghi XUYÊN TIẾN TRÌNH ────────────────────────────────────────────────
-// Vì sao phải viết lại (soi code sau sự cố hỏng DB 2026-08-03): `acquireCliWrite` ở trên
-// **KHÔNG BAO GIỜ TỪ CHỐI** — nó chỉ đặt một mốc thời gian, nên hai CLI cùng gọi thì cả hai
-// đều nhận `{ok:true}`. Cổng cũ là MỘT CHIỀU: nó bảo *scheduler của daemon* nhường, chứ không
-// hề loại trừ CLI↔CLI. Tệ hơn, CLI hỏi cổng qua HTTP nên **daemon chết ⇒ không có cổng nào**.
-// Đúng ngày hỏng: daemon khởi động 8 lần gần như không lần nào tắt sạch, hook chạy `scan` mỗi
-// lượt trả lời, và có `memory embed` gõ tay — nhiều tiến trình ghi, không ai chặn ai.
+// ── CROSS-PROCESS write lock ────────────────────────────────────────────────
+// Why it had to be rewritten (code review after the DB corruption incident of 2026-08-03): `acquireCliWrite` above
+// **NEVER REFUSES** — it only sets a timestamp, so two CLIs calling at once both
+// get `{ok:true}`. The old gate was ONE-WAY: it told *the daemon's scheduler* to yield, but did not
+// exclude CLI↔CLI at all. Worse, the CLI asks for the gate over HTTP so **daemon dead ⇒ no gate at all**.
+// On the very day of the corruption: the daemon started 8 times with almost none shutting down cleanly, the hook ran `scan` on every
+// reply, and there was a hand-typed `memory embed` — several writing processes, nobody blocking anybody.
 //
-// Nên khoá phải nằm ở FILE, không ở bộ nhớ daemon: mọi tiến trình đều thấy, và nó sống sót
-// qua việc daemon chết. Vẫn là khoá CỐ VẤN có hạn (điều 9: không được kẹt vĩnh viễn) —
-// pid chết hoặc quá hạn thì bị chiếm lại.
+// So the lock must live in a FILE, not in daemon memory: every process sees it, and it survives
+// the daemon dying. It is still an ADVISORY lock with a time limit (constitution article 9: must not get stuck forever) —
+// a dead pid or an expired one gets taken over.
 
-const CLI_LOCK_STALE_MS = 15 * 60_000; // giữ quá lâu ⇒ coi như tiến trình đã chết mà chưa dọn
+const CLI_LOCK_STALE_MS = 15 * 60_000; // held too long ⇒ treat the process as dead without having cleaned up
 
 interface CliLock {
   pid: number;
@@ -76,7 +76,7 @@ function cliLockPath(): string {
   return join(currentMemoryDir(), "cli-write.lock");
 }
 
-/** Tiến trình còn sống không. Không có quyền hỏi ⇒ coi là CÒN (thà chờ hơn là ghi đè). */
+/** Whether the process is still alive. No permission to ask ⇒ treat as ALIVE (better to wait than to overwrite). */
 function pidAlive(pid: number): boolean {
   if (pid === process.pid) return true;
   try {
@@ -87,29 +87,29 @@ function pidAlive(pid: number): boolean {
   }
 }
 
-/** Ai đang giữ khoá, hay null. Khoá của pid đã chết / quá hạn KHÔNG tính. */
+/** Who holds the lock, or null. A lock of a dead / expired pid does NOT count. */
 export function cliWriteHolder(): CliLock | null {
   try {
     const l = JSON.parse(readFileSync(cliLockPath(), "utf8")) as CliLock;
     if (!Number.isFinite(l?.pid) || !Number.isFinite(l?.at)) return null;
-    if (Date.now() - l.at > CLI_LOCK_STALE_MS) return null; // quá hạn
-    if (!pidAlive(l.pid)) return null; // chủ khoá đã chết
+    if (Date.now() - l.at > CLI_LOCK_STALE_MS) return null; // expired
+    if (!pidAlive(l.pid)) return null; // the lock owner is dead
     return l;
   } catch {
-    return null; // không có file = rảnh
+    return null; // no file = free
   }
 }
 
 export interface CliLockResult {
   ok: boolean;
-  /** Khi `ok:false` — ai đang giữ, để người gọi in ra và chờ thay vì đâm vào. */
+  /** When `ok:false` — who holds it, so the caller prints it and waits instead of crashing into it. */
   heldBy?: CliLock;
 }
 
 /**
- * Giành quyền ghi. TỪ CHỐI khi tiến trình KHÁC đang giữ — đây là khác biệt cốt lõi so với
- * `acquireCliWrite` cũ. Gọi lại khi CHÍNH MÌNH đang giữ thì chỉ gia hạn (dùng cho heartbeat
- * của job dài nhiều giờ).
+ * Take the write right. REFUSES when ANOTHER process holds it — this is the core difference from the
+ * old `acquireCliWrite`. Calling again while ONESELF holds it only extends it (used for the heartbeat
+ * of jobs lasting many hours).
  */
 export function acquireCliWriteLock(label: string): CliLockResult {
   const held = cliWriteHolder();
@@ -117,26 +117,26 @@ export function acquireCliWriteLock(label: string): CliLockResult {
   try {
     const p = cliLockPath();
     mkdirSync(dirname(p), { recursive: true });
-    // Đóng dấu KHO đang ghi: `currentMemoryDb()` đã tính cả `GLOBAL_MEMORY_DB`, nên job trỏ
-    // kho song song tự khai đúng kho song song.
+    // Stamps the STORE being written: `currentMemoryDb()` already takes `GLOBAL_MEMORY_DB` into account, so a job pointing at
+    // a parallel store declares exactly the parallel store.
     writeFileSync(
       p,
       JSON.stringify({ pid: process.pid, label, at: Date.now(), db: currentMemoryDb() } satisfies CliLock),
     );
     return { ok: true };
   } catch {
-    return { ok: true }; // điều 9: không đặt được khoá thì CHẠY, đừng chặn việc của người dùng
+    return { ok: true }; // constitution article 9: cannot set the lock ⇒ RUN, do not block the user's work
   }
 }
 
-/** Nhả khoá — CHỈ khi mình là chủ. Không bao giờ giật khoá của tiến trình khác. */
+/** Release the lock — ONLY when we are the owner. Never snatch another process's lock. */
 export function releaseCliWriteLock(): void {
   try {
     const l = JSON.parse(readFileSync(cliLockPath(), "utf8")) as CliLock;
     if (l?.pid !== process.pid) return;
     rmSync(cliLockPath(), { force: true });
   } catch {
-    /* không có khoá để nhả */
+    /* no lock to release */
   }
 }
 
@@ -148,12 +148,12 @@ export function releaseCliWriteLock(): void {
 
 let daemonJob: string | null = null;
 
-// Cờ XUYÊN TIẾN TRÌNH cho cùng một sự thật. Biến `daemonJob` ở trên chỉ sống trong tiến
-// trình daemon, nhưng hook realtime chạy như một tiến trình RIÊNG, ngắn hạn — nó phải biết
-// "daemon đang ghi" để bỏ qua ngay thay vì xếp hàng sau một chuỗi embed dài (đo 2026-08-02:
-// chờ = ~125s mỗi lượt trả lời). Dùng file thay vì hỏi HTTP: một lần `statSync` là sub-ms,
-// còn một vòng fetch cộng vào MỌI lượt chat thì không đáng.
-const JOB_STALE_MS = 6 * 60 * 60_000; // daemon chết giữa chừng ⇒ marker cũ không được kẹt vĩnh viễn
+// A CROSS-PROCESS flag for the same fact. The `daemonJob` variable above only lives in the daemon
+// process, but the realtime hook runs as a SEPARATE, short-lived process — it must know
+// "the daemon is writing" to skip at once instead of queueing behind a long embed run (measured 2026-08-02:
+// waiting = ~125s per reply). A file instead of asking HTTP: one `statSync` is sub-ms,
+// while a fetch round added to EVERY chat turn is not worth it.
+const JOB_STALE_MS = 6 * 60 * 60_000; // daemon died midway ⇒ an old marker must not get stuck forever
 
 function jobMarkerPath(): string {
   return join(currentMemoryDir(), "daemon-job.lock");
@@ -210,7 +210,7 @@ export function claimDaemonJob(label: string): boolean {
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, JSON.stringify({ label, at: Date.now(), pid: process.pid }));
   } catch {
-    /* marker là lớp tiện ích: mất nó thì hook chỉ mất tối ưu, không sai kết quả (điều 9) */
+    /* the marker is a convenience layer: losing it only loses an optimisation for the hook, not correctness (constitution article 9) */
   }
   return true;
 }
@@ -225,8 +225,8 @@ export function releaseDaemonJob(): void {
 }
 
 /**
- * Daemon có đang chạy job nặng không — ĐỌC ĐƯỢC TỪ TIẾN TRÌNH KHÁC.
- * Marker quá hạn ⇒ coi như rảnh (daemon chết mà chưa kịp dọn).
+ * Whether the daemon is running a heavy job — READABLE FROM ANOTHER PROCESS.
+ * Expired marker ⇒ treat as free (the daemon died before it could clean up).
  */
 export function daemonJobBusyExternal(): boolean {
   try {
@@ -234,7 +234,7 @@ export function daemonJobBusyExternal(): boolean {
     const at = Number(JSON.parse(raw)?.at ?? 0);
     return Number.isFinite(at) && Date.now() - at < JOB_STALE_MS;
   } catch {
-    return false; // không có marker = rảnh
+    return false; // no marker = free
   }
 }
 
@@ -243,23 +243,23 @@ export function daemonJobBusy(): string | null {
   return daemonJob;
 }
 
-// ── Nhường token cho việc NGƯỜI vừa bấm ──────────────────────────────────────
-// Móc đặt Ở ĐÂY chứ không gọi thẳng scheduler, vì `scheduler.ts` đã import `syncjob.ts`
-// ⇒ chiều ngược lại là import VÒNG TRÒN. `writegate` là nơi sở hữu token và là thứ CẢ HAI
-// đã phụ thuộc, nên đảo phụ thuộc qua đây là chỗ rẻ nhất và không đẻ module mới.
+// ── Give the token up for work a PERSON just clicked ──────────────────────────────────────
+// The hook is placed HERE rather than calling the scheduler directly, because `scheduler.ts` already imports `syncjob.ts`
+// ⇒ the reverse direction would be a CIRCULAR import. `writegate` owns the token and is what BOTH
+// already depend on, so inverting the dependency through here is the cheapest place and spawns no new module.
 
 type Yielder = (reason: string) => boolean;
 let yielder: Yielder | null = null;
 
-/** Scheduler tự khai "tôi nhường được" lúc khởi động. Không ai khai ⇒ không ai nhường (fail-open). */
+/** The scheduler declares "I can yield" at start-up. Nobody declares ⇒ nobody yields (fail-open). */
 export function registerJobYielder(fn: Yielder | null): void {
   yielder = fn;
 }
 
 /**
- * Bảo kẻ đang giữ token rút lui. `false` = không có ai nhường được (token đang do một tiến
- * trình KHÁC giữ, hoặc scheduler chưa đăng ký) — người gọi phải chấp nhận chờ, KHÔNG được
- * giật: giết việc của tiến trình khác là thao tác bất khả đảo trên thứ mình không sở hữu.
+ * Tell the token holder to back off. `false` = nobody can yield (the token is held by ANOTHER
+ * process, or the scheduler has not registered) — the caller must accept waiting, must NOT
+ * snatch it: killing another process's work is an irreversible operation on something you do not own.
  */
 export function yieldDaemonJob(reason: string): boolean {
   return yielder ? yielder(reason) : false;

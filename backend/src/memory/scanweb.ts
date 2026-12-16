@@ -32,8 +32,8 @@ interface Platform {
   source: string;
   /** JS (run in-page) returning {token, email}. */
   authExpr: string;
-  /** JS (run in-page) trả MẢNG CHUỖI id cho MỌI hội thoại (đã phân trang).
-   *  (Comment cũ ghi "[{id}]" là SAI — đã làm provider claude fail 2/2 vì tin theo nó.) */
+  /** JS (run in-page) returns an ARRAY OF ID STRINGS for EVERY conversation (already paginated).
+   *  (The old comment said "[{id}]", which was WRONG — it made the claude provider fail 2/2 by trusting it.) */
   listExpr: string;
   /** JS (run in-page) returning {projectId: projectName} so pulled conversations can
    *  be labelled with their Project ("folder"). On ChatGPT it ALSO drives per-project
@@ -65,27 +65,27 @@ interface Platform {
    *  cannot bind the same port, so the second one silently comes up with no CDP while
    *  the first one answers — that is how a run ends up driving the wrong site. */
   port: number;
-  /** Nền **CHỈ NỐI ĐƯỢC** — đăng nhập/kiểm phiên chạy đủ, nhưng đường KÉO hội thoại chưa mở.
+  /** **CONNECT-ONLY** platforms — sign-in/session check works fully, but the conversation PULL path is not open yet.
    *
-   *  Vì sao có hạng này (user chỉ ra 2026-09-10: *"chỉ nối vào endpoint để nó nối vào mà, đâu cần có data"*):
-   *  hai việc độc lập nhau. **Nối** cần đúng ba thứ — URL, một cửa sổ, và một phép kiểm "đã đăng nhập chưa,
-   *  là ai" — mà phép kiểm đó đọc DOM/meta của chính trang, không cần biết API nội bộ. **Kéo** thì cần
-   *  `listExpr`/`convExpr` thật, và viết chúng khi chưa có phiên đăng nhập để dò thì chỉ là phỏng đoán
-   *  (`plan/07 §1` cấm). Nên nền mới vào ở hạng này: đăng nhập được ngay, kéo mở sau khi dò.
+   *  Why this tier exists (the user pointed out 2026-09-10: *"just connect to the endpoint so it connects, no need to have data"*):
+   *  the two jobs are independent. **Connecting** needs exactly three things — a URL, a window, and a check "signed in yet,
+   *  as whom" — and that check reads the page's own DOM/meta, no need to know the internal API. **Pulling** needs
+   *  real `listExpr`/`convExpr`, and writing them without a signed-in session to probe is only guesswork
+   *  (`plan/07 §1` forbids it). So new platforms come in at this tier: sign-in works at once, pulling opens after probing.
    *
-   *  Hệ quả bắt buộc, để bề mặt KHÔNG nói dối: lượt quét dừng NGAY sau khi xác thực và trả `login-only`
-   *  — không phải `done · 0 hội thoại` (đọc thành "đã kéo, không có gì" là sai sự thật). Nền hạng này cũng
-   *  RA KHỎI vòng tự kéo của scheduler: mở cửa sổ mỗi 20 phút cho một nền chưa kéo được là phiền vô ích. */
+   *  A required consequence, so the surface does NOT lie: the scan stops RIGHT after authentication and returns `login-only`
+   *  — not `done · 0 conversations` (reading that as "pulled, nothing there" is untrue). Platforms of this tier also
+   *  LEAVE the scheduler's auto-pull loop: opening a window every 20 minutes for a platform that cannot be pulled is pointless nuisance. */
   loginOnly?: true;
-  /** LANE PHỤ trên CÙNG một trang. claude.ai chở hai thứ khác nhau: chat thường
-   *  (`chat_conversations`) và phiên Cowork (`/v1/code/sessions`). Đó là hai bộ sưu tập,
-   *  KHÔNG phải hai nền — nên chúng dùng chung cửa sổ, chung cổng, chung phiên đăng nhập;
-   *  tách thành `PLATFORMS` thứ ba thì `tabRe` đụng nhau và mở thừa một cửa sổ cùng site. */
+  /** SECONDARY LANES on the SAME page. claude.ai carries two different things: ordinary chats
+   *  (`chat_conversations`) and Cowork sessions (`/v1/code/sessions`). Those are two collections,
+   *  NOT two platforms — so they share the window, the port, the sign-in session;
+   *  splitting them into a third `PLATFORMS` entry would make `tabRe` collide and open an extra window on the same site. */
   sub?: {
     key: string;
     source: string;
     sessionPrefix: string;
-    /** Thư mục con trong `imports/` — adapter của lane phụ nhặt file ở đó. */
+    /** Subfolder in `imports/` — the secondary lane's adapter picks up files there. */
     importKey: string;
     listExpr: string;
     convExpr: (id: string) => string;
@@ -158,25 +158,25 @@ const CHATGPT_PROJECTS = `(async()=>{
 })()`;
 
 // ── Claude.ai ────────────────────────────────────────────────────────────────
-// Khác ChatGPT ở phần XÁC THỰC: claude.ai dùng COOKIE phiên, không có bearer token
-// như /api/auth/session của ChatGPT. Chạy in-page nên cookie tự đi kèm — không cần
-// (và không được) đọc/lưu cookie ở phía Node. Mọi lời gọi đều phải kèm org id.
+// Differs from ChatGPT in AUTHENTICATION: claude.ai uses a session COOKIE, no bearer token
+// like ChatGPT's /api/auth/session. Running in-page, the cookie goes along by itself — no need
+// (and not allowed) to read/store cookies on the Node side. Every call must carry the org id.
 //
-// ORG PHẢI CHỌN THEO CAPABILITY, KHÔNG theo thứ tự mảng. Đo 2026-07-30: tài khoản
-// này có HAI org — `fd5ef0f8…` caps ['chat','claude_max'] (nơi chứa hội thoại) và
-// `446e19e3…` caps ['api','api_individual'] (không có hội thoại nào). `o[0]` tình
-// cờ trả đúng org trên máy này; đúng nhờ may thì máy sau là sai, và biểu hiện sẽ
-// là "0 hội thoại" — trông y như chưa đăng nhập.
-// Đường lui: nếu KHÔNG org nào khai `capabilities` (shape API khác/cũ) thì mới lấy
-// phần tử đầu; có `capabilities` mà không org nào có 'chat' thì báo LỖI RÕ, không
-// lặng lẽ dùng org sai rồi đổ vỏ cho "chưa đăng nhập".
-// 🔴 MỘT TÀI KHOẢN CÓ THỂ CÓ NHIỀU ORG 'chat' (đo 2026-08-28 trên tài khoản công ty): `Global`
-// (caps chat·raven, **0 hội thoại**) đứng TRƯỚC `tai.khoan@congty.example's Organization` (nơi có
-// hội thoại). Bản cũ lấy org chat ĐẦU TIÊN ⇒ liệt kê ra rỗng ⇒ "conversation list not ready ×5"
-// ⇒ báo `no-tab` — trong khi người dùng vừa đăng nhập xong và tab đang mở ngay đó. Cùng họ với
-// lỗi `o[0]` ở trên, chỉ dịch đi một bậc: chọn theo capability đúng, nhưng vẫn chọn MỘT.
-// Nay: `orgs` = MỌI org có 'chat'; `org` = cái đầu (tương thích chỗ chỉ cần một); sổ `_bag`
-// (globalThis, sống theo tab) ghi "hội thoại X thuộc org nào" để lời gọi chi tiết đi đúng org.
+// THE ORG MUST BE CHOSEN BY CAPABILITY, NOT by array order. Measured 2026-07-30: this account
+// has TWO orgs — `fd5ef0f8…` caps ['chat','claude_max'] (where the conversations live) and
+// `446e19e3…` caps ['api','api_individual'] (no conversations at all). `o[0]` happened
+// to return the right org on this machine; right by luck means wrong on the next machine, and the symptom would
+// be "0 conversations" — looking just like not signed in.
+// Fallback: only if NO org declares `capabilities` (a different/old API shape) take
+// the first element; with `capabilities` present but no org having 'chat', report a CLEAR ERROR, do not
+// silently use the wrong org and then blame "not signed in".
+// 🔴 ONE ACCOUNT MAY HAVE SEVERAL 'chat' ORGS (measured 2026-08-28 on a company account): `Global`
+// (caps chat·raven, **0 conversations**) stands BEFORE `tai.khoan@congty.example's Organization` (where the
+// conversations are). The old version took the FIRST chat org ⇒ listing came out empty ⇒ "conversation list not ready ×5"
+// ⇒ reported `no-tab` — while the user had just signed in and the tab was open right there. Same family as
+// the `o[0]` bug above, just shifted one step: choosing by the right capability, but still choosing ONE.
+// Now: `orgs` = EVERY org with 'chat'; `org` = the first one (compatible with places needing just one); the `_bag` ledger
+// (globalThis, lives with the tab) records "conversation X belongs to which org" so detail calls go to the right org.
 const CLAUDE_ORG_JS =
   "const _r=await fetch('/api/organizations');" +
   "if(!_r.ok) return _no('HTTP '+_r.status);" +
@@ -219,16 +219,16 @@ const CLAUDE_AUTH = `(async()=>{const _no=function(m){return {token:false,err:m}
   }catch(e){ return {token:false, err:String(e)}; }
 })()`;
 
-// Liệt kê id hội thoại. Phân trang bằng offset/limit; dừng khi trang ngắn — KHÔNG tin
-// trường tổng (bài học từ ChatGPT: total báo thiếu làm dừng sớm, mất chat).
+// Lists conversation ids. Paginates by offset/limit; stops on a short page — does NOT trust
+// the total field (lesson from ChatGPT: an under-reported total stopped early, losing chats).
 //
-// ĐO 2026-07-30 — KHÁC ChatGPT ở điểm then chốt: danh sách này CHỞ LUÔN chat nằm
-// trong Project. Kiểm hai đường: (a) item có `project_uuid`/`project:{name}` không
-// null; (b) so TẬP id với `…/projects/<pid>/conversations` → mọi id của project đều
-// nằm trong danh sách này (`projectIdsMissingFromLoose: []`). Nên claude KHÔNG cần
-// `projectConvsExpr` như ChatGPT (ở ChatGPT chat trong Project thật sự nằm ngoài
-// danh sách phẳng). Đừng "vá" bằng cách thêm vòng enumerate project — nó chỉ lấy về
-// đúng những id đã có.
+// MEASURED 2026-07-30 — DIFFERS from ChatGPT at the key point: this list ALSO CARRIES chats sitting
+// in a Project. Checked two ways: (a) items have a non-null `project_uuid`/`project:{name}`;
+// (b) compared the id SET with `…/projects/<pid>/conversations` → every project id
+// is in this list (`projectIdsMissingFromLoose: []`). So claude does NOT need
+// `projectConvsExpr` like ChatGPT (in ChatGPT, chats in a Project really sit outside the
+// flat list). Do not "patch" it by adding a project enumeration loop — it would only fetch
+// exactly the ids already there.
 const CLAUDE_LIST = `(async()=>{const _no=function(){return [];};
   try{
     ${CLAUDE_ORG_JS}
@@ -251,13 +251,13 @@ const CLAUDE_LIST = `(async()=>{const _no=function(){return [];};
   }catch(e){ return []; }
 })()`;
 
-// Map project uuid → tên, để `project_root` là TÊN thay vì uuid thô. Cần thiết vì
-// payload CHI TIẾT của một hội thoại (`?tree=True…`) chỉ có `project_uuid`, còn
-// `project` thì NULL — đo 2026-07-30; danh sách phẳng thì lại có `project:{name}`.
-// Adapter đọc từ payload chi tiết, nên không có map này thì nhãn là uuid.
-// Phân trang: `?limit=100` đã kiểm (200); `offset` CHƯA kiểm được (tài khoản đo chỉ
-// có 1 project). Guard `!fresh` xử ca server bỏ qua offset — trả lại cùng trang thì
-// không có key mới ⇒ dừng, không quay vô hạn.
+// Map project uuid → name, so `project_root` is the NAME rather than the raw uuid. Needed because
+// the DETAIL payload of a conversation (`?tree=True…`) only has `project_uuid`, while
+// `project` is NULL — measured 2026-07-30; the flat list on the other hand has `project:{name}`.
+// The adapter reads from the detail payload, so without this map the label is a uuid.
+// Pagination: `?limit=100` checked (200); `offset` NOT checked yet (the measured account only
+// has 1 project). The `!fresh` guard handles a server ignoring offset — returning the same page gives
+// no new key ⇒ stop, no endless loop.
 const CLAUDE_PROJECTS = `(async()=>{const _no=function(){return {};};
   try{
     ${CLAUDE_ORG_JS}
@@ -279,22 +279,22 @@ const CLAUDE_PROJECTS = `(async()=>{const _no=function(){return {};};
 })()`;
 
 // ── Cowork (claude.ai) ───────────────────────────────────────────────────────
-// Phiên Cowork KHÔNG nằm trong `chat_conversations`; nó ở `/v1/code/sessions` — một
-// namespace hoàn toàn khác. Đo 2026-07-31: sáu đường đoán dưới `/api/organizations/…`
-// đều 404; tìm ra bằng cách cắm móc vào `fetch` của trang rồi mở thật một phiên.
+// Cowork sessions are NOT in `chat_conversations`; they live at `/v1/code/sessions` — an entirely
+// different namespace. Measured 2026-07-31: six guessed paths under `/api/organizations/…`
+// all 404; found by hooking the page's `fetch` and then really opening a session.
 //
-// NĂM HEADER NÀY LÀ BẮT BUỘC — thiếu bất kỳ cái nào là **400**, kể cả khi cookie phiên
-// hoàn toàn hợp lệ. Đó là lý do lần gọi trần đầu tiên của tôi thất bại và suýt kết luận
-// nhầm là "không đọc được".
+// THESE FIVE HEADERS ARE REQUIRED — missing any one of them gives **400**, even when the session cookie
+// is completely valid. That is why my first bare call failed and nearly led to the wrong conclusion
+// "cannot be read".
 const COWORK_HEADERS =
   "{'anthropic-version':'2023-06-01','anthropic-beta':'ccr-byoc-2025-07-29'," +
   "'anthropic-client-feature':'ccr','anthropic-client-platform':'web_claude_ai'," +
   "'x-organization-uuid':org}";
 
-// MỘT lời gọi, KHÔNG phân trang bằng `resume_token`. Đo 2026-07-31: token đó KHÔNG phải
-// con trỏ trang — truyền lại vào `/v1/code/sessions` thì endpoint chuyển sang chế độ CHỜ
-// (long-poll, họ hàng với `/sessions/watch`) và **không bao giờ trả về**. Vòng lặp "phân
-// trang" của bản đầu treo nguyên lần chạy 25 phút mà CPU chỉ 10 giây — treo, không phải chậm.
+// ONE call, NO pagination via `resume_token`. Measured 2026-07-31: that token is NOT a
+// page cursor — passing it back to `/v1/code/sessions` switches the endpoint into WAIT mode
+// (long-poll, a relative of `/sessions/watch`) and it **never returns**. The first version's "pagination"
+// loop hung a whole 25-minute run with only 10 seconds of CPU — hung, not slow.
 const COWORK_LIST = `(async()=>{const _no=function(){return [];};
   try{
     ${CLAUDE_ORG_JS}
@@ -310,41 +310,41 @@ const COWORK_LIST = `(async()=>{const _no=function(){return [];};
   }catch(e){ return []; }
 })()`;
 
-// Một phiên Cowork = metadata + toàn bộ event. Gộp sẵn ở đây để adapter chỉ việc đọc
-// một object duy nhất, đúng khuôn "một file → nhiều phiên" như hai adapter web kia.
+// One Cowork session = metadata + all events. Merged here so the adapter only has to read
+// one single object, in the same "one file → many sessions" mold as the other two web adapters.
 const coworkConv = (id: string): string =>
   `(async()=>{const _no=function(m){throw new Error(m);};` +
   CLAUDE_ORG_JS +
   `const _H=function(org){return ${COWORK_HEADERS};};` +
-  // Đúng org của phiên (sổ `_bag` do COWORK_LIST ghi); không có trong sổ thì thử lần lượt mọi org chat.
+  // The session's right org (the `_bag` ledger written by COWORK_LIST); not in the ledger ⇒ try every chat org in turn.
   `let H=null, r=null; for(const _g of _cands('cw:${id}')){ H=_H(_g); r=await fetch('/v1/code/sessions/${id}/events?limit=500',{headers:H}); if(r.ok) break; }` +
   `if(!r||!r.ok) throw new Error('HTTP '+(r?r.status:0));` +
   `const m=await fetch('/v1/code/sessions/${id}',{headers:H});` +
   `const meta=m.ok?await m.json():{};` +
-  // Cũng MỘT lời gọi: `resume_cursor` là con trỏ của luồng theo dõi, không phải trang kế
-  // — dùng nó để phân trang là rơi vào cùng cái bẫy long-poll của danh sách phiên.
+  // Also ONE call: `resume_cursor` is the cursor of the watch stream, not the next page
+  // — using it to paginate falls into the same long-poll trap as the session list.
   `const j=await r.json(); const out=(j&&j.data)||[];` +
   `return {id:'${id}', title:(meta&&(meta.title||meta.name))||null, created_at:(meta&&meta.created_at)||null, last_event_at:(meta&&meta.last_event_at)||null, events:out};})()`;
 
 const claudeConv = (id: string): string =>
-  // MỘT DÒNG, như bản chatgpt. Bản đầu tôi viết nhiều dòng và pull fail 2/2 — cùng URL,
-  // dò riêng qua CDP thì cả 4 biến thể đều trả 200. Khác biệt duy nhất là xuống dòng.
-  // `_no` NÉM ở đây (khác các expr trên): fetchConv dựa vào exception để retry/backoff.
+  // ONE LINE, like the chatgpt version. My first version was multi-line and pull failed 2/2 — same URL,
+  // probed separately through CDP all 4 variants returned 200. The only difference was the line breaks.
+  // `_no` THROWS here (unlike the exprs above): fetchConv relies on the exception to retry/back off.
   `(async()=>{const _no=function(m){throw new Error(m);};` +
   CLAUDE_ORG_JS +
-  // Org của CHÍNH hội thoại này (sổ `_bag` do CLAUDE_LIST ghi) đi trước; thiếu sổ thì thử lần lượt.
+  // The org of THIS conversation (the `_bag` ledger written by CLAUDE_LIST) goes first; no ledger entry ⇒ try them in turn.
   `let r=null; for(const _g of _cands('${id}')){ r=await fetch('/api/organizations/'+_g+'/chat_conversations/${id}?tree=True&rendering_mode=messages&render_all_tools=true'); if(r.ok) break; }` +
   `if(!r||!r.ok) throw new Error('HTTP '+(r?r.status:0)); return r.json();})()`;
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v : undefined);
 
 // ── Gemini (gemini.google.com) ────────────────────────────────────────────────
-// Kiểm đăng nhập KHÔNG qua API nội bộ. Đo 2026-09-10 (cửa sổ dò 300 s): Gemini không có REST nào cho
-// lịch sử — mọi thứ đi qua `POST /_/BardChatUi/data/batchexecute`, và `rpcid` của nó đổi theo bản
-// deploy. Nhưng câu "đã đăng nhập chưa" thì trang tự trả lời được: chưa đăng nhập ⇒ Google đưa sang
-// `accounts.google.com` (hoặc hiện nút Sign in); đã đăng nhập ⇒ có ô nhập prompt và menu tài khoản.
-// Email: quét `WIZ_global_data` tìm chuỗi hình dạng email (cùng lối "dò sâu" của CLAUDE_AUTH), không
-// ghim khoá — khoá trong WIZ là số, đổi theo build.
+// Checks sign-in WITHOUT an internal API. Measured 2026-09-10 (300 s probe window): Gemini has no REST for
+// history — everything goes through `POST /_/BardChatUi/data/batchexecute`, and its `rpcid` changes with each
+// deploy. But the question "signed in yet" the page answers itself: not signed in ⇒ Google redirects to
+// `accounts.google.com` (or shows a Sign in button); signed in ⇒ there is a prompt box and an account menu.
+// Email: scan `WIZ_global_data` for an email-shaped string (the same "deep probe" approach as CLAUDE_AUTH), without
+// pinning a key — the keys in WIZ are numbers that change with the build.
 const GEMINI_AUTH = `(async()=>{try{
   if(/accounts\\.google\\.com|ServiceLogin/.test(location.href)) return {token:false};
   // 🔴 DẤU ĐĂNG NHẬP và DANH TÍNH là HAI câu hỏi — đừng suy cái này từ cái kia. Lượt chạy THẬT đầu
@@ -366,27 +366,27 @@ const GEMINI_AUTH = `(async()=>{try{
   return {token:true, email: email};
 }catch(e){ return {token:false, err:String(e)}; }})()`;
 
-// ── Gemini (gemini.google.com) — ĐƯỜNG KÉO, đo 2026-09-11 trên phiên đã đăng nhập ────────────
+// ── Gemini (gemini.google.com) — THE PULL PATH, measured 2026-09-11 on a signed-in session ────────────
 //
-// `plan/07 §17.2` đã đo đúng phần khó: Gemini KHÔNG có REST cho lịch sử, mọi thứ đi qua một RPC
-// nội bộ `POST /_/BardChatUi/data/batchexecute`, và **`rpcid` đổi theo bản deploy** nên ghim nó là
-// dựng một parser sẽ vỡ IM LẶNG. Đợt này dò được cả hai đầu trên phiên thật:
-//   · danh sách  `MaZiqc`  args `[<giới hạn>,null,[0,null,1]]` → 101 hội thoại (id `c_…` · tiêu đề · epoch)
-//   · chi tiết   `hNvQHb`  args `[<id>,100,null,1,[0],[4],null,1]` → các LƯỢT, mỗi lượt:
-//        `t[0][1]`          = id bền của lượt (`r_…`) — khoá dedup
-//        `t[2][0][0]`       = chữ NGƯỜI hỏi
-//        `t[3][0][0][1][0]` = câu trả lời ĐẦY ĐỦ của Gemini
-//        (`t[3][12]…` chỉ là bản dựng lại của chính câu đó theo khối — KHÔNG lấy, sẽ thành trùng)
-//     Xác nhận 8/8 lượt trên 3 hội thoại có đủ cả hai đầu.
+// `plan/07 §17.2` already measured the hard part: Gemini has NO REST for history, everything goes through an internal
+// RPC `POST /_/BardChatUi/data/batchexecute`, and **`rpcid` changes with each deploy**, so pinning it means
+// building a parser that will break SILENTLY. This round probed both ends on a real session:
+//   · list    `MaZiqc`  args `[<limit>,null,[0,null,1]]` → 101 conversations (id `c_…` · title · epoch)
+//   · detail  `hNvQHb`  args `[<id>,100,null,1,[0],[4],null,1]` → the TURNS, each turn:
+//        `t[0][1]`          = the turn's durable id (`r_…`) — the dedup key
+//        `t[2][0][0]`       = the PERSON's text
+//        `t[3][0][0][1][0]` = Gemini's FULL answer
+//        (`t[3][12]…` is only a rebuild of that same answer by blocks — do NOT take it, it would duplicate)
+//     Confirmed 8/8 turns over 3 conversations have both ends.
 //
-// Ba phép đo phụ, ghi ra để phiên sau khỏi dò lại: tham số đầu của `MaZiqc` là **giới hạn**, không
-// phải số trang (`29→30` · `100→101` · `500→101` ⇒ hết kho ở 101) · `hNvQHb` với limit 10 và 100 ra
-// **cùng 6 lượt** ⇒ 100 là đủ rộng · **29/30** mục trong danh sách có mốc epoch (mục thiếu ⇒ `at=0`,
-// rơi về hành vi cũ "đã có thì bỏ qua").
+// Three side measurements, written down so the next session need not probe again: the first parameter of `MaZiqc` is a **limit**, not
+// a page number (`29→30` · `100→101` · `500→101` ⇒ the store ends at 101) · `hNvQHb` with limit 10 and 100 gives
+// **the same 6 turns** ⇒ 100 is wide enough · **29/30** items in the list have an epoch mark (missing ⇒ `at=0`,
+// falling back to the old behavior "already there, skip").
 //
-// 🔴 LƯỢT TRẢ VỀ THEO THỨ TỰ MỚI NHẤT TRƯỚC (epoch giảm dần) và adapter phải đảo lại. Đây là lý do
-// khoá dedup KHÔNG được dùng chỉ số thứ tự: thêm một lượt mới là mọi chỉ số lệch một bậc ⇒ nạp lại
-// toàn bộ hội thoại thành tin trùng. Dùng `r_…` của chính nền.
+// 🔴 TURNS COME BACK NEWEST FIRST (epoch descending) and the adapter must reverse them. This is why
+// the dedup key must NOT use the ordinal index: adding a new turn shifts every index by one ⇒ reloading
+// the whole conversation as duplicate messages. Use the platform's own `r_…`.
 const GEMINI_CALL = `const _zc=async function(rpc,args){
     const w=window.WIZ_global_data||{};
     const b=new URLSearchParams();
@@ -453,10 +453,10 @@ const geminiConv = (id: string): string => `(async()=>{
 })()`;
 
 // ── GitHub Copilot (github.com/copilot) ──────────────────────────────────────
-// `meta[name="user-login"]` là dấu đăng nhập RẺ NHẤT và bền nhất của github.com — có mặt trên mọi
-// trang khi còn phiên, mất khi hết phiên. Không có email (GitHub không phơi email lên trang), nên
-// danh tính ở đây là **tên đăng nhập**; `accountKey()` thấy không phải email thì tự dùng tên khe,
-// còn hàng nguồn vẫn hiện được "ai" — cùng cách CLAUDE_AUTH xử ca chỉ biết tên org.
+// `meta[name="user-login"]` is github.com's CHEAPEST and most durable sign-in mark — present on every
+// page while the session lives, gone when it ends. No email (GitHub does not expose the email on the page), so
+// the identity here is the **login name**; `accountKey()` sees it is not an email and uses the slot name itself,
+// while the source row can still show "who" — the same way CLAUDE_AUTH handles the case of only knowing the org name.
 const COPILOT_AUTH = `(async()=>{try{
   var m = document.querySelector('meta[name="user-login"]');
   var who = m && m.content ? m.content : null;
@@ -466,23 +466,23 @@ const COPILOT_AUTH = `(async()=>{try{
 }catch(e){ return {token:false, err:String(e)}; }})()`;
 
 /**
- * GitHub Copilot — ĐƯỜNG KÉO, đo 2026-09-11 trên phiên `ZyroFrost`.
+ * GitHub Copilot — THE PULL PATH, measured 2026-09-11 on the `ZyroFrost` session.
  *
- * Ba dữ kiện, mỗi cái là một cách hỏng nếu không biết:
- *  ① Token: `POST github.com/github-copilot/chat/token` cần **CẢ HAI** header `GitHub-Verified-Fetch:
- *    true` và `Accept: application/json` — đo được: thiếu cả hai ⇒ **422**, chỉ có verified ⇒ **400**,
- *    đủ hai ⇒ **200** `{token, expiration, ssoOrgIDs}`.
- *  ② Scheme là **`GitHub-Bearer`**, KHÔNG phải `Bearer` — nền nói thẳng khi sai:
- *    `400 bad request: Authorization header is badly formatted`. Tìm ra bằng phép đo số học chứ
- *    không phải đoán: header trang gửi dài 122 ký tự, token 108, chênh đúng 14 = `"GitHub-Bearer "`.
- *  ③ Kèm `copilot-integration-id: copilot-chat` và `X-GitHub-Api-Version: 2025-05-01`.
+ * Three facts, each one a way to fail if not known:
+ *  ① Token: `POST github.com/github-copilot/chat/token` needs **BOTH** headers `GitHub-Verified-Fetch:
+ *    true` and `Accept: application/json` — measured: missing both ⇒ **422**, only verified ⇒ **400**,
+ *    both ⇒ **200** `{token, expiration, ssoOrgIDs}`.
+ *  ② The scheme is **`GitHub-Bearer`**, NOT `Bearer` — the platform says so plainly when wrong:
+ *    `400 bad request: Authorization header is badly formatted`. Found by arithmetic rather than
+ *    guessing: the header the page sends is 122 characters long, the token 108, a gap of exactly 14 = `"GitHub-Bearer "`.
+ *  ③ Plus `copilot-integration-id: copilot-chat` and `X-GitHub-Api-Version: 2025-05-01`.
  *
- * 🔴 **HÌNH DẠNG MỘT HỘI THOẠI CHƯA ĐO ĐƯỢC — và đó là lý do `copilotConv` KHÔNG đoán.** Tài khoản
- * này trả `{threads: []}` (đo lại hai lần, 09-11 và 09-12: rỗng thật, `orgs_failed_to_load:false`),
- * nên không có mẫu nào để dựng parser; `plan/07 §1` cấm viết bằng phỏng đoán. Lane vẫn MỞ vì mở thì
- * bề mặt mới nói đúng sự thật *"đã kéo, kho nền rỗng"* thay vì *"chưa có đường kéo"*; và ngày người
- * dùng chat câu đầu tiên, lượt kéo sẽ **báo lỗi rõ ràng** (xem `copilotConv`) chứ không nhét dữ liệu
- * méo vào kho. Lỗi đó chính là tín hiệu để đi đo — không phải sự cố.
+ * 🔴 **THE SHAPE OF A CONVERSATION IS NOT MEASURED YET — and that is why `copilotConv` does NOT guess.** This account
+ * returns `{threads: []}` (measured again twice, 09-11 and 09-12: truly empty, `orgs_failed_to_load:false`),
+ * so there is no sample to build a parser from; `plan/07 §1` forbids writing from guesswork. The lane stays OPEN because open,
+ * the surface says the truth *"pulled, the platform's store is empty"* instead of *"no pull path yet"*; and the day the user
+ * sends the first chat, the pull will **report a clear error** (see `copilotConv`) rather than stuffing distorted
+ * content into the store. That error is the very signal to go measure — not an incident.
  */
 const COPILOT_TOKEN = `const _tok=async function(){
     const r=await fetch('/github-copilot/chat/token',{method:'POST',headers:{'GitHub-Verified-Fetch':'true','Accept':'application/json'}});
@@ -529,23 +529,23 @@ const copilotConv = (id: string): string => `(async()=>{
 })()`;
 
 /**
- * Phép kiểm đăng nhập cho hai nền Copilot của MICROSOFT (khác hẳn GitHub Copilot — `plan/07 §17.3`).
+ * The sign-in check for MICROSOFT's two Copilot platforms (entirely different from GitHub Copilot — `plan/07 §17.3`).
  *
- * 🔴 Viết THẬN TRỌNG theo đúng bài học `[2026-09-10h]`: bản đầu của Gemini suy `token` từ *"tìm thấy
- * một chuỗi hình email"*, và một URL nội bộ của Google đã thành danh tính đóng dấu lên phiên. Nên ở
- * đây `token` CHỈ dựa vào bằng chứng phiên SỐNG (có ô soạn tin trên trang, và không đang ở trang đăng
- * nhập), còn danh tính thì tìm TRONG ĐÚNG vùng điều khiển tài khoản — không quét cả trang.
+ * 🔴 Written CAUTIOUSLY per the lesson `[2026-09-10h]`: Gemini's first version inferred `token` from *"found
+ * an email-shaped string"*, and an internal Google URL became the identity stamped on the session. So
+ * here `token` relies ONLY on evidence of a LIVE session (a compose box on the page, and not being on the sign-in
+ * page), while the identity is sought INSIDE EXACTLY the account control area — the whole page is not scanned.
  *
- * ⚠ Selector chưa đo được trên phiên thật (chưa ai đăng nhập). Đây là hạng `loginOnly`, nên cái giá
- * của việc đoán sai là *"báo chưa đăng nhập dù đã đăng nhập"* — nhìn thấy ngay và sửa bằng một lượt
- * dò, chứ không phải ghi bậy vào kho. Thà vậy còn hơn đòi có phiên trước khi dựng thứ cho phép
- * đăng nhập — đúng vòng luẩn quẩn user đã chỉ ra hôm 2026-09-10.
+ * ⚠ Selectors not measured on a real session yet (nobody signed in). This is the `loginOnly` tier, so the cost
+ * of guessing wrong is *"reports not signed in although signed in"* — visible at once and fixed with one probe
+ * run, not junk written into the store. Better that than requiring a session before building the thing that allows
+ * signing in — exactly the vicious circle the user pointed out on 2026-09-10.
  */
-// 🔴 Nhận CHUỖI mẫu rồi dựng regex TRONG trang bằng `new RegExp`, KHÔNG nội suy `source` trần.
-// Bản đầu viết `if (${re.source}.test(...))` ⇒ mã tới trang là `if (login\.live\.com|... .test(…))`
-// — không phải regex, mà là LỖI CÚ PHÁP, nên cả biểu thức ném và luôn trả "chưa đăng nhập". Đo
-// 2026-09-11: user đăng nhập M365 xong, trang có đủ ô soạn tin, zemory vẫn báo chưa nối. Đây đúng
-// họ bẫy "regex trong template literal" mà `05_TODO` đã ghi hai lần (`\s` bị JS ăn backslash).
+// 🔴 Takes the pattern STRING and builds the regex INSIDE the page with `new RegExp`, does NOT interpolate the bare `source`.
+// The first version wrote `if (${re.source}.test(...))` ⇒ the code reaching the page was `if (login\.live\.com|... .test(…))`
+// — not a regex but a SYNTAX ERROR, so the whole expression threw and always returned "not signed in". Measured
+// 2026-09-11: the user finished signing in to M365, the page had the compose box, zemory still reported not connected. This is exactly
+// the "regex inside a template literal" family of traps `05_TODO` recorded twice (`\s` has its backslash eaten by JS).
 const msAuth = (loginHostPattern: string): string => `(async()=>{try{
   if (new RegExp(${JSON.stringify(loginHostPattern)}, 'i').test(location.hostname)) return {token:false};
   if (/^\\/(login|signin|oauth2|common)/i.test(location.pathname)) return {token:false};
@@ -567,20 +567,20 @@ const msAuth = (loginHostPattern: string): string => `(async()=>{try{
 const MSCOPILOT_AUTH = msAuth("login\\.live\\.com|login\\.microsoftonline\\.com");
 
 /**
- * M365 Copilot: bằng chứng phiên là **LỜI GỌI DỮ LIỆU**, không phải giao diện đã vẽ xong.
+ * M365 Copilot: the session evidence is a **DATA CALL**, not a fully rendered interface.
  *
- * 🔴 Vì sao đổi khỏi `msAuth` (đo 2026-09-11, lượt chạy THẬT): bản dựa vào `[role="textbox"]` báo
- * *"chưa đăng nhập"* trên một profile CÓ ĐỦ cookie phiên — `checkAuth` eval ngay sau khi trang về
- * đúng origin, mà SPA của Microsoft cần ~30 giây mới dựng xong ô soạn tin. **Chưa vẽ ≠ chưa đăng
- * nhập**, nhưng hậu quả thì y như nhau: lượt kéo dừng và đòi người dùng đăng nhập lại một tài khoản
- * đang đăng nhập. Cùng họ với bẫy `awaitOrigin` đã vá 2026-08-28 — chỉ khác là chờ DOM thay vì chờ URL.
+ * 🔴 Why it moved away from `msAuth` (measured 2026-09-11, a REAL run): the version relying on `[role="textbox"]` reported
+ * *"not signed in"* on a profile WITH all its session cookies — `checkAuth` evaluated right after the page reached
+ * the right origin, while Microsoft's SPA needs ~30 seconds to build the compose box. **Not rendered yet ≠ not signed
+ * in**, but the consequence is the same: the pull stops and asks the user to sign in again to an account
+ * that is signed in. Same family as the `awaitOrigin` trap patched 2026-08-28 — only waiting for the DOM instead of the URL.
  *
- * Nay hỏi đúng thứ lượt kéo sẽ dùng: `POST /chat` (RefreshNavPane). Còn phiên ⇒ 200 + JSON, tức
- * KHÔNG phải suy đoán mà là chính năng lực ta cần. Mất phiên ⇒ Microsoft đưa về `login.*` (chặn ở
- * dòng đầu) hoặc trả HTML/4xx ⇒ không qua cửa `content-type: json`.
- * Ô soạn tin GIỮ LÀM ĐƯỜNG LUI cho ngày Microsoft đổi khuôn lời gọi — mất một lớp thì còn lớp kia.
- * Danh tính đọc SAU và được phép rỗng: `{token:true}` không kèm email vẫn là "đã nối", bề mặt có
- * nhãn riêng cho ca đó (*"đã nối · chưa rõ tài khoản"*, cổng `scope-loginonly-row` ①b).
+ * Now it asks exactly what the pull will use: `POST /chat` (RefreshNavPane). Session alive ⇒ 200 + JSON, i.e.
+ * NOT a guess but the very capability we need. Session lost ⇒ Microsoft redirects to `login.*` (blocked on
+ * the first line) or returns HTML/4xx ⇒ does not pass the `content-type: json` door.
+ * The compose box is KEPT AS THE FALLBACK for the day Microsoft changes the call's shape — lose one layer and the other remains.
+ * The identity is read AFTERWARDS and may be empty: `{token:true}` with no email is still "connected", the surface has
+ * its own label for that case (*"connected · account unknown"*, gate `scope-loginonly-row` ①b).
  */
 const M365COPILOT_AUTH = `(async()=>{try{
   if (new RegExp('login\\\\.microsoftonline\\\\.com|login\\\\.live\\\\.com', 'i').test(location.hostname)) return {token:false};
@@ -601,33 +601,33 @@ const M365COPILOT_AUTH = `(async()=>{try{
   return who ? {token:true, email:who} : {token:true};
 }catch(e){ return {token:false, err:String(e)}; }})()`;
 
-/** Nền hạng CHỈ-NỐI chưa có đường kéo: hai biểu thức này KHÔNG BAO GIỜ được gọi (nhánh `loginOnly`
- *  thoát trước). Đặt giá trị vô hại + tên nói rõ, để nếu một ngày ai đó gọi tới thì nó trả rỗng
- *  chứ không ném — và cổng `scanweb-loginonly.test` canh đúng việc "không bao giờ tới đây". */
+/** CONNECT-ONLY tier platforms have no pull path yet: these two expressions are NEVER called (the `loginOnly` branch
+ *  exits first). Set to harmless values + names that say so, so that if someday someone calls them they return empty
+ *  rather than throw — and the `scanweb-loginonly.test` gate guards exactly that "never gets here". */
 const LOGIN_ONLY_LIST = "(async()=>[])()";
 const loginOnlyConv = (): string => "(async()=>null)()";
 
 /**
- * Phép kiểm đăng nhập DÙNG CHUNG cho nền hạng CHỈ-NỐI mới (2026-09-12).
+ * The SHARED sign-in check for the new CONNECT-ONLY tier platforms (2026-09-12).
  *
- * Ràng buộc của user khi giao việc: *"chỉ tạo đường nối chứ ko nối sẵn, vì t ko có tk, chỉ tạo để
- * user có thì nối thôi"*. Nên cả sáu nền dưới đây được dựng mà KHÔNG có một phiên nào để dò — và
- * điều đó quyết định hình dạng hàm này:
+ * The user's constraint when assigning the work: *"just create the connection, don't connect it in advance, because I don't have an account, just create it so
+ * a user who has one can connect"*. So all six platforms below were built WITHOUT a single session to probe — and
+ * that decides the shape of this function:
  *
- * · **KHÔNG đọc danh tính.** Trả `{token:true}` trơn. Đây là chỗ đã trả giá 2026-09-10: bản Gemini
- *   đầu suy danh tính từ *"tìm thấy một chuỗi hình email"* và một URL nội bộ của Google thành danh
- *   tính đóng dấu lên phiên. Một biểu thức chung chạy trên sáu trang lạ mà đi mò nhãn tài khoản thì
- *   chắc chắn tái diễn — `msAuth` lấy `aria-label` chứa chữ *account* là hợp lý cho Microsoft, còn
- *   ở trang khác nó sẽ nhặt đúng chuỗi *"Your account settings"* làm tên người. Bề mặt đã có nhãn
- *   cho ca này (*"đã nối · chưa rõ tài khoản"*), nên im lặng về danh tính là đáp án ĐÚNG, không
- *   phải thiếu sót.
- * · **Bằng chứng phiên = ô soạn tin dựng được**, sau khi loại trang đăng nhập. Chiều sai duy nhất
- *   có thể xảy ra là *"báo chưa đăng nhập dù đã đăng nhập"* (SPA dựng chậm — bài học M365
- *   2026-09-11). Với hạng CHỈ-NỐI cái giá đó THẤY ĐƯỢC NGAY và sửa bằng một lượt dò trên phiên
- *   thật; chiều ngược lại (báo đã nối khi chưa) mới là thứ ghi bậy vào sổ.
+ * · **Does NOT read the identity.** Returns a plain `{token:true}`. This is where we paid on 2026-09-10: Gemini's first
+ *   version inferred the identity from *"found an email-shaped string"* and an internal Google URL became the
+ *   identity stamped on the session. A shared expression running on six unknown pages and fishing for an account label would
+ *   surely repeat it — `msAuth` taking an `aria-label` containing the word *account* is reasonable for Microsoft, but
+ *   on another page it would pick exactly the string *"Your account settings"* as the person's name. The surface already has a label
+ *   for this case (*"connected · account unknown"*), so staying silent about identity is the RIGHT answer, not
+ *   an omission.
+ * · **Session evidence = a compose box that can be built**, after ruling out the sign-in page. The only wrong direction
+ *   that can happen is *"reports not signed in although signed in"* (SPA builds slowly — the M365 lesson
+ *   2026-09-11). For the CONNECT-ONLY tier that cost IS VISIBLE AT ONCE and fixed by one probe on a real
+ *   session; the opposite direction (reporting connected when not) is what writes junk into the ledger.
  *
- * 🔴 Regex dựng TRONG trang bằng `new RegExp` trên một chuỗi, KHÔNG nội suy `.source` trần — nội suy
- * đẻ ra lỗi cú pháp im lặng khiến biểu thức luôn trả "chưa đăng nhập" (đo 2026-09-11 trên M365).
+ * 🔴 The regex is built INSIDE the page with `new RegExp` over a string, NOT by interpolating the bare `.source` — interpolation
+ * spawns a silent syntax error that makes the expression always return "not signed in" (measured 2026-09-11 on M365).
  */
 const loginOnlyAuth = (loginHostPattern?: string): string => `(async()=>{try{
   ${loginHostPattern ? `if (new RegExp(${JSON.stringify(loginHostPattern)}, 'i').test(location.hostname)) return {token:false};` : "/* đăng nhập nằm CÙNG miền — không có host riêng để loại */"}
@@ -637,22 +637,22 @@ const loginOnlyAuth = (loginHostPattern?: string): string => `(async()=>{try{
 }catch(e){ return {token:false, err:String(e)}; }})()`;
 
 // ── Microsoft 365 Copilot (m365.cloud.microsoft) ─────────────────────────────
-// ĐO 2026-09-11 trên phiên công ty đã đăng nhập (`plan/07 §17.5` — dò TRƯỚC, viết SAU).
-// Kết quả trái với dự đoán bi quan của `plan/07 §17.3` ③ (*"lịch sử ở Substrate, phải qua Graph +
-// admin consent"*): bề mặt web đọc lịch sử bằng ĐÚNG hai lời gọi CÙNG ORIGIN, xác thực bằng
-// COOKIE của chính trang — không cần token MSAL, không cần quyền quản trị.
+// MEASURED 2026-09-11 on a signed-in company session (`plan/07 §17.5` — probe FIRST, write AFTER).
+// The result contradicts the pessimistic prediction of `plan/07 §17.3` ③ (*"the history is in Substrate, must go through Graph +
+// admin consent"*): the web surface reads history with EXACTLY two SAME-ORIGIN calls, authenticated by the
+// page's own COOKIE — no MSAL token needed, no admin rights needed.
 //
-//   liệt kê  POST /chat            body {action:"RefreshNavPane", …}  → store.conversationPageHistoryList.chats
+//   list    POST /chat            body {action:"RefreshNavPane", …}  → store.conversationPageHistoryList.chats
 //            GET  /chat/all        Accept: application/json          → store.chatLandingPageHistoryList.chats
-//   chi tiết GET  /chat/conversation/<id>  Accept: application/json  → store.rawConversationResponse.messages[]
+//   detail  GET  /chat/conversation/<id>  Accept: application/json  → store.rawConversationResponse.messages[]
 //
-// 🔴 `Accept: application/json` là BẮT BUỘC ở đường chi tiết: thiếu nó cùng URL trả HTML **549 KB**
-// (đo: `json=false`), tức parser sẽ nhận một trang web và kết luận "không có tin".
+// 🔴 `Accept: application/json` is REQUIRED on the detail path: without it the same URL returns **549 KB** of HTML
+// (measured: `json=false`), i.e. the parser would get a web page and conclude "no messages".
 //
-// Hai vế đã đo và KHÔNG có, ghi ra để phiên sau khỏi dò lại: **không có phân trang** (thử
-// `count=200` · `top=200` · `page=2` · `conversationHistoryFilter:'all'` — cả bốn trả y hệt 6 mục)
-// và `action:'GetChatHistory'` trả rỗng. Danh sách vì vậy là HỢP của hai đường trên, dedup theo
-// `conversationId`; nền trả gì thì lấy đó, không bịa thêm vòng lặp trang.
+// Two parts measured and ABSENT, written down so the next session need not probe again: **no pagination** (tried
+// `count=200` · `top=200` · `page=2` · `conversationHistoryFilter:'all'` — all four return the same 6 items)
+// and `action:'GetChatHistory'` returns empty. So the list is the UNION of the two paths above, deduped by
+// `conversationId`; take what the platform returns, do not invent a page loop.
 const M365_LIST = `(async()=>{
   try{
     const seen={}, out=[];
@@ -678,8 +678,8 @@ const M365_LIST = `(async()=>{
   }catch(e){ return []; }
 })()`;
 
-// MỘT DÒNG như \`claudeConv\` (bài học cùng file: bản nhiều dòng của claude fail 2/2 trong khi cùng
-// URL dò tay thì 200). Ném khi không 2xx — \`fetchConv\` dựa vào exception để retry/backoff.
+// ONE LINE like \`claudeConv\` (the lesson in this same file: claude's multi-line version failed 2/2 while the same
+// URL probed by hand gave 200). Throws on non-2xx — \`fetchConv\` relies on the exception to retry/back off.
 const m365Conv = (id: string): string =>
   `(async()=>{const r=await fetch('/chat/conversation/${id}',{headers:{'Accept':'application/json'}});` +
   `if(!r.ok) throw new Error('HTTP '+r.status);` +
@@ -712,15 +712,15 @@ export const PLATFORMS: Record<string, Platform> = {
     source: "claude-web",
     authExpr: CLAUDE_AUTH,
     listExpr: CLAUDE_LIST,
-    // Chỉ có projectsExpr (map tên) — CỐ Ý KHÔNG có projectConvsExpr: đo được là
-    // danh sách phẳng của claude.ai đã chứa cả chat trong Project (xem CLAUDE_LIST).
+    // Only projectsExpr (name map) — DELIBERATELY NO projectConvsExpr: measured that
+    // claude.ai's flat list already contains the chats in Projects (see CLAUDE_LIST).
     projectsExpr: CLAUDE_PROJECTS,
     convExpr: claudeConv,
     sessionPrefix: "claudeweb-",
     tabRe: /claude.ai/,
     port: 9223,
     projectKeyOf: (c) => str((c as { project_uuid?: unknown }).project_uuid),
-    // Cowork đi CÙNG cửa sổ claude.ai (cùng phiên đăng nhập), chỉ khác bộ sưu tập.
+    // Cowork goes through the SAME claude.ai window (same sign-in session), only a different collection.
     sub: {
       key: "cowork",
       source: "claude-cowork",
@@ -730,10 +730,10 @@ export const PLATFORMS: Record<string, Platform> = {
       convExpr: coworkConv,
     },
   },
-  // ── Hai nền hạng CHỈ-NỐI (user giao 2026-09-10) ──────────────────────────────
-  // Cổng riêng: 9224 · 9225 — mỗi nền một cổng, không dùng chung (xem chú thích `port`).
-  // ĐƯỜNG KÉO MỞ 2026-09-11 (đo trên phiên thật — xem khối `GEMINI_CALL`): nền này KHÔNG còn
-  // `loginOnly`, nó có `listExpr`/`convExpr` đo được như chatgpt/claude.
+  // ── Two CONNECT-ONLY tier platforms (assigned by the user 2026-09-10) ──────────────────────────────
+  // Own ports: 9224 · 9225 — one port per platform, never shared (see the `port` note).
+  // PULL PATH OPENED 2026-09-11 (measured on a real session — see the `GEMINI_CALL` block): this platform is NO longer
+  // `loginOnly`, it has measured `listExpr`/`convExpr` like chatgpt/claude.
   gemini: {
     key: "gemini",
     url: "https://gemini.google.com/app",
@@ -745,9 +745,9 @@ export const PLATFORMS: Record<string, Platform> = {
     tabRe: /gemini\.google\.com/,
     port: 9224,
   },
-  // ĐƯỜNG KÉO MỞ 2026-09-12 (user: *"mọi kết nối phải lấy data thật, không có đăng nhập xong để 0"*).
-  // Tài khoản này đang **0 hội thoại** (đo hai lần), nên lane sẽ báo `done · 0` — đó là sự thật của
-  // NỀN, khác hẳn `login-only` (sự thật của zemory). Xem khối `COPILOT_TOKEN` cho phần chưa đo được.
+  // PULL PATH OPENED 2026-09-12 (user: *"every connection must pull real data, no signing in and then leaving it at 0"*).
+  // This account has **0 conversations** (measured twice), so the lane will report `done · 0` — that is the truth of the
+  // PLATFORM, entirely different from `login-only` (the truth of zemory). See the `COPILOT_TOKEN` block for the part not measured yet.
   copilot: {
     key: "copilot",
     url: "https://github.com/copilot",
@@ -756,14 +756,14 @@ export const PLATFORMS: Record<string, Platform> = {
     listExpr: COPILOT_LIST,
     convExpr: copilotConv,
     sessionPrefix: "copilotweb-",
-    // CHỈ trang copilot của github.com — `tabRe` lỏng (cả github.com) sẽ bắt bất kỳ tab GitHub nào
-    // đang mở và chạy eval ở đó, đúng lỗi mà chú thích `tabRe` cảnh báo.
+    // ONLY github.com's copilot page — a loose `tabRe` (all of github.com) would catch any GitHub tab
+    // that is open and run eval there, exactly the bug the `tabRe` note warns about.
     tabRe: /github\.com\/copilot/,
     port: 9225,
   },
-  // ── BA nền tên Copilot, BA hệ khác nhau (user chốt 2026-09-11: *"phải tách 3 cái riêng"*) ──
-  // Khoá `copilot` GIỮ NGUYÊN nghĩa GitHub Copilot — đổi tên khoá là mất phiên đăng nhập đang có
-  // (`webAuth.copilot` + `data/browser/copilot`). Hai nền Microsoft mang khoá RIÊNG, cổng riêng.
+  // ── THREE platforms named Copilot, THREE different systems (user settled 2026-09-11: *"must split them into 3 separate ones"*) ──
+  // The `copilot` key KEEPS its meaning of GitHub Copilot — renaming the key would lose the existing sign-in session
+  // (`webAuth.copilot` + `data/browser/copilot`). The two Microsoft platforms carry their OWN keys, own ports.
   mscopilot: {
     key: "mscopilot",
     url: "https://copilot.microsoft.com",
@@ -776,32 +776,32 @@ export const PLATFORMS: Record<string, Platform> = {
     port: 9226,
     loginOnly: true,
   },
-  // ĐƯỜNG KÉO ĐÃ MỞ 2026-09-11 (đo trên phiên thật — xem khối `M365_LIST`). Nền này KHÔNG còn
-  // `loginOnly`: nó có `listExpr`/`convExpr` đo được, nên vào vòng kéo như chatgpt/claude.
+  // PULL PATH ALREADY OPENED 2026-09-11 (measured on a real session — see the `M365_LIST` block). This platform is NO longer
+  // `loginOnly`: it has measured `listExpr`/`convExpr`, so it enters the pull loop like chatgpt/claude.
   m365copilot: {
     key: "m365copilot",
-    // Cổng vào của M365 Copilot; nó tự đưa sang trang đăng nhập của tổ chức khi chưa có phiên.
+    // M365 Copilot's entry gate; it redirects itself to the organization's sign-in page when there is no session.
     url: "https://m365.cloud.microsoft/chat",
     source: "m365copilot-web",
     authExpr: M365COPILOT_AUTH,
     listExpr: M365_LIST,
     convExpr: m365Conv,
     sessionPrefix: "m365copilotweb-",
-    // Hai tên miền cùng phục vụ bề mặt này; `tabRe` phải nhận cả hai, nhưng KHÔNG được nới tới
-    // `*.microsoft.com` — lỏng là chạy eval nhầm trên một tab Microsoft bất kỳ đang mở.
+    // Two domains serve this surface; `tabRe` must accept both, but must NOT widen to
+    // `*.microsoft.com` — loose means running eval by mistake on any open Microsoft tab.
     tabRe: /m365\.cloud\.microsoft|copilot\.cloud\.microsoft/,
     port: 9227,
   },
 
-  // ── NỀN HẠNG CHỈ-NỐI thêm 2026-09-12 ──────────────────────────────────────────────────────
-  // User giao: *"thêm vào các nguồn đầy đủ của các con AI người ta hay xài, cả web lẫn local"*, và
-  // chốt ngay phạm vi: *"chỉ tạo đường nối chứ ko nối sẵn, vì t ko có tk, chỉ tạo để user có thì
-  // nối thôi"*. Sáu nền dưới đây vì vậy dừng ở đúng vế NỐI: có URL, có cửa sổ, có phép kiểm phiên.
-  // Đường KÉO chưa đo được (không có tài khoản để dò `listExpr`/`convExpr`) ⇒ `loginOnly: true`,
-  // và hạng đó tự lo hai việc: lượt quét trả `login-only` chứ KHÔNG phải `done · 0` (hai câu khác
-  // nghĩa hẳn), và nền RA KHỎI vòng tự kéo nên không có cửa sổ nào tự bật.
-  // ⚠ Nền nào cũng chỉ vào lượt quét khi được GỌI TÊN (`only`) — luật 2026-09-10h, chính là thứ
-  // bảo đảm "ko nối sẵn": nút Quét chung và nhịp nền bỏ qua hết.
+  // ── CONNECT-ONLY tier platforms added 2026-09-12 ──────────────────────────────────────────────────────
+  // The user assigned: *"add the full set of sources of the AIs people commonly use, both web and local"*, and
+  // settled the scope right away: *"just create the connection, don't connect it in advance, because I don't have an account, just create it so a user who has one
+  // can connect"*. So the six platforms below stop at exactly the CONNECT part: a URL, a window, a session check.
+  // The PULL path is not measured yet (no account to probe `listExpr`/`convExpr`) ⇒ `loginOnly: true`,
+  // and that tier takes care of two things: the scan returns `login-only`, NOT `done · 0` (two statements that mean
+  // entirely different things), and the platform LEAVES the auto-pull loop so no window pops up by itself.
+  // ⚠ Every platform only enters a scan when CALLED BY NAME (`only`) — rule 2026-09-10h, exactly what
+  // guarantees "don't connect in advance": the general Scan button and the background beat skip them all.
   grok: {
     key: "grok",
     url: "https://grok.com",
@@ -889,18 +889,18 @@ const CHROME_PATHS = [
  * Order the candidate browsers by the machine's DEFAULT browser.
  *
  * The list used to be Edge-first, hardcoded. On a machine whose default is Chrome that
- * pops an Edge window the user does not recognise — reported 2026-07-30: *"toàn mở app
- * edge ra hỏi, trong khi cookie lưu trong google chrome"*. It never affected which
+ * pops an Edge window the user does not recognise — reported 2026-07-30: *"it keeps opening the edge app to ask,
+ * while the cookies are saved in google chrome"*. It never affected which
  * cookies are available (scanWeb always uses its OWN profile under data/browser/), but
  * opening a browser the user does not use is its own kind of wrong.
  *
  * Firefox is deliberately NOT a candidate: this drives the window over CDP, which
  * Firefox does not speak the same way. A Firefox default falls back to the normal order.
  */
-// Brave — Chromium, nói CDP y như Chrome/Edge. Thêm 2026-08-28: máy user mặc định Brave
-// (`BraveHTML`) mà bộ dò chỉ biết hai hãng kia ⇒ rơi về Edge, và Edge với profile mới tinh
-// bật ngay hộp "syncing your browsing data" của tài khoản Microsoft — đúng thứ user vừa chụp.
-// Nguyên văn: *"m phải mở tk ng ta đã cài mặc định… m đi mở mặc định edge là rất ngu"*.
+// Brave — Chromium, speaks CDP just like Chrome/Edge. Added 2026-08-28: the user's machine defaults to Brave
+// (`BraveHTML`) while the detector only knew the other two ⇒ fell back to Edge, and Edge with a brand-new profile
+// at once popped the Microsoft account "syncing your browsing data" box — exactly what the user had just screenshotted.
+// Verbatim: *"you have to open the one people set as default… going and opening edge by default is really dumb"*.
 const BRAVE_PATHS = [
   "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
   "C:\\Program Files (x86)\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
@@ -940,14 +940,14 @@ export function findBrowser(override?: string): string | null {
 /** Marker recording which browser BUILT a profile (see profileBrowser). */
 const BRAND_FILE = ".zemory-browser";
 
-/** Khe tài khoản → tên thư mục profile. `main` giữ ĐÚNG tên cũ để profile đang đăng nhập
- *  không bị coi là khe mới (đổi tên = mất phiên, đúng thứ tính năng này tránh). */
+/** Account slot → profile folder name. `main` keeps EXACTLY the old name so the signed-in profile
+ *  is not treated as a new slot (renaming = losing the session, exactly what this feature avoids). */
 export function accountSlot(platformKey: string, account?: string): string {
   const a = (account ?? "main").trim();
   return !a || a === "main" ? platformKey : `${platformKey}-${a.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 }
 
-/** Cổng riêng cho từng khe: hai tài khoản mở hai cửa sổ, chung cổng là mất CDP một cái. */
+/** Own port per slot: two accounts open two windows, a shared port loses CDP for one of them. */
 export function accountPort(base: number, account?: string): number {
   const a = (account ?? "main").trim();
   if (!a || a === "main") return base;
@@ -967,21 +967,21 @@ export function accountPort(base: number, account?: string): number {
  * the machine's default. Switching on purpose = delete the profile dir (and log in once).
  */
 /**
- * TRẢ PHIÊN TỪ BẢN DỜI-SANG-BÊN — đối xứng còn thiếu của cú `renameSync … -bak-` bên dưới.
+ * RESTORES THE SESSION FROM A SET-ASIDE COPY — the missing counterpart of the `renameSync … -bak-` move below.
  *
- * Vì sao (user chốt 2026-09-02, *"phải mở lên nhận được dù có đang mở brave"*): luật "máy mặc
- * định THẮNG" dời profile sang bên mỗi khi Windows đổi trình duyệt mặc định — nhưng không có
- * đường NGƯỢC LẠI, nên một cú đổi khứ-hồi (đo 01–02/09: Brave → Edge → Brave trong MỘT ngày)
- * giết phiên của mọi khe hai lần dù bản dời nào cũng còn nguyên trên đĩa. App giữ phiên chuẩn
- * (Electron/Playwright) không bao giờ vứt profile của chính nó; đây là đưa zemory về chuẩn đó.
+ * Why (user settled 2026-09-02, *"it must open and take it even if brave is open"*): the rule "the machine default
+ * WINS" sets the profile aside whenever Windows changes the default browser — but there was no
+ * REVERSE path, so a round-trip switch (measured 01–02/09: Brave → Edge → Brave in ONE day)
+ * killed every slot's session twice even though every set-aside copy was still intact on disk. Apps that keep sessions properly
+ * (Electron/Playwright) never throw away their own profile; this brings zemory up to that standard.
  *
- * Ba điều kiện, mỗi cái một lý do:
- *  · chỉ bản bak CÙNG HÃNG với exe sắp mở — cookie hãng khác không giải mã được (App-Bound
- *    Encryption), trả về chỉ đổi vỏ lấy vỏ;
- *  · chỉ khi profile sống KHÔNG có phiên (`jarHasSession === false`) — có phiên, hoặc KHÔNG
- *    ĐỌC ĐƯỢC (cửa sổ đang mở giữ khoá ⇒ `null`), đều không đụng;
- *  · chỉ bản bak CÓ phiên — bản mới nhất trước, vỏ rỗng bị bỏ qua.
- * Fail-open toàn phần: khôi phục là tối ưu hoá, không bao giờ được chặn việc mở cửa sổ.
+ * Three conditions, each with a reason:
+ *  · only a bak copy of the SAME BRAND as the exe about to open — another brand's cookies cannot be decrypted (App-Bound
+ *    Encryption), restoring would just swap one empty shell for another;
+ *  · only when the live profile has NO session (`jarHasSession === false`) — with a session, or UNREADABLE
+ *    (an open window holds the lock ⇒ `null`), it is not touched;
+ *  · only a bak copy WITH a session — newest first, empty shells skipped.
+ * Fully fail-open: restoring is an optimization, it must never block opening the window.
  */
 export function restoreShelvedSession(profileDir: string, exe: string, platformKey: string, log: (m: string) => void = () => {}): boolean {
   try {
@@ -1000,7 +1000,7 @@ export function restoreShelvedSession(profileDir: string, exe: string, platformK
         if (existsSync(profileDir)) renameSync(profileDir, `${profileDir}.${brand}-bak-${Date.now()}`);
         renameSync(bak, profileDir);
       } catch {
-        return false; // một trong hai dir đang bị giữ — để nguyên, lượt sau thử lại
+        return false; // one of the two dirs is held — leave it, try again next round
       }
       log(`  restored ${platformKey} session from set-aside profile ${name} — no re-login needed`);
       return true;
@@ -1019,7 +1019,7 @@ function hasLiveJar(profileDir: string): boolean {
   return jarHasSession(jar, platformKey) !== false;
 }
 
-/** @param keepSession profile này có phiên đăng nhập đáng giữ không (xem chú thích trong thân). */
+/** @param keepSession whether this profile has a sign-in session worth keeping (see the note in the body). */
 function profileBrowser(profileDir: string, override?: string, keepSession = false, log: (m: string) => void = () => {}): string | null {
   const exe = override && existsSync(override) ? override : findBrowser(override);
   if (!exe) return null;
@@ -1028,21 +1028,21 @@ function profileBrowser(profileDir: string, override?: string, keepSession = fal
   try {
     built = readFileSync(marker, "utf8").trim() || null;
   } catch {
-    // Không có dấu mà thư mục đã có nội dung ⇒ profile dựng từ trước khi có cơ chế này,
-    // và thời đó thứ tự là Edge-first ⇒ coi như Edge.
+    // No stamp but the folder already has content ⇒ a profile built before this mechanism existed,
+    // and back then the order was Edge-first ⇒ treat it as Edge.
     //
-    // 🔴 TRỪ KHI KHE ĐANG CÓ PHIÊN (vá 2026-09-11, sau khi lỗi này cắn HAI LẦN trong một buổi —
-    // M365 rồi Gemini, mỗi lần dời nguyên một phiên đang sống sang `…-bak-` rồi báo "chưa đăng nhập").
+    // 🔴 UNLESS THE SLOT HAS A SESSION (patched 2026-09-11, after this bug bit TWICE in one sitting —
+    // M365 then Gemini, each time moving a whole live session to `…-bak-` and then reporting "not signed in").
     //
-    // **Thiếu dấu là thiếu BẰNG CHỨNG, không phải bằng chứng đã đổi hãng.** Suy đoán "chắc là Edge"
-    // vốn chỉ nhằm đoán đúng cho profile đời cũ; nhưng khi đoán SAI thì cái giá rơi đúng vào thứ
-    // người dùng quý nhất ở đây — phiên đăng nhập (đo trên máy này: profile do Brave dựng, không có
-    // dấu, và bị xử như profile Edge). Đổi hãng là việc CÓ THẬT và vẫn được phép; nó chỉ cần một
-    // bằng chứng thật: cái dấu do chính zemory ghi.
+    // **A missing stamp is missing EVIDENCE, not evidence of a brand change.** The guess "probably Edge"
+    // was only meant to guess right for old-era profiles; but when it guesses WRONG the cost falls exactly on what
+    // the user values most here — the sign-in session (measured on this machine: a profile built by Brave, with no
+    // stamp, treated as an Edge profile). A brand change is something REAL and still allowed; it just needs
+    // real evidence: the stamp zemory itself wrote.
     //
-    // Sai theo hướng nào cũng chỉ mất một lượt: nếu profile thật sự của hãng khác, trình duyệt mặc
-    // định mở nó ra không giải mã được cookie ⇒ trang báo chưa đăng nhập ⇒ người dùng đăng nhập một
-    // lần — ĐÚNG BẰNG cái giá của nhánh cũ, nhưng không phá một profile đang chạy được.
+    // Wrong in either direction only costs one round: if the profile really belongs to another brand, the default browser
+    // opens it and cannot decrypt the cookies ⇒ the page reports not signed in ⇒ the user signs in
+    // once — EXACTLY the cost of the old branch, but without breaking a working profile.
     try {
       const hasContent = readdirSync(profileDir).some((f) => f !== BRAND_FILE);
       // 13/12, the third bite: a profile Borrow builds carries no marker either; the person signed in there at 00:21 and the
@@ -1051,21 +1051,21 @@ function profileBrowser(profileDir: string, override?: string, keepSession = fal
       const live = keepSession || hasLiveJar(profileDir);
       if (hasContent && !keepSession && !live) built = EDGE_PATHS.find((x) => existsSync(x)) ?? null;
     } catch {
-      /* thư mục chưa tồn tại — profile mới tinh */
+      /* folder does not exist yet — a brand-new profile */
     }
   }
-  // 🔴 MÁY MẶC ĐỊNH THẮNG — kể cả khi profile cũ đang có phiên (chốt lại 2026-08-28 sau khi
-  // thử cả hai chiều trong một buổi).
+  // 🔴 THE MACHINE DEFAULT WINS — even when the old profile has a session (settled again 2026-08-28 after
+  // trying both directions in one sitting).
   //
-  // Lượt trước tôi đảo thành "profile có phiên thắng" để cứu cookie. Sai ở chỗ nó **khoá
-  // người dùng vào hãng cũ vĩnh viễn**: khe `claude` main có phiên ⇒ mãi mãi mở Edge, dù máy
-  // mặc định Brave — user: *"nó vẫn mở edge chứ ra chrome đâu"*. Đổi hãng là việc MỘT LẦN,
-  // giá là đăng nhập lại một lượt; khoá vĩnh viễn thì không có đường ra.
+  // Last round I flipped it to "the profile with a session wins" to save the cookies. It was wrong because it **locks
+  // the user into the old brand forever**: the `claude` main slot has a session ⇒ Edge opens forever, even though the machine
+  // defaults to Brave — user: *"it still opens edge, not chrome at all"*. Changing brand is a ONE-TIME thing,
+  // costing one more sign-in; locking forever has no way out.
   //
-  // Cái sai THẬT của lần đầu không phải luật này, mà là làm nó **im lặng giữa một việc khác**
-  // (thêm Brave vào bộ dò ⇒ mất phiên Claude, không ai được báo). Nên hai ràng buộc ở đây:
-  //  · profile cũ **dời sang bên, KHÔNG xoá** — luôn lùi lại được;
-  //  · **NÓI RA** rằng khe này phải đăng nhập lại một lần, đừng để người dùng tự đoán.
+  // The REAL mistake of the first time was not this rule, but doing it **silently in the middle of another job**
+  // (adding Brave to the detector ⇒ the Claude session was lost, nobody was told). So two constraints here:
+  //  · the old profile is **set aside, NOT deleted** — always possible to go back;
+  //  · **SAY** that this slot must sign in again once, do not leave the user guessing.
   if (built && basename(built).toLowerCase() !== basename(exe).toLowerCase()) {
     if (keepSession) {
       log(
@@ -1076,7 +1076,7 @@ function profileBrowser(profileDir: string, override?: string, keepSession = fal
     try {
       renameSync(profileDir, `${profileDir}.${basename(built).replace(/\.exe$/i, "")}-bak-${Date.now()}`);
     } catch {
-      /* đang bị khoá — cứ dùng profile cũ với trình duyệt cũ còn hơn làm hỏng nó */
+      /* locked — better to keep using the old profile with the old browser than to break it */
       return built;
     }
   }
@@ -1123,29 +1123,29 @@ export function freePort(): Promise<number> {
 }
 
 /**
- * Tham số dòng lệnh mở trình duyệt. Tách thành hàm THUẦN để cổng kiểm đo được HÀNH VI
- * (mảng tham số thật) thay vì soi CHỮ trong file — bản đầu của cổng grep `--headless` trên
- * cả nguồn và báo oan chính đoạn chú thích giải thích *vì sao không dùng headless*.
+ * Command-line arguments for opening the browser. Split out as a PURE function so the gate can measure the BEHAVIOR
+ * (the real argument array) rather than inspecting TEXT in the file — the gate's first version grepped `--headless` over
+ * the whole source and falsely flagged the very comment explaining *why headless is not used*.
  *
- * **KÉO NGẦM đẩy cửa sổ ra ngoài màn hình, KHÔNG chạy chế độ không-giao-diện.** Cả năng lực
- * này sống được là nhờ chạy trong trình duyệt THẬT — `plan/07 §5` đo rõ *"fetch backend-api
- * từ Node thuần: Cloudflare chặn 403"*. Chế độ không-giao-diện là đúng thứ các lớp
- * chống-tự-động-hoá soi đầu tiên, nên đổi lấy nó là đem chính cái đang chạy được ra đánh cược.
- * Toạ độ âm giữ nguyên một Chrome bình thường, chỉ là bạn không thấy nó.
+ * **BACKGROUND PULLS push the window off screen, they do NOT run headless mode.** This whole capability
+ * survives only because it runs in a REAL browser — `plan/07 §5` measured plainly *"fetching backend-api
+ * from plain Node: Cloudflare blocks with 403"*. Headless mode is exactly what the
+ * anti-automation layers look at first, so trading for it would gamble the very thing that works.
+ * Negative coordinates keep an ordinary Chrome, you just don't see it.
  */
-/** Đóng dấu khe tài khoản lên các phiên vừa nạp — xem `ingest.stampAccount`. Im lặng bỏ qua
- *  khi lượt nạp không đẻ phiên nào (fail-open: thiếu dấu không được làm hỏng lượt kéo). */
+/** Stamps the account slot on the sessions just loaded — see `ingest.stampAccount`. Silently skips
+ *  when the load produced no sessions (fail-open: a missing stamp must not break the pull). */
 function stampWebAccount(dbPath: string, report: ScanReport | undefined, account: string, sources: (string | undefined)[]): void {
   const ids = webSessionIds(report, sources);
   if (ids.length) stampAccount(dbPath, ids, account);
 }
 
 /**
- * CHỈ phiên của chính nguồn web vừa kéo. `scan()` là lượt nạp TOÀN kho: transcript Claude Code
- * mới nằm trên đĩa cũng nạp cùng lượt và cũng có trong `report.sessions`. Bản cũ đóng dấu
- * hết ⇒ 9 phiên LOCAL trên máy này mang `main`/email ⇒ cây Local tách `claude-code` thành
- * BA hàng (user 2026-08-28: *"éo gì 3 cái claude code khác nhau vậy"*). Phiên local không có
- * tài khoản web — dấu đó là sai dữ liệu, không phải thừa.
+ * ONLY the sessions of the web source just pulled. `scan()` is a WHOLE-store load: new Claude Code transcripts
+ * on disk load in the same run and are also in `report.sessions`. The old version stamped
+ * them all ⇒ 9 LOCAL sessions on this machine carried `main`/email ⇒ the Local tree split `claude-code` into
+ * THREE rows (user 2026-08-28: *"what the hell, why 3 different claude codes"*). Local sessions have no
+ * web account — that stamp is wrong data, not just extra.
  */
 export function webSessionIds(report: ScanReport | undefined, sources: (string | undefined)[]): string[] {
   const ok = new Set(sources.filter((s): s is string => !!s));
@@ -1153,18 +1153,18 @@ export function webSessionIds(report: ScanReport | undefined, sources: (string |
 }
 
 /**
- * Chờ tab về ĐÚNG nguồn gốc của nền trước khi chạy lời gọi dùng URL tương đối.
+ * Waits for the tab to reach the platform's RIGHT origin before running calls that use relative URLs.
  *
- * `false` = quá hạn (tab vẫn không tới được site) — người gọi coi như "chưa xác minh được",
- * KHÔNG được đọc thành "chưa đăng nhập": hai câu đó dẫn tới hai hành động khác nhau, và đọc
- * lẫn chính là lỗi vừa vá (mở cửa sổ đăng nhập cho tài khoản đang đăng nhập).
+ * `false` = timed out (the tab still cannot reach the site) — the caller treats it as "could not verify",
+ * it must NOT be read as "not signed in": those two statements lead to two different actions, and mixing
+ * them up is exactly the bug just patched (opening a sign-in window for an account that is signed in).
  */
 /**
- * Nối CDP khi tab của nền đã SẴN SÀNG — hỏi lại mỗi giây, tối đa `secs`.
+ * Connects CDP once the platform's tab is READY — asks again every second, at most `secs`.
  *
- * Thay cho khuôn "ngủ N giây rồi thử một lần": trình duyệt lạnh dựng cổng CDP chậm hơn mọi
- * con số cố định ta dám đặt, và cái giá của việc đoán sai là **mở thêm một cửa sổ nữa**.
- * Chờ theo trạng thái thì chậm cũng chỉ là chậm, không đẻ ra cửa sổ thừa.
+ * Replaces the "sleep N seconds then try once" mold: a cold browser brings up the CDP port slower than any
+ * fixed number we dare set, and the cost of guessing wrong is **opening yet another window**.
+ * Waiting on state, slow is just slow, it does not spawn extra windows.
  */
 async function connectWhenReady(port: number, tabRe: RegExp, secs: number): Promise<Cdp | null> {
   for (let i = 0; i < secs; i++) {
@@ -1185,7 +1185,7 @@ async function awaitOrigin(cdp: Cdp, siteUrl: string, log: (m: string) => void, 
     try {
       here = await cdp.evaluate<string>("location.origin");
     } catch {
-      /* context đang đổi — thử lại nhịp sau */
+      /* context is changing — try again next beat */
     }
     // 13/12: Microsoft now sends m365.cloud.microsoft/chat on to copilot.cloud.microsoft/home (redirfrom=mcmToCcm); a
     // signed-in M365 never reached the old origin and every look said "not signed in". The platform's own tab pattern counts.
@@ -1205,16 +1205,16 @@ export function browserArgs(profileDir: string, port: number, url: string, hidde
     `--user-data-dir=${profileDir}`,
     "--no-first-run",
     "--no-default-browser-check",
-    // Chặn hộp "…closed unexpectedly / Restore". Nó nổ mỗi khi lượt trước KHÔNG thoát sạch —
-    // mà zemory đóng cửa sổ ngầm bằng `taskkill /T /F`, tức lần nào cũng là "crash" dưới mắt
-    // Chromium. Hộp đó CHE trang đăng nhập, nên nó không phải phiền vặt: nó chặn đúng việc
-    // duy nhất người dùng cần làm ở cửa sổ này (đo 2026-08-28, user chụp màn hình).
+    // Blocks the "…closed unexpectedly / Restore" box. It pops up whenever the previous run did NOT exit cleanly —
+    // and zemory closes the background window with `taskkill /T /F`, i.e. every time is a "crash" in
+    // Chromium's eyes. That box COVERS the sign-in page, so it is not a minor nuisance: it blocks the only thing
+    // the user needs to do in this window (measured 2026-08-28, the user took a screenshot).
     "--hide-crash-restore-bubble",
     "--disable-session-crashed-bubble",
-    // KÍCH THƯỚC cửa sổ. Lượt HIỆN (người đăng nhập) phải đủ RỘNG để thấy trọn form — user chụp
-    // 2026-09-02: cửa sổ ra bé xíu vì profile mới tinh không có kích thước đã nhớ, Chromium mở
-    // mặc định hẹp. Ép 1200×900 + căn ~góc trên trái có lề, đủ cho account chooser của Google.
-    // Lượt NGẦM thì đẩy khuất + thu nhỏ (không ai nhìn, càng nhỏ càng ít tốn vẽ).
+    // Window SIZE. A VISIBLE run (a person signing in) must be WIDE enough to see the whole form — the user screenshotted
+    // 2026-09-02: the window came out tiny because a brand-new profile has no remembered size, Chromium opens
+    // narrow by default. Force 1200×900 + place it near the top-left with a margin, enough for Google's account chooser.
+    // A BACKGROUND run is pushed out of sight + shrunk (nobody looks, the smaller the less painting).
     ...(hidden ? ["--window-position=-32000,-32000", "--window-size=1,1"] : ["--window-size=1200,900", "--window-position=120,80"]),
     "--new-window",
     url,
@@ -1231,22 +1231,22 @@ function launchBrowser(exe: string, profileDir: string, port: number, url: strin
   return child.pid;
 }
 
-// ── MỘT KHE = MỘT CỬA SỔ ──────────────────────────────────────────────────────────────────
+// ── ONE SLOT = ONE WINDOW ──────────────────────────────────────────────────────────────────
 //
-// Đo 2026-08-28 (user chụp hai cửa sổ "Sign in - Claude", CDP liệt kê **3** tab `/login` trong
-// CÙNG một tiến trình Brave): Chromium là single-instance theo profile — `spawn` lần hai vào
-// profile đang chạy KHÔNG dựng tiến trình mới, nó **chuyển giao URL cho tiến trình cũ và mở
-// thêm một cửa sổ**. Nên mọi nhánh "mở lại" (chưa thấy tab · cần đăng nhập · CDP rớt) mà gọi
-// spawn trong khi trình duyệt còn sống đều đẻ cửa sổ thừa, bất kể nhánh đó cẩn thận tới đâu.
+// Measured 2026-08-28 (the user screenshotted two "Sign in - Claude" windows, CDP listed **3** `/login` tabs in
+// the SAME Brave process): Chromium is single-instance per profile — a second `spawn` into a
+// running profile does NOT start a new process, it **hands the URL to the old process and opens
+// one more window**. So every "reopen" branch (no tab seen · sign-in needed · CDP dropped) that calls
+// spawn while the browser is still alive spawns an extra window, however careful that branch is.
 //
-// Luật rút ra, làm thành CODE chứ không thành chú thích ở từng nhánh:
-//   ① trình duyệt còn sống ⇒ KHÔNG spawn. Thiếu tab thì mở TAB (`/json/new`), không mở cửa sổ.
-//   ② sau khi nối được CDP ⇒ nếu có >1 tab cùng nền, ĐÓNG tab thừa (`/json/close`). Lưới này
-//      bắt cả ca không kiểm soát được từ trong tiến trình: CLI + daemon cùng spawn, hai request
-//      HTTP tới cùng lúc, người dùng bấm hai lần.
-//   ③ hai lượt không-probe cho CÙNG khe chạy đồng thời ⇒ dùng chung một lượt (`coalesceByKey`).
+// The rule drawn from it, made into CODE rather than a comment at each branch:
+//   ① browser still alive ⇒ do NOT spawn. Missing a tab ⇒ open a TAB (`/json/new`), not a window.
+//   ② after CDP connects ⇒ if there is >1 tab of the same platform, CLOSE the extra tabs (`/json/close`). This net
+//      also catches cases that cannot be controlled from inside the process: CLI + daemon spawning together, two HTTP
+//      requests arriving at once, the user clicking twice.
+//   ③ two non-probe runs for the SAME slot running at once ⇒ share one run (`coalesceByKey`).
 
-/** Tab đang mở trên cổng CDP, chỉ giữ hai trường cần cho phép quyết. */
+/** A tab open on the CDP port, keeping only the two fields the decision needs. */
 export interface CdpPage {
   id: string;
   url: string;
@@ -1262,18 +1262,18 @@ async function listPages(port: number): Promise<CdpPage[]> {
   }
 }
 
-/** Tab THỪA của một nền: mọi tab khớp `tabRe` trừ tab đầu danh sách (DevTools xếp tab đang
- *  hoạt động lên đầu). Tab của nền khác/không phải page thì không đụng — hàm THUẦN để cổng đo. */
+/** A platform's EXTRA tabs: every tab matching `tabRe` except the first in the list (DevTools puts the active
+ *  tab first). Tabs of other platforms / non-page tabs are not touched — a PURE function so the gate can measure it. */
 export function extraPageIds(pages: CdpPage[], tabRe: RegExp): string[] {
   const mine = pages.filter((t) => (t.type ?? "page") === "page" && tabRe.test(t.url || ""));
   return mine.slice(1).map((t) => t.id);
 }
 
 /**
- * Quyết định mở cửa sổ — hàm THUẦN.
- *   `spawn` : trình duyệt chưa chạy ⇒ mở tiến trình mới (cửa sổ đầu tiên, hợp lệ);
- *   `tab`   : đang chạy nhưng không có tab của nền ⇒ mở TAB trong cửa sổ có sẵn;
- *   `none`  : đang chạy và đã có tab ⇒ không làm gì (spawn ở đây = cửa sổ trùng).
+ * Decides on opening a window — a PURE function.
+ *   `spawn` : browser not running ⇒ open a new process (the first window, legitimate);
+ *   `tab`   : running but no tab of the platform ⇒ open a TAB in the existing window;
+ *   `none`  : running and a tab already exists ⇒ do nothing (spawning here = a duplicate window).
  */
 export function launchPlan(alive: boolean, hasTab: boolean): "spawn" | "tab" | "none" {
   if (!alive) return "spawn";
@@ -1289,7 +1289,7 @@ async function openTab(port: number, url: string): Promise<boolean> {
   }
 }
 
-/** Đóng tab trùng của nền này; trả số tab đã đóng. Fail-open: đóng không được thì thôi. */
+/** Closes this platform's duplicate tabs; returns the number of tabs closed. Fail-open: if it cannot close, so be it. */
 async function closeExtraPages(port: number, tabRe: RegExp, log: (m: string) => void): Promise<number> {
   const ids = extraPageIds(await listPages(port), tabRe);
   let closed = 0;
@@ -1298,7 +1298,7 @@ async function closeExtraPages(port: number, tabRe: RegExp, log: (m: string) => 
       const r = await g.fetch(`http://127.0.0.1:${port}/json/close/${id}`);
       if (r.ok) closed++;
     } catch {
-      /* tab đã tự đóng — không sao */
+      /* the tab closed itself — fine */
     }
   }
   if (closed) log(`  đóng ${closed} tab trùng (một khe chỉ giữ MỘT cửa sổ đăng nhập)`);
@@ -1306,9 +1306,9 @@ async function closeExtraPages(port: number, tabRe: RegExp, log: (m: string) => 
 }
 
 /**
- * Gộp lượt theo khoá: lời gọi thứ hai tới khi lượt đầu chưa xong thì DÙNG CHUNG promise của
- * lượt đầu, không chạy song song. Dọn khoá khi settle để lượt kế chạy thật. Hàm THUẦN về mặt
- * I/O để cổng đo được (chạy đúng một lần cho N lời gọi đồng thời).
+ * Coalesces runs by key: a second call arriving before the first run finishes SHARES the first run's
+ * promise, no parallel run. Clears the key on settle so the next run really runs. A PURE function in terms of
+ * I/O so the gate can measure it (runs exactly once for N concurrent calls).
  */
 export function coalesceByKey<T>(bag: Map<string, Promise<T>>, key: string, run: () => Promise<T>): { p: Promise<T>; shared: boolean } {
   const have = bag.get(key);
@@ -1322,10 +1322,10 @@ export function coalesceByKey<T>(bag: Map<string, Promise<T>>, key: string, run:
 
 const inflight = new Map<string, Promise<ScanWebResult>>();
 
-// Không còn một TAB_RE dùng chung: mỗi nền tự khai `tabRe` (xem interface Platform).
-// Bản dùng chung khớp MỌI trang web-chat, nên nền này bám nhầm cửa sổ nền kia — đo
-// 2026-07-30: quét claude bám vào tab chatgpt.com rồi bắn `/api/organizations` vào đó,
-// nhận 404 và báo "chưa đăng nhập" trên một tài khoản đang đăng nhập bình thường.
+// There is no shared TAB_RE anymore: each platform declares its own `tabRe` (see the Platform interface).
+// The shared version matched EVERY web-chat page, so one platform latched onto another platform's window — measured
+// 2026-07-30: the claude scan latched onto a chatgpt.com tab and fired `/api/organizations` into it,
+// got 404 and reported "not signed in" on an account that was signed in normally.
 
 /**
  * Minimal CDP client over the DevTools WebSocket (Runtime.evaluate only).
@@ -1375,19 +1375,19 @@ export class Cdp {
   }
 
   /**
-   * KÉO CỬA SỔ RA TRƯỚC MẶT — cho lượt do NGƯỜI bấm.
+   * PULLS THE WINDOW TO THE FRONT — for a run a PERSON clicked.
    *
-   * 🔴 User bắt 2026-09-02: *"bấm vào link nó mở web mà nó ko tự bung ra trước mặt thì sao mà
-   * thấy"*. Đúng: cửa sổ mở sau lưng app thì việc "mở cửa sổ để bạn đăng nhập" coi như không
-   * xảy ra.
+   * 🔴 The user caught it 2026-09-02: *"I click the link and it opens the web, but if it doesn't pop up in front of me by itself how am I
+   * supposed to see it"*. Right: a window opening behind the app means "opening a window for you to sign in" effectively did not
+   * happen.
    *
-   * Bản đầu tôi thử `WScript.Shell.AppActivate(pid)` — **đo ra KHÔNG ĂN**: Chromium tự sinh cây
-   * tiến trình, nên **pid ta `spawn` thường KHÔNG phải pid sở hữu cửa sổ**; vòng chờ 6 giây không
-   * bao giờ thấy `MainWindowHandle`. Đường đúng là bảo CHÍNH trình duyệt tự nâng mình lên:
-   * `Page.bringToFront` của CDP nâng cả tab lẫn cửa sổ chứa nó, không phụ thuộc pid, không đụng
-   * khoá tiền cảnh của Windows. Và ta ĐÃ nối CDP sẵn ở đây — không thêm hạ tầng nào.
+   * My first version tried `WScript.Shell.AppActivate(pid)` — **measured NOT TO WORK**: Chromium spawns its own process
+   * tree, so **the pid we `spawn` is usually NOT the pid that owns the window**; the 6-second wait loop never
+   * saw a `MainWindowHandle`. The right path is to tell THE BROWSER ITSELF to raise itself:
+   * CDP's `Page.bringToFront` raises both the tab and its window, independent of pid, without touching
+   * Windows's foreground lock. And we HAVE already connected CDP here — no extra infrastructure.
    *
-   * Fail-open (điều 9): nâng không được thì cửa sổ vẫn mở, người dùng vẫn bấm vào taskbar được.
+   * Fail-open (constitution article 9): if it cannot raise, the window is still open and the user can still click the taskbar.
    */
   async bringToFront(): Promise<boolean> {
     try {
@@ -1398,7 +1398,7 @@ export class Cdp {
     }
   }
 
-  /** Điều hướng tab sang URL khác (trang "✓ Đã liên kết" sau đăng nhập). Fail-open: lỗi thì thôi. */
+  /** Navigates the tab to another URL (the "✓ Linked" page after sign-in). Fail-open: on error, so be it. */
   async navigate(url: string): Promise<boolean> {
     try {
       await this.send("Page.navigate", { url });
@@ -1452,13 +1452,13 @@ export class Cdp {
   }
 
   /**
-   * Chạy một expr trong trang.
+   * Runs an expr in the page.
    *
-   * CÓ HẠN GIỜ, và đó là điểm chính: `awaitPromise` chờ promise của trang settle, nên một
-   * endpoint kiểu long-poll (đo 2026-07-31: `/v1/code/sessions` khi kèm `resume_token`)
-   * làm lời gọi này treo VĨNH VIỄN — cả lần chạy đứng im, CPU 0, không lỗi, không log.
-   * Hết giờ thì NÉM, để các lớp trên xử như một lần thất bại bình thường (retry/bỏ qua)
-   * thay vì cả tiến trình chết cứng.
+   * WITH A TIMEOUT, and that is the main point: `awaitPromise` waits for the page's promise to settle, so a
+   * long-poll style endpoint (measured 2026-07-31: `/v1/code/sessions` with a `resume_token`)
+   * makes this call hang FOREVER — the whole run stands still, CPU 0, no error, no log.
+   * On timeout it THROWS, so the upper layers handle it as an ordinary failure (retry/skip)
+   * instead of the whole process freezing solid.
    */
   async evaluate<T = unknown>(expression: string, timeoutMs = 90_000): Promise<T> {
     const r = (await Promise.race([
@@ -1490,31 +1490,31 @@ export interface ScanWebOptions {
    *  blocking on a prompt nobody can answer. */
   onNeedLogin?: (ctx: { platform: string; url: string; expired: boolean }) => Promise<boolean>;
   /**
-   * NHIỀU TÀI KHOẢN cho cùng một nền. Mặc định `"main"`.
+   * MULTIPLE ACCOUNTS for the same platform. Default `"main"`.
    *
-   * Vì sao cần: hội thoại nằm theo TÀI KHOẢN, không theo nền. Đo 2026-07-31 — tài khoản
-   * `tai.khoan@congty.example` chỉ có 1 phiên Cowork, còn 3 phiên user cần (*Harness AI
+   * Why it is needed: conversations belong to an ACCOUNT, not a platform. Measured 2026-07-31 — the account
+   * `tai.khoan@congty.example` has only 1 Cowork session, while 3 sessions the user needs (*Harness AI
    * frameworks comparison* · *Bootstrap setup* · *Vietnam 34 provinces GRDP dashboard*)
-   * nằm ở một tài khoản Claude khác. Không có khe tài khoản thì muốn lấy chúng phải ĐĂNG
-   * XUẤT cái đang dùng — mất phiên đã có để lấy phiên khác, rồi lặp lại mãi.
+   * live in another Claude account. Without account slots, getting them means SIGNING
+   * OUT of the one in use — losing the existing session to get another, and repeating forever.
    *
-   * Mỗi khe = một profile trình duyệt riêng + một cổng riêng, nên hai tài khoản chạy song
-   * song không đụng nhau. Dữ liệu vẫn về CHUNG lane (`claude-web`/`claude-cowork`) và gộp
-   * theo session id — hai tài khoản không đẻ hai kho.
+   * Each slot = its own browser profile + its own port, so two accounts run in
+   * parallel without colliding. The content still lands in the SAME lane (`claude-web`/`claude-cowork`) and merges
+   * by session id — two accounts do not spawn two stores.
    */
   account?: string;
-  /** CHỈ hỏi "còn đăng nhập không" rồi trả lời ngay: không mở cửa sổ, không kéo gì.
-   *  Dùng cho vòng chờ sau khi người dùng bấm Liên kết — hỏi lại mỗi vài giây thì tuyệt
-   *  đối không được đẻ thêm cửa sổ mỗi lần hỏi. */
+  /** ONLY asks "still signed in?" and answers at once: no window opened, nothing pulled.
+   *  Used for the wait loop after the user clicks Link — asking again every few seconds must
+   *  absolutely not spawn an extra window each time. */
   probeOnly?: boolean;
   /**
-   * KÉO NGẦM: mở cửa sổ ra NGOÀI màn hình thay vì bật vào mặt người dùng.
+   * BACKGROUND PULL: opens the window OFF screen instead of popping it in the user's face.
    *
-   * Dành cho nhịp tự động của daemon (user chốt 2026-08-28: *"mọi source đã check là nó phải
-   * tự động vào kho"*). Không có nó thì tự-động-kéo = cứ 30 phút bật một cửa sổ Chrome —
-   * đúng lý do trước đây năng lực này bị cấm chạy nền.
+   * For the daemon's automatic beat (user settled 2026-08-28: *"every source that is checked must
+   * automatically go into the store"*). Without it, auto-pull = popping a Chrome window every 30 minutes —
+   * exactly why this capability was forbidden from running in the background before.
    *
-   * KHÔNG dùng `--headless`: xem chú thích ở `launchBrowser`.
+   * Does NOT use `--headless`: see the note at `launchBrowser`.
    */
   hidden?: boolean;
   /** Delay between per-conversation fetches (rate-limit friendly). */
@@ -1626,22 +1626,22 @@ async function reconnect(port: number, tabRe: RegExp, log: (m: string) => void, 
  * pulls + ingests. Resumes by skipping conversations already in the memory.
  */
 /**
- * Vỏ bọc: chạy lượt quét, và ở chế độ NGẦM thì ĐÓNG cửa sổ mình đã mở — trên MỌI đường thoát.
+ * Wrapper: runs the scan, and in BACKGROUND mode CLOSES the window it opened — on EVERY exit path.
  *
- * Vì sao là vỏ bọc chứ không nhét vào thân hàm: thân có **tám** điểm `return` khác nhau
- * (`no-browser` · `no-tab` · `need-login` · `done` …). Rải lệnh đóng vào từng chỗ thì chỉ cần
- * thêm một nhánh thoát mới là rò một tiến trình Chrome ẩn — thứ không ai nhìn thấy để mà báo.
- * `finally` ở một chỗ là bất biến giữ được khi code lớn lên.
+ * Why a wrapper rather than putting it in the function body: the body has **eight** different `return` points
+ * (`no-browser` · `no-tab` · `need-login` · `done` …). Scattering close calls at each spot means just
+ * adding one new exit branch leaks a hidden Chrome process — something nobody sees to report.
+ * A `finally` in one place is an invariant that holds as the code grows.
  *
- * Chỉ đóng cửa sổ do CHÍNH lượt này mở (`owned.pid`): cửa sổ người dùng đang tự đăng nhập
- * KHÔNG được đụng tới.
+ * Only closes the window THIS run opened (`owned.pid`): a window where the user is signing in by themselves
+ * must NOT be touched.
  */
 export async function scanWeb(
   opts: ScanWebOptions = {},
   log: (msg: string) => void = () => {},
 ): Promise<ScanWebResult> {
-  // Hai lượt KHÔNG-probe cho cùng khe chạy chồng nhau là đúng cách đẻ hai cửa sổ (cả hai
-  // thấy cổng chưa lên ⇒ cả hai spawn). Probe không mở gì nên không cần xếp hàng.
+  // Two NON-probe runs for the same slot overlapping is exactly how two windows get spawned (both
+  // see the port not up yet ⇒ both spawn). A probe opens nothing, so it needs no queue.
   if (opts.probeOnly) return scanWebOnce(opts, log);
   const key = accountSlot(opts.platform ?? "chatgpt", opts.account);
   const { p, shared } = coalesceByKey(inflight, key, () => scanWebOnce(opts, log));
@@ -1659,22 +1659,22 @@ async function scanWebOnce(opts: ScanWebOptions, log: (msg: string) => void): Pr
 }
 
 /**
- * Đóng cây tiến trình trình duyệt đã mở ngầm. Fail-open: đóng không được thì chỉ ghi log.
+ * Closes the browser process tree opened in the background. Fail-open: if it cannot close, it only logs.
  *
- * 🔴 CỬA SỔ BỎ LẠI LÀ RÁC NGƯỜI DÙNG NHÌN THẤY (bug user bắt 2026-09-02, kèm ảnh thanh taskbar
- * có 3 icon Edge). Bản cũ dùng `execFileSync` với trần **8 giây** và nó ETIMEDOUT thật: đo trên
- * máy này `taskkill /T /F` phải dọn cây Edge **34 tiến trình**, 8 s không đủ. Log chứng minh —
- * 3 lần liên tiếp `spawnSync taskkill ETIMEDOUT` ở 02:15 · 02:18 · 02:23, đúng 3 cửa sổ còn nằm
- * lại. Mỗi lượt web gặp `need-login` là bỏ lại thêm một cửa sổ, không có gì dọn.
+ * 🔴 A WINDOW LEFT BEHIND IS JUNK THE USER SEES (bug the user caught 2026-09-02, with a screenshot of the taskbar
+ * showing 3 Edge icons). The old version used `execFileSync` with an **8-second** ceiling and it really hit ETIMEDOUT: measured on
+ * this machine `taskkill /T /F` has to clean up an Edge tree of **34 processes**, 8 s is not enough. The log proves it —
+ * 3 consecutive `spawnSync taskkill ETIMEDOUT` at 02:15 · 02:18 · 02:23, exactly the 3 windows left
+ * behind. Every web run that hit `need-login` left one more window behind, with nothing cleaning up.
  *
- * Ba thay đổi, mỗi cái trị một vế:
- *  ① **BẤT ĐỒNG BỘ** (`execFile` thay `execFileSync`) — bản cũ chặn event loop của daemon suốt
- *     8 giây mỗi lần; nới trần mà vẫn đồng bộ là biến một lỗi rác thành một lỗi treo.
- *  ② **Trần 30 s** thay 8 s — đủ cho cây tiến trình lớn.
- *  ③ **THỬ LẠI một lần** rồi mới chịu thua: `taskkill` trượt lần đầu lúc trình duyệt đang bận
- *     ghi profile là chuyện thường, và lần hai gần như luôn ăn.
- * Vẫn fail-open: hết cách thì ghi log rõ ràng chứ không ném — đóng cửa sổ là việc dọn dẹp, không
- * được phép làm hỏng lượt kéo đã thành công.
+ * Three changes, each treating one part:
+ *  ① **ASYNCHRONOUS** (`execFile` instead of `execFileSync`) — the old version blocked the daemon's event loop for
+ *     8 seconds each time; widening the ceiling while staying synchronous turns a junk bug into a hang bug.
+ *  ② **A 30 s ceiling** instead of 8 s — enough for a large process tree.
+ *  ③ **RETRY once** before giving up: `taskkill` missing the first time while the browser is busy
+ *     writing the profile is normal, and the second time almost always works.
+ * Still fail-open: out of options, it logs clearly rather than throwing — closing the window is cleanup, it must
+ * never break a pull that already succeeded.
  */
 async function closeBrowserTree(pid: number, log: (msg: string) => void): Promise<void> {
   const kill = (): Promise<void> =>
@@ -1688,8 +1688,8 @@ async function closeBrowserTree(pid: number, log: (msg: string) => void): Promis
         }
         return;
       }
-      // Chrome đẻ một cây tiến trình con (renderer/gpu/utility) — giết mỗi tiến trình cha
-      // để lại cả đàn con mồ côi. `/T` mới dọn hết.
+      // Chrome spawns a tree of child processes (renderer/gpu/utility) — killing only the parent
+      // leaves the whole brood of children orphaned. `/T` is what cleans them all.
       execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, timeout: 30_000 }, (err) => {
         if (err) reject(err);
         else resolve();
@@ -1699,7 +1699,7 @@ async function closeBrowserTree(pid: number, log: (msg: string) => void): Promis
     await kill();
   } catch {
     try {
-      await kill(); // lần hai: trượt lần đầu lúc trình duyệt đang bận ghi profile là chuyện thường
+      await kill(); // second try: missing the first time while the browser is busy writing the profile is normal
     } catch (e) {
       log(`  không đóng được cửa sổ ngầm (pid ${pid}): ${e instanceof Error ? e.message.slice(0, 80) : e}`);
     }
@@ -1713,13 +1713,13 @@ async function scanWebInner(
 ): Promise<ScanWebResult> {
   const p = PLATFORMS[opts.platform ?? "chatgpt"];
   if (!p) return { status: "no-browser", platform: opts.platform ?? "?" };
-  // Scope áp NGAY LÚC NẠP (plan 08 §4). Kéo về rồi mới lọc ở recall là vẫn để dữ liệu của
-  // một lane đã bị loại nằm trong kho — chưa kể ở đây còn tốn cả một phiên trình duyệt và
-  // hàng trăm request. Chặn TRƯỚC khi mở cửa sổ là rẻ nhất và đúng ý "không lấy lane này".
+  // Scope applied RIGHT AT LOAD (plan 08 §4). Pulling first and filtering at recall still leaves the content of
+  // an excluded lane sitting in the store — not to mention that here it also costs a whole browser session and
+  // hundreds of requests. Blocking BEFORE opening the window is cheapest and matches the intent "don't take this lane".
   const lanes = getScopeExclude();
-  // Cả hàng NGUỒN lẫn hàng TÀI KHOẢN (khoá = email đã ghi ở `webAuth` của khe này): bỏ tick một tài khoản
-  // là tài khoản đó KHÔNG được kéo/nạp/embed (user chốt 2026-08-29: *"cái nào check tức là source đó được
-  // phép lên GM và được embed"*). Khe chưa có email ⇒ chỉ xét được cấp nguồn.
+  // Both SOURCE rows and ACCOUNT rows (key = the email recorded in this slot's `webAuth`): unticking an account
+  // means that account is NOT pulled/loaded/embedded (user settled 2026-08-29: *"whatever is checked means that source is
+  // allowed into GM and allowed to be embedded"*). A slot with no email yet ⇒ only the source level can be checked.
   const slot0 = accountSlot(p.key, opts.account);
   const who0 = getWebAuth()[slot0 === p.key ? p.key : slot0.replace(`${p.key}-`, `${p.key}#`)]?.who;
   const laneHere = { origin: "web", host: hostname() || "unknown", source: p.source, ...(isEmail(who0) ? { account: who0 } : {}) };
@@ -1727,10 +1727,10 @@ async function scanWebInner(
     log(`lane ${p.source}${who0 ? ` · ${who0}` : ""} đang bị loại khỏi phạm vi (memory scope) — bỏ qua, không mở trình duyệt.`);
     return { status: "excluded", platform: p.key, source: p.source, url: p.url };
   }
-  // Khe này có PHIÊN ĐÁNG GIỮ không — đọc từ chính sổ `webAuth` mà bảng trạng thái đọc, nên
-  // hai bề mặt không thể nói khác nhau. Quyết định nó chi phối: có phiên ⇒ giữ nguyên hãng
-  // trình duyệt đã dựng profile (cookie là toàn bộ giá trị của thư mục đó); không có phiên ⇒
-  // dựng lại theo trình duyệt MẶC ĐỊNH của máy.
+  // Whether this slot has a SESSION WORTH KEEPING — read from the very `webAuth` ledger the status table reads, so
+  // the two surfaces cannot say different things. The decision it drives: a session ⇒ keep the browser brand
+  // that built the profile (the cookies are the entire value of that folder); no session ⇒
+  // rebuild with the machine's DEFAULT browser.
   const authSlot = !opts.account || opts.account === "main" ? p.key : `${p.key}#${opts.account}`;
   const hasSession = getWebAuth()[authSlot]?.ok === true;
 
@@ -1752,14 +1752,14 @@ async function scanWebInner(
   const dbPath = opts.dbPath ?? currentMemoryDb();
   const profileDir = join(currentMemoryDir(), "browser", slot);
   const importDir = join(currentMemoryDir(), "imports", p.key);
-  // 🔴 LƯỢT DÒ KHÔNG ĐƯỢC ĐỂ LẠI DẤU CHÂN (user 2026-09-11: *"sao cứ tự nối quài vậy"*).
-  // Hai `mkdirSync` này vốn chạy vô điều kiện ở dòng đầu, kể cả khi `probeOnly` chỉ định hỏi
-  // *"khe này còn đăng nhập không"* rồi thoát. Nhưng thư mục profile KHÔNG phải rác vô hại:
-  // `platformsInUse()` định nghĩa "nền đang dùng" = **có thư mục** ⇒ một lượt dò tự phong cho
-  // nền đó tư cách đang-dùng, và các lượt quét GỘP sau nhận nó vào. Đo được: hai nền Microsoft
-  // vừa khai xong, mở app một lần là có ngay `browser/mscopilot` · `browser/m365copilot` ·
-  // hai thư mục `imports/` — không ai bấm gì.
-  // Dò thì CHỈ ĐỌC; chỉ lượt làm việc thật mới được tạo thư mục.
+  // 🔴 A PROBE MUST NOT LEAVE FOOTPRINTS (user 2026-09-11: *"why does it keep connecting by itself"*).
+  // These two `mkdirSync` calls used to run unconditionally on the first line, even when `probeOnly` only meant to ask
+  // *"is this slot still signed in"* and exit. But a profile folder is NOT harmless junk:
+  // `platformsInUse()` defines "platform in use" = **has a folder** ⇒ one probe crowns
+  // that platform as in-use, and later MERGED scans take it in. Measured: the two Microsoft platforms
+  // just declared, opening the app once and there were already `browser/mscopilot` · `browser/m365copilot` ·
+  // two `imports/` folders — nobody clicked anything.
+  // A probe is READ ONLY; only a real work run may create folders.
   if (!opts.probeOnly) {
     mkdirSync(profileDir, { recursive: true });
     mkdirSync(importDir, { recursive: true });
@@ -1767,16 +1767,16 @@ async function scanWebInner(
 
   // Reopen the window on a browser crash/close mid-run (persistent profile stays
   // logged in) so a long backfill self-heals instead of aborting at the socket.
-  // Cửa sổ do CHÍNH lượt này mở — nhịp nền phải đóng lại khi xong, không thì mỗi lượt để
-  // lại một Chrome ẩn và sau một ngày là hàng chục tiến trình không ai thấy.
-  // MỘT KHE = MỘT CỬA SỔ (xem khối chú thích trên `extraPageIds`): đây là ĐƯỜNG DUY NHẤT
-  // được spawn, và nó chỉ spawn khi trình duyệt của khe CHƯA chạy. Còn chạy mà thiếu tab thì
-  // mở TAB; đã có tab thì không làm gì. Mọi nhánh "mở lại" bên dưới đều đi qua đây.
+  // The window opened by THIS run — the background beat must close it when done, otherwise every run leaves
+  // a hidden Chrome behind and after a day there are dozens of processes nobody sees.
+  // ONE SLOT = ONE WINDOW (see the comment block above `extraPageIds`): this is the ONLY PATH
+  // allowed to spawn, and it only spawns when the slot's browser is NOT running yet. Running but missing a tab ⇒
+  // open a TAB; a tab already there ⇒ do nothing. Every "reopen" branch below goes through here.
   const relaunch = async (): Promise<void> => {
     const alive = await portUp(port);
     const hasTab = alive && extraPageIds([{ id: "x", url: "" }, ...(await listPages(port))], p.tabRe).length > 0;
-    // `hasTab` đọc bằng chính hàm đếm tab thừa với một tab giả chèn đầu: có ≥1 tab thật
-    // khớp ⇒ nó bị đếm là "thừa" ⇒ có tab. Một thước cho hai câu hỏi, không lệch nhau được.
+    // `hasTab` is read with the very extra-tab counting function, with a fake tab inserted first: ≥1 real tab
+    // matching ⇒ it gets counted as "extra" ⇒ there is a tab. One yardstick for two questions, they cannot drift apart.
     switch (launchPlan(alive, hasTab)) {
       case "spawn": {
         const exe = profileBrowser(profileDir, opts.browser, hasSession, log);
@@ -1796,8 +1796,8 @@ async function scanWebInner(
   };
 
   if (!(await portUp(port))) {
-    // Vòng chờ đăng nhập hỏi lại liên tục — cửa sổ chưa sống thì trả lời "chưa" chứ
-    // KHÔNG mở thêm cửa sổ, không thì mỗi nhịp hỏi lại bật một cửa sổ mới.
+    // The sign-in wait loop asks again constantly — if the window is not alive yet, answer "not yet" and
+    // do NOT open another window, otherwise every re-ask pops a new window.
     if (opts.probeOnly) {
       // 13/12: the person signed in to M365 and the window closed before the next 5 s look; every look after it answered
       // "not yet" from the closed port alone and the page kept "lost". A jar that holds a session is checked for real, in a
@@ -1820,11 +1820,11 @@ async function scanWebInner(
   // Only ever attach to a tab of THIS platform. The port can be up while holding some
   // other window (a stale run, the other platform); reusing it drives the wrong site.
   //
-  // 🔴 CHỜ TAB XUẤT HIỆN, đừng ngủ rồi mở thêm (vá 2026-08-28). Bản cũ: `sleep(6000)` → thử
-  // nối → hụt → **`relaunch()` lần nữa**. Trình duyệt lạnh mất hơn 6 giây để dựng xong cổng
-  // CDP, nên lượt nào cũng rơi vào nhánh đó và bật **HAI cửa sổ** cho cùng một khe — user
-  // chụp đúng hai cửa sổ "Sign in - Claude - Brave". Chờ theo trạng thái thì cửa sổ thứ hai
-  // không còn lý do tồn tại; và nếu 25 s vẫn không có tab thì mới đáng mở lại một lần.
+  // 🔴 WAIT FOR THE TAB TO APPEAR, do not sleep and then open more (patched 2026-08-28). The old version: `sleep(6000)` → try
+  // to connect → miss → **`relaunch()` again**. A cold browser takes more than 6 seconds to bring up the CDP
+  // port, so every run fell into that branch and popped **TWO windows** for the same slot — the user
+  // screenshotted exactly two "Sign in - Claude - Brave" windows. Waiting on state, the second window
+  // has no reason to exist; and only if 25 s pass with still no tab is reopening once worth it.
   let first = await connectWhenReady(port, p.tabRe, 25);
   if (!first && !opts.probeOnly) {
     log(`  ${p.key}: chưa thấy tab sau 25s — mở lại một lần nữa`);
@@ -1832,20 +1832,20 @@ async function scanWebInner(
     first = await connectWhenReady(port, p.tabRe, 25);
   }
   if (!first) return { status: "no-tab", platform: p.key, source: p.source, url: p.url };
-  // KÉO RA TRƯỚC MẶT — chỉ khi cửa sổ này DÀNH CHO NGƯỜI (`!opts.hidden`). Lượt ngầm mà nhảy ra
-  // trước mặt là đúng thứ vừa bị bắt lỗi ở lượt trước: máy không được tự đòi sự chú ý.
-  // Đặt SAU khi CDP nối được, vì lúc đó cửa sổ chắc chắn đã tồn tại — nâng sớm hơn là nâng vào
-  // hư không (đúng lý do `AppActivate` theo pid không ăn: pid ta spawn không sở hữu cửa sổ).
+  // PULL TO THE FRONT — only when this window is MEANT FOR A PERSON (`!opts.hidden`). A background run jumping
+  // to the front is exactly what was just caught as a bug in the last round: the machine must not demand attention on its own.
+  // Placed AFTER CDP connects, because by then the window surely exists — raising earlier raises into
+  // the void (exactly why `AppActivate` by pid does not work: the pid we spawn does not own the window).
   if (!opts.hidden) await first.bringToFront();
-  // Lưới tự lành: dù ai spawn trùng (CLI + daemon · hai request tới cùng lúc · bấm hai lần),
-  // tới đây một khe chỉ còn ĐÚNG MỘT tab của nền.
-  // 🔴 PROBE KHÔNG ĐƯỢC ĐÓNG GÌ (đảo vế cũ *"Probe cũng dọn — nó là lượt chạy dày nhất"*, 2026-08-29).
-  // Probe chạy 5 s/lượt suốt lúc người dùng ĐANG đăng nhập; Google OAuth của Claude mở thêm một
-  // trang claude.ai ⇒ probe thấy "2 tab" ⇒ đóng một — trúng tab duy nhất của cửa sổ chính ⇒ cả
-  // trình duyệt thoát ĐÚNG lúc đăng nhập vừa xong. Đo: 4 profile (khe 2·4·5·main) đều chết kiểu
-  // `exit_type: Normal` trong 1–3 phút sau khi mở, sổ chưa lần nào thấy đăng nhập; user: *"đăng
-  // nhập xong nó xoay xong app ko thấy thay đổi gì"*. Một lượt chỉ-đọc mà ghi/đóng là bề mặt
-  // tự phá thứ nó đang đo — dọn tab là việc của lượt KÉO, sau khi đã đăng nhập.
+  // Self-healing net: whoever spawned a duplicate (CLI + daemon · two requests arriving at once · double click),
+  // by here a slot has EXACTLY ONE tab of the platform left.
+  // 🔴 A PROBE MUST NOT CLOSE ANYTHING (reversing the old part *"Probe cleans up too — it is the most frequent run"*, 2026-08-29).
+  // The probe runs every 5 s throughout while the user IS signing in; Claude's Google OAuth opens one more
+  // claude.ai page ⇒ the probe sees "2 tabs" ⇒ closes one — hitting the only tab of the main window ⇒ the whole
+  // browser exits RIGHT when the sign-in had just finished. Measured: 4 profiles (slots 2·4·5·main) all died with
+  // `exit_type: Normal` within 1–3 minutes of opening, the ledger never once saw a sign-in; user: *"I finished signing
+  // in, it spun, and the app showed no change at all"*. A read-only run that writes/closes is a surface
+  // destroying what it measures — cleaning up tabs is the PULL run's job, after signing in.
   if (!opts.probeOnly) await closeExtraPages(port, p.tabRe, log);
   // Typed non-nullable on purpose: the reconnect paths below reassign it, and a
   // `Cdp | null` would widen back to nullable inside the closures that use it.
@@ -1862,17 +1862,17 @@ async function scanWebInner(
         if (!rc) return false;
         cdp = rc;
       }
-      // 🔴 CHỜ TRANG VỀ ĐÚNG NGUỒN GỐC, đừng chờ đồng hồ (vá 2026-08-28).
+      // 🔴 WAIT FOR THE PAGE TO REACH THE RIGHT ORIGIN, do not wait on a clock (patched 2026-08-28).
       //
-      // `authExpr` gọi bằng URL TƯƠNG ĐỐI (`/api/organizations`), nên nó chỉ đúng khi tab đã
-      // ở trên chính site đó. Trước đây sau khi mở cửa sổ chỉ `sleep(6000)` rồi eval — với
-      // Edge lạnh / profile vừa dựng lại thì 6 s KHÔNG đủ, tab còn `about:blank` và lỗi ra là
-      // `Failed to parse URL from /api/organizations`, mà lỗi đó bị đọc thành **"chưa đăng
-      // nhập"** ⇒ mở thêm cửa sổ đăng nhập cho một tài khoản ĐANG đăng nhập. Đo được đúng ca
-      // này trên khe `claude#3` (tài khoản công ty): hai lượt liên tiếp báo need-login sai.
+      // `authExpr` calls with a RELATIVE URL (`/api/organizations`), so it is only right when the tab is already
+      // on that very site. Before, after opening the window it only did `sleep(6000)` and then eval — with
+      // a cold Edge / a freshly rebuilt profile 6 s is NOT enough, the tab is still `about:blank` and the error is
+      // `Failed to parse URL from /api/organizations`, and that error was read as **"not signed
+      // in"** ⇒ opening another sign-in window for an account that IS signed in. Measured exactly this case
+      // on slot `claude#3` (company account): two consecutive runs wrongly reported need-login.
       //
-      // Chờ theo TRẠNG THÁI (đã tới origin chưa) thay vì theo THỜI GIAN — cùng doctrine với
-      // `02_RULES §Hành xử`: đo cái mình cần biết, đừng đoán bằng một con số thời gian.
+      // Wait on STATE (has it reached the origin yet) rather than on TIME — the same doctrine as
+      // `02_RULES §Hành xử`: measure what you need to know, do not guess with a time number.
       if (!(await awaitOrigin(cdp, p.url, log, 20, p.tabRe))) return false;
       try {
         const a = await cdp.evaluate<{ token: boolean; email: string | null; err?: string }>(p.authExpr);
@@ -1891,18 +1891,18 @@ async function scanWebInner(
      *  process exits code 0 in ~70ms) and a new window appears — CDP on the port stays
      *  intact. Whether the OS raises that window to the front was not measured, so the
      *  wording to the user stays "a window is open at …", not "in front of you". */
-    // 🔴 KHÔNG mở cửa sổ thứ hai khi cửa sổ ĐẦU đã ở trên site (vá 2026-08-28).
+    // 🔴 Do NOT open a second window when the FIRST window is already on the site (patched 2026-08-28).
     //
-    // Đường thường: `scanWeb` vừa mở một cửa sổ trỏ `p.url`, auth trả 403 (chưa đăng nhập) ⇒
-    // trang đang hiện CHÍNH form đăng nhập. `relaunch()` ở đây bật thêm một cửa sổ nữa cho
-    // đúng thứ đã có — user chụp được hai cửa sổ "Sign in - Claude - Brave" cạnh nhau. Hai
-    // cửa sổ giống hệt còn tệ hơn phiền: người dùng không biết phải gõ vào cái nào.
+    // The usual path: `scanWeb` just opened a window pointing at `p.url`, auth returned 403 (not signed in) ⇒
+    // the page is showing THE sign-in form itself. `relaunch()` here would pop one more window for
+    // exactly what is already there — the user screenshotted two "Sign in - Claude - Brave" windows side by side. Two
+    // identical windows are worse than a nuisance: the user does not know which one to type into.
     //
-    // Chỉ mở khi thật sự KHÔNG có cửa sổ thấy được: chế độ NGẦM (cửa sổ ở ngoài màn hình,
-    // người dùng không tới được) hoặc CDP đã chết (cửa sổ đã bị đóng).
-    // 🔄 2026-08-28 (tối): cờ `loginShown` bản trước chỉ chặn lần gọi ĐẦU — lần hai (phiên hết
-    // hạn GIỮA lúc kéo) rơi thẳng xuống spawn ⇒ cửa sổ trùng. Nay không cần cờ: `relaunch()` tự
-    // biết trình duyệt còn sống thì không spawn (luật ① ở `extraPageIds`).
+    // Only opens when there really is NO visible window: BACKGROUND mode (the window is off screen,
+    // the user cannot reach it) or CDP has died (the window was closed).
+    // 🔄 2026-08-28 (evening): the previous version's `loginShown` flag only blocked the FIRST call — the second one (session expired
+    // MID-pull) fell straight through to spawn ⇒ a duplicate window. Now no flag is needed: `relaunch()` itself
+    // knows not to spawn while the browser is still alive (rule ① at `extraPageIds`).
     const openLogin = async (): Promise<void> => {
       if (!opts.hidden && !cdp.dead) {
         log("  cửa sổ đăng nhập ĐANG MỞ sẵn — đăng nhập vào đó, không mở thêm cửa sổ");
@@ -1924,20 +1924,20 @@ async function scanWebInner(
       if (!ok) return { status: "need-login", platform: p.key, source: p.source, url: p.url };
     }
 
-    // Nền hạng CHỈ-NỐI: xác thực xong là HẾT việc của lượt này. Dừng ở đây thay vì đi tiếp và trả
-    // `done · 0` — "đã kéo, không có gì" và "chưa mở được đường kéo" là hai sự thật khác nhau, và
-    // bề mặt không được phép nói cái sai (`02_RULES §Bề mặt CHẾT THEO nền`).
+    // CONNECT-ONLY tier platform: once authenticated, this run's work is DONE. Stop here instead of going on and returning
+    // `done · 0` — "pulled, nothing there" and "no pull path open yet" are two different truths, and
+    // the surface may not say the wrong one (`02_RULES §Bề mặt CHẾT THEO nền`).
     if (p.loginOnly) {
       log(`${p.key}: đã nối${email ? ` (${email})` : ""} — nền này chưa mở đường KÉO hội thoại (xem plan/07 §17)`);
       return { status: "login-only", platform: p.key, source: p.source, url: p.url, email, total: 0, pulled: 0, skipped: 0, failed: 0 };
     }
 
-    // Resume. TRƯỚC ĐÂY: "id đã có trong bộ nhớ ⇒ bỏ qua" — nên một hội thoại CŨ mà bạn
-    // chat thêm thì KHÔNG BAO GIỜ được kéo lại, và mọi lần quét đều báo "+0 tin mới".
-    // Đo 2026-07-30: 5/25 hội thoại mới nhất của tài khoản có `update_time` mới hơn tin
-    // cuối đang lưu, và cả 5 đều bị bỏ qua. Nay so THỜI ĐIỂM: chỉ bỏ qua khi bản trên nền
-    // không mới hơn bản mình đang giữ.
-    const have = new Map<string, number>(); // session id → mốc thời gian đang giữ (ms)
+    // Resume. BEFORE: "id already in memory ⇒ skip" — so an OLD conversation you
+    // kept chatting in was NEVER pulled again, and every scan reported "+0 new messages".
+    // Measured 2026-07-30: 5/25 of the account's newest conversations had an `update_time` newer than the last
+    // stored message, and all 5 were skipped. Now it compares TIMES: only skips when the platform's copy
+    // is not newer than the copy we hold.
+    const have = new Map<string, number>(); // session id → the timestamp being held (ms)
     const pulledFile = join(importDir, "_pulled.json");
     let pulledAt: Record<string, number> = {};
     if (!opts.refresh) {
@@ -1949,14 +1949,14 @@ async function scanWebInner(
       } finally {
         db.close();
       }
-      // Mốc `update_time` của lần kéo trước, nếu có. Chính xác hơn `ended_at` (vốn là giờ
-      // của TIN cuối, luôn sớm hơn giờ hội thoại được cập nhật) — thiếu nó thì 5 hội thoại
-      // kia sẽ kéo lại mỗi lần quét dù không có gì mới.
+      // The `update_time` mark of the previous pull, if any. More exact than `ended_at` (which is the time
+      // of the last MESSAGE, always earlier than when the conversation was updated) — without it those 5 conversations
+      // would be pulled again on every scan even with nothing new.
       try {
         const m = JSON.parse(readFileSync(pulledFile, "utf8"));
         if (m && typeof m === "object") pulledAt = m as Record<string, number>;
       } catch {
-        /* chưa có sổ — lần đầu sau khi nâng cấp, rơi về so với ended_at */
+        /* no ledger yet — the first time after upgrading, fall back to comparing with ended_at */
       }
     }
 
@@ -1965,8 +1965,8 @@ async function scanWebInner(
     // (reconnecting a dead socket) before giving up, so a slow first paint no
     // longer crashes the run. A logged-in account always has ≥1 conversation, so
     // an empty result means "not ready yet", not "nothing to do".
-    // Mỗi mục: id + mốc cập nhật trên nền. Chấp nhận CẢ chuỗi trần (hợp đồng cũ) lẫn
-    // {id, updated} — không có mốc thì coi như "không biết", và quyết theo `ended_at`.
+    // Each item: id + the update mark on the platform. Accepts BOTH a bare string (old contract) and
+    // {id, updated} — no mark means "unknown", and the decision goes by `ended_at`.
     let ids: { id: string; at: number; title?: string }[] | undefined;
     const asItem = (x: unknown): { id: string; at: number; title?: string } | null => {
       if (typeof x === "string") return { id: x, at: 0 };
@@ -1988,9 +1988,9 @@ async function scanWebInner(
           ids = raw.map(asItem).filter((x): x is { id: string; at: number; title?: string } => x !== null);
           break;
         }
-        // Mảng RỖNG thật ở lượt cuối = tài khoản không có hội thoại nào (đo 2026-08-28: org
-        // `Global` 0 hội thoại). Đó là kết quả, KHÔNG phải "tab chưa sẵn sàng" — báo `no-tab`
-        // ở đây là bề mặt nói dối về một cửa sổ đang mở ngay trước mặt người dùng.
+        // A truly EMPTY array on the last run = the account has no conversations (measured 2026-08-28: org
+        // `Global` 0 conversations). That is a result, NOT "tab not ready" — reporting `no-tab`
+        // here would be the surface lying about a window that is open right in front of the user.
         if (Array.isArray(raw) && attempt === 4) ids = [];
       } catch {
         /* transient (execution context destroyed / socket blip) — retry */
@@ -2096,11 +2096,11 @@ async function scanWebInner(
       writeFileSync(partFile, JSON.stringify(batch), "utf8");
       lastScan = scan({ dbPath });
       stampWebAccount(dbPath, lastScan, accountKey(email, opts.account ?? "main"), [p.source, p.sub?.source]);
-      // Sổ mốc đi cùng nhịp ingest: crash giữa chừng thì phần đã nạp không bị kéo lại.
+      // The marks ledger moves in step with ingest: a crash midway does not re-pull the part already loaded.
       try {
         writeFileSync(pulledFile, JSON.stringify(pulledAt), "utf8");
       } catch {
-        /* non-fatal — mất sổ chỉ tốn một lần kéo thừa */
+        /* non-fatal — losing the ledger only costs one redundant pull */
       }
       ingested += batch.length;
       log(`  ingested ${ingested} conversation(s) so far (batch of ${batch.length})`);
@@ -2115,15 +2115,15 @@ async function scanWebInner(
       // `chatgpt-` while the claude adapter writes `claudeweb-<uuid>`, so nothing
       // ever matched on claude and every run re-pulled the whole account.
       const sid = `${p.sessionPrefix}${ids[i].id}`;
-      // Bỏ qua CHỈ KHI bản trên nền không mới hơn bản mình giữ. Mốc so sánh: `update_time`
-      // của lần kéo trước (chính xác), thiếu thì lấy giờ tin cuối trong bộ nhớ.
+      // Skip ONLY WHEN the platform's copy is not newer than ours. The comparison mark: the `update_time`
+      // of the previous pull (exact), otherwise the time of the last message in memory.
       const held = Math.max(pulledAt[ids[i].id] ?? 0, have.get(sid) ?? 0);
       if (have.has(sid) && held > 0 && ids[i].at > 0 && ids[i].at <= held) {
         skipped++;
         continue;
       }
       if (have.has(sid) && ids[i].at === 0) {
-        skipped++; // nền không cho biết mốc ⇒ giữ nguyên hành vi cũ, đừng kéo lại cả kho
+        skipped++; // the platform gives no mark ⇒ keep the old behavior, do not re-pull the whole store
         continue;
       }
       let c = await fetchConv(cdp, p, ids[i].id);
@@ -2143,15 +2143,15 @@ async function scanWebInner(
         // so without this map the label is a raw uuid.
         const pkey = p.projectKeyOf?.(c);
         if (pkey && projects[pkey]) (c as { __zemory_project?: string }).__zemory_project = projects[pkey];
-        // TIÊU ĐỀ chỉ có ở DANH SÁCH trên một số nền — payload chi tiết không mang nó (đo 2026-09-11
-        // trên Gemini: `hNvQHb` trả các lượt, không trả tên hội thoại). Dập vào đây, đúng khuôn lane
-        // phụ Cowork đã dùng từ 07-31; phiên không tên thì recall khó dùng.
+        // The TITLE is only in the LIST on some platforms — the detail payload does not carry it (measured 2026-09-11
+        // on Gemini: `hNvQHb` returns the turns, not the conversation name). Stamped here, in the same mold the Cowork
+        // secondary lane has used since 07-31; an untitled session is hard to use in recall.
         if (ids[i].title && !(c as { title?: unknown }).title) (c as { title?: string }).title = ids[i].title;
         batch.push(c);
         pulled++;
         consecFail = 0;
-        // Ghi mốc đã kéo: lần sau so bằng chính con số nền dùng, khỏi kéo lại vì lệch
-        // vài phút giữa "giờ tin cuối" và "giờ hội thoại được cập nhật".
+        // Records the pulled mark: next time compare with the very number the platform uses, so no re-pull because of
+        // a few minutes' gap between "last message time" and "conversation update time".
         if (ids[i].at > 0) pulledAt[ids[i].id] = ids[i].at;
       } else {
         failed++;
@@ -2196,10 +2196,10 @@ async function scanWebInner(
     }
     flush();
 
-    // ── LANE PHỤ (Cowork trên claude.ai) ────────────────────────────────────────
-    // Cùng cửa sổ, cùng phiên đăng nhập, chỉ khác bộ sưu tập — nên chạy nối đuôi ở đây
-    // thay vì mở một nền thứ ba. Hỏng ở đây KHÔNG được kéo kết quả lane chính xuống
-    // (fail-open, điều 9): phần chat đã ingest xong rồi.
+    // ── SECONDARY LANE (Cowork on claude.ai) ────────────────────────────────────────
+    // Same window, same sign-in session, only a different collection — so it runs right after here
+    // rather than opening a third platform. A failure here must NOT drag down the main lane's result
+    // (fail-open, constitution article 9): the chat part is already ingested.
     let subPulled = 0;
     if (p.sub && !interrupted && !cdp.dead) {
       const sub = p.sub;
@@ -2230,8 +2230,8 @@ async function scanWebInner(
           try {
             const one = await cdp.evaluate<unknown>(sub.convExpr(it.id));
             if (one) {
-              // Tiêu đề CHỈ có ở danh sách — GET một phiên không trả nó (đo 2026-07-31),
-              // và phiên không tên thì recall khó dùng.
+              // The title is ONLY in the list — GETting a session does not return it (measured 2026-07-31),
+              // and an untitled session is hard to use in recall.
               if (it.title && !(one as { title?: unknown }).title) (one as { title?: string }).title = it.title;
               subBatch.push(one);
               subPulled++;
@@ -2258,43 +2258,43 @@ async function scanWebInner(
   }
 }
 
-// ── Quét MỌI nền/tài khoản web đang dùng trên máy ────────────────────────────
-// Dời từ `ui.ts` xuống đây 2026-08-28. Vì sao: đây là NGHIỆP VỤ (nền nào đang dùng, khe
-// tài khoản nào, ghi lại kết quả xác thực), mà `03_STRUCTURE §4` nói daemon/`ui.ts` là
-// "surface mỏng… nghiệp vụ vẫn ở domain" và `tools/` "CHỈ khai báo + nối, thực thi
-// delegate slot sẵn có". Để nguyên trong surface thì tool MCP muốn quét web phải kéo cả
-// máy chủ HTTP vào tiến trình của nó — nhân cái lệch chuẩn lên thay vì nắn nó.
+// ── Scans EVERY web platform/account in use on the machine ────────────────────────────
+// Moved down here from `ui.ts` 2026-08-28. Why: this is BUSINESS LOGIC (which platforms are in use, which account
+// slots, recording the authentication result), and `03_STRUCTURE §4` says the daemon/`ui.ts` is a
+// "thin surface… business logic stays in the domain" and `tools/` "ONLY declares + wires, execution
+// delegates to existing slots". Left in the surface, an MCP tool wanting to scan the web would have to drag the whole
+// HTTP server into its process — multiplying the deviation from the standard instead of straightening it.
 
-/** Một dòng kết quả kéo web cho MỘT nền, đủ để bề mặt quyết định có phải hỏi đăng nhập không. */
+/** One web pull result line for ONE platform, enough for the surface to decide whether to ask for sign-in. */
 export interface WebScanRow {
   platform: string;
-  /** Khe tài khoản ("main", "2", …) — cùng một nền có thể có nhiều tài khoản, và hội
-   *  thoại nằm theo TÀI KHOẢN chứ không theo nền. */
+  /** Account slot ("main", "2", …) — one platform may have several accounts, and
+   *  conversations belong to an ACCOUNT, not a platform. */
   account?: string;
   status: string;
   url?: string;
   pulled?: number;
   skipped?: number;
   failed?: number;
-  /** Mất phiên GIỮA lúc kéo (khác "chưa đăng nhập bao giờ") — phần đã kéo vẫn được lưu. */
+  /** Session lost MID-pull (unlike "never signed in") — what was already pulled is still saved. */
   authExpired?: boolean;
-  /** Có phiên ĐANG đăng nhập sẵn trong trình duyệt thật ⇒ mượn được, khỏi gõ mật khẩu.
-   *  Chỉ gắn khi thật sự có cookie: mời mượn rồi báo "trình duyệt cũng đăng xuất" thì
-   *  tệ hơn là không mời. */
+  /** There is a session ALREADY signed in in the real browser ⇒ it can be borrowed, no password typing.
+   *  Only set when there really is a cookie: offering to borrow and then reporting "the browser is signed out too" is
+   *  worse than not offering. */
   canBorrow?: { from: string; label: string; profile: string; cookies: number } | null;
   error?: string;
 }
 
-// `WEB_PLATFORMS` · `platformsInUse` · `accountsOf` đã DỜI sang `webslots.ts` (2026-08-28):
-// bốn nơi cần chúng (scanweb · connections · scheduler · scope), mà `scanweb → scope` đã có
-// sẵn nên `scope → scanweb` là import VÒNG TRÒN. Re-export để nơi gọi cũ không phải đổi.
+// `WEB_PLATFORMS` · `platformsInUse` · `accountsOf` MOVED to `webslots.ts` (2026-08-28):
+// four places need them (scanweb · connections · scheduler · scope), and `scanweb → scope` already
+// exists, so `scope → scanweb` would be a CIRCULAR import. Re-exported so old call sites need not change.
 export { WEB_PLATFORMS, accountsOf, platformsInUse, pullableAccountsOf };
 
 /**
- * Kết vòng đăng nhập 2 bước (user chốt 2026-08-29): sau khi daemon xác nhận đăng nhập + kéo xong,
- * điều hướng CHÍNH tab đăng nhập sang trang "✓ Đã liên kết" của zemory — người dùng có tín hiệu rõ
- * ngay trong cửa sổ vừa dùng, thay vì bị Claude/ChatGPT trả về trang chủ như chưa có gì xảy ra.
- * Lượt kéo kế tiếp tự mở lại tab nền (`launchPlan` → "tab") nên tab này không cản gì. Fail-open.
+ * Closes the 2-step sign-in loop (user settled 2026-08-29): after the daemon confirms the sign-in + finishes pulling,
+ * navigate THE sign-in tab itself to zemory's "✓ Linked" page — the user gets a clear signal
+ * right in the window just used, instead of being sent back to the Claude/ChatGPT home page as if nothing happened.
+ * The next pull reopens the platform tab itself (`launchPlan` → "tab"), so this tab blocks nothing. Fail-open.
  */
 export async function showLinkedPage(platform: string, account: string | undefined, url: string): Promise<boolean> {
   const p = PLATFORMS[platform];
@@ -2309,27 +2309,27 @@ export async function showLinkedPage(platform: string, account: string | undefin
 }
 
 /**
- * `opts.hidden`: kéo NGẦM (cửa sổ ngoài màn hình, đóng khi xong) — cho mọi đường KHÔNG phải người dùng
- * bấm "Liên kết": nút Quét, nhịp nền. Đo 2026-08-29 (user: *"tui ko bấm gì để mở đăng nhập mà sao nó
- * cứ tự mở trang brave của claude"*): `/memory-scan` gọi hàm này KHÔNG ẩn ⇒ mỗi lần Quét là một cửa sổ
- * Brave HIỆN cho từng khe (`browser gone — relaunching window` trong log lúc 04:10), và khe mất phiên
- * còn mở luôn form đăng nhập không ai xin. Cửa sổ hiện chỉ được mở khi người dùng bấm nối (`/connect`).
+ * `opts.hidden`: BACKGROUND pull (window off screen, closed when done) — for every path that is NOT the user
+ * clicking "Link": the Scan button, the background beat. Measured 2026-08-29 (user: *"I didn't click anything to open sign-in, so why does it
+ * keep opening claude's brave page by itself"*): `/memory-scan` called this function NOT hidden ⇒ every Scan was a
+ * VISIBLE Brave window for each slot (`browser gone — relaunching window` in the log at 04:10), and a slot that lost its session
+ * even opened a sign-in form nobody asked for. A visible window may only open when the user clicks connect (`/connect`).
  */
 /**
- * Nền nào được vào một lượt quét — 🔴 **CHỈ NỐI KHI ĐƯỢC GỌI TÊN** (user chốt 2026-09-10:
- * *"chưa nối vào thật nha, chỉ khi t bấm mới nối vào"*; nhắc lại 2026-09-12 khi giao thêm sáu nền:
- * *"chỉ tạo đường nối chứ ko nối sẵn"*).
+ * Which platforms get into a scan — 🔴 **ONLY CONNECTS WHEN CALLED BY NAME** (user settled 2026-09-10:
+ * *"don't really connect yet, only connect when I click"*; repeated 2026-09-12 when assigning six more platforms:
+ * *"just create the connection, don't connect it in advance"*).
  *
- * Nền hạng `loginOnly` chưa mở đường kéo, nên đưa nó vào một lượt quét GỘP thì không được gì mà lại
- * bật một cửa sổ đăng nhập người dùng không yêu cầu — cùng doctrine với khe `need-login` bị loại
- * khỏi vòng tự kéo (2026-09-02: *"chỉ bật đăng nhập khi user chọn thôi"*). `only` nêu tên = cú
- * bấm/lệnh tường minh cho ĐÚNG nền đó ⇒ chạy; `only` rỗng (nút Quét chung, nhịp nền) ⇒ bỏ qua. Một
- * profile trống do lượt dò để lại KHÔNG được biến thành lời mời đăng nhập.
+ * A `loginOnly` tier platform has no pull path open yet, so putting it in a MERGED scan gains nothing and yet
+ * pops a sign-in window the user did not ask for — the same doctrine as `need-login` slots being excluded
+ * from the auto-pull loop (2026-09-02: *"only open sign-in when the user chooses"*). `only` naming it = an explicit
+ * click/command for EXACTLY that platform ⇒ run; `only` empty (the general Scan button, the background beat) ⇒ skip. An
+ * empty profile left by a probe must NOT turn into a sign-in invitation.
  *
- * Hàm THUẦN và tách riêng có chủ đích: luật này là thứ giữ lời hứa "không tự nối", nên nó phải đo
- * được bằng HÀNH VI. Bản trước nằm inline trong một hàm async mở trình duyệt ⇒ cổng chỉ soi được
- * CHỮ trong mã nguồn, mà chính repo này đã ghi điểm yếu đó: *"nó đỏ vì code DỜI NHÀ, không vì hành
- * vi sai"* (`scanweb-platforms.test`).
+ * A PURE function, split out on purpose: this rule is what keeps the promise "no auto-connect", so it must be measurable
+ * by BEHAVIOR. The previous version sat inline in an async function that opens the browser ⇒ the gate could only inspect
+ * TEXT in the source code, and this very repo recorded that weakness: *"it goes red because the code MOVED HOUSE, not because the
+ * behavior is wrong"* (`scanweb-platforms.test`).
  */
 export function platformsForScan(only: string[] | undefined, inUse: string[]): string[] {
   const named = new Set(only ?? []);
@@ -2342,24 +2342,24 @@ export async function scanWebPlatforms(only?: string[], account?: string, opts: 
   const list = platformsForScan(only, platformsInUse());
   const out: WebScanRow[] = [];
   for (const platform of list) {
-    // Không truyền khe cụ thể ⇒ quét MỌI tài khoản của nền đó. Bỏ sót khe nào là hội
-    // thoại của tài khoản đó không bao giờ vào bộ nhớ.
-    // Khe ĐÁNG KÉO thôi — xem `pullableAccountsOf`. Lặp mọi thư mục profile là mở một cửa
-    // sổ đăng nhập cho mỗi khe đã mất phiên, thứ người dùng không hề yêu cầu.
+    // No specific slot passed ⇒ scan EVERY account of that platform. Missing a slot means the
+    // conversations of that account never get into memory.
+    // Only slots WORTH PULLING — see `pullableAccountsOf`. Looping over every profile folder would open a sign-in
+    // window for each slot that lost its session, something the user never asked for.
     for (const acct of account ? [account] : pullableAccountsOf(platform)) {
       try {
-        // Log về `daemon.log`: đường này chạy trong daemon (nút Liên kết · watcher · webTick),
-        // bản trước nuốt log ⇒ cửa sổ mở cổng nào, vì sao "need-login" — không ai biết (28/08).
+        // Logs to `daemon.log`: this path runs in the daemon (Link button · watcher · webTick),
+        // the previous version swallowed logs ⇒ which port the window opened, why "need-login" — nobody knew (28/08).
         const r = await scanWeb({ platform, account: acct, hidden: opts.hidden }, (m) => daemonLog(`[web ${platform}#${acct}${opts.hidden ? " ngầm" : ""}] ${m.trim()}`));
-        // Ghi lại kết quả kiểm để bảng "Liên kết" có cái THẬT mà hiện — nó không tự mở
-        // trình duyệt đi kiểm mỗi lần vẽ được.
+        // Records the check result so the "Link" table has something REAL to show — it cannot open
+        // the browser to check on every render.
         const laneKey = acct === "main" ? platform : `${platform}#${acct}`;
-        // `login-only` = ĐÃ NỐI (chỉ chưa mở đường kéo). Ghi false ở đây là hàng nguồn báo mất phiên oan.
+        // `login-only` = CONNECTED (just no pull path open yet). Writing false here would make the source row falsely report a lost session.
         setWebAuth(laneKey, r.status === "done" || r.status === "login-only", r.email ?? undefined);
-        // Sổ KÉO ghi ở MỌI đường kéo, không riêng nhịp nền. Trước đây chỉ `webTick`/watcher ghi
-        // ⇒ lane kéo bằng nút/CLI mang dấu "•  chưa kéo lần nào" vĩnh viễn dù đã có 31.803 tin
-        // (user 2026-08-29: *"mấy cái ko check là sao"*). Chỉ ghi khi lượt này THỰC SỰ kéo
-        // (done/hỏng lúc kéo) — `need-login`/`no-browser` là chuyện nối, đã có `webAuth` nói.
+        // The PULL ledger is written on EVERY pull path, not just the background beat. Before, only `webTick`/watcher wrote it
+        // ⇒ lanes pulled by button/CLI carried the "•  never pulled" mark forever even with 31,803 messages
+        // (user 2026-08-29: *"what's with the unchecked ones"*). Only written when this run REALLY pulled
+        // (done/failed while pulling) — `need-login`/`no-browser` are connection matters, `webAuth` already covers them.
         if (r.status === "done") setWebPull(laneKey, { ok: true, status: r.status, pulled: r.pulled });
         out.push({
           platform,

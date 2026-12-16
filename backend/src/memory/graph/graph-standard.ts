@@ -1,20 +1,20 @@
-// Taxonomy graph lấy TỪ CHÍNH BẢN CHUẨN của harness — 0 LLM, 0 front-matter.
+// Taxonomy graph taken FROM the harness's OWN STANDARD — 0 LLM, 0 front-matter.
 //
-// Bối cảnh (user chốt 2026-07-26): bài mẫu "Knowledge Graph Viewer" có node giàu
-// (user_story · requirement · …) nhờ mỗi doc mang một khối front-matter. zemory KHÔNG
-// cần đường đó: bản chuẩn đã tự khai vai trò rồi —
-//   · `SLOT_ROLES` (68 slot)               → vai trò của từng thư mục
-//   · `01_CONSTITUTION` §Điều khoản        → điều 1..N, đánh số sẵn
-//   · `04_SKILLS`                          → tự khai "mỗi `## <tên>` là MỘT skill"
-//   · `docs/plan/NN_tên.md`                → spec đánh số
-//   · `03_STRUCTURE §4` bảng routing       → concern → slot
-// Tất cả parse TẤT ĐỊNH ⇒ mọi cạnh ở đây là hạng KHAI BÁO (HP điều 13), rebuild được,
-// vứt đi dựng lại lúc nào cũng ra y hệt (điều 3).
+// Background (user settled 2026-07-26): the sample "Knowledge Graph Viewer" has rich nodes
+// (user_story · requirement · …) because each doc carries a front-matter block. zemory does NOT
+// need that route: the standard already declares the roles itself —
+//   · `SLOT_ROLES` (68 slots)               → the role of each folder
+//   · `01_CONSTITUTION` §Điều khoản        → articles 1..N, already numbered
+//   · `04_SKILLS`                          → declares itself "each `## <name>` is ONE skill"
+//   · `docs/plan/NN_name.md`                → numbered specs
+//   · `03_STRUCTURE §4` routing table       → concern → slot
+// All parsed DETERMINISTICALLY ⇒ every edge here is of the DECLARED tier (constitution article 13), rebuildable,
+// thrown away and rebuilt it always comes out identical (constitution article 3).
 //
-// Ranh giới: cái bản chuẩn KHÔNG nói là TRẠNG THÁI NGHIỆP VỤ của nội dung (status:draft,
-// priority:P0, persona…). Chuẩn nói "file này thuộc slot pages", không nói "story này đang
-// draft". Muốn lớp đó thì mới cần front-matter — cố ý CHƯA làm, và nếu làm phải OPT-IN
-// (bắt buộc mọi project = cố định NỘI DUNG docs = trái điều 3).
+// Boundary: what the standard does NOT say is the BUSINESS STATE of the content (status:draft,
+// priority:P0, persona…). The standard says "this file belongs to the pages slot", not "this story is
+// a draft". Only that layer would need front-matter — deliberately NOT done yet, and if done it must be OPT-IN
+// (forcing it on every project = fixing the CONTENT of docs = against constitution article 3).
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
@@ -27,13 +27,13 @@ import { LEDGER, SHELF } from "../../docs/harness-names.js";
 import { findRegionRepo as findRegionRepoOnDisk, regionBase, regionRepos, repoRole } from "../../docs/region-links.js";
 import { slotDictFor } from "./graph.js";
 
-/** Từ điển slot §3 — thước duy nhất để phân biệt SLOT với TẦNG.
- *  Tính THEO REPO (`slotDictFor`), không phải bảng cứng: repo non-app khai slot riêng ở chính §3
- *  của nó, và điều 13 đòi graph nói cùng chuyện với cây thư mục (xem `plan/13 §4b`). */
+/** The §3 slot dictionary — the single yardstick to tell a SLOT from a LAYER.
+ *  Computed PER REPO (`slotDictFor`), not a hard-coded table: a non-app repo declares its own slots in its own §3,
+ *  and constitution article 13 demands the graph says the same thing as the folder tree (see `plan/13 §4b`). */
 
-// `slot` = slot chuẩn CÓ file thật trong repo · `slot_unused` = chuẩn có khai nhưng project
-// này chưa dùng. Tách 2 loại vì chuẩn nói rõ "INDEX = TỪ ĐIỂN TÊN, KHÔNG phải checklist phải
-// tạo — app điển hình chỉ 4–10 slot hiện diện": gộp chung sẽ trông như repo thiếu 48 folder.
+// `slot` = a standard slot WITH real files in the repo · `slot_unused` = declared by the standard but not yet used by this
+// project. Two kinds because the standard says plainly "INDEX = A DICTIONARY OF NAMES, NOT a checklist to
+// create — a typical app has only 4–10 slots present": lumping them together would look like the repo is missing 48 folders.
 // Folder harness (plan/28 · plan/29): `rule` · `cons` · `structure` are parts, `set` is the kit the marker names, `gate` is an
 // enforcement mechanism shared by many parts (guard · read-first · prompt · conform · test:…), `hook` is one hook file.
 export type StdNodeType =
@@ -81,7 +81,7 @@ function read(root: string, rel: string): string | null {
   try {
     return readFileSync(join(root, rel), "utf8");
   } catch {
-    return null; // fail-open (điều 9): thiếu file nào thì bỏ phần đó, graph vẫn dựng
+    return null; // fail-open (constitution article 9): a missing file drops that part, the graph still builds
   }
 }
 
@@ -95,16 +95,16 @@ function listPlans(planDir: string): string[] {
   }
 }
 
-/** Cắt tiêu đề dài cho nhãn node (graph không đọc được nhãn 200 ký tự). */
+/** Cuts long titles for node labels (the graph cannot show a 200-character label). */
 function short(s: string, n = 52): string {
   const t = s.replace(/\s+/g, " ").trim();
   return t.length > n ? t.slice(0, n - 1) + "…" : t;
 }
 
 /**
- * Lấy thân của MỘT section `## …` (từ heading tới heading `##` kế tiếp).
- * Bẫy đã dính: `txt.slice(at).split(/^##\s+/m)[0]` trả về CHUỖI RỖNG, vì chuỗi bắt đầu
- * ngay bằng chính dấu phân tách ⇒ phần tử [0] luôn rỗng (hp_dieu + concern ra 0).
+ * Takes the body of ONE `## …` section (from the heading to the next `##` heading).
+ * A trap we fell into: `txt.slice(at).split(/^##\s+/m)[0]` returns an EMPTY STRING, because the string starts
+ * right with the separator itself ⇒ element [0] is always empty (hp_dieu + concern came out 0).
  */
 function sectionBody(txt: string, headingRe: RegExp): string | null {
   const at = txt.search(headingRe);
@@ -114,7 +114,7 @@ function sectionBody(txt: string, headingRe: RegExp): string | null {
   return next >= 0 ? rest.slice(0, next + 1) : rest;
 }
 
-/** id ổn định, đọc được, từ một tiêu đề tiếng Việt. */
+/** A stable, readable id from a Vietnamese title. */
 function slug(s: string): string {
   return s
     .toLowerCase()
@@ -127,14 +127,14 @@ function slug(s: string): string {
 }
 
 /**
- * Dựng lớp node/cạnh "chuẩn" cho một project.
- * @param files node file của code-graph (để nối slot → file bằng cạnh `contains`)
+ * Builds the "standard" node/edge layer for a project.
+ * @param files the code-graph's file nodes (to link slot → file with a `contains` edge)
  */
 export function buildStandardGraph(root: string, files: { id: string; slot?: string }[]): StandardGraph {
   const nodes: StdNode[] = [];
   const edges: StdEdge[] = [];
   const has = new Set<string>();
-  const slotDict = slotDictFor(root); // bảng chuẩn ∪ slot repo tự khai ở §3 (plan/13 §4b)
+  const slotDict = slotDictFor(root); // standard table ∪ slots the repo declares itself in §3 (plan/13 §4b)
   const present = new Set(files.map((f) => f.slot).filter((s): s is string => !!s));
   const slotType = (s: string): StdNodeType => (present.has(s) ? "slot" : "slot_unused");
   const add = (n: StdNode): void => {
@@ -143,13 +143,13 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
     nodes.push(n);
   };
 
-  // ADAPT v2 · N2 — nhà của harness lấy từ MARKER, phân giải MỘT lần ở đây.
+  // ADAPT v2 · N2 — the harness's home taken from the MARKER, resolved ONCE here.
   //
-  // Trước đó `docs/agent` · `docs/plan` là literal ở 19 chỗ trong chính file này, nên với
-  // repo đặt harness chỗ khác thì cả tầng chuẩn biến mất KHÔNG một tiếng động: đo trên repo
-  // tham chiếu (harness ở `harness/agent`, hiến pháp có nội dung thật) — `conform` in
-  // "điều 0", kéo theo cạnh `references` và phép kiểm "điều nào không ai trích dẫn" thành
-  // vô nghĩa. Cổng vẫn XANH, nên không ai biết mình đang mất gì; đó mới là kiểu hỏng đắt.
+  // Before that, `docs/agent` · `docs/plan` were literals in 19 places in this very file, so for a
+  // repo that put its harness elsewhere the whole standard layer vanished WITHOUT a sound: measured on the reference
+  // repo (harness in `harness/agent`, a constitution with real content) — `conform` printed
+  // "điều 0" (article 0), dragging along the `references` edges and the check "which article nobody cites" into being
+  // meaningless. The gate stayed GREEN, so nobody knew what they were losing; that is the expensive kind of failure.
   const hp = harnessPathsAt(root);
   const rel = (abs: string): string => relative(root, abs).replace(/\\/g, "/");
   const AGENT = rel(hp.agent);
@@ -167,8 +167,8 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
   }
   if (read(root, "AGENTS.md") !== null) add({ id: "doc:AGENTS.md", label: "AGENTS.md", type: "harness_doc", dir: ".", src: "AGENTS.md" });
 
-  // ── hp_dieu: CHỈ danh sách đánh số nằm SAU "## Điều khoản".
-  //    Bẫy: §Mục đích phía trên cũng có list "1. … 2. …" — quét cả file sẽ đẻ điều giả.
+  // ── hp_dieu: ONLY the numbered list sitting AFTER "## Điều khoản".
+  //    Trap: §Mục đích above also has a list "1. … 2. …" — scanning the whole file would spawn fake articles.
   const consti = folder ? null : read(root, join(AGENT,"01_CONSTITUTION.md"));
   if (consti) {
     const body = sectionBody(consti, /^##\s*Điều khoản/m);
@@ -182,13 +182,13 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
     }
   }
 
-  // ── skill: HAI hình dạng, vì Phase 3 (2026-07-31) dời playbook ra file riêng.
-  //    · MỚI  — mỗi skill là `.claude/skills/<tên>/SKILL.md`. Đếm THƯ MỤC THẬT, không
-  //      đếm heading của `04_SKILLS`: file đó giờ là sổ đăng ký, heading của nó là
-  //      "Luật dùng skill"/"Danh mục"/"Thêm một skill" — đếm heading ra 4 "skill" không
-  //      tồn tại, tức con số trong `conform` nói sai về chính thứ nó đang chấm.
-  //    · CŨ   — playbook inline: dùng dòng tự khai ("Skill inline hiện có: `a` · `b`")
-  //      nên không phải đoán heading nào là skill, heading nào là luật.
+  // ── skill: TWO shapes, because Phase 3 (2026-07-31) moved the playbooks into separate files.
+  //    · NEW  — each skill is `.claude/skills/<name>/SKILL.md`. Count the REAL FOLDERS, do not
+  //      count the headings of `04_SKILLS`: that file is now a registry, its headings are
+  //      "Luật dùng skill"/"Danh mục"/"Thêm một skill" — counting headings gives 4 "skills" that do not
+  //      exist, i.e. the number in `conform` says something wrong about the very thing it is scoring.
+  //    · OLD   — inline playbook: uses the self-declaring line ("Skill inline hiện có: `a` · `b`")
+  //      so there is no guessing which heading is a skill and which is a rule.
   const skillsDir = hp.skills;
   const skillDirs = !folder && existsSync(skillsDir)
     ? readdirSync(skillsDir, { withFileTypes: true })
@@ -208,7 +208,7 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
     const declared = roster ? [...roster[1].matchAll(/`([^`]+)`/g)].map((x) => x[1].trim()) : [];
     for (const m of skills.matchAll(/^##\s+(.+?)\s*$/gm)) {
       const title = m[1].trim();
-      // Khớp với roster nếu có; không có roster thì bỏ mục "LUẬT chung" (không phải skill).
+      // Matches the roster if there is one; with no roster, drops the "LUẬT chung" entry (not a skill).
       const isSkill = declared.length ? declared.some((d) => title.toLowerCase().startsWith(d.toLowerCase())) : !/LUẬT chung/i.test(title);
       if (!isSkill) continue;
       const id = `skill:${slug(title.split("(")[0])}`;
@@ -217,14 +217,14 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
     }
   }
 
-  // ── plan_spec: docs/plan/NN_tên.md (nhãn lấy H1 nếu có)
+  // ── plan_spec: docs/plan/NN_name.md (label taken from the H1 if present)
   for (const f of listPlans(hp.plan)) {
     const txt = read(root, join(PLAN, f)) ?? "";
     const h1 = txt.match(/^#\s+(.+)$/m);
     add({ id: `plan:${f}`, label: short(h1 ? h1[1] : f.replace(/\.md$/, ""), 46), type: "plan_spec", dir: PLAN, src: `${PLAN}/${f}` });
   }
 
-  // ── references: doc/plan nhắc "điều N" → cạnh tới hp_dieu (khai báo, parse thuần)
+  // ── references: a doc/plan mentioning "điều N" → edge to hp_dieu (declared, pure parse)
   const refSources: { id: string; rel: string }[] = [
     ...AGENT_DOCS.map((f) => ({ id: `doc:agent/${f}`, rel: join(AGENT, f) })),
     ...listPlans(hp.plan).map((f) => ({ id: `plan:${f}`, rel: join(PLAN, f) })),
@@ -242,8 +242,8 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
     }
   }
 
-  // ── slot + routing: bảng "## 4. Routing" trong 03_STRUCTURE.
-  //    Mỗi hàng `| concern | …`backend/src/api/`… |` ⇒ node concern + cạnh routing → slot.
+  // ── slot + routing: the "## 4. Routing" table in 03_STRUCTURE.
+  //    Each row `| concern | …`backend/src/api/`… |` ⇒ a concern node + a routing edge → slot.
   const struct = read(root, join(AGENT,"03_STRUCTURE.md"));
   // §4 routes to TWO things of different rank, kept apart:
   //   · SLOT (§3) - a role INSIDE a layer: `backend/src/api/` → `api`. In the dictionary.
@@ -272,9 +272,9 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
     return { id: `layer:${clean}`, label: clean + "/", slot: null };
   };
   if (struct) {
-    // Bám TÊN, không bám SỐ: Routing là §4 ở chuẩn APP nhưng §3 ở chuẩn NON-APP. Ghim số làm cả
-    // lớp concern/routing biến mất với mọi repo non-app mà không một lỗi nào — đo 2026-09-16 trên
-    // `Dept_TEC`: concerns = 0 (Zemory: 67). Cùng lớp lỗi với `declaredSlots` (structure-tree.ts).
+    // Follow the NAME, not the NUMBER: Routing is §4 in the APP standard but §3 in the NON-APP standard. Pinning the number makes the whole
+    // concern/routing layer vanish for every non-app repo without a single error — measured 2026-09-16 on
+    // `Dept_TEC`: concerns = 0 (Zemory: 67). Same class of bug as `declaredSlots` (structure-tree.ts).
     const body = sectionBody(struct, /^##\s*\d+\.\s*Routing/mu);
     if (body) {
       let i = 0;
@@ -306,7 +306,7 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
     }
   }
 
-  // ── contains: slot → file thật đang nằm trong slot đó (nối lớp chuẩn vào code-graph)
+  // ── contains: slot → the real files currently sitting in that slot (links the standard layer into the code-graph)
   for (const f of files) {
     if (!f.slot) continue;
     const sid = `slot:${f.slot}`;

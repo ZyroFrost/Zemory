@@ -22,23 +22,23 @@ export type HookEvent =
  *  BI/report, data, docs-only, design; e.g. powerbi_duana). */
 export type StructureProfile = "app" | "non-app";
 
-/** MỌI đường của harness trong một repo — ADAPT v2 · N2 ("mọi đường là tham số").
+/** EVERY path of the harness in a repo — ADAPT v2 · N2 ("every path is a parameter").
  *
- *  Trước v2, các đường này là hằng số rải khắp code (`docs/agent`, `docs/plan`,
- *  `.claude/skills`), nên harness chỉ sống được ở đúng một chỗ. Repo nào đã có chủ
- *  ở `docs/` là tool gãy. Nay chúng là DỮ LIỆU, phân giải một lần qua `harnessPaths()`.
- *  Đường tuyệt đối, để chỗ dùng không phải tự ghép. */
+ *  Before v2, these paths were constants scattered across the code (`docs/agent`, `docs/plan`,
+ *  `.claude/skills`), so the harness could only live in exactly one place. Any repo that already owned
+ *  `docs/` broke the tool. Now they are DATA, resolved once through `harnessPaths()`.
+ *  Absolute paths, so callers do not have to join them themselves. */
 export interface HarnessPaths {
-  /** Nhà của bộ 01..06. */
+  /** Home of the 01..06 set. */
   agent: string;
-  /** Nhà của `docs/plan/NN_*.md` (spec). */
+  /** Home of `docs/plan/NN_*.md` (specs). */
   plan: string;
-  /** Nơi changelog/TODO nguội chuyển tới. */
+  /** Where cold changelog/TODO entries move to. */
   archive: string;
-  /** Playbook skill. Nằm ngoài folder harness vì RUNTIME của agent đòi chỗ đó
-   *  (Claude Code chỉ đọc `.claude/skills`), không phải zemory chọn. */
+  /** Skill playbooks. Outside the harness folder because the agent's RUNTIME demands that place
+   *  (Claude Code only reads `.claude/skills`), not because zemory chose it. */
   skills: string;
-  /** Hai cửa vào ở gốc repo — thuần con trỏ vào `agent`. */
+  /** The two entry doors at the repo root — pure pointers into `agent`. */
   entries: string[];
   /** The TODO ledger: `04_TODO.md`, or the name an older layout gave it while the repo still has that one. */
   todo: string;
@@ -50,11 +50,11 @@ export interface HarnessPaths {
 export interface HarnessConfig {
   /** Path to the project's docs harness, relative to project root. */
   docs: string;
-  /** ADAPT v2 · N1 — dấu chủ quyền. File nào harness sinh ra mới mang dấu này;
-   *  không có dấu ⇒ của repo ⇒ chỉ đọc. */
+  /** ADAPT v2 · N1 — the ownership mark. Only files the harness generates carry this mark;
+   *  no mark ⇒ the repo's own ⇒ read only. */
   generator?: string;
-  /** ADAPT v2 — bảng đường ghi đè (tương đối so với gốc repo). Thiếu khoá nào thì
-   *  khoá đó suy ra từ `docs` theo nếp cũ, nên marker 1.1.0 chạy y nguyên. */
+  /** ADAPT v2 — the path override table (relative to the repo root). A missing key
+   *  is derived from `docs` the old way, so a 1.1.0 marker runs exactly as before. */
   paths?: Partial<Record<"agent" | "plan" | "archive" | "skills", string>> & { entries?: string[] };
   /** Which provider name fills each capability slot. */
   adapters: Partial<Record<Capability, string>>;

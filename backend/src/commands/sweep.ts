@@ -1,12 +1,12 @@
-// `zemory sweep` — dọn TIẾN TRÌNH thừa do zemory để lại (user chốt 2026-09-12:
-// *"thêm chức năng dọn tiến trình thừa đi"*).
+// `zemory sweep` — clean up leftover PROCESSES zemory left behind (user settled 2026-09-12:
+// *"add a function to clean up leftover processes"*).
 //
-// Vì sao có bản CLI khi vòng nền đã chạy mỗi 6 giờ và UI đã có nút: hai đường kia đều cần daemon
-// sống. Đúng lúc cần dọn nhất — daemon vừa chết hoặc vừa bị giết cứng, để lại cả cây trình duyệt —
-// thì không có daemon nào cả. Lệnh này chạy độc lập, không cần cổng 4444.
+// Why a CLI version when the background loop already runs every 6 hours and the UI already has a button: both of those need the daemon
+// alive. Exactly when cleaning is most needed — the daemon just died or was hard-killed, leaving a whole browser tree —
+// there is no daemon at all. This command runs on its own, it does not need port 4444.
 //
-// Mặc định LÀM THẬT: người dùng gõ lệnh dọn là đã nói rõ ý (khác `paths fix` — cái đó GHI VÀO
-// file nguồn nên mới phải dry-run mặc định). `--dry-run` để xem trước khi đóng.
+// By default it ACTS FOR REAL: a user typing a cleanup command has stated their intent (unlike `paths fix` — that one WRITES INTO
+// source files so it must dry-run by default). `--dry-run` to preview before closing.
 
 import { join } from "node:path";
 import { currentMemoryDir } from "../memory/db.js";
@@ -15,17 +15,17 @@ import { cliHoldsWrite } from "../jobs/writegate.js";
 
 export function cmdSweep(args: string[]): void {
   const dry = args.includes("--dry-run");
-  const all = args.includes("--all"); // bỏ ngưỡng tuổi 30 phút — dùng sau khi vừa giết daemon bằng tay
+  const all = args.includes("--all"); // drop the 30-minute age threshold — use right after killing the daemon by hand
   const json = args.includes("--json");
 
-  // `busy`: lệnh này chạy NGOÀI daemon nên không đọc được biến trong bộ nhớ của nó; thứ xuyên tiến
-  // trình duy nhất là khoá FILE (`plan/14 §8` bẫy ①). Đang có ai giữ khoá ghi ⇒ nhường, đừng cắt
-  // ngang một lượt quét web (nó cũng mở trình duyệt, và ta không phân biệt được từ ngoài).
+  // `busy`: this command runs OUTSIDE the daemon so it cannot read variables in its memory; the only cross-process
+  // thing is the FILE lock (`plan/14 §8` trap ①). Someone holding the write lock ⇒ yield, do not cut into
+  // a web scan run (it opens browsers too, and we cannot tell them apart from outside).
   const busy = cliHoldsWrite();
-  // NGƯỠNG = ngưỡng của NGƯỜI BẤM, không phải của vòng nền. Đo 2026-09-12 lúc thử: CLI dùng mặc
-  // định 30 phút trong khi hàng trên app dùng 5 phút ⇒ app báo "2 tiến trình thừa" còn `zemory
-  // sweep` nói "không có gì". Hai bề mặt của CÙNG một chức năng nói hai con số là lỗi tự nó, bất kể
-  // mỗi bên đều "đúng theo tham số của mình" — cùng họ với bài học `/connections` vs `scope.ts`.
+  // THRESHOLD = the CLICKER's threshold, not the background loop's. Measured 2026-09-12 while testing: the CLI used a default
+  // of 30 minutes while the row in the app used 5 minutes ⇒ the app reported "2 leftover processes" while `zemory
+  // sweep` said "nothing". Two surfaces of THE SAME function saying two numbers is a bug in itself, regardless of
+  // each side being "right by its own parameters" — same family as the `/connections` vs `scope.ts` lesson.
   const r = sweepOrphanBrowsers({
     profileRoot: join(currentMemoryDir(), "browser"),
     busy,
@@ -60,8 +60,8 @@ export function cmdSweep(args: string[]): void {
   if (dirs.length || r.dirs.length) {
     console.log(`  ✓ removed ${dirs.length + r.dirs.length} temp profile dir(s)`);
   }
-  // Thư mục vừa bị bỏ lại thường chưa xoá được ngay (cây trình duyệt còn giữ khoá) — nói ra để
-  // người dùng khỏi tưởng lệnh làm thiếu.
+  // A folder just left behind often cannot be deleted right away (the browser tree still holds the lock) — say so so
+  // the user does not think the command did too little.
   if (r.killed.length && !dirs.length && !r.dirs.length) {
     console.log("  · temp dirs will be cleaned next run (file locks not released yet)");
   }

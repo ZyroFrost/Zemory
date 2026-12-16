@@ -1,20 +1,20 @@
-// CHỞ VECTOR QUA BUNDLE — để máy nhận dùng được hybrid NGAY, không phải nhúng lại hàng chục giờ.
+// CARRYING VECTORS IN THE BUNDLE — so the receiving machine can use hybrid AT ONCE, without re-embedding for tens of hours.
 //
-// Vì sao trước đây vector không đi theo: nó khoá theo `messages.id`, mà id đó là AUTOINCREMENT
-// CỤC BỘ — cùng một tin ở máy A là #2.955.631, ở máy B là số khác. Chở id sang là trỏ vào tin
-// của người ta. Cách giải đã có sẵn trong repo (bảng `attachment_ship` cho ảnh): làm phẳng,
-// mang `session_id` + `msg_uuid`, bên nhận tra id CỦA MÌNH rồi mới nối.
+// Why vectors did not travel before: they are keyed by `messages.id`, and that id is a LOCAL
+// AUTOINCREMENT — the same message is #2,955,631 on machine A and another number on machine B. Carrying the id across points at
+// someone else's message. The solution already existed in the repo (the `attachment_ship` table for images): flatten,
+// carry `session_id` + `msg_uuid`, and the receiver looks up ITS OWN id before linking.
 //
-// Giá phải trả, tính theo tin: 768 chiều × 4 byte = **3 KB/tin**. Một lượt sync ~100 tin mới
-// tốn thêm ~300 KB — không đáng kể. Con số ~700 MB chỉ xuất hiện khi đẩy nốt toàn bộ kho
-// lịch sử (226k vector), và đó là việc MỘT LẦN lúc bàn giao máy, không phải việc hằng ngày.
+// The price, per message: 768 dimensions × 4 bytes = **3 KB/message**. A sync round of ~100 new messages
+// costs an extra ~300 KB — negligible. The ~700 MB figure only appears when pushing the entire
+// history store (226k vectors), and that is a ONE-TIME job at machine handover, not a daily one.
 //
-// PHẠM VI: TRỌN BỘ — vector chính của mỗi tin, VÀ cửa sổ phụ của tin dài (`vec_map`).
+// SCOPE: EVERYTHING — the main vector of each message, AND the secondary windows of long messages (`vec_map`).
 //
-// 🔄 Bản đầu cố ý bỏ cửa sổ phụ ("chỉ 2,6%, không đáng phức tạp"). User bác, và lý lẽ của
-// user đúng hơn: cả gói đã mã hoá bằng chìa share rồi thì giữ lại phần nào cũng chỉ làm nghèo
-// máy nhận. Tệ hơn, nhóm đó KHÔNG hiện ra trong "còn phải nhúng" nên mất mà không ai biết —
-// kiểu hỏng khó phát hiện nhất. Nay chở hết (HP điều 16).
+// 🔄 The first version deliberately dropped the secondary windows ("only 2.6%, not worth the complexity"). The user rejected it, and the user's
+// reasoning was better: once the whole package is already encrypted with the share key, holding any part back only impoverishes
+// the receiving machine. Worse, that group does NOT show up in "still to embed", so it is lost without anyone knowing —
+// the hardest kind of breakage to detect. Now everything is carried (constitution article 16).
 
 import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
@@ -24,12 +24,12 @@ import { isVecPrimaryKeyConflict } from "./vectors.js";
 import { currentEmbedProfile } from "./embed.js";
 
 export interface ShipResult {
-  /** Số vector đã nhét vào gói. */
+  /** Number of vectors put into the package. */
   shipped: number;
-  /** Số hàng bị chính SQLite từ chối. Trả RA NGOÀI chứ không nuốt: một con số đếm mà không
-   *  ai đọc thì y như không đếm — đó là cách một lỗ rò 75% từng sống sót qua cả một phiên. */
+  /** Number of rows SQLite itself rejected. Returned OUTWARD, not swallowed: a counter nobody
+   *  reads is the same as not counting — that is how a 75% leak once survived a whole session. */
   rejected: number;
-  /** Id tin (kho NGUỒN) có vector CHÍNH đã vào gói — để bên gọi ghi sổ `vec_shipped`. */
+  /** Message ids (SOURCE store) whose MAIN vector went into the package — so the caller can record `vec_shipped`. */
   shippedIds: number[];
 }
 
@@ -63,16 +63,16 @@ CREATE TABLE IF NOT EXISTS vector_ship_chunk (
 `;
 
 /**
- * Khoá định danh một tin, GIỐNG NHAU trên mọi máy.
+ * The key identifying a message, THE SAME on every machine.
  *
- * Bình thường là `uuid`. Nhưng 11.233/239.423 tin (4,7%) có `uuid = NULL` — di sản của các
- * adapter đời đầu — và TẤT CẢ đều có vector. Bản đầu bỏ qua nhóm này với lý lẽ "không định
- * danh được thì thà đừng gắn còn hơn gắn bừa". Lý lẽ đó đúng về an toàn nhưng **sai về mục
- * tiêu**: nó đẩy **~3,9 giờ nhúng lại** sang mỗi máy mới, đúng thứ mà cả lớp chở vector này
- * sinh ra để xoá bỏ.
+ * Normally it is `uuid`. But 11,233/239,423 messages (4.7%) have `uuid = NULL` — a legacy of the
+ * first-generation adapters — and ALL of them have vectors. The first version skipped this group with the reasoning "if it cannot
+ * be identified, better not to attach than to attach at random". That reasoning is right about safety but **wrong about the
+ * goal**: it pushes **~3.9 hours of re-embedding** onto every new machine, exactly what this whole vector-carrying layer
+ * was born to eliminate.
  *
- * Cách giải: băm thứ ĐI THEO GÓI và không đổi giữa các máy — mốc thời gian + nội dung. Cùng
- * một tin ở hai máy cho cùng một khoá, nên gắn vector không thể lệch hàng.
+ * Solution: hash what TRAVELS WITH THE PACKAGE and does not change between machines — timestamp + content. The same
+ * message on two machines gives the same key, so attaching vectors cannot land on the wrong row.
  */
 export function messageKey(uuid: string | null, timestamp: string | null, content: string | null): string {
   if (uuid) return uuid;
@@ -100,24 +100,24 @@ function readVecMeta(db: Database.Database): VecMeta | null {
     const r = db.prepare("SELECT dims, profile, dtype FROM vec_config LIMIT 1").get() as VecMeta | undefined;
     return r && r.dims ? r : null;
   } catch {
-    return null; // kho chưa từng nhúng
+    return null; // the store has never been embedded
   }
 }
 
 /**
- * Nhét vector của các tin CÓ TRONG snapshot vào chính snapshot đó.
- * Trả số vector đã nhét. Fail-open tuyệt đối: kho nguồn chưa nhúng, thiếu extension, trang
- * hỏng… đều chỉ làm giảm số lượng chở được, KHÔNG được làm hỏng lượt xuất bundle.
+ * Put the vectors of the messages that ARE IN the snapshot into that same snapshot.
+ * Returns the number of vectors added. Absolutely fail-open: a source store never embedded, a missing extension, a broken
+ * page… only lower the number carried, they must NOT break the bundle export round.
  */
 export function shipVectorsInto(
   snapshotPath: string,
   sourcePath: string,
   sinceMessageId?: number,
   /**
-   * GÓI BÙ VECTOR (`memory vectors-catchup`): id tin CŨ cần chở vector, dù tin đó KHÔNG nằm
-   * trong gói. Hợp lệ vì `vector_ship` khoá theo `(session_id, mkey)` và máy nhận tra id CỦA
-   * MÌNH — tin đã nằm sẵn bên đó từ gói trước. Nhờ vậy bù được phần thiếu bằng cách NỐI THÊM
-   * một khối ~66 MB, không phải ghi đè cả kho chung 1,6 GB (HP điều 16: *ghi là nối thêm*).
+   * VECTOR CATCH-UP PACKAGE (`memory vectors-catchup`): ids of OLD messages whose vectors must be carried, even though those messages are NOT
+   * in the package. Valid because `vector_ship` is keyed by `(session_id, mkey)` and the receiving machine looks up ITS OWN
+   * id — the message is already there from an earlier package. This lets the gap be filled by APPENDING
+   * a ~66 MB block, not by overwriting the whole 1.6 GB shared store (constitution article 16: *writing is appending*).
    */
   catchUpIds?: number[],
   /** The block's upper id (the p2p channel cuts a delta into blocks): only messages up to it are looked up. */
@@ -136,15 +136,15 @@ export function shipVectorsInto(
     snap.prepare("DELETE FROM vector_ship_meta").run();
     snap.prepare("INSERT INTO vector_ship_meta (dims, profile, dtype) VALUES (?,?,?)").run(meta.dims, meta.profile, meta.dtype);
 
-    // 🔴 ID CỦA SNAPSHOT LÀ ID GIẢ — TUYỆT ĐỐI KHÔNG DÙNG NÓ TRA NGƯỢC VỀ KHO NGUỒN.
-    // `buildRowsSnapshot` cố ý KHÔNG chép cột `id` (`INSERT INTO main.messages (session_id,
-    // uuid, role, …)`) vì id là số cục bộ, không được đi theo bundle. Hệ quả: tin trong gói
-    // được đánh số lại TỪ 1. Bản đầu của hàm này lấy id snapshot đem tra `vec_chunks` của kho
-    // nguồn ⇒ chỉ trúng những tin có id nguồn nhỏ hơn số dòng snapshot. Đo hậu quả trên kho
-    // thật: chở **51.349/208.612 = 25%**, `rejected=0`, không một dòng log nào — và phép thử
-    // độc lập của tôi CHE MẤT lỗi vì fixture tự dựng có giữ id.
-    // ⇒ Danh sách tin lấy từ KHO NGUỒN (id thật), rồi lọc theo tập (session_id, uuid) thật sự
-    //   có trong snapshot — vừa đúng id để tra vector, vừa không chở dư lane đã bị scope loại.
+    // 🔴 THE SNAPSHOT'S IDS ARE FAKE IDS — NEVER USE THEM TO LOOK BACK INTO THE SOURCE STORE.
+    // `buildRowsSnapshot` deliberately does NOT copy the `id` column (`INSERT INTO main.messages (session_id,
+    // uuid, role, …)`) because the id is a local number and must not travel with the bundle. Consequence: messages in the package
+    // are renumbered FROM 1. The first version of this function took the snapshot ids and looked them up in the source store's
+    // `vec_chunks` ⇒ it only hit messages whose source id was smaller than the snapshot's row count. Measured damage on the real
+    // store: carried **51,349/208,612 = 25%**, `rejected=0`, not a single log line — and my independent
+    // test HID the bug because its hand-built fixture kept the ids.
+    // ⇒ The message list comes from the SOURCE STORE (real ids), then is filtered by the set of (session_id, uuid) actually
+    //   in the snapshot — the right ids to look up vectors, and no surplus carried for lanes the scope excluded.
     const inSnapshot = new Set<string>();
     for (const r of snap.prepare("SELECT session_id, uuid, timestamp, content FROM messages").iterate() as Iterable<{
       session_id: string;
@@ -170,18 +170,18 @@ export function shipVectorsInto(
     }
     const targets = rowsRead
       .map((t) => ({ id: t.id, session_id: t.session_id, mkey: messageKey(t.uuid, t.timestamp, t.content) }))
-      // Tin CÓ trong gói ⇒ chở như thường. Tin trong danh sách BÙ ⇒ chở dù KHÔNG có trong gói
-      // (máy nhận đã có tin đó từ khối trước, chỉ thiếu vector).
+      // A message IN the package ⇒ carried as usual. A message in the CATCH-UP list ⇒ carried even though it is NOT in the package
+      // (the receiving machine already has that message from an earlier block, it only lacks the vector).
       .filter((t) => catchUp.has(t.id) || inSnapshot.has(`${t.session_id}\u0000${t.mkey}`));
     if (!targets.length) return { shipped: 0, rejected: 0, shippedIds: [] };
     const shippedIds: number[] = [];
 
     src.defaultSafeIntegers(true);
     const ins = snap.prepare("INSERT OR REPLACE INTO vector_ship (session_id, mkey, embedding) VALUES (?,?,?)");
-    // MỘT HÀNG HỎNG KHÔNG ĐƯỢC GIẾT CẢ LÔ.
-    // Bản đầu bọc cả lô 500 trong một giao dịch rồi nuốt lỗi ở vòng ngoài ⇒ đúng một tin lỗi
-    // là mất 500 vector, âm thầm. Đo hậu quả trên kho thật: chở được 45.837/227.226 = **20%**,
-    // và không có dòng log nào cho biết. Nay mỗi hàng tự chịu trách nhiệm; lỗi được ĐẾM.
+    // ONE BROKEN ROW MUST NOT KILL THE WHOLE BATCH.
+    // The first version wrapped a whole batch of 500 in one transaction and swallowed the error in the outer loop ⇒ exactly one bad message
+    // lost 500 vectors, silently. Measured damage on the real store: carried 45,837/227,226 = **20%**,
+    // and no log line said so. Now each row answers for itself; errors are COUNTED.
     let rejected = 0;
     const put = snap.transaction((rows: { session_id: string; mkey: string; embedding: unknown }[]) => {
       for (const r of rows) {
@@ -199,8 +199,8 @@ export function shipVectorsInto(
       const slice = targets.slice(i, i + BATCH);
       const byId = new Map(slice.map((t) => [String(t.id), t]));
       try {
-        // Đọc theo lô bằng `IN (…)`: vec0 KHÔNG nhận `WHERE rowid > ? ORDER BY rowid`
-        // (bẫy đã trả giá ở `salvageVectors`, giữ nguyên lối đó ở đây).
+        // Read in batches with `IN (…)`: vec0 does NOT accept `WHERE rowid > ? ORDER BY rowid`
+        // (a trap already paid for in `salvageVectors`; the same route is kept here).
         const rows = src
           .prepare(`SELECT rowid, embedding FROM vec_chunks WHERE rowid IN (${slice.map((t) => t.id).join(",")})`)
           .all() as { rowid: bigint; embedding: unknown }[];
@@ -215,11 +215,11 @@ export function shipVectorsInto(
         const got = new Set(rows.map((r) => String(r.rowid)));
         for (const t of slice) if (got.has(String(t.id))) shippedIds.push(t.id);
       } catch {
-        // Lô nằm trên trang hỏng hoặc tin chưa có vector ⇒ bỏ lô, đi tiếp.
+        // A batch on a broken page or messages without vectors ⇒ drop the batch, move on.
       }
     }
-    // ── CỬA SỔ PHỤ của tin dài ────────────────────────────────────────────────
-    // Đi sau vòng chính vì nó tra `vec_map` chứ không tra thẳng id tin.
+    // ── SECONDARY WINDOWS of long messages ────────────────────────────────────────────────
+    // Runs after the main loop because it looks up `vec_map` rather than the message id directly.
     try {
       const keyById = new Map(targets.map((t) => [t.id, t]));
       const insC = snap.prepare("INSERT OR REPLACE INTO vector_ship_chunk (session_id, mkey, seq, embedding) VALUES (?,?,?,?)");
@@ -255,11 +255,11 @@ export function shipVectorsInto(
           putC(out);
           shipped += out.length;
         } catch {
-          /* lô hỏng → bỏ, phần còn lại vẫn đi */
+          /* broken batch → drop it, the rest still goes */
         }
       }
     } catch {
-      /* không có vec_map (kho chưa từng chunk) → bỏ qua, fail-open */
+      /* no vec_map (the store was never chunked) → skip, fail-open */
     }
     return { shipped, rejected, shippedIds };
   } catch {
@@ -271,11 +271,11 @@ export function shipVectorsInto(
 }
 
 /**
- * Nhận vector từ một bundle đã giải mã vào kho local.
+ * Receive vectors from a decrypted bundle into the local store.
  *
- * TỪ CHỐI khi cấu hình nhúng KHÁC — q8 và fp32, hay 256 và 768 chiều, cho vector GẦN nhau
- * nhưng KHÔNG trùng; trộn hai không gian lại là hỏng recall một cách im lặng, kiểu hỏng tệ
- * nhất vì không ai thấy. Thà không nhận rồi tự nhúng lại còn hơn nhận bậy.
+ * REFUSES when the embedding configuration DIFFERS — q8 and fp32, or 256 and 768 dimensions, give vectors that are CLOSE
+ * but NOT identical; mixing the two spaces breaks recall silently, the worst kind of breakage
+ * because nobody sees it. Better to refuse and re-embed locally than to accept garbage.
  */
 export function receiveVectorsFrom(
   incomingPath: string,
@@ -286,7 +286,7 @@ export function receiveVectorsFrom(
   try {
     inc = new Database(incomingPath, { readonly: true });
     const has = inc.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='vector_ship'").get();
-    if (!has) return { applied: 0, skipped: 0 }; // bundle đời cũ / máy gửi chưa nhúng
+    if (!has) return { applied: 0, skipped: 0 }; // old-generation bundle / the sending machine has not embedded
 
     const meta = inc.prepare("SELECT dims, profile, dtype FROM vector_ship_meta LIMIT 1").get() as VecMeta | undefined;
     const total = (inc.prepare("SELECT COUNT(*) c FROM vector_ship").get() as { c: number }).c;
@@ -320,8 +320,8 @@ export function receiveVectorsFrom(
 
     dst.defaultSafeIntegers(true);
     const find = dst.prepare(Q.messageIdByUuid);
-    // Tra theo KHOÁ BỀN: uuid nếu có, còn tin uuid=NULL thì băm (mốc thời gian + nội dung).
-    // Bảng tra chỉ dựng cho nhóm NULL (đo: 11.233/239.423 = 4,7%) nên rẻ — không băm cả kho.
+    // Look up by the DURABLE KEY: uuid if present, and for messages with uuid=NULL the hash (timestamp + content).
+    // The lookup table is built only for the NULL group (measured: 11,233/239,423 = 4.7%), so it is cheap — the whole store is not hashed.
     // Built only for the sessions this bundle names, through the (session_id, uuid) index. Over the whole store it read every
     // uuid-less message's content - a full scan of the messages table per block: about an hour on a 5.5 GB store on a
     // spinning disk (2026-10-25: the second machine never finished merging one channel block).
@@ -359,7 +359,7 @@ export function receiveVectorsFrom(
           ? ((id) => (id === undefined ? undefined : { id }))(byHashGet(r.session_id, r.mkey))
           : (find.get(r.session_id, r.mkey) as { id: bigint } | undefined));
         if (!hit) {
-          skipped++; // tin bị lọc theo scope, hoặc chưa merge — không phải lỗi
+          skipped++; // message filtered out by scope, or not merged yet — not an error
           continue;
         }
         // The message already has its vector here (this machine embedded it, or an earlier block brought it). vec0 refuses
@@ -378,9 +378,9 @@ export function receiveVectorsFrom(
     });
     applyInBatches(rows, apply);
 
-    // ── CỬA SỔ PHỤ: cấp rowid tổng hợp CỦA MÁY NÀY ────────────────────────────
-    // Gốc 2^40 để không bao giờ đụng dải id tin; `vec_map` trỏ ngược về id tin local.
-    // Bỏ qua cửa sổ đã có (cùng message_id + seq) để merge lại nhiều lần vẫn idempotent.
+    // ── SECONDARY WINDOWS: allocate synthetic rowids OF THIS MACHINE ────────────────────────────
+    // Base 2^40 so it never collides with the message id range; `vec_map` points back to the local message id.
+    // Skip windows that already exist (same message_id + seq) so merging again many times stays idempotent.
     try {
       const hasChunkTable = inc.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='vector_ship_chunk'").get();
       if (hasChunkTable) {
@@ -403,7 +403,7 @@ export function receiveVectorsFrom(
               skipped++;
               continue;
             }
-            if (seen.get(hit.id, BigInt(r.seq))) continue; // đã có cửa sổ này
+            if (seen.get(hit.id, BigInt(r.seq))) continue; // this window already exists
             const rid = next++;
             ins.run(rid, r.embedding);
             mapPut.run(rid, hit.id, BigInt(r.seq));
@@ -413,7 +413,7 @@ export function receiveVectorsFrom(
         applyInBatches(chunkRows, applyChunks);
       }
     } catch {
-      /* fail-open: mất phần đuôi tin dài, tin và vector chính vẫn nguyên */
+      /* fail-open: the tail of a long message is lost, the message and its main vector stay intact */
     }
     return { applied, skipped, kept };
   } catch (error) {

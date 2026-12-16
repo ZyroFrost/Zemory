@@ -1,29 +1,29 @@
 /**
- * DANH TÍNH MÁY cho kênh máy-tới-máy (plan/24 §1b ① · §7c).
+ * MACHINE IDENTITY for the machine-to-machine channel (plan/24 §1b ① · §7c).
  *
- * Ed25519 → chứng chỉ TỰ KÝ → device ID = base32(SHA-256 của DER).
- * Bên nhận tính lại vân tay từ chứng chỉ đối phương rồi so với ID đã khai ⇒
- * hai máy tin nhau mà KHÔNG cần bên thứ ba làm chứng.
+ * Ed25519 → SELF-SIGNED certificate → device ID = base32(SHA-256 of the DER).
+ * The receiving side recomputes the fingerprint from the peer's certificate and compares it with the declared ID ⇒
+ * two machines trust each other WITHOUT needing a third party as witness.
  *
- * 🔴 Vì sao phải TỰ DỰNG DER: `node:crypto` sinh được khoá Ed25519 và ĐỌC được
- * chứng chỉ (`X509Certificate`), nhưng KHÔNG có API TẠO chứng chỉ. Nhờ openssl
- * ngoài thì mất vế "0 dependency" và không máy nào chắc có. Nên ở đây là một bộ
- * mã hoá DER tối thiểu — chỉ đủ cho đúng một hình dạng: chứng chỉ v3 tự ký Ed25519.
+ * 🔴 Why the DER must be BUILT BY HAND: `node:crypto` can generate Ed25519 keys and READ
+ * certificates (`X509Certificate`), but has NO API to CREATE a certificate. Relying on an external openssl
+ * loses the "0 dependency" part, and no machine is sure to have it. So here is a
+ * minimal DER encoder — just enough for exactly one shape: a self-signed Ed25519 v3 certificate.
  *
- * Chứng chỉ này KHÔNG phải bí mật: nó là khoá CÔNG KHAI, và device ID in ra màn
- * hình thoải mái (khác `share.key` — xem plan/24 §5).
+ * This certificate is NOT a secret: it is the PUBLIC key, and the device ID can be printed on screen
+ * freely (unlike `share.key` — see plan/24 §5).
  */
 import { generateKeyPairSync, createHash, sign as cryptoSign, randomBytes, X509Certificate, createPrivateKey } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-/** OID 1.3.101.112 (Ed25519), đã mã hoá DER sẵn. */
+/** OID 1.3.101.112 (Ed25519), already DER-encoded. */
 const OID_ED25519 = Buffer.from([0x06, 0x03, 0x2b, 0x65, 0x70]);
 /** OID 2.5.4.3 (commonName). */
 const OID_CN = Buffer.from([0x06, 0x03, 0x55, 0x04, 0x03]);
 
-// ── Bộ mã hoá DER tối thiểu ──────────────────────────────────────────────────
-/** Độ dài kiểu DER: < 128 thì một byte, còn lại là dạng dài. */
+// ── Minimal DER encoder ──────────────────────────────────────────────────
+/** DER-style length: < 128 takes one byte, otherwise the long form. */
 function derLength(n: number): Buffer {
   if (n < 0x80) return Buffer.from([n]);
   const bytes: number[] = [];
@@ -39,7 +39,7 @@ function tlv(tag: number, value: Buffer): Buffer {
 }
 const seq = (...parts: Buffer[]): Buffer => tlv(0x30, Buffer.concat(parts));
 const set = (...parts: Buffer[]): Buffer => tlv(0x31, Buffer.concat(parts));
-/** INTEGER — DER là số CÓ DẤU, nên byte đầu ≥ 0x80 phải chèn 0x00 vào trước. */
+/** INTEGER — DER is a SIGNED number, so a first byte ≥ 0x80 must get 0x00 inserted in front. */
 function derInteger(raw: Buffer): Buffer {
   let b = raw;
   while (b.length > 1 && b[0] === 0x00 && (b[1] & 0x80) === 0) b = b.subarray(1);
@@ -48,16 +48,16 @@ function derInteger(raw: Buffer): Buffer {
   return tlv(0x02, b);
 }
 const derIntSmall = (n: number): Buffer => derInteger(Buffer.from([n]));
-/** BIT STRING với 0 bit thừa. */
+/** BIT STRING with 0 unused bits. */
 const derBitString = (value: Buffer): Buffer => tlv(0x03, Buffer.concat([Buffer.from([0x00]), value]));
 const derUtf8 = (s: string): Buffer => tlv(0x0c, Buffer.from(s, "utf8"));
 /**
- * Thời điểm trong chứng chỉ — CHỌN KHUÔN THEO NĂM, không được ghim một khuôn.
+ * A time in the certificate — PICK THE FORMAT BY YEAR, never pin one format.
  *
- * 🔴 Bẫy đã trả giá ngay lượt test đầu: `UTCTime` chỉ mang HAI chữ số năm (RFC 5280:
- * hợp lệ 1950–2049), nên hạn 100 năm thành `2126 % 100 = 26` ⇒ mọi bộ đọc hiểu là
- * **2026** và chứng chỉ SINH RA ĐÃ HẾT HẠN. RFC 5280 bắt buộc: tới 2049 dùng
- * `UTCTime`, từ 2050 trở đi dùng `GeneralizedTime` (bốn chữ số năm).
+ * 🔴 Trap paid for in the very first test run: `UTCTime` only carries TWO year digits (RFC 5280:
+ * valid 1950–2049), so a 100-year expiry became `2126 % 100 = 26` ⇒ every reader took it as
+ * **2026** and the certificate WAS BORN EXPIRED. RFC 5280 requires: up to 2049 use
+ * `UTCTime`, from 2050 on use `GeneralizedTime` (four year digits).
  */
 function derTime(d: Date): Buffer {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -69,17 +69,17 @@ function derTime(d: Date): Buffer {
     ? tlv(0x17, Buffer.from(p(y % 100) + tail, "ascii"))        // UTCTime
     : tlv(0x18, Buffer.from(String(y) + tail, "ascii"));        // GeneralizedTime
 }
-/** Thẻ ngữ cảnh EXPLICIT `[n]`. */
+/** EXPLICIT context tag `[n]`. */
 const explicit = (n: number, inner: Buffer): Buffer => tlv(0xa0 | n, inner);
 
-/** Ed25519 dùng AlgorithmIdentifier KHÔNG có tham số (RFC 8410) — không NULL. */
+/** Ed25519 uses an AlgorithmIdentifier with NO parameters (RFC 8410) — no NULL. */
 const algEd25519 = (): Buffer => seq(OID_ED25519);
 const nameCN = (cn: string): Buffer => seq(set(seq(OID_CN, derUtf8(cn))));
 
 /**
- * Dựng chứng chỉ v3 tự ký cho một khoá Ed25519.
- * Hạn 100 năm: chứng chỉ ở đây chỉ mang VÂN TAY, không có CA nào thu hồi, nên
- * hết hạn chỉ tổ làm hỏng kênh mà không thêm an toàn gì.
+ * Builds a self-signed v3 certificate for an Ed25519 key.
+ * 100-year expiry: the certificate here only carries a FINGERPRINT, there is no CA to revoke it, so
+ * expiry would only break the channel without adding any safety.
  */
 export function buildSelfSignedCert(cn: string, keys: { publicKey: Buffer; privateKey: ReturnType<typeof createPrivateKey> }): Buffer {
   const notBefore = new Date(Date.now() - 24 * 3600 * 1000);
@@ -88,7 +88,7 @@ export function buildSelfSignedCert(cn: string, keys: { publicKey: Buffer; priva
     explicit(0, derIntSmall(2)),            // version v3
     derInteger(randomBytes(16)),            // serialNumber
     algEd25519(),                           // signature
-    nameCN(cn),                             // issuer  (tự ký ⇒ trùng subject)
+    nameCN(cn),                             // issuer  (self-signed ⇒ same as subject)
     seq(derTime(notBefore), derTime(notAfter)),
     nameCN(cn),                             // subject
     keys.publicKey,                         // subjectPublicKeyInfo (SPKI DER)
@@ -97,9 +97,9 @@ export function buildSelfSignedCert(cn: string, keys: { publicKey: Buffer; priva
   return seq(tbs, algEd25519(), derBitString(signature));
 }
 
-// ── Danh tính ────────────────────────────────────────────────────────────────
+// ── Identity ────────────────────────────────────────────────────────────────
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-/** base32 RFC 4648, không đệm. */
+/** base32 RFC 4648, no padding. */
 export function base32(buf: Buffer): string {
   let bits = 0;
   let value = 0;
@@ -116,7 +116,7 @@ export function base32(buf: Buffer): string {
   return out;
 }
 
-/** Giải base32 RFC 4648 (không đệm) — đối xứng với `base32`. Ký tự lạ ⇒ `null`, không đoán. */
+/** Decodes base32 RFC 4648 (no padding) — symmetric with `base32`. An unknown character ⇒ `null`, no guessing. */
 export function unbase32(s: string): Buffer | null {
   let bits = 0;
   let value = 0;
@@ -135,12 +135,12 @@ export function unbase32(s: string): Buffer | null {
 }
 
 /**
- * Chữ số kiểm Luhn mod 32 cho một nhóm — bắt LỖI CHÉP, không phải lỗi bảo mật.
+ * Luhn mod 32 check digit for one group — catches COPY ERRORS, not security errors.
  *
- * Vì sao cần (đo 2026-09-15 từ một máy thật): ID không có chữ số kiểm thì chép sai một ký tự
- * lúc ghép đôi **chỉ lộ ra ở bước bắt tay**, và thông báo lúc đó là *"máy lạ, chưa ghép đôi"* —
- * người dùng đi soi tường lửa, soi mạng, soi cổng, trong khi lỗi nằm ở một phím gõ nhầm.
- * `plan/24 §1①` mô tả ID CÓ chữ số kiểm ngay từ đầu; đây là chỗ code chưa theo kịp spec.
+ * Why it is needed (measured 2026-09-15 on a real machine): with no check digit, an ID copied with one wrong character
+ * while pairing **only shows up at the handshake**, and the message at that point is *"unknown machine, not paired"* —
+ * the user goes checking the firewall, the network, the port, while the error is one mistyped key.
+ * `plan/24 §1①` describes the ID WITH a check digit from the start; this is where the code had not caught up with the spec.
  */
 export function luhn32(group: string): string {
   const n = B32.length;
@@ -157,17 +157,17 @@ export function luhn32(group: string): string {
   return B32[(n - (sum % n)) % n];
 }
 
-/** Device ID = base32(SHA-256 của DER), nhóm 7 ký tự + 1 chữ số kiểm. */
+/** Device ID = base32(SHA-256 of the DER), groups of 7 characters + 1 check digit. */
 export function deviceIdFromDer(der: Buffer): string {
   const raw = base32(createHash("sha256").update(der).digest());
   return (raw.match(/.{1,7}/g) ?? []).map((g) => g + luhn32(g)).join("-");
 }
 
 /**
- * Bóc chữ số kiểm; `null` khi chuỗi KHÔNG mang chữ số kiểm hợp lệ.
+ * Strips the check digit; `null` when the string does NOT carry a valid check digit.
  *
- * Trả `null` cố ý mang hai nghĩa gộp — *"ID đời cũ (chưa có chữ số kiểm)"* và *"chép sai"* — vì
- * ở tầng này không phân biệt được. Người gọi nào cần phân biệt thì dùng `deviceIdLooksTyped`.
+ * Returning `null` deliberately merges two meanings — *"old-style ID (no check digit yet)"* and *"miscopied"* — because
+ * they cannot be told apart at this layer. A caller that needs to tell them apart uses `deviceIdLooksTyped`.
  */
 function stripChecksum(flat: string): string | null {
   let out = "";
@@ -188,29 +188,29 @@ function stripChecksum(flat: string): string | null {
 }
 
 /**
- * Bỏ dấu gạch + hoa hoá, và bóc chữ số kiểm nếu có.
+ * Drops the dashes + uppercases, and strips the check digit if present.
  *
- * Bóc là thứ giữ **tương thích ngược**: một máy đã ghép đôi bằng ID đời cũ (không chữ số kiểm)
- * vẫn khớp với chính nó ở bản mới — nếu so nguyên chuỗi thì bản nâng cấp sẽ cắt mọi cặp đã ghép,
- * tức tự tay dựng lại đúng sự cố mà chữ số kiểm sinh ra để tránh.
+ * Stripping is what keeps **backward compatibility**: a machine paired with an old-style ID (no check digit)
+ * still matches itself in the new version — comparing the whole string, the upgrade would cut every existing pair,
+ * i.e. recreate by hand exactly the incident the check digit was born to prevent.
  */
 export const normalizeDeviceId = (id: string): string => {
   const flat = id.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
   return stripChecksum(flat) ?? flat;
 };
 
-/** `true` khi chuỗi mang chữ số kiểm ĐÚNG — để bề mặt bắt lỗi chép NGAY lúc dán. */
+/** `true` when the string carries a CORRECT check digit — so the surface catches copy errors RIGHT when pasting. */
 export const deviceIdLooksTyped = (id: string): boolean =>
   stripChecksum(id.replace(/[^A-Za-z0-9]/g, "").toUpperCase()) !== null;
 
-/** 32 byte thô của vân tay (bỏ chữ số kiểm + dấu nối). Không phải ID hợp lệ ⇒ `null`. */
+/** The raw 32 bytes of the fingerprint (check digits + dashes dropped). Not a valid ID ⇒ `null`. */
 export function deviceIdBytes(id: string): Buffer | null {
   const flat = stripChecksum(id.replace(/[^A-Za-z0-9]/g, "").toUpperCase());
   if (!flat) return null;
   const b = unbase32(flat);
   return b && b.length >= 32 ? b.subarray(0, 32) : null;
 }
-/** Dựng lại ID người đọc được từ 32 byte thô — nghịch đảo của `deviceIdBytes`. */
+/** Rebuilds the human-readable ID from the raw 32 bytes — the inverse of `deviceIdBytes`. */
 export function deviceIdFromBytes(raw: Buffer): string {
   return (base32(raw).match(/.{1,7}/g) ?? []).map((g) => g + luhn32(g)).join("-");
 }
@@ -227,17 +227,17 @@ const derToPem = (der: Buffer, label: string): string =>
   `-----BEGIN ${label}-----\n${(der.toString("base64").match(/.{1,64}/g) ?? []).join("\n")}\n-----END ${label}-----\n`;
 
 export interface ChannelIdentity {
-  /** Device ID người đọc được, dạng nhóm-7. */
+  /** Human-readable device ID, in groups of 7. */
   deviceId: string;
-  /** PEM để đưa thẳng cho `node:tls`. */
+  /** PEM to hand straight to `node:tls`. */
   certPem: string;
   keyPem: string;
   certDer: Buffer;
 }
 
 /**
- * Đọc danh tính từ thư mục, sinh mới nếu chưa có.
- * Khoá riêng ghi mode 0600 — cùng kỷ luật `share.key` (plan/16 §7).
+ * Reads the identity from the folder, generates a new one if there is none.
+ * The private key is written with mode 0600 — same discipline as `share.key` (plan/16 §7).
  */
 export function loadOrCreateIdentity(dir: string, cn = "zemory"): ChannelIdentity {
   const certPath = join(dir, "device.crt");
@@ -259,14 +259,14 @@ export function loadOrCreateIdentity(dir: string, cn = "zemory"): ChannelIdentit
 }
 
 /**
- * Vân tay của chứng chỉ ĐỐI PHƯƠNG lấy từ socket TLS.
- * `raw` là DER — đúng thứ device ID được băm ra, nên không có chuyện lệch khuôn.
+ * Fingerprint of the PEER's certificate taken from the TLS socket.
+ * `raw` is the DER — exactly what the device ID is hashed from, so the format cannot drift.
  */
 export function peerDeviceId(raw: Buffer | undefined): string | null {
   return raw && raw.length > 0 ? deviceIdFromDer(raw) : null;
 }
 
-/** Kiểm chứng chỉ tự dựng có đọc lại được không — dùng cho `doctor`/test. */
+/** Checks that the hand-built certificate can be read back — used by `doctor`/tests. */
 export function certIsParsable(der: Buffer): boolean {
   try {
     const x = new X509Certificate(der);

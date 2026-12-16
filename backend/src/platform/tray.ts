@@ -1,7 +1,7 @@
 // System-tray icon (plan 14 §6.E) — the "app-like" presence the user asked for
 // (like DuAnA's tray): one icon with a menu to Open the cockpit or Quit the
 // daemon. Uses systray2 (MIT), which ships a prebuilt Go helper binary per-OS —
-// no node-gyp compile; license reviewed (HP điều 2). FAIL-OPEN (HP điều 9): if the
+// no node-gyp compile; license reviewed (constitution article 2). FAIL-OPEN (constitution article 9): if the
 // tray can't start, the daemon runs exactly as before, just without an icon.
 //
 // One icon, NO "ghost" pile-up: the tray helper is a CHILD of the daemon, the
@@ -45,9 +45,9 @@ export function startTray(url: string, hooks: TrayHooks): void {
           title: "Quit zemory",
           tooltip: "Stop the background daemon",
           onClick: () => {
-            // Giết khay TRƯỚC rồi mới tắt daemon: chỉ tiến trình khay mới bảo được Windows bỏ icon
-            // (NIM_DELETE). Tắt daemon trước thì nó chết vì stdin EOF và icon còn lại dạng MA cho tới
-            // khi người dùng vô tình rê chuột qua (user báo 2026-07-21).
+            // Kill the tray FIRST, then stop the daemon: only the tray process can tell Windows to drop the icon
+            // (NIM_DELETE). Stop the daemon first and it dies on stdin EOF, leaving the icon behind as a GHOST until
+            // the user happens to move the mouse over it (user reported 2026-07-21).
             stopTray();
             hooks.onQuit();
           },
@@ -55,7 +55,7 @@ export function startTray(url: string, hooks: TrayHooks): void {
       ],
     },
     () => {
-      tray = null; // khay chết — bỏ tham chiếu, daemon không đổi gì
+      tray = null; // tray died — drop the reference, the daemon changes nothing
     },
   );
 }
@@ -66,10 +66,10 @@ export function setTrayStatus(line: string): void {
 }
 
 /**
- * Bỏ icon khay (lúc tắt daemon / trong test).
+ * Remove the tray icon (when the daemon stops / in tests).
  *
- * Nay là ĐỒNG BỘ: ta phóng thẳng tiến trình khay nên `kill()` là tín hiệu OS, không phải một vòng
- * IPC như bản cũ — không còn gì để chờ, và cũng không còn cửa cho icon ma.
+ * Now SYNCHRONOUS: we launch the tray process directly, so `kill()` is an OS signal, not an
+ * IPC round trip as in the old version — nothing left to wait for, and no door left for a ghost icon.
  */
 export function stopTray(): void {
   const t = tray;

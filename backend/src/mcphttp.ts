@@ -1,26 +1,26 @@
-// MCP over HTTP — bề mặt thứ hai của CÙNG bộ tool (`tools/index.ts`), cho agent không
-// spawn được tiến trình con: chạy trong máy ảo/sandbox, hoặc host chỉ nói HTTP.
+// MCP over HTTP — the second surface of the SAME tool set (`tools/index.ts`), for agents that cannot
+// spawn a child process: running in a VM/sandbox, or a host that only speaks HTTP.
 //
-// Vì sao cần (đối chiếu engram 2026-08-02): engram có `serve`, zemory chỉ stdio — stdio đòi
-// host phải khởi được tiến trình `zemory` trên CÙNG máy. Agent nào không làm được thì coi
-// như zemory không tồn tại.
+// Why it is needed (compared against engram 2026-08-02): engram has `serve`, zemory only stdio — stdio requires
+// the host to be able to start the `zemory` process on the SAME machine. For any agent that cannot, zemory
+// might as well not exist.
 //
-// KHÔNG có tool nào mới ở đây: cùng `handleMcpRequest`, chỉ đổi lớp chuyên chở. Thêm tool
-// vào một transport mà transport kia không có là đúng thứ làm sổ nói khác code.
+// There is NO new tool here: the same `handleMcpRequest`, only the transport layer changes. Adding a tool
+// to one transport that the other lacks is exactly what makes the ledger say something different from the code.
 //
-// GIỚI HẠN, nói thẳng để không ai kỳ vọng sai: server bind LOOPBACK (HP điều 7 — dữ liệu
-// không rời máy). Container Docker mặc định KHÔNG với tới `127.0.0.1` của host: phải chạy
-// `--network host`, hoặc map cổng, hoặc để agent nói qua một chặng chuyển tiếp trên host.
-// Bind ra ngoài loopback là mở kho nhớ ra mạng — không làm mặc định, và không lén làm.
+// LIMITS, said plainly so nobody expects wrongly: the server binds LOOPBACK (constitution article 7 — data
+// does not leave the machine). A Docker container by default does NOT reach the host's `127.0.0.1`: it must run
+// `--network host`, or map the port, or have the agent talk through a relay hop on the host.
+// Binding beyond loopback opens the memory store to the network — not done by default, and not done on the sly.
 
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { handleMcpRequest } from "./mcp.js";
 import { checkLoopback } from "./util/loopback.js";
 
-const DEFAULT_MCP_HTTP_PORT = 4445; // 4444 là daemon UI; cạnh nhau cho dễ nhớ
+const DEFAULT_MCP_HTTP_PORT = 4445; // 4444 is the UI daemon; next to each other to be easy to remember
 
-const MAX_BODY = 1_000_000; // JSON-RPC của MCP là tin nhắn nhỏ; chặn ở đây để không ai nhồi RAM
+const MAX_BODY = 1_000_000; // MCP's JSON-RPC messages are small; capped here so nobody can stuff the RAM
 
 function send(res: ServerResponse, code: number, body: unknown): void {
   const text = typeof body === "string" ? body : JSON.stringify(body);
@@ -76,15 +76,15 @@ export async function handleHttpMcp(req: IncomingMessage, res: ServerResponse): 
       error: { code: -32700, message: err instanceof Error ? err.message : "Parse error." },
     });
   }
-  // Batch: MCP cho phép gửi mảng. Trả mảng đúng thứ tự, bỏ các phần tử là notification
-  // (handleMcpRequest trả undefined) — y hệt đường stdio, không đẻ ngữ nghĩa riêng.
+  // Batch: MCP allows sending an array. Return an array in the same order, dropping the elements that are notifications
+  // (handleMcpRequest returns undefined) — exactly like the stdio path, no semantics of its own.
   if (Array.isArray(parsed)) {
     const out = (await Promise.all(parsed.map((m) => handleMcpRequest(m)))).filter((r) => r !== undefined);
     return out.length ? send(res, 200, out) : send(res, 202, "");
   }
   const response = await handleMcpRequest(parsed as Parameters<typeof handleMcpRequest>[0]);
-  // Notification (`notifications/*`) không có phản hồi ⇒ 202, KHÔNG phải body rỗng 200:
-  // client chờ JSON mà nhận chuỗi rỗng sẽ báo lỗi parse ở phía nó.
+  // Notifications (`notifications/*`) have no response ⇒ 202, NOT an empty 200 body:
+  // a client waiting for JSON that receives an empty string reports a parse error on its side.
   return response ? send(res, 200, response) : send(res, 202, "");
 }
 
@@ -97,5 +97,5 @@ export async function runMcpHttp(port = DEFAULT_MCP_HTTP_PORT): Promise<void> {
     server.listen(port, "127.0.0.1", resolve);
   });
   console.error(`zemory mcp — HTTP transport on http://127.0.0.1:${port}/mcp (loopback only)`);
-  await new Promise<void>(() => {}); // chạy tới khi bị dừng
+  await new Promise<void>(() => {}); // runs until stopped
 }

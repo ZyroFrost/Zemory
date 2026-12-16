@@ -10,9 +10,9 @@ import { syncTargets } from "../memory/channel/index.js";
 
 (async () => {
   try {
-    // MỌI kênh đang bật đều được ghi — không còn chọn một (user chốt 2026-09-16).
-    // An toàn được là nhờ `wmKeyFor`: mỗi kênh giữ MỐC DELTA RIÊNG. Dùng chung một mốc như bản
-    // cũ thì kênh nào đẩy trước sẽ nuốt luôn phần của kênh kia, im lặng và vĩnh viễn.
+    // EVERY enabled channel gets written — no more picking one (user settled 2026-09-16).
+    // It is safe thanks to `wmKeyFor`: each channel keeps its OWN DELTA WATERMARK. Sharing one watermark as the old
+    // version did, whichever channel pushes first swallows the other channel's share, silently and forever.
     const targets = syncTargets();
     if (!targets.length) {
       console.log(JSON.stringify({ ok: false, error: "no sync channel enabled" }));
@@ -32,8 +32,8 @@ import { syncTargets } from "../memory/channel/index.js";
       // the time of each step, for the failure detail: the 12/12 run reached "done" and hung 47 min with no way to tell where
       console.error(`[phase-at] ${new Date(now).toISOString()} ${phase}`);
     };
-    // Chạy TUẦN TỰ, không song song: hai lượt xuất cùng lúc là hai kẻ đọc-ghi cùng cuốn sổ delta
-    // và cùng khoá ghi của kho — đúng thứ điều 11 cấm.
+    // Runs SEQUENTIALLY, not in parallel: two exports at once are two readers-writers on the same delta ledger
+    // and the same store write lock — exactly what constitution article 11 forbids.
     let r = null;
     const channels = [];
     // The fast lane's embed lane owns embedding (plan/24 §12.7) ⇒ skip this round's embed step; the Drive export still
@@ -44,7 +44,7 @@ import { syncTargets } from "../memory/channel/index.js";
       // past "done" syncDrive still stamps the version on the Drive folder: this line tells a hang there from one after it
       console.error(`[phase-at] ${new Date().toISOString()} returned ${tgt.channel}`);
       channels.push({ channel: tgt.channel, dir: tgt.dir, push: one.push, exportedBytes: one.exportedBytes });
-      // Kết quả CHÍNH giữ nguyên hình dạng cũ cho `/sync-status` (kênh đầu tiên = Drive khi có).
+      // The MAIN result keeps its old shape for `/sync-status` (the first channel = Drive when present).
       if (!r) r = one;
     }
     phaseMs[curPhase] = (phaseMs[curPhase] ?? 0) + (Date.now() - curSince);
@@ -56,10 +56,10 @@ import { syncTargets } from "../memory/channel/index.js";
     // this process alive for the daemon to find stuck
     process.stdout.write(`${JSON.stringify({ ok: true, ...r, channels, phases })}\n`, () => process.exit(0));
   } catch (e) {
-    // 🔴 STACK RA STDERR, không chỉ `message` vào JSON (2026-08-26). Lỗi thật của lượt sync
-    // 26/08 để lại đúng bốn chữ `UNKNOWN: unknown error, write` — không đủ để biết phép ghi
-    // NÀO ném, nên không vá được mù. `message` là thứ người dùng đọc trên UI; `stack` là thứ
-    // phiên sau cần, và nó phải đi ra một kênh KHÁC để không nhét stack vào bề mặt.
+    // 🔴 STACK TO STDERR, not just `message` into the JSON (2026-08-26). The real error of the sync run
+    // of 26/08 left exactly four words `UNKNOWN: unknown error, write` — not enough to know WHICH write
+    // threw, so it could not be patched blind. `message` is what the user reads in the UI; `stack` is what the
+    // next session needs, and it must go out on a DIFFERENT channel so the stack is not stuffed into the surface.
     console.error(e instanceof Error ? (e.stack ?? e.message) : String(e));
     console.log(JSON.stringify({ ok: false, error: e instanceof Error ? e.message : String(e) }));
     process.exitCode = 1;

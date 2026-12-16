@@ -1,5 +1,5 @@
 // Cross-encoder reranker — an OPTIONAL final-stage rescorer for recall
-// (docs/plan/05_rag.md, Giai đoạn E). The vector lane is a BI-encoder: it scores
+// (docs/plan/05_rag.md, Phase E). The vector lane is a BI-encoder: it scores
 // query and document SEPARATELY, then compares vectors — fast, but it never lets
 // the two texts "see" each other. A CROSS-encoder reads the (query, doc) PAIR
 // together in one forward pass and yields a sharper relevance score. We only

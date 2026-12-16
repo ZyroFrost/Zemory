@@ -1,26 +1,26 @@
-// DỌN TIẾN TRÌNH TRÌNH DUYỆT MỒ CÔI — mảnh còn thiếu của vòng tự dọn.
+// CLEANS UP ORPHANED BROWSER PROCESSES — the missing piece of the self-cleaning loop.
 //
-// Vòng dọn đã có (`jobs/scheduler.scratchTick`, mỗi 6 giờ) quét **THƯ MỤC**: `sweepScratchpads`
-// (nháp của phiên agent) và `sweepBrowserProfiles` (profile bị dời sang bên). Không ai quét
-// **TIẾN TRÌNH**. Đo 2026-09-12: **75 tiến trình Edge headless** còn sống từ 10:17 sáng — 9 cửa sổ
-// dò + con của chúng, mỗi cửa sổ giữ một profile tạm `%TEMP%\zemory-peek-*`. Chúng không hiện trong
-// `git status`, không cổng nào soi, và người dùng chỉ thấy Task Manager đầy tiến trình lạ
-// (user: *"cái này phải tự dọn chứ, sao để nó đẻ ra quài dc"*).
+// The existing cleanup loop (`jobs/scheduler.scratchTick`, every 6 hours) sweeps **FOLDERS**: `sweepScratchpads`
+// (agent session scratch) and `sweepBrowserProfiles` (profiles moved aside). No one swept
+// **PROCESSES**. Measured 2026-09-12: **75 headless Edge processes** still alive since 10:17 am — 9 probe
+// windows + their children, each window holding a temp profile `%TEMP%\zemory-peek-*`. They do not show in
+// `git status`, no gate looks at them, and the user only sees Task Manager full of strange processes
+// (user: *"this has to clean itself up, how can it keep spawning them like that"*).
 //
-// 🔴 BỐN RÀNG BUỘC AN TOÀN — giết nhầm trình duyệt của người dùng là hỏng nặng hơn cả cái đang chữa:
-//  ① chỉ tiến trình có `--user-data-dir` trỏ vào profile CỦA ZEMORY: `<kho>/data/browser/…` hoặc một
-//     thư mục tạm tên `zemory-*`. Trình duyệt thường của người dùng không bao giờ mang cờ đó.
-//  ② **CHỈ HEADLESS.** Cửa sổ THẤY ĐƯỢC là cửa sổ đăng nhập đang chờ NGƯỜI (`startLoginWatch` canh
-//     tới 15 phút, và người dùng có quyền để đó đăng nhập sau) — tự đóng nó là cướp việc của họ.
-//     Headless thì ngược lại: không ai nhìn thấy, sống sót chỉ có thể là rác.
-//  ③ **QUÁ TUỔI** (mặc định 30 phút): một lượt quét web thật kéo dài vài phút; cắt ngang nó là làm
-//     hỏng đúng việc đang chạy.
-//  ④ **CÓ JOB ĐANG CHẠY THÌ KHÔNG ĐỤNG GÌ** — người gọi truyền `busy` vào; đây là chốt cuối, vì ①–③
-//     đều là suy đoán gián tiếp còn cái này là sự thật trực tiếp.
-// Cố ý KHÔNG đụng `<kho>/cockpit/browser` (bản lùi `msedge --app` của chính cửa sổ app) — đó là
-// giao diện người dùng đang mở, không phải rác.
+// 🔴 FOUR SAFETY CONSTRAINTS — killing the user's own browser by mistake is worse than what is being fixed:
+//  ① only processes whose `--user-data-dir` points to a ZEMORY profile: `<store>/data/browser/…` or a
+//     temp folder named `zemory-*`. The user's normal browser never carries that flag.
+//  ② **HEADLESS ONLY.** A VISIBLE window is a sign-in window waiting for a PERSON (`startLoginWatch` watches
+//     up to 15 minutes, and the user may leave it there to sign in later) — closing it by ourselves steals their work.
+//     Headless is the opposite: no one can see it, so a survivor can only be junk.
+//  ③ **OVER AGE** (default 30 minutes): a real web scan lasts a few minutes; cutting it off breaks
+//     exactly the work in progress.
+//  ④ **IF A JOB IS RUNNING, TOUCH NOTHING** — the caller passes `busy` in; this is the final latch, because ①–③
+//     are all indirect guesses while this one is a direct fact.
+// DELIBERATELY does NOT touch `<store>/cockpit/browser` (the `msedge --app` fallback of the app window itself) — that is
+// a user interface that is open, not junk.
 //
-// Fail-open toàn phần (HP điều 9): không liệt kê được tiến trình thì bỏ lượt, không bao giờ ném.
+// Full fail-open (constitution article 9): if processes cannot be listed, skip the round, never throw.
 
 import { execFileSync } from "node:child_process";
 import { platform, tmpdir } from "node:os";
@@ -28,24 +28,24 @@ import { readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Hai ngưỡng tuổi, KHÁC NHAU có chủ đích:
- *  · `BG_SWEEP_MIN_AGE_MS` (30 phút) — vòng dọn NỀN, chạy khi không ai nhìn ⇒ dè dặt.
- *  · `UI_SWEEP_MIN_AGE_MS` (5 phút) — hàng kiểm + nút *Dọn ngay*: người đang ngồi đó nói "dọn đi",
- *    bắt họ chờ nửa tiếng để dọn thứ đang thấy trước mắt là vô lý; 5 phút vẫn đủ để không cắt ngang
- *    một lượt dò vừa mở.
- * Con số nằm CẠNH NHAU ở đây để lần sau ai đổi thì thấy ngay cả hai, thay vì sửa một chỗ rồi lệch.
+ * Two age thresholds, DIFFERENT on purpose:
+ *  · `BG_SWEEP_MIN_AGE_MS` (30 minutes) — the BACKGROUND cleanup loop, runs when no one is watching ⇒ cautious.
+ *  · `UI_SWEEP_MIN_AGE_MS` (5 minutes) — the check row + the *Clean now* button: the person sitting there says "clean it",
+ *    making them wait half an hour to clean what they see in front of them is absurd; 5 minutes is still enough not to cut off
+ *    a probe that was just opened.
+ * The numbers sit NEXT TO EACH OTHER here so whoever changes them next time sees both at once, instead of editing one and drifting.
  */
 export const BG_SWEEP_MIN_AGE_MS = 30 * 60_000;
 export const UI_SWEEP_MIN_AGE_MS = 5 * 60_000;
 
 export interface BrowserSweepResult {
-  /** pid đã đóng. */ killed: number[];
-  /** thư mục profile tạm đã xoá kèm. */ dirs: string[];
-  /** pid ĐỦ ĐIỀU KIỆN dọn — bằng `killed` ở lượt thật, và là thứ DUY NHẤT có ở lượt dò.
-   *  Tách riêng để hàng kiểm trên UI đếm được mà KHÔNG phải giết gì (cùng doctrine `paths check`:
-   *  đo trước, ghi sau). */
+  /** pids closed. */ killed: number[];
+  /** temp profile folders deleted along with them. */ dirs: string[];
+  /** pids ELIGIBLE for cleanup — equal to `killed` in a real round, and the ONLY thing present in a dry run.
+   *  Kept separate so the UI check row can count WITHOUT killing anything (same doctrine as `paths check`:
+   *  measure first, write after). */
   candidates: number[];
-  /** vì sao không làm gì (nếu không làm gì). */ skipped?: string;
+  /** why nothing was done (if nothing was done). */ skipped?: string;
 }
 
 export interface Proc {
@@ -56,11 +56,11 @@ export interface Proc {
   windowed?: boolean;
 }
 
-/** Liệt kê tiến trình Chromium kèm dòng lệnh + tuổi. Windows dùng CIM; POSIX dùng `ps`. */
+/** Lists Chromium processes with their command line + age. Windows uses CIM; POSIX uses `ps`. */
 function listChromium(): Proc[] {
   if (platform() === "win32") {
-    // `CreationDate` về dạng CIM_DATETIME (yyyyMMddHHmmss.ffffff±UTCoffset) — đổi sang epoch bằng
-    // chính PowerShell để Node khỏi phải parse khuôn đó.
+    // `CreationDate` comes as CIM_DATETIME (yyyyMMddHHmmss.ffffff±UTCoffset) — converted to epoch by
+    // PowerShell itself so Node does not have to parse that format.
     const ps = String.raw`
 $ErrorActionPreference='SilentlyContinue'
 $win = @{}
@@ -105,14 +105,14 @@ Get-CimInstance Win32_Process -Filter "Name='msedge.exe' or Name='chrome.exe' or
 function killPid(pid: number): boolean {
   try {
     if (platform() === "win32") {
-      // `/T` để đóng cả cây render/gpu — giết mỗi tiến trình cha thì con thành mồ côi lần hai.
+      // `/T` to close the whole render/gpu tree — killing only the parent process orphans the children a second time.
       execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"], { timeout: 15_000, windowsHide: true, stdio: "ignore" });
     } else {
       process.kill(pid, "SIGKILL");
     }
     return true;
   } catch {
-    return false; // đã tự thoát, hoặc không đủ quyền — lượt sau thử lại
+    return false; // already exited by itself, or not enough rights — the next round tries again
   }
 }
 
@@ -147,7 +147,7 @@ export function freeSlotProfile(profileDir: string): "open" | "freed" | "none" {
   return "freed";
 }
 
-/** Thư mục tạm `zemory-*` mà tiến trình đang giữ (nếu có) — xoá kèm sau khi đóng. */
+/** The `zemory-*` temp folder the process holds (if any) — deleted along with it after closing. */
 function tempProfileOf(cmd: string): string | null {
   const m = /--user-data-dir="?([^"\s]+)"?/u.exec(cmd);
   if (!m) return null;
@@ -158,10 +158,10 @@ function tempProfileOf(cmd: string): string | null {
 }
 
 /**
- * @param opts.profileRoot `<kho>/data/browser` — profile khe của zemory.
- * @param opts.busy        có job web đang chạy không (đúng thì KHÔNG đụng gì).
- * @param opts.minAgeMs    tuổi tối thiểu mới coi là mồ côi.
- * @param opts.dryRun      chỉ ĐẾM, không đóng gì (hàng kiểm trên UI và `--dry-run` của CLI).
+ * @param opts.profileRoot `<store>/data/browser` — zemory's slot profiles.
+ * @param opts.busy        whether a web job is running (if true, touch NOTHING).
+ * @param opts.minAgeMs    minimum age before it counts as orphaned.
+ * @param opts.dryRun      only COUNT, close nothing (the UI check row and the CLI's `--dry-run`).
  */
 export function sweepOrphanBrowsers(opts: { profileRoot: string; busy?: boolean; minAgeMs?: number; dryRun?: boolean }): BrowserSweepResult {
   const res: BrowserSweepResult = { killed: [], dirs: [], candidates: [] };
@@ -180,16 +180,16 @@ export function sweepOrphanBrowsers(opts: { profileRoot: string; busy?: boolean;
     // browser stayed in the background, or one whose daemon died (13/12: two such Brave held the ChatGPT and Copilot
     // profiles for hours and every Borrow said "the sign-in window is open"). A window the person can see is never closed.
     if (!/--headless/u.test(cmd) && !windowless(p, procs)) continue;
-    // ③ quá tuổi
+    // ③ over age
     if (!(p.ageMs >= minAge)) continue;
     const norm = cmd.replace(/\\/gu, "/").toLowerCase();
-    // ① của zemory: profile khe, hoặc profile tạm `zemory-*`
+    // ① zemory's: a slot profile, or a `zemory-*` temp profile
     const mine = norm.includes(root) || /--user-data-dir="?[^"]*[/\\]zemory-/u.test(norm);
     if (!mine) continue;
-    // Không bao giờ đụng bản lùi `--app` của chính cửa sổ cockpit.
+    // Never touch the `--app` fallback of the cockpit window itself.
     if (norm.includes("/cockpit/browser")) continue;
     res.candidates.push(p.pid);
-    if (opts.dryRun) continue; // lượt DÒ: đếm xong là thôi, không đụng vào tiến trình nào
+    if (opts.dryRun) continue; // DRY run: done once counted, touch no process
     const tmpDir = tempProfileOf(cmd);
     if (killPid(p.pid)) {
       res.killed.push(p.pid);
@@ -198,7 +198,7 @@ export function sweepOrphanBrowsers(opts: { profileRoot: string; busy?: boolean;
           rmSync(tmpDir, { recursive: true, force: true });
           res.dirs.push(tmpDir);
         } catch {
-          /* trình duyệt vừa chết còn giữ khoá — lượt sau xoá */
+          /* the browser that just died still holds a lock — the next round deletes it */
         }
       }
     }
@@ -207,12 +207,12 @@ export function sweepOrphanBrowsers(opts: { profileRoot: string; busy?: boolean;
 }
 
 /**
- * Thư mục tạm `zemory-*` còn sót mà KHÔNG tiến trình nào giữ (chủ đã chết trước khi kịp dọn).
+ * Leftover `zemory-*` temp folders that NO process holds (the owner died before it could clean up).
  *
- * Vì sao cần lượt RIÊNG chứ không xoá ngay lúc giết tiến trình: đo 2026-09-12 — `rmSync` ngay sau
- * `taskkill` **trượt** vì cây trình duyệt vừa chết còn giữ khoá file (lượt thử: đóng 2 tiến trình,
- * xoá được 0 thư mục). Nên đường xoá thật là lượt sau, khi khoá đã nhả.
- * Ngưỡng 1 giờ: một lượt dò chỉ sống vài phút, nên thư mục không ai chạm trong một giờ là rác.
+ * Why a SEPARATE round instead of deleting right when killing the process: measured 2026-09-12 — `rmSync` right after
+ * `taskkill` **missed** because the just-killed browser tree still held file locks (test round: closed 2 processes,
+ * deleted 0 folders). So the real deletion path is the next round, once the locks are released.
+ * 1-hour threshold: a probe only lives a few minutes, so a folder no one has touched for an hour is junk.
  */
 export function sweepOrphanTempProfiles(minAgeMs = 3_600_000): string[] {
   const gone: string[] = [];
@@ -226,11 +226,11 @@ export function sweepOrphanTempProfiles(minAgeMs = 3_600_000): string[] {
         rmSync(dir, { recursive: true, force: true });
         gone.push(dir);
       } catch {
-        /* đang bị giữ — lượt sau */
+        /* still held — next round */
       }
     }
   } catch {
-    /* không đọc được temp — bỏ lượt */
+    /* cannot read temp — skip the round */
   }
   return gone;
 }

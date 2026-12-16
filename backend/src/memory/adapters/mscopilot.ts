@@ -1,19 +1,19 @@
 // Microsoft Copilot (copilot.microsoft.com) web adapter — lane `mscopilot-web`, origin=web.
-// **KHAI DANH, CHƯA PARSE.**
+// **NAME DECLARED, NOT YET PARSED.**
 //
-// 🔴 ĐÂY KHÔNG PHẢI GitHub Copilot. Ba sản phẩm trùng tên, ba kho khác nhau (`plan/07 §17.3`):
-//   · `copilot`      — GitHub Copilot, tài khoản GitHub, API `api.individual.githubcopilot.com`
-//   · `mscopilot`    — cái này: Copilot cá nhân, tài khoản Microsoft (MSA), hạ tầng họ Sydney
-//   · `m365copilot`  — Microsoft 365 Copilot, tài khoản CÔNG TY (Entra ID), lịch sử ở Substrate
-// Gộp chúng một chữ "copilot" là trộn ba tài khoản của ba hệ vào một lane — user chỉ ra đúng chỗ
-// này 2026-09-11: *"vậy cái này phải tách 3 cái riêng"*.
+// 🔴 THIS IS NOT GitHub Copilot. Three products with the same name, three different stores (`plan/07 §17.3`):
+//   · `copilot`      — GitHub Copilot, GitHub account, API `api.individual.githubcopilot.com`
+//   · `mscopilot`    — this one: personal Copilot, Microsoft account (MSA), Sydney-family infrastructure
+//   · `m365copilot`  — Microsoft 365 Copilot, a COMPANY account (Entra ID), history in Substrate
+// Merging them under one word "copilot" mixes three accounts of three systems into one lane — the user pointed out exactly this
+// on 2026-09-11: *"so this has to be split into 3 separate ones"*.
 //
-// Vì sao một adapter chưa đọc được gì vẫn đáng tồn tại: cây Nguồn dựng danh sách nền từ
-// `allAdapters()` (`memory/scope.ts`, khối "BỘ CHUẨN"), nên nguồn chưa đăng ký là VÔ HÌNH trên UI
-// — kể cả sau khi người dùng đã đăng nhập. Khai danh là điều kiện để có cái mà bấm.
+// Why an adapter that cannot read anything yet is still worth having: the Sources tree builds the platform list from
+// `allAdapters()` (`memory/scope.ts`, the "STANDARD SET" block, Vietnamese heading), so an unregistered source is INVISIBLE in the UI
+// — even after the user has logged in. Declaring the name is the condition for having something to click.
 //
-// Đường KÉO chưa mở: chưa có phiên thật nào để dò, và `plan/07 §1` cấm viết parser bằng phỏng đoán.
-// Khi có phiên, dò `listExpr`/`convExpr` theo `plan/07 §17.5` rồi mới điền `parseFileMulti`.
+// The PULL path is not open yet: there has been no real session to probe, and `plan/07 §1` forbids writing a parser on guesses.
+// Once there is a session, probe `listExpr`/`convExpr` per `plan/07 §17.5` and only then fill in `parseFileMulti`.
 
 import { basename, join } from "node:path";
 import { safeReaddir, toTranscript } from "./_shared.js";
@@ -32,14 +32,14 @@ export const msCopilotAdapter: Adapter = {
       .filter((t): t is TranscriptFile => !!t);
   },
 
-  /** Khoá phiên theo TÊN FILE — ổn định và không cần parse (cùng lối `copilot`/`cowork`). */
+  /** Session key by FILE NAME — stable and needs no parsing (same way as `copilot`/`cowork`). */
   sessionId(filePath: string): string {
     return "mscopilot-file-" + basename(filePath).replace(/.[^.]+$/, "");
   },
 
-  // Trả `null` = "không đọc được file này"; `ingestFile` KHÔNG ghi `ingest_state` cho ca đó, nên
-  // khi parser thật xong thì lượt quét sau nạp lại đủ. Tiền tố phiên khai ở
-  // `PLATFORMS.mscopilot.sessionPrefix`; `scanweb-platforms.test` so hai giá trị nên không lệch được.
+  // Returning `null` = "cannot read this file"; `ingestFile` does NOT write `ingest_state` for that case, so
+  // once the real parser is done the next scan ingests it fully. The session prefix is declared in
+  // `PLATFORMS.mscopilot.sessionPrefix`; `scanweb-platforms.test` compares the two values so they cannot drift.
   parseFileMulti(): ParsedSessionMulti[] | null {
     return null;
   },

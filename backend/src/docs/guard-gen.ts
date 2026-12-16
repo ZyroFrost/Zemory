@@ -1,21 +1,21 @@
-// ADAPT v2 · §4b — thang cưỡng chế: SINH bộ chốt chặn lớp ① từ marker.
+// ADAPT v2 · §4b — the enforcement ladder: GENERATE the tier ① blockers from the marker.
 //
-// Vì sao phải là MÁY CHẶN chứ không phải chữ trong docs: ba sự cố đã đo bên repo tham
-// chiếu (secret lên GitHub 2026-08-04 dù hiến pháp ĐÃ có chữ cấm · bản vá mất vì sống ở
-// working tree · push thẳng nhánh chung) — tầng "agent đọc luật rồi tuân" sụp đúng chỗ
-// đắt nhất, vì nó là quan sát-phát-hiện-sau, không ngăn được lúc xảy ra.
+// Why it must be a MACHINE THAT BLOCKS rather than words in docs: three incidents measured in the reference
+// repo (a secret pushed to GitHub 2026-08-04 even though the constitution ALREADY had words forbidding it · a patch lost because it lived in the
+// working tree · a direct push to a shared branch) — the "agent reads the rule and obeys" tier collapses exactly where it is
+// costliest, because it is observe-and-detect-afterwards, it cannot prevent the moment it happens.
 //
-// Kiến trúc (bám bản mẫu chạy thật `harness/hooks/` của repo tham chiếu):
-//   · `policy.json`        — MỘT nguồn luật lớp ①; mọi chốt cùng đọc, sửa luật một chỗ.
-//   · `guard.cjs`          — PreToolUse: exit 2 = CHẶN trước khi hành động chạm đĩa/mạng,
-//                            stderr trả về cho agent đọc. GENERIC — mọi thứ riêng-repo
-//                            nằm trong policy.json, nên guard không cần sinh lại khi đổi luật.
-//   · `precommit-guard.cjs`— chốt biên commit (chặn secret trong staging), phủ CẢ NGƯỜI.
-// Bản mẫu viết guard bằng Python vì repo đó là dự án Python; ở đây sinh bằng Node —
-// runtime DUY NHẤT chắc chắn có mặt trên repo đã cài zemory, khỏi đoán python/python3.
+// Architecture (follows the really-running template `harness/hooks/` of the reference repo):
+//   · `policy.json`        — ONE source of tier ① rules; every blocker reads it, rules are edited in one place.
+//   · `guard.cjs`          — PreToolUse: exit 2 = BLOCK before the action touches disk/network,
+//                            stderr goes back for the agent to read. GENERIC — everything repo-specific
+//                            lives in policy.json, so the guard need not be regenerated when rules change.
+//   · `precommit-guard.cjs`— the commit boundary blocker (blocks secrets in staging), covering PEOPLE TOO.
+// The template wrote the guard in Python because that repo is a Python project; here it is generated in Node —
+// the ONLY runtime certain to be present on a repo with zemory installed, no guessing python/python3.
 //
-// Luật flag (một-lần): guard thấy flag ⇒ cho qua ⇒ XOÁ ngay — lần sau phải xin lại.
-// Riêng nhóm secret KHÔNG có flag. Agent chỉ được tạo flag SAU khi user nói rõ trong phiên.
+// Flag rule (one-shot): the guard sees a flag ⇒ lets it through ⇒ DELETES it at once — next time it must be asked for again.
+// The secret group alone has NO flag. The agent may only create a flag AFTER the user says so plainly in the session.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -107,23 +107,23 @@ function actDoorsOf(root: string): Array<{ dir: string; re: string }> {
 }
 
 export interface GuardGenResult {
-  /** Thư mục hooks (nhà của policy + guard + flags). */
+  /** Hooks folder (home of policy + guard + flags). */
   hooksDir: string;
-  /** File vừa ghi mới. */
+  /** Files newly written. */
   added: string[];
-  /** File đã có, giữ nguyên (không phải của zemory hoặc nội dung đã khớp). */
+  /** Files already present, kept as is (not zemory's, or the content already matches). */
   kept: string[];
-  /** Đường cấm ghi đang có hiệu lực (từ marker `protected`). */
+  /** Write-forbidden paths in effect (from the marker's `protected`). */
   protectedWrite: string[];
 }
 
-/** Mẫu secret MẶC ĐỊNH — đúng bộ của bản mẫu, trừ các tên riêng của repo đó.
- *  `*.env` thêm 2026-08-20: bộ cũ chỉ có `.env`/`.env.*` nên `git add ipos_loader.env` /
- *  `prod.env` LỌT SẠCH trên mọi repo dùng mặc định (đo tái lập từ báo cáo repo PBI) —
- *  trong khi comment nhánh secret lại tự nhận "app/x.env vẫn bị bắt". File `<tên>.env`
- *  là hình dạng secret phổ biến nhất; tên mẫu (example/sample) đi qua secret_allow. */
-// EXPORT để cổng nội dung của `template-parity` so bản ship cowork với đúng bộ mẫu này —
-// policy.json ship từng bị sửa TAY (20/08) mà không cổng nào thấy (#12, user gật 21/08).
+/** DEFAULT secret patterns — exactly the template's set, minus that repo's own names.
+ *  `*.env` added 2026-08-20: the old set only had `.env`/`.env.*` so `git add ipos_loader.env` /
+ *  `prod.env` SLIPPED THROUGH COMPLETELY on every repo using the default (reproduced from the PBI repo report) —
+ *  while the secret branch's comment claimed "app/x.env is still caught". A `<name>.env` file
+ *  is the most common secret shape; sample names (example/sample) go through secret_allow. */
+// EXPORTED so `template-parity`'s content gate compares the shipped cowork copy against exactly this pattern set —
+// the shipped policy.json was once edited BY HAND (20/08) with no gate noticing (#12, user nodded 21/08).
 export const SECRET_DEFAULTS = [".env", ".env.*", "*.env", "*.pem", "*.ppk", "id_rsa*", "id_ed25519*", "*.key"];
 export const SECRET_ALLOW_DEFAULTS = [".env.example", "example.env", "sample.env"];
 
@@ -145,7 +145,7 @@ export function findSqlStores(root: string): string[] {
   return out.sort();
 }
 
-/** policy.json sinh từ marker — marker là nguồn, file này là DẪN XUẤT sinh lại được. */
+/** policy.json generated from the marker — the marker is the source, this file is a DERIVATIVE that can be regenerated. */
 function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
   let protectedWrite: string[] = [];
   let secretExtra: string[] = [];
@@ -154,9 +154,9 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
   let allowedSqlServers: string[] = [];
   let repoGates: string[] = [];
   let dockerPrune = false;
-  // readMarker: MỘT người đọc marker (đã lột BOM). Bản đầu tự parse ở đây và nuốt lỗi
-  // im lặng — fixture Windows (Set-Content ghi BOM) đã chứng minh policy sinh ra MẤT
-  // `protected` mà không ai hay. Marker hỏng ⇒ policy chỉ còn bộ mặc định (secret vẫn gác).
+  // readMarker: ONE reader of the marker (BOM already stripped). The first version parsed it here itself and swallowed errors
+  // silently — a Windows fixture (Set-Content writes a BOM) proved the generated policy LOST
+  // `protected` with nobody noticing. Broken marker ⇒ the policy keeps only the default set (secrets still guarded).
   const marker = readMarker(root);
   if (marker) {
     const j = marker.data as {
@@ -184,7 +184,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
     });
     secretExtra = strs(j.secretNames);
     secretAllowExtra = strs(j.secretAllow);
-    // Ngoài-project (2026-10-06): chỗ ghi ngoài repo user đã cho phép sẵn + máy chủ SQL được nhắm tới.
+    // Outside the project (2026-10-06): write places outside the repo the user has already allowed + the SQL servers targeted.
     allowedRoots = strs(j.allowedRoots);
     allowedSqlServers = strs(j.allowedSqlServers);
     // The repo's own gates for its constitution (Dept_FIN 2026-10-07: they hand-edited .git/hooks/pre-commit to add one).
@@ -210,7 +210,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
   const readFirstExtra = marker ? (Array.isArray((marker.data as { readFirst?: unknown }).readFirst) ? ((marker.data as { readFirst: unknown[] }).readFirst.filter((x): x is string => typeof x === "string" && Boolean(x.trim())).map((x) => x.trim().replace(/\\/g, "/"))) : []) : [];
   const isApp = ((marker?.data as { profile?: unknown } | undefined)?.profile ?? "app") === "app";
   // Only the sections that hold rules with no machine gate are forced (plan/27 §3): the 02 core, and in 01 the
-  // read-carefully block, the articles it lists and "## Mục đích". A file without those markers is due in full.
+  // read-carefully block, the articles it lists and the "## Purpose" heading (written in Vietnamese). A file without those markers is due in full.
   // 06_CHANGES left the set the same day — looked up with `zemory changelog search`.
   // Folder harness (plan/28 §0e): the core is not read by the agent — it is injected at session start — so only 05_TODO is
   // forced; the structure trigger points at the repo's INDEX.md.
@@ -282,14 +282,14 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
     secret_reason: "a secret must never enter a commit — there is NO flag to get past this (price already paid: a secret reached GitHub 2026-08-04)",
     // literal secret VALUES (not only secret file names) — one source for the 02-21 write hook and the pre-commit latch
     secret_values: SECRET_VALUES,
-    // `*.key` CÓ MẶT ở đây dù bản mẫu gốc không có: nhất quán với secret_names — đã cấm
-    // COMMIT thì cũng cấm ĐỌC vào transcript (phiên agent bị ingest vào DB rồi theo bundle
-    // đi xa; chìa lọt vào transcript là kịch bản plan/16 §4 cấm). Đo thật trên zemory:
-    // Read data/share.key từng đi qua êm vì thiếu đúng mẫu này.
+    // `*.key` IS PRESENT here even though the original template does not have it: consistent with secret_names — what is forbidden to
+    // COMMIT is also forbidden to READ into the transcript (agent sessions get ingested into the DB and then travel far in
+    // bundles; a key leaking into a transcript is the scenario plan/16 §4 forbids). Measured for real on zemory:
+    // Read data/share.key once went through smoothly because exactly this pattern was missing.
     key_read_block: ["*.pem", "*.ppk", "id_rsa*", "id_ed25519*", "*.key"],
     key_read_reason: "the contents of a key file must never be read, returned or logged; the key PATH is only a path",
-    // Ngoài-project (2026-10-06, sự cố `db-warehouse-15`: agent tạo DB + linked server, đổi
-    // `max server memory` trên SQL local, ghi file ra ổ ngoài repo). Đường tương đối giải theo gốc repo.
+    // Outside the project (2026-10-06, incident `db-warehouse-15`: the agent created a DB + linked server, changed
+    // `max server memory` on the local SQL, wrote files to a drive outside the repo). Relative paths resolve against the repo root.
     allowed_roots: allowedRoots,
     allowed_sql_servers: allowedSqlServers,
     // Commands precommit-guard.cjs runs after the secret check; non-zero exit blocks the commit.
@@ -329,15 +329,15 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
       docs_write: ".allow-docs-write",
       git_add_all: ".allow-git-add-all",
       delete: ".allow-delete",
-      // Huỷ việc CHƯA COMMIT (`git reset --hard` · `git checkout -- .`): `02_RULES §Git` đã
-      // cấm bằng chữ từ lâu mà không có chốt — đo 2026-08-11 thì cả hai lệnh LỌT sạch.
+      // Discarding UNCOMMITTED work (`git reset --hard` · `git checkout -- .`): `02_RULES` Git section has
+      // forbidden it in words for a long time with no blocker — measured 2026-08-11, both commands SLIPPED through completely.
       discard: ".allow-discard",
-      // Ghi ĐÈ lên file đang có nội dung. User chốt 2026-08-11: *"cái 3 thì khi làm hỏi xác
-      // nhận từ user trước khi làm thôi… vẫn hook để bảo đảm sẽ cảnh báo trước"* — nên đây
-      // là cổng HỎI, không phải cổng cấm.
+      // OVERWRITING a file that has content. User settled 2026-08-11: *"for number 3, when doing it just ask the user
+      // for confirmation before doing it… still hook it to make sure it warns first"* — so this
+      // is an ASK gate, not a forbid gate.
       overwrite: ".allow-overwrite",
-      // Làm việc NGOÀI project: ghi ra đường tuyệt đối ngoài repo · SQL bắt máy chủ ghi file ·
-      // SQL đổi cấu hình máy chủ / nhắm máy chủ ngoài `allowedSqlServers`. Một cờ cho cả ba nhánh.
+      // Working OUTSIDE the project: writing to an absolute path outside the repo · SQL making the server write files ·
+      // SQL changing server config / targeting a server outside `allowedSqlServers`. One flag for all three branches.
       outside: ".allow-outside",
       // plan/33: opening a translation of a harness part (`<part>.<code>.md`) to edit it - agents read the English header only
       translation: ".allow-translation",
@@ -360,7 +360,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
   };
 }
 
-// ── guard.cjs — nguồn nhúng (như db.ts nhúng SQL). CHỈ stdlib, chạy mọi nơi có node. ──
+// ── guard.cjs — embedded source (as db.ts embeds SQL). ONLY stdlib, runs anywhere node exists. ──
 // The guard.cjs source is cut into modules/guard/guard-src-<n>.ts (04/12) so a fix never grows one long file; joined in order here.
 const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_2 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
 
@@ -454,10 +454,10 @@ process.exit(0);
 `;
 
 /**
- * Sinh bộ chốt vào `<nhà harness>/hooks/` (cạnh agent-dir — cùng nhà với đồ của tool).
- * KHÔNG ghi đè file không mang dấu zemory (N1); file của mình thì làm tươi khi lệch
- * (cùng khuôn refresh ROOT_ENTRIES). KHÔNG tự cắm con trỏ runtime — việc nối vào
- * `.claude/settings.json` / `.pre-commit-config.yaml` in ra cho user quyết (4.2).
+ * Generate the blockers into `<harness home>/hooks/` (next to agent-dir — same home as the tool's things).
+ * Does NOT overwrite files without the zemory mark (N1); our own files get refreshed when they drift
+ * (same pattern as refreshing ROOT_ENTRIES). Does NOT wire the runtime pointer itself — hooking into
+ * `.claude/settings.json` / `.pre-commit-config.yaml` is printed out for the user to decide (4.2).
  */
 /**
  * Matcher PreToolUse phai khai DU cac tool guard can soi.
@@ -498,14 +498,14 @@ export function guardMatcherGaps(settingsText: string | null): string[] | null {
   return GUARD_MATCHER.split("|").filter((t) => !covered.has(t));
 }
 
-/** Doctor: file chốt ĐÃ SINH nhưng đã TRÔI khỏi bản `hook guard` sẽ sinh hôm nay.
+/** Doctor: blocker files ALREADY GENERATED but DRIFTED from the version `hook guard` would generate today.
  *
- *  Vì sao phải có máy nhắc (đề xuất từ 05_TODO, nóng lên sau NGÀY CÓ HAI vòng vá guard
- *  2026-08-20 — PowerShell sáng · `.git/`-path + `*.env` chiều): guard KHÔNG tự làm mới,
- *  `generateGuards` chỉ chạy khi gõ `zemory hook guard`, nên mỗi lần zemory vá guard là mọi
- *  repo đã cắm giữ bản HỞ cho tới khi có người NHỚ đi sinh lại — mà "nhớ" chính là thứ luật
- *  guardrail nói không đáng tin. CHỈ soi file mang dấu của zemory (bản user tự sửa: để yên,
- *  nhắc là nhiễu); thiếu hẳn file thì nhánh doctor sẵn có lo. Fail-open: đọc lỗi ⇒ bỏ qua. */
+ *  Why a machine reminder is needed (proposal from 05_TODO, made urgent after the DAY WITH TWO guard patch rounds
+ *  2026-08-20 — PowerShell in the morning · `.git/`-path + `*.env` in the afternoon): the guard does NOT refresh itself,
+ *  `generateGuards` only runs when `zemory hook guard` is typed, so every time zemory patches the guard every
+ *  wired repo keeps the LEAKY version until someone REMEMBERS to regenerate — and "remembering" is exactly what the
+ *  guardrail rule says is not trustworthy. ONLY inspects files carrying zemory's mark (a copy the user edited: leave it,
+ *  reminding is noise); a file missing entirely is handled by the existing doctor branch. Fail-open: read error ⇒ skip. */
 export function guardDrift(projectRoot: string): string[] {
   const folder = isFolderHarness(harnessPathsAt(projectRoot).agent);
   const hooksDir = hooksDirOf(projectRoot);
@@ -642,7 +642,7 @@ export function generateGuards(projectRoot: string, opts: { built?: string } = {
     for (const h of RULE_HOOKS.filter((x) => !x.folderOnly)) put(h.file, h.source, oursJs);
   }
   put("precommit-guard.cjs", PRECOMMIT_SOURCE, oursJs);
-  // Flag không bao giờ được theo commit — .gitignore cục bộ trong chính thư mục hooks.
+  // Flags must never follow a commit — a local .gitignore inside the hooks folder itself.
   // + the once-per-session reminder memory of the door hooks (rule-hooks-src.ts `remindOnce`) — runtime state, never committed.
   if (folder) {
     const state = stateDirOf(projectRoot);
@@ -721,10 +721,10 @@ function toolPrecommit(script: string): boolean {
 }
 
 /**
- * CẮM chốt commit vào git: tạo `pre-commit` gọi `precommit-guard.cjs` khi repo CHƯA có pre-commit nào.
- * Đo 2026-10-07: 6/18 repo sinh `precommit-guard.cjs` mà git không bao giờ gọi — secret vào staging lọt qua đúng cái chốt
- * "phủ cả người". Cùng lý lẽ với `wireGuard`: chốt sinh ra mà không cắm là luật bằng chữ. pre-commit CỦA REPO (không gọi
- * guard) thì để yên — ghép vào script của người khác là đoán; trả "other" để lệnh nói ra.
+ * WIRE the commit blocker into git: create a `pre-commit` calling `precommit-guard.cjs` when the repo has NO pre-commit yet.
+ * Measured 2026-10-07: 6/18 repos generated `precommit-guard.cjs` that git never calls — secrets in staging slip past exactly the blocker
+ * "covering people too". Same reasoning as `wireGuard`: a blocker generated but not wired is a rule in words. The REPO'S OWN pre-commit (not calling
+ * the guard) is left alone — splicing into someone else's script is guessing; return "other" so the command says so.
  */
 export function wirePrecommit(projectRoot: string, guardRel: string): "wired" | "guard" | "dead" | "other" | "none" | "no-git" {
   const state = precommitState(projectRoot);
@@ -762,8 +762,8 @@ export function guardCommand(guardRel: string): string {
 /**
  * Wires the guard into the repo's runtime: `.claude/settings.json` › PreToolUse, matcher `GUARD_MATCHER` → `guardCommand`.
  *
- * 🔄 Supersede the old line "the tool does not wire it for you — the user reviews and adds it" (user 2026-10-07: *"phải
- * theo chuẩn toàn bộ chứ, đây là luật mà… bộ kiểm của zemory quản có đồng bộ ko"*). Measured that day: 6 of 17 repos had a
+ * 🔄 Supersede the old line "the tool does not wire it for you — the user reviews and adds it" (user 2026-10-07: *"it has to
+ * follow the whole standard, this is a rule that… does zemory's checker keep it in sync or not"*). Measured that day: 6 of 17 repos had a
  * generated guard that NOTHING called (no settings file), and zemory itself ran it without `PowerShell`/`MultiEdit`.
  * A guard that is generated but not wired is a rule in words only. Merge, never overwrite: other hooks of the repo stay;
  * an existing guard group is WIDENED to the full matcher, never narrowed. Returns what changed, or null.

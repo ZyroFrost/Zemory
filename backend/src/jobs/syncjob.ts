@@ -24,38 +24,38 @@ export interface SyncJobStatus {
   /**
    * Tail of the child's stderr, kept ONLY for a failed run.
    *
-   * 🔴 Vì sao có (2026-08-26): bản cũ dùng `stdio: ["ignore","pipe","ignore"]` ⇒ stderr của con
-   * bị **bỏ thẳng vào hư không**, và `daemon.log` chỉ ghi `auto-sync: job finished`. Lượt sync
-   * 26/08 hỏng để lại đúng bốn chữ `UNKNOWN: unknown error, write`, không stack, không dòng nào
-   * nói phép ghi nào ném — nên chẩn đoán phải suy từ trạng thái đĩa thay vì đọc lỗi. Đó đúng là
-   * kiểu "làm sai trong im lặng" mà `02_RULES §Hành xử` cấm. Chỉ giữ ĐUÔI (8 KB) vì phần đáng
-   * đọc là chỗ ném.
+   * 🔴 Why it exists (2026-08-26): the old version used `stdio: ["ignore","pipe","ignore"]` ⇒ the child's stderr
+   * was **dumped straight into the void**, and `daemon.log` only recorded `auto-sync: job finished`. The sync round of
+   * 26/08 failed leaving exactly four words `UNKNOWN: unknown error, write`, no stack, not a line
+   * saying which write threw — so diagnosis had to be inferred from disk state instead of reading the error. That is exactly
+   * the "doing it wrong in silence" kind that `02_RULES §Hành xử` forbids. Only the TAIL (8 KB) is kept because the part worth
+   * reading is where it threw.
    *
-   * Giữ khi lượt HỎNG, **hoặc** khi stderr có dòng đánh dấu `[sync]`. Vế thứ hai bắt được lúc
-   * soi lại diff của chính lượt vá này: sự kiện đáng giá nhất — *"Drive ném lỗi giả, đếm lại
-   * thấy khối vẫn đủ"* — chỉ xảy ra ở lượt **THÀNH CÔNG**, nên điều kiện "chỉ giữ khi hỏng" sẽ
-   * vứt đúng thứ cần giữ. Tiến độ thường (`merging chunk 3/41`) không mang dấu này nên vẫn bị bỏ.
+   * Kept when the round FAILED, **or** when stderr has a line marked `[sync]`. The second clause was caught while
+   * reviewing the diff of this very fix: the most valuable event — *"Drive throws a fake error, a recount
+   * shows the block is still complete"* — only happens on a **SUCCESSFUL** round, so the condition "keep only on failure" would
+   * throw away exactly what must be kept. Ordinary progress (`merging chunk 3/41`) carries no such mark so it is still dropped.
    */
   stderr?: string;
-  /** BƯỚC đang chạy (mã ngắn: `scan` · `merge` · `lock-wait:<ai>` · `export` · `write` · `verify`
-   *  · `embed` · `done`) — CHỈ có khi `running:true`. Xem `share.ts::onProgress`. */
+  /** The STEP running (short code: `scan` · `merge` · `lock-wait:<who>` · `export` · `write` · `verify`
+   *  · `embed` · `done`) — ONLY present when `running:true`. See `share.ts::onProgress`. */
   phase?: string;
 }
 
-/** Giữ đuôi stderr, không giữ đầu: chỗ ném nằm ở cuối. */
+/** Keep the tail of stderr, not the head: where it threw is at the end. */
 const STDERR_TAIL = 8192;
-/** Dấu của một sự kiện ĐÁNG GIỮ do lớp sync tự in ra, kể cả khi lượt chạy thành công. */
+/** Mark of an event WORTH KEEPING printed by the sync layer itself, even when the round succeeds. */
 const NOTABLE = /\[sync\]/;
-/** Tiền tố dòng BƯỚC trên stderr con — xem `syncrun.ts`. */
+/** Prefix of the STEP line on the child's stderr — see `syncrun.ts`. */
 const PHASE_PREFIX = "[phase] ";
 
 /**
- * Trích BƯỚC mới nhất từ một khối stderr vừa tới. Hàm THUẦN để cổng đo (tách khỏi closure của
- * `startSyncJob`) — user 2026-08-30: *"phải hiện tiến trình sync đang bước nào"*.
+ * Extract the newest STEP from a stderr chunk just received. A PURE function for the gate to measure (separate from the closure of
+ * `startSyncJob`) — user 2026-08-30: *"it must show which step the sync is at"*.
  *
- * `data` event của Node cắt luồng byte tuỳ ý, KHÔNG theo ranh giới dòng — một dòng `[phase] write`
- * có thể tới làm hai lượt gọi (`"[phase] wr"` rồi `"ite\n"`). `prevBuf` giữ phần dở của lượt trước;
- * chỉ dòng ĐỦ `\n` mới được tính. Nhiều dòng `[phase]` trong cùng một khối ⇒ lấy dòng CUỐI (mới nhất).
+ * Node's `data` event cuts the byte stream arbitrarily, NOT at line boundaries — a `[phase] write` line
+ * may arrive as two calls (`"[phase] wr"` then `"ite\n"`). `prevBuf` holds the unfinished part of the previous call;
+ * only lines COMPLETE with `\n` count. Several `[phase]` lines in one chunk ⇒ take the LAST one (newest).
  */
 export function extractPhase(prevBuf: string, chunk: string, prevPhase: string): { phase: string; buf: string } {
   const lines = (prevBuf + chunk).split("\n");
@@ -68,40 +68,40 @@ export function extractPhase(prevBuf: string, chunk: string, prevPhase: string):
 let status: SyncJobStatus = { running: false, startedAt: 0 };
 let child: ChildProcess | null = null;
 
-// ── WATCHDOG — một lượt sync KHÔNG được phép kẹt vĩnh viễn (vá 2026-08-30) ──────────────────
-// Ca thật cùng ngày, HAI lần: Google Drive File Stream đơ ở tầng OS ⇒ syscall của con sync treo
-// không trả về cũng không ném ⇒ `status.running` đứng `true` MÃI MÃI ⇒ mọi lượt tự sync sau
-// nhường vô hạn ("đang chờ một lượt sync đang chạy") — sync chết mà không ai biết, phải tay
-// người giết. Mọi lớp retry (26/08) chỉ trị lỗi NÉM; đây là lỗi TREO, chỉ có giết-tiến-trình
-// mới gỡ được (đã kiểm chứng trên chính cú treo thật: TerminateProcess ăn, syscall trong-tiến-
-// trình thì không ngắt được).
+// ── WATCHDOG — a sync round is NOT allowed to get stuck forever (fix of 2026-08-30) ──────────────────
+// A real case the same day, TWICE: Google Drive File Stream froze at the OS level ⇒ the sync child's syscall hung,
+// neither returning nor throwing ⇒ `status.running` stayed `true` FOREVER ⇒ every later auto-sync
+// yielded endlessly ("waiting for a running sync round") — sync dead without anyone knowing, a human had to
+// kill it. Every retry layer (26/08) only treats THROWN errors; this is a HANG, only killing the process
+// can clear it (verified on the real hang itself: TerminateProcess works, an in-process
+// syscall cannot be interrupted).
 //
-// VÌ SAO GIẾT LÀ AN TOÀN (đo, không phải cảm giác): mọi bước ghi của lượt sync đều idempotent —
-// watermark chỉ nhích khi khối CHỨNG MINH có mặt (`appendVerdict`), merge dedup theo chữ ký
-// khối, embed ghi transaction từng tin. Giết oan một lượt dài hợp lệ chỉ tốn MỘT lượt làm lại
-// ở nhịp kế; để kẹt thì mất sync VĨNH VIỄN. Trần 90′: lượt nặng nhất đo được ~40′ (đẩy bù ~500
-// tin); baseline/gộp hiếm hoi có thể dài hơn — chấp nhận trả giá một lượt retry cho ca hiếm đó.
+// WHY KILLING IS SAFE (measured, not a feeling): every write step of a sync round is idempotent —
+// the watermark only moves when a block is PROVEN present (`appendVerdict`), merge dedups by block
+// signature, embed writes a transaction per message. Wrongly killing a valid long round only costs ONE redo
+// on the next beat; letting it stay stuck loses sync FOREVER. Cap 90′: the heaviest round measured was ~40′ (pushing a catch-up of ~500
+// messages); a rare baseline/merge may run longer — we accept paying one retry for that rare case.
 const SYNC_WATCHDOG_MS = 90 * 60_000;
 /**
- * Trần RIÊNG cho bước `embed` — 180′. Vì sao phải tách theo BƯỚC (báo oan thật, đo 14:27 cùng
- * ngày): một lượt embed 56′ bị đèn gọi là "nghi kẹt (Drive hang?)" trong khi con đang cày
- * 3.552 s CPU — embed là việc LOCAL (Drive không treo được nó), trần 500 tin/lượt nhưng tin
- * tool-dump dài chunk thành nhiều cửa sổ nên 30–60′ là hợp lệ. Giết nó ở 90′ là giết oan việc
- * thật; các bước ĐỤNG DRIVE (scan/merge/export/write/verify/lock-wait) thì 45–90′ đã là chết chắc.
+ * A SEPARATE cap for the `embed` step — 180′. Why it must be split by STEP (a real false alarm, measured 14:27 the same
+ * day): a 56′ embed round was called "suspected stuck (Drive hang?)" by the light while the child was grinding
+ * 3,552 s of CPU — embed is LOCAL work (Drive cannot hang it), capped at 500 messages/round but long
+ * tool-dump messages chunk into many windows, so 30–60′ is valid. Killing it at 90′ wrongly kills real
+ * work; for the steps that TOUCH DRIVE (scan/merge/export/write/verify/lock-wait), 45–90′ already means certainly dead.
  */
-/** Export cho `syncHealthOf` (ui.ts) — đèn đỏ "runStuck" của bước embed phải nổ ĐÚNG mốc
- *  watchdog giết, không được là một con số chép tay thứ hai để rồi trôi khỏi nhau. */
+/** Exported for `syncHealthOf` (ui.ts) — the embed step's red "runStuck" light must fire at EXACTLY the mark
+ *  the watchdog kills at, not a second hand-copied number that then drifts apart. */
 export const SYNC_WATCHDOG_EMBED_MS = 180 * 60_000;
-/** Đặt NGAY TRƯỚC khi giết — để `finish()` gắn đúng lý do thay vì "sync exited null" vô hồn. */
+/** Set RIGHT BEFORE killing — so `finish()` attaches the right reason instead of a soulless "sync exited null". */
 let watchdogReason: string | null = null;
 
-/** Hàm thuần cho cổng đo: lượt chạy từ `startedAt` tới `now` đã quá trần chưa — trần THEO BƯỚC. */
+/** A pure function for the gate: has the round from `startedAt` to `now` exceeded its cap — the cap PER STEP. */
 export function syncWatchdogDue(startedAt: number, now: number, curPhase: string = ""): boolean {
   const maxMs = curPhase === "embed" ? SYNC_WATCHDOG_EMBED_MS : SYNC_WATCHDOG_MS;
   return startedAt > 0 && now - startedAt > maxMs;
 }
 
-/** Giết lượt sync kẹt quá trần. Trả `true` nếu vừa giết — người gọi (scheduler) log một dòng. */
+/** Kill a sync round stuck past its cap. Returns `true` if it just killed — the caller (scheduler) logs a line. */
 export function watchdogSyncJob(now: number = Date.now()): boolean {
   if (!status.running || !child) return false;
   if (!syncWatchdogDue(status.startedAt, now, phase)) return false;
@@ -118,13 +118,13 @@ export function watchdogSyncJob(now: number = Date.now()): boolean {
   try {
     child.kill();
   } catch {
-    /* already gone — exit handler sẽ dọn */
+    /* already gone — the exit handler will clean up */
   }
   return true;
 }
-/** BƯỚC hiện tại, đọc theo thời gian thực từ dòng `[phase] ...` mới nhất trên stderr con. */
+/** The current STEP, read in real time from the newest `[phase] ...` line on the child's stderr. */
 let phase = "";
-/** Đuôi chưa xuống dòng của kênh phase — `data` event có thể cắt ngang một dòng. */
+/** The not-yet-newline-terminated tail of the phase channel — a `data` event may cut a line in the middle. */
 let phaseBuf = "";
 
 export function syncJobRunning(): boolean {
@@ -144,10 +144,10 @@ export function syncJobStatus(): SyncJobStatus {
 /**
  * dist/jobs/syncjob.js → sibling dist/jobs/syncrun.js.
  *
- * `ZEMORY_SYNC_RUNNER` thay được đường này. Nó tồn tại để **cổng soi HÀNH VI thay vì soi chữ
- * trong mã**: thứ đáng canh ở đây là *"lượt hỏng có giữ được stderr không"* và *"ống stderr có
- * ai hút không"*, mà cả hai chỉ đo được bằng một tiến trình con thật. Chạy lượt sync THẬT trong
- * gate là không khả thi (cần kênh Drive + chìa + hàng chục phút), nên con giả là đường duy nhất.
+ * `ZEMORY_SYNC_RUNNER` can replace this path. It exists so **the gate checks BEHAVIOUR instead of checking words
+ * in the code**: what is worth watching here is *"does a failed round keep its stderr"* and *"is anyone draining the stderr
+ * pipe"*, and both can only be measured with a real child process. Running a REAL sync round in the
+ * gate is not feasible (it needs the Drive channel + key + tens of minutes), so a fake child is the only way.
  */
 function runnerEntry(): string {
   const override = process.env.ZEMORY_SYNC_RUNNER;
@@ -155,22 +155,22 @@ function runnerEntry(): string {
   return join(dirname(fileURLToPath(import.meta.url)), "syncrun.js");
 }
 
-/** Nhịp và số lượt thử lại sau khi đã bảo chuỗi bảo trì nhường. 8 × 750 ms = 6 giây —
- *  dư cho một tiến trình con chết và chuỗi chạy tới `finally`, mà vẫn đủ ngắn để người bấm
- *  nút thấy nó khởi động chứ không thấy im lặng. */
+/** The interval and number of retries after telling the maintenance chain to yield. 8 × 750 ms = 6 seconds —
+ *  plenty for a child process to die and the chain to reach `finally`, yet short enough that the person who pressed the
+ *  button sees it start rather than seeing silence. */
 const PREEMPT_SETTLE_MS = 750;
 const PREEMPT_TRIES = 8;
 
 /**
- * Sau khi nhường: thử giành token theo nhịp, KHÔNG chờ bận.
+ * After yielding: try to grab the token at intervals, NOT busy-waiting.
  *
- * Hết lượt mà vẫn không vào được thì phải NÓI RA (`status`), vì đây là đường của một cú bấm
- * nút — im lặng ở đây là để người dùng nhìn một vòng xoay không bao giờ dừng, đúng thứ
- * `02_RULES §Bề mặt CHẾT THEO nền` gọi là kiểu hỏng tệ nhất.
+ * If it still cannot get in after the last try it must SAY SO (`status`), because this is the path of a button
+ * press — silence here leaves the user watching a spinner that never stops, exactly what
+ * `02_RULES §Bề mặt CHẾT THEO nền` calls the worst kind of breakage.
  */
 function scheduleClaimRetry(onDone: ((s: SyncJobStatus) => void) | undefined, opts: { lowPriority?: boolean }, left: number): void {
   setTimeout(() => {
-    if (status.running) return; // ai đó đã khởi động rồi
+    if (status.running) return; // someone has already started it
     const s = startSyncJob(onDone, { ...opts, preempt: false });
     if (s.running) return;
     if (left > 1) return scheduleClaimRetry(onDone, opts, left - 1);
@@ -190,31 +190,31 @@ export function startSyncJob(
 ): SyncJobStatus {
   if (status.running) return status;
   if (!claimDaemonJob("sync")) {
-    // 🔴 KHÔNG còn từ chối cụt (user chốt 2026-08-28: *"muốn schedule với cả bấm sync now"*).
+    // 🔴 NO more flat refusal (user settled 2026-08-28: *"want both the schedule and pressing sync now"*).
     //
-    // Câu cũ ở đây là *"the user can simply retry when the spinner clears"* — một giả định
-    // SAI mà không ai kiểm: nó chỉ đúng nếu con kia chạy vài phút. Đo log thật 27–28/08:
-    // embed chạy **30 phút → 3 tiếng** mỗi lượt, và daemon bị khởi động lại trước khi nó xong
-    // ⇒ trong **19 giờ** auto-sync KHÔNG THỬ nổi một lần, watermark đứng, 5.266 tin ứ lại.
-    // "Cứ bấm lại đi" là lời khuyên không dùng được, và cái nút thành cửa cụt.
+    // The old sentence here was *"the user can simply retry when the spinner clears"* — a WRONG
+    // assumption nobody checked: it only holds if the other child runs for a few minutes. Measured in the real log 27–28/08:
+    // embed ran **30 minutes → 3 hours** per round, and the daemon was restarted before it finished
+    // ⇒ for **19 hours** auto-sync could NOT TRY even once, the watermark stood still, 5,266 messages piled up.
+    // "Just press it again" is unusable advice, and the button became a dead end.
     //
-    // Nay tách theo NGƯỜI GỌI, đúng thứ tự ưu tiên `plan/14 §3` (người bấm > máy tự chạy):
-    //  · `preempt` (nút Đồng bộ ngay) ⇒ bảo chuỗi bảo trì NHƯỜNG rồi vào — người đang ngồi chờ;
-    //  · không cờ (auto-sync của scheduler) ⇒ nhường lượt, `syncTick` đã tự hẹn lại sau 3 phút.
+    // Now split by CALLER, in the priority order of `plan/14 §3` (a person pressing > the machine running on its own):
+    //  · `preempt` (the Sync now button) ⇒ tell the maintenance chain to YIELD, then go in — a person is sitting and waiting;
+    //  · no flag (the scheduler's auto-sync) ⇒ yield the turn, `syncTick` has already rescheduled itself for 3 minutes later.
     if (!opts.preempt) {
       return { running: false, startedAt: 0, ok: false, error: "another background job is writing the memory — queued, it will run on its own shortly" };
     }
     if (!yieldDaemonJob("Đồng bộ ngay")) {
-      // Không phải chuỗi bảo trì đang giữ (vd một CLI ngoài) — thứ đó KHÔNG cắt được: nó là
-      // tiến trình của người khác, và giết nó là thao tác bất khả đảo trên việc mình không sở hữu.
+      // Not the maintenance chain holding it (e.g. an outside CLI) — that one can NOT be cut: it is
+      // someone else's process, and killing it is an irreversible operation on work we do not own.
       return { running: false, startedAt: 0, ok: false, error: "another writer holds the memory (not the maintenance chain) — try again shortly" };
     }
-    // Chuỗi nhả token ở `finally`, tức vài vòng event loop SAU khi con chết. KHÔNG chờ bận
-    // trong handler HTTP — khoá event loop của daemon là đúng lỗi đã đo hôm nay (một lời gọi
-    // nặng bỏ đói mọi lời gọi sau nó). Nên: trả "đang nhường" ngay, rồi thử lại theo nhịp.
+    // The chain releases the token in `finally`, i.e. a few event loop turns AFTER the child dies. NO busy-waiting
+    // in the HTTP handler — locking the daemon's event loop is exactly the bug measured today (one heavy
+    // call starving every call after it). So: return "yielding" at once, then retry at intervals.
     //
-    // Phải thử NHIỀU lần: con embed chết không tức thời, và bản nháp đầu chỉ thử MỘT lần nên
-    // trượt là hỏng hẳn — đúng kiểu lỗi câm mà cả trang này sinh ra để diệt.
+    // Must try SEVERAL times: the embed child does not die instantly, and the first draft tried only ONCE so
+    // a miss meant total failure — exactly the kind of silent bug this whole page was born to kill.
     scheduleClaimRetry(onDone, opts, PREEMPT_TRIES);
     return { running: false, startedAt: 0, ok: false, error: "yielding the maintenance job — sync starts in a moment" };
   }
@@ -225,7 +225,7 @@ export function startSyncJob(
   let err = "";
   let c: ChildProcess;
   try {
-    // stderr là "pipe", KHÔNG "ignore" — xem chú thích ở `SyncJobStatus.stderr`.
+    // stderr is "pipe", NOT "ignore" — see the note at `SyncJobStatus.stderr`.
     // Thread cap ONLY for the machine-started round (same boundary as the priority drop below).
     const env = backgroundChildEnv(process.env, !!opts.lowPriority);
     // The fast lane's EMBED LANE owns embedding while it is on (plan/24 §12.7) ⇒ the round skips its embed step — measured
@@ -238,27 +238,27 @@ export function startSyncJob(
     return status;
   }
   child = c;
-  // Hạ ưu tiên CHỈ khi lượt sync này do MÁY tự chạy (scheduler). Cùng hàm này còn phục vụ nút
-  // "Đồng bộ ngay" — lúc đó người dùng đang NGỒI CHỜ, hạ ưu tiên là bắt họ chờ lâu hơn.
-  // Phân biệt "việc nền" với "việc người dùng xin" quan trọng hơn bản thân mức ưu tiên.
+  // Lower priority ONLY when this sync round was started by the MACHINE (scheduler). The same function also serves the
+  // "Sync now" button — then the user is SITTING AND WAITING, and lowering priority makes them wait longer.
+  // Telling "background work" from "work the user asked for" matters more than the priority level itself.
   if (opts.lowPriority && c.pid) {
     try {
       setPriority(c.pid, constants.priority.PRIORITY_BELOW_NORMAL);
     } catch {
-      /* thiếu quyền đổi ưu tiên — vẫn chạy, chỉ là không nhường */
+      /* no permission to change priority — still runs, just does not yield */
     }
   }
   c.stdout?.on("data", (d: Buffer) => {
     out += String(d);
     if (out.length > 262144) out = out.slice(-262144); // keep the tail — the JSON line is last
   });
-  // PHẢI hút stderr, không chỉ mở nó: ống không ai đọc thì đầy 64 KB là con TREO ở `write` —
-  // biến một lớp chẩn đoán thành một kiểu hỏng mới (đúng luật "thêm một lớp là thêm một chỗ hỏng").
+  // MUST drain stderr, not just open it: a pipe nobody reads fills at 64 KB and the child HANGS in `write` —
+  // turning a diagnostic layer into a new kind of breakage (exactly the law "adding a layer adds a place to break").
   c.stderr?.on("data", (d: Buffer) => {
     const s = String(d);
     err += s;
     if (err.length > STDERR_TAIL) err = err.slice(-STDERR_TAIL);
-    // Kênh phase đọc RIÊNG khỏi đuôi `err` (đuôi đó bị CẮT ở 8 KB, phase có thể rơi ra ngoài).
+    // The phase channel is read SEPARATELY from the `err` tail (that tail is CUT at 8 KB, phase lines could fall outside it).
     const r = extractPhase(phaseBuf, s, phase);
     phase = r.phase;
     phaseBuf = r.buf;
@@ -266,7 +266,7 @@ export function startSyncJob(
   const finish = (ok: boolean, error?: string) => {
     if (child === c) child = null;
     releaseDaemonJob();
-    // Bị watchdog giết ⇒ lý do thật là "kẹt quá trần", không phải mã thoát vô hồn của cú kill.
+    // Killed by the watchdog ⇒ the real reason is "stuck past the cap", not the soulless exit code of the kill.
     if (watchdogReason) {
       ok = false;
       error = watchdogReason;
@@ -290,8 +290,8 @@ export function startSyncJob(
       ok: good,
       ...(parsed ? { result: parsed } : {}),
       ...(parsed && parsed.ok === false ? { error: parsed.error } : !ok && error ? { error } : {}),
-      // Lượt hỏng ⇒ giữ (cần stack). Lượt chạy được ⇒ chỉ giữ nếu có dấu `[sync]`, vì tiến độ
-      // thường thì giữ lại chỉ làm log phình — xem chú thích ở `SyncJobStatus.stderr`.
+      // A failed round ⇒ keep it (the stack is needed). A round that ran ⇒ keep only if it has the `[sync]` mark, because keeping
+      // ordinary progress only bloats the log — see the note at `SyncJobStatus.stderr`.
       ...(err.trim() && (!good || NOTABLE.test(err)) ? { stderr: err.trim() } : {}),
     };
     onDone?.(status);

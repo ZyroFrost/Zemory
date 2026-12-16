@@ -88,9 +88,9 @@ export interface ExportMemoryBundleOptions extends MemoryShareKeyOptions {
    */
   ownHost?: string;
   /**
-   * GÓI BÙ VECTOR: id tin CŨ cần chở vector dù tin không nằm trong gói. Dùng cho
-   * `memory vectors-catchup` — bù phần kho chung còn thiếu bằng cách NỐI THÊM một khối nhỏ,
-   * KHÔNG ghi đè kho chung (HP điều 16). Gói khi đó có thể 0 tin mà vẫn có ích.
+   * VECTOR CATCH-UP PACKAGE: ids of OLD messages whose vectors must be carried even though the messages are not in the package. Used by
+   * `memory vectors-catchup` — fills what the shared store is missing by APPENDING a small block,
+   * NOT overwriting the shared store (constitution article 16). Such a package may hold 0 messages and still be useful.
    */
   vectorCatchUpIds?: number[];
   /**
@@ -101,7 +101,7 @@ export interface ExportMemoryBundleOptions extends MemoryShareKeyOptions {
   messageCatchUpIds?: number[];
   /**
    * Do NOT stop the delta at the embed frontier: messages go now, their vectors follow in a later block through the
-   * `vec_shipped` ledger. Only the p2p fast lane sets it (user 2026-10-12: *"Tin trước, vector sau"* — embedding first
+   * `vec_shipped` ledger. Only the p2p fast lane sets it (user 2026-10-12: *"Messages first, vectors later"* — embedding first
    * made every block 17–75 s). Every other export keeps the frontier rule.
    */
   vectorsLater?: boolean;
@@ -124,14 +124,14 @@ export interface ExportMemoryBundleResult {
   payload: BundlePayload;
   /** rows payload only: what actually went in, and the new watermark. */
   rows?: { sessions: number; messages: number; since: number; maxMessageId: number; attachments?: number };
-  /** Vector chở kèm trong gói (HP điều 16). Trưng ra để một lượt chở HỤT lộ ngay ở bề mặt —
-   *  lỗ 75% ngày 2026-08-12 sống sót được chính vì con số này không đi tới đâu cả. */
+  /** Vectors carried in the package (constitution article 16). Exposed so a round that carries SHORT shows at once on the surface —
+   *  the 75% hole of 2026-08-12 survived precisely because this number went nowhere. */
   vectorsShipped?: number;
-  /** Id tin (kho nguồn) có vector chính đã vào gói — bên gọi ghi `vec_shipped` SAU khi nối xong. */
+  /** Message ids (source store) whose main vector went into the package — the caller records `vec_shipped` AFTER appending is done. */
   vectorShippedIds?: number[];
   /** local ids of the training_file rows this bundle carried (mark them shipped once the block is proved present) */
   trainingShippedIds?: number[];
-  /** Hàng bị SQLite từ chối lúc nhét vào gói. Khác 0 là có chuyện, đừng bỏ qua. */
+  /** Rows SQLite rejected while putting them into the package. Non-zero means something is wrong, do not ignore it. */
   vectorsRejected?: number;
 }
 
@@ -168,8 +168,8 @@ function readShareSecret(opts: MemoryShareKeyOptions): Buffer {
   const fromEnv = opts.env?.ZEMORY_SHARE_KEY?.trim() ?? process.env.ZEMORY_SHARE_KEY?.trim() ?? "";
   const secret = fromFile || fromEnv;
   if (!secret) {
-    // Câu lỗi cũ chỉ kể tên hai CỜ mà không nói chìa phải nằm ở đâu, nên người dùng ở máy
-    // thứ hai không biết bước kế tiếp là gì. Nay chỉ thẳng vào lệnh.
+    // The old error message only named two FLAGS without saying where the key must be, so the user on the second
+    // machine did not know what the next step was. Now it points straight at the command.
     throw new Error(
       [
         "Chưa có chìa share.",
@@ -233,7 +233,7 @@ interface RowsStats {
   messages: number;
   since: number;
   maxMessageId: number;
-  /** L3: số liên kết đính kèm đã chở (0 khi công tắc tắt). */
+  /** L3: number of attachment links carried (0 when the switch is off). */
   attachments?: number;
   /** training_file rows carried (local ids) */
   trainingIds?: number[];
@@ -276,12 +276,12 @@ function buildRowsSnapshot(
         : { match: "", params: [] as unknown[] };
       const notExcluded = (col: string) =>
         excl.match ? ` AND ${col} NOT IN (SELECT id FROM src.sessions s WHERE ${excl.match})` : "";
-      // CHẶN TRÊN = ranh giới đã nhúng (`embedFrontierId`): tin chưa có vector thì để chuyến
-      // sau đi CÙNG vector của nó (HP điều 16). Số nội suy thẳng vì nó là `number` đã ép kiểu —
-      // cùng nếp `vecship.ts`, không rải chuỗi ngoài vào SQL.
+      // UPPER BOUND = the embedded boundary (`embedFrontierId`): a message without a vector waits for the next trip
+      // to go TOGETHER with its vector (constitution article 16). The number is interpolated directly because it is a `number` already cast —
+      // the same habit as `vecship.ts`, no outside strings scattered into SQL.
       const untilSql = opts.until !== undefined ? ` AND id <= ${Number(opts.until)}` : "";
-      // 🔴 A DELTA SHIPS ONLY WHAT THIS MACHINE ORIGINATED (user ruling 2026-10-07: *"1 máy gửi, máy kia đồng ý thì ngưng…
-      // lỡ mà nối 3-4 máy vào group nó sẽ loop lên kinh khủng"*). Measured that day: 29 of 377 deltas this machine exported
+      // 🔴 A DELTA SHIPS ONLY WHAT THIS MACHINE ORIGINATED (user ruling 2026-10-07: *"one machine sends, the other agrees and then it stops…
+      // if 3-4 machines get joined into the group it will loop like crazy"*). Measured that day: 29 of 377 deltas this machine exported
       // re-shipped 2,242 messages that had come FROM the other machine — a merge gives them fresh local ids, so `id > since`
       // picks them up again. With two machines that is waste; with three it is an echo: A→B, B→C, C→A… forever. A session's
       // `host` is the machine that INGESTED it, so "mine" = `host` is this machine; `NULL`/`'unknown'` (pre-v4 rows) count
@@ -303,8 +303,8 @@ function buildRowsSnapshot(
       const stats: RowsStats = { sessions: 0, messages: 0, since, maxMessageId: 0, attachments: 0 };
       db.transaction(() => {
         const maxInStore = (db.prepare("SELECT COALESCE(MAX(id),0) m FROM src.messages").get() as { m: number }).m;
-        // Watermark = id CAO NHẤT ĐÃ GỬI, không phải id cao nhất trong kho. Lấy nhầm cái sau
-        // thì phần bị chặn lại (tin chưa có vector) bị đánh dấu "đã gửi" và mất vĩnh viễn.
+        // Watermark = the HIGHEST id SENT, not the highest id in the store. Taking the latter by mistake
+        // marks the held-back part (messages without vectors yet) as "sent" and loses it forever.
         // …and NEVER BELOW `since`: everything ≤ since has already gone. Measured 12/10 (p2p "messages first, vectors
         // next"): the fast push ships messages before their vectors, so the frontier sits BELOW the watermark; the vector
         // round's `until = frontier − 1` then wrote the watermark BACK and the next push re-shipped the same 129 messages.
@@ -339,8 +339,8 @@ function buildRowsSnapshot(
         // the reviewed labels of the training corpora (memory/training-files.ts, plan/38 §5): all of them in a baseline, the
         // unshipped ones in a delta that asks for them
         if (since === 0 || opts.trainingFiles) stats.trainingIds = shipTrainingFiles(db, since === 0, own);
-        // L3: chỉ chở khi máy này BẬT công tắc. Bám đúng tập message vừa chở (delta +
-        // scope exclude) — chở đính kèm của tin không có trong bundle là chở rác.
+        // L3: only carried when this machine has the switch ON. Follows exactly the set of messages just carried (delta +
+        // scope exclude) — carrying attachments of messages not in the bundle is carrying junk.
         if (opts.attachments) {
           db.exec(Q.attachmentShipTable);
           db.prepare(
@@ -386,15 +386,15 @@ export async function exportMemoryBundle(opts: ExportMemoryBundleOptions): Promi
   // "rows" is the default: ship only what merge consumes. "full" (byte snapshot)
   // stays available for a disaster-restore copy.
   const payload: BundlePayload = opts.sinceMessageId ? "rows" : (opts.payload ?? "rows");
-  // TIN VÀ VECTOR ĐI CÙNG CHUYẾN (HP điều 16): dừng gói ngay TRƯỚC tin đầu tiên chưa nhúng.
-  // Không có gì phải chờ ⇒ `null` ⇒ hành vi y như cũ. Xem `embedFrontierId` để biết vì sao.
+  // MESSAGES AND VECTORS TRAVEL ON THE SAME TRIP (constitution article 16): stop the package right BEFORE the first unembedded message.
+  // Nothing to wait for ⇒ `null` ⇒ behaviour exactly as before. See `embedFrontierId` for why.
   //
-  // 🔴 CHỈ ÁP CHO DELTA (`sinceMessageId > 0`). Với `since = 0` — baseline, **GỘP container**,
-  // bàn giao máy — gói là bản THAY THẾ chứ không phải phần thêm: gộp ghi đè kho chung, nên cắt
-  // ở ranh giới đã nhúng sẽ **xoá khỏi kênh** những tin nằm trên ranh giới mà container cũ đang
-  // có. Tin không mất khỏi máy (còn cả trong `.bak`) nhưng kênh hụt cho tới lượt sync sau, và
-  // máy nào merge trúng cửa sổ đó thì nhận thiếu. Giữa "kênh thiếu VECTOR" và "kênh thiếu TIN",
-  // thiếu tin nặng hơn — vector còn bù được bằng `vectors-catchup`, tin thì không.
+  // 🔴 APPLIES ONLY TO DELTAS (`sinceMessageId > 0`). With `since = 0` — baseline, **container MERGE**,
+  // machine handover — the package is a REPLACEMENT, not an addition: a merge overwrites the shared store, so cutting
+  // at the embedded boundary would **remove from the channel** the messages above the boundary that the old container
+  // has. The messages are not lost from the machine (they are still in `.bak` too) but the channel is short until the next sync round, and
+  // any machine merging within that window receives less. Between "channel missing VECTORS" and "channel missing MESSAGES",
+  // missing messages is worse — vectors can still be filled by `vectors-catchup`, messages cannot.
   const frontier = payload === "rows" && opts.sinceMessageId && !opts.vectorsLater ? embedFrontierId(sourcePath) : null;
   const cuts = [frontier && frontier > 0 ? frontier - 1 : undefined, opts.untilMessageId].filter((x): x is number => typeof x === "number");
   const until = cuts.length ? Math.min(...cuts) : undefined;
@@ -413,10 +413,10 @@ export async function exportMemoryBundle(opts: ExportMemoryBundleOptions): Promi
       : await snapshotSqlite(sourcePath);
   const rows = "stats" in snapshot ? (snapshot.stats as RowsStats) : undefined;
   try {
-    // CHỞ KÈM VECTOR (2026-08-12): máy nhận merge xong là dùng được hybrid ngay, thay vì có
-    // đủ chữ mà recall rơi về FTS cho tới khi nhúng lại xong (đo: FTS-thuần @10 26% nghiêm /
-    // 50% tương đương, so với hybrid 38% / 71% — mất hơn một nửa, đúng phần "hiểu ý câu hỏi").
-    // Chỉ áp cho payload "rows": bản "full" vốn đã là ảnh chụp nguyên kho, có sẵn vector.
+    // CARRYING VECTORS ALONG (2026-08-12): the receiving machine can use hybrid right after merging, instead of having
+    // all the text while recall falls back to FTS until re-embedding finishes (measured: FTS-only @10 26% strict /
+    // 50% equivalent, versus hybrid 38% / 71% — more than half lost, exactly the "understanding the question" part).
+    // Applies only to the "rows" payload: the "full" version is already a snapshot of the whole store, vectors included.
     const shipped =
       payload === "rows" && !opts.attachmentsOnly ? shipVectorsInto(snapshot.path, sourcePath, opts.sinceMessageId, opts.vectorCatchUpIds, opts.untilMessageId) : null;
     if (payload === "full" && opts.excludeLanes?.length) filterSnapshot(snapshot.path, opts.excludeLanes);
@@ -627,9 +627,9 @@ export async function decryptBundleToFile(
 }
 
 export async function importMemoryBundle(opts: ImportMemoryBundleOptions): Promise<ImportMemoryBundleResult> {
-  // Kho chính là CONTAINER nhiều khối, không phải ảnh chụp nguyên kho ⇒ không có gì để "thay
-  // nguyên DB" cả. Chỉ đường sang `--merge` (chạy được cả trên máy trắng: merge tự tạo kho)
-  // thay vì để người dùng nhận câu "Not a zemory encrypted memory bundle" rồi tự đoán.
+  // The main store is a CONTAINER of many blocks, not a snapshot of the whole store ⇒ there is nothing to "replace
+  // the whole DB" with. Point the way to `--merge` (works even on a blank machine: merge creates the store itself)
+  // instead of letting the user get the sentence "Not a zemory encrypted memory bundle" and guess.
   if (isChunkContainer(opts.bundlePath)) {
     throw new Error(
       "Đây là KHO CHÍNH nhiều khối, không phải ảnh chụp nguyên kho — dùng `zemory memory import <file> --merge` " +
@@ -693,9 +693,9 @@ export interface MergeMemoryBundleResult {
   messagesAfter: number;
   sessionsAdded: number;
   messagesAdded: number;
-  /** Vector nhận được từ gói (chở kèm từ 2026-08-12) — 0 với gói đời cũ. */
+  /** Vectors received from the package (carried along since 2026-08-12) — 0 for old-generation packages. */
   vectorsApplied?: number;
-  /** Vì sao KHÔNG nhận vector (thường là lệch cấu hình nhúng). Nói ra thay vì im lặng bỏ. */
+  /** Why vectors were NOT accepted (usually an embedding config mismatch). Said out loud instead of silently dropped. */
   vectorsSkippedReason?: string;
   /** Tables of the bundle holding rows this build does not read (a newer build's side table) - kept in the merged ledger. */
   unreadTables?: string[];
@@ -717,14 +717,14 @@ export interface MergeMemoryBundleResult {
  * changelog (those travel via git, not the memory bundle).
  */
 /**
- * Merge một gói vào kho local. Nhận CẢ HAI hình dạng:
- *  • một bundle đơn (mọi gói đời cũ, và từng khối bên trong container);
- *  • **container nhiều khối** — kho chính trên Drive từ 2026-08-12.
+ * Merge a package into the local store. Accepts BOTH shapes:
+ *  • a single bundle (every old-generation package, and each block inside a container);
+ *  • a **multi-block container** — the main store on Drive since 2026-08-12.
  *
- * 🔴 Vì sao cửa này phải mở: `zemory memory import` là đường BÀN GIAO MÁY MỚI trong tài liệu.
- * Bản đầu của lối một-file chỉ dạy `syncDrive` đọc container, nên `import` gặp kho chính là
- * trả về *"Not a zemory encrypted memory bundle"* — người làm đúng tài liệu vẫn thất bại, đúng
- * kiểu ĐỨT đường bàn giao mà `skill sync-path` sinh ra để bắt. Đo được ngay khi thử thật.
+ * 🔴 Why this door must be open: `zemory memory import` is the NEW MACHINE HANDOVER path in the docs.
+ * The first version of the one-file route only taught `syncDrive` to read containers, so `import` meeting the main store
+ * returned *"Not a zemory encrypted memory bundle"* — someone following the docs exactly still failed, exactly the
+ * BROKEN handover path that `skill sync-path` was born to catch. Measured as soon as it was tried for real.
  */
 export async function mergeMemoryBundle(opts: MergeMemoryBundleOptions): Promise<MergeMemoryBundleResult> {
   if (isChunkContainer(opts.bundlePath)) {
@@ -879,10 +879,10 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
       }
       const sessionsAfter = count("SELECT COUNT(*) c FROM sessions");
       const messagesAfter = count("SELECT COUNT(*) c FROM messages");
-      db.close(); // nhả kho trước khi lớp vector mở lại nó bằng kết nối có sqlite-vec
-      // Vector đi CÙNG gói: nối vào sau khi tin đã nằm trong kho, vì nó tra id local theo
-      // (session_id, uuid) — chạy trước thì không có gì để tra. Fail-open: lệch cấu hình
-      // nhúng hay thiếu extension chỉ làm mất phần vector, tin vẫn vào đủ.
+      db.close(); // release the store before the vector layer reopens it with a connection that has sqlite-vec
+      // Vectors travel WITH the package: appended after the messages are in the store, because they look up local ids by
+      // (session_id, uuid) — running first there would be nothing to look up. Fail-open: an embedding config
+      // mismatch or a missing extension only loses the vector part, the messages still all go in.
       const vec = receiveVectorsFrom(srcPath, targetPath);
       if (replacedIds.length) forgetVectors(targetPath, replacedIds);
       return {
@@ -937,9 +937,9 @@ export interface DriveSyncResult {
     reason?: string;
   };
   merged: { file: string; sessionsAdded?: number; messagesAdded?: number; skipped?: boolean; error?: string;
-    /** Bỏ qua bằng CHỮ KÝ ĐỌC TẠI CHỖ, KHÔNG chép khối ra ngoài (`plan/08 §8c` ①). Trưng ra để
-     *  cổng test đo được — không có cờ này thì "đã bỏ qua" và "đã chép rồi mới bỏ qua" nhìn y hệt
-     *  nhau, và cổng canh nó thành trang trí (đột biến 2026-08-25 bắt đúng ca đó). */
+    /** Skipped by a SIGNATURE READ IN PLACE, NOT by copying the block out (`plan/08 §8c` ①). Exposed so the
+     *  test gate can measure it — without this flag "skipped" and "copied then skipped" look exactly
+     *  alike, and the gate watching it becomes decoration (the 2026-08-25 mutation caught exactly that case). */
     cheap?: boolean }[];
   /** New vectors built at the end of sync (this machine's + merged messages). */
   embedded: number;
@@ -951,67 +951,67 @@ const DRIVE_SEQ_PAD = 6; // zero-padded so files sort lexically by age
 const DRIVE_COMPACT_AT = 12; // ≥ this many of MY files → fold them into a fresh baseline
 
 /**
- * MỘT KHO CHÍNH TRÊN DRIVE (user chốt 2026-08-12) — thay hẳn lối "mỗi máy một series".
+ * ONE MAIN STORE ON DRIVE (user settled 2026-08-12) — replacing the "one series per machine" route entirely.
  *
- * Nguyên văn yêu cầu: *"trên drive luôn chỉ tồn tại 1 kho chính, 1 file duy nhất… bất kể máy
- * nào khi bấm sync đều ghi lên 1 file duy nhất, không được ghi vào file khác"*.
+ * The request verbatim: *"on drive there is always only 1 main store, 1 single file… no matter which machine
+ * presses sync it always writes to that 1 single file, it must not write to another file"*.
  *
- * Vì sao lối cũ phải bỏ: series-theo-máy khiến MỖI máy đẻ một baseline riêng của cùng một kho
- * đã hội tụ. Đo 2026-08-12 trên Drive thật: `MAY-B.000003` (1.312 phiên · 235.839
- * tin · 331 MB) và `MAY-A.000024` (1.314 · 238.422 · 336 MB) gần như CÙNG nội dung —
- * 667 MB cho thứ một gói phủ xong. Cộng thêm ca máy kia đổ lại baseline ba lần trong một ngày
- * (watermark chết sau `import`) ⇒ 13 file / 2,9 GB.
+ * Why the old route had to go: per-machine series made EACH machine spawn its own baseline of the same
+ * converged store. Measured 2026-08-12 on the real Drive: `MAY-B.000003` (1,312 sessions · 235,839
+ * messages · 331 MB) and `MAY-A.000024` (1,314 · 238,422 · 336 MB) had almost THE SAME content —
+ * 667 MB for what one package covers. Add the case of the other machine re-dumping its baseline three times in one day
+ * (watermark dead after `import`) ⇒ 13 files / 2.9 GB.
  *
- * ĐÁNH ĐỔI ĐÃ BIẾT, ghi ra để không ai ngạc nhiên: gói mã hoá KHÔNG sửa từng phần được, nên
- * mỗi lần sync có thay đổi là ghi lại NGUYÊN gói (~336 MB) thay cho delta ~100 KB. Đây là giá
- * của "một file", user đã chốt chấp nhận. Bù lại ta chỉ ghi khi THẬT SỰ có thay đổi.
+ * A KNOWN TRADE-OFF, written down so nobody is surprised: an encrypted package can NOT be edited piecemeal, so
+ * every sync with changes rewrites the WHOLE package (~336 MB) instead of a ~100 KB delta. This is the price
+ * of "one file", which the user settled on accepting. In return we only write when there REALLY is a change.
  *
- * VÌ SAO MẤT TIN KHÔNG PHẢI THẢM HOẠ (lập luận của user, và nó đúng): kho THẬT nằm ở
- * `<repo>/data/global_memory.db` của TỪNG máy — gói trên Drive chỉ là chỗ gặp nhau. Hai máy
- * sync sát nhau thì máy sau ghi đè phần của máy trước; lần sync kế tiếp của máy trước đẩy lại
- * đủ. Nên thiết kế ở đây ưu tiên **báo lỗi rõ ràng** hơn là cố chống mọi tranh chấp.
+ * WHY LOSING MESSAGES IS NOT A CATASTROPHE (the user's argument, and it is right): the REAL store lives in
+ * `<repo>/data/global_memory.db` of EACH machine — the package on Drive is just a meeting place. When two machines
+ * sync close together, the later one overwrites the earlier one's part; the earlier machine's next sync pushes it all
+ * back. So the design here favours **clear error reporting** over trying to prevent every conflict.
  */
 const MAIN_BUNDLE = "global_memory.enc";
-/** Thế hệ trước của kho chính. Giữ đúng MỘT bản — đủ để lùi khi một lượt ghi hỏng giữa chừng,
- *  mà không đẻ lại đúng cái đống file vừa dọn. */
+/** The previous generation of the main store. Exactly ONE copy is kept — enough to roll back when a write breaks midway,
+ *  without spawning again exactly the pile of files just cleaned up. */
 const MAIN_BAK = "global_memory.bak.enc";
 const SYNC_LOCK = "global_memory.sync.lock";
-/** Khoá cũ hơn mức này coi như MỒ CÔI (máy kia chết giữa chừng). Rộng tay vì một lượt ghi
- *  336 MB qua thư mục đồng bộ có thể lâu; hẹp quá thì hai máy cùng tưởng mình được quyền. */
+/** A lock older than this counts as ORPHANED (the other machine died midway). Generous because writing
+ *  336 MB through a sync folder can take long; too tight and both machines think they have the right. */
 const LOCK_STALE_MS = 15 * 60_000;
 
 /**
- * ĐỊNH DẠNG KHO CHÍNH — CONTAINER NỐI THÊM (user chốt 2026-08-12: *"ghi thêm được mà"*).
+ * MAIN STORE FORMAT — AN APPEND CONTAINER (user settled 2026-08-12: *"but it can append"*).
  *
  * ```
  * ZEMORY-MEMORY-CHUNKS v1\n
- * ZCHUNK <số byte>\n<nguyên một bundle .enc>
- * ZCHUNK <số byte>\n<nguyên một bundle .enc>
+ * ZCHUNK <byte count>\n<one whole .enc bundle>
+ * ZCHUNK <byte count>\n<one whole .enc bundle>
  * ```
  *
- * Mỗi khối là **một bundle hoàn chỉnh** (có header · salt · iv · thẻ xác thực của riêng nó),
- * chỉ được nối vào cuối file. Hai hệ quả, và đó là lý do chọn hình dạng này thay vì bẻ lại
- * lớp mã hoá:
- *  ① **Ghi thêm là ghi thêm thật** — không giải mã, không mã hoá lại, không đụng byte cũ.
- *    Một lượt sync bình thường nối ~100 KB vào cuối, thay vì viết lại ~336 MB.
- *  ② **Không phải viết lại lớp mật mã** — mọi khối đi qua đúng `exportMemoryBundle` /
- *    `mergeMemoryBundle` đã có; ở đây chỉ thêm việc cắt byte theo tiền tố độ dài. Tự chế
- *    khung mã hoá mới là chỗ dễ sai nhất trong cả repo, và không có lý do gì để chạm vào.
+ * Each block is **a complete bundle** (with its own header · salt · iv · auth tag),
+ * and may only be appended to the end of the file. Two consequences, and that is why this shape was chosen instead of reworking
+ * the encryption layer:
+ *  ① **Appending really is appending** — no decrypting, no re-encrypting, no touching old bytes.
+ *    A normal sync round appends ~100 KB at the end, instead of rewriting ~336 MB.
+ *  ② **No rewriting of the crypto layer** — every block goes through the existing `exportMemoryBundle` /
+ *    `mergeMemoryBundle`; the only addition here is cutting bytes by a length prefix. Home-making
+ *    a new crypto frame is the easiest place to go wrong in the whole repo, and there is no reason to touch it.
  *
- * Tiền tố ĐỘ DÀI chứ không dò theo dấu hiệu đầu gói: bản mã trông như ngẫu nhiên nên nó có
- * thể chứa đúng chuỗi dấu hiệu, và một bộ đọc dò-dấu-hiệu sẽ cắt nhầm giữa thân gói.
+ * A LENGTH prefix rather than scanning for a package-start marker: ciphertext looks random so it may
+ * contain exactly the marker string, and a marker-scanning reader would cut wrongly in the middle of a package body.
  */
 const CHUNKS_MAGIC = "ZEMORY-MEMORY-CHUNKS v1\n";
 const CHUNK_PREFIX = "ZCHUNK ";
-// ── KHO CHIA KHÚC (user chốt 2026-08-30 — HP điều 16 sửa đổi, spec `plan/08 §8e`) ───────────
-// Gốc bệnh ĐO ĐƯỢC: Drive không upload delta ⇒ nối 0,3 MB vào file 2.066 MB là DriveFS
-// re-upload CẢ 2 GB, 10–20 lượt/ngày ≈ 20–40 GB qua tầng ổ ảo ⇒ DriveFS treo cứng tầng OS
-// 2 lần/giờ (30/08), kéo daemon chết theo. Chia khúc: khúc 1 giữ tên cũ `global_memory.enc`
-// (tương thích ngược), đầy `SEGMENT_MAX` thì NIÊM PHONG và mở `global_memory.002.enc`… —
-// mỗi lượt append chỉ đụng khúc ĐANG MỞ (≤256 MB), khúc niêm phong là BẤT BIẾN, Drive không
-// bao giờ upload lại nó. Chiều ĐỌC không đổi: vòng merge vốn quét mọi `.enc` và dedup theo
-// `tên-file#khối` + chữ ký. Dãy khúc là thứ tự TOÀN CỤC chung mọi máy — KHÔNG phải series
-// theo máy (thứ điều 16 cấm và vẫn cấm).
+// ── SEGMENTED STORE (user settled 2026-08-30 — constitution article 16 amended, spec `plan/08 §8e`) ───────────
+// The MEASURED root of the illness: Drive does not upload deltas ⇒ appending 0.3 MB to a 2,066 MB file makes DriveFS
+// re-upload ALL 2 GB, 10–20 rounds/day ≈ 20–40 GB through the virtual drive layer ⇒ DriveFS hard-froze the OS layer
+// 2 times/hour (30/08), dragging the daemon down with it. Segmenting: segment 1 keeps the old name `global_memory.enc`
+// (backward compatible); when it reaches `SEGMENT_MAX` it is SEALED and `global_memory.002.enc` is opened… —
+// each append round only touches the OPEN segment (≤256 MB); sealed segments are IMMUTABLE, Drive never
+// uploads them again. The READ side is unchanged: the merge loop already scans every `.enc` and dedups by
+// `file-name#block` + signature. The segment sequence is a GLOBAL order shared by all machines — NOT a
+// per-machine series (what article 16 forbade and still forbids).
 function segmentMaxBytes(): number {
   const v = Number(process.env.ZEMORY_SEGMENT_MAX ?? "");
   return Number.isFinite(v) && v > 0 ? v : 256 * 1024 * 1024;
@@ -1020,21 +1020,21 @@ const SEGMENT_RE = /^global_memory\.(\d{3})\.enc$/;
 function segmentName(n: number): string {
   return n <= 1 ? MAIN_BUNDLE : `global_memory.${String(n).padStart(3, "0")}.enc`;
 }
-/** Mọi khúc đang có, theo thứ tự — khúc 1 là `global_memory.enc`, kế là `.002`, `.003`… */
+/** Every existing segment, in order — segment 1 is `global_memory.enc`, then `.002`, `.003`… */
 /**
- * Thư mục kênh ĐỌC KHÔNG ĐƯỢC ≠ kênh TRỐNG — và nhầm hai thứ này thì hậu quả là đẩy TRỌN kho.
+ * A channel folder that CANNOT BE READ ≠ an EMPTY channel — and confusing the two results in pushing the WHOLE store.
  *
- * Đo 2026-09-17: ba lượt auto-sync chết với *"File size (2.487.460.255) is greater than 2 GiB"*.
- * Truy ra: `readdirSync` trên thư mục Drive trượt (đúng nhóm mã CHẬP của `§8d`) ⇒ `listSegments`
- * nuốt lỗi trả RỖNG ⇒ `since = segs.length === 0 ? 0 : watermark` chọn **0** ⇒ xuất **toàn bộ
- * kho** (~2,4 GB) ⇒ chạm trần 2 GiB của Node ở bước nối. Bằng chứng thư mục thật sự chập: chính
- * lượt liệt kê hôm đó trả về một dòng `-????????? global_memory.sync.lock` (stat trượt).
+ * Measured 2026-09-17: three auto-sync rounds died with *"File size (2.487.460.255) is greater than 2 GiB"*.
+ * Traced: `readdirSync` on the Drive folder slipped (exactly the FLAKY code group of `§8d`) ⇒ `listSegments`
+ * swallowed the error and returned EMPTY ⇒ `since = segs.length === 0 ? 0 : watermark` chose **0** ⇒ exported **the whole
+ * store** (~2.4 GB) ⇒ hit Node's 2 GiB cap at the append step. Proof the folder really was flaky: the very
+ * listing that day returned a line `-????????? global_memory.sync.lock` (stat slipped).
  *
- * 🔴 Nếu lượt đó KHÔNG chạm trần thì còn tệ hơn: nó đã nối một khối 2,4 GB **nhân bản cả kho**
- * lên kênh — đúng thứ chia khúc 256 MB (`§8e`) sinh ra để giết.
+ * 🔴 Had that round NOT hit the cap it would have been worse: it would have appended a 2.4 GB block **duplicating the whole store**
+ * onto the channel — exactly what the 256 MB segmenting (`§8e`) was born to kill.
  *
- * `ENOENT` là ca DUY NHẤT được coi là trống thật (lần đầu, chưa ai ghi gì). Mọi mã khác là
- * *không đọc được* ⇒ người gọi phải DỪNG, không được suy ra kết luận nào.
+ * `ENOENT` is the ONLY case counted as truly empty (first time, nobody has written anything). Every other code means
+ * *could not read* ⇒ the caller must STOP, and must not infer any conclusion.
  */
 export function segmentsReadVerdict(code: string | undefined): "empty" | "unreadable" {
   return code === "ENOENT" || code === undefined ? "empty" : "unreadable";
@@ -1081,10 +1081,10 @@ export function channelEmptyForBaseline(segments: number): boolean {
   return segments === 0;
 }
 
-/** Khúc sẽ NHẬN lượt ghi kế: khúc cuối nếu còn chỗ, không thì khúc kế (chưa tồn tại). */
+/** The segment that will TAKE the next write: the last segment if it has room, otherwise the next one (not yet existing). */
 function activeSegment(dir: string): { path: string; name: string; fresh: boolean } {
-  // NGHIÊM: hàm này quyết định GHI VÀO ĐÂU. Đoán nhầm "trống" ở đây là mở một khúc tươi và
-  // xuất baseline — hai quyết định bất khả đảo trên kênh chung.
+  // STRICT: this function decides WHERE TO WRITE. Wrongly guessing "empty" here means opening a fresh segment and
+  // exporting a baseline — two irreversible decisions on the shared channel.
   const segs = listSegments(dir, true);
   if (segs.length === 0) return { path: join(dir, MAIN_BUNDLE), name: MAIN_BUNDLE, fresh: true };
   const last = segs[segs.length - 1];
@@ -1092,7 +1092,7 @@ function activeSegment(dir: string): { path: string; name: string; fresh: boolea
   try {
     full = statSync(last.path).size >= segmentMaxBytes();
   } catch {
-    /* biến mất giữa chừng — coi như chưa đầy, appendChunkVerified sẽ tự dựng */
+    /* vanished midway — treat as not full, appendChunkVerified will build it itself */
   }
   if (!full) return { path: last.path, name: basename(last.path), fresh: false };
   const name = segmentName(last.n + 1);
@@ -1103,34 +1103,34 @@ interface DriveLock {
   host: string;
   pid: number;
   at: string;
-  /** v2: chủ khoá có ĐẬP NHỊP (chạm lại `at` mỗi `LOCK_BEAT_MS`). Thiếu cờ = bản CŨ, phải đọc
-   *  bằng ngưỡng mồ côi RỘNG — xem `lockStaleMs()`. */
+  /** v2: the lock owner HEARTBEATS (touches `at` again every `LOCK_BEAT_MS`). Missing flag = an OLD version, must be read
+   *  with the WIDE orphan threshold — see `lockStaleMs()`. */
   beat?: boolean;
 }
 
-/** Nhịp tim: chủ khoá chạm lại `at` mỗi 30 giây khi còn đang làm việc. */
+/** Heartbeat: the lock owner touches `at` again every 30 seconds while still working. */
 // ZEMORY_LOCK_BEAT_MS: the test seam (same mould as ZEMORY_SEGMENT_MAX) - a test cannot wait 3 × 30 s for a missed beat
 const LOCK_BEAT_MS = Number(process.env.ZEMORY_LOCK_BEAT_MS) > 0 ? Number(process.env.ZEMORY_LOCK_BEAT_MS) : 30_000;
-/** Lỡ 3 nhịp mới coi là chết. Một nhịp lỡ vì máy bận KHÔNG phải là chết (cùng doctrine
- *  `02_RULES` §Bề mặt CHẾT THEO nền: phải trượt LIÊN TIẾP N nhịp mới kết luận). */
+/** Only after 3 missed beats is it considered dead. One beat missed because the machine was busy is NOT death (the same doctrine as
+ *  `02_RULES` §Bề mặt CHẾT THEO nền: N CONSECUTIVE beats must slip before concluding). */
 const LOCK_BEAT_MISSES = 3;
-/** Chờ tới lượt: nới rộng dần, trần mỗi nhịp chờ. KHÔNG có trần TỔNG — user chốt "thấy máy kia
- *  đang ghi thì đợi, chạy sau"; bỏ cuộc là quay lại đúng hành vi cũ. */
+/** Waiting for a turn: gradually widening, with a cap per wait beat. NO TOTAL cap — user settled "if you see the other machine
+ *  writing then wait, run afterwards"; giving up would bring back exactly the old behaviour. */
 const LOCK_WAIT_STEP_MAX_MS = 30_000;
 
 /**
- * Ngưỡng coi khoá là MỒ CÔI, phụ thuộc chủ khoá có đập nhịp hay không.
+ * The threshold for considering a lock ORPHANED, depending on whether the lock owner heartbeats.
  *
- * 🔴 Vì sao KHÔNG dùng một ngưỡng chung: máy chạy bản cũ (≤2.6.0) ghi khoá MỘT LẦN rồi làm việc
- * hàng chục phút. Áp ngưỡng nhịp-tim (90 s) lên nó là **cướp khoá giữa chừng** — tái tạo đúng lỗi
- * đang đi vá, chỉ đổi chiều. Đo 2026-08-25: máy kia nối khối lúc 13:08 khi khoá của máy này đã quá
- * 15 phút, làm hỏng cả lượt sync lẫn lượt bù vector.
+ * 🔴 Why NOT one shared threshold: a machine running an old version (≤2.6.0) writes the lock ONCE and then works
+ * for tens of minutes. Applying the heartbeat threshold (90 s) to it would **steal the lock midway** — recreating exactly the bug
+ * being patched, only in the other direction. Measured 2026-08-25: the other machine appended a block at 13:08 while this machine's lock was already over
+ * 15 minutes old, breaking both the sync round and the vector catch-up round.
  */
 const lockStaleMs = (l: DriveLock): number => (l.beat ? LOCK_BEAT_MS * LOCK_BEAT_MISSES : LOCK_STALE_MS);
 
 interface ChunkRef {
   index: number;
-  offset: number; // byte đầu của bundle bên trong (đã bỏ qua dòng tiền tố)
+  offset: number; // first byte of the inner bundle (after skipping the prefix line)
   len: number;
 }
 
@@ -1146,9 +1146,9 @@ function isChunkContainer(path: string): boolean {
   }
 }
 
-/** Danh mục khối trong container. Gặp khung hỏng ⇒ DỪNG ở đó và trả những khối đọc được:
- *  một lượt ghi bị cắt giữa chừng (mất điện, client đồng bộ chen ngang) chỉ được phép làm
- *  mất phần ĐUÔI, không được làm cả file thành vô dụng. */
+/** Block index of the container. On a broken frame ⇒ STOP there and return the blocks that could be read:
+ *  a write cut off midway (power loss, a sync client butting in) may only lose
+ *  the TAIL, it must not make the whole file useless. */
 function listChunks(path: string): ChunkRef[] {
   const size = statSync(path).size;
   const fd = openSync(path, "r");
@@ -1165,7 +1165,7 @@ function listChunks(path: string): ChunkRef[] {
       const len = Number(line.slice(CHUNK_PREFIX.length));
       if (!Number.isSafeInteger(len) || len <= 0) break;
       const offset = pos + nl + 1;
-      if (offset + len > size) break; // khối viết dở ⇒ bỏ, phần trước vẫn dùng được
+      if (offset + len > size) break; // half-written block ⇒ drop it, the earlier part is still usable
       out.push({ index, offset, len });
       pos = offset + len;
     }
@@ -1175,14 +1175,14 @@ function listChunks(path: string): ChunkRef[] {
   return out;
 }
 
-/** Nối một bundle đã dựng sẵn vào cuối container (tạo container nếu chưa có). */
+/** Append a prebuilt bundle to the end of the container (creating the container if it does not exist). */
 /**
- * Nối một gói vào container — CHÉP THEO KHỐI, tuyệt đối không `readFileSync` cả gói.
+ * Append a package to the container — COPY IN BLOCKS, never `readFileSync` the whole package.
  *
- * `readFileSync` có TRẦN CỨNG ~2 GiB trong Node (`ERR_FS_FILE_TOO_LARGE`), và gói baseline của
- * kho này đã **2,4 GB** — tức `--compact` (vốn luôn xuất `since=0`) hôm nay là KHÔNG chạy được,
- * và lỗi rơi ra ở tận bước nối nên đọc như *"kênh hỏng"* chứ không như *"gói quá to"*.
- * Chép theo khối thì trần biến mất, và bộ nhớ dùng là hằng số thay vì bằng cả gói.
+ * `readFileSync` has a HARD CAP of ~2 GiB in Node (`ERR_FS_FILE_TOO_LARGE`), and this store's baseline package
+ * is already **2.4 GB** — i.e. `--compact` (which always exports `since=0`) could NOT run today,
+ * and the error fell out at the append step so it read as *"channel broken"* rather than *"package too big"*.
+ * Copying in blocks makes the cap disappear, and memory use is constant instead of equal to the whole package.
  */
 function appendChunk(containerPath: string, bundlePath: string): number {
   const len = statSync(bundlePath).size;
@@ -1199,8 +1199,8 @@ function appendChunk(containerPath: string, bundlePath: string): number {
       writeSync(wfd, buf, 0, got);
       done += got;
     }
-    // Chép thiếu mà im lặng là để lại đuôi rác — `listChunks` gặp đuôi rác thì DỪNG, và mọi khối
-    // nối sau nó thành vô hình với MỌI máy (`§8d` luật ②). Ném ra để lớp trên cắt lại.
+    // Copying short in silence leaves a junk tail — `listChunks` STOPS on a junk tail, and every block
+    // appended after it becomes invisible to EVERY machine (`§8d` rule ②). Throw so the layer above truncates again.
     if (done !== len) throw new Error(`nối khối chép thiếu: ${done}/${len} byte`);
   } finally {
     closeSync(rfd);
@@ -1230,45 +1230,45 @@ function copyByBlocks(src: string, dst: string): void {
   }
 }
 
-/** Số lần thử nối trước khi chịu thua (`plan/08 §8c` ④ — vế "tối đa 3 lần", trước nay chưa build). */
+/** Number of append attempts before giving up (`plan/08 §8c` ④ — the "at most 3 times" clause, never built until now). */
 const APPEND_ATTEMPTS = 3;
 
 /**
- * Một lượt nối là THÀNH hay BẠI — quyết bằng SỐ KHỐI ĐẾM ĐƯỢC, không bằng việc có ném hay không.
+ * Whether an append round SUCCEEDED or FAILED — decided by the BLOCK COUNT, not by whether it threw.
  *
- * Tách thành hàm thuần vì đây là chỗ ĐẢO NGƯỢC so với bản cũ, và là chỗ duy nhất đáng canh bằng
- * cổng: bản cũ để ngoại lệ phán, nên lượt 26/08 bị coi là hỏng dù khối đã nằm đủ trên kênh.
- * `threw && đếm đủ ⇒ "ok"` chính là ca đó, viết thẳng ra để không ai vô tình lật lại.
+ * Split out as a pure function because this is where it REVERSES the old version, and the only place worth guarding with
+ * a gate: the old version let the exception judge, so the 26/08 round was counted as failed even though the block sat complete on the channel.
+ * `threw && count complete ⇒ "ok"` is exactly that case, written out so nobody flips it back by accident.
  */
 export function appendVerdict(threw: boolean, afterCount: number, expected: number): "ok" | "ok-despite-error" | "retry" {
-  if (afterCount !== expected) return "retry"; // đếm sai ⇒ bại, kể cả khi KHÔNG ném
-  return threw ? "ok-despite-error" : "ok"; // đếm đủ ⇒ thành, kể cả khi CÓ ném
+  if (afterCount !== expected) return "retry"; // count wrong ⇒ failure, even when it did NOT throw
+  return threw ? "ok-despite-error" : "ok"; // count complete ⇒ success, even when it DID throw
 }
 
 /**
- * Nối một khối rồi **ĐẾM LẠI KHỐI** để phán thành/bại — không hỏi ngoại lệ.
+ * Append a block then **RECOUNT THE BLOCKS** to judge success/failure — do not ask the exception.
  *
- * 🔴 NGOẠI LỆ KHÔNG PHẢI TRỌNG TÀI, TRẠNG THÁI CONTAINER MỚI LÀ (2026-08-26). Lượt auto-sync
- * 05:45 ném `UNKNOWN: unknown error, write` — libuv không map nổi mã lỗi Windows mà Google Drive
- * File Stream trả về — **trong khi khối đã nằm ĐỦ trên kênh**: đo lại thấy 40 khối, 0 byte rác,
- * khối cuối đúng độ dài. Tin lời ngoại lệ là vứt một khối đã ghi được, rồi lượt sau xuất lại
- * đúng dải đó và nối thêm bản TRÙNG — đo được: khối #37 và #39 khớp từng byte (22.270.367 byte
- * / 3.812 tin), kênh chung phình bằng bản sao chứ không phải dữ liệu mới.
+ * 🔴 THE EXCEPTION IS NOT THE REFEREE, THE CONTAINER STATE IS (2026-08-26). The auto-sync round of
+ * 05:45 threw `UNKNOWN: unknown error, write` — libuv could not map the Windows error code that Google Drive
+ * File Stream returned — **while the block sat COMPLETE on the channel**: re-measured, 40 blocks, 0 junk bytes,
+ * the last block of the right length. Believing the exception throws away a block already written, then the next round exports
+ * the same range again and appends a DUPLICATE — measured: blocks #37 and #39 matched byte for byte (22,270,367 bytes
+ * / 3,812 messages), the shared channel bloated with copies rather than new data.
  *
- * Vì sao phải CẮT trước khi thử lại: một lượt nối dở để lại byte thừa ở đuôi, mà `listChunks`
- * gặp byte thừa là DỪNG ⇒ nối tiếp lên đó sẽ **chôn sống mọi khối phía sau**. Cắt về đúng chiều
- * dài trước lúc nối là cách duy nhất để lần thử sau không đẻ ra một kiểu hỏng tệ hơn cái đang vá.
+ * Why it must TRUNCATE before retrying: a half-finished append leaves extra bytes at the tail, and `listChunks`
+ * STOPS at extra bytes ⇒ appending on top of that would **bury alive every later block**. Truncating to the exact
+ * length before appending is the only way for the next attempt not to spawn a worse breakage than the one being patched.
  */
 /**
- * Đọc-để-đếm khối, CHỊU ĐƯỢC CHẬP — bọc `listChunks` bằng thử-lại đồng bộ cho đúng họ lỗi transient.
+ * Read-to-count blocks, TOLERANT OF FLAKINESS — wraps `listChunks` in a synchronous retry for exactly the transient error family.
  *
- * Vì sao phải có (đo 2026-08-30, lượt 04:18Z): ghi XONG, embed XONG (backlog về 0 lần đầu trong ngày),
- * nhưng cú ĐỌC LẠI để xác minh dính `UNKNOWN: unknown error, read` của Google Drive File Stream và ném
- * XUYÊN ra ngoài — cả lượt sync 40 phút chết vì một cú đọc chập, watermark không nhích, 6.054 tin phải
- * xếp hàng chờ lượt sau. Chiều ghi đã có 3 lần thử (`appendChunkVerified`), chiều đọc-merge đã có
- * `withDriveRetry` — đúng MỘT phép đọc này lọt lưới. Sleep đồng bộ bằng `Atomics.wait` (hàm gọi là sync,
- * đổi sang async là đổi chữ ký lan ra cả test); chờ ngắn 300ms→1200ms vì transient của Drive thường
- * qua trong dưới một giây (đo các lượt withDriveRetry trước).
+ * Why it must exist (measured 2026-08-30, round 04:18Z): the write FINISHED, embed FINISHED (backlog at 0 for the first time that day),
+ * but the verifying RE-READ hit Google Drive File Stream's `UNKNOWN: unknown error, read` and threw
+ * STRAIGHT out — a whole 40-minute sync round died from one flaky read, the watermark did not move, 6,054 messages had to
+ * queue for the next round. The write side already had 3 attempts (`appendChunkVerified`), the read-merge side already had
+ * `withDriveRetry` — exactly ONE read slipped through the net. Synchronous sleep via `Atomics.wait` (the calling function is sync,
+ * switching to async would change a signature that spreads into the tests); short waits 300ms→1200ms because Drive transients usually
+ * pass in under a second (measured on earlier withDriveRetry rounds).
  */
 function listChunksRetry(path: string, what: string): ChunkRef[] {
   let wait = 300;
@@ -1294,15 +1294,15 @@ export function appendChunkVerified(containerPath: string, bundlePath: string, e
       written = appendChunk(containerPath, bundlePath);
       lastErr = null;
     } catch (e) {
-      lastErr = e; // giữ lại để báo nếu ĐẾM cũng nói hỏng — nhưng chưa kết luận gì
+      lastErr = e; // kept to report if the COUNT also says it failed — but no conclusion yet
     }
-    // Đường đo THỨ HAI, khác cơ chế với lời của `appendFileSync` (`02_RULES §Hành xử`).
+    // A SECOND measurement path, a different mechanism from what `appendFileSync` says (`02_RULES §Hành xử`).
     const after = existsSync(containerPath) ? listChunksRetry(containerPath, "xác minh sau khi nối") : [];
     const tail = after[after.length - 1];
     const verdict = appendVerdict(lastErr !== null, after.length, expected);
     if (verdict !== "retry" && tail) {
       if (verdict === "ok-despite-error") {
-        // Ghi ra để lượt sau còn biết chuyện này CÓ xảy ra — stderr của con nay được giữ lại.
+        // Written out so the next round still knows this DID happen — the child's stderr is now kept.
         console.error(
           `[sync] nối khối ném "${lastErr instanceof Error ? lastErr.message : String(lastErr)}" ` +
             `nhưng đếm lại thấy ĐỦ ${after.length} khối ⇒ coi là ĐÃ NỐI (kênh Drive báo lỗi giả).`,
@@ -1310,10 +1310,10 @@ export function appendChunkVerified(containerPath: string, bundlePath: string, e
       }
       return written || tail.len;
     }
-    // CẮT SAU MỌI LẦN TRƯỢT — kể cả lần CUỐI. Bản đầu của chính lượt vá này chỉ cắt khi còn lượt
-    // thử tiếp, nên lần thử thứ ba để lại nguyên phần mình vừa ghi trên kênh chung (cổng bắt
-    // được: container 149 byte thay vì 132). Đó đúng là thứ đang đi vá: byte thừa ở đuôi làm
-    // `listChunks` dừng sớm, và mọi khối nối sau nó trở thành vô hình với MỌI máy.
+    // TRUNCATE AFTER EVERY MISS — including the LAST one. The first version of this very fix only truncated while there were
+    // attempts left, so the third attempt left the whole part it had just written on the shared channel (the gate caught
+    // it: a 149-byte container instead of 132). That is exactly what is being patched: extra bytes at the tail make
+    // `listChunks` stop early, and every block appended after it becomes invisible to EVERY machine.
     console.error(`[sync] nối khối trượt (thấy ${after.length} khối, chờ ${expected}) — cắt về ${sizeBefore} byte.`);
     try {
       truncateSync(containerPath, sizeBefore);
@@ -1332,31 +1332,31 @@ export function appendChunkVerified(containerPath: string, bundlePath: string, e
   );
 }
 
-/** Cắt một khối ra file rời để đi qua đúng đường merge sẵn có. */
+/** Cut a block out into a separate file to go through the existing merge path. */
 /**
- * Chữ ký của MỘT KHỐI, đọc THẲNG trong container — không chép khối ra ngoài.
+ * The signature of ONE BLOCK, read DIRECTLY in the container — the block is not copied out.
  *
- * 🔴 Vì sao cần: `mergeContainer` bản đầu giải nén **mọi** khối ra file tạm rồi mới hỏi "đã merge
- * chưa". Với container 1,7 GB thì mỗi lượt sync chép lại nguyên bằng ấy byte **chỉ để phát hiện
- * KHÔNG có gì mới** — đo 2026-08-25: một lượt sync đọc **2,4 GB** và mất ~1 giờ trên kênh
- * 0,55 MB/s, trong khi phần thật sự mới chỉ là một khối vài trăm KB.
+ * 🔴 Why it is needed: the first `mergeContainer` extracted **every** block to a temp file before asking "already merged
+ * or not". With a 1.7 GB container each sync round copied that many bytes again **just to discover
+ * there was NOTHING new** — measured 2026-08-25: one sync round read **2.4 GB** and took ~1 hour on a
+ * 0.55 MB/s channel, while the really new part was just one block of a few hundred KB.
  *
- * Chữ ký = `<độ dài>:<createdAt trong header>`, mà header là **plaintext nằm ở đầu khối** ⇒ đọc
- * 64 KB tại `chunk.offset` là đủ. Khối đã biết ⇒ bỏ qua với chi phí gần bằng 0.
+ * Signature = `<length>:<createdAt in the header>`, and the header is **plaintext at the start of the block** ⇒ reading
+ * 64 KB at `chunk.offset` is enough. A known block ⇒ skipped at almost zero cost.
  */
 /**
- * DANH TÍNH KHỐI — bền xuyên máy, độc lập VỊ TRÍ (plan/24 §7c ①).
+ * BLOCK IDENTITY — durable across machines, independent of POSITION (plan/24 §7c ①).
  *
- * 🔴 Khác `chunkSignature` ở chỗ quyết định: chữ ký kia dùng để phát hiện một
- * FILE bị viết lại, nên `<tên file>#<chỉ số>` làm khoá là đủ — đúng với kênh
- * CHUNG, nơi tên file là từ vựng chung của mọi máy. Kênh máy-tới-máy thì mỗi máy
- * có thứ tự khúc của riêng nó (HP điều 16, sửa đổi 2026-09-13), nên `#21` của hai
- * máy là HAI khối khác nhau. Đo được (plan/24 §6b phép ⑤): khoá theo vị trí làm
- * MẤT khối, im lặng — mỗi bên tưởng bên kia đã có khối của mình nên không gửi.
+ * 🔴 Differs from `chunkSignature` in the decisive way: that signature is for detecting a
+ * FILE being rewritten, so `<file name>#<index>` as the key is enough — right for the SHARED
+ * channel, where file names are a vocabulary common to all machines. On the machine-to-machine channel each machine
+ * has its own segment order (constitution article 16, amended 2026-09-13), so `#21` on two
+ * machines is TWO different blocks. Measured (plan/24 §6b test ⑤): keying by position
+ * LOSES blocks, silently — each side thinks the other already has its block so it does not send.
  *
- * Dùng `kdf.salt`: 16 byte ngẫu nhiên sinh MỚI mỗi gói (xem `exportMemoryBundle`),
- * nằm trong header PLAINTEXT ⇒ đọc được mà không giải mã, cùng chi phí 64 KB đầu
- * khối như chữ ký. Thiếu salt (gói lạ/hỏng) ⇒ `null` để người gọi tự fail-open.
+ * Uses `kdf.salt`: 16 random bytes generated FRESH for each package (see `exportMemoryBundle`),
+ * sitting in the PLAINTEXT header ⇒ readable without decrypting, at the same cost of the first 64 KB of the
+ * block as the signature. Missing salt (foreign/broken package) ⇒ `null` so the caller fails open itself.
  */
 export function chunkBlockId(containerPath: string, chunk: { offset: number; len: number }): string | null {
   const fd = openSync(containerPath, "r");
@@ -1399,26 +1399,26 @@ export function chunkSignature(containerPath: string, chunk: ChunkRef): string {
     const header = JSON.parse(probe.subarray(firstNl + 1, secondNl).toString("utf8")) as BundleHeader;
     return `${chunk.len}:${header.createdAt ?? ""}`;
   } catch {
-    return `${chunk.len}:`; // header lạ ⇒ rơi về độ dài (vẫn phát hiện được khối bị viết lại)
+    return `${chunk.len}:`; // unknown header ⇒ fall back to the length (a rewritten block is still detected)
   } finally {
     closeSync(fd);
   }
 }
 
-/** Số lần thử một phép ĐỌC trên kênh chung trước khi chịu thua. */
+/** Number of attempts at a READ on the shared channel before giving up. */
 const DRIVE_READ_ATTEMPTS = 3;
 
 /**
- * Mã lỗi CHẬP CHỜN của ổ đám mây — thử lại là qua, không phải hỏng thật.
+ * FLAKY error codes of the cloud drive — a retry gets through, it is not really broken.
  *
- * `UNKNOWN` là mã libuv trả về khi Windows đưa ra một mã lỗi nó **không map nổi** — đúng thứ
- * Google Drive File Stream sinh ra. Đo 2026-08-26: `vectors-catchup` chết ở phút 5:42 với
- * `UNKNOWN: unknown error, read`, chạy lại **y nguyên lệnh đó thì xong**, và một lượt đọc tuần
- * tự trọn 1.832 MB cùng buổi mất 42,9 s **không một lỗi** (42,7 MB/s). Ba dữ kiện đó cộng lại
- * loại hẳn giả thuyết "kênh hỏng/chậm": nó CHẬP.
+ * `UNKNOWN` is the code libuv returns when Windows produces an error code it **cannot map** — exactly what
+ * Google Drive File Stream produces. Measured 2026-08-26: `vectors-catchup` died at minute 5:42 with
+ * `UNKNOWN: unknown error, read`, rerunning **exactly that command finished it**, and a full sequential
+ * read of 1,832 MB the same session took 42.9 s **without a single error** (42.7 MB/s). Those three facts together
+ * rule out the "channel broken/slow" hypothesis entirely: it is FLAKY.
  *
- * Cố ý KHÔNG nhận `ENOENT`/`EACCES`: file không có hoặc không có quyền là sự thật bền, thử lại
- * chỉ làm chậm rồi cũng báo đúng lỗi đó — và che mất lỗi cấu hình thật.
+ * Deliberately does NOT accept `ENOENT`/`EACCES`: a missing file or missing permission is a durable fact; retrying
+ * only slows things down and then reports the same error anyway — and hides a real config error.
  */
 // ENOMEM: the WSL drive mount refuses a read when the 2 GB VM is short of memory (18/11: a 3.8 GB catch-up block died
 // at 98% with "ENOMEM: not enough memory, read"; 29/10 the same on a 271 MB segment, clean on the retry).
@@ -1430,11 +1430,11 @@ export function isTransientFsError(e: unknown): boolean {
 }
 
 /**
- * Thử lại một phép ĐỌC trên kênh chung khi ổ đám mây chập.
+ * Retry a READ on the shared channel when the cloud drive is flaky.
  *
- * Đối xứng với `appendChunkVerified` ở chiều GHI: chiều ghi tự đo lại bằng số khối, chiều đọc
- * không có gì để đo nên đường duy nhất là **thử lại**. Thiếu lớp này thì một cú chập duy nhất
- * giết cả lượt sync — mà lượt sync có thể đã chạy vài phút.
+ * Symmetric with `appendChunkVerified` on the WRITE side: the write side re-measures itself by block count, the read side
+ * has nothing to measure so the only path is **retrying**. Without this layer a single flake
+ * kills the whole sync round — and the sync round may already have run for several minutes.
  */
 export async function withDriveRetry<T>(what: string, fn: () => Promise<T>): Promise<T> {
   let wait = 500;
@@ -1444,8 +1444,8 @@ export async function withDriveRetry<T>(what: string, fn: () => Promise<T>): Pro
     } catch (e) {
       if (attempt >= DRIVE_READ_ATTEMPTS || !isTransientFsError(e)) throw e;
       const code = (e as NodeJS.ErrnoException).code;
-      // `[sync]` là dấu để lớp trên GIỮ dòng này lại kể cả khi lượt chạy thành công — một cú
-      // chập được nuốt lặng thì lần sau không ai biết kênh đang có vấn đề (xem `jobs/syncjob.ts`).
+      // `[sync]` is the mark that makes the layer above KEEP this line even when the round succeeds — a
+      // flake swallowed silently means next time nobody knows the channel has a problem (see `jobs/syncjob.ts`).
       console.error(`[sync] ${what}: lỗi chập chờn ${code} — thử lại ${attempt + 1}/${DRIVE_READ_ATTEMPTS} sau ${wait} ms.`);
       await sleep(wait);
       wait *= 2;
@@ -1472,31 +1472,31 @@ async function extractChunk(containerPath: string, chunk: ChunkRef, outPath: str
   });
 }
 
-/** Giành quyền ghi kho chính. Trả hàm nhả khoá; ném lỗi RÕ khi máy khác đang giữ.
- *  KHÔNG phải khoá thật (Drive không có khoá file) — nó chỉ thu hẹp cửa sổ tranh chấp và,
- *  quan trọng hơn, biến một lần giẫm chân im lặng thành một câu báo lỗi đọc được. */
+/** Take the right to write the main store. Returns a release function; throws a CLEAR error when another machine holds it.
+ *  NOT a real lock (Drive has no file locks) — it only narrows the conflict window and,
+ *  more importantly, turns a silent stepping-on-toes into a readable error message. */
 function readDriveLock(path: string): DriveLock | null {
   try {
     const cur = JSON.parse(readFileSync(path, "utf8")) as DriveLock;
     return cur && typeof cur.host === "string" && typeof cur.at === "string" ? cur : null;
   } catch {
-    return null; // chưa có khoá, hoặc rác — cả hai đều là "không ai giữ"
+    return null; // no lock yet, or junk — both mean "nobody holds it"
   }
 }
 
 /**
- * HÀNG ĐỢI GHI KHO CHUNG (`plan/08 §8c`, user chốt 2026-08-25:
- * *"thấy máy kia đang ghi thì máy mình phải đợi, chạy sau, sync sau"*).
+ * THE SHARED STORE WRITE QUEUE (`plan/08 §8c`, user settled 2026-08-25:
+ * *"if the other machine is writing then my machine must wait, run afterwards, sync afterwards"*).
  *
- * Bản trước KHÔNG phải hàng đợi: gặp khoá là **ném lỗi** bảo người dùng tự bấm lại, và khoá ghi
- * MỘT LẦN nên việc chạy lâu bị hiểu là chết. Hậu quả đo được 2026-08-25: lượt merge đọc ở
- * 0,55 MB/s giữ khoá ~1 giờ ⇒ quá ngưỡng mồ côi 15 phút ⇒ máy kia **hợp lệ** nối khối vào giữa
- * lúc máy này đang đọc ⇒ `UNKNOWN: unknown error, read`, hỏng cả lượt sync lẫn lượt bù vector.
+ * The previous version was NOT a queue: on meeting a lock it **threw an error** telling the user to press again, and the lock was written
+ * ONCE so long-running work was read as dead. Measured consequence 2026-08-25: a merge round reading at
+ * 0.55 MB/s held the lock ~1 hour ⇒ past the 15-minute orphan threshold ⇒ the other machine **legitimately** appended a block in the middle
+ * of this machine's read ⇒ `UNKNOWN: unknown error, read`, breaking both the sync round and the vector catch-up round.
  *
- * Nay: ĐỢI tới lượt (nới rộng dần) · ĐẬP NHỊP khi đang giữ · chỉ vào khi chủ cũ **chết thật**.
+ * Now: WAIT for the turn (gradually widening) · HEARTBEAT while holding · only go in when the old owner is **really dead**.
  *
- * `onWait` để bề mặt gọi in ra *"đang chờ máy X"* — xếp hàng phải NHÌN THẤY, không thì người dùng
- * đọc thành treo (`02_RULES`: vỏ rỗng là kiểu hỏng tệ nhất vì nó không báo lỗi, nó nói dối).
+ * `onWait` so the calling surface prints *"waiting for machine X"* — queuing must be VISIBLE, otherwise the user
+ * reads it as a hang (`02_RULES`: an empty shell is the worst kind of breakage because it does not report an error, it lies).
  */
 /**
  * Keep a lock file fresh every LOCK_BEAT_MS from a worker thread, whatever the main thread is doing. Returns the stop
@@ -1543,9 +1543,9 @@ async function acquireDriveLock(
     if (mine || dead) {
       const claim: DriveLock = { host, pid: process.pid, at: new Date().toISOString(), beat: true };
       writeFileSync(path, JSON.stringify(claim));
-      // ĐỌC LẠI để xác nhận mình thật sự là chủ. Hai máy cùng thấy "trống" thì cùng ghi; bên ghi
-      // sau thắng, bên kia phải biết mình THUA thay vì tưởng đang giữ. Không triệt tiêu được đua
-      // (Drive không có ghi nguyên tử) nhưng thu hẹp cửa sổ xuống một lượt đọc.
+      // RE-READ to confirm we really are the owner. If two machines both see "empty" they both write; the later
+      // writer wins, and the other must know it LOST instead of thinking it holds the lock. The race cannot be eliminated
+      // (Drive has no atomic writes) but the window is narrowed to one read.
       const back = readDriveLock(path);
       if (back && back.host === host && back.pid === process.pid) {
         // The beat runs in a WORKER THREAD, not on this event loop: an export is long synchronous work (29/10: a
@@ -1557,7 +1557,7 @@ async function acquireDriveLock(
           rmSync(path, { force: true });
         };
       }
-      // thua cuộc đua ⇒ rơi xuống nhánh chờ như mọi máy khác
+      // lost the race ⇒ fall into the waiting branch like every other machine
     }
 
     opts.onWait?.(cur?.host ?? "?", Date.now() - started);
@@ -1581,8 +1581,8 @@ function pidAlive(pid: number): boolean {
 const channelWriteQueue = new Map<string, Promise<void>>();
 
 /**
- * THE WRITE QUEUE of a channel container (plan/24 §4, user 2026-10-07: *"2 máy đều chỉ dc ghi vào 1 file
- * 1 db thôi, và phải có hàng đợi, máy nào gửi trước thì vào trước, xong tới máy kia"*).
+ * THE WRITE QUEUE of a channel container (plan/24 §4, user 2026-10-07: *"both machines may only write into 1 file
+ * 1 db, and there must be a queue, whichever machine sends first goes in first, then the other machine"*).
  *
  * Every writer of a channel dir goes through here: our own export (`syncDrive` → `pushAppend`), blocks
  * received from another machine (`appendReceivedBlock`), and the move of legacy pens into the root.
@@ -1640,7 +1640,7 @@ function listMySeries(dir: string, host: string): { file: string; seq: number }[
   return out.sort((a, b) => a.seq - b.seq);
 }
 
-/** Mọi host có series trong thư mục Drive, kèm số file + tổng dung lượng. */
+/** Every host with a series in the Drive folder, with file count + total size. */
 function listDriveHosts(dir: string): { host: string; files: string[]; bytes: number }[] {
   const byHost = new Map<string, { host: string; files: string[]; bytes: number }>();
   for (const f of readdirSync(dir)) {
@@ -1652,7 +1652,7 @@ function listDriveHosts(dir: string): { host: string; files: string[]; bytes: nu
     try {
       e.bytes += statSync(join(dir, f)).size;
     } catch {
-      /* file vừa biến mất giữa lúc liệt kê */
+      /* file vanished during listing */
     }
     byHost.set(host, e);
   }
@@ -1663,36 +1663,36 @@ export interface PruneHostResult {
   host: string;
   files: { file: string; bytes: number; merged: boolean }[];
   bytes: number;
-  /** Đủ điều kiện xoá an toàn? */
+  /** Eligible for safe deletion? */
   safe: boolean;
-  /** Vì sao KHÔNG an toàn (rỗng khi safe). */
+  /** Why it is NOT safe (empty when safe). */
   blockers: string[];
-  /** Đã thật sự xoá chưa (false khi dry-run). */
+  /** Whether it was actually deleted (false on dry-run). */
   applied: boolean;
   removed: string[];
 }
 
 /**
- * Dọn series của một host ĐÃ CHẾT (máy bỏ đi, không còn ai chạy compact cho nó).
+ * Clean up the series of a DEAD host (a machine retired, nobody runs compact for it any more).
  *
- * Vì sao cần: `pushToDrive` chỉ compact `listMySeries(dir, host)` — series của CHÍNH máy
- * đang chạy. Máy cũ ngừng dùng thì file của nó **nằm đó vĩnh viễn** (đo 2026-08-05:
- * `MAY-C` để lại 9 file ~338 MB). Đây là ca sẽ LẶP mỗi lần đổi máy.
+ * Why it is needed: `pushToDrive` only compacts `listMySeries(dir, host)` — the series of the running machine
+ * ITSELF. When an old machine stops being used its files **stay there forever** (measured 2026-08-05:
+ * `MAY-C` left 9 files ~338 MB). This case will RECUR every time a machine is replaced.
  *
- * An toàn dựa trên đúng lập luận đã dùng cho compaction — "cái mới là TẬP CHA của cái bị
- * xoá" — nhưng phải chứng minh, không được tin:
- *  ① MỌI file của host đó đã được merge vào kho local (bảng `merged_bundles`);
- *  ② máy này CÓ series của mình trong thư mục, và watermark của nó đã phủ hết `messages`
- *     local. Vì merge là ADDITIVE (HP điều 11), kho local chứa trọn nội dung máy cũ, nên
- *     series của máy này là tập cha ⇒ máy thứ ba vẫn lấy đủ dữ liệu từ đó.
- * Thiếu một trong hai ⇒ TỪ CHỐI và nói rõ thiếu gì. Mặc định DRY-RUN.
+ * Safety rests on exactly the argument used for compaction — "the new one is a SUPERSET of what is
+ * deleted" — but it must be proven, not trusted:
+ *  ① EVERY file of that host has been merged into the local store (the `merged_bundles` table);
+ *  ② this machine HAS its own series in the folder, and its watermark covers all local
+ *     `messages`. Because merge is ADDITIVE (constitution article 11), the local store contains the old machine's whole content, so
+ *     this machine's series is a superset ⇒ a third machine still gets all the data from it.
+ * Missing either ⇒ REFUSE and say clearly what is missing. DRY-RUN by default.
  */
 export function pruneDriveHost(o: {
   dir: string;
   host: string;
   apply?: boolean;
   dbPath?: string;
-  /** Danh tính máy này (mặc định hostname) — seam cho test. */
+  /** This machine's identity (hostname by default) — a seam for tests. */
   selfHost?: string;
 }): PruneHostResult {
   const dir = o.dir.trim();
@@ -1712,13 +1712,13 @@ export function pruneDriveHost(o: {
     try {
       merged = isBundleMerged(f, bundleSignature(join(dir, f)), o.dbPath);
     } catch {
-      merged = false; // đọc không được ⇒ coi như CHƯA merge (nghiêng về phía không xoá)
+      merged = false; // cannot read ⇒ treat as NOT merged (leaning toward not deleting)
     }
     let bytes = 0;
     try {
       bytes = statSync(join(dir, f)).size;
     } catch {
-      /* vừa biến mất */
+      /* just vanished */
     }
     return { file: f, bytes, merged };
   });
@@ -1729,10 +1729,10 @@ export function pruneDriveHost(o: {
     blockers.push(`${unmerged.length}/${files.length} bundle chưa được merge vào kho máy này: ${unmerged.map((f) => f.file).join(", ")}`);
   }
 
-  // ② Máy này phải đang PHÁT một series phủ hết kho local, nếu không thì xoá xong
-  //    nội dung máy cũ không còn đường nào tới máy thứ ba.
-  // Từ 2026-08-12 đường phát của máy này là KHO CHÍNH (container nối thêm), không còn là
-  // series mang tên host. Vẫn chấp nhận hai hình dạng cũ để repo đang dùng dở không kẹt.
+  // ② This machine must be EMITTING a series covering the whole local store, otherwise after deletion
+  //    the old machine's content has no remaining path to a third machine.
+  // Since 2026-08-12 this machine's emitting path is the MAIN STORE (an append container), no longer a
+  // host-named series. The two old shapes are still accepted so repos midway through do not get stuck.
   const mySeries = listMySeries(dir, self);
   const publishes = mySeries.length > 0 || existsSync(join(dir, legacyName(self))) || listSegments(dir).length > 0;
   if (!publishes) {
@@ -1759,7 +1759,7 @@ export function pruneDriveHost(o: {
         rmSync(join(dir, f.file), { force: true });
         removed.push(f.file);
       } catch {
-        /* xoá hụt một file không phá vỡ gì — lần sau dọn tiếp */
+        /* a missed deletion of one file breaks nothing — the next cleanup continues */
       }
     }
   }
@@ -1773,21 +1773,21 @@ export function pruneDriveHost(o: {
  * other. Returns what was pushed/merged; embedding of new rows is left to the
  * caller (`memory embed`).
  */
-/** Kênh GHI. Mỗi kênh giữ MỐC RIÊNG — xem `wmKeyFor`. */
+/** The WRITE channel. Each channel keeps ITS OWN mark — see `wmKeyFor`. */
 export type SyncChannel = "drive" | "p2p";
 
 /**
- * Khoá của cuốn sổ delta, THEO TỪNG KÊNH.
+ * The key of the delta ledger, PER CHANNEL.
  *
- * 🔴 Vì sao đổi (user chốt 2026-09-16: *"ko có vụ chọn bên nào hết, vì nó có đụng nhau đâu"*):
- * user đúng — Drive và kênh máy-tới-máy là HAI ĐÍCH khác nhau, ghi cả hai không làm hỏng nhau.
- * Thứ chặn điều đó không phải xung đột mà là **sổ dùng chung một khoá**: bản cũ luôn ghi
- * `drive:<host>` bất kể đích. Đẩy sang Drive xong là mốc nhảy lên, nên kênh kia **không bao giờ
- * còn thấy** đám tin đó nữa — im lặng và vĩnh viễn, đúng họ với lỗi đã giấu mất 6.310 vector
- * (`plan/08 §8b`). Tách khoá là điều kiện để bật cùng lúc cả hai kênh.
+ * 🔴 Why it changed (user settled 2026-09-16: *"there's no picking a side, because they don't collide at all"*):
+ * the user is right — Drive and the machine-to-machine channel are TWO different DESTINATIONS, writing both does not break either.
+ * What blocked that was not a conflict but **the ledger sharing one key**: the old version always wrote
+ * `drive:<host>` regardless of destination. After a push to Drive the mark jumped up, so the other channel **never
+ * saw** those messages again — silently and forever, the same family as the bug that hid 6,310 vectors
+ * (`plan/08 §8b`). Splitting the key is the condition for turning on both channels at once.
  *
- * Tương thích ngược: kênh `drive` GIỮ NGUYÊN khoá cũ, nên mọi bản cài đang chạy không đẩy lại từ
- * đầu. Kênh `p2p` bắt đầu ở 0 — đúng, vì thư mục kênh chưa từng nhận gì của máy này.
+ * Backward compatible: the `drive` channel KEEPS the old key, so every running install does not push again from
+ * scratch. The `p2p` channel starts at 0 — correct, because the channel folder has never received anything from this machine.
  */
 export function wmKeyFor(channel: SyncChannel, host: string): string {
   return `${channel}:${host}`;
@@ -1821,21 +1821,21 @@ export async function syncDrive(opts: {
   /** Build vectors for new rows at the end (default true). Off in tests that
    *  exercise the sync protocol, not the embedder. */
   embed?: boolean;
-  /** ÉP GỘP kho chung ngay lượt này thay vì chờ đủ ngưỡng khối (`--compact`).
-   *  Dùng khi kho chung đã lệch và cần chốt "lấy kho của MÁY NÀY" — xem `pushAppend`. */
+  /** FORCE a merge of the shared store this round instead of waiting for the block threshold (`--compact`).
+   *  Used when the shared store has drifted and needs settling as "take THIS MACHINE's store" — see `pushAppend`. */
   compact?: boolean;
-  /** Cắt vòng CHỜ TỚI LƯỢT (`plan/08 §8c` ③). Hàng đợi cố ý không có trần tổng — đợi là đợi —
-   *  nên phải có đường huỷ tường minh cho người dùng (và cho test). */
+  /** Cut the WAIT-FOR-TURN loop (`plan/08 §8c` ③). The queue deliberately has no total cap — waiting is waiting —
+   *  so there must be an explicit cancel path for the user (and for tests). */
   lockSignal?: { aborted: boolean };
   /**
-   * Báo BƯỚC ĐANG CHẠY — mã ngắn ổn định (`"scan"` · `"merge"` · `"lock-wait:<ai>"` · `"export"` ·
-   * `"write"` · `"verify"` · `"embed"`), KHÔNG phải câu người đọc (FE tự dịch qua i18n theo mã).
-   * User chốt 2026-08-30: *"phải hiện tiến trình sync đang bước nào"* — trước đây `/sync-status`
-   * chỉ có `running:true/false`, cả một lượt sync dài coi như một khối đen, và khi nó "xong" mà
-   * số chưa đổi thì không cách nào phân biệt "chưa xong thật" với "xong mà không có gì để đẩy".
+   * Report the RUNNING STEP — a short stable code (`"scan"` · `"merge"` · `"lock-wait:<who>"` · `"export"` ·
+   * `"write"` · `"verify"` · `"embed"`), NOT a human-readable sentence (the FE translates by code via i18n).
+   * User settled 2026-08-30: *"it must show which step the sync is at"* — before, `/sync-status`
+   * only had `running:true/false`, a whole long sync round was one black box, and when it "finished" while
+   * the numbers had not changed there was no way to tell "not really finished" from "finished with nothing to push".
    */
   onProgress?: (phase: string) => void;
-  /** Kênh đang ghi — quyết định KHOÁ SỔ delta (`wmKeyFor`). Bỏ trống ⇒ `drive` (đường cũ). */
+  /** The channel being written — decides the delta LEDGER KEY (`wmKeyFor`). Left empty ⇒ `drive` (the old path). */
   channel?: SyncChannel;
   /** `data/training/` whose reviewed labels go into the GM and come back from it (plan/38 §5). Omitted: zemory's own clone
    *  when this run syncs the live GM (no `dbPath`), none otherwise - a test store never touches the real labels. */
@@ -1856,33 +1856,33 @@ export async function syncDrive(opts: {
   const host = opts.host ? opts.host.replace(/[^A-Za-z0-9._-]/g, "_") : sanitizeHost();
   const level = opts.level ?? getSyncLevel();
 
-  // ── MỘT KHO CHÍNH: GỘP TRƯỚC, GHI SAU ───────────────────────────────────────
-  // Thứ tự này là bắt buộc và là cả thiết kế: phải merge kho chính (+ mọi gói đời
-  // cũ còn sót) vào kho local TRƯỚC, rồi mới xuất kho local đè lên kho chính. Làm
-  // ngược lại thì gói mình ghi lên thiếu phần của máy kia ⇒ ghi đè là mất thật.
-  // Ghi xong, kho chính = HỢP của cả hai bên, nên máy kia merge về cũng đủ.
+  // ── ONE MAIN STORE: MERGE FIRST, WRITE AFTER ───────────────────────────────────────
+  // This order is mandatory and is the whole design: the main store (+ every leftover old-generation
+  // package) must be merged into the local store FIRST, and only then is the local store exported over the main store. Doing
+  // it the other way round and the package we write up lacks the other machine's part ⇒ overwriting really loses it.
+  // After writing, the main store = the UNION of both sides, so the other machine merging down gets everything too.
   const merged: DriveSyncResult["merged"] = [];
   let push: DriveSyncResult["push"];
 
-  // ── VÙNG TỚI HẠN TỐI THIỂU (`plan/08 §8c` ①) ────────────────────────────────
-  // Merge là phần NẶNG (đo 2026-08-25: ~1 giờ trên kênh 0,55 MB/s). Giữ khoá suốt cả lượt đó
-  // nghĩa là máy kia xếp hàng đúng nhưng **chờ cả tiếng**. Nay: merge chạy NGOÀI khoá; khoá chỉ
-  // ôm phần ghi. Lượt merge THỨ HAI ngay sau khi cầm khoá bắt phần máy khác vừa nối trong lúc
-  // mình đang merge — rẻ gần bằng 0 nhờ `chunkSignature` (không chép khối đã biết).
+  // ── MINIMAL CRITICAL SECTION (`plan/08 §8c` ①) ────────────────────────────────
+  // Merge is the HEAVY part (measured 2026-08-25: ~1 hour on a 0.55 MB/s channel). Holding the lock through that whole round
+  // means the other machine queues correctly but **waits an hour**. Now: merge runs OUTSIDE the lock; the lock only
+  // wraps the write part. A SECOND merge round right after taking the lock catches what another machine appended while
+  // we were merging — almost free thanks to `chunkSignature` (known blocks are not copied).
   const mergeAll = async (record: "all" | "changed-only"): Promise<void> => {
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".enc"))) {
       const full = join(dir, f);
-      // Lượt thứ hai (trong khoá) chỉ ghi nhận thứ THẬT SỰ mới — không thì bảng kết quả đầy
-      // dòng "skipped" trùng, đọc thành như merge hai lần.
+      // The second round (inside the lock) only records what is REALLY new — otherwise the result table fills with
+      // duplicate "skipped" lines, reading as if merged twice.
       const keep = (e: DriveSyncResult["merged"][number]): void => {
-        // 🔴 LỖI KHÔNG ĐƯỢC IM (audit 2026-09-03). Trước đây entry `error` chỉ nằm trong
-        // `merged[]` rồi lượt sync vẫn trả `ok:true` và log in `auto-sync: OK` — nên một file
-        // trên kho chung KHÔNG GIẢI MÃ ĐƯỢC ở MỌI lượt, suốt 20 giờ, mà không dòng nào kêu
-        // (đo: khúc 1 bị một lượt `--compact` để lại 0 byte ⇒ hai entry
-        // `"Invalid zemory memory bundle header."` mỗi lượt). Đúng thứ `§8d luật ⑤` sinh ra để
-        // chặn: *một dòng log không phân biệt được thành/bại là tiếng ồn*.
-        // KHÔNG làm cả lượt sync thất bại (fail-open, điều 9 — một file lạ không được chặn đường
-        // đồng bộ); chỉ bắt buộc NÓI RA. Dấu `[sync]` là thứ `syncjob` giữ lại 8 KB đuôi theo.
+        // 🔴 ERRORS MUST NOT BE SILENT (audit 2026-09-03). Before, an `error` entry only sat in
+        // `merged[]` while the sync round still returned `ok:true` and the log printed `auto-sync: OK` — so a file
+        // on the shared store COULD NOT BE DECRYPTED on EVERY round, for 20 hours, without a single line complaining
+        // (measured: segment 1 was left at 0 bytes by a `--compact` round ⇒ two entries
+        // `"Invalid zemory memory bundle header."` per round). Exactly what `§8d rule ⑤` was born to
+        // block: *a log line that cannot tell success from failure is noise*.
+        // Does NOT fail the whole sync round (fail-open, article 9 — one odd file must not block the sync
+        // path); it only must SAY SO. The `[sync]` mark is what makes `syncjob` keep the 8 KB tail.
         if (e.error) console.error(`[sync] kho chung: KHÔNG merge được "${e.file}" — ${e.error}`);
         if (record === "all" || !e.skipped) merged.push(e);
       };
@@ -1910,33 +1910,33 @@ export async function syncDrive(opts: {
     }
   };
 
-  // Merge MỌI gói trong thư mục: kho chính (container nhiều khối) VÀ mọi file `.enc` đời cũ còn
-  // sót — người dùng không phải dọn tay khi đổi sang lối một-file. KHÔNG loại gói của chính máy
-  // này: ở lối một-file tên gói không còn nói "của ai"; dedup theo CHỮ KÝ lo phần đó.
+  // Merge EVERY package in the folder: the main store (multi-block container) AND every leftover old-generation `.enc` file
+  // — the user does not have to clean up by hand when switching to the one-file route. Does NOT exclude this machine's own
+  // packages: in the one-file route a package name no longer says "whose"; dedup by SIGNATURE handles that.
   onProgress("merge");
-  await mergeAll("all"); // ← NGOÀI khoá: phần nặng, máy khác vẫn ghi được trong lúc này
+  await mergeAll("all"); // ← OUTSIDE the lock: the heavy part, other machines can still write meanwhile
 
-  // 🔴 BẢN LÙI LÀ BACKUP, KHÔNG PHẢI KHO CHÍNH — nói ra khi kho chung đang SỐNG NHỜ nó
-  // (user chốt 2026-09-04: *"này t nhớ là backup"*).
+  // 🔴 THE ROLLBACK COPY IS A BACKUP, NOT THE MAIN STORE — say so when the shared store is LIVING OFF it
+  // (user settled 2026-09-04: *"hey, I remember that one is the backup"*).
   //
-  // `mergeAll` quét MỌI `*.enc` nên nó đọc cả `global_memory.bak.enc`. Điều đó ĐÚNG và phải giữ
-  // (fail-open — không bao giờ bỏ dữ liệu đọc được). Nhưng nó có một cái giá đã trả thật ngày
-  // 03/09: một lượt gộp trượt để lại khúc 1 **0 byte**, toàn bộ 48 khối chỉ còn ở bản lùi, và
-  // vì merge vẫn đọc bản lùi nên **sync vẫn hội tụ, mọi số vẫn đẹp** — không ai biết kho chính
-  // đã rỗng suốt 20 giờ. Cái hỏng chưa bao giờ là "nó hội tụ", mà là **hội tụ trong im lặng khi
-  // đang hỏng**. Và bản lùi là thứ lượt gộp KẾ TIẾP xoá ngay dòng đầu (`rmSync(MAIN_BAK)`), nên
-  // sống nhờ nó là sống trên một file đã có án tử.
+  // `mergeAll` scans EVERY `*.enc` so it reads `global_memory.bak.enc` too. That is RIGHT and must be kept
+  // (fail-open — never drop readable data). But it has a price already paid for real on
+  // 03/09: a slipped merge round left segment 1 at **0 bytes**, all 48 blocks only remained in the rollback copy, and
+  // because merge still read the rollback copy **sync still converged, all numbers still looked fine** — nobody knew the main store
+  // had been empty for 20 hours. The breakage was never "it converges", but **converging silently while
+  // broken**. And the rollback copy is what the NEXT merge round deletes on its first line (`rmSync(MAIN_BAK)`), so
+  // living off it is living on a file already sentenced to death.
   //
-  // Phép dò RẺ: chỉ đọc tiền tố độ dài + header 64 byte của từng khối (không giải mã) — cùng
-  // đường `chunkSignature` đã dùng ở §8c ①. So SỐ KHỐI: bản lùi nhiều hơn cả dãy khúc chính
-  // ⇒ khúc chính đang hụt, và đó là điều duy nhất phép này khẳng định.
-  // HAI dấu hiệu, và dấu ĐẦU mới là thứ đã xảy ra thật:
-  //   ① KHÚC 1 vắng mặt / không đọc được, mà bản lùi LẠI là container hợp lệ ⇒ kênh đang sống
-  //      nhờ bản lùi. Đây đúng hiện trạng 03/09 và là dấu rõ ràng nhất.
-  //   ② khúc 1 còn đó nhưng cả dãy khúc chính ÍT khối hơn bản lùi ⇒ kho chính đã bị cắt bớt.
-  // Phép so *số khối* một mình KHÔNG đủ: bản nháp đầu của tôi chỉ có vế ②, và cổng bắt ngay —
-  // fixture 1 khối vs 1 khối không nổ, trong khi khúc 1 đã VẮNG MẶT hoàn toàn. Số đếm bằng nhau
-  // không có nghĩa là lành.
+  // A CHEAP probe: only reads the length prefix + 64-byte header of each block (no decrypting) — the same
+  // path `chunkSignature` already uses in §8c ①. Compares BLOCK COUNTS: the rollback copy having more than the whole main segment sequence
+  // ⇒ the main segments are short, and that is the only thing this test asserts.
+  // TWO signs, and the FIRST is the one that really happened:
+  //   ① SEGMENT 1 is missing / unreadable, while the rollback copy IS a valid container ⇒ the channel is living
+  //      off the rollback copy. This is exactly the 03/09 situation and the clearest sign.
+  //   ② segment 1 is there but the whole main segment sequence has FEWER blocks than the rollback copy ⇒ the main store has been truncated.
+  // Comparing *block counts* alone is NOT enough: my first draft had only clause ②, and the gate caught it at once —
+  // a fixture of 1 block vs 1 block did not fire, while segment 1 was ENTIRELY ABSENT. Equal counts
+  // do not mean healthy.
   try {
     const bakPath = join(dir, MAIN_BAK);
     if (existsSync(bakPath) && isChunkContainer(bakPath)) {
@@ -1957,17 +1957,17 @@ export async function syncDrive(opts: {
       }
     }
   } catch {
-    /* phép dò phụ — hỏng thì im, KHÔNG được chặn đường đồng bộ (điều 9) */
+    /* a side probe — if it fails, stay silent, it must NOT block the sync path (article 9) */
   }
-  // ── NHÚNG TRƯỚC, XUẤT SAU (đảo thứ tự 2026-08-30) ───────────────────────────
-  // Trước đây embed nằm CUỐI lượt, còn export bị `embedFrontierId` cắt ở tin đầu tiên CHƯA nhúng
-  // (tin và vector đi cùng chuyến — điều 16). Hệ quả đo được trên kho thật sáng 30/08: mỗi lượt chỉ
-  // chở được phần lượt TRƯỚC đã nhúng — luôn trễ một nhịp; lượt auto 03:56Z export lúc frontier còn
-  // kẹt ⇒ **chở 0 tin** rồi mới nhúng, watermark đứng yên (6504552) trong khi 5.926 tin xếp hàng.
-  // Nhúng TRƯỚC export thì frontier tiến ngay trong lượt này và gói chở được chính phần vừa nhúng.
-  // Vẫn: một lô có trần (giữ lượt sync không phình vô hạn) · NGOÀI khoá (nhúng 9 phút mà ôm khoá là
-  // bắt máy kia chờ — plan/08 §8c ①) · fail-open (thiếu model ⇒ 0, FTS gánh) · phủ cả tin vừa merge
-  // từ máy khác (mergeAll chạy xong ngay trên).
+  // ── EMBED FIRST, EXPORT AFTER (order reversed 2026-08-30) ───────────────────────────
+  // Before, embed sat at the END of the round, while export was cut by `embedFrontierId` at the first message NOT yet embedded
+  // (messages and vectors travel together — article 16). Measured consequence on the real store on the morning of 30/08: each round only
+  // carried what the PREVIOUS round had embedded — always one beat behind; the auto round 03:56Z exported while the frontier was still
+  // stuck ⇒ **carried 0 messages** and only then embedded, the watermark stood still (6504552) while 5,926 messages queued.
+  // Embedding BEFORE export moves the frontier forward within this round and the package carries exactly what was just embedded.
+  // Still: one capped batch (keeps the sync round from growing without limit) · OUTSIDE the lock (embedding 9 minutes while holding the lock would
+  // make the other machine wait — plan/08 §8c ①) · fail-open (missing model ⇒ 0, FTS carries the load) · covers messages just merged
+  // from other machines too (mergeAll finished right above).
   onProgress("embed");
   const embedded = opts.embed === false ? 0 : (await embedPending({ dbPath: opts.dbPath })).embedded;
   const release =
@@ -1976,8 +1976,8 @@ export async function syncDrive(opts: {
       : await acquireChannelWriteLock(dir, {
           host,
           signal: opts.lockSignal,
-          // Xếp hàng phải NHÌN THẤY: im lặng thì người dùng đọc thành treo. In mỗi ~30 s một lần,
-          // không mỗi vòng — vòng đầu nới rộng dần từ 1 s nên in mỗi vòng sẽ thành spam.
+          // Queuing must be VISIBLE: in silence the user reads it as a hang. Print once every ~30 s,
+          // not every loop — the first loops widen gradually from 1 s, so printing every loop would be spam.
           onWait: (holder, waited) => {
             if (waited < 2_000 || Math.floor(waited / 30_000) !== Math.floor((waited - 1) / 30_000)) return;
             console.log(`  ⏳ đang chờ máy "${holder}" ghi xong kho chung (${Math.round(waited / 1000)}s)…`);
@@ -1985,8 +1985,8 @@ export async function syncDrive(opts: {
           },
         });
   try {
-    // GỘP TRƯỚC, GHI SAU — bất biến của lối một-file: ghi đè khi chưa có phần máy kia là mất thật.
-    // Lượt này bắt đúng phần xuất hiện trong lúc mình merge ngoài khoá.
+    // MERGE FIRST, WRITE AFTER — the invariant of the one-file route: overwriting before having the other machine's part really loses it.
+    // This round catches exactly what appeared while we merged outside the lock.
     onProgress("merge");
     await mergeAll("changed-only");
     push =
@@ -2004,9 +2004,9 @@ export async function syncDrive(opts: {
   });
   onProgress("done");
 
-  // Đóng dấu phiên bản của máy này lên kênh (chỉ đi lên — xem `publishChannelVersion`).
-  // Đặt ở CUỐI, sau khi lượt sync đã qua phần nặng: tem chỉ nên xuất hiện khi máy này
-  // thật sự chạy trót lọt bản đó, không phải khi nó vừa khởi động.
+  // Stamp this machine's version onto the channel (only goes up — see `publishChannelVersion`).
+  // Placed at the END, after the sync round has passed the heavy part: the stamp should only appear when this machine
+  // really ran that version through cleanly, not when it has just started.
   publishChannelVersion(dir, appVersion(), host);
 
   return {
@@ -2025,7 +2025,7 @@ export async function syncDrive(opts: {
 /**
  * FAST LANE embed step (plan/24 §12.7): embed from the frontier, in id order - the messages just written, not the shortest
  * pending ones anywhere in the store. No block is sealed (HP 18): the p2p channel ships a vector to each machine from the
- * db through `peer_vec_sent` the next time a link offers what it owes (user 2026-10-12: *"Tin trước, vector sau"*).
+ * db through `peer_vec_sent` the next time a link offers what it owes (user 2026-10-12: *"Messages first, vectors later"*).
  */
 export async function embedFastLane(o: {
   dbPath?: string;
@@ -2077,15 +2077,15 @@ export async function embedFastLane(o: {
 }
 
 /**
- * Merge từng khối CHƯA merge của kho chính vào kho local.
+ * Merge each NOT-yet-merged block of the main store into the local store.
  *
- * Dedup ở mức KHỐI, không ở mức FILE: kho chính đổi mỗi lần có máy nối thêm, nên chữ ký cả
- * file luôn khác ⇒ dùng nó thì lần sync nào cũng merge lại từ đầu. Khoá dedup là
- * `<tên file>#<số thứ tự khối>` kèm chữ ký của CHÍNH khối đó — số thứ tự một mình không đủ,
- * vì sau một lần gộp thì khối #0 là nội dung khác hẳn.
+ * Dedup at the BLOCK level, not the FILE level: the main store changes every time a machine appends, so the whole-file
+ * signature always differs ⇒ using it would merge from scratch on every sync. The dedup key is
+ * `<file name>#<block index>` plus the signature of THAT block — the index alone is not enough,
+ * because after a merge block #0 has completely different content.
  *
- * Khối của chính máy này cũng được merge lại (rẻ: `INSERT OR IGNORE` không thêm gì) — đổi lấy
- * việc không phải đoán "khối này của ai" từ tên file.
+ * This machine's own blocks are merged again too (cheap: `INSERT OR IGNORE` adds nothing) — in exchange for
+ * not having to guess "whose block is this" from the file name.
  */
 async function mergeContainer(
   containerPath: string,
@@ -2103,9 +2103,9 @@ async function mergeContainer(
     const id = chunkBlockId(containerPath, chunk);
     const key = ledgerKey(containerPath, chunk, label);
     const cheapSig = chunkSignature(containerPath, chunk);
-    // CỬA CHẶN RẺ: hỏi "đã merge chưa" bằng chữ ký đọc TẠI CHỖ, trước khi chép byte nào.
-    // Trước đây phải giải nén khối rồi mới hỏi ⇒ mỗi lượt sync chép lại cả container (đo
-    // 2026-08-25: đọc 2,4 GB / ~1 giờ chỉ để kết luận "không có gì mới").
+    // CHEAP GATE: ask "already merged" with a signature read IN PLACE, before copying any byte.
+    // Before, the block had to be extracted before asking ⇒ every sync round copied the whole container again (measured
+    // 2026-08-25: read 2.4 GB / ~1 hour just to conclude "nothing new").
     if (isBundleMerged(key, cheapSig, o.dbPath)) {
       out.push({ file: label, skipped: true, cheap: true });
       continue;
@@ -2129,12 +2129,12 @@ async function mergeContainer(
       const r = await mergeMemoryBundle({ bundlePath: part, dbPath: o.dbPath, keyFile: o.keyFile, excludeLanes: o.excludeLanes });
       markBundleMerged(key, sig, o.dbPath, r.unreadTables);
       out.push({ file: label, sessionsAdded: r.sessionsAdded, messagesAdded: r.messagesAdded });
-      // 🔴 NHƯỜNG event loop sau MỖI gói. `mergeMemoryBundle` ghi SQLite đồng bộ; hợp nhất cả kho là
-      // nhiều phút mà không một khung mạng nào được xử lý: nhịp tim không trả lời được, bắt tay TLS
-      // không xong, và thẻ máy đóng băng ở trạng thái cuối. Đo 2026-09-25 trên máy kia ngay sau khi
-      // nó nhận trọn kho: cả hai cổng nhận TCP mà không nói TLS suốt nhiều phút, thẻ xanh chết cứng
-      // trong khi liên kết đã rụng. Nhường giữa các gói chưa phải câu trả lời trọn (một gói to vẫn
-      // chặn trọn gói đó) — câu trả lời trọn là đưa hợp nhất ra tiến trình con, ghi ở `05_TODO`.
+      // 🔴 YIELD the event loop after EVERY package. `mergeMemoryBundle` writes SQLite synchronously; merging the whole store takes
+      // many minutes during which not a single network frame is handled: the heartbeat cannot answer, the TLS handshake
+      // does not complete, and the machine card freezes in its last state. Measured 2026-09-25 on the other machine right after
+      // it received the whole store: both ports accepted TCP without speaking TLS for many minutes, the green card stuck dead
+      // while the link had already dropped. Yielding between packages is not the full answer yet (one big package still
+      // blocks for that whole package) — the full answer is moving the merge into a child process, noted in `05_TODO`.
       await new Promise<void>((resolve) => setImmediate(resolve));
     } catch (error) {
       out.push({ file: label, error: error instanceof Error ? error.message : "merge failed" });
@@ -2145,36 +2145,36 @@ async function mergeContainer(
   return out;
 }
 
-// ── TEM PHIÊN BẢN TRÊN KÊNH CHUNG ─────────────────────────────────────────────
+// ── VERSION STAMP ON THE SHARED CHANNEL ─────────────────────────────────────────────
 //
-// Bài toán: máy A `git pull` + build xong thì các repo TRÊN MÁY A được chip vàng nhắc
-// (`syncCheck`, 2026-08-21) — nhưng máy B **mù hoàn toàn**, không ai báo nó rằng có bản
-// mới. Sổ đã ghi đúng triệu chứng: *"Repo CÙNG máy làm được NGAY; máy kia chờ push."*
+// The problem: once machine A finishes `git pull` + build, the repos ON MACHINE A get a yellow chip reminder
+// (`syncCheck`, 2026-08-21) — but machine B is **completely blind**, nobody tells it there is a new
+// version. The ledger recorded exactly the symptom: *"Repos on the SAME machine can do it AT ONCE; the other machine waits for a push."*
 //
-// Vì sao đi qua DRIVE chứ không hỏi GitHub (user chốt 2026-08-23):
-//   · kênh này đã là đường xuyên máy được hiến pháp phê (điều 16), và **mọi máy đã poll
-//     nó 30 phút/lần** qua autosync ⇒ KHÔNG thêm lớp mạng, KHÔNG thêm đồng hồ (điều 1);
-//   · hỏi GitHub thì đụng điều 7 (local-only), thêm phụ thuộc mạng + rate-limit, đổi lấy
-//     đúng một con số.
-// Tệp chỉ chứa SỐ HIỆU — không dữ liệu người dùng — nên KHÔNG mã hoá (khác bundle `.enc`).
+// Why go through DRIVE rather than ask GitHub (user settled 2026-08-23):
+//   · this channel is already the cross-machine path approved by the constitution (article 16), and **every machine already polls
+//     it every 30 minutes** through autosync ⇒ NO extra network layer, NO extra clock (article 1);
+//   · asking GitHub would collide with article 7 (local-only), add a network dependency + rate limits, in exchange for
+//     exactly one number.
+// The file only holds a VERSION NUMBER — no user data — so it is NOT encrypted (unlike the `.enc` bundles).
 
-/** Tem phiên bản đặt cạnh kho chính: `<driveDir>/version.json`. */
+/** Version stamp placed next to the main store: `<driveDir>/version.json`. */
 export interface ChannelVersion {
-  /** Semver CAO NHẤT từng thấy trên kênh. */
+  /** The HIGHEST semver ever seen on the channel. */
   latest: string;
-  /** Commit đã build ra bản đó (rỗng nếu không tra được — không chặn). */
+  /** The commit that built that version (empty if it cannot be looked up — not blocking). */
   commit?: string;
   at: string;
-  /** Máy đã đóng dấu — để người đọc biết hỏi ai nếu bản đó hỏng. */
+  /** The machine that stamped it — so the reader knows whom to ask if that version breaks. */
   host: string;
 }
 
 const VERSION_STAMP = "version.json";
 
-/** So semver — thân hàm ở `util/semver.ts`; xuất lại ở đây để nơi gọi cũ không phải đổi neo. */
+/** Semver comparison — the body is in `util/semver.ts`; re-exported here so old callers do not have to change their anchor. */
 export { cmpSemver };
 
-/** Đọc tem của kênh. Fail-open: thiếu Drive / thiếu file / JSON hỏng ⇒ `null`. */
+/** Read the channel's stamp. Fail-open: no Drive / no file / broken JSON ⇒ `null`. */
 export function readChannelVersion(driveDir: string): ChannelVersion | null {
   try {
     const f = join(driveDir, VERSION_STAMP);
@@ -2187,13 +2187,13 @@ export function readChannelVersion(driveDir: string): ChannelVersion | null {
 }
 
 /**
- * Đóng dấu phiên bản của MÁY NÀY lên kênh — chỉ khi nó MỚI HƠN tem đang có.
+ * Stamp THIS MACHINE's version onto the channel — only when it is NEWER than the existing stamp.
  *
- * Ràng buộc "chỉ đi lên" là cả thiết kế: một máy còn chạy bản cũ mà ghi đè tem thì nó
- * **kéo lùi** cảnh báo của mọi máy khác, và bệnh đó im lặng (ai cũng thấy "đã mới nhất").
- * Cùng doctrine ADDITIVE của điều 11 — kênh chung chỉ được đi tới.
+ * The "only goes up" constraint is the whole design: a machine still running an old version overwriting the stamp would
+ * **drag back** the warning of every other machine, and that illness is silent (everyone sees "up to date").
+ * The same ADDITIVE doctrine as article 11 — the shared channel may only move forward.
  *
- * Fail-open (điều 9): ghi hỏng thì thôi, KHÔNG được làm chết lượt sync.
+ * Fail-open (article 9): if the write fails, let it go, it must NOT kill the sync round.
  *
  * One exception goes down: a stamp THIS machine wrote, above the build it now runs. A machine only stamps the build it
  * runs, so that gap means the version was renumbered (26/10: 5.9.1 became 4.8.3) or rolled back, and the stamp names a
@@ -2245,14 +2245,14 @@ export function sweepStaleStaged(dir: string, now = Date.now()): string[] {
 }
 
 /**
- * NỐI THÊM phần mới của máy này vào kho chính — đường ghi mặc định từ 2026-08-12.
+ * APPEND this machine's new part to the main store — the default write path since 2026-08-12.
  *
- * Không có gì mới ⇒ KHÔNG chạm file. Đây là điều kiện để một thư mục đồng bộ không bị đánh
- * thức vô cớ mỗi 30 phút.
+ * Nothing new ⇒ the file is NOT touched. This is the condition for a sync folder not to be woken
+ * for no reason every 30 minutes.
  *
- * Gộp khi số khối vượt ngưỡng: viết container MỚI (một khối, `since=0`) ra file tạm rồi đổi
- * tên đè lên — bản cũ lùi thành `.bak`. Đổi tên là thao tác nguyên tử trong cùng ổ đĩa, nên
- * không có khoảnh khắc nào kho chính tồn tại ở trạng thái nửa vời.
+ * Merge when the block count passes the threshold: write a NEW container (one block, `since=0`) to a temp file then rename it
+ * over — the old copy rolls back to `.bak`. A rename is an atomic operation on the same drive, so
+ * there is no moment when the main store exists in a half state.
  */
 async function pushAppend(o: {
   dir: string;
@@ -2260,10 +2260,10 @@ async function pushAppend(o: {
   excludeLanes: ScopeLane[];
   keyFile?: string;
   dbPath?: string;
-  /** Ép gộp kho chung NGAY lượt này (`memory sync --compact`), không chờ đủ ngưỡng khối. */
+  /** Force a merge of the shared store THIS round (`memory sync --compact`), without waiting for the block threshold. */
   compact?: boolean;
   onProgress?: (phase: string) => void;
-  /** Kênh đang ghi — mỗi kênh MỘT mốc delta riêng (`wmKeyFor`). */
+  /** The channel being written — each channel has ONE delta mark of its own (`wmKeyFor`). */
   channel?: SyncChannel;
   /** See `ExportMemoryBundleOptions.vectorsLater` — the p2p fast lane only. */
   vectorsLater?: boolean;
@@ -2273,34 +2273,34 @@ async function pushAppend(o: {
   const segs = listSegments(dir, true);
   const active = activeSegment(dir);
   const wmKey = wmKeyFor(o.channel ?? "drive", host);
-  // Khối đếm trên khúc ĐANG MỞ — guard trước/sau khi ghi so trên CÙNG file này (khúc niêm
-  // phong là bất biến, không cần canh).
+  // Blocks counted on the OPEN segment — the guard before/after writing compares on this SAME file (sealed
+  // segments are immutable, no need to watch them).
   const chunks = !active.fresh && isChunkContainer(active.path) ? listChunks(active.path) : [];
-  // ÉP GỘP (`--compact`): gộp MỌI khúc về một khúc 1 tươi chở trọn kho máy này (since=0).
+  // FORCED MERGE (`--compact`): fold EVERY segment into one fresh segment 1 carrying this machine's whole store (since=0).
   //
-  // Vì sao là thao tác vận hành THẬT, không phải mẹo một lần: gộp xuất `since=0` nên container
-  // mới chở TRỌN vector của máy chạy nó. Đó là cách duy nhất làm kho chung ĐỦ trở lại sau khi
-  // nó đã lệch — mà lệch thì có thật (đo 2026-08-25: thiếu ~22.000 vector do vector nhúng-sau
-  // không được chở, xem `plan/08 §8b`).
+  // Why this is a REAL operational action, not a one-off trick: the merge exports `since=0`, so the new container
+  // carries ALL the vectors of the machine running it. That is the only way to make the shared store COMPLETE again after
+  // it has drifted — and drift is real (measured 2026-08-25: ~22,000 vectors missing because embedded-later vectors
+  // were not carried, see `plan/08 §8b`).
   //
-  // 🔄 NGƯỠNG GỘP TỰ ĐỘNG 48 KHỐI **BÃI BỎ** (2026-08-30, cùng đợt chia khúc — HP điều 16 sửa
-  // đổi): gộp = viết lại CẢ kho = đúng tải re-upload 2 GB làm DriveFS treo, thứ chia khúc sinh
-  // ra để giết. Máy mới không thiệt: mọi khối vẫn giải mã đúng MỘT lần bất kể nằm file nào,
-  // khối đã biết bị bỏ qua bằng chữ ký tại chỗ (§8c ①). Gộp chỉ còn là lệnh TAY.
+  // 🔄 THE 48-BLOCK AUTOMATIC MERGE THRESHOLD IS **ABOLISHED** (2026-08-30, same round as segmenting — constitution article 16
+  // amended): merging = rewriting the WHOLE store = exactly the 2 GB re-upload load that froze DriveFS, which segmenting was born
+  // to kill. New machines lose nothing: every block is still decrypted exactly ONCE whichever file it sits in,
+  // known blocks are skipped by an in-place signature (§8c ①). Merging is now only a MANUAL command.
   const compacting = o.compact === true;
-  // `segs.length === 0` chỉ được đọc là "kênh trống" khi phép liệt kê THÀNH CÔNG — xem
-  // `segmentsReadVerdict`. `segs` ở đây lấy bằng thước NGHIÊM nên rỗng là rỗng thật.
+  // `segs.length === 0` may only be read as "empty channel" when the listing SUCCEEDED — see
+  // `segmentsReadVerdict`. `segs` here is taken with the STRICT yardstick, so empty is truly empty.
   // "Empty" for a p2p pen means the WHOLE channel (root + every pen) — `channelEmptyForBaseline`.
   const since = compacting || channelEmptyForBaseline(segs.length) ? 0 : (await lostOwnSince(dir, wmKey, dbPath, Date.now(), keyFile)) ?? readExportWatermark(wmKey, dbPath); // a block of ours the channel lost or garbled goes again
 
   const tmp = mkdtempSync(join(tmpdir(), "zemory-push-"));
   const part = join(tmp, "part.enc");
   try {
-    // VECTOR NHÚNG SAU KHI TIN ĐÃ LÊN KÊNH (v23, 2026-08-27): delta chỉ chở vector của tin
-    // id > watermark, nên tin đã đi rồi mới được nhúng thì không còn chuyến nào chở nó — diễn tập
-    // phục hồi đo thiếu 16.405 vector dù kho này có đủ (HP điều 16). Nay mỗi lượt kèm theo vector
-    // có ở kho mà CHƯA ghi sổ `vec_shipped` (đường `vectorCatchUpIds` của lệnh bù, tái dùng
-    // nguyên). Gộp (since = 0) chở trọn nên không cần.
+    // VECTORS EMBEDDED AFTER THE MESSAGE IS ALREADY ON THE CHANNEL (v23, 2026-08-27): a delta only carries vectors of messages
+    // with id > watermark, so a message embedded after it has gone has no trip left to carry it — a recovery
+    // drill measured 16,405 vectors missing even though this store has them all (constitution article 16). Now each round also carries the vectors
+    // present in the store but NOT yet recorded in `vec_shipped` (the `vectorCatchUpIds` path of the catch-up command, reused
+    // as is). A merge (since = 0) carries everything so it does not need this.
     const lateIds = since ? unshippedVectorIds(dbPath, since) : [];
     onProgress("export");
     const r = await exportMemoryBundle({
@@ -2314,55 +2314,55 @@ async function pushAppend(o: {
       ...(o.vectorsLater ? { vectorsLater: true } : {}),
       trainingFiles: true,
     });
-    // Lượt KHÔNG có tin mới nhưng CÓ vector nhúng-sau vẫn phải đi — đó chính là ca đang vá. Labels alone go too (plan/38 §5).
+    // A round with NO new messages but WITH embedded-later vectors must still go — that is exactly the case being patched. Labels alone go too (plan/38 §5).
     if (!r.rows || (r.rows.messages === 0 && !(r.vectorsShipped ?? 0) && !(r.trainingShippedIds?.length ?? 0))) {
       return { kind: "none", file: "", bytes: 0, messages: 0, removed: 0 };
     }
-    // 🔴 KIỂM LẠI TRƯỚC KHI GHI (`plan/08 §8c` ⑤). Drive đồng bộ theo CẢ FILE: nối 76 MB = tạo
-    // một phiên bản mới của cả container. Nếu bản cục bộ đã CŨ (máy kia vừa nối mà mình chưa kéo
-    // về) thì bản mình đẩy lên là *cũ + khối mình* ⇒ **khối của máy kia biến mất, không ai báo**.
-    // Khoá KHÔNG cứu được ca này — nó chỉ chặn hai bên ghi cùng lúc, không chặn ghi đè bản cũ.
+    // 🔴 RECHECK BEFORE WRITING (`plan/08 §8c` ⑤). Drive syncs WHOLE FILES: appending 76 MB = creating
+    // a new version of the whole container. If the local copy is already STALE (the other machine just appended and we have not pulled
+    // it yet) then what we push up is *old + our block* ⇒ **the other machine's block disappears, nobody reports it**.
+    // The lock can NOT save this case — it only blocks both sides writing at once, not overwriting a stale copy.
     const chunksNow = !active.fresh && isChunkContainer(active.path) ? listChunks(active.path) : [];
     if (chunksNow.length !== chunks.length) {
-      // Có khối lạ xuất hiện sau lúc mình liệt kê ⇒ DỪNG, để lượt sync sau merge chúng rồi ghi.
-      // Thà bỏ một lượt còn hơn nuốt mất khối của máy khác (kho THẬT nằm ở từng máy — điều 16).
+      // Unknown blocks appeared after we listed ⇒ STOP, and let the next sync round merge them and then write.
+      // Better to skip one round than swallow another machine's blocks (the REAL store lives on each machine — article 16).
       // Said, not swallowed (29/10: a 1-hour `--compact` stopped here and printed "nothing new to push").
       return { kind: "none", file: "", bytes: 0, messages: 0, removed: 0,
         reason: `the shared store changed while this machine was exporting (${chunks.length} → ${chunksNow.length} block(s) in ${basename(active.path)}) — nothing written, run again` };
     }
     let removed = 0;
-    let written = 0; // byte THẬT SỰ ghi thêm lượt này — xem chú thích ở `bytes` bên dưới
-    // Khúc TƯƠI (vừa mở / kho trống) khởi đầu bằng magic ⇒ sau khi nối có đúng 1 khối.
+    let written = 0; // bytes ACTUALLY appended this round — see the note at `bytes` below
+    // A FRESH segment (just opened / empty store) starts with the magic ⇒ after appending it has exactly 1 block.
     const expected = compacting || active.fresh ? 1 : chunks.length + 1;
     const target = compacting ? join(dir, MAIN_BUNDLE) : active.path;
     onProgress("write");
     if (compacting) {
       sweepStaleStaged(dir);
-      // GỘP: mọi khúc gấp về MỘT khúc 1 tươi; bản khúc-1 cũ giữ đúng một thế hệ làm đường lùi;
-      // khúc ≥2 xoá (nội dung đã nằm trong khúc tươi — export since=0 SAU khi merge đủ).
+      // MERGE: every segment folds into ONE fresh segment 1; the old segment-1 copy keeps exactly one generation as the rollback;
+      // segments ≥2 are deleted (their content is already in the fresh segment — export since=0 AFTER merging everything).
       //
-      // 🔴 BẢN TRƯỚC PHÁ KÊNH THẬT (audit 2026-09-03). Nó dựng khúc tươi ở `tmp` — tức
-      // `os.tmpdir()`, ổ `C:` — rồi `renameSync(fresh, target)` sang thư mục Drive (`G:`, một
-      // filesystem KHÁC) ⇒ **EXDEV**, và Node để đích KHÔNG TỒN TẠI. Chú thích cũ ngay đây khai
-      // *"rename là nguyên tử trong cùng ổ đĩa"*, nhưng thư mục kênh gần như không bao giờ cùng ổ
-      // với temp của hệ. Tệ hơn: mọi bước PHÁ (xoá bản lùi · dời khúc 1 sang bản lùi · xoá khúc
-      // ≥2) chạy TRƯỚC bước có thể trượt, và không có try/catch ⇒ một lượt `--compact` để kênh
-      // mất hẳn khúc 1, toàn bộ lịch sử chỉ còn ở `global_memory.bak.enc` — một lệnh gộp nữa là
-      // `rmSync(MAIN_BAK)` xoá luôn bản đầy đủ duy nhất. Đo được trên kênh thật: khúc 1 **0 byte
-      // / 0 khối**, `bak.enc` **48 khối / 2,22 GB**, và MỌI lượt sync trả
-      // `"Invalid zemory memory bundle header."` cho khúc 1.
-      // Cổng cũ không thể nổ: fixture đặt `driveDir` ngay trong `tempDir()` ⇒ cùng volume.
+      // 🔴 THE PREVIOUS VERSION BROKE THE REAL CHANNEL (audit 2026-09-03). It built the fresh segment in `tmp` — i.e.
+      // `os.tmpdir()`, drive `C:` — then `renameSync(fresh, target)` into the Drive folder (`G:`, a
+      // DIFFERENT filesystem) ⇒ **EXDEV**, and Node left the target NONEXISTENT. The old note right here claimed
+      // *"rename is atomic on the same drive"*, but the channel folder is almost never on the same drive
+      // as the system temp. Worse: every DESTRUCTIVE step (delete the rollback · move segment 1 to the rollback · delete segments
+      // ≥2) ran BEFORE the step that could slip, with no try/catch ⇒ one `--compact` round left the channel
+      // losing segment 1 entirely, with the whole history only in `global_memory.bak.enc` — one more merge command would
+      // `rmSync(MAIN_BAK)` and delete the only complete copy. Measured on the real channel: segment 1 **0 bytes
+      // / 0 blocks**, `bak.enc` **48 blocks / 2.22 GB**, and EVERY sync round returned
+      // `"Invalid zemory memory bundle header."` for segment 1.
+      // The old gate could not fire: the fixture put `driveDir` right inside `tempDir()` ⇒ the same volume.
       //
-      // Nay: ① dựng khúc tươi ở LOCAL (nhanh, không đánh thức DriveFS) → ② chép sang THƯ MỤC
-      // ĐÍCH dưới tên tạm rồi ĐẾM LẠI khối ở đó (bản thay thế phải chứng minh có mặt và đọc được
-      // TRƯỚC khi phá bất cứ gì) → ③ mới dời khúc 1 sang bản lùi → ④ rename CÙNG VOLUME vào chỗ.
-      // Trượt ở bất kỳ đâu ⇒ đưa bản lùi về chỗ khúc 1, kênh trở lại đúng hiện trạng cũ.
+      // Now: ① build the fresh segment LOCALLY (fast, does not wake DriveFS) → ② copy it into the TARGET
+      // FOLDER under a temp name and RECOUNT the blocks there (the replacement must prove it is present and readable
+      // BEFORE destroying anything) → ③ only then move segment 1 to the rollback → ④ rename on the SAME VOLUME into place.
+      // A slip anywhere ⇒ put the rollback back in segment 1's place, the channel returns to exactly its old state.
       const fresh = join(tmp, "fresh.enc");
       writeFileSync(fresh, CHUNKS_MAGIC);
       written = appendChunk(fresh, part);
       for (const s of segs) removed += isChunkContainer(s.path) ? listChunks(s.path).length : 0;
-      // Tên tạm nằm TRONG thư mục kênh: đó là điều kiện để bước rename cuối cùng KHÔNG qua volume.
-      // Có pid để hai máy gộp cùng lúc không giẫm lên file tạm của nhau.
+      // The temp name lives INSIDE the channel folder: that is the condition for the final rename NOT crossing volumes.
+      // It has a pid so two machines merging at once do not step on each other's temp file.
       const staged = join(dir, `.${MAIN_BUNDLE}.staged-${process.pid}`);
       const bak = join(dir, MAIN_BAK);
       let movedToBak = false;
@@ -2371,8 +2371,8 @@ async function pushAppend(o: {
         // path is refused - EPERM, measured 30/10 on the first compaction that got this far - while appendChunk's
         // read/write loop works on the same folder every round
         copyByBlocks(fresh, staged);
-        // ĐẾM LẠI TRÊN ĐÍCH, không tin bản local: đây là chỗ Drive chập (§8d) và cũng là phép
-        // duy nhất chứng minh bản thay thế đọc được trước khi ta phá bản đang có.
+        // RECOUNT ON THE TARGET, do not trust the local copy: this is where Drive is flaky (§8d) and also the only test
+        // proving the replacement is readable before we destroy the existing copy.
         const stagedChunks = listChunksRetry(staged, "kiểm bản gộp vừa chép sang kênh");
         if (stagedChunks.length !== expected) {
           throw new Error(`Bản gộp chép sang kênh không đọc đủ khối (${stagedChunks.length}, chờ ${expected}) — KHÔNG phá kho chung.`);
@@ -2382,36 +2382,36 @@ async function pushAppend(o: {
           renameSync(target, bak);
           movedToBak = true;
         }
-        // Mối nối TIÊM LỖI cho cổng test (cùng khuôn `ZEMORY_SYNC_RUNNER` · `ZEMORY_SEGMENT_MAX`):
-        // ca "bước cuối trượt" là ca ĐÃ XẢY RA THẬT nhưng chỉ nổ khi thư mục kênh nằm ở volume
-        // khác temp của hệ — không dựng lại được trong test cho mọi máy. Không có mối nối này thì
-        // đường PHỤC HỒI ngay dưới là code không cổng nào đo được, tức đúng loại "cổng trang trí"
-        // mà bản vá này đang đi chữa.
+        // FAULT-INJECTION seam for the test gate (same mould as `ZEMORY_SYNC_RUNNER` · `ZEMORY_SEGMENT_MAX`):
+        // the "last step slips" case REALLY HAPPENED but only fires when the channel folder sits on a volume
+        // different from the system temp — it cannot be reproduced in a test on every machine. Without this seam
+        // the RECOVERY path right below is code no gate can measure, i.e. exactly the kind of "decorative gate"
+        // this fix is out to cure.
         if (process.env.ZEMORY_COMPACT_FAULT === "rename") throw new Error("EXDEV (tiêm lỗi cho cổng test)");
-        renameSync(staged, target); // cùng volume ⇒ nguyên tử, không EXDEV
+        renameSync(staged, target); // same volume ⇒ atomic, no EXDEV
         for (const s of segs) if (s.n > 1) rmSync(s.path, { force: true });
       } catch (e) {
-        // PHỤC HỒI: kênh không được phép ở trạng thái "mất khúc 1". Đưa bản lùi về chỗ cũ rồi mới
-        // ném lỗi lên — thà một lượt gộp thất bại còn hơn một kho chung không dựng lại được.
+        // RECOVERY: the channel must not be left in a "segment 1 lost" state. Put the rollback back first, then
+        // throw the error up — better one failed merge round than a shared store that cannot be rebuilt.
         rmSync(staged, { force: true });
         if (movedToBak && !existsSync(target) && existsSync(bak)) renameSync(bak, target);
         throw e;
       }
     } else {
-      // Khúc tươi: dựng vỏ magic TẠI CHỖ rồi nối — appendChunkVerified đếm lại như thường.
+      // Fresh segment: build the magic shell IN PLACE then append — appendChunkVerified recounts as usual.
       if (active.fresh && !existsSync(target)) writeFileSync(target, CHUNKS_MAGIC);
-      // Nối THẲNG lên kênh ⇒ đây là chỗ Drive ném lỗi giả, nên phải đếm lại mới dám kết luận.
-      // (Nhánh gộp ở trên ghi ra file tạm LOCAL rồi `rename`, không đi qua đường đó.)
+      // Appending STRAIGHT onto the channel ⇒ this is where Drive throws fake errors, so we must recount before daring to conclude.
+      // (The merge branch above writes to a LOCAL temp file then `rename`s, it does not go through that path.)
       written = appendChunkVerified(target, part, expected);
     }
-    // ĐÚNG chỗ kẹt thật đo được 2026-08-29: ghi (`appendChunk`) thường xong trong vài giây, còn
-    // ĐỌC LẠI để đếm khối trên ổ Drive đang chập có thể treo rất lâu — badge phải nói "đang xác
-    // minh", không phải im lặng để người dùng tưởng máy đứng hình ở bước ghi.
+    // EXACTLY the real stuck spot measured 2026-08-29: the write (`appendChunk`) usually finishes in a few seconds, while
+    // the RE-READ to count blocks on a flaky Drive volume can hang a long time — the badge must say "verifying",
+    // not stay silent so the user thinks the machine froze at the write step.
     onProgress("verify");
-    // 🔴 KIỂM SAU KHI GHI (`plan/08 §8c` ④). Drive không bảo đảm nguyên tử; nếu khối của mình
-    // biến mất (bị bản khác đè) thì phải BIẾT, chứ không được báo "đã đẩy" rồi thôi — đó đúng là
-    // kiểu "bề mặt nói dối" mà `02_RULES` cấm. Không có gì để sửa tự động ở đây (ghi lại có thể
-    // đè tiếp bản mới), nên nói thẳng và để lượt sync sau làm lại.
+    // 🔴 CHECK AFTER WRITING (`plan/08 §8c` ④). Drive does not guarantee atomicity; if our block
+    // disappears (overwritten by another copy) we must KNOW, not report "pushed" and leave it — that is exactly
+    // the "lying surface" kind that `02_RULES` forbids. There is nothing to fix automatically here (writing again might
+    // overwrite the newer copy in turn), so say it plainly and let the next sync round redo it.
     const after = listChunksRetry(target, "kiểm sau khi ghi");
     if (after.length !== expected) {
       throw new Error(
@@ -2419,14 +2419,14 @@ async function pushAppend(o: {
           `Kho của máy này vẫn đủ; chạy \`zemory memory sync\` lại để nối lại.`,
       );
     }
-    // 🔴 WATERMARK NHÍCH NGAY KHI KHỐI ĐÃ CHỨNG MINH CÓ MẶT — trước mọi việc tối ưu (2026-08-26).
-    // Trước đây nó nằm SAU bước đánh dấu bên dưới, nên một lỗi ở bước tối ưu ăn mất luôn sự thật
-    // "đã đẩy tới đâu". Đó chính là cơ chế của ca 26/08: khối #39 nối xong lúc 05:46:26, lượt job
-    // chết sau đó, watermark đứng nguyên ở mốc 25/08 09:54 suốt **20 giờ** — và mỗi lượt kế tiếp
-    // lại xuất đúng dải cũ rồi nối thêm một khối TRÙNG. Thứ tự đúng: chứng minh xong là ghi nhận,
-    // rồi mới tối ưu. Một lớp tối ưu KHÔNG được phép làm mất một sự thật đã đo được.
+    // 🔴 THE WATERMARK MOVES AS SOON AS THE BLOCK IS PROVEN PRESENT — before any optimisation (2026-08-26).
+    // It used to sit AFTER the marking step below, so an error in the optimisation step also ate the truth of
+    // "how far it was pushed". That was the mechanism of the 26/08 case: block #39 finished appending at 05:46:26, the job round
+    // died afterwards, the watermark stayed at the 25/08 09:54 mark for **20 hours** — and every following round
+    // exported the same old range again and appended a DUPLICATE block. The right order: once proven, record it,
+    // then optimise. An optimisation layer must NOT be allowed to lose a fact already measured.
     writeExportWatermark(wmKey, r.rows.maxMessageId, dbPath); recordOwnBlock(dbPath, wmKey, chunkSignature(target, after[after.length - 1]), since, r.rows.maxMessageId);
-    // GHI SỔ vector đã lên kênh — SAU khi khối chứng minh có mặt, cùng lý do với watermark ở trên.
+    // RECORD the vectors that reached the channel — AFTER the block is proven present, for the same reason as the watermark above.
     markVectorsShipped(dbPath, r.vectorShippedIds ?? []);
     // the same for the training labels the block carried (memory/training-files.ts)
     if (r.trainingShippedIds?.length) {
@@ -2437,23 +2437,23 @@ async function pushAppend(o: {
         tdb.close();
       }
     }
-    // ĐÁNH DẤU KHỐI CỦA CHÍNH MÌNH LÀ ĐÃ MERGE — thuần TỐI ƯU, hỏng thì chịu chứ không kéo ai theo.
-    // Nội dung khối này lấy ra từ kho local, nên merge lại nó vào chính kho đó là việc
-    // thừa 100%. Không đánh dấu thì mỗi lượt sync sau phải GIẢI MÃ lại nguyên khối chỉ để
-    // phát hiện "0 dòng mới" — với khối cỡ 336 MB thì đó là vài chục giây và một lượt đọc
-    // cả file, đúng thứ lối nối-thêm sinh ra để tránh. (Bắt được nhờ ca `receiver dedup`.)
+    // MARK OUR OWN BLOCK AS MERGED — pure OPTIMISATION; if it fails we bear it and drag no one along.
+    // This block's content was taken from the local store, so merging it back into that same store is
+    // 100% redundant. Without the mark every later sync round would have to DECRYPT the whole block again just to
+    // discover "0 new rows" — for a 336 MB block that is tens of seconds and a read of
+    // the whole file, exactly what the append route was born to avoid. (Caught thanks to the `receiver dedup` case.)
     const mine = after[after.length - 1];
     if (mine) {
       const tmp2 = mkdtempSync(join(tmpdir(), "zemory-mark-"));
       try {
         const copy = join(tmp2, "mine.enc");
         await extractChunk(target, mine, copy);
-        // Khoá theo TÊN KHÚC THẬT — chiều merge dedup bằng `<tên file>#<khối>`; ghi cứng
-        // MAIN_BUNDLE thì khối nằm ở khúc .002 trở đi không bao giờ được đánh dấu.
+        // Keyed by the REAL SEGMENT NAME — the merge side dedups by `<file name>#<block>`; hard-coding
+        // MAIN_BUNDLE would mean blocks in segment .002 onward are never marked.
         markBundleMerged(ledgerKey(target, mine), bundleSignature(copy), dbPath);
       } catch (e) {
-        // Fail-open (điều 9) nhưng KHÔNG im: giá phải trả là lượt sync sau giải mã lại khối này
-        // một lần. Nuốt lặng thì lần sau chậm mà không ai biết vì sao.
+        // Fail-open (article 9) but NOT silent: the price is that the next sync round decrypts this block again
+        // once. Swallowed silently, the next time is slow and nobody knows why.
         console.error(
           `[sync] không đánh dấu được khối của chính mình (${e instanceof Error ? e.message : String(e)}) — ` +
             `lượt sync sau sẽ giải mã lại nó một lần. Không mất dữ liệu.`,
@@ -2465,10 +2465,10 @@ async function pushAppend(o: {
     return {
       kind: compacting ? "compact" : segs.length === 0 ? "baseline" : "delta",
       file: basename(target),
-      // Byte GHI THÊM lượt này, KHÔNG phải kích thước cả kho chính. Đây là con số người
-      // dùng cần: nó nói lượt sync vừa rồi tốn bao nhiêu. Báo kích thước cả file thì mỗi
-      // lượt sync đều hiện ~336 MB và cảm giác "nối thêm rẻ" biến mất khỏi màn hình dù
-      // thực tế chỉ ghi 100 KB.
+      // Bytes APPENDED this round, NOT the size of the whole main store. This is the number the
+      // user needs: it says what the last sync round cost. Reporting the whole file size would make every
+      // sync round show ~336 MB and the "appending is cheap" feeling would vanish from the screen even though
+      // only 100 KB was actually written.
       bytes: written,
       messages: r.rows.messages,
       removed,
@@ -2505,7 +2505,7 @@ async function pushToDrive(o: {
   keyFile?: string;
   dbPath?: string;
   onProgress?: (phase: string) => void;
-  /** Kênh đang ghi — mỗi kênh MỘT mốc delta riêng (`wmKeyFor`). */
+  /** The channel being written — each channel has ONE delta mark of its own (`wmKeyFor`). */
   channel?: SyncChannel;
 }): Promise<DriveSyncResult["push"]> {
   const { dir, host, level, excludeLanes, keyFile, dbPath } = o;
@@ -2577,23 +2577,23 @@ export function writeMemoryShareKey(path: string, opts: { force?: boolean } = {}
   return path;
 }
 
-/** Đường CHUẨN của chìa share: cạnh DB, KHÔNG phải trong repo.
+/** The CANONICAL path of the share key: next to the DB, NOT inside the repo.
  *
- *  Vì sao cần hàm này thay vì để người dùng tự đoán: `currentMemoryDir()` di động được
- *  (`memory relocate` dời DB khỏi ổ hệ thống), nên "chìa ở data/" là câu nói SAI trên máy
- *  chưa relocate — ở đó DB nằm `~/.zemory/`. Máy thứ hai KHÔNG cần clone repo zemory;
- *  `npm i -g zemory` là đủ, và chìa đi cạnh DB của máy đó. */
+ *  Why this function is needed instead of letting the user guess: `currentMemoryDir()` is movable
+ *  (`memory relocate` moves the DB off the system drive), so "the key is in data/" is a WRONG statement on a machine
+ *  that has not relocated — there the DB lives in `~/.zemory/`. The second machine does NOT need to clone the zemory repo;
+ *  `npm i -g zemory` is enough, and the key goes next to that machine's DB. */
 export function shareKeyPath(dbDir = currentMemoryDir()): string {
   return join(dbDir, "share.key");
 }
 
-/** Dấu tay của một chuỗi bí mật — 8 hex đầu của sha256.
+/** The fingerprint of a secret string — the first 8 hex of sha256.
  *
- *  Đây là phần đáng giá nhất của cả luồng mang-chìa-bằng-tay: lỗi thật khi gõ lại chìa ở
- *  máy khác là GÕ SAI, mà hôm nay gõ sai chỉ lộ ra dưới dạng "unable to authenticate data"
- *  sau khi import xong một bundle 254 MB. So dấu tay là tức thì. KHÔNG in giá trị chìa ra
- *  bất kỳ đâu: phiên agent bị ingest vào chính global_memory.db, nên in chìa ra là nhét nó
- *  vào cái nó bảo vệ, rồi nó theo bundle lên Drive. */
+ *  This is the most valuable part of the whole carry-the-key-by-hand flow: the real error when retyping the key on
+ *  another machine is a TYPO, and today a typo only shows up as "unable to authenticate data"
+ *  after importing a 254 MB bundle. Comparing fingerprints is instant. NEVER print the key value
+ *  anywhere: agent sessions are ingested into global_memory.db itself, so printing the key would stuff it
+ *  into the very thing it protects, and then it rides the bundle up to Drive. */
 export function shareKeyFingerprint(secret: string): string {
   return createHash("sha256").update(secret.trim(), "utf8").digest("hex").slice(0, 8);
 }
@@ -2604,21 +2604,21 @@ export interface SetShareKeyResult {
   replaced: boolean;
 }
 
-/** Ghi một chìa ĐANG CÓ vào đường chuẩn (luồng "thêm máy thứ hai").
+/** Write an EXISTING key into the canonical path (the "add a second machine" flow).
  *
- *  Khác `writeMemoryShareKey` (sinh chìa MỚI random — dùng cho máy ĐẦU TIÊN): hàm này nhận
- *  chìa người dùng mang tới. Trước đây không có đường nào làm việc này, nên ở máy thứ hai
- *  người dùng phải tự biết đường dẫn rồi tạo file bằng editor — và không có cách nào kiểm
- *  mình gõ đúng chưa. */
-/** Lỗi của `setShareKey` kèm MÃ — bề mặt chọn câu theo mã, không dò câu chữ tiếng Việt. */
+ *  Unlike `writeMemoryShareKey` (generates a NEW random key — used for the FIRST machine): this function takes
+ *  the key the user brings. Before, there was no path doing this, so on the second machine
+ *  the user had to know the path themselves and create the file with an editor — with no way to check
+ *  whether they had typed it right. */
+/** Errors of `setShareKey` with a CODE — the surface picks its sentence by code, not by matching Vietnamese wording. */
 export type ShareKeyErrorCode = "empty" | "short" | "space" | "exists";
 const keyError = (code: ShareKeyErrorCode, message: string): Error => Object.assign(new Error(message), { code });
 
 export function setShareKey(secret: string, opts: { dbDir?: string; force?: boolean } = {}): SetShareKeyResult {
   const value = secret.trim();
   if (!value) throw keyError("empty", "Chìa rỗng — không ghi.");
-  // Chìa là passphrase tuỳ ý (readShareSecret nhận mọi chuỗi UTF-8), nhưng quá ngắn thì
-  // bundle trên kênh chia sẻ chỉ được che bởi vài bit. Chặn trước khi nó thành thói quen.
+  // The key is an arbitrary passphrase (readShareSecret accepts any UTF-8 string), but if it is too short then
+  // the bundle on the share channel is covered by only a few bits. Block it before it becomes a habit.
   if (value.length < 16) throw keyError("short", `Chìa quá ngắn (${value.length} ký tự) — cần ≥ 16.`);
   if (/\s/.test(value)) throw keyError("space", "Chìa không được chứa khoảng trắng (dùng '-' để nối từ).");
   const path = shareKeyPath(opts.dbDir);
@@ -2631,7 +2631,7 @@ export function setShareKey(secret: string, opts: { dbDir?: string; force?: bool
   return { path, fingerprint: shareKeyFingerprint(value), replaced };
 }
 
-/** Trạng thái chìa hiện tại — CHỈ dấu tay + đường dẫn, không bao giờ trả giá trị. */
+/** The current key state — ONLY the fingerprint + path, never returns the value. */
 export function shareKeyStatus(projectRoot: string, dbDir = currentMemoryDir()): {
   found: boolean;
   path?: string;
@@ -2654,17 +2654,17 @@ export const CATCHUP_MAX_VECTORS = 50_000;
  * VECTOR CATCH-UP FOR THE SHARED STORE - appends blocks (at most CATCHUP_MAX_VECTORS vectors each) carrying exactly the
  * vectors the shared store lacks.
  *
- * 🔴 Vì sao tồn tại: vector nhúng SAU lúc tin được gửi thì không lượt nào quay lại chở (đã vá
- * chiều xuôi bằng `embedFrontierId`, nhưng phần TỒN thì vá đó không lo được). Đo 2026-08-25:
- * kho chung thiếu **~22.000 vector** ⇒ máy nhận phải nhúng lại ~12 giờ, trái HP điều 16.
+ * 🔴 Why it exists: vectors embedded AFTER the message was sent are carried by no round coming back (the forward
+ * direction was patched with `embedFrontierId`, but that patch cannot handle the BACKLOG). Measured 2026-08-25:
+ * the shared store lacked **~22,000 vectors** ⇒ the receiving machine had to re-embed for ~12 hours, against constitution article 16.
  *
- * Vì sao NỐI THÊM chứ không gộp: gộp cũng chữa được (nó xuất `since=0`) nhưng phải viết lại cả
- * container 1,6 GB và ĐÈ lên kho chung của mọi máy. Khối bù chỉ ~3 KB/vector và **không đụng
- * một byte cũ nào** — đúng HP điều 16 (*"ghi là NỐI THÊM, không ghi đè"*).
+ * Why APPEND rather than merge: a merge would also cure it (it exports `since=0`) but must rewrite the whole
+ * 1.6 GB container and OVERWRITE the shared store of every machine. The catch-up block is only ~3 KB/vector and **touches
+ * not a single old byte** — exactly constitution article 16 (*"writing is APPENDING, not overwriting"*).
  *
- * Cách biết kênh thiếu gì (KHÔNG đoán): dựng lại kho chung vào một file TẠM đúng như máy mới sẽ
- * nhận, rồi so bằng khoá BỀN `(session_id, uuid)` — không dùng `messages.id` vì id là số cục bộ
- * của từng máy. Tin nào bên đó thiếu vector mà bên này có ⇒ vào danh sách bù.
+ * How to know what the channel lacks (NO guessing): rebuild the shared store into a TEMP file exactly as a new machine would
+ * receive it, then compare by the DURABLE key `(session_id, uuid)` — not `messages.id`, because the id is a local number
+ * of each machine. Messages lacking a vector over there that this side has ⇒ go into the catch-up list.
  */
 /** A disk-full error from writing a LOCAL file (node ENOSPC, or SQLite finding its disk full) - not a fault of what was read. */
 export function isLocalDiskFull(e: unknown): boolean {
@@ -2733,7 +2733,7 @@ export async function vectorCatchUp(opts: {
   driveDir: string;
   keyFile?: string;
   dbPath?: string;
-  /** Chỉ ĐO rồi báo, không đụng kho chung. */
+  /** Only MEASURE and report, without touching the shared store. */
   dryRun?: boolean;
   /** At most this many vectors per appended block (default CATCHUP_MAX_VECTORS). */
   maxVectors?: number;
@@ -2752,14 +2752,14 @@ export async function vectorCatchUp(opts: {
   messagesShipped: number;
   bytes: number;
   pushed: boolean;
-  /** Phiên/tin ĐẾM ĐƯỢC trong kho dựng lại TỪ KÊNH — vế "kênh có hụt không". */
+  /** Sessions/messages COUNTED in the store rebuilt FROM THE CHANNEL — the "is the channel short" clause. */
   probeSessions: number;
   probeMessages: number;
-  /** Cùng hai con số ở kho THẬT của máy này, để so. */
+  /** The same two numbers in this machine's REAL store, for comparison. */
   localSessions: number;
   localMessages: number;
-  /** Khúc trên kênh KHÔNG giải mã được (tên file + lý do). Hạng báo động NẶNG NHẤT — nặng hơn
-   *  "hụt tin", vì máy mới dựng lại sẽ chết ngay ở đó chứ không phải chỉ nhận thiếu. */
+  /** Channel segments that could NOT be decrypted (file name + reason). The HEAVIEST alarm tier — heavier than
+   *  "messages missing", because a new machine rebuilding will die right there rather than just receive less. */
   unreadable: { file: string; error: string }[];
   /** Segments whose VECTOR layer did not go into the rebuilt store (reason given): every vector of such a segment would
    *  count as missing, so nothing is appended while one is listed. */
@@ -2767,8 +2767,8 @@ export async function vectorCatchUp(opts: {
 }> {
   const dir = opts.driveDir.trim();
   if (!dir) throw new Error("No Drive folder linked.");
-  // Kho chia khúc (§8e): DỰNG probe từ MỌI khúc, nhưng khối bù NỐI vào khúc ĐANG MỞ —
-  // nối vào khúc 1 đã niêm phong là bắt Drive re-upload cả khúc lớn, đúng tải đang giết.
+  // Segmented store (§8e): BUILD the probe from EVERY segment, but the catch-up block is APPENDED to the OPEN segment —
+  // appending to a sealed segment 1 would make Drive re-upload the whole large segment, exactly the load that is killing it.
   const segsAll = listSegments(dir);
   if (segsAll.length === 0) throw new Error(`Kho chung chưa có: ${join(dir, MAIN_BUNDLE)}`);
   let container = activeSegment(dir).path;
@@ -2781,14 +2781,14 @@ export async function vectorCatchUp(opts: {
   const tmp = mkdtempSync(join(tmpBase, "zemory-catchup-"));
   const probe = join(tmp, "probe.db");
   try {
-    // ① Dựng lại kho chung y như một máy mới sẽ nhận được — MỌI khúc, không riêng khúc đang mở
-    //    (máy mới merge cả dãy; đo thiếu trên một khúc là đo thiếu sai).
-    // 🔴 MỘT KHÚC HỎNG KHÔNG ĐƯỢC GIẾT CẢ PHÉP ĐO (vá 2026-09-03, sau khi chạy thật trên kênh
-    // đang hỏng). Bản trước gọi thẳng `mergeMemoryBundle` trong vòng lặp, nên khúc 1 bị một lượt
-    // gộp trượt để lại 0 byte làm lệnh NÉM ngay tại đây — và chết TRƯỚC cả phép đếm "kênh có hụt
-    // không" ở dưới. Tức đúng lúc kênh hỏng nặng nhất thì công cụ chẩn đoán lại câm.
-    // Nay: hỏng khúc nào GHI TÊN khúc đó rồi đi tiếp; phần đọc được vẫn dựng và vẫn đếm được.
-    // Đây KHÔNG phải nuốt lỗi — `unreadable` là hạng báo động nặng nhất mà người gọi phải in ra.
+    // ① Rebuild the shared store exactly as a new machine would receive it — EVERY segment, not just the open one
+    //    (a new machine merges the whole sequence; measuring gaps on one segment measures gaps wrongly).
+    // 🔴 ONE BROKEN SEGMENT MUST NOT KILL THE WHOLE MEASUREMENT (fix of 2026-09-03, after running it for real on a
+    // broken channel). The previous version called `mergeMemoryBundle` directly in the loop, so segment 1, left at 0 bytes
+    // by a slipped merge round, made the command THROW right here — and die BEFORE even the "is the channel
+    // short" count below. I.e. exactly when the channel is most broken, the diagnostic tool goes mute.
+    // Now: a broken segment gets its NAME RECORDED and we move on; the readable part is still built and still counted.
+    // This is NOT swallowing errors — `unreadable` is the heaviest alarm tier, which the caller must print.
     const unreadable: { file: string; error: string }[] = [];
     const vectorsSkipped: { file: string; reason: string }[] = [];
     const needBytes = segmentBytes(segsAll.map((x) => x.path)) * CATCHUP_TMP_FACTOR;
@@ -2823,24 +2823,24 @@ export async function vectorCatchUp(opts: {
       if (last) unreadable.push({ file: basename(s.path), error: last instanceof Error ? last.message : String(last) });
     }
 
-    // ② So bằng khoá BỀN. `vec_chunks` là bảng ảo vec0 nên đọc qua bảng bóng `..._rowids`
-    //    (bảng thường) — cùng cách `vectorCoverage` tránh quét bảng ảo cho mỗi hàng.
-    // Bảng bóng của vec0 CÓ THỂ KHÔNG TỒN TẠI: kho chung chưa từng chở vector nào thì kho dựng
-    // ra cũng không có bảng — đúng ca đang phải chữa. Hỏi trước, đừng để SQLITE_ERROR (bản đầu
-    // của tôi quên, và test bắt được ngay).
+    // ② Compare by the DURABLE key. `vec_chunks` is a vec0 virtual table, so read through the shadow table `..._rowids`
+    //    (a normal table) — the same way `vectorCoverage` avoids scanning the virtual table for each row.
+    // The vec0 shadow table MAY NOT EXIST: if the shared store has never carried any vector, the rebuilt store
+    // has no table either — exactly the case to be cured. Ask first, do not let SQLITE_ERROR happen (my first version
+    // forgot, and the test caught it at once).
     const hasVecTable = (d: Database.Database): boolean =>
       !!d.prepare(Q.hasVecRowidsTable).get();
 
     const missingKeys = new Set<string>();
     const probeKeys = new Set<string>();
-    // 🔴 ĐẾM TIN/PHIÊN CỦA KÊNH — vế "CÓ HỤT KHÔNG", khác hẳn vế "thiếu vector" ở dưới.
+    // 🔴 COUNT THE CHANNEL'S MESSAGES/SESSIONS — the "IS IT SHORT" clause, quite different from the "missing vectors" clause below.
     //
-    // Vì sao phải có: `missing` bên dưới chỉ soi *"trong những tin ĐANG CÓ trên kênh, tin nào
-    // thiếu vector"*. Nên kênh càng CỤT thì kho tạm càng ít tin ⇒ con số đó càng NHỎ. Trả giá thật
-    // 2026-09-03: kênh mất hẳn khúc 1 (2,22 GB / 48 khối) mà lệnh này vẫn báo *"thiếu 6.551"* —
-    // nghe như lành, trong khi một máy mới nhận kênh sẽ hụt gần như toàn bộ kho. Một con số nhỏ
-    // ở đây KHÔNG BAO GIỜ được đọc thành "kênh đủ".
-    // Phép đếm này gần như miễn phí: kho tạm đã dựng xong ở bước ①, chỉ thêm hai câu COUNT.
+    // Why it must exist: `missing` below only examines *"among the messages CURRENTLY on the channel, which
+    // lack vectors"*. So the more TRUNCATED the channel, the fewer messages in the temp store ⇒ the SMALLER that number. A real price paid
+    // 2026-09-03: the channel lost segment 1 entirely (2.22 GB / 48 blocks) yet this command still reported *"6,551 missing"* —
+    // sounding healthy, while a new machine receiving the channel would lack almost the whole store. A small number
+    // here must NEVER be read as "the channel is complete".
+    // This count is nearly free: the temp store was already built in step ①, it only adds two COUNT queries.
     let probeSessions = 0;
     let probeMessages = 0;
     // no segment rebuilt (a one-segment channel whose segment is unreadable) leaves no probe file: the channel then counts
@@ -2850,9 +2850,9 @@ export async function vectorCatchUp(opts: {
       probeSessions = (p.prepare(Q.countSessions).get() as { c: number }).c;
       probeMessages = (p.prepare(Q.countMessages).get() as { c: number }).c;
       const none = !hasVecTable(p);
-      // Khoá BỀN = `messageKey` (uuid, hoặc timestamp+content khi uuid NULL) — CÙNG khoá mà
-      // `vector_ship` dùng. Bản đầu lọc `uuid IS NOT NULL` ở đây ⇒ 10.271 vector của tin
-      // không-uuid (đo diễn tập 2026-08-27) không bao giờ được bù, dù `shipVectorsInto` chở được.
+      // DURABLE key = `messageKey` (uuid, or timestamp+content when uuid is NULL) — the SAME key
+      // `vector_ship` uses. The first version filtered `uuid IS NOT NULL` here ⇒ 10,271 vectors of
+      // uuid-less messages (measured in the 2026-08-27 drill) were never caught up, even though `shipVectorsInto` could carry them.
       for (const r of p
         .prepare(
           `SELECT m.session_id s, m.uuid u, m.timestamp ts, m.content c FROM messages m
@@ -2878,10 +2878,10 @@ export async function vectorCatchUp(opts: {
     let localMessages = 0;
     const src = new Database(dbPath, { readonly: true });
     try {
-      // Mốc so cho vế "có hụt không" — đọc ở đây vì `src` đã mở sẵn, không tốn lượt mở kho nào.
+      // The comparison baseline for the "is it short" clause — read here because `src` is already open, costing no extra store open.
       localSessions = (src.prepare(Q.countSessions).get() as { c: number }).c;
       localMessages = (src.prepare(Q.countMessages).get() as { c: number }).c;
-      // Máy này chưa nhúng gì ⇒ không có gì để bù (fail-open, điều 9).
+      // This machine has embedded nothing ⇒ nothing to catch up (fail-open, article 9).
       if (hasVecTable(src)) {
         for (const r of src
           .prepare(
@@ -2915,8 +2915,8 @@ export async function vectorCatchUp(opts: {
       return { container, missing: ids.length, messagesMissing: msgIds.length, shipped: 0, messagesShipped: 0, bytes: 0, pushed: false, probeSessions, probeMessages, localSessions, localMessages, unreadable, vectorsSkipped };
     }
 
-    // ③ Gói CHỈ CÓ VECTOR: `sinceMessageId` đặt quá đỉnh kho ⇒ 0 tin, nhưng danh sách bù vẫn
-    //    được chở. Máy nhận tra id CỦA MÌNH theo (session_id, uuid) nên gắn không thể lệch.
+    // ③ A VECTOR-ONLY package: `sinceMessageId` set past the top of the store ⇒ 0 messages, but the catch-up list is still
+    //    carried. The receiving machine looks up ITS OWN ids by (session_id, uuid) so attaching cannot go wrong.
     const top = (() => {
       const d = openMemory(dbPath);
       try {
@@ -2936,8 +2936,8 @@ export async function vectorCatchUp(opts: {
     for (let i = 0; i < ids.length; i += maxVectors) slices.push(ids.slice(i, i + maxVectors));
     if (!slices.length) slices.push([]); // only messages missing: one block carries them
 
-    // KHOÁ KÊNH như mọi lượt ghi khác. Bản đầu của tôi nối thẳng — hai máy nối cùng lúc là
-    // container rách, đúng thứ `acquireDriveLock` sinh ra để thu hẹp.
+    // LOCK THE CHANNEL like every other write round. My first version appended directly — two machines appending at once means a
+    // torn container, exactly what `acquireDriveLock` was born to narrow.
     const host = hostname();
     let bytes = 0;
     let shipped = 0;
@@ -2965,13 +2965,13 @@ export async function vectorCatchUp(opts: {
       try {
         // Re-read the open segment UNDER the lock: another writer may have filled it while we waited.
         container = activeSegment(dir).path;
-        // Khúc đang mở có thể là khúc TƯƠI chưa tồn tại (khúc trước vừa đầy) — dựng vỏ magic trước.
+        // The open segment may be a FRESH segment that does not exist yet (the previous one just filled up) — build the magic shell first.
         if (!existsSync(container)) writeFileSync(container, CHUNKS_MAGIC);
         bytes += appendChunk(container, part);
-        markVectorsShipped(dbPath, r.vectorShippedIds ?? []); // sổ v23 — lệnh bù cũng là một chuyến chở
-        // ĐÁNH DẤU KHỐI CỦA CHÍNH MÌNH LÀ ĐÃ MERGE (cùng lý do như `pushAppend`): nội dung lấy từ
-        // kho local, merge lại vào chính nó là việc thừa 100% — mà không đánh dấu thì lượt sync
-        // sau phải GIẢI MÃ lại nguyên khối 66 MB chỉ để phát hiện "0 dòng mới".
+        markVectorsShipped(dbPath, r.vectorShippedIds ?? []); // v23 ledger — the catch-up command is also a carrying trip
+        // MARK OUR OWN BLOCK AS MERGED (same reason as `pushAppend`): the content was taken from the
+        // local store, merging it back into itself is 100% redundant — and without the mark the next sync round
+        // would have to DECRYPT the whole 66 MB block again just to discover "0 new rows".
         const after = listChunks(container);
         const mine = after[after.length - 1];
         if (mine) {

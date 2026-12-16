@@ -1,27 +1,27 @@
-// Một bất biến an toàn đường dẫn, MỘT bản.
+// One path-safety invariant, ONE copy.
 //
-// Bối cảnh (audit 2026-07-27): có HAI guard chống thoát thư mục — `resolveDocPath`
-// (`docs/plan.ts`) và một đoạn nội tuyến trong `readDoc` (`ui.ts`). Chúng bị coi là trùng
-// nhau và suýt bị gộp làm một, nhưng gộp thẳng thì SAI: hai bên resolve khác nhau
-// (`resolveDocPath` tính từ gốc project, `readDoc` tính từ `docs/agent` trừ nhánh `plan/`),
-// nên ép chung một hàm sẽ đổi ngữ nghĩa của ít nhất một bên.
+// Background (audit 2026-07-27): there were TWO guards against escaping a folder — `resolveDocPath`
+// (`docs/plan.ts`) and an inline block in `readDoc` (`ui.ts`). They were taken as duplicates
+// and nearly merged into one, but merging them outright is WRONG: the two resolve differently
+// (`resolveDocPath` from the project root, `readDoc` from `docs/agent` except the `plan/` branch),
+// so forcing one shared function would change the semantics of at least one side.
 //
-// Thứ THẬT SỰ trùng chỉ là câu hỏi cuối: *"đường vừa resolve có còn nằm trong thư mục nền
-// không?"*. Đó là phần mang tính an toàn, và đó là phần được rút ra đây. Mỗi bên giữ nguyên
-// cách resolve của mình rồi gọi CÙNG một phép kiểm — hết cảnh hai bản logic bảo mật trôi
-// lệch nhau mà không ai biết bản nào mới đúng.
+// What is REALLY duplicated is only the final question: *"is the path just resolved still inside the base
+// folder?"*. That is the safety-bearing part, and that is the part pulled out here. Each side keeps
+// its own way of resolving and then calls the SAME check — no more two copies of security logic drifting
+// apart with no one knowing which one is right.
 
 import { isAbsolute, relative, resolve } from "node:path";
 
 /**
- * `abs` có nằm trong `base` (hoặc chính là `base`) không?
+ * Is `abs` inside `base` (or `base` itself)?
  *
- * Dùng `relative()` chứ KHÔNG dùng so chuỗi tiền tố: `startsWith` cho `"/a/bc"` khớp nhầm
- * `"/a/b"`, và không xử được `..` đã chuẩn hoá. Kết quả rỗng nghĩa là trùng khớp chính nó.
+ * Uses `relative()`, NOT a string prefix comparison: `startsWith` wrongly matches `"/a/bc"` against
+ * `"/a/b"`, and cannot handle a normalized `..`. An empty result means it matches itself.
  *
- * CỐ Ý phân biệt hoa/thường: đây là guard bảo mật, mà trên Linux `Docs` và `docs` là hai thư
- * mục khác nhau thật. (Khác `isInside` của `cloudguard.ts` — bên đó so đường dẫn Windows để
- * đoán phạm vi đồng bộ nên gấp hoa/thường mới đúng.)
+ * DELIBERATELY case-sensitive: this is a security guard, and on Linux `Docs` and `docs` really are two different
+ * folders. (Unlike `isInside` in `cloudguard.ts` — that one compares Windows paths to
+ * guess sync scope, so case folding is right there.)
  */
 export function isWithinBase(base: string, abs: string): boolean {
   const rel = relative(resolve(base), resolve(abs));

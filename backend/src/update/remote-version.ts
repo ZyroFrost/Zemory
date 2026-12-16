@@ -1,26 +1,26 @@
-// ĐO BẢN MỚI NHẤT TỪ GIT — nguồn sự thật của câu "có bản mới không".
+// MEASURE THE LATEST VERSION FROM GIT — the source of truth for "is there a new version".
 //
-// 🔴 Vì sao đổi nguồn (user chốt 2026-09-15: *"cần phải fix update tự động lấy từ github, đo
-// phiên bản từ git mới đúng"*). Trước đây phép này đọc tem `<Drive>/version.json`, và tem đó
-// chỉ được đóng ở CUỐI một lượt `syncDrive` chạy trót lọt. Đo đúng lúc user báo:
-//   · `package.json` lên 3.0.0 lúc 15:53, lên 3.1.0 lúc 19:24 (15/09);
-//   · lượt ghi Drive gần nhất: 15:14 — TRƯỚC cả hai;
-//   ⇒ tem vẫn ghi `2.18.0` (đóng dấu 14/09 09:56) và máy thứ hai đọc thành "đã mới nhất",
-//     im lặng, suốt HAI bản phát hành.
-// Đây không phải một lượt chạy lỗi mà là lỗi NGUỒN: thông báo phiên bản bị buộc vào một job
-// nặng chạy 30 phút/lần, trên một kênh (Drive) mà máy kia có thể không dùng nữa. Bản phát hành
-// nằm ở git; hỏi thẳng git thì không có khâu trung gian nào để hỏng.
+// 🔴 Why the source changed (user settled 2026-09-15: *"the auto update needs fixing to take it from github, measuring
+// the version from git is what's right"*). Before, this read the `<Drive>/version.json` stamp, and that stamp
+// was only sealed at the END of a `syncDrive` run that went through cleanly. Measured right when the user reported:
+//   · `package.json` went to 3.0.0 at 15:53, to 3.1.0 at 19:24 (15/09);
+//   · the latest Drive write: 15:14 — BEFORE both;
+//   ⇒ the stamp still said `2.18.0` (sealed 14/09 09:56) and the second machine read it as "already up to date",
+//     silently, through TWO releases.
+// This is not one faulty run but a SOURCE bug: the version notice was tied to a heavy job
+// running every 30 minutes, on a channel (Drive) the other machine may no longer use. Releases
+// live in git; asking git directly leaves no intermediate step to break.
 //
-// Vì sao đi bằng `git` chứ không bằng API GitHub: repo đã chuyển PRIVATE ⇒ API không token trả
-// 404, mà nhét token vào là đẻ một bí mật mới (điều 14). `git` dùng đúng chứng chỉ mà máy đó
-// vốn phải có để clone được. Thêm một chỗ tựa nữa: `github.com` cho tải nhị phân từng đo 1/10
-// lượt trên mạng này, nhưng giao thức git thì thông — chính đường `git pull` của `selfupdate`.
+// Why via `git` rather than the GitHub API: the repo went PRIVATE ⇒ the API without a token returns
+// 404, and putting a token in spawns a new secret (constitution article 14). `git` uses exactly the credentials that machine
+// must already have to clone. One more support: `github.com` binary downloads were once measured at 1/10
+// runs on this network, but the git protocol gets through — the very `git pull` path of `selfupdate`.
 //
-// Điều 7 (local-only) KHÔNG cấm: lượt hỏi chỉ ĐỌC ref + một file `package.json` của repo công
-// cụ, không gửi đi byte dữ liệu nào của user.
+// Constitution article 7 (local-only) does NOT forbid it: the query only READS refs + one `package.json` file of the tool
+// repo, sending out not a single byte of user data.
 //
-// Fail-open tuyệt đối (điều 9): mọi trục trặc ⇒ không có số, KHÔNG BAO GIỜ ném ra ngoài. Không
-// đo được thì chip cập nhật im — nó là lớp NHẮC, không được phép làm chết đường chính.
+// Absolutely fail-open (constitution article 9): any glitch ⇒ no number, NEVER throws outward. If it
+// cannot measure, the update chip stays silent — it is a REMINDER layer, not allowed to kill the main path.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -30,40 +30,40 @@ import { currentMemoryDir } from "../memory/db.js";
 import { writeJsonAtomic } from "../util/fs-atomic.js";
 import { cmpSemver } from "../util/semver.js";
 
-/** Kết quả một lượt đo. `ok` sai ⇒ có `error` nói vì sao — để bề mặt nói THẬT, không im. */
+/** Result of one measurement. `ok` false ⇒ there is an `error` saying why — so the surface tells the TRUTH, not silence. */
 export interface RemoteMeasure {
   ok: boolean;
-  /** Semver đọc từ `package.json` của commit mới nhất trên remote. */
+  /** Semver read from `package.json` of the newest commit on the remote. */
   latest?: string;
-  /** Bản ĐANG CHẠY lúc đo — mốc để biết cây mã đã đổi kể từ lượt đo đó. */
+  /** The version RUNNING at measurement time — the mark to know whether the code tree changed since that measurement. */
   have?: string;
-  /** Sha ngắn của commit đó. */
+  /** Short sha of that commit. */
   commit?: string;
-  /** Ngày commit (ISO). */
+  /** Commit date (ISO). */
   at?: string;
   error?: string;
 }
 
-/** Bản ghi đĩa của lượt đo gần nhất. Đây là thứ mọi bề mặt ĐỌC (rẻ, không mạng). */
+/** Disk record of the latest measurement. This is what every surface READS (cheap, no network). */
 export interface RemoteVersionCache extends RemoteMeasure {
   checkedAt: string;
 }
 
 export const CACHE_FILE = "update-check.json";
 
-/** Còn hạn bao lâu thì khỏi đo lại. Lượt HỎNG hết hạn nhanh hơn — mạng chập chờn thì thử lại
- *  sớm, nhưng vẫn không được phép hỏi mỗi lượt render. */
+/** How long it stays valid before measuring again. A FAILED run expires faster — on a flaky network retry
+ *  soon, but still never allowed to ask on every render. */
 export const OK_TTL_MS = 6 * 60 * 60_000;
 export const ERR_TTL_MS = 30 * 60_000;
 
-/** Gốc repo của chính công cụ (`dist/update/…` → lên hai bậc). */
+/** Root of the tool's own repo (`dist/update/…` → up two levels). */
 export function toolRoot(): string {
   return join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 }
 
-/** Cache nằm ở thư mục dữ liệu ĐỨNG YÊN của máy (`currentMemoryDir`), KHÔNG phải kho gửi đi
- *  (`currentStoreRoot`): đây là trạng thái của MÁY NÀY, sang máy khác là vô nghĩa — và
- *  `global-memory/` nằm trong danh sách share. */
+/** The cache sits in the machine's STATIONARY data folder (`currentMemoryDir`), NOT in the store that gets sent out
+ *  (`currentStoreRoot`): this is THIS MACHINE's state, meaningless on another machine — and
+ *  `global-memory/` is in the share list. */
 export function updateCacheFile(dir: string = currentMemoryDir()): string {
   return join(dir, CACHE_FILE);
 }
@@ -73,7 +73,7 @@ export function readUpdateCache(file: string = updateCacheFile()): RemoteVersion
     const v = JSON.parse(readFileSync(file, "utf8")) as Partial<RemoteVersionCache>;
     return v && typeof v.checkedAt === "string" ? (v as RemoteVersionCache) : null;
   } catch {
-    return null; // thiếu file / JSON hỏng ⇒ coi như chưa đo bao giờ
+    return null; // missing file / broken JSON ⇒ treat as never measured
   }
 }
 
@@ -81,11 +81,11 @@ export function writeUpdateCache(c: RemoteVersionCache, file: string = updateCac
   try {
     writeJsonAtomic(file, c);
   } catch {
-    /* ghi hỏng không được làm chết thứ đang gọi */
+    /* a failed write must not kill the caller */
   }
 }
 
-/** Tới hạn đo lại chưa. Chưa từng đo ⇒ tới hạn ngay. */
+/** Is it time to measure again. Never measured ⇒ due at once. */
 export function cacheDue(
   c: RemoteVersionCache | null,
   now: number,
@@ -94,21 +94,21 @@ export function cacheDue(
   have?: string,
 ): boolean {
   if (!c) return true;
-  // 🔴 BẢN TRÊN MÁY ĐỔI ⇒ đệm hết hạn NGAY, đừng đợi hết 6 giờ.
+  // 🔴 THE VERSION ON THE MACHINE CHANGED ⇒ the cache expires AT ONCE, do not wait out the 6 hours.
   //
-  // Bắt được 23/09: sau một lượt hạ version (viết lại lịch sử git), app còn khoe *"bản mới trên
-  // git 3.6.0, commit f1cce93"* — một bản VÀ một commit không còn tồn tại trên origin. Nó sẽ
-  // nói dối suốt 6 tiếng, và người dùng không có cách nào bảo nó đo lại ngoài chờ.
+  // Caught 23/09: after a version downgrade (rewriting git history), the app still boasted *"new version on
+  // git 3.6.0, commit f1cce93"* — a version AND a commit that no longer exist on origin. It would
+  // lie for 6 hours, and the user had no way to make it measure again other than waiting.
   //
-  // Cây mã dưới chân đổi thì mọi thứ đã đo về remote đều đáng ngờ — đó là tín hiệu rẻ nhất và
-  // chắc nhất để vứt đệm, rẻ hơn hẳn việc đi hỏi git xem commit cũ còn sống không.
+  // When the code tree underfoot changes, everything measured about the remote is suspect — that is the cheapest and
+  // surest signal to throw away the cache, far cheaper than asking git whether the old commit is still alive.
   if (have && c.have && have !== c.have) return true;
   const t = Date.parse(c.checkedAt);
   if (!Number.isFinite(t)) return true;
   return now - t >= (c.ok ? okMs : errMs);
 }
 
-/** Lấy sha từ output `git ls-remote origin HEAD` (`<sha>\tHEAD`). */
+/** Take the sha from the output of `git ls-remote origin HEAD` (`<sha>\tHEAD`). */
 export function shaFromLsRemote(out: string): string {
   for (const line of out.split(/\r?\n/)) {
     const m = /^([0-9a-f]{40})\s+HEAD$/i.exec(line.trim());
@@ -117,7 +117,7 @@ export function shaFromLsRemote(out: string): string {
   return "";
 }
 
-/** Đọc số hiệu từ nội dung `package.json`. Rỗng nếu không có/không phải chuỗi. */
+/** Read the version number from `package.json` content. Empty if missing/not a string. */
 export function versionFromPackageJson(text: string): string {
   try {
     const v = (JSON.parse(text) as { version?: unknown }).version;
@@ -128,9 +128,9 @@ export function versionFromPackageJson(text: string): string {
 }
 
 /**
- * Chạy git KHÔNG BAO GIỜ HỎI NGƯỜI. Một lượt đo nền mà bật hộp đăng nhập lên (hoặc ngồi chờ
- * người gõ mật khẩu ở stdin) là treo cứng tiến trình gọi nó — đúng kiểu "vỏ rỗng trông như
- * đang sống" mà `02_RULES` cấm. Thiếu chứng chỉ thì phải HỎNG NGAY và nói ra.
+ * Run git so it NEVER ASKS A PERSON. A background measurement that pops up a login box (or sits waiting
+ * for someone to type a password on stdin) hard-hangs the process calling it — exactly the "empty shell that looks
+ * alive" that `02_RULES` forbids. Missing credentials must FAIL AT ONCE and say so.
  */
 function git(args: string[], cwd: string, timeoutMs: number): { ok: boolean; out: string } {
   try {
@@ -150,13 +150,13 @@ function git(args: string[], cwd: string, timeoutMs: number): { ok: boolean; out
 }
 
 /**
- * Đo THẬT — có mạng. Ba bước, và bước nặng chỉ chạy khi cần:
- *   ① `ls-remote` lấy sha của HEAD trên remote — rẻ, không tải object nào;
- *   ② sha đó đã có sẵn dưới máy ⇒ BỎ QUA fetch (ca thường gặp: vừa pull xong);
- *   ③ chưa có ⇒ `fetch` rồi đọc `package.json` tại đúng commit đó.
+ * REAL measurement — with network. Three steps, and the heavy step only runs when needed:
+ *   ① `ls-remote` gets the sha of HEAD on the remote — cheap, downloads no objects;
+ *   ② that sha already exists locally ⇒ SKIP fetch (the common case: just pulled);
+ *   ③ not there yet ⇒ `fetch` then read `package.json` at exactly that commit.
  *
- * `fetch` chỉ đụng ref theo dõi remote, KHÔNG đụng cây làm việc hay HEAD — nên chạy được cả
- * khi có phiên agent khác đang làm việc trong repo công cụ (`02_RULES §Phạm vi project`).
+ * `fetch` only touches remote tracking refs, NOT the working tree or HEAD — so it can run even
+ * when another agent session is working in the tool repo (`02_RULES` project scope section).
  */
 export function measureRemoteVersion(root: string = toolRoot()): RemoteMeasure {
   if (!existsSync(join(root, ".git"))) return { ok: false, error: "not a source install (no .git)" };
@@ -181,7 +181,7 @@ export function measureRemoteVersion(root: string = toolRoot()): RemoteMeasure {
   return { ok: true, latest, commit: sha.slice(0, 7), at: when.ok ? when.out : "" };
 }
 
-/** Đo rồi ghi cache — một lời gọi cho cả CLI lẫn lượt làm mới nền. */
+/** Measure then write the cache — one call for both the CLI and the background refresh. */
 export function refreshRemoteVersion(
   root: string = toolRoot(),
   file: string = updateCacheFile(),
@@ -193,37 +193,37 @@ export function refreshRemoteVersion(
   return c;
 }
 
-/** Nguồn đã trả lời câu "bản mới nhất là bao nhiêu". */
+/** The source that answered "what is the latest version". */
 export type UpdateSource = "git" | "channel";
 
 export interface AppUpdate {
   have: string;
   latest: string;
-  /** Sha ngắn (nguồn git) hoặc tên máy đã đóng dấu (nguồn kênh chung). */
+  /** Short sha (git source) or the name of the machine that sealed it (shared channel source). */
   from: string;
   at: string;
   source: UpdateSource;
 }
 
 /**
- * Chọn câu trả lời từ HAI nguồn — và chọn bản CAO NHẤT, không phải bản ưu tiên.
+ * Pick the answer from TWO sources — and pick the HIGHEST version, not the preferred one.
  *
- * Vì sao lấy max chứ không "git thắng tuyệt đối": tem kênh chung vẫn có ích cho máy không nối
- * được git lúc đó (mạng công ty chặn, chưa có chứng chỉ), nên bỏ hẳn là mất một đường. Nhưng
- * nó KHÔNG BAO GIỜ được kéo câu trả lời xuống — đúng bệnh vừa xảy ra: tem 2.18.0 cũ khiến hai
- * bản phát hành mới biến mất khỏi mắt máy thứ hai. Lấy max thì một nguồn cũ chỉ là im lặng,
- * không phải nói dối.
+ * Why take the max rather than "git wins absolutely": the shared channel stamp is still useful for a machine that cannot reach
+ * git at that moment (company network blocks it, no credentials yet), so dropping it loses a path. But
+ * it must NEVER pull the answer down — exactly the illness that just happened: an old 2.18.0 stamp made two
+ * new releases vanish from the second machine's view. Taking the max, an old source is merely silent,
+ * not lying.
  */
 /**
- * Bản trên máy đang ĐI TRƯỚC repo — trả về khi bản đang chạy CAO hơn bản trên git.
+ * The version on the machine is AHEAD of the repo — returned when the running version is HIGHER than the version on git.
  *
- * 🔴 Vì sao cần nói ra: `pickUpdate` chỉ mời cập nhật khi remote MỚI hơn, nên ở ca ngược lại nó
- * trả rỗng và bề mặt in *"Zemory đang là bản mới nhất"*. Câu đó SAI: máy đang chạy một bản
- * **không còn tồn tại trên repo**, tức chính nó mới là thứ lệch. Xảy ra thật sau lượt hạ version
- * 23/09, và im lặng ở đây là để người dùng tin mình đang đúng chuẩn trong khi không phải.
+ * 🔴 Why it must be said: `pickUpdate` only offers an update when the remote is NEWER, so in the opposite case it
+ * returns empty and the surface prints *"Zemory is the latest version"*. That sentence is WRONG: the machine is running a version
+ * **that no longer exists in the repo**, i.e. it is the one that drifted. It really happened after the version downgrade
+ * of 23/09, and silence here lets the user believe they are on standard when they are not.
  *
- * Chỉ xét nguồn GIT: tem kênh chung có thể cũ một cách bình thường (máy lâu không sync), nên
- * lấy nó làm căn cứ *đi trước* là báo động giả.
+ * Only the GIT source is considered: the shared channel stamp can be old in a normal way (machine not synced for a long time), so
+ * using it as grounds for *ahead* is a false alarm.
  */
 export function aheadOfRepo(
   have: string,
@@ -235,28 +235,28 @@ export function aheadOfRepo(
 }
 
 /**
- * Tem kênh có đang chỉ vào một bản **KHÔNG TỒN TẠI** không.
+ * Whether the channel stamp points at a version that **DOES NOT EXIST**.
  *
- * 🔴 Bắt tại trận 2026-09-24: tem còn ghi `3.6.0`, do chính máy này đóng dấu 22/09 — nhưng số đó
- * **chết** lúc đánh số lại lịch sử 23/09. Không commit nào, không tag nào mang nó. Lấy max thì bản
- * ma thắng, nên bề mặt mời cập nhật lên một bản **không ai tải về được**, và mời MÃI: tem theo
- * thiết kế chỉ đi LÊN. Người dùng bấm *Cập nhật ngay* rồi không có gì xảy ra.
+ * 🔴 Caught on the spot 2026-09-24: the stamp still said `3.6.0`, sealed by this very machine on 22/09 — but that number
+ * **died** when the history was renumbered on 23/09. No commit, no tag carries it. Taking the max, the phantom
+ * version wins, so the surface offers an update to a version **nobody can download**, and offers it FOREVER: the stamp by
+ * design only goes UP. The user clicks *Update now* and nothing happens.
  *
- * ⚠ Nhưng KHÔNG được vì thế mà cho git thắng tuyệt đối — `pickUpdate` lấy max là một quyết định
- * đã chốt, cho ca thật *"máy kia vừa build xong bản chưa push"* (xem test cùng tên). Bỏ tem là
- * giấu mất bản đó.
+ * ⚠ But that is NOT a reason to let git win absolutely — `pickUpdate` taking the max is a decision
+ * already settled, for the real case *"the other machine just built a version not pushed yet"* (see the test of the same name). Dropping the stamp
+ * hides that version.
  *
- * Hai ca đó phân biệt được, và phân biệt bằng MỐC THỜI GIAN chứ không bằng số:
- * · máy kia build bản mới ⇒ nó đóng dấu **SAU** commit cuối của git ⇒ tem còn nói điều git chưa biết;
- * · bản ma ⇒ git đã **ĐI TIẾP** sau ngày đóng dấu mà vẫn KHÔNG có số đó ⇒ repo đã bỏ nó lại.
- * Thiếu một trong hai mốc thì KHÔNG kết luận là ma — im lặng nhầm còn hơn giấu một bản thật.
+ * Those two cases can be told apart, and they are told apart by TIME MARKS, not by numbers:
+ * · the other machine built a new version ⇒ it sealed **AFTER** git's last commit ⇒ the stamp still says something git does not know yet;
+ * · a phantom version ⇒ git has **MOVED ON** past the sealing date and still does NOT have that number ⇒ the repo left it behind.
+ * Missing either mark ⇒ do NOT conclude it is a phantom — a mistaken silence is better than hiding a real version.
  */
 export function isPhantomStamp(
   git: { latest?: string; at?: string; ok?: boolean } | null,
   stamp: { latest: string; at?: string } | null,
 ): boolean {
   if (!git?.ok || !git.latest || !stamp?.latest) return false;
-  if (cmpSemver(stamp.latest, git.latest) <= 0) return false; // tem không vượt git ⇒ không có gì để nghi
+  if (cmpSemver(stamp.latest, git.latest) <= 0) return false; // stamp not above git ⇒ nothing to suspect
   const gitAt = Date.parse(git.at ?? "");
   const stampAt = Date.parse(stamp.at ?? "");
   if (!Number.isFinite(gitAt) || !Number.isFinite(stampAt)) return false;

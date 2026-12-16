@@ -1,4 +1,4 @@
-// 02-25 "SQL — 1 CÁCH" — layer-1 hook (user 2026-10-14, plan/27 §2g): a NEW SQL string written straight into code is
+// 02-25 "SQL — ONE WAY" — layer-1 hook (user 2026-10-14, plan/27 §2g): a NEW SQL string written straight into code is
 // blocked at write time. If the same query already has a name in a `store/queries.*` file the message names it; if not,
 // the agent is told to add ONE named entry there. The ratchet test (`sql-one-way.test.mjs` in zemory) covers what this
 // hook cannot see (SQL assembled through variables).

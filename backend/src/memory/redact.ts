@@ -59,26 +59,26 @@ export function redactHits(text: string): string[] {
   return hits;
 }
 
-// ── QUÉT CHIỀU VÀO: ký tự ẨN dùng để giấu chỉ dẫn ──────────────────────────────
+// ── INBOUND SCAN: HIDDEN characters used to conceal instructions ──────────────────────────────
 //
-// `redact` ở trên bảo vệ chiều RA (đừng để secret lọt vào bộ nhớ). Đây là chiều
-// NGƯỢC LẠI: nội dung độc hại lọt VÀO bộ nhớ rồi nổi lên ở lượt recall sau và được
-// agent đọc như ngữ cảnh — tấn công "memory poisoning". Bề mặt này rộng ra từ
-// 2026-07-27 khi lớp cắt bị gỡ để khôi phục lớp full: `tool_result` (gồm cả nội dung
-// file agent đọc) nay vào bộ nhớ nguyên vẹn.
+// `redact` above protects the OUTBOUND direction (don't let secrets leak into memory). This is the
+// OPPOSITE direction: malicious content slips INTO memory, then surfaces at a later recall and is
+// read by the agent as context — a "memory poisoning" attack. This surface widened from
+// 2026-07-27 when the cut layer was removed to restore the full layer: `tool_result` (including the content of
+// files the agent reads) now goes into memory intact.
 //
-// CỐ Ý CHỈ BẮT KÝ TỰ, KHÔNG BẮT CỤM TỪ. Đã đo trên 173.201 tin thật (2026-07-27):
+// DELIBERATELY CATCHES ONLY CHARACTERS, NOT PHRASES. Measured on 173,201 real messages (2026-07-27):
 //   · "ignore previous instructions" · "new instructions:" · "you are now a"  → **0 hit**
-//   · U+202E/U+202D (đảo chiều) · U+2066–2069 (isolate)                       → **0 hit**
-//   · U+FEFF (BOM)  → 32 hit, **100% hợp lệ** (dấu BOM trong file nguồn)
-//   · U+200B        → 11 hit, **100% hợp lệ** (copy từ web, công thức toán)
-//   · "system prompt" → 201 hit, toàn là bàn luận bình thường
-// Nghĩa là mọi tín hiệu KHÁC 0 đều báo oan, còn tín hiệu ĐÚNG thì bằng 0. Bắt cụm từ
-// sẽ nổ trên chính kho tài liệu bàn về prompt injection (kể cả phiên này). Nên chỉ giữ
-// nhóm ký tự KHÔNG có công dụng hợp lệ nào ⇒ nhiễu bằng 0 theo cấu tạo, và nếu một
-// ngày nó kêu thì đáng đi xem thật.
+//   · U+202E/U+202D (direction override) · U+2066–2069 (isolate)                       → **0 hits**
+//   · U+FEFF (BOM)  → 32 hits, **100% legitimate** (BOM marks in source files)
+//   · U+200B        → 11 hits, **100% legitimate** (copied from the web, math formulas)
+//   · "system prompt" → 201 hits, all ordinary discussion
+// That means every NON-zero signal is a false alarm, while the TRUE signal is zero. Catching phrases
+// would fire on the very documents that discuss prompt injection (this session included). So keep only
+// the character group that has NO legitimate use ⇒ zero noise by construction, and if one
+// day it goes off, it is really worth a look.
 //
-// KHÔNG SỬA, KHÔNG CHẶN — chỉ báo. Điều 3: lớp full là nguồn, không được đụng vào.
+// DOES NOT EDIT, DOES NOT BLOCK — only reports. Constitution article 3: the full layer is the source, it must not be touched.
 const HIDDEN_CHARS: { code: number; name: string }[] = [
   { code: 0x202d, name: "U+202D LEFT-TO-RIGHT OVERRIDE" },
   { code: 0x202e, name: "U+202E RIGHT-TO-LEFT OVERRIDE" },
@@ -91,13 +91,13 @@ const HIDDEN_CHARS: { code: number; name: string }[] = [
 export interface HiddenCharHit {
   id: number;
   sessionId: string;
-  /** Tên ký tự tìm thấy (một tin có thể chứa nhiều loại). */
+  /** Names of the characters found (one message may hold several kinds). */
   chars: string[];
 }
 
 /**
- * Tìm tin chứa ký tự điều hướng ẩn. THUẦN ĐỌC — không sửa, không xoá, không chặn.
- * Đây là công cụ soi, không phải bộ lọc: người quyết định là user, không phải zemory.
+ * Finds messages holding hidden direction characters. READ ONLY — does not edit, does not delete, does not block.
+ * This is an inspection tool, not a filter: the one who decides is the user, not zemory.
  */
 export function scanHiddenChars(dbPath: string = currentMemoryDb(), limit = 50): HiddenCharHit[] {
   const db = openMemory(dbPath);

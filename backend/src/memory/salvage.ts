@@ -1,20 +1,20 @@
-// CỨU dữ liệu từ một `global_memory.db` đã hỏng sang một DB MỚI.
+// SALVAGE rows from a broken `global_memory.db` into a NEW DB.
 //
-// Vì sao là năng lực chứ không phải script tạm (sự cố thật 2026-08-03): DB 1 GB báo
-// `database disk image is malformed`; hỏng nằm ở bảng bóng FTS + chỉ mục vector, nhưng CHẠM
-// cả bảng nguồn. Bản sao lưu gần nhất đã CŨ 8 NGÀY (thiếu ~28k tin) và bundle Drive chỉ là
-// delta vài trăm KB — nên vét những gì còn đọc được là đường cho lại NHIỀU nhất, chứ không
-// phải đường duy nhất. Kết hợp với `memory scan` (transcript gốc vẫn còn trên đĩa) thì lượt
-// cứu này về đủ 100%: 144 tin nằm trên trang hỏng được nạp lại từ file `.jsonl`.
+// Why a capability and not a throwaway script (real incident 2026-08-03): the 1 GB DB reported
+// `database disk image is malformed`; the damage sat in the FTS shadow tables + vector index, but it TOUCHED
+// the source tables too. The latest backup was 8 DAYS OLD (missing ~28k messages) and the Drive bundle was only a
+// delta of a few hundred KB — so scraping whatever was still readable was the path that gave back the MOST, not
+// the only path. Combined with `memory scan` (the original transcripts still on disk) this
+// salvage run came back 100%: 144 messages sitting on broken pages were re-ingested from the `.jsonl` files.
 //
-// Điểm mấu chốt về PHƯƠNG PHÁP, đã trả giá mới biết: một lượt `SELECT *` **DỪNG ở trang hỏng
-// đầu tiên**, nên nó báo "đọc được 197.323/198.902" trong khi thực tế cứu được **198.758** —
-// chênh hơn 1.400 dòng. Phải đọc theo LÔ rowid, lô nào lỗi thì CHIA ĐÔI xuống tới từng dòng;
-// khi đó chỉ mất đúng những dòng nằm trên trang hỏng.
+// The key point about METHOD, learned the hard way: a single `SELECT *` pass **STOPS at the first broken
+// page**, so it reported "read 197,323/198,902" while in fact **198,758** could be saved —
+// a gap of over 1,400 rows. Read in rowid BATCHES, and SPLIT any failing batch IN HALF down to single rows;
+// then only the rows sitting on broken pages are lost.
 //
-// KHÔNG đụng file gốc: mở read-only, ghi sang đường mới. Lớp dẫn xuất (FTS/vector) KHÔNG chép
-// mù — FTS dựng lại từ nội dung nguồn (rẻ, không cần model), vector chép được thì chép, phần
-// thiếu để `memory embed` vá sau (embed lại toàn bộ 198k tin là >50 giờ).
+// DO NOT touch the original file: open read-only, write to a new path. The derived layer (FTS/vector) is NOT copied
+// blindly — FTS is rebuilt from the source content (cheap, no model needed), vectors that can be copied are copied, the
+// missing part left for `memory embed` to patch later (re-embedding all 198k messages is >50 hours).
 
 import { existsSync } from "node:fs";
 import Database from "better-sqlite3";
@@ -36,7 +36,7 @@ export interface SalvageReport {
   lost: number;
 }
 
-/** Bảng NGUỒN + trạng thái. Cố ý KHÔNG có FTS/vector: chúng là dẫn xuất, dựng lại sạch hơn. */
+/** SOURCE tables + state. Deliberately NO FTS/vector: they are derived, rebuilding them is cleaner. */
 const SOURCE_TABLES = [
   "sessions",
   "messages",
@@ -55,12 +55,12 @@ const SOURCE_TABLES = [
 
 type Db = InstanceType<typeof Database>;
 
-/** Đọc một khoảng rowid; lỗi thì chia đôi tới mức từng dòng. */
+/** Read a rowid range; on error split in half down to single rows. */
 function readRange(src: Db, table: string, lo: number, hi: number): { rows: Record<string, unknown>[]; lost: number } {
   try {
     return { rows: src.prepare(`SELECT * FROM "${table}" WHERE rowid BETWEEN ? AND ?`).all(lo, hi) as Record<string, unknown>[], lost: 0 };
   } catch {
-    if (lo >= hi) return { rows: [], lost: 1 }; // đúng dòng này nằm trên trang hỏng
+    if (lo >= hi) return { rows: [], lost: 1 }; // this very row sits on a broken page
     const mid = Math.floor((lo + hi) / 2);
     const a = readRange(src, table, lo, mid);
     const b = readRange(src, table, mid + 1, hi);
@@ -75,7 +75,7 @@ function copyTable(src: Db, dst: Db, table: string): SalvageTable {
     cols = (src.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[]).map((c) => c.name);
     maxRow = ((src.prepare(`SELECT MAX(rowid) m FROM "${table}"`).get() as { m: number | null }).m) ?? 0;
   } catch {
-    return { table, copied: 0, lost: 0 }; // bảng không tồn tại ở đời DB này
+    return { table, copied: 0, lost: 0 }; // table does not exist in this DB generation
   }
   if (!maxRow || !cols.length) return { table, copied: 0, lost: 0 };
   const ins = dst.prepare(
@@ -92,7 +92,7 @@ function copyTable(src: Db, dst: Db, table: string): SalvageTable {
           ins.run(cols.map((c) => row[c] ?? null));
           copied++;
         } catch {
-          lost++; // hàng vi phạm ràng buộc ở DB mới — đếm là mất, không làm hỏng lượt cứu
+          lost++; // row violates a constraint in the new DB — counted as lost, does not break the salvage run
         }
       }
     })(r.rows);
@@ -101,12 +101,12 @@ function copyTable(src: Db, dst: Db, table: string): SalvageTable {
 }
 
 /**
- * Vét mọi dòng còn đọc được sang `dstPath`. KHÔNG dựng lại FTS/vector ở đây — gọi
- * `zemory reindex` + `memory digest --all` + `memory embed --all` sau khi đổi chỗ.
+ * Scrape every still-readable row into `dstPath`. Does NOT rebuild FTS/vector here — call
+ * `zemory reindex` + `memory digest --all` + `memory embed --all` after swapping.
  */
 export function salvageMemory(srcPath: string, dstPath: string): SalvageReport {
   const src = new Database(srcPath, { readonly: true });
-  const dst = openMemory(dstPath); // schema đầy đủ + FTS + trigger dựng đúng khuôn
+  const dst = openMemory(dstPath); // full schema + FTS + triggers built in the right mould
   try {
     const tables = SOURCE_TABLES.map((t) => copyTable(src, dst, t));
     return {
@@ -123,28 +123,28 @@ export function salvageMemory(srcPath: string, dstPath: string): SalvageReport {
 }
 
 /**
- * Chép chỉ mục VECTOR sang DB đã cứu. Tách khỏi `salvageMemory` vì nó cần extension vec0.
+ * Copy the VECTOR index into the salvaged DB. Split from `salvageMemory` because it needs the vec0 extension.
  *
- * Ba cái bẫy đã trả giá mới biết (2026-08-03), ghi lại để không ai mò lại:
- *   ① Bảng ảo `vec0` KHÔNG nhận `WHERE rowid > ? ORDER BY rowid` — phải lấy danh sách rowid
- *      từ bảng bóng `vec_chunks_rowids` (bảng thường) rồi nạp vector bằng `rowid IN (…)`.
- *   ② rowid của chunk bắt đầu từ **2^40** (offset CÓ CHỦ ĐÍCH, không phải rowid hỏng), nên
- *      mọi vòng lặp kiểu `lo += n` là vô vọng — phải phân trang theo khoá.
- *   ③ better-sqlite3 mặc định trả integer dạng `number` (float64) ⇒ vec0 từ chối:
- *      *"Only integers are allowed for primary key values"*. Phải bật `safeIntegers` (BigInt).
+ * Three traps learned the hard way (2026-08-03), written down so no one has to grope for them again:
+ *   ① The `vec0` virtual table does NOT accept `WHERE rowid > ? ORDER BY rowid` — the rowid list must be taken
+ *      from the shadow table `vec_chunks_rowids` (a normal table) then vectors loaded with `rowid IN (…)`.
+ *   ② chunk rowids start at **2^40** (an INTENTIONAL offset, not a broken rowid), so
+ *      any loop like `lo += n` is hopeless — paginate by key.
+ *   ③ better-sqlite3 by default returns integers as `number` (float64) ⇒ vec0 refuses:
+ *      *"Only integers are allowed for primary key values"*. `safeIntegers` (BigInt) must be turned on.
  *
- * CỐ Ý cứu ĐƯỢC BAO NHIÊU HAY BẤY NHIÊU: đây là lớp DẪN XUẤT (HP điều 3). Khi vùng hỏng bắt
- * đầu, mọi lô sau đều ném lỗi và vòng lặp bò rất chậm mà không thêm được gì — sự cố thật:
- * 120.000 vector trong 50 giây rồi 7 phút không ghi thêm byte nào. Nên có `maxFailPages`:
- * chạm ngưỡng thì DỪNG và trả về `copied`; phần thiếu để `memory embed --all` dựng lại.
+ * DELIBERATELY saves AS MUCH AS IT CAN: this is a DERIVED layer (constitution article 3). Once the broken region
+ * starts, every later batch throws and the loop crawls very slowly while adding nothing — real incident:
+ * 120,000 vectors in 50 seconds then 7 minutes without writing another byte. Hence `maxFailPages`:
+ * hitting the threshold STOPS and returns `copied`; the missing part is left for `memory embed --all` to rebuild.
  */
 /**
- * Số chiều vector kho nguồn ĐANG dùng, đọc từ `vec_config`. Trả 0 khi không đọc được —
- * kho chưa từng nhúng, hoặc vùng hỏng nuốt luôn bảng cấu hình.
+ * Vector dimension the source store is CURRENTLY using, read from `vec_config`. Returns 0 when unreadable —
+ * the store never embedded, or the broken region swallowed the config table too.
  *
- * Ở đây thay vì ở tầng lệnh vì nó là chi tiết của lớp vector (và tầng lệnh không nên mở
- * SQLite thẳng). Trả 0 thay vì ném lỗi: đây là đường CỨU HỘ — không được để một phép dò
- * phụ làm hỏng lượt cứu chính (HP điều 9).
+ * Here rather than in the command layer because it is a detail of the vector layer (and the command layer should not open
+ * SQLite directly). Returns 0 instead of throwing: this is a RESCUE path — a side probe must not
+ * break the main salvage run (constitution article 9).
  */
 export function vectorDimsOf(dbPath: string): number {
   try {
@@ -184,7 +184,7 @@ export function salvageVectors(
     let failStreak = 0;
     let deadPages = 0;
     for (;;) {
-      if (deadPages >= maxFailPages) break; // vào hẳn vùng hỏng — dừng, để `memory embed` vá
+      if (deadPages >= maxFailPages) break; // well into the broken region — stop, let `memory embed` patch
       let ids: bigint[];
       try {
         ids = (src.prepare("SELECT rowid FROM vec_chunks_rowids WHERE rowid > ? ORDER BY rowid LIMIT 500").all(cursor) as { rowid: bigint }[]).map((r) => r.rowid);
@@ -201,9 +201,9 @@ export function salvageVectors(
         put(rows);
         copied += rows.length;
         lost += ids.length - rows.length;
-        deadPages = 0; // lại đọc được ⇒ chưa vào vùng hỏng liên tục
+        deadPages = 0; // readable again ⇒ not yet in a continuous broken region
       } catch {
-        lost += ids.length; // lô nằm trên trang hỏng — `memory embed` vá lại sau
+        lost += ids.length; // batch sits on a broken page — `memory embed` patches it later
         deadPages++;
       }
     }
@@ -215,36 +215,36 @@ export function salvageVectors(
 }
 
 /**
- * Kho có LÀNH không — câu hỏi rẻ nhất và quan trọng nhất, nhưng trước 2026-08-03 KHÔNG AI HỎI.
+ * Is the store HEALTHY — the cheapest and most important question, yet before 2026-08-03 NO ONE ASKED.
  *
- * Sự cố hôm đó không phải hỏng rồi mới biết ngay: nó hỏng lúc nào không rõ, và chỉ lộ ra khi
- * tôi tình cờ chạy bench. Nếu bench không chạy hôm đó thì hôm sau, hôm sau nữa mới biết — mà
- * mỗi ngày trôi qua là bản sao lưu gần nhất càng cũ. Nên phép kiểm này được nối vào chuỗi bảo
- * trì của daemon: phát hiện tính bằng phút, không phải bằng may mắn.
+ * The incident that day was not broken-then-known-at-once: it broke at some unknown time, and only showed when
+ * I happened to run a bench. Had the bench not run that day it would only be known the next day or the day after — and
+ * each passing day makes the latest backup older. So this check is wired into the daemon's maintenance
+ * chain: detection measured in minutes, not by luck.
  *
- * Dùng `quick_check` chứ không `integrity_check`: trên file 1 GB, `integrity_check` mất vài
- * phút (nó dò cả chỉ mục), còn `quick_check` bỏ qua phần dò chỉ mục nên nhanh hơn nhiều mà vẫn
- * bắt được hỏng trang — đúng thứ ta cần cho một phép kiểm chạy đều.
+ * Uses `quick_check` not `integrity_check`: on a 1 GB file, `integrity_check` takes a few
+ * minutes (it scans indexes too), while `quick_check` skips the index scan so it is much faster yet still
+ * catches broken pages — exactly what we need for a check that runs regularly.
  */
 export function verifyMemory(dbPath: string): { ok: boolean; detail: string; fresh?: boolean } {
-  // KHO CHƯA TỒN TẠI ≠ KHO HỎNG. Máy cài mới chưa chạy lần nào thì chưa có file — `openMemory`
-  // sẽ tạo lúc dùng tới. Bản đầu của hàm này mở read-only nên nhận `unable to open database
-  // file` rồi **báo HỎNG và bảo người dùng đi cứu dữ liệu** — dọa oan ngay lần chạy đầu tiên.
-  // Nặng hơn: `verify` nằm ở bước 0 chuỗi bảo trì và DỪNG cả chuỗi khi không ok, nên máy mới
-  // cài sẽ không scan/embed/digest/backup được gì. Lỗi này do chính bản [2026-08-03d] gây ra
-  // và lộ ra khi chạy thử một bản cài mới hoàn toàn — đo mới thấy, đọc code không thấy.
+  // STORE DOES NOT EXIST YET ≠ STORE BROKEN. A freshly installed machine that never ran has no file yet — `openMemory`
+  // creates it when first used. The first version of this function opened read-only so it got `unable to open database
+  // file` and then **reported BROKEN and told the user to go salvage their rows** — a false scare right on the very first run.
+  // Worse: `verify` sits at step 0 of the maintenance chain and STOPS the whole chain when not ok, so a freshly
+  // installed machine could not scan/embed/digest/backup anything. This bug was caused by version [2026-08-03d] itself
+  // and showed when test-running a completely fresh install — seen by measuring, not by reading code.
   if (!existsSync(dbPath)) return { ok: true, detail: "chưa có kho (máy mới) — sẽ tạo khi dùng", fresh: true };
   let db: Db | null = null;
   try {
     db = new Database(dbPath, { readonly: true });
     const r = (db.prepare("PRAGMA quick_check").get() as { quick_check: string }).quick_check;
     if (r !== "ok") return { ok: false, detail: r };
-    // Đọc thật một dòng ở mỗi bảng NGUỒN: `quick_check` không chạm dữ liệu nên một trang hỏng
-    // giữa bảng vẫn có thể lọt.
-    // ⚠ THÀNH THẬT: dòng này CHƯA có phép kiểm nào chứng minh là cần — thử đột biến (bỏ nó
-    // đi) thì test vẫn xanh, vì `quick_check` đã bắt được các cảnh tôi dựng được. Giữ lại vì
-    // nó rẻ và phòng đúng lớp lỗi mà `quick_check` theo tài liệu KHÔNG phủ, chứ không phải vì
-    // đã đo. Ai bỏ nó đi cũng sẽ không thấy cổng đỏ — nên đừng coi cổng xanh là bằng chứng.
+    // Really read one row of each SOURCE table: `quick_check` does not touch table contents so a broken page
+    // in the middle of a table can still slip through.
+    // ⚠ HONESTLY: NO check has yet proven this line is needed — a mutation test (removing it)
+    // still leaves tests green, because `quick_check` already caught the scenarios I could build. Kept because
+    // it is cheap and guards exactly the class of bug that `quick_check` per its docs does NOT cover, not because
+    // it was measured. Anyone removing it will not see a gate go red — so do not take a green gate as proof.
     for (const t of ["sessions", "messages"]) db.prepare(`SELECT * FROM "${t}" LIMIT 1`).all();
     return { ok: true, detail: "ok" };
   } catch (e) {
@@ -254,19 +254,19 @@ export function verifyMemory(dbPath: string): { ok: boolean; detail: string; fre
   }
 }
 
-/** Dựng lại mọi chỉ mục FTS từ nội dung nguồn. Rẻ: không cần model, không cần mạng. */
+/** Rebuild every FTS index from the source content. Cheap: no model, no network. */
 /**
- * Mở lại đường NẠP cho những phiên bị thủng, để `memory scan` kéo lại từ transcript GỐC.
+ * Reopen the INGEST path for sessions with holes, so `memory scan` pulls them again from the ORIGINAL transcript.
  *
- * Đây là mấu chốt mà lượt cứu 2026-08-03 mới dạy: `salvage` KHÔNG phải bước cuối. Với dữ liệu
- * nạp từ file, **nguồn thật là transcript `.jsonl` trên đĩa**, DB chỉ là chỉ mục (đúng tinh
- * thần "file wins"). Hôm đó 144 tin nằm trên trang hỏng đã về đủ chỉ nhờ bước này.
+ * This is the key the 2026-08-03 salvage run taught: `salvage` is NOT the last step. For rows
+ * ingested from files, **the real source is the `.jsonl` transcript on disk**, the DB is only an index (exactly the
+ * spirit of "file wins"). That day 144 messages sitting on broken pages all came back thanks to this step alone.
  *
- * Cách làm: so số tin THẬT trong `messages` với `sessions.message_count` (bộ đếm ghi lúc nạp).
- * Phiên nào lệch là phiên bị thủng ⇒ đặt `last_line = 0` để lượt quét sau đọc lại từ đầu file.
- * Chèn lại là vô hại: `UNIQUE(session_id, uuid)` bỏ qua tin đã có.
+ * How: compare the REAL message count in `messages` with `sessions.message_count` (the counter written at ingest).
+ * Any session that differs has holes ⇒ set `last_line = 0` so the next scan reads again from the start of the file.
+ * Re-inserting is harmless: `UNIQUE(session_id, uuid)` skips messages already present.
  *
- * `all: true` thì mở lại TẤT CẢ (dùng khi không tin bộ đếm nữa — nó cũng nằm trong DB hỏng).
+ * `all: true` reopens ALL of them (used when the counter can no longer be trusted — it also lives in the broken DB).
  */
 export function reopenIngest(dbPath: string, opts: { all?: boolean } = {}): { sessions: number; missing: number } {
   const db = openMemory(dbPath);
@@ -292,7 +292,7 @@ export function reopenIngest(dbPath: string, opts: { all?: boolean } = {}): { se
   }
 }
 
-/** Chỉnh `sessions.message_count` cho khớp số tin THẬT. Bộ đếm lệch làm mọi báo cáo sai. */
+/** Adjust `sessions.message_count` to match the REAL message count. A drifting counter makes every report wrong. */
 export function reconcileCounts(dbPath: string): number {
   const db = openMemory(dbPath);
   try {
@@ -302,15 +302,15 @@ export function reconcileCounts(dbPath: string): number {
   }
 }
 
-// ⚠ `messages_fts_tri` KHÔNG được dựng bằng 'rebuild'. Với bảng external-content, 'rebuild'
-// nạp lại MỌI hàng của bảng nguồn — bỏ qua sạch điều kiện WHEN của trigger. Lane trigram cố
-// ý loại `[tool_result]` (phần dump to nhất, đã có word + vector), nên 'rebuild' ở đây ÂM
-// THẦM ĐẢO CHÍNH SÁCH: đường cứu hộ nạp lại cả thứ chính sách vừa loại, và không cổng nào kêu.
+// ⚠ `messages_fts_tri` must NOT be built with 'rebuild'. For an external-content table, 'rebuild'
+// reloads EVERY row of the source table — completely ignoring the trigger's WHEN condition. The trigram lane deliberately
+// excludes `[tool_result]` (the biggest dumps, already covered by word + vector), so 'rebuild' here SILENTLY
+// REVERSES THE POLICY: the rescue path reloads exactly what the policy just excluded, and no gate complains.
 //
-// Đây không phải giả thuyết — kho thật đã dính: sau hai lần cứu hộ (03–04/08), đo 2026-08-12
-// thấy 54.879 tin `tool_result` nằm trong trigram trái chính sách, còn tin mới thì không, tạo
-// ra một chỉ mục NỬA VỜI mà không ai cố ý tạo ra. Vì vậy lane này nạp lại theo ĐÚNG vị từ của
-// trigger; các lane khác vẫn 'rebuild' được vì chúng index toàn bộ bảng nguồn.
+// This is not a hypothesis — the real store got hit: after two rescues (03–04/08), measured 2026-08-12
+// found 54,879 `tool_result` messages in trigram against the policy, while new messages were not, creating
+// a HALF-BAKED index no one meant to create. So this lane reloads by EXACTLY the trigger's
+// predicate; the other lanes can still 'rebuild' since they index the whole source table.
 const FTS_REBUILD_SQL: Record<string, string> = {
   messages_fts_tri:
     "INSERT INTO messages_fts_tri(messages_fts_tri) VALUES('delete-all');" +

@@ -7,7 +7,7 @@
 //  · a rule whose text in the repo differs from every kit's text keeps the repo's wording inside its RULE.md, under a
 //    section the repo merges by hand; a rule only the repo has becomes the repo's own folder (no `from:` — never synced);
 //  · an unnumbered 02_RULES.md goes whole to `02_RULES/LEGACY.md`;
-//  · constitution articles are split one per folder, word for word; Mục đích and every other section go to PURPOSE.md;
+//  · constitution articles are split one per folder, word for word; the Purpose section and every other section go to PURPOSE.md;
 //    a gate row of the old table is copied into its article's text (the repo's agent turns it into a gate.json);
 //  · the old 03_STRUCTURE.md becomes `03_STRUCTURE/INDEX.md` whole;
 //  · a shared skill the repo edited stays the repo's own; trigger rows of AGENTS.md for skills outside the kit are carried.
@@ -386,7 +386,7 @@ export function repointLinks(root: string, apply: boolean): string[] {
       const t = readFileSync(p, "utf8");
       let n = t;
       for (const [re, to] of MAP) n = n.replace(re, to);
-      // A link whose text names an article ("điều 2") goes to that article's folder, not to PURPOSE.
+      // A link whose text names an article ("article 2", written in Vietnamese) goes to that article's folder, not to PURPOSE.
       // An article moved by the migration carries OWN_ARTICLE_FROM - 1 + its old number; one moved earlier keeps its number.
       n = n.replace(/\[([^\]]*?điều\s+(\d{1,2})[^\]]*)\]\(([^)\s]*?)(?:0[12]_CONSTITUTION|01_LAW\/_Cons)\/PURPOSE\.md\)/gi, (whole, text: string, num: string, pre: string) => {
         const own = existsSync(shelfDir(agentDir, SHELF.constitution)) ? listParts(agentDir, SHELF.constitution).filter((p) => !p.from) : [];

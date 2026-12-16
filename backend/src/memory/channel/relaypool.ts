@@ -1,52 +1,52 @@
 /**
- * RELAY — tầng 4 của `plan/24 §1c`, đi qua **cụm relay CÔNG KHAI của Syncthing**.
+ * RELAY — tier 4 of `plan/24 §1c`, going through **Syncthing's PUBLIC relay cluster**.
  *
- * 🔴 **Vì sao tầng này phải có, và vì sao không code nào thay được nó.** Đục lỗ chỉ ăn khi ít nhất
- * một đầu gọi vào được. `§6d` đã đo: **cả hai** đầu kín NAT ⇒ không bên nào mở được cổng. Ca đó
- * không phải hiếm — một máy ở công ty, một ở nhà là đúng nó. Lúc đó **bắt buộc phải có máy thứ
- * ba** mà cả hai cùng gọi RA được. Đó là sự thật vật lý, không phải thiếu sót của bản trước.
+ * 🔴 **Why this tier must exist, and why no code can replace it.** Hole punching only works when at least
+ * one end can be dialed. `§6d` measured: **both** ends sealed behind NAT ⇒ neither side can open a port. That case
+ * is not rare — one machine at the office, one at home is exactly it. Then **a third machine is mandatory**
+ * that both can dial OUT to. That is a physical fact, not a shortcoming of the previous build.
  *
- * ⛔ **Nhưng máy thứ ba KHÔNG phải là máy của user.** Đây là chỗ bản 21/09 đi sai: nó dựng
- * `zemory relay serve` — relay TỰ HOST — rồi phải gỡ vì trượt `§1a-0` (bắt user nuôi một máy có IP
- * công khai). Cụm relay công khai của Syncthing giải đúng ca đó: **~100 relay, miễn phí, không tài
- * khoản**. Ta là CLIENT của cụm, không phải chủ server.
+ * ⛔ **But the third machine is NOT the user's machine.** This is where the 21/09 build went wrong: it built
+ * `zemory relay serve` — a SELF-HOSTED relay — and then had to remove it for failing `§1a-0` (making the user run a machine with a public
+ * IP). Syncthing's public relay cluster solves exactly that case: **~100 relays, free, no
+ * account**. We are a CLIENT of the cluster, not a server owner.
  *
- * ── ĐO THẬT 2026-09-23, trước khi viết một dòng nào (điều 12) ──────────────────────────────
+ * ── MEASURED FOR REAL 2026-09-23, before writing a single line (constitution article 12) ──────────────────────────────
  * · `GET relays.syncthing.net/endpoint` → **200**, **100 relay** ·
- * · `JoinRelayRequest` với chứng chỉ của zemory → **3/3 relay trả `code=0 "success"`** ·
- * · một đầu NGHE + một đầu GỌI qua relay thật ⇒ **cả hai nhận được `SessionInvitation`** ·
- * · `JoinSessionRequest` → **`code=0 "success"`** ⇒ từ đó là ống byte thô cho TLS của ta.
+ * · `JoinRelayRequest` with zemory's certificate → **3/3 relays answer `code=0 "success"`** ·
+ * · one LISTENING end + one DIALING end through a real relay ⇒ **both receive a `SessionInvitation`** ·
+ * · `JoinSessionRequest` → **`code=0 "success"`** ⇒ from there on it is a raw byte pipe for our TLS.
  *
- * ── VÌ SAO KHÔNG ĐỤNG ĐIỀU 7 ───────────────────────────────────────────────────────────────
- * Hai đầu bắt tay **TLS BÊN TRONG** phiên (`secure()` trên chính socket này), và khối vốn đã `.enc`.
- * Relay thấy **siêu dữ liệu**: hai ID nói chuyện với nhau, bao nhiêu byte. Không byte nội dung nào.
- * Nhẹ hơn hẳn Drive — thứ đang giữ TRỌN kho.
+ * ── WHY IT DOES NOT TOUCH CONSTITUTION ARTICLE 7 ───────────────────────────────────────────────────────────────
+ * The two ends do a **TLS handshake INSIDE** the session (`secure()` on this very socket), and blocks are already `.enc`.
+ * The relay sees **metadata**: two IDs talking to each other, how many bytes. Not a single content byte.
+ * Far lighter than Drive — which holds the WHOLE store.
  *
- * ── MÓN QUÀ CỦA GIAO THỨC: RELAY TỰ PHÂN VAI ───────────────────────────────────────────────
- * `SessionInvitation.serverSocket` nói thẳng đầu nào làm TLS server. Lớp đục lỗ KHÔNG có thứ này —
- * ở đó vai do cú bắt tay nào ăn trước quyết định, tức **tung đồng xu**, và đó đúng là họ lỗi
- * *"hook đặt sai vai"* đã đốt nhiều ngày (`06_CHANGES [2026-09-22]`). Ở đây không còn chỗ cho nó.
+ * ── THE PROTOCOL'S GIFT: THE RELAY ASSIGNS THE ROLES ───────────────────────────────────────────────
+ * `SessionInvitation.serverSocket` says outright which end is the TLS server. The hole-punch layer does NOT have this —
+ * there the role is decided by whichever handshake wins first, i.e. **a coin toss**, and that is exactly the family of bugs
+ * *"hook set on the wrong role"* that burned many days (`06_CHANGES [2026-09-22]`). Here there is no room left for it.
  *
- * **Fail-open tuyệt đối** (điều 9): cụm im, mạng chặn, relay đầy — lane này trả rỗng và mọi đường
- * cũ (dò LAN · bảng chung · cụm dò · đục lỗ) chạy y nguyên. Nó là đường CUỐI, thử sau tất cả.
+ * **Absolutely fail-open** (constitution article 9): cluster silent, network blocked, relay full — this lane returns empty and every old
+ * path (LAN discovery · shared table · discovery cluster · hole punching) runs unchanged. It is the LAST path, tried after all others.
  */
 import https from "node:https";
 import net from "node:net";
 import tls from "node:tls";
 import { deviceIdBytes, type ChannelIdentity } from "./identity.js";
 
-/** Nhà của danh sách cụm relay công khai. */
+/** Home of the public relay cluster list. */
 export const RELAY_POOL_URL = "https://relays.syncthing.net/endpoint";
 
 /**
- * Số nhận dạng khung của giao thức relay v1.
+ * Frame identifier of the relay v1 protocol.
  *
- * Mọi tin mở bằng 4 byte này. Nhận được thứ khác nghĩa là **đang nói chuyện với một thứ không phải
- * relay** — đóng ngay chứ đừng cố đọc tiếp: đọc tiếp một luồng lạ là tự dựng một chỗ hỏng mới.
+ * Every message opens with these 4 bytes. Receiving something else means **we are talking to something that is not a
+ * relay** — close at once rather than trying to read on: reading on from a strange stream builds a new failure of its own.
  */
 export const RELAY_MAGIC = 0x9e79bc40;
 
-/** Các kiểu tin của relay v1 — đúng tên trong giao thức của họ, đừng đặt tên khác. */
+/** The message types of relay v1 — exactly the names in their protocol, do not rename them. */
 export const RELAY_MSG = {
   ping: 0,
   pong: 1,
@@ -58,21 +58,21 @@ export const RELAY_MSG = {
   relayFull: 7,
 } as const;
 
-/** Trần đọc một tin. Relay lạ trả độ dài khổng lồ thì không được quyền ăn hết RAM. */
+/** Ceiling for reading one message. A strange relay returning a huge length has no right to eat all the RAM. */
 const MAX_FRAME = 64 * 1024;
 
 export interface RelayEndpoint {
   host: string;
   port: number;
-  /** Nguyên văn `relay://…` của cụm — đây là thứ đi vào lượt đăng ký dò toàn cầu. */
+  /** The cluster's verbatim `relay://…` — this is what goes into the global discovery registration. */
   url: string;
 }
 
 /**
  * `relay://1.2.3.4:22067/?id=…` → `{host, port}`.
  *
- * Trả `null` cho thứ không dùng được thay vì đoán: một địa chỉ relay sai làm cả lane treo cho tới
- * khi hết trần, trong khi các đường khác đã xong từ lâu.
+ * Returns `null` for what is unusable instead of guessing: a wrong relay address makes the whole lane hang until
+ * the ceiling runs out, while the other paths finished long ago.
  */
 export function parseRelayUrl(raw: string): RelayEndpoint | null {
   const s = raw.trim();
@@ -87,7 +87,7 @@ export function parseRelayUrl(raw: string): RelayEndpoint | null {
   }
 }
 
-/** Khung một tin relay: `<magic u32><kiểu i32><độ dài i32><thân>`. */
+/** Frame of one relay message: `<magic u32><type i32><length i32><body>`. */
 export function frameMessage(type: number, body: Buffer = Buffer.alloc(0)): Buffer {
   const head = Buffer.alloc(12);
   head.writeUInt32BE(RELAY_MAGIC, 0);
@@ -97,10 +97,10 @@ export function frameMessage(type: number, body: Buffer = Buffer.alloc(0)): Buff
 }
 
 /**
- * Trường chuỗi byte của họ: `<độ dài u32><dữ liệu><đệm cho tròn 4>`.
+ * Their byte-string field: `<length u32><data><padding to a multiple of 4>`.
  *
- * Phần ĐỆM là chỗ dễ quên nhất và nó hỏng CÂM: thiếu đệm thì trường kế đọc lệch vài byte, relay
- * chỉ thấy một tin vô nghĩa và lặng lẽ bỏ qua — không có lỗi nào để lần.
+ * The PADDING is the easiest part to forget and it fails SILENTLY: without padding the next field reads a few bytes off, the relay
+ * only sees a meaningless message and quietly ignores it — no error to trace.
  */
 export function bytesField(b: Buffer): Buffer {
   const pad = (4 - (b.length % 4)) % 4;
@@ -115,11 +115,11 @@ export interface RelayFrame {
 }
 
 /**
- * Bóc các tin TRỌN VẸN khỏi đệm, trả phần thừa lại cho người gọi.
+ * Peel COMPLETE messages off the buffer, return the remainder to the caller.
  *
- * Hàm THUẦN, tách riêng để có cổng soi: một tin có thể tới làm nhiều mảnh TCP, và HAI tin có thể
- * tới trong CÙNG một gói. Vòng đọc tự viết thường chỉ xử đúng ca một-tin-một-gói rồi hỏng ở ca
- * kia — mà ca kia chỉ xảy ra lúc mạng bận, tức lúc khó lần nhất.
+ * A PURE function, split out to have a gate: one message can arrive in several TCP pieces, and TWO messages can
+ * arrive in the SAME packet. A hand-written read loop usually handles only the one-message-one-packet case correctly and breaks on
+ * the other — and the other only happens when the network is busy, i.e. when it is hardest to trace.
  */
 export function readFrames(buf: Buffer): { frames: RelayFrame[]; rest: Buffer; bad: boolean } {
   const frames: RelayFrame[] = [];
@@ -137,23 +137,23 @@ export function readFrames(buf: Buffer): { frames: RelayFrame[]; rest: Buffer; b
 }
 
 export interface SessionInvitation {
-  /** ID (32 byte thô) của máy bên kia. */
+  /** ID (32 raw bytes) of the machine on the other side. */
   from: Buffer;
-  /** Khoá phiên — thứ duy nhất mở được ống byte ở relay. */
+  /** Session key — the only thing that opens the byte pipe at the relay. */
   key: Buffer;
-  /** Địa chỉ phiên. RỖNG nghĩa là *dùng chính IP của relay* — xem chú thích dưới. */
+  /** Session address. EMPTY means *use the relay's own IP* — see the note below. */
   host: string | null;
   port: number;
-  /** Relay phân vai: `true` ⇒ đầu này làm TLS **server**. */
+  /** The relay assigns roles: `true` ⇒ this end is the TLS **server**. */
   serverSocket: boolean;
 }
 
 /**
- * Giải mã `SessionInvitation`: `from` · `key` · `address` (chuỗi byte) · `port` (u32) · `serverSocket` (u32).
+ * Decode `SessionInvitation`: `from` · `key` · `address` (byte string) · `port` (u32) · `serverSocket` (u32).
  *
- * ⚠ **`address` RỖNG là ca THƯỜNG, không phải lỗi** — đo 23/09: cả hai lời mời đều trả 0 byte, và
- * nghĩa của nó là *"nối về chính relay này"*. Coi rỗng là hỏng thì lane chết ở đúng ca phổ biến
- * nhất; nên hàm này trả `host: null` và người gọi điền host của relay.
+ * ⚠ **An EMPTY `address` is the NORMAL case, not an error** — measured 23/09: both invitations returned 0 bytes, and
+ * it means *"connect back to this relay itself"*. Treating empty as broken kills the lane in exactly the most common
+ * case; so this function returns `host: null` and the caller fills in the relay's host.
  */
 export function parseInvitation(body: Buffer): SessionInvitation | null {
   try {
@@ -174,7 +174,7 @@ export function parseInvitation(body: Buffer): SessionInvitation | null {
     const serverSocket = body.readUInt32BE(off + 4) !== 0;
     if (!from.length || !key.length) return null;
     if (!Number.isInteger(port) || port <= 0 || port > 65535) return null;
-    // Địa chỉ 4 byte = IPv4. Độ dài khác (kể cả 0) ⇒ để người gọi dùng host của relay.
+    // A 4-byte address = IPv4. Other lengths (including 0) ⇒ let the caller use the relay's host.
     const host = addr.length === 4 ? Array.from(addr).join(".") : null;
     return { from, key, host, port, serverSocket };
   } catch {
@@ -182,7 +182,7 @@ export function parseInvitation(body: Buffer): SessionInvitation | null {
   }
 }
 
-/** Mở một kết nối TLS tới relay, mang chứng chỉ của máy — chứng chỉ CHÍNH LÀ danh tính. */
+/** Open a TLS connection to the relay, carrying the machine's certificate — the certificate IS the identity. */
 function connectRelay(e: RelayEndpoint, identity: ChannelIdentity, timeoutMs: number): Promise<tls.TLSSocket> {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -192,8 +192,8 @@ function connectRelay(e: RelayEndpoint, identity: ChannelIdentity, timeoutMs: nu
         port: e.port,
         key: identity.keyPem,
         cert: identity.certPem,
-        // Không nhờ CA phán relay: thứ ta gửi lên là địa chỉ + lời mời phiên, không có bí mật nào.
-        // Thứ gác cửa thật là lớp TLS của CHÍNH TA chạy BÊN TRONG phiên, cộng chìa chung.
+        // No CA is asked to judge the relay: what we send up is an address + a session invite, no secret at all.
+        // What really guards the door is OUR OWN TLS layer running INSIDE the session, plus the shared key.
         rejectUnauthorized: false,
       },
       () => {
@@ -210,7 +210,7 @@ function connectRelay(e: RelayEndpoint, identity: ChannelIdentity, timeoutMs: nu
       try {
         sock.destroy();
       } catch {
-        /* đóng được thì tốt */
+        /* closing it is nice to have */
       }
       reject(e2);
     };
@@ -225,10 +225,10 @@ export interface PoolOptions {
 }
 
 /**
- * Lấy danh sách cụm relay công khai.
+ * Fetch the public relay cluster list.
  *
- * Trả rỗng khi không lấy được — và đó KHÔNG phải lỗi cần báo: lane này là đường cuối, im lặng
- * nhường cho các đường khác đúng như điều 9.
+ * Returns empty when it cannot be fetched — and that is NOT an error to report: this lane is the last path, silently
+ * giving way to the other paths exactly as constitution article 9 says.
  */
 export async function fetchRelayPool(o: PoolOptions = {}): Promise<RelayEndpoint[]> {
   const url = o.poolUrl ?? RELAY_POOL_URL;
@@ -280,11 +280,11 @@ export interface RelayJoin {
 }
 
 /**
- * THAM GIA cụm với vai NGHE: giữ một kết nối thường trực, chờ `SessionInvitation`.
+ * JOIN the cluster in the LISTENING role: keep a persistent connection, wait for a `SessionInvitation`.
  *
- * 🔴 **`ping` phải được trả lời bằng `pong`, và đó là điều kiện SỐNG của lane.** Relay đá ra bất kỳ
- * client nào im — nên bỏ nhánh pong đi thì lane chạy vài phút rồi chết lặng, đúng kiểu hỏng khó lần
- * nhất (không lỗi, không log, chỉ là một hôm nào đó không ai gọi vào được nữa).
+ * 🔴 **`ping` must be answered with `pong`, and that is the condition for the lane to LIVE.** The relay kicks out any
+ * client that stays silent — so drop the pong branch and the lane runs a few minutes and then dies silently, the hardest kind of failure to trace
+ * (no error, no log, just one day nobody can dial in any more).
  */
 export function joinRelay(o: {
   endpoint: RelayEndpoint;
@@ -305,7 +305,7 @@ export function joinRelay(o: {
           try {
             sock.destroy();
           } catch {
-            /* đóng được thì tốt */
+            /* closing it is nice to have */
           }
           o.onClose?.(why);
           if (!joined) reject(new Error(why));
@@ -344,10 +344,10 @@ export function joinRelay(o: {
 }
 
 /**
- * XIN PHIÊN tới một máy qua relay: gửi `ConnectRequest`, chờ `SessionInvitation`.
+ * REQUEST A SESSION to a machine through the relay: send `ConnectRequest`, wait for `SessionInvitation`.
  *
- * `null` = relay không biết máy đó (nó chưa tham gia relay NÀY), hoặc mạng im. Người gọi thử relay
- * khác hoặc bỏ cuộc — không có gì để báo lỗi, vì đây vẫn là đường cuối.
+ * `null` = the relay does not know that machine (it has not joined THIS relay), or the network is silent. The caller tries another
+ * relay or gives up — nothing to report as an error, since this is still the last path.
  */
 export async function connectViaRelay(o: {
   endpoint: RelayEndpoint;
@@ -356,7 +356,7 @@ export async function connectViaRelay(o: {
   timeoutMs?: number;
 }): Promise<SessionInvitation | null> {
   const id = deviceIdBytes(o.peerDeviceId);
-  if (!id) return null; // ID méo ⇒ đừng chạm mạng
+  if (!id) return null; // malformed ID ⇒ do not touch the network
   const timeoutMs = o.timeoutMs ?? 10_000;
   let sock: tls.TLSSocket;
   try {
@@ -373,7 +373,7 @@ export async function connectViaRelay(o: {
       try {
         sock.destroy();
       } catch {
-        /* đóng được thì tốt */
+        /* closing it is nice to have */
       }
       resolve(v);
     };
@@ -388,7 +388,7 @@ export async function connectViaRelay(o: {
         if (f.type === RELAY_MSG.invite) return fin(parseInvitation(f.body));
         if (f.type === RELAY_MSG.response) {
           const code = f.body.length >= 4 ? f.body.readInt32BE(0) : -1;
-          if (code !== 0) return fin(null); // máy kia không có trên relay này
+          if (code !== 0) return fin(null); // the other machine is not on this relay
         }
         if (f.type === RELAY_MSG.ping) sock.write(frameMessage(RELAY_MSG.pong));
       }
@@ -400,13 +400,13 @@ export async function connectViaRelay(o: {
 }
 
 /**
- * MỞ ỐNG BYTE của một phiên: nối tới địa chỉ phiên rồi `JoinSessionRequest` bằng khoá phiên.
+ * OPEN THE BYTE PIPE of a session: connect to the session address then `JoinSessionRequest` with the session key.
  *
- * Trả một socket THÔ — từ đây trở đi relay chỉ là một cái ống, và lớp gọi bọc TLS của ta lên trên
- * (`secure()`), y hệt đường đục lỗ. Relay không có khoá của lớp đó.
+ * Returns a RAW socket — from here on the relay is just a pipe, and the calling layer wraps our TLS on top
+ * (`secure()`), exactly like the hole-punch path. The relay does not have that layer's key.
  *
- * Socket này là TCP TRẦN, KHÔNG phải TLS: lời mời chỉ cho ta một chỗ hẹn, không phải một kênh an
- * toàn. Bọc TLS là việc của người gọi, và bỏ bước đó là chở khối trần qua máy người lạ.
+ * This socket is BARE TCP, NOT TLS: the invitation only gives us a meeting place, not a secure
+ * channel. Wrapping in TLS is the caller's job, and skipping that step carries bare blocks through a stranger's machine.
  */
 export function openRelaySession(
   endpoint: RelayEndpoint,
@@ -415,7 +415,7 @@ export function openRelaySession(
 ): Promise<net.Socket | null> {
   return new Promise((resolve) => {
     let done = false;
-    const host = inv.host ?? endpoint.host; // rỗng ⇒ chính relay này (đo 23/09)
+    const host = inv.host ?? endpoint.host; // empty ⇒ this relay itself (measured 23/09)
     const sock = net.connect({ host, port: inv.port });
     const fin = (v: net.Socket | null): void => {
       if (done) return;
@@ -425,7 +425,7 @@ export function openRelaySession(
         try {
           sock.destroy();
         } catch {
-          /* đóng được thì tốt */
+          /* closing it is nice to have */
         }
       }
       resolve(v);
@@ -433,14 +433,14 @@ export function openRelaySession(
     const timer = setTimeout(() => fin(null), timeoutMs);
     let buf: Buffer = Buffer.alloc(0);
     /**
-     * 🔴 Đọc bằng `readable` + `read()`, **KHÔNG** bằng `data` — và đây là ràng buộc, không phải
-     * sở thích. Gắn `data` là đẩy socket sang chế độ CHẢY, mà ở chế độ đó `unshift` trả byte về
-     * rồi chúng **rơi mất**: đo 23/09 — `readableLength` báo đủ 12 byte, nhưng lớp gắn sau nhận
-     * được **0**. Thử `pause()` trước khi `unshift` cũng không cứu: `pause()` tường minh khiến
-     * việc gắn `data` sau đó KHÔNG mở lại luồng.
+     * 🔴 Read with `readable` + `read()`, **NOT** with `data` — and this is a constraint, not a
+     * preference. Attaching `data` pushes the socket into FLOWING mode, and in that mode `unshift` returns the bytes
+     * and then they **are lost**: measured 23/09 — `readableLength` reported a full 12 bytes, but the layer attached later received
+     * **0**. Trying `pause()` before `unshift` does not save it either: an explicit `pause()` makes
+     * attaching `data` afterwards NOT reopen the stream.
      *
-     * Ở chế độ đọc thì socket chưa bao giờ chảy, nên byte nằm yên trong đệm tới khi lớp TLS lấy.
-     * Đây chính là khuôn Node dùng cho mọi ca nâng cấp giao thức.
+     * In read mode the socket has never flowed, so the bytes sit still in the buffer until the TLS layer takes them.
+     * This is exactly the pattern Node uses for every protocol upgrade case.
      */
     const onReadable = (): void => {
       for (;;) {
@@ -449,22 +449,22 @@ export function openRelaySession(
         buf = Buffer.concat([buf, d]);
         const r = readFrames(buf);
         buf = r.rest;
-        // 🔴 XỬ TIN TRƯỚC, phán "khung lạ" SAU — thứ tự này cũng là ràng buộc. Ngay sau `Response`
-        // là byte của **TLS**, thứ không bao giờ mang magic của relay ⇒ `readFrames` luôn trả
-        // `bad: true` kèm chính đám byte đó. Bản đầu kiểm `bad` trước nên nó đóng phiên ngay lúc
-        // phiên vừa mở — lane chết ở đúng ca THÀNH CÔNG. Cổng bắt được, mạng thì sẽ không.
+        // 🔴 HANDLE MESSAGES FIRST, judge "strange frame" AFTER — this order is also a constraint. Right after `Response`
+        // come the bytes of **TLS**, which never carry the relay magic ⇒ `readFrames` always returns
+        // `bad: true` along with those very bytes. The first version checked `bad` first so it closed the session right as
+        // the session opened — the lane died in exactly the SUCCESS case. The gate caught it, the network would not have.
         for (const f of r.frames) {
           if (f.type === RELAY_MSG.response) {
             const code = f.body.length >= 4 ? f.body.readInt32BE(0) : -1;
             if (code !== 0) return fin(null);
-            // Gỡ trình đọc TRƯỚC khi trả socket: để nó lại là lớp này ăn mất byte đầu của cú bắt
-            // tay TLS — một kiểu hỏng câm, TLS chỉ thấy luồng thiếu đầu rồi báo lỗi vô nghĩa.
+            // Remove the reader BEFORE returning the socket: leaving it makes this layer eat the first bytes of the TLS hand-
+            // shake — a silent failure, TLS only sees a stream missing its head and reports a meaningless error.
             sock.off("readable", onReadable);
-            if (buf.length) sock.unshift(buf); // byte sau `Response` là của TLS, trả nguyên vẹn
+            if (buf.length) sock.unshift(buf); // the bytes after `Response` belong to TLS, returned intact
             return fin(sock);
           }
         }
-        // Chưa thấy `Response` mà luồng đã lạ ⇒ đây KHÔNG phải relay. Đóng.
+        // No `Response` seen yet and the stream is already strange ⇒ this is NOT a relay. Close.
         if (r.bad) return fin(null);
       }
     };

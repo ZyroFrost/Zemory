@@ -1,29 +1,29 @@
-// Cổng "bundle ĐÃ RỜI KHỎI MÁY chưa" — đọc SỔ HÀNG ĐỢI của Google DriveFS, chỉ-đọc.
+// Gate "has the bundle LEFT THE MACHINE yet" — reads Google DriveFS's QUEUE LEDGER, read-only.
 //
-// Vì sao module này tồn tại: sự cố 2026-08-11 — client Drive kẹt hàng đợi, hai gói 317 MB
-// và bản bàn giao 1,63 GB nằm im **3 ngày** trong thư mục Drive, trong khi `memory sync`
-// lượt nào cũng báo "đã xuất" thành công. "Đã ghi file vào thư mục Drive" và "file đã LÊN
-// MÂY" là hai sự thật khác nhau, và khoảng giữa chúng hỏng im lặng — không cổng nào đỏ
-// (plan/18 mặt ⑨: canh "bundle đã rời khỏi máy chưa"). Máy kia không nhận được gì suốt
-// thời gian đó. Chữ trong log của client ("Syncing is paused") đã lừa được một lần; thứ
-// đáng tin là HÀNG ĐỢI + ĐỊNH DANH, và cả hai nằm trong sổ SQLite của client.
+// Why this module exists: incident 2026-08-11 — the Drive client's queue got stuck, two 317 MB bundles
+// and a 1.63 GB hand-over copy sat still for **3 days** in the Drive folder, while `memory sync`
+// reported a successful "exported" every run. "File written into the Drive folder" and "file is UP IN
+// THE CLOUD" are two different facts, and the gap between them fails silently — no gate went red
+// (plan/18 face ⑨: watch "has the bundle left the machine"). The other machine received nothing during
+// that whole time. The words in the client's log ("Syncing is paused") fooled us once; what
+// can be trusted is the QUEUE + IDENTIFIER, and both live in the client's SQLite ledger.
 //
-// Cách đo — schema ĐO THẬT 2026-08-24 trên `metadata_sqlite_db` (không đoán):
+// How it is measured — schema REALLY MEASURED 2026-08-24 on `metadata_sqlite_db` (not guessed):
 //   items(stable_id, id, local_title, file_size, is_tombstone, trashed, is_folder, …)
 //   stable_parents(item_stable_id, parent_stable_id)
-// Mục CHƯA lên mây mang định danh CỤC BỘ `local-<n>` ở cột `id`; lên xong thì client thay
-// bằng cloud id. Thế hệ cũ của cùng một tên file nằm lại với `trashed=1` (đo: 5/6 hàng
-// `global_memory.enc` là hàng cũ đã trash) ⇒ lọc `trashed=0 AND is_tombstone=0`; còn trùng
-// thì lấy `stable_id` LỚN NHẤT — id tăng đơn điệu, hàng mới nhất là hàng đang sống.
+// An item NOT yet in the cloud carries a LOCAL identifier `local-<n>` in the `id` column; once uploaded the client replaces it
+// with the cloud id. Older generations of the same file name stay behind with `trashed=1` (measured: 5/6 rows of
+// `global_memory.enc` were old trashed rows) ⇒ filter `trashed=0 AND is_tombstone=0`; if still duplicated
+// take the LARGEST `stable_id` — ids increase monotonically, the newest row is the live one.
 //
-// BA RÀNG BUỘC user đặt (05_TODO 2026-08-24):
-// ① CHỈ ĐỌC sổ của client — mở readonly, tuyệt đối không sửa/xoá trạng thái của nó.
-// ② Fail-open (điều 9): không thấy sổ / đọc lỗi ⇒ nói "chưa kiểm được", KHÔNG đoán và
-//    KHÔNG đỏ oan — đường dẫn/định dạng sổ của client có thể đổi bất cứ lúc nào.
-// ③ Đối chiếu với file CÒN TRÊN ĐĨA. Sổ giữ cả hàng `local-` của file ĐÃ XOÁ (đo: 17 hàng
-//    `.zemory-write-probe`, toàn bộ đã rời đĩa từ lâu) — chỉ đọc sổ mà không soi đĩa là
-//    báo oan ngay ca đầu tiên, và cảnh báo kêu nhầm thì lần sau không ai đọc (cloudguard
-//    đã trả giá đúng bài này 2026-08-06).
+// THREE CONSTRAINTS the user set (05_TODO 2026-08-24):
+// ① ONLY READ the client's ledger — open readonly, never edit/delete its state.
+// ② Fail-open (constitution article 9): ledger not found / read error ⇒ say "could not check", DO NOT guess and
+//    DO NOT show a false red — the client's ledger path/format can change at any time.
+// ③ Cross-check against files STILL ON DISK. The ledger keeps `local-` rows of DELETED files too (measured: 17 rows
+//    of `.zemory-write-probe`, all long gone from disk) — reading only the ledger without looking at the disk
+//    raises a false alarm on the very first case, and a warning that cries wolf is read by no one next time (cloudguard
+//    paid exactly this lesson on 2026-08-06).
 
 import Database from "better-sqlite3";
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -32,29 +32,29 @@ import { homedir } from "node:os";
 
 export interface UplinkFile {
   file: string;
-  /** Tuổi tính từ mtime trên ĐĨA — thời gian file đã ngồi chờ. */
+  /** Age counted from the mtime on DISK — how long the file has sat waiting. */
   ageMs: number;
   sizeBytes: number;
 }
 
 export interface UplinkReport {
   dir: string;
-  /** Có mở được ít nhất một sổ DriveFS không — false ⇒ mọi kết luận khác đều "chưa kiểm được". */
+  /** Could at least one DriveFS ledger be opened — false ⇒ every other conclusion is "could not check". */
   journalFound: boolean;
-  /** Số file trên đĩa mà sổ xác nhận ĐÃ mang cloud id (đã rời máy). */
+  /** Number of files on disk the ledger confirms HAVE a cloud id (have left the machine). */
   departed: number;
-  /** Định danh còn `local-` nhưng trẻ hơn ngưỡng — nhiều khả năng đang lên, chưa đáng báo. */
+  /** Identifier still `local-` but younger than the threshold — most likely uploading, not worth reporting yet. */
   pending: UplinkFile[];
-  /** Định danh còn `local-` và GIÀ hơn ngưỡng — đúng hình dạng sự cố 3-ngày. Đây là ca đỏ. */
+  /** Identifier still `local-` and OLDER than the threshold — exactly the shape of the 3-day incident. This is the red case. */
   stuck: UplinkFile[];
-  /** Phép đo không chạy được ở đâu thì nói ở đó — không nuốt thành "sạch" (điều 9). */
+  /** Wherever the measurement could not run, say so there — do not swallow it as "clean" (constitution article 9). */
   inconclusive: string[];
 }
 
 /**
- * Ngưỡng "ngồi quá lâu": mặc định 60 phút. Lớn hơn một nhịp autosync (30′) và đủ cho một
- * gói vài GB đi hết trên đường truyền văn phòng — sự cố thật là 3 NGÀY, không phải 3 phút,
- * nên ngưỡng rộng không làm mù cổng mà chặn được báo oan lúc đang tải thật.
+ * The "sat too long" threshold: default 60 minutes. Longer than one autosync beat (30′) and enough for a
+ * bundle of a few GB to get through on an office connection — the real incident was 3 DAYS, not 3 minutes,
+ * so a wide threshold does not blind the gate but prevents false alarms during a real upload.
  */
 export function uplinkStaleMs(): number {
   const raw = Number(process.env.ZEMORY_UPLINK_STALE_MIN);
@@ -66,7 +66,7 @@ function defaultDriveFsBase(): string {
   return join(localAppData, "Google", "DriveFS");
 }
 
-/** Mọi sổ tài khoản tìm được (mỗi account một thư mục toàn chữ số chứa `metadata_sqlite_db`). */
+/** Every account ledger found (each account a folder of all digits holding `metadata_sqlite_db`). */
 export function driveFsJournals(base = defaultDriveFsBase()): string[] {
   try {
     return readdirSync(base, { withFileTypes: true })
@@ -84,9 +84,9 @@ interface JournalRow {
 }
 
 /**
- * Tra MỘT file trong MỘT sổ: hàng sống mới nhất của đúng tên file, nằm trong thư mục có
- * đúng tên `folderTitle`. Trả `undefined` khi sổ không biết file này (khác với "biết và
- * còn local-"), và ném lỗi cho caller gom vào `inconclusive` khi sổ không đọc được.
+ * Look up ONE file in ONE ledger: the newest live row of exactly that file name, inside the folder with
+ * exactly the name `folderTitle`. Returns `undefined` when the ledger does not know this file (unlike "knows it and
+ * still local-"), and throws for the caller to gather into `inconclusive` when the ledger cannot be read.
  */
 function lookupInJournal(db: Database.Database, folderTitle: string, fileName: string): JournalRow | undefined {
   const row = db
@@ -104,7 +104,7 @@ function lookupInJournal(db: Database.Database, folderTitle: string, fileName: s
   return row;
 }
 
-/** Định danh cục bộ = chưa từng rời máy. */
+/** Local identifier = has never left the machine. */
 export function isLocalOnlyId(id: string | null | undefined): boolean {
   return typeof id === "string" && id.startsWith("local-");
 }
@@ -145,7 +145,7 @@ export function uplinkReport(
   }
 
   const folderTitle = basename(driveDir);
-  // Mở từng sổ MỘT LẦN cho cả loạt file, không mở lại theo từng file.
+  // Open each ledger ONCE for the whole batch of files, not again per file.
   const opened: { path: string; db: Database.Database }[] = [];
   for (const j of journals) {
     try {
@@ -170,8 +170,8 @@ export function uplinkReport(
         if (row) break;
       }
       if (!row) {
-        // File có trên đĩa mà sổ chưa có hàng: hoặc vừa ghi xong (sổ trễ vài giây), hoặc
-        // thư mục này không thuộc phạm vi client. Cả hai đều KHÔNG phải bằng chứng kẹt.
+        // A file on disk with no row in the ledger yet: either just written (the ledger lags a few seconds), or
+        // this folder is outside the client's scope. Neither is evidence of being stuck.
         report.inconclusive.push(`sổ chưa có hàng cho ${f.name}`);
         continue;
       }
@@ -188,11 +188,11 @@ export function uplinkReport(
       try {
         o.db.close();
       } catch {
-        /* đóng lỗi thì thôi — sổ là của client, không phải của mình */
+        /* closing failed, never mind — the ledger belongs to the client, not to us */
       }
     }
   }
-  // Cũ nhất lên đầu — dòng báo chỉ đủ chỗ nêu một cái tên, phải là cái tệ nhất.
+  // Oldest first — the report line only has room to name one, it must be the worst.
   report.stuck.sort((a, b) => b.ageMs - a.ageMs);
   return report;
 }

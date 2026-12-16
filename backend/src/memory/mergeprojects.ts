@@ -1,16 +1,16 @@
-// Gộp các project bị TÁCH TÊN — cùng một thư mục mà index ghi thành hai (hoặc hơn) khoá.
+// Merge projects whose NAME GOT SPLIT — the same folder recorded by the index under two (or more) keys.
 //
-// Vì sao có bệnh này: `project_root` được ghi từ cwd của agent, mà cwd tới từ nhiều đường
-// (`D:\` vs `d:\`, dấu `/` vs `\`, có/không dấu gạch cuối). `normalizeRoot` đã chặn từ
-// 2026-07 nên dữ liệu MỚI không tách nữa — nhưng phần đã lỡ tách trước đó thì nằm im, và
-// mỗi lần recall theo project chỉ trúng một nửa. Đây là công cụ gộp phần đã lỡ.
+// Why this illness exists: `project_root` is written from the agent's cwd, and cwd comes by many paths
+// (`D:\` vs `d:\`, `/` vs `\`, with/without a trailing slash). `normalizeRoot` has blocked it since
+// 2026-07 so NEW rows no longer split — but the part already split before that sits still, and
+// every per-project recall only hits half. This is the tool to merge the part already split.
 //
-// Ba ràng buộc, đều từ luật của repo:
-//   · KHÔNG XOÁ gì (điều 3): chỉ trỏ lại `project_root`; `cwd` gốc của từng phiên giữ
-//     nguyên, nên vẫn truy được nó vốn thuộc thư mục nào.
-//   · IN BẢNG TRƯỚC KHI LÀM: mặc định là dry-run; đổi dữ liệu thật phải do người gật.
-//   · Chỉ gộp nhóm mà `normalizeRoot` chứng minh là CÙNG MỘT đường dẫn — không đoán theo
-//     tên giống nhau, không gộp thư mục cha/con.
+// Three constraints, all from the repo's rules:
+//   · DELETE nothing (constitution article 3): only repoint `project_root`; each session's original `cwd` stays
+//     as is, so it is still traceable which folder it originally belonged to.
+//   · PRINT THE TABLE BEFORE ACTING: default is dry-run; changing real rows needs a person to nod.
+//   · Only merge groups that `normalizeRoot` proves to be THE SAME path — no guessing by
+//     similar names, no merging parent/child folders.
 
 import { normalizeRoot, projectKey } from "../core/config.js";
 import { currentMemoryDb, openMemory } from "./db.js";
@@ -22,16 +22,16 @@ export interface SplitVariant {
 }
 
 export interface SplitGroup {
-  /** Khoá chuẩn hoá — đích sẽ gộp về. */
+  /** Normalised key — the target to merge into. */
   canonical: string;
   variants: SplitVariant[];
 }
 
-// Khoá so sánh dùng CHUNG toàn hệ (`core/config::projectKey`) — bản chép riêng ở đây đã gộp
-// về đó ngày 2026-08-02 (F4: 5 bản tự chế đã lệch nhau).
+// The comparison key SHARED across the system (`core/config::projectKey`) — the private copy here was merged
+// into it on 2026-08-02 (F4: 5 home-made copies had drifted apart).
 const key = projectKey;
 
-/** Nhóm nào có ≥2 biến thể viết khác nhau của cùng một thư mục. */
+/** Groups with ≥2 differently written variants of the same folder. */
 function findSplitProjects(dbPath: string = currentMemoryDb()): SplitGroup[] {
   const db = openMemory(dbPath);
   try {
@@ -53,9 +53,9 @@ function findSplitProjects(dbPath: string = currentMemoryDb()): SplitGroup[] {
     const groups: SplitGroup[] = [];
     for (const [, variants] of byKey) {
       if (variants.length < 2) continue;
-      // Đích = dạng chuẩn hoá của biến thể ĐÔNG PHIÊN NHẤT. Lấy theo số phiên chứ không
-      // lấy bừa cái đầu: nếu hai dạng chỉ khác hoa/thường thì dạng đang được dùng nhiều
-      // hơn là dạng thật sự đang sống trên máy.
+      // Target = the normalised form of the variant with THE MOST SESSIONS. Chosen by session count rather than
+      // just taking the first one: if two forms differ only in case then the form used more
+      // is the form really alive on the machine.
       const lead = [...variants].sort((a, b) => b.sessions - a.sessions)[0];
       groups.push({
         canonical: normalizeRoot(lead.root).replace(/[\\/]+$/, ""),
@@ -74,7 +74,7 @@ export interface MergeOutcome {
   sessionsMoved: number;
 }
 
-/** Gộp các nhóm bị tách. `apply=false` (mặc định) chỉ ĐO, không ghi. */
+/** Merge the split groups. `apply=false` (default) only MEASURES, writes nothing. */
 export function mergeSplitProjects(
   opts: { apply?: boolean; dbPath?: string } = {},
 ): { groups: SplitGroup[]; applied: boolean; outcomes: MergeOutcome[] } {
@@ -85,8 +85,8 @@ export function mergeSplitProjects(
   const db = openMemory(dbPath);
   try {
     const outcomes: MergeOutcome[] = [];
-    // `project_pinned = 1` đi kèm, cùng lý do như đường gộp trong UI: lần scan sau dùng
-    // COALESCE trên cwd, không ghim thì nó trả `project_root` về chỗ cũ và tách lại.
+    // `project_pinned = 1` goes along, for the same reason as the merge path in the UI: the next scan uses
+    // COALESCE on cwd, without pinning it sends `project_root` back to the old place and splits again.
     const upd = db.prepare(
       "UPDATE sessions SET project_root = ?, project_pinned = 1 WHERE project_root = ? AND project_root <> ?",
     );

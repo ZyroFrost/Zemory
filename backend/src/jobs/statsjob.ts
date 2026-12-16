@@ -1,15 +1,15 @@
-// Bốn phép quét TOÀN BẢNG của bảng số, chạy ở TIẾN TRÌNH CON.
+// The four FULL-TABLE scans of the stats board, run in a CHILD PROCESS.
 //
-// Vì sao (đo 2026-08-23 trên kho 284k tin): `/memory-status` lượt LẠNH **16,7 giây**, lượt ấm
-// **0,06 giây**. better-sqlite3 chạy ĐỒNG BỘ, nên 16,7 giây đó là event loop của daemon bị khoá
-// cứng — MỌI endpoint khác đứng hình cùng lúc, và chip ở rail treo "…" nhìn y như đã tắt. Đây
-// đúng triệu chứng user báo hai lần ("heal mở lại là tắt", "chỗ đó chưa hoàn chỉnh").
+// Why (measured 2026-08-23 on a 284k-message store): `/memory-status` COLD run **16.7 seconds**, warm run
+// **0.06 seconds**. better-sqlite3 runs SYNCHRONOUSLY, so those 16.7 seconds are the daemon's event loop locked
+// solid — EVERY other endpoint froze at the same time, and the chip on the rail hung on "…" looking exactly as if turned off. This
+// is exactly the symptom the user reported twice ("heal turns off when reopened", "that part isn't finished").
 //
-// Cùng khuôn `deepSearchChild` (2026-08-02) và cùng luật đã có từ 2026-07-21: *việc nặng không
-// được lên event loop của daemon*. Chỗ này là phần còn sót của luật đó.
+// Same mould as `deepSearchChild` (2026-08-02) and the same rule that has existed since 2026-07-21: *heavy work must not
+// go on the daemon's event loop*. This spot is the leftover of that rule.
 //
-// Con CHỈ ĐỌC ⇒ KHÔNG xin write-gate: bắt bảng số xếp hàng sau một chuỗi embed dài là biến một
-// phép đọc thành hàng giờ chờ.
+// The child ONLY READS ⇒ does NOT ask for the write-gate: making the stats board queue behind a long embed chain turns a
+// read into hours of waiting.
 
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -20,7 +20,7 @@ function cliEntry(): string {
   return join(dirname(fileURLToPath(import.meta.url)), "..", "cli.js");
 }
 
-/** Quá mức này là HỎNG, không phải chậm — kho lớn nhất đo được mất ~17 s. */
+/** Beyond this it is BROKEN, not slow — the largest store measured takes ~17 s. */
 const TIMEOUT_MS = 180_000;
 
 export interface HeavyStats {
@@ -29,13 +29,13 @@ export interface HeavyStats {
   remaining: number;
   covered: number;
   embeddable: number;
-  /** Tin CỐ Ý nằm ngoài phạm vi nhúng — chưa có vector và sẽ không bao giờ có, chừng nào phạm vi
-   *  chưa đổi. Phải đi CÙNG `remaining`: một mình `remaining 0 · coverage 100%` là con số nói dối
-   *  (đo 2026-09-03: 23.221 tin không vector trong khi bề mặt trưng đủ 100%). */
+  /** Messages DELIBERATELY outside the embedding scope — no vector yet and never will have one, as long as the scope
+   *  does not change. Must go TOGETHER with `remaining`: on its own `remaining 0 · coverage 100%` is a lying number
+   *  (measured 2026-09-03: 23,221 messages without vectors while the surface showed a full 100%). */
   outOfScope: number;
 }
 
-/** Tính bốn số nặng ở tiến trình con. Fail-open: lỗi/timeout ⇒ `null`, người gọi giữ số cũ. */
+/** Compute the four heavy numbers in a child process. Fail-open: error/timeout ⇒ `null`, the caller keeps the old numbers. */
 export function heavyStatsChild(): Promise<HeavyStats | null> {
   return new Promise((resolve) => {
     let child;
@@ -53,7 +53,7 @@ export function heavyStatsChild(): Promise<HeavyStats | null> {
       try {
         child.kill();
       } catch {
-        /* đã chết rồi thì thôi */
+        /* already dead, never mind */
       }
       resolve(null);
     }, TIMEOUT_MS);
@@ -68,8 +68,8 @@ export function heavyStatsChild(): Promise<HeavyStats | null> {
     child.on("close", () => {
       clearTimeout(timer);
       try {
-        // Con có thể in thêm dòng lạ (cảnh báo của Node…) ⇒ lấy DÒNG JSON cuối, đừng parse cả
-        // stdout. Không có dòng nào hợp lệ ⇒ null, giữ số cũ còn hơn vẽ số bịa.
+        // The child may print extra stray lines (Node warnings…) ⇒ take the LAST JSON line, do not parse the whole
+        // stdout. No valid line ⇒ null, keeping old numbers beats drawing made-up ones.
         const line = out
           .split(/\r?\n/)
           .map((l) => l.trim())

@@ -1,13 +1,13 @@
-// Tiến độ đẩy Drive (đã đẩy / tổng / tin mới nhất) — tính ở WORKER THREAD, không trên event loop.
+// Drive push progress (pushed / total / newest message) — computed in a WORKER THREAD, not on the event loop.
 //
-// Vì sao (đo 2026-09-25): ba phép quét toàn bảng `messages` (COUNT · COUNT theo mốc · MAX timestamp)
-// mất ~0,4 s khi chạy riêng nhưng 0,9–6,3 s TRONG daemon khi đĩa/kho đang bận, và better-sqlite3 chạy
-// ĐỒNG BỘ ⇒ suốt thời gian đó mọi endpoint đứng, /ping hết giờ. Đo bằng ping xen kẽ: một lượt tính
-// lại bảng số chặn /ping 6,3 s. Cùng luật với `statsjob.ts`: việc nặng không lên event loop.
+// Why (measured 2026-09-25): three full scans of the `messages` table (COUNT · COUNT by mark · MAX timestamp)
+// take ~0.4 s when run alone but 0.9–6.3 s INSIDE the daemon when the disk/store is busy, and better-sqlite3 runs
+// SYNCHRONOUSLY ⇒ for that whole time every endpoint stalls, /ping times out. Measured with interleaved pings: one
+// recompute of the counts blocked /ping for 6.3 s. Same rule as `statsjob.ts`: heavy work stays off the event loop.
 //
-// Worker thread chứ không tiến trình con: số này phải TƯƠI (card Drive đọc nó ngay sau mỗi lượt quét,
-// qua /sync-pulse), nên không chịu nổi ~0,3 s dựng tiến trình node mỗi lượt. Worker mở kết nối CHỈ
-// ĐỌC riêng — ở chế độ WAL, người đọc không bao giờ phải chờ người ghi.
+// A worker thread and not a child process: these numbers must be FRESH (the Drive card reads them right after each scan,
+// via /sync-pulse), so it cannot afford ~0.3 s to start a node process each time. The worker opens its own READ-ONLY
+// connection — in WAL mode, readers never wait for the writer.
 
 import { Worker } from "node:worker_threads";
 import { createRequire } from "node:module";
@@ -42,20 +42,20 @@ try {
 }
 `;
 
-/** Quá mức này là HỎNG, không phải chậm — người gọi rơi về đường lùi. */
+/** Beyond this it is BROKEN, not slow — the caller falls back to the fallback path. */
 const TIMEOUT_MS = 60_000;
 
 const sqlitePath = (): string => createRequire(import.meta.url).resolve("better-sqlite3");
 
 /**
- * Đếm ở worker. Trả số THÔ (tổng · đã đẩy · mốc) — phần trăm do người gọi tính bằng CÙNG hàm với
- * bản đồng bộ, để hai đường không bao giờ ra hai con số khác nhau cho cùng một kho.
- * Lỗi / quá giờ ⇒ `null` (fail-open, HP điều 9): người gọi dùng đường lùi.
+ * Counts in the worker. Returns RAW numbers (total · pushed · mark) — the percentage is computed by the caller with the SAME function as
+ * the synchronous version, so the two paths never give two different numbers for the same store.
+ * Error / timeout ⇒ `null` (fail-open, constitution article 9): the caller uses the fallback path.
  */
 export function driveCountsInWorker(
   dbPath: string,
   bundle: string,
-  /** Vì sao hỏng — để người gọi GHI RA khi phải lùi về đường đồng bộ (lần lùi không lý do là lần không ai truy được). */
+  /** Why it failed — so the caller WRITES IT OUT when it must fall back to the synchronous path (a fallback with no reason is one nobody can trace). */
   onFail?: (why: string) => void,
 ): Promise<{ total: number; synced: number; lastPushAt: string | null; newestAt: string | null } | null> {
   return new Promise((resolve) => {

@@ -1,37 +1,37 @@
-// Dọn PROFILE TRÌNH DUYỆT bị dời sang bên — thứ không ai dọn từ 2026-08-04.
+// Cleans up BROWSER PROFILES that were set aside — something nobody has cleaned up since 2026-08-04.
 //
-// Vì sao chúng tồn tại: khi máy đổi trình duyệt mặc định, `borrowCookies` (`scanweb.ts`) KHÔNG
-// xoá profile cũ mà **dời sang bên** (`<khe>.<trình duyệt>-bak-<epoch>`), đúng một luật cố ý ghi
-// ở đó: *"profile cũ dời sang bên, KHÔNG xoá — luôn lùi lại được"*. Luật đó đúng và không đổi.
+// Why they exist: when the machine changes its default browser, `borrowCookies` (`scanweb.ts`) does NOT
+// delete the old profile but **sets it aside** (`<slot>.<browser>-bak-<epoch>`), exactly a deliberate rule written
+// there: *"the old profile is set aside, NOT deleted — always possible to go back"*. That rule is right and does not change.
 //
-// Lỗ là VẾ SAU của nó: không có cửa nào thu hồi lại. Đo 2026-08-31 trên máy thật: **14 thư mục
-// bak/trống · 3.367 MB**, cũ nhất 04/08 (27 ngày), trong khi 4 khe đang sống chỉ chiếm 579 MB.
-// Nó nằm dưới `data/` vốn đã gitignore nên KHÔNG cổng nào thấy nó lớn lên — đúng chỗ mà
-// `02_RULES` gọi tên: *".gitignore là GIẤU, không phải DỌN"*, và đúng chỗ từng nuốt 3 GB trước đó.
+// The hole is its SECOND HALF: there is no door to reclaim them. Measured 2026-08-31 on the real machine: **14 bak/empty
+// folders · 3,367 MB**, the oldest 04/08 (27 days), while the 4 live slots take only 579 MB.
+// They sit under `data/`, which is already gitignored, so NO gate sees them grow — exactly the spot
+// `02_RULES` names: *".gitignore HIDES, it does not CLEAN"*, and exactly the spot that once swallowed 3 GB before.
 //
-// ⚠ CHỈ dọn thứ APP TỰ SINH (`-bak-` của `borrowCookies`). Bản do người/agent làm tay —
-// `.trong-<epoch>` chẳng hạn — KHÔNG bao giờ bị đụng: xem ghi chú ở `isSetAsideProfile`.
+// ⚠ ONLY cleans what the APP ITSELF GENERATES (`borrowCookies`'s `-bak-`). Copies made by hand by a person/agent —
+// `.trong-<epoch>` for instance — are NEVER touched: see the note at `isSetAsideProfile`.
 //
-// Chính sách, cố ý giữ tinh thần của luật gốc thay vì đảo nó:
-//   ① CỬA SỔ LÙI — bản mới hơn `keepMs` (mặc định 7 ngày) KHÔNG bị đụng. Lùi được là mục đích
-//      ban đầu; thu hồi ngay hôm sau là lấy mất chính thứ luật kia bảo vệ.
-//   ② CHỈ ĐỤNG thư mục khớp khuôn bak/trống, và PHẢI nằm trực tiếp trong `data/browser/`. Một khe
-//      ĐANG SỐNG không bao giờ khớp: `accountSlot()` lọc tên còn `[a-zA-Z0-9_-]` nên khe thật
-//      không chứa dấu chấm, và không khe nào tên chứa `bak-` (cùng phép `isRealSlot` ở
-//      `webslots.ts` đang dùng để khỏi mở cửa sổ trình duyệt vào profile rác).
-//   ③ Xoá là PHÁ HUỶ ⇒ hàm quyết định là hàm THUẦN, đo được, và lỗi I/O của một thư mục không
-//      được làm hỏng lượt dọn của các thư mục còn lại.
-//   ④ **ĐƯỜNG VỀ CUỐI CÙNG THÌ KHÔNG XOÁ, BẤT KỂ TUỔI** (thêm 2026-09-02). Cửa sổ ① tính bằng
-//      TUỔI, mà tuổi là proxy tệ cho GIÁ TRỊ: audit đo được luật 7 ngày sắp xoá đúng hai bản đang
-//      giữ phiên đăng nhập DUY NHẤT còn lưu của một khe — `chatgpt.msedge-bak-…` (103 MB, còn 64
-//      giờ, trong khi khe `chatgpt` live đang `session=false`) và `claude-3.msedge-bak-…` (122 MB,
-//      còn 45 giờ, khe live `claude-3` KHÔNG còn tồn tại nên `restoreShelvedSession` vĩnh viễn
-//      không với tới). Mất chúng = người dùng phải đăng nhập tay lại, tức vòng dọn rác biến thành
-//      vòng mất dữ liệu — đúng thứ `[2026-08-31d]` đã rút thành luật.
-//      Phép bảo vệ: bản CÓ phiên (`jarHasSession === true`) mà khe SỐNG của nó KHÔNG chứng minh
-//      được là đang có phiên ⇒ giữ. Hướng an toàn một chiều: nó chỉ GIỮ THÊM, không bao giờ xoá
-//      thêm, nên không thể tự đẻ ra mất mát. Khe live đã đăng nhập lại ⇒ bản cũ thành dư ⇒ hết
-//      được bảo vệ và rơi về cửa sổ ① như trước (đo: `claude.msedge-bak-…` 505 MB đúng ca này).
+// The policy deliberately keeps the spirit of the original rule instead of reversing it:
+//   ① ROLLBACK WINDOW — copies newer than `keepMs` (7 days by default) are NOT touched. Going back is the original
+//      purpose; reclaiming the very next day takes away exactly what that rule protects.
+//   ② ONLY TOUCHES folders matching the bak/empty pattern, and they MUST sit directly in `data/browser/`. A
+//      LIVE slot never matches: `accountSlot()` filters names down to `[a-zA-Z0-9_-]` so a real slot
+//      has no dot, and no slot name contains `bak-` (the same test `isRealSlot` in
+//      `webslots.ts` uses so it never opens a browser window onto a junk profile).
+//   ③ Deleting is DESTRUCTIVE ⇒ the deciding function is a PURE function, measurable, and an I/O error in one folder must not
+//      break the cleanup of the remaining folders.
+//   ④ **THE LAST WAY BACK IS NOT DELETED, WHATEVER ITS AGE** (added 2026-09-02). Window ① is counted in
+//      AGE, and age is a poor proxy for VALUE: an audit measured that the 7-day rule was about to delete exactly two copies holding
+//      the ONLY saved sign-in session left for a slot — `chatgpt.msedge-bak-…` (103 MB, 64
+//      hours left, while the live `chatgpt` slot was `session=false`) and `claude-3.msedge-bak-…` (122 MB,
+//      45 hours left, the live `claude-3` slot NO longer exists so `restoreShelvedSession` could never
+//      reach it). Losing them = the user must sign in by hand again, i.e. the junk-cleaning loop turns into
+//      a data-losing loop — exactly what `[2026-08-31d]` distilled into a rule.
+//      The protection: a copy WITH a session (`jarHasSession === true`) whose LIVE slot CANNOT be proven
+//      to have a session ⇒ kept. A one-way safe direction: it only KEEPS MORE, never deletes
+//      more, so it cannot create a loss of its own. Once the live slot signs in again ⇒ the old copy becomes redundant ⇒ it stops
+//      being protected and falls back to window ① as before (measured: `claude.msedge-bak-…` 505 MB, exactly this case).
 
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -39,7 +39,7 @@ import { currentMemoryDir } from "./db.js";
 import { jarHasSession } from "./borrowcookies.js";
 import { WEB_PLATFORMS } from "./webslots.js";
 
-/** Cửa sổ lùi mặc định: 7 ngày. Đủ để phát hiện "khe này mất phiên" rồi lùi, không đủ để phình. */
+/** Default rollback window: 7 days. Enough to notice "this slot lost its session" and go back, not enough to swell. */
 export const DEFAULT_BROWSER_KEEP_MS = 7 * 24 * 60 * 60_000;
 
 function browserDir(): string {
@@ -47,40 +47,40 @@ function browserDir(): string {
 }
 
 /**
- * Tên thư mục này có phải bản DỜI SANG BÊN **DO CHÍNH APP TẠO** (không phải khe đang sống)?
+ * Is this folder name a SET-ASIDE copy **CREATED BY THE APP ITSELF** (not a live slot)?
  *
- * 🔴 RANH GIỚI KHÔNG ĐƯỢC VƯỢT: chỉ nhận dạng thứ app tự sinh, tức `-bak-` do
- * `scanweb.borrowCookies` đặt (`renameSync(profileDir, ...-bak-${Date.now()})`, `scanweb.ts`).
- * Bắt cả dạng MẤT DẤU CHẤM đời cũ (`claude-2chrome-bak-1786354307845`) nên phép `bak-` đứng độc
- * lập với phép dấu chấm, y như `isRealSlot` đã phải học ở `webslots.ts`.
+ * 🔴 A BOUNDARY NOT TO CROSS: only recognizes what the app generates itself, i.e. the `-bak-` set by
+ * `scanweb.borrowCookies` (`renameSync(profileDir, ...-bak-${Date.now()})`, `scanweb.ts`).
+ * Also catches the old form that LOST ITS DOT (`claude-2chrome-bak-1786354307845`), so the `bak-` test stands
+ * independent of the dot test, just as `isRealSlot` had to learn in `webslots.ts`.
  *
- * ⚠ **`.trong-<epoch>` CỐ Ý KHÔNG nằm trong đây** (sửa 2026-08-31, cùng ngày với bản đầu). Bản
- * đầu của hàm này bắt cả `.trong-` vì tôi thấy nó trên đĩa và SUY RA từ cái tên rằng app tạo nó.
- * Tra lại: **không dòng code nào sinh `.trong-`** — hai hit `grep` duy nhất là chữ
- * "trong-tiến-trình" trong comment. Tức `claude.trong-1787902837` là bản một phiên agent LÀM TAY.
- * Tự động xoá thứ người ta chủ động đỗ lại là việc vòng dọn không được phép làm, dù tên nó trông
- * như rác. Ranh giới đúng là AI TẠO RA NÓ, không phải TÊN NÓ TRÔNG NHƯ GÌ.
+ * ⚠ **`.trong-<epoch>` is DELIBERATELY NOT in here** (fixed 2026-08-31, the same day as the first version). The first
+ * version of this function caught `.trong-` too because I saw it on disk and INFERRED from the name that the app created it.
+ * Checked again: **no line of code generates `.trong-`** — the only two `grep` hits are the word
+ * "trong-tiến-trình" in a comment. So `claude.trong-1787902837` is a copy an agent session MADE BY HAND.
+ * Automatically deleting what someone deliberately parked is something the cleanup loop may not do, even if its name looks
+ * like junk. The right boundary is WHO CREATED IT, not WHAT ITS NAME LOOKS LIKE.
  */
 export function isSetAsideProfile(name: string): boolean {
   return /bak-/i.test(name);
 }
 
 /**
- * Tên bản dời → tên KHE SỐNG của nó (`chatgpt-2.brave-bak-178…` → `chatgpt-2`), hoặc null khi
- * không suy được. Chỉ cắt ở dấu chấm ĐẦU; dạng MẤT dấu chấm đời cũ (`claude-2chrome-bak-…`) cố ý
- * trả null — đoán bừa ở đây là đoán sai khe rồi phán sai cả vế bảo vệ, mà null thì rơi về hướng
- * an toàn (coi như không chứng minh được khe còn phiên ⇒ GIỮ).
+ * Set-aside copy name → the name of its LIVE SLOT (`chatgpt-2.brave-bak-178…` → `chatgpt-2`), or null when
+ * it cannot be inferred. Only cuts at the FIRST dot; the old form that LOST its dot (`claude-2chrome-bak-…`) deliberately
+ * returns null — guessing here means guessing the wrong slot and then judging the protection part wrong too, while null falls back to the
+ * safe direction (treated as not proven that the slot still has a session ⇒ KEEP).
  */
 export function slotOfSetAside(name: string): string | null {
   const dot = name.indexOf(".");
   if (dot <= 0) return null;
   const head = name.slice(0, dot);
-  // Khe thật: chỉ `[A-Za-z0-9_-]` (theo `accountSlot`) và không bao giờ chứa `bak-`.
+  // A real slot: only `[A-Za-z0-9_-]` (per `accountSlot`) and never contains `bak-`.
   if (!/^[A-Za-z0-9_-]+$/.test(head) || /bak-/i.test(head)) return null;
   return head;
 }
 
-/** Khe → nền (`chatgpt-2` → `chatgpt`). Khớp DÀI NHẤT, và phải đúng ranh giới `-`. */
+/** Slot → platform (`chatgpt-2` → `chatgpt`). LONGEST match, and it must be on a `-` boundary. */
 export function platformOfSlot(slot: string): string | null {
   let best: string | null = null;
   for (const k of WEB_PLATFORMS) {
@@ -95,41 +95,41 @@ export interface SetAside {
   name: string;
   path: string;
   mtimeMs: number;
-  /** Bản dời này có phiên đăng nhập không. `null` = không đọc được / không suy được nền. */
+  /** Whether this set-aside copy has a sign-in session. `null` = cannot read / cannot infer the platform. */
   session?: boolean | null;
-  /** Khe SỐNG tương ứng có phiên không. `null` = không đọc được / không biết khe nào. */
+  /** Whether the matching LIVE slot has a session. `null` = cannot read / do not know which slot. */
   laneSession?: boolean | null;
 }
 
 /**
- * Bản dời này có phải ĐƯỜNG VỀ CUỐI CÙNG của khe (chính sách ④)?
+ * Is this set-aside copy the slot's LAST WAY BACK (policy ④)?
  *
- * `session === true` nghiêm ngặt: `undefined` (chưa dò) và `null` (không đọc được) đều KHÔNG được
- * coi là có phiên — nếu không thì một bề mặt tương lai dựng `SetAside` bằng tay sẽ vô tình bật
- * chế độ bảo vệ cho mọi thứ. Còn `laneSession !== true` thì cố ý LỎNG: chỉ khi chứng minh được khe
- * sống đang có phiên mới thôi bảo vệ.
+ * Strict `session === true`: `undefined` (not probed yet) and `null` (cannot read) are both NOT
+ * taken as having a session — otherwise a future surface that builds a `SetAside` by hand would accidentally turn on
+ * protection for everything. `laneSession !== true`, on the other hand, is deliberately LOOSE: only once the live slot is proven
+ * to have a session does the protection stop.
  */
 export function isLastWayBack(e: SetAside): boolean {
   return e.session === true && e.laneSession !== true;
 }
 
 /**
- * Thư mục ĐÁNG thu hồi — hàm THUẦN trên danh sách đã đọc, để cổng đo được mà không cần đĩa thật.
- * Trả về CHỈ những bản đã quá cửa sổ lùi VÀ không phải đường về cuối cùng (chính sách ④).
+ * Folders WORTH reclaiming — a PURE function over the list already read, so the gate can measure it without a real disk.
+ * Returns ONLY the copies that are past the rollback window AND are not the last way back (policy ④).
  */
 export function setAsideToReclaim(entries: SetAside[], now: number, keepMs = DEFAULT_BROWSER_KEEP_MS): SetAside[] {
   return entries.filter((e) => isSetAsideProfile(e.name) && !isLastWayBack(e) && now - e.mtimeMs > keepMs);
 }
 
-/** Kho cookie của một thư mục profile. Một chỗ đặt đường, để hai phép dò khỏi lệch nhau. */
+/** The cookie store of a profile folder. One place for the path, so the two probes never drift apart. */
 function jarOf(profileDir: string): string {
   return join(profileDir, "Default", "Network", "Cookies");
 }
 
 /**
- * Dò phiên của một thư mục profile — CHỈ ĐỌC, không bao giờ chạm giá trị cookie.
- * Không suy được nền ⇒ `null` (không phải `false`): "không biết" và "biết là rỗng" là hai câu
- * khác nhau, và chính sách ④ chỉ được dựa vào câu thứ hai.
+ * Probes the session of a profile folder — READ ONLY, never touches cookie values.
+ * Cannot infer the platform ⇒ `null` (not `false`): "don't know" and "know it is empty" are two different
+ * statements, and policy ④ may only rely on the second.
  */
 function probeSession(profileDir: string, slot: string | null): boolean | null {
   const platform = slot ? platformOfSlot(slot) : null;
@@ -141,7 +141,7 @@ function probeSession(profileDir: string, slot: string | null): boolean | null {
   }
 }
 
-/** Đọc thư mục `data/browser` ra danh sách bản dời-sang-bên. Không có thư mục ⇒ mảng rỗng. */
+/** Reads the `data/browser` folder into a list of set-aside copies. No folder ⇒ empty array. */
 export function listSetAside(dir: string = browserDir()): SetAside[] {
   if (!existsSync(dir)) return [];
   const out: SetAside[] = [];
@@ -151,9 +151,9 @@ export function listSetAside(dir: string = browserDir()): SetAside[] {
     try {
       const st = statSync(p);
       if (!st.isDirectory()) continue;
-      // Dò phiên của CHÍNH bản dời và của KHE SỐNG tương ứng (chính sách ④). Giá đo được:
-      // 27 ms cho 17 jar — rẻ so với một lượt quét 6 giờ, và đây là thứ duy nhất phân biệt được
-      // "bản 122 MB đang giữ phiên cuối" với "bản 122 MB rỗng".
+      // Probes the session of the set-aside copy ITSELF and of the matching LIVE SLOT (policy ④). Measured cost:
+      // 27 ms for 17 jars — cheap next to a 6-hour scan cycle, and it is the only thing that tells
+      // "a 122 MB copy holding the last session" from "an empty 122 MB copy".
       const slot = slotOfSetAside(name);
       const live = slot ? join(dir, slot) : null;
       out.push({
@@ -164,28 +164,28 @@ export function listSetAside(dir: string = browserDir()): SetAside[] {
         laneSession: live && existsSync(live) ? probeSession(live, slot) : null,
       });
     } catch {
-      /* biến mất giữa chừng — bỏ qua */
+      /* vanished midway — skip */
     }
   }
   return out.sort((a, b) => b.mtimeMs - a.mtimeMs);
 }
 
 export interface BrowserSweepResult {
-  /** Đường dẫn đã xoá. */
+  /** Paths deleted. */
   reclaimed: string[];
-  /** Còn giữ vì chưa quá cửa sổ lùi. */
+  /** Still kept because not yet past the rollback window. */
   kept: number;
-  /** Ngưỡng đã dùng (ms) — in ra để người đọc khỏi phải đoán. */
+  /** Threshold used (ms) — printed so the reader does not have to guess. */
   keepMs: number;
   /**
-   * Số bản được GIỮ LẠI vì là đường về cuối cùng (chính sách ④) — phải trưng ra, không được im.
-   * Một bản quá hạn mà không bị xoá là chuyện người đọc log CẦN biết, không thì lần sau có ai
-   * tưởng vòng dọn hỏng rồi đi "sửa" đúng thứ đang bảo vệ dữ liệu.
+   * Number of copies KEPT because they are the last way back (policy ④) — must be shown, never silent.
+   * An expired copy that is not deleted is something a log reader NEEDS to know, otherwise next time someone
+   * thinks the cleanup loop is broken and goes to "fix" exactly what is protecting the data.
    */
   protected: number;
 }
 
-/** Dọn một lượt. Lỗi ở một thư mục KHÔNG dừng lượt (bị khoá ⇒ để lượt sau, giữ thừa không hại ai). */
+/** Cleans up one round. An error in one folder does NOT stop the round (locked ⇒ leave it to the next round, keeping extra harms nobody). */
 export function sweepBrowserProfiles(
   opts: { dir?: string; now?: number; keepMs?: number } = {},
 ): BrowserSweepResult {
@@ -200,11 +200,11 @@ export function sweepBrowserProfiles(
       rmSync(d.path, { recursive: true, force: true });
       reclaimed.push(d.path);
     } catch {
-      /* đang bị trình duyệt giữ ⇒ lượt sau */
+      /* held by the browser ⇒ next round */
     }
   }
-  // Đếm riêng phần được chính sách ④ giữ lại DÙ ĐÃ QUÁ HẠN — đó là con số duy nhất chứng minh
-  // vế bảo vệ đang chạy thật, chứ không phải "hôm nay tình cờ chưa có gì tới hạn".
+  // Counts separately what policy ④ kept DESPITE BEING EXPIRED — the only number that proves
+  // the protection part really runs, rather than "today by chance nothing was due yet".
   const protectedCount = all.filter((e) => isLastWayBack(e) && now - e.mtimeMs > keepMs).length;
   return { reclaimed, kept: all.length - reclaimed.length, keepMs, protected: protectedCount };
 }

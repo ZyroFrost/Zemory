@@ -1,16 +1,16 @@
-// "Liên kết" — trạng thái kết nối của TỪNG nguồn trong Sources.
+// "Connections" — the connection state of EACH source in Sources.
 //
-// Vì sao có (user chốt 2026-07-30): hộp thoại đăng nhập tự nhảy ra giữa lúc quét là
-// kiểu sai — nó xuất hiện đúng lúc người ta không hỏi, và không trả lời được câu hỏi
-// thật là *"rốt cuộc nguồn nào đang nối, nguồn nào đứt?"*. Nên trạng thái được TRƯNG
-// RA thành một bảng cạnh Sources: nguồn nào còn nối thì tick xanh, nguồn nào đứt thì
-// chấm than kèm nút nối lại. Người dùng bấm khi họ muốn, không bị hỏi ngang.
+// Why it exists (user settled 2026-07-30): a login dialog popping up in the middle of a scan is
+// the wrong kind — it appears exactly when nobody asked, and cannot answer the real
+// question *"in the end, which source is connected, which is broken?"*. So the state is DISPLAYED
+// as a table next to Sources: a source still connected gets a green tick, a broken source gets
+// an exclamation mark with a reconnect button. The user clicks when they want, without being interrupted.
 //
-// NGUYÊN TẮC ĐO (điều 12 — không trưng số không đo được):
-//   · nguồn LOCAL: nối = thư mục store của agent CÒN TRÊN ĐĨA. Đo được ngay, rẻ.
-//   · nguồn WEB: nối = phiên đăng nhập còn sống. Kiểm thật thì phải MỞ TRÌNH DUYỆT, nên
-//     ở đây chỉ hiện kết quả của lần kiểm GẦN NHẤT kèm thời điểm — không bịa "đang nối"
-//     từ việc có sẵn thư mục profile. Bấm nút mới đi kiểm thật.
+// MEASUREMENT PRINCIPLE (constitution article 12 — do not display numbers that cannot be measured):
+//   · LOCAL source: connected = the agent's store folder IS STILL ON DISK. Measurable at once, cheap.
+//   · WEB source: connected = the login session is still alive. Checking for real means OPENING A BROWSER, so
+//     here only the result of the LATEST check is shown with its time — no making up "connected"
+//     from a profile folder existing. Clicking the button does the real check.
 
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -23,59 +23,59 @@ import { getWebAuth, getWebPull } from "../config/settings.js";
 import { Q } from "./store/queries.js";
 
 export interface ConnectionRow {
-  /** `source` như trong Sources/scope tree: `codex` · `claude-code` · `chatgpt-web`… */
+  /** `source` as in Sources/scope tree: `codex` · `claude-code` · `chatgpt-web`… */
   source: string;
   label: string;
   kind: "local" | "web";
-  /** Nền web tương ứng (chatgpt/claude) — để nút nối lại biết gọi ai. */
+  /** The corresponding web platform (chatgpt/claude) — so the reconnect button knows whom to call. */
   platform?: string;
-  /** Khe tài khoản của nền đó ("main", "2", …). */
+  /** The account slot of that platform ("main", "2", …). */
   account?: string;
   connected: boolean;
-  /** Daemon đang CANH cửa sổ đăng nhập của khe này (sau một cú "Đăng nhập"): người dùng đăng
-   *  nhập xong là daemon tự nhận + tự kéo, UI chỉ cần vẽ lại. */
+  /** The daemon is WATCHING the login window of this slot (after a "Log in" click): once the user finishes
+   *  logging in the daemon picks it up + pulls by itself, the UI only needs to redraw. */
   watching?: boolean;
-  /** Câu giải thích NGẮN, luôn là thứ đo được: đường dẫn store, hoặc lần kiểm cuối. */
+  /** A SHORT explanation, always something measurable: the store path, or the last check. */
   detail?: string;
   /**
-   * CÙNG câu đó nhưng ở dạng MÃ + THAM SỐ, để UI tự ghép theo ngôn ngữ của nó.
+   * The SAME sentence but as a CODE + PARAMETERS, so the UI composes it in its own language.
    *
-   * Vì sao cần: `detail` là câu tiếng Việt đã ghép sẵn ở backend, nên UI **không có cách nào**
-   * dịch — bật `lang=en` là bảng Liên kết vẫn ra tiếng Việt (trái `02_RULES §Ngôn ngữ`).
-   * Thêm MỚI chứ không thay `detail`: mọi thứ đang đọc `detail` vẫn chạy y nguyên, UI nào hiểu
-   * mã thì dùng mã. Ngày không còn ai đọc `detail` nữa thì bỏ nó đi là việc riêng, có kiểm.
+   * Why it is needed: `detail` is a Vietnamese sentence pre-composed in the backend, so the UI has **no way**
+   * to translate it — setting `lang=en` the Connections table still came out in Vietnamese (against `02_RULES` Language section).
+   * ADDED rather than replacing `detail`: everything currently reading `detail` still runs unchanged, a UI that understands
+   * the code uses the code. The day nobody reads `detail` any more, dropping it is a separate job, with checks.
    */
   detailCode?: "lastChecked" | "neverChecked" | "needLogin" | "storePath" | "storeGone" | "noStore";
-  /** Tên trình duyệt đang GIỮ KHOÁ kho cookie — mượn được nếu đóng nó. */
+  /** Name of the browser HOLDING THE LOCK on the cookie store — borrowable if it is closed. */
   borrowBlocked?: string;
   detailArgs?: { at?: string; who?: string; path?: string };
-  /** Số tin đang có trong bộ nhớ của nguồn này. */
+  /** Number of messages currently in memory for this source. */
   messages: number;
-  /** Nền web: có phiên sẵn trong trình duyệt thật ⇒ nối lại bằng MỘT bấm, khỏi mật khẩu. */
+  /** Web platform: a session already exists in the real browser ⇒ reconnect with ONE click, no password. */
   canBorrow?: { from: string; label: string; profile: string; cookies: number } | null;
-  /** Chưa từng kiểm lần nào (khác hẳn "đã kiểm và thấy đứt"). */
+  /** Never checked even once (quite different from "checked and found broken"). */
   unknown?: boolean;
 }
 
 const WEB_LABEL: Record<string, { label: string; platform: string }> = {
   "chatgpt-web": { label: "ChatGPT (web)", platform: "chatgpt" },
   "claude-web": { label: "Claude.ai (web)", platform: "claude" },
-  // `claude-cowork` là LANE PHỤ của cùng nền claude.ai (`PLATFORMS.claude.sub`), không phải
-  // nguồn local. Thiếu dòng này nó rơi xuống nhánh local vì có thư mục `imports/cowork` trên
-  // đĩa ⇒ bày ra như một "kho local đang nối", TRÙNG TÊN với chính nó ở cây Web chat. Đo
-  // 2026-08-28: đúng cái tên `claude-cowork` hiện HAI LẦN trên một màn — thứ user đang bắt.
+  // `claude-cowork` is a SIDE LANE of the same claude.ai platform (`PLATFORMS.claude.sub`), not a
+  // local source. Without this line it falls into the local branch because an `imports/cowork` folder exists on
+  // disk ⇒ displayed as a "connected local store", WITH THE SAME NAME as itself in the Web chat tree. Measured
+  // 2026-08-28: exactly the name `claude-cowork` showed TWICE on one screen — what the user caught.
   "claude-cowork": { label: "Cowork (claude.ai)", platform: "claude" },
   "gemini-web": { label: "Gemini (web)", platform: "gemini" },
-  // BA nền tên Copilot, BA hệ khác nhau (plan/07 §17.3) — nhãn phải nói rõ cái nào, không để
-  // trơ chữ "copilot". Thiếu dòng nào ở đây thì lane đó KHÔNG hiện trên /connections: đo
-  // 2026-09-11 là copilot-web vắng mặt hẳn khỏi 11 hàng, đúng kiểu hỏng mà chú thích
-  // claude-cowork phía trên đã cảnh báo.
+  // THREE platforms named Copilot, THREE different systems (plan/07 §17.3) — the label must say which one, not leave
+  // the bare word "copilot". Missing a line here and that lane does NOT show on /connections: measured
+  // 2026-09-11, copilot-web was absent entirely from the 11 rows, exactly the kind of failure the
+  // claude-cowork note above warned about.
   "copilot-web": { label: "GitHub Copilot", platform: "copilot" },
   "mscopilot-web": { label: "Microsoft Copilot", platform: "mscopilot" },
   "m365copilot-web": { label: "Microsoft 365 Copilot", platform: "m365copilot" },
-  // Hạng CHỈ-NỐI thêm 2026-09-12. Nhãn là TÊN NỀN, không kèm chữ "(chưa kéo được)": trạng thái là
-  // việc của cột trạng thái (`login-only`), nhét nó vào tên là một sự thật bị đóng băng sai chỗ
-  // — ngày đường kéo mở thì cái tên vẫn nói dối.
+  // The CONNECT-ONLY class added 2026-09-12. The label is the PLATFORM NAME, without "(cannot pull yet)": the state is
+  // the state column's job (`login-only`), stuffing it into the name is a fact frozen in the wrong place
+  // — the day the pull path opens, the name would still lie.
   "grok-web": { label: "Grok", platform: "grok" },
   "deepseek-web": { label: "DeepSeek", platform: "deepseek" },
   "perplexity-web": { label: "Perplexity", platform: "perplexity" },
@@ -104,11 +104,11 @@ export function probeDue(lastAt: number | undefined, now: number, ttlMs: number)
 }
 
 /**
- * Mọi nguồn có mặt trong Sources + trạng thái liên kết của nó.
+ * Every source present in Sources + its connection state.
  *
- * Liệt kê theo dữ liệu THẬT trong bộ nhớ (`sessions.source`) chứ không theo một danh
- * sách cứng — Sources hiện gì thì bảng này có đúng cái đó, khỏi lệch nhau. Riêng hai
- * nền web thì luôn có mặt kể cả khi chưa nạp tin nào, vì đó chính là thứ cần nối.
+ * Listed from the REAL data in memory (`sessions.source`) rather than a hard
+ * list — whatever Sources shows, this table has exactly that, no drift between them. The two
+ * web platforms are always present even before any message is loaded, because they are exactly what needs connecting.
  */
 /** Local sources zemory writes itself, with no adapter: the letters (`MAIL_SOURCE` of `mail-gm.ts`, store `mail/mail.db`). */
 const GM_BUILT_IN = new Set(["zemory-mail"]);
@@ -132,20 +132,20 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
 
   const byMessages = new Map(rows.map((r) => [r.source, r.n]));
   const seen = new Set(rows.map((r) => r.source));
-  // Web LUÔN hiện ở đây: `/connections` là nguồn của hộp "＋ Thêm nguồn", tức bề mặt KHÁM PHÁ —
-  // nó phải bày đủ mọi nền zemory hỗ trợ kèm trạng thái thật. (Cây Nguồn thì ngược lại, chỉ bày
-  // nền ĐÃ dùng — hai bề mặt hai vai, xem khối "BỘ CHUẨN" ở `scope.ts`.)
-  // 🔴 Ngoại lệ cứng `s !== "gemini-web"` ĐÃ GỠ 2026-09-11: nó là vết của thời Gemini chưa được
-  // hỗ trợ, và từ 10/09 thì Gemini đã nối được thật — để nguyên là nền duy nhất đã đăng nhập mà
-  // vắng mặt khỏi bảng Liên kết lẫn hộp Thêm nguồn. Cùng họ với việc `copilot-web` thiếu nhãn.
+  // Web ALWAYS shows here: `/connections` is the source of the "＋ Add source" box, i.e. a DISCOVERY surface —
+  // it must lay out every platform zemory supports with its real state. (The Sources tree is the opposite, showing only
+  // platforms ALREADY used — two surfaces, two roles, see the "STANDARD SET" block (Vietnamese heading) in `scope.ts`.)
+  // 🔴 The hard exception `s !== "gemini-web"` was REMOVED 2026-09-11: it was a trace of the time Gemini was not
+  // supported, and since 10/09 Gemini really connects — leaving it made it the only logged-in platform
+  // absent from both the Connections table and the Add source box. Same family as `copilot-web` missing a label.
   for (const s of Object.keys(WEB_LABEL)) seen.add(s);
   const auth = getWebAuth();
-  // 🔴 BẰNG CHỨNG MỚI NHẤT THẮNG (bug đo 2026-09-02). `webAuth` là kết quả lần KIỂM cuối — có thể
-  // đã nhiều ngày tuổi; `webPull` là kết quả lần KÉO cuối. Khi máy đổi trình duyệt mặc định
-  // (Brave → Edge) thì `borrowCookies` dời profile sang bên và cả 4 khe mất phiên NGAY, nhưng
-  // `webAuth` vẫn giữ `ok:true` từ 29/08 ⇒ bề mặt báo "đã nối" cho khe đang `need-login` từ 02/09.
-  // Đúng thứ `02_RULES` gọi là bề mặt NÓI DỐI, và nó còn nguy hơn từ khi vòng tự kéo thôi mở cửa
-  // sổ đăng nhập: không có cảnh báo thì khe chết IM LẶNG, không ai biết mà bấm nối lại.
+  // 🔴 THE NEWEST EVIDENCE WINS (bug measured 2026-09-02). `webAuth` is the result of the last CHECK — possibly
+  // many days old; `webPull` is the result of the last PULL. When the machine changed its default browser
+  // (Brave → Edge), `borrowCookies` moved the profile over and all 4 slots lost their session AT ONCE, but
+  // `webAuth` still held `ok:true` from 29/08 ⇒ the surface reported "connected" for slots that had been `need-login` since 02/09.
+  // Exactly what `02_RULES` calls a LYING surface, and it is even more dangerous since the auto-pull loop stopped opening the login
+  // window: without a warning the slot dies SILENTLY, and nobody knows to click reconnect.
   const pull = getWebPull();
 
   const out: ConnectionRow[] = [];
@@ -153,19 +153,19 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
     const web = WEB_LABEL[source];
     const messages = byMessages.get(source) ?? 0;
     if (web) {
-      // MỘT DÒNG MỖI TÀI KHOẢN. Hội thoại nằm theo tài khoản: đo 2026-07-31, 3 phiên
-      // Cowork user cần nằm ở một tài khoản Claude khác cái đang đăng nhập — gộp thành
-      // một dòng thì không nhìn ra điều đó, và cũng không có chỗ để nối tài khoản kia.
+      // ONE ROW PER ACCOUNT. Conversations live per account: measured 2026-07-31, 3 Cowork sessions
+      // the user needed sat in a Claude account other than the one logged in — merged into
+      // one row you could not see that, and there was no place to connect the other account either.
       for (const acct of browserAccounts(web.platform)) {
         const key = acct === "main" ? web.platform : `${web.platform}#${acct}`;
         const st = auth[key];
         const pl = pull[key];
-        // MỘT hàm dùng chung với cây Nguồn (`webLaneLinked`) — nguồn TRÙNG thì sớm muộn cũng
-        // lệch, và nó đã lệch thật một lượt trong ngày (xem chú thích ở `webLaneLinked`).
+        // ONE function shared with the Sources tree (`webLaneLinked`) — a DUPLICATED source drifts sooner or
+        // later, and it really did drift once in a day (see the note on `webLaneLinked`).
         const lost = webLaneLinked(st, pl) === false;
-        // MỘT lời gọi, dùng lại hai chỗ. Bản cũ gọi `findBorrowSource` HAI lần cho cùng một hàng —
-        // tốn gấp đôi phép đọc jar, và về nguyên tắc hai lời gọi có thể trả khác nhau (trình duyệt
-        // đóng/mở giữa chừng) ⇒ một hàng tự mâu thuẫn.
+        // ONE call, reused in two places. The old version called `findBorrowSource` TWICE for the same row —
+        // double the jar reads, and in principle two calls could return different results (the browser
+        // closed/opened midway) ⇒ a row contradicting itself.
         const borrow = acct === "main" && st?.ok !== true ? findBorrowSource(web.platform) : undefined;
         out.push({
           source,
@@ -175,29 +175,29 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
           account: acct,
           connected: !lost && st?.ok === true,
           unknown: !st && !pl,
-          // Mất kết nối thì NÓI RA việc phải làm, đừng bắt người dùng đoán: vòng tự kéo đã thôi
-          // đụng khe này (không được tự bật khung đăng nhập), nên chỉ còn đường người bấm.
-          // Chỉ MÃ + tham số — chữ người đọc do FE dịch (`connDetail`, hai dict). Bản cũ còn ghép
-          // sẵn một câu tiếng Việt vào `detail` làm đường lùi cho "server cũ"; audit 2026-09-07 đo
-          // được câu đó lọt ra hàng "Where" của cây Nguồn bất kể ngôn ngữ — backend ghép chữ cho
-          // UI là trái luật 0-hardcode (`02_RULES §Ngôn ngữ`). `detail` nay chỉ còn ở lane local
-          // (đường kho — không phải chữ, không phải dịch).
+          // Connection lost ⇒ SAY what must be done, do not make the user guess: the auto-pull loop no longer
+          // touches this slot (it may not open the login frame by itself), so only the click path remains.
+          // Only CODE + parameters — the text people read is translated by the FE (`connDetail`, two dicts). The old version also
+          // pre-composed a Vietnamese sentence into `detail` as a fallback for "old servers"; the 2026-09-07 audit measured
+          // that sentence leaking into the "Where" row of the Sources tree whatever the language — the backend composing text for the
+          // UI breaks the 0-hardcode rule (`02_RULES` Language section). `detail` now only remains in the local lane
+          // (a store path — not text, nothing to translate).
           detailCode: lost ? "needLogin" : st ? "lastChecked" : "neverChecked",
-          // 🔴 `pl` CÓ THỂ VẮNG khi `lost` đúng. `lost` = `webLaneLinked(st,pl) === false`, mà hàm
-          // đó trả false chỉ cần `st.ok === false` — không đòi có sổ KÉO. Bản cũ đọc thẳng `pl.at`
-          // nên khe "đã thử nối, hỏng, chưa kéo lần nào" làm `listConnections` NÉM, kéo sập cả
-          // `/connections`. Nằm im được lâu vì khe duy nhất từng `ok:false` (chatgpt main) tình cờ
-          // cũng có sổ kéo `need-login`; lộ ra 2026-09-11 khi `m365copilot` rơi đúng ca đó.
+          // 🔴 `pl` MAY BE ABSENT when `lost` is true. `lost` = `webLaneLinked(st,pl) === false`, and that function
+          // returns false as soon as `st.ok === false` — it does not require a PULL record. The old version read `pl.at` directly
+          // so a slot "tried to connect, failed, never pulled" made `listConnections` THROW, bringing down the whole
+          // `/connections`. It lay dormant long because the only slot that was ever `ok:false` (chatgpt main) happened
+          // to also have a `need-login` pull record; exposed 2026-09-11 when `m365copilot` fell into exactly that case.
           detailArgs: lost ? { at: pl?.at ?? st?.at } : st ? { at: st.at, who: st.who } : undefined,
-          // Số tin là của cả LANE (mọi tài khoản dồn về một lane) — chỉ ghi ở dòng đầu để
-          // không cộng dồn nhìn như nhân đôi.
+          // The message count belongs to the whole LANE (every account feeds into one lane) — written only on the first row so
+          // it does not add up looking doubled.
           messages: acct === "main" ? messages : 0,
           canBorrow: borrow,
-          // Mượn không được VÌ TRÌNH DUYỆT ĐANG MỞ là một câu khác hẳn "không có phiên nào" —
-          // và nó có việc để làm (đóng trình duyệt), nên phải tới được người dùng.
-          // 🔴 Câu này phải sống sót cả khi ĐÃ CÓ đường mượn chỉ-SSO. Đo 2026-09-02: chrome qualify
-          // bằng phiên Google ⇒ chỉ dẫn "đóng Brave" bị che, trong khi Brave mới là nơi giữ phiên
-          // ChatGPT thật (đường đăng nhập THẲNG). Chỉ đường mượn `platform` mới được phép che nó.
+          // Cannot borrow BECAUSE THE BROWSER IS OPEN is a sentence entirely different from "there is no session" —
+          // and it has something to do (close the browser), so it must reach the user.
+          // 🔴 This sentence must survive even when an SSO-only borrow path EXISTS. Measured 2026-09-02: chrome qualifies
+          // with a Google session ⇒ the "close Brave" hint was hidden, while Brave was where the real ChatGPT session
+          // lived (the DIRECT login path). Only the `platform` borrow path is allowed to hide it.
           ...(lost && acct === "main" && borrow?.via !== "platform"
             ? { borrowBlocked: borrowBlockedBy(web.platform) ?? undefined }
             : {}),
@@ -205,12 +205,12 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
       }
       continue;
     }
-    // Local: nối = còn thư mục store trên đĩa. Máy khác đồng bộ sang thì không có store
-    // ở đây — đó KHÔNG phải đứt liên kết, chỉ là dữ liệu của máy khác.
-    // Sổ `known_stores` không có hàng cho nguồn này ⇒ lùi về đường MẶC ĐỊNH của adapter
-    // (`~/<signature>`). Đo 2026-08-29: `claude-code-memory` đọc chung `.claude/projects` với
-    // claude-code nên chưa từng có hàng riêng trong sổ ⇒ bảng phán "không có kho trên máy này"
-    // ngay trên máy đang có 224 tin của nó. Thiếu sổ ≠ thiếu kho.
+    // Local: connected = the store folder is still on disk. Another machine syncing over has no store
+    // here — that is NOT a broken link, just another machine's data.
+    // The `known_stores` ledger has no row for this source ⇒ fall back to the adapter's DEFAULT path
+    // (`~/<signature>`). Measured 2026-08-29: `claude-code-memory` reads `.claude/projects` together with
+    // claude-code so it never had its own row in the ledger ⇒ the table judged "no store on this machine"
+    // right on a machine holding 224 of its messages. No ledger entry ≠ no store.
     // The letters between machines (`mail-gm.ts` MAIL_SOURCE) have no adapter: their store is this machine's mail.db (the path of
     // `mail.ts` mailDbPath, not imported here: mail.ts reaches this file through mail-gm). 13/12: the adapter path it looked for
     // never exists, so it read "no store on this machine" and warned on this machine's whole row of the Sources tree.
@@ -241,21 +241,21 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
 }
 
 /**
- * Các KHE TÀI KHOẢN đang có của một nền: `main` + mọi thư mục `<platform>-<acct>`.
+ * The ACCOUNT SLOTS a platform currently has: `main` + every `<platform>-<acct>` folder.
  *
- * Hội thoại nằm theo TÀI KHOẢN, không theo nền — đo 2026-07-31: ba phiên Cowork cần tra
- * lại nằm ở một tài khoản Claude khác cái đang đăng nhập. Không có khe thì muốn lấy chúng
- * phải đăng xuất cái đang dùng, tức đổi mất phiên này để lấy phiên kia.
+ * Conversations live per ACCOUNT, not per platform — measured 2026-07-31: three Cowork sessions that needed looking
+ * up again sat in a Claude account other than the one logged in. Without slots, getting them
+ * meant logging out of the one in use, i.e. giving up this session to get the other.
  */
-// 🔴 BẢN SAO ĐÃ GỠ (2026-08-28). Hàm này từng chép nguyên logic của `accountsOf` bên
-// `memory/scanweb.ts` — cùng một sự thật ở HAI nơi, đúng thứ mặt ③ của `audit` gọi là
-// **NGUỒN TRÙNG**. Cái giá đo được ngay hôm nay: bản vá lọc thư mục sao lưu (`…bak-…`) áp
-// vào `accountsOf` nhưng KHÔNG phủ đường này, nên bảng "Liên kết" vẫn bày hai khe ma
-// (`tài khoản 2.chrome-bak-…`) kèm nút Link — trên đúng bề mặt người dùng nhìn.
-// Nay gọi thẳng bản gốc: một chỗ sửa, mọi bề mặt ăn theo.
+// 🔴 COPY REMOVED (2026-08-28). This function used to copy the whole logic of `accountsOf` in
+// `memory/scanweb.ts` — the same fact in TWO places, exactly what facet ③ of `audit` calls
+// a **DUPLICATED SOURCE**. The price measured that very day: the patch filtering backup folders (`…bak-…`) went
+// into `accountsOf` but did NOT cover this path, so the "Connections" table still showed two phantom slots
+// (`account 2.chrome-bak-…`, shown in Vietnamese) with a Link button — right on the surface the user looks at.
+// Now it calls the original directly: one place to fix, every surface follows.
 const browserAccounts = accountsOf;
 
-/** Thư mục profile trình duyệt của một khe tài khoản. */
+/** Browser profile folder of an account slot. */
 export function webProfileDir(platform: string, account?: string): string {
   const a = (account ?? "main").trim();
   return join(currentMemoryDir(), "browser", !a || a === "main" ? platform : platform + "-" + a);

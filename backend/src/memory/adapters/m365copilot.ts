@@ -1,33 +1,33 @@
-// Microsoft 365 Copilot — lane `m365copilot-web`, origin=web. **ĐÃ MỞ ĐƯỜNG KÉO 2026-09-11.**
+// Microsoft 365 Copilot — lane `m365copilot-web`, origin=web. **PULL PATH OPENED 2026-09-11.**
 //
-// 🔴 Nền này KHÁC HẲN hai Copilot kia, và khác ở chỗ ĐẮT nhất: **tài khoản CÔNG TY** (Entra ID),
-// không phải tài khoản cá nhân. Ba hệ trùng tên — xem `plan/07 §17.3` và adapter `mscopilot`.
+// 🔴 This platform is ENTIRELY DIFFERENT from the other two Copilots, and differs where it COSTS most: a **COMPANY account** (Entra ID),
+// not a personal account. Three systems share the name — see `plan/07 §17.3` and the `mscopilot` adapter.
 //
-// 🔄 **Hai trong ba ràng buộc bi quan của bản KHAI DANH đã bị ĐO BÁC** (bản đó viết sáng cùng
-// ngày, trước khi có phiên thật). Vế cũ nói *"lịch sử nằm trong Substrate, đường chính thống là
-// Microsoft Graph + admin consent"* và suy ra *"hạng `loginOnly` có thể là TRẠM CUỐI"*. Đo trên
-// phiên công ty đã đăng nhập: bề mặt web đọc lịch sử bằng đúng hai lời gọi **cùng origin, xác
-// thực bằng cookie của chính trang** — không token MSAL, không quyền quản trị. Đường + số đo:
-// khối `M365_LIST` trong `memory/scanweb.ts`.
-//   ① **Chính sách tenant** VẪN đứng nguyên: tổ chức có quyền chặn tự động hoá / trình duyệt lạ,
-//      và phiên công ty đòi MFA lại theo chu kỳ. Đó là điều kiện bên ngoài, không phải giới hạn
-//      thiết kế — hỏng vì nó thì bề mặt báo `need-login`, đúng nghĩa.
+// 🔄 **Two of the three pessimistic constraints of the DECLARED version were DISPROVED BY MEASUREMENT** (that version was written the same
+// morning, before there was a real session). The old part said *"the history lives in Substrate, the official path is
+// Microsoft Graph + admin consent"* and concluded *"the `loginOnly` tier may be the FINAL STOP"*. Measured on a
+// signed-in company session: the web surface reads history with exactly two calls **on the same origin, authenticated
+// by the page's own cookie** — no MSAL token, no admin rights. Path + figures:
+// the `M365_LIST` block in `memory/scanweb.ts`.
+//   ① **Tenant policy** STILL stands: the organisation may block automation / unknown browsers,
+//      and a company session demands MFA again periodically. That is an outside condition, not a design
+//      limit — a failure from it makes the surface report `need-login`, as it should.
 //
-// HÌNH DẠNG một hội thoại (đo trên 4 hội thoại THẬT — `plan/07 §1` cấm đoán):
+// SHAPE of a conversation (measured on 4 REAL conversations — `plan/07 §1` forbids guessing):
 //   { conversationId, chatName, createTimeUtc, updateTimeUtc, messages:[…] }
-// và mỗi tin:
+// and each message:
 //   · `author`      'user' | 'bot'                     → role user | assistant
-//   · `text`        chữ của NGƯỜI (đo 631 ký tự)       → dùng thẳng
-//   · `adaptiveCards[0].body[].text`  chữ của BOT      → **đây mới là câu trả lời thật**
-//        (đo 4 hội thoại: `text` của tin bot = 0 ký tự, thẻ = 4310 · 1756 · 978 · 2325)
-//   · `messageType:'Progress'`  dòng tiến trình nội bộ → GIỮ nhưng hạ hạng, xem dưới
-//   · `imageName`   tin kèm ảnh: chỉ có TÊN, KHÔNG có bytes (ảnh ở một CDN riêng,
-//     `asyncMediaDistributionObjectsBaseUrl`) ⇒ để lại NHÃN, không bịa một đính kèm rỗng.
+//   · `text`        the PERSON's words (measured 631 chars)  → used directly
+//   · `adaptiveCards[0].body[].text`  the BOT's words  → **this is the real answer**
+//        (measured 4 conversations: `text` of a bot message = 0 chars, card = 4310 · 1756 · 978 · 2325)
+//   · `messageType:'Progress'`  internal progress line → KEPT but demoted, see below
+//   · `imageName`   a message with an image: only the NAME, NO bytes (images on a separate CDN,
+//     `asyncMediaDistributionObjectsBaseUrl`) ⇒ leaves a LABEL, does not invent an empty attachment.
 //
-// Vì sao GIỮ tin `Progress` thay vì bỏ: lớp `messages` là lớp ĐẦY (`plan/06 §6`), cắt ở đây là cắt
-// nguồn. Nhưng chúng là tiếng máy chứ không phải hội thoại ⇒ đóng dấu `toolName` để hệ xếp hạng hạ
-// chúng xuống dưới văn xuôi (`TOOL_DEMOTE`, `plan/17 §1.4`) và để chúng nằm ngoài phạm vi nhúng
-// (`EMBED_TOOLS_DEFAULT`). Giữ được sự thật mà không làm loãng recall.
+// Why `Progress` messages are KEPT instead of dropped: the `messages` layer is the FULL layer (`plan/06 §6`), cutting here cuts
+// the source. But they are machine noise, not conversation ⇒ stamped with `toolName` so the ranking demotes
+// them below prose (`TOOL_DEMOTE`, `plan/17 §1.4`) and keeps them out of the embedding scope
+// (`EMBED_TOOLS_DEFAULT`). The facts are kept without diluting recall.
 
 import { basename, join } from "node:path";
 import { readFileSync } from "node:fs";
@@ -56,8 +56,8 @@ interface M365Conv {
   messages?: M365Msg[];
 }
 
-/** Chữ của một tin. Thứ tự có chủ đích: `text` (người) → thẻ (bot) → `spokenText` (đường lui khi
- *  Microsoft đổi khuôn thẻ) → nhãn ảnh. Trả rỗng ⇒ người gọi bỏ tin đó, KHÔNG ghi hàng trống. */
+/** Text of one message. The order is deliberate: `text` (person) → card (bot) → `spokenText` (fallback when
+ *  Microsoft changes the card format) → image label. Returns empty ⇒ the caller drops that message, does NOT write an empty row. */
 function messageText(m: M365Msg): string {
   const direct = typeof m.text === "string" ? m.text.trim() : "";
   if (direct) return direct;
@@ -71,7 +71,7 @@ function messageText(m: M365Msg): string {
   if (joined) return joined;
   const spoken = typeof m.spokenText === "string" ? m.spokenText.trim() : "";
   if (spoken) return spoken;
-  // Tin CHỈ có ảnh: không có bytes để lưu, nhưng "từng có ảnh ở đây" là sự thật đáng giữ.
+  // A message with ONLY an image: no bytes to store, but "there was an image here" is a fact worth keeping.
   const img = typeof m.imageName === "string" ? m.imageName.trim() : "";
   return img ? `[image:${img}]` : "";
 }
@@ -86,14 +86,14 @@ export const m365CopilotAdapter: Adapter = {
     const out: TranscriptFile[] = [];
     for (const f of safeReaddir(storeRoot)) {
       if (!f.endsWith(".json")) continue;
-      if (f.startsWith("_")) continue; // sidecar (`_pulled.json`…), không phải transcript
+      if (f.startsWith("_")) continue; // sidecar (`_pulled.json`…), not a transcript
       const t = toTranscript("m365copilot-web", join(storeRoot, f));
       if (t) out.push(t);
     }
     return out;
   },
 
-  /** Khoá phiên theo TÊN FILE — ổn định và không cần parse (cùng lối các adapter web khác). */
+  /** Session key by FILE NAME — stable and needs no parsing (same way as the other web adapters). */
   sessionId(filePath: string): string {
     return "m365copilot-file-" + basename(filePath).replace(/.[^.]+$/, "");
   },
@@ -105,8 +105,8 @@ export const m365CopilotAdapter: Adapter = {
     } catch {
       return null;
     }
-    // `scan-web` ghi một MẢNG hội thoại mỗi lô; chấp nhận cả `{conversations:[…]}` để một bản dump
-    // tay cũng nạp được (cùng độ rộng với `claudeweb`).
+    // `scan-web` writes an ARRAY of conversations per batch; also accepts `{conversations:[…]}` so a hand-made
+    // dump loads too (same breadth as `claudeweb`).
     const convs: M365Conv[] = Array.isArray(data)
       ? (data as M365Conv[])
       : Array.isArray((data as { conversations?: unknown })?.conversations)
@@ -124,8 +124,8 @@ export const m365CopilotAdapter: Adapter = {
         if (!body) continue;
         messages.push({
           uuid: typeof m.messageId === "string" && m.messageId ? m.messageId : null,
-          // 'bot' là cách M365 gọi trợ lý — quy về 'assistant' cho khớp mọi adapter khác; không quy
-          // thì bộ lọc role bỏ sót cả một nguồn (cùng bài học `sender:'human'` của claude.ai).
+          // 'bot' is what M365 calls the assistant — mapped to 'assistant' to match every other adapter; without the mapping
+          // the role filter misses a whole source (same lesson as `sender:'human'` of claude.ai).
           role: m.author === "bot" ? "assistant" : "user",
           content: kind ? `[${kind}]\n${body}` : body,
           toolName: kind,

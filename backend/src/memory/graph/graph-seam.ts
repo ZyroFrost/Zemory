@@ -1,65 +1,65 @@
-// Cạnh BE↔FE "api seam" (plan 13 §4, hấp thụ từ khảo sát Grapuco — user chốt 2026-08-07).
+// BE↔FE "api seam" edge (plan 13 §4, absorbed from the Grapuco survey — user settled 2026-08-07).
 //
-// Trả lời câu mà import-graph mù hoàn toàn: *"FE gọi endpoint nào của BE — sửa handler này
-// thì màn nào gãy?"* — vì FE nói chuyện với BE qua HTTP, không qua import, nên giữa hai bờ
-// không có lấy một cạnh nào trong graph cũ.
+// Answers the question the import graph is completely blind to: *"which BE endpoint does the FE call — if I change this handler,
+// which screen breaks?"* — because the FE talks to the BE over HTTP, not through imports, so between the two sides
+// there was not a single edge in the old graph.
 //
-// V1 CỐ Ý chỉ làm tầng SUY LUẬN (điều 13 — nhãn `inferred`/`textual`, KHÔNG giả dạng chắc
-// chắn): khớp CHUỖI route — FE có `fetch('/x')`/`zGet('/x')`/`zPost('/x')`, BE có nguyên văn
-// `"/x"` trong nguồn ⇒ một cạnh `api`. Đây là TRẦN của phương pháp chuỗi (plan 13 ghi rõ:
-// *"chuẩn 03 thu hẹp chỗ tìm chứ không xoá được việc phải match URL"*) — tầng `resolved`
-// field-level chỉ có được khi repo có typed contract (OpenAPI/tRPC), lúc đó thêm parser
-// riêng, KHÔNG nâng nhãn của tầng này.
+// V1 DELIBERATELY does only the INFERENCE tier (constitution article 13 — labels `inferred`/`textual`, NOT pretending to be
+// certain): matches route STRINGS — the FE has `fetch('/x')`/`zGet('/x')`/`zPost('/x')`, the BE has the literal
+// `"/x"` in its source ⇒ one `api` edge. This is the CEILING of the string method (plan 13 says it plainly:
+// *"standard 03 narrows where to look but cannot remove the need to match URLs"*) — the field-level `resolved` tier
+// is only possible when the repo has a typed contract (OpenAPI/tRPC); then a separate parser is added,
+// NOT raising the labels of this tier.
 //
-// Tất định + fail-open (điều 6/9): thuần đọc file + regex, 0 LLM; hỏng thì trả [] và
-// graph còn nguyên các hạng cạnh khác.
+// Deterministic + fail-open (constitution articles 6/9): pure file reading + regex, 0 LLM; on failure returns [] and
+// the graph keeps all its other edge kinds intact.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface SeamEdge {
-  /** file FE (id node của code-graph, đường tương đối `/`) */
+  /** FE file (code-graph node id, relative path with `/`) */
   from: string;
-  /** file BE chứa nguyên văn route */
+  /** BE file holding the route literally */
   to: string;
   kind: "api";
   rel: "inferred";
   confidence: "textual";
-  /** các route nối hai file này (gộp về mức file như cạnh `calls` — nhiều route = 1 cạnh) */
+  /** the routes joining these two files (collapsed to file level like the `calls` edge — many routes = 1 edge) */
   routes: string[];
-  /** tổng số chỗ gọi bên FE */
+  /** total number of call sites on the FE side */
   count: number;
 }
 
-// Lời gọi HTTP bên FE. Nhận diện theo TÊN HÀM GỌI chứ không phải mọi chuỗi bắt đầu `/` —
-// quét mù chuỗi sẽ vớ cả đường dẫn file, regex, và ký hiệu chia. Route dừng tự nhiên ở
-// `?` (query) · `'` (hết chuỗi) · `$`/`+` (ghép biến): các ký tự đó không nằm trong lớp ký tự.
+// HTTP calls on the FE side. Recognised by the CALLING FUNCTION NAME, not every string starting with `/` —
+// blindly scanning strings would catch file paths, regexes and division signs too. A route stops naturally at
+// `?` (query) · `'` (end of string) · `$`/`+` (variable concatenation): those characters are not in the character class.
 const FE_CALL = /(?:fetch|zGet|zPost)\s*\(\s*['"`](\/[A-Za-z0-9_\-./]+)/g;
 
-/** Route quá ngắn ("/") hay chỉ là đuôi file tĩnh thì không phải API — bỏ cho đỡ nhiễu. */
+/** A route that is too short ("/") or only a static file extension is not an API — dropped to cut noise. */
 const looksLikeRoute = (r: string): boolean => r.length >= 2 && !/\.(?:js|css|png|ico|svg|html)$/.test(r);
 
 const isFe = (id: string): boolean => id.startsWith("frontend/") && /\.(?:js|ts|jsx|tsx|mjs)$/.test(id);
 const isBe = (id: string): boolean => id.startsWith("backend/") && /\.(?:js|ts|mjs|py)$/.test(id);
 
 /**
- * Dựng cạnh seam cho một repo theo chuẩn 03 (`frontend/` ↔ `backend/`).
- * `nodes` lấy từ code-graph sẵn có — cùng một tập file, không tự quét đĩa lần hai
- * (tree và graph không được lệch nhau).
+ * Builds the seam edges for a repo following standard 03 (`frontend/` ↔ `backend/`).
+ * `nodes` come from the existing code-graph — the same file set, no second disk scan
+ * (the tree and the graph must not drift apart).
  */
 export function buildSeamEdges(root: string, nodes: { id: string }[]): SeamEdge[] {
   const feFiles = nodes.filter((n) => isFe(n.id)).map((n) => n.id);
   const beFiles = nodes.filter((n) => isBe(n.id)).map((n) => n.id);
-  if (!feFiles.length || !beFiles.length) return []; // repo không có seam nào để nói
+  if (!feFiles.length || !beFiles.length) return []; // the repo has no seam to speak of
 
-  // FE: route → (file → số chỗ gọi)
+  // FE: route → (file → number of call sites)
   const routeUse = new Map<string, Map<string, number>>();
   for (const fe of feFiles) {
     let text: string;
     try {
       text = readFileSync(join(root, fe), "utf8");
     } catch {
-      continue; // node có trong graph nhưng file vừa biến mất — bỏ, không chết
+      continue; // node is in the graph but the file just vanished — skip it, do not die
     }
     for (const m of text.matchAll(FE_CALL)) {
       const route = m[1];
@@ -71,18 +71,18 @@ export function buildSeamEdges(root: string, nodes: { id: string }[]): SeamEdge[
   }
   if (!routeUse.size) return [];
 
-  // BE: file nào chứa nguyên văn route trong NHÁY (route trần khớp cả comment/regex — nhiễu).
+  // BE: which file holds the route literally IN QUOTES (a bare route also matches comments/regexes — noise).
   const beText: [string, string][] = [];
   for (const be of beFiles) {
     try {
       beText.push([be, readFileSync(join(root, be), "utf8")]);
     } catch {
-      /* như trên */
+      /* same as above */
     }
   }
 
-  // Gộp về mức cặp (fe,be) — nhiều route giữa cùng hai file = MỘT cạnh mang routes[].
-  // Cùng lý do cạnh `calls` gộp về mức file: mỗi cặp một eid, không vẽ chồng.
+  // Collapse to the (fe,be) pair level — many routes between the same two files = ONE edge carrying routes[].
+  // Same reason the `calls` edge collapses to file level: one eid per pair, no overlapping drawing.
   const agg = new Map<string, SeamEdge>();
   for (const [route, users] of routeUse) {
     const quoted = [`"${route}"`, `'${route}'`, "`" + route + "`"];

@@ -1,17 +1,17 @@
-// GitHub Copilot (github.com/copilot) web adapter — lane `copilot-web`, origin=web. **KHAI DANH, CHƯA PARSE.**
+// GitHub Copilot (github.com/copilot) web adapter — lane `copilot-web`, origin=web. **DECLARED, NOT PARSED YET.**
 //
-// Vì sao một adapter chưa đọc được gì vẫn đáng tồn tại: cây Nguồn dựng danh sách nền từ
-// `allAdapters()` (xem `memory/scope.ts` khối "BỘ CHUẨN"), nên một nguồn chưa đăng ký là VÔ HÌNH
-// trên UI — kể cả sau khi người dùng đã đăng nhập xong. Đó đúng là vòng luẩn quẩn mà khối đó ghi:
-// muốn có dữ liệu thì phải quét, muốn quét thì phải thấy nền tồn tại đã.
+// Why an adapter that cannot read anything yet is still worth having: the Sources tree builds the platform list from
+// `allAdapters()` (see `memory/scope.ts`, the "standard set" block), so an unregistered source is INVISIBLE
+// in the UI — even after the user has finished signing in. That is exactly the vicious circle that block records:
+// to have data you must scan, to scan you must first see that the platform exists.
 //
-// Đo 2026-09-10: chưa dò được API lịch sử vì profile dò chưa có phiên GitHub. Nguồn LOCAL cũng chưa
-// dùng được — Copilot Chat của VS Code có 46 phiên \`.jsonl\` trên máy này nhưng \`requests[]\` RỖNG cả 46
-// (58 KB toàn metadata). Nếu một máy có chat thật thì đường ĐĨA đó tốt hơn cả web: xem \`plan/07 §17.3\`.
+// Measured 2026-09-10: the history API could not be probed yet because the probe profile has no GitHub session. The LOCAL source cannot
+// be used yet either — VS Code's Copilot Chat has 46 \`.jsonl\` sessions on this machine but \`requests[]\` is EMPTY in all 46
+// (58 KB of nothing but metadata). If a machine has real chats, that DISK path beats the web: see \`plan/07 §17.3\`.
 //
-// Khi đường kéo mở (dò `listExpr`/`convExpr` trên một phiên đã đăng nhập — `plan/07 §17.5`), chỉ
-// việc điền `parseFileMulti` ở đây theo hình dạng ĐO ĐƯỢC. Tới lúc đó nó trả `null`: không có
-// định dạng nào được đo thì đoán một hình dạng là tự dựng một parser nói dối.
+// When the pull path opens (probe `listExpr`/`convExpr` on a signed-in session — `plan/07 §17.5`), just
+// fill in `parseFileMulti` here by the MEASURED shape. Until then it returns `null`: with no
+// format measured, guessing a shape is building a parser that lies.
 
 import { basename, join } from "node:path";
 import { readFileSync } from "node:fs";
@@ -19,20 +19,20 @@ import { safeReaddir, toTranscript } from "./_shared.js";
 import type { Adapter, ParsedMessage, ParsedSessionMulti, TranscriptFile } from "./types.js";
 
 /**
- * 🔄 **CẬP NHẬT 2026-09-12 — đường kéo ĐÃ MỞ, nhưng hình dạng một hội thoại VẪN CHƯA ĐO ĐƯỢC.**
+ * 🔄 **UPDATE 2026-09-12 — the pull path IS OPEN, but the shape of a conversation is STILL NOT MEASURED.**
  *
- * Đo được (xem `COPILOT_TOKEN` trong `memory/scanweb.ts`): token qua
- * `POST /github-copilot/chat/token` (cần `GitHub-Verified-Fetch` + `Accept: json`), rồi
- * `GET api.individual.githubcopilot.com/github/chat/threads` với scheme **`GitHub-Bearer`**.
- * Chưa đo được: NỘI DUNG một thread — tài khoản trả `{threads: []}` ở cả hai lượt đo (09-11, 09-12).
+ * Measured (see `COPILOT_TOKEN` in `memory/scanweb.ts`): the token via
+ * `POST /github-copilot/chat/token` (needs `GitHub-Verified-Fetch` + `Accept: json`), then
+ * `GET api.individual.githubcopilot.com/github/chat/threads` with the **`GitHub-Bearer`** scheme.
+ * Not measured yet: the CONTENT of a thread — the account returned `{threads: []}` in both measurements (09-11, 09-12).
  *
- * Vì vậy `parseFileMulti` ở đây **chỉ nhận những gì nó NHẬN RA**, theo đúng thứ tự:
- *   ① `raw.messages[]` hoặc `raw` là mảng tin · mỗi tin cần **vai** (`role`/`author`) và **chữ**
- *      (`content` chuỗi, hoặc `content[].text`).
- *   ② Không khớp ⇒ **trả `null`** = "không đọc được file này". `ingestFile` hiểu đúng nghĩa đó: bỏ
- *      qua, KHÔNG ghi `ingest_state`, nên khi parser thật xong thì lượt quét sau nạp lại đủ.
- * Đây là chỗ phân biệt giữa *chưa biết* và *đoán bừa*: đoán một hình dạng rồi nhét vào kho là làm
- * hỏng thứ đắt nhất của hệ (HP điều 15), còn trả `null` thì chỉ mất một lượt quét.
+ * So `parseFileMulti` here **only accepts what it RECOGNIZES**, in exactly this order:
+ *   ① `raw.messages[]` or `raw` is an array of messages · each message needs a **role** (`role`/`author`) and **text**
+ *      (`content` string, or `content[].text`).
+ *   ② No match ⇒ **return `null`** = "cannot read this file". `ingestFile` understands exactly that meaning: it
+ *      skips, does NOT write `ingest_state`, so when the real parser is done the next scan loads everything again.
+ * This is where *not knowing yet* differs from *guessing blindly*: guessing a shape and stuffing it into the store
+ * damages the most expensive thing in the system (constitution article 15), while returning `null` only costs one scan.
  */
 interface CopilotBlock {
   type?: string;
@@ -48,7 +48,7 @@ interface CopilotMsg {
   created_at?: string;
 }
 
-/** Vai của một tin, quy về bộ chuẩn. Không nhận ra ⇒ `null` (người gọi bỏ tin đó). */
+/** The role of a message, mapped to the standard set. Not recognized ⇒ `null` (the caller drops that message). */
 function roleOf(m: CopilotMsg): string | null {
   const raw =
     typeof m.role === "string"
@@ -66,7 +66,7 @@ function roleOf(m: CopilotMsg): string | null {
   return null;
 }
 
-/** Chữ của một tin: `content` chuỗi → `content[].text` → `text`. Rỗng ⇒ "" (bỏ tin). */
+/** The text of a message: `content` string → `content[].text` → `text`. Empty ⇒ "" (drop the message). */
 function textOf(m: CopilotMsg): string {
   if (typeof m.content === "string" && m.content.trim()) return m.content.trim();
   if (Array.isArray(m.content)) {
@@ -86,21 +86,21 @@ export const copilotAdapter: Adapter = {
     const out: TranscriptFile[] = [];
     for (const f of safeReaddir(storeRoot)) {
       if (!f.endsWith(".json")) continue;
-      if (f.startsWith("_")) continue; // sidecar (`_pulled.json`…), không phải transcript
+      if (f.startsWith("_")) continue; // sidecar (`_pulled.json`…), not a transcript
       const t = toTranscript("copilot-web", join(storeRoot, f));
       if (t) out.push(t);
     }
     return out;
   },
 
-  /** Khoá phiên theo TÊN FILE — ổn định và không cần parse (cùng lối `cowork`). */
+  /** Session key by FILE NAME — stable and no parsing needed (same way as `cowork`). */
   sessionId(filePath: string): string {
     return "copilot-file-" + basename(filePath).replace(/.[^.]+$/, "");
   },
 
-  // Hợp đồng: `whole` + `parseFileMulti` (một file nhiều phiên — `plan/07 §9`), y như các adapter
-  // web kia. Tiền tố phiên là `copilotweb-` — khai sẵn ở `PLATFORMS.copilot.sessionPrefix`, và
-  // `scanweb-platforms.test` so hai giá trị đó nên chúng không thể lệch nhau.
+  // Contract: `whole` + `parseFileMulti` (one file, many sessions — `plan/07 §9`), just like the other web
+  // adapters. The session prefix is `copilotweb-` — declared in `PLATFORMS.copilot.sessionPrefix`, and
+  // `scanweb-platforms.test` compares those two values so they cannot drift apart.
   parseFileMulti(filePath: string): ParsedSessionMulti[] | null {
     let data: unknown;
     try {
@@ -116,8 +116,8 @@ export const copilotAdapter: Adapter = {
     for (const it of items) {
       if (!it || typeof it !== "object") continue;
       const raw = it.raw;
-      // Chỉ hai hình dạng được NHẬN: mảng tin trần, hoặc `{messages:[…]}`. Bất kỳ hình dạng nào
-      // khác ⇒ bỏ qua hội thoại đó (không đoán) — xem khối chú thích ở đầu file.
+      // Only two shapes are ACCEPTED: a bare array of messages, or `{messages:[…]}`. Any other
+      // shape ⇒ skip that conversation (no guessing) — see the comment block at the top of the file.
       const arr: CopilotMsg[] = Array.isArray(raw)
         ? (raw as CopilotMsg[])
         : Array.isArray((raw as { messages?: unknown })?.messages)

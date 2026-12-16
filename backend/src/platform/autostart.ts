@@ -1,6 +1,6 @@
 // Start-with-OS integration (plan 14 §6.B). Enables/disables launching the zemory
 // daemon (`zemory ui`) at login, per-OS, in USER space (no admin):
-//   Windows → a .vbs in the Startup folder (KHÔNG phải .cmd — xem ghi chú tách tiến trình bên dưới)
+//   Windows → a .vbs in the Startup folder (NOT a .cmd — see the process-detaching note below)
 //   macOS   → a LaunchAgent plist
 //   Linux   → an XDG autostart .desktop
 // Everything is best-effort and reversible; failures fail-open with a reason so
@@ -104,7 +104,7 @@ export interface LaunchFacts {
 }
 
 /**
- * The install/launch gate (user 2026-10-07: "mọi chỗ cài đặt đều phải cài cho đúng luật, logo và tên… bỏ bộ cài thừa").
+ * The install/launch gate (user 2026-10-07: "every install point must install by the rules, logo and name… drop the extra installers").
  * Pure: facts in, one line per breach out. Measured that day: a daemon running as node.exe (shown as "Node.js
  * JavaScript Runtime") and `%APPDATA%\zemory\launch.vbs.bak-move2` still starting node.exe from a folder that no longer
  * existed. Only judged when the branded exe exists — a build without it must not read as broken.
@@ -178,10 +178,10 @@ function launchCwd(): string {
   return resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 }
 
-/** ĐÚNG MỘT chỗ dựng dòng đặt thư mục làm việc — cả hai launcher GHI nó và `reconcileAutostart` SO
- *  bằng nó. Phải là cả dòng, không phải mỗi đường dẫn: exe nằm TRONG repo (`<repo>\dist\zemory.exe`)
- *  nên tìm đường dẫn trần trong nội dung launcher thì lúc nào cũng thấy — kể cả ở bản CŨ chưa có
- *  dòng này — và phép so sẽ báo "còn tươi" vĩnh viễn. Cổng bắt được đúng ca đó. */
+/** EXACTLY ONE place builds the working-folder line — both launchers WRITE it and `reconcileAutostart` COMPARES
+ *  against it. It must be the whole line, not just the path: the exe lives INSIDE the repo (`<repo>\dist\zemory.exe`)
+ *  so searching for the bare path in the launcher content always finds it — even in an OLD version without
+ *  this line — and the comparison would report "still fresh" forever. The gate caught exactly that case. */
 function cwdDirective(): string {
   return `sh.CurrentDirectory = "${launchCwd()}"`;
 }
@@ -194,37 +194,37 @@ function psq(s: string): string {
 
 // ── Windows ──────────────────────────────────────────────────────────────────
 //
-// TÁCH HẲN CONSOLE — `start /b` là SAI cho một daemon (sửa 2026-08-10).
+// FULLY DETACH FROM THE CONSOLE — `start /b` is WRONG for a daemon (fixed 2026-08-10).
 //
-// Bản cũ ghi `start "" /b /min node cli.js ui`. Cờ `/b` KHÔNG tách tiến trình: nó chạy
-// daemon TRONG CÙNG console với file .cmd, chỉ là không mở thêm cửa sổ. Daemon vì thế
-// bị buộc vào vòng đời console đó — console đóng thì Windows gửi `CTRL_CLOSE_EVENT` rồi
-// `TerminateProcess`, tức GIẾT CỨNG: không handler nào của Node kịp chạy.
+// The old version wrote `start "" /b /min node cli.js ui`. The `/b` flag does NOT detach the process: it runs the
+// daemon IN THE SAME console as the .cmd file, it just does not open another window. So the daemon
+// was tied to that console's lifetime — when the console closes Windows sends `CTRL_CLOSE_EVENT` then
+// `TerminateProcess`, i.e. a HARD KILL: no Node handler gets to run.
 //
-// Đó đúng là dấu vân tay của ca chết 2026-08-10: KHÔNG `shutting down`, KHÔNG
-// `process exit code=`, KHÔNG `report.*.json`, và Windows cũng không ghi `Application
-// Error`. Bốn nguồn im lặng vì tiến trình không được phép nói gì. (Bug "daemon thoát
-// không log" treo từ 2026-07-21 — xem `05_TODO`.)
+// That is exactly the fingerprint of the 2026-08-10 death: NO `shutting down`, NO
+// `process exit code=`, NO `report.*.json`, and Windows did not log an `Application
+// Error` either. Four sources silent because the process was not allowed to say anything. (The "daemon exits
+// without a log" bug open since 2026-07-21 — see `05_TODO`.)
 //
-// Bản mới dùng `wscript` chạy một tệp .vbs: `WshShell.Run(cmd, 0, false)` sinh tiến
-// trình ĐỘC LẬP với console ẩn (0 = hidden, false = không chờ), rồi wscript tự thoát.
-// Daemon giữ console RIÊNG của nó ⇒ không còn ai đóng hộ nữa.
+// The new version uses `wscript` to run a .vbs file: `WshShell.Run(cmd, 0, false)` spawns a process
+// INDEPENDENT of the console, hidden (0 = hidden, false = do not wait), then wscript exits by itself.
+// The daemon holds its OWN console ⇒ no one closes it on its behalf any more.
 //
-// ⚠ Vẫn còn một đường chết KHÔNG sửa được ở đây: user tự tắt máy / kết thúc tiến trình.
-// Nhịp tim (`daemon-log.ts::daemonHeartbeat`) lo phần ghim thời điểm cho các ca đó.
+// ⚠ One death path still CANNOT be fixed here: the user shutting down the machine / ending the process.
+// The heartbeat (`daemon-log.ts::daemonHeartbeat`) takes care of pinning the time for those cases.
 function winStartupVbs(): string {
   return join(
     process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"),
     "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "zemory.vbs",
   );
 }
-/** Tên đời cũ — giữ để nhận diện + dọn khi bật lại (đừng để hai mục cùng chạy). */
+/** Old-generation name — kept to recognise + clean up when re-enabling (do not let two entries run together). */
 function winStartupCmdLegacy(): string {
   return join(dirname(winStartupVbs()), "zemory.cmd");
 }
 function winStatus(): AutostartStatus {
   const path = winStartupVbs();
-  // Bản .cmd cũ vẫn tính là "đang bật" để UI không báo tắt oan trước khi user bật lại.
+  // The old .cmd version still counts as "on" so the UI does not wrongly report off before the user re-enables.
   const enabled = existsSync(path) || existsSync(winStartupCmdLegacy());
   return { supported: true, enabled, method: "startup-vbs", path };
 }
@@ -232,7 +232,7 @@ function winEnable(): AutostartStatus {
   const path = winStartupVbs();
   const { exe, args } = launchParts();
   mkdirSync(dirname(path), { recursive: true });
-  // VBS dùng nháy đôi LỒNG ("" bên trong chuỗi) cho đường dẫn có khoảng trắng.
+  // VBS uses NESTED double quotes ("" inside the string) for paths with spaces.
   const cmd = `""${exe}"" ${args.replace(/"/g, '""')}`;
   writeFileSync(
     path,
@@ -242,7 +242,7 @@ function winEnable(): AutostartStatus {
       `sh.Run "${cmd}", 0, False\r\n`,
     "utf8",
   );
-  // Dọn mục .cmd đời cũ, nếu không sẽ có HAI daemon cùng mọc lúc đăng nhập.
+  // Clean up the old-generation .cmd entry, otherwise TWO daemons would spring up at sign-in.
   if (existsSync(winStartupCmdLegacy())) rmSync(winStartupCmdLegacy(), { force: true });
   return { supported: true, enabled: true, method: "startup-vbs", path };
 }
@@ -346,18 +346,18 @@ export function setAutostart(on: boolean): AutostartStatus {
 // ── Desktop shortcut (plan 14 §E packaging) ───────────────────────────────────
 // A clickable "zemory" icon that launches the daemon. Together with autostart it
 // gives the app-like install the user asked for, with no native dependency.
-/** Một ĐÍCH lối tắt. Hai đích được nêu RIÊNG, và đó là cả điểm của kiểu này. */
+/** One shortcut TARGET. The two targets are stated SEPARATELY, and that is the whole point of this type. */
 export interface ShortcutTarget { path: string; exists: boolean }
 
 /**
- * 🔴 `exists` cũ là `desktop || startMenu` trong khi `path` chỉ trả về đường DESKTOP — nên bề
- * mặt khoe một lối tắt Desktop KHÔNG CÓ THẬT. Đo trên máy này 15/09: công tắc BẬT, khai
- * `…\OneDrive - <org>\Desktop\Zemory.lnk`, file đó không tồn tại, thứ thật sự có là mục Start
- * Menu (tạo 01/09). Desktop ở đây bị chuyển hướng vào OneDrive nên lượt ghi trước đã trượt —
- * mà lời hứa "một đích hỏng không kéo đích kia chết theo" lại biến cái trượt đó thành im lặng.
- * `02_RULES` gọi đúng tên kiểu hỏng này: bề mặt không báo lỗi, nó NÓI DỐI.
+ * 🔴 The old `exists` was `desktop || startMenu` while `path` only returned the DESKTOP path — so the
+ * surface showed off a Desktop shortcut that DID NOT EXIST. Measured on this machine 15/09: switch ON, claimed
+ * `…\OneDrive - <org>\Desktop\Zemory.lnk`, that file did not exist, what really existed was the Start
+ * Menu entry (created 01/09). The Desktop here is redirected into OneDrive so the earlier write missed —
+ * and the promise "one broken target does not drag the other down" turned that miss into silence.
+ * `02_RULES` names this kind of failure exactly: the surface does not report an error, it LIES.
  *
- * Nay mỗi đích tự khai `exists` của nó; `exists` tổng chỉ còn là tiện ích "có ít nhất một".
+ * Now each target declares its own `exists`; the overall `exists` is only a convenience for "at least one".
  */
 export interface ShortcutStatus {
   supported: boolean;
@@ -368,7 +368,7 @@ export interface ShortcutStatus {
   desktop?: ShortcutTarget;
 }
 
-/** Đích nào của lối tắt được đụng tới. Không nêu ⇒ CẢ HAI (mặc định lúc cài, user chốt 15/09). */
+/** Which shortcut targets are touched. Not given ⇒ BOTH (the default at install, user settled 15/09). */
 export interface ShortcutPick { startMenu?: boolean; desktop?: boolean }
 
 /** Expand `%VAR%` inside a Windows registry REG_EXPAND_SZ value. */
@@ -472,8 +472,8 @@ export function desktopShortcutStatus(): ShortcutStatus {
   if (os === "win32") {
     const desktop: ShortcutTarget = { path: winDesktopLnk(), exists: existsSync(winDesktopLnk()) };
     const startMenu: ShortcutTarget = { path: winStartMenuLnk(), exists: existsSync(winStartMenuLnk()) };
-    // `path` giữ đường Desktop cho nơi gọi cũ; `exists` = "có ít nhất một". Sự thật từng đích
-    // nằm ở hai trường riêng — bề mặt nào nói "đã có" thì phải nói ĐÍCH NÀO.
+    // `path` keeps the Desktop path for old callers; `exists` = "at least one". The truth per target
+    // lives in two separate fields — any surface that says "already there" must say WHICH TARGET.
     return { supported: true, exists: desktop.exists || startMenu.exists, path: desktop.path, startMenu, desktop };
   }
   if (os === "linux") { const p = join(desktopDir(), "zemory.desktop"); return { supported: true, exists: existsSync(p), path: p }; }
@@ -486,8 +486,8 @@ export function desktopShortcutStatus(): ShortcutStatus {
  * Windows this creates BOTH a Desktop and a Start Menu entry (with the Z icon), so
  * the app opens from the menubar like an installed app. Fail-open.
  *
- * `pick` chọn ĐÍCH — hộp thoại lúc cài có hai ô tick riêng. Không nêu ⇒ cả hai (giữ nguyên
- * hành vi của mọi nơi gọi cũ, gồm công tắc trong ⚙).
+ * `pick` picks the TARGET — the install dialog has two separate checkboxes. Not given ⇒ both (keeps
+ * the behaviour of every old caller, including the switch in ⚙).
  */
 export function setDesktopShortcut(on: boolean, pick: ShortcutPick = {}): ShortcutStatus {
   const st = desktopShortcutStatus();
@@ -501,8 +501,8 @@ export function setDesktopShortcut(on: boolean, pick: ShortcutPick = {}): Shortc
       if (!on) {
         const drop = [...(wantMenu ? [menu] : []), ...(wantDesk ? [desk] : [])];
         for (const p of drop) if (existsSync(p)) rmSync(p, { force: true });
-        // Bộ phóng .vbs chỉ xoá khi KHÔNG còn lối tắt nào trỏ vào nó — gỡ một đích mà xoá bộ
-        // phóng là bẻ gãy đích còn lại, im lặng.
+        // The .vbs launcher is only deleted when NO shortcut points to it any more — removing one target and deleting the
+        // launcher breaks the remaining target, silently.
         if (!existsSync(menu) && !existsSync(desk) && existsSync(winLauncherVbs())) rmSync(winLauncherVbs(), { force: true });
         return { ...desktopShortcutStatus() };
       }
@@ -516,7 +516,7 @@ export function setDesktopShortcut(on: boolean, pick: ShortcutPick = {}): Shortc
         try {
           winWriteShortcut(target, vbs);
         } catch (error) {
-          // `winWriteShortcut` đã gắn sẵn đường đích vào thông điệp — đừng gắn thêm lần nữa.
+          // `winWriteShortcut` already attaches the target path to the message — do not attach it again.
           fails.push(error instanceof Error ? error.message : String(error));
         }
       }

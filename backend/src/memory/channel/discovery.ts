@@ -1,26 +1,26 @@
 /**
- * DÒ LAN — tầng 1 của chồng kết nối (plan/24 §1c).
+ * LAN DISCOVERY — layer 1 of the connection stack (plan/24 §1c).
  *
- * Bắn một gói UDP broadcast theo nhịp, mang `{id, port}`; bên nhận lấy **IP NGUỒN
- * của chính gói** nên không máy nào phải khai IP tay. Lấy ý từ local discovery của
- * Syncthing, đổi số.
+ * Fire a UDP broadcast packet on a beat, carrying `{id, port}`; the receiver takes **the SOURCE IP
+ * of the packet itself** so no machine has to declare an IP by hand. Idea taken from Syncthing's
+ * local discovery, with different numbers.
  *
- * ⚠ **KHÔNG dùng cổng 21027** — máy này có thể đang chạy Syncthing thật (plan/24 §0);
- * nghe chung cổng là hai app cãi nhau. Cổng riêng, magic riêng.
+ * ⚠ **DO NOT use port 21027** — this machine may be running a real Syncthing (plan/24 §0);
+ * listening on the same port means two apps fighting. Own port, own magic.
  */
 import dgram from "node:dgram";
 import { hostname, networkInterfaces } from "node:os";
 import { sameDeviceId } from "./identity.js";
 
-/** Magic riêng của zemory — gói của app khác rơi vào đây bị bỏ ngay. */
+/** zemory's own magic — another app's packet landing here is dropped at once. */
 const MAGIC = "ZMCH1";
 export const DEFAULT_DISCOVERY_PORT = 21037;
 const DEFAULT_BEAT_MS = 30_000;
-/** Nhóm multicast link-local Syncthing dùng cho local discovery IPv6 (localdisco v4). Cổng vẫn là
- *  cổng RIÊNG của zemory (21037), KHÔNG phải 21027 — nên không đụng Syncthing thật, magic vẫn lọc. */
+/** The link-local multicast group Syncthing uses for IPv6 local discovery (localdisco v4). The port is still
+ *  zemory's OWN port (21037), NOT 21027 — so it does not touch a real Syncthing, the magic still filters. */
 const MULTICAST6_GROUP = "ff12::8384";
 
-/** Địa chỉ broadcast SUBNET của một card từ (địa chỉ, mask): `addr | ~mask`. */
+/** SUBNET broadcast address of a card from (address, mask): `addr | ~mask`. */
 export function subnetBroadcast(addr: string, mask: string): string | null {
   const a = addr.split(".").map(Number);
   const m = mask.split(".").map(Number);
@@ -29,37 +29,37 @@ export function subnetBroadcast(addr: string, mask: string): string | null {
 }
 
 /**
- * ĐÍCH broadcast — một cho MỖI card LAN thật, KHÔNG chỉ `255.255.255.255`.
+ * Broadcast TARGETS — one for EACH real LAN card, NOT just `255.255.255.255`.
  *
- * 🔴 Vì sao: `255.255.255.255` đi ra ĐÚNG MỘT card do bảng định tuyến OS chọn. Máy có card ảo
- * (WSL/Hyper-V, ở một dải riêng khác hẳn LAN) thì gói rất dễ ra nhầm card ảo ⇒ máy cùng LAN không bao giờ
- * nhận được, `seen` rỗng dù hai máy chung router (đo 2026-09-22). Bắn thẳng broadcast SUBNET của
- * từng card (`<mạng của card>.255`) buộc gói ra ĐÚNG card LAN — đúng cách local discovery của
- * Syncthing. ⚠ Địa chỉ THẬT không viết vào đây: cổng `no-data-in-git` cấm IP dải riêng trong file
- * được track, và chính chú thích này đã làm nó đỏ một lần.
- * Giữ `255.255.255.255` làm phòng hờ cho môi trường không liệt kê được card.
+ * 🔴 Why: `255.255.255.255` goes out EXACTLY ONE card chosen by the OS routing table. A machine with a virtual card
+ * (WSL/Hyper-V, on a private range quite apart from the LAN) easily sends the packet out the virtual card ⇒ a machine on the same LAN never
+ * receives it, `seen` empty though the two machines share a router (measured 2026-09-22). Firing directly at the SUBNET broadcast of
+ * each card (`<card's network>.255`) forces the packet out the RIGHT LAN card — exactly how Syncthing's local discovery
+ * does it. ⚠ REAL addresses are not written here: the `no-data-in-git` gate forbids private-range IPs in tracked
+ * files, and this very comment turned it red once.
+ * Keep `255.255.255.255` as a fallback for environments where cards cannot be listed.
  */
 export function broadcastTargets(): string[] {
   const out = new Set<string>(["255.255.255.255"]);
   try {
     for (const list of Object.values(networkInterfaces())) {
       for (const ni of list ?? []) {
-        // Node 18+ trả `family: "IPv4"`; bản cũ trả số `4` — nhận cả hai. Bỏ card nội bộ (loopback).
+        // Node 18+ returns `family: "IPv4"`; older versions return the number `4` — accept both. Skip internal cards (loopback).
         if ((ni.family !== "IPv4" && (ni.family as unknown) !== 4) || ni.internal) continue;
         const b = subnetBroadcast(ni.address, ni.netmask);
         if (b) out.add(b);
       }
     }
   } catch {
-    /* không liệt kê được card ⇒ chỉ còn đường 255.255.255.255 */
+    /* cannot list cards ⇒ only the 255.255.255.255 path is left */
   }
   return [...out];
 }
 
 /**
- * Card IPv6 thật (bỏ loopback), kèm địa chỉ có SCOPE để multicast link-local ra ĐÚNG card.
- * `ff12::` là link-local, nên phải chỉ card qua scope id — thiếu nó thì OS lại tự chọn một card,
- * đúng cái bẫy multihomed mà chân IPv4 vừa vá.
+ * Real IPv6 cards (loopback skipped), with the SCOPED address so link-local multicast goes out the RIGHT card.
+ * `ff12::` is link-local, so the card must be named via scope id — without it the OS picks a card by itself again,
+ * exactly the multihomed trap the IPv4 leg just patched.
  */
 function ipv6Interfaces(): { address: string; scoped: string }[] {
   const out: { address: string; scoped: string }[] = [];
@@ -71,40 +71,40 @@ function ipv6Interfaces(): { address: string; scoped: string }[] {
       }
     }
   } catch {
-    /* không liệt kê được ⇒ bỏ chân IPv6, chân IPv4 vẫn chạy */
+    /* cannot list ⇒ drop the IPv6 leg, the IPv4 leg still runs */
   }
   return out;
 }
 
 /**
- * Địa chỉ NGUỒN của một gói, nắn về dạng dùng lại được ở tầng nối.
+ * SOURCE address of a packet, shaped into a form reusable at the connection layer.
  *
- * Hai thứ phải cắt, và cả hai đều là hiện vật của tầng socket chứ không phải địa chỉ thật:
- * · **scope của IPv6 link-local** (`fe80::1%12`) — số scope chỉ có nghĩa trên máy sinh ra nó;
- * · **IPv4 ánh xạ vào IPv6** (`::ffff:203.0.113.29`) — Node trả dạng này khi socket chạy hai tầng.
+ * Two things must be cut, and both are artefacts of the socket layer, not real addresses:
+ * · **the IPv6 link-local scope** (`fe80::1%12`) — the scope number only means something on the machine that produced it;
+ * · **IPv4 mapped into IPv6** (`::ffff:203.0.113.29`) — Node returns this form when the socket runs dual-stack.
  *
- * 🔴 Vì sao dạng thứ hai đắt, đo tại trận 2026-09-24: hai máy CÙNG Wi-Fi, dò LAN thấy nhau đều đặn
- * 30 giây một lần, mà **không lần nào gọi thẳng được**. Ứng viên dựng ra là
- * `::ffff:203.0.113.29:21038`, và `parsePeerAddress` trả `null` cho nó — đúng luật, vì nhiều dấu
- * `:` mà không có ngoặc thì KHÔNG được cắt khúc cuối làm cổng (luật đó chặn một bug khác). Nên
- * ứng viên LAN bị bỏ qua **im lặng**, cả cụm rơi xuống địa chỉ cũ rồi relay, và thẻ máy hiện
- * *"đang nối lại"* mãi mãi trong khi hai máy nằm cách nhau một cái router.
+ * 🔴 Why the second form is costly, measured on the spot 2026-09-24: two machines on the SAME Wi-Fi, LAN discovery saw each other steadily
+ * every 30 seconds, yet **not once could they call directly**. The candidate built was
+ * `::ffff:203.0.113.29:21038`, and `parsePeerAddress` returns `null` for it — by the rule, since with many
+ * `:` and no brackets the last chunk must NOT be cut off as the port (that rule blocks a different bug). So
+ * the LAN candidate was skipped **silently**, the whole cluster fell back to the old address then relay, and the machine card showed
+ * *"reconnecting"* forever while the two machines sat one router apart.
  *
- * Nắn ở ĐÂY chứ không ở nơi tiêu thụ: đây là chỗ duy nhất dạng đó ra đời. Dạy từng nơi đọc về một
- * dạng lẽ ra không nên tồn tại là để lại đúng cái bẫy cho nơi thứ ba quên.
+ * Shaped HERE rather than at the consumer: this is the only place that form is born. Teaching every reader about a
+ * form that should never have existed leaves exactly the trap for a third place to forget.
  */
 export function normalizeSourceHost(addr: string): string {
   return stripMappedV4((addr ?? "").replace(/%.*$/, ""));
 }
 
-/** Một octet IPv4 THẬT: 0–255. `\d{1,3}` nuốt cả `300`, và ca âm của cổng bắt đúng chỗ đó. */
+/** A REAL IPv4 octet: 0–255. `\d{1,3}` swallows `300` too, and the gate's negative case catches exactly that. */
 const OCTET = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
 /**
- * Bỏ tiền tố `::ffff:` của một IPv4 ánh xạ — MỘT bản luật, dùng cho cả địa chỉ trần lẫn `host:cổng`.
+ * Strip the `::ffff:` prefix of a mapped IPv4 — ONE rule, used for both bare addresses and `host:port`.
  *
- * Chỉ ăn khi phần sau là IPv4 HỢP LỆ và kết thúc ở cuối chuỗi hoặc ngay trước dấu `:` của cổng.
- * Không hợp lệ ⇒ **trả nguyên**, không đoán: một địa chỉ hỏng phải ở nguyên dạng hỏng để nơi gọi
- * từ chối nó, chứ không được nắn thành thứ trông giống hợp lệ (`::ffff:203.0.113.300` là ca đó).
+ * Only matches when what follows is a VALID IPv4 ending at the end of the string or right before the port's `:`.
+ * Invalid ⇒ **returned as is**, no guessing: a broken address must stay in its broken form so the caller
+ * rejects it, rather than being shaped into something that looks valid (`::ffff:203.0.113.300` is that case).
  */
 export function stripMappedV4(s: string): string {
   return (s ?? "").replace(new RegExp(`^::ffff:((?:${OCTET}\\.){3}${OCTET})(?=$|:)`, "i"), "$1");
@@ -115,39 +115,39 @@ export interface PeerSighting {
   host: string;
   port: number;
   seenAt: string;
-  /** Tên máy bên kia tự khai. Có thể thiếu (bản cũ không gửi) ⇒ bề mặt rơi về ID.
-   *  KHÔNG dùng để nhận dạng — danh tính vẫn là `deviceId`; đây chỉ là nhãn cho người đọc,
-   *  vì một cụm máy toàn chuỗi 52 ký tự thì không ai phân biệt được máy nào với máy nào. */
+  /** The other machine's self-declared name. May be missing (old versions do not send it) ⇒ the surface falls back to the ID.
+   *  NOT used for identification — identity is still `deviceId`; this is only a label for the reader,
+   *  since in a cluster of machines all shown as 52-character strings no one can tell which is which. */
   name?: string;
 }
 
 export interface DiscoveryHandle {
   stop: () => void;
-  /** Máy đã thấy, mới nhất cho mỗi ID. */
+  /** Machines seen, newest for each ID. */
   seen: () => PeerSighting[];
 }
 
 export interface DiscoveryOptions {
   deviceId: string;
-  /** Cổng lớp kênh đang nghe — thứ bên kia sẽ gọi vào. */
+  /** Port the channel layer is listening on — what the other side will call into. */
   channelPort: number;
   discoveryPort?: number;
   beatMs?: number;
-  /** Chỉ nhận máy đã ghép đôi; rỗng ⇒ ghi nhận hết nhưng KHÔNG ai dùng để nối. */
+  /** Only accept paired machines; empty ⇒ record everything but NO ONE uses it to connect. */
   allowedPeers?: string[];
   onPeer?: (p: PeerSighting) => void;
 }
 
 /**
- * Mở một vòng dò. **Fail-open** (HP điều 9): mọi lỗi socket chỉ tắt vòng dò, không
- * ném lên trên — kênh vẫn dùng được bằng địa chỉ khai tay.
+ * Open a discovery loop. **Fail-open** (constitution article 9): every socket error only turns off the discovery loop, never
+ * throws upward — the channel is still usable with a hand-declared address.
  */
 export function startDiscovery(o: DiscoveryOptions): DiscoveryHandle {
   const port = o.discoveryPort ?? DEFAULT_DISCOVERY_PORT;
   const sightings = new Map<string, PeerSighting>();
   let timer: NodeJS.Timeout | null = null;
-  let sock: dgram.Socket | null = null; // chân IPv4 (broadcast)
-  let sock6: dgram.Socket | null = null; // chân IPv6 (multicast ff12::8384)
+  let sock: dgram.Socket | null = null; // IPv4 leg (broadcast)
+  let sock6: dgram.Socket | null = null; // IPv6 leg (multicast ff12::8384)
   let stopped = false;
 
   const stop = (): void => {
@@ -158,52 +158,52 @@ export function startDiscovery(o: DiscoveryOptions): DiscoveryHandle {
       try {
         s?.close();
       } catch {
-        /* đóng được thì tốt */
+        /* closing works, fine */
       }
     }
     sock = null;
     sock6 = null;
   };
 
-  // MỘT handler cho CẢ HAI chân: gói giống hệt nhau (magic + JSON), chỉ khác đường tới.
+  // ONE handler for BOTH legs: the packets are identical (magic + JSON), only the route differs.
   const onMessage = (buf: Buffer, rinfo: dgram.RemoteInfo): void => {
     try {
       const text = buf.toString("utf8");
       if (!text.startsWith(`${MAGIC}{`)) return;
       const m = JSON.parse(text.slice(MAGIC.length)) as { id?: string; port?: number; name?: string };
       if (!m.id || typeof m.port !== "number") return;
-      if (sameDeviceId(m.id, o.deviceId)) return; // gói của chính mình
+      if (sameDeviceId(m.id, o.deviceId)) return; // our own packet
       if (o.allowedPeers?.length && !o.allowedPeers.some((a) => sameDeviceId(a, m.id as string))) return;
-      // Địa chỉ lấy từ NGUỒN gói, không tin địa chỉ bên kia tự khai. IPv6 link-local kèm scope
-      // (`fe80::…%12`) — cắt scope đi để địa chỉ dùng lại được ở tầng nối.
+      // The address is taken from the packet SOURCE, the other side's self-declared address is not trusted. IPv6 link-local carries a scope
+      // (`fe80::…%12`) — cut the scope off so the address is reusable at the connection layer.
       const host = normalizeSourceHost(rinfo.address);
       const p: PeerSighting = {
         deviceId: m.id,
         host,
         port: m.port,
         seenAt: new Date().toISOString(),
-        // Cắt ngắn + lọc: đây là chuỗi do MÁY KHÁC gửi, nó đi thẳng ra bề mặt.
+        // Truncate + filter: this string is sent by ANOTHER MACHINE, it goes straight to the surface.
         ...(typeof m.name === "string" && m.name ? { name: m.name.replace(/[^\w.-]/g, "").slice(0, 40) } : {}),
       };
       sightings.set(m.id, p);
       o.onPeer?.(p);
     } catch {
-      /* gói rác — bỏ, không bao giờ ném */
+      /* junk packet — dropped, never thrown */
     }
   };
 
   const payload = (): Buffer =>
     Buffer.from(`${MAGIC}${JSON.stringify({ id: o.deviceId, port: o.channelPort, name: hostname() })}`, "utf8");
 
-  // ── Chân IPv4: broadcast ra MỖI card LAN thật.
+  // ── IPv4 leg: broadcast out EACH real LAN card.
   try {
     sock = dgram.createSocket({ type: "udp4", reuseAddr: true });
     sock.on("error", () => {
-      /* lỗi chân IPv4 ⇒ bỏ chân này, KHÔNG kéo cả vòng dò (chân IPv6 vẫn có thể chạy). */
+      /* IPv4 leg error ⇒ drop this leg, do NOT drag down the whole discovery loop (the IPv6 leg may still run). */
       try {
         sock?.close();
       } catch {
-        /* đóng được thì tốt */
+        /* closing works, fine */
       }
       sock = null;
     });
@@ -212,21 +212,21 @@ export function startDiscovery(o: DiscoveryOptions): DiscoveryHandle {
       try {
         sock?.setBroadcast(true);
       } catch {
-        /* vài môi trường cấm broadcast — chân này thành vô hiệu, không sao */
+        /* some environments forbid broadcast — this leg becomes useless, no harm */
       }
     });
   } catch {
     sock = null;
   }
 
-  // ── Chân IPv6: multicast link-local ff12::8384, join trên MỖI card IPv6 thật.
+  // ── IPv6 leg: link-local multicast ff12::8384, joined on EACH real IPv6 card.
   try {
     sock6 = dgram.createSocket({ type: "udp6", reuseAddr: true });
     sock6.on("error", () => {
       try {
         sock6?.close();
       } catch {
-        /* đóng được thì tốt */
+        /* closing works, fine */
       }
       sock6 = null;
     });
@@ -236,7 +236,7 @@ export function startDiscovery(o: DiscoveryOptions): DiscoveryHandle {
         try {
           sock6?.addMembership(MULTICAST6_GROUP, ni.scoped);
         } catch {
-          /* card này join không được (không có route IPv6…) — card khác vẫn thử */
+          /* this card cannot join (no IPv6 route…) — other cards still try */
         }
       }
     });
@@ -247,25 +247,25 @@ export function startDiscovery(o: DiscoveryOptions): DiscoveryHandle {
   const beat = (): void => {
     if (stopped) return;
     const buf = payload();
-    // IPv4: ĐÚNG MỌI card LAN thật, không phó mặc OS chọn một card (xem `broadcastTargets`).
+    // IPv4: EXACTLY EVERY real LAN card, not leaving it to the OS to pick one card (see `broadcastTargets`).
     if (sock) {
       for (const dest of broadcastTargets()) {
         try {
           sock.send(buf, 0, buf.length, port, dest);
         } catch {
-          /* card này không gửi được — card khác vẫn đi, nhịp sau thử lại */
+          /* this card cannot send — other cards still go, the next beat retries */
         }
       }
     }
-    // IPv6: multicast tới ff12::8384 trên TỪNG card (đặt card ra trước mỗi lượt gửi vì link-local
-    // đòi chỉ đúng card — cùng lý do multihomed như IPv4).
+    // IPv6: multicast to ff12::8384 on EACH card (set the card before each send because link-local
+    // requires naming the exact card — the same multihomed reason as IPv4).
     if (sock6) {
       for (const ni of ipv6Interfaces()) {
         try {
           sock6.setMulticastInterface(ni.scoped);
           sock6.send(buf, 0, buf.length, port, MULTICAST6_GROUP);
         } catch {
-          /* card này gửi không được — card khác vẫn đi */
+          /* this card cannot send — other cards still go */
         }
       }
     }

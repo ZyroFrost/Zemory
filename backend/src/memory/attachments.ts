@@ -11,7 +11,7 @@ export interface AttachmentMeta {
   sha256: string;
   mime: string | null;
   bytes: number;
-  /** 'blob' = nội dung nhị phân có thật · 'text' · 'ref' = chỉ ghi nhận từng có. */
+  /** 'blob' = real binary content · 'text' · 'ref' = only records that it once existed. */
   kind: string;
   name: string | null;
 }
@@ -20,19 +20,19 @@ export interface AttachmentMeta {
 const SHA_RE = /^[0-9a-f]{64}$/;
 
 /**
- * Đính kèm của từng message, khoá theo message id.
+ * Attachments of each message, keyed by message id.
  *
- * Ánh xạ tin ↔ đính kèm đọc từ **`attachment_link`**, KHÔNG từ `attachment.message_id`:
- * cột đó chỉ giữ tin ĐẦU TIÊN mang nội dung ấy (dedup theo `sha256` nên lần sau
- * `INSERT OR IGNORE` không ghi nữa). Đo trên DB thật 2026-07-28: `attachment.message_id`
- * phủ 566 tin, còn `attachment_link` phủ 724 — lấy nhầm cột là mất 22% số tin có ảnh.
+ * The message ↔ attachment mapping is read from **`attachment_link`**, NOT from `attachment.message_id`:
+ * that column only keeps the FIRST message carrying that content (dedup by `sha256` so later
+ * `INSERT OR IGNORE` writes nothing). Measured on the real DB 2026-07-28: `attachment.message_id`
+ * covers 566 messages, while `attachment_link` covers 724 — taking the wrong column loses 22% of the messages with images.
  */
 export function attachmentsFor(ids: number[], dbPath: string = currentMemoryDb()): Record<number, AttachmentMeta[]> {
   const out: Record<number, AttachmentMeta[]> = {};
   if (!ids.length) return out;
   const db = openMemory(dbPath);
   try {
-    // Chia lô để không chạm trần SQLITE_MAX_VARIABLE_NUMBER khi thread dài.
+    // Split into batches so as not to hit the SQLITE_MAX_VARIABLE_NUMBER ceiling on long threads.
     for (let i = 0; i < ids.length; i += 400) {
       const chunk = ids.slice(i, i + 400).filter((n) => Number.isInteger(n));
       if (!chunk.length) continue;
@@ -67,15 +67,15 @@ const MIME_EXT: Record<string, string> = {
 };
 
 /**
- * Tên file để tải về.
+ * File name for downloading.
  *
- * TÊN GỐC hầu như KHÔNG tồn tại: đo 378 transcript thật / 889 block ảnh — không block nào
- * mang tên (Claude Code không ghi tên cho ảnh dán/chụp màn hình), 0/678 hàng có `name`.
- * Chỗ DUY NHẤT có tên thật là ảnh do tool `Read` đọc từ một file trên đĩa.
+ * The ORIGINAL NAME almost NEVER exists: measured 378 real transcripts / 889 image blocks — no block
+ * carries a name (Claude Code records no name for pasted images/screenshots), 0/678 rows have `name`.
+ * The ONLY place with a real name is an image read by the `Read` tool from a file on disk.
  *
- * Nên: có `name` thì dùng; KHÔNG có thì dựng tên của MÌNH — `zemory-<ngày>-<sha8>.<đuôi>` —
- * và gọi đúng tên nó là tên dự phòng, KHÔNG giả vờ đó là tên gốc. Ngày lấy từ tin ĐẦU TIÊN
- * mang đính kèm (mốc có nghĩa với người dùng), không phải lúc nạp.
+ * So: if there is a `name`, use it; if NOT, build OUR OWN name — `zemory-<date>-<sha8>.<ext>` —
+ * and call it what it is, a fallback name, NOT pretending it is the original name. The date comes from the FIRST message
+ * carrying the attachment (a mark meaningful to the user), not the ingest time.
  */
 /** Characters forbidden in a file name (Windows/POSIX) plus every CONTROL character: this name goes straight into
  *  the `Content-Disposition` header, and one control byte slipping in splits the header. Walk by CHARACTER
@@ -112,7 +112,7 @@ export function attachmentBlob(
       | { id: number; name: string | null; mime: string | null; kind: string; blob: Buffer | null; content: string | null; src_path: string | null }
       | undefined;
     if (!r) return null;
-    // Ngày của tin SỚM NHẤT mang đính kèm này (dedup ⇒ có thể nhiều tin cùng trỏ tới).
+    // Date of the EARLIEST message carrying this attachment (dedup ⇒ several messages may point to it).
     const day = db
       .prepare(
         `SELECT min(m.timestamp) AS ts FROM attachment_link al JOIN messages m ON m.id = al.message_id
@@ -123,7 +123,7 @@ export function attachmentBlob(
       const mime = r.mime || "application/octet-stream";
       return { mime, bytes: r.blob, name: downloadName(r.name, mime, sha256, day?.ts ?? null) };
     }
-    // `text` giữ nội dung ở cột chữ; `ref` cố ý KHÔNG có nội dung (chỉ ghi nhận từng có).
+    // `text` keeps the content in the text column; `ref` deliberately has NO content (only records that it once existed).
     if (r.kind === "text" && r.content != null) {
       const mime = r.mime || "text/plain; charset=utf-8";
       return {
@@ -139,25 +139,25 @@ export function attachmentBlob(
 }
 
 /**
- * Đếm đính kèm còn SỐNG (message vẫn tồn tại) và số hàng MỒ CÔI.
+ * Count attachments still ALIVE (the message still exists) and the number of ORPHAN rows.
  *
- * Mồ côi sinh ra khi `scan` chạy whole-replace: message cũ bị xoá rồi chèn lại với id
- * MỚI, còn hàng `attachment`/`attachment_link` cũ trỏ id cũ thì ở lại. Cùng họ với
- * vector mồ côi (đã có `pruneOrphanVectors`), nhưng lớp đính kèm CHƯA có bộ dọn —
- * hàm này chỉ ĐO, không xoá: xoá blob là thao tác huỷ dữ liệu, phải do user quyết.
+ * Orphans arise when `scan` runs whole-replace: the old message is deleted then reinserted with a
+ * NEW id, while the old `attachment`/`attachment_link` rows pointing at the old id stay behind. Same family as
+ * orphan vectors (which already have `pruneOrphanVectors`), but the attachment layer has NO cleaner YET —
+ * this function only MEASURES, does not delete: deleting blobs destroys data, the user must decide.
  */
 /**
- * Dọn LIÊN KẾT chết: `attachment_link` trỏ message không còn tồn tại (whole-replace xoá
- * tin cũ rồi chèn lại với id MỚI). Cùng họ `pruneOrphanVectors`.
+ * Clean up dead LINKS: `attachment_link` pointing at a message that no longer exists (whole-replace deletes
+ * the old message then reinserts with a NEW id). Same family as `pruneOrphanVectors`.
  *
- * **CHỈ xoá LIÊN KẾT, KHÔNG xoá nội dung** — và đây là chỗ suýt sai: tiêu chí "hàng
- * `attachment` có `message_id` trỏ tin đã chết" nghe hợp lý nhưng SAI, vì `message_id` chỉ
- * ghi tin ĐẦU TIÊN mang nội dung ấy (dedup theo sha256). Đo trên DB thật 2026-07-28: 87
- * hàng "trông như mồ côi" thì **cả 87 vẫn còn liên kết SỐNG** — xoá theo tiêu chí đó là
- * mất 87 tấm ảnh đang dùng. Số hàng thật sự không còn ai trỏ tới: **0**.
+ * **Deletes ONLY LINKS, NOT content** — and this is where it nearly went wrong: the criterion "an
+ * `attachment` row whose `message_id` points at a dead message" sounds reasonable but is WRONG, because `message_id` only
+ * records the FIRST message carrying that content (dedup by sha256). Measured on the real DB 2026-07-28: 87
+ * rows "looking orphaned" and **all 87 still had LIVE links** — deleting by that criterion would
+ * lose 87 images in use. The number of rows truly pointed at by nobody: **0**.
  *
- * Nội dung chỉ bị xoá khi KHÔNG còn liên kết sống nào, và mặc định KHÔNG làm (`dropUnlinked`)
- * — xoá blob là huỷ dữ liệu, phải do người dùng quyết (`02_RULES §Hành xử`).
+ * Content is only deleted when NO live link remains, and by default it is NOT done (`dropUnlinked`)
+ * — deleting blobs destroys data, the user must decide (`02_RULES` conduct section).
  */
 export function pruneOrphanAttachments(
   dbPath: string = currentMemoryDb(),
@@ -169,11 +169,11 @@ export function pruneOrphanAttachments(
     const links = dropFound(db, Q.attachmentLinkOrphans, Q.attachmentLinkDropOrphan);
     let rows = 0;
     if (opts.dropUnlinked) {
-      // 🔴 CHỪA LÀN `picked` (plan/25 §1b): tệp người dùng tự đưa vào kho theo thiết kế KHÔNG
-      // đến từ tin nào, nên nó vĩnh viễn "không có trong `attachment_link`" — đúng định nghĩa
-      // mồ côi ở đây. Thiếu vế loại trừ này thì một cú `dropUnlinked` xoá sạch thứ người dùng
-      // tự thêm, và xoá là bất khả đảo. Cùng họ với ca 2026-07 suýt xoá 87 ảnh đang sống vì một
-      // tiêu chí mồ côi nghe hợp lý.
+      // 🔴 EXEMPT THE `picked` LANE (plan/25 §1b): files the user brings into the store themselves by design do NOT
+      // come from any message, so they are forever "not in `attachment_link`" — exactly the definition of
+      // orphan here. Without this exclusion clause one `dropUnlinked` wipes out what the user
+      // added themselves, and deletion is irreversible. Same family as the 2026-07 case that nearly deleted 87 live images because of a
+      // reasonable-sounding orphan criterion.
       rows = db
         .prepare(
           `DELETE FROM attachment
@@ -191,7 +191,7 @@ export function pruneOrphanAttachments(
 export function attachmentStats(dbPath: string = currentMemoryDb()): {
   live: number;
   liveBytes: number;
-  /** Hàng nội dung KHÔNG còn liên kết sống nào — mới thật sự là mồ côi. */
+  /** Content rows with NO live link left — these are the true orphans. */
   orphanRows: number;
   orphanLinks: number;
 } {
@@ -204,8 +204,8 @@ export function attachmentStats(dbPath: string = currentMemoryDb()): {
            JOIN messages m ON m.id = al.message_id`,
       )
       .get() as { n: number; b: number };
-    // Mồ côi THẬT = không còn liên kết nào tới một message đang sống. KHÔNG dùng
-    // `a.message_id` làm tiêu chí (xem ghi chú ở `pruneOrphanAttachments`).
+    // TRUE orphan = no link left to a living message. Do NOT use
+    // `a.message_id` as the criterion (see the note on `pruneOrphanAttachments`).
     const orphanRows = db
       .prepare(
         `SELECT count(*) AS n FROM attachment a

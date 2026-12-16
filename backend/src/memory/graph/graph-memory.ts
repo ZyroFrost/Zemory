@@ -5,17 +5,17 @@
 // records the paths each session worked on. We normalize those to repo-relative
 // ids so they line up with code-graph node ids, then invert into file → sessions.
 //
-// Deterministic + fail-open (HP điều 9): no memory / no digests → empty map, the
+// Deterministic + fail-open (constitution article 9): no memory / no digests → empty map, the
 // code graph still stands on its own.
 
 import { currentMemoryDb, openMemory } from "../db.js";
 
 /** Windows/JSON-escaped paths arrive in many shapes — flatten to one form.
  *
- *  CỐ Ý KHÁC `core/config::projectKey` (đợt gom F4 2026-08-02 đã soi và giữ lại bản này):
- *  đây là id NODE của graph — phải là đường TƯƠNG ĐỐI, dấu `/`, để khớp id do code-graph
- *  sinh ra; còn `projectKey` là khoá so THƯ MỤC GỐC — tuyệt đối, dấu `\`. Hai concern khác
- *  nhau, gộp lại thì id node và khoá project sẽ đá nhau. */
+ *  DELIBERATELY DIFFERENT from `core/config::projectKey` (the F4 consolidation round of 2026-08-02 examined it and kept this one):
+ *  this is the graph's NODE id — it must be a RELATIVE path with `/`, to match the ids the code graph
+ *  produces; `projectKey` is the key for comparing ROOT FOLDERS — absolute, with `\`. Two different
+ *  concerns; merge them and node ids and project keys will clash. */
 const norm = (p: string): string =>
   p.replace(/\\+/g, "/").replace(/\/+/g, "/").replace(/\/+$/, "").trim().toLowerCase();
 
@@ -24,7 +24,7 @@ export interface FileTouch {
   sessions: string[];
   /** how many distinct sessions touched it */
   count: number;
-  /** Khớp bằng đường nào — `moved` là SUY LUẬN, không được vẽ như cạnh khai báo (điều 13). */
+  /** Which way it matched — `moved` is an INFERENCE, it must not be drawn like a declared edge (article 13). */
   match?: "exact" | "moved" | "none";
 }
 
@@ -106,20 +106,20 @@ export function buildTouchIndex(root: string, dbPath?: string): TouchIndex {
 /**
  * Sessions that touched one file id (graph node id). Case-insensitive.
  *
- * HAI TẦNG khớp, và tầng hai PHẢI gắn nhãn (HP điều 13 — suy luận không được giả dạng
- * khai báo):
- *  ① `exact` — đường trong digest trùng đúng id node.
- *  ② `moved` — đường trong digest là ĐUÔI của id node (`src/cli.ts` ⊂ `backend/src/cli.ts`).
+ * TWO LEVELS of matching, and the second level MUST be labelled (constitution article 13 — an inference must not pass itself off
+ * as a declaration):
+ *  ① `exact` — the path in the digest equals the node id exactly.
+ *  ② `moved` — the path in the digest is a SUFFIX of the node id (`src/cli.ts` ⊂ `backend/src/cli.ts`).
  *
- * Vì sao cần tầng ②, đo thật trên repo này 2026-08-06: touch index có 65 file, node graph
- * có 174, **giao nhau = 0**. Không phải index hỏng — mà digest ghi đường của BỐ CỤC CŨ
- * (`src/` trước khi dời sang `backend/src/` ngày 08/07; `docs/agent/01_rules.md` trước lần
- * đánh số lại). Lịch sử phiên là thứ KHÔNG viết lại được (điều 3: digest là dẫn xuất của
- * transcript gốc), nên hoặc chấp nhận 0% mãi mãi, hoặc khớp lại lúc ĐỌC. Chọn cách hai.
+ * Why level ② is needed, measured for real on this repo 2026-08-06: the touch index has 65 files, the graph has
+ * 174 nodes, **intersection = 0**. Not a broken index — the digests record paths of the OLD LAYOUT
+ * (`src/` before the move to `backend/src/` on 08/07; `docs/agent/01_rules.md` before the
+ * renumbering). Session history CANNOT be rewritten (article 3: a digest is derived from the
+ * original transcript), so either accept 0% forever, or re-match at READ time. We chose the second.
  *
- * Khớp theo ĐUÔI chứ không theo tên file trần: `db.ts` trần sẽ đụng mọi `db.ts` trong repo,
- * còn `src/memory/db.ts` thì gần như chỉ có một đường ra. Vẫn là suy luận — nên có nhãn, và
- * người gọi được quyền bỏ nếu chỉ muốn cạnh chắc chắn.
+ * Match by SUFFIX, not by bare file name: a bare `db.ts` would hit every `db.ts` in the repo,
+ * while `src/memory/db.ts` has almost only one way out. It is still an inference — so it carries a label, and
+ * the caller may drop it if it only wants certain edges.
  */
 export function touchesFor(idx: TouchIndex, fileId: string, opts: { includeMoved?: boolean } = {}): FileTouch {
   const id = fileId.toLowerCase();
@@ -129,8 +129,8 @@ export function touchesFor(idx: TouchIndex, fileId: string, opts: { includeMoved
 
   const sessions: string[] = [];
   for (const [key, t] of idx.byFile) {
-    // Đuôi phải cắt đúng ranh giới thư mục: `rc/cli.ts` không được coi là đuôi của
-    // `src/cli.ts`, nếu không thì mọi thứ trùng vài ký tự cuối đều khớp.
+    // The suffix must be cut at a folder boundary: `rc/cli.ts` must not count as a suffix of
+    // `src/cli.ts`, otherwise anything sharing a few last characters would match.
     if (!id.endsWith(`/${key}`)) continue;
     for (const s of t.sessions) if (!sessions.includes(s)) sessions.push(s);
   }

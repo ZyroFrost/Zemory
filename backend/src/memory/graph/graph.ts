@@ -1,5 +1,5 @@
 // Code graph — a DERIVED, deterministic import graph of a project's source
-// (0 LLM, HP điều 6). Nodes = source files; edges = intra-project imports. Each
+// (0 LLM, constitution article 6). Nodes = source files; edges = intra-project imports. Each
 // node carries the standard slot its folder maps to (03_STRUCTURE) and its
 // top-level symbol names, so the cockpit can draw the graph AND light up the
 // matching folder in the structure tree.
@@ -18,12 +18,12 @@ import { isDistVariant, listDir } from "../../util/list-dir.js";
 import { parseSql, sqlEdges, type SqlFacts } from "./graph-sql.js";
 
 /**
- * Từ điển slot CỦA MỘT REPO = bảng chuẩn APP (`SLOT_ROLES`) ∪ slot repo đó tự khai ở
- * `03_STRUCTURE §3` (`declaredSlots`). Đây đúng nguồn mà CÂY THƯ MỤC đang dùng — điều 13 đòi ba
- * lăng kính (03 · index · graph) nói cùng một chuyện, mà tới 2026-09-16 graph vẫn chỉ đọc bảng
- * cứng: repo NON-APP khai `tasks/` · `sources/` · `measures/` ở §3 thì cây nhận ra còn graph dán
- * `(ngoài chuẩn)` (đo trên `Dept_TEC`: legend `(ngoài chuẩn) 8`). Repo APP hai tập trùng nhau nên
- * lệch này vô hình từ đầu. Fail-open: đọc §3 hỏng ⇒ `declaredSlots` trả tập rỗng ⇒ về hành vi cũ.
+ * The slot dictionary OF ONE REPO = the APP standard table (`SLOT_ROLES`) ∪ the slots that repo declares itself in
+ * `03_STRUCTURE §3` (`declaredSlots`). This is exactly the source the FOLDER TREE uses — constitution article 13 demands that the three
+ * lenses (03 · index · graph) say the same thing, yet until 2026-09-16 the graph still only read the hard-coded
+ * table: a NON-APP repo declaring `tasks/` · `sources/` · `measures/` in §3 was recognized by the tree while the graph labelled it
+ * `(ngoài chuẩn)` (measured on `Dept_TEC`: legend `(ngoài chuẩn) 8`). In an APP repo the two sets coincide, so
+ * this drift was invisible from the start. Fail-open: reading §3 fails ⇒ `declaredSlots` returns an empty set ⇒ back to the old behavior.
  */
 export function slotDictFor(root: string): Set<string> {
   const out = new Set(Object.keys(SLOT_ROLES));
@@ -32,16 +32,16 @@ export function slotDictFor(root: string): Set<string> {
 }
 
 /**
- * Slot của MỘT file: thư mục chứa nó nếu tên đó là slot, nếu không thì leo lên **cha tự do**.
+ * The slot of ONE file: its containing folder if that name is a slot, otherwise climb up to a **free-form parent**.
  *
- * Chuẩn NON-APP cho phép đặt tên tự do BÊN TRONG vài slot (`NONAPP_FREEFORM_PARENTS` — `tasks/` là
- * "1 case = 1 folder", bên trong muốn chia sao cũng được). Vì vậy `tasks/IT_Daily_ProductCheck/
- * pipeline/01_check.py` có thư mục cha là `pipeline` — KHÔNG phải slot — nhưng nó vẫn thuộc slot
- * `tasks`. Cây thư mục đã xử ca này từ lâu (`extraDirOk` ① "declared freeform parent"); graph thì
- * chưa, nên 8/10 file của `Dept_TEC` bị gọi là "(ngoài chuẩn)" (đo 2026-09-16) dù chúng nằm đúng chỗ.
+ * The NON-APP standard allows free naming INSIDE a few slots (`NONAPP_FREEFORM_PARENTS` — `tasks/` is
+ * "1 case = 1 folder", inside it can be split any way). So `tasks/IT_Daily_ProductCheck/
+ * pipeline/01_check.py` has the parent folder `pipeline` — NOT a slot — yet it still belongs to the slot
+ * `tasks`. The folder tree has handled this case for a long time (`extraDirOk` ① "declared freeform parent"); the graph
+ * had not, so 8/10 files of `Dept_TEC` were called "(ngoài chuẩn)" (measured 2026-09-16) even though they sit in the right place.
  *
- * Chỉ leo khi đoạn ĐẦU là một cha tự do và repo có khai nó — KHÔNG leo bừa, vì chuẩn APP nói ngược
- * lại ("trong một domain chỉ dùng slot của từ điển") và leo tự do ở đó sẽ mở một lỗ thật.
+ * Only climbs when the FIRST segment is a free-form parent and the repo declares it — NO blind climbing, because the APP standard says the
+ * opposite ("inside a domain use only slots from the dictionary") and free climbing there would open a real hole.
  */
 export function slotOfDir(dir: string, dict: Set<string>, declared?: Set<string>): string | undefined {
   if (!dir) return undefined;
@@ -52,34 +52,34 @@ export function slotOfDir(dir: string, dict: Set<string>, declared?: Set<string>
   const parent = segs[segs.length - 2];
   if (parent && dict.has(parent) && ITEM_FOLDER_SLOTS.includes(parent)) return parent;
   const first = segs[0];
-  // 🔴 Điều kiện leo là `declared` (repo TỰ KHAI ở §3), KHÔNG phải `dict` (= chuẩn ∪ khai). Bản đầu
-  // dùng `dict` nên `pipelines/` — một slot của bảng chuẩn APP — cũng được miễn trên repo app, tức
-  // miễn trừ của non-app LAN sang app. Cổng `conform` ca *"THE REVERSE of 6"* bắt đúng điều đó, và
-  // tôi suýt đổ oan cho người khác vì lượt kiểm chứng chỉ hoàn nguyên `declaredSlots` chứ không
-  // hoàn nguyên hàm này. Chuẩn APP nói ngược lại ("trong một domain chỉ dùng slot của từ điển"),
-  // nên leo tự do ở đó là mở một lỗ thật — cùng lý lẽ `extraDirOk` ① vốn cũng xét `declared`.
+  // 🔴 The climbing condition is `declared` (the repo DECLARES it itself in §3), NOT `dict` (= standard ∪ declared). The first version
+  // used `dict`, so `pipelines/` — a slot of the APP standard table — was also exempted in app repos, i.e. the
+  // non-app exemption SPREAD to apps. The `conform` gate case *"THE REVERSE of 6"* caught exactly that, and
+  // I nearly blamed someone else because the verification run only reverted `declaredSlots` and not
+  // this function. The APP standard says the opposite ("inside a domain use only slots from the dictionary"),
+  // so free climbing there opens a real hole — the same reasoning as `extraDirOk` ①, which also checks `declared`.
   if (first && segs.length > 1 && declared?.has(first) && NONAPP_FREEFORM_PARENTS.includes(first)) return first;
   return undefined;
 }
 
 /**
- * Định danh ỔN ĐỊNH cho một cạnh — để trích dẫn được.
+ * A STABLE identifier for an edge — so it can be cited.
  *
- * Vì sao: hiện agent chỉ nói được "A import B"; không có cách nào chỉ vào ĐÚNG cạnh
- * đó và cũng không có cách nào kiểm lại sau. Có id ổn định thì một khẳng định mới dẫn
- * được nguồn (`edge:9f2c…`) và ta mới ĐO được cạnh được dẫn có thật hay không — đúng
- * tinh thần điều 12 (đo thật, đừng tin lời).
+ * Why: right now the agent can only say "A imports B"; there is no way to point at EXACTLY that
+ * edge and no way to check it again later. With a stable id, a claim can cite
+ * its source (`edge:9f2c…`) and we can MEASURE whether the cited edge really exists — true to
+ * the spirit of constitution article 12 (measure for real, do not trust words).
  *
- * `rel` nằm TRONG hash một cách cố ý: cùng cặp (A,B) mà một cạnh khai báo và một cạnh
- * suy luận là HAI sự thật khác hạng (điều 13 cấm trộn) ⇒ phải khác id.
- * Tất định thuần: cùng đầu vào luôn ra cùng id, không phụ thuộc thứ tự dựng hay máy.
+ * `rel` is INSIDE the hash on purpose: for the same pair (A,B), a declared edge and an
+ * inferred edge are TWO facts of different tiers (constitution article 13 forbids mixing) ⇒ they must have different ids.
+ * Purely deterministic: the same input always gives the same id, independent of build order or machine.
  */
 /**
- * Đóng dấu `eid` cho một DANH SÁCH cạnh ĐÃ GỘP ĐỦ mọi lớp.
+ * Stamps `eid` on a list of edges ALREADY MERGED across every layer.
  *
- * Tách thành hàm dùng chung vì trước đây mỗi bề mặt tự đóng dấu một kiểu: payload UI có
- * `eid`, còn `graph export` (chính là CONTRACT) thì không — nên id không ổn định GIỮA CÁC
- * BỀ MẶT và việc trích dẫn cạnh trở nên vô nghĩa. Một hàm ⇒ cùng đầu vào, cùng id, ở mọi nơi.
+ * Split into a shared function because before, each surface stamped in its own way: the UI payload had
+ * `eid`, while `graph export` (the very CONTRACT) did not — so ids were not stable ACROSS
+ * SURFACES and citing edges became meaningless. One function ⇒ same input, same id, everywhere.
  */
 export function stampEdgeIds<
   T extends {
@@ -87,18 +87,18 @@ export function stampEdgeIds<
     to: string;
     type?: string;
     kind?: string;
-    // `fromSymbol` là null khi lời gọi nằm ở mức module (không trong hàm nào) — nhận cả
-    // null để cạnh đó vẫn băm được, thay vì bắt phía gọi tự nắn kiểu.
+    // `fromSymbol` is null when the call sits at module level (not inside any function) — accepts
+    // null too so that edge can still be hashed, instead of making the caller coerce the type.
     fromSymbol?: string | null;
     toSymbol?: string | null;
   },
 >(edges: T[]): (T & { eid: string })[] {
   return edges.map((e) => {
-    // Cạnh CẤP HÀM phải băm CẢ hai symbol. Đo 2026-08-06 trên chính repo này: bỏ symbol ra
-    // thì 2.526 cạnh `calls` co lại còn 949 id — có id gánh **157 cạnh khác nhau** (mọi lời
-    // gọi từ `go` sang một file đều trùng id). Một id trỏ 157 chỗ thì không định danh được
-    // gì, tức là hỏng đúng cái việc `eid` sinh ra để làm. Cạnh `imports` không có symbol nên
-    // id của chúng KHÔNG đổi — giữ nguyên tương thích với id đã công bố.
+    // FUNCTION-LEVEL edges must hash BOTH symbols. Measured 2026-08-06 on this very repo: leaving the symbols out,
+    // 2,526 `calls` edges shrank to 949 ids — one id carried **157 different edges** (every call
+    // from `go` into one file shared the same id). An id pointing at 157 places identifies
+    // nothing, i.e. it breaks exactly the job `eid` was created for. `imports` edges have no symbol, so
+    // their ids do NOT change — staying compatible with ids already published.
     const sym = e.fromSymbol || e.toSymbol ? `${e.fromSymbol ?? ""}>${e.toSymbol ?? ""}` : "";
     return { ...e, eid: edgeId(e.from, e.to, `${e.type ?? "imports"}${sym ? `#${sym}` : ""}`, e.kind ?? "declared") };
   });
@@ -113,12 +113,12 @@ export function edgeId(from: string, to: string, kind: string, rel: string): str
 // other the "territory" of the same node set).
 export const SRC_EXT = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py"]);
 
-/** Ngôn ngữ MỞ RỘNG — detect-then-load (user chốt 2026-08-21: zemory phục vụ cả user ngôn ngữ
- *  khác, nhưng "không phải kho nào cũng áp một đống ngôn ngữ" ⇒ kho nào tự nạp đúng thứ kho đó
- *  CÓ; repo thuần ts/js/py không tốn thêm một byte). Node của các ngôn ngữ này có symbol AST
- *  (grammar prebuilt sẵn trong tree-sitter-wasms, nạp LƯỜI theo nhu cầu) nhưng CHƯA có lớp cạnh
- *  import ⇒ mang cờ `noImportLayer` và không bị tính vào `isolated_pct` — đo được phép thử
- *  2026-08-21: isolated đang 29,4/30%, tính cả node chưa-đo-được-cạnh là gate đỏ oan tức thì. */
+/** EXTENDED languages — detect-then-load (user settled 2026-08-21: zemory serves users of other languages
+ *  too, but "not every store applies a pile of languages" ⇒ each store loads exactly what that store
+ *  HAS; a pure ts/js/py repo does not spend a single extra byte). Nodes of these languages have AST symbols
+ *  (grammars prebuilt in tree-sitter-wasms, loaded LAZILY on demand) but NO import edge layer
+ *  yet ⇒ they carry the `noImportLayer` flag and are not counted in `isolated_pct` — the test measured
+ *  2026-08-21: isolated was at 29.4/30%, counting nodes whose edges cannot be measured yet turns the gate falsely red at once. */
 export const EXTRA_LANG_EXT: Record<string, string> = {
   ".sh": "bash",
   ".bash": "bash",
@@ -126,20 +126,20 @@ export const EXTRA_LANG_EXT: Record<string, string> = {
   ".go": "go",
   ".rs": "rust",
   ".cs": "c_sharp",
-  ".rb": "ruby", // đo 2026-08-21: grammar ruby LOAD FAIL — giữ làm ca âm sống, fail-open về regex-rỗng
+  ".rb": "ruby", // measured 2026-08-21: ruby grammar LOAD FAIL — kept as a live negative case, fail-open to empty regex
 };
 
 /**
- * MỘT định nghĩa duy nhất cho câu hỏi *"file này có phải lá mã nguồn không"* — dùng bởi CẢ code
- * graph (`walk` dưới đây) và cây folder chuẩn (`docs/structure-tree.ts`). Hai thứ đó là hai
- * LĂNG KÍNH của cùng một cấu trúc (HP điều 13) nên tập đuôi phải khớp tuyệt đối.
+ * ONE single definition for the question *"is this file a source-code leaf"* — used by BOTH the code
+ * graph (`walk` below) and the standard folder tree (`docs/structure-tree.ts`). Those two are two
+ * LENSES of the same structure (constitution article 13), so the extension sets must match exactly.
  *
- * Vì sao thành hàm chứ không để mỗi bên tự ghép điều kiện: đợt mở đa ngôn ngữ 2026-08-21 thêm
- * `EXTRA_LANG_EXT` cho graph mà **quên cây folder**, và audit cùng ngày đo được trên repo giả:
- * graph 5 node · cây 2 dòng ⇒ **3 node (.go/.java/.sh) có trong graph mà cây không có dòng
- * nào** — đúng thứ hai comment ở hai file tự khai là "không bao giờ được lệch". Điều kiện ghép
- * tay ở hai nơi thì lần sau vẫn sẽ lệch; một hàm thì không.
- * Cổng canh: `structure-sync.test.mjs` so HAI TẬP trên repo giả có đủ 5 loại đuôi.
+ * Why a function rather than each side assembling the condition itself: the multi-language opening of 2026-08-21 added
+ * `EXTRA_LANG_EXT` for the graph but **forgot the folder tree**, and the audit the same day measured on a fake repo:
+ * graph 5 nodes · tree 2 lines ⇒ **3 nodes (.go/.java/.sh) in the graph with no line in the
+ * tree** — exactly what two comments in two files declared "must never drift". A condition assembled by
+ * hand in two places will drift again next time; one function will not.
+ * Guard gate: `structure-sync.test.mjs` compares the TWO SETS on a fake repo with all 5 kinds of extension.
  */
 export function isSourceLeaf(name: string): boolean {
   const ext = extname(name);
@@ -157,11 +157,11 @@ const IGNORE = new Set([
   // run output. Measured 2026-12-02 over every repo of this machine: the only source-like files under a `logs/` folder were
   // 24 SQL copies a warehouse build writes there (git-ignored) - read, they would stand as a second maker of each procedure.
   "logs",
-  // `global-memory/` — GỐC KHO đi xuyên máy (`03_STRUCTURE` dòng 164, dựng 2026-09-14 khi kho tách
-  // khỏi `data/`). Trong đó `files/` là TỆP NGƯỜI DÙNG gửi cho agent, không phải mã của repo.
-  // Thiếu dòng này, graph đếm chúng thành "file nguồn không ai import": đo 2026-09-16 có **162**
-  // tệp mã nằm trong kho (trên 5.445 tệp), đủ để đẩy `isolated_pct` lên 47,9% và làm cổng ĐỎ vì
-  // một thứ không thuộc mã nguồn. Cùng họ với lượt dời kho: chuẩn đổi chỗ mà lớp dẫn xuất không theo.
+  // `global-memory/` — the STORE ROOT that travels across machines (`03_STRUCTURE` line 164, built 2026-09-14 when the store split
+  // off from `data/`). Inside it, `files/` are FILES THE USER sends to the agent, not the repo's code.
+  // Without this line, the graph counts them as "source files nobody imports": measured 2026-09-16 there were **162**
+  // code files inside the store (out of 5,445 files), enough to push `isolated_pct` to 47.9% and turn the gate RED over
+  // something that is not source code. Same family as the store move: the standard changed place and the derived layer did not follow.
   "global-memory",
 ]);
 
@@ -180,8 +180,8 @@ export interface GraphNode {
   bytes: number;
   /** top-level symbol names (functions / classes / exported consts) */
   symbols: string[];
-  /** true = ngôn ngữ mở rộng CHƯA có lớp cạnh import — loại khỏi isolated_pct (đừng phạt
-   *  thứ chưa đo được); symbol đến từ AST nếu grammar nạp được, không thì rỗng (fail-open). */
+  /** true = an extended language with NO import edge layer yet — excluded from isolated_pct (don't penalize
+   *  what cannot be measured yet); symbols come from the AST if the grammar loads, otherwise empty (fail-open). */
   noImportLayer?: boolean;
   /** Phase B (graph-symbols.ts): AST-accurate symbols with kind + line span.
    *  Absent when tree-sitter is unavailable — `symbols` (regex) still stands. */
@@ -230,10 +230,10 @@ function collectFiles(absRoot: string, absDir: string, out: string[], depth: num
 }
 
 // JS/TS: import … from "x" · import "x" · require("x")
-// `import\s*\(` đứng TRƯỚC `import\s*` có chủ đích: bắt import ĐỘNG `await import("x")`.
-// Thiếu nhánh này thì mọi module chỉ được nạp động (lối tắt hook của `cli.ts` nạp gần hết
-// commands/ kiểu đó) thành orphan GIẢ — đo 2026-08-24: `commands/selfupdate.ts` cô lập dù
-// `cli.ts` gọi nó thật, và isolated_pct đội lên vì đúng loại node này.
+// `import\s*\(` stands BEFORE `import\s*` on purpose: it catches DYNAMIC imports `await import("x")`.
+// Without this branch, every module that is only loaded dynamically (the hook shortcut in `cli.ts` loads almost all of
+// commands/ that way) becomes a FAKE orphan — measured 2026-08-24: `commands/selfupdate.ts` isolated even though
+// `cli.ts` really calls it, and isolated_pct went up because of exactly this kind of node.
 const JS_IMPORT_RE = /(?:import[\s\S]*?from\s*|import\s*\(\s*|import\s*|export[\s\S]*?from\s*|require\s*\(\s*)["']([^"']+)["']/g;
 const JS_SYMBOL_RE = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\*?\s+([A-Za-z0-9_$]+)|class\s+([A-Za-z0-9_$]+)|(?:const|let)\s+([A-Za-z0-9_$]+)\s*=)/;
 // Python: from a.b import c  ·  import a.b  ·  from . import x
@@ -362,9 +362,9 @@ export function buildCodeGraph(root: string): CodeGraph {
   const absFiles: string[] = [];
   collectFiles(root, root, absFiles, 0);
   const ids = absFiles.map((abs) => relative(root, abs).replace(/\\/g, "/"));
-  // Đọc §3 của repo MỘT lần, ngoài vòng lặp file (`declaredSlots` mở file mỗi lần gọi).
+  // Reads the repo's §3 ONCE, outside the file loop (`declaredSlots` opens the file on every call).
   const slotDict = slotDictFor(root);
-  const declaredHere = declaredSlots(root); // chỉ slot repo TỰ KHAI — điều kiện leo cha tự do
+  const declaredHere = declaredSlots(root); // only the slots the repo DECLARES ITSELF — the condition for climbing to a free-form parent
   const idSet = new Set(ids);
   const absById = new Map<string, string>();
   ids.forEach((id, i) => absById.set(id, absFiles[i]));
@@ -394,9 +394,9 @@ export function buildCodeGraph(root: string): CodeGraph {
     } catch {
       continue; // fail-open
     }
-    // Ngôn ngữ mở rộng: regex import/symbol của js/py KHÔNG hiểu cú pháp họ — chạy lên chỉ
-    // đẻ rác. Node vẫn vào graph (đếm được, AST enrich lấp symbol nếu grammar nạp được),
-    // cạnh import để trống + cờ noImportLayer cho fitness biết đường mà không phạt oan.
+    // Extended languages: the js/py import/symbol regexes do NOT understand their syntax — running them only
+    // spawns junk. The node still goes into the graph (countable, AST enrichment fills symbols if the grammar loads),
+    // import edges left empty + the noImportLayer flag so fitness knows its way and does not penalize wrongly.
     const place = placeOf(id, slotDict, declaredHere);
     let sql: SqlFacts | null = null;
     if (isSqlFile(id)) {
@@ -449,9 +449,9 @@ export function buildCodeGraph(root: string): CodeGraph {
     n.fanIn = fanIn.get(n.id) ?? 0;
     n.fanOut = fanOut.get(n.id) ?? 0;
   }
-  // `orphans` = 0 cạnh VÀ đã đo được cạnh. Node ngôn ngữ mở rộng chưa có parser import thì
-  // "0 cạnh" là giới hạn phép đo — gọi nó mồ côi là bề mặt nói dối (cùng lý do fitness loại
-  // chúng khỏi isolated_pct; hai bề mặt phải nói MỘT câu, lệch nhau là đọc sai một chỗ).
+  // `orphans` = 0 edges AND edges could be measured. For an extended-language node with no import parser yet,
+  // "0 edges" is a limit of the measurement — calling it an orphan is a lying surface (same reason fitness excludes
+  // them from isolated_pct; the two surfaces must say ONE thing, a drift between them is a misreading somewhere).
   const orphans = nodes.filter((n) => countsForImportHealth(n) && n.fanIn === 0 && n.fanOut === 0).map((n) => n.id);
   const slots = new Set(nodes.map((n) => n.slot).filter(Boolean));
   const bytes = nodes.reduce((n, x) => n + x.bytes, 0);
@@ -501,47 +501,47 @@ export const HUB_FANIN = 8;
 export const FITNESS_GATES = { hubPct: 20, isolatedPct: 4, utilViolations: 0 };
 
 /**
- * SÀN SỐ LƯỢNG cho `isolated_pct` — dưới mức này thì PHẦN TRĂM không có nghĩa, không phán.
+ * COUNT FLOOR for `isolated_pct` — below this level the PERCENTAGE means nothing, no judgment.
  *
- * Bắt được nhờ gate 2026-09-02: siết trần 30%→4% làm ĐỎ luôn fixture "repo nhỏ lành mạnh" của
- * `graph.test.mjs` — 1 file cô lập trên 3 file = 33%, mà đó là một repo 3 file có điểm vào, không
- * phải code mục. Một tỉ lệ trên mẫu bé là nhiễu, không phải bằng chứng.
- * Cùng doctrine đã trả giá ở `plan/17 §1.3b` (`ABSTAIN_MIN_VECTORS`): *"ngưỡng TUYỆT ĐỐI chỉ có
- * nghĩa khi chỉ mục đủ DÀY"* — ở đó kho thưa làm mọi hàng xóm trông "xa", ở đây mẫu bé làm mọi
- * điểm vào trông như "rác".
- * Chọn SÀN THEO SỐ ĐẾM, không theo cỡ repo: sàn-theo-cỡ sẽ tha cho một repo 20 file có 5 module
- * chết (25%!), còn sàn-theo-đếm vẫn bắt (5 ≥ 3 và 25% > 4%). Đỏ đòi ĐỦ HAI: đủ nhiều VÀ đủ tỉ lệ.
+ * Caught thanks to the gate 2026-09-02: tightening the ceiling 30%→4% turned RED the "small healthy repo" fixture of
+ * `graph.test.mjs` — 1 isolated file out of 3 files = 33%, yet that is a 3-file repo with an entry point, not
+ * rotten code. A ratio over a tiny sample is noise, not evidence.
+ * The same doctrine paid for in `plan/17 §1.3b` (`ABSTAIN_MIN_VECTORS`): *"an ABSOLUTE threshold only means
+ * something when the index is DENSE enough"* — there a sparse store makes every neighbor look "far", here a tiny sample makes every
+ * entry point look like "junk".
+ * A floor BY COUNT, not by repo size: a size-based floor would let off a 20-file repo with 5 dead
+ * modules (25%!), while the count-based floor still catches it (5 ≥ 3 and 25% > 4%). Red requires BOTH: many enough AND a high enough ratio.
  */
 export const ISOLATED_MIN_COUNT = 3;
 
 /**
- * File thuộc lớp ĐIỂM VÀO — thứ mà theo CẤU TRÚC không bao giờ có cạnh import trong project.
+ * Files of the ENTRY-POINT class — things that, by STRUCTURE, never have an import edge inside the project.
  *
- * 🔴 Vì sao loại khỏi `isolated_pct` (user chốt 2026-09-02, sau khi audit đo ra cổng này đỏ OAN).
- * Mục đích của phép đo là bắt **module chết** — module có thật mà không ai import. Nhưng bản cũ
- * đếm cả những thứ KHÔNG THỂ được import: file test (chỉ trình chạy test gọi, và chúng nạp từ
- * `dist/` chứ không từ `src/`), script độc lập, hook do host gọi lúc chạy, tài sản template, file
- * cấu hình do công cụ đọc. Đo 2026-09-02: **88/272 cô lập (32,4% > trần 30%) nhưng 0 code chết** —
+ * 🔴 Why excluded from `isolated_pct` (user settled 2026-09-02, after an audit measured this gate going WRONGLY red).
+ * The purpose of the measurement is to catch **dead modules** — modules that exist but nobody imports. But the old version
+ * also counted things that CANNOT be imported: test files (only the test runner calls them, and they load from
+ * `dist/` not from `src/`), standalone scripts, hooks the host calls at run time, template assets, config
+ * files read by tools. Measured 2026-09-02: **88/272 isolated (32.4% > the 30% ceiling) but 0 dead code** —
  * 65 test · 17 script · 2 hook · 2 template · `eslint.config.js` · `platform/window.ts` (daemon
- * SPAWN nó bằng đường dẫn). Hệ quả tệ hơn cả con số sai: mẫu số bị chi phối bởi SỐ FILE TEST, nên
- * cổng **đỏ thêm mỗi lần thêm một test** — nó phạt đúng việc tốt, và một cổng không bao giờ xanh
- * được thì sớm muộn bị bỏ qua (`02_RULES`: gate nhiễu ⇒ gate bị bỏ qua).
- * Cùng doctrine với `noImportLayer` đã có: *đừng phạt thứ chưa/không đo được cạnh*.
- * ⚠ Đánh đổi nói thẳng: loại ra thì phép đo THÔI nhìn thấy "test không ai chạy" / "script không ai
- * gọi". Chấp nhận được vì trình chạy test quét cả thư mục và script được gọi từ `package.json`
- * hoặc bằng tay — còn module chết thì KHÔNG có cơ chế nào khác bắt.
+ * SPAWNS it by path). A consequence worse than the wrong number: the denominator is dominated by the NUMBER OF TEST FILES, so
+ * the gate **gets redder every time a test is added** — it penalizes exactly the good work, and a gate that can never go green
+ * is sooner or later ignored (`02_RULES`: a noisy gate ⇒ the gate gets ignored).
+ * The same doctrine as the existing `noImportLayer`: *don't penalize what has no measurable edges yet / at all*.
+ * ⚠ The trade-off said plainly: excluding them, the measurement STOPS seeing "tests nobody runs" / "scripts nobody
+ * calls". Acceptable because the test runner scans the whole folder and scripts are called from `package.json`
+ * or by hand — while dead modules have NO other mechanism to catch them.
  */
 /**
- * Node này có nằm trong DIỆN ĐO sức khoẻ lớp import không — dùng CHUNG cho `orphans` VÀ
+ * Whether this node is in the SCOPE of the import-layer health measurement — SHARED by `orphans` AND
  * `isolated_pct`.
  *
- * 🔴 MỘT phép cho HAI bề mặt, vì bất biến đã ghi ngay tại `orphans` (và ở `plan/13 §9`):
- * *"hai bề mặt phải nói MỘT câu, lệch nhau là đọc sai một chỗ"*. Bản đầu của phép loại lớp
- * điểm-vào (2026-09-02) chỉ áp cho `graphFitness` và QUÊN `orphans` ⇒ cùng một file test vừa bị
- * loại khỏi `isolated_pct` vừa nằm trong `orphans`, mà `orphans` hiện lên UI thật (bộ lọc
- * "chỉ orphan" + số đếm ở `graph-render.js`) ⇒ UI báo ~82 mồ côi trong khi cổng nói 1. Đúng lỗi
- * "vá một bề mặt, quên bề mặt kia" đã trả giá cùng ngày ở `webLaneLinked`. Nguồn TRÙNG thì sớm
- * muộn cũng lệch; một hàm thì không.
+ * 🔴 ONE test for TWO surfaces, because of the invariant written right at `orphans` (and in `plan/13 §9`):
+ * *"the two surfaces must say ONE thing, a drift between them is a misreading somewhere"*. The first version of the
+ * entry-point class exclusion (2026-09-02) only applied to `graphFitness` and FORGOT `orphans` ⇒ the same test file was both
+ * excluded from `isolated_pct` and listed in `orphans`, and `orphans` shows up in the real UI (the
+ * "orphans only" filter + the count in `graph-render.js`) ⇒ the UI reported ~82 orphans while the gate said 1. Exactly the bug
+ * "patch one surface, forget the other" paid for the same day in `webLaneLinked`. DUPLICATE sources drift sooner
+ * or later; one function does not.
  */
 export function countsForImportHealth(n: { id: string; noImportLayer?: boolean }): boolean {
   return !n.noImportLayer && !isEntryClassFile(n.id);
@@ -551,12 +551,12 @@ export function isEntryClassFile(id: string): boolean {
   const p = id.replace(/\\/g, "/").toLowerCase();
   return (
     /(^|\/)tests?\//.test(p) || // backend/test/…
-    /\.test\.(mjs|cjs|js|ts|tsx)$/.test(p) || // …/x.test.mjs ở bất kỳ đâu
-    /(^|\/)scripts?\//.test(p) || // backend/scripts/… — điểm vào chạy tay/npm
-    /(^|\/)hooks\//.test(p) || // docs/hooks/guard.cjs — host gọi lúc chạy
-    /(^|\/)docs_template\//.test(p) || // tài sản bản mẫu, không thuộc cây import của repo
+    /\.test\.(mjs|cjs|js|ts|tsx)$/.test(p) || // …/x.test.mjs anywhere
+    /(^|\/)scripts?\//.test(p) || // backend/scripts/… — entry points run by hand/npm
+    /(^|\/)hooks\//.test(p) || // docs/hooks/guard.cjs — the host calls it at run time
+    /(^|\/)docs_template\//.test(p) || // template assets, not part of the repo's import tree
     /(^|\/)attic\/legacy-templates\//.test(p) || // the templates the sets replaced: reference only, nothing imports them
-    /\.config\.(js|mjs|cjs|ts)$/.test(p) // eslint.config.js — công cụ đọc, không ai import
+    /\.config\.(js|mjs|cjs|ts)$/.test(p) // eslint.config.js — read by tools, nobody imports it
   );
 }
 
@@ -589,11 +589,11 @@ export function graphFitness(g: CodeGraph): GraphFitness {
     .sort((a, b) => b.fanIn - a.fanIn || cmpId(a.id, b.id))
     .map((n) => ({ id: n.id, fanIn: n.fanIn }));
   const hubPct = files ? Math.round((hubs.length / files) * 1000) / 10 : 0;
-  // isolated_pct CHỈ tính trên node có LỚP CẠNH IMPORT (2026-08-21): ngôn ngữ mở rộng chưa có
-  // parser import thì "0 cạnh" là giới hạn của phép đo, không phải bệnh của repo — tính cả
-  // vào là mở thêm một ngôn ngữ đỏ oan một lần (đo: 29,4/30% trước khi mở).
-  // …và KHÔNG tính lớp ĐIỂM VÀO (2026-09-02, user chốt): xem `isEntryClassFile`. Trước bản này
-  // 65 file test + 17 script chiếm 82/88 "cô lập", tức cổng đo SỐ FILE TEST chứ không đo code chết.
+  // isolated_pct counts ONLY nodes WITH an IMPORT EDGE LAYER (2026-08-21): for an extended language with no
+  // import parser yet, "0 edges" is a limit of the measurement, not an illness of the repo — counting them
+  // would make opening each new language falsely red once (measured: 29.4/30% before opening).
+  // …and does NOT count the ENTRY-POINT class (2026-09-02, user settled): see `isEntryClassFile`. Before this version
+  // 65 test files + 17 scripts made up 82/88 of the "isolated", i.e. the gate measured the NUMBER OF TEST FILES, not dead code.
   const excluded = g.nodes.filter((n) => !countsForImportHealth(n));
   const eligible = g.nodes.filter((n) => countsForImportHealth(n));
   const isolated = eligible.filter((n) => n.fanIn === 0 && n.fanOut === 0).sort((a, b) => cmpId(a.id, b.id));
@@ -618,23 +618,23 @@ export function graphFitness(g: CodeGraph): GraphFitness {
       metric: "isolated_pct",
       value: isolatedPct,
       threshold: FITNESS_GATES.isolatedPct,
-      // Đỏ đòi ĐỦ HAI điều kiện: đủ NHIỀU (sàn đếm — xem `ISOLATED_MIN_COUNT`) VÀ vượt tỉ lệ.
+      // Red requires BOTH conditions: MANY enough (the count floor — see `ISOLATED_MIN_COUNT`) AND over the ratio.
       passed: isolated.length < ISOLATED_MIN_COUNT || isolatedPct <= FITNESS_GATES.isolatedPct,
-      // 🔴 NÓI ĐÚNG THỨ NÓ ĐẾM (sửa 2026-09-02): câu cũ là "no intra-project edges" — SAI, và
-      // chính nó làm audit đọc lệch. `fanIn/fanOut` chỉ dựng từ **lớp IMPORT**; hai lớp kia của
-      // graph không được tính. Đo trên repo này: `imports` 445 cạnh ⇒ 88/272 cô lập (32,4%), mà
-      // thêm `calls` (4.482 cạnh) vào là còn **6/272 (2,2%)**. Cố ý KHÔNG đếm `calls` — nó là cạnh
-      // SUY LUẬN (name-match), để nó bịt miệng một tín hiệu code-chết là trái điều 13.
-      // Và soi tay đủ 88 file: 65 test · 17 script · `platform/window.ts` (daemon SPAWN nó bằng
-      // đường dẫn, không import) · 2 hook `guard.cjs` (host gọi lúc chạy) · 2 tài sản template ·
-      // `eslint.config.js` ⇒ **0 code chết**. Tức con số này đang bị chi phối bởi SỐ FILE TEST,
-      // nên nó chỉ đỏ thêm mỗi lần thêm test — xem `05_TODO` nếu muốn đổi định nghĩa (việc của user).
+      // 🔴 SAY EXACTLY WHAT IT COUNTS (fixed 2026-09-02): the old sentence was "no intra-project edges" — WRONG, and
+      // it is what made the audit misread. `fanIn/fanOut` are built only from the **IMPORT layer**; the other two layers of the
+      // graph are not counted. Measured on this repo: `imports` 445 edges ⇒ 88/272 isolated (32.4%), while
+      // adding `calls` (4,482 edges) leaves **6/272 (2.2%)**. DELIBERATELY does NOT count `calls` — it is an
+      // INFERRED edge (name-match), letting it silence a dead-code signal goes against constitution article 13.
+      // And all 88 files inspected by hand: 65 tests · 17 scripts · `platform/window.ts` (the daemon SPAWNS it by
+      // path, not import) · 2 `guard.cjs` hooks (the host calls them at run time) · 2 template assets ·
+      // `eslint.config.js` ⇒ **0 dead code**. So this number is dominated by the NUMBER OF TEST FILES,
+      // so it only gets redder each time a test is added — see `05_TODO` to change the definition (the user's call).
       detail:
         `${isolated.length}/${eligible.length} source file(s) with no IMPORT edge` +
         `${isolated.length ? `: ${isolated.slice(0, 5).map((n) => n.id).join(", ")}${isolated.length > 5 ? ", …" : ""}` : ""}` +
         ` · ${excluded.length} excluded as entry-class (test/script/hook/template/config) or without an import layer` +
-        // Chỉ nói tới sàn khi nó THẬT SỰ đang cứu (tỉ lệ đã vượt trần mà số đếm chưa tới sàn).
-        // Nói cả khi tỉ lệ vốn đã đạt thì đọc ra thành "cổng bị tắt", tức lại một câu lệch nghĩa.
+        // Only mentions the floor when it is REALLY rescuing (the ratio is over the ceiling but the count has not reached the floor).
+        // Saying it even when the ratio already passes reads as "the gate is turned off", i.e. yet another misleading sentence.
         (isolatedPct > FITNESS_GATES.isolatedPct && isolated.length < ISOLATED_MIN_COUNT
           ? ` · over the ratio but UNDER the floor of ${ISOLATED_MIN_COUNT} isolated file(s), so the ratio is not judged (a ratio on a tiny population is noise)`
           : "") +
@@ -656,7 +656,7 @@ export function graphFitness(g: CodeGraph): GraphFitness {
 // ── Impact (plan 13 §9 Phase A — `zemory graph impact <file>`) ──────────────
 // ADVISORY blast-radius: who imports this file (direct + transitive), what it
 // imports, and a hub flag. Data only — the host's permission system governs
-// edits (HP điều 10), zemory never blocks.
+// edits (constitution article 10), zemory never blocks.
 
 export interface FileImpact {
   /** resolved graph id, or null with `candidates` when the query is ambiguous */
@@ -679,8 +679,8 @@ export interface FileImpact {
  *  against graph ids, then report its blast radius. */
 export function fileImpact(g: CodeGraph, query: string): FileImpact {
   const empty: FileImpact = { file: null, candidates: [], fanIn: 0, fanOut: 0, isHub: false, importers: [], imports: [], transitiveImporters: [], symbols: [], loc: 0 };
-  // Matcher dời ra `matchFileId` (2026-08-21) — `graph path` cần đúng cùng cách hiểu "khớp";
-  // giữ hai bản là thế nào cũng lệch.
+  // The matcher moved out to `matchFileId` (2026-08-21) — `graph path` needs exactly the same notion of "match";
+  // keeping two copies is bound to drift.
   const m = matchFileId(g, query);
   if (!m.id && m.candidates.length) return { ...empty, candidates: m.candidates };
   if (!m.id) return empty;
@@ -720,12 +720,12 @@ export function fileImpact(g: CodeGraph, query: string): FileImpact {
   };
 }
 
-// ── Hấp thụ từ khảo sát Graphify 2026-08-21 (user chốt "2 hệ hỗ trợ nhau, mượn cái nó thắng"):
-//    `path A B` lấp đúng lỗ tự nhận ở §1 plan 13 — "graph chưa trả lời được traceability đa-hop".
-//    Thuần BFS trên cạnh ĐÃ CÓ, 0 dependency, 0 LLM (điều 6/13); Leiden/wiki cố ý KHÔNG mang theo.
+// ── Absorbed from the Graphify survey 2026-08-21 (user settled "the 2 systems support each other, borrow what it wins at"):
+//    `path A B` fills exactly the self-admitted hole in §1 of plan 13 — "the graph cannot answer multi-hop traceability yet".
+//    Pure BFS over EXISTING edges, 0 dependencies, 0 LLM (constitution articles 6/13); Leiden/wiki DELIBERATELY NOT brought along.
 
-/** Matcher file-id dùng chung (exact → suffix → basename) — MỘT nguồn cho impact lẫn path;
- *  hai bản matcher là hai cách hiểu "khớp" rồi thế nào cũng lệch (bài học nguồn-trùng). */
+/** Shared file-id matcher (exact → suffix → basename) — ONE source for both impact and path;
+ *  two matchers are two notions of "match" and are bound to drift (the duplicate-source lesson). */
 export function matchFileId(g: CodeGraph, query: string): { id: string | null; candidates: string[] } {
   const q = query.replace(/\\/g, "/").replace(/^\.\//, "");
   const ids = g.nodes.map((n) => n.id);
@@ -745,13 +745,13 @@ export interface PathStep {
   to: string;
   type: string;
   kind: "declared" | "inferred";
-  /** false = cạnh gốc chiều ngược lại (BFS đi hai chiều — "liên quan" không có hướng, nhưng
-   *  bước in ra phải nói thật cạnh thật trỏ chiều nào). */
+  /** false = the original edge points the other way (BFS goes both ways — "related" has no direction, but
+   *  the printed step must tell the truth about which way the real edge points). */
   forward: boolean;
 }
 
-/** Đường NGẮN NHẤT giữa hai node qua bộ cạnh đã gộp (imports · calls · api …).
- *  BFS không hướng, tất định (cạnh duyệt theo thứ tự đầu vào); null = không nối được. */
+/** The SHORTEST path between two nodes over the merged edge set (imports · calls · api …).
+ *  Undirected BFS, deterministic (edges walked in input order); null = cannot be connected. */
 export function shortestPathEdges(
   edges: Array<{ from: string; to: string; type: string; kind: "declared" | "inferred" }>,
   from: string,
@@ -793,8 +793,8 @@ export function shortestPathEdges(
   return null;
 }
 
-/** Top "god node" theo tổng bậc (fan-in + fan-out) — bản xếp hạng cho fitness report;
- *  con số từng node vốn đã có, đây chỉ là BẢN IN người đọc nhanh được. */
+/** Top "god nodes" by total degree (fan-in + fan-out) — the ranking for the fitness report;
+ *  the per-node numbers already exist, this is just a PRINTOUT a reader can scan quickly. */
 export function topHubs(g: CodeGraph, n = 5): Array<{ id: string; fanIn: number; fanOut: number; slot?: string }> {
   return [...g.nodes]
     .sort((a, b) => b.fanIn + b.fanOut - (a.fanIn + a.fanOut))

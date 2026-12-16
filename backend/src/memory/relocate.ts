@@ -35,44 +35,44 @@ import { Q } from "./store/queries.js";
 const DB_NAME = "global_memory.db";
 const CONFIG_NAME = "config.json";
 
-// ── Cả CỤM kho, không chỉ mỗi file .db ───────────────────────────────────────
-// Vì sao viết theo lối "chở HẾT, chừa theo danh sách" chứ không "chở theo danh sách":
-// bản cũ liệt kê đích danh (db + config + models) nên MỌI thư mục sinh ra sau đó —
+// ── The WHOLE store CLUSTER, not just the .db file ───────────────────────────────────────
+// Why it is written as "carry EVERYTHING, leave out by a list" rather than "carry by a list":
+// the old version listed things by name (db + config + models) so EVERY folder created after that —
 // `secrets/` · `share.key` · `projects.json` · `browser/` · `imports/` · `logs/` ·
-// `cockpit/` · `context-guard/` · `backups/` — đều bị bỏ lại **âm thầm**. Đó không phải
-// bất tiện: chìa danh tính ở lại trong thư mục đang bị đồng bộ đám mây là lỗ HP điều 7,
-// và đã xảy ra thật (05/08). Danh sách trắng luôn thiếu thứ chưa ai nghĩ ra; danh sách
-// ĐEN thì thứ mới mặc định được chở — sai về phía an toàn.
+// `cockpit/` · `context-guard/` · `backups/` — was left behind **silently**. That is not
+// an inconvenience: an identity key left in a cloud-synced folder is a constitution article 7 hole,
+// and it really happened (05/08). An allow list always misses what no one has thought of yet; a
+// DENY list carries new things by default — wrong on the safe side.
 
-/** Bí mật. Không tới nơi ⇒ HUỶ cả cuộc dời, không để chìa nằm lại chỗ cũ (HP điều 7/14). */
+/** Secrets. If they do not arrive ⇒ CANCEL the whole move, do not leave a key behind in the old place (constitution articles 7/14). */
 const CRITICAL = new Set(["share.key", "secrets"]);
 
 /**
- * Những gì CỐ Ý ở lại. Ba nhóm, đều là vật-của-chỗ-cũ chứ không phải kho đang sống:
- * bản sao lưu của chính lệnh này, vật chứng hỏng hóc (cồng kềnh, gắn với sự cố cũ),
- * và khoá runtime (đã ôi ngay khi tiến trình đổi chỗ).
+ * What DELIBERATELY stays. Three groups, all things-of-the-old-place rather than the live store:
+ * this command's own backups, failure evidence (bulky, tied to old incidents),
+ * and runtime locks (stale the moment the process moves).
  */
 function staysBehind(name: string): boolean {
-  if (name === DB_NAME || name.startsWith(`${DB_NAME}-`)) return true; // .db + -wal/-shm: đi đường riêng
+  if (name === DB_NAME || name.startsWith(`${DB_NAME}-`)) return true; // .db + -wal/-shm: go their own way
   if (name.endsWith(".bak")) return true;
   if (name.startsWith("corrupt-")) return true;
-  if (/^global_memory\..+\.db$/.test(name)) return true; // bản hỏng đặt tên kiểu HONG-...
+  if (/^global_memory\..+\.db$/.test(name)) return true; // broken copies named like HONG-...
   if (name.endsWith(".lock")) return true;
   return false;
 }
 
 export interface ClusterMove {
-  /** Tên đã sang được thư mục mới. */
+  /** Names that made it to the new folder. */
   moved: string[];
-  /** Tên cố ý để lại (xem `staysBehind`) — in ra để người dùng biết còn gì ở chỗ cũ. */
+  /** Names deliberately left behind (see `staysBehind`) — printed so the user knows what remains in the old place. */
   left: string[];
-  /** Đích đã có sẵn tên này ⇒ KHÔNG đè, nguồn Ở LẠI. Dính `CRITICAL` thì huỷ cả cuộc dời. */
+  /** The target already has this name ⇒ NOT overwritten, the source STAYS. If it hits `CRITICAL` the whole move is cancelled. */
   conflict: string[];
-  /** Chép hỏng. Dính `CRITICAL` thì huỷ cả cuộc dời. */
+  /** Copy failed. If it hits `CRITICAL` the whole move is cancelled. */
   failed: string[];
 }
 
-/** Chép (CHƯA xoá nguồn) mọi thứ thuộc cụm kho sang thư mục mới. */
+/** Copies (WITHOUT deleting the source yet) everything belonging to the store cluster to the new folder. */
 function copyCluster(from: string, to: string): ClusterMove {
   const out: ClusterMove = { moved: [], left: [], conflict: [], failed: [] };
   let entries: string[];
@@ -88,8 +88,8 @@ function copyCluster(from: string, to: string): ClusterMove {
     }
     const dst = join(to, name);
     if (existsSync(dst)) {
-      // Đích đã có sẵn: KHÔNG đè (có thể là kho cũ hợp lệ của máy này). Nhưng nguồn
-      // Ở LẠI — với bí mật thì chính đó là mối nguy, nên phía gọi sẽ huỷ, không im.
+      // Target already exists: NOT overwritten (it may be a valid old store of this machine). But the source
+      // STAYS — for secrets that is exactly the danger, so the caller will cancel, not stay silent.
       out.conflict.push(name);
       continue;
     }
@@ -107,8 +107,8 @@ function copyCluster(from: string, to: string): ClusterMove {
  *  real ~/.zemory. `pinned` mirrors the GLOBAL_MEMORY_DB env override. */
 export interface StoragePaths {
   dir: string;
-  /** Gốc KHO (plan/25 §1). Vắng ⇒ trùng `dir` = bố cục một-thư-mục cũ. Test tiêm đường
-   *  này để không bao giờ đụng con trỏ thật ở home. */
+  /** Store ROOT (plan/25 §1). Absent ⇒ same as `dir` = the old single-folder layout. Tests inject this path
+   *  so they never touch the real pointer in home. */
   storeRoot?: string;
   db: string;
   pointer: string;
@@ -141,10 +141,10 @@ export interface StorageInfo {
 /**
  * A folder a desktop cloud client keeps in sync — a live WAL DB there corrupts.
  *
- * Không còn chỉ soi TÊN thư mục: tên là thứ yếu nhất. Hai lần hỏng kho thật (03/08 và
- * 04/08) đường dẫn đều KHÔNG mang chữ "Drive" nào, thứ cuốn nó đi là kênh backup máy
- * khai trong sổ của DriveFS. `cloudSyncReport` đọc đúng những nguồn khai đó; tên thư mục
- * giờ chỉ là một trong năm bằng chứng.
+ * No longer looks only at the folder NAME: the name is the weakest sign. In the two real store failures (03/08 and
+ * 04/08) the paths carried NO "Drive" word at all; what swept it away was the machine backup channel
+ * declared in DriveFS's registry. `cloudSyncReport` reads exactly those declared sources; the folder name
+ * is now only one of five pieces of evidence.
  */
 export function looksLikeCloudSync(dir: string): boolean {
   return cloudSyncReport(dir).atRisk;
@@ -193,18 +193,18 @@ function setStoragePointer(dataDir: string | null, paths: StoragePaths = livePat
     }
     return;
   }
-  // Con trỏ này quyết định zemory tìm DB ở đâu. Ghi hỏng nửa chừng ⇒ JSON cụt ⇒
-  // resolveMemoryDir() rơi về thư mục home và MỞ RA MỘT BỘ NHỚ RỖNG bên cạnh DB thật.
-  // GIỮ `memoryRoot` đang có: file này mang HAI đường (plan/25 §1a-1), ghi đè cả object
-  // là âm thầm kéo gốc kho về lại thư mục máy — và kéo theo cả kho đi sang máy khác.
+  // This pointer decides where zemory looks for the DB. A half-finished write ⇒ truncated JSON ⇒
+  // resolveMemoryDir() falls back to the home folder and OPENS AN EMPTY MEMORY next to the real DB.
+  // KEEPS the existing `memoryRoot`: this file carries TWO paths (plan/25 §1a-1), overwriting the whole object
+  // silently pulls the store root back to the machine folder — and drags the store along to another machine.
   const keep = readPointerAt(paths.pointer).memoryRoot;
   writeJsonAtomic(paths.pointer, keep ? { dataDir, memoryRoot: keep } : { dataDir });
   clearStoragePointerCache();
 }
 
-/** Đọc con trỏ TẠI ĐƯỜNG ĐƯỢC TRUYỀN. Cố ý KHÔNG dùng `readStoragePointer()`: hàm đó
- *  luôn đọc con trỏ ở home, nên một lời gọi có `paths` tiêm vào sẽ đọc nhầm file của máy
- *  — vừa sai trong test, vừa sai ở mọi đường gọi có tiêm đường. */
+/** Reads the pointer AT THE PATH PASSED IN. DELIBERATELY does NOT use `readStoragePointer()`: that function
+ *  always reads the pointer in home, so a call with injected `paths` would read the machine's file by mistake
+ *  — wrong in tests, and wrong on every call path that injects paths. */
 function readPointerAt(file: string): { dataDir?: string; memoryRoot?: string } {
   try {
     const parsed = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
@@ -235,7 +235,7 @@ export interface RelocateResult {
   backup: string | null;
   /** True when there was no DB to move — only the pointer was set. */
   pointerOnly: boolean;
-  /** Cả cụm kho đi kèm: cái gì sang, cái gì cố ý ở lại, cái gì chép hỏng. */
+  /** The whole store cluster along with it: what moved, what deliberately stayed, what failed to copy. */
   cluster: ClusterMove;
 }
 
@@ -266,8 +266,8 @@ export function relocateMemory(targetDir: string, opts: { force?: boolean; paths
   }
   mkdirSync(to, { recursive: true });
 
-  // Chưa có DB → không có gì để verify, NHƯNG cụm vẫn có thể tồn tại (chìa/két/settings
-  // sinh ra trước lần ingest đầu). Bỏ qua chúng ở nhánh này là để lại đúng thứ nguy hiểm nhất.
+  // No DB yet → nothing to verify, BUT the cluster may still exist (key/vault/settings
+  // created before the first ingest). Skipping them in this branch would leave behind exactly the most dangerous things.
   if (!existsSync(oldDb)) {
     const only = copyCluster(from, to);
     setStoragePointer(to, P);
@@ -275,7 +275,7 @@ export function relocateMemory(targetDir: string, opts: { force?: boolean; paths
       try {
         rmSync(join(from, name), { recursive: true, force: true });
       } catch {
-        /* bản mới đã sống; đây chỉ là rác ở chỗ cũ */
+        /* the new copy is already live; this is only junk in the old place */
       }
     }
     return {
@@ -332,8 +332,8 @@ export function relocateMemory(targetDir: string, opts: { force?: boolean; paths
   } finally {
     chk.close();
   }
-  // 2b. CHÉP cả cụm (chưa xoá nguồn): settings · registry · chìa · két · model cache ·
-  //     profile trình duyệt · kho import · log · cockpit · context-guard · backups…
+  // 2b. COPY the whole cluster (source not deleted yet): settings · registry · key · vault · model cache ·
+  //     browser profiles · import store · logs · cockpit · context-guard · backups…
   const cluster = copyCluster(from, to);
 
   // 3. VERIFY the copy before committing to it.
@@ -355,10 +355,10 @@ export function relocateMemory(targetDir: string, opts: { force?: boolean; paths
     throw error instanceof Error ? error : new Error("Verify failed");
   }
 
-  // 3b. BÍ MẬT không tới nơi được ⇒ HUỶ khi con trỏ CHƯA lật, nên chưa có gì đổi. Hai ca
-  //     đều tính: chép HỎNG, và đích ĐÃ CÓ tên đó (khi ấy nguồn ở lại — chính là cái lỗ).
-  //     Dời nửa vời mà chìa nằm lại thư mục đang đồng bộ đám mây là sự cố thật 05/08;
-  //     thà không dời còn hơn dời hở.
+  // 3b. SECRETS could not arrive ⇒ CANCEL while the pointer has NOT flipped yet, so nothing has changed. Both cases
+  //     count: a FAILED copy, and a target that ALREADY HAS that name (then the source stays — that is the hole itself).
+  //     A half-done move with the key left in a cloud-synced folder was a real incident on 05/08;
+  //     better not to move at all than to move with a gap.
   const criticalStuck = [...cluster.failed, ...cluster.conflict].filter((n) => CRITICAL.has(n));
   if (criticalStuck.length) {
     rmSync(newDb, { force: true });
@@ -378,7 +378,7 @@ export function relocateMemory(targetDir: string, opts: { force?: boolean; paths
     try {
       rmSync(join(from, name), { recursive: true, force: true });
     } catch {
-      /* nguồn không xoá được: bản mới đã sống, đây chỉ là rác ở chỗ cũ */
+      /* source could not be deleted: the new copy is already live, this is only junk in the old place */
     }
   }
 
@@ -403,36 +403,36 @@ export function relocateMemory(targetDir: string, opts: { force?: boolean; paths
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GỐC KHO (plan/25 §1a) — dời ĐÚNG hai mục: `global_memory.db` và `channel/`.
-// KHÁC `relocateMemory` ở trên, vốn dời CẢ CỤM của máy. Ở đây cụm PHẢI ở lại:
-// `share.key` · `secrets/` · `browser/` (phiên đăng nhập) · `models/` · `backups/`
-// không bao giờ được đi sang máy khác (HP điều 14).
+// STORE ROOT (plan/25 §1a) — moves EXACTLY two items: `global_memory.db` and `channel/`.
+// UNLIKE `relocateMemory` above, which moves the machine's WHOLE CLUSTER. Here the cluster MUST stay:
+// `share.key` · `secrets/` · `browser/` (sign-in sessions) · `models/` · `backups/`
+// must never go to another machine (constitution article 14).
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Tên được phép sang gốc kho. Danh sách TƯỜNG MINH, không phải "mọi thứ trừ X":
- *  bài học của `copyCluster` là cái không được gọi tên sẽ đi theo nhánh mặc định,
- *  và ở đây nhánh mặc định sai nghĩa là mang bí mật đi. */
+/** Names allowed to move to the store root. An EXPLICIT list, not "everything except X":
+ *  the lesson of `copyCluster` is that what is not named follows the default branch,
+ *  and here a wrong default branch means carrying secrets away. */
 const STORE_MEMBERS = [DB_NAME, `${DB_NAME}-wal`, `${DB_NAME}-shm`, "channel", "files"] as const;
 
 export interface RelocateStoreResult {
   from: string;
   to: string;
   dbPath: string;
-  /** Tên đã sang. */
+  /** Names that moved. */
   moved: string[];
-  /** Cách dời: đổi tên (cùng ổ, gần như tức thì) hay chép (khác ổ). */
+  /** How it moved: rename (same drive, nearly instant) or copy (different drive). */
   mode: "rename" | "copy";
   messages: number;
-  /** Bản lùi của DB ở chỗ cũ; null khi không có DB để dời. */
+  /** Fallback copy of the DB in the old place; null when there is no DB to move. */
   backup: string | null;
   pointerOnly: boolean;
 }
 
 /**
- * Dời GỐC KHO sang `targetDir` và ghi `memoryRoot` vào con trỏ.
+ * Moves the STORE ROOT to `targetDir` and writes `memoryRoot` into the pointer.
  *
- * An toàn theo đúng khuôn `relocateMemory`: gập WAL → khoá ghi → đếm → chuyển →
- * verify (integrity + số dòng) → mới lật con trỏ → giữ bản cũ thành `.bak`.
+ * Safe on exactly the `relocateMemory` pattern: fold the WAL → write lock → count → transfer →
+ * verify (integrity + row count) → only then flip the pointer → keep the old copy as `.bak`.
  */
 export function relocateStore(
   targetDir: string,
@@ -452,8 +452,8 @@ export function relocateStore(
   if (to === from) {
     return { from, to, dbPath: oldDb, moved: [], mode: "rename", messages: 0, backup: null, pointerOnly: true };
   }
-  // Lồng nhau ⇒ "cái gì đi" thành mơ hồ: gốc kho nằm trong thư mục máy sẽ kéo theo
-  // `browser/` và `models/`; ngược lại thì đỗ bí mật vào đúng thứ đi sang máy khác.
+  // Nested ⇒ "what moves" becomes ambiguous: a store root inside the machine folder would drag along
+  // `browser/` and `models/`; the other way round dumps secrets into exactly the thing that goes to another machine.
   if (pathsOverlap(to, machineDir)) {
     throw new Error(
       `Refusing: the store root (${to}) overlaps this machine's folder (${machineDir}). ` +
@@ -471,19 +471,19 @@ export function relocateStore(
   }
   mkdirSync(to, { recursive: true });
 
-  // Cùng ổ đĩa ⇒ đổi tên (gần như tức thì, không ghi lại vài GB). Khác ổ thì `rename`
-  // ném EXDEV — chính cái bẫy đã phá kênh thật 03/09 (plan/08 §8e) — nên rơi về chép.
-  // Dò bằng một file NHÁP, KHÔNG bằng chính file kho: bản đầu đổi tên `global_memory.db`
-  // sang đích rồi đổi về, tức có một khoảnh khắc kho mang tên tạm ở thư mục khác — sập
-  // đúng lúc đó là người dùng đi tìm kho không thấy. Phép dò không được phép đặt cược
-  // vào thứ nó đang bảo vệ.
+  // Same disk drive ⇒ rename (nearly instant, no rewriting of several GB). On a different drive `rename`
+  // throws EXDEV — the very trap that broke the real channel on 03/09 (plan/08 §8e) — so it falls back to copying.
+  // Probes with a SCRATCH file, NOT the store file itself: the first version renamed `global_memory.db`
+  // to the target and back, i.e. there was a moment when the store carried a temp name in another folder — a crash
+  // right then and the user goes looking for the store and cannot find it. The probe must not gamble
+  // on the thing it is protecting.
   const sameVolume = (() => {
     const a = join(from, `.zemory-vol-probe-${process.pid}`);
     const b = join(to, `.zemory-vol-probe-${process.pid}`);
     try {
-      // Dùng helper nguyên tử dù đây chỉ là file NHÁP: cổng `fs-atomic` soi CHỮ trong cả file
-      // và không phân biệt được "ghi nháp" với "ghi nguồn". Nới cổng cho một ca vặt là cách
-      // cổng mất giá — rẻ hơn nhiều là đi qua đúng cửa.
+      // Uses the atomic helper even though this is only a SCRATCH file: the `fs-atomic` gate inspects the TEXT of the whole file
+      // and cannot tell "scratch write" from "source write". Loosening the gate for a trivial case is how
+      // gates lose their value — much cheaper to go through the right door.
       writeFileAtomic(a, "probe");
       renameSync(a, b);
       rmSync(b, { force: true });
@@ -531,7 +531,7 @@ export function relocateStore(
     chk.close();
   }
 
-  // VERIFY trước khi lật con trỏ — bản cũ còn nguyên cho tới khi bản mới chứng minh được.
+  // VERIFY before flipping the pointer — the old copy stays intact until the new one proves itself.
   const check = new Database(newDb, { readonly: true });
   try {
     const integrity = (check.pragma("integrity_check") as Array<{ integrity_check: string }>)[0]?.integrity_check;
@@ -549,7 +549,7 @@ export function relocateStore(
   moved.unshift(DB_NAME);
   setStoreRootPointer(to, P);
 
-  // Nguồn chỉ đổi tên thành .bak SAU khi đích đã nghiệm thu — không xoá, để lùi được.
+  // The source is only renamed to .bak AFTER the target has been accepted — not deleted, so it can be rolled back.
   const backup = `${oldDb}.relocated-${timestamp()}.bak`;
   try {
     renameSync(oldDb, backup);
@@ -560,15 +560,15 @@ export function relocateStore(
 }
 
 /**
- * Gỡ DANH TÍNH KÊNH ra khỏi `channel/` trước khi cụm đó sang gốc kho.
+ * Takes the CHANNEL IDENTITY out of `channel/` before that cluster moves to the store root.
  *
- * Bản trước của lớp kênh để `device.key` ở `<dir>/channel/identity`, và bản di cư chỉ
- * CHÉP sang `secrets/` chứ không dọn bản cũ ⇒ một lượt dời kho bê nguyên khoá riêng vào
- * đúng thư mục đi sang máy khác. Đo được trên máy thật 2026-09-14, và nó là lỗ hạng
- * GIẢ DANH: ai có khoá đó dựng được một máy tự xưng là máy này.
+ * The previous version of the channel layer kept `device.key` in `<dir>/channel/identity`, and the migration only
+ * COPIED it to `secrets/` without cleaning up the old copy ⇒ one store move carried the private key straight into
+ * exactly the folder that goes to another machine. Measured on the real machine 2026-09-14, and it is an
+ * IMPERSONATION-class hole: whoever has that key can build a machine claiming to be this one.
  *
- * DỜI, không xoá (`02_RULES §Hành xử`): đã có bản ở `secrets/channel` thì bản thừa lùi về
- * `secrets/channel-legacy-<mốc>` để người xem rồi tự quyết.
+ * MOVES, does not delete (`02_RULES §Hành xử`): if a copy is already in `secrets/channel` the extra one falls back to
+ * `secrets/channel-legacy-<timestamp>` for a person to look at and decide.
  */
 function rescueChannelIdentity(storeDirFrom: string, machineDir: string): void {
   const legacy = join(storeDirFrom, "channel", "identity");
@@ -583,13 +583,13 @@ function rescueChannelIdentity(storeDirFrom: string, machineDir: string): void {
       cpSync(legacy, target, { recursive: true });
       rmSync(legacy, { recursive: true, force: true });
     } catch {
-      /* không gỡ được ⇒ phía gọi sẽ thấy nó còn trong gốc kho; thà để lộ ra còn hơn im */
+      /* could not remove ⇒ the caller will see it still in the store root; better exposed than silent */
     }
   }
 }
 
-/** Chuyển các thành viên còn lại của gốc kho (bỏ qua `skip`, thường là chính file DB
- *  vì nó đã đi đường verify riêng). Trả về tên đã chuyển được. */
+/** Moves the remaining members of the store root (skipping `skip`, usually the DB file itself
+ *  since it already took its own verify path). Returns the names moved. */
 function moveStoreMembers(from: string, to: string, mode: "rename" | "copy", skip: Set<string>): string[] {
   const moved: string[] = [];
   for (const name of STORE_MEMBERS) {
@@ -597,7 +597,7 @@ function moveStoreMembers(from: string, to: string, mode: "rename" | "copy", ski
     const src = join(from, name);
     if (!existsSync(src)) continue;
     const dst = join(to, name);
-    if (existsSync(dst)) continue; // không đè thứ đã có ở đích
+    if (existsSync(dst)) continue; // do not overwrite what already exists at the target
     try {
       if (mode === "rename") renameSync(src, dst);
       else {
@@ -606,13 +606,13 @@ function moveStoreMembers(from: string, to: string, mode: "rename" | "copy", ski
       }
       moved.push(name);
     } catch {
-      /* một mục không sang được KHÔNG được làm hỏng cuộc dời: DB đã verify xong */
+      /* one item failing to move must NOT break the move: the DB is already verified */
     }
   }
   return moved;
 }
 
-/** Ghi `memoryRoot`, GIỮ NGUYÊN `dataDir` đang có (con trỏ mang hai đường). */
+/** Writes `memoryRoot`, KEEPING the existing `dataDir` (the pointer carries two paths). */
 function setStoreRootPointer(memoryRoot: string | null, paths: StoragePaths = livePaths()): void {
   mkdirSync(paths.home, { recursive: true });
   const cur = readPointerAt(paths.pointer);

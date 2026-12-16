@@ -1,74 +1,74 @@
 /**
- * BẢNG ĐỊA CHỈ — mảnh làm cho ca KHÁC MẠNG chạy được (plan/24 §11).
+ * ADDRESS BOARD — the piece that makes the DIFFERENT-NETWORK case work (plan/24 §11).
  *
- * 🔴 **Vì sao lane này tồn tại, đọc trước khi ai định gỡ nó lần nữa.** Đục lỗ đòi HAI điều:
- * mỗi bên biết địa chỉ **HIỆN TẠI** của bên kia, và **cả hai** cùng bắn về phía nhau. Thiết kế
- * trước đó hỏng ở cả hai: địa chỉ đi trong **mã đã chép** nên nó là một **ảnh chụp** (đo trên máy
- * này: địa chỉ ngoài đổi BA lần trong ~17 giờ, và máy kia dán vào đúng địa chỉ đã chết), còn chỗ
- * chờ thì bắn vào một hố đen chứ không bắn về phía máy kia — tức đánh cược vào NAT full-cone, thứ
- * `§6g` đã đo là **không chứng minh được**.
+ * 🔴 **Why this lane exists — read before anyone plans to remove it again.** Hole punching needs TWO things:
+ * each side knows the other's **CURRENT** address, and **both** fire toward each other. The design
+ * before this failed at both: the address travelled inside the **copied code**, so it was a **snapshot** (measured on this
+ * machine: the external address changed THREE times in ~17 hours, and the other machine pasted exactly the dead address), while the
+ * waiting side fired into a black hole instead of toward the other machine — i.e. it bet on full-cone NAT, which
+ * `§6g` measured as **unprovable**.
  *
- * ⚠ **Thứ này TỪNG CÓ và bị gỡ nhầm.** `presence.ts` đời đầu (19/09) làm đúng việc này và commit
- * của nó ghi *"pairing by number now works across networks"*; commit gỡ (20/09) nói lý do là **gọn
- * bề mặt** — nó nằm cạnh ô địa chỉ nên cho màn hình hai cách làm một việc. Đúng cho bề mặt, nhưng
- * thứ giữ lại (*dán một địa chỉ*) là thứ **hết hạn**. Bài học: khi cắt cho gọn, phải hỏi *cái bị
- * cắt đang GÁNH điều kiện nào* — ở đây nó gánh **tính TƯƠI của địa chỉ**, thứ không nhìn thấy trên
- * màn hình nên cắt xong không ai thấy mất gì.
+ * ⚠ **This EXISTED ONCE and was removed by mistake.** The first `presence.ts` (19/09) did exactly this, and its commit
+ * says *"pairing by number now works across networks"*; the removing commit (20/09) gave the reason as **a tidier
+ * surface** — it sat next to the address field, so the screen had two ways to do one thing. Right for the surface, but
+ * what was kept (*paste an address*) is what **expires**. Lesson: when cutting for tidiness, ask *which condition
+ * the cut thing is CARRYING* — here it carried **the FRESHNESS of the address**, which is not visible on
+ * screen, so after the cut nobody saw anything missing.
  *
- * ⛔ **Bản này KHÔNG phải một bề mặt ghép đôi** (đó mới là thứ 20/09 gỡ đúng). Ghép đôi giữ nguyên;
- * đây là đường ống **vô hình**, không có nút nào, chỉ giữ cho địa chỉ luôn tươi.
+ * ⛔ **This version is NOT a pairing surface** (that is what 20/09 rightly removed). Pairing stays as it is;
+ * this is an **invisible** pipe, with no button at all, that only keeps the address fresh.
  *
- * **Thoả `§1a-0`:** dùng chính thư mục chung user đã có — không tài khoản mới, không dịch vụ lạ,
- * không máy chủ user phải nuôi. Và nó **không phải "chở dữ liệu qua Drive"**: thứ đi qua là ĐỊA CHỈ
- * (vài trăm byte); khối bộ nhớ vẫn đi thẳng máy-tới-máy.
+ * **Satisfies `§1a-0`:** uses the shared folder the user already has — no new account, no unfamiliar service,
+ * no server the user must keep running. And it is **not "carrying data over Drive"**: what goes through is the ADDRESS
+ * (a few hundred bytes); the memory block still goes straight machine-to-machine.
  *
- * **Fail-open tuyệt đối** (HP điều 9): không có thư mục chung, không ghi được, đọc phải rác — lane
- * này im và mọi đường cũ chạy y nguyên. Nó THÊM một đường, không thay đường nào.
+ * **Absolutely fail-open** (constitution article 9): no shared folder, cannot write, reads junk — this lane
+ * goes quiet and every old path runs exactly as before. It ADDS a path, it replaces none.
  */
 import { join } from "node:path";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { normalizeDeviceId, sameDeviceId } from "./identity.js";
 
-/** Thư mục con trong thư mục chung. Tên rõ nghĩa để người mở Drive ra hiểu ngay nó là gì. */
+/** Subfolder inside the shared folder. A self-explanatory name so whoever opens Drive understands at once what it is. */
 export const PRESENCE_DIR = "presence";
 
 /**
- * Mục quá tuổi này coi như hết hạn.
+ * An entry older than this counts as expired.
  *
- * 10 phút = đúng trần một chỗ chờ đục lỗ (`§6f`), nên một mục còn hạn luôn đi kèm khả năng bên kia
- * còn đang giữ lỗ. Dài hơn là mời người ta bắn vào một địa chỉ đã đổi chủ.
+ * 10 minutes = exactly the cap of one hole-punch wait (`§6f`), so an entry still in date always comes with the chance that the other side
+ * is still holding the hole open. Longer would invite people to fire at an address that has changed owner.
  */
 export const PRESENCE_STALE_MS = 10 * 60_000;
 
 export interface PresenceEntry {
-  /** Vân tay chứng chỉ — in ra được, là băm của khoá CÔNG KHAI (`§5`). */
+  /** Certificate fingerprint — printable, the hash of the PUBLIC key (`§5`). */
   fp: string;
-  /** Địa chỉ NGOÀI máy đó tự đo. Dải riêng KHÔNG bao giờ được ghi vào đây. */
+  /** The EXTERNAL address that machine measured itself. Private ranges are NEVER written here. */
   host: string;
-  /** Cổng kênh của nó. Cổng đục lỗ suy ra tất định (`punchPortOf`), không cần chở. */
+  /** Its channel port. The hole-punch port is derived deterministically (`punchPortOf`), no need to carry it. */
   port: number;
-  /** Mốc ISO lúc ghi — thứ duy nhất cho phép phán một mục đã hết hạn. */
+  /** ISO timestamp at write time — the only thing that allows judging an entry expired. */
   at: string;
   /**
-   * Địa chỉ RELAY máy đó đang chờ (`relay://host:port/?id=…`), rỗng nếu chưa vào được relay nào.
+   * The RELAY address that machine is waiting at (`relay://host:port/?id=…`), empty if it has not got into any relay yet.
    *
-   * 🔴 **Thiếu trường này là tầng 4 chết trên đúng những máy cần nó nhất.** Địa chỉ relay vốn đi
-   * qua cụm dò toàn cầu, nhưng máy nào ĐĂNG KÝ thất bại (mạng chặn, cụm từ chối) thì lane đó
-   * rỗng — và lúc ấy bảng chung là kênh ĐỘNG duy nhất còn lại. Đo 23/09 trên hai máy thật khác
-   * mạng: cả hai vào được relay, cả hai thấy nhau trong bảng chung, mà không bên nào gọi được
-   * bên nào — vì bảng chỉ chở địa chỉ gọi thẳng.
+   * 🔴 **Without this field tier 4 is dead on exactly the machines that need it most.** The relay address normally goes
+   * through the global discovery cluster, but on a machine whose REGISTRATION failed (network blocked, cluster refused) that lane is
+   * empty — and then the shared board is the only DYNAMIC channel left. Measured 23/09 on two real machines on different
+   * networks: both got into a relay, both saw each other on the shared board, yet neither could call
+   * the other — because the board only carried direct-call addresses.
    *
-   * Mã máy KHÔNG thay được chỗ này: nó tĩnh, còn relay thì xoay mỗi lượt bật.
+   * The machine code can NOT replace this: it is static, while the relay rotates on every start.
    */
   relay?: string;
 }
 
 /**
- * Dải KHÔNG được đăng lên bảng chung.
+ * Ranges that must NOT be posted on the shared board.
  *
- * Một địa chỉ LAN ở bảng chung vô dụng với máy khác mạng **và** làm người đọc tin là dùng được —
- * bề mặt nói dối bằng DỮ LIỆU, khó thấy hơn nói dối bằng chữ. Cùng phép lọc `publicIpv4Bytes` của
- * lớp mã máy; giữ riêng ở đây để lane này không phụ thuộc lớp đó.
+ * A LAN address on the shared board is useless to a machine on another network **and** makes the reader believe it is usable —
+ * a surface lying through DATA, harder to see than lying through words. The same filter as `publicIpv4Bytes` of the
+ * machine code layer; kept separately here so this lane does not depend on that layer.
  */
 export function isPublicIpv4(host: string): boolean {
   const p = host.split(".").map(Number);
@@ -79,25 +79,25 @@ export function isPublicIpv4(host: string): boolean {
   if (a === 192 && b === 168) return false;
   if (a === 169 && b === 254) return false; // link-local
   if (a === 100 && b >= 64 && b <= 127) return false; // CGNAT
-  if (a >= 224) return false; // multicast + dành riêng
+  if (a >= 224) return false; // multicast + reserved
   return true;
 }
 
-/** Tên file của một máy — chỉ ký tự an toàn, lấy từ vân tay đã chuẩn hoá. */
+/** The file name for one machine — safe characters only, taken from the normalised fingerprint. */
 function fileFor(deviceId: string): string {
   return `${normalizeDeviceId(deviceId).slice(0, 32)}.json`;
 }
 
 /**
- * Đăng địa chỉ của máy này lên bảng chung. Trả `false` khi KHÔNG đăng (và đó là chuyện bình
- * thường, không phải lỗi): chưa có thư mục chung, hoặc chưa đo được địa chỉ ngoài.
+ * Post this machine's address on the shared board. Returns `false` when it does NOT post (and that is normal,
+ * not an error): no shared folder yet, or the external address has not been measured yet.
  */
 export function publishPresence(
   sharedDir: string | null,
   o: { deviceId: string; host: string | null; port: number; relay?: string | null },
 ): boolean {
-  // 🔴 CÒN ĐĂNG khi chưa đo được địa chỉ ngoài, MIỄN LÀ có relay: một máy STUN câm vẫn kết nối
-  // được qua relay, nên bắt nó im là cắt đúng đường duy nhất nó còn.
+  // 🔴 STILL POSTS when the external address has not been measured, AS LONG AS there is a relay: a STUN-mute machine can still connect
+  // through a relay, so silencing it would cut exactly the only path it has left.
   const host = o.host && isPublicIpv4(o.host) ? o.host : null;
   const relay = o.relay && o.relay.startsWith("relay://") ? o.relay : undefined;
   if (!sharedDir || (!host && !relay)) return false;
@@ -108,26 +108,26 @@ export function publishPresence(
     writeFileSync(join(dir, fileFor(o.deviceId)), JSON.stringify(entry), "utf8");
     return true;
   } catch {
-    return false; // ổ chung chập/chỉ đọc — lane này im, đường cũ không bị đụng
+    return false; // shared drive flaky/read-only — this lane goes quiet, the old path is not touched
   }
 }
 
-/** Gỡ mục của máy này. Tắt kênh mà để mục ở lại là mời máy kia bắn vào một cổng đã đóng. */
+/** Remove this machine's entry. Closing the channel but leaving the entry invites the other machine to fire at a closed port. */
 export function withdrawPresence(sharedDir: string | null, deviceId: string): void {
   if (!sharedDir) return;
   try {
     rmSync(join(sharedDir, PRESENCE_DIR, fileFor(deviceId)), { force: true });
   } catch {
-    /* gỡ được thì tốt; không thì mục tự hết hạn sau PRESENCE_STALE_MS */
+    /* good if it can be removed; if not, the entry expires on its own after PRESENCE_STALE_MS */
   }
 }
 
 /**
- * Đọc bảng — CHỈ trả mục còn hạn, của máy ĐÃ có trong sổ, và không phải chính mình.
+ * Read the board — returns ONLY entries still in date, of machines ALREADY in the register, and not ourselves.
  *
- * Lọc theo sổ ngay ở đây (không để người gọi tự nhớ): bảng nằm trong thư mục chung, nên về nguyên
- * tắc ai ghi vào cũng được. Chìa chung vẫn là thứ gác cửa thật ở tầng phiên, nhưng không có lý do
- * gì đi bắn vào một máy ta chưa từng ghép.
+ * Filter by the register right here (do not leave it for the caller to remember): the board sits in a shared folder, so in
+ * principle anyone can write to it. The shared key is still the real gatekeeper at the session layer, but there is no reason
+ * to fire at a machine we have never paired with.
  */
 export function readPresence(
   sharedDir: string | null,
@@ -149,19 +149,19 @@ export function readPresence(
       const e = JSON.parse(readFileSync(join(dir, name), "utf8")) as Partial<PresenceEntry>;
       if (!e.fp || typeof e.port !== "number" || !e.at) continue;
       const relay = typeof e.relay === "string" && e.relay.startsWith("relay://") ? e.relay : undefined;
-      // Mục chỉ có relay (máy chưa đo được địa chỉ ngoài) VẪN dùng được — đó đúng là ca tầng 4 sinh
-      // ra để cứu. Bỏ nó là quay lại đúng bệnh vừa vá.
+      // A relay-only entry (a machine that has not measured its external address) IS STILL usable — that is exactly the case tier 4 was
+      // born to save. Dropping it would bring back exactly the illness just patched.
       if (!e.host && !relay) continue;
-      if (sameDeviceId(e.fp, o.selfDeviceId)) continue; // mục của chính mình
+      if (sameDeviceId(e.fp, o.selfDeviceId)) continue; // our own entry
       if (!o.allowedPeers.some((a) => sameDeviceId(a, e.fp as string))) continue;
-      if (e.host && !isPublicIpv4(e.host)) continue; // ai đó đăng địa chỉ LAN — bỏ, đừng bắn vào đó
+      if (e.host && !isPublicIpv4(e.host)) continue; // someone posted a LAN address — drop it, do not fire at it
       const at = Date.parse(e.at);
-      if (!Number.isFinite(at) || now - at > PRESENCE_STALE_MS) continue; // hết hạn
+      if (!Number.isFinite(at) || now - at > PRESENCE_STALE_MS) continue; // expired
       out.push({ fp: e.fp, host: e.host ?? "", port: e.port, at: e.at, relay });
     } catch {
-      /* file rác hoặc đang được ghi dở — bỏ qua, nhịp sau đọc lại */
+      /* junk file or half-written — skip, the next beat reads it again */
     }
   }
-  // Mới nhất trước: nếu một máy có nhiều mục (đổi vân tay), cái tươi hơn đáng tin hơn.
+  // Newest first: if a machine has several entries (fingerprint changed), the fresher one is more trustworthy.
   return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
