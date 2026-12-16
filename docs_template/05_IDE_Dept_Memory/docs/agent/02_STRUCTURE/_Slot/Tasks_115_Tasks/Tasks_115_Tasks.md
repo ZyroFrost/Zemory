@@ -4,7 +4,7 @@ aka: 03-115
 name: tasks
 version: 6
 path: tasks/
-from: _Store/02_STRUCTURE/_Slot/Tasks_115_Tasks @v6 #0de516199e42
+from: _Store/02_STRUCTURE/_Slot/Tasks_115_Tasks @v6 #3243ff35260b
 ---
 # Tasks_115_Tasks tasks — the unit of work: 1 case = 1 folder
 
@@ -18,3 +18,8 @@ from: _Store/02_STRUCTURE/_Slot/Tasks_115_Tasks @v6 #0de516199e42
 - Naming:
   - Every case has a PLAIN name describing the work, NO sequence number — `NN_` numbers are only for STAGES in a pipeline. Why: cases do not run in order, adding or dropping a case would renumber the whole series, and a number on a case name mixes with the STAGE numbers that do carry a meaning.
   - Case names in ASCII English.
+
+## Check
+
+- `content/README.md` that does not match `tasks/` is red (`case-index`); a case `spec.md` whose front block lacks its status or cadence is red (`case-header`).
+- A case name with a stage number is judged by the owner.

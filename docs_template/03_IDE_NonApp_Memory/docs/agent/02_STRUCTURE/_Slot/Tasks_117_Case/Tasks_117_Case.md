@@ -4,7 +4,7 @@ aka: 03-117
 name: case
 version: 5
 path: tasks/<case>/
-from: _Store/02_STRUCTURE/_Slot/Tasks_117_Case @v5 #d12af37b3a54
+from: _Store/02_STRUCTURE/_Slot/Tasks_117_Case @v5 #2768918a2e58
 ---
 # Tasks_117_Case case — the file of one case
 
@@ -18,3 +18,8 @@ from: _Store/02_STRUCTURE/_Slot/Tasks_117_Case @v5 #d12af37b3a54
   - The config of ONE case (a tracked `*.example.*` template + the real `*.local.*`, gitignored) sits at the ROOT of `tasks/<case>/` — not in `pipeline/` (that place holds only stage-numbered scripts; `NN_` keeps its meaning only when nothing else sits beside it) and not in the repo-level `config/` (that slot is for shared config); kept in a shared slot, nobody knows which work it belongs to.
   - Not here: real data (→ `data/<case>/`).
 - Naming: Plain names, no numbers, ASCII English. Findings: `<date>_<slug>.md`; own queries: `check_*.sql`.
+
+## Check
+
+- A case `spec.md` whose front block lacks status or cadence is red (`case-header`); a case missing from `content/README.md` is red (`case-index`).
+- What the case found is judged by the owner.

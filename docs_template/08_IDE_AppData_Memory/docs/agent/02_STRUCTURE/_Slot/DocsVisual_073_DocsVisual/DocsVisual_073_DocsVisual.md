@@ -4,7 +4,7 @@ aka: 03-73
 name: docs_visual
 version: 4
 path: docs_visual/
-from: _Store/02_STRUCTURE/_Slot/DocsVisual_073_DocsVisual @v4 #c23fd6f82c33
+from: _Store/02_STRUCTURE/_Slot/DocsVisual_073_DocsVisual @v4 #a1cd13437d43
 ---
 # DocsVisual_073_DocsVisual docs_visual — visual views for people
 
@@ -15,3 +15,8 @@ from: _Store/02_STRUCTURE/_Slot/DocsVisual_073_DocsVisual @v4 #c23fd6f82c33
   - The default is `mermaid` INSIDE the `.md`; `docs_visual/` ONLY when words cannot describe it.
   - Generated from data → the script in `scripts/` + the render in `exports/`; renders are never committed.
 - May hold / may not hold: Each file MUST be self-contained (inline CSS/JS/SVG · no CDN/build) and have one owning `.md` that links to it with a markdown link + a 1–3 line summary.
+
+## Check
+
+- A render is written to `exports/`, which keeps every file out of git (`slot-gate` of `Exports_135_Exports`).
+- That each visual is self-contained and has one owning `.md` linking it is judged by the owner.

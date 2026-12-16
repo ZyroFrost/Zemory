@@ -5,7 +5,7 @@ name: .stignore
 version: 3
 path: .stignore
 checked: [Root_085_Gitignore, Data_095_State]
-from: _Store/02_STRUCTURE/_Slot/Root_141_Stignore @v3 #3eb62aed3066
+from: _Store/02_STRUCTURE/_Slot/Root_141_Stignore @v3 #2c0fe4791bf0
 ---
 # Root_141_Stignore .stignore — what Syncthing never carries to another machine
 
@@ -31,3 +31,8 @@ from: _Store/02_STRUCTURE/_Slot/Root_141_Stignore @v3 #3eb62aed3066
 - Machine check: `conform` › `slot-gate` reds when `.stignore` exists but misses a required line, misses the allow block, or still has an old path;
   `zemory sync` writes the block and puts what is still off into the repo's ledger. A repo without `.stignore` (not synced by Syncthing)
   is not reported.
+
+## Check
+
+- `zemory conform` (`slot-gate`, the conform block of this slot's `gate.json`) reds a `.stignore` without the lines it must carry; the allow block at its end is rewritten by `zemory sync` on every run.
+- The hand-written part is judged by the owner.

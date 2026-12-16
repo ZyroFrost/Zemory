@@ -4,7 +4,7 @@ aka: 03-118
 name: pipeline
 version: 7
 path: tasks/<case>/pipeline/
-from: _Store/02_STRUCTURE/_Slot/Tasks_118_Pipeline @v7 #970ce3f5e070
+from: _Store/02_STRUCTURE/_Slot/Tasks_118_Pipeline @v7 #35fe3d4e338e
 ---
 # Tasks_118_Pipeline pipeline — the case's own run scripts
 
@@ -18,3 +18,7 @@ from: _Store/02_STRUCTURE/_Slot/Tasks_118_Pipeline @v7 #970ce3f5e070
   - A case still in `pipelines/<name>/` moves here WHEN it is touched (running its own tests as the safety net), never in bulk.
 - May hold / may not hold: Only stage-numbered scripts + `common.py`. Not here: the case's config (→ the root of `tasks/<case>/`).
 - Naming: Stages numbered flat `NN_description.py` in run order, one file per STAGE (e.g. `common.py` + `00_ready.py` · `01_pull.py` …): `00` = the gate/readiness, usually exports no data · `01`, `02`… = the steps. `NN_` has EXACTLY ONE meaning: the STAGE order. Stage names in ASCII English.
+
+## Check
+
+- Which files a case pipeline may hold beside its stage scripts and `common.py` (runners `run*.py`, tests `test_*.py`) waits on the person's decision (`04_TODO`); until then it is judged by the owner.

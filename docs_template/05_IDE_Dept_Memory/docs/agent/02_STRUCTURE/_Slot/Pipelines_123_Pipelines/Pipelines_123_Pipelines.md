@@ -4,7 +4,7 @@ aka: 03-123
 name: pipelines
 version: 5
 path: pipelines/
-from: _Store/02_STRUCTURE/_Slot/Pipelines_123_Pipelines @v5 #62516cdeffce
+from: _Store/02_STRUCTURE/_Slot/Pipelines_123_Pipelines @v5 #bb7404544e9e
 ---
 # Pipelines_123_Pipelines pipelines — pipelines grouped by source
 
@@ -13,3 +13,7 @@ from: _Store/02_STRUCTURE/_Slot/Pipelines_123_Pipelines @v5 #62516cdeffce
   - A case-based repo: the pipeline sits inside the case (`tasks/<name>/pipeline/`), not here.
   - The children of `pipelines/` are free under the standard — never treated as off-standard.
 - May hold / may not hold: Not here: outside code cloned in (→ `external/`).
+
+## Check
+
+- A pipeline grouped by source in a repo not organised by case is judged by the owner.

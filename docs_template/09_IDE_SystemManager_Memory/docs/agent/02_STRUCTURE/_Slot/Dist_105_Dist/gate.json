@@ -1,0 +1,23 @@
+{
+  "conform": {
+    "ignored": [
+      { "path": "dist", "why": "build output, rebuilt from the source, never committed" }
+    ]
+  },
+  "block": [
+    {
+      "note": "dist that git still takes",
+      "files": { "dist/app.js": "x\n", ".gitignore": "README.md.bak\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "ignored as the slot says",
+      "files": { "dist/app.js": "x\n", ".gitignore": "dist/\n" }
+    },
+    {
+      "note": "a repo without it",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

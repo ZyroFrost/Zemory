@@ -1,0 +1,23 @@
+{
+  "conform": {
+    "ignored": [
+      { "path": ".env", "why": "the repo's own secrets never enter git" }
+    ]
+  },
+  "block": [
+    {
+      "note": ".env that git still takes",
+      "files": { ".env": "x\n", ".gitignore": "README.md.bak\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "ignored as the slot says",
+      "files": { ".env": "x\n", ".gitignore": ".env\n" }
+    },
+    {
+      "note": "a repo without it",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

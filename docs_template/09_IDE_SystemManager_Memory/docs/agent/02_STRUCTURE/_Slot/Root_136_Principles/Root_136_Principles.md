@@ -5,7 +5,7 @@ name: principles
 version: 15
 kind: guide
 path: .
-from: _Store/02_STRUCTURE/_Slot/Root_136_Principles @v15 #a51e64f53eef
+from: _Store/02_STRUCTURE/_Slot/Root_136_Principles @v15 #fd1d2ab56276
 ---
 # Root_136_Principles principles — the general principles of the structure standard
 
@@ -61,3 +61,8 @@ from: _Store/02_STRUCTURE/_Slot/Root_136_Principles @v15 #a51e64f53eef
   - The NON-APP standard applies to BI/report (Power BI/Tableau), data/analytics (dbt/warehouse), docs-only, design/brand, structured research/notebooks.
   - NOT forced (their own conventions, only noted as out of scope): pure libraries/SDKs (no UI) · a standalone native mobile repo (Gradle/Xcode; the phone shell OF an app is `Frontend_176_Mobile`, in scope) · ML/notebooks · game engines (Unity/Unreal) · browser extensions. Under the NON-APP standard, an app with running code → the APP standard.
 - Reconcile — bringing a drifted repo back to the standard: a RARE flow; the full procedure (drifted docs · drifted folder structure · an end-to-end recipe) is in `.claude/skills/harness-reconcile/SKILL.md`. `zemory validate`/`structure` only POINT AT the drift (advisory); the agent reshapes with `git mv` (keeping history), zemory never auto-moves; breaking a large structure / something hard to undo → ask FIRST (`Rule_Gate_10_DestructiveOps`, `Rule_Gate_50_Git`).
+
+## Check
+
+- A code folder no slot takes is red (`off-standard-dir`); a folder of a layout level no slot takes is red (`unknown-folder`); two slots declaring the same path fail the store's own tests (`npm run check`).
+- The choice of kind (APP or NON-APP) is asked of the person, never guessed.

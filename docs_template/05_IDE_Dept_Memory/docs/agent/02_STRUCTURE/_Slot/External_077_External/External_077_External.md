@@ -4,7 +4,7 @@ aka: 03-77
 name: external
 version: 4
 path: external/
-from: _Store/02_STRUCTURE/_Slot/External_077_External @v4 #ea297db655aa
+from: _Store/02_STRUCTURE/_Slot/External_077_External @v4 #2c0157407bd4
 ---
 # External_077_External external — outside code cloned for reference
 
@@ -14,3 +14,7 @@ from: _Store/02_STRUCTURE/_Slot/External_077_External @v4 #ea297db655aa
   - Whatever has no home moves into someone else's: outside code must have its home here, even when it looks like a pipeline.
 - May hold / may not hold: Never pasted into `backend`, never pushed into `pipelines/` or `scripts/`, never edited into our own.
 - Naming: File/folder names that are not ours (vendor code) are left alone — the ASCII English naming rule does not apply.
+
+## Check
+
+- Outside code kept for reference is read, called or extended, never edited; that is judged by the owner.

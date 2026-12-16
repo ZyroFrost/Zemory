@@ -4,7 +4,7 @@ aka: 03-1
 name: entry
 version: 7
 path: AGENTS.md · CLAUDE.md
-from: _Store/02_STRUCTURE/_Slot/Root_001_Entry @v7 #bce04292ac4d
+from: _Store/02_STRUCTURE/_Slot/Root_001_Entry @v7 #6007e9aea160
 ---
 # Root_001_Entry entry — the harness entry
 
@@ -19,3 +19,8 @@ from: _Store/02_STRUCTURE/_Slot/Root_001_Entry @v7 #bce04292ac4d
 - May hold / may not hold:
   - `AGENTS.md`: a description of the app/product + the path into `docs/`.
   - `CLAUDE.md`: one line `@AGENTS.md`, nothing else.
+
+## Check
+
+- `zemory conform` (`slot-gate`, the conform block of this slot's `gate.json`) reds a repo missing `AGENTS.md` or `CLAUDE.md`, and a `CLAUDE.md` that does not load `@AGENTS.md`.
+- The repo's own trigger rows are judged by the owner.

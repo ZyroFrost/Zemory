@@ -4,7 +4,7 @@ aka: 03-75
 name: config
 version: 4
 path: config/
-from: _Store/02_STRUCTURE/_Slot/Config_075_Config @v4 #a37dc8675f1b
+from: _Store/02_STRUCTURE/_Slot/Config_075_Config @v4 #b4cd2ac911eb
 ---
 # Config_075_Config config — config files the operator edits
 
@@ -17,3 +17,8 @@ from: _Store/02_STRUCTURE/_Slot/Config_075_Config @v4 #a37dc8675f1b
   - The REAL `*.yaml` → gitignored (`password_env` → `.env`).
   - `*.local.*` — per-machine overrides → gitignored.
   - Not here: the config of ONE case (→ the root of `tasks/<case>/`) · config code (→ `backend/src/config/`).
+
+## Check
+
+- A file in `config/` that belongs to one case is red (`shared-slot-case-file`); a secret value written here instead of its env name is stopped at commit by `Rule_Gate_21_WhatEntersGit`.
+- The settings themselves are judged by the owner.

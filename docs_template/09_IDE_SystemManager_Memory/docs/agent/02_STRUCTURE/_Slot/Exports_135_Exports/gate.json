@@ -1,0 +1,23 @@
+{
+  "conform": {
+    "ignored": [
+      { "path": "exports", "why": "generated renders and published copies are rebuilt, never committed" }
+    ]
+  },
+  "block": [
+    {
+      "note": "exports that git still takes",
+      "files": { "exports/render.html": "x\n", ".gitignore": "README.md.bak\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "ignored as the slot says",
+      "files": { "exports/render.html": "x\n", ".gitignore": "exports/\n" }
+    },
+    {
+      "note": "a repo without it",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

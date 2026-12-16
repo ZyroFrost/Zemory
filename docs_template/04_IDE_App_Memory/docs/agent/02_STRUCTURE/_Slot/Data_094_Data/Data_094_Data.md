@@ -2,9 +2,10 @@
 id: Slot_94
 aka: 03-94
 name: data
-version: 4
+version: 5
 path: data/
-from: _Store/02_STRUCTURE/_Slot/Data_094_Data @v4 #4595e4943a50
+checked: [Root_085_Gitignore, Workspaces_169_Workspaces, Rule_Gate_73_GateEveryRule]
+from: _Store/02_STRUCTURE/_Slot/Data_094_Data @v5 #62b60ccd86a8
 ---
 # Data_094_Data data — runtime / real files per machine
 
@@ -17,3 +18,9 @@ from: _Store/02_STRUCTURE/_Slot/Data_094_Data @v4 #4595e4943a50
 - May hold / may not hold:
   - APP repo: `state/` · `cache/` · `settings/` · `logs/` · `tmp/` · `snapshots/` · `models/` · `secrets/` · `uploads/`.
   - NON-APP repo: `extract/` · `adhoc/` · `<case>/`.
+
+## Check
+
+- `zemory conform` (`slot-gate`, `gate.json › conform › ignored`): a file under `data/` tracked by git is red, in every repo that
+  carries this slot and in each of its children.
+- Splitting a folder as it grows, where the database lives and how it moves are judged by the owner.
