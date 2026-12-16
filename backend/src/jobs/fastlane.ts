@@ -39,7 +39,7 @@ export const FAST_QUIET_MS = 3_000;
 /** Longest a pending message waits while messages keep coming (a long streak still ships). */
 export const FAST_MAX_WAIT_MS = 12_000;
 /** Rest after a push that moved no message of ours (frontier blocked / failure) — no back-to-back empty rounds. */
-export const FAST_REST_MS = 30_000;
+export const FAST_REST_MS = 30_000, FAST_INGEST_GAP_MS = 5_000; // the second: between two ingest children (deferred notes batch up)
 /**
  * Embed budget of one vector round (§12.7). The round holds the ONE job slot; measured 12/10 on HOST-B (~8 s per
  * vector) a full round took 299–411 s and a block received from the laptop waited ~5.5 min behind it. Past the budget the
@@ -168,11 +168,11 @@ export function ownPendingMax(dbPath: string, host: string, peers: readonly stri
     // Each tick looks only at the ids that arrived since the last one. A walk of everything above the watermark took
     // 4-8 s on the event loop whenever many messages merged from the other machine sat above it (profiled 2026-10-23,
     // natively and in Docker). Ids only grow, so the newest own id seen so far stays the answer until the watermark moves.
-    const key = `${dbPath}\u0000${host}`;
-    let c = pendingScan.get(key);
+    const key = `${dbPath}\u0000${host}`; // 16/12: the JOIN plan went through sessions.host first, 300-600 ms every tick on 1.1M rows
+    let c = pendingScan.get(key); // - a later tick walks only the few new ids down the key (Recent, ~1 ms); the first scan of a wide range keeps that plan
     if (!c || c.wm !== wm || top < c.scannedTo) c = { wm, scannedTo: wm, best: 0 };
     if (top > c.scannedTo) {
-      const r = db.prepare(Q.ownMaxMessageBetween).get(c.scannedTo, top, host) as { m: number | null } | undefined;
+      const r = db.prepare(c.scannedTo > c.wm ? Q.ownMaxMessageRecent : Q.ownMaxMessageBetween).get(c.scannedTo, top, host) as { m: number | null } | undefined;
       if (r?.m) c.best = Math.max(c.best, r.m);
       c.scannedTo = top;
     }
@@ -444,10 +444,10 @@ export class FastLane {
   }
 
   private onWriteDone(mode: WriteMode, ok: boolean, res: JobResult, ms: number, error: string | undefined): void {
-    if (mode === "ingest") {
+    if (mode === "ingest") { // 16/12: a child every 2-5 s for 1-8 messages (its own write turn made the hook defer the next) - 5 s gap batches them
         this.st.lastIngest = { at: Date.now(), ms, ok, files: res.files, newMessages: res.newMessages, ...(error ? { error } : {}) };
+        this.ingestRestUntil = Date.now() + (ok ? FAST_INGEST_GAP_MS : FAST_REST_MS);
         if (!ok) {
-          this.ingestRestUntil = Date.now() + FAST_REST_MS;
           this.d.log(`[fastlane] ingest failed after ${(ms / 1000).toFixed(1)}s: ${error} — the notes stay queued, retrying after a rest`);
         } else if ((res.newMessages ?? 0) > 0) {
           this.d.log(`[fastlane] ingested ${res.newMessages} message(s) the capture hook deferred (store was busy) in ${(ms / 1000).toFixed(1)}s${this.waited(res)}`);

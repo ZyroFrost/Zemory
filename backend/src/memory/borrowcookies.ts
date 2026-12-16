@@ -27,7 +27,7 @@
 //     update — that is the cost of this route, and it is the user's call to take it.
 
 import Database from "better-sqlite3";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { freeSlotProfile } from "../platform/browsersweep.js";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -286,8 +286,8 @@ function jarCached<T extends number | boolean>(dbPath: string, question: string,
   if (hit && hit.mtimeMs === mtimeMs && now - hit.at < JAR_TTL_MS) return hit.v as T;
   let v: T;
   jarProbe.opened++;
-  try {
-    v = read();
+  try { // 16/12: a store the browser holds (Brave) fails a plain open in 1 ms (EBUSY); SQLite took 1.47 s to give up, every 30 s
+    closeSync(openSync(dbPath, "r")); v = read();
   } catch (e) {
     jarUnreadable.set(dbPath, now);
     throw e;

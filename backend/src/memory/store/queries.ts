@@ -12,8 +12,8 @@ export const Q = {
   // ── messages ──────────────────────────────────────────────────────────────
   countMessages: "SELECT COUNT(*) c FROM messages",
   maxMessageId: "SELECT COALESCE(MAX(id),0) m FROM messages",
-  // the highest id in (from, to] that THIS machine originated (host = ?, or NULL / 'unknown' for pre-v4 rows), walked down
-  // the primary key and stopped at the first hit; the fast lane asks only for the ids that arrived since its last tick
+  // the highest id in (from, to] THIS machine originated (host = ?, NULL / 'unknown' pre-v4); Recent: CROSS JOIN walks the key down
+  ownMaxMessageRecent: "SELECT m.id AS m FROM messages m CROSS JOIN sessions s ON s.id = m.session_id WHERE m.id > ? AND m.id <= ? AND (s.host = ? OR s.host IS NULL OR s.host = 'unknown') ORDER BY m.id DESC LIMIT 1",
   ownMaxMessageBetween:
     "SELECT m.id AS m FROM messages m JOIN sessions s ON s.id = m.session_id WHERE m.id > ? AND m.id <= ? AND (s.host = ? OR s.host IS NULL OR s.host = 'unknown') ORDER BY m.id DESC LIMIT 1",
   // the id of the (N+1)-th message above ? that THIS machine originated: where a block of N+1 own messages ends
