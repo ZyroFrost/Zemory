@@ -9,7 +9,8 @@
  * cswap's register is told which account is in use, so its own next switch saves the right slot.
  * Every running Claude Code session moves to the new account the next time it reads its login.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "../../util/fs-atomic.js";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { expiryOf as expiry, savedLogins } from "./logins.js";
@@ -19,11 +20,11 @@ import { captureCurrent, saveClaudeLogin, vaultDir } from "./store.js";
 type Loose = any;
 const readJson = (p: string): Loose => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 
-/** Written through a temp name in the same folder, so a reader never sees half a file. */
+/** Written through a temp name in the same folder, so a reader never sees half a file - the repo's one atomic write, which
+ *  retries the rename on Windows: a running Claude Code session holding `.credentials.json` for an instant made the rename
+ *  throw EPERM and the switch roll back (16/12, a switch pressed right after another one). */
 function writeWhole(path: string, data: string): void {
-  const tmp = `${path}.zemory-tmp`;
-  writeFileSync(tmp, data);
-  renameSync(tmp, path);
+  writeFileAtomic(path, data, { waitMs: 3000 });
 }
 
 /** While cswap is installed its register must name the account in use, or its next switch saves this login into another
@@ -64,6 +65,9 @@ export function useClaudeAccount(id: string, home = homedir()): UseResult {
   } catch (e) {
     if (existsSync(join(backup, "claude-code.credentials.json"))) copyFileSync(join(backup, "claude-code.credentials.json"), credPath);
     if (existsSync(join(backup, "claude.json"))) copyFileSync(join(backup, "claude.json"), cfgPath);
+    // still held after the wait: a running Claude Code session is using its login file - a warning to wait, not a fault (16/12)
+    const code = (e as NodeJS.ErrnoException)?.code ?? "";
+    if (/^(EPERM|EBUSY|EACCES)$/.test(code)) throw Object.assign(new Error("Claude Code is using its login file right now - nothing was changed; wait a few seconds and press Use again"), { busy: true, cause: e });
     throw new Error(`the switch failed and was rolled back: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   }
   try { markCswapActive(id, home); } catch { /* cswap's register is best effort: the switch itself is done */ }

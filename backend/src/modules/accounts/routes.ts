@@ -83,7 +83,8 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
       (await import("./autoswitch.js")).setHandPick(String(b.id ?? "")); // auto switch never undoes a pick (autoswitch.ts)
       return r;
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+      // busy: the login file was held past the wait - the page warns to slow down instead of showing a failure
+      return { ok: false, busy: Boolean((e as { busy?: boolean })?.busy), error: e instanceof Error ? e.message : String(e) };
     }
   }
   if (p === "/accounts-web") return (await import("./web.js")).webAccounts(new URL(req.url ?? "/", "http://x").searchParams.get("fresh") === "1");

@@ -36,6 +36,10 @@ export interface AtomicWriteOptions {
    *  đúng nơi luật bắt agent "ĐỌC HẾT", nên nó trông y như rác lọt và chủ repo đã hiểu nhầm
    *  là rác đúng hai lần. Lưới lùi thì giữ, nhưng phải nằm NGOÀI vùng docs. */
   backupDir?: string;
+  /** How long the rename may keep retrying while another process holds the target (default: five short tries, ~0.3 s). A file
+   *  several running programs read and refresh - Claude Code's `.credentials.json` - takes longer: measured 16/12, a 150 ms
+   *  hold outlasted the default and the account switch rolled back with EPERM. */
+  waitMs?: number;
 }
 
 /**
@@ -75,7 +79,8 @@ export function writeFileAtomic(target: string, data: string | Buffer, opts: Ato
       copyFileSync(target, join(opts.backupDir, `${basename(target)}.bak`));
     }
     let lastError: unknown;
-    for (let attempt = 0; attempt < 5; attempt++) {
+    const until = opts.waitMs ? Date.now() + opts.waitMs : 0;
+    for (let attempt = 0; attempt < 5 || Date.now() < until; attempt++) {
       try {
         renameSync(tmp, target);
         return;
@@ -83,7 +88,7 @@ export function writeFileAtomic(target: string, data: string | Buffer, opts: Ato
         lastError = error;
         const code = (error as NodeJS.ErrnoException).code ?? "";
         if (!RETRY_CODES.has(code)) throw error;
-        sleepSync(20 * (attempt + 1));
+        sleepSync(Math.min(20 * (attempt + 1), 200));
       }
     }
     throw lastError;

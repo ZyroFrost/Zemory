@@ -30,7 +30,8 @@ function accUseNow(id){ACC_GROUPS.forEach(function(g){if(g.agent!=='claude-code'
   g.accounts.forEach(function(a){var me=(a.uuid||a.id)===id;a.active=me;if(me)a.recent=true;});});accRender();}
 function accPost(path,body,okMsg,el,now){if(el)el.disabled=true;
   return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();})
-    .then(function(r){if(r&&r.ok){if(now)now(r);if(okMsg)zToast(okMsg(r));loadAccounts();}else{if(el)el.disabled=false;zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');}})
+    // busy (16/12): Claude Code held its login file through the whole wait - a warning to slow down, never a red failure
+    .then(function(r){if(r&&r.ok){if(now)now(r);if(okMsg)zToast(okMsg(r));loadAccounts();}else{if(el)el.disabled=false;if(r&&r.busy)zToast('⚠ '+t('acc.useBusy'),'warn');else zToast('✗ '+((r&&r.error)||t('acc.useFail')),'err');}})
     .catch(function(){if(el)el.disabled=false;zToast('✗ '+t('acc.useFail'),'err');});}
 /** Puts the dragged account in the place of the one it was dropped on, in its agent's priority list: dragged up it goes before
  *  that row, dragged down after it (14/12: before-only meant a drag downwards never moved anything). */
