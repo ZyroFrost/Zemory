@@ -7,12 +7,17 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { projectCeilings } from "../../core/config.js";
 
-/** The nearest folder at or above `dir` holding `.git` (a repo or a worktree), or null. */
+/** The nearest folder at or above `dir` holding `.git` (a repo or a worktree), or null. The climb never enters a ceiling
+ *  folder (`ZEMORY_PROJECT_CEILING`, the same rule as findProjectRoot): the test runner's temp folder lies inside this repo, and
+ *  without the ceiling every fixture vault there read as "inside a repo" (16/12: two accounts-vault-place cases red in the gate). */
 export function gitRootOf(dir: string): string | null {
+  const ceilings = projectCeilings();
   for (let p = dir; ; p = dirname(p)) {
     if (existsSync(join(p, ".git"))) return p;
-    if (dirname(p) === p) return null;
+    const parent = dirname(p);
+    if (parent === p || ceilings.has(parent.toLowerCase())) return null;
   }
 }
 
