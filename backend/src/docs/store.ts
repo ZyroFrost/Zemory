@@ -18,7 +18,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { merge3 } from "./standard.js";
 import { archiveDirOf } from "../core/config.js";
-import { relinkFrom } from "./relink.js"; import { slotForbidFailures } from "./slot-forbid.js";
+import { relinkFrom } from "./relink.js"; import { slotRuleFailures } from "./slot-forbid.js";
 import { CONS_CHAPTERS, CONS_REPO_FILE, HOST_KIND, PART_FILE, PART_FIXED_FILES, PART_FOLDERS, PART_WORD, RULE_CODES, LEDGER, LEDGER_NAMES, LEGACY_LEDGER, LEGACY_SETS, LEGACY_SHELF, SHELF, TOOL_FORCED_NAMES, citationKey, enforcementOf, keyOf, legacyKey, parsePartName, parseSetName, promptMatches, slotArea } from "./harness-names.js";
 import { viName } from "./vi-name-judge.js";
 
@@ -1749,7 +1749,7 @@ export function slotGateFailures(root: string, slotDir: string): string[] {
       }
     }
   }
-  return [...out, ...slotForbidFailures(root, c.forbid)]; // a path the slot forbids (slot-forbid.ts: Venv_108 › .venv)
+  return [...out, ...slotRuleFailures(root, c as { forbid?: unknown; names?: unknown; ignored?: unknown })]; // forbid · names · ignored (slot-forbid.ts)
 }
 
 // ── gates that live beside their owner (a skill or a rule) — plan/27 §2c, plan/28 §0n ─────────────────────────────

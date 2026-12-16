@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -22,6 +23,45 @@ function excused(root: string, u: SlotForbid["unless"]): boolean {
     if (typeof rel === "string" && existsSync(join(root, rel))) return false;
   }
   return true;
+}
+
+/** `names`: the files right inside `dir` that `select` picks must match `match` (Models_112: chain files `NN_<slug>.sql`). */
+export function slotNameFailures(root: string, names: unknown): string[] {
+  const out: string[] = [];
+  for (const n of Array.isArray(names) ? (names as { dir?: unknown; select?: unknown; match?: unknown; why?: unknown }[]) : []) {
+    if (!n || typeof n.dir !== "string" || typeof n.match !== "string" || !existsSync(join(root, n.dir))) continue;
+    let sel: RegExp, ok: RegExp;
+    try { sel = new RegExp(typeof n.select === "string" ? n.select : "."); ok = new RegExp(n.match); } catch { continue; } // fail-open
+    for (const e of readdirSync(join(root, n.dir), { withFileTypes: true })) {
+      if (e.isFile() && sel.test(e.name) && !ok.test(e.name)) out.push(`${n.dir}/${e.name} is not named ${n.match}${typeof n.why === "string" && n.why ? ` (${n.why})` : ""}`);
+    }
+  }
+  return out;
+}
+
+/** Outside a git work tree (a gate example's folder): the root `.gitignore` names the path, as `p`, `p/`, `/p` or `/p/`. */
+function listedInGitignore(root: string, path: string): boolean {
+  const f = join(root, ".gitignore");
+  if (!existsSync(f)) return false;
+  const want = path.replace(/^\/+|\/+$/g, "");
+  return readFileSync(f, "utf8").split(/\r?\n/).some((l) => l.trim().replace(/^\/+|\/+$/g, "") === want);
+}
+
+/** `ignored`: a path that exists must be ignored by git (Workspaces_169: output is data, never code). */
+export function slotIgnoredFailures(root: string, ignored: unknown): string[] {
+  const out: string[] = [];
+  for (const g of Array.isArray(ignored) ? (ignored as { path?: unknown; why?: unknown }[]) : []) {
+    if (!g || typeof g.path !== "string" || !existsSync(join(root, g.path))) continue;
+    const r = spawnSync("git", ["check-ignore", "-q", g.path], { cwd: root, windowsHide: true });
+    const ok = r.status === 0 || (r.status !== 1 && listedInGitignore(root, g.path)); // 128: not a work tree
+    if (!ok) out.push(`${g.path} is not ignored by git${typeof g.why === "string" && g.why ? ` (${g.why})` : ""}`);
+  }
+  return out;
+}
+
+/** Every path rule of a slot's `conform` block: forbid · names · ignored. */
+export function slotRuleFailures(root: string, c: { forbid?: unknown; names?: unknown; ignored?: unknown }): string[] {
+  return [...slotForbidFailures(root, c.forbid), ...slotNameFailures(root, c.names), ...slotIgnoredFailures(root, c.ignored)];
 }
 
 /** The findings of `forbid`: one per forbidden path that exists and is not excused. */
