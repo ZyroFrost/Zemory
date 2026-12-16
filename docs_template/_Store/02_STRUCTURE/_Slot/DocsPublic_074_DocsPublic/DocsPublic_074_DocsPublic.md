@@ -12,3 +12,7 @@ path: docs_public/
   - Takes ONLY what is MEANT to be public. Everything is SCRUBBED of real data before it goes in; a screenshot is scrubbed of: project names · session titles · machine names · emails · internal IPs · paths carrying a person's name.
   - Nothing public → no folder.
 - Naming: Children by KIND when there are any: `ui/` · `diagrams/`.
+
+## Check
+
+- That each picture is used by the README is judged by the owner.

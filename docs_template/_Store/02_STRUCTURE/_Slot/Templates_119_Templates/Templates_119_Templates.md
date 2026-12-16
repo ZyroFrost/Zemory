@@ -11,3 +11,7 @@ path: templates/
   - TEMPLATE FILES for automatic FILLING — EMPTY reports/sheets waiting for numbers.
   - FILL: take a file from here + numbers from `data/`/`measures/` → export the deliverable (`reports/`) or `exports/`.
   - Not `fixtures/` (small sample data to open a deliverable).
+
+## Check
+
+- The templates and what fills them is judged by the owner.

@@ -17,3 +17,8 @@ path: docs/
 - May hold / may not hold:
   - Holds: `agent/` (★) · `plan/` (★) · `archive/` (harness history: old ledgers, retired copies, the old file-based harness — looked up with `zemory changelog search` / `plan search`, not read every session) · `.harness.json` (★, the marker: the project has the harness wired).
   - Not here: visual views for people (→ `docs_visual/`) · public pictures/media (→ `docs_public/`) · `docs/dictionary.md` (NON-APP repo).
+
+## Check
+
+- The harness folder holding something outside its shelves and ledgers is red (`harness-layout`).
+- What the docs say is judged by the owner; the `.md` file is the source, the index is rebuilt from it.

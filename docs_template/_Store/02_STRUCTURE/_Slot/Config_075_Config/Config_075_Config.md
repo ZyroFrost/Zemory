@@ -16,3 +16,8 @@ path: config/
   - The REAL `*.yaml` → gitignored (`password_env` → `.env`).
   - `*.local.*` — per-machine overrides → gitignored.
   - Not here: the config of ONE case (→ the root of `tasks/<case>/`) · config code (→ `backend/src/config/`).
+
+## Check
+
+- A file in `config/` that belongs to one case is red (`shared-slot-case-file`); a secret value written here instead of its env name is stopped at commit by `Rule_Gate_21_WhatEntersGit`.
+- The settings themselves are judged by the owner.

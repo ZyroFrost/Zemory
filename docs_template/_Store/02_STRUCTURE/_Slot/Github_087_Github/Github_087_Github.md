@@ -8,3 +8,7 @@ path: .github/
 # Github_087_Github .github — CI/CD
 
 - Role: CI/CD (same group as `.gitlab-ci.yml`) — the tool forces it at the root; left alone.
+
+## Check
+
+- The CI workflows is judged by the owner.

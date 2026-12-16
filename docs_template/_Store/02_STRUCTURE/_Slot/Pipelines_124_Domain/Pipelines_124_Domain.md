@@ -9,3 +9,7 @@ path: pipelines/<domain>/
 
 - Role: Scripts grouped by source/domain (e.g. `<source>_loader`). Legacy, not numbered, living side by side.
 - Naming: Old domain scripts are not required to be numbered.
+
+## Check
+
+- The stages of a domain's pipeline is judged by the owner.

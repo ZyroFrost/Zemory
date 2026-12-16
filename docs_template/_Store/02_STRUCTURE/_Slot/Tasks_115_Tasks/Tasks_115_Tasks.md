@@ -17,3 +17,8 @@ path: tasks/
 - Naming:
   - Every case has a PLAIN name describing the work, NO sequence number — `NN_` numbers are only for STAGES in a pipeline. Why: cases do not run in order, adding or dropping a case would renumber the whole series, and a number on a case name mixes with the STAGE numbers that do carry a meaning.
   - Case names in ASCII English.
+
+## Check
+
+- `content/README.md` that does not match `tasks/` is red (`case-index`); a case `spec.md` whose front block lacks its status or cadence is red (`case-header`).
+- A case name with a stage number is judged by the owner.

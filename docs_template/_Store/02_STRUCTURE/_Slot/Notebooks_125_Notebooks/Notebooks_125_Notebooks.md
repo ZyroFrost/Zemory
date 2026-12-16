@@ -8,3 +8,7 @@ path: notebooks/
 # Notebooks_125_Notebooks notebooks — exploratory analysis
 
 - Role: Exploratory analysis `.ipynb` (research / analytics).
+
+## Check
+
+- The notebooks is judged by the owner.

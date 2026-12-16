@@ -12,3 +12,8 @@ path: .claude/skills/
   - Includes procedures such as reconcile; a NON-APP repo has `pull/` · `fill/` · `upload/` for automation.
   - Not `external/skills/` (other people's skills vendored as they are).
 - Naming: `.claude/skills/<name>/SKILL.md`.
+
+## Check
+
+- The host build of a shared skill is rewritten by `zemory sync`; one edited here is red (`harness-edited-here`).
+- A repo's own skill is judged by the owner.

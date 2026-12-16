@@ -10,3 +10,7 @@ path: contracts/
 - Role:
   - Escape hatch: the API spec at the ROOT when SEVERAL CLIENTS/SDKs share it — instead of `backend/src/contracts`.
   - Goes with `packages/contracts` in a monorepo to cut the coupling.
+
+## Check
+
+- That the spec files match the endpoints the app opens is judged by the owner.

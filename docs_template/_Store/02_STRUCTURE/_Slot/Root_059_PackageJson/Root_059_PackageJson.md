@@ -12,3 +12,7 @@ path: package.json | pyproject.toml | requirements.txt
     One kind of file, one slot: another name for the same role is added to this slot's `path:`, never a new slot.
   - At the root OR in `backend/` — not both. A Node CLI puts it at the root and declares `bin` here.
   - Can be the entry instead of `run.*`, through `bin`/`main`.
+
+## Check
+
+- The dependency manifest is judged by the owner.

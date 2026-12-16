@@ -11,3 +11,8 @@ path: .gitattributes
 - Line-ending lock: `* text=auto eol=lf`, written BEFORE the LFS lines (a later line overrides an earlier one). A repo not locked yet is fixed by `Rule_Gate_24_EolKeep`.
 - Launchers keep CRLF: `*.cmd text eol=crlf` · `*.bat text eol=crlf` right after the `text=auto` line — cmd.exe misreads an LF launcher (a `rem`
   line is cut, the next line runs as a command). Missing these two lines ⇒ `conform` › `slot-gate` reports it, `zemory sync` puts it in the repo's ledger.
+
+## Check
+
+- `zemory conform` (`slot-gate`, the conform block of this slot's `gate.json`) reds a `.gitattributes` without the line endings it must declare.
+- Other attributes are judged by the owner.

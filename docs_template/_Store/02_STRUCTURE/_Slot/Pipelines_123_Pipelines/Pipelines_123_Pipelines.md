@@ -12,3 +12,7 @@ path: pipelines/
   - A case-based repo: the pipeline sits inside the case (`tasks/<name>/pipeline/`), not here.
   - The children of `pipelines/` are free under the standard — never treated as off-standard.
 - May hold / may not hold: Not here: outside code cloned in (→ `external/`).
+
+## Check
+
+- A pipeline grouped by source in a repo not organised by case is judged by the owner.

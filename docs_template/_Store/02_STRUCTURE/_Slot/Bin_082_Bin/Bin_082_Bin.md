@@ -14,3 +14,8 @@ path: bin/
 - May hold / may not hold:
   - Launchers are PURE ASCII — Vietnamese diacritics break cmd.exe's parsing.
   - Never put `>` in a `rem` line — cmd still redirects ⇒ an empty file appears.
+
+## Check
+
+- A launcher in `bin/` that calls a repo path that is gone (a task renamed or retired, a script moved) is red in `zemory conform` (`bin-launcher`).
+- What each launcher starts is judged by the owner.

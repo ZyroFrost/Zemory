@@ -26,3 +26,7 @@ checked: [Models_112_Models, Data_101_Models, Tasks_117_Case, Scripts_128_Script
 - Not `Tasks_117_Case`: a case is a line of work; this folder is a database, living as long as that database.
 - Not `Scripts_128_Scripts`: a script there RUNS the series; this folder only KEEPS it.
 - Machine check: none yet.
+
+## Check
+
+- Each database keeps its own numbered chain; the naming inside `models/<database>/` and that two chains never mix is judged by the owner.

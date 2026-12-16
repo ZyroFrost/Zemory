@@ -24,3 +24,8 @@ path: docs/agent/
   - an entry is about 30 lines at most, holding only what changed · why · the measurements; design detail ⇒ the plan.
 - May hold / may not hold: Not here: the app's agent code (→ `backend/src/agents/`) · detailed specs (→ `docs/plan/`).
 - Naming: Numbered `01_`…`05_`, fixed as above.
+
+## Check
+
+- `zemory conform` reds the harness folder holding something outside its shelves and ledgers (`harness-layout`), a link between law, frame and skill that points at nothing (`law-links`), a ledger heading that names another repo (`ledger-title`), and warns on the same heading twice in the TODO ledger (`ledger-duplicate-heading`).
+- What the ledgers say is judged by the owner.

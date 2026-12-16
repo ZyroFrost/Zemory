@@ -12,3 +12,8 @@ path: tasks/<cadence>/
   - The pipeline is in `tasks/<name>/pipeline/`, the launcher in `bin/<name>.cmd`.
 - May hold / may not hold: Not here: recurring files dropped into `data/adhoc/` — whatever belongs to a recurring deliverable lives in `tasks/<task>/` + `data/<task>/`.
 - Naming: Plain names, no numbers. The pattern `<DEPT_CODE>_<CADENCE>_<TaskName>` is each repo's own convention; the standard does not force it.
+
+## Check
+
+- A periodic task whose spec cadence differs from its folder, or has no direction, is red (`case-header`).
+- The task's work is judged by the owner.

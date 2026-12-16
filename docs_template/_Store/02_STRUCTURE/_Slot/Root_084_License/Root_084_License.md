@@ -8,3 +8,7 @@ path: LICENSE
 # Root_084_License LICENSE — licence
 
 - Role: The licence (a manifest the tool forces at the root).
+
+## Check
+
+- The licence is judged by the owner.

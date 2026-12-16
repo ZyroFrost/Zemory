@@ -9,3 +9,8 @@ path: docs_template/
 
 - Role: The BLANK DOCS TEMPLATE handed to other projects — only in the repo that publishes the standard.
 - May hold / may not hold: Holds the placeholder `<PROJECT>`.
+
+## Check
+
+- HS is checked by the store's own tests (`npm run check`); the sets under `docs_template/0N_*` are rebuilt by `zemory sync` and a set behind HS holds sync back.
+- Which parts a set carries is judged by the owner.

@@ -13,3 +13,7 @@ path: external/
   - Whatever has no home moves into someone else's: outside code must have its home here, even when it looks like a pipeline.
 - May hold / may not hold: Never pasted into `backend`, never pushed into `pipelines/` or `scripts/`, never edited into our own.
 - Naming: File/folder names that are not ours (vendor code) are left alone — the ASCII English naming rule does not apply.
+
+## Check
+
+- Outside code kept for reference is read, called or extended, never edited; that is judged by the owner.

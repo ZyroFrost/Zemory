@@ -13,3 +13,7 @@ path: external/skills/
   - Read on demand; never copied into each project.
 - May hold / may not hold: Cloned as is: drop `.git`, KEEP `LICENSE`, never edit the content.
 - Naming: One skill = one folder with EXACTLY THE ORIGINAL REPO'S NAME: `external/skills/<repo-name>/`.
+
+## Check
+
+- The vendored skill store is kept as cloned; what is taken from it is judged by the owner.

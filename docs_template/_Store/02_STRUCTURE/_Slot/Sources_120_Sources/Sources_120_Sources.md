@@ -12,3 +12,8 @@ path: sources/
   - PULL: reads `sources/` → pulls the raw data into `data/extract/`.
 - May hold / may not hold: Points at secrets by env NAME, never holds a real secret. Not here: the config of one case (→ the root of `tasks/<case>/`).
 - Naming: The name is `sources/` — not `src` or `raw`.
+
+## Check
+
+- A source file in `sources/` that belongs to one case is red (`shared-slot-case-file`); a password written here instead of its env name is stopped at commit by `Rule_Gate_21_WhatEntersGit`.
+- What each source points at is judged by the owner.

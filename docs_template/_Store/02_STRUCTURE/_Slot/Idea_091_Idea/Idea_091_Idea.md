@@ -8,3 +8,7 @@ path: .idea/
 # Idea_091_Idea .idea — editor config
 
 - Role: Editor config — left at the root; `*.local.json` → gitignore.
+
+## Check
+
+- The editor's own settings is judged by the owner.
