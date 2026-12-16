@@ -128,9 +128,19 @@ export function dropPastWindows(groups: PreviewGroup[], now = Date.now()): Previ
   return groups;
 }
 
-/** Every Claude Code row gets its own API reading (usage.ts), in use or not; the signed-in file decides which row is active. */
-export async function withLiveUsage(groups: PreviewGroup[], home = homedir()): Promise<PreviewGroup[]> {
-  await refreshAllClaude(home);
+// One round of network reads at a time (Claude logins + Codex). 16/12, PC: the page waited for them - 7-17.6 s after Use.
+let readsInFlight: Promise<void> | null = null, lastRoundAt = 0;
+/** True while a round of usage reads runs in the background: the page asks again shortly for the fresh figures. */
+export const usageReadsRunning = (): boolean => readsInFlight !== null;
+
+/** Every Claude Code row gets its own API reading (usage.ts), in use or not; the signed-in file decides which row is active.
+ *  wait=false (the page): answer at once from the last readings, the round goes on behind (usageReadsRunning). */
+export async function withLiveUsage(groups: PreviewGroup[], home = homedir(), wait = true): Promise<PreviewGroup[]> {
+  // a round that ended under 30 s ago is not run again: the page's next read must not see refreshing for ever
+  const fresh = !readsInFlight && Date.now() - lastRoundAt < 30_000;
+  const reads = fresh ? Promise.resolve() : readsInFlight ?? (readsInFlight = Promise.all([refreshAllClaude(home), import("./codex-usage.js").then((m) => m.readCodexUsage(home))])
+    .then(() => undefined, () => undefined).finally(() => { readsInFlight = null; lastRoundAt = Date.now(); }));
+  if (wait) await reads;
   const claude = groups.find((g) => g.agent === "claude-code");
   const inUse = signedInLogin(home)?.uuid;
   for (const a of claude?.accounts ?? []) {
@@ -145,8 +155,8 @@ export async function withLiveUsage(groups: PreviewGroup[], home = homedir()): P
   // Codex is read live the same way (14/12, the person: shown and read like Claude); its transcript stays the fallback
   const codex = groups.find((g) => g.agent === "codex")?.accounts[0];
   if (codex) {
-    const { readCodexUsage, codexUsageProblem } = await import("./codex-usage.js");
-    const u = await readCodexUsage(home).catch(() => null);
+    const { cachedCodexUsage, codexUsageProblem } = await import("./codex-usage.js");
+    const u = cachedCodexUsage();
     if (u?.windows.length) Object.assign(codex, { windows: u.windows, source: "api", readAt: u.readAt });
     else if (codexUsageProblem()) Object.assign(codex, { usageProblem: codexUsageProblem() });
   }

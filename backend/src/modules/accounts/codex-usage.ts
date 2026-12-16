@@ -63,5 +63,7 @@ export async function readCodexUsage(home = homedir(), now = Date.now(), fetchIm
 }
 
 export const codexUsageProblem = (): string | null => slot.problem;
+/** The last good reading, without asking the network (the Accounts page answers from it at once, 16/12). */
+export const cachedCodexUsage = (): UsageReading | null => slot.last;
 /** Tests start from nothing. */
 export const resetCodexUsage = (): void => { slot = { last: null, nextAt: 0, problem: null }; refreshNextAt = 0; };

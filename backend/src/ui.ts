@@ -2777,8 +2777,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     }
     if (p === "/phone/list") return json(res, { host: hostname(), phones: (await import("./memory/phone.js")).listPhones().map((x) => ({ name: x.name, createdAt: x.createdAt })) });
     // plan/42 prototype: the Accounts page from what sits on this machine only (no network call, no write to an agent's files)
-    // the page waits at most 12 s for the look; a longer one goes on and the next load shows it
-    if (p === "/accounts-web") await Promise.race([recheckSignedLanes(), new Promise<void>((r) => setTimeout(r, 12_000).unref?.())]);
+    // the page never waits for the look: it runs behind the answer and the next load shows what it found
+    if (p === "/accounts-web") void recheckSignedLanes().catch(() => undefined); // behind the answer (16/12, PC: the page waited up to 12 s)
     if (p.startsWith("/accounts") || p.startsWith("/agents")) { // plan/42 accounts · plan/44 the management tree
       const r = await (await import("./modules/routes.js")).moduleRoute(req, p);
       // the web rows say whether the daemon is watching their sign-in window now (the page reads again while it is)

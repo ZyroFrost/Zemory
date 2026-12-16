@@ -18,7 +18,7 @@ var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]},accDrag=null;
 /** The agent tables and the Web chat table, from two reads (the web one costs ~1.6 s server side and is kept 5 min there). */
 function loadAccounts(fresh){if(accDrag)return Promise.resolve(); // a read in the middle of a drag would rebuild the rows under it
   return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
-  var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accWatchPoll();accRender();
+  var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accWatchPoll();accRefreshPoll(rs[0]);accRender();
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
 /** Draws the page from ACC_GROUPS / ACC_WEB as they stand - after a read, or at once after a switch (accUseNow). */
 function accRender(){accChip(ACC_GROUPS);var box=zid('accBody');if(!box)return;
@@ -77,6 +77,10 @@ setInterval(function(){var a=document.activeElement;if(document.hidden||(a&&/^(I
  *  watches a sign-in window the page reads again every 6 s, and coming back to the app window reads at once. */
 var ACC_POLL=null;
 function accShown(){var b=zid('accBody');return !!(b&&b.offsetParent);}
+// The page answers from the last usage readings; while a round of fresh reads runs (refreshing) it reads again (16/12, PC: 7-17.6 s)
+var ACC_REFRESH=null,ACC_REFRESH_N=0;
+function accRefreshPoll(r){if(ACC_REFRESH)return;if(!(r&&r.refreshing)){ACC_REFRESH_N=0;return;}
+  if(++ACC_REFRESH_N>8||!accShown())return;ACC_REFRESH=setTimeout(function(){ACC_REFRESH=null;loadAccounts(false);},3000);}
 function accWatchPoll(){if(ACC_POLL)return;var w=(ACC_WEB.rows||[]).some(function(r){return r.watching;});
   if(w&&accShown())ACC_POLL=setTimeout(function(){ACC_POLL=null;loadAccounts(true);},6000);}
 window.addEventListener('focus',function(){if(accShown())loadAccounts(true);});

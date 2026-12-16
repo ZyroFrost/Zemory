@@ -4,7 +4,7 @@
  * Adding an account answers with the listed entry only; a token never travels back.
  */
 import type { IncomingMessage } from "node:http";
-import { accountsPreview, withLiveUsage, type PreviewAccount, type PreviewGroup } from "./preview.js";
+import { accountsPreview, usageReadsRunning, withLiveUsage, type PreviewAccount, type PreviewGroup } from "./preview.js";
 import { addToken, captureCurrent, listAccounts, removeAccount, signOutCodex } from "./store.js";
 import { runInTerminal } from "./profile.js";
 import { limitOf, ordered, readSettings, setAccount, setAgent } from "./settings.js";
@@ -57,7 +57,9 @@ const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: 
 export async function accountsRoute(req: IncomingMessage, p: string): Promise<unknown | null> {
   if (p === "/accounts-preview") {
     const r = accountsPreview();
-    return { ...r, groups: withSettings(await withLiveUsage(withSaved(r.groups))) }; // saved-only rows get their reading too
+    // answered at once from the last readings; a round still reading says refreshing and the page asks again (16/12: 7-17.6 s)
+    const groups = withSettings(await withLiveUsage(withSaved(r.groups), undefined, false)); // saved-only rows get their reading too
+    return { ...r, groups, refreshing: usageReadsRunning() };
   }
   if (req.method === "POST" && p === "/accounts/add") {
     try {
