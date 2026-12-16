@@ -823,6 +823,26 @@ export const RULES = [
       if (at > 0) return 'the overview tab stands ' + (at + 1) + ' in its list, after ' + names.slice(0, at).join(', ');
     }
     return true;`),
+  // (v75, Dashboard 16/12: PUR_01 By Quarter / By Month, MKT_01 Follow Month / Follow Week) two pages of one board whose visuals
+  // and measures are the same once the period is set aside are one page: the signature of each page (kind, fields and title of
+  // every visual, period words dropped) is kept per board for the run (sessionStorage), and pages shown together are compared too
+  rule('rp-period-pages', 'two pages of one board with the same visuals and measures, apart only by their period (year, quarter, month, week, day, hour), are one page with a period switch on its bar', `
+    const roots = [...document.querySelectorAll('[data-rp-page]')].filter(r => r.getClientRects().length && !r.querySelector('[data-rp-page]'));
+    if (!roots.length) return true;
+    const P = /\\b(L[MWQYD]|MoM|WoW|QoQ|YoY|DoD|[MWQY]TD|by (month|week|quarter|year|day|hour)|(month|week|quarter|year|day|hour)(ly)?|daily)\\b|theo (tháng|tuần|quý|năm|ngày|giờ)|tháng|tuần|quý|năm|ngày|giờ/gi;
+    const norm = s => String(s || '').replace(P, ' ').replace(/[\\s·:-]+/g, ' ').trim().toLowerCase();
+    const sigOf = r => [...r.querySelectorAll('[data-rp-visual]')].filter(v => v.closest('[data-rp-page]') === r && v.getClientRects().length)
+      .map(v => v.dataset.rpVisual + '|' + norm(v.dataset.rpFields) + '|' + norm(txt(v.querySelector('[data-rp-title]') || document.createElement('i')))).sort().join(' / ');
+    const key = 'rp-period-pages:' + location.pathname;
+    let seen = {}; try { seen = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch { seen = {}; }
+    const here = roots.map((r, i) => [location.hash + '#' + (r.dataset.rpPage || i), sigOf(r)]).filter(([, s]) => s.split(' / ').length >= 2);
+    for (const [page, sig] of here) {
+      const twin = [...here, ...Object.entries(seen)].find(([p, s]) => p !== page && s === sig);
+      if (twin) return 'page ' + page + ' has the same visuals and measures as page ' + twin[0] + ' apart from the period: one page with a period switch on its bar';
+    }
+    for (const [page, sig] of here) seen[page] = sig;
+    try { sessionStorage.setItem(key, JSON.stringify(seen)); } catch { /* storage off: only pages shown together are compared */ }
+    return true;`),
   rule('rp-title', 'every visual has a title, aligned left, all titles of a page the same size', `
     const sizes = new Set();
     for (const v of vis().filter(v => v.dataset.rpVisual !== 'cards')) {
@@ -1260,6 +1280,9 @@ export const SELF_TEST = {
     `<table><thead><tr><th>a</th></tr></thead><tbody>${Array.from({length: 20}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
     `<div class="card" data-rp-visual="table" data-rp-detail style="width:400px"><h6>x</h6><table><thead><tr><th>b</th></tr></thead><tbody>${rowsOf(4).replace(/<tr>/g, '<tr style="background:#fff">')}` +
     `<tr data-rp-total><td>Tổng</td><td>1</td></tr></tbody></table></div></div>` +
+    // (v75) two pages of one board apart only by their period (rp-period-pages)
+    ['Theo tháng', 'Theo tuần'].map(p => `<div data-rp-page="${p}"><div class="row">${chart('Doanh thu ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, p === 'Theo tháng' ? 'month' : 'week')}` +
+      `${chart('Bill ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, 'store')}</div></div>`).join('') +
     `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><nav><a role="tab">Nhân viên</a><a role="tab">Tổng quan</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
     `<div class="view-switch"><button class="btn" id="view-list">L</button><button class="btn" id="view-grid">G</button></div>` +
     `<div class="row"><div data-rp-visual="table" style="flex:1"><table><thead><tr><th>Long</th></tr></thead><tbody>${Array.from({length: 12}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
