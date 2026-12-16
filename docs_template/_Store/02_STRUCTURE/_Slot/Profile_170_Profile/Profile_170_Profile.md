@@ -43,4 +43,5 @@ _Profile\
 
 ## Check
 
-`zemory conform --layout <drive>\Workspace\Company\<Org>` accepts `_Profile\` at the organisation level.
+`zemory conform --layout <drive>\Workspace\Company\<Org>` accepts `_Profile\` at the organisation level; a folder there no slot takes
+is red (`unknown-folder`).

@@ -44,4 +44,4 @@ wrapping the native plugin), `features/meetings/` (list, transcript, `MeetingRep
 
 ## Check
 
-- `zemory conform` accepts `frontend/features/<feature>/` in an app repo.
+- `zemory conform` accepts `frontend/features/<feature>/` in an app repo; a code folder no slot takes is red (`off-standard-dir`).

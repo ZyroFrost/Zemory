@@ -63,5 +63,6 @@ Asset kinds: `Logo` · `Icon` · `Background` · `Image` · `Font` · `Color`.
 
 ## Check
 
-- `zemory conform --layout <drive>\Workspace\Company\<Org>` accepts `_Design\` at the organisation level.
+- `zemory conform --layout <drive>\Workspace\Company\<Org>` accepts `_Design\` at the organisation level; a folder there no slot
+  takes is red (`unknown-folder`).
 - In a repo: `node scripts/assets_pull.mjs --check` (installed by `Skill_App_AssetsPull`) reds a copy that differs from the source.

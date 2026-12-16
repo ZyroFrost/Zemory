@@ -56,5 +56,6 @@ its agents, `03_train.ts` picks one threshold per door on the train split and sc
 
 ## Check
 
-- `zemory conform` accepts `backend/src/training/` in a repo assembled from `Struc_Repo_App`.
-- The model's export step names the profile and the labelled-set hash in what it writes.
+- `zemory conform` accepts `backend/src/training/` in a repo assembled from `Struc_Repo_App`; a code folder no slot takes is
+  red (`off-standard-dir`).
+- That the export names the profile and the labelled-set hash is judged by the owner: the repo's own test of its export step.

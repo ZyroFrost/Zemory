@@ -66,4 +66,4 @@ recorder, `data/` the sign-in session kept under the Android Keystore and the cl
 ## Check
 
 - `zemory conform` accepts `frontend/mobile/<platform>/` in an app repo; a phone project anywhere else in the tree is off the
-  standard.
+  standard (`off-standard-dir`).

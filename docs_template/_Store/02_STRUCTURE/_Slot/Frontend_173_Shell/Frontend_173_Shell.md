@@ -57,5 +57,6 @@ menu built from its own boards.
 ## Check
 
 - `zemory conform` accepts `frontend/shell/` in a repo assembled from `Struc_Repo_SystemManager`, and reports it as off the
-  standard anywhere else.
-- The repo's own boundary check (in its build) reds an app file reaching inside the frame and a frame file importing the app.
+  standard anywhere else (`off-standard-dir`).
+- The boundary between frame and app is judged by the owner: the `system-manager` repo's own check in its build reds an app file
+  reaching inside the frame and a frame file importing the app.

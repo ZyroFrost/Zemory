@@ -38,5 +38,7 @@ Groups in PascalCase (`ERP` · `Vendor`). A repo keeps exactly its name on git.
 
 ## Check
 
-- `zemory conform --layout <drive>\Workspace\Company\<Org>` checks `_Project` is a valid folder of the organisation.
-- `zemory conform` run INSIDE an application repo: an `owner` declared that is not the repo managing applications — red.
+- `zemory conform --layout <drive>\Workspace\Company\<Org>` checks `_Project` is a valid folder of the organisation; a folder there
+  no slot takes is red (`unknown-folder`).
+- `zemory conform` run INSIDE an application repo: an `owner` declared that is not the repo managing applications — red
+  (`region-links`).

@@ -33,5 +33,5 @@ readers…), so they can be installed again on a new machine at once, without hu
 
 ## Check
 
-`zemory conform --layout <drive root>` only checks that `Drivers` is a valid group of `Software\`; inside `Drivers\` the program shape is not
-checked.
+`zemory conform --layout <drive root>` checks that `Drivers` is a valid group of `Software\` (`unknown-folder` otherwise); the program
+shape of `Software_149_Program` does not apply inside `Drivers\`, so there is nothing more to check there.

@@ -40,4 +40,5 @@ Not in git, not synced: it can be fetched again.
 
 ## Check
 
-`zemory conform --layout <data root>` accepts `Library\` as a top-level folder. The inside has no machine check; the owner keeps it.
+`zemory conform --layout <data root>` accepts `Library\` as a top-level folder (`unknown-folder` for one no slot takes). How the
+inside is sorted is judged by the owner.

@@ -42,4 +42,4 @@ build:phone` builds them into `dist-phone/`, and Capacitor copies that into `fro
 
 ## Check
 
-- `zemory conform` accepts `frontend/phone/` in an app repo.
+- `zemory conform` accepts `frontend/phone/` in an app repo; a code folder no slot takes is red (`off-standard-dir`).

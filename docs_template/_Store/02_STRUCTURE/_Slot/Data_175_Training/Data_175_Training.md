@@ -51,5 +51,5 @@ classifier on the holdout.
 
 ## Check
 
-- `zemory conform` accepts `data/training/` in a repo assembled from `Struc_Repo_App`, and reports a code file inside it.
-- `git check-ignore data/training` answers yes.
+- `git check-ignore data/training` answers yes: the repo ignores `data/` as a whole (slot `Root_085_Gitignore`).
+- That no code file sits inside is judged by the owner; the code of a run lives in `Backend_174_Training`.

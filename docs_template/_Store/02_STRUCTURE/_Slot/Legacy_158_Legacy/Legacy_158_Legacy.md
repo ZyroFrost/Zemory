@@ -37,5 +37,5 @@ that one look tells where it came from.
 
 ## Check
 
-`zemory conform --layout <drive>\Workspace\Company\<Org>` checks `_Legacy` is a valid folder of the organisation. The inside is not
-checked for shape (keeping it as it was is the point).
+`zemory conform --layout <drive>\Workspace\Company\<Org>` checks `_Legacy` is a valid folder of the organisation; a folder there no
+slot takes is red (`unknown-folder`). The inside has no shape rule: keeping it as it was is the point.
