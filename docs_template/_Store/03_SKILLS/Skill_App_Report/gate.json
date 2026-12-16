@@ -2,7 +2,7 @@
   "trigger": "trang báo cáo · bảng dashboard · dựng lại pbi · chuẩn pbi white cho app · card kpi · bảng ma trận · bố cục chart · bảng giải thích",
   "prompt": {
     "kind": "app-report",
-    "re": "\\b(trang bao cao|bang dashboard|dung lai (bao cao |report )?pbi|tai tao (lai )?(bao cao |report )?pbi|pbi white|card kpi|bang ma tran|bo cuc (cac )?chart|bang giai thich|glossary|(d[uựù]ng|l[aà]m( ti[eế]p)?|xong|giao|l[eê]n b[aả]n) (c[aá]c )?(bảng|board)( (ops|ic|bao cao|báo cáo)\\w*)?)\\b|\\b((lam|sua|dung) (bao cao|dashboard)|report page|them chart)\\b|\\b(hieu ung (chay |moc )?(len )?ngang|fade tung hang|tung hang hien ra|hieu ung (cua )?(bar|thanh) ngang)\\b|\\b(nhay panel|panel (khac )?(bi )?nhay|thay doi khung tong|mo rong scrollbar|mo nen dong|gap mo dong|mo rong ra|moi tuong tac|thieu hieu ung)\\b|\\b(tong quan|overview)\\b.{0,30}\\b(luon )?(o|nam|dung) dau\\b|\\bthu tu (cac )?(tab|trang)\\b",
+    "re": "\\b(trang bao cao|bang dashboard|dung lai (bao cao |report )?pbi|tai tao (lai )?(bao cao |report )?pbi|pbi white|card kpi|bang ma tran|bo cuc (cac )?chart|bang giai thich|glossary|(d[uựù]ng|l[aà]m( ti[eế]p)?|xong|giao|l[eê]n b[aả]n) (c[aá]c )?(bảng|board)( (ops|ic|bao cao|báo cáo)\\w*)?)\\b|\\b((lam|sua|dung) (bao cao|dashboard)|report page|them chart)\\b|\\b(hieu ung (chay |moc )?(len )?ngang|fade tung hang|tung hang hien ra|hieu ung (cua )?(bar|thanh) ngang)\\b|\\b(nhay panel|panel (khac )?(bi )?nhay|thay doi khung tong|mo rong scrollbar|mo nen dong|gap mo dong|mo rong ra|moi tuong tac|thieu hieu ung)\\b|\\b(tong quan|overview)\\b.{0,30}\\b(luon )?(o|nam|dung) dau\\b|\\bthu tu (cac )?(tab|trang)\\b|\\b(mat (so|chu)|don (qua|nhieu|het)|tach (hang|dong)|card (phai )?(o|nam|dung) dau|cot dau .{0,25}rong|gop (lai )?(2|hai) bang)\\b",
     "text": "[zemory] Report page: follow skill app-report - every % names its period/base, declares up/down/share, two colours only (pp for a ratio card); card rows of 4+ cards only; one table style, no table for little information, nothing scrolls sideways; same-kind visuals in one even row, no chart >30% empty, Top N shows N, no negative bars; tab labels <= 10 chars, the overview tab first (rp-tab-overview-first), no dept code / Report in names; a glossary per page; parity with the report it replaces; cards in line with the panels under them; a page never scaled down; no blank column, no field name as header, no sentence in a cell; each visual drawn as its kind; a click inside a panel (a row opened, a switch, show all, a sort) moves or resizes no panel, the frame scrolls inside itself, and plays an effect (rp-steady-panels, fx-every-action of panel_action_check.mjs); table rows fade in one after the other and their figures column after column, the row never moves (fx-tables); a horizontal bar redrawn in place grows again (fx-bar-redraw of fx_live_check.mjs); a board is done only when the repo's browser test (scripts/report_layout_check.mjs) is green on its pages."
   },
   "block": [
@@ -57,6 +57,14 @@
     {
       "note": "a department repo: the overview tab stood after another page",
       "prompt": "quy tắc trang thì overview- tổng quan phải luôn ở đầu chứ ai xếp kì vậy"
+    },
+    {
+      "note": "16/12 (a department repo, a staff board): five panels on one line cut every header, its cards in the third row",
+      "prompt": "sao cứ thích dồn nó mất số mất chữ nhiều ntn ta, nếu dồn quá thì sao ko tách hàng, với lại quy luật card phải ở đầu đâu má?"
+    },
+    {
+      "note": "16/12 (a department repo): a table alone on its line, half of it empty under a stretched first column",
+      "prompt": "cột đầu ko nhất thiết rộng ntn, nếu dư hơn 40-50% khoảng trống cả dòng thì nên gộp lại 2 bảng 1 dòng"
     }
   ],
   "pass": [
@@ -75,6 +83,10 @@
     {
       "note": "an overview of a topic, not a tab order",
       "prompt": "cho t tổng quan tình hình doanh thu tuần này"
+    },
+    {
+      "note": "a sentence of a document, not a report page",
+      "prompt": "tách đoạn văn này thành hai câu cho dễ đọc"
     }
   ]
 }
