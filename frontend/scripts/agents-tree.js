@@ -12,6 +12,8 @@ function agRole(r){return AG_ROLE[r]?t(AG_ROLE[r]):/-manager$/.test(r||'')?t('ag
 /** Every node of the tree, depth first. */
 function agNodes(n,out){out=out||[];if(!n)return out;out.push(n);(n.children||[]).forEach(function(c){agNodes(c,out);});return out;}
 function agFind(root){var k=agKey(root);return agNodes(Z.agentTree&&Z.agentTree.tree).filter(function(n){return agKey(n.root)===k;})[0];}
+/** How many agents a repo has: the Grid card shows the number, the Agents tab the list. */
+function agCount(root){var n=agFind(root);return n&&n.agents?n.agents.length:0;}
 /** The Agents tab: every agent of every repo, one row each - its name, the repo it works in (↗ opens the repo), what it does,
  *  its template and model, and that it has not run yet. Same row frame as the discovered list (app-design §F0b). */
 function agListDraw(){var box=zid('pjAgents');if(!box)return;var d=Z.agentTree;
@@ -58,7 +60,7 @@ function agDraw(){var box=zid('pjTree');if(!box)return;var d=Z.agentTree;
 /** Reads the tree once and redraws everything that shows it. */
 function loadAgentTree(){return zGet('/agents-tree').then(function(r){Z.agentTree=r&&r.ok?r:{error:true};})
   .catch(function(){Z.agentTree={error:true};})
-  .then(function(){agDraw();agListDraw();if(typeof agFormFill==='function')agFormFill();});}
+  .then(function(){agDraw();agListDraw();if(typeof agFormFill==='function')agFormFill();if(typeof pjRerender==='function')pjRerender();});} // the cards carry the count
 document.addEventListener('click',function(e){var q=function(s){return e.target.closest&&e.target.closest(s);};
   var nd=!q('[data-open-detail]')&&q('[data-ag-node]');if(nd){AG_SEL=agKey(nd.dataset.agNode);agDraw();return;} // a click selects, never opens (app-design §F10)
   if(q('.nav a[data-s="projects"]')||q('.tabs button[data-pj="tree"]')||q('.tabs button[data-pj="agents"]')||q('.tabs button[data-pj="agent"]'))loadAgentTree();});

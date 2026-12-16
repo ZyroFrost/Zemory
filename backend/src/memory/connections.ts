@@ -120,9 +120,9 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
   try {
     rows = db
       .prepare(
-        `SELECT s.source AS source, s.origin AS origin, COUNT(m.id) AS n
-           FROM sessions s LEFT JOIN messages m ON m.session_id = s.id
-          GROUP BY s.source, s.origin`,
+        // the count each session already keeps (as ingest's stats read it): the JOIN over every message took 9.5 s on the
+        // synchronous driver and froze the daemon on each Accounts read - same 12 rows, same numbers, 31 ms (measured 16/12)
+        `SELECT source, origin, COALESCE(SUM(message_count),0) AS n FROM sessions GROUP BY source, origin`,
       )
       .all() as { source: string; origin: string; n: number }[];
     stores = db.prepare(Q.knownStores).all() as { root: string; source: string }[];

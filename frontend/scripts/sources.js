@@ -294,7 +294,7 @@
         // to each other stand next to each other"). Line 1 holds only [icon][name][3 buttons] so the buttons are never
         // pushed down by a badge — they stay in the top right corner however narrow the card gets.
         +'<div class="pbadges">'+old+deadB+'</div>'
-        +'<div class="pmeta"><span>'+zN(p.messages)+' msg</span><span title="'+stdEsc(t('proj.aiSrcTip'))+'">'+zN(p.agents)+' '+t('proj.aiSrc')+'</span><span>'+t('src.updated')+(p.last?String(p.last).slice(0,10):'—')+'</span></div></div>'; // its agents are listed in the Agents tab, not on the card (15/12)
+        +'<div class="pmeta"><span>'+zN(p.messages)+' msg</span><span title="'+stdEsc(t('proj.aiSrcTip'))+'">'+zN(p.agents)+' '+t('proj.aiSrc')+'</span><span>'+t('src.updated')+(p.last?String(p.last).slice(0,10):'—')+'</span>'+(typeof agCount==='function'&&agCount(root)?'<span class="agn">✦ '+agCount(root)+' '+t('ag.count')+'</span>':'')+'</div></div>'; // the card says how many agents; the Agents tab lists them (16/12)
     }).join('');
   }
   document.addEventListener('click',function(e){
