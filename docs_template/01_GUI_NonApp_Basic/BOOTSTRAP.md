@@ -49,7 +49,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 11 | `.claude/skills/harness-audit/SKILL.md` | 294 |
 | 12 | `.claude/skills/harness-audit/Skill_Harness_Audit.vi.md` | 287 |
 | 13 | `.claude/skills/harness-audit/references/lang.md` | 155 |
-| 14 | `.claude/skills/harness-audit/scripts/lang_scan.mjs` | 241 |
+| 14 | `.claude/skills/harness-audit/scripts/lang_scan.mjs` | 272 |
 | 15 | `.claude/skills/harness-conform/SKILL.md` | 60 |
 | 16 | `.claude/skills/harness-conform/Skill_Harness_Conform.vi.md` | 55 |
 | 17 | `.claude/skills/harness-grill/SKILL.md` | 46 |
@@ -378,12 +378,12 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 340 | `docs/agent/03_SKILLS/Skill_Harness_Audit/Claude/harness-audit/SKILL.md` | 294 |
 | 341 | `docs/agent/03_SKILLS/Skill_Harness_Audit/Claude/harness-audit/Skill_Harness_Audit.vi.md` | 287 |
 | 342 | `docs/agent/03_SKILLS/Skill_Harness_Audit/Claude/harness-audit/references/lang.md` | 155 |
-| 343 | `docs/agent/03_SKILLS/Skill_Harness_Audit/Claude/harness-audit/scripts/lang_scan.mjs` | 241 |
+| 343 | `docs/agent/03_SKILLS/Skill_Harness_Audit/Claude/harness-audit/scripts/lang_scan.mjs` | 272 |
 | 344 | `docs/agent/03_SKILLS/Skill_Harness_Audit/Skill_Harness_Audit.md` | 294 |
 | 345 | `docs/agent/03_SKILLS/Skill_Harness_Audit/Skill_Harness_Audit.vi.md` | 287 |
 | 346 | `docs/agent/03_SKILLS/Skill_Harness_Audit/gate.json` | 24 |
 | 347 | `docs/agent/03_SKILLS/Skill_Harness_Audit/references/lang.md` | 155 |
-| 348 | `docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs` | 241 |
+| 348 | `docs/agent/03_SKILLS/Skill_Harness_Audit/scripts/lang_scan.mjs` | 272 |
 | 349 | `docs/agent/03_SKILLS/Skill_Harness_Conform/Claude/harness-conform/SKILL.md` | 60 |
 | 350 | `docs/agent/03_SKILLS/Skill_Harness_Conform/Claude/harness-conform/Skill_Harness_Conform.vi.md` | 55 |
 | 351 | `docs/agent/03_SKILLS/Skill_Harness_Conform/Skill_Harness_Conform.md` | 60 |

@@ -42,7 +42,8 @@ const EN = new Set(['do', 'so', 'can', 'ten', 'ban', 'van', 'no', 'to', 'in', 'o
 
 const DIACRITIC = /[À-ỹ]/
 const CODE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py'])
-const TEXT_EXT = new Set([...CODE_EXT, '.md', '.json', '.html', '.css'])
+// .sql and .ps1 hold comments too (Rule_Gate_29 names `--` in .sql); left out, DW's bare SQL comments went unseen (16/12)
+const TEXT_EXT = new Set([...CODE_EXT, '.md', '.json', '.html', '.css', '.sql', '.ps1'])
 // Paths exempt by design. Add a line here only with the reason next to it.
 const EXEMPT = [
   /(^|\/)(skills|03_SKILLS|04_SKILLS)\/[^/]*(write-docx|WriteDocx)[^/]*\/(Claude\/[^/]+\/)?references?\//, // deliberately ASCII Python samples (kits · the parts store · every repo)
@@ -95,6 +96,32 @@ const hits = (toks, forIdent) => (forIdent ? {
   a: [...new Set(toks.filter(t => A.has(t) && !EN.has(t)))],
   b: [...new Set(toks.filter(t => B.has(t) && !EN.has(t)))],
 })
+
+// The run vocabulary: frequent bare syllables. A run never uses an English homograph, so a run of plain English words or of
+// code names (`loc.xuat - loc.xuat`, `ra ... ra`) is not one - three DIFFERENT syllables are needed. Measured 16/12 on four
+// repos: every sampled hit was bare Vietnamese prose; Zemory (comments in English) 1 hit, Dashboard 0.
+const RUN_EN = new Set([...EN, 'ma', 'la', 'de', 'co', 'da', 'bo', 'ba', 'ca', 'mo', 'top', 'gom', 'tim', 'san', 'hang', 'bao',
+  'tai', 'dan', 'cat', 'lay', 'nho', 'lon', 'hai', 'tam', 'bay', 'sang', 'tra', 'gia', 'du', 'ty', 'qua', 'vi', 'tu', 'cu', 've',
+  'dat', 'dua', 'doi', 'tro', 'chi', 'cap', 'lai', 'sai', 'tao', 'lop', 'pham', 'toi', 'hon', 'nghe', 'home', 'gap'])
+const RUN_V = new Set([...A, ...B, ...A_ID,
+  'vien', 'hang', 'san', 'gia', 'tri', 'thanh', 'bao', 'du', 'lieu', 'he', 'thong', 'cap', 'nhat', 'tao', 'lay', 'gui', 'lai',
+  'sai', 'cuoi', 'tuan', 'quy', 'khach', 'cong', 'nhanh', 'kho', 'phong', 'khau', 'tai', 'nhap', 'trang', 'nut', 'bam', 'loc',
+  'tim', 'them', 'bot', 'tru', 'gop', 'tach', 'hai', 'ba', 'bon', 'bay', 'tam', 'chin', 'muoi', 'tram', 'nghin', 'trieu', 'mot',
+  'nhung', 'ca', 'nao', 'gi', 'sao', 'vi', 'gom', 'rieng', 'chung', 'dep', 'xau', 'lon', 'nho', 'cu', 'het', 'thieu', 'thua',
+  'chua', 'xong', 'luon', 'biet', 'lam', 'nhin', 'viet', 'nghe', 'hieu', 'dat', 'bo', 'dua', 'cat', 'dan', 'ghep', 'chep',
+  'tro', 'qua', 'den', 'sang'].filter(w => !RUN_EN.has(w)))
+// The longest stretch of different bare run syllables in a row, in lower case (a capitalised word is a name).
+function bareRun (prose) {
+  const text = prose.replace(/'[^']*'/g, ' ').replace(/\b[A-Za-z]*[A-Z][a-z]*[A-Z]\w*\b/g, ' ')
+  let cur = [], best = []
+  for (const w of text.split(/[^A-Za-z]+/).filter(Boolean)) {
+    if (w === w.toLowerCase() && RUN_V.has(w)) {
+      cur.push(w)
+      if (new Set(cur).size > best.length) best = [...new Set(cur)]
+    } else cur = []
+  }
+  return best
+}
 
 // Identifiers must be read from code with comments and string literals removed: the first run
 // flagged 4 declarations that were really the word "const" sitting inside a Vietnamese comment.
@@ -210,8 +237,12 @@ for (const f of files) {
     const lower = words(prose.replace(/\b[A-Z][a-z]+/g, ' '))
     a = a.filter(t => lower.includes(t))
     b = b.filter(t => lower.includes(t))
-    if (a.length >= 1 || (!mixed && b.length >= 4)) {
-      out.noDiacritic.push([f, i + 1, raw.trim().slice(0, 110), [...new Set([...a, ...b])].join(',')])
+    // A RUN of bare syllables: three or more different ones in a row, on a line with no mark at all. Tiers A and B alone
+    // missed most bare prose - a department repo counted 140 lines where a run of syllables found 805 (15/12); DW 31 became 271.
+    // Lines with a mark are left to tier A: correct Vietnamese holds bare runs ("ra sao khi dời").
+    const run = mixed ? [] : bareRun(prose)
+    if (a.length >= 1 || (!mixed && b.length >= 4) || run.length >= 3) {
+      out.noDiacritic.push([f, i + 1, raw.trim().slice(0, 110), [...new Set([...a, ...b, ...run])].join(',')])
     }
   })
 }
