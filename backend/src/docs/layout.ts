@@ -142,8 +142,8 @@ function reposUnder(dir: string, depth: number): string[] {
  * law 3); a study subject with no learning material kept names its course (Personal_145).
  */
 const SPLIT_MARK = "_README.md";
-/** Top-level folders whose children are a fixed list (Game_164 · Documents_152): a child outside it is `unknown-value`. */
-const FIXED_CHILDREN = /^(Game|Documents)$/;
+/** Top-level folders whose children are a fixed list (Game_164 · Documents_152 · Media_162): a child outside it is `unknown-value`. */
+const FIXED_CHILDREN = /^(Game|Documents|Media)$/; const FIXED_SLOT: Record<string, string> = { Game: "Game_164", Documents: "Documents_152", Media: "Media_162" };
 /** At an organisation level a non-repo folder with neither prefix is a work folder (Struc_Region_Company) and passes. */
 const ROLE_PREFIX = /^(_|Dept_)/;
 
@@ -298,7 +298,7 @@ export function checkLayout(root: string, kind: LayoutKind = layoutKindOf(root) 
               continue;
             }
             if (!onSomeSlot(slots, [e.name, c.name])) {
-              add({ level: "blocking", check: "unknown-value", path: join(abs, c.name), fix: `${e.name}/ holds a fixed list of folders (${game ? "Game_164" : "Documents_152"})` });
+              add({ level: "blocking", check: "unknown-value", path: join(abs, c.name), fix: `${e.name}/ holds a fixed list of folders (${FIXED_SLOT[e.name]})` });
               continue;
             }
             if (!game) continue;

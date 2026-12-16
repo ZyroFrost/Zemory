@@ -43,4 +43,6 @@ Not in git, not synced: it can be fetched again.
 
 ## Check
 
-`zemory conform --layout <data root>` accepts `Media\` as a top-level folder. The four kinds have no machine check yet.
+`zemory conform --layout <data root>` accepts `Media\` as a top-level folder (`unknown-folder` for one no slot takes) and reds a
+folder inside it that is not one of the four kinds of `values` (`unknown-value`). How each kind sorts its items is judged by the
+owner.
