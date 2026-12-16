@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Venv_108_Venv .venv — môi trường Python dự phòng của repo bị tách khỏi hệ thống
@@ -64,4 +64,5 @@ sẽ dựng đúng cái `.venv` mà slot này cấm.
 - `conform` (`gate.json › conform › forbid`, chặn): có `.venv/` hoặc `backend/.venv/` trong khi repo khai `config/runtime.json`,
   hoặc `AGENTS.md` không ghi `runs cut off from the system` ⇒ đỏ; sửa theo các bước trên.
 - Cửa hành động (`gate.json › prompt.act`): lệnh dựng môi trường (`-m venv` · `virtualenv` · `uv venv`), kể cả một README ghi
-  lệnh đó, bị dừng một lần kèm slot này; từ khoá của một yêu cầu dựng venv cũng hiện slot này.
+  lệnh đó, bị dừng một lần kèm slot này; từ khoá của một yêu cầu dựng venv cũng hiện slot này. Một lần ghi vào sổ
+  (`04_TODO.md` · `05_CHANGES.md`), vào plan hay archive chỉ nhắc tên lệnh nên được cho qua.

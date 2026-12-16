@@ -605,7 +605,8 @@ export const RULES = [
   // word broken in two across lines; a line with no room for all its tables splits into even lines. A name clamped to two lines
   // ([rp-table-rows] names, -webkit-line-clamp) is the one cut allowed.
   rule('rp-no-cut', 'no word of a table is cut: no "…", no clipped text, no word broken across lines - a line too tight splits into even lines (v76)', `
-    if ((innerWidth < 768 || innerHeight <= 500)) return true;
+    // (v77, the person 16/12: "áp dụng cho hết các loại màn hình") every screen, a phone too: a phone's table scrolls sideways
+    // inside its own frame (app-base M5), so it has even less reason to cut a word
     const pen = document.createElement('canvas').getContext('2d');
     const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
       const x = st.textTransform === 'uppercase' ? s.toUpperCase() : s; return pen.measureText(x).width + (parseFloat(st.letterSpacing) || 0) * x.length; };

@@ -260,7 +260,7 @@
     },
     {
       "dir": "docs/agent/02_STRUCTURE/_Slot/Venv_108_Venv",
-      "re": "-m\\s+venv\\b|\\bvirtualenv\\b|\\buv\\s+venv\\b"
+      "re": "^(?![^\\n]*/(?:0[45]_(?:TODO|CHANGES)\\.md|archive/|plan/)[^\\n]*\\n)[\\s\\S]*?(?:-m\\s+venv\\b|\\bvirtualenv\\b|\\buv\\s+venv\\b)"
     }
   ],
   "layout": {

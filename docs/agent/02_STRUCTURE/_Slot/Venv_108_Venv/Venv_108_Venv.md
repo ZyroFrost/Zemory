@@ -2,10 +2,10 @@
 id: Slot_108
 aka: 03-108
 name: .venv
-version: 8
+version: 9
 path: .venv/ · backend/.venv/
 checked: [Software_149_Program, Skill_Harness_Reshape, Rule_Gate_73_GateEveryRule]
-from: _Store/02_STRUCTURE/_Slot/Venv_108_Venv @v8 #6498b92419f3
+from: _Store/02_STRUCTURE/_Slot/Venv_108_Venv @v9 #cbf3e091d648
 ---
 # Venv_108_Venv .venv — reserve Python environment of a repo cut off from the system
 
@@ -70,4 +70,5 @@ an old README builds the very `.venv` this slot forbids.
 - `conform` (`gate.json › conform › forbid`, blocking): `.venv/` or `backend/.venv/` exists while the repo declares
   `config/runtime.json`, or while its `AGENTS.md` does not say it `runs cut off from the system` ⇒ red; fix by the steps above.
 - Action door (`gate.json › prompt.act`): a call that builds an environment (`-m venv` · `virtualenv` · `uv venv`), a README
-  written with it included, is stopped once with this slot; the keywords of a request for one show it too.
+  written with it included, is stopped once with this slot; the keywords of a request for one show it too. A write into a ledger
+  (`04_TODO.md` · `05_CHANGES.md`), a plan or an archive only names the command and passes.
