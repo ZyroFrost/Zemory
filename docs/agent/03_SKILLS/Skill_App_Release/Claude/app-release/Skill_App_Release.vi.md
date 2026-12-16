@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 
@@ -40,8 +40,9 @@ lang: vi
 - Nâng số trong file version (`package.json` · `pyproject.toml` · file của nền tảng) + commit + push trong cùng một mốc.
 - Bản sửa chỉ cần có hiệu lực trên máy đang chạy ⇒ build lại là đủ, không cần push.
 - Vẫn phải hỏi trước: force-push · xoá tag hoặc nhánh trên remote.
-- Chốt máy: guard so số trong `package.json` với số đã phát hành (repo Node); repo dùng file version khác chưa có chốt
-  máy ⇒ soát bằng tay ở bước 2.
+- Chốt máy: guard từ chối `git push` mang code khi file version vẫn giữ đúng số của upstream - file đầu tiên tìm thấy trong
+  `package.json` · `pyproject.toml` · `Cargo.toml` · `app/build.gradle(.kts)` (`versionName`). Repo giữ số ở chỗ khác thì ghi
+  file đó vào hiến pháp và thêm vào guard.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_50_Git` — một đợt một số phiên bản; đẩy khi có lệnh

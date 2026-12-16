@@ -3,11 +3,11 @@ id: Skill_App_Release
 aka: dev-release
 name: app-release
 replaces: [Skill_Dev_Release]
-version: 7
+version: 8
 checked: [Rule_Gate_50_Git]
 type: process
 description: Release a build of an app - pick the version number, read the version that is running, check the tree before pushing, and push with the bump in the same commit. Use whenever a build is about to be pushed or packaged, or a release, publish, bump or deploy is asked for. Vietnamese triggers - "lên version", "phát hành", "đóng gói", "đẩy bản mới", "push bản build".
-from: _Store/03_SKILLS/Skill_App_Release @v7 #f0d6f0b46738
+from: _Store/03_SKILLS/Skill_App_Release @v8 #e63f9214a996
 ---
 
 # app-release — releasing a build
@@ -47,8 +47,9 @@ from: _Store/03_SKILLS/Skill_App_Release @v7 #f0d6f0b46738
 - Raise the number in the version file (`package.json` · `pyproject.toml` · the platform's file) + commit + push at the same point.
 - A fix that only needs to take effect on the machine running it ⇒ rebuilding is enough, no push needed.
 - Still ask first: force-push · deleting a tag or branch on the remote.
-- Machine check: a guard compares the number in `package.json` with the released number (Node repos); a repo using another version file has no machine
-  check yet ⇒ checked by hand in step 2.
+- Machine check: the guard refuses a `git push` that carries code while the version file still holds the number upstream has -
+  the first found of `package.json` · `pyproject.toml` · `Cargo.toml` · `app/build.gradle(.kts)` (`versionName`). A repo whose
+  number lives elsewhere names that file in its constitution and adds it to the guard.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_50_Git` — one batch, one version number; push on command · một đợt một số phiên bản; đẩy khi có lệnh
