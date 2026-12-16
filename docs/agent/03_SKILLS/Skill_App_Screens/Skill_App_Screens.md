@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Screens
 name: app-screens
-version: 7
+version: 8
 type: process
 checked: [Skill_App_Base, Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report]
 installs: [scripts/screens.mjs]
 description: The screens every app of a system is built for and checked on - one list of 24 screens (monitors, laptops, tablets, phones, foldable phones) with their size, ratio and the page area a browser leaves, and the 16 screens every browser check measures - each ratio on its side and upright. How a page is laid out for a window belongs to the kind of its surface (the Sneat frame: skill app-sneat). Use when building or checking a page for screen sizes, a scale to the window, a phone or tablet layout, a full-screen page, or the page size of a browser check. Vietnamese triggers - "tỉ lệ màn hình", "cỡ màn hình", "kích thước màn hình", "tự scale", "co giãn theo màn", "màn dọc", "màn siêu rộng", "responsive".
-from: _Store/03_SKILLS/Skill_App_Screens @v7 #e9bd99a12c4f
+from: _Store/03_SKILLS/Skill_App_Screens @v8 #1e324df68318
 ---
 
 # app-screens — one list of screens for every app
@@ -48,7 +48,7 @@ from: _Store/03_SKILLS/Skill_App_Screens @v7 #e9bd99a12c4f
 - **Page area** is what CSS sees in a full-screen browser window: the screen less the browser's bars (about 130 px on a
   computer, 80 px in Safari on a Mac, 180 px on a phone with its bars shown). A check sets the page area, never the screen.
 - **Required** are the 16 screens every browser check of an app measures before a build is called good: one screen per ratio
-  (16:9 · 16:10 · 3:2 · 21:9 · 4:3 · 10:7 tablet · 19.5:9 phone · 5:4 foldable), on its side and upright (v7, the user 16/12:
+  (16:9 · 16:10 · 3:2 · 21:9 · 4:3 · 10:7 tablet · 19.5:9 phone · 5:4 foldable), on its side and upright (v7, the person 16/12:
   "tính theo tỉ lệ màn hình rồi xoay ngang dọc chứ đâu có ai tính từng độ phân giải"). The frame zooms one canvas, so within a
   ratio only the zoom changes; the two things the real size decides stay inside the set - the phone layout (P1 · P4 · D10r) and
   the zoom clamp (D10 at the low end, D9 at the top). A screen the list lacks the other way round is the listed one turned:
