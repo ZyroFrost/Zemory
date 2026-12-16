@@ -1,0 +1,32 @@
+{
+  "conform": {
+    "names": [
+      {
+        "dir": "tasks/*/pipeline",
+        "select": ".",
+        "match": "^(\\d{2}_[a-z0-9_]+|common|run[a-z0-9_]*|test_[a-z0-9_]+)\\.py$",
+        "why": "a case pipeline holds stage scripts NN_<stage>.py, common.py, runners run*.py and tests test_*.py; config goes to the case root, code several cases share to scripts/"
+      }
+    ]
+  },
+  "block": [
+    {
+      "note": "a helper script with no stage number",
+      "files": { "tasks/FA_Monthly_X/pipeline/01_pull.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/send_report.py": "x=1\n" }
+    },
+    {
+      "note": "a config file inside the pipeline instead of the case root",
+      "files": { "tasks/FA_Monthly_X/pipeline/common.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/backup_config.json": "{}\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "stages, common, a runner and a test, as the department repos keep them",
+      "files": { "tasks/FA_Monthly_X/pipeline/00_ready.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/01_pull.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/common.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/run_all.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/test_pull.py": "x=1\n", "tasks/FA_Monthly_X/spec.md": "# x\n" }
+    },
+    {
+      "note": "a repo with no tasks/ folder",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

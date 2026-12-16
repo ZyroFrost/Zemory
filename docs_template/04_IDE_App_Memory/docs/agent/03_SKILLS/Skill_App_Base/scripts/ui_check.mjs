@@ -17,7 +17,9 @@
 //   U3 controls on one row differ in height (> 0.6 px)       U4 dead space: a table or block fills too little of its frame
 //   U5 text overlaps text or a chart inside one card          U6 a chart frame is empty (nothing drawn)
 //   U7 a scroll area without scrollbar-gutter: stable        U8 a control without a readable label
-//   U9 Vietnamese broken into '?' (encoding)
+//   U9 Vietnamese broken into '?' (encoding)               U10 a table column without a labelled resize handle
+//   U11 a popover or menu is see-through (F18)              U12 supplied artwork recoloured by filter/blend/opacity (F20)
+//   U13 the page header falls to more than one row (F17)    U14 a panel divider stops short of its area's height (F1 6)
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,7 +36,11 @@ const FAULTY = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta
 <div class="wide">U1+U2</div><div class="row"><button>Lưu</button><select><option>a</option></select></div>
 <div class="frame"><table><thead><tr><th>U10</th></tr></thead><tbody><tr><td>U4</td></tr></tbody></table></div>
 <div class="card"><p>Dòng một chữ dài</p><p class="over">Dòng hai đè lên</p></div>
-<div class="chart"></div><div class="scroll">${"x<br>".repeat(20)}</div><button></button><p>Th?ng k?</p></body></html>`;
+<div class="chart"></div><div class="scroll">${"x<br>".repeat(20)}</div><button></button><p>Th?ng k?</p>
+<div role="menu" style="background:rgba(255,255,255,.6);width:120px">Mục U11</div>
+<img alt="U12" style="filter:grayscale(1);width:20px;height:20px" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">
+<header style="width:200px"><span style="display:inline-block;width:150px">Tiêu đề U13</span><span style="display:inline-block;width:150px">Nút</span></header>
+<div style="height:200px;position:relative;width:300px"><div role="separator" aria-orientation="vertical" aria-label="U14" style="height:80px;width:4px;background:#999"></div></div></body></html>`;
 let cfgPath = opt("--config") || "ui_check.json";
 if (SELF) { const d = mkdtempSync(path.join(tmpdir(), "_scratch_uicheck-self-")); writeFileSync(path.join(d, "f.html"), FAULTY);
   cfgPath = path.join(d, "c.json"); writeFileSync(cfgPath, JSON.stringify({ url: "file:///" + path.join(d, "f.html").replace(/\\/g, "/"),
@@ -168,6 +174,28 @@ const MEASURE = (ignore, o) => `(() => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walker.nextNode());) { const t = n.nodeValue; const p = n.parentElement; if (!p || !vis(p) || ign(p)) continue;
     if (/[A-Za-zÀ-ỹ]\\?[A-Za-zÀ-ỹ]/.test(t) || /^\\s*\\?\\s*$/.test(t)) add('U9', p, 'broken text: "' + t.trim().slice(0, 30) + '"'); }
+  // U11 (F18) - a popover or a menu is opaque: its own background has no transparency.
+  const alpha = c => { const m = /rgba?\\(([^)]+)\\)/.exec(c || ''); if (!m) return c === 'transparent' ? 0 : 1; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
+  for (const e of all.filter(e => e.matches('[role=menu],[role=listbox],[popover],.popover,.dropdown-menu'))) {
+    const s = getComputedStyle(e); if (alpha(s.backgroundColor) < 0.99 && s.backgroundImage === 'none') add('U11', e, 'popover or menu is see-through: background ' + s.backgroundColor); }
+  // U12 (F20) - supplied artwork keeps its colours: no filter, blend mode or opacity on the picture itself.
+  for (const e of all.filter(e => e.tagName === 'IMG')) { const s = getComputedStyle(e);
+    if (s.filter !== 'none' || s.mixBlendMode !== 'normal' || parseFloat(s.opacity) < 1) add('U12', e, 'artwork recoloured: filter ' + s.filter + ', blend ' + s.mixBlendMode + ', opacity ' + s.opacity); }
+  // U13 (F17) - the page header stays on ONE row: its visible children share one line.
+  for (const hd of all.filter(e => e.matches('header,[role=banner],.navbar,.topbar'))) {
+    const kids = [...hd.children].filter(vis).map(k => k.getBoundingClientRect()); if (kids.length < 2) continue;
+    const mids = kids.map(b => b.top + b.height / 2), h = Math.min(...kids.map(b => b.height));
+    if (Math.max(...mids) - Math.min(...mids) > h * 0.75) add('U13', hd, 'header falls to more than one row'); }
+  // U14 (F1 6) - a seam between panels runs the whole area: a standing seam its area's height, a lying one its width.
+  // Seams: .seam, [data-seam], [role=separator] (not a table column handle); a repo adds its own with codes.U14.selector.
+  const seamSel = '.seam,[data-seam],[role=separator]' + (O.U14 && O.U14.selector ? ',' + O.U14.selector : '');
+  for (const sp of all.filter(e => e.matches(seamSel) && !e.closest('th'))) { const par = sp.parentElement; if (!par) continue;
+    const ps = getComputedStyle(par), a = par.getBoundingClientRect(), b = sp.getBoundingClientRect();
+    const standing = b.height >= b.width;
+    const room = standing ? a.height - parseFloat(ps.paddingTop) - parseFloat(ps.paddingBottom) - parseFloat(ps.borderTopWidth) - parseFloat(ps.borderBottomWidth)
+                          : a.width - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight) - parseFloat(ps.borderLeftWidth) - parseFloat(ps.borderRightWidth);
+    const len = standing ? b.height : b.width;
+    if (room - len > 4) add('U14', sp, 'seam stops short: ' + Math.round(len) + ' of ' + Math.round(room) + 'px of its area'); }
   return out;
 })()`;
 
@@ -201,7 +229,7 @@ const byCode = {};
 for (const f of findings) { (byCode[f.code] = byCode[f.code] || []).push(f); console.log(`  [${f.code}] ${f.page} @${f.width}  ${f.el}  ${f.msg}`); }
 const summary = Object.entries(byCode).map(([c, l]) => `${c}:${l.length}`).join(" ");
 if (SELF && code !== 3) {
-  const want = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10"], missed = want.filter(c => !byCode[c]);
+  const want = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14"], missed = want.filter(c => !byCode[c]);
   console.log(`\n[ui-check] self-test: ${missed.length ? "BROKEN - not caught: " + missed.join(" ") : "OK - every code caught on the faulty page"}`);
   process.exit(missed.length ? 1 : 0);
 }
