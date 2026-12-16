@@ -13,7 +13,7 @@ import { getHybridSetting, getRerankSetting, getScopeExclude, type ScopeLane } f
 import { projectKey } from "../core/config.js";
 import { toHostPath } from "../util/hostpath.js";
 import { isExcluded } from "./scope.js";
-import { Q } from "./store/queries.js";
+import { Q } from "./store/queries.js"; import { LETTER_IN_SESSION, mailRowsInSql } from "./store/mail-echo.js";
 import { displayTitle } from "./retitle.js";
 
 export interface SearchHit {
@@ -809,14 +809,9 @@ function dropMailEchoes(db: MemoryDB, ordered: { rowid: number; s: number }[], w
   try {
     const head = ordered.slice(0, window).map((o) => o.rowid);
     if (!head.length) return ordered;
-    const mail = db
-      .prepare(`SELECT m.id, m.uuid FROM messages m JOIN sessions s ON s.id = m.session_id WHERE s.source = 'zemory-mail' AND m.id IN (${head.map(() => "?").join(",")})`)
-      .all(...head) as { id: number; uuid: string | null }[];
+    const mail = db.prepare(mailRowsInSql(head.length)).all(...head) as { id: number; uuid: string | null }[];
     if (!mail.length) return ordered;
-    const inSession = db.prepare(
-      `SELECT 1 FROM messages_fts_tri f JOIN messages m ON m.id = f.rowid JOIN sessions s ON s.id = m.session_id
-        WHERE messages_fts_tri MATCH ? AND s.source <> 'zemory-mail' LIMIT 1`,
-    );
+    const inSession = db.prepare(LETTER_IN_SESSION);
     const drop = new Set(mail.filter((r) => r.uuid && /^[0-9a-f-]{36}$/i.test(r.uuid) && inSession.get(`"${r.uuid}"`)).map((r) => r.id));
     return drop.size ? ordered.filter((o) => !drop.has(o.rowid)) : ordered;
   } catch {

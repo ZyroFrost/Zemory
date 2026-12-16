@@ -96,7 +96,7 @@ async function closeWindow(id: string): Promise<void> {
   // a browser still starting has no port yet (measured 15/12: 7 s on a fresh profile): every process of THIS profile goes,
   // found by the profile folder in its command line - never another browser of the person
   const leaf = basename(w.profile).replace(/[^\w-]/g, "");
-  spawnSync("powershell", ["-NoProfile", "-Command", `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${leaf}*' -and $_.Name -ne 'powershell.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { windowsHide: true });
+  spawnSync("powershell", ["-NoProfile", "-Command", `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${leaf}*' -and $_.Name -ne 'powershell.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { windowsHide: true, timeout: 15000 });
   setTimeout(() => { try { rmSync(w.profile, { recursive: true, force: true }); } catch { /* a file still held: the OS temp cleanup takes it */ } }, 4000).unref();
 }
 /** The code a sign-in callback address carries, in its query or its fragment: `code#state`, or null. */
@@ -115,7 +115,8 @@ async function openSignInWindow(id: string, url: string): Promise<void> {
   const exe = web.findBrowser();
   if (!exe) return; // no browser found: the page offers the address and the code box instead
   const port = await web.freePort(), profile = join(tmpdir(), `zemory-signin-${id}`);
-  const child = spawn(exe, web.browserArgs(profile, port, url), { detached: true, stdio: "ignore" });
+  // the sign-in window is for the person to see: windowsHide stays off on purpose (scanweb.ts opens it the same way)
+  const child = spawn(exe, web.browserArgs(profile, port, url), { detached: true, stdio: "ignore", windowsHide: false });
   child.unref();
   windows.set(id, { pid: child.pid, port, profile });
   const timer = setInterval(async () => {
