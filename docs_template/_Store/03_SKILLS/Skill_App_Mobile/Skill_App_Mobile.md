@@ -17,17 +17,17 @@ description: Build a phone app of an app repo (Android first, iOS the same way) 
 
 A phone app is the web app itself, inside the family's frame, which takes its phone layout at phone size (≤ 768 px wide or ≤ 500
 px tall: one column, the page scrolls, dialogs full screen). Never a separate interface - its own screens, its own styles, no frame
-(v7, the user 16/12: "app apk cũng phải là dạng có khung sasinone bảng tinh gọn cho đồng nhất" · "nó chính là bảng tự bóp lại từ
-webapp, chứ ko phải app là giao diện khác"). Native adds only what a page cannot do, through plugins (a recorder service, the
+(v7, the user 16/12: the package wears the family frame in its compact layout, "nó chính là bảng tự bóp lại từ webapp, chứ ko
+phải app là giao diện khác"). Native adds only what a page cannot do, through plugins (a recorder service, the
 keystore, a background job); a page that needs one has a web stand-in in the browser.
 
 | How it is carried | What the package holds | Choose when |
 |---|---|---|
 | Thin shell | Nothing of the interface: the web view opens the app's served pages | The phone is used where the app is reachable |
-| Packaged | The same web app built with `vite build --mode packaged` (Capacitor `webDir`): the frame and React bundled from the installed `@sasin/shell` | The phone must work with no network (record, capture, queue) |
+| Packaged | The same web app built with `vite build --mode packaged` (Capacitor `webDir`): the frame and React bundled from the installed frame package | The phone must work with no network (record, capture, queue) |
 
 - A packaged build stops red when the installed frame is older than the one the gateway serves: install the newest frame before
-  each package, so each APK carries the frame of its day (frame 1.71.0, `@sasin/shell/vite`).
+  each package, so each APK carries the frame of its day (the frame's build plugin, skill app-shell-use).
 - Write the choice and its reason in the repo's plan before the first page.
 
 ## 2. Where the code goes
