@@ -32,6 +32,8 @@ lang: vi
   khai báo). Thay luật v27 bỏ cả hàng khi trang chỉ có 1–3 card mới.
 - **Hàng card đứng riêng một dòng** (v10): không chart,
   donut hay bảng nào đứng cạnh nó trong cùng một hàng của lưới - chart của cùng chỉ số đặt ở hàng dưới. [rp-cards-apart]
+- **Hàng thẻ là dòng đầu tiên của trang** (v76): không chart, donut hay bảng nào đứng trên nó, dù report được dựng lại đặt visual
+  sinh ra thẻ ở đâu (report để dải số dưới hai dòng bảng thì trang vẫn mở đầu bằng thẻ). [rp-cards-first]
 - **Hàng card nằm trên một hàng có cùng số panel thì thẳng mép với chúng** (v15): mỗi card rộng bằng panel bên dưới, lệch tối đa
   2 px, kể cả khi panel nới ra cho bảng - card đi theo bề rộng panel (px bố cục: khung có zoom làm thu số đo khung chữ nhật, không
   thu bề rộng được đặt). [rp-cards-aligned]
@@ -132,9 +134,17 @@ lang: vi
   vùng đó (v44, Dashboard 30/11 ở D4: dòng hai hàng chữ, mười dòng cần 662 px, vùng chỉ 499). Điện thoại nhận theo độ rộng
   hoặc chiều cao từ 500 px trở xuống (v45, skill app-screens v2).
 - **Cách cho bảng vừa panel** (v15, cách giữ rp-no-side-scroll): bảng rộng hơn panel ở lề của kit thì dùng lề ô hẹp; đo cả hàng
-  một lần, bảng được nới tới cỡ cần chỉ khi mọi panel của hàng vẫn vừa (donut/chart giữ 15rem), không thì giữ tỉ lệ của report;
+  một lần, bảng được nới tới cỡ cần chỉ khi mọi panel của hàng vẫn vừa (donut/chart giữ 15rem), không thì tách hàng thành ít dòng
+  đều nhất mà panel nào cũng chứa trọn bảng của nó (năm panel: 3 + 2) - không bao giờ giữ tỉ lệ của report bằng cách cắt chữ;
   tiêu đề xuống dòng giữa các từ, không bẻ giữa một từ; ma trận có trường cột hơn 24 giá trị (80 cửa hàng làm cột) lật lại, các
-  giá trị đó thành dòng, màu đi theo ô; bảng report vẽ rộng từ 60 % trang trở lên đứng riêng một hàng.
+  giá trị đó thành dòng, màu đi theo ô; bảng report vẽ rộng từ 60 % trang trở lên đứng riêng một hàng, trừ khi nó để trống từ 40 %
+  dòng đó trở lên (rp-table-slack bên dưới).
+- **Không chữ nào của bảng bị cắt** (v76): không "…", không chữ bị xén, không từ bị bẻ đôi qua hai dòng, ở tiêu đề, tên hay dòng
+  tổng. Bảng giữ dòng của nó bằng cách cắt chữ là thiếu chỗ y như bảng tràn khỏi panel: hàng tách thành các dòng đều. Chỉ tên kẹp
+  hai dòng (`-webkit-line-clamp`) được cắt. [rp-no-cut]
+- **Hai bảng dư chỗ chung một dòng** (v76): bảng đứng riêng một dòng mà chữ của nó chỉ cần từ 60 % dòng trở xuống (cột đầu bị kéo
+  qua chỗ trống) chung dòng với một bảng như thế khác của trang mà chữ vừa đứng cạnh, mỗi panel rộng đúng bằng chữ của nó cần; cột
+  đầu không bao giờ là cột ôm phần chỗ thừa. [rp-table-slack]
 - **Không cột trống** (v15): ma trận không hiện cột mà mọi số đều trống, như Power BI không hiện mục không có dữ liệu (như dòng
   trống). [rp-blank-cols]
 - **Tiêu đề không là tên trường** (v15): kiểu CamelCase (`StoreName2`, `ShortName`) hay có số bản sao (`Vị Trí1`) thì đọc tên
@@ -381,3 +391,5 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
 ## Implements · Thi hành luật
 - `Rule_Gate_98_FigureCardTone` — a figure card wears the tinted fill of its tone · thẻ chỉ số mang nền tô màu theo tông
 - `Rule_Keys_62_DesignChangeApproval` — a report layout is approved before it is built or changed · bố cục báo cáo được duyệt trước khi dựng hay đổi
+
+

@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 75
+version: 76
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v75 #8137456808dc
+from: _Store/03_SKILLS/Skill_App_Report @v76 #bdf442fed58d
 ---
 
 # app-report — the report pages of an app
@@ -41,6 +41,9 @@ from: _Store/03_SKILLS/Skill_App_Report @v75 #8137456808dc
   three new cards.
 - **The card row stands alone on its line** (v10): no
   chart, donut or table beside it in the same row of the grid - a chart of the same figures goes on the row below. [rp-cards-apart]
+- **The card row is the first line of its page** (v76): no chart, donut or table stands above it, wherever the report it rebuilds
+  put the visual its cards come from (a report keeping its figure strip under two lines of tables still opens on its cards).
+  [rp-cards-first]
 - **A card row over a row of as many panels is in line with them** (v15): each card is as wide as the panel under it, edges
   within 2 px, also when a panel takes more room for its table - the cards follow the panels' widths (layout px: a frame that
   zooms scales a rect, not a width it is given). [rp-cards-aligned]
@@ -155,9 +158,17 @@ from: _Store/03_SKILLS/Skill_App_Report @v75 #8137456808dc
   told by its width or a height of 500 px or less (v45, skill app-screens v2).
 - **How a table fits its panel** (v15, the means of rp-no-side-scroll): tight cell padding for a table wider than its panel at
   the kit's; the row measured once, its tables given the width they need only while every panel of the row still fits it (a
-  donut or chart keeps 15rem), else the report's shares stand; a header wraps between words, never inside one; a matrix whose
+  donut or chart keeps 15rem), else the line splits into the fewest even lines in which every panel holds its table whole (five
+  panels: 3 + 2) - never the report's shares kept by cutting words; a header wraps between words, never inside one; a matrix whose
   column field has more than 24 values (80 stores as columns) turns over, those values becoming its rows, its colours with them;
-  a table the report draws across 60 % of its page or more keeps a row of its own.
+  a table the report draws across 60 % of its page or more keeps a row of its own, unless it leaves 40 % of that line or more
+  empty (rp-table-slack below).
+- **No word of a table is cut** (v76): no "…", no clipped text, no word broken in two across lines, in a header, a name or a
+  total. A table that keeps its line by cutting its words is short of room exactly as one that runs past its panel: the line
+  splits into even lines. Only a name clamped to two lines (`-webkit-line-clamp`) is cut. [rp-no-cut]
+- **Two roomy tables share a line** (v76): a table alone on a line whose words need 60 % of it or less (its first column
+  stretched over empty room) shares the line with another such table of the page whose words fit beside it, each panel as wide
+  as its words need; the first column is never the one that takes the room left. [rp-table-slack]
 - **No blank column** (v15): a matrix shows no column whose figures are all blank, as Power BI shows no member without data (as
   no blank row). [rp-blank-cols]
 - **A header is never a field name** (v15): CamelCase (`StoreName2`, `ShortName`) or a copy number (`Vị Trí1`) reads the

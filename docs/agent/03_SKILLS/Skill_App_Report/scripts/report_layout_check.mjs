@@ -237,7 +237,7 @@ export const RULES = [
       const dash = cards.find(c => /^[—–-]?$/.test(txt(c.querySelector('.kpi-main') || c)));
       if (dash) return 'a card that shows only "—" (drop it): ' + txt(dash).slice(0, 30);
     }
-    // (v28 §18: "mỗi trang có ít nhất 4 card") a page of charts tops its cards up to four from what it reads; not an export page
+    // (v28 §18: "every page has at least 4 cards") a page of charts tops its cards up to four from what it reads; not an export page
     // (one table) or a board whose owner settled its own cards (data-rp-cards-own on the page root)
     const page = document.querySelector('[data-rp-page]');
     if (page && !page.hasAttribute('data-rp-cards-own') && !lone() && !vis().some(v => v.dataset.rpVisual === 'cards')
@@ -265,6 +265,15 @@ export const RULES = [
       if (n.length > 1 && (Math.max(...n) - Math.min(...n) > 1 || Math.min(...n) === 1)) return 'card lines of uneven length: ' + n.join(' + ');
     }
     return true;`),
+  // (v76, the person 16/12 on OPS_05 By AM: its four cards stood in the third row, under two lines of tables - "quy luật card phải
+  // ở đầu đâu má") the card row of a page is its first line: no visual stands wholly above it
+  rule('rp-cards-first', 'the card row is the first line of its page: no chart, donut or table stands above it (v76)', `
+    const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
+    const cards = top.filter(v => v.dataset.rpVisual === 'cards');
+    if (!cards.length) return true;
+    const first = Math.min(...cards.map(c => box(c).top));
+    const over = top.find(v => v.dataset.rpVisual !== 'cards' && box(v).bottom <= first + 1);
+    return over ? 'a visual stands above the card row: ' + name(over) + ' - the cards come first' : true;`),
   rule('rp-card-tone', 'a figure card wears the plain fill of the frame\'s cards - no tone fill (data-tone) on it; its tone colours its icon only (v65, the user 12/12, Rule_Gate_98_FigureCardTone)', `
     const plain = [...document.querySelectorAll('.card')].find(c => c.getClientRects().length && !c.classList.contains('kpi-card') && !c.parentElement.closest('.card'));
     for (const c of document.querySelectorAll('[data-rp-visual=cards] .kpi-card')) {
@@ -482,7 +491,7 @@ export const RULES = [
       if (missing.length) return (v.querySelector('[data-rp-title]')?.textContent.trim() || 'a chart') + ': its tooltip leaves out the legend\\'s ' + missing.join(', ');
     }
     return true;`),
-  // (v22, 16/11) a table's numbers follow --num-scale. (v43, the user 27/11: "miễn sao đều nhau đồng bộ 1 size" - the setting is
+  // (v22, 16/11) a table's numbers follow --num-scale. (v43, the user 27/11: "as long as they are even, one size throughout" - the setting is
   // the size of the TABLE's text since frame 1.49.9, and a chart's figure grew while the words beside it stayed) a chart's labels
   // never follow it: doubled for a moment, a table number must double and a chart label must keep its size
   rule('rp-num-size', 'one size for words and figures: a number of a table grows and shrinks with the table text size (Settings > Numbers, --num-scale on <html>), a label of a chart keeps the size of its chart, never the table setting (v43, 27/11)', `
@@ -591,8 +600,64 @@ export const RULES = [
       if (/(auto|scroll)/.test(getComputedStyle(f).overflowX) && f.scrollWidth > f.clientWidth + 1) return 'scrolls sideways: ' + name(v);
     }
     return true;`),
-  // (v7, user 06/11: "mỗi dashboard dạng list nên có giới hạn bao nhiêu dòng, rồi phần còn lại cho scrollbar tự động trong
-  // chính dashboard đó, chứ không có dài cả đống ra") - replaces rp-scroll-alone: a long table stays on the page with the others
+  // (v76, the person 16/12 on OPS_05 By AM: five panels on one line cut every header - "NH… VIÊN", "FULLTI…", "Tổn g" - "sao cứ
+  // thích dồn nó mất số mất chữ nhiều ntn ta, nếu dồn quá thì sao ko tách hàng") no word of a table is cut: no "…" or clip, no
+  // word broken in two across lines; a line with no room for all its tables splits into even lines. A name clamped to two lines
+  // ([rp-table-rows] names, -webkit-line-clamp) is the one cut allowed.
+  rule('rp-no-cut', 'no word of a table is cut: no "…", no clipped text, no word broken across lines - a line too tight splits into even lines (v76)', `
+    if ((innerWidth < 768 || innerHeight <= 500)) return true;
+    const pen = document.createElement('canvas').getContext('2d');
+    const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+      const x = st.textTransform === 'uppercase' ? s.toUpperCase() : s; return pen.measureText(x).width + (parseFloat(st.letterSpacing) || 0) * x.length; };
+    const lab = cell => { let b = cell; for (const e of cell.querySelectorAll('*')) if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length) b = e; return b; };
+    const pad = el => { const st = getComputedStyle(el); return (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0); };
+    const longest = (el, s) => s.split(/\\s+/).filter(Boolean).reduce((m, w) => tw(el, w) > m[1] ? [w, tw(el, w)] : m, ['', 0]);
+    for (const v of vis()) {
+      for (const cell of v.querySelectorAll('table th, table td')) {
+        if (!cell.getClientRects().length) continue;
+        const el = lab(cell), s = (el.innerText || el.textContent || '').trim();
+        if (!s || !el.clientWidth) continue;
+        let clamp = false; for (let e = el; e && e !== cell.parentElement; e = e.parentElement) { const c = getComputedStyle(e).webkitLineClamp; if (c && c !== 'none') { clamp = true; break; } }
+        if (clamp) continue;
+        const st = getComputedStyle(el);
+        if ((/(hidden|clip)/.test(st.overflowX) || st.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1) return 'a word cut in a table ("' + s.slice(0, 24) + '"): ' + name(v) + ' - give the table its room, or split the line into even lines';
+        const [w, lw] = longest(el, s);
+        if (lw > el.clientWidth - pad(el) + 1) return 'a word broken across lines in a table ("' + w + '"): ' + name(v) + ' - give the table its room, or split the line into even lines';
+      }
+    }
+    return true;`),
+  // (v76, the person 16/12 on OPS_05 Detail: "Phân Bổ Nhân Sự Theo Thâm Niên" stood alone on its line with more than half of it
+  // empty, its first column stretched - "cột đầu ko nhất thiết rộng ntn, nếu dư hơn 40-50% khoảng trống cả dòng thì đảo với luật
+  // trên, nên gộp lại 2 bảng 1 dòng") two tables each alone on a line, each needing 60 % of it or less, whose words fit one line
+  // together, share it - each by what its words need
+  rule('rp-table-slack', 'two tables each alone on a line that leave 40 % of it or more empty share one line, each by what its words need (v76)', `
+    if (innerWidth < 1100) return true;
+    const pen = document.createElement('canvas').getContext('2d');
+    const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+      const x = st.textTransform === 'uppercase' ? s.toUpperCase() : s; return pen.measureText(x).width + (parseFloat(st.letterSpacing) || 0) * x.length; };
+    const lab = cell => { let b = cell; for (const e of cell.querySelectorAll('*')) if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length) b = e; return b; };
+    const pad = el => { const st = getComputedStyle(el); return (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0); };
+    const longest = (el, s) => s.split(/\\s+/).filter(Boolean).reduce((m, w) => tw(el, w) > m[1] ? [w, tw(el, w)] : m, ['', 0]);
+    const need = t => { const by = new Map();
+      for (const cell of t.querySelectorAll(':scope > thead > tr > *, :scope > tbody > tr > *, :scope > tfoot > tr > *')) {
+        if (cell.colSpan > 1) continue; const el = lab(cell), s = (el.innerText || el.textContent || '').trim(); if (!s) continue;
+        const head = cell.tagName === 'TH' && cell.closest('thead');
+        const marks = [...cell.children].filter(e => !e.contains(el) && e.offsetWidth && getComputedStyle(e).position !== 'absolute');
+        const n = (head ? longest(el, s)[1] : tw(el, s)) + pad(cell) + marks.reduce((a, e) => a + e.offsetWidth + 4, 0);
+        by.set(cell.cellIndex, Math.max(by.get(cell.cellIndex) || 0, n)); }
+      return [...by.values()].reduce((a, x) => a + x, 0); };
+    const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
+    const page = (document.querySelector('[data-rp-page]') || document.body).getBoundingClientRect().width;
+    const lines = new Map();
+    for (const v of top) { const k = Math.round(box(v).top / 4); lines.set(k, [...(lines.get(k) || []), v]); }
+    const solo = [...lines.values()].filter(l => l.length === 1 && l[0].dataset.rpVisual === 'table' && l[0].querySelector('table'))
+      .map(([v]) => ({v, w: page, n: need(v.querySelector('table')) + Math.max(0, box(v).width - box(v.querySelector('table')).width)}))
+      .filter(x => x.n <= x.w * 0.6);
+    for (let i = 0; i < solo.length; i++) for (let j = i + 1; j < solo.length; j++)
+      if (solo[i].n + solo[j].n + 16 <= Math.min(solo[i].w, solo[j].w)) return 'two tables alone on their lines, each leaving 40 % or more empty: ' + name(solo[i].v) + ' · ' + name(solo[j].v) + ' - put them on one line, each by what its words need';
+    return true;`),
+  // (v7, user 06/11: "every list dashboard needs a row limit, the rest scrolls by itself inside
+  // that dashboard, never one long pile") - replaces rp-scroll-alone: a long table stays on the page with the others
   rule('rp-table-rows-cap', 'a table of a report page shows ten rows at least and no more than the screen holds, and scrolls the rest inside its own frame - never a page-long list, never rows scrolled above empty screen; it stays on the page beside the other visuals', `
     for (const table of document.querySelectorAll('[data-rp-page] table')) {
       const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.getClientRects().length);
@@ -636,7 +701,7 @@ export const RULES = [
       if (list.every(v => box(v).width >= box(page).width * 0.9)) continue;
       const spread = xs => Math.max(...xs) - Math.min(...xs);
       if (spread(list.map(v => box(v).height)) > 1) return 'visuals of one kind with different heights: ' + k;
-      // (v25, the user 18/11: "không dồn 1 hàng mà tách ra 2 hàng, vẫn cùng 1 nội dung") a line too tight splits into even lines of
+      // (v25, the user 18/11: "not crammed into 1 line but split into 2 lines, the same content") a line too tight splits into even lines of
       // the same content - 5 = 3 + 2, 6 = 3 + 3 - none alone on a line, every line split evenly over the same width (no hole)
       const lines = new Map();
       for (const v of list) { const t = Math.round(box(v).top), at = [...lines.keys()].find(x => Math.abs(x - t) <= 1) ?? t; lines.set(at, [...(lines.get(at) || []), v]); }
@@ -939,13 +1004,13 @@ export const RULES = [
     for (const w of new Set(shown.match(/\\b[A-Z][A-Z0-9]+\\b/g) || [])) if (!known.has(w) && !common.has(w)) return 'an abbreviation the glossary does not spell out: ' + w;
     return true;`),
 
-  // H. One view (§8, user 06/11: "dashboard hầu như dùng được tính năng grid list đâu, bỏ hẳn đi")
+  // H. One view (§8, user 06/11: "dashboards hardly use the grid / list switch, drop it entirely")
   rule('rp-no-view-switch', 'a report page shows no list / grid switch: a report has one view, and a switch only takes room on the bar', `
     if (!document.querySelector('[data-rp-page]') || !vis().length) return true;
     const sw = [...document.querySelectorAll('#view-list, #view-grid, .view-switch > .btn')].filter(e => e.getClientRects().length && !e.disabled);
     return sw.length ? 'a report page with a list / grid switch: ' + sw.map(e => e.id || e.className).join(', ') : true;`),
 
-  // I. Tooltips (§3, user 05/11: "mọi chỗ khi trỏ vào đều phải ra thông tin nhỏ… giống pbi")
+  // I. Tooltips (§3, user 05/11: "everything pointed at shows a small tip… like PBI")
   rule('rp-tooltip', 'every data mark a person can point at outside a table (a bar, a stacked part, a dot, a slice) names what it stands for with its value, through the frame\'s tooltip (data-tip), never the browser\'s plain title', `
     // (v8) the data marks, and a point that shows no words of its own; an axis tick or a key entry names itself on screen
     const marks = [...document.querySelectorAll('[data-rp-page] [data-rp-mark], [data-rp-page] [data-cf-value]')].filter(m => m.getClientRects().length && !m.closest('table')
@@ -988,7 +1053,7 @@ export const RULES = [
     }
     return true;`),
 
-  // K. The person's number format (v9, user 06/11: "setting 1 lần sẽ cho hiện ở cái báo cáo dashboard hết, chỉ lấy của table")
+  // K. The person's number format (v9, user 06/11: "set once, it shows in every dashboard report, taken from the table only")
   rule('rp-num-format', 'every number of a report table shows in the person\'s number format (Settings > Numbers, on <html data-num-format>): its cell says what it is (data-rp-num = money | count | pct) and its value (data-rp-raw), and shows exactly the format of that value - a negative in red carries text-danger; a number with no data-rp-num is outside the person\'s format', `
     let f = {money_unit: 'vnd', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
     try { f = {...f, ...JSON.parse(document.documentElement.dataset.numFormat || '{}')}; } catch {}
@@ -1226,16 +1291,17 @@ export const SELF_TEST = {
     // (v33, Dashboard 20/11) a long name clamped to two lines is two lines, whatever lines the clamp hides
     `<tbody>${rowsOf(7)}<tr><td data-rp-name><div class="rp-clamp" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:90px">CÔNG TY CỔ PHẦN TRANG TRÍ NỘI THẤT MIỀN NAM</div></td><td data-rp-num="count" data-rp-raw="7">7</td></tr>` +
     // (v33) a money column of one unit: an amount under it stays in it
-    `<tr><td>N8</td><td data-rp-num="money" data-rp-raw="-770000" data-rp-unit="m" data-sort-value="-770000">-770.000</td></tr></tbody><tfoot><tr data-rp-total style="font-weight:700"><td>Tổng</td><td data-rp-num="money" data-rp-raw="1234567890" data-sort-value="1234567890">1.234.567.890</td></tr></tfoot></table></div></div>` +
+    `<tr><td>N8</td><td data-rp-num="money" data-rp-raw="-770000" data-rp-unit="m" data-sort-value="-770000">-770.000</td></tr></tbody><tfoot><tr data-rp-total style="font-weight:700"><td>Tổng</td><td data-rp-num="money" data-rp-raw="1234567890" data-sort-value="1234567890">1.234.567.890</td></tr></tfoot></table></div>` +
+    // (v76) two small tables share their line [rp-table-slack]
+    `<div class="card" data-rp-visual="table" data-pbi-visual="v-target" style="flex:1"><h6 data-rp-title>Đạt chỉ tiêu</h6><table><thead><tr><th>Nhà</th><th>% Target</th></tr></thead><tbody>` +
+    [[30, 'rgb(197, 30, 36)'], [55, 'rgb(240, 140, 0)'], [85, 'rgb(230, 190, 0)'], [104, 'rgb(0, 122, 54)']].map(([v, c], i) => `<tr><td>N${i}</td><td data-rp-target="${v}" data-rp-raw="${v / 100}" data-rp-pct="share" data-rp-cf="${['bad', 'warn', 'ok', 'good'][i]}" data-rp-num="pct" style="background:${c}">${v},0%</td></tr>`).join('') +
+    `${rowsOf(6)}</tbody></table></div></div>` +
     `<div class="row"><div class="card" data-rp-visual="chart" data-rp-fields="year" style="flex:1;position:relative;display:flex;flex-direction:column"><div style="display:flex;gap:8px;align-items:flex-start"><h6 data-rp-title>Theo năm</h6>` +
     `<div data-rp-legend style="display:flex;gap:6px;white-space:nowrap"><span data-cf-dim="year" data-cf-value="2025" style="height:20px">2025</span><span data-cf-dim="year" data-cf-value="2026" style="height:20px">2026</span><button class="rp-focus-btn" style="height:20px;padding:0">+</button></div></div>` +
     `<div class="bars" data-rp-body style="flex:1 0 120px"><i data-rp-mark data-tip="Năm: 2025\\nDoanh thu: 1.200" data-cf-dim="store|year" data-cf-value="A|2025" style="height:60px;background:rgb(61, 126, 191);position:relative"><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px">60</span><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px;visibility:hidden">61</span></i>` +
     `<i data-rp-mark data-tip="Năm: 2026\\nDoanh thu: 1.500" style="height:90px;background:rgb(230, 160, 40);position:relative"><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px">90</span></i></div></div>` +
     `<div class="card" data-rp-visual="chart" data-rp-fields="store" style="flex:1;position:relative"><h6 data-rp-title>Xếp hạng</h6><button class="rp-focus-btn" style="position:absolute;top:2px;right:2px">+</button>` +
     `<div class="bar-row" style="display:flex;width:400px"><span class="bar-name" style="width:35%">Nhà hàng A</span><div style="flex:1"><i data-rp-mark data-tip="Voucher: Quán A chỉ 9k\\nDoanh thu: 100" style="display:block;height:8px;width:80%;background:rgb(0, 150, 170)"></i></div></div></div></div>` +
-    `<div class="row"><div class="card" data-rp-visual="table" data-pbi-visual="v-target" style="flex:1"><h6 data-rp-title>Đạt chỉ tiêu</h6><table><thead><tr><th>Nhà</th><th>% Target</th></tr></thead><tbody>` +
-    [[30, 'rgb(197, 30, 36)'], [55, 'rgb(240, 140, 0)'], [85, 'rgb(230, 190, 0)'], [104, 'rgb(0, 122, 54)']].map(([v, c], i) => `<tr><td>N${i}</td><td data-rp-target="${v}" data-rp-raw="${v / 100}" data-rp-pct="share" data-rp-cf="${['bad', 'warn', 'ok', 'good'][i]}" data-rp-num="pct" style="background:${c}">${v},0%</td></tr>`).join('') +
-    `</tbody></table></div></div>` +
     // (v29) a column chart in focus: columns apart, slanted axis names and figures that keep apart, all of it shown
     `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="column" data-rp-fields="week" style="flex:1"><h6 data-rp-title>Theo tuần</h6>` +
     `<button class="rp-focus-btn" aria-pressed="true" style="float:right">-</button><div class="bars" data-rp-body style="gap:12px">` +
@@ -1250,7 +1316,14 @@ export const SELF_TEST = {
     `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>`),
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
-  faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
+  faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style>` +
+    // (v76) a header cut with "…" and one squeezed under its word [rp-no-cut] · two tables alone on their lines, each mostly empty
+    // [rp-table-slack]; the card rows of this page stand below other visuals [rp-cards-first]
+    `<div class="row"><div class="card" data-rp-visual="table" style="width:220px"><h6 data-rp-title>Cắt chữ</h6><table><thead><tr>` +
+    `<th><span style="display:block;max-width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">NHÂN VIÊN</span></th><th style="width:12px;padding:0">Tổng</th></tr></thead>` +
+    `<tbody><tr><td>A</td><td>1</td></tr></tbody></table></div></div>` +
+    ['Lẻ một', 'Lẻ hai'].map(n => `<div class="row"><div class="card" data-rp-visual="table" style="flex:1"><h6 data-rp-title>${n}</h6><table><thead><tr><th>Nhà</th><th>Số</th></tr></thead>` +
+      `<tbody><tr><td>A</td><td>1</td></tr></tbody></table></div></div>`).join('') + `<div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
     // (v65) figure cards with a tone fill (rp-card-tone)
     `<div data-rp-visual="cards" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px">` +
     [1, 2, 3, 4].map(n => `<div class="card kpi-card" data-tone="a"><p class="kpi-title">Thẻ ${n}</p><div class="kpi-main">${n}</div></div>`).join('') + `</div>` +
@@ -1330,5 +1403,3 @@ export const SELF_TEST = {
 };
 
 if (process.argv.includes('--list')) for (const r of RULES) console.log(r.id.padEnd(22) + r.rule);
-
-

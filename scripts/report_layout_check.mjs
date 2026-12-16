@@ -265,6 +265,15 @@ export const RULES = [
       if (n.length > 1 && (Math.max(...n) - Math.min(...n) > 1 || Math.min(...n) === 1)) return 'card lines of uneven length: ' + n.join(' + ');
     }
     return true;`),
+  // (v76, the person 16/12 on OPS_05 By AM: its four cards stood in the third row, under two lines of tables - "quy luật card phải
+  // ở đầu đâu má") the card row of a page is its first line: no visual stands wholly above it
+  rule('rp-cards-first', 'the card row is the first line of its page: no chart, donut or table stands above it (v76)', `
+    const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
+    const cards = top.filter(v => v.dataset.rpVisual === 'cards');
+    if (!cards.length) return true;
+    const first = Math.min(...cards.map(c => box(c).top));
+    const over = top.find(v => v.dataset.rpVisual !== 'cards' && box(v).bottom <= first + 1);
+    return over ? 'a visual stands above the card row: ' + name(over) + ' - the cards come first' : true;`),
   rule('rp-card-tone', 'a figure card wears the plain fill of the frame\'s cards - no tone fill (data-tone) on it; its tone colours its icon only (v65, the user 12/12, Rule_Gate_98_FigureCardTone)', `
     const plain = [...document.querySelectorAll('.card')].find(c => c.getClientRects().length && !c.classList.contains('kpi-card') && !c.parentElement.closest('.card'));
     for (const c of document.querySelectorAll('[data-rp-visual=cards] .kpi-card')) {
@@ -591,6 +600,62 @@ export const RULES = [
       if (/(auto|scroll)/.test(getComputedStyle(f).overflowX) && f.scrollWidth > f.clientWidth + 1) return 'scrolls sideways: ' + name(v);
     }
     return true;`),
+  // (v76, the person 16/12 on OPS_05 By AM: five panels on one line cut every header - "NH… VIÊN", "FULLTI…", "Tổn g" - "sao cứ
+  // thích dồn nó mất số mất chữ nhiều ntn ta, nếu dồn quá thì sao ko tách hàng") no word of a table is cut: no "…" or clip, no
+  // word broken in two across lines; a line with no room for all its tables splits into even lines. A name clamped to two lines
+  // ([rp-table-rows] names, -webkit-line-clamp) is the one cut allowed.
+  rule('rp-no-cut', 'no word of a table is cut: no "…", no clipped text, no word broken across lines - a line too tight splits into even lines (v76)', `
+    if ((innerWidth < 768 || innerHeight <= 500)) return true;
+    const pen = document.createElement('canvas').getContext('2d');
+    const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+      const x = st.textTransform === 'uppercase' ? s.toUpperCase() : s; return pen.measureText(x).width + (parseFloat(st.letterSpacing) || 0) * x.length; };
+    const lab = cell => { let b = cell; for (const e of cell.querySelectorAll('*')) if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length) b = e; return b; };
+    const pad = el => { const st = getComputedStyle(el); return (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0); };
+    const longest = (el, s) => s.split(/\\s+/).filter(Boolean).reduce((m, w) => tw(el, w) > m[1] ? [w, tw(el, w)] : m, ['', 0]);
+    for (const v of vis()) {
+      for (const cell of v.querySelectorAll('table th, table td')) {
+        if (!cell.getClientRects().length) continue;
+        const el = lab(cell), s = (el.innerText || el.textContent || '').trim();
+        if (!s || !el.clientWidth) continue;
+        let clamp = false; for (let e = el; e && e !== cell.parentElement; e = e.parentElement) { const c = getComputedStyle(e).webkitLineClamp; if (c && c !== 'none') { clamp = true; break; } }
+        if (clamp) continue;
+        const st = getComputedStyle(el);
+        if ((/(hidden|clip)/.test(st.overflowX) || st.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1) return 'a word cut in a table ("' + s.slice(0, 24) + '"): ' + name(v) + ' - give the table its room, or split the line into even lines';
+        const [w, lw] = longest(el, s);
+        if (lw > el.clientWidth - pad(el) + 1) return 'a word broken across lines in a table ("' + w + '"): ' + name(v) + ' - give the table its room, or split the line into even lines';
+      }
+    }
+    return true;`),
+  // (v76, the person 16/12 on OPS_05 Detail: "Phân Bổ Nhân Sự Theo Thâm Niên" stood alone on its line with more than half of it
+  // empty, its first column stretched - "cột đầu ko nhất thiết rộng ntn, nếu dư hơn 40-50% khoảng trống cả dòng thì đảo với luật
+  // trên, nên gộp lại 2 bảng 1 dòng") two tables each alone on a line, each needing 60 % of it or less, whose words fit one line
+  // together, share it - each by what its words need
+  rule('rp-table-slack', 'two tables each alone on a line that leave 40 % of it or more empty share one line, each by what its words need (v76)', `
+    if (innerWidth < 1100) return true;
+    const pen = document.createElement('canvas').getContext('2d');
+    const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+      const x = st.textTransform === 'uppercase' ? s.toUpperCase() : s; return pen.measureText(x).width + (parseFloat(st.letterSpacing) || 0) * x.length; };
+    const lab = cell => { let b = cell; for (const e of cell.querySelectorAll('*')) if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length) b = e; return b; };
+    const pad = el => { const st = getComputedStyle(el); return (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0); };
+    const longest = (el, s) => s.split(/\\s+/).filter(Boolean).reduce((m, w) => tw(el, w) > m[1] ? [w, tw(el, w)] : m, ['', 0]);
+    const need = t => { const by = new Map();
+      for (const cell of t.querySelectorAll(':scope > thead > tr > *, :scope > tbody > tr > *, :scope > tfoot > tr > *')) {
+        if (cell.colSpan > 1) continue; const el = lab(cell), s = (el.innerText || el.textContent || '').trim(); if (!s) continue;
+        const head = cell.tagName === 'TH' && cell.closest('thead');
+        const marks = [...cell.children].filter(e => !e.contains(el) && e.offsetWidth && getComputedStyle(e).position !== 'absolute');
+        const n = (head ? longest(el, s)[1] : tw(el, s)) + pad(cell) + marks.reduce((a, e) => a + e.offsetWidth + 4, 0);
+        by.set(cell.cellIndex, Math.max(by.get(cell.cellIndex) || 0, n)); }
+      return [...by.values()].reduce((a, x) => a + x, 0); };
+    const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
+    const page = (document.querySelector('[data-rp-page]') || document.body).getBoundingClientRect().width;
+    const lines = new Map();
+    for (const v of top) { const k = Math.round(box(v).top / 4); lines.set(k, [...(lines.get(k) || []), v]); }
+    const solo = [...lines.values()].filter(l => l.length === 1 && l[0].dataset.rpVisual === 'table' && l[0].querySelector('table'))
+      .map(([v]) => ({v, w: page, n: need(v.querySelector('table')) + Math.max(0, box(v).width - box(v.querySelector('table')).width)}))
+      .filter(x => x.n <= x.w * 0.6);
+    for (let i = 0; i < solo.length; i++) for (let j = i + 1; j < solo.length; j++)
+      if (solo[i].n + solo[j].n + 16 <= Math.min(solo[i].w, solo[j].w)) return 'two tables alone on their lines, each leaving 40 % or more empty: ' + name(solo[i].v) + ' · ' + name(solo[j].v) + ' - put them on one line, each by what its words need';
+    return true;`),
   // (v7, user 06/11: "every list dashboard needs a row limit, the rest scrolls by itself inside
   // that dashboard, never one long pile") - replaces rp-scroll-alone: a long table stays on the page with the others
   rule('rp-table-rows-cap', 'a table of a report page shows ten rows at least and no more than the screen holds, and scrolls the rest inside its own frame - never a page-long list, never rows scrolled above empty screen; it stays on the page beside the other visuals', `
@@ -808,6 +873,40 @@ export const RULES = [
       if (/\\b(report|dashboard)\\b|báo cáo/i.test(s)) return 'a page name says Report/Dashboard: ' + s;
       if (code && s.toUpperCase().split(/[^A-Z0-9]+/).includes(code)) return 'a page name carries the department code: ' + s;
     }
+    return true;`),
+  // (v74) every list of a board's pages, in the order it draws them: the tab strip (its tabs shown), its "more" menu while open,
+  // a catalog card's pages, any tablist - hidden items count, the order is the board's
+  rule('rp-tab-overview-first', 'a board with an overview page (Tổng quan / Overview) shows it first in every list of its pages', `
+    const overview = s => /^(tổng quan|overview)$/i.test(s);
+    const lists = [
+      ...[...document.querySelectorAll('.page-tabs-list')].map(l => [...l.querySelectorAll(':scope > li[data-to]')]),
+      ...[...document.querySelectorAll('#page-tabs-menu, .board-tabs')].map(l => [...l.children]),
+      ...[...document.querySelectorAll('[role=tablist], nav')].map(l => [...l.querySelectorAll('[role=tab]')]),
+    ];
+    for (const items of lists) {
+      const names = items.map(e => (e.textContent || '').trim()).filter(Boolean), at = names.findIndex(overview);
+      if (at > 0) return 'the overview tab stands ' + (at + 1) + ' in its list, after ' + names.slice(0, at).join(', ');
+    }
+    return true;`),
+  // (v75, Dashboard 16/12: PUR_01 By Quarter / By Month, MKT_01 Follow Month / Follow Week) two pages of one board whose visuals
+  // and measures are the same once the period is set aside are one page: the signature of each page (kind, fields and title of
+  // every visual, period words dropped) is kept per board for the run (sessionStorage), and pages shown together are compared too
+  rule('rp-period-pages', 'two pages of one board with the same visuals and measures, apart only by their period (year, quarter, month, week, day, hour), are one page with a period switch on its bar', `
+    const roots = [...document.querySelectorAll('[data-rp-page]')].filter(r => r.getClientRects().length && !r.querySelector('[data-rp-page]'));
+    if (!roots.length) return true;
+    const P = /\\b(L[MWQYD]|MoM|WoW|QoQ|YoY|DoD|[MWQY]TD|by (month|week|quarter|year|day|hour)|(month|week|quarter|year|day|hour)(ly)?|daily)\\b|theo (tháng|tuần|quý|năm|ngày|giờ)|tháng|tuần|quý|năm|ngày|giờ/gi;
+    const norm = s => String(s || '').replace(P, ' ').replace(/[\\s·:-]+/g, ' ').trim().toLowerCase();
+    const sigOf = r => [...r.querySelectorAll('[data-rp-visual]')].filter(v => v.closest('[data-rp-page]') === r && v.getClientRects().length)
+      .map(v => v.dataset.rpVisual + '|' + norm(v.dataset.rpFields) + '|' + norm(txt(v.querySelector('[data-rp-title]') || document.createElement('i')))).sort().join(' / ');
+    const key = 'rp-period-pages:' + location.pathname;
+    let seen = {}; try { seen = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch { seen = {}; }
+    const here = roots.map((r, i) => [location.hash + '#' + (r.dataset.rpPage || i), sigOf(r)]).filter(([, s]) => s.split(' / ').length >= 2);
+    for (const [page, sig] of here) {
+      const twin = [...here, ...Object.entries(seen)].find(([p, s]) => p !== page && s === sig);
+      if (twin) return 'page ' + page + ' has the same visuals and measures as page ' + twin[0] + ' apart from the period: one page with a period switch on its bar';
+    }
+    for (const [page, sig] of here) seen[page] = sig;
+    try { sessionStorage.setItem(key, JSON.stringify(seen)); } catch { /* storage off: only pages shown together are compared */ }
     return true;`),
   rule('rp-title', 'every visual has a title, aligned left, all titles of a page the same size', `
     const sizes = new Set();
@@ -1192,16 +1291,17 @@ export const SELF_TEST = {
     // (v33, Dashboard 20/11) a long name clamped to two lines is two lines, whatever lines the clamp hides
     `<tbody>${rowsOf(7)}<tr><td data-rp-name><div class="rp-clamp" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:90px">CÔNG TY CỔ PHẦN TRANG TRÍ NỘI THẤT MIỀN NAM</div></td><td data-rp-num="count" data-rp-raw="7">7</td></tr>` +
     // (v33) a money column of one unit: an amount under it stays in it
-    `<tr><td>N8</td><td data-rp-num="money" data-rp-raw="-770000" data-rp-unit="m" data-sort-value="-770000">-0,8 tr</td></tr></tbody><tfoot><tr data-rp-total style="font-weight:700"><td>Tổng</td><td data-rp-num="money" data-rp-raw="1234567890" data-sort-value="1234567890">1,2 tỷ</td></tr></tfoot></table></div></div>` +
+    `<tr><td>N8</td><td data-rp-num="money" data-rp-raw="-770000" data-rp-unit="m" data-sort-value="-770000">-770.000</td></tr></tbody><tfoot><tr data-rp-total style="font-weight:700"><td>Tổng</td><td data-rp-num="money" data-rp-raw="1234567890" data-sort-value="1234567890">1.234.567.890</td></tr></tfoot></table></div>` +
+    // (v76) two small tables share their line [rp-table-slack]
+    `<div class="card" data-rp-visual="table" data-pbi-visual="v-target" style="flex:1"><h6 data-rp-title>Đạt chỉ tiêu</h6><table><thead><tr><th>Nhà</th><th>% Target</th></tr></thead><tbody>` +
+    [[30, 'rgb(197, 30, 36)'], [55, 'rgb(240, 140, 0)'], [85, 'rgb(230, 190, 0)'], [104, 'rgb(0, 122, 54)']].map(([v, c], i) => `<tr><td>N${i}</td><td data-rp-target="${v}" data-rp-raw="${v / 100}" data-rp-pct="share" data-rp-cf="${['bad', 'warn', 'ok', 'good'][i]}" data-rp-num="pct" style="background:${c}">${v},0%</td></tr>`).join('') +
+    `${rowsOf(6)}</tbody></table></div></div>` +
     `<div class="row"><div class="card" data-rp-visual="chart" data-rp-fields="year" style="flex:1;position:relative;display:flex;flex-direction:column"><div style="display:flex;gap:8px;align-items:flex-start"><h6 data-rp-title>Theo năm</h6>` +
     `<div data-rp-legend style="display:flex;gap:6px;white-space:nowrap"><span data-cf-dim="year" data-cf-value="2025" style="height:20px">2025</span><span data-cf-dim="year" data-cf-value="2026" style="height:20px">2026</span><button class="rp-focus-btn" style="height:20px;padding:0">+</button></div></div>` +
     `<div class="bars" data-rp-body style="flex:1 0 120px"><i data-rp-mark data-tip="Năm: 2025\\nDoanh thu: 1.200" data-cf-dim="store|year" data-cf-value="A|2025" style="height:60px;background:rgb(61, 126, 191);position:relative"><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px">60</span><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px;visibility:hidden">61</span></i>` +
     `<i data-rp-mark data-tip="Năm: 2026\\nDoanh thu: 1.500" style="height:90px;background:rgb(230, 160, 40);position:relative"><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px">90</span></i></div></div>` +
     `<div class="card" data-rp-visual="chart" data-rp-fields="store" style="flex:1;position:relative"><h6 data-rp-title>Xếp hạng</h6><button class="rp-focus-btn" style="position:absolute;top:2px;right:2px">+</button>` +
     `<div class="bar-row" style="display:flex;width:400px"><span class="bar-name" style="width:35%">Nhà hàng A</span><div style="flex:1"><i data-rp-mark data-tip="Voucher: Quán A chỉ 9k\\nDoanh thu: 100" style="display:block;height:8px;width:80%;background:rgb(0, 150, 170)"></i></div></div></div></div>` +
-    `<div class="row"><div class="card" data-rp-visual="table" data-pbi-visual="v-target" style="flex:1"><h6 data-rp-title>Đạt chỉ tiêu</h6><table><thead><tr><th>Nhà</th><th>% Target</th></tr></thead><tbody>` +
-    [[30, 'rgb(197, 30, 36)'], [55, 'rgb(240, 140, 0)'], [85, 'rgb(230, 190, 0)'], [104, 'rgb(0, 122, 54)']].map(([v, c], i) => `<tr><td>N${i}</td><td data-rp-target="${v}" data-rp-raw="${v / 100}" data-rp-pct="share" data-rp-cf="${['bad', 'warn', 'ok', 'good'][i]}" data-rp-num="pct" style="background:${c}">${v},0%</td></tr>`).join('') +
-    `</tbody></table></div></div>` +
     // (v29) a column chart in focus: columns apart, slanted axis names and figures that keep apart, all of it shown
     `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="column" data-rp-fields="week" style="flex:1"><h6 data-rp-title>Theo tuần</h6>` +
     `<button class="rp-focus-btn" aria-pressed="true" style="float:right">-</button><div class="bars" data-rp-body style="gap:12px">` +
@@ -1216,7 +1316,14 @@ export const SELF_TEST = {
     `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>`),
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
-  faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style><div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
+  faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style>` +
+    // (v76) a header cut with "…" and one squeezed under its word [rp-no-cut] · two tables alone on their lines, each mostly empty
+    // [rp-table-slack]; the card rows of this page stand below other visuals [rp-cards-first]
+    `<div class="row"><div class="card" data-rp-visual="table" style="width:220px"><h6 data-rp-title>Cắt chữ</h6><table><thead><tr>` +
+    `<th><span style="display:block;max-width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">NHÂN VIÊN</span></th><th style="width:12px;padding:0">Tổng</th></tr></thead>` +
+    `<tbody><tr><td>A</td><td>1</td></tr></tbody></table></div></div>` +
+    ['Lẻ một', 'Lẻ hai'].map(n => `<div class="row"><div class="card" data-rp-visual="table" style="flex:1"><h6 data-rp-title>${n}</h6><table><thead><tr><th>Nhà</th><th>Số</th></tr></thead>` +
+      `<tbody><tr><td>A</td><td>1</td></tr></tbody></table></div></div>`).join('') + `<div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
     // (v65) figure cards with a tone fill (rp-card-tone)
     `<div data-rp-visual="cards" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px">` +
     [1, 2, 3, 4].map(n => `<div class="card kpi-card" data-tone="a"><p class="kpi-title">Thẻ ${n}</p><div class="kpi-main">${n}</div></div>`).join('') + `</div>` +
@@ -1246,7 +1353,10 @@ export const SELF_TEST = {
     `<table><thead><tr><th>a</th></tr></thead><tbody>${Array.from({length: 20}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
     `<div class="card" data-rp-visual="table" data-rp-detail style="width:400px"><h6>x</h6><table><thead><tr><th>b</th></tr></thead><tbody>${rowsOf(4).replace(/<tr>/g, '<tr style="background:#fff">')}` +
     `<tr data-rp-total><td>Tổng</td><td>1</td></tr></tbody></table></div></div>` +
-    `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
+    // (v75) two pages of one board apart only by their period (rp-period-pages)
+    ['Theo tháng', 'Theo tuần'].map(p => `<div data-rp-page="${p}"><div class="row">${chart('Doanh thu ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, p === 'Theo tháng' ? 'month' : 'week')}` +
+      `${chart('Bill ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, 'store')}</div></div>`).join('') +
+    `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><nav><a role="tab">Nhân viên</a><a role="tab">Tổng quan</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
     `<div class="view-switch"><button class="btn" id="view-list">L</button><button class="btn" id="view-grid">G</button></div>` +
     `<div class="row"><div data-rp-visual="table" style="flex:1"><table><thead><tr><th>Long</th></tr></thead><tbody>${Array.from({length: 12}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +
     `<div data-rp-card data-built style="width:300px"><ul data-rp-card-pages style="display:grid;grid-template-columns:1fr"><li>A</li><li>B</li></ul></div>` +

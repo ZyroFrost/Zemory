@@ -1018,7 +1018,9 @@ export const RULES = [
     check: `(() => {
       const button = document.querySelector('.page-toolbar #filter-toggle');
       if (!button || button.disabled) return true;
-      const box = document.querySelector('#filter-pop, #filter-row');
+      // (v134) the row on the bar and the popover both exist when the filters are on the bar: the one that holds filters is read
+      // (a row none fits in is empty while the popover holds them all)
+      const boxes = [...document.querySelectorAll('#filter-pop, #filter-row')], box = boxes.find(b => b.querySelector('.filter-field')) || boxes[0];
       if (!box) return button.getAttribute('aria-expanded') === 'true' ? 'the filter button is open but shows no filter set' : true;   // folded away
       const fields = [...box.querySelectorAll('.filter-field')];
       // (v108, Audit 1/12: its data down, every page lost its filters - frame 1.50.4 drops a filter with nothing to pick) a page
@@ -1126,7 +1128,7 @@ export const RULES = [
   },
   {
     id: 'crumbs',
-    rule: 'the top bar is one glass head of two rows: row 1 = the crumbs taking its room from the start, then the search (from a desktop up the middle third of the bar, row1-thirds; below 1200 px right beside the actions) and the actions at its end, no day and time; the greeting lives in the account menu; row 2 = the page bar (its filters and tools); the crumbs are app / [group] / page, no family layer (v123: the menu brand leads home; a small app: its name / its page; the home app: <home app> / ...), every layer before the current page a link to that layer home, only the current page plain text',
+    rule: 'the top bar is one glass head of two rows: row 1 = the crumbs taking its room from the start, then the search in the middle (from a desktop up the middle third of the bar, row1-thirds; the same row from 768 px, the crumbs and the greeting giving way first) and the actions at its end, no day and time; row 2 = the page bar (its filters and tools); the crumbs are app / [group] / page, no family layer (v123: the menu brand leads home; a small app: its name / its page; the home app: <home app> / ...), every layer before the current page a link to that layer home, only the current page plain text',
     check: `(() => {
       const head = document.querySelector('#layout-navbar');
       if (!head) return 'no top bar';
@@ -1143,7 +1145,6 @@ export const RULES = [
         const search = row1.querySelector('.navbar-search'), actions = row1.querySelector('.navbar-actions');
         const c = crumbs.getBoundingClientRect(), s = search.getBoundingClientRect(), a = actions.getBoundingClientRect();
         if (c.right > s.left + 1 || s.right > a.left + 1) return 'row 1 is not crumbs · search · actions in that order';
-        if (innerWidth < 1200 && a.left - s.right > 24) return 'the search does not stand beside the actions (' + Math.round(a.left - s.right) + ' px between)';
         if (row1.querySelector('#today, .navbar-today')) return 'the day and time still stand in row 1';
       }
       const tools = row2.querySelector(':scope > .page-toolbar > .card-tools');
@@ -1186,6 +1187,9 @@ export const RULES = [
     check: `(() => {
       const brand = document.querySelector('#layout-menu .app-brand-name');
       if (!brand || !brand.getClientRects().length) return true;
+      // (v130) a tone that fills the menu with a colour (a tone filled with the brand colour itself) paints the name in a colour that
+      // reads on it - the brand red on the brand red would vanish; frame-ink-contrast judges those words instead
+      if (/gradient/.test(getComputedStyle(document.getElementById('layout-menu')).backgroundImage)) return true;
       const accent = brand.querySelector('.text-primary');
       const name = brand.textContent.trim(), part = accent ? accent.textContent.trim() : '';
       if (!part || name === part || !name.endsWith(part)) return 'the menu brand has no accent part ending the app name';
@@ -1388,15 +1392,22 @@ export const RULES = [
       for (const root of [document.getElementById('layout-menu'), document.getElementById('layout-navbar')]) {
         // only a menu or panel the tone fills (a solid colour or a gradient): the glass ones are judged by the tone's own rules
         if (!root || !root.getClientRects().length || !fillOf(root)) continue;
-        const pill = root.querySelector('.menu-inner > .g-pill');
+        const pill = root.querySelector('.menu-inner > .g-pill'), tabPill = root.querySelector('.page-tabs-panel > .page-tabs-pill');
         for (const e of root.querySelectorAll('*')) {
           if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
           const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) continue;
           const c = getComputedStyle(e); if (c.visibility !== 'visible') continue;
           let faded = false; for (let a = e; a && a !== root.parentElement; a = a.parentElement) if (parseFloat(getComputedStyle(a).opacity) < .1) { faded = true; break; }
           if (faded) continue;
-          // the chosen menu row sits on the moving pill, a sibling of the rows, not an ancestor
-          let bg = pill && e.closest('.menu-item.active') ? fillOf(pill) : null;
+          // the chosen menu row sits on the moving pill, a sibling of the rows, not an ancestor; (v131) only the chosen page's own
+          // row - an open group holding it is marked active too, yet its rows stand on the menu's fill
+          const row = e.closest('.menu-item');
+          // (v135) a frame that marks the row under its pill (.g-picked, frame 1.67.9) is read by that mark: an open group whose own
+          // page is on screen stands on the pill too; an older frame keeps the guess below
+          const marked = root.querySelector('.menu-link.g-picked');
+          let bg = pill && (marked ? e.closest('.menu-link.g-picked') : row && row.classList.contains('active') && !(row.classList.contains('open') && row.querySelector(':scope > .menu-sub'))) ? fillOf(pill) : null;
+          // (v133) the chosen page tab sits on the tabs' own sliding pill, a sibling of the list too (dark: ink on the accent)
+          if (!bg && tabPill && e.closest('.page-tabs-list .nav-link.active')) bg = fillOf(tabPill);
           for (let a = e; a && !bg; a = a.parentElement) bg = fillOf(a);
           const fg = parse(c.color); if (!bg || !fg) continue;
           const k = contrast(over(fg, bg), bg);
