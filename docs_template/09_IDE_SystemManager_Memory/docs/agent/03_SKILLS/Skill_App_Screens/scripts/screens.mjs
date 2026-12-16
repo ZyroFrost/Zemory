@@ -21,6 +21,13 @@ export const SCREENS = Object.freeze([
   { id: "D9", kind: "desktop", name: "Ultrawide QHD monitor", screen: [3440, 1440], ratio: "21:9", view: [3440, 1310] },
   { id: "D10", kind: "desktop", name: "4:3 monitor", screen: [1024, 768], ratio: "4:3", view: [1024, 640] },
   { id: "D11", kind: "desktop", name: "4:3 monitor (1600 x 1200 at 125 %)", screen: [1280, 960], ratio: "4:3", view: [1280, 830] },
+  // (v7, the user 16/12: "tính theo tỉ lệ màn hình rồi xoay ngang dọc") each computer ratio turned upright: width and height swapped,
+  // the browser bars kept on the height
+  { id: "D2r", kind: "desktop", name: "16:9 screen upright", screen: [864, 1536], ratio: "9:16", view: [864, 1406] },
+  { id: "D5r", kind: "desktop", name: "16:10 screen upright", screen: [900, 1440], ratio: "10:16", view: [900, 1310] },
+  { id: "D6r", kind: "desktop", name: "3:2 screen upright", screen: [982, 1512], ratio: "2:3", view: [982, 1430] },
+  { id: "D9r", kind: "desktop", name: "21:9 screen upright", screen: [1440, 3440], ratio: "9:21", view: [1440, 3310] },
+  { id: "D10r", kind: "desktop", name: "4:3 screen upright", screen: [768, 1024], ratio: "3:4", view: [768, 894] },
   { id: "T1", kind: "tablet", name: "Tablet, landscape", screen: [1180, 820], ratio: "10:7", view: [1180, 760] },
   { id: "T2", kind: "tablet", name: "Tablet, portrait", screen: [820, 1180], ratio: "7:10", view: [820, 1110] },
   { id: "P1", kind: "phone", name: "Phone (iPhone 12-16)", screen: [390, 844], ratio: "9:19.5", view: [390, 664] },
@@ -31,9 +38,10 @@ export const SCREENS = Object.freeze([
   { id: "F2", kind: "phone", name: "Foldable phone, open, on its side", screen: [1104, 884], ratio: "5:4", view: [1104, 755] },
 ].map(Object.freeze));
 
-// the screens every browser check of an app measures before its build is called good: the most used computer screens, the
-// two ends (the ultrawide, the old laptop), a portrait tablet, a phone and a phone on its side
-export const REQUIRED = Object.freeze(["D1", "D2", "D4", "D9", "T2", "P1", "P4"]);
+// the screens every browser check of an app measures before its build is called good (v7, the user 16/12: "thì bổ sung đủ ngang
+// dọc hết đi"): one screen per ratio, on its side and upright - the frame zooms one canvas, so within a ratio only the zoom
+// changes. The two ends the real size decides stay inside the set: the phone layout (P1 P4 D10r) and the zoom clamp (D10 low, D9 top).
+export const REQUIRED = Object.freeze(["D2", "D2r", "D5", "D5r", "D6", "D6r", "D9", "D9r", "D10", "D10r", "T1", "T2", "P1", "P4", "F2", "F1"]);
 export const REQUIRED_SCREENS = Object.freeze(SCREENS.filter((s) => REQUIRED.includes(s.id)));
 
 // the layout rule of the Sneat frame (skill app-sneat §7), kept here for the checks that import it; another kind of surface
@@ -72,10 +80,10 @@ if (self) {
   else if (a.includes("--required")) console.log(REQUIRED_SCREENS.map((s) => s.id + " " + s.view.join("x")).join("\n"));
   else {
     const pad = (x, n) => String(x).padEnd(n);
-    console.log(pad("id", 4) + pad("screen", 12) + pad("ratio", 8) + pad("view", 12) + pad("app", 8) + pad("scene", 8) + "name");
+    console.log(pad("id", 6) +pad("screen", 12) + pad("ratio", 8) + pad("view", 12) + pad("app", 8) + pad("scene", 8) + "name");
     for (const s of SCREENS) {
       const [w, h] = s.view;
-      console.log(pad(s.id + (REQUIRED.includes(s.id) ? "*" : ""), 4) + pad(s.screen.join("x"), 12) + pad(s.ratio, 8) + pad(s.view.join("x"), 12) +
+      console.log(pad(s.id + (REQUIRED.includes(s.id) ? "*" : ""), 6) + pad(s.screen.join("x"), 12) + pad(s.ratio, 8) + pad(s.view.join("x"), 12) +
         pad(layoutOf(w, h), 8) + pad(layoutOf(w, h, "scene"), 8) + s.name);
     }
     console.log("* required: every browser check of an app measures these");

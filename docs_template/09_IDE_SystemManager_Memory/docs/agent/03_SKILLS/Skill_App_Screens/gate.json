@@ -3,7 +3,7 @@
   "prompt": {
     "kind": "app-screens",
     "re": "\\b(ti le man hinh|co man hinh|kich thuoc man hinh|tu scale|co gian theo man|man doc|man sieu rong|responsive|viewport|screen sizes?)\\b|\\b(ty le man hinh|man hinh nho|scale theo man)\\b",
-    "text": "[zemory] Screen sizes: follow skill app-screens - one list of 19 screens in scripts/screens.mjs (size, ratio, page area); every browser check measures REQUIRED_SCREENS (D1 D2 D4 D9 T2 P1 P4) and adds the optional screens (4:3 D10 D11, foldable F1 F2) the app is used on, never sizes of its own; the layout for a window belongs to the kind (the Sneat frame: skill app-sneat §7)."
+    "text": "[zemory] Screen sizes: follow skill app-screens - one list of 24 screens in scripts/screens.mjs (size, ratio, page area); every browser check measures REQUIRED_SCREENS - each ratio (16:9 16:10 3:2 21:9 4:3 10:7 19.5:9 5:4) on its side and upright, 16 screens - and may add the other screens of the list, never sizes of its own; the layout for a window belongs to the kind (the Sneat frame: skill app-sneat §7)."
   },
   "block": [
     {
