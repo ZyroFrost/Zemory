@@ -121,7 +121,7 @@
     else { mark='✓'; cls='conn-ok'; tip=t(c.kids?'scope.tipAggOk':'scope.tipOk'); }
     return '<button class="zbadge '+cls+'" data-srcdet="'+stdEsc(n.key)+'" title="'+stdEsc(tip)+'">'+mark+'</button> ';
   }
-  // The newest /connections rows: the sign-in flow (data-conn / data-addacct) waits on them. Adding and signing in web
+  // The newest /connections rows: the sign-in flow (data-conn) waits on them. Adding and signing in web
   // accounts happens on the Accounts page; the Sources list only shows (the person 13/12).
   var CONN_ROWS=[];
 
@@ -431,21 +431,6 @@
     box.appendChild(a);
   }
   var connPending={};
-  // Add an ACCOUNT for a platform: open a new profile to sign in another account, NOT touching
-  // the account in place. Conversations belong to accounts, so this is the only way to get
-  // the second account's conversations without signing out of the first.
-  document.addEventListener('click',function(e){
-    var a=e.target.closest?e.target.closest('[data-addacct]'):null;if(!a)return;
-    var p=a.dataset.addacct,o=a.textContent;
-    a.textContent='…';a.disabled=true;
-    zPost('/add-account?platform='+encodeURIComponent(p)).then(function(r){
-      renderConn(r);
-      if(r&&r.ok===false){zToast('✗ '+(r.error||''));return;}
-      openSignInView(r);
-      zToast(t('conn.acctAdded').replace('{n}',(r&&r.account)||'?'));
-      connPending[p]=true;connPoll(36);
-    }).catch(function(){a.textContent=o;a.disabled=false;});
-  });
   document.addEventListener('click',function(e){
     var c=e.target.closest?e.target.closest('[data-conn]'):null;if(!c)return;
     var p=c.dataset.conn,acct=c.dataset.acct||'main';
