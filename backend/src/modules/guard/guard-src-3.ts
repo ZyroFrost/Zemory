@@ -75,22 +75,26 @@ function scriptNamer(bare, expandLit) {
 // 02_RULES §Git: every push that carries CODE carries a NEW version. Measured 2026-09-24: three commits all declared
 // 3.5.0, so the other machine's \`selfupdate\` compared numbers, saw "same", and never pulled the fix. Docs-only pushes are
 // exempt (the rule says so). No flag: the fix is to bump the number, not to ask permission. Fail-open on any git error.
+// 16/12: not only package.json - the first version file found of a Python, Rust or Android repo (Skill_App_Release).
+const VERSION_FILES = [["package.json", (t) => JSON.parse(t).version], ["pyproject.toml", (t) => (/^version\\s*=\\s*["']([^"']+)["']/m.exec(t) || [])[1]],
+  ["Cargo.toml", (t) => (/^version\\s*=\\s*["']([^"']+)["']/m.exec(t) || [])[1]], ["app/build.gradle", (t) => (/versionName\\s*=?\\s*["']([^"']+)["']/.exec(t) || [])[1]],
+  ["app/build.gradle.kts", (t) => (/versionName\\s*=?\\s*["']([^"']+)["']/.exec(t) || [])[1]]];
 function versionClash(root = ROOT) {
   try {
-    const pkgPath = path.join(root, "package.json");
-    if (!fs.existsSync(pkgPath)) return null;
-    const mine = JSON.parse(fs.readFileSync(pkgPath, "utf8")).version;
+    const vf = VERSION_FILES.find(([f]) => fs.existsSync(path.join(root, f)));
+    if (!vf) return null;
+    const mine = vf[1](fs.readFileSync(path.join(root, vf[0]), "utf8"));
     if (!mine) return null;
     const { execFileSync } = require("node:child_process");
     const git = (...a) => String(execFileSync("git", ["-C", root, ...a], { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })).trim();
     const up = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
     if (!up) return null;
     let theirs = null;
-    try { theirs = JSON.parse(git("show", up + ":package.json")).version; } catch { return null; }
+    try { theirs = vf[1](git("show", up + ":" + vf[0])); } catch { return null; }
     if (theirs !== mine) return null;
     const touched = git("diff", "--name-only", up + "..HEAD").split(/\\r?\\n/).filter(Boolean);
     const code = touched.filter((f) => !/^(docs\\/|docs_visual\\/|README|CHANGELOG|.*\\.md$)/i.test(f));
-    return code.length ? { version: mine, upstream: up, files: code.length } : null;
+    return code.length ? { version: mine, upstream: up, files: code.length, file: vf[0] } : null;
   } catch {
     return null;
   }
@@ -152,7 +156,7 @@ function checkBash(cmd) {
   if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + PUSH_ARG))) {
     const clash = versionClash(target);
     if (clash) {
-      deny("BLOCKED (guard layer 1): \`git push\` carries code but package.json still says " + clash.version +
+      deny("BLOCKED (guard layer 1): \`git push\` carries code but " + clash.file + " still says " + clash.version +
         ", the same version as " + clash.upstream + " (" + clash.files + " code file(s) in the push) - bump the version first (Skill_App_Release: every push of code carries a NEW version; docs-only pushes are exempt). There is no flag for this.");
     }
     if (!consumeFlag("push", bare)) {
