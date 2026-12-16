@@ -49,6 +49,7 @@ import {
 } from "./mirror.js";
 import { Q } from "../store/queries.js";
 import { mirrorInventoryCached } from "./mirror-scan.js";
+import { mergedText, splitLines } from "./mirror-merge.js";
 
 /**
  * Kết luận cho MỘT đường dẫn, nhìn từ máy NHẬN.
@@ -252,7 +253,7 @@ export function freshenRow(db: MemoryDB, row: QueueRow, opts: { repoRoot?: strin
     const r = merge3(splitLines(base.body), splitLines(mine), splitLines(theirs));
     if (r.ok) {
       final = "merge";
-      merged = Buffer.from(r.lines.join(eolOf(mine)) + eolOf(mine), "utf8");
+      merged = mergedText(r.lines, mine);
     }
   }
   db.prepare("UPDATE peer_file_queue SET verdict=?, mine_hash=?, merged_body=? WHERE id=?").run(final, mineHash, merged, row.id);
@@ -473,27 +474,14 @@ export function receiveFile(
     const r = merge3(splitLines(base.body), splitLines(mine), splitLines(body));
     if (r.ok) {
       finalVerdict = "merge";
-      mergedBody = Buffer.from(r.lines.join(eolOf(mine)) + eolOf(mine), "utf8");
+      mergedBody = mergedText(r.lines, mine);
     }
   }
   enqueue(db, { peerId, area, rel, verdict: finalVerdict, theirBody: body, theirHash, mineHash, mergedBody });
   return { verdict: finalVerdict, applied: false, queued: true };
 }
 
-/**
- * Cắt dòng cho phép hợp nhất. `\r` bị bóc ra khỏi từng dòng — nếu không thì một file CRLF
- * và một file LF không có DÒNG NÀO khớp nhau, `merge3` đọc thành "sửa trọn file" và mọi
- * lượt gặp đều thành CHẶN (`02_RULES §EOL` nói về cùng một bệnh ở chiều ghi).
- */
-function splitLines(b: Buffer): string[] {
-  return b.toString("utf8").split("\n").map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l));
-}
-
-/** Kiểu xuống dòng của BẢN MÌNH — bản gộp ghi đè lên file của mình nên phải theo nó (`§EOL`). */
-function eolOf(b: Buffer): string {
-  const s = b.toString("utf8");
-  return s.includes("\r\n") ? "\r\n" : "\n";
-}
+// splitLines · eolOf · mergedText: mirror-merge.ts
 
 // ── Cửa cho bề mặt ────────────────────────────────────────────────────────────────────
 
