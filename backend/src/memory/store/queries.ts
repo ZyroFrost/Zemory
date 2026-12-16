@@ -294,4 +294,7 @@ export const Q = {
   /** web-owner.ts: the sessions of one web source with no owner stamped, newest first. */
   unownedWebSessions: "SELECT id FROM sessions WHERE source = ? AND COALESCE(account, '') = '' ORDER BY started_at DESC",
   unownedWebTitles: "SELECT title FROM sessions WHERE source = ? AND COALESCE(account, '') = '' AND COALESCE(title, '') <> '' ORDER BY started_at DESC LIMIT 6",
+  accountUsageDdl: "CREATE TABLE IF NOT EXISTS account_usage (uuid TEXT PRIMARY KEY, windows TEXT NOT NULL, read_at TEXT NOT NULL) WITHOUT ROWID", // accounts/usage-store.ts: a Claude account's last usage reading (windows JSON, ISO time), this machine only
+  accountUsageAll: "SELECT uuid, windows, read_at FROM account_usage",
+  accountUsagePut: "INSERT INTO account_usage (uuid, windows, read_at) VALUES (?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET windows = excluded.windows, read_at = excluded.read_at",
 } as const;
