@@ -53,6 +53,8 @@ function accWhy(c){if(!c)return '';var m=/-(\d+)$/.exec(c),k=c==='no-refresh-tok
 function accStale(a){if(!a.readAt||!(a.windows||[]).length)return '';var d=new Date(a.readAt);if(Date.now()-d.getTime()<600000)return '';
   var p=function(n){return (n<10?'0':'')+n;},s=p(d.getHours())+':'+p(d.getMinutes())+(new Date().toDateString()===d.toDateString()?'':' '+p(d.getDate())+'/'+p(d.getMonth()+1));
   return '<span class="acc-stale" title="'+stdEsc(t('acc.staleTip')+accWhy(a.usageProblem))+'">'+stdEsc(t('acc.readAt').replace('{t}',s))+'</span>';}
+/** The login of this row can no longer be renewed and its agent signs in through its own CLI (login.ts). */
+function accNeedsLogin(a,g){return (g.agent==='claude-code'||g.agent==='codex')&&/^(refresh-|no-refresh-token$)/.test(a.usageProblem||'');}
 function accCols(n){return '36px minmax(150px,1.6fr) repeat('+n+',minmax(90px,1fr)) 82px 52px 64px 24px';}
 /** One agent login, one row: grip · e-mail (+ in use) · a cell per window · use up to % · may be switched to · Use · remove. */
 function accRow(a,g,names){
@@ -66,7 +68,10 @@ function accRow(a,g,names){
     +cells
     +'<span class="acc-lim">'+accLbl('acc.useUpTo')+'<input type="number" min="5" max="100" step="5" value="'+(a.limitPct||100)+'" data-acc-limit="'+stdEsc(id)+'"'+ag+' aria-label="'+stdEsc(t('acc.useUpTo'))+'">%</span>'
     +'<span class="acc-sw">'+accLbl('acc.colSwitch')+'<input type="checkbox" '+(a.off?'':'checked ')+'data-acc-off="'+stdEsc(id)+'"'+ag+' aria-label="'+stdEsc(t('acc.colSwitch'))+'" title="'+stdEsc(t('acc.switchTip'))+'"></span>'
-    +'<span class="acc-act">'+(a.active||!claude?'':'<button class="btn sm primary" data-acc-use="'+stdEsc(id)+'" title="'+stdEsc(t('acc.useTip'))+'">'+stdEsc(t('acc.act_use'))+'</button>')+'</span>'
+    // a login that can no longer be renewed (refresh-* · no-refresh-token): the row says "sign in again", so it carries the
+    // button that does it - the add dialog with this agent and e-mail filled in (16/12: the words stood with nothing to press)
+    +'<span class="acc-act">'+(accNeedsLogin(a,g)?'<button class="btn sm primary" data-acc-relogin="'+stdEsc(g.agent)+'" data-email="'+stdEsc(a.label||'')+'" title="'+stdEsc(t('acc.reloginTip'))+'">'+stdEsc(t('acc.relogin'))+'</button>'
+      :a.active||!claude?'':'<button class="btn sm primary" data-acc-use="'+stdEsc(id)+'" title="'+stdEsc(t('acc.useTip'))+'">'+stdEsc(t('acc.act_use'))+'</button>')+'</span>'
     // every row has its ✕; the one in use cannot go (switch first) and says so (14/12: no ✕ read as "cannot be removed")
     +'<span><button class="acc-x"'+(a.active&&g.agent!=='codex'?' disabled title="'+stdEsc(t('acc.removeActive'))+'"':' data-acc-remove="'+stdEsc(id)+'"'+ag+' data-label="'+stdEsc(a.label||'')+'" title="'+stdEsc(t('acc.remove'))+'"')+' aria-label="'+stdEsc(t('acc.remove'))+'">✕</button></span></div>';
 }

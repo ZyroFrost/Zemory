@@ -2,7 +2,8 @@
 // a new slot (the same /add-account route the Sources panel uses — one function, one door). The token goes to the daemon
 // once and is never shown again.
 function accAddPost(body){return fetch('/accounts/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});}
-function accAddDialog(){
+// pre: {agent, email} - "Sign in again" on a row whose login can no longer be renewed opens this same door, filled in
+function accAddDialog(pre){
   var opt=function(v,k,on){return '<label class="acc-opt"><input type="radio" name="accAddKind" value="'+v+'"'+(on?' checked':'')+'> '+stdEsc(t(k))+'</label>';};
   zDialog({iconHtml:ZICON.acc,size:'md',tag:'acc-add',title:t('acc.addTitle'),okLabel:t('acc.addOk'),
     bodyHtml:'<div class="acc-add">'
@@ -61,5 +62,8 @@ function accAddDialog(){
       if(o&&have.indexOf(a)<0){o.disabled=true;o.textContent+=' '+t('acc.provMissing');}});
     var sel=zid('accAddProv');if(sel&&sel.options[sel.selectedIndex]&&sel.options[sel.selectedIndex].disabled){var ok=[].find.call(sel.options,function(o){return !o.disabled;});if(ok)sel.value=ok.value;}
   }).catch(function(){});
+  if(pre&&pre.agent){var s=zid('accAddProv'),m=zid('accAddEmail');if(s)s.value='cli:'+pre.agent;if(m)m.value=pre.email||'';}
 }
-document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#accAddBtn'))accAddDialog();});
+document.addEventListener('click',function(e){if(!e.target.closest)return;
+  if(e.target.closest('#accAddBtn'))return accAddDialog();
+  var b=e.target.closest('[data-acc-relogin]');if(b)accAddDialog({agent:b.dataset.accRelogin,email:b.dataset.email});});
