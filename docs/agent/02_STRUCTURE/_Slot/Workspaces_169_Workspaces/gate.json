@@ -1,0 +1,23 @@
+{
+  "conform": {
+    "ignored": [
+      { "path": "workspaces", "why": "the output an app produces is data, not code: .gitignore names workspaces/" }
+    ]
+  },
+  "block": [
+    {
+      "note": "an app whose output folder git still tracks",
+      "files": { "workspaces/my-channel/song.json": "{}\n", ".gitignore": "node_modules/\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "the output folder ignored as the slot says",
+      "files": { "workspaces/my-channel/song.json": "{}\n", ".gitignore": "node_modules/\nworkspaces/\n" }
+    },
+    {
+      "note": "a repo with no workspaces/ folder",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

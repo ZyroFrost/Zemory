@@ -770,7 +770,7 @@
         ]
       }
     ],
-    "fixedChildren": "^(Game|Documents)$",
+    "fixedChildren": "^(Game|Documents|Media)$",
     "rolePrefix": "^(_|Dept_)",
     "cloudOwn": "^(Desktop|Pictures|Music|Videos|Attachments|Apps|Recordings|Microsoft Teams Chat Files|Microsoft Copilot Chat Files|Personal Vault\\.lnk|\\.[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$"
   },
