@@ -150,8 +150,11 @@ function check(payload, root, policy) {
     const law = lawText(root, d.dir);
     const sid = String((payload && payload.session_id) || "");
     const skill = /^Skill_/.test(name);
+    // a structure slot (Venv_108_Venv): its Rules say where a thing lives and how, so the call is weighed against the slot
+    const slot = /^[A-Z][A-Za-z]*_\d{3}_/.test(name);
     return "REMINDER (guard layer 1): " + name + " - this call is the kind of work " + (skill
       ? "this skill covers. Read the whole skill and follow it before going on (Rule_Gate_63_SkillTrigger)."
+      : slot ? "this structure slot rules. Read the whole slot and do it the way it says before going on; its conform check turns the repo red otherwise."
       : "this law covers. Check it against the law before going on; a decision that belongs to the person is asked first.") +
       "\nThis is a reminder, shown once per session: retry the same call to continue." +
       (law && law.text ? lawPointer(root, law.rel, skill ? "skill" : "rule", sid) : "");

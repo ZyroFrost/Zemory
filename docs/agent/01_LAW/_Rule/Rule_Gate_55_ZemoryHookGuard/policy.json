@@ -257,6 +257,10 @@
     {
       "dir": "docs/agent/03_SKILLS/Skill_Harness_SessionClose",
       "re": "docs/agent/0[45]_(TODO|CHANGES)\\.md"
+    },
+    {
+      "dir": "docs/agent/02_STRUCTURE/_Slot/Venv_108_Venv",
+      "re": "-m\\s+venv\\b|\\bvirtualenv\\b|\\buv\\s+venv\\b"
     }
   ],
   "layout": {
