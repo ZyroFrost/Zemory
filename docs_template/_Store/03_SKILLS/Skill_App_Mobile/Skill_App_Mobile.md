@@ -1,10 +1,10 @@
 ---
 id: Skill_App_Mobile
 name: app-mobile
-version: 6
+version: 7
 type: process
 checked: [Skill_App_Base, Skill_App_Screens, Skill_App_Release, Skill_App_ShellUse, Skill_App_Report]
-description: Build a phone app of an app repo (Android first, iOS the same way) - choose between a thin native shell over the app's served pages and a bundled interface that works with no network, lay out its code (screens in pages, reused parts in components, state in hooks, device and server calls in service classes, native code in bridge / service / data / ui layers), sign in through the system browser with PKCE, keep data on the phone locked by the platform keystore with an offline queue, call only the pinned host, ask permissions at the moment of use, follow the phone screen rules, check the screens in a browser mock and on a real phone, and release one APK per chip with the version raised. Use when building, porting, checking or releasing a phone app, or touching its native project. Vietnamese triggers - "app mobile", "app điện thoại", "app android", "app ios", "apk", "capacitor", "đóng gói apk", "lên android".
+description: Build a phone app of an app repo (Android first, iOS the same way) - the phone app is the web app itself inside the family frame's phone layout, carried as a thin native shell over the served pages or packaged with the frame bundled so it works with no network, lay out its code (screens in pages, reused parts in components, state in hooks, device and server calls in service classes, native code in bridge / service / data / ui layers), sign in through the system browser with PKCE, keep data on the phone locked by the platform keystore with an offline queue, call only the pinned host, ask permissions at the moment of use, follow the phone screen rules, check the screens in a browser mock and on a real phone, and release one APK per chip with the version raised. Use when building, porting, checking or releasing a phone app, or touching its native project. Vietnamese triggers - "app mobile", "app điện thoại", "app android", "app ios", "apk", "capacitor", "đóng gói apk", "lên android".
 ---
 
 # app-mobile — a phone app of an app repo
@@ -13,22 +13,28 @@ description: Build a phone app of an app repo (Android first, iOS the same way) 
 > native project is `Frontend_176_Mobile`; a large interface is cut by feature in `Frontend_178_Features`. Sources weighed:
 > Google's Guide to app architecture, Bulletproof React's project structure, Capacitor's code abstraction patterns.
 
-## 1. Choose the kind first
+## 1. One interface: the web app in the frame, then choose how it is carried
 
-| Kind | What the phone shows | Choose when |
+A phone app is the web app itself, inside the family's frame, which takes its phone layout at phone size (≤ 768 px wide or ≤ 500
+px tall: one column, the page scrolls, dialogs full screen). Never a separate interface - its own screens, its own styles, no frame
+(v7, the user 16/12: "app apk cũng phải là dạng có khung sasinone bảng tinh gọn cho đồng nhất" · "nó chính là bảng tự bóp lại từ
+webapp, chứ ko phải app là giao diện khác"). Native adds only what a page cannot do, through plugins (a recorder service, the
+keystore, a background job); a page that needs one has a web stand-in in the browser.
+
+| How it is carried | What the package holds | Choose when |
 |---|---|---|
-| Thin shell | The app's own pages, served by the app, in a web view; native adds only what a page cannot do | The phone is used where the app is reachable, and the pages already serve a phone |
-| Bundled interface | The app's interface built into the package (Capacitor `webDir`), calling the app's API | The phone must work with no network (record, capture, queue) or the phone needs screens the web pages do not have |
+| Thin shell | Nothing of the interface: the web view opens the app's served pages | The phone is used where the app is reachable |
+| Packaged | The same web app built with `vite build --mode packaged` (Capacitor `webDir`): the frame and React bundled from the installed `@sasin/shell` | The phone must work with no network (record, capture, queue) |
 
-- Either way there is one interface: a phone screen is a page of `frontend/`, never a second copy in the native project.
-- Write the choice and its reason in the repo's plan before the first screen.
+- A packaged build stops red when the installed frame is older than the one the gateway serves: install the newest frame before
+  each package, so each APK carries the frame of its day (frame 1.71.0, `@sasin/shell/vite`).
+- Write the choice and its reason in the repo's plan before the first page.
 
 ## 2. Where the code goes
 
 ```
 frontend/
-├── phone/                  the bundled interface's entry: index.html + main.tsx (Frontend_179_Phone; own Vite config, output dist-phone/)
-├── src/  (slot folders)    pages/ components/ hooks/ client/ util/ locales/ styles/ - phone screens are pages here, files straight in each slot (no sub-folder per platform)
+├── src/  (slot folders)    pages/ components/ hooks/ client/ util/ locales/ styles/ - the same pages serve web and phone, files straight in each slot (no sub-folder per platform)
 ├── features/<name>/        only once the app has many features (Frontend_178_Features): components/ hooks/ client/ of one feature
 └── mobile/<platform>/      the native project (Frontend_176_Mobile)
     └── app/src/main/java/<package>/
@@ -66,8 +72,10 @@ frontend/
 - The phone sizes of `Skill_App_Screens` (P1 · P4); no sideways scroll; content inside the safe area
   (`env(safe-area-inset-*)`); touch targets at least 48 dp; light and dark from the phone's setting; motion stops only by the app's own
   Effects switch, never because the phone asks for reduced motion (skill app-glass).
-- Colours come from tokens (`Rule_Gate_77_ColoursFromTheme`); a bundled interface with no frame defines its own tokens once.
-- One primary action per screen at the thumb (record, stop, send); the state of the network and of the work is always visible.
+- Colours come from the frame's tokens (`Rule_Gate_77_ColoursFromTheme`).
+- One primary action per page (record, stop, send), in the frame's page bar like every page; the state of the network and of the
+  work is always visible. A page that wants more than the frame gives (an action at the thumb, a page with no frame while it
+  records) asks the system-manager for it in the frame, never builds it in the app.
 
 ## 6. Checking
 
@@ -77,11 +85,8 @@ frontend/
 3. The release package is checked to carry no mock code (search the built bundle inside the APK).
 4. An emulator on the work PC runs only with the requester's word: it is heavy and has frozen a work PC before.
 5. Final acceptance on a real phone: install, sign-in, the main flow end to end, background and screen-off behaviour.
-6. Web and phone carry the same features (feature parity). Every control of a feature carries `data-feature="<id>"`. One list,
-   `frontend/config/features.json`, names every feature id; a feature kept on one side on purpose sits under `pending` with its
-   reason. A test in the repo's `npm test` follows the imports from each entry (`src/main.tsx` for the web, `phone/main.tsx` for
-   the phone). It goes red when a listed feature has no marked control on one side, or when a marked id is not in the list. A
-   new feature is added to the list and marked on both sides in the same commit.
+6. Web and phone are the same pages, so they carry the same features. A plugin-only ability (native recording, the keystore) has
+   a web stand-in or a sentence saying the browser lacks it; the browser check above measures both at the phone sizes.
 
 ## 7. Release
 
