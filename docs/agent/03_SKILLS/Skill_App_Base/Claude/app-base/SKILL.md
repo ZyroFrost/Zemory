@@ -3,12 +3,12 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 51
+version: 52
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
 description: Chuẩn thiết kế của một APP do repo này dựng — FE (bề mặt người dùng) và BE (tiến trình, tài nguyên). Mở khi đụng bất kỳ bề mặt nào của app, hoặc khi thêm/đổi một tiến trình nền.
-from: _Store/03_SKILLS/Skill_App_Base @v51 #bf70555b07f0
+from: _Store/03_SKILLS/Skill_App_Base @v52 #8aa2a67d7e5b
 ---
 
 # app-base — the APP design standard (FE + BE)
@@ -99,7 +99,8 @@ variable**.
 **⑥ THE DIVIDER RUNS THE FULL HEIGHT OF THE AREA — the default, not an option.** Two panels are almost never the same height, so a divider with only `align-self:stretch` stops at the bottom of the SHORTER panel and looks like a line falling short mid-page. The divider is **the boundary of the AREA**, not a panel's border — it must run the whole area however long either side is.
 · How: force the grid row to the grid's height (`grid-template-rows:minmax(0,1fr)` on the resizable grid class), **keep** `align-items:start` so panels still take their content height — stretch the divider, not the panels.
 · **Put it in the SHARED layer, do not patch each screen**: the same lesson as "sections must have dividers" — patching only the frame just criticised brings the bug back in the next frame.
-· Accepted by EYE, not by a gate: a gate reads the class but does not see how long the divider is.
+· Checked by `U14` of the checker: a seam (`.seam`, `[data-seam]`, `[role=separator]`, or the repo's `codes.U14.selector`) shorter than
+  its area by more than 4 px is red.
 
 ### F1b. Every data-table column is draggable
 Every table rendered as columns must expose a resize handle on every header, including the last column, using one shared mechanism. Dragging a handle must change that column's measured width; a decorative handle fails. Set a content-aware minimum, keep the table inside a horizontally scrolling frame when the total width grows, and do not widen the page. Save widths per person and per table; restore after reload; double-click a handle to reset. Keyboard-accessible handles must have a readable label. A phone layout rendered as cards has no visible columns to resize. The app gate must enumerate all visible tables and verify the handles, a real drag, restore, and reset.
@@ -255,12 +256,13 @@ and links to it, never a whole app list or log feed again (§F6 on one screen).
   the row; search before filter in its toolbar.
 · **Reorganising a template keeps every interactive effect:** list the original's effects before moving anything, then check
   each one on the page that now owns it (§F5).
-· Accepted by EYE, not yet by a checker code: U1 and U3 catch overflow and control height, not a header falling to two rows.
+· Checked by `U13` of the checker: a header (`header`, `[role=banner]`, `.navbar`, `.topbar`) whose visible children sit on more
+  than one row is red; U1 and U3 catch overflow and control height.
 
 ### F18. Popovers and menus are OPAQUE
 **Every popover and menu has an opaque background in every theme, glass themes included** — text and controls behind it must
-not show through. Keep its shadow, layering and opening animation; check light and dark. Accepted by EYE, not yet by a checker
-code.
+not show through. Keep its shadow, layering and opening animation; check light and dark. Checked by `U11` of
+the checker: a menu, listbox or popover whose own background lets light through is red (run it in each theme).
 
 ### F19. Two VIEWS of one list show the SAME thing
 **Grid and list, or table and timeline, of the same records carry the same key fields and the same filters; one view shows at
@@ -275,11 +277,12 @@ a time.** A field only one view shows is either missing from the other or excess
   text colour; warning/error hues remain their status channel (§F11). Gate every width. Negative probes set one
   label to 9 px and another to black background; both must turn the gate red. The font-only gate missed the real
   log defect of a home app on 31/10/2026, so a visual complaint about a whole column requires testing its entire surface.
-· The other content-parity details are accepted by EYE; severity typography and surface have the gate above.
+· The other content-parity details (which fields belong to both views) are judged by the approver; severity typography and
+  surface have the gate above.
 
 ### F20. Supplied artwork keeps its COLOURS
 **A supplied logo or picture is drawn in its own colours in every theme** — theme filters, blend modes and opacity never
-recolour it. Accepted by EYE, not yet by a checker code.
+recolour it. Checked by `U12` of the checker: a picture with a filter, a blend mode or an opacity below 1 is red.
 
 ### F21. The FRAME stays put; every table PINS its header row
 **While a page scrolls, the side rail and the page header stay where they are, and every table keeps its header row pinned
@@ -381,6 +384,10 @@ to catch) and measures the layout:
 | U8 | F4 ② | a control or link without a readable label |
 | U9 | F4 ③ | Vietnamese broken into `?` by an encoding (`Th?ng k?`, a `?` shown alone instead of `—`) |
 | U10 | F1b | a visible table header lacks a visible, labelled column-resize handle, from a tablet up (a phone hides the handles, v41); app QA also drags, reloads, and resets a column |
+| U11 | F18 | a menu, listbox or popover lets the page behind show through (its own background is not opaque) |
+| U12 | F20 | a supplied picture is recoloured: a filter, a blend mode or an opacity below 1 |
+| U13 | F17 | the page header falls to more than one row |
+| U14 | F1 ⑥ | a seam between panels stops more than 4 px short of its area (standing: the height, lying: the width) |
 
 - **Config** `ui_check.json` at the repo root: `url` (the dev server or a `file:///` mock-up) · `pages` (each `{name, hash}` or
   `{name, click: "<selector>"}`) · `widths` (left out: the 7 required screens of skill app-screens, each at its page area; a list of widths is for a quick look

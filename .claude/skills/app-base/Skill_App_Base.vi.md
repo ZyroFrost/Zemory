@@ -1,5 +1,5 @@
 ---
-version: 51
+version: 52
 lang: vi
 ---
 
@@ -91,7 +91,8 @@ chung**.
 **⑥ VẠCH NGĂN CHẠY HẾT CHIỀU CAO VÙNG — mặc định, không phải tuỳ chọn.** Hai panel gần như không bao giờ cao bằng nhau, nên vạch chỉ `align-self:stretch` sẽ dừng ở đáy panel NGẮN hơn và trông như kẻ hụt giữa trang. Vạch là **ranh giới của VÙNG**, không phải đường viền của panel — nó phải chạy trọn vùng bất kể hai bên dài ngắn ra sao.
 · Cách làm: ép hàng lưới bằng chiều cao lưới (`grid-template-rows:minmax(0,1fr)` trên lớp lưới kéo được), **giữ** `align-items:start` để panel vẫn cao theo nội dung — kéo dài vạch, không kéo dài panel.
 · **Đặt ở lớp DÙNG CHUNG, đừng vá từng màn**: cùng bài học với "phân mục phải có vạch ngăn" — vá riêng khung vừa bị chê thì lỗi quay lại ở khung kế tiếp.
-· Nghiệm thu bằng MẮT, không bằng cổng: cổng đọc được class nhưng không thấy vạch dài bao nhiêu.
+· Mã `U14` của bộ kiểm: vạch (`.seam`, `[data-seam]`, `[role=separator]`, hoặc `codes.U14.selector` của repo) ngắn hơn vùng quá
+  4 px là đỏ.
 
 ### F1b. Mọi cột bảng dữ liệu đều kéo chỉnh được
 Mọi bảng đang hiển thị theo cột phải có tay nắm kéo ở từng ô tiêu đề, kể cả cột cuối, dùng chung một cơ chế. Kéo phải đổi bề rộng đo được của chính cột đó; tay nắm chỉ để trang trí là sai. Đặt bề rộng tối thiểu theo nội dung, cho bảng cuộn ngang trong khung khi tổng bề rộng tăng, không nới rộng trang. Lưu bề rộng theo người dùng và từng bảng; tải lại phải khôi phục; nhấp đúp tay nắm để đặt lại. Tay nắm dùng được bằng bàn phím và có nhãn đọc được. Bố cục điện thoại chuyển thành thẻ thì không còn cột hiển thị để kéo. Cổng kiểm của app phải liệt kê mọi bảng đang thấy và kiểm tay nắm, kéo thật, khôi phục và đặt lại.
@@ -247,11 +248,13 @@ sách app hay dòng nhật ký (§F6 trên một màn).
   bộ lọc trên thanh công cụ.
 · **Sắp lại một mẫu thì giữ đủ mọi hiệu ứng tương tác:** liệt kê hiệu ứng của bản gốc trước khi dời, rồi kiểm từng cái trên
   trang giờ làm chủ nó (§F5).
-· Nghiệm thu bằng MẮT, chưa có mã trong bộ kiểm: U1 và U3 bắt tràn và chiều cao control, không bắt thanh đầu rơi thành hai dòng.
+· Mã `U13` của bộ kiểm: thanh đầu (`header`, `[role=banner]`, `.navbar`, `.topbar`) có phần tử con nằm trên hơn một dòng là đỏ;
+  U1 và U3 bắt tràn và chiều cao control.
 
 ### F18. Popover và menu có nền ĐỤC
 **Mọi popover và menu có nền đục ở mọi giao diện, kể cả giao diện kính** — chữ và control phía sau không được xuyên qua. Giữ
-bóng, phân lớp và hiệu ứng mở; kiểm cả sáng lẫn tối. Nghiệm thu bằng MẮT, chưa có mã trong bộ kiểm.
+bóng, phân lớp và hiệu ứng mở; kiểm cả sáng lẫn tối. Mã `U11` của bộ kiểm: menu, listbox hay
+popover có nền riêng để lọt sáng là đỏ (chạy ở từng giao diện).
 
 ### F19. Hai KIỂU XEM của một danh sách hiện CÙNG một nội dung
 **Lưới và danh sách, hay bảng và dòng thời gian, của cùng một tập bản ghi mang cùng các trường chính và cùng bộ lọc; mỗi lúc
@@ -266,11 +269,12 @@ chỉ hiện một kiểu.** Một trường chỉ một kiểu có thì hoặc 
   Cổng kiểm mọi độ rộng; phép thử đỏ đổi một nhãn thành 9 px và tô nền đen cho một nhãn, cả hai đều phải bị bắt.
   Cổng chỉ đo font đã bỏ sót lỗi thật của nhật ký một app trung tâm ngày 31/10/2026, nên khi người dùng báo cả cột lỗi thì
   phải kiểm toàn bộ bề mặt của cột.
-· Các chi tiết đồng nhất nội dung khác vẫn nghiệm thu bằng MẮT; kiểu chữ và bề mặt cột mức độ có cổng kiểm ở trên.
+· Các chi tiết đồng nhất nội dung khác (trường nào thuộc cả hai kiểu xem) do người duyệt phán; kiểu chữ và bề mặt cột mức độ có
+  cổng kiểm ở trên.
 
 ### F20. Hình được giao giữ nguyên MÀU
 **Logo hay ảnh được giao vẽ đúng màu của nó ở mọi giao diện** — filter, blend và opacity của giao diện không bao giờ đổi màu
-nó. Nghiệm thu bằng MẮT, chưa có mã trong bộ kiểm.
+nó. Mã `U12` của bộ kiểm: ảnh có filter, blend hoặc opacity dưới 1 là đỏ.
 
 ### F21. KHUNG đứng yên; mọi bảng GHIM dòng tiêu đề
 **Khi trang cuộn, thanh bên và khung đầu trang đứng yên, và mọi bảng giữ dòng tiêu đề ghim ở trên — ở mọi trang, mọi loại
@@ -363,6 +367,10 @@ ngang thanh cuộn là lỗi phải bắt) và đo bố cục:
 | U8 | F4 ② | control hoặc link không có nhãn đọc được |
 | U9 | F4 ③ | chữ Việt bị mã hoá vỡ thành `?` (`Th?ng k?`, một dấu `?` đứng một mình thay cho `—`) |
 | U10 | F1b | tiêu đề cột bảng đang hiển thị thiếu tay nắm kéo có nhãn, từ khổ máy tính bảng trở lên (điện thoại ẩn tay nắm, v41); QA của app còn kéo, tải lại và đặt lại một cột |
+| U11 | F18 | menu, listbox hay popover để lộ trang phía sau (nền riêng không đục) |
+| U12 | F20 | ảnh được giao bị đổi màu: filter, blend hoặc opacity dưới 1 |
+| U13 | F17 | thanh đầu trang rơi thành hơn một dòng |
+| U14 | F1 ⑥ | vạch giữa hai panel hụt quá 4 px so với vùng (vạch đứng: chiều cao, vạch nằm: chiều rộng) |
 
 - **Cấu hình** `ui_check.json` ở gốc repo: `url` (máy chủ dev hoặc một bản mẫu `file:///`) · `pages` (mỗi trang `{name, hash}` hoặc
   `{name, click: "<selector>"}`) · `widths` (bỏ trống: 7 cỡ bắt buộc của skill app-screens, mỗi cỡ ở vùng trang của nó; danh sách widths chỉ để xem nhanh - cổng
