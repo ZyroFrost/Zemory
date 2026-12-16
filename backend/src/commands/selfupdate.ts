@@ -14,10 +14,10 @@
 // stopped neither the tray nor merged a diverged branch, so a machine left behind came back on its old build after every
 // press. The steps (pull to the newest commit, stop what holds dist/, check Node, build, relaunch) now live in one place.
 
-import { copyFileSync, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { tmpdir } from "node:os";
-import { dirname, join, relative, isAbsolute } from "node:path";
+import { runtimeOutsideDist, underDist } from "../platform/runtime-copy.js";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { appVersion } from "../core/config.js";
 import { cmpSemver } from "../util/semver.js";
@@ -65,11 +65,9 @@ async function askEach(paths: string[]): Promise<string[]> {
  * to delete, so it is copied to the OS temp folder first - the same rule the Update button follows.
  */
 function updaterRuntime(root: string): string {
-  const rel = relative(join(root, "dist"), process.execPath);
-  if (rel.startsWith("..") || isAbsolute(rel)) return process.execPath;
-  const copy = join(tmpdir(), `zemory-updater-${process.pid}.exe`);
-  copyFileSync(process.execPath, copy);
-  return copy;
+  const exe = runtimeOutsideDist("updater", { fresh: true, dist: join(root, "dist") });
+  if (exe === process.execPath && underDist(exe, join(root, "dist"))) throw new Error("cannot stage the updater binary outside dist/");
+  return exe;
 }
 
 export async function cmdSelfUpdate(args: string[] = []): Promise<void> {

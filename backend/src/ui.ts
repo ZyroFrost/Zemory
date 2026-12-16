@@ -2,10 +2,10 @@
 // local data layer so new captured messages appear while the user keeps chatting.
 
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { writeJsonAtomic } from "./util/fs-atomic.js";
 import { createServer } from "node:http";
-import { hostname, networkInterfaces, tmpdir } from "node:os";
+import { hostname, networkInterfaces } from "node:os";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,6 +22,7 @@ import {
 // tự đo ở nhịp của nó, và vì `have` lúc đó đã bằng `latest` nên chip không kêu oan.
 import { cacheDue, readUpdateCache } from "./update/remote-version.js";
 import { npmInvocation } from "./platform/npm.js";
+import { runtimeOutsideDist, underDist } from "./platform/runtime-copy.js";
 import { generateGuards } from "./docs/guard-gen.js";
 import { repoKit } from "./docs/kit-apply.js";
 import type { HarnessStaleRow } from "./docs/harness-updates.js";
@@ -580,7 +581,7 @@ function probeHungResult(dir: string): DriveProbe {
 function kickProbe(dir: string): void {
   if (probeInFlight) return;
   probeInFlight = true;
-  execFile(process.execPath, [driveprobeEntry(), dir], { timeout: PROBE_TIMEOUT_MS, windowsHide: true }, (err, stdout) => {
+  execFile(runtimeOutsideDist("probe"), [driveprobeEntry(), dir], { timeout: PROBE_TIMEOUT_MS, windowsHide: true }, (err, stdout) => {
     probeInFlight = false;
     if (!err) {
       try {
@@ -609,7 +610,7 @@ function probeDrive(dir: string): DriveProbe {
 /** Probe TƯƠI cho cú bấm Link — user vừa gõ đường mới, cần phán ngay; chặn CÓ TRẦN 8 s. */
 function probeDriveFresh(dir: string): DriveProbe {
   try {
-    const out = execFileSync(process.execPath, [driveprobeEntry(), dir], { timeout: PROBE_TIMEOUT_MS, windowsHide: true, encoding: "utf8" });
+    const out = execFileSync(runtimeOutsideDist("probe"), [driveprobeEntry(), dir], { timeout: PROBE_TIMEOUT_MS, windowsHide: true, encoding: "utf8" });
     const v = JSON.parse(String(out)) as DriveProbe;
     probeCache = { at: Date.now(), dir, v };
     return v;
@@ -1697,7 +1698,7 @@ function diskprobeEntry(): string {
 function kickDiskProbe(): void {
   if (diskInFlight) return;
   diskInFlight = true;
-  execFile(process.execPath, [diskprobeEntry()], { timeout: PROBE_TIMEOUT_MS, windowsHide: true }, (err, stdout) => {
+  execFile(runtimeOutsideDist("probe"), [diskprobeEntry()], { timeout: PROBE_TIMEOUT_MS, windowsHide: true }, (err, stdout) => {
     diskInFlight = false;
     if (err) return;   // ổ treo ⇒ con bị giết ⇒ GIỮ bản cũ, đừng thay bằng danh sách rỗng
     try {
@@ -1714,7 +1715,7 @@ function disksNow(fresh = false): DiskInfo[] {
   // sạch bảng (đo 2026-09-17: 3 ổ → 0 ổ ngay sau cú bấm). Chặn CÓ TRẦN, không vô hạn.
   if (fresh) {
     try {
-      const out = execFileSync(process.execPath, [diskprobeEntry()], { timeout: PROBE_TIMEOUT_MS, windowsHide: true, encoding: "utf8" });
+      const out = execFileSync(runtimeOutsideDist("probe"), [diskprobeEntry()], { timeout: PROBE_TIMEOUT_MS, windowsHide: true, encoding: "utf8" });
       diskCache = { at: Date.now(), v: JSON.parse(String(out)) as DiskInfo[] };
     } catch {
       /* ổ treo / con chết ⇒ GIỮ bản đệm cũ, thà số cũ còn hơn bảng trống */
@@ -3489,16 +3490,13 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // thợ cố tình không tự quyết — thêm một bản sao logic nữa chính là thứ đã làm hai chỗ cùng hỏng.
       const inv = npmInvocation([]);
       const latest = appUpdateStatus()?.latest ?? have;
-      // ⚠ KHÔNG được phóng người thợ bằng `process.execPath`: daemon chạy dưới `dist/zemory.exe`,
-      // nên người thợ sẽ nằm TRONG `dist/` và tự khoá đúng thư mục nó sắp xoá — lặp lại y hệt
-      // EPERM mà cả lượt sửa này sinh ra để diệt. Chép nhị phân ra ngoài rồi chạy từ bản chép:
-      // Windows cho phép ĐỌC một exe đang chạy, chỉ cấm xoá/ghi đè nó.
-      const updaterExe = join(tmpdir(), `zemory-updater-${process.pid}.exe`);
-      try {
-        copyFileSync(process.execPath, updaterExe);
-      } catch (e) {
+      // ⚠ Never start the updater with `process.execPath`: the daemon runs as `dist/zemory.exe`, so the updater would lock
+      // the very folder it is about to delete (the EPERM this flow exists to avoid). It runs on a copy outside dist/ -
+      // Windows lets a running exe be read, never deleted or overwritten (platform/runtime-copy.ts, one helper for all).
+      const updaterExe = runtimeOutsideDist("updater", { fresh: true });
+      if (updaterExe === process.execPath && underDist(process.execPath, join(installRoot(), "dist"))) {
         putBack();
-        return json(res, { ok: false, error: `cannot stage updater binary: ${e instanceof Error ? e.message : String(e)}` });
+        return json(res, { ok: false, error: "cannot stage updater binary outside dist/" });
       }
       try {
         spawn(updaterExe, [

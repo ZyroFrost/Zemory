@@ -81,6 +81,13 @@ export const APP_PROCESSES: AppProcess[] = [
     note: "Người thợ dựng lại bản cài khi bấm “Cập nhật ngay”. Là BẢN CHÉP của daemon đặt ngoài `dist/` — chạy thẳng từ `dist/` thì nó tự khoá đúng thư mục nó sắp xoá (EPERM, đo 2026-09-18). Sống lâu hơn daemon đúng một lượt: daemon thoát để nhả khoá, nó dựng xong rồi phóng daemon mới và tự xoá bản chép.",
   },
   {
+    shownAs: "zemory-probe-<pid>.exe (temp folder)",
+    spawnedBy: "ui.ts (drive probe · disk probe, via platform/runtime-copy.ts)",
+    lifetime: "oneshot",
+    hidden: true,
+    note: "The Drive and disk probes run on a copy of the daemon's exe outside `dist/`, made once per daemon process. A probe stuck in a cloud-drive syscall cannot be killed; run from `dist/zemory.exe` it held the exe and `npm run build` failed with EBUSY (16/12). Copies of daemons that are gone are swept when a new daemon makes its own.",
+  },
+  {
     shownAs: "claude.exe (claude -p, người chấm nhãn)",
     spawnedBy: "training/prompt-gates/02_annotate.ts (`memory bench --prompts --train --annotate --yes`)",
     lifetime: "oneshot",
