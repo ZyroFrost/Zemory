@@ -25,15 +25,25 @@ function excused(root: string, u: SlotForbid["unless"]): boolean {
   return true;
 }
 
+// The folders a `dir` names: a `*` part stands for every sub-folder there ("tasks/<any>/pipeline" = each case's pipeline).
+function expandDir(root: string, dir: string): string[] {
+  let found = [""];
+  for (const part of dir.split("/").filter(Boolean)) {
+    found = found.flatMap((d) => part !== "*" ? [d ? `${d}/${part}` : part]
+      : existsSync(join(root, d)) ? readdirSync(join(root, d), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => d ? `${d}/${e.name}` : e.name) : []);
+  }
+  return found.filter((d) => existsSync(join(root, d)));
+}
+
 /** `names`: the files right inside `dir` that `select` picks must match `match` (Models_112: chain files `NN_<slug>.sql`). */
 export function slotNameFailures(root: string, names: unknown): string[] {
   const out: string[] = [];
   for (const n of Array.isArray(names) ? (names as { dir?: unknown; select?: unknown; match?: unknown; why?: unknown }[]) : []) {
-    if (!n || typeof n.dir !== "string" || typeof n.match !== "string" || !existsSync(join(root, n.dir))) continue;
+    if (!n || typeof n.dir !== "string" || typeof n.match !== "string") continue;
     let sel: RegExp, ok: RegExp;
     try { sel = new RegExp(typeof n.select === "string" ? n.select : "."); ok = new RegExp(n.match); } catch { continue; } // fail-open
-    for (const e of readdirSync(join(root, n.dir), { withFileTypes: true })) {
-      if (e.isFile() && sel.test(e.name) && !ok.test(e.name)) out.push(`${n.dir}/${e.name} is not named ${n.match}${typeof n.why === "string" && n.why ? ` (${n.why})` : ""}`);
+    for (const dir of expandDir(root, n.dir)) for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (e.isFile() && sel.test(e.name) && !ok.test(e.name)) out.push(`${dir}/${e.name} is not named ${n.match}${typeof n.why === "string" && n.why ? ` (${n.why})` : ""}`);
     }
   }
   return out;

@@ -2,7 +2,8 @@
 id: Slot_118
 aka: 03-118
 name: pipeline
-version: 7
+version: 8
+checked: [Models_112_Models, Scripts_128_Scripts, Skill_Harness_Structure, Rule_Gate_73_GateEveryRule]
 path: tasks/<case>/pipeline/
 ---
 # Tasks_118_Pipeline pipeline — the case's own run scripts
@@ -15,9 +16,12 @@ path: tasks/<case>/pipeline/
   - Intermediate files carry the stage number prefix (`01_pull.py` → `data/<case>/02_processing/01_pull_*.csv`); the EXCEPTION is the final deliverable in `03_output/`, which keeps its business name.
   - Right-size: create only the stages the task REALLY needs (2–4 is usual), never chopped up to complete a set.
   - A case still in `pipelines/<name>/` moves here WHEN it is touched (running its own tests as the safety net), never in bulk.
-- May hold / may not hold: Only stage-numbered scripts + `common.py`. Not here: the case's config (→ the root of `tasks/<case>/`).
+- May hold / may not hold: Only stage-numbered scripts + `common.py` + runners `run*.py` + tests `test_*.py` (what 11 department
+  repos keep, measured 16/12). A helper of one stage goes into that stage or `common.py`; one several cases share goes to `scripts/`. Not here: the case's config (→ the root of `tasks/<case>/`).
 - Naming: Stages numbered flat `NN_description.py` in run order, one file per STAGE (e.g. `common.py` + `00_ready.py` · `01_pull.py` …): `00` = the gate/readiness, usually exports no data · `01`, `02`… = the steps. `NN_` has EXACTLY ONE meaning: the STAGE order. Stage names in ASCII English.
 
 ## Check
 
-- Which files a case pipeline may hold beside its stage scripts and `common.py` (runners `run*.py`, tests `test_*.py`) waits on the person's decision (`04_TODO`); until then it is judged by the owner.
+- `zemory conform` (`slot-gate`, `gate.json › conform › names` over `tasks/*/pipeline`): a file in a case pipeline not named
+  `NN_<stage>.py`, `common.py`, `run*.py` or `test_*.py` is red.
+- That each stage does one step and the stages are right-sized is judged by the owner.
