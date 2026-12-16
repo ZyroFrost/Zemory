@@ -17,7 +17,7 @@
     "kind": "python-shared",
     "re": "\\b(tao|dung|lam|cai) (lai )?(moi truong ao|venv|virtualenv)\\b|\\bpython -m venv\\b|\\bvirtualenv\\b|\\buv venv\\b",
     "text": "[zemory] Python: a repo inside the system runs the shared Python of its version (config/runtime.json + bin\\_python.cmd, slot Venv_108_Venv) - never a .venv of its own; a missing library goes into that version's pinned list. A .venv only for a repo cut off from the system, said so in its AGENTS.md.",
-    "act": "-m\\s+venv\\b|\\bvirtualenv\\b|\\buv\\s+venv\\b"
+    "act": "^(?![^\\n]*/(?:0[45]_(?:TODO|CHANGES)\\.md|archive/|plan/)[^\\n]*\\n)[\\s\\S]*?(?:-m\\s+venv\\b|\\bvirtualenv\\b|\\buv\\s+venv\\b)"
   },
   "block": [
     {
@@ -74,6 +74,16 @@
       "note": "a launcher that runs the shared Python",
       "tool_name": "Write",
       "tool_input": { "file_path": "backend/scripts/run.bat", "content": "@echo off\ncall \"%~dp0..\\..\\bin\\_python.cmd\" -m mediasiphon %*\n" }
+    },
+    {
+      "note": "a ledger entry that only names the command builds nothing",
+      "tool_name": "Edit",
+      "tool_input": { "file_path": "D:\\Workspace\\Apps\\Some_App\\docs\\agent\\05_CHANGES.md", "new_string": "- The action door of slot Venv_108 fired on the words `-m venv` in a ledger entry.\n" }
+    },
+    {
+      "note": "a plan that names the tool builds nothing",
+      "tool_name": "Write",
+      "tool_input": { "file_path": "docs/plan/12_python.md", "content": "# Python\n\nNo `virtualenv`, no `uv venv`: the shared version runs every repo.\n" }
     },
     {
       "note": "a test run is no environment build",
