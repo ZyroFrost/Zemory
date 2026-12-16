@@ -4,7 +4,7 @@ aka: 03-16
 name: store
 version: 5
 path: backend/src/store/
-from: _Store/02_STRUCTURE/_Slot/Backend_016_Store @v5 #4d40165a8cd1
+from: _Store/02_STRUCTURE/_Slot/Backend_016_Store @v5 #8f0127b1febf
 ---
 # Backend_016_Store store — data access: DB driver + schema
 
@@ -17,3 +17,8 @@ from: _Store/02_STRUCTURE/_Slot/Backend_016_Store @v5 #4d40165a8cd1
   - Holds: drivers, schema, `queries.*`.
   - Not here: the cache layer (→ `cache/`) · runtime cache files (→ `data/cache/`) · upload bytes (→ `data/uploads/`).
 - Naming: The name is `store/` — not `db` or `models`, unless the framework forces it (Django `models/`, Rails `app/models`).
+
+## Check
+
+- `zemory conform` accepts `backend/src/store/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

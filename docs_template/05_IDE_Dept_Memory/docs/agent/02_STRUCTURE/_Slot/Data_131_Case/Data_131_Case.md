@@ -4,7 +4,7 @@ aka: 03-131
 name: case
 version: 6
 path: data/<case>/
-from: _Store/02_STRUCTURE/_Slot/Data_131_Case @v6 #050070917541
+from: _Store/02_STRUCTURE/_Slot/Data_131_Case @v6 #b4297089eee4
 ---
 # Data_131_Case case — the working data of one case
 
@@ -19,3 +19,8 @@ from: _Store/02_STRUCTURE/_Slot/Data_131_Case @v6 #050070917541
   - Kept apart from `tasks/<case>/` on purpose (heavy files).
 - May hold / may not hold: ONLY THE 3 STAGES, each when it has a file: `01_raw/` · `02_processing/` · `03_output/`.
 - Naming: Mirrors the EXACT NAME of `tasks/<case>/`.
+
+## Check
+
+- Lives under `data/`: `Data_094_Data` keeps every file of `data/` out of git (`slot-gate`).
+- What goes inside, by the rules above, is judged by the owner.

@@ -4,7 +4,7 @@ aka: 03-7
 name: src
 version: 5
 path: backend/src/
-from: _Store/02_STRUCTURE/_Slot/Backend_007_Src @v5 #d0b18e3a2d80
+from: _Store/02_STRUCTURE/_Slot/Backend_007_Src @v5 #65d2b7fa3a97
 ---
 # Backend_007_Src src — where the code lives
 
@@ -18,3 +18,8 @@ from: _Store/02_STRUCTURE/_Slot/Backend_007_Src @v5 #d0b18e3a2d80
 - May hold / may not hold:
   - Holds: the dictionary slots (inbound edge · outbound edge · processing · platform · shared) or the `src/<domain>/` folders.
   - Not here: empty folders to complete a set · slot names outside the dictionary.
+
+## Check
+
+- `zemory conform` accepts `backend/src/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

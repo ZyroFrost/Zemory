@@ -1,0 +1,23 @@
+{
+  "conform": {
+    "ignored": [
+      { "path": "data", "why": "runtime and real files per machine never enter git" }
+    ]
+  },
+  "block": [
+    {
+      "note": "a repo whose data/ git still takes",
+      "files": { "data/state/run.json": "{}\n", ".gitignore": "node_modules/\n" }
+    }
+  ],
+  "pass": [
+    {
+      "note": "data/ ignored as the slot says",
+      "files": { "data/state/run.json": "{}\n", ".gitignore": "data/\n" }
+    },
+    {
+      "note": "a repo with no data/ folder",
+      "files": { "README.md": "# x\n" }
+    }
+  ]
+}

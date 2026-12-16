@@ -4,7 +4,7 @@ name: workspace-values
 version: 8
 path: data/region/
 checked: [Data_094_Data, Config_075_Config]
-from: _Store/02_STRUCTURE/_Slot/Data_140_WorkspaceValues @v8 #e429c751130a
+from: _Store/02_STRUCTURE/_Slot/Data_140_WorkspaceValues @v8 #b510fa821cf5
 ---
 # Data_140_WorkspaceValues workspace-values — the group's real values
 
@@ -31,3 +31,8 @@ from: _Store/02_STRUCTURE/_Slot/Data_140_WorkspaceValues @v8 #e429c751130a
 | `query_client_dir` · `query_python` · `query_vault_file` · `query_warehouse_id` | the query tool's client folder · a python that can import that client · the account file name in each repo's vault (`data/secrets/vault/`) · the DW's `db_id` in the tool — `scripts/query.py` of `Skill_Task_Pull` reads these keys |
 | `superseded_facts` | facts of the group that changed: `[{ old, now, roles?, level?, files? }]` — a server renamed, an app replaced, a root folder moved. `level: "advisory"` = the name lives on in history, only a reminder · `files: "prose"` = only instructional text (`.md`) is checked, not task code. `zemory conform` › `superseded-fact` reports every place the repo's text still says `old`; `zemory sync` puts it in the repo's ledger. A fact of the group changes ⇒ add one row here, never edit each repo by hand |
 | `mail_signature` · `mail_cc` · `shared_mailbox` · `shared_mailbox_signature` | the default signature and Cc of report mail; the shared mailbox and its signature |
+
+## Check
+
+- Lives under `data/`: `Data_094_Data` keeps every file of `data/` out of git (`slot-gate`).
+- What goes inside, by the rules above, is judged by the owner.

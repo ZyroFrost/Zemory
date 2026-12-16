@@ -4,7 +4,7 @@ aka: 03-23
 name: agents
 version: 5
 path: backend/src/agents/
-from: _Store/02_STRUCTURE/_Slot/Backend_023_Agents @v5 #7debccd06cf2
+from: _Store/02_STRUCTURE/_Slot/Backend_023_Agents @v5 #363a33943f4b
 ---
 # Backend_023_Agents agents — the app's agent loop
 
@@ -14,3 +14,8 @@ from: _Store/02_STRUCTURE/_Slot/Backend_023_Agents @v5 #7debccd06cf2
   - Agent memory (conversation / scratchpad / checkpoint) has no slot of its own: the remember-forget-summarise-trim policy → `agents/` · durable storage → `store/` · runtime blobs → `data/state/` — the same pattern as notifications/storage/authz.
   - `agents/` ≠ `docs/agent/`: this is the APP's agent code.
 - May hold / may not hold: Not here: the LLM client (→ `ai/`) · prompts (→ `resources/prompts/`) · tool definitions (→ `tools/`).
+
+## Check
+
+- `zemory conform` accepts `backend/src/agents/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.
