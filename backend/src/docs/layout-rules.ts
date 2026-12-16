@@ -68,11 +68,11 @@ function memories(drive: string): RuleFinding[] {
   return out;
 }
 
-/** The nearest folder at or above `p` holding `marker`, or null. */
-function above(p: string, marker: string): string | null {
+/** The nearest folder at or above `p`, up to `top` (the tree judged; 16/12: past it a test's temp dir met zemory's own .git), holding `marker`. */
+function above(p: string, marker: string, top: string): string | null {
   for (let x = p; ; x = dirname(x)) {
     if (existsSync(join(x, marker))) return x;
-    if (dirname(x) === x) return null;
+    if (x === top || dirname(x) === x) return null;
   }
 }
 
@@ -92,9 +92,9 @@ function secrets(root: string, kind: string): RuleFinding[] {
   const spots = kind === "company" ? [join(root, "_ConfigVault")] : kind === "drive" ? [join(root, "_ConfigVault"), join(root, "Documents", "Profile", "Secret")] : [];
   const out: RuleFinding[] = [];
   for (const s of spots.filter((x) => existsSync(x))) {
-    const git = above(s, ".git");
+    const git = above(s, ".git", root);
     if (git) out.push(block("secret-synced", s, `a secret sits inside the git work tree ${git}: never in git (ConfigVault_151)`));
-    const st = above(s, ".stfolder");
+    const st = above(s, ".stfolder", root);
     if (st && !stIgnored(st, relative(st, s))) out.push(block("secret-synced", s, `the Syncthing folder ${st} carries it: list it in its .stignore or move it (ConfigVault_151)`));
   }
   return out;
