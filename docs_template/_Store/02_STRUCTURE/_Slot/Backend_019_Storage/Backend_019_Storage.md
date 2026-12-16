@@ -11,3 +11,8 @@ path: backend/src/storage/
   - OBJECT/BLOB & file upload: validate / transform / sign URLs.
   - Split over 4 places: management → `storage/` · the S3 client (SaaS) → `integrations/` · runtime bytes → `data/uploads/` · metadata → `store/`.
 - May hold / may not hold: Not here: the SaaS client · the bytes · the metadata (see the split above).
+
+## Check
+
+- `zemory conform` accepts `backend/src/storage/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

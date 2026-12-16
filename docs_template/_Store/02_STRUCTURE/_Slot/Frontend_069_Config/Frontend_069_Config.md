@@ -11,3 +11,8 @@ path: frontend/config/
   - DEFAULT settings that ship: default layout / theme / profile.
   - Settings people change in the app → `data/settings/`.
 - May hold / may not hold: Not here: API URLs / endpoints / secrets — those go through env.
+
+## Check
+
+- `zemory conform` accepts `frontend/config/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

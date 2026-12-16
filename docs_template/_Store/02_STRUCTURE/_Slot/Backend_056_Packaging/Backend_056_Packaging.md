@@ -12,3 +12,8 @@ path: backend/resources/packaging/
   - Icons have 3 roles: UI media (logo / button icons / backgrounds) → `frontend/assets/` · the exe/binary icon → here · the tray/window icon → here.
   - Packaging an exe/installer = `.spec` (root) + `backend/resources/packaging/` (icons) + `dist/` (output) + Releases — existing slots, no new group.
 - May hold / may not hold: Not here: media rendered in a page (→ `frontend/assets/`).
+
+## Check
+
+- `zemory conform` accepts `backend/resources/packaging/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

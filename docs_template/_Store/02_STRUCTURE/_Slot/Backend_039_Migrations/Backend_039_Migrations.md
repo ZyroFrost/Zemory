@@ -9,3 +9,8 @@ path: backend/src/migrations/
 
 - Role: DB migrations / schema changes. Cross-cutting: always at the root level of `src/`.
 - Naming: One file = one schema version step. Where a framework forces the name (Django `migrations/`), follow the framework.
+
+## Check
+
+- `zemory conform` accepts `backend/src/migrations/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

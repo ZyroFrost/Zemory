@@ -12,3 +12,8 @@ path: backend/src/api/
   - INBOUND EDGE. Three kinds of connection: `api/` = what we OPEN · `integrations/` = OUTSIDE SERVICES · `store/` = the DATABASE.
   - A thin surface for HTTP: only wires into the domain, holds no business logic. A background daemon serving a local UI opens its endpoints here.
 - May hold / may not hold: Not here: the FE client calling back to the backend (→ `frontend/client/`) — one name never carries both directions.
+
+## Check
+
+- `zemory conform` accepts `backend/src/api/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

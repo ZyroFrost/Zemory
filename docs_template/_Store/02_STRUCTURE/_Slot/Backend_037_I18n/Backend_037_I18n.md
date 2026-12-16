@@ -11,3 +11,8 @@ path: backend/src/i18n/
   - MULTIPLE LANGUAGES: loading locales + lookup + AUTO-TRANSLATION — the code part.
   - Translation files: server → `backend/resources/locales/` · UI → `frontend/locales/`.
 - May hold / may not hold: Not here: translation files.
+
+## Check
+
+- `zemory conform` accepts `backend/src/i18n/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

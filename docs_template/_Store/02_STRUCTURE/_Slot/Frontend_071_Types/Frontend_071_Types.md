@@ -9,3 +9,8 @@ path: frontend/types/
 
 - Role: Types used ONLY by the client.
 - May hold / may not hold: Not here: types shared BE↔FE (→ `backend/src/shared`).
+
+## Check
+
+- `zemory conform` accepts `frontend/types/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

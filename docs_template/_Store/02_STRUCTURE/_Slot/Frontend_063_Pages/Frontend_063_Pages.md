@@ -11,3 +11,8 @@ path: frontend/pages/
   - UI pages / screens / routes.
   - Single-language UI: pages/views sit in the backend (`backend/<pkg>/pages`).
 - Naming: The name is `pages/` — not `views` or `screens`, unless the framework forces it (Next `pages/`, or the `views/` of a server-side framework).
+
+## Check
+
+- `zemory conform` accepts `frontend/pages/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

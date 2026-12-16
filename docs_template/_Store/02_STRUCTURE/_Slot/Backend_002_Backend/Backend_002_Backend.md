@@ -18,3 +18,8 @@ path: backend/
 - May hold / may not hold:
   - Holds: `src/` (or `<pkg>/`) · `test/` · `scripts/` · `infra/` · `resources/` · `run.*` · the manifest.
   - Not here: outside code cloned in (→ `external/`).
+
+## Check
+
+- `zemory conform` accepts `backend/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

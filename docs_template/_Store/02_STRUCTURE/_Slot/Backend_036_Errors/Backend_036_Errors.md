@@ -9,3 +9,8 @@ path: backend/src/errors/
 
 - Role: Error types + ONE central handler/boundary.
 - May hold / may not hold: No try/catch that swallows errors scattered everywhere.
+
+## Check
+
+- `zemory conform` accepts `backend/src/errors/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

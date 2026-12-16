@@ -9,3 +9,8 @@ path: backend/src/services/
 
 - Role: Business logic — the core of the business. Domain-first: the business logic sits in `src/<domain>/services`.
 - May hold / may not hold: Not here: wiring/DI (→ `core/`) · pure helpers (→ `util/`).
+
+## Check
+
+- `zemory conform` accepts `backend/src/services/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

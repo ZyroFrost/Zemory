@@ -11,3 +11,8 @@ path: backend/resources/
 - May hold / may not hold:
   - Holds: `prompts/` · `sql/` · `seed/` · `packaging/` · `locales/`.
   - Not here: code · UI media · runtime.
+
+## Check
+
+- `zemory conform` accepts `backend/resources/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

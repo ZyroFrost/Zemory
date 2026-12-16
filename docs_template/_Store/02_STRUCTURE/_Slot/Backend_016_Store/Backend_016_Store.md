@@ -16,3 +16,8 @@ path: backend/src/store/
   - Holds: drivers, schema, `queries.*`.
   - Not here: the cache layer (→ `cache/`) · runtime cache files (→ `data/cache/`) · upload bytes (→ `data/uploads/`).
 - Naming: The name is `store/` — not `db` or `models`, unless the framework forces it (Django `models/`, Rails `app/models`).
+
+## Check
+
+- `zemory conform` accepts `backend/src/store/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

@@ -9,3 +9,8 @@ path: backend/src/plugins/
 
 - Role: Extension points for THIRD PARTIES (the host loads them in). Not `modules/` (our own features).
 - May hold / may not hold: Not here: our own features (→ `modules/`).
+
+## Check
+
+- `zemory conform` accepts `backend/src/plugins/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

@@ -8,3 +8,8 @@ path: backend/infra/
 # Backend_051_Infra infra — IaC
 
 - Vai trò: IaC: k8s / helm / terraform / ansible + config app tự quản (prometheus).
+
+## Check
+
+- `zemory conform` accepts `backend/infra/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

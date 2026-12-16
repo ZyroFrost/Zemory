@@ -11,3 +11,8 @@ path: backend/src/middleware/
   - The request pipeline: guard / cors / log / rate-limit.
   - Where permissions are ENFORCED (guard); roles/permissions are defined in `auth/`. Keep the two clearly apart.
 - May hold / may not hold: Not here: definitions of roles/permissions (→ `auth/`).
+
+## Check
+
+- `zemory conform` accepts `backend/src/middleware/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

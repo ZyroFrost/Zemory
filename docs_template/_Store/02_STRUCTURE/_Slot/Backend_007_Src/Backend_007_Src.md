@@ -17,3 +17,8 @@ path: backend/src/
 - May hold / may not hold:
   - Holds: the dictionary slots (inbound edge · outbound edge · processing · platform · shared) or the `src/<domain>/` folders.
   - Not here: empty folders to complete a set · slot names outside the dictionary.
+
+## Check
+
+- `zemory conform` accepts `backend/src/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

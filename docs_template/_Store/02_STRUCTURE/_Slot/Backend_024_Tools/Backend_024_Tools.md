@@ -12,3 +12,8 @@ path: backend/src/tools/
   - EXECUTION is delegated to existing slots: `search/` · `integrations/` · `store/`.
   - `tools/` ≠ `scripts/` (dev/build/ops) ≠ `util/` (pure helpers) ≠ `plugins/` (third parties).
 - May hold / may not hold: Not here: the execution logic.
+
+## Check
+
+- `zemory conform` accepts `backend/src/tools/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

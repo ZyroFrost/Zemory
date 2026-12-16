@@ -15,3 +15,8 @@ path: frontend/
   - The single-language UI exception (server-side rendering): no `frontend/`, this role lives in the backend — see `backend/`.
   - A NON-APP repo has no `frontend/`; 0 UI rules.
 - May hold / may not hold: Holds: `assets/` · `components/` · `styles/` · `pages/` · `layouts/` · `state/` · `hooks/` · `client/` · `locales/` · `config/` · `util/` · `types/` · `public/` · `shell/` (only a system-manager repo: the frame every app of its system wears, `Frontend_173_Shell`) · `mobile/` (the native phone shell, one folder per platform, `Frontend_176_Mobile`).
+
+## Check
+
+- `zemory conform` accepts `frontend/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

@@ -12,3 +12,8 @@ path: backend/src/shared/
   - Plain types → `shared/types`.
   - Escape hatch: an FE published on its own / several clients / an SDK → lift it to `contracts/` at the root + `packages/contracts` (cuts the coupling).
 - May hold / may not hold: Not here: contract spec files (→ `contracts/`).
+
+## Check
+
+- `zemory conform` accepts `backend/src/shared/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

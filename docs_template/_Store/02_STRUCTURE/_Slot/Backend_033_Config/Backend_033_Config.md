@@ -11,3 +11,8 @@ path: backend/src/config/
   - Config CODE: reads `.env` → settings / constants / enums, + feature flags.
   - Cross-cutting: always at the root level of `src/`.
 - May hold / may not hold: Not here: secrets · config files the operator edits (→ `config/` at the root).
+
+## Check
+
+- `zemory conform` accepts `backend/src/config/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

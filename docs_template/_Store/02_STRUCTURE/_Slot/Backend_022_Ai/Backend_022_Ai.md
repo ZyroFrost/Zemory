@@ -11,3 +11,8 @@ path: backend/src/ai/
   - The AI layer: provider interface + adapters (local model / OpenAI / Anthropic). This is where the LLM client lives.
   - An AI model = `ai/` + weights in `data/models/` + prompts in `backend/resources/prompts/`.
 - May hold / may not hold: Not here: the agent loop (→ `agents/`) · prompts (→ `resources/prompts/`) · weights (→ `data/models/`).
+
+## Check
+
+- `zemory conform` accepts `backend/src/ai/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.

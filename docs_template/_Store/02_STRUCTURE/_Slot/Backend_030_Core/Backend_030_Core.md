@@ -11,3 +11,8 @@ path: backend/src/core/
   - The COMPOSITION ROOT: DI / registry / router / runtime / lifecycle wiring the modules together.
   - Cross-cutting: always at the root level of `src/`.
 - May hold / may not hold: Not here: business logic — core must not become a dumping ground.
+
+## Check
+
+- `zemory conform` accepts `backend/src/core/` in an app repo; a folder of code that no slot takes is red (`off-standard-dir`).
+- What goes inside, by the rules above, is judged by the owner.
