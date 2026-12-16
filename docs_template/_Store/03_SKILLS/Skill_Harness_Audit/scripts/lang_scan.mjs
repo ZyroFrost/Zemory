@@ -238,7 +238,7 @@ for (const f of files) {
     a = a.filter(t => lower.includes(t))
     b = b.filter(t => lower.includes(t))
     // A RUN of bare syllables: three or more different ones in a row, on a line with no mark at all. Tiers A and B alone
-    // missed most bare prose - Dept_FA counted 140 lines where a run of syllables found 805 (15/12); on DW 31 became 56.
+    // missed most bare prose - a department repo counted 140 lines where a run of syllables found 805 (15/12); DW 31 became 271.
     // Lines with a mark are left to tier A: correct Vietnamese holds bare runs ("ra sao khi dời").
     const run = mixed ? [] : bareRun(prose)
     if (a.length >= 1 || (!mixed && b.length >= 4) || run.length >= 3) {
