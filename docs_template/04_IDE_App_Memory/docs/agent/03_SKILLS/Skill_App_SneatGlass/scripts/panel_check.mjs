@@ -5,13 +5,14 @@
 // no short panel beside a tall one leaving one side empty, pair two panels only when their content is about equal, nothing in a
 // panel overlapping or cut off; the same rule for dashboards and for the content of every app)
 //
-// A panel = a .card of the page's content that sits in no other card, no dialog, no row of figure cards (.kpi-grid) and no
+// A panel = a .card of the page's content that sits in no other card, no dialog, no row of figure cards (.kpi-grid, or the report
+// kit's row [data-rp-visual="cards"] of app-report: v138, Dashboard 17/12) and no
 // gallery of like tiles ([data-tiles]). The frame's page card (.page-card: a list's toolbar, rows and pager) is no panel, and a
 // card standing in its body still is one (Purchase 17/12: a paged list read as a panel whose fields reached 61 %). Its natural height = the height its content needs, a list that scrolls inside counted
 // at its box.
 
 const PANELS = `const panels = [...document.querySelectorAll('#page .card')].filter(c => c.getClientRects().length && !c.matches('.page-card')
-        && !c.parentElement.closest('.card:not(.page-card), dialog, .modal, .kpi-grid, [data-tiles], .page-toolbar, #page-bar, .dropdown-menu')
+        && !c.parentElement.closest('.card:not(.page-card), dialog, .modal, .kpi-grid, [data-rp-visual="cards"], [data-tiles], .page-toolbar, #page-bar, .dropdown-menu')
         && c.getBoundingClientRect().width >= 240);
       const nameOf = c => ((c.querySelector('.card-title, h5, h6') || c.querySelector('.card-header'))?.textContent.trim() || c.id || 'a panel').slice(0, 40);
       const flow = e => [...e.children].filter(k => { const s = getComputedStyle(k); return k.getClientRects().length && s.position !== 'absolute' && s.position !== 'fixed'; });

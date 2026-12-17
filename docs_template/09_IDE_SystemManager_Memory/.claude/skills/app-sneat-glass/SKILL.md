@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 137
+version: 138
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v137 #f3b5b6a3168f
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v138 #7b3fd828bebc
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -565,7 +565,7 @@ content area move.
   stack instead of squeezing their content. A table keeps its own rules, and a part that is meant to clip carries
   `data-clip-ok`. [panel-clip]
 - **A box narrower than 1200 px stacks every panel** into one column (a container query on the grid).
-- **Not panels:** a row of figure cards (`.kpi-grid`), a gallery of like tiles (`[data-tiles]`), a card inside another card, and
+- **Not panels:** a row of figure cards (`.kpi-grid`, or a report's row `[data-rp-visual="cards"]` of app-report, v138), a gallery of like tiles (`[data-tiles]`), a card inside another card, and
   anything inside a dialog.
 - The four rules live in `scripts/panel_check.mjs`. They are spread into `RULES` and run on every page at every screen of the
   check.
