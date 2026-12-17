@@ -2,8 +2,9 @@
   "trigger": "sneat glass · kiểu sneat-glass · thanh lọc · bộ lọc trang · neo khung · cỡ hộp thoại · bố cục rộng · bố cục gọn",
   "prompt": {
     "kind": "app-sneat-glass",
-    "re": "\\b(sneat.?glass|thanh loc|bo loc trang|o loc|neo khung|neo hang|co hop thoai|hop thoai (nhay|s m l)|bo cuc (rong|gon)|nut (list|grid))\\b|\\b(bo loc|filter bar)\\b",
-    "text": "[zemory] Sneat-Glass surface: follow skill app-sneat-glass - the page bar in two groups (page tools from the left; pinned filters · filter button · filter box · view switch side by side at the right), the filter popover with pins, fitting the window, its filters a draft until Apply, crumbs app / [group] / page with every earlier layer a link, the pinned header clear glass with the rows cut under it, columns that narrow and widen, names never codes, dates in the person's format, corners as the kit; the repo's browser test runs scripts/sneat_glass_check.mjs and the probes of §6."
+    "re": "\\b(sneat.?glass|thanh loc|bo loc trang|o loc|neo khung|neo hang|co hop thoai|hop thoai (nhay|s m l)|bo cuc (rong|gon)|nut (list|grid))\\b|\\b(bo loc|filter bar)\\b|\\b((xep|chia|phan|sap|can) (lai )?(cac )?panel|bo cuc (cac )?panel|panel (dai|ngan|doc|trong|lech|song song)|dong dai thong|trong (ca dong|1 ben|mot ben)|chong (chu|noi dung)|(bi )?cat (mat )?chu|panel.?grid)\\b|\\b((stick|tick|tich|dau tich) xanh|bao (da )?nhan|buoc cuoi (cua )?(quy trinh|form)|done.?mark)\\b",
+    "text": "[zemory] Sneat-Glass surface: follow skill app-sneat-glass - the page bar in two groups (page tools from the left; pinned filters · filter button · filter box · view switch side by side at the right), the filter popover with pins, fitting the window, its filters a draft until Apply, crumbs app / [group] / page with every earlier layer a link, the pinned header clear glass with the rows cut under it, columns that narrow and widen, names never codes, dates in the person's format, corners as the kit; panels in a .panel-grid - two share a row only when their content is about equal, no col-* widths, nothing in a panel cut (§5c); a process ends on the frame's DoneMark green tick, never a toast alone (§5d); the repo's browser test runs scripts/sneat_glass_check.mjs and the probes of §6.",
+    "act": "className=[\"'][^\"'\\n]*\\bcol-(sm|md|lg|xl|xxl)-\\d|\\btoast\\(\\s*t\\("
   },
   "block": [
     {
@@ -25,12 +26,68 @@
     {
       "note": "trigger audit 04/12: the person's way of asking",
       "prompt": "filter bar"
+    },
+    {
+      "note": "v136 §5c: the person's words on panels",
+      "prompt": "các panel thì phân ra sao cho tối ưu, ko có kiểu 1 dòng dài thòng để khung trống"
+    },
+    {
+      "note": "v136 §5c: a tall panel beside a short one",
+      "prompt": "1 panel dọc nằm song song với 1 panel dọc nhiều thông tin bị trống 1 bên"
+    },
+    {
+      "note": "v136 §5c: content cut in a panel",
+      "prompt": "ko để nội dung trong panel bị chồng chữ"
+    },
+    {
+      "note": "v136 §5d: the person's words on the last step",
+      "prompt": "gửi xong phải báo stick xanh đã nhận chứ"
+    },
+    {
+      "note": "v136 §5c: panels laid out with column widths",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "frontend/src/pages/Board.tsx",
+        "old_string": "<div>",
+        "new_string": "<div className=\"row g-6\"><div className=\"col-xl-6\"><div className=\"card\">"
+      }
+    },
+    {
+      "note": "v136 §5d: a process that ends on a toast",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "frontend/src/pages/Request.tsx",
+        "old_string": "await save();",
+        "new_string": "await save();\n      toast(t('requestSent'));"
+      }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "sửa câu SQL"
+    },
+    {
+      "note": "v136: 'received' about mail is not a process's last step",
+      "prompt": "đã nhận được email chưa"
+    },
+    {
+      "note": "v136 §5c: panels in the frame's grid",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "frontend/src/pages/Board.tsx",
+        "old_string": "<div>",
+        "new_string": "<div className=\"panel-grid\"><div className=\"card\">"
+      }
+    },
+    {
+      "note": "v136 §5d: a process that ends on the green tick",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "frontend/src/pages/Request.tsx",
+        "old_string": "return form;",
+        "new_string": "if (done) return <DoneMark title={t('requestDone', {id: done})}/>;\n  return form;"
+      }
     }
   ]
 }
