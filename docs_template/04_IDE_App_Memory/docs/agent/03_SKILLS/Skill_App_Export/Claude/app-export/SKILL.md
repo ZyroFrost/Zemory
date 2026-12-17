@@ -1,11 +1,11 @@
 ---
 id: Skill_App_Export
 name: app-export
-version: 2
+version: 3
 type: process
 checked: [Skill_App_Base, Skill_App_Report, Skill_App_CrossFilter, Skill_Db_Base]
 description: Export data of an app as a file the safe way - a dialog with the scope (filters, a period), the columns picked from one fixed list (personal ones marked), the format (CSV or Excel), the place to save (the browser's Save as), the row count first and the purpose for personal data; the backend checks it all again and logs the export before the file leaves. Use when building or changing any export, download of a list, CSV or Excel button of an app. Vietnamese triggers - "xuất csv", "xuất excel", "xuất file", "tải danh sách", "export", "tải về".
-from: _Store/03_SKILLS/Skill_App_Export @v2 #1aa5bb6f0f59
+from: _Store/03_SKILLS/Skill_App_Export @v3 #1aba682d6c67
 ---
 
 # app-export — data leaves an app as a file, scoped, chosen and logged
@@ -52,6 +52,30 @@ from: _Store/03_SKILLS/Skill_App_Export @v2 #1aa5bb6f0f59
   made; cancelling it stops everything - nothing read, nothing logged. A browser without it gets the file in its downloads,
   and the dialog says so.
 - The export button stays off until the scope, a column and (for a personal column) the purpose are there.
+
+## 4b. Columns from several tables (v3)
+The user 17/12: the table is only where a column is picked, never a column of the file; a person mixes columns of several
+tables as they like.
+- The file never carries a column naming the table a row came from.
+- Columns picked from several tables of one page are joined on the row key the tables share (the entity each row is about: a
+  store, a person, a day). Each row of the file is one key, and it carries the picked columns of every table. A table with no row
+  for a key leaves its cells blank. Rows are never stacked table after table.
+- Tables that share no row key cannot be mixed. The dialog says so, and offers the tables one at a time.
+- A column named alike in two tables keeps both, each headed `<table> · <column>`, unless they are the same measure.
+
+## 4c. Saved and shared export forms (v3)
+The user 17/12: an export form can be saved and named, kept in each person's settings in the database, and shared with other
+accounts of the family, also kept in the family database.
+- A form is what the dialog holds: its name, the app, the page, the columns in order, the filters, the format. It never holds
+  the rows.
+- Forms live in the family's database through the system-manager's API (the app has no database of its own): one row per form,
+  its owner the person who saved it; a share is one row per account it is shared with.
+- The dialog's head offers the forms of this page (the person's own, then the ones shared with them, each with its owner's
+  name), Save, Save as (a new name), Rename and Delete for the owner, and Share.
+- Share lists the accounts that hold a role in the same app. A person a form is shared with may use it and save it as a copy of
+  their own; only the owner changes, renames, unshares or deletes it.
+- Opening a form fills the dialog; a column the app no longer offers is dropped, and the dialog says which.
+- Saving, sharing and deleting a form is logged with the family's log codes.
 
 ## 5. Tests
 - The backend's tests: each rank · no scope · no column · an unknown column · a personal column without a purpose · a format not
