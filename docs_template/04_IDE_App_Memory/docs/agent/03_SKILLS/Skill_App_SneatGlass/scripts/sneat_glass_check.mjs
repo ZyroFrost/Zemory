@@ -1553,7 +1553,9 @@ export const RULES = [...PANEL_RULES,
         }
       }
       const lone = /^(không có|chưa có|không tìm thấy|đang tải|no (data|match|matching|rows|results|records)|nothing (yet|to show|found)|loading)(?=\\s|$|[.,:;!…])/i;
-      const skip = '[data-empty], .empty-state, [data-loading], .dropdown-menu, .slicer-menu, .filter-pop, select, option, button, .btn, .visually-hidden, [role=tooltip], label, .form-text, .set-hint';
+      // (v137, Dashboard 17/12) the name of a data point is a value from the data, not a state of the page: a violation group
+      // "Không có dấu hiệu của sự xuất hiện…" on a ranking bar, a legend entry, a chart mark
+      const skip = '[data-empty], .empty-state, [data-loading], .dropdown-menu, .slicer-menu, .filter-pop, select, option, button, .btn, .visually-hidden, [role=tooltip], label, .form-text, .set-hint, .bar-name, [data-rp-mark], [data-rp-item], [data-rp-legend]';
       for (const e of roots.flatMap(r => [...r.querySelectorAll('p, span, div, td, li, small, h5, h6')])) {
         if (e.children.length || !shown(e) || e.closest(skip)) continue;
         // (v121) a cell of a row that holds other cells is a value of that row ("chưa có chỉ tiêu" on a day with no target, the
