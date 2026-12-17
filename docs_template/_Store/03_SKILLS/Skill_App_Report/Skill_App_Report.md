@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 77
+version: 78
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -195,6 +195,15 @@ description: The report pages of an app - what a page of figures, charts and tab
 - **A chart is as wide as its number of groups** (about 60 px a group); short charts stand side by side; a chart with little
   in it (one series, a few points, a donut of a few slices) is small - at most half the view - and a donut sits in one row,
   never stretched into a column. A long chart (28 groups or more) takes the full width and never scrolls by itself.
+- **A donut shares its line** (v78): two or three donuts a line, or a donut beside the other visuals - never alone on a line,
+  never wider than half the page; a legend too long for its head goes under the title and wraps, it never sends the donut to a
+  row of its own, and the donut is never squeezed under its ring (15rem). A treemap of a few parts is drawn as a donut.
+  [rp-donut-row] In a panel of 420 px or more its legend stands beside the ring, on its right, as wide as its words (60 % of the
+  panel at most) - never the names at the left edge and the figures at the right edge of a wide panel with the ring alone in the
+  middle. A part whose figure already is its share is not written twice. [rp-donut-legend]
+- **A chart of few points is small** (v78; a chart by month when one month is chosen): a line or area of two points or fewer is
+  drawn as columns; a chart of three points or fewer is never a row of its own, whatever its legend - it joins the line above (a
+  fourth panel there, the line split evenly), its title on two lines and its legend wrapped, never cut. [rp-few-points]
 - **No column chart leaves more than 30 % of its width empty** once full of data (its columns span 70 % of the plot; a ranked bar list is exempt); a view leaves no hole. Short of content ⇒ propose
   more blocks to the owner, never inflate a chart. [rp-fill]
 - **Top / Bottom N shows exactly N** (ties broken), as vertical columns. [rp-topn]
@@ -313,6 +322,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 | `data-rp-glossary` | the page's glossary, behind its button | [rp-glossary] |
 | `data-rp-fields` | a visual | its field set: same kind + same fields ⇒ one row [rp-same-row] |
 | `data-rp-axis="column"` · `data-rp-body` | a column chart · its plot | [rp-baseline] [rp-fill] |
+| `data-rp-axis="line"` · `data-rp-points` | a line or area chart (v78) · the number of points on a chart's axis | [rp-few-points] |
 | `data-rp-mark` (`data-rp-compare`, `data-rp-value`) | each bar / slice / point | a series mark (a comparison series; its value) |
 | `data-rp-item` · `data-rp-topn` · `data-rp-rows` | items · a Top N visual · the count that exists | [rp-topn] |
 | `data-rp-label` | a data label | [rp-label] [rp-bar-values-apart] |
@@ -441,7 +451,7 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
     repo, its overview board): opening a row pushed four panels 108 px before the fix, 0 px after, 6 to 301 animations on every click.
 - **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
   drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
-- Not measured by the machine yet (judged when the page is shown): chart width by groups, a donut kept in its row, a tab
+- Not measured by the machine yet (judged when the page is shown): chart width by groups, a tab
   added only for load, colours by meaning.
 
 ## Implements · Thi hành luật
