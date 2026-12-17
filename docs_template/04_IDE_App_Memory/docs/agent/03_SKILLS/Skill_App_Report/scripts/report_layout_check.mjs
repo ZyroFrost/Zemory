@@ -671,17 +671,17 @@ export const RULES = [
     }
     return true;`),
   // (v78, the same words: "donut làm ơn để số luôn bên phải đi để bên đã trống càng thêm trống") a donut with room has its legend
-  // beside the ring, on its right, as wide as its words - not names at one edge of the panel and figures at the other
-  // 480: the panel less its padding leaves the ring (about 180 px) and a legend of names and figures room side by side
-  rule('rp-donut-legend', 'a donut in a panel of 480 px or more has its legend beside the ring, on its right, no wider than its words need (60 % of the panel at most) (v78)', `
+  // beside the ring, on its right, as wide as its words - not names at one edge of the panel and figures at the other; (v79, the
+  // user 17/12) across or down by where the panel has room to spare, never fixed - the same sums as the frame's .donut-fit
+  rule('rp-donut-legend', 'a donut legend goes where its panel has room to spare: under the ring when it fits there and more room is left down than across, beside the ring (on its right) otherwise; no wider than its words need (60 % of the panel at most) (v79)', `
     for (const d of vis().filter(v => v.dataset.rpVisual === 'donut')) {
-      if (d.clientWidth < 480) continue;
-      const ring = d.querySelector('svg'), leg = d.querySelector('[data-rp-legend], .legend');
-      if (!ring || !leg || !leg.getClientRects().length) continue;
-      const r = box(ring), l = box(leg);
-      if (l.left < r.right - 2) return 'a donut legend under its ring in a ' + d.clientWidth + ' px panel: ' + name(d) + ' - put it beside the ring, on the right';
-      if (l.width > d.clientWidth * 0.6) return 'a donut legend ' + Math.round(l.width) + ' px wide in a ' + d.clientWidth + ' px panel, its names far from their figures: ' + name(d);
-    }
+      const ring = d.querySelector('svg'), leg = d.querySelector('[data-rp-legend], .legend'), s = getComputedStyle(d); if (!ring || !leg || !leg.getClientRects().length) continue;
+      const r = box(ring), l = box(leg), w = d.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), side = l.left >= r.right - 2;
+      const h = box(d).bottom - parseFloat(s.paddingBottom) - Math.min(r.top, l.top), across = w - r.width - 16 - l.width, down = h - Math.max(r.height, l.height);
+      const fits = Math.max(r.width, l.width) <= w && r.height + 16 + l.height <= h, room = ' (room across ' + Math.round(across) + ' px, down ' + Math.round(down) + ' px): ';
+      if (side && fits && (across < 0 || down > across + 24)) return 'a donut legend beside its ring where the room to spare is down' + room + name(d) + ' - put it under the ring';
+      if (!side && across >= 0 && (!fits || across > down + 24)) return 'a donut legend under its ring where the room to spare is across' + room + name(d) + ' - put it beside the ring';
+      if (side && l.width > d.clientWidth * 0.6) return 'a donut legend ' + Math.round(l.width) + ' px wide in a ' + d.clientWidth + ' px panel, its names far from their figures: ' + name(d); }
     return true;`),
   // (v78, the person 17/12 on a chart by month of one month: "1 chart bar có 2 cột m đi cho nó hẳn 1 hàng wtf ... line có 2 chấm
   // chó coi hả, dm dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên dùm") a line of two points or fewer
