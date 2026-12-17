@@ -173,7 +173,7 @@ lang: vi
   rộng và không tự cuộn.
 - **Donut chung dòng** (v78): hai ba donut một dòng, hoặc donut đứng cạnh các visual khác - không bao giờ một mình một dòng,
   không rộng quá nửa trang; legend dài quá phần đầu khung thì xuống dưới tên và xuống dòng, không bao giờ đẩy donut thành một
-  hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 420 px
+  hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 480 px
   trở lên thì legend đứng cạnh vòng, bên phải, rộng vừa chữ (tối đa 60 % khung) - không để tên ở mép trái và số ở mép phải của
   một khung rộng với vòng tròn trơ trọi giữa. Phần nào có số chính là tỷ lệ thì không ghi tỷ lệ hai lần. [rp-donut-legend]
 - **Chart ít mốc là chart nhỏ** (v78; chart theo tháng khi chọn một tháng): line hay area từ hai mốc trở xuống vẽ thành cột;

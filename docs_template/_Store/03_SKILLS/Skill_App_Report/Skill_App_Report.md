@@ -198,7 +198,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 - **A donut shares its line** (v78): two or three donuts a line, or a donut beside the other visuals - never alone on a line,
   never wider than half the page; a legend too long for its head goes under the title and wraps, it never sends the donut to a
   row of its own, and the donut is never squeezed under its ring (15rem). A treemap of a few parts is drawn as a donut.
-  [rp-donut-row] In a panel of 420 px or more its legend stands beside the ring, on its right, as wide as its words (60 % of the
+  [rp-donut-row] In a panel of 480 px or more its legend stands beside the ring, on its right, as wide as its words (60 % of the
   panel at most) - never the names at the left edge and the figures at the right edge of a wide panel with the ring alone in the
   middle. A part whose figure already is its share is not written twice. [rp-donut-legend]
 - **A chart of few points is small** (v78; a chart by month when one month is chosen): a line or area of two points or fewer is
