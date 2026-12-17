@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 135
+version: 136
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
-installs: [scripts/sneat_glass_check.mjs]
+installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v135 #72a741fcc5cd
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v136 #cc85a5c6b8d4
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -540,6 +540,34 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
   passing behind a footer pinned at the bottom are cut at its upper edge, and the box's vertical scrollbar runs between the
   pinned header and the pinned footer (v33, a probe). The box is the sticky cells' scroll container; one that does not overflow
   covers no row and is passed (v77, Dashboard 15/11). [foot-clear]
+
+## 5c. Panels — balanced rows, nothing cut (v136)
+
+The user 17/12, for dashboards and for the content of every app: panels laid out for the best fit, with no long thin row that
+leaves the frame half empty, no short panel beside a tall one with one side empty, two panels paired only when their content is
+about equal, and nothing inside a panel overlapping or cut off. The menu on the left is not touched. Only the panels of the
+content area move.
+
+- **The panels of a page stand in a `.panel-grid`** (the frame, shell 1.73.0). The frame measures each panel at half the grid's
+  width and pairs two neighbours only when their heights differ by 15 % of the taller or less. Any other panel stands alone on
+  its row, at full width. Pairing runs left to right and never leaves a half panel without its partner. The app writes no
+  column widths (`col-*`) for panels. A panel marked `data-panel="wide"` always stands alone. [panel-pair]
+- **A table that needs more than half the room stands alone** on its row at full width. A panel that shares its row never
+  holds a table squeezed until it scrolls sideways. A narrow table that fits may share its row, the same as app-report
+  `rp-table-slack` pairs two such tables. [panel-table-alone]
+- **A panel alone on its row spreads its fields across its width.** A `.form-grid` lays the fields out in auto-fit columns
+  (`minmax(220px, 1fr)`), so the fields reach at least two thirds of the panel and never sit in one thin column. [panel-fill]
+- **Two panels of one row stand equally tall** (grid stretch). A part that may grow (a list) is a `.panel-scroll`, which
+  scrolls inside its panel.
+- **Nothing in a panel is cut off or overlaps.** Words wrap, and no value hides behind an ellipsis or a clipped box. A field's
+  value never runs past the field, and no two fields of a form are drawn over each other. When the room runs short, the panels
+  stack instead of squeezing their content. A table keeps its own rules, and a part that is meant to clip carries
+  `data-clip-ok`. [panel-clip]
+- **A box narrower than 1200 px stacks every panel** into one column (a container query on the grid).
+- **Not panels:** a row of figure cards (`.kpi-grid`), a gallery of like tiles (`[data-tiles]`), a card inside another card, and
+  anything inside a dialog.
+- The four rules live in `scripts/panel_check.mjs`. They are spread into `RULES` and run on every page at every screen of the
+  check.
 
 ## 6. Check
 

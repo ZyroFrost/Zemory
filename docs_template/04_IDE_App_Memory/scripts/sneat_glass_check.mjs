@@ -10,9 +10,9 @@
 //   node scripts/sneat_glass_check.mjs --list      prints the rules
 //
 // The rules read only the DOM and computed styles, so they hold for any app of the kind, whatever its framework.
-
-/** Rules on the page as it stands (no dialog needed). */
-export const RULES = [
+import {PANEL_RULES} from './panel_check.mjs';
+/** Rules on the page as it stands (no dialog needed); the panel rules (v136) live in panel_check.mjs. */
+export const RULES = [...PANEL_RULES,
   // (v117, every app of the family: three filters of one idea on a bar, where the report has one) no
   // two filters of a page offer the same thing: the frame writes the choices of each filter (data-opt-sig, shell 1.54.0), and a
   // page may write the split each field makes of its rows ([data-filter-sigs] JSON {filter id: split}); two filters of one page
