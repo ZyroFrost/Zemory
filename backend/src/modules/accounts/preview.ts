@@ -132,6 +132,8 @@ export function dropPastWindows(groups: PreviewGroup[], now = Date.now()): Previ
 let readsInFlight: Promise<void> | null = null, lastRoundAt = 0;
 /** True while a round of usage reads runs in the background: the page asks again shortly for the fresh figures. */
 export const usageReadsRunning = (): boolean => readsInFlight !== null;
+/** The next withLiveUsage starts a round even within 30 s of the last one (a sign-in just finished: its row must read now). */
+export const usageRoundDue = (): void => { lastRoundAt = 0; };
 
 /** Every Claude Code row gets its own API reading (usage.ts), in use or not; the signed-in file decides which row is active.
  *  wait=false (the page): answer at once from the last readings, the round goes on behind (usageReadsRunning). */

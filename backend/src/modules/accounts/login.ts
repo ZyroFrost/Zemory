@@ -15,6 +15,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { profileDir } from "./logins.js";
 import { captureCurrent, saveClaudeLogin, vaultDir, type AccountEntry } from "./store.js";
+import { forgetUsageState } from "./usage.js";
 
 // outside files of unknown shape: every field is checked where it is read
 type Loose = any;
@@ -147,7 +148,8 @@ function watch(id: string, found: () => AccountEntry | null): void {
   const timer = setInterval(() => {
     try {
       const entry = found();
-      if (entry) { end({ state: "done", entry }); return; }
+      // signed in again: the account's old refusal and read gap go, so the page's next read shows it live (17/12)
+      if (entry) { forgetUsageState(entry.id); end({ state: "done", entry }); return; }
     } catch (e) {
       const code = (e as { code?: unknown })?.code;
       end({ state: "failed", error: e instanceof Error ? e.message : String(e), ...(typeof code === "string" ? { code } : {}) });

@@ -30,7 +30,7 @@ function accAddDialog(pre){
     onOk:function(){
       var k=(document.querySelector('input[name="accAddKind"]:checked')||{}).value,okb=zid('zDlgOk');
       var done=function(r){if(okb)okb.disabled=false;
-        if(r&&r.ok){zToast(t('acc.addDone').replace('{n}',(r.entry&&r.entry.label)||r.account||''));zDlgClose();loadAccounts();}
+        if(r&&r.ok){zToast(t('acc.addDone').replace('{n}',(r.entry&&r.entry.label)||r.account||''));zDlgClose();loadAccounts(false,true);}
         else zDlgMsg('✗ '+((r&&r.error)||t('acc.addFail')));};
       if(okb)okb.disabled=true;zDlgMsg(t('acc.adding'));
       // a new account: the daemon opens Claude Code's own sign-in in the browser (email filled) and saves the account once

@@ -57,6 +57,9 @@ export async function readAccountUsage(uuid: string, token: string, now = Date.n
 }
 
 export const cachedUsage = (uuid: string): UsageReading | null => { loadSaved(); return slots.get(uuid)?.last ?? null; };
+/** A login just signed in again (17/12: its "Sign in again" stayed until the next five-minute read): its old refusal, its
+ *  refresh pause and its read gap no longer hold, so the next round reads it at once and its row answers from that read. */
+export function forgetUsageState(uuid: string): void { problems.delete(uuid); refreshNextAt.delete(uuid); const s = slots.get(uuid); if (s) s.nextAt = 0; }
 export const usageProblem = (uuid: string): string | null => problems.get(uuid) ?? null;
 
 /** A saved login with a live access token: refreshed first when its token ended (or ends within ten minutes). null = unusable. */

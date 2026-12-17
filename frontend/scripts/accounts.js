@@ -16,8 +16,9 @@ function accChip(groups){var chip=zid('railAcc');if(!chip)return;
   zset('railAccN','Claude · '+top.name+' '+top.pct+'%');zset('railAccSub',a.label);}
 var ACC_GROUPS=[],ACC_WEB={rows:[],platforms:[]},accDrag=null;
 /** The agent tables and the Web chat table, from two reads (the web one costs ~1.6 s server side and is kept 5 min there). */
-function loadAccounts(fresh){if(accDrag)return Promise.resolve(); // a read in the middle of a drag would rebuild the rows under it
-  return Promise.all([zGet('/accounts-preview'),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
+// usageNow (right after a sign-in): the usage is read again before the answer, so the row's "Sign in again" goes at once (17/12)
+function loadAccounts(fresh,usageNow){if(accDrag)return Promise.resolve(); // a read in the middle of a drag would rebuild the rows under it
+  return Promise.all([zGet('/accounts-preview'+(usageNow?'?fresh=1':'')),zGet('/accounts-web'+(fresh?'?fresh=1':'')).catch(function(){return ACC_WEB;})]).then(function(rs){
   var groups=(rs[0]&&rs[0].groups)||[];ACC_GROUPS=groups;ACC_WEB=rs[1]||ACC_WEB;accWatchPoll();accRefreshPoll(rs[0]);accRender();
 }).catch(function(){var box=zid('accBody');if(box)box.innerHTML='<div class="muted">'+stdEsc(t('acc.loadErr'))+'</div>';});}
 /** Draws the page from ACC_GROUPS / ACC_WEB as they stand - after a read, or at once after a switch (accUseNow). */
