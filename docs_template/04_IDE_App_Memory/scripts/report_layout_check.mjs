@@ -672,9 +672,10 @@ export const RULES = [
     return true;`),
   // (v78, the same words: "donut làm ơn để số luôn bên phải đi để bên đã trống càng thêm trống") a donut with room has its legend
   // beside the ring, on its right, as wide as its words - not names at one edge of the panel and figures at the other
-  rule('rp-donut-legend', 'a donut in a panel of 420 px or more has its legend beside the ring, on its right, no wider than its words need (60 % of the panel at most) (v78)', `
+  // 480: the panel less its padding leaves the ring (about 180 px) and a legend of names and figures room side by side
+  rule('rp-donut-legend', 'a donut in a panel of 480 px or more has its legend beside the ring, on its right, no wider than its words need (60 % of the panel at most) (v78)', `
     for (const d of vis().filter(v => v.dataset.rpVisual === 'donut')) {
-      if (d.clientWidth < 420) continue;
+      if (d.clientWidth < 480) continue;
       const ring = d.querySelector('svg'), leg = d.querySelector('[data-rp-legend], .legend');
       if (!ring || !leg || !leg.getClientRects().length) continue;
       const r = box(ring), l = box(leg);
