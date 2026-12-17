@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 136
+version: 137
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
@@ -523,7 +523,8 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
   title and a hint (the frame's `Empty`, `sasinShell.empty`); a wait the kit's large spinner, its words for screen readers only
   (`Loading`, `sasinShell.loading`). Never a lone line of text such as "no matching rows" or "loading". [state-template] (v121) A cell of a table row that holds
   other cells is a value of that row, not a state: "no target yet" on a day with no target (the words `app-report`
-  rp-pct-sane asks for) passes; an empty table's row of one cell is still a state.
+  rp-pct-sane asks for) passes; an empty table's row of one cell is still a state. (v137) The name of a data point is a value
+  from the data, not a state: a ranking bar's name, a legend entry or a chart mark reading "Không có dấu hiệu…" passes.
 
 - **A field of many values is a slicer with its find box** (`data-searchable`; v31): the stores, dishes or staff a
   report cross-filters on stand on the page's one filter; a plain pick list still holds 10 values at most. [filter-set]
