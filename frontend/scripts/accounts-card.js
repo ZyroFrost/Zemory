@@ -55,7 +55,8 @@ function accStale(a){if(!a.readAt||!(a.windows||[]).length)return '';var d=new D
   return '<span class="acc-stale" title="'+stdEsc(t('acc.staleTip')+accWhy(a.usageProblem))+'">'+stdEsc(t('acc.readAt').replace('{t}',s))+'</span>';}
 /** The login of this row can no longer be renewed and its agent signs in through its own CLI (login.ts). */
 function accNeedsLogin(a,g){return (g.agent==='claude-code'||g.agent==='codex')&&/^(refresh-|no-refresh-token$)/.test(a.usageProblem||'');}
-function accCols(n){return '36px minmax(150px,1.6fr) repeat('+n+',minmax(90px,1fr)) 82px 52px 64px 24px';}
+// the action column fits its widest button, "Đăng nhập lại" (17/12: at 64px it spilled over the ✕ column)
+function accCols(n){return '36px minmax(150px,1.6fr) repeat('+n+',minmax(90px,1fr)) 82px 52px 104px 24px';}
 /** One agent login, one row: grip · e-mail (+ in use) · a cell per window · use up to % · may be switched to · Use · remove. */
 function accRow(a,g,names){
   var id=a.uuid||a.id,claude=g.agent==='claude-code'&&a.uuid,ag=' data-agent="'+stdEsc(g.agent)+'"',byName={};
