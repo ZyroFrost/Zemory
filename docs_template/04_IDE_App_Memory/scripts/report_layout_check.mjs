@@ -72,6 +72,21 @@ const FOCUS_WHOLE = `
       if (gone) return 'an enlarged visual is blank - its ' + (gone.matches('table') ? 'table' : gone.matches('svg') ? 'drawing' : gone.matches('.kpi-card') ? 'cards' : 'plot') + ' stepped aside: ' + name(v);
     }
     return true;`;
+// (v79, the person 17/12 on an enlarged stacked chart of a Dashboard whose every figure gave way: "tại sao phóng to lại mất số, vô
+// nghĩa quá, phóng to là để ng ta coi số rõ hơn mà mất số thì làm dc mẹ gì") an enlarged chart shows its figures: at least one,
+// and four in five of those it writes
+const FOCUS_FIGURES = `
+    const focused = [...document.querySelectorAll('.rp-focus-btn[aria-pressed=true]')].map(b => b.closest('[data-rp-visual]'))
+      .concat([...document.querySelectorAll('[data-rp-visual][data-rp-focused]')]).filter(Boolean);
+    for (const v of new Set(focused)) {
+      if (v.dataset.rpVisual !== 'chart' && v.dataset.rpVisual !== 'donut') continue;
+      if (![...v.querySelectorAll('[data-rp-mark]')].some(m => m.getClientRects().length && box(m).width > 0 && box(m).height > 0)) continue;
+      const labels = [...v.querySelectorAll('[data-rp-label]')].filter(l => (l.textContent || '').trim());
+      const seen = labels.filter(l => l.getClientRects().length && getComputedStyle(l).visibility !== 'hidden' && !l.hasAttribute('data-rp-crowd'));
+      if (!seen.length) return 'an enlarged chart shows no figure: ' + name(v) + ' - enlarging is for reading the figures';
+      if (seen.length < labels.length * 0.8) return 'an enlarged chart hides ' + (labels.length - seen.length) + ' of its ' + labels.length + ' figures: ' + name(v);
+    }
+    return true;`;
 
 export const RULES = [
   rule('rp-marked', 'every visual of a report page declares data-rp-visual (chart · table · donut · cards) so the rules can read it', `
@@ -893,6 +908,7 @@ export const RULES = [
     }
     return true;`),
   rule('rp-focus-whole', 'an enlarged visual is never blank: the chart, table, cards or text it holds stay shown in focus (v29 gate of v28 §19; FOCUS_PROBE presses every enlarge button and runs it)', FOCUS_WHOLE),
+  rule('rp-focus-figures', 'an enlarged chart shows its figures - at least one, and four in five of those it writes; a figure the chart leaves to its tips on the page is written in focus (v79; FOCUS_PROBE presses every enlarge button and runs it)', FOCUS_FIGURES),
   rule('rp-catalog-rows','a report card of a catalog page is a row as wide as its page, never a card in a narrow column (v13, the user 09/11)', `
     if ((innerWidth < 768 || innerHeight <= 500)) return true;
     for (const card of document.querySelectorAll('[data-rp-card]')) {
@@ -1281,6 +1297,7 @@ const FOCUS_COVER = `
 export const FOCUS_PROBE = `(async () => {${H}
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const whole = () => {${FOCUS_WHOLE}};
+  const figures = () => {${FOCUS_FIGURES}};
   const cover = v => {${FOCUS_COVER}};
   const buttons = () => [...document.querySelectorAll('[data-rp-page] [data-rp-visual] .rp-focus-btn')].filter(b => b.getClientRects().length);
   const same = (a, c) => Math.abs(a.left - c.left) <= 2 && Math.abs(a.top - c.top) <= 2 && Math.abs(a.width - c.width) <= 2 && Math.abs(a.height - c.height) <= 2;
@@ -1291,6 +1308,8 @@ export const FOCUS_PROBE = `(async () => {${H}
     b.click(); await sleep(600);
     v?.setAttribute('data-rp-focused', '');            // a button that says nothing of its state still marks its visual
     const said = whole(), placed = v ? cover(v) : true;
+    // (v79) the figures are judged once the bars stand and the crowding pass has run (a second after the draw)
+    await sleep(1200); const shown = figures();
     v?.removeAttribute('data-rp-focused');
     // (v38) Escape gives the page back; a visual Escape leaves enlarged is closed by its button and named. (v54) Stuck = its button still pressed (or, a button that says nothing of its state, its box not back): a visual that came back closed but of another size is named apart and never pressed again - pressing it enlarged it once more and left the page so for the next check
     document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
@@ -1299,6 +1318,7 @@ export const FOCUS_PROBE = `(async () => {${H}
     if (stuck) { (on || b).click(); await sleep(400); }
     if (said !== true) return said;
     if (placed !== true) return placed;
+    if (shown !== true) return shown;
     if (stuck) return 'Escape left an enlarged visual enlarged: ' + name(v); if (moved) return 'a visual closed from focus does not come back as it was (' + [before, after].map(r => Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top)).join(' -> ') + '): ' + name(v);
   }
   return true;
@@ -1405,6 +1425,9 @@ export const SELF_TEST = {
     // on its line [rp-few-points]
     `<div class="row"><div class="card" data-rp-visual="donut" style="flex:1"><h6 data-rp-title>Một mình</h6><svg width="120" height="120"></svg><div class="legend"><div>Tại quán · 1.200</div></div></div></div>` +
     `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="line" data-rp-points="2" style="flex:1"><h6 data-rp-title>Hai chấm</h6><svg width="60" height="60"></svg></div></div>` +
+    // (v79) an enlarged chart whose every figure gave way [rp-focus-figures]
+    `<div class="row"><div class="card" data-rp-visual="chart" style="flex:1"><h6 data-rp-title>Mất số</h6><button class="rp-focus-btn" aria-pressed="true">-</button>` +
+    `<div class="bars" data-rp-body style="display:flex;align-items:flex-end;height:120px">${[60, 90].map(h => `<i data-rp-mark data-tip="Kênh: A\\nDoanh thu: ${h}" style="display:block;width:30px;height:${h}px;background:rgb(61, 126, 191)"><b data-rp-label data-rp-crowd style="visibility:hidden">${h}.000.000</b></i>`).join('')}</div></div></div>` +
     `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><nav><a role="tab">Nhân viên</a><a role="tab">Tổng quan</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
     `<div class="view-switch"><button class="btn" id="view-list">L</button><button class="btn" id="view-grid">G</button></div>` +
     `<div class="row"><div data-rp-visual="table" style="flex:1"><table><thead><tr><th>Long</th></tr></thead><tbody>${Array.from({length: 12}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +

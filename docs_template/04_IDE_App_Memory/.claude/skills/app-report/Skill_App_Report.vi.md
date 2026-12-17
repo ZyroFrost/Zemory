@@ -201,6 +201,9 @@ lang: vi
   đầu"); bấm lại hay Esc thì trang về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
   đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc] **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
   bảng, card, khung chữ giữ nguyên nội dung khi phóng to. [rp-focus-whole]
+  **Phóng to thì hiện số** (v80): phóng to là để đọc số, nên chart phóng to phải ghi số - ít nhất một số, và bốn phần năm số nó
+  ghi; không số nào bị giấu vì chữ to hơn. Chart để số trong tooltip ở trang thường thì khi phóng to vẫn ghi số; cột nới ra theo
+  chỗ của nó và số lấy cỡ chữ vừa phần cột, giữ đủ chữ số (không làm tròn cho vừa). [rp-focus-figures: FOCUS_PROBE]
   **Thôi phóng to thì mọi visual về đúng cỡ và chỗ cũ** (v54): một visual đã thôi phóng to mà đứng khác cỡ hay khác chỗ so với
   trước là một lỗi riêng, ghi cả hai hộp - phép kiểm không bấm lại nút của nó (bấm lại là phóng to nó lần nữa và để trang ở trạng
   thái phóng to cho phép kiểm sau). [rp-focus-whole: FOCUS_PROBE]
