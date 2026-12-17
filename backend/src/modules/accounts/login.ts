@@ -43,6 +43,7 @@ export function readLogin(dir: string): { cred: Loose; account: Loose } | null {
 const hasCli = (cmd: string): boolean => spawnSync("where", [cmd], { windowsHide: true }).status === 0;
 
 // the sign-in prints its address (inside a terminal hyperlink) and, when the browser cannot hand the result back, asks for a code
+// eslint-disable-next-line no-control-regex -- the address ends where a terminal escape code (BEL, ESC) begins
 const URL_RE = /https:\/\/[^\s\u0007\u001b]+/;
 const ASKS_CODE = /paste code/i;
 // eslint-disable-next-line no-control-regex -- terminal escape codes (ESC, BEL) are control characters by definition
