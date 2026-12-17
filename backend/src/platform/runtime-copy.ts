@@ -35,7 +35,7 @@ function alive(pid: number): boolean {
 export function sweepStaleCopies(dir: string, label: string, isAlive: (pid: number) => boolean = alive): string[] {
   const re = new RegExp(`^zemory-${label}-(\\d+)\\.exe$`, "i");
   const removed: string[] = [];
-  let names: string[] = [];
+  let names: string[];
   try { names = readdirSync(dir); } catch { return removed; }
   for (const n of names) {
     const m = re.exec(n);

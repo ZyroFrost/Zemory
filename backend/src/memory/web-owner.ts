@@ -25,7 +25,7 @@ export interface OwnerProbe { source: string; sessionPrefix: string; convExpr: (
 
 /** The unowned sessions of `p.source` the signed-in `email` can open, stamped with it; returns how many. Fails open. */
 export async function claimUnowned(dbPath: string, p: OwnerProbe, email: string, evaluate: (expr: string) => Promise<unknown>, now = Date.now(), log: (m: string) => void = () => {}): Promise<number> {
-  let ids: string[] = [];
+  let ids: string[];
   try {
     const db = openMemory(dbPath);
     try { ids = (db.prepare(Q.unownedWebSessions).all(p.source) as { id: string }[]).map((r) => r.id); } finally { db.close(); }

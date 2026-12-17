@@ -78,7 +78,7 @@ function above(p: string, marker: string, top: string): string | null {
 
 /** Does the `.stignore` of a Syncthing folder leave `rel` out? A line names it, or a folder above it (`(?d)` · `/` · `/**` aside). */
 function stIgnored(folder: string, rel: string): boolean {
-  let lines: string[] = [];
+  let lines: string[];
   try { lines = readFileSync(join(folder, ".stignore"), "utf8").split(/\r?\n/); } catch { return false; }
   const want = rel.replace(/\\/g, "/");
   return lines.some((l) => {
