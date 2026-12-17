@@ -657,6 +657,46 @@ export const RULES = [
     for (let i = 0; i < solo.length; i++) for (let j = i + 1; j < solo.length; j++)
       if (solo[i].n + solo[j].n + 16 <= Math.min(solo[i].w, solo[j].w)) return 'two tables alone on their lines, each leaving 40 % or more empty: ' + name(solo[i].v) + ' · ' + name(solo[j].v) + ' - put them on one line, each by what its words need';
     return true;`),
+  // (v78, the person 17/12 on OPS_01 of a Dashboard: a donut alone across the whole width with its names at the left edge and its
+  // figures at the right - "sao m cứ hay để donut to đùng chiếm mẹ hết chỗ, dư 1 đống khoảng trống vậy?, 1 hàng như thế này ít nhất
+  // cũng 2-3 donut mới đủ dc") a donut shares its line and is never wider than half the page
+  rule('rp-donut-row', 'a donut shares its line - two or three donuts, or a donut beside other visuals - never alone on a line, never wider than half the page (v78)', `
+    if (innerWidth < 768) return true;
+    const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
+    const page = (document.querySelector('[data-rp-page]') || document.body).getBoundingClientRect().width;
+    for (const d of top.filter(v => v.dataset.rpVisual === 'donut')) {
+      const b = box(d);
+      if (!top.some(v => v !== d && Math.abs(box(v).top - b.top) < 8)) return 'a donut alone on its line: ' + name(d) + ' - two or three donuts a line, or the donut beside the other visuals';
+      if (b.width > page * 0.5 + 1) return 'a donut ' + Math.round(b.width) + ' px wide, more than half the page (' + Math.round(page) + ' px): ' + name(d);
+    }
+    return true;`),
+  // (v78, the same words: "donut làm ơn để số luôn bên phải đi để bên đã trống càng thêm trống") a donut with room has its legend
+  // beside the ring, on its right, as wide as its words - not names at one edge of the panel and figures at the other
+  rule('rp-donut-legend', 'a donut in a panel of 420 px or more has its legend beside the ring, on its right, no wider than its words need (60 % of the panel at most) (v78)', `
+    for (const d of vis().filter(v => v.dataset.rpVisual === 'donut')) {
+      if (d.clientWidth < 420) continue;
+      const ring = d.querySelector('svg'), leg = d.querySelector('[data-rp-legend], .legend');
+      if (!ring || !leg || !leg.getClientRects().length) continue;
+      const r = box(ring), l = box(leg);
+      if (l.left < r.right - 2) return 'a donut legend under its ring in a ' + d.clientWidth + ' px panel: ' + name(d) + ' - put it beside the ring, on the right';
+      if (l.width > d.clientWidth * 0.6) return 'a donut legend ' + Math.round(l.width) + ' px wide in a ' + d.clientWidth + ' px panel, its names far from their figures: ' + name(d);
+    }
+    return true;`),
+  // (v78, the person 17/12 on a chart by month of one month: "1 chart bar có 2 cột m đi cho nó hẳn 1 hàng wtf ... line có 2 chấm
+  // chó coi hả, dm dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên dùm") a line of two points or fewer
+  // is drawn as columns, and a chart of three points or fewer never takes a line of its own
+  rule('rp-few-points', 'a line or area chart of two points or fewer is drawn as columns; a chart of three points or fewer never stands alone on its line (v78)', `
+    for (const v of vis().filter(v => v.dataset.rpVisual === 'chart' && v.dataset.rpAxis === 'line' && v.dataset.rpPoints)) {
+      const n = Number(v.dataset.rpPoints);
+      if (n > 0 && n <= 2) return 'a line chart of ' + n + ' point' + (n > 1 ? 's' : '') + ': ' + name(v) + ' - draw it as columns';
+    }
+    if (innerWidth < 1100) return true;
+    const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
+    for (const v of top.filter(v => v.dataset.rpVisual === 'chart' && v.dataset.rpPoints)) {
+      const n = Number(v.dataset.rpPoints), b = box(v);
+      if (n > 0 && n <= 3 && !top.some(o => o !== v && Math.abs(box(o).top - b.top) < 8)) return 'a chart of ' + n + ' point' + (n > 1 ? 's' : '') + ' alone on its line, ' + Math.round(b.width) + ' px: ' + name(v) + ' - it joins the line above';
+    }
+    return true;`),
   // (v7, user 06/11: "every list dashboard needs a row limit, the rest scrolls by itself inside
   // that dashboard, never one long pile") - replaces rp-scroll-alone: a long table stays on the page with the others
   rule('rp-table-rows-cap', 'a table of a report page shows ten rows at least and no more than the screen holds, and scrolls the rest inside its own frame - never a page-long list, never rows scrolled above empty screen; it stays on the page beside the other visuals', `
@@ -1303,8 +1343,11 @@ export const SELF_TEST = {
     `<i data-rp-mark data-tip="Năm: 2026\\nDoanh thu: 1.500" style="height:90px;background:rgb(230, 160, 40);position:relative"><span data-rp-label style="position:absolute;top:2px;left:0;font-size:10px">90</span></i></div></div>` +
     `<div class="card" data-rp-visual="chart" data-rp-fields="store" style="flex:1;position:relative"><h6 data-rp-title>Xếp hạng</h6><button class="rp-focus-btn" style="position:absolute;top:2px;right:2px">+</button>` +
     `<div class="bar-row" style="display:flex;width:400px"><span class="bar-name" style="width:35%">Nhà hàng A</span><div style="flex:1"><i data-rp-mark data-tip="Voucher: Quán A chỉ 9k\\nDoanh thu: 100" style="display:block;height:8px;width:80%;background:rgb(0, 150, 170)"></i></div></div></div></div>` +
+    // (v78) two donuts share a line, each legend beside its ring [rp-donut-row] [rp-donut-legend]; a chart of 12 points [rp-few-points]
+    `<div class="row">${['Theo kênh', 'Theo buổi'].map(t => `<div class="card" data-rp-visual="donut" style="flex:1"><h6 data-rp-title>${t}</h6>` +
+      `<button class="rp-focus-btn" style="float:right">+</button><div style="display:flex;align-items:center;justify-content:center;gap:24px"><svg width="120" height="120"><circle data-rp-mark data-tip="Kênh: Tại quán\\nDoanh thu: 1.200" cx="60" cy="60" r="50" fill="none" stroke="rgb(61, 126, 191)" stroke-width="16"></circle></svg><div class="legend" style="width:max-content"><div>Tại quán · 1.200 · 60%</div><div>Giao hàng · 800 · 40%</div></div></div></div>`).join('')}</div>` +
     // (v29) a column chart in focus: columns apart, slanted axis names and figures that keep apart, all of it shown
-    `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="column" data-rp-fields="week" style="flex:1"><h6 data-rp-title>Theo tuần</h6>` +
+    `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="column" data-rp-points="4" data-rp-fields="week" style="flex:1"><h6 data-rp-title>Theo tuần</h6>` +
     `<button class="rp-focus-btn" aria-pressed="true" style="float:right">-</button><div class="bars" data-rp-body style="gap:12px">` +
     [1, 2, 3, 4].map(n => `<i data-rp-mark data-rp-item data-tip="Tuần: W${n}\\nBill: ${n}0" style="height:${n * 20}px;background:rgb(200, 90, 60);position:relative">` +
       `<span data-rp-label style="position:absolute;top:-16px;left:0;font-size:10px;transform:rotate(-45deg)">${n}0</span></i>`).join('') + `</div>` +
@@ -1357,6 +1400,10 @@ export const SELF_TEST = {
     // (v75) two pages of one board apart only by their period (rp-period-pages)
     ['Theo tháng', 'Theo tuần'].map(p => `<div data-rp-page="${p}"><div class="row">${chart('Doanh thu ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, p === 'Theo tháng' ? 'month' : 'week')}` +
       `${chart('Bill ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, 'store')}</div></div>`).join('') +
+    // (v78) a donut alone across its line, its legend under the ring [rp-donut-row] [rp-donut-legend] · a line of two points alone
+    // on its line [rp-few-points]
+    `<div class="row"><div class="card" data-rp-visual="donut" style="flex:1"><h6 data-rp-title>Một mình</h6><svg width="120" height="120"></svg><div class="legend"><div>Tại quán · 1.200</div></div></div></div>` +
+    `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="line" data-rp-points="2" style="flex:1"><h6 data-rp-title>Hai chấm</h6><svg width="60" height="60"></svg></div></div>` +
     `<nav><a role="tab">Báo cáo huỷ món IC</a></nav><nav><a role="tab">Nhân viên</a><a role="tab">Tổng quan</a></nav><div data-rp-glossary hidden><p data-rp-term="X">X: một · Y: hai</p></div>` +
     `<div class="view-switch"><button class="btn" id="view-list">L</button><button class="btn" id="view-grid">G</button></div>` +
     `<div class="row"><div data-rp-visual="table" style="flex:1"><table><thead><tr><th>Long</th></tr></thead><tbody>${Array.from({length: 12}, (_, i) => `<tr><td>${i}</td></tr>`).join('')}</tbody></table></div></div>` +

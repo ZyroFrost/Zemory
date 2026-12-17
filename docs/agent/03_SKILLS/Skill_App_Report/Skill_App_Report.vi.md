@@ -171,6 +171,14 @@ lang: vi
 - **Chart rộng theo số nhóm** (khoảng 60 px một nhóm); chart ngắn đặt cạnh nhau; chart ít thông tin (một chuỗi, ít điểm, donut
   vài lát) thì nhỏ — tối đa nửa màn — và donut nằm trong một hàng, không kéo thành cột. Chart dài (≥ 28 nhóm) dùng cả chiều
   rộng và không tự cuộn.
+- **Donut chung dòng** (v78): hai ba donut một dòng, hoặc donut đứng cạnh các visual khác - không bao giờ một mình một dòng,
+  không rộng quá nửa trang; legend dài quá phần đầu khung thì xuống dưới tên và xuống dòng, không bao giờ đẩy donut thành một
+  hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 420 px
+  trở lên thì legend đứng cạnh vòng, bên phải, rộng vừa chữ (tối đa 60 % khung) - không để tên ở mép trái và số ở mép phải của
+  một khung rộng với vòng tròn trơ trọi giữa. Phần nào có số chính là tỷ lệ thì không ghi tỷ lệ hai lần. [rp-donut-legend]
+- **Chart ít mốc là chart nhỏ** (v78; chart theo tháng khi chọn một tháng): line hay area từ hai mốc trở xuống vẽ thành cột;
+  chart từ ba mốc trở xuống không bao giờ thành một hàng riêng, dù legend dài - nó gộp lên dòng trên (thành khung thứ tư, dòng
+  chia đều), tên xuống hai dòng, legend xuống dòng, không cắt. [rp-few-points]
 - **Không chart cột nào trống quá 30 % chiều rộng** khi đã đủ dữ liệu (cột trải ít nhất 70 % vùng vẽ; danh sách thanh xếp hạng được miễn); màn không có lỗ. Thiếu nội dung ⇒ đề xuất thêm khối với
   chủ report, không phóng to chart. [rp-fill]
 - **Top / Bottom N hiện đúng N** (phá hoà), dạng cột đứng. [rp-topn]
@@ -269,6 +277,7 @@ lang: vi
 | `data-rp-glossary` | bảng thuật ngữ của trang, sau nút của nó | [rp-glossary] |
 | `data-rp-fields` | một visual | bộ trường: cùng loại + cùng trường ⇒ một hàng [rp-same-row] |
 | `data-rp-axis="column"` · `data-rp-body` | chart cột · vùng vẽ | [rp-baseline] [rp-fill] |
+| `data-rp-axis="line"` · `data-rp-points` | chart line hay area (v78) · số mốc trên trục của chart | [rp-few-points] |
 | `data-rp-mark` (`data-rp-compare`, `data-rp-value`) | mỗi cột / lát / điểm | dấu của chuỗi (chuỗi so sánh; giá trị) |
 | `data-rp-item` · `data-rp-topn` · `data-rp-rows` | mục · visual Top N · số mục có thật | [rp-topn] |
 | `data-rp-label` | nhãn số | [rp-label] [rp-bar-values-apart] |
@@ -387,7 +396,7 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
     6 đến 301 animation.
 - **Bảng chưa xong khi bài kiểm này chưa xanh trên các trang của nó** (v15, `Rule_Gate_01_DoneMeansRun`): đếm đủ visual không
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
-- Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, donut nằm trong hàng, tab chỉ thêm vì quá tải, màu theo nghĩa.
+- Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, tab chỉ thêm vì quá tải, màu theo nghĩa.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_98_FigureCardTone` — a figure card wears the tinted fill of its tone · thẻ chỉ số mang nền tô màu theo tông
