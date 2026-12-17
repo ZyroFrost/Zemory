@@ -576,7 +576,9 @@ received or done.
 - **Every process ends on the frame's `DoneMark`** (shell 1.73.0) in the place of its form or its last step. This covers a form
   sent, a request filed, an import or a run finished, and the last step of a wizard. The mark is a green tick drawn in a circle,
   a title that says what was received or done (with its number when it has one), one line on what happens next, and the way on
-  (send another, close, open what was made).
+  (send another, close, open what was made). An app without React draws the same mark with
+  `window.sasinShell.done(el, {title, text, action})` (shell 1.73.2). It empties `el`, and the function it returns puts the form
+  back. An app never copies the mark's markup.
 - A toast alone is not the end of a process: it slides away and leaves the form as if nothing happened. The toast may still
   come with the mark.
 - A failure never shows the tick. The form stays as it was, with the error at its place.
