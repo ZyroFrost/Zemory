@@ -12,7 +12,7 @@
 const PANELS = `const panels = [...document.querySelectorAll('#page .card')].filter(c => c.getClientRects().length
         && !c.parentElement.closest('.card, dialog, .modal, .kpi-grid, [data-tiles], .page-toolbar, #page-bar, .dropdown-menu')
         && c.getBoundingClientRect().width >= 240);
-      const nameOf = c => (c.querySelector('.card-title, .card-header, h5, h6')?.textContent || c.id || 'a panel').trim().slice(0, 40);
+      const nameOf = c => ((c.querySelector('.card-title, h5, h6') || c.querySelector('.card-header'))?.textContent.trim() || c.id || 'a panel').slice(0, 40);
       const flow = e => [...e.children].filter(k => { const s = getComputedStyle(k); return k.getClientRects().length && s.position !== 'absolute' && s.position !== 'fixed'; });
       const nat = e => {
         const s = getComputedStyle(e), r = e.getBoundingClientRect(), kids = flow(e);
