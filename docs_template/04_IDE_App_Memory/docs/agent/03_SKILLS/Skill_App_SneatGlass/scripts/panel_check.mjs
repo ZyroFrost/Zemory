@@ -20,9 +20,12 @@ const PANELS = `const panels = [...document.querySelectorAll('#page .card')].fil
         const s = getComputedStyle(e), r = e.getBoundingClientRect(), kids = flow(e);
         if (!kids.length || /auto|scroll/.test(s.overflowY)) return r.height;
         let bottom = parseFloat(s.paddingTop) + parseFloat(s.borderTopWidth);
+        // (v140) a child that grows or reaches the inner bottom (height: 100% in a stretched cell) is read through, as the frame's
+        // util/rowbalance.ts does (shell 1.75.1): the frame and the check read one height
+        const inner = r.bottom - parseFloat(s.paddingBottom) - parseFloat(s.borderBottomWidth);
         for (const k of kids) {
           const ks = getComputedStyle(k), kr = k.getBoundingClientRect();
-          const end = parseFloat(ks.flexGrow) > 0 ? kr.top - r.top + nat(k) : kr.bottom - r.top;
+          const end = parseFloat(ks.flexGrow) > 0 || kr.bottom >= inner - 1 ? kr.top - r.top + nat(k) : kr.bottom - r.top;
           bottom = Math.max(bottom, end + (parseFloat(ks.marginBottom) || 0));
         }
         return bottom + parseFloat(s.paddingBottom) + parseFloat(s.borderBottomWidth);
