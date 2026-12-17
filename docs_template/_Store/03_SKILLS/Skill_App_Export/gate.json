@@ -2,8 +2,8 @@
   "trigger": "xuất csv · xuất excel · xuất file · tải danh sách · export · tải về",
   "prompt": {
     "kind": "app-export",
-    "re": "\\b(xuat (ra )?(csv|excel|xlsx|file|tep|danh sach|du lieu)|tai (ve )?(danh sach|file|tep)|export(s|ing)?\\b|download (the )?list|nut xuat)|\\b(tai (ve|xuong)|download (csv|excel|file))\\b",
-    "text": "[zemory] Export: follow skill app-export (Rule_Gate_75_ScopedExport) - the button opens a dialog, never a file: scope (at least one filter, a period counts) · period · columns from ONE fixed list, personal ones marked · purpose when a personal column is picked · format CSV or Excel · the browser's Save as · the row count first. The backend checks rank, scope, columns, purpose and format again, writes the log row (rows · scope · columns · purpose · format) BEFORE the file leaves - no row, no file - and keeps nothing on the server.",
+    "re": "\\b(xuat (ra )?(csv|excel|xlsx|file|tep|danh sach|du lieu)|tai (ve )?(danh sach|file|tep)|export(s|ing)?\\b|download (the )?list|nut xuat)|\\b(tai (ve|xuong)|download (csv|excel|file))\\b|\\b((luu|dat ten|chia se|share) (cac |lai )?(form|mau|bieu mau) xuat|(form|mau|bieu mau) xuat( excel| du lieu)?|cot bang|mix (nhieu )?cot)\\b",
+    "text": "[zemory] Export: follow skill app-export (Rule_Gate_75_ScopedExport) - no column naming the table; columns of several tables join on the row key they share (v3 §4b); forms saved, named and shared through the system-manager's API in the family database (§4c); the button opens a dialog, never a file: scope (at least one filter, a period counts) · period · columns from ONE fixed list, personal ones marked · purpose when a personal column is picked · format CSV or Excel · the browser's Save as · the row count first. The backend checks rank, scope, columns, purpose and format again, writes the log row (rows · scope · columns · purpose · format) BEFORE the file leaves - no row, no file - and keeps nothing on the server.",
     "act": "text/csv|\\.attachment\\(|\\bXLSX\\.write(File)?\\b|\\b(?:download|filename|saveAs)\\b[^\\n]{0,80}\\.(csv|xlsx)['\"]"
   },
   "block": [
@@ -44,6 +44,14 @@
         "old_string": "a",
         "new_string": "link.download = \"members.csv\";\n"
       }
+    },
+    {
+      "note": "v3 §4c: the person's words on saved forms",
+      "prompt": "việc xuất excel thì cần phải lưu form và đặt tên form được, có nút share form luôn"
+    },
+    {
+      "note": "v3 §4b: the person's words on the table column",
+      "prompt": "xuất data thì ko xuất cột bảng, có thể mix nhiều cột giữa nhiều bảng"
     }
   ],
   "pass": [
