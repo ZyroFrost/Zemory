@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 137
+version: 138
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
@@ -564,7 +564,7 @@ content area move.
   stack instead of squeezing their content. A table keeps its own rules, and a part that is meant to clip carries
   `data-clip-ok`. [panel-clip]
 - **A box narrower than 1200 px stacks every panel** into one column (a container query on the grid).
-- **Not panels:** a row of figure cards (`.kpi-grid`), a gallery of like tiles (`[data-tiles]`), a card inside another card, and
+- **Not panels:** a row of figure cards (`.kpi-grid`, or a report's row `[data-rp-visual="cards"]` of app-report, v138), a gallery of like tiles (`[data-tiles]`), a card inside another card, and
   anything inside a dialog.
 - The four rules live in `scripts/panel_check.mjs`. They are spread into `RULES` and run on every page at every screen of the
   check.
