@@ -75,6 +75,9 @@ accounts of the family, also kept in the family database.
   their own; only the owner changes, renames, unshares or deletes it.
 - Opening a form fills the dialog; a column the app no longer offers is dropped, and the dialog says which.
 - Saving, sharing and deleting a form is logged with the family's log codes.
+- In a family the frame builds this head once: `<ExportForms spec onOpen known/>` (shell 1.74.0) over the system-manager's
+  `/api/export-forms`. The app hands what its dialog holds and the column keys it offers, and takes back a form opened. It
+  builds no form store, list or share dialog of its own.
 
 ## 5. Tests
 - The backend's tests: each rank · no scope · no column · an unknown column · a personal column without a purpose · a format not
