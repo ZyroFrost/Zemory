@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 138
+version: 139
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v138 #7b3fd828bebc
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v139 #99130d84f432
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -565,6 +565,11 @@ content area move.
   stack instead of squeezing their content. A table keeps its own rules, and a part that is meant to clip carries
   `data-clip-ok`. [panel-clip]
 - **A box narrower than 1200 px stacks every panel** into one column (a container query on the grid).
+- **An app that lays out its own rows keeps them and lets the frame balance them** (v139, Dashboard 17/12: a report kit puts
+  three or four panels on a row, a grid of 6 columns with spans, a page rebuilt from a Power BI report). It marks the block
+  `data-panel-balance` (shell 1.75.0), with the selector of its panels as the value, or empty for the block's direct children.
+  The frame keeps the app's columns and spans. It marks every panel of a row whose heights differ by more than 15 % with
+  `data-panel-alone`, and that panel takes a row of its own. An app never writes its own row balancing.
 - **Not panels:** a row of figure cards (`.kpi-grid`, or a report's row `[data-rp-visual="cards"]` of app-report, v138), a gallery of like tiles (`[data-tiles]`), a card inside another card, and
   anything inside a dialog.
 - The four rules live in `scripts/panel_check.mjs`. They are spread into `RULES` and run on every page at every screen of the
