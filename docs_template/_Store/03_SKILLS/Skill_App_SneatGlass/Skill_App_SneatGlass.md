@@ -551,7 +551,9 @@ content area move.
   width and pairs two neighbours only when their heights differ by 15 % of the taller or less. Any other panel stands alone on
   its row, at full width. Pairing runs left to right and never leaves a half panel without its partner. The app writes no
   column widths (`col-*`) for panels. A panel marked `data-panel="wide"` always stands alone. [panel-pair]
-- **A table of 6 rows or more stands alone** on its row at full width, beside no other panel. [panel-table-alone]
+- **A table that needs more than half the room stands alone** on its row at full width. A panel that shares its row never
+  holds a table squeezed until it scrolls sideways. A narrow table that fits may share its row, the same as app-report
+  `rp-table-slack` pairs two such tables. [panel-table-alone]
 - **A panel alone on its row spreads its fields across its width.** A `.form-grid` lays the fields out in auto-fit columns
   (`minmax(220px, 1fr)`), so the fields reach at least two thirds of the panel and never sit in one thin column. [panel-fill]
 - **Two panels of one row stand equally tall** (grid stretch). A part that may grow (a list) is a `.panel-scroll`, which

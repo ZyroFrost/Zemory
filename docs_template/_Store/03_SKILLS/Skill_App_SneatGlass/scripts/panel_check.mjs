@@ -45,12 +45,12 @@ export const PANEL_RULES = [
   },
   {
     id: 'panel-table-alone',
-    rule: '(v136) a panel holding a table of 6 rows or more stands alone on its row, the full width, beside no other panel',
+    rule: '(v136) a table that needs more than half the room stands alone on its row, the full width: a panel sharing its row never holds a table squeezed into scrolling sideways (a narrow table that fits may share, as app-report rp-table-slack pairs them)',
     check: `(() => {
       ${PANELS}
-      const long = panels.filter(c => [...c.querySelectorAll('table')].some(t => t.querySelectorAll(':scope > tbody > tr').length >= 6));
-      const bad = long.filter(c => panels.some(o => o !== c && beside(c, o)));
-      return bad.length ? 'a panel with a long table shares its row: ' + bad.slice(0, 3).map(nameOf).join('; ') : true;
+      const squeezed = c => [...c.querySelectorAll('table')].some(t => { const f = t.parentElement; return t.getClientRects().length && f && f.scrollWidth > f.clientWidth + 1; });
+      const bad = panels.filter(c => squeezed(c) && panels.some(o => o !== c && beside(c, o)));
+      return bad.length ? 'a table scrolls sideways in a panel that shares its row: ' + bad.slice(0, 3).map(nameOf).join('; ') : true;
     })()`,
   },
   {
