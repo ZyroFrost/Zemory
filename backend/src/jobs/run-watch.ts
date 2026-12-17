@@ -228,9 +228,9 @@ export function liveOwnRuns(session: string, reg = registryDir(), now = Date.now
 export function replyLiveRuns(reply: string, session: string, reg = registryDir(), now = Date.now(), isAlive = alive): string | null {
   const unnamed = liveOwnRuns(session, reg, now, isAlive).filter((l) => !reply.includes(l));
   if (!unnamed.length) return null;
-  return `Rule_Gate_102_HeartbeatEveryRun (Do 6): run(s) this session started are still alive and die if the session is closed: ` +
-    `${unnamed.join(", ")}. Name each one in the reply with what becomes of it - waited for, stopped and noted in the ledger, ` +
-    `or detached (Skill_Dev_LongRun section 4) - so the person sees it before closing.`;
+  // The label alone is enough (user 16/12: a stock "closing the session stops X" line in every reply was noise).
+  return `Rule_Gate_102_HeartbeatEveryRun (Do 6): run(s) this session started are still alive: ${unnamed.join(", ")}. ` +
+    `Name each label once in the reply, in a few words (e.g. "build-1 still running"); do not add that closing the session stops it.`;
 }
 
 /**
