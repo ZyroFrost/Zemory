@@ -239,6 +239,14 @@
       "re": "\\bgit\\b[^|;&\\n]*\\bpush\\b|\\bgh\\s+release\\b|\\bnpm\\s+(version|publish)\\b|\\bdocker\\s+push\\b|\\bsed\\b[^|;&\\n]*\\bpackage(-lock)?\\.json\\b|package\\.json\\n[\\s\\S]*\"version\""
     },
     {
+      "dir": "docs/agent/03_SKILLS/Skill_App_Report",
+      "re": "data-rp-visual=\\\\?[\"']donut|\\bdonut-(wrap|fit)\\b|className=[\"'][^\"'\\n]*\\blegend\\b"
+    },
+    {
+      "dir": "docs/agent/03_SKILLS/Skill_App_SneatGlass",
+      "re": "className=[\"'][^\"'\\n]*\\bcol-(sm|md|lg|xl|xxl)-\\d|\\btoast\\(\\s*t\\("
+    },
+    {
       "dir": "docs/agent/03_SKILLS/Skill_Db_Base",
       "re": "\\b(create|alter)\\b[^;]{0,40}\\b(table|view)\\b|\\badd\\s+column\\b|\\bop\\.(create_table|add_column|alter_column)\\b|\\.prisma\\b"
     },

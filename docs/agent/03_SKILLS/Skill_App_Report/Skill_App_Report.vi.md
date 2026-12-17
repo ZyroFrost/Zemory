@@ -173,7 +173,7 @@ lang: vi
   rộng và không tự cuộn.
 - **Donut chung dòng** (v78): hai ba donut một dòng, hoặc donut đứng cạnh các visual khác - không bao giờ một mình một dòng,
   không rộng quá nửa trang; legend dài quá phần đầu khung thì xuống dưới tên và xuống dòng, không bao giờ đẩy donut thành một
-  hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 420 px
+  hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 480 px
   trở lên thì legend đứng cạnh vòng, bên phải, rộng vừa chữ (tối đa 60 % khung) - không để tên ở mép trái và số ở mép phải của
   một khung rộng với vòng tròn trơ trọi giữa. Phần nào có số chính là tỷ lệ thì không ghi tỷ lệ hai lần. [rp-donut-legend]
 - **Chart ít mốc là chart nhỏ** (v78; chart theo tháng khi chọn một tháng): line hay area từ hai mốc trở xuống vẽ thành cột;
@@ -201,6 +201,9 @@ lang: vi
   đầu"); bấm lại hay Esc thì trang về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
   đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc] **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
   bảng, card, khung chữ giữ nguyên nội dung khi phóng to. [rp-focus-whole]
+  **Phóng to thì hiện số** (v80): phóng to là để đọc số, nên chart phóng to phải ghi số - ít nhất một số, và bốn phần năm số nó
+  ghi; không số nào bị giấu vì chữ to hơn. Chart để số trong tooltip ở trang thường thì khi phóng to vẫn ghi số; cột nới ra theo
+  chỗ của nó và số lấy cỡ chữ vừa phần cột, giữ đủ chữ số (không làm tròn cho vừa). [rp-focus-figures: FOCUS_PROBE]
   **Thôi phóng to thì mọi visual về đúng cỡ và chỗ cũ** (v54): một visual đã thôi phóng to mà đứng khác cỡ hay khác chỗ so với
   trước là một lỗi riêng, ghi cả hai hộp - phép kiểm không bấm lại nút của nó (bấm lại là phóng to nó lần nữa và để trang ở trạng
   thái phóng to cho phép kiểm sau). [rp-focus-whole: FOCUS_PROBE]
