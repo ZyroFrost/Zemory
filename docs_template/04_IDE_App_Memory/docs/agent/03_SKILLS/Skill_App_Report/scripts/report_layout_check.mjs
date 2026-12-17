@@ -1423,7 +1423,7 @@ export const SELF_TEST = {
       `${chart('Bill ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, 'store')}</div></div>`).join('') +
     // (v78) a donut alone across its line, its legend under the ring [rp-donut-row] [rp-donut-legend] · a line of two points alone
     // on its line [rp-few-points]
-    `<div class="row"><div class="card" data-rp-visual="donut" style="flex:1"><h6 data-rp-title>Một mình</h6><svg width="120" height="120"></svg><div class="legend"><div>Tại quán · 1.200</div></div></div></div>` +
+    `<div class="row"><div class="card" data-rp-visual="donut" style="flex:1"><h6 data-rp-title>Một mình</h6><svg width="120" height="120"></svg><div class="legend" style="width:max-content"><div>Tại quán · 1.200</div></div></div></div>` +   // (v80) a legend as wide as its words: a block legend spanning the panel left no room across to judge
     `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="line" data-rp-points="2" style="flex:1"><h6 data-rp-title>Hai chấm</h6><svg width="60" height="60"></svg></div></div>` +
     // (v79) an enlarged chart whose every figure gave way [rp-focus-figures]
     `<div class="row"><div class="card" data-rp-visual="chart" style="flex:1"><h6 data-rp-title>Mất số</h6><button class="rp-focus-btn" aria-pressed="true">-</button>` +
