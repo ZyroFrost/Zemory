@@ -4,29 +4,60 @@
       {
         "dir": "tasks/*/pipeline",
         "select": ".",
-        "match": "^(\\d{2}_[a-z0-9_]+|common|run[a-z0-9_]*|test_[a-z0-9_]+)\\.py$",
-        "why": "a case pipeline holds stage scripts NN_<stage>.py, common.py, runners run*.py and tests test_*.py; config goes to the case root, code several cases share to scripts/"
+        "match": "^(\\d{2}_[a-z0-9_]+|common|common_[a-z0-9_]+|run[a-z0-9_]*|test_[a-z0-9_]+)\\.py$",
+        "why": "a case pipeline holds stage scripts NN_<stage>.py, common.py / common_<part>.py (code several stages share), runners run*.py and tests test_*.py; config goes to the case root, code several cases share to scripts/"
       }
     ]
   },
   "block": [
     {
       "note": "a helper script with no stage number",
-      "files": { "tasks/FA_Monthly_X/pipeline/01_pull.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/send_report.py": "x=1\n" }
+      "files": {
+        "tasks/FA_Monthly_X/pipeline/01_pull.py": "x=1\n",
+        "tasks/FA_Monthly_X/pipeline/send_report.py": "x=1\n"
+      }
     },
     {
       "note": "a config file inside the pipeline instead of the case root",
-      "files": { "tasks/FA_Monthly_X/pipeline/common.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/backup_config.json": "{}\n" }
+      "files": {
+        "tasks/FA_Monthly_X/pipeline/common.py": "x=1\n",
+        "tasks/FA_Monthly_X/pipeline/backup_config.json": "{}\n"
+      }
+    },
+    {
+      "note": "a reader shared by two stages but not named as a part of common",
+      "files": {
+        "tasks/MKT_Daily_X/pipeline/00_check_input.py": "x=1\n",
+        "tasks/MKT_Daily_X/pipeline/cs_reader.py": "x=1\n"
+      }
     }
   ],
   "pass": [
     {
       "note": "stages, common, a runner and a test, as the department repos keep them",
-      "files": { "tasks/FA_Monthly_X/pipeline/00_ready.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/01_pull.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/common.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/run_all.py": "x=1\n", "tasks/FA_Monthly_X/pipeline/test_pull.py": "x=1\n", "tasks/FA_Monthly_X/spec.md": "# x\n" }
+      "files": {
+        "tasks/FA_Monthly_X/pipeline/00_ready.py": "x=1\n",
+        "tasks/FA_Monthly_X/pipeline/01_pull.py": "x=1\n",
+        "tasks/FA_Monthly_X/pipeline/common.py": "x=1\n",
+        "tasks/FA_Monthly_X/pipeline/run_all.py": "x=1\n",
+        "tasks/FA_Monthly_X/pipeline/test_pull.py": "x=1\n",
+        "tasks/FA_Monthly_X/spec.md": "# x\n"
+      }
     },
     {
       "note": "a repo with no tasks/ folder",
-      "files": { "README.md": "# x\n" }
+      "files": {
+        "README.md": "# x\n"
+      }
+    },
+    {
+      "note": "a part of common split out for size, shared by two stages",
+      "files": {
+        "tasks/MKT_Daily_X/pipeline/00_check_input.py": "x=1\n",
+        "tasks/MKT_Daily_X/pipeline/01_build.py": "x=1\n",
+        "tasks/MKT_Daily_X/pipeline/common.py": "x=1\n",
+        "tasks/MKT_Daily_X/pipeline/common_reader.py": "x=1\n"
+      }
     }
   ]
 }

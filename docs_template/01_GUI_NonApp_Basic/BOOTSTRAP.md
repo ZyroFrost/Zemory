@@ -352,9 +352,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 314 | `docs/agent/02_STRUCTURE/_Slot/Tasks_116_Cadence/Tasks_116_Cadence.vi.md` | 11 |
 | 315 | `docs/agent/02_STRUCTURE/_Slot/Tasks_117_Case/Tasks_117_Case.md` | 25 |
 | 316 | `docs/agent/02_STRUCTURE/_Slot/Tasks_117_Case/Tasks_117_Case.vi.md` | 16 |
-| 317 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/Tasks_118_Pipeline.md` | 28 |
+| 317 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/Tasks_118_Pipeline.md` | 29 |
 | 318 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/Tasks_118_Pipeline.vi.md` | 23 |
-| 319 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/gate.json` | 32 |
+| 319 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/gate.json` | 63 |
 | 320 | `docs/agent/02_STRUCTURE/_Slot/Templates_119_Templates/Templates_119_Templates.md` | 18 |
 | 321 | `docs/agent/02_STRUCTURE/_Slot/Templates_119_Templates/Templates_119_Templates.vi.md` | 10 |
 | 322 | `docs/agent/02_STRUCTURE/_Slot/Vscode_090_Vscode/Vscode_090_Vscode.md` | 15 |
