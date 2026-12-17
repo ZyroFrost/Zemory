@@ -45,6 +45,7 @@ const hasCli = (cmd: string): boolean => spawnSync("where", [cmd], { windowsHide
 // the sign-in prints its address (inside a terminal hyperlink) and, when the browser cannot hand the result back, asks for a code
 const URL_RE = /https:\/\/[^\s\u0007\u001b]+/;
 const ASKS_CODE = /paste code/i;
+// eslint-disable-next-line no-control-regex -- terminal escape codes (ESC, BEL) are control characters by definition
 const strip = (s: string): string => s.replace(/\u001b\]8;;[^\u0007]*\u0007/g, "").replace(/\u001b\[[0-9;]*[A-Za-z]/g, "");
 
 /**
