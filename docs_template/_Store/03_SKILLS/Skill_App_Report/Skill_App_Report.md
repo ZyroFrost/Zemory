@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 79
+version: 80
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -235,6 +235,10 @@ description: The report pages of an app - what a page of figures, charts and tab
   pressed again or Escape, the page comes back as it was. [rp-focus] [rp-focus-cover: FOCUS_PROBE presses each enlarge
   button, measures where the visual stands, what stands over it and its fill, then presses Escape] **Enlarged is never blank** (v28, 19/11, Dashboard
   Cons_Gate_102 §19): every chart, table, card and text panel keeps its whole content in focus. [rp-focus-whole]
+  **Enlarged shows the figures** (v80): enlarging is for reading the figures, so an enlarged chart writes them - at least one, and
+  four in five of those it writes; none gives way for the larger type. A chart that leaves its figures to the tips on the page
+  writes them in focus; a column grows to its slot there and a figure takes the size its mark holds, every digit kept (never
+  rounded to fit). [rp-focus-figures: FOCUS_PROBE]
   **Closed from focus, every visual comes back at its size and place** (v54): a visual that is no longer enlarged but stands at
   another size or place than before is its own fault, named with both boxes - the probe never presses its button again (pressing it
   enlarged it once more and left the page enlarged for the next check). [rp-focus-whole: FOCUS_PROBE]
@@ -335,7 +339,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 | `data-rp-target` = the % (as 85) | a % against a target | its band colour [rp-target-graded] |
 | `data-rp-cf` = `good` · `ok` · `warn` · `bad` | a value coloured by its level | one colour per level [rp-value-colour] |
 | `.rp-focus-btn` · `.bar-name` | a chart's enlarge button · a ranking bar's name | [rp-focus] [rp-rank-name] |
-| `aria-pressed="true"` on `.rp-focus-btn` · `data-rp-focused` | the visual in focus (v29) | never blank [rp-focus-whole] |
+| `aria-pressed="true"` on `.rp-focus-btn` · `data-rp-focused` | the visual in focus (v29) | never blank [rp-focus-whole], its figures shown [rp-focus-figures] |
 | `data-rp-cards-own` | the page root (v29) | the owner settled the cards: no top-up to four [rp-cards] |
 | `bg-label-<slot>` on `.avatar-initial` | the icon of each figure card | its tone - the card itself wears the frame's fill [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | a table · its total row | [rp-table-few] [rp-table-style] |
@@ -360,7 +364,8 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
   column three times (asc, desc, none) and fails when the column did not sort or a panel grew wider. It is proven red on the
   two faults it was made for (no sort value; a width ratchet) by running it on the page with each fault put back.
 - `FOCUS_PROBE` (v29, async) is run by the same test on each report page at a desktop width: it presses every enlarge
-  button in turn, runs [rp-focus-whole] on the visual in focus, and presses it again. The seven rules of v28 have their gates
+  button in turn, runs [rp-focus-whole] on the visual in focus and, once its marks stand, [rp-focus-figures] (v80), and presses
+  it again. The seven rules of v28 have their gates
   since v29: [rp-cards] (a page of charts with no card row, a card of only "—"), [rp-axis-labels] (`data-rp-tick`),
   [rp-bar-gap], [rp-bar-values-apart], [rp-focus-whole], [rp-title-legend] (v30-32: the room is the head's line, short of the
   enlarge button's column on whatever line it stands and 8 px before it), [rp-abbr-caps] (the trade's codes, plus the terms of
