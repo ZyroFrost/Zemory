@@ -1,11 +1,11 @@
 ---
 id: Skill_App_Export
 name: app-export
-version: 3
+version: 4
 type: process
 checked: [Skill_App_Base, Skill_App_Report, Skill_App_CrossFilter, Skill_Db_Base]
 description: Export data of an app as a file the safe way - a dialog with the scope (filters, a period), the columns picked from one fixed list (personal ones marked), the format (CSV or Excel), the place to save (the browser's Save as), the row count first and the purpose for personal data; the backend checks it all again and logs the export before the file leaves. Use when building or changing any export, download of a list, CSV or Excel button of an app. Vietnamese triggers - "xuất csv", "xuất excel", "xuất file", "tải danh sách", "export", "tải về".
-from: _Store/03_SKILLS/Skill_App_Export @v3 #e805fdcba339
+from: _Store/03_SKILLS/Skill_App_Export @v4 #f815999c6c83
 ---
 
 # app-export — data leaves an app as a file, scoped, chosen and logged
@@ -26,11 +26,15 @@ from: _Store/03_SKILLS/Skill_App_Export @v3 #e805fdcba339
 - `POST /api/<entity>/export/preview` - the number of rows the scope holds; refused without a scope.
 - `POST /api/<entity>/export` - body: the filters by the names the page's API takes · `columns` · `purpose` · `format` (`csv` ·
   `xlsx`) · the saved group it came from, if any.
-- Every route checks the role's rank on the server (the export is the rank the app's constitution names).
+- Every route checks the role's rank on the server: manager or above (v4, the user 18/12: export was dangerous, anyone who
+  opened a page could export and tune everything; only a high rank may export - manager and above, the rank alone decides, no
+  grant per person).
 
 ## 3. The checks of the export route, in this order
-1. Rank, else 403.
+1. Rank: the person's role in the app is manager or admin, else 403 `export.rank` (a viewer, an operator, no role).
 2. A scope: at least one filter; a period counts as one. None ⇒ 422 `export.no_filter` - never the whole table in one click.
+   The period's first and last day lie in one calendar year (v4, the user 18/12: columns stay as each app designs them, but data
+   is exported only within the year), else 422 `export.period_year`; a past year may be exported, two years in one file never.
 3. Columns: at least one, every one in the list ⇒ else 422.
 4. A personal column picked ⇒ a purpose of 5 to 200 characters, else 422.
 5. The format offered (`csv`, `xlsx`), else 422.
@@ -41,8 +45,13 @@ from: _Store/03_SKILLS/Skill_App_Export @v3 #e805fdcba339
    filename="<app>-<entity>-<yyyymmdd-hhmm>.<ext>"` and `Cache-Control: no-store`. Nothing is written to the server's disk.
 
 ## 4. The dialog
+- The export button is drawn only for a role that may export. In a family the frame says it once: `useCanExport(<app code>)`
+  (shell 1.76.0, from `me.roles`), with `canExport(role)` and `exportPeriodOk(from, to)` for the period; a page never keeps a
+  rank of its own. The backend refuses again (§3): a hidden button is no security.
 - Opened by the page's export button (its id is the browser test's handle) or a saved group's row menu; never a file on the
   first click.
+- The two day fields keep the period inside one calendar year: a period crossing a year is said at the fields and the export
+  button stays off.
 - Drawn OUTSIDE the page card: a date field of the frame inside the page card registers itself as a filter of the page bar and
   shows a pin.
 - Its sections, one divider between each: the scope in words (changed on the page bar, not in the dialog) · the period (two day
@@ -81,7 +90,8 @@ accounts of the family, also kept in the family database.
   builds no form store, list or share dialog of its own.
 
 ## 5. Tests
-- The backend's tests: each rank · no scope · no column · an unknown column · a personal column without a purpose · a format not
+- The backend's tests: each rank (a viewer and an operator get 403, a manager and an admin pass) · a period crossing a year gets
+  422 · no scope · no column · an unknown column · a personal column without a purpose · a format not
   offered · the log row written first with its Detail · a log that fails gives 503 and no file content · the column order · an
   Excel file read back (numbers, days, the header).
 - Break each check in turn: a test goes red; put it back: green.
