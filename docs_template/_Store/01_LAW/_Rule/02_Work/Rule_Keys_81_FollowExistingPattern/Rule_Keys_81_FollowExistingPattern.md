@@ -26,6 +26,7 @@ order, format, way of writing. No new shape beside the old one.
 
 ## Check
 - Keyword reminder: a request to add an item to an existing series shows this law; the rest is judgment.
+- Do 1-3; judgment: the shape of the existing items, and whether it looks wrong, are read from those items.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — raise a problem, do not fix it out of scope · nêu vấn đề, không sửa ngoài phạm vi

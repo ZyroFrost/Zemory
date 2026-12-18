@@ -32,6 +32,7 @@ each claim, a gap from the expected number reported at once.
 
 ## Check
 - Keyword reminder: a request for a long or multi-step job shows this law; the rest is judgment.
+- Do 1-5; judgment: what a batch is, what a claim rests on, what was expected, what a run waits for and who waits on the work are read from the work.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_11_VerifyClaims` — the source behind each claim · nguồn đo của mỗi khẳng định

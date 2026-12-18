@@ -37,9 +37,10 @@ progress shown.
 ## Check
 - Guard hook: a call of `Agent` · `Task` · `Workflow` whose brief names 5 sources or more (files, folders, skills, and the
   standards · templates · specs · plans it hands over when it names two or more of them), asks for files to be read whole, or is
-  4,000 characters or longer is blocked; the one-use flag `.allow-agent` lets one through.
+  4,000 characters or longer is blocked; the one-use flag `.allow-agent` lets one through (Do 1, 3, 4).
 - The guard matcher covers `Agent|Task|Workflow` (`zemory doctor` reds a repo whose host wiring misses them).
 - Gate examples in `gate.json` replay a large brief (blocked) and a small errand (passes).
+- Do 2; judgment: what an errand is fit for is weighed before the call; the hook of Do 1 holds the size.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — only the task given · chỉ làm đúng việc được giao

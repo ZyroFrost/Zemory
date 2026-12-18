@@ -37,6 +37,7 @@ of them. Fixing one place that uses a source and leaving the others is a fault.
 ## Check
 - Keyword reminder: a request to change a shared column, table, query or component shows this law. Judgment; where zemory is present, `graph_impact` / `zemory graph impact` finds the code that uses a file. A harness part has its own list: `zemory impact <part>`
   (`Rule_Gate_83_HarnessFromStore`).
+- Do 1-6; judgment: whether the list of places is whole and each was handled is read from the change; `graph_impact` gives the list where zemory is present.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — impact of a harness part across repos · tác động của một phần harness lên các repo

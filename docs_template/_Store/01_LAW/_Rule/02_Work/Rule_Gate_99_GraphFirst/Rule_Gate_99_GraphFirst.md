@@ -38,10 +38,11 @@ file reads for a question the graph answers are a fault.
   call answered seconds before may not be in the transcript yet). An entry carries the asking session and counts for
   that session only, for 2 hours; an entry with no session counts for 2 minutes. Another session's question does not pass. Retrying does not pass, and neither
   does a call about another file. A host whose transcript the hook cannot read is let through. A change made by a shell
-  command (`sed -i` · `-replace … | Set-Content` · a redirect over the file) counts as a change.
+  command (`sed -i` · `-replace … | Set-Content` · a redirect over the file) counts as a change (Do 1).
 - Hook: a recursive grep over the code of a repo with code (a shell grep, or the Grep tool over a folder) is blocked once per session with the exact call to run; the same
-  call retried passes, and a graph call already in the session lets it through.
+  call retried passes, and a graph call already in the session lets it through (Do 3, 4).
 - Keyword reminder: a request to change, refactor or trace code shows this law.
+- Do 2, 5; judgment: whether every importer was handled, and whether the graph had no answer, are read from the change and the graph's reply.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_80_SharedChangeImpact` — the list of places a change reaches · danh sách nơi một thay đổi chạm tới

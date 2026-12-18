@@ -29,6 +29,7 @@ current task (or reaches a safe point), then turns to the new one.
 
 ## Check
 - Keyword reminder: a message that adds a task mid-way shows this law; the rest is judgment.
+- Do 1-4; judgment: what a safe point is, and whether the person said to switch, are read from the work and the person's words.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — one task, its own scope · mỗi việc đúng phạm vi của nó

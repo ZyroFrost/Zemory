@@ -34,6 +34,7 @@ not move on its own. Fixing a technical fault needs no approval.
 
 ## Check
 - Keyword reminder: a request about UI, layout, colour, dialog, chart and the like shows this law; the rest is judgment.
+- Do 1-5; judgment: whether a change is a design change or a technical fix, and whether a layout is settled, are read from the person's words and the design.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Base` — the app design standard · chuẩn thiết kế app

@@ -35,14 +35,15 @@ Việc agent tự làm được — dọn dẹp trong tầm tay, file do app qu�
 - Đo: câu trả lời của phiên kết thúc bằng việc đã làm, hoặc một câu hỏi về quyết định thuộc người dùng.
 - Hook Stop: lời trả lời nhờ người dùng chạy, mở, bấm, sửa hay cài một thứ (có chữ nhờ trước hay sau
   động từ, hoặc "you can run") thì bị chặn một lần kèm luật này; đăng nhập, bí mật, UAC hay lệnh tương tác `! <lệnh>` thì qua,
-  vì chỉ người dùng làm được.
+  vì chỉ người dùng làm được (Do 1, 7).
 - Stop hook: câu trả lời mà mấy dòng cuối dừng lại chờ người ("anh đồng ý thì tôi…", "tôi làm nhé?") bị chặn một lần;
   câu hỏi về việc chỉ người quyết được thì qua - xoá, push, tiền, bí mật, mục TODO, và việc luật khác bắt phải xin (deploy, ghi
-  ra ngoài repo, HS, luật hay plan, ghi DW/DB, khởi động lại, máy chủ) - lời nhắc một câu đã hỏi ("vẫn chờ…") cũng qua.
+  ra ngoài repo, HS, luật hay plan, ghi DW/DB, khởi động lại, máy chủ) - lời nhắc một câu đã hỏi ("vẫn chờ…") cũng qua (Do 3).
 - Guard (`reply-door.cjs`): ở mỗi lần gọi công cụ, chữ agent viết kể từ
   kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, kèm
   đường dẫn tới luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
-  cả lượt như cũ).
+  cả lượt như cũ) (Do 1, 3).
+- Do 2, 4, 5, 6; judgment: thao tác được khuyên có tồn tại không, người dùng dùng động từ nào, báo cáo của repo khác có phải về lỗi của chính agent không, và ai làm phần nào của việc chung, đọc từ lời trao đổi và việc đã làm.
 
 ## Liên kết
 - Liên quan: `Rule_Keys_07_ScopeOnly` — làm đúng việc được giao; xác minh là dừng

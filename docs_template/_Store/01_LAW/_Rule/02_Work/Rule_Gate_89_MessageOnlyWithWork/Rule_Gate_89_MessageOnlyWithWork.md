@@ -40,7 +40,8 @@ the recipient has no part in is not sent.
 - The send guard (`zemory hook send-guard`, PreToolUse on `SendMessage`, installed per machine by `zemory hook install`)
   blocks a message to a local peer session unless: it replies by a `uds:` address · the recipient has messaged this
   session (its name appears as the sender of a cross-session message in this session's transcript) · the first line
-  matches `Cần <repo>: <việc>` / `Need <repo>: <task>` · it carries no text (an idle subscription).
+  matches `Cần <repo>: <việc>` / `Need <repo>: <task>` · it carries no text (an idle subscription) (Do 1, 2).
+- Do 3, 4, 5; judgment: whether news concerns the recipient, which part is whose, and when a hand-over point is reached, are read from the work.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — only the work that was given · chỉ làm đúng việc được giao

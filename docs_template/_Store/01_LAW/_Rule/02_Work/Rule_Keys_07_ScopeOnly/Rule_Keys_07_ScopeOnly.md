@@ -60,7 +60,8 @@ for needs a proposal that answers three questions.
 - Action reminder (`gate.json › prompt.act`): the agent's own tool call that sets such a limit is stopped once per session
   with this law; the same call retried passes. Caught: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
   followed by `SET statement_timeout` or another time limit, `CONNECTION LIMIT`, a scheduled task's `-ExecutionTimeLimit`,
-  in a shell command, a heredoc or a file being written. A `SET` on the agent's own session is not caught.
+  in a shell command, a heredoc or a file being written. A `SET` on the agent's own session is not caught (Do 4).
+- Do 1, 2, 3, 5, 6, 7; judgment: what lies outside the request, what width it has, what was asked to be cut and whether the verb was verify, are read from the person's words.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_08_ClarifyFirst` — ask when the scope is unclear · hỏi khi phạm vi chưa rõ

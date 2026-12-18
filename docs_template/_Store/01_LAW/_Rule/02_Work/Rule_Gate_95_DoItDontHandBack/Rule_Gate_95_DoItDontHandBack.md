@@ -43,15 +43,16 @@ out, not turned into choices.
 - Measured: the session's replies end with the work done or with one question on a decision the person owns.
 - Stop hook: a reply that asks the person to run, open, press, edit or install something (a request
   word before or after the verb, or an English "you can run") is blocked once with this law; a sign-in, a secret, UAC or an
-  interactive `! <command>` passes, being a step only the person can take.
+  interactive `! <command>` passes, being a step only the person can take (Do 1, 7).
 - Stop hook: a reply whose last lines stop to wait for the person ("you agree, then I…", "shall I…?") is blocked once; a
   question on what only the person decides passes - a delete, a push, money, a secret, a TODO item, and an ask another law
   demands (a deploy, a write outside the repo, HS, a law or a plan, a DW/DB write, a restart, a server) - and so does a reminder
-  of a question already asked ("still waiting for…").
+  of a question already asked ("still waiting for…") (Do 3).
 - Guard (`reply-door.cjs`): at every tool call, the text the
   agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
   a hit blocks the call with a pointer to the law, no flag, and the line written again passes. The end of the turn then judges only
-  the text after the last tool result (a repo without the guard: the whole turn, as before).
+  the text after the last tool result (a repo without the guard: the whole turn, as before) (Do 1, 3).
+- Do 2, 4, 5, 6; judgment: whether an advised action exists, which verb the person used, whether another repo's report is about the agent's own mistake, and who does which part of shared work, are read from the talk and the work.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — do exactly the work given; verify means stop · làm đúng việc được giao; xác minh là dừng
