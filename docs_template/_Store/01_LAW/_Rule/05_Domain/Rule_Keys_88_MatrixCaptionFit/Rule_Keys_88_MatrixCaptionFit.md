@@ -40,6 +40,7 @@ nowhere to break that stays readable.
 ## Check
 - `scripts/pbi_gate.py`'s `check_report_level`'s `subtotal-width` block runs on every pivotTable with row subtotals and
   fails when its outermost row column has a fixed `columnWidth` narrower than the 'Grand Total' caption needs.
+- Do 1-3; judgment: the report's own static gate `pbi_gate.py` runs `subtotal-width`; zemory's guard does not run it, and Do 3 bounds the law.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_PBI_Pbip` — the subtotal-width check and how to fix it · phép kiểm subtotal-width và cách sửa

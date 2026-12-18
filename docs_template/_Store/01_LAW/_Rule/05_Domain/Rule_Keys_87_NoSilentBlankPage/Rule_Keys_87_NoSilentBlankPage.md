@@ -39,6 +39,7 @@ blank page. The static gate must catch this before it reaches a reader.
 ## Check
 - `scripts/pbi_gate.py`'s `check_stale_default_filter` (the `stale-default` check) runs on every White report's static layer
   and fails when a page carries both a fixed-default slicer and a moving-default slicer.
+- Do 1-3; judgment: the report's own static gate `pbi_gate.py` runs `stale-default`; zemory's guard does not run it, and carrying content when pages merge is read from the report.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_PBI_Pbip` — the stale-default check and how to fix it · phép kiểm stale-default và cách sửa

@@ -39,7 +39,8 @@ luật riêng.
 - Hook chặn lần Write hay Edit một file mã nguồn khiến file vượt 300 dòng và dài hơn trước, và lần ghi để lại cùng 8 dòng có nghĩa
   (không trống, không chỉ dấu ngoặc, không phải comment hay import) hai lần trong file khi chính lần ghi đó viết một trong hai. Câu
   chặn nêu file, số dòng hay hai chỗ lặp, và cách cắt. Lần ghi viết 8 dòng như vậy mà đã có sẵn trong một file mã nguồn cạnh nó
-  (cùng thư mục; đọc tối đa 50 file, bỏ file trên 200 KB) cũng bị chặn.
+  (cùng thư mục; đọc tối đa 50 file, bỏ file trên 200 KB) cũng bị chặn (Do 1, 2, 4).
+- Do 3, 5; judgment: dữ liệu và lệnh gọi ra ngoài nằm ở đâu, và một file có phải do công cụ sinh hay của người khác, đọc từ mã.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code and names in English · mã và tên viết tiếng Anh

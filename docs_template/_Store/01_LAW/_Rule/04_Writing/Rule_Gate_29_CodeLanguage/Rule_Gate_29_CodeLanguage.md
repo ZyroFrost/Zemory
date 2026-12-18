@@ -33,8 +33,9 @@ names are ASCII English. Text rendered for readers and names given by another sy
 ## Check
 - A hook blocks a new comment line with Vietnamese (`//` · `/* */` · `#` in .py .ps1 .sh · `--` in .sql), a technical log
   whose text is Vietnamese (`console.*` · `logger.*` · `log.*` · `print` · `Write-Host` …), and a new file name or identifier
-  that is not ASCII English; lines a shell command writes are judged the same.
+  that is not ASCII English; lines a shell command writes are judged the same (Do 1, 2).
 - Whole-repo scan: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`
+- Do 3, 4; judgment: which strings a reader sees, and whether a touched file's old comments were fixed, are read from the code.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — Vietnamese, when written, has its diacritics · tiếng Việt đã viết thì đủ dấu

@@ -64,6 +64,7 @@ Why a law of its own: `Rule_Gate_35_OneHome` asks for one home per thing but nam
 - Keyword reminder: a request about an app's own database, its own or the shared sign-in, an admin screen, roles, the operation
   log or the shared frame shows this law; the rest is judgment.
 - `zemory conform` accepts `frontend/shell/` only in a repo assembled from `Struc_Repo_SystemManager`.
+- Do 1-7; judgment: where an app keeps its data, sign-in, roles, log rows and frame is read from its design and code across the family's repos.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Base` — how an app of a family is built · cách dựng một app của hệ

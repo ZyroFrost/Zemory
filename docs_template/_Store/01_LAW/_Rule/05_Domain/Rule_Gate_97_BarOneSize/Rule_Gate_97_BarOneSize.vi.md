@@ -29,10 +29,11 @@ nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không 
 - Hook chặn lần ghi vào file style mà thêm, dưới selector của một điều khiển trên thanh trang, chiều cao (hay chiều rộng với nút)
   là một con số `px` · `rem` · `em` thay vì `var(--tool-h)`. Qua: `var(--tool-h)` và `calc()` của nó · danh sách, popover,
   biểu tượng hay dấu bên trong điều khiển · bề rộng của ô nhập · repo không phải kiểu Sneat · khai báo đã có sẵn. Luật lồng
-  (SCSS, Less, CSS lồng với `&`) được đọc với các cha ghép lại. Hook hỏng thì cho lần ghi qua.
+  (SCSS, Less, CSS lồng với `&`) được đọc với các cha ghép lại. Hook hỏng thì cho lần ghi qua (Do 1).
 - Những gì hook không thấy (style viết thẳng trong thẻ, cỡ do script đặt, luật của bộ kit) thì luật chung `bar-one-size` của
   `scripts/sneat_glass_check.mjs` (skill app-sneat-glass) bắt trên trang đã vẽ: nó chạy trên mọi trang trong phép thử trình duyệt
   của repo và trong lần kiểm thật, và đánh hỏng điều khiển vẽ lệch `--tool-h` quá 1 px hay nút chỉ có biểu tượng mà không vuông.
+- Do 2, 3; judgment: đổi cỡ thanh ở chỗ nào, và ô nào giữ chiều rộng riêng, đọc từ file style; hook của Do 1 chặn control được đặt bằng số.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_SneatGlass` — the page bar and its shared rules · thanh trang và luật chung của nó

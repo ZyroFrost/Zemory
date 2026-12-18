@@ -29,5 +29,6 @@ Anh. Chữ hiển thị cho người đọc và tên do hệ khác đặt thì k
 ## Máy kiểm
 - Hook chặn dòng comment mới có chữ Việt (`//` · `/* */` · `#` trong .py .ps1 .sh · `--` trong .sql), log kỹ thuật viết
   tiếng Việt (`console.*` · `logger.*` · `log.*` · `print` · `Write-Host` …), và tên file hay định danh mới không phải ASCII
-  tiếng Anh; dòng do lệnh shell ghi cũng được xét y như vậy.
+  tiếng Anh; dòng do lệnh shell ghi cũng được xét y như vậy (Do 1, 2).
 - Soát cả repo: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`
+- Do 3, 4; judgment: chuỗi nào người đọc thấy, và chú thích cũ của file đang sửa đã được sửa chưa, đọc từ mã.

@@ -59,7 +59,7 @@ the newest build is a warning, not a block.
   A Write or Edit that gives an app's deploy script such a switch (`[switch]$SkipLive`, `--skip-browser`, `$SKIP_LIVE`) is blocked.
   The deploy of a React app whose `frontend/vite.config` lacks the frame's build plugin is blocked.
   Passed: a dry check (`-Check`) or a rollback · a repo that pins no frame · a command that only names the script. The hook
-  failing lets the call through.
+  failing lets the call through (Do 1-5).
 - `zemory conform` (`rule-conform`, advisory) runs the same loading check on every `deploy*` script of an app that pins a frame,
   as the repo stands: the hook exports `conform(root)`. It also names the line of the deploy script, or of the check it runs,
   that stops a port's owner (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`,

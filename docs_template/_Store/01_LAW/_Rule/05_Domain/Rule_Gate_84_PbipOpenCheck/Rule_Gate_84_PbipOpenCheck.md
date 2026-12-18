@@ -31,9 +31,10 @@ Before a `.pbip` file is opened, its open check runs. Errors that break the file
 - The guard runs `--open-check` for every command that opens a `.pbip` or its `definition.pbir` (`Start-Process` · `saps` ·
   `Invoke-Item` · `ii` · `start` · `explorer` · `PBIDesktop` · `& "…"`) and blocks when the gate exits 1 AND prints its
   file-breaking lines (`  X …`). It runs only the declared Python (never `py`, never PATH); a repo with no `config/runtime.json`
-  is not checked, and an exit code with no such line (no interpreter, a crash) never blocks.
+  is not checked, and an exit code with no such line (no interpreter, a crash) never blocks (Do 1, 2).
 - The gate cannot run, takes over 40 seconds, or finds no file-breaking error (exit 0 · 2 · 3) ⇒ pass. The 40-second cap keeps the
   guard under the host's time limit: a guard that is cut off loses every other check of that command too.
+- Do 3, 4; judgment: Do 3 bounds what blocks the opening, and the strict page is a setting of the repo; nothing to block.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_PBI_Pbip` — the report gate and how to fix what it finds · cổng báo cáo và cách sửa lỗi nó tìm ra

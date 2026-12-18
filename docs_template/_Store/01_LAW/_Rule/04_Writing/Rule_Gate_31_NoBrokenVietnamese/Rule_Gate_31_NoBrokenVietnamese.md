@@ -31,10 +31,11 @@ diacritics, or write English.
   texts a reader sees: the values of a Vietnamese UI dictionary (`i18n/vi.json` …), JSX text and labels in `.tsx` `.jsx`
   `.vue`, `.txt` and `.html` — written with a file tool or a shell command. A line is
   caught when it has at least one syllable that is surely Vietnamese (`khong` · `duoc` · `nguoi` …) or four function words (`va` ·
-  `cua` · `cho` …), so a short phrase of words that are also English, or a proper name, can slip through.
+  `cua` · `cho` …), so a short phrase of words that are also English, or a proper name, can slip through (Do 1).
 - Comments with diacritics in code are blocked by `Rule_Gate_29_CodeLanguage`.
 - Whole-repo scan (strings in code and other files included): `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`. How to
   measure and the false-alarm traps: `.claude/skills/harness-audit/SKILL.md` faces 11 · 12.
+- Do 3, 4; judgment: names given by another system, and a repo's relaxed language articles, are read from the source and the constitution.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Audit` — the language scan · máy soi ngôn ngữ

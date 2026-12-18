@@ -28,4 +28,5 @@ File được sửa giữ nguyên kiểu xuống dòng (CRLF vẫn là CRLF). S�
 ## Máy kiểm
 - Guard chặn lần ghi đổi CRLF sang LF (hay ngược lại), và lệnh shell ghi lại file làm y như vậy: `Set-Content` · `Out-File` ·
   `>` của PowerShell ghi đè file LF trên Windows (nó ghi CRLF; `Get-Content -Raw … | Set-Content -NoNewline` thì qua, lần ghi
-  `-NoNewline` mà `-Value` không có CR cũng qua, vì nó ghi đúng chữ được đưa), `unix2dos` · `dos2unix`.
+  `-NoNewline` mà `-Value` không có CR cũng qua, vì nó ghi đúng chữ được đưa), `unix2dos` · `dos2unix` (Do 2, 3, 4).
+- Do 1, 5; judgment: `.gitattributes` có chốt kiểu xuống dòng không là lựa chọn của repo, và commit chuyển đổi một lần đọc từ lịch sử.
