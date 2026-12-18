@@ -1,10 +1,11 @@
 {
   "gate": "hook:stop-evidence",
+  "hook": "hook-complete.cjs",
   "partial": true,
   "prompt": {
     "kind": "Rule_11",
-    "re": "(?:(?:(?:\\b(con gi|con viec|con sot|con thieu|con lai|soat so|todo|list can lam|viec can lam|lam gi (nua|tiep)|tiep theo|toi dau|tien do|het (roi|chua|gi)|con 1 task|sao nua|xong het)\\b)|(?:\\b(hom qua|lan truoc|phien (truoc|khac)|session (truoc|sau|khac)|da (lam|noi|chot|quyet|sync|fix|chay) (roi|chua)|nho (ko|khong|la|da|dang)|t nho|tui nho|ben kia|repo khac|ban nãy|hồi xưa|truoc do|viec truoc|lam tiep|lam do|quay lai|cua ai|da (noi|bao) (roi|ma)|t tuong|tui tuong)\\b))|(?:\\b(ghi so|note lai|chot phien|ban giao|bao cao|audit|doi session|doi sesion|docs lai|cap nhap docs|ghi lai (het|toan bo)|tom tat)\\b))|(?:\\b(đo|benchmark|test|kiem thu|toc do|hieu nang|so lieu|nhanh hon|cham hon|bao lau|mat bao)\\b)|nới ổ",
-    "text": "[zemory] Rule_Gate_11_VerifyClaims: a claim needs a source you measured — the ledger is re-measured from all three sources (code · Global Memory `zemory memory search --all` · a real run); a probe copies the official measure; older than 7 days = suspect."
+    "re": "(?:(?:(?:\\b(con gi|con viec|con sot|con thieu|con lai|soat so|todo|list can lam|viec can lam|lam gi (nua|tiep)|tiep theo|toi dau|tien do|het (roi|chua|gi)|con 1 task|sao nua|xong het)\\b)|(?:\\b(hom qua|lan truoc|phien (truoc|khac)|session (truoc|sau|khac)|da (lam|noi|chot|quyet|sync|fix|chay) (roi|chua)|nho (ko|khong|la|da|dang)|t nho|tui nho|ben kia|repo khac|ban nãy|hồi xưa|truoc do|viec truoc|lam tiep|lam do|quay lai|cua ai|da (noi|bao) (roi|ma)|t tuong|tui tuong)\\b))|(?:\\b(ghi so|note lai|chot phien|ban giao|bao cao|audit|doi session|doi sesion|docs lai|cap nhap docs|ghi lai (het|toan bo)|tom tat)\\b))|(?:\\b(đo|benchmark|test|kiem thu|toc do|hieu nang|so lieu|nhanh hon|cham hon|bao lau|mat bao)\\b)|nới ổ|\\b(du (so|chua|ko|khong|het)|co du (ko|khong|so|chua)|du lieu (co )?(du|thieu)|thieu (so|du lieu|data)|data (du|thieu|complete))\\b",
+    "text": "[zemory] Rule_Gate_11_VerifyClaims: a claim needs a source you measured — the ledger is re-measured from all three sources (code · Global Memory `zemory memory search --all` · a real run); a probe copies the official measure; older than 7 days = suspect. Data is complete only after every measure's VALUE was compared with the previous periods or a second source — a row count proves the shape only (Do 11)."
   },
   "block": [
     {
@@ -26,6 +27,115 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "Việc chính: IT nới ổ vdb (LUKS, /data) từ 100 lên ít nhất 200 GB trên CMC. Có chỗ rồi thì tôi nén chunk tháng 11"
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "t chỉ hỏi dữ liệu có đủ ko"
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "vậy pnl độc lập nó vẫn đủ số đúng kp"
+    },
+    {
+      "note": "Do 11 (hook-complete.cjs): the turn only counted rows, then the line shown calls the period loaded in full",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "dữ liệu có đủ ko"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "python query.py \"SELECT PeriodMonth, COUNT(*) FROM Fact_X GROUP BY 1\""
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "2026-11 6912"
+              }
+            ]
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Kỳ T11: DW đã nạp đủ 6.912 dòng, dữ liệu đủ."
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status",
+        "description": "Xem trạng thái"
+      }
+    },
+    {
+      "note": "Do 11: the claim sits in the command's description, with no value compared in the turn",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "check số tháng này"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "ls data"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "a.csv"
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status",
+        "description": "Báo số liệu tháng đã đủ"
+      }
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "OM báo thiếu, dò file pbi coi số có đủ ko"
     }
   ],
   "pass": [
@@ -44,6 +154,114 @@
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút"
+    },
+    {
+      "note": "Do 11: every line was summed and set beside the previous months before the claim",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "dữ liệu có đủ ko"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "python query.py \"SELECT LineCode, PeriodMonth, SUM(Amount) FROM Fact_X GROUP BY 1, 2\""
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "015 2026-10 17913047947"
+              }
+            ]
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Số T10 đủ: mọi dòng ở mức của ba kỳ trước."
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status",
+        "description": "Xem trạng thái"
+      }
+    },
+    {
+      "note": "Do 11: a line that reports a gap is not a claim of completeness",
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "đủ chưa"
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "python query.py \"SELECT COUNT(*) FROM Fact_X\""
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "6912"
+              }
+            ]
+          }
+        },
+        {
+          "type": "assistant",
+          "message": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Dữ liệu T11 chưa đủ: giá vốn sụt so với tháng trước."
+              }
+            ]
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status",
+        "description": "Xem trạng thái"
+      }
     }
   ]
 }

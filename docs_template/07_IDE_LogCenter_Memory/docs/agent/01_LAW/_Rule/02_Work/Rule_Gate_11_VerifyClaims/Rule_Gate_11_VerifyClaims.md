@@ -6,7 +6,7 @@ version: 18
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage, Skill_Harness_Audit, Rule_Gate_73_GateEveryRule]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v18 #28ab1a9a99aa
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v18 #395c946bd8ad
 ---
 # Rule_Gate_11_VerifyClaims — Not verified is not a fact
 

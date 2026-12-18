@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 18
 lang: vi
 ---
 # Rule_Gate_11_VerifyClaims — Chưa kiểm chứng thì chưa phải sự thật
@@ -11,6 +11,7 @@ giờ đoán để lấp vào.
 
 ## Khi nào áp
 - Sắp nêu một con số, một kết luận, một nguyên nhân, hay rằng một việc đã làm.
+- Sắp nói dữ liệu đã đủ, đã nạp, đúng.
 - Sắp xoá một thứ.
 - Sắp liệt kê, báo cáo hay hỏi về một mục trong sổ (`04_TODO` · plan · changelog).
 
@@ -36,20 +37,31 @@ giờ đoán để lấp vào.
    phần nào, và chỉ bỏ một phần vì nó không cần.
 10. Một phát hiện về dữ liệu chỉ được nêu sau các phép kiểm phát hiện dữ liệu (`Skill_Harness_Audit` § Phát hiện về dữ liệu);
     không bao giờ đưa ra một nguyên nhân nghe hợp lý trước các số tiền chứng minh nó.
+11. Chỉ được nói dữ liệu đủ, đã nạp hay đúng sau khi đã kiểm GIÁ TRỊ của nó. Đếm số dòng, số khoá hay số file chỉ chứng minh
+    hình dạng, không bao giờ chứng minh nội dung. Mọi chỉ tiêu của kỳ hay phạm vi liên quan đều được kiểm bằng máy, không sót
+    cái nào, so với một nguồn thứ hai hoặc các kỳ trước; chỉ tiêu nào rơi về 0 hay lệch xa mức thường thì báo là thiếu. Một
+    phép kiểm tự động canh một lượt nạp cũng kiểm giá trị, không chỉ đếm. Cách làm: `Skill_Harness_Audit` § Dữ liệu đủ chưa.
 
 ## Ví dụ
 - Tình huống: agent kiểm bảng khách hàng và báo "120 khách trùng, đề xuất xoá".
 - ✗ Sai: con số lấy từ phép so tên không phân biệt hoa thường; phần lớn là khách khác nhau cùng tên, xoá thì mất dữ liệu thật.
 - ✓ Đúng: đếm lại cách khác (mã khách, số điện thoại); chỉ báo con số khi hai cách khớp; chưa chắc ⇒ nói là chưa kiểm chứng.
+- Tình huống: được hỏi dữ liệu lãi lỗ tháng trước đã đủ chưa, agent đếm được 6.912 dòng = 128 chỉ tiêu × 54 đơn vị, bằng tháng
+  trước.
+- ✗ Sai: trả lời "đủ"; giá vốn chỉ 19 triệu so với 17,9 tỷ tháng trước và lương bằng 0, vì lượt nạp chạy trước khi khoá sổ.
+- ✓ Đúng: cộng từng chỉ tiêu của tháng, đặt cạnh các tháng trước và một nguồn thứ hai, báo các chỉ tiêu bị sụt là thiếu.
 
 ## Máy kiểm
-- Nhắc theo từ khoá: một yêu cầu về việc còn lại, một phiên trước, một báo cáo hay một lượt audit hiện luật này. Phép đo sổ:
-  `zemory todo verify`.
+- Nhắc theo từ khoá: một yêu cầu về việc còn lại, một phiên trước, một báo cáo hay một lượt audit hiện luật này; câu hỏi dữ liệu
+  đủ chưa, có thiếu không cũng vậy. Phép đo sổ: `zemory todo verify`.
 - Stop hook: một câu trả lời nêu kết quả như vừa có (đã chạy · qua N/N · test qua · đã kiểm) trong một lượt không chạy công cụ
   nào, và không nêu thời điểm hay commit đã đo, bị chặn một lần kèm luật này.
+- Hook của guard `hook-complete.cjs` (bước 11): một dòng hiện ra từ sau kết quả công cụ gần nhất, hay phần mô tả của lệnh, nói dữ
+  liệu đủ, đã nạp đủ hay không thiếu gì thì chặn lệnh đó khi chưa lệnh nào trong lượt so giá trị (SUM hay trung bình, một tổng đặt
+  cạnh kỳ khác hay một nguồn); chỉ đếm dòng không tính. Dòng báo thiếu thì cho qua. Không có cờ.
 
 ## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Audit` — how to measure and the false-alarm traps · cách đo và bẫy báo oan
+- Implements · Thi hành: `Skill_Harness_Audit` — how to measure, the false-alarm traps and the completeness check · cách đo, bẫy báo oan và phép kiểm độ đủ
 - Implements · Thi hành: `Skill_Dev_Debug` — the cause of a bug taken from evidence · nguyên nhân lỗi lấy từ bằng chứng
 - Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done is measured · xong là đã đo
 - Related · Liên quan: `Rule_Gate_38_TodoDoor` — the ledger items · các mục trong sổ việc
