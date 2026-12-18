@@ -5,7 +5,7 @@ version: 4
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_04_ScratchFiles]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v4 #ebadd5781482
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v4 #cb79c9887a33
 ---
 # Rule_Gate_71_LogNeverDeleted — A log is never deleted; old log is only compressed
 
@@ -50,13 +50,14 @@ data may be deleted on the person's word, with the one-use flag `.allow-log-dele
   `git rm` · `truncate` · `Clear-Content` on a `*.log` file, a `logs/` folder or `/var/log/`), one that overwrites a `*.log`
   file (a single `>`, `Set-Content` or `Out-File` without `-Append`, a copy of the null device), `journalctl --vacuum-*`, or SQL
   `DELETE` · `TRUNCATE` · `DROP TABLE` · `UPDATE … SET` on a log table (`Log_*`, `*_log`, `*Log` such as `AuditLog`) is blocked.
-  A Write over an existing `*.log` file, or an Edit that drops text from it, is blocked too.
+  A Write over an existing `*.log` file, or an Edit that drops text from it, is blocked too (Do 2, 7).
 - The same hook blocks a file edit that adds such SQL, a DELETE route on a log path, a journald limit (`SystemMaxUse` ·
   `SystemMaxFiles` · `MaxRetentionSec` · `RuntimeMaxUse` · `RuntimeMaxFiles`) or a logrotate count or age (`rotate N` with N ≥ 0 ·
-  `maxage`). Test files are not judged: a test may show that the store refuses a delete.
+  `maxage`). Test files are not judged: a test may show that the store refuses a delete (Do 1, 2, 3).
 - Passed: compressing (`gzip`, `DATA_COMPRESSION`), reading, appending, `DENY DELETE ON` a log table, a trigger that refuses a
   delete, deleting a file that is not a log.
 - Gate examples in `gate.json` replay each blocked kind and each passed kind.
+- Do 4, 5; judgment: where a log lives besides memory, and the offer made when the person asks for a delete, are read from the work and the talk.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — deleting anything else needs approval · xoá thứ khác thì cần duyệt

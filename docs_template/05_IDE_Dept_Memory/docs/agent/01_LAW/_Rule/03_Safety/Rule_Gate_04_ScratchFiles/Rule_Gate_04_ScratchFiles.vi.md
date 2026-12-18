@@ -31,6 +31,8 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
 - ✓ Đúng: mọi file nháp nằm trong thư mục nháp của phiên, dùng xong file nào xoá ngay file đó, không bao giờ quá năm file cùng lúc.
 
 ## Máy kiểm
-- Hook chặn tạo file mới trong thư mục nháp của phiên khi thư mục đó đã có 5 file (không có cờ vượt).
-- Pre-commit chặn `_scratch_*`.
+- Hook chặn tạo file mới trong thư mục nháp của phiên khi thư mục đó đã có 5 file (không có cờ vượt) (Do 4).
+- Pre-commit chặn `_scratch_*` (Do 2).
 - Số thư mục trong thư mục tạm của hệ thống trước và sau một lượt chạy test bằng nhau.
+- Do 1, 3, 5; judgment: file là sản phẩm giao hay nháp, công cụ có ép đường dẫn không, và vì sao thêm một mẫu vào `.gitignore`, đọc từ mục đích của việc, không từ lệnh gọi công cụ.
+- Do 7; judgment: là một quyền, không có gì để chặn - guard của `Rule_Gate_10_DestructiveOps` cho qua việc agent xoá nháp của chính nó.

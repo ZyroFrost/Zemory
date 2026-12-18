@@ -30,8 +30,9 @@ này.
   `createTransport(` / `.sendMail(` · dịch vụ API mail: SendGrid, Mailgun, Postmark, Resend, Mandrill, `aws ses send-email`) · chạy script tên chứa mail / send / alert · chạy launcher `bin\*` với đối số gửi thật
   (`live` · `send` · `--send` · `--send-real` · `--resend`) · chạy một script mà chính nội dung có lời gọi gửi mail · chạy
   launcher `bin\*` — trực tiếp hoặc sau `scripts/task_run.py ... --` — mà pipeline của nó có script gửi mail (lượt thử cũng gửi
-  tới người vận hành) · `git send-email`.
+  tới người vận hành) · `git send-email` (Do 1, 3).
 - Chữ không phải lệnh gửi: thân heredoc và lệnh git (commit message có chữ "mail") không bị soát.
 - Đọc không phải lệnh gửi: một đoạn của lệnh mở đầu bằng lệnh đọc (`cat` · `type` · `head` · `tail` · `grep` · `rg` · `findstr` ·
   `Select-String` · `Get-Content` · `Get-FileHash` · `ls` · `dir` · `wc` · `echo` …), kể cả khi chạy qua `ssh <máy> "…"`, không bị
   soát; mọi lệnh khác vẫn bị soát.
+- Do 2, 4; judgment: hỏi ai để lấy thông tin, và một việc có chạy theo lịch của server không, đọc từ việc đã làm; Do 4 khoanh phạm vi luật, không chặn gì.

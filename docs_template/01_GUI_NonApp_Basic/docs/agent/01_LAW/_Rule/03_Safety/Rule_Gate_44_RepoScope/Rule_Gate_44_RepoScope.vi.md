@@ -60,7 +60,7 @@ dùng đã duyệt trong phiên này.
 
 ## Máy kiểm
 - Guard chặn bốn loại trên (cờ `.allow-outside`: một việc, hoặc với một dòng `scope:` thì mọi lần ghi dưới thư mục đó - Do 7) và
-  các lệnh `zemory` ghi từ một thư mục làm việc khác.
+  các lệnh `zemory` ghi từ một thư mục làm việc khác (Do 1-7).
 - Do 9: trước khi xét tới cờ, cửa bố cục của guard (`layout-door.cjs`) xét mọi đích ghi dưới gốc cây đã khai của máy theo chuẩn ổ
   đĩa; lệch chuẩn ⇒ bị chặn, và không cờ nào mở được. Máy chưa khai gốc (`zemory conform --layout --set-root`) thì cửa này tắt.
   Lượt quét repo của daemon đo toàn cây mỗi 6 giờ, và mỗi lần mở phiên nêu điều nó tìm thấy.

@@ -47,13 +47,13 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
   tên login và máy; job đọc lúc chạy.
 
 ## Máy kiểm
-- Pre-commit chặn file mang tên bí mật (`secretNames`) lọt vào staging, kể cả commit do người làm.
+- Pre-commit chặn file mang tên bí mật (`secretNames`) lọt vào staging, kể cả commit do người làm (Do 1, 4).
 - Hook chặn lần ghi đưa GIÁ TRỊ bí mật vào file mã hoặc cấu hình git theo dõi (mật khẩu dạng chữ · chuỗi kết nối kèm mật khẩu ·
   khoá riêng · khoá truy cập đám mây); pre-commit soi cùng các mẫu đó trong phần diff đã stage. Cho qua: giá trị đọc từ biến môi
   trường · chỗ điền mẫu (`<password>` · `changeme`) · `.env` · văn bản `.md`. Bản mẫu được commit (`.env.example` · `.sample` · `.template`) vẫn bị
   soi, giá trị cấu hình không ngoặc (`password: x1`) vẫn tính, và lệnh shell ghi file (`>` · `Set-Content` · `tee`) bị soi như một lần ghi. File test: nhắc một lần mỗi phiên
-  (mật khẩu giả là bình thường). Nhóm bí mật không có cờ vượt.
+  (mật khẩu giả là bình thường). Nhóm bí mật không có cờ vượt (Do 1, 2).
 - Guard chặn lệnh shell làm hiện nội dung file khoá (`cat` ra màn hình · `head` · `base64` · `xxd` · pipe · `>>` vào file khác)
-  và công cụ Read trên file khoá; chép nguyên file thì cho qua.
+  và công cụ Read trên file khoá; chép nguyên file thì cho qua (Do 3).
 - `_ConfigVault` nằm ngoài mọi repo nên git không thấy; ghi vào đó là ghi ra ngoài dự án (`Rule_Gate_44_RepoScope`).
 - Bí mật nằm đúng một trong hai nhà (`_ConfigVault` · `.env`) hay không là phán đoán.

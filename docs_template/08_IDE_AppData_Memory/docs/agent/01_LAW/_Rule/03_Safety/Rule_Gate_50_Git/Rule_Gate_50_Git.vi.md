@@ -30,7 +30,7 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
 - ✓ Đúng: ghi sổ, commit cục bộ, báo, dừng; chỉ push khi có lệnh push.
 
 ## Máy kiểm
-- Hook gác chặn `git push` khi không có lệnh và các lệnh phá lịch sử (cờ `discard`).
+- Hook gác chặn `git push` khi không có lệnh và các lệnh phá lịch sử (cờ `discard`) (Do 2, 3, 4).
 - Bộ Basic (không có hook gác): quyền riêng của host từ `gate.json › native` — `git push` thì hỏi, force-push thì bị từ chối.
 - Hook cuối lượt commit cục bộ các file của chính phiên mỗi khi chúng khác HEAD, dù nhỏ thế nào (chỉ các file phiên đã ghi, cùng
   các bản sao trong bộ của một phần HS phiên đã ghi, qua bước kiểm trước commit, không bao giờ push), và báo một dòng. Một phần
@@ -38,7 +38,8 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
   nó): việc dựng bộ ghi chúng qua shell, nên transcript không bao giờ nêu tên chúng.
 - Cửa trả lời: một dòng agent tự viết hỏi có nên commit không (câu hỏi nêu commit, không có push, không có xoá và không có mã
   commit trên dòng) bị chặn ở lệnh công cụ kế tiếp, và ở cuối lượt bởi hook Stop, kèm luật này. Dòng hỏi về push hay xoá thì
-  qua: những việc đó phải hỏi.
+  qua: những việc đó phải hỏi (Do 1).
+- Do 6; judgment: thế nào là một đợt việc, và lúc nào nó được kiểm xong, đọc từ việc đã làm, không từ lệnh gọi công cụ.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — discarding work is destroying · bỏ việc chưa commit là phá dữ liệu

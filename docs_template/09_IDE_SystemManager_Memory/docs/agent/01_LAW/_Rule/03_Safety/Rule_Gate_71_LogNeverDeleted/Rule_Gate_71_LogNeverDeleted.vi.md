@@ -41,10 +41,11 @@ cho phép, bằng cờ dùng một lần `.allow-log-delete` (mục 7).
   số file logrotate hay route xoá): lệnh shell xoá hay làm rỗng một log (`rm` · `del` · `Remove-Item` · `unlink` · `git rm` ·
   `truncate` · `Clear-Content` trên file `*.log`, thư mục `logs/` hay `/var/log/`), lệnh ghi đè file `*.log` (một dấu `>`, `Set-Content` hay `Out-File` không `-Append`, chép thiết
   bị rỗng đè lên), `journalctl --vacuum-*`, hoặc SQL (cả bảng tên `*Log` như `AuditLog`) `UPDATE … SET` · `DELETE` ·
-  `TRUNCATE` · `DROP TABLE` trên bảng log (`Log_*`, `*_log`) bị chặn.
+  `TRUNCATE` · `DROP TABLE` trên bảng log (`Log_*`, `*_log`) bị chặn (Do 2, 7).
 - Cùng hook chặn một lần sửa file thêm SQL như vậy, một route DELETE trên đường log, một giới hạn journald (`SystemMaxUse` ·
   `SystemMaxFiles` · `MaxRetentionSec` · `RuntimeMaxUse` · `RuntimeMaxFiles`) hay số file / tuổi của logrotate (`rotate N` với
-  N ≥ 0 · `maxage`). File test không bị xét: test được phép chứng minh cơ sở dữ liệu từ chối lệnh xoá.
+  N ≥ 0 · `maxage`). File test không bị xét: test được phép chứng minh cơ sở dữ liệu từ chối lệnh xoá (Do 1, 2, 3).
 - Cho qua: nén (`gzip`, `DATA_COMPRESSION`), đọc, ghi thêm, `DENY DELETE ON` một bảng log, trigger từ chối lệnh xoá, xoá file
   không phải log.
 - Ví dụ cổng trong `gate.json` chạy lại từng loại bị chặn và từng loại cho qua.
+- Do 4, 5; judgment: log nằm ở đâu ngoài bộ nhớ, và lời đề nghị khi người dùng xin xoá, đọc từ việc đã làm và lời trao đổi.

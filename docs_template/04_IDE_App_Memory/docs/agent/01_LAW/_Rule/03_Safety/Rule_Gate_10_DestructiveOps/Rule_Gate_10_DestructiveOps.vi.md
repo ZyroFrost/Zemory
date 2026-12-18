@@ -35,10 +35,10 @@ chỉ được đọc, không bao giờ bị đổi.
   luật, tới khi có cờ `.allow-delete`. Miễn, không cần cờ: nháp của chính agent - thư mục nháp của phiên và mọi đường dẫn có đoạn
   `_scratch_*`, cả xoá đệ quy và glob - và các đích khác trong một thư mục tạm. Đích được đọc như shell đọc: một `cd` đứng trước,
   dấu nháy dính vào chữ, `$TEMP` / `$env:TEMP`, một biến gán trong lệnh, một `Get-ChildItem -Filter` nối ống vào `Remove-Item $_`.
-  Một đích không phải nháp trên cùng dòng vẫn phải hỏi.
+  Một đích không phải nháp trên cùng dòng vẫn phải hỏi (Do 2, 3, 5).
 - Một FILE script được đọc trước khi chạy: file mà trình thông dịch nêu, mọi file `node --test` nêu, mọi script dưới một thư mục nó
   nêu, và lệnh sau dấu `--` của wrapper heartbeat. Script repo đang theo dõi trong git là công cụ đã biết và không bị đọc; không có
-  git thì mọi script đều bị đọc. Một lần kiểm cú pháp không chạy gì và không bị đọc.
+  git thì mọi script đều bị đọc. Một lần kiểm cú pháp không chạy gì và không bị đọc (Do 2).
 - Script JS được đọc như code. Mỗi lời gọi xoá phải nhắm vào một thư mục tạm chính script tạo (`mkdtempSync` · `tempDir(` ·
   `tmpdir()` · một tên `_scratch_`), lần theo qua mọi lần nối, hàm phụ cục bộ và đối số truyền vào chúng, thành viên của object và
   destructuring; một đích có `..` ở bất kỳ đâu không bao giờ được tính, dù nó đứng ở chỗ nào trong lời gọi
@@ -54,6 +54,7 @@ chỉ được đọc, không bao giờ bị đổi.
 - Dữ liệu gốc: khoá đánh dấu `protected` (glob, ví dụ `data/*/01_raw`).
 - Bộ Basic (không guard): quyền riêng của host từ `gate.json › native` hỏi trước `rm -r` · `Remove-Item` · `git reset --hard` ·
   `git clean` · `git checkout --`; lệnh xoá giấu trong script thì ở đó không thấy, phần chữ của luật quyết.
+- Guard chặn một lần Write đè lên file đã có cho tới khi có cờ `.allow-overwrite`; Edit một vùng thì qua (Do 1). Guard chặn ghi vào đường mà khoá `protected` của marker nêu (Do 4).
 
 ## Links · Liên kết
 - Repo declares · Repo khai: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources · repo khai nguồn chỉ đọc
