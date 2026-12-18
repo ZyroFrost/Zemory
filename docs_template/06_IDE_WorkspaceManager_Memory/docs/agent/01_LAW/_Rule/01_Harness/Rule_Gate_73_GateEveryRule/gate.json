@@ -42,6 +42,17 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "t kiu thêm luật nhưng m ko hề biết luật luôn kèm hook"
+    },
+    {
+      "note": "Do 8 (hook-newdo.cjs): a new Keys law whose Check names its step with a keyword reminder only - no block, no judgment label",
+      "tool_name": "Write",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/gate.json": "{\"prompt\":{\"kind\":\"Rule_99\",\"re\":\"\\\\bsample\\\\b\",\"text\":\"x\"}}"
+      },
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/Rule_Keys_99_Sample.md",
+        "content": "---\nid: Rule_99\n---\n# Rule_Keys_99_Sample\n\n## Do\n1. Ask before guessing what the person meant.\n\n## Check\n- Keyword reminder on the words of the request (Do 1).\n"
+      }
     }
   ],
   "pass": [
@@ -55,6 +66,17 @@
       "tool_input": {
         "file_path": "D:/nowhere/docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_99_Sample/Rule_Gate_99_Sample.md",
         "content": "---\nid: Rule_99\n---\n# Rule_Gate_99_Sample\n\n## What\nA sentence of what only.\n"
+      }
+    },
+    {
+      "note": "Do 8 (hook-newdo.cjs): a new Keys law whose Check names its step with judgment: and why no machine can see it, gate.json keeps its prompt",
+      "tool_name": "Write",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/gate.json": "{\"prompt\":{\"kind\":\"Rule_99\",\"re\":\"\\\\bsample\\\\b\",\"text\":\"x\"}}"
+      },
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/Rule_Keys_99_Sample.md",
+        "content": "---\nid: Rule_99\n---\n# Rule_Keys_99_Sample\n\n## Do\n1. Ask before guessing what the person meant.\n\n## Check\n- Keyword reminder on the words of the request (Do 1); judgment: what the person meant shows in no tool call.\n"
       }
     }
   ]

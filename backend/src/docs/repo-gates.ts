@@ -18,6 +18,7 @@ import { coreIssueLines, coreIssues, folderCoreIssues, consCoverage, forcedChars
 import { isFolderHarness, skillsWithoutPrompt } from "./store.js";
 import { hpGateCoverage } from "./validate.js";
 import { slotCoverage, slotCoverageLines, type SlotCoverage } from "./slot-coverage.js";
+import { stepCoverage, stepCoverageLines, type StepCoverage } from "./step-coverage.js";
 
 export interface RepoGates {
   root: string;
@@ -45,6 +46,9 @@ export interface RepoGates {
   /** The repo that keeps HS: the slots whose duty has no working check (Rule_Gate_73 v6, slot-coverage.ts). null elsewhere -
    *  a repo's slots are copies of HS, and only HS can close their gaps. */
   slots: SlotCoverage | null;
+  /** The repo that keeps HS: every Do step of every law that no ## Check line names with a block or a judgment: label
+   *  (Rule_Gate_73 v8 Do 8, step-coverage.ts). null elsewhere, for the same reason as slots. */
+  steps: StepCoverage | null;
   /** Count of open gaps (0 = the repo runs every gate it should). */
   gaps: number;
 }
@@ -71,6 +75,9 @@ export function repoGates(root: string, name: string, home: string | null = home
   const skills = folder ? skillsWithoutPrompt(harnessPathsAt(root).skills, agentDir, home) : null;
   const store = join(root, "docs_template", "_Store", "02_STRUCTURE");
   const slots = existsSync(store) ? slotCoverage(store) : null;
+  const ruleShelf = join(root, "docs_template", "_Store", "01_LAW", "_Rule");
+  const steps = existsSync(ruleShelf) ? stepCoverage(ruleShelf) : null;
+  const stepGaps = steps ? steps.open + steps.laws.filter((l) => l.noCode).length : 0;
   const slotGaps = slots ? slots.openGap.length + slots.promiseNoCode.length + slots.unknownCode.length + slots.noCheck.length : 0;
   const gaps =
     (wiring === null ? 1 : wiring.length ? 1 : 0) +
@@ -81,8 +88,9 @@ export function repoGates(root: string, name: string, home: string | null = home
     (core.length || rules.missing.length ? 1 : 0) +
     (cons && cons.missing.length ? 1 : 0) +
     (skills && skills.length ? 1 : 0) +
-    (slotGaps ? 1 : 0);
-  return { root, name, wiring, precommit, hp, cons, top, readFirst, core, forced, rules, skills, slots, gaps };
+    (slotGaps ? 1 : 0) +
+    (stepGaps ? 1 : 0);
+  return { root, name, wiring, precommit, hp, cons, top, readFirst, core, forced, rules, skills, slots, steps, gaps };
 }
 
 /** All three pieces must be there — a latch file an OLD guard never calls is a rule in words only. */
@@ -118,5 +126,6 @@ export function repoGateLines(g: RepoGates): string[] {
   }
   if (g.skills && g.skills.length) out.push(`skill(s) with no keyword reminder (gate.json > prompt): ${g.skills.join(" · ")}`);
   if (g.slots) out.push(...slotCoverageLines(g.slots));
+  if (g.steps) out.push(...stepCoverageLines(g.steps));
   return out;
 }
