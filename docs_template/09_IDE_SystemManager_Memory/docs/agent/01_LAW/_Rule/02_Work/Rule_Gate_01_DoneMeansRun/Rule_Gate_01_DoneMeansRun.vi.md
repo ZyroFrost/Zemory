@@ -33,3 +33,4 @@ Thiếu một điều ⇒ việc còn dở, kể cả khi cổng xanh. Cách ph�
 - Hook kết thúc lượt chặn lượt có sửa mã mà không chạy lệnh kiểm nào (Do 1).
 - Hook nhắc một lần mỗi phiên khi ghi file test mới và khi mã tạo bảng lưu mới.
 - Do 2, 3, 5; judgment: phép kiểm có bị phá đúng chỗ nó canh không, máy thứ hai có dùng sản phẩm không, và app thật đã chạy, log đã đọc chưa, đọc từ việc đã làm, không từ một lệnh gọi công cụ.
+- Hook của guard `hook_pipe.cjs`: một lệnh kiểm hay dựng đẩy qua ống sang lệnh khác (`| tail` · `| head` · `| grep`) trên dòng sau đó dùng mã thoát (`&&` · `||` sau ống, `$?`, `EXIT=`) thì bị chặn, trừ khi dòng đặt `pipefail` hoặc đọc `PIPESTATUS`; `$LASTEXITCODE` của PowerShell và thân heredoc thì qua (Do 4).

@@ -163,9 +163,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 125 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.md` | 57 |
 | 126 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.vi.md` | 51 |
 | 127 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/gate.json` | 1 |
-| 128 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.md` | 53 |
-| 129 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.vi.md` | 35 |
-| 130 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/gate.json` | 91 |
+| 128 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.md` | 54 |
+| 129 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.vi.md` | 36 |
+| 130 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/gate.json` | 133 |
 | 131 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.md` | 56 |
 | 132 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.vi.md` | 51 |
 | 133 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/gate.json` | 32 |

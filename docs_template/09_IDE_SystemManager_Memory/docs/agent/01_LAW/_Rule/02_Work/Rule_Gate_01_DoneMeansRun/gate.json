@@ -1,7 +1,8 @@
 {
   "hook": [
     "hook.cjs",
-    "hook_test.cjs"
+    "hook_test.cjs",
+    "hook_pipe.cjs"
   ],
   "match": {
     "tool": [
@@ -49,8 +50,49 @@
         }
       }
     }
+    ,
+    {
+      "note": "Do 4 (hook_pipe.cjs): a build piped into tail, the next step chained on the pipe's exit code",
+      "tool_name": "Bash",
+      "tool_input": { "command": "node backend/scripts/build-dist.mjs 2>&1 | tail -5 && node backend/scripts/build-stamp.mjs" }
+    },
+    {
+      "note": "Do 4 (hook_pipe.cjs): a type check piped into head, then its 'exit code' echoed - it is head's",
+      "tool_name": "Bash",
+      "tool_input": { "command": "npx tsc -b 2>&1 | head -5; echo TSC_EXIT=$?" }
+    },
+    {
+      "note": "Do 4 (hook_pipe.cjs): PowerShell reads $? after a test piped into Select-Object",
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "npm test 2>&1 | Select-Object -Last 5; if ($?) { 'green' }" }
+    }
   ],
   "pass": [
+    {
+      "note": "Do 4 (hook_pipe.cjs): the check writes its own log and the exit code is read from it",
+      "tool_name": "Bash",
+      "tool_input": { "command": "npm test > gate.log 2>&1; echo EXIT=$?; tail -20 gate.log" }
+    },
+    {
+      "note": "Do 4 (hook_pipe.cjs): pipefail set first, so the pipe carries the check's code",
+      "tool_name": "Bash",
+      "tool_input": { "command": "set -o pipefail; npm run build 2>&1 | tail -8; echo \"exit=$?\"" }
+    },
+    {
+      "note": "Do 4 (hook_pipe.cjs): a pipe only to read the output, no exit code used",
+      "tool_name": "Bash",
+      "tool_input": { "command": "node --test backend/test/law-floor.test.mjs 2>&1 | tail -15" }
+    },
+    {
+      "note": "Do 4 (hook_pipe.cjs): PowerShell $LASTEXITCODE keeps the native program's code through Out-String",
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "$o = npm run build 2>&1 | Out-String; \"exit: $LASTEXITCODE\"" }
+    },
+    {
+      "note": "Do 4 (hook_pipe.cjs): a heredoc body that mentions a test and a pipe is data, not the command line",
+      "tool_name": "Bash",
+      "tool_input": { "command": "python - <<'EOF'\ns = 'npm test | tail'\nprint(s)\nEOF\necho done=$?" }
+    },
     {
       "note": "code without a storage layer",
       "files": {},
