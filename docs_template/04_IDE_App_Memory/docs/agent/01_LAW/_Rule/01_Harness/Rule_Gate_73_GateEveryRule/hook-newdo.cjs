@@ -70,7 +70,8 @@ function namedSteps(line) {
 /** Every step from `from` to `to` is named by a Check line that carries a `judgment:` label with its reason. */
 function judgedSteps(text, from, to) {
   const judged = new Set();
-  for (const b of checkBullets(text)) if (/\bjudgment:\s*\S.{8,}/i.test(b)) for (const n of namedSteps(b)) judged.add(n);
+  // the label opens the line or follows `;` / `.`; a `judgment:` quoted in backticks is a mention, not a label
+  for (const b of checkBullets(text)) if (/(?:^|[;.]\s+)judgment:\s*\S.{8,}/i.test(b)) for (const n of namedSteps(b)) judged.add(n);
   for (let i = from; i <= to; i++) if (!judged.has(i)) return false;
   return true;
 }

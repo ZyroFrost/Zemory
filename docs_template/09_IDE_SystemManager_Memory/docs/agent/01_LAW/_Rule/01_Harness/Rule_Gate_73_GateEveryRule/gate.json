@@ -53,6 +53,17 @@
         "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/Rule_Keys_99_Sample.md",
         "content": "---\nid: Rule_99\n---\n# Rule_Keys_99_Sample\n\n## Do\n1. Ask before guessing what the person meant.\n\n## Check\n- Keyword reminder on the words of the request (Do 1).\n"
       }
+    },
+    {
+      "note": "Do 8 (hook-newdo.cjs): two new steps, the Check names only the first as judgment - the second is named by no line",
+      "tool_name": "Write",
+      "files": {
+        "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/gate.json": "{\"prompt\":{\"kind\":\"Rule_99\",\"re\":\"\\\\bsample\\\\b\",\"text\":\"x\"}}"
+      },
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/Rule_Keys_99_Sample.md",
+        "content": "---\nid: Rule_99\n---\n# Rule_Keys_99_Sample\n\n## Do\n1. Ask before guessing what the person meant.\n2. Propose an answer with the question.\n\n## Check\n- Keyword reminder (Do 1); judgment: what the person meant shows in no tool call.\n"
+      }
     }
   ],
   "pass": [

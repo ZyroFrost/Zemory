@@ -45,6 +45,37 @@ function afterWrite(payload, abs) {
 const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const toolCases = (g) => (g && Array.isArray(g.block) ? g.block.filter((c) => c && c.tool_name).length : 0);
 
+// Do 8: a step no machine can see is named in `## Check` with `judgment: <why>`. The same reading as
+// backend/src/docs/step-coverage.ts (a hook is a standalone file and cannot import it).
+function checkBullets(text) {
+  const body = /^## Check\s*\r?\n([\s\S]*?)(?=\r?\n## |$(?![\s\S]))/m.exec(String(text || ""));
+  const out = [];
+  for (const l of (body ? body[1] : "").split(/\r?\n/)) {
+    if (/^\s*-\s/.test(l)) out.push(l.replace(/^\s*-\s/, ""));
+    else if (out.length && l.trim()) out[out.length - 1] += " " + l.trim();
+  }
+  return out;
+}
+function namedSteps(line) {
+  const out = new Set();
+  for (const m of line.matchAll(/\bDo\s+(\d+(?:\s*(?:-|–|,|·|and|&)\s*\d+)*)/g)) {
+    for (const part of m[1].split(/\s*(?:,|·|and|&)\s*/)) {
+      const r = /^(\d+)\s*(?:-|–)\s*(\d+)$/.exec(part.trim());
+      if (r) for (let i = Number(r[1]); i <= Number(r[2]); i++) out.add(i);
+      else if (/^\d+$/.test(part.trim())) out.add(Number(part.trim()));
+    }
+  }
+  return [...out];
+}
+/** Every step from `from` to `to` is named by a Check line that carries a `judgment:` label with its reason. */
+function judgedSteps(text, from, to) {
+  const judged = new Set();
+  // the label opens the line or follows `;` / `.`; a `judgment:` quoted in backticks is a mention, not a label
+  for (const b of checkBullets(text)) if (/(?:^|[;.]\s+)judgment:\s*\S.{8,}/i.test(b)) for (const n of namedSteps(b)) judged.add(n);
+  for (let i = from; i <= to; i++) if (!judged.has(i)) return false;
+  return true;
+}
+
 function check(payload) {
   try {
     const abs = String((payload.tool_input || {}).file_path || "").replace(/\\/g, "/");
@@ -60,14 +91,17 @@ function check(payload) {
     let g = null;
     try { g = parse(fs.readFileSync(gateFile, "utf8")); } catch { g = null; }
     if (g && g.core) return null;
+    // Do 8: the new steps are named in ## Check as judgment (no machine can see them) and the law keeps its keyword floor
+    if (g && g.prompt && g.prompt.re && judgedSteps(after, was + 1, now)) return null;
     const headGate = parse(atHead(gateFile));
     const blocking = g && (g.hook || (g.prompt && g.prompt.act));
     if (blocking && toolCases(g) > toolCases(headGate)) return null;
     return "BLOCKED (guard layer 1): Rule_Gate_73_GateEveryRule - this write gives " + m[1] + " a new Do step (" + was + " -> " +
       now + ") but its gate.json has no new blocking check: a keyword reminder only recalls, it never blocks. First build the " +
       "step's check (Skill_Harness_RuleGate §2-3): a hook*.cjs named in gate.json › hook, or an action door gate.json › prompt.act, " +
-      "with a block case and a pass case that carry tool_name; or write gate.json › core with why no machine can see the breach. " +
-      "Then write the step. There is no flag for this block.\n\nThe rule: Rule_Gate_73_GateEveryRule (Do 7).";
+      "with a block case and a pass case that carry tool_name; or, for a step no machine can see, a ## Check line naming it " +
+      "(`Do " + (was + 1) + "`) with `judgment: <why>` while gate.json keeps its prompt; or gate.json › core for a whole law out of " +
+      "sight. Then write the step. There is no flag for this block.\n\nThe rule: Rule_Gate_73_GateEveryRule (Do 7, Do 8).";
   } catch {
     return null; // a failing hook lets the call through
   }
