@@ -2,11 +2,11 @@
 id: Rule_11
 aka: 02-11
 name: verify-claims
-version: 16
+version: 17
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage, Skill_Harness_Audit]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v16 #7b7195c9a808
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v17 #2e6c2fa8e5e5
 ---
 # Rule_Gate_11_VerifyClaims — Not verified is not a fact
 
@@ -17,6 +17,7 @@ unverified, never filled in by guessing.
 
 ## When
 - About to state a number, a conclusion, a cause, or that something was done.
+- About to say data is complete, loaded, enough or right.
 - About to delete something.
 - About to list, report or ask about an item in a ledger (`04_TODO` · plan · changelog).
 
@@ -43,6 +44,11 @@ unverified, never filled in by guessing.
    pieces is dropped, and a piece is dropped only for being unneeded.
 10. A finding about data is stated only after the checks for data findings (`Skill_Harness_Audit` § Findings about data); a
     plausible cause is never offered before the amounts that show it.
+11. Data is called complete, loaded or right only after its VALUES were checked. A count of rows, keys or files proves the
+    shape, never the content. Every measure of the period or scope concerned is checked by machine, none left out, against a
+    second source or the previous periods; a measure that falls to zero or far from its usual level is reported as missing.
+    An automatic check that guards a load checks the values too, not only the counts. How: `Skill_Harness_Audit` § Is the
+    data complete.
 
 ## Example
 - Situation: the agent checks the customer table and reports "120 duplicate customers, propose deleting".
@@ -50,15 +56,21 @@ unverified, never filled in by guessing.
   them loses real data.
 - ✓ Right: count again another way (customer code, phone number); report the number only when both ways agree; unsure ⇒ say it is
   not verified.
+- Situation: asked whether last month's profit and loss data is complete, the agent counts 6,912 rows = 128 lines × 54 units,
+  the same as the month before.
+- ✗ Wrong: answer "complete"; the cost of goods is 19 million against 17.9 billion the month before and payroll is 0, because
+  the load ran before the books closed.
+- ✓ Right: sum every line of the month, set it beside the previous months and a second source, and report the lines that
+  collapsed as missing.
 
 ## Check
-- Keyword reminder: a request about what is left, an earlier session, a report or an audit shows this law. The ledger measure:
-  `zemory todo verify`.
+- Keyword reminder: a request about what is left, an earlier session, a report or an audit shows this law; so does a question
+  whether data is complete, enough or missing. The ledger measure: `zemory todo verify`.
 - Stop hook: a reply that states a result as just obtained (ran · passed N/N · tests pass · verified) in a turn that ran no
   tool, and names no time or commit it was measured at, is blocked once with this law.
 
 ## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Audit` — how to measure and the false-alarm traps · cách đo và bẫy báo oan
+- Implements · Thi hành: `Skill_Harness_Audit` — how to measure, the false-alarm traps and the completeness check · cách đo, bẫy báo oan và phép kiểm độ đủ
 - Implements · Thi hành: `Skill_Dev_Debug` — the cause of a bug taken from evidence · nguyên nhân lỗi lấy từ bằng chứng
 - Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done is measured · xong là đã đo
 - Related · Liên quan: `Rule_Gate_38_TodoDoor` — the ledger items · các mục trong sổ việc
