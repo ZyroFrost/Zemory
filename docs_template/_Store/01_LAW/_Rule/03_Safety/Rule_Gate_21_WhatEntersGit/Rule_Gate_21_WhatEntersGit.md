@@ -2,9 +2,10 @@
 id: Rule_21
 aka: 02-21
 name: what-enters-git
-version: 18
+version: 19
 kind: action
 code: 03_Safety
+checked: [Rule_Gate_50_Git, Rule_Gate_24_EolKeep]
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
 
@@ -63,6 +64,9 @@ that repo's `.env` — the repo's ONE private home.
   Test files: one reminder per session (fake passwords are normal). Secrets have no flag (Do 1, 2).
 - The guard blocks a shell command that shows a key file's contents (`cat` to the screen · `head` · `base64` · `xxd` · a pipe ·
   `>>` into another file) and the Read tool on a key file; a whole-file copy passes (Do 3).
+- Guard hook `hook_lfs.cjs`: a `git add` or `git commit <paths>` naming a heavy binary (`.pbix` · `.twb` · `.fig` · `.psd` ·
+  model weights such as `.onnx` `.safetensors` `.gguf`) in a repo whose `.gitattributes` has no `filter=lfs` line for that
+  extension is blocked; a quoted commit message is not read (Do 6).
 - `_ConfigVault` is outside every repo, so git never sees it; writing there is a write outside the project (`Rule_Gate_44_RepoScope`).
 - Whether a secret sits in the right one of the two homes (`_ConfigVault` · `.env`) is judgment.
 
