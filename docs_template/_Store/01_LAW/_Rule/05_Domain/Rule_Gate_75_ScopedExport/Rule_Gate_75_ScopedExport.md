@@ -52,11 +52,13 @@ them holds the duty of an export.
 - Hook: a write to a source file in any folder (pages, tests and other people's code excepted) that adds a file answer -
   `Content-Disposition: attachment`, `res.attachment` · `res.download` · `ctx.attachment`, `send_file(…, as_attachment=True)`,
   `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - to a file where no log call stands is blocked; the
-  same answer beside a log call passes.
+  same answer beside a log call passes (Do 3).
 - The rank and the one-year period are proven by each app's backend tests (Do 5: a viewer and an operator refused, a period
   crossing a year refused). In a family the frame holds the ranks once (`canExport`, `exportPeriodOk`, `useCanExport`) and the
   system-manager's export forms refuse a role below manager.
 - Keyword reminder: a request to export, download a list, or make a CSV or Excel file shows this rule.
+- Do 1, 2, 4, 5; judgment: the dialog, the backend's refusals, the file kept in memory and the tests live in each app and are
+  proven by that app's own backend and browser tests (`Skill_App_Export`); zemory's hook sees only a file answer with no log call.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Export` — the routes, the dialog and the tests · các route, hộp thoại và test
