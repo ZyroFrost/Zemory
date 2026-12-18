@@ -2,9 +2,10 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 13
+version: 14
 kind: judgment
 code: 03_Safety
+checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
 ---
 # Rule_Gate_04_ScratchFiles — A scratch file has a way out
 
@@ -42,6 +43,9 @@ deleted once used. A session keeps at most 5 scratch files at a time.
   copy or move target, a download (`-OutFile` · `-o`), a path named later on the line (`-Path`) (Do 4).
 - The pre-commit check blocks `_scratch_*` (Do 2).
 - The number of folders in the system temp folder is the same before and after a test run.
+- Guard hook `hook_tmp.cjs`: a new line of a code file (`.js` `.ts` `.mjs` `.cjs` `.py` …) that creates a temporary folder
+  (`mkdtemp(` · `mkdtempSync(` · `tempfile.mkdtemp(` · `TemporaryDirectory(`) with a prefix lacking `_scratch_` is blocked; a
+  comment is not judged (Do 6).
 - Do 1, 3, 5; judgment: whether a file is delivered or scratch, whether a tool forces a path, and why a pattern was added to `.gitignore`, are read from the purpose of the work, not from a tool call.
 - Do 7; judgment: a permission, nothing to block - the guard of `Rule_Gate_10_DestructiveOps` lets the agent's own scratch deletes through.
 
