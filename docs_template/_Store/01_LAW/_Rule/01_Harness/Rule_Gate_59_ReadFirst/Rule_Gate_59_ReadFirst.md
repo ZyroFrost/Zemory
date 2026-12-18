@@ -34,7 +34,7 @@ TODO ledger. Reading a little of a file does not count.
 
 ## Check
 - The read-first latch blocks the write until everything required is read; there is no flag. How it works (line counts,
-  compaction, the marker key `readFirst`, fail-open): the guard notes in `02_STRUCTURE/_Host/IDE`.
+  compaction, the marker key `readFirst`, fail-open): the guard notes in `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3).
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_63_SkillTrigger` — opening a skill before the work · mở skill trước khi làm

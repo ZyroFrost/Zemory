@@ -69,12 +69,13 @@ already given in the session, or one asked for.
   `.allow-` flag or asks to make one); no turn of the requester at all ⇒ the newest relay. A relay root blocks the flag, with
   no flag, unless it quotes the requester verbatim AND the quoted words name this repo (folder or package name); the block says
   to hand the work back and points at the law. A relay is the host's wrapper `<cross-session-message from=...>` opening a
-  line; a text that only names the tag (the summary after a compaction, a law) is none.
+  line; a text that only names the tag (the summary after a compaction, a law) is none (Do 3, 6).
 - Guard (`act-doors.cjs`): a block of the guard, of a rule hook or of the reply door, a one-time reminder and the Stop hook
   name the law's file instead of printing it (Do 8). The guard then holds every call of the session except a Read of that
   file from its first line to its end, and lets go once it is read; a law read once is not held again. No session id ⇒ the
   pointer alone.
 - Keyword reminder: a request about getting around a hook, exceeding one's authority or making a flag shows this law.
+- Do 1, 4, 5, 7; judgment: whether an action can be undone, what an approval covers, whether a block asks permission, and whether a word was already given, are read from the requester's words and the work.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — actions that cannot be undone · thao tác không đảo được

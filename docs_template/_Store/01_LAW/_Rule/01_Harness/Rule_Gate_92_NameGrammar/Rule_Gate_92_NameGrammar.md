@@ -55,12 +55,12 @@ first. The table is the one source; the machine reads the same table from `backe
 - ✓ Right: stop; propose a skill of family `Task` named for the onboarding (closest pattern) or a new pattern, and wait until it is fixed.
 
 ## Check
-- HS test: every part name parses against `harness-names.ts`; a name that does not is red.
-- HS test: every folder and file inside a part matches a line of the table; a name that does not is red.
+- HS test: every part name parses against `harness-names.ts`; a name that does not is red (Do 1).
+- HS test: every folder and file inside a part matches a line of the table; a name that does not is red (Do 1).
 - The table here and `harness-names.ts` list the same patterns (one source, two views).
 - Hook `hook.cjs`: a new part folder, chapter or part file on HS (a file tool,
   `mkdir`, a redirect, a copy or move target) whose name the table does not cover is blocked before it is written, by the same
-  `harness-names.ts`; no flag. A name already on disk is left to the HS test.
+  `harness-names.ts`; no flag. A name already on disk is left to the HS test (Do 1-3).
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — names are ASCII English · tên viết tiếng Anh ASCII

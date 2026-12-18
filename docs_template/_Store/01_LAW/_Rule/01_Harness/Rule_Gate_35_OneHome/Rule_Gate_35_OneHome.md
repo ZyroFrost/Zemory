@@ -45,7 +45,8 @@ calculation. Everything else points to it.
 - A hook blocks a new inline SQL query when the repo declares a query set - a literal in `.prepare()`, a literal that reads as
   SQL in `.exec()` · `.all()` · `.get()` · `.run()` · `.query()` · `.execute()` · `.raw()`, or such a literal kept in a variable
   that one of them is given; the person's word clears it with the one-use flag `.allow-one-home`. The other points are
-  judgment.
+  judgment (Do 7).
+- Do 1-6, 8, 9; judgment: whether a thing already exists, one concept keeps one name, a key holds for the whole system, a piece is copied, a screen repeats a function, a register repeats folders or two ways remain, is read from the whole repo; no tool call shows it.
 
 ## Links · Liên kết
 - Related · Liên quan: `Cons_Gate_12_SourceOfTruth` — where the repo names its business terms · nơi repo định nghĩa tên nghiệp vụ

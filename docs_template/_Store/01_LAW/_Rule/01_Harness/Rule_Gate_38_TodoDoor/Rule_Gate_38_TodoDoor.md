@@ -37,7 +37,8 @@ leaves the ledger in the same turn. This is the only law about the TODO ledger; 
 
 ## Check
 - The guard blocks a new open item in `04_TODO` without the flag `.allow-todo`, written with a file tool or a shell command
-  (`echo >>` · `Add-Content` · a heredoc · `sed -i`); the path is compared without case on Windows.
+  (`echo >>` · `Add-Content` · a heredoc · `sed -i`); the path is compared without case on Windows (Do 2).
+- Do 1, 3, 4, 5; judgment: whether work is within reach, an item measured finished, and when archive runs, are read from the work; Do 4 names the marks `zemory archive` moves and blocks nothing.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_SessionClose` — closing items and archiving at session end · đóng mục và dời sổ cuối phiên

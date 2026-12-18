@@ -40,7 +40,9 @@ skill's type: every step of a `process` skill is due; a `design` skill only sugg
 ## Check
 - The read-first latch asks for the skill at the doors a machine can see (`gate.json › read` of the skill: writing under
   `frontend/` ⇒ the app-base skill; running a mail script ⇒ the write-style skill).
-- The store reds a skill whose header has no `type:` or a value other than `process` / `design`.
+- The store reds a skill whose header has no `type:` or a value other than `process` / `design` (Do 2).
+- The read-first latch blocks the write at those doors until the repo's copy of the skill was read whole in the session (Do 1, 3).
+- Do 4; judgment: a thought that skips a skill is seen only in the reasoning.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_62_DesignChangeApproval` — showing a design suggestion first · trình gợi ý thiết kế trước

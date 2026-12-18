@@ -67,8 +67,8 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
 - The repo's guard blocks every Write / Edit under the four harness folders, no flag (the path compared without case on
   Windows), and every shell command that writes there (`sed -i` · a redirect · `Set-Content` · a copy); a fill of a frame keeps the frame's
   sections as they are and passes only with the requester's one-use flag `.allow-docs-write`; an article of the repo's own (`Cons_*_1NN`, no `from:`) passes with the requester's one-use flag
-  `.allow-docs-write`. A write into HS needs that flag too (`Rule_Gate_79_HarnessEdit`).
-- conform `harness-edited-here`: a copy that differs from what was assembled is red.
+  `.allow-docs-write`. A write into HS needs that flag too (`Rule_Gate_79_HarnessEdit`) (Do 3).
+- conform `harness-edited-here`: a copy that differs from what was assembled is red (Do 3).
 - No machine blocks a message asking the zemory session for HS work. When one reaches it (a part name with a word of change,
   or a sync asked of it), the prompt hook tells the zemory session whose work it is (step 7): a `05_Domain` law or a skill
   not of the harness => hand it back; a shared law => zemory's on the requester's words naming it; busy => a session with no
@@ -79,6 +79,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
   is up to date with the store" is red while a set is behind.
 - Two syncs never write one folder at once: the set rebuild and each repo pass hold a lock in `.harness-state/`; a sync that
   meets another one writing waits, then stops and names the holder, writing nothing.
+- Do 1, 2, 4, 6, 7, 8; judgment: which copy a session reads, what a frame leaves blank, what a frame lacks, and which session does HS work, are read from the work and the person's words.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — the steps of a change on HS and of carrying it to the repos · các bước sửa trên HS và đưa xuống các repo

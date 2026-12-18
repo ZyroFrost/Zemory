@@ -33,7 +33,8 @@ harness folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes i
 
 ## Check
 - The guard blocks every write into HS and the other harness files above without the one-use flag `.allow-docs-write`; the
-  flag is created only when the requester has approved.
+  flag is created only when the requester has approved (Do 1, 2).
+- Do 3, 4; judgment: who wrote a sentence of a plan or a law, and which breach cannot be undone, are read from the history and the law; `zemory gates` (`Rule_Gate_73_GateEveryRule`) counts the checks a law has.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — choosing and building a machine check · chọn và dựng chốt máy

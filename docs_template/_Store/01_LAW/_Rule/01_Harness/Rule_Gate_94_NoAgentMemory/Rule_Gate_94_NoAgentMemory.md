@@ -45,9 +45,10 @@ machine check: a law in HS with its hook, a skill, a slot, or the repo's own doc
 - The memory guard (`zemory hook memory-guard`, PreToolUse on `Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`, installed
   per machine by `zemory hook install`) blocks a file tool aimed into a `.claude/projects/<p>/memory/` folder and a shell
   command that names such a folder and writes (redirect · copy · move · write cmdlets · in-place edit). Reading and deleting
-  pass (deleting is `Rule_Gate_10_DestructiveOps`'s). No flag lets a write through.
+  pass (deleting is `Rule_Gate_10_DestructiveOps`'s). No flag lets a write through (Do 1).
 - `zemory hook install` also sets `autoMemoryEnabled: false` in `~/.claude/settings.json`.
-- `zemory gates` reds a machine where the memory guard is not installed.
+- `zemory gates` reds a machine where the memory guard is not installed (Do 4).
+- Do 2, 3; judgment: which law already covers a lesson, and whether the person was told, are read from HS and the reply.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — how a lesson reaches HS · cách một bài học vào HS

@@ -31,7 +31,8 @@ touches a law or a constitution frame. This law stands above every other law on 
 
 ## Check
 - The read-first latch blocks the first write under `docs_template/_Store/01_LAW/` or `docs/agent/01_LAW/` until
-  `Skill_Harness_RuleGate` was read whole or loaded as a skill in the session; no flag.
+  `Skill_Harness_RuleGate` was read whole or loaded as a skill in the session; no flag (Do 1).
+- Do 2, 3; judgment: whether a law holds only its duty, and which skill a piece of how-to belongs in, are read from the text.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — the law spec: what a law holds and how it is written · quy cách luật: luật chứa gì và viết thế nào
