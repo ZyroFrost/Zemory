@@ -41,11 +41,11 @@ approval before doing it. Original inputs received from outside are only read, n
   that removes a law number, until the flag `.allow-delete` exists. Exempt with no flag: the agent's own scratch - the session's
   scratch folder and any path with a `_scratch_*` segment, recursive and globs too - and other targets in a temp folder. The
   target is read the way the shell reads it: a `cd` before it, quotes glued to a word, `$TEMP` / `$env:TEMP`, a variable set in
-  the command, a `Get-ChildItem -Filter` piped into `Remove-Item $_`. A target that is not scratch on the same line still asks.
+  the command, a `Get-ChildItem -Filter` piped into `Remove-Item $_`. A target that is not scratch on the same line still asks (Do 2, 3, 5).
 - A script FILE is read before it runs: the one an interpreter names, every file `node --test` names, every script
   under a folder it names, and the
   command after the heartbeat wrapper's `--`. A script the repo tracks in git is a known tool and is not read; with no git, every
-  script is read. A syntax check runs nothing and is not read.
+  script is read. A syntax check runs nothing and is not read (Do 2).
 - A JS script is read as code. Each delete call must aim at a
   temp folder the script made itself (`mkdtempSync` · `tempDir(` · `tmpdir()` · a `_scratch_` name), followed through any
   number of joins, local helpers and the arguments they are called with, object members and destructuring; a target holding
@@ -62,6 +62,7 @@ approval before doing it. Original inputs received from outside are only read, n
 - Original inputs: the marker key `protected` (globs, for example `data/*/01_raw`).
 - A Basic set (no guard): the host's own permissions from `gate.json › native` ask before `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; a delete hidden in a script is not seen there, the text decides.
+- The guard blocks a Write over an existing file until the flag `.allow-overwrite` exists; an Edit of a region passes (Do 1). The guard blocks a write to a path the marker key `protected` names (Do 4).
 
 ## Links · Liên kết
 - Repo declares · Repo khai: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources · repo khai nguồn chỉ đọc

@@ -34,7 +34,7 @@ command. History is never rewritten or destroyed without asking first.
 - ✓ Right: write the ledger, commit locally, report, stop; push only on a push command.
 
 ## Check
-- The guard blocks `git push` without a command and the history-breaking commands (flag `discard`).
+- The guard blocks `git push` without a command and the history-breaking commands (flag `discard`) (Do 2, 3, 4).
 - A Basic set (no guard): the host's own permissions from `gate.json › native` — `git push` asks, a force-push is denied.
 - The end-of-turn hook commits the session's own files locally whenever they differ from HEAD, however small (only the files the
   session wrote, plus the set copies of a store part it wrote, through the pre-commit check, never pushed), and says so in one
@@ -43,7 +43,8 @@ command. History is never rewritten or destroyed without asking first.
   assembling writes them through a shell, so the transcript never names them.
 - Reply door: a line of the agent's own text that asks whether to commit (a question naming a commit, with no push, no
   delete and no commit hash on the line) is blocked at the next tool call, and at the end of the turn by the Stop hook, with
-  this law. A line asking about a push or a delete passes: those do ask.
+  this law. A line asking about a push or a delete passes: those do ask (Do 1).
+- Do 6; judgment: what one batch of work is, and when it is checked, is read from the work, not from a tool call.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — discarding work is destroying · bỏ việc chưa commit là phá dữ liệu

@@ -39,9 +39,11 @@ deleted once used. A session keeps at most 5 scratch files at a time.
 
 ## Check
 - A hook blocks a new file in the session's scratch folder once it already holds 5 files (no flag): a write, a redirect, a
-  copy or move target, a download (`-OutFile` · `-o`), a path named later on the line (`-Path`).
-- The pre-commit check blocks `_scratch_*`.
+  copy or move target, a download (`-OutFile` · `-o`), a path named later on the line (`-Path`) (Do 4).
+- The pre-commit check blocks `_scratch_*` (Do 2).
 - The number of folders in the system temp folder is the same before and after a test run.
+- Do 1, 3, 5; judgment: whether a file is delivered or scratch, whether a tool forces a path, and why a pattern was added to `.gitignore`, are read from the purpose of the work, not from a tool call.
+- Do 7; judgment: a permission, nothing to block - the guard of `Rule_Gate_10_DestructiveOps` lets the agent's own scratch deletes through.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — deleting goes through approval · xoá phải được duyệt
