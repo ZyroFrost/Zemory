@@ -1,5 +1,5 @@
 ---
-version: 126
+version: 138
 lang: vi
 ---
 
@@ -481,7 +481,8 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   (`Empty` của khung, `sasinShell.empty`); chỗ chờ là spinner lớn của bộ mẫu, chữ chỉ cho trình đọc màn hình (`Loading`,
   `sasinShell.loading`). Không bao giờ để một dòng chữ trơ như "không có dòng khớp" hay "đang tải". [state-template] (v121) Một ô trong hàng bảng có
   các ô khác là giá trị của hàng đó, không phải trạng thái: "chưa có chỉ tiêu" ở ngày chưa đặt chỉ tiêu (đúng chữ `app-report`
-  rp-pct-sane yêu cầu) được qua; hàng một ô của bảng trống vẫn là trạng thái.
+  rp-pct-sane yêu cầu) được qua; hàng một ô của bảng trống vẫn là trạng thái. (v137) Tên của một điểm dữ liệu là giá trị
+  lấy từ dữ liệu, không phải trạng thái: tên thanh xếp hạng, mục chú thích hay dấu của biểu đồ đọc "Không có dấu hiệu…" được qua.
 
 - **Trường nhiều giá trị là slicer có ô tìm** (`data-searchable`; v31): nhà hàng, món, nhân viên mà báo cáo lọc chéo
   nằm trên bộ lọc duy nhất của trang; ô chọn thường vẫn tối đa 10 giá trị. [filter-set]

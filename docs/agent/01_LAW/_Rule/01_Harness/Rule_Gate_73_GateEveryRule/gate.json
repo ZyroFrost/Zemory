@@ -1,9 +1,10 @@
 {
   "gate": "gates",
+  "hook": "hook-newdo.cjs",
   "prompt": {
     "kind": "Rule_73",
-    "re": "\\b(them luat|viet luat|luat moi|dung (cong|hook|chot)|chot may|cong kiem|(ko|khong|chua) (co )?hook|quen luat|agent quen|nhac (lai )?luat|tu khoa (nhac|hook))\\b|sót\\s+(cổng|luật|được)|không\\s+có\\s+cổng|lọt\\s+cổng",
-    "text": "[zemory] Rule_Gate_73_GateEveryRule: every law and slot gets the strongest machine check the machine can see - at least a keyword reminder; a word the reminder missed is added to its re in the same session."
+    "re": "\\b(them luat|viet luat|luat moi|dung (cong|hook|chot)|chot may|cong kiem|(ko|khong|chua) (co )?hook|quen luat|agent quen|nhac (lai )?luat|tu khoa (nhac|hook)|(kem|co) hook|hook (nhac|chan)|luat (luon )?kem hook)\\b|sót\\s+(cổng|luật|được)|không\\s+có\\s+cổng|lọt\\s+cổng",
+    "text": "[zemory] Rule_Gate_73_GateEveryRule: every law and slot gets the strongest machine check the machine can see - a BLOCK (hook · act door · gate) wherever a breach is visible, a keyword reminder only where it is not; a new Do step lands with its blocking check in the same change (Do 7)."
   },
   "block": [
     {
@@ -25,12 +26,36 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "luật này không có cổng chặn"
+    },
+    {
+      "note": "a missed request: a law was added with a keyword reminder only",
+      "prompt": "luật mà ko có hook nhắc và chặn là vô nghĩa nha"
+    },
+    {
+      "note": "Do 7 (hook-newdo.cjs): a new law on HS gets a Do step while its folder has no gate.json with a blocking check",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "D:/nowhere/docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_99_Sample/Rule_Gate_99_Sample.md",
+        "content": "---\nid: Rule_99\n---\n# Rule_Gate_99_Sample\n\n## Do\n1. Check every value before calling data complete.\n\n## Check\n- Keyword reminder only.\n"
+      }
+    },
+    {
+      "note": "a missed request, recorded by zemory gates learn",
+      "prompt": "t kiu thêm luật nhưng m ko hề biết luật luôn kèm hook"
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút"
+    },
+    {
+      "note": "Do 7: a law written on HS with no Do step added",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "D:/nowhere/docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_99_Sample/Rule_Gate_99_Sample.md",
+        "content": "---\nid: Rule_99\n---\n# Rule_Gate_99_Sample\n\n## What\nA sentence of what only.\n"
+      }
     }
   ]
 }

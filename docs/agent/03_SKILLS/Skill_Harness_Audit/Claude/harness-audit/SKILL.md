@@ -2,10 +2,10 @@
 id: Skill_Harness_Audit
 aka: audit
 name: harness-audit
-version: 26
+version: 27
 type: process
 description: Run a full review of the project across every dimension, verifying each finding against real files before reporting it. Use only when explicitly asked for a thorough audit, or before a major milestone such as a release or a large batch of changes. This is not a quick check. Vietnamese triggers - "audit toàn diện", "soi hết", "kiểm tra toàn bộ", "rà lại hết", "review tổng thể".
-from: _Store/03_SKILLS/Skill_Harness_Audit @v26 #4e4076587cbd
+from: _Store/03_SKILLS/Skill_Harness_Audit @v27 #e92e2f62b7c4
 ---
 
 # audit — a full review
@@ -287,6 +287,18 @@ them all stuffs the ledger, and the ledger is loaded in EVERY session.
 - Asked why two totals differ ⇒ measure both totals, build the bridge from one to the other with an amount on every step, mark
   each step as causing, offsetting or unclear, and only then name the causes. A count mismatch (orders vs units, names) is kept
   apart from a money gap.
+
+### Is the data complete (`Rule_Gate_11_VerifyClaims` Do 11)
+- A row count, a key count or "every unit has every line" proves the shape only. A load that ran before the source closed has
+  every row with the wrong values.
+- Sum every measure (every line, every column of money or quantity) of the period by machine, none skipped, and set each one
+  beside the previous three periods and, when one exists, a second source (the department's own file, the source system).
+- Name as missing: a measure at zero or blank where the previous periods had values; a measure off its usual level by far
+  (as a guide, under half or over double the average of the previous periods); a group whose total exists while its member
+  lines are empty.
+- Say which period was compared and how; "complete" is said only when no measure is named.
+- An automatic check that guards a periodic load (a gate, a monitor, a test) carries this value comparison beside its counts;
+  a check that only counts rows is a check that cannot go red on the commonest fault.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ
