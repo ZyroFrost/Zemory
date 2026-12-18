@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
@@ -31,6 +31,8 @@ lang: vi
 - ✓ Đúng: làm ngay (với sự cho phép mà `Rule_Gate_79_HarnessEdit` đòi), ghi changelog; sổ chỉ giữ việc thật sự chưa làm kịp.
 
 ## Máy kiểm
+- Hook của guard `hook_block.cjs`: lần Edit có đoạn cũ chồng lên khối `zemory:standard-todo` của `04_TODO`, hay lần Write làm khối đó
+  khác với file trên đĩa, thì bị chặn; không có cờ (Do 6).
 - Guard chặn mục mở mới trong `04_TODO` khi chưa có cờ `.allow-todo`, ghi bằng công cụ file hay lệnh shell (`echo >>` ·
   `Add-Content` · heredoc · `sed -i`); trên Windows đường dẫn so không phân biệt hoa thường (Do 2).
 - Do 1, 3, 4, 5; judgment: việc có làm ngay được không, mục đã đo là xong chưa, và lúc nào chạy archive, đọc từ việc đã làm; Do 4 nêu các dấu `zemory archive` dời, không chặn gì.
