@@ -27,7 +27,8 @@ Anh.
   giá trị của từ điển giao diện tiếng Việt (`i18n/vi.json` …), chữ và nhãn JSX trong `.tsx` `.jsx` `.vue`, `.txt` và `.html` —
   ghi bằng công cụ file hay lệnh shell. Một dòng bị bắt khi có ít
   nhất một âm tiết chắc chắn là tiếng Việt (`khong` · `duoc` · `nguoi` …) hoặc bốn hư từ (`va` · `cua` · `cho` …), nên cụm ngắn toàn
-  từ trùng tiếng Anh hay tên riêng có thể lọt.
+  từ trùng tiếng Anh hay tên riêng có thể lọt (Do 1).
 - Comment có dấu trong mã do `Rule_Gate_29_CodeLanguage` chặn.
 - Soát cả repo (gồm chuỗi trong mã và file khác): `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`. Cách đo và bẫy báo
   oan: `.claude/skills/harness-audit/SKILL.md` mặt 11 · 12.
+- Do 3, 4; judgment: tên do hệ khác đặt, và điều khoản ngôn ngữ repo nới, đọc từ nguồn và hiến pháp.

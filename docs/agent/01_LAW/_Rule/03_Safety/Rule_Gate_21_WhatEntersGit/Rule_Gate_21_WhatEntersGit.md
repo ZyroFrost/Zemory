@@ -5,7 +5,7 @@ name: what-enters-git
 version: 18
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v18 #8f4957566c3d
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v18 #658b0904a63b
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
 
@@ -55,15 +55,15 @@ that repo's `.env` — the repo's ONE private home.
   each repo names the login and the server; the job reads it at run time.
 
 ## Check
-- The pre-commit check blocks a file with a secret name (`secretNames`) from being staged, also for commits made by a person.
+- The pre-commit check blocks a file with a secret name (`secretNames`) from being staged, also for commits made by a person (Do 1, 4).
 - A hook blocks a write that puts a secret VALUE into a tracked code or setting file (a literal password · a connection string with
   a password · a private key · a cloud access key); the pre-commit check looks for the same patterns in the staged diff. Passed: a
   value read from an environment variable · a placeholder (`<password>` · `changeme`) · `.env` · `.md` text. A committed
   example copy (`.env.example` · `.sample` · `.template`) is judged, an unquoted config value (`password: x1`) counts, and a
   shell command that writes a file (`>` · `Set-Content` · `tee`) is judged like a write.
-  Test files: one reminder per session (fake passwords are normal). Secrets have no flag.
+  Test files: one reminder per session (fake passwords are normal). Secrets have no flag (Do 1, 2).
 - The guard blocks a shell command that shows a key file's contents (`cat` to the screen · `head` · `base64` · `xxd` · a pipe ·
-  `>>` into another file) and the Read tool on a key file; a whole-file copy passes.
+  `>>` into another file) and the Read tool on a key file; a whole-file copy passes (Do 3).
 - `_ConfigVault` is outside every repo, so git never sees it; writing there is a write outside the project (`Rule_Gate_44_RepoScope`).
 - Whether a secret sits in the right one of the two homes (`_ConfigVault` · `.env`) is judgment.
 

@@ -51,4 +51,5 @@ xuất kèm câu trả lời cho ba câu hỏi.
 - Nhắc theo hành động (`gate.json › prompt.act`): lời gọi công cụ của chính agent đặt một giới hạn như vậy bị dừng một lần mỗi
   phiên kèm luật này; gọi lại đúng lệnh đó thì qua. Bị bắt: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
   đi kèm `SET statement_timeout` hay một giới hạn thời gian khác, `CONNECTION LIMIT`, `-ExecutionTimeLimit` của task chạy theo
-  lịch, trong lệnh shell, heredoc hay file đang ghi. Lệnh `SET` cho phiên riêng của agent không bị bắt.
+  lịch, trong lệnh shell, heredoc hay file đang ghi. Lệnh `SET` cho phiên riêng của agent không bị bắt (Do 4).
+- Do 1, 2, 3, 5, 6, 7; judgment: cái gì nằm ngoài yêu cầu, yêu cầu rộng tới đâu, cái gì được bảo cắt và động từ có phải là xác minh không, đọc từ lời người dùng.

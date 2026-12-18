@@ -5,7 +5,7 @@ version: 5
 kind: action
 code: 05_Domain
 checked: [Skill_App_Report, Skill_App_SneatGlass, Rule_Gate_97_BarOneSize]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v5 #870dbeb59df2
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_98_FigureCardTone @v5 #bd31351f494b
 ---
 # Rule_Gate_98_FigureCardTone — A figure card wears the frame's plain card fill; its tone lives on its icon
 
@@ -37,7 +37,7 @@ colour; the change line takes the colour of what the change means (good, bad, fl
   `background-color` / `background-image` declaration, a coloured border on one side, an inset shadow along one side
   (`inset 4px 0 0 …`), or the whole border or outline in a tone's colour (`var(--tone…)`, `var(--kpi-c…)`); nested rules are
   read with their parents joined. Passed: a rule on what is inside the card (its title, figure, % line, icon) · a hover · a
-  border set to `0` / `none` · a repo of another style · a declaration already there. The hook failing lets the write through.
+  border set to `0` / `none` · a repo of another style · a declaration already there. The hook failing lets the write through (Do 2).
 - What the hook cannot see (an inline style, a card drawn by a script) the shared rule `rp-card-tone` of
   `scripts/report_layout_check.mjs` (skill app-report) catches on the drawn page: a figure card whose fill differs from the
   frame's card fill fails.

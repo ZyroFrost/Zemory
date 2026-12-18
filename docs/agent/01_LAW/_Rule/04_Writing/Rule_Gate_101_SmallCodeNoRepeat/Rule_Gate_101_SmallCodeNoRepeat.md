@@ -5,7 +5,7 @@ version: 2
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Keys_81_FollowExistingPattern, Skill_App_Base, Rule_Gate_35_OneHome]
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_101_SmallCodeNoRepeat @v2 #9b9cdfe230cb
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_101_SmallCodeNoRepeat @v2 #52357c3e7b0f
 ---
 # Rule_Gate_101_SmallCodeNoRepeat — Code is cut into small files, and code written twice becomes one function
 
@@ -45,7 +45,8 @@ stops a long file or a copied block, so this is a law of its own.
 - A hook blocks a Write or Edit of a source file that would end over 300 lines and longer than it was, and one that leaves the
   same 8 meaningful lines (not blank, not a lone bracket, not a comment or an import) twice in the file when the call wrote one
   of them, or that writes 8 such lines already standing in a source file beside it (same folder; at most 50 files read, none over
-  200 KB). It names the file, the line count or the two places, and the way to cut.
+  200 KB). It names the file, the line count or the two places, and the way to cut (Do 1, 2, 4).
+- Do 3, 5; judgment: where data and outside calls sit, and whether a file is generated or someone else's, are read from the code.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code and names in English · mã và tên viết tiếng Anh

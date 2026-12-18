@@ -5,7 +5,7 @@ name: fail-loud
 version: 9
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud @v9 #c9997deffed7
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud @v9 #4dc6d14caa7e
 ---
 # Rule_Keys_22_FailLoud — A failure must show
 
@@ -29,6 +29,7 @@ stops the chain with a non-zero exit; a half-written product is a failure and is
 
 ## Check
 - Keyword reminder: a request about a pipeline, job, background run, hang or crash shows this law; the rest is judgment.
+- Do 1-3; judgment: whether a surface shows its dead background, a stage names itself on failure and a product is whole, is read from the design and the run of each program.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — a half-done run is not done · chạy dở không phải xong

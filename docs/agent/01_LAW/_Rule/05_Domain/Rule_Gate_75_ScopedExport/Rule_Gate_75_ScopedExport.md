@@ -1,11 +1,11 @@
 ---
 id: Rule_75
 name: scoped-export
-version: 3
+version: 4
 kind: action
 code: 05_Domain
 checked: [Skill_App_Export, Skill_App_Base, Rule_Keys_90_AppFamilyContract, Rule_Keys_87_NoSilentBlankPage]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_75_ScopedExport @v3 #506d2bf842dc
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_75_ScopedExport @v4 #76d465ddea78
 ---
 # Rule_Gate_75_ScopedExport — Data leaves an app as a file only with a scope, picked columns, a chosen format and a log row
 
@@ -21,21 +21,24 @@ them holds the duty of an export.
 - About to write a backend answer that sends a file (`Content-Disposition: attachment`).
 
 ## Do
-1. The button opens a dialog, never a file. The dialog shows:
+1. The button is shown only to a role of manager or above in the app (in a family: manager and admin of the frame's four ranks;
+   the rank alone decides, no grant per person). It opens a dialog, never a file. The dialog shows:
    - the scope: the page's filters or a saved group's - at least one filter, a period counting as one;
-   - the period of the data;
+   - the period of the data, inside one calendar year;
    - the columns, picked from ONE fixed list of the app, personal data marked; none personal ticked when it opens;
    - the format: CSV (UTF-8 with a BOM) or Excel (.xlsx);
    - where to save: the browser's "Save as" where it has one, else the browser's downloads;
    - the number of rows before the file is made;
    - the purpose, required when a personal column is picked.
 2. The backend refuses, closed on failure: no scope · a column not in the list (a column name never reaches the SQL from the
-   request) · a personal column without a purpose · a format not offered · a role below the export's rank.
+   request) · a personal column without a purpose · a format not offered · a role below manager · a period whose first and last
+   day are not in one calendar year.
 3. The log row - rows · scope · columns · purpose · format, the app's export code, level warn - is written BEFORE the file leaves;
    a row that cannot be written means no file.
 4. The file is built in memory, never kept on the server, sent with `Cache-Control: no-store`, named
    `<app>-<entity>-<yyyymmdd-hhmm>.<ext>`.
-5. Tests: rank · no scope · an unknown column · no purpose · the log row first · a failed log gives no file · the column order;
+5. Tests: rank (a viewer and an operator refused, a manager let through) · a period crossing a year · no scope · an unknown
+   column · no purpose · the log row first · a failed log gives no file · the column order;
    breaking each condition turns a test red. The browser test opens the dialog from the button.
 
 ## Example
@@ -50,8 +53,13 @@ them holds the duty of an export.
 - Hook: a write to a source file in any folder (pages, tests and other people's code excepted) that adds a file answer -
   `Content-Disposition: attachment`, `res.attachment` · `res.download` · `ctx.attachment`, `send_file(…, as_attachment=True)`,
   `FileResponse(…, as_attachment=True)`, `return File(bytes, type, name)` - to a file where no log call stands is blocked; the
-  same answer beside a log call passes.
+  same answer beside a log call passes (Do 3).
+- The rank and the one-year period are proven by each app's backend tests (Do 5: a viewer and an operator refused, a period
+  crossing a year refused). In a family the frame holds the ranks once (`canExport`, `exportPeriodOk`, `useCanExport`) and the
+  system-manager's export forms refuse a role below manager.
 - Keyword reminder: a request to export, download a list, or make a CSV or Excel file shows this rule.
+- Do 1, 2, 4, 5; judgment: the dialog, the backend's refusals, the file kept in memory and the tests live in each app and are
+  proven by that app's own backend and browser tests (`Skill_App_Export`); zemory's hook sees only a file answer with no log call.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Export` — the routes, the dialog and the tests · các route, hộp thoại và test

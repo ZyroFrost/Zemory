@@ -5,7 +5,7 @@ version: 4
 kind: action
 code: 05_Domain
 checked: [Skill_App_SneatGlass, Skill_App_Shell, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize @v4 #341282085784
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize @v4 #a48c43ae8a49
 ---
 # Rule_Gate_97_BarOneSize — Every control of the page bar is the bar's one size
 
@@ -35,10 +35,11 @@ of its own.
 - The hook blocks a write to a style file that adds, under a selector of a control of the page bar, a height (or a width for a
   button) given as a number in `px` · `rem` · `em` instead of `var(--tool-h)`. Passed: `var(--tool-h)` and `calc()` of it ·
   a list, a popover, an icon or a mark inside a control · a field's width · a repo not of a Sneat style · a declaration already
-  there. A nested rule (SCSS, Less, CSS nesting with `&`) is read with its parents joined. The hook failing lets the write through.
+  there. A nested rule (SCSS, Less, CSS nesting with `&`) is read with its parents joined. The hook failing lets the write through (Do 1).
 - What the hook cannot see (an inline style, a size from a script, a rule of the kit) the shared rule `bar-one-size` of
   `scripts/sneat_glass_check.mjs` (skill app-sneat-glass) catches on the drawn page: it runs on every page in the repo's browser
   test and in the live check, and fails a control drawn more than 1 px off `--tool-h` or an icon-only button that is not square.
+- Do 2, 3; judgment: where the bar's size is changed, and which field keeps its own width, are read from the stylesheet; the hook of Do 1 blocks a control given a number.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_SneatGlass` — the page bar and its shared rules · thanh trang và luật chung của nó
