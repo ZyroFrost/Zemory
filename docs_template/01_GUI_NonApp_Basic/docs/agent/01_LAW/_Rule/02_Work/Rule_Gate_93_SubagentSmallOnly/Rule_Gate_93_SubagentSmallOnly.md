@@ -5,7 +5,7 @@ version: 3
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v3 #6d55444e1d26
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v3 #c254ec0df5d7
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 
@@ -38,9 +38,10 @@ progress shown.
 ## Check
 - Guard hook: a call of `Agent` · `Task` · `Workflow` whose brief names 5 sources or more (files, folders, skills, and the
   standards · templates · specs · plans it hands over when it names two or more of them), asks for files to be read whole, or is
-  4,000 characters or longer is blocked; the one-use flag `.allow-agent` lets one through.
+  4,000 characters or longer is blocked; the one-use flag `.allow-agent` lets one through (Do 1, 3, 4).
 - The guard matcher covers `Agent|Task|Workflow` (`zemory doctor` reds a repo whose host wiring misses them).
 - Gate examples in `gate.json` replay a large brief (blocked) and a small errand (passes).
+- Do 2; judgment: what an errand is fit for is weighed before the call; the hook of Do 1 holds the size.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — only the task given · chỉ làm đúng việc được giao

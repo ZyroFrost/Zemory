@@ -40,9 +40,10 @@ hoặc docs của chính repo.
 - Chốt memory (`zemory hook memory-guard`, PreToolUse trên `Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`, cài theo máy
   bằng `zemory hook install`) chặn tool ghi file nhắm vào thư mục `.claude/projects/<p>/memory/` và lệnh shell nêu thư mục đó
   mà có ghi (chuyển hướng · chép · dời · cmdlet ghi · sửa tại chỗ). Đọc và xoá thì qua (xoá thuộc `Rule_Gate_10_DestructiveOps`).
-  Không có cờ nào cho phép ghi.
+  Không có cờ nào cho phép ghi (Do 1).
 - `zemory hook install` cũng đặt `autoMemoryEnabled: false` trong `~/.claude/settings.json`.
-- `zemory gates` báo đỏ máy chưa cài chốt memory.
+- `zemory gates` báo đỏ máy chưa cài chốt memory (Do 4).
+- Do 2, 3; judgment: luật nào đã phủ bài học, và người dùng đã được báo chưa, đọc từ HS và câu trả lời.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_83_HarnessFromStore` — cách một bài học vào HS

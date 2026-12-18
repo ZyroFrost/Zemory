@@ -36,11 +36,12 @@ sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính l�
   `--window-size`, `defaultViewport`, `--widths`, `widths: [...]`, `set_window_size`, `resizeTo` - hay các cỡ đặt tách khỏi lệnh
   đặt cỡ đó trong cùng file (`[[1440, 900], …]`, `width: 1440`, `1440x900`) - vào một file không lấy danh sách (`screens.mjs`,
   `REQUIRED_SCREENS`, `SCREENS`). Các script dùng chung (`screens`, `sneat_glass_check`, `report_layout_check`, `ui_check`) và
-  các thư mục harness không bị đọc.
+  các thư mục harness không bị đọc (Do 1).
 - Chạy deploy của một app mà bộ kiểm trình duyệt (những gì script deploy chạy, sâu ba tầng, đọc xuyên tới bộ chạy chung của hệ trong `frontend/test/` của repo khung cạnh repo) không lấy danh sách, hoặc truyền
   `--widths`, bị chặn một lần mỗi phiên như lời nhắc; chạy lại thì qua, trong lúc các app chuyển dần sang danh sách. `zemory
-  conform` (`rule-conform`, chỉ báo) nêu mọi script deploy như vậy theo hiện trạng repo.
+  conform` (`rule-conform`, chỉ báo) nêu mọi script deploy như vậy theo hiện trạng repo (Do 1).
 - Hook lỗi thì cho qua.
+- Do 2, 3; judgment: thêm một cỡ vào danh sách trên HS là sửa một skill, còn bố cục trang theo kiểu của nó do các phép đo trình duyệt của kiểu đó ở từng app đo; hook chỉ thấy cỡ trang đặt bằng số.
 
 ## Liên kết
 - Thi hành: `Skill_App_Screens` — danh sách và luật chọn bố cục

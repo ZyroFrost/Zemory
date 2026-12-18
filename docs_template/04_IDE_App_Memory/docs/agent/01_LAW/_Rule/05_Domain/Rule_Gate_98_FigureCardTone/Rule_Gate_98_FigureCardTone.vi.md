@@ -32,7 +32,7 @@ lệch (tốt, xấu, đứng yên).
   `background-color` / `background-image` nào, viền màu ở một cạnh, bóng trong dọc một cạnh (`inset 4px 0 0 …`), hay cả viền
   hoặc outline mang màu của tông (`var(--tone…)`, `var(--kpi-c…)`); luật lồng được đọc với các cha ghép lại. Qua: luật cho phần
   bên trong thẻ (tiêu đề, con số, dòng %, biểu tượng) · hover · viền đặt `0` / `none` · repo kiểu khác · khai báo đã có sẵn.
-  Hook hỏng thì cho lần ghi qua.
+  Hook hỏng thì cho lần ghi qua (Do 2).
 - Những gì hook không thấy (style viết thẳng trong thẻ, thẻ do script vẽ) thì luật chung `rp-card-tone` của
   `scripts/report_layout_check.mjs` (skill app-report) bắt trên trang đã vẽ: thẻ chỉ số có nền khác nền thẻ của khung thì hỏng.
 

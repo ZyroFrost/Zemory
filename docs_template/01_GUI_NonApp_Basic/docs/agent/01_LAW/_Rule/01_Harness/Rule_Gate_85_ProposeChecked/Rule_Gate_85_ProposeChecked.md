@@ -5,7 +5,7 @@ version: 12
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact, Rule_Keys_62_DesignChangeApproval, Rule_Gate_86_LawLayersAgree, Rule_Gate_11_VerifyClaims, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked @v12 #82324e4ae760
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked @v12 #6aa933c86e0a
 ---
 # Rule_Gate_85_ProposeChecked — Search HS before proposing a new part; amend an existing part when it fits
 
@@ -47,15 +47,16 @@ nothing the person asked for.
 ## Check
 - The guard blocks a Write that creates a new part on HS (its main file `<part>.md` is not there yet, even when another file
   already made the folder) when its header has no `checked:` or names a part that is not on HS; the block lists the closest
-  existing parts.
+  existing parts (Do 4).
 - A keyword reminder fires when a request talks about adding or proposing a law, article, skill or slot.
 - The gate (`npm run check`) reds a slot that is new against HEAD and overlaps an existing slot by path or kind of file,
-  unless its `checked:` names that slot and its text says how it differs. The gate sees parts written by a script too.
+  unless its `checked:` names that slot and its text says how it differs. The gate sees parts written by a script too (Do 6).
 - The guard blocks a change that adds a law to an existing part (a 🔴 line in its header file, a new gate key in its
   `gate.json`) until `checked:` names existing parts, `version` is above the last commit's and, for a skill, `## Implements`
-  is not empty. It finds HS from the absolute path, so a repo that writes into HS is held by its own guard.
+  is not empty. It finds HS from the absolute path, so a repo that writes into HS is held by its own guard (Do 7).
 - The gate (`npm run check`) reds a labelled check in a skill's script that no skill's text names (older ones listed, the list
-  only shrinks).
+  only shrinks) (Do 7).
+- Do 1, 2, 3, 5, 8; judgment: whether HS already says it, which part can take it, who approved, and which real cases the proposal touches, are read from HS, Global Memory and the talk.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — writing a law and its machine check · viết luật và dựng chốt máy

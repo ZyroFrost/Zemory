@@ -33,3 +33,4 @@ chính nó không cuộn cũng không cắt bằng dấu ba chấm: Desktop bẻ
 ## Máy kiểm
 - Khối `subtotal-width` trong `check_report_level` của `scripts/pbi_gate.py` chạy trên mọi pivotTable có bật dòng tổng
   và báo lỗi khi cột hàng ngoài cùng có `columnWidth` cố định hẹp hơn chữ 'Grand Total' cần.
+- Do 1-3; judgment: cổng tĩnh `pbi_gate.py` của chính báo cáo chạy `subtotal-width`; guard của zemory không chạy nó, còn Do 3 khoanh phạm vi luật.

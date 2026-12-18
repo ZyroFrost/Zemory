@@ -32,4 +32,5 @@ không gửi.
 - Chốt gửi tin (`zemory hook send-guard`, PreToolUse trên `SendMessage`, cài theo máy bằng `zemory hook install`) chặn tin
   tới một phiên ngang hàng trên máy, trừ khi: trả lời qua địa chỉ `uds:` · bên nhận đã từng nhắn phiên này (tên nó hiện là
   người gửi một tin chéo phiên trong transcript của phiên này) · dòng đầu khớp `Cần <repo>: <việc>` / `Need <repo>:
-  <task>` · tin không có chữ (chỉ đăng ký báo rảnh).
+  <task>` · tin không có chữ (chỉ đăng ký báo rảnh) (Do 1, 2).
+- Do 3, 4, 5; judgment: tin có liên quan tới bên nhận không, phần nào của ai, và lúc nào tới điểm bàn giao, đọc từ việc đã làm.

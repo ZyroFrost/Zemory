@@ -30,5 +30,6 @@ Thiếu một điều ⇒ việc còn dở, kể cả khi cổng xanh. Cách ph�
 - ✓ Đúng: cố ý sửa sai một con số ở nguồn rồi chạy lại; phép đối chiếu phải báo lệch, không báo thì sửa công thức rồi mới báo xong.
 
 ## Máy kiểm
-- Hook kết thúc lượt chặn lượt có sửa mã mà không chạy lệnh kiểm nào.
+- Hook kết thúc lượt chặn lượt có sửa mã mà không chạy lệnh kiểm nào (Do 1).
 - Hook nhắc một lần mỗi phiên khi ghi file test mới và khi mã tạo bảng lưu mới.
+- Do 2, 3, 5; judgment: phép kiểm có bị phá đúng chỗ nó canh không, máy thứ hai có dùng sản phẩm không, và app thật đã chạy, log đã đọc chưa, đọc từ việc đã làm, không từ một lệnh gọi công cụ.

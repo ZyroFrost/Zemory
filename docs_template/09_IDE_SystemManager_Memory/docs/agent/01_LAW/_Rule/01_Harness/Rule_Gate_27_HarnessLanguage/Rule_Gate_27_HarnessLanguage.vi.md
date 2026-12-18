@@ -58,21 +58,22 @@ lời một người hay ghi ngày một quyết định.
 - Guard chặn agent Read một bản dịch (`<phần>.<mã>.md` trong HS hay trong bất kỳ `docs/agent` nào) và chỉ sang file gốc tiếng
   Anh; mở một bản dịch để sửa cần cờ dùng một lần `.allow-translation`.
 - Phép kiểm HS báo đỏ file gốc mang mục của ngôn ngữ khác, và bản dịch thiếu một mục hay có số bước `Do` khác file gốc. Bản dịch
-  có `version:` thấp hơn file gốc được nêu tên (chỉ khuyên).
+  có `version:` thấp hơn file gốc được nêu tên (chỉ khuyên) (Do 1, 2).
 - Một hook chặn, trong dòng mới của doc harness: lời trích của một người, ngày quyết định, e-mail, đường dẫn mang tên người. Một
   từ quyết định cạnh một ngày (`chốt` · `decided` · `approved` … + ngày) và lời trích sau `nói:` · `said:` bị bắt dù không có
-  từ nào gọi tên người; dòng do lệnh shell ghi cũng bị xét như vậy.
+  từ nào gọi tên người; dòng do lệnh shell ghi cũng bị xét như vậy (Do 4).
 - Cùng hook đó chặn chữ "kho" đứng một mình trong dòng mới của MỌI file văn xuôi repo viết — doc harness, plan, hai sổ, spec của
   case, README (trừ archive và attic): viết DW hoặc HS. Nó cho qua "kho dữ liệu" và các từ kho hàng "tồn kho" · "nhập kho" ·
-  "xuất kho" · "kiểm kho" · "kho hàng".
+  "xuất kho" · "kiểm kho" · "kho hàng" (Do 5).
 - Cùng hook đó chặn nhãn lai "repo con" · "repo cha" trong dòng mới của cùng các file: gọi tên vai (`dept`), hoặc nói repo đó là
-  gì bằng một ngôn ngữ. Cổng HS đếm cùng các từ này: một file HS không được tệ hơn HEAD.
+  gì bằng một ngôn ngữ. Cổng HS đếm cùng các từ này: một file HS không được tệ hơn HEAD (Do 6).
 - Tiếng Việt hỏng (không dấu) do `Rule_Gate_31_NoBrokenVietnamese` chặn.
 - Bản thân giọng văn là phán đoán.
 - Câu trả lời: chữ "kho" đứng một mình trong một dòng agent cho người xem bị chặn như vậy (Do 7).
 - Guard (`reply-door.cjs`): ở mỗi lời gọi công cụ, phần chữ agent viết từ kết quả công cụ gần nhất và mô tả của lời gọi được xét
   bằng cùng phép kiểm trước khi lời gọi chạy; trúng thì chặn lời gọi kèm đường dẫn tới luật, không cờ, và viết lại dòng đó thì qua. Cuối
   lượt chỉ xét phần chữ sau kết quả công cụ cuối cùng (repo không có guard: cả lượt).
+- Do 3; judgment: một phần có viết đúng quy cách của nó không đọc từ văn bản; `Rule_Gate_103_LawSpecFirst` giữ việc đọc trước lần ghi đầu.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — the law spec: the five parts and the newcomer read · quy cách luật: năm phần và lượt đọc như người mới

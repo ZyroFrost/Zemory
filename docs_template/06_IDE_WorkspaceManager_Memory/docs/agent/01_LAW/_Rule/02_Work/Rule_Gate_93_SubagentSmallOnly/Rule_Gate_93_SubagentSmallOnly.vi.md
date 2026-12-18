@@ -29,6 +29,7 @@ trả lại trọn ngữ cảnh đó một lần nữa, còn người dùng ng�
 ## Máy kiểm
 - Hook guard: lời gọi `Agent` · `Task` · `Workflow` mà brief nêu từ 5 nguồn trở lên (file, thư mục, skill, và chuẩn · mẫu · đặc
   tả · plan nó giao khi nêu từ hai thứ trở lên), bảo đọc trọn file, hoặc dài từ 4.000 ký tự bị
-  chặn; cờ một lần `.allow-agent` cho qua một lần.
+  chặn; cờ một lần `.allow-agent` cho qua một lần (Do 1, 3, 4).
 - Matcher của guard phủ `Agent|Task|Workflow` (`zemory doctor` báo đỏ repo có cấu hình host thiếu chúng).
 - Ví dụ cổng trong `gate.json` chạy lại một brief lớn (bị chặn) và một việc vặt nhỏ (cho qua).
+- Do 2; judgment: việc vặt nào hợp được cân trước lệnh gọi; hook của Do 1 giữ cỡ của nó.

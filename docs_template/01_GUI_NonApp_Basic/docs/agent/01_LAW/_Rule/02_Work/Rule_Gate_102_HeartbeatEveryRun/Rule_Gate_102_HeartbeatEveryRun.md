@@ -5,7 +5,7 @@ version: 16
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v16 #6b8d71662944
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v16 #b574c9b3ace4
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -55,7 +55,7 @@ the session that started it, never to another session of the repo.
 
 ## Check
 - Guard hook on Bash · PowerShell: a call with `run_in_background` that is not the wrapper with `--every`, `--stall`, `--label`
-  and a `--basis` is blocked; so is a beat out of range, and a foreground `timeout` over 300000 ms.
+  and a `--basis` is blocked; so is a beat out of range, and a foreground `timeout` over 300000 ms (Do 1, 2).
 - The same hook, on the next other call of the session: a run started through the wrapper whose watch is not armed yet
   (no `<name>.watched` written by `--watch`) gets one reminder, shown once (retry passes). Never a lock: the arming Monitor call
   always passes. `hook_test.cjs` replays that flow and fails on any lock.
@@ -83,6 +83,7 @@ the session that started it, never to another session of the repo.
   its own (running or stalled in the registry, this session as owner) a reply that does not name each such run is blocked once,
   with the names. Measured: a live wrapped run unnamed was blocked, the same reply naming it passed.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
+- Do 4, 7; judgment: telling the person and fixing after an alarm is read from the reply and the work; Do 7 is an act of zemory's hooks and daemon, not of the agent.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching · đo nhịp, wrapper, canh, tách khỏi phiên

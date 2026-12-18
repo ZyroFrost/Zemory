@@ -26,14 +26,14 @@ phần suy nghĩ hiển thị. Một chuỗi việc dài, hay một commit messa
 - Cửa nhắc (hook prompt): người dùng chỉ ra sai ngôn ngữ thì nhắc luật một lần mỗi phiên.
 - Hook Stop: lời gần nhất của chính người dùng là tiếng Việt (tin của phiên khác không tính) mà lời trả
   lời của lượt - từ 30 chữ văn xuôi trở lên, bỏ mã, trích dẫn, link và đường dẫn - có dưới 15 % chữ tiếng Việt ⇒ chặn kết thúc
-  lượt một lần kèm luật này; lời viết lại thì qua.
+  lượt một lần kèm luật này; lời viết lại thì qua (Do 1, 2).
 
 - Hook `hook.cjs`: ở mỗi lần gọi công cụ, chữ agent viết kể từ
   kết quả công cụ gần nhất và phần mô tả lệnh được kiểm trước khi lệnh chạy - người dùng viết tiếng Việt mà chữ đó từ 6 từ trở
   lên, dưới 15 % từ tiếng Việt ⇒ chặn lệnh, kèm đường dẫn tới luật, không có cờ gỡ; viết lại bằng tiếng Việt rồi gọi lại thì qua. Lời cuối của người
   dùng gồm cả tin họ gõ trong lúc agent đang làm. Tiếng Anh còn phải có từ 2 hư từ tiếng Anh
   trở lên (the, to, of, is ...): dòng tiếng Việt không dấu xen danh từ kỹ thuật không có hư từ nào nên qua. Thông báo tác vụ nền đến giữa
-  lượt không phải lời người dùng.
+  lượt không phải lời người dùng (Do 3).
 ## Liên kết
 - Liên quan: `Rule_Gate_29_CodeLanguage` — mã, CLI và log giữ tiếng Anh
 - Liên quan: `Rule_Gate_27_HarnessLanguage` — cách viết docs harness

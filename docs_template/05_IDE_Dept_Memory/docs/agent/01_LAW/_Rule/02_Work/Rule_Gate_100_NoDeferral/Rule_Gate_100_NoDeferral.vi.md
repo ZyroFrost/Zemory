@@ -38,12 +38,13 @@ việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn h
 ## Máy kiểm
 - Stop hook (`hook:stop-evidence`): câu trả lời dời việc được giao sang tối nay, qua đêm, ngoài giờ, ngày mai hay lượt chạy kế
   bị chặn một lần mỗi lượt kèm luật này, trừ khi chính lời người dùng trong lượt đó đã nêu mốc giờ ấy. Đoạn mã và trích dẫn là
-  nhắc tới, không phải dùng.
+  nhắc tới, không phải dùng (Do 2, 3).
 - Nhắc theo từ khoá: lời người dùng nói về đêm, chờ đợi hay dời lịch làm hiện luật này.
 - Guard (`reply-door.cjs`): ở mỗi lần gọi công cụ, chữ agent viết kể từ
   kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, kèm
   đường dẫn tới luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
-  cả lượt như cũ).
+  cả lượt như cũ) (Do 2, 3).
+- Do 1, 4, 5, 6; judgment: việc đã đo là xong chưa, việc chạy dài có báo từng bước không, cái gì chặn nó, và người giao việc có nêu giờ không, đọc từ việc đã làm và lời trao đổi; bản thân việc chạy nền do hook của `Rule_Gate_102_HeartbeatEveryRun` giữ.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_95_DoItDontHandBack` — việc làm được thì làm, không trả lại

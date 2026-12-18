@@ -32,4 +32,5 @@ lang: vi
 
 ## Máy kiểm
 - Guard chặn mục mở mới trong `04_TODO` khi chưa có cờ `.allow-todo`, ghi bằng công cụ file hay lệnh shell (`echo >>` ·
-  `Add-Content` · heredoc · `sed -i`); trên Windows đường dẫn so không phân biệt hoa thường.
+  `Add-Content` · heredoc · `sed -i`); trên Windows đường dẫn so không phân biệt hoa thường (Do 2).
+- Do 1, 3, 4, 5; judgment: việc có làm ngay được không, mục đã đo là xong chưa, và lúc nào chạy archive, đọc từ việc đã làm; Do 4 nêu các dấu `zemory archive` dời, không chặn gì.

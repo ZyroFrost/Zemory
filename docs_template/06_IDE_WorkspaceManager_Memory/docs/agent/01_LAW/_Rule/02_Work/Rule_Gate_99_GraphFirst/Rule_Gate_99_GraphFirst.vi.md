@@ -34,10 +34,11 @@ trả lời được là lỗi.
   của guard: lời gọi vừa trả lời vài giây trước có thể chưa kịp vào transcript). Mỗi mục ghi kèm phiên đã hỏi và chỉ tính
   cho phiên đó, trong 2 giờ; mục không có phiên chỉ tính trong 2 phút. Phiên khác hỏi thì phiên này không được qua. Gọi lại y
   hệt không qua, hỏi về file khác cũng không qua. Host mà hook không đọc được transcript thì được cho qua. Sửa bằng lệnh shell
-  (`sed -i` · `-replace … | Set-Content` · chuyển hướng đè lên file) cũng tính là sửa.
+  (`sed -i` · `-replace … | Set-Content` · chuyển hướng đè lên file) cũng tính là sửa (Do 1).
 - Hook: grep đệ quy trên code của một repo có code bị chặn một lần mỗi phiên, kèm đúng lệnh cần gọi; gọi lại y hệt thì qua, và
-  trong phiên đã có một lần gọi graph thì cũng qua.
+  trong phiên đã có một lần gọi graph thì cũng qua (Do 3, 4).
 - Nhắc theo từ khoá: yêu cầu sửa, refactor hay dò code thì hiện luật này.
+- Do 2, 5; judgment: mọi nơi import đã được xử lý chưa, và đồ thị có thật không trả lời được không, đọc từ thay đổi và câu trả lời của đồ thị.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_80_SharedChangeImpact` — the list of places a change reaches · danh sách nơi một thay đổi chạm tới

@@ -23,3 +23,4 @@ sản phẩm ghi dở là lỗi và không giao đi.
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu nói tới pipeline, job, chạy nền, treo hay crash thì hiện luật này; phần còn lại là phán đoán.
+- Do 1-3; judgment: bề mặt có lộ ra khi phần nền chết không, một bước có tự nêu tên khi hỏng không và sản phẩm có trọn vẹn không, đọc từ thiết kế và lần chạy của từng chương trình.

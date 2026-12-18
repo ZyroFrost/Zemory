@@ -48,7 +48,7 @@ của repo.
 
 ## Máy kiểm
 - Hook gác trên Bash · PowerShell: lệnh có `run_in_background` mà không phải wrapper với `--every`, `--stall`, `--label` và
-  `--basis` bị chặn; nhịp ngoài khoảng cũng bị chặn, và `timeout` tiền cảnh quá 300000 ms.
+  `--basis` bị chặn; nhịp ngoài khoảng cũng bị chặn, và `timeout` tiền cảnh quá 300000 ms (Do 1, 2).
 - Cùng hook đó, ở lệnh khác kế tiếp của phiên: lượt chạy qua wrapper mà chưa bật canh (chưa có `<name>.watched` do `--watch`
   ghi) nhận một lời nhắc, hiện một lần (chạy lại thì qua). Không bao giờ khoá: lệnh Monitor bật canh luôn qua.
   `hook_test.cjs` chạy lại luồng đó và đỏ nếu có khoá.
@@ -75,6 +75,7 @@ của repo.
   đang sống (đang chạy hay treo trong sổ đăng ký, phiên này là chủ) thì câu trả lời không nêu tên từng lượt đó bị chặn một lần,
   kèm các tên. Đã đo: một lượt chạy qua wrapper còn sống mà không được nêu tên thì bị chặn, cùng câu trả lời có nêu tên thì qua.
 - Không cờ nào mở nó. Ví dụ cổng trong `gate.json` chạy lại từng trường hợp cả hai chiều.
+- Do 4, 7; judgment: báo người dùng và sửa sau một cảnh báo đọc từ câu trả lời và việc đã làm; Do 7 là việc của hook và daemon zemory, không phải của agent.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching · đo nhịp, wrapper, canh, tách khỏi phiên

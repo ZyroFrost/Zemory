@@ -32,6 +32,7 @@ của khung.
 - Hook: lệnh Write hay Edit thêm một dòng có màu cứng vào stylesheet bị chặn, kèm dòng đó và các token nên dùng; dòng có
   `theme-fixed:` cho qua. Màu cứng là mã hex, `rgb()` · `hsl()` · `oklch()` · `oklab()` · `lab()` · `lch()` · `hwb()` · `color()`,
   hay tên màu trong một thuộc tính màu; style inline của component (`.tsx` `.jsx` `.vue` `.svelte` `.html`) và khối `<style>`
-  được xét y như vậy. Dòng có sẵn để yên tới khi bị sửa.
+  được xét y như vậy. Dòng có sẵn để yên tới khi bị sửa (Do 1, 3, 4).
 - Test riêng của khung đỏ khi có màu cứng trong stylesheet của khung (đã chứng minh bằng lỗi cài thử); probe chung của kiểu
-  giao diện đổi tông trong trình duyệt và đỏ khi bề mặt màu nhấn của trang vẫn giữ một màu.
+  giao diện đổi tông trong trình duyệt và đỏ khi bề mặt màu nhấn của trang vẫn giữ một màu (Do 1).
+- Do 2; judgment: việc xin quản lý hệ thống thêm token khung còn thiếu đọc từ lời trao đổi; trong lúc đó hook của Do 1 chặn màu viết cứng.

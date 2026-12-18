@@ -55,10 +55,11 @@ giờ đoán để lấp vào.
 - Nhắc theo từ khoá: một yêu cầu về việc còn lại, một phiên trước, một báo cáo hay một lượt audit hiện luật này; câu hỏi dữ liệu
   đủ chưa, có thiếu không cũng vậy. Phép đo sổ: `zemory todo verify`.
 - Stop hook: một câu trả lời nêu kết quả như vừa có (đã chạy · qua N/N · test qua · đã kiểm) trong một lượt không chạy công cụ
-  nào, và không nêu thời điểm hay commit đã đo, bị chặn một lần kèm luật này.
+  nào, và không nêu thời điểm hay commit đã đo, bị chặn một lần kèm luật này (Do 1, 2).
 - Hook của guard `hook-complete.cjs` (bước 11): một dòng hiện ra từ sau kết quả công cụ gần nhất, hay phần mô tả của lệnh, nói dữ
   liệu đủ, đã nạp đủ hay không thiếu gì thì chặn lệnh đó khi chưa lệnh nào trong lượt so giá trị (SUM hay trung bình, một tổng đặt
   cạnh kỳ khác hay một nguồn); chỉ đếm dòng không tính. Dòng báo thiếu thì cho qua. Không có cờ.
+- Do 3-10; judgment: khẳng định đã truy nguồn chưa, đã tra lịch sử đúng câu hỏi chưa, đã đọc mọi ô chưa, câu cấm có kèm số đo chưa, đã đọc tiến trình cha chưa, đã tra bộ nhớ trước khi thiết kế chưa, gốc có tìm bằng đo không và đã qua các phép kiểm phát hiện dữ liệu chưa, đọc từ việc đã làm và lập luận; không một lệnh gọi công cụ nào cho thấy.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Audit` — how to measure, the false-alarm traps and the completeness check · cách đo, bẫy báo oan và phép kiểm độ đủ

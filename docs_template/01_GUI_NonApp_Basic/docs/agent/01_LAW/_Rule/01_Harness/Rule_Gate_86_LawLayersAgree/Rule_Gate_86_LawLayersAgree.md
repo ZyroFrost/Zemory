@@ -5,7 +5,7 @@ version: 6
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_35_OneHome, Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree @v6 #2ee9f21222f7
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_86_LawLayersAgree @v6 #c0b073df7390
 ---
 # Rule_Gate_86_LawLayersAgree — The layers of law never contradict each other, and stay linked
 
@@ -38,11 +38,12 @@ others it is tied to.
 
 ## Check
 - `conform` and the HS test: every name in `## Links` and `## Implements` is a living part, and both directions match.
-- `conform`: a section of the frame that the repo's `Cons.md` dropped or left with a template mark `<…>` is red.
+- `conform`: a section of the frame that the repo's `Cons.md` dropped or left with a template mark `<…>` is red (Do 1).
 - The app shows the same findings (it uses the conform engine).
 - Hook `hook.cjs`: a write to a part's header file on HS that adds a name under
   `## Links` or `## Implements` HS does not have is blocked before it is written, read by the same `law-links.ts`; no flag.
-  Both directions of a link need two files changed and stay with conform.
+  Both directions of a link need two files changed and stay with conform (Do 3).
+- Do 2, 4, 5; judgment: whether two layers contradict, every linked layer was checked, and a filled sentence holds against the skills, is read from the text; `zemory impact` lists the layers.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Conform` — the check that finds broken links and contradictions · phép kiểm tìm liên kết gãy và mâu thuẫn

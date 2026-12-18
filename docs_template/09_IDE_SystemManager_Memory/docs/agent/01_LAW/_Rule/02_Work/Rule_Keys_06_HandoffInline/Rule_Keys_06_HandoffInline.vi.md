@@ -24,3 +24,5 @@ lời. Repo chỉ giữ thứ nó chạy hoặc thứ định nghĩa việc nó 
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu soạn tin, memo hay prompt cho người khác thì hiện luật này.
+- Nhắc theo hành động (`gate.json › prompt.act`): file agent ghi mà tên nói bàn giao, memo, message-for, note-for hay prompt-for bị chặn một lần mỗi phiên với luật này (Do 2).
+- Do 1, 3, 4; judgment: văn bản có đủ trong câu trả lời không, có quá dài cho khung chat không, hay là thứ repo phải giữ, đọc từ văn bản và việc đã làm.

@@ -5,7 +5,7 @@ name: harness-language
 version: 27
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v27 #d99d1701c94b
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v27 #0c886e5dd077
 ---
 # Rule_Gate_27_HarnessLanguage — How harness docs are written, and the words they use
 
@@ -65,15 +65,15 @@ fixed word for each thing, and never quote a person or date a decision.
 - The guard blocks an agent's Read of a translation (`<part>.<code>.md` in HS or in any `docs/agent`) and points at the English
   header; opening one to edit it takes the one-use flag `.allow-translation`.
 - The HS check reds a header that carries another language's sections, and a translation that lacks a section or has a
-  different number of `Do` steps than its header. A translation whose `version:` is behind its header is named (advisory).
+  different number of `Do` steps than its header. A translation whose `version:` is behind its header is named (advisory) (Do 1, 2).
 - A hook blocks, in new lines of a harness doc: a quote of a person, a decision date, an e-mail, a path with a person's name.
   A decision word beside a date (`chốt` · `decided` · `approved` … + a date) and a quote after `nói:` · `said:` are caught
-  with no word naming the person; lines a shell command writes are judged the same.
+  with no word naming the person; lines a shell command writes are judged the same (Do 4).
 - The same hook blocks the word "kho" alone in new lines of EVERY prose file the repo writes — harness docs, plans, the two
   ledgers, case specs, READMEs (archive and attic excepted): write DW or HS. It passes "kho dữ liệu" and the stockroom
-  words "tồn kho" · "nhập kho" · "xuất kho" · "kiểm kho" · "kho hàng".
+  words "tồn kho" · "nhập kho" · "xuất kho" · "kiểm kho" · "kho hàng" (Do 5).
 - The same hook blocks the hybrid labels "repo con" · "repo cha" in new lines of the same files: name the role (`dept`), or say
-  what the repo is in one language. The HS gate counts the same words: an HS file may not get worse than HEAD.
+  what the repo is in one language. The HS gate counts the same words: an HS file may not get worse than HEAD (Do 6).
 - Broken Vietnamese (no diacritics) is blocked by `Rule_Gate_31_NoBrokenVietnamese`.
 - The voice itself is judgment.
 - The reply: "kho" alone in a line the agent shows the person is blocked the same way (Do 7).
@@ -81,6 +81,7 @@ fixed word for each thing, and never quote a person or date a decision.
   are judged by the same check before the call runs; a hit blocks the call with a pointer to the law, no flag, and the line written
   again passes. The end of the turn then judges only the text after the last tool result (a repo without the guard: the whole
   turn).
+- Do 3; judgment: whether a part is written as its spec says is read from the text; `Rule_Gate_103_LawSpecFirst` holds the read before the first write.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — the law spec: the five parts and the newcomer read · quy cách luật: năm phần và lượt đọc như người mới

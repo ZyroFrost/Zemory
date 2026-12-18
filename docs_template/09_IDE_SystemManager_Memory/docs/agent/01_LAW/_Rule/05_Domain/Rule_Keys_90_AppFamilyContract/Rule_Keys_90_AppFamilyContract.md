@@ -5,7 +5,7 @@ version: 13
 kind: judgment
 code: 05_Domain
 checked: [Rule_Gate_35_OneHome, Rule_Keys_80_SharedChangeImpact, Skill_App_Base, Skill_Db_Base, Skill_Task_VmAutomation, Struc_Repo_SystemManager, Struc_Repo_AppData, Skill_App_SneatGlass, Frontend_173_Shell, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_90_AppFamilyContract @v13 #a709ee241a64
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_90_AppFamilyContract @v13 #5cb08e6aae3c
 ---
 # Rule_Keys_90_AppFamilyContract — An app of a family uses the family's one database, its one sign-in, its one admin screen and its log codes
 
@@ -65,6 +65,7 @@ Why a law of its own: `Rule_Gate_35_OneHome` asks for one home per thing but nam
 - Keyword reminder: a request about an app's own database, its own or the shared sign-in, an admin screen, roles, the operation
   log or the shared frame shows this law; the rest is judgment.
 - `zemory conform` accepts `frontend/shell/` only in a repo assembled from `Struc_Repo_SystemManager`.
+- Do 1-7; judgment: where an app keeps its data, sign-in, roles, log rows and frame is read from its design and code across the family's repos.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Base` — how an app of a family is built · cách dựng một app của hệ

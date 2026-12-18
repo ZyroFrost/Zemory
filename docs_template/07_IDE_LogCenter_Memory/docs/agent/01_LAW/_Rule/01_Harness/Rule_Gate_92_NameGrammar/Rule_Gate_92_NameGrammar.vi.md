@@ -51,12 +51,12 @@ Tên chưa có khuôn thì không tự đặt: người giao việc chốt khuô
 - ✓ Đúng: dừng; đề xuất một skill họ `Task` đặt tên theo việc onboarding (khuôn gần nhất) hoặc một khuôn mới, chờ chốt.
 
 ## Máy kiểm
-- Bài thử HS: mọi tên phần đọc được theo `harness-names.ts`; tên không đọc được ⇒ đỏ.
-- Bài thử HS: mọi folder và file trong phần khớp một dòng của bảng; tên không khớp ⇒ đỏ.
+- Bài thử HS: mọi tên phần đọc được theo `harness-names.ts`; tên không đọc được ⇒ đỏ (Do 1).
+- Bài thử HS: mọi folder và file trong phần khớp một dòng của bảng; tên không khớp ⇒ đỏ (Do 1).
 - Bảng ở đây và `harness-names.ts` liệt kê cùng một bộ khuôn (một nguồn, hai lăng kính).
 - Hook `hook.cjs`: tạo thư mục phần, chương hay file trong phần ở HS
   (công cụ ghi file, `mkdir`, chuyển hướng, đích sao chép/di chuyển) mà tên không khớp bảng thì bị chặn trước khi ghi, dùng chính
-  `harness-names.ts`; không có cờ gỡ. Tên đã có trên đĩa để phép kiểm HS xét.
+  `harness-names.ts`; không có cờ gỡ. Tên đã có trên đĩa để phép kiểm HS xét (Do 1-3).
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — names are ASCII English · tên viết tiếng Anh ASCII

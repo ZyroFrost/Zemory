@@ -27,3 +27,5 @@ giờ mang giọng harness.
 - Hook nhắc đọc skill ở lần ghi văn bản giao đi đầu tiên của phiên, ghi bằng công cụ file hay lệnh shell (`cat > f <<X` ·
   `echo > f` · `Set-Content`).
 - Chốt read-first đòi đọc skill trước khi chạy script gửi mail.
+- Hook ở dòng đầu chặn lần ghi đầu đó một lần kèm đường dẫn skill; gọi lại đúng lệnh đó thì qua (Do 4).
+- Do 1-3; judgment: văn bản có nói với người đọc bằng từ nghiệp vụ và có đủ để đọc không, đọc từ chính văn bản.

@@ -30,8 +30,9 @@ dạy cách thi hành. Tầng dưới không bao giờ nói ngược tầng trê
 
 ## Máy kiểm
 - `conform` và test của HS: mọi tên trong `## Links` và `## Implements` là phần còn sống, và hai chiều khớp nhau.
-- `conform`: mục của khung mà `Cons.md` của repo bỏ đi hoặc còn dấu mẫu `<…>` thì đỏ.
+- `conform`: mục của khung mà `Cons.md` của repo bỏ đi hoặc còn dấu mẫu `<…>` thì đỏ (Do 1).
 - App hiện cùng các phát hiện đó (dùng chung engine conform).
 - Hook `hook.cjs`: ghi vào file chính của một phần ở HS mà thêm tên
   dưới `## Links` hay `## Implements` không có trên HS thì bị chặn trước khi ghi, đọc bằng chính `law-links.ts`; không có cờ gỡ.
-  Hai chiều của liên kết cần sửa hai file nên vẫn để conform.
+  Hai chiều của liên kết cần sửa hai file nên vẫn để conform (Do 3).
+- Do 2, 4, 5; judgment: hai tầng có mâu thuẫn không, mọi tầng liên kết đã kiểm chưa, và câu đã điền có đứng được trước các skill không, đọc từ văn bản; `zemory impact` liệt kê các tầng.

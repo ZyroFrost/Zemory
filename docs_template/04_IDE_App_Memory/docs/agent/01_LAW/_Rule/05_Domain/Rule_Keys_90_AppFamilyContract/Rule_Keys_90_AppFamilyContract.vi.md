@@ -58,6 +58,7 @@ Vì sao thành luật riêng: `Rule_Gate_35_OneHome` đòi mỗi thứ một nh�
 - Nhắc theo từ khoá: một yêu cầu về DB riêng của app, đăng nhập riêng hay chung, màn quản trị, quyền, nhật ký thao tác hay khung
   chung hiện luật này; phần còn lại là phán đoán.
 - `zemory conform` chỉ chấp nhận `frontend/shell/` trong repo lắp từ `Struc_Repo_SystemManager`.
+- Do 1-7; judgment: app giữ dữ liệu, đăng nhập, vai trò, dòng nhật ký và khung ở đâu, đọc từ thiết kế và mã trong các repo của cả họ app.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Base` — how an app of a family is built · cách dựng một app của hệ

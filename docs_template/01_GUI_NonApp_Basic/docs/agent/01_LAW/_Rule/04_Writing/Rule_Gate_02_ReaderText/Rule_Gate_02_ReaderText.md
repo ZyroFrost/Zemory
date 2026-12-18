@@ -5,7 +5,7 @@ name: reader-text
 version: 12
 kind: action
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v12 #8d931b379610
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v12 #b4c75f6f4b1a
 ---
 # Rule_Gate_02_ReaderText — Text for readers
 
@@ -34,6 +34,8 @@ enough to read on their own. Never the harness voice.
 - A hook reminds to read the skill at the first write of a delivered text in a session, written with a file tool or a shell
   command (`cat > f <<X` · `echo > f` · `Set-Content`).
 - The read-first latch asks for the skill before a mail script runs.
+- The hook of the first line stops that first write once with the skill's path; the same call retried passes (Do 4).
+- Do 1-3; judgment: whether a text speaks to its reader in business words and is enough to read is read from the text.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Doc_WriteStyle` — the writing-style rules · luật văn phong

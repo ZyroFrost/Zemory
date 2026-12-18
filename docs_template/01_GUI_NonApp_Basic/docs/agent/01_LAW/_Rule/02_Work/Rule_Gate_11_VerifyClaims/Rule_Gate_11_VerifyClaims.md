@@ -6,7 +6,7 @@ version: 18
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage, Skill_Harness_Audit, Rule_Gate_73_GateEveryRule]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v18 #2a1659909ca4
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v18 #e6463dd515dc
 ---
 # Rule_Gate_11_VerifyClaims — Not verified is not a fact
 
@@ -67,11 +67,12 @@ unverified, never filled in by guessing.
 - Keyword reminder: a request about what is left, an earlier session, a report or an audit shows this law; so does a question
   whether data is complete, enough or missing. The ledger measure: `zemory todo verify`.
 - Stop hook: a reply that states a result as just obtained (ran · passed N/N · tests pass · verified) in a turn that ran no
-  tool, and names no time or commit it was measured at, is blocked once with this law.
+  tool, and names no time or commit it was measured at, is blocked once with this law (Do 1, 2).
 - Guard hook `hook-complete.cjs` (Do 11): a line shown since the last tool result, or a call's description, that calls data
   complete, loaded in full or not missing anything blocks the call when no tool call of the turn compared values (a SUM or
   average, a total set beside another period or a source); a row count alone does not count. A line reporting a gap passes.
   No flag.
+- Do 3-10; judgment: whether a claim was traced, the history searched for the exact question, every cell read, a ban given its measure, a parent process read, memory searched before a design, a root found by measuring and the data-finding checks done, is read from the work and the reasoning; no single tool call shows it.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Audit` — how to measure, the false-alarm traps and the completeness check · cách đo, bẫy báo oan và phép kiểm độ đủ

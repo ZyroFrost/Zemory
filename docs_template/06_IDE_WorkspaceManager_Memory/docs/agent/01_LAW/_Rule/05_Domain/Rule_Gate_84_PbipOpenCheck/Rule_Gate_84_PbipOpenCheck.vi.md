@@ -27,6 +27,7 @@ việc mở tới khi sửa xong.
 - Guard chạy `--open-check` cho mọi lệnh mở `.pbip` hay `definition.pbir` của nó (`Start-Process` · `saps` · `Invoke-Item` · `ii` ·
   `start` · `explorer` · `PBIDesktop` · `& "…"`) và chặn khi cổng thoát 1 VÀ in ra dòng lỗi làm hỏng file (`  X …`). Guard chỉ chạy
   Python được khai (không bao giờ `py`, không bao giờ PATH); repo không có `config/runtime.json` thì không được kiểm, và một mã thoát
-  không kèm dòng đó (không có trình chạy, lỗi sập) không bao giờ chặn.
+  không kèm dòng đó (không có trình chạy, lỗi sập) không bao giờ chặn (Do 1, 2).
 - Cổng không chạy được, quá 40 giây, hoặc không thấy lỗi làm hỏng file (thoát 0 · 2 · 3) ⇒ cho qua. Trần 40 giây giữ guard dưới
   thời hạn của host: guard bị cắt thì mọi chốt khác của lệnh đó cũng mất.
+- Do 3, 4; judgment: Do 3 khoanh cái gì chặn việc mở, còn trang kiểm chặt là một thiết lập của repo; không có gì để chặn.

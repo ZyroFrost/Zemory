@@ -5,7 +5,7 @@ version: 5
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v5 #c0bf724c54ac
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v5 #ee1eb87d9e57
 ---
 # Rule_Gate_100_NoDeferral — Given work runs now, in a loop, until it is done; the agent never moves it to a later time
 
@@ -43,12 +43,13 @@ by naming it.
 ## Check
 - Stop hook (`hook:stop-evidence`): a reply that moves given work to tonight, overnight, after hours, tomorrow or the next
   run is blocked once per turn with this law, unless the requester's own words in this turn named that time. Code and
-  quotes are mentions, not uses.
+  quotes are mentions, not uses (Do 2, 3).
 - Keyword reminder: the requester's words about night, waiting or rescheduling show this law.
 - Guard (`reply-door.cjs`): at every tool call, the text the
   agent wrote since the last tool result and the call's description are judged by the same check before the call runs;
   a hit blocks the call with a pointer to the law, no flag, and the line written again passes. The end of the turn then judges only
-  the text after the last tool result (a repo without the guard: the whole turn, as before).
+  the text after the last tool result (a repo without the guard: the whole turn, as before) (Do 2, 3).
+- Do 1, 4, 5, 6; judgment: whether the work is measured done, whether a long run is reported step by step, what blocks it, and whether the requester named a time, are read from the work and the talk; the background run itself is held by the hook of `Rule_Gate_102_HeartbeatEveryRun`.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_95_DoItDontHandBack` — work within reach is done, not handed back · việc làm được thì làm, không trả lại

@@ -5,7 +5,7 @@ name: interrupt-queue
 version: 8
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue @v8 #41f3d9a53b2a
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue @v8 #7799aa54d1e2
 ---
 # Rule_Keys_67_InterruptQueue — A request that cuts in waits its turn
 
@@ -30,6 +30,7 @@ current task (or reaches a safe point), then turns to the new one.
 
 ## Check
 - Keyword reminder: a message that adds a task mid-way shows this law; the rest is judgment.
+- Do 1-4; judgment: what a safe point is, and whether the person said to switch, are read from the work and the person's words.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — one task, its own scope · mỗi việc đúng phạm vi của nó

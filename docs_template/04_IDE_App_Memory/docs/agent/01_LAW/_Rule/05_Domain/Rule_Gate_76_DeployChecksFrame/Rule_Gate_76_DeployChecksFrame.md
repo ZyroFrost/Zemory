@@ -5,7 +5,7 @@ version: 12
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v12 #83cea66dbdc9
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v12 #c8709197c21b
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -60,7 +60,7 @@ the newest build is a warning, not a block.
   A Write or Edit that gives an app's deploy script such a switch (`[switch]$SkipLive`, `--skip-browser`, `$SKIP_LIVE`) is blocked.
   The deploy of a React app whose `frontend/vite.config` lacks the frame's build plugin is blocked.
   Passed: a dry check (`-Check`) or a rollback · a repo that pins no frame · a command that only names the script. The hook
-  failing lets the call through.
+  failing lets the call through (Do 1-5).
 - `zemory conform` (`rule-conform`, advisory) runs the same loading check on every `deploy*` script of an app that pins a frame,
   as the repo stands: the hook exports `conform(root)`. It also names the line of the deploy script, or of the check it runs,
   that stops a port's owner (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`,

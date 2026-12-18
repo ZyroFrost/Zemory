@@ -5,7 +5,7 @@ name: eol-keep
 version: 14
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v14 #1eb17a5d1eee
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v14 #37b4cb600d1f
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
 
@@ -37,7 +37,8 @@ writing it all back.
 - The guard blocks a write that turns CRLF into LF (or back), and a shell rewrite that does the same: PowerShell's
   `Set-Content` · `Out-File` · `>` over an LF file on Windows (it writes CRLF; `Get-Content -Raw … | Set-Content -NoNewline`
   passes, and so does a `-NoNewline` write whose `-Value` spells no CR, as it writes the text as given),
-  `unix2dos` · `dos2unix`.
+  `unix2dos` · `dos2unix` (Do 2, 3, 4).
+- Do 1, 5; judgment: whether `.gitattributes` fixes the endings is the repo's choice, and a one-time conversion commit is read from the history.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — overwriting is destroying · ghi đè là phá dữ liệu

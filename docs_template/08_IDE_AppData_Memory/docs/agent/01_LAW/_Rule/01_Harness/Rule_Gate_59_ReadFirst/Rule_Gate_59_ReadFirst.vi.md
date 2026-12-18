@@ -28,4 +28,4 @@ không tính.
 
 ## Máy kiểm
 - Chốt read-first chặn lần ghi tới khi đọc đủ; không có cờ vượt. Cách hoạt động (so theo dòng, nén ngữ cảnh, khoá marker
-  `readFirst`, fail-open): ghi chú guard ở `02_STRUCTURE/_Host/IDE`.
+  `readFirst`, fail-open): ghi chú guard ở `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3).

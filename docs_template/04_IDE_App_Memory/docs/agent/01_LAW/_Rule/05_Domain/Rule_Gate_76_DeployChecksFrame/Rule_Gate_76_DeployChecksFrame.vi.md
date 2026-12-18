@@ -52,7 +52,7 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
   version khung đó cao hơn `latest`.
   Một lần Write hay Edit thêm công tắc như vậy vào script deploy của app (`[switch]$SkipLive`, `--skip-browser`, `$SKIP_LIVE`) bị
   chặn. Deploy của app React mà `frontend/vite.config` thiếu plugin build của khung bị chặn.
-  Cho qua: kiểm khô (`-Check`) hay rollback · repo không ghim khung · lệnh chỉ nêu tên script. Hook hỏng thì cho lời gọi qua.
+  Cho qua: kiểm khô (`-Check`) hay rollback · repo không ghim khung · lệnh chỉ nêu tên script. Hook hỏng thì cho lời gọi qua (Do 1-5).
 - `zemory conform` (`rule-conform`, chỉ khuyên) chạy cùng phép kiểm nạp trên mọi script `deploy*` của app ghim khung, theo repo
   hiện tại: hook xuất `conform(root)`. Nó còn nêu dòng của script deploy, hay của phép kiểm nó chạy, mà dừng chủ của một cổng
   (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`, `fuser -k`, `lsof -t -i … | kill`,

@@ -5,7 +5,7 @@ name: done-means-run
 version: 16
 kind: action
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v16 #e17ed2249780
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v16 #5bc546f7ddd5
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
 
@@ -41,8 +41,9 @@ path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
   formula, then report done.
 
 ## Check
-- The end-of-turn hook blocks a turn that changed code without running any check command.
+- The end-of-turn hook blocks a turn that changed code without running any check command (Do 1).
 - A hook reminds once per session when a new test file is written and when code creates a new stored table.
+- Do 2, 3, 5; judgment: whether a check was broken at exactly what it guards, whether a second machine uses the work, and whether the real app ran and its log was read, are read from the work, not from one tool call.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Audit` — how to break code to test a check · cách phá mã để thử phép kiểm

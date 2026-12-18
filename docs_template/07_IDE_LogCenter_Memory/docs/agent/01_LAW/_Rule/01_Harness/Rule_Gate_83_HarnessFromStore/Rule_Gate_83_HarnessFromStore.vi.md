@@ -64,8 +64,8 @@ mà khung chừa cho nó.
 - Guard của repo chặn mọi Write / Edit dưới bốn thư mục harness, không cờ (đường dẫn so không phân biệt hoa thường trên Windows),
   và mọi lệnh shell ghi vào đó (`sed -i` · chuyển hướng · `Set-Content` · chép); một lần điền khung giữ nguyên các mục của khung và
   chỉ qua với cờ dùng một lần `.allow-docs-write` của người dùng; một điều riêng của repo (`Cons_*_1NN`, không `from:`) qua với cờ
-  dùng một lần `.allow-docs-write` của người dùng. Ghi vào HS cũng cần cờ đó (`Rule_Gate_79_HarnessEdit`).
-- conform `harness-edited-here`: bản chép khác với bản đã lắp là đỏ.
+  dùng một lần `.allow-docs-write` của người dùng. Ghi vào HS cũng cần cờ đó (`Rule_Gate_79_HarnessEdit`) (Do 3).
+- conform `harness-edited-here`: bản chép khác với bản đã lắp là đỏ (Do 3).
 - Không máy nào chặn tin nhắn xin phiên zemory làm việc HS. Khi một tin như vậy tới (tên một phần kèm một từ chỉ thay đổi, hay xin
   sync), prompt hook báo phiên zemory việc đó của ai (bước 7): luật `05_Domain` hay skill không thuộc harness => trả lại; luật chung
   => của zemory khi có lời người dùng gọi tên nó; bận => một phiên không có việc đang chạy, không thì phiên hỏi xếp lịch.
@@ -76,6 +76,7 @@ mà khung chừa cho nó.
   store" của cổng đỏ khi một bộ tụt sau.
 - Hai lần sync không bao giờ cùng ghi một thư mục: lần dựng bộ và mỗi lượt repo giữ một khoá trong `.harness-state/`; lần sync gặp
   lần khác đang ghi thì chờ, rồi dừng và nêu tên bên giữ, không ghi gì.
+- Do 1, 2, 4, 6, 7, 8; judgment: phiên đọc bản nào, khung để trống chỗ nào, khung thiếu gì, và phiên nào làm việc HS, đọc từ việc đã làm và lời người dùng.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — the steps of a change on HS and of carrying it to the repos · các bước sửa trên HS và đưa xuống các repo

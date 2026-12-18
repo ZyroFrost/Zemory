@@ -61,8 +61,9 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
   người dùng ⇒ gốc là tin mới nhất. Gốc là một tin thì cờ bị chặn, không có cờ gỡ, trừ khi tin trích nguyên văn người dùng VÀ câu
   trích nêu tên repo này (tên folder hoặc tên package); câu chặn bảo trả việc lại và trỏ tới luật. Tin là lớp bọc
   `<cross-session-message from=...>` của host mở đầu một dòng; chữ chỉ nhắc tên thẻ (bản tóm tắt sau khi nén, một luật) thì không
-  phải.
+  phải (Do 3, 6).
 - Guard (`act-doors.cjs`): lần chặn của guard, của hook luật hay của reply door, lời nhắc một lần và hook Stop nêu file
   của luật thay vì in luật ra (mục 8). Sau đó guard giữ mọi lời gọi của phiên trừ lệnh Read file đó từ dòng đầu tới dòng cuối,
   đọc xong thì thả; luật đã đọc một lần thì không giữ lại nữa. Không có session id ⇒ chỉ có đường dẫn.
 - Nhắc theo từ khoá: lời yêu cầu nói tới vòng qua hook, vượt quyền hay tạo cờ thì hiện luật này.
+- Do 1, 4, 5, 7; judgment: một việc có đảo được không, một lời duyệt phủ tới đâu, một lần chặn có xin phép không, và lời đã nói chưa, đọc từ lời người giao việc và việc đã làm.

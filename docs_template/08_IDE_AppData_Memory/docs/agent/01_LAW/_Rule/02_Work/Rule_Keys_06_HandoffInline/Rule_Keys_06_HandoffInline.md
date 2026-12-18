@@ -5,7 +5,7 @@ name: handoff-inline
 version: 8
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline @v8 #73fef777598b
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline @v8 #3916b20ad4a9
 ---
 # Rule_Keys_06_HandoffInline — A text sent once is printed in the answer, not saved as a file
 
@@ -29,6 +29,8 @@ the answer. The repo keeps only what it runs or what defines what it runs.
 
 ## Check
 - Keyword reminder: a request to write a message, memo or prompt for someone else shows this law.
+- Action reminder (`gate.json › prompt.act`): a file the agent writes whose name says hand-over, memo, message-for, note-for or prompt-for is stopped once per session with this law (Do 2).
+- Do 1, 3, 4; judgment: whether the text is whole in the reply, too long for the chat, or something the repo keeps, is read from the text and the work.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_02_ReaderText` — how a text for readers is written · cách viết văn bản cho người đọc

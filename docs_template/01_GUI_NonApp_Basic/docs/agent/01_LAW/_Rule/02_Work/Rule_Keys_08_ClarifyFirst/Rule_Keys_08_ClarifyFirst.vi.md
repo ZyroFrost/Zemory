@@ -40,3 +40,4 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu có "là sao", "thiết kế", "đề xuất", "grill" thì hiện luật này; phần còn lại là phán đoán.
+- Do 1-10; judgment: yêu cầu đã đủ rõ chưa, cách hiểu nào là của người dùng, và bản nháp đã được duyệt chưa, đọc từ lời người dùng và các plan.

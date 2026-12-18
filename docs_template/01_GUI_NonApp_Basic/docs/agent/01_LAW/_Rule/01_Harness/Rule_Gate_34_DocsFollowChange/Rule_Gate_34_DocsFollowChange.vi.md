@@ -27,3 +27,5 @@ tin nó.
 
 ## Máy kiểm
 - conform báo đỏ cây thư mục lệch cấu trúc đã ráp của repo; các ý khác là phán đoán.
+- Guard chặn ghi vào bản harness của repo (luật, slot, skill trong `docs/agent/`) khi chưa có cờ của `Rule_Gate_79_HarnessEdit` (Do 3).
+- Do 1, 2, 4, 5; judgment: mọi tài liệu mô tả thay đổi đã cập nhật chưa, đã sửa đúng file chưa, đã đi hết danh sách cuối phiên chưa và điểm đã chốt có ghi vào plan của nó chưa, đọc từ thay đổi.

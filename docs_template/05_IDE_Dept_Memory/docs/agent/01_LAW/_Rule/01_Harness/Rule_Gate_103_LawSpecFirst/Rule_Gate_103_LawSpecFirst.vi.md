@@ -25,4 +25,5 @@ một luật hay một khung hiến pháp. Luật này đứng trên mọi luậ
 
 ## Máy kiểm
 - Chốt đọc trước (read-first) chặn lần ghi đầu dưới `docs_template/_Store/01_LAW/` hoặc `docs/agent/01_LAW/` tới khi
-  `Skill_Harness_RuleGate` đã được đọc trọn hoặc nạp như skill trong phiên; không có cờ.
+  `Skill_Harness_RuleGate` đã được đọc trọn hoặc nạp như skill trong phiên; không có cờ (Do 1).
+- Do 2, 3; judgment: luật có chỉ nêu bổn phận không, và đoạn hướng dẫn nào thuộc skill nào, đọc từ chính văn bản.

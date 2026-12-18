@@ -29,4 +29,5 @@ trên HS (`Rule_Gate_83_HarnessFromStore` bước 3a) và hỏi trước. Trong 
 
 ## Máy kiểm
 - Guard chặn mọi lần ghi vào HS và các file harness kể trên khi chưa có cờ dùng một lần `.allow-docs-write`; cờ chỉ tạo khi người
-  dùng đã cho phép.
+  dùng đã cho phép (Do 1, 2).
+- Do 3, 4; judgment: ai viết một câu trong plan hay luật, và vi phạm nào không đảo được, đọc từ lịch sử và luật; `zemory gates` (`Rule_Gate_73_GateEveryRule`) đếm chốt của luật.

@@ -41,15 +41,16 @@ người dùng đã yêu cầu.
 
 ## Máy kiểm
 - Guard chặn một lần Write tạo phần mới trên HS (file chính `<part>.md` chưa có, kể cả khi file khác đã tạo thư mục) khi phần đầu
-  file không có `checked:` hoặc nêu một phần không có trên HS; lời chặn liệt các phần có sẵn gần nhất.
+  file không có `checked:` hoặc nêu một phần không có trên HS; lời chặn liệt các phần có sẵn gần nhất (Do 4).
 - Một lời nhắc theo từ khoá bật khi yêu cầu nói về thêm hay đề xuất luật, điều, skill hay slot.
 - Cổng (`npm run check`) báo đỏ một slot mới so với HEAD mà chồng lên slot có sẵn theo đường dẫn hay loại file, trừ khi
-  `checked:` của nó nêu slot đó và chữ của nó nói khác thế nào. Cổng thấy cả các phần do script ghi.
+  `checked:` của nó nêu slot đó và chữ của nó nói khác thế nào. Cổng thấy cả các phần do script ghi (Do 6).
 - Guard chặn thay đổi thêm luật vào một phần có sẵn (một dòng 🔴 trong file chính, một khoá cổng mới trong `gate.json`) tới khi
   `checked:` nêu các phần có sẵn, `version` cao hơn của commit trước và, với skill, `## Implements` không trống. Nó tìm HS từ
-  đường dẫn tuyệt đối, nên repo ghi vào HS bị chính guard của nó giữ.
+  đường dẫn tuyệt đối, nên repo ghi vào HS bị chính guard của nó giữ (Do 7).
 - Cổng (`npm run check`) báo đỏ một phép kiểm có nhãn trong script của skill mà chữ của không skill nào nêu tên (các phép cũ được
-  liệt kê, danh sách chỉ giảm).
+  liệt kê, danh sách chỉ giảm) (Do 7).
+- Do 1, 2, 3, 5, 8; judgment: HS đã nói điều đó chưa, phần nào nhận được, ai đã duyệt, và đề xuất chạm tới những ca thật nào, đọc từ HS, Global Memory và lời trao đổi.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — writing a law and its machine check · viết luật và dựng chốt máy

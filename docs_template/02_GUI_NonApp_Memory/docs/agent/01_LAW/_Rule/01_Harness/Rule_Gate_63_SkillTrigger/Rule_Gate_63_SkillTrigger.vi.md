@@ -36,4 +36,6 @@ Khi việc khớp trigger của một skill trong repo, agent đọc trọn skil
 ## Máy kiểm
 - Chốt read-first đòi đọc skill ở các cửa máy nhận ra được (`gate.json › read` của skill: ghi dưới `frontend/` ⇒ skill thiết kế
   app; chạy script gửi mail ⇒ skill văn phong).
-- Kiểm tra của HS báo đỏ skill mà header không có `type:` hoặc giá trị khác `process` / `design`.
+- Kiểm tra của HS báo đỏ skill mà header không có `type:` hoặc giá trị khác `process` / `design` (Do 2).
+- Chốt đọc-trước chặn lần ghi ở các cửa đó cho tới khi bản skill của repo đã được đọc trọn trong phiên (Do 1, 3).
+- Do 4; judgment: ý nghĩ bỏ qua skill chỉ thấy được trong lập luận.
