@@ -19,7 +19,7 @@ import { validate } from "../docs/validate.js";
 import { formatTodoVerify, verifyTodo } from "../docs/todo-verify.js";
 import { conform } from "../docs/conform.js";
 import { applyFix, monitorPaths, monitorSummary, pathsCheck, pathsFixProposals, pathsSummary } from "../docs/paths.js";
-import { listKnownProjects } from "../projects.js";
+import { listKnownProjects, rememberProject } from "../projects.js";
 import { CLAUDE_USER_CONFIG, UNSUPPORTED, agentTargets, claudeUserLine, inspectAgent, inspectProtocol, serverEntry, wireAgent, writeProtocol } from "../mcpsetup.js";
 import { readInstallChoice } from "../util/install-choice.js";
 import { importDoc, pruneMissingDocs } from "../docs/plan.js";
@@ -192,6 +192,9 @@ export function cmdInit(args: string[]): void {
       return;
     }
     runKit(process.cwd(), { kitRef: args[ki + 1], apply: true, label: "zemory init --kit" });
+    // a repo set up from a set enters the registry, or the daemon never measures nor syncs it (18/12: sasin.vn, ZFlow,
+    // Repo_Check were missing - the file-harness path registered, the set path did not)
+    if (existsSync(join(process.cwd(), "docs", ".harness.json"))) rememberProject(process.cwd()); // findings leave exit 1, the repo is still set up
     return;
   }
   // A new repo gets the folder harness of its set: app → 04_IDE_App_Memory, non-app → 03_IDE_NonApp_Memory. Measured
@@ -199,6 +202,7 @@ export function cmdInit(args: string[]): void {
   // exactly that. The file-template path below stays only for a repo that already carries a marker (gap-fill, never reshape).
   if (!args.includes("--fresh") && !existsSync(join(process.cwd(), "docs", ".harness.json"))) {
     runKit(process.cwd(), { kitRef: args.includes("--non-app") ? "03" : "04", apply: true, label: "zemory init" });
+    if (existsSync(join(process.cwd(), "docs", ".harness.json"))) rememberProject(process.cwd()); // findings leave exit 1, the repo is still set up
     return;
   }
   if (args.includes("--fresh")) {
