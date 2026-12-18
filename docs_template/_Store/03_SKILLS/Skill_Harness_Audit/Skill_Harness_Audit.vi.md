@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 
@@ -280,6 +280,17 @@ hết là nhồi sổ, mà sổ thì nạp MỌI phiên.
 - Sản phẩm giao cũ là để so, không bao giờ là chuẩn; chuẩn là spec và các ràng buộc của chính nó.
 - Được hỏi vì sao hai tổng lệch nhau ⇒ đo cả hai tổng, dựng cầu nối từ tổng này sang tổng kia với số tiền ở mọi bước, đánh dấu mỗi
   bước là gây lệch, bù trừ hay chưa rõ, rồi mới nêu nguyên nhân. Lệch số lượng (đơn hàng với đơn vị, tên) để riêng với lệch tiền.
+
+### Dữ liệu đủ chưa (`Rule_Gate_11_VerifyClaims` bước 11)
+- Đếm số dòng, số khoá hay "đơn vị nào cũng đủ chỉ tiêu" chỉ chứng minh hình dạng. Một lượt nạp chạy trước khi nguồn khoá sổ vẫn
+  có đủ dòng mà giá trị sai.
+- Cộng bằng máy mọi chỉ tiêu (mọi dòng, mọi cột tiền hay số lượng) của kỳ, không bỏ cái nào, rồi đặt từng chỉ tiêu cạnh ba kỳ
+  trước và, khi có, một nguồn thứ hai (file của chính phòng ban, hệ nguồn).
+- Gọi là thiếu: chỉ tiêu bằng 0 hay rỗng trong khi các kỳ trước có số; chỉ tiêu lệch xa mức thường (gợi ý: dưới một nửa hay
+  trên gấp đôi trung bình các kỳ trước); một nhóm có tổng mà các dòng con lại rỗng.
+- Nói rõ đã so với kỳ nào và bằng cách nào; chỉ nói "đủ" khi không chỉ tiêu nào bị gọi tên.
+- Một phép kiểm tự động canh một lượt nạp định kỳ (cổng, giám sát, test) mang phép so giá trị này bên cạnh phép đếm; phép kiểm
+  chỉ đếm dòng là phép kiểm không thể đỏ ở lỗi hay gặp nhất.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ
