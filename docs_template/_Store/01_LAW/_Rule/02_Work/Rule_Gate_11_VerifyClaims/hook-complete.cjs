@@ -7,20 +7,32 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// a claim that data is complete. Negatives ("chưa đủ", "không đủ", "thiếu") report a gap and pass.
+// a claim that DATA is complete: a data noun close before the Vietnamese word for "enough" / "nothing missing", or the
+// phrase "loaded in full". Negatives (not yet / not enough / missing) report a gap and pass. A bare "have enough" / "enough
+// figures" is NOT a claim: measured 18/12 on the replies of the 150 newest sessions, the first version caught 553-574 lines,
+// mostly "the machine has enough RAM", "sends the full measurements", "has the full error list".
 const CLAIM = new RegExp([
-  "(?<![\\p{L}])(?:dữ liệu|số liệu|số|data|kỳ|tháng|bảng|p&l|pnl)[^.\\n?]{0,40}?(?<!chưa |không |ko |chẳng )(?:vẫn )?(?:đã )?(?:đủ|không thiếu(?: gì)?|ko thiếu)(?![\\p{L}])",
-  "(?<![\\p{L}])(?<!chưa |không |ko )(?:đã )?(?:nạp|có) đủ(?![\\p{L}])",
-  "(?<![\\p{L}])đủ (?:số|dữ liệu|dòng|kỳ)(?![\\p{L}])",
-  "\\bdata (?:is )?(?:complete|fully loaded|all there)\\b",
-  "\\bnothing (?:is )?missing\\b",
+  "(?<![\\p{L}])(?:dữ liệu|số liệu|dòng|kỳ t?\\d{1,2}|tháng \\d{1,2}|fact_\\w+|dw|p&l|pnl)(?![\\p{L}])[^.,;:\\n?]{0,15}?(?<!chưa |không |ko |chẳng )(?:vẫn )?(?:đã )?(?:nạp )?(?:đủ|không thiếu|ko thiếu)(?![\\p{L}])",
+  "(?<![\\p{L}])(?<!chưa |không |ko )(?:đã )?nạp đủ(?![\\p{L}])",
+  "\\bdata (?:is )?(?:complete|fully loaded)\\b",
 ].join("|"), "iu");
-// a value comparison in a tool call of the turn: a sum or an average of a measure, a total set beside another period or
-// a source, a cell-by-cell match. COUNT(*) alone is not one.
-const VALUES = /\b(?:sum|avg)\s*\(|\.sum\(|groupby\([^)]*\)\.sum|\bcompare|\bdiff\b|so (?:sánh|với kỳ|từng ô)|khớp|lệch|values_collapsed|cmp/i;
+// a value comparison in the turn: a sum or an average of a measure, in a shell command or in the code a file write holds.
+// COUNT(*) alone is not one; a description, a ledger line or a `git diff` is the agent's own words, not a comparison.
+const VALUES = /\b(?:sum|avg)\s*\(|\.sum\(|\bgroupby\(|values_collapsed/i;
+const CODE_FILE = /\.(?:py|sql|js|mjs|cjs|ts|ps1)$/i;
+// the part of a tool call that can hold a comparison: the command of a shell, the code a file write puts in a code file
+function compared(name, input) {
+  const i = input || {};
+  if (/^(?:Bash|PowerShell)$/.test(String(name || ""))) return VALUES.test(String(i.command || ""));
+  if (/^(?:Write|Edit|MultiEdit)$/.test(String(name || "")) && CODE_FILE.test(String(i.file_path || ""))) {
+    const code = [i.content, i.new_string, ...(Array.isArray(i.edits) ? i.edits.map((e) => e && e.new_string) : [])].join("\n");
+    return VALUES.test(code);
+  }
+  return false;
+}
 
 const textOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((p) => p && p.type === "text").map((p) => p.text || "").join("\n") : "");
-const toolInputs = (c) => (Array.isArray(c) ? c.filter((p) => p && p.type === "tool_use").map((p) => JSON.stringify(p.input || {})) : []);
+const toolInputs = (c) => (Array.isArray(c) ? c.filter((p) => p && p.type === "tool_use").map((p) => ({ name: p.name, input: p.input })) : []);
 
 function typed(o) {
   if (o && o.type === "attachment" && o.attachment && o.attachment.type === "queued_command") {
@@ -58,8 +70,9 @@ function readTurn(file) {
   return { shown, inputs };
 }
 
-// prose only: code blocks, inline code and quoted lines are mentions
-const prose = (s) => String(s || "").replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ").split("\n").filter((l) => !/^\s*>/.test(l));
+// prose only: code blocks, inline code, quoted words ("..." and the curly pair) and quoted lines are mentions
+const prose = (s) => String(s || "").replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ")
+  .replace(/"[^"\n]*"/g, " ").replace(/\u201c[^\u201d\n]*\u201d/g, " ").split("\n").filter((l) => !/^\s*>/.test(l));
 
 function check(payload, root) {
   try {
@@ -69,7 +82,7 @@ function check(payload, root) {
     const desc = String((payload.tool_input || {}).description || "");
     const bad = prose(shown + "\n" + desc).filter((l) => CLAIM.test(l));
     if (!bad.length) return null;
-    if (inputs.concat(JSON.stringify(payload.tool_input || {})).some((s) => VALUES.test(s))) return null;
+    if (inputs.concat({ name: payload.tool_name, input: payload.tool_input }).some((x) => compared(x.name, x.input))) return null;
     return "BLOCKED (guard layer 1): Rule_Gate_11_VerifyClaims - this text calls the data complete, but no tool call of this " +
       "turn compared its VALUES (a count of rows proves the shape only): \"" + bad[0].trim().slice(0, 160) + "\". Sum every " +
       "measure of the period by machine and set it beside the previous periods or a second source, name what fell to zero or " +
@@ -79,4 +92,4 @@ function check(payload, root) {
     return null; // a failing hook lets the call through
   }
 }
-module.exports = { check, CLAIM, VALUES };
+module.exports = { check, CLAIM, VALUES, compared, prose };
