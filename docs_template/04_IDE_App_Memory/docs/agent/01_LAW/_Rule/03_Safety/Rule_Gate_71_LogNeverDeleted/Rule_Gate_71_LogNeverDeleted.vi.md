@@ -49,3 +49,4 @@ cho phép, bằng cờ dùng một lần `.allow-log-delete` (mục 7).
   không phải log.
 - Ví dụ cổng trong `gate.json` chạy lại từng loại bị chặn và từng loại cho qua.
 - Do 4, 5; judgment: log nằm ở đâu ngoài bộ nhớ, và lời đề nghị khi người dùng xin xoá, đọc từ việc đã làm và lời trao đổi.
+- Cùng hook đó chặn lệnh shell ghi bằng một dấu `>` vào bất kỳ đường `*.log` nào, kể cả file mới, nên đầu ra nháp không mang được tên của log (Do 6).

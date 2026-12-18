@@ -2,10 +2,11 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 19
+version: 20
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v19 #f3e7c21198b0
+checked: [Rule_Gate_50_Git, Rule_Gate_11_VerifyClaims]
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v20 #fd55f7a65883
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
@@ -76,6 +77,8 @@ to them is forbidden unless the requester approved it in this session.
   is judged as before. Test `backend/test/guard-grant.test.mjs` of zemory: granted folder, pattern and shell write pass; a
   shared folder, another department, a look-alike prefix, the marker, the harness, the flags and git stay blocked; a grant
   naming the harness opens nothing; a repo not named and a host with no grants get the old block.
+- Guard hook `hook_status.cjs`: a `git status` whose error output is thrown away (`2>/dev/null` · `2>$null` · `2>nul`) is
+  blocked: exit 128, not a repository, would read as a clean tree (Do 8).
 - The guard cannot see paths built at run time or hidden in a script ⇒ the text of this law decides. Mechanism and exempt list:
   the guard notes in `02_STRUCTURE/_Host/IDE`.
 

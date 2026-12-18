@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
@@ -55,5 +55,8 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
   (mật khẩu giả là bình thường). Nhóm bí mật không có cờ vượt (Do 1, 2).
 - Guard chặn lệnh shell làm hiện nội dung file khoá (`cat` ra màn hình · `head` · `base64` · `xxd` · pipe · `>>` vào file khác)
   và công cụ Read trên file khoá; chép nguyên file thì cho qua (Do 3).
+- Hook của guard `hook_lfs.cjs`: `git add` hay `git commit <đường>` nêu một file nhị phân nặng (`.pbix` · `.twb` · `.fig` · `.psd` ·
+  trọng số model như `.onnx` `.safetensors` `.gguf`) trong repo mà `.gitattributes` không có dòng `filter=lfs` cho đuôi đó thì bị
+  chặn; lời commit trong ngoặc không bị đọc (Do 6).
 - `_ConfigVault` nằm ngoài mọi repo nên git không thấy; ghi vào đó là ghi ra ngoài dự án (`Rule_Gate_44_RepoScope`).
 - Bí mật nằm đúng một trong hai nhà (`_ConfigVault` · `.env`) hay không là phán đoán.

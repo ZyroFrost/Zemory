@@ -1,6 +1,6 @@
 {
   "gate": "guard",
-  "hook": "hook.cjs",
+  "hook": ["hook.cjs", "hook_lfs.cjs"],
   "match": {
     "tool": ["Write", "Edit", "MultiEdit", "NotebookEdit", "Bash", "PowerShell"]
   },
@@ -32,9 +32,12 @@
     {"note": "an unquoted password in YAML", "tool_name": "Write", "tool_input": {"file_path": "config/app.yml", "content": "db:\n  password: hunter22x\n"}},
     {"note": "a committed .env.example with a real value", "tool_name": "Write", "tool_input": {"file_path": ".env.example", "content": "DB_PASSWORD=\"S3cretValue9\"\n"}},
     {"note": "a connection string whose password ends the string", "tool_name": "Write", "tool_input": {"file_path": "src/db.cs", "content": "var cs = \"Server=db;User Id=sa;Password=Abc12345\";\n"}},
-    {"note": "a shell redirect writing a password into a config", "tool_name": "Bash", "tool_input": {"command": "echo 'password: \"Hunter22x9\"' > config/app.yml"}}
+    {"note": "a shell redirect writing a password into a config", "tool_name": "Bash", "tool_input": {"command": "echo 'password: \"Hunter22x9\"' > config/app.yml"}},
+    {"note": "Do 6 (hook_lfs.cjs): a Power BI file staged in a repo with no LFS line for it", "files": {".gitattributes": "* text=auto eol=lf\n"}, "tool_name": "Bash", "tool_input": {"command": "git add reports/Sales.pbix && git commit --only reports/Sales.pbix -m \"report\""}}
   ],
   "pass": [
+    {"note": "Do 6 (hook_lfs.cjs): the same file where .gitattributes carries its LFS line", "files": {".gitattributes": "*.pbix filter=lfs diff=lfs merge=lfs -text\n"}, "tool_name": "Bash", "tool_input": {"command": "git add reports/Sales.pbix"}},
+    {"note": "Do 6 (hook_lfs.cjs): a commit message naming a .pbix is text, not a file", "files": {".gitattributes": "* text=auto\n"}, "tool_name": "Bash", "tool_input": {"command": "git commit --only docs/a.md -m \"note on Sales.pbix\nsee https://claude.ai/x\""}},
     {
       "note": "an unrelated request",
       "prompt": "thêm cột ngày"

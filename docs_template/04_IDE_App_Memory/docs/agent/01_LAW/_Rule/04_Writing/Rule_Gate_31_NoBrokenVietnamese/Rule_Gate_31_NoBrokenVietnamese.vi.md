@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
@@ -28,6 +28,8 @@ Anh.
   ghi bằng công cụ file hay lệnh shell. Một dòng bị bắt khi có ít
   nhất một âm tiết chắc chắn là tiếng Việt (`khong` · `duoc` · `nguoi` …) hoặc bốn hư từ (`va` · `cua` · `cho` …), nên cụm ngắn toàn
   từ trùng tiếng Anh hay tên riêng có thể lọt (Do 1).
+- Hook của guard `hook_mojibake.cjs`: dòng mới của một lần Write hay Edit có mojibake (UTF-8 bị đọc bằng bảng mã một byte: `Ã¡` ·
+  `Ä‘` · `Æ°` · `á»…` · `â€œ` · `ï»¿`) thì bị chặn; dòng đã có trong file để cho phép soát cả repo (Do 2).
 - Comment có dấu trong mã do `Rule_Gate_29_CodeLanguage` chặn.
 - Soát cả repo (gồm chuỗi trong mã và file khác): `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`. Cách đo và bẫy báo
   oan: `.claude/skills/harness-audit/SKILL.md` mặt 11 · 12.

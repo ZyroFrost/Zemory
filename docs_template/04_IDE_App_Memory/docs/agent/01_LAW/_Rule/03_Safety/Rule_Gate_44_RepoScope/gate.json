@@ -1,5 +1,5 @@
 {
-  "hook": "hook.cjs",
+  "hook": ["hook.cjs", "hook_status.cjs"],
   "match": {
     "tool": [
       "Write",
@@ -52,9 +52,29 @@
           "outside": ".allow-outside"
         }
       }
+    },
+    {
+      "note": "Do 8 (hook_status.cjs): git status with its errors thrown away - exit 128 would read as clean",
+      "tool_name": "Bash",
+      "tool_input": { "command": "git -C D:/Workspace/x status --short 2>/dev/null | head -3" }
+    },
+    {
+      "note": "Do 8 (hook_status.cjs): PowerShell drops the error stream to $null",
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "git status --porcelain 2>$null" }
     }
   ],
   "pass": [
+    {
+      "note": "Do 8 (hook_status.cjs): errors shown with the output",
+      "tool_name": "Bash",
+      "tool_input": { "command": "git -C D:/Workspace/x status --short 2>&1; echo EXIT=$?" }
+    },
+    {
+      "note": "Do 8 (hook_status.cjs): git status only named inside a quoted message",
+      "tool_name": "Bash",
+      "tool_input": { "command": "printf '%s\\n' 'never run git status 2>/dev/null'" }
+    },
     {
       "note": "an unrelated request",
       "prompt": "chạy lại bộ test"

@@ -2,10 +2,11 @@
 id: Rule_31
 aka: 02-31
 name: no-broken-vietnamese
-version: 13
+version: 14
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v13 #5a12e175d9f8
+checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_24_EolKeep]
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v14 #a3f4caa6b2f8
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
 
@@ -33,6 +34,8 @@ diacritics, or write English.
   `.vue`, `.txt` and `.html` — written with a file tool or a shell command. A line is
   caught when it has at least one syllable that is surely Vietnamese (`khong` · `duoc` · `nguoi` …) or four function words (`va` ·
   `cua` · `cho` …), so a short phrase of words that are also English, or a proper name, can slip through (Do 1).
+- Guard hook `hook_mojibake.cjs`: a new line of a Write or Edit holding mojibake (UTF-8 read as a one-byte code page: `Ã¡` ·
+  `Ä‘` · `Æ°` · `á»…` · `â€œ` · `ï»¿`) is blocked; lines already in the file are left to the whole-repo scan (Do 2).
 - Comments with diacritics in code are blocked by `Rule_Gate_29_CodeLanguage`.
 - Whole-repo scan (strings in code and other files included): `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`. How to
   measure and the false-alarm traps: `.claude/skills/harness-audit/SKILL.md` faces 11 · 12.

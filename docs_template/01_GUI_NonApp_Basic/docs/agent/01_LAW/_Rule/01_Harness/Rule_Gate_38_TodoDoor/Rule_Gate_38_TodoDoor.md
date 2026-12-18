@@ -2,10 +2,11 @@
 id: Rule_38
 aka: 02-38
 name: todo-door
-version: 15
+version: 16
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v15 #444c3ea72891
+checked: [Rule_Gate_34_DocsFollowChange, Rule_Gate_83_HarnessFromStore]
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v16 #95418c395739
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
 
@@ -37,6 +38,8 @@ leaves the ledger in the same turn. This is the only law about the TODO ledger; 
   that truly cannot be done in time.
 
 ## Check
+- Guard hook `hook_block.cjs`: an Edit whose old text overlaps the `zemory:standard-todo` block of `04_TODO`, or a Write that
+  leaves that block different from the file on disk, is blocked; no flag (Do 6).
 - The guard blocks a new open item in `04_TODO` without the flag `.allow-todo`, written with a file tool or a shell command
   (`echo >>` · `Add-Content` · a heredoc · `sed -i`); the path is compared without case on Windows (Do 2).
 - Do 1, 3, 4, 5; judgment: whether work is within reach, an item measured finished, and when archive runs, are read from the work; Do 4 names the marks `zemory archive` moves and blocks nothing.

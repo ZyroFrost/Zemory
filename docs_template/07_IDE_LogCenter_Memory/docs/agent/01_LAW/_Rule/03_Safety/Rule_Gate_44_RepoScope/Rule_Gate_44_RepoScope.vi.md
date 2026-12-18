@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Chỉ ghi bên trong project đang mở
@@ -70,6 +70,8 @@ dùng đã duyệt trong phiên này.
   `backend/test/guard-grant.test.mjs` của zemory: thư mục được cấp, mẫu và lệnh shell ghi thì qua; thư mục dùng chung, phòng khác,
   tiền tố trông giống, file dấu, harness, các cờ và git vẫn bị chặn; quyền cấp nêu harness không mở gì; repo không được nêu tên và
   repo chủ không có quyền cấp nào thì bị chặn như cũ.
+- Hook của guard `hook_status.cjs`: `git status` mà luồng lỗi bị bỏ đi (`2>/dev/null` · `2>$null` · `2>nul`) thì bị chặn:
+  mã 128, không phải repo, sẽ bị đọc thành cây sạch (Do 8).
 - Guard không thấy được đường dẫn dựng lúc chạy hay giấu trong script ⇒ phần chữ của luật quyết. Cơ chế và danh sách miễn: các ghi
   chú về guard trong `02_STRUCTURE/_Host/IDE`.
 

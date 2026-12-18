@@ -5,7 +5,7 @@ version: 4
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_04_ScratchFiles]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v4 #cb79c9887a33
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v4 #d7b065f96c01
 ---
 # Rule_Gate_71_LogNeverDeleted — A log is never deleted; old log is only compressed
 
@@ -58,6 +58,7 @@ data may be deleted on the person's word, with the one-use flag `.allow-log-dele
   delete, deleting a file that is not a log.
 - Gate examples in `gate.json` replay each blocked kind and each passed kind.
 - Do 4, 5; judgment: where a log lives besides memory, and the offer made when the person asks for a delete, are read from the work and the talk.
+- The same hook blocks a shell write with a single `>` to any `*.log` path, a new file included, so a scratch output cannot take a log's name (Do 6).
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — deleting anything else needs approval · xoá thứ khác thì cần duyệt
