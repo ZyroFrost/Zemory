@@ -227,9 +227,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 189 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 86 |
 | 190 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 80 |
 | 191 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/gate.json` | 97 |
-| 192 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.md` | 52 |
-| 193 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.vi.md` | 46 |
-| 194 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/gate.json` | 36 |
+| 192 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.md` | 56 |
+| 193 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.vi.md` | 49 |
+| 194 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/gate.json` | 58 |
 | 195 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/Rule_Gate_71_LogNeverDeleted.md` | 64 |
 | 196 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/Rule_Gate_71_LogNeverDeleted.vi.md` | 51 |
 | 197 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/gate.json` | 38 |

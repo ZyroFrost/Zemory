@@ -25,12 +25,34 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "làm xong thì commit luôn"
+    },
+    {
+      "note": "Do 5 (hook.cjs): commit -a sweeps in every tracked change, another session's edits included",
+      "tool_name": "Bash",
+      "tool_input": { "command": "git commit -q -am \"chore: copies from HS\"" }
+    },
+    {
+      "note": "Do 5 (hook.cjs): --all in another repo",
+      "tool_name": "PowerShell",
+      "tool_input": { "command": "git -C D:/repo/other commit --all -m \"fix\"" }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút"
+    },
+    {
+      "note": "Do 5 (hook.cjs): only the paths this session wrote",
+      "tool_name": "Bash",
+      "tool_input": { "command": "git commit -q --only src/a.ts docs/agent/05_CHANGES.md -m \"fix: a\"" }
+    },
+    {
+      "note": "Do 5 (hook.cjs): --amend and a message holding -a are not the all flag",
+      "tool_name": "Bash",
+      "tool_input": { "command": "git commit --amend --only src/a.ts -m \"use -a carefully\"" }
     }
-  ]
+  ],
+  "hook": "hook.cjs",
+  "match": { "tool": ["Bash", "PowerShell"] }
 }
