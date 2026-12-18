@@ -20,6 +20,42 @@ export function replyUnverified(reply: string, calls: number): string | null {
     bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 
+// Rule_Gate_11_VerifyClaims Do 11: data called complete after only a count. The same patterns as the guard hook
+// docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/hook-complete.cjs (that one judges the line before the
+// next call; this one the reply that ends the turn, which no later call shows the guard). Measured 18/12 in a department repo:
+// "Kỳ T11: DW đã nạp đủ 6.912 dòng" after a COUNT(*) only - the month's cost of goods was 19 million against 17.9 billion.
+// Kept equal to the hook (measured 18/12 on the replies of the 150 newest sessions: 555 -> 118 lines, the rest real claims).
+export const COMPLETE = new RegExp([
+  "(?<![\\p{L}])(?:dữ liệu|số liệu|dòng|kỳ t?\\d{1,2}|tháng \\d{1,2}|fact_\\w+|dw|p&l|pnl)(?![\\p{L}])[^.,;:\\n?]{0,15}?(?<!chưa |không |ko |chẳng )(?:vẫn )?(?:đã )?(?:nạp )?(?:đủ|không thiếu|ko thiếu)(?![\\p{L}])",
+  "(?<![\\p{L}])(?<!chưa |không |ko )(?:đã )?nạp đủ(?![\\p{L}])",
+  "\\bdata (?:is )?(?:complete|fully loaded)\\b",
+].join("|"), "iu");
+// a value comparison: a sum or an average of a measure, in a shell command or in the code a file write holds; a description,
+// a ledger line or a `git diff` is the agent's own words, not a comparison
+export const VALUES = /\b(?:sum|avg)\s*\(|\.sum\(|\bgroupby\(|values_collapsed/i;
+const CODE_FILE = /\.(?:py|sql|js|mjs|cjs|ts|ps1)$/i;
+export function compared(name: string, input: Record<string, unknown>): boolean {
+  const i = input ?? {};
+  if (/^(?:Bash|PowerShell)$/.test(String(name ?? ""))) return VALUES.test(String(i.command ?? ""));
+  if (/^(?:Write|Edit|MultiEdit)$/.test(String(name ?? "")) && CODE_FILE.test(String(i.file_path ?? ""))) {
+    const edits = Array.isArray(i.edits) ? (i.edits as Array<{ new_string?: unknown }>).map((e) => e?.new_string) : [];
+    return VALUES.test([i.content, i.new_string, ...edits].join("\n"));
+  }
+  return false;
+}
+
+/** null = no completeness claimed without a value comparison · string = the block reason. */
+export function replyIncomplete(reply: string, calls: Array<{ name: string; input: Record<string, unknown> }>): string | null {
+  const bad = prose(reply).map((l) => l.replace(/`[^`\n]*`/g, " ").replace(/"[^"\n]*"/g, " ").replace(/\u201c[^\u201d\n]*\u201d/g, " "))
+    .filter((l) => COMPLETE.test(l));
+  if (!bad.length) return null;
+  if (calls.some((c) => compared(c.name, c.input))) return null;
+  return "Rule_Gate_11_VerifyClaims: this reply calls the data complete, but no tool call of this turn compared its VALUES " +
+    "(a count of rows proves the shape only). Sum every measure of the period and set it beside the previous periods or a " +
+    "second source, name what fell to zero or far from its level, then send it again:\n" +
+    bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+}
+
 // The person asked to do it: a request word before or after the verb ("please", "help me", "I need you to" and their
 // Vietnamese forms), or an English "you can run". Measured 05/12 on 5589 texts of 30 sessions: the agent's own first-person
 // word and a bare "you open ..." telling what happens both cried wolf, so neither counts.
