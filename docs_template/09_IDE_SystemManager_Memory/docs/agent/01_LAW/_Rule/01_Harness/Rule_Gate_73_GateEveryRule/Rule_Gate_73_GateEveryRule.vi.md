@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_73_GateEveryRule — Mọi bổn phận trong harness có chốt máy ngay trong folder của nó; chữ không bao giờ là chốt
@@ -29,6 +29,10 @@ chính chốt đó ngay trong phiên. Cổng của chính luật này là `zemor
    hoặc vào một mã có tên của `zemory conform`; `## Check` ghi tên mã đó trong dấu backtick. Thứ máy không thấy được thì `## Check`
    nói thẳng là chủ phần tự phán. "Chưa có chốt máy" là một lỗ đang mở, không phải câu trả lời.
 6. Không chừa nợ cũ: phần nào còn thiếu là một lỗ phải đóng, không bao giờ là một con số chỉ cần giữ dưới mức.
+7. Một bước Do mới của luật đi cùng chốt chặn của nó trong cùng một lần đổi: một hook hay một cửa hành động trong `gate.json` của
+   luật, kèm một ca chặn và một ca cho qua của một lệnh gọi công cụ, dựng và chạy trước khi viết bước đó. Câu nhắc theo từ khoá là
+   sàn cho vi phạm máy không thấy, không bao giờ là chốt cho vi phạm máy thấy được (một dòng agent viết, một lệnh nó gọi, một file
+   nó lưu). Vi phạm thật sự ngoài tầm máy ⇒ `"core": "<vì sao>"`.
 
 ## Ví dụ
 - Tình huống: một slot ghi "repo dùng Python chung không bao giờ có `.venv/`", và `## Check` của nó ghi `conform` báo đỏ; không mã
@@ -36,6 +40,10 @@ chính chốt đó ngay trong phiên. Cổng của chính luật này là `zemor
 - ✗ Sai: để slot như cũ vì chữ của nó có nhắc `conform`; mười hai ngày sau một agent dựng `.venv` theo README cũ và không gì chặn.
 - ✓ Đúng: thêm `conform › forbid` và một cửa hành động vào `gate.json` của slot, kèm ca chặn và ca cho qua; `## Check` ghi tên chúng;
   `zemory gates` chỉ tính slot là có chốt khi các ca chạy được.
+- Tình huống: một luật được thêm bước "chỉ được nói dữ liệu đủ sau khi đã kiểm giá trị".
+- ✗ Sai: thêm bước và một từ khoá vào câu nhắc; câu trả lời kế tiếp vẫn nói "đủ" sau khi chỉ đếm dòng, và không gì chặn.
+- ✓ Đúng: trước hết một hook đọc dòng hiện ra và các lệnh của lượt, kèm một ca nó chặn và một ca nó cho qua, chạy đỏ rồi xanh; rồi
+  mới viết bước đó.
 
 ## Máy kiểm
 - Test HS: mọi luật có `gate.json` chứa `hook` · `gate` · `conform` · `read` · `prompt`, hoặc một lý do `core`.
@@ -43,3 +51,6 @@ chính chốt đó ngay trong phiên. Cổng của chính luật này là `zemor
   khoá trong `gate.json` và các mã nó ghi tên, không bao giờ theo chữ trong luật.
 - `zemory gates` ở repo giữ HS: mọi slot có `## Check` hứa máy kiểm mà không có mã đứng sau, và mọi slot tự khai còn lỗ, đều được
   liệt kê theo tên như một lỗ đang mở; cũng như luật thiếu dấu cổng, luật lõi mang dấu, lõi vượt trần.
+- Hook của guard `hook-newdo.cjs` (bước 7): một lần ghi vào file đầu của luật trên HS làm `## Do` có nhiều bước đánh số hơn commit
+  gần nhất thì bị chặn, trừ khi `gate.json` của luật có `hook` hay `prompt.act` và nhiều ca chặn kiểu lệnh gọi công cụ hơn commit
+  gần nhất, hoặc có lý do `core`. Không có cờ.

@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 16
+version: 17
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
@@ -66,10 +66,15 @@ description: Write a new rule, constitution frame or skill for a harness, place 
 2. **Content being written** (line endings · names · spelling · quotes · a new ledger item · inline SQL) ⇒ a `PreToolUse` hook
    on Write/Edit, looking only at what is added; files entering git ⇒ pre-commit; the shape of docs ⇒ `zemory validate`; the folder tree ⇒
    `zemory conform`; an invariant of the code ⇒ a test in the repo's gate.
-3. **Judgment, words** (ask when unclear · not verified · propose a design) ⇒ no tool call to hook: still, the floor of
+3. **A breach that shows in what the agent writes** (a claim made without its measure · "complete" said after a row count · a
+   reply in the wrong language · work handed back) ⇒ the machine sees it: a guard hook in the law's folder reads the text shown
+   since the last tool result and the call's description, and the turn's tool calls (shape: `Rule_Gate_96_ReplyLanguage/hook.cjs`,
+   `Rule_Gate_11_VerifyClaims/hook-complete.cjs`); the reply at the end of a turn goes to `zemory hook stop`. Never only a keyword
+   (`Rule_Gate_73_GateEveryRule` Do 7: the guard blocks a new Do step whose gate has no new blocking case).
+4. **Judgment, words** (ask when unclear · not verified · propose a design) ⇒ no tool call to hook: still, the floor of
    `Rule_Gate_73_GateEveryRule` holds — at least a `prompt` (Keys) on the words that announce it, or `read` (require a skill) in `gate.json`.
    Only a law no word can announce stays `Core`, with a written `"core": "<why>"`.
-4. **Judgment that an action announces** (a limit set on a login · a `.tmdl` edited · a table created · a file written into HS) ⇒
+5. **Judgment that an action announces** (a limit set on a login · a `.tmdl` edited · a table created · a file written into HS) ⇒
    an action door beside the keywords: `gate.json › prompt.act`, a pattern over the text of the agent's own tool call — the
    command of Bash or PowerShell, or the path (first line) and the content of a Write or Edit, or a Grep/Glob pattern. The first
    matching call of a session is stopped once with the path of the part, which the agent reads; the same call retried passes. A law or a skill alike. It

@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 
@@ -58,10 +58,15 @@ lang: vi
 2. **Nội dung đang ghi** (kiểu xuống dòng · tên · chính tả · lời trích · mục mới trong sổ · SQL tại chỗ) ⇒ hook `PreToolUse`
    trên Write/Edit, chỉ soi phần thêm; file vào git ⇒ pre-commit; khuôn docs ⇒ `zemory validate`; cây thư mục ⇒
    `zemory conform`; bất biến của mã ⇒ test trong cổng của repo.
-3. **Phán đoán, lời nói** (hỏi khi chưa rõ · chưa xác minh · trình thiết kế) ⇒ không có lời gọi công cụ để móc: sàn của
+3. **Vi phạm hiện ra trong chữ agent viết** (khẳng định mà không kèm phép đo · nói "đủ" sau khi chỉ đếm dòng · trả lời sai ngôn
+   ngữ · đẩy việc lại cho người) ⇒ máy thấy được: một hook của guard trong folder luật đọc chữ hiện ra từ sau kết quả công cụ gần
+   nhất và phần mô tả của lệnh, cùng các lệnh của lượt (mẫu: `Rule_Gate_96_ReplyLanguage/hook.cjs`,
+   `Rule_Gate_11_VerifyClaims/hook-complete.cjs`); câu trả lời cuối lượt đi qua `zemory hook stop`. Không bao giờ chỉ là từ khoá
+   (`Rule_Gate_73_GateEveryRule` bước 7: guard chặn một bước Do mới mà cổng không có ca chặn mới).
+4. **Phán đoán, lời nói** (hỏi khi chưa rõ · chưa xác minh · trình thiết kế) ⇒ không có lời gọi công cụ để móc: sàn của
    `Rule_Gate_73_GateEveryRule` vẫn giữ — ít nhất một `prompt` (Keys) theo những từ báo trước nó, hoặc `read` (đòi đọc skill) trong `gate.json`.
    Chỉ luật không từ nào báo trước được mới ở `Core`, kèm `"core": "<vì sao>"` ghi rõ.
-4. **Phán đoán mà một hành động báo trước** (đặt giới hạn lên login · sửa file `.tmdl` · tạo bảng · ghi file vào HS) ⇒ cửa hành
+5. **Phán đoán mà một hành động báo trước** (đặt giới hạn lên login · sửa file `.tmdl` · tạo bảng · ghi file vào HS) ⇒ cửa hành
    động cạnh từ khoá: `gate.json › prompt.act`, một mẫu dò nội dung lời gọi công cụ của chính agent — lệnh Bash hay PowerShell,
    hoặc đường dẫn (dòng đầu) và nội dung của Write hay Edit, hoặc mẫu Grep/Glob. Lời gọi khớp đầu tiên của phiên bị dừng một lần
    kèm đường dẫn tới phần đó để agent đọc; gọi lại đúng lệnh thì qua. Áp cho cả luật lẫn skill. Cửa này cần ca mẫu dạng lời gọi công cụ cả hai

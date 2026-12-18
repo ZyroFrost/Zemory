@@ -2,10 +2,10 @@
 id: Rule_73
 aka: 02-73
 name: gate-every-rule
-version: 6
+version: 7
 kind: action
 code: 01_Harness
-checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked]
+checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked, Rule_Gate_103_LawSpecFirst]
 ---
 # Rule_Gate_73_GateEveryRule — Every duty in the harness has a machine check in its own folder; text is never the check
 
@@ -35,6 +35,10 @@ working check.
    into the part's `gate.json` or a named code of `zemory conform`; its `## Check` names that code in backticks. What no machine
    can see, the `## Check` says in so many words is judged by the owner. "No machine check yet" is an open gap, not an answer.
 6. No allowance for old debt: a part that falls short is a gap to close, never a number to keep under.
+7. A new Do step in a law lands with its blocking check in the same change: a hook or an action door in the law's `gate.json`,
+   with a block case and a pass case of a tool call, built and run before the step is written. A keyword reminder is the floor
+   for a breach no machine can see, never the check for one it can (a line the agent writes, a call it makes, a file it saves).
+   A breach truly out of a machine's sight ⇒ `"core": "<why>"`.
 
 ## Example
 - Situation: a slot says "a repo on the shared Python never holds `.venv/`", and its `## Check` says `conform` reds it; no code
@@ -43,6 +47,10 @@ working check.
   README and nothing stops it.
 - ✓ Right: add `conform › forbid` and an action door to the slot's `gate.json` with block and pass cases; the `## Check` names
   them; `zemory gates` counts the slot as covered only once its cases run.
+- Situation: a law gains the step "data is called complete only after its values were checked".
+- ✗ Wrong: add the step and a keyword to the reminder; the next reply still says "complete" after a row count, and nothing blocks.
+- ✓ Right: first a hook that reads the line shown and the turn's tool calls, with a case it blocks and a case it lets through,
+  run red and green; then the step.
 
 ## Check
 - The HS test: every law has a `gate.json` holding `hook` · `gate` · `conform` · `read` · `prompt`, or a `core` reason.
@@ -51,6 +59,9 @@ working check.
 - `zemory gates` in the repo that keeps HS: every slot whose `## Check` promises a machine check with no code behind it, and every
   slot that declares an open gap, is listed by name as an open gap; so is a law without its gate mark, a core law that carries
   one, and the core over its cap.
+- Guard hook `hook-newdo.cjs` (Do 7): a write to a law's header file on HS that leaves its `## Do` with more numbered steps than
+  the last commit is blocked unless the law's `gate.json` holds a `hook` or a `prompt.act` and more tool-call block cases than
+  at the last commit, or a `core` reason. No flag.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — how to classify a law and build its check · cách phân loại luật và dựng chốt
