@@ -19,6 +19,8 @@ import { isFolderHarness, skillsWithoutPrompt } from "./store.js";
 import { hpGateCoverage } from "./validate.js";
 import { slotCoverage, slotCoverageLines, type SlotCoverage } from "./slot-coverage.js";
 import { stepCoverage, stepCoverageLines, type StepCoverage } from "./step-coverage.js";
+import { listKnownProjects } from "../projects.js";
+import { missingFromRepoList } from "../repo-list.js";
 
 export interface RepoGates {
   root: string;
@@ -49,6 +51,8 @@ export interface RepoGates {
   /** The repo that keeps HS: every Do step of every law that no ## Check line names with a block or a judgment: label
    *  (Rule_Gate_73 v8 Do 8, step-coverage.ts). null elsewhere, for the same reason as slots. */
   steps: StepCoverage | null;
+  /** The repo that keeps HS: repos of the daemon registry the machine repo list lacks (repo-list.ts) - session-launch cannot open them. */
+  unlisted: string[] | null;
   /** Count of open gaps (0 = the repo runs every gate it should). */
   gaps: number;
 }
@@ -78,6 +82,7 @@ export function repoGates(root: string, name: string, home: string | null = home
   const ruleShelf = join(root, "docs_template", "_Store", "01_LAW", "_Rule");
   const steps = existsSync(ruleShelf) ? stepCoverage(ruleShelf) : null;
   const stepGaps = steps ? steps.open + steps.laws.filter((l) => l.noCode).length : 0;
+  const unlisted = steps ? missingFromRepoList(listKnownProjects().map((p) => p.local)) : null;
   const slotGaps = slots ? slots.openGap.length + slots.promiseNoCode.length + slots.unknownCode.length + slots.noCheck.length : 0;
   const gaps =
     (wiring === null ? 1 : wiring.length ? 1 : 0) +
@@ -89,8 +94,9 @@ export function repoGates(root: string, name: string, home: string | null = home
     (cons && cons.missing.length ? 1 : 0) +
     (skills && skills.length ? 1 : 0) +
     (slotGaps ? 1 : 0) +
-    (stepGaps ? 1 : 0);
-  return { root, name, wiring, precommit, hp, cons, top, readFirst, core, forced, rules, skills, slots, steps, gaps };
+    (stepGaps ? 1 : 0) +
+    (unlisted && unlisted.length ? 1 : 0);
+  return { root, name, wiring, precommit, hp, cons, top, readFirst, core, forced, rules, skills, slots, steps, unlisted, gaps };
 }
 
 /** All three pieces must be there — a latch file an OLD guard never calls is a rule in words only. */
@@ -127,5 +133,6 @@ export function repoGateLines(g: RepoGates): string[] {
   if (g.skills && g.skills.length) out.push(`skill(s) with no keyword reminder (gate.json > prompt): ${g.skills.join(" · ")}`);
   if (g.slots) out.push(...slotCoverageLines(g.slots));
   if (g.steps) out.push(...stepCoverageLines(g.steps));
+  if (g.unlisted && g.unlisted.length) out.push(`${g.unlisted.length} repo(s) of the registry missing from the machine repo list (zemory init adds new ones; session-launch cannot open these): ${g.unlisted.join(" · ")}`);
   return out;
 }

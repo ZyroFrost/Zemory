@@ -19,17 +19,17 @@ import { validate } from "../docs/validate.js";
 import { formatTodoVerify, verifyTodo } from "../docs/todo-verify.js";
 import { conform } from "../docs/conform.js";
 import { applyFix, monitorPaths, monitorSummary, pathsCheck, pathsFixProposals, pathsSummary } from "../docs/paths.js";
-import { listKnownProjects, rememberProject } from "../projects.js";
+import { listKnownProjects } from "../projects.js";
 import { CLAUDE_USER_CONFIG, UNSUPPORTED, agentTargets, claudeUserLine, inspectAgent, inspectProtocol, serverEntry, wireAgent, writeProtocol } from "../mcpsetup.js";
 import { readInstallChoice } from "../util/install-choice.js";
 import { importDoc, pruneMissingDocs } from "../docs/plan.js";
 import { importChangelog } from "../docs/changelog.js";
 import { GUARD_MATCHER, generateGuards, guardDrift, guardMatcherGaps, hooksDirOf } from "../docs/guard-gen.js";
 import { desktopShortcutStatus, judgeLaunch, launchFacts, setDesktopShortcut } from "../platform/autostart.js";
-import { getShortcutPrompted, setShortcutPrompted } from "../config/settings.js";
+import { getDriveDir, getShortcutPrompted, getTreeRoots, setShortcutPrompted, setTreeRoot, splitRoots } from "../config/settings.js";
 import { cloudSyncReport, formatCloudReport } from "../memory/cloudguard.js";
 import { uplinkReport, uplinkStaleMs } from "../memory/uplinkguard.js";
-import { getDriveDir, getTreeRoots, setTreeRoot, splitRoots } from "../config/settings.js";
+import { doctorRepoList, registerNewRepo } from "../repo-list.js";
 import { sweepScratchpads } from "../jobs/scratchpad.js";
 import { applySkills, applyStandard, isStandardSource, skillDiff, stampRepo, standardDiff } from "../docs/standard.js";
 import { applyKit, repoKit, type KitApplyResult } from "../docs/kit-apply.js";
@@ -185,24 +185,19 @@ function syncRegion(root: string, apply: boolean): void {
 export function cmdInit(args: string[]): void {
   // plan/28 §0 — a kit from the parts store: folder harness, every part stamped with the `from:` it came from.
   const ki = args.indexOf("--kit");
-  if (ki >= 0) {
-    if (!args[ki + 1]) {
-      console.log("usage: zemory init --kit <no | name>   (sets: the docs_template/<NN>_Rule_… folders)");
-      process.exitCode = 1;
-      return;
-    }
-    runKit(process.cwd(), { kitRef: args[ki + 1], apply: true, label: "zemory init --kit" });
-    // a repo set up from a set enters the registry, or the daemon never measures nor syncs it (18/12: sasin.vn, ZFlow,
-    // Repo_Check were missing - the file-harness path registered, the set path did not)
-    if (existsSync(join(process.cwd(), "docs", ".harness.json"))) rememberProject(process.cwd()); // findings leave exit 1, the repo is still set up
+  if (ki >= 0 && !args[ki + 1]) {
+    console.log("usage: zemory init --kit <no | name>   (sets: the docs_template/<NN>_Rule_… folders)");
+    process.exitCode = 1;
     return;
   }
   // A new repo gets the folder harness of its set: app → 04_IDE_App_Memory, non-app → 03_IDE_NonApp_Memory. Measured
   // 20/10: a plain `zemory init` still built the file harness (01_CONSTITUTION.md …) while every AGENTS.md told agents to run
   // exactly that. The file-template path below stays only for a repo that already carries a marker (gap-fill, never reshape).
-  if (!args.includes("--fresh") && !existsSync(join(process.cwd(), "docs", ".harness.json"))) {
-    runKit(process.cwd(), { kitRef: args.includes("--non-app") ? "03" : "04", apply: true, label: "zemory init" });
-    if (existsSync(join(process.cwd(), "docs", ".harness.json"))) rememberProject(process.cwd()); // findings leave exit 1, the repo is still set up
+  const fresh = !args.includes("--fresh") && !existsSync(join(process.cwd(), "docs", ".harness.json"));
+  const kitRef = ki >= 0 ? args[ki + 1] : fresh ? (args.includes("--non-app") ? "03" : "04") : null;
+  if (kitRef) {
+    runKit(process.cwd(), { kitRef, apply: true, label: ki >= 0 ? "zemory init --kit" : "zemory init" });
+    registerNewRepo(process.cwd()); // registry + machine repo list (repo-list.ts)
     return;
   }
   if (args.includes("--fresh")) {
@@ -616,12 +611,12 @@ export async function cmdDoctor(): Promise<void> {
     const states = entryStates(s.project.root, hp.agent, hp.entries);
     const anyLinked = states.some((e) => e.state === "linked");
     const line = states.map((e) => `${e.file} (${label[e.state]})`).join(" · ");
-    if (anyLinked) {
-      console.log(`  entry: ✓ ${line}`);
-    } else {
+    if (anyLinked) console.log(`  entry: ✓ ${line}`);
+    else {
       console.log(`  entry: ⚠ ${line}`);
       console.log(`      → the harness is NOT loaded through any entry — add a pointer line to \`${agentRel}/\` (see \`zemory sync\`)`);
     }
+    doctorRepoList(s.project.root); // the machine repo list (repo-list.ts)
 
     // ADAPT v2 · §4b ⓐ — "layer ① laws not yet enforced" must have a machine reminder, do not rely on
     // the agent remembering. A repo that has DECLARED forbidden paths (the `protected` key in the marker) has acknowledged
