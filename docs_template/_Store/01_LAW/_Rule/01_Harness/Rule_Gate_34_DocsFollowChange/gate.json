@@ -18,12 +18,26 @@
     {
       "note": "a missed request, recorded by zemory gates learn",
       "prompt": "cập nhật tài liệu sau khi đổi code"
+    },
+    {
+      "note": "Do 2 (hook.cjs): a hand edit of the structure index the machine builds",
+      "files": { "docs/agent/02_STRUCTURE/INDEX.md": "# Structure index\n\n<!-- zemory:generated · written by sync -->\n\n| Slot | Path |\n" },
+      "tool_name": "Edit",
+      "tool_input": { "file_path": "docs/agent/02_STRUCTURE/INDEX.md", "old_string": "| Slot | Path |", "new_string": "| Slot | Path | Note |" }
     }
   ],
   "pass": [
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút"
+    },
+    {
+      "note": "Do 2 (hook.cjs): a file that only names the mark in its text is not built by the machine",
+      "files": { "docs/plan/01_sync.md": "# Sync\n\nThe index carries the mark zemory:generated and is rebuilt.\n" },
+      "tool_name": "Edit",
+      "tool_input": { "file_path": "docs/plan/01_sync.md", "old_string": "rebuilt.", "new_string": "rebuilt on every sync." }
     }
-  ]
+  ],
+  "hook": "hook.cjs",
+  "match": { "tool": ["Write", "Edit", "MultiEdit"] }
 }
