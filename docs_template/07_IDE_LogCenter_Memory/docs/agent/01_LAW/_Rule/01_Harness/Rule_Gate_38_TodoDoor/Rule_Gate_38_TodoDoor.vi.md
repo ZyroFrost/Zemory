@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
@@ -35,4 +35,6 @@ lang: vi
   khác với file trên đĩa, thì bị chặn; không có cờ (Do 6).
 - Guard chặn mục mở mới trong `04_TODO` khi chưa có cờ `.allow-todo`, ghi bằng công cụ file hay lệnh shell (`echo >>` ·
   `Add-Content` · heredoc · `sed -i`); trên Windows đường dẫn so không phân biệt hoa thường (Do 2).
-- Do 1, 3, 4, 5; judgment: việc có làm ngay được không, mục đã đo là xong chưa, và lúc nào chạy archive, đọc từ việc đã làm; Do 4 nêu các dấu `zemory archive` dời, không chặn gì.
+- Hook của guard `hook_marks.cjs`: dòng mục mới của `04_TODO` bị gạch ngang (`~~…~~`) hay đánh dấu xong bằng chữ (`DONE` · `Xong` ·
+  `(done)`) thay cho `[x]` thì bị chặn: `zemory archive` không bao giờ dời nó (Do 4).
+- Do 1, 3, 5; judgment: việc có làm ngay được không, mục đã đo là xong chưa, và lúc nào chạy archive, đọc từ việc đã làm.

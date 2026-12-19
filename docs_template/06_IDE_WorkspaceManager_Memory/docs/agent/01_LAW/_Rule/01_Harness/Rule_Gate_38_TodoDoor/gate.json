@@ -1,5 +1,5 @@
 {
-  "hook": ["hook.cjs", "hook_block.cjs"],
+  "hook": ["hook.cjs", "hook_block.cjs", "hook_marks.cjs"],
   "match": {
     "tool": [
       "Write",
@@ -42,8 +42,12 @@
     {"note": "an open item appended by echo >>", "files": {"docs/agent/04_TODO.md": "# TODO\n"}, "tool_name": "Bash", "tool_input": {"command": "echo '- [ ] port export later' >> docs/agent/04_TODO.md"}, "policy": {"todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {"todo": ".allow-todo"}}},
     {"note": "an open item added by Add-Content", "files": {"docs/agent/04_TODO.md": "# TODO\n"}, "tool_name": "PowerShell", "tool_input": {"command": "Add-Content -Path docs/agent/04_TODO.md -Value '- [ ] port export later'"}, "policy": {"todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {"todo": ".allow-todo"}}},
     {"note": "Do 6 (hook_block.cjs): the agent deletes a finding from the block zemory sync writes", "files": {"docs/agent/04_TODO.md": "# TODO\n<!-- zemory:standard-todo:start · written by zemory sync -->\n- [ ] `dead-flag` (1) a used flag\n  - docs/.harness-state/.allow-push\n<!-- zemory:standard-todo:end -->\n\n## Open\n- [ ] port the export page\n"}, "tool_name": "Edit", "tool_input": {"file_path": "docs/agent/04_TODO.md", "old_string": "- [ ] `dead-flag` (1) a used flag\n  - docs/.harness-state/.allow-push\n", "new_string": ""}, "policy": {"todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {"todo": ".allow-todo"}}}
+    ,
+    {"note": "Do 4 (hook_marks.cjs): a finished item struck through instead of [x] - archive never moves it", "tool_name": "Edit", "tool_input": {"file_path": "docs/agent/04_TODO.md", "old_string": "- [ ] nới ổ /data", "new_string": "- ~~nới ổ /data~~ xong 03/12"}},
+    {"note": "Do 4 (hook_marks.cjs): DONE written as a word on an item", "tool_name": "Edit", "tool_input": {"file_path": "docs/agent/04_TODO.md", "old_string": "- [ ] port export", "new_string": "- **Xong 03/12:** port export"}}
   ],
   "pass": [
+    {"note": "Do 4 (hook_marks.cjs): the item closed with the mark archive moves", "tool_name": "Edit", "tool_input": {"file_path": "docs/agent/04_TODO.md", "old_string": "- [ ] port export", "new_string": "- [x] port export (xong 03/12)"}},
     {"note": "Do 6 (hook_block.cjs): an item outside the block is closed", "files": {"docs/agent/04_TODO.md": "# TODO\n<!-- zemory:standard-todo:start · written by zemory sync -->\n- [ ] `dead-flag` (1) a used flag\n<!-- zemory:standard-todo:end -->\n\n## Open\n- [ ] port the export page\n"}, "tool_name": "Edit", "tool_input": {"file_path": "docs/agent/04_TODO.md", "old_string": "- [ ] port the export page", "new_string": "- [x] port the export page"}, "policy": {"todo_file": "docs/agent/04_TODO.md", "flags_dir": "docs/hooks", "flags": {"todo": ".allow-todo"}}},
     {
       "note": "rewording an item",

@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Gate_34_DocsFollowChange — Docs change in the same change as the thing they describe
@@ -28,4 +28,6 @@ tin nó.
 ## Máy kiểm
 - conform báo đỏ cây thư mục lệch cấu trúc đã ráp của repo; các ý khác là phán đoán.
 - Guard chặn ghi vào bản harness của repo (luật, slot, skill trong `docs/agent/`) khi chưa có cờ của `Rule_Gate_79_HarnessEdit` (Do 3).
-- Do 1, 2, 4, 5; judgment: mọi tài liệu mô tả thay đổi đã cập nhật chưa, đã sửa đúng file chưa, đã đi hết danh sách cuối phiên chưa và điểm đã chốt có ghi vào plan của nó chưa, đọc từ thay đổi.
+- Hook của guard `hook.cjs`: Write hay Edit vào file do máy dựng (dòng chú thích `zemory:generated` ở đầu: mục lục cấu trúc, mục lục
+  skill) thì bị chặn; sửa nguồn của nó rồi `zemory sync` viết lại (Do 2).
+- Do 1, 4, 5; judgment: mọi tài liệu mô tả thay đổi đã cập nhật chưa, đã đi hết danh sách cuối phiên chưa và điểm đã chốt có ghi vào plan của nó chưa, đọc từ thay đổi.
