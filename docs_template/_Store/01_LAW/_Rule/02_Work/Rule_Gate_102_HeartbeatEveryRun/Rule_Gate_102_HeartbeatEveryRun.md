@@ -83,6 +83,7 @@ the session that started it, never to another session of the repo.
   with the names. Measured: a live wrapped run unnamed was blocked, the same reply naming it passed.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
 - Do 4, 7; judgment: telling the person and fixing after an alarm is read from the reply and the work; Do 7 is an act of zemory's hooks and daemon, not of the agent.
+- Do 5; judgment: whether every outside wait of a command has a bound is a property of its control flow; a pattern over its text cannot tell a bounded wait from an unbounded one, and the wrapper's stall alarm catches the hang that slips.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching · đo nhịp, wrapper, canh, tách khỏi phiên

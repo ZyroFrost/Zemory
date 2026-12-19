@@ -65,6 +65,7 @@ the newest build is a warning, not a block.
   that stops a port's owner (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`,
   `fuser -k`, `lsof -t -i … | kill`, `kill-port`; comments do not count).
 - What the hook cannot see (the check run but its result ignored) is the deploy script's own gate, judged by the owner.
+- The same hook blocks, once per session, a deploy whose frame pin is a number below `latest`, so an app goes back to taking the frame from the server (Do 7).
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó

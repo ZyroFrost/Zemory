@@ -58,6 +58,7 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
   (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`, `fuser -k`, `lsof -t -i … | kill`,
   `kill-port`; comment không tính).
 - Thứ hook không thấy (phép kiểm có chạy mà kết quả bị bỏ qua) là cổng riêng của script deploy, do chủ repo phán.
+- Cùng hook đó chặn một lần mỗi phiên lần deploy có số ghim khung thấp hơn `latest`, để app quay về lấy khung từ server (Do 7).
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
