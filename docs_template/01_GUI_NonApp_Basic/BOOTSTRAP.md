@@ -160,8 +160,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 122 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/Rule_Gate_92_NameGrammar.md` | 70 |
 | 123 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/Rule_Gate_92_NameGrammar.vi.md` | 65 |
 | 124 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/gate.json` | 109 |
-| 125 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.md` | 57 |
-| 126 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.vi.md` | 51 |
+| 125 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.md` | 58 |
+| 126 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.vi.md` | 52 |
 | 127 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/gate.json` | 1 |
 | 128 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.md` | 54 |
 | 129 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.vi.md` | 36 |

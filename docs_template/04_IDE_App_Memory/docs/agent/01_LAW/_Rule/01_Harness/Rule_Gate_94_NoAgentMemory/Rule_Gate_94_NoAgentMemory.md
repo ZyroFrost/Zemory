@@ -5,7 +5,7 @@ version: 3
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_73_GateEveryRule, Rule_Gate_10_DestructiveOps]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory @v3 #9516bec20afe
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory @v3 #c38143854abe
 ---
 # Rule_Gate_94_NoAgentMemory — Nothing is written into an agent's own memory; a lesson goes into the harness
 
@@ -50,6 +50,7 @@ machine check: a law in HS with its hook, a skill, a slot, or the repo's own doc
 - `zemory hook install` also sets `autoMemoryEnabled: false` in `~/.claude/settings.json`.
 - `zemory gates` reds a machine where the memory guard is not installed (Do 4).
 - Do 2, 3; judgment: which law already covers a lesson, and whether the person was told, are read from HS and the reply.
+- `zemory gates` (`repo-gates.ts`) reds every repo whose agent memory folder (`~/.claude/projects/<key>/memory/`) still holds a file, naming the folder and its file count (Do 5).
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — how a lesson reaches HS · cách một bài học vào HS

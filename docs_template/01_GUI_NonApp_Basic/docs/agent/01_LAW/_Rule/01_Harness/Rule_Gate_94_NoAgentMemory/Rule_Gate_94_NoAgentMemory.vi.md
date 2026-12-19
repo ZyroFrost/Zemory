@@ -44,6 +44,7 @@ hoặc docs của chính repo.
 - `zemory hook install` cũng đặt `autoMemoryEnabled: false` trong `~/.claude/settings.json`.
 - `zemory gates` báo đỏ máy chưa cài chốt memory (Do 4).
 - Do 2, 3; judgment: luật nào đã phủ bài học, và người dùng đã được báo chưa, đọc từ HS và câu trả lời.
+- `zemory gates` (`repo-gates.ts`) báo đỏ mọi repo mà thư mục memory của agent (`~/.claude/projects/<key>/memory/`) còn file, nêu thư mục và số file (Do 5).
 
 ## Liên kết
 - Liên quan: `Rule_Gate_83_HarnessFromStore` — cách một bài học vào HS
