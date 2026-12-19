@@ -1,6 +1,6 @@
 {
   "gate": "guard",
-  "hook": ["hook.cjs", "hook_lfs.cjs"],
+  "hook": ["hook.cjs", "hook_lfs.cjs", "hook_data.cjs", "hook_ask.cjs"],
   "match": {
     "tool": ["Write", "Edit", "MultiEdit", "NotebookEdit", "Bash", "PowerShell"]
   },
@@ -34,8 +34,15 @@
     {"note": "a connection string whose password ends the string", "tool_name": "Write", "tool_input": {"file_path": "src/db.cs", "content": "var cs = \"Server=db;User Id=sa;Password=Abc12345\";\n"}},
     {"note": "a shell redirect writing a password into a config", "tool_name": "Bash", "tool_input": {"command": "echo 'password: \"Hunter22x9\"' > config/app.yml"}},
     {"note": "Do 6 (hook_lfs.cjs): a Power BI file staged in a repo with no LFS line for it", "files": {".gitattributes": "* text=auto eol=lf\n"}, "tool_name": "Bash", "tool_input": {"command": "git add reports/Sales.pbix && git commit --only reports/Sales.pbix -m \"report\""}}
+    ,
+    {"note": "Do 5 (hook_data.cjs): an extract from a real-data folder staged into git", "tool_name": "Bash", "tool_input": {"command": "git add data/02_processing/sales_2026_11.csv && git commit -m \"data\""}},
+    {"note": "Do 5 (hook_data.cjs): an export of customers committed by path", "tool_name": "PowerShell", "tool_input": {"command": "git commit --only exports/customers.xlsx -m \"list\""}},
+    {"note": "Do 7 (hook_ask.cjs): the agent asks the person to send a password into the chat", "tool_name": "Bash", "tool_input": {"command": "echo wait", "description": "Bạn gửi cho tôi mật khẩu DW để chạy thử nhé"}}
   ],
   "pass": [
+    {"note": "Do 7 (hook_ask.cjs): the value goes straight into its home through a window", "tool_name": "Bash", "tool_input": {"command": "echo open", "description": "Mở cửa sổ để bạn dán mật khẩu thẳng vào .env"}},
+    {"note": "Do 5 (hook_data.cjs): a small fake sample under fixtures/", "tool_name": "Bash", "tool_input": {"command": "git add backend/test/fixtures/sales_sample.csv"}},
+    {"note": "Do 5 (hook_data.cjs): a message naming a data file is text, not a path", "tool_name": "Bash", "tool_input": {"command": "git commit --only src/load.ts -m \"read data/sales.csv by stream\""}},
     {"note": "Do 6 (hook_lfs.cjs): the same file where .gitattributes carries its LFS line", "files": {".gitattributes": "*.pbix filter=lfs diff=lfs merge=lfs -text\n"}, "tool_name": "Bash", "tool_input": {"command": "git add reports/Sales.pbix"}},
     {"note": "Do 6 (hook_lfs.cjs): a commit message naming a .pbix is text, not a file", "files": {".gitattributes": "* text=auto\n"}, "tool_name": "Bash", "tool_input": {"command": "git commit --only docs/a.md -m \"note on Sales.pbix\nsee https://claude.ai/x\""}},
     {

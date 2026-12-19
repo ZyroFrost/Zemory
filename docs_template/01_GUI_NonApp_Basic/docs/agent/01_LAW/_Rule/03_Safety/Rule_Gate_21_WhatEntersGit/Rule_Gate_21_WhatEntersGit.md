@@ -2,11 +2,11 @@
 id: Rule_21
 aka: 02-21
 name: what-enters-git
-version: 19
+version: 20
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_24_EolKeep]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v19 #92a178878607
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit @v20 #3a37213bb54c
 ---
 # Rule_Gate_21_WhatEntersGit — What never enters git
 
@@ -65,6 +65,12 @@ that repo's `.env` — the repo's ONE private home.
   Test files: one reminder per session (fake passwords are normal). Secrets have no flag (Do 1, 2).
 - The guard blocks a shell command that shows a key file's contents (`cat` to the screen · `head` · `base64` · `xxd` · a pipe ·
   `>>` into another file) and the Read tool on a key file; a whole-file copy passes (Do 3).
+- Guard hook `hook_data.cjs`: a `git add` or `git commit <paths>` naming a data file (`.csv` · `.xlsx` · `.parquet` · `.db` ·
+  `.sqlite` …) under a real-data folder (`data/` · `exports/` · `raw/`) or over 1 MB is blocked; a sample under `fixtures/` ·
+  `samples/` · `test(s)/` passes (Do 5).
+- Guard hook `hook_ask.cjs`: a sentence the agent shows, or a call's description, that asks the person to give, paste or type a
+  password, API key, access token or connection string into the chat is blocked; a sentence that sends it to its home (a
+  window, `.env`, the vault, the app's own sign-in) passes (Do 7).
 - Guard hook `hook_lfs.cjs`: a `git add` or `git commit <paths>` naming a heavy binary (`.pbix` · `.twb` · `.fig` · `.psd` ·
   model weights such as `.onnx` `.safetensors` `.gguf`) in a repo whose `.gitattributes` has no `filter=lfs` line for that
   extension is blocked; a quoted commit message is not read (Do 6).

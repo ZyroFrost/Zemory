@@ -133,8 +133,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 95 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor/Rule_Gate_38_TodoDoor.md` | 49 |
 | 96 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor/Rule_Gate_38_TodoDoor.vi.md` | 38 |
 | 97 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor/gate.json` | 101 |
-| 98 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.md` | 42 |
-| 99 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.vi.md` | 31 |
+| 98 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.md` | 43 |
+| 99 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.vi.md` | 32 |
 | 100 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/gate.json` | 1 |
 | 101 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.md` | 84 |
 | 102 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.vi.md` | 69 |
@@ -169,8 +169,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 131 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.md` | 56 |
 | 132 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.vi.md` | 51 |
 | 133 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/gate.json` | 32 |
-| 134 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.md` | 93 |
-| 135 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 85 |
+| 134 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.md` | 94 |
+| 135 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 86 |
 | 136 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/gate.json` | 214 |
 | 137 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs` | 146 |
 | 138 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 81 |
@@ -221,9 +221,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 183 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.md` | 70 |
 | 184 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/Rule_Gate_10_DestructiveOps.vi.md` | 61 |
 | 185 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps/gate.json` | 24 |
-| 186 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 77 |
-| 187 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 62 |
-| 188 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/gate.json` | 84 |
+| 186 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 83 |
+| 187 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 68 |
+| 188 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/gate.json` | 91 |
 | 189 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 89 |
 | 190 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 82 |
 | 191 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/gate.json` | 117 |

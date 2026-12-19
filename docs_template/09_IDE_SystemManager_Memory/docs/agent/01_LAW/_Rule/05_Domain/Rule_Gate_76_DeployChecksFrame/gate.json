@@ -1,5 +1,5 @@
 {
-  "hook": "hook.cjs",
+  "hook": ["hook.cjs", "hook_kill.cjs"],
   "match": {
     "tool": [
       "Bash",
@@ -232,9 +232,27 @@
       "tool_input": {
         "command": ".\\backend\\scripts\\deploy_linux.ps1"
       }
+    },
+    {
+      "note": "Do 6 (hook_kill.cjs): a deploy script stops every node process by name - another app's check dies with it",
+      "files": { "frontend/config/shell.json": "{\"version\": \"latest\"}\n" },
+      "tool_name": "Write",
+      "tool_input": { "file_path": "backend/scripts/deploy.ps1", "content": "Stop-Process -Name node -Force\nnpm run build\n" }
+    },
+    {
+      "note": "Do 6 (hook_kill.cjs): a check frees its port by killing whatever listens there",
+      "files": { "frontend/config/shell.json": "{\"version\": \"latest\"}\n" },
+      "tool_name": "Edit",
+      "tool_input": { "file_path": "frontend/test/run_check.sh", "old_string": "# free", "new_string": "lsof -ti:4173 | xargs kill -9" }
     }
   ],
   "pass": [
+    {
+      "note": "Do 6 (hook_kill.cjs): the script stops the process it started, by its id with the tree",
+      "files": { "frontend/config/shell.json": "{\"version\": \"latest\"}\n" },
+      "tool_name": "Write",
+      "tool_input": { "file_path": "backend/scripts/deploy.ps1", "content": "$p = Start-Process npx -ArgumentList 'vite','preview' -PassThru\ntaskkill /PID $p.Id /T /F\n" }
+    },
     {
       "note": "a browser check that loads the frame rules, a pin at or above the floor",
       "files": {

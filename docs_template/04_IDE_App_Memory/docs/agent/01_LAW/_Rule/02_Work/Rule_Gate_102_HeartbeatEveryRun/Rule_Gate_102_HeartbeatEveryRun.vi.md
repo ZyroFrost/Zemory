@@ -76,6 +76,7 @@ của repo.
   kèm các tên. Đã đo: một lượt chạy qua wrapper còn sống mà không được nêu tên thì bị chặn, cùng câu trả lời có nêu tên thì qua.
 - Không cờ nào mở nó. Ví dụ cổng trong `gate.json` chạy lại từng trường hợp cả hai chiều.
 - Do 4, 7; judgment: báo người dùng và sửa sau một cảnh báo đọc từ câu trả lời và việc đã làm; Do 7 là việc của hook và daemon zemory, không phải của agent.
+- Do 5; judgment: mọi lần chờ bên ngoài của một lệnh có giới hạn hay không là tính chất của luồng điều khiển; mẫu chữ không phân biệt được lần chờ có giới hạn với không giới hạn, còn cảnh báo kẹt của wrapper bắt được lần treo lọt qua.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching · đo nhịp, wrapper, canh, tách khỏi phiên

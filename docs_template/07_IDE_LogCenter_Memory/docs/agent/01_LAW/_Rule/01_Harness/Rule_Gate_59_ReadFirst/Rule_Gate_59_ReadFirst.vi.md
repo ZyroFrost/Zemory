@@ -29,3 +29,4 @@ không tính.
 ## Máy kiểm
 - Chốt read-first chặn lần ghi tới khi đọc đủ; không có cờ vượt. Cách hoạt động (so theo dòng, nén ngữ cảnh, khoá marker
   `readFirst`, fail-open): ghi chú guard ở `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3).
+- Chốt chỉ tính một skill là đã đọc kể từ lần nén ngữ cảnh gần nhất: skill đọc trước đó bị đòi lại, và lần ghi mà cửa của nó cần bị chặn tới khi đọc xong (Do 4); test `read-first-compact.test.mjs` của zemory.

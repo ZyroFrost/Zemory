@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 12
+version: 13
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v12 #57949f68f5e4
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v13 #36253dd9087a
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -65,7 +65,11 @@ the newest build is a warning, not a block.
   as the repo stands: the hook exports `conform(root)`. It also names the line of the deploy script, or of the check it runs,
   that stops a port's owner (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`,
   `fuser -k`, `lsof -t -i … | kill`, `kill-port`; comments do not count).
+- Guard hook `hook_kill.cjs`: a new line of a script in an app repo that kills by name or by port (`Stop-Process -Name` ·
+  `taskkill /IM` · `pkill` · `killall` · `kill-port` · `fuser -k` · `lsof -ti … | xargs kill` · a port lookup piped into
+  `Stop-Process`) is blocked; stopping a saved id with its tree passes (Do 6).
 - What the hook cannot see (the check run but its result ignored) is the deploy script's own gate, judged by the owner.
+- The same hook blocks, once per session, a deploy whose frame pin is a number below `latest`, so an app goes back to taking the frame from the server (Do 7).
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó

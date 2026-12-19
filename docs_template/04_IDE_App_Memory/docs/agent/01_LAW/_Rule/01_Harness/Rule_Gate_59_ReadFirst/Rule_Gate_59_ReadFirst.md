@@ -6,7 +6,7 @@ version: 14
 kind: action
 code: 01_Harness
 generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v14 #bd188a82349a
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v14 #e91a8bfd9c13
 ---
 # Rule_Gate_59_ReadFirst — Read before the first write
 
@@ -36,6 +36,7 @@ TODO ledger. Reading a little of a file does not count.
 ## Check
 - The read-first latch blocks the write until everything required is read; there is no flag. How it works (line counts,
   compaction, the marker key `readFirst`, fail-open): the guard notes in `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3).
+- The latch counts a skill as read only since the last context compaction: a skill read before it is asked for again, and the write its door needs is blocked until it is read (Do 4); test `read-first-compact.test.mjs` of zemory.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_63_SkillTrigger` — opening a skill before the work · mở skill trước khi làm
