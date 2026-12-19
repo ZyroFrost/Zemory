@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_75_ScopedExport — Dữ liệu chỉ rời app thành tệp khi có phạm vi, cột đã chọn, định dạng đã chọn và một dòng nhật ký
@@ -51,9 +51,10 @@ gian, cột, định dạng và chỗ lưu tệp; backend kiểm lại tất c�
   vắt qua năm bị từ chối). Trong một họ app, khung giữ bậc một lần (`canExport`, `exportPeriodOk`, `useCanExport`) và mẫu xuất
   của quản lý hệ thống từ chối vai dưới bậc quản lý.
 - Nhắc theo từ khoá: câu yêu cầu xuất, tải danh sách, làm tệp CSV hay Excel hiện luật này.
-- Do 1, 2, 4, 5; judgment: hộp thoại, các lần từ chối của backend, tệp dựng trong bộ nhớ và các test nằm trong từng app và được
-  chứng minh bằng test backend và trình duyệt của chính app đó (`Skill_App_Export`); hook của zemory chỉ thấy câu trả lời gửi tệp
-  không có lời gọi ghi nhật ký.
+- Hook của guard `hook_nostore.cjs`: câu trả lời gửi tệp mới trong file nguồn server mà không chỗ nào có `no-store` thì bị chặn (Do 4).
+- Do 1, 2, 5; judgment: hộp thoại, các lần từ chối của backend và các test nằm trong từng app và được chứng minh bằng test backend
+  và trình duyệt của chính app đó (`Skill_App_Export`); hook của zemory chỉ thấy câu trả lời gửi tệp, lời gọi ghi nhật ký và header
+  cache của nó.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Export` — the routes, the dialog and the tests · các route, hộp thoại và test
