@@ -13,24 +13,26 @@ import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, re
 import { dirname, join, relative } from "node:path";
 import { writeFileAtomic } from "../util/fs-atomic.js";
 import { currentMemoryDir } from "./db.js";
-import { lastCompactAt } from "./context-guard.js";
 import { toLocalPath } from "../util/hostpath.js";
 import type { PromptGate } from "../docs/store.js";
 
 const flagFile = (sid: string, kind: string): string =>
   join(currentMemoryDir(), "context-guard", `${sid.replace(/[^\w.-]/g, "_")}.${kind}`);
 
-/** The words of a door's reminder: the whole text the first time in this segment of the session, one line after that. */
-export function doorText(g: PromptGate, sid: string, transcript: string, root = ""): string {
-  if (!sid) return g.text;
+/**
+ * The words of a door's reminder. A law: one line, at most once a turn (`turnAt` = when the person's message of this turn was
+ * written; a flag newer than that means this turn showed it already, "" then). The whole law the first time was measured to
+ * catch no more than the line (58% both) and was ~85% of the reminders' cost (20/12), so the agent opens the file itself.
+ * A skill reminder keeps its own text.
+ */
+export function doorText(g: PromptGate, sid: string, _transcript: string, root = "", turnAt = 0): string {
+  if (!g.part) return g.text;
+  if (!sid) return doorLine(g, root);
   const flag = flagFile(sid, g.kind);
   let shownAt = 0;
   try { shownAt = statSync(flag).mtimeMs; } catch { /* never shown */ }
-  const compacted = transcript ? lastCompactAt(toLocalPath(transcript)) : 0;
-  if (!shownAt || compacted > shownAt) {
-    try { mkdirSync(dirname(flag), { recursive: true }); writeFileAtomic(flag, new Date().toISOString()); } catch { /* fail-open */ }
-    return g.text;
-  }
+  if (turnAt && shownAt >= turnAt) return "";
+  try { mkdirSync(dirname(flag), { recursive: true }); writeFileAtomic(flag, new Date().toISOString()); } catch { /* fail-open */ }
   return doorLine(g, root);
 }
 
@@ -68,7 +70,7 @@ const textOf = (c: unknown): string =>
  * file names, back to the person's last typed message at most. The state then names the newest record, so a text is judged
  * once even when calls with no hook (a Read) came between.
  */
-export function freshAgentText(transcript: string, sid: string): string {
+export function freshAgentText(transcript: string, sid: string, turn: { at: number } = { at: 0 }): string {
   const file = toLocalPath(transcript);
   const state = flagFile(sid, "door-b");
   let seen = "";
@@ -82,19 +84,20 @@ export function freshAgentText(transcript: string, sid: string): string {
     lines = buf.toString("utf8").split("\n");
   } finally { closeSync(fd); }
   const parts: string[] = [];
-  let newest = "";
+  let newest = "", passed = false;
   for (let i = lines.length - 1; i >= 0; i--) {
     let o: any;
     try { o = JSON.parse(lines[i]); } catch { continue; }
-    if (o?.uuid && o.uuid === seen) break;
+    if (o?.uuid && o.uuid === seen) passed = true; // judged already: read on only to find where the turn starts
     if (o?.type === "assistant") {
+      if (passed) continue;
       newest ||= String(o.uuid ?? "");
       const t = textOf(o.message?.content);
       if (t.trim()) parts.unshift(t);
       continue;
     }
     const c = o?.type === "user" && !o.isMeta && o.message?.content;
-    if (typeof c === "string" && c.trim() && !/^\s*</.test(c)) break; // the person's own message: this turn starts here
+    if (typeof c === "string" && c.trim() && !/^\s*</.test(c)) { turn.at = Date.parse(o.timestamp ?? "") || 0; break; } // the person's own message: this turn starts here
   }
   if (newest) try { mkdirSync(dirname(state), { recursive: true }); writeFileAtomic(state, newest); } catch { /* fail-open */ }
   return parts.join("\n");
@@ -135,12 +138,13 @@ export async function callReminders(payload: any): Promise<string> {
     const { findProjectRoot } = await import("../core/config.js");
     const gates = promptGatesAt(cwd);
     if (!gates.length) return "";
-    const text = unquoted(freshAgentText(transcript, sid));
+    const turn = { at: 0 };
+    const text = unquoted(freshAgentText(transcript, sid, turn));
     const call = callText(payload);
     if (!text.trim() && !call) return "";
     const verdicts = text.trim() ? modelVerdicts(text, gates) : new Map<string, boolean>();
     const root = findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd);
-    return doorsOnCall(gates, text, call, verdicts, promptMatches).map((g) => doorText(g, sid, transcript, root)).join("\n");
+    return doorsOnCall(gates, text, call, verdicts, promptMatches).map((g) => doorText(g, sid, transcript, root, turn.at)).filter(Boolean).join("\n");
   } catch {
     return "";
   }
