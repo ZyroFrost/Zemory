@@ -255,7 +255,7 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
   for (const g of gates) {
     // the model's verdict where it has one, else the matching the keyword table was measured with (plan/28 §0o)
     const fire = g.part && said.has(g.part) ? said.get(g.part)! : promptMatches(g.re, prompt);
-    if (fire && (g.part || once(g.kind))) out.push(g.part ? doorText(g, sidRaw, transcript, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "") : g.text); // a law every time (whole once a segment); a skill once a session
+    if (fire && (g.part ? !/^\s*<cross-session-message\b/i.test(prompt) : once(g.kind))) out.push(g.part ? doorText(g, sidRaw, transcript, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "") : g.text); // a law every time, never on another session's message (the doors learned the person's words); a skill once a session
     if (fire && complaint && once(`learn-${g.kind}`)) late.push(g.part ?? g.kind);
   }
   // one line for every door that opened late, not one per door (30/11: nine lines on one long message)
