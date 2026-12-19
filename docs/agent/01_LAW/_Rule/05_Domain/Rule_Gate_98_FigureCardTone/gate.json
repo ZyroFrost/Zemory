@@ -1,5 +1,5 @@
 {
-  "hook": "hook.cjs",
+  "hook": ["hook.cjs", "hook_markup.cjs"],
   "match": {
     "tool": [
       "Write",
@@ -164,9 +164,29 @@
         "file_path": "frontend/src/styles/g.css",
         "content": ".kpi-card[data-tone] {\n  background: linear-gradient(160deg, color-mix(in srgb, var(--kpi-c) 34%, transparent), transparent);\n  border: 1px solid color-mix(in srgb, var(--kpi-c) 30%, transparent); }\n"
       }
+    },
+    {
+      "note": "Do 1 (hook_markup.cjs): the card element itself carries the tone",
+      "tool_name": "Edit",
+      "tool_input": { "file_path": "frontend/src/pages/Sales.tsx", "old_string": "x", "new_string": "<div className=\"card kpi-card\" data-tone=\"success\">" }
+    },
+    {
+      "note": "Do 3 (hook_markup.cjs): the figure is painted in the tone colour",
+      "tool_name": "Edit",
+      "tool_input": { "file_path": "frontend/src/styles/kpi.css", "old_string": "x", "new_string": ".kpi-card .kpi-main { color: var(--kpi-c); }" }
     }
   ],
   "pass": [
+    {
+      "note": "Do 1 (hook_markup.cjs): the tone goes on the icon inside a plain card",
+      "tool_name": "Edit",
+      "tool_input": { "file_path": "frontend/src/pages/Sales.tsx", "old_string": "x", "new_string": "<div className=\"card kpi-card\"><span className=\"avatar-initial bg-label-success\"/>" }
+    },
+    {
+      "note": "Do 3 (hook_markup.cjs): the figure keeps the text colour; the change line takes its colour by meaning",
+      "tool_name": "Edit",
+      "tool_input": { "file_path": "frontend/src/styles/kpi.css", "old_string": "x", "new_string": ".kpi-main { color: var(--text-heading); }\n.kpi-percentage.up { color: var(--bs-success); }" }
+    },
     {
       "note": "what is inside the card",
       "files": {
