@@ -7,7 +7,7 @@
 //   · pre-commit — a generated precommit-guard.cjs that git never calls (6/18 repos, same day)
 //   · constitution gates — file harness: articles with no row in 02_RULES `## Cổng cho hiến pháp`; folder harness: each
 //     article folder (01_LAW/_Cons) with a working gate.json, counted apart from the rules
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { harnessPathsAt, readMarker } from "../core/config.js";
@@ -53,6 +53,8 @@ export interface RepoGates {
   steps: StepCoverage | null;
   /** The repo that keeps HS: repos of the daemon registry the machine repo list lacks (repo-list.ts) - session-launch cannot open them. */
   unlisted: string[] | null;
+  /** Rule_Gate_94 Do 5: the agent memory folder Claude Code keeps for this repo and its file count; null when none or empty. */
+  agentMemory: { dir: string; files: number } | null;
   /** Count of open gaps (0 = the repo runs every gate it should). */
   gaps: number;
 }
@@ -83,6 +85,7 @@ export function repoGates(root: string, name: string, home: string | null = home
   const steps = existsSync(ruleShelf) ? stepCoverage(ruleShelf) : null;
   const stepGaps = steps ? steps.open + steps.laws.filter((l) => l.noCode).length : 0;
   const unlisted = steps ? missingFromRepoList(listKnownProjects().map((p) => p.local)) : null;
+  const agentMemory = home ? agentMemoryOf(root, home) : null;
   const slotGaps = slots ? slots.openGap.length + slots.promiseNoCode.length + slots.unknownCode.length + slots.noCheck.length : 0;
   const gaps =
     (wiring === null ? 1 : wiring.length ? 1 : 0) +
@@ -95,8 +98,22 @@ export function repoGates(root: string, name: string, home: string | null = home
     (skills && skills.length ? 1 : 0) +
     (slotGaps ? 1 : 0) +
     (stepGaps ? 1 : 0) +
-    (unlisted && unlisted.length ? 1 : 0);
-  return { root, name, wiring, precommit, hp, cons, top, readFirst, core, forced, rules, skills, slots, steps, unlisted, gaps };
+    (unlisted && unlisted.length ? 1 : 0) +
+    (agentMemory ? 1 : 0);
+  return { root, name, wiring, precommit, hp, cons, top, readFirst, core, forced, rules, skills, slots, steps, unlisted, agentMemory, gaps };
+}
+
+/** Claude Code names a project folder after its path, every character not a letter or digit turned to `-`; the drive letter was
+ *  written in either case over time, so both are tried. */
+function agentMemoryOf(root: string, home: string): { dir: string; files: number } | null {
+  const key = root.replace(/[^A-Za-z0-9]/g, "-");
+  for (const k of [key, key.charAt(0).toLowerCase() + key.slice(1), key.charAt(0).toUpperCase() + key.slice(1)]) {
+    const dir = join(home, ".claude", "projects", k, "memory");
+    let files = 0;
+    try { files = readdirSync(dir).length; } catch { continue; }
+    if (files) return { dir, files };
+  }
+  return null;
 }
 
 /** All three pieces must be there — a latch file an OLD guard never calls is a rule in words only. */
@@ -133,6 +150,7 @@ export function repoGateLines(g: RepoGates): string[] {
   if (g.skills && g.skills.length) out.push(`skill(s) with no keyword reminder (gate.json > prompt): ${g.skills.join(" · ")}`);
   if (g.slots) out.push(...slotCoverageLines(g.slots));
   if (g.steps) out.push(...stepCoverageLines(g.steps));
+  if (g.agentMemory) out.push(`agent memory folder still here: ${g.agentMemory.dir} (${g.agentMemory.files} file(s)) - move it once into the harness and delete it (Rule_Gate_94 Do 5)`);
   if (g.unlisted && g.unlisted.length) out.push(`${g.unlisted.length} repo(s) of the registry missing from the machine repo list (zemory init adds new ones; session-launch cannot open these): ${g.unlisted.join(" · ")}`);
   return out;
 }
