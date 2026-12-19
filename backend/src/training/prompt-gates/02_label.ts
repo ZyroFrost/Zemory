@@ -192,3 +192,19 @@ export async function label(opts: { dir?: string; sample?: number; onProgress?: 
     ms: Date.now() - t0,
   };
 }
+
+/**
+ * The doors' own example prompts as fit rows: a block prompt is a positive of every door that lists it, a pass prompt a
+ * negative. The hook takes the model's verdict over the regex, so a model that never saw a law's own examples stayed silent
+ * on them (13 examples the regex catches were missed). Each is repeated `times` so a few lines weigh against thousands of
+ * messages. Fit part only: the held-out score stays on real messages.
+ */
+export function doorCaseRows(doors: Pick<Door, "part" | "block" | "pass">[], times = 8): { text: string; doors: string[] }[] {
+  const by = new Map<string, Set<string>>();
+  for (const d of doors) {
+    for (const t of d.block ?? []) (by.get(t) ?? by.set(t, new Set()).get(t)!).add(d.part);
+    for (const t of d.pass ?? []) if (!by.has(t)) by.set(t, new Set());
+  }
+  const one = [...by].map(([text, s]) => ({ text, doors: [...s] }));
+  return Array.from({ length: times }, () => one).flat();
+}

@@ -14,7 +14,7 @@ import {
   b64, doorKey, dot as sdot, gramCounts, MODEL_FILE, ruleHashOf, stackScore, TEXT_BITS, tfidf, type GateDoor, type GateMode, type GateModel, type Sparse, type Stack,
 } from "./gate-text.js";
 export { ruleHashOf, stackScore, type GateDoor, type GateMode, type GateModel, type Stack } from "./gate-text.js";
-import { doorsOf, regexLabels } from "./02_label.js";
+import { doorCaseRows, doorsOf, regexLabels, type Door } from "./02_label.js";
 
 /** The key of a text in the vector cache: its exact bytes, not a normalised form (the hook embeds the exact text). */
 export const textKey = (t: string): string => createHash("sha1").update(t, "utf8").digest("hex").slice(0, 16);
@@ -552,7 +552,7 @@ export interface GateFitReport {
  */
 export function fitGates(opts: {
   dir?: string; bits?: number; epochs?: number;
-  doors?: { part: string; dir?: string; re: string }[];
+  doors?: (Pick<Door, "part" | "re"> & Partial<Door>)[];
   onProgress?: (what: string) => void;
 } = {}): GateFitReport {
   const t0 = Date.now();
@@ -575,7 +575,7 @@ export function fitGates(opts: {
   const data = seededShuffle(rows, 7);
   if (data.length < 50) throw new Error(`only ${data.length} labelled message(s): too few to train`);
   const nTest = Math.floor(data.length * 0.2), rest = data.slice(nTest), nFit = Math.floor(rest.length * 0.8);
-  const test = data.slice(0, nTest), fit = rest.slice(0, nFit), val = rest.slice(nFit);
+  const test = data.slice(0, nTest), fit = [...rest.slice(0, nFit), ...doorCaseRows(doors.map((d) => ({ part: d.part, block: d.block ?? [], pass: d.pass ?? [] })))], val = rest.slice(nFit);
   // document frequency from the fit rows only: nothing of the held-out text reaches the model
   const cF = fit.map((r) => gramCounts(r.text, bits));
   const df = new Float32Array(1 << bits);
