@@ -40,11 +40,19 @@ function shellWriteTarget(cmd: string): string | null {
   const vars = new Map<string, string>();
   for (const m of cmd.matchAll(/(?:^|[\s;&|])\$?(?:env:)?([A-Za-z_]\w*)\s*=\s*(["']?)([^\s"';&|]+)\2/g)) vars.set(m[1].toLowerCase(), m[3]);
   const expanded = cmd.replace(/\$\{?(?:env:)?([A-Za-z_]\w*)\}?/g, (all, n: string) => vars.get(n.toLowerCase()) ?? all);
-  let inMemory = "";
-  for (const seg of expanded.split(/\|\||&&|[|;\n]/)) {
-    const cd = /^\s*(?:cd|Set-Location|sl|pushd|Push-Location)\s+["']?([^"';&|]+?)["']?\s*$/i.exec(seg);
-    if (cd) { inMemory = MEMORY_PATH.test(cd[1].trim() + "/") ? cd[1].trim() : ""; continue; }
-    if (inMemory && ANY_WRITE.test(seg)) return inMemory;
+  let inMemory = "", inClaude = "";
+  for (const raw of expanded.split(/\|\||&&|[|;\n]/)) {
+    const cd = /^\s*(?:cd|Set-Location|sl|pushd|Push-Location)\s+["']?([^"';&|]+?)["']?\s*$/i.exec(raw);
+    if (cd) {
+      const to = cd[1].trim();
+      inMemory = MEMORY_PATH.test(to + "/") ? to : "";
+      // 20/12: a cd into the project folder (or ~/.claude, ~/.claude/projects) then `> memory/x.md` wrote there unseen
+      inClaude = /[\\/]\.claude(?:[\\/]|$)/i.test(to + "/") ? to.replace(/[\\/]+$/, "") : "";
+      continue;
+    }
+    if (inMemory && ANY_WRITE.test(raw)) return inMemory;
+    // a relative path under a .claude folder the shell stands in is joined to it, then judged like a written-out path
+    const seg = inClaude ? raw.replace(/(^|[\s"'>=(])(?![\\/~$]|[A-Za-z]:)([\w.-]+(?:[\\/][\w.-]*)*)/g, (_a, pre: string, rel: string) => `${pre}${inClaude}/${rel}`) : raw;
     if (!MEMORY_PATH.test(seg)) continue;
     if (SHELL_WRITE_TO_MEMORY.some((re) => re.test(seg))) return MEMORY_PATH.exec(seg)?.[0].trim() ?? seg.trim();
   }
