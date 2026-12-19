@@ -105,7 +105,9 @@ export function freshAgentText(transcript: string, sid: string): string {
 export function doorsOnCall(
   gates: PromptGate[], text: string, call: string, verdicts: Map<string, boolean>, matches: (re: string, s: string) => boolean,
 ): PromptGate[] {
+  // law doors only (g.part): the 58% was measured on them; a skill door on the agent's own words fired on most calls
   return gates.filter((g) => {
+    if (!g.part) return false;
     const said = text.trim() ? (g.part && verdicts.has(g.part) ? verdicts.get(g.part)! : matches(g.re, text)) : false;
     const act = (g as PromptGate & { act?: string }).act;
     let acted = false;
@@ -136,4 +138,24 @@ export async function callReminders(payload: any): Promise<string> {
   } catch {
     return "";
   }
+}
+
+/**
+ * Layer C, the end of the turn: the law doors on the final reply, for the laws whose door there tells a miss from a quiet turn
+ * (measured 20/12 on the same 132 misses: 100 fires on 6% of quiet replies and 37% of its misses, 07 on 2.5% and 20%; every
+ * door on every reply fired on 95% of quiet turns, 11 alone on 63% with no lift). A+B+C caught 64% against 58%, one extra step
+ * on 7% of quiet turns. The Stop hook blocks once with this text; the second stop of the turn passes (`stop_hook_active`).
+ */
+export const END_DOORS = new Set(["Rule_100", "Rule_07"]);
+export function endDoorReminder(
+  reply: string, gates: PromptGate[], verdict: (text: string, gates: PromptGate[]) => Map<string, boolean>,
+  matches: (re: string, s: string) => boolean, root = "",
+): string | null {
+  const mine = gates.filter((g) => g.part && END_DOORS.has(g.part.replace(/^Rule_(?:Gate|Keys|Core)_(\d+)_.*$/, "Rule_$1")));
+  if (!reply.trim() || !mine.length) return null;
+  const said = verdict(reply, mine);
+  const hit = mine.filter((g) => (said.has(g.part!) ? said.get(g.part!)! : matches(g.re, reply)));
+  if (!hit.length) return null;
+  return "REMINDER (end of turn): this reply may break " + hit.map((g) => doorLine(g, root).replace(/^\[zemory\] Again: /, "").replace(/ may apply here.*$/, "")).join(" · ") +
+    ". Reread the law; if the reply breaks it, fix it now (do the work, or write the reply again); if it does not, end the turn as it is - this reminder shows once per turn.";
 }

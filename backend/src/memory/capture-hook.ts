@@ -39,7 +39,7 @@ import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs
 import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
 import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, titleProblem } from "./send-guard.js"; import { hsWorkNote } from "./hs-owner.js";
-import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText } from "./door-remind.js";
+import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder } from "./door-remind.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { RUNTIME } from "../util/runtime.js";
 import { lastWaiterStart, repoKey, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
@@ -255,7 +255,7 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
   for (const g of gates) {
     // the model's verdict where it has one, else the matching the keyword table was measured with (plan/28 §0o)
     const fire = g.part && said.has(g.part) ? said.get(g.part)! : promptMatches(g.re, prompt);
-    if (fire) out.push(doorText(g, sidRaw, transcript, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "")); // every time; whole law once a segment
+    if (fire && (g.part || once(g.kind))) out.push(g.part ? doorText(g, sidRaw, transcript, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "") : g.text); // a law every time (whole once a segment); a skill once a session
     if (fire && complaint && once(`learn-${g.kind}`)) late.push(g.part ?? g.kind);
   }
   // one line for every door that opened late, not one per door (30/11: nine lines on one long message)
@@ -934,7 +934,7 @@ export function endOfTurnVerdict(payload: any): string {
     const learn = rules.some((p) => p.key === "Rule_73"), lang = rules.some((p) => p.key === "Rule_96"), verify = rules.some((p) => p.key === "Rule_11"), handback = rules.some((p) => p.key === "Rule_95"), quiet = rules.some((p) => p.key === "Rule_102"), commitask = rules.some((p) => p.key === "Rule_50"); // rules 96 · 11 · 95 · 102 · 50 judged in the reply
     if (!evidence && !vocab && !defer && !learn && !lang && !verify && !handback && !quiet && !commitask) return "";
     const own = (readMarker(here)?.data as { repoGates?: unknown } | undefined)?.repoGates;
-    return stopDecision(payload, Array.isArray(own) ? own.filter((x): x is string => typeof x === "string") : [], { evidence, vocab, defer, learn, lang, verify, handback, commitask, quiet });
+    return stopDecision(payload, Array.isArray(own) ? own.filter((x): x is string => typeof x === "string") : [], { evidence, vocab, defer, learn, lang, verify, handback, commitask, quiet, doors: (r: string) => endDoorReminder(r, promptGatesAt(here), (t, g) => modelVerdicts(t, g), promptMatches, findProjectRoot(here) ?? here) });
   } catch {
     return "";
   }

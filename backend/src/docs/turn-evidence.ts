@@ -238,7 +238,7 @@ export function readTurn(path: string, chunk = 256 * 1024): string {
 export function stopDecision(
   payload: { transcript_path?: unknown; stop_hook_active?: unknown; cwd?: unknown; last_assistant_message?: unknown; session_id?: unknown },
   ownGates: string[] = [],
-  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; commitask?: boolean; quiet?: boolean } = { evidence: true },
+  checks: { evidence?: boolean; vocab?: boolean; defer?: boolean; learn?: boolean; lang?: boolean; verify?: boolean; handback?: boolean; commitask?: boolean; quiet?: boolean; doors?: (reply: string) => string | null } = { evidence: true },
 ): string {
   if (payload.stop_hook_active === true) return "";
   const p = typeof payload.transcript_path === "string" ? payload.transcript_path : "";
@@ -264,6 +264,7 @@ export function stopDecision(
       checks.handback ? replyWaits(last) : null,
       checks.commitask ? replyCommitAsk(last) : null,
       checks.quiet ? replyToQuiet(text) : null,
+      checks.doors ? checks.doors(last) : null, // layer C of the door reminders (door-remind.ts endDoorReminder)
       vmDataLeft(callsThisTurn(text), root), /^[\w-]+$/.test(String(payload.session_id ?? "")) ? replyLiveRuns(last, String(payload.session_id)) : null,
       downloadsLeft(callsThisTurn(text), typedThisTurn(text)),
     ].filter((x): x is string => Boolean(x));
