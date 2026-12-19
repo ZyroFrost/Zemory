@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_98_FigureCardTone — Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng
@@ -33,6 +33,8 @@ lệch (tốt, xấu, đứng yên).
   hoặc outline mang màu của tông (`var(--tone…)`, `var(--kpi-c…)`); luật lồng được đọc với các cha ghép lại. Qua: luật cho phần
   bên trong thẻ (tiêu đề, con số, dòng %, biểu tượng) · hover · viền đặt `0` / `none` · repo kiểu khác · khai báo đã có sẵn.
   Hook hỏng thì cho lần ghi qua (Do 2).
+- Hook của guard `hook_markup.cjs`: mã giao diện mới đặt `data-tone` lên phần tử `kpi-card` thì bị chặn (Do 1); luật style mới đặt
+  `color` cho con số (`.kpi-main` · `.kpi-value`) khác màu chữ thì bị chặn; dòng chênh lệch giữ màu theo nghĩa (Do 3).
 - Những gì hook không thấy (style viết thẳng trong thẻ, thẻ do script vẽ) thì luật chung `rp-card-tone` của
   `scripts/report_layout_check.mjs` (skill app-report) bắt trên trang đã vẽ: thẻ chỉ số có nền khác nền thẻ của khung thì hỏng.
 
