@@ -100,6 +100,12 @@ export function freshAgentText(transcript: string, sid: string): string {
   return parts.join("\n");
 }
 
+/** The agent's own words only: code blocks, `code`, "quotes", “quotes” and > lines are what it cites, not what it says
+ *  (20/12: layer C fired on a reply quoting its own test sentence). */
+export const unquoted = (s: string): string =>
+  s.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ").replace(/"[^"\n]*"/g, " ").replace(/“[^”\n]*”/g, " ")
+    .split("\n").filter((l) => !/^\s*>/.test(l)).join("\n");
+
 /** Which doors open on this call (layer B): the door's prompt pattern on the fresh agent text (the model's verdict where it
  *  has one), or its act pattern on the call. */
 export function doorsOnCall(
@@ -129,7 +135,7 @@ export async function callReminders(payload: any): Promise<string> {
     const { findProjectRoot } = await import("../core/config.js");
     const gates = promptGatesAt(cwd);
     if (!gates.length) return "";
-    const text = freshAgentText(transcript, sid);
+    const text = unquoted(freshAgentText(transcript, sid));
     const call = callText(payload);
     if (!text.trim() && !call) return "";
     const verdicts = text.trim() ? modelVerdicts(text, gates) : new Map<string, boolean>();
@@ -152,6 +158,7 @@ export function endDoorReminder(
   matches: (re: string, s: string) => boolean, root = "",
 ): string | null {
   const mine = gates.filter((g) => g.part && END_DOORS.has(g.part.replace(/^Rule_(?:Gate|Keys|Core)_(\d+)_.*$/, "Rule_$1")));
+  reply = unquoted(reply);
   if (!reply.trim() || !mine.length) return null;
   const said = verdict(reply, mine);
   const hit = mine.filter((g) => (said.has(g.part!) ? said.get(g.part!)! : matches(g.re, reply)));
