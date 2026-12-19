@@ -1,5 +1,5 @@
 {
-  "hook": "hook.cjs",
+  "hook": ["hook.cjs", "hook_nostore.cjs"],
   "match": {
     "tool": [
       "Write",
@@ -47,15 +47,16 @@
     },
     {"note": "Express res.attachment in src/server, with no log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/server/export.ts", "content": "app.get('/api/users/export', (req, res) => {\n  res.attachment('users.csv');\n  res.send(toCsv(rows));\n});\n"}},
     {"note": "Flask send_file as an attachment, with no log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "app/views.py", "content": "@app.get('/export')\ndef export():\n    return send_file(path, as_attachment=True)\n"}},
-    {"note": "a Content-Disposition header in src/server, with no log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/server/report.ts", "content": "res.setHeader('Content-Disposition', 'attachment; filename=\"r.csv\"');\nres.end(csv);\n"}}
+    {"note": "a Content-Disposition header in src/server, with no log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/server/report.ts", "content": "res.setHeader('Content-Disposition', 'attachment; filename=\"r.csv\"');\nres.end(csv);\n"}},
+    {"note": "Do 4 (hook_nostore.cjs): the log row is written but the file goes out without Cache-Control: no-store", "tool_name": "Write", "tool_input": {"file_path": "backend/app/api/export.py", "content": "@app.post('/api/members/export')\nasync def export(body):\n    store.log('member_export', level='warn', detail=body)\n    return Response(content=to_csv(rows), headers={'Content-Disposition': 'attachment; filename=\"m.csv\"'})\n"}}
   ],
   "pass": [
     {
-      "note": "the file answer beside the app's export log row",
+      "note": "the file answer beside the app's export log row, sent with Cache-Control: no-store (Do 4, hook_nostore.cjs)",
       "tool_name": "Write",
       "tool_input": {
         "file_path": "backend/app/api/export.py",
-        "content": "@app.post('/api/members/export')\nasync def export(body):\n    rows = read(body)\n    store.log('member_export', level='warn', detail=detail(rows, body))\n    return Response(content=to_csv(rows), headers={'Content-Disposition': 'attachment; filename=\"crm-members.csv\"'})\n"
+        "content": "@app.post('/api/members/export')\nasync def export(body):\n    rows = read(body)\n    store.log('member_export', level='warn', detail=detail(rows, body))\n    return Response(content=to_csv(rows), headers={'Content-Disposition': 'attachment; filename=\"crm-members.csv\"', 'Cache-Control': 'no-store'})\n"
       },
       "policy": {
         "rules_file": "docs/agent/01_LAW/_Rule",
@@ -69,7 +70,7 @@
       "tool_name": "Write",
       "tool_input": {
         "file_path": "backend/app/api/routes.py",
-        "content": "await asyncio.to_thread(get_store().log, \"member_export\", level=\"warn\", detail=d)\nreturn Response(content=f, headers={\"Content-Disposition\": f'attachment; filename=\"{name}\"'})\n"
+        "content": "await asyncio.to_thread(get_store().log, \"member_export\", level=\"warn\", detail=d)\nreturn Response(content=f, headers={\"Content-Disposition\": f'attachment; filename=\"{name}\"', \"Cache-Control\": \"no-store\"})\n"
       },
       "policy": {
         "rules_file": "docs/agent/01_LAW/_Rule",
@@ -111,6 +112,6 @@
       "prompt": "đổi màu nút lưu"
     },
     {"note": "a page that reads the header of a download is not a server", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "frontend/src/api.ts", "content": "const m = /attachment;\\s*filename=\"([^\"]+)\"/.exec(res.headers.get('Content-Disposition') || '');\n"}},
-    {"note": "res.download beside the app's export log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/server/export.ts", "content": "app.post('/api/export', (req, res) => {\n  store.log('member_export', { who: req.user, rows: rows.length });\n  res.download(file);\n});\n"}}
+    {"note": "res.download beside the app's export log row", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/server/export.ts", "content": "app.post('/api/export', (req, res) => {\n  store.log('member_export', { who: req.user, rows: rows.length });\n  res.set('Cache-Control', 'no-store');\n  res.download(file);\n});\n"}}
   ]
 }

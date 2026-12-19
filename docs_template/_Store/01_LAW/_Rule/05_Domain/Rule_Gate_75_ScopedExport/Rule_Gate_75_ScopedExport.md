@@ -1,7 +1,7 @@
 ---
 id: Rule_75
 name: scoped-export
-version: 4
+version: 5
 kind: action
 code: 05_Domain
 checked: [Skill_App_Export, Skill_App_Base, Rule_Keys_90_AppFamilyContract, Rule_Keys_87_NoSilentBlankPage]
@@ -57,8 +57,9 @@ them holds the duty of an export.
   crossing a year refused). In a family the frame holds the ranks once (`canExport`, `exportPeriodOk`, `useCanExport`) and the
   system-manager's export forms refuse a role below manager.
 - Keyword reminder: a request to export, download a list, or make a CSV or Excel file shows this rule.
-- Do 1, 2, 4, 5; judgment: the dialog, the backend's refusals, the file kept in memory and the tests live in each app and are
-  proven by that app's own backend and browser tests (`Skill_App_Export`); zemory's hook sees only a file answer with no log call.
+- Guard hook `hook_nostore.cjs`: a new file answer in a server source file where `no-store` stands nowhere is blocked (Do 4).
+- Do 1, 2, 5; judgment: the dialog, the backend's refusals and the tests live in each app and are proven by that app's own
+  backend and browser tests (`Skill_App_Export`); zemory's hooks see only the file answer, its log call and its cache header.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Export` — the routes, the dialog and the tests · các route, hộp thoại và test
