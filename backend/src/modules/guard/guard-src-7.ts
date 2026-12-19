@@ -4,6 +4,9 @@ export const GUARD_SRC_7 = `  // RULE HOOKS (policy.rule_hooks, plan/27 §3): ea
   const verdict = (r, label) => {
     if (!r) return;
     if (typeof r === "object") {
+      // a hook's outside block that names its target is covered by a scope line for that folder (19/12: zemory sync in a repo
+      // the person gave as a job asked again every time - the scoped flag is never spent as a one-use one)
+      if (r.flag === "outside" && r.target) { const sc = scopeOf(), t = normPath(r.target); if (sc && (t === sc.dir || t.startsWith(sc.dir + "/"))) return; }
       if (r.flag && consumeFlag(r.flag, r.subject || label)) return;
       deny(r.msg + (r.flag ? flagTip(r.flag) : ""));
     }

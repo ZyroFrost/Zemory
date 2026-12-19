@@ -46,7 +46,8 @@ function check(payload, root, policy) {
     const r = /--root[= ]("[^"]+"|'[^']+'|[^\s;&|]+)/i.exec(cmd);
     if (!target && r && outsideOf(root, r[1])) target = r[1];
     if (!target) return null;
-    return { flag: "outside", subject: cmd, msg: blocked(root, policy, "02-47", "a zemory command that writes, aimed at " + target +
+    // target: the guard lets a scope line for that folder cover it
+    return { flag: "outside", subject: cmd, target: drivePath(String(target).replace(/^["']|["']$/g, "")), msg: blocked(root, policy, "02-47", "a zemory command that writes, aimed at " + target +
       " - it writes into that repo and its store. Run it from the repo you work in; take the standard by reading docs_template/.") };
   } catch { return null; }
 }`);

@@ -114,6 +114,9 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
       const file = /\\.(m?js|cjs|ts|py|ps1|sh)$/i.test(scriptTok) ? path.resolve(ROOT, scriptTok) : "";
       let body = "";
       try { if (file && fs.statSync(file).size < 262144 && adHoc(file)) body = fs.readFileSync(file, "utf8"); } catch { body = ""; }
+      // 19/12: join(<a temp folder this script made with mkdtempSync>, ...) is a path in that folder, not the repo's (never with "..")
+      const tmpVars = [...body.matchAll(/(?:const|let|var)\\s+(\\w+)\\s*=\\s*(?:fs\\.)?mkdtempSync\\(/g)].map((m) => m[1]);
+      if (tmpVars.length) body = body.replace(new RegExp("\\\\b(?:path\\\\.)?join\\\\(\\\\s*(?:" + tmpVars.join("|") + ")\\\\s*,[^()]*\\\\)", "g"), (m) => (m.includes("..") ? m : "TMPPATH"));
       if (body && writesFile(body)) {
         // 07/12: a path handed to the script as an argument is the path it writes as much as one written inside it
         for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); }

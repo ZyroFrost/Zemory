@@ -396,7 +396,7 @@ function layoutDeny(target) {
 // `scope: <folder>` opens every write under that folder while it is used at least once an hour (each use renews it); a target
 // outside it, or a branch with no path (another machine, SQL), still blocks - a scoped flag is never spent as a one-use flag.
 const SCOPE_IDLE_MS = 60 * 60 * 1000;
-const normPath = (p) => { const s = path.resolve(String(p).replace(/^["']|["']$/g, "")).replace(/\\/g, "/").replace(/\/+$/, ""); return process.platform === "win32" ? s.toLowerCase() : s; };
+const normPath = (p) => { let r = String(p).replace(/^["']|["']$/g, ""); if (process.platform === "win32") r = r.replace(/^\/([a-zA-Z])(?=\/|$)/, "$1:"); const s = path.resolve(r).replace(/\\/g, "/").replace(/\/+$/, ""); return process.platform === "win32" ? s.toLowerCase() : s; }; // a Git Bash /d/x is d:/x (19/12)
 function scopeOf() {
   const file = (POLICY.flags || {}).outside;
   if (!file) return null;
@@ -745,7 +745,10 @@ function checkBash(cmd) {
     deny("BLOCKED (guard layer 1): `git commit --no-verify` bypasses pre-commit - there is no way around.");
   }
 
-  if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + "[^\\n;|&]*\\badd\\b[^\\n;|&]*(\\s-A\\b|\\s--all\\b|\\s\\.\\s*($|;|&|\\|))"))) {
+  // inline code that runs no command (node -e "...", python -c "...") holds text, not a git command: a script that edits a law
+  // whose new text names git add -A was blocked (19/12). Code that can run a command (exec · spawn · subprocess) is still read.
+  const noInlineText = bare.replace(/\b(node|python3?|py)(\.exe)?\s+(-e|-c|-p|--eval)\s+(['"])([\s\S]*?)\4/g, (m, a, b, c, q, code) => (/exec|spawn|system\(|subprocess|child_process|popen/.test(code) ? m : " CODE "));
+  if (hitsIn(noInlineText, GIT_WORD, new RegExp(GIT_CMD + "[^\\n;|&]*\\badd\\b[^\\n;|&]*(\\s-A\\b|\\s--all\\b|\\s\\.\\s*($|;|&|\\|))"))) {
     if (!consumeFlag("git_add_all", bare)) {
       deny("BLOCKED (guard layer 1): `git add -A/.` - this very command put a secret on GitHub (2026-08-04)." +
         "\nList the files explicitly; if you truly need the whole tree, ask the user to create the flag `" +
@@ -1247,6 +1250,9 @@ function checkBash(cmd) {
       const file = /\.(m?js|cjs|ts|py|ps1|sh)$/i.test(scriptTok) ? path.resolve(ROOT, scriptTok) : "";
       let body = "";
       try { if (file && fs.statSync(file).size < 262144 && adHoc(file)) body = fs.readFileSync(file, "utf8"); } catch { body = ""; }
+      // 19/12: join(<a temp folder this script made with mkdtempSync>, ...) is a path in that folder, not the repo's (never with "..")
+      const tmpVars = [...body.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*(?:fs\.)?mkdtempSync\(/g)].map((m) => m[1]);
+      if (tmpVars.length) body = body.replace(new RegExp("\\b(?:path\\.)?join\\(\\s*(?:" + tmpVars.join("|") + ")\\s*,[^()]*\\)", "g"), (m) => (m.includes("..") ? m : "TMPPATH"));
       if (body && writesFile(body)) {
         // 07/12: a path handed to the script as an argument is the path it writes as much as one written inside it
         for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); }
@@ -1438,7 +1444,9 @@ function checkBash(cmd) {
     const cdArg = /(?:^|[;&|]\s*)(?:cd|Set-Location|sl|pushd)\s+(?:-Path\s+)?("[^"]+"|'[^']+'|[^\s;|&]+)/i.exec(bare);
     const target = (rootArg && rootArg[1]) || (cdArg && cdArg[1]);
     if (target && isOutside(target, false)) {
-      denyOutside("a zemory command that WRITES, aimed at another repo `" + target.replace(/^["']|["']$/g, "") + "` - it writes into that repo and its DB", bare);
+      // the target goes to denyOutside so a scope line for that repo covers it (19/12: a job the person gave on a new repo asked
+      // again at every zemory sync, the scope never matched with no target)
+      denyOutside("a zemory command that WRITES, aimed at another repo `" + target.replace(/^["']|["']$/g, "") + "` - it writes into that repo and its DB", bare, target);
     }
   }
 
@@ -1691,6 +1699,9 @@ function main() {
   const verdict = (r, label) => {
     if (!r) return;
     if (typeof r === "object") {
+      // a hook's outside block that names its target is covered by a scope line for that folder (19/12: zemory sync in a repo
+      // the person gave as a job asked again every time - the scoped flag is never spent as a one-use one)
+      if (r.flag === "outside" && r.target) { const sc = scopeOf(), t = normPath(r.target); if (sc && (t === sc.dir || t.startsWith(sc.dir + "/"))) return; }
       if (r.flag && consumeFlag(r.flag, r.subject || label)) return;
       deny(r.msg + (r.flag ? flagTip(r.flag) : ""));
     }

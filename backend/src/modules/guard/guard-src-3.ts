@@ -169,7 +169,10 @@ function checkBash(cmd) {
     deny("BLOCKED (guard layer 1): \`git commit --no-verify\` bypasses pre-commit - there is no way around.");
   }
 
-  if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\badd\\\\b[^\\\\n;|&]*(\\\\s-A\\\\b|\\\\s--all\\\\b|\\\\s\\\\.\\\\s*($|;|&|\\\\|))"))) {
+  // inline code that runs no command (node -e "...", python -c "...") holds text, not a git command: a script that edits a law
+  // whose new text names git add -A was blocked (19/12). Code that can run a command (exec · spawn · subprocess) is still read.
+  const noInlineText = bare.replace(/\\b(node|python3?|py)(\\.exe)?\\s+(-e|-c|-p|--eval)\\s+(['"])([\\s\\S]*?)\\4/g, (m, a, b, c, q, code) => (/exec|spawn|system\\(|subprocess|child_process|popen/.test(code) ? m : " CODE "));
+  if (hitsIn(noInlineText, GIT_WORD, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\badd\\\\b[^\\\\n;|&]*(\\\\s-A\\\\b|\\\\s--all\\\\b|\\\\s\\\\.\\\\s*($|;|&|\\\\|))"))) {
     if (!consumeFlag("git_add_all", bare)) {
       deny("BLOCKED (guard layer 1): \`git add -A/.\` - this very command put a secret on GitHub (2026-08-04)." +
         "\\nList the files explicitly; if you truly need the whole tree, ask the user to create the flag \`" +

@@ -10,7 +10,9 @@ export const GUARD_SRC_6 = `  // ── OUTSIDE THE PROJECT 5: a WRITING \`zemor
     const cdArg = /(?:^|[;&|]\\s*)(?:cd|Set-Location|sl|pushd)\\s+(?:-Path\\s+)?("[^"]+"|'[^']+'|[^\\s;|&]+)/i.exec(bare);
     const target = (rootArg && rootArg[1]) || (cdArg && cdArg[1]);
     if (target && isOutside(target, false)) {
-      denyOutside("a zemory command that WRITES, aimed at another repo \`" + target.replace(/^["']|["']$/g, "") + "\` - it writes into that repo and its DB", bare);
+      // the target goes to denyOutside so a scope line for that repo covers it (19/12: a job the person gave on a new repo asked
+      // again at every zemory sync, the scope never matched with no target)
+      denyOutside("a zemory command that WRITES, aimed at another repo \`" + target.replace(/^["']|["']$/g, "") + "\` - it writes into that repo and its DB", bare, target);
     }
   }
 

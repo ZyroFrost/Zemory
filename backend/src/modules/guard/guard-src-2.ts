@@ -139,7 +139,7 @@ function layoutDeny(target) {
 // \`scope: <folder>\` opens every write under that folder while it is used at least once an hour (each use renews it); a target
 // outside it, or a branch with no path (another machine, SQL), still blocks - a scoped flag is never spent as a one-use flag.
 const SCOPE_IDLE_MS = 60 * 60 * 1000;
-const normPath = (p) => { const s = path.resolve(String(p).replace(/^["']|["']$/g, "")).replace(/\\\\/g, "/").replace(/\\/+$/, ""); return process.platform === "win32" ? s.toLowerCase() : s; };
+const normPath = (p) => { let r = String(p).replace(/^["']|["']$/g, ""); if (process.platform === "win32") r = r.replace(/^\\/([a-zA-Z])(?=\\/|$)/, "$1:"); const s = path.resolve(r).replace(/\\\\/g, "/").replace(/\\/+$/, ""); return process.platform === "win32" ? s.toLowerCase() : s; }; // a Git Bash /d/x is d:/x (19/12)
 function scopeOf() {
   const file = (POLICY.flags || {}).outside;
   if (!file) return null;
