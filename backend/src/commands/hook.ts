@@ -156,7 +156,11 @@ export async function cmdHook(args: string[]): Promise<void> {
       );
       process.stderr.write(why + "\n");
       process.exitCode = 2;
+      return;
     }
+    // layer B of the door reminders (door-remind.ts): the doors the agent's fresh text or this call opens, one line each
+    const said = await (await import("../memory/door-remind.js")).callReminders(payload);
+    if (said) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: said } }));
     return;
   }
   if (sub === "mail-wake") {

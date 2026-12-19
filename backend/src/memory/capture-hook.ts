@@ -39,7 +39,7 @@ import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs
 import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
 import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, titleProblem } from "./send-guard.js"; import { hsWorkNote } from "./hs-owner.js";
-import { MEMORY_GUARD_MATCHER } from "./memory-guard.js";
+import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText } from "./door-remind.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js";
 import { RUNTIME } from "../util/runtime.js";
 import { lastWaiterStart, repoKey, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
@@ -255,7 +255,7 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
   for (const g of gates) {
     // the model's verdict where it has one, else the matching the keyword table was measured with (plan/28 §0o)
     const fire = g.part && said.has(g.part) ? said.get(g.part)! : promptMatches(g.re, prompt);
-    if (fire && once(g.kind)) out.push(g.text);
+    if (fire) out.push(doorText(g, sidRaw, transcript, cwd ? (findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd)) : "")); // every time; whole law once a segment
     if (fire && complaint && once(`learn-${g.kind}`)) late.push(g.part ?? g.kind);
   }
   // one line for every door that opened late, not one per door (30/11: nine lines on one long message)
@@ -324,7 +324,7 @@ export function machineSkillGates(home = homedir()): PromptGate[] {
 
 /** Folder harness (plan/28 §0n): each reminder is declared beside its owner — a skill or a rule — in gate.json › prompt,
  *  so a repo carries exactly the reminders of the skills and rules it has. File harness: the built-in four. */
-function promptGatesAt(cwd: string): PromptGate[] {
+export function promptGatesAt(cwd: string): PromptGate[] {
   try {
     const now = Date.now();
     const hit = gatesSeen.get(cwd);

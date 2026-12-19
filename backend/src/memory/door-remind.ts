@@ -1,0 +1,139 @@
+// DOOR REMINDERS, every time a door opens (the person 19/12, measured on 350 sessions · 132 real misses): a reminder shown
+// once per session caught 8% of the misses, the same reminder shown every time its door opens caught 58% - a miss comes
+// turns after the law was shown, so the moment matters, not the law being somewhere in the context. Cost: the whole law
+// every time is 23.5k characters a turn; the whole law the first time in a segment (a session start or a compaction opens
+// a new one) and one line after that catches the same 58%.
+//
+// Two layers share this: A - the person's prompt (capture-hook ruleReminders); B - the text the agent wrote before a tool
+// call, and the call itself against the door's `act` pattern (the PreToolUse hook `zemory hook memory-guard`, which runs
+// before every writing call already, so B adds no process). A wrong reminder costs one line: the agent rereads the law and
+// goes on when it does not apply (the person: "nhắc sai thì cứ chú thích, agent đọc lại thấy không sai thì bỏ qua").
+// Fail-open everywhere (HP article 9): an error is no reminder.
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { writeFileAtomic } from "../util/fs-atomic.js";
+import { currentMemoryDir } from "./db.js";
+import { lastCompactAt } from "./context-guard.js";
+import { toLocalPath } from "../util/hostpath.js";
+import type { PromptGate } from "../docs/store.js";
+
+const flagFile = (sid: string, kind: string): string =>
+  join(currentMemoryDir(), "context-guard", `${sid.replace(/[^\w.-]/g, "_")}.${kind}`);
+
+/** The words of a door's reminder: the whole text the first time in this segment of the session, one line after that. */
+export function doorText(g: PromptGate, sid: string, transcript: string, root = ""): string {
+  if (!sid) return g.text;
+  const flag = flagFile(sid, g.kind);
+  let shownAt = 0;
+  try { shownAt = statSync(flag).mtimeMs; } catch { /* never shown */ }
+  const compacted = transcript ? lastCompactAt(toLocalPath(transcript)) : 0;
+  if (!shownAt || compacted > shownAt) {
+    try { mkdirSync(dirname(flag), { recursive: true }); writeFileAtomic(flag, new Date().toISOString()); } catch { /* fail-open */ }
+    return g.text;
+  }
+  return doorLine(g, root);
+}
+
+/** One line: the law's name and file, or the skill reminder's first sentence, with the note that it may not apply. */
+export function doorLine(g: PromptGate, root = ""): string {
+  const note = "may apply here - if unsure reread it; if it does not apply, ignore this line.";
+  if (g.part && g.dir) {
+    const file = join(g.dir, `${g.part}.md`);
+    const rel = root ? relative(root, file).replace(/\\/g, "/") : file.replace(/\\/g, "/");
+    return `[zemory] Again: ${g.part} (${rel}) ${note}`;
+  }
+  const head = g.text.split("\n")[0].replace(/^\[zemory\]\s*/, "");
+  return `[zemory] Again (${g.kind}): ${head.length > 220 ? head.slice(0, 220) + "…" : head} - ${note}`;
+}
+
+/** The text of a tool call a door's `act` pattern is matched against (the same shape as the guard's act-doors.cjs). */
+export function callText(payload: any): string {
+  const tool = String(payload?.tool_name ?? "");
+  const ti = payload?.tool_input ?? {};
+  if (typeof ti.command === "string") return ti.command;
+  const file = String(ti.file_path ?? ti.notebook_path ?? "").replace(/\\/g, "/");
+  const withPath = (body: string): string => (file ? file + "\n" : "") + body;
+  if (tool === "Write") return withPath(String(ti.content ?? ""));
+  if (tool === "Edit") return withPath(String(ti.new_string ?? ""));
+  if (tool === "MultiEdit") return withPath((ti.edits ?? []).map((e: any) => String(e?.new_string ?? "")).join("\n"));
+  if (tool === "NotebookEdit") return withPath(String(ti.new_source ?? ""));
+  return "";
+}
+
+const textOf = (c: unknown): string =>
+  typeof c === "string" ? c : Array.isArray(c) ? c.filter((p) => p?.type === "text").map((p) => String(p.text ?? "")).join("\n") : "";
+
+/**
+ * The text the agent wrote since the last call this layer judged: the assistant text records after the record the state
+ * file names, back to the person's last typed message at most. The state then names the newest record, so a text is judged
+ * once even when calls with no hook (a Read) came between.
+ */
+export function freshAgentText(transcript: string, sid: string): string {
+  const file = toLocalPath(transcript);
+  const state = flagFile(sid, "door-b");
+  let seen = "";
+  try { seen = readFileSync(state, "utf8").trim(); } catch { /* first call */ }
+  let fd: number;
+  try { fd = openSync(file, "r"); } catch { return ""; }
+  let lines: string[];
+  try {
+    const size = fstatSync(fd).size, n = Math.min(size, 2 * 1024 * 1024), buf = Buffer.alloc(n);
+    readSync(fd, buf, 0, n, size - n);
+    lines = buf.toString("utf8").split("\n");
+  } finally { closeSync(fd); }
+  const parts: string[] = [];
+  let newest = "";
+  for (let i = lines.length - 1; i >= 0; i--) {
+    let o: any;
+    try { o = JSON.parse(lines[i]); } catch { continue; }
+    if (o?.uuid && o.uuid === seen) break;
+    if (o?.type === "assistant") {
+      newest ||= String(o.uuid ?? "");
+      const t = textOf(o.message?.content);
+      if (t.trim()) parts.unshift(t);
+      continue;
+    }
+    const c = o?.type === "user" && !o.isMeta && o.message?.content;
+    if (typeof c === "string" && c.trim() && !/^\s*</.test(c)) break; // the person's own message: this turn starts here
+  }
+  if (newest) try { mkdirSync(dirname(state), { recursive: true }); writeFileAtomic(state, newest); } catch { /* fail-open */ }
+  return parts.join("\n");
+}
+
+/** Which doors open on this call (layer B): the door's prompt pattern on the fresh agent text (the model's verdict where it
+ *  has one), or its act pattern on the call. */
+export function doorsOnCall(
+  gates: PromptGate[], text: string, call: string, verdicts: Map<string, boolean>, matches: (re: string, s: string) => boolean,
+): PromptGate[] {
+  return gates.filter((g) => {
+    const said = text.trim() ? (g.part && verdicts.has(g.part) ? verdicts.get(g.part)! : matches(g.re, text)) : false;
+    const act = (g as PromptGate & { act?: string }).act;
+    let acted = false;
+    if (act && call) try { acted = new RegExp(act, "i").test(call); } catch { /* a bad pattern never matches */ }
+    return said || acted;
+  });
+}
+
+/** Layer B at a PreToolUse: the reminders for the doors this call opens, joined, or "". */
+export async function callReminders(payload: any): Promise<string> {
+  try {
+    const sid = String(payload?.session_id ?? "");
+    const transcript = String(payload?.transcript_path ?? "");
+    const cwd = String(payload?.cwd ?? "");
+    if (!sid || !transcript || !cwd || !existsSync(toLocalPath(transcript))) return "";
+    const { promptGatesAt } = await import("./capture-hook.js");
+    const { modelVerdicts } = await import("../training/prompt-gates/04_export.js");
+    const { promptMatches } = await import("../docs/harness-names.js");
+    const { findProjectRoot } = await import("../core/config.js");
+    const gates = promptGatesAt(cwd);
+    if (!gates.length) return "";
+    const text = freshAgentText(transcript, sid);
+    const call = callText(payload);
+    if (!text.trim() && !call) return "";
+    const verdicts = text.trim() ? modelVerdicts(text, gates) : new Map<string, boolean>();
+    const root = findProjectRoot(toLocalPath(cwd)) ?? toLocalPath(cwd);
+    return doorsOnCall(gates, text, call, verdicts, promptMatches).map((g) => doorText(g, sid, transcript, root)).join("\n");
+  } catch {
+    return "";
+  }
+}
