@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -57,6 +57,9 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
   hiện tại: hook xuất `conform(root)`. Nó còn nêu dòng của script deploy, hay của phép kiểm nó chạy, mà dừng chủ của một cổng
   (`Get-NetTCPConnection … | Stop-Process`, `… .OwningProcess`, `netstat … | taskkill`, `fuser -k`, `lsof -t -i … | kill`,
   `kill-port`; comment không tính).
+- Hook của guard `hook_kill.cjs`: dòng mới của một script trong repo app mà tắt tiến trình theo tên hay theo cổng (`Stop-Process -Name` ·
+  `taskkill /IM` · `pkill` · `killall` · `kill-port` · `fuser -k` · `lsof -ti … | xargs kill` · tra cổng rồi đẩy sang `Stop-Process`)
+  thì bị chặn; tắt theo id đã lưu cùng cây con thì qua (Do 6).
 - Thứ hook không thấy (phép kiểm có chạy mà kết quả bị bỏ qua) là cổng riêng của script deploy, do chủ repo phán.
 - Cùng hook đó chặn một lần mỗi phiên lần deploy có số ghim khung thấp hơn `latest`, để app quay về lấy khung từ server (Do 7).
 
