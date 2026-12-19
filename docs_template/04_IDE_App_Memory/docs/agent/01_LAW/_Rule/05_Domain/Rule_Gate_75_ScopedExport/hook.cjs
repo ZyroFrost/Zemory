@@ -55,7 +55,8 @@ function blocked(root, id, what) {
 // A source file that can answer a request. 04/12: any folder - src/server/export.ts passed when only the top folder was read;
 // what makes it a server is the file answer itself. Pages, tests and other people's code are left out.
 const BACKEND = /\.(py|ts|js|mjs|cjs|cs|go|java|kt|rb|php)$/i;
-const NOT_SERVER = /(^|\/)(frontend|client|web|public|static|node_modules|dist|build|vendor|external|attic|test|tests|__tests__)\/|\.(test|spec)\.[a-z]+$/i;
+// the harness itself (docs_template/ · docs/agent/) holds the hooks that name a file answer to judge it (19/12)
+const NOT_SERVER = /(^|\/)(frontend|client|web|public|static|node_modules|dist|build|vendor|external|attic|test|tests|__tests__|docs_template|docs\/agent)\/|\.(test|spec)\.[a-z]+$/i;
 // A file answer: the header that makes the browser save the answer as a file, or a framework's call that sets it
 // (Express res.attachment / res.download, Koa ctx.attachment, Flask send_file(as_attachment=True), Django FileResponse,
 // ASP.NET File(bytes, type, name)).

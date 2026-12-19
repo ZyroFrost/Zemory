@@ -44,7 +44,9 @@ việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn h
   kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, kèm
   đường dẫn tới luật, không có cờ gỡ, viết lại dòng đó thì qua. Cuối lượt chỉ còn kiểm phần sau kết quả công cụ cuối (repo không có guard:
   cả lượt như cũ) (Do 2, 3).
-- Do 1, 4, 5, 6; judgment: việc đã đo là xong chưa, việc chạy dài có báo từng bước không, cái gì chặn nó, và người giao việc có nêu giờ không, đọc từ việc đã làm và lời trao đổi; bản thân việc chạy nền do hook của `Rule_Gate_102_HeartbeatEveryRun` giữ.
+- Hook của guard thuộc `Rule_Gate_102_HeartbeatEveryRun` chặn việc chạy nền không qua wrapper nhịp tim và lần chờ ở tiền cảnh quá năm
+  phút, nên việc chạy dài bắt đầu là có canh (Do 4).
+- Do 1, 5, 6; judgment: việc đã đo là xong chưa, cái gì chặn nó, và người giao việc có nêu giờ không, đọc từ việc đã làm và lời trao đổi.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_95_DoItDontHandBack` — việc làm được thì làm, không trả lại
