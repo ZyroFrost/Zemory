@@ -2,7 +2,7 @@
 id: Skill_Task_Pull
 aka: pull
 name: task-pull
-version: 15
+version: 16
 type: process
 installs: [scripts/query.py]
 description: Fetch fresh data from a source (SQL, VM, web, API) into the project so a deliverable can be built. Use when the deliverable needs newer numbers, when a scheduled task starts, or when asked to refresh, download, or retrieve source data. Vietnamese triggers - "kéo dữ liệu", "lấy số mới", "tải data về", "cập nhật nguồn", "pull dữ liệu", "làm mới số liệu".
@@ -27,6 +27,7 @@ description: Fetch fresh data from a source (SQL, VM, web, API) into the project
 3. **NEVER commit pulled files** — heavy, and they may hold personal data (PII).
 4. **Record the pull** (source · scope · row count) in the task's spec or `04_TODO.md`, so it can be traced
    later.
+- A submitted input file is never edited, and its sender is never asked to fix it (duplicates, blanks, typos): take it into Raw as it came and normalise in code, checked against the file's own totals.
 
 ## Exploring data — the agent runs it itself, read only
 
@@ -45,6 +46,7 @@ description: Fetch fresh data from a source (SQL, VM, web, API) into the project
 - The tool returns at most `query_row_cap` rows per call ⇒ split into batches (`OFFSET … FETCH NEXT`), then merge; the last page still full ⇒ the data is not complete,
   no conclusion yet. Without batches, the numbers come out short and nobody notices.
 - Never guess server, database or table names: explore, or ask.
+- Reuse the connection that already exists (the warehouse's `.env`); never ask the person to create a login or take a step that needs admin rights - guard writes in code (a SELECT-only check, a transaction always rolled back).
 
 ## Forbidden
 

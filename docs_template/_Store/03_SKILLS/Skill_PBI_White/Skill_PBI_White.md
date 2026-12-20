@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_White
 name: pbi-white
-version: 19
+version: 20
 aka: pbi-mix
 replaces: [Skill_PBI_Mix]
 type: process
@@ -52,6 +52,7 @@ business; `Ori` has a strict naming standard but **no** tabs.
 
 🔴 **On conflict THE IDENTITY FRAME wins, not the old UI** — **the opposite** of `Classic` (there *"the UI
 wins"* because it is a replica for measuring figures). Mixing up these two rules builds a copy resembling neither.
+- The CONTENT stays as the `Classic` copy has it (which visuals, fields, measures and tables, how much data shows, a wide table that scrolls included): a layout rule that would change content to look better gives way to the content.
 
 ## 1. 🔴 CAN THE HEADER BE ANCHORED — decided FIRST, because it determines the whole file
 

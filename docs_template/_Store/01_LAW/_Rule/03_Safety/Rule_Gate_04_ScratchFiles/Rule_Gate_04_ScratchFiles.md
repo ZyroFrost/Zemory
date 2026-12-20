@@ -2,7 +2,7 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 14
+version: 15
 kind: judgment
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
@@ -30,6 +30,7 @@ deleted once used. A session keeps at most 5 scratch files at a time.
 6. Code that creates a temporary folder names it `_scratch_<name>-` and deletes it in `finally` / `after`, also on error or cancel. The test runner gathers the
    temporary folders of every child process under one parent folder per run and deletes it at the end.
 7. The session's own scratch files are deleted without asking, by absolute path.
+8. A trial run that writes outward (a file uploaded to SharePoint, a copy on the VM, a sample mail, a state file) is cleaned in the same turn wherever it wrote; list the places again to prove them clean.
 
 ## Example
 - Situation: a session tries out a model: downloads it, takes screenshots, exports a few measurement tables to compare.
