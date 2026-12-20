@@ -1,0 +1,45 @@
+---
+version: 1
+lang: vi
+---
+# Rule_Gate_104_NoVisibleConsole — Thứ agent khởi chạy đều chạy ẩn: không cửa sổ console nào hiện lên màn hình người dùng
+
+## Luật là gì
+Mọi chương trình agent khởi chạy trên máy người dùng đều chạy không có cửa sổ riêng: không cửa sổ PowerShell, cmd, Node, Python hay
+console nào bật lên trước mặt người dùng, lúc này hay về sau. Cửa sổ console chiếm màn hình và tiêu điểm, lỡ tay đóng là giết luôn
+thứ đang chạy trong đó. Chương trình người dùng cần nhìn thấy (trình duyệt, Windows Terminal cho một phiên, report trong Desktop,
+Explorer) không phải console và không thuộc luật này.
+
+## Khi nào áp
+- Agent khởi chạy một chương trình chạy nền hay trong tiến trình mới (Start-Process, lệnh `start` của cmd).
+- Agent đăng ký một scheduled task.
+- Agent viết code khởi chạy tiến trình con (`spawn`, `exec`, `execFile`, `fork` của `child_process` trong Node).
+
+## Phải làm gì
+1. Chạy chương trình console ngay trong shell của agent, hoặc khởi chạy ẩn: `Start-Process … -WindowStyle Hidden` hay
+   `-NoNewWindow`; lệnh `start` của cmd chỉ dùng kèm `/b`.
+2. Scheduled task chạy qua một trình khởi chạy ẩn: `wscript` với file `.vbs`, `pythonw`, `conhost --headless`, hoặc PowerShell có
+   `-WindowStyle Hidden` trong tham số; không bao giờ gọi thẳng `cmd`, `python`, `node` hay file `.bat`.
+3. Code khởi chạy tiến trình con truyền `windowsHide: true` trong tuỳ chọn của lời gọi, ở mọi lời gọi.
+4. Cửa sổ người dùng cần nhìn (một phiên trong Windows Terminal, một trang trong trình duyệt, một file mở cho họ) được mở bằng chính
+   chương trình đó, không qua một console để mở.
+
+## Ví dụ
+- Tình huống: agent khởi chạy một script canh cần chạy tiếp sau khi hết lượt.
+- ✗ Sai: `Start-Process powershell -ArgumentList "-File watch.ps1"`; một cửa sổ xanh bật lên đè lên việc của người dùng và nằm đó.
+- ✓ Đúng: `Start-Process powershell -WindowStyle Hidden -ArgumentList "-File watch.ps1"`, đầu ra ghi vào log để agent đọc.
+
+## Máy kiểm
+- Hook của guard `hook.cjs` trên Bash · PowerShell: chặn Start-Process (`start` · `saps`) một chương trình console hay script mà không có
+  `-WindowStyle Hidden` hay `-NoNewWindow`, lệnh `start` của cmd mở chương trình console mà không có `/b`, và scheduled task
+  (`New-ScheduledTaskAction` · `schtasks /create`) chạy PowerShell không có `-WindowStyle Hidden` hay gọi thẳng chương trình console
+  khác, kèm cách viết đúng (Do 1, 2). Chương trình có giao diện, URL hay file thì qua.
+- Cùng hook trên Write · Edit · MultiEdit: chặn lời gọi `spawn` · `spawnSync` · `exec` · `execSync` · `execFile` · `execFileSync` ·
+  `fork` mới trong file JavaScript hay TypeScript có dùng `child_process` mà lời gọi không có `windowsHide`; lời gọi đã có sẵn trong
+  file không bị xét (Do 3).
+- Không cờ nào mở. Ví dụ trong `gate.json` chạy lại từng ca theo cả hai chiều.
+- Do 4; phán đoán: cửa sổ nào người dùng cần nhìn thì đọc từ công việc.
+
+## Liên kết
+- Liên quan: `Skill_App_Base` §B2 — tiến trình nền của app không mở console
+- Liên quan: `Rule_Gate_102_HeartbeatEveryRun` — việc chạy ẩn vẫn báo nhịp về phiên

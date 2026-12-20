@@ -1,0 +1,276 @@
+{
+  "hook": "hook.cjs",
+  "match": {
+    "tool": [
+      "Bash",
+      "PowerShell",
+      "Write",
+      "Edit",
+      "MultiEdit"
+    ]
+  },
+  "prompt": {
+    "kind": "Rule_104",
+    "re": "(cửa sổ (powershell|cmd|đen|console)|hiện (ra )?(powershell|cmd)|chạy ẩn|bật (lên|ra) (cửa sổ|powershell|cmd)|console window|windowsHide|WindowStyle)",
+    "text": "[zemory] Rule_Gate_104_NoVisibleConsole: what the agent starts runs hidden - Start-Process with -WindowStyle Hidden or -NoNewWindow, cmd start only with /b, scheduled tasks through a hidden launcher, windowsHide: true on every child_process call."
+  },
+  "block": [
+    {
+      "note": "Start-Process of PowerShell with no hidden window",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process powershell -ArgumentList \"-File watch.ps1\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "the start alias opening cmd",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "start cmd"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "Start-Process -FilePath node",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process -FilePath \"node.exe\" -ArgumentList server.js"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "cmd's start of a console program without /b",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cmd //c start \"\" node server.js"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a scheduled task running PowerShell in a window",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$a = New-ScheduledTaskAction -Execute powershell.exe -Argument \"-File D:\\x.ps1\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a scheduled task running python directly",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$a = New-ScheduledTaskAction -Execute python.exe -Argument run.py"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "schtasks running PowerShell in a window",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "schtasks /create /tn Job /tr \"powershell -File x.ps1\" /sc daily"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a new spawn without windowsHide",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "tools/run.cjs",
+        "content": "const { spawn } = require(\"node:child_process\");\nspawn(\"git\", [\"status\"], { stdio: \"inherit\" });\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a new execSync without windowsHide",
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "src/x.ts",
+        "old_string": "// run",
+        "new_string": "import { execSync } from \"node:child_process\";\nexecSync(\"git log\");"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a request this rule's keywords catch",
+      "prompt": "sao cứ hiện cửa sổ powershell lên vậy, chạy ẩn đi"
+    }
+  ],
+  "pass": [
+    {
+      "note": "Start-Process hidden",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process powershell -WindowStyle Hidden -ArgumentList \"-File watch.ps1\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "Start-Process in this console",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process node -NoNewWindow -ArgumentList server.js"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "Windows Terminal for a session",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process $wt -ArgumentList \"-w new new-tab\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a page in the browser",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process https://example.com"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a report opened for the person",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process reports/R.pbip"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a hidden launcher",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "wscript.exe launcher.vbs"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "cmd start /b",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cmd //c start /b node server.js"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a scheduled task through wscript",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$a = New-ScheduledTaskAction -Execute wscript.exe -Argument run.vbs"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a scheduled task with PowerShell hidden",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$a = New-ScheduledTaskAction -Execute powershell.exe -Argument \"-WindowStyle Hidden -File x.ps1\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "start as a word in a message",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -m \"start node later\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "npm start runs in this shell",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "npm start"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a spawn with windowsHide",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "tools/run.cjs",
+        "content": "const { spawn } = require(\"node:child_process\");\nspawn(\"git\", [\"status\"], { windowsHide: true });\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a regex exec is not a process",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "src/re.js",
+        "content": "const m = /a/.exec(s);\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "an unrelated request",
+      "prompt": "đọc giúp file này"
+    }
+  ]
+}
