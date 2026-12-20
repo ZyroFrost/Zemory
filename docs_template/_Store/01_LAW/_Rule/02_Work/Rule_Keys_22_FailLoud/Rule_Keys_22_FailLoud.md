@@ -2,7 +2,7 @@
 id: Rule_22
 aka: 02-22
 name: fail-loud
-version: 9
+version: 10
 kind: judgment
 code: 02_Work
 ---
@@ -20,6 +20,7 @@ stops the chain with a non-zero exit; a half-written product is a failure and is
 2. A stage dies midway ⇒ exit code ≠ 0 and the stage is named. A readiness check fails ⇒ stop the chain; never export a file with
    numbers missing.
 3. A product written halfway ⇒ treat it as a failure; do not deliver it.
+4. Code that opens a store, catches the error and carries on fails silently ⇒ let the failure stop it and show.
 
 ## Example
 - Situation: a multi-stage pipeline exports a report; the data-pull stage dies midway.

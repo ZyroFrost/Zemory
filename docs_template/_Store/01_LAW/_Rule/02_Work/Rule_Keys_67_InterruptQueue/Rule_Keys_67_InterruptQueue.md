@@ -2,7 +2,7 @@
 id: Rule_67
 aka: 02-67
 name: interrupt-queue
-version: 8
+version: 9
 kind: judgment
 code: 02_Work
 ---
@@ -20,6 +20,7 @@ current task (or reaches a safe point), then turns to the new one.
 2. Finish the current task, or bring it to a safe point (nothing half-written, the gate not left mid-run), then start the new one.
 3. Exception: the requester says stop, drop it, or do the new one first ⇒ do as told.
 4. Never fold two tasks into one edit. Never cut the current task short to get to the new one sooner.
+5. Something that worked breaks in front of the requester ⇒ fix it first, then go on; finish one task at a time.
 
 ## Example
 - Situation: the agent is halfway through reconciling the monthly numbers when the requester writes "remember to rename the column in

@@ -2,7 +2,7 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 14
+version: 15
 kind: judgment
 code: 02_Work
 ---
@@ -40,6 +40,7 @@ for needs a proposal that answers three questions.
    measurement and severity; it is fixed only when the person says so. "Is there X" ⇒ yes or no with the number, then stop: no
    severity, plan or recommendation unless it blocks the work at hand (then one sentence); a gap outside the repo (another unit
    has not entered its data) is one line, never a plan.
+8. Read the words exactly: "improve the cache" is a memory layer in front of the function that computes; "take the data from X" changes where the numbers come from and keeps the surface.
 
 ## Example
 - Situation: the requester asks to fix a typo in one column title of a report.

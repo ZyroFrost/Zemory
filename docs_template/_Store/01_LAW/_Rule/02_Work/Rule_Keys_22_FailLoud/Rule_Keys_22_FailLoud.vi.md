@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Keys_22_FailLoud — A failure must show
@@ -15,6 +15,7 @@ sản phẩm ghi dở là lỗi và không giao đi.
 1. Nền chết ⇒ bề mặt phụ thuộc nó dừng theo, hoặc báo lỗi thấy được; không để vỏ rỗng trông như đang chạy.
 2. Chặng chết giữa chừng ⇒ mã thoát ≠ 0, nêu tên chặng. Cổng sẵn sàng hỏng ⇒ dừng chuỗi; không xuất file thiếu số.
 3. Sản phẩm ghi dở ⇒ coi là lỗi; không giao đi.
+4. Chỗ mở kho mà bắt lỗi rồi chạy tiếp là hỏng im lặng ⇒ để lỗi dừng lại và hiện ra.
 
 ## Ví dụ
 - Tình huống: pipeline nhiều chặng xuất báo cáo; chặng kéo dữ liệu chết giữa chừng.

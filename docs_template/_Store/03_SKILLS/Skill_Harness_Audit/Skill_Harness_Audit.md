@@ -2,7 +2,7 @@
 id: Skill_Harness_Audit
 aka: audit
 name: harness-audit
-version: 27
+version: 28
 type: process
 description: Run a full review of the project across every dimension, verifying each finding against real files before reporting it. Use only when explicitly asked for a thorough audit, or before a major milestone such as a release or a large batch of changes. This is not a quick check. Vietnamese triggers - "audit toàn diện", "soi hết", "kiểm tra toàn bộ", "rà lại hết", "review tổng thể".
 ---
@@ -298,6 +298,7 @@ them all stuffs the ledger, and the ledger is loaded in EVERY session.
 - Say which period was compared and how; "complete" is said only when no measure is named.
 - An automatic check that guards a periodic load (a gate, a monitor, a test) carries this value comparison beside its counts;
   a check that only counts rows is a check that cannot go red on the commonest fault.
+- A report with a total and its details: add the details up and compare them with the total; a gap ⇒ suspect the tool first.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ

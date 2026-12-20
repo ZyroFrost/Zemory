@@ -3,7 +3,7 @@ id: Skill_App_Release
 aka: dev-release
 name: app-release
 replaces: [Skill_Dev_Release]
-version: 9
+version: 10
 checked: [Rule_Gate_50_Git]
 type: process
 description: Release a build of an app - pick the version number, read the version that is running, check the tree before pushing, and push with the bump in the same commit. Use whenever a build is about to be pushed or packaged, or a release, publish, bump or deploy is asked for. Vietnamese triggers - "lên version", "phát hành", "đóng gói", "đẩy bản mới", "push bản build".
@@ -40,6 +40,7 @@ description: Release a build of an app - pick the version number, read the versi
 - It goes to **1.0.0** only when it runs officially: every feature it needs is in and no known bug is left open (its `04_TODO` holds
   no bug item and its gate is green). The person names that moment; the agent never raises an app to 1.0 on its own.
 - An app already at 1.0 or above keeps its numbering.
+- A change to the look, or making a button that is already there work, is the last number.
 
 ## 3. Pushing
 

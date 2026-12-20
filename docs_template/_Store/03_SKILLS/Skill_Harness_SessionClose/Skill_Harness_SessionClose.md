@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 34
+version: 35
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
@@ -65,6 +65,7 @@ to verify BEFORE asserting anything.**
 
 > **No `zemory` CLI** (no Global Memory): re-reading the current session is the only source — all the more reason to
 > write early, do not let it drift. The `zemory …` steps below are done by hand following the rule that comes with them.
+- Before the books, answer every question of the person still open and report what is done and what is left.
 
 ## Step 0 — SEARCH GLOBAL MEMORY + VERIFY (required, NOT skipped, done BEFORE Step 1)
 

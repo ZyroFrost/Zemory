@@ -1,5 +1,5 @@
 ---
-version: 27
+version: 28
 lang: vi
 ---
 
@@ -291,6 +291,7 @@ hết là nhồi sổ, mà sổ thì nạp MỌI phiên.
 - Nói rõ đã so với kỳ nào và bằng cách nào; chỉ nói "đủ" khi không chỉ tiêu nào bị gọi tên.
 - Một phép kiểm tự động canh một lượt nạp định kỳ (cổng, giám sát, test) mang phép so giá trị này bên cạnh phép đếm; phép kiểm
   chỉ đếm dòng là phép kiểm không thể đỏ ở lỗi hay gặp nhất.
+- Báo cáo có số tổng và số chi tiết: cộng các số chi tiết rồi so với tổng; lệch ⇒ nghi công cụ đo trước.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ
