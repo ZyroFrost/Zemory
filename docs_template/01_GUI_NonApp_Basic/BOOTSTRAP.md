@@ -52,8 +52,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 14 | `.claude/skills/harness-audit/scripts/lang_scan.mjs` | 272 |
 | 15 | `.claude/skills/harness-conform/SKILL.md` | 60 |
 | 16 | `.claude/skills/harness-conform/Skill_Harness_Conform.vi.md` | 55 |
-| 17 | `.claude/skills/harness-grill/SKILL.md` | 46 |
-| 18 | `.claude/skills/harness-grill/Skill_Harness_Grill.vi.md` | 41 |
+| 17 | `.claude/skills/harness-grill/SKILL.md` | 48 |
+| 18 | `.claude/skills/harness-grill/Skill_Harness_Grill.vi.md` | 43 |
 | 19 | `.claude/skills/harness-plan-trim/SKILL.md` | 71 |
 | 20 | `.claude/skills/harness-plan-trim/Skill_Harness_PlanTrim.vi.md` | 66 |
 | 21 | `.claude/skills/harness-reconcile/SKILL.md` | 88 |
@@ -160,7 +160,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 122 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/Rule_Gate_92_NameGrammar.md` | 70 |
 | 123 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/Rule_Gate_92_NameGrammar.vi.md` | 65 |
 | 124 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar/gate.json` | 109 |
-| 125 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.md` | 58 |
+| 125 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.md` | 59 |
 | 126 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.vi.md` | 52 |
 | 127 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/gate.json` | 1 |
 | 128 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.md` | 54 |
@@ -182,8 +182,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 49 |
 | 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.vi.md` | 35 |
 | 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/gate.json` | 79 |
-| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.md` | 61 |
-| 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.vi.md` | 51 |
+| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.md` | 63 |
+| 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.vi.md` | 52 |
 | 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/gate.json` | 25 |
 | 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.md` | 46 |
 | 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.vi.md` | 39 |
@@ -203,8 +203,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 165 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.md` | 35 |
 | 166 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.vi.md` | 26 |
 | 167 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/gate.json` | 19 |
-| 168 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/Rule_Keys_62_DesignChangeApproval.md` | 49 |
-| 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/Rule_Keys_62_DesignChangeApproval.vi.md` | 30 |
+| 168 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/Rule_Keys_62_DesignChangeApproval.md` | 52 |
+| 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/Rule_Keys_62_DesignChangeApproval.vi.md` | 33 |
 | 170 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval/gate.json` | 20 |
 | 171 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue/Rule_Keys_67_InterruptQueue.md` | 36 |
 | 172 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_67_InterruptQueue/Rule_Keys_67_InterruptQueue.vi.md` | 27 |
@@ -242,8 +242,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 204 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/Rule_Gate_29_CodeLanguage.md` | 43 |
 | 205 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/Rule_Gate_29_CodeLanguage.vi.md` | 34 |
 | 206 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/gate.json` | 296 |
-| 207 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese/Rule_Gate_31_NoBrokenVietnamese.md` | 46 |
-| 208 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese/Rule_Gate_31_NoBrokenVietnamese.vi.md` | 36 |
+| 207 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese/Rule_Gate_31_NoBrokenVietnamese.md` | 48 |
+| 208 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese/Rule_Gate_31_NoBrokenVietnamese.vi.md` | 38 |
 | 209 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese/gate.json` | 132 |
 | 210 | `docs/agent/02_STRUCTURE/INDEX.md` | 66 |
 | 211 | `docs/agent/02_STRUCTURE/Struc_Repo_NonApp/Struc_Repo_NonApp.md` | 28 |
@@ -394,10 +394,10 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 356 | `docs/agent/03_SKILLS/Skill_Harness_Conform/Skill_Harness_Conform.md` | 60 |
 | 357 | `docs/agent/03_SKILLS/Skill_Harness_Conform/Skill_Harness_Conform.vi.md` | 55 |
 | 358 | `docs/agent/03_SKILLS/Skill_Harness_Conform/gate.json` | 20 |
-| 359 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Claude/harness-grill/SKILL.md` | 46 |
-| 360 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Claude/harness-grill/Skill_Harness_Grill.vi.md` | 41 |
-| 361 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.md` | 46 |
-| 362 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.vi.md` | 41 |
+| 359 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Claude/harness-grill/SKILL.md` | 48 |
+| 360 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Claude/harness-grill/Skill_Harness_Grill.vi.md` | 43 |
+| 361 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.md` | 48 |
+| 362 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.vi.md` | 43 |
 | 363 | `docs/agent/03_SKILLS/Skill_Harness_Grill/gate.json` | 24 |
 | 364 | `docs/agent/03_SKILLS/Skill_Harness_PlanTrim/Claude/harness-plan-trim/SKILL.md` | 71 |
 | 365 | `docs/agent/03_SKILLS/Skill_Harness_PlanTrim/Claude/harness-plan-trim/Skill_Harness_PlanTrim.vi.md` | 66 |

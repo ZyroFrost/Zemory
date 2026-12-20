@@ -1,13 +1,13 @@
 ---
 id: Skill_PBI_Pbip
 name: pbi-pbip
-version: 35
+version: 36
 type: process
 aka: pbip
 checked: [Rule_Gate_84_PbipOpenCheck, Skill_PBI_White, Rule_Keys_87_NoSilentBlankPage]
 description: Edit a Power BI .pbip/PBIR report by writing its JSON directly - pages, visuals, bookmarks, buttons, icons, the coordinate grid - without breaking the file; the model diagram standard and the static gate. Use whenever a .pbip report is built or changed, a tab or bookmark is added, an icon or the grid is fixed, or Desktop reports issues. Vietnamese triggers - "sửa report", "sửa pbix", "dựng dashboard", "thêm tab", "gắn bookmark", "đổi icon", "căn lưới", "mở Desktop kiểm".
 installs: [scripts/pbi_gate.py, scripts/fix_literal_type.py, scripts/add_filter_set.py, scripts/pbi_diagram.py, scripts/diagram_order.js, scripts/package.json, scripts/rename_reports.py]
-from: _Store/03_SKILLS/Skill_PBI_Pbip @v35 #ad0a9fc4463e
+from: _Store/03_SKILLS/Skill_PBI_Pbip @v36 #df870b281bd8
 ---
 
 # Editing `.pbip` without breaking the file
@@ -149,8 +149,8 @@ DirectQuery       never the engine layer (the gate without a flag opens Desktop;
   - on an instance the owner never touched (a gate engine run, a DAX check) ⇒ press *Don't save* yourself, without asking. The
     dialog is drawn in WebView (UI Automation sees no buttons, `PrintWindow` captures it black) ⇒ bring the window forward and send
     the keys: `GateClose.DontSave` in `scripts/pbi_gate.py`;
-  - on an instance opened on the real file for the owner to look at ⇒ it is the owner's from that moment; a dialog means unsaved
-    edits of theirs ⇒ stop and ask (§1).
+  - on an instance opened on the real file for the owner to look at ⇒ it is the owner's from that moment. The owner changed nothing in it
+    (only opened, looked, or a refresh) ⇒ press *Don't save* yourself, without asking; the owner edited something ⇒ stop and ask (§1).
 - The owner, looking at a report in Desktop, asks for a fix ⇒ close that instance yourself as above, fix, then reopen the same
   `.pbip` for them — never ask them to close or reopen it.
 - `Get-Process` / CIM can hang inside the agent's PowerShell tool; `tasklist` / `wmic` from Bash answer.

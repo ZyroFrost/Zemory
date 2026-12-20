@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Keys_62_DesignChangeApproval — Changing the look of something others use: show it first
@@ -24,6 +24,9 @@ cần duyệt.
 - Tình huống: agent được giao cập nhật số tháng mới vào một dashboard bán hàng.
 - ✗ Sai: tiện thể đổi biểu đồ cột thành biểu đồ tròn và sắp lại các ô vì thấy đẹp hơn; người xem quen bố cục cũ không tìm ra số.
 - ✓ Đúng: điền số theo mẫu; có ý tưởng đổi bố cục thì trình phương án, được duyệt mới đổi.
+- Tình huống: hai thẻ của một trang lệch nhau vài pixel.
+- ✗ Sai: thấy lệch là căn cho đều; căn đều cũng là đổi hình hài, và con số đang có có thể là số đã chốt.
+- ✓ Đúng: tra chuẩn và `git log` trước; số đã chốt ⇒ để nguyên, chưa chốt ⇒ trình đề xuất.
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu nói tới giao diện, bố cục, màu, dialog, biểu đồ… thì hiện luật này; phần còn lại là phán đoán.

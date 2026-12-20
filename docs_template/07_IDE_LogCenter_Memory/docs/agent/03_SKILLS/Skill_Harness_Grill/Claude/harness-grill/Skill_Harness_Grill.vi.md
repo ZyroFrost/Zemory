@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 
@@ -35,6 +35,8 @@ lang: vi
 - Hỏi một lúc nhiều câu rồi bắt trả lời cả cụm.
 - Hỏi thứ mà đọc file là biết.
 - Hỏi trống không, không kèm đề xuất — đẩy toàn bộ gánh nặng quyết định sang người được hỏi.
+- Hỏi bằng hộp chọn của host (AskUserQuestion): câu hỏi viết thẳng trong câu trả lời. Lựa chọn kỹ thuật thì agent tự quyết,
+  không hỏi.
 - Chọn cách hiểu rộng nhất rồi chạy, tính sau.
 
 ## Implements · Thi hành luật

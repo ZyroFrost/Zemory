@@ -1,5 +1,5 @@
 ---
-version: 35
+version: 36
 lang: vi
 ---
 
@@ -142,8 +142,8 @@ DirectQuery       không chạy lớp engine (cổng không cờ sẽ mở Deskt
   - trên instance chủ repo chưa đụng tới (lượt cổng engine, kiểm DAX) ⇒ tự bấm *Don't save*, không hỏi. Hộp thoại vẽ bằng WebView
     (UI Automation không thấy nút, `PrintWindow` chụp ra đen) ⇒ đưa cửa sổ lên trước rồi gửi phím: `GateClose.DontSave` trong
     `scripts/pbi_gate.py`;
-  - trên instance mở trên file thật cho chủ repo xem ⇒ từ lúc đó là của chủ repo; có hộp thoại nghĩa là họ có sửa chưa lưu ⇒ dừng
-    và hỏi (§1).
+  - trên instance mở trên file thật cho chủ repo xem ⇒ từ lúc đó là của chủ repo. Chủ repo không đổi gì (chỉ mở, xem, hay làm mới) ⇒ tự
+    bấm *Don't save*, không hỏi; chủ repo có sửa ⇒ dừng và hỏi (§1).
 - Chủ repo đang xem report trong Desktop mà xin sửa ⇒ tự đóng instance đó như trên, sửa, rồi mở lại đúng `.pbip` đó cho họ — không
   nhờ họ đóng hay mở lại.
 - `Get-Process` / CIM có thể treo trong công cụ PowerShell của agent; `tasklist` / `wmic` từ Bash trả lời được.

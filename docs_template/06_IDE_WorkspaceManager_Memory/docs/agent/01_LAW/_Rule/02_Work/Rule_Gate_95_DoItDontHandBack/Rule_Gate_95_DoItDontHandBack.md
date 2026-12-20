@@ -1,11 +1,11 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 7
+version: 8
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack @v7 #f4dbb659a15e
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack @v8 #72d8a201f4ff
 ---
 # Rule_Gate_95_DoItDontHandBack — What the agent can do, it does; it does not hand the work back
 
@@ -25,7 +25,9 @@ out, not turned into choices.
    handle); never ask the person to close their editor.
 2. Before telling the person "press X in screen Y", check that X exists and works; never advise an action that does not exist.
 3. A list or plan already given ⇒ carry it out in full. A decision the person really owns ⇒ one paragraph: the measurement,
-   the proposal, one question — never a set of choices.
+   the proposal, one question — never a set of choices. An obvious default ⇒ pick it and
+   say in one line what was picked (the session to message is the one with the newest day in `zemory peers`, not one
+   whose name only looks like a title).
 4. "Continue" means building the next item in full; "verify" means measuring and stopping (`Rule_Keys_07_ScopeOnly`). Read
    the verb the person used.
 5. A mistake of the agent's own that another repo reports ⇒ fix it, report back, measure again until that repo is clean; do

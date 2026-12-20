@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
@@ -13,7 +13,9 @@ Anh.
 
 ## Phải làm gì
 1. Tiếng Việt ⇒ đủ dấu; không gõ được dấu ⇒ viết tiếng Anh.
-2. Không mojibake (`Ã¡` · `â€` · `ï»¿`). Gặp ⇒ đọc lại file bằng đúng mã UTF-8.
+2. Không mojibake (`Ã¡` · `â€` · `ï»¿`). Gặp ⇒ đọc lại file bằng đúng mã UTF-8. Chữ đã bị
+   lưu mã hoá hai lần ⇒ cứu từng ký tự: mã hoá mỗi ký tự bằng cp1252, năm mã cp1252 không có (0x81 0x8D 0x8F 0x90 0x9D) đi thẳng
+   thành byte, rồi giải mã các byte bằng UTF-8.
 3. Miễn: tên do hệ khác đặt (cột nguồn · trường API · tên file nguồn), giữ từng ký tự.
 4. Luật này giữ kể cả khi repo nới các điều ngôn ngữ trong hiến pháp.
 
