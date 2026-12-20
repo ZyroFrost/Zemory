@@ -32,12 +32,18 @@ export function webAccountsFrom(tree: ScopeNode[], conns: ConnectionRow[]): { ro
     const slotRows = web.filter((c) => c.source === source);
     const platform = slotRows[0]?.platform ?? source.replace(/-(web|cowork)$/, "");
     const kids = src.children?.length ? src.children : [];
+    // 20/12 (PC): the e-mail stamps now reach every machine, but a slot that never signed in there knows no `who`. The one e-mail
+    // lane of a source no slot names takes the slot that names nobody (`main` first) - two such lanes stay apart
+    const laneOf = (acc: ScopeNode): string => acc.lane.account ?? acc.label;
+    const unclaimed = kids.filter((k) => laneOf(k).includes("@") && !slotRows.some((c) => c.detailArgs?.who === laneOf(k)));
+    const anon = slotRows.filter((c) => !c.detailArgs?.who);
+    const spare = unclaimed.length === 1 ? anon.find((c) => (c.account ?? "main") === "main") ?? (anon.length === 1 ? anon[0] : undefined) : undefined;
     for (const acc of kids) {
-      const email = acc.lane.account ?? acc.label;
+      const email = laneOf(acc);
       // by e-mail; else a lane named by its slot (`main`: older sessions of Copilot, M365); else the one lane of a source with one slot
-      // (a lost ChatGPT slot no longer names who signed in)
+      // (a lost ChatGPT slot no longer names who signed in); else the spare slot above
       const slot = slotRows.find((c) => c.detailArgs?.who === email) ?? slotRows.find((c) => (c.account ?? "main") === email)
-        ?? (kids.length === 1 && slotRows.length === 1 ? slotRows[0] : undefined);
+        ?? (kids.length === 1 && slotRows.length === 1 ? slotRows[0] : undefined) ?? (unclaimed[0] === acc ? spare : undefined);
       // a lane named by its slot shows who signed in there, else the name the tree kept; nobody known ⇒ empty (the page says
       // "e-mail unknown"), never the tree's placeholder "(no account yet)" - the lane HAS chats, only the name is lost
       const label = /^(main|\d+)$/.test(email) ? slot?.detailArgs?.who ?? (/^\(.*\)$/.test(acc.label) ? "" : acc.label) : email;
