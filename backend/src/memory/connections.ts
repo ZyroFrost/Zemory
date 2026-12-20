@@ -188,7 +188,8 @@ export function listConnections(dbPath?: string): ConnectionRow[] {
           // so a slot "tried to connect, failed, never pulled" made `listConnections` THROW, bringing down the whole
           // `/connections`. It lay dormant long because the only slot that was ever `ok:false` (chatgpt main) happened
           // to also have a `need-login` pull record; exposed 2026-09-11 when `m365copilot` fell into exactly that case.
-          detailArgs: lost ? { at: pl?.at ?? st?.at } : st ? { at: st.at, who: st.who } : undefined,
+          // 20/12 (PC): a lost slot keeps the account it had, so the row says which one to sign back into
+          detailArgs: lost ? { at: pl?.at ?? st?.at, who: st?.who } : st ? { at: st.at, who: st.who } : undefined,
           // The message count belongs to the whole LANE (every account feeds into one lane) — written only on the first row so
           // it does not add up looking doubled.
           messages: acct === "main" ? messages : 0,

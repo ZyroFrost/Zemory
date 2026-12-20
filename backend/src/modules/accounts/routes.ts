@@ -97,7 +97,7 @@ export async function accountsRoute(req: IncomingMessage, p: string): Promise<un
     try {
       const b = await bodyOf(req), agent = String(b.agent ?? ""), id = String(b.id ?? "");
       const { signedInLogin } = await import("./logins.js"), { homedir } = await import("node:os");
-      const r = agent === "codex" ? signOutCodex(homedir(), (await import("./codex-usage.js")).codexRunning) // its row is its login file
+      const r = agent === "codex" ? signOutCodex(homedir()) // its row is its login file
         : removeAccount(agent, id, agent === "claude-code" ? signedInLogin(homedir())?.uuid ?? null : null);
       setAccount(agent, id, { off: false, dirs: [], reservePct: 0 }); // its settings go with it (an empty setting is removed)
       return r;

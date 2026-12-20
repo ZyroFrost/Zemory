@@ -109,11 +109,11 @@ export function captureCurrent(agent: string, home = homedir()): AccountEntry {
  * goes. The login the agent uses now is refused: removing it would leave the machine signed in with nothing listed.
  */
 /** ✕ on the Codex row (14/12, the person: "I do not use it"): Codex is signed out on this machine - its login file is moved aside
- *  into the vault (`_removed/<time>/openai/auth.json`, never deleted), not while a Codex process runs. */
-export function signOutCodex(home: string, running: () => boolean): { ok: true; moved: number } {
+ *  into the vault (`_removed/<time>/openai/auth.json`, never deleted). 20/12 (the person: every account can always be removed): a
+ *  running Codex no longer refuses it - the VS Code extension keeps a codex app-server alive, so the button never worked on the PC. */
+export function signOutCodex(home: string): { ok: true; moved: number } {
   const f = join(home, ".codex", "auth.json");
   if (!existsSync(f)) return { ok: true, moved: 0 };
-  if (running()) throw new Error("Codex is running - close it, then remove its login");
   const aside = join(vaultDir(), "_removed", new Date().toISOString().replace(/[:.]/g, "-"), "openai");
   mkdirSync(aside, { recursive: true });
   copyFileSync(f, join(aside, "auth.json"));
