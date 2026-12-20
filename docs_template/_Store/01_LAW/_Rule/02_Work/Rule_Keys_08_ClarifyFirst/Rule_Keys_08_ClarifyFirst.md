@@ -2,7 +2,7 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 14
+version: 15
 kind: judgment
 code: 02_Work
 ---
@@ -38,6 +38,7 @@ The agent triggers this itself, without being called, when it sees:
    and its precondition holds ⇒ do exactly that (backup, verify, report once): never widen it to whole files, never bounce the
    question back. Ask only when no planned action matches.
 11. A sentence that offers an opinion ("I have an idea…") is something to clarify, not an order to build.
+12. Before a long run the person leaves unattended, ask every open question together in one message at the start, then run to the end; a question in the middle stalls the whole run.
 
 ## Example
 - Situation: the requester writes briefly "remove the docs sync part".

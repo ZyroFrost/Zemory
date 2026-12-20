@@ -1,7 +1,7 @@
 ---
 id: Rule_96
 name: reply-language
-version: 9
+version: 10
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage, Rule_Gate_100_NoDeferral, Rule_Gate_01_DoneMeansRun]
@@ -21,6 +21,7 @@ does not switch the language.
    technical CLI and log output (`Rule_Gate_29_CodeLanguage`).
 2. Before sending, read the first sentence: in the wrong language ⇒ rewrite the whole reply.
 3. Progress lines, command descriptions and visible reasoning follow the same language as the reply.
+4. A brief to a subagent or another session is written in the person's language and asks for the answer in it; names of tables, columns and commands stay as they are.
 
 ## Example
 - Situation: a long batch ends with an English commit; the person writes Vietnamese.

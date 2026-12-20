@@ -1,7 +1,7 @@
 ---
 id: Rule_82
 name: mail-gate
-version: 13
+version: 14
 kind: action
 code: 03_Safety
 ---
@@ -21,6 +21,7 @@ this mail to this person.
 3. Send only when the requester says clearly in this session: send this mail to this person. Then create the flag `.allow-mail`; the
    flag serves exactly one command.
 4. Scheduled jobs that run on a server by timetable do not go through here; this law guards the agent's commands.
+5. An approved send, or a change of access to a shared file or link, is tried first with the very command that will run, on the machine where it runs; the access of every recipient of a link is checked, not only the owner's (an admin's test opens everything).
 
 ## Example
 - Situation: the agent needs a number from another department to continue a report.
