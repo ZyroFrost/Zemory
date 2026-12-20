@@ -1,13 +1,13 @@
 ---
 id: Skill_PBI_Pbip
 name: pbi-pbip
-version: 36
+version: 37
 type: process
 aka: pbip
 checked: [Rule_Gate_84_PbipOpenCheck, Skill_PBI_White, Rule_Keys_87_NoSilentBlankPage]
 description: Edit a Power BI .pbip/PBIR report by writing its JSON directly - pages, visuals, bookmarks, buttons, icons, the coordinate grid - without breaking the file; the model diagram standard and the static gate. Use whenever a .pbip report is built or changed, a tab or bookmark is added, an icon or the grid is fixed, or Desktop reports issues. Vietnamese triggers - "sửa report", "sửa pbix", "dựng dashboard", "thêm tab", "gắn bookmark", "đổi icon", "căn lưới", "mở Desktop kiểm".
 installs: [scripts/pbi_gate.py, scripts/fix_literal_type.py, scripts/add_filter_set.py, scripts/pbi_diagram.py, scripts/diagram_order.js, scripts/package.json, scripts/rename_reports.py]
-from: _Store/03_SKILLS/Skill_PBI_Pbip @v36 #df870b281bd8
+from: _Store/03_SKILLS/Skill_PBI_Pbip @v37 #9b9a83628231
 ---
 
 # Editing `.pbip` without breaking the file
@@ -154,6 +154,7 @@ DirectQuery       never the engine layer (the gate without a flag opens Desktop;
 - The owner, looking at a report in Desktop, asks for a fix ⇒ close that instance yourself as above, fix, then reopen the same
   `.pbip` for them — never ask them to close or reopen it.
 - `Get-Process` / CIM can hang inside the agent's PowerShell tool; `tasklist` / `wmic` from Bash answer.
+- A Desktop the agent did not open is never closed by the agent, not even to free memory: say so in one line, the person chooses.
 
 ## 1b. A MODEL READING THE DW — DirectQuery, the right gateway string, runs on the web
 

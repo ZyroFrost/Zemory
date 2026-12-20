@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 
@@ -22,6 +22,7 @@ lang: vi
    là xong.
 5. **Ghi lần publish** vào `05_CHANGES.md` — sau khi được duyệt.
 - Đổi tên file SharePoint: Graph `PATCH /drives/{d}/items/{id}` với `{"name": ...}` giữ id, link và lịch sử phiên bản; không xoá rồi tải lại. Chuyển sang site khác ⇒ giữ bản cũ ở dạng chỉ đọc, không xoá.
+- Lượt giao in cảnh báo số liệu (WARN) thì dừng ở bước chạy thử: nêu số, hỏi gửi hay chờ.
 
 ## Một kỳ, một file
 

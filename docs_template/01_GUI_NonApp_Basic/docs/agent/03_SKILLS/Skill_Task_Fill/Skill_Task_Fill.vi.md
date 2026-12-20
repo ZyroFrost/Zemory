@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 
@@ -37,6 +37,7 @@ nhận báo cáo quen mắt với bố cục cũ. Cần ý tưởng biểu đồ
 - Thư viện dựng lại workbook từ object model của nó làm rơi im lặng thứ nó không mô hình hoá (độ rộng cột không dời theo cột
   chèn, part `customXml` và content type của chúng). File Excel mở được vẫn có thể bị Power BI từ chối. Vì vậy script fill kết
   thúc bằng một cổng so cấu trúc và part với template, lệch là thoát mã khác 0.
+- Điểm người dùng chốt khi đối chiếu phải vào chính file giao trong cùng lượt: dựng lại, và trước khi gửi so lại với bản đối chiếu tới khi chỉ còn những chỗ lệch đã thống nhất.
 
 ## Cấm
 

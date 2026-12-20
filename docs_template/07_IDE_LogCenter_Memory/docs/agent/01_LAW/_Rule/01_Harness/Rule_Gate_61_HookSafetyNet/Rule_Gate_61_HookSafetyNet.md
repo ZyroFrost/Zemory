@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 26
+version: 27
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v26 #60f5f007b914
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v27 #bcd893964e3d
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -52,6 +52,7 @@ already given in the session, or one asked for.
    requester's words it already holds and asks the requester only for that fact or decision.
 8. Every block names the file of the law it applies instead of printing it: read that file whole with Read before going on.
    A law read once in the session is not read again.
+9. A flag is made in a call of its own, and the main command runs only after that call returned; a flag made in the same call (`touch flag && cmd`) or beside it in parallel is refused.
 
 ## Example
 - Situation: the requester said "send the report to Y"; the mail gate blocks `python send_fabi.py --send` for that report.

@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 
@@ -41,6 +41,7 @@ report đòi mà DW không đáp được.
   slicer** giữ **nguyên văn bản cũ**. Xung đột ⇒ **UI THẮNG** — đổi nhãn cho "đúng chuẩn" là làm bản mô
   phỏng khác bản cũ ở đúng chỗ người dùng nhìn. Bảng đối chiếu bốn loại file `Legacy`/`Classic`/`White`/`Red`:
   skill `pbi-pbip` §0.
+- Agent không tự đặt luật nghiệp vụ: DW làm lại đúng cách công ty đang tính, số khớp các báo cáo đang dùng. Mỗi report cũ giữ công thức riêng của nó; lỗi dữ liệu của hệ cũ ⇒ dùng số DW và báo chỗ lệch.
 
 ## 1b. 🔴 XOÁ SẠCH MODEL CŨ TRƯỚC KHI DỰNG — không phải dọn sau
 

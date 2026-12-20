@@ -1,5 +1,5 @@
 ---
-version: 36
+version: 37
 lang: vi
 ---
 
@@ -147,6 +147,7 @@ DirectQuery       không chạy lớp engine (cổng không cờ sẽ mở Deskt
 - Chủ repo đang xem report trong Desktop mà xin sửa ⇒ tự đóng instance đó như trên, sửa, rồi mở lại đúng `.pbip` đó cho họ — không
   nhờ họ đóng hay mở lại.
 - `Get-Process` / CIM có thể treo trong công cụ PowerShell của agent; `tasklist` / `wmic` từ Bash trả lời được.
+- Desktop agent không mở thì agent không bao giờ đóng, kể cả để giải phóng RAM: nói một dòng, người dùng chọn.
 
 ## 1b. MODEL ĐỌC KHO — DirectQuery, đúng chuỗi gateway, chạy được trên web
 

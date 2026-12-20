@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
@@ -43,6 +43,7 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
    quyết định ấy.
 8. Mỗi lần chặn nêu file của luật nó áp thay vì in luật ra: đọc trọn file đó bằng Read rồi mới làm tiếp. Luật đã đọc một lần
    trong phiên thì không phải đọc lại.
+9. Cờ tạo bằng một lệnh riêng, lệnh chính chỉ chạy sau khi lệnh đó xong; tạo cờ trong cùng lệnh (`touch cờ && lệnh`) hay chạy song song đều bị chặn.
 
 ## Ví dụ
 - Tình huống: người dùng đã nói "gửi báo cáo cho Y"; cổng mail chặn `python send_fabi.py --send` cho báo cáo đó.

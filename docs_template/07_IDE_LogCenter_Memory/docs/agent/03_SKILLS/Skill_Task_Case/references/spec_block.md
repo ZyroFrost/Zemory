@@ -46,6 +46,7 @@ output_url: null              # thư mục kết quả (task-vm-automation)
   đẩy, hằng đường dẫn đích). Case lẻ không có đường giao trong code ⇒ để `null` — trạng thái đúng, không phải nợ.
 - Các trường khác bù dần: case chưa có khối ⇒ người tiêu thụ suy từ TÊN và nói rõ là suy từ tên; chạm case nào thì thêm khối cho
   case đó, không mở chiến dịch sửa một lượt.
+10. `run_at` là lịch người dùng chốt: phần agent dựng (deploy, launcher) giữ giờ chạy BẰNG `run_at` và kiểm lại trong lượt chạy; không sửa `run_at` cho khớp thứ mình dựng.
 
 ## Đóng case = đồng bộ spec, không phải đổi một chữ
 
