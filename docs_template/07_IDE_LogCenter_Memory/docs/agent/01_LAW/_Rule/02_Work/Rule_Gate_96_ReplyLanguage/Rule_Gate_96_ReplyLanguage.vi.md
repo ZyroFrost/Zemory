@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Gate_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt
@@ -16,6 +16,7 @@ phần suy nghĩ hiển thị. Một chuỗi việc dài, hay một commit messa
    log kỹ thuật (`Rule_Gate_29_CodeLanguage`).
 2. Trước khi gửi, đọc câu đầu: sai ngôn ngữ ⇒ viết lại cả câu trả lời.
 3. Dòng tiến độ, mô tả lệnh và phần suy nghĩ hiển thị theo cùng ngôn ngữ với câu trả lời.
+4. Đề bài giao agent con hay phiên khác viết bằng ngôn ngữ của người dùng và yêu cầu trả lời bằng ngôn ngữ đó; tên bảng, cột, lệnh giữ nguyên.
 
 ## Ví dụ
 - Tình huống: một đợt việc dài kết thúc bằng commit tiếng Anh; người dùng viết tiếng Việt.

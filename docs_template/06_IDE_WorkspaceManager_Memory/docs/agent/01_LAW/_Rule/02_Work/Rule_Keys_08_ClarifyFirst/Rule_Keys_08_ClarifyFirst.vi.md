@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ make it clear; unreasonable ⇒ push back before doing it
@@ -33,6 +33,7 @@ Agent tự kích, không chờ lời gọi, khi thấy:
    đã đủ ⇒ làm đúng việc đó (sao lưu, kiểm, báo một lần): không nới thành xoá cả file, không hỏi vòng lại. Chỉ hỏi khi không có
    việc đã hẹn nào khớp.
 11. Câu nêu ý kiến ("tui có ý kiến…") là điều cần làm rõ, không phải lệnh dựng.
+12. Trước một lượt chạy dài người dùng để máy tự chạy, hỏi gộp mọi câu còn mở trong một tin ngay đầu, rồi chạy tới hết; một câu hỏi giữa chừng làm đứng cả lượt.
 
 ## Ví dụ
 - Tình huống: người dùng nhắn ngắn "gỡ phần đồng bộ tài liệu đi".

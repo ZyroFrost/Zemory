@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
@@ -18,6 +18,7 @@ này.
 3. Chỉ gửi khi người dùng nói rõ trong phiên này: gửi mail này cho người này. Khi đó tạo cờ `.allow-mail`; cờ dùng cho đúng một
    lệnh.
 4. Tác vụ định kỳ chạy trên máy chủ theo lịch không đi qua đây; luật này gác lệnh của agent.
+5. Lần gửi đã duyệt, hay việc đổi quyền một file hoặc link dùng chung, được thử trước bằng đúng lệnh sẽ chạy, trên đúng máy sẽ chạy; quyền của từng người nhận link phải kiểm, không chỉ của chủ (admin thử thì mở được hết).
 
 ## Ví dụ
 - Tình huống: agent cần biết một con số từ phòng khác để làm tiếp báo cáo.

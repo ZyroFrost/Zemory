@@ -1,5 +1,5 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
 
@@ -39,6 +39,7 @@ lang: vi
 
 - Truy vấn người dùng chạy tay, hay lưu trong `queries/`, là truy vấn thường: giá trị ghi thẳng vào `WHERE`
   (`f.TRAN_DATE >= '2026-05-01'`), không `DECLARE`, không biến. Dòng ghi chú đầu file nói giá trị nào cần đổi.
+- Chỉ `SELECT … FROM <bảng thật> WHERE <cột thật>`: tên chính xác, không alias, không JOIN, không subquery; kèm danh sách bảng và cột liên quan, mỗi bảng một dòng. Phép tính phức tạp thì agent tự chạy rồi báo kết quả.
 
 ## Implements · Thi hành luật
 - `Cons_Gate_11_WriteBoundary` — how structure changes are written and run · cách viết và chạy thay đổi cấu trúc

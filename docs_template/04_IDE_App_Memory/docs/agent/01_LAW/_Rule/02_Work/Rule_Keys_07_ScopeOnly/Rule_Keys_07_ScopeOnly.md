@@ -2,10 +2,10 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 15
+version: 16
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly @v15 #4d8b32e7ab22
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly @v16 #31bc33258dd0
 ---
 # Rule_Keys_07_ScopeOnly — Do exactly the work given
 
@@ -42,6 +42,7 @@ for needs a proposal that answers three questions.
    severity, plan or recommendation unless it blocks the work at hand (then one sentence); a gap outside the repo (another unit
    has not entered its data) is one line, never a plan.
 8. Read the words exactly: "improve the cache" is a memory layer in front of the function that computes; "take the data from X" changes where the numbers come from and keeps the surface.
+9. Answer the question asked first and in full; a remark that the thing is not worth doing comes after, in a sentence or two, as a proposal - never in place of the answer.
 
 ## Example
 - Situation: the requester asks to fix a typo in one column title of a report.

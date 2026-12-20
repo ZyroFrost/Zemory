@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 
@@ -33,6 +33,7 @@ lang: vi
 - Một chuỗi thành phần ⇒ kiểm giá trị ở từng ranh giới (cái gì vào, cái gì ra) tới ranh giới đầu tiên mà giá trị đã sai;
   thành phần đó chứa nguyên nhân.
 - Hệ ngoài báo đã gửi mà phía mình không có ⇒ soi đầu nhận của mình trước; mọi lần từ chối phải log lý do, IP và giữ thân request.
+- Dùng chẩn đoán hay self-test của chính sản phẩm trước phép đo tự dựng; phép đo chỉ có nghĩa khi chứng minh được đích có trả lời (số file đã đọc, số dòng, mã trả về). Kết quả rỗng là "đo hụt", không bao giờ là "sạch".
 
 ## 4. Mỗi lần một giả thuyết
 

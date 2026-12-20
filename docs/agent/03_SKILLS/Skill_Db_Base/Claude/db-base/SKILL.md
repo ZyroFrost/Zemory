@@ -3,10 +3,10 @@ id: Skill_Db_Base
 aka: dev-db-design
 name: db-base
 replaces: [Skill_Dev_DbDesign]
-version: 11
+version: 12
 type: process
 description: Design or change tables in a database or data warehouse - one fact in one table, dimensional modelling, and a review of the whole schema before any new table or column. Use whenever a table, column, view or key is about to be created or changed. Vietnamese triggers - "tạo bảng", "thêm cột", "thiết kế bảng", "sửa schema", "mô hình dữ liệu", "dim", "fact".
-from: _Store/03_SKILLS/Skill_Db_Base @v11 #f1f3071e63ce
+from: _Store/03_SKILLS/Skill_Db_Base @v12 #3fcbfd11e114
 ---
 
 # db-base — designing tables and columns
@@ -45,6 +45,7 @@ from: _Store/03_SKILLS/Skill_Db_Base @v11 #f1f3071e63ce
 
 - A query the person runs by hand, or keeps in `queries/`, is a plain query: values written straight into `WHERE`
   (`f.TRAN_DATE >= '2026-05-01'`), no `DECLARE` and no variables. A note in its header says which values to change.
+- Only `SELECT … FROM <real table> WHERE <real column>`: exact names, no alias, no JOIN, no subquery; list the tables and columns involved, one line each. A complex computation the agent runs itself and reports the result.
 
 ## Implements · Thi hành luật
 - `Cons_Gate_11_WriteBoundary` — how structure changes are written and run · cách viết và chạy thay đổi cấu trúc
