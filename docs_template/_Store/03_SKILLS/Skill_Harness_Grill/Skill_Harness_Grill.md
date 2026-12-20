@@ -2,7 +2,7 @@
 id: Skill_Harness_Grill
 aka: grill
 name: harness-grill
-version: 12
+version: 13
 type: process
 description: Clarify an ambiguous request before doing any work - stop, read what can be read, then ask one question at a time with your own proposal attached. Use whenever a request is ambiguous, uses terms with several meanings, lacks facts, has undefined scope, carries an unstated assumption, contains contradictory demands, or precedes a hard-to-undo action. Vietnamese triggers - "grill", "chưa rõ", "làm sao", "ý là gì", or any request you cannot execute correctly without guessing.
 ---
@@ -39,6 +39,8 @@ description: Clarify an ambiguous request before doing any work - stop, read wha
 - Asking many questions at once and demanding answers to the whole batch.
 - Asking what reading a file would tell.
 - Asking a bare question without a proposal — pushing the whole weight of the decision onto the person asked.
+- Asking through the host's choice box (AskUserQuestion): the question is written in the reply. A technical choice is
+  decided by the agent, not asked.
 - Picking the broadest reading, running with it, sorting it out later.
 
 ## Implements · Thi hành luật

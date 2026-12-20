@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Pbip
 name: pbi-pbip
-version: 35
+version: 36
 type: process
 aka: pbip
 checked: [Rule_Gate_84_PbipOpenCheck, Skill_PBI_White, Rule_Keys_87_NoSilentBlankPage]
@@ -148,8 +148,8 @@ DirectQuery       never the engine layer (the gate without a flag opens Desktop;
   - on an instance the owner never touched (a gate engine run, a DAX check) ⇒ press *Don't save* yourself, without asking. The
     dialog is drawn in WebView (UI Automation sees no buttons, `PrintWindow` captures it black) ⇒ bring the window forward and send
     the keys: `GateClose.DontSave` in `scripts/pbi_gate.py`;
-  - on an instance opened on the real file for the owner to look at ⇒ it is the owner's from that moment; a dialog means unsaved
-    edits of theirs ⇒ stop and ask (§1).
+  - on an instance opened on the real file for the owner to look at ⇒ it is the owner's from that moment. The owner changed nothing in it
+    (only opened, looked, or a refresh) ⇒ press *Don't save* yourself, without asking; the owner edited something ⇒ stop and ask (§1).
 - The owner, looking at a report in Desktop, asks for a fix ⇒ close that instance yourself as above, fix, then reopen the same
   `.pbip` for them — never ask them to close or reopen it.
 - `Get-Process` / CIM can hang inside the agent's PowerShell tool; `tasklist` / `wmic` from Bash answer.

@@ -2,7 +2,7 @@
 id: Rule_62
 aka: 02-62
 name: design-change-approval
-version: 20
+version: 21
 kind: judgment
 code: 02_Work
 ---
@@ -31,6 +31,9 @@ not move on its own. Fixing a technical fault needs no approval.
 - ✗ Wrong: while there, turn the bar chart into a pie and rearrange the tiles because it looks nicer; viewers used to the old
   layout can't find their numbers.
 - ✓ Right: fill the numbers into the template; an idea for a new layout is shown as an option and changed only once approved.
+- Situation: two cards of a page look uneven by a few pixels.
+- ✗ Wrong: even them out on sight; evening out is a change of the look too, and the size may be the one already settled.
+- ✓ Right: look the size up in the standard and in `git log` first; settled ⇒ leave it, not settled ⇒ propose.
 
 ## Check
 - Keyword reminder: a request about UI, layout, colour, dialog, chart and the like shows this law; the rest is judgment.
