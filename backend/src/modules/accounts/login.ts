@@ -41,6 +41,11 @@ export function readLogin(dir: string): { cred: Loose; account: Loose } | null {
 
 /** Is the agent's CLI on this machine? */
 const hasCli = (cmd: string): boolean => spawnSync("where", [cmd], { windowsHide: true }).status === 0;
+/** How to start a CLI: its .exe when `where` finds one; else through cmd.exe, since spawn finds no npm `.cmd` shim (PC 20/12: `spawn claude ENOENT`). */
+const cliCall = (cmd: string, args: string[]): [string, string[]] => {
+  const exe = String(spawnSync("where", [cmd], { windowsHide: true }).stdout ?? "").split(/\r?\n/).map((l) => l.trim()).find((l) => /\.exe$/i.test(l));
+  return exe ? [exe, args] : ["cmd.exe", ["/d", "/c", cmd, ...args]];
+};
 
 // the sign-in prints its address (inside a terminal hyperlink) and, when the browser cannot hand the result back, asks for a code
 // eslint-disable-next-line no-control-regex -- the address ends where a terminal escape code (BEL, ESC) begins
@@ -195,7 +200,7 @@ export function startLogin(agent: string, email: string, home = homedir()): { ok
     });
     // the sign-in finishes in the browser it opens; a code the page shows comes back through the dialog (sendCode)
     // BROWSER=none: the CLI opens no tab of its own; Zemory's window takes the page and reads the code back (openSignInWindow)
-    runSignIn(id, "claude", ["auth", "login", "--claudeai", ...(mail ? ["--email", mail] : [])], { CLAUDE_CONFIG_DIR: dir, BROWSER: "none" }, home,
+    runSignIn(id, ...cliCall("claude", ["auth", "login", "--claudeai", ...(mail ? ["--email", mail] : [])]), { CLAUDE_CONFIG_DIR: dir, BROWSER: "none" }, home,
       (url) => { void openSignInWindow(id, url); });
     return { ok: true, id };
   }
