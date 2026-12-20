@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 
@@ -34,6 +34,7 @@ lang: vi
 - Chỉ lên **1.0.0** khi chạy chính thức: đủ mọi tính năng cần có và không còn lỗi đã biết (`04_TODO` không còn mục lỗi, cổng
   xanh). Người dùng chỉ định thời điểm đó; agent không tự nâng app lên 1.0.
 - App đã từ 1.0 trở lên giữ cách đánh số của nó.
+- Sửa giao diện, hay làm cho nút có sẵn chạy được, đều là số cuối.
 
 ## 3. Đẩy
 

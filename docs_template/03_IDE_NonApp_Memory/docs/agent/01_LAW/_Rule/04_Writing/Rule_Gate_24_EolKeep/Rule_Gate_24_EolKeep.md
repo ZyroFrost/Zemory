@@ -2,10 +2,10 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 14
+version: 15
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v14 #861e1b1d7570
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v15 #0032d79710f8
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
 
@@ -26,6 +26,7 @@ writing it all back.
 4. A file built from another takes the line endings of its source.
 5. Endings already off ⇒ convert once, in a separate labelled commit, proved by an empty `git diff --ignore-cr-at-eol`; never
    convert back.
+6. Count CRLF by bytes (Python reading the file as bytes), never with `grep -c $'\r$'` in Git Bash, which miscounts on Windows.
 
 ## Example
 - Situation: two sessions edit the same standard file that uses Windows line endings.

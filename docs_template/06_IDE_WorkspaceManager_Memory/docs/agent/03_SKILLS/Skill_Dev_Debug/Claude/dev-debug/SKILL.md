@@ -1,11 +1,11 @@
 ---
 id: Skill_Dev_Debug
 name: dev-debug
-version: 5
+version: 6
 type: process
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_11_VerifyClaims, Skill_Harness_Audit, Rule_Keys_80_SharedChangeImpact]
 description: Find the root cause of a bug before changing any code - read the error whole, reproduce it, narrow it down against a case that works, test one hypothesis at a time, then fix the cause with a test that pins it. Use whenever something fails, throws, gives a wrong result or behaves differently from before, a test is red, or a fix did not hold. Vietnamese triggers - "debug", "tìm lỗi", "sửa lỗi", "bị lỗi", "báo lỗi", "không chạy", "chạy sai", "bug".
-from: _Store/03_SKILLS/Skill_Dev_Debug @v5 #3e757b3a4885
+from: _Store/03_SKILLS/Skill_Dev_Debug @v6 #9892e2a4f320
 ---
 
 # dev-debug — finding the cause before the fix
@@ -39,6 +39,7 @@ from: _Store/03_SKILLS/Skill_Dev_Debug @v5 #3e757b3a4885
 - A recent change ⇒ read the history of the files involved (`git log -p`, the ledger); a bisect over the versions is allowed.
 - A chain of components ⇒ check the value at each boundary (what goes in, what comes out) up to the first boundary where it is
   already wrong; that component holds the cause.
+- An outside system says it sent and your side has nothing ⇒ look at your own receiving end first; every refusal logs its reason and the IP and keeps the request body.
 
 ## 4. One hypothesis at a time
 

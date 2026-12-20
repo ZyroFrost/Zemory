@@ -2,10 +2,10 @@
 id: Rule_62
 aka: 02-62
 name: design-change-approval
-version: 21
+version: 22
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval @v21 #1937ed20d3bb
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval @v22 #f5950c6a980e
 ---
 # Rule_Keys_62_DesignChangeApproval — Changing the look of something others use: show it first
 
@@ -26,6 +26,7 @@ not move on its own. Fixing a technical fault needs no approval.
    never applied on its own.
 5. Concrete conventions: `Skill_App_Base` · `Skill_PBI_Base` (the skills the repo carries) · the conventions slot
    and the UI name dictionary.
+6. Every word a user can read, a window title too, is part of the surface; a request to fix a bug adds nothing to the screen.
 
 ## Example
 - Situation: the agent is asked to put the new month's numbers into a sales dashboard.

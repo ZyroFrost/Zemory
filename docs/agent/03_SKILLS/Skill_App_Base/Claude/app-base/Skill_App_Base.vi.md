@@ -1,5 +1,5 @@
 ---
-version: 52
+version: 53
 lang: vi
 ---
 
@@ -441,6 +441,7 @@ KHÔNG bắt buộc — chạy chính app = phép kiểm thử; folder test ch�
 
 ### B7. Đánh số phiên bản
 git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `migrations`=schema · `05_CHANGES`=log. KHÔNG folder `versions/` chép tay. **Bump RELEASE-BASED: số version chỉ tăng khi RELEASE/deploy 1 bản, KHÔNG bump per-commit/per-feature; số chọn theo bảng của luật `Skill_App_Release` (semver M.m.p — minor=tính năng, patch=fix deploy); mọi việc giữa 2 release GOM vào version kế; nguồn số = `package.json`(Node)/`__version__`(Py) — 1 chỗ; release-notes = `05_CHANGES`.**
+- Trước khi thêm cache hay bản lưu, tra OWASP ASVS cùng với chuẩn hiệu năng; bảo mật thắng (`Cache-Control: no-store` cho dữ liệu nhạy cảm).
 
 ## Quy ước nhận từ luật đã gộp
 

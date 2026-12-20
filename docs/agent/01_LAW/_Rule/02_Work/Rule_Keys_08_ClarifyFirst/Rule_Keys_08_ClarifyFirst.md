@@ -2,10 +2,10 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 13
+version: 14
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v13 #a28c30dd4dae
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v14 #dd323ef2da6b
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ make it clear; unreasonable ⇒ push back before doing it
 
@@ -38,6 +38,7 @@ The agent triggers this itself, without being called, when it sees:
 10. A loose order to delete or clean up ⇒ first look for the removal already planned in `04_TODO` or the case spec. One matches
    and its precondition holds ⇒ do exactly that (backup, verify, report once): never widen it to whole files, never bounce the
    question back. Ask only when no planned action matches.
+11. A sentence that offers an opinion ("I have an idea…") is something to clarify, not an order to build.
 
 ## Example
 - Situation: the requester writes briefly "remove the docs sync part".

@@ -3,10 +3,10 @@ id: Skill_Db_Base
 aka: dev-db-design
 name: db-base
 replaces: [Skill_Dev_DbDesign]
-version: 10
+version: 11
 type: process
 description: Design or change tables in a database or data warehouse - one fact in one table, dimensional modelling, and a review of the whole schema before any new table or column. Use whenever a table, column, view or key is about to be created or changed. Vietnamese triggers - "tạo bảng", "thêm cột", "thiết kế bảng", "sửa schema", "mô hình dữ liệu", "dim", "fact".
-from: _Store/03_SKILLS/Skill_Db_Base @v10 #b47d4c77e994
+from: _Store/03_SKILLS/Skill_Db_Base @v11 #f1f3071e63ce
 ---
 
 # db-base — designing tables and columns
@@ -39,6 +39,7 @@ from: _Store/03_SKILLS/Skill_Db_Base @v10 #b47d4c77e994
 - Structure changes only through the path the repo declared (the model folder + scripts), never by hand on the server.
 - Statements that change structure, change permissions or fix data run on the requester's order.
 - After the change: count the rows again and reconcile with the source, in numbers (`Rule_Gate_01_DoneMeansRun`).
+- An index on a column an ALTER creates is made after that ALTER, in the same migration.
 
 ## 4. SQL handed to a person
 

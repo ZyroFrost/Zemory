@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Keys_81_FollowExistingPattern — Adding to something that exists: follow its pattern
@@ -15,6 +15,7 @@ Thêm vào file, bảng, thư mục hay chuỗi đã có, agent chép đúng khu
 1. Đọc các mục đang có trước.
 2. Chép đúng khuôn của chúng: cách đặt tên, thứ tự, định dạng, cách viết; rồi điền nội dung mới.
 3. Thấy khuôn cũ có vấn đề ⇒ nêu ra; không tự đổi (`Rule_Keys_07_ScopeOnly`).
+4. "Chép bản gốc" là giữ đủ mọi tương tác của nó: liệt kê từng tương tác của bản gốc và đánh dấu từng cái một trước khi báo xong.
 
 ## Ví dụ
 - Tình huống: agent thêm một case báo cáo mới vào thư mục đã có năm case.

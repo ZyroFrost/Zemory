@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ make it clear; unreasonable ⇒ push back before doing it
@@ -32,6 +32,7 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 10. Lệnh xoá hay dọn nói lỏng ⇒ trước hết tìm việc gỡ đã hẹn trong `04_TODO` hoặc spec của case. Có việc khớp và điều kiện của nó
    đã đủ ⇒ làm đúng việc đó (sao lưu, kiểm, báo một lần): không nới thành xoá cả file, không hỏi vòng lại. Chỉ hỏi khi không có
    việc đã hẹn nào khớp.
+11. Câu nêu ý kiến ("tui có ý kiến…") là điều cần làm rõ, không phải lệnh dựng.
 
 ## Ví dụ
 - Tình huống: người dùng nhắn ngắn "gỡ phần đồng bộ tài liệu đi".

@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
@@ -23,6 +23,7 @@ Thiếu một điều ⇒ việc còn dở, kể cả khi cổng xanh. Cách ph�
    thoát của lệnh cuối trong ống.
 5. Ba loại lỗi không cổng nào bắt: đua giữa trạng thái đã ghi và một lời gọi mạng đang chờ · một làn hỏng mà không báo gì · một vòng
    đời không tự phục hồi. Việc chạm mạng hoặc chạy nền chỉ xong khi app thật đã chạy và log của nó đã được đọc.
+6. Nhánh nguy hiểm (bật hay tắt tiến trình, xoá, ghi đè) phải chạy thật từ đầu đến cuối; bản vá thứ hai trong cùng phiên phải soát chỗ nó giao với bản thứ nhất.
 
 ## Ví dụ
 - Tình huống: agent viết công thức đối chiếu để canh tổng doanh thu báo cáo khớp với DW.

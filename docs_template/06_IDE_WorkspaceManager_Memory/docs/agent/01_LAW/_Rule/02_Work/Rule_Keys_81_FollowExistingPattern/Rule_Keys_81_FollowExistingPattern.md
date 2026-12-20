@@ -1,10 +1,10 @@
 ---
 id: Rule_81
 name: follow-existing-pattern
-version: 5
+version: 6
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern @v5 #654f7c87caac
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern @v6 #a6c910fb786f
 ---
 # Rule_Keys_81_FollowExistingPattern — Adding to something that exists: follow its pattern
 
@@ -19,6 +19,7 @@ order, format, way of writing. No new shape beside the old one.
 1. Read the existing items first.
 2. Copy their shape exactly: naming, order, format, way of writing; then fill in the new content.
 3. The old shape looks wrong ⇒ say so; do not change it on your own (`Rule_Keys_07_ScopeOnly`).
+4. "Copy the original" keeps every interaction it has: list each interaction of the original and tick them off one to one before calling it done.
 
 ## Example
 - Situation: the agent adds a new report case to a folder that already holds five cases.

@@ -3,12 +3,12 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 52
+version: 53
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
 description: Chuẩn thiết kế của một APP do repo này dựng — FE (bề mặt người dùng) và BE (tiến trình, tài nguyên). Mở khi đụng bất kỳ bề mặt nào của app, hoặc khi thêm/đổi một tiến trình nền.
-from: _Store/03_SKILLS/Skill_App_Base @v52 #8aa2a67d7e5b
+from: _Store/03_SKILLS/Skill_App_Base @v53 #2f34b738afad
 ---
 
 # app-base — the APP design standard (FE + BE)
@@ -459,6 +459,7 @@ NOT required — running the app itself = the test; a test folder only for logic
 
 ### B7. Version numbering
 git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `migrations`=schema · `05_CHANGES`=log. NO hand-copied `versions/` folder. **RELEASE-BASED bumps: the version number rises only when RELEASING/deploying a build, NOT per commit/per feature; the number is chosen by the table of `Skill_App_Release` (semver M.m.p — minor=feature, patch=deployed fix); all work between 2 releases GOES INTO the next version; the number's source = `package.json`(Node)/`__version__`(Py) — 1 place; release notes = `05_CHANGES`.**
+- Before adding a cache or a stored copy, look up OWASP ASVS beside the performance guide; security wins (`Cache-Control: no-store` for sensitive data).
 
 ## Conventions taken over from merged laws
 

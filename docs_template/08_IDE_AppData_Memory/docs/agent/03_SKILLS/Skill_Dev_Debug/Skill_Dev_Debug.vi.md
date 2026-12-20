@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 
@@ -32,6 +32,7 @@ lang: vi
 - Có thay đổi gần đây ⇒ đọc lịch sử các file liên quan (`git log -p`, sổ việc); được chia đôi các phiên bản để tìm.
 - Một chuỗi thành phần ⇒ kiểm giá trị ở từng ranh giới (cái gì vào, cái gì ra) tới ranh giới đầu tiên mà giá trị đã sai;
   thành phần đó chứa nguyên nhân.
+- Hệ ngoài báo đã gửi mà phía mình không có ⇒ soi đầu nhận của mình trước; mọi lần từ chối phải log lý do, IP và giữ thân request.
 
 ## 4. Mỗi lần một giả thuyết
 

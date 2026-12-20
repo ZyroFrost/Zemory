@@ -1,5 +1,5 @@
 ---
-version: 34
+version: 35
 lang: vi
 ---
 
@@ -57,6 +57,7 @@ là khi ĐỔI SESSION — BẮT BUỘC dò Global Memory + đối chiếu code 
 
 > **Không có `zemory` CLI** (không có Global Memory): đọc lại phiên hiện tại là nguồn duy nhất — càng
 > phải ghi sớm, đừng để trôi. Các bước `zemory …` dưới đây thì làm tay đúng luật đi kèm.
+- Trước khi ghi sổ, trả lời hết câu người dùng còn hỏi dở và báo phần đã xong, phần còn lại.
 
 ## Bước 0 — DÒ GLOBAL MEMORY + VERIFY (bắt buộc, KHÔNG skip, làm TRƯỚC Bước 1)
 

@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Keys_67_InterruptQueue — A request that cuts in waits its turn
@@ -16,6 +16,7 @@ mới sang việc mới.
 2. Làm xong việc hiện tại, hoặc đưa nó tới mốc an toàn (không để file ghi dở, không bỏ gate chạy dở), rồi mới bắt đầu việc mới.
 3. Ngoại lệ: người dùng bảo dừng, bỏ, hoặc làm việc mới trước ⇒ làm theo lệnh đó.
 4. Không gộp hai việc vào một lượt sửa. Không cắt bớt việc đang làm để kịp sang việc mới.
+5. Thứ đang chạy được mà hỏng trước mặt người dùng ⇒ sửa nó trước rồi mới làm tiếp; làm xong từng việc một.
 
 ## Ví dụ
 - Tình huống: agent đang đối soát dở số liệu tháng thì người dùng nhắn "nhớ đổi tên cột ở báo cáo tuần".

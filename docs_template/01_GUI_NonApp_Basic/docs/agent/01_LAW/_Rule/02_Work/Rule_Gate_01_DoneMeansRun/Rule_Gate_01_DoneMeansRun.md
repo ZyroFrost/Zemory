@@ -2,10 +2,10 @@
 id: Rule_1
 aka: 02-1
 name: done-means-run
-version: 16
+version: 17
 kind: action
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v16 #8bde52772339
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v17 #f004d65b2378
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
 
@@ -32,6 +32,7 @@ path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
 5. Three kinds of defect no gate catches: a race between recorded state and a network call in flight · a lane that fails
    without a word · a lifecycle that never recovers. Work that touches the network or runs in the background is done only
    after the real app has run and its log has been read.
+6. A dangerous branch (starting or stopping a process, deleting, overwriting) is run for real end to end; a second fix in the same session is checked where it meets the first.
 
 ## Example
 - Situation: the agent writes a reconciliation formula to check that the report's revenue total matches the DW.

@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
@@ -19,6 +19,7 @@ File được sửa giữ nguyên kiểu xuống dòng (CRLF vẫn là CRLF). S�
 4. File ghép từ file khác lấy kiểu xuống dòng của file nguồn.
 5. Đang lệch ⇒ chuyển dứt điểm một lần trong một commit riêng có nhãn, chứng minh bằng `git diff --ignore-cr-at-eol` rỗng; không
    nắn ngược.
+6. Đếm CRLF theo byte (Python đọc file dạng byte), không dùng `grep -c $'\r$'` của Git Bash, vì trên Windows nó đếm sai.
 
 ## Ví dụ
 - Tình huống: hai phiên cùng sửa một file chuẩn dùng xuống dòng kiểu Windows.

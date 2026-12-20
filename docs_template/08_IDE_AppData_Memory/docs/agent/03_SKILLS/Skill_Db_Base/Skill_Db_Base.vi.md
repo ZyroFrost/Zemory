@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 
@@ -33,6 +33,7 @@ lang: vi
 - Đổi cấu trúc chỉ qua đường repo đã khai (thư mục mô hình + script), không sửa tay trên máy chủ.
 - Câu đổi cấu trúc, đổi quyền, sửa dữ liệu chạy khi người dùng ra lệnh.
 - Sau khi đổi: đo lại số dòng và đối chiếu với nguồn, bằng số (`Rule_Gate_01_DoneMeansRun`).
+- Index trên cột do ALTER tạo ra thì tạo sau ALTER đó, trong cùng migration.
 
 ## 4. SQL đưa người dùng chạy
 
