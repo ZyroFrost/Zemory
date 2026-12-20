@@ -31,3 +31,21 @@ export function stampLocalAccount(payload: { session_id?: unknown }, dbPath = cu
   const s = localStamp(payload);
   return s ? stampAccount(dbPath, [s.session], s.account) : 0;
 }
+
+// 20/12 (the person: a web account's e-mail must reach every machine): the channel carries every e-mail stamp in a side table,
+// as it carries titles (retitle.ts). A delta ships only sessions with new messages, so an old session stamped later never left
+// this machine, and the merge read no account at all. Receiving fills only a cell holding no e-mail; it adds no row and no id.
+type ChannelDb = { exec(sql: string): unknown; prepare(sql: string): { run(...p: unknown[]): { changes: number }; get(...p: unknown[]): unknown } };
+
+/** Channel, export side: every session's e-mail stamp into the bundle (sessions of excluded lanes left out by `notExcluded`). */
+export function shipAccounts(db: ChannelDb, notExcluded = "", params: unknown[] = []): number {
+  db.exec("CREATE TABLE IF NOT EXISTS main.session_account (session_id TEXT PRIMARY KEY, account TEXT NOT NULL)");
+  return db.prepare(`INSERT OR REPLACE INTO main.session_account SELECT id, account FROM src.sessions WHERE account LIKE '%@%'${notExcluded}`).run(...params).changes;
+}
+
+/** Channel, merge side: a session here with no e-mail takes the bundle's. */
+export function mergeAccounts(db: ChannelDb): number {
+  if (!db.prepare("SELECT name FROM src.sqlite_master WHERE type='table' AND name='session_account'").get()) return 0;
+  return db.prepare(`UPDATE sessions SET account = (SELECT a.account FROM src.session_account a WHERE a.session_id = sessions.id)
+    WHERE (account IS NULL OR account NOT LIKE '%@%') AND id IN (SELECT session_id FROM src.session_account)`).run().changes;
+}

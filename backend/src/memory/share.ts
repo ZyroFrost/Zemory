@@ -41,7 +41,7 @@ import { type ScopeLane, isExcluded, laneSqlClause } from "./scope.js";
 import { type SyncLevel, getScopeExclude, getSyncAttachments, getSyncLevel } from "../config/settings.js";
 import { Q } from "./store/queries.js"; import { lostOwnSince, recordOwnBlock } from "./drive-lost.js"; import { quarantineTail } from "./channel-tail.js"; // plan/08 §8c ⑤
 import { applyReplaces, followReplacedText, receiveReplaces, shipReplaces } from "./replace.js";
-import { mergeTitles, shipTitles } from "./retitle.js";
+import { mergeTitles, shipTitles } from "./retitle.js"; import { mergeAccounts, shipAccounts } from "./session-account.js";
 import { markTrainingShipped, mergeTrainingFiles, restoreTrainingFiles, shipTrainingFiles, storeTrainingFiles, trainingRoot } from "./training-files.js";
 import { forgetVectors } from "./vectors.js";
 import { srcTableHasRowsSql } from "./store/bundles.js";
@@ -335,7 +335,7 @@ function buildRowsSnapshot(
         // the origin's whole replaces of the sessions carried here, so the receiver follows them (memory/replace.ts)
         shipReplaces(db);
         // every display title the user gave a session (memory/retitle.ts) - a small table, carried whole
-        shipTitles(db);
+        shipTitles(db); shipAccounts(db, notExcluded("id"), excl.params); // and every e-mail stamp (session-account.ts, 20/12)
         // the reviewed labels of the training corpora (memory/training-files.ts, plan/38 §5): all of them in a baseline, the
         // unshipped ones in a delta that asks for them
         if (since === 0 || opts.trainingFiles) stats.trainingIds = shipTrainingFiles(db, since === 0, own);
@@ -528,7 +528,7 @@ export const MERGE_READS: ReadonlySet<string> = new Set([
   "known_stores",
   "attachment_ship",
   "session_replaced",
-  "session_title",
+  "session_title", "session_account",
   "training_file_ship",
   "vector_ship",
   "vector_ship_meta",
@@ -869,7 +869,7 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
           if (grown.length && db.prepare(Q.tableExists).get("session_digest")) for (const sid of new Set(grown.map((g) => g.session_id))) db.prepare(Q.deleteSessionDigest).run(sid);
           // a side table is merged only when listed in MERGE_READS: the list and the merge cannot drift apart
           if (MERGE_READS.has("session_replaced")) receiveReplaces(db, hostname() || "unknown");
-          if (MERGE_READS.has("session_title")) mergeTitles(db);
+          if (MERGE_READS.has("session_title")) mergeTitles(db); if (MERGE_READS.has("session_account")) mergeAccounts(db);
           if (MERGE_READS.has("training_file_ship")) mergeTrainingFiles(db);
           replacedIds = [...grown.map((g) => g.id), ...followReplacedText(db), ...applyReplaces(db)];
           db.exec("DELETE FROM sessions WHERE message_count = 0 AND id IN (SELECT id FROM src.sessions)");

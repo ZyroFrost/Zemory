@@ -654,7 +654,7 @@ export function writeSession(db: MemoryDB, args: WriteSessionArgs): number {
        host         = excluded.host,
        -- COALESCE, KHÔNG ghi đè: lượt nạp không biết tài khoản (đường local, bundle từ máy
        -- khác) không được xoá dấu tài khoản mà một lượt kéo web trước đó đã đóng đúng.
-       account      = COALESCE(excluded.account, sessions.account)`,
+       account      = CASE WHEN sessions.account LIKE '%@%' AND COALESCE(excluded.account, '') NOT LIKE '%@%' THEN sessions.account ELSE COALESCE(excluded.account, sessions.account) END -- an e-mail never gives way to 'main' (20/12)`,
   ).run({ id: a.sessionId, source: a.source, origin: a.origin, project: canonProjectRoot(a.project ?? a.cwd ?? null), cwd: canonProjectRoot(a.cwd ?? null), title: a.title ?? null, host: hostFor(a.origin), account: a.account ?? null });
 
   const before = a.wholeReplace
