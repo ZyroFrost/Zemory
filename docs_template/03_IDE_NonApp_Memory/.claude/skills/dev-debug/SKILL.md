@@ -1,11 +1,11 @@
 ---
 id: Skill_Dev_Debug
 name: dev-debug
-version: 7
+version: 8
 type: process
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_11_VerifyClaims, Skill_Harness_Audit, Rule_Keys_80_SharedChangeImpact]
 description: Find the root cause of a bug before changing any code - read the error whole, reproduce it, narrow it down against a case that works, test one hypothesis at a time, then fix the cause with a test that pins it. Use whenever something fails, throws, gives a wrong result or behaves differently from before, a test is red, or a fix did not hold. Vietnamese triggers - "debug", "tìm lỗi", "sửa lỗi", "bị lỗi", "báo lỗi", "không chạy", "chạy sai", "bug".
-from: _Store/03_SKILLS/Skill_Dev_Debug @v7 #e867f861aae6
+from: _Store/03_SKILLS/Skill_Dev_Debug @v8 #94fe99f6fbfa
 ---
 
 # dev-debug — finding the cause before the fix
@@ -41,6 +41,7 @@ from: _Store/03_SKILLS/Skill_Dev_Debug @v7 #e867f861aae6
   already wrong; that component holds the cause.
 - An outside system says it sent and your side has nothing ⇒ look at your own receiving end first; every refusal logs its reason and the IP and keeps the request body.
 - Use the product's own diagnostic or self-test before a probe of your own; a probe counts only when it proves its target answers (files read, rows, return code). An empty result is "missed", never "clean".
+- Three green measurements in a row while the symptom stays ⇒ change the layer, not the measurement; get the full error message first (the first message is often a symptom of a cause one layer down).
 
 ## 4. One hypothesis at a time
 

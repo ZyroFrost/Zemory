@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 
@@ -34,6 +34,7 @@ lang: vi
   thành phần đó chứa nguyên nhân.
 - Hệ ngoài báo đã gửi mà phía mình không có ⇒ soi đầu nhận của mình trước; mọi lần từ chối phải log lý do, IP và giữ thân request.
 - Dùng chẩn đoán hay self-test của chính sản phẩm trước phép đo tự dựng; phép đo chỉ có nghĩa khi chứng minh được đích có trả lời (số file đã đọc, số dòng, mã trả về). Kết quả rỗng là "đo hụt", không bao giờ là "sạch".
+- Ba phép đo xanh liên tiếp mà triệu chứng còn ⇒ đổi tầng, không đổi phép đo; lấy thông báo lỗi đầy đủ trước (thông báo đầu tiên thường là triệu chứng của một nguyên nhân ở tầng dưới).
 
 ## 4. Mỗi lần một giả thuyết
 

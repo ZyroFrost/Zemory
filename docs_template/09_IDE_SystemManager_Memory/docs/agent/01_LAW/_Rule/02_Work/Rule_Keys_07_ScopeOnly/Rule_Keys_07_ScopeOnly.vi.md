@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Keys_07_ScopeOnly — Do exactly the work given
@@ -35,6 +35,7 @@ xuất kèm câu trả lời cho ba câu hỏi.
    đúng việc đang làm (khi đó một câu); thiếu ở ngoài repo (bộ phận khác chưa nhập liệu) là một dòng, không lập kế hoạch.
 8. Đọc đúng chữ: "cải thiện cache" là thêm lớp nhớ trước hàm tính; "lấy data bên X đổ vào" là đổi nguồn số, giữ nguyên bề mặt.
 9. Trả lời đúng câu được hỏi trước và đủ; nhận xét rằng việc đó có lẽ không đáng làm đi sau, một hai câu, dưới dạng đề xuất - không thay phần trả lời.
+10. Không tự bỏ mục người dùng không bỏ: câu chốt mơ hồ về một danh sách là đổi điều kiện của các mục còn lại, không phải xoá chúng; nghi thì hỏi một câu.
 
 ## Ví dụ
 - Tình huống: người dùng nhờ sửa chính tả một tiêu đề cột trong báo cáo.

@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 
@@ -19,6 +19,8 @@ lang: vi
    stage**.
 4. **Đối chiếu trước khi báo xong:** mở file vừa xuất ra, kiểm vài ô mốc so với nguồn. Một phép đo
    chưa kiểm chéo thì chưa phải sự thật (`Rule_Gate_11_VerifyClaims`).
+- "Tách theo X" của người dùng này là một file, mỗi X một sheet, trừ khi họ nói "file"; đầu ra hằng tháng là mỗi tháng một file. Trước lượt chạy dài hay lượt tải lên, nhắc lại đúng hình dạng đầu ra trong một dòng.
+- Case dựng từ spec hay brief của phòng thì dựng đúng thứ nó đòi (từng cột: tên, thứ tự, kiểu, giá trị cho phép) và báo khoảng trống theo từng cột (có / thiếu / của ai); không giải thích mục đích nghiệp vụ, không tự audit hay đổi bộ lọc.
 
 ## Ranh giới quan trọng
 

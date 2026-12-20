@@ -1,14 +1,14 @@
 ---
 id: Skill_PBI_White
 name: pbi-white
-version: 19
+version: 20
 aka: pbi-mix
 replaces: [Skill_PBI_Mix]
 type: process
 checked: [Rule_Keys_62_DesignChangeApproval, Skill_PBI_Base, Skill_PBI_Pbip]
 description: Build the WHITE copy (named Mix before 2026-10-19) of a Power BI report - warehouse model, the Red header and colours, the Legacy layout and navigation, the 5 px grid over the whole file. Use whenever an old dashboard keeps the reading habits of its users but gets the new identity frame. Not for a number-matching copy (pbi-classic) nor a new design (pbi-red). Vietnamese triggers - "bản white", "bản mix", "giữ bố cục cũ nhưng header mới", "trộn hai bản", "header neo khi cuộn".
 installs: [scripts/mix_palette.py, scripts/card_icons.py, scripts/matrix_fit.py]
-from: _Store/03_SKILLS/Skill_PBI_White @v19 #95764e7a2dfb
+from: _Store/03_SKILLS/Skill_PBI_White @v20 #57a794ca38ea
 ---
 
 # The `White` kind — the OLD layout, the NEW identity frame, running on the DW
@@ -53,6 +53,7 @@ business; `Ori` has a strict naming standard but **no** tabs.
 
 🔴 **On conflict THE IDENTITY FRAME wins, not the old UI** — **the opposite** of `Classic` (there *"the UI
 wins"* because it is a replica for measuring figures). Mixing up these two rules builds a copy resembling neither.
+- The CONTENT stays as the `Classic` copy has it (which visuals, fields, measures and tables, how much data shows, a wide table that scrolls included): a layout rule that would change content to look better gives way to the content.
 
 ## 1. 🔴 CAN THE HEADER BE ANCHORED — decided FIRST, because it determines the whole file
 

@@ -1,12 +1,12 @@
 ---
 id: Skill_Task_VmAutomation
 name: task-vm-automation
-version: 30
+version: 31
 type: process
 aka: vm-automation
 description: Put a periodic task (Daily / Weekly / Monthly) on the VM to RUN BY ITSELF - the vm_deploy.json manifest, the schedule, the Log_JobRun run log, results to the region's SharePoint, the _SharePoint.url shortcut. Use whenever a task goes onto the VM, is automated or scheduled, or its VM run is checked. Vietnamese triggers - "đưa task lên VM", "tự động hoá task", "đặt lịch trên VM", "task chạy trên VM chưa".
 installs: [scripts/task_run.py, scripts/vault_conn.py, scripts/make_output_links.py, scripts/move_outputs_to_vm.py]
-from: _Store/03_SKILLS/Skill_Task_VmAutomation @v30 #7feadfce4b9e
+from: _Store/03_SKILLS/Skill_Task_VmAutomation @v31 #44764e7dd116
 ---
 
 # task-vm-automation — putting a task on automatic runs on the VM
@@ -37,6 +37,7 @@ A task's running code reads/writes only: DW tables · the region's SharePoint si
 **Forbidden**: every item in `legacy_sources` (the old system's sources, sites, folders, keys) · source servers read directly (the DW's job) · apps running
 on the working machine. **Never touch the old system** (read/write/delete nothing there). Retiring something ⇒ remove it — only on the new system (the
 department repo + the VM schedule), what is on the old system stays as it is. A table missing ⇒ ask the DW to build it, never route around through the old system.
+- Nothing newly made (a task, a script, a service, a grant) runs under or depends on the account of a person of the old system; old accounts are kept only while their old jobs are retired.
 
 ## Two directions — every recurring task is IN or OUT
 
@@ -135,6 +136,7 @@ working machine  ──ssh (repo_push)──▶  VM  <vm_work_dir>\<Repo>\      
 looking) — never left in `03_output`.
 
 **Do NOT sync `data\` in any direction**. A task needing the previous period's figures ⇒ reads them back from SharePoint `DataReport` (it pushed them there itself), never relies on the disk.
+- Putting a manual report on automatic runs keeps its business behaviour exactly as the manual runs had it (send day, caveat, the override the person always chose): automate it, ask no business question about it.
 
 ## 1. Conditions on the code (fixed before going onto the VM)
 

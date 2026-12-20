@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 
@@ -90,6 +90,7 @@ Best regards,
 - Chữ ký và người nhận Cc mặc định lấy từ `values.json` của vùng: `mail_signature` · `mail_cc` cho mail gửi từ hộp thư cá nhân;
   `shared_mailbox` · `shared_mailbox_signature` cho mail gửi từ hộp thư chung — mail đó ký tên đơn vị và không Cc mặc định.
 - Bố cục không phải giọng văn: cách xưng hô theo vai vế người nhận, chốt riêng từng case ở `spec.md`.
+- Mail tự động gửi từ hộp thư chung của vùng (`values.json › shared_mailbox`) qua SMTP, không bao giờ từ hộp thư của một người.
 
 ## Mail nói gì
 
@@ -98,6 +99,8 @@ Best regards,
   nhân). Chỗ thiếu thì nói thiếu gì, tới ngày nào.
 - Mail GIAO DATA (file gửi để bộ phận khác tự phân tích) nói gửi gì, quy mô bao nhiêu đơn và dòng, và một câu về phạm vi khi phạm
   vi đọc được hai cách; không số tiền, không thống kê. Số tiền vẫn được đo trước khi gửi.
+- Thân mail là vài câu ngắn nêu sự việc (file nào, ngày nào, số chính, link), mỗi câu một dòng: không giải thích trong ngoặc, không câu nào tả bố cục file hay lịch gửi.
+- Mẫu gửi người dùng xem: mỗi loại một mẫu, y như bản thật: không chữ TEST, không ghi chú chèn thêm.
 
 ## Quy trình áp dụng
 

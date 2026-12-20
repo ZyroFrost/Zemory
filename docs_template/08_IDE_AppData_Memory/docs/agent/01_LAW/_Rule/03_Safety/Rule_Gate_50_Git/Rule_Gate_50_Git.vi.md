@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
@@ -23,6 +23,7 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
 5. Ở repo khác, chỉ commit các đường mà phiên này đã ghi (`git commit --only <paths>`); những gì phiên riêng của repo đó đang
    sửa thì để cho nó.
 6. Một đợt việc = một số phiên bản, đặt khi đợt đã được kiểm; bản sửa giữa đợt không có số phiên bản riêng.
+7. Repo không có git remote (repo phòng ban làm local theo chuẩn) ⇒ báo cáo không nhắc push, không hỏi push; sao lưu đi qua zemory, không qua git.
 
 ## Ví dụ
 - Tình huống: agent sửa một tổng trong báo cáo, test xanh, người yêu cầu bảo ghi sổ và commit.

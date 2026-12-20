@@ -1,5 +1,5 @@
 ---
-version: 53
+version: 54
 lang: vi
 ---
 
@@ -335,6 +335,8 @@ số đã về đủ (không còn gì chờ, mốc đã nhích), và "100%" là 
 Báo lỗi giao diện trước hết được đối chiếu phiên bản app đang chạy phục vụ (`/ping` hoặc dòng giới thiệu) với mã nguồn. Lệch ⇒
 người dùng đang xem bản cũ: build, khởi động lại, rồi hỏi lỗi còn không. Một loạt bản vá kết thúc bằng MỘT lần khởi động lại app,
 báo trước app tắt bao lâu; mỗi bản vá một lần khởi động lại làm app nhấp nháy trước mặt người dùng.
+- Từ của người dùng này: "tab" là thanh tab ngang trong một trang, ngay dưới tiêu đề; chỉ "trang" mới là một mục trong điều hướng.
+- Xong một bước dựng ⇒ tự mở lại app cho người dùng xem, không hỏi, rồi làm tiếp bước sau (đổi backend thì khởi động lại tiến trình; đổi file tĩnh chỉ cần tải lại trang).
 
 ## BỘ KIỂM — luật đo được thì máy kiểm
 
@@ -442,6 +444,7 @@ KHÔNG bắt buộc — chạy chính app = phép kiểm thử; folder test ch�
 ### B7. Đánh số phiên bản
 git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `migrations`=schema · `05_CHANGES`=log. KHÔNG folder `versions/` chép tay. **Bump RELEASE-BASED: số version chỉ tăng khi RELEASE/deploy 1 bản, KHÔNG bump per-commit/per-feature; số chọn theo bảng của luật `Skill_App_Release` (semver M.m.p — minor=tính năng, patch=fix deploy); mọi việc giữa 2 release GOM vào version kế; nguồn số = `package.json`(Node)/`__version__`(Py) — 1 chỗ; release-notes = `05_CHANGES`.**
 - Trước khi thêm cache hay bản lưu, tra OWASP ASVS cùng với chuẩn hiệu năng; bảo mật thắng (`Cache-Control: no-store` cho dữ liệu nhạy cảm).
+- Máy chủ và máy trạm đang chuyển sang Linux: thiết kế Linux-first (systemd, bash, đường `/opt/...`); không thêm mã chỉ chạy Windows (PowerShell, Task Scheduler, `cmd /c`, đường có ký tự ổ đĩa), mã cũ như vậy là nợ phải chuyển.
 
 ## Quy ước nhận từ luật đã gộp
 

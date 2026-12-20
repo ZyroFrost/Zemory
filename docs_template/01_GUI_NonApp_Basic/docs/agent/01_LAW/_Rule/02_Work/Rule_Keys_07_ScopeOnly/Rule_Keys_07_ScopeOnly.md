@@ -2,10 +2,10 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 16
+version: 17
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly @v16 #31bc33258dd0
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly @v17 #1952177d18f0
 ---
 # Rule_Keys_07_ScopeOnly — Do exactly the work given
 
@@ -43,6 +43,7 @@ for needs a proposal that answers three questions.
    has not entered its data) is one line, never a plan.
 8. Read the words exactly: "improve the cache" is a memory layer in front of the function that computes; "take the data from X" changes where the numbers come from and keeps the surface.
 9. Answer the question asked first and in full; a remark that the thing is not worth doing comes after, in a sentence or two, as a proposal - never in place of the answer.
+10. Never drop an item the person did not drop: an ambiguous closing sentence about a list changes the condition of the remaining items, it does not delete them; in doubt, one question.
 
 ## Example
 - Situation: the requester asks to fix a typo in one column title of a report.

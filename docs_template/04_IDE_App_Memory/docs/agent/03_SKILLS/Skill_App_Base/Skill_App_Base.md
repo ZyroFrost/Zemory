@@ -3,12 +3,12 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 53
+version: 54
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
 description: Chuẩn thiết kế của một APP do repo này dựng — FE (bề mặt người dùng) và BE (tiến trình, tài nguyên). Mở khi đụng bất kỳ bề mặt nào của app, hoặc khi thêm/đổi một tiến trình nền.
-from: _Store/03_SKILLS/Skill_App_Base @v53 #2f34b738afad
+from: _Store/03_SKILLS/Skill_App_Base @v54 #8c8799981c62
 ---
 
 # app-base — the APP design standard (FE + BE)
@@ -352,6 +352,8 @@ A report about the interface is first checked against the version the running ap
 compared with the source. Different ⇒ the person is looking at an old build: rebuild, restart, then ask whether the defect
 is still there. A batch of fixes ends with ONE restart of the app, announced with how long it is down; one restart per fix
 makes the app flicker in front of the person.
+- This person's words: "tab" is a horizontal tab bar inside one page, under its title; only "trang" (page) is a destination in the navigation.
+- A build step done ⇒ start the app again for the person to look at, without asking, then go on with the next step (a backend change restarts the process; a static change only reloads the page).
 
 ## THE CHECKER — rules that can be measured are checked by the machine
 
@@ -460,6 +462,7 @@ NOT required — running the app itself = the test; a test folder only for logic
 ### B7. Version numbering
 git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `migrations`=schema · `05_CHANGES`=log. NO hand-copied `versions/` folder. **RELEASE-BASED bumps: the version number rises only when RELEASING/deploying a build, NOT per commit/per feature; the number is chosen by the table of `Skill_App_Release` (semver M.m.p — minor=feature, patch=deployed fix); all work between 2 releases GOES INTO the next version; the number's source = `package.json`(Node)/`__version__`(Py) — 1 place; release notes = `05_CHANGES`.**
 - Before adding a cache or a stored copy, look up OWASP ASVS beside the performance guide; security wins (`Cache-Control: no-store` for sensitive data).
+- Servers and workstations are moving to Linux: design Linux-first (systemd, bash, `/opt/...` paths); add no Windows-only code (PowerShell, Task Scheduler, `cmd /c`, drive-letter paths), and treat existing ones as debt to port.
 
 ## Conventions taken over from merged laws
 

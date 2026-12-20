@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 
@@ -22,6 +22,7 @@ lang: vi
 3. **KHÔNG commit file kéo về** — nặng và có thể chứa dữ liệu cá nhân (PII).
 4. **Ghi lại lần kéo** (nguồn · phạm vi · số dòng) vào spec của task hoặc `04_TODO.md`, để truy được
    sau.
+- File đầu vào người khác nộp không bao giờ bị sửa, cũng không nhắn người nộp sửa (dòng trùng, ô trống, gõ sai): lấy vào Raw nguyên bản rồi chuẩn hoá trong code, đối chiếu với số tổng của chính file đó.
 
 ## Dò dữ liệu — agent tự chạy, chỉ đọc
 
@@ -40,6 +41,7 @@ lang: vi
 - Công cụ trả tối đa `query_row_cap` dòng một lượt ⇒ chia lô (`OFFSET … FETCH NEXT`) rồi gộp; trang cuối vẫn đầy ⇒ dữ liệu chưa đủ,
   không kết luận. Không chia lô thì số ra thiếu mà không ai thấy.
 - Không đoán tên máy chủ, cơ sở dữ liệu, bảng: dò, hoặc hỏi.
+- Dùng lại kết nối đã có (`.env` của kho); không bao giờ bắt người dùng tạo login hay làm bước cần quyền admin - chặn ghi trong code (kiểm chỉ SELECT, giao dịch luôn rollback).
 
 ## Cấm
 

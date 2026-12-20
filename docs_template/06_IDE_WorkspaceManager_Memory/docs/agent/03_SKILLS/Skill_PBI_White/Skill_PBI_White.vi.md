@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 
@@ -45,6 +45,7 @@ nó; `Ori` có chuẩn tên chặt nhưng **không** có tab.
 
 🔴 **Xung đột thì KHUNG NHẬN DIỆN thắng, không phải UI cũ** — **ngược** với `Classic` (ở đó *"UI
 thắng"* vì nó là bản mô phỏng để đo số). Nhầm hai luật này là dựng ra bản không giống bản nào.
+- NỘI DUNG giữ y bản `Classic` (visual nào, field, measure, bảng nào, dữ liệu hiện bao nhiêu, kể cả bảng rộng cuộn ngang): luật bố cục nào đòi đổi nội dung cho đẹp thì nhường nội dung.
 
 ## 1. 🔴 HEADER NEO ĐƯỢC HAY KHÔNG — quyết định TRƯỚC, vì nó định đoạt cả file
 

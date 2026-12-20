@@ -1,5 +1,5 @@
 ---
-version: 24
+version: 25
 lang: vi
 ---
 
@@ -29,6 +29,7 @@ CẦU và MỞ?"* (ra) — không chỉ ra được một người/phòng cụ t
 Mã chạy của task chỉ đọc/ghi: bảng DW · site SharePoint của vùng (`sharepoint_site`) · `<vm_run_dir>\<Repo>\` · kết nối và bí mật của két máy. **Cấm**: mọi mục ở
 `legacy_sources` (nguồn, site, thư mục, khoá của hệ cũ) · server nguồn đọc thẳng (việc của DW) · app chạy trên máy làm việc. **Không đụng hệ cũ** (không đọc/ghi/xoá gì ở đó). Thôi dùng thì gỡ —
 chỉ gỡ ở hệ mới (repo phòng + lịch VM), thứ ở hệ cũ để nguyên. Thiếu bảng ⇒ nhắn DW dựng, không lách về hệ cũ.
+- Thứ mới tạo (task, script, service, quyền) không chạy bằng hay dựa vào tài khoản của một người ở hệ cũ; tài khoản cũ chỉ giữ tới khi việc cũ của nó được gỡ.
 
 ## Hai chiều — mỗi task định kỳ là IN hoặc OUT
 
@@ -111,6 +112,7 @@ máy làm việc  ──ssh (repo_push)──▶  VM  <vm_work_dir>\<Repo>\     
 xem) — không để lại trong `03_output`.
 
 **KHÔNG đồng bộ `data\` theo chiều nào**. Task cần số kỳ trước ⇒ đọc lại từ SharePoint `DataReport` (chính nó đã đẩy lên), không trông vào ổ đĩa.
+- Đưa một report làm tay lên chạy tự động thì giữ nguyên nghiệp vụ như các lượt làm tay (ngày gửi, lưu ý, lựa chọn người dùng luôn chọn): chỉ tự động hoá, không hỏi nghiệp vụ.
 
 ## 1. Điều kiện của code (sửa trước khi lên VM)
 

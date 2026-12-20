@@ -2,11 +2,11 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 18
+version: 19
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_44_RepoScope, Rule_Gate_21_WhatEntersGit, Rule_Gate_10_DestructiveOps]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v18 #49bbdfa3e03b
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v19 #5e4b2b5aef57
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -29,6 +29,7 @@ command. History is never rewritten or destroyed without asking first.
 5. In another repo, commit only the paths this session wrote (`git commit --only <paths>`); what that repo's own session is
    editing stays for it.
 6. One batch of work = one version number, given when the batch is checked; a fix in the middle of a batch gets no version number of its own.
+7. A repo with no git remote (department repos are local by standard) ⇒ never mention push in a report and never ask about it; backup goes through zemory, not git.
 
 ## Example
 - Situation: the agent fixed a total in a report, the tests are green, the requester says write the ledger and commit.
