@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 
@@ -29,6 +29,17 @@ lang: vi
 - "File chuẩn chưa?" trả lời bằng đúng ba phép kiểm, mỗi phép kèm số, rồi dừng: nguồn đã lên · lấy đủ từ cơ sở dữ liệu (chạy lại
   truy vấn và so từng ô; so với file chính bước kéo sinh ra thì không chứng minh gì) · công thức đúng và đã có giá trị. Thứ khác
   thấy dọc đường là một dòng trong `spec.md` của task, không thành mục mới.
+
+## Publish đè một item trên Power BI Service
+
+- Trước khi đổi tên hay publish đè một item, mở *View item lineage* của nó. Report mỏng nối vào một semantic model bám theo ID
+  của model: publish đè model làm report mỏng mất các bảng nó dùng ("Something's wrong with one or more fields"). Có report mỏng
+  bám vào ⇒ không publish đè model; publish bản mới thành item riêng.
+- Item do tài khoản khác cấu hình thì trang gateway chỉ đọc và báo không có gateway ⇒ *Take over* semantic model trước, rồi map
+  nguồn vào gateway dùng chung của vùng.
+- Không nối nguồn qua kết nối chế độ cá nhân (personal mode): nó chạy trên máy của một người, máy đó tắt là refresh hỏng.
+- Report mỏng cần trỏ sang model đã publish lại thành item mới: mở nó trong Desktop · Transform data · Data source settings ·
+  Change · chọn model mới · publish thay đúng tên. Không cần refresh.
 
 ## Cấm
 

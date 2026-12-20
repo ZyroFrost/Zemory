@@ -80,8 +80,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 42 | `.claude/skills/task-fill/Skill_Task_Fill.vi.md` | 45 |
 | 43 | `.claude/skills/task-pull/SKILL.md` | 55 |
 | 44 | `.claude/skills/task-pull/Skill_Task_Pull.vi.md` | 49 |
-| 45 | `.claude/skills/task-upload/SKILL.md` | 44 |
-| 46 | `.claude/skills/task-upload/Skill_Task_Upload.vi.md` | 37 |
+| 45 | `.claude/skills/task-upload/SKILL.md` | 56 |
+| 46 | `.claude/skills/task-upload/Skill_Task_Upload.vi.md` | 48 |
 | 47 | `.gitattributes` | 9 |
 | 48 | `.stignore` | 25 |
 | 49 | `AGENTS.md` | 63 |
@@ -463,10 +463,10 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 425 | `docs/agent/03_SKILLS/Skill_Task_Pull/Skill_Task_Pull.vi.md` | 49 |
 | 426 | `docs/agent/03_SKILLS/Skill_Task_Pull/gate.json` | 20 |
 | 427 | `docs/agent/03_SKILLS/Skill_Task_Pull/scripts/query.py` | 125 |
-| 428 | `docs/agent/03_SKILLS/Skill_Task_Upload/Claude/task-upload/SKILL.md` | 44 |
-| 429 | `docs/agent/03_SKILLS/Skill_Task_Upload/Claude/task-upload/Skill_Task_Upload.vi.md` | 37 |
-| 430 | `docs/agent/03_SKILLS/Skill_Task_Upload/Skill_Task_Upload.md` | 44 |
-| 431 | `docs/agent/03_SKILLS/Skill_Task_Upload/Skill_Task_Upload.vi.md` | 37 |
+| 428 | `docs/agent/03_SKILLS/Skill_Task_Upload/Claude/task-upload/SKILL.md` | 56 |
+| 429 | `docs/agent/03_SKILLS/Skill_Task_Upload/Claude/task-upload/Skill_Task_Upload.vi.md` | 48 |
+| 430 | `docs/agent/03_SKILLS/Skill_Task_Upload/Skill_Task_Upload.md` | 56 |
+| 431 | `docs/agent/03_SKILLS/Skill_Task_Upload/Skill_Task_Upload.vi.md` | 48 |
 | 432 | `docs/agent/03_SKILLS/Skill_Task_Upload/gate.json` | 20 |
 | 433 | `docs/agent/03_SKILLS/Skill_Task_Upload/scripts/graph_mail.py` | 181 |
 | 434 | `docs/agent/03_SKILLS/Skill_Task_Upload/scripts/smtp_mail.py` | 112 |

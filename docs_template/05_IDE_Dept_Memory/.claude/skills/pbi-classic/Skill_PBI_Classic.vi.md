@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 
@@ -30,6 +30,9 @@ report đòi mà DW không đáp được.
 - **KHÔNG bịa số.** Chỗ DW chưa đáp được thì để **trống có ghi chú**, không thay bằng ước lượng.
   *Bản cũ đã trả giá đúng chỗ này: `[COGs_PnL] = TotalSale × 0.39` — một tỷ lệ ước mang cái tên nghe
   như thật, và có người đi tìm chi phí trong đó.*
+- **Giá trị DW có và đúng hơn** (bảng giá trong ERP mới hơn bảng gõ tay của bản cũ) ⇒ lấy giá trị DW và ghi ô đó là lệch đã
+  chứng minh. **Giá trị DW không có nhưng bản cũ giữ như một đầu vào gõ tay** (danh sách giá gõ tay) ⇒ mang giá trị của bản cũ
+  sang, đánh dấu là mang sang; để trống là đổi luật nghiệp vụ, còn ước lượng thì vẫn cấm.
 - 🔴 **KHÔNG ép DW về hình dạng bảng cũ.** Viết `CASE WHEN`/`UNION ALL` để nặn `Fact_*` thành đúng
   khung bảng cũ thì **phép kiểm mất nghĩa**. Nguyên văn *"m chỉnh sửa linh tinh rồi
   việc check DW có tác dụng gì"*. Phải **kéo thẳng bảng gốc** rồi join qua khoá.
@@ -96,6 +99,9 @@ nhưng **`DirectQuery` không cho** ⇒ tắt auto date/time trước khi chuy�
 
 📌 **Số của một lượt thật (2026-09-15, `Store Dashboard Income Statement`)** để biết khối lượng:
 11 bảng cũ → **6 bảng DW** + 3 quan hệ · **53 measure → 92** · **319 binding** trên ~100 file visual.
+
+⚠ **Bản Import cắt dữ liệu theo mốc đầu của chính model cũ** (kỳ sớm nhất model `Legacy` nạp), không cắt theo một mốc chung
+cho mọi report ("01/01 năm ngoái"): cắt chung làm các trang nhiều năm thiếu số so với bản cũ.
 
 🔴 **Report MỎNG (thin, nối live model khác) có measure CẤP REPORT** trong `definition/reportExtensions.json`; visual trỏ tới chúng
 bằng `SourceRef` có **`"Schema": "extension"`**. Chuyển các measure đó vào model của bản Classic thì **gỡ luôn khoá `Schema`** ở mọi tham
