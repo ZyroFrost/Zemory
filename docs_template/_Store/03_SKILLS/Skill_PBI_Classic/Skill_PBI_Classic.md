@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Classic
 name: pbi-classic
-version: 9
+version: 10
 type: process
 description: Build the CLASSIC copy of a Power BI report - keep the OLD design exactly, move only the model onto the warehouse: map tables to Dim_*/Fact_*, port measures, rebind visuals, then MEASURE how far the numbers match the old one. Use whenever an old dashboard moves onto the warehouse, the old report serves as the warehouse's test, or the question is what the warehouse still lacks. Not for a new design. Vietnamese triggers - "bản classic", "tái tạo dashboard cũ", "đổi model sang DW", "so số với bản cũ", "kho còn thiếu gì".
 ---
@@ -33,6 +33,10 @@ the report asks for things the DW cannot answer.
 - **Do NOT invent figures.** Where the DW cannot answer yet, leave it **empty with a note**, never replaced by an estimate.
   *The old copy paid for exactly this: `[COGs_PnL] = TotalSale × 0.39` — an estimated ratio with a name that sounds
   real, and someone went looking for costs in it.*
+- **A value the DW holds and holds more correctly** (a newer price list in the ERP than a hand-typed sheet of the old copy) ⇒ take
+  the DW's value and list the cell as a proven difference. **A value the DW lacks but the old copy holds as a typed input** (a hand
+  list of prices) ⇒ carry the old copy's value, marked as carried; leaving it empty changes the business rule, and an estimate is
+  still forbidden.
 - 🔴 **Do NOT force the DW into the old table shapes.** Writing `CASE WHEN`/`UNION ALL` to mould `Fact_*` into exactly the old table
   frame makes **the check meaningless**: tweaking things at random leaves checking the DW with no purpose. **Pull the source tables directly**
   and join through keys.
@@ -99,6 +103,9 @@ but **`DirectQuery` does not allow it** ⇒ turn auto date/time off before movin
 
 📌 **The figures of a real round (2026-09-15, `Store Dashboard Income Statement`)** to know the volume:
 11 old tables → **6 DW tables** + 3 relationships · **53 measures → 92** · **319 bindings** over ~100 visual files.
+
+⚠ **An Import copy cuts its data at the start of the old model itself** (the earliest period the `Legacy` model loads), never at
+one date shared by every report ("1 January last year"): a shared cut leaves the multi-year pages short against the old copy.
 
 🔴 **A THIN report (connected live to another model) has REPORT-LEVEL measures** in `definition/reportExtensions.json`; visuals point at them
 with a `SourceRef` carrying **`"Schema": "extension"`**. Moving those measures into the Classic copy's model means **removing the `Schema` key** in every

@@ -2,7 +2,7 @@
 id: Skill_Task_Upload
 aka: upload
 name: task-upload
-version: 15
+version: 16
 type: process
 installs: [scripts/smtp_mail.py, scripts/graph_mail.py]
 description: Publish a finished deliverable to its destination (BI workspace, Drive, SharePoint, shared folder). Use when the deliverable is complete and needs to go out, or when asked to publish, push, send, or upload the report. Vietnamese triggers - "đẩy lên", "publish", "up báo cáo", "đưa lên workspace", "gửi bản cuối", "đăng lên".
@@ -35,6 +35,18 @@ description: Publish a finished deliverable to its destination (BI workspace, Dr
 - "Is the file right?" is answered by exactly three checks, each with its number, then stop: the sources are in · everything was
   taken from the database (query it again and compare every cell; a file the pull itself wrote proves nothing) · the formulas hold
   and carry values. Anything else seen on the way is one line in the task's `spec.md`, not a new item.
+
+## Publishing over an item on the Power BI Service
+
+- Before renaming an item or publishing over it, open its *View item lineage*. A thin report bound to a semantic model follows
+  the model's ID: publishing over the model drops the tables the thin report uses ("Something's wrong with one or more fields").
+  A thin report bound ⇒ never publish over the model; publish the new copy as an item of its own.
+- An item configured by another account shows its gateway page read-only and reports no gateway ⇒ *Take over* the semantic model
+  first, then map its source to the region's shared gateway.
+- Never bind the source through a personal-mode connection: it runs on one person's machine, and refresh fails when that machine
+  is off.
+- A thin report to repoint at a model republished as a new item: open it in Desktop · Transform data · Data source settings ·
+  Change · pick the new model · publish replacing the same name. It needs no refresh.
 
 ## Forbidden
 
