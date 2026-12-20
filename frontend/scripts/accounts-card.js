@@ -75,7 +75,7 @@ function accRow(a,g,names){
     +'<span class="acc-act">'+(accNeedsLogin(a,g)?'<button class="btn sm primary" data-acc-relogin="'+stdEsc(g.agent)+'" data-email="'+stdEsc(a.label||'')+'" title="'+stdEsc(t('acc.reloginTip'))+'">'+stdEsc(t('acc.relogin'))+'</button>'
       :a.active||!claude?'':'<button class="btn sm primary" data-acc-use="'+stdEsc(id)+'" title="'+stdEsc(t('acc.useTip'))+'">'+stdEsc(t('acc.act_use'))+'</button>')+'</span>'
     // every row has its ✕; the one in use cannot go (switch first) and says so (14/12: no ✕ read as "cannot be removed")
-    +'<span><button class="acc-x"'+(a.active&&g.agent!=='codex'?' disabled title="'+stdEsc(t('acc.removeActive'))+'"':' data-acc-remove="'+stdEsc(id)+'"'+ag+' data-label="'+stdEsc(a.label||'')+'" title="'+stdEsc(t('acc.remove'))+'"')+' aria-label="'+stdEsc(t('acc.remove'))+'">✕</button></span></div>';
+    +'<span><button class="acc-x" data-acc-remove="'+stdEsc(id)+'"'+ag+(a.active?' data-active="1"':'')+' data-label="'+stdEsc(a.label||'')+'" title="'+stdEsc(t('acc.remove'))+'"'+' aria-label="'+stdEsc(t('acc.remove'))+'">✕</button></span></div>';
 }
 function accGroupCards(g){
   var names=accWinNames(g),cols=accCols(Math.max(names.length,1));

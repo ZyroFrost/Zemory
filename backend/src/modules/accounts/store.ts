@@ -121,12 +121,22 @@ export function signOutCodex(home: string): { ok: true; moved: number } {
   return { ok: true, moved: 1 };
 }
 
-export function removeAccount(agent: string, id: string, signedIn: string | null): { ok: true; moved: number } {
+export function removeAccount(agent: string, id: string, signedIn: string | null, home = homedir()): { ok: true; moved: number } {
   if (!id) throw new Error("no account named");
-  if (signedIn && signedIn === id) throw new Error("this is the account in use - switch to another one first");
   const service = agent === "codex" ? "openai" : agent === "zai" ? "zai" : "anthropic";
   const dir = join(vaultDir(), service), aside = join(vaultDir(), "_removed", new Date().toISOString().replace(/[:.]/g, "-"), service);
   let moved = 0;
+  // 20/12 (the person: the code must let the account in use go too): Claude Code is signed out on this machine - its login
+  // (claudeAiOauth, oauthAccount) set aside whole first, every other key of those files kept
+  if (signedIn && signedIn === id) for (const [file, key] of [[join(home, ".claude", ".credentials.json"), "claudeAiOauth"], [join(home, ".claude.json"), "oauthAccount"]]) {
+    const all = readJson(file);
+    if (!all || !(key in all)) continue;
+    mkdirSync(aside, { recursive: true });
+    writeFileSync(join(aside, `${id}.signed-in.${key}.json`), JSON.stringify(all[key]));
+    delete all[key];
+    writeFileSync(`${file}.tmp`, JSON.stringify(all, null, 2)); renameSync(`${file}.tmp`, file);
+    moved++;
+  }
   for (const f of existsSync(dir) ? readdirSync(dir) : []) {
     if (!f.startsWith(`${id}.`)) continue;
     mkdirSync(aside, { recursive: true });
