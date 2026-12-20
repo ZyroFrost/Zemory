@@ -39,7 +39,9 @@ const INTERP = /\b(python3?|py|node|deno|bun|ruby|perl|pwsh|powershell)(\.exe)?\
 function shellWriteTarget(cmd: string): string | null {
   const vars = new Map<string, string>();
   for (const m of cmd.matchAll(/(?:^|[\s;&|])\$?(?:env:)?([A-Za-z_]\w*)\s*=\s*(["']?)([^\s"';&|]+)\2/g)) vars.set(m[1].toLowerCase(), m[3]);
-  const expanded = cmd.replace(/\$\{?(?:env:)?([A-Za-z_]\w*)\}?/g, (all, n: string) => vars.get(n.toLowerCase()) ?? all);
+  // 20/12: a commit message quoting a memory path ("... move ~/.claude/projects/p/memory/") read as a write: git's -m text is words, not a target
+  const expanded = cmd.replace(/\$\{?(?:env:)?([A-Za-z_]\w*)\}?/g, (all, n: string) => vars.get(n.toLowerCase()) ?? all)
+    .replace(/(\bgit\b[^\n]*?\s(?:-m|--message)[=\s]*)(["'])[\s\S]*?\2/g, "$1$2$2");
   let inMemory = "", inClaude = "";
   for (const raw of expanded.split(/\|\||&&|[|;\n]/)) {
     const cd = /^\s*(?:cd|Set-Location|sl|pushd|Push-Location)\s+["']?([^"';&|]+?)["']?\s*$/i.exec(raw);
