@@ -3,7 +3,7 @@ id: Skill_App_Release
 aka: dev-release
 name: app-release
 replaces: [Skill_Dev_Release]
-version: 8
+version: 9
 checked: [Rule_Gate_50_Git]
 type: process
 description: Release a build of an app - pick the version number, read the version that is running, check the tree before pushing, and push with the bump in the same commit. Use whenever a build is about to be pushed or packaged, or a release, publish, bump or deploy is asked for. Vietnamese triggers - "lên version", "phát hành", "đóng gói", "đẩy bản mới", "push bản build".
@@ -45,6 +45,9 @@ description: Release a build of an app - pick the version number, read the versi
 
 - Raise the number in the version file (`package.json` · `pyproject.toml` · the platform's file) + commit + push at the same point.
 - A fix that only needs to take effect on the machine running it ⇒ rebuilding is enough, no push needed.
+- An app the person checks on its server: a change done with its checks green is raised and deployed there in the same turn, and
+  the reply gives the number and the health the server answers; the person checks the real build, never a screenshot of a local
+  one. The push stays a separate order (`Rule_Gate_50_Git`).
 - Still ask first: force-push · deleting a tag or branch on the remote.
 - Machine check: the guard refuses a `git push` that carries code while the version file still holds the number upstream has -
   the first found of `package.json` · `pyproject.toml` · `Cargo.toml` · `app/build.gradle(.kts)` (`versionName`). A repo whose
