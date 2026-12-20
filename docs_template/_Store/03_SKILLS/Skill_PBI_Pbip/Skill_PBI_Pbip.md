@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Pbip
 name: pbi-pbip
-version: 36
+version: 37
 type: process
 aka: pbip
 checked: [Rule_Gate_84_PbipOpenCheck, Skill_PBI_White, Rule_Keys_87_NoSilentBlankPage]
@@ -153,6 +153,7 @@ DirectQuery       never the engine layer (the gate without a flag opens Desktop;
 - The owner, looking at a report in Desktop, asks for a fix ⇒ close that instance yourself as above, fix, then reopen the same
   `.pbip` for them — never ask them to close or reopen it.
 - `Get-Process` / CIM can hang inside the agent's PowerShell tool; `tasklist` / `wmic` from Bash answer.
+- A Desktop the agent did not open is never closed by the agent, not even to free memory: say so in one line, the person chooses.
 
 ## 1b. A MODEL READING THE DW — DirectQuery, the right gateway string, runs on the web
 

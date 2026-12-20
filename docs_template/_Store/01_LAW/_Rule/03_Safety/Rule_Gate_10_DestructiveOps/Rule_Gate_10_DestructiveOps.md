@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 19
+version: 20
 kind: action
 code: 03_Safety
 ---
@@ -27,6 +27,7 @@ approval before doing it. Original inputs received from outside are only read, n
 4. An original input ⇒ read-only: no editing, overwriting or deleting; clean a copy instead. A lost input is gone for good and has
    to be asked for again. Where originals and intermediate copies live: the slots of `02_STRUCTURE`.
 5. Retiring a law ⇒ keep its number and mark it *retired*.
+6. The thing about to be removed is the only source of a coming period's figures ⇒ say the consequence and the replacement first, and wait for the decision.
 
 ## Example
 - Situation: the sales team sends the month's sales Excel with a few badly formatted columns; the folder also holds three old

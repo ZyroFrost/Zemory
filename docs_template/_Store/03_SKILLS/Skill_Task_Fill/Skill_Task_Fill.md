@@ -2,7 +2,7 @@
 id: Skill_Task_Fill
 aka: fill
 name: task-fill
-version: 13
+version: 14
 type: process
 description: Fill a blank template with real numbers and export the finished deliverable (report, sheet, document). Use when a template exists and the data is ready, or when asked to produce, generate, or make a report from existing figures. Vietnamese triggers - "làm báo cáo", "điền số vào mẫu", "xuất báo cáo", "đổ số liệu", "lên report", "ra file cuối".
 ---
@@ -43,6 +43,7 @@ receiving the report are used to the old layout. Need a chart idea → look for 
   behind by an inserted column, `customXml` parts and their content types). A file that opens in Excel can still be refused by
   Power BI. So the fill script ends with a gate that compares structure and parts against the template and exits non-zero on
   any difference.
+- A point the person settles while comparing goes into the delivered file in the same turn: rebuild it, and before sending compare it with the reference again until only the agreed differences are left.
 
 ## Forbidden
 

@@ -2,7 +2,7 @@
 id: Skill_Task_Upload
 aka: upload
 name: task-upload
-version: 17
+version: 18
 type: process
 installs: [scripts/smtp_mail.py, scripts/graph_mail.py]
 description: Publish a finished deliverable to its destination (BI workspace, Drive, SharePoint, shared folder). Use when the deliverable is complete and needs to go out, or when asked to publish, push, send, or upload the report. Vietnamese triggers - "đẩy lên", "publish", "up báo cáo", "đưa lên workspace", "gửi bản cuối", "đăng lên".
@@ -27,6 +27,7 @@ description: Publish a finished deliverable to its destination (BI workspace, Dr
    done yet.
 5. **Record the publish** in `05_CHANGES.md` — once approved.
 - Renaming a SharePoint file: Graph `PATCH /drives/{d}/items/{id}` with `{"name": ...}` keeps the id, the links and the version history; never delete and upload again. Moving to another site ⇒ keep the old copy read-only, not deleted.
+- A delivery run that prints a data warning (WARN) stops at the dry run: name the figures and ask whether to send or wait.
 
 ## One period, one file
 

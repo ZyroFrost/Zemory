@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Classic
 name: pbi-classic
-version: 10
+version: 11
 type: process
 description: Build the CLASSIC copy of a Power BI report - keep the OLD design exactly, move only the model onto the warehouse: map tables to Dim_*/Fact_*, port measures, rebind visuals, then MEASURE how far the numbers match the old one. Use whenever an old dashboard moves onto the warehouse, the old report serves as the warehouse's test, or the question is what the warehouse still lacks. Not for a new design. Vietnamese triggers - "bản classic", "tái tạo dashboard cũ", "đổi model sang DW", "so số với bản cũ", "kho còn thiếu gì".
 ---
@@ -45,6 +45,7 @@ the report asks for things the DW cannot answer.
   labels** keep **the old wording**. On conflict ⇒ **THE UI WINS** — changing a label to be "standard" makes the replica
   differ from the old copy exactly where people look. The comparison table of the four file kinds `Legacy`/`Classic`/`White`/`Red`:
   the `pbi-pbip` skill §0.
+- The agent sets no business rule: the DW redoes the way the company already computes, and its figures match the reports in use. Each old report keeps its own formula; a data error of the old system ⇒ use the DW figure and report the difference.
 
 ## 1b. 🔴 DELETE THE OLD MODEL COMPLETELY BEFORE BUILDING — not tidied afterwards
 

@@ -2,7 +2,7 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 26
+version: 27
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
@@ -51,6 +51,7 @@ already given in the session, or one asked for.
    requester's words it already holds and asks the requester only for that fact or decision.
 8. Every block names the file of the law it applies instead of printing it: read that file whole with Read before going on.
    A law read once in the session is not read again.
+9. A flag is made in a call of its own, and the main command runs only after that call returned; a flag made in the same call (`touch flag && cmd`) or beside it in parallel is refused.
 
 ## Example
 - Situation: the requester said "send the report to Y"; the mail gate blocks `python send_fabi.py --send` for that report.
