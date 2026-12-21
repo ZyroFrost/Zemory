@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 80
+version: 81
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -198,7 +198,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 - **A donut shares its line** (v78): two or three donuts a line, or a donut beside the other visuals - never alone on a line,
   never wider than half the page; a legend too long for its head goes under the title and wraps, it never sends the donut to a
   row of its own, and the donut is never squeezed under its ring (15rem). A treemap of a few parts is drawn as a donut.
-  [rp-donut-row] Its legend goes where the panel has room to spare, never in a fixed place (v79, the user 17/12). With the
+  [rp-donut-row] Its legend goes where the panel has room to spare, never in a fixed place (v79). With the
   legend beside the ring, the room left over across is the panel's width less the ring, the gap and the legend, and the room
   left over down is the panel's height less the taller of the two. The legend goes under the ring when it fits there and the
   room left down is the larger (a panel stretched by a taller neighbour); otherwise it stands beside the ring, on its right (a

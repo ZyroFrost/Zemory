@@ -2,7 +2,7 @@
 id: Rule_22
 aka: 02-22
 name: fail-loud
-version: 10
+version: 11
 kind: judgment
 code: 02_Work
 ---
@@ -30,6 +30,7 @@ stops the chain with a non-zero exit; a half-written product is a failure and is
 ## Check
 - Keyword reminder: a request about a pipeline, job, background run, hang or crash shows this law; the rest is judgment.
 - Do 1-3; judgment: whether a surface shows its dead background, a stage names itself on failure and a product is whole, is read from the design and the run of each program.
+- Do 4; judgment: whether code that opens a store lets its failure stop and show is read from the code.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — a half-done run is not done · chạy dở không phải xong

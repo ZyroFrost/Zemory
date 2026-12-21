@@ -2,7 +2,7 @@
 id: Rule_11
 aka: 02-11
 name: verify-claims
-version: 18
+version: 19
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage, Skill_Harness_Audit, Rule_Gate_73_GateEveryRule]
@@ -67,7 +67,7 @@ unverified, never filled in by guessing.
   whether data is complete, enough or missing. The ledger measure: `zemory todo verify`.
 - Stop hook: a reply that states a result as just obtained (ran · passed N/N · tests pass · verified) in a turn that ran no
   tool, and names no time or commit it was measured at, is blocked once with this law (Do 1, 2).
-- Guard hook `hook-complete.cjs` (Do 11): a line shown since the last tool result, or a call's description, that calls data
+- Guard hook `hook_complete.cjs` (Do 11): a line shown since the last tool result, or a call's description, that calls data
   complete, loaded in full or not missing anything blocks the call when no tool call of the turn compared values (a SUM or
   average, a total set beside another period or a source); a row count alone does not count. A line reporting a gap passes.
   No flag.

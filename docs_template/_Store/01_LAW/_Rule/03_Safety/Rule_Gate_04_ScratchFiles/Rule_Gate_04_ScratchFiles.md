@@ -2,7 +2,7 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 15
+version: 16
 kind: judgment
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
@@ -49,6 +49,7 @@ deleted once used. A session keeps at most 5 scratch files at a time.
   comment is not judged (Do 6).
 - Do 1, 3, 5; judgment: whether a file is delivered or scratch, whether a tool forces a path, and why a pattern was added to `.gitignore`, are read from the purpose of the work, not from a tool call.
 - Do 7; judgment: a permission, nothing to block - the guard of `Rule_Gate_10_DestructiveOps` lets the agent's own scratch deletes through.
+- Do 8; judgment: whether a trial run that wrote outward was cleaned everywhere it wrote is read from those places, listed again.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — deleting goes through approval · xoá phải được duyệt

@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 24
 lang: vi
 ---
 # Rule_Keys_62_DesignChangeApproval — Changing the look of something others use: show it first
@@ -32,3 +32,4 @@ cần duyệt.
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu nói tới giao diện, bố cục, màu, dialog, biểu đồ… thì hiện luật này; phần còn lại là phán đoán.
 - Do 1-5; judgment: một thay đổi là đổi thiết kế hay sửa lỗi kỹ thuật, và bố cục đã chốt chưa, đọc từ lời người dùng và bản thiết kế.
+- Do 6; judgment: một lần sửa lỗi có thêm chữ hay thứ gì lên màn hình không thì đọc từ thay đổi.

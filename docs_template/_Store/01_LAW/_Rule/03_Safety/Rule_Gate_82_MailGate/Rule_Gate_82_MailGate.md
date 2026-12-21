@@ -1,7 +1,7 @@
 ---
 id: Rule_82
 name: mail-gate
-version: 14
+version: 15
 kind: action
 code: 03_Safety
 ---
@@ -40,6 +40,7 @@ this mail to this person.
   `Select-String` · `Get-Content` · `Get-FileHash` · `ls` · `dir` · `wc` · `echo` …), also when run over `ssh <host> "…"`, is not
   judged; any other command still is.
 - Do 2, 4; judgment: whom to ask for information, and whether a job runs on a server's timetable, are read from the work; Do 4 bounds the law and blocks nothing.
+- Do 5; judgment: whether an approved send or a change of access was tried with the very command on the machine that runs it, and every recipient's access checked, is read from the trial run.
 
 ## Links · Liên kết
 - Related · Liên quan: `Skill_Doc_WriteStyle` — how a mail is written when it is sent · cách viết mail khi được gửi

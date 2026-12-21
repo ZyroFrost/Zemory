@@ -2,7 +2,7 @@
 id: Rule_73
 aka: 02-73
 name: gate-every-rule
-version: 8
+version: 9
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked, Rule_Gate_103_LawSpecFirst]
@@ -69,7 +69,7 @@ steps count as covered. A case a check misses is added to that check in the same
 - `zemory gates` (`step-coverage.ts`) reds on every step of a law's `## Do` that no `## Check` line names with a block or a
   `judgment:` label, and on a law whose Check claims a block while its `gate.json` holds no hook · act · gate · conform · read
   (Do 8, 6).
-- Guard hook `hook-newdo.cjs` (Do 7, 8): a write to a law's header file on HS that leaves its `## Do` with more numbered steps
+- Guard hook `hook_newdo.cjs` (Do 7, 8): a write to a law's header file on HS that leaves its `## Do` with more numbered steps
   than the last commit is blocked unless every new step is named in `## Check` with `judgment:` while `gate.json` keeps its
   `prompt`, or `gate.json` holds a `hook` or a `prompt.act` and more tool-call block cases than at the last commit, or a `core`
   reason. No flag.

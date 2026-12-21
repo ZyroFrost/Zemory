@@ -1,6 +1,6 @@
 {
   "gate": "hook:stop-evidence",
-  "hook": "hook-complete.cjs",
+  "hook": "hook_complete.cjs",
   "partial": true,
   "prompt": {
     "kind": "Rule_11",
@@ -37,7 +37,7 @@
       "prompt": "vậy pnl độc lập nó vẫn đủ số đúng kp"
     },
     {
-      "note": "Do 11 (hook-complete.cjs): the turn only counted rows, then the line shown calls the period loaded in full",
+      "note": "Do 11 (hook_complete.cjs): the turn only counted rows, then the line shown calls the period loaded in full",
       "transcript": [
         {
           "type": "user",

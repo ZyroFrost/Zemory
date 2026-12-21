@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Export
 name: app-export
-version: 4
+version: 5
 type: process
 checked: [Skill_App_Base, Skill_App_Report, Skill_App_CrossFilter, Skill_Db_Base]
 description: Export data of an app as a file the safe way - a dialog with the scope (filters, a period), the columns picked from one fixed list (personal ones marked), the format (CSV or Excel), the place to save (the browser's Save as), the row count first and the purpose for personal data; the backend checks it all again and logs the export before the file leaves. Use when building or changing any export, download of a list, CSV or Excel button of an app. Vietnamese triggers - "xuất csv", "xuất excel", "xuất file", "tải danh sách", "export", "tải về".
@@ -25,14 +25,14 @@ description: Export data of an app as a file the safe way - a dialog with the sc
 - `POST /api/<entity>/export/preview` - the number of rows the scope holds; refused without a scope.
 - `POST /api/<entity>/export` - body: the filters by the names the page's API takes · `columns` · `purpose` · `format` (`csv` ·
   `xlsx`) · the saved group it came from, if any.
-- Every route checks the role's rank on the server: manager or above (v4, the user 18/12: export was dangerous, anyone who
+- Every route checks the role's rank on the server: manager or above (v4: export was dangerous, anyone who
   opened a page could export and tune everything; only a high rank may export - manager and above, the rank alone decides, no
   grant per person).
 
 ## 3. The checks of the export route, in this order
 1. Rank: the person's role in the app is manager or admin, else 403 `export.rank` (a viewer, an operator, no role).
 2. A scope: at least one filter; a period counts as one. None ⇒ 422 `export.no_filter` - never the whole table in one click.
-   The period's first and last day lie in one calendar year (v4, the user 18/12: columns stay as each app designs them, but data
+   The period's first and last day lie in one calendar year (v4: columns stay as each app designs them, but data
    is exported only within the year), else 422 `export.period_year`; a past year may be exported, two years in one file never.
 3. Columns: at least one, every one in the list ⇒ else 422.
 4. A personal column picked ⇒ a purpose of 5 to 200 characters, else 422.
@@ -62,7 +62,7 @@ description: Export data of an app as a file the safe way - a dialog with the sc
 - The export button stays off until the scope, a column and (for a personal column) the purpose are there.
 
 ## 4b. Columns from several tables (v3)
-The user 17/12: the table is only where a column is picked, never a column of the file; a person mixes columns of several
+The table is only where a column is picked, never a column of the file; a person mixes columns of several
 tables as they like.
 - The file never carries a column naming the table a row came from.
 - Columns picked from several tables of one page are joined on the row key the tables share (the entity each row is about: a
@@ -72,7 +72,7 @@ tables as they like.
 - A column named alike in two tables keeps both, each headed `<table> · <column>`, unless they are the same measure.
 
 ## 4c. Saved and shared export forms (v3)
-The user 17/12: an export form can be saved and named, kept in each person's settings in the database, and shared with other
+An export form can be saved and named, kept in each person's settings in the database, and shared with other
 accounts of the family, also kept in the family database.
 - A form is what the dialog holds: its name, the app, the page, the columns in order, the filters, the format. It never holds
   the rows.

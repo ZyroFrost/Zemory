@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 140
+version: 141
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
@@ -543,7 +543,7 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
 
 ## 5c. Panels — balanced rows, nothing cut (v136)
 
-The user 17/12, for dashboards and for the content of every app: panels laid out for the best fit, with no long thin row that
+For dashboards and for the content of every app: panels laid out for the best fit, with no long thin row that
 leaves the frame half empty, no short panel beside a tall one with one side empty, two panels paired only when their content is
 about equal, and nothing inside a panel overlapping or cut off. The menu on the left is not touched. Only the panels of the
 content area move.
@@ -576,7 +576,7 @@ content area move.
 
 ## 5d. The last step ends on a green tick (v136)
 
-The user 17/12: once a thing is sent it must show a green tick that it was received; most processes end with no green tick for
+Once a thing is sent it must show a green tick that it was received; most processes end with no green tick for
 received or done.
 
 - **Every process ends on the frame's `DoneMark`** (shell 1.73.0) in the place of its form or its last step. This covers a form

@@ -2,7 +2,7 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 15
+version: 16
 kind: content
 code: 04_Writing
 ---
@@ -39,6 +39,7 @@ writing it all back.
   passes, and so does a `-NoNewline` write whose `-Value` spells no CR, as it writes the text as given),
   `unix2dos` · `dos2unix` (Do 2, 3, 4).
 - Do 1, 5; judgment: whether `.gitattributes` fixes the endings is the repo's choice, and a one-time conversion commit is read from the history.
+- Do 6; judgment: how CRLF was counted is read from the command that counted it.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — overwriting is destroying · ghi đè là phá dữ liệu

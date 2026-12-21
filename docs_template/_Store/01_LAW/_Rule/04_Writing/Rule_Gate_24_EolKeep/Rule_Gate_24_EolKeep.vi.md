@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
@@ -31,3 +31,4 @@ File được sửa giữ nguyên kiểu xuống dòng (CRLF vẫn là CRLF). S�
   `>` của PowerShell ghi đè file LF trên Windows (nó ghi CRLF; `Get-Content -Raw … | Set-Content -NoNewline` thì qua, lần ghi
   `-NoNewline` mà `-Value` không có CR cũng qua, vì nó ghi đúng chữ được đưa), `unix2dos` · `dos2unix` (Do 2, 3, 4).
 - Do 1, 5; judgment: `.gitattributes` có chốt kiểu xuống dòng không là lựa chọn của repo, và commit chuyển đổi một lần đọc từ lịch sử.
+- Do 6; judgment: CRLF được đếm bằng cách nào thì đọc từ lệnh đã đếm.

@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 20
+version: 21
 kind: action
 code: 03_Safety
 ---
@@ -64,6 +64,7 @@ approval before doing it. Original inputs received from outside are only read, n
 - A Basic set (no guard): the host's own permissions from `gate.json › native` ask before `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; a delete hidden in a script is not seen there, the text decides.
 - The guard blocks a Write over an existing file until the flag `.allow-overwrite` exists; an Edit of a region passes (Do 1). The guard blocks a write to a path the marker key `protected` names (Do 4).
+- Do 6; judgment: whether a removed thing was the only source of a coming period's figures is read from the data and its users.
 
 ## Links · Liên kết
 - Repo declares · Repo khai: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources · repo khai nguồn chỉ đọc

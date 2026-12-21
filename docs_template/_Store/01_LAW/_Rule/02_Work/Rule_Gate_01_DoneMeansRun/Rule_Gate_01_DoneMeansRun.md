@@ -2,7 +2,7 @@
 id: Rule_1
 aka: 02-1
 name: done-means-run
-version: 17
+version: 18
 kind: action
 code: 02_Work
 ---
@@ -45,6 +45,7 @@ path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
 - A hook reminds once per session when a new test file is written and when code creates a new stored table.
 - Do 2, 3, 5; judgment: whether a check was broken at exactly what it guards, whether a second machine uses the work, and whether the real app ran and its log was read, are read from the work, not from one tool call.
 - Guard hook `hook_pipe.cjs`: a check or build command piped into another (`| tail` · `| head` · `| grep`) on a line that then uses the exit code (`&&` · `||` after the pipe, `$?`, `EXIT=`) is blocked unless the line sets `pipefail` or reads `PIPESTATUS`; PowerShell's `$LASTEXITCODE` and a heredoc body pass (Do 4).
+- Do 6; judgment: whether a dangerous branch ran for real end to end, and whether a second fix was checked where it meets the first, is read from the run and its log.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Audit` — how to break code to test a check · cách phá mã để thử phép kiểm
