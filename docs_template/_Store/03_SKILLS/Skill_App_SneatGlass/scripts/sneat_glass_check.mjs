@@ -39,6 +39,26 @@ export const RULES = [...PANEL_RULES,
       return same.length ? 'filters that offer the same thing twice: ' + same.join('; ') : true;
     })()`,
   },
+  // (v142, the requester 21/12 through Dashboard, PUR_01: "Kỳ: Quý" beside "Kỳ: 01/01…" and "Quý trong năm" - no two filters of
+  // one kind, a rule for every page of the frame) one kind of filter once a page: two filters of one name are one kind twice, and
+  // the time axis (year, quarter, month, week, day, period) is ONE filter - its cut (frame 1.77.0 DateRange grains) and any part of
+  // it stand inside it. Every control is counted, never a set of names (two "Kỳ" fell into one and read green), and a label that
+  // starts with a time word is on the time axis ("Quý trong năm" passed a whole-word test). Source: Dashboard test/app_rules.mjs.
+  {
+    id: 'filter-kind',
+    rule: 'no two filters of one kind on a page - one filter per name, and one filter on the time axis (its cut and its parts inside it, frame 1.77.0 DateRange grains)',
+    check: `(() => {
+      const time = /^(n\\u0103m|qu\\u00fd|th\\u00e1ng|tu\\u1ea7n|ng\\u00e0y|k\\u1ef3|year|quarter|month|week|day|period)(\\s|:|·|$)/i;
+      const fields = [...document.querySelectorAll('.page-toolbar .filter-field, #filter-pop .filter-field')].filter((e, i, a) => a.indexOf(e) === i);
+      const labelOf = f => { const l = f.querySelector('.filter-label'); if (!l) return ''; const c = l.cloneNode(true);
+        c.querySelectorAll('.date-grain-name, .date-rel-name').forEach(s => s.remove()); return (c.textContent || '').trim().replace(/:$/, '').trim(); };
+      const labels = fields.map(labelOf).filter(Boolean);
+      const timed = labels.filter(l => time.test(l));
+      if (timed.length > 1) return 'more than one filter on the time axis: ' + timed.join(', ');
+      const twice = labels.filter((l, i) => labels.indexOf(l) !== i);
+      return twice.length ? 'two filters of one kind: ' + [...new Set(twice)].join(', ') : true;
+    })()`,
+  },
   // (v102, the requester 27/11 through the system-manager repo: a row of a log table drew its figures bigger than its words -
   // "the setting must be uniform, the figures always the same size") one row, one size: the person's size scales the whole table, never
   // the figures alone
