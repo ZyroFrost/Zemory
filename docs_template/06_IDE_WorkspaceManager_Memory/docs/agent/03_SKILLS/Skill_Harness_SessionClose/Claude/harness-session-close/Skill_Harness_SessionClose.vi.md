@@ -1,5 +1,5 @@
 ---
-version: 37
+version: 38
 lang: vi
 ---
 
@@ -260,6 +260,9 @@ Người dùng không bao giờ phải tự tay mở hay đóng phiên: phiên c
   trong `flow.json` nằm cạnh skill; `zemory next` chạy đúng các bước đó, y như chạy tay. Sửa skill thì sửa cùng `flow.json`: chữ
   của skill nêu một lệnh `zemory` mà flow không chạy cũng không để cho agent, hoặc flow có bước mà chữ không nêu, thì `zemory next`
   từ chối và nêu chỗ lệch.
+- Chỉ ở điểm an toàn, không bao giờ cắt ngang việc: việc đang làm đã xong và đã đo, hoặc đã dừng ở một bước an toàn (không gì
+  ghi dở, không còn lượt chạy nào của chính phiên đang sống) và ghi `[~]` kèm đã tới đâu và bước tiếp theo. `zemory next` từ chối
+  khi còn lượt chạy có wrapper của phiên này đang sống.
 - Sau bản báo cáo, chạy `zemory next --check`. Lệnh cho biết phiên này đã cạn chưa (đã nén và đã chốt phiên từ đó, hoặc context
   từ 80%), chốt phiên đã đủ chưa (skill này đã chạy sau lần nén cuối, cây sạch) và repo còn phiên nào khác đang sống không.
 - Cạn và đủ ⇒ chạy ngay `zemory next --next "<mục mở đầu tiên>"`, không hỏi. Lệnh mở phiên mới của repo trong cửa sổ riêng (tên
