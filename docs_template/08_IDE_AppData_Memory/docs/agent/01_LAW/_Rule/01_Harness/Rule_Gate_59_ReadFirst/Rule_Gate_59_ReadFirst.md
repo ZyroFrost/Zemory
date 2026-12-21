@@ -2,11 +2,11 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 14
+version: 15
 kind: action
 code: 01_Harness
 generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v14 #e91a8bfd9c13
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v15 #ebdb1928a982
 ---
 # Rule_Gate_59_ReadFirst — Read before the first write
 
@@ -34,7 +34,9 @@ TODO ledger. Reading a little of a file does not count.
   still missing.
 
 ## Check
-- The read-first latch blocks the write until everything required is read; there is no flag. How it works (line counts,
+- The read-first latch blocks the write until everything required is read, and so a command that reads a file's content (`cat` ·
+  `head` · `Get-Content` · `sed -n` · `grep` / `rg` at the head of a command, the Grep tool): only Read counts as reading. git,
+  `zemory` (memory search, peers), a listing, Glob and a pipe filter still pass; there is no flag. How it works (line counts,
   compaction, the marker key `readFirst`, fail-open): the guard notes in `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3).
 - The latch counts a skill as read only since the last context compaction: a skill read before it is asked for again, and the write its door needs is blocked until it is read (Do 4); test `read-first-compact.test.mjs` of zemory.
 

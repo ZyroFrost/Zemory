@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_59_ReadFirst — Read before the first write
@@ -27,6 +27,8 @@ không tính.
 - ✓ Đúng: đọc đủ phần bắt đọc và spec của case rồi mới ghi; chưa đọc thì lần ghi bị chặn và lời chặn nêu rõ còn thiếu gì.
 
 ## Máy kiểm
-- Chốt read-first chặn lần ghi tới khi đọc đủ; không có cờ vượt. Cách hoạt động (so theo dòng, nén ngữ cảnh, khoá marker
+- Chốt read-first chặn lần ghi tới khi đọc đủ, và chặn cả lệnh đọc nội dung file (`cat` · `head` · `Get-Content` · `sed -n` ·
+  `grep` / `rg` đứng đầu lệnh, công cụ Grep): chỉ Read mới tính là đọc. git, `zemory` (memory search, peers), liệt kê thư mục, Glob và
+  bộ lọc sau ống dẫn vẫn qua; không có cờ vượt. Cách hoạt động (so theo dòng, nén ngữ cảnh, khoá marker
   `readFirst`, fail-open): ghi chú guard ở `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3).
 - Chốt chỉ tính một skill là đã đọc kể từ lần nén ngữ cảnh gần nhất: skill đọc trước đó bị đòi lại, và lần ghi mà cửa của nó cần bị chặn tới khi đọc xong (Do 4); test `read-first-compact.test.mjs` của zemory.
