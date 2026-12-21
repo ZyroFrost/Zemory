@@ -1,0 +1,28 @@
+{
+  "hook": "hook.cjs",
+  "match": {
+    "tool": [
+      "Bash",
+      "PowerShell"
+    ]
+  },
+  "prompt": {
+    "kind": "Rule_105",
+    "re": "(giao (việc )?xuống|giao cho (repo|phòng ban|agent)|lời giao|handoff|hand (it|work) down|agent give|cây (agent|phòng ban))",
+    "text": "[zemory] Rule_Gate_105_HandoffDown: hand work only one level down, to a direct child by owner, in a brief of exactly four parts (goal · inputs · done when · send back) plus a budget; the person approves every brief; the result is measured again before it is accepted."
+  },
+  "block": [
+    {"note": "a brief with only a goal: no inputs, no done-when, no send-back, no budget", "tool_name": "Bash", "tool_input": {"command": "zemory agent give --to Dept_Finance --goal \"check revenue\""}, "policy": {"flags_dir": "docs/hooks", "flags": {"handoff": ".allow-handoff"}}},
+    {"note": "a brief that hands over six files of context", "tool_name": "PowerShell", "tool_input": {"command": "zemory agent give --to DW_Hub --goal \"port the revenue view, read docs/plan/12_ui.md docs/plan/30_dw.md sql/views/revenue.sql sql/views/cost.sql docs/agent/04_TODO.md and README.md first\" --inputs \"GM msg 48213\" --done \"the view runs\" --return \"the totals\" --budget 2"}, "policy": {"flags_dir": "docs/hooks", "flags": {"handoff": ".allow-handoff"}}},
+    {"note": "the agent approving its own brief with no flag", "tool_name": "Bash", "tool_input": {"command": "zemory agent approve 20261221-0007"}, "policy": {"flags_dir": "docs/hooks", "flags": {"handoff": ".allow-handoff"}}},
+    {"note": "a request this rule's keywords catch", "prompt": "giao việc xuống repo DW_Hub đối soát doanh thu tháng 11"},
+    {"note": "a brief missing its budget", "tool_name": "Bash", "tool_input": {"command": "zemory.exe agent give --to App_Hub --goal \"add the export button\" --inputs \"plan/41\" --done \"the button exports csv\" --return \"the screenshot\""}, "policy": {"flags_dir": "docs/hooks", "flags": {"handoff": ".allow-handoff"}}}
+  ],
+  "pass": [
+    {"note": "a brief of four parts, pointers only, with a budget", "tool_name": "Bash", "tool_input": {"command": "zemory agent give --to DW_Hub --goal \"revenue check of 2026-11\" --inputs \"GM msg 48213\" --done \"the three totals agree with the ledger\" --return \"the totals and the query used\" --budget 2"}, "policy": {"flags_dir": "docs/hooks", "flags": {"handoff": ".allow-handoff"}}},
+    {"note": "reading the runs is not a handoff", "tool_name": "Bash", "tool_input": {"command": "zemory agent runs --last 5"}, "policy": {"flags_dir": "docs/hooks", "flags": {"handoff": ".allow-handoff"}}},
+    {"note": "a command that only mentions the words in a commit message", "tool_name": "Bash", "tool_input": {"command": "git log --oneline -3 -- backend/src/modules/agents/handoff.ts"}, "policy": {"flags_dir": "docs/hooks", "flags": {"handoff": ".allow-handoff"}}},
+    {"note": "a request about something else", "prompt": "sửa lỗi nút xuất csv trên trang báo cáo"},
+    {"note": "a write is not this rule's business", "tool_name": "Write", "tool_input": {"file_path": "notes/a.md", "content": "zemory agent give --to x"}, "policy": {"flags_dir": "docs/hooks", "flags": {"handoff": ".allow-handoff"}}}
+  ]
+}
