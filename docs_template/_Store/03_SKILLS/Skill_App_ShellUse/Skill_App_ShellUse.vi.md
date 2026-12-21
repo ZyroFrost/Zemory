@@ -92,7 +92,7 @@ vào mình, nên một bản sửa khung do repo quản hệ phát một lần l
   ở một độ rộng máy bàn và một độ rộng điện thoại, cả hai theme; xanh trước mỗi lần phát. Phép kiểm đo px thiết kế: đặt
   `localStorage sasinShell.scale = off` trước khi trang tải (v5).
 - Phép kiểm mở mọi trang mà menu của chính app trỏ tới (v15, `Rule_Gate_76_DeployChecksFrame` v14, người dùng 21/12: "bộ
-  kiểm là ở cấp sasinone cho mọi app luôn chứ"): phép kiểm riêng đi theo một danh sách trang thì gọi `pagesCover` của
+  kiểm là ở cấp repo quản hệ cho mọi app"): phép kiểm riêng đi theo một danh sách trang thì gọi `pagesCover` của
   `scripts/pages_cover.mjs` (skill này cài xuống) - trang có trong menu mà thiếu trong danh sách là đỏ (pages-cover-menu), và
   `--only` không khớp trang nào của danh sách là đỏ (pages-only-empty). Bộ chạy `live-app.mjs` của repo quản hệ tự đi theo
   menu. Dashboard 21/12: danh sách gõ tay chưa từng mở trang bản đồ và năm trang phòng ban, mà vẫn xanh.
