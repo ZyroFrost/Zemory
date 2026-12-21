@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 38
+version: 39
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
@@ -263,7 +263,8 @@ the next session takes them over from that list (`Skill_Harness_SessionOpen` ste
 
 ## A spent session hands over by itself (`zemory next`)
 
-The person never opens or closes a session by hand: a spent session opens its successor and closes itself.
+The person never opens or closes a session by hand: a spent session clears itself in its own window and starts again on
+the handover.
 - The machine steps of this skill (Step 0 scan, Step 3 archive and its commit, Step 3b tidy, the last step's validate and clean
   tree) are listed in `flow.json` beside it; `zemory next` runs exactly those, the same as a run by hand. The skill is edited
   together with `flow.json`: a `zemory` command the text names that the flow neither runs nor leaves to the agent, or a step
@@ -274,11 +275,12 @@ The person never opens or closes a session by hand: a spent session opens its su
 - After the report, run `zemory next --check`. It says whether this session is spent (compacted and closed since, or its
   context at 80%), whether the close is complete (this skill run since the last compaction, the tree clean) and whether
   another session lives in the repo.
-- Spent and complete ⇒ run `zemory next --next "<the first open item>"` at once, without asking. It opens the repo's new
-  session in a window of its own (today's name, first message "làm tiếp …" pointing at the handover block), waits for proof
-  that it runs, then closes this session: its claude process, its mail waiter, its window.
-- A task another repo handed over (skill `session-launch`) is written into `04_TODO.md` before the close, so the new session
-  builds it; the report names the address the result goes back to.
+- Spent and complete ⇒ run `zemory next --next "<the first open item>"` at once, without asking, then end the turn with one
+  line and no other tool call. It leaves a hidden one-shot task that waits for the turn to end, types `/clear` into this
+  session's own input box and then the first message ("làm tiếp …" pointing at the handover block): the same window in the
+  same place, a new conversation that runs `harness-session-open`. The result is logged in `docs/.harness-state/next.log`.
+- A task another repo handed over (skill `session-launch`) is written into `04_TODO.md` before the close, so the cleared
+  session builds it; the report names the address the result goes back to.
 - It refuses ⇒ do what it names (finish the close, commit) and run it again. Another live session in the repo ⇒ never a
   second one: the work goes to that session by `SendMessage`.
 - Not spent ⇒ the session goes on working.
