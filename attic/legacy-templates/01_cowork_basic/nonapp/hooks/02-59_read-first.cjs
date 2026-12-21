@@ -449,7 +449,10 @@ function readFirst(payload, root, policy) {
     return verdict;
   } else if (typeof ti.command === "string" && ti.command) {
     cmd = ti.command;
-    if (!shellActs(cmd)) return null;
+    // Read before the first ACTION, not only the first write (the person 21/12: "phai doc truoc moi thu moi bat dau"): until
+    // the required list is read with Read, every command is held - a look too (cat, git status, zemory peers). Once read, a
+    // command that only looks needs nothing more; one that acts may need the files of its own (a case spec, a skill).
+    if (!shellActs(cmd)) return readFirstVerdict(root, rf, transcript, [], "");
   } else if (tool === "Read") {
     // The lines this Read will show, remembered now: a session resumed with --resume, or opened by another session, writes no
     // record to its transcript while it runs (a department repo 01/12: resumed at 15:42, transcript last written 10:52), so the
@@ -468,9 +471,23 @@ function readFirst(payload, root, policy) {
     }
     return null;
   } else {
-    return null; // Glob · Grep · everything that only looks
+    // every other call - Grep, Glob, a subagent, a message to another session, a web fetch, an MCP tool - is an action
+    // before the list is read: held too. Read is the one call that always passes, it is how the list gets read.
+    return readFirstVerdict(root, rf, transcript, [], "");
   }
   return readFirstVerdict(root, rf, transcript, targets, cmd);
+}
+
+// The end of a turn (the Stop hook): a turn that answers without any tool call, before the required list is read, is held
+// too. The second stop of the same turn passes (stop_hook_active), so a file that cannot be read never loops the session.
+function readFirstAtStop(payload, root, policy) {
+  const rf = policy && policy.read_first;
+  if (!rf || !Array.isArray(rf.required)) return null;
+  if (payload.stop_hook_active === true) return null;
+  const transcript = payload.transcript_path;
+  if (!transcript || !fs.existsSync(transcript)) return null;
+  const msg = readFirstVerdict(root, rf, transcript, [], "");
+  return msg ? msg.replace("before acting:", "before acting or ending the turn with an answer:") : null;
 }
 
 function readFirstVerdict(root, rf, transcript, targets, cmd) {
@@ -516,4 +533,4 @@ function readFirstVerdict(root, rf, transcript, targets, cmd) {
     " in this session need no reading again. grep / sed / head / Get-Content do not count. There is no flag for this.";
 }
 
-module.exports = { readFirst, shellActs, coverage, ledger, sectionLines, triggerHit };
+module.exports = { readFirst, readFirstAtStop, shellActs, coverage, ledger, sectionLines, triggerHit };
