@@ -1,23 +1,23 @@
-// zemory next - a spent session hands its repo to a new session of its own and closes itself (the person 21/12: agents did not
-// close or open their own sessions, the person did it by hand every time; one shared script, called from one shared skill).
-// The session runs harness-session-close first; then this command checks that close (session-close run since the last
-// compaction, the tree clean), refuses while another session lives in the repo (no duplicate, skill session-launch), opens
-// the new session in its own Windows Terminal window with "làm tiếp" as its first message, waits for proof that it runs (its
-// registry file and its transcript), and only then ends this session: its claude process tree, its mail waiter and its
-// window, from a hidden helper that outlives the session.
-import { execFileSync, spawn } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+// zemory next - a spent session hands over to a fresh conversation in its own window (the person 21/12: agents did not close
+// or open their own sessions, the person did it by hand every time; one shared script, called from one shared skill; and
+// "why not clear and start again instead of closing the terminal"). The session runs harness-session-close first; this
+// command runs the skill's machine steps (flow.json, next-close.ts), refuses while work runs, the close is incomplete or
+// another session lives in the repo (no duplicate, skill session-launch), then leaves a hidden one-shot task that waits for
+// this turn to end, types /clear into the session's own input box and then the first message ("làm tiếp …"). Same process,
+// same window, same place on the screen; a new conversation that runs harness-session-open and builds the handover.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { launchedName, probeClaude } from "../platform/claude-probe.js";
 import { closeRun } from "./next-close.js";
 
 const USAGE = [
-  "zemory next [--next \"<what the new session goes on with>\"] [--check] [--dry]",
-  "  run by a spent session AFTER harness-session-close: opens a new session of this repo and closes this one",
-  "  --check  only say whether this session is spent and ready   --dry  every check and the launch line, nothing opened or closed",
+  "zemory next [--next \"<what the next conversation goes on with>\"] [--check] [--dry]",
+  "  run by a spent session AFTER harness-session-close: clears the session in place and starts it again on the handover",
+  "  --check  only say whether this session is spent and ready   --dry  every check, nothing cleared",
 ];
 
 const claudeHome = (): string => process.env.ZEMORY_CLAUDE_HOME || join(homedir(), ".claude");
@@ -34,33 +34,10 @@ export function closeGaps(transcript: string, gitStatus: string): string[] {
   return gaps;
 }
 
-/** Today's session name for the repo: `<Repo>_Claude_<d-M-yyyy>`, `_2`, `_3` … when a session already holds it. */
-export function pickName(repoFolder: string, taken: Set<string>, now = new Date()): string {
-  const base = `${repoFolder}_Claude_${now.getDate()}-${now.getMonth() + 1}-${now.getFullYear()}`;
-  if (!taken.has(base.toLowerCase())) return base;
-  for (let n = 2; ; n++) if (!taken.has(`${base}_${n}`.toLowerCase())) return `${base}_${n}`;
-}
-
-/** The first message (shown to the new session, so in the person's language): one line wt cannot split (no ; " ` or line break). */
+/** The first message of the cleared session (read by the session, so in the person's language): one line, no line break. */
 export function firstMessage(oldName: string, next: string): string {
-  const clean = (s: string) => s.replace(/[;`]/g, ",").replace(/"/g, "'").replace(/[\r\n]+/g, " ").trim();
-  return clean(`làm tiếp${next ? ": " + next : ""}. Phiên trước ${oldName} đã chốt sổ rồi tự đóng bằng zemory next, đọc khối bàn giao mới nhất trong docs/agent/04_TODO.md rồi làm mục mở đầu tiên.`);
-}
-
-/** Session names already used in the repo: the last customTitle of each transcript written today, and the live ones. */
-function takenNames(pdir: string, live: string[]): Set<string> {
-  const out = new Set(live.map((n) => n.toLowerCase()));
-  const today = new Date().toDateString();
-  let files: string[] = [];
-  try { files = readdirSync(pdir).filter((f) => f.endsWith(".jsonl")); } catch { /* no folder yet */ }
-  for (const f of files) {
-    try {
-      if (new Date(statSync(join(pdir, f)).mtimeMs).toDateString() !== today) continue;
-      const m = [...readFileSync(join(pdir, f), "utf8").matchAll(/"customTitle":"([^"]+)"/g)].pop();
-      if (m) out.add(m[1].toLowerCase());
-    } catch { /* unreadable */ }
-  }
-  return out;
+  const clean = (s: string) => s.replace(/`/g, "'").replace(/[\r\n]+/g, " ").trim();
+  return clean(`làm tiếp${next ? ": " + next : ""}. Phiên trước ${oldName} đã chốt sổ rồi tự /clear bằng zemory next, đọc khối bàn giao mới nhất trong docs/agent/04_TODO.md rồi làm mục mở đầu tiên.`);
 }
 
 function sessionRecords(): Array<{ pid: number; sessionId: string; cwd: string; name: string }> {
@@ -77,21 +54,7 @@ function sessionRecords(): Array<{ pid: number; sessionId: string; cwd: string; 
   return out;
 }
 
-/** Does this transcript's first message hand over from `oldName` (the message firstMessage writes)? */
-export function isSuccessor(transcript: string, oldName: string): boolean {
-  try {
-    const head = readFileSync(transcript, "utf8").slice(0, 200_000);
-    return head.includes(`Phiên trước ${oldName} đã chốt sổ rồi tự đóng bằng zemory next`);
-  } catch { return false; }
-}
-
 const sameDir = (a: string, b: string): boolean => a.replace(/[\\/]+$/, "").toLowerCase().replace(/\\/g, "/") === b.replace(/[\\/]+$/, "").toLowerCase().replace(/\\/g, "/");
-
-function wtPath(): string {
-  for (const p of [process.env.ZEMORY_WT, "D:\\Software\\Dev\\WindowsTerminal\\App\\wt.exe", join(process.env.LOCALAPPDATA || "", "Microsoft", "WindowsApps", "wt.exe")])
-    if (p && existsSync(p)) return p;
-  return "wt.exe";
-}
 
 /** The repo's own measure of a spent session: spentOf of its generated session-latch.cjs, the one the launch latch uses. */
 function spentOf(repo: string, transcript: string): string | null {
@@ -120,11 +83,11 @@ export async function cmdNext(args: string[]): Promise<void> {
   const me = recs.find((r) => r.sessionId === sid && pr.procs.some((p) => p.pid === r.pid));
   if (!me) return fail(`this session (${sid}) has no registry file with a live claude.exe: nothing done`);
   const repo = findProjectRoot(me.cwd) ?? me.cwd;
-  const pdir = projectDir(repo), transcript = join(pdir, sid + ".jsonl");
+  const transcript = join(projectDir(repo), sid + ".jsonl");
   let text = "";
   try { text = readFileSync(transcript, "utf8"); } catch { return fail("this session's transcript is not on disk: " + transcript); }
   const spent = spentOf(repo, transcript);
-  // the machine half of session-close first (Global Memory scan, archive + its ledger commit, tidy, validate); --check and --dry write nothing
+  // the machine half of session-close first (flow.json of the skill); --check and --dry write nothing
   const run = closeRun(repo, sid, check || dry);
   let status = "";
   try { status = execFileSync("git", ["-C", repo, "status", "--short"], { encoding: "utf8", windowsHide: true }); } catch (e) { return fail("git status failed in " + repo + ": " + String((e as Error).message).split("\n")[0]); }
@@ -136,41 +99,69 @@ export async function cmdNext(args: string[]): Promise<void> {
   if (check) { if (gaps.length || (spent && others.length)) process.exitCode = 1; return; }
   if (gaps.length) return fail("not closed yet: fix each line above, then run zemory next again");
   if (!spent) { console.log("zemory next: closed; this session is not spent - go on working here"); return; }
-  // a live session whose first message names this one as handing over is its own successor (a close that failed after the
-  // launch, 21/12): nothing more is opened, this session only closes
-  const succ = others.find((o) => isSuccessor(join(pdir, o.sessionId + ".jsonl"), oldName));
-  if (others.length && !succ) return fail("another session lives in this repo - never a second one; hand it the work by SendMessage");
-  let proof: { pid: number; sessionId: string; name?: string } | null = succ ?? null;
-  if (succ) console.log(`  successor already runs: ${succ.name} (pid ${succ.pid}) - this session only closes`);
-  else {
-  const name = pickName(basename(repo), takenNames(pdir, others.map((o) => o.name).concat(oldName)));
-  const msg = firstMessage(oldName, next), wt = wtPath();
-  const wtArgs = ["-w", "new", "new-tab", "--title", name, "-d", repo, "claude", "--permission-mode", "bypassPermissions", "--name", name, msg];
-  console.log(`  new session: ${name}\n  launch: ${wt} ${wtArgs.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ")}`);
+  if (others.length) return fail("another session lives in this repo - never a second one; hand it the work by SendMessage");
+  const msg = firstMessage(oldName, next);
+  console.log(`  after this turn: /clear in this window, then: ${msg}`);
   if (dry) return;
-  // the new window starts as one the person opens: none of this session's own variables (skill session-launch step 5)
-  const env: NodeJS.ProcessEnv = {};
-  for (const [k, v] of Object.entries(process.env)) if (!/^(NO_COLOR|FORCE_COLOR|CLAUDECODE|CLAUDE_CODE_.*|TERM|COLORTERM)$/i.test(k) || k === "CLAUDE_CODE_GIT_BASH_PATH") env[k] = v;
-  // Windows Terminal is the window the person reads the session in (Rule_Gate_104 Do 4): it is shown, not hidden
-  spawn(wt, wtArgs, { detached: true, stdio: "ignore", env, windowsHide: false }).unref();
-  const until = Date.now() + 120_000;
-  while (Date.now() < until && !proof) {
-    await new Promise((r) => setTimeout(r, 3000));
-    const r = sessionRecords().find((x) => x.name.toLowerCase() === name.toLowerCase() && x.sessionId);
-    if (r && existsSync(join(pdir, r.sessionId + ".jsonl"))) proof = r;
+  const task = startClear({ pid: me.pid, sid, repo, message: msg });
+  console.log(`  ✔ ${task} waits for this turn to end, then clears this session in place and starts it on the handover.\n  END THE TURN NOW: one line to the person, no further tool call (the clear waits for the session to go idle).`);
+}
+
+/** Leave the hidden one-shot task that clears session `pid` in place: it waits for the session to go idle, stops the old
+ *  conversation's mail waiter, types /clear and then `message` into the session's own input box (the console input
+ *  technique of skill session-open's type_line.ps1), logs the result to docs/.harness-state/next.log and deletes itself. */
+export function startClear(o: { pid: number; sid: string; repo: string; message: string }): string {
+  const task = `zemory-next-${o.sid.slice(0, 8)}`, hdir = join(tmpdir(), "zemory-next", o.sid);
+  const msg = o.message.replace(/'/g, "''");
+  const log = join(o.repo, "docs", ".harness-state", "next.log").replace(/'/g, "''");
+  // built here, not in the script: in String.raw a backslash before a placeholder keeps it unfilled (the probe read no record)
+  const rec = join(claudeHome(), "sessions", `${o.pid}.json`).replace(/'/g, "''");
+  const ps = String.raw`$ErrorActionPreference = 'Continue'
+Add-Type -TypeDefinition @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class NextInput {
+  [StructLayout(LayoutKind.Explicit, CharSet = CharSet.Unicode)] public struct KEY { [FieldOffset(0)] public int down; [FieldOffset(4)] public ushort rep; [FieldOffset(6)] public ushort vk; [FieldOffset(8)] public ushort scan; [FieldOffset(10)] public char ch; [FieldOffset(12)] public uint ctrl; }
+  [StructLayout(LayoutKind.Explicit, CharSet = CharSet.Unicode, Size = 20)] public struct REC { [FieldOffset(0)] public ushort type; [FieldOffset(4)] public KEY key; }
+  [DllImport("kernel32.dll")] static extern bool FreeConsole();
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool AttachConsole(uint pid);
+  [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateFileW(string n, uint a, uint s, IntPtr sa, uint d, uint f, IntPtr t);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteConsoleInputW(IntPtr h, REC[] r, uint n, out uint w);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  static REC K(char c, ushort vk, bool d) { var r = new REC(); r.type = 1; r.key.down = d ? 1 : 0; r.key.rep = 1; r.key.vk = vk; r.key.ch = c; return r; }
+  public static long Type(uint pid, string text) {
+    FreeConsole(); if (!AttachConsole(pid)) return -Marshal.GetLastWin32Error();
+    IntPtr h = CreateFileW("CONIN$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+    if (h == new IntPtr(-1)) { FreeConsole(); return -1; }
+    var l = new List<REC>(); foreach (char c in text) { l.Add(K(c, 0, true)); l.Add(K(c, 0, false)); }
+    l.Add(K('\r', 0x0D, true)); l.Add(K('\r', 0x0D, false));
+    uint w; bool ok = WriteConsoleInputW(h, l.ToArray(), (uint)l.Count, out w); CloseHandle(h); FreeConsole();
+    return ok ? (long)w : -2;
   }
-  if (!proof) return fail(`${name} did not show a registry file and a transcript within 120 s: this session stays open - look at the new window`);
-  }
-  if (!proof) return;
-  console.log(`  ✔ ${proof.name ?? "the new session"} runs (pid ${proof.pid}, transcript ${proof.sessionId}.jsonl)\n  this session closes in 3 s: its claude process, its mail waiter, its window`);
-  const ps = String.raw`Start-Sleep 3; taskkill /PID ${me.pid} /T /F | Out-Null
-Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'msg wait' -and $_.CommandLine -match '${sid}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Start-Sleep 2; Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'CASCADIA_HOSTING_WINDOW_CLASS')
-[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c) | Where-Object { $_.Current.Name -match ([regex]::Escape('${oldName}') + '$') } | ForEach-Object { $_.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }`;
+}
+'@
+$f = '${rec}'
+function Rec { try { Get-Content $f -Raw | ConvertFrom-Json } catch { $null } }
+function Log($t) { Add-Content -LiteralPath '${log}' -Value ((Get-Date -Format s) + ' ' + $t) -Encoding UTF8 }
+$r = Rec; for ($i = 0; $i -lt 1800 -and $r -and $r.status -ne 'idle'; $i++) { Start-Sleep 1; $r = Rec }
+if (-not $r -or $r.sessionId -ne '${o.sid}') { Log 'refused: the session ${o.sid} (pid ${o.pid}) is gone or changed before the clear' }
+else {
+  Start-Sleep 2
+  Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'msg wait' -and $_.CommandLine -match '${o.sid}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  $a = [NextInput]::Type(${o.pid}, '/clear')
+  $n = Rec; for ($i = 0; $i -lt 60 -and $n -and $n.sessionId -eq '${o.sid}'; $i++) { Start-Sleep 1; $n = Rec }
+  Start-Sleep 4
+  $b = [NextInput]::Type(${o.pid}, '${msg}')
+  Log ('cleared ${o.sid} -> ' + $(if ($n) { $n.sessionId } else { '?' }) + ' (clear keys ' + $a + ', message keys ' + $b + ')')
+}
+schtasks /delete /tn '${task}' /f | Out-Null; Remove-Item -LiteralPath '${hdir}' -Recurse -Force -ErrorAction SilentlyContinue`;
   // 21/12, the Dashboard trial: a detached child dies with the tool call that ran this command (the host ends its whole tree),
-  // so the helper is created by WMI, outside that tree, with no window (measured: the detached probe wrote nothing, the WMI one did)
-  const inner = Buffer.from(ps, "utf16le").toString("base64");
-  const wmi = `$s = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]0}; Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand ${inner}'; ProcessStartupInformation=$s} | Out-Null`;
-  execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", wmi], { encoding: "utf8", windowsHide: true, timeout: 30_000 });
+  // and a WMI-created one runs where no window is seen. A one-shot scheduled task runs in the person's session, outside that
+  // tree; it starts through wscript and a .vbs, so no window shows (Rule_Gate_104), and deletes itself and its files.
+  const ps1 = join(hdir, "clear.ps1"), vbs = join(hdir, "clear.vbs");
+  mkdirSync(hdir, { recursive: true });
+  writeFileSync(ps1, "\ufeff" + ps, "utf8");
+  writeFileSync(vbs, 'CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""' + ps1 + '""", 0, False\r\n', "latin1");
+  execFileSync("schtasks", ["/create", "/tn", task, "/tr", `wscript.exe "${vbs}"`, "/sc", "once", "/st", "23:59", "/f"], { encoding: "utf8", windowsHide: true });
+  execFileSync("schtasks", ["/run", "/tn", task], { encoding: "utf8", windowsHide: true });
+  return task;
 }
