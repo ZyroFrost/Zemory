@@ -155,13 +155,13 @@ export async function callReminders(payload: any): Promise<string> {
  * (measured 20/12 on the same 132 misses: 100 fires on 6% of quiet replies and 37% of its misses, 07 on 2.5% and 20%; every
  * door on every reply fired on 95% of quiet turns, 11 alone on 63% with no lift). A+B+C caught 64% against 58%, one extra step
  * on 7% of quiet turns. The Stop hook blocks once with this text; the second stop of the turn passes (`stop_hook_active`).
- */
-export const END_DOORS = new Set(["Rule_100", "Rule_07"]);
+ * OFF since 21/12 (the user: "làm hết và test lại đi"): 07 fired on replies that only listed what waits on the person, one step a turn for nothing. */
+export const END_DOORS = new Set<string>(); // was ["Rule_100", "Rule_07"]; a caller passes its own set to turn it on
 export function endDoorReminder(
   reply: string, gates: PromptGate[], verdict: (text: string, gates: PromptGate[]) => Map<string, boolean>,
-  matches: (re: string, s: string) => boolean, root = "",
+  matches: (re: string, s: string) => boolean, root = "", ends: Set<string> = END_DOORS,
 ): string | null {
-  const mine = gates.filter((g) => g.part && END_DOORS.has(g.part.replace(/^Rule_(?:Gate|Keys|Core)_(\d+)_.*$/, "Rule_$1")));
+  const mine = gates.filter((g) => g.part && ends.has(g.part.replace(/^Rule_(?:Gate|Keys|Core)_(\d+)_.*$/, "Rule_$1")));
   reply = unquoted(reply);
   if (!reply.trim() || !mine.length) return null;
   const said = verdict(reply, mine);

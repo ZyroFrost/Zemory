@@ -119,7 +119,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
       if (tmpVars.length) body = body.replace(new RegExp("\\\\b(?:path\\\\.)?join\\\\(\\\\s*(?:" + tmpVars.join("|") + ")\\\\s*,[^()]*\\\\)", "g"), (m) => (m.includes("..") ? m : "TMPPATH"));
       if (body && writesFile(body)) {
         // 07/12: a path handed to the script as an argument is the path it writes as much as one written inside it
-        for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); }
+        for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); } body = scriptWriteTargets(body) ?? body; // 21/12: only where it writes (guard-src-12)
         const Q = "[" + String.fromCharCode(34, 39, 96) + "]";
         const SEP = "[/" + String.fromCharCode(92, 92) + "]";
         // 07/12: an absolute path ("D:/repo/docs_template/_Store/...") names the protected prefix after a separator, not a quote
