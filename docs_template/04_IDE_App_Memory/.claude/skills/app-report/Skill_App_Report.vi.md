@@ -1,5 +1,5 @@
 ---
-version: 71
+version: 72
 lang: vi
 ---
 
@@ -146,6 +146,9 @@ lang: vi
 - **Hai bảng dư chỗ chung một dòng** (v76): bảng đứng riêng một dòng mà chữ của nó chỉ cần từ 60 % dòng trở xuống (cột đầu bị kéo
   qua chỗ trống) chung dòng với một bảng như thế khác của trang mà chữ vừa đứng cạnh, mỗi panel rộng đúng bằng chữ của nó cần; cột
   đầu không bao giờ là cột ôm phần chỗ thừa. [rp-table-slack]
+- **Bảng tự cân cột của chính nó** (v82): cột rộng hơn dòng dài nhất của nó quá 60 px nhường chỗ cho tiêu đề của cột khác đang
+  xuống hai dòng, hay cho ô đang bị cắt - tiêu đề bị gãy trước, mỗi tiêu đề về một dòng, phần còn lại chia đều; cột đang bị cắt thì
+  không có chỗ để nhường. [rp-col-slack]
 - **Không cột trống** (v15): ma trận không hiện cột mà mọi số đều trống, như Power BI không hiện mục không có dữ liệu (như dòng
   trống). [rp-blank-cols]
 - **Tiêu đề không là tên trường** (v15): kiểu CamelCase (`StoreName2`, `ShortName`) hay có số bản sao (`Vị Trí1`) thì đọc tên

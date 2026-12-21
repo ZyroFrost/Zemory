@@ -646,6 +646,40 @@ export const RULES = [
   // empty, its first column stretched - "cột đầu ko nhất thiết rộng ntn, nếu dư hơn 40-50% khoảng trống cả dòng thì đảo với luật
   // trên, nên gộp lại 2 bảng 1 dòng") two tables each alone on a line, each needing 60 % of it or less, whose words fit one line
   // together, share it - each by what its words need
+  // (v82, the requester 21/12 through Dashboard on MKT_01 "By marketing team by month": one column ~450 px empty while "%AD TC VS
+  // LM" and "%TA VS LM" broke over two lines and a total read "872.231.6…" - a table with room balances its own columns: a column
+  // wider than its longest line by more than 60 px gives way to a header that wraps or a cell that is cut, the cut or wrapped
+  // first. rp-table-slack weighs two tables on one line; this weighs the columns inside one table.
+  rule('rp-col-slack', 'a table with a column far wider than its words (60 px) never leaves the header of another column on two lines or a cell cut - its columns balance, the wrapped headers first (v82)', `
+    const pen = document.createElement('canvas').getContext('2d');
+    const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+      const x = st.textTransform === 'uppercase' ? s.toUpperCase() : s; return pen.measureText(x).width + (parseFloat(st.letterSpacing) || 0) * x.length; };
+    const lab = cell => { let b = cell; for (const e of cell.querySelectorAll('*')) if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length) b = e; return b; };
+    const pad = el => { const st = getComputedStyle(el); return (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0); };
+    for (const v of vis()) for (const t of v.querySelectorAll('table')) {
+      const heads = [...t.querySelectorAll(':scope > thead > tr:last-child > th')].filter(h => h.colSpan === 1 && h.getClientRects().length);
+      if (heads.length < 2) continue;
+      const need = new Map(), wrapped = [];
+      for (const row of t.querySelectorAll(':scope > thead > tr:last-child, :scope > tbody > tr, :scope > tfoot > tr'))
+        for (const cell of row.children) {
+          if (cell.colSpan > 1 || !cell.getClientRects().length) continue;
+          const el = lab(cell), s = (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ');
+          if (!s) continue;
+          let clamp = false; for (let e = el; e && e !== cell.parentElement; e = e.parentElement) { const c = getComputedStyle(e).webkitLineClamp; if (c && c !== 'none') { clamp = true; break; } }
+          const full = clamp ? 0 : tw(el, s) + pad(cell);
+          need.set(cell.cellIndex, Math.max(need.get(cell.cellIndex) || 0, full));
+          const st = getComputedStyle(el);
+          if (!clamp && (/(hidden|clip)/.test(st.overflowX) || st.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1) wrapped.push([cell.cellIndex, '"' + s.slice(0, 20) + '" cut']);
+          else if (!clamp && cell.tagName === 'TH' && tw(el, s) > cell.clientWidth - pad(cell) + 1) wrapped.push([cell.cellIndex, '"' + s.slice(0, 20) + '" on two lines']);
+        }
+      if (!wrapped.length) continue;
+      // the room is looked for in the other columns: a column that is itself cut or wrapped has none to give
+      const short = new Set(wrapped.map(w => w[0]));
+      const slack = heads.filter(h => !short.has(h.cellIndex)).map(h => [h, h.getBoundingClientRect().width - (need.get(h.cellIndex) || 0)]).sort((a, b) => b[1] - a[1])[0];
+      if (slack && slack[1] > 60) return 'a table holds ' + Math.round(slack[1]) + ' px of room in column "' + (slack[0].innerText || '').trim().slice(0, 20) +
+        '" while ' + wrapped.slice(0, 3).map(w => w[1]).join(', ') + ': ' + name(v) + ' - balance its columns, the wrapped headers first';
+    }
+    return true;`),
   rule('rp-table-slack', 'two tables each alone on a line that leave 40 % of it or more empty share one line, each by what its words need (v76)', `
     if (innerWidth < 1100) return true;
     const pen = document.createElement('canvas').getContext('2d');
@@ -1387,6 +1421,10 @@ export const SELF_TEST = {
     `<div class="row"><div class="card" data-rp-visual="table" style="width:220px"><h6 data-rp-title>Cắt chữ</h6><table><thead><tr>` +
     `<th><span style="display:block;max-width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">NHÂN VIÊN</span></th><th style="width:12px;padding:0">Tổng</th></tr></thead>` +
     `<tbody><tr><td>A</td><td>1</td></tr></tbody></table></div></div>` +
+    // (v82) one column ~450 px wider than its words while another header breaks over two lines [rp-col-slack]
+    `<div class="row"><div class="card" data-rp-visual="table" style="width:720px"><h6 data-rp-title>Theo đội</h6><table style="table-layout:fixed;width:700px"><thead><tr>` +
+    `<th style="width:560px">Đội</th><th style="width:70px">%AD TC VS LM</th><th style="width:70px">Số</th></tr></thead>` +
+    `<tbody><tr><td>A</td><td>1,0%</td><td>12</td></tr><tr><td>B</td><td>2,0%</td><td>34</td></tr></tbody></table></div></div>` +
     ['Lẻ một', 'Lẻ hai'].map(n => `<div class="row"><div class="card" data-rp-visual="table" style="flex:1"><h6 data-rp-title>${n}</h6><table><thead><tr><th>Nhà</th><th>Số</th></tr></thead>` +
       `<tbody><tr><td>A</td><td>1</td></tr></tbody></table></div></div>`).join('') + `<div class="card kpi-card sheen" style="margin:10px"><p class="kpi-title">FX</p><div class="kpi-main">7</div></div>` +
     // (v65) figure cards with a tone fill (rp-card-tone)
