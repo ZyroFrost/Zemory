@@ -1,8 +1,9 @@
 ---
 id: Skill_App_ShellUse
 name: app-shell-use
-version: 14
+version: 15
 type: process
+installs: [scripts/pages_cover.mjs]
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_App_Shell, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Frontend_173_Shell]
 description: Wear the system's frame in an app of the system - take it from the server at every load, hand it the app's config, build only page content, and ask the system manager for anything of the frame. Use in an app of a system (role app, owner a system-manager) when its surface is built or changed, when it moves onto the frame or to a newer build, or when something of the frame looks wrong. Vietnamese triggers - "gắn khung", "dùng khung chung", "lên bản khung", "ghim khung", "vùng trang", "lỗi khung".
 ---
@@ -105,6 +106,11 @@ build or deploy of the app.
 - The app's browser test runs the kind's rules and probes (`Skill_App_SneatGlass` §6) on every page of the app WITH the frame
   the server gives mounted, at a desktop and a phone width, in both themes; green before each release. It measures the design's px: it sets
   `localStorage sasinShell.scale = off` before the page loads (v5).
+- The test opens every page the app's own menu links to (v15, `Rule_Gate_76_DeployChecksFrame` v14, the requester 21/12: "the
+  check is at the system manager's level, for every app"): an own test that walks a list of pages calls `pagesCover` of
+  `scripts/pages_cover.mjs` (installed by this skill) - a page of the menu missing from the list is red (pages-cover-menu), and
+  `--only` that names no page of the list is red (pages-only-empty). The system manager's runner `live-app.mjs` walks the menu
+  itself. Dashboard 21/12: a list written by hand never opened the map page and five department pages, and read green.
 - The deploy installs, then runs that test on the build that shipped, and reports itself failed when it is red (v10,
   `Rule_Gate_76_DeployChecksFrame` v5, the requester 26/11: "deploy liền rồi mới kiểm"): the test
   loads `RULES` · `PROBES` · `DIALOG_RULES` of `scripts/sneat_glass_check.mjs` (or hands that file to the system manager's
