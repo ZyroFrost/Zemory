@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 81
+version: 82
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -169,6 +169,9 @@ description: The report pages of an app - what a page of figures, charts and tab
 - **Two roomy tables share a line** (v76): a table alone on a line whose words need 60 % of it or less (its first column
   stretched over empty room) shares the line with another such table of the page whose words fit beside it, each panel as wide
   as its words need; the first column is never the one that takes the room left. [rp-table-slack]
+- **A table balances its own columns** (v82): a column wider than its longest line by more than 60 px gives its room to a
+  header of another column that breaks over two lines, or a cell that is cut - the wrapped headers first, each to one line,
+  the rest shared evenly; a column that is itself cut has no room to give. [rp-col-slack]
 - **No blank column** (v15): a matrix shows no column whose figures are all blank, as Power BI shows no member without data (as
   no blank row). [rp-blank-cols]
 - **A header is never a field name** (v15): CamelCase (`StoreName2`, `ShortName`) or a copy number (`Vị Trí1`) reads the
