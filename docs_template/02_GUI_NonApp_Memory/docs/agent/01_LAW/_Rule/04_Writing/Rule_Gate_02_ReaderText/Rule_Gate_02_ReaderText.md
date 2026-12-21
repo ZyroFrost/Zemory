@@ -2,10 +2,10 @@
 id: Rule_2
 aka: 02-2
 name: reader-text
-version: 12
+version: 13
 kind: action
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v12 #2a833faafb02
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v13 #f109e90b3a21
 ---
 # Rule_Gate_02_ReaderText — Text for readers
 
@@ -39,5 +39,6 @@ enough to read on their own. Never the harness voice.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Doc_WriteStyle` — the writing-style rules · luật văn phong
+- Implements · Thi hành: `Skill_Doc_Diagram` — a diagram handed to a reader · sơ đồ đưa người đọc
 - Related · Liên quan: `Rule_Gate_27_HarnessLanguage` — the harness voice that stays out of reader text · giọng harness không vào văn bản cho người đọc
 - Related · Liên quan: `Rule_Gate_35_OneHome` — one term, one name · một thuật ngữ một tên
