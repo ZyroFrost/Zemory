@@ -4,7 +4,7 @@
 // text names must be a step of the flow or a command the flow leaves to the agent - a skill and a flow that disagree refuse
 // the run, naming the difference.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 export interface FlowStep {
@@ -12,7 +12,7 @@ export interface FlowStep {
   cmd?: string;
   run?: string[];
   check?: string[] | null;
-  gate: "none" | "exit0" | "archive" | "tidy" | "clean";
+  gate: "none" | "exit0" | "archive" | "tidy" | "clean" | "runs";
   commit?: string[];
   block_rows?: number[];
 }
@@ -38,7 +38,25 @@ export function flowDrift(texts: Record<string, string>, flow: Flow): string[] {
     for (const c of named) if (!known.has(c)) out.push(`${file} names \`zemory ${c}\`, which flow.json neither runs nor leaves to the agent`);
     for (const s of flow.steps) if (s.cmd && !named.has(s.cmd)) out.push(`flow.json runs \`zemory ${s.cmd}\` (${s.section}), which ${file} does not name`);
   }
-  for (const s of flow.steps) if (!["none", "exit0", "archive", "tidy", "clean"].includes(s.gate)) out.push(`flow.json: unknown gate "${s.gate}" (${s.section})`);
+  for (const s of flow.steps) if (!["none", "exit0", "archive", "tidy", "clean", "runs"].includes(s.gate)) out.push(`flow.json: unknown gate "${s.gate}" (${s.section})`);
+  return out;
+}
+
+/** This session's wrapped runs still alive: a beat file naming the session, with no DONE, moved within its --stall (21/12: the
+ *  person - work in hand is finished or stopped at a safe step first, a hand-over never cuts it). */
+export function liveRuns(repo: string, sid: string, now = Date.now()): string[] {
+  const dir = join(repo, "docs", ".harness-state", "heartbeat");
+  const out: string[] = [];
+  let names: string[] = [];
+  try { names = readdirSync(dir).filter((n) => n.endsWith(".beat")); } catch { return out; }
+  for (const n of names) {
+    try {
+      const t = readFileSync(join(dir, n), "utf8");
+      const start = /^START (\S+) .*?stall=(\d+).*?session=([\w-]+)/m.exec(t);
+      if (!start || start[3] !== sid || /^DONE /m.test(t)) continue;
+      if (now - statSync(join(dir, n)).mtimeMs <= Number(start[2]) * 1000) out.push(start[1]);
+    } catch { /* torn beat file */ }
+  }
   return out;
 }
 
@@ -92,6 +110,12 @@ export function closeRun(repo: string, sid: string, check: boolean): CloseRun {
   const lines: string[] = [], gaps: string[] = [];
   for (const s of flow.steps) {
     if (s.gate === "clean") continue; // the tree is measured after every step, by the caller
+    if (s.gate === "runs") {
+      const live = liveRuns(repo, sid);
+      lines.push(`  ${s.section} · runs of this session still alive: ${live.join(", ") || "none"}`);
+      if (live.length) { gaps.push(`work in hand still runs (${live.join(", ")}): let it finish, or stop it at a safe step and write [~] with the next step in 04_TODO - a hand-over never cuts work`); return { lines, gaps }; }
+      continue;
+    }
     const args = check ? s.check : s.run;
     if (!args) continue;
     const r = z(args);
