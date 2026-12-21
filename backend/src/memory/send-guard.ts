@@ -22,7 +22,7 @@
 
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path"; import { titleNamesRepo, titleRepo } from "./title-repo.js";
 import { currentMemoryDir } from "./db.js"; import { prevOf } from "./session-chain.js";
 import { writeFileAtomic } from "../util/fs-atomic.js";
 import { launchedName, launchedRepo, pipeAddress, probeClaude, type ClaudeProbe } from "../platform/claude-probe.js";
@@ -82,9 +82,9 @@ export function titleDate(title: string | null): number | null {
 export const TITLE_BRANDS = "Claude|Codex|ChatGPT|Continue|Copilot|Cursor|Gemini|LMStudio";
 export function standardTitle(title: string | null, repo: string, opts: { topic?: boolean } = {}): boolean {
   if (!title || !repo) return false;
-  const esc = repo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const esc = [titleRepo(repo), repo].map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"); // 21/12: titleRepo(folder), or the folder (older titles)
   const topic = opts.topic ? "(?:[A-Za-z0-9]+_)*" : "";
-  const m = new RegExp(`^${esc}_(?:${TITLE_BRANDS})_${topic}([1-9]\\d?)-([1-9]\\d?)-(\\d{4})(?:_[1-9]\\d*)?$`).exec(title);
+  const m = new RegExp(`^(?:${esc})_(?:${TITLE_BRANDS})_${topic}([1-9]\\d?)-([1-9]\\d?)-(\\d{4})(?:_[1-9]\\d*)?$`).exec(title);
   return Boolean(m && Number(m[1]) <= 31 && Number(m[2]) <= 12);
 }
 
@@ -99,7 +99,7 @@ export const MAX_TITLE_DRIFT_MS = 2 * 86_400_000;
  */
 export function titleProblem(title: string | null, repo: string, startDay: number | null): string | null {
   if (!title) return null; // untitled = unused — a different case, reported as such
-  if (!standardTitle(title, repo)) return `not ${repo}_<Brand>_<d-m-yyyy>`;
+  if (!standardTitle(title, repo)) return `not ${titleRepo(repo)}_<Brand>_<d-m-yyyy>`;
   const t = titleDate(title);
   if (t !== null && startDay !== null && Math.abs(t - startDay) > MAX_TITLE_DRIFT_MS) {
     const d = new Date(startDay);
@@ -192,7 +192,7 @@ export function suggestTitle(title: string | null, repo: string, startDay: numbe
   const model = words[0] && MODELS.test(words[0]) ? words.shift()! : "Claude";
   // free text (accents, signs) is not a title we can read: not ours to decide. Plain topic words go (08/12: no topic).
   if (!words.every((w) => /^[A-Za-z0-9]+$/.test(w))) return null;
-  const next = [repo, model[0].toUpperCase() + model.slice(1), `${d}-${m}-${y}`, ...(counter ? [counter] : [])].join("_");
+  const next = [titleRepo(repo), model[0].toUpperCase() + model.slice(1), `${d}-${m}-${y}`, ...(counter ? [counter] : [])].join("_");
   return standardTitle(next, repo) ? next : null;
 }
 
@@ -207,9 +207,9 @@ export function titleForSession(s: StoredSession, all: StoredSession[], brand = 
   if (s.startDay === null || !s.repo) return null;
   const d = new Date(s.startDay);
   const day = `${d.getUTCDate()}-${d.getUTCMonth() + 1}-${d.getUTCFullYear()}`;
-  const base = `${s.repo}_${brand}_${day}`;
+  const base = `${titleRepo(s.repo)}_${brand}_${day}`;
   const taken = new Set(
-    all.filter((o) => !sameSession(o, s) && o.repo.toLowerCase() === s.repo.toLowerCase() && o.title).map((o) => o.title!),
+    all.filter((o) => !sameSession(o, s) && o.repo.toLowerCase() === s.repo.toLowerCase() && o.title).map((o) => (o.title!.startsWith(s.repo + "_") ? titleRepo(s.repo) + o.title!.slice(s.repo.length) : o.title!)),
   );
   for (let n = 1; n < 100; n++) {
     const t = n === 1 ? base : `${base}_${n}`;
@@ -337,7 +337,7 @@ export function hookTitle(
   const taken = (t: string): boolean => all.some((o) => !sameSession(o, s) && o.title === t);
   // the held title with the interim mark taken out: an interim title is a step, never the title to end on
   const held = s.title ? s.title.replace(INTERIM_MARK, "_") : null;
-  const keep = held !== null && standardTitle(held, repo) && !titleProblem(held, repo, startDay) && !taken(held);
+  const keep = held !== null && held.startsWith(titleRepo(repo) + "_") && standardTitle(held, repo) && !titleProblem(held, repo, startDay) && !taken(held);
   const right = keep ? held : titleForSession(s, all);
   if (!right) return { found: true, send: null, right: null };
   const name = liveNameOf(sessionId);
@@ -708,7 +708,7 @@ export function unregisteredPeers(
     if (!proc) continue;
     const launched = launchedName(proc.cmd);
     const repoName = launchedRepo(launched);
-    const root = repoName ? roots.find((r) => folderName(r).toLowerCase() === repoName.toLowerCase()) : undefined;
+    const root = repoName ? roots.find((r) => titleNamesRepo(repoName, folderName(r))) : undefined;
     const startMs = Date.parse(proc.start) || 0;
     let sessionId = "";
     if (root) {

@@ -12,6 +12,7 @@ import type { MemoryDB } from "./db.js";
 import { projectKey } from "../core/config.js";
 import { folderName, listStoredSessions, projectDirName, standardTitle } from "./send-guard.js";
 import { Q } from "./store/queries.js";
+import { titleRepo } from "./title-repo.js";
 
 /** The brand a session source runs on (02-48: the BRAND, never the model name). null = no agent brand (mail threads). */
 export const BRAND_BY_SOURCE: Record<string, string | null> = {
@@ -94,7 +95,7 @@ function build(pattern: string, s: SessionRow, repo: string, started: string | n
   const date = vnDay(started);
   if (!date) return { title: null, why: "no start date" };
   const title = pattern
-    .replace("{repo}", repo)
+    .replace("{repo}", titleRepo(repo))
     .replace("{brand}", brand)
     .replace("{topic}", webChat(s.source) ? topicWord(s.raw) : "")
     .replace("{date}", date)
@@ -149,7 +150,9 @@ export function planRetitle(
   // rebuilding it from its own text gave Tarot_Study_Claude_TarotStudyClaude22112026_22-11-2026 (PC, 22/11).
   // Its name is still taken, so no other session is given the same title.
   const ok = (t: string | null, s: SessionRow): boolean => standardTitle(t, repo, { topic: webChat(s.source) });
-  for (const s of rows) if (ok(s.raw, s)) seen.set(s.raw as string, 1);
+  // an older title (the folder as its repo part) holds the same name as its new form (21/12, titleRepo)
+  const asNew = (t: string): string => (t.startsWith(repo + "_") ? titleRepo(repo) + t.slice(repo.length) : t);
+  for (const s of rows) if (ok(s.raw, s)) seen.set(asNew(s.raw as string), 1);
   return rows.map((s) => {
     const base: RetitleRow = { id: s.id, source: s.source, raw: s.raw, current: s.shown ?? s.raw, next: null };
     if (ok(s.raw, s)) return { ...base, why: "already follows the rule" };
