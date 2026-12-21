@@ -39,6 +39,8 @@ try {
     await cmdHook(args);
   } else if (cmd === "peers") {
     (await import("./commands/peers.js")).cmdPeers(args);
+  } else if (cmd === "next") {
+    await (await import("./commands/next.js")).cmdNext(args);
   } else if (cmd === "account") {
     await (await import("./commands/account.js")).cmdAccount(args);
   } else if (cmd === "msg") {

@@ -207,8 +207,8 @@ function judge(cmd, pr, sdir, pdir, now) {
       SPENT_PCT + "% and more).");
   }
   // 21/12: an opener made .allow-launch on "đưa lên web luôn đi" and opened a second Dashboard beside the person's own; a live
-  // session of the repo is never a flag's to pass - it takes the task by message, and only who opened it closes it
-  for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ", " + addr(s.pid) + ") => hand it the task by SendMessage to that address; never a second session in one repo. Spent and opened by the person => tell the person a new session is needed; only who opened it closes it. There is no flag for this block.");
+  // session of the repo is never a flag's to pass - it takes the task by message; a spent one hands over itself (zemory next)
+  for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ", " + addr(s.pid) + ") => hand it the task by SendMessage to that address; never a second session in one repo. Spent => send it the task to write into its 04_TODO.md, then harness-session-close and zemory next: it opens its own successor and closes itself. There is no flag for this block.");
   for (const p of opened) {
     if (inRepo.some((s) => s.pid === p.pid)) continue;
     why.push("  - an opened session is still alive: " + nameOf(p.cmd) + " (pid " + p.pid + ", " + addr(p.pid) + ") => one opened session at a time: it reports, runs session-close and is closed (claude, mail waiter, window) before the next one opens.");

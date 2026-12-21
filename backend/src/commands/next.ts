@@ -1,4 +1,4 @@
-// zemory renew - a spent session hands its repo to a new session of its own and closes itself (the person 21/12: agents did not
+// zemory next - a spent session hands its repo to a new session of its own and closes itself (the person 21/12: agents did not
 // close or open their own sessions, the person did it by hand every time; one shared script, called from one shared skill).
 // The session runs harness-session-close first; then this command checks that close (session-close run since the last
 // compaction, the tree clean), refuses while another session lives in the repo (no duplicate, skill session-launch), opens
@@ -14,7 +14,7 @@ import { findProjectRoot } from "../core/config.js";
 import { launchedName, probeClaude } from "../platform/claude-probe.js";
 
 const USAGE = [
-  "zemory renew [--next \"<what the new session goes on with>\"] [--check] [--dry]",
+  "zemory next [--next \"<what the new session goes on with>\"] [--check] [--dry]",
   "  run by a spent session AFTER harness-session-close: opens a new session of this repo and closes this one",
   "  --check  only say whether this session is spent and ready   --dry  every check and the launch line, nothing opened or closed",
 ];
@@ -22,7 +22,7 @@ const USAGE = [
 const claudeHome = (): string => process.env.ZEMORY_CLAUDE_HOME || join(homedir(), ".claude");
 export const projectDir = (repo: string): string => join(claudeHome(), "projects", repo.replace(/[:\\/_. ]/g, "-"));
 
-/** What still stops a renew, read from the session's transcript and `git status --short`; [] = ready. */
+/** What still stops a hand-over, read from the session's transcript and `git status --short`; [] = ready. */
 export function closeGaps(transcript: string, gitStatus: string): string[] {
   const gaps: string[] = [];
   const at = transcript.lastIndexOf('"compact_boundary"');
@@ -43,7 +43,7 @@ export function pickName(repoFolder: string, taken: Set<string>, now = new Date(
 /** The first message (shown to the new session, so in the person's language): one line wt cannot split (no ; " ` or line break). */
 export function firstMessage(oldName: string, next: string): string {
   const clean = (s: string) => s.replace(/[;`]/g, ",").replace(/"/g, "'").replace(/[\r\n]+/g, " ").trim();
-  return clean(`làm tiếp${next ? ": " + next : ""}. Phiên trước ${oldName} đã chốt sổ rồi tự đóng bằng zemory renew, đọc khối bàn giao mới nhất trong docs/agent/04_TODO.md rồi làm mục mở đầu tiên.`);
+  return clean(`làm tiếp${next ? ": " + next : ""}. Phiên trước ${oldName} đã chốt sổ rồi tự đóng bằng zemory next, đọc khối bàn giao mới nhất trong docs/agent/04_TODO.md rồi làm mục mở đầu tiên.`);
 }
 
 /** Session names already used in the repo: the last customTitle of each transcript written today, and the live ones. */
@@ -98,10 +98,10 @@ function spentOf(repo: string, transcript: string): string | null {
   return (createRequire(import.meta.url)(latch) as { spentOf: (f: string) => string | null }).spentOf(transcript);
 }
 
-export async function cmdRenew(args: string[]): Promise<void> {
+export async function cmdNext(args: string[]): Promise<void> {
   const val = (n: string) => { const i = args.indexOf(n); return i >= 0 ? String(args[i + 1] ?? "") : ""; };
   const check = args.includes("--check"), dry = args.includes("--dry"), next = val("--next");
-  const fail = (msg: string) => { console.log("zemory renew: " + msg); process.exitCode = 1; };
+  const fail = (msg: string) => { console.log("zemory next: " + msg); process.exitCode = 1; };
   if (args.some((a) => a.startsWith("--") && !["--check", "--dry", "--next"].includes(a))) { for (const l of USAGE) console.log(l); process.exitCode = 1; return; }
   const sid = process.env.CLAUDE_CODE_SESSION_ID || "";
   const pr = probeClaude({ self: process.pid });
@@ -120,7 +120,7 @@ export async function cmdRenew(args: string[]): Promise<void> {
   const live = pr.procs.map((p) => p.pid);
   const others = recs.filter((r) => r.pid !== me.pid && live.includes(r.pid) && sameDir(findProjectRoot(r.cwd) ?? r.cwd, repo));
   const oldName = me.name || launchedName(pr.procs.find((p) => p.pid === me.pid)?.cmd ?? "") || sid;
-  console.log(`zemory renew: ${oldName} · ${repo}\n  spent: ${spent ?? "no"}\n  close: ${gaps.length ? gaps.join(" · ") : "done (session-close since the last compaction, tree clean)"}\n  other live session here: ${others.map((o) => o.name + " pid " + o.pid).join(", ") || "none"}`);
+  console.log(`zemory next: ${oldName} · ${repo}\n  spent: ${spent ?? "no"}\n  close: ${gaps.length ? gaps.join(" · ") : "done (session-close since the last compaction, tree clean)"}\n  other live session here: ${others.map((o) => o.name + " pid " + o.pid).join(", ") || "none"}`);
   if (check) { if (!spent || gaps.length || others.length) process.exitCode = 1; return; }
   if (!spent) return fail("this session is not spent (compacted and closed since, or its context at 80%): go on working here");
   if (gaps.length) return fail("not closed yet - " + gaps.join(" · "));
