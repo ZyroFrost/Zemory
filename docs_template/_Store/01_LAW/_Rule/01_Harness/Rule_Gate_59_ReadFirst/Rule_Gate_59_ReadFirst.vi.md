@@ -1,15 +1,15 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
-# Rule_Gate_59_ReadFirst — Read before the first write
+# Rule_Gate_59_ReadFirst — Read before the first action
 
 ## Luật là gì
-Trước lần ghi đầu tiên của phiên, agent đọc trọn các luật không có máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần file
-không tính.
+Trước mọi việc trong phiên — một lệnh, một lần tìm, một lần ghi, một tin nhắn, một câu trả lời — agent đọc trọn các luật không có
+máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần file không tính.
 
 ## Khi nào áp
-- Lần Write / Edit / lệnh có ghi đầu tiên của phiên trong một repo.
+- Lời gọi công cụ đầu tiên của phiên trong một repo, dù nó làm gì, và lúc kết thúc lượt đầu tiên.
 - Lần ghi cần đọc riêng: file của một case, thư mục mới, việc khớp một skill.
 
 ## Phải làm gì
@@ -23,12 +23,14 @@ không tính.
 
 ## Ví dụ
 - Tình huống: phiên mới mở repo báo cáo, được giao sửa mẫu email gửi hằng tuần.
-- ✗ Sai: mở file mẫu rồi sửa ngay, chưa đọc luật lõi, hiến pháp, sổ việc và spec của case.
-- ✓ Đúng: đọc đủ phần bắt đọc và spec của case rồi mới ghi; chưa đọc thì lần ghi bị chặn và lời chặn nêu rõ còn thiếu gì.
+- ✗ Sai: chạy `cat` file mẫu và `git status` rồi trả lời luôn lượt đó, chưa đọc luật lõi, hiến pháp, sổ việc và spec của case.
+- ✓ Đúng: đọc đủ phần bắt đọc bằng Read trước, rồi spec của case, rồi mới làm; trước đó mọi lời gọi khác và câu trả lời đều bị
+  chặn, lời chặn nêu rõ còn thiếu gì.
 
 ## Máy kiểm
-- Chốt read-first chặn lần ghi tới khi đọc đủ, và chặn cả lệnh đọc nội dung file (`cat` · `head` · `Get-Content` · `sed -n` ·
-  `grep` / `rg` đứng đầu lệnh, công cụ Grep): chỉ Read mới tính là đọc. git, `zemory` (memory search, peers), liệt kê thư mục, Glob và
-  bộ lọc sau ống dẫn vẫn qua; không có cờ vượt. Cách hoạt động (so theo dòng, nén ngữ cảnh, khoá marker
-  `readFirst`, fail-open): ghi chú guard ở `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3).
+- Chốt read-first giữ mọi lời gọi công cụ trừ Read tới khi đọc đủ: mọi lệnh (cả lệnh chỉ xem: `cat`, `git status`,
+  `zemory peers`), Grep, Glob, subagent, tin nhắn sang phiên khác, tải trang web, công cụ MCP. Hook Stop giữ lúc kết thúc lượt
+  theo cùng cách, mỗi lượt một lần. Chỉ Read mới tính là đọc; Read file nào cũng qua. Đọc đủ rồi, lệnh có tác động vẫn cần các file
+  của riêng nó (Do 2). Không có cờ vượt. Cách hoạt động (so theo dòng, nén ngữ cảnh, khoá marker `readFirst`, fail-open): ghi chú
+  guard ở `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3); test `read-first.test.mjs` của zemory.
 - Chốt chỉ tính một skill là đã đọc kể từ lần nén ngữ cảnh gần nhất: skill đọc trước đó bị đòi lại, và lần ghi mà cửa của nó cần bị chặn tới khi đọc xong (Do 4); test `read-first-compact.test.mjs` của zemory.

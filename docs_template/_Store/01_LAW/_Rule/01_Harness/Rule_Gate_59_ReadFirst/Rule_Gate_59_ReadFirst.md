@@ -2,19 +2,19 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 15
+version: 16
 kind: action
 code: 01_Harness
 generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
 ---
-# Rule_Gate_59_ReadFirst — Read before the first write
+# Rule_Gate_59_ReadFirst — Read before the first action
 
 ## What
-Before the first write of a session, the agent reads in full the laws no machine holds, the repo's filled constitution and the
-TODO ledger. Reading a little of a file does not count.
+Before anything else in a session — a command, a search, a write, a message, an answer — the agent reads in full the laws no
+machine holds, the repo's filled constitution and the TODO ledger. Reading a little of a file does not count.
 
 ## When
-- The first Write / Edit / writing command of a session in a repo.
+- The first tool call of a session in a repo, whatever it does, and the end of its first turn.
 - A write that needs its own reading: a case file, a new folder, work that matches a skill.
 
 ## Do
@@ -28,15 +28,17 @@ TODO ledger. Reading a little of a file does not count.
 
 ## Example
 - Situation: a new session opens a report repo to change the weekly e-mail template.
-- ✗ Wrong: open the template and edit it straight away, without the core laws, the constitution, the ledger and the case spec.
-- ✓ Right: read what is required and the case spec, then write; without them the write is blocked and the block lists what is
-  still missing.
+- ✗ Wrong: run `cat` on the template and `git status`, then answer the turn, without the core laws, the constitution, the ledger
+  and the case spec.
+- ✓ Right: read what is required with Read first, then the case spec, then work; before that every other call and the answer
+  are blocked, and the block lists what is still missing.
 
 ## Check
-- The read-first latch blocks the write until everything required is read, and so a command that reads a file's content (`cat` ·
-  `head` · `Get-Content` · `sed -n` · `grep` / `rg` at the head of a command, the Grep tool): only Read counts as reading. git,
-  `zemory` (memory search, peers), a listing, Glob and a pipe filter still pass; there is no flag. How it works (line counts,
-  compaction, the marker key `readFirst`, fail-open): the guard notes in `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3).
+- The read-first latch holds every tool call but Read until everything required is read: every command (a look too: `cat`,
+  `git status`, `zemory peers`), Grep, Glob, a subagent, a message to another session, a web fetch, an MCP tool. The Stop hook
+  holds the end of a turn the same way, once per turn. Only Read counts as reading; a Read of any file passes. Once read, a
+  command that acts still needs its own files (Do 2). There is no flag. How it works (line counts, compaction, the marker key
+  `readFirst`, fail-open): the guard notes in `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3); tests `read-first.test.mjs` of zemory.
 - The latch counts a skill as read only since the last context compaction: a skill read before it is asked for again, and the write its door needs is blocked until it is read (Do 4); test `read-first-compact.test.mjs` of zemory.
 
 ## Links · Liên kết

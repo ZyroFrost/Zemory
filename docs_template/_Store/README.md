@@ -223,7 +223,7 @@ Rule_Gate_27_HarnessLanguage/
 3. Hệ nhiều repo cùng chung bất biến ⇒ viết một lần ở repo trung tâm; mỗi repo dùng bất biến đó ghi `Cons.md` trỏ về repo
    trung tâm và chỉ thêm phần riêng.
 4. Hiến pháp chỉ siết thêm luật chung, không nới hay trái luật chung.
-5. `conform` đỏ khi còn khung chưa viết; read-first đòi đọc mọi `Cons.md` đã viết trước lần ghi đầu.
+5. `conform` đỏ khi còn khung chưa viết; read-first đòi đọc mọi `Cons.md` đã viết trước mọi việc của phiên.
 
 ## 9. Nắn một repo có sẵn về chuẩn
 

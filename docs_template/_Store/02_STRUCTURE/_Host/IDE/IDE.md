@@ -1,7 +1,7 @@
 ---
 id: Host_IDE
 name: host-ide
-version: 15
+version: 16
 kind: host
 ---
 # IDE The IDE host — the agent inside a code editor
@@ -17,7 +17,7 @@ kind: host
 ## The machine gates (guard)
 
 - `zemory hook guard` generates the gates from the marker `.harness.json` (keys `protected` · `secretNames` · `allowedRoots` · `allowedSqlServers` · `repoGates` · `readFirst`): `policy.json` (the compiled laws) · `guard.cjs` (the `PreToolUse` hook, blocking before an action touches the disk or the network) · `precommit-guard.cjs` (blocks secrets from entering staging, commits made by a person included).
-- The guard is the standard, not an option: the command plugs the guard into `.claude/settings.json` › `PreToolUse` with a matcher covering `Write|Edit|MultiEdit|NotebookEdit|Read|Bash|PowerShell|Agent|Task|Workflow`, keeping every other hook of the repo. Pre-commit is plugged in when the repo has none; a repo with its own pre-commit ⇒ reported, the line calling the guard is added by hand.
+- The guard is the standard, not an option: the command plugs the guard into `.claude/settings.json` › `PreToolUse` with a matcher covering `Write|Edit|MultiEdit|NotebookEdit|Read|Bash|PowerShell|Agent|Task|Workflow|Grep|Glob|SendMessage|Monitor|WebFetch|WebSearch|mcp__.*`, keeping every other hook of the repo. Pre-commit is plugged in when the repo has none; a repo with its own pre-commit ⇒ reported, the line calling the guard is added by hand.
 - Each law with a hook carries `hook*.cjs` in its folder; the guard calls each file in turn.
 - Check: `zemory doctor` reds when the guard is not plugged in or the matcher misses a tool; `zemory gates --all` measures whether every repo really runs the guard · pre-commit.
 
@@ -44,7 +44,8 @@ kind: host
 ## Read before writing (`Rule_Gate_59_ReadFirst`)
 
 - The read-first gate compares line by line: a line already seen (through Read, or written by the agent with Edit/Write) need not be read again; a file changed outside Edit/Write ⇒ only the changed lines are asked for.
-- A context compaction does not force reading the core, the constitution, the ledger or a spec again: the `SessionStart` hook puts back the core and the constitution verbatim. A skill is different: only a Read of it (or its load by name) after the last compaction (the transcript's `compact_boundary` record) counts, so the first write of its area after a compaction asks for it again. Commands reading Global Memory and looking up sessions (`zemory memory …` · `peers` · `graph`) are not blocked.
+- A context compaction does not force reading the core, the constitution, the ledger or a spec again: the `SessionStart` hook puts back the core and the constitution verbatim. A skill is different: only a Read of it (or its load by name) after the last compaction (the transcript's `compact_boundary` record) counts, so the first write of its area after a compaction asks for it again.
+- Until the required list is read, every call but Read is held, a look too (`cat` · `git status` · `zemory memory …` · `peers`), and so is the end of the turn: `zemory hook stop` calls the latch's `readFirstAtStop` and holds the answer once per turn (the second stop, `stop_hook_active`, passes). Once read, a command that only looks passes; one that acts may still need its own files.
 - More files to read first: the marker key `readFirst`. A host that writes no transcript ⇒ let through (fail-open).
 
 ## Sessions and messages between sessions
