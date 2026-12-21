@@ -60,8 +60,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 22 | `.claude/skills/harness-reconcile/Skill_Harness_Reconcile.vi.md` | 83 |
 | 23 | `.claude/skills/harness-repo-move/SKILL.md` | 85 |
 | 24 | `.claude/skills/harness-repo-move/Skill_Harness_RepoMove.vi.md` | 78 |
-| 25 | `.claude/skills/harness-session-close/SKILL.md` | 304 |
-| 26 | `.claude/skills/harness-session-close/Skill_Harness_SessionClose.vi.md` | 294 |
+| 25 | `.claude/skills/harness-session-close/SKILL.md` | 306 |
+| 26 | `.claude/skills/harness-session-close/Skill_Harness_SessionClose.vi.md` | 296 |
 | 27 | `.claude/skills/harness-session-close/flow.json` | 96 |
 | 28 | `.claude/skills/harness-session-open/SKILL.md` | 126 |
 | 29 | `.claude/skills/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 114 |
@@ -418,11 +418,11 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 380 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Skill_Harness_RepoMove.md` | 85 |
 | 381 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/Skill_Harness_RepoMove.vi.md` | 78 |
 | 382 | `docs/agent/03_SKILLS/Skill_Harness_RepoMove/gate.json` | 24 |
-| 383 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Claude/harness-session-close/SKILL.md` | 304 |
-| 384 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Claude/harness-session-close/Skill_Harness_SessionClose.vi.md` | 294 |
+| 383 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Claude/harness-session-close/SKILL.md` | 306 |
+| 384 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Claude/harness-session-close/Skill_Harness_SessionClose.vi.md` | 296 |
 | 385 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Claude/harness-session-close/flow.json` | 96 |
-| 386 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md` | 304 |
-| 387 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.vi.md` | 294 |
+| 386 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.md` | 306 |
+| 387 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.vi.md` | 296 |
 | 388 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/flow.json` | 96 |
 | 389 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/gate.json` | 79 |
 | 390 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/SKILL.md` | 126 |

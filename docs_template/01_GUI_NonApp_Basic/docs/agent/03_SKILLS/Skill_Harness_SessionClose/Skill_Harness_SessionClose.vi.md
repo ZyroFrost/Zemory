@@ -1,5 +1,5 @@
 ---
-version: 38
+version: 39
 lang: vi
 ---
 
@@ -255,7 +255,8 @@ nhận canh từ danh sách đó (`Skill_Harness_SessionOpen` bước 3 mục 3)
 
 ## Phiên cạn tự bàn giao (`zemory next`)
 
-Người dùng không bao giờ phải tự tay mở hay đóng phiên: phiên cạn tự mở phiên kế tiếp rồi tự đóng.
+Người dùng không bao giờ phải tự tay mở hay đóng phiên: phiên cạn tự /clear ngay trong cửa sổ của nó rồi bắt đầu lại từ khối
+bàn giao.
 - Các bước máy của skill này (quét ở Bước 0, dời sổ và commit ở Bước 3, dọn ở Bước 3b, validate và cây sạch ở Bước cuối) được kê
   trong `flow.json` nằm cạnh skill; `zemory next` chạy đúng các bước đó, y như chạy tay. Sửa skill thì sửa cùng `flow.json`: chữ
   của skill nêu một lệnh `zemory` mà flow không chạy cũng không để cho agent, hoặc flow có bước mà chữ không nêu, thì `zemory next`
@@ -265,11 +266,12 @@ Người dùng không bao giờ phải tự tay mở hay đóng phiên: phiên c
   khi còn lượt chạy có wrapper của phiên này đang sống.
 - Sau bản báo cáo, chạy `zemory next --check`. Lệnh cho biết phiên này đã cạn chưa (đã nén và đã chốt phiên từ đó, hoặc context
   từ 80%), chốt phiên đã đủ chưa (skill này đã chạy sau lần nén cuối, cây sạch) và repo còn phiên nào khác đang sống không.
-- Cạn và đủ ⇒ chạy ngay `zemory next --next "<mục mở đầu tiên>"`, không hỏi. Lệnh mở phiên mới của repo trong cửa sổ riêng (tên
-  theo ngày hôm nay, tin đầu "làm tiếp …" chỉ tới khối bàn giao), chờ bằng chứng phiên mới đã chạy, rồi đóng phiên này: tiến
-  trình claude, trình chờ thư, cửa sổ.
-- Việc repo khác giao sang (skill `session-launch`) được ghi vào `04_TODO.md` trước khi đóng, để phiên mới làm; bản báo nêu địa chỉ
-  phải báo kết quả về.
+- Cạn và đủ ⇒ chạy ngay `zemory next --next "<mục mở đầu tiên>"`, không hỏi, rồi kết thúc lượt bằng một dòng, không gọi thêm công
+  cụ nào. Lệnh để lại một tác vụ ẩn chạy một lần: chờ lượt kết thúc, gõ `/clear` vào ô nhập của chính phiên này rồi gõ tin đầu
+  ("làm tiếp …" chỉ tới khối bàn giao): vẫn cửa sổ đó, vẫn chỗ đó, một cuộc trò chuyện mới chạy `harness-session-open`. Kết quả ghi
+  vào `docs/.harness-state/next.log`.
+- Việc repo khác giao sang (skill `session-launch`) được ghi vào `04_TODO.md` trước khi đóng, để phiên sau khi /clear làm; bản báo
+  nêu địa chỉ phải báo kết quả về.
 - Lệnh từ chối ⇒ làm đúng điều nó nêu (chốt nốt, commit) rồi chạy lại. Repo còn phiên khác đang sống ⇒ không bao giờ mở phiên thứ
   hai: việc gửi cho phiên đó bằng `SendMessage`.
 - Chưa cạn ⇒ phiên làm tiếp.
