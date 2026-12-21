@@ -220,7 +220,8 @@
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst",
     "docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_101_SmallCodeNoRepeat",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun",
-    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole"
+    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole",
+    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown"
   ],
   "act_doors": [
     {
@@ -834,6 +835,7 @@
     "log_delete": ".allow-log-delete",
     "mail": ".allow-mail",
     "agent": ".allow-agent",
+    "handoff": ".allow-handoff",
     "launch": ".allow-launch",
     "keep_window": ".allow-keep-window",
     "kill_busy": ".allow-kill-busy"

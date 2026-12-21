@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
@@ -19,6 +19,9 @@ trả lại trọn ngữ cảnh đó một lần nữa, còn người dùng ng�
 3. Brief giao subagent chỉ nêu đích và câu hỏi; không bao giờ bảo subagent đọc chuẩn, template hay spec mà phiên chính đã có.
 4. Người dùng gọi đích danh subagent hay workflow cho một việc lớn ⇒ được chạy một lần: cờ một lần `.allow-agent`, chỉ tạo sau lời
    yêu cầu đó trong phiên.
+5. Lời giao xuống cây quản lý theo `Rule_Gate_105_HandoffDown` (`zemory agent give`) không phải subagent: nó chạy thành một
+   phiên trong repo nhận, có sổ, ngân sách, heartbeat và lời duyệt của người dùng. Công cụ `Agent` của host vẫn chịu luật này ở
+   mọi tầng của cây.
 
 ## Ví dụ
 - Tình huống: chép giao diện từ một template đã duyệt; phiên chính đã đọc template 180 KB và chuẩn thiết kế.
@@ -33,3 +36,4 @@ trả lại trọn ngữ cảnh đó một lần nữa, còn người dùng ng�
 - Matcher của guard phủ `Agent|Task|Workflow` (`zemory doctor` báo đỏ repo có cấu hình host thiếu chúng).
 - Ví dụ cổng trong `gate.json` chạy lại một brief lớn (bị chặn) và một việc vặt nhỏ (cho qua).
 - Do 2; judgment: việc vặt nào hợp được cân trước lệnh gọi; hook của Do 1 giữ cỡ của nó.
+- Do 5; judgment: một quyền, không phải bổn phận - lời giao mang chốt kiểm riêng theo `Rule_Gate_105_HandoffDown`.

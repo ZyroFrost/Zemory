@@ -346,7 +346,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
       // 02-82: ONE mail send the person allowed in the session.
       mail: ".allow-mail",
       // 02-93: ONE subagent or workflow with a large brief, after the person asked for it in the session.
-      agent: ".allow-agent",
+      agent: ".allow-agent", handoff: ".allow-handoff", // Rule_Gate_105: approving a handoff down the tree, on the person's word
       // skill session-launch: ONE more Claude session opened while another opened one is alive, or a second in one repo,
       // on the person's own word (session-latch.cjs)
       launch: ".allow-launch", keep_window: ".allow-keep-window", kill_busy: ".allow-kill-busy", // the window of a killed session stays (session-latch.cjs checkClosed)
