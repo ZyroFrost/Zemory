@@ -29,10 +29,10 @@ quả được đo lại, và mỗi lượt có ngân sách cùng lời duyệt 
 7. Đo trước khi bật: thử ở một phòng ban, so token và độ đúng với việc phiên chính tự làm cùng việc đó; không thắng ⇒ không bật.
 
 ## Ví dụ
-- Tình huống: zemory được nhờ đối soát doanh thu tháng của `Dept_Finance`, repo có marker khai `owner` là `_DB_DataWarehouse`.
+- Tình huống: zemory được nhờ đối soát doanh thu tháng của `Dept_Finance`, repo có marker khai `owner` là `DW_Hub`.
 - ✗ Sai: zemory chạy `zemory agent give --to Dept_Finance --goal "check revenue"` không đầu vào, không điều kiện xong, không
   ngân sách, và dán sáu file plan vào mục tiêu — xuống hai cấp, không trần, lời giao mà phiên nhận phải đọc lại.
-- ✓ Đúng: zemory giao `_DB_DataWarehouse` lời giao `--goal "revenue check of 2026-11" --inputs "GM msg 48213" --done "the
+- ✓ Đúng: zemory giao `DW_Hub` lời giao `--goal "revenue check of 2026-11" --inputs "GM msg 48213" --done "the
   three totals agree with the ledger" --return "the totals and the query used" --budget 2`; người dùng duyệt; kết quả về kèm
   các tổng, zemory đếm lại rồi mới báo.
 

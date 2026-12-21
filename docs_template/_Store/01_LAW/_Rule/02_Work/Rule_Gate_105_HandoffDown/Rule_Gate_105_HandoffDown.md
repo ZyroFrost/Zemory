@@ -34,11 +34,11 @@ stays short, the level stays one, the result is measured again and every run has
    work; no win ⇒ it stays off.
 
 ## Example
-- Situation: zemory is asked for the monthly revenue check of `Dept_Finance`, a repo whose marker names `_DB_DataWarehouse` as
+- Situation: zemory is asked for the monthly revenue check of `Dept_Finance`, a repo whose marker names `DW_Hub` as
   `owner`.
 - ✗ Wrong: zemory runs `zemory agent give --to Dept_Finance --goal "check revenue"` with no inputs, no done-when and no budget,
   and pastes six plan files into the goal — two levels down, no ceiling, a brief the receiving session must re-read.
-- ✓ Right: zemory gives `_DB_DataWarehouse` the brief `--goal "revenue check of 2026-11" --inputs "GM msg 48213" --done "the
+- ✓ Right: zemory gives `DW_Hub` the brief `--goal "revenue check of 2026-11" --inputs "GM msg 48213" --done "the
   three totals agree with the ledger" --return "the totals and the query used" --budget 2`; the person approves it; the result
   comes back with its totals, and zemory counts them again before reporting.
 
