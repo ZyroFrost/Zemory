@@ -107,8 +107,9 @@ export async function cmdNext(args: string[]): Promise<void> {
   const pr = probeClaude({ self: process.pid });
   if (!sid || !pr) return fail("not inside a Claude Code session on Windows (no CLAUDE_CODE_SESSION_ID, or the probe failed): nothing done");
   const recs = sessionRecords();
-  const me = recs.find((r) => r.sessionId === sid && pr.ancestors.includes(r.pid));
-  if (!me) return fail(`this session (${sid}) has no live registry file among its parent processes: nothing done`);
+  // by the session id and a live claude.exe, not by ancestry: the installed exe runs the command outside the session's process chain
+  const me = recs.find((r) => r.sessionId === sid && pr.procs.some((p) => p.pid === r.pid));
+  if (!me) return fail(`this session (${sid}) has no registry file with a live claude.exe: nothing done`);
   const repo = findProjectRoot(me.cwd) ?? me.cwd;
   const pdir = projectDir(repo), transcript = join(pdir, sid + ".jsonl");
   let text = "";
