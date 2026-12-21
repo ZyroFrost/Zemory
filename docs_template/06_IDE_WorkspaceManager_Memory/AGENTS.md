@@ -19,8 +19,8 @@ Repo này dùng harness của zemory, hệ **WORKSPACE-MANAGER**: repo tổng qu
    - Rồi liệt kê một lần mọi luật `docs/agent/01_LAW/_Rule/Rule_*/` (tên đầy đủ) và hỏi giữ · sửa · bỏ. Bỏ một luật =
      thêm `retired: true` vào đầu file luật, giữ folder và số (`Rule_Gate_10_DestructiveOps`). Chưa trả lời ⇒ giữ mặc định.
 2. **Luật tự đến, không phải đọc trước** — mỗi loại một đường:
-   - `Core` và `Keys` (luật phán đoán) cùng hiến pháp của repo: phiên mới phải đọc chúng trước lần ghi đầu tiên (guard đọc-trước
-     nêu đúng danh sách và chặn lần ghi đầu cho tới khi đọc xong); sau mỗi lần nén, lõi luật được chèn lại nguyên văn;
+   - `Core` và `Keys` (luật phán đoán) cùng hiến pháp của repo: phiên mới phải đọc chúng trước mọi việc (guard đọc-trước nêu
+     đúng danh sách và chặn mọi lời gọi trừ Read, cả câu trả lời cuối lượt, cho tới khi đọc xong); sau mỗi lần nén, lõi luật được chèn lại nguyên văn;
    - `Keys` còn nhắc lại một dòng khi câu gõ trúng từ khoá của luật đó;
    - `Gate` chặn đúng lúc định làm sai — câu chặn mang tên đầy đủ và đường dẫn tới luật; agent đọc luật đó rồi mới làm tiếp.
 3. **Đọc `docs/agent/04_TODO.md`** và mọi `Cons.md` đã viết trước khi làm.

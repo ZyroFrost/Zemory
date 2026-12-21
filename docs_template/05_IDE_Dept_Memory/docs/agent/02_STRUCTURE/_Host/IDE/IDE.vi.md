@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -15,7 +15,7 @@ lang: vi
 ## Bộ chốt máy (guard)
 
 - `zemory hook guard` sinh bộ chốt từ marker `.harness.json` (khoá `protected` · `secretNames` · `allowedRoots` · `allowedSqlServers` · `repoGates` · `readFirst`): `policy.json` (luật đã dịch) · `guard.cjs` (hook `PreToolUse`, chặn trước khi hành động chạm đĩa hoặc mạng) · `precommit-guard.cjs` (chặn bí mật lọt vào staging, kể cả commit do người làm).
-- Guard là chuẩn, không phải tuỳ chọn: lệnh tự cắm guard vào `.claude/settings.json` › `PreToolUse` với matcher đủ `Write|Edit|MultiEdit|NotebookEdit|Read|Bash|PowerShell|Agent|Task|Workflow`, giữ nguyên mọi hook khác của repo. Pre-commit tự cắm khi repo chưa có; repo đã có pre-commit riêng ⇒ báo ra, thêm dòng gọi guard bằng tay.
+- Guard là chuẩn, không phải tuỳ chọn: lệnh tự cắm guard vào `.claude/settings.json` › `PreToolUse` với matcher đủ `Write|Edit|MultiEdit|NotebookEdit|Read|Bash|PowerShell|Agent|Task|Workflow|Grep|Glob|SendMessage|Monitor|WebFetch|WebSearch|mcp__.*`, giữ nguyên mọi hook khác của repo. Pre-commit tự cắm khi repo chưa có; repo đã có pre-commit riêng ⇒ báo ra, thêm dòng gọi guard bằng tay.
 - Mỗi luật có hook mang `hook*.cjs` trong folder luật; guard gọi lần lượt từng file.
 - Phép kiểm: `zemory doctor` đỏ khi guard chưa cắm hoặc matcher thiếu công cụ; `zemory gates --all` đo mọi repo có thật sự chạy guard · pre-commit.
 
@@ -42,7 +42,8 @@ lang: vi
 ## Đọc trước khi ghi (`Rule_Gate_59_ReadFirst`)
 
 - Chốt read-first so theo nội dung từng dòng: dòng đã thấy (qua Read, hoặc tự ghi bằng Edit/Write) không phải đọc lại; file đổi ngoài Edit/Write ⇒ chỉ đòi đúng các dòng đã đổi.
-- Nén context không bắt đọc lại lõi, hiến pháp, sổ việc hay spec: hook `SessionStart` chèn lại nguyên văn lõi và hiến pháp. Skill thì khác: chỉ lần Read (hoặc nạp theo tên) sau lần nén cuối (bản ghi `compact_boundary` của transcript) mới tính, nên lần ghi đầu vào phần skill lo sau khi nén sẽ đòi đọc lại. Lệnh đọc Global Memory và dò phiên (`zemory memory …` · `peers` · `graph`) không bị chặn.
+- Nén context không bắt đọc lại lõi, hiến pháp, sổ việc hay spec: hook `SessionStart` chèn lại nguyên văn lõi và hiến pháp. Skill thì khác: chỉ lần Read (hoặc nạp theo tên) sau lần nén cuối (bản ghi `compact_boundary` của transcript) mới tính, nên lần ghi đầu vào phần skill lo sau khi nén sẽ đòi đọc lại.
+- Chưa đọc xong danh sách bắt buộc thì mọi lời gọi trừ Read bị giữ, cả lệnh chỉ xem (`cat` · `git status` · `zemory memory …` · `peers`), và cả lúc kết thúc lượt: `zemory hook stop` gọi `readFirstAtStop` của chốt và giữ câu trả lời mỗi lượt một lần (lần stop thứ hai, `stop_hook_active`, cho qua). Đọc xong thì lệnh chỉ xem qua; lệnh có tác động có thể vẫn cần file của riêng nó.
 - Khai thêm file bắt đọc: khoá marker `readFirst`. Host không ghi transcript ⇒ cho qua (fail-open).
 
 ## Phiên và nhắn liên phiên
