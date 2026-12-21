@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Mọi việc chạy dài hay chạy nền đều báo nhịp về phiên theo nhịp đã đo

@@ -173,9 +173,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 135 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 86 |
 | 136 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/gate.json` | 214 |
 | 137 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs` | 146 |
-| 138 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.md` | 50 |
-| 139 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.vi.md` | 45 |
-| 140 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/gate.json` | 276 |
+| 138 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.md` | 55 |
+| 139 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.vi.md` | 49 |
+| 140 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/gate.json` | 332 |
 | 141 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 81 |
 | 142 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.vi.md` | 68 |
 | 143 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/gate.json` | 267 |

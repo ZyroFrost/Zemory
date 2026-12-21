@@ -120,6 +120,28 @@
     {
       "note": "a request this rule's keywords catch",
       "prompt": "sao cứ hiện cửa sổ powershell lên vậy, chạy ẩn đi"
+    },
+    {
+      "note": "a scheduled task whose program is a variable set to node in the same command (21/12)",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$node = (Get-Command node).Source\n$a = New-ScheduledTaskAction -Execute $node -Argument 'heartbeat.mjs --label gate -- powershell -File deploy.ps1' -WorkingDirectory $repo\nRegister-ScheduledTask -TaskName 'X_Gate' -Action $a"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a scheduled task whose program is a variable the command never sets",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$a = New-ScheduledTaskAction -Execute $exe -Argument 'run.mjs'\nRegister-ScheduledTask -TaskName 'X' -Action $a"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
     }
   ],
   "pass": [
@@ -271,6 +293,40 @@
     {
       "note": "an unrelated request",
       "prompt": "đọc giúp file này"
+    },
+    {
+      "note": "a check started and waited for while a feature is built may show its window (21/12, the user)",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process powershell -ArgumentList '-File test_ui.ps1' -Wait"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a scheduled task through wscript and a .vbs held in a variable",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$w = 'wscript.exe'\n$a = New-ScheduledTaskAction -Execute $w -Argument 'run_hidden.vbs'\nRegister-ScheduledTask -TaskName 'X' -Action $a"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a spawn in a test file: a test runs in the agent's shell, never in the product (21/12)",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "backend/test/run.test.mjs",
+        "content": "import { spawnSync } from \"node:child_process\";\nspawnSync(process.execPath, [\"x.mjs\"]);\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
     }
   ]
 }

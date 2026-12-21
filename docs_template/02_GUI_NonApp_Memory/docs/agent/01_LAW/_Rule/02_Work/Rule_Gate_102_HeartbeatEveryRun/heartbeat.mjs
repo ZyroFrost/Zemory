@@ -120,7 +120,7 @@ if (has('--watch')) {
   // quoted for the shell that runs it; a single word is run as written (`-- "a && b"` chains on purpose).
   const quote = a => /^[\w@%+=:,./\\-]+$/.test(a) ? a : process.platform === 'win32' ? '"' + a.replace(/"/g, '\\"') + '"' : "'" + a.replace(/'/g, "'\\''") + "'";
   const line = cmd.length === 1 ? cmd[0] : cmd.map(quote).join(' ');
-  const child = spawn(line, {shell: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32'});
+  const child = spawn(line, {shell: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true});
   write(`START ${label} every=${every} stall=${stall} pid=${child.pid} wrapper=${process.pid}${owner ? ` session=${owner}` : ""} basis="${basis}" cmd="${line.slice(0, 160)}"`);
   let lastOut = Date.now(), lastLine = '', cpu = 0, io = 0, cpuAt = Date.now(), alarmed = false;
   const take = s => (d => { s.write(d); const lines = String(d).split(/\r?\n/).filter(x => x.trim()); if (lines.length) { lastLine = lines.at(-1).trim().slice(0, 160); lastOut = Date.now(); } });

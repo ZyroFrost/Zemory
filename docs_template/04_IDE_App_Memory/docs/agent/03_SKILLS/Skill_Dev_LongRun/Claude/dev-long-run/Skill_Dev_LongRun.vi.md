@@ -1,7 +1,7 @@
 ---
 id: Skill_Dev_LongRun
 name: dev-long-run
-version: 2
+version: 3
 type: process
 ---
 
@@ -43,6 +43,10 @@ type: process
 ## 4. Lượt chạy sống lâu hơn phiên
 - Lượt chạy nhiều giờ thì tách ngay từ đầu: scheduled task (`Register-ScheduledTask`, `schtasks /Create`) hay service, wrapper
   nằm bên trong, để nó không chết theo phiên.
+- Task chạy ẩn (`Rule_Gate_104_NoVisibleConsole`): action của nó là `wscript.exe` với một file `.vbs` khởi chạy wrapper ở kiểu cửa
+  sổ 0, không bao giờ gọi thẳng `node`, vì `node` mở một cửa sổ console suốt lượt chạy:
+  `CreateObject("WScript.Shell").Run "node <wrapper> --every … --label … -- <lệnh>", 0, False`, file `.vbs` nằm trong thư mục tạm của
+  lượt chạy, thư mục làm việc của task là repo.
 - Trước khi đóng phiên, liệt kê các lượt của chính phiên chưa có `DONE` (`START … session=<mã phiên này>` trong
   `docs/.harness-state/heartbeat/`). Với mỗi lượt: chờ tới khi xong; hoặc dừng hẳn và ghi vào sổ nó đã làm được gì, còn lại gì;
   hoặc tách nó ra như trên.

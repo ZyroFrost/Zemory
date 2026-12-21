@@ -26,21 +26,41 @@ const HIDDEN = /-(windowstyle|w|win\w*)\s*[:\s]\s*["']?hidden\b|-nonewwindow\b/i
 
 function segments(cmd) { return String(cmd).split(/\r?\n|;|&&|\|\|/); }
 
+// A program or its arguments held in a PowerShell variable set in the same command (`$node = (Get-Command node).Source`,
+// `-Execute $node`) is judged as what the variable holds (21/12: a task ran node in a visible window through `$node`).
+function varsOf(cmd) {
+  const vars = {};
+  for (const m of String(cmd).matchAll(/\$(\w+)\s*=\s*([^\r\n;]+)/g)) vars[m[1].toLowerCase()] = m[2].trim();
+  return vars;
+}
+function resolve(word, vars, depth = 0) {
+  const m = /^\(?\$(\w+)\)?(\.\w+)?$/.exec(String(word).trim());
+  if (!m) return String(word);
+  const v = vars[m[1].toLowerCase()];
+  if (v === undefined || depth > 3) return String(word);
+  const gc = /get-command\s+["']?([\w.-]+)["']?/i.exec(v);
+  if (gc) return gc[1];
+  return resolve(v.replace(/^\(|\)(\.\w+)?$/g, ""), vars, depth + 1);
+}
+const UNSET = /^\(?\$\w+/;
+
 function checkCommand(cmd) {
+  const vars = varsOf(cmd);
   for (const seg of segments(cmd)) {
     // Start-Process and its aliases (start · saps in PowerShell)
     const sp = /(^|[(&|{])\s*(start-process|saps|start)\s+(.+)/i.exec(seg);
     if (sp && !/\bcmd(\.exe)?\s+\/{1,2}c\s+start\b/i.test(seg)) {
       const rest = sp[3];
-      const target = (/-filepath\s+(["'][^"']+["']|\S+)/i.exec(rest) || /^(["'][^"']+["']|\S+)/.exec(rest.trim()) || [])[1] || "";
-      if (CONSOLE.test(" " + target.replace(/["']/g, "") + " ") && !HIDDEN.test(rest)) {
+      const target = resolve((/-filepath\s+(["'][^"']+["']|\S+)/i.exec(rest) || /^(["'][^"']+["']|\S+)/.exec(rest.trim()) || [])[1] || "", vars);
+      // 21/12 (the user): a check started and waited for (-Wait) while a feature is built may show; what is left running hides
+      if (CONSOLE.test(" " + target.replace(/["']/g, "") + " ") && !HIDDEN.test(rest) && !/-wait\b/i.test(rest)) {
         return "this starts the console program " + target + " in a window of its own: `" + seg.trim().slice(0, 160) + "`. " +
           "Right: add -WindowStyle Hidden (or -NoNewWindow), or run it in this shell.";
       }
     }
     // cmd's own `start`: a new window unless /b
     const cs = /\bcmd(\.exe)?\s+\/{1,2}[ck]\s+start\b(.*)/i.exec(seg);
-    if (cs && !/\s\/b\b/i.test(cs[2])) {
+    if (cs && !/\s\/b\b/i.test(cs[2]) && !/\s\/wait\b/i.test(cs[2])) {
       const args = cs[2].replace(/^\s*(""|"[^"]*")?\s*/, "");
       if (CONSOLE.test(" " + args.split(/\s+/)[0].replace(/["']/g, "") + " ")) {
         return "cmd's start opens a new console window: `" + seg.trim().slice(0, 160) + "`. Right: start /b, or run the program directly.";
@@ -49,9 +69,12 @@ function checkCommand(cmd) {
     // a scheduled task that opens a console every time it runs
     const act = /new-scheduledtaskaction\b(.*)/i.exec(seg);
     if (act) {
-      const exe = (/-execute\s+(["'][^"']+["']|\S+)/i.exec(act[1]) || [])[1] || "";
-      const arg = (/-argument\s+(["'][\s\S]*?["']|\S+)/i.exec(act[1]) || [])[1] || "";
+      const exe = resolve((/-execute\s+(["'][^"']+["']|\S+)/i.exec(act[1]) || [])[1] || "", vars);
+      const arg = resolve((/-argument\s+(["'][\s\S]*?["']|\S+)/i.exec(act[1]) || [])[1] || "", vars);
       const e = exe.replace(/["']/g, "");
+      if (UNSET.test(e)) {
+        return "this scheduled task runs a program held in " + e + ", which the command does not set, so it cannot be told hidden: `" + seg.trim().slice(0, 160) + "`. Right: name the program - a hidden launcher (wscript with a .vbs, pythonw, conhost --headless) or PowerShell with -WindowStyle Hidden.";
+      }
       if (/(^|[\\/])(powershell|pwsh)(\.exe)?$/i.test(e) && !/-(windowstyle|w)\s+hidden\b/i.test(arg)) {
         return "this scheduled task runs PowerShell in a visible window every time: `" + seg.trim().slice(0, 160) + "`. Right: -Argument with -WindowStyle Hidden, or a hidden launcher (wscript with a .vbs).";
       }
@@ -87,6 +110,7 @@ const CALL = /(?:(?<![\w.$])|\b(?:cp|child_process|childProcess|proc)\.)(spawn|s
 function checkCode(payload) {
   const a = added(payload);
   if (!a || !/\.(c|m)?(j|t)sx?$/i.test(a.file)) return null;
+  if (/(^|[\\/])(tests?|__tests__)[\\/]|\.(test|spec)\.[cm]?[jt]sx?$/i.test(a.file)) return null; // a test runs in the agent's shell, never in the product
   let whole = a.add;
   try { whole += "\n" + fs.readFileSync(a.file, "utf8"); } catch { /* new file */ }
   if (!/child_process/.test(whole)) return null;
