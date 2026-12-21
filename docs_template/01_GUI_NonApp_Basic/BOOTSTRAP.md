@@ -238,7 +238,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 200 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/Rule_Gate_71_LogNeverDeleted.md` | 65 |
 | 201 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/Rule_Gate_71_LogNeverDeleted.vi.md` | 52 |
 | 202 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted/gate.json` | 38 |
-| 203 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.md` | 43 |
+| 203 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.md` | 44 |
 | 204 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/Rule_Gate_02_ReaderText.vi.md` | 31 |
 | 205 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText/gate.json` | 54 |
 | 206 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/Rule_Gate_24_EolKeep.md` | 46 |
