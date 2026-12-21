@@ -52,9 +52,12 @@ export function liveRuns(repo: string, sid: string, now = Date.now()): string[] 
   for (const n of names) {
     try {
       const t = readFileSync(join(dir, n), "utf8");
-      const start = /^START (\S+) .*?stall=(\d+).*?session=([\w-]+)/m.exec(t);
-      if (!start || start[3] !== sid || /^DONE /m.test(t)) continue;
-      if (now - statSync(join(dir, n)).mtimeMs <= Number(start[2]) * 1000) out.push(start[1]);
+      const start = /^START (\S+) .*?stall=(\d+).*?wrapper=(\d+).*?session=([\w-]+)/m.exec(t);
+      if (!start || start[4] !== sid || /^DONE /m.test(t)) continue;
+      // 21/12: a wrapper killed without DONE beat seconds ago - its run is not alive once the wrapper process is gone
+      let alive = true;
+      try { process.kill(Number(start[3]), 0); } catch (e) { alive = (e as { code?: string }).code === "EPERM"; }
+      if (alive && now - statSync(join(dir, n)).mtimeMs <= Number(start[2]) * 1000) out.push(start[1]);
     } catch { /* torn beat file */ }
   }
   return out;
@@ -71,14 +74,17 @@ export function archiveGaps(out: string): string[] {
 }
 
 /** The tidy rows as report lines, and the blocking ones (the flow's block_rows) as gaps. */
-export function tidyGaps(json: string, block: number[]): CloseRun {
+export function tidyGaps(json: string, block: number[], repo = ""): CloseRun {
   const lines: string[] = [], gaps: string[] = [];
   let rows: Array<{ n: number; what: string; items?: string[] }> = [];
   try { rows = (JSON.parse(json) as { rows: typeof rows }).rows ?? []; } catch { return { lines, gaps: ["tidy: no readable report"] }; }
   const mark = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭";
   rows.forEach((r, i) => {
     lines.push(`  ${mark[i] ?? i + 1} ${r.what}: ${r.n}`);
-    if (block.includes(i) && r.n > 0) gaps.push(`tidy ${mark[i]} ${r.what}: ${r.n} (first: ${(r.items ?? [])[0] ?? "?"})`);
+    // 21/12: a blocking row counts only what lies in this repo - flags in another repo are that repo's to clear (row ⑤ reports them)
+    const own = repo && r.items?.length ? r.items.filter((x) => x.replace(/\\/g, "/").toLowerCase().startsWith(repo.replace(/\\/g, "/").toLowerCase().replace(/\/?$/, "/"))) : r.items ?? [];
+    const n = repo && r.items?.length ? own.length : r.n;
+    if (block.includes(i) && n > 0) gaps.push(`tidy ${mark[i]} ${r.what}: ${n} in this repo (first: ${own[0] ?? "?"})`);
   });
   return { lines, gaps };
 }
@@ -121,7 +127,7 @@ export function closeRun(repo: string, sid: string, check: boolean): CloseRun {
     const r = z(args);
     const tag = `  ${s.section} · zemory ${s.cmd}`;
     if (s.gate === "archive") { lines.push(`${tag}: ${(r.out.split(/\r?\n/).find((l) => /closed item|nothing to do|archived/.test(l)) ?? "ran").trim()}`); gaps.push(...archiveGaps(r.out)); }
-    else if (s.gate === "tidy") { const t = tidyGaps(r.out, s.block_rows ?? []); lines.push(tag + ":", ...t.lines); gaps.push(...t.gaps); }
+    else if (s.gate === "tidy") { const t = tidyGaps(r.out, s.block_rows ?? [], repo); lines.push(tag + ":", ...t.lines); gaps.push(...t.gaps); }
     else if (s.gate === "exit0") { lines.push(`${tag}: ${r.code === 0 ? "green" : "RED"}`); if (r.code !== 0) gaps.push(`zemory ${s.cmd} is red: ` + (r.out.split(/\r?\n/).find((l) => /✗|error|red/i.test(l)) ?? "run it to see").trim()); }
     else lines.push(`${tag}: ran`);
     if (!check && s.commit?.length) {
