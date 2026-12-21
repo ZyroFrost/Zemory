@@ -1,0 +1,109 @@
+/**
+ * plan/44 §5 · §5a — opening a run when there is work: a session in the receiving repo, under the heartbeat wrapper of
+ * Rule_Gate_102 (every run reports its beat). Two ways to open it, one runner and one ledger:
+ * - hidden: `zemory agent exec <id>` runs `claude -p` and records its answer, cost and session;
+ * - window: a Windows Terminal window with an interactive `claude`, the person can watch and type; its end is read from the beat.
+ * No run opens without `approvedAt` (Rule_Gate_105 Do 6). Nothing here kills a session to make room.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { selfRepoRoot } from "../../projects.js";
+import { claudeArgs, claudeWindowArgs, hasMeasurements, parseOutcome, runPrompt } from "./adapters/claude.js";
+import { tellPerson } from "./notify.js";
+import { appendRun, getRun, type Run } from "./runs.js";
+
+const HEARTBEAT = "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs";
+const BASIS = "a claude -p run prints nothing until it ends: a beat every 60 s, 15 min with no output and no cpu = stalled";
+
+export const runLabel = (run: Pick<Run, "id">): string => `agent-${run.id}`;
+/** Where heartbeat.mjs writes the beats of a run: the receiving repo's state folder. */
+export const beatFile = (run: Pick<Run, "id" | "toRoot">): string => join(run.toRoot, "docs", ".harness-state", "heartbeat", `${runLabel(run)}.beat`);
+
+const isNode = (): boolean => /(^|[\\/])node(\.exe)?$/i.test(process.execPath);
+
+/** The command that runs `zemory agent exec <id>`: this node and this CLI, or this executable itself. */
+function execCommand(id: string): string[] {
+  if (!isNode()) return [process.execPath, "agent", "exec", id];
+  const cli = process.argv[1] && existsSync(process.argv[1]) ? process.argv[1] : join(selfRepoRoot(), "dist", "cli.js");
+  return [process.execPath, cli, "agent", "exec", id];
+}
+
+function wrapper(run: Run): string[] {
+  const hb = join(selfRepoRoot(), HEARTBEAT);
+  return [isNode() ? process.execPath : "node", hb, "--every", "60", "--stall", "900", "--label", runLabel(run), "--basis", BASIS, "--"];
+}
+
+export const runEnv = (run: Pick<Run, "id" | "agent">, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({
+  ...env,
+  ZEMORY_AGENT_RUN: run.id,
+  ...(run.agent ? { ZEMORY_AGENT_LEAF: "1" } : {}),
+});
+
+/** Opens an approved run. Throws when it was never approved. */
+export function startRun(run: Run): void {
+  if (!run.approvedAt) throw new Error(`run ${run.id} has no approval (Rule_Gate_105_HandoffDown Do 6)`);
+  const head = wrapper(run);
+  let pid: number | undefined;
+  if (run.mode === "window") {
+    // Windows Terminal reads `;` as its own separator: escaped so a brief can hold one
+    const args = ["-w", "new", "-d", run.toRoot, ...head, "claude", ...claudeWindowArgs(run)].map((a) => a.replace(/;/g, "\\;"));
+    const child = spawn("wt.exe", args, { cwd: run.toRoot, detached: true, stdio: "ignore", windowsHide: true, env: runEnv(run) });
+    pid = child.pid;
+    child.unref();
+  } else {
+    const [cmd, ...rest] = [...head, ...execCommand(run.id)];
+    const child = spawn(cmd, rest, { cwd: run.toRoot, detached: true, stdio: "ignore", windowsHide: true, env: runEnv(run) });
+    pid = child.pid;
+    child.unref();
+  }
+  appendRun({ id: run.id, status: "running", startedAt: new Date().toISOString(), ...(pid ? { pid } : {}) });
+}
+
+const summary = (run: Run): string => `${run.from} → ${run.to}${run.agent ? `/${run.agent}` : ""}`;
+
+/** `zemory agent exec <id>`: the hidden run itself, inside the heartbeat wrapper. Records the outcome and tells the person. */
+export function execRun(id: string, run$: (r: Run) => { stdout: string; status: number | null } = runClaude): Run {
+  const run = getRun(id);
+  if (!run) throw new Error(`no run ${id}`);
+  if (!run.approvedAt) throw new Error(`run ${run.id} has no approval (Rule_Gate_105_HandoffDown Do 6)`);
+  const r = run$(run);
+  const out = parseOutcome(r.stdout, r.status);
+  const measured = out.status === "done" && hasMeasurements(out.result);
+  const end: Partial<Run> & { id: string } = {
+    id: run.id,
+    status: out.status,
+    endedAt: new Date().toISOString(),
+    resultHead: out.result.slice(0, 2000),
+    ...(out.costUsd !== undefined ? { costUsd: out.costUsd } : {}),
+    ...(out.sessionId ? { sessionId: out.sessionId } : {}),
+    ...(out.error ? { error: out.error } : {}),
+    // Do 4: an answer without its measurements goes back at once; one with them waits for the upper node to measure again
+    ...(out.status === "done" && !measured ? { verify: "returned" as const, note: "the answer carries no Measured: section" } : {}),
+  };
+  appendRun(end);
+  const word = out.status === "done" ? (measured ? "finished, measurements attached - measure again, then `zemory agent accept`" : "finished WITHOUT measurements - handed back") : out.status === "budget" ? "stopped at its budget" : `failed (${out.error ?? "error"})`;
+  tellPerson(run.to, `Run ${run.id} (${summary(run)}) ${word}. Goal: ${run.brief.goal}${out.costUsd !== undefined ? ` · cost $${out.costUsd.toFixed(2)}` : ""}`, { title: `run ${out.status}` });
+  return { ...run, ...end } as Run;
+}
+
+/** One `claude -p` in the receiving repo; the brief goes in on stdin, so no shell ever reads it. */
+function runClaude(run: Run): { stdout: string; status: number | null } {
+  const r = spawnSync("claude", claudeArgs(run), {
+    cwd: run.toRoot, input: runPrompt(run), encoding: "utf8", maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: runEnv(run),
+  });
+  return { stdout: String(r.stdout ?? "") + (r.error ? `\n${r.error.message}` : ""), status: r.status };
+}
+
+/** Stops a running or stalled run: its process tree ends, the ledger says stopped. */
+export function stopRun(id: string): Run {
+  const run = getRun(id);
+  if (!run) throw new Error(`no run ${id}`);
+  if (!["running", "stalled", "waiting", "pending"].includes(run.status)) throw new Error(`run ${run.id} is already ${run.status}`);
+  if (run.pid) {
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(run.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+    else try { process.kill(-run.pid, "SIGTERM"); } catch { /* gone already */ }
+  }
+  appendRun({ id: run.id, status: "stopped", endedAt: new Date().toISOString() });
+  return { ...run, status: "stopped" };
+}
