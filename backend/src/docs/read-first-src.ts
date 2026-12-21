@@ -201,7 +201,12 @@ function readFirst(payload, root, policy) {
     return verdict;
   } else if (typeof ti.command === "string" && ti.command) {
     cmd = ti.command;
-    if (!shellActs(cmd)) return null;
+    // 21/12 (a session answered its whole first turn from cat/head, never reading the TODO or the constitution): a command
+    // that reads a file's content is held too until the required list is read with Read - only Read counts as reading.
+    // git status, zemory (memory search, peers), a listing still pass (the person 2026-10-08: looking is never blocked)
+    // only the word that starts a command counts: \`git log | head\` filters git's output, it reads no file
+    const reads = cmd.split(/[;\n]|&&|\|\|/).some((seg) => /^\s*\(?\s*(cat|head|tail|type|less|more|nl|Get-Content|gc|Select-String|sls|grep|egrep|rg|findstr)(\.exe)?\s|^\s*\(?\s*sed\s+-n\b/i.test(seg));
+    if (!shellActs(cmd)) return reads ? readFirstVerdict(root, rf, transcript, [], "") : null;
   } else if (tool === "Read") {
     // The lines this Read will show, remembered now: a session resumed with --resume, or opened by another session, writes no
     // record to its transcript while it runs (a department repo 01/12: resumed at 15:42, transcript last written 10:52), so the
@@ -219,8 +224,10 @@ function readFirst(payload, root, policy) {
       } catch { /* not a readable text file: nothing to remember */ }
     }
     return null;
+  } else if (tool === "Grep") {
+    return readFirstVerdict(root, rf, transcript, [], ""); // reading file content before the required list is read: held too (21/12)
   } else {
-    return null; // Glob · Grep · everything that only looks
+    return null; // everything else that only looks
   }
   return readFirstVerdict(root, rf, transcript, targets, cmd);
 }
