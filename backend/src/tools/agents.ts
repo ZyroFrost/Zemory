@@ -21,7 +21,8 @@ export const AGENT_TOOLS = [
     name: "agent_runs",
     description:
       "The handoff runs of this machine, newest first: who gave what to whom, status (pending · waiting · running · stalled · " +
-      "done · failed · budget · stopped · rejected), re-measure verdict, cost, the head of the result. Read only.",
+      "done · failed · budget · stopped · rejected), re-measure verdict, cost, the head of the result. Read only. WHEN TO CALL: " +
+      "after giving a handoff, to see whether it was approved, ran and came back with its measurements.",
     inputSchema: {
       type: "object",
       properties: { repo: { type: "string", description: "Only runs given by or to this repo folder." }, last: { type: "number", description: "How many (default 20)." } },
