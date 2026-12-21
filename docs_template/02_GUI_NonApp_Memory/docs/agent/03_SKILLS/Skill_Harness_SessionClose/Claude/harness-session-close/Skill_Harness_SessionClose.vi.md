@@ -1,5 +1,5 @@
 ---
-version: 35
+version: 36
 lang: vi
 ---
 
@@ -252,6 +252,20 @@ Rồi `zemory validate` (đọc file trực tiếp — xanh mới coi là chốt
 `zemory tidy` cũng phải bằng 0) → BÁO CÁO. **Không tự `git push`**
 (`Rule_Gate_50_Git`). Bản báo liệt kê những gì còn chạy, mỗi thứ kèm chỗ đang canh (unit · job · log · phiên nó đã mở): phiên sau
 nhận canh từ danh sách đó (`Skill_Harness_SessionOpen` bước 3 mục 3).
+
+## Phiên cạn tự bàn giao (`zemory next`)
+
+Người dùng không bao giờ phải tự tay mở hay đóng phiên: phiên cạn tự mở phiên kế tiếp rồi tự đóng.
+- Sau bản báo cáo, chạy `zemory next --check`. Lệnh cho biết phiên này đã cạn chưa (đã nén và đã chốt phiên từ đó, hoặc context
+  từ 80%), chốt phiên đã đủ chưa (skill này đã chạy sau lần nén cuối, cây sạch) và repo còn phiên nào khác đang sống không.
+- Cạn và đủ ⇒ chạy ngay `zemory next --next "<mục mở đầu tiên>"`, không hỏi. Lệnh mở phiên mới của repo trong cửa sổ riêng (tên
+  theo ngày hôm nay, tin đầu "làm tiếp …" chỉ tới khối bàn giao), chờ bằng chứng phiên mới đã chạy, rồi đóng phiên này: tiến
+  trình claude, trình chờ thư, cửa sổ.
+- Việc repo khác giao sang (skill `session-launch`) được ghi vào `04_TODO.md` trước khi đóng, để phiên mới làm; bản báo nêu địa chỉ
+  phải báo kết quả về.
+- Lệnh từ chối ⇒ làm đúng điều nó nêu (chốt nốt, commit) rồi chạy lại. Repo còn phiên khác đang sống ⇒ không bao giờ mở phiên thứ
+  hai: việc gửi cho phiên đó bằng `SendMessage`.
+- Chưa cạn ⇒ phiên làm tiếp.
 
 ## Bảng soát tài liệu đi cùng thay đổi (`Rule_Gate_34_DocsFollowChange`)
 
