@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -24,6 +24,9 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 2. `-Revert <commit>` vẫn được nhận: nó nêu commit mà bản build gỡ lỗi của nó, để ghi sổ; thứ tự giống mọi lần deploy.
 3. Phép kiểm đó nạp các tên chung, trực tiếp hoặc qua runner của hệ (`Skill_App_ShellUse` §6). App có trang báo cáo còn nạp luật
    báo cáo, và chạy `fxLive` trên mọi trang báo cáo ở từng màn của `REQUIRED_SCREENS`.
+   Phép kiểm phủ mọi trang mà menu của chính app trỏ tới: phép kiểm riêng đi theo một danh sách trang thì gọi `pagesCover` của
+   `scripts/pages_cover.mjs` (trang có trong menu mà thiếu trong danh sách, hay `--only` không khớp trang nào, là đỏ); runner
+   của hệ tự đi theo menu.
 4. Không bao giờ thêm công tắc bỏ phép kiểm (`-SkipLive`, `-NoCheck` ...), và không bao giờ chạy deploy với nó. Phép kiểm chạy sau
    khi cài, không bao giờ không chạy.
 5. Bản ghim ở mức bằng hoặc trên sàn trong `shell_floor.json` cạnh luật này. Repo quản hệ nâng sàn khi một bản build sửa lỗi nặng
