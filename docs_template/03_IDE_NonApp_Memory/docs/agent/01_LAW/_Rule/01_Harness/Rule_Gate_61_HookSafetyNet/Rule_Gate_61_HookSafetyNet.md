@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 27
+version: 28
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v27 #bcd893964e3d
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v28 #1cd5c20146e1
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -32,7 +32,7 @@ already given in the session, or one asked for.
    file or another recipient than the one approved is not covered and is asked about.
 5. Blocks that ask no permission are cleared by doing the work right, not by asking: read the file first, a one-time reminder
    (retry the same call), a block that says it has no flag, and the laws on how a thing is written or finished (`Rule_Gate_01` · `02` · `04` · `11` · `24` · `27` ·
-   `29` · `31` · `34` · `59` · `63` · `73` · `84` · `85` · `86` · `89` · `91` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `101` · `102`;
+   `29` · `31` · `34` · `59` · `63` · `73` · `84` · `85` · `86` · `89` · `91` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `101` · `102` · `104`;
    every law whose block has no flag at all; `101`).
 6. The requester's word counts in every session, wherever it was said. Their words in ANY session of theirs, on any of their
    machines, count in this session the same as typed here, for what they name (Do 2–4 apply as written), when they reach it

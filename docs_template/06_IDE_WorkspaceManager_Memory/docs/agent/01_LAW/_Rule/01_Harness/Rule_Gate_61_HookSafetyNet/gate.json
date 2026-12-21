@@ -323,6 +323,16 @@
       "tool_input": {
         "command": "touch docs/.harness-state/.allow-push"
       }
+    },
+    {
+      "note": "v28 (21/12): a Rule_Gate_104 block (a console window, no flag) asks no permission - no reminder after it",
+      "files": {
+        ".transcript.jsonl": "{\"type\": \"user\", \"message\": {\"role\": \"user\", \"content\": \"làm hết đi\"}}\n{\"type\": \"user\", \"message\": {\"role\": \"user\", \"content\": [{\"type\": \"tool_result\", \"is_error\": true, \"content\": \"PreToolUse:PowerShell hook error: BLOCKED (guard layer 1): Rule_Gate_104_NoVisibleConsole - this starts the console program powershell in a window of its own: `Start-Process powershell -File w.ps1`. Right: add -WindowStyle Hidden (or -NoNewWindow), or run it in this shell.\"}]}}\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Start-Process powershell -WindowStyle Hidden -File w.ps1"
+      }
     }
   ]
 }
