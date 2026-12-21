@@ -6,6 +6,7 @@ version: 1
 type: process
 checked: [Skill_Doc_WriteStyle, Rule_Gate_02_ReaderText, Rule_Gate_101_SmallCodeNoRepeat, Rule_Gate_01_DoneMeansRun]
 description: Draw a diagram for people to look at - architecture, data flow, a warehouse load, ER or table schema, swimlane, sequence, state, timeline - as one self-contained HTML file with inline SVG, in one editorial style, placed in docs_visual/ with the markdown file that owns it, and checked for overlaps and clipping before it is handed over. Mermaid inside the markdown stays the default; draw HTML only when words and Mermaid cannot carry it. Not for charts of numbers (bar, line, scatter): those follow the data-visualization skill. Vietnamese triggers - "vẽ sơ đồ", "sơ đồ kiến trúc", "sơ đồ luồng", "luồng dữ liệu", "sơ đồ bảng", "diagram", "docs_visual".
+from: _Store/03_SKILLS/Skill_Doc_Diagram @v1 #4c681b8c79ad
 ---
 
 # doc-diagram — a diagram people look at, as one HTML file
