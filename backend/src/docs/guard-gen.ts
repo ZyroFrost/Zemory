@@ -469,9 +469,9 @@ process.exit(0);
  *
  * Kept HERE, next to the generator, so this list and the dispatch branch in guard.cjs cannot drift apart.
  */
-// Agent · Task (its older name) · Workflow: the calls that start a subagent (02-93) - without them in the matcher the host
-// never asks the guard, and a rule hook on them passes its examples while it never runs.
-export const GUARD_MATCHER = "Write|Edit|MultiEdit|NotebookEdit|Read|Bash|PowerShell|Agent|Task|Workflow";
+// Agent · Task · Workflow start a subagent (02-93); Grep · Glob · SendMessage · Monitor · web · MCP (02-59 v16: read before the
+// first ACTION) - a tool the matcher leaves out never reaches the guard, its rule hooks pass their examples and never run.
+export const GUARD_MATCHER = "Write|Edit|MultiEdit|NotebookEdit|Read|Bash|PowerShell|Agent|Task|Workflow|Grep|Glob|SendMessage|Monitor|WebFetch|WebSearch|mcp__.*";
 
 /**
  * Tools of `GUARD_MATCHER` that the repo's `.claude/settings.json` does NOT route through `guard.cjs` — or `null` when the

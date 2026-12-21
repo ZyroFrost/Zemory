@@ -40,7 +40,7 @@ import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
 import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, titleProblem } from "./send-guard.js"; import { hsWorkNote } from "./hs-owner.js";
 import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder } from "./door-remind.js";
-import { toHostPath, toLocalPath } from "../util/hostpath.js";
+import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
 import { lastWaiterStart, repoKey, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
 import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
@@ -726,7 +726,7 @@ export function handleHook(event: HookEventName, payload: any): string {
       // Rule_Gate_01_DoneMeansRun (plan/28 §0q): in a folder harness that carries rule 11, a turn that changed code must
       // have run a check after the last change. Its answer is the ONLY text this hook ever returns.
       step("verdict");
-      const verdict = event === "stop" ? endOfTurnVerdict(payload) : "";
+      const verdict = event === "stop" ? readFirstStop(payload) || endOfTurnVerdict(payload) : ""; // an answer before the required list is read: held (02-59 v16)
       const ingested = ingestCurrent(payload);
       if (!ingested && !path && !daemonJobBusyExternal()) {
         step("scan all (no transcript path)");
