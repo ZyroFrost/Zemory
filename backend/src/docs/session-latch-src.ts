@@ -179,10 +179,14 @@ function judge(cmd, pr, sdir, pdir, now) {
   const opened = pr.procs.filter((p) => !mine.has(p.pid) && /_(?:Claude|Codex)_\d/i.test(nameOf(p.cmd) || ""));
   const inRepo = [];
   if (launch.repo) {
-    const want = launch.repo.toLowerCase();
+    // 21/12: a title's repo part is the folder with _ turned into - and leading _ dropped (Repo-Check for Repo_Check); a
+    // session still titled the old way names the same repo, so both sides are compared in that form
+    const norm = (s) => String(s).replace(/^_+/, "").replace(/_/g, "-").toLowerCase();
+    const want = norm(launch.repo);
     for (const p of pr.procs) {
       const n = nameOf(p.cmd);
-      if (!mine.has(p.pid) && n && n.toLowerCase().startsWith(want + "_")) inRepo.push({ pid: p.pid, name: n });
+      const part = n ? (/^(.+?)_(?:Claude|Codex)_\d/i.exec(n) || [])[1] : null;
+      if (!mine.has(p.pid) && part && norm(part) === want) inRepo.push({ pid: p.pid, name: n });
     }
     let files = [];
     try { files = fs.readdirSync(sdir).filter((f) => /^\d+\.json$/.test(f)); } catch { files = []; }
@@ -193,7 +197,7 @@ function judge(cmd, pr, sdir, pdir, now) {
         // a registry file outlives its session and Windows reuses pids: only a running claude.exe counts
         if (mine.has(pid) || !pr.procs.some((p) => p.pid === pid) || inRepo.some((x) => x.pid === pid)) continue;
         const folder = String(j.cwd || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop().toLowerCase();
-        if (folder === want) inRepo.push({ pid, name: String(j.name || "(no name)") });
+        if (norm(folder) === want) inRepo.push({ pid, name: String(j.name || "(no name)") });
       } catch { /* an unreadable registry file */ }
     }
   }
