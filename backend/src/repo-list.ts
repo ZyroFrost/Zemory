@@ -41,14 +41,27 @@ export function listedRoots(text: string): Set<string> {
   return out;
 }
 
-/** The heading a repo goes under, by its path. */
-export function groupOf(root: string): string {
+// How close two repo roots sit: the parent folders they share, then one point when their names start with the same word
+// (`Dept_X` beside `Dept_Y`, not beside `_DB_Log`). No organisation name lives in code: the groups are the list's own.
+function closeness(a: string, b: string): number {
+  const x = a.split("\\"), y = b.split("\\");
+  let d = 0;
+  while (d < x.length - 1 && d < y.length - 1 && x[d] === y[d]) d++;
+  const word = (s: string): string => s.replace(/^_+/, "").split(/[_-]/)[0];
+  return d * 10 + (word(x[x.length - 1]) === word(y[y.length - 1]) ? 1 : 0);
+}
+
+/** The heading a repo goes under: the group of the listed repo closest to it (three shared folders at least), else by kind. */
+export function groupOf(root: string, text = ""): string {
   const p = norm(root);
-  if (p.includes("\\company\\sasin\\_project\\erp\\")) return "## Sasin — ERP app";
-  if (p.includes("\\company\\sasin\\_project\\web\\")) return "## Sasin — Web";
-  if (p.includes("\\company\\sasin\\_project\\")) return "## Sasin — dự án khác";
-  if (p.includes("\\company\\sasin\\_db_")) return "## Sasin — DB";
-  if (p.includes("\\company\\sasin\\dept_")) return "## Sasin — phòng ban";
+  let head = "", best = "", score = 29;
+  for (const l of text.split(/\r?\n/)) {
+    if (/^## /.test(l.trim())) { head = l.trim(); continue; }
+    const m = /cd \/d "([^"]+)"/.exec(l);
+    const s = m && head ? closeness(p, norm(m[1])) : 0;
+    if (s > score) { score = s; best = head; }
+  }
+  if (best) return best;
   if (p.includes("\\workspace\\personal\\")) return "## Cá nhân";
   if (p.includes("\\workspace\\external\\")) return "## Bên ngoài";
   return "## Khác";
@@ -59,7 +72,7 @@ export function withRepo(text: string, root: string): string {
   if (listedRoots(text).has(norm(root))) return text;
   const line = `cd /d "${root.replace(/\//g, "\\")}" && claude`;
   const lines = text.split(/\r?\n/);
-  const head = groupOf(root);
+  const head = groupOf(root, text);
   const at = lines.findIndex((l) => l.trim() === head);
   if (at >= 0) {
     const open = lines.findIndex((l, i) => i > at && l.trim().startsWith("```"));

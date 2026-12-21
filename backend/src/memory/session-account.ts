@@ -7,6 +7,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { currentMemoryDb } from "./db.js";
 import { stampAccount } from "./ingest.js";
+import { QC } from "./channel/store/queries.js";
 
 /** The e-mail Claude Code is signed in with for this process, or null. */
 export function accountOfHost(env: NodeJS.ProcessEnv = process.env, home = homedir()): string | null {
@@ -39,13 +40,12 @@ type ChannelDb = { exec(sql: string): unknown; prepare(sql: string): { run(...p:
 
 /** Channel, export side: every session's e-mail stamp into the bundle (sessions of excluded lanes left out by `notExcluded`). */
 export function shipAccounts(db: ChannelDb, notExcluded = "", params: unknown[] = []): number {
-  db.exec("CREATE TABLE IF NOT EXISTS main.session_account (session_id TEXT PRIMARY KEY, account TEXT NOT NULL)");
-  return db.prepare(`INSERT OR REPLACE INTO main.session_account SELECT id, account FROM src.sessions WHERE account LIKE '%@%'${notExcluded}`).run(...params).changes;
+  db.exec(QC.accountShipTable);
+  return db.prepare(QC.accountShip + notExcluded).run(...params).changes;
 }
 
 /** Channel, merge side: a session here with no e-mail takes the bundle's. */
 export function mergeAccounts(db: ChannelDb): number {
-  if (!db.prepare("SELECT name FROM src.sqlite_master WHERE type='table' AND name='session_account'").get()) return 0;
-  return db.prepare(`UPDATE sessions SET account = (SELECT a.account FROM src.session_account a WHERE a.session_id = sessions.id)
-    WHERE (account IS NULL OR account NOT LIKE '%@%') AND id IN (SELECT session_id FROM src.session_account)`).run().changes;
+  if (!db.prepare(QC.accountShipPresent).get()) return 0;
+  return db.prepare(QC.accountMerge).run().changes;
 }
