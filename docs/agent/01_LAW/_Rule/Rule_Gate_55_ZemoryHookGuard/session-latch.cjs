@@ -196,17 +196,19 @@ function judge(cmd, pr, sdir, pdir, now) {
     today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear() + " (_2, _3 for a second one the same day).");
   if (prior && prior.resuming) {
     why.push("  - this resumes " + launch.repo + " session " + prior.id + ", and that session is spent: " + prior.spent +
-      ". A new task goes to a NEW session (no --resume / --continue), whose first message runs harness-session-open. The same task still in progress there only on the person's word (flag .allow-launch).");
+      ". A new task goes to a NEW session (no --resume / --continue), whose first message runs harness-session-open. There is no flag for this block.");
   } else if (prior) {
     const two = (n) => String(n).padStart(2, "0");
     const at = prior.at.getFullYear() + "-" + two(prior.at.getMonth() + 1) + "-" + two(prior.at.getDate()) + " " + two(prior.at.getHours()) + ":" + two(prior.at.getMinutes());
     const same = prior.title && nameOf(cmd) && prior.title.toLowerCase() === String(nameOf(cmd)).toLowerCase();
     why.push("  - " + launch.repo + " already has a session to resume: " + (prior.title || "(no title)") + " (" + prior.id + ", last written " + at + ", " +
       prior.mb.toFixed(1) + " MB)" + (same ? " - the SAME name as this launch" : "") + " => resume it: claude --resume " + prior.id +
-      " (in the same launch line, in place of a new session); never a second session of one repo. A new one only on the person's word (flag .allow-launch), or once that session is spent (compacted and closed since, or its context at " +
+      " (in the same launch line, in place of a new session); never a second session of one repo, and no flag opens one: a new one only once that session is spent (compacted and closed since, or its context at " +
       SPENT_PCT + "% and more).");
   }
-  for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ", " + addr(s.pid) + ") => hand it the task by SendMessage to that address; never a second session in one repo.");
+  // 21/12: an opener made .allow-launch on "đưa lên web luôn đi" and opened a second Dashboard beside the person's own; a live
+  // session of the repo is never a flag's to pass - it takes the task by message, and only who opened it closes it
+  for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ", " + addr(s.pid) + ") => hand it the task by SendMessage to that address; never a second session in one repo. Spent and opened by the person => tell the person a new session is needed; only who opened it closes it. There is no flag for this block.");
   for (const p of opened) {
     if (inRepo.some((s) => s.pid === p.pid)) continue;
     why.push("  - an opened session is still alive: " + nameOf(p.cmd) + " (pid " + p.pid + ", " + addr(p.pid) + ") => one opened session at a time: it reports, runs session-close and is closed (claude, mail waiter, window) before the next one opens.");
@@ -215,7 +217,7 @@ function judge(cmd, pr, sdir, pdir, now) {
   return {
     msg: "BLOCKED (guard layer 1): skill session-launch - this command opens a new Claude session" + (launch.repo ? " for " + launch.repo : "") + ", and\n" + why.join("\n") +
       "\n\nThe skill (" + rules.rel + "):\n" + rules.text,
-    flag: "launch",
+    flag: inRepo.length || prior ? undefined : "launch", // a duplicate of a repo's session is never a flag's to pass (21/12, the user)
     subject: cmd.slice(0, 400),
   };
 }
