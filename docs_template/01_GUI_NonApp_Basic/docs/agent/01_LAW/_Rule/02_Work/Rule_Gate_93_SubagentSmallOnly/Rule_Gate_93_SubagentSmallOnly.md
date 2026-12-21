@@ -1,11 +1,11 @@
 ---
 id: Rule_93
 name: subagent-small-only
-version: 3
+version: 4
 kind: action
 code: 02_Work
-checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v3 #c254ec0df5d7
+checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps, Rule_Gate_105_HandoffDown]
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v4 #0c0cb34f2ee2
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 
@@ -27,6 +27,9 @@ progress shown.
    specs the main session already has.
 4. The person asks for a subagent or a workflow by name for a large job ⇒ it may run once: one-use flag `.allow-agent`, created
    only after that request in the session.
+5. A handoff down the management tree under `Rule_Gate_105_HandoffDown` (`zemory agent give`) is not a subagent: it runs as a
+   session in the receiving repo, with its own ledger, budget, heartbeat and the person's approval. The host's `Agent` tool stays
+   under this law on every level of the tree.
 
 ## Example
 - Situation: a UI port of an approved template; the main session has already read the 180 KB template and the design standard.
@@ -42,8 +45,10 @@ progress shown.
 - The guard matcher covers `Agent|Task|Workflow` (`zemory doctor` reds a repo whose host wiring misses them).
 - Gate examples in `gate.json` replay a large brief (blocked) and a small errand (passes).
 - Do 2; judgment: what an errand is fit for is weighed before the call; the hook of Do 1 holds the size.
+- Do 5; judgment: a permission, not a duty - the handoff carries its own checks under `Rule_Gate_105_HandoffDown`.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — only the task given · chỉ làm đúng việc được giao
 - Related · Liên quan: `Rule_Gate_11_VerifyClaims` — a subagent's result is checked before it is used · kết quả của subagent phải kiểm trước khi dùng
 - Related · Liên quan: `Rule_Keys_03_ShowSteps` — the work shows its steps · làm việc phải hiện từng bước
+- Related · Liên quan: `Rule_Gate_105_HandoffDown` — a handoff down the tree is not a subagent · lời giao xuống cây không phải subagent
