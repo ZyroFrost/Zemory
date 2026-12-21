@@ -15,7 +15,7 @@ việc, đúng thứ tự, không hỏi.
 ## Bước 1 — Đặt tên phiên
 - Hook prompt đặt tiêu đề cho phiên ngay ở tin nhắn đầu (`_Host/IDE` § Phiên và nhắn liên phiên): hook đưa host
   `<Repo>_<Brand>_<d-m-yyyy>` (thêm `_<số>` cho phiên sau trong cùng ngày; `<Repo>` là tên folder đổi `_` thành `-` và bỏ `_` ở
-  đầu, `Repo-Check` cho `Repo_Check`), dựng từ repo và ngày phiên mở đầu tiên, và host đổi
+  đầu, `Shop-Admin` cho `Shop_Admin`), dựng từ repo và ngày phiên mở đầu tiên, và host đổi
   tiêu đề cùng tên nhắn tin một lượt, như `/rename`. Hook thay tiêu đề `/clear` mang sang, giữ tiêu đề đã đúng khuôn, đúng ngày và
   không phiên nào khác mang. Tiêu đề đúng mà tên nhắn tin sai thì đi qua một tiêu đề trung gian (`<Repo>_<Brand>_Retitle_<d-m-yyyy>`)
   rồi tới tiêu đề đúng ở tin nhắn kế tiếp: host không nhận tiêu đề từ hook nếu nó bằng tiêu đề host đang giữ.

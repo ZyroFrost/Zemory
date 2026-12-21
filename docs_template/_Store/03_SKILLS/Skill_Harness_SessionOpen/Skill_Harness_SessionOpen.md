@@ -21,7 +21,7 @@ step before the task, in this order, without asking.
 ## Step 1 — Title the session
 - The prompt hook titles the session at its first message (`_Host/IDE` § Sessions and messages between sessions): it hands
   the host `<Repo>_<Brand>_<d-m-yyyy>` (`_<n>` for a later session the same day; `<Repo>` is the folder name with `_` turned
-  into `-` and a leading `_` dropped, `Repo-Check` for `Repo_Check`), built from the repo and the day the
+  into `-` and a leading `_` dropped, `Shop-Admin` for `Shop_Admin`), built from the repo and the day the
   session first opened, and the host sets the title and the messaging name together, as `/rename` does. It replaces a title
   carried over by `/clear` and keeps a title already on the pattern and the day that no other session holds. A right title
   with a wrong messaging name passes through one interim title (`<Repo>_<Brand>_Retitle_<d-m-yyyy>`) and ends on the right
