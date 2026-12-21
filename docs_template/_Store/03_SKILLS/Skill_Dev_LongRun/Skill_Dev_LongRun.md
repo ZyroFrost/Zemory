@@ -1,7 +1,7 @@
 ---
 id: Skill_Dev_LongRun
 name: dev-long-run
-version: 2
+version: 3
 type: process
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_100_NoDeferral, Skill_Dev_Debug, Skill_Harness_SessionClose]
 description: Run a long or background job so it reports back - measure the beat, start it through the heartbeat wrapper, watch it where the daemon does not, read its progress, detach a run of hours from the session, and hand its news back to the session that started it. Use before any background run, any wait over five minutes, a run that may outlive the session, or when a session closes while a run of its own is alive. Vietnamese triggers - "chạy nền", "chạy lâu", "chạy dài", "lượt chạy", "heartbeat", "nhịp", "bị treo", "chạy qua đêm", "tách khỏi phiên".
@@ -45,6 +45,10 @@ description: Run a long or background job so it reports back - measure the beat,
 ## 4. A run that outlives the session
 - A run of hours is detached from the start: a scheduled task (`Register-ScheduledTask`, `schtasks /Create`) or a service, the
   wrapper inside it, so it does not die with the session.
+- The task runs hidden (`Rule_Gate_104_NoVisibleConsole`): its action is `wscript.exe` with a `.vbs` that starts the wrapper with
+  window style 0, never `node` itself, which opens a console window for the whole run:
+  `CreateObject("WScript.Shell").Run "node <wrapper> --every … --label … -- <command>", 0, False`, the `.vbs` in the run's scratch
+  folder, the task's working directory the repo.
 - Before a session closes, list its own runs with no `DONE` (`START … session=<this id>` in `docs/.harness-state/heartbeat/`).
   For each: wait for its end; or stop it and write in the ledger what it had done and what is left; or detach it as above.
 

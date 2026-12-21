@@ -1,7 +1,7 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 16
+version: 17
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
