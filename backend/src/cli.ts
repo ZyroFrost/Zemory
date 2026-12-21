@@ -47,6 +47,10 @@ try {
     await (await import("./commands/msg.js")).cmdMsg(args);
   } else if (cmd === "phone") {
     (await import("./commands/phone.js")).cmdPhone(args);
+  } else if (cmd === "agent") {
+    await (await import("./commands/agent.js")).cmdAgent(args);
+  } else if (cmd === "ask") {
+    await (await import("./commands/ask.js")).cmdAsk(args);
   } else if (cmd === "gates") {
     (await import("./commands/gates.js")).cmdGates(args);
   } else if (cmd === "store") {

@@ -36,7 +36,7 @@ import { applyKit, repoKit, type KitApplyResult } from "../docs/kit-apply.js";
 import { migrateToKit } from "../docs/kit-migrate.js";
 import { kitSync, managedRepos, writeOwner } from "../docs/kit-sync.js";
 import { withStoreReadCache } from "../docs/store.js"; import { refitIfDrifted } from "../training/prompt-gates/05_refit.js";
-import { regionRepos } from "../docs/region-links.js";
+import { regionRepos } from "../docs/region-links.js"; import { syncAgentInstances } from "../modules/agents/instances.js"; // plan/44 §4: sync builds the agents a repo declares
 
 /** One line per assembled part: what was (or would be) done. */
 function printKitSteps(r: KitApplyResult, apply: boolean): number {
@@ -98,7 +98,7 @@ function runKit(root: string, opts: { kitRef?: string; apply: boolean; label: st
   if (r.entryRefreshed) console.log(`  ✔ ${opts.apply ? "" : "would be "}AGENTS.md: the router half rewritten from set ${r.kit.name} (the trigger table kept)`);
   if (r.consAdded.length) console.log(`  ✔ ${opts.apply ? "" : "would be "}frame sections added to Cons.md (fill them): ${r.consAdded.join(" · ")}`);
   if (ks.guard && "error" in ks.guard) console.log(`  ⚠ guard not generated (${ks.guard.error}) — run \`zemory hook guard\``);
-  else if (ks.guard) console.log(`  guard: ${ks.guard.added.length ? ks.guard.added.join(" · ") : "already in place"}`);
+  else if (ks.guard) console.log(`  guard: ${ks.guard.added.length ? ks.guard.added.join(" · ") : "already in place"}`); if (opts.apply) for (const l of syncAgentInstances(root)) console.log(`  ${l}`);
   if (ks.slotLines.length) console.log(`  ✔ lines the slots require: ${ks.slotLines.join(" · ")}`);
   if (ks.stignore && ks.stignore.state === "written") console.log(`  ✔ .stignore: allow list rewritten from vm_deploy.json — carries ${ks.stignore.entries.join(" · ") || "nothing"} (change it on the other end too)`);
   if (ks.todo && ks.todo.state !== "none") {

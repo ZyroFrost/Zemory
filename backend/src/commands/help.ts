@@ -40,6 +40,8 @@ function usageLines(): string[] {
       "  peers     which local session to message per repo: title ↔ address, ★ = send here (--repo · --json · --check = title + messaging-name gate · --all · --fix [--session <id>] [--apply] = retitle; --session titles one session at open)",
       "  next      a spent session hands over: after harness-session-close it opens a new session of its repo and closes itself (--next \"<item>\" · --check · --dry)",
       "  gates     does each repo RUN its gates: guard wired · pre-commit wired · a row per constitution article · ungated rules on top (--all · --json · --write-top = write the top block here) · gates learn <part> \"<missed request>\" [--act] [--keyword <pattern>] = a door that missed learns the case on HS",
+      "  agent     the management tree and its handoffs (plan/44, Rule_Gate_105): tree · ls · show <agent> · give --to <child|self> --goal --inputs --done --return --budget · approve|reject <id> · runs · run <id> · accept|return <id> · stop <id>",
+      "  ask       ask \"<one question>\" [--timeout <s>]: an agent stuck on the person's decision messages them (project chat, paired phone) and waits for the answer",
       "  impact    impact <part>: every repo carrying a store part (law · slot · skill) and its copy state (current · behind · edited · absent) - run before editing or retiring it in the store",
       "  store     store assemble: rebuild every set folder from HS - run after changing a part, commit the part with the sets it changed",
       "  grill     interrogate the plan before building (workflow)",

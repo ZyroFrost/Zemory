@@ -224,7 +224,7 @@
           <!-- plan/44 §8: the management tree (agents-tree.js) and the Add agent form (agents-add.js) -->
           <div class="sub" data-pj="tree" style="overflow-y:auto;overflow-x:hidden"><div id="pjTree"></div></div>
           <!-- every agent of every repo, one row each (15/12: the agents were chips on the repo cards and read as part of the repo list) -->
-          <div class="sub" data-pj="agents" style="overflow-y:auto;overflow-x:hidden"><div id="pjAgents"></div></div>
+          <div class="sub" data-pj="agents" style="overflow-y:auto;overflow-x:hidden"><div id="pjPending" style="display:none"></div><div id="pjRoom"></div><div id="pjAgents"></div><div id="pjRuns"></div></div>
           <div class="sub" data-pj="agent" style="overflow-y:auto;overflow-x:hidden"><div class="card"><div class="card-b" id="pjAgentForm"></div></div></div>
         </div>
         <div id="projDetail" class="grow" style="display:none;flex-direction:column;gap:12px">
@@ -741,7 +741,7 @@
 <script src="/scripts/graph-panel.js"></script>
 <script src="/scripts/accounts-card.js"></script><script src="/scripts/accounts.js"></script>
 <script src="/scripts/accounts-add.js"></script>
-<script src="/scripts/agents-tree.js"></script><script src="/scripts/agents-add.js"></script>
+<script src="/scripts/agents-tree.js"></script><script src="/scripts/agents-add.js"></script><script src="/scripts/agents-runs.js"></script>
 <script src="/scripts/gm.js"></script>
 <script src="/scripts/session.js"></script>
 <script src="/scripts/sources.js"></script>

@@ -23,7 +23,8 @@ function agListDraw(){var box=zid('pjAgents');if(!box)return;var d=Z.agentTree;
     return '<div class="disc-row"><div style="min-width:0;flex:1"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="nm">'+stdEsc(a.name)+'</span>'
       +(a.template&&a.template!==a.name?'<span class="ag">'+stdEsc(a.template)+'</span>':'')+ // the template only when it says more than the name (§F0)
 (a.model?'<span class="muted" style="font-size:11px">'+stdEsc(a.model)+'</span>':'')
-      +'<span class="agi" title="'+agA(t('ag.idleTip'))+'">'+stdEsc(t('ag.idle'))+'</span></div>'
+      +(function(){var last=(Z.agentRuns||[]).filter(function(x){return x.agent===a.name&&agKey(x.toRoot)===agKey(r.n.root)&&x.status!=='pending';})[0]; // runs come newest first (agents-runs.js)
+        return last?'<span class="agi" title="'+agA(last.brief&&last.brief.goal||'')+'">'+stdEsc(t('ag.st_'+last.status))+'</span>':'<span class="agi" title="'+agA(t('ag.idleTip'))+'">'+stdEsc(t('ag.idle'))+'</span>';})()+'</div>'
       +'<div class="muted" style="font-size:11.5px" title="'+agA(a.job||'')+'">'+stdEsc(a.job||'')+'</div></div>'
       +'<button class="btn sm" data-open-detail data-root="'+agA(r.n.root)+'" title="'+agA(t('pj.open'))+'" style="flex:0 0 auto">'+stdEsc(r.n.name)+' ↗</button></div>';}).join('')
     :'<div class="muted">'+stdEsc(t('ag.none'))+'</div>';}

@@ -171,6 +171,20 @@ export const APP_PROCESSES: AppProcess[] = [
     hidden: false,
     note: "Shows the provider's sign-in page; Zemory reads its tabs through the debugging port and takes the code from the callback address, so nobody pastes it. Closed with its tree and its temporary profile removed once the sign-in ends.",
   },
+  {
+    shownAs: "node.exe (heartbeat.mjs) → zemory agent exec → claude.exe -p (a hidden handoff run)",
+    spawnedBy: "modules/agents/runner.ts (an approved handoff leaves the queue, plan/44 §5)",
+    lifetime: "oneshot",
+    hidden: true,
+    note: "One run of a handoff in the receiving repo: the heartbeat wrapper of Rule_Gate_102, the exec step that records the answer, the Claude Code session that does the work. Detached, no window; ends with the run or is stopped with `zemory agent stop` (its tree killed).",
+  },
+  {
+    shownAs: "WindowsTerminal.exe → node.exe (heartbeat.mjs) → claude.exe (a handoff run in a window)",
+    spawnedBy: "modules/agents/runner.ts (a handoff given with --window)",
+    lifetime: "window",
+    hidden: false,
+    note: "The same run opened in a terminal window so the person can watch and type (plan/44 §5a ④). Visible on purpose; its end is read from the beat file.",
+  },
 ];
 
 /**
@@ -180,4 +194,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn site without updating both ⇒ red. Deliberately a NUMBER rather than a list of paths —
  * paths change with every file move, while "how many places launch processes" does not.
  */
-export const spawnSites = 27;
+export const spawnSites = 29;

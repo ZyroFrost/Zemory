@@ -12,7 +12,7 @@ import { toast } from "../platform/toast.js";
 export const STUCK_MS = 12 * 60_000;
 
 export type SessionState = "working" | "idle" | "waiting" | "stuck";
-export interface LiveSession { session: string; name: string; cwd: string; state: SessionState; quietMs: number; status: string }
+export interface LiveSession { session: string; name: string; cwd: string; state: SessionState; quietMs: number; status: string; pid?: number }
 
 const claudeDir = (): string => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
 
@@ -64,7 +64,7 @@ export function liveSessions(root = claudeDir(), now = Date.now(), isAlive = ali
       if (!session || !isAlive(Number(m.pid))) continue;
       const status = String(m.status ?? "");
       const { state, quietMs } = judgeSession(status, Number(m.statusUpdatedAt ?? m.updatedAt ?? 0), transcriptAt(root, session), now);
-      out.push({ session, name: String(m.name ?? ""), cwd: String(m.cwd ?? ""), state, quietMs, status });
+      out.push({ session, name: String(m.name ?? ""), cwd: String(m.cwd ?? ""), state, quietMs, status, pid: Number(m.pid) || undefined });
     } catch {
       /* a file being written: next look */
     }

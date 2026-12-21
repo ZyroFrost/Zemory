@@ -28,7 +28,7 @@ import { runCheck } from "../checks.js";
 import { busyResult, compactResult, errorResult, toolResult } from "./results.js";
 import { RECALL_TOOLS } from "./catalog-recall.js";
 import { CONTROL_TOOLS } from "./catalog-control.js";
-import { ACCOUNT_TOOLS, callAccountTool } from "./accounts.js";
+import { ACCOUNT_TOOLS, callAccountTool } from "./accounts.js"; import { AGENT_TOOLS, callAgentTool } from "./agents.js";
 
 export type JsonObject = Record<string, unknown>;
 
@@ -153,12 +153,12 @@ async function embedBacklog(dbPath: string | undefined, forceDirect = false): Pr
   }
 }
 
-// The catalogue: recall + control lists (catalog-*.ts), then the account tools of plan/42 (accounts.ts).
-export const TOOLS = [...RECALL_TOOLS, ...CONTROL_TOOLS, ...ACCOUNT_TOOLS];
+// The catalogue: recall + control lists (catalog-*.ts), the account tools of plan/42 (accounts.ts), the agent tree of plan/44 (agents.ts).
+export const TOOLS = [...RECALL_TOOLS, ...CONTROL_TOOLS, ...ACCOUNT_TOOLS, ...AGENT_TOOLS];
 
 export async function callMcpTool(name: string, args: JsonObject = {}, env: McpEnv = {}) {
   const account = await callAccountTool(name, args); // plan/42: account_status · account_use · account_run_command
-  if (account) return account;
+  if (account) return account; const agent = await callAgentTool(name, args); if (agent) return agent; // plan/44: agents_tree · agent_runs · agent_give
   if (name === "memory_search") {
     const query = asString(args.query).trim();
     if (!query) return errorResult("memory_search requires a non-empty query.");

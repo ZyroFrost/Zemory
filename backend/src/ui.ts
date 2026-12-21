@@ -4763,7 +4763,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   // Heartbeat every 30 s — the ONLY thing left when the daemon is hard-killed (see daemon-log.ts).
   // `unref` so it does not keep the process alive for a single extra beat.
   daemonHeartbeat();
-  setInterval(() => { daemonHeartbeat(); void import("./jobs/run-watch.js").then((m) => m.runWatchTick()).catch(() => {}); void import("./jobs/session-watch.js").then((m) => m.sessionWatchTick()).catch(() => {}); }, 30_000).unref(); // + run and session watch
+  setInterval(() => { daemonHeartbeat(); void import("./jobs/run-watch.js").then((m) => m.runWatchTick()).catch(() => {}); void import("./jobs/session-watch.js").then((m) => m.sessionWatchTick()).catch(() => {}); void import("./modules/agents/queue.js").then((m) => m.agentsTick()).catch(() => {}); }, 30_000).unref(); // + run and session watch, the agent run queue (plan/44 §5a)
   // repos behind HS are measured (and synced, jobs/repo-autoupdate.ts) every 15 minutes with no window open too; the first
   // pass 3 minutes after boot, off the scheduler's starting beats
   setTimeout(kickHarnessUpd, 3 * 60_000).unref();

@@ -21,7 +21,7 @@ function arList(list){var box=zid('pjRuns');if(!box)return;
   var rows=list.filter(function(r){return r.status!=='pending';});
   box.innerHTML='<div class="sys-grp">'+stdEsc(t('ag.runs'))+'</div>'+(rows.length?rows.map(function(r){var b=r.brief||{};
     var st='<span class="pill '+(AR_TONE[r.status]||'dim')+'">'+stdEsc(t('ag.st_'+r.status))+'</span>';
-    var vf=r.verify?'<span class="pill '+(r.verify==='pass'?'ok':'warn')+'">'+stdEsc(t('ag.v_'+r.verify))+'</span>':'';
+    var vf=r.verify?'<span class="pill '+(r.verify==='pass'?'ok':'warn')+'">'+stdEsc(t(r.verify==='pass'?'ag.vMatched':'ag.vBack'))+'</span>':'';
     return '<div class="disc-row" title="'+arA(r.resultHead||r.error||r.note||'')+'"><div style="min-width:0;flex:1">'
       +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="muted" style="font-size:11px">'+arWhen(r.startedAt||r.createdAt)+'</span>'
       +'<span class="nm">'+arTo(r)+'</span>'+st+vf+(r.costUsd!=null?'<span class="muted" style="font-size:11px">$'+Number(r.costUsd).toFixed(2)+'</span>':'')+'</div>'
