@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 37
+version: 38
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
@@ -268,6 +268,9 @@ The person never opens or closes a session by hand: a spent session opens its su
   tree) are listed in `flow.json` beside it; `zemory next` runs exactly those, the same as a run by hand. The skill is edited
   together with `flow.json`: a `zemory` command the text names that the flow neither runs nor leaves to the agent, or a step
   the text does not name, makes `zemory next` refuse with the difference.
+- Only at a safe point, never cutting work: the work in hand is finished and measured, or stopped at a safe step (nothing
+  half-written, no run of its own still alive) and written as `[~]` with how far it got and the next step. `zemory next`
+  refuses while a wrapped run of this session is still alive.
 - After the report, run `zemory next --check`. It says whether this session is spent (compacted and closed since, or its
   context at 80%), whether the close is complete (this skill run since the last compaction, the tree clean) and whether
   another session lives in the repo.
