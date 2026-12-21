@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 35
+version: 36
 type: process
 checked: [Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
@@ -260,6 +260,21 @@ Then `zemory validate` (reads the files directly — only green counts as closed
 `zemory tidy` must read 0 too) → REPORT. **Never `git push` on your own**
 (`Rule_Gate_50_Git`). The report lists what still runs, each with where it is watched (unit · job · log · session it opened):
 the next session takes them over from that list (`Skill_Harness_SessionOpen` step 3 item 3).
+
+## A spent session hands over by itself (`zemory next`)
+
+The person never opens or closes a session by hand: a spent session opens its successor and closes itself.
+- After the report, run `zemory next --check`. It says whether this session is spent (compacted and closed since, or its
+  context at 80%), whether the close is complete (this skill run since the last compaction, the tree clean) and whether
+  another session lives in the repo.
+- Spent and complete ⇒ run `zemory next --next "<the first open item>"` at once, without asking. It opens the repo's new
+  session in a window of its own (today's name, first message "làm tiếp …" pointing at the handover block), waits for proof
+  that it runs, then closes this session: its claude process, its mail waiter, its window.
+- A task another repo handed over (skill `session-launch`) is written into `04_TODO.md` before the close, so the new session
+  builds it; the report names the address the result goes back to.
+- It refuses ⇒ do what it names (finish the close, commit) and run it again. Another live session in the repo ⇒ never a
+  second one: the work goes to that session by `SendMessage`.
+- Not spent ⇒ the session goes on working.
 
 ## The documents that go with a change (`Rule_Gate_34_DocsFollowChange`)
 
