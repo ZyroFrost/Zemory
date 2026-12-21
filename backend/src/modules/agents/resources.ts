@@ -45,13 +45,13 @@ export function agentProcessMemory(): Promise<Map<number, number>> {
   });
 }
 
-export interface RoomSession { pid?: number; name: string; repo: string; state: string; mb: number | null }
+export interface RoomSession { pid?: number; name: string; repo: string; root: string; state: string; mb: number | null }
 
 /** The agent room as the Projects page shows it. */
 export async function agentRoom(): Promise<{ freeMb: number; totalMb: number; sessions: RoomSession[]; running: number; waiting: number; stalled: number }> {
   const mem = await agentProcessMemory();
   const sessions = liveSessions().map((s) => ({
-    pid: s.pid, name: s.name, repo: basename(s.cwd.replace(/[\\/]+$/, "")), state: s.state, mb: s.pid && mem.has(s.pid) ? mem.get(s.pid)! : null,
+    pid: s.pid, name: s.name, repo: basename(s.cwd.replace(/[\\/]+$/, "")), root: s.cwd, state: s.state, mb: s.pid && mem.has(s.pid) ? mem.get(s.pid)! : null,
   }));
   const runs = listRuns();
   const count = (st: string): number => runs.filter((r) => r.status === st).length;

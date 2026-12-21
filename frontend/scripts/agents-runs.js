@@ -35,7 +35,8 @@ function arRoom(d){var box=zid('pjRoom');if(!box)return;if(!d||!d.ok){box.innerH
     +d.sessions.map(function(s){return '<div class="disc-row"><div style="min-width:0;flex:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
       +'<span class="nm">'+stdEsc(s.repo)+'</span><span class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">'+stdEsc(s.name)+'</span>'
       +'<span class="pill '+(s.state==='stuck'?'warn':s.state==='working'?'ok':'dim')+'">'+stdEsc(t('ag.ss_'+s.state))+'</span></div>'
-      +'<span class="muted" style="font-size:11.5px;flex:0 0 auto">'+(s.mb!=null?zN(s.mb)+' MB':'—')+'</span></div>';}).join('');}
+      +'<span class="muted" style="font-size:11.5px;flex:0 0 auto">'+(s.mb!=null?zN(s.mb)+' MB':'—')+'</span>'
+      +(s.root?'<button class="btn sm" data-open-detail data-chat data-root="'+arA(s.root)+'" data-name="'+arA(s.repo)+'" title="'+arA(t('ag.msgTip'))+'" style="flex:0 0 auto">'+stdEsc(t('ag.msg'))+'</button>':'')+'</div>';}).join('');}
 function loadAgentRuns(){return zGet('/agents/runs').then(function(r){Z.agentRuns=r&&r.ok?r.runs:[];}).catch(function(){Z.agentRuns=[];})
   .then(function(){arPending(Z.agentRuns);arList(Z.agentRuns);if(typeof agListDraw==='function')agListDraw();});
   zGet('/agents/room').then(arRoom).catch(function(){arRoom(null);});}
@@ -49,5 +50,10 @@ document.addEventListener('click',function(e){var q=function(s){return e.target.
   var ok=q('[data-ar-ok]'),no=q('[data-ar-no]');
   if(ok){arDecide(ok.dataset.arOk,true);return;}
   if(no){arDecide(no.dataset.arNo,false);return;}
+  // the room's Message button opens that repo's Chat (the one place a person writes to a session, plan/41 §6b): the shell opens
+  // the detail on the same click, then its Chat tab is chosen
+  var mc=q('[data-open-detail][data-chat]');
+  if(mc){var nm=zid('projName');if(nm)nm.textContent=mc.dataset.name||'';
+    setTimeout(function(){var ct=document.querySelector('#projDetail .tabs button[data-pd="chat"]');if(ct&&!ct.classList.contains('on'))ct.click();},0);return;}
   if(q('.nav a[data-s="projects"]')||q('.tabs button[data-pj="agents"]'))loadAgentRuns();});
 document.addEventListener('DOMContentLoaded',function(){loadAgentRuns();});
