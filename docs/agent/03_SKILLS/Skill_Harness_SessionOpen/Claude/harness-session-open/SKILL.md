@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 13
+version: 14
 type: process
 checked: [Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v13 #6375418ef025
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v14 #4b7aa4f761ed
 ---
 
 # session-open — opening a session and getting back to work
@@ -55,7 +55,8 @@ step before the task, in this order, without asking.
 
 ## Step 2 — Read the core
 - With the Read tool, to the last line: the core of the rules · the constitution's READ-CAREFULLY block, the articles it
-  lists and its Purpose · the whole TODO. The read-first hook names the exact list; it blocks the first write until done.
+  lists and its Purpose · the whole TODO. The read-first hook names the exact list; until it is read, every call but Read and
+  the answer at the end of the turn are blocked - so this step runs before any command, the measures of step 1 included.
 - Structure, skills and plans are NOT read here — only on their own trigger (`AGENTS.md` § open on trigger).
 
 ## Step 3 — Pick up where the last session stopped
@@ -114,7 +115,7 @@ step before the task, in this order, without asking.
   `zemory peers --fix --session <id>` answers "already follows the rule" and `ListAgents` names this session by its title;
   otherwise the session types `/rename <title>` itself (step 1). A reply that asks the person to type `/rename` or to set the
   title in the session list skipped step 1.
-- The read-first hook lets the first write through only after step 2.
+- The read-first hook lets any call but Read, and the end of the first turn, through only after step 2.
 - The step 4 report says what the previous session's last replies added to the handover block, or that they added nothing; a
   report without it skipped step 3 item 2.
 - The step 4 report lists each process taken over with its new watch, and says the previous session no longer receives any;

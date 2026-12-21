@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -46,7 +46,8 @@ việc, đúng thứ tự, không hỏi.
 
 ## Bước 2 — Đọc lõi
 - Dùng công cụ Read, đọc tới dòng cuối: phần lõi của luật · khối ĐỌC KỸ của hiến pháp, các điều nó liệt kê và phần Mục đích ·
-  cả TODO. Hook read-first nêu đúng danh sách; nó chặn lần ghi đầu tiên tới khi đọc xong.
+  cả TODO. Hook read-first nêu đúng danh sách; chưa đọc xong thì mọi lời gọi trừ Read và câu trả lời cuối lượt đều bị chặn
+  - nên bước này chạy trước mọi lệnh, kể cả các lệnh đo của bước 1.
 - Cấu trúc, skill, plan KHÔNG đọc ở bước này — chỉ mở khi trúng trigger riêng (`AGENTS.md` § mở khi trúng trigger).
 
 ## Bước 3 — Nối tiếp chỗ phiên trước dừng
@@ -103,7 +104,7 @@ việc, đúng thứ tự, không hỏi.
 - Ở cuối câu trả lời đầu (hook đặt tiêu đề ở tin nhắn đầu; tiêu đề trung gian xong ở tin nhắn kế tiếp), `zemory peers --fix --session
   <id>` trả "already follows the rule" và `ListAgents` nêu phiên này bằng đúng tiêu đề; không thì phiên tự gõ `/rename <tiêu đề>`
   (bước 1). Câu trả lời nhờ người dùng gõ `/rename` hay tự đặt tiêu đề trong danh sách phiên là đã bỏ bước 1.
-- Hook read-first chỉ cho lần ghi đầu tiên qua sau bước 2.
+- Hook read-first chỉ cho mọi lời gọi trừ Read, và lúc kết thúc lượt đầu, qua sau bước 2.
 - Khối báo ở bước 4 nói các câu trả lời cuối của phiên trước thêm gì vào khối bàn giao, hoặc không thêm gì; khối báo thiếu điều
   này là đã bỏ mục 2 của bước 3.
 - Khối báo ở bước 4 liệt kê từng thứ đã nhận canh kèm chỗ canh mới, và nói phiên trước không còn nhận thứ nào; một tiến trình còn
