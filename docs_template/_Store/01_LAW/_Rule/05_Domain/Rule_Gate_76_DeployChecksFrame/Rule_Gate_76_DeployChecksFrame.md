@@ -1,7 +1,7 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 14
+version: 15
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
@@ -43,6 +43,10 @@ the newest build is a warning, not a block.
    reaches every app with no deploy of its own. A React app does it through the frame's build plugin (frame 1.51.0 or newer) with
    `{"version": "latest"}` in `frontend/config/shell.json`; a number there only holds one build for a rollback (how:
    `Skill_App_ShellUse` §2).
+8. An app builds its pages with the frame's parts from the first line, not only at the check after the deploy: a page or
+   component never hand-draws what the frame or the app's one kit has - a column width of the grid (panels stand in
+   `.panel-grid`), a height in `vh`, a table not handed to the frame (`data-resize-id`), a figure card outside the app's card
+   component. A part the frame lacks is asked of the system manager (`Skill_App_ShellUse`), never drawn in the app.
 
 ## Example
 - Situation: a report app's deploy script runs its unit tests and the build, then ships.
@@ -73,6 +77,9 @@ the newest build is a warning, not a block.
 - What the hook cannot see (the check run but its result ignored) is the deploy script's own gate, judged by the owner.
 - The same hook blocks, once per session, a deploy whose frame pin is a number below `latest`, so an app goes back to taking the frame from the server (Do 7).
 
+- Guard hook `hook_build.cjs`: a new line of a page or component of an app (`frontend/src/**.tsx|jsx`, a repo with
+  `frontend/config/shell.json`) that writes `col-sm|md|lg|xl|xxl-N`, a height in `vh`, a `<table>` without `data-resize-id`, or
+  `kpi-card` in a file that defines no card component is blocked; comments are not judged (Do 8).
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
 - Related · Liên quan: `Skill_App_SneatGlass` — the shared rules of the frame · luật chung của khung

@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -37,6 +37,10 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
    app mà không app nào phải deploy. App React làm việc này qua plugin build của khung (khung 1.51.0 trở lên) với
    `{"version": "latest"}` trong `frontend/config/shell.json`; một con số ở đó chỉ để giữ một bản cho rollback (cách làm:
    `Skill_App_ShellUse` §2).
+8. App dựng trang bằng phần của khung ngay từ dòng đầu tiên, không đợi tới phép kiểm sau deploy: một trang hay thành phần không
+   bao giờ tự vẽ thứ khung hay bộ kit duy nhất của app đã có - độ rộng cột của lưới (panel đứng trong `.panel-grid`), chiều cao
+   tính bằng `vh`, bảng không giao cho khung (`data-resize-id`), thẻ số liệu viết ngoài thành phần thẻ của app. Phần khung còn
+   thiếu thì xin repo quản hệ (`Skill_App_ShellUse`), không bao giờ tự vẽ trong app.
 
 ## Ví dụ
 - Tình huống: script deploy của một app báo cáo chạy unit test và build, rồi ship.
@@ -66,6 +70,9 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 - Thứ hook không thấy (phép kiểm có chạy mà kết quả bị bỏ qua) là cổng riêng của script deploy, do chủ repo phán.
 - Cùng hook đó chặn một lần mỗi phiên lần deploy có số ghim khung thấp hơn `latest`, để app quay về lấy khung từ server (Do 7).
 
+- Guard hook `hook_build.cjs`: dòng mới của một trang hay thành phần của app (`frontend/src/**.tsx|jsx`, repo có
+  `frontend/config/shell.json`) viết `col-sm|md|lg|xl|xxl-N`, chiều cao `vh`, `<table>` không có `data-resize-id`, hay `kpi-card`
+  trong file không định nghĩa thành phần thẻ thì bị chặn; dòng bình luận không bị xét (Do 8).
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
 - Related · Liên quan: `Skill_App_SneatGlass` — the shared rules of the frame · luật chung của khung
