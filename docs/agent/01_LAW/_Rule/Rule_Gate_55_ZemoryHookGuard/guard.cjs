@@ -1129,7 +1129,7 @@ function checkBash(cmd) {
   // write_bytes were missed by `\bwrite\b` (the next character is a word character)
   // 07/12: the bare words write · dump · save count only as a call (`f.write(` · `json.dump(` · `.Save(`): an env var DUMP=1, a
   // string "Write" a reader script matches tool names with, or a comment saying "write" blocked read-only commands as writes
-  const WRITE_VERB = /\bopen\s*\((?:[^()\n]|\([^()\n]*\))*,\s*(?:mode\s*=\s*)?[rbuU]?["'][rbt]*[wax+][rbt+]*["']|\b(write|dump|save)\s*\(|\b(write_text|write_bytes|writeFile|appendFile|writeFileSync|appendFileSync|Set-Content|Add-Content|Out-File)\b|\bshutil\.(?:copy|copy2|copyfile|copytree|move)\s*\(|\bos\.(?:rename|replace)\s*\(/i;
+  const WRITE_VERB = /\bopen\s*\((?:[^()\n]|\([^()\n]*\))*,\s*(?:mode\s*=\s*)?[rbuU]?["'][rbt]*[wax+][rbt+]*["']|\b(write|dump|save)\s*\(|\b(write_text|write_bytes|writeFile|appendFile|writeFileSync|appendFileSync|copyFileSync|cpSync|renameSync|Set-Content|Add-Content|Out-File)\b|\bshutil\.(?:copy|copy2|copyfile|copytree|move)\s*\(|\bos\.(?:rename|replace)\s*\(/i;
   // Every "write" counts, stream writes too: a child's stdin can feed a program that writes a file, and exempting stream
   // writes disarmed the scan whenever the real change used a verb WRITE_VERB lacks (review 23/11). The false block of a
   // read-only probe (p.stdin.write + p.stdout.on("data")) is cured where it came from: dropTextOps drops a stream event name.
@@ -1255,7 +1255,7 @@ function checkBash(cmd) {
       if (tmpVars.length) body = body.replace(new RegExp("\\b(?:path\\.)?join\\(\\s*(?:" + tmpVars.join("|") + ")\\s*,[^()]*\\)", "g"), (m) => (m.includes("..") ? m : "TMPPATH"));
       if (body && writesFile(body)) {
         // 07/12: a path handed to the script as an argument is the path it writes as much as one written inside it
-        for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); }
+        for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); } body = scriptWriteTargets(body) ?? body; // 21/12: only where it writes (guard-src-12)
         const Q = "[" + String.fromCharCode(34, 39, 96) + "]";
         const SEP = "[/" + String.fromCharCode(92, 92) + "]";
         // 07/12: an absolute path ("D:/repo/docs_template/_Store/...") names the protected prefix after a separator, not a quote
@@ -2716,4 +2716,73 @@ function payloadPaths(s) {
   out = out.replace(/(^|[\s'"`(,=\[])(\/(?![A-Za-z]\/|tmp\/|mnt\/)[A-Za-z_][^\s'"`(),]*|~)(?=$|[\s'"`),;\]])/g, (all, pre, tok) =>
     process.platform === "win32" || tok === "~" ? pre + " ".repeat(tok.length) : all);
   return out;
+}
+// 21/12: a script that names a protected path only to READ it (or in a value it prints) was blocked as writing there. The
+// places a JavaScript script writes are the targets of its fs write calls: each target is followed back through the names it
+// is built from. Null (judge the whole script as before) when the script is not plain JavaScript, a write call cannot be
+// read, or a target rests on a name declared nowhere in the script (a function parameter).
+function scriptWriteTargets(body) {
+  const src = String(body);
+  if (/\bopen\s*\([^)]*['"][wax]b?\+?['"]|\.write_(?:text|bytes)\s*\(|\bshutil\.|\bos\.(?:remove|rename|replace|makedirs|mkdir|unlink)\s*\(|Set-Content|Out-File/.test(src)) return null;
+  const CALL = /\b(writeFileSync|appendFileSync|writeFile|appendFile|mkdirSync|rmSync|unlinkSync|rmdirSync|renameSync|copyFileSync|cpSync|createWriteStream|symlinkSync|truncateSync|mkdir|rm|unlink|rename|copyFile|cp)\s*\(/g;
+  const TWO = /^(renameSync|copyFileSync|cpSync|symlinkSync|rename|copyFile|cp)$/;
+  const argsAt = (i) => {
+    const out = []; let depth = 0, q = "", cur = "";
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if (q) { cur += ch; if (ch === "\\") { cur += src[++i] || ""; continue; } if (ch === q) q = ""; continue; }
+      if (ch === "'" || ch === '"' || ch === "`") { q = ch; cur += ch; continue; }
+      if (ch === "(" || ch === "[" || ch === "{") depth++;
+      if (ch === ")" || ch === "]" || ch === "}") { if (depth === 0) { out.push(cur); return out; } depth--; }
+      if (ch === "," && depth === 0) { out.push(cur); cur = ""; continue; }
+      cur += ch;
+    }
+    return null;
+  };
+  const SKIP = new Set(["path", "join", "resolve", "dirname", "basename", "process", "argv", "env", "os", "tmpdir", "homedir", "__dirname", "__filename", "import", "meta", "url", "fileURLToPath", "String", "JSON", "Date", "Math", "Number", "require", "fs", "fsp", "new", "await", "true", "false", "null", "undefined", "of", "in", "typeof", "TMPPATH", "length", "slice", "replace"]);
+  const valueAt = (i) => { // a declared value, up to the comma, semicolon or line end that closes it
+    let depth = 0, q = "", out = "";
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if (q) { out += ch; if (ch === "\\") { out += src[++i] || ""; continue; } if (ch === q) q = ""; continue; }
+      if (ch === "'" || ch === '"' || ch === "`") { q = ch; out += ch; continue; }
+      if (ch === "(" || ch === "[" || ch === "{") depth++;
+      if (ch === ")" || ch === "]" || ch === "}") { if (depth === 0) return out; depth--; }
+      if (depth === 0 && (ch === "," || ch === ";" || ch === "\n")) return out;
+      out += ch;
+    }
+    return out;
+  };
+  const declOf = (id) => {
+    const m = new RegExp("(?:\\b(?:const|let|var)\\s+(?:\\{[^}]*\\b" + id + "\\b[^}]*\\}|\\[[^\\]]*\\b" + id + "\\b[^\\]]*\\]|" + id + ")|\\b(?:const|let|var)\\s[^;\\n]*?,\\s*" + id + ")\\s*(?:=|\\bof\\b|\\bin\\b)\\s*").exec(src);
+    if (m) return valueAt(m.index + m[0].length);
+    if (new RegExp("\\bimport\\s*\\{[^}]*\\b" + id + "\\b[^}]*\\}\\s*from|\\bimport\\s+" + id + "\\b|\\bfunction\\s+" + id + "\\b").test(src)) return "";
+    return null;
+  };
+  const targets = [];
+  let m, calls = 0;
+  while ((m = CALL.exec(src))) {
+    if (/\.\s*$/.test(src.slice(0, m.index)) && !/\b(?:fs|fsp|promises)\s*\.\s*$/.test(src.slice(0, m.index))) continue; // obj.rm( of something else
+    calls++;
+    const a = argsAt(m.index + m[0].length);
+    if (!a || !a[0]) return null;
+    if (!TWO.test(m[1]) || /^rename/.test(m[1])) targets.push(a[0]); // a copy only reads its source; a move empties it
+    if (TWO.test(m[1])) { if (!a[1]) return null; targets.push(a[1]); }
+  }
+  if (!calls) return null;
+  let text = targets.join(" ; ");
+  const seen = new Set();
+  for (let round = 0; round < 4; round++) {
+    let grew = false;
+    for (const t of text.replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, " ").matchAll(/(^|[^.\w$])([A-Za-z_$][\w$]*)(?=\s*(\(?))/g)) {
+      const id = t[2];
+      if (seen.has(id) || SKIP.has(id)) continue;
+      seen.add(id);
+      const d = declOf(id);
+      if (d === null) { if (t[3] === "(") continue; return null; }
+      if (d) { text += " ; " + d; grew = true; }
+    }
+    if (!grew) break;
+  }
+  return text;
 }
