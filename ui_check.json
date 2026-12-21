@@ -5,6 +5,7 @@
     { "name": "system", "click": ".nav a[data-s=system]" },
     { "name": "recall", "click": ".nav a[data-s=recall]" },
     { "name": "projects", "click": ".nav a[data-s=projects]" },
+    { "name": "projects-agents", "click": ".tabs button[data-pj=agents]" },
     { "name": "gmem", "click": ".nav a[data-s=gmem]" },
     { "name": "harness", "click": ".nav a[data-s=harness]" },
     { "name": "sync", "click": ".nav a[data-s=sync]" },
