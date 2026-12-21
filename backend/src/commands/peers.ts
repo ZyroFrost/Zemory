@@ -24,6 +24,7 @@ import {
   type StoredSession,
 } from "../memory/send-guard.js";
 import { listKnownProjects } from "../projects.js";
+import { titleRepo } from "../memory/title-repo.js";
 
 /** The repo folders a project folder can map back to: every linked repo + every live session's cwd. */
 const knownRoots = (): string[] => [...listKnownProjects().map((k) => k.root), ...listPeers().map((p) => p.cwd)];
@@ -38,7 +39,10 @@ const storedOfLive = (peers: PeerSession[]): StoredSession[] =>
 
 function fixTitles(repo: string, apply: boolean): void {
   const all = listStoredSessions(knownRoots());
-  const stored = all.filter((s) => s.title && s.problem && (!repo || s.repo.toLowerCase() === repo));
+  // 21/12: a title still carrying the folder as its repo part (Repo_Check_…) is read as that repo's, so it is no problem for the
+  // send guard; --fix still moves it to the one form (Repo-Check_…), so every title matches
+  const oldForm = (s: { title: string | null; repo: string }): boolean => Boolean(s.title && s.repo && !s.title.startsWith(titleRepo(s.repo) + "_"));
+  const stored = all.filter((s) => s.title && (s.problem || oldForm(s)) && (!repo || s.repo.toLowerCase() === repo));
   if (!stored.length) {
     console.log("zemory peers --fix: ✓ no session title breaks the rule.");
     return;
