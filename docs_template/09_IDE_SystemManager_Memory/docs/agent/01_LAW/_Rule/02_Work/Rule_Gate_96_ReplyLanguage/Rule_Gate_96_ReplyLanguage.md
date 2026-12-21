@@ -1,11 +1,11 @@
 ---
 id: Rule_96
 name: reply-language
-version: 10
+version: 11
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage, Rule_Gate_100_NoDeferral, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v10 #a1e9b0d99fd6
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v11 #65ec73dc48c2
 ---
 # Rule_Gate_96_ReplyLanguage — Reply in the person's language, the whole turn
 
@@ -41,6 +41,7 @@ does not switch the language.
   typed while the agent was working. English means 2 English glue words or more (the, to, of,
   is ...) as well: a Vietnamese line of plain words and tech nouns holds none and passes. A background task's notice that came mid-turn is not the person's
   words (Do 3).
+- Do 4; judgment: the language of a brief to a subagent or another session, and whether it asks for the answer in that language, is read from the brief.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code, CLI and logs stay English · mã, CLI và log giữ tiếng Anh

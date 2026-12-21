@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 
@@ -61,7 +61,7 @@ lang: vi
 3. **Vi phạm hiện ra trong chữ agent viết** (khẳng định mà không kèm phép đo · nói "đủ" sau khi chỉ đếm dòng · trả lời sai ngôn
    ngữ · đẩy việc lại cho người) ⇒ máy thấy được: một hook của guard trong folder luật đọc chữ hiện ra từ sau kết quả công cụ gần
    nhất và phần mô tả của lệnh, cùng các lệnh của lượt (mẫu: `Rule_Gate_96_ReplyLanguage/hook.cjs`,
-   `Rule_Gate_11_VerifyClaims/hook-complete.cjs`); câu trả lời cuối lượt đi qua `zemory hook stop`. Không bao giờ chỉ là từ khoá
+   `Rule_Gate_11_VerifyClaims/hook_complete.cjs`); câu trả lời cuối lượt đi qua `zemory hook stop`. Không bao giờ chỉ là từ khoá
    (`Rule_Gate_73_GateEveryRule` bước 7: guard chặn một bước Do mới mà cổng không có ca chặn mới).
 4. **Phán đoán, lời nói** (hỏi khi chưa rõ · chưa xác minh · trình thiết kế) ⇒ không có lời gọi công cụ để móc: sàn của
    `Rule_Gate_73_GateEveryRule` vẫn giữ — ít nhất một `prompt` (Keys) theo những từ báo trước nó, hoặc `read` (đòi đọc skill) trong `gate.json`.

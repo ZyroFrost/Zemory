@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Keys_67_InterruptQueue — A request that cuts in waits its turn
@@ -26,3 +26,4 @@ mới sang việc mới.
 ## Máy kiểm
 - Nhắc theo từ khoá: lời nhắn chen thêm việc giữa chừng hiện luật này; phần còn lại là phán đoán.
 - Do 1-4; judgment: thế nào là điểm dừng an toàn, và người dùng có bảo đổi việc không, đọc từ việc đang làm và lời người dùng.
+- Do 5; judgment: thứ hỏng trước mặt người giao việc có được sửa trước khi làm tiếp không thì đọc từ thứ tự công việc.

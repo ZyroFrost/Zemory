@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Gate_73_GateEveryRule — Mọi bổn phận trong harness có chốt máy ngay trong folder của nó; chữ không bao giờ là chốt
@@ -59,7 +59,7 @@ phần, và mọi bước của luật, có bổn phận mà chưa có chốt ch
   thiếu dấu cổng, luật lõi mang dấu, lõi vượt trần (Do 5, 6).
 - `zemory gates` (`step-coverage.ts`) báo đỏ mọi bước của `## Do` mà không dòng `## Check` nào gọi tên bằng một chốt chặn hay nhãn
   `judgment:`, và luật có Check nói là chặn trong khi `gate.json` không có hook · act · gate · conform · read (Do 8, 6).
-- Hook của guard `hook-newdo.cjs` (Do 7, 8): một lần ghi vào file đầu của luật trên HS làm `## Do` có nhiều bước đánh số hơn commit
+- Hook của guard `hook_newdo.cjs` (Do 7, 8): một lần ghi vào file đầu của luật trên HS làm `## Do` có nhiều bước đánh số hơn commit
   gần nhất thì bị chặn, trừ khi mọi bước mới được `## Check` gọi tên với `judgment:` trong khi `gate.json` còn `prompt`, hoặc
   `gate.json` có `hook` hay `prompt.act` và nhiều ca chặn kiểu lệnh gọi công cụ hơn commit gần nhất, hoặc có lý do `core`. Không có cờ.
 - Câu nhắc của luật này theo các từ về luật, cổng hay chốt bị sót (Do 1, 3, 4); judgment: vi phạm có lọt vào mắt máy không, và

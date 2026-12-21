@@ -1,6 +1,6 @@
 {
   "gate": "gates",
-  "hook": "hook-newdo.cjs",
+  "hook": "hook_newdo.cjs",
   "prompt": {
     "kind": "Rule_73",
     "re": "\\b(them luat|viet luat|luat moi|dung (cong|hook|chot)|chot may|cong kiem|(ko|khong|chua) (co )?hook|quen luat|agent quen|nhac (lai )?luat|tu khoa (nhac|hook)|(kem|co) hook|hook (nhac|chan)|luat (luon )?kem hook)\\b|sót\\s+(cổng|luật|được)|không\\s+có\\s+cổng|lọt\\s+cổng",
@@ -32,7 +32,7 @@
       "prompt": "luật mà ko có hook nhắc và chặn là vô nghĩa nha"
     },
     {
-      "note": "Do 7 (hook-newdo.cjs): a new law on HS gets a Do step while its folder has no gate.json with a blocking check",
+      "note": "Do 7 (hook_newdo.cjs): a new law on HS gets a Do step while its folder has no gate.json with a blocking check",
       "tool_name": "Write",
       "tool_input": {
         "file_path": "D:/nowhere/docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_99_Sample/Rule_Gate_99_Sample.md",
@@ -44,7 +44,7 @@
       "prompt": "t kiu thêm luật nhưng m ko hề biết luật luôn kèm hook"
     },
     {
-      "note": "Do 8 (hook-newdo.cjs): a new Keys law whose Check names its step with a keyword reminder only - no block, no judgment label",
+      "note": "Do 8 (hook_newdo.cjs): a new Keys law whose Check names its step with a keyword reminder only - no block, no judgment label",
       "tool_name": "Write",
       "files": {
         "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/gate.json": "{\"prompt\":{\"kind\":\"Rule_99\",\"re\":\"\\\\bsample\\\\b\",\"text\":\"x\"}}"
@@ -55,7 +55,7 @@
       }
     },
     {
-      "note": "Do 8 (hook-newdo.cjs): two new steps, the Check names only the first as judgment - the second is named by no line",
+      "note": "Do 8 (hook_newdo.cjs): two new steps, the Check names only the first as judgment - the second is named by no line",
       "tool_name": "Write",
       "files": {
         "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/gate.json": "{\"prompt\":{\"kind\":\"Rule_99\",\"re\":\"\\\\bsample\\\\b\",\"text\":\"x\"}}"
@@ -80,7 +80,7 @@
       }
     },
     {
-      "note": "Do 8 (hook-newdo.cjs): a new Keys law whose Check names its step with judgment: and why no machine can see it, gate.json keeps its prompt",
+      "note": "Do 8 (hook_newdo.cjs): a new Keys law whose Check names its step with judgment: and why no machine can see it, gate.json keeps its prompt",
       "tool_name": "Write",
       "files": {
         "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Keys_99_Sample/gate.json": "{\"prompt\":{\"kind\":\"Rule_99\",\"re\":\"\\\\bsample\\\\b\",\"text\":\"x\"}}"

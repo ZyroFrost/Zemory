@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
@@ -37,3 +37,4 @@ này.
   `Select-String` · `Get-Content` · `Get-FileHash` · `ls` · `dir` · `wc` · `echo` …), kể cả khi chạy qua `ssh <máy> "…"`, không bị
   soát; mọi lệnh khác vẫn bị soát.
 - Do 2, 4; judgment: hỏi ai để lấy thông tin, và một việc có chạy theo lịch của server không, đọc từ việc đã làm; Do 4 khoanh phạm vi luật, không chặn gì.
+- Do 5; judgment: việc gửi đã duyệt hay việc đổi quyền có được thử bằng đúng lệnh trên đúng máy chạy nó, và quyền của mọi người nhận có được kiểm không, đọc từ lượt chạy thử.

@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Keys_22_FailLoud — A failure must show
@@ -25,3 +25,4 @@ sản phẩm ghi dở là lỗi và không giao đi.
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu nói tới pipeline, job, chạy nền, treo hay crash thì hiện luật này; phần còn lại là phán đoán.
 - Do 1-3; judgment: bề mặt có lộ ra khi phần nền chết không, một bước có tự nêu tên khi hỏng không và sản phẩm có trọn vẹn không, đọc từ thiết kế và lần chạy của từng chương trình.
+- Do 4; judgment: mã mở một kho có để lỗi dừng lại và hiện ra không thì đọc từ mã.

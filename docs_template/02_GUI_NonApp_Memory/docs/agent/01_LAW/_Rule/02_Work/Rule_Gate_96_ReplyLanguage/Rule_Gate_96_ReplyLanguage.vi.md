@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Gate_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt
@@ -35,6 +35,7 @@ phần suy nghĩ hiển thị. Một chuỗi việc dài, hay một commit messa
   dùng gồm cả tin họ gõ trong lúc agent đang làm. Tiếng Anh còn phải có từ 2 hư từ tiếng Anh
   trở lên (the, to, of, is ...): dòng tiếng Việt không dấu xen danh từ kỹ thuật không có hư từ nào nên qua. Thông báo tác vụ nền đến giữa
   lượt không phải lời người dùng (Do 3).
+- Do 4; judgment: ngôn ngữ của lời giao cho subagent hay phiên khác, và lời đó có đòi trả lời bằng ngôn ngữ ấy không, đọc từ chính lời giao.
 ## Liên kết
 - Liên quan: `Rule_Gate_29_CodeLanguage` — mã, CLI và log giữ tiếng Anh
 - Liên quan: `Rule_Gate_27_HarnessLanguage` — cách viết docs harness

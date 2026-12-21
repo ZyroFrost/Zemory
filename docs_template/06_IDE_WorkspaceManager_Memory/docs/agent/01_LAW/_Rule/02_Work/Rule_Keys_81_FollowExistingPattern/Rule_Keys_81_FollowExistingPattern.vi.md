@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Keys_81_FollowExistingPattern — Adding to something that exists: follow its pattern
@@ -25,3 +25,4 @@ Thêm vào file, bảng, thư mục hay chuỗi đã có, agent chép đúng khu
 ## Máy kiểm
 - Nhắc theo từ khoá: yêu cầu thêm một món vào một dãy đã có hiện luật này; phần còn lại là phán đoán.
 - Do 1-3; judgment: khuôn của các mục có sẵn, và khuôn đó có vẻ sai không, đọc từ chính các mục đó.
+- Do 4; judgment: mọi tương tác của bản gốc có được liệt kê và đánh dấu đủ không thì đọc từ bản chép và bản gốc.

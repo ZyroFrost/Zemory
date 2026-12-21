@@ -2,10 +2,10 @@
 id: Rule_62
 aka: 02-62
 name: design-change-approval
-version: 22
+version: 24
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval @v22 #f5950c6a980e
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval @v24 #0771325991f6
 ---
 # Rule_Keys_62_DesignChangeApproval — Changing the look of something others use: show it first
 
@@ -26,7 +26,7 @@ not move on its own. Fixing a technical fault needs no approval.
    never applied on its own.
 5. Concrete conventions: `Skill_App_Base` · `Skill_PBI_Base` (the skills the repo carries) · the conventions slot
    and the UI name dictionary.
-6. Every word a user can read, a window title too, is part of the surface; a request to fix a bug adds nothing to the screen.
+6. Every word a person using the app can read, a window title too, is part of the surface; a request to fix a bug adds nothing to the screen.
 
 ## Example
 - Situation: the agent is asked to put the new month's numbers into a sales dashboard.
@@ -40,6 +40,7 @@ not move on its own. Fixing a technical fault needs no approval.
 ## Check
 - Keyword reminder: a request about UI, layout, colour, dialog, chart and the like shows this law; the rest is judgment.
 - Do 1-5; judgment: whether a change is a design change or a technical fix, and whether a layout is settled, are read from the person's words and the design.
+- Do 6; judgment: whether a fix added words or anything else to the screen is read from the change.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Base` — the app design standard · chuẩn thiết kế app

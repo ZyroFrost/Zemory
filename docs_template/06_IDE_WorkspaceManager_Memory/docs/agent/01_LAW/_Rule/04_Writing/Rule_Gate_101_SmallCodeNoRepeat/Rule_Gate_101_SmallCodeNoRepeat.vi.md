@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Rule_Gate_101_SmallCodeNoRepeat — Code is cut into small files, and code written twice becomes one function
@@ -42,6 +42,7 @@ luật riêng.
   chặn nêu file, số dòng hay hai chỗ lặp, và cách cắt. Lần ghi viết 8 dòng như vậy mà đã có sẵn trong một file mã nguồn cạnh nó
   (cùng thư mục; đọc tối đa 50 file, bỏ file trên 200 KB) cũng bị chặn (Do 1, 2, 4).
 - Do 3, 5; judgment: dữ liệu và lệnh gọi ra ngoài nằm ở đâu, và một file có phải do công cụ sinh hay của người khác, đọc từ mã.
+- Do 6; judgment: một chuỗi if/else có gộp nhiều việc không thì đọc từ mã.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code and names in English · mã và tên viết tiếng Anh

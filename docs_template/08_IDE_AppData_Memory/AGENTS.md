@@ -60,3 +60,4 @@ Mở một skill = đọc nguyên file đó. Host tự nạp skill theo `descrip
 | tin nhắn đầu tiên của phiên (hook nhắc tự bật) · "làm tiếp" · "đọc docs" · "vào việc" · "mở phiên" | `.claude/skills/harness-session-open/SKILL.md` |
 | tìm lỗi · sửa lỗi · debug · chạy sai · không chạy · test đỏ | `.claude/skills/dev-debug/SKILL.md` |
 | chạy nền · chạy lâu · chạy dài · lượt chạy · heartbeat · bị treo · chạy qua đêm · tách khỏi phiên | `.claude/skills/dev-long-run/SKILL.md` |
+| vẽ sơ đồ cho người xem (kiến trúc · luồng dữ liệu · sơ đồ bảng · docs_visual) | `.claude/skills/doc-diagram/SKILL.md` |

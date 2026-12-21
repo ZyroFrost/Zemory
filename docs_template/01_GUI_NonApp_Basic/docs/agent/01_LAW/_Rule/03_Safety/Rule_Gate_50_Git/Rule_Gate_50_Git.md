@@ -2,11 +2,11 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 19
+version: 20
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_44_RepoScope, Rule_Gate_21_WhatEntersGit, Rule_Gate_10_DestructiveOps]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v19 #5e4b2b5aef57
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v20 #395865c5f286
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -51,6 +51,7 @@ command. History is never rewritten or destroyed without asking first.
   it sweeps in what another session is editing; `git commit --only <paths>` passes (Do 5). The guard's block of `git add -A`
   / `git add .` and of a commit in another repo without `.allow-outside` holds the same step from the other side.
 - Do 6; judgment: what one batch of work is, and when it is checked, is read from the work, not from a tool call.
+- Do 7; judgment: whether a repo has a git remote, and whether a report mentions a push there, is read from the repo and the report.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — discarding work is destroying · bỏ việc chưa commit là phá dữ liệu
