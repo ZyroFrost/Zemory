@@ -77,6 +77,14 @@ function sessionRecords(): Array<{ pid: number; sessionId: string; cwd: string; 
   return out;
 }
 
+/** Does this transcript's first message hand over from `oldName` (the message firstMessage writes)? */
+export function isSuccessor(transcript: string, oldName: string): boolean {
+  try {
+    const head = readFileSync(transcript, "utf8").slice(0, 200_000);
+    return head.includes(`Phiên trước ${oldName} đã chốt sổ rồi tự đóng bằng zemory next`);
+  } catch { return false; }
+}
+
 const sameDir = (a: string, b: string): boolean => a.replace(/[\\/]+$/, "").toLowerCase().replace(/\\/g, "/") === b.replace(/[\\/]+$/, "").toLowerCase().replace(/\\/g, "/");
 
 function wtPath(): string {
@@ -128,7 +136,13 @@ export async function cmdNext(args: string[]): Promise<void> {
   if (check) { if (gaps.length || (spent && others.length)) process.exitCode = 1; return; }
   if (gaps.length) return fail("not closed yet: fix each line above, then run zemory next again");
   if (!spent) { console.log("zemory next: closed; this session is not spent - go on working here"); return; }
-  if (others.length) return fail("another session lives in this repo - never a second one; hand it the work by SendMessage");
+  // a live session whose first message names this one as handing over is its own successor (a close that failed after the
+  // launch, 21/12): nothing more is opened, this session only closes
+  const succ = others.find((o) => isSuccessor(join(pdir, o.sessionId + ".jsonl"), oldName));
+  if (others.length && !succ) return fail("another session lives in this repo - never a second one; hand it the work by SendMessage");
+  let proof: { pid: number; sessionId: string; name?: string } | null = succ ?? null;
+  if (succ) console.log(`  successor already runs: ${succ.name} (pid ${succ.pid}) - this session only closes`);
+  else {
   const name = pickName(basename(repo), takenNames(pdir, others.map((o) => o.name).concat(oldName)));
   const msg = firstMessage(oldName, next), wt = wtPath();
   const wtArgs = ["-w", "new", "new-tab", "--title", name, "-d", repo, "claude", "--permission-mode", "bypassPermissions", "--name", name, msg];
@@ -140,18 +154,23 @@ export async function cmdNext(args: string[]): Promise<void> {
   // Windows Terminal is the window the person reads the session in (Rule_Gate_104 Do 4): it is shown, not hidden
   spawn(wt, wtArgs, { detached: true, stdio: "ignore", env, windowsHide: false }).unref();
   const until = Date.now() + 120_000;
-  let proof: { pid: number; sessionId: string } | null = null;
   while (Date.now() < until && !proof) {
     await new Promise((r) => setTimeout(r, 3000));
     const r = sessionRecords().find((x) => x.name.toLowerCase() === name.toLowerCase() && x.sessionId);
     if (r && existsSync(join(pdir, r.sessionId + ".jsonl"))) proof = r;
   }
   if (!proof) return fail(`${name} did not show a registry file and a transcript within 120 s: this session stays open - look at the new window`);
-  console.log(`  ✔ ${name} runs (pid ${proof.pid}, transcript ${proof.sessionId}.jsonl)\n  this session closes in 3 s: its claude process, its mail waiter, its window`);
+  }
+  if (!proof) return;
+  console.log(`  ✔ ${proof.name ?? "the new session"} runs (pid ${proof.pid}, transcript ${proof.sessionId}.jsonl)\n  this session closes in 3 s: its claude process, its mail waiter, its window`);
   const ps = String.raw`Start-Sleep 3; taskkill /PID ${me.pid} /T /F | Out-Null
 Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'msg wait' -and $_.CommandLine -match '${sid}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep 2; Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'CASCADIA_HOSTING_WINDOW_CLASS')
 [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c) | Where-Object { $_.Current.Name -match ([regex]::Escape('${oldName}') + '$') } | ForEach-Object { $_.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }`;
-  spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-Command", ps], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+  // 21/12, the Dashboard trial: a detached child dies with the tool call that ran this command (the host ends its whole tree),
+  // so the helper is created by WMI, outside that tree, with no window (measured: the detached probe wrote nothing, the WMI one did)
+  const inner = Buffer.from(ps, "utf16le").toString("base64");
+  const wmi = `$s = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]0}; Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand ${inner}'; ProcessStartupInformation=$s} | Out-Null`;
+  execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", wmi], { encoding: "utf8", windowsHide: true, timeout: 30_000 });
 }
