@@ -12,6 +12,7 @@ import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { launchedName, probeClaude } from "../platform/claude-probe.js";
+import { closeRun } from "./next-close.js";
 
 const USAGE = [
   "zemory next [--next \"<what the new session goes on with>\"] [--check] [--dry]",
@@ -115,16 +116,18 @@ export async function cmdNext(args: string[]): Promise<void> {
   let text = "";
   try { text = readFileSync(transcript, "utf8"); } catch { return fail("this session's transcript is not on disk: " + transcript); }
   const spent = spentOf(repo, transcript);
+  // the machine half of session-close first (Global Memory scan, archive + its ledger commit, tidy, validate); --check and --dry write nothing
+  const run = closeRun(repo, sid, check || dry);
   let status = "";
   try { status = execFileSync("git", ["-C", repo, "status", "--short"], { encoding: "utf8", windowsHide: true }); } catch (e) { return fail("git status failed in " + repo + ": " + String((e as Error).message).split("\n")[0]); }
-  const gaps = closeGaps(text, status);
+  const gaps = [...closeGaps(text, status), ...run.gaps];
   const live = pr.procs.map((p) => p.pid);
   const others = recs.filter((r) => r.pid !== me.pid && live.includes(r.pid) && sameDir(findProjectRoot(r.cwd) ?? r.cwd, repo));
   const oldName = me.name || launchedName(pr.procs.find((p) => p.pid === me.pid)?.cmd ?? "") || sid;
-  console.log(`zemory next: ${oldName} · ${repo}\n  spent: ${spent ?? "no"}\n  close: ${gaps.length ? gaps.join(" · ") : "done (session-close since the last compaction, tree clean)"}\n  other live session here: ${others.map((o) => o.name + " pid " + o.pid).join(", ") || "none"}`);
-  if (check) { if (!spent || gaps.length || others.length) process.exitCode = 1; return; }
-  if (!spent) return fail("this session is not spent (compacted and closed since, or its context at 80%): go on working here");
-  if (gaps.length) return fail("not closed yet - " + gaps.join(" · "));
+  console.log(`zemory next: ${oldName} · ${repo}\n${run.lines.join("\n")}\n  spent: ${spent ?? "no"}\n  close: ${gaps.length ? "NOT done:\n    - " + gaps.join("\n    - ") : "done (session-close since the last compaction, ledgers archived, tidy and validate green, tree clean)"}\n  other live session here: ${others.map((o) => o.name + " pid " + o.pid).join(", ") || "none"}`);
+  if (check) { if (gaps.length || (spent && others.length)) process.exitCode = 1; return; }
+  if (gaps.length) return fail("not closed yet: fix each line above, then run zemory next again");
+  if (!spent) { console.log("zemory next: closed; this session is not spent - go on working here"); return; }
   if (others.length) return fail("another session lives in this repo - never a second one; hand it the work by SendMessage");
   const name = pickName(basename(repo), takenNames(pdir, others.map((o) => o.name).concat(oldName)));
   const msg = firstMessage(oldName, next), wt = wtPath();
