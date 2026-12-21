@@ -104,7 +104,7 @@ def main(argv):
     cap = int(region_value(str(ROOT), "query_row_cap", 1000) or 1000)
     if argv[:1] == ["--check"]:
         db = need("query_warehouse_id")
-        print("ok · user %s · %s · %s" % (user, db, query(db, "SELECT 1 AS ok, DB_NAME() AS db", cap)))
+        print("ok · user %s · %s · %s" % (user, db, query(db, "SELECT 1 AS ok, current_database() AS db", cap)))
         return 0
     if len(argv) < 2:
         fail('usage: python scripts\\query.py <db_id> "<SELECT ...>" [limit]  ·  --map  ·  --check', 1)
