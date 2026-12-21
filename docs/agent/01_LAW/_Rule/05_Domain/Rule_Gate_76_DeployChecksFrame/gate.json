@@ -1,5 +1,9 @@
 {
-  "hook": ["hook.cjs", "hook_kill.cjs"],
+  "hook": [
+    "hook.cjs",
+    "hook_kill.cjs",
+    "hook_build.cjs"
+  ],
   "match": {
     "tool": [
       "Bash",
@@ -235,30 +239,102 @@
     },
     {
       "note": "Do 6 (hook_kill.cjs): a deploy script stops every node process by name - another app's check dies with it",
-      "files": { "frontend/config/shell.json": "{\"version\": \"latest\"}\n" },
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
       "tool_name": "Write",
-      "tool_input": { "file_path": "backend/scripts/deploy.ps1", "content": "Stop-Process -Name node -Force\nnpm run build\n" }
+      "tool_input": {
+        "file_path": "backend/scripts/deploy.ps1",
+        "content": "Stop-Process -Name node -Force\nnpm run build\n"
+      }
     },
     {
       "note": "Do 6 (hook_kill.cjs): a check frees its port by killing whatever listens there",
-      "files": { "frontend/config/shell.json": "{\"version\": \"latest\"}\n" },
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
       "tool_name": "Edit",
-      "tool_input": { "file_path": "frontend/test/run_check.sh", "old_string": "# free", "new_string": "lsof -ti:4173 | xargs kill -9" }
+      "tool_input": {
+        "file_path": "frontend/test/run_check.sh",
+        "old_string": "# free",
+        "new_string": "lsof -ti:4173 | xargs kill -9"
+      }
+    },
+    {
+      "note": "(v14) an own browser check that walks a list of pages and never reads the app's menu (no pagesCover)",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
+        "backend/scripts/deploy_linux.ps1": "$p = Start-Process node -ArgumentList 'scripts/sneat_check.mjs', '--page', $pg -NoNewWindow -PassThru -Wait\n",
+        "scripts/sneat_check.mjs": "import path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
+      },
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": ".\\backend\\scripts\\deploy_linux.ps1"
+      }
+    },
+    {
+      "note": "(v15) Do 8 (hook_build.cjs): a page lays its panels out with Bootstrap column widths",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/ops/components/StoreMap.tsx",
+        "content": "export function StoreMap() {\n  return <div className=\"row g-3\"><div className=\"col-lg-8\">map</div></div>;\n}\n"
+      }
+    },
+    {
+      "note": "(v15) Do 8: a page gives a panel a height in vh",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/ops/components/StoreMap.tsx",
+        "content": "export function StoreMap() {\n  return <div ref={box} style={{height: '62vh'}}/>;\n}\n"
+      }
+    },
+    {
+      "note": "(v15) Do 8: a page writes a table the frame never gets (no data-resize-id)",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/ops/components/StoreMap.tsx",
+        "content": "export function StoreMap() {\n  return <table className=\"table table-sm\"><tbody><tr><td>A</td></tr></tbody></table>;\n}\n"
+      }
+    },
+    {
+      "note": "(v15) Do 8: a page writes a figure card by hand",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/ops/components/StoreMap.tsx",
+        "content": "export function StoreMap() {\n  return <div className=\"card h-100 kpi-card\"><div className=\"card-body\">44</div></div>;\n}\n"
+      }
     }
   ],
   "pass": [
     {
       "note": "Do 6 (hook_kill.cjs): the script stops the process it started, by its id with the tree",
-      "files": { "frontend/config/shell.json": "{\"version\": \"latest\"}\n" },
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
       "tool_name": "Write",
-      "tool_input": { "file_path": "backend/scripts/deploy.ps1", "content": "$p = Start-Process npx -ArgumentList 'vite','preview' -PassThru\ntaskkill /PID $p.Id /T /F\n" }
+      "tool_input": {
+        "file_path": "backend/scripts/deploy.ps1",
+        "content": "$p = Start-Process npx -ArgumentList 'vite','preview' -PassThru\ntaskkill /PID $p.Id /T /F\n"
+      }
     },
     {
       "note": "a browser check that loads the frame rules, a pin at or above the floor",
       "files": {
         "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
         "backend/scripts/deploy_linux.ps1": "$p = Start-Process node -ArgumentList 'scripts/sneat_check.mjs', '--page', $pg -NoNewWindow -PassThru -Wait\n",
-        "scripts/sneat_check.mjs": "import path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
+        "scripts/sneat_check.mjs": "import {pagesCover} from './pages_cover.mjs';\nimport path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
       },
       "tool_name": "PowerShell",
       "tool_input": {
@@ -271,7 +347,7 @@
         "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
         "frontend/src/pages/Overview.tsx": "export const Overview = () => <div data-rp-page=\"ops\" />;\n",
         "backend/scripts/deploy_linux.ps1": "node frontend/test/shell_check.mjs --widths 1440\n",
-        "frontend/test/shell_check.mjs": "const rulesFile = process.env.SNEAT_GLASS_RULES || path.join(repo, 'scripts', 'sneat_glass_check.mjs');\nconst sg = await import(pathToFileURL(rulesFile));\nconst rp = await import(pathToFileURL(path.join(repo, 'scripts', 'report_layout_check.mjs')));\nconst fx = await import(pathToFileURL(path.join(repo, 'scripts', 'fx_live_check.mjs')));\nimport {REQUIRED_SCREENS} from '../../scripts/screens.mjs';\n"
+        "frontend/test/shell_check.mjs": "import {pagesCover} from '../../scripts/pages_cover.mjs';\nconst rulesFile = process.env.SNEAT_GLASS_RULES || path.join(repo, 'scripts', 'sneat_glass_check.mjs');\nconst sg = await import(pathToFileURL(rulesFile));\nconst rp = await import(pathToFileURL(path.join(repo, 'scripts', 'report_layout_check.mjs')));\nconst fx = await import(pathToFileURL(path.join(repo, 'scripts', 'fx_live_check.mjs')));\nimport {REQUIRED_SCREENS} from '../../scripts/screens.mjs';\n"
       },
       "tool_name": "PowerShell",
       "tool_input": {
@@ -296,7 +372,7 @@
       "files": {
         "frontend/config/shell.json": "{\"version\": \"99.0.0\"}\n",
         "backend/scripts/deploy_linux.ps1": "node scripts/ui_test.mjs\n",
-        "scripts/ui_test.mjs": "import {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"
+        "scripts/ui_test.mjs": "import {pagesCover} from './pages_cover.mjs';\nimport {RULES, PROBES, DIALOG_RULES} from './sneat_glass_check.mjs';\n"
       },
       "tool_name": "PowerShell",
       "tool_input": {
@@ -357,7 +433,7 @@
         "frontend/package.json": "{\"dependencies\": {\"@family/shell\": \"https://x/shared/shell/99.0.0/shell-99.0.0.tgz\"}}\n",
         "frontend/vite.config.ts": "import react from '@vitejs/plugin-react';\nimport {sasinShell} from '@family/shell/vite';\nexport default {plugins: [react(), sasinShell()]};\n",
         "backend/scripts/deploy_linux.ps1": "$p = Start-Process node -ArgumentList 'scripts/sneat_check.mjs', '--page', $pg -NoNewWindow -PassThru -Wait\n",
-        "scripts/sneat_check.mjs": "import path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
+        "scripts/sneat_check.mjs": "import {pagesCover} from './pages_cover.mjs';\nimport path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
       },
       "tool_name": "PowerShell",
       "tool_input": {
@@ -369,7 +445,7 @@
       "files": {
         "frontend/config/shell.json": "{\"version\": \"latest\"}\n",
         "backend/scripts/deploy_linux.ps1": "$p = Start-Process node -ArgumentList 'scripts/sneat_check.mjs', '--page', $pg -NoNewWindow -PassThru -Wait\n",
-        "scripts/sneat_check.mjs": "import path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
+        "scripts/sneat_check.mjs": "import {pagesCover} from './pages_cover.mjs';\nimport path from 'node:path';\nconst {RULES, DIALOG_RULES = [], PROBES = []} = await import(pathToFileURL(path.join(root, 'scripts', 'sneat_glass_check.mjs')).href);\n"
       },
       "tool_name": "PowerShell",
       "tool_input": {
@@ -387,6 +463,61 @@
         "file_path": "backend/scripts/deploy_linux.ps1",
         "old_string": "node scripts/ui_test.mjs",
         "new_string": "node scripts/ui_test.mjs\nWrite-Host 'deployed'"
+      }
+    },
+    {
+      "note": "(v15) Do 8: a table handed to the frame",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/ops/components/StoreMap.tsx",
+        "content": "export function StoreMap() {\n  return <table className=\"table\" data-resize-id=\"ops01-map\"><tbody><tr><td>A</td></tr></tbody></table>;\n}\n"
+      }
+    },
+    {
+      "note": "(v15) Do 8: the app's one card component writes kpi-card",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/components/Report.tsx",
+        "content": "export function Kpi({title}: {title: string}) {\n  return <div className=\"card h-100 kpi-card\">{title}</div>;\n}\n"
+      }
+    },
+    {
+      "note": "(v15) Do 8: a comment that names a vh height is not judged",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/ops/components/StoreMap.tsx",
+        "content": "// the old page used 62vh and col-lg-8; the frame gives the room now\nexport function StoreMap() { return null; }\n"
+      }
+    },
+    {
+      "note": "(v15) Do 8: the frame's own source (frontend/shell) is not an app page",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/shell/components/Kpi.tsx",
+        "content": "export const k = <div className=\"col-lg-8\" style={{height: '50vh'}}/>;\n"
+      }
+    },
+    {
+      "note": "(v15) Do 8: a table tag whose attribute holds a '>' before its data-resize-id (Dashboard Report.tsx), over two lines",
+      "files": {
+        "frontend/config/shell.json": "{\"version\": \"latest\"}\n"
+      },
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/src/components/Report.tsx",
+        "content": "export function RTable({cols, id}: {cols: string[]; id: string}) {\n  return <table className={'table' + (cols.length > 14 ? ' rp-tight' : '')} data-resize-id={id}\n    data-sort=\"server\"><tbody/></table>;\n}\n"
       }
     }
   ]

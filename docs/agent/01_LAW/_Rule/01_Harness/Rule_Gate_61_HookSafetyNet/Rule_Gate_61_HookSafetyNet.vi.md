@@ -1,5 +1,5 @@
 ---
-version: 28
+version: 29
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
@@ -68,3 +68,4 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
   đọc xong thì thả; luật đã đọc một lần thì không giữ lại nữa. Không có session id ⇒ chỉ có đường dẫn.
 - Nhắc theo từ khoá: lời yêu cầu nói tới vòng qua hook, vượt quyền hay tạo cờ thì hiện luật này.
 - Do 1, 4, 5, 7; judgment: một việc có đảo được không, một lời duyệt phủ tới đâu, một lần chặn có xin phép không, và lời đã nói chưa, đọc từ lời người giao việc và việc đã làm.
+- Do 9; judgment: cờ có được tạo trong một lệnh riêng, trước lệnh nó mở, hay không thì đọc từ thứ tự các lệnh của phiên.

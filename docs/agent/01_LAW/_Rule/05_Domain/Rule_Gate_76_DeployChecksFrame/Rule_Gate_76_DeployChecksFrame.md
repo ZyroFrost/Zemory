@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 13
+version: 15
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v13 #60503623fdef
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v15 #b86e0a3142de
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -31,6 +31,9 @@ the newest build is a warning, not a block.
    same as every deploy.
 3. That check loads the shared names, directly or through the family's runner (`Skill_App_ShellUse` §6). An app with a report
    page also loads the report rules, and runs `fxLive` on every report page at each screen of `REQUIRED_SCREENS`.
+   It covers every page the app's own menu links to: an own check that walks a list of pages calls `pagesCover` of
+   `scripts/pages_cover.mjs` (a menu page missing from the list, or an `--only` that names none, is red); the family's runner
+   walks the menu itself.
 4. Never add a switch that skips the check (`-SkipLive`, `-NoCheck` ...), and never run the deploy with one. The check runs
    after the install, never not at all.
 5. The pin stays at or above the floor in `shell_floor.json` beside this rule. The system manager raises the floor when a
@@ -41,6 +44,10 @@ the newest build is a warning, not a block.
    reaches every app with no deploy of its own. A React app does it through the frame's build plugin (frame 1.51.0 or newer) with
    `{"version": "latest"}` in `frontend/config/shell.json`; a number there only holds one build for a rollback (how:
    `Skill_App_ShellUse` §2).
+8. An app builds its pages with the frame's parts from the first line, not only at the check after the deploy: a page or
+   component never hand-draws what the frame or the app's one kit has - a column width of the grid (panels stand in
+   `.panel-grid`), a height in `vh`, a table not handed to the frame (`data-resize-id`), a figure card outside the app's card
+   component. A part the frame lacks is asked of the system manager (`Skill_App_ShellUse`), never drawn in the app.
 
 ## Example
 - Situation: a report app's deploy script runs its unit tests and the build, then ships.
@@ -51,7 +58,7 @@ the newest build is a warning, not a block.
 ## Check
 - The hook blocks the run of a deploy script in a repo with `frontend/config/shell.json` when: what the script runs (the `.mjs`
   and `.py` files it names, `npm run` scripts, and what those run or import, three levels down; comments do not count) does not
-  load the shared names · the app has a `data-rp-page` and the report rules, `fxLive` or `REQUIRED_SCREENS` are not loaded · the command carries a switch that
+  load the shared names · an own check (not the family's runner) does not load `pagesCover` of `pages_cover.mjs` · the app has a `data-rp-page` and the report rules, `fxLive` or `REQUIRED_SCREENS` are not loaded · the command carries a switch that
   skips a check (`-Skip…` · `-No…` incl. `-SkipVerify`, also inside `powershell -Command "& …"`) or an environment variable that
   does (`$env:SKIP_LIVE='1'`, `SKIP_LIVE=1 …`) · `-Revert` names no commit, or names one that is not a commit of the repo · the pin is below `floor`. A
   revert naming its commit is let through when the script still runs the check (it runs after). A pin below `latest` is
@@ -71,6 +78,9 @@ the newest build is a warning, not a block.
 - What the hook cannot see (the check run but its result ignored) is the deploy script's own gate, judged by the owner.
 - The same hook blocks, once per session, a deploy whose frame pin is a number below `latest`, so an app goes back to taking the frame from the server (Do 7).
 
+- Guard hook `hook_build.cjs`: a new line of a page or component of an app (`frontend/src/**.tsx|jsx`, a repo with
+  `frontend/config/shell.json`) that writes `col-sm|md|lg|xl|xxl-N`, a height in `vh`, a `<table>` without `data-resize-id`, or
+  `kpi-card` in a file that defines no card component is blocked; comments are not judged (Do 8).
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
 - Related · Liên quan: `Skill_App_SneatGlass` — the shared rules of the frame · luật chung của khung

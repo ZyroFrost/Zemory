@@ -256,6 +256,10 @@
       "re": "\\b(create|alter)\\b[^;]{0,40}\\b(table|view)\\b|\\badd\\s+column\\b|\\bop\\.(create_table|add_column|alter_column)\\b|\\.prisma\\b"
     },
     {
+      "dir": "docs/agent/03_SKILLS/Skill_Doc_Diagram",
+      "re": "docs_visual[\\\\/][^\\s\"']*\\.html"
+    },
+    {
       "dir": "docs/agent/03_SKILLS/Skill_Doc_ReadOffice",
       "re": "^(?:[^\\n]*|(?![a-z]:/|/)[\\s\\S]*)\\.(xlsx|xls|xlsm|docx|pptx|pdf)\\b|\\b(load_workbook|read_excel|open_workbook|pdfplumber|PdfReader|pdftotext|markitdown|docx2txt)\\b"
     },
@@ -792,6 +796,7 @@
     "rules_file": "docs/agent/02_RULES.md",
     "stores": [
       "backend/src/docs/store/queries.ts",
+      "backend/src/memory/channel/store/queries.ts",
       "backend/src/memory/store/queries.ts"
     ],
     "code_ext": [

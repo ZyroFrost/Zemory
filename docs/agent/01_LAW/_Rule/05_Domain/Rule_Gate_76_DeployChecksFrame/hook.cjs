@@ -238,6 +238,10 @@ const SHARED = [
   // (v10, the requester 06/12 through Dashboard: every new build, every required screen, nothing missing) effects while they run
   { file: "fx_live_check.mjs", names: ["fxLive"], skill: "app-report", report: true },
   { file: "screens.mjs", names: ["REQUIRED_SCREENS"], skill: "app-screens", report: true },
+  // (v14, the requester 21/12: "the check is at the system manager's level, for every app") an own check walks every page of the
+  // app's menu - a list written by hand left Dashboard's map page and five department pages unchecked, and read green; the family's
+  // runner (live-app.mjs) walks the menu itself
+  { file: "pages_cover.mjs", names: ["pagesCover"], skill: "app-shell-use", runnerWalks: true },
 ];
 // What the deploy script runs that leaves the shared rules out, in one sentence; null when it loads them all.
 function loadGap(root, script) {
@@ -252,6 +256,7 @@ function loadGap(root, script) {
     if (got.has("*")) continue;
     // the family's runner handed the shared frame rules (by name, or through a file that imports them whole)
     if (runner && !s.report && texts.some((t) => t.includes(s.file))) continue;
+    if (runner && s.runnerWalks) continue;
     const lack = s.names.filter((n) => !got.has(n));
     if (lack.length) missing.push("scripts/" + s.file + " (" + lack.join(" · ") + ", skill " + s.skill + ")");
   }

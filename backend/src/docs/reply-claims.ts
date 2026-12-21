@@ -21,7 +21,7 @@ export function replyUnverified(reply: string, calls: number): string | null {
 }
 
 // Rule_Gate_11_VerifyClaims Do 11: data called complete after only a count. The same patterns as the guard hook
-// docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/hook-complete.cjs (that one judges the line before the
+// docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/hook_complete.cjs (that one judges the line before the
 // next call; this one the reply that ends the turn, which no later call shows the guard). Measured 18/12 in a department repo:
 // "Kỳ T11: DW đã nạp đủ 6.912 dòng" after a COUNT(*) only - the month's cost of goods was 19 million against 17.9 billion.
 // Kept equal to the hook (measured 18/12 on the replies of the 150 newest sessions: 555 -> 118 lines, the rest real claims).

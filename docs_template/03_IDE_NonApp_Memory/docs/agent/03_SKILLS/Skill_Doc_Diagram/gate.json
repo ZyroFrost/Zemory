@@ -1,0 +1,49 @@
+{
+  "trigger": "vẽ sơ đồ cho người xem (kiến trúc · luồng dữ liệu · sơ đồ bảng · docs_visual)",
+  "prompt": {
+    "kind": "doc-diagram",
+    "re": "\\b(ve so do|so do (kien truc|luong|bang|he thong|du lieu)|luong du lieu|ve luong|diagram|docs_visual)\\b",
+    "text": "[zemory] A diagram for people: follow skill doc-diagram - Mermaid in the .md first; HTML only when needed, one self-contained file in docs_visual/ (no CDN, no external font), owned by a .md, checked with the reference scripts before it is handed over.",
+    "act": "docs_visual[\\\\/][^\\s\"']*\\.html"
+  },
+  "block": [
+    {
+      "note": "a request in words",
+      "prompt": "vẽ sơ đồ kiến trúc của hệ thống"
+    },
+    {
+      "note": "a request in words",
+      "prompt": "làm cái sơ đồ luồng dữ liệu nạp DW"
+    },
+    {
+      "note": "a request in words",
+      "prompt": "draw a diagram of the pipeline"
+    },
+    {
+      "note": "writing a visual file",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_visual/dw-load-flow.html",
+        "content": "<!doctype html><svg role=\"img\"></svg>"
+      }
+    }
+  ],
+  "pass": [
+    {
+      "note": "a chart of numbers goes to the data-visualization skill",
+      "prompt": "vẽ biểu đồ doanh thu theo tháng"
+    },
+    {
+      "note": "an unrelated request",
+      "prompt": "sửa lỗi đăng nhập"
+    },
+    {
+      "note": "writing a plan, not a visual",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs/plan/01_load.md",
+        "content": "# Load"
+      }
+    }
+  ]
+}

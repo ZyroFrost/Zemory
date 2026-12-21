@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 15
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -24,6 +24,9 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 2. `-Revert <commit>` vẫn được nhận: nó nêu commit mà bản build gỡ lỗi của nó, để ghi sổ; thứ tự giống mọi lần deploy.
 3. Phép kiểm đó nạp các tên chung, trực tiếp hoặc qua runner của hệ (`Skill_App_ShellUse` §6). App có trang báo cáo còn nạp luật
    báo cáo, và chạy `fxLive` trên mọi trang báo cáo ở từng màn của `REQUIRED_SCREENS`.
+   Phép kiểm phủ mọi trang mà menu của chính app trỏ tới: phép kiểm riêng đi theo một danh sách trang thì gọi `pagesCover` của
+   `scripts/pages_cover.mjs` (trang có trong menu mà thiếu trong danh sách, hay `--only` không khớp trang nào, là đỏ); runner
+   của hệ tự đi theo menu.
 4. Không bao giờ thêm công tắc bỏ phép kiểm (`-SkipLive`, `-NoCheck` ...), và không bao giờ chạy deploy với nó. Phép kiểm chạy sau
    khi cài, không bao giờ không chạy.
 5. Bản ghim ở mức bằng hoặc trên sàn trong `shell_floor.json` cạnh luật này. Repo quản hệ nâng sàn khi một bản build sửa lỗi nặng
@@ -34,6 +37,10 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
    app mà không app nào phải deploy. App React làm việc này qua plugin build của khung (khung 1.51.0 trở lên) với
    `{"version": "latest"}` trong `frontend/config/shell.json`; một con số ở đó chỉ để giữ một bản cho rollback (cách làm:
    `Skill_App_ShellUse` §2).
+8. App dựng trang bằng phần của khung ngay từ dòng đầu tiên, không đợi tới phép kiểm sau deploy: một trang hay thành phần không
+   bao giờ tự vẽ thứ khung hay bộ kit duy nhất của app đã có - độ rộng cột của lưới (panel đứng trong `.panel-grid`), chiều cao
+   tính bằng `vh`, bảng không giao cho khung (`data-resize-id`), thẻ số liệu viết ngoài thành phần thẻ của app. Phần khung còn
+   thiếu thì xin repo quản hệ (`Skill_App_ShellUse`), không bao giờ tự vẽ trong app.
 
 ## Ví dụ
 - Tình huống: script deploy của một app báo cáo chạy unit test và build, rồi ship.
@@ -63,6 +70,9 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 - Thứ hook không thấy (phép kiểm có chạy mà kết quả bị bỏ qua) là cổng riêng của script deploy, do chủ repo phán.
 - Cùng hook đó chặn một lần mỗi phiên lần deploy có số ghim khung thấp hơn `latest`, để app quay về lấy khung từ server (Do 7).
 
+- Guard hook `hook_build.cjs`: dòng mới của một trang hay thành phần của app (`frontend/src/**.tsx|jsx`, repo có
+  `frontend/config/shell.json`) viết `col-sm|md|lg|xl|xxl-N`, chiều cao `vh`, `<table>` không có `data-resize-id`, hay `kpi-card`
+  trong file không định nghĩa thành phần thẻ thì bị chặn; dòng bình luận không bị xét (Do 8).
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
 - Related · Liên quan: `Skill_App_SneatGlass` — the shared rules of the frame · luật chung của khung
