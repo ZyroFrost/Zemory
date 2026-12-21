@@ -1,5 +1,5 @@
 ---
-version: 36
+version: 37
 lang: vi
 ---
 
@@ -256,6 +256,10 @@ nhận canh từ danh sách đó (`Skill_Harness_SessionOpen` bước 3 mục 3)
 ## Phiên cạn tự bàn giao (`zemory next`)
 
 Người dùng không bao giờ phải tự tay mở hay đóng phiên: phiên cạn tự mở phiên kế tiếp rồi tự đóng.
+- Các bước máy của skill này (quét ở Bước 0, dời sổ và commit ở Bước 3, dọn ở Bước 3b, validate và cây sạch ở Bước cuối) được kê
+  trong `flow.json` nằm cạnh skill; `zemory next` chạy đúng các bước đó, y như chạy tay. Sửa skill thì sửa cùng `flow.json`: chữ
+  của skill nêu một lệnh `zemory` mà flow không chạy cũng không để cho agent, hoặc flow có bước mà chữ không nêu, thì `zemory next`
+  từ chối và nêu chỗ lệch.
 - Sau bản báo cáo, chạy `zemory next --check`. Lệnh cho biết phiên này đã cạn chưa (đã nén và đã chốt phiên từ đó, hoặc context
   từ 80%), chốt phiên đã đủ chưa (skill này đã chạy sau lần nén cuối, cây sạch) và repo còn phiên nào khác đang sống không.
 - Cạn và đủ ⇒ chạy ngay `zemory next --next "<mục mở đầu tiên>"`, không hỏi. Lệnh mở phiên mới của repo trong cửa sổ riêng (tên

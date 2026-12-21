@@ -1,0 +1,16 @@
+{
+  "flow": "session-close",
+  "skill": "Skill_Harness_SessionClose",
+  "comment": "The machine steps of this skill, run in this order by `zemory next` (and the same by hand). Edit together with the skill text: every `zemory` command the text names is a step here or is listed under agent, or the run is refused.",
+  "steps": [
+    { "section": "Step 0", "cmd": "memory scan", "run": ["memory", "scan"], "check": null, "gate": "none" },
+    { "section": "Step 3", "cmd": "archive", "run": ["archive"], "check": ["archive", "--dry-run"], "gate": "archive",
+      "commit": ["docs/agent/04_TODO.md", "docs/agent/05_CHANGES.md", "docs/archive"] },
+    { "section": "Step 3b", "cmd": "tidy", "run": ["tidy", "--session", "{session}", "--apply"], "check": null, "gate": "none" },
+    { "section": "Step 3b", "cmd": "tidy", "run": ["tidy", "--session", "{session}", "--json"], "check": ["tidy", "--session", "{session}", "--json"],
+      "gate": "tidy", "block_rows": [0, 4, 8] },
+    { "section": "Last step", "cmd": "validate", "run": ["validate"], "check": ["validate"], "gate": "exit0" },
+    { "section": "Last step", "gate": "clean" }
+  ],
+  "agent": ["memory digest", "memory search", "changelog search", "conform", "reindex", "sync", "next"]
+}
