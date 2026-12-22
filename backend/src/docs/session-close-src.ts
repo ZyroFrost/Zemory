@@ -186,7 +186,10 @@ function openWork(rec, closer) {
       // a letter of the zemory mailbox, however it reached the session (the wake, or zemory msg read), then its answer
       if (r.type !== "assistant") {
         for (const m of l.matchAll(/\u2500\u2500 mail ([0-9a-f-]{8,})(?:\\+n|\s)+from ([^\s\/\\]+)\/([^\s\/\\]+)(?:\/([^\s\\]+))?/g)) {
-          if (m[3].toLowerCase() !== "user") got.set(m[4] || m[3], { addr: m[3].toLowerCase(), mail: m[1], at: i });
+          // only a letter that gives work holds the session: an answer, or a line with nothing to do, asks for nothing back
+          const rest = l.slice(m.index + m[0].length, m.index + m[0].length + 1200).split("\u2500\u2500 mail ")[0];
+          const work = /(?:\\n|\n)\s*(?:Cần|Need)\s[^:\\\n]{1,80}:/i.test(rest) || (!/reply to /.test(rest) && m[2].toLowerCase() !== os.hostname().toLowerCase());
+          if (work && m[3].toLowerCase() !== "user") got.set(m[4] || m[3], { addr: m[3].toLowerCase(), mail: m[1], at: i });
         }
       }
       if (r.type === "user") {
