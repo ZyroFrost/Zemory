@@ -9,6 +9,7 @@
   var TITLES={home:['Home','ttl.home'],
     system:['nav.system','ttl.system'],
     recall:['Recall','ttl.recall'],
+    chat:['nav.chat','ttl.chat'],
     projects:['Projects','ttl.projects'],
     gmem:['Global Memory','ttl.gmem'],
     harness:['Harness','ttl.harness'],
@@ -59,6 +60,7 @@
   }
   // Entering a screen loads only the sub-tab that is open (no fetch for a hidden sub).
   function ensureScreen(s){
+    if(s==='chat'){zRooms.show();return;}
     if(s==='system'){renderSystem();return;}   // a flat screen, no sub-tab
     // The Sync screen is flat too. Loaded RIGHT WHEN ENTERED: old channel/path/log numbers are wrong numbers, and
     // this is the screen people come to in order to FIX things. Leaving it, `zSyncScreen(false)` stops the log beat.

@@ -1,0 +1,62 @@
+// The words of a room (Chat page): who a line is from, what of it people read, and its markdown as HTML. Pure functions, no DOM.
+// A session's record keeps everything on the `user` side: the person's lines, letters of other sessions, host notices.
+var zRoomText = (function () {
+  // host and hook notices, in the shapes measured on real sessions 22/12
+  var SYS = /^\s*(<task-notification>|<system-reminder>|<local-command|<command-|Stop hook feedback:|\[SYSTEM NOTIFICATION|\[Request interrupted|\[Cross-session idle notice\]|\[Your previous response had no visible output|This session is being continued from a previous conversation|Caveat:)/;
+  var PEER = /<cross-session-message\b([^>]*)>\n?([\s\S]*?)(?:<\/cross-session-message>|$)/;
+  var CUT = /\n(?=\[tool_use:|\[tool_result\])/;
+
+  /** One stored message as { from, body, steps }: `from` = the session that sent it (null = the person or the agent itself),
+   *  `steps` = the tools it called. Null when nothing of it is for people. */
+  function read(m) {
+    var c = String((m && m.content) || ''), from = null, steps = [];
+    if (!m || (m.role !== 'user' && m.role !== 'assistant')) return null;
+    if (m.role === 'user') {
+      if (SYS.test(c)) return null;
+      // a tool result is what a command printed: a letter quoted in it (a file, a log) is not a letter
+      var p = /^\s*\[tool_result\]/.test(c) ? null : PEER.exec(c);
+      if (p) { from = (/from-name="([^"]*)"/.exec(p[1]) || [])[1] || '?'; c = p[2]; }
+    }
+    var body = c.split(CUT).filter(function (s) {
+      var u = /^\[tool_use:([^\]]*)\]/.exec(s);
+      if (u) steps.push(u[1] || '?');
+      return !u && !/^\[tool_result\]/.test(s);
+    }).join('\n').replace(/<system-reminder>[\s\S]*?(<\/system-reminder>|$)/g, '').replace(/^\[image:[^\]]*\]\s*$/gm, '').trim();
+    // a picture inside a tool result is one the agent opened, not one the person sent
+    return body || steps.length || (m.atts && m.atts.length && !/^\s*\[tool_result\]/.test(c)) ? { from: from, body: body, steps: steps } : null;
+  }
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  // escaped first, so nothing a message holds becomes markup; only http(s) links are made clickable
+  function inline(s) {
+    return s.split(/(`[^`\n]+`)/).map(function (x, i) {
+      if (i % 2) return '<code>' + esc(x.slice(1, -1)) + '</code>';
+      return esc(x).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+        .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    }).join('');
+  }
+  function cells(l) { return l.trim().replace(/^\||\|$/g, '').split('|').map(function (x) { return inline(x.trim()); }); }
+  /** Markdown to HTML: headings, lists, quotes, tables, fenced code, bold, inline code, links. */
+  function md(text) {
+    var L = String(text || '').replace(/\r/g, '').split('\n'), h = '', i = 0, m;
+    while (i < L.length) {
+      var l = L[i];
+      if (/^\s*```/.test(l)) {
+        var code = [];
+        for (i++; i < L.length && !/^\s*```/.test(L[i]); i++) code.push(L[i]);
+        i++; h += '<pre>' + esc(code.join('\n')) + '</pre>';
+      } else if (/^\s*\|/.test(l) && /^\s*\|[\s:|-]+$/.test(L[i + 1] || '')) {
+        h += '<div class="rm-tb"><table><tr>' + cells(l).map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>';
+        for (i += 2; i < L.length && /^\s*\|/.test(L[i]); i++) h += '<tr>' + cells(L[i]).map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>';
+        h += '</table></div>';
+      } else if ((m = /^(\s*)([-*]|\d+[.)])\s+(.*)$/.exec(l))) {
+        h += '<div class="rm-li" style="margin-left:' + Math.min(4, Math.floor(m[1].length / 2)) * 14 + 'px"><span>' + (/\d/.test(m[2]) ? m[2] : '•') + '</span><div>' + inline(m[3]) + '</div></div>'; i++;
+      } else if ((m = /^#{1,6}\s+(.*)$/.exec(l))) { h += '<div class="rm-h">' + inline(m[1]) + '</div>'; i++; }
+      else if ((m = /^>\s?(.*)$/.exec(l))) { h += '<div class="rm-q">' + inline(m[1]) + '</div>'; i++; }
+      else if (!l.trim()) { h += '<div class="rm-sp"></div>'; i++; }
+      else { h += '<div>' + inline(l) + '</div>'; i++; }
+    }
+    return h;
+  }
+  return { read: read, md: md };
+})();
