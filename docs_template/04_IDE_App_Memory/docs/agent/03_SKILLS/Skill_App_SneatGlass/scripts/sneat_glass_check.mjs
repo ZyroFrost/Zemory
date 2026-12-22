@@ -48,7 +48,7 @@ export const RULES = [...PANEL_RULES,
     id: 'filter-kind',
     rule: 'no two filters of one kind on a page - one filter per name, and one filter on the time axis (its cut and its parts inside it, frame 1.77.0 DateRange grains)',
     check: `(() => {
-      const time = /^(n\\u0103m|qu\\u00fd|th\\u00e1ng|tu\\u1ea7n|ng\\u00e0y|k\\u1ef3|year|quarter|month|week|day|period)(\\s|:|·|$)/i;
+      const time = /^(n\\u0103m|qu\\u00fd|th\\u00e1ng|tu\\u1ea7n|ng\\u00e0y|k\\u1ef3|year|quarter|month|week|day|period)(?!\\s+sinh(\\s|:|·|$))(\\s|:|·|$)/i;   // (v147) a birth month (th\\u00e1ng sinh) is a field of a person, not the time axis
       const fields = [...document.querySelectorAll('.page-toolbar .filter-field, #filter-pop .filter-field')].filter((e, i, a) => a.indexOf(e) === i);
       const labelOf = f => { const l = f.querySelector('.filter-label'); if (!l) return ''; const c = l.cloneNode(true);
         c.querySelectorAll('.date-grain-name, .date-rel-name').forEach(s => s.remove()); return (c.textContent || '').trim().replace(/:$/, '').trim(); };
