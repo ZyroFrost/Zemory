@@ -99,7 +99,7 @@ export async function cmdNext(args: string[]): Promise<void> {
   if (check) { if (gaps.length || (spent && others.length)) process.exitCode = 1; return; }
   if (gaps.length) return fail("not closed yet: fix each line above, then run zemory next again");
   if (!spent) { console.log("zemory next: closed; this session is not spent - go on working here"); return; }
-  if (others.length) return fail("another session lives in this repo - never a second one; hand it the work by SendMessage");
+  if (others.length) return fail("another session lives in this repo - never a second one; hand it the work by letter (zemory msg send --to <repo>)");
   const msg = firstMessage(oldName, next);
   console.log(`  after this turn: /clear in this window, then: ${msg}`);
   if (dry) return;

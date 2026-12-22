@@ -8,6 +8,10 @@
 // window (UIAutomation, class CASCADIA_HOSTING_WINDOW_CLASS) still has a title ending in X; the close itself (a command using
 // WindowPattern or naming the window class) goes through. A name drops off once no window carries it, or when a claude.exe of
 // that name is still alive (the kill did not happen). The person's word keeps a window open once: the flag .allow-keep-window.
+// 22/12: seven sessions closed by one opener; two kept their window and two were cut at work, all unseen. A session the person
+// starts by typing claude in cmd carries no --name, and its window goes back to "Command Prompt" when it dies. So a session is
+// known by its own record (sessions/<pid>.json) first, and what is measured is its window's handle and its shell, not a title.
+// A close that names no session, no handle and no window is judged against every session at work.
 // Appended to session-latch.cjs (the same generated file, the same probe); any failure of its own lets the call through.
 // Written with String.raw - DO NOT use backticks or dollar-brace inside the source below.
 export const SESSION_CLOSE_BODY = String.raw`
@@ -33,10 +37,11 @@ function killsOf(raw) {
   if (/\|\s*(?:Stop-Process|spps)\b/i.test(cmd) || /\.Kill\(\)|\bTerminate\b/i.test(cmd)) byVar = true;
   return pids.size || all || byVar ? { pids, all, byVar } : null;
 }
-// A command that closes a Windows Terminal window (WindowPattern ... .Close(), WM_CLOSE): the session inside ends with it.
+// A command that closes a window (WindowPattern ... .Close(), WM_CLOSE, CloseMainWindow, EndTask): the session inside ends with it.
 function closesWindow(raw) {
   const cmd = String(raw || "");
-  return (/WindowPattern/.test(cmd) && /\.Close\(\)/.test(cmd)) || /\bWM_CLOSE\b|PostMessage\w*\([^)]*,\s*(?:0x0*10|16)\s*,/i.test(cmd);
+  return (/WindowPattern/.test(cmd) && /\.Close\(\)/.test(cmd)) || /\bWM_CLOSE\b|\bSC_CLOSE\b|\.CloseMainWindow\(|\bEndTask\s*\(/i.test(cmd) ||
+    /\b(?:Post|Send)(?:Notify)?Message\w*\([^\n;]*?,\s*(?:0x0*10|16)\s*,/i.test(cmd);
 }
 // The name stands in the command as a whole word (Repo_Claude_1-1-2026 is not Repo_Claude_1-1-20261).
 function mentions(cmd, name) {
@@ -46,14 +51,45 @@ function mentions(cmd, name) {
   }
   return false;
 }
-// The claude.exe a command ends: a pid it names or the tree above one, every claude, or - for a kill by a variable or a
-// window close - each session whose name the command carries. mine = this session and its ancestors, never a target.
-function targetsOf(cmd, procs, mine) {
+// The names a session goes by: its own record first (a session typed into cmd has no --name), then the launch line.
+function namesOf(p) {
+  const rec = sessionRecord(p.pid);
+  return [...new Set([rec && rec.name, nameOf(p.cmd)].filter(Boolean).map(String))];
+}
+const chainOf = (p) => (Array.isArray(p.chain) ? p.chain : p.chain ? [p.chain] : []);
+// A title without the spinner in front of it.
+const bare = (t) => String(t || "").replace(/^[^\p{L}\p{N}_]+/u, "").trim();
+const endsIn = (t, n) => String(t).trim().toLowerCase().endsWith(String(n).toLowerCase());
+const windowOfSession = (p, wins) => (wins || []).find((w) => namesOf(p).some((n) => endsIn(w.title, n))) || null;
+// The number stands in the command on its own, decimal or hex (a pid, a window handle).
+function hasNumber(cmd, n) {
+  if (!n) return false;
+  return new RegExp("(^|[^\\w])(" + Number(n) + "|0x0*" + Number(n).toString(16) + ")(?![\\w])", "i").test(cmd);
+}
+// The claude.exe a command ends: a pid it names or one above it (its shell, the terminal), every claude, or - for a kill by a
+// variable or a window close - each session whose name, pid, shell or window handle the command carries. mine = this session
+// and its ancestors, never a target. wins = the terminal windows now.
+function targetsOf(cmd, procs, mine, wins) {
   const kill = killsOf(cmd), shut = closesWindow(cmd);
   if (!kill && !shut) return [];
-  return procs.filter((p) => !mine.has(Number(p.pid)) && (
-    (kill && (kill.all || kill.pids.has(p.pid) || kill.pids.has(p.ppid))) ||
-    ((shut || (kill && kill.byVar)) && !!nameOf(p.cmd) && mentions(cmd, nameOf(p.cmd)))));
+  return procs.filter((p) => {
+    if (mine.has(Number(p.pid))) return false;
+    const above = [p.ppid, ...chainOf(p).map((c) => c.pid)].map(Number);
+    if (kill && (kill.all || kill.pids.has(p.pid) || above.some((n) => kill.pids.has(n)))) return true;
+    if (!shut && !(kill && kill.byVar)) return false;
+    if (namesOf(p).some((n) => mentions(cmd, n))) return true;
+    if (kill && kill.byVar && [Number(p.pid), ...above].some((n) => n > 9 && hasNumber(cmd, n))) return true;
+    const w = shut ? windowOfSession(p, wins) : null;
+    return !!w && hasNumber(cmd, w.h);
+  });
+}
+// A kill or a close aimed at sessions or terminals that says nowhere which one: any of them may be hit.
+function isBlind(cmd, hit, wins) {
+  if (hit.length) return false;
+  const kill = killsOf(cmd), shut = closesWindow(cmd);
+  if ((wins || []).some((w) => hasNumber(cmd, w.h) || (bare(w.title).length > 3 && mentions(cmd, bare(w.title))))) return false;
+  if (shut && /CASCADIA|WindowsTerminal|\bclaude\b/i.test(cmd)) return true;
+  return !!(kill && kill.byVar && !kill.pids.size && /\bclaude\.exe\b|Get-Process[^|\n]*\bclaude\b|WindowsTerminal|\.claude[\\/]+sessions/i.test(cmd));
 }
 
 const CLOSING_MAX_H = 24;
@@ -74,21 +110,41 @@ function writeClosing(file, list) {
 
 const WINDOWS_PS = "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" +
   "Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes\n" +
-  "$c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'CASCADIA_HOSTING_WINDOW_CLASS')\n" +
-  "@([System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c) | ForEach-Object { $_.Current.Name }) | ConvertTo-Json -Compress";
-function windowTitles() {
+  "$A = [System.Windows.Automation.AutomationElement]\n" +
+  "$c = New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, 'CASCADIA_HOSTING_WINDOW_CLASS')\n" +
+  "$t = New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)\n" +
+  "$w = @($A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c) | ForEach-Object { [pscustomobject]@{ h = [int64]$_.Current.NativeWindowHandle; title = [string]$_.Current.Name; tabs = $_.FindAll([System.Windows.Automation.TreeScope]::Descendants, $t).Count } })\n" +
+  "ConvertTo-Json -InputObject $w -Compress";
+// The Windows Terminal windows: handle, title, number of tabs; null when they cannot be read.
+function windowsNow() {
   try {
     const out = cp.execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", WINDOWS_PS],
       { encoding: "utf8", windowsHide: true, timeout: 20000 });
-    const j = JSON.parse(String(out).trim() || "[]");
-    return (Array.isArray(j) ? j : [j]).map(String);
+    const j = JSON.parse(String(out).trim().replace(/[\u0000-\u001f]/g, " ") || "[]");
+    return (Array.isArray(j) ? j : [j]).filter((w) => w && w.h);
   } catch { return null; }
 }
 
-// The decision alone: the names still being closed, given the window titles and the names of the live claude.exe.
-function judgeClosed(list, titles, live) {
-  const ends = (t, n) => String(t).toLowerCase().endsWith(String(n).toLowerCase());
-  return list.filter((x) => !live.some((n) => String(n).toLowerCase() === String(x.name).toLowerCase()) && titles.some((t) => ends(String(t).trim(), x.name)));
+// What is measured after the kill: the window that held the session and the shell it ran in.
+const SHELL = /^(cmd|powershell|pwsh|bash|nu)\.exe$/i;
+function closingOf(p, wins) {
+  const names = namesOf(p), win = windowOfSession(p, wins), chain = chainOf(p);
+  const i = chain.findIndex((c) => SHELL.test(c.name || ""));
+  const sh = i === 0 && (win || /^WindowsTerminal\.exe$/i.test((chain[1] || {}).name || "")) ? { pid: chain[0].pid, start: chain[0].start } : null;
+  if (!names.length && !sh) return null;
+  return { name: names[0] || "pid " + p.pid, names, at: Date.now(), win: win ? { h: win.h, tabs: win.tabs } : null, shell: sh };
+}
+// The decision alone: the sessions killed whose window or shell is still there. live = the names of the running sessions,
+// shells = the shells running now ({ pid, start }): a pid used again by another process has another start.
+function judgeClosed(list, wins, live, shells) {
+  const up = new Set(live.map((n) => String(n).toLowerCase()));
+  return list.filter((x) => {
+    const names = x.names && x.names.length ? x.names : [x.name];
+    if (names.some((n) => up.has(String(n).toLowerCase()))) return false; // the kill did not happen, or it was resumed
+    if (x.shell && (shells || []).some((s) => Number(s.pid) === Number(x.shell.pid) && s.start === x.shell.start)) return true;
+    if (x.win && x.win.tabs <= 1 && wins.some((w) => w.h === x.win.h)) return true;
+    return wins.some((w) => names.some((n) => endsIn(w.title, n)));
+  });
 }
 
 // A session still at work is never closed by another (the person 10/12, after an opener killed a session in the middle of a
@@ -124,20 +180,32 @@ function openWork(rec, closer) {
     // each line is read as the record it is, the text of its message searched (a raw line escapes the pipe's backslashes)
     const texts = (c) => (typeof c === "string" ? [c] : Array.isArray(c) ? c.map((x) => (x && typeof x.text === "string" ? x.text : typeof x === "string" ? x : "")) : []);
     lines.forEach((l, i) => {
-      if (!l.includes("cross-session-message") && !l.includes('"SendMessage"')) return;
+      if (!l.includes("cross-session-message") && !l.includes('"SendMessage"') && !l.includes("\u2500\u2500 mail ") && !l.includes("msg send")) return;
       let r; try { r = JSON.parse(l); } catch { return; }
       const msg = (r && r.message) || {};
+      // a letter of the zemory mailbox, however it reached the session (the wake, or zemory msg read), then its answer
+      if (r.type !== "assistant") {
+        for (const m of l.matchAll(/\u2500\u2500 mail ([0-9a-f-]{8,})(?:\\+n|\s)+from ([^\s\/\\]+)\/([^\s\/\\]+)(?:\/([^\s\\]+))?/g)) {
+          if (m[3].toLowerCase() !== "user") got.set(m[4] || m[3], { addr: m[3].toLowerCase(), mail: m[1], at: i });
+        }
+      }
       if (r.type === "user") {
         for (const t of texts(msg.content)) for (const m of t.matchAll(/<cross-session-message from="([^"]+)"[^>]*?from-name="([^"]+)"/g)) got.set(m[2], { addr: m[1], at: i });
       }
       if (r.type === "assistant" && Array.isArray(msg.content)) {
         for (const c of msg.content) if (c && c.type === "tool_use" && c.name === "SendMessage" && c.input && c.input.to) sent.set(String(c.input.to), i);
+        for (const c of msg.content) {
+          const cmd = c && c.type === "tool_use" && c.input && typeof c.input.command === "string" ? c.input.command : "";
+          if (!/\bmsg\s+send\b/.test(cmd)) continue;
+          const re = /--reply\s+["']?([0-9a-f-]{6,})/i.exec(cmd), to = /--to\s+["']?([^\s"']+)/i.exec(cmd);
+          for (const g of got.values()) if (g.mail && ((re && g.mail.startsWith(re[1])) || (to && to[1].toLowerCase().split("/").includes(g.addr)))) g.done = i;
+        }
       }
     });
     const out = [];
     for (const [name, g] of got) {
       if (!name || name === closer) continue;
-      const last = Math.max(sent.get(name) ?? -1, sent.get(g.addr) ?? -1);
+      const last = Math.max(sent.get(name) ?? -1, sent.get(g.addr) ?? -1, g.done ?? -1);
       if (g.at > last) out.push(name);
     }
     return out;
@@ -165,20 +233,24 @@ function checkClosed(payload, root, policy) {
   if (kill || (cmd && closesWindow(cmd))) {
     const pr = probe();
     if (!pr) return null;
-    const hit = targetsOf(cmd, pr.procs, new Set(pr.ancestors.map(Number)));
-    const busy = judgeBusy(hit, ownName(payload));
+    const mine = new Set(pr.ancestors.map(Number)), wins = windowsNow() || [];
+    const hit = targetsOf(cmd, pr.procs, mine, wins);
+    const blind = isBlind(cmd, hit, wins);
+    const busy = judgeBusy(blind ? pr.procs.filter((p) => !mine.has(Number(p.pid))) : hit, ownName(payload));
     const busyFlag = policy && policy.flags && policy.flags.kill_busy ? path.join(root, policy.flags_dir || "", policy.flags.kill_busy) : "";
-    // the kill goes ahead: its names are recorded, so its windows are measured closed afterwards
-    if (kill && (!busy.length || (busyFlag && fs.existsSync(busyFlag)))) {
+    // the kill or the close goes ahead: what held each session is recorded, so it is measured closed afterwards
+    if (!busy.length || (busyFlag && fs.existsSync(busyFlag))) {
       const list = readClosing(file);
-      for (const p of hit) { const n = nameOf(p.cmd); if (n && !list.some((x) => x.name === n)) list.push({ name: n, at: Date.now() }); }
+      for (const p of hit) { const c = closingOf(p, wins); if (c && !list.some((x) => x.name === c.name)) list.push(c); }
       writeClosing(file, list);
     }
     if (!busy.length) return null;
     // the guard spends the person's flag on this call when it is there
     return {
       msg: "BLOCKED (guard layer 1): skill session-launch - a session still at work is never closed by another, by a kill or by " +
-        "closing its window. " + busy.join("; ") + ". Ask it by SendMessage; close it only after it answers that every task it " +
+        "closing its window. " + (blind ? "This command does not say which session or window it closes, so it may hit one at work: " : "") + busy.join("; ") + ". " +
+        (blind ? "Name the session, its pid or its window handle in the command. " : "") +
+        "Ask it by letter (zemory msg send --to <repo>); close it only after it answers that every task it " +
         "holds is done and reported to the session that gave it, and its record reads idle. A session that hangs: only the " +
         "person's word makes the flag (one use).",
       flag: "kill_busy",
@@ -188,23 +260,24 @@ function checkClosed(payload, root, policy) {
   const list = readClosing(file);
   if (!list.length) return null;
   if (/WindowPattern|CASCADIA_HOSTING_WINDOW_CLASS/.test(cmd)) return null; // the close or its measure
-  const titles = windowTitles();
+  const wins = windowsNow();
   const pr = probe();
-  if (!titles || !pr) return null;
-  const left = judgeClosed(list, titles, pr.procs.map((p) => nameOf(p.cmd)).filter(Boolean));
+  if (!wins || !pr) return null;
+  const left = judgeClosed(list, wins, pr.procs.flatMap(namesOf), pr.shells || []);
   // the person's flag keeps the windows: the names drop now, and the guard spends the flag on this call
   const flag = policy && policy.flags && policy.flags.keep_window ? path.join(root, policy.flags_dir || "", policy.flags.keep_window) : "";
   writeClosing(file, flag && fs.existsSync(flag) ? [] : left);
   if (!left.length) return null;
   const names = left.map((x) => x.name);
+  const hs = left.flatMap((x) => wins.filter((w) => (x.win && w.h === x.win.h) || (x.names || [x.name]).some((n) => endsIn(w.title, n))).map((w) => w.h));
+  const sh = left.filter((x) => x.shell).map((x) => x.shell.pid);
   return {
     msg: "BLOCKED (guard layer 1): skill session-launch - a close is measured, not assumed. The claude.exe of " + names.join(", ") +
-      " was killed, but its Windows Terminal window is still open (title ending in that name; a kill leaves it on " +
-      "[process exited with code 1]). Close that window, by its title, then measure that no window carries the name:\n" +
-      "  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes\n" +
-      "  $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'CASCADIA_HOSTING_WINDOW_CLASS')\n" +
-      "  $w = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c) | Where-Object { $_.Current.Name -match [regex]::Escape('" + names[0] + "') + '$' }\n" +
-      "  foreach ($x in $w) { $x.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }\n" +
+      " has ended, but what held it is still open (its window, whatever title it carries now, or its shell; a kill leaves the window on " +
+      "a prompt or on [process exited with code 1]). Close it, then measure again:\n" +
+      (hs.length ? "  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes\n" +
+      "  foreach ($h in " + [...new Set(hs)].join(",") + ") { [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$h).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }\n"
+        : "  Stop-Process -Id " + sh.join(",") + " -Force\n") +
       "Every call is held until then; only the close passes. The person wants the window kept? Their word makes the flag (one use).",
     flag: "keep_window",
     subject: names.join(","),
@@ -218,4 +291,6 @@ module.exports.judgeBusy = judgeBusy;
 module.exports.openWork = openWork;
 module.exports.targetsOf = targetsOf;
 module.exports.closesWindow = closesWindow;
+module.exports.isBlind = isBlind;
+module.exports.closingOf = closingOf;
 `;

@@ -8,7 +8,7 @@
 // host path (plan/30 §3 a).
 
 import { handleHook, type HookEventName } from "./capture-hook.js";
-import { judgeSendPurpose, judgeSendTarget, listPeers } from "./send-guard.js";
+import { judgeSendChannel, listPeers } from "./send-guard.js";
 import { mapHostPath, type PathPair } from "../util/hostpath.js";
 
 export { mapHostPath, parsePathMap, type PathPair } from "../util/hostpath.js";
@@ -33,15 +33,13 @@ export function mapPayload(payload: Record<string, unknown>, map: PathPair[]): R
 export function relayHook(event: string, payload: Record<string, unknown>, map: PathPair[]): HookAnswer {
   if (!EVENTS.includes(event)) return { stdout: "", stderr: "", code: 0, known: false };
   const p = mapPayload(payload, map);
-  const tp = p.transcript_path;
   if (event === "send-guard") {
-    const input = (p.tool_input ?? {}) as { to?: unknown; message?: unknown };
+    const input = (p.tool_input ?? {}) as { to?: unknown };
     // the container cannot probe host pids: the host client sends the live ones (`live_pids`); without them the
     // sessions are probed here, as the stdin hook does
     const live = Array.isArray(p.live_pids) ? new Set((p.live_pids as unknown[]).map(Number)) : null;
     const peers = live ? listPeers((pid) => live.has(pid)) : listPeers();
-    const why = judgeSendTarget(input.to, peers) ??
-      judgeSendPurpose(input, typeof tp === "string" ? tp : "", peers);
+    const why = judgeSendChannel(input.to, peers);
     if (!why) return { stdout: "", stderr: "", code: 0, known: true };
     return {
       stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } }),

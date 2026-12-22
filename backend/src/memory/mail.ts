@@ -110,12 +110,9 @@ export function queueMail(
 ): MailEnvelope {
   const host = o.host ?? hostname();
   if (sameHost(o.to.host, host)) {
-    // the person at THIS machine's interface (the project chat, plan/41 §6b): an agent answers them here, so the letter
-    // lands straight in this inbox where the chat room shows it - there is no channel to cross
-    if (repoKey(o.to.repo) === "user") return deliverHere({ ...o, host }, path);
-    throw new Error(
-      `${o.to.host} is this machine - mail goes between machines; a session here is reached through Claude Code`,
-    );
+    // a session or the person on THIS machine (22/12: letters are the only channel between sessions, so the project chat
+    // has every one of them): it lands straight in this inbox, where the waiter of the target repo's session wakes it
+    return deliverHere({ ...o, host }, path);
   }
   const body = redact(o.body.replace(/\r\n/g, "\n")).trim();
   if (!body) throw new Error("the letter is empty");
@@ -155,7 +152,7 @@ export function queueMail(
  * redaction as `queueMail`.
  */
 export function deliverHere(
-  o: { to: MailAddress; body: string; from: { repo: string; title?: string }; replyTo?: string; host?: string },
+  o: { to: MailAddress; body: string; from: { repo: string; session?: string; title?: string }; replyTo?: string; host?: string },
   path?: string,
 ): MailEnvelope {
   const host = o.host ?? hostname();
@@ -164,7 +161,7 @@ export function deliverHere(
   if (Buffer.byteLength(body, "utf8") > MAIL_MAX_BODY) throw new Error(`the letter is over ${MAIL_MAX_BODY / 1024} KB`);
   const env: MailEnvelope = {
     id: randomUUID(),
-    from: { host, repo: o.from.repo, ...(o.from.title ? { title: o.from.title } : {}) },
+    from: { host, repo: o.from.repo, ...(o.from.session ? { session: o.from.session } : {}), ...(o.from.title ? { title: o.from.title } : {}) },
     to: { ...o.to, host },
     ...(o.replyTo ? { replyTo: o.replyTo } : {}),
     subject: body.split("\n")[0].slice(0, 120),
@@ -266,6 +263,11 @@ export function receiveMail(
   if (fresh && !path) letterToMemorySafe(env);
   return fresh;
 }
+
+/** Is this letter for this session? One written to a session is that session's alone, any other is the repo's; a session
+ *  never gets back the letter it wrote itself to its own repo. */
+export const forSession = (env: MailEnvelope, session: string): boolean =>
+  !session || ((!env.to.session || env.to.session === session) && env.from.session !== session);
 
 /** Unread letters for a repo (all repos when `repo` is empty), oldest first. */
 export function unreadFor(repo: string, path?: string): InboxRow[] {

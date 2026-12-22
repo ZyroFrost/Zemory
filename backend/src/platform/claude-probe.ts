@@ -17,6 +17,8 @@ export interface ClaudeProc {
   cmd: string;
   /** process start, ISO (UTC) */
   start: string;
+  /** the processes above it, nearest first (its shell, the terminal) */
+  chain?: Array<{ pid: number; name: string; start: string }>;
 }
 
 export interface ClaudeProbe {
@@ -32,10 +34,14 @@ export const CLAUDE_PROBE_PS = String.raw`
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $all = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,CommandLine,CreationDate)
+function StartOf($x) { if ($x.CreationDate) { $x.CreationDate.ToUniversalTime().ToString('o') } else { '' } }
+$up = @{}; $row = @{}; foreach ($p in $all) { $up[[int]$p.ProcessId] = [int]$p.ParentProcessId; $row[[int]$p.ProcessId] = $p }
 $procs = @($all | Where-Object { $_.Name -eq 'claude.exe' } | ForEach-Object {
-  [pscustomobject]@{ pid = [int]$_.ProcessId; ppid = [int]$_.ParentProcessId; cmd = [string]$_.CommandLine;
-    start = $(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().ToString('o') } else { '' }) } })
-$up = @{}; foreach ($p in $all) { $up[[int]$p.ProcessId] = [int]$p.ParentProcessId }
+  $chain = @(); $cur = [int]$_.ParentProcessId
+  for ($i = 0; $i -lt 6 -and $cur -gt 0 -and $row.ContainsKey($cur); $i++) {
+    $r = $row[$cur]; $chain += [pscustomobject]@{ pid = $cur; name = [string]$r.Name; start = (StartOf $r) }; $cur = [int]$r.ParentProcessId }
+  [pscustomobject]@{ pid = [int]$_.ProcessId; ppid = [int]$_.ParentProcessId; cmd = [string]$_.CommandLine; start = (StartOf $_); chain = $chain } })
+$shells = @($all | Where-Object { $_.Name -match '^(cmd|powershell|pwsh|bash|nu)\.exe$' } | ForEach-Object { [pscustomobject]@{ pid = [int]$_.ProcessId; start = (StartOf $_) } })
 $anc = @(); $cur = [int]$Self
 for ($i = 0; $i -lt 32 -and $cur -gt 0 -and $up.ContainsKey($cur); $i++) { $cur = $up[$cur]; if ($cur -gt 0) { $anc += $cur } }
 $pipes = @()
@@ -44,7 +50,7 @@ if ($WithPipes -eq 1) {
   foreach ($n in @([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -match 'cc-msg-' })) {
     $pipes += [pscustomobject]@{ pipe = $n; pid = [ZemoryPipe]::Server($n) } }
 }
-[pscustomobject]@{ procs = $procs; ancestors = $anc; pipes = $pipes } | ConvertTo-Json -Depth 4 -Compress
+[pscustomobject]@{ procs = $procs; ancestors = $anc; pipes = $pipes; shells = $shells } | ConvertTo-Json -Depth 4 -Compress
 `;
 
 const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : x == null ? [] : [x as T]);

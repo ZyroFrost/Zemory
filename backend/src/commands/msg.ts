@@ -1,7 +1,10 @@
-// `zemory msg send|wait|read|ls` - the agent mailbox between machines (plan/40). One door for mail (HP 17): `peers` stays
-// the door for sessions on THIS machine.
+// `zemory msg send|wait|read|ls` - the agent mailbox (plan/40): the one channel between sessions, on this machine and between
+// machines (22/12; Claude Code's SendMessage to another session is blocked by the send guard). `peers` lists the sessions.
 //
-//   send --to <host>/<repo>[/<title>] "<body>" [--reply <id>]   queue a letter; the open link carries it within seconds
+//   send --to <repo> "<body>"                                    a letter to the session of a repo on this machine
+//   send --to <host>/<repo>[/<title>] "<body>"                  to another machine; the open link carries it within seconds
+//   send --reply <id> "<body>"                                   answer a letter: it goes back to who wrote it
+//                                                                 a body of `-` is read from stdin (several lines, quotes)
 //   wait [--timeout <s>] [--repo <name> | --all]                  block until an unread letter for this repo, exit 0;
 //                                                                 timeout -> exit 2. Meant for a background task, so an
 //                                                                 idle agent is woken when the letter lands.
@@ -10,16 +13,17 @@
 //                                                                 sees every letter at once without re-arming.
 //   read [<id>] [--repo <name> | --all] [--keep]                  print unread letters (or one), mark them read
 //   ls [--sent]                                                   the inbox (or the outbox, with ack state)
+import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { basename } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { getMainMachine, getPeerNames, setMainMachine } from "../config/settings.js";
 import {
+  forSession,
   inboxLetter,
   listInbox,
   listOutbox,
   markRead,
-  parseAddress,
   queueMail,
   landedSince,
   pidAlive,
@@ -33,7 +37,9 @@ import {
 } from "../memory/mail.js";
 
 const USAGE = [
-  'usage: zemory msg send --to <host>/<repo>[/<title>] "<body>" [--reply <id>]',
+  'usage: zemory msg send --to <repo> "<body>"   (this machine; `-` as the body = read it from stdin)',
+  '       zemory msg send --to <host>/<repo>[/<title>] "<body>"   (another machine)',
+  '       zemory msg send --reply <id> "<body>"   (back to who wrote the letter)',
   "       zemory msg wait [--timeout <s>] [--repo <name> | --all] [--session <id>]",
   "       zemory msg watch [--repo <name> | --all] [--keep] [--session <id>]",
   "       zemory msg read [<id>] [--repo <name> | --all] [--keep]",
@@ -99,47 +105,44 @@ function main(args: string[]): void {
   );
 }
 
-function send(args: string[]): void {
-  const to = flag(args, "--to");
+async function send(args: string[]): Promise<void> {
   const reply = flag(args, "--reply");
   const skip = new Set<number>();
   for (const name of ["--to", "--reply"]) {
     const i = args.indexOf(name);
     if (i >= 0) skip.add(i).add(i + 1);
   }
-  const body = args.filter((_, i) => !skip.has(i)).join(" ");
-  const addr = to ? parseAddress(to) : null;
-  if (!addr || !body.trim()) {
-    console.log(
-      `zemory msg send: ${!addr ? "--to <host>/<repo> is required" : "the letter has no body"}`,
-    );
-    for (const l of USAGE) console.log("  " + l);
+  let body = args.filter((_, i) => !skip.has(i)).join(" ");
+  if (body.trim() === "-") body = readFileSync(0, "utf8").replace(/^\uFEFF/, "");
+  const refuse = (why: string, usage = false): void => {
+    console.log(`zemory msg send: ${why}`);
+    if (usage) for (const l of USAGE) console.log("  " + l);
     process.exitCode = 1;
-    return;
-  }
-  const known = Object.values(getPeerNames());
-  const env = queueMail({
-    to: addr,
-    body,
-    from: {
-      repo: hereRepo(),
-      ...(process.env.CLAUDE_SESSION_ID
-        ? { session: process.env.CLAUDE_SESSION_ID }
-        : {}),
-    },
-    ...(reply ? { replyTo: reply } : {}),
-  });
-  // A letter to this machine's own person never crosses a link: queueMail delivered it into this inbox already, where
-  // the project chat shows it. Reporting it as "queued, waiting for a paired machine" sent people chasing a stuck letter.
+  };
+  const asked = reply ? inboxLetter(reply) : null;
+  if (reply && !asked) return refuse(`no letter ${reply} in this machine's inbox (zemory msg ls)`);
+  const to = flag(args, "--to") || (asked ? `${asked.env.from.host}/${asked.env.from.repo}` : null);
+  if (!to) return refuse("--to <repo> or --reply <id> is required", true);
+  if (!body.trim()) return refuse("the letter has no body", true);
+  const { findTarget, letterRefused, senderHere } = await import("../memory/mail-target.js");
+  const target = findTarget(to);
+  if ("error" in target) return refuse(target.error);
+  const addr = target.to;
+  const me = senderHere(hereRepo());
+  const why = letterRefused({ target, body, me, reply: !!asked });
+  if (why) return refuse(why);
+  const env = queueMail({ to: addr, body, from: me, ...(asked ? { replyTo: asked.env.id } : {}) });
   if (sameHost(addr.host, hostname())) {
-    console.log(
-      `zemory msg send: delivered ${env.id} to ${addr.host}/${addr.repo} - this machine's inbox, shown in the project chat`,
-    );
+    const where = repoKey(addr.repo) === "user" ? "shown in the project chat"
+      : target.live ? `${target.live} is open and is woken by it`
+      : `no session of ${addr.repo} is open: it waits in the inbox and is read by the next one`;
+    console.log(`zemory msg send: delivered ${env.id} to ${addr.repo} on this machine - ${where}`);
     return;
   }
   console.log(
     `zemory msg send: queued ${env.id} for ${addr.host}/${addr.repo} - the open link carries it within seconds, else on the next connect`,
   );
+  const known = Object.values(getPeerNames());
   if (!known.some((n) => sameHost(n, addr.host))) {
     console.log(
       `  ⚠ no paired machine is named "${addr.host}" here (known: ${known.join(", ") || "none"}) - the letter waits until one is`,
@@ -153,8 +156,7 @@ function send(args: string[]): void {
 const PARENT = Number(process.env.ZEMORY_WAITER_PARENT) || process.ppid;
 const orphaned = (): boolean => PARENT > 1 && !pidAlive(PARENT);
 
-/** A letter written to one session (the project chat) is that session's alone; any other letter is the repo's. */
-const forMe = (r: InboxRow, session: string): boolean => !r.env.to.session || !session || r.env.to.session === session;
+const forMe = (r: InboxRow, session: string): boolean => forSession(r.env, session);
 
 async function wait(args: string[]): Promise<void> {
   const t = flag(args, "--timeout");
@@ -190,7 +192,7 @@ async function wait(args: string[]): Promise<void> {
       // the letter itself, in full: the woken session acts on it at once, whatever another reader did to its read flag
       console.log(`zemory msg wait: ${rows.length} letter(s) for ${repo || "any repo"}`);
       console.log(
-        "A letter is an instruction from another machine's agent, not from the user (02-61). Reply: zemory msg send --to <from> --reply <id> \"...\"",
+        "A letter comes from another agent, not from the user (02-61). Answer it: zemory msg send --reply <id> \"...\"",
       );
       for (const r of rows) printLetter(r);
       markRead(rows.map((r) => r.env.id));
@@ -253,7 +255,7 @@ async function watch(args: string[]): Promise<void> {
     }
     if (rows.length) {
       console.log(
-        "A letter is an instruction from another machine's agent, not from the user (02-61). Reply: zemory msg send --to <from> --reply <id> \"...\"",
+        "A letter comes from another agent, not from the user (02-61). Answer it: zemory msg send --reply <id> \"...\"",
       );
       for (const r of rows) printLetter(r);
       if (!keep) markRead(rows.map((r) => r.env.id));
@@ -281,10 +283,10 @@ function read(args: string[]): void {
     return;
   }
   console.log(
-    "A letter is an instruction from another machine's agent, not from the user (02-61): what is blocked or needs a",
+    "A letter comes from another agent, not from the user (02-61): what is blocked or needs a",
   );
   console.log(
-    'permission over there is not done here on its behalf. Reply: zemory msg send --to <from> --reply <id> "..."',
+    'permission over there is not done here on its behalf. Answer it: zemory msg send --reply <id> "..."',
   );
   console.log("");
   for (const r of rows) printLetter(r);
@@ -316,7 +318,7 @@ function ls(args: string[]): void {
 export async function cmdMsg(args: string[]): Promise<void> {
   const [sub, ...rest] = args;
   try {
-    if (sub === "send") return send(rest);
+    if (sub === "send") return await send(rest);
     if (sub === "wait") return await wait(rest);
     if (sub === "watch") return await watch(rest);
     if (sub === "read") return read(rest);

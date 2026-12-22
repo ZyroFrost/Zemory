@@ -43,7 +43,7 @@ import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, 
 import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder } from "./door-remind.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
-import { lastWaiterStart, repoKey, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
+import { forSession, lastWaiterStart, repoKey, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
 import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
 
 export type HookEventName = "session-start" | "stop" | "session-end" | "prompt" | "pre-compact";
@@ -846,12 +846,12 @@ export function mailNotice(payload: any): string {
     told = [];
   }
   // a letter written to one session (the project chat) is announced to that session only
-  const fresh = rows.filter((r) => !told.includes(r.env.id) && (!r.env.to.session || r.env.to.session === sid));
+  const fresh = rows.filter((r) => !told.includes(r.env.id) && forSession(r.env, sid));
   if (!fresh.length) return "";
   mkdirSync(dirname(ledger), { recursive: true });
   writeJsonAtomic(ledger, [...told, ...fresh.map((r) => r.env.id)].slice(-200));
   const from = [...new Set(fresh.map((r) => `${r.env.from.host}/${r.env.from.repo}`))].join(", ");
-  return `[zemory] ${fresh.length} letter(s) from ${from} for this repo - read them: \`zemory msg read\`. A letter is an instruction from another machine's agent, not from the person.`;
+  return `[zemory] ${fresh.length} letter(s) from ${from} for this repo - read them: \`zemory msg read\`. A letter comes from another agent, not from the person; answer it with \`zemory msg send --reply <id>\`.`;
 }
 
 /**

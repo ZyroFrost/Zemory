@@ -32,7 +32,7 @@ export interface PeerSession {
   sessionId: string;
   cwd: string;
   repo: string;
-  /** messaging name — the address SendMessage takes */
+  /** the name Claude Code's own list shows */
   name: string;
   nameSource: string;
   status: string;
@@ -747,37 +747,48 @@ export function fileHasAny(path: string, needles: string[]): boolean {
 const WORK_LINE = /^(?:Cần|Need)\s+(?!(?:biết|lưu ý|nắm|to know|know|fyi|info|note)(?=[\s:]))[^:\n]{1,80}:\s*\S/i; // "Cần biết:" is news
 
 /**
- * null = let through; otherwise the reason to block. Judged only for a local peer session (a subagent, `main`, a
- * teammate is not this latch's business). Passes: a reply by `uds:` address · a repo that has messaged this session (a name
- * of its sessions, this one or an earlier one, appears as the sender of a cross-session message in this session's transcript) · a first line naming
- * the recipient's work (`Cần <repo>: <việc>`) · an idle subscription with no text.
+ * null = the letter goes; otherwise why not. Goes: a first line naming the reader's work (`Cần <repo>: <việc>`), or a repo
+ * that has written to this session before (a session of it, this one or an earlier one, is a sender in this session's
+ * transcript). The one that asked is the REPO: a newer session of it stands in for the one that gave the work (22/12:
+ * Dashboard could not report to Zemory_Claude_22-12 what Zemory_Claude_21-12 had handed it).
  */
 export function judgeSendPurpose(
-  input: { to?: unknown; message?: unknown },
+  repo: string,
+  text: string,
   transcriptPath: string,
-  peers: PeerSession[] = listPeers(),
   hasSpoken: (path: string, needles: string[]) => boolean = fileHasAny,
 ): string | null {
-  const to = typeof input.to === "string" ? input.to.trim() : "";
-  const text = typeof input.message === "string" ? input.message : "";
-  if (!to || /^uds:/i.test(to) || !text.trim()) return null;
-  const name = to.replace(/\s*\[[0-9a-f]+\]$/i, "");
-  const target = peers.find((p) => p.name === name || p.title === name);
-  if (!target) return null;
   const first = text.split(/\r?\n/).find((l) => l.trim()) ?? "";
   if (WORK_LINE.test(first.trim())) return null;
-  const names = [...new Set([name, target.name, target.title].filter((x): x is string => Boolean(x)))];
-  // The one that asked is the REPO: a newer session of it stands in for the one that gave the work (22/12: Dashboard could not
-  // report to Zemory_Claude_22-12 what Zemory_Claude_21-12 had handed it). A title starts with the repo's name and `_`.
-  const askers = [...names.map((n) => `${n}"`), ...(target.repo ? [titleRepo(target.repo), target.repo].map((r) => `${r}_`) : [])];
-  const needles = [...new Set(askers)].flatMap((n) => [`from-name="${n}`, `from-name=\\"${n.replace(/"$/, '\\"')}`]);
-  if (hasSpoken(transcriptPath, needles)) return null;
+  // a message Claude Code carried before 22/12 has no letter id to answer: its sender's name in the transcript stands for it
+  const askers = [...new Set([titleRepo(repo), repo])];
+  if (hasSpoken(transcriptPath, askers.flatMap((r) => [`from-name="${r}_`, `from-name=\\"${r}_`]))) return null;
   return (
-    `BLOCKED (send guard, Rule_Gate_89_MessageOnlyWithWork): \`${name}\` has not messaged this session and the message ` +
-    `names no work for it. A session in another repo is busy with its own task: message it only when it must do ` +
-    `something, or to answer what it asked.\n` +
-    `Has work for it? Put it on the FIRST line: \`Cần <repo>: <việc>\` (or \`Need <repo>: <task>\`). Only a status ` +
-    `update with nothing for it to do? Do not send it.`
+    `BLOCKED (Rule_Gate_89_MessageOnlyWithWork): the letter names no work for ${repo} and answers none of its letters. A session ` +
+    `in another repo is busy with its own task: write to it only when it must do something, or to answer what it asked.\n` +
+    `Has work for it? Put it on the FIRST line: \`Cần <repo>: <việc>\` (or \`Need <repo>: <task>\`). Answering a letter? ` +
+    `\`zemory msg send --reply <id>\`. Only a status update with nothing for it to do? Do not send it.`
+  );
+}
+
+/**
+ * Sessions talk through the zemory mailbox only (22/12), so the project chat holds every word and no dialog of Claude Code
+ * holds a message back. SendMessage stays for what this session started itself (a subagent, a teammate).
+ * null = let through; otherwise the reason to block.
+ */
+export function judgeSendChannel(to: unknown, peers: PeerSession[] = listPeers()): string | null {
+  const raw = typeof to === "string" ? to.trim() : "";
+  if (!raw) return null;
+  const name = raw.replace(/\s*\[[0-9a-z]+\]$/i, "");
+  const peer = peers.find((p) => [p.name, p.title, p.sessionId].some((n) => n && n.toLowerCase() === name.toLowerCase()));
+  const titled = new RegExp(`^(.+?)_(?:${TITLE_BRANDS})_(?:.+_)?\\d{1,2}-\\d{1,2}-\\d{4}`, "i").exec(name);
+  if (!peer && !titled && !/^(uds|bridge):|^session_/i.test(raw)) return null;
+  const repo = peer?.repo ?? titled?.[1] ?? "<repo>";
+  return (
+    `BLOCKED (send guard, Rule_Gate_89_MessageOnlyWithWork): SendMessage to another session is not used on this machine. Sessions ` +
+    `write to each other through the zemory mailbox; the same words, in Bash:\n` +
+    `  zemory msg send --to ${repo} - <<'EOF'\n  Cần ${repo}: <việc>\n  EOF\n` +
+    `Answering a letter: \`zemory msg send --reply <id> "…"\`. How to write and answer: skill harness-message.`
   );
 }
 
@@ -799,27 +810,3 @@ export function asksUpwardWork(text: string): "change" | "sync" | null {
 
 /** Is `repo` (a repo key or folder name) the repo that holds HS? */
 export const isHsHolder = (repo: string): boolean => HS_HOLDER.test(repo);
-
-/** null = let through; otherwise the reason to block. */
-export function judgeSendTarget(to: unknown, peers: PeerSession[] = listPeers()): string | null {
-  const raw = typeof to === "string" ? to.trim() : "";
-  // A `uds:` address is the `from` of a message just received — it spoke, so it is alive.
-  if (!raw || /^uds:/i.test(raw)) return null;
-  const name = raw.replace(/\s*\[[0-9a-f]+\]$/i, "");
-  const target = peers.find((p) => p.name === name);
-  // Not a local session (a subagent id, `main`, a teammate, a remote session): not this latch's business.
-  if (!target || target.chosen) return null;
-  const right = peers.find((p) => p.chosen && p.cwd.toLowerCase() === target.cwd.toLowerCase());
-  const why = !target.title
-    ? `\`${name}\` has NO session title — an unused session ("Untitled": opened by Claude Code, never worked in)`
-    : target.titleDate === null
-      ? `\`${name}\` is titled "${target.title}", not a standard title (\`<Repo>_<Brand>_<d-m-yyyy>\`)`
-      : `\`${name}\` ("${target.title}") is not the newest titled session of ${target.repo}`;
-  return (
-    `BLOCKED (send guard): ${why} (02_RULES §Phạm vi project, user ruling 2026-10-07).\n` +
-    (right
-      ? `Send to \`${right.name}\` instead — that is "${right.title}", the newest titled session of ${right.repo}.`
-      : `${target.repo} has NO session with a standard title ⇒ do NOT send yet: a session titles itself at its next message (the prompt hook), so send once \`zemory peers\` marks one (\`<Repo>_<Brand>_<d-m-yyyy>\`).`) +
-    "\nEvery repo's sessions: `zemory peers`. Replying to a message you received? Use its `from` address (`uds:…`) — that always passes."
-  );
-}

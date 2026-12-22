@@ -184,7 +184,7 @@ export function cmdPeers(args: string[]): void {
     console.log(repo ? `zemory peers: no live session in ${repo}.` : "zemory peers: no live local session.");
     return;
   }
-  console.log("zemory peers — live local sessions (★ = send here; address = what SendMessage takes)");
+  console.log("zemory peers — live local sessions (★ = the session a letter to its repo reaches: zemory msg send --to <repo>)");
   const w = Math.max(...peers.map((p) => p.repo.length), 4);
   const a = Math.max(...peers.map((p) => p.name.length), 7);
   for (const p of peers) {
@@ -194,9 +194,9 @@ export function cmdPeers(args: string[]): void {
       : "(no title — unused, do not message)";
     console.log(`  ${p.chosen ? "★" : " "} ${p.repo.padEnd(w)}  ${p.name.padEnd(a)}  ${p.status.padEnd(4)}  ${title}`);
   }
-  console.log("  Replying to a message? Use its `from` address (uds:…), not this table.");
+  console.log("  Answering a letter? zemory msg send --reply <id>.");
   if (peers.some((p) => p.status === "unregistered")) {
-    console.log("  unregistered = opened by another session, not in Claude Code's session list (nor in ListAgents) yet: send to its uds: address.");
+    console.log("  unregistered = opened by another session, not in Claude Code's session list yet; a letter to its repo reaches it.");
   }
   if (peers.some((p) => p.problem || named.get(p))) {
     console.log("  ⚠ = the title or the messaging name breaks the session-title rule (02_STRUCTURE/_Host/IDE); reported only: a rename is the person's decision.");

@@ -1,7 +1,7 @@
 // SESSION-LAUNCH LATCH — the machine check of skill session-launch's two rules that never bend: one live session per repo,
 // and one opened session alive at a time on the machine. A command that starts a named Claude session
 // (`claude ... --name <Repo>_Claude_<d-m-yyyy>`, the skill's launch line inside `wt` or `Start-Process`) is blocked while
-// the target repo already has a live session (hand it the task by SendMessage instead) or while another session opened
+// the target repo already has a live session (hand it the task by letter instead, zemory msg send) or while another session opened
 // by a session (a claude.exe carrying `--name *_Claude_*`) is still alive. Measured 30/11: one opener had Reconcile,
 // Harvest, CRM and Infrastructure open together, the machine fell to 1.8 GB free, and another session opened a second
 // Reconcile because `zemory peers` could not see the first (Claude Code had not listed it).
@@ -49,7 +49,7 @@ function probe() {
     // control characters out first: a command line in the console's code page can carry one (0x15 for a section sign)
     const j = JSON.parse(String(out).trim().replace(/[\u0000-\u001f]/g, " ") || "{}");
     const arr = (x) => (Array.isArray(x) ? x : x == null ? [] : [x]);
-    return { procs: arr(j.procs).filter((p) => p && p.pid > 0), ancestors: arr(j.ancestors), pipes: arr(j.pipes).filter((p) => p && p.pid > 0) };
+    return { procs: arr(j.procs).filter((p) => p && p.pid > 0), ancestors: arr(j.ancestors), pipes: arr(j.pipes).filter((p) => p && p.pid > 0), shells: arr(j.shells).filter((p) => p && p.pid > 0) };
   } catch {
     return null;
   }
@@ -69,7 +69,7 @@ function skillRules() {
     }
     if (out.length) return { rel: file.replace(/\\/g, "/"), text: out.join("\n") };
   } catch { /* the skill is not on this machine */ }
-  return { rel: "skill session-launch", text: "- One live session per repo: a session already running there gets the task by SendMessage.\n- Resume, never duplicate: a recent, light session of the repo is resumed (--resume <id>), never opened anew.\n- One opened session alive at any moment: the next opens only after the previous ran session-close and is closed." };
+  return { rel: "skill session-launch", text: "- One live session per repo: a session already running there gets the task by letter (zemory msg send).\n- Resume, never duplicate: a recent, light session of the repo is resumed (--resume <id>), never opened anew.\n- One opened session alive at any moment: the next opens only after the previous ran session-close and is closed." };
 }
 
 function check(payload, root, policy) {
@@ -181,7 +181,6 @@ function judge(cmd, pr, sdir, pdir, now) {
   const launch = launchOf(cmd);
   if (!launch) return null;
   const mine = new Set(pr.ancestors.map(Number));
-  const addr = (pid) => { const x = pr.pipes.find((q) => Number(q.pid) === Number(pid)); return x ? "uds:" + x.pipe : "address not found"; };
   const opened = pr.procs.filter((p) => !mine.has(p.pid) && /_(?:Claude|Codex)_\d/i.test(nameOf(p.cmd) || ""));
   const inRepo = [];
   if (launch.repo) {
@@ -232,10 +231,10 @@ function judge(cmd, pr, sdir, pdir, now) {
   }
   // 21/12: an opener made .allow-launch on "đưa lên web luôn đi" and opened a second Dashboard beside the person's own; a live
   // session of the repo is never a flag's to pass - it takes the task by message; a spent one clears itself in place (zemory next)
-  for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ", " + addr(s.pid) + ") => hand it the task by SendMessage to that address; never a second session in one repo. Spent => send it the task to write into its 04_TODO.md, then harness-session-close and zemory next: it clears itself in its own window and starts again on the handover. There is no flag for this block.");
+  for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ") => hand it the task by letter, zemory msg send --to " + launch.repo + "; never a second session in one repo. Spent => send it the task to write into its 04_TODO.md, then harness-session-close and zemory next: it clears itself in its own window and starts again on the handover. There is no flag for this block.");
   for (const p of opened) {
     if (inRepo.some((s) => s.pid === p.pid)) continue;
-    why.push("  - an opened session is still alive: " + nameOf(p.cmd) + " (pid " + p.pid + ", " + addr(p.pid) + ") => one opened session at a time: it reports, runs session-close and is closed (claude, mail waiter, window) before the next one opens.");
+    why.push("  - an opened session is still alive: " + nameOf(p.cmd) + " (pid " + p.pid + ") => one opened session at a time: it reports, runs session-close and is closed (claude, mail waiter, window) before the next one opens.");
   }
   const rules = skillRules();
   return {
