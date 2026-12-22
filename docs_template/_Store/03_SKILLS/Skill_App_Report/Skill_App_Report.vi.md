@@ -43,6 +43,10 @@ lang: vi
 
 ## 2. Card
 
+- **Một card nói ba điều trên ba dòng** (v87): tên, số chính, một dòng phụ (mức thay đổi kèm mốc so, hoặc một thông tin khác) - mỗi
+  thứ đúng MỘT dòng, không bao giờ nhiều hơn, mọi card của app như nhau. So sánh thứ hai, chỉ tiêu, ghi chú đưa vào tooltip. Tên
+  ngắn, hai tới bốn chữ; icon đứng cạnh, không chiếm dòng. [rp-card-three]
+- **Card nhỏ** (v87): vừa ba dòng cộng lề của khung, cao tối đa 9rem; chiều cao dư ra dành cho các panel bên dưới. [rp-card-three]
 - **Hàng card chỉ chứa card** — không chart, không bảng — **ít nhất bốn**, card nào cũng có dòng %. [rp-cards]
   (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card") Trang thiếu thì bù cho đủ bốn, theo thứ tự: số liệu
   mà biểu đồ và bảng của chính trang đang đọc, giữ bộ lọc của chúng; rồi số liệu của các trang khác cùng dashboard mà dashboard đã
@@ -192,6 +196,12 @@ lang: vi
 - **Chart rộng theo số nhóm** (khoảng 60 px một nhóm); chart ngắn đặt cạnh nhau; chart ít thông tin (một chuỗi, ít điểm, donut
   vài lát) thì nhỏ — tối đa nửa màn — và donut nằm trong một hàng, không kéo thành cột. Chart dài (≥ 28 nhóm) dùng cả chiều
   rộng và không tự cuộn.
+- **Không panel nào chiếm một hàng riêng** (v87): ít nhất hai panel một hàng, ít nội dung thì ba bốn cái, mỗi panel chỉ lớn vừa nội
+  dung của nó. Được đứng một mình chỉ có: panel duy nhất của trang; biểu đồ từ 28 nhóm trở lên; bảng hay ma trận nhiều cột mà chữ
+  cần từ 60 % bề rộng hàng - cột chữ dài chỉ tính 320 px vì nó xuống dòng được: bảng ít cột không thành bảng rộng chỉ vì một cột
+  chứa cả câu. [rp-panel-alone]
+- **Cột rộng đúng bằng thứ nó chứa** (v87): mã, ngày, con số chỉ rộng bằng giá trị dài nhất của nó; cột chữ dài nhận hết chỗ còn
+  lại, vẫn thiếu thì xuống dòng.
 - **Donut chung dòng** (v78): hai ba donut một dòng, hoặc donut đứng cạnh các visual khác - không bao giờ một mình một dòng,
   không rộng quá nửa trang; legend dài quá phần đầu khung thì xuống dưới tên và xuống dòng, không bao giờ đẩy donut thành một
   hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 480 px

@@ -88,6 +88,24 @@ const FOCUS_FIGURES = `
     }
     return true;`;
 
+// the width the words of a table need: the longest word of a header, the whole text of a cell (rp-table-slack, rp-panel-alone)
+const TABLE_NEED = `
+    const pen = document.createElement('canvas').getContext('2d');
+    const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+      const x = st.textTransform === 'uppercase' ? s.toUpperCase() : s; return pen.measureText(x).width + (parseFloat(st.letterSpacing) || 0) * x.length; };
+    const lab = cell => { let b = cell; for (const e of cell.querySelectorAll('*')) if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length) b = e; return b; };
+    const pad = el => { const st = getComputedStyle(el); return (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0); };
+    const longest = (el, s) => s.split(/\\s+/).filter(Boolean).reduce((m, w) => tw(el, w) > m[1] ? [w, tw(el, w)] : m, ['', 0]);
+    // most: the width past which a text cell wraps (a long text takes the room left and runs over lines, it makes no table wide)
+    const need = (t, most = Infinity) => { const by = new Map();
+      for (const cell of t.querySelectorAll(':scope > thead > tr > *, :scope > tbody > tr > *, :scope > tfoot > tr > *')) {
+        if (cell.colSpan > 1) continue; const el = lab(cell), s = (el.innerText || el.textContent || '').trim(); if (!s) continue;
+        const head = cell.tagName === 'TH' && cell.closest('thead');
+        const marks = [...cell.children].filter(e => !e.contains(el) && e.offsetWidth && getComputedStyle(e).position !== 'absolute');
+        const n = (head ? longest(el, s)[1] : Math.min(most, tw(el, s))) + pad(cell) + marks.reduce((a, e) => a + e.offsetWidth + 4, 0);
+        by.set(cell.cellIndex, Math.max(by.get(cell.cellIndex) || 0, n)); }
+      return [...by.values()].reduce((a, x) => a + x, 0); };
+`;
 export const RULES = [
   rule('rp-marked', 'every visual of a report page declares data-rp-visual (chart · table · donut · cards) so the rules can read it', `
     if (!document.querySelector('[data-cf-dim], [data-rp-visual]')) return true;
@@ -257,6 +275,25 @@ export const RULES = [
     const page = document.querySelector('[data-rp-page]');
     if (page && !page.hasAttribute('data-rp-cards-own') && !lone() && !vis().some(v => v.dataset.rpVisual === 'cards')
       && vis().filter(v => v.dataset.rpVisual !== 'cards').length > 1) return 'a report page with no card row: top it up to four cards from the figures it reads';
+    return true;`),
+  // (v87) three facts, three lines: what else a card knows is in its tooltip. The lines are read from the text as drawn (a figure
+  // and its small unit are one line); an icon, a button and the card's status face are no line
+  rule('rp-card-three', 'a figure card shows three lines at most - its title, its figure, one line beside it, each on one line - and is 9rem tall at most (v87)', `
+    for (const c of document.querySelectorAll('[data-rp-visual=cards] .kpi-card')) {
+      if (!c.getClientRects().length || c.parentElement.closest('.kpi-card') || c.querySelector('[aria-pressed=true]')) continue;
+      const rows = root => { const out = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n; (n = walk.nextNode());) {
+          const e = n.parentElement; if (!n.textContent.trim() || !e.getClientRects().length || e.closest('button, .avatar, [data-rp-card-status], .visually-hidden') || getComputedStyle(e).visibility === 'hidden') continue;
+          const g = document.createRange(); g.selectNodeContents(n);
+          for (const q of g.getClientRects()) { if (q.width < 1) continue; const at = out.find(o => Math.min(o[1], q.bottom) - Math.max(o[0], q.top) > Math.min(o[1] - o[0], q.height) / 2);
+            if (at) { at[0] = Math.min(at[0], q.top); at[1] = Math.max(at[1], q.bottom); } else out.push([q.top, q.bottom]); } }
+        return out.length; };
+      const title = c.querySelector('.kpi-title');
+      if (title && rows(title) > 1) return 'a card title on ' + rows(title) + ' lines: ' + txt(title) + ' - a shorter one, the full meaning in its tooltip';
+      const n = rows(c); if (n > 3) return 'a card of ' + n + ' lines, three at most (title, figure, one line beside it): ' + txt(title || c).slice(0, 40) + ' - the rest goes to its tooltip';
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      if (innerWidth > 768 && innerHeight > 500 && c.offsetHeight > rem * 9 + 1) return 'a card ' + c.offsetHeight + ' px tall, ' + rem * 9 + ' at most: ' + txt(title || c).slice(0, 40);
+    }
     return true;`),
   rule('rp-cards-apart', 'a card row stands alone on its line: no chart, donut or table beside it in the same row of the grid (v10, user 08/11: "nó không được nằm trong chỗ card, nó phải nằm riêng ra")', `
     for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
@@ -680,23 +717,26 @@ export const RULES = [
         '" while ' + wrapped.slice(0, 3).map(w => w[1]).join(', ') + ': ' + name(v) + ' - balance its columns, the wrapped headers first';
     }
     return true;`),
+  rule('rp-panel-alone', 'no panel takes a line to itself: two a line at least, unless it is the only panel of its page, a chart of 28 groups or more, or a table whose words need 60 % of the line (v87)', `
+    if (innerWidth < 1200 || innerHeight < 700 || innerWidth < innerHeight) return true;
+${TABLE_NEED}
+    const pages = [...document.querySelectorAll('[data-rp-page]')].filter(p => p.getClientRects().length);
+    for (const p of pages) {
+      const own = vis().filter(v => v.dataset.rpVisual !== 'cards' && v.closest('[data-rp-page]') === p && !v.parentElement.closest('[data-rp-visual]') && box(v).height > 0);
+      if (own.length < 2) continue;
+      const w = box(p).width;
+      for (const v of own) {
+        const b = box(v), t = v.querySelector('table');
+        if (own.some(o => o !== v && Math.min(box(o).bottom, b.bottom) - Math.max(box(o).top, b.top) > 8)) continue;
+        if (v.dataset.rpVisual === 'chart' && Math.max(Number(v.dataset.rpPoints) || 0, v.querySelectorAll('[data-rp-tick]').length) >= 28) continue;
+        if (v.dataset.rpVisual === 'table' && t && need(t, 320) + Math.max(0, b.width - box(t).width) >= w * 0.6) continue;
+        return 'a panel alone on its line, ' + Math.round(b.width) + ' px: ' + name(v) + ' - two panels a line at least, each as large as its content needs';
+      }
+    }
+    return true;`),
   rule('rp-table-slack', 'two tables each alone on a line that leave 40 % of it or more empty share one line, each by what its words need (v76)', `
     if (innerWidth < 1100) return true;
-    const pen = document.createElement('canvas').getContext('2d');
-    const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
-      const x = st.textTransform === 'uppercase' ? s.toUpperCase() : s; return pen.measureText(x).width + (parseFloat(st.letterSpacing) || 0) * x.length; };
-    const lab = cell => { let b = cell; for (const e of cell.querySelectorAll('*')) if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length) b = e; return b; };
-    const pad = el => { const st = getComputedStyle(el); return (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0); };
-    const longest = (el, s) => s.split(/\\s+/).filter(Boolean).reduce((m, w) => tw(el, w) > m[1] ? [w, tw(el, w)] : m, ['', 0]);
-    const need = t => { const by = new Map();
-      for (const cell of t.querySelectorAll(':scope > thead > tr > *, :scope > tbody > tr > *, :scope > tfoot > tr > *')) {
-        if (cell.colSpan > 1) continue; const el = lab(cell), s = (el.innerText || el.textContent || '').trim(); if (!s) continue;
-        const head = cell.tagName === 'TH' && cell.closest('thead');
-        const marks = [...cell.children].filter(e => !e.contains(el) && e.offsetWidth && getComputedStyle(e).position !== 'absolute');
-        const n = (head ? longest(el, s)[1] : tw(el, s)) + pad(cell) + marks.reduce((a, e) => a + e.offsetWidth + 4, 0);
-        by.set(cell.cellIndex, Math.max(by.get(cell.cellIndex) || 0, n)); }
-      return [...by.values()].reduce((a, x) => a + x, 0); };
-    const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
+${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
     const page = (document.querySelector('[data-rp-page]') || document.body).getBoundingClientRect().width;
     const lines = new Map();
     for (const v of top) { const k = Math.round(box(v).top / 4); lines.set(k, [...(lines.get(k) || []), v]); }
@@ -1426,9 +1466,9 @@ export const SELF_TEST = {
     `<div class="bar-row" style="display:flex;width:400px"><span class="bar-name" style="width:35%">Nhà hàng A</span><div style="flex:1"><i data-rp-mark data-tip="Voucher: Quán A chỉ 9k\\nDoanh thu: 100" style="display:block;height:8px;width:80%;background:rgb(0, 150, 170)"></i></div></div></div></div>` +
     // (v78) two donuts share a line, each legend beside its ring [rp-donut-row] [rp-donut-legend]; a chart of 12 points [rp-few-points]
     `<div class="row">${['Theo kênh', 'Theo buổi'].map(t => `<div class="card" data-rp-visual="donut" style="flex:1"><h6 data-rp-title>${t}</h6>` +
-      `<button class="rp-focus-btn" style="float:right">+</button><div style="display:flex;align-items:center;justify-content:center;gap:24px"><svg width="120" height="120"><circle data-rp-mark data-tip="Kênh: Tại quán\\nDoanh thu: 1.200" cx="60" cy="60" r="50" fill="none" stroke="rgb(61, 126, 191)" stroke-width="16"></circle></svg><div class="legend" style="width:max-content"><div>Tại quán · 1.200 · 60%</div><div>Giao hàng · 800 · 40%</div></div></div></div>`).join('')}</div>` +
-    // (v29) a column chart in focus: columns apart, slanted axis names and figures that keep apart, all of it shown
-    `<div class="row"><div class="card" data-rp-visual="chart" data-rp-axis="column" data-rp-points="4" data-rp-fields="week" style="flex:1"><h6 data-rp-title>Theo tuần</h6>` +
+      `<button class="rp-focus-btn" style="float:right">+</button><div style="display:flex;align-items:center;justify-content:center;gap:24px"><svg width="120" height="120"><circle data-rp-mark data-tip="Kênh: Tại quán\\nDoanh thu: 1.200" cx="60" cy="60" r="50" fill="none" stroke="rgb(61, 126, 191)" stroke-width="16"></circle></svg><div class="legend" style="width:max-content"><div>Tại quán · 1.200 · 60%</div><div>Giao hàng · 800 · 40%</div></div></div></div>`).join('')}` +
+    // (v29) a column chart in focus: columns apart, slanted axis names and figures that keep apart, all of it shown, on the line of the donuts [rp-panel-alone]
+    `<div class="card" data-rp-visual="chart" data-rp-axis="column" data-rp-points="4" data-rp-fields="week" style="flex:1"><h6 data-rp-title>Theo tuần</h6>` +
     `<button class="rp-focus-btn" aria-pressed="true" style="float:right">-</button><div class="bars" data-rp-body style="gap:12px">` +
     [1, 2, 3, 4].map(n => `<i data-rp-mark data-rp-item data-tip="Tuần: W${n}\\nBill: ${n}0" style="height:${n * 20}px;background:rgb(200, 90, 60);position:relative">` +
       `<span data-rp-label style="position:absolute;top:-16px;left:0;font-size:10px;transform:rotate(-45deg)">${n}0</span></i>`).join('') + `</div>` +

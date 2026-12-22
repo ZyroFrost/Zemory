@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 86
+version: 87
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -57,6 +57,11 @@ description: The report pages of an app - what a page of figures, charts and tab
   the board has already loaded. A card that would show only "—" is dropped. Not for an export page (one table, no cards) or a
   board whose owner settled its own cards (the repo declares it). This replaces the rule of v27 that dropped a row of one to
   three new cards.
+- **A card says three things on three lines** (v87): its title, its main figure, one line beside it (the change with its base, or
+  one other fact) - each on ONE line, never more lines, every card of the app the same. A second comparison, a target, a note go
+  to the tooltip. The title is short (two to four words); its icon stands beside the lines and takes none. [rp-card-three]
+- **A card is small** (v87): its three lines and the frame's padding, 9rem tall at most; the height it saves goes to the panels
+  below. [rp-card-three]
 - **The card row stands alone on its line** (v10): no
   chart, donut or table beside it in the same row of the grid - a chart of the same figures goes on the row below. [rp-cards-apart]
 - **The card row is the first line of its page** (v76): no chart, donut or table stands above it, wherever the report it rebuilds
@@ -83,7 +88,7 @@ description: The report pages of an app - what a page of figures, charts and tab
   figures fit (the value column as wide as the longest figure, `white-space: nowrap`). Only a name wraps, to two lines at most.
   A name clamped to two lines (`-webkit-line-clamp`, or a box that hides its overflow) counts the lines it shows, not the
   lines the clamp hides (v33, Dashboard 20/11). [rp-figure-one-line]
-- **A card title fits its card;** a long one is abbreviated (the qualifying clause dropped, the full meaning in the page's
+- **A card title fits its card on one line;** a long one is abbreviated (the qualifying clause dropped, the full meaning in the page's
   glossary), never by shrinking the font of one card - the titles of a row share one size, and so do the figures.
   [rp-card-label]
 - Figures on cards take the theme's colour slots in order (card *i* → slot *i*).
@@ -180,8 +185,9 @@ description: The report pages of an app - what a page of figures, charts and tab
   donut or chart keeps 15rem), else the line splits into the fewest even lines in which every panel holds its table whole (five
   panels: 3 + 2) - never the report's shares kept by cutting words; a header wraps between words, never inside one; a matrix whose
   column field has more than 24 values (80 stores as columns) turns over, those values becoming its rows, its colours with them;
-  a table the report draws across 60 % of its page or more keeps a row of its own, unless it leaves 40 % of that line or more
-  empty (rp-table-slack below).
+  a table stands alone on its line only by what its columns need (rp-panel-alone), whatever width the report gave it (v87).
+- **A column is as wide as what it holds** (v87): a code, a date, a figure takes the width of its longest value and no more; the
+  column of long text takes all the room left, and wraps over lines when that is still short.
 - **No word of a table is cut** (v76): no "…", no clipped text, no word broken in two across lines, in a header, a name or a
   total. A table that keeps its line by cutting its words is short of room exactly as one that runs past its panel: the line
   splits into even lines. Only a name clamped to two lines (`-webkit-line-clamp`) is cut. On every screen, a phone too (v77):
@@ -220,6 +226,10 @@ description: The report pages of an app - what a page of figures, charts and tab
 - **A chart is as wide as its number of groups** (about 60 px a group); short charts stand side by side; a chart with little
   in it (one series, a few points, a donut of a few slices) is small - at most half the view - and a donut sits in one row,
   never stretched into a column. A long chart (28 groups or more) takes the full width and never scrolls by itself.
+- **No panel takes a line to itself** (v87): two panels a line at least, three or four when they hold little, each as large as its
+  content needs and no larger. Alone on a line stand only: the only panel of its page; a chart of 28 groups or more; a table or
+  matrix of many columns whose words need 60 % of the line or more - a long text counts 320 px there, since it wraps: a table of
+  few columns is not wide because one of them holds a sentence. [rp-panel-alone]
 - **A donut shares its line** (v78): two or three donuts a line, or a donut beside the other visuals - never alone on a line,
   never wider than half the page; a legend too long for its head goes under the title and wraps, it never sends the donut to a
   row of its own, and the donut is never squeezed under its ring (15rem). A treemap of a few parts is drawn as a donut.
