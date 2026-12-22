@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 85
+version: 86
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -23,8 +23,11 @@ description: The report pages of an app - what a page of figures, charts and tab
   only what is in view together. When the content is more than one screen, in this order:
   1. drop what is not essential to the page's question, and visuals that repeat the figures of another;
   2. put visuals side by side: trend charts of up to 12 points stand two a line at least, small charts and donuts three or four;
-  3. move the rest to another page of the board (its tabs), each page one question, its own cards on top;
-  4. a long table scrolls inside its own frame, never the page.
+  3. size the panels again so the rows share the height of the screen (v86): a panel with little in it gives height and width to
+     one with more, a long table scrolls inside its own frame. A panel goes down only as far as it still reads: every figure and
+     name shown at 12 px at least, none over another, a donut no smaller than its ring (15rem);
+  4. split the page last, only when 1-3 together do not fit it: the rest goes to another page of the board (its tabs), each page
+     one question, its own cards on top.
 - **The screens it holds on:** every landscape desktop screen of the list (skill app-screens) at least 1200 px wide with 700 px of
   page area or more. A phone, an upright screen and a smaller window stack the page and scroll.
 - **A page scrolls only when the person asked for it**, for that page, and as little as it can: its root carries
@@ -248,7 +251,8 @@ description: The report pages of an app - what a page of figures, charts and tab
   row stretches fills its panel with its rows, or scrolls in a box that does (v48; a chart grows its plot, rp-plot-fills; the
   panel's own padding is not empty room; v49 a column is every panel stacked in it). [rp-no-hole]
 - **A chart fills its panel to the bottom** (v16): a panel stretched by a taller neighbour of its row (a table) grows its plot -
-  the columns stand on the panel's foot, a line spreads over the height; the plot's own height is its floor, never its size.
+  the columns stand on the panel's foot, a line spreads over the height; the plot's own height is where it starts, not a
+  floor: a page short of height makes it lower, as far as it still reads (§0 step 3).
   [rp-plot-fills]
 - **A ranking bar gives its names room** (v13): the name column is 30 to 40 % of the bar's width, two lines at
   most (the full name in the tip), never a long bar beside a name on six lines. [rp-rank-name]

@@ -17,8 +17,11 @@ lang: vi
   những gì thấy cùng lúc. Nội dung nhiều hơn một màn hình thì làm theo thứ tự:
   1. bỏ phần không cốt yếu với câu hỏi của trang, bỏ hình lặp lại số của hình khác;
   2. xếp cạnh nhau: biểu đồ xu hướng tới 12 điểm ít nhất hai cái một dòng, biểu đồ nhỏ và donut ba bốn cái một dòng;
-  3. chuyển phần còn lại sang trang khác của board (các tab), mỗi trang một câu hỏi, có hàng thẻ riêng ở trên;
-  4. bảng dài cuộn trong khung của chính nó, trang thì không.
+  3. chỉnh lại cỡ các panel để các hàng chia nhau chiều cao màn hình (v86): panel ít nội dung nhường chiều cao và bề rộng cho panel
+     nhiều nội dung, bảng dài cuộn trong khung của chính nó. Panel chỉ thu tới mức còn đọc được: số và tên hiện đủ, chữ từ 12 px,
+     không cái nào đè cái nào, donut không nhỏ hơn vòng của nó (15rem);
+  4. tách trang là cách cuối, chỉ khi cả ba cách trên gộp lại vẫn không vừa: phần còn lại sang trang khác của board (các tab), mỗi
+     trang một câu hỏi, có hàng thẻ riêng ở trên.
 - **Áp trên màn hình nào:** mọi màn hình máy tính nằm ngang trong danh sách (skill app-screens) rộng từ 1200 px và có vùng trang cao từ
   700 px. Điện thoại, màn dựng đứng và cửa sổ nhỏ hơn thì xếp chồng và cuộn.
 - **Trang chỉ được cuộn khi người dùng yêu cầu** cho đúng trang đó, và cuộn ít nhất có thể: gốc trang mang `data-rp-scroll="<lý do>"`,

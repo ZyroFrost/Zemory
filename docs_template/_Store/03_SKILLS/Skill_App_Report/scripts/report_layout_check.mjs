@@ -1213,7 +1213,7 @@ export const RULES = [
     return true;`),
   // (v85) the first rule of a report page: what is compared is seen together. Measured page by page (a view that lists every page
   // one after the other is the person's choice, each page of it still fits)
-  rule('rp-one-screen', 'a report page fits one screen of a landscape desktop and does not scroll: less on it, visuals side by side, the rest on another page of the board, a long table in its own frame (v85)', `
+  rule('rp-one-screen', 'a report page fits one screen of a landscape desktop and does not scroll: less on it, visuals side by side, panels sized to share the height, a long table in its own frame, and only then another page of the board (v86)', `
     if (innerWidth < 1200 || innerHeight < 700 || innerWidth < innerHeight) return true;
     // a checker turns the frame's scale off and measures design px: the person's window then shows more of them (the 1920 x 1080
     // canvas zoomed to the window, 0.7 at least - screens.mjs zoomOf), so the height gained by the zoom is given back
@@ -1229,7 +1229,7 @@ export const RULES = [
       const own = f && f !== document.body && f !== document.documentElement, root = document.scrollingElement;
       view = own ? box(f).height : innerHeight, k = own ? view / (f.offsetHeight || view) : 1;
       const tall = Math.max(box(p).height, pages.length === 1 ? view + (own ? f.scrollHeight - f.clientHeight : root.scrollHeight - innerHeight) * k : 0), seen = view + more;
-      if (tall > seen + 8) return 'a page of ' + (tall / seen).toFixed(1) + ' screens (' + Math.round(tall) + ' px, the screen shows ' + Math.round(seen) + '): ' + what + ' - drop what is not essential, put visuals side by side, move the rest to another page of the board';
+      if (tall > seen + 8) return 'a page of ' + (tall / seen).toFixed(1) + ' screens (' + Math.round(tall) + ' px, the screen shows ' + Math.round(seen) + '): ' + what + ' - drop what is not essential, put visuals side by side, size the panels to share the height; only when none of it fits, split the page';
     }
     return true;`),
   rule('rp-no-page-scale', 'a report page is never scaled down to fit the screen: it keeps its size (v15), and what does not fit goes to another page (v85)', `
