@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 87
+version: 89
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v87 #ede5b903ceda
+from: _Store/03_SKILLS/Skill_App_Report @v89 #1f264d7ba071
 ---
 
 # app-report — the report pages of an app
@@ -172,7 +172,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v87 #ede5b903ceda
   it sideways inside its own frame, never spilling out of its panel (v16).
 - **The numbers of a table follow the person's number format** (v9): Settings > Numbers of the family frame (unit, decimals, rounding, separator, negatives),
   kept on `<html data-num-format>`. Each number cell says what it is (`data-rp-num` = `money` · `count` · `pct`) and its value
-  (`data-rp-raw`), and shows exactly that format (the frame's `fmtNum`); a negative in red carries `text-danger`. As the frame 1.33.6 writes it (v24, 18/11): an amount under the chosen unit steps down to the unit it fills (275.000 in `tr` reads `275 N`), the bracket form keeps its minus `(-132)`, and a count whole by rule (people) carries `data-rp-whole` and shows no decimals. Charts and
+  (`data-rp-raw`), and shows exactly that format (the frame's `fmtNum`); a count with a fraction keeps it, two decimals at most (v89: 0,08 read 0), the person's count decimals being the least shown; a negative in red carries `text-danger`. As the frame 1.33.6 writes it (v24, 18/11): an amount under the chosen unit steps down to the unit it fills (275.000 in `tr` reads `275 N`), the bracket form keeps its minus `(-132)`, and a count whole by rule (people) carries `data-rp-whole` and shows no decimals. Charts and
   KPI cards keep their own form. [rp-num-format]
 - **A table shows ten rows at least** and scrolls the rest inside its own frame, staying on the page beside the other visuals
   (v7); ten rows as drawn - a row of two lines is taller - never a fixed height. [rp-table-rows-cap] The only table of its page takes the page height, in a frame that really scrolls (v16).

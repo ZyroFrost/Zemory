@@ -34,7 +34,7 @@ const H = `
   // one as turned: four corners on the screen from its own size and the turn of it or a parent (an SVG text: its box and
   // matrix). Two shapes meet when no side of either keeps them apart.
   const drawn = e => { if (!e.getClientRects().length) return false; const st = getComputedStyle(e); return st.visibility !== 'hidden' && Number(st.opacity) > 0; };
-  // (v88, Dept_OPS 22/12, a page drawn at 0.88) an offset or client size is not scaled by the page's zoom, a rect is: a size read
+  // (v88, a dept report drawn at 0.88) an offset or client size is not scaled by the page's zoom, a rect is: a size read
   // the first way is brought to the second, by the panel the element stands in (a turned element's own rect tells no scale)
   const zoomed = e => { const p = e.closest('[data-rp-visual]') || e; return p.offsetWidth ? box(p).width / p.offsetWidth || 1 : 1; };
   const shape = e => {
@@ -1206,7 +1206,8 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       // (v72, frame 1.65.0, the user 15/12: no unit ever rounds) a unit only moves the point; money_dp is the least decimals
       const shift = p => { const d = Math.round(abs).toFixed(0).padStart(p + 1, '0'), fr = d.slice(-p).replace(/0+$/, '').padEnd(f.money_dp, '0'); return d.slice(0, -p) + (fr ? '.' + fr : ''); };
       if (kind === 'pct') { fixed = (abs * 100).toFixed(f.pct_dp); suffix = '%'; }
-      else if (kind === 'count') fixed = abs.toFixed(whole ? 0 : f.count_dp);
+      // (v89) no count is rounded to a whole number: count_dp is the least decimals, two at most kept
+      else if (kind === 'count') { const [d, fr = ''] = abs.toFixed(whole ? 0 : 2).split('.'), kept = whole ? '' : fr.replace(/0+$/, '').padEnd(f.count_dp, '0'); fixed = d + (kept ? '.' + kept : ''); }
       else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3}, pow = {bn: 9, m: 6, k: 3};
         // (v33, Dashboard 20/11, its Cons_Gate_102 §10: one unit for a whole money column) a cell naming its column's unit
         // (data-rp-unit = bn | m | k) stands in it under 'auto', never stepping down; a unit the person chose wins

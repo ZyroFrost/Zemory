@@ -34,10 +34,13 @@ const H = `
   // one as turned: four corners on the screen from its own size and the turn of it or a parent (an SVG text: its box and
   // matrix). Two shapes meet when no side of either keeps them apart.
   const drawn = e => { if (!e.getClientRects().length) return false; const st = getComputedStyle(e); return st.visibility !== 'hidden' && Number(st.opacity) > 0; };
+  // (v88, a dept report drawn at 0.88) an offset or client size is not scaled by the page's zoom, a rect is: a size read
+  // the first way is brought to the second, by the panel the element stands in (a turned element's own rect tells no scale)
+  const zoomed = e => { const p = e.closest('[data-rp-visual]') || e; return p.offsetWidth ? box(p).width / p.offsetWidth || 1 : 1; };
   const shape = e => {
     const r = box(e); let a = 0, w = r.width, h = r.height;
     if (e instanceof SVGGraphicsElement && e.getBBox) { const m = e.getCTM(), b = e.getBBox(), k = m ? Math.hypot(m.a, m.b) : 1; a = m ? Math.atan2(m.b, m.a) : 0; w = b.width * k; h = b.height * k; }
-    else { w = e.offsetWidth || w; h = e.offsetHeight || h;
+    else { const z = zoomed(e); w = e.offsetWidth * z || w; h = e.offsetHeight * z || h;
       for (let x = e, up = 0; x && up < 3; up++, x = x.parentElement) { const t = getComputedStyle(x).transform || ''; if (t.startsWith('matrix(')) { const m = t.slice(7).split(',').map(Number); a = Math.atan2(m[1], m[0]); break; } } }
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2, c = Math.cos(a), s = Math.sin(a), hw = Math.max(0, w / 2 - .5), hh = Math.max(0, h / 2 - .5);
     return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
@@ -646,7 +649,7 @@ export const RULES = [
       // A table may also spill out of its panel without a scroll box: as wrong as scrolling.
       const t = v.querySelector('table'), body = v.querySelector('[data-rp-body]') || v;
       // Column widths are whole pixels (the column resize rounds each), so a sum may pass by half a pixel a column.
-      if (t && box(t).width > body.clientWidth + Math.max(1, t.querySelectorAll('thead th').length / 2)) return 'a table wider than its panel: ' + name(v);
+      if (t && box(t).width > body.clientWidth * zoomed(v) + Math.max(1, t.querySelectorAll('thead th').length / 2)) return 'a table wider than its panel: ' + name(v);
     }
     for (const v of vis()) for (const f of [v, ...v.querySelectorAll('*')]) {
       if (/(auto|scroll)/.test(getComputedStyle(f).overflowX) && f.scrollWidth > f.clientWidth + 1) return 'scrolls sideways: ' + name(v);
@@ -765,15 +768,15 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
   rule('rp-donut-legend', 'a donut legend goes where its panel has room to spare: under the ring when it fits there and more room is left down than across, beside the ring (on its right) otherwise; no wider than its words need (60 % of the panel at most in one column); taller than its ring, it stands in 2 or 3 columns when there is room across (v84)', `
     for (const d of vis().filter(v => v.dataset.rpVisual === 'donut')) {
       const ring = d.querySelector('svg'), leg = d.querySelector('[data-rp-legend], .legend'), s = getComputedStyle(d); if (!ring || !leg || !leg.getClientRects().length) continue;
-      const r = box(ring), l = box(leg), w = d.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), side = l.left >= r.right - 2;
-      const h = box(d).bottom - parseFloat(s.paddingBottom) - Math.min(r.top, l.top), across = w - r.width - 16 - l.width, down = h - Math.max(r.height, l.height);
+      const z = zoomed(d), r = box(ring), l = box(leg), w = (d.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) * z, side = l.left >= r.right - 2;
+      const h = box(d).bottom - parseFloat(s.paddingBottom) * z - Math.min(r.top, l.top), across = w - r.width - 16 * z - l.width, down = h - Math.max(r.height, l.height);
       // (v84) one column of names running down past its ring while two would stand beside it
       const cols = new Set([...leg.children].filter(e => e.getClientRects().length).map(e => Math.round(box(e).left))).size;
-      if (cols === 1 && leg.children.length > 3 && l.height > r.height + 8 && r.width + 16 + 2 * l.width + 24 <= w) return 'a donut legend of ' + leg.children.length + ' parts in one column, ' + Math.round(l.height) + ' px beside a ring of ' + Math.round(r.height) + ' px, with room for 2 columns: ' + name(d) + ' - the box of the ring and the legend carries the class donut-fit of the frame';
-      const fits = Math.max(r.width, l.width) <= w && r.height + 16 + l.height <= h, room = ' (room across ' + Math.round(across) + ' px, down ' + Math.round(down) + ' px): ';
+      if (cols === 1 && leg.children.length > 3 && l.height > r.height + 8 && r.width + 2 * l.width + 40 * z <= w) return 'a donut legend of ' + leg.children.length + ' parts in one column, ' + Math.round(l.height) + ' px beside a ring of ' + Math.round(r.height) + ' px, with room for 2 columns: ' + name(d) + ' - the box of the ring and the legend carries the class donut-fit of the frame';
+      const fits = Math.max(r.width, l.width) <= w && r.height + 16 * z + l.height <= h, room = ' (room across ' + Math.round(across) + ' px, down ' + Math.round(down) + ' px): ';
       if (side && fits && (across < 0 || down > across + 24)) return 'a donut legend beside its ring where the room to spare is down' + room + name(d) + ' - put it under the ring';
       if (!side && across >= 0 && (!fits || across > down + 24)) return 'a donut legend under its ring where the room to spare is across' + room + name(d) + ' - put it beside the ring';
-      if (side && cols === 1 && l.width > d.clientWidth * 0.6) return 'a donut legend ' + Math.round(l.width) + ' px wide in a ' + d.clientWidth + ' px panel, its names far from their figures: ' + name(d); }
+      if (side && cols === 1 && l.width > d.clientWidth * z * 0.6) return 'a donut legend ' + Math.round(l.width) + ' px wide in a ' + d.clientWidth + ' px panel, its names far from their figures: ' + name(d); }
     return true;`),
   // (v78, the person 17/12 on a chart by month of one month: "1 chart bar có 2 cột m đi cho nó hẳn 1 hàng wtf ... line có 2 chấm
   // chó coi hả, dm dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên dùm") a line of two points or fewer
@@ -1203,7 +1206,8 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       // (v72, frame 1.65.0, the user 15/12: no unit ever rounds) a unit only moves the point; money_dp is the least decimals
       const shift = p => { const d = Math.round(abs).toFixed(0).padStart(p + 1, '0'), fr = d.slice(-p).replace(/0+$/, '').padEnd(f.money_dp, '0'); return d.slice(0, -p) + (fr ? '.' + fr : ''); };
       if (kind === 'pct') { fixed = (abs * 100).toFixed(f.pct_dp); suffix = '%'; }
-      else if (kind === 'count') fixed = abs.toFixed(whole ? 0 : f.count_dp);
+      // (v89) no count is rounded to a whole number: count_dp is the least decimals, two at most kept
+      else if (kind === 'count') { const [d, fr = ''] = abs.toFixed(whole ? 0 : 2).split('.'), kept = whole ? '' : fr.replace(/0+$/, '').padEnd(f.count_dp, '0'); fixed = d + (kept ? '.' + kept : ''); }
       else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3}, pow = {bn: 9, m: 6, k: 3};
         // (v33, Dashboard 20/11, its Cons_Gate_102 §10: one unit for a whole money column) a cell naming its column's unit
         // (data-rp-unit = bn | m | k) stands in it under 'auto', never stepping down; a unit the person chose wins
