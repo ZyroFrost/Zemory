@@ -43,7 +43,7 @@ import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, 
 import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder } from "./door-remind.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
-import { forSession, lastWaiterStart, repoKey, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
+import { forSession, lastWaiterStart, repoKey, sessionDir, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
 import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
 
 export type HookEventName = "session-start" | "stop" | "session-end" | "prompt" | "pre-compact";
@@ -835,7 +835,7 @@ export function mailNotice(payload: any): string {
   const cwd = String(payload?.cwd ?? "");
   const sid = String(payload?.session_id ?? payload?.transcript_path ?? "");
   if (!cwd || !sid) return "";
-  const here = toLocalPath(cwd);
+  const here = toLocalPath(sessionDir(sid, cwd));
   const rows = unreadFor(repoKey(findProjectRoot(here) ?? here));
   if (!rows.length) return "";
   const ledger = join(currentMemoryDir(), "context-guard", `${sid.replace(/[^\w.-]/g, "_")}.mail`);
@@ -865,7 +865,7 @@ export function waiterNotice(payload: any, atStop: boolean, dir?: string): strin
   const cwd = String(payload?.cwd ?? "");
   const sid = String(payload?.session_id ?? "");
   if (!cwd || !sid) return "";
-  const here = toLocalPath(cwd);
+  const here = toLocalPath(sessionDir(sid, cwd));
   const repo = repoKey(findProjectRoot(here) ?? here);
   if (sessionHasWaiter(sid, repo, dir) || (!dir && mailWakeInstalled(CLAUDE_SETTINGS))) return ""; // the hidden waiter holds it
   const cmd = waiterCommand(sid);

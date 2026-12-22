@@ -31,6 +31,7 @@ import {
   supersededWaiter,
   repoKey,
   sameHost,
+  sessionDir,
   unreadFor,
   waiterCommand,
   type InboxRow,
@@ -53,10 +54,12 @@ const flag = (args: string[], name: string): string | null => {
   return i >= 0 ? (args[i + 1] ?? "") : null;
 };
 
-/** The repo this command runs in: the folder holding the harness marker, else the cwd's folder. */
-function hereRepo(): string {
+/** The repo of the session that runs this command, wherever its shell stands; outside a session, the folder holding the
+ *  harness marker, else the cwd's folder. */
+function hereRepo(session = process.env.CLAUDE_CODE_SESSION_ID || ""): string {
+  const own = sessionDir(session, "");
   return basename(
-    (findProjectRoot() ?? process.cwd())
+    ((own ? findProjectRoot(own) ?? own : findProjectRoot()) ?? process.cwd())
       .replace(/[\\/]+$/, "")
       .replace(/\\/g, "/"),
   );
@@ -64,7 +67,7 @@ function hereRepo(): string {
 
 function scopeRepo(args: string[]): string {
   if (args.includes("--all")) return "";
-  return flag(args, "--repo") || hereRepo();
+  return flag(args, "--repo") || hereRepo(flag(args, "--session") || undefined);
 }
 
 function printLetter(r: InboxRow): void {

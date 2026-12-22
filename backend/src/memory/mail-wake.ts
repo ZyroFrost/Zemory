@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { claimRunEvent } from "../jobs/run-watch.js";
+import { sessionDir } from "./mail.js";
 import { reviveDaemon } from "../platform/daemon-revive.js";
 import { toLocalPath } from "../util/hostpath.js";
 
@@ -86,7 +87,8 @@ export function runMailWake(raw: string, o: { revive?: () => unknown; reviveEver
     const p = JSON.parse(raw.replace(/^\uFEFF/, "") || "{}");
     sid = String(p.session_id ?? "");
     event = String(p.hook_event_name ?? "");
-    if (p.cwd && existsSync(String(p.cwd))) cwd = String(p.cwd);
+    const own = toLocalPath(sessionDir(sid, String(p.cwd ?? "")));
+    if (own && existsSync(own)) cwd = own;
   } catch {
     /* no payload: no session to wait for */
   }

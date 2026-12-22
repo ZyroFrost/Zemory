@@ -7,7 +7,7 @@
 // over the channel; the box state is per machine on purpose.
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { hostname } from "node:os";
+import { homedir, hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
 import Database from "better-sqlite3";
 import { currentMemoryDir } from "./db.js";
@@ -84,6 +84,30 @@ export const sameHost = (a: string, b: string): boolean =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 export const repoKey = (repoOrPath: string): string =>
   basename(repoOrPath.replace(/[\\/]+$/, "").replace(/\\/g, "/")).toLowerCase();
+
+/**
+ * The folder a session belongs to: where it was opened (its record in ~/.claude/sessions), not where its shell stands now.
+ * Measured 22/12: two sessions that had moved their shell into another folder waited for letters to `session-launch` and `s178`, and two
+ * letters to their repo lay unread. `fallback` when the session has no record.
+ */
+export function sessionDir(session: string, fallback: string): string {
+  if (!session) return fallback;
+  const dir = join(process.env.ZEMORY_CLAUDE_HOME || join(homedir(), ".claude"), "sessions");
+  try {
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith(".json")) continue;
+      try {
+        const j = JSON.parse(readFileSync(join(dir, f), "utf8")) as { sessionId?: unknown; cwd?: unknown };
+        if (j.sessionId === session && typeof j.cwd === "string" && j.cwd) return j.cwd;
+      } catch {
+        /* being rewritten: the next one */
+      }
+    }
+  } catch {
+    /* no Claude Code here */
+  }
+  return fallback;
+}
 
 /** `<host>/<repo>[/<title>]` -> address. The title may hold slashes. */
 export function parseAddress(s: string): MailAddress | null {
