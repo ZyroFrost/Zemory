@@ -139,6 +139,76 @@
         "skill": "app-base"
       },
       {
+        "when": "path_prefix",
+        "prefix": "frontend",
+        "has": "data-rp-[a-z]|\\brp-(fx|focus)-|report_layout_check",
+        "read": ".claude/skills/app-report/SKILL.md",
+        "alt": [
+          "docs/agent/03_SKILLS/Skill_App_Report/Skill_App_Report.md",
+          "docs/agent/03_SKILLS/Skill_App_Report/SKILL.md",
+          "docs/agent/03_SKILLS/Skill_App_Report/Claude/app-report/SKILL.md"
+        ],
+        "skill": "app-report"
+      },
+      {
+        "when": "path_prefix",
+        "prefix": "frontend",
+        "file": "references/check.md",
+        "adds": "report_layout_check|fx_live_check|panel_action_check|\\bfxLive\\b|SORT_PROBE|FOCUS_PROBE",
+        "read": ".claude/skills/app-report/references/check.md",
+        "alt": [
+          "docs/agent/03_SKILLS/Skill_App_Report/references/check.md",
+          "docs/agent/03_SKILLS/Skill_App_Report/Claude/app-report/references/check.md"
+        ]
+      },
+      {
+        "when": "path_prefix",
+        "prefix": "frontend",
+        "file": "references/rebuild.md",
+        "adds": "data-pbi-visual",
+        "read": ".claude/skills/app-report/references/rebuild.md",
+        "alt": [
+          "docs/agent/03_SKILLS/Skill_App_Report/references/rebuild.md",
+          "docs/agent/03_SKILLS/Skill_App_Report/Claude/app-report/references/rebuild.md"
+        ]
+      },
+      {
+        "when": "path_prefix",
+        "prefix": "frontend",
+        "style": "SneatGlass",
+        "read": ".claude/skills/app-sneat-glass/SKILL.md",
+        "alt": [
+          "docs/agent/03_SKILLS/Skill_App_SneatGlass/Skill_App_SneatGlass.md",
+          "docs/agent/03_SKILLS/Skill_App_SneatGlass/SKILL.md",
+          "docs/agent/03_SKILLS/Skill_App_SneatGlass/Claude/app-sneat-glass/SKILL.md"
+        ],
+        "skill": "app-sneat-glass"
+      },
+      {
+        "when": "path_prefix",
+        "prefix": "frontend",
+        "style": "SneatGlass",
+        "file": "references/frame.md",
+        "adds": "position:\\s*(sticky|fixed)|page-toolbar|page-info|\\bPageCard\\b|\\bPageToolbar\\b|layout-navbar|table-responsive|list-window|\\bPager\\b|--app-[hw]|\\bpageHead\\b",
+        "read": ".claude/skills/app-sneat-glass/references/frame.md",
+        "alt": [
+          "docs/agent/03_SKILLS/Skill_App_SneatGlass/references/frame.md",
+          "docs/agent/03_SKILLS/Skill_App_SneatGlass/Claude/app-sneat-glass/references/frame.md"
+        ]
+      },
+      {
+        "when": "path_prefix",
+        "prefix": "frontend",
+        "style": "SneatGlass",
+        "file": "references/controls.md",
+        "adds": "<(button|select|input|table)\\b|form-(select|control)|dropdown|popover|\\bFilter[A-Z]?|\\bavatar\\b|nav-(tabs|pills)|@keyframes|animation:|transition:|:hover",
+        "read": ".claude/skills/app-sneat-glass/references/controls.md",
+        "alt": [
+          "docs/agent/03_SKILLS/Skill_App_SneatGlass/references/controls.md",
+          "docs/agent/03_SKILLS/Skill_App_SneatGlass/Claude/app-sneat-glass/references/controls.md"
+        ]
+      },
+      {
         "when": "cmd_re",
         "re": "(mail|smtp|email)[\\w.-]*\\.(py|ps1|js|mjs|cjs|cmd|bat)\\b",
         "read": ".claude/skills/doc-write-style/SKILL.md",

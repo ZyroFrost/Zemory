@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
@@ -31,7 +31,9 @@ Thiếu một điều ⇒ việc còn dở, kể cả khi cổng xanh. Cách ph�
 - ✓ Đúng: cố ý sửa sai một con số ở nguồn rồi chạy lại; phép đối chiếu phải báo lệch, không báo thì sửa công thức rồi mới báo xong.
 
 ## Máy kiểm
-- Hook kết thúc lượt chặn lượt có sửa mã mà không chạy lệnh kiểm nào (Do 1).
+- Hook kết thúc lượt chặn lượt có sửa mã mà không chạy lệnh kiểm nào, hoặc lượt có lần kiểm cuối báo đỏ mà câu trả lời không
+  nói ra (đọc số đếm của trình chạy test, hoặc mã thoát của lệnh kiểm đứng cuối); lệnh bị hook chặn không tính là sửa cũng không
+  tính là kiểm (Do 1).
 - Hook nhắc một lần mỗi phiên khi ghi file test mới và khi mã tạo bảng lưu mới.
 - Do 2, 3, 5; judgment: phép kiểm có bị phá đúng chỗ nó canh không, máy thứ hai có dùng sản phẩm không, và app thật đã chạy, log đã đọc chưa, đọc từ việc đã làm, không từ một lệnh gọi công cụ.
 - Hook của guard `hook_pipe.cjs`: một lệnh kiểm hay dựng đẩy qua ống sang lệnh khác (`| tail` · `| head` · `| grep`) trên dòng sau đó dùng mã thoát (`&&` · `||` sau ống, `$?`, `EXIT=`) thì bị chặn, trừ khi dòng đặt `pipefail` hoặc đọc `PIPESTATUS`; `$LASTEXITCODE` của PowerShell và thân heredoc thì qua (Do 4).

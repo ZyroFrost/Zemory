@@ -60,6 +60,22 @@
         "old_string": "await save();",
         "new_string": "await save();\n      toast(t('requestSent'));"
       }
+    },
+    {
+      "note": "a write on the surface of a SneatGlass repo needs the skill read first",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}"
+      },
+      "path": "frontend/src/pages/Users.tsx",
+      "adds": "const a = 1;"
+    },
+    {
+      "note": "a control added on that surface",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}"
+      },
+      "path": "frontend/src/pages/Users.tsx",
+      "adds": "<button className=\"btn\">Save</button>"
     }
   ],
   "pass": [
@@ -88,6 +104,43 @@
         "old_string": "return form;",
         "new_string": "if (done) return <DoneMark title={t('requestDone', {id: done})}/>;\n  return form;"
       }
+    },
+    {
+      "note": "a repo of another kind does not read this skill",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"Glass\"}"
+      },
+      "path": "frontend/src/pages/Users.tsx",
+      "adds": "<button>"
+    },
+    {
+      "note": "a write outside the surface",
+      "files": {
+        "frontend/config/ui.json": "{\"style\": \"SneatGlass\"}"
+      },
+      "path": "backend/src/a.ts",
+      "adds": "<button>"
+    }
+  ],
+  "read": [
+    {
+      "when": "path_prefix",
+      "prefix": "frontend",
+      "style": "SneatGlass"
+    },
+    {
+      "when": "path_prefix",
+      "prefix": "frontend",
+      "style": "SneatGlass",
+      "file": "references/frame.md",
+      "adds": "position:\\s*(sticky|fixed)|page-toolbar|page-info|\\bPageCard\\b|\\bPageToolbar\\b|layout-navbar|table-responsive|list-window|\\bPager\\b|--app-[hw]|\\bpageHead\\b"
+    },
+    {
+      "when": "path_prefix",
+      "prefix": "frontend",
+      "style": "SneatGlass",
+      "file": "references/controls.md",
+      "adds": "<(button|select|input|table)\\b|form-(select|control)|dropdown|popover|\\bFilter[A-Z]?|\\bavatar\\b|nav-(tabs|pills)|@keyframes|animation:|transition:|:hover"
     }
   ]
 }

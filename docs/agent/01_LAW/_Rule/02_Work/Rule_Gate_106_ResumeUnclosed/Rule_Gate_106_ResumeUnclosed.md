@@ -1,0 +1,51 @@
+---
+id: Rule_106
+name: resume-unclosed
+version: 1
+kind: action
+code: 02_Work
+checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v1 #983b74decf0b
+---
+# Rule_Gate_106_ResumeUnclosed — A session that stopped without a close is opened again; no new session starts beside it
+
+## What
+A session is closed when `Skill_Harness_SessionClose` ran in it and no file was changed for a request after that. A window shut, a
+reboot, a crash or `/clear` closes nothing. While the last session of a repo is not closed, the repo has no new session in any
+form: that session is resumed, with its whole conversation. A new session opened all the same warns the person at once.
+
+## When
+- An agent is about to open or call a session of a repo: a launch line, a handoff, a restart of the machine.
+- The person opens a session in a repo by hand (`claude`, `/clear`, a new tab).
+
+## Do
+1. Before a session of a repo is opened, find that repo's last session. Not closed ⇒ resume it (`claude --resume <id>`), whoever
+   asks and however old it is. Still running ⇒ send it the work there; nothing is opened.
+2. Not closed and its context full ⇒ resume it all the same, only to run `Skill_Harness_SessionClose` in it; the new session comes
+   after that close.
+3. A new session that finds the last one not closed says so in its first reply, before anything else: the name of that session,
+   when it was last written, and the line that opens it again. It starts no work until the person has answered.
+4. Only the person's own word, given after that warning, lets the new session go on. An agent never gives that word.
+5. A new session is opened only when the last one is closed.
+
+## Example
+- Situation: the session `Shop_Claude_3-5-2026` changed 40 files, then the machine was restarted. In the evening a session of
+  another repo has work for Shop.
+- ✗ Wrong: `claude --name Shop_Claude_3-5-2026_2 "…"`, because no Shop session is running: two half-finished sessions now hold one repo.
+- ✓ Right: `claude --resume <id of Shop_Claude_3-5-2026>` with the new work as its message.
+
+## Check
+- Guard (`session-latch.cjs`): a command that launches a named session of a repo whose last session is not closed is blocked, with
+  no flag; the block names that session and its `claude --resume <id>` line. Resuming it passes, full or not (Do 1, 2, 5).
+- SessionStart hook: a session that is not a resume, in a repo whose last session is not closed, shows the person a warning line
+  before the first message and hands the agent Do 3.
+- `zemory agent` runs in a window resume the unclosed session of the receiving repo, or fail with its name while it is running (Do 1).
+- What counts: file edits by Edit, Write, MultiEdit or NotebookEdit after the last close. A run with no person in it (`claude -p`)
+  and a session that changed nothing are no session to go back to.
+- Do 3, 4; judgment: the hook warns, it does not block; that the first reply opens with the warning is the agent's, and whether the person's answer lets the new session go on is read from their words after the warning.
+
+## Links · Liên kết
+- Implements · Thi hành: `Skill_Harness_SessionOpen` — what a session does when it opens · phiên làm gì khi mở
+- Implements · Thi hành: `Skill_Harness_SessionClose` — what makes a session closed · thế nào là đã chốt phiên
+- Related · Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — work goes to the running session by message · việc gửi cho phiên đang chạy bằng tin nhắn
+- Related · Liên quan: `Rule_Gate_105_HandoffDown` — a handoff opens a session in the repo below · giao việc xuống mở phiên ở repo dưới
