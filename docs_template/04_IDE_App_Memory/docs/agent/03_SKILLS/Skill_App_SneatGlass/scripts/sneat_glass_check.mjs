@@ -1605,14 +1605,26 @@ export const RULES = [...PANEL_RULES,
   // and no rule caught it - bar-no-extra-text reads row 1 only)
   {
     id: 'info-in-bar',
-    rule: 'words about the page (when it was measured or updated - a date or a time) stand in row 2\'s info cluster (.page-info), never loose in the page body outside every card, table and dialog',
+    rule: 'words about the page (when it was measured or updated - a date or a time) never stand loose in the page body outside every card, table and dialog: they go in the tip of the card they date, or in row 2\'s info cluster (.page-info) where the app declares one (info-declared)',
     check: `(() => {
       const page = document.getElementById('page') || document.querySelector('.layout-page');
       if (!page) return true;
       const when = /\\d{1,2}\\/\\d{1,2}\\/\\d{4}|\\b\\d{1,2}:\\d{2}(:\\d{2})?\\b/;
       const loose = [...page.querySelectorAll('small, p, span, div')].find(e => e.children.length === 0 && e.getClientRects().length
         && when.test(e.textContent || '') && !e.closest('.card, table, dialog, [role=dialog], .page-toolbar, #page-bar, .page-info, .filter-pop, .toasts, .dropdown-menu, .visually-hidden'));
-      return loose ? 'words about the page stand loose in its body, not in the info cluster: ' + loose.textContent.trim().slice(0, 40) : true;
+      return loose ? 'words about the page stand loose in its body - put them in the tip of the card they date: ' + loose.textContent.trim().slice(0, 40) : true;
+    })()`,
+  },
+  // (v148, the user 22/12: "a dashboard needs none of these, it is the filter already... only for some special apps that need more
+  // information shown, not a default every app has" - info-in-bar had sent every app's "data until" date into a zone of its own)
+  {
+    id: 'info-declared',
+    rule: 'row 2 has no info cluster (.page-info) on a report page unless its app declares that it needs one (<html data-page-info>): the period is said by the filter, the date of the data by the tip of the cards',
+    check: `(() => {
+      if (document.documentElement.dataset.pageInfo !== undefined) return true;
+      const report = [...document.querySelectorAll('[data-rp-page]')].some(e => e.getClientRects().length);
+      const info = report && [...document.querySelectorAll('#page-bar .page-info, .page-toolbar .page-info')].find(e => e.getClientRects().length && e.textContent.trim());
+      return info ? 'a report page shows an info cluster its app never declared: ' + info.textContent.trim().slice(0, 40) : true;
     })()`,
   },
   // (v89, the user 25/11: "move this search to the middle so it is balanced" - over v51's one third at the end of row 1)

@@ -45,7 +45,10 @@
   pinned to row 2 with too little room, the tabs left over go under "Thêm (n)". A phone keeps row 3. [tabs-cluster] Each
   person reorders the tabs of a group by dragging one onto another place; the order is theirs and kept per group, Settings >
   Layout puts every group back on the menu order (v58). [tabs-reorder] **Row 2 stands in zones, in every app** (v58): the page's
-  buttons, then its info - words and figures about the page, in `.page-info` - then the tab cluster when it stands in row 2,
+  buttons, then its info where the app declares one - words and figures about the page, in `.page-info` - then the tab cluster when it stands in row 2,
+  (v148) **the info zone is not a default**: a page has none unless its app needs many facts beside the page and says so with
+  `<html data-page-info>` (a reconciliation app). A report page shows its period in its filter, and the date its data
+  runs to in the tip of its figure cards - never in an info zone added for it. A page of one record may name that record there. [info-declared]
   the info zone apart from the buttons by the row's room and a faint divider, the tab cluster by its own frame alone - only the
   row's gap before it, never a divider and room of its own on top (v60: "nó bị cách tới 2 lần"); no words stand loose among the
   buttons. **Row 2 is managed in clusters** (v62, 11/11): the page's buttons stand side by side in ONE framed cluster
@@ -65,7 +68,7 @@
   **The seek group is the fourth cluster** (v64, 12/11: "khu vực filter search tính là 1 khu vực riêng thứ 4 và dời được"):
   framed and led by a grip like the others; by default (and left automatic) it is anchored at the row's right end ("filter luôn
   neo bên phải như cũ… mặc định nó dính vào đó… khi người dùng kéo thì vẫn dc"); the person drags it elsewhere, and drags one pinned
-  filter onto another to reorder them, as tabs ("kéo dc từng khung filter giống tab"). Every person opens row 2 on **tabs, page buttons, page info, seek group** until they
+  filter onto another to reorder them, as tabs ("kéo dc từng khung filter giống tab"). Every person opens row 2 on **tabs, page buttons, page info (where declared), seek group** until they
   drag ("mặc định… luôn là tab, nút trang, thông tin, filter… khi nào người dùng kéo mới đổi"). **Pinned filters
   never run over another cluster**: each one on the bar keeps a width it can be pressed at ("1 khung filter nhỏ xíu cũng ko bấm
   vào dc"); the first pinned ones that fit stand there, the others wait in the popover; measured in the page's own px, so each

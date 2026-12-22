@@ -1,5 +1,5 @@
 ---
-version: 147
+version: 148
 lang: vi
 ---
 
@@ -123,8 +123,10 @@ lang: vi
   px. Người dùng kéo tay nắm thả lên hàng 2 hoặc xuống dưới thanh để ghim cụm ở đó (cài đặt của họ; Cài đặt > Bố cục đưa về tự
   động); ghim ở hàng 2 mà thiếu chỗ thì tab dư vào "Thêm (n)". Điện thoại giữ hàng 3. [tabs-cluster] Mỗi người kéo một tab thả
   vào chỗ khác để đổi thứ tự các tab của nhóm; thứ tự là của họ, giữ riêng từng nhóm, Cài đặt > Bố cục đưa mọi nhóm về thứ tự
-  menu (v58). [tabs-reorder] **Hàng 2 chia khu, ở mọi app** (v58): nút của trang, rồi thông tin - chữ và số về trang, trong
-  `.page-info` - rồi cụm tab khi nó đứng ở hàng 2; khu thông tin cách khu nút bằng khe của hàng và một vạch ngăn mờ, cụm tab tách
+  menu (v58). [tabs-reorder] **Hàng 2 chia khu, ở mọi app** (v58): nút của trang, rồi thông tin nếu app có khai - chữ và số về trang, trong
+  `.page-info` ((v148) khu này không có mặc định: chỉ app cần nhiều thông tin cạnh trang, như app đối chiếu, mới có và khai bằng
+  `<html data-page-info>`; trang báo cáo nói kỳ bằng bộ lọc, ngày dữ liệu để trong chú thích của thẻ số; trang của một bản ghi
+  được ghi tên bản ghi đó) [info-declared] - rồi cụm tab khi nó đứng ở hàng 2; khu thông tin cách khu nút bằng khe của hàng và một vạch ngăn mờ, cụm tab tách
   chỉ bằng khung riêng của nó - trước nó chỉ có khe của hàng, không thêm vạch ngăn và đệm riêng (v60: "nó bị cách tới 2 lần");
   không chữ nào nằm lẫn giữa các nút. **Hàng 2 quản lý theo cụm** (v62, 11/11): các nút của trang đứng liền nhau trong MỘT
   cụm có khung và tay nắm, tin của trang trong một cụm có khung, tay nắm và mép kéo để thu ngắn (chữ dư thành "…"), cụm tab là cụm
