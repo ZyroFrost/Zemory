@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -11,6 +11,11 @@ lang: vi
 
 Người dùng không phải nói "đọc docs, đặt tên phiên, rồi làm tiếp" — skill này là nguyên câu đó. Chạy đủ các bước trước khi làm
 việc, đúng thứ tự, không hỏi.
+
+## Bước 0 — Phiên gần nhất đã chốt chưa
+- Lời nhắc lúc mở phiên nói phiên gần nhất của repo chưa chốt ⇒ câu trả lời đầu tiên mở bằng chính điều đó: tên phiên, lần ghi
+  cuối, dòng lệnh `claude --resume <id>`. Chưa chạy bước nào bên dưới và chưa làm việc gì cho tới khi người dùng trả lời
+  (`Rule_Gate_106_ResumeUnclosed`).
 
 ## Bước 1 — Đặt tên phiên
 - Hook prompt đặt tiêu đề cho phiên ngay ở tin nhắn đầu (`_Host/IDE` § Phiên và nhắn liên phiên): hook đưa host
@@ -114,3 +119,6 @@ việc, đúng thứ tự, không hỏi.
 ## Liên kết
 - Liên quan: `Skill_Harness_SessionClose` — chốt phiên ghi thứ skill này đọc
 - Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — báo phiên khác địa chỉ mới
+
+## Implements · Thi hành luật
+- `Rule_Gate_106_ResumeUnclosed` — a new session beside an unclosed one says so first · phiên mới thấy phiên cũ chưa chốt thì báo trước tiên

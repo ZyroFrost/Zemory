@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 29
+version: 30
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v29 #45f805f4a04a
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v30 #91a030758390
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -63,7 +63,8 @@ already given in the session, or one asked for.
 ## Check
 - Hook `hook.cjs`: after a block that asks for permission (every guard block except the fixable ones of Do 5), the next action
   tool is stopped once with a reminder of Do 2; the same call retried passes. A gate the requester already answered earlier in the
-  session is not reminded again. Read · Glob · Grep are never stopped.
+  session is not reminded again. Read · Glob · Grep, a shell command that only looks (`git status` · `grep` · `ls` …) and a file
+  edit that makes no flag are not stopped: the reminder waits for the next command that acts or the flag itself.
 - Hook `hook.cjs`: making a `.allow-*` flag passes when the requester's newest turn here has no
   flag made after it (a flag call whose result came back with no error); other sessions' messages after that turn do not
   count. Their turn is a line they typed, a line typed mid-turn (their attachment `queued_command`) or a `/loop` turn, typed or

@@ -1,13 +1,14 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Mọi việc chạy dài hay chạy nền đều báo nhịp về phiên theo nhịp đã đo
 
 ## Luật là gì
 Mọi thứ để chạy — deploy, kiểm trình duyệt, build, phép đo, dev server, script, agent nền — báo về phiên đã khởi chạy nó theo
-nhịp đặt trước khi chạy: còn chạy (kèm tiến độ), xong (kèm mã thoát), hoặc treo (không tiến quá ngưỡng: báo động agent xử lý
-ngay). Không bao giờ để người dùng phải hỏi mới biết treo. Không ngoại lệ. Nhịp ghi vào file nhịp; chat chỉ nghe báo động và lúc
+nhịp đặt trước khi chạy: còn chạy (kèm tiến độ), xong (kèm mã thoát), đang hỏng (dòng đỏ đầu tiên, báo khi nó còn chạy),
+quá giờ (lâu hơn hẳn thời gian thường chạy), hoặc treo (không tiến quá ngưỡng). Ba cái sau là báo động,
+agent xử lý ngay. Không bao giờ để người dùng phải hỏi mới biết treo. Không ngoại lệ. Nhịp ghi vào file nhịp; chat chỉ nghe báo động và lúc
 kết thúc, không bao giờ "không có gì mới". Tin của một lượt chạy thuộc về phiên đã khởi chạy nó, không bao giờ về phiên khác
 của repo.
 
@@ -21,15 +22,19 @@ của repo.
 
 ## Phải làm gì
 1. Đo nhịp trước, từ thời gian lần trước cùng việc đó đã chạy: `--every` khoảng một phần mười, trong 15 s đến 600 s; `--stall`
-   ít nhất hai nhịp, nhiều nhất một giờ; điều đã đo ghi vào `--basis`.
+   ít nhất hai nhịp, nhiều nhất một giờ; `--expect` là thời gian thường chạy, tính bằng giây; điều đã đo ghi vào `--basis`. Chưa đo bao giờ ⇒
+   đo thử một phần nhỏ trước; con số đoán thì ghi rõ là đoán.
 2. Chạy ở nền qua wrapper của luật này,
    `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs`, wrapper ghi tên phiên đã khởi chạy (phiên
    chủ) và ghi nhịp vào `docs/.harness-state/heartbeat/<name>.beat`. Cách làm: `Skill_Dev_LongRun` §1–§2.
-3. Daemon zemory canh mọi lượt chạy qua wrapper và đánh thức phiên chủ, không phiên nào khác, chỉ khi lượt chạy treo, chết không
+3. Daemon zemory canh mọi lượt chạy qua wrapper và đánh thức phiên chủ, không phiên nào khác, chỉ khi lượt chạy treo, in ra
+   lỗi đầu tiên, chạy quá 1,5 lần `--expect`, chết không
    có `DONE` hoặc kết thúc với mã thoát lỗi; lời đánh thức là một dòng `[zemory-watch]`, xử lý ngay (Làm 4). Nơi daemon không
    chạy, agent tự bật lần canh im lặng (`Skill_Dev_LongRun` §3). Nhịp hay lần canh hết hạn không có tin mới thì không trả lời
    trong chat. Global Memory không bao giờ giữ thông báo canh.
-4. `STALL ALARM`, một lượt chạy chết hay kết thúc với exit code lỗi của phiên này ⇒ báo người dùng ngay, dừng lượt chạy, tìm nguyên nhân, sửa, chạy lại.
+4. `STALL ALARM`, `RED`, `OVERDUE`, một lượt chạy chết hay kết thúc với exit code lỗi của phiên này ⇒ báo người dùng ngay, tìm nguyên nhân, sửa, chạy lại.
+   Lượt treo hay quá giờ thì dừng bằng `heartbeat.mjs --stop <tên>`, để một lần dừng chủ ý không bị báo là chết; lượt đỏ được
+   chạy nốt khi còn cần phần kết quả còn lại.
    Không bao giờ chờ họ tự thấy. Lượt chạy của phiên khác không bao giờ được nhận làm ở đây.
 5. Bản thân lệnh cũng giới hạn mọi lần chờ bên ngoài (giao thức trình duyệt, HTTP, SSH, cơ sở dữ liệu) và tự kết thúc, không
    xanh, khi nó đứng yên.
@@ -43,11 +48,11 @@ của repo.
 - Tình huống: một lần deploy mà cổng kiểm trình duyệt trước đây chạy 40 đến 55 phút.
 - ✗ Sai: chạy deploy với `run_in_background` rồi chờ thông báo kết thúc; cổng kiểm treo vì trình duyệt kẹt, ba giờ sau người
   dùng hỏi sao không thấy gì.
-- ✓ Đúng: chạy qua wrapper với `--every 300 --stall 900 --basis "hai lần kiểm gần nhất chạy 40-55 phút"`; tới phút 15 im lặng,
+- ✓ Đúng: chạy qua wrapper với `--every 300 --stall 900 --expect 3000 --basis "hai lần kiểm gần nhất chạy 40-55 phút"`; tới phút 15 im lặng,
   phiên nhận `STALL ALARM`, báo ra, dừng lượt chạy và sửa nguyên nhân.
 
 ## Máy kiểm
-- Hook gác trên Bash · PowerShell: lệnh có `run_in_background` mà không phải wrapper với `--every`, `--stall`, `--label` và
+- Hook gác trên Bash · PowerShell: lệnh có `run_in_background` mà không phải wrapper với `--every`, `--stall`, `--expect`, `--label` và
   `--basis` bị chặn; nhịp ngoài khoảng cũng bị chặn, và `timeout` tiền cảnh quá 300000 ms (Do 1, 2).
 - Cùng hook đó, ở lệnh khác kế tiếp của phiên: lượt chạy qua wrapper mà chưa bật canh (chưa có `<name>.watched` do `--watch`
   ghi) nhận một lời nhắc, hiện một lần (chạy lại thì qua). Không bao giờ khoá: lệnh Monitor bật canh luôn qua.
@@ -57,7 +62,7 @@ của repo.
 - Hook gác: `zemory msg wait` do agent chạy trên máy có `zemory hook mail-wake` trong settings bị chặn.
 - heartbeat.mjs: phiên chủ (`CLAUDE_CODE_SESSION_ID`) được ghi vào dòng `START` (`session=<id>`) và vào mục của lượt chạy trong
   `<tmp>/zemory-heartbeat/registry`.
-- Daemon zemory: mỗi 30 s xét từng lượt chạy trong sổ; đổi sang treo, chết hay lỗi thì ghi một sự kiện vào `heartbeat/events/`
+- Daemon zemory: mỗi 30 s xét từng lượt chạy trong sổ; đổi sang treo, chết hay lỗi, và mỗi dòng `RED` hay `OVERDUE` mới, thì ghi một sự kiện vào `heartbeat/events/`
   mang tên phiên chủ. Chỉ hook ẩn của phiên đó nhận nó: bộ chờ thư đánh thức phiên khi phiên đang mở; phiên đã đóng thì sự kiện
   nằm chờ và hook prompt trao nó cùng tin nhắn đầu tiên của người dùng khi phiên đó được mở lại. Phiên khác của repo không bao
   giờ nhận. Lượt chạy không ghi phiên chủ chỉ được báo bằng thông báo Windows, không phiên nào nhận. Đã đo: sự kiện của một

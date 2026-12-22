@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Gate_105_HandoffDown — Một nút chỉ giao việc xuống một cấp, bằng lời giao có khuôn và có trần
@@ -40,7 +40,7 @@ quả được đo lại, và mỗi lượt có ngân sách cùng lời duyệt 
 - Hook guard `hook.cjs` trên Bash · PowerShell: lệnh `zemory agent give` thiếu một trong `--goal` · `--inputs` · `--done` ·
   `--return` · `--budget`, nêu từ 5 nguồn trở lên, hoặc dài từ 4.000 ký tự bị chặn (Do 2); cùng lệnh đó chạy trong lượt của một
   lá (biến môi trường `ZEMORY_AGENT_LEAF`) bị chặn (Do 3).
-- Cùng hook đó: `zemory agent approve` bị chặn trừ khi có cờ một lần `.allow-handoff`, chỉ tạo theo lời người dùng trong phiên
+- Cùng hook đó: `zemory agent approve`, cùng lệnh gọi qua `cli.js`, và lời gọi tới `/agents/approve` của app bị chặn trừ khi có cờ một lần `.allow-handoff`, chỉ tạo theo lời người dùng trong phiên
   (Do 6).
 - `zemory agent give` từ chối đích không phải con trực tiếp của repo hiện tại theo `owner`, và từ chối trong lượt của lá (Do 3);
   runner không mở lượt nào chưa có `approvedAt` (Do 6), dừng lượt chạm ngân sách với trạng thái `budget` (Do 5), và ghi

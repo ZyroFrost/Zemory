@@ -1,11 +1,11 @@
 ---
 id: Skill_Dev_LongRun
 name: dev-long-run
-version: 3
+version: 4
 type: process
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_100_NoDeferral, Skill_Dev_Debug, Skill_Harness_SessionClose]
 description: Run a long or background job so it reports back - measure the beat, start it through the heartbeat wrapper, watch it where the daemon does not, read its progress, detach a run of hours from the session, and hand its news back to the session that started it. Use before any background run, any wait over five minutes, a run that may outlive the session, or when a session closes while a run of its own is alive. Vietnamese triggers - "chạy nền", "chạy lâu", "chạy dài", "lượt chạy", "heartbeat", "nhịp", "bị treo", "chạy qua đêm", "tách khỏi phiên".
-from: _Store/03_SKILLS/Skill_Dev_LongRun @v3 #fc3c9050fa69
+from: _Store/03_SKILLS/Skill_Dev_LongRun @v4 #984ee95839e1
 ---
 
 # dev-long-run — a long run that reports back
@@ -21,22 +21,27 @@ from: _Store/03_SKILLS/Skill_Dev_LongRun @v3 #fc3c9050fa69
   quick timing of a small part.
 - `--every` about a tenth of that, between 15 s and 600 s; `--stall` at least two beats and at most an hour. `--basis` says
   what was measured ("the last two gates ran 40-55 min").
+- `--expect` is the time it usually takes, in seconds: past 1.5 times that the session is told `OVERDUE`, again at each doubling.
+- `--red <regex>` is the output line that says a failure (default: a test runner's `✖`, `not ok`, `FAIL`, a Python traceback):
+  the first one is told at once as `RED`, while the run goes on.
 - `--kill-on-stall` ends the run itself at a stall, for a run that can only hang once stuck (a browser gate).
 
 ## 2. Start it through the wrapper
-- `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --label <name>
-  --basis "<measured from>" [--kill-on-stall] -- <command>`, with `run_in_background`.
+- `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --expect <s>
+  --label <name> --basis "<measured from>" [--kill-on-stall] -- <command>`, with `run_in_background`.
 - The wrapper names the session that started it (`CLAUDE_CODE_SESSION_ID`, the owner) and writes one line per beat to
   `docs/.harness-state/heartbeat/<name>.beat`: `START` (with `session=<id>`) · `HEARTBEAT` (elapsed, CPU of the process tree,
-  quiet time, last line) · `STALL ALARM` · `DONE exit=<n>`.
+  quiet time, last line) · `RED` · `OVERDUE` · `STALL ALARM` · `DONE exit=<n>`.
+- Stop a run with `heartbeat.mjs --stop <name>`: its tree ends and the file says `DONE exit=stopped`. A run killed any other way
+  is told as a death.
 - The words after `--` reach the shell as given: a word holding a space or a shell sign is quoted. Several commands go as one
   string (`-- "a && b"`); a run in another folder `cd`s there first.
 
 ## 3. Watch it
-- The zemory daemon watches every wrapped run outside the session and wakes only its owner, on a stall, a death with no `DONE`
-  or a failing exit code. Nothing is armed for it.
+- The zemory daemon watches every wrapped run outside the session and wakes only its owner, on a stall, a first failure, a
+  run far past its usual time, a death with no `DONE` or a failing exit code. Nothing is armed for it.
 - Where the daemon does not run, arm the watch with the Monitor tool: `node …/heartbeat.mjs --watch <name>`. It is silent and
-  prints only `STALL ALARM`, once per stall until the run moves again. The end comes from the host's own notice of the
+  prints only `STALL ALARM`, once per stall until the run moves again, `RED` and `OVERDUE`. The end comes from the host's own notice of the
   background run; `--done` prints `DONE` too, for a host without one; `--beats` adds every beat, for a run the person wants to
   follow. A watch that expires is armed again with `--new`, with nothing written in the chat.
 - Progress is CPU that moved since the last beat, up or down (a step that ends drops the sum), or a new output line. To see it,
@@ -64,7 +69,7 @@ from: _Store/03_SKILLS/Skill_Dev_LongRun @v3 #fc3c9050fa69
 - Situation: a deploy whose browser gate took 40 to 55 minutes before.
 - ✗ Wrong: start the deploy with `run_in_background` and wait for its end notice; the gate hangs on a wedged browser and three
   hours later the person asks why nothing moved.
-- ✓ Right: `heartbeat.mjs --every 300 --stall 900 --label deploy --basis "the last two gates ran 40-55 min" -- <deploy>`; at
+- ✓ Right: `heartbeat.mjs --every 300 --stall 900 --expect 3000 --label deploy --basis "the last two gates ran 40-55 min" -- <deploy>`; at
   minute 15 of silence the session gets `STALL ALARM`, says so, stops the run and fixes the cause.
 
 ## Implements · Thi hành luật

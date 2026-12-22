@@ -1,7 +1,7 @@
 ---
 id: Skill_Dev_LongRun
 name: dev-long-run
-version: 3
+version: 4
 type: process
 ---
 
@@ -18,19 +18,25 @@ type: process
   đo nhanh một phần nhỏ.
 - `--every` khoảng một phần mười thời gian đó, trong 15 s đến 600 s; `--stall` ít nhất hai nhịp, nhiều nhất một giờ. `--basis`
   ghi điều đã đo ("hai lần kiểm gần nhất chạy 40-55 phút").
+- `--expect` là thời gian thường chạy, tính bằng giây: quá 1,5 lần thì phiên được báo `OVERDUE`, và báo lại mỗi khi gấp đôi.
+- `--red <regex>` là dòng in ra cho biết đã hỏng (mặc định: `✖`, `not ok`, `FAIL` của trình chạy test, traceback của Python):
+  dòng đầu tiên được báo ngay là `RED`, trong khi lượt vẫn chạy.
 - `--kill-on-stall` tự dừng lượt chạy khi treo, cho lượt chỉ có thể treo một khi đã kẹt (cổng kiểm trình duyệt).
 
 ## 2. Chạy qua wrapper
-- `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --label <name>
-  --basis "<đo từ đâu>" [--kill-on-stall] -- <command>`, với `run_in_background`.
+- `node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every <s> --stall <s> --expect <s>
+  --label <name> --basis "<đo từ đâu>" [--kill-on-stall] -- <command>`, với `run_in_background`.
 - Wrapper ghi tên phiên đã khởi chạy (`CLAUDE_CODE_SESSION_ID`, phiên chủ) và ghi mỗi nhịp một dòng vào
   `docs/.harness-state/heartbeat/<name>.beat`: `START` (kèm `session=<id>`) · `HEARTBEAT` (thời gian đã chạy, CPU của cây tiến
-  trình, thời gian im, dòng cuối) · `STALL ALARM` · `DONE exit=<n>`.
+  trình, thời gian im, dòng cuối) · `RED` · `OVERDUE` · `STALL ALARM` · `DONE exit=<n>`.
+- Dừng một lượt bằng `heartbeat.mjs --stop <tên>`: cả cây tiến trình dừng và file ghi `DONE exit=stopped`. Dừng kiểu khác thì bị
+  báo là chết.
 - Các từ sau `--` đến shell đúng như đưa: từ có dấu cách hay ký hiệu shell thì đặt trong ngoặc kép. Nhiều lệnh thì đưa thành
   một chuỗi (`-- "a && b"`); chạy ở thư mục khác thì `cd` sang đó trước.
 
 ## 3. Canh
-- Daemon zemory canh mọi lượt chạy qua wrapper, ngoài phiên, và chỉ đánh thức phiên chủ khi treo, chết không có `DONE` hoặc
+- Daemon zemory canh mọi lượt chạy qua wrapper, ngoài phiên, và chỉ đánh thức phiên chủ khi treo, có lỗi đầu tiên,
+  quá giờ thường chạy, chết không có `DONE` hoặc
   mã thoát lỗi. Không phải bật gì cho nó.
 - Nơi daemon không chạy thì bật canh bằng công cụ Monitor: `node …/heartbeat.mjs --watch <name>`. Lần canh im lặng, chỉ in
   `STALL ALARM`, mỗi lần treo một lần cho tới khi lượt chạy nhúc nhích lại. Lúc kết thúc đến từ thông báo riêng của host về
@@ -61,7 +67,7 @@ type: process
 - Tình huống: một lần deploy mà cổng kiểm trình duyệt trước đây chạy 40 đến 55 phút.
 - ✗ Sai: chạy deploy với `run_in_background` rồi chờ thông báo kết thúc; cổng kiểm treo vì trình duyệt kẹt, ba giờ sau người
   dùng hỏi sao không thấy gì.
-- ✓ Đúng: `heartbeat.mjs --every 300 --stall 900 --label deploy --basis "hai lần kiểm gần nhất chạy 40-55 phút" -- <deploy>`;
+- ✓ Đúng: `heartbeat.mjs --every 300 --stall 900 --expect 3000 --label deploy --basis "hai lần kiểm gần nhất chạy 40-55 phút" -- <deploy>`;
   tới phút 15 im lặng, phiên nhận `STALL ALARM`, báo ra, dừng lượt chạy và sửa nguyên nhân.
 
 ## Implements · Thi hành luật

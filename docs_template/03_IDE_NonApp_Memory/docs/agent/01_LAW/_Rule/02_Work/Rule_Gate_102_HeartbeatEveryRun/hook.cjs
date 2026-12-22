@@ -118,7 +118,7 @@ const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py)$/i;
 // call waits past five minutes; a long Monitor beats too. No flag: there is no way around it, only the right way.
 const WRAP = "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs";
 const RIGHT = "Right: measure how long the run usually takes, then start it in the background as\n  " + WRAP +
-  " --every <s> --stall <s> --label <name> --basis \"<measured from>\" [--kill-on-stall] -- <command>\nand right after it arm the watch with the Monitor tool: " + WRAP + " --watch <name>.";
+  " --every <s> --stall <s> --expect <s it usually takes> --label <name> --basis \"<measured from>\" [--kill-on-stall] -- <command>\nand right after it arm the watch with the Monitor tool: " + WRAP + " --watch <name>.";
 const num = (cmd, k) => { const m = String(cmd).match(new RegExp("--" + k + String.raw`\s+(\d+)`)); return m ? Number(m[1]) : null; };
 const labelOf = (cmd) => { const m = String(cmd).match(/--label\s+["']?([\w.-]+)/); return m ? m[1] : ""; };
 const pendingFile = (root, policy) => path.join(root, policy.flags_dir || "docs/.harness-state", "heartbeat", "pending.json");
@@ -155,10 +155,10 @@ function check(payload, root, policy) {
     const cmd = String(ti.command || "");
     if (tool === "Bash" || tool === "PowerShell") {
       if (ti.run_in_background === true) {
-        const every = num(cmd, "every"), stall = num(cmd, "stall"), label = labelOf(cmd);
+        const every = num(cmd, "every"), stall = num(cmd, "stall"), expect = num(cmd, "expect"), label = labelOf(cmd);
         const basis = /--basis\s+("[^"]{8,}"|'[^']{8,}')/.test(cmd);
-        if (!/heartbeat\.mjs\b/.test(cmd) || every == null || stall == null || !label || !basis)
-          return say("a background run without its beat (" + cmd.replace(/\s+/g, " ").slice(0, 120) + "): when it hangs, nobody knows.");
+        if (!/heartbeat\.mjs\b/.test(cmd) || every == null || stall == null || !expect || !label || !basis)
+          return say("a background run without its beat or its usual length (" + cmd.replace(/\s+/g, " ").slice(0, 120) + "): when it hangs or runs far too long, nobody knows.");
         if (every < 15 || every > 600 || stall < 2 * every || stall > 3600)
           return say("the beat is out of range (every " + every + " s, stall " + stall + " s): every 15-600 s, stall at least two beats and at most an hour.");
         if (sid) {
@@ -182,7 +182,7 @@ function check(payload, root, policy) {
       const beats = /heartbeat\.mjs\b[^|]*--watch/.test(cmd) && /\|[^|]*HEARTBEAT/.test(cmd) && !/--beats\b/.test(cmd);
       if (raw || beats)
         return say("a watch that puts every beat in the chat (" + (raw ? "the .beat file read directly" : "HEARTBEAT filtered in") +
-          "). The watch `" + WRAP + " --watch <name>` is silent by design: only STALL ALARM and DONE reach the chat. To see " +
+          "). The watch `" + WRAP + " --watch <name>` is silent by design: only STALL ALARM, RED, OVERDUE and DONE reach the chat. To see " +
           "progress once, read the .beat file once.");
       if (Number(ti.timeout_ms) > 300000 && !/heartbeat\.mjs\b/.test(cmd))
         return say("a watch of " + Math.round(Number(ti.timeout_ms) / 60000) + " min that never beats: silence looks the same as a hang.");

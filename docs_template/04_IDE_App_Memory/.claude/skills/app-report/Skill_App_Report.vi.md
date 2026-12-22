@@ -177,8 +177,11 @@ lang: vi
 - **Donut chung dòng** (v78): hai ba donut một dòng, hoặc donut đứng cạnh các visual khác - không bao giờ một mình một dòng,
   không rộng quá nửa trang; legend dài quá phần đầu khung thì xuống dưới tên và xuống dòng, không bao giờ đẩy donut thành một
   hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 480 px
-  trở lên thì legend đứng cạnh vòng, bên phải, rộng vừa chữ (tối đa 60 % khung) - không để tên ở mép trái và số ở mép phải của
-  một khung rộng với vòng tròn trơ trọi giữa. Phần nào có số chính là tỷ lệ thì không ghi tỷ lệ hai lần. [rp-donut-legend]
+  trở lên thì legend đứng cạnh vòng, bên phải, rộng vừa chữ (một cột thì tối đa 60 % khung) - không để tên ở mép trái và số ở mép phải của
+  một khung rộng với vòng tròn trơ trọi giữa. Legend cao hơn vòng thì chia 2
+  hoặc 3 cột đứng cạnh vòng, số cột ít nhất đủ để thấp bằng vòng, khi khung còn chỗ theo chiều ngang (v84); class `.donut-fit` của
+  khung (shell 1.78.0) tự tính, app không tự viết luật flex hay cột cho hộp đó. Phần nào có số chính là tỷ lệ thì không ghi tỷ lệ
+  hai lần. [rp-donut-legend]
 - **Chart ít mốc là chart nhỏ** (v78; chart theo tháng khi chọn một tháng): line hay area từ hai mốc trở xuống vẽ thành cột;
   chart từ ba mốc trở xuống không bao giờ thành một hàng riêng, dù legend dài - nó gộp lên dòng trên (thành khung thứ tư, dòng
   chia đều), tên xuống hai dòng, legend xuống dòng, không cắt. [rp-few-points]

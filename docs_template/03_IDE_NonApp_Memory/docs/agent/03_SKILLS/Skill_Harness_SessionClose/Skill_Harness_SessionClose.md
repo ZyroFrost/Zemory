@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 39
+version: 40
 type: process
-checked: [Skill_Harness_SessionOpen]
+checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
-from: _Store/03_SKILLS/Skill_Harness_SessionClose @v39 #4aa7e9bd77cc
+from: _Store/03_SKILLS/Skill_Harness_SessionClose @v40 #86a5d02dda7f
 ---
 
 # session-close — closing a session / writing the ledgers
@@ -302,5 +302,6 @@ After editing an `.md`, for `plan search` · `changelog search` to see it at onc
 files, never writes back to the files).
 
 ## Implements · Thi hành luật
+- `Rule_Gate_106_ResumeUnclosed` — the close that lets a new session open · lần chốt cho phép mở phiên mới
 - `Rule_Gate_34_DocsFollowChange` — the documents brought up to date before the session ends · tài liệu được cập nhật trước khi hết phiên
 - `Rule_Gate_38_TodoDoor` — closing finished items and archiving the ledger · đóng mục đã xong và dời sổ

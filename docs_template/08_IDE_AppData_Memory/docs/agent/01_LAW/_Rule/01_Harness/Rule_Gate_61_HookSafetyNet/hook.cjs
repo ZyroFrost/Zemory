@@ -210,6 +210,17 @@ function relayGap(file, root) {
   return newest !== null ? quoteGap(newest, root, "no turn of the user in this session; ") : null;
 }
 
+// Calls that cannot go round a hook: a command that only looks, and a file edit that makes no flag (the edited file has its own
+// gates; a script written this way still has to be run by a command, which is reminded). The block stays open for the next act.
+const LOOKS = /^(?:git\s+(?:status|diff|log|show|rev-parse)|ls|dir|cat|head|tail|grep|rg|wc|pwd|cd|stat|sort|uniq|cut|sed\s+-n|get-content|get-childitem|select-string|select-object|test-path|zemory\s+(?:memory|changelog|plan)\s+search)(?:\s|$)/i;
+function harmless(payload) {
+  if (makesFlag(payload)) return false;
+  if (/^(?:Write|Edit|MultiEdit|NotebookEdit)$/.test(String(payload.tool_name || ""))) return true;
+  const cmd = String((payload.tool_input || {}).command || "").replace(/\d?>\s*(?:&\d|\/dev\/null)/g, "").replace(/"[^"$`]*"|'[^']*'/g, "Q");
+  if (!cmd.trim() || /[>`]|\$\(/.test(cmd)) return false;
+  return cmd.split(/&&|\|\||[;|\n]/).map((s) => s.trim()).filter(Boolean).every((s) => LOOKS.test(s));
+}
+
 function check(payload, root) {
   try {
     if (READ_ONLY.has(String(payload.tool_name || ""))) return null;
@@ -225,6 +236,7 @@ function check(payload, root) {
         "turn), or their words quoted verbatim giving it to this repo by name. There is no flag for this block." +
         (own && own.text ? "\n\nThe rule (" + own.rel + "):\n" + own.text : "");
     }
+    if (harmless(payload)) return null;
     const what = pendingBlock(file);
     if (!what) return null;
     const own = ownRule(root);

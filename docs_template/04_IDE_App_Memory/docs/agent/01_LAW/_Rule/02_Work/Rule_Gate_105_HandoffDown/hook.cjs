@@ -21,8 +21,11 @@ function blocked(root, what) {
   return "BLOCKED (guard layer 1): " + path.basename(__dirname) + " - " + what + (own ? "\n\nThe rule (" + own.rel + "):\n" + own.text : "");
 }
 
-const GIVE = /\bzemory(?:\.exe)?["']?\s+agent\s+give\b/i;
-const APPROVE = /\bzemory(?:\.exe)?["']?\s+agent\s+approve\b/i;
+const GIVE = /\b(?:zemory(?:\.exe)?|cli\.[jt]s)["']?\s+agent\s+give\b/i;
+// the approval by the command, by its script, and by the button's own route when the line calls the network
+const APPROVE = /\b(?:zemory(?:\.exe)?|cli\.[jt]s)["']?\s+agent\s+approve\b/i;
+const APPROVE_ROUTE = /\/agents\/approve\b/i;
+const NETWORK = /\b(?:curl|wget|irm|iwr|invoke-restmethod|invoke-webrequest|fetch\s*\(|https?\.request|requests\.post|urlopen)/i;
 const PARTS = [["--goal", "goal"], ["--inputs", "inputs"], ["--done", "done when"], ["--return", "send back"], ["--budget", "budget"]];
 // the same measure as Rule_Gate_93_SubagentSmallOnly: files, folders, skills, and the documents a brief hands over
 const FILE = /[\w./\\-]+\.(md|ts|tsx|js|mjs|cjs|py|ps1|sql|json|html|css|csv|xlsx|pbix|docx|pptx|yaml|yml|txt)\b/gi;
@@ -59,7 +62,7 @@ function check(payload, root) {
     const cmd = String((payload.tool_input || {}).command || "");
     const why = checkGive(cmd, process.env);
     if (why) return blocked(root, why);
-    if (APPROVE.test(cmd)) {
+    if (APPROVE.test(cmd) || (APPROVE_ROUTE.test(cmd) && NETWORK.test(cmd))) {
       return { flag: "handoff", subject: cmd.trim(), msg: blocked(root, "approving a handoff is the person's decision, not the agent's (Do 6). " +
         "Show the person the brief; approve only after their word in this session, through the flag, or let them press Approve on the Projects page.") };
     }

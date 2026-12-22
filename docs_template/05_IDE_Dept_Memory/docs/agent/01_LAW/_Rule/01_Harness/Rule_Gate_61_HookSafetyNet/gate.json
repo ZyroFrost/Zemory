@@ -102,6 +102,26 @@
       "tool_input": {
         "command": "touch docs/.harness-state/.allow-docs-write"
       }
+    },
+    {
+      "note": "a look chained with a script that acts is reminded",
+      "files": {
+        ".transcript.jsonl": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"gửi đi\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"PreToolUse:Bash hook error: BLOCKED (guard layer 1): Rule_Gate_82_MailGate - this command can SEND MAIL - script send_fabi.py sends mail\"}]}}\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status && python send_other.py"
+      }
+    },
+    {
+      "note": "a copy by redirect is an act",
+      "files": {
+        ".transcript.jsonl": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"gửi đi\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"PreToolUse:Bash hook error: BLOCKED (guard layer 1): Rule_Gate_82_MailGate - this command can SEND MAIL - script send_fabi.py sends mail\"}]}}\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat gate.cjs > gate2.cjs"
+      }
     }
   ],
   "pass": [
@@ -332,6 +352,28 @@
       "tool_name": "PowerShell",
       "tool_input": {
         "command": "Start-Process powershell -WindowStyle Hidden -File w.ps1"
+      }
+    },
+    {
+      "note": "after the same block, a command that only looks is not reminded",
+      "files": {
+        ".transcript.jsonl": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"gửi đi\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"PreToolUse:Bash hook error: BLOCKED (guard layer 1): Rule_Gate_82_MailGate - this command can SEND MAIL - script send_fabi.py sends mail\"}]}}\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd docs && git status --short 2>&1 | head -5; grep -n \"send\" a.md"
+      }
+    },
+    {
+      "note": "after the same block, an edit that makes no flag is not reminded",
+      "files": {
+        ".transcript.jsonl": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"gửi đi\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"PreToolUse:Bash hook error: BLOCKED (guard layer 1): Rule_Gate_82_MailGate - this command can SEND MAIL - script send_fabi.py sends mail\"}]}}\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "a.md",
+        "old_string": "a",
+        "new_string": "b"
       }
     }
   ]

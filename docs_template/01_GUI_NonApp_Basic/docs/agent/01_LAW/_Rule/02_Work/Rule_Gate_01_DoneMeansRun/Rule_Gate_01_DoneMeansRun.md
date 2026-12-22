@@ -2,10 +2,10 @@
 id: Rule_1
 aka: 02-1
 name: done-means-run
-version: 18
+version: 19
 kind: action
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v18 #e2b8055aa4f2
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v19 #54f319c422e2
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
 
@@ -42,7 +42,9 @@ path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
   formula, then report done.
 
 ## Check
-- The end-of-turn hook blocks a turn that changed code without running any check command (Do 1).
+- The end-of-turn hook blocks a turn that changed code without running any check command, or whose last
+  check went red while the reply does not say so (the runner's own count, or the exit code of a check that ends its command); a
+  call a hook stopped counts as neither a change nor a check (Do 1).
 - A hook reminds once per session when a new test file is written and when code creates a new stored table.
 - Do 2, 3, 5; judgment: whether a check was broken at exactly what it guards, whether a second machine uses the work, and whether the real app ran and its log was read, are read from the work, not from one tool call.
 - Guard hook `hook_pipe.cjs`: a check or build command piped into another (`| tail` · `| head` · `| grep`) on a line that then uses the exit code (`&&` · `||` after the pipe, `$?`, `EXIT=`) is blocked unless the line sets `pipefail` or reads `PIPESTATUS`; PowerShell's `$LASTEXITCODE` and a heredoc body pass (Do 4).

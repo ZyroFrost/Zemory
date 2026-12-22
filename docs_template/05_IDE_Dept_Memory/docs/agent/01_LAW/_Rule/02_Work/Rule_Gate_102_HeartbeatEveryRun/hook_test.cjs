@@ -16,7 +16,7 @@ const call = (tool_name, tool_input) => check({ tool_name, tool_input, session_i
 const fails = [];
 const expect = (what, got, blocked) => { if (Boolean(got) !== blocked) fails.push(what + ": expected " + (blocked ? "BLOCK" : "pass")); };
 try {
-  expect("wrapped background run", call("Bash", { run_in_background: true, command: W + " --every 60 --stall 600 --label " + label + ' --basis "last run 10 min" -- node x.js' }), false);
+  expect("wrapped background run", call("Bash", { run_in_background: true, command: W + " --every 60 --stall 600 --expect 600 --label " + label + ' --basis "last run 10 min" -- node x.js' }), false);
   const later = Date.now() + 5000;
   const realNow = Date.now;
   Date.now = () => later;

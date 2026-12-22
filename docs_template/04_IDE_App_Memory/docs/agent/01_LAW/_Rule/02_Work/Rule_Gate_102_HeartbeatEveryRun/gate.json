@@ -111,6 +111,18 @@
         "flags_dir": "docs/.harness-state",
         "hidden_waiter": true
       }
+    },
+    {
+      "note": "the wrapper with no usual length: a run alive for an hour instead of fifteen minutes told nobody",
+      "tool_name": "Bash",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 120 --stall 900 --label gate --basis \"the last two gates ran 40-55 min\" -- node test/report_check.mjs"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state"
+      }
     }
   ],
   "pass": [
@@ -132,7 +144,7 @@
       "tool_name": "Bash",
       "tool_input": {
         "run_in_background": true,
-        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 120 --stall 900 --label gate --basis \"the last two gates ran 40-55 min\" -- node test/report_check.mjs"
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 120 --stall 900 --expect 3000 --label gate --basis \"the last two gates ran 40-55 min\" -- node test/report_check.mjs"
       },
       "policy": {
         "rules_file": "docs/agent/01_LAW/_Rule",

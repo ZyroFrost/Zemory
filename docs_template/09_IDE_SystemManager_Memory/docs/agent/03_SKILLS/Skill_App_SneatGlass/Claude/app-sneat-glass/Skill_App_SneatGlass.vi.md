@@ -330,8 +330,10 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   (thông báo về trang chủ) thì nhận đúng thao tác nó muốn nói (mở app đó, lật thẻ đó) hoặc không có thao tác. [real-actions]
 - **Mọi bảng dữ liệu giữ việc đổi độ rộng cột,** cả hai chiều: mỗi ô tiêu đề có tay kéo `col-resize` nhìn thấy được ở dạng danh
   sách; độ rộng là cài đặt giao diện của người dùng. Bảng đổi được độ rộng dàn theo độ rộng đã đặt (`table-layout: fixed`, chữ
-  dài hơn cột kết thúc bằng "…"), nên cột thu nhỏ được như khi kéo rộng, tới 48 px - kiểu dàn tự động giữ cột rộng bằng dòng chữ
-  dài nhất của nó. Độ rộng đo trên bố cục (`offsetWidth`), không bao giờ trên trang đang vẽ (trang đang hiện lên bị thu phóng);
+  dài hơn cột kết thúc bằng "…"), nên cột thu nhỏ được như khi kéo rộng, tới từ dài nhất của nó - kiểu dàn tự động giữ cột rộng
+  bằng dòng chữ dài nhất. Độ rộng chưa ai đặt thì theo nội dung: tiêu đề và chữ ngắn nằm trọn một dòng, cột chữ dài nhất nhận hết
+  chỗ còn lại. Kéo một mép chỉ chuyển chỗ giữa hai bên của mép đó: kéo sang phải thì các cột sau nhường chỗ thừa trước rồi mới
+  hẹp lại; kéo sang trái thì cột ngay sau nhận chỗ; không cột nào khác to ra, hết chỗ nhường thì bảng cuộn ngang (v144, shell 1.78.0). Độ rộng đo trên bố cục (`offsetWidth`), không bao giờ trên trang đang vẽ (trang đang hiện lên bị thu phóng);
   cú kéo bắt đầu từ độ rộng đang vẽ và được theo dõi trên cả cửa sổ cho tới khi nhả chuột (tay kéo bị vẽ lại giữa chừng không
   được làm dừng cú kéo); tay kéo không mang trình nghe riêng - một trình nghe trên document nhận mọi tay kéo và mỗi
   bảng tự giữ độ rộng của nó (tay kéo còn lại từ lần gắn trước, đã mất trình nghe, không bao giờ bắt đầu được cú kéo), và cú bấm được nhận theo vị

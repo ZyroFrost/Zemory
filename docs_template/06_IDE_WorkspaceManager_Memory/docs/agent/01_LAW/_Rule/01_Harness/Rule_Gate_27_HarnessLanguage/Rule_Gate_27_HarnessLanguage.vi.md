@@ -1,5 +1,5 @@
 ---
-version: 27
+version: 28
 lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Docs harness viết thế nào, và dùng từ gì
@@ -23,7 +23,8 @@ lời một người hay ghi ngày một quyết định.
    (`Skill_Harness_Structure` § Viết một slot). Agent ở máy khác làm theo được mà không phải hỏi.
 4. Không trích lời ai đã nói, không ghi ngày quyết định, không tên người hay e-mail, không đường dẫn mang tên người. Lời, ngày và sự
    cố ghi vào `05_CHANGES` và Global Memory.
-5. Dùng các từ ở bảng dưới; không bao giờ viết "kho" đứng một mình — viết DW hoặc HS.
+5. Dùng các từ ở bảng dưới; không bao giờ viết "kho" đứng một mình — viết DW hoặc HS. Cụm tự nói rõ nghĩa thì
+   qua: "kho nhớ" (Global Memory) · "kho lạnh" · "kho ứng dụng" · "kho hàng".
 6. Gọi một thứ có tên trong hệ (vai, lệnh, phần, khoá) bằng định danh tiếng Anh của nó, ở mọi ngôn ngữ: `workspace-manager`,
    `dept`, `zemory sync`. Một tên viết trọn một ngôn ngữ: không bao giờ một nhãn nửa Anh nửa Việt cho một thứ có tên ("repo con").
    Câu chữ xung quanh trơn và chuyên nghiệp.

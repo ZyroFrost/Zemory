@@ -1,18 +1,19 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 17
+version: 18
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v17 #eac030a40b40
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v18 #3731ee639894
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
 ## What
 Anything left running — a deploy, a browser check, a build, a measurement, a dev server, a script, a background agent — reports
-to the session that started it on a beat set before it starts: still running (with its progress), done (with its exit code), or
-stalled (no progress past a threshold: an alarm the agent acts on at once). A hang is never found by the person asking. No
+to the session that started it on a beat set before it starts: still running (with its progress), done (with its exit code),
+failing (its first red line, told while it still runs), overdue (far past the time it usually takes), or stalled (no progress
+past a threshold). The last three are alarms the agent acts on at once. A hang is never found by the person asking. No
 exceptions. The beats go to the beat file; the chat hears only an alarm and the end, never "nothing new". A run's news belongs to
 the session that started it, never to another session of the repo.
 
@@ -28,16 +29,18 @@ the session that started it, never to another session of the repo.
 
 ## Do
 1. Measure the beat first, from how long the same run took before: `--every` about a tenth of it, between 15 s and 600 s;
-   `--stall` at least two beats and at most an hour; what was measured goes in `--basis`.
+   `--stall` at least two beats and at most an hour; `--expect` the time it usually takes, in seconds; what was measured goes in
+   `--basis`. Never measured ⇒ time a small part first; a guess is written as a guess.
 2. Start the run in the background through the wrapper of this law,
    `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs`, which names the session that started it
    (its owner) and writes its beats to `docs/.harness-state/heartbeat/<name>.beat`. How: `Skill_Dev_LongRun` §1–§2.
-3. The zemory daemon watches every wrapped run and wakes the owner session, and no other, only when the run stalls, dies with no
-   `DONE` or ends with a failing exit code; the wake is one `[zemory-watch]` line, acted on at once (Do 4). Where the daemon does
+3. The zemory daemon watches every wrapped run and wakes the owner session, and no other, only when the run stalls, prints
+   its first failure, runs past 1.5 times its `--expect`, dies with no `DONE` or ends with a failing exit code; the wake is one `[zemory-watch]` line, acted on at once (Do 4). Where the daemon does
    not run, the agent arms the silent watch itself (`Skill_Dev_LongRun` §3). A beat or an expired watch with no news gets no
    reply in the chat. Global Memory never keeps a watch notice.
-4. A `STALL ALARM`, a dead run or a failing exit code of this session's run ⇒ tell the person at once, stop the run, find why, fix, run again. Never wait for
-   them to notice. A run another session started is never taken up here.
+4. A `STALL ALARM`, a `RED`, an `OVERDUE`, a dead run or a failing exit code of this session's run ⇒ tell the person at once, find why, fix, run again. A stalled or overdue run is stopped
+   with `heartbeat.mjs --stop <name>`, so a stop on purpose is not told as a death; a red one may finish when the rest of its
+   answer is needed. Never wait for them to notice. A run another session started is never taken up here.
 5. The command itself also bounds every outside wait (browser protocol, HTTP, SSH, database) and ends itself, not green, when it
    stops moving.
 6. The run, its wrapper and its watch die with the session that started them, so a session is not closed over a run of its own
@@ -50,12 +53,12 @@ the session that started it, never to another session of the repo.
 - Situation: a deploy whose browser gate took 40 to 55 minutes before.
 - ✗ Wrong: start the deploy with `run_in_background` and wait for its end notice; the gate hangs on a wedged browser and three
   hours later the person asks why nothing moved.
-- ✓ Right: start it through the wrapper with `--every 300 --stall 900 --basis "the last two gates ran 40-55 min"`; at minute 15
+- ✓ Right: start it through the wrapper with `--every 300 --stall 900 --expect 3000 --basis "the last two gates ran 40-55 min"`; at minute 15
   of silence the session gets `STALL ALARM`, says so, stops the run and fixes the cause.
 
 ## Check
-- Guard hook on Bash · PowerShell: a call with `run_in_background` that is not the wrapper with `--every`, `--stall`, `--label`
-  and a `--basis` is blocked; so is a beat out of range, and a foreground `timeout` over 300000 ms (Do 1, 2).
+- Guard hook on Bash · PowerShell: a call with `run_in_background` that is not the wrapper with `--every`, `--stall`, `--expect`,
+  `--label` and a `--basis` is blocked; so is a beat out of range, and a foreground `timeout` over 300000 ms (Do 1, 2).
 - The same hook, on the next other call of the session: a run started through the wrapper whose watch is not armed yet
   (no `<name>.watched` written by `--watch`) gets one reminder, shown once (retry passes). Never a lock: the arming Monitor call
   always passes. `hook_test.cjs` replays that flow and fails on any lock.
@@ -64,7 +67,7 @@ the session that started it, never to another session of the repo.
 - Guard hook: `zemory msg wait` started by the agent on a machine whose settings carry `zemory hook mail-wake` is blocked.
 - heartbeat.mjs: the owner session (`CLAUDE_CODE_SESSION_ID`) is written in the `START` line (`session=<id>`) and in the run's
   entry of `<tmp>/zemory-heartbeat/registry`.
-- zemory daemon: every 30 s it judges each listed run; a change to stalled, dead or failed writes one event to
+- zemory daemon: every 30 s it judges each listed run; a change to stalled, dead or failed, and each new `RED` or `OVERDUE` line, writes one event to
   `heartbeat/events/` carrying the owner. Only the hidden hook of that session claims it: the mail waiter wakes the session
   while it is open; closed, the event waits and the prompt hook hands it over with the person's first message once that session
   is opened again. Another session of the repo never claims it. A run with no owner on record is told by a Windows notification

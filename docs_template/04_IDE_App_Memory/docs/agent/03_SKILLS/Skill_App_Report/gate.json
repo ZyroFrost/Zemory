@@ -91,6 +91,19 @@
         "old_string": "<svg>",
         "new_string": "<div style={{display: 'flex'}}><svg/><div className=\"legend\">{rows}</div></div>"
       }
+    },
+    {
+      "note": "a file that already is a report page needs the skill read first",
+      "files": {
+        "frontend/src/pages/Ops.tsx": "<div data-rp-page>"
+      },
+      "path": "frontend/src/pages/Ops.tsx",
+      "adds": "const a = 1;"
+    },
+    {
+      "note": "a new page that carries the report markup",
+      "path": "frontend/src/pages/New.tsx",
+      "adds": "<div data-rp-visual=\"chart\">"
     }
   ],
   "pass": [
@@ -122,6 +135,33 @@
     {
       "note": "a sentence of a document, not a report page",
       "prompt": "tách đoạn văn này thành hai câu cho dễ đọc"
+    },
+    {
+      "note": "a page that is no report page",
+      "files": {
+        "frontend/src/pages/Users.tsx": "<div>"
+      },
+      "path": "frontend/src/pages/Users.tsx",
+      "adds": "<button>"
+    }
+  ],
+  "read": [
+    {
+      "when": "path_prefix",
+      "prefix": "frontend",
+      "has": "data-rp-[a-z]|\\brp-(fx|focus)-|report_layout_check"
+    },
+    {
+      "when": "path_prefix",
+      "prefix": "frontend",
+      "file": "references/check.md",
+      "adds": "report_layout_check|fx_live_check|panel_action_check|\\bfxLive\\b|SORT_PROBE|FOCUS_PROBE"
+    },
+    {
+      "when": "path_prefix",
+      "prefix": "frontend",
+      "file": "references/rebuild.md",
+      "adds": "data-pbi-visual"
     }
   ]
 }

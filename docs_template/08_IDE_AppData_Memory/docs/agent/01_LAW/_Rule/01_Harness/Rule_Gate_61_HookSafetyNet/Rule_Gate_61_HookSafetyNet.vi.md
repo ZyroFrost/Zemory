@@ -1,5 +1,5 @@
 ---
-version: 29
+version: 30
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
@@ -54,7 +54,8 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
 ## Máy kiểm
 - Hook `hook.cjs`: sau một lần chặn đòi quyền (mọi lần chặn của guard trừ loại gỡ được ở mục 5), công cụ hành động kế tiếp bị
   dừng một lần kèm lời nhắc mục 2; gọi lại đúng lệnh đó thì qua. Cổng người dùng đã trả lời trước đó trong phiên thì không nhắc
-  lại. Read · Glob · Grep không bao giờ bị dừng.
+  lại. Read · Glob · Grep, lệnh chỉ xem (`git status` · `grep` · `ls` …) và lần sửa file không tạo cờ thì không bị dừng: lời
+  nhắc đợi tới lệnh hành động kế tiếp hoặc chính lệnh tạo cờ.
 - Hook `hook.cjs`: tạo cờ `.allow-*` thì qua khi lượt mới nhất của người dùng ở đây chưa có cờ nào
   tạo sau nó (lệnh tạo cờ có kết quả không lỗi); tin phiên khác tới sau lượt đó không tính. Lượt của người dùng là một dòng họ
   gõ, một dòng gõ giữa lượt (bản ghi `queued_command` của họ) hay một lượt `/loop`, gõ tay hay do ScheduleWakeup gửi. Đã có cờ

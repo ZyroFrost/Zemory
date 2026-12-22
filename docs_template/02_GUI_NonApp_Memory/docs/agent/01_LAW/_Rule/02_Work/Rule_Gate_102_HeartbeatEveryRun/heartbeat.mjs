@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // heartbeat.mjs - Rule_Gate_102_HeartbeatEveryRun: a long or background run reports to the session on a set beat.
 //
-//   run:   node heartbeat.mjs --every <s> --stall <s> --label <name> --basis "<what the beat was measured from>" [--kill-on-stall] -- <command...>
+//   run:   node heartbeat.mjs --every <s> --stall <s> --label <name> --expect <s> --basis "<what they were measured from>" [--red <regex>] [--kill-on-stall] -- <command...>
 //          runs the command, passes its output through, and writes to <state>/heartbeat/<label>.beat one line per beat:
 //          START · HEARTBEAT (alive, elapsed, cpu, quiet, last line) · STALL ALARM (no output and no cpu for --stall s) · DONE exit=<n>.
+//          RED (v18: the first output line that says a failure, told while the run goes on; --red sets the pattern) · OVERDUE (past
+//          1.5 times --expect, again at each doubling): a run that is alive but failing or far too slow is news as well.
+//   stop:  node heartbeat.mjs --stop <label>   ends the run with its tree and writes DONE exit=stopped: a stop on purpose is no death.
 //   watch: node heartbeat.mjs --watch <label> [--new] [--beats] [--done]   (the Monitor tool, right after the run; --new when armed again)
-//          silent (v5/v7, 05/12: notices buried the person's chat): prints only STALL ALARM, once per stall, and ends on DONE
+//          silent (v5/v7, 05/12: notices buried the person's chat): prints only STALL ALARM, once per stall, RED and OVERDUE, and ends on DONE
 //          without printing it (the host tells the end; --done prints it); --beats prints every beat as well. A beat file that
 //          stops moving for three beats means the run died: says so, code 1.
 // <state> is the repo's docs/.harness-state (found upward from the working folder), else the system temp folder.
@@ -54,7 +57,7 @@ function treeCpu(root) {
     const kids = new Map();
     for (const [pid, ppid] of rows) kids.set(ppid, [...(kids.get(ppid) || []), pid]);
     const time = new Map(rows.map(([pid, , t]) => [pid, t]));
-    const ioOf = p => { try { const m = fs.readFileSync('/proc/' + p + '/io', 'utf8').match(/^(?:rchar|wchar): (d+)/gm) || []; return m.reduce((a, l) => a + Number(l.split(': ')[1]), 0); } catch { return 0; } };
+    const ioOf = p => { try { const m = fs.readFileSync('/proc/' + p + '/io', 'utf8').match(/^(?:rchar|wchar): (\d+)/gm) || []; return m.reduce((a, l) => a + Number(l.split(': ')[1]), 0); } catch { return 0; } };
     let sum = 0, io = 0;
     for (const todo = [root]; todo.length;) { const p = todo.pop(); sum += time.get(p) || 0; io += ioOf(p); todo.push(...(kids.get(p) || [])); }
     return {cpu: sum, io};
@@ -67,7 +70,20 @@ function killTree(pid) {
   } catch { /* gone already */ }
 }
 
-if (has('--watch')) {
+if (has('--stop')) {
+  const label = clean(opt('--stop'));
+  const beat = path.join(dir, label + '.beat');
+  let text = '';
+  try { text = fs.readFileSync(beat, 'utf8'); } catch { die('no run named ' + label + ' in ' + dir); }
+  const ended = text.match(/^DONE .*$/m);
+  if (ended) { console.log(ended[0]); process.exit(0); }
+  const id = k => Number((text.match(new RegExp('^START .* ' + k + '=(\\d+)', 'm')) || [])[1] || 0);
+  // the end is written first: whoever reads the file while the tree dies sees a stop, not a death
+  fs.appendFileSync(beat, `DONE ${label} exit=stopped (on purpose, by its session)\n`);
+  if (id('pid')) killTree(id('pid'));
+  if (id('wrapper')) { try { process.kill(id('wrapper'), 'SIGKILL'); } catch { /* it left with its child */ } }
+  console.log('stopped ' + label);
+} else if (has('--watch')) {
   const label = clean(opt('--watch'));
   if (!label) die('--watch needs the label of the run');
   const beat = path.join(dir, label + '.beat');
@@ -84,7 +100,7 @@ if (has('--watch')) {
     if (text.length > at) {
       for (const line of text.slice(at).split(/\r?\n/).filter(Boolean)) {
         const stall = /^STALL /.test(line);
-        if (has('--beats') || (stall && !stalled) || (/^DONE /.test(line) && has('--done'))) console.log(line);
+        if (has('--beats') || (stall && !stalled) || /^(RED|OVERDUE) /.test(line) || (/^DONE /.test(line) && has('--done'))) console.log(line);
         if (/^HEARTBEAT /.test(line)) stalled = false; else if (stall) stalled = true;
         const m = line.match(/^START .* every=(\d+)/);
         if (m) every = Number(m[1]);
@@ -99,11 +115,14 @@ if (has('--watch')) {
   tick();
   setInterval(tick, 5000);
 } else {
-  const every = Number(opt('--every')), stall = Number(opt('--stall')), label = clean(opt('--label')), basis = opt('--basis', '');
+  const every = Number(opt('--every')), stall = Number(opt('--stall')), expect = Number(opt('--expect', 0)), label = clean(opt('--label')), basis = opt('--basis', '');
   if (!(every >= 15 && every <= 600)) die('--every <seconds> between 15 and 600 is required (measured from the run\'s usual length)');
   if (!(stall >= 2 * every && stall <= 3600)) die('--stall <seconds> is required: at least two beats, at most an hour');
   if (!label) die('--label <name> is required');
   if (String(basis).trim().length < 8) die('--basis "<what every and stall were measured from>" is required');
+  if (own.includes('--expect') && !(expect > 0)) die('--expect <seconds> is how long the run usually takes');
+  let red;
+  try { red = new RegExp(opt('--red', String.raw`^\s*(?:✖|✗|not ok \d|FAIL(?:ED)?\b|Traceback \(most recent)`)); } catch (e) { die('--red is no regular expression: ' + e.message); }
   if (!cmd.length) die('the command goes after --');
   const beat = path.join(dir, label + '.beat');
   let listed = false;
@@ -121,9 +140,9 @@ if (has('--watch')) {
   const quote = a => /^[\w@%+=:,./\\-]+$/.test(a) ? a : process.platform === 'win32' ? '"' + a.replace(/"/g, '\\"') + '"' : "'" + a.replace(/'/g, "'\\''") + "'";
   const line = cmd.length === 1 ? cmd[0] : cmd.map(quote).join(' ');
   const child = spawn(line, {shell: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true});
-  write(`START ${label} every=${every} stall=${stall} pid=${child.pid} wrapper=${process.pid}${owner ? ` session=${owner}` : ""} basis="${basis}" cmd="${line.slice(0, 160)}"`);
-  let lastOut = Date.now(), lastLine = '', cpu = 0, io = 0, cpuAt = Date.now(), alarmed = false;
-  const take = s => (d => { s.write(d); const lines = String(d).split(/\r?\n/).filter(x => x.trim()); if (lines.length) { lastLine = lines.at(-1).trim().slice(0, 160); lastOut = Date.now(); } });
+  write(`START ${label} every=${every} stall=${stall}${expect ? ` expect=${expect}` : ''} pid=${child.pid} wrapper=${process.pid}${owner ? ` session=${owner}` : ""} basis="${basis}" cmd="${line.slice(0, 160)}"`);
+  let lastOut = Date.now(), lastLine = '', cpu = 0, io = 0, cpuAt = Date.now(), alarmed = false, reds = 0, over = 1.5;
+  const take = s => (d => { s.write(d); const lines = String(d).split(/\r?\n/).filter(x => x.trim()); for (const l of lines) if (red.test(l) && ++reds === 1) write(`RED ${label} ${fmt((Date.now() - t0) / 1000)} first failure: "${l.trim().slice(0, 200)}"`); if (lines.length) { lastLine = lines.at(-1).trim().slice(0, 160); lastOut = Date.now(); } });
   child.stdout.on('data', take(process.stdout));
   child.stderr.on('data', take(process.stderr));
   const timer = setInterval(() => {
@@ -131,7 +150,8 @@ if (has('--watch')) {
     // progress = the tree's CPU or I/O moved since the last beat, either way: a step that ends and the next that starts drops the sum
     if (m && (Math.abs(m.cpu - cpu) > 0.5 || Math.abs(m.io - io) > 1048576)) { cpu = m.cpu; io = m.io; cpuAt = now; }
     const quiet = (now - Math.max(lastOut, cpuAt)) / 1000;
-    const head = `${label} ${fmt((now - t0) / 1000)} cpu=${c == null ? '?' : c.toFixed(1) + 's'} io=${m ? Math.round(m.io / 1048576) + 'MB' : '?'} quiet=${fmt(quiet)} last="${lastLine}"`;
+    const head = `${label} ${fmt((now - t0) / 1000)} cpu=${c == null ? '?' : c.toFixed(1) + 's'} io=${m ? Math.round(m.io / 1048576) + 'MB' : '?'} quiet=${fmt(quiet)}${reds ? ` red=${reds}` : ''} last="${lastLine}"`;
+    if (expect && (now - t0) / 1000 > expect * over) { over *= 2; write(`OVERDUE ${label} running ${fmt((now - t0) / 1000)}, expected ${fmt(expect)}${reds ? `, red=${reds}` : ''}`); }
     if (quiet >= stall) {
       write(`STALL ALARM ${head}${has('--kill-on-stall') ? ' - stopped' : ''}`);
       if (has('--kill-on-stall') && !alarmed) killTree(child.pid);
