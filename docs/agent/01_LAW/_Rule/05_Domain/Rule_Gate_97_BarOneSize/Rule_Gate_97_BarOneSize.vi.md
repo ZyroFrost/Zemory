@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_97_BarOneSize — Mọi điều khiển trên thanh trang cùng một cỡ của thanh
@@ -34,6 +34,7 @@ nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không 
   `scripts/sneat_glass_check.mjs` (skill app-sneat-glass) bắt trên trang đã vẽ: nó chạy trên mọi trang trong phép thử trình duyệt
   của repo và trong lần kiểm thật, và đánh hỏng điều khiển vẽ lệch `--tool-h` quá 1 px hay nút chỉ có biểu tượng mà không vuông.
 - Do 2, 3; judgment: đổi cỡ thanh ở chỗ nào, và ô nào giữ chiều rộng riêng, đọc từ file style; hook của Do 1 chặn control được đặt bằng số.
+- Do 3; no duty: câu này nói kích thước nào để ô nhập tự quyết.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_SneatGlass` — the page bar and its shared rules · thanh trang và luật chung của nó

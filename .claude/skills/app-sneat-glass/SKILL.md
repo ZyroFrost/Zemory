@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 145
+version: 146
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v145 #4f1fcc48dd6f
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v146 #5a06d8f8e479
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -181,6 +181,9 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
   standing still while shrunk never got its opened state, and is named so (v57). [dialog-size]
 - A floating layer - an open drawer (`.offcanvas.show`), an open dialog's body, an open menu - is solid: its fill at least 85 %
   opaque, or a backdrop blur behind it; the glass paper colour alone reads through to the page (v85, CRM 23/11). [layer-solid]
+- **A dialog that lists data can be searched:** a table or matrix of more than ten rows in a dialog has a search box at the
+  right end of the dialog's own bar (the seek cluster, as on the page bar), whichever screen or shared function opens the
+  dialog. A glossary, a list of keys and a table marked `data-seek="off"` are exempt. [dialog-seek]
 
 ## 4. Layout settings (the kit's customizer)
 

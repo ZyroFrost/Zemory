@@ -291,7 +291,8 @@
     "docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_101_SmallCodeNoRepeat",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun",
     "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole",
-    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown"
+    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown",
+    "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed"
   ],
   "act_doors": [
     {

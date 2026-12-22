@@ -2,11 +2,11 @@
 id: Rule_73
 aka: 02-73
 name: gate-every-rule
-version: 9
+version: 10
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked, Rule_Gate_103_LawSpecFirst]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v9 #77fbdbfb5e7a
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v10 #635154b1f258
 ---
 # Rule_Gate_73_GateEveryRule — Every duty in the harness has a machine check in its own folder; text is never the check
 
@@ -76,6 +76,9 @@ steps count as covered. A case a check misses is added to that check in the same
   reason. No flag.
 - The reminder of this law on the words of a law, a gate or a missed check (Do 1, 3, 4); judgment: whether a breach is
   visible to a machine, and whether a miss happened, is read from the work, not from a tool call.
+- Do 2: the HS test fails a law whose `gate.json` has none of those keys and no `core` reason.
+- Two more labels in a `## Check` line: `no duty: <why>` for a step that only bounds, defines or points (nothing to break), and
+  `repo gate: <what it fails>` for a step a repo's own gate script fails. `zemory gates` counts both apart from judgment (Do 8).
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — how to classify a law and build its check · cách phân loại luật và dựng chốt

@@ -2293,10 +2293,56 @@ export const DIALOG_RULES = [
         : 'dialog ' + Math.round(r.width) + 'x' + Math.round(r.height) + ', want ' + Math.round(w) + 'x' + Math.round(w * 9 / 16);
     })()`,
   },
+  {
+    id: 'dialog-seek',
+    rule: 'a table or matrix of more than ten rows in a dialog has a search box in the seek cluster at the right end of the dialog bar; a glossary, a list of keys and data-seek="off" are exempt',
+    check: `(() => {
+      const d = [...document.querySelectorAll('dialog[open]')].at(-1);
+      if (!d) return true;
+      const shown = e => e.getClientRects().length > 0;
+      const long = [...d.querySelectorAll('table')].find(t => shown(t) && !t.closest('[data-seek="off"], [class*="glossary"], [data-rp-glossary]') && !t.querySelector('kbd')
+        && [...t.tBodies].reduce((n, b) => n + [...b.rows].filter(shown).length, 0) > 10);
+      if (!long || d.matches('[id*="glossary" i], [class*="glossary"]')) return true;
+      const box = [...d.querySelectorAll('[data-cluster="seek"] input, .page-search input, input[type="search"]')].find(e => shown(e) && !e.disabled && !/^(checkbox|radio|hidden|date|month)$/.test(e.type));
+      return box ? true : 'a dialog lists ' + [...long.tBodies].reduce((n, b) => n + b.rows.length, 0) + ' rows with no search box: ' + ((d.querySelector('.modal-title, h5, h6')?.textContent || d.id || '').trim().slice(0, 40));
+    })()`,
+  },
 ];
 
 /** (v31) Probes: async browser expressions (evaluate with awaitPromise) that move the page and measure it, then put it back. */
 export const PROBES = [
+  {
+    id: 'menu-width',
+    rule: 'a menu opened from the page bar or the page tabs is as wide as its longest name (10rem at least), never the row it hangs in, and stands whole inside the window',
+    check: `(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const shown = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+      const MENU = '.dropdown-menu, .page-tabs-menu, [role="menu"]';
+      const open = () => [...document.querySelectorAll(MENU)].filter(m => shown(m) && !m.querySelector('input, select, textarea, table'));
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const keys = [...document.querySelectorAll('.page-toolbar [aria-haspopup], .page-toolbar .dropdown-toggle, #page-tabs [aria-haspopup], #page-tabs .dropdown-toggle')]
+        .filter(b => shown(b) && !b.disabled && b.getAttribute('aria-haspopup') !== 'dialog' && !b.closest(MENU)).slice(0, 8);
+      for (const b of keys) {
+        const before = new Set(open());
+        b.click(); await wait(500);
+        const m = open().find(x => !before.has(x));
+        let fault = '';
+        if (m) {
+          const r = m.getBoundingClientRect(), at = m.offsetWidth, kept = m.getAttribute('style');
+          for (const [k, v] of [['width', 'max-content'], ['min-width', '0'], ['max-width', 'none']]) m.style.setProperty(k, v, 'important');
+          const need = m.offsetWidth;
+          if (kept === null) m.removeAttribute('style'); else m.setAttribute('style', kept);
+          const most = Math.max(need, 10 * rem, b.offsetWidth) + 24, name = (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 30);
+          if (at > most) fault = 'the menu of "' + name + '" is ' + at + ' px wide, its words need ' + need;
+          else if (r.left < -1 || r.right > innerWidth + 1) fault = 'the menu of "' + name + '" runs off the window (' + Math.round(r.left) + '-' + Math.round(r.right) + ' of ' + innerWidth + ')';
+        }
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); await wait(200);
+        if (m && shown(m)) { b.click(); await wait(200); }
+        if (fault) return fault;
+      }
+      return true;
+    })()`,
+  },
   // (v99, the requester 27/11 through the system-manager repo: "the pointer light I just checked is gone, did the check not
   // see it? every effect needs a check too") the White tone set the light to transparent and a page's cards had lost the
   // class, and no rule ever moved the pointer: the probe moves it over each effect as a person does and measures what it does

@@ -20,8 +20,9 @@ lang: vi
   3. chỉnh lại cỡ các panel để các hàng chia nhau chiều cao màn hình (v86): panel ít nội dung nhường chiều cao và bề rộng cho panel
      nhiều nội dung, bảng dài cuộn trong khung của chính nó. Panel chỉ thu tới mức còn đọc được: số và tên hiện đủ, chữ từ 12 px,
      không cái nào đè cái nào, donut không nhỏ hơn vòng của nó (15rem);
-  4. tách trang là cách cuối, chỉ khi cả ba cách trên gộp lại vẫn không vừa: phần còn lại sang trang khác của board (các tab), mỗi
-     trang một câu hỏi, có hàng thẻ riêng ở trên.
+  4. tách trang là cách cuối, chỉ khi cả ba cách trên gộp lại vẫn không vừa: phần còn lại sang trang khác của board (các tab)
+     hoặc màn hình khác của trang. Tách theo chủ đề của trang: panel và thẻ nói về nó đi cùng nhau, mỗi phần một câu hỏi, không cắt
+     theo chỗ hết trống (v90). Phần sau không cần có thẻ riêng.
 - **Áp trên màn hình nào:** mọi màn hình máy tính nằm ngang trong danh sách (skill app-screens) rộng từ 1200 px và có vùng trang cao từ
   700 px. Điện thoại, màn dựng đứng và cửa sổ nhỏ hơn thì xếp chồng và cuộn.
 - **Trang chỉ được cuộn khi người dùng yêu cầu** cho đúng trang đó, và cuộn ít nhất có thể: gốc trang mang `data-rp-scroll="<lý do>"`,
@@ -47,8 +48,10 @@ lang: vi
   thứ đúng MỘT dòng, không bao giờ nhiều hơn, mọi card của app như nhau. So sánh thứ hai, chỉ tiêu, ghi chú đưa vào tooltip. Tên
   ngắn, hai tới bốn chữ; icon đứng cạnh, không chiếm dòng. [rp-card-three]
 - **Card nhỏ** (v87): vừa ba dòng cộng lề của khung, cao tối đa 9rem; chiều cao dư ra dành cho các panel bên dưới. [rp-card-three]
-- **Hàng card chỉ chứa card** — không chart, không bảng — **ít nhất bốn**, card nào cũng có dòng %. [rp-cards]
-  (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card") Trang thiếu thì bù cho đủ bốn, theo thứ tự: số liệu
+- **Hàng card chỉ chứa card** — không chart, không bảng — card nào cũng có dòng %. **Ít nhất bốn ở trang tổng quan**, trang đầu của
+  board (board một trang thì trang đó là tổng quan); trang khác, và màn hình thứ hai trở đi của trang đã tách (`data-rp-screen="2"`…),
+  có bao nhiêu tuỳ chủ đề, hoặc không có (v90): biểu đồ hay bảng nói thay cũng được. [rp-cards]
+  (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card"; từ v90 chỉ trang tổng quan) Trang tổng quan thiếu thì bù cho đủ bốn, theo thứ tự: số liệu
   mà biểu đồ và bảng của chính trang đang đọc, giữ bộ lọc của chúng; rồi số liệu của các trang khác cùng dashboard mà dashboard đã
   tải. Card chỉ ra "—" thì bỏ. Không áp cho trang xuất dữ liệu (một bảng, không card) và board mà chủ đã chốt giữ card riêng (repo
   khai báo). Thay luật v27 bỏ cả hàng khi trang chỉ có 1–3 card mới.
@@ -233,7 +236,9 @@ lang: vi
   board, từ dưới thanh trang xuống chân cửa sổ - nền đặc, ở lớp phóng to (`--z-focus`, skill app-sneat-glass §2c): trên trang và khung chat AI, dưới mọi lớp nổi - menu, popover, tip và hộp thoại vẫn nằm trên (v40) - không bao giờ đè lên
   menu hay thanh trên (v38, người dùng 25/11: "nó chỉ phóng to trong khung thôi, tức là mở rộng hết vị trí của các dashboard khác ban
   đầu"); bấm lại hay Esc thì trang về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
-  đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc] **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
+  đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc; nó phóng thêm một visual lúc trang đã cuộn rồi cuộn về đầu]
+  Chỗ đứng được đo lại mỗi khi các thanh phía trên đổi chiều cao: visual phóng to lúc trang đang cuộn, thanh trên đang gập, không
+  trượt đè lên bộ lọc hay panel khác khi thanh hiện lại. **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
   bảng, card, khung chữ giữ nguyên nội dung khi phóng to. [rp-focus-whole]
   **Phóng to thì hiện số** (v80): phóng to là để đọc số, nên chart phóng to phải ghi số - ít nhất một số, và bốn phần năm số nó
   ghi; không số nào bị giấu vì chữ to hơn. Chart để số trong tooltip ở trang thường thì khi phóng to vẫn ghi số; cột nới ra theo
@@ -248,7 +253,7 @@ lang: vi
 
 ## 6. Tab, tên, tiêu đề
 
-- **Chỉ thêm tab vì quá tải** — nội dung không vừa một màn mà không phạm §4–§5; không tách theo chủ đề. Tab nào cũng đầy; hai
+- **Chỉ thêm tab vì quá tải** — nội dung không vừa một màn mà không phạm §4–§5; khi đó tách theo chủ đề (§0). Tab nào cũng đầy; hai
   tab thưa gộp lại dưới một chữ ngắn. Nhãn tab tối đa 10 ký tự và hiện đủ. [rp-tab-label]
 - **Tên trang và tab** không mang mã phòng, không có chữ Report / Dashboard / Báo cáo; bảng chỉ một trang thì gọi là Tổng quan.
   [rp-page-name]
@@ -324,6 +329,7 @@ lang: vi
 | `data-rp-cf` = `good` · `ok` · `warn` · `bad` | giá trị tô theo mức | mỗi mức một màu [rp-value-colour] |
 | `.rp-focus-btn` · `.bar-name` | nút phóng to của chart · tên của thanh xếp hạng | [rp-focus] [rp-rank-name] |
 | `aria-pressed="true"` trên `.rp-focus-btn` · `data-rp-focused` | visual đang phóng to (v29) | không bao giờ trắng [rp-focus-whole] |
+| `data-rp-screen` = `1` · `2` … | từng màn hình của trang đã tách (v90) | từ màn hình thứ hai không đòi số card tối thiểu [rp-cards] |
 | `data-rp-cards-own` | gốc trang (v29) | chủ bảng đã chốt card riêng: không bù cho đủ bốn [rp-cards] |
 | `bg-label-<ô>` trên `.avatar-initial` | biểu tượng của mỗi thẻ chỉ số | tông của nó - thẻ mặc nền của khung [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | bảng · dòng tổng | [rp-table-few] [rp-table-style] |

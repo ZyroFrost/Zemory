@@ -261,23 +261,40 @@ export const RULES = [
     return true;`),
 
   // B. Cards (§2)
-  rule('rp-cards', 'a card row holds only cards, at least four of them, every one with its % line', `
+  rule('rp-cards', 'a card row holds only cards, every one with its % line; at least four on the overview, the first page of a board (v90)', `
+    // (v90) the least of four is the overview's: the page named so, the open tab named so (or the first one when none is), a board
+    // with no other page. A later screen of a split page and any other page carry what their topic needs, or no card
+    const named = s => /^(tổng quan|overview)$/i.test((s || '').trim());
+    const roots = [...document.querySelectorAll('[data-rp-page]')].filter(p => p.getClientRects().length && !p.querySelector('[data-rp-page]'));
+    const needsFour = p => {
+      if (!p) return true;
+      const parts = [...p.querySelectorAll('[data-rp-screen]')].filter(e => e.getClientRects().length), up = p.closest('[data-rp-screen]');
+      if (up ? Number(up.dataset.rpScreen) > 1 : parts.length && parts.every(e => Number(e.dataset.rpScreen) > 1)) return false;
+      if (named(p.dataset.rpPage)) return true;
+      if (roots.length > 1) return !roots.some(r => named(r.dataset.rpPage)) && p === roots[0];
+      // the frame's tab cluster (its rows and its "more" menu), else the tabs drawn on the page
+      const kit = [...document.querySelectorAll('#page-tabs a[href]')], all = kit.length ? kit : tabs();
+      const on = all.find(t => t.matches('.active, [aria-selected=true], [aria-current=page]'));
+      if (kit.length && !on) return false;
+      return !on || named(on.textContent) || !all.some(t => named(t.textContent)) && on === all[0];
+    };
     for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
       if (!row.getClientRects().length) continue;
       if ([...row.querySelectorAll('svg, table')].some(e => !e.closest('.kpi-card'))) return 'a chart or a table inside the card row';
       const cards = [...row.querySelectorAll('.kpi-card')].filter(c => c.getClientRects().length && !c.parentElement.closest('.kpi-card'));
-      if (cards.length < 4) return 'a card row of ' + cards.length + ' card(s): keep at least four, or drop the row';
+      const later = Number(row.closest('[data-rp-screen]')?.dataset.rpScreen) > 1;
+      if (cards.length < 4 && !later && needsFour(row.closest('[data-rp-page]'))) return 'the card row of an overview holds ' + cards.length + ' card(s): at least four';
       const bare = cards.find(c => !c.querySelector('[data-rp-pct]'));
       if (bare) return 'a card without its % line: ' + txt(bare).slice(0, 30);
       // (v28, Dashboard Cons_Gate_102 §18) a card that would show only "—" is dropped, never shown
       const dash = cards.find(c => /^[—–-]?$/.test(txt(c.querySelector('.kpi-main') || c)));
       if (dash) return 'a card that shows only "—" (drop it): ' + txt(dash).slice(0, 30);
     }
-    // (v28 §18: "every page has at least 4 cards") a page of charts tops its cards up to four from what it reads; not an export page
+    // (v28 §18, since v90 the overview only) an overview of charts tops its cards up to four from what it reads; not an export page
     // (one table) or a board whose owner settled its own cards (data-rp-cards-own on the page root)
     const page = document.querySelector('[data-rp-page]');
-    if (page && !page.hasAttribute('data-rp-cards-own') && !lone() && !vis().some(v => v.dataset.rpVisual === 'cards')
-      && vis().filter(v => v.dataset.rpVisual !== 'cards').length > 1) return 'a report page with no card row: top it up to four cards from the figures it reads';
+    if (page && needsFour(roots[0] || page) && !page.hasAttribute('data-rp-cards-own') && !lone() && !vis().some(v => v.dataset.rpVisual === 'cards')
+      && vis().filter(v => v.dataset.rpVisual !== 'cards').length > 1) return 'an overview with no card row: top it up to four cards from the figures it reads';
     return true;`),
   // (v87) three facts, three lines: what else a card knows is in its tooltip. The lines are read from the text as drawn (a figure
   // and its small unit are one line); an icon, a button and the card's status face are no line
@@ -1397,7 +1414,8 @@ const FOCUS_COVER = `
 
 /** v29 probe (async; the repo's browser check runs it on each report page): every enlarge button pressed in turn - the visual
  *  in focus is never blank (rp-focus-whole) and (v38) stands inside the page frame over the board, solid, under nothing
- *  (rp-focus-cover) - then Escape, and the page comes back as it was. */
+ *  (rp-focus-cover) - then Escape, and the page comes back as it was. Last, one visual is
+ *  enlarged on a scrolled page and the page is scrolled back to its top: the bars above change height, the visual follows. */
 export const FOCUS_PROBE = `(async () => {${H}
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const whole = () => {${FOCUS_WHOLE}};
@@ -1425,7 +1443,25 @@ export const FOCUS_PROBE = `(async () => {${H}
     if (shown !== true) return shown;
     if (stuck) return 'Escape left an enlarged visual enlarged: ' + name(v); if (moved) return 'a visual closed from focus does not come back as it was (' + [before, after].map(r => Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top)).join(' -> ') + '): ' + name(v);
   }
-  return true;
+  const low = buttons().at(-1), lv = low?.closest('[data-rp-visual]');
+  if (!lv) return true;
+  let sc = lv.parentElement;
+  while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 40)) sc = sc.parentElement;
+  sc = sc || document.scrollingElement;
+  const start = sc.scrollTop;
+  sc.scrollTop = sc.scrollHeight; await sleep(500);
+  if (sc.scrollTop < 40) { sc.scrollTop = start; return true; }
+  low.click(); await sleep(700);
+  lv.setAttribute('data-rp-focused', '');
+  let far = cover(lv), when = 'enlarged on a scrolled page: ';
+  if (far === true) { sc.scrollTop = 0; await sleep(700); far = cover(lv); when = 'enlarged on a scrolled page, then the page back at its top: '; }
+  lv.removeAttribute('data-rp-focused');
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  await sleep(400);
+  const left = document.querySelector('.rp-focus-btn[aria-pressed=true]');
+  if (left) { left.click(); await sleep(400); }
+  sc.scrollTop = start;
+  return far === true ? true : when + far;
 })()`;
 
 const SHELL = (body, attrs = '') =>`<!doctype html><html><head><meta charset="utf-8"><style>
