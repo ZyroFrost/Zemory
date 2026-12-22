@@ -33,6 +33,19 @@ export const REPLY_DOORS: Array<[string, (text: string) => string | null]> = [
 const notTyped = (t: string) =>
   /^(<|\[tool_result|\[SYSTEM NOTIFICATION|Stop hook|\[zemory|Caveat:|This session is being continued|Another Claude session|✉ )/.test(t) || /<cross-session-message\s+from=/.test(t);
 
+/** A letter of another session, first line `Need <repo>:` / `Cần <repo>:` (the send guard's shape); a capital, `_`, `-` or a dot marks a repo name. */
+const PEER_LETTER = /^(?:Need|Cần)\s+(?=\S*[A-Z_.-])[\w.-]+:/;
+
+/** Only the words the person typed: pasted blocks go, and a line quoting the agent with an answer after `->` keeps the answer. */
+export function typedWords(t: string): string {
+  if (PEER_LETTER.test(t)) return "";
+  return t
+    .replace(/<pasted_content\b[^>]*>[\s\S]*?(?:<\/pasted_content[^>]*>|$)/g, " ")
+    .split(/\r?\n/)
+    .map((l) => /\s->\s*(\S.*)$/.exec(l)?.[1] ?? l)
+    .join("\n");
+}
+
 /** The misses of the last `days` days, oldest first; each with the reply doors that fire on the agent text before it. */
 export function gateMisses(days: number, dbPath = currentMemoryDb()): Miss[] {
   if (!existsSync(dbPath)) return [];
@@ -45,7 +58,7 @@ export function gateMisses(days: number, dbPath = currentMemoryDb()): Miss[] {
     const seen = new Set<string>();
     for (const r of said) {
       const t = String(r.content || "").trim();
-      if (!t || notTyped(t) || !promptMatches(COMPLAINT, t)) continue;
+      if (!t || notTyped(t) || !promptMatches(COMPLAINT, typedWords(t))) continue;
       const key = t.slice(0, 120);
       if (seen.has(key)) continue; // the same words reach the GM from two hosts or a resumed session
       seen.add(key);
