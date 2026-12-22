@@ -1,11 +1,11 @@
 ---
 id: Rule_93
 name: subagent-small-only
-version: 4
+version: 5
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps, Rule_Gate_105_HandoffDown]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v4 #0c0cb34f2ee2
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v5 #0dc7a21110c9
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 
@@ -46,6 +46,7 @@ progress shown.
 - Gate examples in `gate.json` replay a large brief (blocked) and a small errand (passes).
 - Do 2; judgment: what an errand is fit for is weighed before the call; the hook of Do 1 holds the size.
 - Do 5; judgment: a permission, not a duty - the handoff carries its own checks under `Rule_Gate_105_HandoffDown`.
+- Do 5; no duty: it says what is not a subagent.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — only the task given · chỉ làm đúng việc được giao

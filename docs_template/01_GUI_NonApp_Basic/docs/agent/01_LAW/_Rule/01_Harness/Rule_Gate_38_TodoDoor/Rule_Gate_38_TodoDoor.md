@@ -2,11 +2,11 @@
 id: Rule_38
 aka: 02-38
 name: todo-door
-version: 17
+version: 18
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_34_DocsFollowChange, Rule_Gate_83_HarnessFromStore]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v17 #e4c4c54d9afc
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v18 #284ddfc1bc4c
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
 
@@ -45,6 +45,7 @@ leaves the ledger in the same turn. This is the only law about the TODO ledger; 
 - Guard hook `hook_marks.cjs`: a new item line of `04_TODO` struck through (`~~…~~`) or marked done in words (`DONE` · `Xong` ·
   `(done)`) instead of `[x]` is blocked: `zemory archive` never moves it (Do 4).
 - Do 1, 3, 5; judgment: whether work is within reach, an item measured finished, and when archive runs, are read from the work.
+- Do 5; no duty: it says what the archive command is for.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_SessionClose` — closing items and archiving at session end · đóng mục và dời sổ cuối phiên

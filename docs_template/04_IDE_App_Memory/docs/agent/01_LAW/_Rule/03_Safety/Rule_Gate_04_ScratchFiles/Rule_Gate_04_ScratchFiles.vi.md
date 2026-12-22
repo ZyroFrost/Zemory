@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Rule_Gate_04_ScratchFiles — A scratch file has a way out
@@ -42,3 +42,4 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
 - Do 1, 3, 5; judgment: file là sản phẩm giao hay nháp, công cụ có ép đường dẫn không, và vì sao thêm một mẫu vào `.gitignore`, đọc từ mục đích của việc, không từ lệnh gọi công cụ.
 - Do 7; judgment: là một quyền, không có gì để chặn - guard của `Rule_Gate_10_DestructiveOps` cho qua việc agent xoá nháp của chính nó.
 - Do 8; judgment: lượt chạy thử ghi ra ngoài có được dọn ở mọi chỗ nó ghi không thì đọc từ các chỗ đó, liệt kê lại.
+- Do 5, 7; no duty: hai câu này chỉ nói thế nào chưa phải là dọn và việc nào khỏi hỏi.

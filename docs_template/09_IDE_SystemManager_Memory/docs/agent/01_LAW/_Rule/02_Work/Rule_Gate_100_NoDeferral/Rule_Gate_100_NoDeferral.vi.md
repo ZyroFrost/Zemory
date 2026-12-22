@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_100_NoDeferral — Việc được giao chạy ngay, làm vòng lặp tới khi xong; agent không bao giờ tự dời sang lúc khác
@@ -47,6 +47,7 @@ việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn h
 - Hook của guard thuộc `Rule_Gate_102_HeartbeatEveryRun` chặn việc chạy nền không qua wrapper nhịp tim và lần chờ ở tiền cảnh quá năm
   phút, nên việc chạy dài bắt đầu là có canh (Do 4).
 - Do 1, 5, 6; judgment: việc đã đo là xong chưa, cái gì chặn nó, và người giao việc có nêu giờ không, đọc từ việc đã làm và lời trao đổi.
+- Do 6; no duty: câu này chỉ giới hạn luật vào việc agent tự dời.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_95_DoItDontHandBack` — việc làm được thì làm, không trả lại

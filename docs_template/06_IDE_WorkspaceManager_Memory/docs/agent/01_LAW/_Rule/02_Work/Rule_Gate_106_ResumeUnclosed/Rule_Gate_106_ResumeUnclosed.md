@@ -1,11 +1,11 @@
 ---
 id: Rule_106
 name: resume-unclosed
-version: 1
+version: 2
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v1 #983b74decf0b
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v2 #6626174cd592
 ---
 # Rule_Gate_106_ResumeUnclosed — A session that stopped without a close is opened again; no new session starts beside it
 
@@ -42,7 +42,9 @@ form: that session is resumed, with its whole conversation. A new session opened
 - `zemory agent` runs in a window resume the unclosed session of the receiving repo, or fail with its name while it is running (Do 1).
 - What counts: file edits by Edit, Write, MultiEdit or NotebookEdit after the last close. A run with no person in it (`claude -p`)
   and a session that changed nothing are no session to go back to.
-- Do 3, 4; judgment: the hook warns, it does not block; that the first reply opens with the warning is the agent's, and whether the person's answer lets the new session go on is read from their words after the warning.
+- Do 4; judgment: whether the person's answer lets the new session go on is read from their words after the warning.
+- Guard hook `hook_unclosed.cjs`: in a session the SessionStart hook warned, every file edit is blocked, with no flag, until the
+  agent's text has named the old session (its title or id) and the person has written after that. Reading passes (Do 3, 4).
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_SessionOpen` — what a session does when it opens · phiên làm gì khi mở

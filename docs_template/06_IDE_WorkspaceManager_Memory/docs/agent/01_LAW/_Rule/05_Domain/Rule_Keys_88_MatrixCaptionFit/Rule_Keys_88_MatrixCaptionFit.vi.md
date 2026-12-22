@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Keys_88_MatrixCaptionFit — A matrix column with a fixed width must fit the caption Desktop renders in it
@@ -34,3 +34,5 @@ chính nó không cuộn cũng không cắt bằng dấu ba chấm: Desktop bẻ
 - Khối `subtotal-width` trong `check_report_level` của `scripts/pbi_gate.py` chạy trên mọi pivotTable có bật dòng tổng
   và báo lỗi khi cột hàng ngoài cùng có `columnWidth` cố định hẹp hơn chữ 'Grand Total' cần.
 - Do 1-3; judgment: cổng tĩnh `pbi_gate.py` của chính báo cáo chạy `subtotal-width`; guard của zemory không chạy nó, còn Do 3 khoanh phạm vi luật.
+- Do 3; no duty: câu này nói chỗ phép kiểm không áp.
+- Do 1, 2; repo gate: `pbi_gate.py` báo hỏng report có cột cố định hẹp hơn chữ 'Grand Total' (`subtotal-width`).

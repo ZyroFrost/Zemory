@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Gate_84_PbipOpenCheck — Open a .pbip only when nothing in it breaks the file
@@ -31,3 +31,4 @@ việc mở tới khi sửa xong.
 - Cổng không chạy được, quá 40 giây, hoặc không thấy lỗi làm hỏng file (thoát 0 · 2 · 3) ⇒ cho qua. Trần 40 giây giữ guard dưới
   thời hạn của host: guard bị cắt thì mọi chốt khác của lệnh đó cũng mất.
 - Do 3, 4; judgment: Do 3 khoanh cái gì chặn việc mở, còn trang kiểm chặt là một thiết lập của repo; không có gì để chặn.
+- Do 3, 4; no duty: hai câu này tả cách phép kiểm chạy.

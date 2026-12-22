@@ -2,10 +2,10 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 16
+version: 17
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v16 #dc70bbe282fa
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v17 #081c41bfc7d2
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ make it clear; unreasonable ⇒ push back before doing it
 
@@ -50,6 +50,7 @@ The agent triggers this itself, without being called, when it sees:
 - Keyword reminder: a request with "what does it mean", "design", "propose", "grill" shows this law; the rest is judgment.
 - Do 1-10; judgment: whether a request is clear enough, which reading is the person's, and whether a draft was approved, are read from the person's words and the plans.
 - Do 11, 12; judgment: whether a sentence offers an opinion or gives an order, and whether the open questions were asked together before a long run, are read from the person's words and the run.
+- Do 5; no duty: it says how the person calls the skill by hand.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Grill` — the question-by-question process · quy trình hỏi từng câu

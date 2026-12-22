@@ -1,10 +1,10 @@
 ---
 id: Rule_84
 name: pbip-open-check
-version: 9
+version: 10
 kind: action
 code: 05_Domain
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_84_PbipOpenCheck @v9 #bb8fc28310cc
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_84_PbipOpenCheck @v10 #e34dbfa15607
 ---
 # Rule_Gate_84_PbipOpenCheck — Open a .pbip only when nothing in it breaks the file
 
@@ -36,6 +36,7 @@ Before a `.pbip` file is opened, its open check runs. Errors that break the file
 - The gate cannot run, takes over 40 seconds, or finds no file-breaking error (exit 0 · 2 · 3) ⇒ pass. The 40-second cap keeps the
   guard under the host's time limit: a guard that is cut off loses every other check of that command too.
 - Do 3, 4; judgment: Do 3 bounds what blocks the opening, and the strict page is a setting of the repo; nothing to block.
+- Do 3, 4; no duty: they describe how the check itself behaves.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_PBI_Pbip` — the report gate and how to fix what it finds · cổng báo cáo và cách sửa lỗi nó tìm ra

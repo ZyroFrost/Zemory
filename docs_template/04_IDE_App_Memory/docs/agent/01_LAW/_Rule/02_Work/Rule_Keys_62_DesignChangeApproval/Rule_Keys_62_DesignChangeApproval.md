@@ -2,10 +2,10 @@
 id: Rule_62
 aka: 02-62
 name: design-change-approval
-version: 24
+version: 25
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval @v24 #0771325991f6
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_62_DesignChangeApproval @v25 #2a6e22901b06
 ---
 # Rule_Keys_62_DesignChangeApproval — Changing the look of something others use: show it first
 
@@ -41,6 +41,7 @@ not move on its own. Fixing a technical fault needs no approval.
 - Keyword reminder: a request about UI, layout, colour, dialog, chart and the like shows this law; the rest is judgment.
 - Do 1-5; judgment: whether a change is a design change or a technical fix, and whether a layout is settled, are read from the person's words and the design.
 - Do 6; judgment: whether a fix added words or anything else to the screen is read from the change.
+- Do 3, 5; no duty: they name what needs no approval and where the conventions are.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_Base` — the app design standard · chuẩn thiết kế app

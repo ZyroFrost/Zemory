@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
@@ -36,3 +36,4 @@ Anh.
 - Soát cả repo (gồm chuỗi trong mã và file khác): `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`. Cách đo và bẫy báo
   oan: `.claude/skills/harness-audit/SKILL.md` mặt 11 · 12.
 - Do 3, 4; judgment: tên do hệ khác đặt, và điều khoản ngôn ngữ repo nới, đọc từ nguồn và hiến pháp.
+- Do 3, 4; no duty: hai câu này nói thứ luật không áp và việc repo không được nới luật.

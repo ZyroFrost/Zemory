@@ -1,11 +1,11 @@
 ---
 id: Rule_88
 name: matrix-caption-fit
-version: 2
+version: 3
 kind: action
 code: 05_Domain
 checked: [Rule_Keys_87_NoSilentBlankPage, Rule_Gate_84_PbipOpenCheck]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_88_MatrixCaptionFit @v2 #4db310b4489f
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_88_MatrixCaptionFit @v3 #c45dfb07afdd
 ---
 # Rule_Keys_88_MatrixCaptionFit — A matrix column with a fixed width must fit the caption Desktop renders in it
 
@@ -42,6 +42,8 @@ nowhere to break that stays readable.
 - `scripts/pbi_gate.py`'s `check_report_level`'s `subtotal-width` block runs on every pivotTable with row subtotals and
   fails when its outermost row column has a fixed `columnWidth` narrower than the 'Grand Total' caption needs.
 - Do 1-3; judgment: the report's own static gate `pbi_gate.py` runs `subtotal-width`; zemory's guard does not run it, and Do 3 bounds the law.
+- Do 3; no duty: it says where the check does not apply.
+- Do 1, 2; repo gate: `pbi_gate.py` fails a report whose fixed column is narrower than its 'Grand Total' caption (`subtotal-width`).
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_PBI_Pbip` — the subtotal-width check and how to fix it · phép kiểm subtotal-width và cách sửa

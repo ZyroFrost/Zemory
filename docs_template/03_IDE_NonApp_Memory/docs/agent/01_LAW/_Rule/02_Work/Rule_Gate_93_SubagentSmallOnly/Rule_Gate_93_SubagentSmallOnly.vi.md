@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
@@ -37,3 +37,4 @@ trả lại trọn ngữ cảnh đó một lần nữa, còn người dùng ng�
 - Ví dụ cổng trong `gate.json` chạy lại một brief lớn (bị chặn) và một việc vặt nhỏ (cho qua).
 - Do 2; judgment: việc vặt nào hợp được cân trước lệnh gọi; hook của Do 1 giữ cỡ của nó.
 - Do 5; judgment: một quyền, không phải bổn phận - lời giao mang chốt kiểm riêng theo `Rule_Gate_105_HandoffDown`.
+- Do 5; no duty: câu này nói thứ nào không phải subagent.

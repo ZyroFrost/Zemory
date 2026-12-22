@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Gate_73_GateEveryRule — Mọi bổn phận trong harness có chốt máy ngay trong folder của nó; chữ không bao giờ là chốt
@@ -64,3 +64,7 @@ phần, và mọi bước của luật, có bổn phận mà chưa có chốt ch
   `gate.json` có `hook` hay `prompt.act` và nhiều ca chặn kiểu lệnh gọi công cụ hơn commit gần nhất, hoặc có lý do `core`. Không có cờ.
 - Câu nhắc của luật này theo các từ về luật, cổng hay chốt bị sót (Do 1, 3, 4); judgment: vi phạm có lọt vào mắt máy không, và
   có lần sót nào không, phải đọc từ việc đã làm, không từ một lệnh gọi công cụ.
+- Do 2: test của HS báo hỏng luật mà `gate.json` không có khoá nào ở trên và cũng không có lý do `core`.
+- Thêm hai nhãn cho một dòng của phần này: `no duty: <lý do>` cho bước chỉ giới hạn, định nghĩa hay chỉ đường (không có gì để làm
+  sai), và `repo gate: <báo hỏng cái gì>` cho bước mà script kiểm riêng của repo báo hỏng. `zemory gates` đếm hai loại này tách khỏi
+  phán đoán (Do 8).

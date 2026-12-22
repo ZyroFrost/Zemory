@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ make it clear; unreasonable ⇒ push back before doing it
@@ -44,3 +44,4 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 - Nhắc theo từ khoá: lời yêu cầu có "là sao", "thiết kế", "đề xuất", "grill" thì hiện luật này; phần còn lại là phán đoán.
 - Do 1-10; judgment: yêu cầu đã đủ rõ chưa, cách hiểu nào là của người dùng, và bản nháp đã được duyệt chưa, đọc từ lời người dùng và các plan.
 - Do 11, 12; judgment: một câu là ý kiến hay là lệnh, và các câu hỏi còn mở có được hỏi gộp trước lượt chạy dài không, đọc từ lời người dùng và lượt chạy.
+- Do 5; no duty: câu này nói cách người dùng tự gọi skill.

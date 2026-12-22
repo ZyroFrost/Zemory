@@ -2,10 +2,10 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 18
+version: 19
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly @v18 #199142eb4032
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly @v19 #9f375f5de092
 ---
 # Rule_Keys_07_ScopeOnly — Do exactly the work given
 
@@ -67,6 +67,7 @@ for needs a proposal that answers three questions.
   in a shell command, a heredoc or a file being written. A `SET` on the agent's own session is not caught (Do 4).
 - Do 1, 2, 3, 5, 6, 7; judgment: what lies outside the request, what width it has, what was asked to be cut and whether the verb was verify, are read from the person's words.
 - Do 8, 9, 10; judgment: how the words of a request are read, whether the question was answered first and in full, and whether an item was dropped, are read from the person's words and the reply.
+- Do 3; no duty: it lists what the law leaves out.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_08_ClarifyFirst` — ask when the scope is unclear · hỏi khi phạm vi chưa rõ

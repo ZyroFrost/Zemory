@@ -1,10 +1,10 @@
 ---
 id: Rule_82
 name: mail-gate
-version: 15
+version: 16
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v15 #931f21c4b18b
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v16 #1eaddbd262fc
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
 
@@ -42,6 +42,7 @@ this mail to this person.
   judged; any other command still is.
 - Do 2, 4; judgment: whom to ask for information, and whether a job runs on a server's timetable, are read from the work; Do 4 bounds the law and blocks nothing.
 - Do 5; judgment: whether an approved send or a change of access was tried with the very command on the machine that runs it, and every recipient's access checked, is read from the trial run.
+- Do 4; no duty: it says which jobs the law leaves out.
 
 ## Links · Liên kết
 - Related · Liên quan: `Skill_Doc_WriteStyle` — how a mail is written when it is sent · cách viết mail khi được gửi

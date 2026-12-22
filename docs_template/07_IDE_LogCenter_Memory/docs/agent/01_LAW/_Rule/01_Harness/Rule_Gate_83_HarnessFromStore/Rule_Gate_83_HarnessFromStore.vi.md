@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -78,6 +78,7 @@ mà khung chừa cho nó.
   lần khác đang ghi thì chờ, rồi dừng và nêu tên bên giữ, không ghi gì.
 - Do 1, 2, 4, 6, 7, 8; judgment: phiên đọc bản nào, khung để trống chỗ nào, khung thiếu gì, và phiên nào làm việc HS, đọc từ việc đã làm và lời người dùng.
 - Guard của `Rule_Gate_10_DestructiveOps` chặn lần sửa xoá số của một luật, nên phần đã rút vẫn giữ số (Do 5); guard của `Rule_Gate_44_RepoScope` chặn lệnh zemory ghi vào repo khác từ phiên này, kể cả một lần sync làm hộ repo đó (Do 9).
+- Do 6; no duty: câu này nói sổ việc nằm ngoài luật.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — the steps of a change on HS and of carrying it to the repos · các bước sửa trên HS và đưa xuống các repo

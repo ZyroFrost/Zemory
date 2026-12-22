@@ -2,10 +2,10 @@
 id: Rule_29
 aka: 02-29
 name: code-language
-version: 15
+version: 16
 kind: judgment
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage @v15 #cc5c74b8f31c
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage @v16 #1bcf62a5ae07
 ---
 # Rule_Gate_29_CodeLanguage — Code and names are written in English
 
@@ -37,6 +37,7 @@ names are ASCII English. Text rendered for readers and names given by another sy
   that is not ASCII English; lines a shell command writes are judged the same (Do 1, 2).
 - Whole-repo scan: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`
 - Do 3, 4; judgment: which strings a reader sees, and whether a touched file's old comments were fixed, are read from the code.
+- Do 3; no duty: it lists what the law leaves out.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — Vietnamese, when written, has its diacritics · tiếng Việt đã viết thì đủ dấu
