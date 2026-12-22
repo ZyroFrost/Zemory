@@ -5,7 +5,7 @@ name: dist
 version: 6
 path: dist/
 checked: [Root_085_Gitignore, Data_094_Data, Rule_Gate_73_GateEveryRule]
-from: _Store/02_STRUCTURE/_Slot/Dist_105_Dist @v6 #bebc1c3bc6b2
+from: _Store/02_STRUCTURE/_Slot/Dist_105_Dist @v6 #308d5097d405
 ---
 # Dist_105_Dist dist — build output
 

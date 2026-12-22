@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Data_094_Data data — runtime / file thật theo máy
@@ -13,3 +13,9 @@ lang: vi
 - Được chứa / không chứa:
   - Hệ APP: `state/` · `cache/` · `settings/` · `logs/` · `tmp/` · `snapshots/` · `models/` · `secrets/` · `uploads/`.
   - Hệ NON-APP: `extract/` · `adhoc/` · `<case>/`.
+
+## Phép kiểm
+
+- `zemory conform` (`slot-gate`, `gate.json › conform › ignored`): file nằm trong `data/` mà git theo dõi là đỏ, ở mọi repo mang slot
+  này và ở từng repo nằm dưới nó.
+- Chia con khi phình, nơi đặt DB và cách dời DB do chủ phần phán.

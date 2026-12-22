@@ -5,7 +5,7 @@ name: .env
 version: 6
 path: .env
 checked: [Root_085_Gitignore, Data_094_Data, Rule_Gate_73_GateEveryRule]
-from: _Store/02_STRUCTURE/_Slot/Root_093_Env @v6 #dca124f1ac72
+from: _Store/02_STRUCTURE/_Slot/Root_093_Env @v6 #7b81dab58b83
 ---
 # Root_093_Env .env — the repo's ONE private home of secrets
 

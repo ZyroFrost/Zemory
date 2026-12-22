@@ -5,7 +5,7 @@ version: 14
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v14 #3173dd45a061
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_78_ScreenSizes @v14 #9713a311fdc4
 ---
 # Rule_Gate_78_ScreenSizes — Every app is built for one list of screens and checked on it
 

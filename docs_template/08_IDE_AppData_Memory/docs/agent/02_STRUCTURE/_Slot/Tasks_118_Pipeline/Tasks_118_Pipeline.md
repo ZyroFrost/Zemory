@@ -5,7 +5,7 @@ name: pipeline
 version: 9
 checked: [Models_112_Models, Scripts_128_Scripts, Skill_Harness_Structure, Rule_Gate_73_GateEveryRule]
 path: tasks/<case>/pipeline/
-from: _Store/02_STRUCTURE/_Slot/Tasks_118_Pipeline @v9 #984559bd788b
+from: _Store/02_STRUCTURE/_Slot/Tasks_118_Pipeline @v9 #eea7645ff4e5
 ---
 # Tasks_118_Pipeline pipeline — the case's own run scripts
 

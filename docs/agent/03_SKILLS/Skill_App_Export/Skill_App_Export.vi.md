@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 5
 lang: vi
 ---
 
@@ -20,12 +20,15 @@ lang: vi
 - `POST /api/<thực thể>/export/preview` - số dòng phạm vi đang có; không có phạm vi thì từ chối.
 - `POST /api/<thực thể>/export` - body: bộ lọc theo tên API của trang · `columns` · `purpose` · `format` (`csv` · `xlsx`) ·
   nhóm đã lưu nếu xuất từ nhóm.
-- Mọi route kiểm bậc vai trên máy chủ (bậc do hiến pháp của app đặt cho chức năng xuất).
+- Mọi route kiểm bậc vai trên máy chủ: từ manager trở lên (v4: xuất dữ liệu là việc nguy hiểm, trước đó ai mở được trang cũng xuất
+  và chỉnh được mọi thứ; chỉ bậc cao được xuất - manager trở lên, chỉ bậc vai quyết định, không cấp riêng cho từng người).
 
 ## 3. Các phép kiểm của route xuất, theo thứ tự
-1. Bậc vai, không đủ thì 403.
+1. Bậc vai: vai của người đó trong app là manager hoặc admin, không thì 403 `export.rank` (viewer, operator, không có vai).
 2. Phạm vi: ít nhất một bộ lọc; một khoảng thời gian tính là một. Không có ⇒ 422 `export.no_filter` - không bao giờ cả bảng
-   bằng một cú bấm.
+   bằng một cú bấm. Ngày đầu và ngày cuối của khoảng thời gian nằm trong cùng một năm dương lịch (v4: cột giữ như từng app thiết
+   kế, nhưng dữ liệu chỉ xuất trong phạm vi một năm), không thì 422 `export.period_year`; năm cũ vẫn xuất được, hai năm trong một
+   tệp thì không bao giờ.
 3. Cột: ít nhất một, cột nào cũng có trong danh sách ⇒ không thì 422.
 4. Có cột cá nhân ⇒ mục đích từ 5 tới 200 ký tự, không thì 422.
 5. Định dạng có trong danh mục (`csv`, `xlsx`), không thì 422.
@@ -36,8 +39,12 @@ lang: vi
    và `Cache-Control: no-store`. Không ghi gì xuống đĩa máy chủ.
 
 ## 4. Hộp thoại
+- Nút xuất chỉ vẽ cho vai được xuất. Trong một hệ, khung nói điều đó một lần: `useCanExport(<mã app>)` (shell 1.76.0, lấy từ
+  `me.roles`), kèm `canExport(role)` và `exportPeriodOk(from, to)` cho khoảng thời gian; trang không bao giờ giữ bậc riêng của nó.
+  Backend vẫn từ chối lần nữa (§3): nút bị ẩn không phải là bảo mật.
 - Mở từ nút xuất của trang (id của nút là chỗ bài kiểm trình duyệt bấm) hoặc từ menu dòng của một nhóm đã lưu; cú bấm đầu không
   bao giờ ra tệp.
+- Hai ô ngày giữ khoảng thời gian trong một năm dương lịch: khoảng vắt qua hai năm thì báo ngay tại ô và nút Xuất vẫn tắt.
 - Đặt NGOÀI page card: ô ngày của khung đặt trong page card tự đăng ký thành bộ lọc của thanh trang và hiện nút ghim.
 - Các mục, mỗi mục một vạch ngăn: phạm vi bằng chữ (đổi ở thanh trang, không đổi trong hộp thoại) · thời gian (hai ô ngày của
   khung) · cột là các ô tick theo nhóm, cột cá nhân có nhãn, mở ra không tick cột cá nhân · mục đích, hiện khi tick cột cá nhân ·
@@ -47,8 +54,33 @@ lang: vi
   nói rõ.
 - Nút Xuất tắt cho tới khi có phạm vi, có cột và (khi có cột cá nhân) có mục đích.
 
+## 4b. Cột lấy từ nhiều bảng (v3)
+Bảng chỉ là nơi chọn cột, không bao giờ là một cột của tệp; người dùng trộn cột của nhiều bảng tuỳ ý.
+- Tệp không bao giờ mang cột ghi tên bảng mà dòng đó đến từ.
+- Cột chọn từ nhiều bảng của một trang được nối theo khoá dòng chung của các bảng (thứ mà mỗi dòng nói về: một cửa hàng, một người,
+  một ngày). Mỗi dòng của tệp là một khoá, mang các cột đã chọn của mọi bảng. Bảng không có dòng cho khoá đó thì ô của nó để trống.
+  Không bao giờ xếp dòng của bảng này nối dưới bảng kia.
+- Bảng không có khoá dòng chung thì không trộn được. Hộp thoại nói rõ, và cho xuất từng bảng một.
+- Cột trùng tên ở hai bảng thì giữ cả hai, tiêu đề là `<bảng> · <cột>`, trừ khi chúng là cùng một chỉ số.
+
+## 4c. Mẫu xuất lưu lại và chia sẻ (v3)
+Một mẫu xuất lưu và đặt tên được, giữ trong cài đặt của từng người ở database, và chia sẻ được cho tài khoản khác của hệ, cũng giữ
+trong database của hệ.
+- Mẫu là những gì hộp thoại đang giữ: tên mẫu, app, trang, các cột theo thứ tự, bộ lọc, định dạng. Mẫu không bao giờ giữ các dòng.
+- Mẫu nằm trong database của hệ, qua API của system-manager (app không có database riêng): mỗi mẫu một dòng, chủ là người đã lưu; mỗi
+  lượt chia sẻ là một dòng cho mỗi tài khoản được chia.
+- Đầu hộp thoại đưa ra các mẫu của trang này (mẫu của chính người đó, rồi mẫu được chia cho họ, mỗi mẫu kèm tên chủ), Lưu, Lưu thành
+  (tên mới), Đổi tên và Xoá cho chủ mẫu, và Chia sẻ.
+- Chia sẻ liệt kê các tài khoản có vai trong cùng app. Người được chia thì dùng được mẫu và lưu thành bản sao của mình; chỉ chủ mẫu
+  được sửa, đổi tên, ngừng chia hay xoá.
+- Mở một mẫu thì hộp thoại được điền theo mẫu; cột mà app không còn đưa ra thì bỏ, và hộp thoại nói rõ cột nào.
+- Lưu, chia sẻ và xoá mẫu đều ghi nhật ký bằng mã nhật ký của hệ.
+- Trong một hệ, khung dựng phần đầu này một lần: `<ExportForms spec onOpen known/>` (shell 1.74.0) trên `/api/export-forms` của
+  system-manager. App đưa những gì hộp thoại đang giữ và các khoá cột nó có, rồi nhận lại mẫu vừa mở. App không tự dựng nơi chứa mẫu,
+  danh sách hay hộp chia sẻ.
+
 ## 5. Test
-- Test backend: từng bậc vai · không phạm vi · không cột · cột lạ · cột cá nhân thiếu mục đích · định dạng không có · dòng nhật
+- Test backend: từng bậc vai (viewer và operator nhận 403, manager và admin qua) · khoảng thời gian vắt qua hai năm nhận 422 · không phạm vi · không cột · cột lạ · cột cá nhân thiếu mục đích · định dạng không có · dòng nhật
   ký ghi trước với Detail của nó · nhật ký hỏng thì 503 và không lộ nội dung tệp · thứ tự cột · đọc lại tệp Excel (số, ngày,
   tiêu đề).
 - Phá từng phép kiểm: một test đỏ; trả lại: xanh.

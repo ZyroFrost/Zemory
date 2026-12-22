@@ -279,7 +279,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 241 | `docs/agent/02_STRUCTURE/_Slot/Content_113_Content/Content_113_Content.md` | 20 |
 | 242 | `docs/agent/02_STRUCTURE/_Slot/Content_113_Content/Content_113_Content.vi.md` | 11 |
 | 243 | `docs/agent/02_STRUCTURE/_Slot/Data_094_Data/Data_094_Data.md` | 26 |
-| 244 | `docs/agent/02_STRUCTURE/_Slot/Data_094_Data/Data_094_Data.vi.md` | 15 |
+| 244 | `docs/agent/02_STRUCTURE/_Slot/Data_094_Data/Data_094_Data.vi.md` | 21 |
 | 245 | `docs/agent/02_STRUCTURE/_Slot/Data_094_Data/gate.json` | 23 |
 | 246 | `docs/agent/02_STRUCTURE/_Slot/Data_129_Extract/Data_129_Extract.md` | 17 |
 | 247 | `docs/agent/02_STRUCTURE/_Slot/Data_129_Extract/Data_129_Extract.vi.md` | 8 |
@@ -306,7 +306,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 268 | `docs/agent/02_STRUCTURE/_Slot/Docs_006_Plan/Docs_006_Plan.md` | 24 |
 | 269 | `docs/agent/02_STRUCTURE/_Slot/Docs_006_Plan/Docs_006_Plan.vi.md` | 16 |
 | 270 | `docs/agent/02_STRUCTURE/_Slot/Exports_135_Exports/Exports_135_Exports.md` | 19 |
-| 271 | `docs/agent/02_STRUCTURE/_Slot/Exports_135_Exports/Exports_135_Exports.vi.md` | 9 |
+| 271 | `docs/agent/02_STRUCTURE/_Slot/Exports_135_Exports/Exports_135_Exports.vi.md` | 14 |
 | 272 | `docs/agent/02_STRUCTURE/_Slot/Exports_135_Exports/gate.json` | 23 |
 | 273 | `docs/agent/02_STRUCTURE/_Slot/External_077_External/External_077_External.md` | 20 |
 | 274 | `docs/agent/02_STRUCTURE/_Slot/External_077_External/External_077_External.vi.md` | 12 |
@@ -319,7 +319,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 281 | `docs/agent/02_STRUCTURE/_Slot/Measures_121_Measures/Measures_121_Measures.md` | 18 |
 | 282 | `docs/agent/02_STRUCTURE/_Slot/Measures_121_Measures/Measures_121_Measures.vi.md` | 10 |
 | 283 | `docs/agent/02_STRUCTURE/_Slot/Models_112_Models/Models_112_Models.md` | 42 |
-| 284 | `docs/agent/02_STRUCTURE/_Slot/Models_112_Models/Models_112_Models.vi.md` | 35 |
+| 284 | `docs/agent/02_STRUCTURE/_Slot/Models_112_Models/Models_112_Models.vi.md` | 37 |
 | 285 | `docs/agent/02_STRUCTURE/_Slot/Models_112_Models/gate.json` | 32 |
 | 286 | `docs/agent/02_STRUCTURE/_Slot/Notebooks_125_Notebooks/Notebooks_125_Notebooks.md` | 15 |
 | 287 | `docs/agent/02_STRUCTURE/_Slot/Notebooks_125_Notebooks/Notebooks_125_Notebooks.vi.md` | 7 |
@@ -345,7 +345,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 307 | `docs/agent/02_STRUCTURE/_Slot/Root_086_Gitattributes/Root_086_Gitattributes.vi.md` | 10 |
 | 308 | `docs/agent/02_STRUCTURE/_Slot/Root_086_Gitattributes/gate.json` | 1 |
 | 309 | `docs/agent/02_STRUCTURE/_Slot/Root_093_Env/Root_093_Env.md` | 25 |
-| 310 | `docs/agent/02_STRUCTURE/_Slot/Root_093_Env/Root_093_Env.vi.md` | 15 |
+| 310 | `docs/agent/02_STRUCTURE/_Slot/Root_093_Env/Root_093_Env.vi.md` | 21 |
 | 311 | `docs/agent/02_STRUCTURE/_Slot/Root_093_Env/gate.json` | 23 |
 | 312 | `docs/agent/02_STRUCTURE/_Slot/Root_136_Principles/Root_136_Principles.md` | 68 |
 | 313 | `docs/agent/02_STRUCTURE/_Slot/Root_136_Principles/Root_136_Principles.vi.md` | 57 |
@@ -365,7 +365,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 327 | `docs/agent/02_STRUCTURE/_Slot/Tasks_117_Case/Tasks_117_Case.md` | 25 |
 | 328 | `docs/agent/02_STRUCTURE/_Slot/Tasks_117_Case/Tasks_117_Case.vi.md` | 16 |
 | 329 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/Tasks_118_Pipeline.md` | 29 |
-| 330 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/Tasks_118_Pipeline.vi.md` | 23 |
+| 330 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/Tasks_118_Pipeline.vi.md` | 24 |
 | 331 | `docs/agent/02_STRUCTURE/_Slot/Tasks_118_Pipeline/gate.json` | 63 |
 | 332 | `docs/agent/02_STRUCTURE/_Slot/Templates_119_Templates/Templates_119_Templates.md` | 18 |
 | 333 | `docs/agent/02_STRUCTURE/_Slot/Templates_119_Templates/Templates_119_Templates.vi.md` | 10 |

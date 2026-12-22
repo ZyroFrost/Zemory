@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 8
 lang: vi
 ---
 
@@ -9,22 +9,27 @@ lang: vi
 > native là `Frontend_176_Mobile`; giao diện lớn cắt theo tính năng ở `Frontend_178_Features`. Nguồn đã cân: Guide to app
 > architecture của Google, project structure của Bulletproof React, code abstraction patterns của Capacitor.
 
-## 1. Chọn kiểu trước
+## 1. Một giao diện: web app trong khung, rồi chọn cách chở
 
-| Kiểu | Điện thoại hiện gì | Chọn khi |
+App điện thoại chính là web app, nằm trong khung chung của hệ; khung tự chuyển sang bố cục điện thoại ở cỡ điện thoại (rộng ≤ 768 px
+hoặc cao ≤ 500 px: một cột, trang cuộn, hộp thoại toàn màn). Không bao giờ là một giao diện khác - có màn riêng, style riêng, không khung
+(v7: gói cài mang khung của hệ ở bố cục gọn, là web app tự thu lại). Native chỉ thêm thứ trang không làm được, qua plugin (dịch vụ ghi
+âm, keystore, việc chạy nền); trang cần một plugin thì có bản thay thế chạy trên trình duyệt.
+
+| Cách chở | Gói cài chứa gì | Chọn khi |
 |---|---|---|
-| Vỏ mỏng | Chính các trang của app, do app phục vụ, trong web view; native chỉ thêm thứ trang không làm được | Điện thoại dùng ở nơi tới được app, và các trang đã hợp điện thoại |
-| Giao diện đóng gói sẵn | Giao diện của app build vào gói cài (Capacitor `webDir`), gọi API của app | Điện thoại phải chạy khi không có mạng (ghi âm, chụp, xếp hàng) hay cần màn mà trang web không có |
+| Vỏ mỏng | Không chứa giao diện: web view mở các trang do app phục vụ | Điện thoại dùng ở nơi tới được app |
+| Đóng gói | Chính web app đó, build bằng `vite build --mode packaged` (Capacitor `webDir`): khung và React được gói vào từ gói khung đã cài | Điện thoại phải chạy khi không có mạng (ghi âm, chụp, xếp hàng) |
 
-- Kiểu nào cũng chỉ một giao diện: màn điện thoại là trang của `frontend/`, không bao giờ là bản sao thứ hai trong dự án native.
-- Ghi lựa chọn và lý do vào plan của repo trước màn đầu tiên.
+- Bản build đóng gói dừng đỏ khi khung đã cài cũ hơn bản gateway đang phục vụ: cài khung mới nhất trước mỗi lần đóng gói, để mỗi APK
+  mang khung của đúng ngày đó (plugin build của khung, skill app-shell-use).
+- Ghi lựa chọn và lý do vào plan của repo trước trang đầu tiên.
 
 ## 2. Mã đặt ở đâu
 
 ```
 frontend/
-├── phone/                  lối vào của giao diện đóng gói: index.html + main.tsx (Frontend_179_Phone; cấu hình Vite riêng, đầu ra dist-phone/)
-├── src/  (các slot)        pages/ components/ hooks/ client/ util/ locales/ styles/ - màn điện thoại là trang ở đây, file nằm thẳng trong từng slot (không thư mục con theo nền tảng)
+├── src/  (các slot)        pages/ components/ hooks/ client/ util/ locales/ styles/ - cùng các trang đó phục vụ web và điện thoại, file nằm thẳng trong từng slot (không thư mục con theo nền tảng)
 ├── features/<name>/        chỉ khi app có nhiều tính năng (Frontend_178_Features): components/ hooks/ client/ của một tính năng
 └── mobile/<platform>/      dự án native (Frontend_176_Mobile)
     └── app/src/main/java/<package>/
@@ -61,8 +66,10 @@ frontend/
 
 - Các cỡ điện thoại của `Skill_App_Screens` (P1 · P4); không cuộn ngang; nội dung trong vùng an toàn (`env(safe-area-inset-*)`);
   vùng chạm ít nhất 48 dp; sáng và tối theo cài đặt của máy; chuyển động chỉ tắt bằng công tắc Hiệu ứng của app, không theo yêu cầu giảm chuyển động của máy (skill app-glass).
-- Màu lấy từ token (`Rule_Gate_77_ColoursFromTheme`); giao diện đóng gói không có khung thì tự định nghĩa token một lần.
-- Mỗi màn một việc chính ở tầm ngón cái (ghi, dừng, gửi); trạng thái mạng và trạng thái việc luôn thấy được.
+- Màu lấy từ token của khung (`Rule_Gate_77_ColoursFromTheme`).
+- Mỗi trang một việc chính (ghi, dừng, gửi), nằm ở thanh trang của khung như mọi trang; trạng thái mạng và trạng thái việc luôn thấy
+  được. Trang cần nhiều hơn những gì khung có (nút ở tầm ngón cái, trang không khung trong lúc ghi) thì xin system-manager làm trong
+  khung, không bao giờ tự dựng trong app.
 
 ## 6. Kiểm
 
@@ -72,11 +79,8 @@ frontend/
 3. Gói phát hành được kiểm là không mang mã giả (tìm trong bundle đã build bên trong APK).
 4. Máy ảo trên máy làm việc chỉ chạy khi người yêu cầu cho phép: nó nặng và đã từng làm treo máy làm việc.
 5. Nghiệm thu cuối trên điện thoại thật: cài, đăng nhập, luồng chính từ đầu tới cuối, hành vi chạy nền và tắt màn.
-6. Web và điện thoại có cùng tính năng (đồng bộ tính năng). Mỗi nút của một tính năng mang `data-feature="<id>"`. Một danh sách,
-   `frontend/config/features.json`, ghi mọi id tính năng; tính năng cố ý chỉ có ở một bên nằm trong `pending` kèm lý do. Một test
-   trong `npm test` của repo đi theo import từ mỗi lối vào (`src/main.tsx` cho web, `phone/main.tsx` cho điện thoại). Test đỏ khi
-   một tính năng trong danh sách không có nút được đánh dấu ở một bên, hay khi một id được đánh dấu không có trong danh sách. Tính
-   năng mới được thêm vào danh sách và đánh dấu ở cả hai bên trong cùng một commit.
+6. Web và điện thoại là cùng các trang, nên có cùng tính năng. Khả năng chỉ plugin mới có (ghi âm native, keystore) thì có bản thay thế
+   trên web hoặc một câu nói rõ trình duyệt không có; bộ kiểm trình duyệt ở trên đo cả hai ở các cỡ điện thoại.
 
 ## 7. Phát hành
 

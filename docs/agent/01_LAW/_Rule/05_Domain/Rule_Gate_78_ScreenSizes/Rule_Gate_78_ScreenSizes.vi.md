@@ -1,15 +1,16 @@
 ---
-version: 12
+version: 14
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
 
 ## Luật là gì
-Các app của một hệ dùng chung một danh sách cỡ màn (skill app-screens, `scripts/screens.mjs`): 19 cỡ từ màn 21:9 và màn 4:3 tới
+Các app của một hệ dùng chung một danh sách cỡ màn (skill app-screens, `scripts/screens.mjs`): 24 cỡ từ màn 21:9 và màn 4:3 tới
 điện thoại gập và điện thoại xoay ngang, mỗi cỡ có kích thước, tỉ lệ và vùng trang mà trình duyệt chừa lại. Trang phải giữ được
 trên mọi cỡ của danh sách; CÁCH bố cục theo cửa sổ thuộc kiểu giao diện (khung Sneat: khung 1920 × 1080 co theo cửa sổ, skill
-app-sneat §7). Bộ kiểm trình duyệt đo 7 cỡ bắt buộc và thêm các cỡ tuỳ chọn mà app được dùng. Bộ kiểm không bao giờ đo một danh sách cỡ của riêng nó: các danh
-sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính là chỗ vỡ.
+app-sneat §7). Bộ kiểm trình duyệt đo các cỡ bắt buộc - mọi tỉ lệ của danh sách, cả nằm ngang lẫn dựng đứng, 16 cỡ - và có thể đo
+thêm các cỡ còn lại. Bộ kiểm không bao giờ đo một danh sách cỡ của riêng nó: các danh sách riêng lệch dần giữa các app, và cỡ màn
+không ai ghi chính là chỗ vỡ.
 
 ## Khi nào áp
 - Viết hay sửa code đặt cỡ trang trình duyệt (`setDeviceMetricsOverride`, viewport, `--widths`).
@@ -28,7 +29,8 @@ sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính l�
 - Tình huống: bộ kiểm trình duyệt của một app bán hàng chỉ vẽ trang ở 1440 × 900 và 390 × 844.
 - ✗ Sai: giữ hai cỡ đó; laptop 1366 × 768 của quản lý cửa hàng cắt mất thanh lọc, màn 21:9 kéo giãn các thẻ, không bộ kiểm nào
   thấy.
-- ✓ Đúng: bộ kiểm import `REQUIRED_SCREENS` và vẽ mọi trang trên 7 cỡ; thanh lọc bị cắt hiện đỏ ở D4 trước khi bản được gọi là đạt.
+- ✓ Đúng: bộ kiểm import `REQUIRED_SCREENS` và vẽ mọi trang trên 16 cỡ bắt buộc; thanh lọc bị cắt hiện đỏ ở D10 trước khi
+  bản được gọi là đạt.
 
 ## Máy kiểm
 - Hook chặn một lần Write hay Edit trong repo app (có `frontend/config/shell.json`, hoặc `frontend/shell/` của khung) thêm vào
@@ -44,6 +46,7 @@ sách riêng lệch dần giữa các app, và cỡ màn không ai ghi chính l�
 - Do 2, 3; judgment: thêm một cỡ vào danh sách trên HS là sửa một skill, còn bố cục trang theo kiểu của nó do các phép đo trình duyệt của kiểu đó ở từng app đo; hook chỉ thấy cỡ trang đặt bằng số.
 
 ## Liên kết
-- Thi hành: `Skill_App_Screens` — danh sách và luật chọn bố cục
+- Thi hành: `Skill_App_Screens` — danh sách cỡ màn và bộ kiểm trình duyệt
+- Thi hành: `Skill_App_Sneat` — bố cục của khung Sneat theo cửa sổ (§7)
 - Liên quan: `Rule_Gate_76_DeployChecksFrame` — deploy chạy bộ kiểm của khung
 - Liên quan: `Skill_App_Base` — lớp điện thoại và bộ đo

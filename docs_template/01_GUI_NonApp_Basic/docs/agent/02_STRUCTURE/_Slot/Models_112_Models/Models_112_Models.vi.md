@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Models_112_Models models — deliverable dữ liệu: tầng model, hoặc chuỗi dựng một cơ sở dữ liệu
@@ -32,4 +32,6 @@ dbt ép tên `models/`. File trong chuỗi: `NN_<slug>.sql`, tiếng Anh ASCII, 
 
 ## Phép kiểm
 
-Chưa có phép kiểm máy.
+- `zemory conform` (`slot-gate`, `gate.json › conform › names`): file `.sql` nằm ngay trong `models/` mà không mang tên
+  `NN_<slug>.sql` — chặng hai chữ số, slug tiếng Anh ASCII viết thường — là đỏ.
+- Mỗi file chạy lại vô hại và số chạy đúng thứ tự do chủ phần phán, dựa vào `README.md` của chuỗi.

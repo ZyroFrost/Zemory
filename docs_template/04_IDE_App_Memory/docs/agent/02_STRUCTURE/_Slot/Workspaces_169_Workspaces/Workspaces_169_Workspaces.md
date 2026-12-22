@@ -4,7 +4,7 @@ name: workspaces
 version: 3
 path: workspaces/
 checked: [Data_094_Data, Root_085_Gitignore, Rule_Gate_73_GateEveryRule]
-from: _Store/02_STRUCTURE/_Slot/Workspaces_169_Workspaces @v3 #5f9fc77dd259
+from: _Store/02_STRUCTURE/_Slot/Workspaces_169_Workspaces @v3 #ba52770beac3
 ---
 # Workspaces_169_Workspaces workspaces — the output an app produces
 

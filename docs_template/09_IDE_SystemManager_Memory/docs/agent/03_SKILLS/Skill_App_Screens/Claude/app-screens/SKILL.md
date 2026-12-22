@@ -6,7 +6,7 @@ type: process
 checked: [Skill_App_Base, Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report]
 installs: [scripts/screens.mjs]
 description: The screens every app of a system is built for and checked on - one list of 24 screens (monitors, laptops, tablets, phones, foldable phones) with their size, ratio and the page area a browser leaves, and the 16 screens every browser check measures - each ratio on its side and upright. How a page is laid out for a window belongs to the kind of its surface (the Sneat frame: skill app-sneat). Use when building or checking a page for screen sizes, a scale to the window, a phone or tablet layout, a full-screen page, or the page size of a browser check. Vietnamese triggers - "tỉ lệ màn hình", "cỡ màn hình", "kích thước màn hình", "tự scale", "co giãn theo màn", "màn dọc", "màn siêu rộng", "responsive".
-from: _Store/03_SKILLS/Skill_App_Screens @v8 #1e324df68318
+from: _Store/03_SKILLS/Skill_App_Screens @v8 #c0ad8688bd61
 ---
 
 # app-screens — one list of screens for every app

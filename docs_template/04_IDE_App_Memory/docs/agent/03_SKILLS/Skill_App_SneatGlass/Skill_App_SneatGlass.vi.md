@@ -1,5 +1,5 @@
 ---
-version: 139
+version: 146
 lang: vi
 ---
 
@@ -61,13 +61,14 @@ lang: vi
 - **Chọn tông là đổi cả trang** (v90, người dùng 25/11: "chọn theme phải đổi toàn bộ ko chỉ cái ảnh nền"; khung 1.44.0): mỗi tông
   mang cặp màu nhấn riêng, nên nút đang bật, switch đang bật, link, tab và kiểu xem đang chọn, vạch đầu bảng, dòng rê chuột và
   dòng đang chọn, thanh cuộn đều đổi theo, cả sáng lẫn tối (skill app-glass, token). Không màu nào của trang được viết cứng
-  (Rule_Gate_77_ColoursFromTheme). [theme-follow: probe xem trang dưới hai tông]
+  (Rule_Gate_77_ColoursFromTheme). [theme-follow: probe xem trang dưới hai tông, Ocean và Sunset]
 - **Nút hàng 1 có khung** (v42): nút ứng dụng và chuông là
   ô vuông mang khung của thanh (nền, viền, bo góc kit), cao bằng ô tìm; khi mở thì sáng như nút lọc. [head-framed] **Ô tìm là một phần ba
   giữa của hàng 1** (v89, người dùng 25/11: "chỉnh lại cái search này vào giữa cho cân bằng", thay một phần ba ở cuối của v51): từ máy
   tính (1200 px) trở lên, hàng 1 chia ba phần của thanh trên cùng - đường dẫn, ô tìm có tâm trùng tâm thanh, dãy nút kết thúc ở
   cuối hàng, các nút cách nhau đúng khoảng cách của thanh trang. Ô tìm lấp đúng một phần ba giữa; khi đường dẫn cần thêm chỗ để
-  đọc đủ thì ô co đều từ hai đầu, vẫn ở giữa, nhỏ nhất 14rem; đường dẫn dài hơn nữa thì đẩy ô (ở 14rem) sang phải. Dưới 1200 px ô tìm đứng sát dãy nút. [row1-thirds]
+  đọc đủ thì ô co đều từ hai đầu, vẫn ở giữa, nhỏ nhất 14rem; đường dẫn dài hơn nữa thì đẩy ô (ở 14rem) sang phải. Từ 768 px tới cỡ máy
+  tính, hàng 1 vẫn là hàng đó: đường dẫn, ô tìm ở giữa, lời chào và dãy nút; đường dẫn và lời chào co thành "…" trước. [row1-thirds]
   **Đường
   dẫn ngăn bằng mũi tên của kit,** không bao giờ là "/" gõ tay ("cái path nên thành >"). [crumb-chevron]
 - **Cái đang chọn thì sáng, phần còn lại mang khung xám** (v42): mọi tab trong hàng có khung khi chưa chọn; tab đang chọn, kiểu xem đang
@@ -85,6 +86,9 @@ lang: vi
   chỗ cho icon (Sneat thu lề trong của ô đang focus; bề mặt ghim lề đầu). [search-steady] [toolbar]
 
 ## 2. Khung đứng yên (`app-base` F21 trong kiểu này)
+
+> Bản gốc tiếng Anh của mục này nằm ở `references/frame.md`; đọc hết trước khi đụng khung, các khu và tab của thanh trang, hộp cuộn của
+> bảng, tỉ lệ theo cửa sổ, hoặc một danh sách có phân trang.
 
 - Từ khổ máy tính bảng trở lên, cửa sổ không bao giờ cuộn. Trang có nhiều thẻ thì cột trang cuộn dưới thanh trên bằng kính:
   thanh đứng yên, nằm đè lên thứ trượt bên dưới, phía trên thanh không hiện gì - các thẻ trượt xuống dưới thanh, không bao giờ bị
@@ -202,7 +206,7 @@ lang: vi
   thanh trang luôn đứng yên. Trang không có thanh riêng thì chỉ có hàng 1. [crumbs] [frame] Đầu trang lớn theo hai hàng của nó - không bao giờ giữ
   `block-size: 4rem` cố định của bộ mẫu để thanh trang tràn ra ngoài - và trang bắt đầu dưới nó, không phần nào của trang nằm dưới
   thanh. [head-whole]
-- **Hàng 1 nhường chỗ cho đường dẫn:** đường dẫn từ đầu hàng, ô tìm duy nhất ở giữa (row1-thirds; dưới 1200 px thì đứng sát dãy nút), dãy nút ở cuối, và dãy nút chỉ còn app ·
+- **Hàng 1 nhường chỗ cho đường dẫn:** đường dẫn từ đầu hàng, ô tìm duy nhất ở giữa (row1-thirds; từ 768 px vẫn là hàng đó), dãy nút ở cuối, và dãy nút chỉ còn app ·
   chuông · tài khoản. Không có ngày giờ. Điện thoại bỏ đường dẫn khỏi hàng 1. [crumbs] Lớp app và trang đang xem luôn đọc
   đủ; chỉ các lớp ở giữa co lại thành "…" và hiện đủ tên khi rê chuột. [crumbs-whole]
 - **Đường dẫn là app / [nhóm] / trang** (v123): không có lớp hệ - hệ luôn là một, và tên hiệu trên menu đã dẫn về trang chọn
@@ -212,7 +216,7 @@ lang: vi
   kể cả khi trang đầu đó chính là trang đang mở; chỉ trang hiện tại là chữ thường (`aria-current="page"`); không title nào lặp
   lại nấc cuối. [crumbs]
 - **Lời chào nằm ở hàng 1, ngay trước các nút** (v94, người dùng 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn, chức vụ để lại
-  trong popover tài khoản"): "Chào buổi sáng, <họ tên đầy đủ của tài khoản>" trên một dòng, dài thì cắt bằng "…", từ 1200 px. **Menu
+  trong popover tài khoản"): "Chào buổi sáng, <họ tên đầy đủ của tài khoản>" trên một dòng, dài thì cắt bằng "…", từ 768 px. **Menu
   tài khoản theo bộ mẫu:** tên (phần trước " - "), dưới là vai; rồi Hồ sơ của tôi, Cài đặt, các cài đặt nhanh - ngôn ngữ (VI ·
   EN), sáng / tối, công tắc kính - rồi Đăng xuất. [crumbs] [bar-switches]
 - **Số phiên bản của app đang mở nằm ở chân menu** (`v<M.m.p>`, đọc từ health của app), ẩn khi menu thu gọn; không bao giờ ở hàng 1.
@@ -270,8 +274,6 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
 - **Hộp thoại liệt kê dữ liệu thì tìm được:** bảng hay ma trận hơn mười dòng trong hộp thoại có ô tìm ở cuối bên phải thanh của
   chính hộp thoại (cụm tìm, như trên thanh trang), dù màn nào hay hàm dùng chung nào mở nó. Bảng giải thích, danh sách phím tắt và
   bảng ghi `data-seek="off"` được miễn. [dialog-seek]
-- **Menu rộng vừa chữ của nó:** menu mở từ thanh trang hay dải tab rộng bằng tên dài nhất (ít nhất 10rem), không bao giờ bằng cả
-  hàng chứa nó, và nằm trọn trong cửa sổ. [menu-width]
 
 ## 4. Cài đặt bố cục (bộ tuỳ chỉnh của bộ mẫu)
 
@@ -279,6 +281,9 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   `app-base` F22) hoặc gọn (bề rộng container của bộ mẫu); **menu** mở hoặc thu (nút tròn trên menu lưu cùng cài đặt). [wide]
 
 ## 5. Control và hiệu ứng
+
+> Bản gốc tiếng Anh của mục này nằm ở `references/controls.md`; đọc hết trước khi thêm hay sửa nút, bộ lọc, ô chọn, ngày, số của biểu
+> đồ, hiệu ứng, tab hoặc avatar.
 
 - **Góc bo nhẹ, như bộ mẫu:** thẻ, ô nhập, nút và menu `.375rem`, hộp thoại và khung lớn `.5rem`, không bao giờ hơn - trừ hình
   cố ý tròn (viên thuốc, hình tròn: bán kính tới nửa chiều cao). [radius-kit]
@@ -292,6 +297,8 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   nút bị bấm). Bài kiểm trình duyệt bấm từng nút của hộp thoại bằng con trỏ thật và đo nó khi đang giữ (§6).
 - **Menu nổi trên thẻ kính** (menu ba chấm của hàng, menu của ô chọn, danh sách của bộ lọc) đặt trên `<body>` (hoặc hộp thoại đang
   mở): thẻ có `backdrop-filter` trở thành khung chứa của menu fixed.
+- **Menu rộng vừa chữ của nó:** menu mở từ thanh trang hay dải tab rộng bằng tên dài nhất (ít nhất 10rem), không bao giờ bằng cả
+  hàng chứa nó, và nằm trọn trong cửa sổ. [menu-width]
 - **Mọi hiệu ứng của template Glass** giữ dấu `FX:` trong code (`app-glass`); các thẻ của trang lần lượt hiện lên khi trang mở
   (FX: reveal). (v99, người dùng 27/11) **Hiệu ứng con trỏ phải chạy và thấy được:** vệt sáng chạy theo con trỏ bằng một màu thấy
   được ở mọi tông (`--g-sheen` không bao giờ trong suốt), thẻ `.tilt` nghiêng theo, nút `.magnet` bị hút theo; probe đưa con trỏ
@@ -503,6 +510,48 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   dòng trôi ra sau dòng chân ghim ở đáy bị cắt tại mép trên của nó, và thanh cuộn dọc của khung chạy giữa đầu bảng ghim và chân
   ghim (v33, phép đo động). Khung là khung cuộn của các ô ghim; khung không tràn thì không che dòng nào và được bỏ qua
   (v77, Dashboard 15/11). [foot-clear]
+
+## 5c. Panel — các hàng cân nhau, không gì bị cắt (v136)
+
+Cho dashboard và cho nội dung của mọi app: panel xếp sao cho vừa nhất, không có hàng dài mỏng để trống nửa khung, không có panel thấp
+đứng cạnh panel cao mà một bên trống, hai panel chỉ ghép đôi khi nội dung gần bằng nhau, và không gì trong panel đè nhau hay bị cắt. Menu
+bên trái không bị đụng tới. Chỉ các panel của vùng nội dung được xếp lại.
+
+- **Các panel của một trang đứng trong một `.panel-grid`** (của khung, shell 1.73.0). Khung đo từng panel ở nửa bề rộng lưới và chỉ
+  ghép hai panel liền nhau khi chiều cao lệch không quá 15 % của cái cao hơn. Panel còn lại đứng riêng một hàng, rộng hết hàng. Ghép
+  từ trái sang phải và không bao giờ để một panel nửa hàng thiếu bạn. App không đặt bề rộng cột (`col-*`) cho panel. Panel ghi
+  `data-panel="wide"` luôn đứng riêng. [panel-pair]
+- **Bảng cần hơn nửa chỗ thì đứng riêng** một hàng, rộng hết hàng. Panel chung hàng không bao giờ chứa bảng bị ép tới mức phải cuộn
+  ngang. Bảng hẹp mà vừa thì được chung hàng, như `rp-table-slack` của app-report ghép hai bảng như vậy. [panel-table-alone]
+- **Panel đứng riêng một hàng thì trải các trường ra hết bề rộng của nó.** `.form-grid` xếp các trường thành cột tự vừa
+  (`minmax(220px, 1fr)`), nên các trường chiếm ít nhất hai phần ba panel và không bao giờ nằm trong một cột hẹp. [panel-fill]
+- **Hai panel cùng hàng cao bằng nhau** (lưới kéo giãn). Phần được phép dài ra (một danh sách) là `.panel-scroll`, cuộn bên trong panel
+  của nó.
+- **Không gì trong panel bị cắt hay đè nhau.** Chữ xuống dòng, không giá trị nào bị giấu sau "…" hay sau một hộp cắt tràn. Giá trị của
+  một trường không bao giờ tràn khỏi trường, không hai trường nào của form vẽ đè nhau. Thiếu chỗ thì các panel xếp chồng, không ép nội
+  dung. Bảng giữ luật riêng của nó, và phần cố ý cắt thì mang `data-clip-ok`. [panel-clip]
+- **Hộp hẹp hơn 1200 px thì xếp chồng mọi panel** thành một cột (container query trên lưới).
+- **App tự xếp hàng của nó thì giữ hàng đó và để khung cân** (v139, Dashboard 17/12: bộ report đặt ba bốn panel một hàng, lưới 6 cột có
+  span, trang dựng lại từ report Power BI). App đánh dấu khối đó `data-panel-balance` (shell 1.75.0), giá trị là selector của các panel,
+  hoặc để trống nếu là các con trực tiếp của khối. Khung giữ nguyên cột và span của app. Hàng nào có chiều cao lệch quá 15 % thì khung
+  đánh dấu mọi panel của hàng đó `data-panel-alone`, và panel đó chiếm một hàng riêng. App không bao giờ tự viết phần cân hàng.
+- **Không tính là panel:** hàng thẻ chỉ số (`.kpi-grid`, hoặc hàng `[data-rp-visual="cards"]` của app-report, v138), một lưới các ô giống
+  nhau (`[data-tiles]`), thẻ nằm trong một thẻ khác, và mọi thứ trong hộp thoại.
+- Bốn luật này nằm ở `scripts/panel_check.mjs`. Chúng được gộp vào `RULES` và chạy trên mọi trang ở mọi cỡ màn của bộ kiểm.
+
+## 5d. Bước cuối kết thúc bằng dấu tick xanh (v136)
+
+Gửi xong một thứ thì phải hiện dấu tick xanh báo đã nhận; phần lớn quy trình đang kết thúc mà không có dấu tick xanh nào cho biết đã
+nhận hay đã xong.
+
+- **Mọi quy trình kết thúc bằng `DoneMark` của khung** (shell 1.73.0), đặt đúng chỗ form hoặc bước cuối của nó. Áp cho một form đã gửi,
+  một yêu cầu đã nộp, một lần nhập liệu hay lượt chạy đã xong, và bước cuối của một trình hướng dẫn. Dấu gồm một tick xanh vẽ trong vòng
+  tròn, tiêu đề nói đã nhận hay đã làm gì (kèm số hiệu khi có), một dòng nói bước tiếp theo, và lối đi tiếp (gửi cái khác, đóng, mở thứ
+  vừa tạo). App không dùng React vẽ đúng dấu đó bằng `window.sasinShell.done(el, {title, text, action})` (shell 1.73.2). Hàm này làm
+  trống `el`, và hàm nó trả về đặt form trở lại. App không bao giờ chép markup của dấu.
+- Chỉ một toast thì chưa phải kết thúc quy trình: nó trượt đi và để lại form như chưa có gì xảy ra. Toast vẫn có thể đi kèm dấu này.
+- Khi hỏng thì không bao giờ hiện tick. Form giữ nguyên, lỗi hiện đúng chỗ của nó.
+- Bài kiểm trình duyệt của repo chạy mỗi quy trình tới cuối một lần và phải thấy `[data-done]` hiện ra.
 
 ## 6. Kiểm
 
