@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 84
+version: 87
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
+from: _Store/03_SKILLS/Skill_App_Report @v87 #ede5b903ceda
 ---
 
 # app-report — the report pages of an app
@@ -17,6 +17,25 @@ from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
 > (bookmarks, JSON keys, Desktop saves, the 5 px coordinate grid) stay in `pbi-white`. Each rule has its check in
 > `scripts/report_layout_check.mjs` (named in brackets), which the repo's browser test runs on every report page; the
 > markup the checks read is in §9.
+
+## 0. The first rule: one page is one screen
+
+- **A report page fits one screen and does not scroll** (v85). It comes before every other layout rule here: a reader compares
+  only what is in view together. When the content is more than one screen, in this order:
+  1. drop what is not essential to the page's question, and visuals that repeat the figures of another;
+  2. put visuals side by side: trend charts of up to 12 points stand two a line at least, small charts and donuts three or four;
+  3. size the panels again so the rows share the height of the screen (v86): a panel with little in it gives height and width to
+     one with more, a long table scrolls inside its own frame. A panel goes down only as far as it still reads: every figure and
+     name shown at 12 px at least, none over another, a donut no smaller than its ring (15rem);
+  4. split the page last, only when 1-3 together do not fit it: the rest goes to another page of the board (its tabs), each page
+     one question, its own cards on top.
+- **The screens it holds on:** every landscape desktop screen of the list (skill app-screens) at least 1200 px wide with 700 px of
+  page area or more. A phone, an upright screen and a smaller window stack the page and scroll.
+- **A page scrolls only when the person asked for it**, for that page, and as little as it can: its root carries
+  `data-rp-scroll="<why>"`, and the reason is written in the repo's plan. An agent never sets it on its own judgment. In the view
+  that lists every page one after the other (a choice of the person), each page still fits one screen.
+- Fitting is never done by shrinking the page [rp-no-page-scale], by cutting words [rp-no-cut], or by a scroll box that holds
+  several visuals. [rp-one-screen]
 
 ## 1. Percentages
 
@@ -39,6 +58,11 @@ from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
   the board has already loaded. A card that would show only "—" is dropped. Not for an export page (one table, no cards) or a
   board whose owner settled its own cards (the repo declares it). This replaces the rule of v27 that dropped a row of one to
   three new cards.
+- **A card says three things on three lines** (v87): its title, its main figure, one line beside it (the change with its base, or
+  one other fact) - each on ONE line, never more lines, every card of the app the same. A second comparison, a target, a note go
+  to the tooltip. The title is short (two to four words); its icon stands beside the lines and takes none. [rp-card-three]
+- **A card is small** (v87): its three lines and the frame's padding, 9rem tall at most; the height it saves goes to the panels
+  below. [rp-card-three]
 - **The card row stands alone on its line** (v10): no
   chart, donut or table beside it in the same row of the grid - a chart of the same figures goes on the row below. [rp-cards-apart]
 - **The card row is the first line of its page** (v76): no chart, donut or table stands above it, wherever the report it rebuilds
@@ -65,7 +89,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
   figures fit (the value column as wide as the longest figure, `white-space: nowrap`). Only a name wraps, to two lines at most.
   A name clamped to two lines (`-webkit-line-clamp`, or a box that hides its overflow) counts the lines it shows, not the
   lines the clamp hides (v33, Dashboard 20/11). [rp-figure-one-line]
-- **A card title fits its card;** a long one is abbreviated (the qualifying clause dropped, the full meaning in the page's
+- **A card title fits its card on one line;** a long one is abbreviated (the qualifying clause dropped, the full meaning in the page's
   glossary), never by shrinking the font of one card - the titles of a row share one size, and so do the figures.
   [rp-card-label]
 - Figures on cards take the theme's colour slots in order (card *i* → slot *i*).
@@ -142,7 +166,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
   never declared one. [rp-table-few]
 - **Nothing scrolls sideways inside its frame, and no table spills out of its panel** (column widths are measured at first draw, so headers may wrap; a phone scrolls a data grid inside its frame, app-base M5). A table spread over periods shows only the latest ones (the window follows
   the page filter); columns are as wide as their longest figure, all fitting the frame; figures that still do not fit switch
-  to millions with one decimal. Scrolling down is normal. A table's own sideways box (`table-boxed` of app-sneat-glass) is no
+  to millions with one decimal. A long table scrolls down inside its own frame (§0). A table's own sideways box (`table-boxed` of app-sneat-glass) is no
   scroll while the table fits it: only a table wider than its panel, or a box whose content runs past it, breaks this rule (v13).
   [rp-no-side-scroll] A page of one matrix (its only data visual a table - a P&L of twelve months, as the report's own page) scrolls
   it sideways inside its own frame, never spilling out of its panel (v16).
@@ -155,14 +179,16 @@ from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
   Ten rows is the floor, not the ceiling: a table that still scrolls takes the screen left below its page, down to the screen's
   bottom - rows never scroll above empty screen (v17, 14/11). A visual below the table keeps it at ten rows. Ten rows taller than the room under the top bar (`--table-room`) ⇒ as many
   rows as that room holds (v44, Dashboard 30/11 at D4: rows of two lines, ten need 662 px, the room is 499). A phone is
-  told by its width or a height of 500 px or less (v45, skill app-screens v2).
+  told by its width or a height of 500 px or less (v45, skill app-screens v2). One screen comes first (§0): where ten rows would push the
+  page past the screen, the table shows as many as the page has room for (v85).
 - **How a table fits its panel** (v15, the means of rp-no-side-scroll): tight cell padding for a table wider than its panel at
   the kit's; the row measured once, its tables given the width they need only while every panel of the row still fits it (a
   donut or chart keeps 15rem), else the line splits into the fewest even lines in which every panel holds its table whole (five
   panels: 3 + 2) - never the report's shares kept by cutting words; a header wraps between words, never inside one; a matrix whose
   column field has more than 24 values (80 stores as columns) turns over, those values becoming its rows, its colours with them;
-  a table the report draws across 60 % of its page or more keeps a row of its own, unless it leaves 40 % of that line or more
-  empty (rp-table-slack below).
+  a table stands alone on its line only by what its columns need (rp-panel-alone), whatever width the report gave it (v87).
+- **A column is as wide as what it holds** (v87): a code, a date, a figure takes the width of its longest value and no more; the
+  column of long text takes all the room left, and wraps over lines when that is still short.
 - **No word of a table is cut** (v76): no "…", no clipped text, no word broken in two across lines, in a header, a name or a
   total. A table that keeps its line by cutting its words is short of room exactly as one that runs past its panel: the line
   splits into even lines. Only a name clamped to two lines (`-webkit-line-clamp`) is cut. On every screen, a phone too (v77):
@@ -201,6 +227,10 @@ from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
 - **A chart is as wide as its number of groups** (about 60 px a group); short charts stand side by side; a chart with little
   in it (one series, a few points, a donut of a few slices) is small - at most half the view - and a donut sits in one row,
   never stretched into a column. A long chart (28 groups or more) takes the full width and never scrolls by itself.
+- **No panel takes a line to itself** (v87): two panels a line at least, three or four when they hold little, each as large as its
+  content needs and no larger. Alone on a line stand only: the only panel of its page; a chart of 28 groups or more; a table or
+  matrix of many columns whose words need 60 % of the line or more - a long text counts 320 px there, since it wraps: a table of
+  few columns is not wide because one of them holds a sentence. [rp-panel-alone]
 - **A donut shares its line** (v78): two or three donuts a line, or a donut beside the other visuals - never alone on a line,
   never wider than half the page; a legend too long for its head goes under the title and wraps, it never sends the donut to a
   row of its own, and the donut is never squeezed under its ring (15rem). A treemap of a few parts is drawn as a donut.
@@ -224,7 +254,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
 - **The columns of the charts of one row stand on one line** (the same axis-label room). [rp-baseline]
 
 - **A page keeps its size** (v15): never scaled down to fit the screen (no transform scale on the page or a block of it); a
-  page taller than the screen scrolls. One page a tab or every page one after the other are views; neither shrinks. [rp-no-page-scale]
+  page taller than the screen is split into pages (§0). One page a tab or every page one after the other are views; neither shrinks. [rp-no-page-scale]
 
 - **A board leaves no hole** (v13): short charts stack in one column beside a tall one, a long list (Top 10) stands
   half a row and two blocks tall; every column of a row reaches the row's foot. (v47) It holds on every page: a row is any
@@ -232,7 +262,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v84 #3991348756fe
   row stretches fills its panel with its rows, or scrolls in a box that does (v48; a chart grows its plot, rp-plot-fills; the
   panel's own padding is not empty room; v49 a column is every panel stacked in it). [rp-no-hole]
 - **A chart fills its panel to the bottom** (v16): a panel stretched by a taller neighbour of its row (a table) grows its plot -
-  the columns stand on the panel's foot, a line spreads over the height; the plot's own height is its floor, never its size.
+  the columns stand on the panel's foot, a line spreads over the height; the plot's own height is where it starts, not a
+  floor: a page short of height makes it lower, as far as it still reads (§0 step 3).
   [rp-plot-fills]
 - **A ranking bar gives its names room** (v13): the name column is 30 to 40 % of the bar's width, two lines at
   most (the full name in the tip), never a long bar beside a name on six lines. [rp-rank-name]

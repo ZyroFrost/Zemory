@@ -11,6 +11,24 @@ lang: vi
 > tự sửa file khi Save, lưới toạ độ 5 px) vẫn ở `pbi-white`. Mỗi luật có phép kiểm trong `scripts/report_layout_check.mjs`
 > (tên trong ngoặc vuông), bài kiểm trình duyệt của repo chạy trên mọi trang báo cáo; markup mà phép kiểm đọc ở §9.
 
+## 0. Luật đầu tiên: một trang là một màn hình
+
+- **Trang báo cáo vừa một màn hình, không cuộn** (v85). Luật này đứng trước mọi luật bố cục khác ở đây: người xem chỉ so sánh được
+  những gì thấy cùng lúc. Nội dung nhiều hơn một màn hình thì làm theo thứ tự:
+  1. bỏ phần không cốt yếu với câu hỏi của trang, bỏ hình lặp lại số của hình khác;
+  2. xếp cạnh nhau: biểu đồ xu hướng tới 12 điểm ít nhất hai cái một dòng, biểu đồ nhỏ và donut ba bốn cái một dòng;
+  3. chỉnh lại cỡ các panel để các hàng chia nhau chiều cao màn hình (v86): panel ít nội dung nhường chiều cao và bề rộng cho panel
+     nhiều nội dung, bảng dài cuộn trong khung của chính nó. Panel chỉ thu tới mức còn đọc được: số và tên hiện đủ, chữ từ 12 px,
+     không cái nào đè cái nào, donut không nhỏ hơn vòng của nó (15rem);
+  4. tách trang là cách cuối, chỉ khi cả ba cách trên gộp lại vẫn không vừa: phần còn lại sang trang khác của board (các tab), mỗi
+     trang một câu hỏi, có hàng thẻ riêng ở trên.
+- **Áp trên màn hình nào:** mọi màn hình máy tính nằm ngang trong danh sách (skill app-screens) rộng từ 1200 px và có vùng trang cao từ
+  700 px. Điện thoại, màn dựng đứng và cửa sổ nhỏ hơn thì xếp chồng và cuộn.
+- **Trang chỉ được cuộn khi người dùng yêu cầu** cho đúng trang đó, và cuộn ít nhất có thể: gốc trang mang `data-rp-scroll="<lý do>"`,
+  lý do ghi trong plan của repo. Agent không bao giờ tự đặt. Ở cách xem mọi trang nối nhau (người dùng chọn), mỗi trang vẫn vừa một
+  màn hình.
+- Không làm cho vừa bằng cách thu nhỏ trang [rp-no-page-scale], cắt chữ [rp-no-cut], hay đặt một hộp cuộn chứa nhiều hình. [rp-one-screen]
+
 ## 1. Phần trăm
 
 - **Mọi % ghi rõ so với gì** — kỳ (MoM · WoW · QoQ · YoY · LMTD) hoặc mẫu (vs chỉ tiêu · của tổng …) — ngay trong chữ của
@@ -25,6 +43,10 @@ lang: vi
 
 ## 2. Card
 
+- **Một card nói ba điều trên ba dòng** (v87): tên, số chính, một dòng phụ (mức thay đổi kèm mốc so, hoặc một thông tin khác) - mỗi
+  thứ đúng MỘT dòng, không bao giờ nhiều hơn, mọi card của app như nhau. So sánh thứ hai, chỉ tiêu, ghi chú đưa vào tooltip. Tên
+  ngắn, hai tới bốn chữ; icon đứng cạnh, không chiếm dòng. [rp-card-three]
+- **Card nhỏ** (v87): vừa ba dòng cộng lề của khung, cao tối đa 9rem; chiều cao dư ra dành cho các panel bên dưới. [rp-card-three]
 - **Hàng card chỉ chứa card** — không chart, không bảng — **ít nhất bốn**, card nào cũng có dòng %. [rp-cards]
   (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card") Trang thiếu thì bù cho đủ bốn, theo thứ tự: số liệu
   mà biểu đồ và bảng của chính trang đang đọc, giữ bộ lọc của chúng; rồi số liệu của các trang khác cùng dashboard mà dashboard đã
@@ -120,7 +142,7 @@ lang: vi
   Cons_Gate_102 §1; thay câu "kể cả khi report vẽ nó thành bảng" của v11); bảng một dòng thì vẫn là card. Bảng chi tiết (mỗi
   dòng một bản ghi) được miễn; bảng ít nhóm không bao giờ được khai là bảng chi tiết. [rp-table-few]
 - **Không gì cuộn ngang trong khung, không bảng nào tràn ra ngoài panel** (bề rộng cột đo lúc vẽ lần đầu, nên header được xuống dòng; điện thoại cho bảng dữ liệu cuộn ngang trong khung, app-base M5). Bảng trải theo kỳ chỉ hiện các kỳ gần nhất (cửa sổ đi theo bộ lọc trang); cột rộng
-  vừa số dài nhất, tổng vừa khung; vẫn không vừa thì đổi sang triệu một chữ số lẻ. Cuộn dọc là bình thường. Hộp cuộn ngang riêng của
+  vừa số dài nhất, tổng vừa khung; vẫn không vừa thì đổi sang triệu một chữ số lẻ. Bảng dài cuộn dọc trong khung của chính nó (§0). Hộp cuộn ngang riêng của
   bảng (`table-boxed` của app-sneat-glass) không phải là cuộn khi bảng vừa nó: chỉ bảng rộng hơn panel, hay hộp có nội dung tràn, mới
   phạm luật này (v13). [rp-no-side-scroll] Trang chỉ có một ma trận (visual dữ liệu duy nhất là bảng - P&L mười hai tháng, như trang của
   report) thì cuộn ngang ma trận trong khung riêng của nó, không bao giờ tràn ra ngoài panel (v16).
@@ -174,6 +196,12 @@ lang: vi
 - **Chart rộng theo số nhóm** (khoảng 60 px một nhóm); chart ngắn đặt cạnh nhau; chart ít thông tin (một chuỗi, ít điểm, donut
   vài lát) thì nhỏ — tối đa nửa màn — và donut nằm trong một hàng, không kéo thành cột. Chart dài (≥ 28 nhóm) dùng cả chiều
   rộng và không tự cuộn.
+- **Không panel nào chiếm một hàng riêng** (v87): ít nhất hai panel một hàng, ít nội dung thì ba bốn cái, mỗi panel chỉ lớn vừa nội
+  dung của nó. Được đứng một mình chỉ có: panel duy nhất của trang; biểu đồ từ 28 nhóm trở lên; bảng hay ma trận nhiều cột mà chữ
+  cần từ 60 % bề rộng hàng - cột chữ dài chỉ tính 320 px vì nó xuống dòng được: bảng ít cột không thành bảng rộng chỉ vì một cột
+  chứa cả câu. [rp-panel-alone]
+- **Cột rộng đúng bằng thứ nó chứa** (v87): mã, ngày, con số chỉ rộng bằng giá trị dài nhất của nó; cột chữ dài nhận hết chỗ còn
+  lại, vẫn thiếu thì xuống dòng.
 - **Donut chung dòng** (v78): hai ba donut một dòng, hoặc donut đứng cạnh các visual khác - không bao giờ một mình một dòng,
   không rộng quá nửa trang; legend dài quá phần đầu khung thì xuống dưới tên và xuống dòng, không bao giờ đẩy donut thành một
   hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 480 px
@@ -197,7 +225,7 @@ lang: vi
   panel, hoặc cuộn trong khung lấp panel (v48; chart thì vùng vẽ giãn theo, rp-plot-fills; lề trong của panel không tính là chỗ
   trống; v49 một cột gồm mọi panel xếp chồng trong nó). [rp-no-hole]
 - **Chart lấp tới đáy panel** (v16): panel bị kéo cao theo ô cao hơn cùng hàng (một bảng) thì vùng vẽ giãn theo - cột đứng trên
-  đáy panel, đường trải hết chiều cao; chiều cao riêng của vùng vẽ là sàn, không phải cỡ cố định. [rp-plot-fills]
+  đáy panel, đường trải hết chiều cao; chiều cao riêng của vùng vẽ là mức bắt đầu, không phải sàn: trang thiếu chiều cao thì hạ xuống, miễn còn đọc được (§0 bước 3). [rp-plot-fills]
 - **Thanh xếp hạng chừa chỗ cho tên** (v13): cột tên 30 tới 40 % bề ngang thanh, tối đa hai dòng (tên đủ ở tooltip), không
   bao giờ thanh dài cạnh tên sáu dòng. [rp-rank-name]
 - **Chart nào cũng phóng to riêng được** (v13, như focus mode của Power BI): một nút (`.rp-focus-btn`) trên mỗi chart và
@@ -214,7 +242,7 @@ lang: vi
   trước là một lỗi riêng, ghi cả hai hộp - phép kiểm không bấm lại nút của nó (bấm lại là phóng to nó lần nữa và để trang ở trạng
   thái phóng to cho phép kiểm sau). [rp-focus-whole: FOCUS_PROBE]
 - **Trang giữ nguyên cỡ** (v15): không bao giờ thu nhỏ cho vừa màn hình (không transform scale trên trang hay một khối của nó);
-  trang cao hơn màn hình thì cuộn. Từng trang một tab hay mọi trang nối nhau là cách xem; không cách nào thu nhỏ. [rp-no-page-scale]
+  trang cao hơn màn hình thì chia thành nhiều trang (§0). Từng trang một tab hay mọi trang nối nhau là cách xem; không cách nào thu nhỏ. [rp-no-page-scale]
 - **Danh sách báo cáo của phòng ban là các dòng rộng bằng trang** (v13): mỗi card báo cáo của trang
   danh mục là một dòng rộng bằng trang, các trang của nó trải đều bề ngang đó - không bao giờ card trong cột hẹp. [rp-catalog-rows]
 
