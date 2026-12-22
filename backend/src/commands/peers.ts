@@ -6,8 +6,9 @@
 // `--all` = EVERY session on disk, closed ones too. The first `--check` looked only at LIVE sessions and reported
 // "2 wrong" while the user's session list showed four more broken Dept_FIN titles (closed sessions) — the list the user
 // reads is the whole history, so the gate must read it too.
-// `--fix` prints the retitle plan; `--apply` writes it: one `custom-title` line appended per session — exactly what
-// Claude Code writes when the user renames a session. A title that cannot be derived safely is listed, never guessed.
+// `--fix` lists the titles that break the rule and what each would be; it never writes them. `--fix --session <id> --apply`
+// names ONE session that has no title yet (a `custom-title` line, what Claude Code writes on /rename). A session that has a
+// title is renamed by the person alone (22/12: "every change of a name is mine to decide").
 import { appendFileSync, readFileSync } from "node:fs";
 import {
   listPeers,
@@ -36,6 +37,8 @@ const storedOfLive = (peers: PeerSession[]): StoredSession[] =>
     peers.flatMap((p) => (p.projectDir ? [p.projectDir] : p.cwd ? [projectDirName(p.cwd)] : [])),
   );
 
+const PERSON = "a session that has a title is renamed by the person alone (/rename), no command does it";
+
 function fixTitles(repo: string, apply: boolean): void {
   const all = listStoredSessions(knownRoots());
   const stored = all.filter((s) => s.title && s.problem && (!repo || s.repo.toLowerCase() === repo));
@@ -43,7 +46,6 @@ function fixTitles(repo: string, apply: boolean): void {
     console.log("zemory peers --fix: ✓ no session title breaks the rule.");
     return;
   }
-  let done = 0;
   let left = 0;
   for (const s of stored) {
     // A session the host moved to a new id is one session: a correct title on another id of its chain is its title
@@ -57,21 +59,13 @@ function fixTitles(repo: string, apply: boolean): void {
       console.log(`  ? ${s.repo || "(no repo)"}  "${s.title}" — ${s.problem} — no repo or no start day to build a title from, left as it is`);
       continue;
     }
-    console.log(`  ${apply ? "✓" : "→"} ${s.repo}  "${s.title}"  →  "${next}"`);
-    if (apply) {
-      const text = readFileSync(s.file, "utf8");
-      appendFileSync(s.file, (text.endsWith("\n") ? "" : "\n") + JSON.stringify({ type: "custom-title", customTitle: next, sessionId: s.sessionId }) + "\n");
-      done++;
-    }
+    console.log(`  → ${s.repo}  "${s.title}"  →  "${next}"`);
   }
-  console.log(
-    apply
-      ? `zemory peers --fix --apply: ${done} session(s) retitled, ${left} left as they are (no repo or no start day). A VS Code tab may show the new title only after a reload.`
-      : `zemory peers --fix: ${stored.length - left} retitle(s) planned, ${left} left as they are (no repo or no start day) — add --apply to write.`,
-  );
+  console.log(`zemory peers --fix: ${stored.length} title(s) break the rule, ${left} of them with no name to propose. Nothing was written: ${PERSON}.`);
+  if (apply) process.exitCode = 1;
 }
 
-/** `--fix --session <id>`: title ONE session by its repo and start day (skill session-open), whatever title it holds now. */
+/** `--fix --session <id>`: name ONE session that has no title yet, by its repo and start day (skill session-open). */
 function titleOne(id: string, apply: boolean): void {
   const all = listStoredSessions(knownRoots());
   const s = all.find((x) => x.sessionId === id);
@@ -85,12 +79,17 @@ function titleOne(id: string, apply: boolean): void {
     return;
   }
   const next = titleForSession(s, all);
+  if (s.title) {
+    console.log(`zemory peers --fix --session: "${s.title}"${s.problem ? ` breaks the rule: ${s.problem}` : ""}${next && next !== s.title ? ` (the rule gives "${next}")` : ""}. Nothing was written: ${PERSON}. Tell them in one line.`);
+    if (apply) process.exitCode = 1;
+    return;
+  }
   if (!next) {
     console.log(`zemory peers --fix --session: no title to build for ${id} (repo "${s.repo}", no start day yet) — run it again after the first reply.`);
     process.exitCode = 1;
     return;
   }
-  console.log(`  ${apply ? "✓" : "→"} ${s.repo}  "${s.title ?? "(untitled)"}"  →  "${next}"`);
+  console.log(`  ${apply ? "✓" : "→"} ${s.repo}  (untitled)  →  "${next}"`);
   if (!apply) {
     console.log("zemory peers --fix --session: add --apply to write.");
     return;
@@ -141,7 +140,7 @@ export function cmdPeers(args: string[]): void {
     }
     console.log(
       bad.length || named.size
-        ? `zemory peers --all: ${bad.length} of ${stored.length} stored session title(s) break the rule${bad.length ? " — `zemory peers --fix` shows the retitle plan" : ""}` +
+        ? `zemory peers --all: ${bad.length} of ${stored.length} stored session title(s) break the rule${bad.length ? " — `zemory peers --fix` lists them" : ""}` +
             `; ${named.size} live messaging name(s) break it (reported only: a rename is the person's decision).`
         : `zemory peers --all: ✓ every titled session on disk follows the rule (${stored.length} sessions), and every live messaging name.`,
     );

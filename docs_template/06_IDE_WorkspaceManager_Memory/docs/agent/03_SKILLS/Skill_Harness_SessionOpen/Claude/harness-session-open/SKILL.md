@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 16
+version: 17
 type: process
 checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v16 #54ade59c3eb4
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v17 #9933daf3ec88
 ---
 
 # session-open — opening a session and getting back to work
@@ -51,7 +51,7 @@ step before the task, in this order, without asking.
   measure again.
 - `zemory peers --fix --session <id> --apply` only appends a title line to the transcript. A running Claude Code writes the
   title it holds back over it (one record of the new title, then 48 of the old) and the messaging name never follows it, so
-  it serves a session that is not running.
+  it serves a session that is not running. It writes only where there is no title; a session that has one is never written to.
 - A session the host moved to a new id (the previous transcript ends with `continued-in` pointing at this one) keeps the
   title of the day the session first opened. `--fix` proposing the day of the new id is wrong: set the first day's title.
 - The title rule: `_Host/IDE` § Sessions and messages between sessions. `<Brand>` is the maker of the agent (`Claude`,
@@ -115,10 +115,10 @@ step before the task, in this order, without asking.
   deletes or overwrites · spends tokens or money of the person · two items compete and the ledger does not order them.
 
 ## Check
-- At the end of the first reply (the hook titles at the first message; an interim title ends at the next one),
-  `zemory peers --fix --session <id>` answers "already follows the rule" and `ListAgents` names this session by its title;
-  otherwise the session types `/rename <title>` itself (step 1). A reply that asks the person to type `/rename` or to set the
-  title in the session list skipped step 1.
+- At the end of the first reply (the hook titles an untitled session at the first message), `zemory peers --fix --session <id>`
+  answers "already follows the rule" and `ListAgents` names this session by its title. Still NO title: the session types
+  `/rename <title>` itself (step 1), it does not ask the person to. A title that breaks the rule: told to the person in one
+  line, and left as it is.
 - The read-first hook lets any call but Read, and the end of the first turn, through only after step 2.
 - The step 4 report says what the previous session's last replies added to the handover block, or that they added nothing; a
   report without it skipped step 3 item 2.
