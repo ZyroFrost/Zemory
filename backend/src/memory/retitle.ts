@@ -124,8 +124,8 @@ export function transcriptOrigins(project: string): Map<string, string> {
 
 /**
  * The titles a project's sessions would get. Built from the SOURCE title (never from a title set earlier), so a second run
- * plans the same thing. Two sessions landing on one title: the later one gets `_2`, `_3` … after the date (02-48) — but
- * two ids of one moved session (`origins`) are one session and get the same title, dated by the first id's start.
+ * plans the same thing. Two sessions landing on one title: the first has it, the later one keeps the title it has (the person
+ * 22/12: nothing ever follows the date) — but two ids of one moved session (`origins`) are one session and get the same title, dated by the first id's start.
  * A planned title the rule check (`standardTitle`) rejects is not offered.
  */
 export function planRetitle(
@@ -144,7 +144,7 @@ export function planRetitle(
     const first = byId.get(chainOf(s.id));
     return (first ? first.started_at ?? first.ended_at : null) ?? s.started_at ?? s.ended_at;
   };
-  const seen = new Map<string, number>();
+  const taken = new Set<string>();
   const given = new Map<string, string>(); // `<chain> <built title>` → the title that chain was given
   // A source title that already follows 02-48 (a Claude/Codex session the agent titled itself) is left as it is:
   // rebuilding it from its own text gave Tarot_Study_Claude_TarotStudyClaude22112026_22-11-2026 (PC, 22/11).
@@ -152,7 +152,7 @@ export function planRetitle(
   const ok = (t: string | null, s: SessionRow): boolean => standardTitle(t, repo, { topic: webChat(s.source) });
   // an older title (the folder as its repo part) holds the same name as its new form (21/12, titleRepo)
   const asNew = (t: string): string => (t.startsWith(repo + "_") ? titleRepo(repo) + t.slice(repo.length) : t);
-  for (const s of rows) if (ok(s.raw, s)) seen.set(asNew(s.raw as string), 1);
+  for (const s of rows) if (ok(s.raw, s)) taken.add(asNew(s.raw as string));
   return rows.map((s) => {
     const base: RetitleRow = { id: s.id, source: s.source, raw: s.raw, current: s.shown ?? s.raw, next: null };
     if (ok(s.raw, s)) return { ...base, why: "already follows the rule" };
@@ -161,9 +161,8 @@ export function planRetitle(
     const key = `${chainOf(s.id)} ${b.title}`;
     let title = given.get(key);
     if (!title) {
-      const n = (seen.get(b.title) ?? 0) + 1;
-      seen.set(b.title, n);
-      title = n === 1 ? b.title : `${b.title}_${n}`;
+      if (taken.has(b.title)) return { ...base, why: `another session has "${b.title}"` };
+      taken.add((title = b.title));
       given.set(key, title);
     }
     if (!ok(title, s)) return { ...base, why: `"${title}" breaks the rule <Repo>_<Brand>_<d-m-yyyy>` };
