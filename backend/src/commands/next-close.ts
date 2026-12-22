@@ -47,7 +47,7 @@ export function flowDrift(texts: Record<string, string>, flow: Flow): string[] {
 export function liveRuns(repo: string, sid: string, now = Date.now()): string[] {
   const dir = join(repo, "docs", ".harness-state", "heartbeat");
   const out: string[] = [];
-  let names: string[] = [];
+  let names: string[];
   try { names = readdirSync(dir).filter((n) => n.endsWith(".beat")); } catch { return out; }
   for (const n of names) {
     try {

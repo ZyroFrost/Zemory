@@ -100,6 +100,15 @@ function downloadName(name: string | null, mime: string, sha256: string, day: st
   return `zemory-${d}${sha256.slice(0, 8)}.${ext}`;
 }
 
+/** The `content-disposition` of a file shown in the page. A header holds Latin-1 only, so a Vietnamese name goes in `filename*`
+ *  (RFC 5987) beside a plain ASCII one; put in raw, it threw and the picture never loaded. */
+export function inlineDisposition(name: string): string {
+  const plain = name.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^\x20-\x7e]|["\\]/g, "_");
+  if (plain === name) return `inline; filename="${name}"`;
+  const enc = encodeURIComponent(Buffer.from(name, "utf8").toString("utf8")).replace(/['()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  return `inline; filename="${plain}"; filename*=UTF-8''${enc}`;
+}
+
 /** Bytes of ONE attachment, by content hash. `null` when unknown or body-less (`ref`). */
 export function attachmentBlob(
   sha256: string,

@@ -43,7 +43,7 @@ export function firstMessage(oldName: string, next: string): string {
 function sessionRecords(): Array<{ pid: number; sessionId: string; cwd: string; name: string }> {
   const dir = join(claudeHome(), "sessions");
   const out: Array<{ pid: number; sessionId: string; cwd: string; name: string }> = [];
-  let files: string[] = [];
+  let files: string[];
   try { files = readdirSync(dir).filter((f) => /^\d+\.json$/.test(f)); } catch { return out; }
   for (const f of files) {
     try {
@@ -84,12 +84,12 @@ export async function cmdNext(args: string[]): Promise<void> {
   if (!me) return fail(`this session (${sid}) has no registry file with a live claude.exe: nothing done`);
   const repo = findProjectRoot(me.cwd) ?? me.cwd;
   const transcript = join(projectDir(repo), sid + ".jsonl");
-  let text = "";
+  let text: string;
   try { text = readFileSync(transcript, "utf8"); } catch { return fail("this session's transcript is not on disk: " + transcript); }
   const spent = spentOf(repo, transcript);
   // the machine half of session-close first (flow.json of the skill); --check and --dry write nothing
   const run = closeRun(repo, sid, check || dry);
-  let status = "";
+  let status: string;
   try { status = execFileSync("git", ["-C", repo, "status", "--short"], { encoding: "utf8", windowsHide: true }); } catch (e) { return fail("git status failed in " + repo + ": " + String((e as Error).message).split("\n")[0]); }
   const gaps = [...closeGaps(text, status), ...run.gaps];
   const live = pr.procs.map((p) => p.pid);

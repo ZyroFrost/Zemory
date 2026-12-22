@@ -109,7 +109,7 @@ function agentMemoryOf(root: string, home: string): { dir: string; files: number
   const key = root.replace(/[^A-Za-z0-9]/g, "-");
   for (const k of [key, key.charAt(0).toLowerCase() + key.slice(1), key.charAt(0).toUpperCase() + key.slice(1)]) {
     const dir = join(home, ".claude", "projects", k, "memory");
-    let files = 0;
+    let files: number;
     try { files = readdirSync(dir).length; } catch { continue; }
     if (files) return { dir, files };
   }

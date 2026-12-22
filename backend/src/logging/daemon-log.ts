@@ -15,7 +15,7 @@
 // Fail-open at every step (constitution article 9): logging must never be the thing that kills
 // the process it exists to record.
 
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { renameSync, statSync, appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { currentMemoryDir } from "../memory/db.js";
 
@@ -75,11 +75,29 @@ export function killedFromOutside(heartbeat: string | null, pid: number): boolea
   return !!m && Number(m[1]) === pid && !m[2];
 }
 
+/** Over this the log becomes `daemon.log.1` (the one before it goes) and a new one starts: one noisy day in October left 120 MB,
+ *  and the log screen reads the file whole. */
+export const LOG_MAX_BYTES = 20 * 1024 * 1024;
+const ROTATE_CHECK_EVERY = 500;
+let sinceCheck = ROTATE_CHECK_EVERY; // the first line of a process checks
+
+export function rotateLog(file: string, max: number = LOG_MAX_BYTES): boolean {
+  try {
+    if (statSync(file).size <= max) return false;
+    renameSync(file, `${file}.1`);
+    return true;
+  } catch {
+    return false; // no log yet, or another process holds it: the next check tries again
+  }
+}
+
 export function daemonLog(line: string): void {
   const msg = `${new Date().toISOString()} ${line}`;
   console.error(msg);
   try {
-    appendFileSync(join(logsDir(), "daemon.log"), msg + "\n");
+    const file = join(logsDir(), "daemon.log");
+    if (++sinceCheck > ROTATE_CHECK_EVERY) { sinceCheck = 0; rotateLog(file); }
+    appendFileSync(file, msg + "\n");
   } catch {
     /* disk full / permission — never let logging crash the daemon */
   }

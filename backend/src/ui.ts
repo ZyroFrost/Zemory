@@ -33,7 +33,7 @@ import { borrowCookies, dropBackup, findBorrowSource, jarHasSession, restoreProf
 import { listConnections, probeDue, webProfileDir } from "./memory/connections.js";
 import { currentMemoryDb, currentMemoryDir, openMemory } from "./memory/db.js";
 import { applyRetitle, displayTitles, planRetitle } from "./memory/retitle.js";
-import { attachmentBlob, attachmentsFor } from "./memory/attachments.js";
+import { attachmentBlob, inlineDisposition, attachmentsFor } from "./memory/attachments.js";
 import type { AttachmentMeta } from "./memory/attachments.js";
 // `recall` (hybrid+rerank) is NO LONGER called from the daemon — it is the expensive layer, now run in
 // a child process via `deepSearchChild`. This surface only keeps the CHEAP path (`search` = FTS + filters).
@@ -288,6 +288,19 @@ import { parsePathMap, relayHook } from "./memory/hook-relay.js";
 import { deferHarnessCheck } from "./memory/capture-hook.js";
 import { harnessNoteInWorker } from "./jobs/harnessworker.js";
 import { HookLanes } from "./jobs/hookpool.js";
+
+/** A route that throws still answers: with no reply the caller waits for ever (13/12: two buttons span on, a Vietnamese file name in
+ *  a header and a locked browser profile). The reason goes to daemon.log and to the caller. */
+export function alwaysAnswers(route: (req: IncomingMessage, res: ServerResponse) => Promise<unknown>): (req: IncomingMessage, res: ServerResponse) => void {
+  return (req, res) => {
+    route(req, res).catch((e: unknown) => {
+      daemonLog(`route ${req.method} ${(req.url ?? "").split("?")[0]} failed: ${e instanceof Error ? (e.stack ?? e.message) : e}`);
+      if (res.headersSent) return void res.destroy();
+      res.writeHead(500, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: e instanceof Error ? e.message : String(e) }));
+    });
+  };
+}
 
 /** The daemon's hook workers (jobs/hookpool.ts): a fast lane and a slow lane, one worker each. ZEMORY_HOOK_WORKERS=0 ⇒ none:
  *  hooks run inline, as before. */
@@ -2678,7 +2691,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     return true;
   };
 
-  const server = createServer(async (req, res) => {
+  const server = createServer(alwaysAnswers(async (req, res) => {
     if (!guard(req, res)) return;
     const u = new URL(req.url ?? "/", "http://x");
     const p = u.pathname;
@@ -3772,8 +3785,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         "content-length": String(a.bytes.length),
         // `inline` = still shown in the page, but GIVES A NAME for "Save image as" — otherwise
         // the browser takes the last path segment and every image saves as "attachment".
-        // The name has forbidden characters filtered in `downloadName()`, so putting it in a header is safe.
-        "content-disposition": `inline; filename="${a.name}"`,
+        "content-disposition": inlineDisposition(a.name),
         "cache-control": "private, max-age=31536000, immutable",
         // Images sent into the chat by other people: stop the browser from guessing the type and block
         // cross-site embedding, in case an "image" is really HTML.
@@ -4260,8 +4272,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       try {
         const f = join(logsDir(), "daemon.log");
         if (!existsSync(f)) return json(res, { ok: true, lines: [], file: f });
-        // Reads the WHOLE file then cuts the tail: this log is rotated by the daemon itself, and reading backwards block by block
-        // is far more complex for a file of a few MB. The `tail` cap limits the expensive part on output.
+        // Reads the WHOLE file then cuts the tail: the log is kept under LOG_MAX_BYTES (logging/daemon-log.ts), and reading
+        // backwards block by block is far more complex for a file of a few MB. The `tail` cap limits the expensive part on output.
         const all = readFileSync(f, "utf8").split(SPLIT_LINES).filter(Boolean);
         const hit = needle ? all.filter((l) => l.includes(needle)) : all;
         return json(res, { ok: true, lines: hit.slice(-tail), file: f, total: hit.length });
@@ -4681,7 +4693,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // show an old cached page after an edit + restart.
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     res.end(readFileSync(join(FRONTEND_DIR, "pages", "app.html"), "utf8"));
-  });
+  }));
 
   // FIXED port so the UI always lives at one address (bookmarkable, and the
   // browser keeps its localStorage — a random port lost it every run). If it is
