@@ -44,7 +44,7 @@ export interface Unclosed { id: string; title: string; at: Date; edits: number; 
 
 /**
  * When the agent last answered in a session: the time on its last assistant line, 0 when it has none. Never the file's own time:
- * titling a session writes to its file, and on 22/12 that picked the wrong session in 8 of 26 repos (Dept_XY sent back to 1/10).
+ * titling a session writes to its file, and on 22/12 that picked the wrong session in 8 of 26 repos (one was sent back almost three months).
  * A resume that only looks leaves no answer, so it does not count either.
  * Plain JavaScript with no outside name but `readTail(bytes)`: its text is copied into the guard too.
  */
