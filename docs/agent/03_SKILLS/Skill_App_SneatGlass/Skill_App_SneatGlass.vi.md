@@ -1,5 +1,5 @@
 ---
-version: 146
+version: 148
 lang: vi
 ---
 
@@ -123,8 +123,10 @@ lang: vi
   px. Người dùng kéo tay nắm thả lên hàng 2 hoặc xuống dưới thanh để ghim cụm ở đó (cài đặt của họ; Cài đặt > Bố cục đưa về tự
   động); ghim ở hàng 2 mà thiếu chỗ thì tab dư vào "Thêm (n)". Điện thoại giữ hàng 3. [tabs-cluster] Mỗi người kéo một tab thả
   vào chỗ khác để đổi thứ tự các tab của nhóm; thứ tự là của họ, giữ riêng từng nhóm, Cài đặt > Bố cục đưa mọi nhóm về thứ tự
-  menu (v58). [tabs-reorder] **Hàng 2 chia khu, ở mọi app** (v58): nút của trang, rồi thông tin - chữ và số về trang, trong
-  `.page-info` - rồi cụm tab khi nó đứng ở hàng 2; khu thông tin cách khu nút bằng khe của hàng và một vạch ngăn mờ, cụm tab tách
+  menu (v58). [tabs-reorder] **Hàng 2 chia khu, ở mọi app** (v58): nút của trang, rồi thông tin nếu app có khai - chữ và số về trang, trong
+  `.page-info` ((v148) khu này không có mặc định: chỉ app cần nhiều thông tin cạnh trang, như app đối chiếu, mới có và khai bằng
+  `<html data-page-info>`; trang báo cáo nói kỳ bằng bộ lọc, ngày dữ liệu để trong chú thích của thẻ số; trang của một bản ghi
+  được ghi tên bản ghi đó) [info-declared] - rồi cụm tab khi nó đứng ở hàng 2; khu thông tin cách khu nút bằng khe của hàng và một vạch ngăn mờ, cụm tab tách
   chỉ bằng khung riêng của nó - trước nó chỉ có khe của hàng, không thêm vạch ngăn và đệm riêng (v60: "nó bị cách tới 2 lần");
   không chữ nào nằm lẫn giữa các nút. **Hàng 2 quản lý theo cụm** (v62, 11/11): các nút của trang đứng liền nhau trong MỘT
   cụm có khung và tay nắm, tin của trang trong một cụm có khung, tay nắm và mép kéo để thu ngắn (chữ dư thành "…"), cụm tab là cụm
@@ -183,7 +185,7 @@ lang: vi
   được phân trang (v115, mọi app): danh sách có thể quá
   một trang thì không cắt còn N dòng mới nhất, cũng không vẽ hết - API nhận `limit` + `offset` và trả `total`, trang hiện
   `Pager` của khung (khung 1.52.0, `PageCard({pager})`, `usePaged`) dưới các dòng; số dòng mỗi trang (20 · 50 · 100 · 200,
-  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. Mỗi ý một bộ lọc (v117, mọi app): không có hai bộ lọc trên một trang cùng cho chọn những thứ như nhau hoặc chia dòng như nhau; nhóm và các thành viên của nó là một bộ lọc dạng cây (khung 1.54.0 `Option.parent`: chọn nhóm là chọn cả nhóm). Hai trường cùng một khái niệm (tên ngắn và tên đầy đủ của cùng một người, một mã và tên của nó, một nhóm và loại của nó) chỉ giữ một bộ lọc (v119). [filter-dup] Mỗi loại bộ lọc một lần trên một trang (v142, mọi app): không có hai bộ lọc cùng tên, và chỉ MỘT bộ lọc trên trục thời gian (năm, quý, tháng, tuần, ngày, kỳ) - cách chia kỳ (tháng · quý · tuần) và mọi phần của kỳ được chọn ngay trong bộ lọc kỳ (khung 1.77.0 `DateRange` `grains`), không bao giờ là một bộ lọc kỳ thứ hai đứng cạnh. [filter-kind] Thẻ lật mặt không làm xê dịch gì khác (v119, mọi app): các mặt không quyết định cỡ thẻ (hai mặt đứng chung một chỗ), trạng thái đang tải của một mặt nằm trong chính mặt đó, không chèn lên trên nội dung, và lúc quay 3D không làm thanh cuộn hiện ra hay biến mất. [flip-steady] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
+  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. Mỗi ý một bộ lọc (v117, mọi app): không có hai bộ lọc trên một trang cùng cho chọn những thứ như nhau hoặc chia dòng như nhau; nhóm và các thành viên của nó là một bộ lọc dạng cây (khung 1.54.0 `Option.parent`: chọn nhóm là chọn cả nhóm). Hai trường cùng một khái niệm (tên ngắn và tên đầy đủ của cùng một người, một mã và tên của nó, một nhóm và loại của nó) chỉ giữ một bộ lọc (v119). [filter-dup] Mỗi loại bộ lọc một lần trên một trang (v142, mọi app): không có hai bộ lọc cùng tên, và chỉ MỘT bộ lọc trên trục thời gian (năm, quý, tháng, tuần, ngày, kỳ) - cách chia kỳ (tháng · quý · tuần) và mọi phần của kỳ được chọn ngay trong bộ lọc kỳ (khung 1.77.0 `DateRange` `grains`), không bao giờ là một bộ lọc kỳ thứ hai đứng cạnh; một phần của ngày sinh (tháng sinh) là trường của một người, không phải trục thời gian (v147). [filter-kind] Thẻ lật mặt không làm xê dịch gì khác (v119, mọi app): các mặt không quyết định cỡ thẻ (hai mặt đứng chung một chỗ), trạng thái đang tải của một mặt nằm trong chính mặt đó, không chèn lên trên nội dung, và lúc quay 3D không làm thanh cuộn hiện ra hay biến mất. [flip-steady] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
   không có danh sách để lọc: không đòi bộ lọc, và hộp lỗi đó là một khối khi đo lề đều (v108, Audit khi dữ liệu sập). [filter-set] [bar-works] [pad-even]
 - **Cả app co giãn theo cửa sổ từ một khuôn thiết kế** (v50): đã đăng nhập, trang vẽ trên 1920 x 1080 rồi zoom = min(rộng/1920, cao/1080), không quá 1, không dưới
   0,7, nên kéo cửa sổ không làm bố cục xô lệch; điện thoại (768 px trở xuống) không co. Mỗi người tắt được ở Cài đặt › Bố cục

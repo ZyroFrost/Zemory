@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 40
+version: 41
 type: process
 checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
-from: _Store/03_SKILLS/Skill_Harness_SessionClose @v40 #86a5d02dda7f
+from: _Store/03_SKILLS/Skill_Harness_SessionClose @v41 #bd627aef260c
 ---
 
 # session-close — closing a session / writing the ledgers
@@ -21,13 +21,13 @@ from: _Store/03_SKILLS/Skill_Harness_SessionClose @v40 #86a5d02dda7f
   person, stopped by the session that opened it (skill `session-launch` Step 8), switched — and a case about to be closed
   (skill `task-case`) ⇒ this skill runs FIRST, on the state at that moment. Work not finished goes to `04_TODO` as `[~]`: how far
   it got, the next step, where its files are. Only then is the session stopped or the case closed.
-- **Told by another session that it is about to be closed** (a `SendMessage` from the one that opened it) ⇒ run this skill,
+- **Told by another session that it is about to be closed** (a letter from the one that opened it) ⇒ run this skill,
   commit the ledgers, and answer that session with the ledger commit and every piece of work from another repo it still holds.
 - **Replaced by a newer session of this repo** (the person opened a new one, or a new session says it takes over) ⇒ run this
   skill on the state at that moment, then stop every loop, monitor, mail waiter and scheduled wake-up of this session, so what
   still runs reports to the new session only; tell the new session what still runs and where each one is watched. The running
   work itself (a job, a unit, a load) is not stopped — only its watch moves (`Skill_Harness_SessionOpen` step 3 item 3).
-- **Holding work from another repo** (a task received by `SendMessage` or by mail whose result has not gone back) ⇒ the session
+- **Holding work from another repo** (a task received by letter whose result has not gone back) ⇒ the session
   is NOT closed: send the result, or its state and what is left, to the session that gave it, and say so to whoever asked for
   the close.
 - **Asked to write the docs ⇒ finish the work in hand, then the books, then tell the person to close** (the requester 05/12:
@@ -283,7 +283,7 @@ the handover.
 - A task another repo handed over (skill `session-launch`) is written into `04_TODO.md` before the close, so the cleared
   session builds it; the report names the address the result goes back to.
 - It refuses ⇒ do what it names (finish the close, commit) and run it again. Another live session in the repo ⇒ never a
-  second one: the work goes to that session by `SendMessage`.
+  second one: the work goes to that session by letter (`Skill_Harness_Message`).
 - Not spent ⇒ the session goes on working.
 
 ## The documents that go with a change (`Rule_Gate_34_DocsFollowChange`)

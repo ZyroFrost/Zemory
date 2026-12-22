@@ -340,6 +340,10 @@
       "re": "^(?:[^\\n]*|(?![a-z]:/|/)[\\s\\S]*)\\.docx\\b|\\bfrom\\s+docx\\s+import\\b|\\bimport\\s+docx\\b|require\\(['\"]docx['\"]\\)|\\bfrom\\s+['\"]docx['\"]"
     },
     {
+      "dir": "docs/agent/03_SKILLS/Skill_Harness_Message",
+      "re": "\\bmsg\\s+send\\s+(-|[\"'])"
+    },
+    {
       "dir": "docs/agent/03_SKILLS/Skill_Harness_RuleGate",
       "re": "(^|[\\s/\\\\'\"])docs_template[\\\\/]+_Store[\\\\/]+(01_LAW|02_STRUCTURE|03_SKILLS)"
     },

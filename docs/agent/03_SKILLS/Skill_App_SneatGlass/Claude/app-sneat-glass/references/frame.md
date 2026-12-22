@@ -45,7 +45,10 @@
   pinned to row 2 with too little room, the tabs left over go under "Thêm (n)". A phone keeps row 3. [tabs-cluster] Each
   person reorders the tabs of a group by dragging one onto another place; the order is theirs and kept per group, Settings >
   Layout puts every group back on the menu order (v58). [tabs-reorder] **Row 2 stands in zones, in every app** (v58): the page's
-  buttons, then its info - words and figures about the page, in `.page-info` - then the tab cluster when it stands in row 2,
+  buttons, then its info where the app declares one - words and figures about the page, in `.page-info` - then the tab cluster when it stands in row 2,
+  (v148) **the info zone is not a default**: a page has none unless its app needs many facts beside the page and says so with
+  `<html data-page-info>` (a reconciliation app). A report page shows its period in its filter, and the date its data
+  runs to in the tip of its figure cards - never in an info zone added for it. A page of one record may name that record there. [info-declared]
   the info zone apart from the buttons by the row's room and a faint divider, the tab cluster by its own frame alone - only the
   row's gap before it, never a divider and room of its own on top (v60: "nó bị cách tới 2 lần"); no words stand loose among the
   buttons. **Row 2 is managed in clusters** (v62, 11/11): the page's buttons stand side by side in ONE framed cluster
@@ -65,7 +68,7 @@
   **The seek group is the fourth cluster** (v64, 12/11: "khu vực filter search tính là 1 khu vực riêng thứ 4 và dời được"):
   framed and led by a grip like the others; by default (and left automatic) it is anchored at the row's right end ("filter luôn
   neo bên phải như cũ… mặc định nó dính vào đó… khi người dùng kéo thì vẫn dc"); the person drags it elsewhere, and drags one pinned
-  filter onto another to reorder them, as tabs ("kéo dc từng khung filter giống tab"). Every person opens row 2 on **tabs, page buttons, page info, seek group** until they
+  filter onto another to reorder them, as tabs ("kéo dc từng khung filter giống tab"). Every person opens row 2 on **tabs, page buttons, page info (where declared), seek group** until they
   drag ("mặc định… luôn là tab, nút trang, thông tin, filter… khi nào người dùng kéo mới đổi"). **Pinned filters
   never run over another cluster**: each one on the bar keeps a width it can be pressed at ("1 khung filter nhỏ xíu cũng ko bấm
   vào dc"); the first pinned ones that fit stand there, the others wait in the popover; measured in the page's own px, so each
@@ -113,7 +116,7 @@
   is paged (v115, every app): a list whose rows can
   pass one page is never cut to its newest N rows nor drawn whole - its API takes `limit` + `offset` and answers `total`, and
   the page shows the frame's `Pager` (shell 1.52.0, `PageCard({pager})`, `usePaged`) under the rows; the rows a page holds
-  (20 · 50 · 100 · 200, default 50) are the person's choice per app, in Settings > Layout > This app only and at the pager. One filter per idea (v117, every app): no two filters of a page offer the same choices or split the rows the same way; a group and its members are one tree slicer (shell 1.54.0 `Option.parent`: a group ticks all its members). Two fields of one concept (a short and a full name of the same person, a code and its name, a group and its type) keep one filter (v119). [filter-dup] One kind of filter once a page (v142, every app): no two filters of one name, and ONE filter on the time axis (year, quarter, month, week, day, period) - how the period is cut (month · quarter · week) and any part of it are chosen inside the period filter (frame 1.77.0 `DateRange` `grains`), never a second period filter beside it. [filter-kind] A card that turns over moves nothing else (v119, every app): its faces never decide its size (both stand in one place), a loading state of a face stands inside that face, never inserted above the content, and a 3D turn never makes a scrollbar come or go. [flip-steady] [card-not-empty] A page that shows the frame's load error (`.message.danger[role=alert]`) has no
+  (20 · 50 · 100 · 200, default 50) are the person's choice per app, in Settings > Layout > This app only and at the pager. One filter per idea (v117, every app): no two filters of a page offer the same choices or split the rows the same way; a group and its members are one tree slicer (shell 1.54.0 `Option.parent`: a group ticks all its members). Two fields of one concept (a short and a full name of the same person, a code and its name, a group and its type) keep one filter (v119). [filter-dup] One kind of filter once a page (v142, every app): no two filters of one name, and ONE filter on the time axis (year, quarter, month, week, day, period) - how the period is cut (month · quarter · week) and any part of it are chosen inside the period filter (frame 1.77.0 `DateRange` `grains`), never a second period filter beside it; a part of a birth date (a birth month) is a field of a person, not the time axis (v147). [filter-kind] A card that turns over moves nothing else (v119, every app): its faces never decide its size (both stand in one place), a loading state of a face stands inside that face, never inserted above the content, and a 3D turn never makes a scrollbar come or go. [flip-steady] [card-not-empty] A page that shows the frame's load error (`.message.danger[role=alert]`) has no
   list to filter: an empty filter set is not asked of it, and that error box is one part for the even padding (v108, Audit
   with its data down). [filter-set] [bar-works] [pad-even]
 - **Every stop of the path is a page** (v53): every node of the menu is a page - a leaf the app's page, a branch (a
