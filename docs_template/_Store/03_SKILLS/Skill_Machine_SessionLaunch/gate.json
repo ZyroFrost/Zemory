@@ -1,0 +1,28 @@
+{
+  "trigger": "mở session · mở phiên bên · giao cho repo · nhờ phiên bên kia làm",
+  "prompt": {
+    "kind": "session-launch",
+    "re": "\\b(mo (session|phien)|mo claude o|mo repo|giao (viec )?cho (repo|phien)|nho phien (ben kia|khac)|phien ben (kia|repo)|mo (1|mot) dong (phien|cmd|session)|mo nhieu (phien|cmd|session)|tuan tu|tung (app|repo|phien|cai) (mot|1))\\b",
+    "text": "[zemory] Work for another repo: follow skill session-launch - repo from D:/_ConfigVault/claude-code/repos.md, no second session where one is live, RAM free >= 1 GB per session, say once what opens (no yes needed), open in a NEW Windows Terminal window of its own (-w new, never a tab beside other sessions) named <Repo>_Claude_<d-m-yyyy> (--name); the first message names the opener and forbids waiting on a person in its own window - every question and the result go back by letter (zemory msg send, skill harness-message); the opener answers and measures the result; several repos one at a time - ONE opened session alive at a time by default: the next opens only after the previous ran session-close and is closed (claude, mail waiter, window); several at once only on the person's word for it, never on your own judgment (speed, spare RAM) - spare RAM lets you PROPOSE more windows with the measure and ask, never open them; close a session only on the person's word, after it ran session-close (docs at that moment, finished or not) and reported its ledger commit, and never while it holds work from another repo."
+  },
+  "block": [
+    {
+      "note": "a request of this kind",
+      "prompt": "mở session bên Dept_XY làm báo cáo tháng"
+    },
+    {
+      "note": "handing work to another repo",
+      "prompt": "giao cho repo App_Hub sửa lỗi đăng nhập"
+    }
+  ],
+  "pass": [
+    {
+      "note": "an unrelated request",
+      "prompt": "sửa màu nút lưu trên trang này"
+    },
+    {
+      "note": "a session of this repo only",
+      "prompt": "làm tiếp việc đang dở"
+    }
+  ]
+}

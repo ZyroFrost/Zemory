@@ -1,0 +1,49 @@
+{
+  "trigger": "dọn download · sắp xếp download · dời file download · file trong download",
+  "prompt": {
+    "kind": "downloads-triage",
+    "re": "\\b(don (dep )?(downloads?|donwloads?)|sap xep (downloads?|donwloads?)|(file|folder|thu muc) (trong |o |tu |nam o )?(downloads?|donwloads?)|(nam |de |o |trong |tu |vao )(folder |thu muc )?(downloads?|donwloads?)|(downloads?|donwloads?) (de|nam) dau|(in|from|into) (the )?downloads( folder)?)\\b",
+    "text": "[zemory] Downloads: follow skill downloads-triage - find each item a home by hash, copy it there, prove the copy identical, then delete the Downloads copy. A move leaves nothing in Downloads; a copy left behind is not a move (the Stop hook checks it).",
+    "act": "(?:[Cc]opy-[Ii]tem|[Mm]ove-[Ii]tem|\\b[Cc]opy\\b|\\b[Mm]ove\\b|[Rr]obocopy|[Xx]copy|\\bcp\\b|\\bmv\\b|[Cc]opy[Ff]ile|shutil\\.(?:copy|move))[^\\n]*[\\\\/][Dd]ownloads[\\\\/]"
+  },
+  "block": [
+    {
+      "note": "a request of this kind",
+      "prompt": "dọn download giúp t"
+    },
+    {
+      "note": "08/12: a file in Downloads was copied to its home and left in Downloads - the door never showed (the request named no Downloads word)",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "Copy-Item \"C:\\Users\\me\\Downloads\\report.docx\" \"D:\\Workspace\\Company\\Org\\_Profile\\Review\\report.docx\""
+      }
+    },
+    {
+      "note": "the same from Bash",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp ~/Downloads/report.docx /d/Workspace/Company/Org/_Profile/Review/"
+      }
+    }
+  ],
+  "pass": [
+    {
+      "note": "an unrelated request",
+      "prompt": "đổi màu nút lưu"
+    },
+    {
+      "note": "only reading a file in Downloads is no move",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "python -m markitdown \"C:\\Users\\me\\Downloads\\report.docx\" -o out.md"
+      }
+    },
+    {
+      "note": "a copy that does not touch Downloads",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp docs/a.md docs/b.md"
+      }
+    }
+  ]
+}

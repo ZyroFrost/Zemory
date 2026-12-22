@@ -1,0 +1,28 @@
+{
+  "trigger": "reset máy · khởi động lại máy · restart máy · lưu các phiên rồi mở lại",
+  "prompt": {
+    "kind": "machine-reset",
+    "re": "\\b(reset (lai )?may|khoi dong lai (cai )?may|restart (lai )?may|reboot (lai )?may|luu (cac |het )?phien (roi |de )?mo lai|(restart|reboot) (the )?(machine|computer|pc|laptop))\\b",
+    "text": "[zemory] A reboot with sessions open: follow skill machine-reset - save every live session and its window place, have each pause at a safe point without closing, reboot, then resume each in its own window."
+  },
+  "block": [
+    {
+      "note": "a request of this kind",
+      "prompt": "reset máy rồi mở lại các phiên giúp t"
+    },
+    {
+      "note": "in English",
+      "prompt": "restart the machine and bring the sessions back"
+    }
+  ],
+  "pass": [
+    {
+      "note": "a session, not the machine",
+      "prompt": "khởi động lại app zemory"
+    },
+    {
+      "note": "an unrelated request",
+      "prompt": "dọn download giúp t"
+    }
+  ]
+}
