@@ -73,6 +73,7 @@ var zRooms = (function () {
       if (has) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, body: w.body, at: m.timestamp, atts: m.atts });
       if (w && w.steps.length) out.push({ repo: repo, role: 'steps', steps: w.steps, body: '', at: m.timestamp });
     });
+    (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l); if (w) out.push({ repo: repo, role: 'peer', from: w.from, to: w.to, id: w.id, body: w.body, at: w.at }); });
     (c.thread.letters || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: l.body, at: l.timestamp, wait: Date.parse(l.timestamp) > Date.parse(c.session.endedAt) }); }); // newer than the session's last word: not read yet
     return out;
   }
@@ -88,17 +89,19 @@ var zRooms = (function () {
     all.sort(function (a, b) { return (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0); });
     // one line written to several members is shown once, with everyone it went to
     var rows = [];
+    var ids = {};
     all.forEach(function (x) {
+      if (x.id) { if (ids[x.id]) return; ids[x.id] = 1; } // a letter between two members of the room is shown once
       var prev = rows[rows.length - 1];
       if (x.role === 'steps' && prev && prev.role === 'steps' && prev.repo === x.repo) { prev.steps = prev.steps.concat(x.steps); return; }
       var twin = x.role === 'user' && rows.slice(-8).filter(function (y) { return y.role === 'user' && y.body === x.body && Math.abs(Date.parse(y.at) - Date.parse(x.at)) < 60000; })[0];
       if (twin) { if (twin.to.indexOf(x.repo) < 0) twin.to.push(x.repo); twin.wait = twin.wait || x.wait; return; }
-      rows.push({ role: x.role, from: x.from, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait });
+      rows.push({ role: x.role, from: x.from, toName: x.to, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait });
     });
     rows = rows.slice(-SHOWN);
     var html = rows.map(function (x) {
       if (x.role === 'steps') return '<details class="rm-steps"><summary>' + (r.members.length > 1 ? esc(nameOf(x.repo)) + ' · ' : '') + esc(t('rm.steps').replace('{n}', x.steps.length)) + '</summary>' + esc(x.steps.join(' · ')) + '</details>';
-      var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(nameOf(x.repo)) : mine ? esc(t('chat.you')) + (r.members.length > 1 ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
+      var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) : mine ? esc(t('chat.you')) + (r.members.length > 1 ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
       return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.wait ? ' · ' + esc(t('chat.waiting')) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
     }).join('') || '<div class="muted">' + esc(t(got < r.members.length ? 'chat.loading' : 'rm.empty')) + '</div>';
     if (r.members.some(function (m) { return !tails[m] && cache[m] && cache[m].session && cache[m].session.messages > TAIL; })) html = '<button class="btn sm rm-more" data-more>' + esc(t('rm.more')) + '</button>' + html;
@@ -134,9 +137,11 @@ var zRooms = (function () {
       if (!s) { cache[repo] = { none: true }; return; }
       var sig = [s.sessionId, s.messages, s.endedAt, tails[repo] || 0].join('|'), old = cache[repo];
       var wait = pending.some(function (p) { return p.repo === repo; });
-      if (old && old.sig === sig && !wait) return;
-      return zGet('/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + (tails[repo] || TAIL) + '&letters=1').then(function (th) {
-        cache[repo] = { sig: sig, session: s, thread: th };
+      // the agents' letters of this repo, both ways: read every tick (a local list), kept beside the thread
+      var mail = zGet('/mail/thread?repo=' + encodeURIComponent(repo)).then(function (m) { return (m && m.letters) || []; }).catch(function () { return old ? old.mail : []; });
+      if (old && old.sig === sig && !wait) return mail.then(function (l) { old.mail = l; });
+      return Promise.all([mail, zGet('/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + (tails[repo] || TAIL) + '&letters=1')]).then(function (r2) {
+        cache[repo] = { sig: sig, session: s, thread: r2[1], mail: r2[0] };
       });
     }).catch(function () {}); // no answer: what is on screen stays, the next tick asks again
   }
