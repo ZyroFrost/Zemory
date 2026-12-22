@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Root_093_Env .env — chỗ riêng DUY NHẤT chứa bí mật của repo
@@ -13,3 +13,9 @@ lang: vi
   - Code đọc bí mật riêng theo tên bằng `vault_conn.private(<TÊN>)` (skill `Skill_Task_VmAutomation`), không in ra.
   - `config/` và `sources/` trỏ secret bằng TÊN env (`password_env`), không chứa giá trị.
   - Template `.env.example` tracked ở gốc (tool ép).
+
+## Phép kiểm
+
+- `zemory conform` (`slot-gate`, `gate.json › conform › ignored`): file nằm trong `.env` mà git theo dõi là đỏ.
+- Bí mật bị ghi vào file git theo dõi thì `Rule_Gate_21_WhatEntersGit` chặn lúc commit; bí mật nào thuộc chỗ này mà không thuộc két của
+  máy do chủ phần phán.

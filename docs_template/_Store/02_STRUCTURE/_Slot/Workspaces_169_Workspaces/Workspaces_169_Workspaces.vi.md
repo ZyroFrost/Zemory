@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Workspaces_169_Workspaces workspaces — đầu ra app làm ra
@@ -35,4 +35,5 @@ Sự thật tách hai bên: xoá `data/` thì app về trạng thái đầu; xo�
 
 ## Phép kiểm
 
-Chưa có phép kiểm máy.
+- `zemory conform` (`slot-gate`, `gate.json › conform › ignored`): `workspaces/` mà git không bỏ qua là đỏ.
+- Bí mật để ở đây thay vì `.env` thì `Rule_Gate_21_WhatEntersGit` bắt lúc commit; tên đơn vị và tên món bên trong do chủ phần phán.

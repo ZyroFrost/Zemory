@@ -1,5 +1,5 @@
 ---
-version: 72
+version: 91
 lang: vi
 ---
 
@@ -151,19 +151,22 @@ lang: vi
   report) thì cuộn ngang ma trận trong khung riêng của nó, không bao giờ tràn ra ngoài panel (v16).
 - **Số trong bảng theo định dạng số của từng người** (v9): Cài đặt > Số của khung chung (đơn vị, số lẻ, làm tròn, dấu phân cách, số âm), lưu trên
   `<html data-num-format>`. Ô số nói nó là gì (`data-rp-num` = `money` · `count` · `pct`) và giá trị gốc (`data-rp-raw`), và
-  hiện đúng định dạng đó (`fmtNum` của khung); số âm tô đỏ mang `text-danger`. Theo khung 1.33.6 (v24, 18/11): số nhỏ hơn đơn vị đã chọn hạ xuống đơn vị nó đủ lớn (275.000 khi chọn `tr` hiện `275 N`), kiểu ngoặc vẫn giữ dấu trừ `(-132)`, số đếm nguyên theo luật (số người) mang `data-rp-whole` và không có phần lẻ. Chart và card KPI giữ cách hiện riêng. [rp-num-format]
+  hiện đúng định dạng đó (`fmtNum` của khung); số đếm có phần lẻ thì giữ phần lẻ, tối đa hai chữ số (v89: 0,08 từng hiện 0), số lẻ người xem chọn cho số đếm là mức hiện ít nhất; số âm tô đỏ mang `text-danger`. Theo khung 1.33.6 (v24, 18/11): số nhỏ hơn đơn vị đã chọn hạ xuống đơn vị nó đủ lớn (275.000 khi chọn `tr` hiện `275 N`), kiểu ngoặc vẫn giữ dấu trừ `(-132)`, số đếm nguyên theo luật (số người) mang `data-rp-whole` và không có phần lẻ. Chart và card KPI giữ cách hiện riêng. [rp-num-format]
 - **Bảng hiện ít nhất mười dòng**, phần còn lại cuộn trong khung của chính nó, và vẫn nằm chung trang với các hình khác (v7);
   mười dòng theo chiều cao thật - dòng hai hàng chữ cao hơn - không phải chiều cao cố định. [rp-table-rows-cap] Bảng duy nhất của trang được cao hết trang, trong khung thật sự cuộn được (v16).
   Mười dòng là sàn, không phải trần: bảng còn phải cuộn thì giãn hết phần màn hình trống dưới trang, tới đáy màn hình - không
   để dòng cuộn trong khung mà dưới trang trống (v17, 14/11). Có hình nằm dưới bảng thì bảng giữ mười dòng. Mười dòng cao hơn vùng dưới thanh trên (`--table-room`) ⇒ hiện số dòng vừa
   vùng đó (v44, Dashboard 30/11 ở D4: dòng hai hàng chữ, mười dòng cần 662 px, vùng chỉ 499). Điện thoại nhận theo độ rộng
-  hoặc chiều cao từ 500 px trở xuống (v45, skill app-screens v2).
+  hoặc chiều cao từ 500 px trở xuống (v45, skill app-screens v2). Một màn hình đứng trước (§0): mười dòng làm trang vượt màn hình thì
+  bảng chỉ hiện số dòng mà trang còn chỗ (v85).
 - **Cách cho bảng vừa panel** (v15, cách giữ rp-no-side-scroll): bảng rộng hơn panel ở lề của kit thì dùng lề ô hẹp; đo cả hàng
   một lần, bảng được nới tới cỡ cần chỉ khi mọi panel của hàng vẫn vừa (donut/chart giữ 15rem), không thì tách hàng thành ít dòng
   đều nhất mà panel nào cũng chứa trọn bảng của nó (năm panel: 3 + 2) - không bao giờ giữ tỉ lệ của report bằng cách cắt chữ;
   tiêu đề xuống dòng giữa các từ, không bẻ giữa một từ; ma trận có trường cột hơn 24 giá trị (80 cửa hàng làm cột) lật lại, các
-  giá trị đó thành dòng, màu đi theo ô; bảng report vẽ rộng từ 60 % trang trở lên đứng riêng một hàng, trừ khi nó để trống từ 40 %
-  dòng đó trở lên (rp-table-slack bên dưới).
+  giá trị đó thành dòng, màu đi theo ô; bảng chỉ đứng riêng một hàng khi các cột
+  của nó cần (rp-panel-alone), dù report đặt nó rộng bao nhiêu (v87).
+- **Cột rộng đúng bằng thứ nó chứa** (v87): mã, ngày, con số chỉ rộng bằng giá trị dài nhất của nó; cột chữ dài nhận hết chỗ còn
+  lại, vẫn thiếu thì xuống dòng.
 - **Không chữ nào của bảng bị cắt** (v76): không "…", không chữ bị xén, không từ bị bẻ đôi qua hai dòng, ở tiêu đề, tên hay dòng
   tổng. Bảng giữ dòng của nó bằng cách cắt chữ là thiếu chỗ y như bảng tràn khỏi panel: hàng tách thành các dòng đều. Chỉ tên kẹp
   hai dòng (`-webkit-line-clamp`) được cắt. Áp cho mọi màn hình, cả điện thoại (v77): bảng trên điện thoại cuộn ngang trong khung của
@@ -173,7 +176,9 @@ lang: vi
   đầu không bao giờ là cột ôm phần chỗ thừa. [rp-table-slack]
 - **Bảng tự cân cột của chính nó** (v82): cột rộng hơn dòng dài nhất của nó quá 60 px nhường chỗ cho tiêu đề của cột khác đang
   xuống hai dòng, hay cho ô đang bị cắt - tiêu đề bị gãy trước, mỗi tiêu đề về một dòng, phần còn lại chia đều; cột đang bị cắt thì
-  không có chỗ để nhường. [rp-col-slack]
+  không có chỗ để nhường. Khung tự làm việc này cho mọi `table[data-resize-id]` (shell 1.78.0): cột ngắn trọn một dòng, cột chữ dài
+  nhất nhận chỗ còn lại. App không tự đặt bề rộng cột ở đó và không đặt `max-width` lên chữ trong ô, vì như vậy cột không dùng được chỗ
+  của nó (v84). [rp-col-slack]
 - **Không cột trống** (v15): ma trận không hiện cột mà mọi số đều trống, như Power BI không hiện mục không có dữ liệu (như dòng
   trống). [rp-blank-cols]
 - **Tiêu đề không là tên trường** (v15): kiểu CamelCase (`StoreName2`, `ShortName`) hay có số bản sao (`Vị Trí1`) thì đọc tên
@@ -203,16 +208,16 @@ lang: vi
   dung của nó. Được đứng một mình chỉ có: panel duy nhất của trang; biểu đồ từ 28 nhóm trở lên; bảng hay ma trận nhiều cột mà chữ
   cần từ 60 % bề rộng hàng - cột chữ dài chỉ tính 320 px vì nó xuống dòng được: bảng ít cột không thành bảng rộng chỉ vì một cột
   chứa cả câu. [rp-panel-alone]
-- **Cột rộng đúng bằng thứ nó chứa** (v87): mã, ngày, con số chỉ rộng bằng giá trị dài nhất của nó; cột chữ dài nhận hết chỗ còn
-  lại, vẫn thiếu thì xuống dòng.
 - **Donut chung dòng** (v78): hai ba donut một dòng, hoặc donut đứng cạnh các visual khác - không bao giờ một mình một dòng,
   không rộng quá nửa trang; legend dài quá phần đầu khung thì xuống dưới tên và xuống dòng, không bao giờ đẩy donut thành một
-  hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Khung từ 480 px
-  trở lên thì legend đứng cạnh vòng, bên phải, rộng vừa chữ (một cột thì tối đa 60 % khung) - không để tên ở mép trái và số ở mép phải của
-  một khung rộng với vòng tròn trơ trọi giữa. Legend cao hơn vòng thì chia 2
-  hoặc 3 cột đứng cạnh vòng, số cột ít nhất đủ để thấp bằng vòng, khi khung còn chỗ theo chiều ngang (v84); class `.donut-fit` của
-  khung (shell 1.78.0) tự tính, app không tự viết luật flex hay cột cho hộp đó. Phần nào có số chính là tỷ lệ thì không ghi tỷ lệ
-  hai lần. [rp-donut-legend]
+  hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Legend đứng ở chỗ
+  panel còn dư, không bao giờ ở một chỗ cố định (v79). Khi legend đứng cạnh vòng, phần dư theo chiều ngang là bề rộng panel trừ vòng,
+  khe và legend; phần dư theo chiều dọc là chiều cao panel trừ cái cao hơn trong hai. Legend nằm dưới vòng khi vừa ở đó và phần dư theo
+  chiều dọc lớn hơn (panel bị ô cao hơn bên cạnh kéo giãn); không thì đứng cạnh vòng, bên phải (panel rộng). Legend rộng vừa chữ của
+  nó (một cột thì tối đa 60 % panel), không để tên ở một mép và số ở mép kia với vòng tròn trơ trọi ở giữa. Legend cao hơn vòng thì chia
+  2 hoặc 3 cột đứng cạnh vòng, số cột ít nhất đủ để thấp bằng vòng, khi panel còn chỗ theo chiều ngang (v84). `.donut-fit` của khung
+  (shell 1.78.0) quyết cả hai việc: hộp chứa vòng và legend mang class đó, app không tự viết luật flex hay cột cho nó. Phần nào có số
+  chính đã là tỷ lệ thì không ghi tỷ lệ hai lần. [rp-donut-legend]
 - **Chart ít mốc là chart nhỏ** (v78; chart theo tháng khi chọn một tháng): line hay area từ hai mốc trở xuống vẽ thành cột;
   chart từ ba mốc trở xuống không bao giờ thành một hàng riêng, dù legend dài - nó gộp lên dòng trên (thành khung thứ tư, dòng
   chia đều), tên xuống hai dòng, legend xuống dòng, không cắt. [rp-few-points]
@@ -257,6 +262,13 @@ lang: vi
   tab thưa gộp lại dưới một chữ ngắn. Nhãn tab tối đa 10 ký tự và hiện đủ. [rp-tab-label]
 - **Tên trang và tab** không mang mã phòng, không có chữ Report / Dashboard / Báo cáo; bảng chỉ một trang thì gọi là Tổng quan.
   [rp-page-name]
+- **Trang tổng quan đứng đầu** (v74): board có trang Tổng quan (Overview) thì trang đó là tab đầu tiên ở mọi danh sách trang của board
+  (dải tab, menu "thêm", thẻ ở trang danh mục) và board mở ra ở trang đó; các trang khác theo sau theo thứ tự đọc.
+  [rp-tab-overview-first]
+- **Một nội dung một trang, dù kỳ nào** (v75): hai trang của một board có cùng visual và cùng measure, chỉ khác kỳ (năm · quý · tháng ·
+  tuần · ngày · giờ), là MỘT trang; kỳ được chọn bằng một công tắc trên thanh trang, và số, trục, phép so với kỳ trước đều đi theo kỳ
+  đã chọn. Visual chỉ có ở một kỳ (trung bình theo thứ trong tuần, MTD, theo giờ) thì hiện khi chọn kỳ đó. Trang có nội dung riêng thì
+  không gộp. Board có các trang chỉ chung một phần lõi thì gộp sau các trang giống hệt nhau. [rp-period-pages]
 - **Visual nào cũng có tiêu đề,** canh trái, một cỡ trên trang; chú giải ở trên bên trái (donut thì bên cạnh). [rp-title]
 - **Tiêu đề và chú giải chia dòng đầu theo độ dài** (v28, 19/11, Dashboard Cons_Gate_102 §7), không chia cố định một nửa: tiêu
   đề chiếm đúng độ rộng của nó trên một dòng, chú giải lấy phần còn lại. Chỉ khi không đứng chung một dòng được thì chú giải mới
@@ -275,6 +287,8 @@ lang: vi
   chỉ chiếm chỗ. Trang khai điều đó (`views={false}` trên khung chung của hệ), khung khi đó không vẽ nút. [rp-no-view-switch]
 
 ## 8. Dựng lại một report
+
+> Bản gốc tiếng Anh của mục này nằm ở `references/rebuild.md`; đọc hết trước khi dựng lại một report thành trang của app.
 
 > 🔄 v26 (18/11) thay v11, khi bản White là report đang thay.
 - **Nội dung mọi report là bản Classic** (v26, 18/11: "dùng classic từ đầu"): trang, visual, số liệu và thứ tự theo
@@ -328,7 +342,7 @@ lang: vi
 | `data-rp-target` = số % (như 85) | một % so chỉ tiêu | màu theo dải [rp-target-graded] |
 | `data-rp-cf` = `good` · `ok` · `warn` · `bad` | giá trị tô theo mức | mỗi mức một màu [rp-value-colour] |
 | `.rp-focus-btn` · `.bar-name` | nút phóng to của chart · tên của thanh xếp hạng | [rp-focus] [rp-rank-name] |
-| `aria-pressed="true"` trên `.rp-focus-btn` · `data-rp-focused` | visual đang phóng to (v29) | không bao giờ trắng [rp-focus-whole] |
+| `aria-pressed="true"` trên `.rp-focus-btn` · `data-rp-focused` | visual đang phóng to (v29) | không bao giờ trắng [rp-focus-whole], hiện đủ số [rp-focus-figures] |
 | `data-rp-screen` = `1` · `2` … | từng màn hình của trang đã tách (v90) | từ màn hình thứ hai không đòi số card tối thiểu [rp-cards] |
 | `data-rp-cards-own` | gốc trang (v29) | chủ bảng đã chốt card riêng: không bù cho đủ bốn [rp-cards] |
 | `bg-label-<ô>` trên `.avatar-initial` | biểu tượng của mỗi thẻ chỉ số | tông của nó - thẻ mặc nền của khung [rp-card-tone] |
@@ -346,6 +360,9 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
 
 ## 10. Kiểm
 
+> Bản gốc tiếng Anh của mục này nằm ở `references/check.md`; đọc hết trước khi nối hay sửa bài kiểm trình duyệt của trang báo cáo, hoặc
+> gọi một board là xong.
+
 - Bài kiểm trình duyệt của repo nhập `scripts/report_layout_check.mjs`, chạy mọi mục `RULES` trên mọi trang báo cáo (mọi màn và
   tab), ở khổ desktop và điện thoại, cả hai theme. Chạy `SELF_TEST` trước: trang tốt qua mọi luật, trang lỗi trượt từng luật,
   nên luật nào cũng đã được chứng minh đỏ. Thêm luật ở đây thì thêm mục ở đó trong cùng lần sửa.
@@ -353,7 +370,7 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   (tăng, giảm, bỏ) và đỏ khi cột không được sắp hoặc một panel rộng ra. Đã chứng minh đỏ trên đúng hai lỗi nó sinh ra để bắt
   (không có giá trị sắp; bề ngang lớn dần) bằng cách chạy trên trang có từng lỗi được đặt lại.
 - `FOCUS_PROBE` (v29, bất đồng bộ) do cùng bài kiểm chạy trên mỗi trang báo cáo ở khổ desktop: lần lượt bấm từng nút phóng to,
-  chạy [rp-focus-whole] trên visual đang phóng, rồi bấm lại. Bảy luật của v28 có cổng máy từ v29: [rp-cards] (trang có chart mà
+  chạy [rp-focus-whole] trên visual đang phóng và, khi các mark đã đứng yên, [rp-focus-figures] (v80), rồi bấm lại. Bảy luật của v28 có cổng máy từ v29: [rp-cards] (trang có chart mà
   không có hàng card, card chỉ hiện "—"), [rp-axis-labels] (`data-rp-tick`), [rp-bar-gap], [rp-bar-values-apart],
   [rp-focus-whole], [rp-title-legend] (v30-32: chỗ trống là dòng của phần đầu, trừ cột nút phóng to dù nút đang ở dòng nào và 8 px trước nút), [rp-abbr-caps] (mã của ngành, cộng các mục 3 đến 5 chữ in hoa trong bảng giải thích của
   trang, soát trên chữ mở đầu bằng chữ hoa); chữ nghiêng được so theo hình đã xoay.
