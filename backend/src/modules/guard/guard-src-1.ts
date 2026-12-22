@@ -95,16 +95,18 @@ function consumeFlag(name, subject) {
   // The stamp waits until the guard lets the call through: a check further on that blocks the same call leaves the flag
   // unused (a department repo 2026-11-16: the mail flag was stamped, a later once-per-session reminder blocked the command, and the
   // retry 389 s later found the flag spent on a call that never ran - one approved send took 2-3 flags).
-  if (!STAMPS.has(p)) STAMPS.set(p, "ZEMORY-USED " + mark + " " + Date.now() + "\\n");
+  if (!STAMPS.has(p)) STAMPS.set(p, mark);
   return true;
 }
-// Flags a check took, stamped only when the guard ends without a block (deny exits 2, a pass exits 0).
+// Flags a check took, stamped only when the guard ends without a block (deny exits 2, a pass exits 0). The time in the stamp is
+// the time it is written: a stamp holding the moment the flag was taken, written seconds later after the other checks, left the
+// file newer than its stamp by more than 2 s on a busy machine, and the next call read the flag as made anew (23/12, 6.6 s).
 const STAMPS = new Map();
 process.on("exit", (code) => {
   if (code !== 0) return;
-  for (const [p, text] of STAMPS) {
+  for (const [p, mark] of STAMPS) {
     try {
-      fs.writeFileSync(p, text);
+      fs.writeFileSync(p, "ZEMORY-USED " + mark + " " + Date.now() + "\\n");
     } catch {
       try { fs.unlinkSync(p); } catch {} // cannot write => old behaviour: one use and done
     }
