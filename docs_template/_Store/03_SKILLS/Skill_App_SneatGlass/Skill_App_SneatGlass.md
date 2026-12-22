@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 145
+version: 146
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
@@ -180,6 +180,9 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
   standing still while shrunk never got its opened state, and is named so (v57). [dialog-size]
 - A floating layer - an open drawer (`.offcanvas.show`), an open dialog's body, an open menu - is solid: its fill at least 85 %
   opaque, or a backdrop blur behind it; the glass paper colour alone reads through to the page (v85, CRM 23/11). [layer-solid]
+- **A dialog that lists data can be searched:** a table or matrix of more than ten rows in a dialog has a search box at the
+  right end of the dialog's own bar (the seek cluster, as on the page bar), whichever screen or shared function opens the
+  dialog. A glossary, a list of keys and a table marked `data-seek="off"` are exempt. [dialog-seek]
 
 ## 4. Layout settings (the kit's customizer)
 

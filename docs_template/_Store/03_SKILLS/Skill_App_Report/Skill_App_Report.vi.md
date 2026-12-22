@@ -236,7 +236,9 @@ lang: vi
   board, từ dưới thanh trang xuống chân cửa sổ - nền đặc, ở lớp phóng to (`--z-focus`, skill app-sneat-glass §2c): trên trang và khung chat AI, dưới mọi lớp nổi - menu, popover, tip và hộp thoại vẫn nằm trên (v40) - không bao giờ đè lên
   menu hay thanh trên (v38, người dùng 25/11: "nó chỉ phóng to trong khung thôi, tức là mở rộng hết vị trí của các dashboard khác ban
   đầu"); bấm lại hay Esc thì trang về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
-  đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc] **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
+  đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc; nó phóng thêm một visual lúc trang đã cuộn rồi cuộn về đầu]
+  Chỗ đứng được đo lại mỗi khi các thanh phía trên đổi chiều cao: visual phóng to lúc trang đang cuộn, thanh trên đang gập, không
+  trượt đè lên bộ lọc hay panel khác khi thanh hiện lại. **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
   bảng, card, khung chữ giữ nguyên nội dung khi phóng to. [rp-focus-whole]
   **Phóng to thì hiện số** (v80): phóng to là để đọc số, nên chart phóng to phải ghi số - ít nhất một số, và bốn phần năm số nó
   ghi; không số nào bị giấu vì chữ to hơn. Chart để số trong tooltip ở trang thường thì khi phóng to vẫn ghi số; cột nới ra theo
