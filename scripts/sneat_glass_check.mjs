@@ -2913,7 +2913,8 @@ export const PROBES = [
         // (frame 1.65.0, the user 15/12: no unit ever rounds) a unit only moves the point; money_dp is the least decimals
         const shift = (p, min) => { const d = Math.round(abs).toFixed(0).padStart(p + 1, '0'), fr = d.slice(-p).replace(/0+$/, '').padEnd(min, '0'); return d.slice(0, -p) + (fr ? '.' + fr : ''); };
         if (kind === 'pct') { fixed = (abs * 100).toFixed(f.pct_dp); suffix = '%'; }
-        else if (kind === 'count') fixed = abs.toFixed(whole ? 0 : f.count_dp);
+        // (v145) no count is rounded to a whole number: count_dp is the least decimals, two at most kept
+        else if (kind === 'count') { const [d, fr = ''] = abs.toFixed(whole ? 0 : 2).split('.'), kept = whole ? '' : fr.replace(/0+$/, '').padEnd(f.count_dp, '0'); fixed = d + (kept ? '.' + kept : ''); }
         else { const below = {bn: 'm', m: 'k', k: 'vnd'}, size = {bn: 1e9, m: 1e6, k: 1e3}, pow = {bn: 9, m: 6, k: 3};
           // (v33, Dashboard 20/11, its Cons_Gate_102 §10: one unit for a whole money column) a cell naming its column's unit
           // (data-rp-unit = bn | m | k) stands in it under 'auto', never stepping down; a unit the person chose wins
