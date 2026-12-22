@@ -16,6 +16,8 @@
   it was pressed in). The browser test presses each dialog button with the real pointer and measures it while held (§6).
 - **A floating menu over a glass card** (a row's dots menu, a select's menu, a filter's list) is placed on `<body>` (or the open
   dialog): a card with `backdrop-filter` becomes the box a fixed menu is placed in.
+- **A menu is as wide as its words:** a menu opened from the page bar or the page tabs takes the width of its longest name
+  (10rem at least), never the width of the row it hangs in, and stands whole inside the window. [menu-width]
 - **Every effect of the Glass template** keeps its `FX:` marker in the code (`app-glass`); the cards of a page rise in one after
   another when it shows (FX: reveal). (v99, the requester 27/11) **The pointer effects are alive and seen:** the light spot follows the
   pointer in a colour that shows in every tone (`--g-sheen` is never transparent), a `.tilt` panel leans, a `.magnet` button is

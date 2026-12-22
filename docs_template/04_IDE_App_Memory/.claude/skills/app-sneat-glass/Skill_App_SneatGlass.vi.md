@@ -267,6 +267,11 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   thu nhỏ là chưa nhận trạng thái đã mở, và được gọi đúng tên như vậy (v57). [dialog-size]
 - Lớp nổi - ngăn kéo đang mở (`.offcanvas.show`), thân hộp thoại đang mở, menu đang mở - là mặt đặc: nền đục ít nhất 85 %, hoặc
   có làm mờ phía sau; chỉ màu giấy của kiểu kính thì nhìn xuyên thấy trang (v85, CRM 23/11). [layer-solid]
+- **Hộp thoại liệt kê dữ liệu thì tìm được:** bảng hay ma trận hơn mười dòng trong hộp thoại có ô tìm ở cuối bên phải thanh của
+  chính hộp thoại (cụm tìm, như trên thanh trang), dù màn nào hay hàm dùng chung nào mở nó. Bảng giải thích, danh sách phím tắt và
+  bảng ghi `data-seek="off"` được miễn. [dialog-seek]
+- **Menu rộng vừa chữ của nó:** menu mở từ thanh trang hay dải tab rộng bằng tên dài nhất (ít nhất 10rem), không bao giờ bằng cả
+  hàng chứa nó, và nằm trọn trong cửa sổ. [menu-width]
 
 ## 4. Cài đặt bố cục (bộ tuỳ chỉnh của bộ mẫu)
 

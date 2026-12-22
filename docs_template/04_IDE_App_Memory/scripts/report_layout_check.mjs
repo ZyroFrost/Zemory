@@ -1414,7 +1414,8 @@ const FOCUS_COVER = `
 
 /** v29 probe (async; the repo's browser check runs it on each report page): every enlarge button pressed in turn - the visual
  *  in focus is never blank (rp-focus-whole) and (v38) stands inside the page frame over the board, solid, under nothing
- *  (rp-focus-cover) - then Escape, and the page comes back as it was. */
+ *  (rp-focus-cover) - then Escape, and the page comes back as it was. Last, one visual is
+ *  enlarged on a scrolled page and the page is scrolled back to its top: the bars above change height, the visual follows. */
 export const FOCUS_PROBE = `(async () => {${H}
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const whole = () => {${FOCUS_WHOLE}};
@@ -1442,7 +1443,25 @@ export const FOCUS_PROBE = `(async () => {${H}
     if (shown !== true) return shown;
     if (stuck) return 'Escape left an enlarged visual enlarged: ' + name(v); if (moved) return 'a visual closed from focus does not come back as it was (' + [before, after].map(r => Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top)).join(' -> ') + '): ' + name(v);
   }
-  return true;
+  const low = buttons().at(-1), lv = low?.closest('[data-rp-visual]');
+  if (!lv) return true;
+  let sc = lv.parentElement;
+  while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 40)) sc = sc.parentElement;
+  sc = sc || document.scrollingElement;
+  const start = sc.scrollTop;
+  sc.scrollTop = sc.scrollHeight; await sleep(500);
+  if (sc.scrollTop < 40) { sc.scrollTop = start; return true; }
+  low.click(); await sleep(700);
+  lv.setAttribute('data-rp-focused', '');
+  let far = cover(lv), when = 'enlarged on a scrolled page: ';
+  if (far === true) { sc.scrollTop = 0; await sleep(700); far = cover(lv); when = 'enlarged on a scrolled page, then the page back at its top: '; }
+  lv.removeAttribute('data-rp-focused');
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  await sleep(400);
+  const left = document.querySelector('.rp-focus-btn[aria-pressed=true]');
+  if (left) { left.click(); await sleep(400); }
+  sc.scrollTop = start;
+  return far === true ? true : when + far;
 })()`;
 
 const SHELL = (body, attrs = '') =>`<!doctype html><html><head><meta charset="utf-8"><style>
