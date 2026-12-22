@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import os from "node:os";
 // The list + worker counts + heavy group env live in a SEPARATE module (no side effects) so the partition gate can import it.
-import { HEAVY, HEAVY_CONCURRENCY, LIGHT_CONCURRENCY, HEAVY_ENV } from "./test-groups.mjs";
+import { HEAVY, HEAVY_CONCURRENCY, LIGHT_CONCURRENCY, HEAVY_ENV, TIMED } from "./test-groups.mjs";
 
 const DIR = "backend/test";
 
@@ -137,18 +137,22 @@ if (!existsSync(DIR)) {
 }
 const all = readdirSync(DIR).filter((f) => f.endsWith(".test.mjs")).sort();
 const heavySet = new Set(HEAVY);
-const missing = HEAVY.filter((f) => !all.includes(f));
+const timedSet = new Set(TIMED);
+const missing = [...HEAVY, ...TIMED].filter((f) => !all.includes(f));
 if (missing.length) {
-  console.error(`[test] danh sách HEAVY trỏ file không tồn tại: ${missing.join(", ")}`);
+  console.error(`[test] danh sách HEAVY hoặc TIMED trỏ file không tồn tại: ${missing.join(", ")}`);
   removeRunTemp();
   process.exit(1);
 }
-const light = all.filter((f) => !heavySet.has(f));
+const light = all.filter((f) => !heavySet.has(f) && !timedSet.has(f));
+const timed = all.filter((f) => timedSet.has(f));
 const heavy = all.filter((f) => heavySet.has(f));
 
 // Light group first (fast, red early), heavy group after. The exit code is the OR of the two groups — no swallowing errors.
 const a = await run("nhóm nhẹ", light, LIGHT_CONCURRENCY);
+// Files that measure time: alone, one after the other (test-groups.mjs › TIMED).
+const c = await run("nhóm đo giờ", timed, 1);
 // Model-loading group: SEQUENTIAL (HEAVY_CONCURRENCY = 1) and one process per case — see `runHeavyIsolated`.
 const b = HEAVY_CONCURRENCY === 1 ? await runHeavyIsolated(heavy, HEAVY_ENV) : await run("nhóm nạp model", heavy, HEAVY_CONCURRENCY, HEAVY_ENV);
 removeRunTemp();
-process.exit(a || b ? 1 : 0);
+process.exit(a || b || c ? 1 : 0);

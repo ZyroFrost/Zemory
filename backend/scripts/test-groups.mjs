@@ -59,6 +59,18 @@ export const LIGHT_DESPITE_MATCH = {
   // Measured with gate-cage 2026-10-14: only READS backend/src source code to count inline SQL strings — does not load a model/grammar.
   "sql-one-way.test.mjs": 69,
 };
+/**
+ * Files whose cases measure wall-clock time (a hook that must answer in 3 s, a heartbeat, a lock waited out). Each passes
+ * alone; inside the light group, beside 405 other files on 2 workers, they went red on every full run of 22-23/12 (fullgate6
+ * and fullgate7: the same 4 files, alone 9/9 · 33/33 · 1/1 · 16/16). They run after the light group, one file at a time.
+ */
+export const TIMED = [
+  "auto-commit.test.mjs",
+  "hookpool.test.mjs",
+  "p2p-mirror.test.mjs",
+  "project-move-docker.test.mjs",
+  "scan-busy-retry.test.mjs",
+];
 /** The model-loading group runs SEQUENTIALLY — peak RAM ≤ one model. Changing this number throws away the reason for the groups. */
 export const HEAVY_CONCURRENCY = 1;
 /** Light group with 2 workers (was 4): user settled 2026-08-27 "let it run slower" to leave RAM/CPU to
