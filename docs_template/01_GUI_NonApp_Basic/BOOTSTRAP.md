@@ -188,7 +188,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 81 |
 | 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.vi.md` | 68 |
 | 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/gate.json` | 267 |
-| 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.md` | 49 |
+| 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.md` | 50 |
 | 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.vi.md` | 36 |
 | 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/gate.json` | 1 |
 | 156 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 55 |

@@ -748,8 +748,8 @@ const WORK_LINE = /^(?:Cần|Need)\s+(?!(?:biết|lưu ý|nắm|to know|know|fyi
 
 /**
  * null = let through; otherwise the reason to block. Judged only for a local peer session (a subagent, `main`, a
- * teammate is not this latch's business). Passes: a reply by `uds:` address · a session that has messaged this one (its
- * name or address appears as the sender of a cross-session message in this session's transcript) · a first line naming
+ * teammate is not this latch's business). Passes: a reply by `uds:` address · a repo that has messaged this session (a name
+ * of its sessions, this one or an earlier one, appears as the sender of a cross-session message in this session's transcript) · a first line naming
  * the recipient's work (`Cần <repo>: <việc>`) · an idle subscription with no text.
  */
 export function judgeSendPurpose(
@@ -767,7 +767,10 @@ export function judgeSendPurpose(
   const first = text.split(/\r?\n/).find((l) => l.trim()) ?? "";
   if (WORK_LINE.test(first.trim())) return null;
   const names = [...new Set([name, target.name, target.title].filter((x): x is string => Boolean(x)))];
-  const needles = names.flatMap((n) => [`from-name="${n}"`, `from-name=\\"${n}\\"`]);
+  // The one that asked is the REPO: a newer session of it stands in for the one that gave the work (22/12: Dashboard could not
+  // report to Zemory_Claude_22-12 what Zemory_Claude_21-12 had handed it). A title starts with the repo's name and `_`.
+  const askers = [...names.map((n) => `${n}"`), ...(target.repo ? [titleRepo(target.repo), target.repo].map((r) => `${r}_`) : [])];
+  const needles = [...new Set(askers)].flatMap((n) => [`from-name="${n}`, `from-name=\\"${n.replace(/"$/, '\\"')}`]);
   if (hasSpoken(transcriptPath, needles)) return null;
   return (
     `BLOCKED (send guard, Rule_Gate_89_MessageOnlyWithWork): \`${name}\` has not messaged this session and the message ` +
