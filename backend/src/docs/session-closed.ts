@@ -9,9 +9,12 @@ import { basename, dirname, join } from "node:path";
 /**
  * The work a transcript holds that no close covers: null = nothing to close (no file was changed, or harness-session-close ran
  * and no file was changed for a later request). A run with no person in it (`claude -p`) has no session to come back to.
+ * Only edits made since the rule began count (the person 22/12: "only from now on, not the old sessions"): a session whose work
+ * is older is never reopened just to be closed. The time is the line's own, so a touched file does not bring an old session back.
  * Plain JavaScript on purpose, with no outside name: its text is copied into the guard.
  */
 export function workNotClosed(text: string): { edits: number; closedBefore: boolean } | null {
+  const since = Date.parse("2026-12-22T10:30:00Z"); // 17:30 local, the moment it was said
   let edits = 0, closed = false, asked = false, person = false;
   for (const line of text.split("\n")) {
     if (line.indexOf('"type":"user"') < 0 && line.indexOf('"tool_use"') < 0) continue;
@@ -31,7 +34,7 @@ export function workNotClosed(text: string): { edits: number; closedBefore: bool
       if (b.type !== "tool_use") continue;
       // the close itself writes the ledgers: what it changes before the next request is part of it
       if (b.name === "Skill" && /session-close$/.test(String((b.input && b.input.skill) || ""))) { edits = 0; closed = true; asked = false; }
-      else if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name) && (!closed || asked)) edits++;
+      else if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name) && (!closed || asked) && !(Date.parse(o.timestamp) < since)) edits++;
     }
   }
   return person && edits ? { edits, closedBefore: closed } : null;

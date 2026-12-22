@@ -1,7 +1,7 @@
 ---
 id: Rule_106
 name: resume-unclosed
-version: 2
+version: 3
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
@@ -12,6 +12,8 @@ checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rul
 A session is closed when `Skill_Harness_SessionClose` ran in it and no file was changed for a request after that. A window shut, a
 reboot, a crash or `/clear` closes nothing. While the last session of a repo is not closed, the repo has no new session in any
 form: that session is resumed, with its whole conversation. A new session opened all the same warns the person at once.
+Only work done since 2026-12-22 17:30 (UTC+7) counts: a session whose last file change is older is treated as closed, and nobody
+reopens it just to close it.
 
 ## When
 - An agent is about to open or call a session of a repo: a launch line, a handoff, a restart of the machine.
@@ -19,7 +21,7 @@ form: that session is resumed, with its whole conversation. A new session opened
 
 ## Do
 1. Before a session of a repo is opened, find that repo's last session. Not closed ⇒ resume it (`claude --resume <id>`), whoever
-   asks and however old it is. Still running ⇒ send it the work there; nothing is opened.
+   asks. Still running ⇒ send it the work there; nothing is opened.
 2. Not closed and its context full ⇒ resume it all the same, only to run `Skill_Harness_SessionClose` in it; the new session comes
    after that close.
 3. A new session that finds the last one not closed says so in its first reply, before anything else: the name of that session,
@@ -39,7 +41,8 @@ form: that session is resumed, with its whole conversation. A new session opened
 - SessionStart hook: a session that is not a resume, in a repo whose last session is not closed, shows the person a warning line
   before the first message and hands the agent Do 3.
 - `zemory agent` runs in a window resume the unclosed session of the receiving repo, or fail with its name while it is running (Do 1).
-- What counts: file edits by Edit, Write, MultiEdit or NotebookEdit after the last close. A run with no person in it (`claude -p`)
+- What counts: file edits by Edit, Write, MultiEdit or NotebookEdit after the last close and since
+  the start time in What, by the time on each transcript line. A run with no person in it (`claude -p`)
   and a session that changed nothing are no session to go back to.
 - Do 4; judgment: whether the person's answer lets the new session go on is read from their words after the warning.
 - Guard hook `hook_unclosed.cjs`: in a session the SessionStart hook warned, every file edit is blocked, with no flag, until the

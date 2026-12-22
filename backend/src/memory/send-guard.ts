@@ -88,6 +88,12 @@ export function standardTitle(title: string | null, repo: string, opts: { topic?
   return Boolean(m && Number(m[1]) <= 31 && Number(m[2]) <= 12);
 }
 
+/** A title that follows the pattern but carries the folder's own name as its repo part (`Repo_Check_…` for `Repo-Check_…`). The
+ *  send guard still reads it as that repo's (`titleNamesRepo`), so no letter is lost; everything that judges or sets a title
+ *  counts it as wrong (22/12: two sessions reopened after a reboot went back to it and every check stayed green). */
+export const oldTitleForm = (title: string | null, repo: string): boolean =>
+  standardTitle(title, repo) && !title!.startsWith(titleRepo(repo) + "_");
+
 /** How far a title date may sit from the session's first timestamp (user 2026-10-07: a session started late one day runs
  * into the next, or is titled one day back — "the gap is usually 1-2 days at most"). */
 export const MAX_TITLE_DRIFT_MS = 2 * 86_400_000;
@@ -100,6 +106,7 @@ export const MAX_TITLE_DRIFT_MS = 2 * 86_400_000;
 export function titleProblem(title: string | null, repo: string, startDay: number | null): string | null {
   if (!title) return null; // untitled = unused — a different case, reported as such
   if (!standardTitle(title, repo)) return `not ${titleRepo(repo)}_<Brand>_<d-m-yyyy>`;
+  if (oldTitleForm(title, repo)) return `old form of the repo name, now ${titleRepo(repo)}_<Brand>_<d-m-yyyy>`;
   const t = titleDate(title);
   if (t !== null && startDay !== null && Math.abs(t - startDay) > MAX_TITLE_DRIFT_MS) {
     const d = new Date(startDay);
