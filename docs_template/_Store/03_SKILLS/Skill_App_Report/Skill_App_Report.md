@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 91
+version: 92
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -189,8 +189,15 @@ description: The report pages of an app - what a page of figures, charts and tab
   panels: 3 + 2) - never the report's shares kept by cutting words; a header wraps between words, never inside one; a matrix whose
   column field has more than 24 values (80 stores as columns) turns over, those values becoming its rows, its colours with them;
   a table stands alone on its line only by what its columns need (rp-panel-alone), whatever width the report gave it (v87).
-- **A column is as wide as what it holds** (v87): a code, a date, a figure takes the width of its longest value and no more; the
-  column of long text takes all the room left, and wraps over lines when that is still short.
+- **The columns of a table are shared out in this order** (v87, v92):
+  1. every header stands on one line while the columns' own words still fit;
+  2. a column whose values are of one length or nearly (a code, a date, a count, an amount) is as wide as its longest value or
+     its header, and no wider;
+  3. the room left goes to the columns of long text (a content, a dish name), shared by the average length of what they hold;
+     one such column takes it all; text still too long wraps;
+  4. room left that no text needs, 40 % of the line or more ⇒ the table shares its line with another panel (rp-table-slack);
+  5. many columns of short figures under long headers ⇒ the figures set the widths and the headers wrap, to two lines at most:
+     one header that would need three widens its own column until it needs two. [rp-head-lines]
 - **No word of a table is cut** (v76): no "…", no clipped text, no word broken in two across lines, in a header, a name or a
   total. A table that keeps its line by cutting its words is short of room exactly as one that runs past its panel: the line
   splits into even lines. Only a name clamped to two lines (`-webkit-line-clamp`) is cut. On every screen, a phone too (v77):
@@ -201,7 +208,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 - **A table balances its own columns** (v82): a column wider than its longest line by more than 60 px gives its room to a
   header of another column that breaks over two lines, or a cell that is cut - the wrapped headers first, each to one line,
   the rest shared evenly; a column that is itself cut has no room to give. The frame does it for every `table[data-resize-id]`
-  (shell 1.78.0): short columns whole on one line, the longest text takes the room left. The app draws no widths of its own there
+  (shell 1.79.2): short columns whole on one line, the longest text takes the room left. The app draws no widths of its own there
   and puts no `max-width` on the text of a cell, which would keep the column from using its room (v84). [rp-col-slack]
 - **No blank column** (v15): a matrix shows no column whose figures are all blank, as Power BI shows no member without data (as
   no blank row). [rp-blank-cols]

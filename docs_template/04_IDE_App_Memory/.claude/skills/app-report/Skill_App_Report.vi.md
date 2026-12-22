@@ -1,5 +1,5 @@
 ---
-version: 91
+version: 92
 lang: vi
 ---
 
@@ -165,8 +165,15 @@ lang: vi
   tiêu đề xuống dòng giữa các từ, không bẻ giữa một từ; ma trận có trường cột hơn 24 giá trị (80 cửa hàng làm cột) lật lại, các
   giá trị đó thành dòng, màu đi theo ô; bảng chỉ đứng riêng một hàng khi các cột
   của nó cần (rp-panel-alone), dù report đặt nó rộng bao nhiêu (v87).
-- **Cột rộng đúng bằng thứ nó chứa** (v87): mã, ngày, con số chỉ rộng bằng giá trị dài nhất của nó; cột chữ dài nhận hết chỗ còn
-  lại, vẫn thiếu thì xuống dòng.
+- **Bề ngang của bảng chia cho các cột theo thứ tự này** (v87, v92):
+  1. mọi tiêu đề nằm trên một dòng, khi chữ trong các cột vẫn đủ chỗ;
+  2. cột có giá trị dài bằng nhau hoặc gần bằng nhau (mã, ngày, số lượng, số tiền) rộng bằng giá trị dài nhất hoặc tiêu đề của nó,
+     không rộng hơn;
+  3. phần dư chia cho các cột chữ dài (nội dung, tên món) theo độ dài trung bình của chữ trong cột; chỉ có một cột như vậy thì nó
+     nhận hết; vẫn thiếu thì chữ xuống dòng;
+  4. còn dư từ 40 % dòng trở lên mà không chữ nào cần ⇒ bảng chung dòng với panel khác (rp-table-slack);
+  5. nhiều cột số ngắn dưới tiêu đề dài ⇒ lấy số làm mốc bề rộng, tiêu đề xuống tối đa hai dòng: tiêu đề nào cần ba dòng thì cột của
+     nó rộng thêm tới khi còn hai. [rp-head-lines]
 - **Không chữ nào của bảng bị cắt** (v76): không "…", không chữ bị xén, không từ bị bẻ đôi qua hai dòng, ở tiêu đề, tên hay dòng
   tổng. Bảng giữ dòng của nó bằng cách cắt chữ là thiếu chỗ y như bảng tràn khỏi panel: hàng tách thành các dòng đều. Chỉ tên kẹp
   hai dòng (`-webkit-line-clamp`) được cắt. Áp cho mọi màn hình, cả điện thoại (v77): bảng trên điện thoại cuộn ngang trong khung của
@@ -176,7 +183,7 @@ lang: vi
   đầu không bao giờ là cột ôm phần chỗ thừa. [rp-table-slack]
 - **Bảng tự cân cột của chính nó** (v82): cột rộng hơn dòng dài nhất của nó quá 60 px nhường chỗ cho tiêu đề của cột khác đang
   xuống hai dòng, hay cho ô đang bị cắt - tiêu đề bị gãy trước, mỗi tiêu đề về một dòng, phần còn lại chia đều; cột đang bị cắt thì
-  không có chỗ để nhường. Khung tự làm việc này cho mọi `table[data-resize-id]` (shell 1.78.0): cột ngắn trọn một dòng, cột chữ dài
+  không có chỗ để nhường. Khung tự làm việc này cho mọi `table[data-resize-id]` (shell 1.79.2): cột ngắn trọn một dòng, cột chữ dài
   nhất nhận chỗ còn lại. App không tự đặt bề rộng cột ở đó và không đặt `max-width` lên chữ trong ô, vì như vậy cột không dùng được chỗ
   của nó (v84). [rp-col-slack]
 - **Không cột trống** (v15): ma trận không hiện cột mà mọi số đều trống, như Power BI không hiện mục không có dữ liệu (như dòng

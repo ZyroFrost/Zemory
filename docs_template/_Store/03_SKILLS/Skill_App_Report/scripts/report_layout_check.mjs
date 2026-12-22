@@ -737,6 +737,20 @@ export const RULES = [
         '" while ' + wrapped.slice(0, 3).map(w => w[1]).join(', ') + ': ' + name(v) + ' - balance its columns, the wrapped headers first';
     }
     return true;`),
+  rule('rp-head-lines', 'a header of a table stands on two lines at most: one that needs three widens its own column (v92)', `
+    if (innerWidth <= 768) return true;
+    for (const v of vis()) for (const h of v.querySelectorAll('table > thead > tr > th')) {
+      if (!h.getClientRects().length || !(h.innerText || '').trim()) continue;
+      const tops = [], w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) {
+        if (!n.textContent.trim() || n.parentElement.closest('.visually-hidden, svg')) continue;
+        const r = document.createRange(); r.selectNodeContents(n);
+        const least = (parseFloat(getComputedStyle(n.parentElement).fontSize) || 12) * .6;
+        for (const b of r.getClientRects()) if (b.width > 1 && !tops.some(t => Math.abs(t - b.top) < least)) tops.push(b.top);
+      }
+      if (tops.length > 2) return 'a header on ' + tops.length + ' lines, "' + h.innerText.trim().replace(/\\s+/g, ' ').slice(0, 30) + '": ' + name(v) + ' - widen its column until it needs two';
+    }
+    return true;`),
   rule('rp-panel-alone', 'no panel takes a line to itself: two a line at least, unless it is the only panel of its page, a chart of 28 groups or more, or a table whose words need 60 % of the line (v87)', `
     if (innerWidth < 1200 || innerHeight < 700 || innerWidth < innerHeight) return true;
 ${TABLE_NEED}
@@ -1527,6 +1541,9 @@ export const SELF_TEST = {
     `<div class="row"><div class="card" data-rp-visual="table" style="width:220px"><h6 data-rp-title>Cắt chữ</h6><table><thead><tr>` +
     `<th><span style="display:block;max-width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">NHÂN VIÊN</span></th><th style="width:12px;padding:0">Tổng</th></tr></thead>` +
     `<tbody><tr><td>A</td><td>1</td></tr></tbody></table></div></div>` +
+    // (v92) a header on four lines over a short figure [rp-head-lines]
+    `<div class="row"><div class="card" data-rp-visual="table" style="width:360px"><h6 data-rp-title>Theo ca</h6><table style="table-layout:fixed;width:340px"><thead><tr>` +
+    `<th style="width:290px">Ca</th><th style="width:50px">Tỷ lệ huỷ bill sau giờ</th></tr></thead><tbody><tr><td>Sáng</td><td>1</td></tr></tbody></table></div></div>` +
     // (v82) one column ~450 px wider than its words while another header breaks over two lines [rp-col-slack]
     `<div class="row"><div class="card" data-rp-visual="table" style="width:720px"><h6 data-rp-title>Theo đội</h6><table style="table-layout:fixed;width:700px"><thead><tr>` +
     `<th style="width:560px">Đội</th><th style="width:70px">%AD TC VS LM</th><th style="width:70px">Số</th></tr></thead>` +
