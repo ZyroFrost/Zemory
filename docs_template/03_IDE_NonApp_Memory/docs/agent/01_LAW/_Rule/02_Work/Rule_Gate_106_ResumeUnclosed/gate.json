@@ -1,0 +1,16 @@
+{
+  "gate": "hook:session-start",
+  "prompt": {
+    "kind": "Rule_106",
+    "re": "\\b(mo|tao|bat)\\s+(\\w+\\s+)?(phien|session)\\s+moi\\b|\\bphien\\s+cu\\b|\\bchua\\s+chot\\s+phien\\b|\\bopen\\s+a\\s+new\\s+session\\b",
+    "text": "[zemory] Rule_Gate_106_ResumeUnclosed: a repo's last session that never ran harness-session-close is RESUMED (claude --resume <id>), never replaced by a new one; a new session that finds one says so first and waits for the person."
+  },
+  "block": [
+    { "note": "the person asks for a new session", "prompt": "mở phiên mới bên Shop làm tiếp đi" },
+    { "note": "the person asks about the old session", "prompt": "phiên cũ chưa chốt thì sao" }
+  ],
+  "pass": [
+    { "note": "an unrelated request", "prompt": "đọc giúp file này" },
+    { "note": "a new version is no new session", "prompt": "mở bản mới lên xem thử" }
+  ]
+}
