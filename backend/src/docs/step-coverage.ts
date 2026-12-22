@@ -14,6 +14,8 @@ export interface LawSteps {
   open: number[];
   /** Steps covered by a `judgment:` label (kept apart so the person can review how many steps rest on judgment). */
   judgment: number[];
+  /** Steps with nothing to break (`no duty:`): a bound, a definition, a pointer. */
+  noDuty: number[];
   /** Check lines that claim a block while gate.json holds no blocking key (hook · prompt.act · gate · conform · read). */
   noCode: boolean;
 }
@@ -23,11 +25,15 @@ export interface StepCoverage {
   steps: number;
   open: number;
   judgment: number;
+  noDuty: number;
 }
 
 const BLOCKS = /\b(block(?:s|ed|ing)?|reds?|refuses?|stops?|stopped|fails?)\b/i;
 // the label opens the line or follows `;` / `.`; a `judgment:` quoted in backticks is a mention, not a label
 const JUDGMENT = /(?:^|[;.]\s+)judgment:\s*\S.{8,}/i;
+
+const NO_DUTY = /(?:^|[;.]\s+)no duty:\s*\S.{8,}/i;
+const REPO_GATE = /(?:^|[;.]\s+)repo gate:\s*\S.{8,}/i; // the repo's own gate script fails it, so no key of gate.json is asked for
 
 /** The numbered steps of the `## Do` section: top-level `N.` lines only. */
 export function doStepCount(text: string): number {
@@ -83,24 +89,29 @@ function hasBlockingKey(g: Record<string, unknown> | null): boolean {
 /** One law: which of its Do steps no Check line covers by name. */
 export function lawSteps(law: string, text: string, gate: Record<string, unknown> | null): LawSteps {
   const steps = doStepCount(text);
-  const res: LawSteps = { law, steps, open: [], judgment: [], noCode: false };
+  const res: LawSteps = { law, steps, open: [], judgment: [], noDuty: [], noCode: false };
   if (gate && typeof gate.core === "string" && gate.core.trim()) return res; // judged whole by its core reason
   const covered = new Set<number>();
   const blockingKey = hasBlockingKey(gate);
   for (const b of checkBullets(text)) {
     const named = namedSteps(b);
     if (!named.length) continue;
+    if (NO_DUTY.test(b)) {
+      for (const n of named) { covered.add(n); res.noDuty.push(n); }
+      continue;
+    }
     if (JUDGMENT.test(b)) {
       for (const n of named) if (!covered.has(n)) { covered.add(n); res.judgment.push(n); }
       continue;
     }
     if (!BLOCKS.test(b)) continue;
-    if (!blockingKey) { res.noCode = true; continue; }
+    if (!blockingKey && !REPO_GATE.test(b)) { res.noCode = true; continue; }
     for (const n of named) {
       covered.add(n);
       res.judgment = res.judgment.filter((j) => j !== n); // a block outranks a label
     }
   }
+  res.judgment = res.judgment.filter((j) => !res.noDuty.includes(j)); // a label naming what the step is outranks a wide judgment line
   for (let i = 1; i <= steps; i++) if (!covered.has(i)) res.open.push(i);
   return res;
 }
@@ -126,6 +137,7 @@ export function stepCoverage(ruleShelf: string): StepCoverage {
     steps: laws.reduce((s, l) => s + l.steps, 0),
     open: laws.reduce((s, l) => s + l.open.length, 0),
     judgment: laws.reduce((s, l) => s + l.judgment.length, 0),
+    noDuty: laws.reduce((s, l) => s + l.noDuty.length, 0),
   };
 }
 
@@ -134,7 +146,8 @@ export function stepCoverage(ruleShelf: string): StepCoverage {
 export function judgmentLine(c: StepCoverage, show = 8): string {
   if (!c.judgment) return "";
   const most = c.laws.filter((l) => l.judgment.length).sort((a, b) => b.judgment.length - a.judgment.length).slice(0, show);
-  return `${c.judgment} of ${c.steps} Do step(s) are checked by no machine, the agent keeps them (${Math.round((100 * c.judgment) / c.steps)}%); the most: ` +
+  const duty = c.steps - c.noDuty;
+  return `${c.judgment} of ${duty} Do step(s) that hold a duty are checked by no machine, the agent keeps them (${Math.round((100 * c.judgment) / duty)}%; ${c.noDuty} more only bound or define); the most: ` +
     most.map((l) => `${l.law} ${l.judgment.length}/${l.steps}`).join(" · ");
 }
 

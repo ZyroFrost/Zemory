@@ -95,6 +95,19 @@ export function replyCommitAsk(reply: string): string | null {
     "it is done with its hash; only a push or a delete is asked about:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 
+// Rule_Gate_50_Git Do 7: in a repo with no git remote there is nothing to push to, so a report never speaks of it.
+const PUSH_WORD = /\bgit push\b|\b(?:un)?push(?:ed|ing)?\b(?! notification)|(?<![\p{L}])đẩy (?:lên )?(?:git|github|remote|origin)(?![\p{L}])/iu;
+
+/** null = a repo with a remote, or no push spoken of · string = the block reason. `typed` = the person's words of this turn. */
+export function replyPushNoRemote(reply: string, hasRemote: boolean, typed = ""): string | null {
+  if (hasRemote || PUSH_WORD.test(typed)) return null;
+  const own = (l: string) => l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, "");
+  const bad = prose(reply).filter((l) => PUSH_WORD.test(own(l)));
+  if (!bad.length) return null;
+  return "Rule_Gate_50_Git: this repo has no git remote, so a push is never mentioned or asked about; its backup goes through " +
+    "zemory. Send the reply again without it:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+}
+
 // Rule_Gate_95, the end of a reply: the agent stops to wait for the person instead of doing the work. Measured 07/12 on 14 days
 // of GM: 368 replies ended waiting (delete/push/money left out); the person's next words were a go-ahead or a complaint 133
 // times ("ok do it", "why not just do it") - an ask that was not needed. A real decision is also asked this way, so the Stop hook

@@ -7,15 +7,20 @@
 // tests, type check or lint (or a command the repo declares in its marker as one of its own gates), or that runs the changed
 // script itself - a changed SQL file fed to its client too. The verdict blocks once per turn: the host marks a Stop that
 // follows our own block with `stop_hook_active`, and that one always passes.
-import { closeSync, existsSync, fstatSync, openSync, readSync } from "node:fs"; import { join } from "node:path";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "node:fs"; import { join } from "node:path";
 import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, REPLY_DOOR_AT } from "./reply-door-src.js"; // the text before a call is judged at the call (06/12)
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
-import { replyCommitAsk, replyHandback, replyIncomplete, replyUnverified, replyWaits } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
+import { replyCommitAsk, replyPushNoRemote, replyHandback, replyIncomplete, replyUnverified, replyWaits } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
 import { seenThisTurn } from "./turn-checks.js"; import { replyToQuiet } from "./reply-quiet.js"; import { replyLiveRuns } from "../jobs/run-watch.js"; // Rule_Gate_102: no reply to a watch notice without news; a live run of this session named (Do 6)
 import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
 import { vmDataLeft } from "./turn-vm-data.js"; // Skill_Task_VmAutomation: a VM task's data left on the work PC (07/12)
 import { redAdmitted, checkWentRed, neverRan } from "./turn-checks.js"; // a check that went red is no proof (22/12)
 import { downloadsLeft } from "./turn-downloads.js"; // skill downloads-triage: a move asked, a copy left in Downloads (07/12)
+
+/** Does the repo at `root` have a git remote? No plain `.git` folder to read (a worktree, no repo) counts as yes: nothing is judged. */
+function hasRemote(root: string): boolean {
+  try { return /^\s*\[remote /m.test(readFileSync(join(root, ".git", "config"), "utf8")); } catch { return true; }
+}
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|ps1|psm1|sh|sql|cs|go|rs|java|kt|rb|php|vue|svelte)$/i;
 const CHECK = /\b(npm\s+(run\s+)?(test|check|lint|build|typecheck)|pnpm\s+(test|check|lint)|yarn\s+(test|check|lint)|node\s+--test|npx\s+(tsc|eslint|vitest|jest|mocha|playwright)|tsc\b|eslint\b|pytest|python\d?\s+-m\s+(pytest|unittest)|py\s+-m\s+(pytest|unittest)|dotnet\s+test|go\s+test|cargo\s+test|zemory\s+gates)/i;
@@ -281,6 +286,7 @@ export function stopDecision(
       checks.handback ? replyHandback(last) : null,
       checks.handback ? replyWaits(last) : null,
       checks.commitask ? replyCommitAsk(last) : null,
+      checks.commitask ? replyPushNoRemote(last, hasRemote(root), typedThisTurn(text)) : null,
       checks.quiet ? replyToQuiet(text) : null,
       checks.doors ? checks.doors(last) : null, // layer C of the door reminders (door-remind.ts endDoorReminder)
       vmDataLeft(callsThisTurn(text), root), /^[\w-]+$/.test(String(payload.session_id ?? "")) ? replyLiveRuns(last, String(payload.session_id)) : null,
