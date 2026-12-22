@@ -35,6 +35,7 @@ import { coreForCompaction, coreReinjectCap } from "../docs/rule-core.js";
 import { isFolderHarness, isRetired, listParts, promptGates, STORE_DIR, type PromptGate } from "../docs/store.js";
 import { modelVerdicts } from "../training/prompt-gates/04_export.js";
 import { stopDecision } from "../docs/turn-evidence.js";
+import { unclosedBefore, unclosedNotice } from "../docs/session-closed.js";
 import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs/auto-commit.js";
 import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
@@ -576,8 +577,16 @@ export function handleHook(event: HookEventName, payload: any): string {
         standard = ""; // fail-open
       }
       if (payload?.source !== "compact") {
-        const said = [standard, arm].filter(Boolean).join("\n");
-        return said ? JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: said } }) : "";
+        // Rule_Gate_106: a session opened beside one that was never closed says so at once (a resumed one is the old session itself)
+        let open: { person: string; agent: string } | null = null;
+        try {
+          const u = payload?.source !== "resume" && payload?.transcript_path ? unclosedBefore(toLocalPath(String(payload.transcript_path)), String(payload?.session_id ?? "")) : null;
+          open = u ? unclosedNotice(u) : null;
+        } catch {
+          open = null; // fail-open
+        }
+        const said = [open?.agent, standard, arm].filter(Boolean).join("\n");
+        return said ? JSON.stringify({ ...(open ? { systemMessage: open.person } : {}), hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: said } }) : "";
       }
       // A second net for the same job: for a host that does NOT fire `PreCompact`, this is the only place
       // that knows a compaction just happened ⇒ reopen the right to warn right here.

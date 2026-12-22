@@ -232,6 +232,7 @@ function resolveGate(id: string, mark: string, f: GateFacts): "ok" | "na" | stri
     if (ref === "memory-guard") return /(zemory(\.cmd)? hook|host-hook\.mjs"?) memory-guard/.test(f.userHooks) ? "ok" : "memory-guard hook not installed (zemory hook install)";
     // the end-of-turn evidence check runs inside the Stop capture hook (plan/28 §0o)
     if (ref === "stop-evidence") return /zemory(\.cmd)? hook stop/.test(f.userHooks) ? "ok" : "stop hook not installed (zemory hook install)";
+    if (ref === "session-start") return /zemory(\.cmd)? hook session-start/.test(f.userHooks) ? "ok" : "session-start hook not installed (zemory hook install)";
     return `unknown hook ${ref}`;
   }
   // A test gate lives in the repo, or — for a rule about the tool's own behaviour — in the zemory install every repo runs.

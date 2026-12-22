@@ -10,6 +10,8 @@ import { existsSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import { selfRepoRoot } from "../../projects.js";
 import { claudeArgs, claudeWindowArgs, hasMeasurements, parseOutcome, runPrompt } from "./adapters/claude.js";
+import { projectDir } from "../../commands/next.js";
+import { unclosedBefore } from "../../docs/session-closed.js";
 import { tellPerson } from "./notify.js";
 import { appendRun, getRun, type Run } from "./runs.js";
 
@@ -78,8 +80,15 @@ export function startRun(run: Run, terminal: () => string = findTerminal): void 
   const head = wrapper(run);
   let pid: number | undefined;
   if (run.mode === "window") {
+    const open = unclosedBefore(join(projectDir(run.toRoot), "new.jsonl"), "");
+    if (open?.live) {
+      const why = `${run.to} has a session still open and not closed: ${open.title || open.id} - send it the work there (Rule_Gate_106_ResumeUnclosed)`;
+      appendRun({ id: run.id, status: "failed", endedAt: new Date().toISOString(), error: why });
+      tellPerson(run.to, `Run ${run.id} (${summary(run)}) did not start: ${why}. Goal: ${run.brief.goal}`, { title: "run failed" });
+      return;
+    }
     // Windows Terminal reads `;` as its own separator: escaped so a brief can hold one
-    const args = ["-w", "new", "-d", run.toRoot, ...head, "claude", ...claudeWindowArgs(run)].map((a) => a.replace(/;/g, "\\;"));
+    const args = ["-w", "new", "-d", run.toRoot, ...head, "claude", ...claudeWindowArgs(run, open?.id)].map((a) => a.replace(/;/g, "\\;"));
     const child = spawn(terminal(), args, { cwd: run.toRoot, detached: true, stdio: "ignore", windowsHide: true, env: runEnv(run) });
     watchOpen(child, run);
     pid = child.pid;

@@ -29,13 +29,14 @@ const alive = (pid: number): boolean => {
 /**
  * One beat file judged in code. Stalled = the wrapper itself measured no output, no CPU and no I/O for --stall (STALL
  * ALARM as its last line). Dead = no DONE and the wrapper process is gone (or, for a beat file with no wrapper pid, the
- * file stopped moving for three beats). Failed = DONE with an exit code other than 0.
+ * file stopped moving for three beats). Failed = DONE with an exit code other than 0;
+ * `exit=stopped` is a stop on purpose (heartbeat.mjs --stop), no failure.
  */
 export function judgeBeat(text: string, mtimeMs: number, now = Date.now(), isAlive = alive): { state: RunState; line: string } {
   const lines = text.trim().split(/\r?\n/).filter(Boolean);
   const last = lines.at(-1) ?? "";
   const done = lines.find((l) => /^DONE /.test(l));
-  if (done) return { state: /exit=0\b/.test(done) ? "done" : "failed", line: done };
+  if (done) return { state: /exit=(?:0|stopped)\b/.test(done) ? "done" : "failed", line: done };
   const start = lines.find((l) => /^START /.test(l)) ?? "";
   const every = Number(start.match(/every=(\d+)/)?.[1] ?? 120);
   const wrapper = Number(start.match(/wrapper=(\d+)/)?.[1] ?? 0);
@@ -49,6 +50,24 @@ const NEWS: Partial<Record<RunState, string>> = {
   dead: "DIED with no DONE (its session ended, or the wrapper was killed)",
   failed: "FAILED",
 };
+
+/** What a living run said that is news by itself (22/12: a full test run was alive for an hour instead of fifteen minutes with nine
+ *  tests red, and nobody was told: only silence and death were news). */
+const MARKS: Record<string, string> = {
+  RED: "has its FIRST FAILURE and is still running",
+  OVERDUE: "is OVERDUE: alive, far past the time it usually takes",
+};
+
+/** The RED and OVERDUE lines not told yet. `<label>.marks` holds the wrapper of the run and how many were told. */
+function newMarks(text: string, file: string): string[] {
+  const lines = text.split(/\r?\n/), wrapper = / wrapper=(\d+)/.exec(lines.find((l) => l.startsWith("START ")) ?? "")?.[1] ?? "0";
+  const marks = lines.filter((l) => /^(RED|OVERDUE) /.test(l));
+  if (!marks.length) return [];
+  const [of, n] = existsSync(file) ? readFileSync(file, "utf8").trim().split(" ") : [];
+  const fresh = marks.slice(of === wrapper ? Number(n) : 0);
+  if (fresh.length) writeFileSync(file, `${wrapper} ${marks.length}`);
+  return fresh;
+}
 
 /** No live session claims within this time (a live hook polls every 5 s) = nobody is open on that repo: toast the person. */
 export const TOAST_AFTER_MS = 90_000;
@@ -132,7 +151,8 @@ export function runWatchTick(reg = registryDir(), now = Date.now(), isAlive = al
         continue;
       }
       const dir = dirname(beat), mtime = statSync(beat).mtimeMs;
-      const { state, line } = judgeBeat(readFileSync(beat, "utf8"), mtime, now, isAlive);
+      const beats = readFileSync(beat, "utf8");
+      const { state, line } = judgeBeat(beats, mtime, now, isAlive);
       const stateFile = join(dir, `${label}.state`);
       const before = existsSync(stateFile) ? readFileSync(stateFile, "utf8").trim() : "running";
       if (state !== before) writeFileSync(stateFile, state);
@@ -155,6 +175,16 @@ export function runWatchTick(reg = registryDir(), now = Date.now(), isAlive = al
         writeFileSync(join(notes, `${label}-${now}.json`), JSON.stringify({ event, label, state, at: now }));
         if (state === "dead") writeFileSync(join(dir, `${label}.told`), String(Math.round(mtime))); // the session-start notice skips it
         told.push(`${label}:${state}`);
+      }
+      // a run that ended says it all with its end; one with no owner session has nobody to act on a mark
+      const marks = session && (state === "running" || state === "stalled") ? newMarks(beats, join(dir, `${label}.marks`)) : [];
+      if (marks.length) {
+        const events = join(dir, "events");
+        mkdirSync(events, { recursive: true });
+        const said = marks.map((m) => `[zemory-watch] run \`${label}\` ${MARKS[m.split(" ")[0]]} - ${m.slice(0, 260)}`).join("\n");
+        writeFileSync(join(events, `${label}-${now}-mark.json`), JSON.stringify({ label, state, session, at: new Date(now).toISOString(),
+          text: `${said}\nTell the person now, read ${beat.replace(/\\/g, "/")}, find why; stop it with heartbeat.mjs --stop ${label} when its rest is not needed (Rule_Gate_102_HeartbeatEveryRun).` }));
+        told.push(...marks.map((m) => `${label}:${m.split(" ")[0].toLowerCase()}`));
       }
       if (state === "done" || state === "failed" || state === "dead") unlinkSync(entry); // its end is told: nothing left to watch
     } catch {

@@ -1,0 +1,84 @@
+/**
+ * Rule_Gate_106_ResumeUnclosed - is a session closed, and which one of a repo is waiting to be? One judge for two doors: the
+ * session latch (an agent that launches a session; the source of `workNotClosed` is put into the generated guard file as it is) and
+ * the SessionStart hook (a session the person opened by hand).
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+
+/**
+ * The work a transcript holds that no close covers: null = nothing to close (no file was changed, or harness-session-close ran
+ * and no file was changed for a later request). A run with no person in it (`claude -p`) has no session to come back to.
+ * Plain JavaScript on purpose, with no outside name: its text is copied into the guard.
+ */
+export function workNotClosed(text: string): { edits: number; closedBefore: boolean } | null {
+  let edits = 0, closed = false, asked = false, person = false;
+  for (const line of text.split("\n")) {
+    if (line.indexOf('"type":"user"') < 0 && line.indexOf('"tool_use"') < 0) continue;
+    let o;
+    try { o = JSON.parse(line); } catch { continue; }
+    if (o.isSidechain) continue;
+    if (o.entrypoint && o.entrypoint !== "sdk-cli") person = true;
+    const c = o.message && o.message.content;
+    if (o.type === "user") {
+      if (o.isMeta || typeof c !== "string") continue;
+      if (/<command-name>\/?(harness-)?session-close</.test(c)) { edits = 0; closed = true; asked = false; }
+      else if (!/^\s*<(command-|local-command|task-notification|system-reminder)/.test(c)) asked = true;
+      continue;
+    }
+    if (o.type !== "assistant" || !Array.isArray(c)) continue;
+    for (const b of c) {
+      if (b.type !== "tool_use") continue;
+      // the close itself writes the ledgers: what it changes before the next request is part of it
+      if (b.name === "Skill" && /session-close$/.test(String((b.input && b.input.skill) || ""))) { edits = 0; closed = true; asked = false; }
+      else if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name) && (!closed || asked)) edits++;
+    }
+  }
+  return person && edits ? { edits, closedBefore: closed } : null;
+}
+
+export interface Unclosed { id: string; title: string; at: Date; edits: number; closedBefore: boolean; live: boolean }
+
+/** The session of this repo that must be gone back to: the newest one a person worked in, other than `self`, when it is not closed. */
+export function unclosedBefore(transcript: string, self: string, running: (id: string) => boolean = isRunning): Unclosed | null {
+  const dir = dirname(transcript);
+  if (!existsSync(dir)) return null;
+  const files = readdirSync(dir).filter((f) => /^[0-9a-f-]{36}\.jsonl$/i.test(f) && f !== `${self}.jsonl` && f !== basename(transcript))
+    .map((f) => ({ f, at: statSync(join(dir, f)).mtime })).sort((a, b) => b.at.getTime() - a.at.getTime());
+  for (const { f, at } of files.slice(0, 12)) {
+    const text = readFileSync(join(dir, f), "utf8");
+    if (!/"entrypoint":"(?!sdk-cli)/.test(text)) continue; // a run with no person in it
+    const open = workNotClosed(text), id = f.slice(0, -6);
+    // a session opened and left with nothing done is not the last one worked in: the one before it is judged
+    if (!open && !/"name":"(Edit|Write|MultiEdit|NotebookEdit|Skill)"/.test(text)) continue;
+    if (!open) return null;
+    return { id, title: [...text.matchAll(/"customTitle"\s*:\s*"([^"]+)"/g)].at(-1)?.[1] ?? "", at, ...open, live: running(id) };
+  }
+  return null;
+}
+
+/** Is a Claude Code process holding this session now? A record outlives its process, so the pid is asked too. */
+function isRunning(id: string): boolean {
+  const dir = join(process.env.ZEMORY_CLAUDE_HOME || join(process.env.USERPROFILE || process.env.HOME || "", ".claude"), "sessions");
+  try {
+    return readdirSync(dir).some((f) => {
+      if (!/^\d+\.json$/.test(f) || !readFileSync(join(dir, f), "utf8").includes(id)) return false;
+      try { process.kill(Number(f.slice(0, -5)), 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === "EPERM"; }
+    });
+  } catch {
+    return false;
+  }
+}
+
+/** The two texts of a session opened beside an unclosed one: the line the person sees at once, and what the agent does with it. */
+export function unclosedNotice(u: Unclosed): { person: string; agent: string } {
+  const two = (n: number): string => String(n).padStart(2, "0");
+  const when = `${u.at.getDate()}/${u.at.getMonth() + 1} ${two(u.at.getHours())}:${two(u.at.getMinutes())}`;
+  const name = u.title || u.id;
+  const back = u.live ? "phiên đó đang mở ở cửa sổ khác, quay lại cửa sổ đó" : `đóng phiên này rồi chạy: claude --resume ${u.id}`;
+  return {
+    person: `⚠ PHIÊN CŨ CHƯA CHỐT: ${name} (ghi lần cuối ${when}, ${u.edits} lần sửa file ${u.closedBefore ? "sau lần chốt gần nhất" : "chưa chốt"}). Đừng làm ở phiên mới này: ${back}`,
+    agent: `[zemory] Rule_Gate_106_ResumeUnclosed: this is a NEW session, and the repo's last session is not closed: ${name} (${u.id}, last written ${when}, ${u.edits} file edits no harness-session-close covers${u.live ? ", still running in another window" : ""}). ` +
+      `The first reply says so before anything else, in the person's language, and gives the way back: ${u.live ? "the window it runs in" : `\`claude --resume ${u.id}\``}. No work is started here until the person has answered; only their own word, after that warning, lets this session go on.`,
+  };
+}

@@ -36,9 +36,10 @@ export function claudeArgs(run: Run): string[] {
   ];
 }
 
-/** The arguments of `claude` for a run in a window: interactive, the person can watch and type. */
-export function claudeWindowArgs(run: Run): string[] {
-  return [...(run.agent ? ["--agent", run.agent] : []), ...(run.model ? ["--model", run.model] : []), runPrompt(run)];
+/** The arguments of `claude` for a run in a window: interactive, the person can watch and type. `resume` = the repo's session that
+ *  was never closed, gone back to instead of a new one (Rule_Gate_106). */
+export function claudeWindowArgs(run: Run, resume = ""): string[] {
+  return [...(resume ? ["--resume", resume] : []), ...(run.agent ? ["--agent", run.agent] : []), ...(run.model ? ["--model", run.model] : []), runPrompt(run)];
 }
 
 export interface RunOutcome { status: RunStatus; result: string; costUsd?: number; sessionId?: string; error?: string }
