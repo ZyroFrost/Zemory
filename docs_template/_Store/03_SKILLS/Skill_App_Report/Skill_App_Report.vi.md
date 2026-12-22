@@ -215,7 +215,7 @@ lang: vi
   panel, hoặc cuộn trong khung lấp panel (v48; chart thì vùng vẽ giãn theo, rp-plot-fills; lề trong của panel không tính là chỗ
   trống; v49 một cột gồm mọi panel xếp chồng trong nó). [rp-no-hole]
 - **Chart lấp tới đáy panel** (v16): panel bị kéo cao theo ô cao hơn cùng hàng (một bảng) thì vùng vẽ giãn theo - cột đứng trên
-  đáy panel, đường trải hết chiều cao; chiều cao riêng của vùng vẽ là sàn, không phải cỡ cố định. [rp-plot-fills]
+  đáy panel, đường trải hết chiều cao; chiều cao riêng của vùng vẽ là mức bắt đầu, không phải sàn: trang thiếu chiều cao thì hạ xuống, miễn còn đọc được (§0 bước 3). [rp-plot-fills]
 - **Thanh xếp hạng chừa chỗ cho tên** (v13): cột tên 30 tới 40 % bề ngang thanh, tối đa hai dòng (tên đủ ở tooltip), không
   bao giờ thanh dài cạnh tên sáu dòng. [rp-rank-name]
 - **Chart nào cũng phóng to riêng được** (v13, như focus mode của Power BI): một nút (`.rp-focus-btn`) trên mỗi chart và
