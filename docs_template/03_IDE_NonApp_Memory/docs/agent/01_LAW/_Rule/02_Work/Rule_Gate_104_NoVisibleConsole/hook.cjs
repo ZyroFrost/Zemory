@@ -75,8 +75,9 @@ function checkCommand(cmd) {
       if (UNSET.test(e)) {
         return "this scheduled task runs a program held in " + e + ", which the command does not set, so it cannot be told hidden: `" + seg.trim().slice(0, 160) + "`. Right: name the program - a hidden launcher (wscript with a .vbs, pythonw, conhost --headless) or PowerShell with -WindowStyle Hidden.";
       }
-      if (/(^|[\\/])(powershell|pwsh)(\.exe)?$/i.test(e) && !/-(windowstyle|w)\s+hidden\b/i.test(arg)) {
-        return "this scheduled task runs PowerShell in a visible window every time: `" + seg.trim().slice(0, 160) + "`. Right: -Argument with -WindowStyle Hidden, or a hidden launcher (wscript with a .vbs).";
+      // PowerShell started by the task scheduler opens its console before it reads -WindowStyle Hidden: a window flashes every run
+      if (/(^|[\\/])(powershell|pwsh)(\.exe)?$/i.test(e)) {
+        return "this scheduled task runs PowerShell, whose window shows every time it runs, -WindowStyle Hidden or not: `" + seg.trim().slice(0, 160) + "`. Right: a hidden launcher - wscript with a .vbs that runs the script with window style 0, or conhost --headless powershell ....";
       }
       if (/(^|[\\/])(cmd|python|python3|py|node|bash)(\.exe)?$/i.test(e) || /\.(bat|cmd)$/i.test(e)) {
         return "this scheduled task runs the console program " + e + " in a visible window every time: `" + seg.trim().slice(0, 160) + "`. Right: a hidden launcher (wscript with a .vbs, pythonw, conhost --headless).";
@@ -86,8 +87,8 @@ function checkCommand(cmd) {
     if (st) {
       const tr = ((/\/tr\s+("(?:[^"\\]|\\.)*"|'[^']*'|\S+)/i.exec(st[2]) || [])[1] || "").replace(/^["']|["']$/g, "");
       const first = tr.trim().split(/\s+/)[0] || "";
-      if (/(^|[\\/])(powershell|pwsh)(\.exe)?$/i.test(first) ? !/-(windowstyle|w)\s+hidden\b/i.test(tr) : CONSOLE.test(" " + first + " ")) {
-        return "this scheduled task opens a console window every time it runs: `" + seg.trim().slice(0, 160) + "`. Right: a hidden launcher (wscript with a .vbs, pythonw, conhost --headless) or PowerShell with -WindowStyle Hidden.";
+      if (CONSOLE.test(" " + first + " ")) {
+        return "this scheduled task opens a console window every time it runs (PowerShell too, -WindowStyle Hidden or not): `" + seg.trim().slice(0, 160) + "`. Right: a hidden launcher (wscript with a .vbs, pythonw, conhost --headless).";
       }
     }
   }

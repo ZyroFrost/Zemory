@@ -178,9 +178,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 140 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 91 |
 | 141 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/gate.json` | 226 |
 | 142 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs` | 166 |
-| 143 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.md` | 55 |
-| 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.vi.md` | 49 |
-| 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/gate.json` | 332 |
+| 143 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.md` | 56 |
+| 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.vi.md` | 50 |
+| 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/gate.json` | 354 |
 | 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.md` | 64 |
 | 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.vi.md` | 51 |
 | 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/gate.json` | 196 |

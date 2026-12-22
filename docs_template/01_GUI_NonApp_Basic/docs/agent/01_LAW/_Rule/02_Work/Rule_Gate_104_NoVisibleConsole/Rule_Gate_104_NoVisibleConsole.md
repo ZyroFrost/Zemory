@@ -1,11 +1,11 @@
 ---
 id: Rule_104
 name: no-visible-console
-version: 2
+version: 3
 kind: action
 code: 02_Work
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_76_DeployChecksFrame, Skill_App_Base]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole @v2 #b9e30f2ccbab
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole @v3 #31de05121123
 ---
 # Rule_Gate_104_NoVisibleConsole — What runs on by itself runs hidden: no console window left on the person's screen
 
@@ -25,8 +25,9 @@ Desktop, Explorer) are not consoles and are not covered.
 ## Do
 1. A console program left running is started hidden: `Start-Process … -WindowStyle Hidden` or `-NoNewWindow`; cmd's `start`
    only with `/b`. A check started and waited for (`Start-Process … -Wait`, `start /wait`) may show its window.
-2. A scheduled task runs through a hidden launcher: `wscript` with a `.vbs`, `pythonw`, `conhost --headless`, or PowerShell with
-   `-WindowStyle Hidden` in its arguments; never `cmd`, `python`, `node` or a `.bat` directly, nor a variable holding one.
+2. A scheduled task runs through a hidden launcher: `wscript` with a `.vbs`, `pythonw`, `conhost --headless`. Never PowerShell
+   itself, even with `-WindowStyle Hidden` (its window shows before it reads that argument), nor `cmd`, `python`, `node` or a
+   `.bat` directly, nor a variable holding one.
 3. Product code that starts a child process passes `windowsHide: true` in the call's options, on every call. A test runs in the
    agent's shell and is not covered.
 4. A window the person must see (a session in Windows Terminal, a page in the browser, a file opened for them) is opened as that
@@ -40,8 +41,8 @@ Desktop, Explorer) are not consoles and are not covered.
 ## Check
 - Guard hook `hook.cjs` on Bash · PowerShell: Start-Process (`start` · `saps`) of a console program or script without
   `-WindowStyle Hidden` or `-NoNewWindow`, cmd's `start` of a console program without `/b`, and a scheduled task
-  (`New-ScheduledTaskAction` · `schtasks /create`) that runs PowerShell without `-WindowStyle Hidden` or another console program
-  directly are blocked, with the right form (Do 1, 2). A program or argument held in a PowerShell variable is judged as what the
+  (`New-ScheduledTaskAction` · `schtasks /create`) that runs PowerShell (hidden or not) or another console program directly are
+  blocked, with the right form (Do 1, 2). A program or argument held in a PowerShell variable is judged as what the
   command sets it to (`$node = (Get-Command node).Source`); a task whose program is a variable the command never sets is blocked.
   A GUI program, a URL, a file, `-Wait` and `start /wait` pass.
 - The same hook on Write · Edit · MultiEdit: a new `spawn` · `spawnSync` · `exec` · `execSync` · `execFile` · `execFileSync` ·

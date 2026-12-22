@@ -142,6 +142,28 @@
         "flags_dir": "docs/hooks",
         "flags": {}
       }
+    },
+    {
+      "note": "a scheduled task with PowerShell, even hidden: its window still shows every run (22/12)",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$a = New-ScheduledTaskAction -Execute powershell.exe -Argument \"-WindowStyle Hidden -File x.ps1\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "schtasks running PowerShell hidden",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "schtasks /create /tn Job /tr \"powershell -WindowStyle Hidden -File x.ps1\" /sc daily"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
     }
   ],
   "pass": [
@@ -234,17 +256,6 @@
       }
     },
     {
-      "note": "a scheduled task with PowerShell hidden",
-      "tool_name": "PowerShell",
-      "tool_input": {
-        "command": "$a = New-ScheduledTaskAction -Execute powershell.exe -Argument \"-WindowStyle Hidden -File x.ps1\""
-      },
-      "policy": {
-        "flags_dir": "docs/hooks",
-        "flags": {}
-      }
-    },
-    {
       "note": "start as a word in a message",
       "tool_name": "Bash",
       "tool_input": {
@@ -322,6 +333,17 @@
       "tool_input": {
         "file_path": "backend/test/run.test.mjs",
         "content": "import { spawnSync } from \"node:child_process\";\nspawnSync(process.execPath, [\"x.mjs\"]);\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "a scheduled task through conhost --headless",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "$a = New-ScheduledTaskAction -Execute conhost.exe -Argument \"--headless powershell -File x.ps1\""
       },
       "policy": {
         "flags_dir": "docs/hooks",

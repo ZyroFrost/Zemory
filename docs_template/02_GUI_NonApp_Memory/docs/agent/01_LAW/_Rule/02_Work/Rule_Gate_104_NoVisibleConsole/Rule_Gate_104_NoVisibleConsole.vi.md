@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_104_NoVisibleConsole — Thứ tự chạy tiếp đều chạy ẩn: không cửa sổ console nào nằm lại trên màn hình người dùng
@@ -19,8 +19,9 @@ Explorer) không phải console và không thuộc luật này.
 ## Phải làm gì
 1. Chương trình console để chạy tiếp thì khởi chạy ẩn: `Start-Process … -WindowStyle Hidden` hay `-NoNewWindow`; lệnh `start`
    của cmd chỉ dùng kèm `/b`. Lượt kiểm khởi chạy rồi chờ xong (`Start-Process … -Wait`, `start /wait`) thì được hiện cửa sổ.
-2. Scheduled task chạy qua một trình khởi chạy ẩn: `wscript` với file `.vbs`, `pythonw`, `conhost --headless`, hoặc PowerShell có
-   `-WindowStyle Hidden` trong tham số; không bao giờ gọi thẳng `cmd`, `python`, `node` hay file `.bat`, kể cả qua một biến giữ chúng.
+2. Scheduled task chạy qua một trình khởi chạy ẩn: `wscript` với file `.vbs`, `pythonw`, `conhost --headless`. Không bao giờ gọi
+   thẳng PowerShell, kể cả có `-WindowStyle Hidden` (cửa sổ hiện ra trước khi nó đọc tham số đó), cũng không gọi thẳng `cmd`, `python`,
+   `node` hay file `.bat`, kể cả qua một biến giữ chúng.
 3. Code của sản phẩm khởi chạy tiến trình con truyền `windowsHide: true` trong tuỳ chọn của lời gọi, ở mọi lời gọi. Test chạy trong
    shell của agent nên không thuộc luật này.
 4. Cửa sổ người dùng cần nhìn (một phiên trong Windows Terminal, một trang trong trình duyệt, một file mở cho họ) được mở bằng chính
@@ -34,7 +35,7 @@ Explorer) không phải console và không thuộc luật này.
 ## Máy kiểm
 - Hook của guard `hook.cjs` trên Bash · PowerShell: chặn Start-Process (`start` · `saps`) một chương trình console hay script mà không có
   `-WindowStyle Hidden` hay `-NoNewWindow`, lệnh `start` của cmd mở chương trình console mà không có `/b`, và scheduled task
-  (`New-ScheduledTaskAction` · `schtasks /create`) chạy PowerShell không có `-WindowStyle Hidden` hay gọi thẳng chương trình console
+  (`New-ScheduledTaskAction` · `schtasks /create`) chạy PowerShell (ẩn hay không) hay gọi thẳng chương trình console
   khác, kèm cách viết đúng (Do 1, 2). Chương trình hay tham số giữ trong biến PowerShell được xét theo giá trị lệnh gán cho biến
   (`$node = (Get-Command node).Source`); task có chương trình là một biến lệnh không gán thì bị chặn. Chương trình có giao diện, URL,
   file, `-Wait` và `start /wait` thì qua.
