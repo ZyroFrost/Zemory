@@ -2,7 +2,7 @@
 id: Rule_31
 aka: 02-31
 name: no-broken-vietnamese
-version: 15
+version: 16
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_24_EolKeep]
@@ -41,6 +41,7 @@ diacritics, or write English.
 - Whole-repo scan (strings in code and other files included): `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`. How to
   measure and the false-alarm traps: `.claude/skills/harness-audit/SKILL.md` faces 11 · 12.
 - Do 3, 4; judgment: names given by another system, and a repo's relaxed language articles, are read from the source and the constitution.
+- Do 3, 4; no duty: they say what the law leaves out and that a repo cannot relax it.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_Audit` — the language scan · máy soi ngôn ngữ

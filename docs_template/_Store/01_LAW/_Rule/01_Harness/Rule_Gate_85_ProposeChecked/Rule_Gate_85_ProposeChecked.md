@@ -1,7 +1,7 @@
 ---
 id: Rule_85
 name: propose-checked
-version: 12
+version: 13
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact, Rule_Keys_62_DesignChangeApproval, Rule_Gate_86_LawLayersAgree, Rule_Gate_11_VerifyClaims, Skill_Harness_RuleGate]
@@ -56,6 +56,7 @@ nothing the person asked for.
 - The gate (`npm run check`) reds a labelled check in a skill's script that no skill's text names (older ones listed, the list
   only shrinks) (Do 7).
 - Do 1, 2, 3, 5, 8; judgment: whether HS already says it, which part can take it, who approved, and which real cases the proposal touches, are read from HS, Global Memory and the talk.
+- Do 5; no duty: it repeats the duty of another law.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — writing a law and its machine check · viết luật và dựng chốt máy

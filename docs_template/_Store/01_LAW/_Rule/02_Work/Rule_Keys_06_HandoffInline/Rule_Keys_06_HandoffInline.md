@@ -2,7 +2,7 @@
 id: Rule_6
 aka: 02-6
 name: handoff-inline
-version: 8
+version: 9
 kind: judgment
 code: 02_Work
 ---
@@ -30,6 +30,7 @@ the answer. The repo keeps only what it runs or what defines what it runs.
 - Keyword reminder: a request to write a message, memo or prompt for someone else shows this law.
 - Action reminder (`gate.json › prompt.act`): a file the agent writes whose name says hand-over, memo, message-for, note-for or prompt-for is stopped once per session with this law (Do 2).
 - Do 1, 3, 4; judgment: whether the text is whole in the reply, too long for the chat, or something the repo keeps, is read from the text and the work.
+- Do 4; no duty: it defines what the repo keeps.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_02_ReaderText` — how a text for readers is written · cách viết văn bản cho người đọc

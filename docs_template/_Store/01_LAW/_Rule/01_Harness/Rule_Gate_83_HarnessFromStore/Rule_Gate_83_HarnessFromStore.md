@@ -1,7 +1,7 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 19
+version: 20
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
@@ -81,6 +81,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
   meets another one writing waits, then stops and names the holder, writing nothing.
 - Do 1, 2, 4, 6, 7, 8; judgment: which copy a session reads, what a frame leaves blank, what a frame lacks, and which session does HS work, are read from the work and the person's words.
 - The guard of `Rule_Gate_10_DestructiveOps` blocks an edit that removes a law number, so a retired part keeps its number (Do 5); the guard of `Rule_Gate_44_RepoScope` blocks a zemory command that writes into another repo from this session, a sync run on that repo's behalf included (Do 9).
+- Do 6; no duty: it says the ledgers are outside the law.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — the steps of a change on HS and of carrying it to the repos · các bước sửa trên HS và đưa xuống các repo

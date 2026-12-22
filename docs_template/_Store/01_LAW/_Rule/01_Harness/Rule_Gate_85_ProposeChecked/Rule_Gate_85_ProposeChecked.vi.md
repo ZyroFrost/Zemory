@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_85_ProposeChecked — Dò HS trước khi đề xuất phần mới; sửa một phần có sẵn khi nó nhận được
@@ -51,6 +51,7 @@ người dùng đã yêu cầu.
 - Cổng (`npm run check`) báo đỏ một phép kiểm có nhãn trong script của skill mà chữ của không skill nào nêu tên (các phép cũ được
   liệt kê, danh sách chỉ giảm) (Do 7).
 - Do 1, 2, 3, 5, 8; judgment: HS đã nói điều đó chưa, phần nào nhận được, ai đã duyệt, và đề xuất chạm tới những ca thật nào, đọc từ HS, Global Memory và lời trao đổi.
+- Do 5; no duty: câu này nhắc lại nghĩa vụ của luật khác.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_Harness_RuleGate` — writing a law and its machine check · viết luật và dựng chốt máy

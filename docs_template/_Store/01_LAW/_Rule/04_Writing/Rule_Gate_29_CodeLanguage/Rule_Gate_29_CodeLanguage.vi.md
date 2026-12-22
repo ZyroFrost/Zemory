@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_29_CodeLanguage — Code and names are written in English
@@ -32,3 +32,4 @@ Anh. Chữ hiển thị cho người đọc và tên do hệ khác đặt thì k
   tiếng Anh; dòng do lệnh shell ghi cũng được xét y như vậy (Do 1, 2).
 - Soát cả repo: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`
 - Do 3, 4; judgment: chuỗi nào người đọc thấy, và chú thích cũ của file đang sửa đã được sửa chưa, đọc từ mã.
+- Do 3; no duty: câu này liệt kê thứ luật không áp.

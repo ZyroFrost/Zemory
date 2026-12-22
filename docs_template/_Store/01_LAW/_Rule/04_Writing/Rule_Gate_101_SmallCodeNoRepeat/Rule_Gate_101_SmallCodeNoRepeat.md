@@ -1,7 +1,7 @@
 ---
 id: Rule_101
 name: small-code-no-repeat
-version: 4
+version: 5
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Keys_81_FollowExistingPattern, Skill_App_Base, Rule_Gate_35_OneHome]
@@ -48,6 +48,7 @@ stops a long file or a copied block, so this is a law of its own.
   200 KB). It names the file, the line count or the two places, and the way to cut (Do 1, 2, 4).
 - Do 3, 5; judgment: where data and outside calls sit, and whether a file is generated or someone else's, are read from the code.
 - Do 6; judgment: whether one chain mixes several concerns is read from the code.
+- Do 5; no duty: it lists the files the law leaves out.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code and names in English · mã và tên viết tiếng Anh

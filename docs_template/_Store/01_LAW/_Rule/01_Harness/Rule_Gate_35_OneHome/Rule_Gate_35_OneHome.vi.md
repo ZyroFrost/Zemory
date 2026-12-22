@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_35_OneHome — One thing, one home
@@ -41,3 +41,4 @@ tên cho một cách tính. Mọi chỗ khác trỏ về đó.
   `.all()` · `.get()` · `.run()` · `.query()` · `.execute()` · `.raw()`, hay chuỗi như vậy cất vào biến rồi đưa cho một trong các
   hàm đó; lời người dùng gỡ chặn bằng cờ dùng một lần `.allow-one-home`. Các ý khác là phán đoán (Do 7).
 - Do 1-6, 8, 9; judgment: thứ đó đã có chưa, một khái niệm có giữ một tên không, một khoá có đúng cho cả hệ thống không, một đoạn có bị chép không, một màn hình có lặp chức năng không, một sổ có lặp tên thư mục không, hay còn hai cách làm, đọc từ cả repo; không lệnh gọi công cụ nào cho thấy.
+- Do 4; no duty: câu này liệt kê tên luật không áp.

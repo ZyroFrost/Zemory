@@ -1,7 +1,7 @@
 ---
 id: Rule_97
 name: bar-one-size
-version: 4
+version: 5
 kind: action
 code: 05_Domain
 checked: [Skill_App_SneatGlass, Skill_App_Shell, Rule_Keys_90_AppFamilyContract]
@@ -39,6 +39,7 @@ of its own.
   `scripts/sneat_glass_check.mjs` (skill app-sneat-glass) catches on the drawn page: it runs on every page in the repo's browser
   test and in the live check, and fails a control drawn more than 1 px off `--tool-h` or an icon-only button that is not square.
 - Do 2, 3; judgment: where the bar's size is changed, and which field keeps its own width, are read from the stylesheet; the hook of Do 1 blocks a control given a number.
+- Do 3; no duty: it says which size the law leaves to the field.
 
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_SneatGlass` — the page bar and its shared rules · thanh trang và luật chung của nó

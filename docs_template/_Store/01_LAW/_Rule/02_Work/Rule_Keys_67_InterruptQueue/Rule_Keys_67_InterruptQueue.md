@@ -2,7 +2,7 @@
 id: Rule_67
 aka: 02-67
 name: interrupt-queue
-version: 10
+version: 11
 kind: judgment
 code: 02_Work
 ---
@@ -32,6 +32,7 @@ current task (or reaches a safe point), then turns to the new one.
 - Keyword reminder: a message that adds a task mid-way shows this law; the rest is judgment.
 - Do 1-4; judgment: what a safe point is, and whether the person said to switch, are read from the work and the person's words.
 - Do 5; judgment: whether something that broke in front of the requester was fixed before going on is read from the order of the work.
+- Do 3; no duty: it is the exception to Do 2.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Keys_07_ScopeOnly` — one task, its own scope · mỗi việc đúng phạm vi của nó
