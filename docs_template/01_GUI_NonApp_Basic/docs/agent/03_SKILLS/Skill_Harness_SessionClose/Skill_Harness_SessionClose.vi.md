@@ -1,5 +1,5 @@
 ---
-version: 40
+version: 41
 lang: vi
 ---
 
@@ -15,13 +15,13 @@ lang: vi
   đó, dù session chưa hết cũng phải docs trước khi đóng"): phiên sắp bị đóng — người tắt cửa sổ, phiên đã mở nó dừng nó (skill
   `session-launch` Bước 8), đổi phiên — và case sắp đóng (skill `task-case`) ⇒ skill này chạy TRƯỚC, trên trạng thái lúc đó.
   Việc chưa xong ghi vào `04_TODO` dạng `[~]`: tới đâu, bước tiếp, file nằm đâu. Xong rồi mới dừng phiên hay đóng case.
-- **Được phiên khác báo sắp đóng** (`SendMessage` từ phiên đã mở nó) ⇒ chạy skill này, commit sổ, rồi trả lời phiên đó mã commit
+- **Được phiên khác báo sắp đóng** (thư từ phiên đã mở nó) ⇒ chạy skill này, commit sổ, rồi trả lời phiên đó mã commit
   sổ và mọi việc của repo khác mà nó còn đang giữ.
 - **Bị một phiên mới hơn của repo này thay** (người dùng mở phiên mới, hoặc phiên mới báo nó nhận việc) ⇒ chạy skill này trên trạng
   thái lúc đó, rồi dừng mọi vòng lặp, monitor, bộ chờ thư và lượt hẹn thức của phiên này, để thứ còn chạy chỉ báo về phiên mới; báo
   phiên mới những gì còn chạy và mỗi thứ đang được canh ở đâu. Bản thân việc đang chạy (job, unit, lượt nạp) không bị dừng — chỉ việc
   canh chuyển đi (`Skill_Harness_SessionOpen` bước 3 mục 3).
-- **Đang giữ việc của repo khác** (việc nhận qua `SendMessage` hay thư mà kết quả chưa gửi về; người dùng 25/11: "lỡ nó có đang nhận
+- **Đang giữ việc của repo khác** (việc nhận qua thư mà kết quả chưa gửi về; người dùng 25/11: "lỡ nó có đang nhận
   việc từ repo khác thì bạn ko dc đóng") ⇒ KHÔNG đóng: gửi kết quả, hoặc trạng thái và phần còn lại, cho phiên đã giao, và nói rõ
   với bên đòi đóng.
 - **Được bảo docs ⇒ làm xong nốt việc đang dở, rồi ghi sổ, rồi nhắc người dùng đóng phiên** (người dùng 05/12: "t kiu docs nhièu
@@ -273,7 +273,7 @@ bàn giao.
 - Việc repo khác giao sang (skill `session-launch`) được ghi vào `04_TODO.md` trước khi đóng, để phiên sau khi /clear làm; bản báo
   nêu địa chỉ phải báo kết quả về.
 - Lệnh từ chối ⇒ làm đúng điều nó nêu (chốt nốt, commit) rồi chạy lại. Repo còn phiên khác đang sống ⇒ không bao giờ mở phiên thứ
-  hai: việc gửi cho phiên đó bằng `SendMessage`.
+  hai: việc gửi cho phiên đó bằng thư (`Skill_Harness_Message`).
 - Chưa cạn ⇒ phiên làm tiếp.
 
 ## Bảng soát tài liệu đi cùng thay đổi (`Rule_Gate_34_DocsFollowChange`)

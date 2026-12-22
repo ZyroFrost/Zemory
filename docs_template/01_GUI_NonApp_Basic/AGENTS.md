@@ -62,3 +62,4 @@ Mở một skill = đọc nguyên file đó. Host tự nạp skill theo `descrip
 | đổi tên repo · dời repo · chuyển thư mục repo sang chỗ khác · zemory project move | `.claude/skills/harness-repo-move/SKILL.md` |
 | tin nhắn đầu tiên của phiên (hook nhắc tự bật) · "làm tiếp" · "đọc docs" · "vào việc" · "mở phiên" | `.claude/skills/harness-session-open/SKILL.md` |
 | vẽ sơ đồ cho người xem (kiến trúc · luồng dữ liệu · sơ đồ bảng · docs_visual) | `.claude/skills/doc-diagram/SKILL.md` |
+| sắp gửi tin cho phiên khác · nhắn repo khác · có thư tới · trả lời thư · zemory msg | `.claude/skills/harness-message/SKILL.md` |

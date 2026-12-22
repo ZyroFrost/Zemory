@@ -1,0 +1,54 @@
+{
+  "trigger": "sắp gửi tin cho phiên khác · nhắn repo khác · có thư tới · trả lời thư · zemory msg",
+  "prompt": {
+    "kind": "harness-message",
+    "re": "\\b(nhan|gui|bao)( tin| thu| lai| cho| qua| sang| ben| lien)* (repo|phien|session|agent|zemory|dept)\\b|\\b(gui|tra loi|doc) (thu|tin nhan) (cua|cho|tu)\\b|\\bzemory msg\\b",
+    "text": "[zemory] Writing to another session: follow skill harness-message - by letter only (zemory msg send --to <repo>), the work on the first line, the answer with --reply <id>; Claude Code's SendMessage to another session is blocked.",
+    "act": "\\bmsg\\s+send\\s+(-|[\"'])"
+  },
+  "block": [
+    {
+      "note": "a request to write to a repo",
+      "prompt": "nhắn zemory liền fix lại hook"
+    },
+    {
+      "note": "a request to write to a session",
+      "prompt": "gửi tin cho phiên Dashboard đi"
+    },
+    {
+      "note": "a request to answer",
+      "prompt": "trả lời thư của Dept_QA"
+    },
+    {
+      "note": "a letter to a repo",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory msg send --to Dept_QA - <<'EOF'\nCần Dept_QA: chạy lại gate\nEOF"
+      }
+    },
+    {
+      "note": "an answer",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory msg send --reply a1b2c3d4 \"xong, commit 1a2b3c4\""
+      }
+    }
+  ],
+  "pass": [
+    {
+      "note": "mail to people is another matter",
+      "prompt": "soạn email báo cáo tháng cho sếp"
+    },
+    {
+      "note": "an unrelated request",
+      "prompt": "đổi màu nút lưu"
+    },
+    {
+      "note": "reading the inbox sends nothing",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory msg ls"
+      }
+    }
+  ]
+}
