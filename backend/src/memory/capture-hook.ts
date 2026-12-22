@@ -551,7 +551,11 @@ export function standardNotice(cwd: string, file = join(currentMemoryDir(), "rep
 }
 
 /** Run a hook handler. Returns text to write to stdout (may be ""). */
-export function handleHook(event: HookEventName, payload: any): string {
+export function handleHook(event: HookEventName, given: any): string {
+  // The host's cwd is where the session's shell stands now. Judged by it, a session that had moved into another folder was
+  // checked against that folder: the end-of-turn checks found no harness there and passed in silence, its auto-commit and its
+  // read-first list were another repo's (22/12). Every hook works in the repo the session was opened in.
+  const payload = given?.session_id && given?.cwd ? { ...given, cwd: sessionDir(String(given.session_id), String(given.cwd)) } : given;
   try {
     const cwd: string | undefined = payload?.cwd;
 

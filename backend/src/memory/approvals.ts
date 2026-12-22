@@ -5,7 +5,7 @@
 //
 // Held in the daemon's memory on purpose: a question lives two minutes; one that outlives a restart has nobody waiting.
 import { randomUUID } from "node:crypto";
-import { repoKey } from "./mail.js";
+import { sessionDir, repoKey } from "./mail.js";
 import { listPhones } from "./phone.js";
 import { redact } from "./redact.js";
 
@@ -53,7 +53,7 @@ export function askApproval(
   const waitMs = o.waitMs ?? APPROVAL_WAIT_MS;
   if (!listPhones(o.phonesFile).length) return Promise.resolve(null);
   const tool = String(payload.tool_name ?? "?").slice(0, 80);
-  const dir = String(payload.project_dir ?? payload.cwd ?? "");
+  const dir = String(payload.project_dir || sessionDir(String(payload.session_id ?? ""), String(payload.cwd ?? "")));
   const a: Approval = {
     id: randomUUID(),
     repo: dir ? repoKey(dir) : "?",

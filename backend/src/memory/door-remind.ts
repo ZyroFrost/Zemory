@@ -130,7 +130,8 @@ export async function callReminders(payload: any): Promise<string> {
   try {
     const sid = String(payload?.session_id ?? "");
     const transcript = String(payload?.transcript_path ?? "");
-    const cwd = String(payload?.cwd ?? "");
+    const { sessionDir } = await import("./mail.js");
+    const cwd = sessionDir(sid, String(payload?.cwd ?? "")); // the session's own repo, not where its shell stands (22/12)
     if (!sid || !transcript || !cwd || !existsSync(toLocalPath(transcript))) return "";
     const { promptGatesAt } = await import("./capture-hook.js");
     const { modelVerdicts } = await import("../training/prompt-gates/04_export.js");
