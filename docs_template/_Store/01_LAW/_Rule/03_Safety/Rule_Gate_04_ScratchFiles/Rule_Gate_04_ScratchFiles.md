@@ -2,7 +2,7 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 16
+version: 17
 kind: judgment
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
@@ -41,7 +41,7 @@ deleted once used. A session keeps at most 5 scratch files at a time.
 
 ## Check
 - A hook blocks a new file in the session's scratch folder once it already holds 5 files (no flag): a write, a redirect, a
-  copy or move target, a download (`-OutFile` · `-o`), a path named later on the line (`-Path`) (Do 4).
+  copy or move target, a download (`-OutFile`, or `-o` of a program that writes a file: `curl` · `wget` …), a path named later on the line (`-Path`) (Do 4).
 - The pre-commit check blocks `_scratch_*` (Do 2).
 - The number of folders in the system temp folder is the same before and after a test run.
 - Guard hook `hook_tmp.cjs`: a new line of a code file (`.js` `.ts` `.mjs` `.cjs` `.py` …) that creates a temporary folder

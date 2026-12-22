@@ -2,9 +2,9 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 14
+version: 15
 type: process
-checked: [Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
+checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
 ---
 
@@ -17,6 +17,11 @@ description: Open a work session and get straight back to work - title the sessi
 
 The person does not say "read the docs, title the session, then continue" — this skill is that whole sentence. Run every
 step before the task, in this order, without asking.
+
+## Step 0 — Is the last session closed
+- The SessionStart note says the repo's last session is not closed ⇒ the first reply opens with that: its name, when it was last
+  written, the line `claude --resume <id>`. No step below and no work runs until the person answers
+  (`Rule_Gate_106_ResumeUnclosed`).
 
 ## Step 1 — Title the session
 - The prompt hook titles the session at its first message (`_Host/IDE` § Sessions and messages between sessions): it hands
@@ -121,6 +126,9 @@ step before the task, in this order, without asking.
   a running process with no watch in this session, or one still reporting to the previous session, means step 3 item 3 was
   skipped.
 - The step 4 report names one item; a session that answers "what next?" instead of picking one skipped step 4.
+
+## Implements · Thi hành luật
+- `Rule_Gate_106_ResumeUnclosed` — a new session beside an unclosed one says so first · phiên mới thấy phiên cũ chưa chốt thì báo trước tiên
 
 ## Links · Liên kết
 - Related · Liên quan: `Skill_Harness_SessionClose` — closing writes what this skill reads · chốt phiên ghi thứ skill này đọc

@@ -2,7 +2,7 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 27
+version: 28
 kind: judgment
 code: 01_Harness
 ---
@@ -27,7 +27,8 @@ fixed word for each thing, and never quote a person or date a decision.
    says (`Skill_Harness_Structure` § Writing a slot). Either is followed by an agent on another machine without asking.
 4. No quotes of what someone said, no decision dates, no personal names or e-mails, no paths carrying a person's name. Words,
    dates and incidents go to `05_CHANGES` and Global Memory.
-5. Use the words of the table below; never "kho" alone — write DW or HS.
+5. Use the words of the table below; never "kho" alone — write DW or HS. A phrase that names its own sense passes: "kho nhớ"
+   (Global Memory) · "kho lạnh" · "kho ứng dụng" · "kho hàng".
 6. Call a thing that has a name in the system (a role, a command, a part, a key) by its English identifier, in every language:
    `workspace-manager`, `dept`, `zemory sync`. A name is written whole in one language: never a label half English, half
    Vietnamese for a named thing ("repo con"). The prose around it is plain and professional.

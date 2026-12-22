@@ -1,5 +1,8 @@
 {
-  "hook": ["hook.cjs", "hook_tmp.cjs"],
+  "hook": [
+    "hook.cjs",
+    "hook_tmp.cjs"
+  ],
   "match": {
     "tool": [
       "Write",
@@ -80,29 +83,59 @@
           "outside": ".allow-outside"
         }
       }
-    }
-    ,
+    },
     {
       "note": "Do 6 (hook_tmp.cjs): a test makes a temp folder with a plain prefix - a crash leaves it where no sweep finds it",
       "tool_name": "Write",
-      "tool_input": { "file_path": "backend/test/a.test.mjs", "content": "const dir = mkdtempSync(join(tmpdir(), \"zemory-a-\"));\n" }
+      "tool_input": {
+        "file_path": "backend/test/a.test.mjs",
+        "content": "const dir = mkdtempSync(join(tmpdir(), \"zemory-a-\"));\n"
+      }
     },
     {
       "note": "Do 6 (hook_tmp.cjs): Python mkdtemp with no prefix",
       "tool_name": "Edit",
-      "tool_input": { "file_path": "scripts/load.py", "old_string": "x = 1", "new_string": "work = tempfile.mkdtemp()" }
+      "tool_input": {
+        "file_path": "scripts/load.py",
+        "old_string": "x = 1",
+        "new_string": "work = tempfile.mkdtemp()"
+      }
+    },
+    {
+      "note": "a download into the full scratch folder with -o",
+      "files": {
+        "claude/proj/sess/scratchpad/f1.txt": "x\n",
+        "claude/proj/sess/scratchpad/f2.txt": "x\n",
+        "claude/proj/sess/scratchpad/f3.txt": "x\n",
+        "claude/proj/sess/scratchpad/f4.txt": "x\n",
+        "claude/proj/sess/scratchpad/f5.txt": "x\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "curl -s -o claude/proj/sess/scratchpad/f6.html https://example.com/"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
     }
   ],
   "pass": [
     {
       "note": "Do 6 (hook_tmp.cjs): the temp folder carries the _scratch_ name",
       "tool_name": "Write",
-      "tool_input": { "file_path": "backend/test/a.test.mjs", "content": "const dir = mkdtempSync(join(tmpdir(), \"_scratch_a-\"));\n" }
+      "tool_input": {
+        "file_path": "backend/test/a.test.mjs",
+        "content": "const dir = mkdtempSync(join(tmpdir(), \"_scratch_a-\"));\n"
+      }
     },
     {
       "note": "Do 6 (hook_tmp.cjs): a comment that names mkdtemp is not code, and a markdown file is not judged",
       "tool_name": "Write",
-      "tool_input": { "file_path": "docs/notes.md", "content": "use mkdtemp(prefix) with the _scratch_ name\n" }
+      "tool_input": {
+        "file_path": "docs/notes.md",
+        "content": "use mkdtemp(prefix) with the _scratch_ name\n"
+      }
     },
     {
       "note": "overwriting a file already there",
@@ -196,6 +229,42 @@
           "todo": ".allow-todo",
           "outside": ".allow-outside"
         }
+      }
+    },
+    {
+      "note": "-o of ssh is an option, not a file",
+      "files": {
+        "claude/proj/sess/scratchpad/f1.txt": "x\n",
+        "claude/proj/sess/scratchpad/f2.txt": "x\n",
+        "claude/proj/sess/scratchpad/f3.txt": "x\n",
+        "claude/proj/sess/scratchpad/f4.txt": "x\n",
+        "claude/proj/sess/scratchpad/f5.txt": "x\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh -o claude/proj/sess/scratchpad/BatchMode=yes dw-server uptime"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
+      "note": "-o of grep prints matches, it writes nothing",
+      "files": {
+        "claude/proj/sess/scratchpad/f1.txt": "x\n",
+        "claude/proj/sess/scratchpad/f2.txt": "x\n",
+        "claude/proj/sess/scratchpad/f3.txt": "x\n",
+        "claude/proj/sess/scratchpad/f4.txt": "x\n",
+        "claude/proj/sess/scratchpad/f5.txt": "x\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "grep -o claude/proj/sess/scratchpad/version package.json"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
       }
     }
   ]

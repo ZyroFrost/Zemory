@@ -1,7 +1,7 @@
 ---
 id: Rule_105
 name: handoff-down
-version: 1
+version: 2
 kind: action
 code: 02_Work
 checked: [Rule_Gate_93_SubagentSmallOnly, Rule_Gate_11_VerifyClaims, Rule_Gate_102_HeartbeatEveryRun, Rule_Keys_07_ScopeOnly]
@@ -46,7 +46,8 @@ stays short, the level stays one, the result is measured again and every run has
 - Guard hook `hook.cjs` on Bash · PowerShell: a `zemory agent give` command missing one of `--goal` · `--inputs` · `--done` ·
   `--return` · `--budget`, naming 5 sources or more, or 4,000 characters long or more is blocked (Do 2); the same command run
   inside a leaf's run (environment `ZEMORY_AGENT_LEAF`) is blocked (Do 3).
-- The same hook: `zemory agent approve` is blocked unless the one-use flag `.allow-handoff` exists, created only on the person's
+- The same hook: `zemory agent approve`, the same command through its `cli.js`, and a call to the app's `/agents/approve`
+  are blocked unless the one-use flag `.allow-handoff` exists, created only on the person's
   word in the session (Do 6).
 - `zemory agent give` refuses a target that is not a direct child of the current repo by `owner`, and refuses inside a leaf
   (Do 3); the runner opens no run without `approvedAt` (Do 6), stops a run at its budget with status `budget` (Do 5), and writes

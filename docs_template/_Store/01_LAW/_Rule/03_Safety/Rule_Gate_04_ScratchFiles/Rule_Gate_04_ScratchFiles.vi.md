@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_04_ScratchFiles — A scratch file has a way out
@@ -32,7 +32,8 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
 - ✓ Đúng: mọi file nháp nằm trong thư mục nháp của phiên, dùng xong file nào xoá ngay file đó, không bao giờ quá năm file cùng lúc.
 
 ## Máy kiểm
-- Hook chặn tạo file mới trong thư mục nháp của phiên khi thư mục đó đã có 5 file (không có cờ vượt) (Do 4).
+- Hook chặn tạo file mới trong thư mục nháp của phiên khi thư mục đó đã có 5 file (không có cờ vượt): ghi, chuyển hướng,
+  đích chép hay dời, tải về (`-OutFile`, hoặc `-o` của chương trình có ghi file: `curl` · `wget` …) (Do 4).
 - Pre-commit chặn `_scratch_*` (Do 2).
 - Số thư mục trong thư mục tạm của hệ thống trước và sau một lượt chạy test bằng nhau.
 - Hook của guard `hook_tmp.cjs`: dòng mới của một file mã (`.js` `.ts` `.mjs` `.cjs` `.py` …) tạo thư mục tạm (`mkdtemp(` ·

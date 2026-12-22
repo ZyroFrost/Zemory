@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 82
+version: 84
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -171,7 +171,9 @@ description: The report pages of an app - what a page of figures, charts and tab
   as its words need; the first column is never the one that takes the room left. [rp-table-slack]
 - **A table balances its own columns** (v82): a column wider than its longest line by more than 60 px gives its room to a
   header of another column that breaks over two lines, or a cell that is cut - the wrapped headers first, each to one line,
-  the rest shared evenly; a column that is itself cut has no room to give. [rp-col-slack]
+  the rest shared evenly; a column that is itself cut has no room to give. The frame does it for every `table[data-resize-id]`
+  (shell 1.78.0): short columns whole on one line, the longest text takes the room left. The app draws no widths of its own there
+  and puts no `max-width` on the text of a cell, which would keep the column from using its room (v84). [rp-col-slack]
 - **No blank column** (v15): a matrix shows no column whose figures are all blank, as Power BI shows no member without data (as
   no blank row). [rp-blank-cols]
 - **A header is never a field name** (v15): CamelCase (`StoreName2`, `ShortName`) or a copy number (`Vị Trí1`) reads the
@@ -205,8 +207,10 @@ description: The report pages of an app - what a page of figures, charts and tab
   legend beside the ring, the room left over across is the panel's width less the ring, the gap and the legend, and the room
   left over down is the panel's height less the taller of the two. The legend goes under the ring when it fits there and the
   room left down is the larger (a panel stretched by a taller neighbour); otherwise it stands beside the ring, on its right (a
-  wide panel). The legend is as wide as its words (60 % of the panel at most), never the names at one edge and the figures at
-  the other with the ring alone in the middle. The frame's `.donut-fit` (shell 1.73.1) decides it. A part whose figure already
+  wide panel). The legend is as wide as its words (60 % of the panel at most in one column), never the names at one edge and
+  the figures at the other with the ring alone in the middle. A legend taller than its ring stands in 2 or 3 columns beside it,
+  the fewest that bring it down to the ring's height, when the panel has the room across (v84). The frame's `.donut-fit` (shell
+  1.78.0) decides both: the box that holds the ring and the legend carries that class and no flex or column rule of the app. A part whose figure already
   is its share is not written twice. [rp-donut-legend]
 - **A chart of few points is small** (v78; a chart by month when one month is chosen): a line or area of two points or fewer is
   drawn as columns; a chart of three points or fewer is never a row of its own, whatever its legend - it joins the line above (a
@@ -287,41 +291,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 
 ## 8. Rebuilding a report
 
-> 🔄 v26 (18/11) replaces v11, where the White version was the report being replaced.
-- **The content of every report is its Classic version** (v26, 18/11: "dùng classic từ đầu"): pages, visuals,
-  figures and order follow the Classic report. The White version is no source any more; this skill keeps from it only the way
-  a page is set out neatly (§1-7: card rows, even splits, the reading rules). Parity keeps what Classic shows, in the form this
-  skill gives it: a card row topped up to four (§2), a small table drawn as a chart (§4).
-- **The board keeps its own structure** (v26): pages and tabs follow the structure the app's board already has; no tabs cut
-  the way the White report cut them.
-- **Every page and every visual of the report being replaced is present**, in its order. A visual dropped on purpose, or
-  waiting for a source the DW does not have yet, is declared in the board's parity list with its reason; the repo's test
-  compares that list with the report's visuals (both ways).
-- **The figures match the report:** each measure is rebuilt from its formula and reconciled against the report's own numbers,
-  part by part; a planned difference (a part the report left blank) is declared with the reason.
-- What the owner adjusted in the report stays as the owner left it; a settled layout moves only with approval
-  (`Rule_Keys_62_DesignChangeApproval`).
-
-- **A report card on a catalog page** lists its pages in as many even columns as its width holds at its longest page name with
-  room (v37, the requester 25/11 through Dashboard: use the room the screen leaves, never two columns in a wide card): every column
-  one width, no page name cut, and no room left for one more column while pages remain - one column width for every card of
-  the page, so their columns line up, measured at the page's longest page name, not each card's (v39) (`data-rp-card-pages`), and, once built, turns by a
-  button at its top right (`data-rp-card-flip`) to the state of its numbers (`data-rp-card-status`): normal, a period with no
-  numbers yet, a read that failed with the last good read, not read yet; the time of the update, the period, how long it read,
-  how often it refreshes. Only the content turns; the card's glass stands still (v7). [rp-card-pages-even]
-  [rp-card-status]
-
-- **A card total of the report uses the measure of its chart** (v13): a chain figure that the report draws from the
-  same measure as a chart (the chain's score = the trend line) is computed as that chart is; a count of stores (passed, grade D,
-  grade A) keeps each store's own score; the report's DAX is copied as it is, its averaging over rows included - the app never
-  "fixes" the report. Judged when the page is shown.
-- **A figure off the report is traced by its sources first** (v13): a difference with Power BI is compared source
-  by source (the datalake table and the file the report reads) before the app is changed.
-- **A day's sales count closed days only** (v13): a figure by sale day reads only the days whose books are closed
-  (`Dim_Date.IsSaleDayClosed = 1`), as the report does.
-- **Each visual is drawn as its kind** (v15): a scatter chart as dots (X, Y, Size), a 100 % stacked chart as parts of 100 %
-  with each part's %, a pie with only a Legend field as a slice per legend value - never grouped columns or an empty panel for a
-  kind not built yet (that visual waits, declared, rp-parity).
+🔴 The whole section is in [`references/rebuild.md`](references/rebuild.md). Read it to the last line before rebuilding a report as an app page.
 
 ## 9. The markup contract
 
@@ -359,112 +329,7 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
 
 ## 10. Check
 
-- The repo's browser test imports `scripts/report_layout_check.mjs` and evaluates every `RULES` entry on every report page
-  (every view and tab), at a desktop and a phone width and in both themes. It runs `SELF_TEST` first: the good page passes
-  every rule and the faulty page fails each, so every rule is proven red. A rule added here adds its entry there in the same
-  change.
-- `SORT_PROBE` (v16, async) is run by the same test on each report page at a desktop width: it clicks the header of a figure
-  column three times (asc, desc, none) and fails when the column did not sort or a panel grew wider. It is proven red on the
-  two faults it was made for (no sort value; a width ratchet) by running it on the page with each fault put back.
-- `FOCUS_PROBE` (v29, async) is run by the same test on each report page at a desktop width: it presses every enlarge
-  button in turn, runs [rp-focus-whole] on the visual in focus and, once its marks stand, [rp-focus-figures] (v80), and presses
-  it again. The seven rules of v28 have their gates
-  since v29: [rp-cards] (a page of charts with no card row, a card of only "—"), [rp-axis-labels] (`data-rp-tick`),
-  [rp-bar-gap], [rp-bar-values-apart], [rp-focus-whole], [rp-title-legend] (v30-32: the room is the head's line, short of the
-  enlarge button's column on whatever line it stands and 8 px before it), [rp-abbr-caps] (the trade's codes, plus the terms of
-  3 to 5 capitals in the page's glossary, checked on words that start with a capital); the shapes of slanted text are
-  compared as turned.
-- **Effects** (v50: every board carries the full effects of the original Glass kit, and a gate
-  names every board that lacks one; every repo of the family): [fx-charts] every chart mark shown enters with the template
-  effect - the frame's effects.css (shell 1.53.0) gives it to every mark the report kit draws (bars grow, a line draws itself,
-  dots fade in, a donut sweeps); [fx-cards] every figure card has the frame's sheen and tilt and a figure that counts up when it
-  shows (`data-fx="count"` on the number, the kit's count-up), every boxed panel its sheen. Both stand aside with the effects
-  turned off (`fx-off`) and on a page the frame's effects are not loaded on. (v56, Dashboard 05/12) A test browser that reports
-  reduced motion (Edge headless does) turns all three fx rules red, since they would judge nothing: the browser test emulates
-  `FX_MEDIA` (`Emulation.setEmulatedMedia`, `prefers-reduced-motion: no-preference`) before it runs the rules.
-- **v53, every repo of the family** - four faults found on one board, now gates for all:
-  - [rp-title-legend-apart] a chart's title and its legend never touch, not by one pixel: on one line the first chip stands
-    8 px or more after the title's last letter (measured on the letters, after the web font has loaded); when they would meet
-    the legend goes to a line of its own, starting under the title's first letter, and the other panels of the row grow with it.
-  - [rp-pct-sane] a ratio whose denominator covers only part of its scope (a target set for some stores) writes "no
-    <denominator> yet" in words, never a number; a % of 1,000 or more on a report page is read as that fault, unless the
-    figure declares `data-rp-pct-wide` (a growth on a tiny base).
-  - [rp-figure-contrast] every figure of a table and of a figure card stands out from what is behind it, 3:1 at least, in both
-    themes: a colour of meaning copied from a source report takes the theme token of that meaning (`--rp-bad`, `--rp-good`),
-    a colour without hue the table's own text colour - never a fixed value that stays dark on a dark panel.
-  - [fx-tables] every report table brings its rows in with the template effect (the frame's rows fade in one after the other,
-    shell 1.55.0); a page drawing tables without the frame's effects loaded is red, its build carries a frame too old. (v61) The
-    figures of each row come in too, column after column: a figure cell carries its own `rp-fx-*`, and the row's effect never
-    moves the row (no transform), so a pinned column stays pinned.
-- **v57, every repo of the family (the requester 06/12 through Dashboard): the effects measured while they run, at every
-  required screen.** The browser test calls `fxLive` of `scripts/fx_live_check.mjs` on every report page at each screen of
-  `REQUIRED_SCREENS` (`scripts/screens.mjs`), the deploy blocked otherwise (`Rule_Gate_76` v10): [fx-on-view] no panel starts
-  its entry while out of the window, and one scrolled to plays it · [fx-card-rise] every card rises as it comes into view ·
-  [fx-focus-replay] the enlarged view plays the entry when it opens and when it closes, each within 1 s (desktop) ·
-  [fx-update-replay] a cross-filter pick replays every visual whose figures changed, within 4 s (desktop) · [fx-bar-redraw]
-  a horizontal bar redrawn in place grows again (desktop, v61) · [rp-steady-panels] [fx-every-action] a click inside a panel
-  moves no panel and plays an effect (desktop, v62) · [fx-chart-marks]
-  every column, bar, point and donut part carries `data-rp-mark`. How the app code holds it (Dashboard `useFxOnView`):
-  - an entry waits until its panel is in view (`data-rp-fx="wait"`); new content arriving while the panel is out of view waits
-    too;
-  - "the figures changed" is read from the MutationRecord itself, never by scanning the panel again (a rescan stalled a heavy
-    page: 232 steps over 60 s);
-  - one layout read per frame, batched;
-  - a held animation (paused) still fires `animationstart` at its time 0: count only one that runs.
-- **v58 (the requester 06/12 through Dashboard: "lâu quá trời lâu"): the check waits for the effects, not for the clock.** Each
-  wait of `fxLive` ends once no effect runs (a looping one aside), at least 0.5 s, at most the fixed wait it replaced; a caller
-  that measures nothing more on the page after `fxLive` passes `restore: false` and the page is not loaded a second time.
-  Three pages at D1 (Dashboard): 9 min 48 s before, 6 min 29 s after, the five fx checks green. (v63) `fxLive` removes its
-  watcher whether `cmd` answers with the whole DevTools reply or with its `result` alone: a watcher left installed declared
-  `fxCardOf` again on every later load (an audit repo: 52 errors "Identifier fxCardOf has already been declared" a run, 0 after).
-- **v59 (the requester 06/12 through Dashboard: "phải lưu vào skill, tự động xóa khi đầy mấy cái tạm"): a browser check never
-  fills the disk.** Every browser check of the repo makes its browser profile with `makeProfile(prefix)` of
-  `scripts/browser_temp.mjs`: the folder is named with the check's process id and removed when the check exits; at its start
-  every profile of the same prefix whose process has ended (a lane a deploy stopped, a session that ended) is removed, and a
-  disk still under 3 GB free stops the check with that reason, never a run that fills it. Measured 06/12 (Dashboard): a probe
-  that kept one profile a page left 821 profiles, 60 GB, and the deploy's gate died with ENOSPC; `scripts/browser_temp.mjs`
-  removed a dead run's profile and an old one, kept a live one, and its proof went red with the removal taken out.
-- **v60 (Dashboard 06/12): a figure that counts up carries `data-fx-counting` while it counts, and every check reading figures
-  skips it.** A count-up (FX: reveal) writes passing values from 0; a check that reads one mid-count reports a figure that is
-  not there. The app sets `data-fx-counting` on the figure from the start of the count to its end (and ends the count by a
-  timer when frames do not run, so a background tab never keeps a 0); `rp-figure-scale` skips it. Measured 06/12 (Dashboard
-  1.55.20 deploy gate): "0,0 k" · "0 tr" · "0,00 tỷ" on 20 pages of a loaded machine, read right after `num-format-works`
-  changed the unit and the count restarted; none on the same pages at rest.
-- **v70 (Dashboard 14/12, BIZ_01): a figure that counts and stands off the screen is not judged by `rp-figure-scale`.** A
-  count-up that starts when its card comes into view keeps "0 tr" while the card is below the fold (franchise "DT cửa hàng
-  NQ", raw 24,377,175). A figure inside `[data-fx="count"]`, whose `data-rp-raw` is not 0, outside the window is skipped; the
-  same "0 tr" on the screen still fails. Measured in Edge headless: off screen passes, on screen and a figure with no count
-  stay red.
-- **v61 (Dashboard 09/12, every repo of the family): table rows and figures in turn, horizontal bars grow again when
-  redrawn.**
-  - A table's rows fade in one after the other, about 60 ms a row (opacity only: the row never moves, a sticky column stays
-    pinned); then the figures of the row come in column after column, about 40 ms a column (opacity and a 4 px rise inside the
-    cell). Dashboard `board.css`: `rp-fx-row-in` on the row, `rp-fx-cell-in` on every cell but the first. [fx-tables]
-  - A ranked bar and a stacked bar play their horizontal growth again whenever they are redrawn in place (a new length, a new
-    value label), not only when first put on the page: the marks and their value labels (`[data-rp-mark]`, `[data-rp-label]`)
-    are figures, and a style change counts on a mark only (Dashboard `useFxOnView`). [fx-bar-redraw] of `fxLive` (desktop)
-    halves one horizontal bar in view and expects its `rp-fx-grow-x` to run again within 1.5 s; [fx-update-replay] counts a
-    mark's length and its value label as a changed figure. Measured 09/12 (Dashboard, IC_02 Stores and Violations): bars
-    replaying after an in-place change 0/3 before, 3/3 after.
-- **v62 (a department repo 10/12, every repo of the family): a click inside a panel moves no panel, and plays an effect.**
-  - A control inside a panel - a row folded or opened, a period or grain switch, show all, a sort - changes the size or the
-    place of no panel of the page. A table or matrix frame keeps its height; rows past it scroll inside the frame, the frame
-    never grows. [rp-steady-panels]
-  - Every such click plays an effect in its panel: a row opens growing and folds shrinking (about 0.3 s: the kit's collapse,
-    Bootstrap `.collapsing` on height, or opacity; never a transform on the row), a visual redrawn by a switch plays its entry
-    again. Only `fx-off` stands outside; reduced motion does not (skill app-glass). [fx-every-action]
-  - `PANEL_ACTIONS` of `scripts/panel_action_check.mjs`, run by `fxLive` on desktop, clicks every control of every
-    `.rp-panel` (buttons, `role=button`, in-page links; a cross-filter point, the enlarged view, a dialog, a download, a link
-    leaving the page left out) after scrolling it to the middle; a row opened is folded again and measured too, a switch gives
-    the choice back. Red: the top or the height of any `.rp-panel` moved more than 1 px once the page is still (the panel, the
-    control and the px named), or no animation on an element of that panel within 500 ms. `PANEL_ACTION_SELF_TEST` proves
-    both: the good page opens rows inside a frame of fixed height and redraws its bars with their entry; the faulty matrix
-    grows with its rows (+144 px on the two panels under it) and its switch redraws with no effect. Measured 10/12 (a department
-    repo, its overview board): opening a row pushed four panels 108 px before the fix, 0 px after, 6 to 301 animations on every click.
-- **A board is not done until this check is green on its pages** (v15, `Rule_Gate_01_DoneMeansRun`): a count of the visuals
-  drawn is not the check. The repo's test runs one board alone (`--only <path prefix>`) while it is being built.
-- Not measured by the machine yet (judged when the page is shown): chart width by groups, a tab
-  added only for load, colours by meaning.
+🔴 The whole section is in [`references/check.md`](references/check.md). Read it to the last line before wiring or changing the browser test of the report pages, or calling a board done.
 
 ## Implements · Thi hành luật
 - `Rule_Gate_98_FigureCardTone` — a figure card wears the tinted fill of its tone · thẻ chỉ số mang nền tô màu theo tông
