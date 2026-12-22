@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 89
+version: 90
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -26,8 +26,9 @@ description: The report pages of an app - what a page of figures, charts and tab
   3. size the panels again so the rows share the height of the screen (v86): a panel with little in it gives height and width to
      one with more, a long table scrolls inside its own frame. A panel goes down only as far as it still reads: every figure and
      name shown at 12 px at least, none over another, a donut no smaller than its ring (15rem);
-  4. split the page last, only when 1-3 together do not fit it: the rest goes to another page of the board (its tabs), each page
-     one question, its own cards on top.
+  4. split the page last, only when 1-3 together do not fit it: the rest goes to another page of the board (its tabs) or
+     another screen of the page. It is split by the topics of the page: a panel and the cards that speak of it stay together, each
+     part one question, never cut where the room runs out (v90). A later part needs no cards of its own.
 - **The screens it holds on:** every landscape desktop screen of the list (skill app-screens) at least 1200 px wide with 700 px of
   page area or more. A phone, an upright screen and a smaller window stack the page and scroll.
 - **A page scrolls only when the person asked for it**, for that page, and as little as it can: its root carries
@@ -51,8 +52,10 @@ description: The report pages of an app - what a page of figures, charts and tab
 
 ## 2. Cards
 
-- **A card row holds only cards** - no chart, no table in it - **at least four**, every card with its % line. [rp-cards]
-  (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card") A page short of four tops them up, in this order:
+- **A card row holds only cards** - no chart, no table in it - every card with its % line. **At least four on the overview**, the
+  first page of a board (a board of one page is its overview); any other page, and the second screen on of a split page
+  (`data-rp-screen="2"`…), has as many as its topic needs, or none (v90): a chart or a table may say it instead. [rp-cards]
+  (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card"; since v90 the overview only) An overview short of four tops them up, in this order:
   figures its own charts and tables read, with their filters kept; then figures of the other pages of the same board that
   the board has already loaded. A card that would show only "—" is dropped. Not for an export page (one table, no cards) or a
   board whose owner settled its own cards (the repo declares it). This replaces the rule of v27 that dropped a row of one to
@@ -286,8 +289,8 @@ description: The report pages of an app - what a page of figures, charts and tab
 
 ## 6. Tabs, names, titles
 
-- **A tab is added only for load** - the content does not fit a view without breaking §4–§5; never to split by topic. Every
-  tab is full; two sparse tabs merge under one short word. A tab label is at most 10 characters and shows in full.
+- **A tab is added only for load** - the content does not fit a view without breaking §4–§5; the content is then
+  split by topic (§0). Every tab is full; two sparse tabs merge under one short word. A tab label is at most 10 characters and shows in full.
   [rp-tab-label]
 - **Page and tab names** carry no department code and no word Report / Dashboard / Báo cáo; a board with one page names it
   Tổng quan (Overview). [rp-page-name]
@@ -344,6 +347,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 | `data-rp-cf` = `good` · `ok` · `warn` · `bad` | a value coloured by its level | one colour per level [rp-value-colour] |
 | `.rp-focus-btn` · `.bar-name` | a chart's enlarge button · a ranking bar's name | [rp-focus] [rp-rank-name] |
 | `aria-pressed="true"` on `.rp-focus-btn` · `data-rp-focused` | the visual in focus (v29) | never blank [rp-focus-whole], its figures shown [rp-focus-figures] |
+| `data-rp-screen` = `1` · `2` … | each screen of a page split into several (v90) | from the second on, no least number of cards [rp-cards] |
 | `data-rp-cards-own` | the page root (v29) | the owner settled the cards: no top-up to four [rp-cards] |
 | `bg-label-<slot>` on `.avatar-initial` | the icon of each figure card | its tone - the card itself wears the frame's fill [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | a table · its total row | [rp-table-few] [rp-table-style] |
