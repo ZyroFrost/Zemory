@@ -79,7 +79,9 @@ const cp = require("node:child_process");
 function launchOf(raw) {
   // the body of a heredoc is text (a commit message, a file being written), not a command: it is cut out first. 30/11 this
   // latch blocked its own release commit, whose message described the launch line.
-  const cmd = String(raw).replace(/<<-?\s*['"]?(\w+)['"]?[^\n]*\n[\s\S]*?\n\s*\1\s*(\n|$)/g, "\n");
+  const cmd = String(raw).replace(/<<-?\s*['"]?(\w+)['"]?[^\n]*\n[\s\S]*?\n\s*\1\s*(\n|$)/g, "\n")
+    // and so is the quoted text an echo, printf or Write-Host prints (22/12: a letter's note naming the launch line was blocked)
+    .replace(/\b(echo|printf|Write-Host|Write-Output)(\s+-\w+)*\s+("(?:[^"\\]|\\.)*"|'[^']*')/gi, "$1");
   // claude with --name later in the same command, started by a window launcher (wt, Start-Process, new-tab) or standing at
   // the head of a command (start of a line, after && ; | &) - not a word inside a message or a grep pattern
   // the command is lowercase claude: "Claude Code ... --name" in prose is not a launch (the words that blocked that commit)
