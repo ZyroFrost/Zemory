@@ -779,6 +779,8 @@ export const RULES = [
       // (v44, Dashboard 30/11 at D4: rows of two lines, ten need 662 px and the room under the bar is 499) ten, or as many as the
       // room under the top bar holds (--table-room) when ten do not fit
       const room = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--table-room')) || innerHeight;
+      // (v85) one screen comes first: a page that fits its screen, with no room below for the missing rows, keeps fewer
+      if (page && innerWidth >= 1200 && innerHeight >= 700 && innerWidth > innerHeight && box(page).bottom <= innerHeight + 8 && innerHeight - box(page).bottom < ten - frame.clientHeight) continue;
       if (frame.clientHeight < Math.min(ten, room) - 2) return what + ': shows ' + Math.round((frame.clientHeight - head) / row) + ' rows of ' + rows.length + ', ten at least (or the room under the bar)';
     }
     return true;`),
@@ -1209,7 +1211,28 @@ export const RULES = [
       }
     }
     return true;`),
-  rule('rp-no-page-scale', 'a report page is never scaled down to fit the screen: it keeps its size and scrolls (v15)', `
+  // (v85) the first rule of a report page: what is compared is seen together. Measured page by page (a view that lists every page
+  // one after the other is the person's choice, each page of it still fits)
+  rule('rp-one-screen', 'a report page fits one screen of a landscape desktop and does not scroll: less on it, visuals side by side, the rest on another page of the board, a long table in its own frame (v85)', `
+    if (innerWidth < 1200 || innerHeight < 700 || innerWidth < innerHeight) return true;
+    // a checker turns the frame's scale off and measures design px: the person's window then shows more of them (the 1920 x 1080
+    // canvas zoomed to the window, 0.7 at least - screens.mjs zoomOf), so the height gained by the zoom is given back
+    let off = false; try { off = localStorage.getItem('sasinShell.scale') === 'off'; } catch (e) {}
+    const more = off ? innerHeight / Math.min(1, Math.max(0.7, Math.min(innerWidth / 1920, innerHeight / 1080))) - innerHeight : 0;
+    const pages = [...document.querySelectorAll('[data-rp-page]')].filter(p => p.getClientRects().length && !p.querySelector('[data-rp-page]'));
+    for (const p of pages) {
+      if ((p.closest('[data-rp-scroll]')?.dataset.rpScroll || '').trim()) continue;
+      const what = p.dataset.rpPage || txt(p.querySelector('[data-rp-title]') || p).slice(0, 40);
+      const hold = [...p.querySelectorAll('*')].find(e => e.scrollHeight > e.clientHeight + 8 && /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.querySelectorAll('[data-rp-visual]').length > 1);
+      if (hold) return 'a scroll box holding ' + hold.querySelectorAll('[data-rp-visual]').length + ' visuals of a page: ' + what + ' - the page scrolls all the same';
+      let f = p; while (f && f !== document.body && !/(auto|scroll)/.test(getComputedStyle(f).overflowY)) f = f.parentElement;
+      const own = f && f !== document.body && f !== document.documentElement, root = document.scrollingElement;
+      view = own ? box(f).height : innerHeight, k = own ? view / (f.offsetHeight || view) : 1;
+      const tall = Math.max(box(p).height, pages.length === 1 ? view + (own ? f.scrollHeight - f.clientHeight : root.scrollHeight - innerHeight) * k : 0), seen = view + more;
+      if (tall > seen + 8) return 'a page of ' + (tall / seen).toFixed(1) + ' screens (' + Math.round(tall) + ' px, the screen shows ' + Math.round(seen) + '): ' + what + ' - drop what is not essential, put visuals side by side, move the rest to another page of the board';
+    }
+    return true;`),
+  rule('rp-no-page-scale', 'a report page is never scaled down to fit the screen: it keeps its size (v15), and what does not fit goes to another page (v85)', `
     const page = document.querySelector('[data-rp-page]');
     if (!page) return true;
     for (const v of vis()) {
@@ -1361,14 +1384,14 @@ export const FOCUS_PROBE = `(async () => {${H}
   return true;
 })()`;
 
-const SHELL = body =>`<!doctype html><html><head><meta charset="utf-8"><style>
+const SHELL = (body, attrs = '') =>`<!doctype html><html><head><meta charset="utf-8"><style>
   .kpi-card[data-tone]{background:rgba(61,126,191,.14)}
   body{font:14px sans-serif;margin:0;width:1200px}.row{display:flex;gap:10px;margin:10px}.card{background:#fff;border-radius:8px;padding:8px;box-sizing:border-box}
   .text-success{color:rgb(0,122,54)}.text-danger{color:rgb(197,30,36)}.kpi-title{font-size:14px;white-space:nowrap;overflow:hidden}.kpi-main{font-size:22px}
   .bars{display:flex;align-items:flex-end;height:120px;gap:4px}.bars i{display:block;flex:1}h6{font-size:14px;margin:0 0 4px;text-align:left}
   table{border-collapse:collapse;width:100%}th{font-weight:700;background:#44546a;color:#fff}td{border-bottom:1px solid #e3e3e3}
   tbody tr:nth-child(even){background:#f4f6f8}.wrap{overflow:auto}
-</style></head><body><div data-rp-page data-rp-dept="IC">${body}</div></body></html>`;
+</style></head><body><div data-rp-page data-rp-dept="IC"${attrs}>${body}</div></body></html>`;
 const card = (title, main, pct, kind, cls) => `<div class="card kpi-card" style="flex:1"><p class="kpi-title">${title}</p><div class="kpi-main">${main}</div>` +
   `<small class="kpi-percentage ${cls}"${kind ? ` data-rp-pct="${kind}"` : ''}>${pct}</small></div>`;
 // a card of the Sneat kit: its lines in a .card-body that stretches with the card
@@ -1415,7 +1438,7 @@ export const SELF_TEST = {
     `<div data-rp-glossary hidden><p data-rp-term="TC">TC (Transaction Count): số hoá đơn</p></div>` +
     `<div data-rp-card data-built style="position:relative;width:auto;margin:10px"><button data-rp-card-flip style="position:absolute;top:4px;right:4px">i</button>` +
     // (v37) the pages in as many even columns as fit at the longest page name with room
-    `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>`),
+    `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>`, ' data-rp-scroll="the self-test holds every kind of visual on one page"'),
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
   faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style>` +
@@ -1460,7 +1483,7 @@ export const SELF_TEST = {
     `<div class="card" data-rp-visual="table" data-rp-detail style="width:400px"><h6>x</h6><table><thead><tr><th>b</th></tr></thead><tbody>${rowsOf(4).replace(/<tr>/g, '<tr style="background:#fff">')}` +
     `<tr data-rp-total><td>Tổng</td><td>1</td></tr></tbody></table></div></div>` +
     // (v75) two pages of one board apart only by their period (rp-period-pages)
-    ['Theo tháng', 'Theo tuần'].map(p => `<div data-rp-page="${p}"><div class="row">${chart('Doanh thu ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, p === 'Theo tháng' ? 'month' : 'week')}` +
+    ['Theo tháng', 'Theo tuần'].map(p => `<div data-rp-page="${p}"${p === 'Theo tuần' ? ' style="min-height:2200px"' : ''}><div class="row">${chart('Doanh thu ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, p === 'Theo tháng' ? 'month' : 'week')}` +
       `${chart('Bill ' + p.toLowerCase(), 'rgb(61, 126, 191)', 4, 'store')}</div></div>`).join('') +
     // (v78) a donut alone across its line, its legend under the ring [rp-donut-row] [rp-donut-legend] · a line of two points alone
     // on its line [rp-few-points]

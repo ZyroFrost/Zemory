@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 84
+version: 85
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -16,6 +16,22 @@ description: The report pages of an app - what a page of figures, charts and tab
 > (bookmarks, JSON keys, Desktop saves, the 5 px coordinate grid) stay in `pbi-white`. Each rule has its check in
 > `scripts/report_layout_check.mjs` (named in brackets), which the repo's browser test runs on every report page; the
 > markup the checks read is in §9.
+
+## 0. The first rule: one page is one screen
+
+- **A report page fits one screen and does not scroll** (v85). It comes before every other layout rule here: a reader compares
+  only what is in view together. When the content is more than one screen, in this order:
+  1. drop what is not essential to the page's question, and visuals that repeat the figures of another;
+  2. put visuals side by side: trend charts of up to 12 points stand two a line at least, small charts and donuts three or four;
+  3. move the rest to another page of the board (its tabs), each page one question, its own cards on top;
+  4. a long table scrolls inside its own frame, never the page.
+- **The screens it holds on:** every landscape desktop screen of the list (skill app-screens) at least 1200 px wide with 700 px of
+  page area or more. A phone, an upright screen and a smaller window stack the page and scroll.
+- **A page scrolls only when the person asked for it**, for that page, and as little as it can: its root carries
+  `data-rp-scroll="<why>"`, and the reason is written in the repo's plan. An agent never sets it on its own judgment. In the view
+  that lists every page one after the other (a choice of the person), each page still fits one screen.
+- Fitting is never done by shrinking the page [rp-no-page-scale], by cutting words [rp-no-cut], or by a scroll box that holds
+  several visuals. [rp-one-screen]
 
 ## 1. Percentages
 
@@ -141,7 +157,7 @@ description: The report pages of an app - what a page of figures, charts and tab
   never declared one. [rp-table-few]
 - **Nothing scrolls sideways inside its frame, and no table spills out of its panel** (column widths are measured at first draw, so headers may wrap; a phone scrolls a data grid inside its frame, app-base M5). A table spread over periods shows only the latest ones (the window follows
   the page filter); columns are as wide as their longest figure, all fitting the frame; figures that still do not fit switch
-  to millions with one decimal. Scrolling down is normal. A table's own sideways box (`table-boxed` of app-sneat-glass) is no
+  to millions with one decimal. A long table scrolls down inside its own frame (§0). A table's own sideways box (`table-boxed` of app-sneat-glass) is no
   scroll while the table fits it: only a table wider than its panel, or a box whose content runs past it, breaks this rule (v13).
   [rp-no-side-scroll] A page of one matrix (its only data visual a table - a P&L of twelve months, as the report's own page) scrolls
   it sideways inside its own frame, never spilling out of its panel (v16).
@@ -154,7 +170,8 @@ description: The report pages of an app - what a page of figures, charts and tab
   Ten rows is the floor, not the ceiling: a table that still scrolls takes the screen left below its page, down to the screen's
   bottom - rows never scroll above empty screen (v17, 14/11). A visual below the table keeps it at ten rows. Ten rows taller than the room under the top bar (`--table-room`) ⇒ as many
   rows as that room holds (v44, Dashboard 30/11 at D4: rows of two lines, ten need 662 px, the room is 499). A phone is
-  told by its width or a height of 500 px or less (v45, skill app-screens v2).
+  told by its width or a height of 500 px or less (v45, skill app-screens v2). One screen comes first (§0): where ten rows would push the
+  page past the screen, the table shows as many as the page has room for (v85).
 - **How a table fits its panel** (v15, the means of rp-no-side-scroll): tight cell padding for a table wider than its panel at
   the kit's; the row measured once, its tables given the width they need only while every panel of the row still fits it (a
   donut or chart keeps 15rem), else the line splits into the fewest even lines in which every panel holds its table whole (five
@@ -223,7 +240,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 - **The columns of the charts of one row stand on one line** (the same axis-label room). [rp-baseline]
 
 - **A page keeps its size** (v15): never scaled down to fit the screen (no transform scale on the page or a block of it); a
-  page taller than the screen scrolls. One page a tab or every page one after the other are views; neither shrinks. [rp-no-page-scale]
+  page taller than the screen is split into pages (§0). One page a tab or every page one after the other are views; neither shrinks. [rp-no-page-scale]
 
 - **A board leaves no hole** (v13): short charts stack in one column beside a tall one, a long list (Top 10) stands
   half a row and two blocks tall; every column of a row reaches the row's foot. (v47) It holds on every page: a row is any

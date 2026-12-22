@@ -11,6 +11,21 @@ lang: vi
 > tự sửa file khi Save, lưới toạ độ 5 px) vẫn ở `pbi-white`. Mỗi luật có phép kiểm trong `scripts/report_layout_check.mjs`
 > (tên trong ngoặc vuông), bài kiểm trình duyệt của repo chạy trên mọi trang báo cáo; markup mà phép kiểm đọc ở §9.
 
+## 0. Luật đầu tiên: một trang là một màn hình
+
+- **Trang báo cáo vừa một màn hình, không cuộn** (v85). Luật này đứng trước mọi luật bố cục khác ở đây: người xem chỉ so sánh được
+  những gì thấy cùng lúc. Nội dung nhiều hơn một màn hình thì làm theo thứ tự:
+  1. bỏ phần không cốt yếu với câu hỏi của trang, bỏ hình lặp lại số của hình khác;
+  2. xếp cạnh nhau: biểu đồ xu hướng tới 12 điểm ít nhất hai cái một dòng, biểu đồ nhỏ và donut ba bốn cái một dòng;
+  3. chuyển phần còn lại sang trang khác của board (các tab), mỗi trang một câu hỏi, có hàng thẻ riêng ở trên;
+  4. bảng dài cuộn trong khung của chính nó, trang thì không.
+- **Áp trên màn hình nào:** mọi màn hình máy tính nằm ngang trong danh sách (skill app-screens) rộng từ 1200 px và có vùng trang cao từ
+  700 px. Điện thoại, màn dựng đứng và cửa sổ nhỏ hơn thì xếp chồng và cuộn.
+- **Trang chỉ được cuộn khi người dùng yêu cầu** cho đúng trang đó, và cuộn ít nhất có thể: gốc trang mang `data-rp-scroll="<lý do>"`,
+  lý do ghi trong plan của repo. Agent không bao giờ tự đặt. Ở cách xem mọi trang nối nhau (người dùng chọn), mỗi trang vẫn vừa một
+  màn hình.
+- Không làm cho vừa bằng cách thu nhỏ trang [rp-no-page-scale], cắt chữ [rp-no-cut], hay đặt một hộp cuộn chứa nhiều hình. [rp-one-screen]
+
 ## 1. Phần trăm
 
 - **Mọi % ghi rõ so với gì** — kỳ (MoM · WoW · QoQ · YoY · LMTD) hoặc mẫu (vs chỉ tiêu · của tổng …) — ngay trong chữ của
@@ -120,7 +135,7 @@ lang: vi
   Cons_Gate_102 §1; thay câu "kể cả khi report vẽ nó thành bảng" của v11); bảng một dòng thì vẫn là card. Bảng chi tiết (mỗi
   dòng một bản ghi) được miễn; bảng ít nhóm không bao giờ được khai là bảng chi tiết. [rp-table-few]
 - **Không gì cuộn ngang trong khung, không bảng nào tràn ra ngoài panel** (bề rộng cột đo lúc vẽ lần đầu, nên header được xuống dòng; điện thoại cho bảng dữ liệu cuộn ngang trong khung, app-base M5). Bảng trải theo kỳ chỉ hiện các kỳ gần nhất (cửa sổ đi theo bộ lọc trang); cột rộng
-  vừa số dài nhất, tổng vừa khung; vẫn không vừa thì đổi sang triệu một chữ số lẻ. Cuộn dọc là bình thường. Hộp cuộn ngang riêng của
+  vừa số dài nhất, tổng vừa khung; vẫn không vừa thì đổi sang triệu một chữ số lẻ. Bảng dài cuộn dọc trong khung của chính nó (§0). Hộp cuộn ngang riêng của
   bảng (`table-boxed` của app-sneat-glass) không phải là cuộn khi bảng vừa nó: chỉ bảng rộng hơn panel, hay hộp có nội dung tràn, mới
   phạm luật này (v13). [rp-no-side-scroll] Trang chỉ có một ma trận (visual dữ liệu duy nhất là bảng - P&L mười hai tháng, như trang của
   report) thì cuộn ngang ma trận trong khung riêng của nó, không bao giờ tràn ra ngoài panel (v16).
@@ -214,7 +229,7 @@ lang: vi
   trước là một lỗi riêng, ghi cả hai hộp - phép kiểm không bấm lại nút của nó (bấm lại là phóng to nó lần nữa và để trang ở trạng
   thái phóng to cho phép kiểm sau). [rp-focus-whole: FOCUS_PROBE]
 - **Trang giữ nguyên cỡ** (v15): không bao giờ thu nhỏ cho vừa màn hình (không transform scale trên trang hay một khối của nó);
-  trang cao hơn màn hình thì cuộn. Từng trang một tab hay mọi trang nối nhau là cách xem; không cách nào thu nhỏ. [rp-no-page-scale]
+  trang cao hơn màn hình thì chia thành nhiều trang (§0). Từng trang một tab hay mọi trang nối nhau là cách xem; không cách nào thu nhỏ. [rp-no-page-scale]
 - **Danh sách báo cáo của phòng ban là các dòng rộng bằng trang** (v13): mỗi card báo cáo của trang
   danh mục là một dòng rộng bằng trang, các trang của nó trải đều bề ngang đó - không bao giờ card trong cột hẹp. [rp-catalog-rows]
 
