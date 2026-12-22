@@ -4742,6 +4742,11 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   // reconcile the OS autostart hook and start the idle background scheduler.
   armCrashReport();
   daemonLog(`daemon up on ${url} pid=${process.pid}`);
+  // the machine's own skills follow the HS this build carries (docs/machine-skills.ts): a machine that just took a zemory
+  // update has them at once, with no command of its own
+  void import("./docs/machine-skills.js").then(({ installMachineSkills }) => {
+    for (const s of installMachineSkills()) if (s.verdict !== "current") daemonLog(`[machine-skills] ${s.name} v${s.version} ${s.verdict}${s.kept ? ` (hand copy kept in ${s.kept})` : ""}`);
+  }).catch(() => undefined);
   // the token the host's `zemory` shows on POST /cli (util/cli-relay.ts) - written now, before any host command needs it
   if (RUNTIME === "docker") ensureCliToken();
   // the prompt hook's harness check walks a repo tree: in the daemon it runs in a worker thread, never on this loop (2026-11-09)

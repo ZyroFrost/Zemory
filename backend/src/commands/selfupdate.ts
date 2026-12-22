@@ -71,16 +71,25 @@ function updaterRuntime(root: string): string {
 }
 
 export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
-  const known = ["--dry-run", "--check", "--keep-local", "--take-new"];
+  const known = ["--dry-run", "--check", "--keep-local", "--take-new", "--skills"];
   const bad = args.filter((a) => a.startsWith("--") && !known.includes(a));
   if (bad.length || (args.includes("--keep-local") && args.includes("--take-new"))) {
     console.log(`zemory selfupdate: ${bad.length ? `unknown flag ${bad.join(" ")}` : "--keep-local and --take-new are opposite answers"}`);
-    console.log("  usage: zemory selfupdate [--check] [--dry-run] [--keep-local | --take-new]");
+    console.log("  usage: zemory selfupdate [--check] [--dry-run] [--keep-local | --take-new] · --skills [--dry-run]");
     process.exitCode = 1;
     return;
   }
   const dryRun = args.includes("--dry-run");
   const root = toolRoot();
+
+  // ── `--skills`: the machine's own skills (~/.claude/skills) brought to the HS of this build, nothing else ──────────
+  if (args.includes("--skills")) {
+    const { installMachineSkills, machineSkillsReport } = await import("../docs/machine-skills.js");
+    const steps = installMachineSkills({ dryRun });
+    console.log(`zemory selfupdate --skills${dryRun ? " (dry-run)" : ""} — ${steps.length} machine skill(s) in HS`);
+    for (const l of machineSkillsReport(steps)) console.log(l);
+    return;
+  }
 
   // ── `--check`: MEASURE ONLY, touch nothing ──────────────────────────────────────
   // This is the REAL measurement (with network) behind every reminder surface: the daemon launches exactly this command in a child
@@ -177,4 +186,7 @@ export async function cmdSelfUpdate(args: string[] = []): Promise<void> {
   // update, which reads as "the update did not take". Cheap: the sha just pulled is already on disk.
   refreshRemoteVersion(root, undefined, appVersion());
   console.log(`  ✓ done: ${before || "?"} → ${appVersion() || "?"}`);
+  // the machine skills of the NEW build: this process still runs the old code, so the new one is asked (the daemon the
+  // updater brought back does the same at its start)
+  spawnSync(process.execPath, [join(root, "dist", "cli.js"), "selfupdate", "--skills"], { cwd: root, stdio: "inherit", windowsHide: true });
 }
