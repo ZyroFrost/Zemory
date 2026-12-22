@@ -18,7 +18,7 @@ export function runPrompt(run: Run): string {
     `Budget: $${b.budgetUsd} for this run.`,
     "",
     "Read this repo's laws, constitution and TODO first, as every session here does. The inputs are pointers: open the originals yourself.",
-    "Stuck on a decision only the person can make: run `zemory ask \"<one question>\"`, which messages the person's phone and waits for the answer. Never guess.",
+    "Stuck on a decision only the person can make: run `zemory ask \"<one question>\"`, which messages the person's phone and waits for the answer. When it prints `--wait <token>`, run that command again until it gives the answer. Never guess.",
     run.agent ? "You are a leaf of the tree: hand nothing further down." : "Hand work further down only to a direct child, under Rule_Gate_105_HandoffDown.",
     "End your answer with a section `Measured:` that lists each measurement proving the done-when (a count, a total, a test run, a path). An answer without it is handed back.",
   ].join("\n");

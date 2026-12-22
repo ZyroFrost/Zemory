@@ -4,7 +4,7 @@
  * memory layer (Cons_Core_103). Tests point it elsewhere with ZEMORY_AGENTS_STATE.
  */
 import { randomBytes } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { currentMemoryDir } from "../../memory/db.js";
 
@@ -76,6 +76,24 @@ export function listRuns(now = Date.now()): Run[] {
     byId.set(ev.id, { ...(byId.get(ev.id) ?? ({} as Run)), ...fields } as Run);
   }
   return [...byId.values()].filter((r) => r.createdAt && now - Date.parse(r.createdAt) < KEEP_MS);
+}
+
+/** Runs `start` for a waiting run in one process only: the daemon's beat and a CLI may drain the queue at the same moment. The
+ *  claim is a file only one of them can create; the ledger is read again once it is held. A claim over 2 min old was left by
+ *  a process that died. Returns whether the run was started here. */
+export function startOnce(id: string, start: (r: Run) => void): boolean {
+  const claim = join(agentsStateDir(), `${id}.claim`);
+  mkdirSync(agentsStateDir(), { recursive: true });
+  try { if (Date.now() - statSync(claim).mtimeMs > 120_000) unlinkSync(claim); } catch { /* no claim */ }
+  try { closeSync(openSync(claim, "wx")); } catch { return false; }
+  try {
+    const run = getRun(id);
+    if (!run || run.status !== "waiting") return false;
+    start(run);
+    return true;
+  } finally {
+    try { unlinkSync(claim); } catch { /* gone */ }
+  }
 }
 
 /** One run by its id or a unique prefix of it. */

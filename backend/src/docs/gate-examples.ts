@@ -23,6 +23,8 @@ interface Example {
   prompt?: string;
   /** read gates: the path written · the command run · the body of the script that command runs */
   path?: string;
+  /** with `path`: the text the write adds */
+  adds?: string;
   command?: string;
   script?: string;
 }
@@ -39,7 +41,7 @@ interface Gate {
 // The read-first latch's own trigger test, loaded from the generated source: a second copy of that logic here drifted the
 // day the latch learned that a file merely named in a command is not run (2026-10-17). The example's script body is written
 // where the command runs it, in a temp folder, so the latch reads it exactly as it would in a repo.
-type TriggerHit = (tr: unknown, root: string, targets: string[], cmd: string) => boolean;
+type TriggerHit = (tr: unknown, root: string, targets: string[], cmd: string, text?: string) => boolean;
 let latchTriggerHit: TriggerHit | null = null;
 function readTriggerFires(t: { when: string; prefix?: string; re?: string }, ex: Example): boolean {
   if (!latchTriggerHit) {
@@ -54,7 +56,8 @@ function readTriggerFires(t: { when: string; prefix?: string; re?: string }, ex:
       const run = /\s([\w./\\-]+\.(?:py|ps1|js|mjs|cjs|cmd|bat|sh))\b/i.exec(" " + cmd);
       if (run) { const p = join(root, run[1]); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, ex.script); }
     }
-    return latchTriggerHit(t, root, ex.path ? [ex.path] : [], cmd);
+    for (const [rel, body] of Object.entries(ex.files ?? {})) { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body); }
+    return latchTriggerHit(t, root, ex.path ? [ex.path] : [], cmd, ex.adds);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

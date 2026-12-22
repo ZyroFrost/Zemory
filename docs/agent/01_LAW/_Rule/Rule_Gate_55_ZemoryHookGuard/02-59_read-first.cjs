@@ -274,7 +274,7 @@ function writeCache(transcript, abs, texts) {
 
 // The files the action needs, beyond the always-required set: a case's spec, and the trigger table of AGENTS.md (only the
 // triggers a machine can recognise for certain).
-function extraFor(rf, root, targets, cmd) {
+function extraFor(rf, root, targets, cmd, text) {
   const out = [];
   const caseRoot = norm(rf.case_root || "tasks");
   const cases = new Set();
@@ -300,18 +300,35 @@ function extraFor(rf, root, targets, cmd) {
     // A skill door names every copy of the same skill (plan/28 §0o): the host build, the source, the build in the source.
     const copies = [tr.read].concat(tr.alt || []).filter((rel) => rel && fs.existsSync(path.join(root, rel)));
     if (!copies.length) continue;
-    if (triggerHit(tr, root, targets, cmd)) out.push(copies.length > 1 || tr.skill ? { copies, skill: tr.skill || null } : copies[0]);
+    if (triggerHit(tr, root, targets, cmd, text)) out.push(copies.length > 1 || tr.skill || tr.file ? { copies, skill: tr.skill || null } : copies[0]);
   }
   return out;
 }
 
 // Does one trigger fire on this action? Exported so the store's gate examples run THIS code, not a copy of it.
-function triggerHit(tr, root, targets, cmd) {
+// "style": only a repo whose frontend/config/ui.json declares that kind of surface. "has": a pattern in the file as it stands or
+// in what this write adds; "adds": in what this write adds only (22/12: a skill of one kind was due nowhere, since a door on
+// the folder alone would have made every repo read it).
+function narrowed(tr, root, targets, text) {
+  if (tr.style) {
+    let ui = null;
+    try { ui = JSON.parse(fs.readFileSync(path.join(root, "frontend/config/ui.json"), "utf8")); } catch { return false; }
+    if (!ui || String(ui.style || "").toLowerCase() !== String(tr.style).toLowerCase()) return false;
+  }
+  const said = String(text || "");
+  if (tr.adds && !new RegExp(tr.adds, "i").test(said)) return false;
+  if (tr.has) {
+    const re = new RegExp(tr.has, "i");
+    if (!re.test(said) && !targets.some((t) => { try { return re.test(fs.readFileSync(path.join(root, t), "utf8")); } catch { return false; } })) return false;
+  }
+  return true;
+}
+function triggerHit(tr, root, targets, cmd, text) {
   if (tr.when === "new_dir") {
     if (targets.some((t) => !fs.existsSync(path.dirname(path.join(root, t))))) return true;
     return Boolean(cmd) && /(^|[\s;&|(])(mkdir|md|new-item\b[^;&|]*-itemtype\s+["']?directory)/i.test(cmd);
   }
-  if (tr.when === "path_prefix") return targets.some((t) => norm(t).startsWith(norm(tr.prefix) + "/"));
+  if (tr.when === "path_prefix") return targets.some((t) => norm(t).startsWith(norm(tr.prefix) + "/")) && narrowed(tr, root, targets, text);
   if (tr.when === "cmd_re" && cmd) {
     // the scripts the command RUNS, not every name in it: reading a test file named *_sent_mail.py inside "node -e"
     // demanded the mail skill (2026-10-17)
@@ -424,7 +441,8 @@ function readFirst(payload, root, policy) {
     const rel = path.relative(root, path.resolve(root, p)).replace(/\\/g, "/");
     if (!p || rel.startsWith("..") || path.isAbsolute(rel)) return null; // outside the repo: not this latch's business
     targets.push(rel);
-    const verdict = readFirstVerdict(root, rf, transcript, targets, "");
+    const adds = [ti.content, ti.new_source, ti.new_string].concat(Array.isArray(ti.edits) ? ti.edits.map((e) => e && e.new_string) : []).filter((t) => typeof t === "string").join("\n");
+    const verdict = readFirstVerdict(root, rf, transcript, targets, "", adds);
     if (verdict === null) {
       // the lines the file will hold after this write: an Edit that changes part of a line yields a whole line that is not
       // its new_string (Dept_TEC 2026-10-19), so the edit is applied to the file as it is now and the result is remembered
@@ -490,8 +508,8 @@ function readFirstAtStop(payload, root, policy) {
   return msg ? msg.replace("before acting:", "before acting or ending the turn with an answer:") : null;
 }
 
-function readFirstVerdict(root, rf, transcript, targets, cmd) {
-  const extra = extraFor(rf, root, targets, cmd);
+function readFirstVerdict(root, rf, transcript, targets, cmd, text) {
+  const extra = extraFor(rf, root, targets, cmd, text);
   const groups = extra.filter((x) => x && typeof x === "object");
   const need = expand(root, rf.required.concat(extra.filter((x) => typeof x === "string")));
   // Section demands (plan/27 §3): only the named parts of a file are due — the rule core, not the whole rule set.

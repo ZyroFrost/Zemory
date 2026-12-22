@@ -7,7 +7,7 @@ import { join, relative } from "node:path";
 import { STORE_DIR } from "./store.js";
 
 // the same reading as hook 02-27: quoted or code text is a mention; the stockroom words are plain business Vietnamese
-const KHO = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng))/u;
+const KHO = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng|nhớ|lạnh|ứng\s+dụng))/u;
 const QUOTED = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g;
 const STOCK = /(tồn|nhập|xuất|kiểm)\s+kho(?![\p{L}])/giu;
 // a label half English, half Vietnamese for a named thing (rule 27 step 6) — the same pattern as the hook

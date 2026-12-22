@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import { currentProjectRoot, harnessPathsAt } from "../core/config.js";
 import { writeNoGateTop } from "../docs/no-gate.js";
+import { judgmentLine } from "../docs/step-coverage.js";
 import { repoGateLines, repoGates, type RepoGates } from "../docs/repo-gates.js";
 import { listKnownProjects } from "../projects.js";
 import { partImpact } from "../docs/law-sync.js";
@@ -61,6 +62,8 @@ export function cmdGates(args: string[]): void {
     const lines = repoGateLines(g);
     console.log(`  ${lines.length ? "✗" : "✓"} ${g.name}  (forced reading: ${g.forced.toLocaleString("en-US")} chars)`);
     for (const l of lines) console.log(`      · ${l}`);
+    const rest = g.steps ? judgmentLine(g.steps) : "";
+    if (rest) console.log(`      i ${rest}`);
   }
 }
 

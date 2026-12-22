@@ -129,6 +129,15 @@ export function stepCoverage(ruleShelf: string): StepCoverage {
   };
 }
 
+/** What the count of open gaps does not say: the steps no machine checks, covered by a `judgment:` label only (22/12: `zemory
+ *  gates` read "0 open gaps" while 175 of 329 steps rested on judgment). Not a gap, so it reds nothing; laws with the most first. */
+export function judgmentLine(c: StepCoverage, show = 8): string {
+  if (!c.judgment) return "";
+  const most = c.laws.filter((l) => l.judgment.length).sort((a, b) => b.judgment.length - a.judgment.length).slice(0, show);
+  return `${c.judgment} of ${c.steps} Do step(s) are checked by no machine, the agent keeps them (${Math.round((100 * c.judgment) / c.steps)}%); the most: ` +
+    most.map((l) => `${l.law} ${l.judgment.length}/${l.steps}`).join(" · ");
+}
+
 /** Lines for `zemory gates`; empty when every step of every law is covered by name. */
 export function stepCoverageLines(c: StepCoverage): string[] {
   const out: string[] = [];

@@ -7,11 +7,13 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { freemem } from "node:os";
 import { judgeBeat } from "../../jobs/run-watch.js";
 import { tellPerson } from "./notify.js";
-import { appendRun, listRuns, type Run } from "./runs.js";
+import { appendRun, listRuns, startOnce, type Run } from "./runs.js";
 import { beatFile, startRun } from "./runner.js";
 
 /** RAM a run just started is still loading into: counted as taken for this long. */
 const LOADING_MS = 120_000;
+/** The wrapper writes its first beat at once: a run with none after this long never opened. */
+const FIRST_BEAT_MS = 300_000;
 
 export const freeMb = (): number => Math.floor(freemem() / 1048576);
 
@@ -26,7 +28,12 @@ export function roomMb(runs: Run[], now = Date.now(), free = freeMb()): number {
 export function refresh(now = Date.now()): void {
   for (const r of listRuns(now).filter((x) => x.status === "running" || x.status === "stalled")) {
     const file = beatFile(r);
-    if (!existsSync(file)) continue;
+    if (!existsSync(file)) {
+      if (r.status !== "running" || !r.startedAt || now - Date.parse(r.startedAt) < FIRST_BEAT_MS) continue;
+      appendRun({ id: r.id, status: "failed", endedAt: new Date(now).toISOString(), error: "the run never opened: no heartbeat 5 min after its start" });
+      tellPerson(r.to, `Run ${r.id} (${r.from} → ${r.to}) never opened: no heartbeat 5 min after its start. Goal: ${r.brief.goal}.`, { title: "run failed" });
+      continue;
+    }
     let state: string;
     try { state = judgeBeat(readFileSync(file, "utf8"), statSync(file).mtimeMs, now).state; } catch { continue; }
     if (state === "stalled" && r.status === "running") {
@@ -54,7 +61,7 @@ export function drain(start: (r: Run) => void = startRun, now = Date.now(), free
   const waiting = runs.filter((r) => r.status === "waiting" && r.approvedAt).sort((a, b) => String(a.approvedAt).localeCompare(String(b.approvedAt)));
   for (const r of waiting) {
     if (room < r.needMb) break;
-    start(r);
+    if (!startOnce(r.id, start)) continue;
     started.push(r.id);
     room -= r.needMb;
   }

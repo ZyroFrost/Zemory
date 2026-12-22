@@ -1758,6 +1758,12 @@ export interface ReadTrigger {
   when: "path_prefix" | "cmd_re" | "script_re" | "new_dir";
   prefix?: string;
   re?: string;
+  /** path_prefix narrowed: the kind of surface the repo declares · a pattern in the file or the write · in the write only */
+  style?: string;
+  has?: string;
+  adds?: string;
+  /** a file of the skill to read instead of its SKILL.md (`references/controls.md`) */
+  file?: string;
 }
 
 export interface PromptGate {

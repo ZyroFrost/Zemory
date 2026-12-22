@@ -10,10 +10,23 @@ const CLAIM = /(đã (?:chạy|kiểm|test|đo)\b|đạt \d+\s*\/\s*\d+|\b\d+\s*
 // the claim names when or where it was measured: then it is a citation, not a fresh result
 const CITED = /(lúc trước|hồi nãy|trước đó|lần trước|phiên trước|lượt trước|đo lúc|đo hôm|commit [0-9a-f]{7}|\bearlier\b|\bbefore\b|\blast (?:run|session|turn)\b)/iu;
 
-/** null = nothing claimed without a run · string = the block reason. `calls` = the tool calls of this turn. */
-export function replyUnverified(reply: string, calls: number): string | null {
-  if (calls > 0) return null;
-  const bad = prose(reply).filter((l) => CLAIM.test(l) && !CITED.test(l));
+// a test result stated as a count ("18/18 pass"): the count must be in what the turn showed
+const COUNT = /(?:đạt (\d+)\s*\/\s*\d+|\b(\d+)\s*\/\s*\d+\s*(?:test|ca|bài)?\s*(?:đạt|pass|xanh))/iu;
+
+/** null = nothing claimed without a run · string = the block reason. `calls` = the tool calls of this turn; `seen` = what the
+ *  turn showed the agent (22/12: one unrelated call was enough to let "18/18 pass" through). */
+export function replyUnverified(reply: string, calls: number, seen?: string): string | null {
+  const claims = prose(reply).filter((l) => CLAIM.test(l) && !CITED.test(l));
+  if (calls > 0) {
+    const absent = seen === undefined ? [] : claims.filter((l) => {
+      const m = COUNT.exec(l), n = m ? m[1] ?? m[2] : "";
+      return n !== "" && !new RegExp(`(?<!\\d)${n}(?!\\d)`).test(seen);
+    });
+    if (!absent.length) return null;
+    return "Rule_Gate_11_VerifyClaims: this reply states a test count that nothing of this turn showed. Run the check and give its " +
+      "own numbers, or say when and where it was measured:\n" + absent.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+  }
+  const bad = claims;
   if (!bad.length) return null;
   return "Rule_Gate_11_VerifyClaims: this reply states a result as just measured, but this turn ran nothing. Run the check " +
     "now, or say when and where it was measured (a commit, an earlier turn), then send it again:\n" +
@@ -104,13 +117,19 @@ export const WAITS = new RegExp([
 // a DW/DB write, a restart, a tunnel, an install - is a decision of the person too; measured: 50 of 100 blocks were these
 export const ONLY_THEIRS = /(deploy|phát hành|ra ngoài repo|ngoài repo|\bHS\b|harness|(?:sửa|đổi|thêm|viết) (?:luật|skill|hiến pháp)|skill dùng chung|bộ gốc|\bplan\b|AGENTS\.md|\bDW\b|\bDB\b|database|tạo bảng|ghi bảng|DDL|khởi động lại|restart|daemon|server|máy chủ|[a-z0-9]+-dev\b|publish|chuyển file|tải .{0,40} về|dọn|tắt (?:cả )?(?:hai )?bản|đường hầm|tunnel|cài đặt|gỡ cài|xo[áa]|\bdelete\b|push|đẩy lên|force|tiền|mua |chi phí|token|mật khẩu|bí mật|secret|việc nào trước|tranh nhau|thiếu (?:dữ kiện|thông tin|số)|chưa biết|không biết .{0,30}(?:nào|đâu)|\bTODO\b|sổ việc|(?:thêm|mở) (?:\d+ )?(?:cửa sổ|phiên|session)|song song|cùng lúc)/iu;
 
+// 22/12: a thing named (DW, HS, a plan, a server) let through asks for work that changes nothing there - reading, measuring,
+// drafting, telling another session. The name exempts the ask only when the work asked about is not one of these.
+const NAMED = /(ra ngoài repo|ngoài repo|\bHS\b|harness|bộ gốc|\bplan\b|AGENTS\.md|\bDW\b|\bDB\b|database|daemon|server|máy chủ|[a-z0-9]+-dev\b)/giu;
+const HARMLESS = /(?<![\p{L}])(?:tôi|mình|em)\s+(?:(?:đi|thử|vào|sẽ)\s+)?(?:đọc|xem|coi|kiểm|đo|soi|dò|tra|liệt kê|soạn|nhắn|báo)(?![\p{L}])/iu;
+const theirs = (l: string): boolean => ONLY_THEIRS.test(HARMLESS.test(l) ? l.replace(NAMED, " ") : l);
+
 /** null = the reply does not end waiting for the person · string = the block reason. Only the reply's last lines are read. */
 export function replyWaits(reply: string): string | null {
   const own = (l: string) => l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, "");
   const tail = prose(reply).filter((l) => l.trim()).slice(-4);
   // a reminder of a question already asked passed the door when it was asked (plan/38 §10: 32 of 100 blocks were reminders)
   const reminder = (l: string) => /(?:^|[^\p{L}])(?:vẫn|còn) (?:đang )?(?:chờ|đợi|cần)(?![\p{L}])/iu.test(l);
-  const bad = tail.filter((l) => WAITS.test(own(l)) && !ONLY_THEIRS.test(l) && !reminder(l));
+  const bad = tail.filter((l) => WAITS.test(own(l)) && !theirs(l) && !reminder(l));
   if (!bad.length) return null;
   return "Rule_Gate_95_DoItDontHandBack: this reply ends by waiting for the person. Work the person's words already cover is " +
     "done now, not asked about; keep the question only for what only they decide (a delete, a push, money, two items that " +

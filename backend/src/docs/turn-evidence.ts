@@ -11,15 +11,17 @@ import { closeSync, existsSync, fstatSync, openSync, readSync } from "node:fs"; 
 import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, REPLY_DOOR_AT } from "./reply-door-src.js"; // the text before a call is judged at the call (06/12)
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
 import { replyCommitAsk, replyHandback, replyIncomplete, replyUnverified, replyWaits } from "./reply-claims.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
-import { replyToQuiet } from "./reply-quiet.js"; import { replyLiveRuns } from "../jobs/run-watch.js"; // Rule_Gate_102: no reply to a watch notice without news; a live run of this session named (Do 6)
+import { seenThisTurn } from "./turn-checks.js"; import { replyToQuiet } from "./reply-quiet.js"; import { replyLiveRuns } from "../jobs/run-watch.js"; // Rule_Gate_102: no reply to a watch notice without news; a live run of this session named (Do 6)
 import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
 import { vmDataLeft } from "./turn-vm-data.js"; // Skill_Task_VmAutomation: a VM task's data left on the work PC (07/12)
+import { redAdmitted, checkWentRed, neverRan } from "./turn-checks.js"; // a check that went red is no proof (22/12)
 import { downloadsLeft } from "./turn-downloads.js"; // skill downloads-triage: a move asked, a copy left in Downloads (07/12)
 
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|ps1|psm1|sh|sql|cs|go|rs|java|kt|rb|php|vue|svelte)$/i;
-const CHECK = /\b(npm\s+(run\s+)?(test|check|lint|build|typecheck)|pnpm\s+(test|check|lint)|yarn\s+(test|check|lint)|node\s+--test|npx\s+(tsc|eslint|vitest|jest|mocha|playwright)|tsc\b|eslint\b|pytest|python\d?\s+-m\s+(pytest|unittest)|py\s+-m\s+(pytest|unittest)|dotnet\s+test|go\s+test|cargo\s+test|zemory\s+(gates|conform|validate|doctor))/i;
+const CHECK = /\b(npm\s+(run\s+)?(test|check|lint|build|typecheck)|pnpm\s+(test|check|lint)|yarn\s+(test|check|lint)|node\s+--test|npx\s+(tsc|eslint|vitest|jest|mocha|playwright)|tsc\b|eslint\b|pytest|python\d?\s+-m\s+(pytest|unittest)|py\s+-m\s+(pytest|unittest)|dotnet\s+test|go\s+test|cargo\s+test|zemory\s+gates)/i;
 
-interface Call { name: string; input: Record<string, unknown> }
+/** `result` = what the tool answered, `error` = the host marked it failed; both absent while no answer is on disk. */
+export interface Call { name: string; input: Record<string, unknown>; id?: string; result?: string; error?: boolean }
 
 // A command that only shows a file names it without running it.
 const SHOWS = /^(cat|type|more|less|head|tail|sed|grep|egrep|rg|findstr|select-string|sls|get-content|gc|ls|dir|wc|diff|git|code|notepad|echo)$/i;
@@ -74,12 +76,18 @@ export function callsThisTurn(transcriptText: string): Call[] {
       // a person's turn: text, not only tool results (a tool result also arrives as a "user" record)
       const typed = typeof content === "string" ? content.trim() !== "" && !/^<(task-notification|system-reminder)/.test(content.trim())
         : Array.isArray(content) && content.some((c: { type?: string; text?: string }) => c?.type === "text" && !/^\s*<(task-notification|system-reminder)/.test(c.text ?? ""));
-      if (typed) calls = [];
+      if (typed) { calls = []; continue; }
+      if (Array.isArray(content)) for (const r of content as Array<{ type?: string; tool_use_id?: string; content?: unknown; is_error?: boolean }>) {
+        const call = r?.type === "tool_result" && r.tool_use_id ? calls.find((c) => c.id === r.tool_use_id) : undefined;
+        if (!call) continue;
+        call.result = typeof r.content === "string" ? r.content : Array.isArray(r.content) ? r.content.map((x: { text?: string }) => x?.text ?? "").join("\n") : "";
+        call.error = r.is_error === true;
+      }
       continue;
     }
     if (j.type === "assistant" && Array.isArray(content)) {
-      for (const c of content as Array<{ type?: string; name?: string; input?: Record<string, unknown> }>) {
-        if (c?.type === "tool_use" && c.name) calls.push({ name: c.name, input: c.input ?? {} });
+      for (const c of content as Array<{ type?: string; id?: string; name?: string; input?: Record<string, unknown> }>) {
+        if (c?.type === "tool_use" && c.name) calls.push({ name: c.name, input: c.input ?? {}, ...(c.id ? { id: c.id } : {}) });
       }
     }
   }
@@ -89,21 +97,31 @@ export function callsThisTurn(transcriptText: string): Call[] {
 /** null = the turn may end · string = why it may not (the code files changed after the last check).
  *  root = the repo (the session's cwd): a file outside it is not the repo's code - 2026-11-23 a read-only query in the host's
  *  scratch folder held every turn of a warehouse session for hours, the repo's gate green each time. */
-export function turnEvidence(transcriptText: string, ownGates: string[] = [], root = ""): string | null {
+export function turnEvidence(transcriptText: string, ownGates: string[] = [], root = "", reply = ""): string | null {
   const calls = callsThisTurn(transcriptText);
   let changed: string[] = [];
+  let red = ""; // the last check that measured this turn's code and went red
   for (const c of calls) {
+    if (neverRan(c)) continue; // a call a hook stopped changed nothing and measured nothing
     const file = String(c.input.file_path ?? c.input.notebook_path ?? "");
     if (["Write", "Edit", "MultiEdit", "NotebookEdit"].includes(c.name) && CODE.test(file)) {
       if (insideRoot(file, root)) changed.push(file.replace(/\\/g, "/").split("/").slice(-2).join("/"));
       continue;
     }
     const cmd = typeof c.input.command === "string" ? c.input.command : "";
-    for (const stmt of STATEMENTS(cmd)) {
+    const stmts = STATEMENTS(cmd);
+    for (const [i, stmt] of stmts.entries()) {
       const wrote = shellChanged(stmt).filter((f) => insideRoot(f, root));
       if (wrote.length) { changed.push(...wrote.map((f) => f.replace(/\\/g, "/").split("/").slice(-2).join("/"))); continue; }
-      if (isCheck(stmt, ownGates) || runsChanged(stmt, changed)) changed = [];
+      if (!isCheck(stmt, ownGates) && !runsChanged(stmt, changed)) continue;
+      if (!changed.length && !red) continue; // nothing of this turn to measure
+      red = checkWentRed(c, i === stmts.length - 1) ? stmt : "";
+      changed = [];
     }
+  }
+  if (!changed.length && red && !redAdmitted(reply)) {
+    return `Rule_Gate_01_DoneMeansRun: the last check of this turn went RED (${red.slice(0, 90)}) and the reply does not say so. ` +
+      "Fix the cause and run it again until it is green, or say plainly in the reply what is still red, with its numbers.";
   }
   if (!changed.length) return null;
   const list = [...new Set(changed)];
@@ -115,7 +133,7 @@ export function turnEvidence(transcriptText: string, ownGates: string[] = [], ro
 // Rule 27's vocabulary in what the agent SAYS (2026-10-19: the file hook held the shelves and the prose files, and the sessions
 // kept saying "kho" to the user and to each other). The same pattern as hook 02-27 (rule-hooks-src.ts — a parity test holds the
 // two equal): "kho" alone names two things, the data warehouse (DW) and the harness store (HS).
-export const KHO_WORD = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng))/u;
+export const KHO_WORD = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng|nhớ|lạnh|ứng\s+dụng))/u;
 export const KHO_STOCK = /(tồn|nhập|xuất|kiểm)\s+kho(?![\p{L}])/giu;
 export const KHO_QUOTED = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g;
 
@@ -253,12 +271,12 @@ export function stopDecision(
     const reply = handed && !onDisk.includes(handed.trim()) ? (onDisk ? onDisk + "\n" : "") + handed : onDisk;
     const last = handed || (root && existsSync(join(root, REPLY_DOOR_AT)) ? finalReply(text) : reply);
     const why = [
-      checks.evidence ? turnEvidence(text, ownGates, root) : null,
+      checks.evidence ? turnEvidence(text, ownGates, root, last) : null,
       checks.vocab ? replyVocab(last) : null,
       checks.defer ? replyDeferral(last, typedThisTurn(text)) : null,
       checks.learn ? replyAdmission(reply) : null,
       checks.lang ? replyLanguage(last, personWords(p, typedThisTurn(text))) : null,
-      checks.verify ? replyUnverified(reply, callsThisTurn(text).length) : null,
+      checks.verify ? replyUnverified(reply, callsThisTurn(text).length, seenThisTurn(text)) : null,
       checks.verify ? replyIncomplete(last, callsThisTurn(text)) : null,
       checks.handback ? replyHandback(last) : null,
       checks.handback ? replyWaits(last) : null,

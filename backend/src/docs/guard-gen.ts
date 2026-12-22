@@ -244,11 +244,13 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
             ...t,
             // Any copy of the same skill counts (plan/28 §0o): the host build the agent is pointed at, the source in the
             // harness, the build kept inside the source — and the host loading the skill by name (`skill`).
-            read: `${skillsRel}/${skill}/SKILL.md`,
-            alt: source
+            read: `${skillsRel}/${skill}/${t.file ?? "SKILL.md"}`,
+            alt: source && t.file
+              ? [relp(join(source, t.file)), relp(join(source, "Claude", skill, t.file))]
+              : source
               ? [relp(join(source, `${basename(source)}.md`)), relp(join(source, "SKILL.md")), relp(join(source, "Claude", skill, "SKILL.md"))]
               : [],
-            skill,
+            ...(t.file ? {} : { skill }), // the host loading a skill shows its SKILL.md only
           }))
         : [
             ...(isApp ? [{ when: "path_prefix", prefix: "frontend", read: `${skillsRel}/app-design/SKILL.md` }] : []),
