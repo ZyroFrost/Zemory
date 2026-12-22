@@ -1,7 +1,7 @@
 ---
 id: Rule_106
 name: resume-unclosed
-version: 3
+version: 4
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
@@ -20,7 +20,8 @@ reopens it just to close it.
 - The person opens a session in a repo by hand (`claude`, `/clear`, a new tab).
 
 ## Do
-1. Before a session of a repo is opened, find that repo's last session. Not closed ⇒ resume it (`claude --resume <id>`), whoever
+1. Before a session of a repo is opened, find that repo's last session: the one the agent answered in last, never the one whose
+   file was written last (retitling touches every file). Not closed ⇒ resume it (`claude --resume <id>`), whoever
    asks. Still running ⇒ send it the work there; nothing is opened.
 2. Not closed and its context full ⇒ resume it all the same, only to run `Skill_Harness_SessionClose` in it; the new session comes
    after that close.

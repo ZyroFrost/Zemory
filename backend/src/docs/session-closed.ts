@@ -3,7 +3,7 @@
  * session latch (an agent that launches a session; the source of `workNotClosed` is put into the generated guard file as it is) and
  * the SessionStart hook (a session the person opened by hand).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 /**
@@ -42,12 +42,39 @@ export function workNotClosed(text: string): { edits: number; closedBefore: bool
 
 export interface Unclosed { id: string; title: string; at: Date; edits: number; closedBefore: boolean; live: boolean }
 
+/**
+ * When the agent last answered in a session: the time on its last assistant line, 0 when it has none. Never the file's own time:
+ * titling a session writes to its file, and on 22/12 that picked the wrong session in 8 of 26 repos (Dept_XY sent back to 1/10).
+ * A resume that only looks leaves no answer, so it does not count either.
+ * Plain JavaScript with no outside name but `readTail(bytes)`: its text is copied into the guard too.
+ */
+export function lastAnswerAt(size: number, readTail: (bytes: number) => string): number {
+  for (let n = 262144; ; n *= 8) {
+    const lines = readTail(Math.min(n, size)).split("\n");
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (lines[i].indexOf('"assistant"') < 0 || lines[i].indexOf("<synthetic>") >= 0) continue;
+      let o; try { o = JSON.parse(lines[i]); } catch { continue; }
+      const at = o.type === "assistant" && !o.isSidechain ? Date.parse(o.timestamp) : NaN;
+      if (!Number.isNaN(at)) return at;
+    }
+    if (n >= size) return 0;
+  }
+}
+
+/** The last `bytes` of a file as text. */
+function tailOf(file: string, size: number, bytes: number): string {
+  const fd = openSync(file, "r"), buf = Buffer.alloc(bytes);
+  try { readSync(fd, buf, 0, bytes, size - bytes); } finally { closeSync(fd); }
+  return buf.toString("utf8");
+}
+
 /** The session of this repo that must be gone back to: the newest one a person worked in, other than `self`, when it is not closed. */
 export function unclosedBefore(transcript: string, self: string, running: (id: string) => boolean = isRunning): Unclosed | null {
   const dir = dirname(transcript);
   if (!existsSync(dir)) return null;
   const files = readdirSync(dir).filter((f) => /^[0-9a-f-]{36}\.jsonl$/i.test(f) && f !== `${self}.jsonl` && f !== basename(transcript))
-    .map((f) => ({ f, at: statSync(join(dir, f)).mtime })).sort((a, b) => b.at.getTime() - a.at.getTime());
+    .map((f) => { const p = join(dir, f), size = statSync(p).size; return { f, at: new Date(lastAnswerAt(size, (n) => tailOf(p, size, n))) }; })
+    .filter((x) => x.at.getTime() > 0).sort((a, b) => b.at.getTime() - a.at.getTime());
   for (const { f, at } of files.slice(0, 12)) {
     const text = readFileSync(join(dir, f), "utf8");
     if (!/"entrypoint":"(?!sdk-cli)/.test(text)) continue; // a run with no person in it

@@ -65,8 +65,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 27 | `.claude/skills/harness-session-close/SKILL.md` | 307 |
 | 28 | `.claude/skills/harness-session-close/Skill_Harness_SessionClose.vi.md` | 297 |
 | 29 | `.claude/skills/harness-session-close/flow.json` | 96 |
-| 30 | `.claude/skills/harness-session-open/SKILL.md` | 136 |
-| 31 | `.claude/skills/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 124 |
+| 30 | `.claude/skills/harness-session-open/SKILL.md` | 135 |
+| 31 | `.claude/skills/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 122 |
 | 32 | `.claude/skills/harness-session-open/scripts/type_line.ps1` | 68 |
 | 33 | `.claude/skills/harness-structure/SKILL.md` | 151 |
 | 34 | `.claude/skills/harness-structure/Skill_Harness_Structure.vi.md` | 145 |
@@ -182,8 +182,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.md` | 64 |
 | 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.vi.md` | 51 |
 | 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/gate.json` | 196 |
-| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.md` | 53 |
-| 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.vi.md` | 47 |
+| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.md` | 57 |
+| 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.vi.md` | 51 |
 | 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/gate.json` | 23 |
 | 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 81 |
 | 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.vi.md` | 68 |
@@ -438,11 +438,11 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 400 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/Skill_Harness_SessionClose.vi.md` | 297 |
 | 401 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/flow.json` | 96 |
 | 402 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/gate.json` | 79 |
-| 403 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/SKILL.md` | 136 |
-| 404 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 124 |
+| 403 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/SKILL.md` | 135 |
+| 404 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 122 |
 | 405 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/scripts/type_line.ps1` | 68 |
-| 406 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.md` | 136 |
-| 407 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.vi.md` | 124 |
+| 406 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.md` | 135 |
+| 407 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.vi.md` | 122 |
 | 408 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/gate.json` | 40 |
 | 409 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1` | 68 |
 | 410 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/SKILL.md` | 151 |

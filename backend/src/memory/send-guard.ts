@@ -74,7 +74,7 @@ export function titleDate(title: string | null): number | null {
 }
 
 /**
- * The session-title rule (`_Host/IDE`): `<Repo>_<Brand>_<d-m-yyyy>`, `_<n>` after the date for a later session that day —
+ * The session-title rule (`_Host/IDE`): `<Repo>_<Brand>_<d-m-yyyy>` and nothing after it (one session a day, the person 22/12) —
  * `<Repo>` the repo folder name in its exact case, `<Brand>` the maker (never a model name such as `Opus`), no zero padding.
  * No topic word (user 08/12: "session names don't have this anymore"); only a web chat titled in GM (`memory retitle`) keeps one,
  * with `{ topic: true }`. An off-pattern title with a date still serves the send guard; `zemory peers` flags it.
@@ -84,7 +84,7 @@ export function standardTitle(title: string | null, repo: string, opts: { topic?
   if (!title || !repo) return false;
   const esc = [titleRepo(repo), repo].map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"); // 21/12: titleRepo(folder), or the folder (older titles)
   const topic = opts.topic ? "(?:[A-Za-z0-9]+_)*" : "";
-  const m = new RegExp(`^(?:${esc})_(?:${TITLE_BRANDS})_${topic}([1-9]\\d?)-([1-9]\\d?)-(\\d{4})(?:_[1-9]\\d*)?$`).exec(title);
+  const m = new RegExp(`^(?:${esc})_(?:${TITLE_BRANDS})_${topic}([1-9]\\d?)-([1-9]\\d?)-(\\d{4})$`).exec(title);
   return Boolean(m && Number(m[1]) <= 31 && Number(m[2]) <= 12);
 }
 
@@ -205,8 +205,7 @@ export function suggestTitle(title: string | null, repo: string, startDay: numbe
 
 /**
  * The title a session gets when it opens (skill session-open, user 13/11: "name the session yourself right away"): `<Repo>_<Brand>_<d-m-yyyy>`
- * from its start day, `_<n>` when `n - 1` sessions of the same repo opened that day already carry a standard title of that
- * day. Any title the session holds is ignored: after `/clear` Claude Code hands the new session the old session's title.
+ * from its start day; null when another session of the repo already holds that day. Any title the session holds is ignored: after `/clear` Claude Code hands the new session the old session's title.
  * A session the host moved to a new id starts on the day of its origin (`startDay` of a stored session already is), and the
  * other ids of its chain are the same session: their title is not "taken" (Dashboard 2/12: `--fix` proposed the new id's day).
  */
@@ -218,15 +217,12 @@ export function titleForSession(s: StoredSession, all: StoredSession[], brand = 
   const taken = new Set(
     all.filter((o) => !sameSession(o, s) && o.repo.toLowerCase() === s.repo.toLowerCase() && o.title).map((o) => (o.title!.startsWith(s.repo + "_") ? titleRepo(s.repo) + o.title!.slice(s.repo.length) : o.title!)),
   );
-  for (let n = 1; n < 100; n++) {
-    const t = n === 1 ? base : `${base}_${n}`;
-    if (!taken.has(t)) return standardTitle(t, s.repo) ? t : null;
-  }
-  return null;
+  // one session a day, no suffix (the person 22/12): a day already held gives no name
+  return !taken.has(base) && standardTitle(base, s.repo) ? base : null;
 }
 
 /**
- * The title a session gets on the day it first opened, `_<n>` when another session of the repo already holds it; the words
+ * The title a session gets on the day it first opened, none when another session of the repo already holds it; the words
  * of the title it holds are dropped (08/12: no topic). `--fix` uses it when the date it holds cannot be reconciled with the
  * start day (more than two days off) or the title carries a topic: the title is derived, not left for the person (user
  * 02/12: no rename is left to the person). null = no repo or no start day. Since no topic is kept, it is `titleForSession`.
@@ -254,17 +250,12 @@ export interface StoredSession {
  * repo carries it, neither as its messaging name (live) nor as its title. Measured 2/12 in Dashboard: a session opened 1/12
  * carried the name `Dashboard_Claude_27-11-2026`, the title of the 27/11 session, and `peers --check` stayed green because
  * it read titles only. Untitled sessions (unused) and unregistered ones (their name is the pipe address) are not judged.
- * The prompt hook hands the host the right title (`hookTitle`), and the host sets title and name together; when the host
- * does not take it, the session types `/rename` into its own input itself (skill session-open, step 1).
+ * It is only reported: no session is renamed without the person's word (22/12).
  */
 export function nameProblem(p: PeerSession, live: PeerSession[], stored: StoredSession[]): string | null {
   if (!p.title || !p.name || p.status === "unregistered") return null;
   const repo = p.repo.toLowerCase();
-  // The prompt hook hands the host the right title at the session's next message (`hookTitle`). Not taken ⇒ the session
-  // types `/rename` into its own input (skill session-open, step 1); the person is never asked (user 02/12).
-  const fix = p.problem
-    ? "the prompt hook retitles it at its next message (title and name), else the session types /rename <title> into its own input (skill session-open, step 1)"
-    : `the prompt hook renames it at its next message, else the session types /rename ${p.title} into its own input (skill session-open, step 1)`;
+  const fix = "the person decides whether it is renamed";
   const twin = live.find((o) => !sameSession(o, p) && o.repo.toLowerCase() === repo && o.name === p.name);
   if (twin) return `messaging name "${p.name}" is also the name of live session ${twin.sessionId.slice(0, 8)} — ${fix}`;
   const titled = stored.find((o) => !sameSession(o, p) && o.repo.toLowerCase() === repo && o.title === p.name);
@@ -300,34 +291,16 @@ export function liveNameOf(sessionId: string): string | null {
   return liveEntryOf(sessionId)?.name ?? null;
 }
 
-/** The mark an interim title carries right before its date (`interimTitle`). */
-const INTERIM_MARK = /_Retitle_(?=\d{1,2}-\d{1,2}-\d{4}(?:_[1-9]\d*)?$)/;
-
-/** `<Repo>_<Brand>_Retitle_<d-m-yyyy>[_<n>]`: a title held for one turn, so the host takes the right one after it. */
-export function interimTitle(right: string, repo: string): string | null {
-  const dates = [...right.matchAll(/(\d{1,2})-(\d{1,2})-(\d{4})/g)];
-  const last = dates[dates.length - 1];
-  if (!last || last.index === undefined || !standardTitle(right, repo)) return null;
-  return `${right.slice(0, last.index)}Retitle_${right.slice(last.index)}`;
-}
-
 /**
- * What the prompt hook hands the host as `sessionTitle` (UserPromptSubmit), and the title the session should end on.
- * The host sets the title AND the messaging name from it together, as `/rename` does: the one way short of the person
- * typing `/rename` (read in Claude Code 2.1.334, 2/12). A `custom-title` line appended to a live transcript does not hold:
- * the host writes the title it keeps in memory over it (Dashboard 8faa91b1 line 57 → 71, Zemory 7d184df7 line 67 → 116),
- * and the messaging name never follows it. The host also takes no hook title equal to the title it holds, even when the
- * messaging name differs: then an interim title (`interimTitle`) goes first and the right one on the next prompt; the same
- * when the title sent last time was not taken (`lastSent`). `send` null = nothing to change.
- * `right` keeps the title the session holds when it follows the rule, fits the day and no other session of the repo has it
- * (a topic the person chose stays); else the title the session-open rule builds (`titleForSession`). The repo is the
+ * What the prompt hook hands the host as `sessionTitle` (UserPromptSubmit): a name for a session that has none, and nothing
+ * else. The way sessions are named is the person's alone (22/12: "every change of a name is mine to decide"): a session that
+ * holds a title keeps it, right or wrong, and no step title is ever sent. `send` null = nothing to change. The repo is the
  * project the host names, not the folder the session stands in.
  */
 export function hookTitle(
   sessionId: string,
   transcript: string,
   projectDir: string,
-  lastSent: string | null = null,
   now = new Date(),
 ): { found: boolean; send: string | null; right: string | null } {
   const repo = repoNameOf(projectDir);
@@ -338,20 +311,10 @@ export function hookTitle(
   const all = listStoredSessions([projectDir], [dir]).map((o) => ({ ...o, repo }));
   const found = all.find((x) => x.sessionId === sessionId);
   if (!found) return { found: false, send: null, right: null };
+  if (found.title) return { found: true, send: null, right: found.title };
   // a transcript with no timed line yet is a session opening now
   const startDay = found.startDay ?? Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const s = { ...found, startDay, problem: titleProblem(found.title, repo, startDay) };
-  const taken = (t: string): boolean => all.some((o) => !sameSession(o, s) && o.title === t);
-  // the held title with the interim mark taken out: an interim title is a step, never the title to end on
-  const held = s.title ? s.title.replace(INTERIM_MARK, "_") : null;
-  const keep = held !== null && held.startsWith(titleRepo(repo) + "_") && standardTitle(held, repo) && !titleProblem(held, repo, startDay) && !taken(held);
-  const right = keep ? held : titleForSession(s, all);
-  if (!right) return { found: true, send: null, right: null };
-  const name = liveNameOf(sessionId);
-  const titleOff = s.title !== right;
-  const nameOff = name !== null && name !== right;
-  if (!titleOff && !nameOff) return { found: true, send: null, right };
-  if (!titleOff || lastSent === right) return { found: true, send: interimTitle(right, repo), right };
+  const right = titleForSession({ ...found, startDay }, all);
   return { found: true, send: right, right };
 }
 

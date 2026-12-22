@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Rule_Gate_106_ResumeUnclosed — Phiên tắt mà chưa chốt thì mở lại chính nó; không mở phiên mới bên cạnh
@@ -17,7 +17,8 @@ nó chỉ để chốt.
 - Người dùng tự mở phiên trong một repo (`claude`, `/clear`, thẻ mới).
 
 ## Phải làm gì
-1. Trước khi mở phiên của một repo, tìm phiên gần nhất của repo đó. Chưa chốt ⇒ mở lại nó (`claude --resume <id>`), ai yêu cầu cũng
+1. Trước khi mở phiên của một repo, tìm phiên gần nhất của repo đó: phiên agent trả lời sau cùng, không phải phiên có file ghi sau
+   cùng (sửa tên là chạm vào mọi file). Chưa chốt ⇒ mở lại nó (`claude --resume <id>`), ai yêu cầu cũng
    vậy. Còn đang chạy ⇒ gửi việc vào đó, không mở gì.
 2. Chưa chốt mà ngữ cảnh đã đầy ⇒ vẫn mở lại nó, chỉ để chạy `Skill_Harness_SessionClose` trong đó; chốt xong mới có phiên mới.
 3. Phiên mới thấy phiên gần nhất chưa chốt thì nói ra ngay ở câu trả lời đầu tiên, trước mọi thứ khác: tên phiên đó, lần ghi cuối,

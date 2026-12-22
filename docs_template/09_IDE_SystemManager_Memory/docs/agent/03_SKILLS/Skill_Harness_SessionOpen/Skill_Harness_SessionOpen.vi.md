@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -18,18 +18,16 @@ việc, đúng thứ tự, không hỏi.
   (`Rule_Gate_106_ResumeUnclosed`).
 
 ## Bước 1 — Đặt tên phiên
-- Hook prompt đặt tiêu đề cho phiên ngay ở tin nhắn đầu (`_Host/IDE` § Phiên và nhắn liên phiên): hook đưa host
-  `<Repo>_<Brand>_<d-m-yyyy>` (thêm `_<số>` cho phiên sau trong cùng ngày; `<Repo>` là tên folder đổi `_` thành `-` và bỏ `_` ở
-  đầu, `Shop-Admin` cho `Shop_Admin`), dựng từ repo và ngày phiên mở đầu tiên, và host đổi
-  tiêu đề cùng tên nhắn tin một lượt, như `/rename`. Hook thay tiêu đề `/clear` mang sang, giữ tiêu đề đã đúng khuôn, đúng ngày và
-  không phiên nào khác mang. Tiêu đề đúng mà tên nhắn tin sai thì đi qua một tiêu đề trung gian (`<Repo>_<Brand>_Retitle_<d-m-yyyy>`)
-  rồi tới tiêu đề đúng ở tin nhắn kế tiếp: host không nhận tiêu đề từ hook nếu nó bằng tiêu đề host đang giữ.
+- Phiên đã có tiêu đề thì giữ nguyên: cách đặt tên phiên do một mình người dùng quyết (`_Host/IDE` § Phiên và nhắn liên phiên). Tiêu
+  đề hay tên nhắn tin sai thì báo một dòng và để yên.
+- Phiên chưa có tiêu đề được đặt một lần, ở tin nhắn đầu: hook prompt đưa host `<Repo>_<Brand>_<d-m-yyyy>` (`<Repo>` là tên folder
+  đổi `_` thành `-` và bỏ `_` ở đầu, `Shop-Admin` cho `Shop_Admin`; sau ngày không có gì), dựng từ repo và ngày phiên mở đầu tiên.
+  Ngày đã có phiên khác mang thì không đặt: báo người dùng đó là phiên nào.
 - Đo ở cuối câu trả lời đầu: `zemory peers --fix --session <id>` (`<id>` = biến môi trường `CLAUDE_CODE_SESSION_ID`, không có
   `--apply`) trả "already follows the rule", và `zemory peers --repo <repo>` cho thấy tên nhắn tin bằng tiêu đề (`ListAgents` nêu
   tên phiên này ở dòng đầu). Không bao giờ báo "đã đặt tên" trước lần đo này. Báo "no stored session" ⇒ transcript chưa ghi xuống
   đĩa: đo lại sau câu trả lời đầu.
-- Hook ghi chú host không nhận tiêu đề, hoặc tới tin nhắn thứ hai mà tiêu đề hay tên vẫn sai ⇒ phiên tự đổi tên, không bao giờ nhờ
-  người dùng: nó gõ `/rename <tiêu đề>` vào chính ô nhập của nó bằng `scripts/type_line.ps1` của skill này (Claude Code trên
+- Hook ghi chú host không nhận tiêu đề của một phiên chưa có tên ⇒ phiên tự đặt tên: nó gõ `/rename <tiêu đề>` vào chính ô nhập của nó bằng `scripts/type_line.ps1` của skill này (Claude Code trên
   Windows), chạy NGẦM ở cuối câu trả lời:
   `powershell -NoProfile -ExecutionPolicy Bypass -File docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1
   -ProcessId <pid> -SessionId <id> -Line '/rename <tiêu đề>' -Delay 20`, `<pid>` = file `~/.claude/sessions/<pid>.json` có

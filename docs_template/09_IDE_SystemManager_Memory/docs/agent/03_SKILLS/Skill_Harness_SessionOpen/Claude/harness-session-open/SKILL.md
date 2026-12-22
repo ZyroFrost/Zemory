@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 15
+version: 16
 type: process
 checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v15 #55f7543633d5
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v16 #54ade59c3eb4
 ---
 
 # session-open — opening a session and getting back to work
@@ -25,19 +25,18 @@ step before the task, in this order, without asking.
   (`Rule_Gate_106_ResumeUnclosed`).
 
 ## Step 1 — Title the session
-- The prompt hook titles the session at its first message (`_Host/IDE` § Sessions and messages between sessions): it hands
-  the host `<Repo>_<Brand>_<d-m-yyyy>` (`_<n>` for a later session the same day; `<Repo>` is the folder name with `_` turned
-  into `-` and a leading `_` dropped, `Shop-Admin` for `Shop_Admin`), built from the repo and the day the
-  session first opened, and the host sets the title and the messaging name together, as `/rename` does. It replaces a title
-  carried over by `/clear` and keeps a title already on the pattern and the day that no other session holds. A right title
-  with a wrong messaging name passes through one interim title (`<Repo>_<Brand>_Retitle_<d-m-yyyy>`) and ends on the right
-  one at the next message: the host takes no hook title equal to the one it holds.
+- A session that already has a title keeps it: how sessions are named is the person's decision alone (`_Host/IDE` § Sessions and
+  messages between sessions). A wrong title or messaging name is reported in one line and left as it is.
+- A session with no title gets one, once, at its first message: the prompt hook hands the host `<Repo>_<Brand>_<d-m-yyyy>`
+  (`<Repo>` is the folder name with `_` turned into `-` and a leading `_` dropped, `Shop-Admin` for `Shop_Admin`; nothing after
+  the date), built from the repo and the day the session first opened. A day another session already holds gives no title: tell
+  the person which session that is.
 - Measured at the end of the first reply: `zemory peers --fix --session <id>` (`<id>` = the environment variable
   `CLAUDE_CODE_SESSION_ID`, no `--apply`) answers "already follows the rule", and `zemory peers --repo <repo>` shows the
   messaging name equal to the title (`ListAgents` names this session on its first line). "titled" is never reported before
   that measure. "no stored session" ⇒ the transcript is not on disk yet: measure again after the first reply.
-- The hook notes that the host did not take the title, or the title or name is still off after the second message ⇒ the
-  session renames itself, never the person: it types `/rename <title>` into its own input box with this skill's
+- The hook notes that the host did not take the title of a session that has none ⇒ the
+  session titles itself: it types `/rename <title>` into its own input box with this skill's
   `scripts/type_line.ps1` (Claude Code on Windows), started as a BACKGROUND task at the end of the reply:
   `powershell -NoProfile -ExecutionPolicy Bypass -File docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1
   -ProcessId <pid> -SessionId <id> -Line '/rename <title>' -Delay 20`, `<pid>` = the `~/.claude/sessions/<pid>.json` whose

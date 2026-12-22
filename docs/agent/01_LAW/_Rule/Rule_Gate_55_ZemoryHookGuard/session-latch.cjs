@@ -2,6 +2,7 @@
 "use strict";
 const PROBE = "\n$ErrorActionPreference = 'SilentlyContinue'\n[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n$all = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,CommandLine,CreationDate)\n$procs = @($all | Where-Object { $_.Name -eq 'claude.exe' } | ForEach-Object {\n  [pscustomobject]@{ pid = [int]$_.ProcessId; ppid = [int]$_.ParentProcessId; cmd = [string]$_.CommandLine;\n    start = $(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().ToString('o') } else { '' }) } })\n$up = @{}; foreach ($p in $all) { $up[[int]$p.ProcessId] = [int]$p.ParentProcessId }\n$anc = @(); $cur = [int]$Self\nfor ($i = 0; $i -lt 32 -and $cur -gt 0 -and $up.ContainsKey($cur); $i++) { $cur = $up[$cur]; if ($cur -gt 0) { $anc += $cur } }\n$pipes = @()\nif ($WithPipes -eq 1) {\n  Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class ZemoryPipe { [DllImport(\"kernel32.dll\", SetLastError=true, CharSet=CharSet.Unicode)] static extern IntPtr CreateFile(string n, uint a, uint s, IntPtr sa, uint c, uint f, IntPtr t); [DllImport(\"kernel32.dll\", SetLastError=true)] static extern bool GetNamedPipeServerProcessId(IntPtr h, out uint pid); [DllImport(\"kernel32.dll\")] static extern bool CloseHandle(IntPtr h); public static long Server(string p) { IntPtr h = CreateFile(p, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero); if (h == new IntPtr(-1)) return -1; uint pid; bool ok = GetNamedPipeServerProcessId(h, out pid); CloseHandle(h); return ok ? (long)pid : -1; } }'\n  foreach ($n in @([System.IO.Directory]::GetFiles('\\\\.\\pipe\\') | Where-Object { $_ -match 'cc-msg-' })) {\n    $pipes += [pscustomobject]@{ pipe = $n; pid = [ZemoryPipe]::Server($n) } }\n}\n[pscustomobject]@{ procs = $procs; ancestors = $anc; pipes = $pipes } | ConvertTo-Json -Depth 4 -Compress\n";
 function workNotClosed(text) {
+    const since = Date.parse("2026-12-22T10:30:00Z"); // 17:30 local, the moment it was said
     let edits = 0, closed = false, asked = false, person = false;
     for (const line of text.split("\n")) {
         if (line.indexOf('"type":"user"') < 0 && line.indexOf('"tool_use"') < 0)
@@ -41,11 +42,32 @@ function workNotClosed(text) {
                 closed = true;
                 asked = false;
             }
-            else if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name) && (!closed || asked))
+            else if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name) && (!closed || asked) && !(Date.parse(o.timestamp) < since))
                 edits++;
         }
     }
     return person && edits ? { edits, closedBefore: closed } : null;
+}
+function lastAnswerAt(size, readTail) {
+    for (let n = 262144;; n *= 8) {
+        const lines = readTail(Math.min(n, size)).split("\n");
+        for (let i = lines.length - 1; i >= 0; i--) {
+            if (lines[i].indexOf('"assistant"') < 0 || lines[i].indexOf("<synthetic>") >= 0)
+                continue;
+            let o;
+            try {
+                o = JSON.parse(lines[i]);
+            }
+            catch {
+                continue;
+            }
+            const at = o.type === "assistant" && !o.isSidechain ? Date.parse(o.timestamp) : NaN;
+            if (!Number.isNaN(at))
+                return at;
+        }
+        if (n >= size)
+            return 0;
+    }
 }
 
 const fs = require("node:fs");
@@ -186,7 +208,10 @@ function resumable(cmd, repo, pdir, now) {
       if (want && id.toLowerCase() !== want) continue;
       try {
         const st = fs.statSync(path.join(pdir, d, f));
-        if (!best || st.mtimeMs > best.mtime) best = { file: path.join(pdir, d, f), id, mtime: st.mtimeMs, size: st.size };
+        const full = path.join(pdir, d, f);
+        const said = lastAnswerAt(st.size, (n) => { const fd = fs.openSync(full, "r"), b = Buffer.alloc(n); try { fs.readSync(fd, b, 0, n, st.size - n); } finally { fs.closeSync(fd); } return b.toString("utf8"); });
+        if (!said && !want) continue; // no answer in it: nothing to go back to
+        if (!best || said > best.mtime) best = { file: full, id, mtime: said || st.mtimeMs, size: st.size };
       } catch { /* gone meanwhile */ }
     }
   }
@@ -246,7 +271,7 @@ function judge(cmd, pr, sdir, pdir, now) {
   if (!opened.length && !inRepo.length && !prior && !wrongDay) return null;
   const why = [];
   if (wrongDay) why.push("  - the name " + nameOf(cmd) + " carries another day: a new session is named for today, " + launch.repo + "_Claude_" +
-    today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear() + " (_2, _3 for a second one the same day).");
+    today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear() + " (no suffix).");
   if (prior && prior.resuming) {
     why.push("  - this resumes " + launch.repo + " session " + prior.id + ", and that session is spent: " + prior.spent +
       ". A new task goes to a NEW session (no --resume / --continue), whose first message runs harness-session-open. There is no flag for this block.");

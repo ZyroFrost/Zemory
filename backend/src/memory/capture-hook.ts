@@ -39,7 +39,7 @@ import { unclosedBefore, unclosedNotice } from "../docs/session-closed.js";
 import { autoCommit, sessionWrittenFilesAt, takeBackgroundResult } from "../docs/auto-commit.js";
 import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
-import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, liveNameOf, oldTitleForm, titleOfTranscript, titleProblem } from "./send-guard.js"; import { titleRepo } from "./title-repo.js"; import { hsWorkNote } from "./hs-owner.js";
+import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, titleProblem } from "./send-guard.js"; import { hsWorkNote } from "./hs-owner.js";
 import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder } from "./door-remind.js";
 import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
@@ -156,12 +156,8 @@ export function typeLineCommand(projectDir: string, pid: number | null, sessionI
 /**
  * The title this prompt hands the host (`sessionTitle`), so the session follows the title rule, title and messaging name
  * both, without the person typing `/rename` (user 2/12: "you can do the rename yourself"; how the host takes it: `hookTitle`).
- * At most AUTOTITLE_TRIES prompts per session; then one note: the session types `/rename` into its own input box itself,
- * never asking the person (user 02/12, said in another repo's session: "don't tell the user to fix it themselves anymore"). Once the session follows the rule the hook
- * stays quiet for the rest of the session, so a title the person sets by hand is never fought. One exception: a title or
- * messaging name back in the old form of the repo name (`oldTitleForm`; a resume with `--name <old title>` does it, 22/12) is
- * set right again, unless the host already refused every try. A session whose transcript
- * or start day cannot be read yet is tried again on the next prompt.
+ * Only a session with no title gets one; a session that holds a title is never renamed (the person 22/12). At most
+ * AUTOTITLE_TRIES prompts; then one note: the still unnamed session types `/rename` into its own input box.
  */
 export function autoTitle(payload: any, now = new Date()): { title?: string; note?: string } {
   const sid = String(payload?.session_id ?? "");
@@ -175,17 +171,12 @@ export function autoTitle(payload: any, now = new Date()): { title?: string; not
     // the session's first prompt
   }
   const projectDir = sessionProjectDir(payload);
-  if (st.done) {
-    const repo = projectDir.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
-    const back = oldTitleForm(titleOfTranscript(toLocalPath(transcript)), repo) || oldTitleForm(liveNameOf(sid), repo);
-    if (!back || st.n >= AUTOTITLE_TRIES) return {};
-    st = { n: 0, last: null };
-  }
+  if (st.done) return {};
   const save = (next: typeof st): void => {
     mkdirSync(dirname(flag), { recursive: true });
     writeFileAtomic(flag, JSON.stringify(next));
   };
-  const { found, send, right } = hookTitle(sid, toLocalPath(transcript), projectDir, st.last, now);
+  const { found, send, right } = hookTitle(sid, toLocalPath(transcript), projectDir, now);
   if (!found || !right) return {};
   if (!send) {
     save({ n: 0, last: null, done: true }); // taken: the tries are whole again for a later fall back
@@ -231,9 +222,8 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
       let where = "02_RULES §Phạm vi project";
       try { if (isFolderHarness(harnessPathsAt(toLocalPath(projectDir)).agent)) where = `${SHELF.structure}/_Host/IDE`; } catch { /* keep the file-harness pointer */ }
       out.push(
-        `[zemory] ⚠ This session's title "${title}" breaks the session-title rule (${problem}) — retitle it ${titleRepo(repo)}_<Brand>_<d-m-yyyy> ` +
-          `yourself, never ask the person: \`zemory peers --fix --session <id>\` names the title, and the session types ` +
-          `\`/rename <title>\` into its own input (Skill_Harness_SessionOpen step 1; ${where}).`,
+        `[zemory] ⚠ This session's title "${title}" breaks the session-title rule (${problem}; ${where}). Tell the person in one ` +
+          `line; never rename a session without their own word for that session.`,
       );
     }
   }
