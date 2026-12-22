@@ -65,7 +65,7 @@ export function syncAgentInstances(root: string, templates: AgentTemplate[] = li
     want.add(`${a.name}.md`);
     if (existsSync(file) && !isOurs(file)) { out.push(`! agent ${a.name}: .claude/agents/${a.name}.md is the repo's own - left alone`); continue; }
     const text = instanceText(tpl, a);
-    let old = "";
+    let old: string;
     try { old = readFileSync(file, "utf8"); } catch { old = ""; }
     if (old === text) continue;
     mkdirSync(dir, { recursive: true });

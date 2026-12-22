@@ -72,7 +72,8 @@ export function listRuns(now = Date.now()): Run[] {
     let ev: Partial<Run> & { id?: string; at?: string };
     try { ev = JSON.parse(line); } catch { continue; }
     if (!ev || typeof ev.id !== "string") continue;
-    const { at: _at, ...fields } = ev;
+    const { at, ...fields } = ev;
+    void at; // the time of the event, not a field of the run
     byId.set(ev.id, { ...(byId.get(ev.id) ?? ({} as Run)), ...fields } as Run);
   }
   return [...byId.values()].filter((r) => r.createdAt && now - Date.parse(r.createdAt) < KEEP_MS);

@@ -46,7 +46,7 @@ export interface RunOutcome { status: RunStatus; result: string; costUsd?: numbe
 /** The JSON a `claude -p --output-format json` printed, read into an outcome; anything else is a failed run. */
 export function parseOutcome(stdout: string, exitCode: number | null): RunOutcome {
   const at = stdout.lastIndexOf("{\"type\"");
-  let j: Record<string, unknown> | null = null;
+  let j: Record<string, unknown> | null;
   try { j = JSON.parse(at >= 0 ? stdout.slice(at) : stdout); } catch { j = null; }
   if (!j || typeof j !== "object") {
     return { status: "failed", result: "", error: `no JSON answer (exit ${exitCode ?? "?"}): ${stdout.trim().slice(-300)}` };

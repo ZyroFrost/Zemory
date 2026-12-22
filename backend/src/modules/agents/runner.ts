@@ -5,9 +5,9 @@
  * - window: a Windows Terminal window with an interactive `claude`, the person can watch and type; its end is read from the beat.
  * No run opens without `approvedAt` (Rule_Gate_105 Do 6). Nothing here kills a session to make room.
  */
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { selfRepoRoot } from "../../projects.js";
 import { claudeArgs, claudeWindowArgs, hasMeasurements, parseOutcome, runPrompt } from "./adapters/claude.js";
 import { tellPerson } from "./notify.js";
@@ -40,12 +40,32 @@ export const runEnv = (run: Pick<Run, "id" | "agent">, env: NodeJS.ProcessEnv = 
   ...(run.agent ? { ZEMORY_AGENT_LEAF: "1" } : {}),
 });
 
+/** The folder of the Windows Terminal that is open now: a portable copy is on no PATH, yet a person who works in one has it running. */
+function runningTerminalDir(): string | null {
+  try {
+    const out = execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", "(Get-Process WindowsTerminal -ErrorAction SilentlyContinue | Select-Object -First 1).Path"],
+      { encoding: "utf8", windowsHide: true, timeout: 10_000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return out ? dirname(out) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where wt.exe is: PATH, the Store alias, then the folder of a running copy. None ⇒ the bare name, whose open fails with the reason. */
+export function findTerminal(env: NodeJS.ProcessEnv = process.env, running: () => string | null = runningTerminalDir): string {
+  const dirs = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
+  if (env.LOCALAPPDATA) dirs.push(join(env.LOCALAPPDATA, "Microsoft", "WindowsApps"));
+  for (const d of dirs) if (existsSync(join(d, "wt.exe"))) return join(d, "wt.exe");
+  const dir = running();
+  return dir && existsSync(join(dir, "wt.exe")) ? join(dir, "wt.exe") : "wt.exe";
+}
+
 /** A program that cannot be opened (no Windows Terminal on the machine) answers with an `error` event; with nobody listening it
  *  ends the whole daemon. The run is recorded as failed and the person told. */
 function watchOpen(child: ChildProcess, run: Run): void {
   child.on("error", (e: NodeJS.ErrnoException) => {
     const why = e.code === "ENOENT" && run.mode === "window"
-      ? "Windows Terminal (wt.exe) is not on this machine: install it, or give the run without --window"
+      ? "Windows Terminal (wt.exe) was not found: install it, or open the portable copy first, or give the run without --window"
       : `the run could not be opened: ${e.message}`;
     appendRun({ id: run.id, status: "failed", endedAt: new Date().toISOString(), error: why });
     tellPerson(run.to, `Run ${run.id} (${summary(run)}) did not start: ${why}. Goal: ${run.brief.goal}`, { title: "run failed" });
@@ -53,14 +73,14 @@ function watchOpen(child: ChildProcess, run: Run): void {
 }
 
 /** Opens an approved run. Throws when it was never approved. */
-export function startRun(run: Run): void {
+export function startRun(run: Run, terminal: () => string = findTerminal): void {
   if (!run.approvedAt) throw new Error(`run ${run.id} has no approval (Rule_Gate_105_HandoffDown Do 6)`);
   const head = wrapper(run);
   let pid: number | undefined;
   if (run.mode === "window") {
     // Windows Terminal reads `;` as its own separator: escaped so a brief can hold one
     const args = ["-w", "new", "-d", run.toRoot, ...head, "claude", ...claudeWindowArgs(run)].map((a) => a.replace(/;/g, "\\;"));
-    const child = spawn("wt.exe", args, { cwd: run.toRoot, detached: true, stdio: "ignore", windowsHide: true, env: runEnv(run) });
+    const child = spawn(terminal(), args, { cwd: run.toRoot, detached: true, stdio: "ignore", windowsHide: true, env: runEnv(run) });
     watchOpen(child, run);
     pid = child.pid;
     child.unref();
