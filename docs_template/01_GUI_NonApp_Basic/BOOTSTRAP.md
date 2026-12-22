@@ -182,7 +182,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.md` | 64 |
 | 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.vi.md` | 51 |
 | 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/gate.json` | 196 |
-| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.md` | 50 |
+| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.md` | 51 |
 | 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.vi.md` | 45 |
 | 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/gate.json` | 16 |
 | 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims/Rule_Gate_11_VerifyClaims.md` | 81 |

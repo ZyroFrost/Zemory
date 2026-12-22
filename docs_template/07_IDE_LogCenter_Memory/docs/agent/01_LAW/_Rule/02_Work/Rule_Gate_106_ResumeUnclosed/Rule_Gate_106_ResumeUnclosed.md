@@ -5,6 +5,7 @@ version: 1
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v1 #983b74decf0b
 ---
 # Rule_Gate_106_ResumeUnclosed — A session that stopped without a close is opened again; no new session starts beside it
 
