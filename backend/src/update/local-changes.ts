@@ -58,7 +58,9 @@ export function localChangePlan(root: string): LocalChangePlan {
     const dirty = parsePorcelain(git(root, ["status", "--porcelain", "--untracked-files=all"]));
     if (!dirty.length) return { ok: true, dirty, clash: [], same: [] };
     git(root, ["fetch", "--quiet"]);
-    const incoming = new Set(git(root, ["diff", "--name-only", "HEAD", "@{u}"]).split(/\r?\n/).filter(Boolean));
+    // From the common commit to the upstream: what the UPDATE brings. `HEAD @{u}` also listed every file this machine had
+    // committed and not pushed, so a machine ahead of its origin had its open edits set aside for an update that brought nothing.
+    const incoming = new Set(git(root, ["diff", "--name-only", "HEAD...@{u}"]).split(/\r?\n/).filter(Boolean));
     const touched = dirty.filter((d) => incoming.has(d.path));
     const same = touched.filter((d) => equalsIncoming(root, d.path));
     return { ok: true, dirty, clash: touched.filter((d) => !same.includes(d)), same };
@@ -87,19 +89,25 @@ export function setAsideClashes(root: string, clash: LocalChange[], keep: string
   const dir = join(root, "data", "selfupdate-keep", stamp);
   mkdirSync(dir, { recursive: true });
   const keepSet = new Set(keep);
-  for (const c of clash) {
-    const src = join(root, c.path);
-    const dst = join(dir, c.path);
-    mkdirSync(dirname(dst), { recursive: true });
-    if (c.code === "??") {
-      if (existsSync(src)) renameSync(src, dst); // untracked: moving it aside is what lets the pull add its own
-    } else {
-      if (existsSync(src)) copyFileSync(src, dst);
-      git(root, ["checkout", "HEAD", "--", c.path]);
-    }
-  }
   const manifest = { keep: clash.filter((c) => keepSet.has(c.path)).map((c) => c.path), take: clash.filter((c) => !keepSet.has(c.path)).map((c) => c.path) };
   writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+  // Every copy first, then the tree: a git that refuses halfway (another process holds index.lock) puts all of it back.
+  for (const c of clash) {
+    const dst = join(dir, c.path);
+    mkdirSync(dirname(dst), { recursive: true });
+    if (existsSync(join(root, c.path))) copyFileSync(join(root, c.path), dst);
+  }
+  try {
+    for (const c of clash) {
+      // untracked: moving it aside is what lets the pull add its own
+      if (c.code === "??") {
+        if (existsSync(join(root, c.path))) renameSync(join(root, c.path), join(dir, c.path));
+      } else git(root, ["checkout", "HEAD", "--", c.path]);
+    }
+  } catch (e) {
+    restoreKept(root, dir, true);
+    throw e;
+  }
   return dir;
 }
 
