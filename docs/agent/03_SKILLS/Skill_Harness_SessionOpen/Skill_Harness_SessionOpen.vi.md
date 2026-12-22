@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -41,7 +41,7 @@ việc, đúng thứ tự, không hỏi.
   task chạy xong thì đo lại.
 - `zemory peers --fix --session <id> --apply` chỉ nối một dòng tiêu đề vào transcript. Claude Code đang chạy ghi đè lại bằng tiêu
   đề nó giữ (một bản ghi tiêu đề mới, rồi 48 bản ghi tiêu đề cũ) và tên nhắn tin không đổi theo, nên lệnh này dùng cho phiên không
-  còn chạy.
+  còn chạy. Nó chỉ ghi khi phiên chưa có tiêu đề; phiên đã có thì không bao giờ bị ghi.
 - Một phiên host chuyển sang mã mới (transcript trước kết thúc bằng `continued-in` trỏ tới phiên này) giữ tiêu đề theo ngày mở
   đầu tiên. `--fix` đề xuất ngày của mã mới là sai: đặt tiêu đề của ngày đầu.
 - Luật tiêu đề: `_Host/IDE` § Phiên và nhắn liên phiên. `<Brand>` là hãng của agent (`Claude`, `Codex`), không bao giờ là tên
@@ -104,9 +104,9 @@ việc, đúng thứ tự, không hỏi.
   hay tiền của người dùng · hai việc tranh nhau mà sổ không nói việc nào trước.
 
 ## Phép kiểm
-- Ở cuối câu trả lời đầu (hook đặt tiêu đề ở tin nhắn đầu; tiêu đề trung gian xong ở tin nhắn kế tiếp), `zemory peers --fix --session
-  <id>` trả "already follows the rule" và `ListAgents` nêu phiên này bằng đúng tiêu đề; không thì phiên tự gõ `/rename <tiêu đề>`
-  (bước 1). Câu trả lời nhờ người dùng gõ `/rename` hay tự đặt tiêu đề trong danh sách phiên là đã bỏ bước 1.
+- Ở cuối câu trả lời đầu (hook đặt tiêu đề cho phiên chưa có tên ở tin nhắn đầu), `zemory peers --fix --session <id>` trả "already
+  follows the rule" và `ListAgents` nêu phiên này bằng đúng tiêu đề. Vẫn CHƯA có tiêu đề: phiên tự gõ `/rename <tiêu đề>` (bước 1),
+  không nhờ người dùng gõ. Tiêu đề có rồi mà sai luật: báo người dùng một dòng, để nguyên như vậy.
 - Hook read-first chỉ cho mọi lời gọi trừ Read, và lúc kết thúc lượt đầu, qua sau bước 2.
 - Khối báo ở bước 4 nói các câu trả lời cuối của phiên trước thêm gì vào khối bàn giao, hoặc không thêm gì; khối báo thiếu điều
   này là đã bỏ mục 2 của bước 3.
