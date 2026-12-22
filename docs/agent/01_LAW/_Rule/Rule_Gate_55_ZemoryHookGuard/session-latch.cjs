@@ -86,6 +86,13 @@ function launchOf(raw) {
   const launcher = /(^|[^\w-])(wt(\.exe)?|Start-Process|new-tab)([^\w-]|$)/i.test(cmd);
   const named = /(^|[\s"'(&;|])claude(\.exe)?["']?\s+[^\n|;]*?--name\s+\S/.test(cmd);
   const headed = /(^|[\n;&|]|&&)\s*claude(\.exe)?\s+[^\n|;]*?--name\s+\S/.test(cmd);
+  // a window opened on claude with no --name (22/12): the session stands nameless until its first message
+  const bare = !named && !/\sclaude(\.exe)?["']?(?=\s)[^\n|;]*\s(?:-p|--print)\b/.test(cmd) &&
+    /(^|[\n;&|({]|&&)\s*(?:&\s*)?["']?(?:[^\s"']*[\\/])?(?:wt(?:\.exe)?|Start-Process|cmd(?:\.exe)?\s+\/c\s+start)["']?(?=\s)[^\n|;]*?[\s"'](?:[^\s"']*[\\/])?claude(?:\.exe)?(?=["'\s]|$)/.test(cmd);
+  if (bare) {
+    const at = /(?:\s-d|--startingDirectory|-WorkingDirectory)\s+\\?["']?([^"'\n]+?)\\?["']?(?=\s+(?:cmd|claude|powershell|-)|["']|$)/i.exec(cmd);
+    return { repo: at ? at[1].replace(/[\\/]+$/, "").split(/[\\/]/).pop() : null, unnamed: true };
+  }
   if (!named || (!launcher && !headed)) return null;
   const m = /([A-Za-z0-9][A-Za-z0-9_.-]*?)_(?:Claude|Codex)_/.exec(cmd);
   return { repo: m ? m[1] : null };
@@ -95,6 +102,26 @@ function nameOf(cmd) {
   const m = /--name\s+(?:"([^"]+)"|'([^']+)'|(\S+))/.exec(String(cmd || ""));
   return m ? (m[1] || m[2] || m[3] || null) : null;
 }
+
+// A name the person's rule does not allow: <Repo>_Claude_<d-m-yyyy>, the repo with hyphens, today, no suffix and no topic (22/12:
+// "one session a day, no suffix of any kind"). A name built at run time ($name) is not judged; a resume keeps the name it has.
+function nameFault(cmd, launch, today) {
+  if (isResume(cmd)) return null;
+  let n = nameOf(cmd);
+  const v = /^[$](?:env:)?\{?(\w+)\}?["'\x60]*$/.exec(n || "");
+  // the name held in a variable the same command sets to a plain text ($name = 'X') is that text
+  const set = v && new RegExp("(?:^|[\\s;$])" + v[1] + "\\s*=\\s*(?:'([^'\\n]+)'|\"([^\"$\\n]+)\")(?!\\s*[+])", "i").exec(cmd);
+  if (set) n = set[1] || set[2];
+  const day = today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear();
+  if (launch.unnamed || !n) return "it carries no --name, so the session stands with no name: add --name " + titlePart(launch.repo || "<Repo>") + "_Claude_" + day;
+  if (/[$%\x60{]/.test(n)) return null;
+  const m = /^(.+?)_(Claude|Codex)_(.*)$/.exec(n.replace(/["']+$/, ""));
+  const right = titlePart(m ? m[1] : launch.repo || "<Repo>") + "_" + (m ? m[2] : "Claude") + "_" + day;
+  if (n === right) return null;
+  const d = m && /^\d{1,2}-\d{1,2}-\d{4}$/.test(m[3]) && m[3] !== day;
+  return "the name " + n + (d ? " carries another day: a new session is named for today, " : " is not the form <Repo>_Claude_<d-m-yyyy> (hyphens in the repo, no suffix, no topic): name it ") + right;
+}
+const titlePart = (r) => String(r).replace(/^_+/, "").replace(/_/g, "-");
 
 function probe() {
   try {
@@ -262,15 +289,10 @@ function judge(cmd, pr, sdir, pdir, now) {
     }
   }
   const prior = inRepo.length ? null : resumable(cmd, launch.repo, pdir, now);
-  // A new session carries today's date in its name (d-M-yyyy, _n for a second one): measured 04/12, two sessions opened
-  // that day were named for the 5th. A name built at run time ($name) is not judged.
-  const today = new Date(now || Date.now());
-  const dm = /_(?:Claude|Codex)_(\d{1,2})-(\d{1,2})-(\d{4})(?:_\d+)?["']?$/i.exec(String(nameOf(cmd) || ""));
-  const wrongDay = !isResume(cmd) && dm && (Number(dm[1]) !== today.getDate() || Number(dm[2]) !== today.getMonth() + 1 || Number(dm[3]) !== today.getFullYear());
-  if (!opened.length && !inRepo.length && !prior && !wrongDay) return null;
+  const fault = nameFault(cmd, launch, new Date(now || Date.now()));
+  if (!opened.length && !inRepo.length && !prior && !fault) return null;
   const why = [];
-  if (wrongDay) why.push("  - the name " + nameOf(cmd) + " carries another day: a new session is named for today, " + launch.repo + "_Claude_" +
-    today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear() + " (no suffix).");
+  if (fault) why.push("  - " + fault + ".");
   if (prior && prior.resuming) {
     why.push("  - this resumes " + launch.repo + " session " + prior.id + ", and that session is spent: " + prior.spent +
       ". A new task goes to a NEW session (no --resume / --continue), whose first message runs harness-session-open. There is no flag for this block.");
@@ -295,7 +317,7 @@ function judge(cmd, pr, sdir, pdir, now) {
   return {
     msg: "BLOCKED (guard layer 1): skill session-launch - this command opens a new Claude session" + (launch.repo ? " for " + launch.repo : "") + ", and\n" + why.join("\n") +
       "\n\nThe skill (" + rules.rel + "):\n" + rules.text,
-    flag: inRepo.length || prior ? undefined : "launch", // a duplicate of a repo's session is never a flag's to pass (21/12, the user)
+    flag: inRepo.length || prior || fault ? undefined : "launch", // a duplicate of a repo's session is never a flag's to pass (21/12, the user)
     subject: cmd.slice(0, 400),
   };
 }
@@ -307,22 +329,57 @@ module.exports = { check, judge, launchOf, nameOf, resumable, spentOf };
 // each session whose name the command carries (targetsOf). Measured 10/12: an opener killed a session at work with
 // "taskkill /PID $x.ProcessId /T /F", the pid found by "--name <its name>"; this check read no pid in it and let it through.
 function killsOf(raw) {
-  const cmd = String(raw || "");
+  // from Bash the variables of a powershell -Command "..." are written \$_
+  const cmd = String(raw || "").replace(/\\\$/g, "$");
   const pids = new Set();
   let all = false, byVar = false;
   for (const m of cmd.matchAll(/\btaskkill(?:\.exe)?\b([^\n;|]*)/gi)) {
     for (const p of m[1].matchAll(/\/PID\s+(\d+)/gi)) pids.add(Number(p[1]));
-    if (/\/PID\s+["']?[$(]/i.test(m[1])) byVar = true;
+    if (/\/PID\s+["']?[$(]/i.test(m[1]) || /\/FI\s+["']+WINDOWTITLE\b/i.test(m[1])) byVar = true;
     if (/\/IM\s+["']?(claude|WindowsTerminal)(\.exe)?["']?(\s|$)/i.test(m[1])) all = true;
+    if (/\/FI\s+["']+IMAGENAME\s+eq\s+(claude|WindowsTerminal)/i.test(m[1])) all = true;
   }
-  for (const m of cmd.matchAll(/(?:^|[\s;&|(])(?:Stop-Process|spps|kill)\b([^\n;|]*)/gi)) {
+  for (const m of cmd.matchAll(/(?:^|[\s;&|({])(?:Stop-Process|spps|kill)\b([^\n;|]*)/gi)) {
     for (const p of m[1].matchAll(/(?:^|[\s,])(\d{2,})\b/g)) pids.add(Number(p[1]));
     if (/-Name\s+["']?(claude|WindowsTerminal)\b/i.test(m[1])) all = true;
     if (/(?:^|\s)(?:-Id\s+|-InputObject\s+)?["']?[$(]/i.test(m[1])) byVar = true;
   }
+  // the line that ends a session, typed into its input box by another
+  for (const m of cmd.matchAll(/type_line\.ps1\b([^\n;|]*)/gi)) {
+    if (!/-Line\s+["']?\/(?:exit|quit)\b/i.test(m[1])) continue;
+    const p = /-ProcessId\s+["']?(\d+)/i.exec(m[1]);
+    if (p) pids.add(Number(p[1])); else byVar = true;
+  }
   if (/Get-Process\s+(?:-Name\s+)?["']?claude\b/i.test(cmd) && /\|\s*(Stop-Process|spps|kill)\b/i.test(cmd)) all = true;
   if (/\|\s*(?:Stop-Process|spps)\b/i.test(cmd) || /\.Kill\(\)|\bTerminate\b/i.test(cmd)) byVar = true;
   return pids.size || all || byVar ? { pids, all, byVar } : null;
+}
+// What a command does, without the text it only writes: the body of a heredoc given to cat, tee, git or zemory msg is words, and
+// so is a python or node program that starts no other program - unless the same command runs the file it writes. The text of a
+// shell script the command runs is added: a kill inside a .ps1 is a kill.
+const STARTS_PROGRAM = /subprocess|os\.(?:system|popen|kill)|child_process|\bspawn|(?<![.\w])exec(?:File)?(?:Sync)?\(|process\.kill|psutil/;
+const HEREDOC = /([^\n;&|]*)<<-?\s*(["']?)(\w+)\2([^\n]*)\n([\s\S]*?)\n[ \t]*\3(?=\s|$)/g;
+const SCRIPT_RUN = /(?:-File\s+|(?:^|[\s;&|(])(?:&|\.|bash|sh|cmd(?:\.exe)?\s+\/c)\s+)["']?([^\s"';|&<>]+\.(?:ps1|sh|cmd|bat))\b/gi;
+function actsOf(raw, base) {
+  const line = String(raw || "");
+  let cmd = line.replace(HEREDOC, (whole, head, q, tag, tail, body, at) => {
+    const program = /\b(?:python[\d.]*|node)(?:\.exe)?\s/.test(head);
+    if (program ? STARTS_PROGRAM.test(body) : !/^\s*(?:cat|tee|git)\b|\bmsg\s+send\b/.test(head)) return whole;
+    const to = /(?:>>?|\btee(?:\s+-a)?)\s*["']?([^\s"'>|&;]+)/.exec(head + " " + tail);
+    const name = to ? to[1].split(/[\\/]/).pop() : "";
+    return name && line.slice(at + whole.length).includes(name) ? whole : head + " " + tail + "\n";
+  });
+  // the words a search looks for, and a node -e program that starts no other one, are read, not done
+  cmd = cmd.replace(/\b(grep|rg|Select-String)((?:\s+-[\w-]+)*)\s+(?:"[^"]*"|'[^']*')/g, "$1$2")
+    .replace(/\bnode((?:\s+--\S+)*)\s+-e\s+('[^']*')/g, (whole, opts, body) => (STARTS_PROGRAM.test(body) ? whole : "node" + opts));
+  for (const m of line.matchAll(SCRIPT_RUN)) {
+    if (/type_line\.ps1$/i.test(m[1])) continue;
+    try {
+      const f = path.resolve(base || process.cwd(), m[1].replace(/^\/([a-z])\//i, "$1:/"));
+      if (fs.statSync(f).size < 262144) cmd += "\n" + fs.readFileSync(f, "utf8");
+    } catch { /* not there: the command line is all there is */ }
+  }
+  return cmd;
 }
 // A command that closes a window (WindowPattern ... .Close(), WM_CLOSE, CloseMainWindow, EndTask): the session inside ends with it.
 function closesWindow(raw) {
@@ -338,6 +395,13 @@ function mentions(cmd, name) {
   }
   return false;
 }
+// A kill by a variable is aimed at sessions when claude stands in it as a program or in a session's name (whole or a part of it:
+// -match 'Repo_Claude'), not as a folder on the way to a file.
+function aimsAtSessions(cmd) {
+  return /\bclaude\.exe\b|Get-Process[^|\n]*\bclaude\b|WindowsTerminal|\.claude[\\/]+sessions|\w_Claude(?![\\/])/i.test(cmd) ||
+    /-(?:match|like|eq)\s+["'](?:[^"'\n]*[^\w.\\/"'-])?claude(?![\w\\/.-])/i.test(cmd);
+}
+
 // The names a session goes by: its own record first (a session typed into cmd has no --name), then the launch line.
 function namesOf(p) {
   const rec = sessionRecord(p.pid);
@@ -376,7 +440,7 @@ function isBlind(cmd, hit, wins) {
   const kill = killsOf(cmd), shut = closesWindow(cmd);
   if ((wins || []).some((w) => hasNumber(cmd, w.h) || (bare(w.title).length > 3 && mentions(cmd, bare(w.title))))) return false;
   if (shut && /CASCADIA|WindowsTerminal|\bclaude\b/i.test(cmd)) return true;
-  return !!(kill && kill.byVar && !kill.pids.size && /\bclaude\.exe\b|Get-Process[^|\n]*\bclaude\b|WindowsTerminal|\.claude[\\/]+sessions/i.test(cmd));
+  return !!(kill && kill.byVar && !kill.pids.size && aimsAtSessions(cmd));
 }
 
 const CLOSING_MAX_H = 24;
@@ -517,7 +581,7 @@ function judgeBusy(hit, closer) {
 function checkClosed(payload, root, policy) {
   if (process.platform !== "win32") return null;
   const ti = (payload && payload.tool_input) || {};
-  const cmd = typeof ti.command === "string" ? ti.command : "";
+  const cmd = typeof ti.command === "string" ? actsOf(ti.command, payload && payload.cwd) : "";
   const file = closingFile(payload);
   const kill = cmd ? killsOf(cmd) : null;
   if (kill || (cmd && closesWindow(cmd))) {
@@ -577,6 +641,7 @@ function checkClosed(payload, root, policy) {
 module.exports.checkClosed = checkClosed;
 module.exports.judgeClosed = judgeClosed;
 module.exports.killsOf = killsOf;
+module.exports.actsOf = actsOf;
 module.exports.judgeBusy = judgeBusy;
 module.exports.openWork = openWork;
 module.exports.targetsOf = targetsOf;

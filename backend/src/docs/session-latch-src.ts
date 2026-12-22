@@ -31,6 +31,13 @@ function launchOf(raw) {
   const launcher = /(^|[^\w-])(wt(\.exe)?|Start-Process|new-tab)([^\w-]|$)/i.test(cmd);
   const named = /(^|[\s"'(&;|])claude(\.exe)?["']?\s+[^\n|;]*?--name\s+\S/.test(cmd);
   const headed = /(^|[\n;&|]|&&)\s*claude(\.exe)?\s+[^\n|;]*?--name\s+\S/.test(cmd);
+  // a window opened on claude with no --name (22/12): the session stands nameless until its first message
+  const bare = !named && !/\sclaude(\.exe)?["']?(?=\s)[^\n|;]*\s(?:-p|--print)\b/.test(cmd) &&
+    /(^|[\n;&|({]|&&)\s*(?:&\s*)?["']?(?:[^\s"']*[\\/])?(?:wt(?:\.exe)?|Start-Process|cmd(?:\.exe)?\s+\/c\s+start)["']?(?=\s)[^\n|;]*?[\s"'](?:[^\s"']*[\\/])?claude(?:\.exe)?(?=["'\s]|$)/.test(cmd);
+  if (bare) {
+    const at = /(?:\s-d|--startingDirectory|-WorkingDirectory)\s+\\?["']?([^"'\n]+?)\\?["']?(?=\s+(?:cmd|claude|powershell|-)|["']|$)/i.exec(cmd);
+    return { repo: at ? at[1].replace(/[\\/]+$/, "").split(/[\\/]/).pop() : null, unnamed: true };
+  }
   if (!named || (!launcher && !headed)) return null;
   const m = /([A-Za-z0-9][A-Za-z0-9_.-]*?)_(?:Claude|Codex)_/.exec(cmd);
   return { repo: m ? m[1] : null };
@@ -40,6 +47,26 @@ function nameOf(cmd) {
   const m = /--name\s+(?:"([^"]+)"|'([^']+)'|(\S+))/.exec(String(cmd || ""));
   return m ? (m[1] || m[2] || m[3] || null) : null;
 }
+
+// A name the person's rule does not allow: <Repo>_Claude_<d-m-yyyy>, the repo with hyphens, today, no suffix and no topic (22/12:
+// "one session a day, no suffix of any kind"). A name built at run time ($name) is not judged; a resume keeps the name it has.
+function nameFault(cmd, launch, today) {
+  if (isResume(cmd)) return null;
+  let n = nameOf(cmd);
+  const v = /^[$](?:env:)?\{?(\w+)\}?["'\x60]*$/.exec(n || "");
+  // the name held in a variable the same command sets to a plain text ($name = 'X') is that text
+  const set = v && new RegExp("(?:^|[\\s;$])" + v[1] + "\\s*=\\s*(?:'([^'\\n]+)'|\"([^\"$\\n]+)\")(?!\\s*[+])", "i").exec(cmd);
+  if (set) n = set[1] || set[2];
+  const day = today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear();
+  if (launch.unnamed || !n) return "it carries no --name, so the session stands with no name: add --name " + titlePart(launch.repo || "<Repo>") + "_Claude_" + day;
+  if (/[$%\x60{]/.test(n)) return null;
+  const m = /^(.+?)_(Claude|Codex)_(.*)$/.exec(n.replace(/["']+$/, ""));
+  const right = titlePart(m ? m[1] : launch.repo || "<Repo>") + "_" + (m ? m[2] : "Claude") + "_" + day;
+  if (n === right) return null;
+  const d = m && /^\d{1,2}-\d{1,2}-\d{4}$/.test(m[3]) && m[3] !== day;
+  return "the name " + n + (d ? " carries another day: a new session is named for today, " : " is not the form <Repo>_Claude_<d-m-yyyy> (hyphens in the repo, no suffix, no topic): name it ") + right;
+}
+const titlePart = (r) => String(r).replace(/^_+/, "").replace(/_/g, "-");
 
 function probe() {
   try {
@@ -207,15 +234,10 @@ function judge(cmd, pr, sdir, pdir, now) {
     }
   }
   const prior = inRepo.length ? null : resumable(cmd, launch.repo, pdir, now);
-  // A new session carries today's date in its name (d-M-yyyy, _n for a second one): measured 04/12, two sessions opened
-  // that day were named for the 5th. A name built at run time ($name) is not judged.
-  const today = new Date(now || Date.now());
-  const dm = /_(?:Claude|Codex)_(\d{1,2})-(\d{1,2})-(\d{4})(?:_\d+)?["']?$/i.exec(String(nameOf(cmd) || ""));
-  const wrongDay = !isResume(cmd) && dm && (Number(dm[1]) !== today.getDate() || Number(dm[2]) !== today.getMonth() + 1 || Number(dm[3]) !== today.getFullYear());
-  if (!opened.length && !inRepo.length && !prior && !wrongDay) return null;
+  const fault = nameFault(cmd, launch, new Date(now || Date.now()));
+  if (!opened.length && !inRepo.length && !prior && !fault) return null;
   const why = [];
-  if (wrongDay) why.push("  - the name " + nameOf(cmd) + " carries another day: a new session is named for today, " + launch.repo + "_Claude_" +
-    today.getDate() + "-" + (today.getMonth() + 1) + "-" + today.getFullYear() + " (no suffix).");
+  if (fault) why.push("  - " + fault + ".");
   if (prior && prior.resuming) {
     why.push("  - this resumes " + launch.repo + " session " + prior.id + ", and that session is spent: " + prior.spent +
       ". A new task goes to a NEW session (no --resume / --continue), whose first message runs harness-session-open. There is no flag for this block.");
@@ -240,7 +262,7 @@ function judge(cmd, pr, sdir, pdir, now) {
   return {
     msg: "BLOCKED (guard layer 1): skill session-launch - this command opens a new Claude session" + (launch.repo ? " for " + launch.repo : "") + ", and\n" + why.join("\n") +
       "\n\nThe skill (" + rules.rel + "):\n" + rules.text,
-    flag: inRepo.length || prior ? undefined : "launch", // a duplicate of a repo's session is never a flag's to pass (21/12, the user)
+    flag: inRepo.length || prior || fault ? undefined : "launch", // a duplicate of a repo's session is never a flag's to pass (21/12, the user)
     subject: cmd.slice(0, 400),
   };
 }

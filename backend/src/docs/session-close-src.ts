@@ -14,43 +14,9 @@
 // A close that names no session, no handle and no window is judged against every session at work.
 // Appended to session-latch.cjs (the same generated file, the same probe); any failure of its own lets the call through.
 // Written with String.raw - DO NOT use backticks or dollar-brace inside the source below.
-export const SESSION_CLOSE_BODY = String.raw`
-// The pids and the "every claude" forms a command kills; null when it kills nothing. A kill by a variable (taskkill /PID
-// $x.ProcessId, Stop-Process -Id $_.ProcessId, ... | Stop-Process, .Kill(), Terminate) names no pid: byVar, and its target is
-// each session whose name the command carries (targetsOf). Measured 10/12: an opener killed a session at work with
-// "taskkill /PID $x.ProcessId /T /F", the pid found by "--name <its name>"; this check read no pid in it and let it through.
-function killsOf(raw) {
-  const cmd = String(raw || "");
-  const pids = new Set();
-  let all = false, byVar = false;
-  for (const m of cmd.matchAll(/\btaskkill(?:\.exe)?\b([^\n;|]*)/gi)) {
-    for (const p of m[1].matchAll(/\/PID\s+(\d+)/gi)) pids.add(Number(p[1]));
-    if (/\/PID\s+["']?[$(]/i.test(m[1])) byVar = true;
-    if (/\/IM\s+["']?(claude|WindowsTerminal)(\.exe)?["']?(\s|$)/i.test(m[1])) all = true;
-  }
-  for (const m of cmd.matchAll(/(?:^|[\s;&|(])(?:Stop-Process|spps|kill)\b([^\n;|]*)/gi)) {
-    for (const p of m[1].matchAll(/(?:^|[\s,])(\d{2,})\b/g)) pids.add(Number(p[1]));
-    if (/-Name\s+["']?(claude|WindowsTerminal)\b/i.test(m[1])) all = true;
-    if (/(?:^|\s)(?:-Id\s+|-InputObject\s+)?["']?[$(]/i.test(m[1])) byVar = true;
-  }
-  if (/Get-Process\s+(?:-Name\s+)?["']?claude\b/i.test(cmd) && /\|\s*(Stop-Process|spps|kill)\b/i.test(cmd)) all = true;
-  if (/\|\s*(?:Stop-Process|spps)\b/i.test(cmd) || /\.Kill\(\)|\bTerminate\b/i.test(cmd)) byVar = true;
-  return pids.size || all || byVar ? { pids, all, byVar } : null;
-}
-// A command that closes a window (WindowPattern ... .Close(), WM_CLOSE, CloseMainWindow, EndTask): the session inside ends with it.
-function closesWindow(raw) {
-  const cmd = String(raw || "");
-  return (/WindowPattern/.test(cmd) && /\.Close\(\)/.test(cmd)) || /\bWM_CLOSE\b|\bSC_CLOSE\b|\.CloseMainWindow\(|\bEndTask\s*\(/i.test(cmd) ||
-    /\b(?:Post|Send)(?:Notify)?Message\w*\([^\n;]*?,\s*(?:0x0*10|16)\s*,/i.test(cmd);
-}
-// The name stands in the command as a whole word (Repo_Claude_1-1-2026 is not Repo_Claude_1-1-20261).
-function mentions(cmd, name) {
-  const c = String(cmd).toLowerCase(), k = String(name).toLowerCase();
-  for (let i = c.indexOf(k); k && i >= 0; i = c.indexOf(k, i + 1)) {
-    if (!/[\w-]/.test(c[i - 1] || " ") && !/[\w-]/.test(c[i + k.length] || " ")) return true;
-  }
-  return false;
-}
+import { SESSION_KILL_BODY } from "./session-kill-src.js";
+
+export const SESSION_CLOSE_BODY = SESSION_KILL_BODY + String.raw`
 // The names a session goes by: its own record first (a session typed into cmd has no --name), then the launch line.
 function namesOf(p) {
   const rec = sessionRecord(p.pid);
@@ -89,7 +55,7 @@ function isBlind(cmd, hit, wins) {
   const kill = killsOf(cmd), shut = closesWindow(cmd);
   if ((wins || []).some((w) => hasNumber(cmd, w.h) || (bare(w.title).length > 3 && mentions(cmd, bare(w.title))))) return false;
   if (shut && /CASCADIA|WindowsTerminal|\bclaude\b/i.test(cmd)) return true;
-  return !!(kill && kill.byVar && !kill.pids.size && /\bclaude\.exe\b|Get-Process[^|\n]*\bclaude\b|WindowsTerminal|\.claude[\\/]+sessions/i.test(cmd));
+  return !!(kill && kill.byVar && !kill.pids.size && aimsAtSessions(cmd));
 }
 
 const CLOSING_MAX_H = 24;
@@ -230,7 +196,7 @@ function judgeBusy(hit, closer) {
 function checkClosed(payload, root, policy) {
   if (process.platform !== "win32") return null;
   const ti = (payload && payload.tool_input) || {};
-  const cmd = typeof ti.command === "string" ? ti.command : "";
+  const cmd = typeof ti.command === "string" ? actsOf(ti.command, payload && payload.cwd) : "";
   const file = closingFile(payload);
   const kill = cmd ? killsOf(cmd) : null;
   if (kill || (cmd && closesWindow(cmd))) {
@@ -290,6 +256,7 @@ function checkClosed(payload, root, policy) {
 module.exports.checkClosed = checkClosed;
 module.exports.judgeClosed = judgeClosed;
 module.exports.killsOf = killsOf;
+module.exports.actsOf = actsOf;
 module.exports.judgeBusy = judgeBusy;
 module.exports.openWork = openWork;
 module.exports.targetsOf = targetsOf;
