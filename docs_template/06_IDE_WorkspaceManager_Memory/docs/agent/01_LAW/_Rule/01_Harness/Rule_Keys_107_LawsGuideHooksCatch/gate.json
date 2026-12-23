@@ -1,0 +1,27 @@
+{
+  "prompt": {
+    "kind": "Rule_107",
+    "re": "\\b(hooks?|chặn|gates?|block)\\b",
+    "text": "[zemory] Rule_Keys_107_LawsGuideHooksCatch: a law tells the agent how to do the work right; a hook reminds, and blocks only the agent acting alone where the person's word is needed - their own word lifts it, never a set phrase."
+  },
+  "block": [
+    {
+      "note": "the person on a hook that blocks instead of reminding",
+      "prompt": "hook là nhắc nhở để agent nhớ và làm đúng chứ ko phải chặn"
+    },
+    {
+      "note": "the person on a block their answer could not lift",
+      "prompt": "nó chặn thì chặn xong nhưng cần người duyệt để làm"
+    }
+  ],
+  "pass": [
+    {
+      "note": "an unrelated request",
+      "prompt": "đọc giúp file báo cáo này"
+    },
+    {
+      "note": "a word that looks alike once its marks are stripped",
+      "prompt": "chán quá, nghỉ chút"
+    }
+  ]
+}
