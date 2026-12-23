@@ -23,7 +23,7 @@
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path"; import { titleNamesRepo, titleRepo } from "./title-repo.js";
-import { currentMemoryDir } from "./db.js"; import { prevOf } from "./session-chain.js";
+import { currentMemoryDir } from "./db.js"; import { prevOf } from "./session-chain.js"; import { titleFromClear } from "./cleared-title.js";
 import { writeFileAtomic } from "../util/fs-atomic.js";
 import { launchedName, launchedRepo, pipeAddress, probeClaude, type ClaudeProbe } from "../platform/claude-probe.js";
 
@@ -294,8 +294,8 @@ export function liveNameOf(sessionId: string): string | null {
 /**
  * What the prompt hook hands the host as `sessionTitle` (UserPromptSubmit): a name for a session that has none, and nothing
  * else. The way sessions are named is the person's alone (22/12: "every change of a name is mine to decide"): a session that
- * holds a title keeps it, right or wrong, and no step title is ever sent. `send` null = nothing to change. The repo is the
- * project the host names, not the folder the session stands in.
+ * holds a title keeps it, right or wrong, and no step title is ever sent; the one `/clear` carried over is not its own
+ * (`titleFromClear`). `send` null = nothing to change. The repo is the project the host names, not the folder it stands in.
  */
 export function hookTitle(
   sessionId: string,
@@ -311,11 +311,11 @@ export function hookTitle(
   const all = listStoredSessions([projectDir], [dir]).map((o) => ({ ...o, repo }));
   const found = all.find((x) => x.sessionId === sessionId);
   if (!found) return { found: false, send: null, right: null };
-  if (found.title) return { found: true, send: null, right: found.title };
+  if (found.title && !titleFromClear(found.file, found.title)) return { found: true, send: null, right: found.title };
   // a transcript with no timed line yet is a session opening now
   const startDay = found.startDay ?? Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const right = titleForSession({ ...found, startDay }, all);
-  return { found: true, send: right, right };
+  return { found: true, send: right, right: right ?? found.title };
 }
 
 /** Two entries of one session: the same id, or ids of one `continued-in` chain. */
