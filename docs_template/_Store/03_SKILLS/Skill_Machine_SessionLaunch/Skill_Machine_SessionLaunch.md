@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_SessionLaunch
 name: session-launch
-version: 1
+version: 2
 type: process
 machine: true
 description: Open a Claude Code session in another repo of this machine and hand it a task - pick the repo from the machine's list in D:\_ConfigVault\claude-code\repos.md, check that no session already runs there and that RAM is enough (1 GB free per session), say once what opens, then open a terminal on the repo's newest session with the task as its first message, prove it arrived, and work with it over letters (skill harness-message) until its result is measured - one repo at a time. Machine-level skill, owned by no repo. Use when a request needs work done in another repo, or the person asks to open a session somewhere. Vietnamese triggers - "mở session", "mở phiên bên", "mở repo", "giao cho repo", "nhờ phiên bên kia làm", "mở claude ở".
@@ -49,9 +49,8 @@ so the person does not have to open it and type the task.
 - **Resume, never duplicate.** No live session, and the repo's newest session is not spent (step 2) ⇒ resume THAT session
   (`claude --resume <id>` or `--continue` in the launch line), however old or heavy it is, never a new one beside it,
   above all never a second `<Repo>_Claude_<day>` of the same day (the person 01/12: 'cấm tạo trùng phiên khi đã tạo rồi' ·
-  'phiên của t mới là đúng, cấm m tạo sai phiên'). Measured DW 01/12: the person opened `Dept_XY_Claude_1-12-2026` at
-  09:51 (3.3 MB, stopped 10:52); at 15:20 `zemory peers` found no live session and a second `Dept_XY_Claude_1-12-2026` was
-  opened without `--continue`.
+  'phiên của t mới là đúng, cấm m tạo sai phiên'). Measured 01/12: the person opened a department's session at 09:51 (3.3 MB, stopped 10:52); at 15:20 `zemory peers` found no
+  live session and a second one of the same name and day was opened without `--continue`.
 - **RAM: 1 GB free per session** (the person 26/11: 'trần cho 1 repo chỉ tính 1gb thôi'). Less ⇒ do not open; say what
   holds the memory.
 - **Close only what you opened.** A session commands the sessions IT opened and may close them (step 8). A session the person
@@ -95,12 +94,13 @@ so the person does not have to open it and type the task.
 - **No close of a dirty repo.** The opened session itself proves its repo clean before it reports done (`git status --short`
   empty, the line quoted in its report), and the opener measures it again; anything left - a file `zemory sync` wrote
   included - is committed by that session first, never left as 'not part of this job' (the person 26/11: 'repo phải docs xong
-  mới dc đóng, cái này là luật, chính mỗi con phải xác minh repo đã sạch trước'; Dept_XY was closed with the store's
+  mới dc đóng, cái này là luật, chính mỗi con phải xác minh repo đã sạch trước'; a department's repo was closed with the store's
   `scripts/task_run.py` v24 uncommitted). Done ⇒ close it at once, window included: no finished session is left open.
 
 ## Step 1 — Find the repo
 - Read `D:\_ConfigVault\claude-code\repos.md`: every line `cd /d "<path>" && claude` is one repo. Match the name the request
-  gives (folder name, case-insensitive; `AppServer` = `_AppServer`, `DW` = `_DB_Warehouse`).
+  gives (folder name, case-insensitive, a leading `_` left out; a short name such as `DW` = the data
+  warehouse's repo).
 - No match, or two ⇒ ask which one, listing the candidates.
 - A new repo enters the list by itself: `zemory init` (zemory ≥ 4.35.0, `repo-list.ts`) adds its line to the group its path
   belongs to, beside registering it with the daemon. A repo made any other way (a clone, a `git init` alone) ⇒ add its line
@@ -174,7 +174,7 @@ skill session-close, commit hết mọi thứ còn lại (cả file zemory sync 
 The session is NAMED at launch with `--name`, on the title rule `<Repo>_Claude_<d-m-yyyy>` (nothing after the date: one
 session a day, the person 22/12; no agent renames a session; `_Host/IDE` § Sessions). `<Repo>` is the folder name with every `_` turned into `-` and a leading
 `_` dropped (the person 21/12: `_` separates the parts, `-` joins the words of one part, like the date): `Repo-Check_Claude_…`
-for `Repo_Check`, `AppServer_Claude_…` for `_AppServer`; the folder keeps its name. Without it Claude Code names the session
+for `Repo_Check`, `DB-ERP_Claude_…` for `_DB_ERP`; the folder keeps its name. Without it Claude Code names the session
 after the task (`Live_check.mjs cổng 5191 Harvest`, 24/11) - that name is its address in `ListAgents` and its window title,
 and `zemory peers --fix` later fixes only the stored title, not the live name.
 
@@ -257,8 +257,8 @@ Start-Process $wt -ArgumentList "-w new new-tab --title $name -d `"$repo`" claud
 - Meanwhile measure in the repo itself (its `git log`, `zemory conform`) rather than wait blind.
 - Title still the plain name of the cmd line (no spinner) after 2-3 min ⇒ the window sits on a prompt. Clear it yourself: stop the
   process tree YOU started (`taskkill /PID <its claude.exe> /T /F` - find it by the command line holding the message; never
-  another process, never the terminal window that holds other tabs). Then check the app's check ports (AppServer
-  `config/apps.yaml › check_ports`): a check it was running can outlive it (Harvest 25/11: `npx vite preview` on 5191 stayed
+  another process, never the terminal window that holds other tabs). Then check the app's check ports (the
+  system manager's `config/apps.yaml › check_ports`): a check it was running can outlive it (Harvest 25/11: `npx vite preview` on 5191 stayed
   up after its session was stopped and blocked the next session's run) - stop that leftover tree too, by its ids and open again as a NEW session (no `--continue`). Still stuck ⇒ one line to the person with the measure.
 - Report in one block: repo · session (resumed title, or new) · the message sent · proved yes/no.
 
@@ -315,7 +315,7 @@ $left; if ($left -match [regex]::Escape($name) + '$') { throw "window $name is s
   reuses pids: the PC 26/11 killed `27200` from a stale `27200.json` of Tarot_Study (dead since 23/11) and hit VS Code's
   NetworkService instead. Kill only a `claude.exe` whose command line names the session (`--name <it>`), or a `node`/`sh` whose
   command line holds `msg wait --session <its id>`.
-- Why: AppServer 25/11 stopped CRM, Infrastructure and Harvest right after their last commits; none had written its
+- Why: an opener 25/11 stopped CRM, Infrastructure and Harvest right after their last commits; none had written its
   `05_CHANGES` entry, and (Claude Code ≤ 2.1.336, step 6) a launched session left no transcript on disk (its folder held
   only a hook's output), so the next session of those repos had nothing but `git log`. Their three mail waiters were still running afterwards.
 

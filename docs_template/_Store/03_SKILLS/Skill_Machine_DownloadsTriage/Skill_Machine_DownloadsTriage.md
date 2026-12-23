@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_DownloadsTriage
 name: downloads-triage
-version: 1
+version: 2
 type: process
 machine: true
 description: Empty the Downloads folder of this machine the safe way - read every item, find whether a copy already lives in its right place (by hash), move what has no home yet to the right repo, case, design folder, vault or personal folder, and delete the Downloads copy only after the copy is proved identical. Machine-level skill, owned by no repo; any session may run it, inside a repo or outside. Use when asked to clean, sort or tidy Downloads. Vietnamese triggers - "dọn download", "dọn dẹp download", "sắp xếp download", "file trong download để đâu", "dời file download vào đúng chỗ".
@@ -9,7 +9,7 @@ description: Empty the Downloads folder of this machine the safe way - read ever
 
 # downloads-triage — every file in Downloads goes home, nothing is lost
 
-Downloads (`%USERPROFILE%\Downloads`) belongs to the whole machine, not to one repo: it holds company work (<Org>), study
+Downloads (`%USERPROFILE%\Downloads`) belongs to the whole machine, not to one repo: it holds company work, study
 projects, personal papers and secrets side by side. This skill decides where each item lives, proves the copy, then empties
 Downloads.
 
@@ -46,6 +46,8 @@ Downloads.
 5. **Report** per file: kept where · deleted why (copy at …) · still waiting on the requester. Clean your scratch.
 
 ## Where things go (this machine, measured 2026-11-20)
+
+`<Org>` = the organisation's folder under `D:\Workspace\Company\`.
 
 | What it is | Home |
 |---|---|
