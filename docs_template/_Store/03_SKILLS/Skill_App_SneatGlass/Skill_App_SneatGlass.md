@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 150
+version: 151
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
@@ -267,9 +267,12 @@ content area move.
   the wallpaper, a table of the board in a card of its own. A page card holds the one list of a table page. Apart: a record card
   of a list shown as a grid (`data-item`, a page card in its grid view), a tile of a gallery (`[data-tiles]`), and what a dialog,
   a drawer, a menu or a popover holds. The framed box round a table inside a card stays. [card-nested]
+- **Every panel can be enlarged alone** (v151): a panel that holds a chart or a table carries its enlarge button
+  (`.rp-focus-btn`, skill app-report rp-focus), read from what the panel holds, never from what it declares. Apart: figure
+  cards, and a page whose only card is that panel. [panel-enlarge]
 - **Not panels:** a row of figure cards (`.kpi-grid`, or a report's row `[data-rp-visual="cards"]` of app-report, v138), a gallery of like tiles (`[data-tiles]`), a record card of a list's grid view, and
   anything inside a dialog.
-- The five rules live in `scripts/panel_check.mjs`. They are spread into `RULES` and run on every page at every screen of the
+- The six rules live in `scripts/panel_check.mjs`. They are spread into `RULES` and run on every page at every screen of the
   check.
 
 ## 5d. The last step ends on a green tick (v136)
