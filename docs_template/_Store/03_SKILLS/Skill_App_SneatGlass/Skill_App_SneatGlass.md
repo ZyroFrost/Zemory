@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 148
+version: 149
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
@@ -121,7 +121,9 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   Users`). The first crumb is the app named under the family name in the menu. Every layer before the current page is a link
   to that layer's home (the home app's home is the launcher, a group's its first page) - even when that home is the page on
   screen; only the current page is plain text
-  (`aria-current="page"`); no title repeats the last crumb. [crumbs]
+  (`aria-current="page"`); no title repeats the last crumb. [crumbs] The current page, the last crumb of row 1, stands bold and
+  a size up from the other crumbs, a metallic glint running across it now and then (FX: crumb-shine, off with `html.fx-off` and
+  with reduced motion); row 1 keeps its height (v149, frame 1.80.0). [crumb-current]
 - **The greeting stands in row 1, right before the actions** (v94, the requester 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn,
   chức vụ để lại trong popover tài khoản"): "Good morning, <the account's full name>" on one line, cut with "…" when long, from
   768 px. **The account menu is the kit's:** the name (its part before " - ") with the role under it; then My profile,
@@ -157,7 +159,8 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
 |---|---|---|
 | 1 | `--z-page` (1) | the page, its cards, their sticky heads and pinned columns (local layers inside a card stay under 10) |
 | 2 | `--z-bar` (1075) | the top bar with the page bar |
-| 3 | `--z-ai` (1078) | the AI chat and its button - over the top bar (the requester 19/11: "chat phải luôn ở trên cùng") |
+| 2b | `--z-menu` (1077) | the menu at the left in every state - open, folded, hovered open, over a narrow window (its overlay just under it) - over the top bar (v149, frame 1.80.0) |
+| 3 | `--z-ai` (1078) | the AI chat and its button - over the top bar and the menu (the requester 19/11: "chat phải luôn ở trên cùng") [ai-over-menu] |
 | 4 | `--z-focus` (1079) | a visual enlarged over the page, inside the page frame, over the AI chat (skill app-report, rp-focus) |
 | 5 | `--z-offcanvas` (1090) | drawers, the sheet over the page |
 | 5b | `--z-modal` (1095) | a dialog drawn as an overlay: the search (Ctrl+K), a Bootstrap `.modal` and its backdrop (frame 1.47.0) |
@@ -259,9 +262,14 @@ content area move.
   `data-panel-balance` (shell 1.75.0), with the selector of its panels as the value, or empty for the block's direct children.
   The frame keeps the app's columns and spans. It marks every panel of a row whose heights differ by more than 15 % with
   `data-panel-alone`, and that panel takes a row of its own. An app never writes its own row balancing.
-- **Not panels:** a row of figure cards (`.kpi-grid`, or a report's row `[data-rp-visual="cards"]` of app-report, v138), a gallery of like tiles (`[data-tiles]`), a card inside another card, and
+- **A panel never stands inside another panel** (v149): no card inside another card. A page of figure cards, charts or two panels
+  or more is a board (the frame's `board`, references/frame.md §2): no page card round it, each card its own glass straight on
+  the wallpaper, a table of the board in a card of its own. A page card holds the one list of a table page. Apart: a record card
+  of a list shown as a grid (`data-item`, a page card in its grid view), a tile of a gallery (`[data-tiles]`), and what a dialog,
+  a drawer, a menu or a popover holds. The framed box round a table inside a card stays. [card-nested]
+- **Not panels:** a row of figure cards (`.kpi-grid`, or a report's row `[data-rp-visual="cards"]` of app-report, v138), a gallery of like tiles (`[data-tiles]`), a record card of a list's grid view, and
   anything inside a dialog.
-- The four rules live in `scripts/panel_check.mjs`. They are spread into `RULES` and run on every page at every screen of the
+- The five rules live in `scripts/panel_check.mjs`. They are spread into `RULES` and run on every page at every screen of the
   check.
 
 ## 5d. The last step ends on a green tick (v136)
