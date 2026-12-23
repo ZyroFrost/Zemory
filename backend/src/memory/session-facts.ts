@@ -52,6 +52,9 @@ const cut = (s: string, n: number): string => {
 /** Text the person typed, as the host records it: not a wrapper the host or a hook put in the user's place. */
 const HOST_TEXT = /^(<command-|<local-command|<system-reminder>|<task-notification>|\[SYSTEM NOTIFICATION|Base directory for this skill|This session is being continued|Caveat:|Another Claude session sent a message|<cross-session-message)/;
 
+/** A letter as the mailbox prints it (`── mail <id>` then `from <sender>`), read on the raw line, where a newline is \\n. */
+const MAIL_IN = /── mail ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\\n|\s)+from ([^\s\\]+)/g;
+
 export interface SessionFacts {
   transcript: string;
   mb: number;
@@ -60,6 +63,8 @@ export interface SessionFacts {
   words: Array<{ at: string; line: number; text: string }>;
   relayed: Array<{ at: string; line: number; text: string }>;
   lettersSent: Array<{ at: string; text: string }>;
+  /** Letters that reached the session (a hook handed one in, or `zemory msg read` printed it): the first sight of each. */
+  lettersIn: Array<{ at: string; line: number; id: string; from: string }>;
   files: Map<string, number>;
   skills: Array<{ at: string; name: string }>;
   background: Array<{ at: string; text: string }>;
@@ -69,7 +74,7 @@ export interface SessionFacts {
 /** Read the facts from a transcript file. Lines are parsed only when they can hold one of the facts. */
 export function sessionFactsOf(transcript: string): SessionFacts {
   const text = readFileSync(transcript, "utf8");
-  const f: SessionFacts = { transcript, mb: statSync(transcript).size / 1048576, first: "", last: "", words: [], relayed: [], lettersSent: [], files: new Map(), skills: [], background: [], compactions: [] };
+  const f: SessionFacts = { transcript, mb: statSync(transcript).size / 1048576, first: "", last: "", words: [], relayed: [], lettersSent: [], lettersIn: [], files: new Map(), skills: [], background: [], compactions: [] };
   const lines = text.split("\n");
   // a call a hook blocked or that failed did nothing: each fact of a tool call waits for its result (`is_error` drops it)
   const pending = new Map<string, () => void>();
@@ -81,6 +86,7 @@ export function sessionFactsOf(transcript: string): SessionFacts {
       if (!f.first) f.first = ts;
       f.last = ts;
     }
+    if (l.includes("── mail ")) for (const m of l.matchAll(MAIL_IN)) if (!f.lettersIn.some((x) => x.id === m[1])) f.lettersIn.push({ at: ts ?? "", line: i + 1, id: m[1], from: m[2] });
     const isUser = l.includes('"type":"user"'), isAssistant = l.includes('"type":"assistant"');
     const isQueued = l.includes('"queued_command"'), isCompact = l.includes('"compact_boundary"');
     if (!isUser && !isAssistant && !isQueued && !isCompact) continue;
@@ -155,6 +161,8 @@ export function sessionFactsText(sid: string): string {
   for (const r of f.relayed) out.push(`  [${at(r.at)}] L${r.line}: ${cut(r.text, 200)}`);
   out.push(`Letters sent (${f.lettersSent.length}):`);
   for (const s of f.lettersSent) out.push(`  [${at(s.at)}] ${cut(s.text, 220)}`);
+  out.push(`Letters received (${f.lettersIn.length}; first seen):`);
+  for (const r of f.lettersIn) out.push(`  [${at(r.at)}] L${r.line}: ${r.id.slice(0, 8)} from ${r.from}`);
   const commits = commitsSince(transcript, f.first);
   out.push(`Commits in the repo since the session opened (${commits.length}, newest first):`);
   for (const c of commits) out.push(`  ${c}`);
