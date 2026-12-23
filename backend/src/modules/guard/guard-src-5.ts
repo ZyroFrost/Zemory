@@ -23,7 +23,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     if (!tok0 || tok0.startsWith("-")) return;
     const tok = inFolder(tok0, CUR_BASE, EXPAND);
     const rel = relToRoot(tok.replace(/\\\\/g, "/").replace(/^\\.\\//, ""));
-    if (isFlagFile(rel)) return;
+    if (isFlagFile(rel)) return; holdHs(rel);
     for (const prefix of POLICY.protected_write || []) {
       if (!underProtected(rel, prefix)) continue;
       // 08/12: what the repo fills in the harness (its ledgers, each frame's Cons.md, its own skills) is the repo's to write

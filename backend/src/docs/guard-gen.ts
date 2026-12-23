@@ -39,7 +39,7 @@ import { GUARD_SRC_3 } from "../modules/guard/guard-src-3.js";
 import { GUARD_SRC_4 } from "../modules/guard/guard-src-4.js";
 import { GUARD_SRC_5 } from "../modules/guard/guard-src-5.js";
 import { GUARD_SRC_6 } from "../modules/guard/guard-src-6.js";
-import { GUARD_SRC_7 } from "../modules/guard/guard-src-7.js"; import { GUARD_SRC_8 } from "../modules/guard/guard-src-8.js"; import { GUARD_SRC_9 } from "../modules/guard/guard-src-9.js"; import { GUARD_SRC_10 } from "../modules/guard/guard-src-10.js"; import { GUARD_SRC_11 } from "../modules/guard/guard-src-11.js"; import { GUARD_SRC_12 } from "../modules/guard/guard-src-12.js";
+import { GUARD_SRC_7 } from "../modules/guard/guard-src-7.js"; import { GUARD_SRC_8 } from "../modules/guard/guard-src-8.js"; import { GUARD_SRC_9 } from "../modules/guard/guard-src-9.js"; import { GUARD_SRC_10 } from "../modules/guard/guard-src-10.js"; import { GUARD_SRC_11 } from "../modules/guard/guard-src-11.js"; import { GUARD_SRC_12 } from "../modules/guard/guard-src-12.js"; import { GUARD_SRC_14, HS_AT_COMMIT } from "../modules/guard/guard-src-14.js";
 
 /**
  * Where the guard lives. File harness: `<agent>/../hooks`. Folder harness (plan/28 §0d · §0q): the folder of the read-first
@@ -364,7 +364,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
 
 // ── guard.cjs — embedded source (as db.ts embeds SQL). ONLY stdlib, runs anywhere node exists. ──
 // The guard.cjs source is cut into modules/guard/guard-src-<n>.ts (04/12) so a fix never grows one long file; joined in order here.
-const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_2 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
+const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_14 + GUARD_SRC_2 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
 
 const PRECOMMIT_SOURCE = `#!/usr/bin/env node
 // The pre-commit latch - it blocks secrets entering staging, covering BOTH people and agents.
@@ -442,7 +442,7 @@ if (scratchBad.length) {
     scratchBad.join("\\n  ") + "\\n");
   process.exit(1);
 }
-// The repo's OWN gates (marker key \`repoGates\`), run from the repo root after the secret check - the standard hook
+${HS_AT_COMMIT}// The repo's OWN gates (marker key \`repoGates\`), run from the repo root after the secret check - the standard hook
 // point for a repo that builds gates for its own constitution. Any non-zero exit blocks the commit.
 const top = cp.execSync("git rev-parse --show-toplevel", { encoding: "utf8", windowsHide: true }).trim();
 for (const cmd of POLICY.repo_gates || []) {

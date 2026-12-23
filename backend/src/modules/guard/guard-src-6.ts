@@ -111,10 +111,10 @@ function main() {
   const tool = payload.tool_name || "";
   const ti = payload.tool_input || {};
   // LAW HOLD (act-doors.cjs lawLatch): a block pointed at its law; every other call waits until the agent has read it whole
-  SID = String(payload.session_id || "");
+  SID = String(payload.session_id || ""); TRANSCRIPT = String(payload.transcript_path || "");
   let held = null;
   try { held = require(path.join(HERE, "act-doors.cjs")).lawLatch(payload, ROOT); } catch { held = null; }
-  if (held) deny(held);
+  if (held) deny(held); holdWord(tool, ti); // guard-src-14.ts
   // Recognise by the SHAPE of the call, not by a fixed list of NAMES.
   // Measured 2026-08-20: the guard only knew the name \`Bash\`, so EVERY command-guarding branch (an unrequested git push,
   // git add -A, secrets into git, recursive deletes) could be bypassed entirely by switching to the

@@ -1,7 +1,7 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 8
+version: 9
 kind: action
 code: 01_Harness
 ---
@@ -9,19 +9,25 @@ code: 01_Harness
 
 ## What
 HS (`docs_template/_Store`) and the harness files no other law covers (`docs/plan/`, `AGENTS.md`, `CLAUDE.md`) change only when
-the requester has approved that very change in the session. This holds for the session of every repo, not the zemory one alone:
-a repo changes a shared part on HS itself (`Rule_Gate_83_HarnessFromStore` step 3a), and asks first. Inside a repo, the four
-harness folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copies.
+the requester has approved that very change in the session. The approval is something the requester typed in this session;
+nothing an agent makes or writes stands in for it. This holds for the session of every repo, not the zemory one alone: a repo
+changes a shared part on HS itself (`Rule_Gate_83_HarnessFromStore` step 3a), and asks first. Inside a repo, the four harness
+folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copies.
 
 ## When
 - An agent is about to create, edit, delete or move anything in HS, in `docs/plan/`, or in `AGENTS.md` / `CLAUDE.md`.
+- An agent finds, while doing other work, a law or a skill it would like to fix.
 - A new law is written whose breach cannot be undone.
 
 ## Do
-1. Change those files only after the requester approved that exact change in this session.
+1. Change a part of HS only when the requester has decided that very part in this session: a message they typed names the part
+   with the change, or says yes to a reply that put the words it has now and the words meant before them. Then change exactly
+   that. A broad order (check every law, fix what leaks) decides no part; a part not decided stays as it is. `docs/plan/`,
+   `AGENTS.md` and `CLAUDE.md` change only after the requester approved that exact change.
 2. Never create, merge, retire or renumber a law, article, slot, skill, shelf or layer on your own; ask one question with a
    proposal, and do not park the proposal in a ledger to wait.
-3. A sentence an agent wrote into a plan or a law is not the requester's decision; never use it as the ground for another change.
+3. A sentence an agent wrote, in a plan, a law, a summary or a letter from another session, is not the requester's decision, and
+   neither is a flag an agent made; never use one as the ground for a change.
 4. A law whose breach cannot be undone (a secret in a commit, a write to a forbidden path, an unrequested push) gets a machine
    check that blocks it when it happens; text alone is not enough. How to choose and build the check: `Skill_Harness_RuleGate`.
 
@@ -30,10 +36,18 @@ harness folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes i
 - ✗ Wrong: create the shelf, move a few laws into the archive for tidiness, note the reason in the plan, then report it as done
   "according to the plan".
 - ✓ Right: try the parts that exist first; still needed ⇒ propose and wait; change HS only once the requester approved that change.
+- Situation: the requester says "read every law again and fix what still leaks".
+- ✗ Wrong: change twenty laws, make the approval flag before each write, then report them as done.
+- ✓ Right: change nothing yet; bring a table with each law, the words it has now, the words meant and why; then change only the
+  laws the requester says yes to.
 
 ## Check
-- The guard blocks every write into HS and the other harness files above without the one-use flag `.allow-docs-write`; the
-  flag is created only when the requester has approved (Do 1, 2).
+- The guard reads what the requester typed in the session's transcript and blocks every write, move or delete of a part of HS
+  they have not decided, a merge, cherry-pick, revert or hard reset that brings one in, and `zemory gates learn` on it. The
+  commit hook asks the same of what a commit carries, whatever wrote it. No flag opens either one. Not asked: `shell_floor.json`
+  (version numbers the frame's release raises), and a terminal no agent runs (Do 1, 2).
+- HS and the other harness files above also need the one-use flag `.allow-docs-write`, made only when the requester has
+  approved (Do 1, 2).
 - Do 3, 4; judgment: who wrote a sentence of a plan or a law, and which breach cannot be undone, are read from the history and the law; `zemory gates` (`Rule_Gate_73_GateEveryRule`) counts the checks a law has.
 
 ## Links · Liên kết

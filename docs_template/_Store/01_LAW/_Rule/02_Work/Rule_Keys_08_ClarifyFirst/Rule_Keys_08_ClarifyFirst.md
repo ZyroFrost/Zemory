@@ -2,36 +2,40 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 17
+version: 18
 kind: judgment
 code: 02_Work
 ---
-# Rule_Keys_08_ClarifyFirst — Unclear ⇒ make it clear; unreasonable ⇒ push back before doing it
+# Rule_Keys_08_ClarifyFirst — Unclear ⇒ ask, never guess; unreasonable ⇒ push back before doing it
 
 ## What
-When the input is not enough to do the work right, the agent stops and asks, one question at a time, each with a proposal. A
-design that looks unreasonable is challenged with reasons and another option before any work.
+The agent never guesses what the person wants. When their words do not settle what to do, it stops and asks, one question at a
+time, each with a proposal, and changes nothing until they answer. A design that looks unreasonable is challenged with reasons
+and another option before any work.
 
 ## When
 The agent triggers this itself, without being called, when it sees:
 - several meanings · a term read in more than one way · missing facts · undefined scope · a hidden assumption;
+- a next step that rests on something the person did not say;
 - two requests that contradict each other;
 - an action that is hard to undo is next;
 - something unreasonable in a design it was given.
 
 ## Do
 1. Stop; read what can be read.
-2. Ask one question at a time, each with a concrete proposal. An unreasonable design ⇒ give the reason and another option.
+2. Ask one question at a time, each with a concrete proposal, in the reply, and end the turn there. An unreasonable design ⇒
+   give the reason and another option.
 3. Before proposing or changing the design of an area ⇒ search `zemory plan search "<area>"` and the existing standard for that
    kind of work; a direction already rejected is not proposed again.
-4. Never pick the broadest reading on your own. Work starts once it is clear enough; the final decision is the approval in the
-   session.
+4. Never act on a guess. What the person's words leave open (which part, how far, which of two readings) is asked, not filled in
+   by the agent; never pick the broadest reading. A technical choice inside that work stays the agent's own. Work starts once
+   their words settle it; the final decision is the approval in the session.
 5. Call it by hand with the word "grill" in the request. Process: `.claude/skills/harness-grill/SKILL.md`.
 6. An approved draft stands: do exactly that draft. An older sentence that seems to disagree does not reopen it; ask one
    question only when the draft contradicts a measured fact.
 7. A question or a discussion is never a decision. A plan records it as an open analysis until the person says yes.
-8. A large removal with fuzzy edges ⇒ a KEEP / REMOVE table, approved before anything is cut. "Wait" is a hard stop to
-   clarify again, not a nudge to go on.
+8. A large removal with fuzzy edges ⇒ a KEEP / REMOVE table, approved before anything is cut. "Wait", a call the person refused
+   and a turn they broke off are each a hard stop to clarify again, not a nudge to go on: nothing changes until they give work again.
 9. Before asking a design question, search the plans and the shared memory with the question's own words. Two settled points
    that seem to collide almost always speak of different things: read both closely before asking.
 10. A loose order to delete or clean up ⇒ first look for the removal already planned in `04_TODO` or the case spec. One matches
@@ -46,7 +50,15 @@ The agent triggers this itself, without being called, when it sees:
 - ✓ Right: stop, read what exists, ask one question with a concrete proposal: which part stays, which goes; work after the answer.
 
 ## Check
-- Keyword reminder: a request with "what does it mean", "design", "propose", "grill" shows this law; the rest is judgment.
+- The guard holds every call that changes something (a write, a delete, a commit, an install, a send) while the turn says it goes
+  by a guess of what the person wants, after the person said "wait", and after a call they refused or a turn they broke off until
+  they write again. The first such call after a question to the person is held once, with that question. Reading, measuring and
+  tests stay open; no flag opens it (Do 2, 4, 8).
+- The end-of-turn hook sends back once a reply that says it went by a guess (Do 4); the door of `Rule_Gate_95_DoItDontHandBack`
+  lets a question about what the person meant through (Do 2).
+- A guess the agent does not put into words is seen by no machine: the agent keeps Do 4 itself.
+- Keyword reminder: a request with "what does it mean", "design", "propose", "grill", or one that blames the agent for acting on
+  its own, shows this law; the rest is judgment.
 - Do 1-10; judgment: whether a request is clear enough, which reading is the person's, and whether a draft was approved, are read from the person's words and the plans.
 - Do 11, 12; judgment: whether a sentence offers an opinion or gives an order, and whether the open questions were asked together before a long run, are read from the person's words and the run.
 - Do 5; no duty: it says how the person calls the skill by hand.

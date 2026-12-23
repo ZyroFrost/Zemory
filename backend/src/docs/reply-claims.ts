@@ -136,12 +136,17 @@ const NAMED = /(ra ngoài repo|ngoài repo|\bHS\b|harness|bộ gốc|\bplan\b|AG
 const HARMLESS = /(?<![\p{L}])(?:tôi|mình|em)\s+(?:(?:đi|thử|vào|sẽ)\s+)?(?:đọc|xem|coi|kiểm|đo|soi|dò|tra|liệt kê|soạn|nhắn|báo)(?![\p{L}])/iu;
 const theirs = (l: string): boolean => ONLY_THEIRS.test(HARMLESS.test(l) ? l.replace(NAMED, " ") : l);
 
+// 23/12: a question about what the person MEANT (which of two, what a word stands for) is what Rule_Keys_08_ClarifyFirst demands. This door
+// stopped the replies that asked it and so pushed the agent to guess; an ask another law demands passes.
+export const CLARIFIES = /(?<![\p{L}])(?:chưa|không|ko) (?:rõ|chắc|hiểu)(?![\p{L}])|(?<![\p{L}])ý (?:của )?(?:bạn|anh|chị)(?![\p{L}])|(?<![\p{L}])(?:nào|gì|đâu|hay)(?![\p{L}])[^?\n]*\?|\b(?:unclear|did you mean|which)\b/iu;
+
 /** null = the reply does not end waiting for the person · string = the block reason. Only the reply's last lines are read. */
 export function replyWaits(reply: string): string | null {
   const own = (l: string) => l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, "");
   const tail = prose(reply).filter((l) => l.trim()).slice(-4);
   // a reminder of a question already asked passed the door when it was asked (plan/38 §10: 32 of 100 blocks were reminders)
   const reminder = (l: string) => /(?:^|[^\p{L}])(?:vẫn|còn) (?:đang )?(?:chờ|đợi|cần)(?![\p{L}])/iu.test(l);
+  if (tail.some((l) => CLARIFIES.test(own(l)))) return null;
   const bad = tail.filter((l) => WAITS.test(own(l)) && !theirs(l) && !reminder(l));
   if (!bad.length) return null;
   return "Rule_Gate_95_DoItDontHandBack: this reply ends by waiting for the person. Work the person's words already cover is " +

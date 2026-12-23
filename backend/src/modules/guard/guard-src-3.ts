@@ -129,6 +129,7 @@ function hasRemote(root) {
 }
 
 function checkBash(cmd) {
+  holdHsCommands(cmd); // guard-src-14.ts
   const bare = stripMessages(cmd);
   const target = pushRoot(bare);
   // A push into ANOTHER repo that has a remote is judged by that repo: not this repo's local backup.

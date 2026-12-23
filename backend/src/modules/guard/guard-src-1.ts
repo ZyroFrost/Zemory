@@ -173,6 +173,7 @@ function writeReason(prefix) {
 function checkWrite(rel) {
   if (nameMatches(rel, POLICY.secret_allow || [])) return;
   if (isFlagFile(rel)) return;
+  holdHs(rel); // guard-src-14.ts
   for (const prefix of POLICY.protected_write || []) {
     const hit = underProtected(rel, prefix);
     // plan/29 §13b: what the repo fills in the harness (its ledgers, the Cons.md of each frame, its own skills) is the
