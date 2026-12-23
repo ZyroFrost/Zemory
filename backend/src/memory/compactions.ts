@@ -37,7 +37,7 @@ export interface CompactionScan {
 const CLOSE_SKILL = /"skill"\s*:\s*"harness-session-close"/;
 
 /** Claude Code also compacts a session that sat idle for about 50-55 minutes, whatever it holds (measured 23/12 over 630
- *  automatic compactions since 1/12: 237 came 50+ minutes after the record before them, from 200k up, while the ones of a full
+ *  automatic compactions since 1/12: 246 came 50+ minutes after the record before them, from 200k up, while the ones of a full
  *  window come within minutes). An idle one says nothing of where the window ends. */
 export const IDLE_MIN = 45;
 const TS = '"timestamp":"';
