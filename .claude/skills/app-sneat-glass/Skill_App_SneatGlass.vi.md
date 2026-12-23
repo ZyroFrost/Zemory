@@ -1,5 +1,5 @@
 ---
-version: 150
+version: 151
 lang: vi
 ---
 
@@ -545,9 +545,12 @@ bên trái không bị đụng tới. Chỉ các panel của vùng nội dung đ
   thẳng trên hình nền, bảng của board nằm trong thẻ riêng của nó. Thẻ trang chỉ chứa một danh sách của trang bảng. Không tính: thẻ
   bản ghi của danh sách hiện dạng lưới (`data-item`, thẻ trang ở chế độ lưới), ô của một lưới ô (`[data-tiles]`), và những gì nằm
   trong hộp thoại, ngăn kéo, menu hay popover. Khung viền quanh bảng bên trong một thẻ vẫn giữ. [card-nested]
+- **Panel nào cũng phóng to riêng được** (v151): panel chứa biểu đồ hay bảng thì có nút phóng to (`.rp-focus-btn`, skill app-report
+  rp-focus), đọc từ thứ panel đang chứa, không đọc từ thứ nó tự khai. Ngoại lệ: thẻ chỉ số, và trang chỉ có đúng một thẻ là panel
+  đó. [panel-enlarge]
 - **Không tính là panel:** hàng thẻ chỉ số (`.kpi-grid`, hoặc hàng `[data-rp-visual="cards"]` của app-report, v138), một lưới các ô giống
   nhau (`[data-tiles]`), thẻ bản ghi của danh sách dạng lưới, và mọi thứ trong hộp thoại.
-- Năm luật này nằm ở `scripts/panel_check.mjs`. Chúng được gộp vào `RULES` và chạy trên mọi trang ở mọi cỡ màn của bộ kiểm.
+- Sáu luật này nằm ở `scripts/panel_check.mjs`. Chúng được gộp vào `RULES` và chạy trên mọi trang ở mọi cỡ màn của bộ kiểm.
 
 ## 5d. Bước cuối kết thúc bằng dấu tick xanh (v136)
 

@@ -110,7 +110,12 @@ function contextFactsOf(text) {
 }
 function closeVerdictOf(f, setWindow, learned, pct) {
     const CLOSE_ROOM = 80000;
-    const point = compactPointOf(f.model, setWindow, learned);
+    let point = compactPointOf(f.model, setWindow, learned);
+    // The session's own evidence beats a learned or default point: a context held well past it with no compaction means a larger
+    // window (a 1M session, a model switched mid-way) - the next tier, 1M less the buffer. Measured 23/12: a claude-fable-5-2
+    // session at 715k with a learned point of 368k would have been pushed to close at once.
+    if (point && point < 967000 && f.used > point * 1.1)
+        point = 967000;
     // the same reading as getContextWarnPercent (config/settings.ts): clamped to 50-99, 95 when unset
     const p = typeof pct === "number" && Number.isFinite(pct) ? Math.min(99, Math.max(50, Math.round(pct))) : 95;
     const at = point ? Math.max(Math.round(point / 2), Math.min(Math.round((point * p) / 100), point - CLOSE_ROOM)) : 0;

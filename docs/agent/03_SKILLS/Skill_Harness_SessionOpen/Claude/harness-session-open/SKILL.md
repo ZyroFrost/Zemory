@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 17
+version: 18
 type: process
 checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v17 #9933daf3ec88
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v18 #49d993d63393
 ---
 
 # session-open — opening a session and getting back to work
@@ -28,9 +28,10 @@ step before the task, in this order, without asking.
 - A session that already has a title keeps it: how sessions are named is the person's decision alone (`_Host/IDE` § Sessions and
   messages between sessions). A wrong title or messaging name is reported in one line and left as it is.
 - A session with no title gets one, once, at its first message: the prompt hook hands the host `<Repo>_<Brand>_<d-m-yyyy>`
-  (`<Repo>` is the folder name with `_` turned into `-` and a leading `_` dropped, `Shop-Admin` for `Shop_Admin`; nothing after
-  the date), built from the repo and the day the session first opened. A day another session already holds gives no title: tell
-  the person which session that is.
+  (`<Repo>` is the folder name with `_` turned into `-` and a leading `_` dropped, `Shop-Admin` for `Shop_Admin`; after the date
+  only the day's counter), built from the repo and the day the session first opened. A day other sessions of the repo already
+  hold gives the day's next free counter, `_2`, `_3` …. A conversation that `/clear` started (typed by hand or by
+  `zemory next`) is a new session: the title `/clear` carried over is the old conversation's, and the hook gives it its own.
 - Measured at the end of the first reply: `zemory peers --fix --session <id>` (`<id>` = the environment variable
   `CLAUDE_CODE_SESSION_ID`, no `--apply`) answers "already follows the rule", and `zemory peers --repo <repo>` shows the
   messaging name equal to the title (`ListAgents` names this session on its first line). "titled" is never reported before
