@@ -179,7 +179,7 @@ export function replyVocab(text: string): string | null {
 }
 
 // Rule_Gate_100 lives in reply-defer.ts; its names stay importable from here
-export { ASKS_LEFT, DEFER_EN, DEFER_VI, NAMES_TIME, replyDeferral } from "./reply-defer.js";
+export { ASKS_LEFT, CLOSING, DEFER_EN, DEFER_NEXT, DEFER_PAST, DEFER_VI, NAMES_TIME, replyDeferral } from "./reply-defer.js";
 
 /** What the person typed in this turn (text blocks of the typed lines), "" when the turn was woken by a notice. */
 export function typedThisTurn(transcriptText: string): string {
@@ -278,7 +278,7 @@ export function stopDecision(
     const why = [
       checks.evidence ? turnEvidence(text, ownGates, root, last) : null,
       checks.vocab ? replyVocab(last) : null,
-      checks.defer ? replyDeferral(last, typedThisTurn(text)) : null,
+      checks.defer ? replyDeferral(last, typedThisTurn(text) + (/"skill"\s*:\s*"(?:harness-)?session-close"|<command-name>\/?(?:harness-)?session-close</.test(text) ? "\nsession-close" : "")) : null,
       checks.learn ? replyAdmission(reply) : null,
       checks.lang ? replyLanguage(last, personWords(p, typedThisTurn(text))) : null,
       checks.verify ? replyUnverified(reply, callsThisTurn(text).length, seenThisTurn(text)) : null,
