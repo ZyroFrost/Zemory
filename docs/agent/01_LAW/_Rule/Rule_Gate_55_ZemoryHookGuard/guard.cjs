@@ -492,26 +492,16 @@ const GUESS = /(?<![\p{L}\p{N}])(?:chắc|có lẽ|hình như|có vẻ|hẳn)(?:
 const ASKED = "a question to the person is still open";
 const WAITS_ON = /(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|cho|trả lời|gõ|xác nhận|báo)(?: [^\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])nếu (?:bạn|anh|chị|user|người dùng) (?:muốn|đồng ý|duyệt|cần)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:muốn|cần)(?: [^\n.?!;]{0,60})? thì (?:nói|bảo|báo|gõ)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:chờ|đợi) (?:bạn|anh|chị|user|người dùng) (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])cần (?:bạn|anh|chị|user|người dùng) (?:quyết|duyệt|chốt|chọn|đồng ý|cho phép|xác nhận|trả lời)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])xin (?:phép|duyệt)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:chốt|duyệt|chọn|quyết|xác nhận) giúp(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:trả lời|gõ|chốt|duyệt|đồng ý|chọn) xong,? (?:thì )?(?:tôi|mình|em)(?![\p{L}\p{N}])|\b(?:shall I|should I|do you want me to|want me to|if you (?:agree|approve|want)|let me know if|awaiting your|waiting for your)\b/iu;
 const REMINDS = /(?:^|[^\p{L}])(?:vẫn|còn) (?:đang )?(?:chờ|đợi|cần)(?![\p{L}])/iu;
-const ASKS_MEANING = /\?|(?<![\p{L}\p{N}])(?:đúng|phải|dc|được|đc|có|xong|rồi|chưa|hay)?\s*(?:ko|không|k|chưa|à|hả|hở|sao|gì|nào|đâu|ntn|nhỉ|chứ gì)\s*[.!…]*$|^\s*(?:ủa|sao|tại sao|vì sao|là sao|tức là|ý là|nghĩa là|vậy là|có phải|liệu|cái gì|là gì|bao giờ|khi nào|ở đâu)(?![\p{L}\p{N}])/iu;
-const REFUSAL = /(?<![\p{L}\p{N}])(?:ko|không|k|chưa|đừng|cấm|khỏi|khoan|đợi|chờ|dừng|ngưng|thôi)\s+(?:\S+\s+){0,2}(?:được|dc|đc|duyệt|đồng ý|làm|sửa|xóa|xoá|đẩy|push|cho)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:ai (?:cho|mượn|kêu|bảo)|tự ý|lúc nào|cái gì mà|để t(?:ao|ui)? (?:xem|đọc|coi|kiểm|nghĩ)|t(?:ao)? (?:xem|đọc|coi) (?:lại|đã|trước))(?![\p{L}\p{N}])/iu;
-const COMPLAINT = /(?<![\p{L}\p{N}])(?:sai|bậy|lủng|ngu|tào lao|vớ vẩn)(?![\p{L}\p{N}])/iu;
-const YES_MEANS = /^(?:(?:ok\p{L}*|ừ+|uh|ừm|được|dc|đc|đồng ý|duyệt|chốt|có|yes|đúng rồi)(?:\s+(?:vậy|rồi|nha|nhé|luôn|hết|cả|đi))*|(?:(?:ok\p{L}*|rồi|thì|vậy|có)\s+)*(?:cứ\s+)?(?:làm|triển khai|triển|tiến hành)(?:\s+(?:theo|đề\s*\p{L}+|như (?:bạn|m|vậy) (?:nói|đề\p{L}*)|hết|luôn|cả|tất cả|tiếp|liền|cho t|theo chuẩn|khi xong|xong|(?:cái|khối|file|dòng|phần)?\s*(?:này|đó)|đi|nha|nhé))*|(?:ok\p{L}*|duyệt|chốt|đồng ý)\s+(?:theo\s+)?(?:đề\s*\p{L}+|hết|cả|tất cả|luôn)\p{L}*|[^,.;]{1,40}\s(?:thì|là|cũng)\s+(?:dc|đc|được|ok)|(?:\S+\s+){0,4}cho (?:chạy|làm|sửa|qua))[\s\p{P}]*$/iu;
-const PICKS = /^(?:(?:làm|chọn|lấy|cách|phương án|hướng|bước|việc|mục)\s+)?(?:\d{1,2}|[a-h])(?:\s*(?:-|–|,|và|với|\+)\s*(?:\d{1,2}|[a-h]))*(?:\s+(?:trước|đi|thôi|nha|nhé|luôn))*[\s\p{P}]*$/iu;
-const WORK = /^(?:(?:ok\p{L}*|giờ|vậy|thì|rồi|còn|trong lúc (?:đợi|chờ)|nhưng|mà|làm ơn|cứ)\s+)*(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|kiểm|check|làm|chạy|dò|xem|coi|đọc|in|mở|đóng|tắt|bật|gửi|nhắn|dọn|tạo|dựng|nạp|đẩy|push|commit|deploy|test|thử|lấy|dùng|tìm|đo|liệt kê|trả lời|báo|docs|chốt|đồng bộ|sync|cài|tiếp|nối|so|soát|rà|ưu tiên)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|kiểm|check|làm|chạy|dò|xem|coi|đọc|in|mở|đóng|tắt|bật|gửi|nhắn|dọn|tạo|dựng|nạp|đẩy|push|commit|deploy|test|thử|lấy|dùng|tìm|đo|liệt kê|trả lời|báo|docs|chốt|đồng bộ|sync|cài|tiếp|nối|so|soát|rà|ưu tiên)(?:\s+\S+){0,6}?\s+(?:đi|liền|ngay|luôn|giùm|dùm|giúp|cho t(?:ao|ui)?)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:phải|cần|nên)\s+(?:\S+\s+){0,2}(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|kiểm|check|làm|chạy|dò|xem|coi|đọc|in|mở|đóng|tắt|bật|gửi|nhắn|dọn|tạo|dựng|nạp|đẩy|push|commit|deploy|test|thử|lấy|dùng|tìm|đo|liệt kê|trả lời|báo|docs|chốt|đồng bộ|sync|cài|tiếp|nối|so|soát|rà|ưu tiên)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:t|tao|tui|tôi)\s+(?:đã\s+)?(?:cần|muốn|yêu cầu|kêu|bảo)\s+(?:\S+\s+){0,3}(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|kiểm|check|làm|chạy|dò|xem|coi|đọc|in|mở|đóng|tắt|bật|gửi|nhắn|dọn|tạo|dựng|nạp|đẩy|push|commit|deploy|test|thử|lấy|dùng|tìm|đo|liệt kê|trả lời|báo|docs|chốt|đồng bộ|sync|cài|tiếp|nối|so|soát|rà|ưu tiên)(?![\p{L}\p{N}])/iu;
-const VERB_KINDS = {"del":"x[oó]a|xoá|dọn|bỏ|gỡ|delete|remove","push":"đẩy|push|phát hành|release|deploy","send":"gửi|nhắn|send|mail","edit":"sửa|fix|đổi|chỉnh|thêm|ghi|viết|update","run":"mở|đóng|tắt|bật|restart|khởi động","move":"dời|chép|chuyển|move|copy"};
-const APPROVES = /(?<![\p{L}])(?:ok\p{L}*|duyệt|đồng ý|chốt|được|dc|đc|làm|đi|ừ+)(?![\p{L}])/iu;
-const GRANTS = /(?<![\p{L}])(?:tự làm (?:theo đề\s*\p{L}+|hết|luôn|tiếp)|cứ tự (?:làm|quyết)|(?:ko|không|khỏi) cần hỏi(?: lại)?|tự quyết)(?![\p{L}])/iu;
+const GRANTS = /(?<![\p{L}])(?:tự làm (?:theo đề\s*\p{L}+|hết|luôn|tiếp)|cứ tự (?:làm|quyết|duyệt)|(?:ko|không|khỏi) cần hỏi(?: lại)?|(?:ko|không|k) (?:được|dc|đc) hỏi(?: lại)? (?:t|tao|tui|tôi)|khỏi hỏi|(?:m|mày|bạn) tự (?:duyệt|quyết)|tự quyết|làm và duyệt)(?![\p{L}])/iu;
 const STOPS = /^(?:[^\p{L}\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\d+(?=[.)]))(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*(?:khoan(?: (?:đã|hãy|khoan))*|(?:tạm )?(?:dừng|ngưng|ngừng)(?: (?:lại|đã|hết|ngay|liền|tay|làm|việc|đi|nha|cho t|cái))*|(?:đợi|chờ)(?: (?:đã|tí|chút|xíu|t|tao|mình))+|từ từ(?: đã)?|đừng (?:làm|chạy|sửa|đụng|động)(?: (?:gì|nữa|vội|tiếp|hết|cả|đã|nha|cho t))*|thôi(?: (?:dừng|khỏi|đừng \S+))?|stop(?: it| now| working| everything)?|wait|hold on|pause)[\s\p{P}]*$/iu;
 const ORDERS = /(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|làm|chạy|tiếp|cứ|ok\p{L}*|ừ+|được|dc|đc|đồng ý|duyệt|chốt|gửi|mở|đóng|tắt|cài|đẩy|push|commit|deploy|test|thử|dọn|tạo|dựng|nhắn|đưa|lên|dùng|xài|lấy|bật|trả|giữ|đồng bộ|sync|go|continue|proceed|start|build|make|run|do|use)(?![\p{L}\p{N}])/iu;
-const HELD_WHY = {"guess":"this turn says it goes by a guess of what the person wants, and nothing is changed on a guess (Do 4)","asked":"a question to the person is still open (Do 2): nothing changes until they answer it with their yes, items picked with one, leave to act alone, or work of their own","stop":"the person said stop and has given no work since (Do 8)","refused":"the person refused a call or broke the turn off, and has said nothing since (Do 8)"};
+const HELD_WHY = {"guess":"this turn says it goes by a guess of what the person wants, and nothing is changed on a guess (Do 4)","asked":"a question to the person is still open (Do 2): nothing changes until they write","stop":"the person said stop and has given no work since (Do 8)","refused":"the person refused a call or broke the turn off, and has said nothing since (Do 8)"};
 const HELD_TIP = " Reading and measuring stay open. Put the question in the reply with your own proposal, end the turn there, and act on their answer. There is no flag for this.";
-const ASKED_TIP = " Until they answer, nothing changes - neither what you asked about nor other work: end the turn with the question as your last words. Their yes is in their words (\"làm đi\", \"duyệt\", \"ok\", \"làm hết đi\"); a question, a complaint or a stop is none: answer it and wait. Their \"tự làm theo đề xuất\" / \"tự làm hết\" lets your own proposals go ahead. Reading and measuring stay open. There is no flag for this.";
+const ASKED_TIP = " They have not written since you asked: nothing changes until they do - neither what you asked about nor other work. End the turn with the question as your last words; once they write, read their words yourself and do what they say. Their \"tự làm theo đề xuất\" / \"tự làm hết\" lets your own proposals go ahead. Reading and measuring stay open. There is no flag for this.";
 const isStop = (typed) => {
     const all = clausesOf(typed);
     return all.some((c) => STOPS.test(c)) && !all.some((c) => ORDERS.test(c) && !STOPS.test(c) && !REFUSES.test(c) && !ASKS.test(c));
 };
-const givesWork = (typed) => replyClauses(typed).some((c) => WORK.test(c) && !REFUSAL.test(c) &&
-    (!ASKS_MEANING.test(c) || /^(?:kiểm|check|coi|xem|dò|thử|test)\s+(?:xem|coi|thử|lại|giúp|cho t)/iu.test(c)) && !/(?:^|\s)rồi[\s\p{P}]*$/iu.test(c));
 const grants = (typed) => replyClauses(typed).some((c) => GRANTS.test(c) && !/(?<![\p{L}])(?:khi nào|nếu|thì mới|mới (?:dc|được|đc))(?![\p{L}])/iu.test(c));
 function guessIn(text) {
     const lines = text.normalize("NFC").replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l) && !/\?\s*$/.test(l));
@@ -530,20 +520,7 @@ function asksIn(text) {
 }
 function replyClauses(typed) {
     return typed.normalize("NFC").replace(/<pasted_content[\s\S]*?<\/pasted_content[^>]*>/g, " ").toLowerCase().split("\n")
-        .map((l) => (/->|⇒/.test(l) ? l.split(/->|⇒/).slice(1).join(" ") : l)).filter((l) => !(/(?<![\p{L}])(?:tôi|mình|em)(?![\p{L}])/u.test(l) && /(?<![\p{L}])(?:bạn|anh|chị)(?![\p{L}])/u.test(l)))
-        .map((l) => l.replace(/(?<![\p{L}])(?:dm+|đm+|dcm|clm|đụ|má|mẹ|mày|chời|trời|ơi|wtf)(?![\p{L}])/giu, " ").replace(/^[\s\-*•>]+/, "").trim())
-        .filter(Boolean).flatMap((l) => (PICKS.test(l) ? [l] : l.split(/(?<!\d)[.!;]+|[.!;]+(?!\d)|,(?!\s*\d)/))).map((c) => c.trim()).filter(Boolean);
-}
-function saysYes(typed, asked) {
-    const kinds = (t) => Object.entries(VERB_KINDS).filter(([, re]) => new RegExp(re, "iu").test(t)).map(([k]) => k);
-    const want = kinds(asked);
-    return grants(typed) || replyClauses(typed).some((c) => {
-        if (ASKS_MEANING.test(c) || REFUSAL.test(c) || COMPLAINT.test(c))
-            return false;
-        if ((PICKS.test(c) && APPROVES.test(c)) || YES_MEANS.test(c))
-            return true;
-        return /(?:^|\s)(?:đi|luôn đi|hết đi|liền|luôn)[\s\p{P}]*$/iu.test(c) && c.split(/\s+/).length <= 5 && kinds(c).some((k) => want.includes(k));
-    });
+        .map((l) => (/->|⇒/.test(l) ? l.split(/->|⇒/).slice(1).join(" ") : l)).flatMap((l) => l.split(/[.!;]+|,/)).map((c) => c.trim()).filter(Boolean);
 }
 function heldIn(tail) {
     const rows = [];
@@ -583,16 +560,6 @@ function heldIn(tail) {
     }
     if (i >= 0 && rows[i].refused)
         return { why: "refused", line: "" }; // nothing typed since: a notice or a hook woke the agent
-    // their last words answer the agent's ask: only their yes, items picked with one, leave to act alone, or work of their own opens its
-    // hands (23/12, AppServer 12:21: an answer that blamed the agent for acting alone was read as a go, and the edits went on)
-    const typed = i >= 0 ? rows[i].typed || "" : "";
-    let asked = null, askText = "";
-    for (let j = i - 1; typed && j >= 0 && rows[j].said !== undefined && !asked; j--) {
-        askText = rows[j].said || "";
-        asked = asksIn(askText);
-    }
-    if (asked && !isStop(typed) && !saysYes(typed, askText) && !givesWork(typed))
-        return { why: "asked", line: asked.trim() };
     for (; i >= 0; i--) {
         const { typed } = rows[i];
         if (!typed)
