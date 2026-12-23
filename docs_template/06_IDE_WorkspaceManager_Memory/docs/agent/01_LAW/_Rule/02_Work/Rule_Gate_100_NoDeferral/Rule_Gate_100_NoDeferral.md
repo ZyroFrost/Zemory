@@ -1,11 +1,11 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 6
+version: 7
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v6 #c32f6a01c23d
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v7 #b18ab4261f26
 ---
 # Rule_Gate_100_NoDeferral — Given work runs now, in a loop, until it is done; the agent never moves it to a later time
 
@@ -13,7 +13,7 @@ from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v6 #c32f6a01c23d
 Work the requester gives is done now and worked on without a break until it is measured done. The agent never moves it, on
 its own, to a later time: tonight, overnight, after hours, tomorrow, the next run of a scheduled job, the next session. It
 never stops to wait for a quiet hour and never turns the work into an appointment. Only the requester sets a later time,
-by naming it.
+by naming it. When the requester closes the session, what the close leaves for the next session is the handover, not a deferral.
 
 ## When
 - The agent is about to end a turn with given work left and a time to go on ("tonight", "tomorrow", "the 00:15 run").
@@ -42,8 +42,10 @@ by naming it.
 
 ## Check
 - Stop hook (`hook:stop-evidence`): a reply that moves given work to tonight, overnight, after hours, tomorrow or the next
-  run is blocked once per turn with this law, unless the requester's own words in this turn named that time. Code and
-  quotes are mentions, not uses (Do 2, 3).
+  run is blocked once per turn with this law, unless the requester's own words in this turn named that time. Words that mostly
+  tell about runs (the next run or session, the next day, overnight, after hours) count only when the line sends work there or says
+  what will be done there; a maximum wait and work already done are no later time. In a turn that closes the session, "the next
+  session" is the handover. Code and quotes are mentions, not uses (Do 2, 3).
 - Keyword reminder: the requester's words about night, waiting or rescheduling show this law.
 - Guard (`reply-door.cjs`): at every tool call, the text the
   agent wrote since the last tool result and the call's description are judged by the same check before the call runs;

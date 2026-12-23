@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_100_NoDeferral — Việc được giao chạy ngay, làm vòng lặp tới khi xong; agent không bao giờ tự dời sang lúc khác
@@ -7,7 +7,8 @@ lang: vi
 ## Luật là gì
 Việc người dùng giao được làm ngay và làm liền một mạch tới khi đo được là xong. Agent không bao giờ tự dời nó sang lúc khác:
 tối nay, qua đêm, ngoài giờ, ngày mai, lượt chạy kế của một job theo lịch, phiên sau. Không dừng để chờ giờ vắng, không biến
-việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn hơn, bằng cách nói rõ giờ đó.
+việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn hơn, bằng cách nói rõ giờ đó. Khi người dùng cho
+chốt phiên, phần việc ghi lại cho phiên kế là bàn giao, không phải dời việc.
 
 ## Khi nào áp
 - Agent sắp kết thúc lượt mà việc được giao còn dở, kèm một mốc để làm tiếp ("tối nay", "ngày mai", "lượt 00:15").
@@ -37,8 +38,10 @@ việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn h
 
 ## Máy kiểm
 - Stop hook (`hook:stop-evidence`): câu trả lời dời việc được giao sang tối nay, qua đêm, ngoài giờ, ngày mai hay lượt chạy kế
-  bị chặn một lần mỗi lượt kèm luật này, trừ khi chính lời người dùng trong lượt đó đã nêu mốc giờ ấy. Đoạn mã và trích dẫn là
-  nhắc tới, không phải dùng (Do 2, 3).
+  bị chặn một lần mỗi lượt kèm luật này, trừ khi chính lời người dùng trong lượt đó đã nêu mốc giờ ấy. Những chữ phần
+  lớn dùng để kể về lượt chạy (lượt hay phiên kế, hôm sau, qua đêm, ngoài giờ) chỉ tính khi dòng đó đẩy việc sang đấy hoặc nói sẽ
+  làm gì ở đấy; "chờ tối đa" và việc đã làm xong không phải giờ muộn hơn. Ở lượt chốt phiên, "phiên sau" là bàn giao. Đoạn mã và
+  trích dẫn là nhắc tới, không phải dùng (Do 2, 3).
 - Nhắc theo từ khoá: lời người dùng nói về đêm, chờ đợi hay dời lịch làm hiện luật này.
 - Guard (`reply-door.cjs`): ở mỗi lần gọi công cụ, chữ agent viết kể từ
   kết quả công cụ gần nhất và phần mô tả lệnh được kiểm bằng cùng phép kiểm trước khi lệnh chạy; trúng thì chặn lệnh, kèm
