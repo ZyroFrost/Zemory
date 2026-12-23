@@ -7,9 +7,10 @@
 //
 // A panel = a .card of the page's content that sits in no other card, no dialog, no row of figure cards (.kpi-grid, or the report
 // kit's row [data-rp-visual="cards"] of app-report: v138, Dashboard 17/12) and no
-// gallery of like tiles ([data-tiles]). The frame's page card (.page-card: a list's toolbar, rows and pager) is no panel, and a
-// card standing in its body still is one (Purchase 17/12: a paged list read as a panel whose fields reached 61 %). Its natural height = the height its content needs, a list that scrolls inside counted
-// at its box.
+// gallery of like tiles ([data-tiles]). The frame's page card (.page-card: a list's toolbar, rows and pager) is no panel; a card
+// standing in its body is a fault of its own (card-nested, v149) and is still read as a panel by the four rules (Purchase 17/12: a
+// paged list read as a panel whose fields reached 61 %). Its natural height = the height its content needs, a list that scrolls
+// inside counted at its box.
 
 const PANELS = `const panels = [...document.querySelectorAll('#page .card')].filter(c => c.getClientRects().length && !c.matches('.page-card')
         && !c.parentElement.closest('.card:not(.page-card), dialog, .modal, .kpi-grid, [data-rp-visual="cards"], [data-tiles], .page-toolbar, #page-bar, .dropdown-menu')
@@ -109,6 +110,23 @@ export const PANEL_RULES = [
         }
       }
       return bad.length ? bad.slice(0, 3).join('; ') : true;
+    })()`,
+  },
+  {
+    // (v149, CRM 23/12: figure cards, a donut and panels stood inside the page card on five pages, two panels one in the other,
+    // and no check held the rule "no page card wraps the board") a card never stands inside another card. Apart: a record card
+    // of a list shown as a grid (data-item, or a page card in its grid view), a tile of a gallery, what a layer over the page holds
+    id: 'card-nested',
+    rule: '(v149) a panel never stands inside another panel: a page of figure cards, charts or several panels is a board, each card straight on the wallpaper, and a page card holds the one list of a table page (a record card of a grid view, a tile of a gallery and what a dialog, a drawer, a menu or a popover holds are apart)',
+    check: `(() => {
+      const shown = e => { const r = e.getBoundingClientRect(); return r.width > 40 && r.height > 20 && getComputedStyle(e).visibility !== 'hidden'; };
+      const apart = 'dialog, .modal, .offcanvas, .dropdown-menu, .popover, [popover], [data-tiles], [data-item]';
+      const name = e => (e.querySelector('.kpi-title, .card-title, h5, h6')?.textContent || e.id || String(e.className)).trim().slice(0, 40);
+      const bad = [...document.querySelectorAll('#page .card')].filter(c => {
+        const outer = c.parentElement?.closest('.card');
+        return outer && !outer.matches('.page-card.view-grid') && shown(c) && !c.closest(apart);
+      });
+      return bad.length ? bad.length + ' card(s) inside another card: ' + bad.slice(0, 4).map(name).join('; ') : true;
     })()`,
   },
 ];

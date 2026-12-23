@@ -41,9 +41,9 @@
 - **The vertical scrollbar starts under the pinned header:** the scroll box carries the header's height (`--th`) as its
   scrollbar track's top margin, so neither the thumb nor the rows reach up beside the titles. (Probe of the browser test, §6.)
 - **The glass switch sits in the account menu** beside light / dark, on while glass is on. [bar-switches]
-- **What a page card holds keeps the kit inset:** the first inner card (a panel, a figure card, a tile) starts at least 1rem
-  inside the page card body - below its top edge and within its sides - never flush; a table stands in its framed box, inset the same room (v78).
-  [card-inset]
+- **What a page card holds keeps the kit inset:** the first inner card (a record card of its grid view, a tile; a panel or a
+  figure card never stands in a page card, v149 [card-nested]) starts at least 1rem inside the page card body - below its top
+  edge and within its sides - never flush; a table stands in its framed box, inset the same room (v78). [card-inset]
 - **Only the kit's controls, one font:** every control is `form-control` · `form-select` · `form-check-input`, every dialog label
   `form-label` · `form-check-label`, forms on the kit's grid (`row g-*` · `col-*`), the token font everywhere - svg text and numbers too - and
   that font really LOADED: the app ships the font file itself (a font only named falls back to the system font unseen); no class

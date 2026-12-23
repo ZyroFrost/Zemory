@@ -1,5 +1,5 @@
 ---
-version: 148
+version: 149
 lang: vi
 ---
 
@@ -216,7 +216,9 @@ lang: vi
   Người dùng`). Nấc đầu là app được ghi dưới tên hệ trong menu. Mọi lớp trước trang hiện tại
   đều là liên kết về trang đầu của lớp đó (trang đầu của app trung tâm là trang chọn app, của một nhóm là trang đầu của nhóm) -
   kể cả khi trang đầu đó chính là trang đang mở; chỉ trang hiện tại là chữ thường (`aria-current="page"`); không title nào lặp
-  lại nấc cuối. [crumbs]
+  lại nấc cuối. [crumbs] Trang đang xem, nấc cuối của đường dẫn ở hàng 1, in đậm và lớn hơn các nấc khác một cỡ, thỉnh thoảng có
+  ánh kim lướt qua (FX: crumb-shine, tắt theo `html.fx-off` và khi máy bật giảm chuyển động); hàng 1 giữ nguyên chiều cao
+  (v149, khung 1.80.0). [crumb-current]
 - **Lời chào nằm ở hàng 1, ngay trước các nút** (v94, người dùng 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn, chức vụ để lại
   trong popover tài khoản"): "Chào buổi sáng, <họ tên đầy đủ của tài khoản>" trên một dòng, dài thì cắt bằng "…", từ 768 px. **Menu
   tài khoản theo bộ mẫu:** tên (phần trước " - "), dưới là vai; rồi Hồ sơ của tôi, Cài đặt, các cài đặt nhanh - ngôn ngữ (VI ·
@@ -250,7 +252,8 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
 |---|---|---|
 | 1 | `--z-page` (1) | trang, các card, đầu bảng dính và cột ghim (lớp riêng bên trong card dưới 10) |
 | 2 | `--z-bar` (1075) | thanh trên cùng và thanh trang |
-| 3 | `--z-ai` (1078) | khung chat AI và nút AI - trên thanh đầu (người dùng 19/11: "chat phải luôn ở trên cùng") |
+| 2b | `--z-menu` (1077) | menu bên trái ở mọi trạng thái - mở, thu gọn, rê chuột mở ra, trên cửa sổ hẹp (lớp phủ của nó ngay dưới nó) - trên thanh đầu (v149, khung 1.80.0) |
+| 3 | `--z-ai` (1078) | khung chat AI và nút AI - trên thanh đầu và trên menu (người dùng 19/11: "chat phải luôn ở trên cùng") [ai-over-menu] |
 | 4 | `--z-focus` (1079) | visual phóng to trên trang, trong khung trang, trên khung chat AI (skill app-report, rp-focus) |
 | 5 | `--z-offcanvas` (1090) | ngăn kéo, tấm phủ trên trang |
 | 5b | `--z-modal` (1095) | hộp thoại vẽ thành lớp phủ: ô tìm (Ctrl+K), `.modal` của Bootstrap và nền mờ của nó (khung 1.47.0) |
@@ -537,9 +540,14 @@ bên trái không bị đụng tới. Chỉ các panel của vùng nội dung đ
   span, trang dựng lại từ report Power BI). App đánh dấu khối đó `data-panel-balance` (shell 1.75.0), giá trị là selector của các panel,
   hoặc để trống nếu là các con trực tiếp của khối. Khung giữ nguyên cột và span của app. Hàng nào có chiều cao lệch quá 15 % thì khung
   đánh dấu mọi panel của hàng đó `data-panel-alone`, và panel đó chiếm một hàng riêng. App không bao giờ tự viết phần cân hàng.
+- **Không panel nào nằm trong một panel khác** (v149): không thẻ nào nằm trong thẻ khác. Trang có thẻ chỉ số, biểu đồ hay từ hai panel
+  trở lên là một board (`board` của khung, references/frame.md §2): không thẻ trang nào bọc quanh, mỗi thẻ là tấm kính riêng đặt
+  thẳng trên hình nền, bảng của board nằm trong thẻ riêng của nó. Thẻ trang chỉ chứa một danh sách của trang bảng. Không tính: thẻ
+  bản ghi của danh sách hiện dạng lưới (`data-item`, thẻ trang ở chế độ lưới), ô của một lưới ô (`[data-tiles]`), và những gì nằm
+  trong hộp thoại, ngăn kéo, menu hay popover. Khung viền quanh bảng bên trong một thẻ vẫn giữ. [card-nested]
 - **Không tính là panel:** hàng thẻ chỉ số (`.kpi-grid`, hoặc hàng `[data-rp-visual="cards"]` của app-report, v138), một lưới các ô giống
-  nhau (`[data-tiles]`), thẻ nằm trong một thẻ khác, và mọi thứ trong hộp thoại.
-- Bốn luật này nằm ở `scripts/panel_check.mjs`. Chúng được gộp vào `RULES` và chạy trên mọi trang ở mọi cỡ màn của bộ kiểm.
+  nhau (`[data-tiles]`), thẻ bản ghi của danh sách dạng lưới, và mọi thứ trong hộp thoại.
+- Năm luật này nằm ở `scripts/panel_check.mjs`. Chúng được gộp vào `RULES` và chạy trên mọi trang ở mọi cỡ màn của bộ kiểm.
 
 ## 5d. Bước cuối kết thúc bằng dấu tick xanh (v136)
 

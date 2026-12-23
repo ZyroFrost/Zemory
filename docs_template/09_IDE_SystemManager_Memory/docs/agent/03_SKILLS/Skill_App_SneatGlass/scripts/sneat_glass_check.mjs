@@ -1273,8 +1273,34 @@ export const RULES = [...PANEL_RULES,
     })()`,
   },
   {
+    // (v149, frame 1.80.0) the page on screen reads first in row 1: its crumb bold and a size up from the others
+    id: 'crumb-current',
+    rule: '(v149) the page on screen, the last crumb of row 1, stands bold and a size up from the other crumbs (row 1 keeps its height)',
+    check: `(() => {
+      const items = [...document.querySelectorAll('#layout-navbar .page-crumbs .breadcrumb-item')].filter(i => i.getClientRects().length);
+      if (items.length < 2) return true;
+      const last = getComputedStyle(items.at(-1)), other = getComputedStyle(items[0]);
+      if (parseFloat(last.fontSize) < parseFloat(other.fontSize) * 1.1) return 'the page crumb is no size up from the others (' + last.fontSize + ' beside ' + other.fontSize + ')';
+      return Number(last.fontWeight) >= 600 || 'the page crumb is not bold (weight ' + last.fontWeight + ')';
+    })()`,
+  },
+  {
+    // (v149, frame 1.80.0) the Ask AI button and its chat stand over the menu in every state of the menu (--z-menu under --z-ai)
+    id: 'ai-over-menu',
+    rule: '(v149) the AI chat and its button stand over the menu at the left: the button laid on the edge of the menu is the element seen there',
+    check: `(() => {
+      const fab = document.querySelector('.ai-fab'), menu = document.querySelector('#layout-menu');
+      if (!fab || !menu || !fab.getClientRects().length || !menu.getClientRects().length) return true;
+      const m = menu.getBoundingClientRect(), keep = fab.getAttribute('style');
+      fab.style.left = (m.right - 20) + 'px'; fab.style.top = Math.round(m.top + m.height / 2) + 'px'; fab.style.right = 'auto'; fab.style.bottom = 'auto';
+      const f = fab.getBoundingClientRect(), hit = document.elementFromPoint(f.left + 6, f.top + f.height / 2);
+      if (keep === null) fab.removeAttribute('style'); else fab.setAttribute('style', keep);
+      return !hit || !hit.closest('#layout-menu') || 'the menu covers the Ask AI button laid on its edge (z-index ' + getComputedStyle(menu).zIndex + ' over ' + getComputedStyle(fab).zIndex + ')';
+    })()`,
+  },
+  {
     id: 'card-inset',
-    rule: 'what a page card holds keeps the kit inset from the card edges: the first inner card (a panel, a figure card, a tile) starts at least 1rem inside the page card body - below its top edge and within its sides - never flush against the card (a plain table may run edge to edge, as the kit has it)',
+    rule: 'what a page card holds keeps the kit inset from the card edges: the first inner card (a record card of its grid view, a tile; any other card in a page card is red by card-nested) starts at least 1rem inside the page card body - below its top edge and within its sides - never flush against the card (a plain table may run edge to edge, as the kit has it)',
     check: `(() => {
       const body = document.querySelector('.page-card > .page-card-body');
       if (!body || !body.getClientRects().length || body.scrollTop > 0) return true;

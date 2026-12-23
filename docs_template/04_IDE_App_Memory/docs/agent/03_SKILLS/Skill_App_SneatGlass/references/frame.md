@@ -58,8 +58,9 @@
   `PageCard` and `PageToolbar`. **Clusters are even** (v63, 12/11): every cluster - the buttons, the info, the tabs -
   wears the same frame at one height (the controls inside stand shorter, like the tabs), the info framed like the buttons, never
   bare words; two clusters side by side are parted by exactly the row's own padding at its ends, always. [bar-zones] **Short or
-  long tabs** (v63, 12/11): a switch beside the cluster's grip folds the tabs to the one on screen and "more (n)" or
-  shows them all (the default); the person's choice, kept per group, is the same choice in Settings > Layout. In row 2 the
+  long tabs** (v63, 12/11): a switch beside the cluster's grip folds the tabs to the one on screen and "more (n)" (the
+  default for every group, v149, frame 1.80.0) or shows them all; the person's choice, kept per group, is the same choice in
+  Settings > Layout. In row 2 the
   cluster never runs over the seek group or its pinned filters: it turns long only when every tab fits the room left, else it
   stays short and offers "move to row 3, every tab" or "keep short in row 2". [tabs-style] **Refresh and glossary head every
   page's buttons** (v63, 12/11: "khung chuẩn của nút riêng phải luôn có nút refresh với chú thích glossary đi kèm"):
