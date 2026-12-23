@@ -210,7 +210,7 @@ const HEAVY_FLAGS: Record<string, { allow: Set<string>; usage: string }> = {
     allow: new Set(["--all", "--rebuild", "--limit", "--force", "--pause", "--resume", "--status", "--query-dtype"]),
     usage: "zemory memory embed [--all] [--rebuild] [--limit <n>] [--force] · --pause <reason> · --resume · --status · --query-dtype <q4|…|off>",
   },
-  digest: { allow: new Set(["--all", "--force"]), usage: "zemory memory digest [<session-id>] [--all] [--force]" },
+  digest: { allow: new Set(["--all", "--force", "--facts"]), usage: "zemory memory digest [<session-id> [--facts]] [--all] [--force]" },
   retitle: {
     allow: new Set(["--project", "--pattern", "--session", "--title", "--clear", "--apply", "--json", "--force", "--db"]),
     usage: 'zemory memory retitle --project <root> [--pattern "{repo}_{brand}_{topic}_{date}"] [--apply] [--json] · --session <id> (--title "<t>" | --clear)',
@@ -257,7 +257,7 @@ async function daemonPort(): Promise<number | null> {
 export async function cmdMemory(args: string[]): Promise<void> {
   const sub = args[0];
   // Unknown flag ⇒ stop AT ONCE, even before the write-gate (see `rejectUnknownFlags`).
-  if (rejectUnknownFlags(sub, args)) return;
+  if (rejectUnknownFlags(sub, args)) return; if (sub === "digest" && args.includes("--facts")) { const sid = args.slice(1).find((a) => !a.startsWith("--")); console.log(sid ? (await import("../memory/session-facts.js")).sessionFactsText(sid) : "zemory memory digest --facts: give the session id"); if (!sid) process.exitCode = 1; return; } // the facts of a session read its transcript only: no store, no write gate (23/12)
   // One install per machine (util/install-choice.ts): the native command on a machine that chose Docker answers from a
   // store nobody writes any more, so it stops and names the way that answers - every memory command, reads too. The
   // choice file says it; a machine installed before that file is known by the Docker install answering on the port.
@@ -1808,7 +1808,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
     if (sid) {
       const d = getDigest(undefined, sid);
       if (!d) {
-        console.log(`zemory memory digest: no digest for session "${sid}". Build with \`zemory memory digest --all\`.`);
+        console.log(`zemory memory digest: no digest for session "${sid}". Build with \`zemory memory digest --all\`, or read what it did from its transcript: \`zemory memory digest ${sid} --facts\`.`);
         return;
       }
       printDigest(d);

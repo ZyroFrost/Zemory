@@ -10,6 +10,7 @@
 // names ONE session that has no title yet (a `custom-title` line, what Claude Code writes on /rename). A session that has a
 // title is renamed by the person alone (22/12: "every change of a name is mine to decide").
 import { appendFileSync, readFileSync } from "node:fs";
+import { titleFromClear } from "../memory/cleared-title.js";
 import {
   listPeers,
   listStoredSessions,
@@ -68,12 +69,14 @@ function fixTitles(repo: string, apply: boolean): void {
 /** `--fix --session <id>`: name ONE session that has no title yet, by its repo and start day (skill session-open). */
 function titleOne(id: string, apply: boolean): void {
   const all = listStoredSessions(knownRoots());
-  const s = all.find((x) => x.sessionId === id);
-  if (!s) {
+  const found = all.find((x) => x.sessionId === id);
+  if (!found) {
     console.log(`zemory peers --fix --session: no stored session ${id} (a new session is written to disk after its first message).`);
     process.exitCode = 1;
     return;
   }
+  // the title `/clear` handed over is the old conversation's, not this one's: judged as untitled, as the prompt hook does (23/12)
+  const s = found.title && titleFromClear(found.file, found.title) ? { ...found, title: null, problem: null } : found;
   if (s.title && !s.problem && titleDate(s.title) === s.startDay) {
     console.log(`zemory peers --fix --session: ✓ "${s.title}" already follows the rule — nothing to do.`);
     return;

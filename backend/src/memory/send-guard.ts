@@ -74,9 +74,9 @@ export function titleDate(title: string | null): number | null {
 }
 
 /**
- * The session-title rule (`_Host/IDE`): `<Repo>_<Brand>_<d-m-yyyy>` and nothing after it (one session a day, the person 22/12) —
- * `<Repo>` the repo folder name in its exact case, `<Brand>` the maker (never a model name such as `Opus`), no zero padding.
- * No topic word (user 08/12: "session names don't have this anymore"); only a web chat titled in GM (`memory retitle`) keeps one,
+ * The session-title rule (`_Host/IDE`): `<Repo>_<Brand>_<d-m-yyyy>`, then the day's counter `_2`, `_3` … for each next session of
+ * the repo that day (the person 23/12; 22/12 had one a day) — `<Repo>` the folder name in its exact case, `<Brand>` the maker (never
+ * a model name such as `Opus`), no zero padding. No topic word (08/12); only a web chat titled in GM (`memory retitle`) keeps one,
  * with `{ topic: true }`. An off-pattern title with a date still serves the send guard; `zemory peers` flags it.
  */
 export const TITLE_BRANDS = "Claude|Codex|ChatGPT|Continue|Copilot|Cursor|Gemini|LMStudio";
@@ -84,7 +84,7 @@ export function standardTitle(title: string | null, repo: string, opts: { topic?
   if (!title || !repo) return false;
   const esc = [titleRepo(repo), repo].map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"); // 21/12: titleRepo(folder), or the folder (older titles)
   const topic = opts.topic ? "(?:[A-Za-z0-9]+_)*" : "";
-  const m = new RegExp(`^(?:${esc})_(?:${TITLE_BRANDS})_${topic}([1-9]\\d?)-([1-9]\\d?)-(\\d{4})$`).exec(title);
+  const m = new RegExp(`^(?:${esc})_(?:${TITLE_BRANDS})_${topic}([1-9]\\d?)-([1-9]\\d?)-(\\d{4})(?:_(?:[2-9]|[1-9]\\d+))?$`).exec(title);
   return Boolean(m && Number(m[1]) <= 31 && Number(m[2]) <= 12);
 }
 
@@ -205,7 +205,7 @@ export function suggestTitle(title: string | null, repo: string, startDay: numbe
 
 /**
  * The title a session gets when it opens (skill session-open, user 13/11: "name the session yourself right away"): `<Repo>_<Brand>_<d-m-yyyy>`
- * from its start day; null when another session of the repo already holds that day. Any title the session holds is ignored: after `/clear` Claude Code hands the new session the old session's title.
+ * from its start day, or the day's smallest free counter `_2`, `_3` … when other sessions of the repo hold that day. Any title the session holds is ignored: after `/clear` Claude Code hands the new session the old session's title.
  * A session the host moved to a new id starts on the day of its origin (`startDay` of a stored session already is), and the
  * other ids of its chain are the same session: their title is not "taken" (Dashboard 2/12: `--fix` proposed the new id's day).
  */
@@ -217,8 +217,8 @@ export function titleForSession(s: StoredSession, all: StoredSession[], brand = 
   const taken = new Set(
     all.filter((o) => !sameSession(o, s) && o.repo.toLowerCase() === s.repo.toLowerCase() && o.title).map((o) => (o.title!.startsWith(s.repo + "_") ? titleRepo(s.repo) + o.title!.slice(s.repo.length) : o.title!)),
   );
-  // one session a day, no suffix (the person 22/12): a day already held gives no name
-  return !taken.has(base) && standardTitle(base, s.repo) ? base : null;
+  let n = 1; while (taken.has(n === 1 ? base : `${base}_${n}`)) n++; // the bare day first, then the smallest free counter (23/12)
+  return standardTitle(base, s.repo) ? (n === 1 ? base : `${base}_${n}`) : null;
 }
 
 /**

@@ -15,6 +15,7 @@
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { currentMemoryDir } from "./db.js";
+import { compactPointFor } from "./close-state.js";
 
 /** The known window tiers, ascending — used by the self-correction in `windowFor`. */
 const TIERS = [200_000, 1_000_000];
@@ -278,11 +279,12 @@ export function readContextUsage(transcriptPath: string, memory: WindowMemory = 
         (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
       if (!tokens) continue;
       const model: string | undefined = rec?.message?.model ?? rec?.model;
-      // PREFER the REAL window (this session's own `/context`) before falling back to guessing by name —
-      // see the note on `lastContextCommandWindow`. Reads the transcript tail one more time (≤2 MB,
-      // same cost class as `lastCompactAt`), not a model call, no recounting of tokens.
-      const window = lastContextCommandWindow(transcriptPath) ?? windowFor(model, tokens, memory);
-      return { tokens, model, window, percent: window ? (100 * tokens) / window : null };
+      // The denominator is where this model compacts on this machine (close-point.ts, 23/12): the window by name (1M for every
+      // generation-5 model, while claude-opus-5-6 compacts at ~367k) and the `/context` window made the threshold a level no
+      // session reached before its compaction. `memory` (the old learned window) is no longer read for it.
+      void memory;
+      const point = compactPointFor(String(model ?? "")); // 0 = a model nothing is known of: the denominator stays unknown
+      return { tokens, model, window: point || null, percent: point ? (100 * tokens) / point : null };
     }
     return null;
   } catch {
@@ -292,79 +294,5 @@ export function readContextUsage(transcriptPath: string, memory: WindowMemory = 
   }
 }
 
-/**
- * Number of times the session HAS BEEN COMPACTED + total tokens spent before each compaction — SCANNED INCREMENTALLY from `fromByte`.
- *
- * 🔴 Why it is needed (user settled 2026-09-02): *"you have to add it up if it ever ran compact, because
- * compact squeezes it once and then it won't be accurate any more"*. Right: `readContextUsage` returns the CURRENT level,
- * and after compaction the context drops to ~30% — so a session compacted 3 times still shows "45%" and that number **lies
- * about the real size of the session**. Measured on this machine's real transcripts: `preTokens` = 1,001,459 ·
- * 1,003,431 · 1,004,700 · 999,318 — each compaction came when the session was nearly the WHOLE 1M window full. A session compacted
- * 3 times has spent ~3M+, not 45% of 1M.
- *
- * 🔴 Why INCREMENTAL rather than rescanning from the start: `compact_boundary` records are SCATTERED throughout the file so
- * the tail cannot be read as in `readContextUsage`. Measured on the 40 newest transcripts: **220 MB, 2,630 ms** to
- * read them all (66 ms/file) — too costly to pay every turn, and **only 2/40 sessions ever compacted** so paying that
- * for every session is pointless. The caller keeps `scannedTo` and the next turn only reads the NEW part.
- *
- * `fromByte` larger than the file size (transcript replaced/truncated) ⇒ rescan from 0, because the old `scannedTo`
- * no longer says anything about the current content.
- */
-export interface CompactionScan {
-  /** Number of compactions COUNTED in the scanned range. */
-  count: number;
-  /** Total `preTokens` of those compactions — tokens spent and then compacted away. */
-  preTokensSum: number;
-  /** Which byte the scan reached; pass it back next turn to read only the new part. */
-  scannedTo: number;
-}
-
-export function scanCompactions(transcriptPath: string, fromByte = 0): CompactionScan | null {
-  let fd: number;
-  try {
-    fd = openSync(transcriptPath, "r");
-  } catch {
-    return null;
-  }
-  try {
-    const size = fstatSync(fd).size;
-    // File got smaller / was replaced ⇒ the old mark is meaningless, rescan from the start.
-    let start = fromByte > size ? 0 : Math.max(0, fromByte);
-    if (start >= size) return { count: 0, preTokensSum: 0, scannedTo: size };
-    // Step back a little so as not to cut across a record exactly at the `fromByte` edge — a cut line would not
-    // parse and a compaction would be SWALLOWED. The caller always puts `scannedTo` on a line boundary so
-    // this step back is only a safety net; no duplicates happen because we drop the incomplete first line.
-    const OVERLAP = 64 * 1024;
-    const rewound = start > 0;
-    if (rewound) start = Math.max(0, start - OVERLAP);
-    const span = size - start;
-    const buf = Buffer.alloc(span);
-    readSync(fd, buf, 0, span, start);
-    const lines = buf.toString("utf8").split("\n");
-    // Stepping back almost certainly cuts the FIRST line — drop it.
-    if (rewound) lines.shift();
-    let count = 0;
-    let preTokensSum = 0;
-    for (const line of lines) {
-      if (!line.includes("compact_boundary")) continue;
-      try {
-        const rec = JSON.parse(line.trim()) as { type?: string; subtype?: string; compactMetadata?: { preTokens?: unknown } };
-        if (rec?.subtype !== "compact_boundary") continue;
-        count++;
-        const pre = rec?.compactMetadata?.preTokens;
-        if (typeof pre === "number" && Number.isFinite(pre) && pre > 0) preTokensSum += pre;
-      } catch {
-        /* half-written line (being written) ⇒ drop; next turn `scannedTo` has not passed it so nothing is lost */
-      }
-    }
-    // `scannedTo` is set at the last complete LINE boundary, not EOF: the last line may
-    // still be half written, and accepting it as scanned would skip a real record next time.
-    const lastNl = buf.lastIndexOf(0x0a);
-    const scannedTo = lastNl >= 0 ? start + lastNl + 1 : start;
-    return { count, preTokensSum, scannedTo };
-  } catch {
-    return null;
-  } finally {
-    closeSync(fd);
-  }
-}
+// The incremental compaction scan lives in compactions.ts (this file had grown past the size cap of Rule_Gate_101).
+export { scanCompactions, type CompactionScan } from "./compactions.js";

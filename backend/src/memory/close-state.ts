@@ -1,0 +1,72 @@
+// The machine's inputs of the close point (docs/close-point.ts): the window the host's settings give a model, the point this
+// machine learned from its own compactions of it, and the threshold setting (`contextWarnPercent`); and the verdicts built
+// from them for the hooks, `zemory next` and the app. The rule itself lives in close-point.ts only.
+import { mkdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { getContextWarnPercent } from "../config/settings.js";
+import { closeVerdictOf, compactPointOf, contextFactsOf } from "../docs/close-point.js";
+import { writeFileAtomic } from "../util/fs-atomic.js";
+import { currentMemoryDir } from "./db.js";
+
+export type ContextFacts = { used: number; model: string; compacted: boolean; closedSince: boolean };
+
+const claudeHome = (): string => process.env.ZEMORY_CLAUDE_HOME || join(homedir(), ".claude");
+const readText = (p: string): string => {
+  try {
+    return readFileSync(p, "utf8");
+  } catch {
+    return "";
+  }
+};
+const parse = (t: string): any => {
+  try {
+    return JSON.parse(t || "{}") || {};
+  } catch {
+    return {};
+  }
+};
+const keyOf = (model: string): string => String(model || "").replace(/\[1m\]$/i, "");
+
+/** The learned points: `{ "<model>": { "point": <median>, "seen": [<tokens before each automatic compaction>, …] } }`. */
+export const compactPointsFile = (): string => join(currentMemoryDir(), "context-guard", "compact-points.json");
+
+const setWindowOf = (model: string): unknown => parse(readText(join(claudeHome(), "settings.json"))).modelSettings?.[keyOf(model)]?.autoCompactWindow;
+const learnedOf = (model: string): unknown => parse(readText(compactPointsFile()))[keyOf(model)]?.point;
+
+/** Where `model` compacts on this machine, in tokens. */
+export function compactPointFor(model: string): number {
+  return compactPointOf(model, setWindowOf(model), learnedOf(model));
+}
+
+/** The verdict on the facts of a session (a whole transcript, or the stop hook's running state). */
+export function closeVerdict(f: ContextFacts): ReturnType<typeof closeVerdictOf> {
+  return closeVerdictOf(f, setWindowOf(f.model), learnedOf(f.model), getContextWarnPercent());
+}
+
+/** The verdict on a transcript read whole (`zemory next`). */
+export function closeStateOfFile(transcript: string): ContextFacts & ReturnType<typeof closeVerdictOf> {
+  const f = contextFactsOf(readText(transcript));
+  return { ...f, ...closeVerdict(f) };
+}
+
+/** Learn where models compact from the automatic compactions seen (the model that answered before each, the tokens it held);
+ *  a model's point is the median of its last 25. Fail-open: a broken file learns nothing and breaks nothing. */
+export function learnCompactPoints(autos: Array<{ model: string; pre: number }>): void {
+  const seen = autos.filter((a) => a.model && a.pre > 0);
+  if (!seen.length) return;
+  try {
+    const file = compactPointsFile();
+    const all = parse(readText(file)) as Record<string, { point: number; seen: number[] }>;
+    for (const a of seen) {
+      const k = keyOf(a.model);
+      const list = [...(Array.isArray(all[k]?.seen) ? all[k].seen : []), Math.round(a.pre)].slice(-25);
+      const sorted = [...list].sort((x, y) => x - y);
+      all[k] = { point: sorted[Math.floor(sorted.length / 2)], seen: list };
+    }
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileAtomic(file, JSON.stringify(all, null, 2));
+  } catch {
+    // fail-open (constitution article 9)
+  }
+}

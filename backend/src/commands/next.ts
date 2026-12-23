@@ -7,10 +7,10 @@
 // same window, same place on the screen; a new conversation that runs harness-session-open and builds the handover.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
+import { closeStateOfFile } from "../memory/close-state.js";
 import { launchedName, probeClaude } from "../platform/claude-probe.js";
 import { closeRun } from "./next-close.js";
 
@@ -60,19 +60,9 @@ function sessionRecords(): Array<{ pid: number; sessionId: string; cwd: string; 
 
 const sameDir = (a: string, b: string): boolean => a.replace(/[\\/]+$/, "").toLowerCase().replace(/\\/g, "/") === b.replace(/[\\/]+$/, "").toLowerCase().replace(/\\/g, "/");
 
-/** The repo's own measure of a spent session: spentOf of its generated session-latch.cjs, the one the launch latch uses. */
-function spentOf(repo: string, transcript: string): string | null {
-  const find = (d: string): string | null => {
-    for (const e of readdirSync(d, { withFileTypes: true })) {
-      const p = join(d, e.name);
-      if (e.isDirectory()) { const r = find(p); if (r) return r; } else if (e.name === "session-latch.cjs") return p;
-    }
-    return null;
-  };
-  const latch = find(join(repo, "docs", "agent", "01_LAW", "_Rule"));
-  if (!latch) throw new Error("no session-latch.cjs in this repo: run zemory sync first");
-  return (createRequire(import.meta.url)(latch) as { spentOf: (f: string) => string | null }).spentOf(transcript);
-}
+/** Is the session spent: compacted and closed since, or at its close point - the one rule of docs/close-point.ts, the same the
+ *  launch latch (which carries it as text), the Stop hook's push and the prompt warning judge by (23/12). */
+const spentOf = (transcript: string): string | null => closeStateOfFile(transcript).spent;
 
 export async function cmdNext(args: string[]): Promise<void> {
   const val = (n: string) => { const i = args.indexOf(n); return i >= 0 ? String(args[i + 1] ?? "") : ""; };
@@ -90,7 +80,7 @@ export async function cmdNext(args: string[]): Promise<void> {
   const transcript = join(projectDir(repo), sid + ".jsonl");
   let text: string;
   try { text = readFileSync(transcript, "utf8"); } catch { return fail("this session's transcript is not on disk: " + transcript); }
-  const spent = spentOf(repo, transcript);
+  const spent = spentOf(transcript);
   // the machine half of session-close first (flow.json of the skill); --check and --dry write nothing
   const run = closeRun(repo, sid, check || dry);
   let status: string;

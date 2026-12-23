@@ -18,7 +18,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { launchCwd, scan, scanOneFile } from "./ingest.js";
 import { recallCard } from "./recall.js";
-import { lastCompactAt, readContextUsage, scanCompactions } from "./context-guard.js";
+import { lastCompactAt, readContextUsage } from "./context-guard.js"; import { closeVerdict } from "./close-state.js"; import { measureAtStop } from "./context-stop.js";
 import { currentMemoryDir } from "./db.js";
 import { daemonJobBusyExternal } from "../jobs/writegate.js";
 import { deferIngest } from "../jobs/ingestqueue.js";
@@ -26,7 +26,6 @@ import { tryWriteTurnSync } from "../jobs/writeturn.js"; import { localStamp, st
 
 /** Longest the Stop hook waits for the store's write turn before it defers the ingest instead. */
 const HOOK_TURN_WAIT_MS = 3_000;
-import { getContextWarnPercent } from "../config/settings.js";
 import { syncCheck } from "../docs/adopt.js";
 import { clearRepo, markBusy, markIdle } from "./session-live.js";
 import { kitBehind } from "../docs/kit-sync.js";
@@ -48,15 +47,8 @@ import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.
 
 export type HookEventName = "session-start" | "stop" | "session-end" | "prompt" | "pre-compact";
 
-/**
- * Context warning threshold (%). Reaching it closes the ledger + reports ONCE for the whole cycle.
- *
- * Read from config (default 95) rather than a constant buried in this file: the same % does NOT
- * fit every window — 95% of 200k leaves ~10k tokens to wrap up, 95% of 1M leaves 50k.
- * Read ON EVERY CALL (no module-level cache) because the hook is a short process, and because a threshold change
- * must take effect on the next turn rather than wait for a restart.
- */
-const warnAtPercent = (): number => getContextWarnPercent();
+// The context threshold is the close point (docs/close-point.ts via close-state.ts, 23/12): one verdict for the prompt warning,
+// the stop ledger, the push to close, `zemory next` and the session-launch latch; the setting `contextWarnPercent` feeds it.
 
 /** Name the step the hook enters (fnworker `__workerStep`): a hook cut at its ceiling logs where it was. No-op elsewhere. */
 const step = (name: string): void => {
@@ -448,78 +440,8 @@ function clearWarned(sessionId: string): void {
   }
 }
 
-/**
- * A durable ledger of "what % of context this session is at" — written at `stop`, read by the UI and by `prompt`.
- *
- * 🔴 WHY IT MUST EXIST (bug measured 2026-09-02, user reported *"I don't see it warn, very rare, almost never"*):
- * the context check sat ONLY in the `prompt` branch (`UserPromptSubmit`), while context swells **during the assistant's
- * turn** (tool calls, file reads), not when the person types. Consequence: a session reaching the threshold
- * and then ENDING without the user typing more ⇒ **never reports**. Measured on 40 real sessions of this machine:
- * **8 sessions crossed the 90% threshold, only 1 had a `.warned` flag — 7 missed**. No session had ever been compacted, so
- * no flag was wrongly deleted, and all 7 HAD the `.harness` flag ⇒ the hook ran normally, the context branch just
- * was not there. The flag ratio says it: **46 `.harness` / 11 `.warned`**.
- *
- * 🔴 WHY A LEDGER RATHER THAN PRINTING TEXT AT `stop`: the first line of the file locks `Stop` as a **write-only,
- * 0 token, no context change** hook (constitution article 10). Moving the warning there would break exactly that invariant.
- * So `stop` only MEASURES + writes the ledger; the text still goes through `prompt`, and the "session ends with no more typing" case
- * is covered by the SURFACE (a badge in the app) — the hook has no path to the user in that case.
- */
-export interface ContextState {
-  /** % of context at write time. */
-  percent: number;
-  /** Tokens in use. */
-  tokens: number;
-  /** The window used as the denominator. */
-  window: number;
-  /** Threshold at write time — kept so the UI does not have to guess which threshold applied. */
-  threshold: number;
-  /** Whether the threshold was crossed. */
-  over: boolean;
-  /** Write timestamp (ISO). */
-  at: string;
-  /**
-   * Number of times the session HAS BEEN COMPACTED, accumulated across turns (0 = never compacted).
-   *
-   * Why it must exist: `percent` is the CURRENT level, and after compaction context drops to ~30% — so a session
-   * compacted 3 times still shows "45%" and that number lies about the real size. Measured on real transcripts:
-   * `preTokens` at each compaction ≈ 1M, i.e. the session filled almost the WHOLE window before each one.
-   */
-  compactions?: number;
-  /** Sum of `preTokens` of the compactions — tokens spent and then compacted away. */
-  preTokensSum?: number;
-  /** Total tokens the session has SPENT = `preTokensSum` + the current `tokens`. This is the "real size". */
-  totalTokens?: number;
-  /** Which byte of the transcript has been scanned up to (so the next turn reads only the new part). */
-  scannedTo?: number;
-}
-
-function contextStatePath(sessionId: string): string {
-  return join(currentMemoryDir(), "context-guard", `${sessionId.replace(/[^\w.-]/g, "_")}.ctx.json`);
-}
-
-/** Writes the context state ledger. Fail-open: the ledger is an observation layer, losing it must not break the load. */
-function writeContextState(sessionId: string, s: ContextState): void {
-  try {
-    const p = contextStatePath(sessionId);
-    mkdirSync(dirname(p), { recursive: true });
-    writeFileAtomic(p, JSON.stringify(s));
-  } catch {
-    /* fail-open (constitution article 9) */
-  }
-}
-
-/** Reads a session's context state ledger; missing / broken ⇒ null. */
-export function readContextState(sessionId: string, dir?: string): ContextState | null {
-  try {
-    const base = dir ?? join(currentMemoryDir(), "context-guard");
-    const p = join(base, `${sessionId.replace(/[^\w.-]/g, "_")}.ctx.json`);
-    if (!existsSync(p)) return null;
-    const s = JSON.parse(readFileSync(p, "utf8")) as ContextState;
-    return typeof s?.percent === "number" && Number.isFinite(s.percent) ? s : null;
-  } catch {
-    return null;
-  }
-}
+// The context ledger written at `stop` (and the push to close at the close point) lives in context-stop.ts since 23/12.
+export { readContextState, type ContextState } from "./context-stop.js";
 
 /**
  * At every session start, in every repo: what the last periodic sweep (docs/repo-sweep.ts, every 6 h) found off the
@@ -701,12 +623,12 @@ export function handleHook(event: HookEventName, given: any): string {
       const usage = readContextUsage(path);
       // Every exit below the threshold carries updNote: dropping it here meant the update reminder never reached the most
       // common case (a new session, low context).
-      if (!usage || usage.percent === null || usage.percent < warnAtPercent()) return answer(updNote);
+      if (!usage || !closeVerdict({ used: usage.tokens, model: String(usage.model ?? ""), compacted: false, closedSince: false }).over) return answer(updNote);
       const sid: string = String(payload?.session_id ?? path);
       if (alreadyWarned(sid, path)) return answer(updNote); // once per fill cycle, never on every prompt
       const saved = ingestCurrent(payload); // threshold reached ⇒ close the ledger NOW, do not wait for the background beat
       markWarned(sid);
-      const pct = Math.round(usage.percent);
+      const pct = Math.round(usage.percent ?? 0); // % of where the model compacts (close-point.ts)
       const savedNote = saved
         ? `Đã lưu phiên vào Global Memory (+${saved.newMessages} tin, ${saved.ms}ms).`
         : "Global Memory sẽ nạp phiên này ở lượt nền kế tiếp.";
@@ -749,44 +671,17 @@ export function handleHook(event: HookEventName, given: any): string {
           }
         }
       }
-      // MEASURE context HERE — the only place that fires after EVERY assistant turn, i.e. the only place that can catch
-      // the threshold being crossed (context swells during the reply turn, not while the user types). Only WRITES THE LEDGER,
-      // returns NO text: `Stop` is a write-only, 0-token hook (see `writeContextState`).
+      // MEASURE context HERE — the only place that fires after EVERY assistant turn (context swells during the reply turn, not
+      // while the person types): the ledger, the learned compaction points, and the push to close at the close point
+      // (context-stop.ts, the person 23/12). Past the close point the session goes into GM now, not at the next beat (when the
+      // ingest above was skipped, gate busy): a session that filled up and then shut lost the part not loaded yet.
+      let closePush = "";
       if (path) {
         step("context usage");
         try {
-          const usage = readContextUsage(path);
-          // Requires BOTH percent AND window: `percent` derives from `window`, but writing a ledger with a `null` denominator
-          // leaves the UI only guessing — and "window unknown" must show as UNKNOWN, it must not
-          // show as a number.
-          if (usage && usage.percent !== null && usage.window !== null) {
-            const threshold = warnAtPercent();
-            const over = usage.percent >= threshold;
-            const sid = String(payload?.session_id ?? path);
-            // ACCUMULATES the compaction count: reads the old ledger and then scans only the NEW part of the transcript (66 ms/file if
-            // rescanning from the start — see `scanCompactions`). After compaction context drops to ~30%, so without
-            // accumulating, the badge of a session compacted 3 times lies about its real size.
-            const prev = readContextState(sid);
-            const sc = scanCompactions(path, prev?.scannedTo ?? 0);
-            const compactions = (prev?.compactions ?? 0) + (sc?.count ?? 0);
-            const preTokensSum = (prev?.preTokensSum ?? 0) + (sc?.preTokensSum ?? 0);
-            writeContextState(sid, {
-              percent: usage.percent,
-              tokens: usage.tokens,
-              window: usage.window,
-              threshold,
-              over,
-              at: new Date().toISOString(),
-              compactions,
-              preTokensSum,
-              totalTokens: preTokensSum + usage.tokens,
-              scannedTo: sc?.scannedTo ?? prev?.scannedTo ?? 0,
-            });
-            // Threshold crossed ⇒ CLOSE THE LEDGER NOW, do not wait for the user to type the next turn. This is the other half of the
-            // bug: only the `prompt` turn closed the ledger, so a session that filled up and then shut lost the part not loaded yet.
-            // `ingestCurrent` already ran above, so it is only called again when that turn was skipped (gate busy).
-            if (over && !ingested) ingestCurrent(payload);
-          }
+          const m = measureAtStop(payload, path);
+          closePush = event === "stop" ? m.push : "";
+          if (m.over && !ingested) ingestCurrent(payload);
         } catch {
           /* fail-open: the measurement must never break the load (constitution article 9) */
         }
@@ -818,8 +713,8 @@ export function handleHook(event: HookEventName, given: any): string {
         }
         if (arm) return JSON.stringify({ decision: "block", reason: arm });
       }
-      if (event === "stop" && !verdict && path) {
-        const note = endOfTurnAutoCommit(payload, path);
+      if (event === "stop" && !verdict && closePush) { markBusy(payload ?? {}); return JSON.stringify({ decision: "block", reason: closePush }); } // after the letters
+      if (event === "stop" && !verdict && path) { const note = endOfTurnAutoCommit(payload, path);
         if (note) return JSON.stringify({ systemMessage: note });
       }
       return verdict;

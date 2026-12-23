@@ -11,6 +11,7 @@
 // The person's word for one more opened session in ANOTHER repo opens it once (`.allow-launch`); a duplicate of a repo's session has no flag. Any failure of its own lets the call
 // through (HP article 9). Written with String.raw — DO NOT use backticks or dollar-brace inside the source below.
 import { CLAUDE_PROBE_PS } from "../platform/claude-probe.js"; import { SESSION_CLOSE_BODY } from "./session-close-src.js"; import { lastAnswerAt, workNotClosed } from "./session-closed.js";
+import { closeStateOfText, closeVerdictOf, compactPointOf, contextFactsOf } from "./close-point.js";
 
 export const SESSION_LATCH_FILE = "session-latch.cjs";
 
@@ -50,8 +51,8 @@ function nameOf(cmd) {
   return m ? (m[1] || m[2] || m[3] || null) : null;
 }
 
-// A name the person's rule does not allow: <Repo>_Claude_<d-m-yyyy>, the repo with hyphens, today, no suffix and no topic (22/12:
-// "one session a day, no suffix of any kind"). A name built at run time ($name) is not judged; a resume keeps the name it has.
+// A name the person's rule does not allow: <Repo>_Claude_<d-m-yyyy>, the repo with hyphens, today, no topic; a later session of the
+// day adds the day's counter _2, _3 ... (23/12; 22/12 had one a day). A name built at run time ($name) is not judged; a resume keeps its name.
 function nameFault(cmd, launch, today) {
   if (isResume(cmd)) return null;
   let n = nameOf(cmd);
@@ -64,9 +65,9 @@ function nameFault(cmd, launch, today) {
   if (/[$%\x60{]/.test(n)) return null;
   const m = /^(.+?)_(Claude|Codex)_(.*)$/.exec(n.replace(/["']+$/, ""));
   const right = titlePart(m ? m[1] : launch.repo || "<Repo>") + "_" + (m ? m[2] : "Claude") + "_" + day;
-  if (n === right) return null;
-  const d = m && /^\d{1,2}-\d{1,2}-\d{4}$/.test(m[3]) && m[3] !== day;
-  return "the name " + n + (d ? " carries another day: a new session is named for today, " : " is not the form <Repo>_Claude_<d-m-yyyy> (hyphens in the repo, no suffix, no topic): name it ") + right;
+  if (n === right || (n.startsWith(right + "_") && /^(?:[2-9]|[1-9]\d+)$/.test(n.slice(right.length + 1)))) return null;
+  const d = m && /^\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?$/.test(m[3]) && m[3].split("_")[0] !== day;
+  return "the name " + n + (d ? " carries another day: a new session is named for today, " : " is not the form <Repo>_Claude_<d-m-yyyy>[_2, _3 ... for a later session of the day] (hyphens in the repo, no topic): name it ") + right;
 }
 const titlePart = (r) => String(r).replace(/^_+/, "").replace(/_/g, "-");
 
@@ -125,37 +126,21 @@ function isResume(cmd) {
 const SESSION_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only the context decides (the person 15/12: not the age of a session nor its size - a repo closed for a month reopens
 // its own session): a session is spent once it was compacted and has run harness-session-close since, or once its context
-// is at SPENT_PCT or more of its model's window.
-const SPENT_PCT = 80;
-// The window: the machine's own setting for the model (~/.claude/settings.json › modelSettings › <model> › autoCompactWindow,
-// a number), else 1M for a [1m] model or a model of generation 5, else 200k. Measured 15/12: claude-opus-5-5 sessions reach
-// 664k and claude-sonnet-5 435k, and the automatic compactions came at 245k to 709k, so neither 200k nor a compaction is the window.
-function windowOf(model) {
+// reached its close point - the one rule of docs/close-point.ts, carried above as text, that zemory's hooks and zemory next
+// judge by too (23/12: the old window of 1M for every generation-5 model put 80% past where claude-opus-5-6 compacts, ~367k).
+// The inputs: the host's settings, and the learned points and the threshold setting in zemory's data folder (location.json).
+function zemoryDataDir() {
   try {
-    const home = process.env.ZEMORY_CLAUDE_HOME || path.join(os.homedir(), ".claude");
-    const w = JSON.parse(fs.readFileSync(path.join(home, "settings.json"), "utf8")).modelSettings?.[model.replace(/\[1m\]$/i, "")]?.autoCompactWindow;
-    if (typeof w === "number" && w > 0) return w;
-  } catch { /* no settings: the model decides */ }
-  return /\[1m\]/i.test(model) || /^claude-[a-z]+-5(?:\b|-)/i.test(model) ? 1000000 : 200000;
+    if (process.env.GLOBAL_MEMORY_DB) return path.dirname(process.env.GLOBAL_MEMORY_DB.trim());
+    return JSON.parse(fs.readFileSync(path.join(os.homedir(), ".zemory", "location.json"), "utf8")).dataDir || path.join(os.homedir(), ".zemory");
+  } catch { return path.join(os.homedir(), ".zemory"); }
 }
 function spentOf(file) {
-  let t = "";
-  try { t = fs.readFileSync(file, "utf8"); } catch { return null; }
-  const at = t.lastIndexOf('"compact_boundary"');
-  if (at >= 0 && /"skill"\s*:\s*"harness-session-close"/.test(t.slice(at))) return "it was compacted and has run harness-session-close since";
-  const lines = t.trimEnd().split("\n");
-  let used = 0, model = "";
-  for (let i = lines.length - 1; i >= 0 && !used; i--) {
-    if (lines[i].indexOf('"usage"') < 0) continue;
-    try {
-      const o = JSON.parse(lines[i]);
-      const u = o.type === "assistant" && o.message && o.message.usage;
-      if (u) { used = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0); model = String(o.message.model || ""); }
-    } catch { /* a torn line */ }
-  }
-  const win = windowOf(model);
-  const pct = used ? Math.round((used * 100) / win) : 0;
-  return pct >= SPENT_PCT ? "its context is at " + pct + "% (" + used + " of about " + win + " tokens)" : null;
+  const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
+  const t = read(file);
+  if (!t) return null;
+  const home = process.env.ZEMORY_CLAUDE_HOME || path.join(os.homedir(), ".claude"), data = zemoryDataDir();
+  return closeStateOfText(t, read(path.join(home, "settings.json")), read(path.join(data, "context-guard", "compact-points.json")), read(path.join(data, "config.json"))).spent;
 }
 // the session a --resume <id> names (null for --continue, -c or a bare -r: the newest one)
 function resumeId(cmd) {
@@ -251,7 +236,7 @@ function judge(cmd, pr, sdir, pdir, now) {
       prior.mb.toFixed(1) + " MB)" + (same ? " - the SAME name as this launch" : "") + " => resume it: claude --resume " + prior.id +
       " (in the same launch line, in place of a new session)" + (prior.unclosed ? ". It is NOT CLOSED: " + prior.unclosed + " file edits no harness-session-close covers (Rule_Gate_106_ResumeUnclosed)" +
       (prior.full ? "; it is spent (" + prior.full + "), so resume it to run harness-session-close, then zemory next" : "") : "") + "; never a second session of one repo, and no flag opens one: a new one only once that session is closed and spent (compacted and closed since, or its context at " +
-      SPENT_PCT + "% and more).");
+      "its close point, the threshold setting of where its model compacts).");
   }
   // 21/12: an opener made .allow-launch on "đưa lên web luôn đi" and opened a second Dashboard beside the person's own; a live
   // session of the repo is never a flag's to pass - it takes the task by message; a spent one clears itself in place (zemory next)
@@ -277,4 +262,5 @@ export const SESSION_LATCH_SOURCE =
   `"use strict";\n` +
   `const PROBE = ${JSON.stringify(CLAUDE_PROBE_PS)};\n` +
   `${workNotClosed.toString()}\n${lastAnswerAt.toString()}\n` +
+  `${[compactPointOf, contextFactsOf, closeVerdictOf, closeStateOfText].map((f) => f.toString()).join("\n")}\n` +
   BODY + SESSION_CLOSE_BODY;
