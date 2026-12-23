@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -21,8 +21,9 @@ việc, đúng thứ tự, không hỏi.
 - Phiên đã có tiêu đề thì giữ nguyên: cách đặt tên phiên do một mình người dùng quyết (`_Host/IDE` § Phiên và nhắn liên phiên). Tiêu
   đề hay tên nhắn tin sai thì báo một dòng và để yên.
 - Phiên chưa có tiêu đề được đặt một lần, ở tin nhắn đầu: hook prompt đưa host `<Repo>_<Brand>_<d-m-yyyy>` (`<Repo>` là tên folder
-  đổi `_` thành `-` và bỏ `_` ở đầu, `Shop-Admin` cho `Shop_Admin`; sau ngày không có gì), dựng từ repo và ngày phiên mở đầu tiên.
-  Ngày đã có phiên khác mang thì không đặt: báo người dùng đó là phiên nào.
+  đổi `_` thành `-` và bỏ `_` ở đầu, `Shop-Admin` cho `Shop_Admin`; sau ngày chỉ có số đếm trong ngày), dựng từ repo và ngày phiên
+  mở đầu tiên. Ngày đã có phiên khác của repo mang thì lấy số trống kế tiếp của ngày, `_2`, `_3` …. Cuộc trò chuyện do `/clear` mở
+  (gõ tay hay do `zemory next`) là phiên mới: tiêu đề `/clear` chép sang là của cuộc cũ, hook đặt cho nó tiêu đề riêng.
 - Đo ở cuối câu trả lời đầu: `zemory peers --fix --session <id>` (`<id>` = biến môi trường `CLAUDE_CODE_SESSION_ID`, không có
   `--apply`) trả "already follows the rule", và `zemory peers --repo <repo>` cho thấy tên nhắn tin bằng tiêu đề (`ListAgents` nêu
   tên phiên này ở dòng đầu). Không bao giờ báo "đã đặt tên" trước lần đo này. Báo "no stored session" ⇒ transcript chưa ghi xuống

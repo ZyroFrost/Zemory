@@ -1,5 +1,5 @@
 ---
-version: 41
+version: 42
 lang: vi
 ---
 
@@ -7,7 +7,8 @@ lang: vi
 
 > Kích hoạt (luật cứng, `Rule_Gate_11_VerifyClaims`): có yêu cầu "note lại" · "docs lại" · "ghi sổ" ·
 > "chốt phiên" · "sắp hết context / đổi session / mở phiên mới" — hoặc bất kỳ cách nói nào mang
-> nghĩa **kết sổ phiên này để phiên sau đọc tiếp**.
+> nghĩa **kết sổ phiên này để phiên sau đọc tiếp** — hoặc hook Stop báo phiên đã tới ngưỡng chốt (mục Phiên cạn tự bàn
+> giao).
 
 ## Trước MỌI lần đóng — ghi sổ trước, và không đóng khi đang giữ việc của repo khác
 
@@ -66,8 +67,10 @@ là khi ĐỔI SESSION — BẮT BUỘC dò Global Memory + đối chiếu code 
    xong GM vẫn thiếu ⇒ đọc thẳng transcript gốc của phiên (Claude Code:
    `~/.claude/projects/<repo>/<session>.jsonl`). *Đo được: bỏ bước này, một quyết định chốt giữa
    phiên rơi mất, sổ chỉ còn câu nói vài phút trước đó — câu đã bị chính quyết định kia thay.*
-1. `zemory memory digest <session>` + `zemory memory search "<chủ đề phiên>" [--all]` → dựng lại ĐẦY
-   ĐỦ việc/đổi/quyết định/lỗi của phiên, kể cả đoạn đã trôi khỏi context.
+1. `zemory memory digest <session> --facts` + `zemory memory search "<chủ đề phiên>" [--all]` → dựng lại ĐẦY
+   ĐỦ việc/đổi/quyết định/lỗi của phiên, kể cả đoạn đã trôi khỏi context. Bảng việc liệt kê, mỗi dòng kèm dòng transcript
+   nó dựa vào: lời người dùng nguyên văn, thư, commit, file đã ghi, skill và lượt chạy nền; transcript chỉ mở ở những dòng
+   bảng việc nêu, không bao giờ đọc cả.
 2. **Verify từng mục sắp ghi vào docs với NGUỒN THẬT** = GM (điều đã thực sự làm/nói/quyết) +
    code / deliverable / measure / pipeline / file THẬT (đọc lại dòng/chỗ liên quan). Chỉ mục SỐNG
    SÓT verify mới được ghi; claim chưa verify = KHÔNG ghi.
@@ -75,7 +78,8 @@ là khi ĐỔI SESSION — BẮT BUỘC dò Global Memory + đối chiếu code 
    phiên chỉ là một trường hợp; kích hoạt cả khi giữa chừng có câu *"check todo"* · *"còn gì chưa
    làm"*): mỗi mục là một **KHẲNG ĐỊNH VỀ TRẠNG THÁI**, mà khẳng định phải truy được về nguồn kiểm
    được — file `.md` là nguồn của NỘI DUNG, **không phải nguồn của sự thật**. **BA NGUỒN, chạy ĐỦ
-   CẢ BA cho MỌI mục — không chọn nguồn theo loại mục**:
+   CẢ BA cho MỌI mục được đo — lúc chốt phiên là mọi mục phiên này đụng tới hay làm xong và mọi mục của khối bàn giao mới nhất
+   (3b); được bảo soát todo là mọi mục được hỏi — không chọn nguồn theo loại mục**:
    ① **mã / nguồn** (grep/đếm · mở file/số liệu ra đếm) ·
    ② **Global Memory / lịch sử quyết định** (`memory search --all`, lọc tin vai `user` — quyết định
    hay nằm ở phiên khác, thậm chí **repo khác**; không có CLI thì đọc `archive/`) ·
@@ -86,13 +90,14 @@ là khi ĐỔI SESSION — BẮT BUỘC dò Global Memory + đối chiếu code 
    đã thử, KHÔNG mặc định "chưa làm", KHÔNG lấy 2 nguồn còn lại làm đủ. **Mục quá 7 ngày không ai đụng
    = NGHI NGỜ.** **Hỏi lại một việc đã chốt là LỖI**, không phải cẩn thận. *Đo được: soát 58 mục ra
    11 sai (~19%)* — mục đã build vẫn mang `[ ]`, mục agent tự bịa vì thấy triệu chứng rồi phán nguyên nhân.
-3b. **SOÁT HẾT SỔ, KHÔNG CHỈ KHỐI MỚI NHẤT.** Mọi khối — kể cả khối bàn giao của các phiên trước
-   ("▶ PHIÊN SAU ĐỌC TRƯỚC…") và khối cũ nhiều tuần — từng mục đối chiếu `05_CHANGES` +
-   `archive/05_CHANGES` (`zemory changelog search`) và GM (`zemory memory search --all`, lọc tin vai
-   `user`). Xong ⇒ **đánh dấu ĐÚNG DẠNG máy nhặt** (Bước 3); cả khối xong ⇒ sửa tiêu đề thành
+3b. **ĐÓNG NHỮNG GÌ PHIÊN ĐÃ LÀM XONG Ở MỌI KHỐI, KHÔNG CHỈ KHỐI MỚI NHẤT.** Mỗi việc trên bảng việc được
+   đối chiếu với các mục nó giải quyết, dù nằm ở đâu — cả khối bàn giao của các phiên trước ("▶ PHIÊN SAU ĐỌC TRƯỚC…") và
+   khối cũ nhiều tuần (`05_CHANGES` + `archive/05_CHANGES` qua `zemory changelog search`, GM qua
+   `zemory memory search --all`, lọc tin vai `user`). Xong ⇒ **đánh dấu ĐÚNG DẠNG máy nhặt** (Bước 3); cả khối xong ⇒ sửa tiêu đề thành
    `## [x] …`. Khối bàn giao của phiên trước: phiên NHẬN nó soát xong thì ĐÓNG — mục còn mở nhấc sang
    khối bàn giao MỚI, khối cũ thành `## [x]` (làm tay: dời vào archive) — không để khối bàn giao chồng
-   lên nhau. *Đo được: một sổ 1.328 dòng mang hơn 10 khối bàn giao chưa ai đóng.*
+   lên nhau. Đo lại mọi mục của cả sổ chỉ khi người dùng yêu cầu hoặc khi audit (`Skill_Harness_Audit`). *Đo được: một
+   sổ 1.328 dòng mang hơn 10 khối bàn giao chưa ai đóng; một lần chốt đo lại mọi mục của một sổ dài mất gần một giờ.*
 4. **Áp CẢ cho audit / báo cáo lỗi:** mỗi finding phải đối chiếu code/file THẬT + GM trước khi gọi là
    "lỗi thật" — phần lớn false-positive đến từ đọc code thiếu ngữ cảnh hoặc không biết quyết định
    lịch sử. Bẫy điển hình: tên file cũ trong entry changelog CŨ là **BẢN GHI LỊCH SỬ**, KHÔNG phải
@@ -102,9 +107,9 @@ là khi ĐỔI SESSION — BẮT BUỘC dò Global Memory + đối chiếu code 
 
 ## Bước 1 — ĐỌC LẠI ĐỦ các nguồn TRƯỚC khi ghi
 
-1. **FULL phiên hiện tại** — đọc lại từ ĐẦU hội thoại, kể cả đoạn đã bị tóm tắt/trôi khỏi context
-   (dùng `zemory memory digest <session>` / `memory search` để moi lại). Rút ra: đã LÀM gì · đã ĐỔI gì
-   · QUYẾT ĐỊNH gì · còn DỞ gì · phát hiện LỖI gì chưa sửa.
+1. **FULL phiên hiện tại** — từ ĐẦU hội thoại, kể cả đoạn đã bị tóm tắt/trôi khỏi context: bảng việc
+   (`zemory memory digest <session> --facts`) và các dòng transcript nó nêu, không bao giờ đọc cả transcript; `memory search`
+   cho thứ bảng việc không có. Rút ra: đã LÀM gì · đã ĐỔI gì · QUYẾT ĐỊNH gì · còn DỞ gì · phát hiện LỖI gì chưa sửa.
 2. **FULL `docs/plan/*`** — mọi file, để biết việc vừa làm có đụng/lệch spec nào không (định nghĩa
    metric thì soi khung HP `Cons_Gate_12_SourceOfTruth`, mục Định nghĩa).
 3. **FULL `docs/agent/*`** — `01_LAW/_Cons` · `01_LAW/_Rule` · `02_STRUCTURE` · `03_SKILLS` ·
@@ -261,11 +266,15 @@ bàn giao.
   trong `flow.json` nằm cạnh skill; `zemory next` chạy đúng các bước đó, y như chạy tay. Sửa skill thì sửa cùng `flow.json`: chữ
   của skill nêu một lệnh `zemory` mà flow không chạy cũng không để cho agent, hoặc flow có bước mà chữ không nêu, thì `zemory next`
   từ chối và nêu chỗ lệch.
-- Chỉ ở điểm an toàn, không bao giờ cắt ngang việc: việc đang làm đã xong và đã đo, hoặc đã dừng ở một bước an toàn (không gì
-  ghi dở, không còn lượt chạy nào của chính phiên đang sống) và ghi `[~]` kèm đã tới đâu và bước tiếp theo. `zemory next` từ chối
-  khi còn lượt chạy có wrapper của phiên này đang sống.
+- Qua ngưỡng chốt — phần trăm cài đặt của điểm nén thật của model, chừa 80k token cho việc chốt — hook Stop bảo phiên chốt: làm
+  nốt việc đang dở, chạy skill này, rồi `zemory next`. Nó nói một lần mỗi chuỗi dừng và nhắc lại sau 20 phút khi phiên còn nợ
+  việc chốt (cả khi lần nén tới trước), không bao giờ nói vào lượt kết thúc bằng câu hỏi cho người dùng; lời người dùng dừng
+  được nó.
+- Không bao giờ cắt ngang việc: việc đang làm được làm tới cùng và đo xong trước khi ghi sổ, không mở thêm việc mới bên cạnh; lượt
+  chạy của chính phiên còn sống thì chờ nó xong. Chỉ việc đang chờ thứ ngoài phiên (người dùng, repo khác, lượt chạy theo lịch)
+  mới ghi `[~]` kèm nó đang chờ gì và bước tiếp theo. `zemory next` từ chối khi còn lượt chạy có wrapper của phiên này đang sống.
 - Sau bản báo cáo, chạy `zemory next --check`. Lệnh cho biết phiên này đã cạn chưa (đã nén và đã chốt phiên từ đó, hoặc context
-  từ 80%), chốt phiên đã đủ chưa (skill này đã chạy sau lần nén cuối, cây sạch) và repo còn phiên nào khác đang sống không.
+  tới ngưỡng chốt), chốt phiên đã đủ chưa (skill này đã chạy sau lần nén cuối, cây sạch) và repo còn phiên nào khác đang sống không.
 - Cạn và đủ ⇒ chạy ngay `zemory next --next "<mục mở đầu tiên>"`, không hỏi, rồi kết thúc lượt bằng một dòng, không gọi thêm công
   cụ nào. Lệnh để lại một tác vụ ẩn chạy một lần: chờ lượt kết thúc, gõ `/clear` vào ô nhập của chính phiên này rồi gõ tin đầu
   ("làm tiếp …" chỉ tới khối bàn giao): vẫn cửa sổ đó, vẫn chỗ đó, một cuộc trò chuyện mới chạy `harness-session-open`. Kết quả ghi

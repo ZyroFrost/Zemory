@@ -2,18 +2,19 @@
 id: Skill_Harness_SessionClose
 aka: session-close
 name: harness-session-close
-version: 41
+version: 42
 type: process
 checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionOpen]
 description: Close out a work session correctly - route everything that happened into the right file so the next session can pick up where this one stopped. Use when asked to write things down, log progress, wrap up, when the context is running out or the session is about to switch, and BEFORE a session or a case is closed - by the person or by the session that opened it - even when its work is not finished. Vietnamese triggers - "note lại", "docs lại", "ghi sổ", "chốt phiên", "đóng phiên", "đóng case", "sắp hết context", "đổi session", "mở phiên mới", "tổng kết lại".
-from: _Store/03_SKILLS/Skill_Harness_SessionClose @v41 #bd627aef260c
+from: _Store/03_SKILLS/Skill_Harness_SessionClose @v42 #6ead187a03c7
 ---
 
 # session-close — closing a session / writing the ledgers
 
 > Trigger (a hard rule, `Rule_Gate_11_VerifyClaims`): a request to "note it down" · "write the docs" · "write the ledger" ·
 > "close the session" · "context running out / switching session / opening a new session" — or any wording that means
-> **closing this session's books so the next session can read on**.
+> **closing this session's books so the next session can read on** — or the Stop hook saying the session reached its close
+> point (§ A spent session hands over by itself).
 
 ## Before ANY close — the books first, and no close while holding another repo's work
 
@@ -75,8 +76,10 @@ to verify BEFORE asserting anything.**
    Scanned and GM still lacks it ⇒ read the session's original transcript directly (Claude Code:
    `~/.claude/projects/<repo>/<session>.jsonl`). *Measured: skipping this step, a decision settled mid-session
    fell out, the ledger kept only words from a few minutes earlier — words that very decision had replaced.*
-1. `zemory memory digest <session>` + `zemory memory search "<session topic>" [--all]` → rebuild the FULL
-   work/changes/decisions/errors of the session, including the parts that drifted out of context.
+1. `zemory memory digest <session> --facts` + `zemory memory search "<session topic>" [--all]` → rebuild the FULL
+   work/changes/decisions/errors of the session, including the parts that drifted out of context. The facts sheet lists, each
+   with the transcript line it stands on, the person's words word for word, the letters, the commits, the files written, the
+   skills and the background runs; the transcript is opened only at the lines it names, never whole.
 2. **Verify each item about to go into docs against the REAL SOURCE** = GM (what was really done/said/decided) +
    the REAL code / deliverable / measure / pipeline / files (re-read the relevant lines/places). Only items that SURVIVE
    verification get written; an unverified claim = NOT written.
@@ -84,7 +87,8 @@ to verify BEFORE asserting anything.**
    closing a session is only one case; it fires too when mid-session someone says *"check the todo"* · *"what is still not
    done"*): each item is **A CLAIM ABOUT STATE**, and a claim must trace back to a checkable source
    — the `.md` file is the source of the CONTENT, **not the source of the truth**. **THREE SOURCES, run ALL
-   THREE for EVERY item — never pick the source by the kind of item**:
+   THREE for EVERY item measured — at a close, each item this session touched or settled and each item of the newest handover
+   block (3b); asked to check the todo, each item asked about — never pick the source by the kind of item**:
    ① **code / source** (grep/count · open the file/figures and count) ·
    ② **Global Memory / decision history** (`memory search --all`, filter messages in the `user` role — decisions
    often sit in another session, even **another repo**; with no CLI read `archive/`) ·
@@ -95,13 +99,16 @@ to verify BEFORE asserting anything.**
    tried, do NOT default to "not done", do NOT take the other 2 sources as enough. **An item untouched for more than 7 days
    = SUSPECT.** **Asking again about something settled is an ERROR**, not caution. *Measured: checking 58 items found
    11 wrong (~19%)* — items already built still carrying `[ ]`, items the agent made up after seeing a symptom and declaring a cause.
-3b. **CHECK THE WHOLE LEDGER, NOT ONLY THE NEWEST BLOCK.** Every block — including the handover blocks of earlier sessions
-   ("▶ NEXT SESSION READ FIRST…") and blocks weeks old — each item compared with `05_CHANGES` +
-   `archive/05_CHANGES` (`zemory changelog search`) and GM (`zemory memory search --all`, filter messages in the `user`
-   role). Done ⇒ **mark it in EXACTLY the form the machine picks up** (Step 3); the whole block done ⇒ change its title to
-   `## [x] …`. A handover block of an earlier session: the session RECEIVING it closes it once checked — still-open items move to
-   the NEW handover block, the old block becomes `## [x]` (by hand: move it into the archive) — handover blocks never pile
-   on each other. *Measured: one ledger of 1,328 lines carried more than 10 handover blocks nobody had closed.*
+3b. **CLOSE WHAT THE SESSION FINISHED IN EVERY BLOCK, NOT ONLY THE NEWEST ONE.** Each piece of work on the facts sheet is
+   matched to the items it settles wherever they stand — the handover blocks of earlier sessions ("▶ NEXT SESSION READ
+   FIRST…") and blocks weeks old too (`05_CHANGES` + `archive/05_CHANGES` through `zemory changelog search`, GM through
+   `zemory memory search --all`, filter messages in the `user` role). Done ⇒ **mark it in EXACTLY the form the machine picks
+   up** (Step 3); the whole block done ⇒ change its title to `## [x] …`. A handover block of an earlier session: the session
+   RECEIVING it closes it once checked — still-open items move to the NEW handover block, the old block becomes `## [x]` (by
+   hand: move it into the archive) — handover blocks never pile on each other. Every item of the whole ledger is measured
+   again only when the person asks for it or in an audit (`Skill_Harness_Audit`). *Measured: one ledger of 1,328 lines
+   carried more than 10 handover blocks nobody had closed; a close that measured every item of a long ledger again took most
+   of an hour.*
 4. **Apply it ALSO to audits / bug reports:** every finding must be compared with the REAL code/files + GM before being called
    "a real bug" — most false positives come from reading code without context or not knowing a historical
    decision. A typical trap: an old file name in an OLD changelog entry is **A HISTORICAL RECORD**, NOT a
@@ -111,9 +118,10 @@ to verify BEFORE asserting anything.**
 
 ## Step 1 — RE-READ ALL the sources BEFORE writing
 
-1. **The FULL current session** — re-read from the START of the conversation, including the parts summarised/drifted out of context
-   (use `zemory memory digest <session>` / `memory search` to dig them back). Extract: what was DONE · what was CHANGED
-   · what was DECIDED · what is still UNFINISHED · which BUGS were found and not fixed.
+1. **The FULL current session** — from the START of the conversation, including the parts summarised/drifted out of context:
+   the facts sheet (`zemory memory digest <session> --facts`) and the transcript lines it names, never the whole transcript;
+   `memory search` for what the sheet does not carry. Extract: what was DONE · what was CHANGED · what was DECIDED · what is
+   still UNFINISHED · which BUGS were found and not fixed.
 2. **The FULL `docs/plan/*`** — every file, to know whether the work just done touched/drifted from any spec (metric
    definitions: look at the HP frame `Cons_Gate_12_SourceOfTruth`, section Definitions).
 3. **The FULL `docs/agent/*`** — `01_LAW/_Cons` · `01_LAW/_Rule` · `02_STRUCTURE` · `03_SKILLS` ·
@@ -270,12 +278,17 @@ the handover.
   tree) are listed in `flow.json` beside it; `zemory next` runs exactly those, the same as a run by hand. The skill is edited
   together with `flow.json`: a `zemory` command the text names that the flow neither runs nor leaves to the agent, or a step
   the text does not name, makes `zemory next` refuse with the difference.
-- Only at a safe point, never cutting work: the work in hand is finished and measured, or stopped at a safe step (nothing
-  half-written, no run of its own still alive) and written as `[~]` with how far it got and the next step. `zemory next`
-  refuses while a wrapped run of this session is still alive.
+- Past its close point — the threshold setting's share of where its model compacts, keeping 80k tokens for the close — the
+  Stop hook tells the session to close: finish the work in hand, run this skill, then `zemory next`. It says so once per stop
+  chain and again after 20 minutes while the close is owed (also when a compaction came first), never to a turn that ends with
+  a question to the person; the person's word stops it.
+- Never cutting work: the work in hand is carried to its end and measured before the books, and no new work is opened beside
+  it; a run of its own still alive is waited for. Only work that waits on something outside the session (the person, another
+  repo, a scheduled run) is written as `[~]` with what it waits for and the next step. `zemory next` refuses while a wrapped
+  run of this session is still alive.
 - After the report, run `zemory next --check`. It says whether this session is spent (compacted and closed since, or its
-  context at 80%), whether the close is complete (this skill run since the last compaction, the tree clean) and whether
-  another session lives in the repo.
+  context at its close point), whether the close is complete (this skill run since the last compaction, the tree clean) and
+  whether another session lives in the repo.
 - Spent and complete ⇒ run `zemory next --next "<the first open item>"` at once, without asking, then end the turn with one
   line and no other tool call. It leaves a hidden one-shot task that waits for the turn to end, types `/clear` into this
   session's own input box and then the first message ("làm tiếp …" pointing at the handover block): the same window in the
