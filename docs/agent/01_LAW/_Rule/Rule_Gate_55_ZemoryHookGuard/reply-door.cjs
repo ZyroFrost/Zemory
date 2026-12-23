@@ -3,8 +3,11 @@
 const KHO_WORD = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng|nhớ|lạnh|ứng\s+dụng))/u;
 const KHO_STOCK = /(tồn|nhập|xuất|kiểm)\s+kho(?![\p{L}])/giu;
 const KHO_QUOTED = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g;
-const DEFER_VI = /(?<![\p{L}])(tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|qua đêm|lượt đêm|chạy đêm|làm đêm|ngoài giờ|đợi (?:tới )?(?:tối|đêm)|chờ (?:tới )?(?:tối|đêm|sáng mai)|phiên sau|(?<!(?:các|những|mọi) )(?:lượt (?:chạy )?|lần chạy )sau(?! (?:khi|đó)(?![\p{L}]))|(?:ở|để|cho|vào|tới|đến|chờ|đợi) (?:các|những|mọi) (?:lượt (?:chạy )?|lần chạy )sau|(?:các|những|mọi) (?:lượt (?:chạy )?|lần chạy )sau sẽ|hôm sau|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
+const DEFER_VI = /(?<![\p{L}])(?:tối nay|đêm nay|khuya nay|sáng mai|ngày mai|để mai|mai (?:làm|chạy|kiểm|đo|xem)|làm đêm|chạy đêm|(?:đợi|chờ) (?:tới |đến )?(?:(?:tối|đêm)(?! (?:đa|thiểu)(?![\p{L}]))|sáng mai)|(?:để|đợi|chờ) (?:đến |tới )?(?:lúc )?\d{1,2}(?:h\d{0,2}|:\d{2})|(?:các|những|mọi) (?:lượt (?:chạy )?|lần chạy )sau sẽ)(?![\p{L}])/iu;
+const DEFER_NEXT = /(?<![\p{L}])(?:(?:để|dời|hẹn|hoãn|gác|đẩy|chuyển|đợi|chờ|sang|vào|cho(?=[^.;:,()]* (?:phiên sau|qua đêm)))(?: [^\s.;:,()"]+){0,4} (?:(?:phiên|lượt(?: chạy)?|lần chạy|hôm) sau|qua đêm|lượt đêm|ngoài giờ)(?! (?:khi|đó|lần|mỗi|không|khỏi|cũng|biết|tìm|thấy|hiểu|đỡ|dùng|làm đúng|dựng lại)(?![\p{L}]))|(?:tôi|mình|em)(?: [^\s.;:,()"]+){1,5} (?:ở|vào) (?:phiên|lượt(?: chạy)?|lần chạy) sau|(?:phiên|lượt(?: chạy)?|lần chạy|hôm) sau(?! (?:khi|đó|lần|mỗi)(?![\p{L}]))(?: [^\s.;:,()"]+){0,2} (?:sẽ|phải|cần|làm(?! (?:đúng|theo))|dời|bắt đầu|(?:chạy|kiểm|đo|nạp) lại|mới (?:làm|chạy|kiểm|đo))|(?:chạy|làm|deploy|nạp|kiểm|đo|sửa)(?: lại)? ngoài giờ)(?![\p{L}])/iu;
+const DEFER_PAST = /(?<!(?<![\p{L}])sẽ [^.;:,()|]{0,30})(?<![\p{L}])(?:xong|commit|(?:đã|phần|mã)(?: (?!lịch|hẹn|để|sẽ|còn|lại)[^\s.;:,()|]+){1,4}) (?:tối nay|đêm nay)(?![\p{L}])/giu;
 const DEFER_EN = /\b(tonight|overnight|tomorrow|after hours|off-hours|next (?:session|run|turn)|later today)\b/i;
+const CLOSING = /session-close|(?:chot|dong|doi|docs?|note) (?:lai |luon |het )?(?:phien|session|so|case|repo)|ghi so|note lai|docs lai|tong ket lai|(?:het|can) (?:context|ngu canh)/i;
 const NAMES_TIME = /(?<![\p{L}\d])(đêm|tối|khuya|mai|ngoài giờ|night|tonight|tomorrow|after hours|\d{1,2}(?:h\d{0,2}|:\d{2}))(?![\p{L}])/iu;
 const ASKS_LEFT = /(còn (?:gì|việc gì|việc nào|gì nữa)(?: (?:làm|cần làm))?|việc gì (?:làm|cần làm|nữa)|cần làm gì|làm gì (?:nữa|tiếp)|what(?:'s| is) left|anything (?:left|else) to do)/iu;
 const HAND = /(?<![\p{L}])(?:(?:anh|chị|bạn)\s+(?:hãy|cứ|thử)\s+(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài)|(?:anh|chị|bạn)\s+(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài)\s+(?:giúp|hộ|dùm|giùm)|(?<!không\s)(?:cần|nhờ|mời)\s+(?:anh|chị|bạn)\s+(?:\p{L}+\s+)?(?:chạy|mở|bấm|nhấn|xoá|xóa|sửa|cài))(?![\p{L}])|\b(?:please|you (?:can|could|should|need to|may want to))\s+(?:run|open|click|press|execute|delete|edit|install)\b|\brun the following\b/iu;
@@ -24,10 +27,15 @@ function replyVocab(text) {
 function replyDeferral(reply, typed = "") {
     if (typed && NAMES_TIME.test(typed))
         return null;
+    const closing = CLOSING.test(typed.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d"));
     const prose = reply.replace(/```[\s\S]*?```/g, "");
     const bad = prose.split("\n").filter((l) => {
-        const s = l.replace(KHO_QUOTED, "");
-        return DEFER_VI.test(s) || DEFER_EN.test(s);
+        let s = l.replace(KHO_QUOTED, "").replace(DEFER_PAST, "");
+        if (/(?:bạn|anh|chị)(?: đã)? dặn|như (?:bạn|anh|chị|anh\/chị)(?: đã)? (?:nói|yêu cầu|chốt)/iu.test(s))
+            return false; // their own earlier word, told back
+        if (closing)
+            s = s.replace(/phiên sau|next session/giu, "");
+        return DEFER_VI.test(s) || DEFER_NEXT.test(s) || DEFER_EN.test(s);
     });
     if (!bad.length)
         return null;
@@ -83,11 +91,12 @@ function readTail(file) {
   const buf = Buffer.alloc(n);
   try { fs.readSync(fd, buf, 0, n, size - n); } finally { fs.closeSync(fd); }
   const lines = buf.toString("utf8").split("\n");
-  let shown = "", open = true, said = "";
+  let shown = "", open = true, said = "", closed = false;
   for (let i = lines.length - 1; i >= 0 && !said; i--) {
     let o;
     try { o = JSON.parse(lines[i]); } catch { continue; }
     if (o.type === "assistant") {
+      closed = closed || /"skill"\s*:\s*"(?:harness-)?session-close"/.test(lines[i]); // the close asked for by a letter
       const t = open ? textOf(o.message && o.message.content) : "";
       if (t.trim()) shown = t + "\n" + shown;
       continue;
@@ -96,7 +105,7 @@ function readTail(file) {
     if (Array.isArray(c) && c.some((p) => p && p.type === "tool_result")) { open = false; continue; }
     said = typedText(o);
   }
-  return { shown, said };
+  return { shown, said: closed ? said + "\nsession-close" : said };
 }
 
 // The laws of this repo the door judges, by their folders (a retired law is off).
