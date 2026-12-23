@@ -34,10 +34,14 @@ export function closeGaps(transcript: string, gitStatus: string): string[] {
   return gaps;
 }
 
+/** The words every first message carries, and nothing else writes into a new conversation: the cleared session's transcript
+ *  holds them once the message was really sent (no quote or backslash, so they read the same inside the transcript's JSON). */
+export const HANDOVER_MARK = "đã chốt sổ rồi tự /clear bằng zemory next";
+
 /** The first message of the cleared session (read by the session, so in the person's language): one line, no line break. */
 export function firstMessage(oldName: string, next: string): string {
   const clean = (s: string) => s.replace(/`/g, "'").replace(/[\r\n]+/g, " ").trim();
-  return clean(`làm tiếp${next ? ": " + next : ""}. Phiên trước ${oldName} đã chốt sổ rồi tự /clear bằng zemory next, đọc khối bàn giao mới nhất trong docs/agent/04_TODO.md rồi làm mục mở đầu tiên.`);
+  return clean(`làm tiếp${next ? ": " + next : ""}. Phiên trước ${oldName} ${HANDOVER_MARK}, đọc khối bàn giao mới nhất trong docs/agent/04_TODO.md rồi làm mục mở đầu tiên.`);
 }
 
 function sessionRecords(): Array<{ pid: number; sessionId: string; cwd: string; name: string }> {
@@ -107,16 +111,19 @@ export async function cmdNext(args: string[]): Promise<void> {
   console.log(`  ✔ ${task} waits for this turn to end, then clears this session in place and starts it on the handover.\n  END THE TURN NOW: one line to the person, no further tool call (the clear waits for the session to go idle).`);
 }
 
-/** Leave the hidden one-shot task that clears session `pid` in place: it waits for the session to go idle, stops the old
- *  conversation's mail waiter, types /clear and then `message` into the session's own input box (the console input
- *  technique of skill session-open's type_line.ps1), logs the result to docs/.harness-state/next.log and deletes itself. */
-export function startClear(o: { pid: number; sid: string; repo: string; message: string }): string {
-  const task = `zemory-next-${o.sid.slice(0, 8)}`, hdir = join(tmpdir(), "zemory-next", o.sid);
-  const msg = o.message.replace(/'/g, "''");
-  const log = join(o.repo, "docs", ".harness-state", "next.log").replace(/'/g, "''");
-  // built here, not in the script: in String.raw a backslash before a placeholder keeps it unfilled (the probe read no record)
-  const rec = join(claudeHome(), "sessions", `${o.pid}.json`).replace(/'/g, "''");
-  const ps = String.raw`$ErrorActionPreference = 'Continue'
+/** The script of the hidden one-shot task (written with a BOM: the message is Vietnamese). It waits for session `pid` to go
+ *  idle, stops the old conversation's mail waiter, types /clear, waits for the new conversation to settle, types `message`, then
+ *  sends it with an Enter of its own and reads the new transcript (`tdir`/<new id>.jsonl) for `mark`; no mark ⇒ Enter again, at
+ *  most three Enters. The result goes to `log`. Each value comes in already built: in String.raw a backslash before a
+ *  placeholder keeps it unfilled (the probe read no record).
+ *  21/12 and 23/12: the message and its Enter in ONE write of the console input were taken as a paste - the Enter became part
+ *  of the text and the message waited in the box until the person pressed Enter (log "message keys 670", sent by hand 1 min 49 s
+ *  later). Measured 23/12 on a throwaway session: 342 characters with their Enter in one write stayed in the box; the same text,
+ *  1.5 s, then Enter alone, was sent at once; "/clear" (7 keys) is sent either way. */
+export function clearScript(o: { pid: number; sid: string; message: string; mark: string; rec: string; log: string; tdir: string; task: string; hdir: string }): string {
+  const q = (s: string) => s.replace(/'/g, "''");
+  const [msg, mark, rec, log, tdir, task, hdir] = [o.message, o.mark, o.rec, o.log, o.tdir, o.task, o.hdir].map(q);
+  return String.raw`$ErrorActionPreference = 'Continue'
 Add-Type -TypeDefinition @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices;
 public static class NextInput {
@@ -128,12 +135,12 @@ public static class NextInput {
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteConsoleInputW(IntPtr h, REC[] r, uint n, out uint w);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   static REC K(char c, ushort vk, bool d) { var r = new REC(); r.type = 1; r.key.down = d ? 1 : 0; r.key.rep = 1; r.key.vk = vk; r.key.ch = c; return r; }
-  public static long Type(uint pid, string text) {
+  public static long Type(uint pid, string text, bool enter) {
     FreeConsole(); if (!AttachConsole(pid)) return -Marshal.GetLastWin32Error();
     IntPtr h = CreateFileW("CONIN$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
     if (h == new IntPtr(-1)) { FreeConsole(); return -1; }
     var l = new List<REC>(); foreach (char c in text) { l.Add(K(c, 0, true)); l.Add(K(c, 0, false)); }
-    l.Add(K('\r', 0x0D, true)); l.Add(K('\r', 0x0D, false));
+    if (enter) { l.Add(K('\r', 0x0D, true)); l.Add(K('\r', 0x0D, false)); }
     uint w; bool ok = WriteConsoleInputW(h, l.ToArray(), (uint)l.Count, out w); CloseHandle(h); FreeConsole();
     return ok ? (long)w : -2;
   }
@@ -142,18 +149,44 @@ public static class NextInput {
 $f = '${rec}'
 function Rec { try { Get-Content $f -Raw | ConvertFrom-Json } catch { $null } }
 function Log($t) { Add-Content -LiteralPath '${log}' -Value ((Get-Date -Format s) + ' ' + $t) -Encoding UTF8 }
+function Sent($t) { if ($t -and (Test-Path -LiteralPath $t)) { [bool](Select-String -LiteralPath $t -SimpleMatch -Quiet -Encoding UTF8 -Pattern '${mark}') } else { $false } }
 $r = Rec; for ($i = 0; $i -lt 1800 -and $r -and $r.status -ne 'idle'; $i++) { Start-Sleep 1; $r = Rec }
 if (-not $r -or $r.sessionId -ne '${o.sid}') { Log 'refused: the session ${o.sid} (pid ${o.pid}) is gone or changed before the clear' }
 else {
   Start-Sleep 2
   Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'msg wait' -and $_.CommandLine -match '${o.sid}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-  $a = [NextInput]::Type(${o.pid}, '/clear')
+  $a = [NextInput]::Type(${o.pid}, '/clear', $true)
   $n = Rec; for ($i = 0; $i -lt 60 -and $n -and $n.sessionId -eq '${o.sid}'; $i++) { Start-Sleep 1; $n = Rec }
-  Start-Sleep 4
-  $b = [NextInput]::Type(${o.pid}, '${msg}')
-  Log ('cleared ${o.sid} -> ' + $(if ($n) { $n.sessionId } else { '?' }) + ' (clear keys ' + $a + ', message keys ' + $b + ')')
+  if (-not $n -or $n.sessionId -eq '${o.sid}') { Log ('NOT cleared: session ${o.sid} (pid ${o.pid}) kept its conversation 60 s after /clear (clear keys ' + $a + '); no message typed') }
+  else {
+    for ($i = 0; $i -lt 60 -and $n -and $n.status -ne 'idle'; $i++) { Start-Sleep 1; $n = Rec }
+    Start-Sleep 4
+    $t = Join-Path '${tdir}' ($n.sessionId + '.jsonl')
+    $b = [NextInput]::Type(${o.pid}, '${msg}', $false)
+    $sent = $false; $e = 0
+    while ($b -gt 0 -and -not $sent -and $e -lt 3) {
+      Start-Sleep -Milliseconds 1500; $e++
+      [void][NextInput]::Type(${o.pid}, '', $true)
+      for ($i = 0; $i -lt 15 -and -not $sent; $i++) { Start-Sleep 1; $sent = Sent $t }
+    }
+    $how = if ($sent) { 'sent after ' + $e + ' Enter' } elseif ($b -le 0) { 'NOT typed' } else { 'NOT sent after ' + $e + ' Enter: the text waits in the box' }
+    Log ('cleared ${o.sid} -> ' + $n.sessionId + ' (clear keys ' + $a + ', message keys ' + $b + ', ' + $how + ')')
+  }
 }
 schtasks /delete /tn '${task}' /f | Out-Null; Remove-Item -LiteralPath '${hdir}' -Recurse -Force -ErrorAction SilentlyContinue`;
+}
+
+/** Leave the hidden one-shot task that clears session `pid` in place and starts it on `message` (clearScript); the console
+ *  input technique of skill session-open's type_line.ps1. The result is logged to docs/.harness-state/next.log; the task
+ *  deletes itself and its files. */
+export function startClear(o: { pid: number; sid: string; repo: string; message: string }): string {
+  const task = `zemory-next-${o.sid.slice(0, 8)}`, hdir = join(tmpdir(), "zemory-next", o.sid);
+  const ps = clearScript({
+    pid: o.pid, sid: o.sid, message: o.message, mark: HANDOVER_MARK, task, hdir,
+    rec: join(claudeHome(), "sessions", `${o.pid}.json`),
+    log: join(o.repo, "docs", ".harness-state", "next.log"),
+    tdir: projectDir(o.repo),
+  });
   // 21/12, the Dashboard trial: a detached child dies with the tool call that ran this command (the host ends its whole tree),
   // and a WMI-created one runs where no window is seen. A one-shot scheduled task runs in the person's session, outside that
   // tree; it starts through wscript and a .vbs, so no window shows (Rule_Gate_104), and deletes itself and its files.
