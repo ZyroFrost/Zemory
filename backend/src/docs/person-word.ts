@@ -11,8 +11,8 @@ import cp from "node:child_process";
 
 /** A part of HS: its folder name ("HS" for a file outside every part), its folder, and the repo that holds this HS. */
 export interface HsPart { name: string; dir: string; repo: string }
-/** One message of the person, with the last things the agent had said before it. */
-export interface Talk { said: string[]; typed: string }
+/** One message of the person, with the last things the agent had said before it, and all it said since their previous message. */
+export interface Talk { said: string[]; typed: string; since?: string[] }
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 // ── reading the transcript ───────────────────────────────────────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ export const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 /** Every message of the person in the session. Text they pasted is not their word: it counts as something put before them. */
 export function talkOf(file: string): Talk[] {
   const out: Talk[] = [];
-  let said: string[] = [];
+  let said: string[] = [], since: string[] = [];
   for (const line of fs.readFileSync(file, "utf8").split("\n")) {
     const agent = line.includes('"type":"assistant"') && line.includes('"type":"text"'), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
     if (LOG_LINE.test(line) || (!agent && !told && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"')))) continue;
@@ -56,12 +56,12 @@ export function talkOf(file: string): Talk[] {
     if (o.isSidechain) continue;
     if (o.type === "assistant") {
       const t = wordsOf(o.message && o.message.content).normalize("NFC").trim();
-      if (t) said = [...said, t].slice(-3);
+      if (t) { said = [...said, t].slice(-3); since = [...since, t].slice(-40); }
       continue;
     }
     const pasted: string[] = [];
     const typed = (told ? refusedBy(o) || "" : typedBy(o)).replace(/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_m, body: string) => { pasted.push(body); return " "; }).trim();
-    if (typed) out.push({ said: [...said, ...pasted], typed });
+    if (typed) { out.push({ said: [...said, ...pasted], since: [...since, ...pasted], typed }); since = []; }
   }
   return out;
 }
@@ -87,11 +87,15 @@ export const REFUSES = new RegExp(B + "(?:(?:cấm|không|ko|k|đừng|chưa|kh�
 export const ASKS = new RegExp("(?:\\?|" + B + "(?:ko|không|chưa|à|hả|sao|nào|gì|đâu))\\s*$", "iu");
 export const FILLER = "(?:[^\\p{L}\\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\\d+(?=[.)]))" + E + ")*[^\\p{L}\\p{N}]*";
 /** a message that opens with a yes */
-export const YES = new RegExp("^" + FILLER + "(?:ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|giữ|làm|sửa|cứ|tự làm|yes|yep|go|agreed?|approved?|sure|[^,.;\\n]{1,40}\\s(?:thì|là|cũng)\\s+(?:dc|đc|được|ok))" + E, "iu");
+export const YES = new RegExp("^" + FILLER + "(?:ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\\s+(?:duyệt|đồng ý|ok\\p{L}*|chốt)|giữ|làm|sửa|cứ|tự làm|yes|yep|go|agreed?|approved?|sure|[^,.;\\n]{1,40}\\s(?:thì|là|cũng)\\s+(?:dc|đc|được|ok))" + E, "iu"); // 23/12: "t đã duyệt rồi mà wtf" was missed
 export const YES_IN = new RegExp(B + "(?:ok\\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)" + E, "iu"); // 23/12: "luật 100, 106 cho chạy" was missed
 /** a yes to all of it, wherever it stands in the message */
 export const YES_ALL = new RegExp(B + "(?:ok\\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|approve)\\s+(?:[^\\s,.;]+\\s+)?(?:hết|cả|tất cả|toàn bộ|all)" + E, "iu");
 export const HOLDS_BACK = new RegExp(B + "(?:trừ|khoan|đừng|bỏ|chưa|except|wait)" + E, "iu"); // 23/12: "đổi tên thì dc, nhưng t ko tin m nữa" - a bare "nhưng" takes nothing back
+/** a word that approves by its own meaning, not a bare "ok": it answers the last question since the person's previous message */
+export const EXPLICIT = new RegExp(B + "(?:duyệt|đồng ý|approved?)" + E, "iu");
+/** words after an arrow that take the yes before it back */
+export const NOPE = new RegExp("^[^\\p{L}\\p{N}]*(?:không|ko|k|chưa|đừng|thôi|no|nope)" + E, "iu");
 /** the agent's text puts a change before the person: it asks, proposes, waits for their word; "v27 → v28" alone reports what was done */
 export const OFFERS = /\?[\s*_)"”]*$|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
 /** a line that names a file */
@@ -197,8 +201,11 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
   const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
   const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
   const flat = (t: string): string => t.replace(/[*_`|#>\s-]+/g, " ").trim();
-  return talk.some(({ said, typed }) => {
-    const put = [...said].reverse().find((t) => OFFERS.test(t)) || "", offered = offerOf(put, named), laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
+  return talk.some(({ said, since, typed }) => {
+    // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
+    // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
+    const lastAsk = (texts: string[]): string => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
+    const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(since) : ""), offered = offerOf(put, named), laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
     const names = (t: string): boolean => named(t) || (offered && bare !== null && bare.test(t)); // a law put before them is named by its number alone
     const picked = (t: string): string[] => picksIn(t).filter((k) => items.has(k) && !laws.includes(k));
     const at = (t: string): boolean => names(t) || picked(t).some((k) => names(items.get(k) || ""));
@@ -216,10 +223,16 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
     const pieces = (t: string): string[] => [...itemsOf(t).values(), ...t.split(/\n\s*\n|\n(?=\s*[-*•|])/).filter((p) => !itemsOf(p).size)]; // an item, a bullet, a paragraph
     const quoted = (q: string): boolean => at(q) || (offered && OFFERS.test(q) && !others(q) && !FILE_IN.test(q)) || (flat(q).length > 11 && said.some((t) => pieces(t).some((p) => named(p) && flat(p).includes(flat(q)))));
     const bits = typed.split(/->|⇒/), ok = (b: string): boolean => YES.test(b) && !ASKS.test(b) && !HOLDS_BACK.test(b) && !REFUSES.test(b);
-    if (bits.length > 1) return bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n")));
+    if (bits.length > 1) {
+      if (bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n")))) return true;
+      // (23/12, "ok duyệt sửa đi -> dm câu này mạnh hơn có") an arrow from their own yes to a remark quotes nothing: the yes stands
+      // when nothing after the arrow takes it back
+      const head = bits[0].trim().split("\n")[0], rest = bits.slice(1);
+      return offered && ok(head) && (at(head) || !others(head)) && !rest.some((b) => HOLDS_BACK.test(b) || REFUSES.test(b) || NOPE.test(b));
+    }
     if (!offered || /\?\s*$/.test(typed) || clauses.some((c) => (HOLDS_BACK.test(c) || REFUSES.test(c)) && (at(c) || !others(c)))) return false;
     const kept = clauses.map((c) => { const m = HOLDS_BACK.exec(c); return m ? (/\p{L}{4,}|\d/u.test(c.slice(m.index + m[0].length)) ? c.slice(0, m.index) : "") : c; }).join("\n"); // "all but law 29"
-    return (at(kept) || !others(kept)) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
+    return (at(kept) || !others(kept)) && !ASKS.test(typed) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
   });
 }
 
@@ -243,5 +256,5 @@ export function scriptOf(consts: Record<string, unknown>, arrows: Record<string,
 }
 /** All of the above; the guard brings fs, path, os and cp itself. */
 export const personWordSource = (): string => scriptOf(
-  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, YES, YES_IN, YES_ALL, HOLDS_BACK, OFFERS, FILE_IN, COUNT, KINDS, THIS, BARE, EVERY, MANY, KIND, HS_WHY, LOG_LINE }, { wordsOf, clausesOf },
+  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, YES, YES_IN, YES_ALL, HOLDS_BACK, EXPLICIT, NOPE, OFFERS, FILE_IN, COUNT, KINDS, THIS, BARE, EVERY, MANY, KIND, HS_WHY, LOG_LINE }, { wordsOf, clausesOf },
   [typedBy, refusedBy, talkOf, transcriptOf, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, offerOf, decidedPart, undecided]);
