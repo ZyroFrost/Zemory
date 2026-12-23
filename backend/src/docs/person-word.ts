@@ -81,16 +81,17 @@ export const MODIFY = "(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|b�
 /** a clause that wants something changed */
 export const CHANGE = new RegExp(B + "(?:" + MODIFY + "|trả (?:về|lại)|làm (?:lại|cho|xong|liền)|đưa|lên bản)" + E, "iu");
 /** a clause that forbids or blames a change instead of ordering one */
-export const REFUSES = new RegExp(B + "(?:(?:cấm|không|ko|k|đừng|chưa|khỏi|don'?t|do not|never|not)\\s+(?:\\S+\\s+){0,2}" + MODIFY + "|t[uự] [yý]|ai (?:cho|mượn|kêu|bảo)|sao (?:m|lại|dám)|giữ nguyên|để nguyên|" +
-  MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:sai|bậy|lung tung|tùm lum|láo)|who|why)" + E, "iu");
+export const REFUSES = new RegExp(B + "(?:(?:cấm|không|ko|k|đừng|chưa|khỏi|don'?t|do not|never|not)\\s+(?:\\S+\\s+){0,2}" + MODIFY + "|(?:cấm|không|ko|k|đừng|chưa|khỏi)\\s+(?:duyệt|đồng ý|ok)|" +
+  "(?:không|ko|k|chưa)\\s+(?:được|dc|đc)[\\s\\p{P}]*$|cấm (?:làm|sửa|đụng) (?:luật|điều|skill|slot|cái)|t[uự] [yý]|ai (?:cho|mượn|kêu|bảo)|sao (?:m|lại|dám)|giữ nguyên|để nguyên|" +
+  MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:sai|bậy|lung tung|tùm lum|láo)|cái gì mà|để t(?:ao|ui)? (?:xem|đọc|coi|kiểm|nghĩ)|who|why)" + E, "iu"); // 23/12: "không duyệt luật 100", "luật 100 ko được", "duyệt cái gì mà duyệt", "ok để t đọc" read as a yes
 export const ASKS = new RegExp("(?:\\?|" + B + "(?:ko|không|chưa|à|hả|sao|nào|gì|đâu))\\s*$", "iu");
 export const FILLER = "(?:[^\\p{L}\\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\\d+(?=[.)]))" + E + ")*[^\\p{L}\\p{N}]*";
 /** a message that opens with a yes */
-export const YES = new RegExp("^" + FILLER + "(?:ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|giữ|làm|sửa|cứ|yes|yep|go|agreed?|approved?|sure)" + E, "iu");
-export const YES_IN = new RegExp(B + "(?:ok\\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|yes|approved?)" + E, "iu");
+export const YES = new RegExp("^" + FILLER + "(?:ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|giữ|làm|sửa|cứ|tự làm|yes|yep|go|agreed?|approved?|sure|[^,.;\\n]{1,40}\\s(?:thì|là|cũng)\\s+(?:dc|đc|được|ok))" + E, "iu");
+export const YES_IN = new RegExp(B + "(?:ok\\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)" + E, "iu"); // 23/12: "luật 100, 106 cho chạy" was missed
 /** a yes to all of it, wherever it stands in the message */
 export const YES_ALL = new RegExp(B + "(?:ok\\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|approve)\\s+(?:[^\\s,.;]+\\s+)?(?:hết|cả|tất cả|toàn bộ|all)" + E, "iu");
-export const HOLDS_BACK = new RegExp(B + "(?:nhưng|trừ|khoan|đừng|bỏ|chưa|but|except|wait)" + E, "iu");
+export const HOLDS_BACK = new RegExp(B + "(?:trừ|khoan|đừng|bỏ|chưa|except|wait)" + E, "iu"); // 23/12: "đổi tên thì dc, nhưng t ko tin m nữa" - a bare "nhưng" takes nothing back
 /** the agent's text puts a change before the person: it asks, proposes, waits for their word; "v27 → v28" alone reports what was done */
 export const OFFERS = /\?[\s*_)"”]*$|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
 /** a line that names a file */
@@ -214,9 +215,9 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
     }
     const pieces = (t: string): string[] => [...itemsOf(t).values(), ...t.split(/\n\s*\n|\n(?=\s*[-*•|])/).filter((p) => !itemsOf(p).size)]; // an item, a bullet, a paragraph
     const quoted = (q: string): boolean => at(q) || (offered && OFFERS.test(q) && !others(q) && !FILE_IN.test(q)) || (flat(q).length > 11 && said.some((t) => pieces(t).some((p) => named(p) && flat(p).includes(flat(q)))));
-    const bits = typed.split(/->|⇒/), ok = (b: string): boolean => YES.test(b) && !ASKS.test(b) && !HOLDS_BACK.test(b);
+    const bits = typed.split(/->|⇒/), ok = (b: string): boolean => YES.test(b) && !ASKS.test(b) && !HOLDS_BACK.test(b) && !REFUSES.test(b);
     if (bits.length > 1) return bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n")));
-    if (!offered || /\?\s*$/.test(typed) || clauses.some((c) => HOLDS_BACK.test(c) && (at(c) || !others(c)))) return false;
+    if (!offered || /\?\s*$/.test(typed) || clauses.some((c) => (HOLDS_BACK.test(c) || REFUSES.test(c)) && (at(c) || !others(c)))) return false;
     const kept = clauses.map((c) => { const m = HOLDS_BACK.exec(c); return m ? (/\p{L}{4,}|\d/u.test(c.slice(m.index + m[0].length)) ? c.slice(0, m.index) : "") : c; }).join("\n"); // "all but law 29"
     return (at(kept) || !others(kept)) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
   });
