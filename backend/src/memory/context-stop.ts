@@ -174,7 +174,7 @@ export function measureAtStop(payload: any, path: string): { over: boolean; push
   if (!usage || usage.window === null) return { over: false, push: "" }; // an unknown denominator writes no number
   const sid = String(payload?.session_id ?? path);
   const prev = readContextState(sid);
-  const sc = scanCompactions(path, prev?.scannedTo ?? 0);
+  const sc = scanCompactions(path, prev?.scannedTo ?? 0, prev?.model ?? "");
   if (sc?.autos.length) learnCompactPoints(sc.autos);
   const compacted = Boolean(prev?.compacted) || Boolean(sc?.compacted);
   const closedSince = sc?.compacted ? sc.closedAfter : Boolean(prev?.closedSince) || Boolean(sc?.closedAny);
@@ -183,12 +183,14 @@ export function measureAtStop(payload: any, path: string): { over: boolean; push
   const compactions = (prev?.compactions ?? 0) + (sc?.count ?? 0);
   const preTokensSum = (prev?.preTokensSum ?? 0) + (sc?.preTokensSum ?? 0);
   // The close owed, read on what this stop scanned: owed from the stop that finds the session past its close point (under it at
-  // the stop before) or an automatic compaction (it passed the point without closing), until the close skill runs - a close run
-  // before the crossing does not count, and a compaction that came first does not cancel it; under the point with no compaction
-  // since (a model with a larger window now) nothing is owed. A ledger of the build before this one carries no `owed`.
+  // the stop before) or an automatic compaction made past it (judged on the context it held then; one Claude Code made after
+  // the session sat idle, under the point, owes nothing), until the close skill runs - a close run before the crossing does not
+  // count, and a compaction that came first does not cancel it; under the point with no compaction since (a model with a
+  // larger window now) nothing is owed. A ledger of the build before this one carries no `owed`.
   let owed = prev ? (prev.owed ?? Boolean(prev.over && !prev.closedSince)) : false;
   let through = owed && Boolean(prev?.owedThrough);
-  if ((v.over && !prev?.over) || sc?.autos.length) owed = true;
+  const passed = (sc?.autos ?? []).some((a) => closeVerdict({ used: a.pre, model: a.model || model, compacted: false, closedSince: false }).over);
+  if ((v.over && !prev?.over) || passed) owed = true;
   if (owed && sc?.compacted) through = true;
   if (sc?.compacted ? sc.closedAfter : sc?.closedAny) owed = false;
   if (!v.over && !through) owed = false;

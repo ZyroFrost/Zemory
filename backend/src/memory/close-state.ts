@@ -51,9 +51,11 @@ export function closeStateOfFile(transcript: string): ContextFacts & ReturnType<
 }
 
 /** Learn where models compact from the automatic compactions seen (the model that answered before each, the tokens it held);
- *  a model's point is the median of its last 25. Fail-open: a broken file learns nothing and breaks nothing. */
-export function learnCompactPoints(autos: Array<{ model: string; pre: number }>): void {
-  const seen = autos.filter((a) => a.model && a.pre > 0);
+ *  a model's point is the median of its last 25. One made after the session sat idle teaches nothing: Claude Code makes it at
+ *  whatever size the session holds (23/12: opus-5-6 had learned 205k, 252k and 268k beside its ~368k). Fail-open: a broken
+ *  file learns nothing and breaks nothing. */
+export function learnCompactPoints(autos: Array<{ model: string; pre: number; idle?: boolean }>): void {
+  const seen = autos.filter((a) => a.model && a.pre > 0 && !a.idle);
   if (!seen.length) return;
   try {
     const file = compactPointsFile();
