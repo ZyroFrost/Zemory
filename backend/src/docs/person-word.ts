@@ -1,7 +1,7 @@
 // What the person has really said in a session, read from its transcript: the ground of two laws no agent may break by its own hand
 // (23/12: one night of work changed 24 laws, each under an approval flag the agent had made itself).
-//   Rule_Gate_79_HarnessEdit    a part of HS changes only when the person decided that part      ⇒ undecided()
-//   Rule_Keys_08_ClarifyFirst   nothing changes on a guess, after a stop, after a refused call   ⇒ heldWord()
+//   Rule_Gate_79_HarnessEdit    a part of HS changes only when the person decided that part      ⇒ undecided(), here
+//   Rule_Keys_08_ClarifyFirst   nothing changes on a guess, after a stop, after a refused call   ⇒ heldWord(), held-word.ts
 // One source: guard.cjs (every tool call) and precommit-guard.cjs (what a commit carries) hold these very functions, put in by their own
 // toString() (personWordSource); the Stop hook imports them. An error in here never blocks: the callers let the work through.
 import fs from "node:fs";
@@ -13,9 +13,7 @@ import cp from "node:child_process";
 export interface HsPart { name: string; dir: string; repo: string }
 /** One message of the person, with the last things the agent had said before it. */
 export interface Talk { said: string[]; typed: string }
-/** Why nothing may change now, and the words that say so. */
-export interface Held { why: "guess" | "asked" | "stop" | "refused"; line: string }
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 // ── reading the transcript ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -90,9 +88,15 @@ export const FILLER = "(?:[^\\p{L}\\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|t
 /** a message that opens with a yes */
 export const YES = new RegExp("^" + FILLER + "(?:ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|giữ|làm|sửa|cứ|yes|yep|go|agreed?|approved?|sure)" + E, "iu");
 export const YES_IN = new RegExp(B + "(?:ok\\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|yes|approved?)" + E, "iu");
+/** a yes to all of it, wherever it stands in the message */
+export const YES_ALL = new RegExp(B + "(?:ok\\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|approve)\\s+(?:[^\\s,.;]+\\s+)?(?:hết|cả|tất cả|toàn bộ|all)" + E, "iu");
 export const HOLDS_BACK = new RegExp(B + "(?:nhưng|trừ|khoan|đừng|bỏ|chưa|but|except|wait)" + E, "iu");
-/** the agent's text puts a change before the person */
-export const OFFERS = /\?\s*$|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|(?:đổi|sửa) thành|xin (?:duyệt|phép)|→|\bpropos|\bshall I\b/imu;
+/** the agent's text puts a change before the person: it asks, proposes, waits for their word; "v27 → v28" alone reports what was done */
+export const OFFERS = /\?[\s*_)"”]*$|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
+/** a line that names a file */
+export const FILE_IN = /`[^`\n]*(?:[\\/]|\.[a-z]{1,5}\b)[^`\n]*`|[\w-]+\.(?:md|[cm]?js|ts|json|py|ps1|sql|html|css|xlsx?|docx|pdf|zip|exe|ya?ml)\b|\w\/[\w.-]+\/\w/i;
+/** a number before one of these counts things and names none: "3 file", "2 luật này" */
+export const COUNT = "\\s*(?:cái|việc|luật|mục|phần|điều|skill|file|dòng|câu|bài|ngày|giờ|phút|tiếng|tháng|năm|lần|repo|phiên)(?!\\p{L})";
 export const KIND: Record<string, string> = {
   Rule: "(?:luật|luat|laws?|rules?)", Cons: "(?:hiến pháp|khung|điều|constitution|article)", Skill: "(?:skills?|quy trình)",
   Struc: "(?:cấu trúc|template|structure)", Slot: "(?:slots?|thư mục|folder|cấu trúc)",
@@ -111,6 +115,25 @@ export function spokenOf(text: string): string[] {
   for (const m of text.matchAll(/(?:Rule|Cons)_[A-Za-z]+_0*(\d+)\w*|((?:Skill|Struc)_\w+)|(?:luật|điều|slot|laws?|rules?)\s+(?:số\s*)?(\d+(?:\s*(?:,|·|và|and|\+)\s*\d+)*)/giu))
     for (const n of m[3] ? m[3].match(/\d+/g) || [] : [m[1] || m[2]]) seen.add(n.replace(/^0+(?=\d)/, "").replace(/^Skill_/, "").replace(/([a-z0-9])([A-Z])|_/g, (_x, a, b) => (a ? a + "-" + b : "-")).toLowerCase());
   return [...seen];
+}
+/** the numbered or lettered items of a text ("1. …", "**A. …", "| 2 | …"), each with the lines under it */
+export function itemsOf(text: string): Map<string, string> {
+  const out = new Map<string, string>();
+  let key = "", gap = false;
+  for (const l of text.split("\n")) {
+    const m = /^[\s|>*_#-]*(?:(?:mục|việc|hướng|phương án|câu|bước|item|option)\s+)?(\d{1,2}|[A-H])(?:[.):]|\s*\||\s+[-–—])/iu.exec(l);
+    if (m) key = m[1].toUpperCase(); else if (/^#/.test(l) || (gap && /^\S/.test(l))) key = "";
+    gap = !l.trim();
+    if (key) out.set(key, (out.get(key) || "") + "\n" + l);
+  }
+  return out;
+}
+/** the items a message picks: "làm 1-2 đi", "hướng A", "1 với 3"; a count ("cả 3", "2 luật này") and the number of a law pick none */
+export function picksIn(text: string): string[] {
+  const one = new RegExp("(?<![\\p{L}\\p{N}.:/-])(?<!(?:cả|đủ|hết|khung|bản)\\s+)(?<!(?:luật|điều|slot|laws?|rules?)\\s+(?:số\\s+)?)(\\d{1,2}|[A-H])(?:\\s*(?:-|–|đến|tới)\\s*(\\d{1,2}))?(?![\\p{L}\\p{N}%/:]|\\.\\d|" + COUNT + ")", "gu");
+  const out: string[] = [];
+  for (const [, a, b] of text.matchAll(one)) for (let i = Number(a), end = b ? Number(b) : i; ; i++) { out.push(Number.isNaN(i) ? a : String(i)); if (!(i < end)) break; }
+  return out;
 }
 /** a clause split off a message; a comma inside a list of numbers does not end it */
 export const clausesOf = (t: string): string[] => t.split(/,(?!\s*\d)|[.;!\n]+|->|⇒/).filter((c) => c.trim());
@@ -159,25 +182,43 @@ export function isNewPart(part: HsPart): boolean {
   } catch { return false; }
 }
 
-/** Did the person decide this part: a clause of theirs names it with a change (or says "this law" of the ones last spoken of), or a yes
- *  answers a text that put it before them - the whole message, or the words after an arrow behind the line they quoted. */
+/** Does the agent's text put this part before the person? A question that names a file or another part asks about that alone. */
+export function offerOf(text: string, names: (t: string) => boolean): boolean {
+  if (!OFFERS.test(text) || !names(text)) return false;
+  const asks = text.split("\n").filter((l) => /\?[\s*_)"”]*$/.test(l));
+  return !asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length));
+}
+
+/** Did the person decide this part? A clause of theirs names it with a change, or says "this law" of the ones last spoken of. Or they say
+ *  yes to the last text that asked: the whole of it, the items or laws they pick, the line they quote before an arrow. */
 export function decidedPart(part: HsPart, talk: Talk[]): boolean {
-  const names = namer(part), kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1];
+  const named = namer(part), kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], no = (/^(?:Rule|Cons)_[A-Za-z]+_0*(\d+)_/.exec(part.name) || [])[1];
+  const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
   const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
+  const flat = (t: string): string => t.replace(/[*_`|#>\s-]+/g, " ").trim();
   return talk.some(({ said, typed }) => {
-    const offered = said.some((t) => OFFERS.test(t) && names(t));
-    const last = [...said].reverse().find((t) => names(t) || spokenOf(t).length) || "", spoken = names(last) ? Math.max(1, spokenOf(last).length) : Infinity;
+    const put = [...said].reverse().find((t) => OFFERS.test(t)) || "", offered = offerOf(put, named), laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
+    const names = (t: string): boolean => named(t) || (offered && bare !== null && bare.test(t)); // a law put before them is named by its number alone
+    const picked = (t: string): string[] => picksIn(t).filter((k) => items.has(k) && !laws.includes(k));
+    const at = (t: string): boolean => names(t) || picked(t).some((k) => names(items.get(k) || ""));
+    const others = (t: string): boolean => spokenOf(t).length > 0 || picked(t).length > 0 || (t.match(/\d+/g) || []).some((n) => laws.includes(n));
+    const last = [...said].reverse().find((t) => named(t) || spokenOf(t).length) || "", spoken = named(last) ? Math.max(1, spokenOf(last).length) : Infinity;
     const meant = (c: string): boolean => {
       const m = THIS.exec(c);
       return m ? spoken <= (m[1] ? Number(m[1]) || MANY[m[1].toLowerCase()] || 1 : 1) : spoken === 1 && BARE.test(c) && !EVERY.test(c) && !spokenOf(c).length;
     };
-    for (const c of clausesOf(typed)) {
+    for (const c of clauses) {
       if (REFUSES.test(c) || ASKS.test(c)) continue;
-      if (CHANGE.test(c) ? names(c) || meant(c) : offered && names(c) && YES_IN.test(c)) return true;
+      if (CHANGE.test(c) ? at(c) || meant(c) : at(c) && YES_IN.test(c) && !HOLDS_BACK.test(c) && (offered || said.some(named))) return true;
       if (orders.test(c) && isNewPart(part)) return true;
     }
-    const plain = offered && !HOLDS_BACK.test(typed) && !/\?\s*$/.test(typed), bits = typed.split(/->|⇒/);
-    return (plain && YES.test(typed)) || bits.slice(1).some((b, i) => YES.test(b) && !ASKS.test(b) && (plain || names(bits[i])));
+    const pieces = (t: string): string[] => [...itemsOf(t).values(), ...t.split(/\n\s*\n|\n(?=\s*[-*•|])/).filter((p) => !itemsOf(p).size)]; // an item, a bullet, a paragraph
+    const quoted = (q: string): boolean => at(q) || (offered && OFFERS.test(q) && !others(q) && !FILE_IN.test(q)) || (flat(q).length > 11 && said.some((t) => pieces(t).some((p) => named(p) && flat(p).includes(flat(q)))));
+    const bits = typed.split(/->|⇒/), ok = (b: string): boolean => YES.test(b) && !ASKS.test(b) && !HOLDS_BACK.test(b);
+    if (bits.length > 1) return bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n")));
+    if (!offered || /\?\s*$/.test(typed) || clauses.some((c) => HOLDS_BACK.test(c) && (at(c) || !others(c)))) return false;
+    const kept = clauses.map((c) => { const m = HOLDS_BACK.exec(c); return m ? (/\p{L}{4,}|\d/u.test(c.slice(m.index + m[0].length)) ? c.slice(0, m.index) : "") : c; }).join("\n"); // "all but law 29"
+    return (at(kept) || !others(kept)) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
   });
 }
 
@@ -194,102 +235,12 @@ export const HS_WHY = " - the person has not decided this change of HS in this s
   "reply that put it before them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. " +
   "A broad order (check every law, fix what leaks) decides no part. A flag you make yourself is not their word: there is no flag for this.";
 
-// ── Rule_Keys_08_ClarifyFirst: nothing changes on a guess ────────────────────────────────────────────────────────────
-
-export const YOU = "(?:bạn|anh|chị|user|người dùng)";
-/** the agent says it goes by a guess of what the person wants; "I understand you want X" is a reading put before them, no guess */
-export const GUESS = new RegExp([
-  B + "(?:chắc|có lẽ|hình như|có vẻ|hẳn)(?: là)? (?:ý )?(?:của )?" + YOU + " (?:muốn|cần|định|đang (?:nói|muốn|hỏi)|nói (?:về|tới)|ý|kêu|bảo)" + E,
-  B + "(?:tôi|mình|em) (?:đoán|(?:tạm|tự|ngầm) (?:hiểu|cho)|giả định|cho rằng)(?: là)? (?:ý )?" + YOU + E,
-  B + "(?:không|chưa|ko) (?:rõ|chắc)(?: ý)? " + YOU + "[^.?\\n]{0,60}" + B + "(?:nên )?tôi (?:cứ|tạm|chọn|làm)" + E,
-  "\\b(?:I(?:'ll| will)? (?:assume|guess|presume)|I'm (?:assuming|guessing)|my guess is|presumably)\\s+(?:that )?(?:you|the user|the person)\\b|\\byou (?:probably|presumably) (?:want|mean)\\b",
-].join("|"), "iu");
-export const ASKED = "a question to the person is still open";
-/** the question a text ends on, put to the person */
-export function questionIn(text: string): string | null {
-  const lines = text.normalize("NFC").split("\n").filter((l) => l.trim() && !/^\s*>/.test(l)).slice(-3);
-  return lines.find((l) => /\?[\s*_)]*$/.test(l) && new RegExp(B + "(?:bạn|anh|chị|you)" + E, "iu").test(l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " "))) || null;
-}
-/** null = no guess stated · string = the line; a line that asks is no guess, a quoted one is a mention */
-export function guessIn(text: string): string | null {
-  const lines = text.normalize("NFC").replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l) && !/\?\s*$/.test(l));
-  return lines.find((l) => GUESS.test(l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " ").replace(/[^.?!\n]*\?/g, " "))) ?? null;
-}
-/** The end of a turn: a reply that says it went by a guess is sent back once, to be asked as a question. */
-export function replyGuess(reply: string): string | null {
-  const line = guessIn(reply);
-  return line === null ? null : "Rule_Keys_08_ClarifyFirst: this reply goes by a guess of what the person wants. Never guess (Do 4): ask it as a question with your " +
-    "own proposal, and say what was already done on that guess, then send it again:\n  " + line.trim().slice(0, 110);
-}
-/** a whole clause that says stop */
-export const STOPS = new RegExp("^" + FILLER + "(?:khoan(?: (?:đã|hãy|khoan))*|(?:tạm )?(?:dừng|ngưng|ngừng)(?: (?:lại|đã|hết|ngay|liền|tay|làm|việc|đi|nha|cho t|cái))*|(?:đợi|chờ)(?: (?:đã|tí|chút|xíu|t|tao|mình))+|từ từ(?: đã)?" +
-  "|đừng (?:làm|chạy|sửa|đụng|động)(?: (?:gì|nữa|vội|tiếp|hết|cả|đã|nha|cho t))*|thôi(?: (?:dừng|khỏi|đừng \\S+))?|stop(?: it| now| working| everything)?|wait|hold on|pause)[\\s\\p{P}]*$", "iu");
-/** a clause that gives work */
-export const ORDERS = new RegExp(B + "(?:" + MODIFY + "|làm|chạy|tiếp|cứ|ok\\p{L}*|ừ+|được|dc|đc|đồng ý|duyệt|chốt|gửi|mở|đóng|tắt|cài|đẩy|push|commit|deploy|test|thử|dọn|tạo|dựng|nhắn|đưa|lên|dùng|xài|lấy|bật|trả|giữ|đồng bộ|sync|go|continue|proceed|start|build|make|run|do|use)" + E, "iu");
-/** the message is a stop and gives no work in its other clauses */
-export const isStop = (typed: string): boolean => {
-  const all = clausesOf(typed);
-  return all.some((c) => STOPS.test(c)) && !all.some((c) => ORDERS.test(c) && !STOPS.test(c) && !REFUSES.test(c) && !ASKS.test(c));
-};
-
-/** What holds the agent's hands now, read from the end of the transcript; undefined = the answer lies further back. */
-export function heldIn(tail: string): Held | null | undefined {
-  const rows: Array<{ said?: string; typed?: string; refused?: boolean; nudged?: boolean }> = [];
-  for (const line of tail.split("\n")) {
-    if (LOG_LINE.test(line)) continue;
-    if (line.includes(ASKED) && line.includes('"tool_result"')) { rows.push({ nudged: true }); continue; }
-    const broke = line.includes("The user doesn't want to ") || line.includes("[Request interrupted by user");
-    if (!broke && (line.includes('"type":"tool_result"') || !/"type":"(?:text|user|queued_command)"/.test(line))) continue;
-    let o: Row;
-    try { o = JSON.parse(line); } catch { continue; }
-    if (o.isSidechain) continue;
-    const no = broke ? refusedBy(o) : null, typed = no || (no === null ? typedBy(o) : "");
-    if (o.type === "assistant") rows.push({ said: wordsOf(o.message && o.message.content) });
-    else if (typed) rows.push({ typed });
-    else if (no !== null) rows.push({ refused: true });
-  }
-  let i = rows.length - 1, nudged = false;
-  for (; i >= 0 && !rows[i].typed && !rows[i].refused; i--) {
-    if (rows[i].nudged) { nudged = true; continue; }
-    const said = rows[i].said || "", guess = guessIn(said), ask = nudged ? null : questionIn(said);
-    if (guess) return { why: "guess", line: guess.trim() };
-    if (ask) return { why: "asked", line: ask.trim() };
-  }
-  if (i >= 0 && rows[i].refused) return { why: "refused", line: "" }; // nothing typed since: a notice or a hook woke the agent
-  for (; i >= 0; i--) {
-    const { typed } = rows[i];
-    if (!typed) continue;
-    if (isStop(typed)) return { why: "stop", line: typed.slice(0, 80) };
-    if (!ASKS.test(clausesOf(typed).pop() || "")) return null; // a question asked after a stop does not lift it
-  }
-  return undefined;
-}
-export function heldWord(file: string): Held | null {
-  const size = fs.statSync(file).size, fd = fs.openSync(file, "r");
-  try {
-    for (let n = 1 << 20; ; n *= 8) {
-      const len = Math.min(n, size), buf = Buffer.alloc(len);
-      fs.readSync(fd, buf, 0, len, size - len);
-      const held = heldIn(buf.toString("utf8"));
-      if (held !== undefined || len === size) return held || null;
-    }
-  } finally { fs.closeSync(fd); }
-}
-export const HELD_WHY: Record<Held["why"], string> = {
-  guess: "this turn says it goes by a guess of what the person wants, and nothing is changed on a guess (Do 4)",
-  asked: ASKED + " (Do 2): what it asks about is not done before they answer",
-  stop: "the person said stop and has given no work since (Do 8)",
-  refused: "the person refused a call or broke the turn off, and has said nothing since (Do 8)",
-};
-export const HELD_TIP = " Reading and measuring stay open. Put the question in the reply with your own proposal, end the turn there, and act on their answer. There is no flag for this.";
-export const ASKED_TIP = " This call is what you asked about ⇒ end the turn and wait. It is other work they already gave ⇒ run it again.";
-
-/** The functions above as plain script, for the generated guards (which bring fs, path, os and cp themselves). */
-export function personWordSource(): string {
-  const consts = { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, YES, YES_IN, HOLDS_BACK, OFFERS, KINDS, THIS, BARE, EVERY, MANY, KIND, HS_WHY, YOU, GUESS, ASKED, STOPS, ORDERS, LOG_LINE, HELD_WHY, HELD_TIP, ASKED_TIP };
+/** Constants, one-line functions and functions as plain script, for the generated guards. */
+export function scriptOf(consts: Record<string, unknown>, arrows: Record<string, unknown>, fns: unknown[]): string {
   const show = (v: unknown): string => (v instanceof RegExp ? String(v) : JSON.stringify(v));
-  const arrows = { wordsOf, clausesOf, isStop };
-  return Object.entries(consts).map(([k, v]) => `const ${k} = ${show(v)};`).join("\n") + "\n" +
-    Object.entries(arrows).map(([k, v]) => `const ${k} = ${String(v)};`).join("\n") + "\n" +
-    [typedBy, refusedBy, talkOf, transcriptOf, spokenOf, partOf, namer, isNewPart, decidedPart, undecided, guessIn, questionIn, heldIn, heldWord].map(String).join("\n") + "\n";
+  return Object.entries(consts).map(([k, v]) => `const ${k} = ${show(v)};`).join("\n") + "\n" + Object.entries(arrows).map(([k, v]) => `const ${k} = ${String(v)};`).join("\n") + "\n" + fns.map(String).join("\n") + "\n";
 }
+/** All of the above; the guard brings fs, path, os and cp itself. */
+export const personWordSource = (): string => scriptOf(
+  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, YES, YES_IN, YES_ALL, HOLDS_BACK, OFFERS, FILE_IN, COUNT, KINDS, THIS, BARE, EVERY, MANY, KIND, HS_WHY, LOG_LINE }, { wordsOf, clausesOf },
+  [typedBy, refusedBy, talkOf, transcriptOf, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, offerOf, decidedPart, undecided]);

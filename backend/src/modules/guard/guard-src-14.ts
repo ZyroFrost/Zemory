@@ -1,13 +1,14 @@
 // Part 14 of the guard.cjs source (guard-gen.ts joins the parts in order): the two laws that stand on the person's own words.
 //   Rule_Gate_79_HarnessEdit    HS changes only on their word - asked at every write of a part, and again at what a commit carries
 //   Rule_Keys_08_ClarifyFirst   nothing changes on a guess, after their stop, after a call they refused
-// The reading of the transcript is docs/person-word.ts; here is only where it is asked. No transcript, or an error in here ⇒ nothing is asked.
+// The reading of the transcript is docs/person-word.ts and docs/held-word.ts; here is only where it is asked. No transcript, or an error ⇒ nothing is asked.
+import { heldWordSource } from "../../docs/held-word.js";
 import { personWordSource } from "../../docs/person-word.js";
 
 export const GUARD_SRC_14 = `
 // ── THE PERSON'S OWN WORDS (docs/person-word.ts) ──
 const cp = require("node:child_process");
-${personWordSource()}` + String.raw`
+${personWordSource()}${heldWordSource()}` + String.raw`
 let TRANSCRIPT = ""; // set by main()
 function denyHs(paths) {
   let open = [];

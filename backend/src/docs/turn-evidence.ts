@@ -10,7 +10,7 @@
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "node:fs"; import { join } from "node:path";
 import { lawQuote } from "./act-door-src.js"; import { finalReply, queuedText, REPLY_DOOR_AT } from "./reply-door-src.js"; // the text before a call is judged at the call (06/12)
 import { personWords, replyLanguage } from "./reply-language.js"; // Rule_Gate_96 at the end of a turn (05/12)
-import { replyCommitAsk, replyPushNoRemote, replyHandback, replyIncomplete, replyUnverified, replyWaits } from "./reply-claims.js"; import { heldWord, replyGuess } from "./person-word.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
+import { replyCommitAsk, replyPushNoRemote, replyHandback, replyIncomplete, replyUnverified, replyWaits } from "./reply-claims.js"; import { heldWord, replyGuess } from "./held-word.js"; // Rule_Gate_11, 50 and 95 at the end of a turn
 import { seenThisTurn } from "./turn-checks.js"; import { replyToQuiet } from "./reply-quiet.js"; import { replyLiveRuns } from "../jobs/run-watch.js"; // Rule_Gate_102: no reply to a watch notice without news; a live run of this session named (Do 6)
 import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
 import { vmDataLeft } from "./turn-vm-data.js"; // Skill_Task_VmAutomation: a VM task's data left on the work PC (07/12)
