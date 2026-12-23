@@ -129,4 +129,22 @@ export const PANEL_RULES = [
       return bad.length ? bad.length + ' card(s) inside another card: ' + bad.slice(0, 4).map(name).join('; ') : true;
     })()`,
   },
+  {
+    // (v151, CRM: a list's table card on a board had no enlarge button and every check was green - the report rule rp-focus
+    // looked only at blocks that declare themselves a chart or a donut, on pages marked as reports) the button is asked of
+    // every panel by what it holds, on every page
+    id: 'panel-enlarge',
+    rule: '(v151) every panel that holds a chart or a table has its enlarge button (.rp-focus-btn, skill app-report rp-focus), read from what the panel holds, never from what it declares; apart: figure cards, and a page whose only card is that panel',
+    check: `(() => {
+      const shown = c => c.getClientRects().length && getComputedStyle(c).visibility !== 'hidden';
+      const held = c => [...c.querySelectorAll('table, canvas, svg, [data-rp-mark]')].some(e => { const r = e.getBoundingClientRect();
+        return e.matches('table, [data-rp-mark]') ? r.width > 0 && r.height > 0 : r.width >= 120 && r.height >= 60; });
+      const all = [...document.querySelectorAll('#page .card')].filter(c => shown(c) && !c.matches('.page-card'));
+      if (all.length < 2) return true;
+      const apart = '.card, dialog, .modal, .offcanvas, .kpi-grid, [data-rp-visual="cards"], [data-tiles], [data-item], .page-toolbar, #page-bar, .dropdown-menu';
+      const name = c => (c.querySelector('.card-title, h5, h6')?.textContent || 'a panel with no title').trim().slice(0, 40);
+      const bad = all.filter(c => !c.parentElement.closest(apart) && held(c) && !c.querySelector('.rp-focus-btn')?.getClientRects().length);
+      return bad.length ? bad.length + ' panel(s) with no enlarge button: ' + bad.slice(0, 4).map(name).join('; ') : true;
+    })()`,
+  },
 ];

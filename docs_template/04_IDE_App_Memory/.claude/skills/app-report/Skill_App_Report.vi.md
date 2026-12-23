@@ -1,5 +1,5 @@
 ---
-version: 93
+version: 94
 lang: vi
 ---
 
@@ -244,8 +244,10 @@ lang: vi
   đáy panel, đường trải hết chiều cao; chiều cao riêng của vùng vẽ là mức bắt đầu, không phải sàn: trang thiếu chiều cao thì hạ xuống, miễn còn đọc được (§0 bước 3). [rp-plot-fills]
 - **Thanh xếp hạng chừa chỗ cho tên** (v13): cột tên 30 tới 40 % bề ngang thanh, tối đa hai dòng (tên đủ ở tooltip), không
   bao giờ thanh dài cạnh tên sáu dòng. [rp-rank-name]
-- **Chart nào cũng phóng to riêng được** (v13, như focus mode của Power BI): một nút (`.rp-focus-btn`) trên mỗi chart và
-  donut, cao bằng một chip legend và cùng hàng; bấm thì chart chiếm đúng chỗ của các visual khác trong board - bề ngang của
+- **Panel nào cũng phóng to riêng được** (v13, như focus mode của Power BI; v94: cả panel bảng): một nút (`.rp-focus-btn`)
+  trên mỗi panel chart, donut và bảng, kể cả thẻ bảng của một danh sách nằm trên board. Ngoại lệ: thẻ số liệu, và danh sách
+  duy nhất của một trang bảng (nó đã chiếm trọn trang). Nút được đọc từ thứ panel đang chứa, trên mọi trang (skill
+  app-sneat-glass §5c [panel-enlarge]). Nút cao bằng một chip legend và cùng hàng; bấm thì visual chiếm đúng chỗ của các visual khác trong board - bề ngang của
   board, từ dưới thanh trang xuống chân cửa sổ - nền đặc, ở lớp phóng to (`--z-focus`, skill app-sneat-glass §2c): trên trang và khung chat AI, dưới mọi lớp nổi - menu, popover, tip và hộp thoại vẫn nằm trên (v40) - không bao giờ đè lên
   menu hay thanh trên (v38, người dùng 25/11: "nó chỉ phóng to trong khung thôi, tức là mở rộng hết vị trí của các dashboard khác ban
   đầu"); bấm lại hay Esc thì trang về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
