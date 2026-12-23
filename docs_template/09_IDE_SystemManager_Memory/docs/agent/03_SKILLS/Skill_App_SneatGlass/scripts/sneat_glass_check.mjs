@@ -1432,7 +1432,10 @@ export const RULES = [...PANEL_RULES,
       const lum = c => c.slice(0, 3).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
       const contrast = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
       const over = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1);
-      const fillOf = e => { const c = getComputedStyle(e); const solid = parse(c.backgroundColor); if (solid && solid[3] >= .99) return solid;
+      // (v150) a background clipped to the words (background-clip: text, as the frame's glinting page crumb) is the ink of those
+      // words, not a fill under them: the element is passed over and its words are read against the fill under it
+      const fillOf = e => { const c = getComputedStyle(e); if (c.backgroundClip === 'text' || c.webkitBackgroundClip === 'text') return null;
+        const solid = parse(c.backgroundColor); if (solid && solid[3] >= .99) return solid;
         if (/gradient/.test(c.backgroundImage)) { const g = parse(c.backgroundImage); if (g && g[3] >= .99) return g; } return null; };
       const bad = [];
       for (const root of [document.getElementById('layout-menu'), document.getElementById('layout-navbar')]) {
