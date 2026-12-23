@@ -48,17 +48,25 @@ export function scanCompactions(transcriptPath: string, fromByte = 0): Compactio
     // File got smaller / was replaced ⇒ the old mark is meaningless, rescan from the start.
     let start = fromByte > size ? 0 : Math.max(0, fromByte);
     if (start >= size) return none(size);
-    // Step back a little so as not to cut across a record exactly at the `fromByte` edge — a cut line would not parse and a
-    // compaction would be SWALLOWED. The caller always puts `scannedTo` on a line boundary, so this is only a safety net; no
-    // duplicates happen because the incomplete first line is dropped.
+    // The caller puts `scannedTo` on a line boundary. A mark that is not steps back to the start of its line and never further:
+    // the old 64 KB step back read whole lines before the mark again, counting a compaction twice and finding a close already
+    // scanned (23/12: that close cancelled the close owed after the session crossed its close point).
     const OVERLAP = 64 * 1024;
-    const rewound = start > 0;
-    if (rewound) start = Math.max(0, start - OVERLAP);
+    let cut = false;
+    if (start > 0) {
+      const back = Buffer.alloc(Math.min(OVERLAP, start));
+      readSync(fd, back, 0, back.length, start - back.length);
+      if (back[back.length - 1] !== 0x0a) {
+        const nl = back.lastIndexOf(0x0a);
+        cut = nl < 0; // a line longer than the window: its cut head is dropped below
+        start = start - back.length + (nl < 0 ? 0 : nl + 1);
+      }
+    }
     const span = size - start;
     const buf = Buffer.alloc(span);
     readSync(fd, buf, 0, span, start);
     const lines = buf.toString("utf8").split("\n");
-    if (rewound) lines.shift(); // stepping back almost certainly cuts the FIRST line — drop it
+    if (cut) lines.shift();
     const out = none(0);
     for (const line of lines) {
       if (line.includes('"type":"assistant"')) {

@@ -18,7 +18,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { launchCwd, scan, scanOneFile } from "./ingest.js";
 import { recallCard } from "./recall.js";
-import { lastCompactAt, readContextUsage } from "./context-guard.js"; import { closeVerdict } from "./close-state.js"; import { measureAtStop } from "./context-stop.js";
+import { lastCompactAt, readContextUsage } from "./context-guard.js"; import { closeVerdict } from "./close-state.js"; import { markPushed, measureAtStop } from "./context-stop.js";
 import { currentMemoryDir } from "./db.js";
 import { daemonJobBusyExternal } from "../jobs/writegate.js";
 import { deferIngest } from "../jobs/ingestqueue.js";
@@ -713,7 +713,7 @@ export function handleHook(event: HookEventName, given: any): string {
         }
         if (arm) return JSON.stringify({ decision: "block", reason: arm });
       }
-      if (event === "stop" && !verdict && closePush) { markBusy(payload ?? {}); return JSON.stringify({ decision: "block", reason: closePush }); } // after the letters
+      if (event === "stop" && !verdict && closePush) { markBusy(payload ?? {}); markPushed(payload); return JSON.stringify({ decision: "block", reason: closePush }); } // after the letters; the clock starts only on a push sent
       if (event === "stop" && !verdict && path) { const note = endOfTurnAutoCommit(payload, path);
         if (note) return JSON.stringify({ systemMessage: note });
       }

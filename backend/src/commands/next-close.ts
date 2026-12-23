@@ -43,7 +43,7 @@ export function flowDrift(texts: Record<string, string>, flow: Flow): string[] {
 }
 
 /** This session's wrapped runs still alive: a beat file naming the session, with no DONE, moved within its --stall (21/12: the
- *  person - work in hand is finished or stopped at a safe step first, a hand-over never cuts it). */
+ *  person; 23/12 - work in hand is carried to its end first, never stopped half-way: a hand-over never cuts it). */
 export function liveRuns(repo: string, sid: string, now = Date.now()): string[] {
   const dir = join(repo, "docs", ".harness-state", "heartbeat");
   const out: string[] = [];
@@ -119,7 +119,7 @@ export function closeRun(repo: string, sid: string, check: boolean): CloseRun {
     if (s.gate === "runs") {
       const live = liveRuns(repo, sid);
       lines.push(`  ${s.section} · runs of this session still alive: ${live.join(", ") || "none"}`);
-      if (live.length) { gaps.push(`work in hand still runs (${live.join(", ")}): let it finish, or stop it at a safe step and write [~] with the next step in 04_TODO - a hand-over never cuts work`); return { lines, gaps }; }
+      if (live.length) { gaps.push(`work in hand still runs (${live.join(", ")}): let it finish and measure it, then run zemory next again - a hand-over never cuts work`); return { lines, gaps }; }
       continue;
     }
     const args = check ? s.check : s.run;

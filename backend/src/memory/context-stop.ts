@@ -3,7 +3,7 @@
 // prompt hook read, learn where models compact, and - past the close point, in a repo whose sessions close with the skill
 // harness-session-close - push the session to close its books and hand over (the person 23/12, item B: past the threshold the
 // Stop hook tells the agent to finish the work in hand, run the close skill, then `zemory next`, with no one to remind it).
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { findProjectRoot } from "../core/config.js";
@@ -48,6 +48,10 @@ export interface ContextState {
   /** The close point in tokens, and when the session was last pushed to close (ISO). */
   closeAt?: number;
   pushedAt?: string;
+  /** A close is owed: the session passed its close point (or compacted on its own) and has not run the close skill since;
+   *  `owedThrough`: a compaction came before that close, so the debt stands under the point too. */
+  owed?: boolean;
+  owedThrough?: boolean;
 }
 
 const statePath = (sessionId: string, dir?: string): string =>
@@ -105,18 +109,62 @@ function interactive(sessionId: string): boolean {
   return false;
 }
 
-/** The text that makes the agent go on and close (the reason of a Stop `decision: block`). */
-export function closePushText(v: { percent: number; point: number; at: number }, model: string, used: number): string {
+/** The text that makes the agent go on and close (the reason of a Stop `decision: block`). The work in hand is carried to its
+ *  end first, never cut off at a safe step (the person 23/12: the close finishes the work in progress, it does not cut it). */
+export function closePushText(v: { percent: number; point: number; at: number }, model: string, used: number, compactedFirst = false): string {
+  const head = compactedFirst
+    ? `[zemory] Close owed: this session passed its close point and was compacted before it closed its books (its context is ` +
+      `now ${used} of about ${v.point} tokens where ${model || "its model"} compacts).`
+    : `[zemory] Close point reached: this session's context is at ${v.percent}% of where ${model || "its model"} compacts ` +
+      `(${used} of about ${v.point} tokens; it closes at ${v.at}).`;
   return (
-    `[zemory] Close point reached: this session's context is at ${v.percent}% of where ${model || "its model"} compacts ` +
-    `(${used} of about ${v.point} tokens; it closes at ${v.at}). Close the books now, without waiting for the person ` +
+    head + " Close the books once the work in hand is done, without waiting for the person " +
     "(skill harness-session-close § A spent session hands over by itself):\n" +
-    "1. Finish the work in hand to a safe step, or stop at a safe step and write it in 04_TODO as [~] with how far it got and " +
-    "the next step. Start no new work.\n" +
+    "1. Finish the work in hand: carry it to its end and measure it, never cut it off half-way; a run of your own still going " +
+    "is waited for. Start no new work beside it. Only work that waits on something outside this session (the person, another " +
+    "repo, a scheduled run) goes to 04_TODO as [~] with what it waits for and the next step.\n" +
     "2. Run the skill harness-session-close in full.\n" +
     '3. Run `zemory next --check`, then `zemory next --next "<the first open item>"`, and end the turn with one line.\n' +
     "The person can stop this at any time: their word wins over this note."
   );
+}
+
+/** The reply ends with a question to the person (its last paragraph ends with "?"): the turn waits for their answer, and a
+ *  push now would cut the talk off - it comes at a later stop, once the answer is in and the work is done. */
+export function asksThePerson(reply: string): boolean {
+  const paras = String(reply ?? "").replace(/\r/g, "").split(/\n[ \t]*\n/).map((p) => p.trim()).filter(Boolean);
+  return /[?？][\s"'”’»)\]*_`]*$/.test(paras[paras.length - 1] ?? "");
+}
+
+/** The reply the turn ended with: the host hands it in the payload; else the assistant's last text after the last user record
+ *  (a person's line or a tool result), read from the tail of the transcript. */
+function finalReplyOf(payload: any, path: string): string {
+  const handed = payload?.last_assistant_message;
+  if (typeof handed === "string" && handed.trim()) return handed;
+  let fd: number | null = null;
+  try {
+    fd = openSync(path, "r");
+    const size = fstatSync(fd).size, n = Math.min(size, 256 * 1024), buf = Buffer.alloc(n);
+    readSync(fd, buf, 0, n, size - n);
+    const lines = buf.toString("utf8").split("\n");
+    for (let i = lines.length - 1; i >= 0; i--) {
+      let rec: any;
+      try {
+        rec = JSON.parse(lines[i]);
+      } catch {
+        continue; // a blank line, or one cut by the tail's edge
+      }
+      if (rec?.type === "user") return "";
+      if (rec?.type !== "assistant" || !Array.isArray(rec?.message?.content)) continue;
+      const text = rec.message.content.filter((c: any) => c?.type === "text").map((c: any) => String(c.text ?? "")).join("\n");
+      if (text.trim()) return text;
+    }
+  } catch {
+    // unreadable: nothing to judge
+  } finally {
+    if (fd !== null) closeSync(fd);
+  }
+  return "";
 }
 
 /** At `stop`: measure, write the ledger, learn the compactions. `over`: past the close point; `push`: the text that makes the
@@ -134,9 +182,21 @@ export function measureAtStop(payload: any, path: string): { over: boolean; push
   const v = closeVerdict({ used: usage.tokens, model, compacted, closedSince });
   const compactions = (prev?.compactions ?? 0) + (sc?.count ?? 0);
   const preTokensSum = (prev?.preTokensSum ?? 0) + (sc?.preTokensSum ?? 0);
+  // The close owed, read on what this stop scanned: owed from the stop that finds the session past its close point (under it at
+  // the stop before) or an automatic compaction (it passed the point without closing), until the close skill runs - a close run
+  // before the crossing does not count, and a compaction that came first does not cancel it; under the point with no compaction
+  // since (a model with a larger window now) nothing is owed. A ledger of the build before this one carries no `owed`.
+  let owed = prev ? (prev.owed ?? Boolean(prev.over && !prev.closedSince)) : false;
+  let through = owed && Boolean(prev?.owedThrough);
+  if ((v.over && !prev?.over) || sc?.autos.length) owed = true;
+  if (owed && sc?.compacted) through = true;
+  if (sc?.compacted ? sc.closedAfter : sc?.closedAny) owed = false;
+  if (!v.over && !through) owed = false;
+  if (!owed) through = false;
   let push = "";
-  // never twice in one stop chain (`stop_hook_active`: the agent already goes on), and again only after PUSH_AGAIN_MS
-  if (v.over && !closedSince && !payload?.stop_hook_active && !(Date.now() - Date.parse(prev?.pushedAt ?? "") < PUSH_AGAIN_MS)) {
+  // never twice in one stop chain (`stop_hook_active`: the agent already goes on), again only after PUSH_AGAIN_MS, and never to
+  // a turn that ends with a question to the person (the push would cut the talk off; it comes once the answer is in)
+  if (owed && !payload?.stop_hook_active && !(Date.now() - Date.parse(prev?.pushedAt ?? "") < PUSH_AGAIN_MS)) {
     let opened: string | null = null;
     try {
       opened = launchCwd(path, statSync(path).size); // the repo is where the session was opened, not where it stands now
@@ -144,12 +204,22 @@ export function measureAtStop(payload: any, path: string): { over: boolean; push
       opened = null;
     }
     const root = findProjectRoot(toLocalPath(opened || String(payload?.cwd ?? "")) || ".");
-    if (root && closesItsSessions(root) && interactive(String(payload?.session_id ?? ""))) push = closePushText(v, model, usage.tokens);
+    if (root && closesItsSessions(root) && interactive(String(payload?.session_id ?? "")) && !asksThePerson(finalReplyOf(payload, path))) {
+      push = closePushText(v, model, usage.tokens, !v.over);
+    }
   }
   writeContextState(sid, {
     percent: v.percent, tokens: usage.tokens, window: v.point, threshold: v.threshold, over: v.over, at: new Date().toISOString(),
     compactions, preTokensSum, totalTokens: preTokensSum + usage.tokens, scannedTo: sc?.scannedTo ?? prev?.scannedTo ?? 0,
-    model, compacted, closedSince, closeAt: v.at, pushedAt: push ? new Date().toISOString() : prev?.pushedAt,
+    model, compacted, closedSince, closeAt: v.at, pushedAt: prev?.pushedAt, owed, owedThrough: through,
   });
   return { over: v.over, push };
+}
+
+/** The push went out (the Stop hook returned it): the clock of PUSH_AGAIN_MS starts now. A push another block held back starts
+ *  nothing (23/12: a stop that blocked on Rule_Gate_01 recorded a push the session never saw, and it heard none for 20 min). */
+export function markPushed(payload: any): void {
+  const sid = String(payload?.session_id ?? payload?.transcript_path ?? payload?.transcriptPath ?? "");
+  const s = sid ? readContextState(sid) : null;
+  if (s) writeContextState(sid, { ...s, pushedAt: new Date().toISOString() });
 }
