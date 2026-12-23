@@ -172,6 +172,7 @@ function writeReason(prefix) {
 function checkWrite(rel) {
   if (nameMatches(rel, POLICY.secret_allow || [])) return;
   if (isFlagFile(rel)) return;
+  holdHs(rel); // guard-src-14.ts
   for (const prefix of POLICY.protected_write || []) {
     const hit = underProtected(rel, prefix);
     // plan/29 §13b: what the repo fills in the harness (its ledgers, the Cons.md of each frame, its own skills) is the
@@ -258,6 +259,412 @@ function canonPath(p) {
 }
 
 let OUTSIDE_OK = null;
+
+// ── THE PERSON'S OWN WORDS (docs/person-word.ts) ──
+const cp = require("node:child_process");
+const B = "(?<![\\p{L}\\p{N}])";
+const E = "(?![\\p{L}\\p{N}])";
+const MODIFY = "(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)";
+const CHANGE = /(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|trả (?:về|lại)|làm (?:lại|cho|xong|liền)|đưa|lên bản)(?![\p{L}\p{N}])/iu;
+const REFUSES = /(?<![\p{L}\p{N}])(?:(?:cấm|không|ko|k|đừng|chưa|khỏi|don'?t|do not|never|not)\s+(?:\S+\s+){0,2}(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|t[uự] [yý]|ai (?:cho|mượn|kêu|bảo)|sao (?:m|lại|dám)|giữ nguyên|để nguyên|(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)\s+(?:\S+\s+){0,2}(?:sai|bậy|lung tung|tùm lum|láo)|who|why)(?![\p{L}\p{N}])/iu;
+const ASKS = /(?:\?|(?<![\p{L}\p{N}])(?:ko|không|chưa|à|hả|sao|nào|gì|đâu))\s*$/iu;
+const FILLER = "(?:[^\\p{L}\\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\\d+(?=[.)]))(?![\\p{L}\\p{N}]))*[^\\p{L}\\p{N}]*";
+const YES = /^(?:[^\p{L}\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\d+(?=[.)]))(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*(?:ok\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|giữ|làm|sửa|cứ|yes|yep|go|agreed?|approved?|sure)(?![\p{L}\p{N}])/iu;
+const YES_IN = /(?<![\p{L}\p{N}])(?:ok\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|yes|approved?)(?![\p{L}\p{N}])/iu;
+const YES_ALL = /(?<![\p{L}\p{N}])(?:ok\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|approve)\s+(?:[^\s,.;]+\s+)?(?:hết|cả|tất cả|toàn bộ|all)(?![\p{L}\p{N}])/iu;
+const HOLDS_BACK = /(?<![\p{L}\p{N}])(?:nhưng|trừ|khoan|đừng|bỏ|chưa|but|except|wait)(?![\p{L}\p{N}])/iu;
+const OFFERS = /\?[\s*_)"”]*$|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
+const FILE_IN = /`[^`\n]*(?:[\\/]|\.[a-z]{1,5}\b)[^`\n]*`|[\w-]+\.(?:md|[cm]?js|ts|json|py|ps1|sql|html|css|xlsx?|docx|pdf|zip|exe|ya?ml)\b|\w\/[\w.-]+\/\w/i;
+const COUNT = "\\s*(?:cái|việc|luật|mục|phần|điều|skill|file|dòng|câu|bài|ngày|giờ|phút|tiếng|tháng|năm|lần|repo|phiên)(?!\\p{L})";
+const KINDS = "(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)";
+const THIS = /(?:(?<![\p{L}\p{N}])(\d+|hai|ba|bốn|mấy|các|những)\s+)?(?<![\p{L}\p{N}])(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)(?: [^\s,.;]+)? (?:này|đó|kia|trên)(?![\p{L}\p{N}])/iu;
+const BARE = /(?<![\p{L}\p{N}])(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)(?![\p{L}\p{N}])/iu;
+const EVERY = /(?<![\p{L}\p{N}])(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)(?![\p{L}\p{N}])/iu;
+const MANY = {"hai":2,"ba":3,"bốn":4,"mấy":5,"các":5,"những":5};
+const KIND = {"Rule":"(?:luật|luat|laws?|rules?)","Cons":"(?:hiến pháp|khung|điều|constitution|article)","Skill":"(?:skills?|quy trình)","Struc":"(?:cấu trúc|template|structure)","Slot":"(?:slots?|thư mục|folder|cấu trúc)"};
+const HS_WHY = " - the person has not decided this change of HS in this session (Do 1): no message they typed names it with a change, and none says yes to a reply that put it before them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. A broad order (check every law, fix what leaks) decides no part. A flag you make yourself is not their word: there is no flag for this.";
+const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
+const wordsOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x && x.type === "text").map((x) => x.text || "").join("\n") : "");
+const clausesOf = (t) => t.split(/,(?!\s*\d)|[.;!\n]+|->|⇒/).filter((c) => c.trim());
+function typedBy(o) {
+    const a = o.type === "attachment" ? o.attachment || {} : null;
+    if (a ? a.type !== "queued_command" : o.type !== "user" || o.isMeta || o.isCompactSummary)
+        return "";
+    const origin = a ? a.origin : o.origin;
+    if (origin && origin.kind !== "human")
+        return "";
+    const t = wordsOf(a ? a.prompt : o.message && o.message.content).normalize("NFC");
+    if (/^\s*(?:<(?:task-notification|system-reminder|local-command|cross-session-message)|Stop hook feedback|\[Request interrupted)/.test(t))
+        return "";
+    return t.replace(/<(command-[a-z]+|local-command-[a-z]+|system-reminder)>[\s\S]*?<\/\1>/g, " ").trim();
+}
+function refusedBy(o) {
+    const c = o.type === "user" && o.message ? o.message.content : null, broke = "[Request interrupted by user";
+    if (!Array.isArray(c))
+        return typeof c === "string" && c.startsWith(broke) ? "" : null;
+    for (const x of c) {
+        if (x && x.type === "text" && String(x.text).startsWith(broke))
+            return "";
+        const t = x && x.type === "tool_result" && x.is_error === true ? wordsOf(x.content) : "";
+        if (t.startsWith("The user doesn't want to "))
+            return ((/the user said:\s*([\s\S]*)/i.exec(t) || ["", ""])[1]).normalize("NFC").trim();
+    }
+    return null;
+}
+function talkOf(file) {
+    const out = [];
+    let said = [];
+    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        const agent = line.includes('"type":"assistant"') && line.includes('"type":"text"'), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
+        if (LOG_LINE.test(line) || (!agent && !told && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"'))))
+            continue;
+        let o;
+        try {
+            o = JSON.parse(line);
+        }
+        catch {
+            continue;
+        }
+        if (o.isSidechain)
+            continue;
+        if (o.type === "assistant") {
+            const t = wordsOf(o.message && o.message.content).normalize("NFC").trim();
+            if (t)
+                said = [...said, t].slice(-3);
+            continue;
+        }
+        const pasted = [];
+        const typed = (told ? refusedBy(o) || "" : typedBy(o)).replace(/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_m, body) => { pasted.push(body); return " "; }).trim();
+        if (typed)
+            out.push({ said: [...said, ...pasted], typed });
+    }
+    return out;
+}
+function transcriptOf(sid) {
+    const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects");
+    if (!/^[\w-]+$/.test(sid) || !fs.existsSync(base))
+        return "";
+    for (const d of fs.readdirSync(base)) {
+        const f = path.join(base, d, sid + ".jsonl");
+        if (fs.existsSync(f))
+            return f;
+    }
+    return "";
+}
+function spokenOf(text) {
+    const seen = new Set();
+    for (const m of text.matchAll(/(?<![\w/-])(?:app|pbi|doc|db|dev|harness|task|frame|machine)-[a-z]+(?:-[a-z]+)*(?![\w/-])/g))
+        seen.add(m[0]);
+    for (const m of text.matchAll(/(?:Rule|Cons)_[A-Za-z]+_0*(\d+)\w*|((?:Skill|Struc)_\w+)|(?:luật|điều|slot|laws?|rules?)\s+(?:số\s*)?(\d+(?:\s*(?:,|·|và|and|\+)\s*\d+)*)/giu))
+        for (const n of m[3] ? m[3].match(/\d+/g) || [] : [m[1] || m[2]])
+            seen.add(n.replace(/^0+(?=\d)/, "").replace(/^Skill_/, "").replace(/([a-z0-9])([A-Z])|_/g, (_x, a, b) => (a ? a + "-" + b : "-")).toLowerCase());
+    return [...seen];
+}
+function itemsOf(text) {
+    const out = new Map();
+    let key = "", gap = false;
+    for (const l of text.split("\n")) {
+        const m = /^[\s|>*_#-]*(?:(?:mục|việc|hướng|phương án|câu|bước|item|option)\s+)?(\d{1,2}|[A-H])(?:[.):]|\s*\||\s+[-–—])/iu.exec(l);
+        if (m)
+            key = m[1].toUpperCase();
+        else if (/^#/.test(l) || (gap && /^\S/.test(l)))
+            key = "";
+        gap = !l.trim();
+        if (key)
+            out.set(key, (out.get(key) || "") + "\n" + l);
+    }
+    return out;
+}
+function picksIn(text) {
+    const one = new RegExp("(?<![\\p{L}\\p{N}.:/-])(?<!(?:cả|đủ|hết|khung|bản)\\s+)(?<!(?:luật|điều|slot|laws?|rules?)\\s+(?:số\\s+)?)(\\d{1,2}|[A-H])(?:\\s*(?:-|–|đến|tới)\\s*(\\d{1,2}))?(?![\\p{L}\\p{N}%/:]|\\.\\d|" + COUNT + ")", "gu");
+    const out = [];
+    for (const [, a, b] of text.matchAll(one))
+        for (let i = Number(a), end = b ? Number(b) : i;; i++) {
+            out.push(Number.isNaN(i) ? a : String(i));
+            if (!(i < end))
+                break;
+        }
+    return out;
+}
+function partOf(abs) {
+    const m = /^(?:(.*)\/)?docs_template\/_Store(?:\/(.*))?$/i.exec(String(abs).replace(/\\/g, "/"));
+    if (!m)
+        return null;
+    const segs = (m[2] || "").split("/").filter(Boolean), repo = m[1] || ".";
+    if (/^shell_floor\.json$/i.test(segs[segs.length - 1] || ""))
+        return null;
+    const i = segs.findIndex((s) => /^[A-Z][A-Za-z]*_\w+$/.test(s));
+    return i < 0 ? { name: "HS", dir: "", repo } : { name: segs[i], dir: [repo, "docs_template/_Store", ...segs.slice(0, i + 1)].join("/"), repo };
+}
+function namer(part) {
+    if (part.name === "HS") {
+        const any = new RegExp(B + "(?:HS|harness|README|" + Object.values(KIND).join("|") + ")" + E, "iu");
+        return (t) => any.test(t);
+    }
+    const kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], word = B + KIND[kind];
+    const spaced = (w) => w.replace(/([a-z0-9])([A-Z])/g, "$1[ _-]?$2");
+    const parts = part.name.split("_"), last = spaced(parts[parts.length - 1]);
+    const nick = [last], alone = [part.name];
+    if (kind === "Skill" && parts.length > 2)
+        alone.push(spaced(parts[parts.length - 2]) + "[ _-]" + last);
+    try {
+        const head = fs.readFileSync(path.join(part.dir, part.name + ".md"), "utf8"), name = /^name:\s*([\w-]+)/m.exec(head);
+        if (name && name[1].includes("-"))
+            alone.push(name[1]);
+        if (kind === "Rule")
+            for (const s of head.matchAll(/^- Implements[^\n]*?Skill_[A-Za-z]+_([A-Za-z0-9]+)/gm))
+                nick.push(spaced(s[1])); // "the grill law"
+    }
+    catch { /* a part not on disk has only its own name */ }
+    const num = /_0*(\d+)(?:_|$)/.exec(part.name), list = "\\s*(?:số\\s*)?(?:\\d+\\s*(?:,|·|và|and|\\+)\\s*)*0*";
+    const res = [new RegExp(B + "(?:" + alone.join("|") + ")" + E, "iu"), new RegExp(word + "\\s+(?:[^\\s,.;]+\\s+)?(?:" + nick.join("|") + ")" + E, "iu")];
+    if (num)
+        res.push(new RegExp(word + list + num[1] + E, "iu"));
+    return (t) => res.some((re) => re.test(t));
+}
+function isNewPart(part) {
+    if (!part.dir)
+        return false;
+    if (!fs.existsSync(part.dir))
+        return true;
+    try {
+        return cp.execFileSync("git", ["-C", part.repo, "ls-tree", "HEAD", "--", part.dir.slice(part.repo.length + 1)], { encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim() === "";
+    }
+    catch {
+        return false;
+    }
+}
+function offerOf(text, names) {
+    if (!OFFERS.test(text) || !names(text))
+        return false;
+    const asks = text.split("\n").filter((l) => /\?[\s*_)"”]*$/.test(l));
+    return !asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length));
+}
+function decidedPart(part, talk) {
+    const named = namer(part), kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], no = (/^(?:Rule|Cons)_[A-Za-z]+_0*(\d+)_/.exec(part.name) || [])[1];
+    const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
+    const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
+    const flat = (t) => t.replace(/[*_`|#>\s-]+/g, " ").trim();
+    return talk.some(({ said, typed }) => {
+        const put = [...said].reverse().find((t) => OFFERS.test(t)) || "", offered = offerOf(put, named), laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
+        const names = (t) => named(t) || (offered && bare !== null && bare.test(t)); // a law put before them is named by its number alone
+        const picked = (t) => picksIn(t).filter((k) => items.has(k) && !laws.includes(k));
+        const at = (t) => names(t) || picked(t).some((k) => names(items.get(k) || ""));
+        const others = (t) => spokenOf(t).length > 0 || picked(t).length > 0 || (t.match(/\d+/g) || []).some((n) => laws.includes(n));
+        const last = [...said].reverse().find((t) => named(t) || spokenOf(t).length) || "", spoken = named(last) ? Math.max(1, spokenOf(last).length) : Infinity;
+        const meant = (c) => {
+            const m = THIS.exec(c);
+            return m ? spoken <= (m[1] ? Number(m[1]) || MANY[m[1].toLowerCase()] || 1 : 1) : spoken === 1 && BARE.test(c) && !EVERY.test(c) && !spokenOf(c).length;
+        };
+        for (const c of clauses) {
+            if (REFUSES.test(c) || ASKS.test(c))
+                continue;
+            if (CHANGE.test(c) ? at(c) || meant(c) : at(c) && YES_IN.test(c) && !HOLDS_BACK.test(c) && (offered || said.some(named)))
+                return true;
+            if (orders.test(c) && isNewPart(part))
+                return true;
+        }
+        const pieces = (t) => [...itemsOf(t).values(), ...t.split(/\n\s*\n|\n(?=\s*[-*•|])/).filter((p) => !itemsOf(p).size)]; // an item, a bullet, a paragraph
+        const quoted = (q) => at(q) || (offered && OFFERS.test(q) && !others(q) && !FILE_IN.test(q)) || (flat(q).length > 11 && said.some((t) => pieces(t).some((p) => named(p) && flat(p).includes(flat(q)))));
+        const bits = typed.split(/->|⇒/), ok = (b) => YES.test(b) && !ASKS.test(b) && !HOLDS_BACK.test(b);
+        if (bits.length > 1)
+            return bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n")));
+        if (!offered || /\?\s*$/.test(typed) || clauses.some((c) => HOLDS_BACK.test(c) && (at(c) || !others(c))))
+            return false;
+        const kept = clauses.map((c) => { const m = HOLDS_BACK.exec(c); return m ? (/\p{L}{4,}|\d/u.test(c.slice(m.index + m[0].length)) ? c.slice(0, m.index) : "") : c; }).join("\n"); // "all but law 29"
+        return (at(kept) || !others(kept)) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
+    });
+}
+function undecided(paths, transcript) {
+    const parts = new Map();
+    for (const p of paths) {
+        const at = partOf(p);
+        if (at)
+            parts.set(at.name, at);
+    }
+    if (!parts.size)
+        return [];
+    const talk = talkOf(transcript);
+    return [...parts.values()].filter((p) => !decidedPart(p, talk)).map((p) => p.name);
+}
+const YOU = "(?:bạn|anh|chị|user|người dùng)";
+const GUESS = /(?<![\p{L}\p{N}])(?:chắc|có lẽ|hình như|có vẻ|hẳn)(?: là)? (?:ý )?(?:của )?(?:bạn|anh|chị|user|người dùng) (?:muốn|cần|định|đang (?:nói|muốn|hỏi)|nói (?:về|tới)|ý|kêu|bảo)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:tôi|mình|em) (?:đoán|(?:tạm|tự|ngầm) (?:hiểu|cho)|giả định|cho rằng)(?: là)? (?:ý )?(?:bạn|anh|chị|user|người dùng)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:không|chưa|ko) (?:rõ|chắc)(?: ý)? (?:bạn|anh|chị|user|người dùng)[^.?\n]{0,60}(?<![\p{L}\p{N}])(?:nên )?tôi (?:cứ|tạm|chọn|làm)(?![\p{L}\p{N}])|\b(?:I(?:'ll| will)? (?:assume|guess|presume)|I'm (?:assuming|guessing)|my guess is|presumably)\s+(?:that )?(?:you|the user|the person)\b|\byou (?:probably|presumably) (?:want|mean)\b/iu;
+const ASKED = "a question to the person is still open";
+const STOPS = /^(?:[^\p{L}\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\d+(?=[.)]))(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*(?:khoan(?: (?:đã|hãy|khoan))*|(?:tạm )?(?:dừng|ngưng|ngừng)(?: (?:lại|đã|hết|ngay|liền|tay|làm|việc|đi|nha|cho t|cái))*|(?:đợi|chờ)(?: (?:đã|tí|chút|xíu|t|tao|mình))+|từ từ(?: đã)?|đừng (?:làm|chạy|sửa|đụng|động)(?: (?:gì|nữa|vội|tiếp|hết|cả|đã|nha|cho t))*|thôi(?: (?:dừng|khỏi|đừng \S+))?|stop(?: it| now| working| everything)?|wait|hold on|pause)[\s\p{P}]*$/iu;
+const ORDERS = /(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|làm|chạy|tiếp|cứ|ok\p{L}*|ừ+|được|dc|đc|đồng ý|duyệt|chốt|gửi|mở|đóng|tắt|cài|đẩy|push|commit|deploy|test|thử|dọn|tạo|dựng|nhắn|đưa|lên|dùng|xài|lấy|bật|trả|giữ|đồng bộ|sync|go|continue|proceed|start|build|make|run|do|use)(?![\p{L}\p{N}])/iu;
+const HELD_WHY = {"guess":"this turn says it goes by a guess of what the person wants, and nothing is changed on a guess (Do 4)","asked":"a question to the person is still open (Do 2): what it asks about is not done before they answer","stop":"the person said stop and has given no work since (Do 8)","refused":"the person refused a call or broke the turn off, and has said nothing since (Do 8)"};
+const HELD_TIP = " Reading and measuring stay open. Put the question in the reply with your own proposal, end the turn there, and act on their answer. There is no flag for this.";
+const ASKED_TIP = " This call is what you asked about ⇒ end the turn and wait. It is other work they already gave ⇒ run it again.";
+const isStop = (typed) => {
+    const all = clausesOf(typed);
+    return all.some((c) => STOPS.test(c)) && !all.some((c) => ORDERS.test(c) && !STOPS.test(c) && !REFUSES.test(c) && !ASKS.test(c));
+};
+function guessIn(text) {
+    const lines = text.normalize("NFC").replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l) && !/\?\s*$/.test(l));
+    return lines.find((l) => GUESS.test(l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " ").replace(/[^.?!\n]*\?/g, " "))) ?? null;
+}
+function questionIn(text) {
+    const lines = text.normalize("NFC").split("\n").filter((l) => l.trim() && !/^\s*>/.test(l)).slice(-3);
+    return lines.find((l) => /\?[\s*_)]*$/.test(l) && new RegExp(B + "(?:bạn|anh|chị|you)" + E, "iu").test(l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " "))) || null;
+}
+function heldIn(tail) {
+    const rows = [];
+    for (const line of tail.split("\n")) {
+        if (LOG_LINE.test(line))
+            continue;
+        if (line.includes(ASKED) && line.includes('"tool_result"')) {
+            rows.push({ nudged: true });
+            continue;
+        }
+        const broke = line.includes("The user doesn't want to ") || line.includes("[Request interrupted by user");
+        if (!broke && (line.includes('"type":"tool_result"') || !/"type":"(?:text|user|queued_command)"/.test(line)))
+            continue;
+        let o;
+        try {
+            o = JSON.parse(line);
+        }
+        catch {
+            continue;
+        }
+        if (o.isSidechain)
+            continue;
+        const no = broke ? refusedBy(o) : null, typed = no || (no === null ? typedBy(o) : "");
+        if (o.type === "assistant")
+            rows.push({ said: wordsOf(o.message && o.message.content) });
+        else if (typed)
+            rows.push({ typed });
+        else if (no !== null)
+            rows.push({ refused: true });
+    }
+    let i = rows.length - 1, nudged = false;
+    for (; i >= 0 && !rows[i].typed && !rows[i].refused; i--) {
+        if (rows[i].nudged) {
+            nudged = true;
+            continue;
+        }
+        const said = rows[i].said || "", guess = guessIn(said), ask = nudged ? null : questionIn(said);
+        if (guess)
+            return { why: "guess", line: guess.trim() };
+        if (ask)
+            return { why: "asked", line: ask.trim() };
+    }
+    if (i >= 0 && rows[i].refused)
+        return { why: "refused", line: "" }; // nothing typed since: a notice or a hook woke the agent
+    for (; i >= 0; i--) {
+        const { typed } = rows[i];
+        if (!typed)
+            continue;
+        if (isStop(typed))
+            return { why: "stop", line: typed.slice(0, 80) };
+        if (!ASKS.test(clausesOf(typed).pop() || ""))
+            return null; // a question asked after a stop does not lift it
+    }
+    return undefined;
+}
+function heldWord(file) {
+    const size = fs.statSync(file).size, fd = fs.openSync(file, "r");
+    try {
+        for (let n = 1 << 20;; n *= 8) {
+            const len = Math.min(n, size), buf = Buffer.alloc(len);
+            fs.readSync(fd, buf, 0, len, size - len);
+            const held = heldIn(buf.toString("utf8"));
+            if (held !== undefined || len === size)
+                return held || null;
+        }
+    }
+    finally {
+        fs.closeSync(fd);
+    }
+}
+
+let TRANSCRIPT = ""; // set by main()
+function denyHs(paths) {
+  let open = [];
+  try { open = TRANSCRIPT ? undecided(paths, TRANSCRIPT) : []; } catch { return; }
+  if (open.length) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: " + open.slice(0, 6).join(", ") + (open.length > 6 ? " and " + (open.length - 6) + " more" : "") + HS_WHY);
+}
+const holdHs = (rel) => denyHs([path.resolve(ROOT, String(rel))]);
+
+// what changes HS past the file tools: a part deleted or moved; a merge, a cherry-pick, a revert, a hard reset onto another tip, which bring
+// changes in without the commit hook; and the command that writes a learned word into a part and commits it
+function holdHsCommands(cmd) {
+  const paths = [];
+  let hidden = false;
+  try {
+    const bare = stripMessages(cmd), unq = (s) => String(s || "").replace(/^["']|["']$/g, "");
+    const drive = (p) => String(p).replace(/^\/([a-z])(?=\/|$)/i, "$1:"); // Git Bash writes /d/x; the letter case of a part's name is kept
+    for (const m of bare.matchAll(/\bgates\s+learn\s+["']?([A-Z][A-Za-z]*_\w+)/g)) paths.push(path.join(ROOT, "docs_template/_Store/x", m[1]));
+    let dir = process.cwd();
+    for (const seg of splitSegments(bare)) {
+      const words = (seg.match(/"[^"]*"|'[^']*'|\S+/g) || []).map(unq);
+      if (/^(?:cd|pushd|set-location|sl)$/i.test(words[0] || "") && words[1]) { dir = path.resolve(dir, drive(words[1])); continue; }
+      const g = words.findIndex((w) => /^(?:.*[\\/])?git(?:\.exe)?$/i.test(w)), gone = /^(?:rm|remove-item|ri|rmdir|rd|del|erase|unlink|mv|move|move-item|mi|ren|rename|rename-item|rni)$/i;
+      if (g < 0) { if (gone.test(words[0] || "")) for (const w of words.slice(1)) if (!w.startsWith("-")) paths.push(path.resolve(dir, drive(w))); continue; }
+      let at = dir, i = g + 1;
+      for (; i < words.length && words[i].startsWith("-"); i++) if (/^-[Cc]$/.test(words[i])) { if (words[i] === "-C") at = path.resolve(dir, drive(words[i + 1] || ".")); i++; }
+      const verb = words[i], args = words.slice(i + 1);
+      if (/^(?:commit|merge|cherry-pick|revert|am)$/.test(verb || "") && /core\.hookspath/i.test(seg)) hidden = true;
+      if (/^(?:rm|mv)$/.test(verb || "")) for (const w of args) if (!w.startsWith("-")) paths.push(path.resolve(at, drive(w)));
+      if (!/^(?:merge|cherry-pick|revert|reset)$/.test(verb || "") || (verb === "reset" && !args.includes("--hard"))) continue;
+      if (!fs.existsSync(path.join(at, "docs_template", "_Store"))) continue;
+      const refs = args.filter((a, k) => !a.startsWith("-") && !/^-(?:m|X|s|F)$/.test(args[k - 1] || ""));
+      for (const ref of refs) {
+        const how = verb === "merge" ? ["diff", "--name-only", "HEAD..." + ref] : verb === "reset" ? ["diff", "--name-only", "HEAD", ref] :
+          ref.includes("..") ? ["diff", "--name-only", ref] : ["show", "--name-only", "--format=", ref];
+        try {
+          const out = cp.execFileSync("git", ["-C", at, ...how, "--", "docs_template/_Store"], { encoding: "utf8", windowsHide: true, timeout: 10000, stdio: ["ignore", "pipe", "ignore"] });
+          for (const f of out.split(/\r?\n/)) if (f) paths.push(path.join(at, f));
+        } catch { /* git answers a wrong ref itself */ }
+      }
+    }
+  } catch { return; }
+  if (hidden) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: another core.hooksPath on a commit goes past the commit hook, which reads what the commit carries. There is no flag for this.");
+  if (paths.length) denyHs(paths);
+}
+
+// Does a shell command change something: a write, a delete, a commit, an install, a start or a stop, a run of a program that does one of
+// these. What only reads, measures or tests is no change: a person who says stop still wants their question answered.
+const CHANGERS = /^(?:rm|rmdir|rd|del|erase|unlink|mv|move|ren|rename|cp|copy|touch|mkdir|md|tee|ln|chmod|chown|truncate|dd|rsync|robocopy|scp|sftp|kill|pkill|taskkill|schtasks|sc|shutdown|reboot|docker|npx|pip3?|uv|winget|gh|(?:new|set|add|remove|move|copy|rename|clear|out|start|stop|restart|register|unregister|enable|disable|expand|compress|install|uninstall|send)-\w+|ni|ri|mi|cpi|ac)$/i;
+const NO_CHANGER = /^(?:out-(?:string|null|host)|set-location|add-type|start-sleep|set-strictmode|new-object|new-timespan)$/i;
+const GIT_LOOKS = /^(?:log|status|diff|show|branch|blame|grep|ls-files|ls-tree|ls-remote|rev-parse|rev-list|cat-file|describe|shortlog|remote|reflog|merge-base|for-each-ref|config|worktree|check-ignore|check-attr|count-objects|fetch|version|help)$/;
+const GIT_CHANGES = /\s(?:-[dDmMcCf]|--delete|--move|--copy|--force|--edit|--unset|--add|add|prune|remove|rename|set-url|expire)(?=\s|$)/;
+const ZEMORY_WRITES = /\b(?:init|sync|reindex|archive|migrate|store|learn|selfupdate|next|send|move|tidy|scan|import|embed|relocate|forget|use|give)\b|\bhook\s+(?:guard|install|uninstall)\b/;
+const RUNS_A_JOB = /[\w./\\-]*(?:deploy|publish|release|install|migrat|load|send|sync|build|make|run|push|job|task|fix)[\w-]*\.(?:m?js|cjs|ts|py|ps1|sh|bat|cmd)\b/i;
+const CODE_WRITES = /writeFile|appendFile|createWriteStream|rmSync|rmdirSync|unlink|renameSync|copyFile|cpSync|mkdirSync|\.write(?:_text|_bytes|lines)?\(|open\([^)\n]*,\s*["'][wax]|to_(?:csv|excel|sql|parquet)\(|\.save\(|shutil\.|os\.(?:remove|rename|replace|makedirs|mkdir)|WriteAll|sendmail|send_message|spawn|exec(?:File)?(?:Sync)?\(|subprocess/;
+const SQL_WRITES = /\b(?:insert\s+into|update\s+[\w.[\]"]+\s+set|delete\s+from|drop\s+(?:table|view|proc|database|login|user)|truncate\s+table|merge\s+into|(?:create|alter)\s+(?:or\s+(?:alter|replace)\s+)?(?:table|view|proc|function|database|login|user|index|schema|role))\b/i;
+function changes(cmd) {
+  for (const seg of splitSegments(stripMessages(cmd))) {
+    if (!seg.trim()) continue;
+    const plain = seg.replace(/"[^"]*"|'[^']*'/g, " Q "), word = cmdWordOf(seg);
+    for (const m of plain.matchAll(/(?<![-=])>{1,2}\s*(&?[^\s>&|;)]+)/g)) if (!/^(?:\/dev\/null|nul|\$null|&\d|\/tmp\/.*)$/i.test(m[1])) return true;
+    if (/^git(?:\.exe)?$/i.test(word)) {
+      const m = /\bgit(?:\.exe)?(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+([a-z][\w-]*)([\s\S]*)$/i.exec(plain);
+      if (m && (!GIT_LOOKS.test(m[1]) || (/^(?:branch|remote|config|worktree|reflog)$/.test(m[1]) && GIT_CHANGES.test(m[2])))) return true;
+      continue;
+    }
+    if (/^zemory/i.test(word) || (/^node$/i.test(word) && /\bcli\.js\b/.test(seg))) { if (ZEMORY_WRITES.test(plain) && !/\s--(?:check|dry-run|help)\b/.test(plain)) return true; continue; }
+    if (/^(?:npm|pnpm|yarn)$/i.test(word)) { if (!/\s(?:test|t|ls|list|view|outdated|audit|run\s+(?:test|lint|check|typecheck)\S*)\b/.test(plain)) return true; continue; }
+    if (CHANGERS.test(word) && !NO_CHANGER.test(word)) return true;
+    if (/^(?:sed|perl)$/i.test(word) && /\s-[a-zA-Z]*i|\s--in-place/.test(plain)) return true;
+    if (/^find$/i.test(word) && /\s-(?:delete|exec|execdir|ok)\b/.test(plain)) return true;
+    if (SEG_INTERP.test(word) || /^(?:sqlcmd|psql|mysql|sqlite3)$/i.test(word)) {
+      if (CODE_WRITES.test(cmd) || SQL_WRITES.test(cmd) || RUNS_A_JOB.test(plain)) return true;
+      const f = (/(?:^|\s)["']?([^\s"']+\.(?:m?js|cjs|ts|py|ps1|sh|sql))["']?(?=\s|$)/i.exec(seg) || [])[1];
+      try { if (f) { const body = fs.readFileSync(path.resolve(ROOT, canonPath(f)), "utf8").slice(0, 262144); if (CODE_WRITES.test(body) || SQL_WRITES.test(body)) return true; } } catch { /* not a file here */ }
+    }
+  }
+  return false;
+}
+const ACTS = /^(?:Write|Edit|MultiEdit|NotebookEdit|Agent|Task|Workflow|SendMessage)$|agent_give|account_use|project_merge/;
+function holdWord(tool, ti) {
+  let held = null;
+  try {
+    const shell = typeof ti.command === "string" && ti.command !== "";
+    if (!TRANSCRIPT || !(shell ? changes(ti.command) : ACTS.test(tool))) return;
+    held = heldWord(TRANSCRIPT);
+  } catch { return; }
+  if (held) deny("BLOCKED (guard layer 1): Rule_Keys_08_ClarifyFirst: " + HELD_WHY[held.why] + (held.line ? ":\n  " + held.line.slice(0, 160) + "\n" : ".") + (held.why === "asked" ? ASKED_TIP : HELD_TIP));
+}
 function outsideRoots() {
   if (OUTSIDE_OK) return OUTSIDE_OK;
   const list = [ROOT, os.tmpdir(), process.env.TEMP, process.env.TMP, path.join(os.homedir(), ".claude")];
@@ -707,6 +1114,7 @@ function hasRemote(root) {
 }
 
 function checkBash(cmd) {
+  holdHsCommands(cmd); // guard-src-14.ts
   const bare = stripMessages(cmd);
   const target = pushRoot(bare);
   // A push into ANOTHER repo that has a remote is judged by that repo: not this repo's local backup.
@@ -1161,7 +1569,7 @@ function checkBash(cmd) {
     if (!tok0 || tok0.startsWith("-")) return;
     const tok = inFolder(tok0, CUR_BASE, EXPAND);
     const rel = relToRoot(tok.replace(/\\/g, "/").replace(/^\.\//, ""));
-    if (isFlagFile(rel)) return;
+    if (isFlagFile(rel)) return; holdHs(rel);
     for (const prefix of POLICY.protected_write || []) {
       if (!underProtected(rel, prefix)) continue;
       // 08/12: what the repo fills in the harness (its ledgers, each frame's Cons.md, its own skills) is the repo's to write
@@ -1547,10 +1955,10 @@ function main() {
   const tool = payload.tool_name || "";
   const ti = payload.tool_input || {};
   // LAW HOLD (act-doors.cjs lawLatch): a block pointed at its law; every other call waits until the agent has read it whole
-  SID = String(payload.session_id || "");
+  SID = String(payload.session_id || ""); TRANSCRIPT = String(payload.transcript_path || "");
   let held = null;
   try { held = require(path.join(HERE, "act-doors.cjs")).lawLatch(payload, ROOT); } catch { held = null; }
-  if (held) deny(held);
+  if (held) deny(held); holdWord(tool, ti); // guard-src-14.ts
   // Recognise by the SHAPE of the call, not by a fixed list of NAMES.
   // Measured 2026-08-20: the guard only knew the name `Bash`, so EVERY command-guarding branch (an unrequested git push,
   // git add -A, secrets into git, recursive deletes) could be bypassed entirely by switching to the

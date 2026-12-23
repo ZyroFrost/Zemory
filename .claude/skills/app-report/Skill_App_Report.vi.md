@@ -1,5 +1,5 @@
 ---
-version: 91
+version: 93
 lang: vi
 ---
 
@@ -20,9 +20,10 @@ lang: vi
   3. chỉnh lại cỡ các panel để các hàng chia nhau chiều cao màn hình (v86): panel ít nội dung nhường chiều cao và bề rộng cho panel
      nhiều nội dung, bảng dài cuộn trong khung của chính nó. Panel chỉ thu tới mức còn đọc được: số và tên hiện đủ, chữ từ 12 px,
      không cái nào đè cái nào, donut không nhỏ hơn vòng của nó (15rem);
-  4. tách trang là cách cuối, chỉ khi cả ba cách trên gộp lại vẫn không vừa: phần còn lại sang trang khác của board (các tab)
-     hoặc màn hình khác của trang. Tách theo chủ đề của trang: panel và thẻ nói về nó đi cùng nhau, mỗi phần một câu hỏi, không cắt
-     theo chỗ hết trống (v90). Phần sau không cần có thẻ riêng.
+  4. tách trang là cách cuối, chỉ khi cả ba cách trên gộp lại vẫn không vừa: phần còn lại sang trang khác của board, trong
+     các tab đang có. Tab của board là của người dùng: agent đưa hình và số đo của trang rồi chờ lời họ trước khi thêm, dời hay đổi
+     tên một trang, và không bao giờ đặt tab, nút đánh số hay màn hình con bên trong trang (v93). [rp-one-tab-bar] Tách theo chủ đề
+     của trang: panel và thẻ nói về nó đi cùng nhau, mỗi phần một câu hỏi, không cắt theo chỗ hết trống (v90).
 - **Áp trên màn hình nào:** mọi màn hình máy tính nằm ngang trong danh sách (skill app-screens) rộng từ 1200 px và có vùng trang cao từ
   700 px. Điện thoại, màn dựng đứng và cửa sổ nhỏ hơn thì xếp chồng và cuộn.
 - **Trang chỉ được cuộn khi người dùng yêu cầu** cho đúng trang đó, và cuộn ít nhất có thể: gốc trang mang `data-rp-scroll="<lý do>"`,
@@ -49,7 +50,7 @@ lang: vi
   ngắn, hai tới bốn chữ; icon đứng cạnh, không chiếm dòng. [rp-card-three]
 - **Card nhỏ** (v87): vừa ba dòng cộng lề của khung, cao tối đa 9rem; chiều cao dư ra dành cho các panel bên dưới. [rp-card-three]
 - **Hàng card chỉ chứa card** — không chart, không bảng — card nào cũng có dòng %. **Ít nhất bốn ở trang tổng quan**, trang đầu của
-  board (board một trang thì trang đó là tổng quan); trang khác, và màn hình thứ hai trở đi của trang đã tách (`data-rp-screen="2"`…),
+  board (board một trang thì trang đó là tổng quan); trang khác
   có bao nhiêu tuỳ chủ đề, hoặc không có (v90): biểu đồ hay bảng nói thay cũng được. [rp-cards]
   (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card"; từ v90 chỉ trang tổng quan) Trang tổng quan thiếu thì bù cho đủ bốn, theo thứ tự: số liệu
   mà biểu đồ và bảng của chính trang đang đọc, giữ bộ lọc của chúng; rồi số liệu của các trang khác cùng dashboard mà dashboard đã
@@ -165,8 +166,15 @@ lang: vi
   tiêu đề xuống dòng giữa các từ, không bẻ giữa một từ; ma trận có trường cột hơn 24 giá trị (80 cửa hàng làm cột) lật lại, các
   giá trị đó thành dòng, màu đi theo ô; bảng chỉ đứng riêng một hàng khi các cột
   của nó cần (rp-panel-alone), dù report đặt nó rộng bao nhiêu (v87).
-- **Cột rộng đúng bằng thứ nó chứa** (v87): mã, ngày, con số chỉ rộng bằng giá trị dài nhất của nó; cột chữ dài nhận hết chỗ còn
-  lại, vẫn thiếu thì xuống dòng.
+- **Bề ngang của bảng chia cho các cột theo thứ tự này** (v87, v92):
+  1. mọi tiêu đề nằm trên một dòng, khi chữ trong các cột vẫn đủ chỗ;
+  2. cột có giá trị dài bằng nhau hoặc gần bằng nhau (mã, ngày, số lượng, số tiền) rộng bằng giá trị dài nhất hoặc tiêu đề của nó,
+     không rộng hơn;
+  3. phần dư chia cho các cột chữ dài (nội dung, tên món) theo độ dài trung bình của chữ trong cột; chỉ có một cột như vậy thì nó
+     nhận hết; vẫn thiếu thì chữ xuống dòng;
+  4. còn dư từ 40 % dòng trở lên mà không chữ nào cần ⇒ bảng chung dòng với panel khác (rp-table-slack);
+  5. nhiều cột số ngắn dưới tiêu đề dài ⇒ lấy số làm mốc bề rộng, tiêu đề xuống tối đa hai dòng: tiêu đề nào cần ba dòng thì cột của
+     nó rộng thêm tới khi còn hai. [rp-head-lines]
 - **Không chữ nào của bảng bị cắt** (v76): không "…", không chữ bị xén, không từ bị bẻ đôi qua hai dòng, ở tiêu đề, tên hay dòng
   tổng. Bảng giữ dòng của nó bằng cách cắt chữ là thiếu chỗ y như bảng tràn khỏi panel: hàng tách thành các dòng đều. Chỉ tên kẹp
   hai dòng (`-webkit-line-clamp`) được cắt. Áp cho mọi màn hình, cả điện thoại (v77): bảng trên điện thoại cuộn ngang trong khung của
@@ -176,7 +184,7 @@ lang: vi
   đầu không bao giờ là cột ôm phần chỗ thừa. [rp-table-slack]
 - **Bảng tự cân cột của chính nó** (v82): cột rộng hơn dòng dài nhất của nó quá 60 px nhường chỗ cho tiêu đề của cột khác đang
   xuống hai dòng, hay cho ô đang bị cắt - tiêu đề bị gãy trước, mỗi tiêu đề về một dòng, phần còn lại chia đều; cột đang bị cắt thì
-  không có chỗ để nhường. Khung tự làm việc này cho mọi `table[data-resize-id]` (shell 1.78.0): cột ngắn trọn một dòng, cột chữ dài
+  không có chỗ để nhường. Khung tự làm việc này cho mọi `table[data-resize-id]` (shell 1.79.2): cột ngắn trọn một dòng, cột chữ dài
   nhất nhận chỗ còn lại. App không tự đặt bề rộng cột ở đó và không đặt `max-width` lên chữ trong ô, vì như vậy cột không dùng được chỗ
   của nó (v84). [rp-col-slack]
 - **Không cột trống** (v15): ma trận không hiện cột mà mọi số đều trống, như Power BI không hiện mục không có dữ liệu (như dòng
@@ -343,7 +351,6 @@ lang: vi
 | `data-rp-cf` = `good` · `ok` · `warn` · `bad` | giá trị tô theo mức | mỗi mức một màu [rp-value-colour] |
 | `.rp-focus-btn` · `.bar-name` | nút phóng to của chart · tên của thanh xếp hạng | [rp-focus] [rp-rank-name] |
 | `aria-pressed="true"` trên `.rp-focus-btn` · `data-rp-focused` | visual đang phóng to (v29) | không bao giờ trắng [rp-focus-whole], hiện đủ số [rp-focus-figures] |
-| `data-rp-screen` = `1` · `2` … | từng màn hình của trang đã tách (v90) | từ màn hình thứ hai không đòi số card tối thiểu [rp-cards] |
 | `data-rp-cards-own` | gốc trang (v29) | chủ bảng đã chốt card riêng: không bù cho đủ bốn [rp-cards] |
 | `bg-label-<ô>` trên `.avatar-initial` | biểu tượng của mỗi thẻ chỉ số | tông của nó - thẻ mặc nền của khung [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | bảng · dòng tổng | [rp-table-few] [rp-table-style] |

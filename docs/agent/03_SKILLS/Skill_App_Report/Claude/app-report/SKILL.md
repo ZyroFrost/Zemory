@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 91
+version: 93
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v91 #595cd2630323
+from: _Store/03_SKILLS/Skill_App_Report @v93 #a8447922645b
 ---
 
 # app-report — the report pages of an app
@@ -27,9 +27,11 @@ from: _Store/03_SKILLS/Skill_App_Report @v91 #595cd2630323
   3. size the panels again so the rows share the height of the screen (v86): a panel with little in it gives height and width to
      one with more, a long table scrolls inside its own frame. A panel goes down only as far as it still reads: every figure and
      name shown at 12 px at least, none over another, a donut no smaller than its ring (15rem);
-  4. split the page last, only when 1-3 together do not fit it: the rest goes to another page of the board (its tabs) or
-     another screen of the page. It is split by the topics of the page: a panel and the cards that speak of it stay together, each
-     part one question, never cut where the room runs out (v90). A later part needs no cards of its own.
+  4. split the page last, only when 1-3 together do not fit it: the rest goes to another page of the board, in
+     the tabs it already has. The tabs of a board are the person's: an agent shows the page and its measures and waits for their
+     word before a page is added, moved or renamed, and never puts tabs, numbered buttons or screens inside a page (v93).
+     [rp-one-tab-bar] It is split by the topics of the page: a panel and the cards that speak of it stay together, each part one
+     question, never cut where the room runs out (v90).
 - **The screens it holds on:** every landscape desktop screen of the list (skill app-screens) at least 1200 px wide with 700 px of
   page area or more. A phone, an upright screen and a smaller window stack the page and scroll.
 - **A page scrolls only when the person asked for it**, for that page, and as little as it can: its root carries
@@ -54,8 +56,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v91 #595cd2630323
 ## 2. Cards
 
 - **A card row holds only cards** - no chart, no table in it - every card with its % line. **At least four on the overview**, the
-  first page of a board (a board of one page is its overview); any other page, and the second screen on of a split page
-  (`data-rp-screen="2"`…), has as many as its topic needs, or none (v90): a chart or a table may say it instead. [rp-cards]
+  first page of a board (a board of one page is its overview); any other page
+  has as many as its topic needs, or none (v90): a chart or a table may say it instead. [rp-cards]
   (v28, 19/11, Dashboard Cons_Gate_102 §18: "mỗi trang có ít nhất 4 card"; since v90 the overview only) An overview short of four tops them up, in this order:
   figures its own charts and tables read, with their filters kept; then figures of the other pages of the same board that
   the board has already loaded. A card that would show only "—" is dropped. Not for an export page (one table, no cards) or a
@@ -190,8 +192,15 @@ from: _Store/03_SKILLS/Skill_App_Report @v91 #595cd2630323
   panels: 3 + 2) - never the report's shares kept by cutting words; a header wraps between words, never inside one; a matrix whose
   column field has more than 24 values (80 stores as columns) turns over, those values becoming its rows, its colours with them;
   a table stands alone on its line only by what its columns need (rp-panel-alone), whatever width the report gave it (v87).
-- **A column is as wide as what it holds** (v87): a code, a date, a figure takes the width of its longest value and no more; the
-  column of long text takes all the room left, and wraps over lines when that is still short.
+- **The columns of a table are shared out in this order** (v87, v92):
+  1. every header stands on one line while the columns' own words still fit;
+  2. a column whose values are of one length or nearly (a code, a date, a count, an amount) is as wide as its longest value or
+     its header, and no wider;
+  3. the room left goes to the columns of long text (a content, a dish name), shared by the average length of what they hold;
+     one such column takes it all; text still too long wraps;
+  4. room left that no text needs, 40 % of the line or more ⇒ the table shares its line with another panel (rp-table-slack);
+  5. many columns of short figures under long headers ⇒ the figures set the widths and the headers wrap, to two lines at most:
+     one header that would need three widens its own column until it needs two. [rp-head-lines]
 - **No word of a table is cut** (v76): no "…", no clipped text, no word broken in two across lines, in a header, a name or a
   total. A table that keeps its line by cutting its words is short of room exactly as one that runs past its panel: the line
   splits into even lines. Only a name clamped to two lines (`-webkit-line-clamp`) is cut. On every screen, a phone too (v77):
@@ -202,7 +211,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v91 #595cd2630323
 - **A table balances its own columns** (v82): a column wider than its longest line by more than 60 px gives its room to a
   header of another column that breaks over two lines, or a cell that is cut - the wrapped headers first, each to one line,
   the rest shared evenly; a column that is itself cut has no room to give. The frame does it for every `table[data-resize-id]`
-  (shell 1.78.0): short columns whole on one line, the longest text takes the room left. The app draws no widths of its own there
+  (shell 1.79.2): short columns whole on one line, the longest text takes the room left. The app draws no widths of its own there
   and puts no `max-width` on the text of a cell, which would keep the column from using its room (v84). [rp-col-slack]
 - **No blank column** (v15): a matrix shows no column whose figures are all blank, as Power BI shows no member without data (as
   no blank row). [rp-blank-cols]
@@ -351,7 +360,6 @@ from: _Store/03_SKILLS/Skill_App_Report @v91 #595cd2630323
 | `data-rp-cf` = `good` · `ok` · `warn` · `bad` | a value coloured by its level | one colour per level [rp-value-colour] |
 | `.rp-focus-btn` · `.bar-name` | a chart's enlarge button · a ranking bar's name | [rp-focus] [rp-rank-name] |
 | `aria-pressed="true"` on `.rp-focus-btn` · `data-rp-focused` | the visual in focus (v29) | never blank [rp-focus-whole], its figures shown [rp-focus-figures] |
-| `data-rp-screen` = `1` · `2` … | each screen of a page split into several (v90) | from the second on, no least number of cards [rp-cards] |
 | `data-rp-cards-own` | the page root (v29) | the owner settled the cards: no top-up to four [rp-cards] |
 | `bg-label-<slot>` on `.avatar-initial` | the icon of each figure card | its tone - the card itself wears the frame's fill [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | a table · its total row | [rp-table-few] [rp-table-style] |

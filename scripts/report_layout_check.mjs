@@ -263,13 +263,11 @@ export const RULES = [
   // B. Cards (§2)
   rule('rp-cards', 'a card row holds only cards, every one with its % line; at least four on the overview, the first page of a board (v90)', `
     // (v90) the least of four is the overview's: the page named so, the open tab named so (or the first one when none is), a board
-    // with no other page. A later screen of a split page and any other page carry what their topic needs, or no card
+    // with no other page. Any other page carries what its topic needs, or no card
     const named = s => /^(tổng quan|overview)$/i.test((s || '').trim());
     const roots = [...document.querySelectorAll('[data-rp-page]')].filter(p => p.getClientRects().length && !p.querySelector('[data-rp-page]'));
     const needsFour = p => {
       if (!p) return true;
-      const parts = [...p.querySelectorAll('[data-rp-screen]')].filter(e => e.getClientRects().length), up = p.closest('[data-rp-screen]');
-      if (up ? Number(up.dataset.rpScreen) > 1 : parts.length && parts.every(e => Number(e.dataset.rpScreen) > 1)) return false;
       if (named(p.dataset.rpPage)) return true;
       if (roots.length > 1) return !roots.some(r => named(r.dataset.rpPage)) && p === roots[0];
       // the frame's tab cluster (its rows and its "more" menu), else the tabs drawn on the page
@@ -282,8 +280,7 @@ export const RULES = [
       if (!row.getClientRects().length) continue;
       if ([...row.querySelectorAll('svg, table')].some(e => !e.closest('.kpi-card'))) return 'a chart or a table inside the card row';
       const cards = [...row.querySelectorAll('.kpi-card')].filter(c => c.getClientRects().length && !c.parentElement.closest('.kpi-card'));
-      const later = Number(row.closest('[data-rp-screen]')?.dataset.rpScreen) > 1;
-      if (cards.length < 4 && !later && needsFour(row.closest('[data-rp-page]'))) return 'the card row of an overview holds ' + cards.length + ' card(s): at least four';
+      if (cards.length < 4 && needsFour(row.closest('[data-rp-page]'))) return 'the card row of an overview holds ' + cards.length + ' card(s): at least four';
       const bare = cards.find(c => !c.querySelector('[data-rp-pct]'));
       if (bare) return 'a card without its % line: ' + txt(bare).slice(0, 30);
       // (v28, Dashboard Cons_Gate_102 §18) a card that would show only "—" is dropped, never shown
@@ -735,6 +732,20 @@ export const RULES = [
       const slack = heads.filter(h => !short.has(h.cellIndex)).map(h => [h, h.getBoundingClientRect().width - (need.get(h.cellIndex) || 0)]).sort((a, b) => b[1] - a[1])[0];
       if (slack && slack[1] > 60) return 'a table holds ' + Math.round(slack[1]) + ' px of room in column "' + (slack[0].innerText || '').trim().slice(0, 20) +
         '" while ' + wrapped.slice(0, 3).map(w => w[1]).join(', ') + ': ' + name(v) + ' - balance its columns, the wrapped headers first';
+    }
+    return true;`),
+  rule('rp-head-lines', 'a header of a table stands on two lines at most: one that needs three widens its own column (v92)', `
+    if (innerWidth <= 768) return true;
+    for (const v of vis()) for (const h of v.querySelectorAll('table > thead > tr > th')) {
+      if (!h.getClientRects().length || !(h.innerText || '').trim()) continue;
+      const tops = [], w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) {
+        if (!n.textContent.trim() || n.parentElement.closest('.visually-hidden, svg')) continue;
+        const r = document.createRange(); r.selectNodeContents(n);
+        const least = (parseFloat(getComputedStyle(n.parentElement).fontSize) || 12) * .6;
+        for (const b of r.getClientRects()) if (b.width > 1 && !tops.some(t => Math.abs(t - b.top) < least)) tops.push(b.top);
+      }
+      if (tops.length > 2) return 'a header on ' + tops.length + ' lines, "' + h.innerText.trim().replace(/\\s+/g, ' ').slice(0, 30) + '": ' + name(v) + ' - widen its column until it needs two';
     }
     return true;`),
   rule('rp-panel-alone', 'no panel takes a line to itself: two a line at least, unless it is the only panel of its page, a chart of 28 groups or more, or a table whose words need 60 % of the line (v87)', `
@@ -1290,7 +1301,27 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       const own = f && f !== document.body && f !== document.documentElement, root = document.scrollingElement;
       view = own ? box(f).height : innerHeight, k = own ? view / (f.offsetHeight || view) : 1;
       const tall = Math.max(box(p).height, pages.length === 1 ? view + (own ? f.scrollHeight - f.clientHeight : root.scrollHeight - innerHeight) * k : 0), seen = view + more;
-      if (tall > seen + 8) return 'a page of ' + (tall / seen).toFixed(1) + ' screens (' + Math.round(tall) + ' px, the screen shows ' + Math.round(seen) + '): ' + what + ' - drop what is not essential, put visuals side by side, size the panels to share the height; only when none of it fits, split the page';
+      if (tall > seen + 8) return 'a page of ' + (tall / seen).toFixed(1) + ' screens (' + Math.round(tall) + ' px, the screen shows ' + Math.round(seen) + '): ' + what + ' - drop what is not essential, put visuals side by side, size the panels to share the height; none of it fits: show the person the page, never add tabs to it';
+    }
+    return true;`),
+  // (v93) the tabs of a board are the person's: a page past its screen has its panels sized again, it never gets a second line of
+  // tabs under the board's own. Red: a page dealt into screens (data-rp-screen); a numbered strip of buttons; a tab strip in the
+  // page, outside every visual, while visuals of that page are hidden. A switch of a measure or a view (unnumbered) passes.
+  rule('rp-one-tab-bar', 'a page has no tabs of its own under the tabs of its board: how a board is split is settled by the person, one screen is reached inside the page (v93)', `
+    for (const p of document.querySelectorAll('[data-rp-page]')) {
+      if (!p.getClientRects().length) continue;
+      const what = p.dataset.rpPage || 'a report page';
+      if (p.matches('[data-rp-screen]') || p.querySelector('[data-rp-screen]') || p.closest('[data-rp-screen]')) return 'a page dealt into screens of its own (data-rp-screen): ' + what;
+      for (const g of p.querySelectorAll('[role=tablist], [role=group], nav, .nav, .btn-group')) {
+        if (!g.getClientRects().length || g.closest('[data-rp-visual], [role=dialog], .modal, #page-tabs, .page-tabs-list, .board-tabs')) continue;
+        const b = [...g.querySelectorAll('button, a, [role=tab]')].filter(e => e.getClientRects().length);
+        if (b.length < 2) continue;
+        const on = b.filter(e => e.matches('.active, [aria-pressed=true], [aria-selected=true], [aria-current=page]')).length;
+        if (on !== 1) continue;
+        const numbered = b.every((e, i) => new RegExp('^' + (i + 1) + '\\\\s*([.)/:]|$)').test(txt(e)));
+        const strip = g.matches('[role=tablist], .nav-tabs, .nav-pills') && [...p.querySelectorAll('[data-rp-visual]')].some(v => !v.getClientRects().length);
+        if (numbered || strip) return 'a second line of tabs under the tabs of the board: ' + b.map(txt).join(' | ').slice(0, 80) + ' - in ' + what;
+      }
     }
     return true;`),
   rule('rp-no-page-scale', 'a report page is never scaled down to fit the screen: it keeps its size (v15), and what does not fit goes to another page (v85)', `
@@ -1527,6 +1558,9 @@ export const SELF_TEST = {
     `<div class="row"><div class="card" data-rp-visual="table" style="width:220px"><h6 data-rp-title>Cắt chữ</h6><table><thead><tr>` +
     `<th><span style="display:block;max-width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">NHÂN VIÊN</span></th><th style="width:12px;padding:0">Tổng</th></tr></thead>` +
     `<tbody><tr><td>A</td><td>1</td></tr></tbody></table></div></div>` +
+    // (v92) a header on four lines over a short figure [rp-head-lines]
+    `<div class="row"><div class="card" data-rp-visual="table" style="width:360px"><h6 data-rp-title>Theo ca</h6><table style="table-layout:fixed;width:340px"><thead><tr>` +
+    `<th style="width:290px">Ca</th><th style="width:50px">Tỷ lệ huỷ bill sau giờ</th></tr></thead><tbody><tr><td>Sáng</td><td>1</td></tr></tbody></table></div></div>` +
     // (v82) one column ~450 px wider than its words while another header breaks over two lines [rp-col-slack]
     `<div class="row"><div class="card" data-rp-visual="table" style="width:720px"><h6 data-rp-title>Theo đội</h6><table style="table-layout:fixed;width:700px"><thead><tr>` +
     `<th style="width:560px">Đội</th><th style="width:70px">%AD TC VS LM</th><th style="width:70px">Số</th></tr></thead>` +
@@ -1582,6 +1616,8 @@ export const SELF_TEST = {
     `<div class="bar-row" style="display:flex;width:400px"><span class="bar-name" style="width:10%">Nhà hàng có tên rất dài ở quận một</span><div style="flex:1"></div></div></div></div>` +
     `<table><tbody><tr><td data-rp-target="96" style="background:rgb(0, 122, 54)">96%</td></tr><tr><td data-rp-target="104" style="background:rgb(0, 122, 54)">104%</td></tr>` +
     `<tr><td data-rp-cf="good" style="background:rgb(0, 122, 54)">A</td></tr><tr><td data-rp-cf="good" style="background:rgb(240, 240, 240)">A</td></tr></tbody></table>` +
+    // (v93) a second line of tabs inside the page
+    `<div role="group"><button aria-pressed="true">1. Doanh thu</button><button aria-pressed="false">2. Chi phí</button></div>` +
     // (v15) cards out of line with the panels under them · a page scaled down · a blank column · a field name as header · a sentence in a cell
     `<div class="row" data-rp-visual="cards" style="margin-top:60px">${card('Một', '1', '+1,0% MoM', 'up', 'text-success')}${card('Hai', '2', '+1,0% MoM', 'up', 'text-success')}</div>` +
     `<div class="row"><div class="card" data-rp-visual="chart" style="width:300px"><h6 data-rp-title>Hẹp</h6><svg width="60" height="60"></svg></div><div class="card" data-rp-visual="chart" style="flex:1"><h6 data-rp-title>Rộng</h6><svg width="60" height="60"></svg></div></div>` +
