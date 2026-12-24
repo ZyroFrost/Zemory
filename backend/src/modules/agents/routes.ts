@@ -1,7 +1,7 @@
 /**
  * plan/44 — the HTTP routes of the management tree, one entry from `ui.ts`: GET /agents-tree (the tree and the templates on
  * HS) · POST /agents/add (a new agent of one repo, written into that repo's marker) · GET /agents/runs (the run ledger) ·
- * POST /agents/approve · /agents/reject (the person's button on a pending handoff, Rule_Gate_105 Do 6) · GET /agents/room (§5a).
+ * POST /agents/approve · /agents/reject (the person's button on a pending handoff, Rule_Gate_105 Do 6) · GET /agents/room (§5a; `?mem=0` = without the RAM of each process).
  */
 import type { IncomingMessage } from "node:http";
 import { listKnownProjects } from "../../projects.js";
@@ -44,7 +44,7 @@ export async function agentsRoute(req: IncomingMessage, p: string): Promise<unkn
     } catch (e) { return fail(e); }
   }
   if (p === "/agents/room") {
-    try { return { ok: true, ...(await agentRoom()) }; } catch (e) { return fail(e); }
+    try { return { ok: true, ...(await agentRoom(!/[?&]mem=0(&|$)/.test(req.url ?? ""))) }; } catch (e) { return fail(e); }
   }
   if (p === "/agents/runs") {
     try { return { ok: true, runs: listRuns().slice(-100).reverse() }; } catch (e) { return fail(e); }

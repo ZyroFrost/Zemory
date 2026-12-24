@@ -185,9 +185,9 @@
       </section>
 
       <!-- PROJECTS (list -> detail: Harness|Graph|Checks) -->
-      <!-- multi chat (trial page 22/12): rooms · the thread · who is in the room; drawn by rooms.js -->
+      <!-- multi chat: one panel of rooms and agents with the state of each · the thread; drawn by rooms.js -->
       <section class="screen" data-s="chat">
-        <div class="grid grow rzgrid rm3col" style="grid-template-columns:var(--rooms,220px) 8px 1fr 8px var(--roomm,220px)">
+        <div class="grid grow rzgrid rm-grid" style="grid-template-columns:var(--rooms,260px) 8px 1fr">
           <div class="card"><div class="card-h"><div class="t" data-i18n="rm.rooms">Phòng</div><button class="btn sm" id="rmNew" data-i18n="rm.new">Tạo phòng</button></div>
             <div class="card-b">
               <div id="rmForm" class="rm-form" style="display:none">
@@ -199,7 +199,7 @@
             </div>
           </div>
           <div class="seam" data-seam="rooms"></div>
-          <div class="card rm-mid"><div class="card-h"><button class="btn sm rm-tog" data-side="rooms" data-i18n-aria="rm.rooms" data-i18n-title="rm.rooms" aria-label="Phòng" title="Phòng">☰</button><div class="t" id="rmTitle">—</div><button class="btn sm rm-tog" data-side="members" data-i18n-aria="rm.members" data-i18n-title="rm.members" aria-label="Trong phòng" title="Trong phòng">👥</button><button class="btn sm" id="rmDel" style="display:none" data-i18n="rm.del">Xoá phòng</button></div>
+          <div class="card rm-mid"><div class="card-h"><button class="btn sm rm-tog" data-side data-i18n-aria="rm.rooms" data-i18n-title="rm.rooms" aria-label="Phòng" title="Phòng">☰</button><div class="t" id="rmTitle">—</div><button class="btn sm" id="rmDel" style="display:none" data-i18n="rm.del">Xoá phòng</button></div>
             <div id="rmAsk" class="chat-ask"></div>
             <div id="rmList" class="chat-list"><div class="muted" data-i18n="chat.loading">Đang tải…</div></div>
             <div class="chat-send">
@@ -207,8 +207,6 @@
               <button id="rmGo" class="btn primary sm" data-i18n="chat.send">Gửi</button>
             </div>
           </div>
-          <div class="seam" data-seam="roomm" data-seam-side="after"></div>
-          <div class="card"><div class="card-h"><div class="t" data-i18n="rm.members">Trong phòng</div></div><div class="card-b" id="rmMembers"></div></div>
         </div>
       </section>
       <section class="screen" data-s="projects">

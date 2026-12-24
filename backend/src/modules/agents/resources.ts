@@ -8,6 +8,7 @@ import { execFile } from "node:child_process";
 import { basename } from "node:path";
 import { freemem, totalmem } from "node:os";
 import { liveSessions } from "../../jobs/session-watch.js";
+import { isAsking } from "./asking.js";
 import { listRuns } from "./runs.js";
 
 const AGENT_IMAGES = /^(claude|codex)(\.exe)?$/i;
@@ -47,11 +48,12 @@ export function agentProcessMemory(): Promise<Map<number, number>> {
 
 export interface RoomSession { pid?: number; name: string; repo: string; root: string; state: string; mb: number | null }
 
-/** The agent room as the Projects page shows it. */
-export async function agentRoom(): Promise<{ freeMb: number; totalMb: number; sessions: RoomSession[]; running: number; waiting: number; stalled: number }> {
-  const mem = await agentProcessMemory();
+/** The agent room as the Projects page shows it. The Chat page reads it every 4 s and shows no RAM: it asks without the probe, which
+ *  took 1.3-2.5 s on a busy machine (24/12). */
+export async function agentRoom(withMemory = true): Promise<{ freeMb: number; totalMb: number; sessions: RoomSession[]; running: number; waiting: number; stalled: number }> {
+  const mem = withMemory ? await agentProcessMemory() : new Map<number, number>();
   const sessions = liveSessions().map((s) => ({
-    pid: s.pid, name: s.name, repo: basename(s.cwd.replace(/[\\/]+$/, "")), root: s.cwd, state: s.state, mb: s.pid && mem.has(s.pid) ? mem.get(s.pid)! : null,
+    pid: s.pid, name: s.name, repo: basename(s.cwd.replace(/[\\/]+$/, "")), root: s.cwd, state: s.state === "idle" && isAsking(s.session) ? "waiting" : s.state, mb: s.pid && mem.has(s.pid) ? mem.get(s.pid)! : null,
   }));
   const runs = listRuns();
   const count = (st: string): number => runs.filter((r) => r.status === st).length;

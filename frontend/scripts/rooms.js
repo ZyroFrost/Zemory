@@ -6,7 +6,8 @@
 var zRooms = (function () {
   var KEY = 'zemory.rooms', STEWARD = 'zemory', TAIL = 60, MORE = 240, SHOWN = 400, TICK = 4000, DAYS = 7;
   var recent = {}, recentAt = 0, tails = {}; // repo -> its name, for the repos used lately · repo -> how many messages are read
-  var open = [], cur = null, cache = {}, pending = [], asks = [], timer = null, known = false, grew = false, loading = false, again = false, lastHtml = '';
+  var open = [], cur = null, cache = {}, pending = [], asks = [], timer = null, known = false, looked = false, grew = false, loading = false, again = false, lastHtml = '', lastRooms = '';
+  var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function low(s) { return String(s || '').toLowerCase(); }
@@ -16,14 +17,19 @@ var zRooms = (function () {
   function stateOf(repo) {
     if (asks.some(function (x) { return low(x.repo) === repo; })) return 'waiting'; // it asks for a permission: seen from every room
     if (!known) return 'unknown'; // the list has not arrived: never called closed
-    var st = open.filter(function (x) { return low(x.repo) === repo; }).map(function (x) { return x.state; });
-    return ['waiting', 'stuck', 'working', 'idle'].filter(function (s) { return st.indexOf(s) >= 0; })[0] || 'off';
+    return strongest(open.filter(function (x) { return low(x.repo) === repo; }).map(function (x) { return x.state; }));
   }
+  function strongest(states) { return ORDER.filter(function (s) { return states.indexOf(s) >= 0; })[0] || 'off'; }
   function repos() { var seen = {}; return open.concat(asks).map(function (s) { return low(s.repo); }).concat(Object.keys(recent)).filter(function (r) { return !seen[r] && (seen[r] = 1); }).sort(); }
+  /** The repos in the order the person manages them: the ones asking or stuck, the other open ones by name, then the closed ones.
+   *  Held back until the open sessions are known, so a repo never jumps from one group to the other while the page loads. */
   function rooms() {
+    var rs = !looked ? [] : repos().filter(function (r) { return r !== STEWARD; }).map(function (r) {
+      var st = stateOf(r), first = st === 'waiting' || st === 'stuck';
+      return { id: 'repo:' + r, name: nameOf(r), members: [r], grp: st === 'off' ? 'off' : 'repo', rank: st === 'off' ? 2 : first ? 0 : 1 };
+    }).sort(function (a, b) { return a.rank - b.rank; });
     return [{ id: 'steward', name: t('rm.steward'), members: [STEWARD], grp: 'top' }]
-      .concat(made().map(function (r) { return { id: r.id, name: r.name, members: r.members, grp: 'made' }; }))
-      .concat(repos().filter(function (r) { return r !== STEWARD; }).map(function (r) { return { id: 'repo:' + r, name: nameOf(r), members: [r], grp: 'repo' }; }));
+      .concat(made().map(function (r) { return { id: r.id, name: r.name, members: r.members, grp: 'made' }; })).concat(rs);
   }
   // a repo room kept from last time is itself before the lists have arrived, never the steward for a moment
   function room() {
@@ -41,29 +47,32 @@ var zRooms = (function () {
     });
     return out;
   }
-  function dot(st) { return '<span class="rm-dot ' + st + '" title="' + esc(word(st)) + '"></span>'; }
   function word(st) { return st === 'unknown' ? '…' : t(st === 'off' ? 'rm.off' : 'ag.ss_' + st); }
 
+  /** One row of the panel: a dot, a name, the state in words (left out where the group's title says it). */
+  function entry(attr, name, st, silent) {
+    return '<button class="rm-row" data-st="' + st + '" ' + attr + '><span class="rm-dot ' + st + '"></span><span class="rm-name">' + esc(name) + '</span>' +
+      (silent ? '' : '<span class="rm-st">' + esc(word(st)) + '</span>') + '</button>';
+  }
+  /** The one panel of the page: every room with its state; a shared room that is open lists its repos under it, a click writes to one. */
   function drawRooms() {
     var now = room().id, last = '', h = '';
     rooms().forEach(function (r) {
       if (r.grp !== last && r.grp !== 'top') h += '<div class="sys-grp">' + esc(t('rm.g_' + r.grp)) + '</div>';
       last = r.grp;
-      h += '<button class="rm-row' + (r.id === now ? ' on' : '') + '" data-rm="' + esc(r.id) + '">' +
-        (r.members.length === 1 ? dot(stateOf(r.members[0])) : '<span class="rm-n">' + r.members.length + '</span>') +
-        '<span class="rm-name">' + esc(r.name) + '</span></button>';
+      var on = r.id === now;
+      h += entry('data-rm="' + esc(r.id) + '"' + (on ? ' aria-current="true"' : ''), r.name, strongest(r.members.map(stateOf)), r.grp === 'off');
+      if (on && r.members.length > 1) h += '<div class="rm-in">' + r.members.map(function (m) {
+        return entry('data-at="' + esc(m) + '" title="' + esc(t('rm.atTip')) + '"', nameOf(m), stateOf(m));
+      }).join('') + '</div>';
     });
-    if (el('rmRooms').innerHTML !== h) el('rmRooms').innerHTML = h;
+    if (h !== lastRooms) el('rmRooms').innerHTML = lastRooms = h;
   }
-  function drawMembers() {
+  function drawHead() {
     var r = room();
     el('rmTitle').textContent = r.name;
     el('rmDel').style.display = r.grp === 'made' ? '' : 'none';
     el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : stateOf(r.members[0]) === 'off' ? 'rm.phOff' : 'rm.phOne').replace('{n}', nameOf(r.members[0]));
-    el('rmMembers').innerHTML = r.members.map(function (m) {
-      return '<button class="rm-row" data-at="' + esc(m) + '" title="' + esc(t('rm.atTip')) + '">' + dot(stateOf(m)) +
-        '<span class="rm-name">' + esc(nameOf(m)) + '</span><span class="muted rm-st">' + esc(word(stateOf(m))) + '</span></button>';
-    }).join('');
   }
 
   function lines(repo) {
@@ -127,7 +136,7 @@ var zRooms = (function () {
         '<button class="btn sm" data-allow="1">' + esc(t('chat.allow')) + '</button><button class="btn sm" data-allow="0">' + esc(t('chat.deny')) + '</button></div></div>';
     }).join('');
   }
-  function draw() { drawRooms(); drawMembers(); drawAsks(); drawThread(); }
+  function draw() { drawRooms(); drawHead(); drawAsks(); drawThread(); }
 
   /** One member: its newest session on this machine; the messages are read again only when that session moved. */
   function pull(repo) {
@@ -149,6 +158,8 @@ var zRooms = (function () {
   function refresh() {
     if (loading) { again = true; return; }
     loading = true;
+    // the states go first and are drawn on their own: the cheapest answer, and the daemon serves one request at a time
+    var states = zGet('/agents/room?mem=0').then(function (d) { if (d && d.ok) { open = d.sessions || []; known = true; } }).catch(function () {}).then(function () { looked = true; drawRooms(); });
     // first look at a room: its thread is asked for beside the lists, not after them
     var first = room().members.filter(function (m) { return !cache[m]; });
     if (first.length) Promise.all(first.map(pull)).then(draw);
@@ -157,7 +168,7 @@ var zRooms = (function () {
       zGet('/sessions?limit=200').then(function (d) { recent = lately(d && d.items, Date.now()); draw(); }).catch(function () { recentAt = 0; });
     }
     Promise.all([
-      zGet('/agents/room').then(function (d) { if (d && d.ok) { open = d.sessions || []; known = true; } }).catch(function () {}),
+      states,
       zGet('/approvals').then(function (d) { asks = (d && d.pending) || []; }).catch(function () {}),
     ]).then(function () { draw(); return Promise.all(room().members.map(pull)); }).then(draw).finally(function () {
       loading = false;
@@ -211,16 +222,17 @@ var zRooms = (function () {
     keep(made().concat([{ id: id, name: name, members: ms }]));
     form(false); pick(id);
   }
-  function side(which) { var g = document.querySelector('.rm3col'), on = which && !g.classList.contains('d-' + which); g.classList.remove('d-rooms', 'd-members'); if (on) g.classList.add('d-' + which); }
-  function pick(id) { cur = id; side(null); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} lastHtml = ''; draw(); refresh(); }
+  /** Narrow screens: the panel is a drawer over the thread. */
+  function drawer(on) { document.querySelector('.rm-grid').classList.toggle('d-rooms', on); }
+  function pick(id) { cur = id; drawer(false); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} lastHtml = ''; draw(); refresh(); }
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('.screen[data-s="chat"]')) return;
     var q = function (s) { return e.target.closest(s); }, b;
     if ((b = q('[data-rm]'))) return pick(b.dataset.rm);
-    if ((b = q('[data-side]'))) return side(b.dataset.side);
+    if (q('[data-side]')) return drawer();
     if (q('[data-more]')) { room().members.forEach(function (m) { tails[m] = MORE; }); grew = true; q('[data-more]').disabled = true; return refresh(); }
-    if ((b = q('[data-at]'))) { side(null); var i = el('rmIn'); if (room().members.length > 1) i.value = '@' + b.dataset.at + ' ' + i.value; i.focus(); return; }
+    if ((b = q('[data-at]'))) { drawer(false); var i = el('rmIn'); if (room().members.length > 1) i.value = '@' + b.dataset.at + ' ' + i.value; i.focus(); return; }
     if (q('#rmGo')) return send();
     if (q('#rmNew')) return form(el('rmForm').style.display === 'none');
     if (q('#rmSave')) return save();

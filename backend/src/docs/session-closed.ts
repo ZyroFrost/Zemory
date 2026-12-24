@@ -79,7 +79,7 @@ export function lastAnswerAt(size: number, readTail: (bytes: number) => string):
 }
 
 /** The last `bytes` of a file as text. */
-function tailOf(file: string, size: number, bytes: number): string {
+export function tailOf(file: string, size: number, bytes: number): string {
   const fd = openSync(file, "r"), buf = Buffer.alloc(bytes);
   try { readSync(fd, buf, 0, bytes, size - bytes); } finally { closeSync(fd); }
   return buf.toString("utf8");
