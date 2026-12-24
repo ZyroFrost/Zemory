@@ -36,7 +36,7 @@ export const WAITS_ON = new RegExp([
   B + YOU + " (?:chốt|duyệt|chọn|quyết|xác nhận) giúp" + E, B + YOU + " (?:trả lời|gõ|chốt|duyệt|đồng ý|chọn) xong,? (?:thì )?(?:tôi|mình|em)" + E,
   "\\b(?:shall I|should I|do you want me to|want me to|if you (?:agree|approve|want)|let me know if|awaiting your|waiting for your)\\b",
 ].join("|"), "iu");
-/** The wait words a report also uses for what waits elsewhere (24/12: a AppServer status line about a fix waiting on a branch held
+/** The wait words a report also uses for what waits elsewhere (24/12: an app repo's status line about a fix waiting on a branch held
  *  every change for two hours; a ledger note listing what waits on the person held its own write 31 times). They ask only where
  *  the agent itself waits: at the head of a sentence, right after its own I, as the label of a short head, as a wait that ends
  *  its sentence on a colon, or after a short pointing head. A negation or a "when/after" before them takes the ask away. */

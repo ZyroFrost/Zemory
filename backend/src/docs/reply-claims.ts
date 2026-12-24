@@ -140,7 +140,7 @@ const theirs = (l: string): boolean => ONLY_THEIRS.test(HARMLESS.test(l) ? l.rep
 // stopped the replies that asked it and so pushed the agent to guess; an ask another law demands passes.
 export const CLARIFIES = /(?<![\p{L}])(?:chưa|không|ko) (?:rõ|chắc|hiểu)(?![\p{L}])|(?<![\p{L}])ý (?:của )?(?:bạn|anh|chị)(?![\p{L}])|(?<![\p{L}])(?:nào|gì|đâu|hay)(?![\p{L}])[^?\n]*\?|\b(?:unclear|did you mean|which)\b/iu;
 
-// 24/12 (the person, "ok duyệt cả 2"): a reply that asks for their approval waits rightly. AppServer 23/12: "Bạn đồng ý thì mình làm luôn" was sent
+// 24/12 (the person, "ok duyệt cả 2"): a reply that asks for their approval waits rightly. An app repo, 23/12: "Bạn đồng ý thì mình làm luôn" was sent
 // back, and the agent changed a settled design before the person had answered.
 export const APPROVAL = /(?<![\p{L}])(?:đồng ý|duyệt|gật(?: đầu)?|cho phép|xin phép)(?![\p{L}])|\b(?:approv(?:e|al)|agree)\b/iu;
 
