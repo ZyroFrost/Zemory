@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
@@ -19,7 +19,6 @@ File được sửa giữ nguyên kiểu xuống dòng (CRLF vẫn là CRLF). S�
 4. File ghép từ file khác lấy kiểu xuống dòng của file nguồn.
 5. Đang lệch ⇒ chuyển dứt điểm một lần trong một commit riêng có nhãn, chứng minh bằng `git diff --ignore-cr-at-eol` rỗng; không
    nắn ngược.
-6. Đếm CRLF theo byte (Python đọc file dạng byte), không dùng `grep -c $'\r$'` của Git Bash, vì trên Windows nó đếm sai.
 
 ## Ví dụ
 - Tình huống: hai phiên cùng sửa một file chuẩn dùng xuống dòng kiểu Windows.
@@ -31,5 +30,3 @@ File được sửa giữ nguyên kiểu xuống dòng (CRLF vẫn là CRLF). S�
   `>` của PowerShell ghi đè file LF trên Windows (nó ghi CRLF; `Get-Content -Raw … | Set-Content -NoNewline` thì qua, lần ghi
   `-NoNewline` mà `-Value` không có CR cũng qua, vì nó ghi đúng chữ được đưa), `unix2dos` · `dos2unix` (Do 2, 3, 4).
 - Do 1, 5; judgment: `.gitattributes` có chốt kiểu xuống dòng không là lựa chọn của repo, và commit chuyển đổi một lần đọc từ lịch sử.
-- Do 6; judgment: CRLF được đếm bằng cách nào thì đọc từ lệnh đã đếm.
-- Guard hook `hook_crcount.cjs`: lệnh `grep` đếm (`-c`, hay nối sang `wc -l`) ký tự xuống dòng CR bị chặn (Do 6).
