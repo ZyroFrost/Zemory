@@ -69,7 +69,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 31 | `.claude/skills/harness-session-close/flow.json` | 96 |
 | 32 | `.claude/skills/harness-session-open/SKILL.md` | 149 |
 | 33 | `.claude/skills/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 134 |
-| 34 | `.claude/skills/harness-session-open/scripts/tab_title.ps1` | 59 |
+| 34 | `.claude/skills/harness-session-open/scripts/tab_title.ps1` | 101 |
 | 35 | `.claude/skills/harness-session-open/scripts/type_line.ps1` | 68 |
 | 36 | `.claude/skills/harness-structure/SKILL.md` | 151 |
 | 37 | `.claude/skills/harness-structure/Skill_Harness_Structure.vi.md` | 145 |
@@ -451,12 +451,12 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 413 | `docs/agent/03_SKILLS/Skill_Harness_SessionClose/gate.json` | 79 |
 | 414 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/SKILL.md` | 149 |
 | 415 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/Skill_Harness_SessionOpen.vi.md` | 134 |
-| 416 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/scripts/tab_title.ps1` | 59 |
+| 416 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/scripts/tab_title.ps1` | 101 |
 | 417 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Claude/harness-session-open/scripts/type_line.ps1` | 68 |
 | 418 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.md` | 149 |
 | 419 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/Skill_Harness_SessionOpen.vi.md` | 134 |
 | 420 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/gate.json` | 40 |
-| 421 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/tab_title.ps1` | 59 |
+| 421 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/tab_title.ps1` | 101 |
 | 422 | `docs/agent/03_SKILLS/Skill_Harness_SessionOpen/scripts/type_line.ps1` | 68 |
 | 423 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/SKILL.md` | 151 |
 | 424 | `docs/agent/03_SKILLS/Skill_Harness_Structure/Claude/harness-structure/Skill_Harness_Structure.vi.md` | 145 |
