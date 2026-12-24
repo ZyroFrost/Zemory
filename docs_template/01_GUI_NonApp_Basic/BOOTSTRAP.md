@@ -259,7 +259,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 221 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep/gate.json` | 109 |
 | 222 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/Rule_Gate_29_CodeLanguage.md` | 44 |
 | 223 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/Rule_Gate_29_CodeLanguage.vi.md` | 35 |
-| 224 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/gate.json` | 296 |
+| 224 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage/gate.json` | 318 |
 | 225 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese/Rule_Gate_31_NoBrokenVietnamese.md` | 49 |
 | 226 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese/Rule_Gate_31_NoBrokenVietnamese.vi.md` | 39 |
 | 227 | `docs/agent/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese/gate.json` | 132 |

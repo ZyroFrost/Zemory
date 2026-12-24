@@ -159,7 +159,19 @@
     {"note": "a technical log written in Vietnamese", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/a.ts", "content": "console.log('Đã xong bước 1');\n"}, "policy": {"flags_dir": "docs/hooks"}},
     {"note": "a Vietnamese comment in a PowerShell script", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "scripts/a.ps1", "content": "# kiểm tra đường dẫn\n$x = 1\n"}, "policy": {"flags_dir": "docs/hooks"}},
     {"note": "a Vietnamese comment in SQL", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "db/a.sql", "content": "-- lấy doanh thu\nSELECT 1;\n"}, "policy": {"flags_dir": "docs/hooks"}},
-    {"note": "a Vietnamese comment written by a heredoc", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.ts <<'X'\n// tính tổng\nexport const a = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}}
+    {"note": "a Vietnamese comment written by a heredoc", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.ts <<'X'\n// tính tổng\nexport const a = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Vietnamese file name given by a redirect", "files": {}, "tool_name": "Bash", "tool_input": {"command": "echo x > scripts/bao-cao-thang.txt"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Vietnamese file name given by a heredoc", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > scripts/bao-cao-thang.py <<'X'\nx = 1\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "mv gives a new Vietnamese name", "files": {"scripts/a.js": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "mv scripts/a.js scripts/bao-cao-thang.js"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "cp gives a new Vietnamese name", "files": {"scripts/a.js": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "cd scripts && cp a.js bang-luat.js"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "git mv gives a new Vietnamese name", "files": {"scripts/a.js": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "git mv scripts/a.js scripts/bao-cao-thang.js"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "Set-Content to a Vietnamese name", "files": {}, "tool_name": "PowerShell", "tool_input": {"command": "Set-Content scripts/bao-cao-thang.txt x"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "Rename-Item to a Vietnamese name", "files": {"scripts/a.js": "x\n"}, "tool_name": "PowerShell", "tool_input": {"command": "Rename-Item scripts/a.js bao-cao-thang.js"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a script inside the command writes a Vietnamese name", "files": {}, "tool_name": "Bash", "tool_input": {"command": "node -e \"require('fs').writeFileSync('scripts/bao-cao-thang.js','x')\""}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Python line opens a Vietnamese name to write", "files": {}, "tool_name": "Bash", "tool_input": {"command": "python -c \"open('thieu-dong-dim.csv','w').write('x')\""}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a workflow named in Vietnamese: its script file takes the name", "files": {}, "tool_name": "Workflow", "tool_input": {"script": "export const meta = {\n  name: 'luat-viec-dem',\n  description: 'Read the laws changed at night'\n}\nreturn 1\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a git branch named in Vietnamese", "files": {}, "tool_name": "Bash", "tool_input": {"command": "git switch -c luat-viec-dem"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a scratch file in the temp folder named in Vietnamese", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "../_scratch_names/bang-luat.js", "content": "x\n"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
     {
@@ -278,7 +290,16 @@
       }
     },
     {"note": "a label a reader sees stays Vietnamese", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "src/a.tsx", "content": "const label = 'Đã lưu';\ntoast.success('Đã lưu');\n"}, "policy": {"flags_dir": "docs/hooks"}},
-    {"note": "two dashes inside an SQL string are data", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "db/b.sql", "content": "SELECT 'a--b' AS x;\n"}, "policy": {"flags_dir": "docs/hooks"}}
+    {"note": "two dashes inside an SQL string are data", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "db/b.sql", "content": "SELECT 'a--b' AS x;\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a file someone sent moves and keeps its name", "files": {"in/Báo cáo.csv": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "mv \"in/Báo cáo.csv\" \"archive/Báo cáo.csv\""}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a file that is read has the name it has", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat \"Báo cáo.csv\" | head -3"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a place that is neither the repo nor the temp folder", "files": {}, "tool_name": "Bash", "tool_input": {"command": "echo x > \"/srv/share/Báo cáo.txt\""}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "Vietnamese text written to a file with an English name", "files": {}, "tool_name": "Bash", "tool_input": {"command": "echo \"Kết quả đo\" > out/result.txt"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a downloaded file keeps its sender's name", "files": {}, "tool_name": "Bash", "tool_input": {"command": "curl -o \"Bảng kê.pdf\" https://example.com/f"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "an old Vietnamese branch is deleted, none is made", "files": {}, "tool_name": "Bash", "tool_input": {"command": "git branch -d luat-viec-dem"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a workflow with an English name and a Vietnamese description a person reads", "files": {}, "tool_name": "Workflow", "tool_input": {"script": "export const meta = {\n  name: 'night-laws',\n  description: 'Đọc các luật đổi trong đêm'\n}\nreturn 1\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "PowerShell: a folder ending in a backslash before the quote", "files": {}, "tool_name": "PowerShell", "tool_input": {"command": "$t=\"$env:TEMP\\_scratch_build\"; Copy-Item a.mjs \"$t\\out\\\" -Force; Get-Content b.txt | Select-String \"^(✔|✖)\""}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "an edit in place with two scripts makes no file", "files": {"a.txt": "x\n"}, "tool_name": "Bash", "tool_input": {"command": "sed -i -e 's/a/Bảng kê/' -e 's/b/Báo cáo/' a.txt"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "hook": [
     "hook.cjs",
@@ -290,7 +311,8 @@
       "Edit",
       "MultiEdit",
       "Bash",
-      "PowerShell"
+      "PowerShell",
+      "Workflow"
     ]
   }
 }
