@@ -11,19 +11,27 @@ export const YOU = "(?:bạn|anh|chị|user|người dùng)";
 export const GUESS = new RegExp([
   B + "(?:chắc|có lẽ|hình như|có vẻ|hẳn)(?: là)? (?:ý )?(?:của )?" + YOU + " (?:muốn|cần|định|đang (?:nói|muốn|hỏi)|nói (?:về|tới)|ý|kêu|bảo)" + E,
   B + "(?:tôi|mình|em) (?:đoán|(?:tạm|tự|ngầm) (?:hiểu|cho)|giả định|cho rằng)(?: là)? (?:ý )?" + YOU + E,
+  // 24/12, a FAC session: "nên mình coi đó là đồng ý xoá bản gốc", then it deleted the files - an approval read into their words
+  B + "(?:tôi|mình|em) (?:coi|xem|hiểu|tính) (?:đó|đấy|câu đó|lời đó|như vậy|vậy) (?:là|như) (?:lời )?(?:đồng ý|duyệt|cho phép|bạn đã duyệt)" + E,
   B + "(?:không|chưa|ko) (?:rõ|chắc)(?: ý)? " + YOU + "[^.?\\n]{0,60}" + B + "(?:nên )?tôi (?:cứ|tạm|chọn|làm)" + E,
   "\\b(?:I(?:'ll| will)? (?:assume|guess|presume)|I'm (?:assuming|guessing)|my guess is|presumably)\\s+(?:that )?(?:you|the user|the person)\\b|\\byou (?:probably|presumably) (?:want|mean)\\b",
 ].join("|"), "iu");
 export const ASKED = "a question to the person is still open";
 /** the question a text ends on, put to the person */
 export function questionIn(text: string): string | null {
-  const lines = text.normalize("NFC").split("\n").filter((l) => l.trim() && !/^\s*>/.test(l)).slice(-3);
-  return lines.find((l) => /\?[\s*_)]*$/.test(l) && new RegExp(B + "(?:bạn|anh|chị|you)" + E, "iu").test(l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " "))) || null;
+  const lines = text.normalize("NFC").split("\n").filter((l) => l.trim() && !/^\s*>/.test(l)).slice(-3), you = new RegExp(B + "(?:bạn|anh|chị|you)" + E, "iu");
+  // 24/12: "Bạn chọn cách nào (A hay B)? Nếu đồng ý, mình mở phiên ..." - a question to them may stand inside the line, not at its end;
+  // "Bạn hỏi vì sao đỏ? Vì thiếu file." retells their question and asks nothing
+  const retells = (s: string): boolean => /^[\s*_-]*(?:bạn|anh|chị) (?:hỏi|thắc mắc)/iu.test(s);
+  const asked = (s: string): boolean => /\?[\s*_)]*$/.test(s) && you.test(s) && !retells(s);
+  return lines.find((l) => { const u = l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " "); return (/\?[\s*_)]*$/.test(l) && you.test(u) && !retells(u)) || u.split(/(?<=\?)\s+/).some(asked); }) || null;
 }
 /** the agent waits for the person's word with no question mark (23/12: "Bạn đồng ý thì mình làm luôn." held nothing; the law 95 check
  *  sent the agent on and it changed the files before the person said a word) */
 export const WAITS_ON = new RegExp([
-  B + YOU + " (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|cho|trả lời|gõ|xác nhận|báo)(?: [^\\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)" + E,
+  B + YOU + " (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|nhắn|cho|trả lời|gõ|xác nhận|báo)(?: [^\\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)" + E,
+  // 24/12, the 313 cases read one by one: "Anh cho tôi biết công ty có Intune không ... rồi tôi lên kế hoạch", "Đây là việc anh quyết."
+  B + YOU + " cho (?:tôi|mình|em) biết" + E, B + "(?:đây|việc này|chỗ này|phần này|cái này) là (?:việc|chỗ|phần|chuyện) (?:của )?" + YOU + " (?:quyết|chốt|chọn|duyệt)" + E,
   B + "nếu " + YOU + " (?:muốn|đồng ý|duyệt|cần)" + E, B + YOU + " (?:muốn|cần)(?: [^\\n.?!;]{0,60})? thì (?:nói|bảo|báo|gõ)" + E,
   B + YOU + " (?:chốt|duyệt|chọn|quyết|xác nhận) giúp" + E, B + YOU + " (?:trả lời|gõ|chốt|duyệt|đồng ý|chọn) xong,? (?:thì )?(?:tôi|mình|em)" + E,
   "\\b(?:shall I|should I|do you want me to|want me to|if you (?:agree|approve|want)|let me know if|awaiting your|waiting for your)\\b",
