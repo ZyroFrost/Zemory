@@ -1,12 +1,16 @@
 // The company view of the Chat page (plan/45 §3): the office of the agents on a canvas. It shows what the panel shows - the same
-// repos, the same states - and plays the letters that really landed. rooms.js feeds it and is told who was picked; the talk itself
-// stays in the page's one thread. Drawing: company-art.js · who goes where: company-life.js · names and speech: company-words.js.
+// repos, the same states - and plays the letters that really landed: new ones at once, and while someone is at the page and none
+// comes, the day's letters again, each with its hour. rooms.js feeds it and is told who was picked; the talk itself stays in the
+// page's one thread. Drawing: company-art.js · who goes where: company-life.js · names and speech: company-words.js.
+// The system's "less motion" flag is not asked: a Remote Desktop session raises it by itself, and the walk is what this view is for;
+// who wants it still has the other view.
 var zCompany = (function () {
   'use strict';
-  var A = zCompanyArt, P = A.P, words = zCompanyWords, key = zRoomText.key, life = zCompanyLife(), PLAY = 6, DAY = 864e5, NEAR = .9; // letters played at one time · how far back they are counted · the zoom a small screen opens at
+  var A = zCompanyArt, P = A.P, words = zCompanyWords, key = zRoomText.key, life = zCompanyLife();
+  var PLAY = 6, DAY = 864e5, NEAR = .9; // letters played at one time · how far back they are counted · the zoom a small screen opens at
+  var REST = 7, AWAY = 300; // seconds of quiet before an old letter is carried again · seconds without a touch of the page: nobody looks any more
   var cv = null, pane = null, g = null, W = 0, H = 0, dpr = 1, cam = { x: 0, y: 0, s: 1 }, goal = null, held = false; // held = the person moved the picture: it stays where they put it
-  var c = null, theme = '', floor = null, last = 0, running = 0, shown = false, fed = null, talk = '', picked = '', hot = null, wrote = [], mails = {}, todo = [], soon = 0, chosen = function () {};
-  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+  var c = null, theme = '', floor = null, last = 0, running = 0, shown = false, fed = null, talk = '', picked = '', hot = null, wrote = [], mails = {}, todo = [], soon = 0, past = 0, quiet = 0, touched = 0, chosen = function () {};
 
   function clamp(v, a, b) { return Math.max(Math.min(a, b), Math.min(Math.max(a, b), v)); }
   function asks(m) { return m.st === 'waiting' || m.st === 'stuck'; }
@@ -34,9 +38,9 @@ var zCompany = (function () {
     list.forEach(function (l) {
       var a = end(l.from), b = end(l.to), at = new Date(l.at), two = function (n) { return (n < 10 ? '0' : '') + n; };
       if (a === b) return;
-      wrote.push({ pair: [a, b], at: at.getTime() });
       var said = /^\S+\s+(\S+?)\s*:\s*(\S[\s\S]*)$/.exec(l.subject || ''); // the subject opens with whom it is for: said at their desk, that is left out
-      todo.push({ a: a, b: b, text: two(at.getHours()) + ':' + two(at.getMinutes()) + ' · ' + (said && key(said[1]) === b ? said[2] : l.subject || ''), who: zRoomText.person(l.from) ? t('chat.you') : l.from.repo });
+      l = { a: a, b: b, at: at.getTime(), text: two(at.getHours()) + ':' + two(at.getMinutes()) + ' · ' + (said && key(said[1]) === b ? said[2] : l.subject || '').replace(/[`*]/g, ''), who: zRoomText.person(l.from) ? t('chat.you') : l.from.repo };
+      wrote.push(l); todo.push(l);
     });
     todo = todo.slice(-PLAY);
   }
@@ -53,7 +57,7 @@ var zCompany = (function () {
     var p = who ? P(who.desk.sx, who.desk.sy) : talk ? P(6.7, 2.6) : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
     if (small) s = NEAR;
     goal = { s: s, x: clamp(p[0] + (W - free) / 2 / s, b.x0 + (W / 2 - 10) / s, b.x1 - (free - 10 - W / 2) / s), y: clamp(p[1], b.y0 + (H / 2 - 6) / s, b.y1 - (H / 2 - 6) / s) };
-    if (jump || (calm && calm.matches)) { cam = goal; goal = null; }
+    if (jump) { cam = goal; goal = null; }
   }
   function keepIn() { var b = edges(); cam.x = clamp(cam.x, b.x0, b.x1); cam.y = clamp(cam.y, b.y0, b.y1); held = true; goal = null; }
   function zoom(x, y, k) { var s = clamp(cam.s * k, .35, 2.6); cam.x += (x - W / 2) * (1 / cam.s - 1 / s); cam.y += (y - H / 2) * (1 / cam.s - 1 / s); cam.s = s; }
@@ -111,7 +115,7 @@ var zCompany = (function () {
       if (!m.on || m.out) { A.seat(g, d.sx, d.sy); A.rest(g, d.sx, d.sy, true); return; }
       if (!away) A.rest(g, d.sx, d.sy, false);
       A.seat(g, d.sx, d.sy);
-      A.man(g, p[0], p[1], { look: look, front: !away, flip: !away, sit: true, type: m.st === 'working' && away && !life.still ? now + look.seed : null, blink: blink });
+      A.man(g, p[0], p[1], { look: look, front: !away, flip: !away, sit: true, type: m.st === 'working' && away ? now + look.seed : null, blink: blink });
       if (away) A.rest(g, d.sx, d.sy, true);
     } });
     if (m.out) out.push({ k: m.x + m.y + .05, f: function () {
@@ -122,7 +126,7 @@ var zCompany = (function () {
   /** Who the one talked to wrote to or heard from in the last day, and how often: { repo: letters }. */
   function partners() {
     var k = key(picked), n = {}, since = Date.now() - DAY;
-    if (life.by[picked]) wrote.forEach(function (l) { var i = l.pair.indexOf(k), o = i >= 0 && l.at > since && idOf(l.pair[1 - i]); if (o) n[o] = (n[o] || 0) + 1; });
+    if (life.by[picked]) wrote.forEach(function (l) { var o = l.at > since && (l.a === k ? idOf(l.b) : l.b === k && idOf(l.a)); if (o) n[o] = (n[o] || 0) + 1; });
     return n;
   }
 
@@ -144,7 +148,7 @@ var zCompany = (function () {
     else if (m.heard) words.say(m.top, m.heard.who + ' · ' + m.heard.text, c.main, c.onMain);
     else if (now < m.got) words.mark(g, c, m.top, '✓', c.ok);
     else if (asks(m) && !m.out && m === hot && m.q) words.say(m.top, m.q, c.warn, c.ground);
-    else if (asks(m) && !m.met) words.mark(g, c, [m.top[0], m.top[1] + (life.still ? 0 : Math.sin(now * 3 + m.look.seed) * 1.6)], m.st === 'stuck' ? '!' : '?', c.warn);
+    else if (asks(m) && !m.met) words.mark(g, c, [m.top[0], m.top[1] + Math.sin(now * 3 + m.look.seed) * 1.6], m.st === 'stuck' ? '!' : '?', c.warn);
   }
 
   function draw() {
@@ -153,7 +157,7 @@ var zCompany = (function () {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     if (!life.plan) { g.font = c.font; g.textAlign = 'center'; g.fillStyle = c.dim; g.fillText(t('chat.loading'), W / 2, H / 2); return; }
     lay();
-    var now = life.still ? 0 : life.now, items = floor.items.slice();
+    var now = life.now, items = floor.items.slice();
     g.save(); g.translate(W / 2, H / 2); g.scale(cam.s, cam.s); g.translate(-cam.x, -cam.y);
     g.drawImage(floor.img, floor.x, floor.y, floor.w, floor.h);
     life.trail.forEach(function (r) { track([[r.a.sx, r.a.sy], [r.b.sx, r.b.sy]], A.clear(c.main, .4 * (1 - (life.now - r.at) / life.FADE))); });
@@ -171,6 +175,15 @@ var zCompany = (function () {
   }
 
   /* ---------- time ---------- */
+  /** The next letter of the last day to be carried once more, the oldest first, to someone who is at work. Not with a talk open or the
+   *  person gone: then a walk means that something new has come. Gone = no mouse and no key on the page; whether the window has the
+   *  focus is not asked, the app's own window may not have it while it is looked at. */
+  function again() {
+    if (talk || life.now - quiet < REST || life.now - touched > AWAY) return null;
+    quiet = life.now;
+    for (var i = 0; i < wrote.length; i++) { var l = wrote[past++ % wrote.length], b = life.by[idOf(l.b)]; if (b && b.on && idOf(l.a) && l.at > Date.now() - DAY) return l; }
+    return null;
+  }
   function wake() { if (!running && shown && cover() < W) running = requestAnimationFrame(frame); }
   function frame(ts) {
     running = 0;
@@ -178,12 +191,13 @@ var zCompany = (function () {
     running = requestAnimationFrame(frame);
     if (!life.plan && fed) feed.apply(null, fed);
     // drawn as often as something is seen to move: a walk, else typing and questions, else hardly ever; less when the window is not in use
-    var gap = goal || life.moving() || todo.length ? 30 : life.men.some(function (m) { return asks(m) || m.st === 'working'; }) && !life.still ? (document.hasFocus() ? 110 : 300) : 500;
+    var gap = goal || life.moving() || todo.length ? 30 : life.men.some(function (m) { return asks(m) || m.st === 'working'; }) ? (document.hasFocus() ? 110 : 300) : 500;
     if (ts - last < gap) return;
     var dt = Math.min(.5, (ts - last) / 1000); last = ts;
-    life.still = !!(calm && calm.matches);
     if (life.plan) {
-      if (todo.length && life.now >= soon) { var l = todo.shift(); soon = life.now + 1.2; life.letter(idOf(l.a), idOf(l.b), l.text, l.who); } // one sets out after the other
+      if (todo.length || life.moving()) quiet = life.now;
+      var l = todo.length ? life.now >= soon && todo.shift() : again();
+      if (l) { soon = life.now + 1.2; life.letter(idOf(l.a), idOf(l.b), l.text, l.who); } // one sets out after the other
       life.step(dt);
     }
     if (goal) {
@@ -199,6 +213,7 @@ var zCompany = (function () {
   }
   function wire() {
     var down = {}, far = 0;
+    ['pointermove', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { touched = life.now; }, { passive: true }); });
     function grip() { var k = Object.keys(down), a = down[k[0]], b = down[k[1]] || a; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; }
     cv.addEventListener('pointerdown', function (e) { if (!Object.keys(down).length) far = 0; down[e.pointerId] = { x: e.offsetX, y: e.offsetY }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', function (e) {
@@ -224,7 +239,7 @@ var zCompany = (function () {
     feed: feed, mail: mail, whole: whole,
     /** The view is on screen, or not any more. `onPick(id)` is called with the repo of the person that was clicked. */
     show: function (yes, onPick) {
-      shown = yes; chosen = onPick || chosen;
+      shown = yes; chosen = onPick || chosen; touched = life.now;
       if (!yes) return;
       if (!cv) { cv = document.getElementById('rmCo'); pane = document.getElementById('rmPane'); g = cv.getContext('2d'); wire(); }
       size();

@@ -1,10 +1,10 @@
 // The people of the company view: who sits, who carries a letter to whom, who stands at the meeting table. Nobody walks to look
-// busy - a walk is a letter that really landed, or a shared room that was opened. No drawing and no clock of its own: time moves
-// only through step(dt), so a test plays a whole day in a moment.
+// busy - a walk is a letter that really landed, now or earlier that day, or a shared room that was opened. No drawing and no clock
+// of its own: time moves only through step(dt), so a test plays a whole day in a moment.
 function zCompanyLife() {
   'use strict';
   var plans = zCompanyPlan, SPEED = 5.2, STAY = 2.6, CROWD = 4, FLIGHT = 1.3, FADE = 9; // tiles a second · seconds beside a desk · people out at once · a letter in the air · a trail
-  var me = { now: 0, plan: null, men: [], by: {}, fly: [], trail: [], still: false, FADE: FADE }; // still = the person asked for less motion: everyone is there at once
+  var me = { now: 0, plan: null, men: [], by: {}, fly: [], trail: [], FADE: FADE };
   var laid = '', meeting = [];
 
   /** Back in the seat, with nothing in hand. Letters that lay on the desk are picked up. */
@@ -105,7 +105,7 @@ function zCompanyLife() {
   me.step = function (dt) {
     me.now += dt;
     me.men.forEach(function (m) {
-      if (m.path) { m.gait += dt * 2.7; walk(m, me.still ? Infinity : SPEED * dt); }
+      if (m.path) { m.gait += dt * 2.7; walk(m, SPEED * dt); }
       else if (m.until && me.now >= m.until) { m.until = 0; next(m); }
       if (m.heard && me.now >= m.heard.until) m.heard = null;
     });
@@ -116,7 +116,7 @@ function zCompanyLife() {
       m.jobs.shift(); out++;
       if (j.spot) join(m, j); else carry(m, j);
     });
-    me.fly = me.fly.filter(function (e) { e.t += me.still ? 1 : dt / FLIGHT; if (e.t < 1) return true; land(e); return false; });
+    me.fly = me.fly.filter(function (e) { e.t += dt / FLIGHT; if (e.t < 1) return true; land(e); return false; });
     me.trail = me.trail.filter(function (r) { return me.now - r.at < FADE; });
   };
   /** Something is under way: a walk, a letter in the air, someone about to speak or to leave. */
