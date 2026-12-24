@@ -185,7 +185,7 @@
       </section>
 
       <!-- PROJECTS (list -> detail: Harness|Graph|Checks) -->
-      <!-- multi chat: one panel of rooms and agents with the state of each · the thread; drawn by rooms.js -->
+      <!-- multi chat: one panel of rooms and agents with the state of each · the company (company.js) with the talk beside it, or the talk alone; drawn by rooms.js -->
       <section class="screen" data-s="chat">
         <div class="grid grow rzgrid rm-grid" style="grid-template-columns:var(--rooms,260px) 8px 1fr">
           <div class="card"><div class="card-h"><div class="t" data-i18n="rm.rooms">Phòng</div><button class="btn sm" id="rmNew" data-i18n="rm.new">Tạo phòng</button></div>
@@ -199,12 +199,20 @@
             </div>
           </div>
           <div class="seam" data-seam="rooms"></div>
-          <div class="card rm-mid"><div class="card-h"><button class="btn sm rm-tog" data-side data-i18n-aria="rm.rooms" data-i18n-title="rm.rooms" aria-label="Phòng" title="Phòng">☰</button><div class="t" id="rmTitle">—</div><button class="btn sm" id="rmDel" style="display:none" data-i18n="rm.del">Xoá phòng</button></div>
-            <div id="rmAsk" class="chat-ask"></div>
-            <div id="rmList" class="chat-list"><div class="muted" data-i18n="chat.loading">Đang tải…</div></div>
-            <div class="chat-send">
-              <input id="rmIn" class="tin" data-i18n-aria="rm.write" aria-label="Viết tin">
-              <button id="rmGo" class="btn primary sm" data-i18n="chat.send">Gửi</button>
+          <div class="card rm-mid" id="rmMid"><div class="card-h"><button class="btn sm rm-tog" data-side data-i18n-aria="rm.rooms" data-i18n-title="rm.rooms" aria-label="Phòng" title="Phòng">☰</button><div class="t rm-co" data-i18n="rm.co">Công ty</div>
+              <div class="rm-bar" id="rmBar"><div class="t" id="rmTitle">—</div><button class="btn sm" id="rmDel" style="display:none" data-i18n="rm.del">Xoá phòng</button><button class="x" data-close data-i18n-aria="act.close" data-i18n-title="act.close" aria-label="Đóng" title="Đóng">✕</button></div>
+              <div class="seg" id="rmSeg"><button data-view="co" data-i18n="rm.co">Công ty</button><button data-view="chat" data-i18n="nav.chat">Chat</button></div></div>
+            <div class="rm-stage">
+              <canvas id="rmCo" role="img" data-i18n-aria="rm.coAria" aria-label="Văn phòng của các agent: ai đang bật, đang chạy, đang hỏi"></canvas>
+              <div class="seam" data-seam="rmchat" data-seam-side="after"></div>
+              <div class="rm-chat" id="rmPane">
+                <div id="rmAsk" class="chat-ask"></div>
+                <div id="rmList" class="chat-list"><div class="muted" data-i18n="chat.loading">Đang tải…</div></div>
+                <div class="chat-send">
+                  <input id="rmIn" class="tin" data-i18n-aria="rm.write" aria-label="Viết tin">
+                  <button id="rmGo" class="btn primary sm" data-i18n="chat.send">Gửi</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -772,7 +780,9 @@
 <script src="/scripts/sources.js"></script>
 <script src="/scripts/recall.js"></script>
 <script src="/scripts/harness.js"></script>
-<script src="/scripts/chat.js"></script><script src="/scripts/room-text.js"></script><script src="/scripts/rooms.js"></script>
+<script src="/scripts/chat.js"></script><script src="/scripts/room-text.js"></script>
+<script src="/scripts/company-plan.js"></script><script src="/scripts/company-art.js"></script><script src="/scripts/company-words.js"></script><script src="/scripts/company-life.js"></script><script src="/scripts/company.js"></script>
+<script src="/scripts/room-view.js"></script><script src="/scripts/rooms.js"></script>
 <script src="/scripts/phone.js"></script>
 <script src="/scripts/system.js"></script>
 <script src="/scripts/chrome.js"></script>

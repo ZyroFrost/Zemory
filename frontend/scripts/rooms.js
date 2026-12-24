@@ -2,11 +2,12 @@
 // the steward (Zemory), each repo with a session open or used in the last 7 days, and the rooms the person makes (kept in this browser while on trial).
 // The thread is what each member's newest session really says (the same record the project Chat reads), merged by time; a
 // line typed here is a letter into the addressed sessions. In a room of several members only a named one (@repo, @all) is
-// written to, so no agent is woken by accident; agents never forward to each other from here.
+// written to, so no agent is woken by accident; agents never forward to each other from here. The same states feed the company
+// view (company.js); a talk is read and drawn only while it is on screen (room-view.js).
 var zRooms = (function () {
   var KEY = 'zemory.rooms', STEWARD = 'zemory', TAIL = 60, MORE = 240, SHOWN = 400, TICK = 4000, DAYS = 7;
   var recent = {}, recentAt = 0, tails = {}; // repo -> its name, for the repos used lately · repo -> how many messages are read
-  var open = [], cur = null, cache = {}, pending = [], asks = [], timer = null, known = false, looked = false, grew = false, loading = false, again = false, lastHtml = '', lastRooms = '';
+  var open = [], cur = null, cache = {}, pending = [], asks = [], timer = null, known = false, looked = false, listed = false, seen = '', grew = false, loading = false, again = false, lastHtml = '', lastRooms = '';
   var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
@@ -36,6 +37,8 @@ var zRooms = (function () {
     var rs = rooms(), hit = rs.filter(function (r) { return r.id === cur; })[0], m = /^repo:(.+)$/.exec(cur || '');
     return hit || (m ? { id: cur, name: nameOf(m[1]), members: [m[1]], grp: 'repo' } : rs[0]);
   }
+  /** The repos of the talk that is on screen; none when only the company is. */
+  function reads() { return zRoomView.reading() ? room().members : []; }
   /** The repos of the agent sessions used in the last DAYS days: { lower name: name }. Not a web chat, a letter thread, a note
    *  of the host, or a scratch folder. */
   function lately(items, now) {
@@ -56,7 +59,7 @@ var zRooms = (function () {
   }
   /** The one panel of the page: every room with its state; a shared room that is open lists its repos under it, a click writes to one. */
   function drawRooms() {
-    var now = room().id, last = '', h = '';
+    var now = zRoomView.reading() ? room().id : '', last = '', h = '';
     rooms().forEach(function (r) {
       if (r.grp !== last && r.grp !== 'top') h += '<div class="sys-grp">' + esc(t('rm.g_' + r.grp)) + '</div>';
       last = r.grp;
@@ -136,7 +139,15 @@ var zRooms = (function () {
         '<button class="btn sm" data-allow="1">' + esc(t('chat.allow')) + '</button><button class="btn sm" data-allow="0">' + esc(t('chat.deny')) + '</button></div></div>';
     }).join('');
   }
-  function draw() { drawRooms(); drawHead(); drawAsks(); drawThread(); }
+  /** The company shows the repos and states of the panel, with the question of the one that asks. */
+  function drawCompany() {
+    if (!zRoomView.co() || !looked || !listed) return;
+    zCompany.feed([STEWARD].concat(repos().filter(function (r) { return r !== STEWARD; })).map(function (r) {
+      var q = asks.concat(open).filter(function (x) { return low(x.repo) === r && (x.summary || x.ask); })[0];
+      return { id: r, name: nameOf(r), st: stateOf(r), q: q ? (q.tool ? q.tool + ' · ' : '') + (q.summary || q.ask) : '' };
+    }), STEWARD, reads());
+  }
+  function draw() { drawRooms(); drawCompany(); if (zRoomView.reading()) { drawHead(); drawAsks(); drawThread(); } }
 
   /** One member: its newest session on this machine; the messages are read again only when that session moved. */
   function pull(repo) {
@@ -155,22 +166,29 @@ var zRooms = (function () {
       });
     }).catch(function () {}); // no answer: what is on screen stays, the next tick asks again
   }
+  /** The letters that landed between agents since the last look, at first in the last day: the company plays them. */
+  function news() {
+    return zRoomView.co() && zGet('/mail/thread?since=' + encodeURIComponent(seen || new Date(Date.now() - 864e5).toISOString())).then(function (d) {
+      var l = (d && d.letters) || [];
+      if (l.length) { seen = l[l.length - 1].at; zCompany.mail(l, d.host); }
+    }).catch(function () {});
+  }
   function refresh() {
     if (loading) { again = true; return; }
     loading = true;
     // the states go first and are drawn on their own: the cheapest answer, and the daemon serves one request at a time
-    var states = zGet('/agents/room?mem=0').then(function (d) { if (d && d.ok) { open = d.sessions || []; known = true; } }).catch(function () {}).then(function () { looked = true; drawRooms(); });
+    var states = zGet('/agents/room?mem=0').then(function (d) { if (d && d.ok) { open = d.sessions || []; known = true; } }).catch(function () {}).then(function () { looked = true; drawRooms(); drawCompany(); });
     // first look at a room: its thread is asked for beside the lists, not after them
-    var first = room().members.filter(function (m) { return !cache[m]; });
+    var first = reads().filter(function (m) { return !cache[m]; });
     if (first.length) Promise.all(first.map(pull)).then(draw);
     if (Date.now() - recentAt > 60000) {
       recentAt = Date.now();
-      zGet('/sessions?limit=200').then(function (d) { recent = lately(d && d.items, Date.now()); draw(); }).catch(function () { recentAt = 0; });
+      zGet('/sessions?limit=200').then(function (d) { recent = lately(d && d.items, Date.now()); }).catch(function () { recentAt = 0; }).then(function () { listed = true; draw(); });
     }
     Promise.all([
-      states,
+      states, news(),
       zGet('/approvals').then(function (d) { asks = (d && d.pending) || []; }).catch(function () {}),
-    ]).then(function () { draw(); return Promise.all(room().members.map(pull)); }).then(draw).finally(function () {
+    ]).then(function () { draw(); return Promise.all(reads().map(pull)); }).then(draw).finally(function () {
       loading = false;
       if (again) { again = false; refresh(); }
     });
@@ -225,12 +243,16 @@ var zRooms = (function () {
   }
   /** Narrow screens: the panel is a drawer over the thread. */
   function drawer(on) { document.querySelector('.rm-grid').classList.toggle('d-rooms', on); }
-  function pick(id) { cur = id; drawer(false); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} lastHtml = ''; draw(); refresh(); }
+  function pick(id) { cur = id; drawer(false); zRoomView.pane(); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} lastHtml = ''; draw(); refresh(); }
+  /** The company whole ('co'), with no talk beside it, or the talk alone ('chat'). */
+  function look(v) { zRoomView.set(v); zCompany.show(v === 'co'); zCompany.whole(); lastHtml = ''; draw(); refresh(); }
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('.screen[data-s="chat"]')) return;
     var q = function (s) { return e.target.closest(s); }, b;
     if ((b = q('[data-rm]'))) return pick(b.dataset.rm);
+    if ((b = q('[data-view]'))) return look(b.dataset.view);
+    if (q('[data-close]')) return look('co');
     if (q('[data-side]')) return drawer();
     if (q('[data-more]')) { room().members.forEach(function (m) { tails[m] = MORE; }); grew = true; q('[data-more]').disabled = true; return refresh(); }
     if ((b = q('[data-at]'))) { drawer(false); if (room().members.length > 1) line.put('@' + b.dataset.at + ' ' + line.text()); el('rmIn').focus(); return; }
@@ -248,12 +270,18 @@ var zRooms = (function () {
   document.addEventListener('keydown', function (e) {
     if (e.target && e.target.id === 'rmIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });
+  // Esc closes the talk beside the company; asked first (capture), so a dialog or a popover above it still closes alone
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.querySelector('.screen.on[data-s="chat"] .rm-mid.co.open') && !document.querySelector('.dlg-back.on,.zpop:not([hidden])')) look('co');
+  }, true);
   return {
     addressed: addressed, lately: lately,
     /** The page is on screen: read now, then every tick until the person leaves it. */
     show: function () {
       clearInterval(timer);
       if (!cur) { try { cur = localStorage.getItem(KEY + '.cur'); } catch (e) {} }
+      zRoomView.start();
+      zCompany.show(zRoomView.co(), function (r) { pick(r === STEWARD ? 'steward' : 'repo:' + r); });
       draw(); // the rooms of last time at once; the lists and the thread fill in as they arrive
       refresh();
       timer = setInterval(function () {

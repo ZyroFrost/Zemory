@@ -29,14 +29,17 @@ var zRoomText = (function () {
     return body || steps.length || (m.atts && m.atts.length && !/^\s*\[tool_result\]/.test(c)) ? { from: from, body: body, steps: steps } : null;
   }
 
+  /** A repo by any name it goes by: the case and a leading "_" do not count. */
+  function key(r) { return String(r || '').replace(/^_+/, '').toLowerCase(); }
+  /** One end of a letter is the person, at this page or on a paired phone; any other end is a repo's agent. */
+  function person(end) { return key(end.repo) === 'user' || /^phone-/.test(end.host || ''); }
   /** A letter of the zemory mailbox between the agents of two repos (/mail/thread), as a line of the room: { id, from, to, body, at }.
    *  Null for the person's letters either way (the room shows them from the session's thread) and a repo's letter to itself. A letter reaches its reader as the output of
    *  `zemory msg read`, a tool result the room never shows, so this is the one place an agent's letter is seen (22/12). */
   function letter(l) {
     var e = l && l.env, f = e && e.from, t = e && e.to;
-    var key = function (r) { return String(r || '').replace(/^_+/, '').toLowerCase(); };
     // only two agents of two repos: a letter to or from the person, or a repo to itself (a test, a run's notice), is not one
-    if (!f || !t || key(f.repo) === 'user' || key(t.repo) === 'user' || key(f.repo) === key(t.repo) || /^phone-/.test(f.host || '')) return null;
+    if (!f || !t || person(f) || person(t) || key(f.repo) === key(t.repo)) return null;
     return { id: e.id, from: f.title || f.repo, fromRepo: String(f.repo).toLowerCase(), to: t.title || t.repo, body: String(e.body || ''), at: e.sentAt };
   }
 
@@ -74,5 +77,5 @@ var zRoomText = (function () {
     }
     return h;
   }
-  return { read: read, md: md, letter: letter, plain: plain };
+  return { read: read, md: md, letter: letter, plain: plain, key: key, person: person };
 })();
