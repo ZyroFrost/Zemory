@@ -107,7 +107,8 @@ function added(payload) {
   return { file: String(ti.file_path || ""), add, old };
 }
 
-const CALL = /(?:(?<![\w.$])|\b(?:cp|child_process|childProcess|proc)\.)(spawn|spawnSync|execFile|execFileSync|execSync|exec|fork)\s*\(/g;
+// a call word followed by a space (a message of a log) or opening a group of a regex is text, not a call (23/12)
+const CALL = /(?:(?<![\w.$])|\b(?:cp|child_process|childProcess|proc)\.)(spawn|spawnSync|execFile|execFileSync|execSync|exec|fork)\((?!\?)/g;
 function checkCode(payload) {
   const a = added(payload);
   if (!a || !/\.(c|m)?(j|t)sx?$/i.test(a.file)) return null;

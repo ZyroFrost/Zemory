@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_94_NoAgentMemory — Không ghi gì vào memory của agent; bài học vào harness
@@ -19,7 +19,7 @@ hoặc docs của chính repo.
    - đúng ở mọi repo và máy nhìn thấy được lúc vi phạm ⇒ luật HS kèm hook hoặc cổng (`Rule_Gate_73_GateEveryRule`);
    - đúng ở mọi repo, chỉ phán đoán được ⇒ luật HS có cửa nhắc, hoặc lõi;
    - cách làm một loại việc ⇒ skill; chỗ đặt file ⇒ slot;
-   - chỉ đúng với một repo ⇒ hiến pháp, plan, `05_TODO` hoặc `06_CHANGES` của repo đó.
+   - chỉ đúng với một repo ⇒ hiến pháp, plan, `04_TODO` hoặc `05_CHANGES` của repo đó.
 2. Đã có luật HS phủ ⇒ sửa luật đó (tăng `version`); không bao giờ viết bản thứ hai.
 3. Ghi vào đó theo đúng đường của harness (`Rule_Gate_83_HarnessFromStore` cho HS, docs thì sửa tay), rồi báo người dùng đã
    ghi ở đâu.

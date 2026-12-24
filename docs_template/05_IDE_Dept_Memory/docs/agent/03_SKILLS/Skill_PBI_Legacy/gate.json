@@ -3,7 +3,7 @@
   "prompt": {
     "kind": "pbi-legacy",
     "re": "\\b(legacy|mo file cu|pbix he cu|ban goc)\\b",
-    "text": "[zemory] Legacy report: follow skill pbi-legacy - read only, convert on a copy, accept by md5."
+    "text": "[zemory] Legacy report: follow skill pbi-legacy - read only, converted in its folder of the repo, accepted by md5."
   },
   "block": [
     {

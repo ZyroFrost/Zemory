@@ -1,15 +1,15 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
-# Rule_Gate_84_PbipOpenCheck — Open a .pbip only when nothing in it breaks the file
+# Rule_Gate_84_PbipOpenCheck — Open a report in its own folder, and a .pbip only when nothing in it breaks the file
 
 ## Luật là gì
 Trước khi mở một file `.pbip`, cổng kiểm mở của nó phải chạy. Lỗi làm hỏng file (Desktop từ chối mở, hoặc mở kèm "issues") chặn
-việc mở tới khi sửa xong.
+việc mở tới khi sửa xong. File report (`.pbix` · `.pbip`) chỉ được mở ở đúng chỗ của nó: thư mục riêng của report trong repo.
 
 ## Khi nào áp
-- Một lệnh mở file `.pbip` (`Start-Process` · `Invoke-Item` · `start` · `& "…"`).
+- Một lệnh mở file `.pbix` hay `.pbip` (`Start-Process` · `Invoke-Item` · `start` · `& "…"`).
 
 ## Phải làm gì
 1. Chạy `scripts/pbi_gate.py <report> --open-check` trước khi mở, bằng Python mà repo khai trong `config/runtime.json`
@@ -17,11 +17,16 @@ việc mở tới khi sửa xong.
 2. Có lỗi làm hỏng file ⇒ không mở; sửa hết rồi mở lại.
 3. Lỗi thiết kế và lỗi DW không chặn việc mở: chúng được in là cần kiểm, và cổng đầy đủ chạy lại khi file đã mở.
 4. `config/pbi-gate.json` › `strict_page` chọn trang kiểm nghiêm theo từng report.
+5. File report được mở, chuyển và lưu ngay trong thư mục của nó trong repo, không bao giờ ở Downloads, OneDrive, thư mục tạm hay
+   thư mục nháp. File chưa nằm trong repo thì dời vào trước (`Skill_PBI_Legacy` §3).
 
 ## Ví dụ
 - Tình huống: vừa sửa model của một report, agent muốn mở Desktop để xem.
 - ✗ Sai: mở thẳng file khi model còn một measure khai hai lần — Desktop từ chối, mất một lượt mở.
 - ✓ Đúng: lệnh mở bị chặn kèm danh sách lỗi; sửa measure trùng, chạy lại, rồi mở.
+- Tình huống: một file `.pbix` nhận về đang nằm ở Downloads, cần chuyển sang `.pbip`.
+- ✗ Sai: chép nó ra thư mục nháp, mở ở đó rồi Save As — report bị rã ngoài repo, còn file nhận về vẫn nằm ở Downloads.
+- ✓ Đúng: dời nó vào `reports/XY_05_SALES_IP_Legacy/`, mở ở đó, Save As vào đúng thư mục đó.
 
 ## Máy kiểm
 - Guard chạy `--open-check` cho mọi lệnh mở `.pbip` hay `definition.pbir` của nó (`Start-Process` · `saps` · `Invoke-Item` · `ii` ·
@@ -30,5 +35,8 @@ việc mở tới khi sửa xong.
   không kèm dòng đó (không có trình chạy, lỗi sập) không bao giờ chặn (Do 1, 2).
 - Cổng không chạy được, quá 40 giây, hoặc không thấy lỗi làm hỏng file (thoát 0 · 2 · 3) ⇒ cho qua. Trần 40 giây giữ guard dưới
   thời hạn của host: guard bị cắt thì mọi chốt khác của lệnh đó cũng mất.
+- Guard chặn lệnh mở một file `.pbix` · `.pbip` · `.pbir` đang nằm ở Downloads, OneDrive, thư mục tạm hay thư mục nháp. Guard lần
+  theo `cd` và phép gán đơn giản trong chính lệnh đó, nên lệnh dời file vào repo rồi mở ở đó vẫn qua; một thư mục ngắn ở gốc ổ
+  (`Skill_PBI_Pbip`) cũng qua (Do 5).
 - Do 3, 4; judgment: Do 3 khoanh cái gì chặn việc mở, còn trang kiểm chặt là một thiết lập của repo; không có gì để chặn.
 - Do 3, 4; no duty: hai câu này tả cách phép kiểm chạy.

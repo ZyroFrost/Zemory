@@ -1,5 +1,5 @@
 ---
-version: 37
+version: 38
 lang: vi
 ---
 
@@ -56,7 +56,8 @@ thấy chỗ xấu thì BÁO, đừng nắn), nhưng **CÓ áp cho `White`** (l�
 
 ### `Legacy` — chỉ đọc
 Giữ nguyên byte; nó là **mốc duy nhất** chứng minh bản `Classic` không lệch. Cần đọc phần model thì chuyển
-`.pbix` → `.pbip` trên **một bản sao**, không đụng bản gốc. Tắt hết phiên Desktop trước khi chuyển (§1).
+`.pbix` → `.pbip` ngay trong thư mục của nó và đóng mà không lưu `.pbix` (`Skill_PBI_Legacy` §3). Tắt hết phiên Desktop trước khi
+chuyển (§1).
 
 ### `Classic` — HAI TẦNG TÊN, chỗ hay áp nhầm nhất
 - 🔴 **Trong model theo CHUẨN MỚI:** tên bảng · cột · measure · thư mục measure — thứ chỉ người dựng nhìn thấy.

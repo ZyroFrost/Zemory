@@ -1,11 +1,11 @@
 ---
 id: Rule_106
 name: resume-unclosed
-version: 4
+version: 5
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v4 #52a2d2185574
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v5 #4326ef6c3bcb
 ---
 # Rule_Gate_106_ResumeUnclosed — A session that stopped without a close is opened again; no new session starts beside it
 
@@ -43,9 +43,11 @@ reopens it just to close it.
 - SessionStart hook: a session that is not a resume, in a repo whose last session is not closed, shows the person a warning line
   before the first message and hands the agent Do 3.
 - `zemory agent` runs in a window resume the unclosed session of the receiving repo, or fail with its name while it is running (Do 1).
-- What counts: file edits by Edit, Write, MultiEdit or NotebookEdit after the last close and since
-  the start time in What, by the time on each transcript line. A run with no person in it (`claude -p`)
-  and a session that changed nothing are no session to go back to.
+- What counts, after the last close and since the start time in What, by the time on each transcript line: a file edit by Edit,
+  Write, MultiEdit or NotebookEdit, and a commit made through the shell. Not counted: the agent's own scratch (a temp folder, a
+  `_scratch_` path) and a commit of harness copies. The ledger edited, or committed through the shell, ends the count. The
+  warning names the last three changes. A run with no person in it (`claude -p`) and a session that changed nothing are no
+  session to go back to.
 - Do 4; judgment: whether the person's answer lets the new session go on is read from their words after the warning.
 - Guard hook `hook_unclosed.cjs`: in a session the SessionStart hook warned, every file edit is blocked, with no flag, until the
   agent's text has named the old session (its title or id) and the person has written after that. Reading passes (Do 3, 4).

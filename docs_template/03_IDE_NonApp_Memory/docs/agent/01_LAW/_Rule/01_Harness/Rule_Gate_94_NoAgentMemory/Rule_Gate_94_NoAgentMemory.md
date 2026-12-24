@@ -1,11 +1,11 @@
 ---
 id: Rule_94
 name: no-agent-memory
-version: 4
+version: 5
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_73_GateEveryRule, Rule_Gate_10_DestructiveOps]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory @v4 #a9f1ebc42ab6
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory @v5 #d82f3db23298
 ---
 # Rule_Gate_94_NoAgentMemory — Nothing is written into an agent's own memory; a lesson goes into the harness
 
@@ -24,7 +24,7 @@ machine check: a law in HS with its hook, a skill, a slot, or the repo's own doc
    - true in every repo and visible to a machine when broken ⇒ a law in HS with a hook or gate (`Rule_Gate_73_GateEveryRule`);
    - true in every repo, judgement only ⇒ a law in HS with a reminder door, or the core;
    - how to do one kind of work ⇒ a skill; where a file goes ⇒ a slot;
-   - true of one repo only ⇒ that repo's constitution, plan, `05_TODO` or `06_CHANGES`.
+   - true of one repo only ⇒ that repo's constitution, plan, `04_TODO` or `05_CHANGES`.
 2. A law of HS already covers it ⇒ change that law (its version goes up); never write a second copy.
 3. Write it there by the harness's own way (`Rule_Gate_83_HarnessFromStore` for HS, the docs by hand), and tell the person
    where it was written.

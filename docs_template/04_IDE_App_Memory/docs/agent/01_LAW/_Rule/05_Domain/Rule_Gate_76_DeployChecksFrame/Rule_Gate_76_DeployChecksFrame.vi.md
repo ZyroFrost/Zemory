@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -73,6 +73,8 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 - Guard hook `hook_build.cjs`: dòng mới của một trang hay thành phần của app (`frontend/src/**.tsx|jsx`, repo có
   `frontend/config/shell.json`) viết `col-sm|md|lg|xl|xxl-N`, chiều cao `vh`, `<table>` không có `data-resize-id`, hay `kpi-card`
   trong file không định nghĩa thành phần thẻ thì bị chặn; dòng bình luận không bị xét (Do 8).
+- Lúc commit, `hook_build.cjs` soi lại mọi file mã mà commit đó đổi, dòng do ai viết cũng vậy - lệnh shell, script, phiên của repo khác, hay
+  người - và chỉ nhắc điều nó thấy: commit vẫn đi tiếp. File chỉ dời chỗ, hoặc do HS đặt vào, thì không xét.
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
 - Related · Liên quan: `Skill_App_SneatGlass` — the shared rules of the frame · luật chung của khung

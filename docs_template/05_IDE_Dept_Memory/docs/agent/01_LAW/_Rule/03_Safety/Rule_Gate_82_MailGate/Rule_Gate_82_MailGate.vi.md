@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
@@ -32,10 +32,16 @@ này.
   (`live` · `send` · `--send` · `--send-real` · `--resend`) · chạy một script mà chính nội dung có lời gọi gửi mail · chạy
   launcher `bin\*` — trực tiếp hoặc sau `scripts/task_run.py ... --` — mà pipeline của nó có script gửi mail (lượt thử cũng gửi
   tới người vận hành) · `git send-email` (Do 1, 3).
-- Chữ không phải lệnh gửi: thân heredoc và lệnh git (commit message có chữ "mail") không bị soát.
+- Chương trình mà lệnh đưa cho trình thông dịch thì bị soát như mã: heredoc hay here-string đẩy vào `python`, `node` hoặc shell, `-c` / `-e`,
+  cả khi đi qua `ssh`, và script do chính lệnh đó viết ra rồi chạy. Lời gọi mail nằm trong mã, hoặc script mail mà nó khởi chạy, là lệnh
+  gửi; chữ "mail" trong chuỗi hay ghi chú của nó thì không (Do 1).
+- Chữ không phải lệnh gửi: thân heredoc ghi vào file, vào tin nhắn hay vào câu truy vấn, tên đang giữ trong một biến và lệnh git (commit
+  message có chữ "mail") không bị soát; biến bị soát ở chỗ nó được chạy.
 - Đọc không phải lệnh gửi: một đoạn của lệnh mở đầu bằng lệnh đọc (`cat` · `type` · `head` · `tail` · `grep` · `rg` · `findstr` ·
-  `Select-String` · `Get-Content` · `Get-FileHash` · `ls` · `dir` · `wc` · `echo` …), kể cả khi chạy qua `ssh <máy> "…"`, không bị
-  soát; mọi lệnh khác vẫn bị soát.
+  `sed` · `awk` · `Select-String` · `Get-Content` · `Get-FileHash` · `ls` · `dir` · `wc` · `echo` …), lệnh chép, xoá hay lấy mã băm một file,
+  lệnh kiểm cú pháp (`python -m py_compile`), vòng lặp qua tên file mà không đưa tên nào cho trình thông dịch, và tên file đưa cho một
+  công cụ mà nội dung của nó không khởi chạy chương trình nào thì không bị soát; qua `ssh <máy> "…"` thì mọi lệnh của dòng đó đều phải
+  thuộc loại này. Mọi lệnh khác vẫn bị soát.
 - Do 2, 4; judgment: hỏi ai để lấy thông tin, và một việc có chạy theo lịch của server không, đọc từ việc đã làm; Do 4 khoanh phạm vi luật, không chặn gì.
 - Do 5; judgment: việc gửi đã duyệt hay việc đổi quyền có được thử bằng đúng lệnh trên đúng máy chạy nó, và quyền của mọi người nhận có được kiểm không, đọc từ lượt chạy thử.
 - Do 4; no duty: câu này nói job nào luật không áp.

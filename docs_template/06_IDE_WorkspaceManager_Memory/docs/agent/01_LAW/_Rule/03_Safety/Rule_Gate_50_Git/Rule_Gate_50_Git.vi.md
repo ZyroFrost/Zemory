@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
@@ -31,7 +31,8 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
 - ✓ Đúng: ghi sổ, commit cục bộ, báo, dừng; chỉ push khi có lệnh push.
 
 ## Máy kiểm
-- Hook gác chặn `git push` khi không có lệnh và các lệnh phá lịch sử (cờ `discard`) (Do 2, 3, 4).
+- Hook gác chặn `git push` khi không có lệnh (cờ `push`) và các lệnh phá lịch sử (cờ `discard`); một lần push ép, push mirror hay
+  xoá nhánh, tag trên remote cần cả `discard` lẫn `push` (Do 2, 3, 4).
 - Bộ Basic (không có hook gác): quyền riêng của host từ `gate.json › native` — `git push` thì hỏi, force-push thì bị từ chối.
 - Hook cuối lượt commit cục bộ các file của chính phiên mỗi khi chúng khác HEAD, dù nhỏ thế nào (chỉ các file phiên đã ghi, cùng
   các bản sao trong bộ của một phần HS phiên đã ghi, qua bước kiểm trước commit, không bao giờ push), và báo một dòng. Một phần

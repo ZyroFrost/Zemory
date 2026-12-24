@@ -340,6 +340,18 @@
       }
     },
     {
+      "note": "a word of a message and a group of a regex are no call (23/12)",
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "src/jobs.ts",
+        "content": "import { spawn } from \"node:child_process\";\nconst CALLS = /(?:spawn|exec(?:File)?)Sync/;\nlog(`could not spawn (${e.message})`);\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks",
+        "flags": {}
+      }
+    },
+    {
       "note": "a scheduled task through conhost --headless",
       "tool_name": "PowerShell",
       "tool_input": {

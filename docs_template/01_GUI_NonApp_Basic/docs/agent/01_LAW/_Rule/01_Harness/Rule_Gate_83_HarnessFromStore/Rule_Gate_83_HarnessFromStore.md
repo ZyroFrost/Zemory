@@ -1,11 +1,11 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 21
+version: 22
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v21 #78fba297c73d
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v22 #3d56bc376fbb
 ---
 # Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
@@ -71,7 +71,8 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
   `.allow-docs-write`. A write into HS needs that flag too (`Rule_Gate_79_HarnessEdit`) (Do 3).
 - conform `harness-edited-here`: a copy that differs from what was assembled is red (Do 3).
 - No machine blocks a message asking the zemory session for HS work. When one reaches it (a part name with a word of change,
-  or a sync asked of it), the prompt hook tells the zemory session whose work it is (step 7): a `05_Domain` law or a skill
+  or a sync asked of it), the line under the letter in `zemory msg wait` and `zemory msg read`, or the prompt hook for a pasted
+  one, tells the zemory session whose work it is (step 7): a `05_Domain` law or a skill
   not of the harness => hand it back; a shared law => zemory's on the requester's words naming it; busy => a session with no
   work running, else the asking session schedules it. `Rule_Gate_61` blocks the flag a relay without those words would open.
 - `zemory impact <part>` lists every repo carrying the part and its state (`current` · `behind` · `edited` · `absent`); exit 1

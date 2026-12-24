@@ -2,10 +2,10 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 29
+version: 30
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v29 #fffcdf11e5b7
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v30 #5a1d14a52f44
 ---
 # Rule_Gate_27_HarnessLanguage — How harness docs are written, and the words they use
 
@@ -68,7 +68,10 @@ fixed word for each thing, and never quote a person or date a decision.
   different number of `Do` steps than its header. A translation whose `version:` is behind its header is named (advisory) (Do 1, 2).
 - A hook blocks, in new lines of a harness doc: a quote of a person, a decision date, an e-mail, a path with a person's name.
   A decision word beside a date (`chốt` · `decided` · `approved` … + a date) and a quote after `nói:` · `said:` are caught
-  with no word naming the person; lines a shell command writes are judged the same (Do 4).
+  with no word naming the person; so are a role word (`the person` · `the requester` · `người dùng` …) beside a day or before a
+  quote, and a day before a quote of three words or more. A phrase the edit only carries over from the text it replaces passes;
+  lines a shell command writes are judged the same. The HS gate counts the same lines: an HS file may not get worse than HEAD
+  (Do 4).
 - The same hook blocks the word "kho" alone in new lines of EVERY prose file the repo writes — harness docs, plans, the two
   ledgers, case specs, READMEs (archive and attic excepted): write DW or HS. It passes "kho dữ liệu" and the stockroom
   words "tồn kho" · "nhập kho" · "xuất kho" · "kiểm kho" · "kho hàng" (Do 5).

@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Phá huỷ bất cứ thứ gì cần được duyệt; dữ liệu gốc chỉ đọc
@@ -35,6 +35,8 @@ chỉ được đọc, không bao giờ bị đổi.
   luật, tới khi có cờ `.allow-delete`. Miễn, không cần cờ: nháp của chính agent - thư mục nháp của phiên và mọi đường dẫn có đoạn
   `_scratch_*`, cả xoá đệ quy và glob - và các đích khác trong một thư mục tạm. Đích được đọc như shell đọc: một `cd` đứng trước,
   dấu nháy dính vào chữ, `$TEMP` / `$env:TEMP`, một biến gán trong lệnh, một `Get-ChildItem -Filter` nối ống vào `Remove-Item $_`.
+  Một lệnh bọc ngoài (`timeout 60 rm …`), một phép gán (`o=$(rm …)`) hay code đưa thẳng cho trình thông dịch (`node -e`,
+  `python - <<X`) không che được lệnh xoá nào.
   Một đích không phải nháp trên cùng dòng vẫn phải hỏi (Do 2, 3, 5).
 - Một FILE script được đọc trước khi chạy: file mà trình thông dịch nêu, mọi file `node --test` nêu, mọi script dưới một thư mục nó
   nêu, và lệnh sau dấu `--` của wrapper heartbeat. Script repo đang theo dõi trong git là công cụ đã biết và không bị đọc; không có

@@ -1,13 +1,13 @@
 ---
 id: Skill_PBI_Base
 name: pbi-base
-version: 14
+version: 15
 type: process
 installs: [scripts/pbi_engine_query.ps1]
 aka: dev-pbi
 replaces: [Skill_Dev_Pbi]
 description: Build or change a BI report - layout and chart choice, measures and queries kept in one named store, and the report file handled as a heavy binary. Use whenever a report, dashboard, measure or visual is created or changed. Vietnamese triggers - "báo cáo", "dashboard", "biểu đồ", "measure", "DAX", "Power Query", "pbix".
-from: _Store/03_SKILLS/Skill_PBI_Base @v14 #4926c5d43d17
+from: _Store/03_SKILLS/Skill_PBI_Base @v15 #d1c35ebe18de
 ---
 
 # pbi-base — building and editing BI reports
@@ -55,8 +55,9 @@ in the group's values.
 
 ## 5. Reading someone's report to trace a source
 
-- A production `.pbix` and its source workbooks are read only: open a copy, read the model through DMV queries, load a workbook
-  without saving it, write anything derived to the scratch folder; never save over, publish or alter them.
+- A production `.pbix` and its source workbooks are read only: open the copy standing in its folder of the repo
+  (`Skill_PBI_Legacy` §2), read the model through DMV queries, load a workbook without saving it, write anything derived to the
+  scratch folder; never save over, publish or alter them.
 - Dump a model's queries only to dive deep into that model; a missing dump is not a debt. What must be complete is the repo's
   report-to-source map.
 

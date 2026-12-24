@@ -1,4 +1,5 @@
 {
+  "commit": "hook.cjs",
   "hook": "hook.cjs",
   "match": {
     "tool": [
