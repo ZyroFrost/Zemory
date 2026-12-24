@@ -1,5 +1,5 @@
 ---
-version: 29
+version: 30
 lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Docs harness viết thế nào, và dùng từ gì
@@ -61,7 +61,9 @@ lời một người hay ghi ngày một quyết định.
   có `version:` thấp hơn file gốc được nêu tên (chỉ khuyên) (Do 1, 2).
 - Một hook chặn, trong dòng mới của doc harness: lời trích của một người, ngày quyết định, e-mail, đường dẫn mang tên người. Một
   từ quyết định cạnh một ngày (`chốt` · `decided` · `approved` … + ngày) và lời trích sau `nói:` · `said:` bị bắt dù không có
-  từ nào gọi tên người; dòng do lệnh shell ghi cũng bị xét như vậy (Do 4).
+  từ nào gọi tên người; một từ chỉ vai (`the person` · `the requester` · `người dùng` …) cạnh một ngày hay trước một lời trích,
+  và một ngày đứng trước lời trích từ ba từ trở lên cũng bị bắt. Cụm chữ mà lần sửa chỉ mang theo từ đoạn nó thay thì qua;
+  dòng do lệnh shell ghi cũng bị xét như vậy. Cổng HS đếm cùng các dòng này: một file HS không được tệ hơn HEAD (Do 4).
 - Cùng hook đó chặn chữ "kho" đứng một mình trong dòng mới của MỌI file văn xuôi repo viết — doc harness, plan, hai sổ, spec của
   case, README (trừ archive và attic): viết DW hoặc HS. Nó cho qua "kho dữ liệu" và các từ kho hàng "tồn kho" · "nhập kho" ·
   "xuất kho" · "kiểm kho" · "kho hàng" (Do 5).

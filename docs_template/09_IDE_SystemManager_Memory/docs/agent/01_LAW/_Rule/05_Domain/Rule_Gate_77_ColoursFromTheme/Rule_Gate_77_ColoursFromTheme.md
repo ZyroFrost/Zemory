@@ -1,11 +1,11 @@
 ---
 id: Rule_77
 name: colours-from-theme
-version: 2
+version: 3
 kind: content
 code: 05_Domain
 checked: [Skill_App_Glass, Skill_App_SneatGlass, Skill_App_Shell, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_77_ColoursFromTheme @v2 #cf5dde832bed
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_77_ColoursFromTheme @v3 #8b5944e5b2d9
 ---
 # Rule_Gate_77_ColoursFromTheme — Every colour of an app comes from the theme's tokens
 
@@ -40,4 +40,7 @@ writes no colour literal: it takes the frame's tokens.
   `.html`) and a `<style>` block are judged the same. Lines already there are left alone until they are changed (Do 1, 3, 4).
 - The frame's own tests red any colour literal in its stylesheets (proven on planted faults); the shared probe of the kind
   switches the tone in the browser and reds a page whose accent surfaces keep one colour (Do 1).
+- At a commit the hook is asked again about every source file it changes, whoever wrote the lines - a shell command, a script, a
+  session of another repo, a person - and what it finds is said as a reminder: the commit goes on. A file only moved, or laid by HS,
+  is not judged.
 - Do 2; judgment: asking the system manager for a token the frame lacks is read from the talk; the hook of Do 1 blocks the literal meanwhile.

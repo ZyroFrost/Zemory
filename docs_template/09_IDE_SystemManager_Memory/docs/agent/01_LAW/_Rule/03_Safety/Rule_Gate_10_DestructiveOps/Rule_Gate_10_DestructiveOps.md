@@ -2,10 +2,10 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 22
+version: 23
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps @v22 #9b3dc220914d
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps @v23 #76e4b5a288c2
 ---
 # Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
 
@@ -42,7 +42,8 @@ approval before doing it. Original inputs received from outside are only read, n
   that removes a law number, until the flag `.allow-delete` exists. Exempt with no flag: the agent's own scratch - the session's
   scratch folder and any path with a `_scratch_*` segment, recursive and globs too - and other targets in a temp folder. The
   target is read the way the shell reads it: a `cd` before it, quotes glued to a word, `$TEMP` / `$env:TEMP`, a variable set in
-  the command, a `Get-ChildItem -Filter` piped into `Remove-Item $_`. A target that is not scratch on the same line still asks (Do 2, 3, 5).
+  the command, a `Get-ChildItem -Filter` piped into `Remove-Item $_`. A wrapper (`timeout 60 rm …`), an assignment (`o=$(rm …)`)
+  or code handed to an interpreter (`node -e`, `python - <<X`) hides no delete. A target that is not scratch on the same line still asks (Do 2, 3, 5).
 - A script FILE is read before it runs: the one an interpreter names, every file `node --test` names, every script
   under a folder it names, and the
   command after the heartbeat wrapper's `--`. A script the repo tracks in git is a known tool and is not read; with no git, every

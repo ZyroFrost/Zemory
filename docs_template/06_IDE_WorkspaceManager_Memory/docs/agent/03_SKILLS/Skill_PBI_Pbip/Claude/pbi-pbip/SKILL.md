@@ -1,13 +1,13 @@
 ---
 id: Skill_PBI_Pbip
 name: pbi-pbip
-version: 37
+version: 38
 type: process
 aka: pbip
 checked: [Rule_Gate_84_PbipOpenCheck, Skill_PBI_White, Rule_Keys_87_NoSilentBlankPage]
 description: Edit a Power BI .pbip/PBIR report by writing its JSON directly - pages, visuals, bookmarks, buttons, icons, the coordinate grid - without breaking the file; the model diagram standard and the static gate. Use whenever a .pbip report is built or changed, a tab or bookmark is added, an icon or the grid is fixed, or Desktop reports issues. Vietnamese triggers - "sửa report", "sửa pbix", "dựng dashboard", "thêm tab", "gắn bookmark", "đổi icon", "căn lưới", "mở Desktop kiểm".
 installs: [scripts/pbi_gate.py, scripts/fix_literal_type.py, scripts/add_filter_set.py, scripts/pbi_diagram.py, scripts/diagram_order.js, scripts/package.json, scripts/rename_reports.py]
-from: _Store/03_SKILLS/Skill_PBI_Pbip @v37 #9b9a83628231
+from: _Store/03_SKILLS/Skill_PBI_Pbip @v38 #ef5c0dae10cc
 ---
 
 # Editing `.pbip` without breaking the file
@@ -63,7 +63,8 @@ seeing something ugly ⇒ REPORT it, do not reshape it), but **DO apply to `Whit
 
 ### `Legacy` — read only
 Kept byte for byte; it is **the only reference point** proving the `Classic` copy has not drifted. To read the model part convert
-`.pbix` → `.pbip` on **a copy**, never touching the original. Close every Desktop session before converting (§1).
+`.pbix` → `.pbip` in its own folder and close without saving the `.pbix` (`Skill_PBI_Legacy` §3). Close every Desktop session
+before converting (§1).
 
 ### `Classic` — TWO LAYERS OF NAMES, the place most often mixed up
 - 🔴 **Inside the model by the NEW STANDARD:** table · column · measure · measure folder names — things only the builder sees.

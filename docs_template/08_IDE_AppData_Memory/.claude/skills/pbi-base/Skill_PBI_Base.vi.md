@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 
@@ -48,8 +48,9 @@ trong giá trị cụm.
 
 ## 5. Đọc report của người khác để dò nguồn
 
-- `.pbix` đang chạy thật và workbook nguồn của nó chỉ được ĐỌC: mở bản sao, đọc model qua truy vấn DMV, nạp workbook mà không
-  lưu, ghi thứ dẫn xuất vào thư mục nháp; không bao giờ lưu đè, publish hay sửa chúng.
+- `.pbix` đang chạy thật và workbook nguồn của nó chỉ được ĐỌC: mở bản chép nằm trong thư mục của nó ở repo (`Skill_PBI_Legacy`
+  §2), đọc model qua truy vấn DMV, nạp workbook mà không lưu, ghi thứ dẫn xuất vào thư mục nháp; không bao giờ lưu đè, publish
+  hay sửa chúng.
 - Chỉ dump truy vấn của một model khi cần dò sâu model đó; thiếu dump không phải món nợ. Thứ phải đầy đủ là bản đồ report-nguồn
   của repo.
 

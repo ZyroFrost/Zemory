@@ -2,11 +2,11 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 16
+version: 17
 kind: action
 code: 01_Harness
 generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v16 #1f3c12b96d61
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v17 #28e10932c840
 ---
 # Rule_Gate_59_ReadFirst — Read before the first action
 
@@ -40,6 +40,8 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
   holds the end of a turn the same way, once per turn. Only Read counts as reading; a Read of any file passes. Once read, a
   command that acts still needs its own files (Do 2). There is no flag. How it works (line counts, compaction, the marker key
   `readFirst`, fail-open): the guard notes in `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3); tests `read-first.test.mjs` of zemory.
+- What a write needs (Do 2) is asked for whoever does the writing, a file tool or a shell command, and for a file of another repo
+  too: the skill asked for is the one the file's own repo names; test `read-first-host.test.mjs` of zemory.
 - The latch counts a skill as read only since the last context compaction: a skill read before it is asked for again, and the write its door needs is blocked until it is read (Do 4); test `read-first-compact.test.mjs` of zemory.
 
 ## Links · Liên kết

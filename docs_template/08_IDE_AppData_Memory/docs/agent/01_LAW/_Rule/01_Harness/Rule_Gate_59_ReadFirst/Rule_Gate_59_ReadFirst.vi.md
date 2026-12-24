@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_59_ReadFirst — Read before the first action
@@ -33,4 +33,6 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
   theo cùng cách, mỗi lượt một lần. Chỉ Read mới tính là đọc; Read file nào cũng qua. Đọc đủ rồi, lệnh có tác động vẫn cần các file
   của riêng nó (Do 2). Không có cờ vượt. Cách hoạt động (so theo dòng, nén ngữ cảnh, khoá marker `readFirst`, fail-open): ghi chú
   guard ở `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3); test `read-first.test.mjs` của zemory.
+- Thứ một lần ghi cần đọc (Do 2) được đòi như nhau dù ghi bằng công cụ ghi file hay bằng lệnh shell, và cả khi file thuộc repo
+  khác: skill bị đòi là skill mà repo chứa file đó khai; test `read-first-host.test.mjs` của zemory.
 - Chốt chỉ tính một skill là đã đọc kể từ lần nén ngữ cảnh gần nhất: skill đọc trước đó bị đòi lại, và lần ghi mà cửa của nó cần bị chặn tới khi đọc xong (Do 4); test `read-first-compact.test.mjs` của zemory.

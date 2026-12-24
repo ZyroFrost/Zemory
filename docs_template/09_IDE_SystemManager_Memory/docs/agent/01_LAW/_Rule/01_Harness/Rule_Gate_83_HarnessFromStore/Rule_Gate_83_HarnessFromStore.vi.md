@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -67,7 +67,8 @@ mà khung chừa cho nó.
   dùng một lần `.allow-docs-write` của người dùng. Ghi vào HS cũng cần cờ đó (`Rule_Gate_79_HarnessEdit`) (Do 3).
 - conform `harness-edited-here`: bản chép khác với bản đã lắp là đỏ (Do 3).
 - Không máy nào chặn tin nhắn xin phiên zemory làm việc HS. Khi một tin như vậy tới (tên một phần kèm một từ chỉ thay đổi, hay xin
-  sync), prompt hook báo phiên zemory việc đó của ai (bước 7): luật `05_Domain` hay skill không thuộc harness => trả lại; luật chung
+  sync), dòng in dưới lá thư ở `zemory msg wait` và `zemory msg read`, hoặc prompt hook khi tin được dán vào, báo phiên zemory
+  việc đó của ai (bước 7): luật `05_Domain` hay skill không thuộc harness => trả lại; luật chung
   => của zemory khi có lời người dùng gọi tên nó; bận => một phiên không có việc đang chạy, không thì phiên hỏi xếp lịch.
   `Rule_Gate_61` chặn cờ mà một tin chuyển thiếu lời đó định mở.
 - `zemory impact <part>` liệt mọi repo mang phần đó và trạng thái (`current` · `behind` · `edited` · `absent`); thoát 1 khi một

@@ -1,10 +1,10 @@
 ---
 id: Rule_82
 name: mail-gate
-version: 16
+version: 17
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v16 #1eaddbd262fc
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v17 #2743f87cd98d
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
 
@@ -36,10 +36,16 @@ this mail to this person.
   launcher `bin\*` with a real-send argument (`live` · `send` · `--send` · `--send-real` · `--resend`) · running a script whose
   content calls a mail send or imports the repo's mail helper · running a launcher `bin\*` — directly or behind `scripts/task_run.py ... --` — whose pipeline has
   a script that sends (a test run mails the operator too) · `git send-email` (Do 1, 3).
-- Text is not a send: a heredoc body and a git command (a commit message that says "mail") are not judged.
+- A program the command hands to an interpreter is judged as code: a heredoc or a here-string fed to `python`, `node` or a shell, `-c` /
+  `-e`, the same over `ssh`, and a script the command writes and then runs. A mail call in its code, or a mail script it starts, is a
+  send; a mail word in its strings or remarks is not (Do 1).
+- Text is not a send: a heredoc body that goes into a file, a message or a query, a name kept in a variable and a git command (a commit
+  message that says "mail") are not judged; a variable is judged where it is run.
 - Reading is not a send: a part of the command led by a reader (`cat` · `type` · `head` · `tail` · `grep` · `rg` · `findstr` ·
-  `Select-String` · `Get-Content` · `Get-FileHash` · `ls` · `dir` · `wc` · `echo` …), also when run over `ssh <host> "…"`, is not
-  judged; any other command still is.
+  `sed` · `awk` · `Select-String` · `Get-Content` · `Get-FileHash` · `ls` · `dir` · `wc` · `echo` …), a copy, a delete or a checksum of a
+  file, a syntax check (`python -m py_compile`), a loop over file names that hands none to an interpreter and a file name handed to a tool
+  whose own text starts no program are not judged; over `ssh <host> "…"` every command of the remote line must be one of these. Any other
+  command still is.
 - Do 2, 4; judgment: whom to ask for information, and whether a job runs on a server's timetable, are read from the work; Do 4 bounds the law and blocks nothing.
 - Do 5; judgment: whether an approved send or a change of access was tried with the very command on the machine that runs it, and every recipient's access checked, is read from the trial run.
 - Do 4; no duty: it says which jobs the law leaves out.

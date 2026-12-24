@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 
@@ -30,12 +30,15 @@ Giữ cả `.pbix` lẫn `.pbip` ở đây là **có chủ đích**: bản `.pbi
 
 ## 3. Chuyển `.pbix` → `.pbip` — cách DUY NHẤT chạy được
 
-Làm trên **một bản sao**, không đụng bản gốc.
+Làm **ngay trong thư mục ở §2**, trên file `.pbix` đang nằm ở đó; bản gốc trên mirror không bao giờ được mở. File nhận về ở
+Downloads thì dời vào trước: chép, `md5` khớp, xoá bản ở Downloads, rồi commit. Không bao giờ mở hay lưu report ở Downloads, thư
+mục tạm hay thư mục nháp.
 
 ```
 1. TẮT HẾT phiên Desktop đang mở    <- bước này quyết định thành bại
 2. mở đúng file cần chuyển
-3. BẤM CHUỘT THẬT: File -> Save as -> Browse this device
+3. BẤM CHUỘT THẬT: File -> Save as -> Browse this device -> đúng thư mục đó
+4. đóng Desktop, KHÔNG lưu .pbix, rồi đo lại md5 của nó (§6); đã đổi -> lấy lại bản đã commit
 ```
 
 ⚠ **UIA vô dụng ở backstage — đừng thử lại.** `FindAll` trên cửa sổ Desktop chỉ trả về 6 pane
@@ -88,3 +91,6 @@ git status trên thư mục Legacy                    -> rỗng, ngoài lần co
 
 Muốn chứng minh bản `Classic`/`White` không lệch thiết kế: `diff` thư mục `definition/` của bản đó với
 bản `Legacy` đã chuyển `.pbip`. Lúc mới tách phải ra **0 lệch**.
+
+## Implements · Thi hành luật
+- `Rule_Gate_84_PbipOpenCheck` — where a report file lives and how it is converted there · file report nằm ở đâu và cách chuyển ngay tại đó
