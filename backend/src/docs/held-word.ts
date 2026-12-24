@@ -25,11 +25,27 @@ export function questionIn(text: string): string | null {
 export const WAITS_ON = new RegExp([
   B + YOU + " (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|cho|trả lời|gõ|xác nhận|báo)(?: [^\\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)" + E,
   B + "nếu " + YOU + " (?:muốn|đồng ý|duyệt|cần)" + E, B + YOU + " (?:muốn|cần)(?: [^\\n.?!;]{0,60})? thì (?:nói|bảo|báo|gõ)" + E,
-  B + "(?:chờ|đợi) " + YOU + " (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)" + E,
-  B + "cần " + YOU + " (?:quyết|duyệt|chốt|chọn|đồng ý|cho phép|xác nhận|trả lời)" + E, B + "xin (?:phép|duyệt)" + E,
   B + YOU + " (?:chốt|duyệt|chọn|quyết|xác nhận) giúp" + E, B + YOU + " (?:trả lời|gõ|chốt|duyệt|đồng ý|chọn) xong,? (?:thì )?(?:tôi|mình|em)" + E,
   "\\b(?:shall I|should I|do you want me to|want me to|if you (?:agree|approve|want)|let me know if|awaiting your|waiting for your)\\b",
 ].join("|"), "iu");
+/** The wait words a report also uses for what waits elsewhere (24/12: a AppServer status line about a fix waiting on a branch held
+ *  every change for two hours; a ledger note listing what waits on the person held its own write 31 times). They ask only where
+ *  the agent itself waits: at the head of a sentence, right after its own I, as the label of a short head, as a wait that ends
+ *  its sentence on a colon, or after a short pointing head. A negation or a "when/after" before them takes the ask away. */
+const HEAD_WAIT = "(?:(?:chờ|đợi) " + YOU + " (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)|cần " + YOU + " (?:quyết|duyệt|chốt|chọn|đồng ý|cho phép|xác nhận|trả lời)|xin (?:phép|duyệt))";
+const HEAD_ASK = "(?:cần|chờ|đợi) " + YOU + " (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)";
+const ASPECT = "(?:(?:đang|vẫn|còn|sẽ|cũng|phải|chỉ|xin) )*";
+export const WAITS_HEAD = new RegExp([
+  "^(?:(?:tôi|mình|em) )?" + ASPECT + HEAD_WAIT + E,
+  B + "(?:tôi|mình|em) " + ASPECT + HEAD_WAIT + E,
+  "^(?:[^\\s:.!?]+ ){1,4}" + ASPECT + HEAD_WAIT + "[^:.!?\\n]{0,40}:",
+  "(?<!(?:không|chưa|ko|chẳng|khỏi|khi|lúc|sau|trước)(?: \\S+)? )" + HEAD_ASK + "[^:.!?\\n]{0,40}:\\s*$",
+  "^(?:[^\\s:.!?]+ ){0,3}(?:này|đó|kia|ấy) " + ASPECT + HEAD_ASK + "[^:.!?\\n]{0,40}[.:]?$",
+].join("|"), "iu");
+/** the sentences of a line, emphasis and list marks taken off */
+export function sentencesOf(l: string): string[] {
+  return l.replace(/\*\*|__/g, "").replace(/[ \t]+/g, " ").split(/(?<=[.!?:;])\s+/).map((s) => s.replace(/^[\s>*_•–-]*(?:\d+[.)]\s+)?/, ""));
+}
 /** a line that reminds of a question asked before ("… vẫn chờ bạn trả lời"): not asked again, and other work given goes on (the person 23/12:
  *  not approved is not forbidden; the convention law 95 already keeps) */
 export const REMINDS = /(?:^|[^\p{L}])(?:vẫn|còn) (?:đang )?(?:chờ|đợi|cần)(?![\p{L}])/iu;
@@ -39,7 +55,8 @@ export function asksIn(text: string): string | null {
   const fresh = (l: string): string => l.split(/(?<=[.:;!])\s+/).filter((s) => !REMINDS.test(s)).join(" ");
   const lines = text.normalize("NFC").replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => l.trim() && !/^\s*>/.test(l)).slice(-3).map(fresh);
   const q = questionIn(text);
-  return (q && fresh(q).trim() ? q : null) ?? lines.find((l) => WAITS_ON.test(l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " "))) ?? null;
+  const waits = (l: string): boolean => { const u = l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " "); return WAITS_ON.test(u) || sentencesOf(u).some((s) => WAITS_HEAD.test(s)); };
+  return (q && fresh(q).trim() ? q : null) ?? lines.find(waits) ?? null;
 }
 
 // ── leave to act alone (23/12, the person): an ask holds only while they have said nothing; once they write, the agent reads their
@@ -129,5 +146,5 @@ export const ASKED_TIP = " They have not written since you asked: nothing change
   " \"tự làm hết\" lets your own proposals go ahead. Reading and measuring stay open. There is no flag for this.";
 
 /** All of the above as plain script, after the source of person-word.ts. */
-export const heldWordSource = (): string => scriptOf({ YOU, GUESS, ASKED, WAITS_ON, REMINDS, GRANTS, STOPS, ORDERS, HELD_WHY, HELD_TIP, ASKED_TIP },
-  { isStop, grants }, [guessIn, questionIn, asksIn, replyClauses, heldIn, heldWord]);
+export const heldWordSource = (): string => scriptOf({ YOU, GUESS, ASKED, WAITS_ON, WAITS_HEAD, REMINDS, GRANTS, STOPS, ORDERS, HELD_WHY, HELD_TIP, ASKED_TIP },
+  { isStop, grants }, [guessIn, questionIn, sentencesOf, asksIn, replyClauses, heldIn, heldWord]);
