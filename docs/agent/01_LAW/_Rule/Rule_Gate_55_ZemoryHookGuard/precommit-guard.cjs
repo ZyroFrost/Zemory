@@ -83,22 +83,35 @@ const CHANGE = /(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nớ
 const REFUSES = /(?<![\p{L}\p{N}])(?:(?:cấm|không|ko|k|đừng|chưa|khỏi|don'?t|do not|never|not)\s+(?:\S+\s+){0,2}(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|trả (?:về|lại)|khôi phục)|(?:cấm|không|ko|k|đừng|chưa|khỏi)\s+(?:duyệt|đồng ý|ok)|(?:không|ko|k|chưa)\s+(?:được|dc|đc)[\s\p{P}]*$|cấm (?:làm|sửa|đụng) (?:luật|điều|skill|slot|cái)|t[uự] [yý]|ai (?:cho|mượn|kêu|bảo)|sao (?:m|lại|dám)|giữ nguyên|để nguyên|(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)\s+(?:\S+\s+){0,2}(?:sai|bậy|lung tung|tùm lum|láo)|cái gì mà|để t(?:ao|ui)? (?:xem|đọc|coi|kiểm|nghĩ)|who|why)(?![\p{L}\p{N}])/iu;
 const ASKS = /(?:\?|(?<![\p{L}\p{N}])(?:ko|không|chưa|à|hả|sao|nào|gì|đâu))\s*$/iu;
 const FILLER = "(?:[^\\p{L}\\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\\d+(?=[.)]))(?![\\p{L}\\p{N}]))*[^\\p{L}\\p{N}]*";
-const YES = /^(?:[^\p{L}\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\d+(?=[.)]))(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*(?:ok\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\s+(?:duyệt|đồng ý|ok\p{L}*|chốt)|giữ|làm|sửa|cứ|tự làm|yes|yep|go|agreed?|approved?|sure|[^,.;\n]{1,40}\s(?:thì|là|cũng)\s+(?:dc|đc|được|ok))(?![\p{L}\p{N}])/iu;
+const STOPS = /^(?:[^\p{L}\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\d+(?=[.)]))(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*(?:khoan(?: (?:đã|hãy|khoan))*|(?:tạm )?(?:dừng|ngưng|ngừng)(?: (?:lại|đã|hết|ngay|liền|tay|làm|việc|đi|nha|cho t|cái))*|(?:đợi|chờ)(?: (?:đã|tí|chút|xíu|t|tao|mình))+|từ từ(?: đã)?|đừng (?:làm|chạy|sửa|đụng|động)(?: (?:gì|nữa|vội|tiếp|hết|cả|đã|nha|cho t))*|thôi(?: (?:dừng|khỏi|đừng \S+))?|stop(?: it| now| working| everything)?|wait|hold on|pause)[\s\p{P}]*$/iu;
+const PRESSES = /(?<![\p{L}\p{N}])(?:sao\s+(?:\S+\s+){0,2}(?:chưa|không|ko|k)|chưa\s+(?:\S+\s+){0,2}(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch))(?![\p{L}\p{N}])/iu;
+const YES = /^(?:[^\p{L}\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\d+(?=[.)]))(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*(?:(?:giữ|làm|sửa|cứ|tự làm)(?:\s+(?:đi|luôn|liền|ngay|lẹ|nhanh|hết|cả|tất|toàn|bộ|hai|ba|bốn|\d+(?:\s*[-–,]\s*\d+)*|với|và|cái|mấy|các|những|mục|câu|việc|hướng|cách|phương|án|luật|skill|[A-H]|đó|đấy|này|kia|trên|nó|vậy|thế|như|theo|đúng|y|đề|xuất|nghị|kế|hoạch|m|mày|mi|bạn|t|tao|tui|nói|trình|cho|giúp|dùm|giùm|nha|nhé|nhen|nhá|nè|á|ạ|ha|hen|chứ|má|mẹ|cha|trời|dm+|đm+|lại|mà|làm|sửa|thôi|được|dc|đc))*(?:\s+(?:trừ|rồi|xong)(?=\s)[^,.;\n]*)?\s*(?=[^\p{L}\p{N}\s]|$)|ok\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\s+(?:duyệt|đồng ý|ok\p{L}*|chốt)|yes|yep|go|agreed?|approved?|sure|[^,.;\n]{1,40}\s(?:thì|là|cũng)\s+(?:dc|đc|được|ok))(?![\p{L}\p{N}])/iu;
 const YES_IN = /(?<![\p{L}\p{N}])(?:ok\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)(?![\p{L}\p{N}])/iu;
 const YES_ALL = /(?<![\p{L}\p{N}])(?:ok\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|trả (?:về|lại)|khôi phục|approve|restore|revert)\s+(?:[^\s,.;]+\s+)?(?:hết|cả|tất cả|toàn bộ|all)(?![\p{L}\p{N}])/iu;
 const HOLDS_BACK = /(?<![\p{L}\p{N}])(?:trừ|khoan|đừng|bỏ|chưa|except|wait)(?![\p{L}\p{N}])/iu;
 const EXPLICIT = /(?<![\p{L}\p{N}])(?:duyệt|đồng ý|approved?)(?![\p{L}\p{N}])/iu;
 const NOPE = /^[^\p{L}\p{N}]*(?:không|ko|k|chưa|đừng|thôi|no|nope)(?![\p{L}\p{N}])/iu;
-const OFFERS = /\?[\s*_)"”]*$|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
+const OFFERS = /\?[\s*_)"”]*$|(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
+const ASKED_IN = /(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?/iu;
+const ON_HS = /(?<![\p{L}\p{N}])(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)\s+(?:\S+\s+){0,2}(?:HS|harness|luật|phép kiểm|skill|laws?|rules?)(?![\p{L}\p{N}])/iu;
+const LAW_WORD = /(?<![\p{L}\p{N}])(?:HS|harness|luật|luat|skills?|hooks?|cổng|chốt|phép kiểm|quy tắc|quy trình|gates?|laws?|rules?)(?![\p{L}\p{N}])/iu;
+const BROAD = /(?<![\p{L}\p{N}])(?:(?:hết|mọi|tất cả|toàn bộ|từng|các|mấy|những)\s+(?:(?:cả|các|mấy|cái|những|bộ)\s+)*(?:HS|harness|luật|skills?|hooks?|cổng)(?!\s+(?:này|đó|kia|trên))|(?:HS|luật|skill)\s+(?:nào|hết)|(?:coi|xem|dò|kiểm|rà|tìm|còn)\s+(?:\S+\s+){0,3}cái nào|cái nào\s+(?:\S+\s+){0,2}(?:cần|lủng|sai|sót|thiếu|hở|chưa|còn))(?![\p{L}\p{N}])/iu;
+const DEMANDS = /(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|phải|cấm|tắt|bật|áp(?: dụng)?|đặt|chặn|đóng (?:thành|lại)|dựng|làm|trả (?:về|lại)|khôi phục|must|should)(?![\p{L}\p{N}])/iu;
+const BARS = /(?<![\p{L}\p{N}])(?:(?:cấm|không|ko|k|đừng|khỏi|don'?t|never|not)\s+(?:\S+\s+){0,3}(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|chế|làm)|giữ nguyên|để nguyên)(?![\p{L}\p{N}])/iu;
+const HOLDS_OFF = /(?<![\p{L}\p{N}])(?:chưa|đừng|khoan|không|ko|k|khỏi)\s+(?:\S+\s+)?làm(?![\p{L}\p{N}])/iu;
+const LEAVES = /(?:chờ|đợi|nhờ|cần|nếu|để) (?:bạn|anh|chị|user)(?![\p{L}])|(?:bạn|anh|chị) (?:gõ|bảo|gật|duyệt|chốt|chọn|quyết)(?![\p{L}])/iu;
+const MEASURE = /(?<![\p{L}\p{N}])(?:đúng|theo|đạt|hợp|bám)\s+[`*_"“]*(?:(?:Rule|Cons|Skill|Struc)_\w+|(?:luật|điều|skill|rule|law)\s+\S+)/giu;
+const ITEM_HEAD = /^\s*(?:[-*•|]|\d{1,2}[.)])\s+[*_"“`]*(?:(?:luật|phép kiểm|rule)\s+)?[*_"“`]*/iu;
 const FILE_IN = /`[^`\n]*(?:[\\/]|\.[a-z]{1,5}\b)[^`\n]*`|[\w-]+\.(?:md|[cm]?js|ts|json|py|ps1|sql|html|css|xlsx?|docx|pdf|zip|exe|ya?ml)\b|\w\/[\w.-]+\/\w/i;
 const COUNT = "\\s*(?:cái|việc|luật|mục|phần|điều|skill|file|dòng|câu|bài|ngày|giờ|phút|tiếng|tháng|năm|lần|repo|phiên)(?!\\p{L})";
 const KINDS = "(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)";
 const THIS = /(?:(?<![\p{L}\p{N}])(\d+|hai|ba|bốn|mấy|các|những)\s+)?(?<![\p{L}\p{N}])(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)(?: [^\s,.;]+)? (?:này|đó|kia|trên)(?![\p{L}\p{N}])/iu;
 const BARE = /(?<![\p{L}\p{N}])(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)(?![\p{L}\p{N}])/iu;
+const BY_LAW = /(?<![\p{L}\p{N}])(?:đúng|theo|đạt|hợp|bám)\s+(?:\S+\s+)?(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)(?![\p{L}\p{N}])/iu;
 const EVERY = /(?<![\p{L}\p{N}])(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)(?![\p{L}\p{N}])/iu;
 const MANY = {"hai":2,"ba":3,"bốn":4,"mấy":5,"các":5,"những":5};
 const KIND = {"Rule":"(?:luật|luat|laws?|rules?)","Cons":"(?:hiến pháp|khung|điều|constitution|article)","Skill":"(?:skills?|quy trình)","Struc":"(?:cấu trúc|template|structure)","Slot":"(?:slots?|thư mục|folder|cấu trúc)"};
-const HS_WHY = " - the person has not decided this change of HS (Do 1): no message they typed names it with a change, none says yes to a reply that put it before them, and no letter, message or handover quotes such words of theirs verbatim with the name of a session whose transcript holds them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. A broad order (check every law, fix what leaks) decides no part. A flag you make yourself is not their word: there is no flag for this.";
+const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => show one line that names the part and quotes those words verbatim (\"...\", with the session's name when typed in another one), then make the same call again: it passes. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them; an order of their last four messages, or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
 const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 const OPENED = /đã chốt sổ rồi tự \/clear bằng zemory next|^\s*(?:(?:Cần|Need)\s+[_A-Za-z][\w.-]*\s*:|[_A-Za-z][\w.-]*\s+nhờ\s*:)/u;
 const wordsOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x && x.type === "text").map((x) => x.text || "").join("\n") : "");
@@ -130,12 +143,22 @@ function refusedBy(o) {
     }
     return null;
 }
-function talkOf(file) {
-    const out = [], keyed = [];
+function choicesOf(o, own) {
+    const r = o.type === "user" ? o.toolUseResult : null, c = (o.message && o.message.content) || [];
+    if (!r || !r.answers || !Array.isArray(r.questions) || (Array.isArray(c) && c.some((x) => x && own.includes(x.tool_use_id))))
+        return [];
+    return r.questions.map((q) => ({
+        ask: (q.question + "\n" + (q.options || []).map((p) => "- " + p.label + ": " + (p.description || "")).join("\n")).normalize("NFC"),
+        typed: String(r.answers[q.question] || "").normalize("NFC").trim(),
+    })).filter((x) => x.typed);
+}
+function talkOf(file, tail) {
+    const out = [], keyed = [], own = [];
     let said = [], since = [];
     for (const line of fs.readFileSync(file, "utf8").split("\n")) {
         const agent = line.includes('"type":"assistant"') && (line.includes('"type":"text"') || line.includes("type_line.ps1")), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
-        if (LOG_LINE.test(line) || (!agent && !told && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"'))))
+        const box = line.includes('"answers":{') && line.includes('"questions":[');
+        if (LOG_LINE.test(line) || (!agent && !told && !box && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"'))))
             continue;
         let o;
         try {
@@ -146,6 +169,17 @@ function talkOf(file) {
         }
         if (o.isSidechain)
             continue;
+        if (box) {
+            for (const x of o.type === "assistant" ? (o.message && o.message.content) || [] : [])
+                if (x && x.type === "tool_use" && x.input && x.input.answers)
+                    own.push(x.id);
+            for (const { ask, typed } of choicesOf(o, own)) {
+                out.push({ said: [...said, ask], since: [...since, ask], typed, box: true });
+                since = [];
+            }
+            if (o.type !== "assistant")
+                continue;
+        }
         if (o.type === "assistant") {
             const c = o.message && o.message.content, t = wordsOf(c).normalize("NFC").trim();
             for (const x of Array.isArray(c) ? c : [])
@@ -165,6 +199,8 @@ function talkOf(file) {
         out.push({ said: [...said, ...pasted], since: [...since, ...pasted], typed });
         since = [];
     }
+    if (tail)
+        tail.push(...since);
     return out;
 }
 function transcriptOf(sid) {
@@ -177,6 +213,9 @@ function transcriptOf(sid) {
             return f;
     }
     return "";
+}
+function takesBack(typed, names, stops = false) {
+    return clausesOf(typed).some((c) => (REFUSES.test(c) && names(c) && !ASKS.test(c) && !PRESSES.test(c)) || (stops && STOPS.test(c)));
 }
 function spokenOf(text) {
     const seen = new Set();
@@ -261,30 +300,68 @@ function isNewPart(part) {
         return false;
     }
 }
-function offerOf(text, names) {
-    if (!OFFERS.test(text) || !names(text))
+function marksOf(part) {
+    const ids = new Set();
+    const walk = (d) => {
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            const f = path.join(d, e.name);
+            if (e.isDirectory())
+                walk(f);
+            else if (e.name.endsWith(".md"))
+                for (const m of fs.readFileSync(f, "utf8").matchAll(/(?<![\w"'\]`])\[(?!data-|aria-)([a-z][a-z0-9]*(?:-[a-z0-9]+)+)\](?!\()/g))
+                    ids.add(m[1]);
+        }
+    };
+    try {
+        if (part.name.startsWith("Skill_"))
+            walk(part.dir);
+    }
+    catch { /* a part not on disk has no marks */ }
+    return ids.size ? new RegExp("(?<![\\p{L}\\p{N}-])(?:" + [...ids].join("|") + ")(?![\\p{L}\\p{N}-])", "iu") : null;
+}
+function offerOf(text, names, marks = null) {
+    const lines = text.split("\n"), asks = lines.filter((l) => /\?[\s*_)"”]*$/.test(l) || ASKED_IN.test(l));
+    if (OFFERS.test(text) && names(text) && (!asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length))))
+        return true;
+    // every report speaks of a skill's rules, so a mark alone asks nothing: the question is about changing HS and names it, or heads the list that does
+    return marks !== null && asks.some((l) => {
+        if (!ON_HS.test(l))
+            return false;
+        if (marks.test(l))
+            return true;
+        for (const x of lines.slice(lines.indexOf(l) + 1)) {
+            const head = ITEM_HEAD.exec(x);
+            if (head && x.slice(head[0].length).search(marks) === 0)
+                return true;
+            if (!head && /^\S/.test(x))
+                return false; // the list is over
+        }
         return false;
-    const asks = text.split("\n").filter((l) => /\?[\s*_)"”]*$/.test(l));
-    return !asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length));
+    });
 }
 function decidedPart(part, talk) {
-    const named = namer(part), kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], no = (/^(?:Rule|Cons)_[A-Za-z]+_0*(\d+)_/.exec(part.name) || [])[1];
+    const named = namer(part), marks = marksOf(part), kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], no = (/^(?:Rule|Cons)_[A-Za-z]+_0*(\d+)_/.exec(part.name) || [])[1];
     const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
     const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
     const flat = (t) => t.replace(/[*_`|#>\s-]+/g, " ").trim();
-    return talk.some(({ said, since, typed }) => {
+    // approved, then taken back: only what they typed from there on decides (25/12: "ok sửa luật 27 đi", later "thôi đừng sửa luật 27 nữa", and the law stayed open)
+    const mine = (t) => named(t) || (marks !== null && marks.test(t)), from = talk.reduce((k, t, i) => (takesBack(t.typed, mine) ? i : k), -1);
+    return talk.some(({ said: all, since, typed, later }, i) => {
+        if (i < from || (later || []).some((t) => takesBack(t, mine)))
+            return false;
+        const fresh = from >= 0 && i > from ? talk.slice(from + 1, i + 1).flatMap((t) => t.since || t.said) : null, said = fresh ? all.filter((t) => fresh.includes(t)) : all; // a question they refused is closed
         // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
         // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
         const lastAsk = (texts) => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
-        const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(since) : ""), offered = offerOf(put, named), laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
-        const names = (t) => named(t) || (offered && bare !== null && bare.test(t)); // a law put before them is named by its number alone
+        const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(since) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
+        const names = (t) => named(t) || (offered && bare !== null && bare.test(t)) || (marks !== null && marks.test(t) && (byMark || ON_HS.test(t))); // a law put before them is named by its number alone, a rule of a skill by its mark
         const picked = (t) => picksIn(t).filter((k) => items.has(k) && !laws.includes(k));
         const at = (t) => names(t) || picked(t).some((k) => names(items.get(k) || ""));
         const others = (t) => spokenOf(t).length > 0 || picked(t).length > 0 || (t.match(/\d+/g) || []).some((n) => laws.includes(n));
-        const last = [...said].reverse().find((t) => named(t) || spokenOf(t).length) || "", spoken = named(last) ? Math.max(1, spokenOf(last).length) : Infinity;
+        const last = said.map((t) => t.replace(MEASURE, " ")).reverse().find((t) => named(t) || spokenOf(t).length) || "", spoken = named(last) ? Math.max(1, spokenOf(last).length) : Infinity;
         const meant = (c) => {
             const m = THIS.exec(c);
-            return m ? spoken <= (m[1] ? Number(m[1]) || MANY[m[1].toLowerCase()] || 1 : 1) : spoken === 1 && BARE.test(c) && !EVERY.test(c) && !spokenOf(c).length;
+            return m ? spoken <= (m[1] ? Number(m[1]) || MANY[m[1].toLowerCase()] || 1 : 1) : spoken === 1 && BARE.test(c) && !BY_LAW.test(c) && !EVERY.test(c) && !spokenOf(c).length;
         };
         for (const c of clauses) {
             if (REFUSES.test(c) || ASKS.test(c))
@@ -400,7 +477,7 @@ function holdsQuote(quotes) {
 }
 function typedAt(title, quotes, here = "") {
     const holds = holdsQuote(quotes);
-    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(t.typed)));
+    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) })).filter((t) => holds(t.typed)));
 }
 function relayedTalk(file) {
     const asked = new Map();
@@ -413,6 +490,52 @@ function relayedTalk(file) {
         }
     return [...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : []));
 }
+function quotedIn(file, talk, shown, wants) {
+    const out = [];
+    let relays = null;
+    for (const { s, at } of shown)
+        for (const line of s.split("\n")) {
+            const quotes = quotesOf(line), holds = holdsQuote(quotes);
+            if (!quotes.length || !wants(line))
+                continue;
+            const good = (typed) => {
+                const on = holds(typed) ? clausesOf(typed).flatMap((c) => c.split(/(?<=\?)/)).filter((c) => c.trim() && quotes.some((q) => flatOf(q).includes(flatOf(c)) || flatOf(c).includes(flatOf(q)))) : [];
+                return on.some((c) => REFUSES.test(c)) ? [] : on.filter((c) => !ASKS.test(c));
+            };
+            const pick = (all, end, sent = false) => all.forEach((t, i) => { const on = i < end ? good(t.typed) : []; if (on.length)
+                out.push({ all, i, on, sent }); });
+            if (talk.slice(0, at).some((t) => holds(t.typed))) {
+                pick(talk, at);
+                continue;
+            }
+            relays = relays || relaysOf(file);
+            const held = relays.filter((r) => quotes.some((q) => flatOf(r).includes(flatOf(q)))), where = [line, ...held].flatMap((t) => t.match(SESSION_NAME) || []);
+            for (const n of [...new Set(where)].slice(0, 6))
+                for (const f of transcriptsOf(n))
+                    if (path.basename(f) !== path.basename(file)) {
+                        const all = talkOf(f);
+                        pick(all, all.length, held.length > 0);
+                    }
+        }
+    return out;
+}
+function standsOn(file, talk, tail, part) {
+    const named = namer(part), marks = marksOf(part), names = (t) => named(t) || (marks !== null && marks.test(t));
+    const shown = [...talk.flatMap((t, i) => (t.since || []).map((s) => ({ s, at: i }))), ...tail.map((s) => ({ s, at: talk.length }))];
+    const asks = (t) => OFFERS.test(t) || LEAVES.test(t), said = (t) => t.since || t.said;
+    const puts = (t) => names(t) && asks(t); // the text puts this part before them
+    const about = (t) => t.split("\n").some((l) => asks(l) && (names(l) || !(FILE_IN.test(l) || spokenOf(l).length))); // a question about a file or another part is not about this one
+    const forbids = (t) => clausesOf(t.typed).some((c) => BARS.test(c) && LAW_WORD.test(c) && !ASKS.test(c) && !PRESSES.test(c));
+    const plain = new RegExp("^[\\s\\p{P}]*(?:\\p{L}+\\s+){0,2}(?:làm|sửa|cứ|ok|duyệt)(?:\\s+(?:tiếp|đi|luôn|liền|hết|má|dm+|nha|nhé|rồi|cho|xong|t))*[\\s\\p{P}]*$", "iu"); // "làm tiếp đi" answers something, it orders nothing by itself
+    return quotedIn(file, talk, shown, names).some(({ all, i, on, sent }) => {
+        const { typed } = all[i], near = all.slice(Math.max(0, i - 2), i + 1), ask = [...said(all[i])].reverse().find(asks) || "", free = names(typed) || !spokenOf(typed).length;
+        const orders = clausesOf(typed).some((c) => named(c) && !ASKS.test(c) && (CHANGE.test(c) || YES_IN.test(c)));
+        const answers = free && (all !== talk || i >= talk.length - 8) && (!ask || (about(ask) && said(all[i]).some(puts)) || BARE.test(typed)) && near.some((t) => said(t).some(puts));
+        const others = new Set(shown.flatMap(({ s }) => s.split("\n")).filter((l) => holdsQuote(quotesOf(l))(typed)).flatMap(spokenOf));
+        const subject = free && !BROAD.test(typed) && others.size <= 3 && (all === talk ? i >= talk.length - 4 : sent) && near.some((t) => LAW_WORD.test(t.typed)) && on.some((c) => DEMANDS.test(c) && !HOLDS_OFF.test(c) && !plain.test(c) && !BY_LAW.test(c)) && !all.slice(i).some(forbids);
+        return (orders || answers || subject) && !all.slice(i + 1).some((t) => takesBack(t.typed, names, true));
+    });
+}
 function undecided(paths, transcript) {
     const parts = new Map();
     for (const p of paths) {
@@ -422,13 +545,15 @@ function undecided(paths, transcript) {
     }
     if (!parts.size)
         return [];
-    const talk = talkOf(transcript);
+    const tail = [], talk = talkOf(transcript, tail);
     let left = [...parts.values()].filter((p) => !decidedPart(p, talk));
     if (left.length) {
         const relayed = relayedTalk(transcript);
         if (relayed.length)
             left = left.filter((p) => !decidedPart(p, relayed));
     }
+    if (left.length)
+        left = left.filter((p) => !standsOn(transcript, talk, tail, p));
     return left.map((p) => p.name);
 }
 

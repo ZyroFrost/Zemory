@@ -11,8 +11,9 @@ import cp from "node:child_process";
 
 /** A part of HS: its folder name ("HS" for a file outside every part), its folder, and the repo that holds this HS. */
 export interface HsPart { name: string; dir: string; repo: string }
-/** One message of the person, with the last things the agent had said before it, and all it said since their previous message. */
-export interface Talk { said: string[]; typed: string; since?: string[] }
+/** One message of the person, with the last things the agent had said before it, and all it said since their previous message; `later` = what they
+ *  typed after it, for a message taken out of its session (relayed-word.ts); `box` = picked in the question box. */
+export interface Talk { said: string[]; typed: string; since?: string[]; later?: string[]; box?: boolean }
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 // ── reading the transcript ───────────────────────────────────────────────────────────────────────────────────────────
@@ -45,20 +46,36 @@ export function refusedBy(o: Row): string | null {
   }
   return null;
 }
+/** What the person picked or wrote in the question box of the host, each with the question it answers. The host writes this result after they pressed;
+ *  a call whose input already holds `answers` was filled in by the agent and counts for nothing (`own`). */
+export function choicesOf(o: Row, own: string[]): Array<{ ask: string; typed: string }> {
+  const r = o.type === "user" ? o.toolUseResult : null, c = (o.message && o.message.content) || [];
+  if (!r || !r.answers || !Array.isArray(r.questions) || (Array.isArray(c) && c.some((x: Row) => x && own.includes(x.tool_use_id)))) return [];
+  return r.questions.map((q: Row) => ({
+    ask: (q.question + "\n" + (q.options || []).map((p: Row) => "- " + p.label + ": " + (p.description || "")).join("\n")).normalize("NFC"),
+    typed: String(r.answers[q.question] || "").normalize("NFC").trim(),
+  })).filter((x: { typed: string }) => x.typed);
+}
 /** the host's own log of a request repeats every message in one line of megabytes */
 export const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 
 /** Every message of the person in the session. Text they pasted is not their word: it counts as something put before them. Nor is an opening no
- *  person typed, or a line the agent typed into its own box (type_line.ps1 of skill session-open). */
-export function talkOf(file: string): Talk[] {
-  const out: Talk[] = [], keyed: string[] = [];
+ *  person typed, or a line the agent typed into its own box (type_line.ps1 of skill session-open). `tail` takes what the agent said after the last. */
+export function talkOf(file: string, tail?: string[]): Talk[] {
+  const out: Talk[] = [], keyed: string[] = [], own: string[] = [];
   let said: string[] = [], since: string[] = [];
   for (const line of fs.readFileSync(file, "utf8").split("\n")) {
     const agent = line.includes('"type":"assistant"') && (line.includes('"type":"text"') || line.includes("type_line.ps1")), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
-    if (LOG_LINE.test(line) || (!agent && !told && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"')))) continue;
+    const box = line.includes('"answers":{') && line.includes('"questions":[');
+    if (LOG_LINE.test(line) || (!agent && !told && !box && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"')))) continue;
     let o: Row;
     try { o = JSON.parse(line); } catch { continue; }
     if (o.isSidechain) continue;
+    if (box) {
+      for (const x of o.type === "assistant" ? (o.message && o.message.content) || [] : []) if (x && x.type === "tool_use" && x.input && x.input.answers) own.push(x.id);
+      for (const { ask, typed } of choicesOf(o, own)) { out.push({ said: [...said, ask], since: [...since, ask], typed, box: true }); since = []; }
+      if (o.type !== "assistant") continue;
+    }
     if (o.type === "assistant") {
       const c = o.message && o.message.content, t = wordsOf(c).normalize("NFC").trim();
       for (const x of Array.isArray(c) ? c : []) if (x && x.type === "tool_use") for (const m of String((x.input && x.input.command) || "").matchAll(/-Line\s+(["'])([\s\S]*?)\1/g)) keyed.push(m[2].normalize("NFC").trim());
@@ -70,6 +87,7 @@ export function talkOf(file: string): Talk[] {
     if (!typed || keyed.includes(typed) || (!out.length && OPENED.test(typed))) continue;
     out.push({ said: [...said, ...pasted], since: [...since, ...pasted], typed }); since = [];
   }
+  if (tail) tail.push(...since);
   return out;
 }
 
@@ -93,8 +111,20 @@ export const REFUSES = new RegExp(B + "(?:(?:cấm|không|ko|k|đừng|chưa|kh�
   MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:sai|bậy|lung tung|tùm lum|láo)|cái gì mà|để t(?:ao|ui)? (?:xem|đọc|coi|kiểm|nghĩ)|who|why)" + E, "iu"); // 23/12: "không duyệt luật 100", "luật 100 ko được", "duyệt cái gì mà duyệt", "ok để t đọc" read as a yes
 export const ASKS = new RegExp("(?:\\?|" + B + "(?:ko|không|chưa|à|hả|sao|nào|gì|đâu))\\s*$", "iu");
 export const FILLER = "(?:[^\\p{L}\\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\\d+(?=[.)]))" + E + ")*[^\\p{L}\\p{N}]*";
+/** a whole clause that says stop */
+export const STOPS = new RegExp("^" + FILLER + "(?:khoan(?: (?:đã|hãy|khoan))*|(?:tạm )?(?:dừng|ngưng|ngừng)(?: (?:lại|đã|hết|ngay|liền|tay|làm|việc|đi|nha|cho t|cái))*|(?:đợi|chờ)(?: (?:đã|tí|chút|xíu|t|tao|mình))+|từ từ(?: đã)?" +
+  "|đừng (?:làm|chạy|sửa|đụng|động)(?: (?:gì|nữa|vội|tiếp|hết|cả|đã|nha|cho t))*|thôi(?: (?:dừng|khỏi|đừng \\S+))?|stop(?: it| now| working| everything)?|wait|hold on|pause)[\\s\\p{P}]*$", "iu");
+/** words that press for a change not made yet, though they hold a "not": "sao chưa sửa luật 27" */
+export const PRESSES = new RegExp(B + "(?:sao\\s+(?:\\S+\\s+){0,2}(?:chưa|không|ko|k)|chưa\\s+(?:\\S+\\s+){0,2}" + MODIFY + ")" + E, "iu");
+/** Does this later message take back what they said of a thing: a clause forbids it by name, or (`stops`) is nothing but a stop. */
+export function takesBack(typed: string, names: (t: string) => boolean, stops = false): boolean {
+  return clausesOf(typed).some((c) => (REFUSES.test(c) && names(c) && !ASKS.test(c) && !PRESSES.test(c)) || (stops && STOPS.test(c)));
+}
+/** what may follow "làm / sửa / cứ / giữ" in a yes: words that point at what was asked, never an object of their own. 25/12, measured on 54 sessions: 4 of
+ *  12 such yeses were none - "làm tuần tự từng cái t nói đi má", "cứ làm cái đéo gì quài", "làm ơn …" each opened the law asked about before it */
+export const SAME = "(?:\\s+(?:đi|luôn|liền|ngay|lẹ|nhanh|hết|cả|tất|toàn|bộ|hai|ba|bốn|\\d+(?:\\s*[-–,]\\s*\\d+)*|với|và|cái|mấy|các|những|mục|câu|việc|hướng|cách|phương|án|luật|skill|[A-H]|đó|đấy|này|kia|trên|nó|vậy|thế|như|theo|đúng|y|đề|xuất|nghị|kế|hoạch|m|mày|mi|bạn|t|tao|tui|nói|trình|cho|giúp|dùm|giùm|nha|nhé|nhen|nhá|nè|á|ạ|ha|hen|chứ|má|mẹ|cha|trời|dm+|đm+|lại|mà|làm|sửa|thôi|được|dc|đc))*(?:\\s+(?:trừ|rồi|xong)(?=\\s)[^,.;\\n]*)?\\s*(?=[^\\p{L}\\p{N}\\s]|$)";
 /** a message that opens with a yes */
-export const YES = new RegExp("^" + FILLER + "(?:ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\\s+(?:duyệt|đồng ý|ok\\p{L}*|chốt)|giữ|làm|sửa|cứ|tự làm|yes|yep|go|agreed?|approved?|sure|[^,.;\\n]{1,40}\\s(?:thì|là|cũng)\\s+(?:dc|đc|được|ok))" + E, "iu"); // 23/12: "t đã duyệt rồi mà wtf" was missed
+export const YES = new RegExp("^" + FILLER + "(?:(?:giữ|làm|sửa|cứ|tự làm)" + SAME + "|ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\\s+(?:duyệt|đồng ý|ok\\p{L}*|chốt)|yes|yep|go|agreed?|approved?|sure|[^,.;\\n]{1,40}\\s(?:thì|là|cũng)\\s+(?:dc|đc|được|ok))" + E, "iu"); // 23/12: "t đã duyệt rồi mà wtf" was missed
 export const YES_IN = new RegExp(B + "(?:ok\\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)" + E, "iu"); // 23/12: "luật 100, 106 cho chạy" was missed
 /** a yes to all of it, wherever it stands in the message; an order to put it all back is one too (23/12: typed under a list of changes, it was missed) */
 export const YES_ALL = new RegExp(B + "(?:ok\\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|trả (?:về|lại)|khôi phục|approve|restore|revert)\\s+(?:[^\\s,.;]+\\s+)?(?:hết|cả|tất cả|toàn bộ|all)" + E, "iu");
@@ -104,7 +134,25 @@ export const EXPLICIT = new RegExp(B + "(?:duyệt|đồng ý|approved?)" + E, "
 /** words after an arrow that take the yes before it back */
 export const NOPE = new RegExp("^[^\\p{L}\\p{N}]*(?:không|ko|k|chưa|đừng|thôi|no|nope)" + E, "iu");
 /** the agent's text puts a change before the person: it asks, proposes, waits for their word; "v27 → v28" alone reports what was done */
-export const OFFERS = /\?[\s*_)"”]*$|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
+export const OFFERS = /\?[\s*_)"”]*$|(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
+/** a question about a change with more said after it on its line (24/12: "**Bạn duyệt … không?** Tôi đề nghị duyệt cả hai." put nothing before them) */
+export const ASKED_IN = /(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?/iu;
+/** words about changing HS itself, not a page that has to obey it: "sửa luật …", "sửa hai phép kiểm này trên HS" */
+export const ON_HS = new RegExp(B + MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:HS|harness|luật|phép kiểm|skill|laws?|rules?)" + E, "iu");
+/** words that speak of HS as such: an order about "this law" or "the skill" is one about HS, not about the app at hand */
+export const LAW_WORD = new RegExp(B + "(?:HS|harness|luật|luat|skills?|hooks?|cổng|chốt|phép kiểm|quy tắc|quy trình|gates?|laws?|rules?)" + E, "iu");
+/** an order about all of it decides no part: "đọc lại hết các HS", "luật nào lủng", "cái nào cần sửa mới sửa" */
+export const BROAD = new RegExp(B + "(?:(?:hết|mọi|tất cả|toàn bộ|từng|các|mấy|những)\\s+(?:(?:cả|các|mấy|cái|những|bộ)\\s+)*(?:HS|harness|luật|skills?|hooks?|cổng)(?!\\s+(?:này|đó|kia|trên))|(?:HS|luật|skill)\\s+(?:nào|hết)|(?:coi|xem|dò|kiểm|rà|tìm|còn)\\s+(?:\\S+\\s+){0,3}cái nào|cái nào\\s+(?:\\S+\\s+){0,2}(?:cần|lủng|sai|sót|thiếu|hở|chưa|còn))" + E, "iu");
+/** a clause that says how something must be from now on, with or without a verb of change */
+export const DEMANDS = new RegExp(B + "(?:" + MODIFY + "|phải|cấm|tắt|bật|áp(?: dụng)?|đặt|chặn|đóng (?:thành|lại)|dựng|làm|trả (?:về|lại)|khôi phục|must|should)" + E, "iu");
+/** a clause that bars changing laws as such; a blame ("có cổng kiểm rồi sao lại lủng nữa") bars nothing */
+export const BARS = new RegExp(B + "(?:(?:cấm|không|ko|k|đừng|khỏi|don'?t|never|not)\\s+(?:\\S+\\s+){0,3}(?:" + MODIFY + "|chế|làm)|giữ nguyên|để nguyên)" + E, "iu");
+/** a clause that holds the work off: "dò trước chứ chưa làm gì hết" */
+export const HOLDS_OFF = new RegExp(B + "(?:chưa|đừng|khoan|không|ko|k|khỏi)\\s+(?:\\S+\\s+)?làm" + E, "iu");
+/** the agent's text leaves something to the person, asked or not: "chờ bạn quyết", "nếu bạn muốn …, bạn gõ …", "cần anh duyệt" */
+export const LEAVES = /(?:chờ|đợi|nhờ|cần|nếu|để) (?:bạn|anh|chị|user)(?![\p{L}])|(?:bạn|anh|chị) (?:gõ|bảo|gật|duyệt|chốt|chọn|quyết)(?![\p{L}])/iu;
+/** an item of a list, up to the rule it opens with */
+export const ITEM_HEAD = /^\s*(?:[-*•|]|\d{1,2}[.)])\s+[*_"“`]*(?:(?:luật|phép kiểm|rule)\s+)?[*_"“`]*/iu;
 /** a line that names a file */
 export const FILE_IN = /`[^`\n]*(?:[\\/]|\.[a-z]{1,5}\b)[^`\n]*`|[\w-]+\.(?:md|[cm]?js|ts|json|py|ps1|sql|html|css|xlsx?|docx|pdf|zip|exe|ya?ml)\b|\w\/[\w.-]+\/\w/i;
 /** a number before one of these counts things and names none: "3 file", "2 luật này" */
@@ -118,6 +166,10 @@ export const KIND: Record<string, string> = {
 export const KINDS = "(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)";
 export const THIS = new RegExp("(?:" + B + "(\\d+|hai|ba|bốn|mấy|các|những)\\s+)?" + B + KINDS + "(?: [^\\s,.;]+)? (?:này|đó|kia|trên)" + E, "iu");
 export const BARE = new RegExp(B + KINDS + E, "iu");
+/** a law named as the measure of other work, not as what changes: "sửa cho đúng luật của tao" */
+export const BY_LAW = new RegExp(B + "(?:đúng|theo|đạt|hợp|bám)\\s+(?:\\S+\\s+)?" + KINDS + E, "iu");
+/** a part the agent names as the measure of its own work: "theo Rule_Gate_27 thì phải ghi rõ" (24/12: it opened law 27 to "fix lại luật" typed about session names) */
+export const MEASURE = /(?<![\p{L}\p{N}])(?:đúng|theo|đạt|hợp|bám)\s+[`*_"“]*(?:(?:Rule|Cons|Skill|Struc)_\w+|(?:luật|điều|skill|rule|law)\s+\S+)/giu;
 export const EVERY = new RegExp(B + "(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)" + E, "iu");
 export const MANY: Record<string, number> = { hai: 2, ba: 3, "bốn": 4, "mấy": 5, "các": 5, "những": 5 };
 /** the parts a text speaks of, each once: a law by its number, a skill or a template by its name (a skill's host name is the same skill) */
@@ -194,33 +246,61 @@ export function isNewPart(part: HsPart): boolean {
   } catch { return false; }
 }
 
+/** The rules a skill holds, by the marks in its text ("… [filter-kind]"), the way agents speak of them; null for any other part. */
+export function marksOf(part: HsPart): RegExp | null {
+  const ids = new Set<string>();
+  const walk = (d: string): void => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) walk(f);
+      else if (e.name.endsWith(".md")) for (const m of fs.readFileSync(f, "utf8").matchAll(/(?<![\w"'\]`])\[(?!data-|aria-)([a-z][a-z0-9]*(?:-[a-z0-9]+)+)\](?!\()/g)) ids.add(m[1]);
+    }
+  };
+  try { if (part.name.startsWith("Skill_")) walk(part.dir); } catch { /* a part not on disk has no marks */ }
+  return ids.size ? new RegExp("(?<![\\p{L}\\p{N}-])(?:" + [...ids].join("|") + ")(?![\\p{L}\\p{N}-])", "iu") : null;
+}
+
 /** Does the agent's text put this part before the person? A question that names a file or another part asks about that alone. */
-export function offerOf(text: string, names: (t: string) => boolean): boolean {
-  if (!OFFERS.test(text) || !names(text)) return false;
-  const asks = text.split("\n").filter((l) => /\?[\s*_)"”]*$/.test(l));
-  return !asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length));
+export function offerOf(text: string, names: (t: string) => boolean, marks: RegExp | null = null): boolean {
+  const lines = text.split("\n"), asks = lines.filter((l) => /\?[\s*_)"”]*$/.test(l) || ASKED_IN.test(l));
+  if (OFFERS.test(text) && names(text) && (!asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length)))) return true;
+  // every report speaks of a skill's rules, so a mark alone asks nothing: the question is about changing HS and names it, or heads the list that does
+  return marks !== null && asks.some((l) => {
+    if (!ON_HS.test(l)) return false;
+    if (marks.test(l)) return true;
+    for (const x of lines.slice(lines.indexOf(l) + 1)) {
+      const head = ITEM_HEAD.exec(x);
+      if (head && x.slice(head[0].length).search(marks) === 0) return true;
+      if (!head && /^\S/.test(x)) return false; // the list is over
+    }
+    return false;
+  });
 }
 
 /** Did the person decide this part? A clause of theirs names it with a change, or says "this law" of the ones last spoken of. Or they say
  *  yes to the last text that asked: the whole of it, the items or laws they pick, the line they quote before an arrow. */
 export function decidedPart(part: HsPart, talk: Talk[]): boolean {
-  const named = namer(part), kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], no = (/^(?:Rule|Cons)_[A-Za-z]+_0*(\d+)_/.exec(part.name) || [])[1];
+  const named = namer(part), marks = marksOf(part), kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], no = (/^(?:Rule|Cons)_[A-Za-z]+_0*(\d+)_/.exec(part.name) || [])[1];
   const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
   const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
   const flat = (t: string): string => t.replace(/[*_`|#>\s-]+/g, " ").trim();
-  return talk.some(({ said, since, typed }) => {
+  // approved, then taken back: only what they typed from there on decides (25/12: "ok sửa luật 27 đi", later "thôi đừng sửa luật 27 nữa", and the law stayed open)
+  const mine = (t: string): boolean => named(t) || (marks !== null && marks.test(t)), from = talk.reduce((k, t, i) => (takesBack(t.typed, mine) ? i : k), -1);
+  return talk.some(({ said: all, since, typed, later }, i) => {
+    if (i < from || (later || []).some((t) => takesBack(t, mine))) return false;
+    const fresh = from >= 0 && i > from ? talk.slice(from + 1, i + 1).flatMap((t) => t.since || t.said) : null, said = fresh ? all.filter((t) => fresh.includes(t)) : all; // a question they refused is closed
     // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
     // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
     const lastAsk = (texts: string[]): string => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
-    const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(since) : ""), offered = offerOf(put, named), laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
-    const names = (t: string): boolean => named(t) || (offered && bare !== null && bare.test(t)); // a law put before them is named by its number alone
+    const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(since) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
+    const names = (t: string): boolean => named(t) || (offered && bare !== null && bare.test(t)) || (marks !== null && marks.test(t) && (byMark || ON_HS.test(t))); // a law put before them is named by its number alone, a rule of a skill by its mark
     const picked = (t: string): string[] => picksIn(t).filter((k) => items.has(k) && !laws.includes(k));
     const at = (t: string): boolean => names(t) || picked(t).some((k) => names(items.get(k) || ""));
     const others = (t: string): boolean => spokenOf(t).length > 0 || picked(t).length > 0 || (t.match(/\d+/g) || []).some((n) => laws.includes(n));
-    const last = [...said].reverse().find((t) => named(t) || spokenOf(t).length) || "", spoken = named(last) ? Math.max(1, spokenOf(last).length) : Infinity;
+    const last = said.map((t) => t.replace(MEASURE, " ")).reverse().find((t) => named(t) || spokenOf(t).length) || "", spoken = named(last) ? Math.max(1, spokenOf(last).length) : Infinity;
     const meant = (c: string): boolean => {
       const m = THIS.exec(c);
-      return m ? spoken <= (m[1] ? Number(m[1]) || MANY[m[1].toLowerCase()] || 1 : 1) : spoken === 1 && BARE.test(c) && !EVERY.test(c) && !spokenOf(c).length;
+      return m ? spoken <= (m[1] ? Number(m[1]) || MANY[m[1].toLowerCase()] || 1 : 1) : spoken === 1 && BARE.test(c) && !BY_LAW.test(c) && !EVERY.test(c) && !spokenOf(c).length;
     };
     for (const c of clauses) {
       if (REFUSES.test(c) || ASKS.test(c)) continue;
@@ -243,16 +323,19 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
   });
 }
 
-export const HS_WHY = " - the person has not decided this change of HS (Do 1): no message they typed names it with a change, none says yes to a " +
-  "reply that put it before them, and no letter, message or handover quotes such words of theirs verbatim with the name of a session whose transcript holds them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. " +
-  "A broad order (check every law, fix what leaks) decides no part. A flag you make yourself is not their word: there is no flag for this.";
+export const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, " +
+  "here and in the session a letter names. Their words approve it => show one line that names the part and quotes those words verbatim (\"...\", with the session's name when " +
+  "typed in another one), then make the same call again: it passes. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them; an order of their last four messages, " +
+  "or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. " +
+  "What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. " +
+  "No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
 
 /** Constants, one-line functions and functions as plain script, for the generated guards. */
 export function scriptOf(consts: Record<string, unknown>, arrows: Record<string, unknown>, fns: unknown[]): string {
-  const show = (v: unknown): string => (v instanceof RegExp ? String(v) : JSON.stringify(v));
+  const show = (v: unknown): string => (v instanceof RegExp ? String(v) : Array.isArray(v) ? "[" + v.map(show).join(", ") + "]" : JSON.stringify(v));
   return Object.entries(consts).map(([k, v]) => `const ${k} = ${show(v)};`).join("\n") + "\n" + Object.entries(arrows).map(([k, v]) => `const ${k} = ${String(v)};`).join("\n") + "\n" + fns.map(String).join("\n") + "\n";
 }
 /** All of the above; the guard brings fs, path, os and cp itself. */
 export const personWordSource = (): string => scriptOf(
-  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, YES, YES_IN, YES_ALL, HOLDS_BACK, EXPLICIT, NOPE, OFFERS, FILE_IN, COUNT, KINDS, THIS, BARE, EVERY, MANY, KIND, HS_WHY, LOG_LINE, OPENED }, { wordsOf, clausesOf },
-  [typedBy, refusedBy, talkOf, transcriptOf, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, offerOf, decidedPart]);
+  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, STOPS, PRESSES, YES, YES_IN, YES_ALL, HOLDS_BACK, EXPLICIT, NOPE, OFFERS, ASKED_IN, ON_HS, LAW_WORD, BROAD, DEMANDS, BARS, HOLDS_OFF, LEAVES, MEASURE, ITEM_HEAD, FILE_IN, COUNT, KINDS, THIS, BARE, BY_LAW, EVERY, MANY, KIND, HS_WHY, LOG_LINE, OPENED }, { wordsOf, clausesOf },
+  [typedBy, refusedBy, choicesOf, talkOf, transcriptOf, takesBack, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, marksOf, offerOf, decidedPart]);

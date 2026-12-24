@@ -1,7 +1,8 @@
 // Rule_Keys_08_ClarifyFirst: nothing changes on a guess, on an open question, after a stop, after a call the person refused. Read from the end of
 // the transcript, before every call that changes something (guard-src-14.ts holds these very functions) and at the end of a turn (turn-evidence.ts).
 import fs from "node:fs";
-import { ASKS, B, E, FILLER, LOG_LINE, MODIFY, REFUSES, clausesOf, refusedBy, scriptOf, typedBy, wordsOf, type Row } from "./person-word.js";
+import { ASKS, B, E, LOG_LINE, MODIFY, REFUSES, STOPS, clausesOf, refusedBy, scriptOf, talkOf, typedBy, wordsOf, type Row } from "./person-word.js";
+import { quotedIn } from "./relayed-word.js";
 
 /** Why nothing may change now, and the words that say so. */
 export interface Held { why: "guess" | "asked" | "stop" | "refused"; line: string }
@@ -16,6 +17,8 @@ export const GUESS = new RegExp([
   B + "(?:không|chưa|ko) (?:rõ|chắc)(?: ý)? " + YOU + "[^.?\\n]{0,60}" + B + "(?:nên )?tôi (?:cứ|tạm|chọn|làm)" + E,
   "\\b(?:I(?:'ll| will)? (?:assume|guess|presume)|I'm (?:assuming|guessing)|my guess is|presumably)\\s+(?:that )?(?:you|the user|the person)\\b|\\byou (?:probably|presumably) (?:want|mean)\\b",
 ].join("|"), "iu");
+/** quoted words are a mention: 24/12, an agent that quoted the yes it acted on («Bạn duyệt … không? -> ok làm đi») was held as if it asked again */
+export const QUOTED = /"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|`[^`\n]*`/g;
 export const ASKED = "a question to the person is still open";
 /** the question a text ends on, put to the person */
 export function questionIn(text: string): string | null {
@@ -24,7 +27,7 @@ export function questionIn(text: string): string | null {
   // "Bạn hỏi vì sao đỏ? Vì thiếu file." retells their question and asks nothing
   const retells = (s: string): boolean => /^[\s*_-]*(?:bạn|anh|chị) (?:hỏi|thắc mắc)/iu.test(s);
   const asked = (s: string): boolean => /\?[\s*_)]*$/.test(s) && you.test(s) && !retells(s);
-  return lines.find((l) => { const u = l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " "); return (/\?[\s*_)]*$/.test(l) && you.test(u) && !retells(u)) || u.split(/(?<=\?)\s+/).some(asked); }) || null;
+  return lines.find((l) => { const u = l.replace(QUOTED, " "); return (/\?[\s*_)]*$/.test(l) && you.test(u) && !retells(u)) || u.split(/(?<=\?)\s+/).some(asked); }) || null;
 }
 /** the agent waits for the person's word with no question mark (23/12: "Bạn đồng ý thì mình làm luôn." held nothing; the law 95 check
  *  sent the agent on and it changed the files before the person said a word) */
@@ -63,7 +66,7 @@ export function asksIn(text: string): string | null {
   const fresh = (l: string): string => l.split(/(?<=[.:;!])\s+/).filter((s) => !REMINDS.test(s)).join(" ");
   const lines = text.normalize("NFC").replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => l.trim() && !/^\s*>/.test(l)).slice(-3).map(fresh);
   const q = questionIn(text);
-  const waits = (l: string): boolean => { const u = l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " "); return WAITS_ON.test(u) || sentencesOf(u).some((s) => WAITS_HEAD.test(s)); };
+  const waits = (l: string): boolean => { const u = l.replace(QUOTED, " "); return WAITS_ON.test(u) || sentencesOf(u).some((s) => WAITS_HEAD.test(s)); };
   return (q && fresh(q).trim() ? q : null) ?? lines.find(waits) ?? null;
 }
 
@@ -80,7 +83,7 @@ export const grants = (typed: string): boolean => replyClauses(typed).some((c) =
 /** null = no guess stated · string = the line; a line that asks is no guess, a quoted one is a mention */
 export function guessIn(text: string): string | null {
   const lines = text.normalize("NFC").replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l) && !/\?\s*$/.test(l));
-  return lines.find((l) => GUESS.test(l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, " ").replace(/[^.?!\n]*\?/g, " "))) ?? null;
+  return lines.find((l) => GUESS.test(l.replace(QUOTED, " ").replace(/[^.?!\n]*\?/g, " "))) ?? null;
 }
 /** The end of a turn: a reply that says it went by a guess is sent back once, to be asked as a question. */
 export function replyGuess(reply: string): string | null {
@@ -88,9 +91,6 @@ export function replyGuess(reply: string): string | null {
   return line === null ? null : "Rule_Keys_08_ClarifyFirst: this reply goes by a guess of what the person wants. Never guess (Do 4): ask it as a question with your " +
     "own proposal, and say what was already done on that guess, then send it again:\n  " + line.trim().slice(0, 110);
 }
-/** a whole clause that says stop */
-export const STOPS = new RegExp("^" + FILLER + "(?:khoan(?: (?:đã|hãy|khoan))*|(?:tạm )?(?:dừng|ngưng|ngừng)(?: (?:lại|đã|hết|ngay|liền|tay|làm|việc|đi|nha|cho t|cái))*|(?:đợi|chờ)(?: (?:đã|tí|chút|xíu|t|tao|mình))+|từ từ(?: đã)?" +
-  "|đừng (?:làm|chạy|sửa|đụng|động)(?: (?:gì|nữa|vội|tiếp|hết|cả|đã|nha|cho t))*|thôi(?: (?:dừng|khỏi|đừng \\S+))?|stop(?: it| now| working| everything)?|wait|hold on|pause)[\\s\\p{P}]*$", "iu");
 /** a clause that gives work */
 export const ORDERS = new RegExp(B + "(?:" + MODIFY + "|làm|chạy|tiếp|cứ|ok\\p{L}*|ừ+|được|dc|đc|đồng ý|duyệt|chốt|gửi|mở|đóng|tắt|cài|đẩy|push|commit|deploy|test|thử|dọn|tạo|dựng|nhắn|đưa|lên|dùng|xài|lấy|bật|trả|giữ|đồng bộ|sync|go|continue|proceed|start|build|make|run|do|use)" + E, "iu");
 /** the message is a stop and gives no work in its other clauses */
@@ -98,6 +98,32 @@ export const isStop = (typed: string): boolean => {
   const all = clausesOf(typed);
   return all.some((c) => STOPS.test(c)) && !all.some((c) => ORDERS.test(c) && !STOPS.test(c) && !REFUSES.test(c) && !ASKS.test(c));
 };
+
+/** What nobody can take back once it ran, each with the words a clause of theirs gives it in: a delete, a push or a deploy, a message out, a write to a
+ *  database, a stop or a restart. */
+export const NO_WAY_BACK: Array<[RegExp, RegExp]> = [
+  [/(?:^|[\s;&|("'])(?:rm|rmdir|rd|del|erase|unlink|ri|remove-item|clear-content|shred)(?=\s)|\bgit\s(?:\S+\s+)*?(?:rm|clean|reset|restore|checkout|stash|branch\s+-[dD])(?=\s|$)|rmSync|rmdirSync|unlinkSync|rmtree|os\.remove|\.unlink\(|\s-delete\b/i,
+    /xo[aá]|x[oó]a|dọn|gỡ|h[uủ][yỷ]|bỏ(?! (?:qua|vào|vô))|trả (?:về|lại)|hoàn|delete|remove|clean|drop|revert/iu],
+  [/\bgit\s(?:\S+\s+)*?push\b|\bgh\s|deploy|publish|release|\b(?:rsync|scp|sftp)\b|docker\s+(?:push|compose\s+up)/i, /đẩy|push|deploy|phát hành|release|publish|đưa (?:\S+ ){0,3}lên|lên (?:bản|server|máy chủ|mạng|git)/iu],
+  [/^SendMessage\b|send[_-]?(?:mail|message)|\bmsg\s+send\b|smtp/i, /gửi|nhắn|báo(?! cáo)|trả lời|mail|send|tell/iu],
+  [/\b(?:insert\s+into|update\s+[\w.[\]"]+\s+set|delete\s+from|drop\s+\w+|truncate\s+table|merge\s+into|(?:create|alter)\s+(?:or\s+\w+\s+)?(?:table|view|proc|function|database|login|user|index|schema|role))\b|\bto_sql\(/i,
+    /(?:nạp|ghi|cập nhật|xo[aá]|x[oó]a|sửa|thêm|đổi|tạo|chạy|load|update|insert|delete|drop|create)[^\n]*(?:bảng|cột|dữ liệu|dòng|data|db|dw|sql|view|table)|nạp|đồng bộ|sync/iu],
+  [/\b(?:kill|pkill|taskkill|shutdown|reboot|schtasks|systemctl)\b|\b(?:stop|restart)-(?:process|service|computer)\b|docker\s+(?:\S+\s+)*?(?:stop|rm|restart|down|kill)\b/i, /tắt|dừng|ngưng|đóng|khởi động|(?:mở|bật|chạy) lại|restart|reset|kill|stop/iu],
+];
+/** A question or a guess holds as a reminder: once a line shown AFTER it quotes words of theirs that give work, that work goes on, the person at the
+ *  machine or not (25/12: "chặn để nhắc thôi", "lúc t treo máy thì sao"). What the question names, and what nobody can take back, goes on only
+ *  when the quoted words speak of that very thing. */
+export function goesOn(file: string, line: string, doing: string): boolean {
+  const tail: string[] = [], talk = talkOf(file, tail), at = tail.map((s) => s.includes(line)).lastIndexOf(true), flat = (t: string): string => t.replace(/\\/g, "/").toLowerCase();
+  if (at < 0) return false;
+  const kinds = /^(?:Write|Edit|MultiEdit|NotebookEdit) /.test(doing) ? [] : NO_WAY_BACK.filter(([does]) => does.test(doing));
+  const things = [...line.matchAll(/`([^`\n]{3,})`|([\w./\\-]*[\w-]\.[a-z]{1,5})(?!\w)/gi)].map((m) => flat(m[1] || m[2]).split("/").filter(Boolean).pop() || "").filter((x) => x.length > 2 && flat(doing).includes(x));
+  return quotedIn(file, talk, tail.slice(at + 1).map((s) => ({ s, at: talk.length })), () => true).some(({ all, i }) => {
+    const { typed, since } = all[i], ask = [...(since || [])].reverse().find((t) => asksIn(t) !== null) || "";
+    return ORDERS.test(typed) && !all.slice(i + 1).some((t) => isStop(t.typed)) && kinds.every(([, gives]) => clausesOf(typed).some((c) => gives.test(c) && !ASKS.test(c))) &&
+      things.every((x) => flat(typed).includes(x) || flat(ask).includes(x));
+  });
+}
 
 /** What holds the agent's hands now, read from the end of the transcript; undefined = the answer lies further back. */
 export function heldIn(tail: string): Held | null | undefined {
@@ -131,28 +157,32 @@ export function heldIn(tail: string): Held | null | undefined {
   }
   return undefined;
 }
-export function heldWord(file: string): Held | null {
+/** `doing` = the shell command, or the tool with the file it writes; "" at the end of a turn. */
+export function heldWord(file: string, doing = ""): Held | null {
   const size = fs.statSync(file).size, fd = fs.openSync(file, "r");
   try {
     for (let n = 1 << 20; ; n *= 8) {
       const len = Math.min(n, size), buf = Buffer.alloc(len);
       fs.readSync(fd, buf, 0, len, size - len);
       const held = heldIn(buf.toString("utf8"));
-      if (held !== undefined || len === size) return held || null;
+      if (held === undefined && len < size) continue;
+      return held && !((held.why === "asked" || held.why === "guess") && goesOn(file, held.line, doing)) ? held : null; // a stop and a refused call stand until they write
     }
   } finally { fs.closeSync(fd); }
 }
 export const HELD_WHY: Record<Held["why"], string> = {
   guess: "this turn says it goes by a guess of what the person wants, and nothing is changed on a guess (Do 4)",
-  asked: ASKED + " (Do 2): nothing changes until they write",
+  asked: ASKED + " (Do 2)",
   stop: "the person said stop and has given no work since (Do 8)",
   refused: "the person refused a call or broke the turn off, and has said nothing since (Do 8)",
 };
 export const HELD_TIP = " Reading and measuring stay open. Put the question in the reply with your own proposal, end the turn there, and act on their answer. There is no flag for this.";
-export const ASKED_TIP = " They have not written since you asked: nothing changes until they do - neither what you asked about nor other work. End the turn" +
-  " with the question as your last words; once they write, read their words yourself and do what they say. Their \"tự làm theo đề xuất\" /" +
+export const ASKED_TIP = " This is a reminder, not a lock: read what they typed yourself, here and in their other sessions. Words they typed already give this work" +
+  " => show, after that line, one line that quotes them verbatim (\"...\", with the session's name when typed in another one) and make the same call again: it passes. What the question names, and what nobody can take" +
+  " back (a delete, a push, a deploy, a message out, a write to a database, a stop or a restart), passes only when the quoted words speak of that very thing. Nothing they typed covers it => leave that one thing alone, go on with the other work they gave, and end the turn" +
+  " with the question as your last words; once they write, do what they say. Their \"tự làm theo đề xuất\" /" +
   " \"tự làm hết\" lets your own proposals go ahead. Reading and measuring stay open. There is no flag for this.";
 
 /** All of the above as plain script, after the source of person-word.ts. */
-export const heldWordSource = (): string => scriptOf({ YOU, GUESS, ASKED, WAITS_ON, WAITS_HEAD, REMINDS, GRANTS, STOPS, ORDERS, HELD_WHY, HELD_TIP, ASKED_TIP },
-  { isStop, grants }, [guessIn, questionIn, sentencesOf, asksIn, replyClauses, heldIn, heldWord]);
+export const heldWordSource = (): string => scriptOf({ YOU, GUESS, QUOTED, ASKED, WAITS_ON, WAITS_HEAD, REMINDS, GRANTS, ORDERS, NO_WAY_BACK, HELD_WHY, HELD_TIP, ASKED_TIP },
+  { isStop, grants }, [guessIn, questionIn, sentencesOf, asksIn, replyClauses, goesOn, heldIn, heldWord]);

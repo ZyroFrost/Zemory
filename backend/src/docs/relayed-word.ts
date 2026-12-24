@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { LOG_LINE, OPENED, decidedPart, partOf, scriptOf, talkOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
+import { ASKS, BARE, BARS, BROAD, BY_LAW, CHANGE, DEMANDS, FILE_IN, HOLDS_OFF, LAW_WORD, LEAVES, LOG_LINE, OFFERS, OPENED, PRESSES, REFUSES, YES_IN, clausesOf, decidedPart, marksOf, namer, offerOf, partOf, scriptOf, spokenOf, takesBack, talkOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
 
 /** A session title as zemory gives it: <Repo>_<Brand>_<d-m-yyyy>, with the day's counter. */
 export const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
@@ -81,11 +81,11 @@ export function holdsQuote(quotes: string[]): (typed: string) => boolean {
   }); };
 }
 
-/** What the person typed in the session of this title that holds one of these quotes, each line with what the agent had said before it there.
+/** What the person typed in the session of this title that holds one of these quotes, each line with what the agent had said before it there and what they typed after it.
  *  `here` is the transcript asking: what was typed in it is read already. */
 export function typedAt(title: string, quotes: string[], here = ""): Talk[] {
   const holds = holdsQuote(quotes);
-  return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(t.typed)));
+  return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) })).filter((t) => holds(t.typed)));
 }
 
 /** The person's lines relayed into this transcript that their own session holds, each as it stood there. */
@@ -95,16 +95,66 @@ export function relayedTalk(file: string): Talk[] {
   return [...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : []));
 }
 
-/** The parts of HS among these paths that the person has not decided, here or in words of theirs relayed verbatim. */
+/** The messages of the person that the quotes of a line the agent showed stand in, each with the whole talk of the session it was typed in: here, before that
+ *  line, or in a session the line or a letter with the same quote names. The clauses a quote stands in are read whole: a yes cut out of a
+ *  refusal ("duyệt luật 27" of "không duyệt luật 27") is none, and a question answers nothing. `sent` = a letter or the handover block brought the quote here. */
+export function quotedIn(file: string, talk: Talk[], shown: Array<{ s: string; at: number }>, wants: (line: string) => boolean): Array<{ all: Talk[]; i: number; on: string[]; sent: boolean }> {
+  const out: Array<{ all: Talk[]; i: number; on: string[]; sent: boolean }> = [];
+  let relays: string[] | null = null;
+  for (const { s, at } of shown) for (const line of s.split("\n")) {
+    const quotes = quotesOf(line), holds = holdsQuote(quotes);
+    if (!quotes.length || !wants(line)) continue;
+    const good = (typed: string): string[] => {
+      const on = holds(typed) ? clausesOf(typed).flatMap((c) => c.split(/(?<=\?)/)).filter((c) => c.trim() && quotes.some((q) => flatOf(q).includes(flatOf(c)) || flatOf(c).includes(flatOf(q)))) : [];
+      return on.some((c) => REFUSES.test(c)) ? [] : on.filter((c) => !ASKS.test(c));
+    };
+    const pick = (all: Talk[], end: number, sent = false): void => all.forEach((t, i) => { const on = i < end ? good(t.typed) : []; if (on.length) out.push({ all, i, on, sent }); });
+    if (talk.slice(0, at).some((t) => holds(t.typed))) { pick(talk, at); continue; }
+    relays = relays || relaysOf(file);
+    const held = relays.filter((r) => quotes.some((q) => flatOf(r).includes(flatOf(q)))), where = [line, ...held].flatMap((t) => t.match(SESSION_NAME) || []);
+    for (const n of [...new Set(where)].slice(0, 6)) for (const f of transcriptsOf(n)) if (path.basename(f) !== path.basename(file)) { const all = talkOf(f); pick(all, all.length, held.length > 0); }
+  }
+  return out;
+}
+
+/** The agent read their yes where the machine did not, and shows it: ONE line names the part and quotes their words. A block is a reminder, not a lock (the
+ *  person 25/12), and no hole either ("lỡ có con nào nhắc xong vẫn sai thì sao"). Five ways were measured on 113 real tries, 34 + 4 of them never used to
+ *  shape this one: a reminder that lets the second try through, or takes any quote, opens every change nobody approved; the machine's reading alone asks
+ *  again for half of what they had approved. A real approval stands 0 to 2 messages back, 6 at most. So the quoted words must be one of three:
+ *   - an order that names the part;
+ *   - an answer, of their last eight messages, to a text that put it before them or left it to them;
+ *   - an order about HS by its subject ("chỉnh lại luật này, …"), of their last four messages or of a letter, where the talk is of a law, a skill, a hook:
+ *     never an order about all of it, never for more than three parts, never when they forbid changing laws there or later.
+ *  Nothing typed later takes them back. What they mean is the agent's to read; the closing reply then names the part with those words (turn-reading.ts). */
+export function standsOn(file: string, talk: Talk[], tail: string[], part: HsPart): boolean {
+  const named = namer(part), marks = marksOf(part), names = (t: string): boolean => named(t) || (marks !== null && marks.test(t));
+  const shown = [...talk.flatMap((t, i) => (t.since || []).map((s) => ({ s, at: i }))), ...tail.map((s) => ({ s, at: talk.length }))];
+  const asks = (t: string): boolean => OFFERS.test(t) || LEAVES.test(t), said = (t: Talk): string[] => t.since || t.said;
+  const puts = (t: string): boolean => names(t) && asks(t); // the text puts this part before them
+  const about = (t: string): boolean => t.split("\n").some((l) => asks(l) && (names(l) || !(FILE_IN.test(l) || spokenOf(l).length))); // a question about a file or another part is not about this one
+  const forbids = (t: Talk): boolean => clausesOf(t.typed).some((c) => BARS.test(c) && LAW_WORD.test(c) && !ASKS.test(c) && !PRESSES.test(c));
+  const plain = new RegExp("^[\\s\\p{P}]*(?:\\p{L}+\\s+){0,2}(?:làm|sửa|cứ|ok|duyệt)(?:\\s+(?:tiếp|đi|luôn|liền|hết|má|dm+|nha|nhé|rồi|cho|xong|t))*[\\s\\p{P}]*$", "iu"); // "làm tiếp đi" answers something, it orders nothing by itself
+  return quotedIn(file, talk, shown, names).some(({ all, i, on, sent }) => {
+    const { typed } = all[i], near = all.slice(Math.max(0, i - 2), i + 1), ask = [...said(all[i])].reverse().find(asks) || "", free = names(typed) || !spokenOf(typed).length;
+    const orders = clausesOf(typed).some((c) => named(c) && !ASKS.test(c) && (CHANGE.test(c) || YES_IN.test(c)));
+    const answers = free && (all !== talk || i >= talk.length - 8) && (!ask || (about(ask) && said(all[i]).some(puts)) || BARE.test(typed)) && near.some((t) => said(t).some(puts));
+    const others = new Set(shown.flatMap(({ s }) => s.split("\n")).filter((l) => holdsQuote(quotesOf(l))(typed)).flatMap(spokenOf));
+    const subject = free && !BROAD.test(typed) && others.size <= 3 && (all === talk ? i >= talk.length - 4 : sent) && near.some((t) => LAW_WORD.test(t.typed)) && on.some((c) => DEMANDS.test(c) && !HOLDS_OFF.test(c) && !plain.test(c) && !BY_LAW.test(c)) && !all.slice(i).some(forbids);
+    return (orders || answers || subject) && !all.slice(i + 1).some((t) => takesBack(t.typed, names, true));
+  });
+}
+
+/** The parts of HS among these paths that the person has not decided: here, in words of theirs relayed verbatim, or in words the agent quotes. */
 export function undecided(paths: string[], transcript: string): string[] {
   const parts = new Map<string, HsPart>();
   for (const p of paths) { const at = partOf(p); if (at) parts.set(at.name, at); }
   if (!parts.size) return [];
-  const talk = talkOf(transcript);
+  const tail: string[] = [], talk = talkOf(transcript, tail);
   let left = [...parts.values()].filter((p) => !decidedPart(p, talk));
   if (left.length) { const relayed = relayedTalk(transcript); if (relayed.length) left = left.filter((p) => !decidedPart(p, relayed)); }
+  if (left.length) left = left.filter((p) => !standsOn(transcript, talk, tail, p));
   return left.map((p) => p.name);
 }
 
 /** All of the above as plain script, after the source of person-word.ts. */
-export const relayedWordSource = (): string => scriptOf({ SESSION_NAME }, { flatOf, bareOf }, [handoverOf, relaysOf, quotesOf, transcriptsOf, holdsQuote, typedAt, relayedTalk, undecided]);
+export const relayedWordSource = (): string => scriptOf({ SESSION_NAME }, { flatOf, bareOf }, [handoverOf, relaysOf, quotesOf, transcriptsOf, holdsQuote, typedAt, relayedTalk, quotedIn, standsOn, undecided]);

@@ -15,7 +15,7 @@ import { seenThisTurn } from "./turn-checks.js"; import { replyToQuiet } from ".
 import { replyDeferral } from "./reply-defer.js"; // Rule_Gate_100 at the end of a turn
 import { vmDataLeft } from "./turn-vm-data.js"; // Skill_Task_VmAutomation: a VM task's data left on the work PC (07/12)
 import { redAdmitted, checkWentRed, neverRan } from "./turn-checks.js"; // a check that went red is no proof (22/12)
-import { downloadsLeft } from "./turn-downloads.js"; // skill downloads-triage: a move asked, a copy left in Downloads (07/12)
+import { replyReading } from "./turn-reading.js"; import { downloadsLeft } from "./turn-downloads.js"; // skill downloads-triage: a move asked, a copy left in Downloads (07/12)
 
 /** Does the repo at `root` have a git remote? No plain `.git` folder to read (a worktree, no repo) counts as yes: nothing is judged. */
 function hasRemote(root: string): boolean {
@@ -286,7 +286,7 @@ export function stopDecision(
       checks.handback ? replyHandback(last) : null, replyGuess(last), // Rule_Keys_08: a reply that says it went by a guess
       checks.handback && !heldWord(p) ? replyWaits(last) : null, // told to stop, or refused: waiting is right (Rule_Keys_08)
       checks.commitask ? replyCommitAsk(last) : null,
-      checks.claimed ? replyClaimsWord(last, p) : null, // Rule_Gate_79 Do 5
+      checks.claimed ? replyClaimsWord(last, p) ?? replyReading(p, callsThisTurn(text), last, root) : null, // Rule_Gate_79 Do 5
       checks.commitask ? replyPushNoRemote(last, hasRemote(root), typedThisTurn(text)) : null,
       checks.quiet ? replyToQuiet(text) : null,
       checks.doors ? checks.doors(last) : null, // layer C of the door reminders (door-remind.ts endDoorReminder)

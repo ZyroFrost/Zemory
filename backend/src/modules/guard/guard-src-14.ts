@@ -94,9 +94,9 @@ function holdWord(tool, ti) {
   try {
     const shell = typeof ti.command === "string" && ti.command !== "";
     if (!TRANSCRIPT || !(shell ? changes(ti.command) : ACTS.test(tool))) return;
-    held = heldWord(TRANSCRIPT);
+    held = heldWord(TRANSCRIPT, shell ? ti.command : tool + " " + (ti.file_path || ti.notebook_path || ""));
   } catch { return; }
-  if (held) deny("BLOCKED (guard layer 1): Rule_Keys_08_ClarifyFirst: " + HELD_WHY[held.why] + (held.line ? ":\n  " + held.line.slice(0, 160) + "\n" : ".") + (held.why === "asked" ? ASKED_TIP : HELD_TIP));
+  if (held) deny("BLOCKED (guard layer 1): Rule_Keys_08_ClarifyFirst: " + HELD_WHY[held.why] + (held.line ? ":\n  " + held.line.slice(0, 160) + "\n" : ".") + (held.why === "asked" || held.why === "guess" ? ASKED_TIP : HELD_TIP));
 }
 `;
 
