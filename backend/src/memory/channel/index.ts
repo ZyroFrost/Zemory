@@ -35,6 +35,7 @@ import { PHONE_DRIVE_TICK_MS, listPhones, phoneDriveTick, phonePrefs, savePhoneP
 import { blockIO } from "./p2pio.js";
 import http from "node:http";
 import { uiPort } from "../../core/config.js";
+import { PHONE_HEADER, PHONE_KEY } from "../../util/person-door.js";
 import { getPeerLastSync, getPeerNames, getPeerSync, setPeerLastSync, setPeerName } from "../../config/settings.js";
 
 /** UI routes a phone may never call through its link: they run commands or hooks, not the interface (plan/41 §6a). */
@@ -89,8 +90,8 @@ function phoneRequest(r: UiCall & { host?: string }): Promise<UiReply> {
         port: uiPort(),
         method: r.method,
         path: r.path,
-        // the daemon's loopback guard: a loopback Host and no Origin is what its own window sends
-        headers: { host: `127.0.0.1:${uiPort()}`, ...(r.type ? { "content-type": r.type } : {}), ...(r.body ? { "content-length": String(r.body.length) } : {}) },
+        // the daemon's loopback guard: a loopback Host and no Origin is what its own window sends; the phone has proved its token
+        headers: { host: `127.0.0.1:${uiPort()}`, [PHONE_HEADER]: PHONE_KEY, ...(r.type ? { "content-type": r.type } : {}), ...(r.body ? { "content-length": String(r.body.length) } : {}) },
         timeout: 60_000,
       },
       (res) => {

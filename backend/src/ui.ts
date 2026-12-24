@@ -385,6 +385,7 @@ function serveBinary(res: ServerResponse, sub: string, file: string): void {
 }
 import { onPath } from "./util.js";
 import { checkLoopback } from "./util/loopback.js";
+import { NOT_THE_PERSON, fromPerson } from "./util/person-door.js";
 
 /** Read the package version once (same source the CLI uses). Powers the UI's
  *  version label — was hardcoded "v1.0.0" in the page. */
@@ -2718,9 +2719,12 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { unread: rows.length, from: [...new Set(rows.map((r) => r.env.from.host))] });
     }
     // One repo's mail on THIS machine, both directions (plan/41 §6b): a phone merges it with the other machines' into the
-    // repo's chat room. Without `repo`: the repos that have any mail, so the room list needs no second source.
+    // repo's chat room. Without `repo`: the repos that have any mail, so the room list needs no second source; with
+    // `since` too, the heads of the letters that landed after it, for the company view of the Chat page.
     if (p === "/mail/thread") {
-      const { listInbox, listOutbox, repoKey } = await import("./memory/mail.js");
+      const { letterHeads, listInbox, listOutbox, repoKey } = await import("./memory/mail.js");
+      const since = Date.parse(u.searchParams.get("since") ?? "");
+      if (!u.searchParams.get("repo") && since > 0) return json(res, { host: hostname(), letters: letterHeads(new Date(since).toISOString()) });
       const inbox = listInbox(500);
       const outbox = listOutbox(500);
       const want = u.searchParams.get("repo");
@@ -2825,6 +2829,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // The person writes to a repo's agent from the interface (desktop or phone, plan/41 §6b). From `<this host>/user`, so
     // the agent's answer comes back to the room, not into this machine's own session of that repo.
     if (req.method === "POST" && p === "/mail/send") {
+      if (!fromPerson(req.headers)) return json(res, { ok: false, error: NOT_THE_PERSON });
       const chunks: Buffer[] = [];
       for await (const c of req) chunks.push(c as Buffer);
       const { deliverHere, parseAddress, queueMail, sameHost } = await import("./memory/mail.js");
@@ -2863,6 +2868,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { host: hostname(), pending: lookApprovals() });
     }
     if (req.method === "POST" && p === "/approval/answer") {
+      if (!fromPerson(req.headers)) return json(res, { ok: false, error: NOT_THE_PERSON });
       const chunks: Buffer[] = [];
       for await (const c of req) chunks.push(c as Buffer);
       const { answerApproval } = await import("./memory/approvals.js");

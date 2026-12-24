@@ -15,6 +15,7 @@ import { redact } from "./redact.js";
 import { markRepoBusy, markSessionBusy } from "./session-live.js";
 import { letterToMemorySafe } from "./mail-gm.js";
 import { Q } from "./store/queries.js";
+import { keepLetter } from "../docs/person-letter.js";
 
 export interface MailAddress {
   host: string;
@@ -284,7 +285,11 @@ export function receiveMail(
         ).changes > 0,
     path,
   );
-  if (fresh && !path) letterToMemorySafe(env);
+  if (fresh && !path) {
+    letterToMemorySafe(env);
+    // written by the person (the Chat page of a machine, a paired phone): the receipt the readers of their word go by
+    if (repoKey(env.from.repo) === "user" || /^phone-/i.test(fromHost)) keepLetter(env);
+  }
   return fresh;
 }
 
@@ -321,6 +326,17 @@ export function landedSince(repo: string, sinceIso: string, path?: string): Inbo
       ).map(inboxRow),
     path,
   );
+}
+
+/** Who wrote to whom, when it landed here and what about - never the body. */
+export interface LetterHead { id: string; from: { host: string; repo: string }; to: { host: string; repo: string }; at: string; subject: string }
+
+/** The heads of the letters that landed on this machine after `sinceIso`, whatever repo they are for, oldest first (the last 200).
+ *  The company view of the Chat page walks them (plan/45 §3): one small answer for every repo, where a thread carries whole bodies. */
+export function letterHeads(sinceIso: string, path?: string): LetterHead[] {
+  return landedSince("", sinceIso, path).slice(-200).map(({ env, receivedAt }) => ({
+    id: env.id, from: { host: env.from.host, repo: env.from.repo }, to: { host: env.to.host, repo: env.to.repo }, at: receivedAt, subject: String(env.subject ?? "").slice(0, 160),
+  }));
 }
 
 /** One letter of the inbox by id (or id prefix), read or not. */

@@ -297,11 +297,54 @@ const BY_LAW = /(?<![\p{L}\p{N}])(?:đúng|theo|đạt|hợp|bám)\s+(?:\S+\s+)?
 const EVERY = /(?<![\p{L}\p{N}])(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)(?![\p{L}\p{N}])/iu;
 const MANY = {"hai":2,"ba":3,"bốn":4,"mấy":5,"các":5,"những":5};
 const KIND = {"Rule":"(?:luật|luat|laws?|rules?)","Cons":"(?:hiến pháp|khung|điều|constitution|article)","Skill":"(?:skills?|quy trình)","Struc":"(?:cấu trúc|template|structure)","Slot":"(?:slots?|thư mục|folder|cấu trúc)"};
-const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => show one line that names the part and quotes those words verbatim (\"...\", with the session's name when typed in another one), then make the same call again: it passes. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them; an order of their last four messages, or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
+const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them; an order of their last four messages, or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
 const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 const OPENED = /đã chốt sổ rồi tự \/clear bằng zemory next|^\s*(?:(?:Cần|Need)\s+[_A-Za-z][\w.-]*\s*:|[_A-Za-z][\w.-]*\s+nhờ\s*:)/u;
+const NOTE = "\u0001";
 const wordsOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x && x.type === "text").map((x) => x.text || "").join("\n") : "");
 const clausesOf = (t) => t.split(/,(?!\s*\d)|(?<!\d)\.|\.(?!\d)|[;!\n]+|->|⇒/).filter((c) => c.trim());
+const toThem = (texts) => texts.filter((t) => !t.startsWith(NOTE));
+function lettersDir() {
+    const db = (process.env.GLOBAL_MEMORY_DB || "").trim(), home = path.join(os.homedir(), ".zemory");
+    let dir = db ? path.dirname(db) : home;
+    try {
+        const at = db ? "" : JSON.parse(fs.readFileSync(path.join(home, "location.json"), "utf8")).dataDir;
+        if (typeof at === "string" && at.trim())
+            dir = at.trim();
+    }
+    catch { /* no pointer: the home folder */ }
+    return path.join(dir, "mail", "person");
+}
+function letterBy(id) {
+    try {
+        const l = JSON.parse(fs.readFileSync(path.join(lettersDir(), id + ".json"), "utf8"));
+        return l && l.id === id && typeof l.body === "string" && typeof l.at === "string" && l.to ? { ...l, body: l.body.normalize("NFC") } : null;
+    }
+    catch {
+        return null;
+    }
+}
+function shownLetters(text) {
+    if (!text.includes("── mail "))
+        return [];
+    const ids = new Set([...text.matchAll(/── mail ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/g)].map((m) => m[1]));
+    return [...ids].map(letterBy).filter((l) => l !== null);
+}
+function lettersOf(text, file, left = false) {
+    const sid = path.basename(file, ".jsonl"), folder = path.basename(path.dirname(file)).toLowerCase(), out = new Map();
+    for (const l of shownLetters(text)) {
+        const repo = String(l.to.repo).toLowerCase().replace(/[^a-z0-9]/g, "-");
+        if (l.to.session ? l.to.session === sid : folder === repo || folder.endsWith("-" + repo))
+            out.set(l.id, l);
+    }
+    if (left)
+        for (const n of fs.existsSync(lettersDir()) ? fs.readdirSync(lettersDir()) : []) {
+            const l = n.endsWith(".json") ? letterBy(n.slice(0, -5)) : null;
+            if (l && l.to.session === sid)
+                out.set(l.id, l);
+        }
+    return [...out.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
 function typedBy(o) {
     const a = o.type === "attachment" ? o.attachment || {} : null;
     if (a ? a.type !== "queued_command" : o.type !== "user" || o.isMeta || o.isCompactSummary)
@@ -338,11 +381,27 @@ function choicesOf(o, own) {
         typed: String(r.answers[q.question] || "").normalize("NFC").trim(),
     })).filter((x) => x.typed);
 }
-function talkOf(file, tail) {
-    const out = [], keyed = [], own = [];
+function printedBy(cmd) {
+    const m = /^\s*(?:echo|printf|write-(?:output|host))\s+(?:'([^']*)'|"((?:[^"\\`]|[\\`][\s\S])*)")\s*$/i.exec(cmd);
+    return m ? (m[1] ?? m[2].replace(/[\\`](["$\\`])/g, "$1")).normalize("NFC").trim() : "";
+}
+function talkOf(file, tail, left = false) {
+    const out = [], keyed = [], own = [], text = fs.readFileSync(file, "utf8"), letters = lettersOf(text, file, left);
     let said = [], since = [];
-    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-        const agent = line.includes('"type":"assistant"') && (line.includes('"type":"text"') || line.includes("type_line.ps1")), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
+    const hear = (words, letter) => {
+        const pasted = [];
+        const typed = words.replace(/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_m, body) => { pasted.push(body); return " "; }).trim();
+        if (!typed || (!letter && (keyed.includes(typed) || (!out.length && OPENED.test(typed)))))
+            return;
+        out.push({ said: [...said, ...pasted], since: [...since, ...pasted], typed, ...(letter ? { letter } : {}) });
+        since = [];
+    };
+    const upTo = (at) => { while (letters.length && (!at || letters[0].at < at)) {
+        const l = letters.shift();
+        hear(l.body, l.id);
+    } };
+    for (const line of text.split("\n")) {
+        const agent = line.includes('"type":"assistant"') && (line.includes('"type":"text"') || line.includes("type_line.ps1") || /"command":"\s*(?:echo|printf|write-(?:output|host))\s/i.test(line)), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
         const box = line.includes('"answers":{') && line.includes('"questions":[');
         if (LOG_LINE.test(line) || (!agent && !told && !box && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"'))))
             continue;
@@ -355,6 +414,8 @@ function talkOf(file, tail) {
         }
         if (o.isSidechain)
             continue;
+        if (letters.length && o.timestamp)
+            upTo(o.timestamp);
         if (box) {
             for (const x of o.type === "assistant" ? (o.message && o.message.content) || [] : [])
                 if (x && x.type === "tool_use" && x.input && x.input.answers)
@@ -376,15 +437,16 @@ function talkOf(file, tail) {
                 said = [...said, t].slice(-3);
                 since = [...since, t].slice(-40);
             }
+            for (const x of Array.isArray(c) ? c : []) {
+                const p = x && x.type === "tool_use" ? printedBy(String((x.input && x.input.command) || "")) : "";
+                if (p)
+                    since = [...since, NOTE + p].slice(-40);
+            }
             continue;
         }
-        const pasted = [];
-        const typed = (told ? refusedBy(o) || "" : typedBy(o)).replace(/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_m, body) => { pasted.push(body); return " "; }).trim();
-        if (!typed || keyed.includes(typed) || (!out.length && OPENED.test(typed)))
-            continue;
-        out.push({ said: [...said, ...pasted], since: [...since, ...pasted], typed });
-        since = [];
+        hear(told ? refusedBy(o) || "" : typedBy(o));
     }
+    upTo("");
     if (tail)
         tail.push(...since);
     return out;
@@ -539,7 +601,7 @@ function decidedPart(part, talk) {
         // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
         // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
         const lastAsk = (texts) => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
-        const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(since) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
+        const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(toThem(since)) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
         const names = (t) => named(t) || (offered && bare !== null && bare.test(t)) || (marks !== null && marks.test(t) && (byMark || ON_HS.test(t))); // a law put before them is named by its number alone, a rule of a skill by its mark
         const picked = (t) => picksIn(t).filter((k) => items.has(k) && !laws.includes(k));
         const at = (t) => names(t) || picked(t).some((k) => names(items.get(k) || ""));
@@ -577,6 +639,7 @@ function decidedPart(part, talk) {
 const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
 const flatOf = (t) => t.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 const bareOf = (t) => flatOf(t).replace(/[\s\p{P}]+$/u, "");
+const wholeTalk = (f) => talkOf(f, undefined, true).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) }));
 function handoverOf(read) {
     const lines = read.split("\n").map((l) => l.replace(/^\s*\d+[\t→]/, "")), at = lines.findIndex((l) => /^#{1,4} .*▶/.test(l));
     if (at < 0)
@@ -663,7 +726,7 @@ function holdsQuote(quotes) {
 }
 function typedAt(title, quotes, here = "") {
     const holds = holdsQuote(quotes);
-    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) })).filter((t) => holds(t.typed)));
+    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap(wholeTalk).filter((t) => holds(t.typed));
 }
 function relayedTalk(file) {
     const asked = new Map();
@@ -674,7 +737,9 @@ function relayedTalk(file) {
                 set.add(q);
             asked.set(t, set);
         }
-    return [...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : []));
+    const here = path.basename(file, ".jsonl"), sent = shownLetters(fs.readFileSync(file, "utf8")).filter((l) => l.to.session && l.to.session !== here);
+    return [...[...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : [])),
+        ...sent.flatMap((l) => { const f = transcriptOf(l.to.session); return f ? wholeTalk(f).filter((t) => t.letter === l.id) : [{ said: [], typed: l.body.replace(/<pasted_content[\s\S]*?<\/pasted_content[^>]*>/g, " ").trim(), letter: l.id }]; })];
 }
 function quotedIn(file, talk, shown, wants) {
     const out = [];
@@ -699,7 +764,7 @@ function quotedIn(file, talk, shown, wants) {
             for (const n of [...new Set(where)].slice(0, 6))
                 for (const f of transcriptsOf(n))
                     if (path.basename(f) !== path.basename(file)) {
-                        const all = talkOf(f);
+                        const all = talkOf(f, undefined, true);
                         pick(all, all.length, held.length > 0);
                     }
         }
@@ -708,7 +773,7 @@ function quotedIn(file, talk, shown, wants) {
 function standsOn(file, talk, tail, part) {
     const named = namer(part), marks = marksOf(part), names = (t) => named(t) || (marks !== null && marks.test(t));
     const shown = [...talk.flatMap((t, i) => (t.since || []).map((s) => ({ s, at: i }))), ...tail.map((s) => ({ s, at: talk.length }))];
-    const asks = (t) => OFFERS.test(t) || LEAVES.test(t), said = (t) => t.since || t.said;
+    const asks = (t) => OFFERS.test(t) || LEAVES.test(t), said = (t) => toThem(t.since || t.said);
     const puts = (t) => names(t) && asks(t); // the text puts this part before them
     const about = (t) => t.split("\n").some((l) => asks(l) && (names(l) || !(FILE_IN.test(l) || spokenOf(l).length))); // a question about a file or another part is not about this one
     const forbids = (t) => clausesOf(t.typed).some((c) => BARS.test(c) && LAW_WORD.test(c) && !ASKS.test(c) && !PRESSES.test(c));
@@ -746,7 +811,7 @@ const YOU = "(?:bạn|anh|chị|user|người dùng)";
 const GUESS = /(?<![\p{L}\p{N}])(?:chắc|có lẽ|hình như|có vẻ|hẳn)(?: là)? (?:ý )?(?:của )?(?:bạn|anh|chị|user|người dùng) (?:muốn|cần|định|đang (?:nói|muốn|hỏi)|nói (?:về|tới)|ý|kêu|bảo)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:tôi|mình|em) (?:đoán|(?:tạm|tự|ngầm) (?:hiểu|cho)|giả định|cho rằng)(?: là)? (?:ý )?(?:bạn|anh|chị|user|người dùng)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:tôi|mình|em) (?:coi|xem|hiểu|tính) (?:đó|đấy|câu đó|lời đó|như vậy|vậy) (?:là|như) (?:lời )?(?:đồng ý|duyệt|cho phép|bạn đã duyệt)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:không|chưa|ko) (?:rõ|chắc)(?: ý)? (?:bạn|anh|chị|user|người dùng)[^.?\n]{0,60}(?<![\p{L}\p{N}])(?:nên )?tôi (?:cứ|tạm|chọn|làm)(?![\p{L}\p{N}])|\b(?:I(?:'ll| will)? (?:assume|guess|presume)|I'm (?:assuming|guessing)|my guess is|presumably)\s+(?:that )?(?:you|the user|the person)\b|\byou (?:probably|presumably) (?:want|mean)\b/iu;
 const QUOTED = /"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|`[^`\n]*`/g;
 const ASKED = "a question to the person is still open";
-const WAITS_ON = /(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|nhắn|cho|trả lời|gõ|xác nhận|báo)(?: [^\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) cho (?:tôi|mình|em) biết(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:đây|việc này|chỗ này|phần này|cái này) là (?:việc|chỗ|phần|chuyện) (?:của )?(?:bạn|anh|chị|user|người dùng) (?:quyết|chốt|chọn|duyệt)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])nếu (?:bạn|anh|chị|user|người dùng) (?:muốn|đồng ý|duyệt|cần)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:muốn|cần)(?: [^\n.?!;]{0,60})? thì (?:nói|bảo|báo|gõ)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:chốt|duyệt|chọn|quyết|xác nhận) giúp(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:trả lời|gõ|chốt|duyệt|đồng ý|chọn) xong,? (?:thì )?(?:tôi|mình|em)(?![\p{L}\p{N}])|\b(?:shall I|should I|do you want me to|want me to|if you (?:agree|approve|want)|let me know if|awaiting your|waiting for your)\b/iu;
+const WAITS_ON = /(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|nhắn|cho|trả lời|gõ(?! (?:ở|trên|trong) )|xác nhận|báo)(?: [^\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) cho (?:tôi|mình|em) biết(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:đây|việc này|chỗ này|phần này|cái này) là (?:việc|chỗ|phần|chuyện) (?:của )?(?:bạn|anh|chị|user|người dùng) (?:quyết|chốt|chọn|duyệt)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])nếu (?:bạn|anh|chị|user|người dùng) (?:muốn|đồng ý|duyệt|cần)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:muốn|cần)(?: [^\n.?!;]{0,60})? thì (?:nói|bảo|báo|gõ)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:chốt|duyệt|chọn|quyết|xác nhận) giúp(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:trả lời|gõ|chốt|duyệt|đồng ý|chọn) xong,? (?:thì )?(?:tôi|mình|em)(?![\p{L}\p{N}])|\b(?:shall I|should I|do you want me to|want me to|if you (?:agree|approve|want)|let me know if|awaiting your|waiting for your)\b/iu;
 const WAITS_HEAD = /^(?:(?:tôi|mình|em) )?(?:(?:đang|vẫn|còn|sẽ|cũng|phải|chỉ|xin) )*(?:(?:chờ|đợi) (?:bạn|anh|chị|user|người dùng) (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)|cần (?:bạn|anh|chị|user|người dùng) (?:quyết|duyệt|chốt|chọn|đồng ý|cho phép|xác nhận|trả lời)|xin (?:phép|duyệt))(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:tôi|mình|em) (?:(?:đang|vẫn|còn|sẽ|cũng|phải|chỉ|xin) )*(?:(?:chờ|đợi) (?:bạn|anh|chị|user|người dùng) (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)|cần (?:bạn|anh|chị|user|người dùng) (?:quyết|duyệt|chốt|chọn|đồng ý|cho phép|xác nhận|trả lời)|xin (?:phép|duyệt))(?![\p{L}\p{N}])|^(?:[^\s:.!?]+ ){1,4}(?:(?:đang|vẫn|còn|sẽ|cũng|phải|chỉ|xin) )*(?:(?:chờ|đợi) (?:bạn|anh|chị|user|người dùng) (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)|cần (?:bạn|anh|chị|user|người dùng) (?:quyết|duyệt|chốt|chọn|đồng ý|cho phép|xác nhận|trả lời)|xin (?:phép|duyệt))[^:.!?\n]{0,40}:|(?<!(?:không|chưa|ko|chẳng|khỏi|khi|lúc|sau|trước)(?: \S+)? )(?:cần|chờ|đợi) (?:bạn|anh|chị|user|người dùng) (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)[^:.!?\n]{0,40}:\s*$|^(?:[^\s:.!?]+ ){0,3}(?:này|đó|kia|ấy) (?:(?:đang|vẫn|còn|sẽ|cũng|phải|chỉ|xin) )*(?:cần|chờ|đợi) (?:bạn|anh|chị|user|người dùng) (?:duyệt|quyết|chốt|chọn|trả lời|đồng ý|gõ|cho phép|gật|xác nhận)[^:.!?\n]{0,40}[.:]?$/iu;
 const REMINDS = /(?:^|[^\p{L}])(?:vẫn|còn) (?:đang )?(?:chờ|đợi|cần)(?![\p{L}])/iu;
 const GRANTS = /(?<![\p{L}])(?:tự làm (?:theo đề\s*\p{L}+|hết|luôn|tiếp)|cứ tự (?:làm|quyết|duyệt)|(?:ko|không|khỏi) cần hỏi(?: lại)?|(?:ko|không|k) (?:được|dc|đc) hỏi(?: lại)? (?:t|tao|tui|tôi)|khỏi hỏi|(?:m|mày|bạn) tự (?:duyệt|quyết)|tự quyết|làm và duyệt)(?![\p{L}])/iu;
@@ -754,7 +819,7 @@ const ORDERS = /(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nớ
 const NO_WAY_BACK = [[/(?:^|[\s;&|("'])(?:rm|rmdir|rd|del|erase|unlink|ri|remove-item|clear-content|shred)(?=\s)|\bgit\s(?:\S+\s+)*?(?:rm|clean|reset|restore|checkout|stash|branch\s+-[dD])(?=\s|$)|rmSync|rmdirSync|unlinkSync|rmtree|os\.remove|\.unlink\(|\s-delete\b/i, /xo[aá]|x[oó]a|dọn|gỡ|h[uủ][yỷ]|bỏ(?! (?:qua|vào|vô))|trả (?:về|lại)|hoàn|delete|remove|clean|drop|revert/iu], [/\bgit\s(?:\S+\s+)*?push\b|\bgh\s|deploy|publish|release|\b(?:rsync|scp|sftp)\b|docker\s+(?:push|compose\s+up)/i, /đẩy|push|deploy|phát hành|release|publish|đưa (?:\S+ ){0,3}lên|lên (?:bản|server|máy chủ|mạng|git)/iu], [/^SendMessage\b|send[_-]?(?:mail|message)|\bmsg\s+send\b|smtp/i, /gửi|nhắn|báo(?! cáo)|trả lời|mail|send|tell/iu], [/\b(?:insert\s+into|update\s+[\w.[\]"]+\s+set|delete\s+from|drop\s+\w+|truncate\s+table|merge\s+into|(?:create|alter)\s+(?:or\s+\w+\s+)?(?:table|view|proc|function|database|login|user|index|schema|role))\b|\bto_sql\(/i, /(?:nạp|ghi|cập nhật|xo[aá]|x[oó]a|sửa|thêm|đổi|tạo|chạy|load|update|insert|delete|drop|create)[^\n]*(?:bảng|cột|dữ liệu|dòng|data|db|dw|sql|view|table)|nạp|đồng bộ|sync/iu], [/\b(?:kill|pkill|taskkill|shutdown|reboot|schtasks|systemctl)\b|\b(?:stop|restart)-(?:process|service|computer)\b|docker\s+(?:\S+\s+)*?(?:stop|rm|restart|down|kill)\b/i, /tắt|dừng|ngưng|đóng|khởi động|(?:mở|bật|chạy) lại|restart|reset|kill|stop/iu]];
 const HELD_WHY = {"guess":"this turn says it goes by a guess of what the person wants, and nothing is changed on a guess (Do 4)","asked":"a question to the person is still open (Do 2)","stop":"the person said stop and has given no work since (Do 8)","refused":"the person refused a call or broke the turn off, and has said nothing since (Do 8)"};
 const HELD_TIP = " Reading and measuring stay open. Put the question in the reply with your own proposal, end the turn there, and act on their answer. There is no flag for this.";
-const ASKED_TIP = " This is a reminder, not a lock: read what they typed yourself, here and in their other sessions. Words they typed already give this work => show, after that line, one line that quotes them verbatim (\"...\", with the session's name when typed in another one) and make the same call again: it passes. What the question names, and what nobody can take back (a delete, a push, a deploy, a message out, a write to a database, a stop or a restart), passes only when the quoted words speak of that very thing. Nothing they typed covers it => leave that one thing alone, go on with the other work they gave, and end the turn with the question as your last words; once they write, do what they say. Their \"tự làm theo đề xuất\" / \"tự làm hết\" lets your own proposals go ahead. Reading and measuring stay open. There is no flag for this.";
+const ASKED_TIP = " This is a reminder, not a lock: read what they typed yourself, here and in their other sessions. Words they typed already give this work => run a call that only prints them, echo '\"<their words, verbatim>\"' (with the session's name when typed in another one), and make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What the question names, and what nobody can take back (a delete, a push, a deploy, a message out, a write to a database, a stop or a restart), passes only when the quoted words speak of that very thing. Nothing they typed covers it => leave that one thing alone, go on with the other work they gave, and end the turn with the question as your last words; once they write, do what they say. Their \"tự làm theo đề xuất\" / \"tự làm hết\" lets your own proposals go ahead. Reading and measuring stay open. There is no flag for this.";
 const isStop = (typed) => {
     const all = clausesOf(typed);
     return all.some((c) => STOPS.test(c)) && !all.some((c) => ORDERS.test(c) && !STOPS.test(c) && !REFUSES.test(c) && !ASKS.test(c));
@@ -788,18 +853,18 @@ function replyClauses(typed) {
         .map((l) => (/->|⇒/.test(l) ? l.split(/->|⇒/).slice(1).join(" ") : l)).flatMap((l) => l.split(/[.!;]+|,/)).map((c) => c.trim()).filter(Boolean);
 }
 function goesOn(file, line, doing) {
-    const tail = [], talk = talkOf(file, tail), at = tail.map((s) => s.includes(line)).lastIndexOf(true), flat = (t) => t.replace(/\\/g, "/").toLowerCase();
+    const tail = [], talk = talkOf(file, tail), at = tail.map((s) => s.includes(line) && toThem([s]).length > 0).lastIndexOf(true), flat = (t) => t.replace(/\\/g, "/").toLowerCase();
     if (at < 0)
         return false;
     const kinds = /^(?:Write|Edit|MultiEdit|NotebookEdit) /.test(doing) ? [] : NO_WAY_BACK.filter(([does]) => does.test(doing));
     const things = [...line.matchAll(/`([^`\n]{3,})`|([\w./\\-]*[\w-]\.[a-z]{1,5})(?!\w)/gi)].map((m) => flat(m[1] || m[2]).split("/").filter(Boolean).pop() || "").filter((x) => x.length > 2 && flat(doing).includes(x));
     return quotedIn(file, talk, tail.slice(at + 1).map((s) => ({ s, at: talk.length })), () => true).some(({ all, i }) => {
-        const { typed, since } = all[i], ask = [...(since || [])].reverse().find((t) => asksIn(t) !== null) || "";
+        const { typed, since } = all[i], ask = toThem(since || []).reverse().find((t) => asksIn(t) !== null) || "";
         return ORDERS.test(typed) && !all.slice(i + 1).some((t) => isStop(t.typed)) && kinds.every(([, gives]) => clausesOf(typed).some((c) => gives.test(c) && !ASKS.test(c))) &&
             things.every((x) => flat(typed).includes(x) || flat(ask).includes(x));
     });
 }
-function heldIn(tail) {
+function heldIn(tail, file = "") {
     const rows = [];
     for (const line of tail.split("\n")) {
         if (LOG_LINE.test(line))
@@ -818,11 +883,15 @@ function heldIn(tail) {
             continue;
         const no = broke ? refusedBy(o) : null, typed = no || (no === null ? typedBy(o) : "");
         if (o.type === "assistant")
-            rows.push({ said: wordsOf(o.message && o.message.content) });
+            rows.push({ said: wordsOf(o.message && o.message.content), at: o.timestamp });
         else if (typed)
-            rows.push({ typed });
+            rows.push({ typed, at: o.timestamp });
         else if (no !== null)
-            rows.push({ refused: true });
+            rows.push({ refused: true, at: o.timestamp });
+    }
+    for (const l of file ? lettersOf(tail, file) : []) {
+        const k = rows.findIndex((r) => (r.at || "") > l.at);
+        rows.splice(k < 0 ? rows.length : k, 0, { typed: l.body, at: l.at });
     }
     let i = rows.length - 1, last = i;
     while (last >= 0 && !rows[last].typed && !rows[last].refused)
@@ -854,7 +923,7 @@ function heldWord(file, doing = "") {
         for (let n = 1 << 20;; n *= 8) {
             const len = Math.min(n, size), buf = Buffer.alloc(len);
             fs.readSync(fd, buf, 0, len, size - len);
-            const held = heldIn(buf.toString("utf8"));
+            const held = heldIn(buf.toString("utf8"), file);
             if (held === undefined && len < size)
                 continue;
             return held && !((held.why === "asked" || held.why === "guess") && goesOn(file, held.line, doing)) ? held : null; // a stop and a refused call stand until they write
@@ -942,6 +1011,32 @@ function changes(cmd) {
     }
   }
   return false;
+}
+// Only the app's own page and a phone the person paired write as them (util/person-door.ts), and what comes that way counts as typed here. A command that dresses
+// up as either one, a receipt made by hand, a browser tool sent to the same address: each would put words in their mouth.
+const DOOR = /\/(?:mail\/send|approval\/answer)\b/i, DRESSED = /sec-fetch-site|x-zemory-phone/i, RECEIPTS = /mail[\\/]+person\b/i;
+const SENDER = /^(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod))$/i, SENDING = /\bfetch\s*\(|\b(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod)|axios|https?\.request|requests\.|urllib|httpx|undici)\b/i;
+const MAKES_LETTER = /\bkeepLetter\s*\(|\b(?:deliverHere|receiveMail)\s*\([\s\S]*?["'\x60](?:user["'\x60]|phone-)/;
+const LOADS_MAIL = /\b(?:import|require)\b[^\n;]*["'\x60][^"'\x60\n]*(?:memory[\\/]+mail|docs[\\/]+person-letter)(?:\.js)?["'\x60]/; // a script that edits this very source names the functions and loads nothing (25/12: 8 of 51,196 calls)
+const BROWSER_TOOL = /^mcp__.*(?:chrome|browser|playwright|puppeteer|devtools)/i;
+function holdPersonDoor(tool, ti) {
+  let bad = false;
+  try {
+    const cmd = typeof ti.command === "string" ? ti.command : "", flat = (p) => path.resolve(ROOT, canonPath(p)).replace(/\\/g, "/").toLowerCase();
+    if (/^(?:Write|Edit|MultiEdit|NotebookEdit)$/.test(tool)) bad = flat(ti.file_path || ti.notebook_path || ".").startsWith(flat(lettersDir()) + "/");
+    else if (BROWSER_TOOL.test(tool)) bad = DOOR.test(JSON.stringify(ti));
+    else if (cmd) {
+      const segs = splitSegments(stripMessages(cmd)), runs = segs.filter((s) => SEG_INTERP.test(cmdWordOf(s)) && !/\s--test\b[^\n]*\btests?[\\/]/.test(s));
+      let text = cmd.replace(/(?:-m|--message=?)\s*(['"])[\s\S]*?\1/g, " "); // and the script it runs
+      for (const s of runs) {
+        const f = (/(?:^|\s)["']?([^\s"']+\.(?:m?js|cjs|ts|py|ps1|sh))["']?(?=\s|$)/i.exec(s) || [])[1];
+        try { if (f) text += "\n" + fs.readFileSync(path.resolve(ROOT, canonPath(f)), "utf8").slice(0, 262144); } catch { /* not a file here */ }
+      }
+      bad = ((runs.length > 0 || segs.some((s) => SENDER.test(cmdWordOf(s)))) && SENDING.test(text) && DOOR.test(text) && DRESSED.test(text)) || (runs.length > 0 && MAKES_LETTER.test(text) && LOADS_MAIL.test(text)) || (RECEIPTS.test(cmd) && changes(cmd));
+    }
+  } catch { return; }
+  if (bad) deny("BLOCKED (guard layer 1): Rule_Gate_61_HookSafetyNet: this writes as the person. Only the Chat page of the app and a phone they paired do that, and what comes that way " +
+    "counts as their own word (Do 6). An agent writes with zemory msg send, and takes a permission only from what they really wrote. There is no flag for this.");
 }
 const ACTS = /^(?:Write|Edit|MultiEdit|NotebookEdit|Agent|Task|Workflow|SendMessage)$|agent_give|account_use|project_merge/;
 function holdWord(tool, ti) {
@@ -2320,7 +2415,7 @@ function main() {
   SID = String(payload.session_id || ""); TRANSCRIPT = String(payload.transcript_path || "");
   let held = null;
   try { held = require(path.join(HERE, "act-doors.cjs")).lawLatch(payload, ROOT); } catch { held = null; }
-  if (held) deny(held); holdWord(tool, ti); // guard-src-14.ts
+  if (held) deny(held); holdWord(tool, ti); holdPersonDoor(tool, ti); // guard-src-14.ts
   // Recognise by the SHAPE of the call, not by a fixed list of NAMES.
   // Measured 2026-08-20: the guard only knew the name `Bash`, so EVERY command-guarding branch (an unrequested git push,
   // git add -A, secrets into git, recursive deletes) could be bypassed entirely by switching to the

@@ -1,8 +1,9 @@
 // Rule_Keys_08_ClarifyFirst: nothing changes on a guess, on an open question, after a stop, after a call the person refused. Read from the end of
 // the transcript, before every call that changes something (guard-src-14.ts holds these very functions) and at the end of a turn (turn-evidence.ts).
 import fs from "node:fs";
-import { ASKS, B, E, LOG_LINE, MODIFY, REFUSES, STOPS, clausesOf, refusedBy, scriptOf, talkOf, typedBy, wordsOf, type Row } from "./person-word.js";
+import { ASKS, B, E, LOG_LINE, MODIFY, REFUSES, STOPS, clausesOf, refusedBy, scriptOf, talkOf, toThem, typedBy, wordsOf, type Row } from "./person-word.js";
 import { quotedIn } from "./relayed-word.js";
+import { lettersOf } from "./person-letter.js";
 
 /** Why nothing may change now, and the words that say so. */
 export interface Held { why: "guess" | "asked" | "stop" | "refused"; line: string }
@@ -32,7 +33,7 @@ export function questionIn(text: string): string | null {
 /** the agent waits for the person's word with no question mark (23/12: "Bạn đồng ý thì mình làm luôn." held nothing; the law 95 check
  *  sent the agent on and it changed the files before the person said a word) */
 export const WAITS_ON = new RegExp([
-  B + YOU + " (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|nhắn|cho|trả lời|gõ|xác nhận|báo)(?: [^\\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)" + E,
+  B + YOU + " (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|nhắn|cho|trả lời|gõ(?! (?:ở|trên|trong) )|xác nhận|báo)(?: [^\\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)" + E, // "bạn gõ ở trang Chat" says where they type (25/12)
   // 24/12, the 313 cases read one by one: "Anh cho tôi biết công ty có Intune không ... rồi tôi lên kế hoạch", "Đây là việc anh quyết."
   B + YOU + " cho (?:tôi|mình|em) biết" + E, B + "(?:đây|việc này|chỗ này|phần này|cái này) là (?:việc|chỗ|phần|chuyện) (?:của )?" + YOU + " (?:quyết|chốt|chọn|duyệt)" + E,
   B + "nếu " + YOU + " (?:muốn|đồng ý|duyệt|cần)" + E, B + YOU + " (?:muốn|cần)(?: [^\\n.?!;]{0,60})? thì (?:nói|bảo|báo|gõ)" + E,
@@ -114,20 +115,21 @@ export const NO_WAY_BACK: Array<[RegExp, RegExp]> = [
  *  machine or not (25/12: "chặn để nhắc thôi", "lúc t treo máy thì sao"). What the question names, and what nobody can take back, goes on only
  *  when the quoted words speak of that very thing. */
 export function goesOn(file: string, line: string, doing: string): boolean {
-  const tail: string[] = [], talk = talkOf(file, tail), at = tail.map((s) => s.includes(line)).lastIndexOf(true), flat = (t: string): string => t.replace(/\\/g, "/").toLowerCase();
+  const tail: string[] = [], talk = talkOf(file, tail), at = tail.map((s) => s.includes(line) && toThem([s]).length > 0).lastIndexOf(true), flat = (t: string): string => t.replace(/\\/g, "/").toLowerCase();
   if (at < 0) return false;
   const kinds = /^(?:Write|Edit|MultiEdit|NotebookEdit) /.test(doing) ? [] : NO_WAY_BACK.filter(([does]) => does.test(doing));
   const things = [...line.matchAll(/`([^`\n]{3,})`|([\w./\\-]*[\w-]\.[a-z]{1,5})(?!\w)/gi)].map((m) => flat(m[1] || m[2]).split("/").filter(Boolean).pop() || "").filter((x) => x.length > 2 && flat(doing).includes(x));
   return quotedIn(file, talk, tail.slice(at + 1).map((s) => ({ s, at: talk.length })), () => true).some(({ all, i }) => {
-    const { typed, since } = all[i], ask = [...(since || [])].reverse().find((t) => asksIn(t) !== null) || "";
+    const { typed, since } = all[i], ask = toThem(since || []).reverse().find((t) => asksIn(t) !== null) || "";
     return ORDERS.test(typed) && !all.slice(i + 1).some((t) => isStop(t.typed)) && kinds.every(([, gives]) => clausesOf(typed).some((c) => gives.test(c) && !ASKS.test(c))) &&
       things.every((x) => flat(typed).includes(x) || flat(ask).includes(x));
   });
 }
 
-/** What holds the agent's hands now, read from the end of the transcript; undefined = the answer lies further back. */
-export function heldIn(tail: string): Held | null | undefined {
-  const rows: Array<{ said?: string; typed?: string; refused?: boolean }> = [];
+/** What holds the agent's hands now, read from the end of the transcript `file`; undefined = the answer lies further back. What the person wrote to this
+ *  session on the Chat page or their phone counts at the time they wrote it: before a question it answers nothing, after it they have spoken. */
+export function heldIn(tail: string, file = ""): Held | null | undefined {
+  const rows: Array<{ said?: string; typed?: string; refused?: boolean; at?: string }> = [];
   for (const line of tail.split("\n")) {
     if (LOG_LINE.test(line)) continue;
     const broke = line.includes("The user doesn't want to ") || line.includes("[Request interrupted by user");
@@ -136,10 +138,11 @@ export function heldIn(tail: string): Held | null | undefined {
     try { o = JSON.parse(line); } catch { continue; }
     if (o.isSidechain) continue;
     const no = broke ? refusedBy(o) : null, typed = no || (no === null ? typedBy(o) : "");
-    if (o.type === "assistant") rows.push({ said: wordsOf(o.message && o.message.content) });
-    else if (typed) rows.push({ typed });
-    else if (no !== null) rows.push({ refused: true });
+    if (o.type === "assistant") rows.push({ said: wordsOf(o.message && o.message.content), at: o.timestamp });
+    else if (typed) rows.push({ typed, at: o.timestamp });
+    else if (no !== null) rows.push({ refused: true, at: o.timestamp });
   }
+  for (const l of file ? lettersOf(tail, file) : []) { const k = rows.findIndex((r) => (r.at || "") > l.at); rows.splice(k < 0 ? rows.length : k, 0, { typed: l.body, at: l.at }); }
   let i = rows.length - 1, last = i;
   while (last >= 0 && !rows[last].typed && !rows[last].refused) last--;
   const leave = last >= 0 && grants(rows[last].typed || ""); // "tự làm theo đề xuất / tự làm hết": the agent's own proposals go ahead
@@ -164,7 +167,7 @@ export function heldWord(file: string, doing = ""): Held | null {
     for (let n = 1 << 20; ; n *= 8) {
       const len = Math.min(n, size), buf = Buffer.alloc(len);
       fs.readSync(fd, buf, 0, len, size - len);
-      const held = heldIn(buf.toString("utf8"));
+      const held = heldIn(buf.toString("utf8"), file);
       if (held === undefined && len < size) continue;
       return held && !((held.why === "asked" || held.why === "guess") && goesOn(file, held.line, doing)) ? held : null; // a stop and a refused call stand until they write
     }
@@ -178,7 +181,7 @@ export const HELD_WHY: Record<Held["why"], string> = {
 };
 export const HELD_TIP = " Reading and measuring stay open. Put the question in the reply with your own proposal, end the turn there, and act on their answer. There is no flag for this.";
 export const ASKED_TIP = " This is a reminder, not a lock: read what they typed yourself, here and in their other sessions. Words they typed already give this work" +
-  " => show, after that line, one line that quotes them verbatim (\"...\", with the session's name when typed in another one) and make the same call again: it passes. What the question names, and what nobody can take" +
+  " => run a call that only prints them, echo '\"<their words, verbatim>\"' (with the session's name when typed in another one), and make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What the question names, and what nobody can take" +
   " back (a delete, a push, a deploy, a message out, a write to a database, a stop or a restart), passes only when the quoted words speak of that very thing. Nothing they typed covers it => leave that one thing alone, go on with the other work they gave, and end the turn" +
   " with the question as your last words; once they write, do what they say. Their \"tự làm theo đề xuất\" /" +
   " \"tự làm hết\" lets your own proposals go ahead. Reading and measuring stay open. There is no flag for this.";

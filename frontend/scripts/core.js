@@ -116,6 +116,47 @@
   function pillTxt(st){return st==='on'?'Healthy':st==='warn'?'Warning':st==='off'?'Off':'—';}
   function zGet(u){return fetch(u).then(function(r){return r.json();});}
   function zPost(u){return fetch(u,{method:'POST'}).then(function(r){return r.json();});}
+  /** What the person says from a page: a line into a session, the answer to a permission question. It counts as typed by them, so a page that a
+   *  program drives says that it is one, and the server turns it away (backend/src/util/person-door.ts). */
+  function zSay(u,body){return fetch(u,{method:'POST',body:body,headers:navigator.webdriver?{'x-zemory-driven':'1'}:{}}).then(function(r){return r.json();});}
+  /**
+   * The text of a box a session is written from, with the pieces pasted into it marked the way the agent's terminal marks them: a pasted text is
+   * somebody's words, and only what the person typed is their own (backend/src/docs/person-word.ts). `text()` gives the text with its marks,
+   * `put(marked)` puts such a text back, `put('')` empties the box. A piece of fewer than 35 letters stays unmarked, as in the terminal.
+   */
+  function zPasteBox(id){
+    var was='',spots=[]; // each pasted piece as [from, to), moved along when the text around it changes
+    document.addEventListener('input',function(e){
+      if(!e.target||e.target.id!==id)return;
+      var now=e.target.value,a=0,b=0,least=Math.min(was.length,now.length);
+      while(a<least&&was[a]===now[a])a++;
+      while(b<least-a&&was[was.length-1-b]===now[now.length-1-b])b++;
+      var end=was.length-b,grew=now.length-was.length; // was[a, end) is now[a, end+grew)
+      spots=spots.map(function(s){
+        if(s[1]<=a)return s;
+        if(s[0]>=end)return [s[0]+grew,s[1]+grew];
+        return s[0]<a&&s[1]>end?[s[0],s[1]+grew]:s[0]<a?[s[0],a]:s[1]>end?[end+grew,s[1]+grew]:[0,0]; // changed inside · at its end · at its head · gone
+      }).filter(function(s){return s[1]>s[0];});
+      if(/^insertFrom(Paste|Drop)/.test(e.inputType||'')&&end+grew-a>=35)spots.push([a,end+grew]);
+      was=now;
+    });
+    return {
+      text:function(){
+        var v=zid(id).value,out='',at=0;
+        if(v!==was){spots=[];was=v;} // set by code, not by the person
+        spots.sort(function(x,y){return x[0]-y[0];}).forEach(function(s){
+          if(s[0]<at)return;
+          out+=v.slice(at,s[0])+'<pasted_content>'+v.slice(s[0],s[1]).replace(/<\/?pasted_content[^>]*>/g,'')+'</pasted_content>';at=s[1];
+        });
+        return (out+v.slice(at)).trim();
+      },
+      put:function(marked){
+        was='';spots=[];
+        String(marked).split(/<\/?pasted_content[^>]*>/).forEach(function(p,i){if(i%2)spots.push([was.length,was.length+p.length]);was+=p;});
+        zid(id).value=was;
+      },
+    };
+  }
   /**
    * SAVING A SETTING — flipping a switch is a promise "saved"; if it cannot be saved the promise must be WITHDRAWN, never silent.
    *

@@ -5,6 +5,8 @@ var zRoomText = (function () {
   var SYS = /^\s*(<task-notification>|<system-reminder>|<local-command|<command-|Stop hook feedback:|\[SYSTEM NOTIFICATION|\[Request interrupted|\[Cross-session idle notice\]|\[Your previous response had no visible output|This session is being continued from a previous conversation|Caveat:)/;
   var PEER = /<cross-session-message\b([^>]*)>\n?([\s\S]*?)(?:<\/cross-session-message>|$)/;
   var CUT = /\n(?=\[tool_use:|\[tool_result\])/;
+  /** A message without the marks around what the person pasted (zPasteBox, and the terminal's own): they are for the agent, not for reading. */
+  function plain(s) { return String(s || '').replace(/<\/?pasted_content[^>]*>/g, ''); }
 
   /** One stored message as { from, body, steps }: `from` = the session that sent it (null = the person or the agent itself),
    *  `steps` = the tools it called. Null when nothing of it is for people. */
@@ -22,6 +24,7 @@ var zRoomText = (function () {
       if (u) steps.push(u[1] || '?');
       return !u && !/^\[tool_result\]/.test(s);
     }).join('\n').replace(/<system-reminder>[\s\S]*?(<\/system-reminder>|$)/g, '').replace(/^\[image:[^\]]*\]\s*$/gm, '').trim();
+    if (m.role === 'user') body = plain(body);
     // a picture inside a tool result is one the agent opened, not one the person sent
     return body || steps.length || (m.atts && m.atts.length && !/^\s*\[tool_result\]/.test(c)) ? { from: from, body: body, steps: steps } : null;
   }
@@ -71,5 +74,5 @@ var zRoomText = (function () {
     }
     return h;
   }
-  return { read: read, md: md, letter: letter };
+  return { read: read, md: md, letter: letter, plain: plain };
 })();

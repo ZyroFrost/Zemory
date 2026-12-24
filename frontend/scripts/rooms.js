@@ -84,7 +84,7 @@ var zRooms = (function () {
       if (w && w.steps.length) out.push({ repo: repo, role: 'steps', steps: w.steps, body: '', at: m.timestamp });
     });
     (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l); if (w) out.push({ repo: repo, role: 'peer', from: w.from, to: w.to, id: w.id, body: w.body, at: w.at }); });
-    (c.thread.letters || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: l.body, at: l.timestamp, wait: Date.parse(l.timestamp) > Date.parse(c.session.endedAt) }); }); // newer than the session's last word: not read yet
+    (c.thread.letters || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, wait: Date.parse(l.timestamp) > Date.parse(c.session.endedAt) }); }); // newer than the session's last word: not read yet
     return out;
   }
   function when(iso) {
@@ -183,23 +183,24 @@ var zRooms = (function () {
     if (at.indexOf('all') >= 0) return members.slice();
     return members.filter(function (m) { return at.some(function (a) { return a === m || a === m.replace(/^_+/, ''); }); });
   }
+  var line = zPasteBox('rmIn');
   function send() {
-    var box = el('rmIn'), text = box.value.trim(), r = room();
+    var text = line.text(), shown = zRoomText.plain(text), r = room();
     if (!text) return;
-    var to = addressed(text, r.members);
+    var to = addressed(shown, r.members);
     if (!to.length) { zToast(t('rm.noOne'), 'warn'); return; }
     var lost = to.filter(function (m) { return !cache[m] || !cache[m].session; });
     if (lost.length) { zToast(t('rm.noSess').replace('{n}', lost.map(nameOf).join(', ')), 'warn'); return; }
-    box.value = '';
+    line.put('');
     to.forEach(function (m) {
-      var s = cache[m].session, p = { repo: m, role: 'user', body: text, at: new Date().toISOString(), wait: true };
+      var s = cache[m].session, p = { repo: m, role: 'user', body: shown, at: new Date().toISOString(), wait: true };
       pending.push(p);
-      fetch('/mail/send?to=' + encodeURIComponent((s.host || '') + '/' + m) + '&session=' + encodeURIComponent(s.sessionId), { method: 'POST', body: text })
-        .then(function (x) { return x.json(); }).catch(function () { return { ok: false }; })
+      zSay('/mail/send?to=' + encodeURIComponent((s.host || '') + '/' + m) + '&session=' + encodeURIComponent(s.sessionId), text)
+        .catch(function () { return { ok: false }; })
         .then(function (x) {
           if (x.ok) { refresh(); return; }
           pending = pending.filter(function (y) { return y !== p; });
-          if (!box.value) box.value = text; // a line that did not go is given back, not lost
+          if (!el('rmIn').value) line.put(text); // a line that did not go is given back, not lost
           zToast(t('rm.fail').replace('{n}', nameOf(m)) + (x.error ? ': ' + x.error : ''), 'warn');
           drawThread();
         });
@@ -232,7 +233,7 @@ var zRooms = (function () {
     if ((b = q('[data-rm]'))) return pick(b.dataset.rm);
     if (q('[data-side]')) return drawer();
     if (q('[data-more]')) { room().members.forEach(function (m) { tails[m] = MORE; }); grew = true; q('[data-more]').disabled = true; return refresh(); }
-    if ((b = q('[data-at]'))) { drawer(false); var i = el('rmIn'); if (room().members.length > 1) i.value = '@' + b.dataset.at + ' ' + i.value; i.focus(); return; }
+    if ((b = q('[data-at]'))) { drawer(false); if (room().members.length > 1) line.put('@' + b.dataset.at + ' ' + line.text()); el('rmIn').focus(); return; }
     if (q('#rmGo')) return send();
     if (q('#rmNew')) return form(el('rmForm').style.display === 'none');
     if (q('#rmSave')) return save();
@@ -241,7 +242,7 @@ var zRooms = (function () {
     if ((b = q('#rmAsk [data-allow]'))) {
       var card = b.closest('[data-q]');
       card.style.opacity = '0.5';
-      fetch('/approval/answer?id=' + encodeURIComponent(card.dataset.q) + '&allow=' + b.dataset.allow, { method: 'POST', body: card.querySelector('[data-note]').value }).then(refresh);
+      zSay('/approval/answer?id=' + encodeURIComponent(card.dataset.q) + '&allow=' + b.dataset.allow, card.querySelector('[data-note]').value).then(refresh);
     }
   });
   document.addEventListener('keydown', function (e) {

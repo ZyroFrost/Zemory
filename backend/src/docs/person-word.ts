@@ -8,12 +8,13 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import cp from "node:child_process";
+import { letterBy, lettersDir, lettersOf, shownLetters } from "./person-letter.js";
 
 /** A part of HS: its folder name ("HS" for a file outside every part), its folder, and the repo that holds this HS. */
 export interface HsPart { name: string; dir: string; repo: string }
 /** One message of the person, with the last things the agent had said before it, and all it said since their previous message; `later` = what they
  *  typed after it, for a message taken out of its session (relayed-word.ts); `box` = picked in the question box. */
-export interface Talk { said: string[]; typed: string; since?: string[]; later?: string[]; box?: boolean }
+export interface Talk { said: string[]; typed: string; since?: string[]; later?: string[]; box?: boolean; letter?: string }
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 // ── reading the transcript ───────────────────────────────────────────────────────────────────────────────────────────
@@ -59,18 +60,37 @@ export function choicesOf(o: Row, own: string[]): Array<{ ask: string; typed: st
 /** the host's own log of a request repeats every message in one line of megabytes */
 export const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 
+/** A line the agent shows through a call that only prints it (`echo '…'`). The host keeps a call as it is; the text between two calls it may store reworded, and
+ *  the quote in it is gone (25/12, four days of sessions: one text in three). Marked, for it is shown to be checked and says nothing to the person: it asks
+ *  no question of them and puts no part before them. */
+export const NOTE = "\u0001";
+export function printedBy(cmd: string): string {
+  const m = /^\s*(?:echo|printf|write-(?:output|host))\s+(?:'([^']*)'|"((?:[^"\\`]|[\\`][\s\S])*)")\s*$/i.exec(cmd);
+  return m ? (m[1] ?? m[2].replace(/[\\`](["$\\`])/g, "$1")).normalize("NFC").trim() : "";
+}
+export const toThem = (texts: string[]): string[] => texts.filter((t) => !t.startsWith(NOTE));
+
 /** Every message of the person in the session. Text they pasted is not their word: it counts as something put before them. Nor is an opening no
- *  person typed, or a line the agent typed into its own box (type_line.ps1 of skill session-open). `tail` takes what the agent said after the last. */
-export function talkOf(file: string, tail?: string[]): Talk[] {
-  const out: Talk[] = [], keyed: string[] = [], own: string[] = [];
+ *  person typed, or a line the agent typed into its own box (type_line.ps1 of skill session-open). What they wrote to this session on the Chat page or their
+ *  phone stands at the time they wrote it (person-letter.ts; `left` = also a letter this session never showed). `tail` takes what the agent said, or showed (NOTE), after the last. */
+export function talkOf(file: string, tail?: string[], left = false): Talk[] {
+  const out: Talk[] = [], keyed: string[] = [], own: string[] = [], text = fs.readFileSync(file, "utf8"), letters = lettersOf(text, file, left);
   let said: string[] = [], since: string[] = [];
-  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-    const agent = line.includes('"type":"assistant"') && (line.includes('"type":"text"') || line.includes("type_line.ps1")), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
+  const hear = (words: string, letter?: string): void => {
+    const pasted: string[] = [];
+    const typed = words.replace(/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_m, body: string) => { pasted.push(body); return " "; }).trim();
+    if (!typed || (!letter && (keyed.includes(typed) || (!out.length && OPENED.test(typed))))) return;
+    out.push({ said: [...said, ...pasted], since: [...since, ...pasted], typed, ...(letter ? { letter } : {}) }); since = [];
+  };
+  const upTo = (at: string): void => { while (letters.length && (!at || letters[0].at < at)) { const l = letters.shift()!; hear(l.body, l.id); } };
+  for (const line of text.split("\n")) {
+    const agent = line.includes('"type":"assistant"') && (line.includes('"type":"text"') || line.includes("type_line.ps1") || /"command":"\s*(?:echo|printf|write-(?:output|host))\s/i.test(line)), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
     const box = line.includes('"answers":{') && line.includes('"questions":[');
     if (LOG_LINE.test(line) || (!agent && !told && !box && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"')))) continue;
     let o: Row;
     try { o = JSON.parse(line); } catch { continue; }
     if (o.isSidechain) continue;
+    if (letters.length && o.timestamp) upTo(o.timestamp);
     if (box) {
       for (const x of o.type === "assistant" ? (o.message && o.message.content) || [] : []) if (x && x.type === "tool_use" && x.input && x.input.answers) own.push(x.id);
       for (const { ask, typed } of choicesOf(o, own)) { out.push({ said: [...said, ask], since: [...since, ask], typed, box: true }); since = []; }
@@ -80,13 +100,12 @@ export function talkOf(file: string, tail?: string[]): Talk[] {
       const c = o.message && o.message.content, t = wordsOf(c).normalize("NFC").trim();
       for (const x of Array.isArray(c) ? c : []) if (x && x.type === "tool_use") for (const m of String((x.input && x.input.command) || "").matchAll(/-Line\s+(["'])([\s\S]*?)\1/g)) keyed.push(m[2].normalize("NFC").trim());
       if (t) { said = [...said, t].slice(-3); since = [...since, t].slice(-40); }
+      for (const x of Array.isArray(c) ? c : []) { const p = x && x.type === "tool_use" ? printedBy(String((x.input && x.input.command) || "")) : ""; if (p) since = [...since, NOTE + p].slice(-40); }
       continue;
     }
-    const pasted: string[] = [];
-    const typed = (told ? refusedBy(o) || "" : typedBy(o)).replace(/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_m, body: string) => { pasted.push(body); return " "; }).trim();
-    if (!typed || keyed.includes(typed) || (!out.length && OPENED.test(typed))) continue;
-    out.push({ said: [...said, ...pasted], since: [...since, ...pasted], typed }); since = [];
+    hear(told ? refusedBy(o) || "" : typedBy(o));
   }
+  upTo("");
   if (tail) tail.push(...since);
   return out;
 }
@@ -292,7 +311,7 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
     // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
     // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
     const lastAsk = (texts: string[]): string => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
-    const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(since) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
+    const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(toThem(since)) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
     const names = (t: string): boolean => named(t) || (offered && bare !== null && bare.test(t)) || (marks !== null && marks.test(t) && (byMark || ON_HS.test(t))); // a law put before them is named by its number alone, a rule of a skill by its mark
     const picked = (t: string): string[] => picksIn(t).filter((k) => items.has(k) && !laws.includes(k));
     const at = (t: string): boolean => names(t) || picked(t).some((k) => names(items.get(k) || ""));
@@ -324,8 +343,8 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
 }
 
 export const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, " +
-  "here and in the session a letter names. Their words approve it => show one line that names the part and quotes those words verbatim (\"...\", with the session's name when " +
-  "typed in another one), then make the same call again: it passes. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them; an order of their last four messages, " +
+  "here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's " +
+  "name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them; an order of their last four messages, " +
   "or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. " +
   "What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. " +
   "No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
@@ -337,5 +356,5 @@ export function scriptOf(consts: Record<string, unknown>, arrows: Record<string,
 }
 /** All of the above; the guard brings fs, path, os and cp itself. */
 export const personWordSource = (): string => scriptOf(
-  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, STOPS, PRESSES, YES, YES_IN, YES_ALL, HOLDS_BACK, EXPLICIT, NOPE, OFFERS, ASKED_IN, ON_HS, LAW_WORD, BROAD, DEMANDS, BARS, HOLDS_OFF, LEAVES, MEASURE, ITEM_HEAD, FILE_IN, COUNT, KINDS, THIS, BARE, BY_LAW, EVERY, MANY, KIND, HS_WHY, LOG_LINE, OPENED }, { wordsOf, clausesOf },
-  [typedBy, refusedBy, choicesOf, talkOf, transcriptOf, takesBack, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, marksOf, offerOf, decidedPart]);
+  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, STOPS, PRESSES, YES, YES_IN, YES_ALL, HOLDS_BACK, EXPLICIT, NOPE, OFFERS, ASKED_IN, ON_HS, LAW_WORD, BROAD, DEMANDS, BARS, HOLDS_OFF, LEAVES, MEASURE, ITEM_HEAD, FILE_IN, COUNT, KINDS, THIS, BARE, BY_LAW, EVERY, MANY, KIND, HS_WHY, LOG_LINE, OPENED, NOTE }, { wordsOf, clausesOf, toThem },
+  [lettersDir, letterBy, shownLetters, lettersOf, typedBy, refusedBy, choicesOf, printedBy, talkOf, transcriptOf, takesBack, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, marksOf, offerOf, decidedPart]);

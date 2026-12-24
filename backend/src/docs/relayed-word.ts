@@ -3,11 +3,13 @@
 // left by the session before - and that session's own transcript, the source Global Memory is built from, holds them as a line the person typed.
 // Such a line is judged where it was typed: it answers what the agent had said before it THERE, never what the quoting text puts beside it
 // (24/12: an "ok" typed for another table opened law 27 when a letter about law 27 quoted it). A paraphrase, a quote no transcript holds
-// and the agent's own words count for nothing. guard.cjs and precommit-guard.cjs hold these functions after person-word.ts.
+// and the agent's own words count for nothing. What they wrote on the Chat page or their phone to a session that had closed, and this one took from the mailbox,
+// is judged the same way, with no quote needed (person-letter.ts). guard.cjs and precommit-guard.cjs hold these functions after person-word.ts.
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { ASKS, BARE, BARS, BROAD, BY_LAW, CHANGE, DEMANDS, FILE_IN, HOLDS_OFF, LAW_WORD, LEAVES, LOG_LINE, OFFERS, OPENED, PRESSES, REFUSES, YES_IN, clausesOf, decidedPart, marksOf, namer, offerOf, partOf, scriptOf, spokenOf, takesBack, talkOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
+import { shownLetters } from "./person-letter.js";
+import { ASKS, BARE, BARS, BROAD, BY_LAW, CHANGE, DEMANDS, FILE_IN, HOLDS_OFF, LAW_WORD, LEAVES, LOG_LINE, OFFERS, OPENED, PRESSES, REFUSES, YES_IN, clausesOf, decidedPart, marksOf, namer, offerOf, partOf, scriptOf, spokenOf, takesBack, talkOf, toThem, transcriptOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
 
 /** A session title as zemory gives it: <Repo>_<Brand>_<d-m-yyyy>, with the day's counter. */
 export const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
@@ -85,14 +87,18 @@ export function holdsQuote(quotes: string[]): (typed: string) => boolean {
  *  `here` is the transcript asking: what was typed in it is read already. */
 export function typedAt(title: string, quotes: string[], here = ""): Talk[] {
   const holds = holdsQuote(quotes);
-  return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) })).filter((t) => holds(t.typed)));
+  return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap(wholeTalk).filter((t) => holds(t.typed));
 }
+/** What the person said in another session, in the terminal or by letter, each line with what they said after it. */
+export const wholeTalk = (f: string): Talk[] => talkOf(f, undefined, true).map((t, i, all) => ({ ...t, later: all.slice(i + 1).map((x) => x.typed) }));
 
 /** The person's lines relayed into this transcript that their own session holds, each as it stood there. */
 export function relayedTalk(file: string): Talk[] {
   const asked = new Map<string, Set<string>>();
   for (const r of relaysOf(file)) for (const t of r.match(SESSION_NAME) || []) { const set = asked.get(t) || new Set<string>(); for (const q of quotesOf(r)) set.add(q); asked.set(t, set); }
-  return [...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : []));
+  const here = path.basename(file, ".jsonl"), sent = shownLetters(fs.readFileSync(file, "utf8")).filter((l) => l.to.session && l.to.session !== here);
+  return [...[...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : [])),
+    ...sent.flatMap((l) => { const f = transcriptOf(l.to.session!); return f ? wholeTalk(f).filter((t) => t.letter === l.id) : [{ said: [], typed: l.body.replace(/<pasted_content[\s\S]*?<\/pasted_content[^>]*>/g, " ").trim(), letter: l.id }]; })];
 }
 
 /** The messages of the person that the quotes of a line the agent showed stand in, each with the whole talk of the session it was typed in: here, before that
@@ -112,7 +118,7 @@ export function quotedIn(file: string, talk: Talk[], shown: Array<{ s: string; a
     if (talk.slice(0, at).some((t) => holds(t.typed))) { pick(talk, at); continue; }
     relays = relays || relaysOf(file);
     const held = relays.filter((r) => quotes.some((q) => flatOf(r).includes(flatOf(q)))), where = [line, ...held].flatMap((t) => t.match(SESSION_NAME) || []);
-    for (const n of [...new Set(where)].slice(0, 6)) for (const f of transcriptsOf(n)) if (path.basename(f) !== path.basename(file)) { const all = talkOf(f); pick(all, all.length, held.length > 0); }
+    for (const n of [...new Set(where)].slice(0, 6)) for (const f of transcriptsOf(n)) if (path.basename(f) !== path.basename(file)) { const all = talkOf(f, undefined, true); pick(all, all.length, held.length > 0); }
   }
   return out;
 }
@@ -129,7 +135,7 @@ export function quotedIn(file: string, talk: Talk[], shown: Array<{ s: string; a
 export function standsOn(file: string, talk: Talk[], tail: string[], part: HsPart): boolean {
   const named = namer(part), marks = marksOf(part), names = (t: string): boolean => named(t) || (marks !== null && marks.test(t));
   const shown = [...talk.flatMap((t, i) => (t.since || []).map((s) => ({ s, at: i }))), ...tail.map((s) => ({ s, at: talk.length }))];
-  const asks = (t: string): boolean => OFFERS.test(t) || LEAVES.test(t), said = (t: Talk): string[] => t.since || t.said;
+  const asks = (t: string): boolean => OFFERS.test(t) || LEAVES.test(t), said = (t: Talk): string[] => toThem(t.since || t.said);
   const puts = (t: string): boolean => names(t) && asks(t); // the text puts this part before them
   const about = (t: string): boolean => t.split("\n").some((l) => asks(l) && (names(l) || !(FILE_IN.test(l) || spokenOf(l).length))); // a question about a file or another part is not about this one
   const forbids = (t: Talk): boolean => clausesOf(t.typed).some((c) => BARS.test(c) && LAW_WORD.test(c) && !ASKS.test(c) && !PRESSES.test(c));
@@ -157,4 +163,4 @@ export function undecided(paths: string[], transcript: string): string[] {
 }
 
 /** All of the above as plain script, after the source of person-word.ts. */
-export const relayedWordSource = (): string => scriptOf({ SESSION_NAME }, { flatOf, bareOf }, [handoverOf, relaysOf, quotesOf, transcriptsOf, holdsQuote, typedAt, relayedTalk, quotedIn, standsOn, undecided]);
+export const relayedWordSource = (): string => scriptOf({ SESSION_NAME }, { flatOf, bareOf, wholeTalk }, [handoverOf, relaysOf, quotesOf, transcriptsOf, holdsQuote, typedAt, relayedTalk, quotedIn, standsOn, undecided]);

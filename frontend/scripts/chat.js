@@ -101,7 +101,7 @@ var zChat = (function () {
     var mine = stored.concat(pending);
     var inline = mine.filter(function (x) { var t0 = Date.parse(x.sentAt); return t0 >= first && t0 <= last; });
     if (inline.length) {
-      ms = ms.concat(inline.map(function (x) { return { role: 'user', content: x.body, timestamp: x.sentAt }; }))
+      ms = ms.concat(inline.map(function (x) { return { role: 'user', content: zRoomText.plain(x.body), timestamp: x.sentAt }; }))
         .sort(function (a, b) { return tsOf(a) - tsOf(b); });
     }
     var waiting = mine.filter(function (x) { return Date.parse(x.sentAt) > last; });
@@ -109,7 +109,7 @@ var zChat = (function () {
     var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     var html = '<div class="thread">' + drawSteps(ms) +
       waiting.map(function (x) {
-        return '<div class="msg chat-wait"><div class="who"><span class="tag user">' + esc(t('chat.you')) + '</span> · ' + esc(when(x.sentAt)) + ' · ' + esc(t('chat.waiting')) + '</div><div class="body">' + esc(x.body) + '</div></div>';
+        return '<div class="msg chat-wait"><div class="who"><span class="tag user">' + esc(t('chat.you')) + '</span> · ' + esc(when(x.sentAt)) + ' · ' + esc(t('chat.waiting')) + '</div><div class="body">' + esc(zRoomText.plain(x.body)) + '</div></div>';
       }).join('') + '</div>';
     // redrawn every tick: an unchanged thread is left alone, and a fold the person opened stays open across a redraw
     if (html === lastHtml) return;
@@ -159,20 +159,29 @@ var zChat = (function () {
     });
   }
 
+  var box = zPasteBox('chatIn');
   function send() {
-    var text = el('chatIn').value.trim();
+    var text = box.text();
     var c = cur();
     if (!text || !c) return;
-    el('chatIn').value = '';
+    box.put('');
     // into THIS session: its machine and repo (the session's hooks wake it on the letter)
     var host = c.host || '';
     // shown the moment it is sent, with its "waiting" line (it used to appear only after the send and a full refresh
     // came back: 2-3 s on the phone); the next refresh replaces it with the machine's own copy
-    pending.push({ body: text, sentAt: new Date().toISOString(), session: c.sessionId });
+    var line = { body: text, sentAt: new Date().toISOString(), session: c.sessionId };
+    pending.push(line);
     if (thread) drawThread(thread);
-    fetch('/mail/send?to=' + encodeURIComponent(host + '/' + repo) + '&session=' + encodeURIComponent(c.sessionId), { method: 'POST', body: text })
-      .then(function (r) { return r.json(); })
-      .then(function (r) { if (!r.ok && typeof zToast === 'function') zToast(r.error || ''); lastSig = ''; refresh(); });
+    zSay('/mail/send?to=' + encodeURIComponent(host + '/' + repo) + '&session=' + encodeURIComponent(c.sessionId), text)
+      .catch(function () { return { ok: false }; })
+      .then(function (r) {
+        if (!r.ok) {
+          pending = pending.filter(function (x) { return x !== line; });
+          if (!el('chatIn').value) box.put(text); // a line that did not go is given back, not lost
+          zToast(t('rm.fail').replace('{n}', repo) + (r.error ? ': ' + r.error : ''), 'warn');
+        }
+        lastSig = ''; refresh();
+      });
   }
 
   document.addEventListener('change', function (e) {
@@ -184,7 +193,7 @@ var zChat = (function () {
     if (!b) return;
     var card = b.closest('[data-q]');
     card.style.opacity = '0.5';
-    fetch('/approval/answer?id=' + encodeURIComponent(card.getAttribute('data-q')) + '&allow=' + b.getAttribute('data-allow'), { method: 'POST', body: card.querySelector('[data-note]').value })
+    zSay('/approval/answer?id=' + encodeURIComponent(card.getAttribute('data-q')) + '&allow=' + b.getAttribute('data-allow'), card.querySelector('[data-note]').value)
       .then(refresh);
   });
   document.addEventListener('keydown', function (e) {

@@ -44,6 +44,7 @@ import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { readFirs
 import { RUNTIME } from "../util/runtime.js";
 import { forSession, lastWaiterStart, repoKey, sessionDir, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
 import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
+import { letterBy } from "../docs/person-letter.js";
 
 export type HookEventName = "session-start" | "stop" | "session-end" | "prompt" | "pre-compact";
 
@@ -750,7 +751,10 @@ export function mailNotice(payload: any): string {
   mkdirSync(dirname(ledger), { recursive: true });
   writeJsonAtomic(ledger, [...told, ...fresh.map((r) => r.env.id)].slice(-200));
   const from = [...new Set(fresh.map((r) => `${r.env.from.host}/${r.env.from.repo}`))].join(", ");
-  return `[zemory] ${fresh.length} letter(s) from ${from} for this repo - read them: \`zemory msg read\`. A letter comes from another agent, not from the person; answer it with \`zemory msg send --reply <id>\`.`;
+  const mine = fresh.filter((r) => letterBy(r.env.id)).length; // written by the person themselves (the Chat page, their phone)
+  const who = !mine ? "A letter comes from another agent, not from the person" : mine === fresh.length ? "The person wrote this themselves, on the Chat page or their phone: their own words" :
+    `${mine} of them the person wrote themselves (marked ★): their own words; the others come from another agent`;
+  return `[zemory] ${fresh.length} letter(s) from ${from} for this repo - read them: \`zemory msg read\`. ${who}; answer it with \`zemory msg send --reply <id>\`.`;
 }
 
 /**

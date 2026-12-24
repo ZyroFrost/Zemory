@@ -1,6 +1,7 @@
 // Part 14 of the guard.cjs source (guard-gen.ts joins the parts in order): the two laws that stand on the person's own words.
 //   Rule_Gate_79_HarnessEdit    HS changes only on their word - asked at every write of a part, and again at what a commit carries
 //   Rule_Keys_08_ClarifyFirst   nothing changes on a guess, after their stop, after a call they refused
+// and the door of the words they write outside this terminal (docs/person-letter.ts): no command writes as the person (Rule_Gate_61_HookSafetyNet)
 // The reading of the transcript is docs/person-word.ts and docs/held-word.ts; here is only where it is asked. No transcript, or an error ⇒ nothing is asked.
 import { heldWordSource } from "../../docs/held-word.js";
 import { personWordSource } from "../../docs/person-word.js";
@@ -87,6 +88,32 @@ function changes(cmd) {
     }
   }
   return false;
+}
+// Only the app's own page and a phone the person paired write as them (util/person-door.ts), and what comes that way counts as typed here. A command that dresses
+// up as either one, a receipt made by hand, a browser tool sent to the same address: each would put words in their mouth.
+const DOOR = /\/(?:mail\/send|approval\/answer)\b/i, DRESSED = /sec-fetch-site|x-zemory-phone/i, RECEIPTS = /mail[\\/]+person\b/i;
+const SENDER = /^(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod))$/i, SENDING = /\bfetch\s*\(|\b(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod)|axios|https?\.request|requests\.|urllib|httpx|undici)\b/i;
+const MAKES_LETTER = /\bkeepLetter\s*\(|\b(?:deliverHere|receiveMail)\s*\([\s\S]*?["'\x60](?:user["'\x60]|phone-)/;
+const LOADS_MAIL = /\b(?:import|require)\b[^\n;]*["'\x60][^"'\x60\n]*(?:memory[\\/]+mail|docs[\\/]+person-letter)(?:\.js)?["'\x60]/; // a script that edits this very source names the functions and loads nothing (25/12: 8 of 51,196 calls)
+const BROWSER_TOOL = /^mcp__.*(?:chrome|browser|playwright|puppeteer|devtools)/i;
+function holdPersonDoor(tool, ti) {
+  let bad = false;
+  try {
+    const cmd = typeof ti.command === "string" ? ti.command : "", flat = (p) => path.resolve(ROOT, canonPath(p)).replace(/\\/g, "/").toLowerCase();
+    if (/^(?:Write|Edit|MultiEdit|NotebookEdit)$/.test(tool)) bad = flat(ti.file_path || ti.notebook_path || ".").startsWith(flat(lettersDir()) + "/");
+    else if (BROWSER_TOOL.test(tool)) bad = DOOR.test(JSON.stringify(ti));
+    else if (cmd) {
+      const segs = splitSegments(stripMessages(cmd)), runs = segs.filter((s) => SEG_INTERP.test(cmdWordOf(s)) && !/\s--test\b[^\n]*\btests?[\\/]/.test(s));
+      let text = cmd.replace(/(?:-m|--message=?)\s*(['"])[\s\S]*?\1/g, " "); // and the script it runs
+      for (const s of runs) {
+        const f = (/(?:^|\s)["']?([^\s"']+\.(?:m?js|cjs|ts|py|ps1|sh))["']?(?=\s|$)/i.exec(s) || [])[1];
+        try { if (f) text += "\n" + fs.readFileSync(path.resolve(ROOT, canonPath(f)), "utf8").slice(0, 262144); } catch { /* not a file here */ }
+      }
+      bad = ((runs.length > 0 || segs.some((s) => SENDER.test(cmdWordOf(s)))) && SENDING.test(text) && DOOR.test(text) && DRESSED.test(text)) || (runs.length > 0 && MAKES_LETTER.test(text) && LOADS_MAIL.test(text)) || (RECEIPTS.test(cmd) && changes(cmd));
+    }
+  } catch { return; }
+  if (bad) deny("BLOCKED (guard layer 1): Rule_Gate_61_HookSafetyNet: this writes as the person. Only the Chat page of the app and a phone they paired do that, and what comes that way " +
+    "counts as their own word (Do 6). An agent writes with zemory msg send, and takes a permission only from what they really wrote. There is no flag for this.");
 }
 const ACTS = /^(?:Write|Edit|MultiEdit|NotebookEdit|Agent|Task|Workflow|SendMessage)$|agent_give|account_use|project_merge/;
 function holdWord(tool, ti) {
