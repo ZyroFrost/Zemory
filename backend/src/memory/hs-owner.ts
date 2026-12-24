@@ -7,6 +7,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { STORE_DIR } from "../docs/store.js";
+import { asksUpwardWork, isHsHolder } from "./send-guard.js";
 
 const PART = /\b(?:(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+_[A-Za-z]+|Skill_[A-Z][A-Za-z]+(?:_[A-Z][A-Za-z]+)*)/g;
 
@@ -55,6 +56,14 @@ export function hsWorkNote(text: string, kind: "change" | "sync", store = STORE_
   return head + "A shared, high-level part is the zemory session's work, taken only on the requester's words giving it to zemory by name " +
     "(Rule_Gate_61 Do 6); without them, hand it back. Zemory busy => hand it back: a session with no work running takes it, on the " +
     "same word; none free => the asking session schedules it and makes it itself.";
+}
+
+/** The same note under a letter another repo wrote to the zemory session ("" when it asks for no HS work, or the person wrote it on the
+ *  Chat page). Since 22/12 sessions write letters only, so the prompt hook, which reads a cross-session message, no longer sees the request. */
+export function letterWorkNote(from: string, to: string, body: string, store = STORE_DIR): string {
+  const key = (r: string): string => r.trim().toLowerCase();
+  const kind = isHsHolder(to.trim()) && ![key(to), "user"].includes(key(from)) ? asksUpwardWork(body) : null;
+  return kind ? hsWorkNote(body, kind, store).replace("this peer message", "this letter") : "";
 }
 
 /** Readable list of the 05_Domain laws, for the rule text and tests. */

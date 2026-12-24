@@ -1,7 +1,7 @@
 ---
 id: Rule_94
 name: no-agent-memory
-version: 4
+version: 5
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_73_GateEveryRule, Rule_Gate_10_DestructiveOps]
@@ -23,7 +23,7 @@ machine check: a law in HS with its hook, a skill, a slot, or the repo's own doc
    - true in every repo and visible to a machine when broken ⇒ a law in HS with a hook or gate (`Rule_Gate_73_GateEveryRule`);
    - true in every repo, judgement only ⇒ a law in HS with a reminder door, or the core;
    - how to do one kind of work ⇒ a skill; where a file goes ⇒ a slot;
-   - true of one repo only ⇒ that repo's constitution, plan, `05_TODO` or `06_CHANGES`.
+   - true of one repo only ⇒ that repo's constitution, plan, `04_TODO` or `05_CHANGES`.
 2. A law of HS already covers it ⇒ change that law (its version goes up); never write a second copy.
 3. Write it there by the harness's own way (`Rule_Gate_83_HarnessFromStore` for HS, the docs by hand), and tell the person
    where it was written.

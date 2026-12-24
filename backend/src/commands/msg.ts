@@ -18,23 +18,10 @@ import { hostname } from "node:os";
 import { basename } from "node:path";
 import { findProjectRoot } from "../core/config.js";
 import { getMainMachine, getPeerNames, setMainMachine } from "../config/settings.js";
+import { letterWorkNote } from "../memory/hs-owner.js"; // whose HS work a letter asks for (Rule_Gate_83 step 7)
 import {
-  forSession,
-  inboxLetter,
-  listInbox,
-  listOutbox,
-  markRead,
-  queueMail,
-  landedSince,
-  pidAlive,
-  registerWaiter,
-  supersededWaiter,
-  repoKey,
-  sameHost,
-  sessionDir,
-  unreadFor,
-  waiterCommand,
-  type InboxRow,
+  forSession, inboxLetter, landedSince, listInbox, listOutbox, markRead, pidAlive, queueMail, registerWaiter, repoKey,
+  sameHost, sessionDir, supersededWaiter, unreadFor, waiterCommand, type InboxRow,
 } from "../memory/mail.js";
 
 const USAGE = [
@@ -73,12 +60,8 @@ function scopeRepo(args: string[]): string {
 function printLetter(r: InboxRow): void {
   const e = r.env;
   console.log(`── mail ${e.id}`);
-  console.log(
-    `   from ${e.from.host}/${e.from.repo}${e.from.title ? `/${e.from.title}` : ""}  ->  ${e.to.repo}${e.to.title ? `/${e.to.title}` : ""}`,
-  );
-  console.log(
-    `   sent ${e.sentAt}${e.replyTo ? ` · reply to ${e.replyTo}` : ""}`,
-  );
+  console.log(`   from ${e.from.host}/${e.from.repo}${e.from.title ? `/${e.from.title}` : ""}  ->  ${e.to.repo}${e.to.title ? `/${e.to.title}` : ""}`);
+  console.log(`   sent ${e.sentAt}${e.replyTo ? ` · reply to ${e.replyTo}` : ""}`);
   if (fromMainMachine(e.from.host)) {
     console.log(
       `   ★ from ${e.from.host}, the requester's main machine (zemory msg main): the requester's own words QUOTED VERBATIM in this`,
@@ -89,7 +72,7 @@ function printLetter(r: InboxRow): void {
   }
   console.log("");
   for (const line of e.body.split("\n")) console.log(`   ${line}`);
-  console.log("");
+  console.log(`\n${letterWorkNote(e.from.repo, e.to.repo, e.body)}`.trimEnd());
 }
 
 /** A letter from the declared main machine, read on another machine (02-61 Do 6). */

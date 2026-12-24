@@ -110,7 +110,7 @@ export function memoryGuard(payload: unknown): string | null {
     return (
       `BLOCKED: Rule_Gate_94_NoAgentMemory - this writes into the agent's own memory (${where}). Nothing is written there: ` +
       "a lesson, a rule or a preference goes into the harness - a law in HS (docs_template/_Store/01_LAW) with its hook, or " +
-      "the repo's own docs (01_CONSTITUTION · 05_TODO · 06_CHANGES · docs/plan). Tell the person where it was written." +
+      "the repo's own docs (01_CONSTITUTION · 04_TODO · 05_CHANGES · docs/plan). Tell the person where it was written." +
       (text ? `\n\nThe rule:\n${text}` : "")
     );
   } catch {
