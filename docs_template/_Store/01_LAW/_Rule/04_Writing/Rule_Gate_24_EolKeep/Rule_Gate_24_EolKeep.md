@@ -2,7 +2,7 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 17
+version: 18
 kind: content
 code: 04_Writing
 ---
@@ -25,7 +25,6 @@ writing it all back.
 4. A file built from another takes the line endings of its source.
 5. Endings already off ⇒ convert once, in a separate labelled commit, proved by an empty `git diff --ignore-cr-at-eol`; never
    convert back.
-6. Count CRLF by bytes (Python reading the file as bytes), never with `grep -c $'\r$'` in Git Bash, which miscounts on Windows.
 
 ## Example
 - Situation: two sessions edit the same standard file that uses Windows line endings.
@@ -39,7 +38,6 @@ writing it all back.
   passes, and so does a `-NoNewline` write whose `-Value` spells no CR, as it writes the text as given),
   `unix2dos` · `dos2unix` (Do 2, 3, 4).
 - Do 1, 5; judgment: whether `.gitattributes` fixes the endings is the repo's choice, and a one-time conversion commit is read from the history.
-- Guard hook `hook_crcount.cjs`: a `grep` that counts (`-c`, or piped to `wc -l`) a carriage return is blocked (Do 6).
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_10_DestructiveOps` — overwriting is destroying · ghi đè là phá dữ liệu

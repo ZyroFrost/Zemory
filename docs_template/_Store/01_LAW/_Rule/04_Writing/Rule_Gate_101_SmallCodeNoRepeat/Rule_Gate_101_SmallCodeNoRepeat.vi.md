@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_101_SmallCodeNoRepeat — Code is cut into small files, and code written twice becomes one function
@@ -27,7 +27,6 @@ luật riêng.
 4. File đã quá trần không cắt hàng loạt: một bản sửa được giữ nguyên hay rút ngắn cỡ file; ai làm file dài thêm thì cắt trước.
 5. Không tính: file do công cụ khác sinh (có `@generated` ở mấy dòng đầu), bản build, mã của người khác, file lock, migration, chính
    harness.
-6. Một chuỗi if/else vừa chọn màu, vừa đếm, vừa soạn tooltip ⇒ tách mỗi việc ra một hàm thuần.
 
 ## Ví dụ
 - Tình huống: app điện thoại có bốn màn; agent viết cả bốn vào một `App.tsx` 470 dòng, và tự ghép dòng "ngày · giờ · thời lượng"
@@ -42,7 +41,6 @@ luật riêng.
   chặn nêu file, số dòng hay hai chỗ lặp, và cách cắt. Lần ghi viết 8 dòng như vậy mà đã có sẵn trong một file mã nguồn cạnh nó
   (cùng thư mục; đọc tối đa 50 file, bỏ file trên 200 KB) cũng bị chặn (Do 1, 2, 4).
 - Do 3, 5; judgment: dữ liệu và lệnh gọi ra ngoài nằm ở đâu, và một file có phải do công cụ sinh hay của người khác, đọc từ mã.
-- Do 6; judgment: một chuỗi if/else có gộp nhiều việc không thì đọc từ mã.
 - Do 5; no duty: câu này liệt kê file luật không áp.
 
 ## Links · Liên kết
