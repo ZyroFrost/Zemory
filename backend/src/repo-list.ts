@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { currentMemoryDir } from "./memory/db.js";
-import { rememberProject } from "./projects.js";
+import { isScratchRoot, rememberProject } from "./projects.js";
 
 /** After `zemory init`: a repo that now carries its marker enters the daemon's registry (measured and synced) and the machine
  *  list (opened by session-launch). Findings leave exit 1, the repo is still set up - so the marker decides, not the code. */
@@ -17,6 +17,7 @@ export function registerNewRepo(root: string): void {
 
 /** `zemory doctor`: one line on the machine list; a repo it lacks is red (exit 1). */
 export function doctorRepoList(root: string): void {
+  if (isScratchRoot(root)) return;
   const miss = missingFromRepoList([root]);
   if (!miss) return;
   if (!miss.length) { console.log(`  repo list: ✓ ${repoListFile()}`); return; }
@@ -85,8 +86,10 @@ export function withRepo(text: string, root: string): string {
   return lines.join("\n");
 }
 
-/** Add one repo to the machine's list; false when there is no list or the repo is already in it. */
+/** Add one repo to the machine's list; false when there is no list or the repo is already in it. A temp folder is no repo of
+ *  the machine: a test that ran a real `init` left 12 such lines in the person's own list (18-23/12). */
 export function addToRepoList(root: string): boolean {
+  if (isScratchRoot(root)) return false;
   const f = repoListFile();
   if (!existsSync(f)) return false;
   const text = readFileSync(f, "utf8");
