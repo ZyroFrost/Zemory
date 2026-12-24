@@ -2,7 +2,7 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 21
+version: 22
 kind: action
 code: 03_Safety
 ---
@@ -27,7 +27,6 @@ approval before doing it. Original inputs received from outside are only read, n
 4. An original input ⇒ read-only: no editing, overwriting or deleting; clean a copy instead. A lost input is gone for good and has
    to be asked for again. Where originals and intermediate copies live: the slots of `02_STRUCTURE`.
 5. Retiring a law ⇒ keep its number and mark it *retired*.
-6. The thing about to be removed is the only source of a coming period's figures ⇒ say the consequence and the replacement first, and wait for the decision.
 
 ## Example
 - Situation: the sales team sends the month's sales Excel with a few badly formatted columns; the folder also holds three old
@@ -64,7 +63,6 @@ approval before doing it. Original inputs received from outside are only read, n
 - A Basic set (no guard): the host's own permissions from `gate.json › native` ask before `rm -r` · `Remove-Item` ·
   `git reset --hard` · `git clean` · `git checkout --`; a delete hidden in a script is not seen there, the text decides.
 - The guard blocks a Write over an existing file until the flag `.allow-overwrite` exists; an Edit of a region passes (Do 1). The guard blocks a write to a path the marker key `protected` names (Do 4).
-- Do 6; judgment: whether a removed thing was the only source of a coming period's figures is read from the data and its users.
 
 ## Links · Liên kết
 - Repo declares · Repo khai: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources · repo khai nguồn chỉ đọc
