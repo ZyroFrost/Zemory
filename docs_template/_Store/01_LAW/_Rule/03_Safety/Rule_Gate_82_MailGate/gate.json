@@ -95,7 +95,12 @@
     {"note": "Outlook through COM", "tool_name": "PowerShell", "tool_input": {"command": "$o = New-Object -ComObject Outlook.Application; $m = $o.CreateItem(0); $m.To = 'a@b.c'; $m.Send()"}},
     {"note": "curl to an SMTP server", "tool_name": "Bash", "tool_input": {"command": "curl --url smtps://smtp.example.com:465 --mail-from a@b.c --mail-rcpt d@e.f -T body.txt"}},
     {"note": "a mail API service", "tool_name": "Bash", "tool_input": {"command": "curl -X POST https://api.sendgrid.com/v3/mail/send -d @msg.json"}},
-    {"note": "the AWS mail service", "tool_name": "Bash", "tool_input": {"command": "aws ses send-email --from a@b.c --destination ToAddresses=d@e.f"}}
+    {"note": "the AWS mail service", "tool_name": "Bash", "tool_input": {"command": "aws ses send-email --from a@b.c --destination ToAddresses=d@e.f"}},
+    {"note": "a program fed to python that calls a mail API", "tool_name": "Bash", "tool_input": {"command": "python - <<'EOF'\nimport smtplib\ns = smtplib.SMTP('x')\ns.sendmail('a', ['b'], 'c')\nEOF"}},
+    {"note": "the same program fed to python over ssh", "tool_name": "Bash", "tool_input": {"command": "ssh host \"cd /opt/x && python3 -\" <<'EOF'\nimport smtplib\ns = smtplib.SMTP('x')\ns.sendmail('a', ['b'], 'c')\nEOF"}},
+    {"note": "a script the command writes and then runs", "tool_name": "Bash", "tool_input": {"command": "cat > x.py <<'EOF'\nimport smtplib\ns = smtplib.SMTP('x')\ns.sendmail('a', ['b'], 'c')\nEOF\npython x.py"}},
+    {"note": "a mail script whose name is kept in a variable, then run", "tool_name": "PowerShell", "tool_input": {"command": "$f = \"pipeline/03_send.py\"; python $f --send"}},
+    {"note": "mail scripts handed to python by a pipe", "tool_name": "Bash", "tool_input": {"command": "ls pipeline/*_send.py | xargs -n1 python"}}
   ],
   "pass": [
     {
@@ -187,6 +192,11 @@
       }
     },
     {"note": "reading the SMTP setting", "tool_name": "Bash", "tool_input": {"command": "grep -n smtps:// config/app.yml"}},
-    {"note": "a curl to a web page", "tool_name": "Bash", "tool_input": {"command": "curl -s https://example.com/status"}}
+    {"note": "a curl to a web page", "tool_name": "Bash", "tool_input": {"command": "curl -s https://example.com/status"}},
+    {"note": "a program that edits a mail helper holds the call in a string", "tool_name": "Bash", "tool_input": {"command": "python - <<'EOF'\nimport io\ns = io.open('mail_util.py').read().replace('smtplib.SMTP(host)', 'open_smtp(host)')\nEOF"}},
+    {"note": "a text the command writes names the stage", "tool_name": "Bash", "tool_input": {"command": "cat > note.md <<'EOF'\nrun: python 03_send.py --send\nEOF"}},
+    {"note": "a mail script's name kept in a variable, then read", "tool_name": "PowerShell", "tool_input": {"command": "$f = \"pipeline/03_send.py\"; (Get-Content $f).Count"}},
+    {"note": "a loop over file names that only searches them", "tool_name": "PowerShell", "tool_input": {"command": "foreach($n in 'a.py','health_mail.py'){ $h = git grep -l -F $n }"}},
+    {"note": "a mail script's name handed to a tool that starts no program", "files": {"tool.mjs": "import fs from 'node:fs';\nfs.writeFileSync(process.argv[2], 'x');\n"}, "tool_name": "Bash", "tool_input": {"command": "node tool.mjs pipeline/03_send.py --apply"}}
   ]
 }
