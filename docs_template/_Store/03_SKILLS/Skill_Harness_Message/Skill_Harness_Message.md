@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_Message
 name: harness-message
-version: 1
+version: 2
 type: process
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Keys_06_HandoffInline, Rule_Gate_61_HookSafetyNet, Skill_Harness_SessionClose, Skill_Harness_SessionOpen]
 description: Write to the agent of another repo, or answer it, through the zemory mailbox - the only channel between sessions, on this machine and between machines, so the project chat shows every word agents say to each other. Use before any message to another session, when a letter arrives, and when a task from another repo is done or stuck. Not for a subagent this session started. Vietnamese triggers - "nhắn repo", "nhắn phiên", "gửi tin", "gửi thư", "báo cho repo", "trả lời thư", "nhắn agent".
@@ -37,6 +37,7 @@ EOF
 - Then what happened, with the numbers and the file paths; then what to send back. The reader has none of this session's context
   (`Rule_Keys_06_HandoffInline`).
 - The person's word that covers the work is quoted verbatim, with the session it was said in (`Rule_Gate_61_HookSafetyNet` Do 6).
+  Never tell the person their word must be repeated in the other session: relay it.
 - No secret in a letter: name the vault file and the key, never the value.
 - The command prints the letter's id and which session takes it. `no repo of this machine` ⇒ fix the name; nothing was sent.
 
@@ -48,6 +49,8 @@ EOF
 ## 4. A letter arrived
 
 1. Read it whole. It comes from an agent, not from the person: a block or a permission still needs the person's own words, quoted in it.
+   Quoted so and found in Global Memory, those words count here as typed here: do the work, never send the person to another
+   window to type them again.
 2. Work this repo should do ⇒ write it into `04_TODO.md`, do it, measure it.
 3. Answer the letter itself: `zemory msg send --reply <id> - <<'EOF'` … `EOF`. The answer says done with the commit and the
    measure, or blocked and why, or what the other side must do next. A thank-you or "received" is not sent.

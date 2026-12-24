@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -21,7 +21,7 @@ mà khung chừa cho nó.
 2. Điền chỗ khung chừa trống, ngay trong repo: `Cons.md` của một khung hiến pháp, một skill của repo dựng trên khung skill
    (`Skill_Own_<Name>`), giá trị của các khoá đánh dấu. Không bao giờ thêm, bỏ hay đổi tên một mục của khung. Mọi thay đổi một
    `Cons.md` — một lệnh cấm, một lần nới, một bài học trong sổ — được viết ra cho người dùng kèm chính câu của người dùng mà nó
-   lấy từ đó, và chỉ làm khi họ duyệt trong phiên (cờ dùng một lần `.allow-docs-write`); agent không bao giờ ghi vào hiến pháp
+   lấy từ đó, và chỉ làm khi họ duyệt (lời họ tính ở mọi phiên, `Rule_Gate_61_HookSafetyNet` mục 6; cờ dùng một lần `.allow-docs-write`); agent không bao giờ ghi vào hiến pháp
    một luật do mình tự đặt.
 3. Cần thay đổi? Tìm phần đó trên HS trước (`Rule_Gate_85_ProposeChecked`), rồi:
    a. phần đó sai hay thiếu cho mọi repo dùng nó ⇒ hỏi người dùng (một câu hỏi viết rõ thay đổi, `Rule_Gate_79_HarnessEdit`).
@@ -30,7 +30,7 @@ mà khung chừa cho nó.
       sync báo một bộ "chờ đường dẫn HS chưa commit" của phiên khác ⇒ phiên đó commit; các đường dẫn đó không bao giờ bị một phiên
       không viết chúng commit, hoàn lại hay lắp.
    b. chỉ repo này cần khác ⇒ một phần của riêng nó: một điều hiến pháp riêng nằm ở `01_LAW/_Cons/Cons_<Gate|Keys|Core>_1NN_<Name>/`
-      (đánh số từ 101, không có dòng `from:`); repo viết nó khi người dùng duyệt điều đó trong phiên (cờ dùng một lần
+      (đánh số từ 101, không có dòng `from:`); repo viết nó khi người dùng duyệt điều đó (lời họ tính ở mọi phiên, `Rule_Gate_61_HookSafetyNet` mục 6; cờ dùng một lần
       `.allow-docs-write`). Bản chép của một phần chung không bao giờ bị sửa ở đây.
 4. Khung thiếu một mục repo cần ⇒ thêm mục đó vào khung trên HS, như bước 3a.
 5. Bỏ một phần thì giữ số của nó và đánh dấu đã bỏ; sync mang trạng thái đó tới mọi repo.
