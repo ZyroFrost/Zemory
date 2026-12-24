@@ -123,6 +123,40 @@ function writeTargets(s) {
   return out.some((v) => depth(v) > 0) ? null : all;
 }
 
+// A path outside the repo is judged by the outside door (a host's grant, a scope line, the one-use flag), never by a prefix the
+// repo declared for itself. A prefix that is itself absolute still holds there, and so does any prefix on a relative ../x: the outside
+// door judges absolute paths only.
+function ownPrefix(rel, prefix) {
+  return !/^(?:[A-Za-z]:|\\/|~)/.test(String(rel)) || /^(?:[A-Za-z]:|\\/|~)/.test(String(prefix));
+}
+
+// git add -A <paths> stages those paths; -A with no path, or with a path that is the whole tree, takes everything.
+function addsAll(seg) {
+  const w = shellWords(seg);
+  let i = w.findIndex((t) => GIT_WORD.test((t.replace(/\\\\/g, "/").split("/").pop() || "").toLowerCase()));
+  for (i++; i > 0 && i < w.length && w[i] !== "add"; i++) { if (/^-[Cc]$/.test(w[i])) i++; else if (!w[i].startsWith("-")) return false; }
+  if (i <= 0 || w[i] !== "add") return false;
+  const rest = w.slice(i + 1).filter((t) => !/^(?:\\d*|&)[<>]/.test(t));
+  if (rest.some((t) => /^(?:-n|-N|--dry-run|--intent-to-add)$/.test(t))) return false;
+  const paths = rest.filter((t) => t && !t.startsWith("-") && !t.startsWith(":!") && !t.startsWith(":^"));
+  if (paths.some((p) => /^(?:(?:\\.{1,2}[\\\\/]?)+\\*?|\\*|:\\/\\*?|\\$.*)$/.test(p))) return true;
+  return !paths.length && rest.some((t) => t === "--all" || /^-[a-zA-Z]*A/.test(t));
+}
+
+// The folder a zemory command that WRITES works on: --root, else where it runs; null for anything else (help and sync --check write
+// nothing). A command that only prints or searches text names it; any other word before it is read as running it.
+function zemoryWrites(seg, base, expand) {
+  const VERB = "(?:init|reindex|archive|migrate|hook\\\\s+(?:guard|install|uninstall)|sync(?![^\\\\n;|&]*--check)|memory\\\\s+(?:scan|sync|import|embed|digest|relocate|forget|vectors-catchup|keygen))\\\\b";
+  const word = cmdWordOf(seg), nested = /\\$\\(|\`/.test(seg);
+  if (/^(?:echo|printf|write-host|write-output|git|grep|egrep|fgrep|rg|select-string|sls|findstr)$/i.test(word) && !nested) return null;
+  const own = /^zemory/i.test(word) && !nested;
+  if (own && /\\s(?:--help|-h)(?=\\s|$)/.test(seg)) return null;
+  if (!new RegExp((own ? "^(?:(?!\\\\bzemory)[\\\\s\\\\S])*" : "") + "\\\\bzemory(?:\\\\.cmd|\\\\.ps1|\\\\.exe)?[\\"']?\\\\s+" + VERB, "i").test(seg)) return null;
+  const root = /--root[\\s=]+("[^"]+"|'[^']+'|[^\\s;|&"']+)/.exec(seg);
+  const cd = SEG_INTERP.test(word) && /(?:^|[;&|"']\\s*)(?:cd|Set-Location|sl|pushd)\\s+(?:-Path\\s+)?("[^"]+"|'[^']+'|[^\\s;|&"']+)/i.exec(seg);
+  return root ? inFolder(root[1], base, expand) : cd ? inFolder(cd[1], base, expand) : base;
+}
+
 // The line as the list of commands it runs, each at the start of a line of its own: what is wrapped round a command is taken off (an
 // assignment, timeout / nice / sudo / env, O=$( ... ), $o = in PowerShell), and if / do / then, ( ) and { } are parted from what they hold.
 // Heredoc bodies and a segment that only gives a variable its value stay as they are.

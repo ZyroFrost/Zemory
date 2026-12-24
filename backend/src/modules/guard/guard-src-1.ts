@@ -175,7 +175,7 @@ function checkWrite(rel) {
   if (isFlagFile(rel)) return;
   holdHs(rel); // guard-src-14.ts
   for (const prefix of POLICY.protected_write || []) {
-    const hit = underProtected(rel, prefix);
+    const hit = ownPrefix(rel, prefix) && underProtected(rel, prefix);
     // plan/29 §13b: what the repo fills in the harness (its ledgers, the Cons.md of each frame, its own skills) is the
     // repo's to write; the shape of those files is held by hook 02-83, not by this door
     if (hit && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;

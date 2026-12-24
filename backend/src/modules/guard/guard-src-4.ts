@@ -27,7 +27,7 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
       }
       for (const prefix of POLICY.protected_write || []) {
         // The SAME function as the write branch - see \`underProtected\`. This spot used to compare prefixes only.
-        if (underProtected(rel, prefix)) {
+        if (ownPrefix(rel, prefix) && underProtected(rel, prefix)) {
           // 🔴 BLOCK, THEN ASKING IS ALLOWED (user ruling 2026-09-04). This spot used to \`deny()\`
           // ABSOLUTELY, with no way around at all - not even \`.allow-delete\`. That was wrong on two counts:
           //   1 INCONSISTENT with the branch right below: \`mv <protected>/x /tmp\` has
@@ -254,7 +254,9 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
   // command is a code interpreter, its quotes balance, and its code starts no shell. Then only the unquoted ">" count. The
   // masked scan also reads a quoted target whole (echo x > "data/a b.txt"), so its targets are always added. A review of
   // 23/11 showed that recognising shells by name instead (bash -c only) let every other spelling of a shell through.
-  const CODE_INTERP = /^(node|nodejs|python|python3|py|perl|ruby|deno|bun)$/i;
+  // So is the pattern of a search tool (grep "step >= 2") and an awk program that prints into no file.
+  const CODE_INTERP = /^(node|nodejs|python|python3|py|perl|ruby|deno|bun|grep|egrep|fgrep|rg|findstr|select-string|sls)$/i;
+  const AWK_READS = (s, w) => /^[gmn]?awk$/i.test(w) && !/\\bprintf?\\b[^;}]*>/.test(s);
   const STARTS_SHELL = /child_process|\\bexec(?:Sync|File|FileSync)?\\s*\\(|\\bspawn(?:Sync)?\\s*\\(|\\bsystem\\s*\\(|popen|Popen|subprocess|\\beval\\b|\\$\\(|\`|\\|\\s*(?:ba|z|da|k)?sh\\b/;
   const maskQuoted = (s) => {
     let out = "";
@@ -280,7 +282,7 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     };
     const masked = maskQuoted(s);
     const viaMask = masked.open ? [] : scanOf(masked.out);
-    const quotedTextOnly = !masked.open && CODE_INTERP.test(cmdWordOf(s)) && !STARTS_SHELL.test(s);
+    const quotedTextOnly = !masked.open && (CODE_INTERP.test(cmdWordOf(s)) || AWK_READS(s, cmdWordOf(s))) && !STARTS_SHELL.test(s);
     return quotedTextOnly ? viaMask : [...new Set([...scanOf(s), ...viaMask])];
   };
   const MOVERS = /^(mv|move|move-item|mi|rename|ren|cp|copy|copy-item|robocopy|rsync)$/;

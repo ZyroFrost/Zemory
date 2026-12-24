@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_Reset
 name: machine-reset
-version: 1
+version: 2
 type: process
 machine: true
 description: Restart the machine without losing the open Claude Code sessions - save every live session and the place of its Windows Terminal window, have every session pause at a safe point WITHOUT closing, reboot, then resume each session (same conversation) in its own window at the place it had. Machine-level skill, owned by no repo; the session the person talks to runs it. Use when the person wants to reboot or reset the machine while sessions are open. Vietnamese triggers - "reset máy", "khởi động lại máy", "restart máy", "reset máy rồi mở lại", "lưu các phiên rồi mở lại".
@@ -66,6 +66,13 @@ to open by hand). A window the person says is off: `reopen.ps1 -PlaceOnly` moves
 Then send EVERY session that has work it can go on with a one-line `Need <repo>: máy đã khởi động lại xong … làm tiếp <its task>`
 (the person 17/12: "nhắn cho mọi phiên có việc chạy tiếp luôn"); a session waiting only on another session or on the person's
 decision is left idle.
+A letter does not wake a session nobody has typed in since it was resumed. After the letters are sent, wake those sessions:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\machine-reset\scripts\wake.ps1" -Names <title>,<title> -Line "<one line>"
+```
+The line is in the person's language and says who typed it, that it approves nothing, and to read the unread letters
+(`zemory msg read`) and go on with the work in hand. The script types only into a session of `state.json` that is idle with an empty
+input box, and prints `typed` or why it did not; `-Look` prints the boxes and types nothing. Name only sessions a letter was sent to.
 
 ## Check
 - Measured 17/12/2026: 10 sessions saved, paused, rebooted and resumed - all ten "resumed"; three windows came back off (two

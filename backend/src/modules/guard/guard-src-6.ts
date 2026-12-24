@@ -3,12 +3,11 @@ export const GUARD_SRC_6 = `  // ── OUTSIDE THE PROJECT 5: a WRITING \`zemor
   // 02_RULES §Phạm vi project, "vế ngược": \`zemory\` writes by its target (\`--root\`, or the cwd after \`cd\`) — run against a
   // repo you only came to READ, it writes into that repo and its DB. Read-only verbs (doctor · validate · conform · peers ·
   // paths check · plan/changelog/memory search · \`sync --check\`) pass. Same \`outside\` flag as the branches above.
-  const ZEMORY_WRITE =
-    /\\bzemory(\\.cmd|\\.ps1)?\\s+(init|reindex|archive|migrate|hook\\s+(guard|install|uninstall)|sync(?![^\\n;|&]*--check)|memory\\s+(scan|sync|import|embed|digest|relocate|forget|vectors-catchup|keygen))\\b/i;
-  if (ZEMORY_WRITE.test(bare)) {
-    const rootArg = /--root\\s+("[^"]+"|'[^']+'|[^\\s;|&]+)/.exec(bare);
-    const cdArg = /(?:^|[;&|]\\s*)(?:cd|Set-Location|sl|pushd)\\s+(?:-Path\\s+)?("[^"]+"|'[^']+'|[^\\s;|&]+)/i.exec(bare);
-    const target = (rootArg && rootArg[1]) || (cdArg && cdArg[1]);
+  // Each zemory command is judged in the folder it runs in: a sync run before the line moved to another repo writes nothing there.
+  let zBase = process.cwd();
+  for (const seg of splitSegments(bare)) {
+    const target = zemoryWrites(seg, zBase, EXPAND);
+    zBase = cdTo(seg, zBase, EXPAND);
     if (target && isOutside(target, false)) {
       // the target goes to denyOutside so a scope line for that repo covers it (19/12: a job the person gave on a new repo asked
       // again at every zemory sync, the scope never matched with no target)
@@ -25,8 +24,9 @@ export const GUARD_SRC_6 = `  // ── OUTSIDE THE PROJECT 5: a WRITING \`zemor
   if (sqlCtx) {
     const SQL_FILE_WRITE =
       /\\bBACKUP\\s+(DATABASE|LOG)\\b[\\s\\S]*?\\bTO\\s+DISK\\b|\\bRESTORE\\b[\\s\\S]*?\\bFROM\\s+DISK\\b|\\bWITH\\b[\\s\\S]*?\\bMOVE\\s+\\S+\\s+TO\\b|\\bCREATE\\s+DATABASE\\b[\\s\\S]*?\\bFILENAME\\b/i;
+    // sys.stdout.reconfigure( is a Python call, not T-SQL
     const SQL_SERVER_CFG =
-      /\\bsp_configure\\b|\\bRECONFIGURE\\b|\\bsp_addlinkedserver\\b|\\bsp_addlinkedsrvlogin\\b|\\bsp_dropserver\\b|\\b(CREATE|DROP|ALTER)\\s+DATABASE\\b/i;
+      /\\bsp_configure\\b|(?<!\\.)\\bRECONFIGURE\\b(?!\\s*\\()|\\bsp_addlinkedserver\\b|\\bsp_addlinkedsrvlogin\\b|\\bsp_dropserver\\b|\\b(CREATE|DROP|ALTER)\\s+DATABASE\\b/i;
     if (SQL_FILE_WRITE.test(cmd)) {
       denyOutside("SQL that makes the SERVER write files on its own disk (BACKUP/RESTORE ... DISK, WITH MOVE, CREATE DATABASE ... FILENAME)", bare);
     }

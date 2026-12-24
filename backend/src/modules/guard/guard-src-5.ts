@@ -25,7 +25,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     const rel = relToRoot(tok.replace(/\\\\/g, "/").replace(/^\\.\\//, "")); if (!how.includes("(through ") || /[\\w*]\\.\\w{1,8}$/.test(rel) || tok0.split("/").length > 2) WROTE.add(rel);
     if (isFlagFile(rel)) return; holdHs(rel);
     for (const prefix of POLICY.protected_write || []) {
-      if (!underProtected(rel, prefix)) continue;
+      if (!ownPrefix(rel, prefix) || !underProtected(rel, prefix)) continue;
       // 08/12: what the repo fills in the harness (its ledgers, each frame's Cons.md, its own skills) is the repo's to write
       // through a heredoc script as through Edit / Write (checkWrite): a DW session was blocked writing its 05_CHANGES.md
       if (fill && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;
