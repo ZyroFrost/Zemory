@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 15
+version: 16
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v15 #c58d7de1708c
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v16 #a644eaa5600e
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -81,6 +81,9 @@ the newest build is a warning, not a block.
 - Guard hook `hook_build.cjs`: a new line of a page or component of an app (`frontend/src/**.tsx|jsx`, a repo with
   `frontend/config/shell.json`) that writes `col-sm|md|lg|xl|xxl-N`, a height in `vh`, a `<table>` without `data-resize-id`, or
   `kpi-card` in a file that defines no card component is blocked; comments are not judged (Do 8).
+- At a commit `hook_build.cjs` is asked again about every source file it changes, whoever wrote the lines - a shell command, a script, a
+  session of another repo, a person - and what it finds is said as a reminder: the commit goes on. A file only moved, or laid by HS,
+  is not judged.
 ## Links · Liên kết
 - Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
 - Related · Liên quan: `Skill_App_SneatGlass` — the shared rules of the frame · luật chung của khung

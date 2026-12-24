@@ -66,13 +66,28 @@ function lawPointer(root, rel, kind, sid) {
   return "\n\nThe " + kind + ": " + rel + " - read it whole with the Read tool before anything else; every other call waits until it is read.";
 }
 // The hold: a law pointed at and not read yet stops every call but the Read of that file (from its first line, to its end).
+// The part header a Read shows whole: a law, article, slot or skill under docs/agent, or a skill through its copy for the host
+// (.claude/skills/<name>/SKILL.md, whose id names the part); "" for any other file, or a Read of a piece of one.
+function wholeHeader(root, ti) {
+  const rel = path.relative(root, path.resolve(root, String(ti.file_path))).replace(/\\/g, "/"), host = /^\.claude\/skills\/[^/]+\/SKILL\.md$/.test(rel);
+  if (!host && !/^docs\/agent\/(?:.*\/)?([^/]+)\/\1\.md$/.test(rel)) return "";
+  let body = "";
+  try { body = fs.readFileSync(path.join(root, rel), "utf8"); } catch { return ""; }
+  if (Number(ti.offset || 1) > 1 || (ti.limit && Number(ti.limit) < body.split(/\r?\n/).length)) return "";
+  if (!host) return path.join(root, rel);
+  const id = /^id:\s*(Skill_\w+)/m.exec(body.slice(0, 600)), part = id ? path.join(root, "docs/agent/03_SKILLS", id[1], id[1] + ".md") : "";
+  return part && fs.existsSync(part) ? part : "";
+}
 function lawLatch(payload, root) {
   const sid = String((payload && payload.session_id) || "");
   const st = lawState(sid);
-  if (!st.pending.length) return null;
   const ti = (payload && payload.tool_input) || {};
+  const shown = payload && payload.tool_name === "Read" && ti.file_path ? wholeHeader(root, ti) : "";
+  // a law read before any block named it is read all the same (Rule_Gate_61 Do 8; 23/12: 172 of 1,269 pointers since 14/12 sent the
+  // agent back to a law or a skill it had just read whole)
+  if (!st.pending.length) { if (shown && !st.read.some((r) => sameFile(r, shown))) { st.read.push(shown); saveLawState(sid, st); } return null; }
   if (payload.tool_name === "Read" && ti.file_path) {
-    const i = st.pending.findIndex((r) => sameFile(r, path.resolve(root, String(ti.file_path))));
+    const i = st.pending.findIndex((r) => sameFile(r, shown || path.resolve(root, String(ti.file_path))));
     if (i >= 0) {
       let whole = !ti.offset || Number(ti.offset) <= 1;
       if (whole && ti.limit) { try { whole = Number(ti.limit) >= fs.readFileSync(st.pending[i], "utf8").split(/\r?\n/).length; } catch { whole = true; } }

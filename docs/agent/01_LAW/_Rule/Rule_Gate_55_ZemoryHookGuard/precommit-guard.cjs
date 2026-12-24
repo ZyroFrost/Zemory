@@ -437,9 +437,106 @@ function undecided(paths, transcript) {
     process.exit(1);
   }
 }
+const [top, mergeHead] = cp.execSync("git rev-parse --show-toplevel --git-path MERGE_HEAD", { encoding: "utf8", windowsHide: true }).trim().split(/\r?\n/);
+// THE LAWS THAT JUDGE WHAT A FILE HOLDS (23/12). Their hooks are asked about the file tools of a session working in its own repo; what a shell
+// line, a script, a session of another repo or a person wrote was judged by nobody (14-23/12, 1,891 commits of 25 repos: 230 files those very
+// hooks would have stopped entered git). A law names the hooks to ask here in its gate.json > commit: each is asked about every staged file as
+// about the Edit it stands for, and sees the disk as it was before the change. A hook that fails, or a git answer not understood, asks nothing.
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|css|scss|sass|less|html?|vue|svelte|py|java|kts?|swift|cs|go|rs|rb|php|dart|psm?1|sh|sql)$/i;
+const MAX_TEXT = 1024 * 1024;
+const git = (args, input) => cp.execFileSync("git", args, { cwd: top, input, windowsHide: true, maxBuffer: 1024 * 1024 * 1024, stdio: ["pipe", "pipe", "ignore"] });
+
+// the hooks the laws of this repo name for the commit
+function commitHooks() {
+  const out = [];
+  for (const dir of POLICY.rule_dirs || []) {
+    let named = [];
+    try { named = [JSON.parse(fs.readFileSync(path.join(top, dir, "gate.json"), "utf8")).commit].flat().filter(Boolean); } catch { continue; }
+    for (const f of named) { try { out.push({ dir, check: require(path.join(top, dir, f)).check }); } catch { /* a broken hook asks nothing */ } }
+  }
+  return out;
+}
+
+// the source files this commit changes: { rel, was, now } with was / now the git objects before and after (was "" for a new file)
+function changedSources() {
+  const rec = git(["diff-index", "--cached", "-M", "-z", "--diff-filter=AMR", "HEAD"]).toString("utf8").split("\0");
+  // what HS laid in this repo is HS's text: a file whose very object stands in the harness folders (scripts/ copies of a skill's tool,
+  // the sets built from the store) is not judged a second time here
+  const laid = new Set(git(["ls-files", "-s", "--", "docs/agent", ".claude/skills", "docs_template/_Store"]).toString("utf8").split("\n").map((l) => l.split(" ")[1]));
+  // a merge finished by hand: a file taken from the other side as it stands there was judged at its own commit
+  if (mergeHead && fs.existsSync(path.resolve(mergeHead))) for (const l of git(["ls-tree", "-r", "MERGE_HEAD"]).toString("utf8").split("\n")) laid.add(l.split(/\s+/)[2]);
+  const out = [];
+  for (let i = 0; i < rec.length - 1; ) {
+    const m = /^:\d+ (\d+) (\w+) (\w+) ([AMR])/.exec(rec[i]);
+    if (!m) break;
+    const moved = m[4] === "R", rel = rec[i + (moved ? 2 : 1)];
+    i += moved ? 3 : 2;
+    if (!/^100/.test(m[1]) || m[2] === m[3] || !SOURCE_FILE.test(rel)) continue;
+    if (laid.has(m[3]) && !rel.startsWith("docs_template/_Store/")) continue;
+    out.push({ rel, was: m[4] === "A" ? "" : m[2], now: m[3] });
+  }
+  return out;
+}
+
+// the text of git objects, read in one go; an object over MAX_TEXT is left out
+function textsOf(ids) {
+  const out = new Map();
+  if (!ids.length) return out;
+  const buf = git(["cat-file", "--batch"], ids.join("\n") + "\n");
+  let i = 0;
+  for (const id of ids) {
+    const end = buf.indexOf(10, i), size = Number(/ blob (\d+)$/.exec(buf.toString("latin1", i, end))?.[1] ?? -1);
+    i = end + 1;
+    if (size < 0) continue;
+    if (size <= MAX_TEXT) out.set(id, buf.toString("utf8", i, i + size));
+    i += size + 1;
+  }
+  return out;
+}
+
+// runs ask() while one file of the disk reads as it was before the change ("before" null: it was not there)
+function asBefore(abs, before, ask) {
+  const real = { readFileSync: fs.readFileSync, existsSync: fs.existsSync, statSync: fs.statSync };
+  const key = (p) => path.resolve(String(p)).replace(/\\/g, "/").toLowerCase(), mine = (p) => typeof p === "string" && key(p) === key(abs);
+  const gone = () => Object.assign(new Error("ENOENT: no such file, " + abs), { code: "ENOENT" });
+  fs.readFileSync = (p, o) => { if (!mine(p)) return real.readFileSync(p, o); if (before === null) throw gone(); return o ? before : Buffer.from(before); };
+  fs.existsSync = (p) => (mine(p) ? before !== null : real.existsSync(p));
+  fs.statSync = (p, o) => {
+    if (!mine(p)) return real.statSync(p, o);
+    if (before === null) { if (o && o.throwIfNoEntry === false) return undefined; throw gone(); }
+    return { isFile: () => true, isDirectory: () => false, size: Buffer.byteLength(before), mtimeMs: 0, mtime: new Date(0) };
+  };
+  try { return ask(); } finally { Object.assign(fs, real); }
+}
+
+function contentFindings() {
+  const hooks = commitHooks();
+  if (!hooks.length) return [];
+  try { git(["rev-parse", "-q", "--verify", "HEAD"]); } catch { return []; } // the first commit of a repo: nothing stood before it
+  const files = changedSources(), text = textsOf([...new Set(files.flatMap((f) => [f.was, f.now]).filter(Boolean))]), out = [];
+  for (const f of files) {
+    const now = text.get(f.now), was = f.was ? text.get(f.was) : null;
+    if (now === undefined || was === undefined) continue;
+    const file_path = path.join(top, f.rel);
+    const call = was ? { tool_name: "Edit", tool_input: { file_path, old_string: was, new_string: now } } : { tool_name: "Write", tool_input: { file_path, content: now } };
+    for (const h of hooks) {
+      let r = null;
+      try { r = asBefore(file_path, was, () => h.check({ ...call, cwd: top, hook_event_name: "PreCommit" }, top, POLICY)); } catch { r = null; }
+      const msg = r && typeof r === "object" ? r.msg : r;
+      if (msg) out.push({ dir: h.dir, rel: f.rel, msg: String(msg).split(/\n\nThe rule/)[0].replace(/^BLOCKED \(guard layer 1\): /, "") });
+    }
+  }
+  return out;
+}
+let found = [];
+try { found = contentFindings(); } catch { found = []; }
+if (found.length) {
+  process.stderr.write("[zemory] Reminder (pre-commit, the commit goes on): " + found.length + " change(s) of this commit break a law of the screens:\n" +
+    found.slice(0, 20).map((x) => "  - " + x.rel + ": " + x.msg.replace(/\n/g, "\n    ")).join("\n") + (found.length > 20 ? "\n  ... and " + (found.length - 20) + " more" : "") +
+    "\nPut each right in the file with the next change. The laws: " + [...new Set(found.map((x) => x.dir + "/" + x.dir.split("/").pop() + ".md"))].join(" · ") + "\n");
+}
 // The repo's OWN gates (marker key `repoGates`), run from the repo root after the secret check - the standard hook
 // point for a repo that builds gates for its own constitution. Any non-zero exit blocks the commit.
-const top = cp.execSync("git rev-parse --show-toplevel", { encoding: "utf8", windowsHide: true }).trim();
 for (const cmd of POLICY.repo_gates || []) {
   const r = cp.spawnSync(cmd, { cwd: top, shell: true, stdio: "inherit", windowsHide: true });
   if (r.status !== 0) {

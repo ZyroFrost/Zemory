@@ -2,11 +2,11 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 21
+version: 22
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_44_RepoScope, Rule_Gate_21_WhatEntersGit, Rule_Gate_10_DestructiveOps]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v21 #bb8d7a56c243
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v22 #d3a4aeb7905c
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -37,7 +37,8 @@ command. History is never rewritten or destroyed without asking first.
 - ✓ Right: write the ledger, commit locally, report, stop; push only on a push command.
 
 ## Check
-- The guard blocks `git push` without a command and the history-breaking commands (flag `discard`) (Do 2, 3, 4).
+- The guard blocks `git push` without a command (flag `push`) and the history-breaking commands (flag `discard`); a push that is
+  forced, mirrored or deletes a branch or tag on the remote needs `discard` as well as `push` (Do 2, 3, 4).
 - A Basic set (no guard): the host's own permissions from `gate.json › native` — `git push` asks, a force-push is denied.
 - The end-of-turn hook commits the session's own files locally whenever they differ from HEAD, however small (only the files the
   session wrote, plus the set copies of a store part it wrote, through the pre-commit check, never pushed), and says so in one

@@ -198,6 +198,79 @@
       "policy": {
         "flags_dir": "docs/hooks"
       }
+    },
+    {
+      "note": "a role word beside a day and a quote",
+      "files": {
+        "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
+        "old_string": "# x",
+        "new_string": "# x\n- Effects never stop (the requester 12/12: \"cấm tắt hiệu ứng\")."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a role word beside a day with no quote, Vietnamese",
+      "files": {
+        "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
+        "old_string": "# x",
+        "new_string": "# x\n- App lấy khung từ server ở mỗi lần tải (v7, người dùng 1/12)."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "the day first, then the role word",
+      "files": {
+        "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
+        "old_string": "# x",
+        "new_string": "# x\n- One session a day (10/12, the person), never a second."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a day before a quote, no role word",
+      "files": {
+        "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
+        "old_string": "# x",
+        "new_string": "# x\n- Tiêu đề dài cắt ra hai dòng *(13/10: \"title quá dài thì phải cắt ra 2 dòng\")*."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "the same line written into a skill by the shell",
+      "files": {
+        "docs/agent/03_SKILLS/Skill_X/Skill_X.md": "# x\n"
+      },
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo '- RAM: 1 GB free (the person 26/11)' >> docs/agent/03_SKILLS/Skill_X/Skill_X.md"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
     }
   ],
   "pass": [
@@ -335,6 +408,66 @@
         "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
         "old_string": "# x",
         "new_string": "# x\n- A change is approved before it is made; the approval date goes to 05_CHANGES."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "round the clock is no day",
+      "files": {
+        "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
+        "old_string": "# x",
+        "new_string": "# x\n- The service answers the user 24/7."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "an older line keeps its words when the edit changes another part of it",
+      "files": {
+        "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "- Ask once (the person 01/12).\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
+        "old_string": "- Ask once (the person 01/12).",
+        "new_string": "- Ask one question first (the person 01/12)."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a version with its day, and a figure in quotes after a day",
+      "files": {
+        "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
+        "old_string": "# x",
+        "new_string": "# x\n- No figure wraps (v25, 18/11: \"88.76 %\" broke in two lines)."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a fraction beside a role word is no day",
+      "files": {
+        "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md": "# x\n"
+      },
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
+        "old_string": "# x",
+        "new_string": "# x\n- The panel leaves the user 1/2 of the screen; người dùng 1/2 màn hình."
       },
       "policy": {
         "flags_dir": "docs/hooks"

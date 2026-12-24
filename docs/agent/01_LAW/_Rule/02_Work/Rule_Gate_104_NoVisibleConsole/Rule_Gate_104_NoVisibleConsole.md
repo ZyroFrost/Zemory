@@ -1,11 +1,11 @@
 ---
 id: Rule_104
 name: no-visible-console
-version: 3
+version: 4
 kind: action
 code: 02_Work
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_76_DeployChecksFrame, Skill_App_Base]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole @v3 #60842438eb02
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole @v4 #197629369d12
 ---
 # Rule_Gate_104_NoVisibleConsole — What runs on by itself runs hidden: no console window left on the person's screen
 

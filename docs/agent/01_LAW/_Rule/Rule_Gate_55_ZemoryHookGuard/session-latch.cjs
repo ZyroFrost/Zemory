@@ -3,7 +3,9 @@
 const PROBE = "\n$ErrorActionPreference = 'SilentlyContinue'\n[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n$all = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,CommandLine,CreationDate)\nfunction StartOf($x) { if ($x.CreationDate) { $x.CreationDate.ToUniversalTime().ToString('o') } else { '' } }\n$up = @{}; $row = @{}; foreach ($p in $all) { $up[[int]$p.ProcessId] = [int]$p.ParentProcessId; $row[[int]$p.ProcessId] = $p }\n$procs = @($all | Where-Object { $_.Name -eq 'claude.exe' } | ForEach-Object {\n  $chain = @(); $cur = [int]$_.ParentProcessId\n  for ($i = 0; $i -lt 6 -and $cur -gt 0 -and $row.ContainsKey($cur); $i++) {\n    $r = $row[$cur]; $chain += [pscustomobject]@{ pid = $cur; name = [string]$r.Name; start = (StartOf $r) }; $cur = [int]$r.ParentProcessId }\n  [pscustomobject]@{ pid = [int]$_.ProcessId; ppid = [int]$_.ParentProcessId; cmd = [string]$_.CommandLine; start = (StartOf $_); chain = $chain } })\n$shells = @($all | Where-Object { $_.Name -match '^(cmd|powershell|pwsh|bash|nu)\\.exe$' } | ForEach-Object { [pscustomobject]@{ pid = [int]$_.ProcessId; start = (StartOf $_) } })\n$anc = @(); $cur = [int]$Self\nfor ($i = 0; $i -lt 32 -and $cur -gt 0 -and $up.ContainsKey($cur); $i++) { $cur = $up[$cur]; if ($cur -gt 0) { $anc += $cur } }\n$pipes = @()\nif ($WithPipes -eq 1) {\n  Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class ZemoryPipe { [DllImport(\"kernel32.dll\", SetLastError=true, CharSet=CharSet.Unicode)] static extern IntPtr CreateFile(string n, uint a, uint s, IntPtr sa, uint c, uint f, IntPtr t); [DllImport(\"kernel32.dll\", SetLastError=true)] static extern bool GetNamedPipeServerProcessId(IntPtr h, out uint pid); [DllImport(\"kernel32.dll\")] static extern bool CloseHandle(IntPtr h); public static long Server(string p) { IntPtr h = CreateFile(p, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero); if (h == new IntPtr(-1)) return -1; uint pid; bool ok = GetNamedPipeServerProcessId(h, out pid); CloseHandle(h); return ok ? (long)pid : -1; } }'\n  foreach ($n in @([System.IO.Directory]::GetFiles('\\\\.\\pipe\\') | Where-Object { $_ -match 'cc-msg-' })) {\n    $pipes += [pscustomobject]@{ pipe = $n; pid = [ZemoryPipe]::Server($n) } }\n}\n[pscustomobject]@{ procs = $procs; ancestors = $anc; pipes = $pipes; shells = $shells } | ConvertTo-Json -Depth 4 -Compress\n";
 function workNotClosed(text) {
     const since = Date.parse("2026-12-22T10:30:00Z"); // 17:30 local, the moment it was said
-    let edits = 0, closed = false, asked = false, person = false;
+    const scratch = /[\\/](temp|tmp|scratchpad)[\\/]|_scratch_/i, ledger = /05_CHANGES\.md/;
+    const git = /(^|[\n;&|({])\s*((do|then|else)\s+)?(timeout\s+\d+\s+)?git\s+(-C\s+("[^"]*"|\S+)\s+)?(add|commit)\b[^\n;]*/g;
+    let done = [], closed = false, quiet = false, person = false;
     for (const line of text.split("\n")) {
         if (line.indexOf('"type":"user"') < 0 && line.indexOf('"tool_use"') < 0)
             continue;
@@ -23,12 +25,11 @@ function workNotClosed(text) {
             if (o.isMeta || typeof c !== "string")
                 continue;
             if (/<command-name>\/?(harness-)?session-close</.test(c)) {
-                edits = 0;
-                closed = true;
-                asked = false;
+                done = [];
+                closed = quiet = true;
             }
             else if (!/^\s*<(command-|local-command|task-notification|system-reminder)/.test(c))
-                asked = true;
+                quiet = false;
             continue;
         }
         if (o.type !== "assistant" || !Array.isArray(c))
@@ -36,17 +37,39 @@ function workNotClosed(text) {
         for (const b of c) {
             if (b.type !== "tool_use")
                 continue;
+            const input = b.input || {};
             // the close itself writes the ledgers: what it changes before the next request is part of it
-            if (b.name === "Skill" && /session-close$/.test(String((b.input && b.input.skill) || ""))) {
-                edits = 0;
-                closed = true;
-                asked = false;
+            if (b.name === "Skill" && /session-close$/.test(String(input.skill || ""))) {
+                done = [];
+                closed = quiet = true;
+                continue;
             }
-            else if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name) && (!closed || asked) && !(Date.parse(o.timestamp) < since))
-                edits++;
+            let work = "";
+            if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name)) {
+                const file = String(input.file_path || input.notebook_path || "");
+                if (ledger.test(file)) {
+                    done = [];
+                    closed = true;
+                }
+                else if (!scratch.test(file))
+                    work = file.split(/[\\/]/).pop() || "a file";
+            }
+            else if (/^(Bash|PowerShell)$/.test(b.name)) {
+                const run = (String(input.command || "").match(git) || []).join("\n");
+                if (!/\bcommit\b/.test(run))
+                    continue;
+                if (ledger.test(run)) {
+                    done = [];
+                    closed = true;
+                }
+                else if (!/docs[\\/]agent[\\/]0[123]_/.test(run))
+                    work = "commit " + ((/-m\s+\S?["']([^"\n]{1,60})/.exec(run) || [])[1] || "");
+            }
+            if (work && !quiet && !(Date.parse(o.timestamp) < since))
+                done.push(work.trim());
         }
     }
-    return person && edits ? { edits, closedBefore: closed } : null;
+    return person && done.length ? { edits: done.length, closedBefore: closed, last: Array.from(new Set(done)).slice(-3) } : null;
 }
 function lastAnswerAt(size, readTail) {
     for (let n = 262144;; n *= 8) {
@@ -363,7 +386,7 @@ function judge(cmd, pr, sdir, pdir, now) {
     const same = prior.title && nameOf(cmd) && prior.title.toLowerCase() === String(nameOf(cmd)).toLowerCase();
     why.push("  - " + launch.repo + " already has a session to resume: " + (prior.title || "(no title)") + " (" + prior.id + ", last written " + at + ", " +
       prior.mb.toFixed(1) + " MB)" + (same ? " - the SAME name as this launch" : "") + " => resume it: claude --resume " + prior.id +
-      " (in the same launch line, in place of a new session)" + (prior.unclosed ? ". It is NOT CLOSED: " + prior.unclosed + " file edits no harness-session-close covers (Rule_Gate_106_ResumeUnclosed)" +
+      " (in the same launch line, in place of a new session)" + (prior.unclosed ? ". It is NOT CLOSED: " + prior.unclosed + " change(s) no close covers (Rule_Gate_106_ResumeUnclosed)" +
       (prior.full ? "; it is spent (" + prior.full + "), so resume it to run harness-session-close, then zemory next" : "") : "") + "; never a second session of one repo, and no flag opens one: a new one only once that session is closed and spent (compacted and closed since, or its context at " +
       "its close point, the threshold setting of where its model compacts).");
   }

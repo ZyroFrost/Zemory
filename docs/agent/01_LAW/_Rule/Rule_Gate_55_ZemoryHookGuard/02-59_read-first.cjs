@@ -272,6 +272,94 @@ function writeCache(transcript, abs, texts) {
   } catch {} // fail-open: without the cache the transcript still carries every finished edit
 }
 
+// The lines (1-based) a SECTION demand covers (plan/27 §3), or null when the file has none of the named parts — then the
+// whole file is due: a repo whose rule set predates the markers is never let through on a missing marker.
+//   "core"             02_RULES: zemory:core:start … zemory:core:end
+//   "no-gate"          01_CONSTITUTION: the generated read-carefully block
+//   "no-gate-articles" the full text of every article that block lists ("N. " up to the next article or heading)
+//   "heading:<title>"  a "## <title>" section up to the next "## "
+function sectionLines(lines, parts) {
+  const want = new Set();
+  const span = (a, b) => { for (let i = a; i <= b; i++) want.add(i + 1); };
+  const find = (pfx) => lines.findIndex((l) => l.startsWith(pfx));
+  for (const p of parts) {
+    if (p === "core") {
+      const a = find("<!-- zemory:core:start"), b = find("<!-- zemory:core:end -->");
+      if (a >= 0 && b > a) span(a, b);
+    } else if (p === "no-gate" || p === "no-gate-articles") {
+      const a = find("<!-- zemory:no-gate:start"), b = find("<!-- zemory:no-gate:end -->");
+      if (a < 0 || b <= a) continue;
+      if (p === "no-gate") { span(a, b); continue; }
+      const listed = new Set();
+      for (let i = a; i <= b; i++) for (const m of lines[i].matchAll(/\*\*Điều (\d{1,2})\*\*/g)) listed.add(m[1]);
+      for (let i = 0; i < lines.length; i++) {
+        const m = /^(\d{1,2})\. /.exec(lines[i]);
+        if (!m || !listed.has(m[1])) continue;
+        let k = i + 1;
+        while (k < lines.length && !/^\d{1,2}\. /.test(lines[k]) && !/^#/.test(lines[k])) k++;
+        span(i, k - 1);
+      }
+    } else if (typeof p === "string" && p.startsWith("heading:")) {
+      const h = lines.findIndex((l) => l.startsWith("## " + p.slice(8)));
+      if (h < 0) continue;
+      let k = h + 1;
+      while (k < lines.length && !/^## /.test(lines[k])) k++;
+      span(h, k - 1);
+    }
+  }
+  return want.size ? want : null;
+}
+
+// Where a repo keeps the guard's policy.json, newest layout first (guard-gen.ts hooksDirOf).
+const POLICY_AT = ["docs/agent/01_LAW/_Rule/Rule_Gate_55_ZemoryHookGuard", "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst",
+  "docs/agent/01_LAW/_Rule/Rule_Gate_59_ReadFirst", "docs/hooks"];
+function policyOf(host) {
+  for (const at of POLICY_AT) {
+    try { return JSON.parse(fs.readFileSync(path.join(host, at, "policy.json"), "utf8")).read_first || null; } catch { /* not kept there */ }
+  }
+  return null;
+}
+// The other repo a file belongs to: the nearest folder above it that carries a harness. null = this repo, or no repo of the harness.
+function hostOf(abs, root) {
+  const me = norm(root);
+  for (let dir = path.dirname(abs), i = 0; i < 40; i++, dir = path.dirname(dir)) {
+    const d = norm(dir);
+    if (d === me || me.startsWith(d + "/") || path.dirname(dir) === dir) return null;
+    if (fs.existsSync(path.join(dir, "docs", ".harness.json"))) return dir;
+  }
+  return null;
+}
+const plainText = (p) => { try { return fs.readFileSync(p, "utf8").split("\r\n").join("\n"); } catch { return null; } };
+// The same file in the session's own repo, when it says the same: a skill both repos took from HS is read once.
+function twin(rel, host, own) {
+  const a = own ? plainText(path.join(own, rel)) : null;
+  return a !== null && a === plainText(path.join(host, rel)) ? path.join(own, rel) : null;
+}
+// The files a call writes, by the repo they belong to: { own: [relative], hosts: Map(host root -> [relative]) }.
+function byRepo(files, root) {
+  const own = [], hosts = new Map();
+  for (const f of files) {
+    const abs = path.resolve(root, String(f)), rel = path.relative(root, abs).replace(/\\/g, "/");
+    if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) { own.push(rel); continue; }
+    const host = hostOf(abs, root);
+    if (!host) continue;
+    if (!hosts.has(host)) hosts.set(host, []);
+    hosts.get(host).push(path.relative(host, abs).replace(/\\/g, "/"));
+  }
+  return { own, hosts };
+}
+// The doors on a path of every OTHER repo this call writes into, asked as a session of that repo is asked. null = nothing due.
+function hostVerdict(root, transcript, hosts, text) {
+  for (const [host, rels] of hosts) {
+    const rf = policyOf(host);
+    const triggers = ((rf && rf.triggers) || []).filter((t) => t && t.when === "path_prefix");
+    if (!triggers.length) continue;
+    const msg = readFirstVerdict(host, { required: [], case_files: [], triggers }, transcript, rels, "", text, root);
+    if (msg) return msg;
+  }
+  return null;
+}
+
 // The files the action needs, beyond the always-required set: a case's spec, and the trigger table of AGENTS.md (only the
 // triggers a machine can recognise for certain).
 function extraFor(rf, root, targets, cmd, text) {
@@ -325,7 +413,8 @@ function narrowed(tr, root, targets, text) {
 }
 function triggerHit(tr, root, targets, cmd, text) {
   if (tr.when === "new_dir") {
-    if (targets.some((t) => !fs.existsSync(path.dirname(path.join(root, t))))) return true;
+    // a command's own words say when it makes a folder (below); the paths read off its code can be any text with a slash in it
+    if (!cmd && targets.some((t) => !fs.existsSync(path.dirname(path.join(root, t))))) return true;
     return Boolean(cmd) && /(^|[\s;&|(])(mkdir|md|new-item\b[^;&|]*-itemtype\s+["']?directory)/i.test(cmd);
   }
   if (tr.when === "path_prefix") return targets.some((t) => norm(t).startsWith(norm(tr.prefix) + "/")) && narrowed(tr, root, targets, text);
@@ -355,53 +444,15 @@ function expand(root, list) {
   return [...new Set(out)];
 }
 
-// The lines (1-based) a SECTION demand covers (plan/27 §3), or null when the file has none of the named parts — then the
-// whole file is due: a repo whose rule set predates the markers is never let through on a missing marker.
-//   "core"             02_RULES: zemory:core:start … zemory:core:end
-//   "no-gate"          01_CONSTITUTION: the generated read-carefully block
-//   "no-gate-articles" the full text of every article that block lists ("N. " up to the next article or heading)
-//   "heading:<title>"  a "## <title>" section up to the next "## "
-function sectionLines(lines, parts) {
-  const want = new Set();
-  const span = (a, b) => { for (let i = a; i <= b; i++) want.add(i + 1); };
-  const find = (pfx) => lines.findIndex((l) => l.startsWith(pfx));
-  for (const p of parts) {
-    if (p === "core") {
-      const a = find("<!-- zemory:core:start"), b = find("<!-- zemory:core:end -->");
-      if (a >= 0 && b > a) span(a, b);
-    } else if (p === "no-gate" || p === "no-gate-articles") {
-      const a = find("<!-- zemory:no-gate:start"), b = find("<!-- zemory:no-gate:end -->");
-      if (a < 0 || b <= a) continue;
-      if (p === "no-gate") { span(a, b); continue; }
-      const listed = new Set();
-      for (let i = a; i <= b; i++) for (const m of lines[i].matchAll(/\*\*Điều (\d{1,2})\*\*/g)) listed.add(m[1]);
-      for (let i = 0; i < lines.length; i++) {
-        const m = /^(\d{1,2})\. /.exec(lines[i]);
-        if (!m || !listed.has(m[1])) continue;
-        let k = i + 1;
-        while (k < lines.length && !/^\d{1,2}\. /.test(lines[k]) && !/^#/.test(lines[k])) k++;
-        span(i, k - 1);
-      }
-    } else if (typeof p === "string" && p.startsWith("heading:")) {
-      const h = lines.findIndex((l) => l.startsWith("## " + p.slice(8)));
-      if (h < 0) continue;
-      let k = h + 1;
-      while (k < lines.length && !/^## /.test(lines[k])) k++;
-      span(h, k - 1);
-    }
-  }
-  return want.size ? want : null;
-}
-
 // Coverage of ONE file: which of its CURRENT lines the session has seen. A change by anyone (another session, our own script,
 // "zemory archive") leaves only the changed lines unseen — those, and nothing else, must be read. Blank lines carry nothing.
 // With "parts", only the lines of those sections count (sectionLines); none found => the whole file.
-function coverage(abs, L, parts) {
+function coverage(abs, L, parts, same) {
   let lines;
   try { lines = splitLines(fs.readFileSync(abs, "utf8")); } catch { return null; }
   if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop(); // the newline that ends the file is not a line
   const only = parts && parts.length ? sectionLines(lines, parts) : null;
-  const seen = L.known.get(norm(abs)) || new Set();
+  const seen = new Set([...(L.known.get(norm(abs)) || []), ...((same && L.known.get(norm(same))) || [])]);
   const unseen = [];
   let total = 0;
   for (let i = 0; i < lines.length; i++) {
@@ -439,9 +490,11 @@ function readFirst(payload, root, policy) {
   if (tool === "Write" || tool === "Edit" || tool === "MultiEdit" || tool === "NotebookEdit") {
     const p = ti.file_path || ti.notebook_path || "";
     const rel = path.relative(root, path.resolve(root, p)).replace(/\\/g, "/");
-    if (!p || rel.startsWith("..") || path.isAbsolute(rel)) return null; // outside the repo: not this latch's business
-    targets.push(rel);
+    if (!p) return null;
     const adds = [ti.content, ti.new_source, ti.new_string].concat(Array.isArray(ti.edits) ? ti.edits.map((e) => e && e.new_string) : []).filter((t) => typeof t === "string").join("\n");
+    // outside the repo: only the doors of the repo the file belongs to (read-first-host-src.ts), none when it belongs to no repo
+    if (rel.startsWith("..") || path.isAbsolute(rel)) return hostVerdict(root, transcript, byRepo([path.resolve(root, p)], root).hosts, adds);
+    targets.push(rel);
     const verdict = readFirstVerdict(root, rf, transcript, targets, "", adds);
     if (verdict === null) {
       // the lines the file will hold after this write: an Edit that changes part of a line yields a whole line that is not
@@ -471,6 +524,9 @@ function readFirst(payload, root, policy) {
     // the required list is read with Read, every command is held - a look too (cat, git status, zemory peers). Once read, a
     // command that only looks needs nothing more; one that acts may need the files of its own (a case spec, a skill).
     if (!shellActs(cmd)) return readFirstVerdict(root, rf, transcript, [], "");
+    // the files it writes ask for their skill as they do through Edit: payload.written, what the guard read off the command and its script
+    const to = byRepo(payload.written || [], root), said = [cmd, ...(payload.written || []).length ? scriptsOf(root, scriptsRun(cmd).join(" "), 0) : []].join("\n");
+    return readFirstVerdict(root, rf, transcript, to.own, cmd, said) || hostVerdict(root, transcript, to.hosts, said);
   } else if (tool === "Read") {
     // The lines this Read will show, remembered now: a session resumed with --resume, or opened by another session, writes no
     // record to its transcript while it runs (a department repo 01/12: resumed at 15:42, transcript last written 10:52), so the
@@ -508,7 +564,8 @@ function readFirstAtStop(payload, root, policy) {
   return msg ? msg.replace("before acting:", "before acting or ending the turn with an answer:") : null;
 }
 
-function readFirstVerdict(root, rf, transcript, targets, cmd, text) {
+function readFirstVerdict(root, rf, transcript, targets, cmd, text, own) {
+  const show = (rel) => (own ? path.join(root, rel).replace(/\\/g, "/") : rel);
   const extra = extraFor(rf, root, targets, cmd, text);
   const groups = extra.filter((x) => x && typeof x === "object");
   const need = expand(root, rf.required.concat(extra.filter((x) => typeof x === "string")));
@@ -516,7 +573,8 @@ function readFirstVerdict(root, rf, transcript, targets, cmd, text) {
   const secs = (Array.isArray(rf.sections) ? rf.sections : [])
     .filter((s) => s && typeof s.file === "string" && Array.isArray(s.parts) && !need.includes(s.file) && fs.existsSync(path.join(root, s.file)));
   const keys = need.concat(secs.map((s) => s.file)).concat(...groups.map((g) => g.copies));
-  const L = ledger(transcript, new Set(keys.map((rel) => norm(path.join(root, rel)))));
+  const paths = new Set(keys.concat(own ? keys.map((rel) => twin(rel, root, own)).filter(Boolean) : []).map((k) => norm(path.isAbsolute(k) ? k : path.join(root, k))));
+  const L = ledger(transcript, paths);
   if (!L) return null;
   const missing = [];
   const report = (label, c) => {
@@ -527,15 +585,15 @@ function readFirstVerdict(root, rf, transcript, targets, cmd, text) {
   // A skill: any one copy read in full, or the host loading the skill by name, is enough - counted only since the last context
   // compaction (read-first-ledger-src.ts): the summary keeps that a skill was read, not its rules.
   const since = groups.length ? lastCompactAt(transcript) : 0;
-  const LS = since ? ledger(transcript, new Set(keys.map((rel) => norm(path.join(root, rel)))), since) || L : L;
+  const LS = since ? ledger(transcript, paths, since) || L : L;
   const loaded = groups.some((g) => g.skill) ? skillsLoaded(transcript, since) : new Set();
   const before = missing.length;
   for (const g of groups) {
-    if (g.skill && loaded.has(g.skill)) continue;
-    const cs = g.copies.map((rel) => [rel, coverage(path.join(root, rel), LS)]).filter(([, c]) => c);
+    if (g.skill && loaded.has(g.skill) && (!own || g.copies.some((rel) => twin(rel, root, own)))) continue;
+    const cs = g.copies.map((rel) => [rel, coverage(path.join(root, rel), LS, null, own ? twin(rel, root, own) : null)]).filter(([, c]) => c);
     if (!cs.length || cs.some(([, c]) => c.full)) continue;
     const [rel, c] = cs.sort((a, b) => b[1].got / (b[1].total || 1) - a[1].got / (a[1].total || 1))[0];
-    report(rel + (g.copies.length > 1 ? " (or any copy of the same skill: " + g.copies.filter((x) => x !== rel).join(" · ") + ")" : ""), c);
+    report(show(rel) + (g.copies.length > 1 && !own ? " (or any copy of the same skill: " + g.copies.filter((x) => x !== rel).join(" · ") + ")" : ""), c);
   }
   if (since && missing.length > before) missing.push("  (the context was compacted at " + new Date(since).toISOString().slice(0, 16).replace("T", " ") +
     " UTC: a skill read before that counts no more - its rules are gone from the context, so it is read again)");
@@ -544,7 +602,8 @@ function readFirstVerdict(root, rf, transcript, targets, cmd, text) {
     report(s.file + (c && c.section ? " - " + s.parts.map(partLabel).join(" + ") : ""), c);
   }
   if (!missing.length) return null;
-  return "BLOCKED (guard layer 1): NOT READ IN FULL - this repo requires reading these files (or the named sections of them) in this session before acting:\n" +
+  return "BLOCKED (guard layer 1): NOT READ IN FULL - " + (own ? "what this call writes belongs to " + path.basename(root) + ", and whoever writes there reads its rules for it first, before acting:\n"
+    : "this repo requires reading these files (or the named sections of them) in this session before acting:\n") +
     missing.join("\n") +
     "\nRead with the Read tool: a whole file never read - to the last line (a long file: keep reading with offset until the end);" +
     " lines listed - only those lines (offset = first line of a range, limit = its length). Lines already seen" +

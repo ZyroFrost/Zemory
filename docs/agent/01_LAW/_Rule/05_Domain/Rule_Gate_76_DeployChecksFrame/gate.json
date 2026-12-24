@@ -1,4 +1,5 @@
 {
+  "commit": "hook_build.cjs",
   "hook": [
     "hook.cjs",
     "hook_kill.cjs",

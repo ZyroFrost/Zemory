@@ -828,9 +828,12 @@ function literalExpander(bare) {
   for (const m of bare.matchAll(/(?:^|[\s;&|(])\$([A-Za-z_]\w*)\s*=\s*(["'])([^"'\n]+)\2/g)) vars[m[1].toLowerCase()] = m[3];
   for (const m of bare.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=(["'])([^"'\n]+)\2/g)) vars[m[1].toLowerCase()] = m[3];
   for (const m of bare.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)=([^\s;&|"'=]+)(?=[\s;&|]|$)/g)) if (!(m[1].toLowerCase() in vars)) vars[m[1].toLowerCase()] = m[2];
+  // a file or folder mktemp makes in this very command is its own scratch, whatever its name turns out to be (23/12)
+  for (const m of bare.matchAll(/(?:^|[\s;&|(])([A-Za-z_]\w*)="?\$\(mktemp\b[^)]*\)/g)) vars[m[1].toLowerCase()] = path.join(os.tmpdir(), "_scratch_mktemp");
+  for (const m of bare.matchAll(/\$([A-Za-z_]\w*)\s*=\s*\(?\s*Join-Path\s+\$env:(?:TEMP|TMP)\s+(["'])([^"'\n]+)\2/gi)) vars[m[1].toLowerCase()] = path.join(os.tmpdir(), m[3]);
   const sub = (s) => s.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (all, n) => (n.toLowerCase() in vars ? vars[n.toLowerCase()] : all));
-  return (t) => sub(sub(String(t)))
-    .replace(/^\$env:(TEMP|TMP)/i, process.env.TEMP || "").replace(/^%(TEMP|TMP)%/i, process.env.TEMP || "");
+  return (t) => sub(sub(String(t))).replace(/^\$env:(TEMP|TMP)/i, process.env.TEMP || "").replace(/^%(TEMP|TMP)%/i, process.env.TEMP || "")
+    .replace(/^\$\{?(TEMP|TMP)\}?(?=[\\/]|$)/, process.env.TEMP || "$TEMP");
 }
 
 // The folder a segment runs in: a `cd` / `Set-Location` / `pushd` segment moves it for the segments after it (2026-10-19:
@@ -838,16 +841,7 @@ function literalExpander(bare) {
 function segmentFolders(bare, expand) {
   let base = process.cwd();
   const out = new Map();
-  for (const seg of splitSegments(bare)) {
-    out.set(seg, base);
-    const m = /^\s*(?:cd|set-location|sl|pushd|chdir)\s+(?:-path\s+|-literalpath\s+)?("[^"]+"|'[^']+'|\S+)/i.exec(seg);
-    if (m) {
-      let d = expand(m[1].replace(/^["']|["']$/g, ""));
-      if (process.platform === "win32") { const w = /^\/([A-Za-z])(\/|$)/.exec(d); if (w) d = w[1] + ":/" + d.slice(3); }
-      if (/^~([\\/]|$)/.test(d)) d = os.homedir() + d.slice(1);
-      if (d && d !== "-") base = path.resolve(base, d);
-    }
-  }
+  for (const seg of splitSegments(bare)) { out.set(seg, base); base = cdTo(seg, base, expand); }
   return out;
 }
 
@@ -874,7 +868,7 @@ function deleteTargets(bare, cmds) {
     const glued = seg.replace(/(["'])([^"'\s]*)\1(?=[^\s;&|])/g, "$2").replace(/([^\s"'])(["'])([^"'\s]*)\2/g, "$1$3");
     // a PowerShell block brace ({ Remove-Item … }) is no target, a ${VAR} is kept whole
     const toks = glued.split(/[\s'"()]+/).map((t) => (/\$\{/.test(t) ? t : t.replace(/^\{+|\}+$/g, ""))).filter(Boolean);
-    const at = toks.findIndex((t) => cmds.test(t.toLowerCase()));
+    const at = toks.findIndex((t) => cmds.test(cmdName(t)));
     if (at < 0) continue;
     const here = folders.get(seg) || process.cwd();
     const rest = toks.slice(at + 1);
@@ -887,6 +881,7 @@ function deleteTargets(bare, cmds) {
         continue;
       }
       if (DEL_VALUE_PARAMS.test(t)) { i++; continue; }
+      if (/^(?:\d*|&)[<>]/.test(t)) { if (/^(?:\d*|&)[<>]{1,2}$/.test(t)) i++; continue; } // 2>/dev/null is no target (23/12: it asked a flag for the agent's own scratch)
       if (t.startsWith("-") || /^\/[A-Za-z]$/.test(t) || /^\$(_|psitem)\b/i.test(t)) continue;
       if (cmds.test(t.toLowerCase()) || /^(foreach-object|%|where-object|\?)$/i.test(t)) continue;
       let x = expand(t);
@@ -903,7 +898,7 @@ const scratchOnly = (targets) => targets.length > 0 && targets.every(isScratchPa
 function inFolder(tok, base, expand) {
   let t = expand(String(tok).replace(/^["']|["']$/g, ""));
   if (process.platform === "win32") { const w = /^\/([A-Za-z])(\/|$)/.exec(t); if (w) t = w[1] + ":/" + t.slice(3); }
-  if (!t || path.isAbsolute(t) || /^[A-Za-z]:/.test(t) || /^~/.test(t)) return t;
+  if (!t || DEVICE_OK.test(t) || path.isAbsolute(t) || /^[A-Za-z]:/.test(t) || /^~/.test(t)) return t;
   return base === process.cwd() ? t : path.join(base, t);
 }
 
@@ -1063,7 +1058,8 @@ function sqlTargets(cmd, segs) {
 function stripMessages(cmd) {
   let out = cmd.replace(/(?:-m|--message=?)\s*(['"])[\s\S]*?\1/g, " -m MSG ");
   out = out.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?^\2/gm, " HEREDOC ");
-  return out;
+  // a quoted program is its name: "C:/Program Files/Git/cmd/git.exe" push is git push (23/12: it passed)
+  return out.replace(/(^|[\n;&|({]\s*)(["'])(?:[^"'\n]*[\\/])?([\w.-]+?)(?:\.exe)?\2(?=\s|$)/gi, "$1$3");
 }
 
 // Read `git` as A COMMAND, not as a fragment of a path (fixed 2026-08-20, prompted by
@@ -1102,7 +1098,7 @@ const PUSH_ARG = "(?:\\s+(?:-[Cc]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+(?:subtree\
 // the quoted content IS the real command. On meeting an interpreter (in ANY segment, including the last one in
 // a pipe such as `echo x | bash`) we go back to scanning the WHOLE line as before - blocking wrongly beats a hole.
 // A shell keyword before a command is a wrapper too (07/12: `for d in x; do rm -rf "$d"; done` passed, its word was `do`).
-const SEG_WRAPPER = /^(sudo|doas|env|command|nohup|time|nice|exec|do|then|else|elif|if|while|until|!)$/i;
+const SEG_WRAPPER = /^(sudo|doas|env|command|nohup|time|nice|exec|do|then|else|elif|if|while|until|!|timeout|stdbuf|setsid|ionice|winpty)$/i;
 const SEG_INTERP = /^(bash|sh|zsh|dash|ksh|pwsh|powershell|cmd|node|nodejs|python|python3|py|perl|ruby|deno|bun)$/i;
 
 // Split on ; | & and newlines, BUT ignore a separator that sits inside quotes.
@@ -1125,18 +1121,89 @@ function splitSegments(cmd) {
   return out.filter((s) => s.trim());
 }
 
-// The command name of a segment: drop environment assignments (A=1), drop wrappers (sudo/env/…), take
-// basename va bo nhay. `/usr/bin/git` -> `git`; `env A=1 sudo git` -> `git`.
-function cmdWordOf(seg) {
-  for (const raw of seg.trim().split(/\s+/)) {
-    const tok = raw.replace(/^[({]+/, "").replace(/^["']|["']$/g, ""); // `(rm x)` · `{ rm x; }`: the word is rm (07/12)
-    if (!tok) continue;
-    if (/^[A-Za-z_][\w]*=/.test(tok)) continue;
-    const name = tok.replace(/\\/g, "/").split("/").pop() || "";
-    if (SEG_WRAPPER.test(name)) continue;
-    return name.toLowerCase();
+
+// The folder a command leaves the shell in: a cd / Set-Location / pushd moves it, anything else does not.
+function cdTo(seg, base, expand) {
+  const m = /^\s*(?:cd|set-location|sl|pushd|push-location|chdir)\s+(?:-path\s+|-literalpath\s+)?("[^"]+"|'[^']+'|\S+)/i.exec(seg);
+  if (!m) return base;
+  let d = expand(m[1].replace(/^["']|["']$/g, ""));
+  if (process.platform === "win32") { const w = /^\/([A-Za-z])(\/|$)/.exec(d); if (w) d = w[1] + ":/" + d.slice(3); }
+  if (/^~([\\/]|$)/.test(d)) d = os.homedir() + d.slice(1);
+  return d && d !== "-" ? path.resolve(base, d) : base;
+}
+// The folder the shell stands in where a heredoc starts. 23/12: a heredoc body was judged from the folder of the LAST command of the call,
+// so a script writing into the harness passed when a `cd frontend && ...` stood after it.
+function folderAt(cmd, at, expand) {
+  let base = process.cwd();
+  for (const seg of splitSegments(stripMessages(cmd.slice(0, at)))) base = cdTo(seg, base, expand);
+  return base;
+}
+// The relative files a payload names whole, in quotes (of what writeTargets / payloadPaths left of it): they are written in the folder the
+// code runs in. A piece joined to a path before it (join(dir, "x.json"), dir + "/x.json", Path(d) / "x.json") and an import name none.
+// 23/12: `cd <another repo> && python - <<EOF ... open("src/a.css", "w")` passed with no flag, a redirect on the same line was asked.
+function quotedFiles(text) {
+  const s = String(text), out = [];
+  const FILE = /^(?:\.{1,2}[\\/]+)*[\w@*-][\w.@*()-]*(?:[\\/]+[\w.@*()-]+)*\.(?:[cm]?[jt]sx?|py|s?css|less|html?|jsonl?|md|txt|csv|tsv|sql|ps[md]?1|sh|bat|cmd|ya?ml|toml|ini|cfg|xml|svg|png|jpe?g|webp|gif|ico|xls[xmb]?|docx?|pptx?|pdf|pbi[xpt]|pbi[rs]m|tmdl|log|db|sqlite|rs|go|java|kts?|cs|rb|php|vue|svelte|zip|env)$/i;
+  for (const m of s.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) {
+    const before = s.slice(Math.max(0, m.index - 200), m.index).replace(/[rbfuRBFU]{1,2}$/, "");
+    if (/[+/]\s*$/.test(before) || /\b(?:from|import)\s*$/.test(before) || /\b(?:join|resolve|joinpath|Path|PurePath)\s*\([^()]*(?:\([^()]*\)[^()]*)*,\s*$/.test(before)) continue;
+    const p = m[2].replace(/\\\\/g, "/");
+    if (FILE.test(p)) out.push(p);
   }
-  return "";
+  return out;
+}
+
+// Every path the guard saw this call write (flagWritePath, the body of a scratch script), handed to the read-before-write latch: a page written
+// by a shell line asks for its skill like one written by Edit (23/12).
+const WROTE = new Set();
+
+// Rule_Gate_50_Git Do 4: a push that rewrites or removes what the remote holds (force, a branch or tag deleted, a mirror) is asked for by
+// itself. 23/12: the one-use push flag let every one of them through, while the law's Check says the history-breaking ones take "discard".
+function pushBreaks(bare) {
+  const breaks = /\bpush\b[^\n;|&]*?\s["']?(?:--force\b|--force-with-lease\b|-[a-z]*f[a-z]*\b|--delete\b|-d\b|--mirror\b|--prune\b|\+[\w/$]|:[\w/$])/;
+  if (hitsIn(bare, GIT_WORD, breaks) && !consumeFlag("discard", bare)) {
+    deny("BLOCKED (guard layer 1): a push that rewrites or deletes what the remote holds (Rule_Gate_50_Git Do 4) - the word to push does not " +
+      "cover it: ask the user for this act by name." + flagTip("discard"));
+  }
+}
+
+// A script sent to another machine encoded - powershell -EncodedCommand $(iconv -t UTF-16LE "$S/x.ps1" | base64 -w0) - is read like one sent on
+// stdin; one that cannot be read is stopped. 23/12: what such a line ran over there was never looked at. null = no such script here.
+function encodedScript(text, named, readFile, OLD) {
+  const at = /\$\((?=[^\n]*\b(?:iconv|base64)\b)[^\n]*?([^\s"'|;()<>]+\.(?:ps1|psm1|sh|py|sql|txt))\b/i.exec(text);
+  if (!at) return null;
+  const file = named(at[1]), script = /[$`(]/.test(file) ? "" : readFile(file), why = script ? remoteShellChange(script, 0, OLD) : "a script this guard cannot read";
+  return { tier: "A", why: why && script ? "script: " + why : why };
+}
+// The name a word runs: its folder and its .exe / .cmd / .bat dropped.
+const cmdName = (t) => (String(t).replace(/^["']|["']$/g, "").replace(/\\/g, "/").split("/").pop() || "").replace(/\.(?:exe|cmd|bat)$/i, "").toLowerCase();
+// The option of a wrapper that takes the next word as its value (nice -n 10, sudo -u x, timeout -k 5).
+const WRAP_VALUE = { timeout: /^(-k|--kill-after|-s|--signal)$/, nice: /^(-n|--adjustment)$/, sudo: /^(-[ughpCDRT]|--user|--group|--host)$/, doas: /^-[uC]$/, env: /^(-u|--unset|-C|--chdir)$/, stdbuf: /^-[ioe]$/, time: /^-[fo]$/, exec: /^-a$/, ionice: /^-[cnp]$/ };
+// The command name of a segment, read the way the shell reads it: assignments, wrappers and their options are passed over, a quoted
+// name keeps its spaces ("C:/Program Files/Git/bin/bash.exe"), a bracket before it is no part of it.
+// 23/12: the word was the first token as written, so a push, a delete or a reset behind "timeout 60", "nice -n 10", "$out =" or an assignment
+// with a space in it, and every "python.exe -c" / "powershell.exe -Command", passed: nothing on those lines was judged.
+function cmdWordOf(seg) { return cmdParts(seg).name; }
+// name = the command, text = the segment from that command on (what is left when the wrappers are taken off).
+function cmdParts(seg) {
+  let s = String(seg).trim(), wrap = "", timed = false;
+  for (let i = 0; i < 80 && s; i++) {
+    const skip = /^[({]+\s*/.exec(s) || /^\$[\w:]+\s*[-+]?=(?!=)\s*/.exec(s) || /^[A-Za-z_]\w*\+?=(?:"(?:[^"\\]|\\.)*"|'[^']*'|\$\([^)]*\)|[^\s"'])*(?:\s+|$)/.exec(s);
+    if (skip && skip[0]) { s = s.slice(skip[0].length); continue; }
+    const q = /^(["'])((?:(?!\1)[\s\S])+)\1(?=[\s;|&)}]|$)/.exec(s), word = q ? q[0] : /^\S+/.exec(s)[0], raw = q ? q[2] : word.replace(/^["']|["']$/g, ""), text = s;
+    s = s.slice(word.length).trim();
+    if (wrap && raw.startsWith("-")) {
+      if (wrap === "command" && /^-[vV]/.test(raw)) return { name: "command", text }; // it only asks where a command is
+      if (WRAP_VALUE[wrap] && WRAP_VALUE[wrap].test(raw)) s = s.replace(/^(?:"[^"]*"|'[^']*'|\S+)\s*/, "");
+      continue;
+    }
+    if (wrap === "timeout" && !timed) { timed = true; if (/^[\d$.]/.test(raw)) continue; }
+    const name = cmdName(raw);
+    if (!name) continue;
+    if (!q && SEG_WRAPPER.test(name)) { wrap = name; timed = false; continue; }
+    return { name: /^\$\{?py(?:thon)?\d?\}?$/.test(name) ? "python" : /^\$\{?node\}?$/.test(name) ? "node" : name, text }; // "$PY" -c "..."
+  }
+  return { name: "", text: "" };
 }
 
 // An interpreter segment CARRIES CODE when it takes code inline (`-c` · `-e` · `--eval` · `-Command` · `/c` · `-`) or names
@@ -1144,8 +1211,10 @@ function cmdWordOf(seg) {
 // of the line to that program as DATA: `node tool.js '{"cmd":"rm build.log"}'` deletes nothing (2026-10-19, a JSON
 // payload was blocked as a delete). Flags inside quotes are data too; a quoted script name stays "carries code".
 function interpCarriesCode(seg) {
-  const toks = seg.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, " Q ").trim().split(/\s+/);
-  const at = toks.findIndex((t) => SEG_INTERP.test(t.replace(/\\/g, "/").split("/").pop() || ""));
+  // a quoted program ("C:/x y/node.exe" tool.js '{...}') is read by its name, every other quoted word is data
+  const toks = seg.replace(/^([\s({]*)(["'])((?:(?!\2)[\s\S])+)\2/, (all, a, b, c) => (SEG_INTERP.test(cmdName(c)) ? a + cmdName(c) : all))
+    .replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, " Q ").trim().split(/\s+/);
+  const at = toks.findIndex((t) => SEG_INTERP.test(cmdName(t)));
   if (at < 0) return true;
   const rest = toks.slice(at + 1);
   if (rest.some((t) => /^(-c|-e|--eval|-p|--print|-command|-encodedcommand|-ec|\/c|\/k|-)$/i.test(t) || /^--eval=/i.test(t))) return true;
@@ -1292,6 +1361,7 @@ function checkBash(cmd) {
       deny("BLOCKED (guard layer 1): `git push` - push only when the user says so (Rule_Gate_50_Git)." +
         "\nDid the user just say so? -> create the flag `" + POLICY.flags_dir + "/" + POLICY.flags.push + "` and run again (one use).");
     }
+    pushBreaks(bare);
   }
 
   if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + "[^\\n;|&]*\\bcommit\\b[^\\n;|&]*(--no-verify|\\s-n\\b)"))) {
@@ -1359,7 +1429,8 @@ function checkBash(cmd) {
   const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm|rsync)$/;
   // a sweep of the agent's own scratch (the session's folder, a _scratch_* path) is no user data: no flag (plan/27 §2h c)
   const MASS_TARGET_CMDS = /^(find|get-childitem|gci|ls|dir|remove-item|ri|rm|rmdir|rd|del|erase|xargs)$/;
-  if ((anyCmdIs(bare, MASS_CMDS) || SEG_INTERP.test(cmdWordOf(bare))) && MASS_DEL.test(bare) &&
+  const LINE_MASS = new RegExp(MASS_DEL.source.split("|").filter((p) => !/rmSync|rmtree/.test(p)).join("|"), "i");
+  if ((anyCmdIs(bare, MASS_CMDS) || anyCmdIs(bare, SEG_INTERP)) && LINE_MASS.test(dropInlineCode(bare)) &&
       !scratchOnly(deleteTargets(bare, MASS_TARGET_CMDS)) && !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): MASS deletion (a whole-tree sweep) - irreversible, and Rule_Gate_10_DestructiveOps requires asking the user first." +
       flagTip("delete"));
@@ -1484,10 +1555,9 @@ function checkBash(cmd) {
   if (hitsIn(bare, GIT_WORD, { test: (z) => /\bgit\s+rm\b/.test(gitNorm(z)) }) && !/\bgit\s+rm\b[^\n;|&]*--cached\b/.test(gitNorm(bare)) && !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - `git rm` deletes the file, ask the user first." + flagTip("delete"));
   }
-  if (SEG_INTERP.test(cmdWordOf(bare)) && /\b(unlinkSync|rmSync|unlink)\s*\(|\bos\.(remove|unlink)\s*\(|\.unlink\s*\(\s*\)/.test(bare) &&
-      !consumeFlag("delete", bare)) {
-    deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a script deleting a file, ask the user first." + flagTip("delete"));
-  }
+  // code handed to an interpreter on the line itself, wherever it stands (23/12: only the line's FIRST command was read, a heredoc never)
+  const inCode = lineCodeDeletes(cmd, bare, { MASS_DEL, RECURSIVE_DEL });
+  if (inCode && !consumeFlag("delete", bare)) deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a script deleting a file (" + inCode + "), ask the user first." + flagTip("delete"));
   // 04/12: a .NET delete (`[IO.File]::Delete('x')` · `[IO.Directory]::Delete('d', $true)` · `(Get-Item x).Delete()`) and an
   // ad hoc script FILE that deletes (`bash cleanup.sh` · `python wipe.py`) passed - the line names no delete command.
   const NET_DEL = /\[(?:system\.)?io\.(?:file|directory)\]::delete\s*\(([^)]*)\)/gi;
@@ -1517,13 +1587,14 @@ function checkBash(cmd) {
     const clean = seg.replace(/(^|\s)[({]+/g, "$1").replace(/[)}]+(?=\s|$)/g, "");
     if (!SEG_INTERP.test(cmdWordOf(clean))) continue;
     const all = clean.trim().split(/\s+/).map((t) => t.replace(/^["']|["']$/g, ""));
-    const words = all.slice(all.findIndex((t) => SEG_INTERP.test(t.replace(/\\/g, "/").split("/").pop() || "")) + 1);
+    const iAt = all.findIndex((t) => SEG_INTERP.test(cmdName(t)) || /^\$\{?(?:py(?:thon)?\d?|node)\}?$/i.test(t)), words = all.slice(iAt + 1);
     const inline = /\s(-c|-e|--eval|-p|--print|-command|-encodedcommand|-ec|\/c|\/k)(\s|=|$)/i.test(clean);
     // `node --test` runs every file it names; otherwise the first word that is no option is the script, the rest its arguments
     const first = words.findIndex((t) => t && !t.startsWith("-"));
     const runsAll = words.slice(0, first < 0 ? words.length : first).includes("--test");
+    if (words.slice(0, first < 0 ? words.length : first).includes("-")) continue; // python - "$f" <<EOF: the code is the heredoc, $f its argument (23/12)
     // a syntax check runs nothing (08/12: `node --check x.mjs` and `bash -n x.sh` were read and blocked as runs)
-    const interp = (all.find((t) => SEG_INTERP.test(t.replace(/\\/g, "/").split("/").pop() || "")) || "").replace(/\\/g, "/").split("/").pop().toLowerCase();
+    const interp = cmdWordOf(clean);
     const lead = words.slice(0, first < 0 ? words.length : first);
     if ((/^(node|nodejs|deno|bun)$/.test(interp) && lead.some((t) => t === "--check" || t === "-c")) || (/^(bash|sh|zsh|dash|ksh)$/.test(interp) && lead.some((t) => /^-[a-z]*n[a-z]*$/.test(t)))) continue;
     // `node --test <folder>` names no script file and carries no code: it is read below, not taken for inline code
@@ -1641,7 +1712,7 @@ function checkBash(cmd) {
   // concatenation, read from a variable, a file or stdin) is NOT seen, and cannot be - a hook reading
   // a command string cannot know where the script will write. Real blocking belongs at the operating-system layer
   // (file permissions / ACL), not here. This branch only closes the EASIEST road.
-  const REDIRECT = /(?:^|[\s;&|])>{1,2}\s*(["']?)([^\s"'|;&]+)\1/g;
+  const REDIRECT = /(?:^|[\s;&|])>{1,2}\s*(["']?)((?<=["'])[^\s"'|;&]+|[^\s"'|;&)]+)\1/g; // (cd x && y >/dev/null): the bracket is no part of the name
   // Redirections are scanned on the raw segment, quotes and all (a shell run on a string - bash -lc, powershell -NoProfile
   // -Command, cmd /s /c, a pipe into sh - redirects inside its quotes). ONE exception, where a quoted ">" is provably text
   // (2026-11-23: the regex "<w:p[ >]" of a read-only python payload was read as writing outside the project): the segment's
@@ -1711,7 +1782,7 @@ function checkBash(cmd) {
     const tok0 = String(raw).replace(/^["']|["']$/g, "");
     if (!tok0 || tok0.startsWith("-")) return;
     const tok = inFolder(tok0, CUR_BASE, EXPAND);
-    const rel = relToRoot(tok.replace(/\\/g, "/").replace(/^\.\//, ""));
+    const rel = relToRoot(tok.replace(/\\/g, "/").replace(/^\.\//, "")); if (!how.includes("(through ") || /[\w*]\.\w{1,8}$/.test(rel) || tok0.split("/").length > 2) WROTE.add(rel);
     if (isFlagFile(rel)) return; holdHs(rel);
     for (const prefix of POLICY.protected_write || []) {
       if (!underProtected(rel, prefix)) continue;
@@ -1746,7 +1817,7 @@ function checkBash(cmd) {
     //    avoid wrongly blocking `python -c "print(open('data/x').read())"` (reading, not writing).
     // 2b commands that create or edit in place (Rule_Gate_79 counts every write): `touch` · `mkdir` · the PowerShell
     //    writers · `sed -i` / `perl -i` · `git mv` — every path argument is judged.
-    const tokens = seg.trim().split(/\s+/);
+    const all0 = seg.trim().split(/\s+/), tokens = all0.slice(Math.max(0, all0.findIndex((t) => cmdName(t) === word)));
     const inPlace = /^(sed|perl)$/.test(word) && tokens.some((t) => /^-[a-zA-Z]*i/.test(t));
     const gitMv = word === "git" && tokens[1] === "mv";
     if (/^(touch|mkdir|md|new-item|ni|set-content|sc|add-content|ac|out-file|tee|tee-object)$/.test(word) || inPlace || gitMv) {
@@ -1799,14 +1870,14 @@ function checkBash(cmd) {
       } catch { return false; }
     };
     if (SEG_INTERP.test(word)) {
-      const scriptTok = (tokens.slice(1).find((t) => t && !t.startsWith("-")) || "").replace(/^["']|["']$/g, "");
+      const at = tokens.findIndex((t, i) => i > 0 && t && !t.startsWith("-")), scriptTok = at < 0 || tokens.slice(1, at).includes("-") ? "" : tokens[at].replace(/^["']|["']$/g, "");
       const file = /\.(m?js|cjs|ts|py|ps1|sh)$/i.test(scriptTok) ? path.resolve(ROOT, scriptTok) : "";
       let body = "";
       try { if (file && fs.statSync(file).size < 262144 && adHoc(file)) body = fs.readFileSync(file, "utf8"); } catch { body = ""; }
       // 19/12: join(<a temp folder this script made with mkdtempSync>, ...) is a path in that folder, not the repo's (never with "..")
       const tmpVars = [...body.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*(?:fs\.)?mkdtempSync\(/g)].map((m) => m[1]);
       if (tmpVars.length) body = body.replace(new RegExp("\\b(?:path\\.)?join\\(\\s*(?:" + tmpVars.join("|") + ")\\s*,[^()]*\\)", "g"), (m) => (m.includes("..") ? m : "TMPPATH"));
-      if (body && writesFile(body)) {
+      if (body && writesFile(body)) { for (const t of (writeTargets(body) ?? scriptWriteTargets(body) ?? payloadPaths(body)).split(/[\s'"`(),;]+/)) if (/[\w*]\.\w{1,8}$/.test(t)) WROTE.add(relToRoot(t));
         // 07/12: a path handed to the script as an argument is the path it writes as much as one written inside it
         for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); } body = scriptWriteTargets(body) ?? body; // 21/12: only where it writes (guard-src-12)
         const Q = "[" + String.fromCharCode(34, 39, 96) + "]";
@@ -1845,13 +1916,18 @@ function checkBash(cmd) {
     const t = strict ? tok : inFolder(tok, CUR_BASE, EXPAND);
     if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " `" + String(tok) + "` - that is OUTSIDE the project", bare, t); }
   };
+  // what a payload writes (07/12: not its data): a relative file where the code runs, every other word as each() judges it
+  const codeHits = (text, how, each) => {
+    const said = writeTargets(text) ?? payloadPaths(text);
+    for (const f of quotedFiles(said)) outsideHit(f, how, false);
+    for (const tok of said.split(/[\s'"(),]+/)) if (tok && !tok.startsWith("-")) each(tok);
+  };
   for (const seg of splitSegments(bare)) {
     CUR_BASE = FOLDERS.get(seg) || process.cwd();
     const word = cmdWordOf(seg);
     for (const t of redirectTargets(seg)) outsideHit(t, "writing (redirection) into", false);
     const toks = shellWords(seg);
-    const at = toks.findIndex((t) => (t.replace(/\\/g, "/").split("/").pop() || "").toLowerCase() === word);
-    const args = at < 0 ? [] : toks.slice(at + 1);
+    const at = toks.findIndex((t) => cmdName(t) === word), args = at < 0 ? [] : toks.slice(at + 1);
     if (MOVERS.test(word)) {
       // cmd-native commands take `/Y` `/E` `/MIR` switches - not paths.
       const native = /^(robocopy|copy|move|ren|rename)$/.test(word);
@@ -1887,11 +1963,8 @@ function checkBash(cmd) {
     }
     // Interpreter payloads that write. The first plain argument is the SCRIPT being run (read, not written) - skip it.
     if (SEG_INTERP.test(word) && writesFile(seg)) {
-      const script = args.find((t) => !t.startsWith("-"));
-      for (const tok of (writeTargets(seg) ?? payloadPaths(seg)).split(/[\s'"(),]+/)) { // 07/12: what it writes, not its data
-        if (!tok || tok.startsWith("-") || tok === script) continue;
-        outsideHit(tok, "writing (through " + word + ") into", true);
-      }
+      const script = args.find((t) => !t.startsWith("-")), how = "writing (through " + word + ") into";
+      codeHits(seg, how, (tok) => { if (tok !== script) outsideHit(tok, how, true); });
     }
   }
   outsideByTool(bare, FOLDERS, EXPAND); // git -C · npm --prefix · sed -i after a cd (guard-src-8)
@@ -1902,12 +1975,10 @@ function checkBash(cmd) {
     let h;
     while ((h = HEREDOC.exec(cmd))) {
       if (!writesFile(h[3])) continue;
-      for (const tok of (writeTargets(h[3]) ?? payloadPaths(h[3])).split(/[\s'"(),]+/)) { // what it writes, not its data
-        if (!tok || tok.startsWith("-")) continue;
-        outsideHit(tok, "writing (through a heredoc script) into", true);
-        // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
-        flagWritePath(tok, "writing (through a heredoc script) into", true);
-      }
+      CUR_BASE = folderAt(cmd, h.index, EXPAND);
+      // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
+      const how = "writing (through a heredoc script) into";
+      codeHits(h[3], how, (tok) => { outsideHit(tok, how, true); flagWritePath(tok, how, true); });
     }
   }
 
@@ -1971,7 +2042,7 @@ function checkBash(cmd) {
         try { const p = path.resolve(process.cwd(), f); return fs.statSync(p).size <= 2 * 1024 * 1024 ? fs.readFileSync(p, "utf8") : ""; } catch { return ""; }
       });
     } catch { verdict = { tier: "B" }; } // the judge failing falls back to the whole-line test
-    if (verdict.tier === "A" ? verdict.why : REMOTE_MUTATE.test(cmd) || (fed && REMOTE_MUTATE.test(fed))) {
+    if (verdict.tier === "A" ? verdict.why : REMOTE_MUTATE.test(verdict.text || cmd) || (!verdict.text && fed && REMOTE_MUTATE.test(fed))) {
       denyOutside("a command that CHANGES ANOTHER MACHINE (ssh / Invoke-Command / psexec / winrs payload that creates, deletes or reconfigures - files, folders, scheduled tasks, services, registry, packages)" +
         (verdict.tier === "A" ? ": `" + String(verdict.why).trim().slice(0, 80) + "`" : ""), bare);
     }
@@ -2260,9 +2331,14 @@ function main() {
     }
     deny(String(r));
   };
+  // Every law hook sees the call as written and, when something stands round a command (timeout 60 x, A=1 x, O=$(x), $o = x, if x; then,
+  // for ... do x, { x }, ( x )), as the shell runs it too. 23/12: 118 blocking examples of the laws' hooks were run again in those forms;
+  // 6 to 21 of them went through in each, the browser check of a deploy among them.
+  const plain = isCommandTool ? unwrapped(String(ti.command), payload.tool_name === "PowerShell") : "", asRun = plain && plain !== ti.command ? { ...payload, tool_input: { ...ti, command: plain } } : null;
+  const ask = (file) => { const { check } = require(file); return check(payload, ROOT, POLICY) || (asRun ? check(asRun, ROOT, POLICY) : null); };
   for (const h of POLICY.rule_hooks || []) {
     let r = null;
-    try { r = require(path.join(HERE, h.file)).check(payload, ROOT, POLICY); } catch { r = null; }
+    try { r = ask(path.join(HERE, h.file)); } catch { r = null; }
     verdict(r, h.file);
   }
   // FOLDER HARNESS (plan/28 §0d): every rule folder that carries hooks, same contract as above. A rule that took in another
@@ -2275,7 +2351,7 @@ function main() {
     if (listed && listed.length) files = files.filter((f) => listed.includes(f));
     for (const f of files) {
       let r = null;
-      try { r = require(path.join(ROOT, d, f)).check(payload, ROOT, POLICY); } catch { r = null; }
+      try { r = ask(path.join(ROOT, d, f)); } catch { r = null; }
       verdict(r, d + "/" + f);
     }
   }
@@ -2306,11 +2382,88 @@ function main() {
   // READ BEFORE WRITE (02-59_read-first.cjs, policy.read_first) - LAST, so the more specific blocks above keep their message.
   // A failure of the latch itself lets the action through: a broken guard must not block blindly.
   let rfMsg = null;
-  try { rfMsg = require(path.join(HERE, "02-59_read-first.cjs")).readFirst(payload, ROOT, POLICY); } catch { rfMsg = null; }
+  try { rfMsg = require(path.join(HERE, "02-59_read-first.cjs")).readFirst({ ...payload, written: [...WROTE] }, ROOT, POLICY); } catch { rfMsg = null; }
   if (rfMsg) deny(rfMsg);
   process.exit(0);
 }
 main();
+
+// The Python / JavaScript an interpreter gets inline (-c, -e): m[2] the interpreter, m[3] the quoted code.
+function INLINE() { return /((?:^|[\s;&|({"'\\/])(node|nodejs|deno|bun|python3?|py)(?:\.exe)?["']?\s+(?:-[\w-]+(?:=\S+)?\s+)*?(?:-e|-c|-p|--eval|--print)\s+)("(?:[^"\\]|\\.)*"|'[^']*')/gi; }
+function dropInlineCode(bare) { return bare.replace(INLINE(), (m, head) => head + " CODE "); }
+
+// A delete in code handed to an interpreter on this very line: inline, or a heredoc, in whatever segment it stands. A heredoc a shell
+// reads is judged as a command line of its own. A target that is scratch (a temp folder, a _scratch_ name) asks nothing.
+function lineCodeDeletes(cmd, bare, regs) {
+  const expand = literalExpander(bare), none = /(?!)/, all = { MASS_DEL: regs.MASS_DEL, RECURSIVE_DEL: regs.RECURSIVE_DEL, NET_DEL: none, NET_DEL_M: none };
+  const read = (lang, code) => { try { return lang === "py" ? pyDeletes(code, expand, regs) : jsScriptDeletes(code, all); } catch { return null; } };
+  for (const m of bare.matchAll(INLINE())) {
+    const code = m[3][0] === '"' ? m[3].slice(1, -1).replace(/\\(["\\$`])/g, "$1") : m[3].slice(1, -1);
+    const hit = read(/^py/i.test(m[2]) ? "py" : "js", code);
+    if (hit) return hit;
+  }
+  const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n([\s\S]*?)^\s*\2\b/gm;
+  for (let h; (h = HEREDOC.exec(cmd)); ) {
+    // who reads it: the command it stands on, or the interpreter that command's output is piped into (cat <<EOF | python)
+    const line = cmd.slice(cmd.lastIndexOf("\n", h.index) + 1, h.index), piped = h[3].split("|").slice(1).map(cmdWordOf).find((w) => SEG_INTERP.test(w));
+    const word = piped || cmdWordOf(splitSegments(line).pop() || "");
+    if (/^(bash|sh|zsh|dash|ksh)$/.test(word)) { checkBash(h[4]); continue; }
+    const lang = /^(python|python3|py)$/.test(word) ? "py" : /^(node|nodejs|deno|bun)$/.test(word) ? "js" : "";
+    const hit = lang && read(lang, h[1] ? h[4] : expand(h[4]));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// The first delete of a Python text that does not aim at scratch, or null. A target is followed: a literal, a name to every value it is
+// given (=, with ... as, for ... in), os.path.join / Path(a) / b / a + b by their first part, the tempfile module.
+function pyDeletes(body, expand, regs) {
+  const text = String(body).replace(/^\s*#.*$/gm, ""), temp = [os.tmpdir(), process.env.TEMP, process.env.TMP].filter(Boolean).map(canonPath);
+  const inTemp = (p) => {
+    if (/(^|[\\/])\.\.([\\/]|$)/.test(p)) return false;
+    if (/^\/tmp\//.test(p) || /(^|[\\/])_scratch_/.test(p)) return true;
+    return isAbsTok(p, false) && (isScratchPath(p) || temp.some((r) => canonPath(p).startsWith(r + "/")));
+  };
+  // the text from i to the first of the stop characters that stands outside quotes and brackets
+  const upTo = (s, i, stops) => {
+    let d = 0, q = "", k = i;
+    for (; k < s.length; k++) {
+      const c = s[k];
+      if (q) { if (c === "\\") k++; else if (c === q) q = ""; continue; }
+      if (c === '"' || c === "'") q = c;
+      else if ("([{".includes(c)) d++;
+      else if (")]}".includes(c)) { if (d === 0) break; d--; }
+      else if (d === 0 && stops.includes(c)) break;
+    }
+    return s.slice(i, k);
+  };
+  const safe = (expr, depth) => {
+    let e = String(expr).trim();
+    while (e.startsWith("(") && upTo(e, 1, "").length === e.length - 2) e = e.slice(1, -1).trim();
+    if (!e || depth > 6) return false;
+    const lit = /^[rRuUbBfF]{0,2}(["'])([\s\S]*?)\1/.exec(e);
+    if (lit) { const f = /^\{([^}]+)\}/.exec(lit[2]); return f ? safe(f[1], depth + 1) : inTemp(expand(lit[2])); }
+    if (/^(?:tempfile\.)?(?:mkdtemp|mkstemp|mktemp|gettempdir|NamedTemporaryFile|TemporaryDirectory)\s*\(/.test(e) || /^os\.(?:environ(?:\.get\(|\[)|getenv\()\s*["'](?:TEMP|TMP|TMPDIR)["']/.test(e)) return true;
+    const call = /^(?:os\.path\.(?:join|abspath|normpath|realpath|expandvars)|(?:pathlib\.)?Path|str|glob\.i?glob|sorted|list|reversed)\s*\(([\s\S]*)$/.exec(e);
+    if (call) return !/\.\.[\\/"']/.test(call[1]) && safe(upTo(call[1], 0, ","), depth + 1);
+    if (e.startsWith("[")) { const items = e.match(/[rf]?(["'])(?:\\.|(?!\1)[^\\])*\1/g) || []; return items.length > 0 && items.every((x) => safe(x, depth + 1)); }
+    const head = /^([A-Za-z_]\w*)([\s\S]*)$/.exec(e);
+    if (!head || /\.\.[\\/"']|\.parents?\b/.test(head[2]) || (head[2].trim() && !/^\s*(?:[/+]|\.(?:name|joinpath|with_\w+|glob|rglob|iterdir|resolve)\b)/.test(head[2]))) return false;
+    const n = head[1], given = [...text.matchAll(new RegExp("(?:^|[\\n;:])[ \\t]*" + n + "\\s*=(?!=)\\s*", "g"))].map((m) => upTo(text, m.index + m[0].length, "\n;"))
+      .concat([...text.matchAll(new RegExp("\\bfor\\s+" + n + "\\s+in\\s+", "g"))].map((m) => upTo(text, m.index + m[0].length, ":\n")))
+      .concat([...text.matchAll(new RegExp("\\bwith\\s+([^\\n]*?)\\s+as\\s+" + n + "\\b", "g"))].map((m) => m[1]));
+    return given.length > 0 && given.every((g) => safe(g, depth + 1));
+  };
+  const say = (s) => s.replace(/\s+/g, " ").slice(0, 90);
+  for (const m of text.matchAll(/\b(?:os\.(?:remove|unlink|rmdir|removedirs)|(?:shutil\.)?rmtree)\s*\(/g)) {
+    const arg = upTo(text, m.index + m[0].length, ",");
+    if (!safe(arg, 0)) return say(m[0] + arg + ")");
+  }
+  for (const m of text.matchAll(/([A-Za-z_][\w.]*(?:\([^()\n]*\))?|\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))\.(?:unlink|rmdir)\s*\(/g)) if (m[1] !== "os" && !safe(m[1], 0)) return say(m[0] + ")");
+  // Python that runs a shell: the shell's own delete words in it
+  if (/\b(?:subprocess|os\.system|os\.popen|Popen)\b/.test(text)) { const s = regs.RECURSIVE_DEL.exec(text) || regs.MASS_DEL.exec(text.replace(/rmtree\s*\(/g, "(")); if (s) return s[0].trim(); }
+  return null;
+}
 
 // OUTSIDE THE PROJECT 1b (04/12): a tool told to work in another folder by a flag, or run after a `cd` there - the line names
 // no written path, the tool writes into its folder: `git -C D:/x commit` · `npm --prefix D:/x install` · `cd D:/x && sed -i …`.
@@ -2331,8 +2484,7 @@ function outsideByTool(bare, folders, expand) {
     const base = folders.get(seg) || process.cwd();
     const word = cmdWordOf(seg);
     const toks = shellWords(seg);
-    const at = toks.findIndex((t) => (t.replace(/\\/g, "/").split("/").pop() || "").toLowerCase() === word);
-    const args = at < 0 ? [] : toks.slice(at + 1);
+    const at = toks.findIndex((t) => cmdName(t) === word), args = at < 0 ? [] : toks.slice(at + 1);
     const here = isOutside(inFolder(".", base, expand), false) ? base : "";
     if (GIT_WORD.test(word)) {
       let dir = "", i = 0;
@@ -2433,6 +2585,38 @@ function writeTargets(s) {
   for (const m of code.matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)) if (!assigned.has(m[0]) && !KNOWN.test(m[0])) return null;
   const depth = (v) => (v.match(/[([{]/g) || []).length - (v.match(/[)\]}]/g) || []).length;
   return out.some((v) => depth(v) > 0) ? null : all;
+}
+
+// The line as the list of commands it runs, each at the start of a line of its own: what is wrapped round a command is taken off (an
+// assignment, timeout / nice / sudo / env, O=$( ... ), $o = in PowerShell), and if / do / then, ( ) and { } are parted from what they hold.
+// Heredoc bodies and a segment that only gives a variable its value stay as they are.
+function unwrapped(cmd, ps) {
+  const docs = [];
+  let s = cmd.replace(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1[^\n]*\n[\s\S]*?\n[ \t]*\2(?=\s*(?:\n|$))/g, (m) => "\u0001" + (docs.push(m) - 1) + "\u0001");
+  s = s.replace(/(^|[\n;&|]\s*)(?:export\s+)?[A-Za-z_]\w*=\$\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g, "$1$2");
+  let out = "", cur = "", q = null, open = 0;
+  // in PowerShell ( ) holds a value - (Get-Content a -Raw) -replace ... | Set-Content a - and is never parted from what uses it
+  const LEAD = ps ? /^\s*(?:(?:else|do|try|finally)\s+|\{\s*)*/i : /^\s*(?:(?:if|then|else|elif|do|while|until|!)\s+|[({]+\s*)*/;
+  const put = (sep) => {
+    const lead = LEAD.exec(cur)[0], rest = cur.slice(lead.length), p = cmdParts(rest);
+    const value = /^\$[\w:]+\s*[-+]?=\s*(?![\sA-Za-z.\\])/.test(rest); // $node = (Get-Command node).Source: a value, no command
+    out += lead + (lead.trim() && rest.trim() ? "\n" : "") + (p.name && p.text && !value ? p.text + /\s*$/.exec(rest)[0] : rest) + sep;
+    cur = "";
+    open = 0;
+  };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { cur += c; if (c === q && s[i - 1] !== "\\") q = null; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if (c === ";" || c === "\n" || c === "&" || c === "|") { put(c); continue; }
+    if (c === "{" && /(?:^|[\s)(]|\b(?:try|finally|else|do|process|begin|end))$/i.test(cur) && (ps || /\s/.test(s[i + 1] || ""))) { put("{\n"); continue; }
+    if (c === "}" && ps && !/[$@]\{[^}]*$/.test(cur)) { put("\n}\n"); continue; }
+    if (c === "(" && LEAD.exec(cur)[0] !== cur) open++; // a bracket at the head of a command groups; one inside it belongs to its words
+    if (c === ")" && !ps && (LEAD.exec(cur)[0] === cur || --open < 0)) { put("\n)\n"); continue; }
+    cur += c;
+  }
+  put("");
+  return out.replace(/\u0001(\d+)\u0001/g, (m, n) => docs[+n]);
 }
 
 // OUTSIDE THE PROJECT 4b (08/12): what a command run on ANOTHER machine changes there. The whole-line test read every word of
@@ -2616,7 +2800,7 @@ function remoteStdinKind(text) {
 }
 function remoteJudgeAs(kind, text, depth, OLD) {
   if (kind === "shell") return remoteShellChange(text, depth + 1, OLD);
-  const m = kind === "code" ? OLD.exec(text) : kind === "sql" ? REMOTE_REGS().SQL_MACHINE.exec(text) : null;
+  const m = kind === "code" ? OLD.exec(remoteCode(text)) : kind === "sql" ? REMOTE_REGS().SQL_MACHINE.exec(text) : null;
   return m ? m[0] || "(change)" : null;
 }
 // Shell text run on the other machine: the change it makes, or null when it only reads.
@@ -2632,7 +2816,7 @@ function remoteShellChange(text, depth, OLD) {
       const r = hd && remoteJudgeAs(remoteStdinKind(whole), docs[+hd[1]], depth, OLD);
       if (r) return r;
     }
-    if (words.some((v) => R.CODE.test(remoteBase(v)))) { const m = OLD.exec(whole); if (m) return m[0] || "(change)"; continue; }
+    if (words.some((v) => R.CODE.test(remoteBase(v)))) { const m = OLD.exec(remoteCode(whole)); if (m) return m[0] || "(change)"; continue; }
     const sql = R.SQL.test(w);
     if (!sql && !(R.DATA.test(w) && !(w === "find" && words.some((v) => /^-(exec|execdir|ok|okdir)$/.test(v))))) continue;
     for (const t of seg) {
@@ -2655,6 +2839,7 @@ function remoteJudge(cmd, OLD, readFile, seen) {
   const R = REMOTE_REGS();
   if (R.PS_REMOTING.test(cmd)) return { tier: "B", why: "PowerShell remoting" };
   const { text: flat, docs } = remoteCutHeredocs(cmd);
+  const named = literalExpander(stripMessages(cmd)); // the file a variable of the line names
   let segs = [], cur = "", q = null, op = "";
   for (let i = 0; i < flat.length; i++) {
     const c = flat[i];
@@ -2674,26 +2859,36 @@ function remoteJudge(cmd, OLD, readFile, seen) {
     found = true;
     if (cmdWordOf(hit) !== "ssh") return { tier: "B", why: "runner" };
     const p = remoteSshPayload(hit);
-    if (!p || p.words.some((x) => x.local)) return { tier: "B", why: p ? "local expansion" : "unreadable" };
+    // what the whole-line test is left with: the ssh itself and what the line gives its variables, not the line's own local work
+    // (23/12: a local redirect, a mkdir or an awk comparison beside a read-only ssh was taken for a change over there)
+    const about = [p ? p.words.map((x) => x.t).join(" ") : hit, ...segs.map((x) => x.s).filter((x) => /^\s*(?:export\s+)?[A-Za-z_]\w*=/.test(x))];
+    // a PowerShell line builds its payload in variables and here-strings: all of it is looked at
+    const ps = /(?:^|[\n;])\s*\$[\w:]+\s*[-+]?=/.test(cmd);
+    if (!p || p.words.some((x) => x.local)) { const e = encodedScript(about.join("\n"), named, readFile, OLD); if (e && !e.why) continue; return e || { tier: "B", why: p ? "local expansion" : "unreadable", text: ps ? "" : about.join("\n") }; }
     const payload = p.words.map((x) => x.t).join(" ");
     if (seen) seen.push(payload);
     const r = remoteShellChange(payload, 0, OLD);
     if (r) return { tier: "A", why: r };
     // its stdin: a heredoc on the ssh segment, a file after <, or what a pipe brings
-    const kind = payload.trim() ? remoteStdinKind(payload) : "shell";
-    const runs = kind === "shell" || kind === "code";
+    const kind = payload.trim() ? remoteStdinKind(payload) : "shell", runs = kind === "shell" || kind === "code";
     const ins = [];
     const hd = /<<__HD(\d+)__/.exec(hit);
     if (hd) ins.push(docs[+hd[1]]);
-    const lt = /(?<!<)<(?!<)\s*(["']?)([^\s"'|;&<>]+)\1/.exec(hit.replace(/<<__HD\d+__/g, ""));
-    if (lt) {
-      const text = /[$`(]/.test(lt[2]) ? "" : readFile(lt[2]);
+    // the redirect of the local line: a "<" inside the remote command's quotes is that machine's own, /dev/null gives nothing
+    const lt = /(?<!<)<(?!<)\s*(["']?)([^\s"'|;&<>]+)\1/.exec(hit.replace(/<<__HD\d+__/g, "").replace(/(<\s*)?("(?:[^"\\]|\\.)*"|'[^']*')/g, (m, at) => (at ? m : " ")));
+    if (lt && !DEVICE_OK.test(lt[2])) {
+      const wrote = docs.length ? flat.split(lt[2]).slice(1).map((x) => /^["']?\s*<<__HD(\d+)__/.exec(x)).find(Boolean) : null; // cat > f <<EOF ... ; ssh host python - < f
+      const file = named(lt[2]), text = wrote ? docs[+wrote[1]] : /[$`(]/.test(file) ? "" : readFile(file);
       // a script run from a file this judge cannot read, or one the same line writes first: the whole line decides
-      if (runs && (!text || flat.split(lt[2]).length > 2)) return { tier: "B", why: "script not readable" };
+      const takes = /(?:^|[\s;&|"'])(?:\S*[\/\\])?(?:bash|sh|zsh|dash|python3?|node|perl|ruby|powershell|pwsh)(?:\.exe)?["']?(?:\s+-\S+)*?(?:\s+-s?(?=["'\s]|$)|\s*$)/.test(payload); // bash -s, python -
+      if (runs && !text) return takes ? { tier: "A", why: "a script this guard cannot read" } : { tier: "B", why: "script not readable", text: about.join("\n") };
+      if (runs && !wrote && flat.split(lt[2]).length > 2) return { tier: "B", why: "script not readable", text: [...about, ...segs.map((x) => x.s).filter((x) => x.includes(lt[2])), remoteCode(text)].join("\n") };
       ins.push(text);
     }
     if (segs[k].op === "|") {
-      if (runs) return { tier: "B", why: "script from a pipe" };
+      const from = segs[k - 1].s, hdp = /^cat$/.test(cmdWordOf(from)) && /<<__HD(\d+)__/.exec(from); // cat <<EOF | ssh host python -
+      if (runs && !hdp) return { tier: "B", why: "script from a pipe" };
+      if (hdp) ins.push(docs[+hdp[1]]);
       for (let b = k; b > 0 && segs[b].op === "|"; b--) {
         const prod = segs[b - 1].s;
         ins.push(prod);
@@ -2707,7 +2902,18 @@ function remoteJudge(cmd, OLD, readFile, seen) {
       if (r2) return { tier: "A", why: "stdin: " + r2 };
     }
   }
+  // the ssh stands in a heredoc: a script this line writes for later. It is judged as a line of its own
+  if (!found) for (const d of docs) {
+    const r = /\b(?:ssh|plink|psexec(?:64)?|paexec|winrs)\b/.test(d) ? remoteJudge(d, OLD, readFile, seen) : null;
+    if (r && r.why !== "no ssh segment") { found = true; if (r.tier === "B" || r.why) return r; }
+  }
   return found ? { tier: "A", why: null } : { tier: "B", why: "no ssh segment" };
+}
+
+// Code (python, node) for the change patterns of the whole-line test: its > and >= compare numbers, they redirect nothing - unless it
+// runs a shell (23/12: 10 of the 23 calls the new word reader stopped were read-only SQL with "SaleDate >= ..." in it).
+function remoteCode(text) {
+  return /\bsubprocess\b|\bos\.(?:system|popen)\b|\bchild_process\b|\bexec(?:Sync|File|FileSync)?\s*\(|\bspawn(?:Sync)?\s*\(|\bPopen\b/.test(text) ? text : String(text).replace(/[=-]>|>{1,2}=?/g, " ");
 }
 
 // RULE 10 v17 (08/12): a JS script file is read as code, not as text. v12-v16 matched the delete words on the whole file, so
