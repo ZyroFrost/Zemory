@@ -56,8 +56,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 18 | `.claude/skills/harness-conform/Skill_Harness_Conform.vi.md` | 55 |
 | 19 | `.claude/skills/harness-grill/SKILL.md` | 48 |
 | 20 | `.claude/skills/harness-grill/Skill_Harness_Grill.vi.md` | 43 |
-| 21 | `.claude/skills/harness-message/SKILL.md` | 66 |
-| 22 | `.claude/skills/harness-message/Skill_Harness_Message.vi.md` | 56 |
+| 21 | `.claude/skills/harness-message/SKILL.md` | 69 |
+| 22 | `.claude/skills/harness-message/Skill_Harness_Message.vi.md` | 59 |
 | 23 | `.claude/skills/harness-plan-trim/SKILL.md` | 71 |
 | 24 | `.claude/skills/harness-plan-trim/Skill_Harness_PlanTrim.vi.md` | 66 |
 | 25 | `.claude/skills/harness-reconcile/SKILL.md` | 88 |
@@ -151,8 +151,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 113 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/Rule_Gate_73_GateEveryRule.md` | 86 |
 | 114 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/Rule_Gate_73_GateEveryRule.vi.md` | 70 |
 | 115 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/gate.json` | 94 |
-| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.md` | 57 |
-| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.vi.md` | 45 |
+| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.md` | 65 |
+| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.vi.md` | 51 |
 | 118 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/gate.json` | 1 |
 | 119 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.md` | 92 |
 | 120 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.vi.md` | 88 |
@@ -422,10 +422,10 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 384 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.md` | 48 |
 | 385 | `docs/agent/03_SKILLS/Skill_Harness_Grill/Skill_Harness_Grill.vi.md` | 43 |
 | 386 | `docs/agent/03_SKILLS/Skill_Harness_Grill/gate.json` | 24 |
-| 387 | `docs/agent/03_SKILLS/Skill_Harness_Message/Claude/harness-message/SKILL.md` | 66 |
-| 388 | `docs/agent/03_SKILLS/Skill_Harness_Message/Claude/harness-message/Skill_Harness_Message.vi.md` | 56 |
-| 389 | `docs/agent/03_SKILLS/Skill_Harness_Message/Skill_Harness_Message.md` | 66 |
-| 390 | `docs/agent/03_SKILLS/Skill_Harness_Message/Skill_Harness_Message.vi.md` | 56 |
+| 387 | `docs/agent/03_SKILLS/Skill_Harness_Message/Claude/harness-message/SKILL.md` | 69 |
+| 388 | `docs/agent/03_SKILLS/Skill_Harness_Message/Claude/harness-message/Skill_Harness_Message.vi.md` | 59 |
+| 389 | `docs/agent/03_SKILLS/Skill_Harness_Message/Skill_Harness_Message.md` | 69 |
+| 390 | `docs/agent/03_SKILLS/Skill_Harness_Message/Skill_Harness_Message.vi.md` | 59 |
 | 391 | `docs/agent/03_SKILLS/Skill_Harness_Message/gate.json` | 54 |
 | 392 | `docs/agent/03_SKILLS/Skill_Harness_PlanTrim/Claude/harness-plan-trim/SKILL.md` | 71 |
 | 393 | `docs/agent/03_SKILLS/Skill_Harness_PlanTrim/Claude/harness-plan-trim/Skill_Harness_PlanTrim.vi.md` | 66 |

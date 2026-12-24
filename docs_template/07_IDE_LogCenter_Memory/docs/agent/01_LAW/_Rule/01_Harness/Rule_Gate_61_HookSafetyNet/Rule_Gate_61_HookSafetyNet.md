@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 30
+version: 31
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v30 #91a030758390
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v31 #a09eb05cc7c1
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -26,8 +26,8 @@ already given in the session, or one asked for.
    "delete it", "push", "do it" that names or plainly covers it) ⇒ create the flag and go on, saying in one line what passed. Nothing
    covers it ⇒ ask the requester in one line: what was blocked and what needs their word. Never look for another way that the
    hook does not see — another script, another tool, a copy of the command.
-3. A flag `.allow-*` lets exactly one approved action through: create it only on an approval or order of the requester in this
-   session that covers the action, and never reuse it for anything else. Secrets have no flag.
+3. A flag `.allow-*` lets exactly one approved action through: create it only on an approval or order of the requester, here or
+   relayed verbatim (Do 6), that covers the action, and never reuse it for anything else. Secrets have no flag.
 4. Already approved before acting ⇒ create the flag BEFORE the action. An approval covers what it names: a wider action, another
    file or another recipient than the one approved is not covered and is asked about.
 5. Blocks that ask no permission are cleared by doing the work right, not by asking: read the file first, a one-time reminder

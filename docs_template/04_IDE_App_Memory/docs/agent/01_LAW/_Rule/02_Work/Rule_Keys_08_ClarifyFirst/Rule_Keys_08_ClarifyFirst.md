@@ -2,10 +2,10 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 18
+version: 19
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v18 #598635e16097
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v19 #57d19bf3bcc6
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ ask, never guess; unreasonable ⇒ push back before doing it
 
@@ -30,7 +30,7 @@ The agent triggers this itself, without being called, when it sees:
    kind of work; a direction already rejected is not proposed again.
 4. Never act on a guess. What the person's words leave open (which part, how far, which of two readings) is asked, not filled in
    by the agent; never pick the broadest reading. A technical choice inside that work stays the agent's own. Work starts once
-   their words settle it; the final decision is the approval in the session.
+   their words settle it; the final decision is the requester's approval, from whichever session.
 5. Call it by hand with the word "grill" in the request. Process: `.claude/skills/harness-grill/SKILL.md`.
 6. An approved draft stands: do exactly that draft. An older sentence that seems to disagree does not reopen it; ask one
    question only when the draft contradicts a measured fact.
@@ -53,7 +53,7 @@ The agent triggers this itself, without being called, when it sees:
 ## Check
 - The guard holds every call that changes something (a write, a delete, a commit, an install, a send) while the turn says it goes
   by a guess of what the person wants, after the person said "wait", and after a call they refused or a turn they broke off until
-  they write again. The first such call after a question to the person is held once, with that question. Reading, measuring and
+  they write again. Every such call after a question to the person is held until they write. Reading, measuring and
   tests stay open; no flag opens it (Do 2, 4, 8).
 - The end-of-turn hook sends back once a reply that says it went by a guess (Do 4); the door of `Rule_Gate_95_DoItDontHandBack`
   lets a question about what the person meant through (Do 2).

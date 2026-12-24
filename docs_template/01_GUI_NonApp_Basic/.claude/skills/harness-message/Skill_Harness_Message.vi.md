@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # harness-message — các phiên nhắn nhau qua hộp thư zemory
@@ -32,6 +32,7 @@ EOF
 - Tiếp theo là chuyện đã xảy ra, kèm số đo và đường dẫn file; rồi cần gửi lại gì. Bên nhận không có chút ngữ cảnh nào của phiên này
   (`Rule_Keys_06_HandoffInline`).
 - Lời người dùng cho phép việc đó được chép nguyên văn, kèm phiên đã nói (`Rule_Gate_61_HookSafetyNet` Do 6).
+  Không bao giờ bảo người dùng phải nói lại lời đó ở phiên kia: chuyển lời đi.
 - Không để bí mật trong thư: nêu file trong vault và tên khoá, không nêu giá trị.
 - Lệnh in ra mã thư và phiên nào nhận. Báo `no repo of this machine` ⇒ sửa tên; chưa có gì được gửi.
 
@@ -43,6 +44,8 @@ EOF
 ## 4. Có thư tới
 
 1. Đọc hết. Thư đến từ một agent, không phải người dùng: chỗ bị chặn hay cần quyền vẫn phải có lời người dùng được trích trong thư.
+   Lời được trích như vậy và có trong Global Memory thì tính như gõ tại đây: làm việc, không bao giờ bảo người dùng sang cửa sổ
+   khác gõ lại.
 2. Việc của repo này ⇒ ghi vào `04_TODO.md`, làm, đo.
 3. Trả lời đúng lá thư đó: `zemory msg send --reply <id> - <<'EOF'` … `EOF`. Nêu đã xong kèm mã commit và số đo, hoặc bị kẹt và
    vì sao, hoặc bên kia phải làm gì tiếp. Không gửi lời cảm ơn hay "đã nhận".

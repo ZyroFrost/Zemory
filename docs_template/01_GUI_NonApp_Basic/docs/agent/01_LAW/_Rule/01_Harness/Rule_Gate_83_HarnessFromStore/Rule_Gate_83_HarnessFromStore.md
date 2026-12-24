@@ -1,11 +1,11 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 20
+version: 21
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v20 #5751416f6cb4
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v21 #78fba297c73d
 ---
 # Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
@@ -25,7 +25,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
 2. Fill what a frame leaves blank, in the repo: the `Cons.md` of a constitution frame, a repo skill built on the skill frame
    (`Skill_Own_<Name>`), the values of the marker keys. Never add, remove or rename a section of a frame. Every change to a
    `Cons.md` — a ban, a loosening, a lesson in the ledger — is written out to the requester with the requester's own sentence it
-   comes from, and made only once they approve it in the session (one-use flag `.allow-docs-write`); an agent never writes a
+   comes from, and made only once they approve it (their word counts from any session, `Rule_Gate_61_HookSafetyNet` Do 6; one-use flag `.allow-docs-write`); an agent never writes a
    law of its own making into the constitution.
 3. Need a change? Find the part on HS first (`Rule_Gate_85_ProposeChecked`), then:
    a. the part is wrong or missing for every repo that uses it ⇒ ask the requester (one question with the change written out,
@@ -35,7 +35,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
       session ⇒ that session commits; the paths are never committed, reverted or assembled by a session that did not write them.
    b. only this repo needs it different ⇒ a part of its own: an article of its own constitution goes in
       `01_LAW/_Cons/Cons_<Gate|Keys|Core>_1NN_<Name>/` (numbered from 101, no `from:` line); the repo writes it once the requester
-      approves the article in the session (one-use flag `.allow-docs-write`). A copy of a shared part is never edited here.
+      approves the article (their word counts from any session, `Rule_Gate_61_HookSafetyNet` Do 6; one-use flag `.allow-docs-write`). A copy of a shared part is never edited here.
 4. A frame that lacks a section the repo needs ⇒ add the section to the frame on HS, as in step 3a.
 5. Retiring a part keeps its number and marks it retired; sync carries that state to every repo.
 6. The ledgers (`04_TODO.md`, `05_CHANGES.md`) are the repo's memory, not harness: the repo writes them, under

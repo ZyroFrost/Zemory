@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ ask, never guess; unreasonable ⇒ push back before doing it
@@ -24,7 +24,7 @@ Agent tự kích, không chờ lời gọi, khi thấy:
    bác thì không đề xuất lại.
 4. Không bao giờ làm theo phỏng đoán. Điều lời người dùng còn bỏ ngỏ (phần nào, tới đâu, hiểu theo cách nào) thì hỏi, agent không tự
    điền; không tự chọn cách hiểu rộng nhất. Lựa chọn kỹ thuật bên trong việc đó vẫn là của agent. Lời họ đã rõ mới làm; quyết định
-   cuối là phê duyệt trong phiên.
+   cuối là lời duyệt của người dùng, ở phiên nào cũng được.
 5. Gọi tay bằng chữ "grill" trong lời yêu cầu. Quy trình: `.claude/skills/harness-grill/SKILL.md`.
 6. Bản nháp đã được duyệt là chốt: làm đúng bản đó. Một câu cũ có vẻ ngược lại không mở lại nó; chỉ hỏi một câu khi bản nháp mâu
    thuẫn với dữ kiện đo được.
@@ -46,8 +46,8 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 
 ## Máy kiểm
 - Guard giữ mọi lời gọi làm thay đổi thứ gì đó (ghi, xoá, commit, cài, gửi) khi lượt này nói mình đi theo phỏng đoán ý người dùng,
-  sau khi họ bảo "khoan", và sau một lời gọi họ từ chối hay một lượt họ ngắt cho tới khi họ viết lại. Lời gọi như vậy đầu tiên sau một
-  câu hỏi dành cho họ bị giữ một lần, kèm câu hỏi đó. Đọc, đo và chạy kiểm vẫn mở; không có cờ nào mở (Do 2, 4, 8).
+  sau khi họ bảo "khoan", và sau một lời gọi họ từ chối hay một lượt họ ngắt cho tới khi họ viết lại. Mọi lời gọi như vậy sau một
+  câu hỏi dành cho họ đều bị giữ cho tới khi họ viết. Đọc, đo và chạy kiểm vẫn mở; không có cờ nào mở (Do 2, 4, 8).
 - Hook cuối lượt trả lại một lần câu trả lời nói rằng nó làm theo phỏng đoán (Do 4); cửa của `Rule_Gate_95_DoItDontHandBack` cho qua
   câu hỏi về ý người dùng (Do 2).
 - Phỏng đoán mà agent không nói ra thì không máy nào thấy: agent tự giữ Do 4.
