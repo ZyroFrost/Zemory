@@ -2044,7 +2044,7 @@ export const RULES = [...PANEL_RULES,
   // (v152) the cuts of a period: week, month, quarter, year in that order, row 1 over the quick periods, the chosen one lit
   {
     id: 'date-grain-four',
-    rule: 'the cuts of a period filter are of week, month, quarter, year, in that order, in one row above the quick periods and as wide as them - as many cuts as quick periods stand each on the column under it, else in equal parts - the chosen cut lit as the chosen quick period',
+    rule: 'the cuts of a period filter are of week, month, quarter, year, in that order, in one row of equal parts above the quick periods and as wide as them, the chosen cut lit as the chosen quick period',
     check: `(() => {
       const ORDER = ['week', 'month', 'quarter', 'year'];
       for (const g of document.querySelectorAll('.date-grain')) {
@@ -2056,14 +2056,13 @@ export const RULES = [...PANEL_RULES,
         const rank = vals.map(v => ORDER.indexOf(v));
         if (rank.some((r, i) => i && r <= rank[i - 1])) return 'the cuts stand ' + vals.join(', ') + ', not in the order week, month, quarter, year';
         const w = bs.map(b => b.getBoundingClientRect().width);
+        if (Math.max(...w) - Math.min(...w) > 2) return 'the cuts are not equal (' + w.map(Math.round).join(' / ') + ' px)';
         const q = g.parentElement && g.parentElement.querySelector('.date-quick');
-        const qs = q && q.getClientRects().length ? [...q.children].filter(b => b.matches('button') && b.getClientRects().length) : [];
-        if (qs.length === bs.length) {
-          // as many cuts as quick periods: each cut on the column of the one under it (a long name may widen a column of both rows)
-          const off = bs.findIndex((b, i) => { const a = b.getBoundingClientRect(), c = qs[i].getBoundingClientRect(); return Math.abs(a.left - c.left) > 2 || Math.abs(a.width - c.width) > 2; });
-          if (off >= 0) return 'the cut "' + vals[off] + '" does not stand on the column of the quick period under it (' + w.map(Math.round).join(' / ') + ' px over ' + qs.map(b => Math.round(b.getBoundingClientRect().width)).join(' / ') + ' px)';
-        } else if (Math.max(...w) - Math.min(...w) > 2) return 'the cuts are not equal (' + w.map(Math.round).join(' / ') + ' px)';
         if (q && q.getClientRects().length) {
+          // (v153, the user 24/12: "đều hết chứ") as many cuts as quick periods: each cut exactly over the one under it
+          const qs = [...q.children].filter(b => b.matches('button') && b.getClientRects().length);
+          const off = qs.length === bs.length ? bs.findIndex((b, i) => { const a = b.getBoundingClientRect(), c = qs[i].getBoundingClientRect(); return Math.abs(a.left - c.left) > 2 || Math.abs(a.width - c.width) > 2; }) : -1;
+          if (off >= 0) return 'the cut "' + vals[off] + '" does not stand on the column of the quick period under it (' + w.map(Math.round).join(' / ') + ' px over ' + qs.map(b => Math.round(b.getBoundingClientRect().width)).join(' / ') + ' px)';
           const a = g.getBoundingClientRect(), b = q.getBoundingClientRect();
           if (a.bottom > b.top + 1) return 'the cuts do not stand in a row of their own above the quick periods';
           if (Math.abs(a.width - b.width) > 2 || Math.abs(a.left - b.left) > 2) return 'the row of cuts spans ' + Math.round(a.width) + ' px, the quick periods under it ' + Math.round(b.width) + ' px';
