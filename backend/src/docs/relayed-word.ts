@@ -70,17 +70,22 @@ export function transcriptsOf(title: string): string[] {
   return found.length ? found : titled(dirs.filter((d) => !own.includes(d)));
 }
 
-/** What the person typed in the session of this title that holds one of these quotes, each line with what the agent had said before it there.
- *  A quote cut with "…" stands when its pieces come in order in one line; one under eight letters only when it is the whole line.
- *  `here` is the transcript asking: what was typed in it is read already. */
-export function typedAt(title: string, quotes: string[], here = ""): Talk[] {
+/** Does a line the person typed hold one of these quotes? A quote cut with "…" stands when its pieces come in order in one line; one under
+ *  eight letters only when it is the whole line. */
+export function holdsQuote(quotes: string[]): (typed: string) => boolean {
   const cut = quotes.map((q) => flatOf(q).split(/\s*(?:…|\.{3})\s*/).filter(Boolean)).filter((p) => p.length);
-  const holds = (typed: string): boolean => cut.some((p) => {
+  return (line) => { const typed = flatOf(line); return cut.some((p) => {
     if (!p.some((x) => x.length > 7)) return p.length === 1 && bareOf(p[0]).length > 1 && bareOf(typed) === bareOf(p[0]);
     let at = 0;
     return p.every((x) => { const i = typed.indexOf(x, at); at = i + x.length; return i >= 0; });
-  });
-  return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(flatOf(t.typed))));
+  }); };
+}
+
+/** What the person typed in the session of this title that holds one of these quotes, each line with what the agent had said before it there.
+ *  `here` is the transcript asking: what was typed in it is read already. */
+export function typedAt(title: string, quotes: string[], here = ""): Talk[] {
+  const holds = holdsQuote(quotes);
+  return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(t.typed)));
 }
 
 /** The person's lines relayed into this transcript that their own session holds, each as it stood there. */
@@ -102,4 +107,4 @@ export function undecided(paths: string[], transcript: string): string[] {
 }
 
 /** All of the above as plain script, after the source of person-word.ts. */
-export const relayedWordSource = (): string => scriptOf({ SESSION_NAME }, { flatOf, bareOf }, [handoverOf, relaysOf, quotesOf, transcriptsOf, typedAt, relayedTalk, undecided]);
+export const relayedWordSource = (): string => scriptOf({ SESSION_NAME }, { flatOf, bareOf }, [handoverOf, relaysOf, quotesOf, transcriptsOf, holdsQuote, typedAt, relayedTalk, undecided]);

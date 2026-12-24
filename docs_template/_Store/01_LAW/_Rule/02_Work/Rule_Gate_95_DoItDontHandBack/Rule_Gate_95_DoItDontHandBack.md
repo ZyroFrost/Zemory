@@ -1,7 +1,7 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 8
+version: 9
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
@@ -26,7 +26,7 @@ out, not turned into choices.
 3. A list or plan already given ⇒ carry it out in full. A decision the person really owns ⇒ one paragraph: the measurement,
    the proposal, one question — never a set of choices. An obvious default ⇒ pick it and
    say in one line what was picked (the session to message is the one with the newest day in `zemory peers`, not one
-   whose name only looks like a title).
+   whose name only looks like a title). A change the person has to approve ⇒ ask, end the turn and change nothing until they answer: an open question is never taken as answered.
 4. "Continue" means building the next item in full; "verify" means measuring and stopping (`Rule_Keys_07_ScopeOnly`). Read
    the verb the person used.
 5. A mistake of the agent's own that another repo reports ⇒ fix it, report back, measure again until that repo is clean; do
@@ -46,7 +46,8 @@ out, not turned into choices.
 - Stop hook: a reply that asks the person to run, open, press, edit or install something (a request
   word before or after the verb, or an English "you can run") is blocked once with this law; a sign-in, a secret, UAC or an
   interactive `! <command>` passes, being a step only the person can take (Do 1, 7).
-- Stop hook: a reply whose last lines stop to wait for the person ("you agree, then I…", "shall I…?") is blocked once; a
+- Stop hook: a reply whose last lines stop to wait for the person ("shall I…?" on work already given) is blocked once; a reply that asks for their approval
+  ("you agree, then I…", "approve this and I start") passes, whatever it is about; a
   question on what only the person decides passes - a delete, a push, money, a secret, a TODO item, and an ask another law
   demands (a deploy, a write outside the repo, HS, a law or a plan, a DW/DB write, a restart, a server) - and so does a reminder
   of a question already asked ("still waiting for…") (Do 3).

@@ -140,18 +140,23 @@ const theirs = (l: string): boolean => ONLY_THEIRS.test(HARMLESS.test(l) ? l.rep
 // stopped the replies that asked it and so pushed the agent to guess; an ask another law demands passes.
 export const CLARIFIES = /(?<![\p{L}])(?:chưa|không|ko) (?:rõ|chắc|hiểu)(?![\p{L}])|(?<![\p{L}])ý (?:của )?(?:bạn|anh|chị)(?![\p{L}])|(?<![\p{L}])(?:nào|gì|đâu|hay)(?![\p{L}])[^?\n]*\?|\b(?:unclear|did you mean|which)\b/iu;
 
+// 24/12 (the person, "ok duyệt cả 2"): a reply that asks for their approval waits rightly. AppServer 23/12: "Bạn đồng ý thì mình làm luôn" was sent
+// back, and the agent changed a settled design before the person had answered.
+export const APPROVAL = /(?<![\p{L}])(?:đồng ý|duyệt|gật(?: đầu)?|cho phép|xin phép)(?![\p{L}])|\b(?:approv(?:e|al)|agree)\b/iu;
+
 /** null = the reply does not end waiting for the person · string = the block reason. Only the reply's last lines are read. */
 export function replyWaits(reply: string): string | null {
   const own = (l: string) => l.replace(/"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g, "");
   const tail = prose(reply).filter((l) => l.trim()).slice(-4);
   // a reminder of a question already asked passed the door when it was asked (plan/38 §10: 32 of 100 blocks were reminders)
   const reminder = (l: string) => /(?:^|[^\p{L}])(?:vẫn|còn) (?:đang )?(?:chờ|đợi|cần)(?![\p{L}])/iu.test(l);
-  if (tail.some((l) => CLARIFIES.test(own(l)))) return null;
+  if (tail.some((l) => CLARIFIES.test(own(l)) || (WAITS.test(own(l)) && APPROVAL.test(own(l))))) return null;
   const bad = tail.filter((l) => WAITS.test(own(l)) && !theirs(l) && !reminder(l));
   if (!bad.length) return null;
   return "Rule_Gate_95_DoItDontHandBack: this reply ends by waiting for the person. Work the person's words already cover is " +
     "done now, not asked about; keep the question only for what only they decide (a delete, a push, money, two items that " +
-    "compete, a missing fact) and name which, then send it again:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+    "compete, a missing fact) or approve, and name which, then send it again. A question they have not answered is still open: never " +
+    "take it as answered and never do what it asks about:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
 
 /** null = no work handed back · string = the block reason with the lines that hand it back. */
