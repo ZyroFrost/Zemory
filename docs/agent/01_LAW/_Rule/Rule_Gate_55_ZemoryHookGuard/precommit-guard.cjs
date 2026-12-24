@@ -386,15 +386,21 @@ function transcriptsOf(title) {
     const found = titled(own);
     return found.length ? found : titled(dirs.filter((d) => !own.includes(d)));
 }
-function typedAt(title, quotes, here = "") {
+function holdsQuote(quotes) {
     const cut = quotes.map((q) => flatOf(q).split(/\s*(?:…|\.{3})\s*/).filter(Boolean)).filter((p) => p.length);
-    const holds = (typed) => cut.some((p) => {
-        if (!p.some((x) => x.length > 7))
-            return p.length === 1 && bareOf(p[0]).length > 1 && bareOf(typed) === bareOf(p[0]);
-        let at = 0;
-        return p.every((x) => { const i = typed.indexOf(x, at); at = i + x.length; return i >= 0; });
-    });
-    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(flatOf(t.typed))));
+    return (line) => {
+        const typed = flatOf(line);
+        return cut.some((p) => {
+            if (!p.some((x) => x.length > 7))
+                return p.length === 1 && bareOf(p[0]).length > 1 && bareOf(typed) === bareOf(p[0]);
+            let at = 0;
+            return p.every((x) => { const i = typed.indexOf(x, at); at = i + x.length; return i >= 0; });
+        });
+    };
+}
+function typedAt(title, quotes, here = "") {
+    const holds = holdsQuote(quotes);
+    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(t.typed)));
 }
 function relayedTalk(file) {
     const asked = new Map();

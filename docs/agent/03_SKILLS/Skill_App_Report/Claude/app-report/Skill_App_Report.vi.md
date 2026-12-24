@@ -1,5 +1,5 @@
 ---
-version: 94
+version: 95
 lang: vi
 ---
 
@@ -30,6 +30,9 @@ lang: vi
   lý do ghi trong plan của repo. Agent không bao giờ tự đặt. Ở cách xem mọi trang nối nhau (người dùng chọn), mỗi trang vẫn vừa một
   màn hình.
 - Không làm cho vừa bằng cách thu nhỏ trang [rp-no-page-scale], cắt chữ [rp-no-cut], hay đặt một hộp cuộn chứa nhiều hình. [rp-one-screen]
+- **Trang không để trống màn hình** (v95): trên màn hình trang áp dụng, visual thấp nhất của trang chạm đáy vùng trang, lệch không quá
+  40 px. Các panel giãn cao ra cho kín, hoặc thêm một panel thuộc nội dung của trang; không bao giờ để một dải màn hình trống dưới dòng
+  cuối. Trang người dùng cho cuộn (`data-rp-scroll`) không bị xét. [rp-page-fill]
 
 ## 1. Phần trăm
 
@@ -232,7 +235,9 @@ lang: vi
 - **Không chart cột nào trống quá 30 % chiều rộng** khi đã đủ dữ liệu (cột trải ít nhất 70 % vùng vẽ; danh sách thanh xếp hạng được miễn); màn không có lỗ. Thiếu nội dung ⇒ đề xuất thêm khối với
   chủ report, không phóng to chart. [rp-fill]
 - **Top / Bottom N hiện đúng N** (phá hoà), dạng cột đứng. [rp-topn]
-- **Cột của một số tiền không chúc xuống dưới trục:** vẽ số lỗ là số dương, dấu giữ ở nhãn. % được âm. [rp-no-negative-bars]
+- **Chart có số âm đứng trên trục 0 ở giữa** (v95, thay luật v94 vẽ số lỗ thành số dương): thanh hay cột âm mọc từ trục về một phía,
+  dương về phía kia, cùng một thang; đường trục được vẽ (`data-rp-zero`), dấu giữ ở nhãn. Không bao giờ cắt một thanh về không vì số của
+  nó âm. % được âm. [rp-negative-axis]
 - **Đáy cột của các chart cùng hàng nằm trên một đường** (cùng chỗ cho nhãn trục). [rp-baseline]
 
 - **Board không để ô trống** (v13): chart ngắn chồng một cột cạnh chart cao, danh sách dài (Top 10) đứng nửa hàng và
@@ -345,6 +350,7 @@ lang: vi
 | `data-rp-axis="column"` · `data-rp-body` | chart cột · vùng vẽ | [rp-baseline] [rp-fill] |
 | `data-rp-axis="line"` · `data-rp-points` | chart line hay area (v78) · số mốc trên trục của chart | [rp-few-points] |
 | `data-rp-mark` (`data-rp-compare`, `data-rp-value`) | mỗi cột / lát / điểm | dấu của chuỗi (chuỗi so sánh; giá trị) |
+| `data-rp-zero` | đường trục 0 của chart có số âm (v95) | [rp-negative-axis] |
 | `data-rp-item` · `data-rp-topn` · `data-rp-rows` | mục · visual Top N · số mục có thật | [rp-topn] |
 | `data-rp-label` | nhãn số | [rp-label] [rp-bar-values-apart] |
 | `data-rp-tick` | mỗi nhãn trục (v29) | hình vẽ không chạm nhau [rp-axis-labels] |

@@ -896,9 +896,14 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (items !== Math.min(n, total)) return 'a Top ' + n + ' shows ' + items + ': ' + name(v);
     }
     return true;`),
-  rule('rp-no-negative-bars', 'no column or bar of an amount points below its axis (draw the loss as a positive figure, keep the sign in the label)', `
+  // (v95, Dashboard 24/12: ten suppliers' negative savings drawn as ten empty tracks) a negative figure grows from an axis in the
+  // middle of its chart, never cut to nothing; the chart marks its axis line data-rp-zero
+  rule('rp-negative-axis', 'a chart with a figure below zero stands on an axis in its middle: every negative bar or column is drawn, and its axis line is marked (data-rp-zero) (v95)', `
     for (const m of document.querySelectorAll('[data-rp-mark][data-rp-value]')) {
-      if (Number(m.dataset.rpValue) < 0 && !m.closest('[data-rp-pct]')) return 'a bar of ' + m.dataset.rpValue + ' points down: ' + name(m.closest('[data-rp-visual]') || m);
+      if (!(Number(m.dataset.rpValue) < 0) || m.closest('[data-rp-pct]') || !m.getClientRects().length) continue;
+      const v = m.closest('[data-rp-visual]') || m, b = box(m);
+      if (b.width < 1 || b.height < 1) return 'a bar of ' + m.dataset.rpValue + ' is cut to nothing: ' + name(v) + ' - draw it from an axis in the middle';
+      if (!v.querySelector('[data-rp-zero]')) return 'a chart with a bar of ' + m.dataset.rpValue + ' has no axis at zero (data-rp-zero): ' + name(v);
     }
     return true;`),
   rule('rp-baseline', 'the columns of the column charts of one row stand on one line', `
@@ -1304,6 +1309,23 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (tall > seen + 8) return 'a page of ' + (tall / seen).toFixed(1) + ' screens (' + Math.round(tall) + ' px, the screen shows ' + Math.round(seen) + '): ' + what + ' - drop what is not essential, put visuals side by side, size the panels to share the height; none of it fits: show the person the page, never add tabs to it';
     }
     return true;`),
+  // (v95, Dashboard 24/12: "trang này bị trống là ko dc" - two Top 10 lists ended at 304 px of a 908 px screen) the lowest visual of
+  // a page reaches the foot of the page area: a page shorter than its screen at the screen's foot, a taller one at its own foot.
+  // A visual enlarged over the page (fixed) is not counted; a page the person lets scroll is not judged.
+  rule('rp-page-fill', 'a report page leaves no empty screen: its lowest visual reaches the foot of the page area within 40 px - the panels grow to fill it, or another panel of the page is added (v95)', `
+    if (innerWidth < 1200 || innerHeight < 700 || innerWidth < innerHeight) return true;
+    const pages = [...document.querySelectorAll('[data-rp-page]')].filter(p => p.getClientRects().length && !p.querySelector('[data-rp-page]'));
+    for (const p of pages) {
+      if (p.closest('[data-rp-scroll]')) continue;
+      const shown = [...p.querySelectorAll('[data-rp-visual]')].filter(v => v.getClientRects().length && !v.parentElement.closest('[data-rp-visual]') && getComputedStyle(v).position !== 'fixed');
+      if (!shown.length) continue;
+      let f = p.parentElement; while (f && f !== document.body && f !== document.documentElement && !/(auto|scroll)/.test(getComputedStyle(f).overflowY)) f = f.parentElement;
+      const own = f && f !== document.body && f !== document.documentElement;
+      const foot = own ? box(f).bottom : innerHeight, end = box(p).bottom, low = Math.max(...shown.map(v => box(v).bottom));
+      const gap = (end > foot + 8 ? end : foot) - low;
+      if (gap > 40) return 'an empty band of ' + Math.round(gap) + ' px under the last visual of a page: ' + (p.dataset.rpPage || txt(p.querySelector('[data-rp-title]') || p).slice(0, 40)) + ' - grow the panels to the foot of the page, or add a panel of the page';
+    }
+    return true;`),
   // (v93) the tabs of a board are the person's: a page past its screen has its panels sized again, it never gets a second line of
   // tabs under the board's own. Red: a page dealt into screens (data-rp-screen); a numbered strip of buttons; a tab strip in the
   // page, outside every visual, while visuals of that page are hidden. A switch of a measure or a view (unnumbered) passes.
@@ -1651,7 +1673,9 @@ export const SELF_TEST = {
     `<div style="position:relative;height:24px">${[10, 16].map(x => `<span data-rp-label style="position:absolute;top:4px;left:${x}px;font-size:10px;transform:rotate(-45deg)">1.2${x}</span>`).join('')}</div>` +
     `<div style="position:relative;height:30px"><span data-rp-tick style="position:absolute;left:10px;font-size:10px">Tuần một dài</span><span data-rp-tick style="position:absolute;left:40px;font-size:10px">Tuần hai dài</span></div></div>` +
     `<div class="card" data-rp-visual="chart" style="width:300px;height:200px"><h6 data-rp-title>Phóng to</h6><button class="rp-focus-btn" aria-pressed="true">-</button>` +
-    `<div data-rp-body style="display:none">${bars(3, 'rgb(46, 156, 122)')}</div></div></div>`),
+    `<div data-rp-body style="display:none">${bars(3, 'rgb(46, 156, 122)')}</div></div></div>` +
+    // (v95) a band of empty page under the last visual [rp-page-fill]
+    `<div style="height:300px"></div>`),
 };
 
 if (process.argv.includes('--list')) for (const r of RULES) console.log(r.id.padEnd(22) + r.rule);

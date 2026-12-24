@@ -174,7 +174,7 @@ function checkWrite(rel) {
   if (isFlagFile(rel)) return;
   holdHs(rel); // guard-src-14.ts
   for (const prefix of POLICY.protected_write || []) {
-    const hit = underProtected(rel, prefix);
+    const hit = ownPrefix(rel, prefix) && underProtected(rel, prefix);
     // plan/29 §13b: what the repo fills in the harness (its ledgers, the Cons.md of each frame, its own skills) is the
     // repo's to write; the shape of those files is held by hook 02-83, not by this door
     if (hit && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;
@@ -572,15 +572,21 @@ function transcriptsOf(title) {
     const found = titled(own);
     return found.length ? found : titled(dirs.filter((d) => !own.includes(d)));
 }
-function typedAt(title, quotes, here = "") {
+function holdsQuote(quotes) {
     const cut = quotes.map((q) => flatOf(q).split(/\s*(?:…|\.{3})\s*/).filter(Boolean)).filter((p) => p.length);
-    const holds = (typed) => cut.some((p) => {
-        if (!p.some((x) => x.length > 7))
-            return p.length === 1 && bareOf(p[0]).length > 1 && bareOf(typed) === bareOf(p[0]);
-        let at = 0;
-        return p.every((x) => { const i = typed.indexOf(x, at); at = i + x.length; return i >= 0; });
-    });
-    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(flatOf(t.typed))));
+    return (line) => {
+        const typed = flatOf(line);
+        return cut.some((p) => {
+            if (!p.some((x) => x.length > 7))
+                return p.length === 1 && bareOf(p[0]).length > 1 && bareOf(typed) === bareOf(p[0]);
+            let at = 0;
+            return p.every((x) => { const i = typed.indexOf(x, at); at = i + x.length; return i >= 0; });
+        });
+    };
+}
+function typedAt(title, quotes, here = "") {
+    const holds = holdsQuote(quotes);
+    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(t.typed)));
 }
 function relayedTalk(file) {
     const asked = new Map();
@@ -1371,7 +1377,8 @@ function checkBash(cmd) {
   // inline code that runs no command (node -e "...", python -c "...") holds text, not a git command: a script that edits a law
   // whose new text names git add -A was blocked (19/12). Code that can run a command (exec · spawn · subprocess) is still read.
   const noInlineText = bare.replace(/\b(node|python3?|py)(\.exe)?\s+(-e|-c|-p|--eval)\s+(['"])([\s\S]*?)\4/g, (m, a, b, c, q, code) => (/exec|spawn|system\(|subprocess|child_process|popen/.test(code) ? m : " CODE "));
-  if (hitsIn(noInlineText, GIT_WORD, new RegExp(GIT_CMD + "[^\\n;|&]*\\badd\\b[^\\n;|&]*(\\s-A\\b|\\s--all\\b|\\s\\.\\s*($|;|&|\\|))"))) {
+  const ADD_ALL = new RegExp(GIT_CMD + "[^\\n;|&]*\\badd\\b[^\\n;|&]*(\\s-A\\b|\\s--all\\b|\\s\\.\\s*($|;|&|\\|))");
+  if (innerSegs(noInlineText).some((s) => (GIT_WORD.test(cmdWordOf(s)) ? addsAll(s) : SEG_INTERP.test(cmdWordOf(s)) && interpCarriesCode(s) && ADD_ALL.test(s)))) {
     if (!consumeFlag("git_add_all", bare)) {
       deny("BLOCKED (guard layer 1): `git add -A/.` - this very command put a secret on GitHub (2026-08-04)." +
         "\nList the files explicitly; if you truly need the whole tree, ask the user to create the flag `" +
@@ -1492,7 +1499,7 @@ function checkBash(cmd) {
       }
       for (const prefix of POLICY.protected_write || []) {
         // The SAME function as the write branch - see `underProtected`. This spot used to compare prefixes only.
-        if (underProtected(rel, prefix)) {
+        if (ownPrefix(rel, prefix) && underProtected(rel, prefix)) {
           // 🔴 BLOCK, THEN ASKING IS ALLOWED (user ruling 2026-09-04). This spot used to `deny()`
           // ABSOLUTELY, with no way around at all - not even `.allow-delete`. That was wrong on two counts:
           //   1 INCONSISTENT with the branch right below: `mv <protected>/x /tmp` has
@@ -1719,7 +1726,9 @@ function checkBash(cmd) {
   // command is a code interpreter, its quotes balance, and its code starts no shell. Then only the unquoted ">" count. The
   // masked scan also reads a quoted target whole (echo x > "data/a b.txt"), so its targets are always added. A review of
   // 23/11 showed that recognising shells by name instead (bash -c only) let every other spelling of a shell through.
-  const CODE_INTERP = /^(node|nodejs|python|python3|py|perl|ruby|deno|bun)$/i;
+  // So is the pattern of a search tool (grep "step >= 2") and an awk program that prints into no file.
+  const CODE_INTERP = /^(node|nodejs|python|python3|py|perl|ruby|deno|bun|grep|egrep|fgrep|rg|findstr|select-string|sls)$/i;
+  const AWK_READS = (s, w) => /^[gmn]?awk$/i.test(w) && !/\bprintf?\b[^;}]*>/.test(s);
   const STARTS_SHELL = /child_process|\bexec(?:Sync|File|FileSync)?\s*\(|\bspawn(?:Sync)?\s*\(|\bsystem\s*\(|popen|Popen|subprocess|\beval\b|\$\(|`|\|\s*(?:ba|z|da|k)?sh\b/;
   const maskQuoted = (s) => {
     let out = "";
@@ -1745,7 +1754,7 @@ function checkBash(cmd) {
     };
     const masked = maskQuoted(s);
     const viaMask = masked.open ? [] : scanOf(masked.out);
-    const quotedTextOnly = !masked.open && CODE_INTERP.test(cmdWordOf(s)) && !STARTS_SHELL.test(s);
+    const quotedTextOnly = !masked.open && (CODE_INTERP.test(cmdWordOf(s)) || AWK_READS(s, cmdWordOf(s))) && !STARTS_SHELL.test(s);
     return quotedTextOnly ? viaMask : [...new Set([...scanOf(s), ...viaMask])];
   };
   const MOVERS = /^(mv|move|move-item|mi|rename|ren|cp|copy|copy-item|robocopy|rsync)$/;
@@ -1785,7 +1794,7 @@ function checkBash(cmd) {
     const rel = relToRoot(tok.replace(/\\/g, "/").replace(/^\.\//, "")); if (!how.includes("(through ") || /[\w*]\.\w{1,8}$/.test(rel) || tok0.split("/").length > 2) WROTE.add(rel);
     if (isFlagFile(rel)) return; holdHs(rel);
     for (const prefix of POLICY.protected_write || []) {
-      if (!underProtected(rel, prefix)) continue;
+      if (!ownPrefix(rel, prefix) || !underProtected(rel, prefix)) continue;
       // 08/12: what the repo fills in the harness (its ledgers, each frame's Cons.md, its own skills) is the repo's to write
       // through a heredoc script as through Edit / Write (checkWrite): a DW session was blocked writing its 05_CHANGES.md
       if (fill && (POLICY.harness_write || []).includes(prefix) && (POLICY.fill_write || []).some((f) => underProtected(rel, f))) continue;
@@ -2061,12 +2070,11 @@ function checkBash(cmd) {
   // 02_RULES §Phạm vi project, "vế ngược": `zemory` writes by its target (`--root`, or the cwd after `cd`) — run against a
   // repo you only came to READ, it writes into that repo and its DB. Read-only verbs (doctor · validate · conform · peers ·
   // paths check · plan/changelog/memory search · `sync --check`) pass. Same `outside` flag as the branches above.
-  const ZEMORY_WRITE =
-    /\bzemory(\.cmd|\.ps1)?\s+(init|reindex|archive|migrate|hook\s+(guard|install|uninstall)|sync(?![^\n;|&]*--check)|memory\s+(scan|sync|import|embed|digest|relocate|forget|vectors-catchup|keygen))\b/i;
-  if (ZEMORY_WRITE.test(bare)) {
-    const rootArg = /--root\s+("[^"]+"|'[^']+'|[^\s;|&]+)/.exec(bare);
-    const cdArg = /(?:^|[;&|]\s*)(?:cd|Set-Location|sl|pushd)\s+(?:-Path\s+)?("[^"]+"|'[^']+'|[^\s;|&]+)/i.exec(bare);
-    const target = (rootArg && rootArg[1]) || (cdArg && cdArg[1]);
+  // Each zemory command is judged in the folder it runs in: a sync run before the line moved to another repo writes nothing there.
+  let zBase = process.cwd();
+  for (const seg of splitSegments(bare)) {
+    const target = zemoryWrites(seg, zBase, EXPAND);
+    zBase = cdTo(seg, zBase, EXPAND);
     if (target && isOutside(target, false)) {
       // the target goes to denyOutside so a scope line for that repo covers it (19/12: a job the person gave on a new repo asked
       // again at every zemory sync, the scope never matched with no target)
@@ -2083,8 +2091,9 @@ function checkBash(cmd) {
   if (sqlCtx) {
     const SQL_FILE_WRITE =
       /\bBACKUP\s+(DATABASE|LOG)\b[\s\S]*?\bTO\s+DISK\b|\bRESTORE\b[\s\S]*?\bFROM\s+DISK\b|\bWITH\b[\s\S]*?\bMOVE\s+\S+\s+TO\b|\bCREATE\s+DATABASE\b[\s\S]*?\bFILENAME\b/i;
+    // sys.stdout.reconfigure( is a Python call, not T-SQL
     const SQL_SERVER_CFG =
-      /\bsp_configure\b|\bRECONFIGURE\b|\bsp_addlinkedserver\b|\bsp_addlinkedsrvlogin\b|\bsp_dropserver\b|\b(CREATE|DROP|ALTER)\s+DATABASE\b/i;
+      /\bsp_configure\b|(?<!\.)\bRECONFIGURE\b(?!\s*\()|\bsp_addlinkedserver\b|\bsp_addlinkedsrvlogin\b|\bsp_dropserver\b|\b(CREATE|DROP|ALTER)\s+DATABASE\b/i;
     if (SQL_FILE_WRITE.test(cmd)) {
       denyOutside("SQL that makes the SERVER write files on its own disk (BACKUP/RESTORE ... DISK, WITH MOVE, CREATE DATABASE ... FILENAME)", bare);
     }
@@ -2585,6 +2594,40 @@ function writeTargets(s) {
   for (const m of code.matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)) if (!assigned.has(m[0]) && !KNOWN.test(m[0])) return null;
   const depth = (v) => (v.match(/[([{]/g) || []).length - (v.match(/[)\]}]/g) || []).length;
   return out.some((v) => depth(v) > 0) ? null : all;
+}
+
+// A path outside the repo is judged by the outside door (a host's grant, a scope line, the one-use flag), never by a prefix the
+// repo declared for itself. A prefix that is itself absolute still holds there, and so does any prefix on a relative ../x: the outside
+// door judges absolute paths only.
+function ownPrefix(rel, prefix) {
+  return !/^(?:[A-Za-z]:|\/|~)/.test(String(rel)) || /^(?:[A-Za-z]:|\/|~)/.test(String(prefix));
+}
+
+// git add -A <paths> stages those paths; -A with no path, or with a path that is the whole tree, takes everything.
+function addsAll(seg) {
+  const w = shellWords(seg);
+  let i = w.findIndex((t) => GIT_WORD.test((t.replace(/\\/g, "/").split("/").pop() || "").toLowerCase()));
+  for (i++; i > 0 && i < w.length && w[i] !== "add"; i++) { if (/^-[Cc]$/.test(w[i])) i++; else if (!w[i].startsWith("-")) return false; }
+  if (i <= 0 || w[i] !== "add") return false;
+  const rest = w.slice(i + 1).filter((t) => !/^(?:\d*|&)[<>]/.test(t));
+  if (rest.some((t) => /^(?:-n|-N|--dry-run|--intent-to-add)$/.test(t))) return false;
+  const paths = rest.filter((t) => t && !t.startsWith("-") && !t.startsWith(":!") && !t.startsWith(":^"));
+  if (paths.some((p) => /^(?:(?:\.{1,2}[\\/]?)+\*?|\*|:\/\*?|\$.*)$/.test(p))) return true;
+  return !paths.length && rest.some((t) => t === "--all" || /^-[a-zA-Z]*A/.test(t));
+}
+
+// The folder a zemory command that WRITES works on: --root, else where it runs; null for anything else (help and sync --check write
+// nothing). A command that only prints or searches text names it; any other word before it is read as running it.
+function zemoryWrites(seg, base, expand) {
+  const VERB = "(?:init|reindex|archive|migrate|hook\\s+(?:guard|install|uninstall)|sync(?![^\\n;|&]*--check)|memory\\s+(?:scan|sync|import|embed|digest|relocate|forget|vectors-catchup|keygen))\\b";
+  const word = cmdWordOf(seg), nested = /\$\(|`/.test(seg);
+  if (/^(?:echo|printf|write-host|write-output|git|grep|egrep|fgrep|rg|select-string|sls|findstr)$/i.test(word) && !nested) return null;
+  const own = /^zemory/i.test(word) && !nested;
+  if (own && /\s(?:--help|-h)(?=\s|$)/.test(seg)) return null;
+  if (!new RegExp((own ? "^(?:(?!\\bzemory)[\\s\\S])*" : "") + "\\bzemory(?:\\.cmd|\\.ps1|\\.exe)?[\"']?\\s+" + VERB, "i").test(seg)) return null;
+  const root = /--root[\s=]+("[^"]+"|'[^']+'|[^\s;|&"']+)/.exec(seg);
+  const cd = SEG_INTERP.test(word) && /(?:^|[;&|"']\s*)(?:cd|Set-Location|sl|pushd)\s+(?:-Path\s+)?("[^"]+"|'[^']+'|[^\s;|&"']+)/i.exec(seg);
+  return root ? inFolder(root[1], base, expand) : cd ? inFolder(cd[1], base, expand) : base;
 }
 
 // The line as the list of commands it runs, each at the start of a line of its own: what is wrapped round a command is taken off (an

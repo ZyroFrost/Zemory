@@ -64,9 +64,416 @@ function replyCommitAsk(reply) {
     return "Rule_Gate_50_Git: this reply asks whether to commit. A local commit is made without asking: commit now, then say " +
         "it is done with its hash; only a push or a delete is asked about:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
 }
+const B = "(?<![\\p{L}\\p{N}])";
+const E = "(?![\\p{L}\\p{N}])";
+const MODIFY = "(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)";
+const CHANGE = /(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|trả (?:về|lại)|khôi phục|làm (?:lại|cho|xong|liền)|đưa|lên bản)(?![\p{L}\p{N}])/iu;
+const REFUSES = /(?<![\p{L}\p{N}])(?:(?:cấm|không|ko|k|đừng|chưa|khỏi|don'?t|do not|never|not)\s+(?:\S+\s+){0,2}(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|trả (?:về|lại)|khôi phục)|(?:cấm|không|ko|k|đừng|chưa|khỏi)\s+(?:duyệt|đồng ý|ok)|(?:không|ko|k|chưa)\s+(?:được|dc|đc)[\s\p{P}]*$|cấm (?:làm|sửa|đụng) (?:luật|điều|skill|slot|cái)|t[uự] [yý]|ai (?:cho|mượn|kêu|bảo)|sao (?:m|lại|dám)|giữ nguyên|để nguyên|(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)\s+(?:\S+\s+){0,2}(?:sai|bậy|lung tung|tùm lum|láo)|cái gì mà|để t(?:ao|ui)? (?:xem|đọc|coi|kiểm|nghĩ)|who|why)(?![\p{L}\p{N}])/iu;
+const ASKS = /(?:\?|(?<![\p{L}\p{N}])(?:ko|không|chưa|à|hả|sao|nào|gì|đâu))\s*$/iu;
+const FILLER = "(?:[^\\p{L}\\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\\d+(?=[.)]))(?![\\p{L}\\p{N}]))*[^\\p{L}\\p{N}]*";
+const YES = /^(?:[^\p{L}\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\d+(?=[.)]))(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*(?:ok\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\s+(?:duyệt|đồng ý|ok\p{L}*|chốt)|giữ|làm|sửa|cứ|tự làm|yes|yep|go|agreed?|approved?|sure|[^,.;\n]{1,40}\s(?:thì|là|cũng)\s+(?:dc|đc|được|ok))(?![\p{L}\p{N}])/iu;
+const YES_IN = /(?<![\p{L}\p{N}])(?:ok\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)(?![\p{L}\p{N}])/iu;
+const YES_ALL = /(?<![\p{L}\p{N}])(?:ok\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|trả (?:về|lại)|khôi phục|approve|restore|revert)\s+(?:[^\s,.;]+\s+)?(?:hết|cả|tất cả|toàn bộ|all)(?![\p{L}\p{N}])/iu;
+const HOLDS_BACK = /(?<![\p{L}\p{N}])(?:trừ|khoan|đừng|bỏ|chưa|except|wait)(?![\p{L}\p{N}])/iu;
+const EXPLICIT = /(?<![\p{L}\p{N}])(?:duyệt|đồng ý|approved?)(?![\p{L}\p{N}])/iu;
+const NOPE = /^[^\p{L}\p{N}]*(?:không|ko|k|chưa|đừng|thôi|no|nope)(?![\p{L}\p{N}])/iu;
+const OFFERS = /\?[\s*_)"”]*$|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
+const FILE_IN = /`[^`\n]*(?:[\\/]|\.[a-z]{1,5}\b)[^`\n]*`|[\w-]+\.(?:md|[cm]?js|ts|json|py|ps1|sql|html|css|xlsx?|docx|pdf|zip|exe|ya?ml)\b|\w\/[\w.-]+\/\w/i;
+const COUNT = "\\s*(?:cái|việc|luật|mục|phần|điều|skill|file|dòng|câu|bài|ngày|giờ|phút|tiếng|tháng|năm|lần|repo|phiên)(?!\\p{L})";
+const KINDS = "(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)";
+const THIS = /(?:(?<![\p{L}\p{N}])(\d+|hai|ba|bốn|mấy|các|những)\s+)?(?<![\p{L}\p{N}])(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)(?: [^\s,.;]+)? (?:này|đó|kia|trên)(?![\p{L}\p{N}])/iu;
+const BARE = /(?<![\p{L}\p{N}])(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)(?![\p{L}\p{N}])/iu;
+const EVERY = /(?<![\p{L}\p{N}])(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)(?![\p{L}\p{N}])/iu;
+const MANY = {"hai":2,"ba":3,"bốn":4,"mấy":5,"các":5,"những":5};
+const KIND = {"Rule":"(?:luật|luat|laws?|rules?)","Cons":"(?:hiến pháp|khung|điều|constitution|article)","Skill":"(?:skills?|quy trình)","Struc":"(?:cấu trúc|template|structure)","Slot":"(?:slots?|thư mục|folder|cấu trúc)"};
+const HS_WHY = " - the person has not decided this change of HS (Do 1): no message they typed names it with a change, none says yes to a reply that put it before them, and no letter, message or handover quotes such words of theirs verbatim with the name of a session whose transcript holds them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. A broad order (check every law, fix what leaks) decides no part. A flag you make yourself is not their word: there is no flag for this.";
+const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
+const OPENED = /đã chốt sổ rồi tự \/clear bằng zemory next|^\s*(?:(?:Cần|Need)\s+[_A-Za-z][\w.-]*\s*:|[_A-Za-z][\w.-]*\s+nhờ\s*:)/u;
+const wordsOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x && x.type === "text").map((x) => x.text || "").join("\n") : "");
+const clausesOf = (t) => t.split(/,(?!\s*\d)|(?<!\d)\.|\.(?!\d)|[;!\n]+|->|⇒/).filter((c) => c.trim());
+function typedBy(o) {
+    const a = o.type === "attachment" ? o.attachment || {} : null;
+    if (a ? a.type !== "queued_command" : o.type !== "user" || o.isMeta || o.isCompactSummary)
+        return "";
+    const origin = a ? a.origin : o.origin;
+    if (origin && origin.kind !== "human")
+        return "";
+    const t = wordsOf(a ? a.prompt : o.message && o.message.content).normalize("NFC");
+    if (/^\s*(?:<(?:task-notification|system-reminder|local-command|cross-session-message)|Stop hook feedback|\[Request interrupted)/.test(t))
+        return "";
+    if (o.turnPosition && o.turnPosition.turnIndex === 1 && OPENED.test(t))
+        return "";
+    return t.replace(/<(command-[a-z]+|local-command-[a-z]+|system-reminder)>[\s\S]*?<\/\1>/g, " ").trim();
+}
+function refusedBy(o) {
+    const c = o.type === "user" && o.message ? o.message.content : null, broke = "[Request interrupted by user";
+    if (!Array.isArray(c))
+        return typeof c === "string" && c.startsWith(broke) ? "" : null;
+    for (const x of c) {
+        if (x && x.type === "text" && String(x.text).startsWith(broke))
+            return "";
+        const t = x && x.type === "tool_result" && x.is_error === true ? wordsOf(x.content) : "";
+        if (t.startsWith("The user doesn't want to "))
+            return ((/the user said:\s*([\s\S]*)/i.exec(t) || ["", ""])[1]).normalize("NFC").trim();
+    }
+    return null;
+}
+function talkOf(file) {
+    const out = [], keyed = [];
+    let said = [], since = [];
+    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        const agent = line.includes('"type":"assistant"') && (line.includes('"type":"text"') || line.includes("type_line.ps1")), told = line.includes("the user said:") && line.includes("The user doesn't want to ");
+        if (LOG_LINE.test(line) || (!agent && !told && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"'))))
+            continue;
+        let o;
+        try {
+            o = JSON.parse(line);
+        }
+        catch {
+            continue;
+        }
+        if (o.isSidechain)
+            continue;
+        if (o.type === "assistant") {
+            const c = o.message && o.message.content, t = wordsOf(c).normalize("NFC").trim();
+            for (const x of Array.isArray(c) ? c : [])
+                if (x && x.type === "tool_use")
+                    for (const m of String((x.input && x.input.command) || "").matchAll(/-Line\s+(["'])([\s\S]*?)\1/g))
+                        keyed.push(m[2].normalize("NFC").trim());
+            if (t) {
+                said = [...said, t].slice(-3);
+                since = [...since, t].slice(-40);
+            }
+            continue;
+        }
+        const pasted = [];
+        const typed = (told ? refusedBy(o) || "" : typedBy(o)).replace(/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_m, body) => { pasted.push(body); return " "; }).trim();
+        if (!typed || keyed.includes(typed) || (!out.length && OPENED.test(typed)))
+            continue;
+        out.push({ said: [...said, ...pasted], since: [...since, ...pasted], typed });
+        since = [];
+    }
+    return out;
+}
+function transcriptOf(sid) {
+    const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects");
+    if (!/^[\w-]+$/.test(sid) || !fs.existsSync(base))
+        return "";
+    for (const d of fs.readdirSync(base)) {
+        const f = path.join(base, d, sid + ".jsonl");
+        if (fs.existsSync(f))
+            return f;
+    }
+    return "";
+}
+function spokenOf(text) {
+    const seen = new Set();
+    for (const m of text.matchAll(/(?<![\w/-])(?:app|pbi|doc|db|dev|harness|task|frame|machine)-[a-z]+(?:-[a-z]+)*(?![\w/-])/g))
+        seen.add(m[0]);
+    for (const m of text.matchAll(/(?:Rule|Cons)_[A-Za-z]+_0*(\d+)\w*|((?:Skill|Struc)_\w+)|(?:luật|điều|slot|laws?|rules?)\s+(?:số\s*)?(\d+(?:\s*(?:,|·|và|and|\+)\s*\d+)*)/giu))
+        for (const n of m[3] ? m[3].match(/\d+/g) || [] : [m[1] || m[2]])
+            seen.add(n.replace(/^0+(?=\d)/, "").replace(/^Skill_/, "").replace(/([a-z0-9])([A-Z])|_/g, (_x, a, b) => (a ? a + "-" + b : "-")).toLowerCase());
+    return [...seen];
+}
+function itemsOf(text) {
+    const out = new Map();
+    let key = "", gap = false;
+    for (const l of text.split("\n")) {
+        const m = /^[\s|>*_#-]*(?:(?:mục|việc|hướng|phương án|câu|bước|item|option)\s+)?(\d{1,2}|[A-H])(?:[.):]|\s*\||\s+[-–—])/iu.exec(l);
+        if (m)
+            key = m[1].toUpperCase();
+        else if (/^#/.test(l) || (gap && /^\S/.test(l)))
+            key = "";
+        gap = !l.trim();
+        if (key)
+            out.set(key, (out.get(key) || "") + "\n" + l);
+    }
+    return out;
+}
+function picksIn(text) {
+    const one = new RegExp("(?<![\\p{L}\\p{N}.:/-])(?<!(?:cả|đủ|hết|khung|bản)\\s+)(?<!(?:luật|điều|slot|laws?|rules?)\\s+(?:số\\s+)?)(\\d{1,2}|[A-H])(?:\\s*(?:-|–|đến|tới)\\s*(\\d{1,2}))?(?![\\p{L}\\p{N}%/:]|\\.\\d|" + COUNT + ")", "gu");
+    const out = [];
+    for (const [, a, b] of text.matchAll(one))
+        for (let i = Number(a), end = b ? Number(b) : i;; i++) {
+            out.push(Number.isNaN(i) ? a : String(i));
+            if (!(i < end))
+                break;
+        }
+    return out;
+}
+function partOf(abs) {
+    const m = /^(?:(.*)\/)?docs_template\/_Store(?:\/(.*))?$/i.exec(String(abs).replace(/\\/g, "/"));
+    if (!m)
+        return null;
+    const segs = (m[2] || "").split("/").filter(Boolean), repo = m[1] || ".";
+    if (/^shell_floor\.json$/i.test(segs[segs.length - 1] || ""))
+        return null;
+    const i = segs.findIndex((s) => /^[A-Z][A-Za-z]*_\w+$/.test(s));
+    return i < 0 ? { name: "HS", dir: "", repo } : { name: segs[i], dir: [repo, "docs_template/_Store", ...segs.slice(0, i + 1)].join("/"), repo };
+}
+function namer(part) {
+    if (part.name === "HS") {
+        const any = new RegExp(B + "(?:HS|harness|README|" + Object.values(KIND).join("|") + ")" + E, "iu");
+        return (t) => any.test(t);
+    }
+    const kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], word = B + KIND[kind];
+    const spaced = (w) => w.replace(/([a-z0-9])([A-Z])/g, "$1[ _-]?$2");
+    const parts = part.name.split("_"), last = spaced(parts[parts.length - 1]);
+    const nick = [last], alone = [part.name];
+    if (kind === "Skill" && parts.length > 2)
+        alone.push(spaced(parts[parts.length - 2]) + "[ _-]" + last);
+    try {
+        const head = fs.readFileSync(path.join(part.dir, part.name + ".md"), "utf8"), name = /^name:\s*([\w-]+)/m.exec(head);
+        if (name && name[1].includes("-"))
+            alone.push(name[1]);
+        if (kind === "Rule")
+            for (const s of head.matchAll(/^- Implements[^\n]*?Skill_[A-Za-z]+_([A-Za-z0-9]+)/gm))
+                nick.push(spaced(s[1])); // "the grill law"
+    }
+    catch { /* a part not on disk has only its own name */ }
+    const num = /_0*(\d+)(?:_|$)/.exec(part.name), list = "\\s*(?:số\\s*)?(?:\\d+\\s*(?:,|·|và|and|\\+)\\s*)*0*";
+    const res = [new RegExp(B + "(?:" + alone.join("|") + ")" + E, "iu"), new RegExp(word + "\\s+(?:[^\\s,.;]+\\s+)?(?:" + nick.join("|") + ")" + E, "iu")];
+    if (num)
+        res.push(new RegExp(word + list + num[1] + E + "(?!\\.\\d)", "iu")); // "khung 1.78.0" is a version of the frame, not article 1
+    return (t) => res.some((re) => re.test(t));
+}
+function isNewPart(part) {
+    if (!part.dir)
+        return false;
+    if (!fs.existsSync(part.dir))
+        return true;
+    try {
+        return cp.execFileSync("git", ["-C", part.repo, "ls-tree", "HEAD", "--", part.dir.slice(part.repo.length + 1)], { encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim() === "";
+    }
+    catch {
+        return false;
+    }
+}
+function offerOf(text, names) {
+    if (!OFFERS.test(text) || !names(text))
+        return false;
+    const asks = text.split("\n").filter((l) => /\?[\s*_)"”]*$/.test(l));
+    return !asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length));
+}
+function decidedPart(part, talk) {
+    const named = namer(part), kind = (/^(Rule|Cons|Skill|Struc)_/.exec(part.name) || ["", "Slot"])[1], no = (/^(?:Rule|Cons)_[A-Za-z]+_0*(\d+)_/.exec(part.name) || [])[1];
+    const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
+    const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
+    const flat = (t) => t.replace(/[*_`|#>\s-]+/g, " ").trim();
+    return talk.some(({ said, since, typed }) => {
+        // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
+        // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
+        const lastAsk = (texts) => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
+        const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(since) : ""), offered = offerOf(put, named), laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
+        const names = (t) => named(t) || (offered && bare !== null && bare.test(t)); // a law put before them is named by its number alone
+        const picked = (t) => picksIn(t).filter((k) => items.has(k) && !laws.includes(k));
+        const at = (t) => names(t) || picked(t).some((k) => names(items.get(k) || ""));
+        const others = (t) => spokenOf(t).length > 0 || picked(t).length > 0 || (t.match(/\d+/g) || []).some((n) => laws.includes(n));
+        const last = [...said].reverse().find((t) => named(t) || spokenOf(t).length) || "", spoken = named(last) ? Math.max(1, spokenOf(last).length) : Infinity;
+        const meant = (c) => {
+            const m = THIS.exec(c);
+            return m ? spoken <= (m[1] ? Number(m[1]) || MANY[m[1].toLowerCase()] || 1 : 1) : spoken === 1 && BARE.test(c) && !EVERY.test(c) && !spokenOf(c).length;
+        };
+        for (const c of clauses) {
+            if (REFUSES.test(c) || ASKS.test(c))
+                continue;
+            if (CHANGE.test(c) ? at(c) || meant(c) : at(c) && YES_IN.test(c) && !HOLDS_BACK.test(c) && (offered || said.some(named)))
+                return true;
+            if (orders.test(c) && isNewPart(part))
+                return true;
+        }
+        const pieces = (t) => [...itemsOf(t).values(), ...t.split(/\n\s*\n|\n(?=\s*[-*•|])/).filter((p) => !itemsOf(p).size)]; // an item, a bullet, a paragraph
+        const quoted = (q) => at(q) || (offered && OFFERS.test(q) && !others(q) && !FILE_IN.test(q)) || (flat(q).length > 11 && said.some((t) => pieces(t).some((p) => named(p) && flat(p).includes(flat(q)))));
+        const bits = typed.split(/->|⇒/), ok = (b) => YES.test(b) && !ASKS.test(b) && !HOLDS_BACK.test(b) && !REFUSES.test(b);
+        if (bits.length > 1) {
+            if (bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n"))))
+                return true;
+            // (23/12, "ok duyệt sửa đi -> dm câu này mạnh hơn có") an arrow from their own yes to a remark quotes nothing: the yes stands
+            // when nothing after the arrow takes it back
+            const head = bits[0].trim().split("\n")[0], rest = bits.slice(1);
+            return offered && ok(head) && (at(head) || !others(head)) && !rest.some((b) => HOLDS_BACK.test(b) || REFUSES.test(b) || NOPE.test(b));
+        }
+        if (!offered || /\?\s*$/.test(typed) || clauses.some((c) => (HOLDS_BACK.test(c) || REFUSES.test(c)) && (at(c) || !others(c))))
+            return false;
+        const kept = clauses.map((c) => { const m = HOLDS_BACK.exec(c); return m ? (/\p{L}{4,}|\d/u.test(c.slice(m.index + m[0].length)) ? c.slice(0, m.index) : "") : c; }).join("\n"); // "all but law 29"
+        return (at(kept) || !others(kept)) && !ASKS.test(kept.trim()) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
+    });
+}
+const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
+const flatOf = (t) => t.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+const bareOf = (t) => flatOf(t).replace(/[\s\p{P}]+$/u, "");
+function handoverOf(read) {
+    const lines = read.split("\n").map((l) => l.replace(/^\s*\d+[\t→]/, "")), at = lines.findIndex((l) => /^#{1,4} .*▶/.test(l));
+    if (at < 0)
+        return "";
+    const depth = (/^#+/.exec(lines[at]) || [""])[0].length, next = new RegExp("^#{1," + depth + "} "), end = lines.findIndex((l, i) => i > at && next.test(l));
+    return lines.slice(at, end < 0 ? lines.length : end).join("\n").replace(/\n\s+(?![-*•]\s|\d+\.\s)/g, " ");
+}
+function relaysOf(file) {
+    const out = [], ledger = [];
+    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        const agent = line.includes('"type":"assistant"');
+        if (LOG_LINE.test(line) || !(agent ? line.includes('"name":"Read"') && line.includes("04_TODO.md") : /── mail |cross-session-message|bằng zemory next|(?:Cần|Need) [_A-Za-z][\w.-]*\s*:|[\w.-] nhờ\s*:/.test(line) || ledger.some((id) => line.includes(id))))
+            continue;
+        let o;
+        try {
+            o = JSON.parse(line);
+        }
+        catch {
+            continue;
+        }
+        if (o.isSidechain)
+            continue;
+        const c = o.type === "attachment" ? o.attachment && (o.attachment.prompt || o.attachment.content) : o.message && o.message.content;
+        for (const x of Array.isArray(c) ? c : [{ type: "text", text: typeof c === "string" ? c : "" }]) {
+            if (agent) {
+                if (x && x.type === "tool_use" && x.name === "Read" && /docs[\\/]agent[\\/]04_TODO\.md$/.test((x.input && x.input.file_path) || ""))
+                    ledger.push(x.id);
+                continue;
+            }
+            const t = (x && x.type === "tool_result" ? wordsOf(x.content) : x && x.type === "text" ? x.text || "" : "").normalize("NFC");
+            if (/── mail |<cross-session-message/.test(t) || (x && x.type === "text" && OPENED.test(t)))
+                out.push(t);
+            else if (x && x.type === "tool_result" && !x.is_error && ledger.includes(x.tool_use_id))
+                out.push(handoverOf(t));
+        }
+    }
+    return out.filter(Boolean);
+}
+function quotesOf(text) {
+    return [...text.matchAll(/«([^»\n]{2,})»|“([^”\n]{2,})”|"([^"\n]{2,})"/g)].map((m) => (m[1] || m[2] || m[3]).trim());
+}
+function transcriptsOf(title) {
+    const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects"), mark = '"customTitle":"' + title + '"', repo = title.split("_")[0].toLowerCase();
+    if (!fs.existsSync(base))
+        return [];
+    const since = Date.now() - 60 * 864e5, dirs = fs.readdirSync(base), own = dirs.filter((d) => d.toLowerCase() === repo || d.toLowerCase().endsWith("-" + repo));
+    const carries = (f) => {
+        try {
+            const st = fs.statSync(f);
+            if (st.mtimeMs < since)
+                return false;
+            const fd = fs.openSync(f, "r"), len = Math.min(st.size, 1 << 19), head = Buffer.alloc(len), tail = Buffer.alloc(len);
+            fs.readSync(fd, head, 0, len, 0);
+            fs.readSync(fd, tail, 0, len, st.size - len);
+            fs.closeSync(fd);
+            return head.includes(mark) || tail.includes(mark);
+        }
+        catch {
+            return false;
+        }
+    };
+    const titled = (among) => among.flatMap((d) => {
+        try {
+            return fs.readdirSync(path.join(base, d)).filter((n) => n.endsWith(".jsonl")).map((n) => path.join(base, d, n)).filter(carries);
+        }
+        catch {
+            return [];
+        }
+    });
+    const found = titled(own);
+    return found.length ? found : titled(dirs.filter((d) => !own.includes(d)));
+}
+function holdsQuote(quotes) {
+    const cut = quotes.map((q) => flatOf(q).split(/\s*(?:…|\.{3})\s*/).filter(Boolean)).filter((p) => p.length);
+    return (line) => {
+        const typed = flatOf(line);
+        return cut.some((p) => {
+            if (!p.some((x) => x.length > 7))
+                return p.length === 1 && bareOf(p[0]).length > 1 && bareOf(typed) === bareOf(p[0]);
+            let at = 0;
+            return p.every((x) => { const i = typed.indexOf(x, at); at = i + x.length; return i >= 0; });
+        });
+    };
+}
+function typedAt(title, quotes, here = "") {
+    const holds = holdsQuote(quotes);
+    return transcriptsOf(title).filter((f) => path.basename(f) !== path.basename(here)).flatMap((f) => talkOf(f).filter((t) => holds(t.typed)));
+}
+function relayedTalk(file) {
+    const asked = new Map();
+    for (const r of relaysOf(file))
+        for (const t of r.match(SESSION_NAME) || []) {
+            const set = asked.get(t) || new Set();
+            for (const q of quotesOf(r))
+                set.add(q);
+            asked.set(t, set);
+        }
+    return [...asked].flatMap(([t, q]) => (q.size ? typedAt(t, [...q], file) : []));
+}
+function undecided(paths, transcript) {
+    const parts = new Map();
+    for (const p of paths) {
+        const at = partOf(p);
+        if (at)
+            parts.set(at.name, at);
+    }
+    if (!parts.size)
+        return [];
+    const talk = talkOf(transcript);
+    let left = [...parts.values()].filter((p) => !decidedPart(p, talk));
+    if (left.length) {
+        const relayed = relayedTalk(transcript);
+        if (relayed.length)
+            left = left.filter((p) => !decidedPart(p, relayed));
+    }
+    return left.map((p) => p.name);
+}
+const CLAIMED = /(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:(?:cũng|đều) )?(?:đã|vừa(?: mới)?)(?: (?:cũng|đều|từng))? (?:duyệt|giao|chốt|đồng ý|cho phép|gật(?: đầu)?)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:bạn|anh|chị|user|người dùng) (?:duyệt|giao|chốt|đồng ý|cho phép|gật(?: đầu)?) rồi(?=\s*(?:[.,;:!)]|$))|(?<![\p{L}\p{N}])đã (?:được )?(?:bạn|anh|chị|user|người dùng) (?:duyệt|giao|chốt|đồng ý|cho phép|gật(?: đầu)?)(?![\p{L}\p{N}])|\b(?:you|the user)(?:'ve| have| had)?(?: already| just)? (?:approved|agreed to|authori[sz]ed|signed off|gave (?:me )?(?:the go-ahead|permission|approval))\b/iu;
+const UNCLAIMED = /(?<![\p{L}\p{N}])(?:chưa|không|ko|chẳng|nếu|khi|lúc|sau khi|trừ khi|phải|cần|if|when|unless|until|once|not|never)(?![\p{L}\p{N}])/iu;
+const ASKS_IT = /^(?: (?:gì|nào|đâu|những gì))(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])chưa(?: nữa)?[\s\p{P}]*$|^\s*(?:chưa|không|ko)(?![\p{L}\p{N}])/iu;
+const WHICH = /(?<![\p{L}\p{N}])(?:nào|gì|đâu)\s*$/iu;
+const TELLS = /(?<![\p{L}\p{N}])(?:dòng|câu|chữ|đoạn|lines?|sentences?)(?: nào)? (?:nói|viết|ghi|bảo|that says?|saying)(?: rằng| là)?\s*$/iu;
+
+function pickedIn(file) {
+    const out = [];
+    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        if (!line.includes('"answers":{') || !line.includes('"tool_result"'))
+            continue;
+        try {
+            const o = JSON.parse(line);
+            if (!o.isSidechain)
+                out.push(...Object.values((o.toolUseResult && o.toolUseResult.answers) || {}).map(String));
+        }
+        catch { /* a cut line */ }
+    }
+    return out;
+}
+function claimsIn(reply) {
+    const bare = (l) => l.replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|`[^`\n]*`/g, " ").replace(/\*\*|__/g, "");
+    return reply.normalize("NFC").replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l) && bare(l).split(/(?<=[.!?;:])\s+/).some((s) => {
+        const m = CLAIMED.exec(s);
+        return m !== null && !/\?[\s*_)]*$/.test(s) && !ASKS_IT.test(s.slice(m.index + m[0].length)) && !WHICH.test(s.slice(0, m.index)) && !TELLS.test(s.slice(0, m.index)) && !UNCLAIMED.test(s.slice(0, m.index).split(",").pop() || "");
+    }));
+}
+function replyClaimsWord(reply, file) {
+    const claims = claimsIn(reply);
+    if (!claims.length || !file || !fs.existsSync(file))
+        return null;
+    let here = null, relays = null;
+    const bad = claims.filter((l) => {
+        const quotes = quotesOf(l);
+        if (!quotes.length)
+            return true;
+        const holds = holdsQuote(quotes);
+        here = here || [...talkOf(file).map((t) => t.typed), ...pickedIn(file)];
+        if (here.some(holds))
+            return false;
+        // only the sessions this line names, and those named by a relayed text that carries the quote: reading them all took 13 s on a long session
+        relays = relays || relaysOf(file);
+        const names = [l, ...relays.filter((r) => quotes.some((q) => flatOf(r).includes(flatOf(q))))].flatMap((t) => t.match(SESSION_NAME) || []);
+        return ![...new Set(names)].slice(0, 6).some((name) => typedAt(name, quotes, file).length > 0);
+    });
+    if (!bad.length)
+        return null;
+    return "Rule_Gate_79_HarnessEdit: this line says the person approved, gave or settled something, and quotes no words they typed (Do 5). Find their words " +
+        "(this session, or `zemory memory search`) and quote them in the same line in double quotes, with the session's name when typed in another one. No such words ⇒ they " +
+        "have not approved: take the claim back, ask, and wait. A question still open is not an answer:\n" + bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n");
+}
 
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
 
 const textOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((p) => p && p.type === "text").map((p) => p.text || "").join("\n") : "");
 // a line the person typed, or a message of theirs that came in mid-turn (an attachment record); never another session's message
@@ -120,7 +527,7 @@ function lawsOn(root) {
     }
   } catch { return on; }
   for (const d of dirs) {
-    const m = /(?:^|\/)Rule_Gate_(27|50|95|100)_[A-Za-z]+$/.exec(d);
+    const m = /(?:^|\/)Rule_Gate_(27|50|79|95|100)_[A-Za-z]+$/.exec(d);
     if (!m) continue;
     let head = "";
     try { head = fs.readFileSync(path.join(base, d, path.basename(d) + ".md"), "utf8").slice(0, 400); } catch { continue; }
@@ -139,7 +546,8 @@ function check(payload, root) {
     const text = [shown, String((payload.tool_input || {}).description || "")].filter((s) => s.trim()).join("\n");
     if (!text.trim()) return null;
     const why = [on.has("27") ? replyVocab(text) : null, on.has("100") ? replyDeferral(text, said) : null,
-      on.has("95") ? replyHandback(text) : null, on.has("50") ? replyCommitAsk(text) : null].filter(Boolean);
+      on.has("95") ? replyHandback(text) : null, on.has("50") ? replyCommitAsk(text) : null,
+      on.has("79") ? replyClaimsWord(text, file) : null].filter(Boolean);
     if (!why.length) return null;
     return "BLOCKED (guard layer 1): the text shown before this call, or its description, breaks a law, and the person has read " +
       "it already. Write the line again the right way, then run the call; there is no flag for this block.\n" + why.join("\n\n");
