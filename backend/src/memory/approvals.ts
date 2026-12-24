@@ -1,7 +1,7 @@
 // Remote approval of an agent's permission prompts (plan/41 §6e). Claude Code is about to ask "allow this?" on a machine
-// nobody sits at: its PermissionRequest hook hands the question to the daemon, a paired phone sees it and answers, the
-// hook replays the answer. No answer within the wait = no decision, and the normal dialog shows on the machine - the
-// phone stands in for a click at the keyboard, never for the repo's guards (those run before any prompt and still block).
+// nobody sits at: its PermissionRequest hook hands the question to the daemon, a paired phone or the open Chat page (plan/45)
+// shows it and answers, the hook replays the answer. No answer within the wait = no decision, and the normal dialog shows on the
+// machine - the answer stands in for a click at the keyboard, never for the repo's guards (those run before any prompt and still block).
 //
 // Held in the daemon's memory on purpose: a question lives two minutes; one that outlives a restart has nobody waiting.
 import { randomUUID } from "node:crypto";
@@ -42,16 +42,25 @@ export function summarize(tool: string, input: unknown): string {
   return redact(s).slice(0, 2000);
 }
 
+/** When the questions were last read: the Chat page and a project's chat read them every 4 s while they are on screen. */
+let lookedAt = 0;
+/** Read within this long = the page is still open, so somebody can answer there (plan/45 §7). */
+const PAGE_OPEN_MS = 12_000;
+interface AskOptions {
+  waitMs?: number;
+  phonesFile?: string;
+  pageMs?: number;
+}
+const someoneCanAnswer = (o: AskOptions): boolean =>
+  Date.now() - lookedAt < (o.pageMs ?? PAGE_OPEN_MS) || listPhones(o.phonesFile).length > 0;
+
 /**
- * Ask the paired phones. Resolves with their answer, or `null` (no phone paired, or nobody answered in time) - the
- * caller then gives no decision and the machine shows its own dialog.
+ * Ask whoever can answer: a page that shows the questions, or a paired phone. Resolves with the answer, or `null` (nobody there, or
+ * nobody answered in time) - the caller then gives no decision and the machine shows its own dialog.
  */
-export function askApproval(
-  payload: Record<string, unknown>,
-  o: { waitMs?: number; phonesFile?: string } = {},
-): Promise<Decision | null> {
+export function askApproval(payload: Record<string, unknown>, o: AskOptions = {}): Promise<Decision | null> {
   const waitMs = o.waitMs ?? APPROVAL_WAIT_MS;
-  if (!listPhones(o.phonesFile).length) return Promise.resolve(null);
+  if (!someoneCanAnswer(o)) return Promise.resolve(null);
   const tool = String(payload.tool_name ?? "?").slice(0, 80);
   const dir = String(payload.project_dir || sessionDir(String(payload.session_id ?? ""), String(payload.cwd ?? "")));
   const a: Approval = {
@@ -65,10 +74,16 @@ export function askApproval(
   return new Promise((resolve) => {
     const timer = setTimeout(() => finish(null), waitMs);
     timer.unref?.();
+    // the page was closed and no phone is paired: nobody is left to answer, so the machine's own dialog takes over now
+    const left = setInterval(() => {
+      if (!someoneCanAnswer(o)) finish(null);
+    }, Math.min(2000, (o.pageMs ?? PAGE_OPEN_MS) / 2));
+    left.unref?.();
     const finish = (d: Decision | null): void => {
       if (!pending.has(a.id)) return;
       pending.delete(a.id);
       clearTimeout(timer);
+      clearInterval(left);
       resolve(d);
     };
     pending.set(a.id, { a, done: finish });
@@ -78,6 +93,12 @@ export function askApproval(
 /** The questions waiting for an answer, oldest first. */
 export function pendingApprovals(): Approval[] {
   return [...pending.values()].map((p) => p.a).sort((x, y) => x.askedAt.localeCompare(y.askedAt));
+}
+
+/** The same list for a page or a phone that shows it: reading it says somebody is there to answer. */
+export function lookApprovals(): Approval[] {
+  lookedAt = Date.now();
+  return pendingApprovals();
 }
 
 /** Answer one question; `false` when it is no longer waiting (answered, or the dialog already took over). */
@@ -93,6 +114,6 @@ export function answerApproval(id: string, allow: boolean, note?: string): boole
 export function permissionOutput(d: Decision): string {
   const decision = d.allow
     ? { behavior: "allow" }
-    : { behavior: "deny", message: d.note ? `Denied from the phone: ${d.note}` : "Denied from the phone.", interrupt: false };
+    : { behavior: "deny", message: d.note ? `Denied by the user in Zemory: ${d.note}` : "Denied by the user in Zemory.", interrupt: false };
   return JSON.stringify({ hookSpecificOutput: { hookEventName: "PermissionRequest", decision } });
 }

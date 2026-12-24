@@ -39,12 +39,14 @@ var zRoomText = (function () {
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   // escaped first, so nothing a message holds becomes markup; only http(s) links are made clickable
+  // code is lifted out and put back last (an escaped text holds no "<", so <0> marks its place): bold words and a link may hold a
+  // piece of code, and the stars inside code stay stars
   function inline(s) {
-    return s.split(/(`[^`\n]+`)/).map(function (x, i) {
-      if (i % 2) return '<code>' + esc(x.slice(1, -1)) + '</code>';
-      return esc(x).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
-        .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    }).join('');
+    var code = [];
+    return esc(s).replace(/`([^`\n]+)`/g, function (_, c) { return '<' + (code.push(c) - 1) + '>'; })
+      .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)<]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/<(\d+)>/g, function (_, n) { return '<code>' + code[n] + '</code>'; });
   }
   function cells(l) { return l.trim().replace(/^\||\|$/g, '').split('|').map(function (x) { return inline(x.trim()); }); }
   /** Markdown to HTML: headings, lists, quotes, tables, fenced code, bold, inline code, links. */

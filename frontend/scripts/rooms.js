@@ -14,11 +14,12 @@ var zRooms = (function () {
   function keep(rs) { try { localStorage.setItem(KEY, JSON.stringify(rs)); } catch (e) {} }
   function nameOf(repo) { var s = open.filter(function (x) { return low(x.repo) === repo; })[0]; return s ? s.repo : repo === STEWARD ? 'Zemory' : recent[repo] || repo; }
   function stateOf(repo) {
+    if (asks.some(function (x) { return low(x.repo) === repo; })) return 'waiting'; // it asks for a permission: seen from every room
     if (!known) return 'unknown'; // the list has not arrived: never called closed
     var st = open.filter(function (x) { return low(x.repo) === repo; }).map(function (x) { return x.state; });
     return ['waiting', 'stuck', 'working', 'idle'].filter(function (s) { return st.indexOf(s) >= 0; })[0] || 'off';
   }
-  function repos() { var seen = {}; return open.map(function (s) { return low(s.repo); }).concat(Object.keys(recent)).filter(function (r) { return !seen[r] && (seen[r] = 1); }).sort(); }
+  function repos() { var seen = {}; return open.concat(asks).map(function (s) { return low(s.repo); }).concat(Object.keys(recent)).filter(function (r) { return !seen[r] && (seen[r] = 1); }).sort(); }
   function rooms() {
     return [{ id: 'steward', name: t('rm.steward'), members: [STEWARD], grp: 'top' }]
       .concat(made().map(function (r) { return { id: r.id, name: r.name, members: r.members, grp: 'made' }; }))

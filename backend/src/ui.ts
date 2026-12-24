@@ -2842,9 +2842,9 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         return json(res, { ok: false, error: e instanceof Error ? e.message : String(e) });
       }
     }
-    // Remote approval (plan/41 §6e). `/approval/ask` is the PermissionRequest hook's: it waits for a phone's answer and
-    // returns what the hook prints (the same {stdout, stderr, code} shape as `/hook/<event>`); a phone may never call it
-    // (the phone door refuses the path). `/approvals` + `/approval/answer` are the phone's.
+    // Remote approval (plan/41 §6e). `/approval/ask` is the PermissionRequest hook's: it waits for the answer of a phone or of an
+    // open Chat page and returns what the hook prints (the same {stdout, stderr, code} shape as `/hook/<event>`); a phone may
+    // never call it (the phone door refuses the path). `/approvals` + `/approval/answer` are the page's and the phone's.
     if (req.method === "POST" && p === "/approval/ask") {
       const chunks: Buffer[] = [];
       for await (const c of req) chunks.push(c as Buffer);
@@ -2859,8 +2859,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { stdout: d ? permissionOutput(d) : "", stderr: "", code: 0 });
     }
     if (p === "/approvals") {
-      const { pendingApprovals } = await import("./memory/approvals.js");
-      return json(res, { host: hostname(), pending: pendingApprovals() });
+      const { lookApprovals } = await import("./memory/approvals.js");
+      return json(res, { host: hostname(), pending: lookApprovals() });
     }
     if (req.method === "POST" && p === "/approval/answer") {
       const chunks: Buffer[] = [];
