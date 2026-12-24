@@ -90,10 +90,9 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
   if (hitsIn(bare, GIT_WORD, { test: (z) => /\\bgit\\s+rm\\b/.test(gitNorm(z)) }) && !/\\bgit\\s+rm\\b[^\\n;|&]*--cached\\b/.test(gitNorm(bare)) && !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - \`git rm\` deletes the file, ask the user first." + flagTip("delete"));
   }
-  if (SEG_INTERP.test(cmdWordOf(bare)) && /\\b(unlinkSync|rmSync|unlink)\\s*\\(|\\bos\\.(remove|unlink)\\s*\\(|\\.unlink\\s*\\(\\s*\\)/.test(bare) &&
-      !consumeFlag("delete", bare)) {
-    deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a script deleting a file, ask the user first." + flagTip("delete"));
-  }
+  // code handed to an interpreter on the line itself, wherever it stands (23/12: only the line's FIRST command was read, a heredoc never)
+  const inCode = lineCodeDeletes(cmd, bare, { MASS_DEL, RECURSIVE_DEL });
+  if (inCode && !consumeFlag("delete", bare)) deny("BLOCKED (guard layer 1): Rule_Gate_10_DestructiveOps - a script deleting a file (" + inCode + "), ask the user first." + flagTip("delete"));
   // 04/12: a .NET delete (\`[IO.File]::Delete('x')\` · \`[IO.Directory]::Delete('d', $true)\` · \`(Get-Item x).Delete()\`) and an
   // ad hoc script FILE that deletes (\`bash cleanup.sh\` · \`python wipe.py\`) passed - the line names no delete command.
   const NET_DEL = /\\[(?:system\\.)?io\\.(?:file|directory)\\]::delete\\s*\\(([^)]*)\\)/gi;
@@ -123,13 +122,14 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
     const clean = seg.replace(/(^|\\s)[({]+/g, "$1").replace(/[)}]+(?=\\s|$)/g, "");
     if (!SEG_INTERP.test(cmdWordOf(clean))) continue;
     const all = clean.trim().split(/\\s+/).map((t) => t.replace(/^["']|["']$/g, ""));
-    const words = all.slice(all.findIndex((t) => SEG_INTERP.test(t.replace(/\\\\/g, "/").split("/").pop() || "")) + 1);
+    const iAt = all.findIndex((t) => SEG_INTERP.test(cmdName(t)) || /^\\$\\{?(?:py(?:thon)?\\d?|node)\\}?$/i.test(t)), words = all.slice(iAt + 1);
     const inline = /\\s(-c|-e|--eval|-p|--print|-command|-encodedcommand|-ec|\\/c|\\/k)(\\s|=|$)/i.test(clean);
     // \`node --test\` runs every file it names; otherwise the first word that is no option is the script, the rest its arguments
     const first = words.findIndex((t) => t && !t.startsWith("-"));
     const runsAll = words.slice(0, first < 0 ? words.length : first).includes("--test");
+    if (words.slice(0, first < 0 ? words.length : first).includes("-")) continue; // python - "$f" <<EOF: the code is the heredoc, $f its argument (23/12)
     // a syntax check runs nothing (08/12: \`node --check x.mjs\` and \`bash -n x.sh\` were read and blocked as runs)
-    const interp = (all.find((t) => SEG_INTERP.test(t.replace(/\\\\/g, "/").split("/").pop() || "")) || "").replace(/\\\\/g, "/").split("/").pop().toLowerCase();
+    const interp = cmdWordOf(clean);
     const lead = words.slice(0, first < 0 ? words.length : first);
     if ((/^(node|nodejs|deno|bun)$/.test(interp) && lead.some((t) => t === "--check" || t === "-c")) || (/^(bash|sh|zsh|dash|ksh)$/.test(interp) && lead.some((t) => /^-[a-z]*n[a-z]*$/.test(t)))) continue;
     // \`node --test <folder>\` names no script file and carries no code: it is read below, not taken for inline code
@@ -247,7 +247,7 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
   // concatenation, read from a variable, a file or stdin) is NOT seen, and cannot be - a hook reading
   // a command string cannot know where the script will write. Real blocking belongs at the operating-system layer
   // (file permissions / ACL), not here. This branch only closes the EASIEST road.
-  const REDIRECT = /(?:^|[\\s;&|])>{1,2}\\s*(["']?)([^\\s"'|;&]+)\\1/g;
+  const REDIRECT = /(?:^|[\\s;&|])>{1,2}\\s*(["']?)((?<=["'])[^\\s"'|;&]+|[^\\s"'|;&)]+)\\1/g; // (cd x && y >/dev/null): the bracket is no part of the name
   // Redirections are scanned on the raw segment, quotes and all (a shell run on a string - bash -lc, powershell -NoProfile
   // -Command, cmd /s /c, a pipe into sh - redirects inside its quotes). ONE exception, where a quoted ">" is provably text
   // (2026-11-23: the regex "<w:p[ >]" of a read-only python payload was read as writing outside the project): the segment's

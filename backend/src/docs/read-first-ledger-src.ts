@@ -127,4 +127,42 @@ function writeCache(transcript, abs, texts) {
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, JSON.stringify(all));
   } catch {} // fail-open: without the cache the transcript still carries every finished edit
+}
+
+// The lines (1-based) a SECTION demand covers (plan/27 §3), or null when the file has none of the named parts — then the
+// whole file is due: a repo whose rule set predates the markers is never let through on a missing marker.
+//   "core"             02_RULES: zemory:core:start … zemory:core:end
+//   "no-gate"          01_CONSTITUTION: the generated read-carefully block
+//   "no-gate-articles" the full text of every article that block lists ("N. " up to the next article or heading)
+//   "heading:<title>"  a "## <title>" section up to the next "## "
+function sectionLines(lines, parts) {
+  const want = new Set();
+  const span = (a, b) => { for (let i = a; i <= b; i++) want.add(i + 1); };
+  const find = (pfx) => lines.findIndex((l) => l.startsWith(pfx));
+  for (const p of parts) {
+    if (p === "core") {
+      const a = find("<!-- zemory:core:start"), b = find("<!-- zemory:core:end -->");
+      if (a >= 0 && b > a) span(a, b);
+    } else if (p === "no-gate" || p === "no-gate-articles") {
+      const a = find("<!-- zemory:no-gate:start"), b = find("<!-- zemory:no-gate:end -->");
+      if (a < 0 || b <= a) continue;
+      if (p === "no-gate") { span(a, b); continue; }
+      const listed = new Set();
+      for (let i = a; i <= b; i++) for (const m of lines[i].matchAll(/\*\*Điều (\d{1,2})\*\*/g)) listed.add(m[1]);
+      for (let i = 0; i < lines.length; i++) {
+        const m = /^(\d{1,2})\. /.exec(lines[i]);
+        if (!m || !listed.has(m[1])) continue;
+        let k = i + 1;
+        while (k < lines.length && !/^\d{1,2}\. /.test(lines[k]) && !/^#/.test(lines[k])) k++;
+        span(i, k - 1);
+      }
+    } else if (typeof p === "string" && p.startsWith("heading:")) {
+      const h = lines.findIndex((l) => l.startsWith("## " + p.slice(8)));
+      if (h < 0) continue;
+      let k = h + 1;
+      while (k < lines.length && !/^## /.test(lines[k])) k++;
+      span(h, k - 1);
+    }
+  }
+  return want.size ? want : null;
 }`;

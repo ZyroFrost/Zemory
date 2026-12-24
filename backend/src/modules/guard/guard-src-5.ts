@@ -22,7 +22,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     const tok0 = String(raw).replace(/^["']|["']$/g, "");
     if (!tok0 || tok0.startsWith("-")) return;
     const tok = inFolder(tok0, CUR_BASE, EXPAND);
-    const rel = relToRoot(tok.replace(/\\\\/g, "/").replace(/^\\.\\//, ""));
+    const rel = relToRoot(tok.replace(/\\\\/g, "/").replace(/^\\.\\//, "")); if (!how.includes("(through ") || /[\\w*]\\.\\w{1,8}$/.test(rel) || tok0.split("/").length > 2) WROTE.add(rel);
     if (isFlagFile(rel)) return; holdHs(rel);
     for (const prefix of POLICY.protected_write || []) {
       if (!underProtected(rel, prefix)) continue;
@@ -57,7 +57,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     //    avoid wrongly blocking \`python -c "print(open('data/x').read())"\` (reading, not writing).
     // 2b commands that create or edit in place (Rule_Gate_79 counts every write): \`touch\` · \`mkdir\` · the PowerShell
     //    writers · \`sed -i\` / \`perl -i\` · \`git mv\` — every path argument is judged.
-    const tokens = seg.trim().split(/\\s+/);
+    const all0 = seg.trim().split(/\\s+/), tokens = all0.slice(Math.max(0, all0.findIndex((t) => cmdName(t) === word)));
     const inPlace = /^(sed|perl)$/.test(word) && tokens.some((t) => /^-[a-zA-Z]*i/.test(t));
     const gitMv = word === "git" && tokens[1] === "mv";
     if (/^(touch|mkdir|md|new-item|ni|set-content|sc|add-content|ac|out-file|tee|tee-object)$/.test(word) || inPlace || gitMv) {
@@ -110,14 +110,14 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
       } catch { return false; }
     };
     if (SEG_INTERP.test(word)) {
-      const scriptTok = (tokens.slice(1).find((t) => t && !t.startsWith("-")) || "").replace(/^["']|["']$/g, "");
+      const at = tokens.findIndex((t, i) => i > 0 && t && !t.startsWith("-")), scriptTok = at < 0 || tokens.slice(1, at).includes("-") ? "" : tokens[at].replace(/^["']|["']$/g, "");
       const file = /\\.(m?js|cjs|ts|py|ps1|sh)$/i.test(scriptTok) ? path.resolve(ROOT, scriptTok) : "";
       let body = "";
       try { if (file && fs.statSync(file).size < 262144 && adHoc(file)) body = fs.readFileSync(file, "utf8"); } catch { body = ""; }
       // 19/12: join(<a temp folder this script made with mkdtempSync>, ...) is a path in that folder, not the repo's (never with "..")
       const tmpVars = [...body.matchAll(/(?:const|let|var)\\s+(\\w+)\\s*=\\s*(?:fs\\.)?mkdtempSync\\(/g)].map((m) => m[1]);
       if (tmpVars.length) body = body.replace(new RegExp("\\\\b(?:path\\\\.)?join\\\\(\\\\s*(?:" + tmpVars.join("|") + ")\\\\s*,[^()]*\\\\)", "g"), (m) => (m.includes("..") ? m : "TMPPATH"));
-      if (body && writesFile(body)) {
+      if (body && writesFile(body)) { for (const t of (writeTargets(body) ?? scriptWriteTargets(body) ?? payloadPaths(body)).split(/[\\s'"\`(),;]+/)) if (/[\\w*]\\.\\w{1,8}$/.test(t)) WROTE.add(relToRoot(t));
         // 07/12: a path handed to the script as an argument is the path it writes as much as one written inside it
         for (const a of tokens.slice(2)) { const p = a.replace(/^["']|["']$/g, ""); if (p && !p.startsWith("-") && /[\\/.]/.test(EXPAND(p))) flagWritePath(p, "writing (through the script " + scriptTok + ") into"); } body = scriptWriteTargets(body) ?? body; // 21/12: only where it writes (guard-src-12)
         const Q = "[" + String.fromCharCode(34, 39, 96) + "]";
@@ -156,13 +156,18 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     const t = strict ? tok : inFolder(tok, CUR_BASE, EXPAND);
     if (isOutside(t, strict)) { layoutDeny(t); denyOutside(how + " \`" + String(tok) + "\` - that is OUTSIDE the project", bare, t); }
   };
+  // what a payload writes (07/12: not its data): a relative file where the code runs, every other word as each() judges it
+  const codeHits = (text, how, each) => {
+    const said = writeTargets(text) ?? payloadPaths(text);
+    for (const f of quotedFiles(said)) outsideHit(f, how, false);
+    for (const tok of said.split(/[\\s'"(),]+/)) if (tok && !tok.startsWith("-")) each(tok);
+  };
   for (const seg of splitSegments(bare)) {
     CUR_BASE = FOLDERS.get(seg) || process.cwd();
     const word = cmdWordOf(seg);
     for (const t of redirectTargets(seg)) outsideHit(t, "writing (redirection) into", false);
     const toks = shellWords(seg);
-    const at = toks.findIndex((t) => (t.replace(/\\\\/g, "/").split("/").pop() || "").toLowerCase() === word);
-    const args = at < 0 ? [] : toks.slice(at + 1);
+    const at = toks.findIndex((t) => cmdName(t) === word), args = at < 0 ? [] : toks.slice(at + 1);
     if (MOVERS.test(word)) {
       // cmd-native commands take \`/Y\` \`/E\` \`/MIR\` switches - not paths.
       const native = /^(robocopy|copy|move|ren|rename)$/.test(word);
@@ -198,11 +203,8 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     }
     // Interpreter payloads that write. The first plain argument is the SCRIPT being run (read, not written) - skip it.
     if (SEG_INTERP.test(word) && writesFile(seg)) {
-      const script = args.find((t) => !t.startsWith("-"));
-      for (const tok of (writeTargets(seg) ?? payloadPaths(seg)).split(/[\\s'"(),]+/)) { // 07/12: what it writes, not its data
-        if (!tok || tok.startsWith("-") || tok === script) continue;
-        outsideHit(tok, "writing (through " + word + ") into", true);
-      }
+      const script = args.find((t) => !t.startsWith("-")), how = "writing (through " + word + ") into";
+      codeHits(seg, how, (tok) => { if (tok !== script) outsideHit(tok, how, true); });
     }
   }
   outsideByTool(bare, FOLDERS, EXPAND); // git -C · npm --prefix · sed -i after a cd (guard-src-8)
@@ -213,12 +215,10 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
     let h;
     while ((h = HEREDOC.exec(cmd))) {
       if (!writesFile(h[3])) continue;
-      for (const tok of (writeTargets(h[3]) ?? payloadPaths(h[3])).split(/[\\s'"(),]+/)) { // what it writes, not its data
-        if (!tok || tok.startsWith("-")) continue;
-        outsideHit(tok, "writing (through a heredoc script) into", true);
-        // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
-        flagWritePath(tok, "writing (through a heredoc script) into", true);
-      }
+      CUR_BASE = folderAt(cmd, h.index, EXPAND);
+      // 07/12: a heredoc script wrote into a protected path with no flag - only an inline -e script and a script file were judged
+      const how = "writing (through a heredoc script) into";
+      codeHits(h[3], how, (tok) => { outsideHit(tok, how, true); flagWritePath(tok, how, true); });
     }
   }
 
@@ -282,7 +282,7 @@ export const GUARD_SRC_5 = `  // 🔴 FINGERPRINT PER COMMAND, NOT PER PATH (fix
         try { const p = path.resolve(process.cwd(), f); return fs.statSync(p).size <= 2 * 1024 * 1024 ? fs.readFileSync(p, "utf8") : ""; } catch { return ""; }
       });
     } catch { verdict = { tier: "B" }; } // the judge failing falls back to the whole-line test
-    if (verdict.tier === "A" ? verdict.why : REMOTE_MUTATE.test(cmd) || (fed && REMOTE_MUTATE.test(fed))) {
+    if (verdict.tier === "A" ? verdict.why : REMOTE_MUTATE.test(verdict.text || cmd) || (!verdict.text && fed && REMOTE_MUTATE.test(fed))) {
       denyOutside("a command that CHANGES ANOTHER MACHINE (ssh / Invoke-Command / psexec / winrs payload that creates, deletes or reconfigures - files, folders, scheduled tasks, services, registry, packages)" +
         (verdict.tier === "A" ? ": \`" + String(verdict.why).trim().slice(0, 80) + "\`" : ""), bare);
     }

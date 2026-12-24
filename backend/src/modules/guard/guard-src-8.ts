@@ -20,8 +20,7 @@ function outsideByTool(bare, folders, expand) {
     const base = folders.get(seg) || process.cwd();
     const word = cmdWordOf(seg);
     const toks = shellWords(seg);
-    const at = toks.findIndex((t) => (t.replace(/\\\\/g, "/").split("/").pop() || "").toLowerCase() === word);
-    const args = at < 0 ? [] : toks.slice(at + 1);
+    const at = toks.findIndex((t) => cmdName(t) === word), args = at < 0 ? [] : toks.slice(at + 1);
     const here = isOutside(inFolder(".", base, expand), false) ? base : "";
     if (GIT_WORD.test(word)) {
       let dir = "", i = 0;
@@ -122,5 +121,37 @@ function writeTargets(s) {
   for (const m of code.matchAll(/(?<![.\\w$])[A-Za-z_$][\\w$]*/g)) if (!assigned.has(m[0]) && !KNOWN.test(m[0])) return null;
   const depth = (v) => (v.match(/[([{]/g) || []).length - (v.match(/[)\\]}]/g) || []).length;
   return out.some((v) => depth(v) > 0) ? null : all;
+}
+
+// The line as the list of commands it runs, each at the start of a line of its own: what is wrapped round a command is taken off (an
+// assignment, timeout / nice / sudo / env, O=$( ... ), $o = in PowerShell), and if / do / then, ( ) and { } are parted from what they hold.
+// Heredoc bodies and a segment that only gives a variable its value stay as they are.
+function unwrapped(cmd, ps) {
+  const docs = [];
+  let s = cmd.replace(/<<-?\\s*(['"]?)([A-Za-z_]\\w*)\\1[^\\n]*\\n[\\s\\S]*?\\n[ \\t]*\\2(?=\\s*(?:\\n|$))/g, (m) => "\\u0001" + (docs.push(m) - 1) + "\\u0001");
+  s = s.replace(/(^|[\\n;&|]\\s*)(?:export\\s+)?[A-Za-z_]\\w*=\\$\\(((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)\\)/g, "$1$2");
+  let out = "", cur = "", q = null, open = 0;
+  // in PowerShell ( ) holds a value - (Get-Content a -Raw) -replace ... | Set-Content a - and is never parted from what uses it
+  const LEAD = ps ? /^\\s*(?:(?:else|do|try|finally)\\s+|\\{\\s*)*/i : /^\\s*(?:(?:if|then|else|elif|do|while|until|!)\\s+|[({]+\\s*)*/;
+  const put = (sep) => {
+    const lead = LEAD.exec(cur)[0], rest = cur.slice(lead.length), p = cmdParts(rest);
+    const value = /^\\$[\\w:]+\\s*[-+]?=\\s*(?![\\sA-Za-z.\\\\])/.test(rest); // $node = (Get-Command node).Source: a value, no command
+    out += lead + (lead.trim() && rest.trim() ? "\\n" : "") + (p.name && p.text && !value ? p.text + /\\s*$/.exec(rest)[0] : rest) + sep;
+    cur = "";
+    open = 0;
+  };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { cur += c; if (c === q && s[i - 1] !== "\\\\") q = null; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if (c === ";" || c === "\\n" || c === "&" || c === "|") { put(c); continue; }
+    if (c === "{" && /(?:^|[\\s)(]|\\b(?:try|finally|else|do|process|begin|end))$/i.test(cur) && (ps || /\\s/.test(s[i + 1] || ""))) { put("{\\n"); continue; }
+    if (c === "}" && ps && !/[$@]\\{[^}]*$/.test(cur)) { put("\\n}\\n"); continue; }
+    if (c === "(" && LEAD.exec(cur)[0] !== cur) open++; // a bracket at the head of a command groups; one inside it belongs to its words
+    if (c === ")" && !ps && (LEAD.exec(cur)[0] === cur || --open < 0)) { put("\\n)\\n"); continue; }
+    cur += c;
+  }
+  put("");
+  return out.replace(/\\u0001(\\d+)\\u0001/g, (m, n) => docs[+n]);
 }
 `;

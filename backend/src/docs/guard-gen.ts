@@ -34,7 +34,7 @@ import { consColumn } from "./cons-read.js";
 import { repoRole } from "./region-links.js";
 import { listDir } from "../util/list-dir.js";
 import { GUARD_SRC_1 } from "../modules/guard/guard-src-1.js";
-import { GUARD_SRC_2 } from "../modules/guard/guard-src-2.js";
+import { GUARD_SRC_2 } from "../modules/guard/guard-src-2.js"; import { GUARD_SRC_13 } from "../modules/guard/guard-src-13.js";
 import { GUARD_SRC_3 } from "../modules/guard/guard-src-3.js";
 import { GUARD_SRC_4 } from "../modules/guard/guard-src-4.js";
 import { GUARD_SRC_5 } from "../modules/guard/guard-src-5.js";
@@ -364,7 +364,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
 
 // ── guard.cjs — embedded source (as db.ts embeds SQL). ONLY stdlib, runs anywhere node exists. ──
 // The guard.cjs source is cut into modules/guard/guard-src-<n>.ts (04/12) so a fix never grows one long file; joined in order here.
-const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_14 + GUARD_SRC_2 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
+const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_14 + GUARD_SRC_2 + GUARD_SRC_13 + GUARD_SRC_3 + GUARD_SRC_4 + GUARD_SRC_5 + GUARD_SRC_6 + GUARD_SRC_7 + GUARD_SRC_8 + GUARD_SRC_9 + GUARD_SRC_10 + GUARD_SRC_11 + GUARD_SRC_12;
 
 const PRECOMMIT_SOURCE = `#!/usr/bin/env node
 // The pre-commit latch - it blocks secrets entering staging, covering BOTH people and agents.

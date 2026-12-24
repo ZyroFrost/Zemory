@@ -182,7 +182,7 @@ function remoteStdinKind(text) {
 }
 function remoteJudgeAs(kind, text, depth, OLD) {
   if (kind === "shell") return remoteShellChange(text, depth + 1, OLD);
-  const m = kind === "code" ? OLD.exec(text) : kind === "sql" ? REMOTE_REGS().SQL_MACHINE.exec(text) : null;
+  const m = kind === "code" ? OLD.exec(remoteCode(text)) : kind === "sql" ? REMOTE_REGS().SQL_MACHINE.exec(text) : null;
   return m ? m[0] || "(change)" : null;
 }
 // Shell text run on the other machine: the change it makes, or null when it only reads.
@@ -198,7 +198,7 @@ function remoteShellChange(text, depth, OLD) {
       const r = hd && remoteJudgeAs(remoteStdinKind(whole), docs[+hd[1]], depth, OLD);
       if (r) return r;
     }
-    if (words.some((v) => R.CODE.test(remoteBase(v)))) { const m = OLD.exec(whole); if (m) return m[0] || "(change)"; continue; }
+    if (words.some((v) => R.CODE.test(remoteBase(v)))) { const m = OLD.exec(remoteCode(whole)); if (m) return m[0] || "(change)"; continue; }
     const sql = R.SQL.test(w);
     if (!sql && !(R.DATA.test(w) && !(w === "find" && words.some((v) => /^-(exec|execdir|ok|okdir)$/.test(v))))) continue;
     for (const t of seg) {
@@ -221,6 +221,7 @@ function remoteJudge(cmd, OLD, readFile, seen) {
   const R = REMOTE_REGS();
   if (R.PS_REMOTING.test(cmd)) return { tier: "B", why: "PowerShell remoting" };
   const { text: flat, docs } = remoteCutHeredocs(cmd);
+  const named = literalExpander(stripMessages(cmd)); // the file a variable of the line names
   let segs = [], cur = "", q = null, op = "";
   for (let i = 0; i < flat.length; i++) {
     const c = flat[i];
@@ -240,26 +241,36 @@ function remoteJudge(cmd, OLD, readFile, seen) {
     found = true;
     if (cmdWordOf(hit) !== "ssh") return { tier: "B", why: "runner" };
     const p = remoteSshPayload(hit);
-    if (!p || p.words.some((x) => x.local)) return { tier: "B", why: p ? "local expansion" : "unreadable" };
+    // what the whole-line test is left with: the ssh itself and what the line gives its variables, not the line's own local work
+    // (23/12: a local redirect, a mkdir or an awk comparison beside a read-only ssh was taken for a change over there)
+    const about = [p ? p.words.map((x) => x.t).join(" ") : hit, ...segs.map((x) => x.s).filter((x) => /^\\s*(?:export\\s+)?[A-Za-z_]\\w*=/.test(x))];
+    // a PowerShell line builds its payload in variables and here-strings: all of it is looked at
+    const ps = /(?:^|[\\n;])\\s*\\$[\\w:]+\\s*[-+]?=/.test(cmd);
+    if (!p || p.words.some((x) => x.local)) { const e = encodedScript(about.join("\\n"), named, readFile, OLD); if (e && !e.why) continue; return e || { tier: "B", why: p ? "local expansion" : "unreadable", text: ps ? "" : about.join("\\n") }; }
     const payload = p.words.map((x) => x.t).join(" ");
     if (seen) seen.push(payload);
     const r = remoteShellChange(payload, 0, OLD);
     if (r) return { tier: "A", why: r };
     // its stdin: a heredoc on the ssh segment, a file after <, or what a pipe brings
-    const kind = payload.trim() ? remoteStdinKind(payload) : "shell";
-    const runs = kind === "shell" || kind === "code";
+    const kind = payload.trim() ? remoteStdinKind(payload) : "shell", runs = kind === "shell" || kind === "code";
     const ins = [];
     const hd = /<<__HD(\\d+)__/.exec(hit);
     if (hd) ins.push(docs[+hd[1]]);
-    const lt = /(?<!<)<(?!<)\\s*(["']?)([^\\s"'|;&<>]+)\\1/.exec(hit.replace(/<<__HD\\d+__/g, ""));
-    if (lt) {
-      const text = /[$\`(]/.test(lt[2]) ? "" : readFile(lt[2]);
+    // the redirect of the local line: a "<" inside the remote command's quotes is that machine's own, /dev/null gives nothing
+    const lt = /(?<!<)<(?!<)\\s*(["']?)([^\\s"'|;&<>]+)\\1/.exec(hit.replace(/<<__HD\\d+__/g, "").replace(/(<\\s*)?("(?:[^"\\\\]|\\\\.)*"|'[^']*')/g, (m, at) => (at ? m : " ")));
+    if (lt && !DEVICE_OK.test(lt[2])) {
+      const wrote = docs.length ? flat.split(lt[2]).slice(1).map((x) => /^["']?\\s*<<__HD(\\d+)__/.exec(x)).find(Boolean) : null; // cat > f <<EOF ... ; ssh host python - < f
+      const file = named(lt[2]), text = wrote ? docs[+wrote[1]] : /[$\`(]/.test(file) ? "" : readFile(file);
       // a script run from a file this judge cannot read, or one the same line writes first: the whole line decides
-      if (runs && (!text || flat.split(lt[2]).length > 2)) return { tier: "B", why: "script not readable" };
+      const takes = /(?:^|[\\s;&|"'])(?:\\S*[\\/\\\\])?(?:bash|sh|zsh|dash|python3?|node|perl|ruby|powershell|pwsh)(?:\\.exe)?["']?(?:\\s+-\\S+)*?(?:\\s+-s?(?=["'\\s]|$)|\\s*$)/.test(payload); // bash -s, python -
+      if (runs && !text) return takes ? { tier: "A", why: "a script this guard cannot read" } : { tier: "B", why: "script not readable", text: about.join("\\n") };
+      if (runs && !wrote && flat.split(lt[2]).length > 2) return { tier: "B", why: "script not readable", text: [...about, ...segs.map((x) => x.s).filter((x) => x.includes(lt[2])), remoteCode(text)].join("\\n") };
       ins.push(text);
     }
     if (segs[k].op === "|") {
-      if (runs) return { tier: "B", why: "script from a pipe" };
+      const from = segs[k - 1].s, hdp = /^cat$/.test(cmdWordOf(from)) && /<<__HD(\\d+)__/.exec(from); // cat <<EOF | ssh host python -
+      if (runs && !hdp) return { tier: "B", why: "script from a pipe" };
+      if (hdp) ins.push(docs[+hdp[1]]);
       for (let b = k; b > 0 && segs[b].op === "|"; b--) {
         const prod = segs[b - 1].s;
         ins.push(prod);
@@ -273,6 +284,17 @@ function remoteJudge(cmd, OLD, readFile, seen) {
       if (r2) return { tier: "A", why: "stdin: " + r2 };
     }
   }
+  // the ssh stands in a heredoc: a script this line writes for later. It is judged as a line of its own
+  if (!found) for (const d of docs) {
+    const r = /\\b(?:ssh|plink|psexec(?:64)?|paexec|winrs)\\b/.test(d) ? remoteJudge(d, OLD, readFile, seen) : null;
+    if (r && r.why !== "no ssh segment") { found = true; if (r.tier === "B" || r.why) return r; }
+  }
   return found ? { tier: "A", why: null } : { tier: "B", why: "no ssh segment" };
+}
+
+// Code (python, node) for the change patterns of the whole-line test: its > and >= compare numbers, they redirect nothing - unless it
+// runs a shell (23/12: 10 of the 23 calls the new word reader stopped were read-only SQL with "SaleDate >= ..." in it).
+function remoteCode(text) {
+  return /\\bsubprocess\\b|\\bos\\.(?:system|popen)\\b|\\bchild_process\\b|\\bexec(?:Sync|File|FileSync)?\\s*\\(|\\bspawn(?:Sync)?\\s*\\(|\\bPopen\\b/.test(text) ? text : String(text).replace(/[=-]>|>{1,2}=?/g, " ");
 }
 `;

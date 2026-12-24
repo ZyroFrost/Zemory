@@ -1,14 +1,33 @@
 // Part 3 of the guard.cjs source (guard-gen.ts joins the parts in order; cut by line so the output is unchanged).
-export const GUARD_SRC_3 = `function cmdWordOf(seg) {
-  for (const raw of seg.trim().split(/\\s+/)) {
-    const tok = raw.replace(/^[({]+/, "").replace(/^["']|["']$/g, ""); // \`(rm x)\` · \`{ rm x; }\`: the word is rm (07/12)
-    if (!tok) continue;
-    if (/^[A-Za-z_][\\w]*=/.test(tok)) continue;
-    const name = tok.replace(/\\\\/g, "/").split("/").pop() || "";
-    if (SEG_WRAPPER.test(name)) continue;
-    return name.toLowerCase();
+export const GUARD_SRC_3 = `// The name a word runs: its folder and its .exe / .cmd / .bat dropped.
+const cmdName = (t) => (String(t).replace(/^["']|["']$/g, "").replace(/\\\\/g, "/").split("/").pop() || "").replace(/\\.(?:exe|cmd|bat)$/i, "").toLowerCase();
+// The option of a wrapper that takes the next word as its value (nice -n 10, sudo -u x, timeout -k 5).
+const WRAP_VALUE = { timeout: /^(-k|--kill-after|-s|--signal)$/, nice: /^(-n|--adjustment)$/, sudo: /^(-[ughpCDRT]|--user|--group|--host)$/, doas: /^-[uC]$/, env: /^(-u|--unset|-C|--chdir)$/, stdbuf: /^-[ioe]$/, time: /^-[fo]$/, exec: /^-a$/, ionice: /^-[cnp]$/ };
+// The command name of a segment, read the way the shell reads it: assignments, wrappers and their options are passed over, a quoted
+// name keeps its spaces ("C:/Program Files/Git/bin/bash.exe"), a bracket before it is no part of it.
+// 23/12: the word was the first token as written, so a push, a delete or a reset behind "timeout 60", "nice -n 10", "$out =" or an assignment
+// with a space in it, and every "python.exe -c" / "powershell.exe -Command", passed: nothing on those lines was judged.
+function cmdWordOf(seg) { return cmdParts(seg).name; }
+// name = the command, text = the segment from that command on (what is left when the wrappers are taken off).
+function cmdParts(seg) {
+  let s = String(seg).trim(), wrap = "", timed = false;
+  for (let i = 0; i < 80 && s; i++) {
+    const skip = /^[({]+\\s*/.exec(s) || /^\\$[\\w:]+\\s*[-+]?=(?!=)\\s*/.exec(s) || /^[A-Za-z_]\\w*\\+?=(?:"(?:[^"\\\\]|\\\\.)*"|'[^']*'|\\$\\([^)]*\\)|[^\\s"'])*(?:\\s+|$)/.exec(s);
+    if (skip && skip[0]) { s = s.slice(skip[0].length); continue; }
+    const q = /^(["'])((?:(?!\\1)[\\s\\S])+)\\1(?=[\\s;|&)}]|$)/.exec(s), word = q ? q[0] : /^\\S+/.exec(s)[0], raw = q ? q[2] : word.replace(/^["']|["']$/g, ""), text = s;
+    s = s.slice(word.length).trim();
+    if (wrap && raw.startsWith("-")) {
+      if (wrap === "command" && /^-[vV]/.test(raw)) return { name: "command", text }; // it only asks where a command is
+      if (WRAP_VALUE[wrap] && WRAP_VALUE[wrap].test(raw)) s = s.replace(/^(?:"[^"]*"|'[^']*'|\\S+)\\s*/, "");
+      continue;
+    }
+    if (wrap === "timeout" && !timed) { timed = true; if (/^[\\d$.]/.test(raw)) continue; }
+    const name = cmdName(raw);
+    if (!name) continue;
+    if (!q && SEG_WRAPPER.test(name)) { wrap = name; timed = false; continue; }
+    return { name: /^\\$\\{?py(?:thon)?\\d?\\}?$/.test(name) ? "python" : /^\\$\\{?node\\}?$/.test(name) ? "node" : name, text }; // "$PY" -c "..."
   }
-  return "";
+  return { name: "", text: "" };
 }
 
 // An interpreter segment CARRIES CODE when it takes code inline (\`-c\` · \`-e\` · \`--eval\` · \`-Command\` · \`/c\` · \`-\`) or names
@@ -16,8 +35,10 @@ export const GUARD_SRC_3 = `function cmdWordOf(seg) {
 // of the line to that program as DATA: \`node tool.js '{"cmd":"rm build.log"}'\` deletes nothing (2026-10-19, a JSON
 // payload was blocked as a delete). Flags inside quotes are data too; a quoted script name stays "carries code".
 function interpCarriesCode(seg) {
-  const toks = seg.replace(/'[^']*'|"(?:[^"\\\\]|\\\\.)*"/g, " Q ").trim().split(/\\s+/);
-  const at = toks.findIndex((t) => SEG_INTERP.test(t.replace(/\\\\/g, "/").split("/").pop() || ""));
+  // a quoted program ("C:/x y/node.exe" tool.js '{...}') is read by its name, every other quoted word is data
+  const toks = seg.replace(/^([\\s({]*)(["'])((?:(?!\\2)[\\s\\S])+)\\2/, (all, a, b, c) => (SEG_INTERP.test(cmdName(c)) ? a + cmdName(c) : all))
+    .replace(/'[^']*'|"(?:[^"\\\\]|\\\\.)*"/g, " Q ").trim().split(/\\s+/);
+  const at = toks.findIndex((t) => SEG_INTERP.test(cmdName(t)));
   if (at < 0) return true;
   const rest = toks.slice(at + 1);
   if (rest.some((t) => /^(-c|-e|--eval|-p|--print|-command|-encodedcommand|-ec|\\/c|\\/k|-)$/i.test(t) || /^--eval=/i.test(t))) return true;
@@ -164,6 +185,7 @@ function checkBash(cmd) {
       deny("BLOCKED (guard layer 1): \`git push\` - push only when the user says so (Rule_Gate_50_Git)." +
         "\\nDid the user just say so? -> create the flag \`" + POLICY.flags_dir + "/" + POLICY.flags.push + "\` and run again (one use).");
     }
+    pushBreaks(bare);
   }
 
   if (hitsIn(bare, GIT_WORD, new RegExp(GIT_CMD + "[^\\\\n;|&]*\\\\bcommit\\\\b[^\\\\n;|&]*(--no-verify|\\\\s-n\\\\b)"))) {
@@ -231,7 +253,8 @@ function checkBash(cmd) {
   const MASS_CMDS = /^(find|git|robocopy|xargs|get-childitem|gci|ls|dir|remove-item|ri|rm|rsync)$/;
   // a sweep of the agent's own scratch (the session's folder, a _scratch_* path) is no user data: no flag (plan/27 §2h c)
   const MASS_TARGET_CMDS = /^(find|get-childitem|gci|ls|dir|remove-item|ri|rm|rmdir|rd|del|erase|xargs)$/;
-  if ((anyCmdIs(bare, MASS_CMDS) || SEG_INTERP.test(cmdWordOf(bare))) && MASS_DEL.test(bare) &&
+  const LINE_MASS = new RegExp(MASS_DEL.source.split("|").filter((p) => !/rmSync|rmtree/.test(p)).join("|"), "i");
+  if ((anyCmdIs(bare, MASS_CMDS) || anyCmdIs(bare, SEG_INTERP)) && LINE_MASS.test(dropInlineCode(bare)) &&
       !scratchOnly(deleteTargets(bare, MASS_TARGET_CMDS)) && !consumeFlag("delete", bare)) {
     deny("BLOCKED (guard layer 1): MASS deletion (a whole-tree sweep) - irreversible, and Rule_Gate_10_DestructiveOps requires asking the user first." +
       flagTip("delete"));
