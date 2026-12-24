@@ -21,6 +21,9 @@ export const UNCLAIMED = new RegExp(B + "(?:chưa|không|ko|chẳng|nếu|khi|l�
 export const ASKS_IT = new RegExp("^(?: (?:gì|nào|đâu|những gì))" + E + "|" + B + "chưa(?: nữa)?[\\s\\p{P}]*$|^\\s*(?:chưa|không|ko)" + E, "iu");
 export const WHICH = new RegExp(B + "(?:nào|gì|đâu)\\s*$", "iu");
 
+/** a line about lines of that kind ("93 dòng nói bạn đã duyệt") tells of the words, it claims nothing (24/12: the report of this very check was blocked) */
+export const TELLS = new RegExp(B + "(?:dòng|câu|chữ|đoạn|lines?|sentences?)(?: nào)? (?:nói|viết|ghi|bảo|that says?|saying)(?: rằng| là)?\\s*$", "iu");
+
 /** What the person picked in a question dialog of the host. */
 export function pickedIn(file: string): string[] {
   const out: string[] = [];
@@ -36,7 +39,7 @@ export function claimsIn(reply: string): string[] {
   const bare = (l: string): string => l.replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|`[^`\n]*`/g, " ").replace(/\*\*|__/g, "");
   return reply.normalize("NFC").replace(/```[\s\S]*?```/g, "").split("\n").filter((l) => !/^\s*>/.test(l) && bare(l).split(/(?<=[.!?;:])\s+/).some((s) => {
     const m = CLAIMED.exec(s);
-    return m !== null && !/\?[\s*_)]*$/.test(s) && !ASKS_IT.test(s.slice(m.index + m[0].length)) && !WHICH.test(s.slice(0, m.index)) && !UNCLAIMED.test(s.slice(0, m.index).split(",").pop() || "");
+    return m !== null && !/\?[\s*_)]*$/.test(s) && !ASKS_IT.test(s.slice(m.index + m[0].length)) && !WHICH.test(s.slice(0, m.index)) && !TELLS.test(s.slice(0, m.index)) && !UNCLAIMED.test(s.slice(0, m.index).split(",").pop() || "");
   }));
 }
 
@@ -63,4 +66,4 @@ export function replyClaimsWord(reply: string, file: string): string | null {
 }
 
 /** All of the above as plain script, after the sources of person-word.ts and relayed-word.ts. */
-export const claimedWordSource = (): string => scriptOf({ CLAIMED, UNCLAIMED, ASKS_IT, WHICH }, {}, [pickedIn, claimsIn, replyClaimsWord]);
+export const claimedWordSource = (): string => scriptOf({ CLAIMED, UNCLAIMED, ASKS_IT, WHICH, TELLS }, {}, [pickedIn, claimsIn, replyClaimsWord]);
