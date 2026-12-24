@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 95
+version: 96
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -40,7 +40,9 @@ description: The report pages of an app - what a page of figures, charts and tab
   several visuals. [rp-one-screen]
 - **A page leaves no empty screen** (v95): on a screen it holds on, the lowest visual of the page reaches the foot of the page
   area, within 40 px. The panels grow to fill the height, or another panel of the page's content is added; a band of empty
-  screen under the last line is never left. A page the person lets scroll (`data-rp-scroll`) is not judged. [rp-page-fill]
+  screen under the last line is never left. Content standing under the page (a paged list below its charts) counts (v96): the
+  lowest visual stands within 40 px of it, and it reaches the foot itself within 40 px. A page the person lets scroll
+  (`data-rp-scroll`) is not judged. [rp-page-fill]
 
 ## 1. Percentages
 
