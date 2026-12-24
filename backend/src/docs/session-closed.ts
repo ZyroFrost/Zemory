@@ -7,15 +7,20 @@ import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, s
 import { basename, dirname, join } from "node:path";
 
 /**
- * The work a transcript holds that no close covers: null = nothing to close (no file was changed, or harness-session-close ran
- * and no file was changed for a later request). A run with no person in it (`claude -p`) has no session to come back to.
- * Only edits made since the rule began count (the person 22/12: "only from now on, not the old sessions"): a session whose work
+ * The work a transcript holds that no close covers: null = nothing to close (nothing was changed, or it was closed or written
+ * down and nothing was changed after that). A run with no person in it (`claude -p`) has no session to come back to.
+ * Closed: harness-session-close ran. Written down: `05_CHANGES.md` was edited, or committed through the shell. Work: a file edit, or a
+ * commit made through the shell (most edits are made there); the agent's own scratch and a commit of harness copies are none.
+ * Measured 23/12: a session with its ledger committed and the tree clean was sent back to for two notes in its scratch folder.
+ * Only work done since the rule began counts (the person 22/12: "only from now on, not the old sessions"): a session whose work
  * is older is never reopened just to be closed. The time is the line's own, so a touched file does not bring an old session back.
  * Plain JavaScript on purpose, with no outside name: its text is copied into the guard.
  */
-export function workNotClosed(text: string): { edits: number; closedBefore: boolean } | null {
+export function workNotClosed(text: string): { edits: number; closedBefore: boolean; last: string[] } | null {
   const since = Date.parse("2026-12-22T10:30:00Z"); // 17:30 local, the moment it was said
-  let edits = 0, closed = false, asked = false, person = false;
+  const scratch = /[\\/](temp|tmp|scratchpad)[\\/]|_scratch_/i, ledger = /05_CHANGES\.md/;
+  const git = /(^|[\n;&|({])\s*((do|then|else)\s+)?(timeout\s+\d+\s+)?git\s+(-C\s+("[^"]*"|\S+)\s+)?(add|commit)\b[^\n;]*/g;
+  let done: string[] = [], closed = false, quiet = false, person = false;
   for (const line of text.split("\n")) {
     if (line.indexOf('"type":"user"') < 0 && line.indexOf('"tool_use"') < 0) continue;
     let o;
@@ -25,22 +30,34 @@ export function workNotClosed(text: string): { edits: number; closedBefore: bool
     const c = o.message && o.message.content;
     if (o.type === "user") {
       if (o.isMeta || typeof c !== "string") continue;
-      if (/<command-name>\/?(harness-)?session-close</.test(c)) { edits = 0; closed = true; asked = false; }
-      else if (!/^\s*<(command-|local-command|task-notification|system-reminder)/.test(c)) asked = true;
+      if (/<command-name>\/?(harness-)?session-close</.test(c)) { done = []; closed = quiet = true; }
+      else if (!/^\s*<(command-|local-command|task-notification|system-reminder)/.test(c)) quiet = false;
       continue;
     }
     if (o.type !== "assistant" || !Array.isArray(c)) continue;
     for (const b of c) {
       if (b.type !== "tool_use") continue;
+      const input = b.input || {};
       // the close itself writes the ledgers: what it changes before the next request is part of it
-      if (b.name === "Skill" && /session-close$/.test(String((b.input && b.input.skill) || ""))) { edits = 0; closed = true; asked = false; }
-      else if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name) && (!closed || asked) && !(Date.parse(o.timestamp) < since)) edits++;
+      if (b.name === "Skill" && /session-close$/.test(String(input.skill || ""))) { done = []; closed = quiet = true; continue; }
+      let work = "";
+      if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(b.name)) {
+        const file = String(input.file_path || input.notebook_path || "");
+        if (ledger.test(file)) { done = []; closed = true; }
+        else if (!scratch.test(file)) work = file.split(/[\\/]/).pop() || "a file";
+      } else if (/^(Bash|PowerShell)$/.test(b.name)) {
+        const run = (String(input.command || "").match(git) || []).join("\n");
+        if (!/\bcommit\b/.test(run)) continue;
+        if (ledger.test(run)) { done = []; closed = true; }
+        else if (!/docs[\\/]agent[\\/]0[123]_/.test(run)) work = "commit " + ((/-m\s+\S?["']([^"\n]{1,60})/.exec(run) || [])[1] || "");
+      }
+      if (work && !quiet && !(Date.parse(o.timestamp) < since)) done.push(work.trim());
     }
   }
-  return person && edits ? { edits, closedBefore: closed } : null;
+  return person && done.length ? { edits: done.length, closedBefore: closed, last: Array.from(new Set(done)).slice(-3) } : null;
 }
 
-export interface Unclosed { id: string; title: string; at: Date; edits: number; closedBefore: boolean; live: boolean }
+export interface Unclosed { id: string; title: string; at: Date; edits: number; closedBefore: boolean; last: string[]; live: boolean }
 
 /**
  * When the agent last answered in a session: the time on its last assistant line, 0 when it has none. Never the file's own time:
@@ -80,7 +97,7 @@ export function unclosedBefore(transcript: string, self: string, running: (id: s
     if (!/"entrypoint":"(?!sdk-cli)/.test(text)) continue; // a run with no person in it
     const open = workNotClosed(text), id = f.slice(0, -6);
     // a session opened and left with nothing done is not the last one worked in: the one before it is judged
-    if (!open && !/"name":"(Edit|Write|MultiEdit|NotebookEdit|Skill)"/.test(text)) continue;
+    if (!open && !/"name":"(Edit|Write|MultiEdit|NotebookEdit|Skill)"|\bgit [^"\\]*\bcommit\b/.test(text)) continue;
     if (!open) return null;
     return { id, title: [...text.matchAll(/"customTitle"\s*:\s*"([^"]+)"/g)].at(-1)?.[1] ?? "", at, ...open, live: running(id) };
   }
@@ -107,8 +124,8 @@ export function unclosedNotice(u: Unclosed): { person: string; agent: string } {
   const name = u.title || u.id;
   const back = u.live ? "phiên đó đang mở ở cửa sổ khác, quay lại cửa sổ đó" : `đóng phiên này rồi chạy: claude --resume ${u.id}`;
   return {
-    person: `⚠ PHIÊN CŨ CHƯA CHỐT: ${name} (ghi lần cuối ${when}, ${u.edits} lần sửa file ${u.closedBefore ? "sau lần chốt gần nhất" : "chưa chốt"}). Đừng làm ở phiên mới này: ${back}`,
-    agent: `[zemory] Rule_Gate_106_ResumeUnclosed: this is a NEW session, and the repo's last session is not closed: ${name} (${u.id}, last written ${when}, ${u.edits} file edits no harness-session-close covers${u.live ? ", still running in another window" : ""}). ` +
+    person: `⚠ PHIÊN CŨ CHƯA CHỐT: ${name} (ghi lần cuối ${when}, ${u.edits} thay đổi chưa vào sổ${u.closedBefore ? " sau lần chốt gần nhất" : ""}: ${u.last.join(" · ")}). Đừng làm ở phiên mới này: ${back}`,
+    agent: `[zemory] Rule_Gate_106_ResumeUnclosed: this is a NEW session, and the repo's last session is not closed: ${name} (${u.id}, last written ${when}, ${u.edits} change(s) no close covers: ${u.last.join(" · ")}${u.live ? ", still running in another window" : ""}). ` +
       `The first reply says so before anything else, in the person's language, and gives the way back: ${u.live ? "the window it runs in" : `\`claude --resume ${u.id}\``}. No work is started here until the person has answered; only their own word, after that warning, lets this session go on.`,
   };
 }

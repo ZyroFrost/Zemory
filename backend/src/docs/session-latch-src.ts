@@ -234,7 +234,7 @@ function judge(cmd, pr, sdir, pdir, now) {
     const same = prior.title && nameOf(cmd) && prior.title.toLowerCase() === String(nameOf(cmd)).toLowerCase();
     why.push("  - " + launch.repo + " already has a session to resume: " + (prior.title || "(no title)") + " (" + prior.id + ", last written " + at + ", " +
       prior.mb.toFixed(1) + " MB)" + (same ? " - the SAME name as this launch" : "") + " => resume it: claude --resume " + prior.id +
-      " (in the same launch line, in place of a new session)" + (prior.unclosed ? ". It is NOT CLOSED: " + prior.unclosed + " file edits no harness-session-close covers (Rule_Gate_106_ResumeUnclosed)" +
+      " (in the same launch line, in place of a new session)" + (prior.unclosed ? ". It is NOT CLOSED: " + prior.unclosed + " change(s) no close covers (Rule_Gate_106_ResumeUnclosed)" +
       (prior.full ? "; it is spent (" + prior.full + "), so resume it to run harness-session-close, then zemory next" : "") : "") + "; never a second session of one repo, and no flag opens one: a new one only once that session is closed and spent (compacted and closed since, or its context at " +
       "its close point, the threshold setting of where its model compacts).");
   }
