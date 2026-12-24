@@ -142,6 +142,13 @@
   on the newest month the next time; a newer last day moves the period with it. [date-relative] The three quick picks are
   one group of the frame's switch (v56) - grey glass framed at rest, the chosen one in the accent fill with the sheen, as the
   view switch, never the outlined accent button - spanning the row of the two dates in three equal parts. [date-quick-even]
+- **The cuts of a period are four, in one order** (v152): where a page lets the person choose how the period is cut, the cuts
+  are of week · month · quarter · year (values `week`, `month`, `quarter`, `year`), in that order, a page offering only those it
+  can draw. They stand inside the one period filter (filter-kind) as row 1, above the quick periods, one group of the frame's
+  switch as wide as the quick periods in equal parts - four cuts stand on the four columns under them - and the chosen cut is
+  lit as a chosen quick period is. A cut the page cannot draw for the period held is dimmed with its reason on hover
+  (`Option.disabled`, `Option.tip`), never hidden. The frame draws all of it (shell 1.84.0 `DateRange` `grains`); an app
+  hands the values and their names, and never draws a cut control of its own. [date-grain-four]
 - **A person reads names, never codes:** a pick list, a filter, a badge or an action name shows the name of a value from the
   dictionaries, never its stored code (`data_query`, `login_ok`); a code outside the list reads as "Other action". The action
   codes are the family's closed list (the app contract of the family database): the app keeps that list with a name for each code in every

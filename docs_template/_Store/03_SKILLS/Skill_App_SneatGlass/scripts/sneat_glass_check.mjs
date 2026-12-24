@@ -2041,6 +2041,42 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
+  // (v152) the cuts of a period: week, month, quarter, year in that order, row 1 over the quick periods, the chosen one lit
+  {
+    id: 'date-grain-four',
+    rule: 'the cuts of a period filter are of week, month, quarter, year, in that order, in one row above the quick periods and as wide as them - as many cuts as quick periods stand each on the column under it, else in equal parts - the chosen cut lit as the chosen quick period',
+    check: `(() => {
+      const ORDER = ['week', 'month', 'quarter', 'year'];
+      for (const g of document.querySelectorAll('.date-grain')) {
+        const bs = [...g.children].filter(b => b.matches('button') && b.getClientRects().length);
+        if (bs.length < 2) continue;
+        const vals = bs.map(b => b.dataset.grain || b.id.split('-grain-')[1] || '');
+        const odd = vals.find(v => !ORDER.includes(v));
+        if (odd !== undefined) return 'a cut of the period is "' + odd + '", not one of week, month, quarter, year';
+        const rank = vals.map(v => ORDER.indexOf(v));
+        if (rank.some((r, i) => i && r <= rank[i - 1])) return 'the cuts stand ' + vals.join(', ') + ', not in the order week, month, quarter, year';
+        const w = bs.map(b => b.getBoundingClientRect().width);
+        const q = g.parentElement && g.parentElement.querySelector('.date-quick');
+        const qs = q && q.getClientRects().length ? [...q.children].filter(b => b.matches('button') && b.getClientRects().length) : [];
+        if (qs.length === bs.length) {
+          // as many cuts as quick periods: each cut on the column of the one under it (a long name may widen a column of both rows)
+          const off = bs.findIndex((b, i) => { const a = b.getBoundingClientRect(), c = qs[i].getBoundingClientRect(); return Math.abs(a.left - c.left) > 2 || Math.abs(a.width - c.width) > 2; });
+          if (off >= 0) return 'the cut "' + vals[off] + '" does not stand on the column of the quick period under it (' + w.map(Math.round).join(' / ') + ' px over ' + qs.map(b => Math.round(b.getBoundingClientRect().width)).join(' / ') + ' px)';
+        } else if (Math.max(...w) - Math.min(...w) > 2) return 'the cuts are not equal (' + w.map(Math.round).join(' / ') + ' px)';
+        if (q && q.getClientRects().length) {
+          const a = g.getBoundingClientRect(), b = q.getBoundingClientRect();
+          if (a.bottom > b.top + 1) return 'the cuts do not stand in a row of their own above the quick periods';
+          if (Math.abs(a.width - b.width) > 2 || Math.abs(a.left - b.left) > 2) return 'the row of cuts spans ' + Math.round(a.width) + ' px, the quick periods under it ' + Math.round(b.width) + ' px';
+        }
+        const on = bs.find(b => b.getAttribute('aria-pressed') === 'true'), off = bs.find(b => b.getAttribute('aria-pressed') !== 'true' && !b.disabled);
+        if (on && off) {
+          const ca = getComputedStyle(on), cb = getComputedStyle(off);
+          if (ca.backgroundImage === cb.backgroundImage && ca.backgroundColor === cb.backgroundColor) return 'the chosen cut "' + (on.textContent || '').trim() + '" is not lit: it wears the fill of the others';
+        }
+      }
+      return true;
+    })()`,
+  },
   // (v50, the user 09/11: "the reference design is white")
   {
     id: 'menu-pill-glass',
