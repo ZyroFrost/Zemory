@@ -32,7 +32,9 @@ const VI_RHYME_ONLY = new Set(("ieu iem ien ieng iep iet iec ia iu uong uon uoc 
   "oai oan oang oanh oac oach oam oap oat oay oe oen oeo oet oong ao au uu inh ich anh ach enh ech ua").split(" "));
 const VI_WORD = new Set(["khong", "duoc", "nguoi", "viec", "tieng", "nhieu", "truong", "thuong", "phuong", "huong", "duong",
   "luong", "tuong", "chuong", "muon", "ket", "thiet", "dien", "diem", "kiem", "hien", "chuyen", "quyen", "tuyen", "nguon",
-  "thuoc", "buoc", "cuoc", "nuoc", "truoc", "suot", "luot", "doan", "loai", "ngoai", "xuat", "mot", "cua", "cho", "voi"]);
+  "thuoc", "buoc", "cuoc", "nuoc", "truoc", "suot", "luot", "doan", "loai", "ngoai", "xuat", "mot", "cua", "cho", "voi",
+  // 24/12: the Vietnamese names it let through among 22,431 file names of 33 repos, and one of a session
+  "luat", "thuat", "mang", "cai", "rui"]);
 function viMarked(w) {
   if (VI_WORD.has(w)) return true;
   if (/^(ngh|ng|nh|kh|gh)/.test(w)) return true;

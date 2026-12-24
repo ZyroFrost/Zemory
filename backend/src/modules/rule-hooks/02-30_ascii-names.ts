@@ -1,8 +1,11 @@
-// 02-30 — identifiers and file names are ASCII English: a NEW file/folder with a non-ASCII name, or a new
-// declaration whose name has diacritics or an unmistakable Vietnamese syllable.
+// 02-30 — identifiers and file names are ASCII English: a NEW file, folder, git branch or workflow whose name is not ASCII or
+// is Vietnamese without its marks (whichever tool or command names it: command-names.ts), or a new declaration whose name has
+// diacritics or an unmistakable Vietnamese syllable.
 import { hook, VI_NAME_JUDGE } from "./shared.js";
+import { COMMAND_NAMES } from "./command-names.js";
+import { SHELL_WRITES } from "./shell-writes.js";
 
-export default hook("02-30_ascii-names.cjs", VI_NAME_JUDGE + String.raw`
+export default hook("02-30_ascii-names.cjs", VI_NAME_JUDGE + SHELL_WRITES + COMMAND_NAMES + String.raw`
 const DECL = /(?:const|let|var|function|class|interface|type|enum|def)\s+([A-Za-z_$À-￿][\w$À-￿]*)/g;
 const ID_A = new Set(["khong", "duoc", "nguoi", "viec", "tieng", "nhieu", "truong", "thuong", "phuong", "huong", "duong",
   "luong", "tuong", "chuong", "muon", "ket", "thiet", "dien", "diem", "kiem", "hien", "chuyen", "quyen", "tuyen", "nguon",
@@ -14,29 +17,31 @@ function strip(src, py) {
     .replace(new RegExp(BT + "(?:\\\\[\\s\\S]|[^" + BT + "\\\\])*" + BT, "g"), " ")
     .replace(/'(?:\\[\s\S]|[^'\\\n])*'/g, " ").replace(/"(?:\\[\s\S]|[^"\\\n])*"/g, " ");
 }
-const NEW_DIR = /^(mkdir|md|new-item|ni|touch)$/i;
+const notEnglish = (n) => (/[^\x20-\x7E]/.test(n) ? "is not ASCII English" : viName(n) ? "reads as Vietnamese without marks (" + viName(n) + ")" : "");
+const RIGHT = "; the names of files, folders, branches and workflows are English. Right: say in English what it holds (missing-dim-row.csv, not thieu-dong-dim.csv).";
+// what is wrong with one name of commandNames(), "" = nothing
+function badName(root, n) {
+  for (const p of n.branch !== undefined ? n.branch.split("/") : newParts(root, n.abs)) {
+    if ((n.from || []).includes(p) || !notEnglish(p)) continue;
+    return (n.branch !== undefined ? "the git branch " + n.branch : "creating " + slash(n.abs)) + " - the name '" + p + "' " + notEnglish(p) + RIGHT;
+  }
+  return "";
+}
 function check(payload, root, policy) {
   try {
-    const ti = payload.tool_input || {};
+    const ti = payload.tool_input || {}, cwd = payload.cwd || root;
     if (typeof ti.command === "string" && ti.command) {
-      for (const seg of ti.command.split(/[\n;&|]+/)) {
-        const toks = seg.trim().split(/\s+/);
-        if (!toks.length || !NEW_DIR.test(toks[0].replace(/^.*[\\/]/, ""))) continue;
-        for (const t of toks.slice(1)) {
-          const tok = t.replace(/^["']|["']$/g, "");
-          if (!tok || tok.startsWith("-")) continue;
-          const last = tok.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || "";
-          const vi = viName(last);
-          if (!/[^\x20-\x7E]/.test(tok) && !vi) continue;
-          if (!inside(relOf(root, tok))) continue;
-          return blocked(root, policy, "02-30", "creating " + tok + " - a file or folder name in the repo is ASCII English" +
-            (vi ? " ('" + last + "' reads as Vietnamese without marks: " + vi + ")" : "") + ".");
-        }
-      }
-      return null;
+      const bad = commandNames(ti.command, cwd, payload.tool_name).map((n) => badName(root, n)).find(Boolean);
+      return bad ? blocked(root, policy, "02-30", bad) : null;
     }
+    // the script of a workflow is saved as a file under its meta.name
+    const flow = payload.tool_name === "Workflow" && /\bmeta\s*=\s*\{[\s\S]{0,600}?\bname\s*:\s*(['"\x60])([^'"\x60\n]+)\1/.exec(String(ti.script || ""));
+    if (flow && notEnglish(flow[2])) return blocked(root, policy, "02-30", "the workflow name '" + flow[2] + "' " + notEnglish(flow[2]) + ", and its script file is saved under it" + RIGHT);
     const e = edit(payload, root);
-    if (!e) return null;
+    if (!e) {
+      const bad = /^(Write|Edit|MultiEdit|NotebookEdit)$/.test(payload.tool_name || "") && badName(root, { abs: path.resolve(cwd, ti.file_path || ti.notebook_path || "") });
+      return bad ? blocked(root, policy, "02-30", bad) : null;
+    }
     // Names first: the exemption below is for the CONTENT of harness files (written in Vietnamese), never for the name of
     // a new file or folder — a rule folder named in Vietnamese without marks slipped through it.
     if (!e.exists) {
