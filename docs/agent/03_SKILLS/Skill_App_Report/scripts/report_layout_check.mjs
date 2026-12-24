@@ -1312,7 +1312,9 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
   // (v95, Dashboard 24/12: "trang này bị trống là ko dc" - two Top 10 lists ended at 304 px of a 908 px screen) the lowest visual of
   // a page reaches the foot of the page area: a page shorter than its screen at the screen's foot, a taller one at its own foot.
   // A visual enlarged over the page (fixed) is not counted; a page the person lets scroll is not judged.
-  rule('rp-page-fill', 'a report page leaves no empty screen: its lowest visual reaches the foot of the page area within 40 px - the panels grow to fill it, or another panel of the page is added (v95)', `
+  // (v96, CRM 24/12: two donuts over a paged list that filled the screen read as 331 px of empty page) content standing under the
+  // page in the same scroll frame is no empty screen: two gaps are read, the lowest visual to that content and its end to the foot.
+  rule('rp-page-fill', 'a report page leaves no empty screen: its lowest visual reaches the foot of the page area within 40 px, or the content under the page does (v96) - the panels grow to fill it, or another panel of the page is added (v95)', `
     if (innerWidth < 1200 || innerHeight < 700 || innerWidth < innerHeight) return true;
     const pages = [...document.querySelectorAll('[data-rp-page]')].filter(p => p.getClientRects().length && !p.querySelector('[data-rp-page]'));
     for (const p of pages) {
@@ -1322,7 +1324,14 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       let f = p.parentElement; while (f && f !== document.body && f !== document.documentElement && !/(auto|scroll)/.test(getComputedStyle(f).overflowY)) f = f.parentElement;
       const own = f && f !== document.body && f !== document.documentElement;
       const foot = own ? box(f).bottom : innerHeight, end = box(p).bottom, low = Math.max(...shown.map(v => box(v).bottom));
-      const gap = (end > foot + 8 ? end : foot) - low;
+      const under = [];
+      for (let e = p; e && e !== f && e !== document.body; e = e.parentElement) for (let s = e.nextElementSibling; s; s = s.nextElementSibling) {
+        if (!s.getClientRects().length || /^(fixed|absolute)$/.test(getComputedStyle(s).position)) continue;
+        const r = box(s); if (r.height > 8 && r.width > 8 && r.top >= end - 8 && (txt(s) || s.matches('svg, canvas, img') || s.querySelector('svg, canvas, img'))) under.push(r);
+      }
+      const next = under.length ? Math.min(...under.map(r => r.top)) : 0, last = under.length ? Math.max(...under.map(r => r.bottom)) : 0;
+      if (under.length && next - low <= 40 && foot - last > 40) return 'an empty band of ' + Math.round(foot - last) + ' px under the content below a page: ' + (p.dataset.rpPage || txt(p.querySelector('[data-rp-title]') || p).slice(0, 40)) + ' - grow that content to the foot of the page area';
+      const gap = (under.length ? next : end > foot + 8 ? end : foot) - low;
       if (gap > 40) return 'an empty band of ' + Math.round(gap) + ' px under the last visual of a page: ' + (p.dataset.rpPage || txt(p.querySelector('[data-rp-title]') || p).slice(0, 40)) + ' - grow the panels to the foot of the page, or add a panel of the page';
     }
     return true;`),

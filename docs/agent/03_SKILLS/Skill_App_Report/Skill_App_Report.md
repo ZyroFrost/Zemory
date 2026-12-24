@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 95
+version: 96
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v95 #196d5c985e5a
+from: _Store/03_SKILLS/Skill_App_Report @v96 #a10669879771
 ---
 
 # app-report — the report pages of an app
@@ -41,7 +41,9 @@ from: _Store/03_SKILLS/Skill_App_Report @v95 #196d5c985e5a
   several visuals. [rp-one-screen]
 - **A page leaves no empty screen** (v95): on a screen it holds on, the lowest visual of the page reaches the foot of the page
   area, within 40 px. The panels grow to fill the height, or another panel of the page's content is added; a band of empty
-  screen under the last line is never left. A page the person lets scroll (`data-rp-scroll`) is not judged. [rp-page-fill]
+  screen under the last line is never left. Content standing under the page (a paged list below its charts) counts (v96): the
+  lowest visual stands within 40 px of it, and it reaches the foot itself within 40 px. A page the person lets scroll
+  (`data-rp-scroll`) is not judged. [rp-page-fill]
 
 ## 1. Percentages
 
