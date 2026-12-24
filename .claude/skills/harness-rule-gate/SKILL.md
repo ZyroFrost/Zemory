@@ -1,17 +1,17 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 19
+version: 20
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
-from: _Store/03_SKILLS/Skill_Harness_RuleGate @v19 #aae26a6b7f85
+from: _Store/03_SKILLS/Skill_Harness_RuleGate @v20 #b09bc4279efe
 ---
 
 # harness-rule-gate — writing a law and building its machine check
 
 > Runs only once the requester has approved (in any session, quoted verbatim) adding or changing a law (`Rule_Gate_79_HarnessEdit`). Naming and where each piece lives:
-> `docs_template/_Store/README.md`. Closing a door that missed (§6) needs no further approval: recording the missed case is the fix.
+> `docs_template/_Store/README.md`.
 
 ## 0. What a law holds — the law spec (read whole before touching a law: `Rule_Gate_103_LawSpecFirst`)
 
