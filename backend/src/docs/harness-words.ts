@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { STORE_DIR } from "./store.js";
+import { SAID, VOICE } from "../modules/rule-hooks/02-27_spec-voice.js";
 
 // the same reading as hook 02-27: quoted or code text is a mention; the stockroom words are plain business Vietnamese
 const KHO = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng))/u;
@@ -25,9 +26,15 @@ export function hybridLabelLines(text: string): string[] {
   return lines(text).filter((l) => HYBRID.test(l.replace(QUOTED, "")));
 }
 
+/** Lines of `text` that quote a person, date a decision or carry a personal detail - the lists of hook 02-27 itself. */
+export function spokenLines(text: string): string[] {
+  return lines(text).filter((l) => VOICE.some((re) => re.test(l)) || SAID.some((re) => re.test(l)));
+}
+
 const KINDS: { count: (t: string) => number; what: string; fix: string }[] = [
   { count: (t) => bareKhoLines(t).length, what: 'bare "kho"', fix: "write DW or HS, or a word of the vocabulary table" },
   { count: (t) => hybridLabelLines(t).length, what: 'a half-English label ("repo con")', fix: "name the role (`dept`) or say it in one language" },
+  { count: (t) => spokenLines(t).length, what: "a person's words, a dated decision or a personal detail", fix: "state the rule; the words and the day go to 05_CHANGES" },
 ];
 
 /** "<file>: <n> line(s) with <kind> (HEAD had <m>)" for every HS file that got worse than HEAD, per kind. */

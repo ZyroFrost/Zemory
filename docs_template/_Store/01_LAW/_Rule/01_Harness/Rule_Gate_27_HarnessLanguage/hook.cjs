@@ -330,18 +330,22 @@ const STOCK = /(tồn|nhập|xuất|kiểm)\s+kho(?![\p{L}])/giu;
 const HYBRID = /(^|[^\p{L}])repo\s+(?:con|cha)(?![\p{L}])/iu;
 // a word quoted or in code is mentioned, not used: the vocabulary table itself names the banned word that way
 const QUOTED = /"[^"\n]*"|“[^”\n]*”|\x60[^\x60\n]*\x60/g;
+// the lists stand in rule-hooks/02-27_spec-voice.ts: words of a person, dated decisions, personal details; then a role word or a quote beside a day
 const VOICE = [
   /\buser\s+chốt\s+\d{4}-\d{2}-\d{2}/i,
   /\(\s*user\s+chốt\b/i,
   /\buser\b[^\n]{0,30}:\s*\*?["“]/i,
   /\buser\s+(?:nói|bảo|yêu cầu)\s*:?\s*\*?["“]/i,
-  // 04/12: a decision word beside a date, and a quote after "said", are the voice of a ledger without the word "user"
   /(?:^|[^\p{L}])(?:chốt|quyết|duyệt|decided|approved|agreed)(?![\p{L}])[^\n]{0,15}?\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/iu,
   /(?:^|[^\p{L}])(?:nói|bảo|said|says|wrote|asked)\s*:\s*\*?["“]/iu,
-  // personal detail (plan/28 §0o, rule 27 as a gate): an e-mail address (an RFC 2606 example domain is not a contact)
-  // and a path that carries a person's name (a user profile folder, a name.surname folder at a drive root)
   /(?<![\w.])[\w.+-]+@(?![\w.-]*\bexample\b)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/,
-  /\b[A-Za-z]:[\\\/](?:Users[\\\/](?![<*])[^\\\/\s\x60]+|[a-z]+\.[a-z]+[\\\/])/i,
+  /\b[A-Za-z]:[\\/](?:Users[\\/](?![<*])[^\\/\s\x60]+|[a-z]+\.[a-z]+[\\/])/i,
+];
+const SAID = [
+  /(?<![\p{L}-])(?:(?:the\s+)?(?:requester|owner|user)|the\s+person|người\s+(?:dùng|yêu\s+cầu|duyệt|giao\s+việc)|chủ\s+máy)(?![\p{L}])[\s,(]{1,3}(?:ngày\s+|on\s+)?(?!24\/7(?![\d/]))(?!(?:1\/[2-9]|1\/10|2\/[35]|3\/[458]|4\/5)\s+[\p{L}])(?:\d{4}-\d{2}-\d{2}|(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|1[0-2])(?:\/\d{2,4})?)(?![\d/])/iu,
+  /(?<![\d/])(?!24\/7(?![\d/]))(?!(?:1\/[2-9]|1\/10|2\/[35]|3\/[458]|4\/5)\s+[\p{L}])(?:\d{4}-\d{2}-\d{2}|(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|1[0-2])(?:\/\d{2,4})?)(?![\d/])[\s,;]{1,3}(?:lời\s+)?(?:(?:the\s+)?(?:requester|owner|user)|the\s+person|người\s+(?:dùng|yêu\s+cầu|duyệt|giao\s+việc)|chủ\s+máy)(?![\p{L}])/iu,
+  /(?:\(\s*(?:(?:the\s+)?(?:requester|owner|user)|the\s+person|người\s+(?:dùng|yêu\s+cầu|duyệt|giao\s+việc)|chủ\s+máy)|(?<![\p{L}-])(?:(?:the\s+)?(?:requester|owner|user)|the\s+person|người\s+(?:dùng|yêu\s+cầu|duyệt|giao\s+việc)|chủ\s+máy)\s+(?:chốt|dặn|nói|bảo|yêu\s+cầu))\s*:\s*\*?["“]/iu,
+  /(?<![\d/])(?!24\/7(?![\d/]))(?!(?:1\/[2-9]|1\/10|2\/[35]|3\/[458]|4\/5)\s+[\p{L}])(?:\d{4}-\d{2}-\d{2}|(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|1[0-2])(?:\/\d{2,4})?)(?![\d/])(?:\s*[:,–—-]\s*|\s+)\(?\*?["“](?:[^\s"“”]+\s+){2,}[^\s"“”]/u,
 ];
 // The vocabulary holds wherever the repo writes prose, not only on the harness shelves: plans, the two ledgers, case specs,
 // READMEs (2026-10-19: sessions kept writing "kho" in plan and ledger lines the shelf-only scope never saw). History
@@ -371,7 +375,10 @@ function judge(e, root, policy) {
       hybrid.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n") +
       "\nCall it by its English identifier (the role: dept, workspace-manager), or say what the repo is in one language.");
     if (!harness) return null; // the voice of a specification is the shelves' rule; a ledger carries dates by design
-    const bad = e.newLines.filter((l) => VOICE.some((re) => re.test(l)));
+    // a phrase the edit carries over from the text it replaces is older text, left for its own pass
+    const older = (e.removed || "") + "\n" + (e.before || "");
+    const said = (l) => SAID.some((re) => { const m = re.exec(l); return m && !older.includes(m[0]); });
+    const bad = e.newLines.filter((l) => VOICE.some((re) => re.test(l)) || said(l));
     if (!bad.length) return null;
     return blocked(root, policy, "02-27", "new line(s) in " + e.rel + " quote a person, date a decision or carry a personal detail:\n" +
       bad.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n") +
