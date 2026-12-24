@@ -31,6 +31,8 @@ interface Example {
 
 interface Gate {
   hook?: string | string[];
+  /** the hooks of this law the pre-commit latch asks again about every staged source file (precommit-src.ts) */
+  commit?: string | string[];
   conform?: unknown;
   prompt?: { re: string; act?: string };
   read?: Array<{ when: string; prefix?: string; re?: string }>;
@@ -159,8 +161,9 @@ export function gateExampleFindings(root = STORE_DIR): string[] {
         out.push(`${part.id}: gate.json unreadable`);
         continue;
       }
-      if (!gate.hook && !gate.conform && !gate.prompt && !gate.read) continue; // a mark only (guard · test:x …) — run by its own test
       const label = `${part.id} ${part.name}`;
+      for (const h of [gate.commit ?? []].flat()) if (![gate.hook ?? []].flat().includes(h) || !existsSync(join(part.dir, h))) out.push(`${label}: gate.json › commit names ${h}, which is no hook of this part`);
+      if (!gate.hook && !gate.conform && !gate.prompt && !gate.read) continue; // a mark only (guard · test:x …) — run by its own test
       if (!(gate.block ?? []).length || !(gate.pass ?? []).length) {
         out.push(`${label}: needs at least one block and one pass example`);
       }

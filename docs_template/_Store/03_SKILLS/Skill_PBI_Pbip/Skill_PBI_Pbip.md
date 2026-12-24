@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Pbip
 name: pbi-pbip
-version: 37
+version: 38
 type: process
 aka: pbip
 checked: [Rule_Gate_84_PbipOpenCheck, Skill_PBI_White, Rule_Keys_87_NoSilentBlankPage]
@@ -62,7 +62,8 @@ seeing something ugly ⇒ REPORT it, do not reshape it), but **DO apply to `Whit
 
 ### `Legacy` — read only
 Kept byte for byte; it is **the only reference point** proving the `Classic` copy has not drifted. To read the model part convert
-`.pbix` → `.pbip` on **a copy**, never touching the original. Close every Desktop session before converting (§1).
+`.pbix` → `.pbip` in its own folder and close without saving the `.pbix` (`Skill_PBI_Legacy` §3). Close every Desktop session
+before converting (§1).
 
 ### `Classic` — TWO LAYERS OF NAMES, the place most often mixed up
 - 🔴 **Inside the model by the NEW STANDARD:** table · column · measure · measure folder names — things only the builder sees.

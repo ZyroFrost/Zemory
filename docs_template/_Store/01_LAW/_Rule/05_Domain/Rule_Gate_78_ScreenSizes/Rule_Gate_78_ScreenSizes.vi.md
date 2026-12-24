@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_78_ScreenSizes — Mọi app dựng cho một danh sách cỡ màn và được kiểm trên đó
@@ -43,6 +43,8 @@ không ai ghi chính là chỗ vỡ.
   `--widths`, bị chặn một lần mỗi phiên như lời nhắc; chạy lại thì qua, trong lúc các app chuyển dần sang danh sách. `zemory
   conform` (`rule-conform`, chỉ báo) nêu mọi script deploy như vậy theo hiện trạng repo (Do 1).
 - Hook lỗi thì cho qua.
+- Lúc commit, hook soi lại mọi file mã mà commit đó đổi, dòng do ai viết cũng vậy - lệnh shell, script, phiên của repo khác, hay
+  người - và chỉ nhắc điều nó thấy: commit vẫn đi tiếp. File chỉ dời chỗ, hoặc do HS đặt vào, thì không xét.
 - Do 2, 3; judgment: thêm một cỡ vào danh sách trên HS là sửa một skill, còn bố cục trang theo kiểu của nó do các phép đo trình duyệt của kiểu đó ở từng app đo; hook chỉ thấy cỡ trang đặt bằng số.
 
 ## Liên kết

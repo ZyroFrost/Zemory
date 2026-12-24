@@ -1,9 +1,9 @@
 ---
 id: Skill_PBI_Legacy
 name: pbi-legacy
-version: 6
+version: 7
 type: process
-description: Handle the LEGACY copy of a Power BI report - the old system's original file, kept to READ and COMPARE, never edited: dissect a .pbix, convert it to .pbip on a copy, prove a rebuild by md5. Use whenever an old .pbix must be read for its design, measures or sources, or a rebuild must be compared with the original. Not for building a report (that is pbi-classic / pbi-white / pbi-red). Vietnamese triggers - "mổ file cũ", "đọc pbix hệ cũ", "chuyển pbix sang pbip", "so với bản gốc".
+description: Handle the LEGACY copy of a Power BI report - the old system's original file, kept to READ and COMPARE, never edited: dissect a .pbix, convert it to .pbip in its own folder of the repo, prove a rebuild by md5. Use whenever an old .pbix must be read for its design, measures or sources, or a rebuild must be compared with the original. Not for building a report (that is pbi-classic / pbi-white / pbi-red). Vietnamese triggers - "mổ file cũ", "đọc pbix hệ cũ", "chuyển pbix sang pbip", "so với bản gốc".
 ---
 
 # The `Legacy` kind — the old system's original file, READ ONLY
@@ -33,12 +33,15 @@ to prove the design has not drifted. `.pbix` is heavy ⇒ by `Rule_Gate_21_WhatE
 
 ## 3. Converting `.pbix` → `.pbip` — the ONLY way that works
 
-Work on **a copy**, never touch the original.
+Work **in the folder of §2**, on the `.pbix` standing there; the original on the mirror is never opened. A file received in
+Downloads is moved in first: copy it, `md5` equal, delete it from Downloads, commit it. A report is never opened or saved in
+Downloads, a temp folder or the scratch folder.
 
 ```
 1. CLOSE EVERY open Desktop session    <- this step decides success or failure
 2. open exactly the file to convert
-3. A REAL MOUSE CLICK: File -> Save as -> Browse this device
+3. A REAL MOUSE CLICK: File -> Save as -> Browse this device -> the same folder
+4. close Desktop WITHOUT saving the .pbix, then measure its md5 again (§6); it changed -> take back the committed one
 ```
 
 ⚠ **UIA is useless in the backstage — do not try again.** `FindAll` on the Desktop window returns only 6 panes
@@ -91,3 +94,6 @@ git status on the Legacy folder                    -> empty, apart from the firs
 
 To prove a `Classic`/`White` copy has not drifted in design: `diff` that copy's `definition/` folder with the
 `Legacy` copy converted to `.pbip`. Right after the split it must give **0 differences**.
+
+## Implements · Thi hành luật
+- `Rule_Gate_84_PbipOpenCheck` — where a report file lives and how it is converted there · file report nằm ở đâu và cách chuyển ngay tại đó

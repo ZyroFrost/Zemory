@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Base
 name: pbi-base
-version: 14
+version: 15
 type: process
 installs: [scripts/pbi_engine_query.ps1]
 aka: dev-pbi
@@ -54,8 +54,9 @@ in the group's values.
 
 ## 5. Reading someone's report to trace a source
 
-- A production `.pbix` and its source workbooks are read only: open a copy, read the model through DMV queries, load a workbook
-  without saving it, write anything derived to the scratch folder; never save over, publish or alter them.
+- A production `.pbix` and its source workbooks are read only: open the copy standing in its folder of the repo
+  (`Skill_PBI_Legacy` §2), read the model through DMV queries, load a workbook without saving it, write anything derived to the
+  scratch folder; never save over, publish or alter them.
 - Dump a model's queries only to dive deep into that model; a missing dump is not a debt. What must be complete is the repo's
   report-to-source map.
 

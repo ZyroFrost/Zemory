@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_77_ColoursFromTheme — Mọi màu của app lấy từ token của theme
@@ -35,4 +35,6 @@ của khung.
   được xét y như vậy. Dòng có sẵn để yên tới khi bị sửa (Do 1, 3, 4).
 - Test riêng của khung đỏ khi có màu cứng trong stylesheet của khung (đã chứng minh bằng lỗi cài thử); probe chung của kiểu
   giao diện đổi tông trong trình duyệt và đỏ khi bề mặt màu nhấn của trang vẫn giữ một màu (Do 1).
+- Lúc commit, hook soi lại mọi file mã mà commit đó đổi, dòng do ai viết cũng vậy - lệnh shell, script, phiên của repo khác, hay
+  người - và chỉ nhắc điều nó thấy: commit vẫn đi tiếp. File chỉ dời chỗ, hoặc do HS đặt vào, thì không xét.
 - Do 2; judgment: việc xin quản lý hệ thống thêm token khung còn thiếu đọc từ lời trao đổi; trong lúc đó hook của Do 1 chặn màu viết cứng.

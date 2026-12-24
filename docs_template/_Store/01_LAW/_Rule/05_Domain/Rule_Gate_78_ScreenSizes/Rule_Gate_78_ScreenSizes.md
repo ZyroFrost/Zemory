@@ -1,7 +1,7 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 14
+version: 15
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
@@ -49,6 +49,9 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
   that passes `--widths`, is blocked once per session as a warning; the retry passes while the apps move to the list.
   `zemory conform` (`rule-conform`, advisory) names every such deploy script as the repo stands (Do 1).
 - The hook failing lets the call through.
+- At a commit the hook is asked again about every source file it changes, whoever wrote the lines - a shell command, a script, a
+  session of another repo, a person - and what it finds is said as a reminder: the commit goes on. A file only moved, or laid by HS,
+  is not judged.
 - Do 2, 3; judgment: a size added to the list on HS is a change of a skill, and laying a page out by its kind is measured by the kind's own browser probes in each app; the hook sees only a page size set with a number.
 
 ## Links · Liên kết
