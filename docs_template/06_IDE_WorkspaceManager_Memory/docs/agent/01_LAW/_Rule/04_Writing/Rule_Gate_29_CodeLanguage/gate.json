@@ -171,9 +171,21 @@
     {"note": "a Python line opens a Vietnamese name to write", "files": {}, "tool_name": "Bash", "tool_input": {"command": "python -c \"open('thieu-dong-dim.csv','w').write('x')\""}, "policy": {"flags_dir": "docs/hooks"}},
     {"note": "a workflow named in Vietnamese: its script file takes the name", "files": {}, "tool_name": "Workflow", "tool_input": {"script": "export const meta = {\n  name: 'luat-viec-dem',\n  description: 'Read the laws changed at night'\n}\nreturn 1\n"}, "policy": {"flags_dir": "docs/hooks"}},
     {"note": "a git branch named in Vietnamese", "files": {}, "tool_name": "Bash", "tool_input": {"command": "git switch -c luat-viec-dem"}, "policy": {"flags_dir": "docs/hooks"}},
-    {"note": "a scratch file in the temp folder named in Vietnamese", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "../_scratch_names/bang-luat.js", "content": "x\n"}, "policy": {"flags_dir": "docs/hooks"}}
+    {"note": "a scratch file in the temp folder named in Vietnamese", "files": {}, "tool_name": "Write", "tool_input": {"file_path": "../_scratch_names/bang-luat.js", "content": "x\n"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Vietnamese identifier written by a heredoc", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.ts <<'X'\nconst ketQua = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Vietnamese function name in a Python heredoc", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.py <<'X'\ndef tinh_tong(rows):\n    return rows\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a Vietnamese identifier written by Set-Content", "files": {}, "tool_name": "PowerShell", "tool_input": {"command": "Set-Content src/b.ts 'const tongHopDoanhThu = 1;'"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "sed puts a Vietnamese identifier in place of an English one", "files": {"src/a.ts": "const total = 1;\n"}, "tool_name": "Bash", "tool_input": {"command": "sed -i 's/const total/const ketQua/' src/a.ts"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "an identifier with Vietnamese marks", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.ts <<'X'\nconst kếtQuả = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "one Vietnamese word among English ones", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.ts <<'X'\nconst nguonFile = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}}
   ],
   "pass": [
+    {"note": "a note that quotes a line of code is not code", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > docs/notes.md <<'X'\nconst ketQua = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a declaration inside a string is data", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.ts <<'X'\nconst sample = \"const ketQua = 1\";\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "code of another owner kept under external/", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > external/lib/a.ts <<'X'\nconst ketQua = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a heredoc with English identifiers and a label a reader sees", "files": {}, "tool_name": "Bash", "tool_input": {"command": "cat > src/b.ts <<'X'\nconst label = 'Kết quả';\nconst total = 1;\nX"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "an old file copied as it is brings no new identifier", "files": {"old/a.ts": "const ketQua = 1;\n"}, "tool_name": "Bash", "tool_input": {"command": "cp old/a.ts src/a.ts"}, "policy": {"flags_dir": "docs/hooks"}},
+    {"note": "a search for an old Vietnamese identifier", "files": {}, "tool_name": "Bash", "tool_input": {"command": "grep -n \"const ketQua\" src/a.ts"}, "policy": {"flags_dir": "docs/hooks"}},
     {
       "note": "an unrelated request",
       "prompt": "đổi màu nút"

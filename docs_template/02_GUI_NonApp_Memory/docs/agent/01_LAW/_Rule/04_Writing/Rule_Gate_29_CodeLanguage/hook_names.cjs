@@ -474,11 +474,25 @@ function badName(root, n) {
   }
   return "";
 }
+// the names a code file newly declares that are not ASCII English, "" = none; e is one entry of edit() or edits()
+function badIds(e) {
+  if (!CODE_EXT.test(e.rel) || LANG_EXEMPT.some((re) => re.test(e.rel))) return "";
+  const hits = [];
+  for (const m of strip(e.newLines.join("\n"), /\.py$/i.test(e.rel)).matchAll(DECL)) {
+    const name = m[1], v = parts(name).filter((w) => ID_A.has(w)), vn = viName(name);
+    if (/[^\x00-\x7F]/.test(name)) hits.push(name + " (non-ASCII)");
+    else if (v.length || vn) hits.push(name + " (" + (v.join(",") || vn) + ")");
+  }
+  return hits.length ? "new identifier(s) in " + e.rel + " that are not ASCII English: " + hits.slice(0, 5).join(" · ") +
+    ". Everything in code is English, comments included." : "";
+}
 function check(payload, root, policy) {
   try {
     const ti = payload.tool_input || {}, cwd = payload.cwd || root;
     if (typeof ti.command === "string" && ti.command) {
-      const bad = commandNames(ti.command, cwd, payload.tool_name).map((n) => badName(root, n)).find(Boolean);
+      // 24/12: "const ketQua" was held in a Write and passed in a heredoc; a copied file brings no new declaration
+      const bad = commandNames(ti.command, cwd, payload.tool_name).map((n) => badName(root, n)).find(Boolean) ||
+        edits(payload, root).filter((w) => w.mode !== "copy").map(badIds).find(Boolean);
       return bad ? blocked(root, policy, "02-30", bad) : null;
     }
     // the script of a workflow is saved as a file under its meta.name
@@ -497,23 +511,8 @@ function check(payload, root, policy) {
       const vi = e.rel.split("/").map((p) => [p, viName(p)]).find(([, v]) => v);
       if (vi) return blocked(root, policy, "02-30", "creating " + e.rel + " - the name part '" + vi[0] + "' reads as Vietnamese without marks (" + vi[1] + "); names are English.");
     }
-    if (LANG_EXEMPT.some((re) => re.test(e.rel))) return null;
-    if (!CODE_EXT.test(e.rel)) return null;
-    const code = strip(e.newLines.join("\n"), /\.py$/i.test(e.rel));
-    const hits = [];
-    for (const m of code.matchAll(DECL)) {
-      const name = m[1];
-      if (/[^\x00-\x7F]/.test(name)) hits.push(name + " (non-ASCII)");
-      else {
-        const v = parts(name).filter((w) => ID_A.has(w));
-        const vn = viName(name);
-        if (v.length) hits.push(name + " (" + v.join(",") + ")");
-        else if (vn) hits.push(name + " (" + vn + ")");
-      }
-    }
-    if (!hits.length) return null;
-    return blocked(root, policy, "02-30", "new identifier(s) in " + e.rel + " that are not ASCII English: " + hits.slice(0, 5).join(" · ") +
-      ". Everything in code is English, comments included.");
+    const ids = badIds(e);
+    return ids ? blocked(root, policy, "02-30", ids) : null;
   } catch { return null; }
 }
 module.exports = { check };

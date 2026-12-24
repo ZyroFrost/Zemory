@@ -2,10 +2,10 @@
 id: Rule_29
 aka: 02-29
 name: code-language
-version: 17
+version: 18
 kind: judgment
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage @v17 #30450f0bc15c
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_29_CodeLanguage @v18 #ace9f0d98242
 ---
 # Rule_Gate_29_CodeLanguage — Code and names are written in English
 
