@@ -524,6 +524,9 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 /* narrow: the thread alone; the rooms and the members are drawers over it */
 @media (max-width:900px){.rm3col{grid-template-columns:minmax(0,1fr) !important;position:relative}.rm3col>.seam,.rm3col>.card:not(.rm-mid){display:none}.rm-tog{display:inline-flex}.rm-mid .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rm3col.d-rooms>.card:first-child,.rm3col.d-members>.card:last-child{display:flex;position:absolute;inset:52px 0 0;z-index:6;background:var(--surface)}}
+/* a phone: 44 px to touch, from the one height variable (app-base M4); a question's note has a line of its own, its two buttons share the next */
+@media (max-width:768px){.screen[data-s="chat"]{--ctl-h:44px}.screen[data-s="chat"] .rm-row{min-height:44px}.rm-tog{min-width:44px;justify-content:center}.rm3col.d-rooms>.card:first-child,.rm3col.d-members>.card:last-child{top:68px}
+.chat-qa{flex-wrap:wrap}.chat-qa .tin{flex:1 1 100%}.chat-qa .btn{flex:1;justify-content:center;text-align:center}}
 /* phones paired with this machine (Sync › machine-to-machine) and the pairing QR */
 .phone-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .phone-list{display:flex;flex-direction:column;gap:6px}
