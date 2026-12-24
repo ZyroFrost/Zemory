@@ -1,12 +1,12 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 
 # harness-rule-gate — viết luật và dựng chốt máy
 
 > Chỉ chạy khi người dùng đã duyệt (ở bất kỳ phiên nào, trích nguyên văn) việc thêm hoặc sửa luật (`Rule_Gate_79_HarnessEdit`). Quy tắc đặt tên và xếp nhà:
-> `docs_template/_Store/README.md`. Đóng một cửa bị sót (§6) không cần duyệt thêm: ghi lại ca bị sót chính là bản sửa.
+> `docs_template/_Store/README.md`.
 
 ## 0. Luật chứa gì — quy cách luật (đọc trọn trước khi đụng vào luật: `Rule_Gate_103_LawSpecFirst`)
 

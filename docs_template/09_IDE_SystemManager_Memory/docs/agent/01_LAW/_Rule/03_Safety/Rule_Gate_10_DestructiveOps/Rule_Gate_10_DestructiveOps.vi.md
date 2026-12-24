@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Phá huỷ bất cứ thứ gì cần được duyệt; dữ liệu gốc chỉ đọc
@@ -23,7 +23,6 @@ chỉ được đọc, không bao giờ bị đổi.
 4. Dữ liệu gốc ⇒ chỉ đọc: không sửa, ghi đè hay xoá; làm sạch trên một bản chép. Mất dữ liệu gốc là mất hẳn, phải xin lại. Bản gốc
    và bản trung gian nằm ở đâu: các slot của `02_STRUCTURE`.
 5. Bỏ một luật ⇒ giữ số của nó và đánh dấu *retired*.
-6. Thứ sắp bỏ là nguồn duy nhất của số kỳ tới ⇒ nói hậu quả và đường thay thế trước, chờ người dùng chốt.
 
 ## Ví dụ
 - Tình huống: đội bán hàng gửi file Excel doanh số tháng có vài cột sai định dạng; thư mục còn ba file cũ trông như không dùng.
@@ -56,7 +55,6 @@ chỉ được đọc, không bao giờ bị đổi.
 - Bộ Basic (không guard): quyền riêng của host từ `gate.json › native` hỏi trước `rm -r` · `Remove-Item` · `git reset --hard` ·
   `git clean` · `git checkout --`; lệnh xoá giấu trong script thì ở đó không thấy, phần chữ của luật quyết.
 - Guard chặn một lần Write đè lên file đã có cho tới khi có cờ `.allow-overwrite`; Edit một vùng thì qua (Do 1). Guard chặn ghi vào đường mà khoá `protected` của marker nêu (Do 4).
-- Do 6; judgment: thứ sắp gỡ có phải nguồn duy nhất cho số liệu kỳ tới không thì đọc từ dữ liệu và người dùng nó.
 
 ## Links · Liên kết
 - Repo declares · Repo khai: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources · repo khai nguồn chỉ đọc
