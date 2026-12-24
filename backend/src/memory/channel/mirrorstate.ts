@@ -94,13 +94,15 @@ export function classify(baseHash: string | null, mineHash: string | null, their
 export interface BaseRow {
   hash: string | null;
   body: Buffer | null;
+  /** When the mark was written: a waiting row older than it is a version the other machine has left. */
+  updatedAt: string | null;
 }
 
 export function readBase(db: MemoryDB, peerId: string, area: MirrorArea, rel: string): BaseRow | null {
   const r = db
-    .prepare("SELECT base_hash AS hash, base_body AS body FROM peer_file_state WHERE peer_id=? AND area=? AND rel=?")
-    .get(peerId, area, rel) as { hash: string | null; body: Buffer | null } | undefined;
-  return r ? { hash: r.hash ?? null, body: r.body ?? null } : null;
+    .prepare("SELECT base_hash AS hash, base_body AS body, updated_at AS updatedAt FROM peer_file_state WHERE peer_id=? AND area=? AND rel=?")
+    .get(peerId, area, rel) as { hash: string | null; body: Buffer | null; updatedAt: string | null } | undefined;
+  return r ? { hash: r.hash ?? null, body: r.body ?? null, updatedAt: r.updatedAt ?? null } : null;
 }
 
 /**
@@ -112,6 +114,7 @@ export function writeBase(db: MemoryDB, peerId: string, area: MirrorArea, rel: s
     "INSERT INTO peer_file_state (peer_id, area, rel, base_hash, base_body, updated_at) VALUES (?,?,?,?,?,?) " +
       "ON CONFLICT(peer_id, area, rel) DO UPDATE SET base_hash=excluded.base_hash, base_body=excluded.base_body, updated_at=excluded.updated_at",
   ).run(peerId, area, rel, hash, body, new Date().toISOString());
+  knownBase.delete(memKey(peerId, area, rel)); // the remembered mark is no longer the stored one: the next match writes it again
 }
 
 /** Is the content TEXT that can be merged by hunk. Byte 0 is a sure and cheap enough binary sign. */
@@ -229,12 +232,20 @@ export function freshenRow(db: MemoryDB, row: QueueRow, opts: { repoRoot?: strin
   if (!root) return row;
   const abs = resolveMirrorPath(root, row.rel);
   if (!abs) return row;
+  // The two machines met on ANOTHER version after this row came in ⇒ the other machine has left the version waiting here. Judged
+  // against the newer mark it reads as "only they changed it" and an old copy replaces today's file (24/12: a version of the evening
+  // before waited a day, then the arrival of an unrelated file settled it and 15 entries left 05_CHANGES). Dropping it loses nothing:
+  // a version the other machine still holds is carried again in the next round.
+  const base = readBase(db, row.peerId, row.area, row.rel);
+  if (base?.hash && base.updatedAt && base.hash !== row.theirHash && base.updatedAt > row.createdAt) {
+    db.prepare(Q.deletePeerFileQueued).run(row.id);
+    return null;
+  }
   const mine = safeRead(abs);
   const mineHash = mine ? hashBytes(mine) : null;
   if (mineHash === row.mineHash) return row; // disk unchanged ⇒ the old verdict still holds, do not recompute for nothing
 
   const { theirs } = queueBodies(db, row.id);
-  const base = readBase(db, row.peerId, row.area, row.rel);
   const v = classify(base?.hash ?? null, mineHash, row.theirHash);
   if (v === "same") {
     // The user copied by hand to match ⇒ the two sides meet ⇒ close the mark, the row has no reason left.
@@ -363,18 +374,13 @@ export function applyQueued(
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "ghi file thất bại" };
   }
-  if (choice === "mine") {
-    // 🔴 Keeping our version ⇒ the mark is THEIR version, not ours.
-    //
-    // The previous version set the mark = our version. Next round: they still differ from the mark, we equal the mark ⇒ `classify` gives
-    // `take` ⇒ asks again exactly the same — every 30 seconds, forever. User: *"I click it and a while later it shows up again"*.
-    // Mark = their version means *"I have seen this version and refused it"*: next round they equal the mark, we differ
-    // ⇒ `push` ⇒ our version goes OVER to them. That is what "keep this machine's version" really means.
-    if (row.theirHash) writeBase(db, row.peerId, row.area, row.rel, row.theirHash, theirs && isMergeableText(theirs) ? theirs : null);
-  } else if (body) {
-    // New mark = the content the TWO MACHINES just agreed on.
-    writeBase(db, row.peerId, row.area, row.rel, hashBytes(body), isMergeableText(body) ? body : null);
-  }
+  // 🔴 The mark is THEIR version, whatever was chosen: *"I have seen this version and settled it"*.
+  //
+  // Keeping ours with the mark = our version: they still differ from the mark, we equal it ⇒ `take` ⇒ asked again every 30 seconds
+  // (user: *"I click it and a while later it shows up again"*). A MERGED version with the mark = the merge is worse: until they take
+  // it they still send theirs, which then reads as "only they changed it" ⇒ taken ⇒ our half of the merge is gone (simulated 24/12:
+  // 3 of 24 runs with both machines editing). Mark = theirs ⇒ next round we differ and they do not ⇒ `push` ⇒ ours goes to them.
+  if (row.theirHash) writeBase(db, row.peerId, row.area, row.rel, row.theirHash, theirs && isMergeableText(theirs) ? theirs : null);
   db.prepare(Q.deletePeerFileQueued).run(id);
   return { ok: true, wrote: Boolean(body), path: abs };
 }
@@ -975,8 +981,8 @@ function appendAutoLog(acts: AutoAction[], file = AUTO_LOG()): void {
   }
 }
 
-/** The change log of a repo only grows. 13/12 and 24/12: an old copy of the other machine came back as "only they changed it" (the base had moved to
- *  this machine's version when it was sent) and 15 entries were gone from the file. */
+/** The change log of a repo only grows, so a version without an entry this machine has is never taken by the machine alone (13/12 and 24/12: an old
+ *  copy was, as "only they changed it"; the causes are closed in `freshenRow` and in the `sent` memory, this is the net under them). */
 const CHANGE_LOG = /(?:^|\/)\d\d_CHANGES\.md$/;
 /** Is an entry heading of this machine's log missing from the other version? */
 export function dropsEntries(mine: Buffer, theirs: Buffer | null): boolean {

@@ -15,7 +15,7 @@
  */
 import tls, { type TLSSocket } from "node:tls";
 import { peerDeviceId, sameDeviceId, type ChannelIdentity } from "./identity.js";
-import { MIRROR_AREAS, type MirrorArea, type MirrorEntry } from "./mirror.js";
+import { hashBytes, MIRROR_AREAS, type MirrorArea, type MirrorEntry } from "./mirror.js";
 import { asEnvelope, sameHost as sameMailHost, type MailHooks } from "../mail.js";
 import { phoneHost } from "../phone.js";
 import {
@@ -1233,12 +1233,16 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
           // Skip ONE file, do not kill the whole round.
           const bytes = o.mirror.read(e.area, e.rel);
           if (!bytes) continue;
-          await sendFlow(encodeJson({ t: "mfile", a: e.area, p: e.rel, h: e.hash ?? "", s: bytes.length }));
+          // The inventory is a scan up to 15 s old and the file may have changed since ⇒ the hash is the one of THESE bytes. Remembered
+          // before they leave: under the scan's hash, or not at all when the link broke midway, this machine did not know its own
+          // version when it came back, and asked or took it as the other machine's work (23/12: edited 19:06:47, carried 19:06:48).
+          const hash = e.hash ? hashBytes(bytes) : "";
+          if (hash) o.mirror.sent?.(peerId ?? "", e.area, e.rel, hash);
+          await sendFlow(encodeJson({ t: "mfile", a: e.area, p: e.rel, h: hash, s: bytes.length }));
           await sendFlow(encodeFile(bytes));
           // The session may have died WHILE we waited for the pipe to drain. Writing more into a closed pipe throws
           // bytes away, and sending `mdone` after that closes the books for a session with no one on the other side.
           if (settled) return;
-          if (e.hash) o.mirror.sent?.(peerId ?? "", e.area, e.rel, e.hash);
           out.sentFiles++;
           shipped++;
         }
