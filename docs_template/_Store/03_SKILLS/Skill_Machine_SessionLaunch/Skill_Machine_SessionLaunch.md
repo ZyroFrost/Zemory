@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_SessionLaunch
 name: session-launch
-version: 2
+version: 3
 type: process
 machine: true
 description: Open a Claude Code session in another repo of this machine and hand it a task - pick the repo from the machine's list in D:\_ConfigVault\claude-code\repos.md, check that no session already runs there and that RAM is enough (1 GB free per session), say once what opens, then open a terminal on the repo's newest session with the task as its first message, prove it arrived, and work with it over letters (skill harness-message) until its result is measured - one repo at a time. Machine-level skill, owned by no repo. Use when a request needs work done in another repo, or the person asks to open a session somewhere. Vietnamese triggers - "mở session", "mở phiên bên", "mở repo", "giao cho repo", "nhờ phiên bên kia làm", "mở claude ở".
@@ -130,7 +130,7 @@ so the person does not have to open it and type the task.
   No session yet, or the newest one is spent AND closed ⇒ open a NEW session instead (`claude` without `--continue`): its first
   message runs `session-open` by itself. Measure spent with the guard's own check (prints the reason, or nothing):
   `node -e "const m=require(require('path').resolve(process.argv[1]));console.log(m.spentOf(process.argv[2])||'')" <session-latch.cjs> <transcript>`
-  - `<session-latch.cjs>`: the guard file of the opener's repo, under `docs/agent/01_LAW/_Rule/**/Rule_Gate_55_ZemoryHookGuard/`.
+  - `<session-latch.cjs>`: the guard's file of that name in the opener's repo, anywhere under `docs/agent/01_LAW/_Rule/`.
   - Its window: `modelSettings › <model> › autoCompactWindow` in `~/.claude/settings.json` when it is a number, else 1M for
     a `[1m]` model or a model of generation 5, else 200k.
 - A heavy transcript is no reason for a new session; it is resumed while not spent. `--continue` on a 38 MB transcript once
