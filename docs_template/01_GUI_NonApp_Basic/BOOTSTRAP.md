@@ -151,8 +151,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 113 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/Rule_Gate_73_GateEveryRule.md` | 86 |
 | 114 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/Rule_Gate_73_GateEveryRule.vi.md` | 70 |
 | 115 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/gate.json` | 94 |
-| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.md` | 65 |
-| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.vi.md` | 51 |
+| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.md` | 73 |
+| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.vi.md` | 59 |
 | 118 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/gate.json` | 1 |
 | 119 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.md` | 93 |
 | 120 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.vi.md` | 89 |
@@ -200,8 +200,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 162 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 55 |
 | 163 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.vi.md` | 40 |
 | 164 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/gate.json` | 79 |
-| 165 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.md` | 63 |
-| 166 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.vi.md` | 52 |
+| 165 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.md` | 64 |
+| 166 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.vi.md` | 54 |
 | 167 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/gate.json` | 25 |
 | 168 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.md` | 48 |
 | 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.vi.md` | 41 |

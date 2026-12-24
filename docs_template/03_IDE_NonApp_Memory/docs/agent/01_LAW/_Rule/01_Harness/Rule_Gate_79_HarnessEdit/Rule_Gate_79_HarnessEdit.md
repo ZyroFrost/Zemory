@@ -1,10 +1,10 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 10
+version: 11
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v10 #28af89aa05b8
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v11 #95f0211d3f97
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
 
@@ -20,6 +20,7 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 - An agent is about to create, edit, delete or move anything in HS, in `docs/plan/`, or in `AGENTS.md` / `CLAUDE.md`.
 - An agent finds, while doing other work, a law or a skill it would like to fix.
 - A new law is written whose breach cannot be undone.
+- An agent is about to write that the person approved, gave or settled something.
 
 ## Do
 1. Change a part of HS only when the requester has decided that very part, in this session or in another one quoted verbatim: a
@@ -34,6 +35,9 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
    letter are theirs, not the agent's: act on them, never ask for them again (`Rule_Gate_61_HookSafetyNet` Do 7).
 4. A law whose breach cannot be undone (a secret in a commit, a write to a forbidden path, an unrequested push) gets a machine
    check that blocks it when it happens; text alone is not enough. How to choose and build the check: `Skill_Harness_RuleGate`.
+5. "You approved / gave me / settled this" ⇒ the same line quotes the words they typed, in double quotes, with the session's name when
+   they typed them in another one. No such words found ⇒ they have not approved: take the claim back, ask, and wait. A
+   question of the agent's own that is still open is never an answer, and earlier words on another matter are not one either.
 
 ## Example
 - Situation: an agent thinks HS "should" have one more shelf for a set's starter files.
@@ -57,6 +61,10 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   (version numbers the frame's release raises), and a terminal no agent runs (Do 1, 2).
 - HS and the other harness files above also need the one-use flag `.allow-docs-write`, made only when the requester has
   approved (Do 1, 2).
+- The reply door of the guard (`reply-door.cjs`, before each call) and the Stop hook (at the end of the turn, once) block a line that says the
+  person approved, gave or settled something and quotes no words they typed: the quote is looked up in this session, in the picks of its question dialogs, and in the
+  session the line or a relayed letter names. A question, a condition, a denial and a quoted sentence are no claim. No flag; the line written again passes. The machine checks that the
+  words exist, never that they approve that very thing: the person reads that (Do 5).
 - Do 3, 4; judgment: who wrote a sentence of a plan or a law, and which breach cannot be undone, are read from the history and the law; `zemory gates` (`Rule_Gate_73_GateEveryRule`) counts the checks a law has.
 
 ## Links · Liên kết
