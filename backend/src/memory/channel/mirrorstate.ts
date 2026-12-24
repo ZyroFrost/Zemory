@@ -916,7 +916,7 @@ export function autoChoice(
   row: Pick<QueueRow, "peerId" | "verdict">,
   policy: MirrorAuto,
   selfId: string,
-  when: { mine: number | null; theirs: number | null; grown?: "mine" | "theirs" | null; origin?: string | null },
+  when: { mine: number | null; theirs: number | null; grown?: "mine" | "theirs" | null; drops?: boolean; origin?: string | null },
 ): { choice: ApplyChoice; why: string; stashMine?: boolean } | null {
   if (policy.mode === "fixed" && policy.machine) {
     const fixed = normId(policy.machine);
@@ -930,6 +930,7 @@ export function autoChoice(
     return null;
   }
   if (policy.mode === "author") {
+    if (when.drops) return null; // the change log would lose entries: a person decides
     if (row.verdict === "take") return { choice: "theirs", why: "author: only the other machine changed it" };
     if (row.verdict === "merge") return { choice: "merged", why: "author: different lines, merged both" };
     // One side only ADDS to the other ⇒ it carried on from it: the longer one wins. (An old copy of this machine's own file
@@ -974,6 +975,17 @@ function appendAutoLog(acts: AutoAction[], file = AUTO_LOG()): void {
   }
 }
 
+/** The change log of a repo only grows. 13/12 and 24/12: an old copy of the other machine came back as "only they changed it" (the base had moved to
+ *  this machine's version when it was sent) and 15 entries were gone from the file. */
+const CHANGE_LOG = /(?:^|\/)\d\d_CHANGES\.md$/;
+/** Is an entry heading of this machine's log missing from the other version? */
+export function dropsEntries(mine: Buffer, theirs: Buffer | null): boolean {
+  if (!theirs) return false;
+  const heads = (b: Buffer): string[] => b.toString("utf8").split(/\r?\n/).filter((l) => l.startsWith("## "));
+  const there = new Set(heads(theirs));
+  return heads(mine).some((h) => !there.has(h));
+}
+
 /** Settle the waiting rows (of one peer, or all) by the policy. Fail-open per row: an error leaves the row waiting. */
 export function autoResolve(
   db: MemoryDB,
@@ -998,7 +1010,8 @@ export function autoResolve(
     const inv = peerInventory(row.peerId, opts.inventoryFile);
     const theirs = inv?.entries.find((e) => e.area === row.area && e.rel === row.rel)?.mtimeMs ?? null;
     const grown = row.verdict === "block" && abs && existsSync(abs) ? growth(readFileSync(abs), queueBodies(db, row.id).theirs) : null;
-    const pick = autoChoice(row, policy, selfId, { mine, theirs, grown, origin: pair.origin ?? null });
+    const drops = row.verdict === "take" && CHANGE_LOG.test(row.rel) && abs !== null && existsSync(abs) && dropsEntries(readFileSync(abs), queueBodies(db, row.id).theirs);
+    const pick = autoChoice(row, policy, selfId, { mine, theirs, grown, drops, origin: pair.origin ?? null });
     if (!pick) { out.left++; continue; }
     let stash: string | undefined;
     if ((pick.stashMine || pick.choice !== "mine") && abs && existsSync(abs)) { // any automatic overwrite keeps the replaced bytes (13/12: two ledgers lost on a "take")
