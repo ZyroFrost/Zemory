@@ -169,7 +169,7 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 131 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.md` | 59 |
 | 132 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/Rule_Gate_94_NoAgentMemory.vi.md` | 52 |
 | 133 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_94_NoAgentMemory/gate.json` | 1 |
-| 134 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Keys_107_LawsGuideHooksCatch/Rule_Keys_107_LawsGuideHooksCatch.md` | 52 |
+| 134 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Keys_107_LawsGuideHooksCatch/Rule_Keys_107_LawsGuideHooksCatch.md` | 53 |
 | 135 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Keys_107_LawsGuideHooksCatch/Rule_Keys_107_LawsGuideHooksCatch.vi.md` | 46 |
 | 136 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Keys_107_LawsGuideHooksCatch/gate.json` | 27 |
 | 137 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.md` | 58 |

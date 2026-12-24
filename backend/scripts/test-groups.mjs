@@ -27,6 +27,8 @@ export const HEAVY = [
  */
 export const LIGHT_DESPITE_MATCH = {
   "audit-fixes.test.mjs": 129,
+  // Measured with gate-cage 2026-12-24: one case saves a two-file graph through getCodeGraph - no tree-sitter.
+  "auto-commit.test.mjs": 116,
   // Measured with gate-cage 2026-12-02: buildCodeGraph over small SQL repos, never enrichGraphSymbols - no tree-sitter.
   "graph-sql.test.mjs": 58,
   // Measured with gate-cage 2026-09-02: only imports the `graphFitness`/`isEntryClassFile` API and then scores on
