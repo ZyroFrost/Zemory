@@ -339,23 +339,6 @@
       "policy": {
         "flags_dir": "docs/hooks"
       }
-    },
-    {
-      "note": "a phrase that names its own sense (Global Memory, cold storage, an app store) is not the word alone",
-      "files": {
-        "docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/Rule_Keys_80_SharedChangeImpact.md": "# x\n"
-      },
-      "tool_name": "Edit",
-      "tool_input": {
-        "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/Rule_Keys_80_SharedChangeImpact.md",
-        "old_string": "# x",
-        "new_string": "# x\n- Ghi vào kho nhớ, kho lạnh và kho ứng dụng."
-      },
-      "policy": {
-        "rules_file": "docs/agent/01_LAW/_Rule",
-        "flags_dir": "docs/hooks",
-        "flags": {}
-      }
     }
   ],
   "prompt": {

@@ -1,11 +1,11 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 7
+version: 8
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v7 #b18ab4261f26
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v8 #57c7334e686d
 ---
 # Rule_Gate_100_NoDeferral — Given work runs now, in a loop, until it is done; the agent never moves it to a later time
 
@@ -13,7 +13,7 @@ from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v7 #b18ab4261f26
 Work the requester gives is done now and worked on without a break until it is measured done. The agent never moves it, on
 its own, to a later time: tonight, overnight, after hours, tomorrow, the next run of a scheduled job, the next session. It
 never stops to wait for a quiet hour and never turns the work into an appointment. Only the requester sets a later time,
-by naming it. When the requester closes the session, what the close leaves for the next session is the handover, not a deferral.
+by naming it.
 
 ## When
 - The agent is about to end a turn with given work left and a time to go on ("tonight", "tomorrow", "the 00:15 run").

@@ -2,10 +2,10 @@
 id: Rule_22
 aka: 02-22
 name: fail-loud
-version: 11
+version: 12
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud @v11 #72cbecc694c4
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud @v12 #2de6aebcc4f7
 ---
 # Rule_Keys_22_FailLoud — A failure must show
 
@@ -21,7 +21,6 @@ stops the chain with a non-zero exit; a half-written product is a failure and is
 2. A stage dies midway ⇒ exit code ≠ 0 and the stage is named. A readiness check fails ⇒ stop the chain; never export a file with
    numbers missing.
 3. A product written halfway ⇒ treat it as a failure; do not deliver it.
-4. Code that opens a store, catches the error and carries on fails silently ⇒ let the failure stop it and show.
 
 ## Example
 - Situation: a multi-stage pipeline exports a report; the data-pull stage dies midway.
@@ -31,7 +30,6 @@ stops the chain with a non-zero exit; a half-written product is a failure and is
 ## Check
 - Keyword reminder: a request about a pipeline, job, background run, hang or crash shows this law; the rest is judgment.
 - Do 1-3; judgment: whether a surface shows its dead background, a stage names itself on failure and a product is whole, is read from the design and the run of each program.
-- Do 4; judgment: whether code that opens a store lets its failure stop and show is read from the code.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — a half-done run is not done · chạy dở không phải xong

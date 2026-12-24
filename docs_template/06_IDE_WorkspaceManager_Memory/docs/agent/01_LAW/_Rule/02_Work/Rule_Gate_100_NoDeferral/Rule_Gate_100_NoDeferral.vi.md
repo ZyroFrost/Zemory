@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_100_NoDeferral — Việc được giao chạy ngay, làm vòng lặp tới khi xong; agent không bao giờ tự dời sang lúc khác
@@ -7,8 +7,7 @@ lang: vi
 ## Luật là gì
 Việc người dùng giao được làm ngay và làm liền một mạch tới khi đo được là xong. Agent không bao giờ tự dời nó sang lúc khác:
 tối nay, qua đêm, ngoài giờ, ngày mai, lượt chạy kế của một job theo lịch, phiên sau. Không dừng để chờ giờ vắng, không biến
-việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn hơn, bằng cách nói rõ giờ đó. Khi người dùng cho
-chốt phiên, phần việc ghi lại cho phiên kế là bàn giao, không phải dời việc.
+việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn hơn, bằng cách nói rõ giờ đó.
 
 ## Khi nào áp
 - Agent sắp kết thúc lượt mà việc được giao còn dở, kèm một mốc để làm tiếp ("tối nay", "ngày mai", "lượt 00:15").

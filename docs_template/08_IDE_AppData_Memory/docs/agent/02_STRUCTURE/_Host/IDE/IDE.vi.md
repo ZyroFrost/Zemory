@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -77,3 +77,4 @@ lang: vi
   thì đếm số ca đã chạy so với số mong đợi.
 - Ký tự thoát gõ vào công cụ sửa file có thể thành ký tự thật (`\0` thành byte NUL). File nguồn bị đọc thành nhị phân ⇒ tìm byte
   điều khiển trong đó trước khi gọi là báo oan.
+- Đếm CRLF theo byte (Python đọc file dạng byte), không dùng `grep -c $'\r$'` của Git Bash, vì trên Windows nó đếm sai.

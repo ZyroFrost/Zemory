@@ -1,9 +1,9 @@
 ---
 id: Host_IDE
 name: host-ide
-version: 19
+version: 20
 kind: host
-from: _Store/02_STRUCTURE/_Host/IDE @v19 #dc3f7c82cdd8
+from: _Store/02_STRUCTURE/_Host/IDE @v20 #d1e063bd003f
 ---
 # IDE The IDE host — the agent inside a code editor
 
@@ -81,3 +81,4 @@ from: _Store/02_STRUCTURE/_Host/IDE @v19 #dc3f7c82cdd8
   After adding tests, count the cases that ran against the number expected.
 - An escape typed into the edit tool can land as the real character (`\0` became a NUL byte). When a source file reads as
   binary, search it for control bytes before calling it a false alarm.
+- Count CRLF by bytes (Python reading the file as bytes), never with `grep -c $'\r$'` in Git Bash, which miscounts on Windows.

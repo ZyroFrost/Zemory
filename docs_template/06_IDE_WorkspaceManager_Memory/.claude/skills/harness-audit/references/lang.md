@@ -73,6 +73,11 @@ lại không thêm cũng không bớt thông tin** — cùng một câu, chỉ l
 `04_TODO`), số dòng không đổi, kèm dựng lại dấu phân cách đã hỏng vì mojibake cũ (`???`→`—` ·
 `??`→`·` hoặc `§` tuỳ ngữ cảnh).
 
+## Cứu chữ đã bị lưu mã hoá hai lần
+
+Đọc lại bằng UTF-8 mà chữ vẫn hỏng (`Rule_Gate_31_NoBrokenVietnamese` Do 2) ⇒ cứu từng ký tự: mã hoá mỗi ký tự bằng cp1252,
+năm mã cp1252 không có (0x81 0x8D 0x8F 0x90 0x9D) đi thẳng thành byte, rồi giải mã các byte bằng UTF-8.
+
 ## Lúc SỬA hàng loạt — ba cái bẫy đã trả giá trong một đợt dọn
 
 · **`$&` trong chuỗi THAY THẾ của `String.replace` NỞ ra thành đoạn vừa khớp.** Một bản dịch chứa

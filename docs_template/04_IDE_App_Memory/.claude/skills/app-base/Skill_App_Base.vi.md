@@ -1,5 +1,5 @@
 ---
-version: 54
+version: 55
 lang: vi
 ---
 
@@ -64,6 +64,7 @@ có nút icon `↻` (viền). Người dùng đọc ra hai thứ khác nhau tron
   lại khuôn đó, KHÔNG chép rồi sửa — chép là cách hai bản bắt đầu trôi lệch.
 - **Phép kiểm:** đếm số biến thể markup/CSS của cùng một chức năng. `> 1` là lệch, trừ khi nêu
   được lý do người dùng cần phân biệt.
+- **Mã vẽ cũng tách như vậy:** một chuỗi if/else vừa chọn màu, vừa đếm, vừa soạn tooltip ⇒ tách mỗi việc ra một hàm thuần.
 
 ### F0c. MỌI CONTROL TRÊN CÙNG MỘT HÀNG PHẢI BẰNG CHIỀU CAO
 
@@ -431,6 +432,8 @@ chẩn đoán *"vì sao không chạy"*.
 ### B3. Một kẻ ghi cho mỗi kho dữ liệu; nhiều ĐÍCH thì mỗi đích một sổ
 Ghi vào hai kho dữ liệu khác nhau là hợp lệ. Thứ phải tách là **sổ theo dõi tiến độ**: dùng chung một khoá
 cho mọi đích thì đích nào ghi trước sẽ nuốt phần của đích sau, im lặng và vĩnh viễn.
+
+Chỗ mở kho dữ liệu mà bắt lỗi rồi chạy tiếp là hỏng im lặng ⇒ để lỗi dừng lại và hiện ra.
 
 ### B4. Hai kiểu version-up
 ① TỰ ĐỘNG (app tự check+tải+apply) → `backend/src/update/` (phối `attic/`+`dist/`+`migrations/`). ② THỦ CÔNG (chốt bản X, up máy đích/VM) → git tag → `dist/` build → `backend/scripts/deploy.*` → backup bản đang chạy về `attic/` TRƯỚC khi đè → rollback nếu hỏng. Dùng hạ tầng có sẵn, KHÔNG concern mới.

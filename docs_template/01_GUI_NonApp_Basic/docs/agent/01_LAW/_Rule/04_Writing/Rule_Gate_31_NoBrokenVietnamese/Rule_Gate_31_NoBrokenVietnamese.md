@@ -2,11 +2,11 @@
 id: Rule_31
 aka: 02-31
 name: no-broken-vietnamese
-version: 16
+version: 17
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_24_EolKeep]
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v16 #fa621d74d73e
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v17 #02eb87a1428d
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
 
@@ -19,9 +19,7 @@ diacritics, or write English.
 
 ## Do
 1. Vietnamese ⇒ full diacritics; cannot type them ⇒ write English.
-2. No mojibake (`Ã¡` · `â€` · `ï»¿`). Seen ⇒ read the file again as UTF-8. Text saved
-   already double-encoded ⇒ repair it character by character: encode each character as cp1252, the five code points cp1252 lacks
-   (0x81 0x8D 0x8F 0x90 0x9D) go straight to their byte, then decode the bytes as UTF-8.
+2. No mojibake (`Ã¡` · `â€` · `ï»¿`). Seen ⇒ read the file again as UTF-8.
 3. Exempt: names given by another system (source columns · API fields · source file names), kept character for character.
 4. This holds even when a repo relaxes the language articles of its constitution.
 
