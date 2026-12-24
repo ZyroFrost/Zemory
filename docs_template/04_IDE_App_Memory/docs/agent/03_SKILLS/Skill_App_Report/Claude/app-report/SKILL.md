@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 94
+version: 95
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v94 #d036bbce1836
+from: _Store/03_SKILLS/Skill_App_Report @v95 #196d5c985e5a
 ---
 
 # app-report — the report pages of an app
@@ -39,6 +39,9 @@ from: _Store/03_SKILLS/Skill_App_Report @v94 #d036bbce1836
   that lists every page one after the other (a choice of the person), each page still fits one screen.
 - Fitting is never done by shrinking the page [rp-no-page-scale], by cutting words [rp-no-cut], or by a scroll box that holds
   several visuals. [rp-one-screen]
+- **A page leaves no empty screen** (v95): on a screen it holds on, the lowest visual of the page reaches the foot of the page
+  area, within 40 px. The panels grow to fill the height, or another panel of the page's content is added; a band of empty
+  screen under the last line is never left. A page the person lets scroll (`data-rp-scroll`) is not judged. [rp-page-fill]
 
 ## 1. Percentages
 
@@ -261,8 +264,10 @@ from: _Store/03_SKILLS/Skill_App_Report @v94 #d036bbce1836
 - **No column chart leaves more than 30 % of its width empty** once full of data (its columns span 70 % of the plot; a ranked bar list is exempt); a view leaves no hole. Short of content ⇒ propose
   more blocks to the owner, never inflate a chart. [rp-fill]
 - **Top / Bottom N shows exactly N** (ties broken), as vertical columns. [rp-topn]
-- **No column of an amount points below its axis:** draw the loss as a positive figure, the sign kept in its label. A % may
-  be negative. [rp-no-negative-bars]
+- **A chart with a figure below zero stands on an axis in its middle** (v95, replacing v94's rule that drew a loss as a positive
+  figure): a negative bar or column grows from the axis to one side, a positive one to the other, on one scale; the axis line is
+  drawn (`data-rp-zero`) and the sign stays in the label. A bar is never cut to nothing because its figure is negative. A % may be
+  negative. [rp-negative-axis]
 - **The columns of the charts of one row stand on one line** (the same axis-label room). [rp-baseline]
 
 - **A page keeps its size** (v15): never scaled down to fit the screen (no transform scale on the page or a block of it); a
@@ -354,6 +359,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v94 #d036bbce1836
 | `data-rp-axis="column"` · `data-rp-body` | a column chart · its plot | [rp-baseline] [rp-fill] |
 | `data-rp-axis="line"` · `data-rp-points` | a line or area chart (v78) · the number of points on a chart's axis | [rp-few-points] |
 | `data-rp-mark` (`data-rp-compare`, `data-rp-value`) | each bar / slice / point | a series mark (a comparison series; its value) |
+| `data-rp-zero` | the axis line of a chart with a figure below zero (v95) | [rp-negative-axis] |
 | `data-rp-item` · `data-rp-topn` · `data-rp-rows` | items · a Top N visual · the count that exists | [rp-topn] |
 | `data-rp-label` | a data label | [rp-label] [rp-bar-values-apart] |
 | `data-rp-tick` | each name of an axis (v29) | drawn shapes apart [rp-axis-labels] |

@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
@@ -16,6 +16,7 @@ repo không bao giờ sửa bản chép.
 - Agent sắp tạo, sửa, xoá hay dời bất kỳ thứ gì trong HS, trong `docs/plan/`, hoặc `AGENTS.md` / `CLAUDE.md`.
 - Agent đang làm việc khác thì thấy một luật hay một skill nó muốn sửa.
 - Viết một luật mới mà vi phạm thì không đảo được.
+- Agent sắp viết rằng người dùng đã duyệt, đã giao hay đã chốt một việc.
 
 ## Phải làm gì
 1. Chỉ sửa một phần của HS khi người dùng đã quyết đúng phần đó, trong phiên này hoặc ở phiên khác được trích nguyên văn: một tin họ gõ gọi tên phần đó kèm việc cần đổi,
@@ -29,6 +30,9 @@ repo không bao giờ sửa bản chép.
    vậy là lời của họ, không phải của agent: làm theo, không bao giờ hỏi lại (`Rule_Gate_61_HookSafetyNet` mục 7).
 4. Luật mà vi phạm không đảo được (bí mật vào commit, ghi vào đường cấm, push chưa xin) phải có chốt máy chặn lúc xảy ra; chữ một
    mình không đủ. Cách chọn và dựng chốt: `Skill_Harness_RuleGate`.
+5. Viết "bạn đã duyệt / đã giao / đã chốt" ⇒ ngay dòng đó trích đúng câu họ đã gõ, trong ngoặc kép, kèm tên phiên nếu họ gõ ở phiên
+   khác. Không tìm thấy câu đó ⇒ họ chưa duyệt: rút lời lại, hỏi, rồi chờ. Câu agent vừa hỏi mà chưa có trả lời không bao giờ là lời
+   đáp; lời trước đó nói về việc khác cũng không phải.
 
 ## Ví dụ
 - Tình huống: agent thấy HS "nên có" thêm một kệ để chứa file khởi đầu của một bộ mẫu.
@@ -48,4 +52,8 @@ repo không bao giờ sửa bản chép.
   gì commit mang theo, bất kể cái gì đã ghi. Không cờ nào mở được hai chốt này. Không hỏi tới: `shell_floor.json` (số version do lượt
   phát hành khung nâng), và cửa sổ lệnh không do agent chạy (Do 1, 2).
 - HS và các file harness kể trên còn cần cờ dùng một lần `.allow-docs-write`, chỉ tạo khi người dùng đã cho phép (Do 1, 2).
+- Cửa lời nói của guard (`reply-door.cjs`, trước mỗi lệnh) và hook Stop (cuối lượt, một lần) chặn dòng nói người dùng đã duyệt, giao hay
+  chốt mà không trích câu họ đã gõ: câu trích được tìm trong phiên này, trong lựa chọn ở hộp câu hỏi, và ở phiên mà dòng đó hay lá thư
+  chuyển lời nêu tên. Câu hỏi, câu điều kiện, câu phủ định và câu nằm trong ngoặc kép không tính. Không có cờ; viết lại dòng đó thì qua. Máy chỉ
+  kiểm câu trích có thật, không xét câu đó có đúng là duyệt việc ấy không: phần đó người dùng đọc (Do 5).
 - Do 3, 4; judgment: ai viết một câu trong plan hay luật, và vi phạm nào không đảo được, đọc từ lịch sử và luật; `zemory gates` (`Rule_Gate_73_GateEveryRule`) đếm chốt của luật.

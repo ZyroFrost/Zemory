@@ -1,5 +1,5 @@
 ---
-version: 151
+version: 152
 lang: vi
 ---
 
@@ -420,6 +420,12 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   kỳ dời theo. [date-relative] Ba nút chọn nhanh là một nhóm nút chuyển của khung (v56) - kính xám có khung khi chưa chọn, nút đang
   chọn tô màu nhấn có vệt sáng, như nút kiểu xem, không bao giờ là nút viền màu nhấn - trải hết hàng của hai ô ngày, ba phần bằng
   nhau. [date-quick-even]
+- **Loại chia của kỳ có bốn, theo một thứ tự** (v152): trang nào cho người dùng chọn cách chia kỳ thì các loại chia là tuần ·
+  tháng · quý · năm (value `week`, `month`, `quarter`, `year`), đúng thứ tự đó, trang chỉ đưa những loại nó vẽ được. Chúng nằm
+  trong bộ lọc kỳ duy nhất (filter-kind), là dòng 1 phía trên các nút kỳ nhanh, một nhóm nút chuyển của khung rộng bằng hàng kỳ
+  nhanh và chia đều - bốn loại chia đứng đúng bốn cột bên dưới - và loại đang chọn sáng như nút kỳ nhanh đang chọn. Loại chia
+  trang không vẽ được cho kỳ đang giữ thì làm mờ kèm lý do khi rê chuột (`Option.disabled`, `Option.tip`), không bao giờ ẩn. Khung
+  vẽ toàn bộ (khung 1.84.0, `DateRange` `grains`); app đưa value và tên, không tự vẽ ô chọn loại chia. [date-grain-four]
 - **Người dùng đọc tên, không đọc mã:** danh sách chọn, bộ lọc, nhãn hay tên hành động hiện tên của giá trị lấy từ từ điển, không
   bao giờ hiện mã lưu (`data_query`, `login_ok`); mã ngoài danh sách đọc là "Hành động khác". Mã hành động là danh sách đóng của
   hệ (hợp đồng app của DB hệ): app giữ danh sách đó, mỗi mã có tên ở mọi ngôn ngữ, và một phép kiểm tĩnh đối chiếu danh sách với

@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 # Rule_Gate_95_DoItDontHandBack — Việc agent làm được thì tự làm; không đẩy về cho người dùng
@@ -19,7 +19,8 @@ Việc agent tự làm được — dọn dẹp trong tầm tay, file do app qu�
 2. Trước khi bảo người dùng "bấm X ở màn Y", kiểm X có thật và làm được; không bao giờ khuyên một thao tác không tồn tại.
 3. Danh sách hay plan đã giao ⇒ làm trọn. Quyết định thật sự thuộc người dùng ⇒ một đoạn: số đo, đề xuất, một câu hỏi — không bao
    giờ một bộ lựa chọn. Có mặc định hiển nhiên ⇒ chọn luôn rồi nói một dòng đã chọn gì (phiên cần nhắn là phiên có ngày mới
-   nhất trong `zemory peers`, không phải phiên có tên chỉ trông giống tiêu đề).
+   nhất trong `zemory peers`, không phải phiên có tên chỉ trông giống tiêu đề). Thay đổi cần người dùng duyệt ⇒ hỏi, kết lượt, không đổi gì tới khi họ trả lời: câu
+   hỏi còn treo không bao giờ được coi là đã trả lời.
 4. "Làm tiếp" là xây trọn mục kế tiếp; "xác minh" là đo rồi dừng (`Rule_Keys_07_ScopeOnly`). Đọc đúng động từ người dùng dùng.
 5. Lỗi của chính agent bị repo khác báo ⇒ sửa, báo lại, đo lại tới khi repo đó sạch; không trình phương án rồi chờ.
 6. Việc chung theo plan ⇒ các phiên tự quyết ai làm phần nào, kể cả việc trên chính máy.
@@ -37,7 +38,8 @@ Việc agent tự làm được — dọn dẹp trong tầm tay, file do app qu�
 - Hook Stop: lời trả lời nhờ người dùng chạy, mở, bấm, sửa hay cài một thứ (có chữ nhờ trước hay sau
   động từ, hoặc "you can run") thì bị chặn một lần kèm luật này; đăng nhập, bí mật, UAC hay lệnh tương tác `! <lệnh>` thì qua,
   vì chỉ người dùng làm được (Do 1, 7).
-- Stop hook: câu trả lời mà mấy dòng cuối dừng lại chờ người ("anh đồng ý thì tôi…", "tôi làm nhé?") bị chặn một lần;
+- Stop hook: câu trả lời mà mấy dòng cuối dừng lại chờ người ("tôi làm nhé?" cho việc đã giao) bị chặn một lần; câu xin duyệt
+  ("anh đồng ý thì tôi…", "bạn duyệt thì tôi bắt đầu") thì qua, dù xin việc gì;
   câu hỏi về việc chỉ người quyết được thì qua - xoá, push, tiền, bí mật, mục TODO, và việc luật khác bắt phải xin (deploy, ghi
   ra ngoài repo, HS, luật hay plan, ghi DW/DB, khởi động lại, máy chủ) - lời nhắc một câu đã hỏi ("vẫn chờ…") cũng qua (Do 3).
 - Guard (`reply-door.cjs`): ở mỗi lần gọi công cụ, chữ agent viết kể từ
