@@ -3,12 +3,12 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 54
+version: 55
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
 description: Chuẩn thiết kế của một APP do repo này dựng — FE (bề mặt người dùng) và BE (tiến trình, tài nguyên). Mở khi đụng bất kỳ bề mặt nào của app, hoặc khi thêm/đổi một tiến trình nền.
-from: _Store/03_SKILLS/Skill_App_Base @v54 #8c8799981c62
+from: _Store/03_SKILLS/Skill_App_Base @v55 #854aa6d836d4
 ---
 
 # app-base — the APP design standard (FE + BE)
@@ -72,6 +72,8 @@ has an icon button `↻` (outlined). The person using the app reads them as two 
   that mould, NOT copy-then-edit — copying is how two copies start drifting.
 - **The check:** count the markup/CSS variants of the same function. `> 1` is drift, unless a reason the
   person using it needs to tell them apart can be named.
+- **Drawing code splits the same way:** one if/else chain that picks a colour, counts and builds a tooltip at once ⇒ split it
+  into one pure function per concern.
 
 ### F0c. EVERY CONTROL ON ONE ROW HAS THE SAME HEIGHT
 
@@ -449,6 +451,8 @@ Hiding the console **requires** a way to view the log inside the app — otherwi
 ### B3. One writer per data store; several TARGETS ⇒ one ledger per target
 Writing to two different data stores is valid. What must be separated is **the progress ledger**: sharing one key
 for every target makes whichever target writes first swallow the later target's share, silently and permanently.
+
+Code that opens a data store, catches the error and carries on fails silently ⇒ let the failure stop it and show.
 
 ### B4. Two kinds of version-up
 ① AUTOMATIC (the app checks+downloads+applies itself) → `backend/src/update/` (coordinating `attic/`+`dist/`+`migrations/`). ② MANUAL (settle build X, push it to the target machine/VM) → git tag → `dist/` build → `backend/scripts/deploy.*` → back up the running build into `attic/` BEFORE overwriting → roll back if broken. Use the existing infrastructure, NO new concern.
