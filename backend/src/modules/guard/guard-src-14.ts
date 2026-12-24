@@ -4,11 +4,12 @@
 // The reading of the transcript is docs/person-word.ts and docs/held-word.ts; here is only where it is asked. No transcript, or an error ⇒ nothing is asked.
 import { heldWordSource } from "../../docs/held-word.js";
 import { personWordSource } from "../../docs/person-word.js";
+import { relayedWordSource } from "../../docs/relayed-word.js";
 
 export const GUARD_SRC_14 = `
 // ── THE PERSON'S OWN WORDS (docs/person-word.ts) ──
 const cp = require("node:child_process");
-${personWordSource()}${heldWordSource()}` + String.raw`
+${personWordSource()}${relayedWordSource()}${heldWordSource()}` + String.raw`
 let TRANSCRIPT = ""; // set by main()
 function denyHs(paths) {
   let open = [];
@@ -103,7 +104,7 @@ function holdWord(tool, ti) {
 // shell the session's id; a person's own terminal has none, and nothing is asked there. Runs inside precommit-guard.cjs (cp, fs, path, staged).
 export const HS_AT_COMMIT = `{
 const os = require("node:os");
-${personWordSource()}` + String.raw`
+${personWordSource()}${relayedWordSource()}` + String.raw`
   let open = [];
   try {
     const top = cp.execSync("git rev-parse --show-toplevel", { encoding: "utf8", windowsHide: true }).trim();

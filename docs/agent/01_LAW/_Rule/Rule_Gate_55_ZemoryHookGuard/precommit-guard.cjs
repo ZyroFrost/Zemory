@@ -98,7 +98,7 @@ const BARE = /(?<![\p{L}\p{N}])(?:luật|skill|slot|cổng(?: kiểm)?|chốt m�
 const EVERY = /(?<![\p{L}\p{N}])(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)(?![\p{L}\p{N}])/iu;
 const MANY = {"hai":2,"ba":3,"bốn":4,"mấy":5,"các":5,"những":5};
 const KIND = {"Rule":"(?:luật|luat|laws?|rules?)","Cons":"(?:hiến pháp|khung|điều|constitution|article)","Skill":"(?:skills?|quy trình)","Struc":"(?:cấu trúc|template|structure)","Slot":"(?:slots?|thư mục|folder|cấu trúc)"};
-const HS_WHY = " - the person has not decided this change of HS in this session (Do 1): no message they typed names it with a change, and none says yes to a reply that put it before them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. A broad order (check every law, fix what leaks) decides no part. A flag you make yourself is not their word: there is no flag for this.";
+const HS_WHY = " - the person has not decided this change of HS (Do 1): no message they typed names it with a change, none says yes to a reply that put it before them, and no letter quotes such words of theirs verbatim from a session whose transcript holds them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. A broad order (check every law, fix what leaks) decides no part. A flag you make yourself is not their word: there is no flag for this.";
 const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 const wordsOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x && x.type === "text").map((x) => x.text || "").join("\n") : "");
 const clausesOf = (t) => t.split(/,(?!\s*\d)|[.;!\n]+|->|⇒/).filter((c) => c.trim());
@@ -304,6 +304,78 @@ function decidedPart(part, talk) {
         return (at(kept) || !others(kept)) && !ASKS.test(kept.trim()) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
     });
 }
+const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
+const flatOf = (t) => t.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+function relaysOf(file) {
+    const out = [];
+    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        if (LOG_LINE.test(line) || line.includes('"type":"assistant"') || !(line.includes("── mail ") || line.includes("cross-session-message")))
+            continue;
+        let o;
+        try {
+            o = JSON.parse(line);
+        }
+        catch {
+            continue;
+        }
+        if (o.isSidechain)
+            continue;
+        const c = o.type === "attachment" ? o.attachment && (o.attachment.prompt || o.attachment.content) : o.message && o.message.content;
+        const parts = Array.isArray(c) ? c.map((x) => (x && x.type === "tool_result" ? wordsOf(x.content) : x && x.type === "text" ? x.text || "" : "")) : [typeof c === "string" ? c : ""];
+        for (const t of parts)
+            if (/── mail |<cross-session-message/.test(t))
+                out.push(t.normalize("NFC"));
+    }
+    return out;
+}
+function quotesOf(text) {
+    return [...text.matchAll(/«([^»\n]{8,})»|“([^”\n]{8,})”|"([^"\n]{8,})"/g)].map((m) => (m[1] || m[2] || m[3]).trim());
+}
+function typedIn(title, quote) {
+    const base = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects"), mark = '"customTitle":"' + title + '"', want = flatOf(quote);
+    if (!fs.existsSync(base) || want.length < 8)
+        return false;
+    const since = Date.now() - 60 * 864e5;
+    for (const d of fs.readdirSync(base)) {
+        let names = [];
+        try {
+            names = fs.readdirSync(path.join(base, d)).filter((n) => n.endsWith(".jsonl"));
+        }
+        catch {
+            continue;
+        }
+        for (const n of names) {
+            const f = path.join(base, d, n);
+            try {
+                const st = fs.statSync(f);
+                if (st.mtimeMs < since)
+                    continue;
+                const fd = fs.openSync(f, "r"), len = Math.min(st.size, 1 << 19), head = Buffer.alloc(len), tail = Buffer.alloc(len);
+                fs.readSync(fd, head, 0, len, 0);
+                fs.readSync(fd, tail, 0, len, st.size - len);
+                fs.closeSync(fd);
+                if (!head.toString("utf8").includes(mark) && !tail.toString("utf8").includes(mark))
+                    continue;
+                if (talkOf(f).some((t) => flatOf(t.typed).includes(want)))
+                    return true;
+            }
+            catch {
+                continue;
+            }
+        }
+    }
+    return false;
+}
+function relayedTalk(file) {
+    const out = [];
+    for (const r of relaysOf(file)) {
+        const titles = [...new Set(r.match(SESSION_NAME) || [])];
+        for (const q of quotesOf(r))
+            if (titles.some((t) => typedIn(t, q)))
+                out.push({ said: [r], since: [r], typed: q });
+    }
+    return out;
+}
 function undecided(paths, transcript) {
     const parts = new Map();
     for (const p of paths) {
@@ -313,8 +385,13 @@ function undecided(paths, transcript) {
     }
     if (!parts.size)
         return [];
-    const talk = talkOf(transcript);
-    return [...parts.values()].filter((p) => !decidedPart(p, talk)).map((p) => p.name);
+    let left = [...parts.values()].filter((p) => !decidedPart(p, talkOf(transcript)));
+    if (left.length) {
+        const relayed = relayedTalk(transcript);
+        if (relayed.length)
+            left = left.filter((p) => !decidedPart(p, relayed));
+    }
+    return left.map((p) => p.name);
 }
 
   let open = [];

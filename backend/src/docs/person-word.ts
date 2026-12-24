@@ -236,17 +236,8 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
   });
 }
 
-/** The parts of HS among these paths that the person has not decided in this session. */
-export function undecided(paths: string[], transcript: string): string[] {
-  const parts = new Map<string, HsPart>();
-  for (const p of paths) { const at = partOf(p); if (at) parts.set(at.name, at); }
-  if (!parts.size) return [];
-  const talk = talkOf(transcript);
-  return [...parts.values()].filter((p) => !decidedPart(p, talk)).map((p) => p.name);
-}
-
-export const HS_WHY = " - the person has not decided this change of HS in this session (Do 1): no message they typed names it with a change, and none says yes to a " +
-  "reply that put it before them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. " +
+export const HS_WHY = " - the person has not decided this change of HS (Do 1): no message they typed names it with a change, none says yes to a " +
+  "reply that put it before them, and no letter quotes such words of theirs verbatim from a session whose transcript holds them. Name the part in the reply with the words it has now and the words meant, ask, wait for their answer, then change exactly that. " +
   "A broad order (check every law, fix what leaks) decides no part. A flag you make yourself is not their word: there is no flag for this.";
 
 /** Constants, one-line functions and functions as plain script, for the generated guards. */
@@ -257,4 +248,4 @@ export function scriptOf(consts: Record<string, unknown>, arrows: Record<string,
 /** All of the above; the guard brings fs, path, os and cp itself. */
 export const personWordSource = (): string => scriptOf(
   { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, YES, YES_IN, YES_ALL, HOLDS_BACK, EXPLICIT, NOPE, OFFERS, FILE_IN, COUNT, KINDS, THIS, BARE, EVERY, MANY, KIND, HS_WHY, LOG_LINE }, { wordsOf, clausesOf },
-  [typedBy, refusedBy, talkOf, transcriptOf, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, offerOf, decidedPart, undecided]);
+  [typedBy, refusedBy, talkOf, transcriptOf, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, offerOf, decidedPart]);
