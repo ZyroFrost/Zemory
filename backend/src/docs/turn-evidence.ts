@@ -138,7 +138,7 @@ export function turnEvidence(transcriptText: string, ownGates: string[] = [], ro
 // Rule 27's vocabulary in what the agent SAYS (2026-10-19: the file hook held the shelves and the prose files, and the sessions
 // kept saying "kho" to the user and to each other). The same pattern as hook 02-27 (rule-hooks-src.ts — a parity test holds the
 // two equal): "kho" alone names two things, the data warehouse (DW) and the harness store (HS).
-export const KHO_WORD = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng|nhớ|lạnh|ứng\s+dụng))/u;
+export const KHO_WORD = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng))/u;
 export const KHO_STOCK = /(tồn|nhập|xuất|kiểm)\s+kho(?![\p{L}])/giu;
 export const KHO_QUOTED = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`/g;
 
