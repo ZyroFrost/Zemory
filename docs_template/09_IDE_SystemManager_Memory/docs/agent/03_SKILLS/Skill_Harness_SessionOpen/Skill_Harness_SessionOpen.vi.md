@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -40,6 +40,16 @@ việc, đúng thứ tự, không hỏi.
   `<tiêu đề>/rename <tiêu đề>`; gõ lại vào ô trống thì `ListAgents`, `~/.claude/sessions/<pid>.json` và `zemory peers` đều ra
   đúng tiêu đề). Câu trả lời kết thúc bằng một dòng báo phiên tự đổi tên sau khoảng 20 giây để người dùng đừng gõ vào lúc đó;
   task chạy xong thì đo lại.
+- Tên phiên phải xong trước mọi bước và mọi việc khác, và phiên tự chạy cho tới xong, không chờ lời nào của người dùng. Tên phải
+  đúng ở mọi chỗ người dùng hay phiên khác đọc: tab terminal, tên trên ô nhập, `ListAgents`, `~/.claude/sessions/<pid>.json`,
+  `zemory peers`. Phiên tự đo từng chỗ, có cả tab; còn chỗ nào hiện tên khác thì không bắt đầu việc gì khác và không đẩy cho
+  người dùng.
+  - Tab của Windows Terminal được đọc và đặt tên bằng `scripts/tab_title.ps1 -ProcessId <pid> [-Title <tiêu đề>]` của skill này
+    (không có `-Title`: chỉ đọc). Tab bị Windows Terminal ghim một tên cố định thì không nhận tên từ host: `/rename`, `/resume`
+    lại chính cuộc trò chuyện, khởi động lại host trên nó và ghi tiêu đề thẳng vào console đều để nguyên tên cũ. Script đổi tên
+    tab như người dùng làm (bấm đúp vào tab, điền tên vào ô vừa mở) rồi đọc lại.
+  - Bước nào làm phiên ngắt quãng (khởi động lại host, `/clear`) thì có một tác vụ ẩn gõ câu làm tiếp vào phiên vừa mở, đúng cách
+    `zemory next` làm. Không bước nào để phiên ngồi chờ người dùng gõ rồi mới chạy tiếp.
 - `zemory peers --fix --session <id> --apply` chỉ nối một dòng tiêu đề vào transcript. Claude Code đang chạy ghi đè lại bằng tiêu
   đề nó giữ (một bản ghi tiêu đề mới, rồi 48 bản ghi tiêu đề cũ) và tên nhắn tin không đổi theo, nên lệnh này dùng cho phiên không
   còn chạy. Nó chỉ ghi khi phiên chưa có tiêu đề; phiên đã có thì không bao giờ bị ghi.
@@ -108,6 +118,7 @@ việc, đúng thứ tự, không hỏi.
 - Ở cuối câu trả lời đầu (hook đặt tiêu đề cho phiên chưa có tên ở tin nhắn đầu), `zemory peers --fix --session <id>` trả "already
   follows the rule" và `ListAgents` nêu phiên này bằng đúng tiêu đề. Vẫn CHƯA có tiêu đề: phiên tự gõ `/rename <tiêu đề>` (bước 1),
   không nhờ người dùng gõ. Tiêu đề có rồi mà sai luật: báo người dùng một dòng, để nguyên như vậy.
+- Trước mọi việc khác, `scripts/tab_title.ps1 -ProcessId <pid>` đọc tên trên tab terminal; tab hiện tên khác là bước 1 chưa xong.
 - Hook read-first chỉ cho mọi lời gọi trừ Read, và lúc kết thúc lượt đầu, qua sau bước 2.
 - Khối báo ở bước 4 nói các câu trả lời cuối của phiên trước thêm gì vào khối bàn giao, hoặc không thêm gì; khối báo thiếu điều
   này là đã bỏ mục 2 của bước 3.

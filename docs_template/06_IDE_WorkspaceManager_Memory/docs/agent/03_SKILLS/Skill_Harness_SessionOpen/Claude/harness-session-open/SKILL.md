@@ -2,11 +2,11 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 18
+version: 19
 type: process
 checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
-from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v18 #49d993d63393
+from: _Store/03_SKILLS/Skill_Harness_SessionOpen @v19 #886025f19aa1
 ---
 
 # session-open — opening a session and getting back to work
@@ -50,6 +50,17 @@ step before the task, in this order, without asking.
   empty box, `ListAgents`, `~/.claude/sessions/<pid>.json` and `zemory peers` all named the title). The reply ends with one
   line saying the session renames itself in about 20 s, so the person does not type into it meanwhile; on the task's end,
   measure again.
+- The title is finished before any other step or work, and the session carries it to the end by itself, waiting on no word of
+  the person. It stands in every place the person or another session reads: the terminal tab, the name above the input box,
+  `ListAgents`, `~/.claude/sessions/<pid>.json`, `zemory peers`. The session measures each place itself, the tab included;
+  while one place shows another name it starts nothing else and hands nothing to the person.
+  - The tab of Windows Terminal is read and set with this skill's `scripts/tab_title.ps1 -ProcessId <pid> [-Title <title>]`
+    (no `-Title`: read only). A tab Windows Terminal keeps a fixed name on takes no title from the host: `/rename`, a `/resume`
+    of the same conversation, a restart of the host on it and a title written to its console all left the old name. The script
+    renames the tab the way a person does (a double-click on the tab, the name set in the box that opens) and reads it back.
+  - A step that breaks the session off (a restart of the host, a `/clear`) is followed by a hidden task that types the
+    message to go on into the session that opens, the way `zemory next` does. No step leaves the session waiting for the person
+    to type before it goes on.
 - `zemory peers --fix --session <id> --apply` only appends a title line to the transcript. A running Claude Code writes the
   title it holds back over it (one record of the new title, then 48 of the old) and the messaging name never follows it, so
   it serves a session that is not running. It writes only where there is no title; a session that has one is never written to.
@@ -120,6 +131,8 @@ step before the task, in this order, without asking.
   answers "already follows the rule" and `ListAgents` names this session by its title. Still NO title: the session types
   `/rename <title>` itself (step 1), it does not ask the person to. A title that breaks the rule: told to the person in one
   line, and left as it is.
+- Before any other work, `scripts/tab_title.ps1 -ProcessId <pid>` reads the title on the terminal tab; another name there means
+  step 1 is not finished.
 - The read-first hook lets any call but Read, and the end of the first turn, through only after step 2.
 - The step 4 report says what the previous session's last replies added to the handover block, or that they added nothing; a
   report without it skipped step 3 item 2.
