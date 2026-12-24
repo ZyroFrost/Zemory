@@ -1,5 +1,5 @@
 ---
-version: 95
+version: 96
 lang: vi
 ---
 
@@ -32,7 +32,8 @@ lang: vi
 - Không làm cho vừa bằng cách thu nhỏ trang [rp-no-page-scale], cắt chữ [rp-no-cut], hay đặt một hộp cuộn chứa nhiều hình. [rp-one-screen]
 - **Trang không để trống màn hình** (v95): trên màn hình trang áp dụng, visual thấp nhất của trang chạm đáy vùng trang, lệch không quá
   40 px. Các panel giãn cao ra cho kín, hoặc thêm một panel thuộc nội dung của trang; không bao giờ để một dải màn hình trống dưới dòng
-  cuối. Trang người dùng cho cuộn (`data-rp-scroll`) không bị xét. [rp-page-fill]
+  cuối. Nội dung đứng ngay dưới trang (một danh sách có phân trang dưới các chart) được tính (v96): visual thấp nhất cách nó không quá
+  40 px, và chính nó chạm đáy vùng trang, lệch không quá 40 px. Trang người dùng cho cuộn (`data-rp-scroll`) không bị xét. [rp-page-fill]
 
 ## 1. Phần trăm
 
