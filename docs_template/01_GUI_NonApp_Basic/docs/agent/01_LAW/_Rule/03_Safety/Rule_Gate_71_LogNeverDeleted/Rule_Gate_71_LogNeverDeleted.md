@@ -1,11 +1,11 @@
 ---
 id: Rule_71
 name: log-never-deleted
-version: 4
+version: 5
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_04_ScratchFiles]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v4 #d7b065f96c01
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_71_LogNeverDeleted @v5 #3ca2bf04b889
 ---
 # Rule_Gate_71_LogNeverDeleted — A log is never deleted; old log is only compressed
 

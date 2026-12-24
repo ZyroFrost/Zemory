@@ -242,9 +242,9 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 204 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 83 |
 | 205 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 68 |
 | 206 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/gate.json` | 91 |
-| 207 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 89 |
-| 208 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 82 |
-| 209 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/gate.json` | 117 |
+| 207 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 91 |
+| 208 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 83 |
+| 209 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/gate.json` | 124 |
 | 210 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.md` | 60 |
 | 211 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.vi.md` | 54 |
 | 212 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/gate.json` | 58 |

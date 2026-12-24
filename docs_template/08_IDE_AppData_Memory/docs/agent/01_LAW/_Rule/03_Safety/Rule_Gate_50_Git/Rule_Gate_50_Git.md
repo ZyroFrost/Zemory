@@ -2,11 +2,11 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 22
+version: 23
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_44_RepoScope, Rule_Gate_21_WhatEntersGit, Rule_Gate_10_DestructiveOps]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v22 #d3a4aeb7905c
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git @v23 #e1611737db2e
 ---
 # Rule_Gate_50_Git — Commit freely, push on command, never break history
 
@@ -50,7 +50,7 @@ command. History is never rewritten or destroyed without asking first.
   this law. A line asking about a push or a delete passes: those do ask (Do 1).
 - Guard hook `hook.cjs`: a `git commit` with `-a` (alone or bundled, `-am`) or `--all`, in this repo or another, is blocked:
   it sweeps in what another session is editing; `git commit --only <paths>` passes (Do 5). The guard's block of `git add -A`
-  / `git add .` and of a commit in another repo without `.allow-outside` holds the same step from the other side.
+  with no path named, of `git add .` and of a commit in another repo without `.allow-outside` holds the same step from the other side.
 - Do 6; judgment: what one batch of work is, and when it is checked, is read from the work, not from a tool call.
 - Stop hook: in a repo with no git remote, a reply that speaks of a push is blocked once with this law, unless the person's own
   words of the turn named a push (Do 7).

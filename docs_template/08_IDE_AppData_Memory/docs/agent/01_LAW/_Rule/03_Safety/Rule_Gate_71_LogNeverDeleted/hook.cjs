@@ -141,7 +141,7 @@ function logCommand(cmd) {
   for (const raw of cmd.split(/\r?\n|;|&&|\|\||\|/)) {
     const seg = raw.trim();
     if (KILL_VERB.test(seg) && LOG_PATH.test(seg.replace(KILL_VERB, " "))) return BT + seg.slice(0, 160) + BT + " deletes or empties a log";
-    if (OVERWRITE.test(seg)) return BT + seg.slice(0, 160) + BT + " overwrites or empties a log (append with >> or Add-Content instead)";
+    if (OVERWRITE.test(seg)) return BT + seg.slice(0, 160) + BT + " overwrites or empties a log (append with >> or Add-Content instead; a scratch output or a test report is no log: name it .txt, Do 6)";
   }
   return null;
 }

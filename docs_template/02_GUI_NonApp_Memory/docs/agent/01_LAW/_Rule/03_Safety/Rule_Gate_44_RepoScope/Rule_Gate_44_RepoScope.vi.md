@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Chỉ ghi bên trong project đang mở
@@ -60,7 +60,8 @@ dùng đã duyệt trong phiên này.
 
 ## Máy kiểm
 - Guard chặn bốn loại trên (cờ `.allow-outside`: một việc, hoặc với một dòng `scope:` thì mọi lần ghi dưới thư mục đó - Do 7) và
-  các lệnh `zemory` ghi từ một thư mục làm việc khác (Do 1-7).
+  các lệnh `zemory` ghi từ một thư mục làm việc khác (Do 1-7). Mỗi lệnh `zemory` được xét ở đúng thư mục nó chạy. Đường dẫn repo khai
+  `protected` chỉ giữ bên trong repo đó; đường dẫn tuyệt đối nằm ngoài repo thì chỉ xét theo cờ và quyền cấp của luật này.
 - Do 9: trước khi xét tới cờ, cửa bố cục của guard (`layout-door.cjs`) xét mọi đích ghi dưới gốc cây đã khai của máy theo chuẩn ổ
   đĩa; lệch chuẩn ⇒ bị chặn, và không cờ nào mở được. Máy chưa khai gốc (`zemory conform --layout --set-root`) thì cửa này tắt.
   Lượt quét repo của daemon đo toàn cây mỗi 6 giờ, và mỗi lần mở phiên nêu điều nó tìm thấy.

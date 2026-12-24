@@ -2,11 +2,11 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 20
+version: 21
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_11_VerifyClaims]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v20 #fd55f7a65883
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v21 #c8bb4f7a7e90
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
@@ -66,7 +66,9 @@ to them is forbidden unless the requester approved it in this session.
 
 ## Check
 - The guard blocks the four kinds above (flag `.allow-outside`: one action, or with a `scope:` line every write under that
-  folder - Do 7) and `zemory` commands that write from another working folder (Do 1-7).
+  folder - Do 7) and `zemory` commands that write from another working folder (Do 1-7). Each `zemory` command is judged in the
+  folder it runs in. A path the repo declared `protected` holds inside that repo; an absolute path outside it is judged by this law's
+  flag and grants alone.
 - Do 9: before the flag is looked at, the guard's layout door (`layout-door.cjs`) judges every write target under the machine's
   declared tree root against the disk standard; off the standard ⇒ blocked, and no flag opens it. A machine with no declared
   root (`zemory conform --layout --set-root`) has the door off. The daemon's repo sweep measures the whole tree every 6 hours,

@@ -124,40 +124,54 @@ function outsideOf(root, dir) {
   const rel = relOf(root, d);
   return !inside(rel) && rel !== "";
 }
+// a word that prints or searches text names a command, it runs none; any other word before it is read as running it
+const TEXT = /^(?:echo|printf|write-host|write-output|git|grep|egrep|fgrep|rg|findstr|select-string|sls)$/i;
+const SHELL = /^(?:bash|sh|zsh|dash|ksh|cmd|powershell|pwsh|node|python3?|py)(?:\.exe)?$/i;
+const unquote = (s) => String(s).replace(/^["']|["']$/g, "");
+const wordOf = (seg) => (seg.trim().replace(/^[({\s]+/, "").split(/\s+/)[0] || "").replace(/^.*[\\/]/, "");
+// split on ; & | and newlines OUTSIDE quotes: the "|" inside grep "a|b" is the pattern's
+function segments(cmd) {
+  const segs = [];
+  let cur = "", q = null;
+  for (const c of cmd) {
+    if (q) { cur += c; if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if (c === ";" || c === "&" || c === "|" || c === "\n") { segs.push(cur); cur = ""; continue; }
+    cur += c;
+  }
+  segs.push(cur);
+  return segs;
+}
 function check(payload, root, policy) {
   try {
-    const cmd = (payload.tool_input || {}).command;
-    if (typeof cmd !== "string") return null;
-    // a search tool's pattern is data: grep -E "memory scan|zemory archive" names commands, it runs none (2026-10-17)
-    const SEARCH = /^(grep|egrep|fgrep|rg|findstr|select-string|sls)$/i;
-    // split on ; & | and newlines OUTSIDE quotes: the "|" inside grep "a|b" is the pattern's
-    const segs = [];
-    let cur = "", q = null;
-    for (const c of cmd) {
-      if (q) { cur += c; if (c === q) q = null; continue; }
-      if (c === '"' || c === "'") { q = c; cur += c; continue; }
-      if (c === ";" || c === "&" || c === "|" || c === "\n") { segs.push(cur); cur = ""; continue; }
-      cur += c;
+    const raw = (payload.tool_input || {}).command;
+    if (typeof raw !== "string" || !WRITES.test(raw)) return null;
+    // a heredoc is text unless something on the line can run it
+    const bare = raw.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2\b/g, " $3 ");
+    const kept = segments(bare).some((s) => SHELL.test(wordOf(s))), segs = segments(kept ? raw : bare);
+    // the text of a heredoc on such a line can run in any folder the line goes to, whatever stands first
+    const anywhere = kept && bare !== raw && !WRITES.test(bare);
+    // each command is judged in the folder it runs in: where the shell stands, moved by every cd before it
+    let here = String(payload.cwd || root);
+    for (const seg of segs) {
+      const cd = /^[\s({]*(?:cd|set-location|sl|pushd|push-location)\s+(?:-path\s+|-literalpath\s+|\/d\s+)?("[^"]+"|'[^']+'|[^\s;&|]+)/i.exec(seg);
+      if (cd) {
+        const d = drivePath(unquote(cd[1]));
+        if (d !== "-" && !/^[~$%]/.test(d)) here = path.isAbsolute(d) ? d : path.resolve(here, d);
+        if (!anywhere || !outsideOf(root, here)) continue;
+      }
+      const word = wordOf(seg), nested = /\$\(|\x60/.test(seg);
+      if (!cd && (!WRITES.test(seg) || (TEXT.test(word) && !nested))) continue;
+      if (/^zemory/i.test(word) && !nested && (/\s(?:--help|-h)(?=\s|$)/.test(seg) || !new RegExp("^(?:(?!\\bzemory)[\\s\\S])*" + WRITES.source, "i").test(seg))) continue;
+      const r = /--root[= ]("[^"]+"|'[^']+'|[^\s;&|"']+)/i.exec(seg);
+      const into = SHELL.test(word) && /(?:^|[;&|"']\s*)(?:cd|set-location|sl|pushd)\s+("[^"]+"|'[^']+'|[^\s;&|"']+)/i.exec(seg);
+      const target = r ? unquote(r[1]) : into ? unquote(into[1]) : here;
+      if (!outsideOf(root, target)) continue;
+      // target: the guard lets a scope line for that folder cover it
+      return { flag: "outside", subject: raw, target: drivePath(target), msg: blocked(root, policy, "02-47", "a zemory command that writes, aimed at " + target +
+        " - it writes into that repo and its store. Run it from the repo you work in; take the standard by reading docs_template/.") };
     }
-    segs.push(cur);
-    const live = segs.filter((seg) => !SEARCH.test((seg.trim().split(/\s+/)[0] || "").replace(/^.*[\\/]/, ""))).join(" ; ");
-    if (!WRITES.test(live)) return null;
-    let target = null;
-    // Push-Location is PowerShell's pushd under its full name — it slipped through until 2026-10-15.
-    // the bare form stops at a separator: \S+ took "X;" from "cd X; zemory archive" and judged that (PC 2026-11-21)
-    const cd = /(?:^|[;&|]\s*)(?:cd|set-location|sl|pushd|push-location)\s+("[^"]+"|'[^']+'|[^\s;&|]+)/i.exec(cmd);
-    // a command that first moves INTO this repo by an absolute path runs here, wherever the shell stood: judging it by
-    // the shell's old folder blocked "cd <this repo>; zemory archive" three times (PC 2026-11-21)
-    const cdDir = cd ? drivePath(cd[1].replace(/^["']|["']$/g, "")) : "";
-    const cdHere = !!cdDir && path.isAbsolute(cdDir) && !outsideOf(root, cdDir);
-    if (!cdHere && payload.cwd && outsideOf(root, payload.cwd)) target = payload.cwd;
-    if (!target && cd && outsideOf(root, cd[1])) target = cd[1];
-    const r = /--root[= ]("[^"]+"|'[^']+'|[^\s;&|]+)/i.exec(cmd);
-    if (!target && r && outsideOf(root, r[1])) target = r[1];
-    if (!target) return null;
-    // target: the guard lets a scope line for that folder cover it
-    return { flag: "outside", subject: cmd, target: drivePath(String(target).replace(/^["']|["']$/g, "")), msg: blocked(root, policy, "02-47", "a zemory command that writes, aimed at " + target +
-      " - it writes into that repo and its store. Run it from the repo you work in; take the standard by reading docs_template/.") };
+    return null;
   } catch { return null; }
 }
 module.exports = { check };

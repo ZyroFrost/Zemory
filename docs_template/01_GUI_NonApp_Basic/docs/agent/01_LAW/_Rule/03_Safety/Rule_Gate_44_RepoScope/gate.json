@@ -97,6 +97,13 @@
       }
     },
     {
+      "note": "a sync run here before the line moves to another repo",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": { "command": "zemory sync; cd ../other-repo; git status" },
+      "policy": { "flags_dir": "docs/hooks", "flags": { "outside": ".allow-outside" } }
+    },
+    {
       "note": "a writing command in this repo",
       "files": {},
       "tool_name": "Bash",
