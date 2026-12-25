@@ -10,7 +10,7 @@ import { basename, dirname, join } from "node:path";
 import { partOf, transcriptOf, type HsPart } from "../../docs/person-word.js";
 import { judgeBeat } from "../../jobs/run-watch.js";
 import { deliverHere } from "../../memory/mail.js";
-import { claimOnce } from "../../util/event-ledger.js";
+import { claimOnce } from "../../store/event-ledger.js";
 import { tellPerson } from "../agents/notify.js";
 import { freeMb } from "../agents/queue.js";
 import { beatPath, startHidden } from "../agents/runner.js";

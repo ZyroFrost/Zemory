@@ -85,7 +85,7 @@ export async function putInForce(root: string, files: string[], title: string, h
   const code = files.filter((f) => /^backend\/src\/.+\.ts$/.test(f)), dist = join(root, "dist");
   if (code.length && existsSync(dist)) {
     // compiled from what is committed: the main checkout may hold someone's half-done work
-    const at = join(root, ".claude", "worktrees", "law-build");
+    const at = join(root, "data", "tmp", "law-build");
     if (existsSync(at)) git(root, "worktree", "remove", "--force", at);
     git(root, "worktree", "add", "-q", "--detach", at, MAIN);
     try {

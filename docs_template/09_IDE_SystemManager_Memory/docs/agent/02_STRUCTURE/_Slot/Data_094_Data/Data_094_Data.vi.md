@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Data_094_Data data — runtime / file thật theo máy
@@ -11,7 +11,7 @@ lang: vi
   - Dời an toàn: checkpoint WAL → copy → verify (integrity + đếm) → đổi pointer → GIỮ bản cũ `.bak`. Con trỏ PHẢI ở chỗ cố định, không cạnh DB (phụ thuộc vòng). Không để DB sống trong folder Drive-sync (WAL corrupt).
   - Hệ NON-APP: con của `data/` là tự do theo chuẩn (`data/<case>/`) — không bị coi là lệch chuẩn.
 - Được chứa / không chứa:
-  - Hệ APP: `state/` · `cache/` · `settings/` · `logs/` · `tmp/` · `snapshots/` · `models/` · `secrets/` · `uploads/`.
+  - Hệ APP: `state/` · `cache/` · `settings/` · `logs/` · `tmp/` · `snapshots/` · `models/` · `secrets/` · `uploads/` · `worktrees/`.
   - Hệ NON-APP: `extract/` · `adhoc/` · `<case>/`.
 
 ## Phép kiểm

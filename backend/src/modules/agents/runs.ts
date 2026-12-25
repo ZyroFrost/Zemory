@@ -6,7 +6,7 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { currentMemoryDir } from "../../memory/db.js";
-import { appendEvent, claimOnce, foldEvents } from "../../util/event-ledger.js";
+import { appendEvent, claimOnce, foldEvents } from "../../store/event-ledger.js";
 
 /** pending = waits for the person's approval · waiting = approved, waits for room on the machine · stalled = its heartbeat
  *  measured no progress, it holds no place in the queue (§5a ③). */

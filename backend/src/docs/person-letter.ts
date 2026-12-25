@@ -1,6 +1,6 @@
 // What the person writes on the Chat page of this app or on their paired phone reaches a session as a letter, and it is their own word there, the same as
 // typed in it (25/12: "phải fix lại chứ" - their words from that page were read as another agent's, so approvals given there were asked for again).
-// The mailbox leaves a receipt for each such letter (memory/mail.ts), and only the page and a paired phone get through to it (util/person-door.ts).
+// The mailbox leaves a receipt for each such letter (memory/mail.ts), and only the page and a paired phone get through to it (auth/person-door.ts).
 // The readers of the person's word (person-word.ts, held-word.ts, the generated guards) go by the receipt, never by the printed letter: anybody can print one.
 import fs from "node:fs";
 import os from "node:os";

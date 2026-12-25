@@ -152,8 +152,9 @@ function longPath(p: string): string {
   }
 }
 
-/** A worktree an agent works in, `<repo>/.claude/worktrees/<name>`: a part of that repo, gone when its work is. */
-const WORKTREE = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/i;
+/** A checkout a piece of work is done in, `<repo>/data/worktrees/<name>`, or `<repo>/.claude/worktrees/<name>` when the agent's tool made it: a part of
+ *  that repo, gone when its work is. */
+const WORKTREE = /[\\/](?:data|\.claude)[\\/]worktrees[\\/][^\\/]+$/i;
 
 /**
  * True for scratch/throwaway roots (system temp). The test suite scaffolds dozens

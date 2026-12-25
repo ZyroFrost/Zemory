@@ -385,7 +385,7 @@ function serveBinary(res: ServerResponse, sub: string, file: string): void {
 }
 import { onPath } from "./util.js";
 import { checkLoopback } from "./util/loopback.js";
-import { NOT_THE_PERSON, fromPerson } from "./util/person-door.js";
+import { NOT_THE_PERSON, fromPerson } from "./auth/person-door.js";
 
 /** Read the package version once (same source the CLI uses). Powers the UI's
  *  version label — was hardcoded "v1.0.0" in the page. */

@@ -4,7 +4,7 @@
  * Nothing is written while it runs: a hook that keeps a note per session would change the next answer, and spend a flag of the person.
  */
 import cp, { spawn } from "node:child_process";
-import fs, { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -105,11 +105,13 @@ const sample = (title: string, calls: string[]): string => (calls.length ? `\n  
 /** What the change does to real calls, as lines for the reviewer. */
 export async function replayCalls(root: string, tree: string, files: string[]): Promise<string[]> {
   const pairs = changedHooks(root, tree, files);
-  return pairs.length ? replayPairs(pairs, recentCalls()) : ["No hook of a law changes here, so no call was replayed."];
+  return pairs.length ? replayPairs(pairs, recentCalls(), join(root, "data", "tmp")) : ["No hook of a law changes here, so no call was replayed."];
 }
 
-export async function replayPairs(pairs: Pair[], all: Call[]): Promise<string[]> {
-  const dir = mkdtempSync(join(tmpdir(), "zemory-replay-"));
+/** `at` = where its scratch folder stands while it runs: the temp folder of the repo, never the system's. */
+export async function replayPairs(pairs: Pair[], all: Call[], at = tmpdir()): Promise<string[]> {
+  mkdirSync(at, { recursive: true });
+  const dir = mkdtempSync(join(at, "_scratch_replay-"));
   try {
     const parts = await Promise.all(Array.from({ length: WORKERS }, (_x, k) => new Promise<Tally[]>((done, fail) => {
       const job = join(dir, `${k}.json`);

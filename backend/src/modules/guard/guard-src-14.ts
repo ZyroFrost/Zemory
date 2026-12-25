@@ -105,7 +105,7 @@ function changes(cmd) {
   }
   return false;
 }
-// Only the app's own page and a phone the person paired write as them (util/person-door.ts), and what comes that way counts as typed here. A command that dresses
+// Only the app's own page and a phone the person paired write as them (auth/person-door.ts), and what comes that way counts as typed here. A command that dresses
 // up as either one, a receipt made by hand, a browser tool sent to the same address: each would put words in their mouth.
 const DOOR = /\/(?:mail\/send|approval\/answer)\b/i, DRESSED = /sec-fetch-site|x-zemory-phone/i, RECEIPTS = /mail[\\/]+person\b/i;
 const SENDER = /^(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod))$/i, SENDING = /\bfetch\s*\(|\b(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod)|axios|https?\.request|requests\.|urllib|httpx|undici)\b/i;

@@ -35,7 +35,7 @@ import { PHONE_DRIVE_TICK_MS, listPhones, phoneDriveTick, phonePrefs, savePhoneP
 import { blockIO } from "./p2pio.js";
 import http from "node:http";
 import { uiPort } from "../../core/config.js";
-import { PHONE_HEADER, PHONE_KEY } from "../../util/person-door.js";
+import { PHONE_HEADER, PHONE_KEY } from "../../auth/person-door.js";
 import { getPeerLastSync, getPeerNames, getPeerSync, setPeerLastSync, setPeerName } from "../../config/settings.js";
 
 /** UI routes a phone may never call through its link: they run commands or hooks, not the interface (plan/41 §6a). */

@@ -360,25 +360,14 @@ function hostVerdict(root, transcript, hosts, text, cmd, cwd) {
   return null;
 }
 
-// ── the structure door ──
-// A place is a path of the repo, a file or a folder, that a call makes, moves, renames, copies to or deletes, or that new code names: relative
-// to the repo, "" when the call does not say it ("$d", a path built in a loop) - the index alone is due then.
-const CODE_FILE = /\.(?:[cm]?[jt]sx?|py|ps1|psm1|sh|cmd|bat|rs|go|java|kts?|cs|rb|php|swift|sql|s?css|less|html?|vue|svelte)$/i;
-const isCode = (f) => CODE_FILE.test(f) && !TESTISH.test(f); // the text of a test names places of the repos it builds
-const MAKES = /\bmkdirSync\s*\(|\bmkdir\s*\(|\bmakedirs\s*\(|\bcpSync\s*\(|\bcopytree\s*\(|\bworktree["'\s,]+add\b|-ItemType\s+["']?Directory\b|\bcreate_dir(?:_all)?\s*\(|\bCreateDirectory\s*\(|\bMkdirAll\s*\(/i;
-const DROPS = /\b(?:rm|rmdir|unlink)(?:Sync)?\s*\(|\b(?:rmtree|removedirs)\s*\(|\bos\.remove\s*\(|\bRemove-Item\b/i;
-const RENAMES = /\b(?:renameSync|rename|move|renames)\s*\(\s*(["'])([^"'\n]+)\1\s*,\s*(["'])([^"'\n]+)\3/g;
-const KEYWORD = /^(?:do|then|else|elif|if|while|until|!|\{|\}|try|finally|&)$/i;
+// ── the words of a command ──
+const KEYWORD = /^(?:do|then|else|elif|if|while|until|coproc|!|\{|\}|try|finally|&)$/i;
 // What may stand before a command, each with its option that takes the next word: the command behind it is the one that runs.
 const WRAPS = new Map(Object.entries({ sudo: /^-[ughpCDRT]$/, doas: /^-[uC]$/, env: /^(?:-[uC]|--unset|--chdir)$/, nice: /^(?:-n|--adjustment)$/, timeout: /^(?:-[ks]|--kill-after|--signal)$/, stdbuf: /^-[ioe]$/,
-  ionice: /^-[cnp]$/, time: /^-[fo]$/, exec: /^-a$/, xargs: /^-[adEILnPs]$/, command: null, builtin: null, nohup: null, setsid: null, winpty: null }));
-const ACTS_ON = /^(?:mkdir|md|touch|tee|install|ln|rm|rmdir|rd|del|unlink|shred|mv|cp|rsync|new-item|ni|remove-item|ri|move-item|mi|copy-item|cpi|rename-item|rni)$/;
+  ionice: /^-[cnp]$/, time: /^-[fo]$/, exec: /^-a$/, xargs: /^-[adEILnPs]$/, flock: /^-[wE]$/, command: null, builtin: null, nohup: null, setsid: null, winpty: null, busybox: null, npx: /^(?:-p|--package)$/ }));
+// What runs a command it is given as text: bash -lc '…' · cmd //c … · eval "…" · trap '…' EXIT · flock x -c '…', whatever stands before it.
+const RUNS_TEXT = /(?:^|[\s\\/])(?:(?:bash|sh|zsh|dash|su|script|flock|pwsh|powershell)(?:\.exe)?\s+(?:\S+\s+)*?-(?:\w*c|command)|cmd(?:\.exe)?\s+(?:\S+\s+)*?\/{1,2}[ck]|eval|iex|invoke-expression|trap)\s+/i;
 const nameOf = (word) => String(word || "").replace(/\\/g, "/").split("/").pop().toLowerCase().replace(/\.exe$/, "");
-const MADE_BY_TOOLS = new Set(["node_modules", "dist", ".git", "coverage", "generated", "__pycache__"]);
-const CHECKOUT = "\u0001checkout"; // a "git worktree add", wherever it goes
-const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
-const drive = (p) => p.replace(/^\/([a-z])(?=\/|$)/i, "$1:/");
-
 // The words of one command: quotes and brackets keep theirs together.
 function tokens(seg) {
   const out = [];
@@ -386,7 +375,7 @@ function tokens(seg) {
   for (const c of seg) {
     if (q) { if (c === q) q = ""; else cur += c; continue; }
     if (c === '"' || c === "'") { q = c; had = true; continue; }
-    if (c === "(") depth++; else if (c === ")") depth = Math.max(0, depth - 1);
+    if (c === "(") depth++; else if (c === ")" && !depth--) { depth = 0; continue; } // it closes a group an earlier command opened
     if (/\s/.test(c) && !depth) { if (cur || had) out.push(cur); cur = ""; had = false; continue; }
     cur += c;
   }
@@ -409,15 +398,39 @@ function opened(cmd) {
 }
 // Takes the words before the command off, in place. True when a list the call does not say feeds it (xargs).
 function unwrap(w) {
-  let wrap = "", fed = false;
+  let wrap = "", fed = false, own = false; // own: the first word belongs to the wrap, the time of timeout, the lock file of flock
   while (w.length) {
     const n = nameOf(w[0]);
-    if (KEYWORD.test(w[0]) || /^[A-Za-z_]\w*=/.test(w[0]) || (wrap === "timeout" && /^\d/.test(w[0]))) w.shift();
-    else if (WRAPS.has(n)) { wrap = n; fed = fed || n === "xargs"; w.shift(); }
+    if (KEYWORD.test(w[0]) || /^[A-Za-z_]\w*=/.test(w[0])) w.shift();
+    else if (WRAPS.has(n)) { wrap = n; fed = fed || n === "xargs"; own = /^(?:timeout|flock)$/.test(n); w.shift(); }
     else if (wrap && /^-/.test(w[0])) { const option = w.shift(), takes = WRAPS.get(wrap); if (takes && takes.test(option)) w.shift(); }
+    else if (own) { own = false; w.shift(); }
     else break;
   }
   return fed;
+}
+// The commands a segment runs inside itself, $(…) and \x60…\x60: in double quotes too, in single quotes they are text.
+function within(seg) {
+  const out = [];
+  let q = "";
+  for (let i = 0; i < seg.length; i++) {
+    const c = seg[i], call = c === "$" && seg[i + 1] === "(" && seg[i + 2] !== "(";
+    if (c === "\\" && q !== "'") i++;
+    else if ((c === "'" && q !== '"') || (c === '"' && q !== "'")) q = q ? "" : c;
+    else if (q !== "'" && (call || c === "\x60")) {
+      const from = call ? i + 2 : i + 1;
+      let k = from, deep = 1;
+      for (; k < seg.length; k++) { if (call && seg[k] === "(") deep++; else if (seg[k] === (call ? ")" : c) && !--deep) break; }
+      out.push(seg.slice(from, k)); i = k;
+    }
+  }
+  return out;
+}
+// The text a segment gives to what runs it, "" when it gives none; the pattern is looked for outside quotes.
+function textRun(seg) {
+  const m = RUNS_TEXT.exec(seg.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, (x) => x[0] + "_".repeat(x.length - 2) + x[0])), rest = m ? seg.slice(m.index + m[0].length) : "";
+  const held = /^(["'])((?:\\.|(?!\1)[\s\S])*)\1/.exec(rest);
+  return !held ? rest : held[1] === '"' ? held[2].replace(/\\(["\\$\x60])/g, "$1") : held[2];
 }
 // What a command says of its own names: the variables it set, those of the environment, the temp folder, Join-Path, $(cygpath x).
 function filled(s, vars) {
@@ -436,21 +449,6 @@ function braces(s) {
   const m = /^([^{}]*)\{([^{}]*,[^{}]*)\}(.*)$/s.exec(s);
   return m ? m[2].split(",").flatMap((x) => braces(m[1] + x + m[3])) : [s];
 }
-// A path of a command as the repo sees it: null = outside the repo (or no path of a disk: a URL, a registry hive), "" = it cannot be read off,
-// "." = the root. Only its readable head counts: "data/runs/$id" lies in data/runs. A checkout of its own inside the repo (a git worktree) is
-// judged by the path inside it.
-function placeOf(root, base, raw, away) {
-  if (/^[a-z][\w+.-]+:/i.test(raw)) return null;
-  const parts = String(raw).replace(/\\/g, "/").split("/"), open = parts.findIndex((x) => /[$\x60*?%<>|]/.test(x)), head = (open < 0 ? parts : parts.slice(0, open)).join("/");
-  const s = drive(head).replace(/^\/tmp(?=\/|$)/, require("node:os").tmpdir());
-  if (open === 0 || (base === null && !path.isAbsolute(s))) return "";
-  const abs = path.resolve(base || root, s || "/"), rel = path.relative(root, abs).replace(/\\/g, "/");
-  if (rel.startsWith("..") || path.isAbsolute(rel)) { if (away) away.push(abs); return null; }
-  if (!rel) return open < 0 ? { in: "", rel: ".", open: false } : "";
-  const at = rel.split("/");
-  for (let i = at.length - 1; i > 0; i--) if (fs.existsSync(path.join(root, at.slice(0, i).join("/"), "docs", ".harness.json"))) return { in: at.slice(0, i).join("/"), rel: at.slice(i).join("/"), open: open >= 0 };
-  return { in: "", rel, open: open >= 0 };
-}
 // Bodies a command carries (a heredoc, a here-string) are text for a file or code for an interpreter, not commands of its own.
 function bodiesOf(cmd) {
   const runs = [];
@@ -466,10 +464,40 @@ function bodiesOf(cmd) {
   });
   return { bare, runs };
 }
+
+// ── the structure door ──
+// A place is a path of the repo, a file or a folder, that a call makes, moves, renames, copies to or deletes, or that new code names: relative
+// to the repo, "" when the call does not say it ("$d", a path built in a loop) - the index alone is due then.
+const CODE_FILE = /\.(?:[cm]?[jt]sx?|py|ps1|psm1|sh|cmd|bat|rs|go|java|kts?|cs|rb|php|swift|sql|s?css|less|html?|vue|svelte)$/i;
+const isCode = (f) => CODE_FILE.test(f) && !TESTISH.test(f); // the text of a test names places of the repos it builds
+const MAKES = /\bmkdirSync\s*\(|\bmkdir\s*\(|\bmakedirs\s*\(|\bcpSync\s*\(|\bcopytree\s*\(|\bworktree["'\s,]+add\b|-ItemType\s+["']?Directory\b|\bcreate_dir(?:_all)?\s*\(|\bCreateDirectory\s*\(|\bMkdirAll\s*\(/i;
+const DROPS = /\b(?:rm|rmdir|unlink)(?:Sync)?\s*\(|\b(?:rmtree|removedirs)\s*\(|\bos\.remove\s*\(|\bRemove-Item\b/i;
+const RENAMES = /\b(?:renameSync|rename|move|renames)\s*\(\s*(["'])([^"'\n]+)\1\s*,\s*(["'])([^"'\n]+)\3/g;
+const ACTS_ON = /^(?:mkdir|md|touch|tee|install|ln|rm|rmdir|rd|del|unlink|shred|mv|cp|rsync|new-item|ni|remove-item|ri|move-item|mi|copy-item|cpi|rename-item|rni)$/;
+const MADE_BY_TOOLS = new Set(["node_modules", "dist", ".git", "coverage", "generated", "__pycache__"]);
+const CHECKOUT = "\u0001checkout"; // a "git worktree add", wherever it goes
+const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+const drive = (p) => p.replace(/^\/([a-z])(?=\/|$)/i, "$1:/");
+
+// A path of a command as the repo sees it: null = outside the repo (or no path of a disk: a URL, a registry hive), "" = it cannot be read off,
+// "." = the root. Only its readable head counts: "data/runs/$id" lies in data/runs. A checkout of its own inside the repo (a git worktree) is
+// judged by the path inside it.
+function placeOf(root, base, raw, away) {
+  if (/^[a-z][\w+.-]+:/i.test(raw)) return null;
+  const parts = String(raw).replace(/\\/g, "/").split("/"), open = parts.findIndex((x) => /[$\x60*?%<>|]/.test(x)), head = (open < 0 ? parts : parts.slice(0, open)).join("/");
+  const s = drive(head).replace(/^\/tmp(?=\/|$)/, require("node:os").tmpdir());
+  if (open === 0 || (base === null && !path.isAbsolute(s))) return "";
+  const abs = path.resolve(base || root, s || "/"), rel = path.relative(root, abs).replace(/\\/g, "/");
+  if (rel.startsWith("..") || path.isAbsolute(rel)) { if (away) away.push(abs); return null; }
+  if (!rel) return open < 0 ? { in: "", rel: ".", open: false } : "";
+  const at = rel.split("/");
+  for (let i = at.length - 1; i > 0; i--) if (fs.existsSync(path.join(root, at.slice(0, i).join("/"), "docs", ".harness.json"))) return { in: at.slice(0, i).join("/"), rel: at.slice(i).join("/"), open: open >= 0 };
+  return { in: "", rel, open: open >= 0 };
+}
 // The places a command makes, moves, renames, copies to or deletes. "away" takes the ones outside the repo.
-function placesOfCommand(root, cmd, cwd, away) {
-  const out = new Set(), vars = new Map();
-  let base = cwd || root;
+function placesOfCommand(root, cmd, cwd, away, vars = new Map()) {
+  const out = new Set(), also = (c) => { for (const p of placesOfCommand(root, c, base, away, vars)) out.add(p); };
+  let base = cwd === null ? null : cwd || root; // null: a folder the call does not say
   const abs = (r) => (r && !r.open ? path.join(root, r.in, r.rel) : null), there = (r) => Boolean(abs(r)) && fs.existsSync(abs(r));
   const read = (p) => braces(filled(p, vars)).flatMap((x) => x.split(",")).filter(Boolean).map((x) => placeOf(root, base, x, away));
   const put = (r) => { if (r !== null) out.add(r === "" ? "" : r.rel); };
@@ -482,7 +510,9 @@ function placesOfCommand(root, cmd, cwd, away) {
     const as = String(from).replace(/[\\/]+$/, "").split(/[\\/]/).pop();
     for (const r of read(to)) if (!/[\\/]$/.test(to) && !(abs(r) && isDir(abs(r)))) add(to); else if (/[*?.]$/.test(as)) put(r); else add(to.replace(/[\\/]+$/, "") + "/" + as);
   };
-  for (const raw of segments(opened(cmd))) {
+  for (const line of segments(opened(cmd))) {
+    const raw = line.replace(/^(?:case\s[\s\S]*?\sin\s+)?\(?[^\s()]+\)\s+/, ""); // the label of a case: "a) mkdir x"
+    within(raw).forEach(also);
     const set = /^(?:export\s+|local\s+|declare\s+|readonly\s+)?(?:([A-Za-z_]\w*)=(.*)|\$(?:(?:env|script|global|local):)?([A-Za-z_]\w*)\s*=\s*(\S.*))$/s.exec(raw), joins = Boolean(set) && /^\s*\(?\s*Join-Path\b/i.test(set[4] || "");
     if (set && (joins || tokens(set[2] || set[4] || "").length < 2)) { vars.set(set[1] || set[3], filled(tokens(set[2] || set[4] || "").join(joins ? " " : ""), vars)); continue; }
     const w = tokens((set && set[4] ? set[4] : raw).replace(/^[\s({]+/, ""));
@@ -490,19 +520,21 @@ function placesOfCommand(root, cmd, cwd, away) {
     if (!w.length) continue;
     const name = nameOf(w[0]), rest = w.slice(1);
     if (fed && ACTS_ON.test(name)) out.add("");
+    if (!LOOK.has(name)) also(textRun(raw));
     const after = (re) => { const i = rest.findIndex((x) => re.test(x)); return i < 0 ? undefined : rest[i + 1]; };
     const plain = rest.filter((x, i) => !/^-/.test(x) && !/^\d?>|^<$/.test(x) && !/^(?:\d?>{1,2}|-m|--mode)$/.test(rest[i - 1] || "")).map((x) => x.replace(/,$/, ""));
     rest.forEach((x, i) => { const m = /^[\d*]?>{1,2}(.*)$/.exec(x), to = m && (m[1] || rest[i + 1]); if (to && !/^&|^(?:nul|\$null)$/i.test(to)) add(to, true); });
     if (/^(?:cd|pushd|set-location|sl|chdir)$/.test(name)) { const r = drive(filled(plain[0] || "", vars)); base = /[$\x60*?%]/.test(r) || (base === null && !path.isAbsolute(r)) ? null : path.resolve(base || root, r); }
-    else if (/^(?:mkdir|md|touch|tee)$/.test(name) || (name === "install" && rest.some((x) => /^-\w*d/.test(x)))) plain.forEach((p) => add(p));
+    else if (/^(?:mkdir|md|mkdirp|touch|tee)$/.test(name) || (name === "install" && rest.some((x) => /^-\w*d/.test(x)))) plain.forEach((p) => add(p));
     else if (/^(?:new-item|ni)$/.test(name)) {
       const called = after(/^-name$/i), at = after(/^-(?:path|literalpath)$/i) || plain.find((x) => x !== called && !/^(?:directory|file|junction|symboliclink|hardlink)$/i.test(x));
       add(called ? (at || ".") + "/" + called : at);
     } else if (/^(?:set-content|add-content|out-file|tee-object)$/.test(name)) add(after(/^-(?:path|literalpath|filepath)$/i) || plain[0], true);
     else if (/^(?:curl|wget|invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(name)) add(after(/^(?:-o|--output|--output-document|-outfile)$/i), true);
-    else if (/^(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri)$/.test(name)) { if (plain.length) plain.forEach(drop); else out.add(""); }
+    else if (/^(?:rm|rmdir|rd|del|erase|unlink|shred|rimraf|remove-item|ri)$/.test(name)) { if (plain.length) plain.forEach(drop); else out.add(""); }
     else if (name === "find") { const does = nameOf(after(/^-(?:exec|ok)(?:dir)?$/)); if (rest.includes("-delete") || /^rm$|^unlink$/.test(does)) drop(plain[0] || "."); else if (ACTS_ON.test(does)) out.add(""); }
-    else if (name === "cmd") { const m = /\s\/c\s+(["']?)([\s\S]*)\1$/i.exec(raw); if (m) for (const p of placesOfCommand(root, m[2], base, away)) out.add(p); }
+    else if (name === "mktemp" && plain.length) add((after(/^-p$/) ? after(/^-p$/) + "/" : "") + plain[plain.length - 1]);
+    else if (name === "dd") add((rest.find((x) => /^of=/.test(x)) || "").slice(3), true);
     else if (name === "mklink" || (name === "ln" && plain.length > 1)) add(name === "ln" ? plain[1] : plain.find((x) => !/^\/[djh]$/i.test(x)));
     else if (name === "git") ofGit(w);
     else if (/^(?:mv|move|move-item|mi|ren|rename|rename-item|rni)$/.test(name)) moved(plain, after(/^-(?:destination|newname)$/i), /^ren|^rni/.test(name));
@@ -620,6 +652,10 @@ function placesIn(root, targets, cmd, text, cwd, slots, away) {
   const inside = (p) => { const r = p && p !== CHECKOUT ? placeOf(root, root, p) : null; return r && r.rel ? r.rel : p; };
   const places = [...new Set(out.map(inside))].filter((p) => !/(?:^|\/)\.harness-state(?:\/|$)/.test(p));
   return places.length ? places : null;
+}
+// Does a command that only looks make, move or delete something all the same, inside it: echo $(mkdir x)?
+function makesInside(root, cmd, cwd) {
+  try { return Boolean(placesIn(root, [], cmd, "", cwd, [])); } catch { return false; }
 }
 // The places a command touches outside this repo.
 function placesElsewhere(root, cmd, cwd) {
@@ -802,7 +838,7 @@ function readFirst(payload, root, policy) {
     // Read before the first ACTION, not only the first write (the person 21/12: "phai doc truoc moi thu moi bat dau"): until
     // the required list is read with Read, every command is held - a look too (cat, git status, zemory peers). Once read, a
     // command that only looks needs nothing more; one that acts may need the files of its own (a case spec, a skill).
-    if (!shellActs(cmd)) return readFirstVerdict(root, rf, transcript, [], "");
+    if (!shellActs(cmd) && !makesInside(root, cmd, payload.cwd)) return readFirstVerdict(root, rf, transcript, [], "");
     // the files it writes ask for their skill as they do through Edit: payload.written, what the guard read off the command and its script
     const to = byRepo(payload.written || [], root), said = [cmd, ...(payload.written || []).length ? scriptsOf(root, scriptsRun(cmd).join(" "), 0) : []].join("\n");
     for (const dir of placesElsewhere(root, cmd, payload.cwd)) { const host = hostOf(dir, root); if (host && !to.hosts.has(host)) to.hosts.set(host, []); }

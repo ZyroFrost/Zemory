@@ -63,7 +63,7 @@ function turnGate(off: boolean, root: string): string {
   if (session && !said) throw new Error('only the person switches the gate off: they type "tắt cổng" in this session, then run this again');
   mkdirSync(reviewsDir(), { recursive: true });
   writeFileSync(at, JSON.stringify({ at: new Date().toISOString(), session, said }));
-  tellPerson(basename(root), "Cổng duyệt luật đang TẮT trên máy này: luật lại sửa thẳng vào bản chính như trước. Bật lại: zemory gates on.", { title: "Trợ lý CEO" });
+  tellPerson(basename(root), "Cổng duyệt luật đang TẮT trên máy này: luật lại sửa thẳng vào bản chính như trước. Bật lại: zemory gates on.", { title: "Người chấm luật" });
   return "the review gate of the laws is off on this machine; `zemory gates on` puts it back";
 }
 

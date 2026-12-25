@@ -1,9 +1,9 @@
 /**
- * plan/46 §3 — the ledger of law reviews: `<memory dir>/state/reviews/reviews.jsonl` (util/event-ledger.ts), per machine, not synced. It
+ * plan/46 §3 — the ledger of law reviews: `<memory dir>/state/reviews/reviews.jsonl` (store/event-ledger.ts), per machine, not synced. It
  * answers what the Company page shows and what the merge stamp stands on. Tests point it elsewhere with ZEMORY_REVIEWS_STATE.
  */
 import { join } from "node:path";
-import { appendEvent, foldEvents } from "../../util/event-ledger.js";
+import { appendEvent, foldEvents } from "../../store/event-ledger.js";
 import { newRunId } from "../agents/runs.js";
 import { reviewsDir } from "./door.js";
 import type { Verdict } from "./reviewer.js";

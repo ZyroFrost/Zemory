@@ -1,5 +1,5 @@
 /**
- * plan/46 §3 ① ② — a change of the laws is made on a branch of its own, `law/<work>`, in a worktree under `.claude/worktrees/`: the main
+ * plan/46 §3 ① ② — a change of the laws is made on a branch of its own, `law/<work>`, in a checkout under `data/worktrees/`: the main
  * branch, `dist/` and the running app stay as they are. It is handed in once, when the work is done, whatever the number of commits.
  */
 import { execFileSync } from "node:child_process";
@@ -38,7 +38,11 @@ export function repoOfSession(transcript: string): string {
   try { return basename(mainRoot(dir)); } catch { return basename(dir); }
 }
 export const branchOf = (work: string): string => `law/${work}`;
-export const treeOf = (root: string, work: string): string => join(root, ".claude", "worktrees", `law-${work}`);
+/** The folder of a work: `data/worktrees/law-<work>/`; one opened before that slot came stays where it was opened. */
+export function treeOf(root: string, work: string): string {
+  const old = join(root, ".claude", "worktrees", `law-${work}`);
+  return existsSync(old) ? old : join(root, "data", "worktrees", `law-${work}`);
+}
 
 /** Opens the work, or gives back the folder of one that is open. */
 export function openWork(root: string, work: string): string {

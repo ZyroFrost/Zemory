@@ -125,8 +125,11 @@ function writeTargets(s) {
 
 // A path outside the repo is judged by the outside door (a host's grant, a scope line, the one-use flag), never by a prefix the
 // repo declared for itself. A prefix that is itself absolute still holds there, and so does any prefix on a relative ../x: the outside
-// door judges absolute paths only.
+// door judges absolute paths only. A checkout under data/worktrees/ is the repo itself on another branch, no runtime data: its files are
+// written as they were anywhere else, and the doors of the laws read them by their place in that checkout.
 function ownPrefix(rel, prefix) {
+  const tree = /^data\\/worktrees\\/[^/]+(?=\\/.)/i.exec(String(rel));
+  if (tree && fs.existsSync(path.join(ROOT, tree[0], ".git"))) return false;
   return !/^(?:[A-Za-z]:|\\/|~)/.test(String(rel)) || /^(?:[A-Za-z]:|\\/|~)/.test(String(prefix));
 }
 

@@ -832,7 +832,7 @@ function checkoutOf(abs) {
     return "";
 }
 function inWork(abs) {
-    return /\/\.claude\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
+    return /\/(?:data|\.claude)\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
 }
 function lawPath(abs) {
     const root = checkoutOf(abs), rel = abs.slice(root.length + 1).replace(/\\/g, "/");
@@ -842,7 +842,7 @@ function judgedLater(abs) {
     return gateOn() && inWork(abs) && lawPath(abs) !== "";
 }
 function heldByMain(top, ref) {
-    const main = top.replace(/\\/g, "/").replace(/\/\.claude\/worktrees\/law-[^/]+\/?$/, "");
+    const main = top.replace(/\\/g, "/").replace(/\/(?:data|\.claude)\/worktrees\/law-[^/]+\/?$/, "");
     return inWork(top + "/") && askGit(main, ["rev-list", "--count", "HEAD.." + ref]).trim() === "0";
 }
 function lawsOutside(paths) {
@@ -1125,7 +1125,7 @@ function changes(cmd) {
   }
   return false;
 }
-// Only the app's own page and a phone the person paired write as them (util/person-door.ts), and what comes that way counts as typed here. A command that dresses
+// Only the app's own page and a phone the person paired write as them (auth/person-door.ts), and what comes that way counts as typed here. A command that dresses
 // up as either one, a receipt made by hand, a browser tool sent to the same address: each would put words in their mouth.
 const DOOR = /\/(?:mail\/send|approval\/answer)\b/i, DRESSED = /sec-fetch-site|x-zemory-phone/i, RECEIPTS = /mail[\\/]+person\b/i;
 const SENDER = /^(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod))$/i, SENDING = /\bfetch\s*\(|\b(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod)|axios|https?\.request|requests\.|urllib|httpx|undici)\b/i;
@@ -2949,8 +2949,11 @@ function writeTargets(s) {
 
 // A path outside the repo is judged by the outside door (a host's grant, a scope line, the one-use flag), never by a prefix the
 // repo declared for itself. A prefix that is itself absolute still holds there, and so does any prefix on a relative ../x: the outside
-// door judges absolute paths only.
+// door judges absolute paths only. A checkout under data/worktrees/ is the repo itself on another branch, no runtime data: its files are
+// written as they were anywhere else, and the doors of the laws read them by their place in that checkout.
 function ownPrefix(rel, prefix) {
+  const tree = /^data\/worktrees\/[^/]+(?=\/.)/i.exec(String(rel));
+  if (tree && fs.existsSync(path.join(ROOT, tree[0], ".git"))) return false;
   return !/^(?:[A-Za-z]:|\/|~)/.test(String(rel)) || /^(?:[A-Za-z]:|\/|~)/.test(String(prefix));
 }
 

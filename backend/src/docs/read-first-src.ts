@@ -14,6 +14,7 @@
 import { READ_FIRST_SHELL } from "./read-first-shell-src.js";
 import { READ_FIRST_LEDGER } from "./read-first-ledger-src.js";
 import { READ_FIRST_HOST } from "./read-first-host-src.js";
+import { READ_FIRST_WORDS } from "./read-first-words-src.js";
 import { READ_FIRST_FOLDER } from "./read-first-folder-src.js";
 export const READ_FIRST_FILE = "02-59_read-first.cjs";
 export const LEGACY_READ_FIRST_FILE = "read-first.cjs";
@@ -24,7 +25,7 @@ const path = require("node:path");
 
 const norm = (p) => String(p || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
-` + READ_FIRST_SHELL + "\n\n" + READ_FIRST_LEDGER + "\n\n" + READ_FIRST_HOST + "\n\n" + READ_FIRST_FOLDER + String.raw`
+` + READ_FIRST_SHELL + "\n\n" + READ_FIRST_LEDGER + "\n\n" + READ_FIRST_HOST + "\n\n" + READ_FIRST_WORDS + "\n\n" + READ_FIRST_FOLDER + String.raw`
 
 // The files the action needs, beyond the always-required set: a case's spec, and the trigger table of AGENTS.md (only the
 // triggers a machine can recognise for certain).
@@ -187,7 +188,7 @@ function readFirst(payload, root, policy) {
     // Read before the first ACTION, not only the first write (the person 21/12: "phai doc truoc moi thu moi bat dau"): until
     // the required list is read with Read, every command is held - a look too (cat, git status, zemory peers). Once read, a
     // command that only looks needs nothing more; one that acts may need the files of its own (a case spec, a skill).
-    if (!shellActs(cmd)) return readFirstVerdict(root, rf, transcript, [], "");
+    if (!shellActs(cmd) && !makesInside(root, cmd, payload.cwd)) return readFirstVerdict(root, rf, transcript, [], "");
     // the files it writes ask for their skill as they do through Edit: payload.written, what the guard read off the command and its script
     const to = byRepo(payload.written || [], root), said = [cmd, ...(payload.written || []).length ? scriptsOf(root, scriptsRun(cmd).join(" "), 0) : []].join("\n");
     for (const dir of placesElsewhere(root, cmd, payload.cwd)) { const host = hostOf(dir, root); if (host && !to.hosts.has(host)) to.hosts.set(host, []); }

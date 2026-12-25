@@ -16,7 +16,7 @@ import { assembleSet, privateNameHits } from "../docs/kit-apply.js";
 import { learnGate } from "../docs/gate-learn.js";
 import { gateExampleFindings } from "../docs/gate-examples.js";
 import { gateMisses, missLines } from "../docs/gate-misses.js";
-import { cmdLawReview, REVIEW_VERBS, learnInWork, needsReview } from "./law-review.js";
+import { cmdLawReview, REVIEW_VERBS, learnInWork, needsReview } from "./gates-review.js";
 
 /** `zemory gates misses [--days N] [--show N] [--json]` - the reply doors replayed on the misses the person pointed out (GM, read-only). */
 function cmdGatesMisses(args: string[]): void {

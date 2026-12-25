@@ -2,7 +2,7 @@
 id: Slot_94
 aka: 03-94
 name: data
-version: 5
+version: 6
 path: data/
 checked: [Root_085_Gitignore, Workspaces_169_Workspaces, Rule_Gate_73_GateEveryRule]
 ---
@@ -15,7 +15,7 @@ checked: [Root_085_Gitignore, Workspaces_169_Workspaces, Rule_Gate_73_GateEveryR
   - Moving safely: checkpoint the WAL → copy → verify (integrity + counts) → switch the pointer → KEEP the old copy as `.bak`. The pointer MUST be in a fixed place, never beside the DB (a circular dependency). A live DB never sits in a Drive-synced folder (WAL corruption).
   - NON-APP repo: the children of `data/` are free under the standard (`data/<case>/`) — never treated as off-standard.
 - May hold / may not hold:
-  - APP repo: `state/` · `cache/` · `settings/` · `logs/` · `tmp/` · `snapshots/` · `models/` · `secrets/` · `uploads/`.
+  - APP repo: `state/` · `cache/` · `settings/` · `logs/` · `tmp/` · `snapshots/` · `models/` · `secrets/` · `uploads/` · `worktrees/`.
   - NON-APP repo: `extract/` · `adhoc/` · `<case>/`.
 
 ## Check
