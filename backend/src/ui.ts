@@ -2796,7 +2796,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // plan/42 prototype: the Accounts page from what sits on this machine only (no network call, no write to an agent's files)
     // the page never waits for the look: it runs behind the answer and the next load shows what it found
     if (p === "/accounts-web") void recheckSignedLanes().catch(() => undefined); // behind the answer (16/12, PC: the page waited up to 12 s)
-    if (p.startsWith("/accounts") || p.startsWith("/agents")) { // plan/42 accounts · plan/44 the management tree
+    if (p.startsWith("/accounts") || p.startsWith("/agents") || p === "/reviews") { // plan/42 accounts · plan/44 the management tree · plan/46 the reviews of the laws
       const r = await (await import("./modules/routes.js")).moduleRoute(req, p);
       // the web rows say whether the daemon is watching their sign-in window now (the page reads again while it is)
       if (p === "/accounts-web" && r && Array.isArray((r as { rows?: unknown[] }).rows))
