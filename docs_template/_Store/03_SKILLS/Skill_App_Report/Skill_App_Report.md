@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 97
+version: 98
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -346,6 +346,9 @@ description: The report pages of an app - what a page of figures, charts and tab
   sees: titles, column and axis names, card titles. An abbreviation is written with its original once (`TC (Transaction
   Count): số hoá đơn`), looked up in the company's terms, then the old system's dictionary, then the DW docs, then the
   measure itself - never invented. One definition per line. Explanations of a figure live there, not in a frame on the page.
+  A line starts with its term, written as the reader sees it on the page and with a capital first - never a key of the code
+  (`source`, `plan`). Every panel title, card title and column header of the page is named in a line; a header that is a
+  value of the data (a month, a store) carries `data-rp-value`, and a name with a figure in it (a date, "Top 5") needs no line.
   [rp-glossary]
 - **A report page has one view: no list / grid switch** on its bar - a report is read one way, and a switch
   only takes room. The page declares it (`views={false}` on the family's frame), and the frame then draws no switch.
@@ -381,7 +384,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 | `bg-label-<slot>` on `.avatar-initial` | the icon of each figure card | its tone - the card itself wears the frame's fill [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | a table · its total row | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (on the visual or a parent) | the visual is one of the report it rebuilds: a table of few groups stays a table (v35) | [rp-table-few] |
-| `data-rp-glossary` (`data-rp-common`) · `data-rp-term` | the glossary · each line | [rp-glossary] |
+| `data-rp-glossary` (`data-rp-common`) · `data-rp-term` · `data-rp-value` | the glossary · each line · a column header that is a value of the data | [rp-glossary] |
 | `data-rp-num` = `money` · `count` · `pct` · `data-rp-raw` | a number cell of a table · its raw value | [rp-num-format] |
 | `data-rp-id` | a cell or column of codes (an employee's 03163) | not a number [rp-num-format] |
 | `data-rp-unit` = `bn` · `m` · `k` | a money cell of a column held in one unit (v33): under the person's `auto` it stands in that unit, never stepping down (-770000 in `m` = -0,8 tr); a unit the person chose wins | [rp-num-format] [num-format-works] |
