@@ -24,11 +24,11 @@ export const runLabel = (run: Pick<Run, "id">): string => `agent-${run.id}`;
 export const beatPath = (root: string, label: string): string => join(root, "docs", ".harness-state", "heartbeat", `${label}.beat`);
 export const beatFile = (run: Pick<Run, "id" | "toRoot">): string => beatPath(run.toRoot, runLabel(run));
 
-/** A command of this CLI: this node and this CLI, or this executable itself. */
-function cliCommand(args: string[]): string[] {
-  if (!isNode()) return [process.execPath, ...args];
-  const cli = process.argv[1] && existsSync(process.argv[1]) ? process.argv[1] : join(selfRepoRoot(), "dist", "cli.js");
-  return [process.execPath, cli, ...args];
+/** A command of this CLI: a node and the script this process runs, or the packed executable itself. The name of the executable does not tell them
+ *  apart: the app runs as `zemory.exe`, a node under another name, and every hidden run it started died at once (25/12). */
+export function cliCommand(args: string[]): string[] {
+  const at = process.argv[1] ?? "", cli = /\.[cm]?js$/i.test(at) && existsSync(at) ? at : join(selfRepoRoot(), "dist", "cli.js");
+  return isNode() || existsSync(cli) ? [nodeExe(), cli, ...args] : [process.execPath, ...args];
 }
 
 /** The heartbeat wrapper of Rule_Gate_102 round a run of the app itself. */
