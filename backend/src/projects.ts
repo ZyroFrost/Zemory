@@ -152,16 +152,21 @@ function longPath(p: string): string {
   }
 }
 
+/** A worktree an agent works in, `<repo>/.claude/worktrees/<name>`: a part of that repo, gone when its work is. */
+const WORKTREE = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/i;
+
 /**
  * True for scratch/throwaway roots (system temp). The test suite scaffolds dozens
  * of harnesses per run; registering them made the UI tab bar unusable and there is
  * no case where a temp dir is a project worth remembering. Escape hatch: set
  * ZEMORY_REGISTRY_ALLOW_TMP=1.
+ * An agent's worktree is one too (25/12: the auto-sync took the worktree of a law change for a repo behind HS); no escape for it.
  */
 export function isScratchRoot(root: string): boolean {
+  const target = key(longPath(root));
+  if (WORKTREE.test(target)) return true;
   if (process.env.ZEMORY_REGISTRY_ALLOW_TMP === "1") return false;
   const tmp = key(longPath(tmpdir()));
-  const target = key(longPath(root));
   return target === tmp || target.startsWith(tmp + (process.platform === "win32" ? "\\" : "/"));
 }
 
