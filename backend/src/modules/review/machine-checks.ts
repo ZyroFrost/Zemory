@@ -44,22 +44,32 @@ export function runNode(args: string[], cwd: string, env: NodeJS.ProcessEnv = pr
   });
 }
 
+/** Cut by the time limit, or gone without a word: such a run has shown nothing about the change. */
+const silent = (r: { code: number | null; out: string }): boolean => r.code === null || (r.code !== 0 && !r.out.trim());
+/** A run that has shown nothing gets one more go. */
+async function ask(args: string[], cwd: string): ReturnType<typeof runNode> { const r = await runNode(args, cwd); return silent(r) ? runNode(args, cwd) : r; }
+
 const DEAD = "(the file does not run)";
-/** The test files that fail in a checkout, each with its red tests: a file red for one reason before must not hide another one after. */
-async function redIn(root: string, cwd: string, files: string[]): Promise<Map<string, string[]>> {
-  const red = new Map<string, string[]>(), todo = [...files];
+/**
+ * The test files that fail in a checkout, each with its red tests: a file red for one reason before must not hide another one after.
+ * One that has shown nothing runs again when the others are done, alone, and only that answer counts (25/12: the machine stood nearly
+ * still, a green file of 103 s was cut after 15 min beside four others, and a sound change went back).
+ */
+export async function redIn(root: string, cwd: string, files: string[], run = runNode): Promise<Map<string, string[]>> {
+  const red = new Map<string, string[]>(), todo = [...files], again: string[] = [];
   if (!todo.length) return red;
   // the same temp slot and ceilings as backend/scripts/run-tests.mjs, which sweeps what a killed run leaves there
   const base = join(root, "data", "tmp", "zemory-test"), temp = mkdtempSync(join((mkdirSync(base, { recursive: true }), base), "run-"));
   const env = { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp, ZEMORY_PROJECT_CEILING: temp, GIT_CEILING_DIRECTORIES: temp };
+  const one = async (f: string, alone = false): Promise<void> => {
+    const r = await run(["--test-reporter=tap", "--test-timeout=300000", join(TESTS, f)], cwd, env, FILE_MS);
+    if (silent(r) && !alone) { again.push(f); return; }
+    const names = [...new Set([...r.out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim()))];
+    if (r.code !== 0) red.set(f, names.length ? names : [`${DEAD} ${r.out.trim().slice(-300) || (r.code === null ? `cut after ${FILE_MS / 60_000} min, twice` : "gone without a word, twice")}`]);
+  };
   try {
-    await Promise.all(Array.from({ length: AT_ONCE }, async () => {
-      for (let f = todo.shift(); f; f = todo.shift()) {
-        const r = await runNode(["--test-reporter=tap", "--test-timeout=300000", join(TESTS, f)], cwd, env, FILE_MS);
-        const names = [...new Set([...r.out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim()))];
-        if (r.code !== 0) red.set(f, names.length ? names : [`${DEAD} ${r.out.trim().slice(-300)}`]);
-      }
-    }));
+    await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let f = todo.shift(); f; f = todo.shift()) await one(f); }));
+    for (const f of again) await one(f, true);
   } finally {
     try { rmSync(temp, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch { /* the next test run sweeps it */ }
   }
@@ -69,7 +79,7 @@ async function redIn(root: string, cwd: string, files: string[]): Promise<Map<st
 /** The examples of every law and the private words of HS, judged by the code of one checkout over the HS of another. */
 async function findings(code: string, store: string): Promise<string[]> {
   const mod = pathToFileURL(join(code, "dist", "docs", "gate-examples.js")).href;
-  const r = await runNode(["-e", `import(${JSON.stringify(mod)}).then((m)=>{const s=${JSON.stringify(join(store, "docs_template", "_Store"))};console.log("\\u0001"+JSON.stringify([...m.gateExampleFindings(s),...m.storePrivacyFindings(s)]))})`], code);
+  const r = await ask(["-e", `import(${JSON.stringify(mod)}).then((m)=>{const s=${JSON.stringify(join(store, "docs_template", "_Store"))};console.log("\\u0001"+JSON.stringify([...m.gateExampleFindings(s),...m.storePrivacyFindings(s)]))})`], code);
   try { return JSON.parse(r.out.slice(r.out.lastIndexOf("\u0001") + 1)) as string[]; } catch { return [`the examples could not be run: ${r.out.trim().slice(-300)}`]; }
 }
 
@@ -81,7 +91,7 @@ export function newlyRed(red: Map<string, string[]>, old: Map<string, string[]>)
 
 /** `tests` = the test files the change brings along; git does not hold them. */
 export async function machineChecks(root: string, tree: string, files: string[], tests: string[] = []): Promise<Checked> {
-  const tsc = await runNode([join(root, "node_modules", "typescript", "bin", "tsc"), "-p", tree, "--outDir", join(tree, "dist")], tree);
+  const tsc = await ask([join(root, "node_modules", "typescript", "bin", "tsc"), "-p", tree, "--outDir", join(tree, "dist")], tree);
   if (tsc.code !== 0) return { failed: [`it does not compile:\n${tsc.out.trim().split("\n").slice(0, 8).join("\n")}`], lines: [] };
   const group = [...new Set([...testsFor(join(tree, TESTS), files), ...tests.filter((f) => f.endsWith(".test.mjs") && existsSync(join(tree, TESTS, f)))])];
   const [examples, red, replay] = await Promise.all([findings(tree, tree), redIn(root, tree, group), replayCalls(root, tree, files)]);
