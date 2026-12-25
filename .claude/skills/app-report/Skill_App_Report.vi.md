@@ -1,5 +1,5 @@
 ---
-version: 97
+version: 98
 lang: vi
 ---
 
@@ -304,7 +304,10 @@ lang: vi
 - **Mỗi trang báo cáo có bảng giải thích riêng** (sau một nút, không ghim lên trang), nêu mọi chữ người đọc thấy: tiêu đề, tên
   cột và trục, tiêu đề card. Chữ viết tắt ghi kèm nguyên văn một lần (`TC (Transaction Count): số hoá đơn`), tra theo thứ tự
   thuật ngữ của công ty → từ điển hệ cũ → tài liệu DW → chính measure — không tự đặt. Mỗi định nghĩa một dòng. Lời giải thích
-  một con số nằm ở đây, không nằm trong khung trên trang. [rp-glossary]
+  một con số nằm ở đây, không nằm trong khung trên trang. Mỗi dòng bắt đầu bằng chính từ nó giải thích, viết như người đọc thấy
+  trên trang và viết hoa chữ đầu - không bao giờ là tên khoá trong mã (`source`, `plan`). Mọi tiêu đề panel, tiêu đề card và tên
+  cột của trang đều được nêu trong một dòng; ô tiêu đề cột là giá trị dữ liệu (một tháng, một cửa hàng) mang `data-rp-value`,
+  còn tên có chữ số (một ngày, "Top 5") không cần dòng riêng. [rp-glossary]
 - **Trang báo cáo chỉ có một kiểu xem: không có nút danh sách / thẻ** trên thanh - báo cáo đọc một cách, nút
   chỉ chiếm chỗ. Trang khai điều đó (`views={false}` trên khung chung của hệ), khung khi đó không vẽ nút. [rp-no-view-switch]
 
@@ -371,7 +374,7 @@ lang: vi
 | `bg-label-<ô>` trên `.avatar-initial` | biểu tượng của mỗi thẻ chỉ số | tông của nó - thẻ mặc nền của khung [rp-card-tone] |
 | `data-rp-dims` · `data-rp-rows` · `data-rp-detail` · `data-rp-total` | bảng · dòng tổng | [rp-table-few] [rp-table-style] |
 | `data-pbi-visual` (trên visual hoặc khung cha) | visual là của chính report đang dựng lại: bảng ít nhóm giữ là bảng (v35) | [rp-table-few] |
-| `data-rp-glossary` (`data-rp-common`) · `data-rp-term` | bảng giải thích · mỗi dòng | [rp-glossary] |
+| `data-rp-glossary` (`data-rp-common`) · `data-rp-term` · `data-rp-value` | bảng giải thích · mỗi dòng · ô tiêu đề cột là giá trị dữ liệu | [rp-glossary] |
 | `data-rp-num` = `money` · `count` · `pct` · `data-rp-raw` | ô số của bảng · giá trị gốc | [rp-num-format] |
 | `data-rp-id` | ô hay cột mã (mã nhân viên 03163) | không phải số [rp-num-format] |
 | `data-rp-unit` = `bn` · `m` · `k` | ô tiền của một cột giữ một đơn vị (v33): khi người dùng để `auto`, số đứng đúng đơn vị đó, không hạ xuống (-770000 theo `m` = -0,8 tr); đơn vị người dùng tự chọn thì thắng | [rp-num-format] [num-format-works] |
