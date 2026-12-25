@@ -22,8 +22,8 @@ function workNotClosed(text) {
             person = true;
         const c = o.message && o.message.content;
         if (o.type === "user") {
-            if (o.isMeta || typeof c !== "string")
-                continue;
+            if (o.isMeta || o.isCompactSummary || typeof c !== "string")
+                continue; // the summary of a compaction is the host's, not the person's
             if (/<command-name>\/?(harness-)?session-close</.test(c)) {
                 done = [];
                 closed = quiet = true;
