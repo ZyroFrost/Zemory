@@ -9,7 +9,7 @@ import { repoRole } from "../../docs/region-links.js";
 import { isSelfRoot, listKnownProjects, selfRepoRoot } from "../../projects.js";
 import { writeJsonAtomic } from "../../util/fs-atomic.js";
 import { vietnameseParts } from "./names.js";
-import { isWriteLevel, listTemplates, type WriteLevel } from "./templates.js";
+import { isWriteLevel, listTemplates, ownTemplate, type WriteLevel } from "./templates.js";
 
 /** One agent of a repo, as its marker declares it (`agents: [...]`). */
 export interface RepoAgent {
@@ -37,11 +37,13 @@ export interface TreeNode {
 
 const AGENT_NAME = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
-/** The agents the marker of `root` declares; an entry without a name or a template is skipped. */
+/** The agents the marker of `root` declares; an entry without a name or a template is skipped. One the app runs by itself is what its code
+ *  says, whatever else stands beside its name. */
 export function repoAgents(root: string): RepoAgent[] {
   const list = readMarker(root)?.data.agents;
   if (!Array.isArray(list)) return [];
-  return list.filter((a): a is RepoAgent => !!a && typeof a === "object" && typeof a.name === "string" && typeof a.template === "string");
+  return list.filter((a): a is RepoAgent => !!a && typeof a === "object" && typeof a.name === "string" && typeof a.template === "string")
+    .map((a) => { const own = ownTemplate(a.template); return own ? { ...a, job: own.job, model: own.model, write: own.write, budgetUsd: own.budgetUsd } : a; });
 }
 
 /** The tree of every repo on this machine. */
@@ -91,6 +93,6 @@ export function addAgent(root: string, input: Record<string, unknown>): RepoAgen
     ...(input.account ? { account: String(input.account) } : {}),
     createdAt: new Date().toISOString(),
   };
-  writeJsonAtomic(marker.path, { ...marker.data, agents: [...agents, agent] });
+  writeJsonAtomic(marker.path, { ...marker.data, agents: [...(Array.isArray(marker.data.agents) ? marker.data.agents : []), agent] });
   return agent;
 }

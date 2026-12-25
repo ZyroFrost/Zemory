@@ -3,6 +3,8 @@
  * `backend/src/evals/law-review.ts` (25/12, 36 hand-ins that change a law: asks again 1 of 23, lets through 1 of 13): run it again before
  * a word of it changes. It stands with the gate's code, not on HS: only this gate uses it.
  */
+import type { AgentTemplate } from "../agents/templates.js";
+
 export const REVIEWER_MODEL = "claude-sonnet-5-6";
 
 export const REVIEWER = `# The law reviewer — judges a change of the laws before it takes effect
@@ -74,3 +76,10 @@ For each question \`quote\`, then \`why\` in at most 40 words, then \`answer\`.
   change before it is handed in again. Plain words, no praise.
 - about: in Vietnamese, at most 20 words: what the change does, so that the person knows which one this was.
 `;
+
+/** The reviewer as an agent of this repo (plan/44 §4): the marker of the repo gives it its name, everything else about it is this code, so a
+ *  change of the marker changes nothing in how a law is judged. */
+export const LAW_REVIEWER: AgentTemplate = {
+  name: "law-reviewer", title: "Law reviewer", version: 1, job: "Read every change of the laws before it takes effect: let it in, or give it back with the reason",
+  model: REVIEWER_MODEL, tools: ["Read", "Grep", "Glob"], write: "none", budgetUsd: 1, body: REVIEWER,
+};

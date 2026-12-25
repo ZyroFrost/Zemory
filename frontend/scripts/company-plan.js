@@ -1,10 +1,10 @@
 // The company view of the Chat page (plan/45 §3): who sits in which room, and the floor plan that follows from it. Pure: data
 // in, data out, nothing here draws. One tile is 1 x 1; x runs down to the right, y down to the left. Two columns of rooms with a
 // corridor between them: the steward's room with the meeting table first on the left, then every team on the side with more room.
-// The one who reads the changes of the laws (AIDE, plan/46 §7) is no repo: it has the second desk of the steward's room.
+// The one who reads the changes of the laws (REVIEWER, plan/46 §7) is no repo: it has the second desk of the steward's room.
 var zCompanyPlan = (function () {
   'use strict';
-  var AIDE = '#aide', LEFT = 11, HALL = 2, RIGHT = 12, GAP = .5, ROW = 3, HEAD = 6, MID = LEFT + HALL / 2, LANE = .35;
+  var REVIEWER = '#reviewer', LEFT = 11, HALL = 2, RIGHT = 12, GAP = .5, ROW = 3, HEAD = 6, MID = LEFT + HALL / 2, LANE = .35;
   var TABLE = { x: 7.5, y: 1.6, w: 2.5, d: 1.6 }, AISLE = 4.8; // the meeting table, and the aisle of the steward's room
   // the places around the table: where, facing which way, and the way in when the table itself is in between. Far enough apart for the
   // names over the heads to be read
@@ -32,7 +32,7 @@ var zCompanyPlan = (function () {
   /** The rooms and who sits in each: the steward's, one per manager with at least two of its repos on the page (the manager first),
    *  one for the others. Every repo sits in exactly one. */
   function teams(tree, ids, steward, words) {
-    var left = ids.filter(function (id) { return id !== steward && id !== AIDE; }), out = [{ name: words.steward, ids: ids.indexOf(AIDE) < 0 ? [steward] : [steward, AIDE] }];
+    var left = ids.filter(function (id) { return id !== steward && id !== REVIEWER; }), out = [{ name: words.steward, ids: ids.indexOf(REVIEWER) < 0 ? [steward] : [steward, REVIEWER] }];
     ((tree && tree.children) || []).forEach(function (n) {
       if (!(n.children || []).length) return;
       var mine = under(n).map(function (x) { return low(x.name); }).filter(function (id) { return left.indexOf(id) >= 0; });
@@ -116,5 +116,5 @@ var zCompanyPlan = (function () {
   function enter(p, to, at) { return hall(p.door, to.aisle).concat([[at[0], to.aisle], at]); }
   function leave(p, to, at) { return [[at[0], to.aisle]].concat(hall(to.aisle, p.door)); }
 
-  return { AIDE: AIDE, teams: teams, plan: plan, beside: beside, way: way, back: back, enter: enter, leave: leave, SPOTS: SPOTS, MEET: { aisle: AISLE, side: 0 } };
+  return { REVIEWER: REVIEWER, teams: teams, plan: plan, beside: beside, way: way, back: back, enter: enter, leave: leave, SPOTS: SPOTS, MEET: { aisle: AISLE, side: 0 } };
 })();

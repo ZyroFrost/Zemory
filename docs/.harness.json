@@ -27,6 +27,11 @@
       "write": "dir",
       "budgetUsd": 1,
       "createdAt": "2026-12-14T12:57:52.320Z"
+    },
+    {
+      "name": "law-reviewer",
+      "template": "law-reviewer",
+      "createdAt": "2026-12-25T14:00:00.000Z"
     }
   ]
 }

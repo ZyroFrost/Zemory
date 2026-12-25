@@ -16,7 +16,7 @@ import { agentsDir } from "../modules/agents/instances.js";
 import { agentsTick, drain, freeMb } from "../modules/agents/queue.js";
 import { execRun, stopRun } from "../modules/agents/runner.js";
 import { getRun, listRuns, type Run } from "../modules/agents/runs.js";
-import { listTemplates } from "../modules/agents/templates.js";
+import { listTemplates, ownTemplate } from "../modules/agents/templates.js";
 import { buildTree, repoAgents, type TreeNode } from "../modules/agents/tree.js";
 import { flagValue, positionalArgs } from "./_shared.js";
 
@@ -78,7 +78,7 @@ export async function cmdAgent(args: string[]): Promise<void> {
     if (!a) throw new Error(`this repo declares no agent "${id}"`);
     console.log(`agent ${a.name} - template ${a.template} · model ${a.model} · write ${a.write} · budget $${a.budgetUsd}${a.account ? ` · account ${a.account}` : ""}`);
     console.log(`  job: ${a.job}`);
-    console.log(`  instance: ${agentsDir(here())}\\${a.name}.md (built by zemory sync)`);
+    console.log(ownTemplate(a.template) ? "  run by the app itself: no instance file, no handoff" : `  instance: ${agentsDir(here())}\\${a.name}.md (built by zemory sync)`);
     return;
   }
   if (verb === "give") {

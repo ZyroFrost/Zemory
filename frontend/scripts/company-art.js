@@ -122,10 +122,10 @@ var zCompanyArt = (function () {
 
   /* ---------- people ---------- */
   function hash(s) { for (var h = 7, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
-  /** How a repo's person looks: always the same for one name. The steward wears gold and a crown, its assistant white with a gold tie. */
-  function look(id, boss, aide) {
-    var h = hash(id + 'x'), shirt = boss ? '#e9b949' : aide ? '#eef1f7' : SHIRT[h % 8];
-    if (aide) return { seed: h % 997, shirt: shirt, sleeve: shade(shirt, .84), pants: '#2a2c36', hair: HAIR[1], skin: SKIN[0], bun: true, glasses: true, tie: '#d9a526' };
+  /** How a repo's person looks: always the same for one name. The steward wears gold and a crown, the reviewer of the laws white with a gold tie. */
+  function look(id, boss, reviewer) {
+    var h = hash(id + 'x'), shirt = boss ? '#e9b949' : reviewer ? '#eef1f7' : SHIRT[h % 8];
+    if (reviewer) return { seed: h % 997, shirt: shirt, sleeve: shade(shirt, .84), pants: '#2a2c36', hair: HAIR[1], skin: SKIN[0], bun: true, glasses: true, tie: '#d9a526' };
     return { boss: boss, tie: boss && '#1d1f27', seed: h % 997, shirt: shirt, sleeve: shade(shirt, .84), pants: boss ? '#2a2c36' : PANTS[(h >> 3) % 3], hair: boss ? HAIR[0] : HAIR[(h >> 5) % 5], skin: boss ? SKIN[0] : SKIN[(h >> 8) % 4],
       long: !boss && (h >> 11) % 4 === 0, bun: !boss && (h >> 11) % 4 === 1, glasses: !boss && (h >> 14) % 3 === 0 };
   }

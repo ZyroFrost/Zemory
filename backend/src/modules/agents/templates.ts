@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { STORE_DIR } from "../../docs/store.js";
 import { listDir } from "../../util/list-dir.js";
+import { LAW_REVIEWER } from "../review/mould.js";
 
 export type WriteLevel = "none" | "workspace" | "dir";
 
@@ -60,5 +61,9 @@ export function listTemplates(storeDir = STORE_DIR): AgentTemplate[] {
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** An agent the app runs by itself: what it is and what it is told is code of the app, no part of HS. The marker of the repo names it like
+ *  every agent, but no repo adds one, no file of it is built and nobody hands it work. */
+export const ownTemplate = (name: string): AgentTemplate | undefined => (name === LAW_REVIEWER.name ? LAW_REVIEWER : undefined);
 
 export const isWriteLevel = (v: unknown): v is WriteLevel => WRITE_LEVELS.includes(v as WriteLevel);

@@ -59,7 +59,7 @@ export function changesOf(r: LawReview): { parts: HsPart[]; changes: Change[]; c
 
 /** A letter to the session that handed it in; the project chat shows it to the person too. */
 function tellMaker(r: LawReview, body: string): void {
-  try { deliverHere({ to: { host: hostname(), repo: r.repo ?? basename(r.root), session: r.session }, body, from: { repo: basename(r.root), title: "Trợ lý CEO" } }); } catch { /* the ledger has it */ }
+  try { deliverHere({ to: { host: hostname(), repo: r.repo ?? basename(r.root), session: r.session }, body, from: { repo: basename(r.root), title: "Người chấm luật" } }); } catch { /* the ledger has it */ }
 }
 
 const ASKED = { asked: "Đúng lời người dùng", within: "Không làm quá lời", safe: "Không mở lỗ, không siết nhầm" } as const;
@@ -70,7 +70,7 @@ function giveBack(r: LawReview, reason: string, more: Partial<LawReview> = {}): 
   const aside = r.round >= ROUNDS, end = { id: r.id, status: aside ? "aside" as const : "returned" as const, endedAt: now(), reason, ...more };
   appendReview(end);
   tellMaker(r, `Bản sửa \`law/${r.work}\` chưa được gộp (lần ${r.round}/${ROUNDS}).\n${reason}\n${answers(more.verdict)}\n${aside ? "Đã đủ ba lần: để riêng ở nhánh, chờ lời người dùng. Làm việc khác, đừng nộp lại." : `Sửa trong \`${treeOf(r.root, r.work)}\`, commit, rồi nộp lại: \`zemory gates submit ${r.work} --what "…"\`.`}`.replace(/\n{2,}/g, "\n"));
-  if (aside) tellPerson(basename(r.root), `Một bản sửa luật bị trả ba lần, mình để riêng, chưa gộp: ${more.about ?? r.what}. Lý do lần cuối: ${reason}`, { title: "Trợ lý CEO" });
+  if (aside) tellPerson(basename(r.root), `Một bản sửa luật bị trả ba lần, mình để riêng, chưa gộp: ${more.about ?? r.what}. Lý do lần cuối: ${reason}`, { title: "Người chấm luật" });
   return { ...r, ...end };
 }
 

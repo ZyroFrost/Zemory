@@ -27,7 +27,7 @@ function arList(list){var box=zid('pjRuns');if(!box)return;
   var at=function(r){return Date.parse(r.startedAt||r.createdAt)||0;};
   var rows=list.filter(function(r){return r.status!=='pending';}).concat(zReviews.all()).sort(function(a,b){return at(b)-at(a);});
   box.innerHTML='<div class="sys-grp">'+stdEsc(t('ag.runs'))+'</div>'+(rows.length?rows.map(function(r){var b=r.brief||{};
-    if(!r.brief)return arRow(r,stdEsc(r.repo)+' → '+stdEsc(t('rm.aide')),zReviews.pill(r),r.about,r.reason);
+    if(!r.brief)return arRow(r,arTo({from:r.repo,to:r.to,agent:r.agent}),zReviews.pill(r),r.about,r.reason);
     var st='<span class="pill '+(AR_TONE[r.status]||'dim')+'">'+stdEsc(t('ag.st_'+r.status))+'</span>';
     var vf=r.verify?'<span class="pill '+(r.verify==='pass'?'ok':'warn')+'">'+stdEsc(t(r.verify==='pass'?'ag.vMatched':'ag.vBack'))+'</span>':'';
     return arRow(r,arTo(r),st+vf,b.goal,r.resultHead||r.error||r.note);}).join('')

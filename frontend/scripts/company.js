@@ -6,7 +6,7 @@
 // who wants it still has the other view.
 var zCompany = (function () {
   'use strict';
-  var A = zCompanyArt, P = A.P, AIDE = zCompanyPlan.AIDE, words = zCompanyWords, key = zRoomText.key, life = zCompanyLife();
+  var A = zCompanyArt, P = A.P, REVIEWER = zCompanyPlan.REVIEWER, words = zCompanyWords, key = zRoomText.key, life = zCompanyLife();
   var PLAY = 6, DAY = 864e5, NEAR = .9; // letters played at one time · how far back they are counted · the zoom a small screen opens at
   var REST = 7, AWAY = 300; // seconds of quiet before an old letter is carried again · seconds without a touch of the page: nobody looks any more
   var cv = null, pane = null, g = null, W = 0, H = 0, dpr = 1, cam = { x: 0, y: 0, s: 1 }, goal = null, held = false; // held = the person moved the picture: it stays where they put it
@@ -24,7 +24,7 @@ var zCompany = (function () {
     if (!tree) return; // who works under whom is not here yet: the next frame asks again
     var laid = life.set(people, tree.tree, steward, { steward: t('rm.steward'), dept: t('ag.roleDept'), other: t('rm.other') }), now = talking.join('|'), turn = now !== talk;
     if (laid) floor = null;
-    life.men.forEach(function (m) { m.look = m.look || A.look(m.id, m.id === steward, m.id === AIDE); });
+    life.men.forEach(function (m) { m.look = m.look || A.look(m.id, m.id === steward, m.id === REVIEWER); });
     life.meet(talking.length > 1 ? talking : []);
     picked = talking.length === 1 ? talking[0] : '';
     mails = partners();
@@ -49,9 +49,9 @@ var zCompany = (function () {
     wrote.push(l); todo.push(l);
   }
   /** What became of the changes of the laws since the last look, oldest first: [{ from, to, at, text }] walked over like a letter - handed in
-   *  at the assistant's desk, or brought back with the reason; to = '*': the change is in force, a copy goes to everyone at work. */
+   *  at the reviewer's desk, or brought back with the reason; to = '*': the change is in force, a copy goes to everyone at work. */
   function papers(list) {
-    list.forEach(function (p) { keep({ a: key(p.from), b: key(p.to), at: p.at, text: p.text, who: life.by[AIDE] && life.by[AIDE].name, all: p.to === '*' }); });
+    list.forEach(function (p) { keep({ a: key(p.from), b: key(p.to), at: p.at, text: p.text, who: life.by[REVIEWER] && life.by[REVIEWER].name, all: p.to === '*' }); });
     todo = todo.slice(-PLAY);
   }
 
@@ -125,7 +125,7 @@ var zCompany = (function () {
       if (!m.on || m.out) { A.seat(g, d.sx, d.sy); A.rest(g, d.sx, d.sy, true); return; }
       if (!away) A.rest(g, d.sx, d.sy, false);
       A.seat(g, d.sx, d.sy);
-      var reads = m.id === AIDE && m.st === 'working'; // the assistant reads a paper, everyone else types
+      var reads = m.id === REVIEWER && m.st === 'working'; // the reviewer reads a paper, everyone else types
       A.man(g, p[0], p[1], { look: look, front: !away, flip: !away, sit: true, carry: reads, type: m.st === 'working' && away && !reads ? now + look.seed : null, blink: blink });
       if (away) A.rest(g, d.sx, d.sy, true);
     } });
@@ -196,8 +196,8 @@ var zCompany = (function () {
     for (var i = 0; i < wrote.length; i++) { var l = wrote[past++ % wrote.length], b = life.by[idOf(l.b)]; if ((l.all || b && b.on) && idOf(l.a) && l.at > Date.now() - DAY) return l; }
     return null;
   }
-  /** The assistant's answer to a paper that is still on its way to the desk: it waits until who brought it is back. */
-  function early(l) { return l.a === AIDE && life.men.some(function (m) { return [m.busy].concat(m.jobs).some(function (j) { return j && j.to === AIDE; }); }); }
+  /** The reviewer's answer to a paper that is still on its way to the desk: it waits until who brought it is back. */
+  function early(l) { return l.a === REVIEWER && life.men.some(function (m) { return [m.busy].concat(m.jobs).some(function (j) { return j && j.to === REVIEWER; }); }); }
   function wake() { if (!running && shown && cover() < W) running = requestAnimationFrame(frame); }
   function frame(ts) {
     running = 0;

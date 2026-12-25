@@ -5,6 +5,7 @@
  */
 import { basename, resolve } from "node:path";
 import { appendRun, getRun, newRunId, type Brief, type Run } from "./runs.js";
+import { ownTemplate } from "./templates.js";
 import { buildTree, repoAgents, type TreeNode } from "./tree.js";
 
 const LAW = "Rule_Gate_105_HandoffDown";
@@ -47,22 +48,29 @@ export function nodeOf(tree: TreeNode, root: string): TreeNode | null {
   return null;
 }
 
+/** Why the agent of this repo takes no handoff ("" = it does). */
+function noTaker(name: string, root: string, agent: string): string {
+  const a = repoAgents(root).find((x) => x.name === agent);
+  if (!a) return `${name} declares no agent "${agent}" (its marker's agents)`;
+  return ownTemplate(a.template) ? `the app runs ${name}'s agent "${agent}" by itself: nobody hands it work (a change of a law reaches it by \`zemory gates submit\`)` : "";
+}
+
 /** Where a handoff from `fromRoot` to `to` (a child repo's name, or `self` with an agent) lands, or why it may not. */
 export function resolveTarget(tree: TreeNode, fromRoot: string, to: string, agent?: string): { name: string; root: string } | { error: string } {
   const me = nodeOf(tree, fromRoot);
   if (!me) return { error: `${basename(fromRoot)} is not on the management tree (not a known repo of this machine)` };
   if (!to || to === "self" || to.toLowerCase() === me.name.toLowerCase()) {
     if (!agent) return { error: "a handoff to this repo itself needs --agent <one of its agents>" };
-    if (!repoAgents(me.root).some((a) => a.name === agent)) return { error: `${me.name} declares no agent "${agent}" (its marker's agents)` };
-    return { name: me.name, root: me.root };
+    const why = noTaker(me.name, me.root, agent);
+    return why ? { error: why } : { name: me.name, root: me.root };
   }
   const child = me.children.find((c) => c.name.toLowerCase() === to.toLowerCase());
   if (!child) {
     const names = me.children.map((c) => c.name).join(", ") || "none";
     return { error: `${to} is not a direct child of ${me.name} by owner - one level down only (${LAW} Do 3); its children: ${names}` };
   }
-  if (agent && !repoAgents(child.root).some((a) => a.name === agent)) return { error: `${child.name} declares no agent "${agent}"` };
-  return { name: child.name, root: child.root };
+  const why = agent ? noTaker(child.name, child.root, agent) : "";
+  return why ? { error: why } : { name: child.name, root: child.root };
 }
 
 export interface GiveInput { fromRoot: string; to: string; agent?: string; brief: Partial<Brief>; mode?: "hidden" | "window"; needMb?: number }

@@ -3,10 +3,10 @@
 // The thread is what each member's newest session really says (the same record the project Chat reads), merged by time; a
 // line typed here is a letter into the addressed sessions. In a room of several members only a named one (@repo, @all) is
 // written to, so no agent is woken by accident; agents never forward to each other from here. The same states feed the company
-// view (company.js); a talk is read and drawn only while it is on screen (room-view.js). The room of the CEO's assistant holds no
+// view (company.js); a talk is read and drawn only while it is on screen (room-view.js). The room of the reviewer of the laws holds no
 // talk but the reviews of the changes of the laws (zReviews, plan/46 §7).
 var zRooms = (function () {
-  var KEY = 'zemory.rooms', STEWARD = 'zemory', AIDE = zCompanyPlan.AIDE, TAIL = 60, MORE = 240, SHOWN = 400, TICK = 4000, DAYS = 7;
+  var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, SHOWN = 400, TICK = 4000, DAYS = 7;
   var recent = {}, recentAt = 0, tails = {}; // repo -> its name, for the repos used lately · repo -> how many messages are read
   var open = [], cur = null, cache = {}, pending = [], asks = [], timer = null, known = false, looked = false, listed = false, seen = '', grew = false, loading = false, again = false, lastHtml = '', lastRooms = '';
   var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
@@ -15,9 +15,9 @@ var zRooms = (function () {
   function low(s) { return String(s || '').toLowerCase(); }
   function made() { try { var r = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
   function keep(rs) { try { localStorage.setItem(KEY, JSON.stringify(rs)); } catch (e) {} }
-  function nameOf(repo) { var s = open.filter(function (x) { return low(x.repo) === repo; })[0]; return repo === AIDE ? t('rm.aide') : s ? s.repo : repo === STEWARD ? 'Zemory' : recent[repo] || repo; }
+  function nameOf(repo) { var s = open.filter(function (x) { return low(x.repo) === repo; })[0]; return repo === REVIEWER ? t('rm.reviewer') : s ? s.repo : repo === STEWARD ? 'Zemory' : recent[repo] || repo; }
   function stateOf(repo) {
-    if (repo === AIDE) return zReviews.state();
+    if (repo === REVIEWER) return zReviews.state();
     if (asks.some(function (x) { return low(x.repo) === repo; })) return 'waiting'; // it asks for a permission: seen from every room
     if (!known) return 'unknown'; // the list has not arrived: never called closed
     return strongest(open.filter(function (x) { return low(x.repo) === repo; }).map(function (x) { return x.state; }));
@@ -31,7 +31,7 @@ var zRooms = (function () {
       var st = stateOf(r), first = st === 'waiting' || st === 'stuck';
       return { id: 'repo:' + r, name: nameOf(r), members: [r], grp: st === 'off' ? 'off' : 'repo', rank: st === 'off' ? 2 : first ? 0 : 1 };
     }).sort(function (a, b) { return a.rank - b.rank; });
-    return [{ id: 'steward', name: t('rm.steward'), members: [STEWARD], grp: 'top' }, { id: 'aide', name: t('rm.aide'), members: [AIDE], grp: 'top' }]
+    return [{ id: 'steward', name: t('rm.steward'), members: [STEWARD], grp: 'top' }, { id: 'reviewer', name: t('rm.reviewer'), members: [REVIEWER], grp: 'top' }]
       .concat(made().map(function (r) { return { id: r.id, name: r.name, members: r.members, grp: 'made' }; })).concat(rs);
   }
   // a repo room kept from last time is itself before the lists have arrived, never the steward for a moment
@@ -77,7 +77,7 @@ var zRooms = (function () {
     var r = room();
     el('rmTitle').textContent = r.name;
     el('rmDel').style.display = r.grp === 'made' ? '' : 'none';
-    el('rmPane').classList.toggle('ro', r.id === 'aide'); // nobody writes to the assistant: it takes no orders
+    el('rmPane').classList.toggle('ro', r.id === 'reviewer'); // nobody writes to the reviewer: it takes no orders
     el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : stateOf(r.members[0]) === 'off' ? 'rm.phOff' : 'rm.phOne').replace('{n}', nameOf(r.members[0]));
   }
 
@@ -115,7 +115,7 @@ var zRooms = (function () {
       rows.push({ role: x.role, from: x.from, toName: x.to, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait });
     });
     rows = rows.slice(-SHOWN);
-    var html = r.id === 'aide' ? zReviews.html() : rows.map(function (x) {
+    var html = r.id === 'reviewer' ? zReviews.html() : rows.map(function (x) {
       if (x.role === 'steps') return '<details class="rm-steps"><summary>' + (r.members.length > 1 ? esc(nameOf(x.repo)) + ' · ' : '') + esc(t('rm.steps').replace('{n}', x.steps.length)) + '</summary>' + esc(x.steps.join(' · ')) + '</details>';
       var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) : mine ? esc(t('chat.you')) + (r.members.length > 1 ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
       return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.wait ? ' · ' + esc(t('chat.waiting')) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
@@ -145,9 +145,9 @@ var zRooms = (function () {
   /** The company shows the repos and states of the panel, with the question of the one that asks. */
   function drawCompany() {
     if (!zRoomView.co() || !looked || !listed) return;
-    zCompany.feed([STEWARD, AIDE].concat(repos().filter(function (r) { return r !== STEWARD; })).map(function (r) {
+    zCompany.feed([STEWARD, REVIEWER].concat(repos().filter(function (r) { return r !== STEWARD; })).map(function (r) {
       var q = asks.concat(open).filter(function (x) { return low(x.repo) === r && (x.summary || x.ask); })[0];
-      if (r === AIDE) return { id: r, name: nameOf(r), st: stateOf(r), note: zReviews.last() };
+      if (r === REVIEWER) return { id: r, name: nameOf(r), st: stateOf(r), note: zReviews.last() };
       return { id: r, name: nameOf(r), st: stateOf(r), q: q ? (q.tool ? q.tool + ' · ' : '') + (q.summary || q.ask) : '' };
     }), STEWARD, reads());
   }
@@ -155,7 +155,7 @@ var zRooms = (function () {
 
   /** One member: its newest session on this machine; the messages are read again only when that session moved. */
   function pull(repo) {
-    if (repo === AIDE) return Promise.resolve();
+    if (repo === REVIEWER) return Promise.resolve();
     return zGet('/chat/sessions?repo=' + encodeURIComponent(repo)).then(function (r) {
       var here = (r.sessions || []).filter(function (s) { return low(s.host) === low(r.host); });
       var live = open.filter(function (x) { return low(x.repo) === repo; }).map(function (x) { return x.name; });
@@ -178,7 +178,7 @@ var zRooms = (function () {
       if (l.length) { seen = l[l.length - 1].at; zCompany.mail(l, d.host); }
     }).catch(function () {});
   }
-  /** What the assistant read: its state and its list; what became of a change is walked through the company. */
+  /** What the reviewer read: its state and its list; what became of a change is walked through the company. */
   function reviews() { return zReviews.load().then(function () { var m = zRoomView.co() ? zReviews.news() : []; if (m.length) zCompany.papers(m); }); }
   function refresh() {
     if (loading) { again = true; return; }
@@ -288,7 +288,7 @@ var zRooms = (function () {
       clearInterval(timer);
       if (!cur) { try { cur = localStorage.getItem(KEY + '.cur'); } catch (e) {} }
       zRoomView.start();
-      zCompany.show(zRoomView.co(), function (r) { pick(r === STEWARD ? 'steward' : r === AIDE ? 'aide' : 'repo:' + r); });
+      zCompany.show(zRoomView.co(), function (r) { pick(r === STEWARD ? 'steward' : r === REVIEWER ? 'reviewer' : 'repo:' + r); });
       draw(); // the rooms of last time at once; the lists and the thread fill in as they arrive
       refresh();
       timer = setInterval(function () {

@@ -6,7 +6,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { listTemplates, type AgentTemplate } from "./templates.js";
+import { listTemplates, ownTemplate, type AgentTemplate } from "./templates.js";
 import { repoAgents, type RepoAgent } from "./tree.js";
 
 const STAMP = "<!-- zemory-agent:";
@@ -59,6 +59,7 @@ export function syncAgentInstances(root: string, templates: AgentTemplate[] = li
   const dir = agentsDir(root);
   const want = new Set<string>();
   for (const a of declared) {
+    if (ownTemplate(a.template)) continue; // the app runs it by itself: no session calls it from a file
     const tpl = templates.find((t) => t.name === a.template);
     if (!tpl) { out.push(`! agent ${a.name}: no template "${a.template}" on HS - not built`); continue; }
     const file = join(dir, `${a.name}.md`);
