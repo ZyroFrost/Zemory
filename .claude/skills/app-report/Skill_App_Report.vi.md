@@ -1,5 +1,5 @@
 ---
-version: 96
+version: 97
 lang: vi
 ---
 
@@ -24,6 +24,12 @@ lang: vi
      các tab đang có. Tab của board là của người dùng: agent đưa hình và số đo của trang rồi chờ lời họ trước khi thêm, dời hay đổi
      tên một trang, và không bao giờ đặt tab, nút đánh số hay màn hình con bên trong trang (v93). [rp-one-tab-bar] Tách theo chủ đề
      của trang: panel và thẻ nói về nó đi cùng nhau, mỗi phần một câu hỏi, không cắt theo chỗ hết trống (v90).
+- **Chiều cao các hàng panel cố định trong code, theo từng cỡ màn hình** (v97, chủ 25/12: "panel tính 1 lần là khi m vẽ hoặc fix
+  nè", "t duyệt thì lưu nó vào cố định", "cố định là tính cả nhiều cỡ màn hình"). Khi chủ bảo dựng hoặc sửa một trang, chiều cao tính
+  bằng cách tối ưu của bước 3 trên từng màn nằm ngang của danh sách mà trang vừa một màn (skill app-screens), người dựng chỉnh tay nếu
+  cần. Chủ duyệt rồi thì ghi cho mỗi màn tỉ lệ phần màn hình của từng hàng vào file chiều cao của app. Trang chủ không bảo sửa thì
+  không tính lại. Lúc chạy, trang có chiều cao ghi sẵn không đo và không chia lại: mỗi hàng cao đúng tỉ lệ của màn gần nhất. Số về
+  muộn, bộ lọc hay lọc chéo không làm hàng nào đổi cao. [rp-heights-fixed]
 - **Áp trên màn hình nào:** mọi màn hình máy tính nằm ngang trong danh sách (skill app-screens) rộng từ 1200 px và có vùng trang cao từ
   700 px. Điện thoại, màn dựng đứng và cửa sổ nhỏ hơn thì xếp chồng và cuộn.
 - **Trang chỉ được cuộn khi người dùng yêu cầu** cho đúng trang đó, và cuộn ít nhất có thể: gốc trang mang `data-rp-scroll="<lý do>"`,
@@ -352,6 +358,7 @@ lang: vi
 | `data-rp-axis="line"` · `data-rp-points` | chart line hay area (v78) · số mốc trên trục của chart | [rp-few-points] |
 | `data-rp-mark` (`data-rp-compare`, `data-rp-value`) | mỗi cột / lát / điểm | dấu của chuỗi (chuỗi so sánh; giá trị) |
 | `data-rp-zero` | đường trục 0 của chart có số âm (v95) | [rp-negative-axis] |
+| `data-rp-fixed` | mỗi hàng panel của trang có chiều cao cố định trong code: chiều cao (px) nó được cấp (v97) | [rp-heights-fixed] |
 | `data-rp-item` · `data-rp-topn` · `data-rp-rows` | mục · visual Top N · số mục có thật | [rp-topn] |
 | `data-rp-label` | nhãn số | [rp-label] [rp-bar-values-apart] |
 | `data-rp-tick` | mỗi nhãn trục (v29) | hình vẽ không chạm nhau [rp-axis-labels] |

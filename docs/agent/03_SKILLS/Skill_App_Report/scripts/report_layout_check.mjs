@@ -1309,6 +1309,16 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (tall > seen + 8) return 'a page of ' + (tall / seen).toFixed(1) + ' screens (' + Math.round(tall) + ' px, the screen shows ' + Math.round(seen) + '): ' + what + ' - drop what is not essential, put visuals side by side, size the panels to share the height; none of it fits: show the person the page, never add tabs to it';
     }
     return true;`),
+  // (v97, Dashboard 25/12, the owner: "panel tính 1 lần là khi m vẽ hoặc fix nè", "cố định là tính cả nhiều cỡ màn hình") a panel line of
+  // a page whose heights are fixed in code stands at the height it was given for the screen (data-rp-fixed): nothing measured or
+  // dealt again while the page runs. The click that must not move it is HEIGHTS_PROBE.
+  rule('rp-heights-fixed', 'a panel line of a page whose heights are fixed in code stands at the height it was given for the screen (data-rp-fixed, px) within 2 px - nothing is measured or dealt again while the page runs (v97)', `
+    for (const l of document.querySelectorAll('[data-rp-fixed]')) {
+      if (!l.getClientRects().length) continue;
+      const want = Number(l.dataset.rpFixed), got = l.offsetHeight;
+      if (Number.isFinite(want) && Math.abs(got - want) > 2) { const t = l.querySelector('[data-rp-title]'); return 'a line fixed at ' + want + ' px stands at ' + got + ' px' + (t ? ': ' + txt(t).slice(0, 40) : ''); }
+    }
+    return true;`),
   // (v95, Dashboard 24/12: "trang này bị trống là ko dc" - two Top 10 lists ended at 304 px of a 908 px screen) the lowest visual of
   // a page reaches the foot of the page area: a page shorter than its screen at the screen's foot, a taller one at its own foot.
   // A visual enlarged over the page (fixed) is not counted; a page the person lets scroll is not judged.
@@ -1478,6 +1488,27 @@ const FOCUS_COVER = `
  *  in focus is never blank (rp-focus-whole) and (v38) stands inside the page frame over the board, solid, under nothing
  *  (rp-focus-cover) - then Escape, and the page comes back as it was. Last, one visual is
  *  enlarged on a scrolled page and the page is scrolled back to its top: the bars above change height, the visual follows. */
+/** v97 probe (async; the repo's browser check runs it on each report page whose heights are fixed in code, at a desktop width): a
+ *  cross-filter click on the first mark of a chart, then Escape, changes the height of no line marked data-rp-fixed [rp-heights-fixed]. */
+export const HEIGHTS_PROBE = `(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const lines = () => [...document.querySelectorAll('[data-rp-fixed]')].filter(e => e.getClientRects().length);
+  if (!lines().length) return true;
+  const heights = () => lines().map(e => Math.round(e.getBoundingClientRect().height));
+  const mark = [...document.querySelectorAll('[data-rp-visual="chart"] [data-rp-mark], [data-rp-visual="donut"] [data-rp-mark]')].find(m => m.getClientRects().length);
+  if (!mark) return true;
+  const before = heights();
+  mark.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window}));
+  await sleep(2000);
+  const picked = heights();
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  await sleep(1500);
+  const back = heights();
+  const moved = (a, b) => a.length !== b.length || a.some((h, i) => Math.abs(h - b[i]) > 2);
+  if (moved(before, picked)) return 'a cross-filter click moved the heights of the fixed lines: ' + before.join('/') + ' px -> ' + picked.join('/') + ' px';
+  if (moved(before, back)) return 'Escape after a cross-filter click left the fixed lines at ' + back.join('/') + ' px, they stood at ' + before.join('/') + ' px';
+  return true;
+})()`;
 export const FOCUS_PROBE = `(async () => {${H}
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const whole = () => {${FOCUS_WHOLE}};
@@ -1580,7 +1611,9 @@ export const SELF_TEST = {
     `<div data-rp-glossary hidden><p data-rp-term="TC">TC (Transaction Count): số hoá đơn</p></div>` +
     `<div data-rp-card data-built style="position:relative;width:auto;margin:10px"><button data-rp-card-flip style="position:absolute;top:4px;right:4px">i</button>` +
     // (v37) the pages in as many even columns as fit at the longest page name with room
-    `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>`, ' data-rp-scroll="the self-test holds every kind of visual on one page"'),
+    `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>` +
+    // (v97) a line fixed in code at the height it was given [rp-heights-fixed]
+    `<div data-rp-fixed="40" style="height:40px"></div>`, ' data-rp-scroll="the self-test holds every kind of visual on one page"'),
   // (v50) the template's effects are loaded (an rp-fx keyframes, a sheen card) but a chart mark enters with none and a figure
   // card has neither lean nor count-up
   faulty: SHELL(`<style>@keyframes rp-fx-grow-y{from{transform:scaleY(0)}}[data-rp-visual] table.fx-rows>tbody>tr{animation:rp-fx-grow-y .01s backwards}</style>` +
@@ -1683,6 +1716,8 @@ export const SELF_TEST = {
     `<div style="position:relative;height:30px"><span data-rp-tick style="position:absolute;left:10px;font-size:10px">Tuần một dài</span><span data-rp-tick style="position:absolute;left:40px;font-size:10px">Tuần hai dài</span></div></div>` +
     `<div class="card" data-rp-visual="chart" style="width:300px;height:200px"><h6 data-rp-title>Phóng to</h6><button class="rp-focus-btn" aria-pressed="true">-</button>` +
     `<div data-rp-body style="display:none">${bars(3, 'rgb(46, 156, 122)')}</div></div></div>` +
+    // (v97) a line fixed at 40 px stands at 90 [rp-heights-fixed]
+    `<div data-rp-fixed="40" style="height:90px"></div>` +
     // (v95) a band of empty page under the last visual [rp-page-fill]
     `<div style="height:300px"></div>`),
 };
