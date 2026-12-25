@@ -35,9 +35,9 @@ var zCompanyPlan = (function () {
   /** The rooms and who sits in each: the steward's, one per manager with at least two of its repos on the page (the manager first),
    *  one for the others. Every repo sits in exactly one. */
   function teams(tree, ids, steward, words) {
-    var own = {}, here = function (id) { return ids.indexOf(id) >= 0; };
-    (tree ? [tree].concat(under(tree)) : []).forEach(function (n) { own[low(n.name)] = (n.agents || []).map(function (a) { return agent(n, a); }).filter(here); });
-    var top = own[steward] || [], out = [{ name: words.steward, ids: [steward].concat(top.slice(0, 2)) }]; // two desks beside the steward's; more sit with the others
+    var own = {}, named = [], here = function (id) { return ids.indexOf(id) >= 0; };
+    (tree ? [tree].concat(under(tree)) : []).forEach(function (n) { named = named.concat(own[low(n.name)] = (n.agents || []).map(function (a) { return agent(n, a); }).filter(here)); });
+    var top = (own[steward] || []).concat(ids.filter(function (id) { return id[0] === '#' && named.indexOf(id) < 0; })), out = [{ name: words.steward, ids: [steward].concat(top.slice(0, 2)) }]; // two desks beside the steward's; more sit with the others
     var left = ids.filter(function (id) { return id !== steward && id[0] !== '#'; }).concat(top.slice(2));
     ((tree && tree.children) || []).forEach(function (n) {
       if (!(n.children || []).length) return;

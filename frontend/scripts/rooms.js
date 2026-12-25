@@ -240,6 +240,7 @@ var zRooms = (function () {
     moved: function (repo, id) { seat(repo, id, ''); },
   });
   return {
+    people: people,
     /** The page is on screen: read now, then every tick until the person leaves it. */
     show: function () {
       clearInterval(timer);
