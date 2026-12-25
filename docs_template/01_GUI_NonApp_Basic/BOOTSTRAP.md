@@ -151,11 +151,11 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 113 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/Rule_Gate_73_GateEveryRule.md` | 86 |
 | 114 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/Rule_Gate_73_GateEveryRule.vi.md` | 70 |
 | 115 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/gate.json` | 94 |
-| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.md` | 77 |
-| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.vi.md` | 62 |
-| 118 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/gate.json` | 1 |
-| 119 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.md` | 93 |
-| 120 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.vi.md` | 89 |
+| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.md` | 99 |
+| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.vi.md` | 80 |
+| 118 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/gate.json` | 18 |
+| 119 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.md` | 94 |
+| 120 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.vi.md` | 90 |
 | 121 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/gate.json` | 225 |
 | 122 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked/Rule_Gate_85_ProposeChecked.md` | 67 |
 | 123 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked/Rule_Gate_85_ProposeChecked.vi.md` | 61 |

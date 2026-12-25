@@ -16,7 +16,7 @@ import { assembleSet, privateNameHits } from "../docs/kit-apply.js";
 import { learnGate } from "../docs/gate-learn.js";
 import { gateExampleFindings } from "../docs/gate-examples.js";
 import { gateMisses, missLines } from "../docs/gate-misses.js";
-import { cmdLawReview, REVIEW_VERBS } from "./law-review.js";
+import { cmdLawReview, REVIEW_VERBS, learnInWork, needsReview } from "./law-review.js";
 
 /** `zemory gates misses [--days N] [--show N] [--json]` - the reply doors replayed on the misses the person pointed out (GM, read-only). */
 function cmdGatesMisses(args: string[]): void {
@@ -103,7 +103,8 @@ function cmdGatesLearn(args: string[]): void {
     process.exitCode = 1;
     return;
   }
-  const r = learnGate({ ref: opts.ref, text: opts.text, act: opts.act || Boolean(opts.file), keyword: opts.keyword, file: opts.file, pass: opts.pass, dryRun: opts.dryRun, noCommit: opts.noCommit });
+  const learn = { ref: opts.ref, text: opts.text, act: opts.act || Boolean(opts.file), keyword: opts.keyword, file: opts.file, pass: opts.pass, dryRun: opts.dryRun, noCommit: opts.noCommit };
+  const r = !opts.dryRun && needsReview(opts.ref) ? learnInWork(learn) : learnGate(learn);
   console.log(`zemory gates learn — ${r.part ?? opts.ref}: ${r.ok ? "learned" : "nothing learned"}`);
   for (const l of r.lines) console.log(`  ${r.ok ? "✓" : "·"} ${l}`);
   if (!r.ok) process.exitCode = r.proposals ? 2 : 1;

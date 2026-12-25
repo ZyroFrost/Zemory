@@ -77,7 +77,7 @@ const IN_FORCE = /^(?:docs_template\/_Store\/|backend\/src\/(?:docs|modules\/(?:
 /** What `zemory sync` writes in this repo besides the sets. */
 const BY_SYNC = /^(?:docs\/agent\/|docs\/\.harness\.json$|\.claude\/|scripts\/|(?:AGENTS|CLAUDE)\.md$)/;
 
-const WAITS = "Bộ mẫu chờ phần HS người khác chưa commit";
+const WAITS = "Bộ mẫu chờ phần HS khác chưa xong";
 
 /** Puts into force what the main branch now holds in these files. Returns what it still waits for, "" when nothing; `held` = its last answer. */
 export async function putInForce(root: string, files: string[], title: string, held = ""): Promise<string> {
@@ -110,7 +110,7 @@ export async function putInForce(root: string, files: string[], title: string, h
       return `Bản dựng lại chưa commit được: ${String((e as { stderr?: Buffer }).stderr ?? (e as Error).message).trim().slice(0, 300)}`;
     }
   }
-  const waits = /^.*waits on \d+ uncommitted HS path.*$/m.exec(sync.out)?.[0].trim();
+  const waits = /^.*waits on \d+ (?:uncommitted|unread) HS path.*$/m.exec(sync.out)?.[0].trim();
   if (waits) return `${WAITS}: ${waits.slice(0, 300)}`;
   return sync.code === 0 ? "" : `Đồng bộ chưa xong: ${sync.out.trim().split("\n").at(-1)?.slice(0, 300) ?? ""}`;
 }

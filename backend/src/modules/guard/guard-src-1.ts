@@ -174,6 +174,7 @@ function checkWrite(rel) {
   if (nameMatches(rel, POLICY.secret_allow || [])) return;
   if (isFlagFile(rel)) return;
   holdHs(rel); // guard-src-14.ts
+  if (judgedLater(path.resolve(ROOT, rel))) return; // a law in a work of the review gate (modules/review/door.ts)
   for (const prefix of POLICY.protected_write || []) {
     const hit = ownPrefix(rel, prefix) && underProtected(rel, prefix);
     // plan/29 §13b: what the repo fills in the harness (its ledgers, the Cons.md of each frame, its own skills) is the

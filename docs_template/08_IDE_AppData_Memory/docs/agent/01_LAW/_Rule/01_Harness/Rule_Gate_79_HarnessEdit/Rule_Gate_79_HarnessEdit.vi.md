@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
@@ -8,13 +8,15 @@ lang: vi
 HS (`docs_template/_Store`) và các file harness không luật nào khác giữ (`docs/plan/`, `AGENTS.md`, `CLAUDE.md`) chỉ đổi khi người
 dùng đã cho phép đúng thay đổi đó. Lời cho phép là câu người dùng tự gõ, ở bất kỳ phiên nào, trên bất kỳ máy nào của họ; gõ ở phiên
 khác thì tới phiên này dưới dạng trích nguyên văn kèm tên phiên đó và có trong Global Memory (`Rule_Gate_61_HookSafetyNet` mục 6).
-Không thứ gì agent tạo ra hay viết ra thay được. Luật áp cho phiên của MỌI repo, không riêng phiên zemory: repo tự sửa phần chung trên HS
+Không thứ gì agent tạo ra hay viết ra thay được. Một luật còn phải qua một agent thứ hai, không phải agent đã sửa, rồi mới vào nhánh
+chính (mục 6). Luật áp cho phiên của MỌI repo, không riêng phiên zemory: repo tự sửa phần chung trên HS
 (`Rule_Gate_83_HarnessFromStore` bước 3a) và hỏi trước. Trong repo, bốn thư mục harness theo `Rule_Gate_83_HarnessFromStore`:
 repo không bao giờ sửa bản chép.
 
 ## Khi nào áp
 - Agent sắp tạo, sửa, xoá hay dời bất kỳ thứ gì trong HS, trong `docs/plan/`, hoặc `AGENTS.md` / `CLAUDE.md`.
 - Agent đang làm việc khác thì thấy một luật hay một skill nó muốn sửa.
+- Mã canh giữ các luật sắp đổi, ở repo giữ HS.
 - Viết một luật mới mà vi phạm thì không đảo được.
 - Agent sắp viết rằng người dùng đã duyệt, đã giao hay đã chốt một việc.
 
@@ -34,6 +36,13 @@ repo không bao giờ sửa bản chép.
 5. Viết "bạn đã duyệt / đã giao / đã chốt" ⇒ ngay dòng đó trích đúng câu họ đã gõ, trong ngoặc kép, kèm tên phiên nếu họ gõ ở phiên
    khác. Không tìm thấy câu đó ⇒ họ chưa duyệt: rút lời lại, hỏi, rồi chờ. Câu agent vừa hỏi mà chưa có trả lời không bao giờ là lời
    đáp; lời trước đó nói về việc khác cũng không phải.
+6. Luật kèm hook của nó, hiến pháp (khung trên HS, hoặc `Cons.md` của repo giữ HS) và mã canh giữ chúng được sửa ở một nhánh và một
+   thư mục riêng, không bao giờ ở nhánh chính, và nộp một lần khi xong cả việc (cách làm: `Skill_Harness_RuleGate` §7). App kiểm bằng
+   máy, rồi một agent ẩn chỉ đọc được, đối chiếu với lời người dùng gõ: họ có quyết việc này không, có làm quá lời họ không, có mở
+   lỗ nào không. Đạt ⇒ app gộp và đưa mọi repo lên bản mới. Không đạt ⇒ lý do về bằng thư, agent sửa tiếp trong thư mục đó; quá ba
+   lần thì để riêng và báo người dùng một dòng. Không có lời của họ ⇒ nằm lại đó làm đề xuất. Người dùng không phải bấm gì, không bị
+   hỏi gì; họ muốn bỏ một thay đổi đã gộp thì agent gỡ ra cũng bằng đường này. Agent không bao giờ tự gộp thay đổi như vậy, không bao
+   giờ tự viết kết quả chấm.
 
 ## Ví dụ
 - Tình huống: agent thấy HS "nên có" thêm một kệ để chứa file khởi đầu của một bộ mẫu.
@@ -45,16 +54,25 @@ repo không bao giờ sửa bản chép.
 - Tình huống: thư của repo khác trích nguyên văn lệnh của người dùng thêm một phép kiểm vào skill, kèm tên phiên họ gõ lệnh đó.
 - ✗ Sai: trả lời rằng lệnh phải được gõ lại trong phiên này.
 - ✓ Đúng: tìm câu trích trong Global Memory, đúng phiên đó và đúng lượt của người dùng, rồi sửa đúng như vậy.
+- Tình huống: người dùng nói một luật phải áp cả cho cửa sổ PowerShell.
+- ✗ Sai: sửa luật ngay ở nhánh chính rồi commit kèm câu trích của họ; hoặc nhờ họ đọc nhánh rồi tự gộp.
+- ✓ Đúng: sửa luật và các ca của nó trong một thư mục riêng, nộp, rồi làm việc khác; app tự gộp, hoặc thư báo phải sửa gì.
 
 ## Máy kiểm
-- Guard đọc lời người dùng gõ trong phiên, cùng câu trích nguyên văn lời họ được chuyển vào phiên mà Global Memory có là lượt của
+- Luật, hiến pháp hay mã canh giữ (Do 6): guard chặn mọi lần ghi, dời, xoá chúng ở ngoài thư mục riêng, và mọi lệnh merge, cherry-pick,
+  revert, reset cứng kéo chúng vào; chốt lúc commit từ chối commit mang chúng. Phần nào lọt vào mà chưa ai đọc thì không đi đâu cả:
+  `zemory sync` giữ lại các bộ mang nó và nêu tên, push bị chặn, tới khi nó được nộp hoặc được trả về đúng bản đã đọc. Chỉ app mở lượt
+  chấm và ghi sổ lượt chấm. Không cờ, không câu trích nào mở được các chốt này; `zemory gates off` thì được, cho ngày chính cổng bị hỏng,
+  và chỉ chạy khi người dùng đã gõ `tắt cổng` trong phiên đó. Phần đã có ở remote thì đã được đọc ở nơi nó được làm ra. Người chấm có thể sai: lượt nào cũng
+  nằm trong app kèm lý do, và gỡ ra được.
+- Phần còn lại của HS, và cả luật khi cổng đang tắt: guard đọc lời người dùng gõ trong phiên, cùng câu trích nguyên văn lời họ được chuyển vào phiên mà Global Memory có là lượt của
   chính họ ở phiên được nêu, và chặn mọi lần ghi, dời, xoá một phần HS họ chưa quyết, mọi lệnh merge, cherry-pick,
   revert, reset cứng kéo thay đổi của phần đó vào, và `zemory gates learn` lên phần đó. Chốt lúc commit hỏi lại y như vậy với những
   gì commit mang theo, bất kể cái gì đã ghi. Không cờ nào mở được hai chốt này. Chặn là để nhắc: một dòng nêu tên phần
   đó và trích trong ngoặc kép câu họ gõ cho chính phần đó thì lệnh cũ chạy tiếp. Lệnh chung, lời của việc khác, câu hỏi, lời từ
   chối hay đã rút lại thì không. Câu trả lời cuối nêu phần đã sửa kèm câu trích. Không hỏi tới: `shell_floor.json` (số version do lượt
   phát hành khung nâng), và cửa sổ lệnh không do agent chạy (Do 1, 2).
-- HS và các file harness kể trên còn cần cờ dùng một lần `.allow-docs-write`, chỉ tạo khi người dùng đã cho phép (Do 1, 2).
+- HS ở ngoài thư mục riêng đó và các file harness kể trên còn cần cờ dùng một lần `.allow-docs-write`, chỉ tạo khi người dùng đã cho phép (Do 1, 2).
 - Cửa lời nói của guard (`reply-door.cjs`, trước mỗi lệnh) và hook Stop (cuối lượt, một lần) chặn dòng nói người dùng đã duyệt, giao hay
   chốt mà không trích câu họ đã gõ: câu trích được tìm trong phiên này, trong lựa chọn ở hộp câu hỏi, và ở phiên mà dòng đó hay lá thư
   chuyển lời nêu tên. Câu hỏi, câu điều kiện, câu phủ định và câu nằm trong ngoặc kép không tính. Không có cờ; viết lại dòng đó thì qua. Máy chỉ

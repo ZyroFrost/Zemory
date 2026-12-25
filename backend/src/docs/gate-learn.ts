@@ -33,6 +33,8 @@ export interface LearnOptions {
   dryRun?: boolean;
   /** assemble and write, but leave the commit to the caller */
   noCommit?: boolean;
+  /** write the part only: the sets are built when the change is in the main branch (commands/law-review.ts) */
+  noSets?: boolean;
   storeDir?: string;
 }
 
@@ -175,6 +177,7 @@ export function learnGate(o: LearnOptions): LearnResult {
   const leak = privateNameHits(storeDir).hits.filter((h) => h.includes(label));
   if (leak.length) return restore([`${label}: the text carries a private name - replace it with a generic one:`, ...leak.map((h) => `  ✗ ${h}`)]);
 
+  if (o.noSets) return { ok: true, part: label, lines };
   const root = dirname(dirname(storeDir));
   const changed: string[] = [];
   for (const kit of readKits()) {

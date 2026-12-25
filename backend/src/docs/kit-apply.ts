@@ -5,6 +5,7 @@
 // overwritten) → parts (plan, then write when `apply`) → the host plug → the skills block of 04_SKILLS/INDEX.md → the guard.
 // Reading is the default; nothing is written without `apply`.
 import { execFileSync } from "node:child_process";
+import { unreadLaws } from "../modules/review/door.js";
 import { hsSnapshot, writeBackSet } from "./hs-snapshot.js";
 import { crlfArgs } from "./auto-commit.js";
 import { createHash } from "node:crypto";
@@ -305,14 +306,18 @@ export function privateNameHits(storeDir = STORE_DIR): { ran: boolean; hits: str
  * region sync asks git once, not once per repo; `fresh` asks again (the rebuild of the sets, which opens every sync).
  */
 let wipCache: { storeDir: string; at: number; paths: string[] | null } | null = null;
+/** The laws and the guard code among them that are committed and nobody read (modules/review/door.ts): held back the same way. The constitution of
+ *  the clone itself goes into no set. */
+let unread = new Set<string>();
 export function uncommittedHs(storeDir = STORE_DIR, fresh = false): string[] | null {
+  if (!fresh && wipCache && wipCache.storeDir === storeDir && Date.now() - wipCache.at < 30_000) return wipCache.paths;
+  const base = dirname(storeDir), snap = hsSnapshot();
+  const laws = (top: string): string[] => { const at = [...unreadLaws(top).keys()].filter((f) => !f.startsWith("docs/")).map((f) => (f.startsWith("docs_template/") ? join(base, ...f.split("/").slice(1)) : join(top, ...f.split("/")))); unread = new Set(at); return at; };
+  let paths: string[] | null;
   // a snapshot of the committed HS has nothing uncommitted by construction; git status there would compare it against the
   // clone's own index (its `.git` file points there) - never run it
-  if (hsSnapshot()) return [];
-  if (!fresh && wipCache && wipCache.storeDir === storeDir && Date.now() - wipCache.at < 30_000) return wipCache.paths;
-  const base = dirname(storeDir);
-  let paths: string[] | null;
-  try {
+  if (snap) paths = laws(snap.self);
+  else try {
     const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: base, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
     // read with the host's line endings: in the container a CRLF file of a Windows clone (bin/_python.cmd) read as changed
     // and every set carrying it waited for a commit that could never come (measured 2026-11-10: DW and 9 Dept repos)
@@ -322,6 +327,7 @@ export function uncommittedHs(storeDir = STORE_DIR, fresh = false): string[] | n
       .filter((l) => l.length > 3)
       .map((l) => l.slice(3).replace(/^.* -> /, "").replace(/^"|"$/g, "").replace(/\/$/, ""))
       .map((rel) => join(top, ...rel.split("/")));
+    paths = [...new Set([...paths, ...laws(top)])];
   } catch {
     paths = null;
   }
@@ -329,7 +335,7 @@ export function uncommittedHs(storeDir = STORE_DIR, fresh = false): string[] | n
   return paths;
 }
 
-/** The uncommitted paths (`uncommittedHs`) that belong to a set: inside its folder or inside a part it carries. */
+/** The uncommitted paths (`uncommittedHs`) that belong to a set: inside its folder or inside a part it carries; unread guard code, which every set carries. */
 export function wipOfKit(kit: Kit, dirty: string[] | null, storeDir = STORE_DIR): string[] {
   if (!dirty?.length) return [];
   // git names the long real path; a part's dir keeps the spelling it was found by (an 8.3 short TEMP, a junction)
@@ -344,7 +350,7 @@ export function wipOfKit(kit: Kit, dirty: string[] | null, storeDir = STORE_DIR)
   const roots = [setDir(kit.name, storeDir), ...kitParts(kit, storeDir).map((p) => p.dir)].map((p) => key(real(p)));
   return dirty.filter((d) => {
     const k = key(d);
-    return roots.some((r) => k === r || k.startsWith(r + "/"));
+    return roots.some((r) => k === r || k.startsWith(r + "/")) || (unread.has(d) && k.includes("/backend/src/"));
   });
 }
 
@@ -356,8 +362,12 @@ export function wipNote(kit: Kit, wip: string[], storeDir = STORE_DIR): string {
   } catch {
     /* shown from the path as given */
   }
-  const shown = wip.slice(0, 3).map((p) => relative(base, p).replace(/\\/g, "/"));
-  return `${kit.name} waits on ${wip.length} uncommitted HS path(s): ${shown.join(" · ")}${wip.length > 3 ? " …" : ""} - their owner commits them, then sync`;
+  const late = wip.filter((p) => unread.has(p)), open = late.length ? wip.filter((p) => !unread.has(p)) : wip;
+  const shown = (all: string[]): string => `${all.slice(0, 3).map((p) => relative(base, p).replace(/\\/g, "/")).join(" · ")}${all.length > 3 ? " …" : ""}`;
+  return [
+    ...(open.length ? [`${kit.name} waits on ${open.length} uncommitted HS path(s): ${shown(open)} - their owner commits them, then sync`] : []),
+    ...(late.length ? [`${kit.name} waits on ${late.length} unread path(s): ${shown(late)} - no review let them in: \`zemory gates open <work>\`, then \`zemory gates submit <work> --what "<one line>"\` has them read`] : []),
+  ].join("; ");
 }
 
 export function rebuildStaleSets(storeDir = STORE_DIR): { rebuilt: string[]; failed: string[] } {

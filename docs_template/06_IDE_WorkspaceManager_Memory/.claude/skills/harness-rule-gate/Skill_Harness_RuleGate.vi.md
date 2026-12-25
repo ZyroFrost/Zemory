@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 
@@ -113,7 +113,8 @@ lang: vi
 - Cửa chưa bắt được ⇒ thêm `--keyword "<mẫu>"`; không có thì lệnh đề xuất từ và không ghi gì. Phần chưa có cửa hành động thì
   cần trước một ca phải cho qua: cùng lệnh đó kèm `--pass`.
 - Lệnh tự chứng minh mọi ca mẫu của phần, từ chối tên riêng, e-mail, đường dẫn hồ sơ người dùng hay địa chỉ IP, ráp các set
-  và commit phần đó cùng các set. Mọi repo nhận ở lượt `zemory sync` kế tiếp.
+  và commit phần đó cùng các set. Mọi repo nhận ở lượt `zemory sync` kế tiếp. Với một luật, lệnh tự mở một thư mục riêng và tự nộp ca đó
+  (§7); thư trả lời tới sau.
 - Câu có tên thật thì viết lại bằng tên chung trước khi ghi (`report_reader`, `dw-server`, `Dept_XY`).
 - Một skill không bật với một yêu cầu ⇒ ngoài ca từ khoá, thêm yêu cầu đó thành một ca eval trong `tests/<ca>/` của chính
   skill (`prompt.md` + `graders/skill_fired.md`, bộ chấm `tool_used: Skill` với `min: 1`; yêu cầu skill phải để yên thì
@@ -122,7 +123,19 @@ lang: vi
 
 ## 7. Sửa một phần trên HS và đưa xuống các repo (`Rule_Gate_83_HarnessFromStore` bước 3a)
 
-Khi người dùng đã duyệt thay đổi, phiên mà `Rule_Gate_83_HarnessFromStore` bước 7 chỉ ra:
+Khi người dùng đã duyệt thay đổi, phiên mà `Rule_Gate_83_HarnessFromStore` bước 7 chỉ ra làm việc đó.
+
+Luật kèm hook của nó, hiến pháp hay mã canh giữ thì đi qua cổng chấm (`Rule_Gate_79_HarnessEdit` mục 6), từ repo nào cũng được:
+1. `zemory gates open <việc>` cho một thư mục trên nhánh `law/<việc>` trong bản clone zemory; mọi phần của một thay đổi nằm chung một việc;
+2. sửa ở đó, nâng từng `version`, thêm các ca chứng minh, rồi commit, nêu rõ đường dẫn. Luật đang chạy không đổi;
+3. xong cả việc ⇒ `zemory gates submit <việc> --what "<một dòng, bằng tiếng của người dùng>"`, một lần. Máy tự tìm lời người dùng trong phiên
+   này; lời gõ ở phiên khác ⇒ thêm `--words "<nguyên văn lời họ>"`;
+4. làm việc khác, trả lời tới bằng thư. Đạt ⇒ app đã gộp, dựng lại các bộ và đưa các repo lên: không còn gì phải làm. Không đạt ⇒ sửa
+   chỗ thư nêu trong cùng thư mục, commit, nộp lại;
+5. `zemory gates reviews` liệt kê bản nào đã nộp, vì sao đạt hay không; `zemory gates close <việc>` bỏ một việc;
+   `zemory gates undo <mã> --words "<lời họ>"` gỡ một thay đổi đã gộp khi người dùng muốn bỏ.
+
+Phần khác (skill, slot, khung thư mục), phiên đó:
 1. sửa phần đó trên HS (`docs_template/_Store` trong bản clone zemory) và nâng `version`;
 2. chạy `zemory impact <part>` để liệt mọi repo mang nó;
 3. commit phần đó trong repo zemory, chỉ nêu các đường dẫn của mình (`git commit --only <paths>`): nhiều phiên cùng ghi HS một lúc,

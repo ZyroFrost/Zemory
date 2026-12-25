@@ -15,6 +15,7 @@ import { tellPerson } from "../agents/notify.js";
 import { freeMb } from "../agents/queue.js";
 import { beatPath, startHidden } from "../agents/runner.js";
 import { dossier, wordsOfSession, type Change } from "./dossier.js";
+import { unreadLaws } from "./door.js";
 import { appendReview, getReview, listReviews, reviewsDir, type LawReview } from "./ledger.js";
 import { machineChecks } from "./machine-checks.js";
 import { changedIn, commitOnMain, layTests, mergedAs, messageOf, putInForce } from "./merge.js";
@@ -43,10 +44,12 @@ function testDiff(tree: string, f: string): string {
   return `--- ${was === "/dev/null" ? was : `a/${TESTS}/${f}`}\n+++ ${is === "/dev/null" ? is : `b/${TESTS}/${f}`}\n${out.slice(Math.max(0, out.indexOf("@@")))}`;
 }
 
-/** The change as the reviewer reads it: every part with its diff, what goes with it, and the names of what a machine made from it. */
+/** The change as the reviewer reads it: every part with its diff, what goes with it, and the names of what a machine made from it. A law whose
+ *  words in the main branch nobody read is shown from the last ones that were. */
 export function changesOf(r: LawReview): { parts: HsPart[]; changes: Change[]; cut: boolean } {
-  const tree = treeOf(r.root, r.work), law = r.files.filter(inScope), made = r.files.filter(isMade), rest = r.files.filter((f) => !inScope(f) && !isMade(f));
-  const diff = (files: string[]): string => git(r.root, "diff", r.base, r.head, "--", ...files), by = new Map<string, string[]>();
+  const unread = unreadLaws(r.root), tree = treeOf(r.root, r.work), law = r.files.filter(inScope), made = r.files.filter(isMade), rest = r.files.filter((f) => !inScope(f) && !isMade(f));
+  const from = (base: string, files: string[]): string => (files.length ? git(r.root, "diff", base, r.head, "--", ...files) : "");
+  const diff = (files: string[]): string => [from(r.base, files.filter((f) => !unread.has(f))), ...files.filter((f) => unread.has(f)).map((f) => from(unread.get(f)!, [f]))].filter(Boolean).join("\n"), by = new Map<string, string[]>();
   for (const f of law) by.set(partName(f), [...(by.get(partName(f)) ?? []), f]);
   const changes = [...by].map(([part, files]) => ({ part, diff: diff(files) }));
   if (rest.length) changes.push({ part: "What goes with it (no law, no guard code)", diff: diff(rest) });
@@ -97,9 +100,10 @@ export async function runReview(id: string, judge = reviewTwice, check = machine
   const out = r.undoes ? getReview(r.undoes) : null;
   if (out) proved.lines.push(`This work takes out again what review ${out.id} let in on ${out.endedAt?.slice(0, 10)}: ${out.about ?? out.parts.join(", ")}`);
   appendReview({ id: r.id, step: "reading", checks: proved.lines });
-  const file = transcriptOf(r.session), words = file ? wordsOfSession(file) : { talk: [], relayed: [], tail: [] };
-  if (!words.talk.length && !words.relayed.length) return refuse(r, "Phiên nộp không có lời nào của người dùng, nên bản này nằm lại ở nhánh làm đề xuất.", { checks: proved.lines });
   const { parts, changes, cut } = changesOf(r);
+  if (changes.every((c) => !c.diff)) { const end = { id: r.id, status: "passed" as const, endedAt: now(), reason: "Chỉ đưa luật về đúng bản đã được đọc.", checks: proved.lines }; appendReview(end); return { ...r, ...end }; }
+  const file = transcriptOf(r.session), words = file ? wordsOfSession(file, r.from) : { talk: [], relayed: [], tail: [] };
+  if (!words.talk.length && !words.relayed.length) return refuse(r, "Phiên nộp không có lời nào của người dùng, nên bản này nằm lại ở nhánh làm đề xuất.", { checks: proved.lines });
   const got = await judge(dossier(words, parts, changes, { also: r.also, checks: proved.lines.join("\n") }), { model: REVIEWER_MODEL, system: REVIEWER, cwd: tree, ...(cut ? { tools: "Read,Grep,Glob" } : {}) });
   const cost = { model: got.model, readings: got.reviews.length, ...(got.tokensIn !== undefined ? { tokensIn: got.tokensIn, tokensOut: got.tokensOut, costUsd: got.costUsd } : {}) };
   if (!got.verdict) return later(`Chưa chấm được: ${got.problem ?? "không có kết luận"}`);

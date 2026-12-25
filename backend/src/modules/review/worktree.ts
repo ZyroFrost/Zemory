@@ -9,6 +9,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import { STORE_DIR } from "../../docs/store.js";
 import { talkOf, transcriptOf, type Talk } from "../../docs/person-word.js";
 import { appendReview, newReviewId, reviewsOf, UNDER_WAY, type LawReview } from "./ledger.js";
+import { unreadLaws } from "./door.js";
+import { typedElsewhere } from "./dossier.js";
 import { inScope, partName } from "./scope.js";
 
 export const MAIN = "main";
@@ -80,13 +82,16 @@ function freshTests(root: string, tree: string): void {
 
 const flat = (t: string): string => t.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** The messages of the person that hold the words the agent quotes, by index; a quote nobody typed here is refused. */
-export function messagesWith(talk: Pick<Talk, "typed">[], quotes: string[]): number[] {
-  return quotes.map((q) => {
+/** Where the words the agent quotes stand: typed here, by the index of the message, or in another session, where `elsewhere` finds them; one nobody typed is refused. */
+export function groundOf(talk: Pick<Talk, "typed">[], quotes: string[], elsewhere: (quote: string) => boolean): Pick<LawReview, "also" | "from"> {
+  const also: number[] = [], from: string[] = [];
+  for (const q of quotes) {
     const at = flat(q).length < 2 ? -1 : talk.map((t) => flat(t.typed).includes(flat(q))).lastIndexOf(true);
-    if (at < 0) throw new Error(`the person did not type "${q}" in this session: quote their words as they stand, or leave --words out`);
-    return at;
-  });
+    if (at >= 0) also.push(at);
+    else if (elsewhere(q)) from.push(q);
+    else throw new Error(`the person did not type "${q}" in this session: quote their words as they stand, or leave --words out. Typed in another one => put its name before them: --words "<session>: <their words>"`);
+  }
+  return { ...(also.length ? { also } : {}), ...(from.length ? { from } : {}) };
 }
 
 /** What is checked and read is what the main branch will hold: whatever came into it since is brought into the work. Throws with what both changed. */
@@ -102,6 +107,7 @@ export function bringUp(root: string, work: string): Required<Pick<LawReview, "b
   freshTests(root, tree);
   // --no-renames: a moved law is one that goes and one that comes, and both sides are written
   const base = git(root, "rev-parse", MAIN), head = git(root, "rev-parse", branch), files = linesOf(git(root, "-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", base, head)), tests = testsChanged(tree);
+  if (!files.some(inScope)) files.push(...unreadLaws(root).keys()); // no law of its own: it hands in what came into the main branch unread
   if (!files.some(inScope)) throw new Error("nothing on this branch is a law, a frame or guard code: it needs no review, commit it on the main branch as usual");
   return { base, head, files, tests, testsSha: testsSha(tree, tests) };
 }
@@ -113,13 +119,13 @@ export function submitWork(root: string, work: string, o: { what: string; sessio
   if (!o.what.trim()) throw new Error("say in one line what the change does");
   const dirty = linesOf(git(tree, "status", "--porcelain"));
   if (dirty.length) throw new Error(`${dirty.length} file(s) in ${tree} are not committed: ${dirty.slice(0, 5).map((l) => l.slice(3)).join(", ")}`);
-  const up = bringUp(root, work), file = transcriptOf(o.session), talk = file ? talkOf(file) : [], said = talk.length, also = messagesWith(talk, o.words ?? []), last = reviewsOf(root, work).at(-1);
+  const up = bringUp(root, work), file = transcriptOf(o.session), talk = file ? talkOf(file) : [], said = talk.length, ground = groundOf(talk, o.words ?? [], (q) => !!file && typedElsewhere(file, q).length > 0), last = reviewsOf(root, work).at(-1);
   if (last && UNDER_WAY.includes(last.status)) throw new Error(`${last.id} of this work is ${last.status} already`);
   const spoken = !last || last.session !== o.session || said > last.said;
   if (last?.status === "aside" && !spoken) throw new Error(`this work came back ${ROUNDS} times and is set aside: it waits for the person's word`);
   if (last?.head === up.head && last.testsSha === up.testsSha && !spoken) throw new Error(`nothing has changed since ${last.id}: ${last.reason ?? last.status}`);
   const review: LawReview = {
-    id: newReviewId(), work, root, repo: repoOfSession(file) || basename(root), ...up, what: o.what.trim(), session: o.session, said, ...(also.length ? { also } : {}), ...(o.undoes ? { undoes: o.undoes } : {}),
+    id: newReviewId(), work, root, repo: repoOfSession(file) || basename(root), ...up, what: o.what.trim(), session: o.session, said, ...ground, ...(o.undoes ? { undoes: o.undoes } : {}),
     parts: [...new Set(up.files.filter(inScope).map(partName))], round: last?.status === "returned" ? last.round + 1 : 1,
     createdAt: new Date().toISOString(), status: "waiting",
   };

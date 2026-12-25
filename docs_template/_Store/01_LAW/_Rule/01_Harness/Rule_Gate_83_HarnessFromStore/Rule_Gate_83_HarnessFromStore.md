@@ -1,7 +1,7 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 22
+version: 23
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
@@ -30,8 +30,9 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
    a. the part is wrong or missing for every repo that uses it ⇒ ask the requester (one question with the change written out,
       `Rule_Gate_79_HarnessEdit`). Approved ⇒ the session step 7 names edits the part on HS with its `version` raised, commits
       only its own paths, rebuilds the sets that fell behind, and brings every repo that carries the part up to it, messaging the
-      sessions open there (`Skill_Harness_RuleGate` §7). A sync that says a set "waits on uncommitted HS paths" of another
-      session ⇒ that session commits; the paths are never committed, reverted or assembled by a session that did not write them.
+      sessions open there (`Skill_Harness_RuleGate` §7); a law or a frame goes through its review, and the app does all that follows
+      (`Rule_Gate_79_HarnessEdit` Do 6). A sync that says a set waits on HS paths of another
+      session ⇒ that session commits them or hands them in; the paths are never committed, reverted or assembled by a session that did not write them.
    b. only this repo needs it different ⇒ a part of its own: an article of its own constitution goes in
       `01_LAW/_Cons/Cons_<Gate|Keys|Core>_1NN_<Name>/` (numbered from 101, no `from:` line); the repo writes it once the requester
       approves the article (their word counts from any session, `Rule_Gate_61_HookSafetyNet` Do 6; one-use flag `.allow-docs-write`). A copy of a shared part is never edited here.

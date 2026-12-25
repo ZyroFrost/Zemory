@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 20
+version: 21
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
@@ -121,7 +121,8 @@ description: Write a new rule, constitution frame or skill for a harness, place 
 - The door does not catch it yet ⇒ add `--keyword "<pattern>"`; without one the command proposes words and writes nothing. An
   action door a part does not have yet needs a case it must let through first: the same command with `--pass`.
 - The command proves every example of the part, refuses a private name, an e-mail, a user-profile path or an address, assembles
-  the sets and commits the part with them. Every repo takes it with its next `zemory sync`.
+  the sets and commits the part with them. Every repo takes it with its next `zemory sync`. For a law the command opens a folder of
+  its own and hands the case in by itself (§7); the letter with the answer comes later.
 - Text with a real name is rewritten with a generic one before it is recorded (`report_reader`, `dw-server`, `Dept_XY`).
 - A skill that did not fire on a request ⇒ besides the keyword case, add the request as an eval case in the skill's own
   `tests/<case>/` (`prompt.md` + `graders/skill_fired.md`, a `tool_used: Skill` grader with `min: 1`; a request it must leave alone
@@ -130,7 +131,19 @@ description: Write a new rule, constitution frame or skill for a harness, place 
 
 ## 7. Changing a part on HS and carrying it to the repos (`Rule_Gate_83_HarnessFromStore` step 3a)
 
-Once the requester approved the change, the session `Rule_Gate_83_HarnessFromStore` step 7 names:
+Once the requester approved the change, the session `Rule_Gate_83_HarnessFromStore` step 7 names makes it.
+
+A law with its hook, a constitution or guard code goes through the review (`Rule_Gate_79_HarnessEdit` Do 6), from any repo:
+1. `zemory gates open <work>` gives a folder on the branch `law/<work>` in the zemory clone; every part of one change goes in one work;
+2. make the change there, raise each `version`, add the cases that prove it, and commit, naming the paths. The laws in force do not move;
+3. the whole change done ⇒ `zemory gates submit <work> --what "<one line in the requester's language>"`, once. The machine finds the
+   requester's words in this session by itself; typed in another session ⇒ add `--words "<their words, verbatim>"`;
+4. go on with other work, the answer comes by letter. Passed ⇒ the app has merged it, rebuilt the sets and brought the repos up:
+   nothing is left to do. Not passed ⇒ fix what the letter names in the same folder, commit, submit again;
+5. `zemory gates reviews` lists what was handed in and why it passed or not; `zemory gates close <work>` gives a work up;
+   `zemory gates undo <id> --words "<their words>"` takes a merged change out when the requester wants it out.
+
+Any other part (a skill, a slot, the structure), the session:
 1. edits the part on HS (`docs_template/_Store` in the zemory clone) and raises its `version`;
 2. runs `zemory impact <part>` to list every repo that carries it;
 3. commits the part in the zemory repo, naming only its own paths (`git commit --only <paths>`): several sessions write HS at

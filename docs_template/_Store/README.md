@@ -172,7 +172,8 @@ Rule_Gate_27_HarnessLanguage/
 ### 6.3 Đồng bộ với HS
 - `zemory sync --check` — repo lệch HS ở đâu · `zemory sync --standard` — kéo bản HS mới về.
 - Sửa một linh kiện HS: sửa trong `docs_template/_Store/` (người dùng duyệt), tăng `version`, `zemory store assemble`, rồi
-  `sync --standard` ở mọi repo dùng linh kiện đó.
+  `sync --standard` ở mọi repo dùng linh kiện đó. Luật và khung hiến pháp thì đi qua cổng chấm, app làm các bước còn lại
+  (`Skill_Harness_RuleGate` §7).
 
 ### 6.4 Kiểm
 - `zemory conform` (repo) · `zemory conform --layout <gốc>` (ổ · workspace · tổ chức) · `zemory validate` (docs harness).

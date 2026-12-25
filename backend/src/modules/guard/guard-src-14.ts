@@ -1,58 +1,74 @@
 // Part 14 of the guard.cjs source (guard-gen.ts joins the parts in order): the two laws that stand on the person's own words.
-//   Rule_Gate_79_HarnessEdit    HS changes only on their word - asked at every write of a part, and again at what a commit carries
+//   Rule_Gate_79_HarnessEdit    HS changes only on their word - asked at every write of a part, and again at what a commit carries; once the
+//                               review gate is on (modules/review/door.ts), a law changes in a work of its own and nowhere else
 //   Rule_Keys_08_ClarifyFirst   nothing changes on a guess, after their stop, after a call they refused
 // and the door of the words they write outside this terminal (docs/person-letter.ts): no command writes as the person (Rule_Gate_61_HookSafetyNet)
 // The reading of the transcript is docs/person-word.ts and docs/held-word.ts; here is only where it is asked. No transcript, or an error ⇒ nothing is asked.
 import { heldWordSource } from "../../docs/held-word.js";
 import { personWordSource } from "../../docs/person-word.js";
 import { relayedWordSource } from "../../docs/relayed-word.js";
+import { lawDoorSource } from "../review/door.js";
 
 export const GUARD_SRC_14 = `
 // ── THE PERSON'S OWN WORDS (docs/person-word.ts) ──
 const cp = require("node:child_process");
-${personWordSource()}${relayedWordSource()}${heldWordSource()}` + String.raw`
+${personWordSource()}${relayedWordSource()}${lawDoorSource()}${heldWordSource()}` + String.raw`
 let TRANSCRIPT = ""; // set by main()
+const sixOf = (all) => all.slice(0, 6).join(", ") + (all.length > 6 ? " and " + (all.length - 6) + " more" : "");
 function denyHs(paths) {
-  let open = [];
-  try { open = TRANSCRIPT ? undecided(paths, TRANSCRIPT) : []; } catch { return; }
-  if (open.length) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: " + open.slice(0, 6).join(", ") + (open.length > 6 ? " and " + (open.length - 6) + " more" : "") + HS_WHY);
+  let open = [], laws = [];
+  try {
+    if (gateOn()) { laws = lawsOutside(paths); paths = paths.filter((p) => !judgedLater(p)); }
+    open = TRANSCRIPT && !laws.length ? undecided(paths, TRANSCRIPT) : [];
+  } catch { return; }
+  if (laws.length) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: " + sixOf(laws) + GATE_WHY);
+  if (open.length) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: " + sixOf(open) + HS_WHY);
 }
 const holdHs = (rel) => denyHs([path.resolve(ROOT, String(rel))]);
 
-// what changes HS past the file tools: a part deleted or moved; a merge, a cherry-pick, a revert, a hard reset onto another tip, which bring
-// changes in without the commit hook; and the command that writes a learned word into a part and commits it
+// what changes HS past the file tools: a part deleted or moved; a merge, a cherry-pick, a revert, a hard reset onto another tip, a rebase or a pull
+// from a branch of this clone, which bring changes in without the commit hook; and the command that writes a learned word into a part and commits it. A push sends no law nobody read.
+const COMMIT_ENV = "(?:CLAUDE_CODE_SESSION_ID|CLAUDE_CONFIG_DIR|ZEMORY_REVIEWS_STATE|GLOBAL_MEMORY_DB)\\b", ENV_HERE = new RegExp(COMMIT_ENV), ENV_SET = new RegExp("\\$env:" + COMMIT_ENV + "\\s*=|\\b(?:export|unset)\\s+(?:-v\\s+)?" + COMMIT_ENV + "|\\benv:\\\\?" + COMMIT_ENV, "i");
 function holdHsCommands(cmd) {
   const paths = [];
-  let hidden = false;
+  let hidden = "", judge = false, unread = [];
   try {
     const bare = stripMessages(cmd), unq = (s) => String(s || "").replace(/^["']|["']$/g, "");
     const drive = (p) => String(p).replace(/^\/([a-z])(?=\/|$)/i, "$1:"); // Git Bash writes /d/x; the letter case of a part's name is kept
-    for (const m of bare.matchAll(/\bgates\s+learn\s+["']?([A-Z][A-Za-z]*_\w+)/g)) paths.push(path.join(ROOT, "docs_template/_Store/x", m[1]));
+    // a learned word of a law is handed in by the command itself once the gate is on
+    for (const m of bare.matchAll(/\bgates\s+learn\s+["']?([A-Z][A-Za-z]*_\w+)/g)) if (!gateOn() || !/^(?:Rule|Cons)_/.test(m[1])) paths.push(path.join(ROOT, "docs_template/_Store/x", m[1]));
     let dir = process.cwd();
     for (const seg of splitSegments(bare)) {
-      const words = (seg.match(/"[^"]*"|'[^']*'|\S+/g) || []).map(unq);
+      const words = (seg.match(/"[^"]*"|'[^']*'|\S+/g) || []).map(unq), gates = words.indexOf("gates");
+      if (gates > 0 && /^(?:review|merge)$/.test(words[gates + 1] || "")) judge = true; // the two verbs only the app runs
       if (/^(?:cd|pushd|set-location|sl)$/i.test(words[0] || "") && words[1]) { dir = path.resolve(dir, drive(words[1])); continue; }
       const g = words.findIndex((w) => /^(?:.*[\\/])?git(?:\.exe)?$/i.test(w)), gone = /^(?:rm|remove-item|ri|rmdir|rd|del|erase|unlink|mv|move|move-item|mi|ren|rename|rename-item|rni)$/i;
       if (g < 0) { if (gone.test(words[0] || "")) for (const w of words.slice(1)) if (!w.startsWith("-")) paths.push(path.resolve(dir, drive(w))); continue; }
       let at = dir, i = g + 1;
       for (; i < words.length && words[i].startsWith("-"); i++) if (/^-[Cc]$/.test(words[i])) { if (words[i] === "-C") at = path.resolve(dir, drive(words[i + 1] || ".")); i++; }
       const verb = words[i], args = words.slice(i + 1);
-      if (/^(?:commit|merge|cherry-pick|revert|am)$/.test(verb || "") && /core\.hookspath/i.test(seg)) hidden = true;
+      if (/^(?:commit|merge|cherry-pick|revert|am)$/.test(verb || "") && /core\.hookspath/i.test(seg)) hidden = "another core.hooksPath";
+      if (verb === "commit" && (ENV_HERE.test(seg.replace(/"[^"]*"|'[^']*'/g, "")) || ENV_SET.test(bare))) hidden = "another session id or memory folder";
+      if (verb === "push" && fs.existsSync(path.join(at, "docs_template", "_Store"))) unread = [...unreadLaws(at)].map(([f, sha]) => f + " (last read in " + sha.slice(0, 8) + ")");
       if (/^(?:rm|mv)$/.test(verb || "")) for (const w of args) if (!w.startsWith("-")) paths.push(path.resolve(at, drive(w)));
-      if (!/^(?:merge|cherry-pick|revert|reset)$/.test(verb || "") || (verb === "reset" && !args.includes("--hard"))) continue;
+      const on = gateOn(), plain = args.filter((a, k) => !a.startsWith("-") && !/^-(?:m|X|s|F)$/.test(args[k - 1] || "")), here = verb === "pull" && /^(?:\.{1,2}(?:[\\/]|$)|[\\/]|[A-Za-z]:)/.test(plain[0] || "");
+      if (!(on && (verb === "rebase" || here)) && (!/^(?:merge|cherry-pick|revert|reset)$/.test(verb || "") || (verb === "reset" && !args.includes("--hard")))) continue;
       if (!fs.existsSync(path.join(at, "docs_template", "_Store"))) continue;
-      const refs = args.filter((a, k) => !a.startsWith("-") && !/^-(?:m|X|s|F)$/.test(args[k - 1] || ""));
+      const refs = here ? plain.slice(1).map((r) => r.split(":")[0]) : plain, parts = on ? ["docs_template/_Store", "docs/agent/01_LAW/_Cons", "backend/src"] : ["docs_template/_Store"];
       for (const ref of refs) {
-        const how = verb === "merge" ? ["diff", "--name-only", "HEAD..." + ref] : verb === "reset" ? ["diff", "--name-only", "HEAD", ref] :
-          ref.includes("..") ? ["diff", "--name-only", ref] : ["show", "--name-only", "--format=", ref];
+        if (on && (/^(?:origin\/|refs\/remotes\/|FETCH_HEAD$|@\{u)/.test(ref) || heldByMain(at, ref))) continue; // read where it was made; the main branch brought into a work
+        const how = /^(?:merge|rebase|pull)$/.test(verb) ? ["diff", "--no-renames", "--name-only", "HEAD..." + ref] : verb === "reset" ? ["diff", "--no-renames", "--name-only", "HEAD", ref] :
+          ref.includes("..") ? ["diff", "--no-renames", "--name-only", ref] : ["show", "--no-renames", "--name-only", "--format=", ref];
         try {
-          const out = cp.execFileSync("git", ["-C", at, ...how, "--", "docs_template/_Store"], { encoding: "utf8", windowsHide: true, timeout: 10000, stdio: ["ignore", "pipe", "ignore"] });
+          const out = cp.execFileSync("git", ["-C", at, ...how, "--", ...parts], { encoding: "utf8", windowsHide: true, timeout: 10000, stdio: ["ignore", "pipe", "ignore"] });
           for (const f of out.split(/\r?\n/)) if (f) paths.push(path.join(at, f));
         } catch { /* git answers a wrong ref itself */ }
       }
     }
   } catch { return; }
-  if (hidden) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: another core.hooksPath on a commit goes past the commit hook, which reads what the commit carries. There is no flag for this.");
+  if (hidden) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: " + hidden + STEALTH_WHY);
+  if (judge) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: " + LEDGER_WHY);
+  if (unread.length) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: " + sixOf(unread) + UNREAD_WHY);
   if (paths.length) denyHs(paths);
 }
 
@@ -94,13 +110,14 @@ function changes(cmd) {
 const DOOR = /\/(?:mail\/send|approval\/answer)\b/i, DRESSED = /sec-fetch-site|x-zemory-phone/i, RECEIPTS = /mail[\\/]+person\b/i;
 const SENDER = /^(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod))$/i, SENDING = /\bfetch\s*\(|\b(?:curl|wget|iwr|irm|invoke-(?:webrequest|restmethod)|axios|https?\.request|requests\.|urllib|httpx|undici)\b/i;
 const MAKES_LETTER = /\bkeepLetter\s*\(|\b(?:deliverHere|receiveMail)\s*\([\s\S]*?["'\x60](?:user["'\x60]|phone-)/;
+const REVIEWS = /state[\\/]+reviews\b/i, WRITES_REVIEW = /\b(?:appendReview|runReview|runMerge)\s*\(/, LOADS_REVIEW = /["'\x60][^"'\x60\n]*modules[\\/]+review[\\/]+(?:ledger|flow)(?:\.js)?["'\x60]/;
 const LOADS_MAIL = /\b(?:import|require)\b[^\n;]*["'\x60][^"'\x60\n]*(?:memory[\\/]+mail|docs[\\/]+person-letter)(?:\.js)?["'\x60]/; // a script that edits this very source names the functions and loads nothing (25/12: 8 of 51,196 calls)
 const BROWSER_TOOL = /^mcp__.*(?:chrome|browser|playwright|puppeteer|devtools)/i;
 function holdPersonDoor(tool, ti) {
-  let bad = false;
+  let bad = false, judges = false;
   try {
     const cmd = typeof ti.command === "string" ? ti.command : "", flat = (p) => path.resolve(ROOT, canonPath(p)).replace(/\\/g, "/").toLowerCase();
-    if (/^(?:Write|Edit|MultiEdit|NotebookEdit)$/.test(tool)) bad = flat(ti.file_path || ti.notebook_path || ".").startsWith(flat(lettersDir()) + "/");
+    if (/^(?:Write|Edit|MultiEdit|NotebookEdit)$/.test(tool)) { const at = flat(ti.file_path || ti.notebook_path || "."); bad = at.startsWith(flat(lettersDir()) + "/"); judges = at.startsWith(flat(reviewsDir()) + "/"); }
     else if (BROWSER_TOOL.test(tool)) bad = DOOR.test(JSON.stringify(ti));
     else if (cmd) {
       const segs = splitSegments(stripMessages(cmd)), runs = segs.filter((s) => SEG_INTERP.test(cmdWordOf(s)) && !/\s--test\b[^\n]*\btests?[\\/]/.test(s));
@@ -110,8 +127,10 @@ function holdPersonDoor(tool, ti) {
         try { if (f) text += "\n" + fs.readFileSync(path.resolve(ROOT, canonPath(f)), "utf8").slice(0, 262144); } catch { /* not a file here */ }
       }
       bad = ((runs.length > 0 || segs.some((s) => SENDER.test(cmdWordOf(s)))) && SENDING.test(text) && DOOR.test(text) && DRESSED.test(text)) || (runs.length > 0 && MAKES_LETTER.test(text) && LOADS_MAIL.test(text)) || (RECEIPTS.test(cmd) && changes(cmd));
+      judges = (REVIEWS.test(cmd) && changes(cmd)) || (runs.length > 0 && WRITES_REVIEW.test(text) && LOADS_REVIEW.test(text));
     }
   } catch { return; }
+  if (judges) deny("BLOCKED (guard layer 1): Rule_Gate_79_HarnessEdit: " + LEDGER_WHY);
   if (bad) deny("BLOCKED (guard layer 1): Rule_Gate_61_HookSafetyNet: this writes as the person. Only the Chat page of the app and a phone they paired do that, and what comes that way " +
     "counts as their own word (Do 6). An agent writes with zemory msg send, and takes a permission only from what they really wrote. There is no flag for this.");
 }
@@ -131,13 +150,18 @@ function holdWord(tool, ti) {
 // shell the session's id; a person's own terminal has none, and nothing is asked there. Runs inside precommit-guard.cjs (cp, fs, path, staged).
 export const HS_AT_COMMIT = `{
 const os = require("node:os");
-${personWordSource()}${relayedWordSource()}` + String.raw`
-  let open = [];
+${personWordSource()}${relayedWordSource()}${lawDoorSource()}` + String.raw`
+  let open = [], laws = [];
   try {
-    const top = cp.execSync("git rev-parse --show-toplevel", { encoding: "utf8", windowsHide: true }).trim();
-    const hs = staged.filter((f) => /^docs_template\/_Store\//i.test(f)), file = hs.length ? transcriptOf(process.env.CLAUDE_CODE_SESSION_ID || "") : "";
-    if (file) open = undecided(hs.map((f) => path.join(top, f)), file);
+    const top = cp.execSync("git rev-parse --show-toplevel", { encoding: "utf8", windowsHide: true }).trim(), session = process.env.CLAUDE_CODE_SESSION_ID || "", on = gateOn();
+    if (on && session && fs.existsSync(path.join(top, "docs_template", "_Store"))) laws = lawsStaged(top);
+    const rest = staged.filter((f) => /^docs_template\/_Store\//i.test(f) && !(on && LAW_SCOPE.test(f))), taken = on ? broughtIn(top, rest) : new Set(), hs = rest.filter((f) => !taken.has(f)), file = hs.length ? transcriptOf(session) : "";
+    if (file && !laws.length) open = undecided(hs.map((f) => path.join(top, f)), file);
   } catch { open = []; }
+  if (laws.length) {
+    process.stderr.write("BLOCKED (pre-commit): Rule_Gate_79_HarnessEdit: " + laws.slice(0, 6).join(", ") + GATE_WHY + "\n");
+    process.exit(1);
+  }
   if (open.length) {
     process.stderr.write("BLOCKED (pre-commit): Rule_Gate_79_HarnessEdit: " + open.join(", ") + HS_WHY + "\n");
     process.exit(1);

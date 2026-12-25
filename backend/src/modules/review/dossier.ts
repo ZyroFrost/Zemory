@@ -5,12 +5,14 @@
  */
 import { basename } from "node:path";
 import { LAW_WORD, OFFERS, marksOf, namer, takesBack, talkOf, toThem, type HsPart, type Talk } from "../../docs/person-word.js";
-import { relayedTalk } from "../../docs/relayed-word.js";
+import { SESSION_NAME, holdsQuote, relayedTalk, typedAt } from "../../docs/relayed-word.js";
 
 /** The person's words around a change: in the session that made it, and in other sessions when a letter quoted them here. */
 export interface Words {
   talk: Talk[];
   relayed: Talk[];
+  /** those of `relayed` the hand-in stands on: always shown */
+  ground?: Talk[];
   /** what the agent said after their last message */
   tail: string[];
 }
@@ -22,9 +24,16 @@ export interface Change { part: string; title?: string; diff: string }
 const RECENT = 8;
 const OLDER = 5;
 
-export function wordsOfSession(transcript: string): Words {
-  const tail: string[] = [];
-  return { talk: talkOf(transcript, tail), relayed: relayedTalk(transcript), tail };
+/** What the hand-in quotes from another session (`--words`), as that session holds it: a line a letter or the handover block read here quotes too, or one of the
+ *  session named before the words, `<session>: <their words>`. None = nobody typed it there. */
+export function typedElsewhere(transcript: string, quote: string, relayed = relayedTalk(transcript)): Talk[] {
+  const words = quote.replace(SESSION_NAME, "").replace(/^[\s:"“«]+|[\s"”»]+$/g, ""), sent = relayed.filter((t) => holdsQuote([words])(t.typed));
+  return sent.length ? sent : (quote.match(SESSION_NAME) ?? []).flatMap((s) => typedAt(s, [words], transcript));
+}
+
+export function wordsOfSession(transcript: string, from: string[] = []): Words {
+  const tail: string[] = [], relayed = relayedTalk(transcript), ground = from.flatMap((q) => typedElsewhere(transcript, q, relayed));
+  return { talk: talkOf(transcript, tail), relayed: [...new Set([...relayed, ...ground])], ground, tail };
 }
 
 const names = (parts: HsPart[]): ((t: string) => boolean) => {
@@ -53,9 +62,9 @@ function before(texts: string[], about: (t: string) => boolean, max: number): st
   return [...(kept.length ? [`(earlier in that turn)\n${kept.join("\n")}`] : []), ...(last ? [shorten(last, max)] : [])].join("\n---\n") || "(nothing)";
 }
 
-/** Their words from other sessions that are shown: the ones that speak of the part, or of a law or skill, before the rest; in the order they were relayed. */
-export function shownRelayed(relayed: Talk[], about: (t: string) => boolean): Talk[] {
-  const weight = (t: Talk): number => (about(t.typed) ? 0 : (t.since ?? t.said).some(about) ? 1 : LAW_WORD.test(t.typed) ? 2 : 3);
+/** Their words from other sessions that are shown: the ones the hand-in stands on, those that speak of the part, or of a law or skill, before the rest; in the order they were relayed. */
+export function shownRelayed(relayed: Talk[], about: (t: string) => boolean, ground: Talk[] = []): Talk[] {
+  const weight = (t: Talk): number => (ground.includes(t) ? -1 : about(t.typed) ? 0 : (t.since ?? t.said).some(about) ? 1 : LAW_WORD.test(t.typed) ? 2 : 3);
   const kept = new Set(relayed.map((t, i) => ({ i, w: weight(t) })).sort((a, b) => a.w - b.w || b.i - a.i).slice(0, RECENT).map((x) => x.i));
   return relayed.filter((_t, i) => kept.has(i));
 }
@@ -85,7 +94,7 @@ const how = (t: Talk): string => (t.box ? " (picked in a question box)" : t.lett
 /** The dossier as the reviewer reads it. `also` = messages the submission names as its ground: shown like any other, never marked. */
 export function dossier(words: Words, parts: HsPart[], changes: Change[], opts: { also?: number[]; checks?: string } = {}): string {
   const about = names(parts);
-  const { talk, relayed, tail } = words;
+  const { talk, relayed, ground, tail } = words;
   const shown = shownMessages(talk, about, opts.also);
   const out: string[] = ["# 1. THE CHANGE"];
   for (const c of changes) {
@@ -101,8 +110,8 @@ export function dossier(words: Words, parts: HsPart[], changes: Change[], opts: 
   const after = toThem(tail);
   if (after.length) out.push(`<agent after="m${talk.length}" note="said after their last message: the agent's claim, the person has not answered it">\n${before(after, about, 1300)}\n</agent>`);
   if (relayed.length) {
-    out.push("# 3. WHAT THE PERSON TYPED IN OTHER SESSIONS\nA letter or the ledger quoted it here; the words below were read from the session it was typed in, with what that agent had told them before it.");
-    shownRelayed(relayed, about).forEach((t, k) => {
+    out.push("# 3. WHAT THE PERSON TYPED IN OTHER SESSIONS\nA letter, the ledger or the hand-in quoted it here; the words below were read from the session it was typed in, with what that agent had told them before it.");
+    shownRelayed(relayed, about, ground).forEach((t, k) => {
       const back = (t.later ?? []).filter((x) => about(x) || takesBack(x, about)).slice(-3);
       out.push(`<agent before="r${k + 1}">\n${before(t.since ?? t.said, about, 1600)}\n</agent>\n<person id="r${k + 1}"${how(t) ? ` note="${how(t).trim()}"` : ""}>\n${shorten(t.typed, 2000)}\n</person>${back.map((x) => `\n<person later-than="r${k + 1}">\n${shorten(x, 600)}\n</person>`).join("")}`);
     });

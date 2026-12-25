@@ -3,9 +3,9 @@
  * answers what the Company page shows and what the merge stamp stands on. Tests point it elsewhere with ZEMORY_REVIEWS_STATE.
  */
 import { join } from "node:path";
-import { currentMemoryDir } from "../../memory/db.js";
 import { appendEvent, foldEvents } from "../../util/event-ledger.js";
 import { newRunId } from "../agents/runs.js";
+import { reviewsDir } from "./door.js";
 import type { Verdict } from "./reviewer.js";
 
 /** waiting = handed in · running = the machine checks it or the reviewer reads it · returned = goes back with its reason · noword = nothing the
@@ -25,10 +25,11 @@ export interface LawReview {
   head: string;
   /** one line of the agent that made the change; the reviewer never sees it */
   what: string;
-  /** the session that handed it in, how many messages the person had typed there, and the ones it named as its ground (by index) */
+  /** the session that handed it in, how many messages the person had typed there, and the ones it named as its ground: by index, or as quoted from another session */
   session: string;
   said: number;
   also?: number[];
+  from?: string[];
   parts: string[];
   files: string[];
   /** the test files that change with it (git does not hold them), and what they were at the hand-in */
@@ -66,7 +67,7 @@ export interface LawReview {
   undo?: string;
 }
 
-export const reviewsDir = (): string => process.env.ZEMORY_REVIEWS_STATE || join(currentMemoryDir(), "state", "reviews");
+export { reviewsDir };
 export const reviewsFile = (): string => join(reviewsDir(), "reviews.jsonl");
 
 export const appendReview = (ev: Partial<LawReview> & { id: string }): void => appendEvent(reviewsFile(), ev);

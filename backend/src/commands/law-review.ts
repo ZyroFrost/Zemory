@@ -1,25 +1,32 @@
 // `zemory gates open|submit|reviews|close|review` - a change of the laws on a branch of its own, and its way through the review (plan/46):
 //
 //   open <work>                                    a worktree on branch law/<work>: edit and commit there, the laws in force stay as they are
-//   submit [<work>] --what "<one line>" [--words "<their words>"]...   hands the whole work in once, when it is done
+//   submit [<work>] --what "<one line>" [--words "<their words>"]...   hands the whole work in once, when it is done; words typed in another session: "<session>: <their words>"
 //   reviews [--json] [--last <n>]                  the ledger, newest first
 //   close <work>                                   gives a work up: its folder goes, its branch stays
 //   undo <id> --words "<their words>"              the person wants a merged change out again: a work that takes it back, handed in at once
+//   off | on                                       the gate itself, on this machine; off only when the person typed "tắt cổng" in this session
 //   review <id> · merge <id>                       (internal) the hidden processes, started by the daemon
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { constants, setPriority } from "node:os";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
+import { findDoorPart, learnGate, type LearnOptions, type LearnResult } from "../docs/gate-learn.js";
+import { ASKS, clausesOf, talkOf, transcriptOf } from "../docs/person-word.js";
+import { tellPerson } from "../modules/agents/notify.js";
+import { gateOn, lawPath, reviewsDir } from "../modules/review/door.js";
 import { runMerge, runReview } from "../modules/review/flow.js";
 import { listReviews, type LawReview } from "../modules/review/ledger.js";
 import { undoWork } from "../modules/review/merge.js";
 import { branchOf, closeWork, git, homeOf, openWork, submitWork, treeOf } from "../modules/review/worktree.js";
 import { flagValue, positionalArgs } from "./_shared.js";
 
-export const REVIEW_VERBS = ["open", "submit", "reviews", "close", "undo", "review", "merge"];
+export const REVIEW_VERBS = ["open", "submit", "reviews", "close", "undo", "off", "on", "review", "merge"];
 const USAGE = [
   "usage: zemory gates open <work>",
-  '       zemory gates submit [<work>] --what "<one line, in the person\'s language>" [--words "<the person\'s words, verbatim>"]...',
+  '       zemory gates submit [<work>] --what "<one line, in the person\'s language>" [--words "<the person\'s words, verbatim>"]...   (typed in another session: "<session>: <their words>")',
   "       zemory gates reviews [--json] [--last <n>] | close <work>",
   '       zemory gates undo <id> --words "<the person\'s words that ask for it, verbatim>"',
+  "       zemory gates off | on   (off: once the person typed \"tắt cổng\" in this session)",
 ];
 const VALUE_FLAGS = new Set(["--what", "--words", "--last"]);
 
@@ -29,6 +36,36 @@ const values = (args: string[], flag: string): string[] => args.flatMap((a, i) =
 
 const line = (r: LawReview): string =>
   `  ${r.id}  ${r.status.padEnd(8)} ${r.work}  ${r.parts.slice(0, 3).join(", ")}${r.parts.length > 3 ? ` +${r.parts.length - 3}` : ""}  ${r.about ?? r.what}${[r.reason, r.hold].filter(Boolean).map((x) => `\n      ${x}`).join("")}`;
+
+/** Does a word learned for this part change a law, so that it needs a review? */
+export const needsReview = (ref: string): boolean => { const part = findDoorPart(ref); return gateOn() && part !== null && lawPath(part.dir) !== ""; };
+/** `zemory gates learn` on a law once the gate is on: written in a work of its own and handed in at once; the sets are built when it is merged. */
+export function learnInWork(o: LearnOptions): LearnResult {
+  const root = homeOf(process.cwd()), name = findDoorPart(o.ref)!.dir.split(/[\\/]/).pop()!, stamp = new Date().toISOString().slice(11, 19).replace(/:/g, "");
+  const work = `learn-${name.toLowerCase().replace(/^rule_/, "").replace(/[^a-z0-9]+/g, "-").slice(0, 16)}-${stamp}`, tree = openWork(root, work), r = learnGate({ ...o, storeDir: join(tree, "docs_template", "_Store"), noSets: true });
+  if (!r.ok) { closeWork(root, work, true); return r; }
+  git(tree, "commit", "-q", "-am", `${name}: door learned a missed ${o.act ? "call" : "request"} (zemory gates learn)\n\n- ${r.lines.join("\n- ")}`);
+  const review = submitWork(root, work, { what: `${name}: ${r.lines.join("; ")}`, session: process.env.CLAUDE_CODE_SESSION_ID ?? "" });
+  return { ...r, lines: [...r.lines, `handed in as ${review.id}: the app merges it once it is read, and tells you by letter`] };
+}
+
+const THE_GATE = "\\s+(?:\\S+\\s+){0,2}(?:c[ổo]ng|gate)(?!\\p{L})", OFF = new RegExp("(?<!\\p{L})t[ắa]t" + THE_GATE, "iu"), SWITCH = new RegExp("(?<!\\p{L})(?:t[ắa]t|b[ậa]t)" + THE_GATE, "iu");
+const NOT_OFF = /(?<!\p{L})(?:đừng|dung|không|khong|ko|k|chưa|chua|khỏi|khoi|cấm|cam|khoan|don'?t|never|not)\s+(?:\S+\s+){0,3}t[ắa]t(?!\p{L})/iu;
+/** The message that switches the gate off: the last one the person typed about the switch, when it orders that. "đừng tắt cổng" and a question do not. */
+function orderedOff(typed: string[]): string | undefined {
+  const last = typed.filter((t) => SWITCH.test(t)).at(-1);
+  return last && clausesOf(last).flatMap((c) => c.split(/(?<=\?)/)).some((c) => OFF.test(c) && !NOT_OFF.test(c) && !ASKS.test(c)) ? last : undefined;
+}
+/** Switches the gate on this machine. An agent does not decide that: the person's own words in its session do. */
+function turnGate(off: boolean, root: string): string {
+  const session = process.env.CLAUDE_CODE_SESSION_ID ?? "", file = session ? transcriptOf(session) : "", said = file ? orderedOff(talkOf(file).map((t) => t.typed)) : undefined, at = join(reviewsDir(), "off.json");
+  if (!off) { rmSync(at, { force: true }); return "the review gate of the laws is on again"; }
+  if (session && !said) throw new Error('only the person switches the gate off: they type "tắt cổng" in this session, then run this again');
+  mkdirSync(reviewsDir(), { recursive: true });
+  writeFileSync(at, JSON.stringify({ at: new Date().toISOString(), session, said }));
+  tellPerson(basename(root), "Cổng duyệt luật đang TẮT trên máy này: luật lại sửa thẳng vào bản chính như trước. Bật lại: zemory gates on.", { title: "Trợ lý CEO" });
+  return "the review gate of the laws is off on this machine; `zemory gates on` puts it back";
+}
 
 export async function cmdLawReview(verb: string, args: string[]): Promise<void> {
   try {
@@ -46,6 +83,7 @@ export async function cmdLawReview(verb: string, args: string[]): Promise<void> 
       console.log(line(await (verb === "review" ? runReview : runMerge)(first)));
       return;
     }
+    if (verb === "off" || verb === "on") { console.log(`zemory gates: ${turnGate(verb === "off", root)}`); return; }
     if (verb === "undo") {
       if (!first) throw new Error(USAGE.join("\n"));
       const r = undoWork(first, process.env.CLAUDE_CODE_SESSION_ID ?? "", values(args, "--words"));

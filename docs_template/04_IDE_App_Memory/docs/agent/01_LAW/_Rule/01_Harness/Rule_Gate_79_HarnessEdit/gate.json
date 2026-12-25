@@ -1,1 +1,18 @@
-{"gate":"guard"}
+{
+  "gate": "guard",
+  "prompt": {
+    "act": "\\bgates\\s+(?:merge|review)(?![-\\w])|\\bgit(?:\\.exe)?(?:\\s+-[cC]\\s+\\S+|\\s+--?[\\w-]+(?:=\\S+)?)*\\s+merge(?![-\\w])[^;&|\\n]*\\blaw/"
+  },
+  "block": [
+    { "note": "Do 6: the agent merges a law change itself", "tool_name": "Bash", "tool_input": { "command": "git merge --no-ff law/rule-27" } },
+    { "note": "Do 6: the same from another folder", "tool_name": "PowerShell", "tool_input": { "command": "git -C D:/repo/zemory merge law/rule-27" } },
+    { "note": "Do 6: the agent runs the merge that is the app's", "tool_name": "Bash", "tool_input": { "command": "zemory gates merge 20260503-rule-27" } },
+    { "note": "Do 6: the agent starts the review of its own change", "tool_name": "Bash", "tool_input": { "command": "zemory gates review 20260503-rule-27" } }
+  ],
+  "pass": [
+    { "note": "Do 6: the whole change handed in once", "tool_name": "Bash", "tool_input": { "command": "zemory gates submit rule-27 --what \"Law 27 covers PowerShell windows\"" } },
+    { "note": "reading what was handed in", "tool_name": "Bash", "tool_input": { "command": "zemory gates reviews --last 5" } },
+    { "note": "a trial merge that writes nothing to a branch", "tool_name": "Bash", "tool_input": { "command": "git merge-tree --write-tree main law/rule-27" } },
+    { "note": "a merge of what the remote holds", "tool_name": "Bash", "tool_input": { "command": "git merge --ff-only origin/main" } }
+  ]
+}

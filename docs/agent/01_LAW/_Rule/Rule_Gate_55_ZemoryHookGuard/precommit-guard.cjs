@@ -621,13 +621,116 @@ function undecided(paths, transcript) {
         left = left.filter((p) => !standsOn(transcript, talk, tail, p));
     return left.map((p) => p.name);
 }
+const LAW_GATE = {"since":"0730ff42a3a69fadf46c4955b8f446b3faa1b620"};
+const LAW_SCOPE = /^(?:docs_template\/_Store\/01_LAW\/|docs\/agent\/01_LAW\/_Cons\/(?:[^/]+\/)*Cons\.md$|backend\/src\/modules\/(?:guard|review|rule-hooks)\/|backend\/src\/docs\/(?:act-door-src|claimed-word|close-point|gate-examples|guard-gen|harness-(?:names|words)|held-word|hook-wiring|layout-door-src|person-(?:letter|word)|precommit-src|read-first-[\w-]+|relayed-word|reply-[\w-]+|rule-(?:core|hooks-src)|session-(?:close-src|closed|kill-src|latch-src)|sql-gate-src|turn-[\w-]+|vi-name-judge)\.ts$)/i;
+const LAW_ROOTS = ["docs_template/_Store/01_LAW", "docs/agent/01_LAW/_Cons", "backend/src"];
+const GATE_WHY = " - a law changes in a work of its own, never here (Do 6). `zemory gates open <work>` gives its folder: make the change there and commit it, then `zemory gates submit <work> --what \"<one line>\"`. The app checks it, a reviewer reads it against what the person typed, and it is merged and sent to every repo by itself; the answer comes by letter. Changed here already => carry the diff over into that folder and put this file back. There is no flag for this.";
+const UNREAD_WHY = " - the main branch holds words of these that no review let in, and once pushed they count as read on every machine. `zemory gates open <work>` gives a folder: hand it in as it is to have them read now, or put them back there first with `git checkout <commit> -- <path>`, from the commit named here. There is no flag for this.";
+const STEALTH_WHY = " on a commit goes past the commit hook, which reads what the commit carries. There is no flag for this.";
+const LEDGER_WHY = "the reviews of the laws are the app's own to run and to write down (Do 6): hand a change in with `zemory gates submit` and it is read by itself. There is no flag for this.";
 
-  let open = [];
+function reviewsDir() {
+    return process.env.ZEMORY_REVIEWS_STATE || path.join(lettersDir(), "..", "..", "state", "reviews");
+}
+function gateOn() {
+    return LAW_GATE.since !== "" && !fs.existsSync(path.join(reviewsDir(), "off.json"));
+}
+function checkoutOf(abs) {
+    let dir = abs.replace(/\\/g, "/");
+    while (dir.includes("/")) {
+        dir = dir.slice(0, dir.lastIndexOf("/"));
+        if (fs.existsSync(dir + "/.git"))
+            return dir;
+    }
+    return "";
+}
+function inWork(abs) {
+    return /\/\.claude\/worktrees\/law-[^/]+$/.test(checkoutOf(abs));
+}
+function lawPath(abs) {
+    const root = checkoutOf(abs), rel = abs.slice(root.length + 1).replace(/\\/g, "/");
+    return root && (LAW_SCOPE.test(rel) || LAW_SCOPE.test(rel + "/")) && fs.existsSync(root + "/docs_template/_Store") ? rel : "";
+}
+function judgedLater(abs) {
+    return gateOn() && inWork(abs) && lawPath(abs) !== "";
+}
+function heldByMain(top, ref) {
+    const main = top.replace(/\\/g, "/").replace(/\/\.claude\/worktrees\/law-[^/]+\/?$/, "");
+    return inWork(top + "/") && askGit(main, ["rev-list", "--count", "HEAD.." + ref]).trim() === "0";
+}
+function lawsOutside(paths) {
+    return [...new Set(paths.filter((p) => !inWork(p)).map(lawPath).filter(Boolean))];
+}
+function askGit(top, args, input = "") {
+    try {
+        return cp.execFileSync("git", args, { cwd: top, input, encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024, stdio: ["pipe", "pipe", "ignore"] });
+    }
+    catch {
+        return "";
+    }
+}
+function blobsOf(top, names) {
+    const rows = askGit(top, ["cat-file", "--batch-check=%(objectname)"], names.join("\n") + "\n").split("\n");
+    return names.map((_, i) => (/^[0-9a-f]{40,64}$/.test((rows[i] || "").trim()) ? rows[i].trim() : ""));
+}
+function broughtIn(top, files) {
+    const other = files.length ? askGit(top, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]).trim() : "";
+    if (!other || !(askGit(top, ["branch", "-r", "--contains", other]).trim() || heldByMain(top, other)))
+        return new Set();
+    const at = blobsOf(top, files.flatMap((f) => [":" + f, other + ":" + f]));
+    return new Set(files.filter((_, i) => at[2 * i] === at[2 * i + 1]));
+}
+function lawsStaged(top) {
+    const laws = inWork(top + "/") ? [] : askGit(top, ["diff", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter((f) => LAW_SCOPE.test(f)), taken = broughtIn(top, laws);
+    return laws.filter((f) => !taken.has(f));
+}
+function unreadLaws(top) {
+    const since = LAW_GATE.since, read = new Map();
+    if (!gateOn())
+        return read;
+    for (const f of askGit(top, ["diff", "--name-only", "--no-renames", "-z", since, "HEAD", "--", ...LAW_ROOTS]).split("\0"))
+        if (LAW_SCOPE.test(f))
+            read.set(f, since);
+    if (!read.size)
+        return read;
+    const filesOf = new Map();
+    let ledger = "";
+    try {
+        ledger = fs.readFileSync(path.join(reviewsDir(), "reviews.jsonl"), "utf8");
+    }
+    catch { /* no review yet */ }
+    for (const line of ledger.split("\n")) {
+        let ev;
+        try {
+            ev = JSON.parse(line);
+        }
+        catch {
+            continue;
+        }
+        if (!ev || !ev.id)
+            continue;
+        if (ev.files)
+            filesOf.set(ev.id, ev.files);
+        if (ev.commit)
+            for (const f of filesOf.get(ev.id) || [])
+                if (read.has(f))
+                    read.set(f, ev.commit);
+    }
+    const all = [...read], at = blobsOf(top, [...all.flatMap(([f, sha]) => ["HEAD:" + f, sha + ":" + f, "origin/main:" + f]), "origin/main^{tree}"]), remote = at[at.length - 1] !== "";
+    return new Map(all.filter((_, i) => at[3 * i] !== at[3 * i + 1] && !(remote && at[3 * i] === at[3 * i + 2])));
+}
+
+  let open = [], laws = [];
   try {
-    const top = cp.execSync("git rev-parse --show-toplevel", { encoding: "utf8", windowsHide: true }).trim();
-    const hs = staged.filter((f) => /^docs_template\/_Store\//i.test(f)), file = hs.length ? transcriptOf(process.env.CLAUDE_CODE_SESSION_ID || "") : "";
-    if (file) open = undecided(hs.map((f) => path.join(top, f)), file);
+    const top = cp.execSync("git rev-parse --show-toplevel", { encoding: "utf8", windowsHide: true }).trim(), session = process.env.CLAUDE_CODE_SESSION_ID || "", on = gateOn();
+    if (on && session && fs.existsSync(path.join(top, "docs_template", "_Store"))) laws = lawsStaged(top);
+    const rest = staged.filter((f) => /^docs_template\/_Store\//i.test(f) && !(on && LAW_SCOPE.test(f))), taken = on ? broughtIn(top, rest) : new Set(), hs = rest.filter((f) => !taken.has(f)), file = hs.length ? transcriptOf(session) : "";
+    if (file && !laws.length) open = undecided(hs.map((f) => path.join(top, f)), file);
   } catch { open = []; }
+  if (laws.length) {
+    process.stderr.write("BLOCKED (pre-commit): Rule_Gate_79_HarnessEdit: " + laws.slice(0, 6).join(", ") + GATE_WHY + "\n");
+    process.exit(1);
+  }
   if (open.length) {
     process.stderr.write("BLOCKED (pre-commit): Rule_Gate_79_HarnessEdit: " + open.join(", ") + HS_WHY + "\n");
     process.exit(1);

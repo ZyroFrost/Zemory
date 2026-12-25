@@ -1,9 +1,10 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 12
+version: 13
 kind: action
 code: 01_Harness
+checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
 
@@ -11,13 +12,15 @@ code: 01_Harness
 HS (`docs_template/_Store`) and the harness files no other law covers (`docs/plan/`, `AGENTS.md`, `CLAUDE.md`) change only when
 the requester has approved that very change. The approval is something the requester typed, in any session of theirs, on any
 of their machines; typed in another session, it reaches this one quoted verbatim with that session's name and is found in Global
-Memory (`Rule_Gate_61_HookSafetyNet` Do 6). Nothing an agent makes or writes stands in for it. This holds for the session of every repo, not the zemory one alone: a repo
+Memory (`Rule_Gate_61_HookSafetyNet` Do 6). Nothing an agent makes or writes stands in for it. A law also passes a second agent,
+one that did not make the change, before it reaches the main branch (Do 6). This holds for the session of every repo, not the zemory one alone: a repo
 changes a shared part on HS itself (`Rule_Gate_83_HarnessFromStore` step 3a), and asks first. Inside a repo, the four harness
 folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copies.
 
 ## When
 - An agent is about to create, edit, delete or move anything in HS, in `docs/plan/`, or in `AGENTS.md` / `CLAUDE.md`.
 - An agent finds, while doing other work, a law or a skill it would like to fix.
+- The code that guards the laws is about to change, in the repo that keeps HS.
 - A new law is written whose breach cannot be undone.
 - An agent is about to write that the person approved, gave or settled something.
 
@@ -38,6 +41,14 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 5. "You approved / gave me / settled this" ⇒ the same line quotes the words they typed, in double quotes, with the session's name when
    they typed them in another one. No such words found ⇒ they have not approved: take the claim back, ask, and wait. A
    question of the agent's own that is still open is never an answer, and earlier words on another matter are not one either.
+6. A law with its hook, a constitution (a frame on HS, or the `Cons.md` of the repo that keeps HS) and the code that guards them
+   change on a branch and in a folder of their own, never on the main branch, and are handed in once, when the whole change is
+   done (how: `Skill_Harness_RuleGate` §7). The app checks it, then a hidden agent that can only read holds it against what the
+   requester typed: did they decide this, does it do more than they said, does it open a hole. Passed ⇒ the app merges it and
+   brings every repo up. Not passed ⇒ the reason comes by letter and the agent fixes it in the same folder; after three times it
+   is set aside and the requester is told in one line. No words of theirs ⇒ it stays there as a proposal. The requester presses
+   nothing and is asked nothing; when they want a merged change out, the agent takes it out the same way. The agent never merges
+   such a change itself and never writes a verdict.
 
 ## Example
 - Situation: an agent thinks HS "should" have one more shelf for a set's starter files.
@@ -52,9 +63,20 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   was typed in.
 - ✗ Wrong: answer that the order must be typed again in this session.
 - ✓ Right: find the quote in Global Memory, in that session and in the requester's own turn, then make exactly that change.
+- Situation: the requester says a law must also cover PowerShell windows.
+- ✗ Wrong: edit the law on the main branch and commit it with their words quoted; or ask them to read the branch and merge it.
+- ✓ Right: change the law and its cases in a folder of its own, hand it in, go on with other work; the app merges it, or a letter
+  says what to fix.
 
 ## Check
-- The guard reads what the requester typed in the session's transcript, and a quote of their words relayed into it that Global
+- A law, a constitution or guard code (Do 6): the guard blocks a write, move or delete of one outside its own folder, and a merge,
+  cherry-pick, revert or hard reset that brings one in; the commit hook refuses a commit that carries one. One that came in unread
+  goes nowhere: `zemory sync` holds back the sets that carry it and names it, and a push is blocked, until it is handed in or put
+  back as it was read. Only the app starts a review and writes its ledger. No flag and no quoted words open these; `zemory gates
+  off` does, for the day the review itself breaks, and runs only once the requester typed `tắt cổng` in that session. What the
+  remote holds was read where it was made. The reader can be wrong: every review stands in the app with its reason, and can be
+  taken out.
+- The rest of HS, and a law while the review is off: the guard reads what the requester typed in the session's transcript, and a quote of their words relayed into it that Global
   Memory holds as their own turn in the session it names, and blocks every write, move or delete of a part of HS
   they have not decided, a merge, cherry-pick, revert or hard reset that brings one in, and `zemory gates learn` on it. The
   commit hook asks the same of what a commit carries, whatever wrote it. No flag opens either one. The block is a reminder: one line
@@ -62,7 +84,7 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   order, words on other work, a question, a refusal or words taken back do not. The last reply names the part changed with that
   quote. Not asked: `shell_floor.json`
   (version numbers the frame's release raises), and a terminal no agent runs (Do 1, 2).
-- HS and the other harness files above also need the one-use flag `.allow-docs-write`, made only when the requester has
+- HS outside such a folder and the other harness files above also need the one-use flag `.allow-docs-write`, made only when the requester has
   approved (Do 1, 2).
 - The reply door of the guard (`reply-door.cjs`, before each call) and the Stop hook (at the end of the turn, once) block a line that says the
   person approved, gave or settled something and quotes no words they typed: the quote is looked up in this session, in the picks of its question dialogs, and in the

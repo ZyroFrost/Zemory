@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -26,8 +26,9 @@ mà khung chừa cho nó.
 3. Cần thay đổi? Tìm phần đó trên HS trước (`Rule_Gate_85_ProposeChecked`), rồi:
    a. phần đó sai hay thiếu cho mọi repo dùng nó ⇒ hỏi người dùng (một câu hỏi viết rõ thay đổi, `Rule_Gate_79_HarnessEdit`).
       Được duyệt ⇒ phiên mà bước 7 chỉ ra sửa phần đó trên HS và nâng `version`, commit chỉ các đường dẫn của mình, dựng lại các bộ
-      đã tụt sau, và đưa mọi repo mang phần đó lên bản mới, nhắn các phiên đang mở ở đó (`Skill_Harness_RuleGate` §7). Một lần
-      sync báo một bộ "chờ đường dẫn HS chưa commit" của phiên khác ⇒ phiên đó commit; các đường dẫn đó không bao giờ bị một phiên
+      đã tụt sau, và đưa mọi repo mang phần đó lên bản mới, nhắn các phiên đang mở ở đó (`Skill_Harness_RuleGate` §7); luật hoặc khung thì đi
+      qua cổng chấm, và app làm mọi việc sau đó (`Rule_Gate_79_HarnessEdit` mục 6). Một lần
+      sync báo một bộ chờ đường dẫn HS của phiên khác ⇒ phiên đó commit hoặc nộp chúng; các đường dẫn đó không bao giờ bị một phiên
       không viết chúng commit, hoàn lại hay lắp.
    b. chỉ repo này cần khác ⇒ một phần của riêng nó: một điều hiến pháp riêng nằm ở `01_LAW/_Cons/Cons_<Gate|Keys|Core>_1NN_<Name>/`
       (đánh số từ 101, không có dòng `from:`); repo viết nó khi người dùng duyệt điều đó (lời họ tính ở mọi phiên, `Rule_Gate_61_HookSafetyNet` mục 6; cờ dùng một lần
