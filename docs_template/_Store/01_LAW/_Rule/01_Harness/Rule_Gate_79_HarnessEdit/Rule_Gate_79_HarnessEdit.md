@@ -1,7 +1,7 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 11
+version: 12
 kind: action
 code: 01_Harness
 ---
@@ -24,7 +24,8 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 ## Do
 1. Change a part of HS only when the requester has decided that very part, in this session or in another one quoted verbatim: a
    message they typed names the part
-   with the change, or says yes to a reply that put the words it has now and the words meant before them. Then change exactly
+   with the change, or says yes to a reply that put the words it has now and the words meant before them. A message that
+   describes exactly what the part says, and a pick in a question dialog, count too. Then change exactly
    that. A broad order (check every law, fix what leaks) decides no part; a part not decided stays as it is. `docs/plan/`,
    `AGENTS.md` and `CLAUDE.md` change only after the requester approved that exact change.
 2. Never create, merge, retire or renumber a law, article, slot, skill, shelf or layer on your own; ask one question with a
@@ -56,7 +57,10 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 - The guard reads what the requester typed in the session's transcript, and a quote of their words relayed into it that Global
   Memory holds as their own turn in the session it names, and blocks every write, move or delete of a part of HS
   they have not decided, a merge, cherry-pick, revert or hard reset that brings one in, and `zemory gates learn` on it. The
-  commit hook asks the same of what a commit carries, whatever wrote it. No flag opens either one. Not asked: `shell_floor.json`
+  commit hook asks the same of what a commit carries, whatever wrote it. No flag opens either one. The block is a reminder: one line
+  that names the part and quotes, in double quotes, the words they typed for that very part lets the same call go on. A broad
+  order, words on other work, a question, a refusal or words taken back do not. The last reply names the part changed with that
+  quote. Not asked: `shell_floor.json`
   (version numbers the frame's release raises), and a terminal no agent runs (Do 1, 2).
 - HS and the other harness files above also need the one-use flag `.allow-docs-write`, made only when the requester has
   approved (Do 1, 2).

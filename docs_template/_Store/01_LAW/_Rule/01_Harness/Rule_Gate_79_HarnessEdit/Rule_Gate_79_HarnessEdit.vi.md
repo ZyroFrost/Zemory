@@ -1,5 +1,5 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
@@ -20,7 +20,8 @@ repo không bao giờ sửa bản chép.
 
 ## Phải làm gì
 1. Chỉ sửa một phần của HS khi người dùng đã quyết đúng phần đó, trong phiên này hoặc ở phiên khác được trích nguyên văn: một tin họ gõ gọi tên phần đó kèm việc cần đổi,
-   hoặc họ đồng ý với câu trả lời đã đưa ra chữ đang có và chữ định đổi. Rồi sửa đúng như vậy. Lệnh chung (kiểm hết luật, cái nào
+   hoặc họ đồng ý với câu trả lời đã đưa ra chữ đang có và chữ định đổi. Tin tả đúng nội dung phần đó, và
+   lựa chọn ở hộp câu hỏi, cũng tính. Rồi sửa đúng như vậy. Lệnh chung (kiểm hết luật, cái nào
    lủng thì sửa) không quyết phần nào; phần chưa quyết thì để nguyên. `docs/plan/`, `AGENTS.md`, `CLAUDE.md` chỉ sửa sau khi người
    dùng đã cho phép đúng thay đổi đó.
 2. Không tự tạo, gộp, bãi bỏ hay đánh lại số luật, điều, slot, skill, kệ, lớp; hỏi một câu kèm đề xuất, và không để đề xuất nằm
@@ -49,7 +50,9 @@ repo không bao giờ sửa bản chép.
 - Guard đọc lời người dùng gõ trong phiên, cùng câu trích nguyên văn lời họ được chuyển vào phiên mà Global Memory có là lượt của
   chính họ ở phiên được nêu, và chặn mọi lần ghi, dời, xoá một phần HS họ chưa quyết, mọi lệnh merge, cherry-pick,
   revert, reset cứng kéo thay đổi của phần đó vào, và `zemory gates learn` lên phần đó. Chốt lúc commit hỏi lại y như vậy với những
-  gì commit mang theo, bất kể cái gì đã ghi. Không cờ nào mở được hai chốt này. Không hỏi tới: `shell_floor.json` (số version do lượt
+  gì commit mang theo, bất kể cái gì đã ghi. Không cờ nào mở được hai chốt này. Chặn là để nhắc: một dòng nêu tên phần
+  đó và trích trong ngoặc kép câu họ gõ cho chính phần đó thì lệnh cũ chạy tiếp. Lệnh chung, lời của việc khác, câu hỏi, lời từ
+  chối hay đã rút lại thì không. Câu trả lời cuối nêu phần đã sửa kèm câu trích. Không hỏi tới: `shell_floor.json` (số version do lượt
   phát hành khung nâng), và cửa sổ lệnh không do agent chạy (Do 1, 2).
 - HS và các file harness kể trên còn cần cờ dùng một lần `.allow-docs-write`, chỉ tạo khi người dùng đã cho phép (Do 1, 2).
 - Cửa lời nói của guard (`reply-door.cjs`, trước mỗi lệnh) và hook Stop (cuối lượt, một lần) chặn dòng nói người dùng đã duyệt, giao hay

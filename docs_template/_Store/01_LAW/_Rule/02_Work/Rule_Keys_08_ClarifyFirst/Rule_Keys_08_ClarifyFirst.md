@@ -2,7 +2,7 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 19
+version: 20
 kind: judgment
 code: 02_Work
 ---
@@ -52,8 +52,9 @@ The agent triggers this itself, without being called, when it sees:
 ## Check
 - The guard holds every call that changes something (a write, a delete, a commit, an install, a send) while the turn says it goes
   by a guess of what the person wants, after the person said "wait", and after a call they refused or a turn they broke off until
-  they write again. Every such call after a question to the person is held until they write. Reading, measuring and
-  tests stay open; no flag opens it (Do 2, 4, 8).
+  they write again. Every such call after a question to the person is held until they write, or until a line after
+  the question quotes the words they typed that give that work. What the question names, and what cannot be undone, needs a quote
+  that speaks of that very thing. Reading, measuring and tests stay open; no flag opens it (Do 2, 4, 8).
 - The end-of-turn hook sends back once a reply that says it went by a guess (Do 4); the door of `Rule_Gate_95_DoItDontHandBack`
   lets a question about what the person meant through (Do 2).
 - A guess the agent does not put into words is seen by no machine: the agent keeps Do 4 itself.
