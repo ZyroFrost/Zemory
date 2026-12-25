@@ -41,13 +41,13 @@ function byRepo(files, root) {
   }
   return { own, hosts };
 }
-// The doors on a path of every OTHER repo this call writes into, asked as a session of that repo is asked. null = nothing due.
-function hostVerdict(root, transcript, hosts, text) {
+// The doors on a path, and the structure, of every OTHER repo this call writes into, asked as a session of that repo is asked. null = nothing due.
+function hostVerdict(root, transcript, hosts, text, cmd, cwd) {
   for (const [host, rels] of hosts) {
     const rf = policyOf(host);
-    const triggers = ((rf && rf.triggers) || []).filter((t) => t && t.when === "path_prefix");
+    const triggers = ((rf && rf.triggers) || []).filter((t) => t && (t.when === "path_prefix" || t.when === "new_dir"));
     if (!triggers.length) continue;
-    const msg = readFirstVerdict(host, { required: [], case_files: [], triggers }, transcript, rels, "", text, root);
+    const msg = readFirstVerdict(host, { required: [], case_files: [], triggers }, transcript, rels, cmd || "", text, root, cwd);
     if (msg) return msg;
   }
   return null;

@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Rule_Gate_59_ReadFirst — Read before the first action
@@ -10,22 +10,27 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
 
 ## Khi nào áp
 - Lời gọi công cụ đầu tiên của phiên trong một repo, dù nó làm gì, và lúc kết thúc lượt đầu tiên.
-- Lần ghi cần đọc riêng: file của một case, thư mục mới, việc khớp một skill.
+- Lần ghi cần đọc riêng: file của một case; file hay thư mục được tạo, dời, đổi tên, chép hoặc xoá; code làm những việc đó hay
+  nhắc tới một chỗ mới; việc khớp một skill.
 
 ## Phải làm gì
 1. Đọc trọn: các luật loại `Core` (không hook nào giữ) trong `01_LAW/_Rule`, mọi `Cons.md` đã điền và điều riêng của repo trong
    `01_LAW/_Cons`, và cả `04_TODO`.
-2. Đọc thứ lần ghi cần: ghi vào `tasks/<case>/` ⇒ spec và mẫu mail của case đó; tạo thư mục ⇒ cấu trúc đã ráp của repo
-   (`02_STRUCTURE/INDEX.md`, rồi tới slot); việc khớp một skill ⇒ skill đó (`Rule_Gate_63_SkillTrigger`).
+2. Đọc thứ lần ghi cần: ghi vào `tasks/<case>/` ⇒ spec và mẫu mail của case đó; mọi việc đụng tới cấu trúc của repo — tạo, dời,
+   đổi tên, chép hay xoá một file hoặc thư mục, hay viết code làm những việc đó hoặc nhắc tới một chỗ mới ⇒
+   `02_STRUCTURE/INDEX.md` và slot có đường dẫn chứa chỗ đó; việc khớp một skill ⇒ skill đó (`Rule_Gate_63_SkillTrigger`).
 3. `grep`, `head` hay đọc lướt không tính là đã đọc; mở file bằng Read.
-4. Sau khi nén ngữ cảnh, skill được đọc lại trước lần ghi kế tiếp vào phần nó lo: bản tóm tắt chỉ giữ việc đã đọc skill, không
-   giữ luật trong đó. Luật, hiến pháp, sổ việc và spec của case vẫn tính là đã đọc.
+4. Sau khi nén ngữ cảnh, skill và cấu trúc (mục lục và slot) được đọc lại trước lần ghi kế tiếp cần tới chúng: bản tóm tắt chỉ
+   giữ việc đã đọc, không giữ nội dung. Luật, hiến pháp, sổ việc và spec của case vẫn tính là đã đọc.
 
 ## Ví dụ
 - Tình huống: phiên mới mở repo báo cáo, được giao sửa mẫu email gửi hằng tuần.
 - ✗ Sai: chạy `cat` file mẫu và `git status` rồi trả lời luôn lượt đó, chưa đọc luật lõi, hiến pháp, sổ việc và spec của case.
 - ✓ Đúng: đọc đủ phần bắt đọc bằng Read trước, rồi spec của case, rồi mới làm; trước đó mọi lời gọi khác và câu trả lời đều bị
   chặn, lời chặn nêu rõ còn thiếu gì.
+- Tình huống (Do 2, 4): sau một lần nén, agent viết code lấy một nhánh ra một thư mục của repo.
+- ✗ Sai: lấy tên thư mục theo trí nhớ, `join(root, ".claude", "worktrees")`, một chỗ không slot nào của cấu trúc nêu.
+- ✓ Đúng: đọc lại mục lục và slot chứa chỗ đó, rồi đặt thư mục vào nơi có slot nhận, hoặc đề xuất slot trước.
 
 ## Máy kiểm
 - Chốt read-first giữ mọi lời gọi công cụ trừ Read tới khi đọc đủ: mọi lệnh (cả lệnh chỉ xem: `cat`, `git status`,
@@ -35,4 +40,11 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
   guard ở `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3); test `read-first.test.mjs` của zemory.
 - Thứ một lần ghi cần đọc (Do 2) được đòi như nhau dù ghi bằng công cụ ghi file hay bằng lệnh shell, và cả khi file thuộc repo
   khác: skill bị đòi là skill mà repo chứa file đó khai; test `read-first-host.test.mjs` của zemory.
-- Chốt chỉ tính một skill là đã đọc kể từ lần nén ngữ cảnh gần nhất: skill đọc trước đó bị đòi lại, và lần ghi mà cửa của nó cần bị chặn tới khi đọc xong (Do 4); test `read-first-compact.test.mjs` của zemory.
+- Cấu trúc (Do 2) được đòi theo việc lời gọi làm, qua công cụ ghi file, lệnh shell hay đoạn code nó chạy: file hoặc thư mục được
+  tạo, dời, đổi tên, chép, giải nén, clone, checkout hay xoá; trong code mới, một chỗ repo chưa có, và trong code tạo hay xoá thì
+  mọi chỗ không slot nào nêu. Chốt đòi mục lục và slot có đường dẫn dài nhất chứa chỗ đó, không slot nào chứa thì đòi slot của
+  gốc. Chỗ không đọc ra được (tên ghép trong vòng lặp) ⇒ chỉ đòi mục lục. Đường dẫn ngoài repo, file đã có mà chỉ sửa, chữ trong
+  bài test, cờ của guard ⇒ không đòi gì. Đường dẫn của repo khác ⇒ cấu trúc của repo đó. Thứ một công cụ tự sinh (build, cài đặt)
+  thì chốt không thấy. Test `read-first-folder.test.mjs` của zemory.
+- Chốt chỉ tính một skill, mục lục và một slot là đã đọc kể từ lần nén ngữ cảnh gần nhất: thứ đọc trước đó bị đòi lại, và lần ghi
+  cần nó bị chặn tới khi đọc xong (Do 4); test `read-first-compact.test.mjs` và `read-first-folder.test.mjs` của zemory.

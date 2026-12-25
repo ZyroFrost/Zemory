@@ -2,11 +2,11 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 17
+version: 18
 kind: action
 code: 01_Harness
 generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v17 #28e10932c840
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v18 #0d15fe6f4d47
 ---
 # Rule_Gate_59_ReadFirst — Read before the first action
 
@@ -16,16 +16,20 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
 
 ## When
 - The first tool call of a session in a repo, whatever it does, and the end of its first turn.
-- A write that needs its own reading: a case file, a new folder, work that matches a skill.
+- A write that needs its own reading: a case file, a file or a folder made, moved, renamed, copied or deleted, code that does
+  so or names a new place, work that matches a skill.
 
 ## Do
 1. Read in full: the laws of kind `Core` (no hook holds them) in `01_LAW/_Rule`, every filled `Cons.md` and the repo's own
    articles in `01_LAW/_Cons`, and the whole `04_TODO`.
-2. Read what the write needs: writing in `tasks/<case>/` ⇒ that case's spec and mail template; creating a folder ⇒ the repo's
-   assembled structure (`02_STRUCTURE/INDEX.md`, then the slot); work matching a skill ⇒ that skill (`Rule_Gate_63_SkillTrigger`).
+2. Read what the write needs: writing in `tasks/<case>/` ⇒ that case's spec and mail template; anything that touches the
+   structure of the repo — making, moving, renaming, copying or deleting a file or a folder, or writing code that does so or
+   names a new place ⇒ `02_STRUCTURE/INDEX.md` and the slot whose path holds that place; work matching a skill ⇒ that skill
+   (`Rule_Gate_63_SkillTrigger`).
 3. `grep`, `head` or skimming is not reading; open the file with Read.
-4. After a context compaction a skill is read again before the next write its area needs: the summary keeps that the skill
-   was read, not its rules. The laws, the constitution, the ledger and a case's spec stay read.
+4. After a context compaction a skill and the structure (the index and the slot) are read again before the next write that
+   needs them: the summary keeps that they were read, not what they say. The laws, the constitution, the ledger and a case's
+   spec stay read.
 
 ## Example
 - Situation: a new session opens a report repo to change the weekly e-mail template.
@@ -33,6 +37,9 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
   and the case spec.
 - ✓ Right: read what is required with Read first, then the case spec, then work; before that every other call and the answer
   are blocked, and the block lists what is still missing.
+- Situation (Do 2, 4): after a compaction the agent writes code that checks a branch out into a folder of the repo.
+- ✗ Wrong: take the folder from memory, `join(root, ".claude", "worktrees")`, a place no slot of the structure names.
+- ✓ Right: read the index and the slot over that place again, then put the folder where a slot takes it, or propose a slot first.
 
 ## Check
 - The read-first latch holds every tool call but Read until everything required is read: every command (a look too: `cat`,
@@ -42,7 +49,16 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
   `readFirst`, fail-open): the guard notes in `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3); tests `read-first.test.mjs` of zemory.
 - What a write needs (Do 2) is asked for whoever does the writing, a file tool or a shell command, and for a file of another repo
   too: the skill asked for is the one the file's own repo names; test `read-first-host.test.mjs` of zemory.
-- The latch counts a skill as read only since the last context compaction: a skill read before it is asked for again, and the write its door needs is blocked until it is read (Do 4); test `read-first-compact.test.mjs` of zemory.
+- The structure (Do 2) is asked for by what a call does, through a file tool, a shell command or the code it runs: a file or a
+  folder made, moved, renamed, copied, unpacked, cloned, checked out or deleted; in new code, a place the repo does not have, and
+  in code that makes or deletes every place no slot names. The latch asks for the index and the slot with the longest path over
+  that place, the slot of the root when none has it. A place it cannot read off (a name built in a loop) ⇒ the index alone. A path
+  outside the repo, a file that stands and is only changed, the text of a test, a flag of the guard ⇒ nothing. A path of another
+  repo ⇒ that repo's structure. What a tool makes by itself (a build, an install) is not seen. Test `read-first-folder.test.mjs`
+  of zemory.
+- The latch counts a skill, the index and a slot as read only since the last context compaction: one read before it is asked for
+  again, and the write that needs it is blocked until it is read (Do 4); tests `read-first-compact.test.mjs` and
+  `read-first-folder.test.mjs` of zemory.
 
 ## Links · Liên kết
 - Related · Liên quan: `Rule_Gate_63_SkillTrigger` — opening a skill before the work · mở skill trước khi làm
