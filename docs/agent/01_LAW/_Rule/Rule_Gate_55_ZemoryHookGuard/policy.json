@@ -304,6 +304,10 @@
       "re": "\\balter\\s+(role|user|database|system)\\b[^;]*?(\\bset\\s+(statement_timeout|lock_timeout|idle_\\w*timeout|transaction_timeout|temp_file_limit|default_transaction_read_only)\\b|\\bconnection\\s+limit\\b)|-ExecutionTimeLimit\\b"
     },
     {
+      "dir": "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit",
+      "re": "\\bgates\\s+(?:merge|review)(?![-\\w])|\\bgit(?:\\.exe)?(?:\\s+-[cC]\\s+\\S+|\\s+--?[\\w-]+(?:=\\S+)?)*\\s+merge(?![-\\w])[^;&|\\n]*\\blaw/"
+    },
+    {
       "dir": "docs/agent/03_SKILLS/Skill_App_AssetsPull",
       "re": "_Design[\\/]+Assets"
     },
