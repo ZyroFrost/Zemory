@@ -52,10 +52,11 @@ async function ask(args: string[], cwd: string): ReturnType<typeof runNode> { co
 const DEAD = "(the file does not run)";
 /**
  * The test files that fail in a checkout, each with its red tests: a file red for one reason before must not hide another one after.
- * One that has shown nothing runs again when the others are done, alone, and only that answer counts (25/12: the machine stood nearly
- * still, a green file of 103 s was cut after 15 min beside four others, and a sound change went back).
+ * One that did not come back green runs again when the others are done, alone, and only that answer counts (25/12: on a busy machine a green
+ * file of 103 s was cut after 15 min, then two files with time limits of their own went red beside the others and were green alone in 10 s;
+ * a sound change went back both times). `shaky` takes the names of the files that were green only then.
  */
-export async function redIn(root: string, cwd: string, files: string[], run = runNode): Promise<Map<string, string[]>> {
+export async function redIn(root: string, cwd: string, files: string[], run = runNode, shaky: string[] = []): Promise<Map<string, string[]>> {
   const red = new Map<string, string[]>(), todo = [...files], again: string[] = [];
   if (!todo.length) return red;
   // the same temp slot and ceilings as backend/scripts/run-tests.mjs, which sweeps what a killed run leaves there
@@ -63,9 +64,10 @@ export async function redIn(root: string, cwd: string, files: string[], run = ru
   const env = { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp, ZEMORY_PROJECT_CEILING: temp, GIT_CEILING_DIRECTORIES: temp };
   const one = async (f: string, alone = false): Promise<void> => {
     const r = await run(["--test-reporter=tap", "--test-timeout=300000", join(TESTS, f)], cwd, env, FILE_MS);
-    if (silent(r) && !alone) { again.push(f); return; }
+    if (r.code !== 0 && !alone) { again.push(f); return; }
+    if (r.code === 0) { if (alone) shaky.push(f); return; }
     const names = [...new Set([...r.out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim()))];
-    if (r.code !== 0) red.set(f, names.length ? names : [`${DEAD} ${r.out.trim().slice(-300) || (r.code === null ? `cut after ${FILE_MS / 60_000} min, twice` : "gone without a word, twice")}`]);
+    red.set(f, names.length ? names : [`${DEAD} ${r.out.trim().slice(-300) || (r.code === null ? `cut after ${FILE_MS / 60_000} min, twice` : "gone without a word, twice")}`]);
   };
   try {
     await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let f = todo.shift(); f; f = todo.shift()) await one(f); }));
@@ -94,7 +96,7 @@ export async function machineChecks(root: string, tree: string, files: string[],
   const tsc = await ask([join(root, "node_modules", "typescript", "bin", "tsc"), "-p", tree, "--outDir", join(tree, "dist")], tree);
   if (tsc.code !== 0) return { failed: [`it does not compile:\n${tsc.out.trim().split("\n").slice(0, 8).join("\n")}`], lines: [] };
   const group = [...new Set([...testsFor(join(tree, TESTS), files), ...tests.filter((f) => f.endsWith(".test.mjs") && existsSync(join(tree, TESTS, f)))])];
-  const [examples, red, replay] = await Promise.all([findings(tree, tree), redIn(root, tree, group), replayCalls(root, tree, files)]);
+  const shaky: string[] = [], [examples, red, replay] = await Promise.all([findings(tree, tree), redIn(root, tree, group, runNode, shaky), replayCalls(root, tree, files)]);
   // what was red before the change is not its fault
   const before = examples.length ? new Set(await findings(root, root)) : new Set<string>(), old = red.size ? await redIn(root, root, [...red.keys()].filter((f) => existsSync(join(root, TESTS, f)))) : new Map<string, string[]>();
   const bad = examples.filter((l) => !before.has(l)), broke = newlyRed(red, old);
@@ -102,7 +104,7 @@ export async function machineChecks(root: string, tree: string, files: string[],
     failed: [...bad.map((l) => `an example of a law does the other thing: ${l}`), ...broke.map(([f, names]) => `${TESTS}/${f} is red: ${names.slice(0, 4).join(" · ")}`)],
     lines: [
       `Compiled. The examples of every law: ${bad.length ? `${bad.length} do the other thing` : "each stops and passes what it should"}.`,
-      `Tests of what it touches: ${group.length - red.size} of ${group.length} files green${old.size ? `; red before this change too: ${[...old.keys()].join(", ")}` : ""}.`,
+      `Tests of what it touches: ${group.length - red.size} of ${group.length} files green${shaky.length ? `; ${shaky.join(", ")} only when run again alone` : ""}${old.size ? `; red before this change too: ${[...old.keys()].join(", ")}` : ""}.`,
       ...replay,
     ],
   };
