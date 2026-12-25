@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ ask, never guess; unreasonable ⇒ push back before doing it
@@ -47,7 +47,8 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 ## Máy kiểm
 - Guard giữ mọi lời gọi làm thay đổi thứ gì đó (ghi, xoá, commit, cài, gửi) khi lượt này nói mình đi theo phỏng đoán ý người dùng,
   sau khi họ bảo "khoan", và sau một lời gọi họ từ chối hay một lượt họ ngắt cho tới khi họ viết lại. Mọi lời gọi như vậy sau một
-  câu hỏi dành cho họ đều bị giữ cho tới khi họ viết. Đọc, đo và chạy kiểm vẫn mở; không có cờ nào mở (Do 2, 4, 8).
+  câu hỏi dành cho họ đều bị giữ cho tới khi họ viết, hoặc tới khi một dòng sau câu hỏi trích câu họ đã gõ giao việc đó. Thứ câu
+  hỏi nêu tên và thứ không hoàn tác được thì câu trích phải nói về đúng thứ đó. Đọc, đo và chạy kiểm vẫn mở; không có cờ nào mở (Do 2, 4, 8).
 - Hook cuối lượt trả lại một lần câu trả lời nói rằng nó làm theo phỏng đoán (Do 4); cửa của `Rule_Gate_95_DoItDontHandBack` cho qua
   câu hỏi về ý người dùng (Do 2).
 - Phỏng đoán mà agent không nói ra thì không máy nào thấy: agent tự giữ Do 4.

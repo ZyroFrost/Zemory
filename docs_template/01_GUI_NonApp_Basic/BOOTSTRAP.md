@@ -151,8 +151,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 113 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/Rule_Gate_73_GateEveryRule.md` | 86 |
 | 114 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/Rule_Gate_73_GateEveryRule.vi.md` | 70 |
 | 115 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule/gate.json` | 94 |
-| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.md` | 73 |
-| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.vi.md` | 59 |
+| 116 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.md` | 77 |
+| 117 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/Rule_Gate_79_HarnessEdit.vi.md` | 62 |
 | 118 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit/gate.json` | 1 |
 | 119 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.md` | 93 |
 | 120 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore/Rule_Gate_83_HarnessFromStore.vi.md` | 89 |
@@ -215,8 +215,8 @@ trên Windows; không cần Node, Git hay zemory). Tải xong ⇒ mở lại phi
 | 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md` | 74 |
 | 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.vi.md` | 60 |
 | 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/gate.json` | 61 |
-| 180 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 70 |
-| 181 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 58 |
+| 180 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 71 |
+| 181 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 59 |
 | 182 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 35 |
 | 183 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.md` | 35 |
 | 184 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.vi.md` | 26 |
