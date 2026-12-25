@@ -14,6 +14,10 @@ function agNodes(n,out){out=out||[];if(!n)return out;out.push(n);(n.children||[]
 function agFind(root){var k=agKey(root);return agNodes(Z.agentTree&&Z.agentTree.tree).filter(function(n){return agKey(n.root)===k;})[0];}
 /** How many agents a repo has: the Grid card shows the number, the Agents tab the list. */
 function agCount(root){var n=agFind(root);return n&&n.agents?n.agents.length:0;}
+/** What an agent does: its last run, for the reviewer of the laws its last review. The Chat page says it by this too. */
+function agNow(n,a){var last=(Z.agentRuns||[]).filter(function(x){return x.agent===a.name&&agKey(x.toRoot)===agKey(n.root)&&x.status!=='pending';})[0]; // newest first (agents-runs.js)
+  var rv=!last&&zReviews.all().filter(function(x){return x.agent===a.name&&agKey(x.to)===agKey(n.name);})[0],st=(last||rv||{}).status;
+  return {st:st==='running'?'working':'idle',word:t(last?'ag.st_'+st:rv?'rv.'+st:'ag.idle'),tip:last?(last.brief&&last.brief.goal)||'':rv?rv.about||'':t('ag.idleTip')};}
 /** The Agents tab: every agent of every repo, one row each - its name, the repo it works in (↗ opens the repo), what it does,
  *  its template and model, and that it has not run yet. Same row frame as the discovered list (app-design §F0b). */
 function agListDraw(){var box=zid('pjAgents');if(!box)return;var d=Z.agentTree;
@@ -23,9 +27,7 @@ function agListDraw(){var box=zid('pjAgents');if(!box)return;var d=Z.agentTree;
     return '<div class="disc-row"><div style="min-width:0;flex:1"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="nm">'+stdEsc(a.name)+'</span>'
       +(a.template&&a.template!==a.name?'<span class="ag">'+stdEsc(a.template)+'</span>':'')+ // the template only when it says more than the name (§F0)
 (a.model?'<span class="muted" style="font-size:11px">'+stdEsc(a.model)+'</span>':'')
-      +(function(){var last=(Z.agentRuns||[]).filter(function(x){return x.agent===a.name&&agKey(x.toRoot)===agKey(r.n.root)&&x.status!=='pending';})[0]; // runs come newest first (agents-runs.js)
-        var rv=!last&&zReviews.all().filter(function(x){return x.agent===a.name&&agKey(x.to)===agKey(r.n.name);})[0];if(rv)return '<span class="agi" title="'+agA(rv.about||'')+'">'+stdEsc(t('rv.'+rv.status))+'</span>'; // the reviewer of the laws: its work stands in the reviews (reviews.js)
-        return last?'<span class="agi" title="'+agA(last.brief&&last.brief.goal||'')+'">'+stdEsc(t('ag.st_'+last.status))+'</span>':'<span class="agi" title="'+agA(t('ag.idleTip'))+'">'+stdEsc(t('ag.idle'))+'</span>';})()+'</div>'
+      +(function(){var w=agNow(r.n,a);return '<span class="agi" title="'+agA(w.tip)+'">'+stdEsc(w.word)+'</span>';})()+'</div>'
       +'<div class="muted" style="font-size:11.5px" title="'+agA(a.job||'')+'">'+stdEsc(a.job||'')+'</div></div>'
       +'<button class="btn sm" data-open-detail data-root="'+agA(r.n.root)+'" title="'+agA(t('pj.open'))+'" style="flex:0 0 auto">'+stdEsc(r.n.name)+' ↗</button></div>';}).join('')
     :'<div class="muted">'+stdEsc(t('ag.none'))+'</div>';}

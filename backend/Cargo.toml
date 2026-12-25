@@ -1,0 +1,18 @@
+# The Rust part of the backend (plan 45 §6e): `chat-core` holds everything the chat knows, `zemory-chat` is the thin program around it.
+# The day the whole backend is Rust it calls the library and drops the program.
+[workspace]
+resolver = "3"
+members = ["chat-core", "zemory-chat"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+opt-level = "s"
+strip = true
+panic = "abort"

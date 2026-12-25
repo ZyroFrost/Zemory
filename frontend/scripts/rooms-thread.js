@@ -56,7 +56,7 @@ var zThread = (function () {
     /** `r` = the room, `none` = what an empty talk says, `more` = there are older messages. */
     draw: function (r, cache, mine, nameOf, none, more) {
       var box = document.getElementById('rmList'), fresh = room !== r.id, same = 0;
-      var parts = r.id === 'reviewer' ? [zReviews.html()] : rows(r.members, cache, mine).map(function (x) { return html(x, r.members.length > 1, nameOf); });
+      var parts = r.html ? [r.html()] : rows(r.members, cache, mine).map(function (x) { return html(x, r.members.length > 1, nameOf); });
       if (!parts.length) parts = ['<div class="muted">' + esc(none) + '</div>'];
       if (more) parts.unshift('<button class="btn sm rm-more" data-more>' + esc(t('rm.more')) + '</button>');
       if (fresh) last = [];

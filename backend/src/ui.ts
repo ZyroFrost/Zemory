@@ -280,7 +280,7 @@ import {
   getP2pEnabled as getP2pEnabledSync,
 } from "./config/settings.js";
 import { slotOfIdentity } from "./memory/webslots.js";
-import { getPathsWatch, setPathsWatch } from "./config/settings.js";
+import { getChatLive, getPathsWatch, setChatLive, setPathsWatch } from "./config/settings.js";
 import { getShortcutPrompted, setShortcutPrompted } from "./config/settings.js";
 import { type ScopeLane, markConnectionsStale, scopeTree, toggleLane } from "./memory/scope.js";
 import { hooksInstalled, installHooks, readContextState, uninstallHooks } from "./memory/capture-hook.js";
@@ -993,14 +993,15 @@ function insightsData(days: number): unknown {
 function querySessions(
   limit: number,
   offset = 0,
-  o: { q?: string; days?: number; origin?: string; agent?: string; host?: string; withAtt?: boolean } = {},
+  o: { q?: string; days?: number; origin?: string; agent?: string; host?: string; withAtt?: boolean; light?: boolean } = {},
 ): { items: unknown[]; total: number } {
   const db = openMemory();
   try {
     // Image count PER SESSION, computed once: goes through `attachment_link` (the full mapping) then maps to
     // the message's session, NOT using `attachment.session_id` — that column only records the session of the
     // FIRST message carrying that content, so an image reused in another session would be undercounted.
-    const attRows = db
+    // `light` = without it: it reads every message that carries one (0.5 s, the daemon answers nobody meanwhile).
+    const attRows = o.light ? [] : db
       .prepare(
         `SELECT m.session_id AS sid, count(DISTINCT al.attachment_id) AS n
            FROM attachment_link al JOIN messages m ON m.id = al.message_id
@@ -1456,6 +1457,7 @@ function liveFlags(): Record<string, unknown> {
     hybrid: getHybridSetting(),
     rerank: getRerankSetting(),
     pathsWatch: getPathsWatch(),
+    chatLive: getChatLive(),
     scope: getScopeSetting(),
     lang: getLang(),
   };
@@ -2645,6 +2647,17 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   // for them cwd is the user's explicit choice of what to write to.
   const installRoot = () => resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const root = () => daemonProjectRoot(currentProjectRoot(), installRoot(), isConnected);
+  /** The body of a request as text; past `max` bytes the reading stops. */
+  const readBody = async (req: IncomingMessage, max = Infinity): Promise<string> => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const c of req) if ((total += (c as Buffer).length) > max) break; else chunks.push(c as Buffer);
+    return Buffer.concat(chunks).toString("utf8");
+  };
+  /** A hook's payload, which may start with a byte order mark. One that cannot be read is empty: nothing to ask, nothing to judge. */
+  const payloadOf = (text: string): Record<string, unknown> => {
+    try { return JSON.parse(text.replace(new RegExp("^" + String.fromCharCode(0xfeff)), "") || "{}"); } catch { return {}; }
+  };
   const json = (res: ServerResponse, obj: unknown) => {
     res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
     res.end(JSON.stringify(obj));
@@ -2766,7 +2779,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       const base = (x: unknown) => String(x ?? "").replace(/[\\/]+$/, "").split(/[\\/]/).pop()?.toLowerCase() ?? "";
       // working sessions only: the host's memory notes (claude-code-memory, one per note) are not a conversation to chat in
       // (measured 2026-11-19: 10 of the 20 rows of the picker were notes)
-      const found = (querySessions(80, 0, { q: repo }).items as Array<Record<string, unknown>>)
+      const found = (querySessions(80, 0, { q: repo, light: true }).items as Array<Record<string, unknown>>)
         // mail threads (zemory-mail) are letters, shown inline in the thread at their time, not a session to chat in
         .filter((s) => base(s.project) === repo && s.source !== "claude-code-memory" && s.source !== "zemory-mail")
         .slice(0, 20);
@@ -2796,7 +2809,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // plan/42 prototype: the Accounts page from what sits on this machine only (no network call, no write to an agent's files)
     // the page never waits for the look: it runs behind the answer and the next load shows what it found
     if (p === "/accounts-web") void recheckSignedLanes().catch(() => undefined); // behind the answer (16/12, PC: the page waited up to 12 s)
-    if (p.startsWith("/accounts") || p.startsWith("/agents") || p === "/reviews") { // plan/42 accounts · plan/44 the management tree · plan/46 the reviews of the laws
+    if (p.startsWith("/accounts") || p.startsWith("/agents") || p.startsWith("/chat/") || p === "/reviews") { // plan/42 accounts · plan/44 the management tree · plan/45 the live sessions · plan/46 the reviews of the laws
       const r = await (await import("./modules/routes.js")).moduleRoute(req, p);
       // the web rows say whether the daemon is watching their sign-in window now (the page reads again while it is)
       if (p === "/accounts-web" && r && Array.isArray((r as { rows?: unknown[] }).rows))
@@ -2830,17 +2843,18 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // the agent's answer comes back to the room, not into this machine's own session of that repo.
     if (req.method === "POST" && p === "/mail/send") {
       if (!fromPerson(req.headers)) return json(res, { ok: false, error: NOT_THE_PERSON });
-      const chunks: Buffer[] = [];
-      for await (const c of req) chunks.push(c as Buffer);
+      const body = await readBody(req);
       const { deliverHere, parseAddress, queueMail, sameHost } = await import("./memory/mail.js");
       const parsed = parseAddress(u.searchParams.get("to") ?? "");
       if (!parsed) return json(res, { ok: false, error: "to: <host>/<repo>" });
       // the session the chat has open: the letter files under it in the GM (mail-gm.ts sessionMailThread)
       const session = (u.searchParams.get("session") ?? "").trim().slice(0, 128);
       const to = session ? { ...parsed, session } : parsed;
-      const body = Buffer.concat(chunks).toString("utf8");
+      // a session at a console of this machine gets the line typed into it (plan/45 §6c); anything else is a letter
+      const live = session && sameHost(to.host, hostname()) ? await (await import("./modules/chat/routes.js")).sendInto(session, body, u.searchParams) : null;
+      if (live) return json(res, live);
       try {
-        const o = { to, body, from: { repo: "user" } };
+        const o = { to, body, from: { repo: "user" }, id: u.searchParams.get("client")?.slice(0, 64) };
         const env = sameHost(to.host, hostname()) ? deliverHere(o) : queueMail(o);
         return json(res, { ok: true, id: env.id, local: sameHost(to.host, hostname()) });
       } catch (e) {
@@ -2851,61 +2865,38 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     // open Chat page and returns what the hook prints (the same {stdout, stderr, code} shape as `/hook/<event>`); a phone may
     // never call it (the phone door refuses the path). `/approvals` + `/approval/answer` are the page's and the phone's.
     if (req.method === "POST" && p === "/approval/ask") {
-      const chunks: Buffer[] = [];
-      for await (const c of req) chunks.push(c as Buffer);
-      let payload: Record<string, unknown> = {};
-      try {
-        payload = JSON.parse(Buffer.concat(chunks).toString("utf8").replace(new RegExp("^" + String.fromCharCode(0xfeff)), "") || "{}");
-      } catch {
-        // unreadable: no question to ask, the dialog decides
-      }
+      const payload = payloadOf(await readBody(req));
+      // its own dialog shows at once where the page sees the session's screen, and is answered there
+      if (await (await import("./modules/chat/routes.js")).seesScreen(payload.session_id)) return json(res, { stdout: "", stderr: "", code: 0 });
       const { askApproval, permissionOutput } = await import("./memory/approvals.js");
       const d = await askApproval(payload);
       return json(res, { stdout: d ? permissionOutput(d) : "", stderr: "", code: 0 });
     }
     if (p === "/approvals") {
       const { lookApprovals } = await import("./memory/approvals.js");
-      return json(res, { host: hostname(), pending: lookApprovals() });
+      const { screenAsks } = await import("./modules/chat/routes.js");
+      return json(res, { host: hostname(), pending: [...lookApprovals(), ...await screenAsks()] });
     }
     if (req.method === "POST" && p === "/approval/answer") {
       if (!fromPerson(req.headers)) return json(res, { ok: false, error: NOT_THE_PERSON });
-      const chunks: Buffer[] = [];
-      for await (const c of req) chunks.push(c as Buffer);
+      const note = await readBody(req), id = u.searchParams.get("id") ?? "";
+      if (id.startsWith("screen:")) return json(res, await (await import("./modules/chat/routes.js")).answerScreen(id, u.searchParams, note));
       const { answerApproval } = await import("./memory/approvals.js");
-      const ok = answerApproval(u.searchParams.get("id") ?? "", u.searchParams.get("allow") === "1", Buffer.concat(chunks).toString("utf8"));
+      const ok = answerApproval(id, u.searchParams.get("allow") === "1", note);
       return json(res, { ok, ...(ok ? {} : { error: "no longer waiting (answered, or the dialog took over on the machine)" }) });
     }
     // Hooks over HTTP (plan/30 §5 ②): the host client posts the payload Claude Code handed it; the answer is what the
     // `zemory hook <event>` process would have printed and exited with.
     if (req.method === "POST" && p.startsWith("/hook/")) {
-      const chunks: Buffer[] = [];
-      let total = 0;
-      for await (const c of req) {
-        total += (c as Buffer).length;
-        if (total > 4 * 1024 * 1024) break;
-        chunks.push(c as Buffer);
-      }
-      let payload: Record<string, unknown> = {};
-      try {
-        payload = JSON.parse(Buffer.concat(chunks).toString("utf8").replace(new RegExp("^" + String.fromCharCode(0xfeff)), "") || "{}");
-      } catch {
-        // an unreadable payload is nothing to judge: let it through, as the stdin hook does
-      }
+      const payload = payloadOf(await readBody(req, 4 * 1024 * 1024)); // an unreadable one is let through, as the stdin hook does
       // off the event loop (jobs/hookpool.ts); ZEMORY_HOOK_WORKERS=0 runs them here, as before
       const ev = decodeURIComponent(p.slice("/hook/".length)), map = parsePathMap(process.env.ZEMORY_PATH_MAP);
       return json(res, hookPool() ? await hookPool()!.run(ev, payload, map) : relayHook(ev, payload, map));
     }
     // The CLI over HTTP (util/cli-relay.ts): the host's `zemory` when wsl.exe cannot reach the distro. Token + no Origin.
     if (req.method === "POST" && p === "/cli") {
-      const chunks: Buffer[] = [];
-      let total = 0;
-      for await (const c of req) {
-        total += (c as Buffer).length;
-        if (total > 1024 * 1024) break;
-        chunks.push(c as Buffer);
-      }
       let body: { argv?: string[]; cwd?: string | null } | null;
-      try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { body = null; }
+      try { body = JSON.parse(await readBody(req, 1024 * 1024)); } catch { body = null; }
       const no = cliRefusal(req.headers, ensureCliToken(), body);
       if (no) {
         res.writeHead(403, { "content-type": "application/json; charset=utf-8" });
@@ -3857,7 +3848,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
           origin: u.searchParams.get("origin") || undefined,
           agent: u.searchParams.get("agent") || undefined,
           host: u.searchParams.get("host") || undefined,
-          withAtt: u.searchParams.get("withAtt") === "1",
+          withAtt: u.searchParams.get("withAtt") === "1", light: u.searchParams.get("light") === "1",
         }),
       );
     }
@@ -4128,6 +4119,10 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       setPathsWatch(u.searchParams.get("on") === "1");
       checkCache.delete("paths|" + root());
       return json(res, { ok: true, pathsWatch: getPathsWatch() });
+    }
+    if (p === "/set-chat-live") { // plan/45 §10: off ⇒ the Chat page goes by letters
+      setChatLive(u.searchParams.get("on") === "1");
+      return json(res, { ok: true, chatLive: getChatLive() });
     }
     if (p === "/channel-status") {
       // Machine-to-machine channel (plan/24 §5). READ only — opens no socket, probes nothing.
@@ -4758,6 +4753,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
   // the prompt hook's harness check walks a repo tree: in the daemon it runs in a worker thread, never on this loop (2026-11-09)
   deferHarnessCheck((here, notePath) => void harnessNoteInWorker(here, notePath));
   hookPool()?.warm(); // the hook workers start with the daemon, not on the first prompt
+  void import("./modules/chat/core.js").then((m) => { if (m.chatUsed() && getChatLive()) void m.connect(); }).catch(() => {}); // hidden sessions of the last run get their keeper back (plan/45 §6b)
   // a running turn reaches the GM while it runs, not at its end (jobs/live-ingest.ts): the fast lane ingests what queued
   {
     const sizes = new Map<string, number>();

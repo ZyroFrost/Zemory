@@ -256,7 +256,7 @@ export const Q = {
     CREATE TABLE IF NOT EXISTS inbox (id TEXT PRIMARY KEY, from_host TEXT NOT NULL, to_repo TEXT NOT NULL, json TEXT NOT NULL, received_at TEXT NOT NULL, read_at TEXT);
     CREATE INDEX IF NOT EXISTS inbox_unread ON inbox(to_repo) WHERE read_at IS NULL;
     CREATE INDEX IF NOT EXISTS outbox_open ON outbox(to_host) WHERE acked_at IS NULL;`,
-  mailQueue: "INSERT INTO outbox (id, to_host, json, queued_at) VALUES (?,?,?,?)",
+  mailQueue: "INSERT OR IGNORE INTO outbox (id, to_host, json, queued_at) VALUES (?,?,?,?)",
   mailOwed: "SELECT json, to_host FROM outbox WHERE acked_at IS NULL ORDER BY queued_at LIMIT ?",
   mailAck: "UPDATE outbox SET acked_at = ? WHERE id = ? AND acked_at IS NULL",
   mailReceive: "INSERT OR IGNORE INTO inbox (id, from_host, to_repo, json, received_at) VALUES (?,?,?,?,?)",

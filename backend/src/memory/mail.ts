@@ -130,6 +130,8 @@ export function queueMail(
     from: { repo: string; session?: string; title?: string };
     replyTo?: string;
     host?: string;
+    /** The sender's own mark: the same letter sent again (the answer was lost on the way) is stored once. */
+    id?: string;
   },
   path?: string,
 ): MailEnvelope {
@@ -146,7 +148,7 @@ export function queueMail(
       `the letter is over ${MAIL_MAX_BODY / 1024} KB - send a path or a summary instead`,
     );
   const env: MailEnvelope = {
-    id: randomUUID(),
+    id: o.id || randomUUID(),
     from: {
       host,
       repo: o.from.repo,
@@ -177,7 +179,7 @@ export function queueMail(
  * redaction as `queueMail`.
  */
 export function deliverHere(
-  o: { to: MailAddress; body: string; from: { repo: string; session?: string; title?: string }; replyTo?: string; host?: string },
+  o: { to: MailAddress; body: string; from: { repo: string; session?: string; title?: string }; replyTo?: string; host?: string; id?: string },
   path?: string,
 ): MailEnvelope {
   const host = o.host ?? hostname();
@@ -185,7 +187,7 @@ export function deliverHere(
   if (!body) throw new Error("the letter is empty");
   if (Buffer.byteLength(body, "utf8") > MAIL_MAX_BODY) throw new Error(`the letter is over ${MAIL_MAX_BODY / 1024} KB`);
   const env: MailEnvelope = {
-    id: randomUUID(),
+    id: o.id || randomUUID(),
     from: { host, repo: o.from.repo, ...(o.from.session ? { session: o.from.session } : {}), ...(o.from.title ? { title: o.from.title } : {}) },
     to: { ...o.to, host },
     ...(o.replyTo ? { replyTo: o.replyTo } : {}),

@@ -6,7 +6,7 @@ window.Z=window.Z||{};
 function arA(s){return stdEsc(String(s==null?'':s)).replace(/"/g,'&quot;');}
 function arWhen(iso){var d=iso?new Date(iso):null;if(!d||isNaN(d))return '—';var p=function(n){return n<10?'0'+n:''+n;};
   return p(d.getHours())+':'+p(d.getMinutes())+' '+p(d.getDate())+'/'+p(d.getMonth()+1);}
-function arTo(r){return stdEsc(r.from)+' → '+stdEsc(r.to)+(r.agent?' / <span class="ag">'+stdEsc(r.agent)+'</span>':'');}
+function arTo(r){return arA(r.from)+' → '+arA(r.to)+(r.agent?' / <span class="ag">'+stdEsc(r.agent)+'</span>':'');}
 var AR_TONE={pending:'warn',waiting:'dim',running:'ok',stalled:'warn',done:'ok',failed:'warn',budget:'warn',stopped:'dim',rejected:'dim'};
 function arPending(list){var box=zid('pjPending');if(!box)return;var wait=list.filter(function(r){return r.status==='pending';});
   if(!wait.length){box.innerHTML='';box.style.display='none';return;}
@@ -26,12 +26,15 @@ function arRow(r,who,marks,about,tip){return '<div class="disc-row" title="'+arA
 function arList(list){var box=zid('pjRuns');if(!box)return;
   var at=function(r){return Date.parse(r.startedAt||r.createdAt)||0;};
   var rows=list.filter(function(r){return r.status!=='pending';}).concat(zReviews.all()).sort(function(a,b){return at(b)-at(a);});
-  box.innerHTML='<div class="sys-grp">'+stdEsc(t('ag.runs'))+'</div>'+(rows.length?rows.map(function(r){var b=r.brief||{};
+  box.innerHTML='<div class="sys-grp">'+stdEsc(t('ag.runs'))+'</div>'+(rows.length?rows.map(arRun).join(''):'<div class="muted">'+stdEsc(t('ag.noRuns'))+'</div>');}
+/** The runs of one agent, the newest last, for its room on the Chat page. */
+function arOf(n,a){return (Z.agentRuns||[]).filter(function(x){return x.agent===a.name&&agKey(x.toRoot)===agKey(n.root);}).reverse().map(arRun).join('')||'<div class="muted">'+stdEsc(t('ag.noRuns'))+'</div>';}
+/** One run or one review as a row. */
+function arRun(r){var b=r.brief||{};
     if(!r.brief)return arRow(r,arTo({from:r.repo,to:r.to,agent:r.agent}),zReviews.pill(r),r.about,r.reason);
     var st='<span class="pill '+(AR_TONE[r.status]||'dim')+'">'+stdEsc(t('ag.st_'+r.status))+'</span>';
     var vf=r.verify?'<span class="pill '+(r.verify==='pass'?'ok':'warn')+'">'+stdEsc(t(r.verify==='pass'?'ag.vMatched':'ag.vBack'))+'</span>':'';
-    return arRow(r,arTo(r),st+vf,b.goal,r.resultHead||r.error||r.note);}).join('')
-    :'<div class="muted">'+stdEsc(t('ag.noRuns'))+'</div>');}
+    return arRow(r,arTo(r),st+vf,b.goal,r.resultHead||r.error||r.note);}
 /** The agent room (§5a ⑤): free RAM, every open agent session with the RAM it holds, the queue. */
 function arRoom(d){var box=zid('pjRoom');if(!box)return;if(!d||!d.ok){box.innerHTML='';return;}
   var gb=function(mb){return (mb/1024).toFixed(1)+' GB';};
@@ -42,8 +45,8 @@ function arRoom(d){var box=zid('pjRoom');if(!box)return;if(!d||!d.ok){box.innerH
       +'<span class="pill '+(s.state==='stuck'?'warn':s.state==='working'?'ok':'dim')+'">'+stdEsc(t('ag.ss_'+s.state))+'</span></div>'
       +'<span class="muted" style="font-size:11.5px;flex:0 0 auto">'+(s.mb!=null?zN(s.mb)+' MB':'—')+'</span>'
       +(s.root?'<button class="btn sm" data-open-detail data-chat data-root="'+arA(s.root)+'" data-name="'+arA(s.repo)+'" title="'+arA(t('ag.msgTip'))+'" style="flex:0 0 auto">'+stdEsc(t('ag.msg'))+'</button>':'')+'</div>';}).join('');}
-function loadAgentRuns(){
-  zGet('/agents/room').then(arRoom).catch(function(){arRoom(null);});
+function loadAgentRuns(unseen){ // the RAM of every session holds the server for a second: it is read for the list on screen alone
+  if(unseen!==true)zGet('/agents/room').then(arRoom).catch(function(){arRoom(null);});
   return Promise.all([zGet('/agents/runs'),zReviews.load()]).then(function(a){var r=a[0];Z.agentRuns=r&&r.ok?r.runs:[];}).catch(function(){Z.agentRuns=[];})
   .then(function(){arPending(Z.agentRuns);arList(Z.agentRuns);if(typeof agListDraw==='function')agListDraw();});}
 function arDecide(id,ok){
@@ -62,4 +65,4 @@ document.addEventListener('click',function(e){var q=function(s){return e.target.
   if(mc){var nm=zid('projName');if(nm)nm.textContent=mc.dataset.name||'';
     setTimeout(function(){var ct=document.querySelector('#projDetail .tabs button[data-pd="chat"]');if(ct&&!ct.classList.contains('on'))ct.click();},0);return;}
   if(q('.nav a[data-s="projects"]')||q('.tabs button[data-pj="agents"]'))loadAgentRuns();});
-document.addEventListener('DOMContentLoaded',function(){loadAgentRuns();});
+document.addEventListener('DOMContentLoaded',function(){loadAgentRuns(!document.querySelector('.screen.on[data-s="projects"]'));});

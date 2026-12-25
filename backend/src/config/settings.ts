@@ -72,6 +72,8 @@ interface ZConfig {
   repoStdCheck?: boolean;
   /** plan/21 §5.7 — watch dead paths across linked repos (row · chip · badge · daemon sweep). Default ON. */
   pathsWatch?: boolean;
+  /** plan/45 §10 - the Chat page writes straight into the live sessions (default). Off ⇒ by letters, as before. */
+  chatLive?: boolean;
   /** Whether the person was ASKED about the shortcuts (Start Menu + Desktop) at install. It only means "asked", NOT
    *  "created" - asked and answered NO is still never asked again. This flag is the only thing that keeps
    *  the install offer from turning into a nagging reminder. */
@@ -199,6 +201,11 @@ function write(c: ZConfig): void {
   mkdirSync(dirname(path), { recursive: true });
   writeJsonAtomic(path, c);
 }
+
+/** An on/off setting: what it is when nobody ever set it, and how it is saved. */
+type Flag = "syncAttachments" | "repoStdCheck" | "pathsWatch" | "shortcutPrompted" | "chatLive" | "autostart" | "autoRepoUpdate" | "autosync" | "realtime" | "scheduler";
+const flag = (key: Flag, first: boolean): boolean => read()[key] ?? first;
+const setFlag = (key: Flag, on: boolean): void => write({ ...read(), [key]: on });
 
 /**
  * The tool-layer embed scope - KEPT IN CONFIG, not in an environment variable.
@@ -329,9 +336,7 @@ export function getAutostart(): boolean {
   return read().autostart ?? false;
 }
 export function setAutostartSetting(on: boolean): void {
-  const c = read();
-  c.autostart = on;
-  write(c);
+  setFlag("autostart", on);
 }
 
 /** Auto-sync the memory via Drive when data drifts (plan 14 §3b). Opt-in. */
@@ -339,17 +344,13 @@ export function getAutoRepoUpdate(): boolean {
   return read().autoRepoUpdate !== false;
 }
 export function setAutoRepoUpdate(on: boolean): void {
-  const c = read();
-  c.autoRepoUpdate = on;
-  write(c);
+  setFlag("autoRepoUpdate", on);
 }
 export function getAutosync(): boolean {
   return read().autosync ?? false;
 }
 export function setAutosyncSetting(on: boolean): void {
-  const c = read();
-  c.autosync = on;
-  write(c);
+  setFlag("autosync", on);
 }
 
 /**
@@ -365,9 +366,7 @@ export function getRealtime(): boolean {
   return read().realtime ?? true;
 }
 export function setRealtimeSetting(on: boolean): void {
-  const c = read();
-  c.realtime = on;
-  write(c);
+  setFlag("realtime", on);
 }
 
 /** Idle background scheduler (scan/embed/digest). Default ON. */
@@ -375,9 +374,7 @@ export function getScheduler(): boolean {
   return read().scheduler ?? true;
 }
 export function setSchedulerSetting(on: boolean): void {
-  const c = read();
-  c.scheduler = on;
-  write(c);
+  setFlag("scheduler", on);
 }
 
 /** Default context warning threshold (%). See `getContextWarnPercent`. */
@@ -422,12 +419,10 @@ export function setSyncLevel(level: SyncLevel): void {
  * or not, like the settings we already have"*) - a machine that needs images across machines turns it on itself.
  */
 export function getSyncAttachments(): boolean {
-  return read().syncAttachments === true;
+  return flag("syncAttachments", false);
 }
 export function setSyncAttachments(on: boolean): void {
-  const c = read();
-  c.syncAttachments = on;
-  write(c);
+  setFlag("syncAttachments", on);
 }
 
 /**
@@ -564,33 +559,34 @@ export function setIgnoredRoot(root: string, on: boolean): string[] {
 }
 
 export function getRepoStdCheck(): boolean {
-  return read().repoStdCheck !== false;
+  return flag("repoStdCheck", true);
 }
 export function setRepoStdCheck(on: boolean): void {
-  const c = read();
-  c.repoStdCheck = on;
-  write(c);
+  setFlag("repoStdCheck", on);
 }
 
 /** Dead-path watch (plan/21 §5.7). OFF ⇒ the Features row says Off, /harness-updates carries no deadPaths (chip + badge
  *  go quiet), the daemon skips the `paths` sweep. The CLI (`paths check|sweep|fix`) still runs — typing it is intent. */
 export function getPathsWatch(): boolean {
-  return read().pathsWatch !== false;
+  return flag("pathsWatch", true);
 }
 export function setPathsWatch(on: boolean): void {
-  const c = read();
-  c.pathsWatch = on;
-  write(c);
+  setFlag("pathsWatch", on);
+}
+/** The Chat page writes into the live sessions (plan/45 §6c); off ⇒ letters. ZEMORY_CHAT=0 turns it off for one run. */
+export function getChatLive(): boolean {
+  return process.env.ZEMORY_CHAT !== "0" && flag("chatLive", true);
+}
+export function setChatLive(on: boolean): void {
+  setFlag("chatLive", on);
 }
 
 /** Whether the shortcuts were asked about at install (see `shortcutPrompted`). Default NOT YET. */
 export function getShortcutPrompted(): boolean {
-  return read().shortcutPrompted === true;
+  return flag("shortcutPrompted", false);
 }
 export function setShortcutPrompted(on: boolean): void {
-  const c = read();
-  c.shortcutPrompted = on;
-  write(c);
+  setFlag("shortcutPrompted", on);
 }
 
 /**

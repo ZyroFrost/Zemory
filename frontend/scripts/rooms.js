@@ -5,9 +5,9 @@
 // room of several members only a named one (@repo, @all) is written to, so no agent is woken by accident; agents never forward to each other from here.
 // The same states feed the company view (company.js). The room of the reviewer of the laws holds no talk but its reviews (zReviews, plan/46 §7).
 var zRooms = (function () {
-  var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, HOLD = 1000, TICK = 4000, REREAD = 30000, DAYS = 7;
-  var recent = {}, recentAt = 0, tails = {}; // repo -> its name, for the repos used lately · repo -> how many messages are read
-  var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, listed = false, seen = '', seats = '', loading = false, again = false, lastRooms = '';
+  var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, HOLD = 1000, TICK = 4000, REREAD = 30000;
+  var treeAt = 0, tails = {}; // when the Projects tree was read · repo -> how many messages are read
+  var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, seen = '', seats = '', loading = false, again = false, lastRooms = '';
   var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
@@ -15,11 +15,20 @@ var zRooms = (function () {
   function made() { try { var r = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
   function keep(rs) { try { localStorage.setItem(KEY, JSON.stringify(rs)); } catch (e) {} }
   function mineOf(list, repo) { return list.filter(function (x) { return low(x.repo) === repo; }); }
-  function nameOf(repo) { var s = mineOf(open, repo)[0] || zLive.of(repo)[0]; return repo === REVIEWER ? t('rm.reviewer') : s ? s.repo : repo === STEWARD ? 'Zemory' : recent[repo] || repo; }
+  /** Who is on this page: the repos of the Projects page, each followed by the agents it declares there. This page shows them, it has no list of its own. */
+  function people() {
+    return agNodes(window.Z && Z.agentTree && Z.agentTree.tree).reduce(function (l, n) {
+      return l.concat({ id: low(n.name), n: n }, (n.agents || []).map(function (a) { return { id: zCompanyPlan.agent(n, a), n: n, a: a }; }));
+    }, []);
+  }
+  function who(id) { return people().filter(function (p) { return p.id === id; })[0]; }
+  function repos() { return people().filter(function (p) { return !p.a; }).map(function (p) { return p.id; }); }
+  function nameOf(id) { var p = who(id); return p ? (p.a || p.n).name : id; }
   /** What waits for the person: the questions on the screens, and those asked through the hook by a session whose screen is not seen. */
   function questions() { return zLive.asks().concat(asks.filter(function (x) { return !zLive.on() || !/^screen:/.test(x.id); })); }
   function stateOf(repo) {
-    if (repo === REVIEWER) return zReviews.state();
+    var p = who(repo);
+    if (p && p.a) return agNow(p.n, p.a).st;
     if (mineOf(questions(), repo).length) return 'waiting'; // it asks for a permission: seen from every room
     var seat = zLive.of(repo), st = strongest(mineOf(open, repo).map(function (x) { return x.state; }));
     if (!seat.length) return known ? st : 'unknown'; // the list has not arrived: never called closed
@@ -28,21 +37,24 @@ var zRooms = (function () {
     return st === 'waiting' || st === 'stuck' ? st : 'idle';
   }
   function strongest(states) { return ORDER.filter(function (s) { return states.indexOf(s) >= 0; })[0] || 'off'; }
-  function repos() { var seen = {}; return open.concat(asks, zLive.all()).map(function (s) { return low(s.repo); }).concat(Object.keys(recent)).filter(function (r) { return !seen[r] && (seen[r] = 1); }).sort(); }
   /** The repos in the order the person manages them: the ones asking or stuck, the other open ones by name, then the closed ones.
    *  Held back until the open sessions are known, so a repo never jumps from one group to the other while the page loads. */
   function rooms() {
-    var rs = !looked ? [] : repos().filter(function (r) { return r !== STEWARD; }).map(function (r) {
+    var all = people(), rs = !looked ? [] : repos().filter(function (r) { return r !== STEWARD; }).map(function (r) {
       var st = stateOf(r), first = st === 'waiting' || st === 'stuck';
       return { id: 'repo:' + r, name: nameOf(r), members: [r], grp: st === 'off' ? 'off' : 'repo', rank: st === 'off' ? 2 : first ? 0 : 1 };
-    }).sort(function (a, b) { return a.rank - b.rank; });
-    return [{ id: 'steward', name: t('rm.steward'), members: [STEWARD], grp: 'top' }, { id: 'reviewer', name: t('rm.reviewer'), members: [REVIEWER], grp: 'top' }]
-      .concat(made().map(function (r) { return { id: r.id, name: r.name, members: r.members, grp: 'made' }; })).concat(rs);
+    }).sort(function (a, b) { return a.rank - b.rank || (low(a.name) < low(b.name) ? -1 : 1); });
+    var shared = made().map(function (r) { return { id: r.id, name: r.name, members: r.members.filter(function (m) { return !looked || who(m); }), grp: 'made' }; });
+    return [{ id: 'steward', name: nameOf(STEWARD), members: [STEWARD], grp: 'top' }].concat(shared.filter(function (r) { return r.members.length; }), rs).reduce(function (l, r) {
+      return l.concat(r, r.grp === 'made' ? [] : all.filter(function (p) { return p.a && low(p.n.name) === r.members[0]; }).map(function (p) { // the agents of a repo, right under it
+        return { id: 'agent:' + p.id, name: p.a.name, members: [p.id], grp: r.grp, p: p, html: function () { return p.id === REVIEWER ? zReviews.html() : arOf(p.n, p.a); } };
+      }));
+    }, []);
   }
   // a repo room kept from last time is itself before the lists have arrived, never the steward for a moment
   function room() {
     var rs = rooms(), hit = rs.filter(function (r) { return r.id === cur; })[0], m = /^repo:(.+)$/.exec(cur || '');
-    return hit || (m ? { id: cur, name: nameOf(m[1]), members: [m[1]], grp: 'repo' } : rs[0]);
+    return hit || (m && !looked ? { id: cur, name: nameOf(m[1]), members: [m[1]], grp: 'repo' } : rs[0]);
   }
   /** The repos of the talk that is on screen; none when only the company is. */
   function reads() { return zRoomView.reading() ? room().members : []; }
@@ -53,23 +65,12 @@ var zRooms = (function () {
   function seat(repo, id, title) { cache[repo] = { session: { sessionId: id, host: zLive.host(), title: title, messages: 0, endedAt: '' }, thread: {}, mail: (cache[repo] || {}).mail }; }
   /** A repo with an open session shows that one, and stays with it while it is open. */
   function sit(repo) { var v = zLive.of(repo)[0]; if (v && !live(repo)) seat(repo, v.session, v.name); }
-  /** The repos of the agent sessions used in the last DAYS days: { lower name: name }. Not a web chat, a letter thread, a note
-   *  of the host, or a scratch folder. */
-  function lately(items, now) {
-    var out = {};
-    (items || []).forEach(function (s) {
-      var name = String(s.project || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop();
-      if (!name || /^\.|^te?mp$/i.test(name) || /-web$|-memory$|^zemory-mail$/.test(s.source) || !(now - Date.parse(s.endedAt) < DAYS * 864e5)) return;
-      if (!out[low(name)]) out[low(name)] = name;
-    });
-    return out;
-  }
   function word(st) { return st === 'unknown' ? '…' : t(st === 'off' ? 'rm.off' : 'ag.ss_' + st); }
 
   /** One row of the panel: a dot, a name, the state in words (left out where the group's title says it). */
-  function entry(attr, name, st, silent) {
+  function entry(attr, name, st, silent, said) {
     return '<button class="rm-row" data-st="' + st + '" ' + attr + '><span class="rm-dot ' + st + '"></span><span class="rm-name">' + esc(name) + '</span>' +
-      (silent ? '' : '<span class="rm-st">' + esc(word(st)) + '</span>') + '</button>';
+      (silent ? '' : '<span class="rm-st">' + esc(said || word(st)) + '</span>') + '</button>';
   }
   /** The one panel of the page: every room with its state; a shared room that is open lists its repos under it, a click writes to one. */
   function drawRooms() {
@@ -78,7 +79,8 @@ var zRooms = (function () {
       if (r.grp !== last && r.grp !== 'top') h += '<div class="sys-grp">' + esc(t('rm.g_' + r.grp)) + '</div>';
       last = r.grp;
       var on = r.id === now;
-      h += entry('data-rm="' + esc(r.id) + '"' + (on ? ' aria-current="true"' : ''), r.name, strongest(r.members.map(stateOf)), r.grp === 'off');
+      var row = entry('data-rm="' + esc(r.id) + '"' + (on ? ' aria-current="true"' : ''), r.name, strongest(r.members.map(stateOf)), r.grp === 'off' && !r.p, r.p && agNow(r.p.n, r.p.a).word);
+      h += r.p ? '<div class="rm-in">' + row + '</div>' : row;
       if (on && r.members.length > 1) h += '<div class="rm-in">' + r.members.map(function (m) {
         return entry('data-at="' + esc(m) + '" title="' + esc(t('rm.atTip')) + '"', nameOf(m), stateOf(m));
       }).join('') + '</div>';
@@ -91,7 +93,7 @@ var zRooms = (function () {
     el('rmDel').style.display = r.grp === 'made' ? '' : 'none';
     el('rmTerm').style.display = v && v.own && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
     el('rmTerm').textContent = t(v && v.shown ? 'rm.termOff' : 'rm.term');
-    el('rmPane').classList.toggle('ro', r.id === 'reviewer'); // nobody writes to the reviewer: it takes no orders
+    el('rmPane').classList.toggle('ro', !!r.p); // nobody writes to an agent here: it takes its work by a handoff, and the reviewer of the laws takes no orders
     el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : stateOf(one) !== 'off' ? 'rm.phOne' : zLive.on() ? 'rm.phWake' : 'rm.phOff').replace('{n}', nameOf(one));
   }
 
@@ -116,11 +118,11 @@ var zRooms = (function () {
   }
   /** The company shows the repos and states of the panel, with the question of the one that asks. */
   function drawCompany() {
-    if (!zRoomView.co() || !looked || !listed) return;
+    if (!zRoomView.co() || !looked) return;
     var asked = questions().concat(open);
-    zCompany.feed([STEWARD, REVIEWER].concat(repos().filter(function (r) { return r !== STEWARD; })).map(function (r) {
-      var q = mineOf(asked, r).filter(function (x) { return x.tool || x.summary || x.ask; })[0];
-      if (r === REVIEWER) return { id: r, name: nameOf(r), st: stateOf(r), note: zReviews.last() };
+    zCompany.feed(people().map(function (p) {
+      var r = p.id, q = mineOf(asked, r).filter(function (x) { return x.tool || x.summary || x.ask; })[0];
+      if (p.a) return { id: r, name: nameOf(r), st: stateOf(r), note: r === REVIEWER ? zReviews.last() : agNow(p.n, p.a).word };
       return { id: r, name: nameOf(r), st: stateOf(r), q: q ? [q.tool, q.summary || q.ask].filter(Boolean).join(' · ') : '' };
     }), STEWARD, reads());
   }
@@ -141,7 +143,7 @@ var zRooms = (function () {
 
   /** One member: its open session, else its newest one on this machine; the messages are read again only when that session moved. */
   function pull(repo) {
-    if (repo === REVIEWER) return Promise.resolve();
+    if (repo[0] === '#') return Promise.resolve(); // an agent has its runs, no talk of its own
     var was = cache[repo], old = was || {}, tail = tails[repo] || TAIL;
     // the agents' letters of this repo, both ways: read every tick (a local list), kept beside the thread
     var mail = zGet('/mail/thread?repo=' + encodeURIComponent(repo)).then(function (m) { return (m && m.letters) || []; }).catch(function () { return old.mail || []; });
@@ -170,20 +172,17 @@ var zRooms = (function () {
       if (l.length) { seen = l[l.length - 1].at; zCompany.mail(l, d.host); }
     }).catch(function () {});
   }
-  /** What the reviewer read: its state and its list; what became of a change is walked through the company. */
-  function reviews() { return zReviews.load().then(function () { var m = zRoomView.co() ? zReviews.news() : []; if (m.length) zCompany.papers(m); }); }
+  /** What the agents did, the reviewer of the laws among them: the lists of the Projects page; what became of a change is walked through the company. */
+  function reviews() { return loadAgentRuns(true).then(function () { var m = zRoomView.co() ? zReviews.news() : []; if (m.length) zCompany.papers(m); }); }
   function refresh() {
     if (loading) { again = true; return; }
     loading = true;
     // the states go first and are drawn on their own: the cheapest answer, and the daemon serves one request at a time
-    var states = zGet('/agents/room?mem=0').then(function (d) { if (d && d.ok) { open = d.sessions || []; known = true; } }).catch(function () {}).then(function () { looked = true; drawRooms(); drawCompany(); });
+    var tree = Date.now() - treeAt < 60000 && Z.agentTree && Z.agentTree.tree ? null : loadAgentTree().then(function () { treeAt = Date.now(); });
+    var states = Promise.all([tree, zGet('/agents/room?mem=0').then(function (d) { if (d && d.ok) { open = d.sessions || []; known = true; } }).catch(function () {})]).then(function () { looked = !!(Z.agentTree && Z.agentTree.tree); drawRooms(); drawCompany(); });
     // first look at a room: its thread is asked for beside the lists, not after them
     var first = reads().filter(function (m) { return !cache[m]; });
     if (first.length) Promise.all(first.map(pull)).then(draw);
-    if (Date.now() - recentAt > 60000) {
-      recentAt = Date.now();
-      zGet('/sessions?limit=200&light=1').then(function (d) { recent = lately(d && d.items, Date.now()); }).catch(function () { recentAt = 0; }).then(function () { listed = true; draw(); });
-    }
     Promise.all([
       states, news(), reviews(),
       zGet('/approvals').then(function (d) { asks = (d && d.pending) || []; }).catch(function () {}),
@@ -241,13 +240,12 @@ var zRooms = (function () {
     moved: function (repo, id) { seat(repo, id, ''); },
   });
   return {
-    lately: lately,
     /** The page is on screen: read now, then every tick until the person leaves it. */
     show: function () {
       clearInterval(timer);
       if (!cur) { try { cur = localStorage.getItem(KEY + '.cur'); } catch (e) {} }
       zRoomView.start();
-      zCompany.show(zRoomView.co(), function (r) { pick(r === STEWARD ? 'steward' : r === REVIEWER ? 'reviewer' : 'repo:' + r); });
+      zCompany.show(zRoomView.co(), function (r) { pick(r === STEWARD ? 'steward' : (r[0] === '#' ? 'agent:' : 'repo:') + r); });
       draw(); // the rooms of last time at once; the lists and the thread fill in as they arrive
       zLive.start(moved);
       refresh();

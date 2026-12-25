@@ -118,7 +118,7 @@
     // state over the button just switched on — it looks exactly as if it turned itself off, and the next poll turns it on again. For 90s after
     // the click the LOCAL value wins; after that window the server is the truth (if the POST really failed, after
     // 90s the button returns to the server's real state — the error is never hidden forever).
-    try{var fa=Z.flagsAt||{};['hybrid','rerank','scope','pathsWatch','lang'].forEach(function(k){
+    try{var fa=Z.flagsAt||{};['hybrid','rerank','scope','pathsWatch','lang'].concat('chatLive').forEach(function(k){
       if(fa[k]&&Date.now()-fa[k]<90000&&Z.mem&&m[k]!==Z.mem[k])m[k]=Z.mem[k];
     });}catch(_){}
     Z.mem=m;

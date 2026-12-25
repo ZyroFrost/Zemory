@@ -1,0 +1,10 @@
+[package]
+name = "chat-core"
+description = "The live sessions of the Chat page: read their screens, type into them, open them hidden, put them to sleep."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json = "1"

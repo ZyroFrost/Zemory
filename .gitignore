@@ -106,3 +106,6 @@ __pycache__/
 # the gate's tests stay on the development machine (user 2026-10-23): a clone learns the layout from HS, not from test
 # fixtures; `npm test` in a clone says the tests are not here and passes
 /backend/test/
+
+# the build of the Rust part (backend/Cargo.toml)
+/backend/target/

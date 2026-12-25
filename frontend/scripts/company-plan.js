@@ -1,7 +1,7 @@
 // The company view of the Chat page (plan/45 §3): who sits in which room, and the floor plan that follows from it. Pure: data
 // in, data out, nothing here draws. One tile is 1 x 1; x runs down to the right, y down to the left. Two columns of rooms with a
 // corridor between them: the steward's room with the meeting table first on the left, then every team on the side with more room.
-// The one who reads the changes of the laws (REVIEWER, plan/46 §7) is no repo: it has the second desk of the steward's room.
+// The agents a repo declares sit beside it (the ids with a "#"); the one who reads the changes of the laws is REVIEWER (plan/46 §7).
 var zCompanyPlan = (function () {
   'use strict';
   var REVIEWER = '#reviewer', LEFT = 11, HALL = 2, RIGHT = 12, GAP = .5, ROW = 3, HEAD = 6, MID = LEFT + HALL / 2, LANE = .35;
@@ -29,10 +29,16 @@ var zCompanyPlan = (function () {
     return (best || n.name).replace(/^_+/, '');
   }
 
+  /** The id of an agent among the people of the page. */
+  function agent(n, a) { return a.template === 'law-reviewer' ? REVIEWER : '#' + low(n.name) + '/' + low(a.name); }
+
   /** The rooms and who sits in each: the steward's, one per manager with at least two of its repos on the page (the manager first),
    *  one for the others. Every repo sits in exactly one. */
   function teams(tree, ids, steward, words) {
-    var left = ids.filter(function (id) { return id !== steward && id !== REVIEWER; }), out = [{ name: words.steward, ids: ids.indexOf(REVIEWER) < 0 ? [steward] : [steward, REVIEWER] }];
+    var own = {}, here = function (id) { return ids.indexOf(id) >= 0; };
+    (tree ? [tree].concat(under(tree)) : []).forEach(function (n) { own[low(n.name)] = (n.agents || []).map(function (a) { return agent(n, a); }).filter(here); });
+    var top = own[steward] || [], out = [{ name: words.steward, ids: [steward].concat(top.slice(0, 2)) }]; // two desks beside the steward's; more sit with the others
+    var left = ids.filter(function (id) { return id !== steward && id[0] !== '#'; }).concat(top.slice(2));
     ((tree && tree.children) || []).forEach(function (n) {
       if (!(n.children || []).length) return;
       var mine = under(n).map(function (x) { return low(x.name); }).filter(function (id) { return left.indexOf(id) >= 0; });
@@ -41,6 +47,7 @@ var zCompanyPlan = (function () {
       out.push({ name: teamName(n, words), ids: mine });
     });
     if (left.length) out.push({ name: out.length > 1 ? words.other : '', ids: left });
+    out.slice(1).forEach(function (r) { r.ids = r.ids.reduce(function (l, id) { return l.concat(id, own[id] || []); }, []); });
     return out;
   }
 
@@ -90,8 +97,8 @@ var zCompanyPlan = (function () {
     });
     rooms.forEach(function (r) {
       r.ids.forEach(function (id, k) {
-        var cell = r.w / r.cols, row = r.y + Math.floor(k / r.cols) * ROW, wide = !r.head ? 2 : k ? 1.9 : 2.6;
-        var x = r.head ? (k ? 3.95 : 1.1) : r.x + (k % r.cols) * cell + (cell - wide) / 2, y = r.head ? 1 : row + .32;
+        var cell = r.w / r.cols, row = r.y + Math.floor(k / r.cols) * ROW, wide = !r.head ? 2 : k ? 1.75 : 2.4;
+        var x = r.head ? (k ? 1.35 + k * 2 : .7) : r.x + (k % r.cols) * cell + (cell - wide) / 2, y = r.head ? 1 : row + .32;
         desks[id] = { head: r.head && !k, side: r.side, x: x, y: y, w: wide, sx: x + wide / 2, sy: y + 1.42, aisle: r.head ? AISLE : row + 2.5 };
       });
       r.free = r.d - (r.head ? HEAD : Math.ceil(r.ids.length / r.cols) * ROW); // floor with no desk, at the front of the room
@@ -116,5 +123,5 @@ var zCompanyPlan = (function () {
   function enter(p, to, at) { return hall(p.door, to.aisle).concat([[at[0], to.aisle], at]); }
   function leave(p, to, at) { return [[at[0], to.aisle]].concat(hall(to.aisle, p.door)); }
 
-  return { REVIEWER: REVIEWER, teams: teams, plan: plan, beside: beside, way: way, back: back, enter: enter, leave: leave, SPOTS: SPOTS, MEET: { aisle: AISLE, side: 0 } };
+  return { REVIEWER: REVIEWER, agent: agent, teams: teams, plan: plan, beside: beside, way: way, back: back, enter: enter, leave: leave, SPOTS: SPOTS, MEET: { aisle: AISLE, side: 0 } };
 })();

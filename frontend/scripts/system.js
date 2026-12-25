@@ -30,7 +30,8 @@
     // Leftover processes (the person 2026-09-12): the row only counts; the button or the 6 h sweep closes them.
     {k:'procs',grp:'f.grpSync',n:'f.procs',kind:'check',feat:'procs',act:'sweep',doc:'f.doc.procs'},
     // Background runs (Rule_Gate_102 v9): what the daemon watches now; a stalled run colours the row.
-    {k:'runs',grp:'f.grpSync',n:'f.runs',kind:'check',feat:'runs',doc:'f.doc.runs'}
+    {k:'runs',grp:'f.grpSync',n:'f.runs',kind:'check',feat:'runs',doc:'f.doc.runs'},
+    {k:'chatLive',grp:'f.grpSync',n:'f.chatLive',kind:'toggle',to:'chat',ep:'/set-chat-live',get:function(m){return !!m.chatLive;},doc:'f.doc.chatLive'}
   ];
   /** The word on the badge — ONE vocabulary: switch/automatic ⇒ On/Off · the rest ⇒ Healthy/Warning/Off (pillTxt in core). */
   function badgeWord(state,f){
@@ -160,7 +161,7 @@
     if(tg){var ep=tg.dataset.sysToggle,on=tg.dataset.on==='1';
       // The key in Z.mem of this switch — ONE mapping, used for flipping, stamping and REVERTING.
       // The same `if/else` chain used to be copied in two places; a third copy for reverting invites drift.
-      var mk=/hybrid/.test(ep)?'hybrid':/rerank/.test(ep)?'rerank':/scope/.test(ep)?'scope':/paths-watch/.test(ep)?'pathsWatch':null;
+      var mk=/hybrid/.test(ep)?'hybrid':/rerank/.test(ep)?'rerank':/scope/.test(ep)?'scope':/paths-watch/.test(ep)?'pathsWatch':/chat-live/.test(ep)?'chatLive':null;
       // Optimistic: flip local state + re-render NOW so the button always toggles
       // back (fixed "turned off and never back on" — was reading a cached /memory-status).
       var prev=mk&&Z.mem?Z.mem[mk]:undefined;

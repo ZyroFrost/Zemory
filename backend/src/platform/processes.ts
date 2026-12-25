@@ -192,6 +192,13 @@ export const APP_PROCESSES: AppProcess[] = [
     hidden: true,
     note: "One review of a change of the laws: at most five test files at once, below normal priority, then two readings one after the other. One review at a time, only with 1.5 GB free. Detached, no window; the reviewer has no tools, or only Read, Grep and Glob.",
   },
+  {
+    shownAs: "zemory-chat-<build>.exe (and its child `eye`) → claude.exe (a session in a hidden console)",
+    spawnedBy: "modules/chat/core.ts (the Chat page is open, or hidden sessions of the last run wait for their keeper, plan/45 §6b)",
+    lifetime: "daemon",
+    hidden: true,
+    note: "Sees the consoles of the live Claude Code sessions and writes to them for the Chat page (Rust, backend/zemory-chat). Started apart, so it outlives the daemon while a session it opened is awake; ends by itself after ten minutes with no page, no such session and no line waiting. A session it opened sleeps after 15 minutes at rest.",
+  },
 ];
 
 /**
@@ -201,4 +208,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn site without updating both ⇒ red. Deliberately a NUMBER rather than a list of paths —
  * paths change with every file move, while "how many places launch processes" does not.
  */
-export const spawnSites = 32;
+export const spawnSites = 33;
