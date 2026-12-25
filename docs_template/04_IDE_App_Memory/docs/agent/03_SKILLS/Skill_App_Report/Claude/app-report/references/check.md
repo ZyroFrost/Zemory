@@ -11,6 +11,9 @@
 - `SORT_PROBE` (v16, async) is run by the same test on each report page at a desktop width: it clicks the header of a figure
   column three times (asc, desc, none) and fails when the column did not sort or a panel grew wider. It is proven red on the
   two faults it was made for (no sort value; a width ratchet) by running it on the page with each fault put back.
+- `HEIGHTS_PROBE` (v97, async) is run by the same test on each report page whose heights are fixed in code (`data-rp-fixed`) at a
+  desktop width: it clicks the first mark of a chart to cross-filter the page, then presses Escape, and fails when a fixed line
+  changed its height by more than 2 px. It is proven red on a page whose click adds rows to a panel that grows with them.
 - `FOCUS_PROBE` (v29, async) is run by the same test on each report page at a desktop width: it presses every enlarge
   button in turn, runs [rp-focus-whole] on the visual in focus and, once its marks stand, [rp-focus-figures] (v80), and presses
   it again. The seven rules of v28 have their gates
