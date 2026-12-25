@@ -135,20 +135,27 @@
 - **Every date follows the person's date format:** a date the surface shows or takes (a cell, a filter, a calendar) follows
   the family setting `date_format` (`vn` dd/mm/yyyy, `us` mm/dd/yyyy) and the app's language - the app's own date field and
   calendar (week from Monday), never the browser's date input, which follows the browser's locale. [date-format]
-- **A date range offers its relative periods, as Power BI's relative date filter** (v51): beside its two dates every range has
-  the quick picks This month · Last month · This year. The value is the TOKEN, not two dead dates: "this month" is the month of
-  the last day the data has (today when the page has no such day), this and last month whole calendar months, this year Jan 1
-  to Dec 31; the control names it ("Tháng này (11/2026)"); the app keeps the token in the person's settings, so the page opens
-  on the newest month the next time; a newer last day moves the period with it. [date-relative] The three quick picks are
-  one group of the frame's switch (v56) - grey glass framed at rest, the chosen one in the accent fill with the sheen, as the
-  view switch, never the outlined accent button - spanning the row of the two dates in three equal parts. [date-quick-even]
-- **The cuts of a period are four, in one order** (v152): where a page lets the person choose how the period is cut, the cuts
-  are of week · month · quarter · year (values `week`, `month`, `quarter`, `year`), in that order, a page offering only those it
-  can draw. They stand inside the one period filter (filter-kind) as row 1, above the quick periods, one group of the frame's
-  switch as wide as the quick periods in equal parts - four cuts stand on the four columns under them - and the chosen cut is
-  lit as a chosen quick period is. A cut the page cannot draw for the period held is dimmed with its reason on hover
-  (`Option.disabled`, `Option.tip`), never hidden. The frame draws all of it (shell 1.84.0 `DateRange` `grains`); an app
-  hands the values and their names, and never draws a cut control of its own. [date-grain-four]
+- **A date range offers its relative periods, as Power BI's relative date filter** (v51; six buttons from v154): beside its two
+  dates every range has, in row 1, the four kinds of period Week · Month · Quarter · Year and, in row 2, the pair of the kind
+  that is open - the one before, then this one (Last week · This week, Last month · This month, Last quarter · This quarter,
+  Last year · This year). The value is the TOKEN, not two dead dates (`week`, `lastWeek`, `month`, `lastMonth`, `quarter`,
+  `lastQuarter`, `year`, `lastYear`): "this month" is the month of the last day the data has (today when the page has no such
+  day); a week runs Monday to Sunday, a month and a quarter are whole calendar ones, a year Jan 1 to Dec 31; the control names
+  it ("Tháng này (11/2026)", "Quý trước (Q3/2026)"); the app keeps the token in the person's settings, so the page opens on the
+  newest period the next time; a newer last day moves the period with it. An app that keeps the token accepts all eight, on its
+  backend too. A range of another shape is typed as two dates. [date-relative] The pair of quick picks is one group of the
+  frame's switch (v56) - grey glass framed at rest, the chosen one in the accent fill with the sheen, as the view switch, never
+  the outlined accent button - spanning the row of the two dates in equal parts. [date-quick-even]
+- **Row 1 of a period filter is the four kinds of period, in one order** (v152; on every page from v154): week · month ·
+  quarter · year (values `week`, `month`, `quarter`, `year`), in that order, all four on every page - a page that cuts its
+  numbers by none of them too, since a kind left out would take its pair of quick periods with it. They stand inside the one
+  period filter (filter-kind) above row 2, one group of the frame's switch as wide as row 2 in equal parts. Exactly one kind is
+  open (`aria-expanded="true"`) and row 2 holds its pair and nothing else (ids `-rel-last<Kind>` then `-rel-<kind>`). Pressing a
+  kind opens its pair and, where the page cuts its numbers by it, sets the cut; the chosen cut is lit as a chosen quick period
+  is, and an open kind that is not the cut wears the accent ring. A kind the page cannot cut by - not handed in `grains`, or
+  handed `Option.disabled` - is dimmed (`data-cut="off"`) with its reason on hover (`Option.tip`, else the frame's own words),
+  never hidden, and a press on it still opens its pair, the cut staying where it was. The frame draws all of it (shell 1.85.0
+  `DateRange` `grains`); an app hands the values and their names, and never draws a cut control of its own. [date-grain-four]
 - **A person reads names, never codes:** a pick list, a filter, a badge or an action name shows the name of a value from the
   dictionaries, never its stored code (`data_query`, `login_ok`); a code outside the list reads as "Other action". The action
   codes are the family's closed list (the app contract of the family database): the app keeps that list with a name for each code in every

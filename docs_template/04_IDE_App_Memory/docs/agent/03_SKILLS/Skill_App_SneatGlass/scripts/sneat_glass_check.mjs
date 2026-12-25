@@ -1761,11 +1761,12 @@ export const RULES = [...PANEL_RULES,
   // (v51, the user 09/11: "the filter needs a current month button so every dashboard takes the latest month by itself")
   {
     id: 'date-relative',
-    rule: 'a date range drawn with its two dates offers the relative periods as Power BI: This month, Last month, This year (three quick picks beside the dates)',
+    rule: 'a date range drawn with its two dates offers the relative periods as Power BI: the four kinds of period (week, month, quarter, year) and the pair of the open kind - the one before, this one',
     check: `(() => {
       const ranges = [...document.querySelectorAll('.filter-field.date-range')].filter(r => r.getClientRects().length && r.querySelectorAll('.date-field').length === 2);
-      const bare = ranges.find(r => r.querySelectorAll('.date-quick > button').length < 3);
-      return bare ? 'a date range with no relative periods (this month, last month, this year): ' + (bare.querySelector('.filter-label')?.textContent || bare.id).trim().slice(0, 30) : true;
+      // (v154) six buttons: the kinds in row 1, the pair of the open kind in row 2
+      const bare = ranges.find(r => r.querySelectorAll('.date-quick > button').length < 2 || r.querySelectorAll('.date-grain > button').length < 4);
+      return bare ? 'a date range with no relative periods (the four kinds and the pair of the open one): ' + (bare.querySelector('.filter-label')?.textContent || bare.id).trim().slice(0, 30) : true;
     })()`,
   },
   // (v50, a board lost its strip under the bar; v56, the gap over the strip and the gap under it were not the same - the strip
@@ -2042,9 +2043,10 @@ export const RULES = [...PANEL_RULES,
     })()`,
   },
   // (v152) the cuts of a period: week, month, quarter, year in that order, row 1 over the quick periods, the chosen one lit
+  // (v154) six buttons: row 1 the four kinds of period on every page, row 2 only the pair of the open kind
   {
     id: 'date-grain-four',
-    rule: 'the cuts of a period filter are of week, month, quarter, year, in that order, in one row of equal parts above the quick periods and as wide as them, the chosen cut lit as the chosen quick period',
+    rule: 'row 1 of a period filter is the four kinds of period - week, month, quarter, year, in that order, in equal parts - and row 2 under it, as wide, only the pair of the kind that is open (the one before, this one); the chosen cut is lit as the chosen quick period',
     check: `(() => {
       const ORDER = ['week', 'month', 'quarter', 'year'];
       for (const g of document.querySelectorAll('.date-grain')) {
@@ -2052,17 +2054,22 @@ export const RULES = [...PANEL_RULES,
         if (bs.length < 2) continue;
         const vals = bs.map(b => b.dataset.grain || b.id.split('-grain-')[1] || '');
         const odd = vals.find(v => !ORDER.includes(v));
-        if (odd !== undefined) return 'a cut of the period is "' + odd + '", not one of week, month, quarter, year';
+        if (odd !== undefined) return 'a kind of the period is "' + odd + '", not one of week, month, quarter, year';
         const rank = vals.map(v => ORDER.indexOf(v));
-        if (rank.some((r, i) => i && r <= rank[i - 1])) return 'the cuts stand ' + vals.join(', ') + ', not in the order week, month, quarter, year';
+        if (rank.some((r, i) => i && r <= rank[i - 1])) return 'the kinds stand ' + vals.join(', ') + ', not in the order week, month, quarter, year';
+        // (v154) the four kinds stand on every page: a kind left out takes its pair of quick periods with it
+        if (vals.length !== ORDER.length) return 'row 1 holds ' + vals.join(', ') + ', not the four kinds week, month, quarter, year';
         const w = bs.map(b => b.getBoundingClientRect().width);
-        if (Math.max(...w) - Math.min(...w) > 2) return 'the cuts are not equal (' + w.map(Math.round).join(' / ') + ' px)';
+        if (Math.max(...w) - Math.min(...w) > 2) return 'the kinds are not equal (' + w.map(Math.round).join(' / ') + ' px)';
         const q = g.parentElement && g.parentElement.querySelector('.date-quick');
         if (q && q.getClientRects().length) {
-          // (v153, the user 24/12: "đều hết chứ") as many cuts as quick periods: each cut exactly over the one under it
+          // (v154) row 2 is the pair of the open kind and nothing else: 4 + 2 buttons
           const qs = [...q.children].filter(b => b.matches('button') && b.getClientRects().length);
-          const off = qs.length === bs.length ? bs.findIndex((b, i) => { const a = b.getBoundingClientRect(), c = qs[i].getBoundingClientRect(); return Math.abs(a.left - c.left) > 2 || Math.abs(a.width - c.width) > 2; }) : -1;
-          if (off >= 0) return 'the cut "' + vals[off] + '" does not stand on the column of the quick period under it (' + w.map(Math.round).join(' / ') + ' px over ' + qs.map(b => Math.round(b.getBoundingClientRect().width)).join(' / ') + ' px)';
+          const open = bs.filter(b => b.getAttribute('aria-expanded') === 'true');
+          if (open.length !== 1) return open.length + ' kinds of the period are open, not one';
+          const kind = vals[bs.indexOf(open[0])], want = ['last' + kind[0].toUpperCase() + kind.slice(1), kind];
+          const have = qs.map(b => b.id.split('-rel-')[1] || '');
+          if (have.join() !== want.join()) return 'under the open kind "' + kind + '" row 2 holds ' + (have.join(', ') || 'nothing') + ', not its pair ' + want.join(', ');
           const a = g.getBoundingClientRect(), b = q.getBoundingClientRect();
           if (a.bottom > b.top + 1) return 'the cuts do not stand in a row of their own above the quick periods';
           if (Math.abs(a.width - b.width) > 2 || Math.abs(a.left - b.left) > 2) return 'the row of cuts spans ' + Math.round(a.width) + ' px, the quick periods under it ' + Math.round(b.width) + ' px';
