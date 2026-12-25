@@ -1,5 +1,5 @@
 ---
-version: 98
+version: 99
 lang: vi
 ---
 
@@ -230,7 +230,8 @@ lang: vi
   không rộng quá nửa trang; legend dài quá phần đầu khung thì xuống dưới tên và xuống dòng, không bao giờ đẩy donut thành một
   hàng riêng, và donut không bị bóp nhỏ hơn vòng của nó (15rem). Treemap ít phần vẽ thành donut. [rp-donut-row] Legend đứng ở chỗ
   panel còn dư, không bao giờ ở một chỗ cố định (v79). Khi legend đứng cạnh vòng, phần dư theo chiều ngang là bề rộng panel trừ vòng,
-  khe và legend; phần dư theo chiều dọc là chiều cao panel trừ cái cao hơn trong hai. Legend nằm dưới vòng khi vừa ở đó và phần dư theo
+  khe và legend; phần dư theo chiều dọc là chiều cao panel trừ cái cao hơn trong hai. Bề rộng đo ở hộp mang `.donut-fit` khi panel
+  có hộp đó, là hộp khung bố trí, không đo ở panel bao quanh nó (v99). Legend nằm dưới vòng khi vừa ở đó và phần dư theo
   chiều dọc lớn hơn (panel bị ô cao hơn bên cạnh kéo giãn); không thì đứng cạnh vòng, bên phải (panel rộng). Legend rộng vừa chữ của
   nó (một cột thì tối đa 60 % panel), không để tên ở một mép và số ở mép kia với vòng tròn trơ trọi ở giữa. Legend cao hơn vòng thì chia
   2 hoặc 3 cột đứng cạnh vòng, số cột ít nhất đủ để thấp bằng vòng, khi panel còn chỗ theo chiều ngang (v84). `.donut-fit` của khung

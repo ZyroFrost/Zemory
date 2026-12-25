@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 98
+version: 99
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v98 #c09dac289f41
+from: _Store/03_SKILLS/Skill_App_Report @v99 #8fc5e740cb8e
 ---
 
 # app-report — the report pages of an app
@@ -260,7 +260,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v98 #c09dac289f41
   row of its own, and the donut is never squeezed under its ring (15rem). A treemap of a few parts is drawn as a donut.
   [rp-donut-row] Its legend goes where the panel has room to spare, never in a fixed place (v79). With the
   legend beside the ring, the room left over across is the panel's width less the ring, the gap and the legend, and the room
-  left over down is the panel's height less the taller of the two. The legend goes under the ring when it fits there and the
+  left over down is the panel's height less the taller of the two. The width is measured on the box that carries `.donut-fit`
+  when the panel has one, the box the frame lays out, not on the panel around it (v99). The legend goes under the ring when it fits there and the
   room left down is the larger (a panel stretched by a taller neighbour); otherwise it stands beside the ring, on its right (a
   wide panel). The legend is as wide as its words (60 % of the panel at most in one column), never the names at one edge and
   the figures at the other with the ring alone in the middle. A legend taller than its ring stands in 2 or 3 columns beside it,

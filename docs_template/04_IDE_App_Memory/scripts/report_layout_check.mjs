@@ -796,7 +796,10 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
   rule('rp-donut-legend', 'a donut legend goes where its panel has room to spare: under the ring when it fits there and more room is left down than across, beside the ring (on its right) otherwise; no wider than its words need (60 % of the panel at most in one column); taller than its ring, it stands in 2 or 3 columns when there is room across (v84)', `
     for (const d of vis().filter(v => v.dataset.rpVisual === 'donut')) {
       const ring = d.querySelector('svg'), leg = d.querySelector('[data-rp-legend], .legend'), s = getComputedStyle(d); if (!ring || !leg || !leg.getClientRects().length) continue;
-      const z = zoomed(d), r = box(ring), l = box(leg), w = (d.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) * z, side = l.left >= r.right - 2;
+      // (v99) the width is that of the box the frame lays out - the .donut-fit that holds the ring and the legend - when the
+      // panel has one: measured on the panel, the padding of the card body between them counted as room the legend never had
+      const f = leg.closest('.donut-fit'), o = f && d.contains(f) && f.contains(ring) ? f : d, so = getComputedStyle(o);
+      const z = zoomed(d), r = box(ring), l = box(leg), w = (o.clientWidth - parseFloat(so.paddingLeft) - parseFloat(so.paddingRight)) * z, side = l.left >= r.right - 2;
       const h = box(d).bottom - parseFloat(s.paddingBottom) * z - Math.min(r.top, l.top), across = w - r.width - 16 * z - l.width, down = h - Math.max(r.height, l.height);
       // (v84) one column of names running down past its ring while two would stand beside it
       const cols = new Set([...leg.children].filter(e => e.getClientRects().length).map(e => Math.round(box(e).left))).size;
