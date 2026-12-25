@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 96
+version: 97
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
@@ -31,6 +31,13 @@ description: The report pages of an app - what a page of figures, charts and tab
      word before a page is added, moved or renamed, and never puts tabs, numbered buttons or screens inside a page (v93).
      [rp-one-tab-bar] It is split by the topics of the page: a panel and the cards that speak of it stay together, each part one
      question, never cut where the room runs out (v90).
+- **The heights of the panel lines are fixed in code, per screen** (v97, the owner 25/12: "panel tính 1 lần là khi m vẽ hoặc fix
+  nè", "t duyệt thì lưu nó vào cố định", "cố định là tính cả nhiều cỡ màn hình"). When the owner asks for a page to be built or
+  fixed, its heights are worked out by the sizing of step 3 on every landscape screen of the list the page fits on (skill
+  app-screens), and the builder may adjust them by hand. Once the owner approved them, the share of the screen of every line is
+  written for each screen in the app's heights file. A page the owner did not ask to fix is not worked out again. While a page
+  with written heights runs, nothing is measured or dealt again: every line stands at its share for the nearest screen. A late
+  answer, a filter or a cross-filter click changes no line's height. [rp-heights-fixed]
 - **The screens it holds on:** every landscape desktop screen of the list (skill app-screens) at least 1200 px wide with 700 px of
   page area or more. A phone, an upright screen and a smaller window stack the page and scroll.
 - **A page scrolls only when the person asked for it**, for that page, and as little as it can: its root carries
@@ -361,6 +368,7 @@ description: The report pages of an app - what a page of figures, charts and tab
 | `data-rp-axis="line"` · `data-rp-points` | a line or area chart (v78) · the number of points on a chart's axis | [rp-few-points] |
 | `data-rp-mark` (`data-rp-compare`, `data-rp-value`) | each bar / slice / point | a series mark (a comparison series; its value) |
 | `data-rp-zero` | the axis line of a chart with a figure below zero (v95) | [rp-negative-axis] |
+| `data-rp-fixed` | each panel line of a page whose heights are fixed in code: the height in px it was given (v97) | [rp-heights-fixed] |
 | `data-rp-item` · `data-rp-topn` · `data-rp-rows` | items · a Top N visual · the count that exists | [rp-topn] |
 | `data-rp-label` | a data label | [rp-label] [rp-bar-values-apart] |
 | `data-rp-tick` | each name of an axis (v29) | drawn shapes apart [rp-axis-labels] |
