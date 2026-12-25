@@ -11,6 +11,7 @@ import { delimiter, dirname, join } from "node:path";
 import { selfRepoRoot } from "../../projects.js";
 import { claudeArgs, claudeWindowArgs, hasMeasurements, parseOutcome, runPrompt } from "./adapters/claude.js";
 import { projectDir } from "../../commands/next.js";
+import { isNode, nodeExe } from "../../util/runtime.js";
 import { unclosedBefore } from "../../docs/session-closed.js";
 import { tellPerson } from "./notify.js";
 import { appendRun, getRun, type Run } from "./runs.js";
@@ -19,21 +20,26 @@ const HEARTBEAT = "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryR
 const BASIS = "a claude -p run prints nothing until it ends: a beat every 60 s, 15 min with no output and no cpu = stalled";
 
 export const runLabel = (run: Pick<Run, "id">): string => `agent-${run.id}`;
-/** Where heartbeat.mjs writes the beats of a run: the receiving repo's state folder. */
-export const beatFile = (run: Pick<Run, "id" | "toRoot">): string => join(run.toRoot, "docs", ".harness-state", "heartbeat", `${runLabel(run)}.beat`);
+/** Where heartbeat.mjs writes the beats of a run started in `root`: that repo's state folder. */
+export const beatPath = (root: string, label: string): string => join(root, "docs", ".harness-state", "heartbeat", `${label}.beat`);
+export const beatFile = (run: Pick<Run, "id" | "toRoot">): string => beatPath(run.toRoot, runLabel(run));
 
-const isNode = (): boolean => /(^|[\\/])node(\.exe)?$/i.test(process.execPath);
-
-/** The command that runs `zemory agent exec <id>`: this node and this CLI, or this executable itself. */
-function execCommand(id: string): string[] {
-  if (!isNode()) return [process.execPath, "agent", "exec", id];
+/** A command of this CLI: this node and this CLI, or this executable itself. */
+function cliCommand(args: string[]): string[] {
+  if (!isNode()) return [process.execPath, ...args];
   const cli = process.argv[1] && existsSync(process.argv[1]) ? process.argv[1] : join(selfRepoRoot(), "dist", "cli.js");
-  return [process.execPath, cli, "agent", "exec", id];
+  return [process.execPath, cli, ...args];
 }
 
-function wrapper(run: Run): string[] {
-  const hb = join(selfRepoRoot(), HEARTBEAT);
-  return [isNode() ? process.execPath : "node", hb, "--every", "60", "--stall", "900", "--label", runLabel(run), "--basis", BASIS, "--"];
+/** The heartbeat wrapper of Rule_Gate_102 round a run of the app itself. */
+const wrapper = (label: string): string[] => [nodeExe(), join(selfRepoRoot(), HEARTBEAT), "--every", "60", "--stall", "900", "--label", label, "--basis", BASIS, "--"];
+
+/** Starts a command of this CLI by itself, hidden and under the wrapper: it outlives the daemon that started it. */
+export function startHidden(label: string, cli: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): ChildProcess {
+  const [cmd, ...rest] = [...wrapper(label), ...cliCommand(cli)];
+  const child = spawn(cmd, rest, { cwd, detached: true, stdio: "ignore", windowsHide: true, env });
+  child.unref();
+  return child;
 }
 
 export const runEnv = (run: Pick<Run, "id" | "agent">, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({
@@ -77,7 +83,6 @@ function watchOpen(child: ChildProcess, run: Run): void {
 /** Opens an approved run. Throws when it was never approved. */
 export function startRun(run: Run, terminal: () => string = findTerminal): void {
   if (!run.approvedAt) throw new Error(`run ${run.id} has no approval (Rule_Gate_105_HandoffDown Do 6)`);
-  const head = wrapper(run);
   let pid: number | undefined;
   if (run.mode === "window") {
     const open = unclosedBefore(join(projectDir(run.toRoot), "new.jsonl"), "");
@@ -88,17 +93,15 @@ export function startRun(run: Run, terminal: () => string = findTerminal): void 
       return;
     }
     // Windows Terminal reads `;` as its own separator: escaped so a brief can hold one
-    const args = ["-w", "new", "-d", run.toRoot, ...head, "claude", ...claudeWindowArgs(run, open?.id)].map((a) => a.replace(/;/g, "\\;"));
+    const args = ["-w", "new", "-d", run.toRoot, ...wrapper(runLabel(run)), "claude", ...claudeWindowArgs(run, open?.id)].map((a) => a.replace(/;/g, "\\;"));
     const child = spawn(terminal(), args, { cwd: run.toRoot, detached: true, stdio: "ignore", windowsHide: true, env: runEnv(run) });
     watchOpen(child, run);
     pid = child.pid;
     child.unref();
   } else {
-    const [cmd, ...rest] = [...head, ...execCommand(run.id)];
-    const child = spawn(cmd, rest, { cwd: run.toRoot, detached: true, stdio: "ignore", windowsHide: true, env: runEnv(run) });
+    const child = startHidden(runLabel(run), ["agent", "exec", run.id], run.toRoot, runEnv(run));
     watchOpen(child, run);
     pid = child.pid;
-    child.unref();
   }
   appendRun({ id: run.id, status: "running", startedAt: new Date().toISOString(), ...(pid ? { pid } : {}) });
 }

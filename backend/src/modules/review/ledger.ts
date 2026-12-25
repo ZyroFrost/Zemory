@@ -1,0 +1,81 @@
+/**
+ * plan/46 §3 — the ledger of law reviews: `<memory dir>/state/reviews/reviews.jsonl` (util/event-ledger.ts), per machine, not synced. It
+ * answers what the Company page shows and what the merge stamp stands on. Tests point it elsewhere with ZEMORY_REVIEWS_STATE.
+ */
+import { join } from "node:path";
+import { currentMemoryDir } from "../../memory/db.js";
+import { appendEvent, foldEvents } from "../../util/event-ledger.js";
+import { newRunId } from "../agents/runs.js";
+import type { Verdict } from "./reviewer.js";
+
+/** waiting = handed in · running = the machine checks it or the reviewer reads it · returned = goes back with its reason · noword = nothing the
+ *  person typed decides it, it stays a proposal · aside = came back three times · passed = may be merged · merged · undone = a later review took
+ *  it out again. */
+export type ReviewStatus = "waiting" | "running" | "returned" | "noword" | "aside" | "passed" | "merged" | "undone";
+export const UNDER_WAY: ReviewStatus[] = ["waiting", "running", "passed"];
+
+export interface LawReview {
+  id: string;
+  /** the work: branch `law/<work>`, its worktree beside the main checkout `root` */
+  work: string;
+  root: string;
+  /** the repo of the session that made it: another repo may change HS too */
+  repo?: string;
+  base: string;
+  head: string;
+  /** one line of the agent that made the change; the reviewer never sees it */
+  what: string;
+  /** the session that handed it in, how many messages the person had typed there, and the ones it named as its ground (by index) */
+  session: string;
+  said: number;
+  also?: number[];
+  parts: string[];
+  files: string[];
+  /** the test files that change with it (git does not hold them), and what they were at the hand-in */
+  tests?: string[];
+  testsSha?: string;
+  round: number;
+  createdAt: string;
+  status: ReviewStatus;
+  startedAt?: string;
+  endedAt?: string;
+  /** what the hidden process is at; "done" = none runs */
+  step?: "machine" | "reading" | "merging" | "done";
+  /** times it was started; a start that brought no verdict leaves it waiting, not before `after` */
+  starts?: number;
+  after?: string;
+  /** why a passed change is not in the main branch yet, or what a merged one still waits for before every repo has it */
+  hold?: string;
+  /** dist/, the sets and this repo hold it; the other repos follow with the daemon's pass */
+  settled?: boolean;
+  /** when its last event was written */
+  at?: string;
+  checks?: string[];
+  /** in Vietnamese: what the change does, and the reason it came back or stands */
+  about?: string;
+  reason?: string;
+  verdict?: Verdict;
+  model?: string;
+  readings?: number;
+  tokensIn?: number;
+  tokensOut?: number;
+  costUsd?: number;
+  /** the commit on the main branch once merged; the merged review this one takes out again, and there the commit that did */
+  commit?: string;
+  undoes?: string;
+  undo?: string;
+}
+
+export const reviewsDir = (): string => process.env.ZEMORY_REVIEWS_STATE || join(currentMemoryDir(), "state", "reviews");
+export const reviewsFile = (): string => join(reviewsDir(), "reviews.jsonl");
+
+export const appendReview = (ev: Partial<LawReview> & { id: string }): void => appendEvent(reviewsFile(), ev);
+export const listReviews = (): LawReview[] => foldEvents<LawReview>(reviewsFile()).filter((r) => r.createdAt);
+export const reviewsOf = (root: string, work: string): LawReview[] => listReviews().filter((r) => r.work === work && r.root === root);
+export const newReviewId = newRunId;
+
+/** One review by its id or a unique prefix of it. */
+export function getReview(id: string): LawReview | null {
+  const hits = listReviews().filter((r) => r.id.startsWith(id));
+  return hits.find((r) => r.id === id) ?? (hits.length === 1 ? hits[0] : null);
+}

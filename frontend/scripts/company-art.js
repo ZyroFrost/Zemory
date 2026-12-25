@@ -122,10 +122,11 @@ var zCompanyArt = (function () {
 
   /* ---------- people ---------- */
   function hash(s) { for (var h = 7, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
-  /** How a repo's person looks: always the same for one name. The steward wears gold and a crown. */
-  function look(id, boss) {
-    var h = hash(id + 'x'), shirt = boss ? '#e9b949' : SHIRT[h % 8];
-    return { boss: boss, seed: h % 997, shirt: shirt, sleeve: shade(shirt, .84), pants: boss ? '#2a2c36' : PANTS[(h >> 3) % 3], hair: boss ? HAIR[0] : HAIR[(h >> 5) % 5], skin: boss ? SKIN[0] : SKIN[(h >> 8) % 4],
+  /** How a repo's person looks: always the same for one name. The steward wears gold and a crown, its assistant white with a gold tie. */
+  function look(id, boss, aide) {
+    var h = hash(id + 'x'), shirt = boss ? '#e9b949' : aide ? '#eef1f7' : SHIRT[h % 8];
+    if (aide) return { seed: h % 997, shirt: shirt, sleeve: shade(shirt, .84), pants: '#2a2c36', hair: HAIR[1], skin: SKIN[0], bun: true, glasses: true, tie: '#d9a526' };
+    return { boss: boss, tie: boss && '#1d1f27', seed: h % 997, shirt: shirt, sleeve: shade(shirt, .84), pants: boss ? '#2a2c36' : PANTS[(h >> 3) % 3], hair: boss ? HAIR[0] : HAIR[(h >> 5) % 5], skin: boss ? SKIN[0] : SKIN[(h >> 8) % 4],
       long: !boss && (h >> 11) % 4 === 0, bun: !boss && (h >> 11) % 4 === 1, glasses: !boss && (h >> 14) % 3 === 0 };
   }
   function face(g, l, hy, blink) {
@@ -163,7 +164,7 @@ var zCompanyArt = (function () {
     if (l.long && f) { g.fillStyle = l.hair; g.beginPath(); g.roundRect(-8.8, -33, 15, 15, 5); g.fill(); }
     g.beginPath(); g.moveTo(-6.6, -20.6); g.quadraticCurveTo(-6.4, -23.4, -3, -23.4); g.lineTo(3, -23.4); g.quadraticCurveTo(6.4, -23.4, 6.6, -20.6); g.lineTo(6, -8.6); g.lineTo(-6, -8.6); g.closePath(); g.fillStyle = l.shirt; g.fill();
     g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(2.2, -22.4, 3.4, 13.4);
-    if (l.boss && f) limb(g, 1.6, -22, 1.6, -13.5, 2.2, '#1d1f27');
+    if (l.tie && f) limb(g, 1.6, -22, 1.6, -13.5, 2.2, l.tie);
     if (l.boss && !f) { g.save(); if (o.flip) g.scale(-1, 1); g.font = '800 8.5px ' + FONT; g.textAlign = 'center'; g.fillStyle = '#1d1f27'; g.fillText('Z', 0, -12.4); g.restore(); }
     arm(f ? 7 : -7, f ? 1 : 0);
     if (f && o.carry) letter(g, 11, -14.5, 1);

@@ -185,6 +185,13 @@ export const APP_PROCESSES: AppProcess[] = [
     hidden: false,
     note: "The same run opened in a terminal window so the person can watch and type (plan/44 §5a ④). Visible on purpose; its end is read from the beat file.",
   },
+  {
+    shownAs: "node.exe (heartbeat.mjs) → zemory gates review → node.exe (tests, examples, replayed calls) and claude.exe -p (the reviewer)",
+    spawnedBy: "modules/review/flow.ts (the daemon's 30 s beat, plan/46) → modules/review/machine-checks.ts · replay.ts · reviewer.ts",
+    lifetime: "oneshot",
+    hidden: true,
+    note: "One review of a change of the laws: at most five test files at once, below normal priority, then two readings one after the other. One review at a time, only with 1.5 GB free. Detached, no window; the reviewer has no tools, or only Read, Grep and Glob.",
+  },
 ];
 
 /**
@@ -194,4 +201,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn site without updating both ⇒ red. Deliberately a NUMBER rather than a list of paths —
  * paths change with every file move, while "how many places launch processes" does not.
  */
-export const spawnSites = 29;
+export const spawnSites = 32;

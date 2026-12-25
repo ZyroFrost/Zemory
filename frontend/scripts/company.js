@@ -6,7 +6,7 @@
 // who wants it still has the other view.
 var zCompany = (function () {
   'use strict';
-  var A = zCompanyArt, P = A.P, words = zCompanyWords, key = zRoomText.key, life = zCompanyLife();
+  var A = zCompanyArt, P = A.P, AIDE = zCompanyPlan.AIDE, words = zCompanyWords, key = zRoomText.key, life = zCompanyLife();
   var PLAY = 6, DAY = 864e5, NEAR = .9; // letters played at one time · how far back they are counted · the zoom a small screen opens at
   var REST = 7, AWAY = 300; // seconds of quiet before an old letter is carried again · seconds without a touch of the page: nobody looks any more
   var cv = null, pane = null, g = null, W = 0, H = 0, dpr = 1, cam = { x: 0, y: 0, s: 1 }, goal = null, held = false; // held = the person moved the picture: it stays where they put it
@@ -17,14 +17,14 @@ var zCompany = (function () {
   function idOf(k) { return life.men.filter(function (m) { return key(m.id) === k; }).map(function (m) { return m.id; })[0]; }
 
   /* ---------- what the page tells ---------- */
-  /** people: [{ id, name, st, q }] as the panel lists them · steward: whose room is the first · talking: the repos of the talk that is open. */
+  /** people: [{ id, name, st, q, note }] as the panel lists them; note = what is said when the mouse is on them, a question aside · steward: whose room is the first · talking: the repos of the talk that is open. */
   function feed(people, steward, talking) {
     fed = [people, steward, talking];
     var tree = window.Z && Z.agentTree;
     if (!tree) return; // who works under whom is not here yet: the next frame asks again
     var laid = life.set(people, tree.tree, steward, { steward: t('rm.steward'), dept: t('ag.roleDept'), other: t('rm.other') }), now = talking.join('|'), turn = now !== talk;
     if (laid) floor = null;
-    life.men.forEach(function (m) { m.look = m.look || A.look(m.id, m.id === steward); });
+    life.men.forEach(function (m) { m.look = m.look || A.look(m.id, m.id === steward, m.id === AIDE); });
     life.meet(talking.length > 1 ? talking : []);
     picked = talking.length === 1 ? talking[0] : '';
     mails = partners();
@@ -36,12 +36,22 @@ var zCompany = (function () {
   function mail(list, host) {
     function end(x) { return x.host !== host || zRoomText.person(x) ? '' : key(x.repo); } // '' = outside this office
     list.forEach(function (l) {
-      var a = end(l.from), b = end(l.to), at = new Date(l.at), two = function (n) { return (n < 10 ? '0' : '') + n; };
+      var a = end(l.from), b = end(l.to);
       if (a === b) return;
       var said = /^\S+\s+(\S+?)\s*:\s*(\S[\s\S]*)$/.exec(l.subject || ''); // the subject opens with whom it is for: said at their desk, that is left out
-      l = { a: a, b: b, at: at.getTime(), text: two(at.getHours()) + ':' + two(at.getMinutes()) + ' · ' + (said && key(said[1]) === b ? said[2] : l.subject || '').replace(/[`*]/g, ''), who: zRoomText.person(l.from) ? t('chat.you') : l.from.repo };
-      wrote.push(l); todo.push(l);
+      keep({ a: a, b: b, at: l.at, text: said && key(said[1]) === b ? said[2] : l.subject || '', who: zRoomText.person(l.from) ? t('chat.you') : l.from.repo });
     });
+    todo = todo.slice(-PLAY);
+  }
+  function keep(l) {
+    var at = new Date(l.at), two = function (n) { return (n < 10 ? '0' : '') + n; };
+    l.at = at.getTime(); l.text = two(at.getHours()) + ':' + two(at.getMinutes()) + ' · ' + l.text.replace(/[`*]/g, '');
+    wrote.push(l); todo.push(l);
+  }
+  /** What became of the changes of the laws since the last look, oldest first: [{ from, to, at, text }] walked over like a letter - handed in
+   *  at the assistant's desk, or brought back with the reason; to = '*': the change is in force, a copy goes to everyone at work. */
+  function papers(list) {
+    list.forEach(function (p) { keep({ a: key(p.from), b: key(p.to), at: p.at, text: p.text, who: life.by[AIDE] && life.by[AIDE].name, all: p.to === '*' }); });
     todo = todo.slice(-PLAY);
   }
 
@@ -54,7 +64,7 @@ var zCompany = (function () {
     if (!life.plan || cover() >= W) return;
     var b = edges(), s = Math.min(2.2, (W - 20) / (b.x1 - b.x0), (H - 12) / (b.y1 - b.y0)), free = W - cover(), small = s < .5;
     var who = life.by[picked] || (small && life.men.slice().sort(function (x, y) { return (asks(y) * 2 + (y.st === 'working')) - (asks(x) * 2 + (x.st === 'working')); })[0]);
-    var p = who ? P(who.desk.sx, who.desk.sy) : talk ? P(6.7, 2.6) : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+    var p = who ? P(who.desk.sx, who.desk.sy) : talk ? P(life.plan.table.x + 1.2, 2.6) : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
     if (small) s = NEAR;
     goal = { s: s, x: clamp(p[0] + (W - free) / 2 / s, b.x0 + (W / 2 - 10) / s, b.x1 - (free - 10 - W / 2) / s), y: clamp(p[1], b.y0 + (H / 2 - 6) / s, b.y1 - (H / 2 - 6) / s) };
     if (jump) { cam = goal; goal = null; }
@@ -115,7 +125,8 @@ var zCompany = (function () {
       if (!m.on || m.out) { A.seat(g, d.sx, d.sy); A.rest(g, d.sx, d.sy, true); return; }
       if (!away) A.rest(g, d.sx, d.sy, false);
       A.seat(g, d.sx, d.sy);
-      A.man(g, p[0], p[1], { look: look, front: !away, flip: !away, sit: true, type: m.st === 'working' && away ? now + look.seed : null, blink: blink });
+      var reads = m.id === AIDE && m.st === 'working'; // the assistant reads a paper, everyone else types
+      A.man(g, p[0], p[1], { look: look, front: !away, flip: !away, sit: true, carry: reads, type: m.st === 'working' && away && !reads ? now + look.seed : null, blink: blink });
       if (away) A.rest(g, d.sx, d.sy, true);
     } });
     if (m.out) out.push({ k: m.x + m.y + .05, f: function () {
@@ -148,6 +159,7 @@ var zCompany = (function () {
     else if (m.heard) words.say(m.top, m.heard.who + ' · ' + m.heard.text, c.main, c.onMain);
     else if (now < m.got) words.mark(g, c, m.top, '✓', c.ok);
     else if (asks(m) && !m.out && m === hot && m.q) words.say(m.top, m.q, c.warn, c.ground);
+    else if (m === hot && m.note && !m.out) words.say(m.top, m.note, c.card, c.text);
     else if (asks(m) && !m.met) words.mark(g, c, [m.top[0], m.top[1] + Math.sin(now * 3 + m.look.seed) * 1.6], m.st === 'stuck' ? '!' : '?', c.warn);
   }
 
@@ -181,9 +193,11 @@ var zCompany = (function () {
   function again() {
     if (talk || life.now - quiet < REST || life.now - touched > AWAY) return null;
     quiet = life.now;
-    for (var i = 0; i < wrote.length; i++) { var l = wrote[past++ % wrote.length], b = life.by[idOf(l.b)]; if (b && b.on && idOf(l.a) && l.at > Date.now() - DAY) return l; }
+    for (var i = 0; i < wrote.length; i++) { var l = wrote[past++ % wrote.length], b = life.by[idOf(l.b)]; if ((l.all || b && b.on) && idOf(l.a) && l.at > Date.now() - DAY) return l; }
     return null;
   }
+  /** The assistant's answer to a paper that is still on its way to the desk: it waits until who brought it is back. */
+  function early(l) { return l.a === AIDE && life.men.some(function (m) { return [m.busy].concat(m.jobs).some(function (j) { return j && j.to === AIDE; }); }); }
   function wake() { if (!running && shown && cover() < W) running = requestAnimationFrame(frame); }
   function frame(ts) {
     running = 0;
@@ -196,8 +210,8 @@ var zCompany = (function () {
     var dt = Math.min(.5, (ts - last) / 1000); last = ts;
     if (life.plan) {
       if (todo.length || life.moving()) quiet = life.now;
-      var l = todo.length ? life.now >= soon && todo.shift() : again();
-      if (l) { soon = life.now + 1.2; life.letter(idOf(l.a), idOf(l.b), l.text, l.who); } // one sets out after the other
+      var l = todo.length ? life.now >= soon && !early(todo[0]) && todo.shift() : again();
+      if (l) { soon = life.now + 1.2; if (l.all) life.spread(idOf(l.a), l.text, l.who); else life.letter(idOf(l.a), idOf(l.b), l.text, l.who); } // one sets out after the other
       life.step(dt);
     }
     if (goal) {
@@ -236,7 +250,7 @@ var zCompany = (function () {
   function whole() { held = false; aim(); }
 
   return {
-    feed: feed, mail: mail, whole: whole,
+    feed: feed, mail: mail, papers: papers, whole: whole,
     /** The view is on screen, or not any more. `onPick(id)` is called with the repo of the person that was clicked. */
     show: function (yes, onPick) {
       shown = yes; chosen = onPick || chosen; touched = life.now;

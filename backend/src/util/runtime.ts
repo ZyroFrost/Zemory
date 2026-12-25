@@ -6,6 +6,11 @@ export type Runtime = "native" | "docker";
 
 export const RUNTIME: Runtime = process.env.ZEMORY_RUNTIME?.trim() === "docker" ? "docker" : "native";
 
+/** Is this process node itself, and not the packed zemory.exe? */
+export const isNode = (): boolean => /(^|[\\/])node(\.exe)?$/i.test(process.execPath);
+/** The node that runs a script of its own: this process, or the one on PATH when this is the packed executable. */
+export const nodeExe = (): string => (isNode() ? process.execPath : "node");
+
 /** The runtime a `/ping` body reports (a daemon from before this field is native). */
 export function runtimeOf(ping: { runtime?: unknown } | null | undefined): Runtime {
   return ping?.runtime === "docker" ? "docker" : "native";

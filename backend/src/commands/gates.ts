@@ -16,6 +16,7 @@ import { assembleSet, privateNameHits } from "../docs/kit-apply.js";
 import { learnGate } from "../docs/gate-learn.js";
 import { gateExampleFindings } from "../docs/gate-examples.js";
 import { gateMisses, missLines } from "../docs/gate-misses.js";
+import { cmdLawReview, REVIEW_VERBS } from "./law-review.js";
 
 /** `zemory gates misses [--days N] [--show N] [--json]` - the reply doors replayed on the misses the person pointed out (GM, read-only). */
 function cmdGatesMisses(args: string[]): void {
@@ -26,7 +27,8 @@ function cmdGatesMisses(args: string[]): void {
   for (const l of missLines(rows, days, show)) console.log(l);
 }
 
-export function cmdGates(args: string[]): void {
+export function cmdGates(args: string[]): void | Promise<void> {
+  if (REVIEW_VERBS.includes(args[0])) return cmdLawReview(args[0], args.slice(1));
   if (args[0] === "learn") return cmdGatesLearn(args.slice(1));
   if (args[0] === "misses") return cmdGatesMisses(args.slice(1));
   const unknown = args.filter((a) => a !== "--all" && a !== "--json" && a !== "--write-top");

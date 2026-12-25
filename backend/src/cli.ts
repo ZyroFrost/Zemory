@@ -52,7 +52,7 @@ try {
   } else if (cmd === "ask") {
     await (await import("./commands/ask.js")).cmdAsk(args);
   } else if (cmd === "gates") {
-    (await import("./commands/gates.js")).cmdGates(args);
+    await (await import("./commands/gates.js")).cmdGates(args);
   } else if (cmd === "store") {
     (await import("./commands/gates.js")).cmdStore(args);
   } else if (cmd === "impact") {

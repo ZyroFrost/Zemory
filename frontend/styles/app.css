@@ -504,7 +504,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe U
 /* multi chat page: one panel of rooms and agents · the thread. A row = a state dot, a name, the state in words; the row that is open has the background */
 .rm-mid{gap:10px}
 .rm-bar{display:flex;align-items:center;gap:10px;flex:1;min-width:0}.rm-bar .t{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600}.rm-bar .x{height:var(--ctl-h);min-width:var(--ctl-h);margin-left:0}
-.rm-stage{position:relative;flex:1;min-height:0;display:flex}.rm-chat{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.rm-chat>.rm-bar{flex:none}
+.rm-stage{position:relative;flex:1;min-height:0;display:flex}.rm-chat{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.rm-chat>.rm-bar{flex:none}.rm-chat.ro>.chat-send{display:none}
 .rm-stage>canvas,.rm-stage>.seam,.rm-mid:not(.co) .rm-co,.rm-mid:not(.co) .rm-bar .x,.rm-mid.co:not(.open) .rm-chat{display:none}
 /* the company fills the card to its edges; the talk is a pane over its right side, as wide as it is dragged */
 .rm-mid.co{padding:0;overflow:hidden}.rm-mid.co>.card-h{padding:16px 16px 0}

@@ -1,6 +1,7 @@
 // plan/44 §8 (A3) — the handoffs on the Agents tab: "Waiting for approval" shows only when a handoff waits (its four parts,
 // Approve / Reject: the person's decision, Rule_Gate_105 Do 6), and "Handoff runs" lists the runs, newest first (time · from →
-// to · goal · status · re-measured · cost; the result head is the row's tooltip). One read of GET /agents/runs feeds both.
+// to · goal · status · re-measured · cost; the result head is the row's tooltip). One read of GET /agents/runs feeds both. The reviews
+// of the changes of the laws stand in the same list (plan/46 §7, reviews.js).
 window.Z=window.Z||{};
 function arA(s){return stdEsc(String(s==null?'':s)).replace(/"/g,'&quot;');}
 function arWhen(iso){var d=iso?new Date(iso):null;if(!d||isNaN(d))return '—';var p=function(n){return n<10?'0'+n:''+n;};
@@ -17,15 +18,19 @@ function arPending(list){var box=zid('pjPending');if(!box)return;var wait=list.f
       +'<button class="btn primary sm" data-ar-ok="'+arA(r.id)+'" style="flex:0 0 auto">'+stdEsc(t('ag.approve'))+'</button>'
       +'<button class="btn sm" data-ar-no="'+arA(r.id)+'" style="flex:0 0 auto">'+stdEsc(t('ag.reject'))+'</button></div>'
       +line('ag.goal',b.goal)+line('ag.inputs',b.inputs)+line('ag.done',b.done)+line('ag.ret',b.ret)+'</div></div>';}).join('');}
+/** One row of the list: when, who gave it to whom, how it stands, what it cost; what it is about under it, the outcome as the tooltip. */
+function arRow(r,who,marks,about,tip){return '<div class="disc-row" title="'+arA(tip||'')+'"><div style="min-width:0;flex:1">'
+  +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="muted" style="font-size:11px">'+arWhen(r.startedAt||r.createdAt)+'</span>'
+  +'<span class="nm">'+who+'</span>'+marks+(r.costUsd!=null?'<span class="muted" style="font-size:11px">$'+Number(r.costUsd).toFixed(2)+'</span>':'')+'</div>'
+  +'<div class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+stdEsc(about||'')+'</div></div></div>';}
 function arList(list){var box=zid('pjRuns');if(!box)return;
-  var rows=list.filter(function(r){return r.status!=='pending';});
+  var at=function(r){return Date.parse(r.startedAt||r.createdAt)||0;};
+  var rows=list.filter(function(r){return r.status!=='pending';}).concat(zReviews.all()).sort(function(a,b){return at(b)-at(a);});
   box.innerHTML='<div class="sys-grp">'+stdEsc(t('ag.runs'))+'</div>'+(rows.length?rows.map(function(r){var b=r.brief||{};
+    if(!r.brief)return arRow(r,stdEsc(r.repo)+' → '+stdEsc(t('rm.aide')),zReviews.pill(r),r.about,r.reason);
     var st='<span class="pill '+(AR_TONE[r.status]||'dim')+'">'+stdEsc(t('ag.st_'+r.status))+'</span>';
     var vf=r.verify?'<span class="pill '+(r.verify==='pass'?'ok':'warn')+'">'+stdEsc(t(r.verify==='pass'?'ag.vMatched':'ag.vBack'))+'</span>':'';
-    return '<div class="disc-row" title="'+arA(r.resultHead||r.error||r.note||'')+'"><div style="min-width:0;flex:1">'
-      +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="muted" style="font-size:11px">'+arWhen(r.startedAt||r.createdAt)+'</span>'
-      +'<span class="nm">'+arTo(r)+'</span>'+st+vf+(r.costUsd!=null?'<span class="muted" style="font-size:11px">$'+Number(r.costUsd).toFixed(2)+'</span>':'')+'</div>'
-      +'<div class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+stdEsc(b.goal||'')+'</div></div></div>';}).join('')
+    return arRow(r,arTo(r),st+vf,b.goal,r.resultHead||r.error||r.note);}).join('')
     :'<div class="muted">'+stdEsc(t('ag.noRuns'))+'</div>');}
 /** The agent room (§5a ⑤): free RAM, every open agent session with the RAM it holds, the queue. */
 function arRoom(d){var box=zid('pjRoom');if(!box)return;if(!d||!d.ok){box.innerHTML='';return;}
@@ -37,9 +42,10 @@ function arRoom(d){var box=zid('pjRoom');if(!box)return;if(!d||!d.ok){box.innerH
       +'<span class="pill '+(s.state==='stuck'?'warn':s.state==='working'?'ok':'dim')+'">'+stdEsc(t('ag.ss_'+s.state))+'</span></div>'
       +'<span class="muted" style="font-size:11.5px;flex:0 0 auto">'+(s.mb!=null?zN(s.mb)+' MB':'—')+'</span>'
       +(s.root?'<button class="btn sm" data-open-detail data-chat data-root="'+arA(s.root)+'" data-name="'+arA(s.repo)+'" title="'+arA(t('ag.msgTip'))+'" style="flex:0 0 auto">'+stdEsc(t('ag.msg'))+'</button>':'')+'</div>';}).join('');}
-function loadAgentRuns(){return zGet('/agents/runs').then(function(r){Z.agentRuns=r&&r.ok?r.runs:[];}).catch(function(){Z.agentRuns=[];})
-  .then(function(){arPending(Z.agentRuns);arList(Z.agentRuns);if(typeof agListDraw==='function')agListDraw();});
-  zGet('/agents/room').then(arRoom).catch(function(){arRoom(null);});}
+function loadAgentRuns(){
+  zGet('/agents/room').then(arRoom).catch(function(){arRoom(null);});
+  return Promise.all([zGet('/agents/runs'),zReviews.load()]).then(function(a){var r=a[0];Z.agentRuns=r&&r.ok?r.runs:[];}).catch(function(){Z.agentRuns=[];})
+  .then(function(){arPending(Z.agentRuns);arList(Z.agentRuns);if(typeof agListDraw==='function')agListDraw();});}
 function arDecide(id,ok){
   fetch(ok?'/agents/approve':'/agents/reject',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})})
     .then(function(r){return r.json();})

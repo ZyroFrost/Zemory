@@ -20,7 +20,7 @@ function zCompanyLife() {
     if (moved) { laid = key; me.plan = plans.plan(rooms); me.fly = []; me.trail = []; meeting = []; }
     me.men = people.map(function (x) {
       var m = me.by[x.id] || { id: x.id, jobs: [], mail: 0 };
-      m.name = x.name; m.st = x.st; m.q = x.q || ''; m.on = x.st !== 'off' && x.st !== 'unknown';
+      m.name = x.name; m.st = x.st; m.q = x.q || ''; m.note = x.note || ''; m.on = x.st !== 'off' && x.st !== 'unknown';
       if (moved) { m.desk = me.plan.desks[x.id]; m.near = [null, null]; m.heard = null; m.got = 0; sit(m); }
       if (m.on && !m.out) m.mail = 0;
       return m;
@@ -77,7 +77,14 @@ function zCompanyLife() {
     var before = me.fly.filter(function (e) { return e.to === b; }).length; // one after the other, so each is read
     me.fly.push({ a: a ? [a.x, a.y] : door, b: b ? [b.desk.sx, b.desk.sy] : door, to: b, text: text, who: who, t: -before * STAY / FLIGHT });
   };
+  /** The same paper to everyone at work, all at once: a change of the laws goes out to every repo. The one who sends it says what it is. */
+  me.spread = function (from, text, who) {
+    var a = me.by[from];
+    a.heard = { text: text, who: who, until: me.now + STAY + FLIGHT };
+    me.men.forEach(function (b) { if (b !== a && b.on) me.fly.push({ a: [a.desk.sx, a.desk.sy], b: [b.desk.sx, b.desk.sy], to: b, all: true, t: -me.fly.length * .06 }); });
+  };
   function land(e) {
+    if (e.all) { e.to.got = me.now + 1.2; return; }
     if (e.to && e.to.on && !e.to.out) e.to.heard = { text: e.text, who: e.who, until: me.now + STAY }; else if (e.to) e.to.mail++;
   }
 
