@@ -1,0 +1,87 @@
+/**
+ * plan/45 §7 - the Chat page and the live sessions. The words of the person keep their one door each: a line comes through `/mail/send`, an answer
+ * through `/approval/answer` (ui.ts, both held by auth/person-door.ts), and they are handed on here when the session stands at a console of this machine.
+ */
+import { randomUUID } from "node:crypto";
+import { readFileSync, statSync } from "node:fs";
+import type { IncomingMessage } from "node:http";
+import { hostname } from "node:os";
+import { basename } from "node:path";
+import { NOT_THE_PERSON, fromPerson } from "../../auth/person-door.js";
+import { transcriptOf } from "../../docs/person-word.js";
+import { tailOf, workNotClosed } from "../../docs/session-closed.js";
+import { redact } from "../../memory/redact.js";
+import { askChat, views, type Answer } from "./core.js";
+
+const NO_LIVE: Answer = { ok: false, off: true };
+
+export async function chatRoute(req: IncomingMessage, p: string): Promise<unknown | null> {
+  const q = new URL(req.url ?? "/", "http://127.0.0.1").searchParams, session = q.get("session") ?? "";
+  if (p === "/chat/events") {
+    const wait = Math.min(25, Math.max(0, Number(q.get("wait")) || 0));
+    const reads = Object.fromEntries(q.getAll("read").map((r) => { const i = r.lastIndexOf(":"); return [r.slice(0, i), Number(r.slice(i + 1)) || 0]; }));
+    const r = await askChat("/events", { boot: q.get("boot"), after: Number(q.get("after")) || 0, reads, wait }, (wait + 10) * 1000);
+    return r ? { ...r, host: hostname() } : NO_LIVE;
+  }
+  if (req.method !== "POST" || !/^\/chat\/(stop|window)$/.test(p)) return null;
+  if (!fromPerson(req.headers)) return { ok: false, error: NOT_THE_PERSON };
+  if (p === "/chat/stop") return (await askChat("/stop", { session })) ?? NO_LIVE;
+  return (await askChat("/window", { session, show: q.get("on") === "1" })) ?? NO_LIVE;
+}
+
+/** Was this session closed out, with nothing done after it? The one judge of a close (docs/session-closed.ts) is asked with one more change put
+ *  at the end: when that change is all that waits and a close stands before it, the session was closed. */
+export function closedOut(text: string, now = new Date().toISOString()): boolean {
+  const more = [{ type: "user", entrypoint: "cli", timestamp: now, message: { content: "." } }, { type: "assistant", timestamp: now, message: { content: [{ type: "tool_use", name: "Edit", input: { file_path: "more" } }] } }];
+  const r = workNotClosed([text, ...more.map((x) => JSON.stringify(x))].join("\n"));
+  return r !== null && r.edits === 1 && r.closedBefore;
+}
+const TAIL = 16 * 1024 * 1024; // a close stands at the end of a record
+function wasClosed(session: string): boolean {
+  const file = transcriptOf(session), size = file ? statSync(file).size : 0;
+  return size > 0 && closedOut(size > TAIL ? tailOf(file, size, TAIL) : readFileSync(file, "utf8"));
+}
+
+/** The answer to a line of the person for a session of this machine, or null: it cannot be typed there and goes as a letter. A closed session is
+ *  opened again with its talk; one that was closed out is asked about first (`done`), and the person's yes comes back as open=new. */
+export async function sendInto(session: string, text: string, q: URLSearchParams): Promise<Answer | null> {
+  const line = { client: q.get("client") ?? "", session, text, draft: q.get("draft") ?? "" };
+  if (!line.client) return null; // a page from before this way
+  let r = await askChat("/send", line, 40_000);
+  if (r?.why === "closed") {
+    const fresh = q.get("open") === "new";
+    if (!fresh && wasClosed(session)) return { ok: false, live: true, why: "done" };
+    r = await askChat("/send", { ...line, open: fresh ? "new" : "resume" }, 60_000);
+  }
+  return !r || /^(screen|open|folder|died|session|store)$/.test(String(r.why ?? "")) ? null : { ...r, live: true, id: line.client };
+}
+
+interface Pick { label: string; desc: string; tick: boolean | null; on: boolean }
+interface Ask { id: string; lines: string[]; picks: Pick[] }
+const asked = (v: Answer | undefined): Ask | null => (v?.ask as Ask | null | undefined) ?? null;
+const isNo = (x: Pick): boolean => /^no\b/i.test(x.label);
+
+/** The questions on the screens of the live sessions that a plain yes or no answers, as pending approvals: for a page that knows nothing else
+ *  (the project chat, a phone with an older interface). The Chat page reads every question from the events. */
+export async function screenAsks(): Promise<Answer[]> {
+  return (await views()).flatMap((v) => {
+    const a = asked(v);
+    if (!a || !/^yes\b/i.test(a.picks[0]?.label ?? "") || !a.picks.some(isNo)) return [];
+    return [{ id: `screen:${String(v.session)}:${a.id}`, repo: basename(String(v.cwd)).toLowerCase(), session: v.session, tool: a.lines[0] ?? "",
+      summary: redact(a.lines.slice(1).join("\n")).slice(0, 2000), askedAt: new Date().toISOString() }];
+  });
+}
+/** Does zemory see this session's screen now? Then its own dialog shows at once and is answered there. */
+export const seesScreen = async (session: unknown): Promise<boolean> => (await views()).some((v) => v.session === session && v.can === true);
+
+/** The person's answer to a question on a screen: ?pick=<n> with the text typed for it, ?key=<name> (Esc leaves any question), or ?allow=1|0 from a page
+ *  that knows only yes and no; what it says beside a yes or no goes after it as a line. */
+export async function answerScreen(id: string, q: URLSearchParams, note: string): Promise<Answer> {
+  const [, session, ask] = id.split(":");
+  if (q.has("key")) return (await askChat("/answer", { session, key: q.get("key"), ...(ask === "raw" ? {} : { ask }) })) ?? NO_LIVE;
+  if (q.has("pick")) return (await askChat("/answer", { session, ask, pick: Number(q.get("pick")), text: note })) ?? NO_LIVE;
+  const pick = q.get("allow") === "1" ? 0 : (asked((await views()).find((v) => v.session === session))?.picks ?? []).findIndex(isNo);
+  const r = (await askChat("/answer", { session, ask, pick })) ?? NO_LIVE;
+  if (r.ok === true && note.trim()) await askChat("/send", { client: randomUUID(), session, text: note.trim() }, 40_000);
+  return r;
+}

@@ -1,0 +1,75 @@
+// The talk of a room (Chat page): what each member's record in the memory holds, what its live session said since, the letters between the agents and
+// the person's own lines on their way, merged by time. Only the rows that changed are drawn again: a selection, an open fold and the place read stay.
+var zThread = (function () {
+  'use strict';
+  var SHOWN = 400, STEP = 50, last = [], room = '', grew = false;
+  function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
+  function time(x) { return Date.parse(x) || 0; }
+  function flat(s) { return String(s).replace(/\s+/g, ' ').trim(); }
+  function when(iso) {
+    var d = new Date(iso), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return isNaN(d) ? '' : p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1);
+  }
+  function lines(repo, c) {
+    var out = [], got, end;
+    if (!c || !c.session) return out;
+    got = (c.thread && c.thread.messages) || [];
+    got = got.concat(zLive.since(c.session.sessionId, got));
+    end = got.reduce(function (n, m) { return Math.max(n, time(m.timestamp)); }, time(c.session.endedAt));
+    got.forEach(function (m) {
+      var w = zRoomText.read(m);
+      if (w && (w.body || (m.atts && m.atts.length))) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, body: w.body, at: m.timestamp, atts: m.atts });
+      if (w && w.steps.length) out.push({ repo: repo, role: 'steps', steps: w.steps, body: '', at: m.timestamp });
+    });
+    (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l); if (w) out.push({ repo: repo, role: 'peer', from: w.from, toName: w.to, id: w.id, body: w.body, at: w.at }); });
+    // newer than the session's last word: not read yet
+    ((c.thread && c.thread.letters) || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, wait: time(l.timestamp) > end && 'chat.waiting' }); });
+    return out;
+  }
+  /** The rows of a room: `cache` = repo -> { session, thread, mail }, `mine` = the lines on their way, which leave that list once the record has them. */
+  function rows(members, cache, mine) {
+    var all = [], out = [], ids = {};
+    members.forEach(function (m) { all = all.concat(lines(m, cache[m])); });
+    for (var i = mine.length - 1; i >= 0; i--) if (all.some(function (x) { return x.repo === mine[i].repo && x.role === 'user' && flat(x.body) === flat(mine[i].body) && time(x.at) >= time(mine[i].at) - 60000; })) mine.splice(i, 1);
+    all = all.concat(mine.filter(function (p) { return members.indexOf(p.repo) >= 0; }));
+    all.sort(function (a, b) { return time(a.at) - time(b.at); });
+    all.forEach(function (x) {
+      if (x.id) { if (ids[x.id]) return; ids[x.id] = 1; } // a letter between two members of the room is shown once
+      var prev = out[out.length - 1];
+      if (x.role === 'steps' && prev && prev.role === 'steps' && prev.repo === x.repo) { prev.steps = prev.steps.concat(x.steps); return; }
+      // one line written to several members is shown once, with everyone it went to
+      var twin = x.role === 'user' && out.slice(-8).filter(function (y) { return y.role === 'user' && y.body === x.body && y.to.indexOf(x.repo) < 0 && Math.abs(time(y.at) - time(x.at)) < 60000; })[0];
+      if (twin) { twin.to.push(x.repo); twin.wait = twin.wait || x.wait; return; }
+      out.push({ role: x.role, from: x.from, toName: x.toName, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait });
+    });
+    return out.slice(Math.ceil(Math.max(0, out.length - SHOWN) / STEP) * STEP); // cut in steps, so the first row stays the same row for a while
+  }
+  function html(x, many, nameOf) {
+    if (x.role === 'steps') return '<details class="rm-steps"><summary>' + (many ? esc(nameOf(x.repo)) + ' · ' : '') + esc(t('rm.steps').replace('{n}', x.steps.length)) + '</summary>' + esc(x.steps.join(' · ')) + '</details>';
+    var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) : mine ? esc(t('chat.you')) + (many ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
+    return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.wait ? ' · ' + esc(t(x.wait)) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
+  }
+  return {
+    rows: rows,
+    /** Older messages were asked for: the place read stays when they land above it. */
+    older: function () { grew = true; },
+    /** `r` = the room, `none` = what an empty talk says, `more` = there are older messages. */
+    draw: function (r, cache, mine, nameOf, none, more) {
+      var box = document.getElementById('rmList'), fresh = room !== r.id, same = 0;
+      var parts = r.id === 'reviewer' ? [zReviews.html()] : rows(r.members, cache, mine).map(function (x) { return html(x, r.members.length > 1, nameOf); });
+      if (!parts.length) parts = ['<div class="muted">' + esc(none) + '</div>'];
+      if (more) parts.unshift('<button class="btn sm rm-more" data-more>' + esc(t('rm.more')) + '</button>');
+      if (fresh) last = [];
+      while (same < parts.length && parts[same] === last[same]) same++;
+      if (same === parts.length && same === last.length) return;
+      var top = box.scrollTop, high = box.scrollHeight, down = high - top - box.clientHeight < 80;
+      var folds = [].map.call(box.querySelectorAll('details'), function (d) { return d.open; });
+      if (!same) box.innerHTML = ''; else while (box.children.length > same) box.lastElementChild.remove();
+      box.insertAdjacentHTML('beforeend', parts.slice(same).join(''));
+      if (!fresh) [].forEach.call(box.querySelectorAll('details'), function (d, i) { if (folds[i]) d.open = true; });
+      if (fresh || down) box.scrollTop = box.scrollHeight;
+      else if (grew) { box.scrollTop = top + box.scrollHeight - high; grew = false; }
+      last = parts; room = r.id;
+    },
+  };
+})();

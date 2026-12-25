@@ -1,29 +1,34 @@
-// Multi chat (trial page, 22/12): one page where the person talks to the agents of several repos. A room is a set of repos:
-// the steward (Zemory), each repo with a session open or used in the last 7 days, and the rooms the person makes (kept in this browser while on trial).
-// The thread is what each member's newest session really says (the same record the project Chat reads), merged by time; a
-// line typed here is a letter into the addressed sessions. In a room of several members only a named one (@repo, @all) is
-// written to, so no agent is woken by accident; agents never forward to each other from here. The same states feed the company
-// view (company.js); a talk is read and drawn only while it is on screen (room-view.js). The room of the reviewer of the laws holds no
-// talk but the reviews of the changes of the laws (zReviews, plan/46 §7).
+// Multi chat (plan/45): one page where the person talks to the agents of several repos. A room is a set of repos: the steward (Zemory), each repo with a
+// session open or used in the last 7 days, and the rooms the person makes (kept in this browser). Here: the rooms, their states, which talk is on screen
+// and what is read for it. The talk is drawn by rooms-thread.js, the questions by rooms-ask.js, a line goes out through rooms-send.js, and what the live
+// sessions show now comes from rooms-live.js. A member's talk is that of its open session (the one whose screen is read), else of its newest one. In a
+// room of several members only a named one (@repo, @all) is written to, so no agent is woken by accident; agents never forward to each other from here.
+// The same states feed the company view (company.js). The room of the reviewer of the laws holds no talk but its reviews (zReviews, plan/46 §7).
 var zRooms = (function () {
-  var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, SHOWN = 400, TICK = 4000, DAYS = 7;
+  var KEY = 'zemory.rooms', STEWARD = 'zemory', REVIEWER = zCompanyPlan.REVIEWER, TAIL = 60, MORE = 240, HOLD = 1000, TICK = 4000, REREAD = 30000, DAYS = 7;
   var recent = {}, recentAt = 0, tails = {}; // repo -> its name, for the repos used lately · repo -> how many messages are read
-  var open = [], cur = null, cache = {}, pending = [], asks = [], timer = null, known = false, looked = false, listed = false, seen = '', grew = false, loading = false, again = false, lastHtml = '', lastRooms = '';
+  var open = [], cur = null, cache = {}, asks = [], timer = null, known = false, looked = false, listed = false, seen = '', seats = '', loading = false, again = false, lastRooms = '';
   var ORDER = ['waiting', 'stuck', 'working', 'idle', 'unknown']; // the strongest state first: what needs the person
   function el(id) { return document.getElementById(id); }
   function esc(s) { return stdEsc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
   function low(s) { return String(s || '').toLowerCase(); }
   function made() { try { var r = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
   function keep(rs) { try { localStorage.setItem(KEY, JSON.stringify(rs)); } catch (e) {} }
-  function nameOf(repo) { var s = open.filter(function (x) { return low(x.repo) === repo; })[0]; return repo === REVIEWER ? t('rm.reviewer') : s ? s.repo : repo === STEWARD ? 'Zemory' : recent[repo] || repo; }
+  function mineOf(list, repo) { return list.filter(function (x) { return low(x.repo) === repo; }); }
+  function nameOf(repo) { var s = mineOf(open, repo)[0] || zLive.of(repo)[0]; return repo === REVIEWER ? t('rm.reviewer') : s ? s.repo : repo === STEWARD ? 'Zemory' : recent[repo] || repo; }
+  /** What waits for the person: the questions on the screens, and those asked through the hook by a session whose screen is not seen. */
+  function questions() { return zLive.asks().concat(asks.filter(function (x) { return !zLive.on() || !/^screen:/.test(x.id); })); }
   function stateOf(repo) {
     if (repo === REVIEWER) return zReviews.state();
-    if (asks.some(function (x) { return low(x.repo) === repo; })) return 'waiting'; // it asks for a permission: seen from every room
-    if (!known) return 'unknown'; // the list has not arrived: never called closed
-    return strongest(open.filter(function (x) { return low(x.repo) === repo; }).map(function (x) { return x.state; }));
+    if (mineOf(questions(), repo).length) return 'waiting'; // it asks for a permission: seen from every room
+    var seat = zLive.of(repo), st = strongest(mineOf(open, repo).map(function (x) { return x.state; }));
+    if (!seat.length) return known ? st : 'unknown'; // the list has not arrived: never called closed
+    // the screen says who works now; that a turn ended with a question to the person, or got stuck, only the list knows
+    if (st !== 'stuck' && seat.some(function (v) { return v.state === 'working'; })) return 'working';
+    return st === 'waiting' || st === 'stuck' ? st : 'idle';
   }
   function strongest(states) { return ORDER.filter(function (s) { return states.indexOf(s) >= 0; })[0] || 'off'; }
-  function repos() { var seen = {}; return open.concat(asks).map(function (s) { return low(s.repo); }).concat(Object.keys(recent)).filter(function (r) { return !seen[r] && (seen[r] = 1); }).sort(); }
+  function repos() { var seen = {}; return open.concat(asks, zLive.all()).map(function (s) { return low(s.repo); }).concat(Object.keys(recent)).filter(function (r) { return !seen[r] && (seen[r] = 1); }).sort(); }
   /** The repos in the order the person manages them: the ones asking or stuck, the other open ones by name, then the closed ones.
    *  Held back until the open sessions are known, so a repo never jumps from one group to the other while the page loads. */
   function rooms() {
@@ -41,6 +46,13 @@ var zRooms = (function () {
   }
   /** The repos of the talk that is on screen; none when only the company is. */
   function reads() { return zRoomView.reading() ? room().members : []; }
+  function session(repo) { return cache[repo] && cache[repo].session; }
+  /** What the screen of the session shows whose talk is read here; nothing for a closed one. */
+  function live(repo) { var s = session(repo); return s && zLive.view(s.sessionId); }
+  /** A live session on screen, by its own record at once; what the memory holds of it comes after. */
+  function seat(repo, id, title) { cache[repo] = { session: { sessionId: id, host: zLive.host(), title: title, messages: 0, endedAt: '' }, thread: {}, mail: (cache[repo] || {}).mail }; }
+  /** A repo with an open session shows that one, and stays with it while it is open. */
+  function sit(repo) { var v = zLive.of(repo)[0]; if (v && !live(repo)) seat(repo, v.session, v.name); }
   /** The repos of the agent sessions used in the last DAYS days: { lower name: name }. Not a web chat, a letter thread, a note
    *  of the host, or a scratch folder. */
   function lately(items, now) {
@@ -74,100 +86,80 @@ var zRooms = (function () {
     if (h !== lastRooms) el('rmRooms').innerHTML = lastRooms = h;
   }
   function drawHead() {
-    var r = room();
+    var r = room(), one = r.members[0], v = r.members.length === 1 && live(one);
     el('rmTitle').textContent = r.name;
     el('rmDel').style.display = r.grp === 'made' ? '' : 'none';
+    el('rmTerm').style.display = v && v.own && !window.ZB ? '' : 'none'; // a session this page opened runs in a hidden window of the machine; a phone has none
+    el('rmTerm').textContent = t(v && v.shown ? 'rm.termOff' : 'rm.term');
     el('rmPane').classList.toggle('ro', r.id === 'reviewer'); // nobody writes to the reviewer: it takes no orders
-    el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : stateOf(r.members[0]) === 'off' ? 'rm.phOff' : 'rm.phOne').replace('{n}', nameOf(r.members[0]));
+    el('rmIn').placeholder = t(r.members.length > 1 ? 'rm.phMany' : stateOf(one) !== 'off' ? 'rm.phOne' : zLive.on() ? 'rm.phWake' : 'rm.phOff').replace('{n}', nameOf(one));
   }
 
-  function lines(repo) {
-    var c = cache[repo], out = [];
-    if (!c || !c.thread) return out;
-    (c.thread.messages || []).forEach(function (m) {
-      var w = zRoomText.read(m), has = w && (w.body || (m.atts && m.atts.length));
-      if (has) out.push({ repo: repo, role: w.from ? 'peer' : m.role, from: w.from, body: w.body, at: m.timestamp, atts: m.atts });
-      if (w && w.steps.length) out.push({ repo: repo, role: 'steps', steps: w.steps, body: '', at: m.timestamp });
+  /** What the members do now: how long, how many tokens, and a stop for each. The row stays while its words change, so a click on it is never lost. */
+  function drawNow() {
+    var r = room(), box = el('rmNow'), at = r.members.filter(function (m) { var v = live(m); return v && v.state === 'working'; });
+    var sig = at.map(function (m) { return session(m).sessionId; }).join();
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.innerHTML = at.map(function (m) { return '<div><span class="chat-busy on"></span><button class="btn sm" data-stop="' + esc(session(m).sessionId) + '">' + esc(t('rm.stop')) + '</button></div>'; }).join('');
+    }
+    at.forEach(function (m, i) {
+      var w = live(m).work || {}, s = w.secs, time = s == null ? '' : s < 60 ? t('rm.secs').replace('{s}', s) : t('rm.mins').replace('{m}', Math.floor(s / 60)).replace('{s}', s % 60);
+      box.children[i].firstChild.textContent = [r.members.length > 1 && nameOf(m), t('ag.ss_working'), time, w.tokens && t('rv.tok').replace('{n}', zN(w.tokens))].filter(Boolean).join(' · ');
     });
-    (c.mail || []).forEach(function (l) { var w = zRoomText.letter(l); if (w) out.push({ repo: repo, role: 'peer', from: w.from, to: w.to, id: w.id, body: w.body, at: w.at }); });
-    (c.thread.letters || []).forEach(function (l) { out.push({ repo: repo, role: 'user', body: zRoomText.plain(l.body), at: l.timestamp, wait: Date.parse(l.timestamp) > Date.parse(c.session.endedAt) }); }); // newer than the session's last word: not read yet
-    return out;
   }
-  function when(iso) {
-    var d = new Date(iso), p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return isNaN(d) ? '' : p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1);
-  }
-  function drawThread() {
-    var r = room(), box = el('rmList'), all = [], got = r.members.filter(function (m) { return cache[m]; }).length;
-    r.members.forEach(function (m) { all = all.concat(lines(m)); });
-    pending = pending.filter(function (p) { return !all.some(function (x) { return x.repo === p.repo && x.role === 'user' && x.body === p.body && Date.parse(x.at) >= Date.parse(p.at) - 60000; }); });
-    all = all.concat(pending.filter(function (p) { return r.members.indexOf(p.repo) >= 0; }));
-    all.sort(function (a, b) { return (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0); });
-    // one line written to several members is shown once, with everyone it went to
-    var rows = [];
-    var ids = {};
-    all.forEach(function (x) {
-      if (x.id) { if (ids[x.id]) return; ids[x.id] = 1; } // a letter between two members of the room is shown once
-      var prev = rows[rows.length - 1];
-      if (x.role === 'steps' && prev && prev.role === 'steps' && prev.repo === x.repo) { prev.steps = prev.steps.concat(x.steps); return; }
-      var twin = x.role === 'user' && rows.slice(-8).filter(function (y) { return y.role === 'user' && y.body === x.body && Math.abs(Date.parse(y.at) - Date.parse(x.at)) < 60000; })[0];
-      if (twin) { if (twin.to.indexOf(x.repo) < 0) twin.to.push(x.repo); twin.wait = twin.wait || x.wait; return; }
-      rows.push({ role: x.role, from: x.from, toName: x.to, steps: x.steps, body: x.body, at: x.at, atts: x.atts, repo: x.repo, to: [x.repo], wait: x.wait });
-    });
-    rows = rows.slice(-SHOWN);
-    var html = r.id === 'reviewer' ? zReviews.html() : rows.map(function (x) {
-      if (x.role === 'steps') return '<details class="rm-steps"><summary>' + (r.members.length > 1 ? esc(nameOf(x.repo)) + ' · ' : '') + esc(t('rm.steps').replace('{n}', x.steps.length)) + '</summary>' + esc(x.steps.join(' · ')) + '</details>';
-      var mine = x.role === 'user', who = x.from ? esc(x.from) + ' → ' + esc(x.toName || nameOf(x.repo)) : mine ? esc(t('chat.you')) + (r.members.length > 1 ? ' → ' + x.to.map(nameOf).map(esc).join(', ') : '') : esc(nameOf(x.repo));
-      return '<div class="rm-m' + (mine ? ' mine' : '') + '"><div class="rm-who"><b>' + who + '</b> · ' + when(x.at) + (x.wait ? ' · ' + esc(t('chat.waiting')) : '') + '</div><div class="body">' + zRoomText.md(x.body) + attHtml(x.atts) + '</div></div>';
-    }).join('') || '<div class="muted">' + esc(t(got < r.members.length ? 'chat.loading' : 'rm.empty')) + '</div>';
-    if (r.members.some(function (m) { return !tails[m] && cache[m] && cache[m].session && cache[m].session.messages > TAIL; })) html = '<button class="btn sm rm-more" data-more>' + esc(t('rm.more')) + '</button>' + html;
-    if (html === lastHtml) return;
-    var fresh = box.dataset.room !== r.id, down = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    var top = box.scrollTop, high = box.scrollHeight;
-    var folds = [].map.call(box.querySelectorAll('details'), function (d) { return d.open; });
-    box.innerHTML = lastHtml = html;
-    if (!fresh) [].forEach.call(box.querySelectorAll('details'), function (d, i) { if (folds[i]) d.open = true; });
-    if (fresh || down) box.scrollTop = box.scrollHeight;
-    else if (grew) { box.scrollTop = top + box.scrollHeight - high; grew = false; }
-    box.dataset.room = r.id;
-  }
-  function drawAsks() {
-    var r = room(), mine = asks.filter(function (x) { return r.members.indexOf(low(x.repo)) >= 0; });
-    var ids = mine.map(function (x) { return x.id; }).join('|');
-    if (el('rmAsk').dataset.ids === ids) return; // a note being typed is never wiped by the tick
-    el('rmAsk').dataset.ids = ids;
-    el('rmAsk').innerHTML = mine.map(function (x) {
-      return '<div class="chat-q" data-q="' + esc(x.id) + '"><div class="chat-qh">⚠ ' + esc(t('chat.need')) + ' · ' + esc(nameOf(low(x.repo))) + ' · ' + esc(x.tool) + '</div>' +
-        '<pre class="chat-qs">' + esc(x.summary) + '</pre><div class="chat-qa"><input class="tin" data-note placeholder="' + esc(t('chat.note')) + '" aria-label="' + esc(t('chat.note')) + '">' +
-        '<button class="btn sm" data-allow="1">' + esc(t('chat.allow')) + '</button><button class="btn sm" data-allow="0">' + esc(t('chat.deny')) + '</button></div></div>';
-    }).join('');
+  function drawAsks() { var ms = room().members; zAsk.draw(el('rmAsk'), questions().filter(function (x) { return ms.indexOf(low(x.repo)) >= 0; }), function (x) { return nameOf(low(x.repo)); }); }
+  function drawTalk() {
+    var r = room(), got = r.members.filter(function (m) { return cache[m] && (cache[m].read || cache[m].none); }).length;
+    var mine = zSend.mine(function (sid) { return Object.keys(cache).filter(function (m) { return session(m) && session(m).sessionId === sid; })[0]; });
+    zThread.draw(r, cache, mine, nameOf, t(got < r.members.length ? 'chat.loading' : 'rm.empty'), r.members.some(function (m) { return !tails[m] && session(m) && session(m).messages > TAIL; }));
   }
   /** The company shows the repos and states of the panel, with the question of the one that asks. */
   function drawCompany() {
     if (!zRoomView.co() || !looked || !listed) return;
+    var asked = questions().concat(open);
     zCompany.feed([STEWARD, REVIEWER].concat(repos().filter(function (r) { return r !== STEWARD; })).map(function (r) {
-      var q = asks.concat(open).filter(function (x) { return low(x.repo) === r && (x.summary || x.ask); })[0];
+      var q = mineOf(asked, r).filter(function (x) { return x.tool || x.summary || x.ask; })[0];
       if (r === REVIEWER) return { id: r, name: nameOf(r), st: stateOf(r), note: zReviews.last() };
-      return { id: r, name: nameOf(r), st: stateOf(r), q: q ? (q.tool ? q.tool + ' · ' : '') + (q.summary || q.ask) : '' };
+      return { id: r, name: nameOf(r), st: stateOf(r), q: q ? [q.tool, q.summary || q.ask].filter(Boolean).join(' · ') : '' };
     }), STEWARD, reads());
   }
-  function draw() { drawRooms(); drawCompany(); if (zRoomView.reading()) { drawHead(); drawAsks(); drawThread(); } }
+  /** What moves with every word of the talk on screen. */
+  function drawLive() { var ms = room().members; drawNow(); drawTalk(); zSend.follow(ms.length === 1 && live(ms[0])); }
+  function draw() {
+    reads().forEach(sit);
+    zLive.read(reads().map(session).filter(Boolean).map(function (s) { return s.sessionId; }));
+    drawRooms(); drawCompany();
+    if (zRoomView.reading()) { drawHead(); drawAsks(); drawLive(); }
+  }
+  /** The live sessions moved: only what that touches is drawn; when one came or went, the talks are looked up again. */
+  function moved(m) {
+    var now = zLive.all().map(function (v) { return v.session; }).sort().join();
+    if (m.who) draw(); else if (zRoomView.reading()) drawLive();
+    if (now !== seats) { seats = now; refresh(); }
+  }
 
-  /** One member: its newest session on this machine; the messages are read again only when that session moved. */
+  /** One member: its open session, else its newest one on this machine; the messages are read again only when that session moved. */
   function pull(repo) {
     if (repo === REVIEWER) return Promise.resolve();
+    var was = cache[repo], old = was || {}, tail = tails[repo] || TAIL;
+    // the agents' letters of this repo, both ways: read every tick (a local list), kept beside the thread
+    var mail = zGet('/mail/thread?repo=' + encodeURIComponent(repo)).then(function (m) { return (m && m.letters) || []; }).catch(function () { return old.mail || []; });
+    // what a live session says comes from its record at once: the memory is read again now and then only
+    if (live(repo) && old.tail === tail && !zSend.owes(repo) && Date.now() - old.read < REREAD) return mail.then(function (l) { old.mail = l; });
     return zGet('/chat/sessions?repo=' + encodeURIComponent(repo)).then(function (r) {
-      var here = (r.sessions || []).filter(function (s) { return low(s.host) === low(r.host); });
-      var live = open.filter(function (x) { return low(x.repo) === repo; }).map(function (x) { return x.name; });
-      var s = here.filter(function (x) { return live.indexOf(x.title) >= 0; })[0] || here[0] || (r.sessions || [])[0];
+      var here = (r.sessions || []).filter(function (s) { return low(s.host) === low(r.host); }), names = mineOf(open, repo).map(function (x) { return x.name; });
+      var find = function (f) { return here.filter(f)[0]; };
+      if (cache[repo] !== was) return; // a session came to be shown meanwhile: the next look is its own
+      var s = live(repo) ? find(function (x) { return x.sessionId === old.session.sessionId; }) || old.session : find(function (x) { return names.indexOf(x.title) >= 0; }) || here[0] || (r.sessions || [])[0];
       if (!s) { cache[repo] = { none: true }; return; }
-      var sig = [s.sessionId, s.messages, s.endedAt, tails[repo] || 0].join('|'), old = cache[repo];
-      var wait = pending.some(function (p) { return p.repo === repo; });
-      // the agents' letters of this repo, both ways: read every tick (a local list), kept beside the thread
-      var mail = zGet('/mail/thread?repo=' + encodeURIComponent(repo)).then(function (m) { return (m && m.letters) || []; }).catch(function () { return old ? old.mail : []; });
-      if (old && old.sig === sig && !wait) return mail.then(function (l) { old.mail = l; });
-      return Promise.all([mail, zGet('/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + (tails[repo] || TAIL) + '&letters=1')]).then(function (r2) {
-        cache[repo] = { sig: sig, session: s, thread: r2[1], mail: r2[0] };
+      var sig = [s.messages, s.endedAt].join('|'), same = old.session && old.session.sessionId === s.sessionId;
+      if (same && old.tail === tail && !zSend.owes(repo) && old.sig === sig) return mail.then(function (l) { old.mail = l; old.session = s; old.read = Date.now(); });
+      return Promise.all([mail, zGet('/memory-session?id=' + encodeURIComponent(s.sessionId) + '&tail=' + tail + '&letters=1')]).then(function (r2) {
+        var th = r2[1] || {}, got = th.messages || [], had = (same && old.thread && old.thread.messages) || [];
+        if (cache[repo] !== was) return;
+        if (got.length) th.messages = had.filter(function (m) { return m.id < got[0].id; }).concat(got).slice(-HOLD); // the rows shown above stay
+        cache[repo] = { sig: sig, tail: tail, read: Date.now(), session: s, thread: th, mail: r2[0] };
       });
     }).catch(function () {}); // no answer: what is on screen stays, the next tick asks again
   }
@@ -190,7 +182,7 @@ var zRooms = (function () {
     if (first.length) Promise.all(first.map(pull)).then(draw);
     if (Date.now() - recentAt > 60000) {
       recentAt = Date.now();
-      zGet('/sessions?limit=200').then(function (d) { recent = lately(d && d.items, Date.now()); }).catch(function () { recentAt = 0; }).then(function () { listed = true; draw(); });
+      zGet('/sessions?limit=200&light=1').then(function (d) { recent = lately(d && d.items, Date.now()); }).catch(function () { recentAt = 0; }).then(function () { listed = true; draw(); });
     }
     Promise.all([
       states, news(), reviews(),
@@ -199,39 +191,6 @@ var zRooms = (function () {
       loading = false;
       if (again) { again = false; refresh(); }
     });
-  }
-
-  /** The members a line is for: the only member, or the ones it names. Pure, given the room's members. */
-  function addressed(text, members) {
-    if (members.length === 1) return members.slice();
-    var at = (low(text).match(/(^|\s)@[^\s@,:;]+/g) || []).map(function (x) { return x.trim().slice(1).replace(/[.!?]+$/, ''); });
-    if (at.indexOf('all') >= 0) return members.slice();
-    return members.filter(function (m) { return at.some(function (a) { return a === m || a === m.replace(/^_+/, ''); }); });
-  }
-  var line = zPasteBox('rmIn');
-  function send() {
-    var text = line.text(), shown = zRoomText.plain(text), r = room();
-    if (!text) return;
-    var to = addressed(shown, r.members);
-    if (!to.length) { zToast(t('rm.noOne'), 'warn'); return; }
-    var lost = to.filter(function (m) { return !cache[m] || !cache[m].session; });
-    if (lost.length) { zToast(t('rm.noSess').replace('{n}', lost.map(nameOf).join(', ')), 'warn'); return; }
-    line.put('');
-    to.forEach(function (m) {
-      var s = cache[m].session, p = { repo: m, role: 'user', body: shown, at: new Date().toISOString(), wait: true };
-      pending.push(p);
-      zSay('/mail/send?to=' + encodeURIComponent((s.host || '') + '/' + m) + '&session=' + encodeURIComponent(s.sessionId), text)
-        .catch(function () { return { ok: false }; })
-        .then(function (x) {
-          if (x.ok) { refresh(); return; }
-          pending = pending.filter(function (y) { return y !== p; });
-          if (!el('rmIn').value) line.put(text); // a line that did not go is given back, not lost
-          zToast(t('rm.fail').replace('{n}', nameOf(m)) + (x.error ? ': ' + x.error : ''), 'warn');
-          drawThread();
-        });
-    });
-    drawThread();
-    el('rmList').scrollTop = el('rmList').scrollHeight;
   }
 
   function form(on) {
@@ -250,9 +209,10 @@ var zRooms = (function () {
   }
   /** Narrow screens: the panel is a drawer over the thread. */
   function drawer(on) { document.querySelector('.rm-grid').classList.toggle('d-rooms', on); }
-  function pick(id) { cur = id; drawer(false); zRoomView.pane(); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} lastHtml = ''; draw(); refresh(); }
+  function pick(id) { cur = id; drawer(false); zRoomView.pane(); try { localStorage.setItem(KEY + '.cur', id); } catch (e) {} draw(); refresh(); }
   /** The company whole ('co'), with no talk beside it, or the talk alone ('chat'). */
-  function look(v) { zRoomView.set(v); zCompany.show(v === 'co'); zCompany.whole(); lastHtml = ''; draw(); refresh(); }
+  function look(v) { zRoomView.set(v); zCompany.show(v === 'co'); zCompany.whole(); draw(); refresh(); }
+  function tell(path) { zSay(path, '').catch(function () { return { ok: false }; }).then(function (r) { if (!r.ok && r.why !== 'idle') zToast(t('rm.noAns'), 'warn'); }); }
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('.screen[data-s="chat"]')) return;
@@ -261,28 +221,27 @@ var zRooms = (function () {
     if ((b = q('[data-view]'))) return look(b.dataset.view);
     if (q('[data-close]')) return look('co');
     if (q('[data-side]')) return drawer();
-    if (q('[data-more]')) { room().members.forEach(function (m) { tails[m] = MORE; }); grew = true; q('[data-more]').disabled = true; return refresh(); }
-    if ((b = q('[data-at]'))) { drawer(false); if (room().members.length > 1) line.put('@' + b.dataset.at + ' ' + line.text()); el('rmIn').focus(); return; }
-    if (q('#rmGo')) return send();
+    if (q('[data-more]')) { room().members.forEach(function (m) { tails[m] = MORE; }); zThread.older(); q('[data-more]').disabled = true; return refresh(); }
+    if ((b = q('[data-at]'))) { drawer(false); if (room().members.length > 1) zSend.to(b.dataset.at); el('rmIn').focus(); return; }
+    if ((b = q('[data-stop]'))) return tell('/chat/stop?session=' + encodeURIComponent(b.dataset.stop));
+    if (q('#rmTerm')) { var v = live(room().members[0]); return v && tell('/chat/window?session=' + encodeURIComponent(v.session) + '&on=' + (v.shown ? 0 : 1)); }
     if (q('#rmNew')) return form(el('rmForm').style.display === 'none');
     if (q('#rmSave')) return save();
     if (q('#rmDel')) { var r = room(); if (r.grp === 'made') zConfirm({ title: t('rm.del'), body: t('rm.delQ').replace('{n}', r.name), okLabel: t('rm.del'), danger: true,
-      onOk: function () { keep(made().filter(function (x) { return x.id !== r.id; })); pick('steward'); } }); return; }
-    if ((b = q('#rmAsk [data-allow]'))) {
-      var card = b.closest('[data-q]');
-      card.style.opacity = '0.5';
-      zSay('/approval/answer?id=' + encodeURIComponent(card.dataset.q) + '&allow=' + b.dataset.allow, card.querySelector('[data-note]').value).then(refresh);
-    }
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.target && e.target.id === 'rmIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+      onOk: function () { keep(made().filter(function (x) { return x.id !== r.id; })); pick('steward'); } }); }
   });
   // Esc closes the talk beside the company; asked first (capture), so a dialog or a popover above it still closes alone
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && document.querySelector('.screen.on[data-s="chat"] .rm-mid.co.open') && !document.querySelector('.dlg-back.on,.zpop:not([hidden])')) look('co');
   }, true);
+  zAsk.start(refresh);
+  zSend.start({
+    members: function () { return room().members; }, session: session, nameOf: nameOf, draw: drawTalk, refresh: refresh,
+    /** A line opened a new session: its talk takes the place of the closed one's. */
+    moved: function (repo, id) { seat(repo, id, ''); },
+  });
   return {
-    addressed: addressed, lately: lately,
+    lately: lately,
     /** The page is on screen: read now, then every tick until the person leaves it. */
     show: function () {
       clearInterval(timer);
@@ -290,9 +249,10 @@ var zRooms = (function () {
       zRoomView.start();
       zCompany.show(zRoomView.co(), function (r) { pick(r === STEWARD ? 'steward' : r === REVIEWER ? 'reviewer' : 'repo:' + r); });
       draw(); // the rooms of last time at once; the lists and the thread fill in as they arrive
+      zLive.start(moved);
       refresh();
       timer = setInterval(function () {
-        if (!document.querySelector('.screen.on[data-s="chat"]')) { clearInterval(timer); timer = null; } else if (!document.hidden) refresh();
+        if (!document.querySelector('.screen.on[data-s="chat"]')) { clearInterval(timer); timer = null; } else if (!document.hidden) { zLive.start(moved); refresh(); }
       }, TICK);
     },
   };

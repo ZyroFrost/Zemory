@@ -1,0 +1,95 @@
+// The box of the Chat page: who a line is for, its way there - typed into the session itself, or a letter where that cannot be (the server decides,
+// plan/45 §6c) - and what comes back when it did not go. Each line has a mark of its own, so one sent again after a broken link is not taken twice.
+var zSend = (function () {
+  'use strict';
+  var X = null, line = zPasteBox('rmIn'), mine = [];
+  var took = '', told = ''; // the words of the terminal's box: as they stand here untouched · as the person was shown them after a line was turned back
+  function el(id) { return document.getElementById(id); }
+  function low(s) { return String(s || '').toLowerCase(); }
+  function mark() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }
+  function letters(s) { return String(s || '').replace(/[^\p{L}\p{N}]+/gu, ''); } // a screen breaks lines where it likes
+  function piece(s) { return /\[(Pasted text|Image) #/.test(s || ''); } // a pasted piece stands as a mark at the terminal: it cannot be typed again
+
+  /** The members a line is for: the only member, or the ones it names. Pure, given the room's members. */
+  function addressed(text, members) {
+    if (members.length === 1) return members.slice();
+    var at = (low(text).match(/(^|\s)@[^\s@,:;]+/g) || []).map(function (x) { return x.trim().slice(1).replace(/[.!?]+$/, ''); });
+    if (at.indexOf('all') >= 0) return members.slice();
+    return members.filter(function (m) { return at.some(function (a) { return a === m || a === m.replace(/^_+/, ''); }); });
+  }
+  function say(key, m) { return t(key).replace('{n}', X.nameOf(m)); }
+  /** A line that did not go is given back, not lost; the words left in the terminal's box come before it. */
+  function back(text, draft) {
+    var now = line.text();
+    line.put([draft, text, now === text ? '' : now].filter(Boolean).join(' '));
+  }
+  function go(m, text, draft, open) {
+    var s = X.session(m), p = { repo: m, role: 'user', body: zRoomText.plain(text), at: new Date().toISOString(), wait: 'chat.waiting', client: mark(), session: s.sessionId, letter: !zLive.view(s.sessionId) };
+    var url = '/mail/send?to=' + encodeURIComponent((s.host || '') + '/' + m) + '&session=' + encodeURIComponent(s.sessionId) + '&client=' + p.client + (draft ? '&draft=' + encodeURIComponent(draft) : '') + (open ? '&open=' + open : '');
+    mine.push(p);
+    (function ask(left) {
+      zSay(url, text).then(done, function () { if (left) setTimeout(function () { ask(left - 1); }, 1500); else done({ ok: false }); });
+    })(3);
+    function done(x) {
+      if (x.ok) {
+        p.letter = !x.live;
+        if (x.session && x.session !== s.sessionId) X.moved(m, x.session); // a new session took it
+        X.refresh();
+        return;
+      }
+      mine.splice(mine.indexOf(p), 1);
+      if (x.why === 'done') { // closed out: the person says whether a new session goes on
+        back(text);
+        zConfirm({ title: t('rm.doneT'), body: say('rm.doneQ', m), okLabel: t('rm.doneOk'), onOk: function () { if (line.text() === text) line.put(''); go(m, text, '', 'new'); X.draw(); } });
+      } else {
+        told = piece(x.draft) ? '' : x.draft || '';
+        back(text, told);
+        zToast(x.why === 'asking' ? say('rm.w_ask', m) : told ? say('rm.w_draft', m) : x.draft ? say('rm.w_paste', m) : say('rm.fail', m) + (x.error ? ': ' + x.error : ''), 'warn');
+      }
+      X.draw();
+    }
+  }
+  function send() {
+    var text = line.text(), members = X.members(), draft = took || told;
+    if (!text) return;
+    var to = addressed(zRoomText.plain(text), members), lost = to.filter(function (m) { return !X.session(m); });
+    if (!to.length) { zToast(t('rm.noOne'), 'warn'); return; }
+    if (lost.length) { zToast(t('rm.noSess').replace('{n}', lost.map(X.nameOf).join(', ')), 'warn'); return; }
+    line.put(''); took = told = '';
+    to.forEach(function (m) { go(m, text, draft); });
+    X.draw();
+    el('rmList').scrollTop = el('rmList').scrollHeight;
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#rmGo')) send(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'rmIn' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+  });
+  return {
+    addressed: addressed,
+    /** What the page gives: { members(), session(repo), nameOf, moved(repo, session), draw, refresh }. */
+    start: function (x) { X = x; },
+    /** The lines on their way, with those the machine holds until it has the memory to open their session. */
+    mine: function (repoOf) {
+      var held = {};
+      zLive.waits().forEach(function (w) {
+        held[w.client] = 1;
+        if (mine.some(function (p) { return p.client === w.client; }) || !repoOf(w.session)) return;
+        mine.push({ repo: repoOf(w.session), role: 'user', body: zRoomText.plain(w.text), at: new Date(w.at).toISOString(), client: w.client, session: w.session });
+      });
+      mine.forEach(function (p) { p.wait = held[p.client] ? 'rm.ram' : 'chat.waiting'; });
+      return mine;
+    },
+    /** Does this repo have a letter that is not read yet? Then its record is read on every tick. */
+    owes: function (repo) { return mine.some(function (p) { return p.repo === repo && p.letter; }); },
+    /** Words left unsent in the terminal's box stand in this one while it holds nothing else, and follow it; `v` = the live session that is read, if one is. */
+    follow: function (v) {
+      var d = v ? v.draft : '';
+      if (d == null) return; // our own hand is typing there
+      if (d) mine = mine.filter(function (p) { return p.session !== v.session || letters(p.body) !== letters(d); }); // a turn stopped at its start gives the line back: nothing is on its way
+      d = piece(d) ? '' : d.replace(/\s*\n\s*/g, ' ').trim();
+      if (el('rmIn').value === took && d !== took) line.put(took = d);
+    },
+    /** The next line starts with who it is for. */
+    to: function (repo) { line.put('@' + repo + ' ' + line.text()); },
+  };
+})();
