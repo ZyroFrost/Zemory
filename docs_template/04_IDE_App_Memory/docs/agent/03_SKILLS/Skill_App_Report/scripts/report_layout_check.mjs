@@ -1163,7 +1163,7 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
     return true;`),
 
   // G. Glossary (§7)
-  rule('rp-glossary', 'a report page has its own glossary that spells out every abbreviation shown on the page, one definition per line', `
+  rule('rp-glossary', 'a report page has its own glossary that spells out every abbreviation shown on the page and names every panel title, card title and column header, one definition per line, each line starting with its term in a capital', `
     if (!vis().length) return true;
     const g = document.querySelector('[data-rp-glossary]');
     if (!g) return 'a report page without its glossary (data-rp-glossary)';
@@ -1171,10 +1171,22 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
     if (!terms.length) return 'an empty glossary';
     const multi = terms.find(e => (txt(e).match(/(^|[\\s·;])[^\\s:=·;]{1,40}\\s*[:=]\\s/g) || []).length > 1);
     if (multi) return 'two definitions on one glossary line: ' + txt(multi).slice(0, 40);
-    const known = new Set(terms.map(e => e.dataset.rpTerm)), common = new Set((g.dataset.rpCommon || '').split(',').filter(Boolean));
+    // (v98) the term of a line is the word the reader sees: it stands first on its own line and starts with a capital - a key
+    // of the code ("source", "plan") shown as the title of a line is no word of the page
+    const fold = s => String(s || '').normalize('NFC').toLowerCase().replace(/\\s+/g, ' ').trim();
+    const odd = terms.find(e => !fold(e.textContent).startsWith(fold(e.dataset.rpTerm)));
+    if (odd) return 'a glossary line that does not start with its own term (the term is the word on the page, never a key of the code): "' + odd.dataset.rpTerm + '" in ' + (odd.textContent || '').trim().slice(0, 40);
+    const low = terms.find(e => /^\\p{Ll}/u.test((e.textContent || '').trim()));
+    if (low) return 'a glossary line that starts with a small letter: ' + (low.textContent || '').trim().slice(0, 40);
+    const known = new Set(terms.map(e => e.dataset.rpTerm)), common = new Set((g.dataset.rpCommon || '').split(',').map(s => s.trim()).filter(Boolean));
     // textContent, not innerText: a header shown in capitals by CSS is still the word written (TỔNG is not T + NG).
     const shown = [...document.querySelectorAll('[data-rp-title], [data-rp-visual] th, .kpi-title, [role=tab]')].map(e => (e.textContent || '').trim()).join(' ');
     for (const w of new Set(shown.match(/\\b[A-Z][A-Z0-9]+\\b/g) || [])) if (!known.has(w) && !common.has(w)) return 'an abbreviation the glossary does not spell out: ' + w;
+    // (v98) every name the reader sees has its line: a panel title, a card title, a column header. A header that is a value of
+    // the data (a month, a store) says so with data-rp-value; a name with a figure in it (a date, "Top 5") is no fixed word
+    const told = fold(terms.map(e => e.textContent).join(' | '));
+    const names = [...document.querySelectorAll('[data-rp-title], [data-rp-visual] thead th:not([data-rp-value]), .kpi-title')].filter(e => e.getClientRects().length).map(e => (e.textContent || '').trim());
+    for (const n of new Set(names)) { if (!/\\p{L}{2}/u.test(n) || /\\d/.test(n) || common.has(n)) continue; if (!told.includes(fold(n))) return 'a name on the page the glossary does not explain: ' + n.slice(0, 40); }
     return true;`),
 
   // H. One view (§8, user 06/11: "dashboards hardly use the grid / list switch, drop it entirely")
@@ -1608,7 +1620,13 @@ export const SELF_TEST = {
     `<div style="position:relative;height:44px">${[0, 30].map((x, k) => `<span data-rp-label style="position:absolute;top:14px;left:${x}px;font-size:10px;line-height:10px;white-space:nowrap;transform:rotate(-45deg)">${k ? '39,58' : '45,61'} tỷ</span>`).join('')}</div>` +
     `<div style="display:flex;gap:12px;height:30px">${[1, 2, 3, 4].map(n => `<span style="flex:1"><span data-rp-tick style="display:inline-block;font-size:10px;transform:rotate(-45deg)">Tuần ${n}</span></span>`).join('')}</div></div></div>` +
     `<nav><a role="tab">Tổng quan</a><a role="tab">Huỷ món</a></nav>` +
-    `<div data-rp-glossary hidden><p data-rp-term="TC">TC (Transaction Count): số hoá đơn</p></div>` +
+    // (v98) every title, card title and column header of the page has its line, the term first and in a capital
+    `<div data-rp-glossary hidden><p data-rp-term="TC">TC (Transaction Count): số hoá đơn</p>` +
+    [['Doanh thu', 'tiền bán hàng của kỳ'], ['Huỷ món', 'món đã gọi rồi huỷ'], ['Bill', 'hoá đơn đã thanh toán'], ['Tỷ trọng', 'phần của tổng'],
+      ['Theo giờ', 'doanh thu chia theo giờ bán'], ['Theo ngày', 'doanh thu chia theo ngày bán'], ['Chi tiết', 'từng nhà hàng một dòng'], ['Nhà', 'nhà hàng'],
+      ['Số', 'số đếm của dòng'], ['Đạt chỉ tiêu', 'doanh thu so với chỉ tiêu của nhà hàng'], ['% Target', 'doanh thu chia cho chỉ tiêu'],
+      ['Theo năm', 'doanh thu chia theo năm'], ['Xếp hạng', 'nhà hàng xếp theo doanh thu'], ['Theo kênh', 'doanh thu chia theo kênh bán'],
+      ['Theo buổi', 'doanh thu chia theo buổi bán'], ['Theo tuần', 'doanh thu chia theo tuần']].map(([k, d]) => `<p data-rp-term="${k}">${k}: ${d}</p>`).join('') + `</div>` +
     `<div data-rp-card data-built style="position:relative;width:auto;margin:10px"><button data-rp-card-flip style="position:absolute;top:4px;right:4px">i</button>` +
     // (v37) the pages in as many even columns as fit at the longest page name with room
     `<ul data-rp-card-pages style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));margin-top:30px"><li>Tổng quan</li><li>Theo giờ</li><li>Theo cửa hàng</li></ul><div data-rp-card-status hidden>ok</div></div>` +
