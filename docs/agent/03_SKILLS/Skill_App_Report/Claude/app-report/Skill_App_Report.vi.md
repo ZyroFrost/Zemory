@@ -1,5 +1,5 @@
 ---
-version: 99
+version: 101
 lang: vi
 ---
 
@@ -169,7 +169,7 @@ lang: vi
   để dòng cuộn trong khung mà dưới trang trống (v17, 14/11). Có hình nằm dưới bảng thì bảng giữ mười dòng. Mười dòng cao hơn vùng dưới thanh trên (`--table-room`) ⇒ hiện số dòng vừa
   vùng đó (v44, Dashboard 30/11 ở D4: dòng hai hàng chữ, mười dòng cần 662 px, vùng chỉ 499). Điện thoại nhận theo độ rộng
   hoặc chiều cao từ 500 px trở xuống (v45, skill app-screens v2). Một màn hình đứng trước (§0): mười dòng làm trang vượt màn hình thì
-  bảng chỉ hiện số dòng mà trang còn chỗ (v85).
+  bảng chỉ hiện số dòng mà trang còn chỗ (v85); phép kiểm đo màn hình đó như rp-one-screen, trả lại phần zoom khi tỉ lệ của khung đang tắt (v101).
 - **Cách cho bảng vừa panel** (v15, cách giữ rp-no-side-scroll): bảng rộng hơn panel ở lề của kit thì dùng lề ô hẹp; đo cả hàng
   một lần, bảng được nới tới cỡ cần chỉ khi mọi panel của hàng vẫn vừa (donut/chart giữ 15rem), không thì tách hàng thành ít dòng
   đều nhất mà panel nào cũng chứa trọn bảng của nó (năm panel: 3 + 2) - không bao giờ giữ tỉ lệ của report bằng cách cắt chữ;

@@ -1,5 +1,5 @@
 ---
-version: 153
+version: 155
 lang: vi
 ---
 
@@ -185,7 +185,7 @@ lang: vi
   được phân trang (v115, mọi app): danh sách có thể quá
   một trang thì không cắt còn N dòng mới nhất, cũng không vẽ hết - API nhận `limit` + `offset` và trả `total`, trang hiện
   `Pager` của khung (khung 1.52.0, `PageCard({pager})`, `usePaged`) dưới các dòng; số dòng mỗi trang (20 · 50 · 100 · 200,
-  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. Mỗi ý một bộ lọc (v117, mọi app): không có hai bộ lọc trên một trang cùng cho chọn những thứ như nhau hoặc chia dòng như nhau; nhóm và các thành viên của nó là một bộ lọc dạng cây (khung 1.54.0 `Option.parent`: chọn nhóm là chọn cả nhóm). Hai trường cùng một khái niệm (tên ngắn và tên đầy đủ của cùng một người, một mã và tên của nó, một nhóm và loại của nó) chỉ giữ một bộ lọc (v119). [filter-dup] Mỗi loại bộ lọc một lần trên một trang (v142, mọi app): không có hai bộ lọc cùng tên, và chỉ MỘT bộ lọc trên trục thời gian (năm, quý, tháng, tuần, ngày, kỳ) - cách chia kỳ (tháng · quý · tuần) và mọi phần của kỳ được chọn ngay trong bộ lọc kỳ (khung 1.77.0 `DateRange` `grains`), không bao giờ là một bộ lọc kỳ thứ hai đứng cạnh; một phần của ngày sinh (tháng sinh) là trường của một người, không phải trục thời gian (v147). [filter-kind] Thẻ lật mặt không làm xê dịch gì khác (v119, mọi app): các mặt không quyết định cỡ thẻ (hai mặt đứng chung một chỗ), trạng thái đang tải của một mặt nằm trong chính mặt đó, không chèn lên trên nội dung, và lúc quay 3D không làm thanh cuộn hiện ra hay biến mất. [flip-steady] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
+  mặc định 50) do từng người chọn theo app, ở Cài đặt > Bố cục > Riêng app này và ngay ở thanh chuyển trang. Mỗi ý một bộ lọc (v117, mọi app): không có hai bộ lọc trên một trang cùng cho chọn những thứ như nhau hoặc chia dòng như nhau; nhóm và các thành viên của nó là một bộ lọc dạng cây (khung 1.54.0 `Option.parent`: chọn nhóm là chọn cả nhóm). Hai trường cùng một khái niệm (tên ngắn và tên đầy đủ của cùng một người, một mã và tên của nó, một nhóm và loại của nó) chỉ giữ một bộ lọc (v119). [filter-dup] Mỗi loại bộ lọc một lần trên một trang (v142, mọi app): không có hai bộ lọc cùng tên, và chỉ MỘT bộ lọc trên trục thời gian (năm, quý, tháng, tuần, ngày, kỳ) - cách chia kỳ (tháng · quý · tuần) và mọi phần của kỳ được chọn ngay trong bộ lọc kỳ (khung 1.77.0 `DateRange` `grains`), không bao giờ là một bộ lọc kỳ thứ hai đứng cạnh, cũng không bao giờ là cụm nút nằm trong panel biểu đồ hay bảng (Tháng · Quý · Năm, Cả kỳ · Theo quý): mọi hình đọc chung một cách chia (v155); một phần của ngày sinh (tháng sinh) là trường của một người, không phải trục thời gian (v147). [filter-kind] Thẻ lật mặt không làm xê dịch gì khác (v119, mọi app): các mặt không quyết định cỡ thẻ (hai mặt đứng chung một chỗ), trạng thái đang tải của một mặt nằm trong chính mặt đó, không chèn lên trên nội dung, và lúc quay 3D không làm thanh cuộn hiện ra hay biến mất. [flip-steady] [card-not-empty] Trang đang hiện hộp lỗi tải của khung (`.message.danger[role=alert]`)
   không có danh sách để lọc: không đòi bộ lọc, và hộp lỗi đó là một khối khi đo lề đều (v108, Audit khi dữ liệu sập). [filter-set] [bar-works] [pad-even]
 - **Cả app co giãn theo cửa sổ từ một khuôn thiết kế** (v50): đã đăng nhập, trang vẽ trên 1920 x 1080 rồi zoom = min(rộng/1920, cao/1080), không quá 1, không dưới
   0,7, nên kéo cửa sổ không làm bố cục xô lệch; điện thoại (768 px trở xuống) không co. Mỗi người tắt được ở Cài đặt › Bố cục
@@ -413,19 +413,25 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
 - **Mọi ngày theo định dạng ngày của người dùng:** ngày mà bề mặt hiện hay nhận (một ô, một bộ lọc, một lịch) theo cài đặt chung
   `date_format` (`vn` dd/mm/yyyy, `us` mm/dd/yyyy) và ngôn ngữ của app - ô ngày và lịch riêng của app (tuần bắt đầu từ thứ Hai),
   không bao giờ là ô ngày của trình duyệt, vốn theo locale của trình duyệt. [date-format]
-- **Khoảng ngày có các kỳ tương đối, như bộ lọc ngày tương đối của Power BI** (v51): cạnh hai ô ngày, mọi khoảng ngày có nút chọn nhanh Tháng
-  này · Tháng trước · Năm nay. Giá trị là TOKEN, không phải hai ngày chết: "tháng này" là tháng của ngày cuối có dữ liệu (hôm nay nếu
-  trang không có ngày đó), tháng này và tháng trước là trọn tháng lịch, năm nay từ 1/1 tới 31/12; ô hiện tên kỳ ("Tháng này
-  (11/2026)"); app lưu token vào cài đặt của người dùng, nên lần sau mở trang là tháng mới nhất; ngày cuối có dữ liệu mới hơn thì
-  kỳ dời theo. [date-relative] Ba nút chọn nhanh là một nhóm nút chuyển của khung (v56) - kính xám có khung khi chưa chọn, nút đang
-  chọn tô màu nhấn có vệt sáng, như nút kiểu xem, không bao giờ là nút viền màu nhấn - trải hết hàng của hai ô ngày, ba phần bằng
-  nhau. [date-quick-even]
-- **Loại chia của kỳ có bốn, theo một thứ tự** (v152): trang nào cho người dùng chọn cách chia kỳ thì các loại chia là tuần ·
-  tháng · quý · năm (value `week`, `month`, `quarter`, `year`), đúng thứ tự đó, trang chỉ đưa những loại nó vẽ được. Chúng nằm
-  trong bộ lọc kỳ duy nhất (filter-kind), là dòng 1 phía trên các nút kỳ nhanh, một nhóm nút chuyển của khung rộng bằng hàng kỳ
-  nhanh và chia đều - bốn loại chia đứng đúng bốn cột bên dưới - và loại đang chọn sáng như nút kỳ nhanh đang chọn. Loại chia
-  trang không vẽ được cho kỳ đang giữ thì làm mờ kèm lý do khi rê chuột (`Option.disabled`, `Option.tip`), không bao giờ ẩn. Khung
-  vẽ toàn bộ (khung 1.84.0, `DateRange` `grains`); app đưa value và tên, không tự vẽ ô chọn loại chia. [date-grain-four]
+- **Khoảng ngày có các kỳ tương đối, như bộ lọc ngày tương đối của Power BI** (v51; sáu nút từ v154): cạnh hai ô ngày, mọi khoảng
+  ngày có ở hàng 1 bốn loại kỳ Tuần · Tháng · Quý · Năm và ở hàng 2 cặp nút của loại đang mở - kỳ trước rồi kỳ này (Tuần trước ·
+  Tuần này, Tháng trước · Tháng này, Quý trước · Quý này, Năm trước · Năm nay). Giá trị là TOKEN, không phải hai ngày chết (`week`,
+  `lastWeek`, `month`, `lastMonth`, `quarter`, `lastQuarter`, `year`, `lastYear`): "tháng này" là tháng của ngày cuối có dữ liệu
+  (hôm nay nếu trang không có ngày đó); tuần chạy từ thứ Hai tới Chủ nhật, tháng và quý là trọn tháng lịch và quý lịch, năm từ 1/1
+  tới 31/12; ô hiện tên kỳ ("Tháng này (11/2026)", "Quý trước (Q3/2026)"); app lưu token vào cài đặt của người dùng, nên lần sau
+  mở trang là kỳ mới nhất; ngày cuối có dữ liệu mới hơn thì kỳ dời theo. App nào lưu token thì nhận đủ tám token, cả ở backend.
+  Khoảng có dạng khác thì gõ hai ngày. [date-relative] Cặp nút chọn nhanh là một nhóm nút chuyển của khung (v56) - kính xám có
+  khung khi chưa chọn, nút đang chọn tô màu nhấn có vệt sáng, như nút kiểu xem, không bao giờ là nút viền màu nhấn - trải hết hàng
+  của hai ô ngày, các phần bằng nhau. [date-quick-even]
+- **Hàng 1 của bộ lọc kỳ là bốn loại kỳ, theo một thứ tự** (v152; ở mọi trang từ v154): tuần · tháng · quý · năm (value `week`,
+  `month`, `quarter`, `year`), đúng thứ tự đó, đủ cả bốn ở mọi trang - kể cả trang không chia số theo loại nào, vì bỏ một loại là
+  mất luôn cặp kỳ nhanh của nó. Chúng nằm trong bộ lọc kỳ duy nhất (filter-kind), phía trên hàng 2, một nhóm nút chuyển của khung
+  rộng bằng hàng 2 và chia đều. Đúng một loại đang mở (`aria-expanded="true"`) và hàng 2 chỉ có cặp nút của loại đó (id
+  `-rel-last<Loại>` rồi `-rel-<loại>`). Bấm một loại thì mở cặp của nó và, ở trang chia số theo loại đó, đặt luôn loại chia; loại
+  chia đang chọn sáng như nút kỳ nhanh đang chọn, loại đang mở mà không phải loại chia thì mang vòng viền màu nhấn. Loại trang
+  không chia được - không có trong `grains`, hoặc đưa kèm `Option.disabled` - thì làm mờ (`data-cut="off"`) kèm lý do khi rê chuột
+  (`Option.tip`, không có thì chữ của khung), không bao giờ ẩn, và bấm vào vẫn mở cặp của nó, loại chia giữ nguyên. Khung vẽ toàn
+  bộ (khung 1.85.0, `DateRange` `grains`); app đưa value và tên, không tự vẽ ô chọn loại chia. [date-grain-four]
 - **Người dùng đọc tên, không đọc mã:** danh sách chọn, bộ lọc, nhãn hay tên hành động hiện tên của giá trị lấy từ từ điển, không
   bao giờ hiện mã lưu (`data_query`, `login_ok`); mã ngoài danh sách đọc là "Hành động khác". Mã hành động là danh sách đóng của
   hệ (hợp đồng app của DB hệ): app giữ danh sách đó, mỗi mã có tên ở mọi ngôn ngữ, và một phép kiểm tĩnh đối chiếu danh sách với
