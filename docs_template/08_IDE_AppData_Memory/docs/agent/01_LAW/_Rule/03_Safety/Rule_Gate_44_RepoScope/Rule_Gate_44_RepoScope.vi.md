@@ -1,12 +1,12 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Chỉ ghi bên trong project đang mở
 
 ## Luật là gì
 Ghi, sửa và các lệnh có ghi chỉ đụng tới thư mục của project đang mở. Project khác được đọc; ghi vào chúng bị cấm trừ khi người
-dùng đã duyệt trong phiên này.
+dùng đã duyệt, trong phiên này hoặc ở phiên khác được trích nguyên văn (`Rule_Gate_61_HookSafetyNet` Do 6).
 
 ## Khi nào áp
 - Sắp ghi, sửa hay chạy một lệnh có ghi.
@@ -16,7 +16,7 @@ dùng đã duyệt trong phiên này.
 ## Phải làm gì
 1. Ở trong thư mục của project đang mở.
 2. Project khác: đọc để tham khảo thì được; mọi lần ghi mặc định bị cấm. Cần đụng vào ⇒ dừng và hỏi trước, nói rõ gì · ở đâu · vì
-   sao; chỉ làm khi đã được duyệt trong phiên này. Có thể có phiên khác đang làm việc ở đó.
+   sao; chỉ làm khi đã được duyệt, ở đây hoặc ở phiên khác được trích nguyên văn (`Rule_Gate_61_HookSafetyNet` Do 6). Có thể có phiên khác đang làm việc ở đó.
 3. Lệnh cấm vẫn giữ kể cả khi ý định là giúp, cứu dữ liệu, hay tiện tay sửa một thứ.
 4. Trong repo tham khảo ⇒ không chạy lệnh ghi vào thư mục làm việc (`zemory init` · `sync` · `reindex` · `archive` ·
    `memory scan`). Muốn lấy chuẩn của nó ⇒ đọc `docs_template/`, rồi chạy lệnh trong repo của mình.

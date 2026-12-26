@@ -2,17 +2,18 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 22
+version: 23
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_11_VerifyClaims]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v22 #f463dc4c8999
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v23 #095ed455e290
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
 ## What
 Writing, editing and commands that write touch only the folder of the project that is open. Other projects can be read; writing
-to them is forbidden unless the requester approved it in this session.
+to them is forbidden unless the requester approved it, in this session or in another one quoted verbatim
+(`Rule_Gate_61_HookSafetyNet` Do 6).
 
 ## When
 - About to write, edit or run a writing command.
@@ -22,7 +23,8 @@ to them is forbidden unless the requester approved it in this session.
 ## Do
 1. Stay inside the open project's folder.
 2. Another project: reading for reference is fine; every write is forbidden by default. Need to touch it ⇒ stop and ask first,
-   saying what · where · why; act only once approved in this session. Another session may be working there.
+   saying what · where · why; act only once approved, here or in another session quoted verbatim (`Rule_Gate_61_HookSafetyNet` Do 6). Another session may be
+   working there.
 3. The ban holds even when the intent is to help, to rescue data, or to fix something on the way.
 4. In a reference repo ⇒ do not run commands that write to the working folder (`zemory init` · `sync` · `reindex` · `archive` ·
    `memory scan`). Want its standard ⇒ read `docs_template/`, then run the command in your own repo.

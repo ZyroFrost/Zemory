@@ -192,8 +192,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.md` | 56 |
 | 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.vi.md` | 50 |
 | 156 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/gate.json` | 366 |
-| 157 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.md` | 64 |
-| 158 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.vi.md` | 56 |
+| 157 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.md` | 65 |
+| 158 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/Rule_Gate_105_HandoffDown.vi.md` | 57 |
 | 159 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown/gate.json` | 196 |
 | 160 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.md` | 59 |
 | 161 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed/Rule_Gate_106_ResumeUnclosed.vi.md` | 52 |
@@ -204,8 +204,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 166 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.md` | 52 |
 | 167 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.vi.md` | 43 |
 | 168 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/gate.json` | 1 |
-| 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 55 |
-| 170 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.vi.md` | 46 |
+| 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 56 |
+| 170 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.vi.md` | 47 |
 | 171 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/gate.json` | 79 |
 | 172 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.md` | 64 |
 | 173 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.vi.md` | 54 |
@@ -249,7 +249,7 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 211 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 83 |
 | 212 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 73 |
 | 213 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/gate.json` | 91 |
-| 214 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 91 |
+| 214 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 93 |
 | 215 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 83 |
 | 216 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/gate.json` | 124 |
 | 217 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.md` | 60 |

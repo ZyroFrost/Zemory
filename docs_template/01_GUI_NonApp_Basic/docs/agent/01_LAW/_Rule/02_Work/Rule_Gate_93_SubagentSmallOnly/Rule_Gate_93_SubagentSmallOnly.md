@@ -1,11 +1,11 @@
 ---
 id: Rule_93
 name: subagent-small-only
-version: 6
+version: 7
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps, Rule_Gate_105_HandoffDown]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v6 #a10382bc406b
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v7 #49aa6bd0be69
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 
@@ -26,7 +26,7 @@ progress shown.
 3. The brief of a subagent names the target and the question only; it never asks the subagent to read standards, templates or
    specs the main session already has.
 4. The person asks for a subagent or a workflow by name for a large job ⇒ it may run once: one-use flag `.allow-agent`, created
-   only after that request in the session.
+   only after that request, typed here or quoted verbatim from another session (`Rule_Gate_61_HookSafetyNet` Do 6).
 5. A handoff down the management tree under `Rule_Gate_105_HandoffDown` (`zemory agent give`) is not a subagent: it runs as a
    session in the receiving repo, with its own ledger, budget, heartbeat and the person's approval. The host's `Agent` tool stays
    under this law on every level of the tree.
@@ -53,3 +53,4 @@ progress shown.
 - Related: `Rule_Gate_11_VerifyClaims` — a subagent's result is checked before it is used
 - Related: `Rule_Keys_03_ShowSteps` — the work shows its steps
 - Related: `Rule_Gate_105_HandoffDown` — a handoff down the tree is not a subagent
+- Related: `Rule_Gate_61_HookSafetyNet` — the person's word counts from every session

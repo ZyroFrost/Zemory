@@ -1,15 +1,15 @@
 ---
 id: Rule_82
 name: mail-gate
-version: 18
+version: 19
 kind: action
 code: 03_Safety
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
 
 ## What
-The agent does not send mail for any reason of its own. Mail goes out only when the requester says clearly, in this session, to send
-this mail to this person.
+The agent does not send mail for any reason of its own. Mail goes out only when the requester says clearly, in this session or in
+another one quoted verbatim (`Rule_Gate_61_HookSafetyNet` Do 6), to send this mail to this person.
 
 ## When
 - The agent is about to run something that can send mail.
@@ -18,7 +18,7 @@ this mail to this person.
 ## Do
 1. Never send mail on your own: not to ask someone a question, not to "check", not as a test to a colleague.
 2. Need information from a person ⇒ ask the session of the repo that owns the work, or tell the requester in one line.
-3. Send only when the requester says clearly in this session: send this mail to this person. Then create the flag `.allow-mail`; the
+3. Send only when the requester says clearly, here or in another session quoted verbatim (`Rule_Gate_61_HookSafetyNet` Do 6): send this mail to this person. Then create the flag `.allow-mail`; the
    flag serves exactly one command.
 4. Scheduled jobs that run on a server by timetable do not go through here; this law guards the agent's commands.
 5. An approved send, or a change of access to a shared file or link, is tried first with the very command that will run, on the machine where it runs; the access of every recipient of a link is checked, not only the owner's (an admin's test opens everything).

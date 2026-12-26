@@ -2,18 +2,18 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 33
+version: 34
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v33 #d4f5462b162b
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v34 #9926e12e8717
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
 ## What
 The text of a law decides; a hook only catches what slips. A hook that lets something through does not make it allowed, and a
 hook that blocks is not a puzzle to get around: a block that asks for permission is cleared by the requester's word — one
-already given in the session, or one asked for.
+already given, in this session or in another one quoted verbatim (Do 6), or one asked for.
 
 ## When
 - A hook passes or blocks an action.

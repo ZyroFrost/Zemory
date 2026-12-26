@@ -1,12 +1,12 @@
 ---
-version: 33
+version: 34
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — Hook là lưới đỡ, không phải bên quyết định; lần chặn được gỡ bằng lời của người dùng
 
 ## Luật là gì
 Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọt. Hook cho qua không có nghĩa là được phép, và hook chặn không phải câu
-đố để tìm đường vòng: một lần chặn đòi quyền được gỡ bằng lời của người dùng — lời đã nói trong phiên, hoặc lời hỏi xin.
+đố để tìm đường vòng: một lần chặn đòi quyền được gỡ bằng lời của người dùng — lời đã nói, trong phiên này hoặc ở phiên khác được trích nguyên văn (Do 6), hoặc lời hỏi xin.
 
 ## Khi nào áp
 - Một hook cho qua hoặc chặn một thao tác.
