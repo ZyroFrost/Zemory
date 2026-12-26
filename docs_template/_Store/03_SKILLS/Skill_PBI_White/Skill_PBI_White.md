@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_White
 name: pbi-white
-version: 21
+version: 22
 aka: pbi-mix
 replaces: [Skill_PBI_Mix]
 type: process
