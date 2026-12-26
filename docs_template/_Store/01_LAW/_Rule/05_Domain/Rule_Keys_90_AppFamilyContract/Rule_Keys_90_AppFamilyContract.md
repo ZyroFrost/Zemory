@@ -1,7 +1,7 @@
 ---
 id: Rule_90
 name: app-family-contract
-version: 15
+version: 16
 kind: judgment
 code: 05_Domain
 checked: [Rule_Gate_35_OneHome, Rule_Keys_80_SharedChangeImpact, Skill_App_Base, Skill_Db_Base, Skill_Task_VmAutomation, Struc_Repo_SystemManager, Struc_Repo_AppData, Skill_App_SneatGlass, Frontend_173_Shell, Skill_Harness_RuleGate]
@@ -49,7 +49,8 @@ Why a law of its own: `Rule_Gate_35_OneHome` asks for one home per thing but nam
    and the links to the apps. Every app serves its own frontend and its own backend under its own path; the `system-manager` never
    hosts an app's pages or business API, and apps never call each other through it. What two apps share is the family's database.
 6. The frame of the surface is ONE package kept by the `system-manager` and published as numbered builds. Every app wears the
-   build whose number it pins and builds only the content of its pages; it never draws or patches a part of the frame — a fault of
+   newest build (`latest`; a number is pinned only to hold one build for a rollback, `Rule_Gate_76_DeployChecksFrame` Do 7) and
+   builds only the content of its pages; it never draws or patches a part of the frame — a fault of
    the frame is fixed and published by the `system-manager`, a part the app needs is added to the frame.
 7. How each duty is done: `Skill_App_Base` § An app of a family (the role frame, the log row, the shared sign-in, the cases),
    `Skill_App_Shell` and `Skill_App_ShellUse` (the frame).
@@ -70,7 +71,7 @@ Why a law of its own: `Rule_Gate_35_OneHome` asks for one home per thing but nam
 ## Links
 - Implements: `Skill_App_Base` — how an app of a family is built
 - Implements: `Skill_App_Shell` — the system-manager keeps and publishes the frame
-- Implements: `Skill_App_ShellUse` — an app wears the frame at the number it pins
+- Implements: `Skill_App_ShellUse` — an app wears the newest build of the frame; a pinned number only holds one build for a rollback
 - Implements: `Skill_App_SneatGlass` — which part of the kind the frame builds, which the app
 - Repo declares: `Cons_Gate_11_WriteBoundary` — the app writes data only, never structure
 - Related: `Rule_Gate_35_OneHome` — one thing, one home

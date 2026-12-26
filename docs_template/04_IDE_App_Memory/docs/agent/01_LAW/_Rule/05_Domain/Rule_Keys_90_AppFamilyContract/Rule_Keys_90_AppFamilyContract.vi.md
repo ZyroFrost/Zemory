@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Keys_90_AppFamilyContract — App của một hệ dùng một DB chung, một đăng nhập chung, một màn quản trị chung và mã log của hệ
@@ -42,7 +42,8 @@ Vì sao thành luật riêng: `Rule_Gate_35_OneHome` đòi mỗi thứ một nh�
 5. `system-manager` chỉ giữ phần chung: cổng (một địa chỉ, mỗi app một đường dẫn), đăng nhập, màn quản trị và đường dẫn tới các
    app. Mỗi app tự phục vụ frontend và backend của mình dưới đường dẫn riêng; `system-manager` không bao giờ chứa trang hay API
    nghiệp vụ của app, và các app không gọi nhau qua nó. Thứ hai app dùng chung là DB của hệ.
-6. Khung giao diện là MỘT gói do `system-manager` giữ và phát thành các bản đánh số. Mỗi app mang bản có số nó ghim và chỉ dựng
+6. Khung giao diện là MỘT gói do `system-manager` giữ và phát thành các bản đánh số. Mỗi app mang bản mới nhất
+   (`latest`; chỉ ghim một số để giữ một bản khi cần quay lui, `Rule_Gate_76_DeployChecksFrame` Do 7) và chỉ dựng
    nội dung trang của mình; nó không bao giờ tự vẽ hay vá một phần của khung — lỗi của khung do `system-manager` sửa và phát, phần
    app cần thì được thêm vào khung.
 7. Cách làm từng nghĩa vụ: `Skill_App_Base` § App của một hệ (khung quyền, dòng nhật ký, đăng nhập chung, các ca),
@@ -64,7 +65,7 @@ Vì sao thành luật riêng: `Rule_Gate_35_OneHome` đòi mỗi thứ một nh�
 ## Liên kết
 - Thi hành: `Skill_App_Base` — cách dựng một app của hệ
 - Thi hành: `Skill_App_Shell` — repo quản hệ giữ và phát khung
-- Thi hành: `Skill_App_ShellUse` — app mang khung ở bản nó ghim
+- Thi hành: `Skill_App_ShellUse` — app mang bản khung mới nhất; số ghim chỉ để giữ một bản khi cần quay lui
 - Thi hành: `Skill_App_SneatGlass` — phần nào của kiểu do khung dựng, phần nào do app
 - Repo khai: `Cons_Gate_11_WriteBoundary` — app chỉ ghi dữ liệu, không ghi cấu trúc
 - Liên quan: `Rule_Gate_35_OneHome` — một thứ một nhà
