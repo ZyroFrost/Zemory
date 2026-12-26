@@ -1,7 +1,7 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 17
+version: 18
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
@@ -19,6 +19,7 @@ the newest build is a warning, not a block.
 
 ## When
 - Running the deploy script of an app that pins a frame build (`deploy*.ps1` · `deploy*.sh`), not a dry check or a rollback.
+- Running a browser check of such an app by hand, or asking another session to run one.
 
 ## Do
 1. The deploy installs first, then runs the browser check on the build that shipped (how: `Skill_App_ShellUse` §6). Red ⇒ the
@@ -33,6 +34,11 @@ the newest build is a warning, not a block.
    It covers every page the app's own menu links to: an own check that walks a list of pages calls `pagesCover` of
    `scripts/pages_cover.mjs` (a menu page missing from the list, or an `--only` that names none, is red); the family's runner
    walks the menu itself.
+   The check after the install takes only the pages the build touches, at every screen of `REQUIRED_SCREENS`, light and dark as
+   before: a page whose own files changed; for a shared part that changed (the frame, a shared component, shared CSS), one sample
+   page of each board stands for all the pages that use it. The list is worked out from the change between the build that ran and
+   the one installed, and printed before the check. A page the build did not touch is not checked again. The check of every page
+   runs only when the owner asks for it.
 4. Never add a switch that skips the check (`-SkipLive`, `-NoCheck` ...), and never run the deploy with one. The check runs
    after the install, never not at all.
 5. The pin stays at or above the floor in `shell_floor.json` beside this rule. The system manager raises the floor when a
@@ -47,12 +53,19 @@ the newest build is a warning, not a block.
    component never hand-draws what the frame or the app's one kit has - a column width of the grid (panels stand in
    `.panel-grid`), a height in `vh`, a table not handed to the frame (`data-resize-id`), a figure card outside the app's card
    component. A part the frame lacks is asked of the system manager (`Skill_App_ShellUse`), never drawn in the app.
+9. Before the install, a check by hand measures only what the change touched: the pages changed, at one screen, in one theme. A
+   page that is green is not measured again until it changes. Several fixes are gathered and shipped as one build; no install
+   waits for a run at every screen, and no session asks another to measure a page the change did not touch.
 
 ## Example
 - Situation: a report app's deploy script runs its unit tests and the build, then ships.
 - ✗ Wrong: deploy; the pages were never drawn against the frame's rules, and a page bar out of size goes live.
 - ✓ Right: the deploy installs, then runs `scripts/sneat_check.mjs` on the mock built from the same commit, which imports `RULES`,
   `PROBES`, `DIALOG_RULES` and the report `RULES`; a red reports the deploy failed and is fixed and shipped again at once.
+- Situation: one filter of one report page was fixed.
+- ✗ Wrong: measure every page of two boards, light and dark, then the 7 screens, before the build ships.
+- ✓ Right: `node test/report_check.mjs --only ops01/all/guests --screens D1 --themes dark`, green ⇒ install; the deploy then
+  measures the pages the build touched at the 7 screens.
 
 ## Check
 - The hook blocks the run of a deploy script in a repo with `frontend/config/shell.json` when: what the script runs (the `.mjs`
@@ -75,6 +88,7 @@ the newest build is a warning, not a block.
   `taskkill /IM` · `pkill` · `killall` · `kill-port` · `fuser -k` · `lsof -ti … | xargs kill` · a port lookup piped into
   `Stop-Process`) is blocked; stopping a saved id with its tree passes (Do 6).
 - What the hook cannot see (the check run but its result ignored) is the deploy script's own gate, judged by the owner.
+- Do 3, the pages the build touches; judgment: the list the deploy prints is read against the change it names.
 - The same hook blocks, once per session, a deploy whose frame pin is a number below `latest`, so an app goes back to taking the frame from the server (Do 7).
 
 - Guard hook `hook_build.cjs`: a new line of a page or component of an app (`frontend/src/**.tsx|jsx`, a repo with
@@ -83,6 +97,12 @@ the newest build is a warning, not a block.
 - At a commit `hook_build.cjs` is asked again about every source file it changes, whoever wrote the lines - a shell command, a script, a
   session of another repo, a person - and what it finds is said as a reminder: the commit goes on. A file only moved, or laid by HS,
   is not judged.
+- Guard hook `hook_run.cjs`: a command that runs `report_check.mjs` or `sneat_check.mjs` by hand is blocked when it names no page
+  (`--only`, `--page`), not exactly one screen (`--screens`, `--screen`) or, for `report_check.mjs`, not exactly one theme
+  (`--themes`). Passed: `--changed-since <commit>` · the run a deploy script starts itself · a wider run the requester asked for,
+  whose command ends with `# asked: "<their words>"` (Do 9).
+- Do 9, gathering fixes and what another session is asked to measure; judgment: read from the letters and the ledger.
+
 ## Links
 - Implements: `Skill_App_ShellUse` — an app wears the frame and runs its check
 - Related: `Skill_App_SneatGlass` — the shared rules of the frame
