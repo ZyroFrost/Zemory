@@ -53,13 +53,17 @@ export function shorten(text: string, max: number): string {
   return `${t.slice(0, head).trimEnd()}\n[… ${t.length - max} characters left out …]\n${t.slice(head - max).trimStart()}`;
 }
 
-/** What the person had in front of them: the agent's last text whole, and from the texts before it the lines that name the part or ask. */
+/** Asks for their word without a question mark: a list that ends in "type ok". Read for the dossier alone; the guard keeps its own, narrower reading. */
+const WAITS = /(?:cần|chờ|đợi|nhờ)\s+bạn\s+(?:gõ|trả lời)|(?:gõ|type|reply)\s+[`"'“*]*(?:ok|duyệt|yes)(?![\p{L}\p{N}])/iu;
+/** What the person had in front of them: the agent's last text whole, and from the texts before it the lines that name the part or ask. When the last text
+ *  asks nothing (a line of work typed while they were reading), the newest one that did stands whole too: a yes says nothing without the list it answers. */
 function before(texts: string[], about: (t: string) => boolean, max: number): string {
   const said = toThem(texts);
-  const last = said[said.length - 1] ?? "";
-  const lines = said.slice(0, -1).flatMap((t) => t.split("\n")).map((l) => l.trim()).filter((l) => l && (about(l) || OFFERS.test(l)) && !last.includes(l));
+  const last = said[said.length - 1] ?? "", asks = (t: string): boolean => OFFERS.test(t) || WAITS.test(t);
+  const asked = asks(last) ? "" : [...said].reverse().find(asks) ?? "";
+  const lines = said.slice(0, -1).flatMap((t) => t.split("\n")).map((l) => l.trim()).filter((l) => l && (about(l) || OFFERS.test(l)) && !last.includes(l) && !asked.includes(l));
   const kept = [...new Set(lines)].slice(-8).map((l) => shorten(l, 400));
-  return [...(kept.length ? [`(earlier in that turn)\n${kept.join("\n")}`] : []), ...(last ? [shorten(last, max)] : [])].join("\n---\n") || "(nothing)";
+  return [...(kept.length ? [`(earlier in that turn)\n${kept.join("\n")}`] : []), ...(asked ? [`(what it had asked of them)\n${shorten(asked, max)}`] : []), ...(last ? [shorten(last, max)] : [])].join("\n---\n") || "(nothing)";
 }
 
 /** Their words from other sessions that are shown: the ones the hand-in stands on, those that speak of the part, or of a law or skill, before the rest; in the order they were relayed. */

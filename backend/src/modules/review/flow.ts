@@ -79,8 +79,10 @@ function giveBack(r: LawReview, reason: string, more: Partial<LawReview> = {}): 
 
 /** Do the tests that come with it, which git does not hold, still stand as they were handed in? */
 const sameTests = (r: LawReview, tree: string): boolean => existsSync(tree) && (r.tests ?? []).join() === testsChanged(tree).join() && testsSha(tree, r.tests ?? []) === r.testsSha;
+/** A copy a set holds of a part of HS: the checks themselves lay these down, and they are made anew once the change is merged. */
+const SET_COPY = /^docs_template\/(?!_Store\/)/;
 /** And its folder: what is checked there is what will be merged. */
-const asHandedIn = (r: LawReview, tree: string): boolean => sameTests(r, tree) && git(tree, "rev-parse", "HEAD") === r.head && !git(tree, "status", "--porcelain");
+const asHandedIn = (r: LawReview, tree: string): boolean => sameTests(r, tree) && git(tree, "rev-parse", "HEAD") === r.head && changedIn(tree).every((f) => SET_COPY.test(f));
 const MOVED = "Nhánh hoặc bài kiểm đã đổi sau khi nộp, nên bản được nộp không còn nguyên. Commit rồi nộp lại bản mới.";
 
 /** `zemory gates review <id>`: one review from start to end, inside the hidden process. `judge` and `check` are swapped by tests. */
