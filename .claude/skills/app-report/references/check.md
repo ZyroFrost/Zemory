@@ -92,7 +92,7 @@
     value label), not only when first put on the page: the marks and their value labels (`[data-rp-mark]`, `[data-rp-label]`)
     are figures, and a style change counts on a mark only (Dashboard `useFxOnView`). [fx-bar-redraw] of `fxLive` (desktop)
     halves one horizontal bar in view and expects its `rp-fx-grow-x` to run again within 1.5 s; [fx-update-replay] counts a
-    mark's length and its value label as a changed figure. Measured 09/12 (Dashboard, IC_02 Stores and Violations): bars
+    mark's length and its value label as a changed figure, and leaves out a panel under 5 % in view that holds its effects after the pick. Measured 09/12 (Dashboard, IC_02 Stores and Violations): bars
     replaying after an in-place change 0/3 before, 3/3 after.
 - **v62 (a department repo 10/12, every repo of the family): a click inside a panel moves no panel, and plays an effect.**
   - A control inside a panel - a row folded or opened, a period or grain switch, show all, a sort - changes the size or the

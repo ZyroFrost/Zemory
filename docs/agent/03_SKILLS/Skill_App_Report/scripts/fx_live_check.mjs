@@ -93,7 +93,8 @@ const UPDATE_REPLAY = `(async () => { ${NAME}
   pt.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window}));
   // A heavy page computes the pick for over a second before it draws (OPS_01 Daily 05/12: the main thread stood 1.35 s): judged
   // once every changed visual has played, or after 4 s.
-  const late = () => [...before].filter(([v, s]) => v.isConnected && sig(v) !== s && !window.__fxPlayed.has(v));
+  // Held is read again after the pick: a panel seen once and then left under 5 % in view is held only when its new figures come.
+  const late = () => [...before].filter(([v, s]) => v.isConnected && sig(v) !== s && v.dataset.rpFx !== 'wait' && !window.__fxPlayed.has(v));
   for (let t = 0; t < 4000; t += 100) { await wait(100); if (t >= 600 && !late().length) break; }
   const jumped = late().map(([v]) => name(v));
   await wait(400); window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); await idle(800);

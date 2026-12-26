@@ -1,5 +1,5 @@
 ---
-version: 101
+version: 102
 lang: vi
 ---
 
@@ -464,7 +464,7 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   - Bar xếp hạng và bar xếp chồng chạy lại hiệu ứng mọc ngang mỗi khi được vẽ lại tại chỗ (độ dài đổi, nhãn số đổi), không chỉ
     lúc mới gắn vào trang: mark và nhãn số của nó (`[data-rp-mark]`, `[data-rp-label]`) là số, và đổi style chỉ tính trên
     mark (Dashboard `useFxOnView`). [fx-bar-redraw] của `fxLive` (desktop) rút một thanh ngang trong màn hình còn một nửa và
-    đòi `rp-fx-grow-x` chạy lại trong 1,5 s; [fx-update-replay] tính độ dài của mark và nhãn số của nó là số đã đổi. Đo 09/12
+    đòi `rp-fx-grow-x` chạy lại trong 1,5 s; [fx-update-replay] tính độ dài của mark và nhãn số của nó là số đã đổi, bỏ qua panel ló dưới 5% đang giữ hiệu ứng sau cú bấm. Đo 09/12
     (Dashboard, IC_02 Stores và Violations): thanh chạy lại sau khi đổi tại chỗ 0/3 trước, 3/3 sau.
 - **v62 (một repo phòng ban 10/12, mọi repo trong hệ): bấm trong một panel không xê dịch panel nào, và có hiệu ứng.**
   - Một nút bên trong panel - gập mở dòng, đổi kỳ hay hạt thời gian, xem tất cả, sắp xếp - không đổi cỡ hay vị trí của panel nào
