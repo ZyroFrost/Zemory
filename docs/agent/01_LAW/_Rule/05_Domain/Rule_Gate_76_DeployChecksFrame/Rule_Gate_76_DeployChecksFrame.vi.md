@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -50,7 +50,8 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 
 ## Máy kiểm
 - Hook chặn việc chạy script deploy trong repo có `frontend/config/shell.json` khi: những gì script chạy (các file `.mjs` và `.py`
-  nó nêu, các script `npm run`, và những gì chúng chạy hay import, sâu ba tầng; comment không tính) không nạp các tên chung · app có
+  nó nêu, các script `npm run`, và những gì chúng chạy hay import, sâu ba tầng; comment không tính) không nạp các tên chung · phép kiểm
+  riêng của app (không phải runner của hệ) không nạp `pagesCover` của `pages_cover.mjs` · app có
   `data-rp-page` mà luật báo cáo, `fxLive` hay `REQUIRED_SCREENS` không được nạp · lệnh mang một công tắc bỏ phép kiểm (`-Skip…` ·
   `-No…` kể cả `-SkipVerify`, cả bên trong `powershell -Command "& …"`) hay một biến môi trường làm vậy (`$env:SKIP_LIVE='1'`,
   `SKIP_LIVE=1 …`) · `-Revert` không nêu commit, hoặc nêu một thứ không phải commit của repo · bản ghim thấp hơn `floor`. Một lần
@@ -75,8 +76,8 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
   trong file không định nghĩa thành phần thẻ thì bị chặn; dòng bình luận không bị xét (Do 8).
 - Lúc commit, `hook_build.cjs` soi lại mọi file mã mà commit đó đổi, dòng do ai viết cũng vậy - lệnh shell, script, phiên của repo khác, hay
   người - và chỉ nhắc điều nó thấy: commit vẫn đi tiếp. File chỉ dời chỗ, hoặc do HS đặt vào, thì không xét.
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
-- Related · Liên quan: `Skill_App_SneatGlass` — the shared rules of the frame · luật chung của khung
-- Related · Liên quan: `Skill_App_Report` — the report rules · luật trang báo cáo
-- Related · Liên quan: `Rule_Keys_90_AppFamilyContract` — an app wears the build it pins · app mang bản khung nó ghim
+## Liên kết
+- Thi hành: `Skill_App_ShellUse` — app mang khung và chạy bộ kiểm của nó
+- Liên quan: `Skill_App_SneatGlass` — luật chung của khung
+- Liên quan: `Skill_App_Report` — luật trang báo cáo
+- Liên quan: `Rule_Keys_90_AppFamilyContract` — app mang bản khung nó ghim

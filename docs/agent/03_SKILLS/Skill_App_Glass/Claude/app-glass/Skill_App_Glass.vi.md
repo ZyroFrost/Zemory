@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 
@@ -115,5 +115,5 @@ Kiểu kế tiếp dựng trên cùng các luật này.
 - Phép kiểm: bài kiểm trình duyệt của repo báo đỏ khi trang có ô tìm riêng, thanh công cụ sai thứ tự, hộp thoại có ô tick hoặc ô
   nhập không phải kính, nhãn đè lên chữ, và chữ đã gõ bị Lưu bỏ mất.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved in the template before it is ported · kiểu được duyệt trên template trước khi chép sang app

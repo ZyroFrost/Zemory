@@ -1,8 +1,8 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
-# Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
+# Rule_Gate_79_HarnessEdit — Sửa HS phải được người dùng cho phép; luật mà vi phạm không đảo được thì phải có chốt máy
 
 ## Luật là gì
 HS (`docs_template/_Store`) và các file harness không luật nào khác giữ (`docs/plan/`, `AGENTS.md`, `CLAUDE.md`) chỉ đổi khi người
@@ -80,3 +80,8 @@ repo không bao giờ sửa bản chép.
   chuyển lời nêu tên. Câu hỏi, câu điều kiện, câu phủ định và câu nằm trong ngoặc kép không tính. Không có cờ; viết lại dòng đó thì qua. Máy chỉ
   kiểm câu trích có thật, không xét câu đó có đúng là duyệt việc ấy không: phần đó người dùng đọc (Do 5).
 - Do 3, 4; judgment: ai viết một câu trong plan hay luật, và vi phạm nào không đảo được, đọc từ lịch sử và luật; `zemory gates` (`Rule_Gate_73_GateEveryRule`) đếm chốt của luật.
+
+## Liên kết
+- Thi hành: `Skill_Harness_RuleGate` — chọn và dựng chốt máy
+- Liên quan: `Rule_Gate_83_HarnessFromStore` — phía repo của harness
+- Liên quan: `Rule_Gate_61_HookSafetyNet` — một cờ chỉ cho qua đúng một việc đã duyệt

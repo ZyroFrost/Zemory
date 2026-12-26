@@ -1,10 +1,10 @@
 ---
 id: Skill_Harness_Reshape
 name: harness-reshape
-version: 6
+version: 7
 type: process
 description: Move a repo onto a standard set from the store - measure what the repo has of its own, bring it up to the store first, assemble in two phases, remove the copies that hold nothing of their own, and accept with measurements and a real run. Use whenever a repo moves to the folder harness, changes set, or takes a large store update. Vietnamese triggers - "nắn repo", "áp chuẩn", "áp bộ", "chuyển sang bộ", "reshape", "đưa repo về chuẩn".
-from: _Store/03_SKILLS/Skill_Harness_Reshape @v6 #23180a762f6a
+from: _Store/03_SKILLS/Skill_Harness_Reshape @v7 #e6ddd8dd60fa
 ---
 
 # harness-reshape — bringing a repo onto a standard set
@@ -72,5 +72,5 @@ from: _Store/03_SKILLS/Skill_Harness_Reshape @v6 #23180a762f6a
 - Deleting a copy that still has own lines.
 - Applying while the tool comparison still differs.
 
-## Implements · Thi hành luật
-- `Rule_Gate_83_HarnessFromStore` — bringing a repo onto the store's harness and syncing it down · đưa repo về harness của HS và đồng bộ xuống
+## Implements
+- `Rule_Gate_83_HarnessFromStore` — bringing a repo onto the store's harness and syncing it down

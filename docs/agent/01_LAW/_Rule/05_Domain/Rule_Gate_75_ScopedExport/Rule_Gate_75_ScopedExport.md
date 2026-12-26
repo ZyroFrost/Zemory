@@ -1,11 +1,11 @@
 ---
 id: Rule_75
 name: scoped-export
-version: 5
+version: 6
 kind: action
 code: 05_Domain
 checked: [Skill_App_Export, Skill_App_Base, Rule_Keys_90_AppFamilyContract, Rule_Keys_87_NoSilentBlankPage]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_75_ScopedExport @v5 #4dce23c5dc1c
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_75_ScopedExport @v6 #73953915bcbd
 ---
 # Rule_Gate_75_ScopedExport — Data leaves an app as a file only with a scope, picked columns, a chosen format and a log row
 
@@ -62,6 +62,6 @@ them holds the duty of an export.
 - Do 1, 2, 5; judgment: the dialog, the backend's refusals and the tests live in each app and are proven by that app's own
   backend and browser tests (`Skill_App_Export`); zemory's hooks see only the file answer, its log call and its cache header.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Export` — the routes, the dialog and the tests · các route, hộp thoại và test
-- Related · Liên quan: `Rule_Keys_90_AppFamilyContract` — the family's log codes · mã log của họ app
+## Links
+- Implements: `Skill_App_Export` — the routes, the dialog and the tests
+- Related: `Rule_Keys_90_AppFamilyContract` — the family's log codes

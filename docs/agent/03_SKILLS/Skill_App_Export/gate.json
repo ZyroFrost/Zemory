@@ -1,5 +1,5 @@
 {
-  "trigger": "xuất csv · xuất excel · xuất file · tải danh sách · export · tải về",
+  "trigger": "exporting CSV or Excel · exporting a file · downloading a list",
   "prompt": {
     "kind": "app-export",
     "re": "\\b(xuat (ra )?(csv|excel|xlsx|file|tep|danh sach|du lieu)|tai (ve )?(danh sach|file|tep)|export(s|ing)?\\b|download (the )?list|nut xuat)|\\b(tai (ve|xuong)|download (csv|excel|file))\\b|\\b((luu|dat ten|chia se|share) (cac |lai )?(form|mau|bieu mau) xuat|(form|mau|bieu mau) xuat( excel| du lieu)?|cot bang|mix (nhieu )?cot)\\b",

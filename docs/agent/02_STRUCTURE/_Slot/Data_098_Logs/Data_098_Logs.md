@@ -2,13 +2,13 @@
 id: Slot_98
 aka: 03-98
 name: logs
-version: 4
+version: 5
 path: data/logs/
-from: _Store/02_STRUCTURE/_Slot/Data_098_Logs @v4 #23974e0a04aa
+from: _Store/02_STRUCTURE/_Slot/Data_098_Logs @v5 #ee79a04b9d28
 ---
 # Data_098_Logs logs — log file
 
-- Vai trò: Log FILE; code logger ở `backend/src/logging/`. Là log debug — khác audit trail.
+- Role: Log FILES; the logger code is in `backend/src/logging/`. Debug logs — not the audit trail.
 
 ## Check
 

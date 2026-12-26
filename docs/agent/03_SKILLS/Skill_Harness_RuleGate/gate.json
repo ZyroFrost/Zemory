@@ -1,5 +1,5 @@
 {
-  "trigger": "được duyệt thêm hoặc sửa luật, khung hiến pháp, chốt máy",
+  "trigger": "an approved change of a law, a constitution frame or a machine check",
   "prompt": {
     "kind": "rule-gate",
     "re": "\\b(them luat|viet luat|sua luat|dung cong|chot may|xep nha luat|bo sung (vao )?(hs|luat|cong|tu khoa)|sot luat|luat \\w+ (bi )?sot|(mo hinh|model) (search|rag|do)( luat)?|rag do|luat rag|(them|bo sung|mo duong them) (cac )?tu khoa|tu khoa (bi )?sot|(cong|cua) (kiem|nhac) (bi )?sot|add (a )?(rule|keyword)|missed (rule|keyword|reminder))\\b|\\b((them|sua) skill|skill (khong|chua) (tu )?(bat|kich hoat|mo))\\b",

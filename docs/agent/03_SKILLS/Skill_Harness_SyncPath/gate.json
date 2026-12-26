@@ -1,5 +1,5 @@
 {
-  "trigger": "sắp gọi một việc là XONG · thêm lớp lưu/chỉ mục/bí mật mới · bàn giao sang máy khác",
+  "trigger": "about to call something DONE · adding a storage, index or secret layer · handing over to another machine",
   "prompt": {
     "kind": "sync-path",
     "re": "\\b(dong bo 2 may|may thu hai|ban giao may|may kia|sync da may|pull ve may)\\b|\\b(ket giua (2|hai) may|dong bo (2|hai) may|may thu (2|hai))\\b",

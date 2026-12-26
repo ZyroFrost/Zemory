@@ -1,5 +1,5 @@
 {
-  "trigger": "kiểu sneat · khung sneat · mẫu sneat · template sneat · menu theo app · trang chủ launcher",
+  "trigger": "the Sneat kind · the Sneat frame · the Sneat template · a menu per app · the launcher home page",
   "prompt": {
     "kind": "app-sneat",
     "re": "\\b(sneat|kieu sneat|khung sneat|mau sneat|template sneat|menu theo app|launcher|chuyen app|thanh tren chung)\\b",

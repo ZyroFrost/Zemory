@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Chỉ ghi bên trong project đang mở
@@ -76,8 +76,8 @@ dùng đã duyệt trong phiên này.
 - Guard không thấy được đường dẫn dựng lúc chạy hay giấu trong script ⇒ phần chữ của luật quyết. Cơ chế và danh sách miễn: các ghi
   chú về guard trong `02_STRUCTURE/_Host/IDE`.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Structure` — the scope line and the grants of a host · dòng scope và quyền cấp của repo chủ
-- Implements · Thi hành: `Skill_Harness_RepoMove` — moving a repo writes outside the working repo · dời repo là ghi ngoài repo đang làm
-- Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — a repo's harness changes only through HS · harness của repo chỉ đổi qua HS
-- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — what the guard cannot see · thứ guard không thấy
+## Liên kết
+- Thi hành: `Skill_Harness_Structure` — dòng scope và quyền cấp của repo chủ
+- Thi hành: `Skill_Harness_RepoMove` — dời repo là ghi ngoài repo đang làm
+- Liên quan: `Rule_Gate_83_HarnessFromStore` — harness của repo chỉ đổi qua HS
+- Liên quan: `Rule_Gate_61_HookSafetyNet` — thứ guard không thấy

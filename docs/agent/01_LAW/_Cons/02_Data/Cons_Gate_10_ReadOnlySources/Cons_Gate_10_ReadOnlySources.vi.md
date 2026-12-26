@@ -1,8 +1,8 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
-# Cons_Gate_10_ReadOnlySources — Outside sources are read-only
+# Cons_Gate_10_ReadOnlySources — Nguồn ngoài chỉ được đọc
 
 ## Luật là gì
 Mọi repo liệt kê trong `Cons.md` của khung này từng hệ bên ngoài mà sản phẩm đọc (cơ sở dữ liệu · API · thư mục dùng chung · hộp
@@ -30,3 +30,7 @@ thư · dịch vụ), cách đọc được phép, và ngoại lệ ghi nếu c�
 ## Máy kiểm
 - `conform` đỏ khi `Cons.md` thiếu, chưa viết, hoặc còn dấu mẫu `<…>`.
 - Guard đọc cột `Server` làm danh sách máy chủ SQL được phép (`allowedSqlServers`).
+
+## Liên kết
+- Liên quan: `Rule_Gate_10_DestructiveOps` — đầu vào gốc chỉ đọc
+- Liên quan: `Cons_Gate_11_WriteBoundary` — sản phẩm được ghi vào đâu

@@ -1,5 +1,5 @@
 {
-  "trigger": "repo lệch chuẩn, cần nắn lại",
+  "trigger": "the repo is off the standard and has to be brought back",
   "prompt": {
     "kind": "harness-reconcile",
     "re": "\\b(sap xep lai|don lai thu muc|nan ve chuan|lon xon|ap chuan vao)\\b|\\b(don repo|reorgani[sz]e)\\b",

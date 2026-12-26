@@ -3,12 +3,12 @@ id: Skill_App_AssetsPull
 aka: dev-assets-pull
 name: app-assets-pull
 replaces: [Skill_Dev_AssetsPull]
-version: 3
+version: 4
 type: process
 installs: [scripts/assets_pull.mjs]
 checked: [Skill_App_Base, Skill_PBI_Base, Skill_Task_Pull]
 description: Take the organisation's shared logos, icons, backgrounds, images, fonts and colours from `_Design\Assets\` into this repo as committed copies, and check the copies still match the source. Use when an app needs a logo or icon, when the shared design changed, or before a release. Vietnamese triggers - "lấy logo", "lấy icon", "cập nhật logo", "bộ icon", "tài nguyên giao diện", "assets chung".
-from: _Store/03_SKILLS/Skill_App_AssetsPull @v3 #9445d7b10ac5
+from: _Store/03_SKILLS/Skill_App_AssetsPull @v4 #cd4c74beb805
 ---
 
 # app-assets-pull — copies of the shared design
@@ -61,6 +61,5 @@ again.
 
 `node scripts/assets_pull.mjs --check` green: every copy matches the source.
 
-## Implements · Thi hành luật
-- `Rule_Gate_35_OneHome` — one source for a shared logo, icon or colour; every repo copies from it, none keeps its own edit · một
-  nguồn cho logo, icon, màu dùng chung; mọi repo chép từ đó, không repo nào tự sửa bản của mình
+## Implements
+- `Rule_Gate_35_OneHome` — one source for a shared logo, icon or colour; every repo copies from it, none keeps its own edit

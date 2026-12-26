@@ -3,12 +3,12 @@ id: Skill_App_Base
 aka: dev-app-design
 name: app-base
 replaces: [Skill_Dev_AppDesign]
-version: 55
+version: 56
 type: process
 installs: [scripts/ui_check.mjs]
 checked: [Skill_App_Screens, Rule_Gate_35_OneHome, Skill_Db_Base, Struc_Repo_SystemManager, Struc_Repo_AppData]
-description: Chuẩn thiết kế của một APP do repo này dựng — FE (bề mặt người dùng) và BE (tiến trình, tài nguyên). Mở khi đụng bất kỳ bề mặt nào của app, hoặc khi thêm/đổi một tiến trình nền.
-from: _Store/03_SKILLS/Skill_App_Base @v55 #854aa6d836d4
+description: Design standard of an APP built by this repo - FE (the surface people use) and BE (processes, resources). Open it when touching any surface of the app, or when adding or changing a background process. Vietnamese triggers - "thiết kế giao diện", "sửa giao diện", "bề mặt app", "thêm tiến trình nền", "đổi tiến trình nền".
+from: _Store/03_SKILLS/Skill_App_Base @v56 #cf941073db4f
 ---
 
 # app-base — the APP design standard (FE + BE)
@@ -554,7 +554,7 @@ git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `mig
   done, and tidies abandoned runs; the number of folders in the system temp folder before and after a run is equal
   (`Rule_Gate_04_ScratchFiles`).
 
-## Implements · Thi hành luật
-- `Cons_Gate_13_Architecture` — how the layers of an app are built · cách dựng các lớp của app
-- `Rule_Keys_62_DesignChangeApproval` — the design standard whose suggestions are shown first · chuẩn thiết kế mà gợi ý phải trình trước
-- `Rule_Keys_90_AppFamilyContract` — an app of a family: one database, one sign-in, one admin screen, the family's log codes · app của một hệ: một DB, một đăng nhập, một màn quản trị, mã log của hệ
+## Implements
+- `Cons_Gate_13_Architecture` — how the layers of an app are built
+- `Rule_Keys_62_DesignChangeApproval` — the design standard whose suggestions are shown first
+- `Rule_Keys_90_AppFamilyContract` — an app of a family: one database, one sign-in, one admin screen, the family's log codes

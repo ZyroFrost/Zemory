@@ -1,8 +1,8 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
-# Rule_Keys_67_InterruptQueue — A request that cuts in waits its turn
+# Rule_Keys_67_InterruptQueue — Yêu cầu chen ngang thì chờ tới lượt
 
 ## Luật là gì
 Yêu cầu mới đến giữa chừng không huỷ việc đang làm. Agent ghi nhận một dòng, làm xong việc hiện tại (hoặc tới mốc an toàn) rồi
@@ -28,3 +28,6 @@ mới sang việc mới.
 - Do 1-4; judgment: thế nào là điểm dừng an toàn, và người dùng có bảo đổi việc không, đọc từ việc đang làm và lời người dùng.
 - Do 5; judgment: thứ hỏng trước mặt người giao việc có được sửa trước khi làm tiếp không thì đọc từ thứ tự công việc.
 - Do 3; no duty: câu này là ngoại lệ của Do 2.
+
+## Liên kết
+- Liên quan: `Rule_Keys_07_ScopeOnly` — mỗi việc đúng phạm vi của nó

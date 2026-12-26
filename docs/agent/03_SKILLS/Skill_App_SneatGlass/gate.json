@@ -1,5 +1,5 @@
 {
-  "trigger": "sneat glass · kiểu sneat-glass · thanh lọc · bộ lọc trang · neo khung · cỡ hộp thoại · bố cục rộng · bố cục gọn",
+  "trigger": "the Sneat-Glass kind · the filter bar · page filters · the frame that stays put · dialog sizes · wide layout · compact layout",
   "prompt": {
     "kind": "app-sneat-glass",
     "re": "\\b(sneat.?glass|thanh loc|bo loc trang|o loc|neo khung|neo hang|co hop thoai|hop thoai (nhay|s m l)|bo cuc (rong|gon)|nut (list|grid))\\b|\\b(bo loc|filter bar)\\b|\\b((xep|chia|phan|sap|can) (lai )?(cac )?panel|bo cuc (cac )?panel|panel (dai|ngan|doc|trong|lech|song song)|dong dai thong|trong (ca dong|1 ben|mot ben)|chong (chu|noi dung)|(bi )?cat (mat )?chu|panel.?grid)\\b|\\b((stick|tick|tich|dau tich) xanh|bao (da )?nhan|buoc cuoi (cua )?(quy trinh|form)|done.?mark)\\b",

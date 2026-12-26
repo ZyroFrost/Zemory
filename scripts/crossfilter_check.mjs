@@ -80,7 +80,7 @@ export const RULES = [
   },
   {
     id: 'cf-legend-filter',
-    rule: 'every legend entry is a real filter of the page bar (v4, the user 09/11: "mọi legend đều phải là 1 filter thật nối dc vào bộ khung filter ở trên"): each entry of a [data-rp-legend] is a point on a field (data-cf-dim; a legend of measures is the field measure) and that field has its filter on the page bar (data-filter-id or the id of the field); (v5) a line of the whole series is a legend entry too, picked on the measure filter',
+    rule: 'every legend entry is a real filter of the page bar (v4): each entry of a [data-rp-legend] is a point on a field (data-cf-dim; a legend of measures is the field measure) and that field has its filter on the page bar (data-filter-id or the id of the field); (v5) a line of the whole series is a legend entry too, picked on the measure filter',
     check: `(() => {
       const live = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
       const entries = [...document.querySelectorAll('[data-rp-legend] > *')].filter(live);
@@ -98,7 +98,7 @@ export const RULES = [
   },
   {
     id: 'cf-legend-one-line',
-    rule: 'a chip legend stands on one line (v5, the user 09/11: "legend ko dc xuống hàng ntn, đây là luật, nếu quá dài thì phải là chart dài", "kể cả là trong 1 tag"): its chips share one top, the legend never runs past its box, and the text of a chip never wraps; the vertical key of a donut (.legend) is no chip legend',
+    rule: 'a chip legend stands on one line (v5): its chips share one top, the legend never runs past its box, and the text of a chip never wraps; the vertical key of a donut (.legend) is no chip legend',
     check: `(() => {
       for (const lg of document.querySelectorAll('[data-rp-legend]')) {
         if (!lg.getClientRects().length || lg.matches('.legend') || lg.closest('[data-rp-visual="donut"]')) continue;

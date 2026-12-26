@@ -312,7 +312,7 @@ export const RULES = [
       if (innerWidth > 768 && innerHeight > 500 && c.offsetHeight > rem * 9 + 1) return 'a card ' + c.offsetHeight + ' px tall, ' + rem * 9 + ' at most: ' + txt(title || c).slice(0, 40);
     }
     return true;`),
-  rule('rp-cards-apart', 'a card row stands alone on its line: no chart, donut or table beside it in the same row of the grid (v10, user 08/11: "nó không được nằm trong chỗ card, nó phải nằm riêng ra")', `
+  rule('rp-cards-apart', 'a card row stands alone on its line: no chart, donut or table beside it in the same row of the grid (v10)', `
     for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
       if (!row.getClientRects().length) continue;
       const r = box(row);
@@ -321,7 +321,7 @@ export const RULES = [
       if (beside) return 'a ' + beside.dataset.rpVisual + ' stands beside the card row: ' + name(beside);
     }
     return true;`),
-  rule('rp-cards-wrap', 'a card row too long for one line splits into even lines, top and bottom, the cards keeping their size: no card squeezed under 140 px, the lines differ by one card at most, no card alone on a line (v11, user 08/11: "quá nhiều card thì phải chia hàng ra, ko dc cả nùi", "chia trên dưới làm đôi, giữ đúng size và thiết kế card")', `
+  rule('rp-cards-wrap', 'a card row too long for one line splits into even lines, top and bottom, the cards keeping their size: no card squeezed under 140 px, the lines differ by one card at most, no card alone on a line (v11)', `
     if ((innerWidth < 768 || innerHeight <= 500)) return true;   // a phone stacks the cards
     for (const row of document.querySelectorAll('[data-rp-visual=cards]')) {
       if (!row.getClientRects().length) continue;
@@ -362,7 +362,7 @@ export const RULES = [
       if (box(m).right > box(c).right + 1) return 'a card figure stands out of its card: ' + txt(m).slice(0, 30);
     }
     return true;`),
-  rule('rp-card-fit', 'a figure card is as tall as what it holds: never more than 1.6 times its lines and padding (v10, user 08/11: "card dài sọc" - a card pulled to the height of a chart beside it)', `
+  rule('rp-card-fit', 'a figure card is as tall as what it holds: never more than 1.6 times its lines and padding (v10: a card pulled to the height of a chart beside it)', `
     for (const c of document.querySelectorAll('[data-rp-visual=cards] .kpi-card')) {
       if (!c.getClientRects().length || c.parentElement.closest('.kpi-card')) continue;
       // (v11, Dashboard 08/11) what the card DRAWS - its text and pictures at any depth: a Sneat card is .kpi-card > .card-body,
@@ -391,7 +391,7 @@ export const RULES = [
       if (zero.test(t)) return 'a figure rounded to 0 with its unit: "' + t + '" in ' + name(v);
     }
     return true;`),
-  rule('rp-figure-one-line', 'a figure that fits one line never wraps: a data label, the value of a bar, a card figure and a table number stand on one line, a bar chart giving up bar length for them; only a name wraps, to two lines at most (v25, the user 18/11: "thông tin nào vừa hết trên 1 hàng thì phải để 1 hàng ko dc xuống hàng", "88.76 %" broke in two beside a bar with room to spare)', `
+  rule('rp-figure-one-line', 'a figure that fits one line never wraps: a data label, the value of a bar, a card figure and a table number stand on one line, a bar chart giving up bar length for them; only a name wraps, to two lines at most (v25: "88.76 %" broke in two beside a bar with room to spare)', `
     // the lines a text stands on, read from its own boxes (one per line), so padding or a tall row never counts as a line
     // (v33, Dashboard 20/11: a name clamped to two lines read 8 - a range keeps the boxes of the lines line-clamp hides) each text
     // counts only the lines inside the box of every element that cuts it between it and e (line-clamp, or overflow not visible)
@@ -459,7 +459,7 @@ export const RULES = [
     return true;`),
 
   // D. Tables (§4)
-  rule('rp-stacked-labels', 'a chart with a legend of a field is stacked by it and every part of 6 % of the length or more carries its number (v13, the user 09/11: "chart lẻ phải có số theo lẻ")', `
+  rule('rp-stacked-labels', 'a chart with a legend of a field is stacked by it and every part of 6 % of the length or more carries its number (v13)', `
     // (v16) a legend of measures (Revenue · Ebitda · % Ebitda side by side) is no field: its columns are grouped, not stacked
     for (const v of vis().filter(v => v.dataset.rpVisual === 'chart' && v.querySelector('[data-rp-legend] [data-cf-dim]:not([data-cf-dim=measure])'))) {
       const body = v.querySelector('[data-rp-body]') || v, b = box(body);
@@ -476,7 +476,7 @@ export const RULES = [
       }
     }
     return true;`),
-  rule('rp-labels-apart', 'no two data labels of a visual cover each other (v13, the user 09/11: "số bị đè lên nhau")', `
+  rule('rp-labels-apart', 'no two data labels of a visual cover each other (v13)', `
     for (const v of vis()) {
       // (v20, Dashboard 15/11) a label the app hid to keep the others apart (visibility hidden, opacity 0) is not drawn
       // (v34, Dashboard 20/11) compared by the drawn shape: two slanted figures side by side have upright boxes that cross while
@@ -486,7 +486,7 @@ export const RULES = [
         if (meet(ls[i][1], ls[j][1])) return 'two numbers cover each other (' + txt(ls[i][0]) + ' · ' + txt(ls[j][0]) + '): ' + name(v);
     }
     return true;`),
-  rule('rp-labels-led', 'a label moved away from its point carries a leader to it (v19, the user 14/11: "nếu trùng phải có line trỏ vào cách xa ra 1 tí giống pbi")', `
+  rule('rp-labels-led', 'a label moved away from its point carries a leader to it (v19)', `
     for (const m of document.querySelectorAll('[data-rp-visual] [data-rp-mark]')) {
       const l = m.querySelector(':scope > [data-rp-label]');
       if (!l || !l.getClientRects().length || !m.getClientRects().length) continue;
@@ -520,7 +520,7 @@ export const RULES = [
         if (meet(ls[i][1], ls[j][1])) return 'two figures over the columns stack (' + txt(ls[i][0]) + ' · ' + txt(ls[j][0]) + '): ' + name(v);
     }
     return true;`),
-  rule('rp-no-upright','no text stands upright: a long figure or name slants at 45°, never 90° (v19, the user 14/11: "cấm dựng đứng")', `
+  rule('rp-no-upright','no text stands upright: a long figure or name slants at 45°, never 90° (v19)', `
     const page = document.querySelector('#page') || document.body;
     for (const e of page.querySelectorAll('*')) {
       if (!e.getClientRects().length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;

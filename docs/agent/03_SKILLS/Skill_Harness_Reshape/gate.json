@@ -1,5 +1,5 @@
 {
-  "trigger": "nắn repo lên bộ chuẩn · áp chuẩn · chuyển repo sang bộ · sync --standard",
+  "trigger": "reshaping a repo onto a standard set · applying the standard · moving a repo to a set · sync --standard",
   "prompt": {
     "kind": "harness-reshape",
     "re": "\\b(nan repo|ap chuan|ap bo|chuyen sang bo|reshape|dua repo ve chuan|sync --standard)\\b",

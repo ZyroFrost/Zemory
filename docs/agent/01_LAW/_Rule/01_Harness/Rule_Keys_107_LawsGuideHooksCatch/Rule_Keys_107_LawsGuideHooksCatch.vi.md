@@ -1,8 +1,8 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
-# Rule_Keys_107_LawsGuideHooksCatch — A law tells the agent how to do the work right; a hook only keeps it from acting alone
+# Rule_Keys_107_LawsGuideHooksCatch — Luật chỉ cho agent cách làm đúng việc; hook chỉ giữ agent không tự ý làm
 
 ## Luật là gì
 Luật là bản mô tả chính xác một việc, viết để agent đọc xong tự làm đúng việc đó. Hook phục vụ luật: nhắc agent về luật đúng lúc
@@ -39,8 +39,8 @@ chặn việc người dùng đã giao. Luật này đứng trên mọi luật k
 - Do 1-5; judgment: luật có làm theo được chỉ nhờ chữ của nó không, và hook có chặn quá phần agent tự làm không, đọc từ luật và
   từ những gì hook đã chặn; lần ghi vào luật mà người dùng chưa quyết (Do 5) bị guard của `Rule_Gate_79_HarnessEdit` chặn.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_27_HarnessLanguage` — the English header for the agent, the Vietnamese copy for the person · bản tiếng Anh cho agent, bản tiếng Việt cho người dùng
-- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — a hook is a safety net, not the one who decides · hook là lưới đỡ, không phải bên quyết
-- Related · Liên quan: `Rule_Gate_73_GateEveryRule` — every duty has a machine check · mọi nghĩa vụ có chốt máy
-- Related · Liên quan: `Rule_Gate_79_HarnessEdit` — changing HS needs the person's approval · sửa HS cần người dùng duyệt
+## Liên kết
+- Liên quan: `Rule_Gate_27_HarnessLanguage` — bản tiếng Anh cho agent, bản tiếng Việt cho người dùng
+- Liên quan: `Rule_Gate_61_HookSafetyNet` — hook là lưới đỡ, không phải bên quyết
+- Liên quan: `Rule_Gate_73_GateEveryRule` — mọi nghĩa vụ có chốt máy
+- Liên quan: `Rule_Gate_79_HarnessEdit` — sửa HS cần người dùng duyệt

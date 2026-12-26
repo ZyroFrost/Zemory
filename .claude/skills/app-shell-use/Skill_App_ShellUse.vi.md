@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 
@@ -112,6 +112,6 @@ vào mình, nên một bản sửa khung do repo quản hệ phát một lần l
   đã phát trước (`npm i @<family>/shell@latest`), không thì phép kiểm xanh hay đỏ trên một khung cũ.
 - Một phần của khung bị app tự dựng lại (§1) do chủ repo xét; luật của kiểu bắt phần lớn trên trang.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Keys_90_AppFamilyContract` — an app wears the system's one frame, taken from the server at every load · app mang khung duy nhất của hệ, lấy từ server mỗi lần tải
 - `Rule_Gate_76_DeployChecksFrame` — a deploy goes through the frame's shared checks · deploy đi qua bộ kiểm chung của khung

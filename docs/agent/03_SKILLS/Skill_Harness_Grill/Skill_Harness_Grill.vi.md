@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 
@@ -39,5 +39,5 @@ lang: vi
   không hỏi.
 - Chọn cách hiểu rộng nhất rồi chạy, tính sau.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Keys_08_ClarifyFirst` — the question-by-question process · quy trình hỏi từng câu

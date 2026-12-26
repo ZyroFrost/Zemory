@@ -1,5 +1,5 @@
 {
-  "trigger": "tỉ lệ màn hình · cỡ màn hình · kích thước màn hình · tự scale · co giãn theo màn · màn dọc · màn siêu rộng · responsive",
+  "trigger": "screen ratio · screen size · scaling to the screen · upright screens · ultra-wide screens · responsive",
   "prompt": {
     "kind": "app-screens",
     "re": "\\b(ti le man hinh|co man hinh|kich thuoc man hinh|tu scale|co gian theo man|man doc|man sieu rong|responsive|viewport|screen sizes?)\\b|\\b(ty le man hinh|man hinh nho|scale theo man)\\b",

@@ -2,13 +2,13 @@
 id: Slot_66
 aka: 03-66
 name: hooks
-version: 4
+version: 5
 path: frontend/hooks/
-from: _Store/02_STRUCTURE/_Slot/Frontend_066_Hooks @v4 #32849add4587
+from: _Store/02_STRUCTURE/_Slot/Frontend_066_Hooks @v5 #89604ee15665
 ---
 # Frontend_066_Hooks hooks — hook
 
-- Vai trò: Hook (React).
+- Role: Hooks (React).
 
 ## Check
 

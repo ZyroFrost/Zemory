@@ -1,5 +1,5 @@
 ---
-version: 30
+version: 31
 lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Docs harness viết thế nào, và dùng từ gì
@@ -77,9 +77,9 @@ lời một người hay ghi ngày một quyết định.
   lượt chỉ xét phần chữ sau kết quả công cụ cuối cùng (repo không có guard: cả lượt).
 - Do 3; judgment: một phần có viết đúng quy cách của nó không đọc từ văn bản; `Rule_Gate_103_LawSpecFirst` giữ việc đọc trước lần ghi đầu.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_RuleGate` — the law spec: the five parts and the newcomer read · quy cách luật: năm phần và lượt đọc như người mới
-- Implements · Thi hành: `Skill_Harness_Structure` — the slot spec · quy cách slot
-- Related · Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — Vietnamese with diacritics · tiếng Việt có dấu
-- Related · Liên quan: `Rule_Gate_02_ReaderText` — text for readers outside the harness · văn bản cho người đọc ngoài harness
-- Related · Liên quan: `Struc_Region_Workspace` — what an owner is · tổng quản là gì
+## Liên kết
+- Thi hành: `Skill_Harness_RuleGate` — quy cách luật: năm phần và lượt đọc như người mới
+- Thi hành: `Skill_Harness_Structure` — quy cách slot
+- Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — tiếng Việt có dấu
+- Liên quan: `Rule_Gate_02_ReaderText` — văn bản cho người đọc ngoài harness
+- Liên quan: `Struc_Region_Workspace` — tổng quản là gì

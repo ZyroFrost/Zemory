@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 
@@ -113,6 +113,6 @@ từng app.
 - Cỡ viết bằng px của khung (zoom lo phần còn lại); hộp theo cỡ cửa sổ đọc `--app-w` / `--app-h` của khung, không dùng `vw` /
   `vh` trần (skill app-shell-use).
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_78_ScreenSizes` — the layout of the Sneat frame for every screen of the list · bố cục của khung Sneat trên mọi cỡ của danh sách
 - `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved on its template before it is ported · kiểu được duyệt trên template trước khi chép sang app

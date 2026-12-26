@@ -1,8 +1,8 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
-# Cons_Gate_11_WriteBoundary — The write boundary
+# Cons_Gate_11_WriteBoundary — Ranh giới ghi
 
 ## Luật là gì
 Mọi repo khai trong `Cons.md` của khung này: sản phẩm được ghi vào đâu ngoài repo, đường duy nhất cho thay đổi cấu trúc (bảng ·
@@ -25,3 +25,7 @@ cột · quyền · cấu hình hệ), và thao tác ghi nào chỉ chạy khi n
 
 ## Máy kiểm
 - `conform` đỏ khi `Cons.md` thiếu, chưa viết, hoặc còn dấu mẫu `<…>`.
+
+## Liên kết
+- Thi hành: `Skill_Db_Base` — cách viết và chạy thay đổi cấu trúc
+- Liên quan: `Rule_Gate_44_RepoScope` — SQL đổi máy chủ là ra ngoài dự án

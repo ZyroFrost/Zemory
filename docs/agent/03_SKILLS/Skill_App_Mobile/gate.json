@@ -1,5 +1,5 @@
 {
-  "trigger": "app mobile · app điện thoại · app android · app ios · apk · capacitor · đóng gói apk · lên android",
+  "trigger": "a phone app · Android · iOS · APK · Capacitor · packaging an APK",
   "prompt": {
     "kind": "app-mobile",
     "re": "\\b(app mobile|mobile app|app dien thoai|ung dung dien thoai|app android|android app|app ios|ios app|apk|capacitor|dong goi apk|len android|ban android)\\b|\\b(di dong|iphone)\\b",

@@ -1,5 +1,5 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Keys_90_AppFamilyContract — App của một hệ dùng một DB chung, một đăng nhập chung, một màn quản trị chung và mã log của hệ
@@ -61,10 +61,11 @@ Vì sao thành luật riêng: `Rule_Gate_35_OneHome` đòi mỗi thứ một nh�
 - Do 1-7; judgment: app giữ dữ liệu, đăng nhập, vai trò, dòng nhật ký và khung ở đâu, đọc từ thiết kế và mã trong các repo của cả họ app.
 - Do 7; no duty: câu này chỉ đường tới các skill giữ cách làm.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Base` — how an app of a family is built · cách dựng một app của hệ
-- Implements · Thi hành: `Skill_App_Shell` — the system-manager keeps and publishes the frame · repo quản hệ giữ và phát khung
-- Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame at the number it pins · app mang khung ở bản nó ghim
-- Implements · Thi hành: `Skill_App_SneatGlass` — which part of the kind the frame builds, which the app · phần nào của kiểu do khung dựng, phần nào do app
-- Repo declares · Repo khai: `Cons_Gate_11_WriteBoundary` — the app writes data only, never structure · app chỉ ghi dữ liệu, không ghi cấu trúc
-- Related · Liên quan: `Rule_Gate_35_OneHome` — one thing, one home · một thứ một nhà
+## Liên kết
+- Thi hành: `Skill_App_Base` — cách dựng một app của hệ
+- Thi hành: `Skill_App_Shell` — repo quản hệ giữ và phát khung
+- Thi hành: `Skill_App_ShellUse` — app mang khung ở bản nó ghim
+- Thi hành: `Skill_App_SneatGlass` — phần nào của kiểu do khung dựng, phần nào do app
+- Repo khai: `Cons_Gate_11_WriteBoundary` — app chỉ ghi dữ liệu, không ghi cấu trúc
+- Liên quan: `Rule_Gate_35_OneHome` — một thứ một nhà
+- Liên quan: `Rule_Gate_76_DeployChecksFrame` — khung được lấy từ máy chủ ở mỗi lần tải

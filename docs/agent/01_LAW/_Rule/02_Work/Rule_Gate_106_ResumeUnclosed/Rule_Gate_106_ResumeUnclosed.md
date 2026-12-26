@@ -1,11 +1,11 @@
 ---
 id: Rule_106
 name: resume-unclosed
-version: 5
+version: 6
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v5 #251e493a7b51
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v6 #98ad43e1ab0f
 ---
 # Rule_Gate_106_ResumeUnclosed — A session that stopped without a close is opened again; no new session starts beside it
 
@@ -52,8 +52,8 @@ reopens it just to close it.
 - Guard hook `hook_unclosed.cjs`: in a session the SessionStart hook warned, every file edit is blocked, with no flag, until the
   agent's text has named the old session (its title or id) and the person has written after that. Reading passes (Do 3, 4).
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_SessionOpen` — what a session does when it opens · phiên làm gì khi mở
-- Implements · Thi hành: `Skill_Harness_SessionClose` — what makes a session closed · thế nào là đã chốt phiên
-- Related · Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — work goes to the running session by message · việc gửi cho phiên đang chạy bằng tin nhắn
-- Related · Liên quan: `Rule_Gate_105_HandoffDown` — a handoff opens a session in the repo below · giao việc xuống mở phiên ở repo dưới
+## Links
+- Implements: `Skill_Harness_SessionOpen` — what a session does when it opens
+- Implements: `Skill_Harness_SessionClose` — what makes a session closed
+- Related: `Rule_Gate_89_MessageOnlyWithWork` — work goes to the running session by message
+- Related: `Rule_Gate_105_HandoffDown` — a handoff opens a session in the repo below
