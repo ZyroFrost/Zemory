@@ -15,7 +15,8 @@ import { findDoorPart, learnGate, type LearnOptions, type LearnResult } from "..
 import { ASKS, clausesOf, talkOf, transcriptOf } from "../docs/person-word.js";
 import { tellPerson } from "../modules/agents/notify.js";
 import { gateOn, lawPath, reviewsDir } from "../modules/review/door.js";
-import { runMerge, runReview, takeAnswer } from "../modules/review/flow.js";
+import { readAnswer } from "../modules/review/answer.js";
+import { runMerge, runReview } from "../modules/review/flow.js";
 import { codeOf, listReviews, type LawReview } from "../modules/review/ledger.js";
 import { undoWork } from "../modules/review/merge.js";
 import { branchOf, closeWork, git, homeOf, openWork, submitWork, treeOf } from "../modules/review/worktree.js";
@@ -89,7 +90,7 @@ export async function cmdLawReview(verb: string, args: string[]): Promise<void> 
     if (verb === "off" || verb === "on") { console.log(`zemory gates: ${turnGate(verb === "off", root)}`); return; }
     if (verb === "answer") {
       if (!first) throw new Error(USAGE.join("\n"));
-      const file = transcriptOf(process.env.CLAUDE_CODE_SESSION_ID ?? ""), r = takeAnswer(first, file ? talkOf(file) : []);
+      const file = transcriptOf(process.env.CLAUDE_CODE_SESSION_ID ?? ""), r = await readAnswer(first, file ? talkOf(file) : []);
       console.log(`zemory gates: ${r.id} is ${r.status} ("${r.answer}")${r.status === "passed" ? ": the app merges it" : ": its branch stays, nothing is merged"}`);
       return;
     }
