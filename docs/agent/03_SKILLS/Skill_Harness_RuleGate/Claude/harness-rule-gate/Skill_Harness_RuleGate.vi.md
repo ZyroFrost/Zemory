@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 
@@ -125,15 +125,33 @@ lang: vi
 
 Khi người dùng đã duyệt thay đổi, phiên mà `Rule_Gate_83_HarnessFromStore` bước 7 chỉ ra làm việc đó.
 
-Luật kèm hook của nó, hiến pháp hay mã canh giữ thì đi qua cổng chấm (`Rule_Gate_79_HarnessEdit` mục 6), từ repo nào cũng được:
-1. `zemory gates open <việc>` cho một thư mục trên nhánh `law/<việc>` trong bản clone zemory; mọi phần của một thay đổi nằm chung một việc;
-2. sửa ở đó, nâng từng `version`, thêm các ca chứng minh, rồi commit, nêu rõ đường dẫn. Luật đang chạy không đổi;
-3. xong cả việc ⇒ `zemory gates submit <việc> --what "<một dòng, bằng tiếng của người dùng>"`, một lần. Máy tự tìm lời người dùng trong phiên
-   này; lời gõ ở phiên khác ⇒ thêm `--words "<nguyên văn lời họ>"`;
-4. làm việc khác, trả lời tới bằng thư. Đạt ⇒ app đã gộp, dựng lại các bộ và đưa các repo lên: không còn gì phải làm. Không đạt ⇒ sửa
-   chỗ thư nêu trong cùng thư mục, commit, nộp lại. Đạt nhưng người chấm chưa đủ chắc ⇒ thư mang đúng một câu hỏi: đưa nguyên văn câu
-   đó cho người dùng ở dòng cuối câu trả lời, họ đáp rồi thì chạy `zemory gates answer <mã>`: đồng ý thì gộp, không thì để riêng;
-5. `zemory gates reviews` liệt kê bản nào đã nộp, vì sao đạt hay không; `zemory gates close <việc>` bỏ một việc;
+Luật kèm hook của nó, hiến pháp hay mã canh giữ thì đi qua cổng chấm (`Rule_Gate_79_HarnessEdit` mục 6, 7), từ repo nào cũng được:
+1. `zemory gates open <việc>` cho một thư mục trên nhánh `law/<việc>` trong bản clone zemory. Một việc mang đúng một quyết định của
+   người dùng, cùng mọi phần của nó. Thay đổi điều luật đòi hỏi không bao giờ đi chung với việc dịch, dọn chữ hay dời chữ: nó có
+   một việc riêng;
+2. sửa ở đó, nâng từng `version`, thêm các ca chứng minh. Rồi, ngay trong thư mục đó: dựng mã
+   (`node ../../../node_modules/typescript/bin/tsc -p .`), dựng lại các bộ từ HS (`node dist/cli.js store assemble`) và commit, nêu
+   rõ đường dẫn: sync giữ lại bộ nào mang một phần chưa commit, nên các bài kiểm của nó đỏ khi chưa commit. Rồi chạy đúng những
+   gì máy sẽ chạy (`node --test backend/test/<file>`; cách chọn là `testsFor` trong
+   `backend/src/modules/review/machine-checks.ts`): mọi file bài kiểm có nêu tên một phần hay một module mà việc đụng tới và, với
+   luật hay mã canh giữ, các file bài kiểm của HS, của các bộ và của luật, với mã canh giữ thì thêm các file của guard. Bài kiểm
+   không nằm trong git: lúc nộp máy lấy chúng từ thư mục. Bài nào đỏ thì sửa trước khi nộp, không đợi thư. Luật đang chạy không
+   đổi;
+3. trước khi nộp, tìm lời người dùng cho từng phần đổi nghĩa vụ: trong phiên này, và trong các phiên khác của họ bằng
+   `zemory memory search "<tên phần, hoặc chủ đề của nó>" --all`. Phần không có lời như vậy ⇒ gỡ khỏi việc, hoặc đưa cho người
+   dùng trước;
+4. xong cả việc ⇒ `zemory gates submit <việc> --what "<một dòng, bằng tiếng của người dùng>"`, một lần, mỗi lời tìm được một
+   `--words`: `--words "<nguyên văn lời họ>"` khi gõ ở phiên này, `--words "<tên phiên>: <nguyên văn lời họ>"` khi gõ ở phiên
+   khác. Máy tự đọc phiên này và tự tra trong Global Memory những gì họ đã gõ về từng phần; lời nộp kèm thì luôn nằm trước mắt
+   người chấm. Từ đó tới lúc có thư, không đổi nhánh và không đổi các bài kiểm của nó: việc đã bị đổi thì bị trả về không đọc;
+5. làm việc khác, trả lời tới bằng thư. Đạt ⇒ app đã gộp, dựng lại các bộ và đưa các repo lên: không còn gì phải làm. Không đạt ⇒
+   thư nêu phép kiểm đang đỏ, hoặc phần và câu của từng chỗ không đạt: sửa chỗ đó trong cùng thư mục, commit, nộp lại. Thư nói thay đổi làm quá lời họ ⇒
+   tìm lại lời của họ trước (bước 3): tìm thấy ⇒ nộp lại chính việc đó kèm các lời ấy; không có ⇒ gỡ câu đó ra, hoặc hỏi. Bị trả
+   vì nhánh chính đổi ⇒ lượt đó không tính: chạy `git merge main` trong thư mục, xử chỗ hai bên cùng sửa, commit, nộp lại; chỗ
+   trùng chỉ nằm ở bản do máy sinh từ HS thì app tự xử. Đạt nhưng người chấm chưa đủ chắc ⇒ thư mang đúng một câu hỏi: đưa ngay
+   nguyên văn câu đó cho người dùng ở dòng cuối câu trả lời, họ đáp rồi thì chạy `zemory gates answer <mã>`: đồng ý thì gộp,
+   không thì để riêng;
+6. `zemory gates reviews` liệt kê bản nào đã nộp, vì sao đạt hay không; `zemory gates close <việc>` bỏ một việc;
    `zemory gates undo <mã> --words "<lời họ>"` gỡ một thay đổi đã gộp khi người dùng muốn bỏ.
 
 Phần khác (skill, slot, khung thư mục), phiên đó:
@@ -148,7 +166,7 @@ Phần khác (skill, slot, khung thư mục), phiên đó:
 
 ## Thi hành luật
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check · phân loại luật và dựng chốt máy
-- `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check · gắn chốt máy cho luật mà vi phạm không đảo được
+- `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check; handing a change of a law in whole (§7) · gắn chốt máy cho luật mà vi phạm không đảo được; nộp đủ một thay đổi của luật (§7)
 - `Rule_Gate_85_ProposeChecked` — proposing a new part after the store was searched · đề xuất phần mới sau khi đã dò HS
 - `Rule_Gate_103_LawSpecFirst` — the law spec read before touching a law · quy cách luật đọc trước khi đụng vào luật
 - `Rule_Gate_27_HarnessLanguage` — the five-parts format of a law and how a newcomer reads it (§0) · khuôn năm phần của luật và cách người mới đọc

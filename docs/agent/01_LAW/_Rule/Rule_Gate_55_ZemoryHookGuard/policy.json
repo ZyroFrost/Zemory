@@ -304,7 +304,7 @@
     },
     {
       "dir": "docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit",
-      "re": "\\bgates\\s+(?:merge|review)(?![-\\w])|\\bgit(?:\\.exe)?(?:\\s+-[cC]\\s+\\S+|\\s+--?[\\w-]+(?:=\\S+)?)*\\s+merge(?![-\\w])[^;&|\\n]*\\blaw/"
+      "re": "\\bgates\\s+(?:merge|review|submit)(?![-\\w])|\\bgit(?:\\.exe)?(?:\\s+-[cC]\\s+\\S+|\\s+--?[\\w-]+(?:=\\S+)?)*\\s+merge(?![-\\w])[^;&|\\n]*\\blaw/"
     },
     {
       "dir": "docs/agent/03_SKILLS/Skill_App_AssetsPull",
