@@ -3,7 +3,8 @@
   "hook": [
     "hook.cjs",
     "hook_kill.cjs",
-    "hook_build.cjs"
+    "hook_build.cjs",
+    "hook_run.cjs"
   ],
   "match": {
     "tool": [
@@ -16,8 +17,8 @@
   },
   "prompt": {
     "kind": "Rule_76",
-    "re": "\\b(deploy|up (roi|truoc|ban|len|xong)|day len server|phat (ban|khung)|len khung|cong kiem|ship first|publish)\\b",
-    "text": "[zemory] Rule_Gate_76_DeployChecksFrame: a deploy installs first and is checked right after on the shipped build - it never waits for a check or a quiet machine; publishing a frame build writes latest (and floor when it fixes a grave fault) in shell_floor.json first."
+    "re": "\\b(deploy|up (roi|truoc|ban|len|xong)|day len server|phat (ban|khung)|len khung|cong kiem|chi kiem|kiem (nhanh|so|het)|do (het|lai het)|ship first|publish)\\b",
+    "text": "[zemory] Rule_Gate_76_DeployChecksFrame: check only what the change touched - by hand the pages changed, one screen, one theme; a deploy installs first and is checked right after on the pages the build touched - it never waits for a check or a quiet machine; publishing a frame build writes latest (and floor when it fixes a grave fault) in shell_floor.json first."
   },
   "block": [
     {
@@ -142,8 +143,33 @@
       }
     },
     {
-      "note": "a request this rule's keywords catch (the requester's words)",
-      "prompt": "dm t đã nói là up rồi mới kiểm, skill rõ ràng lúc nào cũng up trước mà dm"
+      "note": "a request this rule's keywords catch: ship first, check after",
+      "prompt": "up rồi mới kiểm, lúc nào cũng up trước"
+    },
+    {
+      "note": "a request this rule's keywords catch: check only what was changed",
+      "prompt": "chỉ kiểm cái nào sửa thôi"
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the report check run by hand on every page, screen and theme",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd frontend && node test/report_check.mjs --url http://localhost:5194/dashboard/"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): one page, but both themes and every screen",
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "node test/report_check.mjs --only ops01/all/guests --themes dark,light"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the frame check through the heartbeat, no page named",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node docs/heartbeat.mjs --every 300 --label qa -- \"node scripts/sneat_check.mjs --screen D1\""
+      }
     },
     {
       "note": "a request this rule's keywords catch",
@@ -319,6 +345,34 @@
     }
   ],
   "pass": [
+    {
+      "note": "Do 9 (hook_run.cjs): the page changed, one screen, one theme",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node test/report_check.mjs --only ops01/all/guests --themes dark --screens D1 --url http://localhost:5194/dashboard/ --cdp-port 9337"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): the pages a build touched, worked out by the check itself",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node test/report_check.mjs --changed-since 1c90b693 --screens D1,P1"
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a full run the requester asked for, their words in the command",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node test/report_check.mjs --url http://localhost:5194/ # asked: \"kiểm hết mọi trang đi\""
+      }
+    },
+    {
+      "note": "Do 9 (hook_run.cjs): a command that only names the check or reads its syntax",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node --check frontend/test/report_check.mjs && git log --oneline -- frontend/test/report_check.mjs"
+      }
+    },
     {
       "note": "Do 6 (hook_kill.cjs): the script stops the process it started, by its id with the tree",
       "files": {

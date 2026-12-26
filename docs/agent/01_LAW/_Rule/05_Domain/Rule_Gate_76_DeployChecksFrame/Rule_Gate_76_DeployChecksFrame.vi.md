@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -15,6 +15,7 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 
 ## Khi nào áp
 - Chạy script deploy của một app ghim bản khung (`deploy*.ps1` · `deploy*.sh`), không phải kiểm khô hay rollback.
+- Chạy tay phép kiểm trình duyệt của một app như vậy, hoặc nhờ phiên khác chạy.
 
 ## Phải làm gì
 1. Deploy cài trước, rồi chạy phép kiểm trình duyệt trên bản đã ship (cách làm: `Skill_App_ShellUse` §6). Đỏ ⇒ deploy tự báo hỏng,
@@ -27,6 +28,10 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
    Phép kiểm phủ mọi trang mà menu của chính app trỏ tới: phép kiểm riêng đi theo một danh sách trang thì gọi `pagesCover` của
    `scripts/pages_cover.mjs` (trang có trong menu mà thiếu trong danh sách, hay `--only` không khớp trang nào, là đỏ); runner
    của hệ tự đi theo menu.
+   Bước kiểm sau khi cài chỉ kiểm những trang mà bản đó đụng tới, ở đủ 7 màn bắt buộc (`REQUIRED_SCREENS`), nền sáng và nền tối như
+   hiện nay: trang có file bị sửa; còn khi một phần chung bị sửa (khung, component dùng chung, CSS chung) thì một trang mẫu của mỗi
+   bảng thay cho mọi trang dùng phần đó. Danh sách trang được tính từ thay đổi giữa bản đang chạy và bản cài, và in ra trước khi
+   kiểm. Trang không bị đụng tới thì không kiểm lại. Kiểm toàn bộ mọi trang chỉ chạy khi chủ yêu cầu.
 4. Không bao giờ thêm công tắc bỏ phép kiểm (`-SkipLive`, `-NoCheck` ...), và không bao giờ chạy deploy với nó. Phép kiểm chạy sau
    khi cài, không bao giờ không chạy.
 5. Bản ghim ở mức bằng hoặc trên sàn trong `shell_floor.json` cạnh luật này. Repo quản hệ nâng sàn khi một bản build sửa lỗi nặng
@@ -41,12 +46,19 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
    bao giờ tự vẽ thứ khung hay bộ kit duy nhất của app đã có - độ rộng cột của lưới (panel đứng trong `.panel-grid`), chiều cao
    tính bằng `vh`, bảng không giao cho khung (`data-resize-id`), thẻ số liệu viết ngoài thành phần thẻ của app. Phần khung còn
    thiếu thì xin repo quản hệ (`Skill_App_ShellUse`), không bao giờ tự vẽ trong app.
+9. Trước khi cài, phép kiểm chạy tay chỉ đo cái vừa sửa: đúng các trang đã sửa, một màn, một nền. Trang đã xanh thì không đo lại cho
+   tới khi nó đổi. Nhiều chỗ sửa được gom lại và ship thành một bản; không lần cài nào chờ một lượt đo đủ màn, và không phiên nào nhờ
+   phiên khác đo trang mà thay đổi không đụng tới.
 
 ## Ví dụ
 - Tình huống: script deploy của một app báo cáo chạy unit test và build, rồi ship.
 - ✗ Sai: deploy; các trang chưa từng được vẽ đối chiếu luật của khung, và một thanh trang sai cỡ lên production.
 - ✓ Đúng: deploy cài xong, rồi chạy `scripts/sneat_check.mjs` trên bản mock dựng từ cùng commit, nó import `RULES`, `PROBES`,
   `DIALOG_RULES` và `RULES` báo cáo; một lỗi đỏ báo deploy hỏng, được sửa và ship lại ngay.
+- Tình huống: vừa sửa một bộ lọc của một trang báo cáo.
+- ✗ Sai: đo mọi trang của hai bảng, cả nền sáng lẫn nền tối, rồi đủ 7 màn, trước khi ship bản đó.
+- ✓ Đúng: `node test/report_check.mjs --only ops01/all/guests --screens D1 --themes dark`, xanh ⇒ cài; deploy sau đó đo các trang
+  bản build đụng tới ở 7 màn.
 
 ## Máy kiểm
 - Hook chặn việc chạy script deploy trong repo có `frontend/config/shell.json` khi: những gì script chạy (các file `.mjs` và `.py`
@@ -69,6 +81,7 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
   `taskkill /IM` · `pkill` · `killall` · `kill-port` · `fuser -k` · `lsof -ti … | xargs kill` · tra cổng rồi đẩy sang `Stop-Process`)
   thì bị chặn; tắt theo id đã lưu cùng cây con thì qua (Do 6).
 - Thứ hook không thấy (phép kiểm có chạy mà kết quả bị bỏ qua) là cổng riêng của script deploy, do chủ repo phán.
+- Do 3, các trang bản build đụng tới; phán đoán: danh sách deploy in ra được đối chiếu với thay đổi nó nêu.
 - Cùng hook đó chặn một lần mỗi phiên lần deploy có số ghim khung thấp hơn `latest`, để app quay về lấy khung từ server (Do 7).
 
 - Guard hook `hook_build.cjs`: dòng mới của một trang hay thành phần của app (`frontend/src/**.tsx|jsx`, repo có
@@ -76,6 +89,12 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
   trong file không định nghĩa thành phần thẻ thì bị chặn; dòng bình luận không bị xét (Do 8).
 - Lúc commit, `hook_build.cjs` soi lại mọi file mã mà commit đó đổi, dòng do ai viết cũng vậy - lệnh shell, script, phiên của repo khác, hay
   người - và chỉ nhắc điều nó thấy: commit vẫn đi tiếp. File chỉ dời chỗ, hoặc do HS đặt vào, thì không xét.
+- Hook của guard `hook_run.cjs`: lệnh chạy tay `report_check.mjs` hay `sneat_check.mjs` bị chặn khi không nêu trang (`--only`,
+  `--page`), không nêu đúng một màn (`--screens`, `--screen`), hay với `report_check.mjs` là không nêu đúng một nền (`--themes`). Cho
+  qua: `--changed-since <commit>` · lượt kiểm do chính script deploy mở · lượt rộng hơn mà người dùng đòi, lệnh kết thúc bằng
+  `# asked: "<lời của họ>"` (Do 9).
+- Do 9, việc gom chỗ sửa và việc nhờ phiên khác đo gì; phán đoán: đọc từ thư và sổ.
+
 ## Liên kết
 - Thi hành: `Skill_App_ShellUse` — app mang khung và chạy bộ kiểm của nó
 - Liên quan: `Skill_App_SneatGlass` — luật chung của khung

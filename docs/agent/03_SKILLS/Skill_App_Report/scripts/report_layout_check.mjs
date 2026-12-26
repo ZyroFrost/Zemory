@@ -76,7 +76,7 @@ const FOCUS_WHOLE = `
     }
     return true;`;
 // (v79, the person 17/12 on an enlarged stacked chart of a Dashboard whose every figure gave way: "tại sao phóng to lại mất số, vô
-// nghĩa quá, phóng to là để ng ta coi số rõ hơn mà mất số thì làm dc mẹ gì") an enlarged chart shows its figures: at least one,
+// nghĩa quá, phóng to là để ng ta coi số rõ hơn mà mất số thì làm dc gì") an enlarged chart shows its figures: at least one,
 // and four in five of those it writes
 const FOCUS_FIGURES = `
     const focused = [...document.querySelectorAll('.rp-focus-btn[aria-pressed=true]')].map(b => b.closest('[data-rp-visual]'))
@@ -780,7 +780,7 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (solo[i].n + solo[j].n + 16 <= Math.min(solo[i].w, solo[j].w)) return 'two tables alone on their lines, each leaving 40 % or more empty: ' + name(solo[i].v) + ' · ' + name(solo[j].v) + ' - put them on one line, each by what its words need';
     return true;`),
   // (v78, the person 17/12 on OPS_01 of a Dashboard: a donut alone across the whole width with its names at the left edge and its
-  // figures at the right - "sao m cứ hay để donut to đùng chiếm mẹ hết chỗ, dư 1 đống khoảng trống vậy?, 1 hàng như thế này ít nhất
+  // figures at the right - "sao m cứ hay để donut to đùng chiếm hết chỗ, dư 1 đống khoảng trống vậy?, 1 hàng như thế này ít nhất
   // cũng 2-3 donut mới đủ dc") a donut shares its line and is never wider than half the page
   rule('rp-donut-row', 'a donut shares its line - two or three donuts, or a donut beside other visuals - never alone on a line, never wider than half the page (v78)', `
     if (innerWidth < 768) return true;
@@ -811,8 +811,8 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (!side && across >= 0 && (!fits || across > down + 24)) return 'a donut legend under its ring where the room to spare is across' + room + name(d) + ' - put it beside the ring';
       if (side && cols === 1 && l.width > d.clientWidth * z * 0.6) return 'a donut legend ' + Math.round(l.width) + ' px wide in a ' + d.clientWidth + ' px panel, its names far from their figures: ' + name(d); }
     return true;`),
-  // (v78, the person 17/12 on a chart by month of one month: "1 chart bar có 2 cột m đi cho nó hẳn 1 hàng wtf ... line có 2 chấm
-  // chó coi hả, dm dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên dùm") a line of two points or fewer
+  // (v78, the person 17/12 on a chart by month of one month: "1 chart bar có 2 cột m đi cho nó hẳn 1 hàng ... line có 2 chấm
+  // ... dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên dùm") a line of two points or fewer
   // is drawn as columns, and a chart of three points or fewer never takes a line of its own
   rule('rp-few-points', 'a line or area chart of two points or fewer is drawn as columns; a chart of three points or fewer never stands alone on its line (v78)', `
     for (const v of vis().filter(v => v.dataset.rpVisual === 'chart' && v.dataset.rpAxis === 'line' && v.dataset.rpPoints)) {
