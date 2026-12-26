@@ -15,12 +15,12 @@ import { gitOn, testsBefore, TESTS, textOf, treeOf } from "./worktree.js";
  *  this is cut, and then the reviewer gets the tools to open the rest in the worktree. */
 export const WHOLE = 160_000;
 
-/** What the work changed in one test, as a diff. */
+/** What the work changed in one test, as a diff under a header of its own: a tests part too long for one reading is split file by file like any other. */
 function testDiff(tree: string, f: string): string {
   const [was, is] = [join(testsBefore(tree), f), join(tree, TESTS, f)].map((p) => (textOf(p) === null ? "/dev/null" : p));
   let out = "";
   try { execFileSync("git", ["diff", "--no-index", "--", was, is], { cwd: tree, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }); } catch (e) { out = String((e as { stdout?: string }).stdout ?? ""); } // 1 = they differ
-  return `--- ${was === "/dev/null" ? was : `a/${TESTS}/${f}`}\n+++ ${is === "/dev/null" ? is : `b/${TESTS}/${f}`}\n${out.slice(Math.max(0, out.indexOf("@@")))}`;
+  return `diff --git a/${TESTS}/${f} b/${TESTS}/${f}\n--- ${was === "/dev/null" ? was : `a/${TESTS}/${f}`}\n+++ ${is === "/dev/null" ? is : `b/${TESTS}/${f}`}\n${out.slice(Math.max(0, out.indexOf("@@")))}`;
 }
 
 /** The change as the reviewer reads it: every part with its diff whole, what goes with it, and the names of what a machine made from it. A law

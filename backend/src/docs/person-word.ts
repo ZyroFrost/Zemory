@@ -72,7 +72,7 @@ export const toThem = (texts: string[]): string[] => texts.filter((t) => !t.star
 
 /** Every message of the person in the session. Text they pasted is not their word: it counts as something put before them. Nor is an opening no
  *  person typed, or a line the agent typed into its own box (type_line.ps1 of skill session-open). What they wrote to this session on the Chat page or their
- *  phone stands at the time they wrote it (person-letter.ts; `left` = also a letter this session never showed). `tail` takes what the agent said, or showed (NOTE), after the last. */
+ *  phone stands at the time they wrote it (person-letter.ts). `left` = another session, read whole: also a letter it never showed, and no line of a run no person sat at (the host's `entrypoint` begins `sdk-`: a program wrote its prompt). `tail` takes what the agent said, or showed (NOTE), after the last. */
 export function talkOf(file: string, tail?: string[], left = false): Talk[] {
   const out: Talk[] = [], keyed: string[] = [], own: string[] = [], text = fs.readFileSync(file, "utf8"), letters = lettersOf(text, file, left);
   let said: string[] = [], since: string[] = [];
@@ -89,7 +89,7 @@ export function talkOf(file: string, tail?: string[], left = false): Talk[] {
     if (LOG_LINE.test(line) || (!agent && !told && !box && !line.includes('"queued_command"') && !(line.includes('"type":"user"') && !line.includes('"type":"tool_result"')))) continue;
     let o: Row;
     try { o = JSON.parse(line); } catch { continue; }
-    if (o.isSidechain) continue;
+    if (o.isSidechain || (left && /^sdk-/.test(String(o.entrypoint || "")))) continue;
     if (letters.length && o.timestamp) upTo(o.timestamp);
     if (box) {
       for (const x of o.type === "assistant" ? (o.message && o.message.content) || [] : []) if (x && x.type === "tool_use" && x.input && x.input.answers) own.push(x.id);

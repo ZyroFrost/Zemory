@@ -231,7 +231,7 @@ function talkOf(file, tail, left = false) {
         catch {
             continue;
         }
-        if (o.isSidechain)
+        if (o.isSidechain || (left && /^sdk-/.test(String(o.entrypoint || ""))))
             continue;
         if (letters.length && o.timestamp)
             upTo(o.timestamp);
