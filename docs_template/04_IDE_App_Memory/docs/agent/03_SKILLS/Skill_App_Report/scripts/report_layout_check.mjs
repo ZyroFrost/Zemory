@@ -856,7 +856,10 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       // room under the top bar holds (--table-room) when ten do not fit
       const room = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--table-room')) || innerHeight;
       // (v85) one screen comes first: a page that fits its screen, with no room below for the missing rows, keeps fewer
-      if (page && innerWidth >= 1200 && innerHeight >= 700 && innerWidth > innerHeight && box(page).bottom <= innerHeight + 8 && innerHeight - box(page).bottom < ten - frame.clientHeight) continue;
+      // (v101) measured with the frame's scale off, the screen is the one rp-one-screen reads: the window's height with the zoom given back
+      let off = false; try { off = localStorage.getItem('sasinShell.scale') === 'off'; } catch (e) {}
+      const seen = off ? innerHeight / Math.min(1, Math.max(0.7, Math.min(innerWidth / 1920, innerHeight / 1080))) : innerHeight;
+      if (page && innerWidth >= 1200 && innerHeight >= 700 && innerWidth > innerHeight && box(page).bottom <= seen + 8 && innerHeight - box(page).bottom < ten - frame.clientHeight) continue;
       if (frame.clientHeight < Math.min(ten, room) - 2) return what + ': shows ' + Math.round((frame.clientHeight - head) / row) + ' rows of ' + rows.length + ', ten at least (or the room under the bar)';
     }
     return true;`),

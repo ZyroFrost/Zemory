@@ -213,7 +213,9 @@ export const INTERACTION = `(async () => {
   const kpis = () => [...document.querySelectorAll('.kpi-card, [data-kpi]')].map(k => k.innerText).join('|');
   // (v3) the pick shows on the page's ONE filter: the field's filter on the page bar, counted by the filter button
   const count = () => Number(document.querySelector('#filter-toggle .filter-count')?.textContent || 0);
-  const field = () => document.querySelector('[data-filter-id="' + CSS.escape(dim.split('|')[0]) + '"]');
+  // (v21) or the filter that covers the field, declared as filter-one reads it: a group folded into a tree filter has none of its own
+  const onBar = id => document.querySelector('[data-filter-id="' + CSS.escape(id) + '"]');
+  const field = () => onBar(dim.split('|')[0]) || [...document.querySelectorAll('[data-filter-covers]')].some(c => c.dataset.filterCovers.split(' ').includes(dim.split('|')[0]) && onBar(c.dataset.filterFor || ''));
   const before = others() + '#' + kpis(), counted = count();
   find().dispatchEvent(new MouseEvent('click', {bubbles: true}));
   await wait(500);
@@ -303,6 +305,10 @@ export const SELF_TEST = {
   faulty: PAGE(`<div id="cf-chips"></div><div class="card" data-rp-visual="chart"><span data-cf-dim="s" data-rp-mark>A</span><span data-cf-dim="s" data-rp-mark>B</span><i data-rp-mark style="display:inline-block;width:8px;height:8px"></i><span role="button" tabindex="0" data-rp-mark data-cf-dim="h" data-cf-value="1">1</span><span role="button" tabindex="0" data-cf-dim="h" data-cf-value="2">2</span><span role="button" tabindex="0" class="cf-dim" data-cf-dim="h" data-cf-value="3" aria-pressed="false">3</span><div data-rp-legend style="width:60px"><span style="display:block">Year 2025 and more</span><span style="display:block">B</span></div><div class="filter-place" data-filter-id="h"><div class="filter-field slicer"><button class="slicer-btn" type="button" onclick="document.body.insertAdjacentHTML('beforeend','<div id=&quot;h-menu&quot; class=&quot;slicer-menu&quot;><label class=&quot;slicer-item&quot;><input type=&quot;checkbox&quot;>1</label></div>')">H</button></div></div></div>`, `
     document.querySelectorAll('[data-cf-dim]').forEach(p => p.onclick = () => {});`),
 };
+/** (v21) INTERACTION on a field with no filter of its own: `covered` (a filter of the bar declares it) passes, `uncovered` (the filter
+ *  that declares it is not on the bar) fails. */
+const covers = by => SELF_TEST.good.replaceAll('data-filter-id="s"', 'data-filter-id="t"').replace('<body>', '<body><span hidden data-filter-for="' + by + '" data-filter-covers="s x"></span>');
+export const COVER_SELF_TEST = {covered: covers('t'), uncovered: covers('gone')};
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop()) && process.argv.includes('--list')) {
   for (const r of RULES) console.log(`${r.id.padEnd(15)} ${r.rule}`);
