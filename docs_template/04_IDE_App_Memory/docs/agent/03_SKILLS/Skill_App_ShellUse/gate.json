@@ -1,5 +1,5 @@
 {
-  "trigger": "gắn khung · dùng khung chung · lên bản khung · ghim khung · vùng trang · lỗi khung",
+  "trigger": "putting on the frame · using the shared frame · moving to a newer frame · pinning the frame · the page area · a frame fault",
   "prompt": {
     "kind": "app-shell-use",
     "re": "\\b(gan khung|dung khung chung|len ban khung|ghim (ban )?khung|vung trang|loi khung|mount the (shell|frame)|pin the (shell|frame)|page area)\\b|\\b(khung bi loi|cap nhat khung)\\b",

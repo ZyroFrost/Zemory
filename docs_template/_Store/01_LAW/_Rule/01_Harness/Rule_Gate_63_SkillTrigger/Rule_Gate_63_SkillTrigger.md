@@ -2,7 +2,7 @@
 id: Rule_63
 aka: 02-63
 name: skill-trigger
-version: 11
+version: 12
 kind: action
 code: 01_Harness
 ---
@@ -44,6 +44,6 @@ skill's type: every step of a `process` skill is due; a `design` skill only sugg
 - The read-first latch blocks the write at those doors until the repo's copy of the skill was read whole in the session (Do 1, 3).
 - Do 4; judgment: a thought that skips a skill is seen only in the reasoning.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_62_DesignChangeApproval` — showing a design suggestion first · trình gợi ý thiết kế trước
-- Related · Liên quan: `Rule_Gate_59_ReadFirst` — the read-first latch · chốt đọc trước khi ghi
+## Links
+- Related: `Rule_Keys_62_DesignChangeApproval` — showing a design suggestion first
+- Related: `Rule_Gate_59_ReadFirst` — the read-first latch

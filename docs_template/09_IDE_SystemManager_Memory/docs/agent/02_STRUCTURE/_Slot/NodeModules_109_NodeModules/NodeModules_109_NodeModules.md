@@ -2,14 +2,14 @@
 id: Slot_109
 aka: 03-109
 name: node_modules
-version: 5
+version: 6
 path: node_modules/
 checked: [Root_085_Gitignore, Data_094_Data, Rule_Gate_73_GateEveryRule]
-from: _Store/02_STRUCTURE/_Slot/NodeModules_109_NodeModules @v5 #83077228ff09
+from: _Store/02_STRUCTURE/_Slot/NodeModules_109_NodeModules @v6 #63b80cc0e6a5
 ---
 # NodeModules_109_NodeModules node_modules — deps Node
 
-- Vai trò: Deps sinh ra (Node) — gitignore.
+- Role: Generated dependencies (Node) — gitignored.
 
 ## Check
 

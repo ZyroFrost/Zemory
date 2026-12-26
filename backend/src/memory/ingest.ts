@@ -652,8 +652,8 @@ export function writeSession(db: MemoryDB, args: WriteSessionArgs): number {
        cwd          = COALESCE(excluded.cwd, sessions.cwd),
        title        = COALESCE(excluded.title, sessions.title),
        host         = excluded.host,
-       -- COALESCE, KHÔNG ghi đè: lượt nạp không biết tài khoản (đường local, bundle từ máy
-       -- khác) không được xoá dấu tài khoản mà một lượt kéo web trước đó đã đóng đúng.
+       -- COALESCE, NEVER an overwrite: an ingest that does not know the account (the local path, a bundle from another
+       -- machine) must not wipe the account mark an earlier web pull stamped correctly.
        account      = CASE WHEN sessions.account LIKE '%@%' AND COALESCE(excluded.account, '') NOT LIKE '%@%' THEN sessions.account ELSE COALESCE(excluded.account, sessions.account) END -- an e-mail never gives way to 'main' (20/12)`,
   ).run({ id: a.sessionId, source: a.source, origin: a.origin, project: canonProjectRoot(a.project ?? a.cwd ?? null), cwd: canonProjectRoot(a.cwd ?? null), title: a.title ?? null, host: hostFor(a.origin), account: a.account ?? null });
 

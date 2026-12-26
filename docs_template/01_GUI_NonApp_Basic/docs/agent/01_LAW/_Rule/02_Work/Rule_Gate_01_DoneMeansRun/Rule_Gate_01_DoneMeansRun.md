@@ -2,10 +2,10 @@
 id: Rule_1
 aka: 02-1
 name: done-means-run
-version: 19
+version: 20
 kind: action
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v19 #54f319c422e2
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun @v20 #4073d867ab7b
 ---
 # Rule_Gate_01_DoneMeansRun — "Done" means it really ran
 
@@ -50,9 +50,9 @@ path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
 - Guard hook `hook_pipe.cjs`: a check or build command piped into another (`| tail` · `| head` · `| grep`) on a line that then uses the exit code (`&&` · `||` after the pipe, `$?`, `EXIT=`) is blocked unless the line sets `pipefail` or reads `PIPESTATUS`; PowerShell's `$LASTEXITCODE` and a heredoc body pass (Do 4).
 - Do 6; judgment: whether a dangerous branch ran for real end to end, and whether a second fix was checked where it meets the first, is read from the run and its log.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Audit` — how to break code to test a check · cách phá mã để thử phép kiểm
-- Implements · Thi hành: `Skill_Harness_SyncPath` — the path to a second machine · đường sang máy thứ hai
-- Implements · Thi hành: `Skill_Harness_RepoMove` — a moved repo is done only with its acceptance table measured · repo đã dời chỉ xong khi đo đủ bảng nghiệm thu
-- Implements · Thi hành: `Skill_Dev_Debug` — a bug fix pinned by a test seen red, then green · bản sửa lỗi ghim bằng test đã thấy đỏ rồi xanh
-- Related · Liên quan: `Rule_Gate_11_VerifyClaims` — every claim is measured · mọi khẳng định phải đo
+## Links
+- Implements: `Skill_Harness_Audit` — how to break code to test a check
+- Implements: `Skill_Harness_SyncPath` — the path to a second machine
+- Implements: `Skill_Harness_RepoMove` — a moved repo is done only with its acceptance table measured
+- Implements: `Skill_Dev_Debug` — a bug fix pinned by a test seen red, then green
+- Related: `Rule_Gate_11_VerifyClaims` — every claim is measured

@@ -1,11 +1,11 @@
 ---
 id: Rule_97
 name: bar-one-size
-version: 5
+version: 6
 kind: action
 code: 05_Domain
 checked: [Skill_App_SneatGlass, Skill_App_Shell, Rule_Keys_90_AppFamilyContract]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize @v5 #7cb6190fd645
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_97_BarOneSize @v6 #17164b45dff2
 ---
 # Rule_Gate_97_BarOneSize — Every control of the page bar is the bar's one size
 
@@ -42,6 +42,6 @@ of its own.
 - Do 2, 3; judgment: where the bar's size is changed, and which field keeps its own width, are read from the stylesheet; the hook of Do 1 blocks a control given a number.
 - Do 3; no duty: it says which size the law leaves to the field.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_SneatGlass` — the page bar and its shared rules · thanh trang và luật chung của nó
-- Related · Liên quan: `Rule_Keys_90_AppFamilyContract` — the frame is built once by the system-manager · khung do repo quản hệ dựng một lần
+## Links
+- Implements: `Skill_App_SneatGlass` — the page bar and its shared rules
+- Related: `Rule_Keys_90_AppFamilyContract` — the frame is built once by the system-manager

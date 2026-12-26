@@ -2,13 +2,13 @@
 id: Slot_65
 aka: 03-65
 name: state
-version: 4
+version: 5
 path: frontend/state/
-from: _Store/02_STRUCTURE/_Slot/Frontend_065_State @v4 #fb96f3d1027a
+from: _Store/02_STRUCTURE/_Slot/Frontend_065_State @v5 #fcf915e3679a
 ---
 # Frontend_065_State state — state client
 
-- Vai trò: State client (Redux / Zustand).
+- Role: Client state (Redux / Zustand).
 
 ## Check
 

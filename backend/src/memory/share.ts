@@ -2,6 +2,7 @@
 // The raw DB is sensitive; export writes one authenticated AES-GCM file and
 // keeps the key out-of-band via --key-file or ZEMORY_SHARE_KEY.
 
+import { saidError } from "../util/said-error.js";
 import Database from "better-sqlite3";
 import { sweepStaleTemps } from "../jobs/scratchpad.js";
 import { appVersion } from "../core/config.js";
@@ -172,10 +173,10 @@ function readShareSecret(opts: MemoryShareKeyOptions): Buffer {
     // machine did not know what the next step was. Now it points straight at the command.
     throw new Error(
       [
-        "Chưa có chìa share.",
-        `  máy đầu tiên : zemory memory keygen        (sinh chìa mới → ${shareKeyPath()})`,
-        "  máy thứ hai  : zemory memory key set      (nhập chìa từ máy đầu, đọc stdin)",
-        "  hoặc         : --key-file <path> · biến ZEMORY_SHARE_KEY",
+        "No share key yet.",
+        `  first machine  : zemory memory keygen        (makes a new key → ${shareKeyPath()})`,
+        "  second machine : zemory memory key set      (takes the key of the first machine, read from stdin)",
+        "  or             : --key-file <path> · the variable ZEMORY_SHARE_KEY",
       ].join("\n"),
     );
   }
@@ -632,8 +633,8 @@ export async function importMemoryBundle(opts: ImportMemoryBundleOptions): Promi
   // instead of letting the user get the sentence "Not a zemory encrypted memory bundle" and guess.
   if (isChunkContainer(opts.bundlePath)) {
     throw new Error(
-      "Đây là KHO CHÍNH nhiều khối, không phải ảnh chụp nguyên kho — dùng `zemory memory import <file> --merge` " +
-        "(merge chạy được cả trên máy chưa có kho).",
+      "This is the MAIN container of many blocks, not a snapshot of a whole store - use `zemory memory import <file> --merge` " +
+        "(merge also works on a machine that has no store yet).",
     );
   }
   const targetPath = opts.dbPath ?? currentMemoryDb();
@@ -729,7 +730,7 @@ export interface MergeMemoryBundleResult {
 export async function mergeMemoryBundle(opts: MergeMemoryBundleOptions): Promise<MergeMemoryBundleResult> {
   if (isChunkContainer(opts.bundlePath)) {
     const chunks = listChunks(opts.bundlePath);
-    if (!chunks.length) throw new Error("Kho chính rỗng (không có khối nào đọc được).");
+    if (!chunks.length) throw new Error("The main container is empty (no block could be read).");
     const targetPath = opts.dbPath ?? currentMemoryDb();
     let first: MergeMemoryBundleResult | null = null;
     let last: MergeMemoryBundleResult | null = null;
@@ -838,9 +839,9 @@ async function mergeSingleBundle(opts: MergeMemoryBundleOptions): Promise<MergeM
                  WHERE m.session_id = s.session_id AND m.uuid IS NULL
                    AND m.role IS s.role AND m.timestamp IS s.timestamp AND m.content IS s.content
                )
-               -- Khử trùng NGAY TRONG gói tới: NOT EXISTS ở trên chỉ so với hàng ĐÃ CÓ, nên hai bản
-               -- giống nhau trong cùng một gói đều được chèn (đo 2026-08-27: kho chung mang 10.271 bản
-               -- trùng NULL từ một máy, dựng lại ra 21.502 hàng). Giữ bản có rowid nhỏ nhất.
+               -- Dedup INSIDE the incoming bundle too: the NOT EXISTS above compares only with rows ALREADY HERE, so two equal
+               -- copies in one bundle were both inserted (measured 2026-08-27: the shared folder carried 10,271 NULL duplicates
+               -- of one machine, a rebuild gave 21,502 rows). The copy with the smallest rowid is kept.
                AND s.rowid = (
                  SELECT MIN(d.rowid) FROM src.messages d
                  WHERE d.session_id = s.session_id AND d.uuid IS NULL
@@ -1048,10 +1049,11 @@ function listSegments(dir: string, strict = false): { path: string; n: number }[
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
     if (strict && segmentsReadVerdict(code) === "unreadable") {
-      throw new Error(
-        `Không đọc được thư mục kênh (${code ?? "?"}) — KHÔNG coi là kênh trống. ` +
-          "Kho của máy này vẫn đủ; chạy lại khi ổ đám mây trả lời được.",
-        { cause: e },
+      throw saidError(
+        `The channel folder could not be read (${code ?? "?"}) - it is NOT taken as an empty channel. ` +
+          "The store of this machine is whole; run again once the cloud drive answers.",
+        `Không đọc được thư mục kênh (${code ?? "?"}), không coi là kênh trống. Bộ nhớ của máy này vẫn đủ; chạy lại khi ổ đám mây trả lời được.`,
+        e,
       );
     }
     return out;
@@ -1112,7 +1114,7 @@ interface DriveLock {
 // ZEMORY_LOCK_BEAT_MS: the test seam (same mould as ZEMORY_SEGMENT_MAX) - a test cannot wait 3 × 30 s for a missed beat
 const LOCK_BEAT_MS = Number(process.env.ZEMORY_LOCK_BEAT_MS) > 0 ? Number(process.env.ZEMORY_LOCK_BEAT_MS) : 30_000;
 /** Only after 3 missed beats is it considered dead. One beat missed because the machine was busy is NOT death (the same doctrine as
- *  `02_RULES` §Bề mặt CHẾT THEO nền: N CONSECUTIVE beats must slip before concluding). */
+ *  `Rule_Keys_22_FailLoud`: N CONSECUTIVE beats must slip before concluding). */
 const LOCK_BEAT_MISSES = 3;
 /** Waiting for a turn: gradually widening, with a cap per wait beat. NO TOTAL cap — user settled "if you see the other machine
  *  writing then wait, run afterwards"; giving up would bring back exactly the old behaviour. */
@@ -1201,7 +1203,7 @@ function appendChunk(containerPath: string, bundlePath: string): number {
     }
     // Copying short in silence leaves a junk tail — `listChunks` STOPS on a junk tail, and every block
     // appended after it becomes invisible to EVERY machine (`§8d` rule ②). Throw so the layer above truncates again.
-    if (done !== len) throw new Error(`nối khối chép thiếu: ${done}/${len} byte`);
+    if (done !== len) throw saidError(`appending the block copied short: ${done}/${len} bytes`, `nối khối chép thiếu: ${done}/${len} byte`);
   } finally {
     closeSync(rfd);
     closeSync(wfd);
@@ -1223,7 +1225,7 @@ function copyByBlocks(src: string, dst: string): void {
       writeSync(wfd, buf, 0, got);
       done += got;
     }
-    if (done !== len) throw new Error(`chép thiếu: ${done}/${len} byte`);
+    if (done !== len) throw saidError(`copied short: ${done}/${len} bytes`, `chép thiếu: ${done}/${len} byte`);
   } finally {
     closeSync(rfd);
     closeSync(wfd);
@@ -1278,7 +1280,7 @@ function listChunksRetry(path: string, what: string): ChunkRef[] {
     } catch (e) {
       if (attempt >= DRIVE_READ_ATTEMPTS || !isTransientFsError(e)) throw e;
       const code = (e as NodeJS.ErrnoException).code;
-      console.error(`[sync] ${what}: đọc-đếm khối chập (${code}) — thử lại ${attempt + 1}/${DRIVE_READ_ATTEMPTS} sau ${wait} ms.`);
+      console.error(`[sync] ${what}: counting blocks hit a flaky read (${code}) - try ${attempt + 1}/${DRIVE_READ_ATTEMPTS} in ${wait} ms.`);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
       wait *= 2;
     }
@@ -1296,16 +1298,16 @@ export function appendChunkVerified(containerPath: string, bundlePath: string, e
     } catch (e) {
       lastErr = e; // kept to report if the COUNT also says it failed — but no conclusion yet
     }
-    // A SECOND measurement path, a different mechanism from what `appendFileSync` says (`02_RULES §Hành xử`).
-    const after = existsSync(containerPath) ? listChunksRetry(containerPath, "xác minh sau khi nối") : [];
+    // A SECOND measurement path, a different mechanism from what `appendFileSync` says (`Rule_Gate_11_VerifyClaims`).
+    const after = existsSync(containerPath) ? listChunksRetry(containerPath, "checking after the append") : [];
     const tail = after[after.length - 1];
     const verdict = appendVerdict(lastErr !== null, after.length, expected);
     if (verdict !== "retry" && tail) {
       if (verdict === "ok-despite-error") {
         // Written out so the next round still knows this DID happen — the child's stderr is now kept.
         console.error(
-          `[sync] nối khối ném "${lastErr instanceof Error ? lastErr.message : String(lastErr)}" ` +
-            `nhưng đếm lại thấy ĐỦ ${after.length} khối ⇒ coi là ĐÃ NỐI (kênh Drive báo lỗi giả).`,
+          `[sync] the append threw "${lastErr instanceof Error ? lastErr.message : String(lastErr)}" ` +
+            `but a recount finds ALL ${after.length} blocks => taken as APPENDED (the Drive channel reported a false error).`,
         );
       }
       return written || tail.len;
@@ -1314,21 +1316,23 @@ export function appendChunkVerified(containerPath: string, bundlePath: string, e
     // attempts left, so the third attempt left the whole part it had just written on the shared channel (the gate caught
     // it: a 149-byte container instead of 132). That is exactly what is being patched: extra bytes at the tail make
     // `listChunks` stop early, and every block appended after it becomes invisible to EVERY machine.
-    console.error(`[sync] nối khối trượt (thấy ${after.length} khối, chờ ${expected}) — cắt về ${sizeBefore} byte.`);
+    console.error(`[sync] the append failed (found ${after.length} blocks, expected ${expected}) - cut back to ${sizeBefore} bytes.`);
     try {
       truncateSync(containerPath, sizeBefore);
     } catch (e) {
-      throw new Error(
-        `Nối khối trượt và KHÔNG cắt lại được đuôi container (${e instanceof Error ? e.message : String(e)}). ` +
-          `Kho của máy này vẫn đủ; đừng sync tiếp cho tới khi soi lại ${containerPath}.`,
-        { cause: e },
+      throw saidError(
+        `The append failed and the tail of the container could NOT be cut back (${e instanceof Error ? e.message : String(e)}). ` +
+          `The store of this machine is whole; do not sync again until ${containerPath} has been looked at.`,
+        `Nối khối trượt và không cắt lại được đuôi file (${e instanceof Error ? e.message : String(e)}). ` +
+          `Bộ nhớ của máy này vẫn đủ; đừng đồng bộ tiếp cho tới khi soi lại ${containerPath}.`,
+        e,
       );
     }
   }
-  throw new Error(
-    `Nối khối lên kho chung trượt sau ${APPEND_ATTEMPTS} lần` +
-      `${lastErr ? `: ${lastErr instanceof Error ? lastErr.message : String(lastErr)}` : ""}. ` +
-      `Kho của máy này vẫn đủ; chạy \`zemory memory sync\` lại.`,
+  const cause = lastErr ? `: ${lastErr instanceof Error ? lastErr.message : String(lastErr)}` : "";
+  throw saidError(
+    `Appending the block to the shared store failed ${APPEND_ATTEMPTS} times${cause}. The store of this machine is whole; run \`zemory memory sync\` again.`,
+    `Nối khối lên kênh chung trượt sau ${APPEND_ATTEMPTS} lần${cause}. Bộ nhớ của máy này vẫn đủ; hãy đồng bộ lại.`,
   );
 }
 
@@ -1446,7 +1450,7 @@ export async function withDriveRetry<T>(what: string, fn: () => Promise<T>): Pro
       const code = (e as NodeJS.ErrnoException).code;
       // `[sync]` is the mark that makes the layer above KEEP this line even when the round succeeds — a
       // flake swallowed silently means next time nobody knows the channel has a problem (see `jobs/syncjob.ts`).
-      console.error(`[sync] ${what}: lỗi chập chờn ${code} — thử lại ${attempt + 1}/${DRIVE_READ_ATTEMPTS} sau ${wait} ms.`);
+      console.error(`[sync] ${what}: flaky error ${code} - try ${attempt + 1}/${DRIVE_READ_ATTEMPTS} in ${wait} ms.`);
       await sleep(wait);
       wait *= 2;
     }
@@ -1458,7 +1462,7 @@ async function extractChunk(containerPath: string, chunk: ChunkRef, outPath: str
   // (a 3.8 GB block over the WSL drive mount takes 15-25 min; restarting it from zero on a hiccup at 98% wastes
   // all of that). Every byte written came from a successful read, and the GCM tag still checks the whole block.
   rmSync(outPath, { force: true });
-  await withDriveRetry(`đọc khối #${chunk.index}`, async () => {
+  await withDriveRetry(`reading block #${chunk.index}`, async () => {
     let have = existsSync(outPath) ? statSync(outPath).size : 0;
     if (have > chunk.len) {
       rmSync(outPath, { force: true });
@@ -1529,7 +1533,7 @@ async function acquireDriveLock(
   let step = 1_000;
 
   for (;;) {
-    if (opts.signal?.aborted) throw new Error("Đã huỷ khi đang chờ tới lượt ghi kho chung.");
+    if (opts.signal?.aborted) throw saidError("Cancelled while waiting for the turn to write the shared store.", "Đã huỷ khi đang chờ tới lượt ghi kênh chung.");
     const cur = readDriveLock(path);
     // Same host is NOT enough to call the lock ours (plan/24 §4, 2026-10-07). The p2p channel has two
     // writers on ONE machine — the sync child (`pushAppend`) and the daemon appending received blocks —
@@ -1726,7 +1730,7 @@ export function pruneDriveHost(o: {
   const blockers: string[] = [];
   const unmerged = files.filter((f) => !f.merged);
   if (unmerged.length) {
-    blockers.push(`${unmerged.length}/${files.length} bundle chưa được merge vào kho máy này: ${unmerged.map((f) => f.file).join(", ")}`);
+    blockers.push(`${unmerged.length}/${files.length} bundles are not merged into the store of this machine yet: ${unmerged.map((f) => f.file).join(", ")}`);
   }
 
   // ② This machine must be EMITTING a series covering the whole local store, otherwise after deletion
@@ -1736,7 +1740,7 @@ export function pruneDriveHost(o: {
   const mySeries = listMySeries(dir, self);
   const publishes = mySeries.length > 0 || existsSync(join(dir, legacyName(self))) || listSegments(dir).length > 0;
   if (!publishes) {
-    blockers.push(`máy này (${self}) chưa có bundle nào trong thư mục — chạy \`zemory memory sync\` trước để nội dung máy cũ có đường đi tiếp`);
+    blockers.push(`this machine (${self}) has no bundle in the folder yet - run \`zemory memory sync\` first, so what the old machine held has a way on`);
   } else {
     const db = openMemory(o.dbPath ?? currentMemoryDb());
     let maxLocal: number;
@@ -1747,7 +1751,7 @@ export function pruneDriveHost(o: {
     }
     const wm = readExportWatermark(`drive:${self}`, o.dbPath);
     if (wm < maxLocal) {
-      blockers.push(`series của máy này mới phủ tới message #${wm}/${maxLocal} — chạy \`zemory memory sync\` cho đủ rồi hãy dọn`);
+      blockers.push(`the series of this machine covers only up to message #${wm}/${maxLocal} - run \`zemory memory sync\` to the end, then clean up`);
     }
   }
 
@@ -1883,7 +1887,7 @@ export async function syncDrive(opts: {
         // block: *a log line that cannot tell success from failure is noise*.
         // Does NOT fail the whole sync round (fail-open, article 9 — one odd file must not block the sync
         // path); it only must SAY SO. The `[sync]` mark is what makes `syncjob` keep the 8 KB tail.
-        if (e.error) console.error(`[sync] kho chung: KHÔNG merge được "${e.file}" — ${e.error}`);
+        if (e.error) console.error(`[sync] shared store: could NOT merge "${e.file}" - ${e.error}`);
         if (record === "all" || !e.skipped) merged.push(e);
       };
       if (isChunkContainer(full)) {
@@ -1949,10 +1953,10 @@ export async function syncDrive(opts: {
       }
       if (!mainOk || bakChunks > segChunks) {
         console.error(
-          `[sync] kho chung ĐANG SỐNG NHỜ BẢN LÙI: ${MAIN_BAK} có ${bakChunks} khối` +
-            (mainOk ? `, cả dãy khúc chính chỉ ${segChunks}` : `, còn ${MAIN_BUNDLE} (khúc 1) VẮNG MẶT hoặc không đọc được`) +
-            `. Bản lùi là BACKUP và lượt gộp kế tiếp XOÁ nó — khúc chính phải được dựng lại TRƯỚC khi gộp. ` +
-            `Soi: \`zemory memory vectors-catchup --dry-run\`.`,
+          `[sync] the shared store LIVES ON ITS ROLLBACK COPY: ${MAIN_BAK} has ${bakChunks} blocks` +
+            (mainOk ? `, all main segments together only ${segChunks}` : `, and ${MAIN_BUNDLE} (segment 1) is MISSING or cannot be read`) +
+            `. The rollback copy is a BACKUP and the next compaction DELETES it - rebuild the main segment BEFORE compacting. ` +
+            `Look: \`zemory memory vectors-catchup --dry-run\`.`,
         );
       }
     }
@@ -1980,7 +1984,7 @@ export async function syncDrive(opts: {
           // not every loop — the first loops widen gradually from 1 s, so printing every loop would be spam.
           onWait: (holder, waited) => {
             if (waited < 2_000 || Math.floor(waited / 30_000) !== Math.floor((waited - 1) / 30_000)) return;
-            console.log(`  ⏳ đang chờ máy "${holder}" ghi xong kho chung (${Math.round(waited / 1000)}s)…`);
+            console.log(`  ⏳ waiting for the machine "${holder}" to finish writing the shared store (${Math.round(waited / 1000)}s)…`);
             onProgress(`lock-wait:${holder}`);
           },
         });
@@ -2373,9 +2377,12 @@ async function pushAppend(o: {
         copyByBlocks(fresh, staged);
         // RECOUNT ON THE TARGET, do not trust the local copy: this is where Drive is flaky (§8d) and also the only test
         // proving the replacement is readable before we destroy the existing copy.
-        const stagedChunks = listChunksRetry(staged, "kiểm bản gộp vừa chép sang kênh");
+        const stagedChunks = listChunksRetry(staged, "checking the compacted copy on the channel");
         if (stagedChunks.length !== expected) {
-          throw new Error(`Bản gộp chép sang kênh không đọc đủ khối (${stagedChunks.length}, chờ ${expected}) — KHÔNG phá kho chung.`);
+          throw saidError(
+            `The compacted copy on the channel does not read whole (${stagedChunks.length} blocks, expected ${expected}) - the shared store is left untouched.`,
+            `Bản gộp chép sang kênh không đọc đủ khối (${stagedChunks.length}, chờ ${expected}), kênh chung được giữ nguyên.`,
+          );
         }
         if (existsSync(target)) {
           rmSync(bak, { force: true });
@@ -2387,7 +2394,7 @@ async function pushAppend(o: {
         // different from the system temp — it cannot be reproduced in a test on every machine. Without this seam
         // the RECOVERY path right below is code no gate can measure, i.e. exactly the kind of "decorative gate"
         // this fix is out to cure.
-        if (process.env.ZEMORY_COMPACT_FAULT === "rename") throw new Error("EXDEV (tiêm lỗi cho cổng test)");
+        if (process.env.ZEMORY_COMPACT_FAULT === "rename") throw new Error("EXDEV (fault injected for the test gate)");
         renameSync(staged, target); // same volume ⇒ atomic, no EXDEV
         for (const s of segs) if (s.n > 1) rmSync(s.path, { force: true });
       } catch (e) {
@@ -2412,11 +2419,13 @@ async function pushAppend(o: {
     // disappears (overwritten by another copy) we must KNOW, not report "pushed" and leave it — that is exactly
     // the "lying surface" kind that `02_RULES` forbids. There is nothing to fix automatically here (writing again might
     // overwrite the newer copy in turn), so say it plainly and let the next sync round redo it.
-    const after = listChunksRetry(target, "kiểm sau khi ghi");
+    const after = listChunksRetry(target, "checking after the write");
     if (after.length !== expected) {
-      throw new Error(
-        `Kho chung đổi ngay sau khi ghi (${after.length} khối, chờ ${expected}) — khối vừa nối có thể đã bị đè. ` +
-          `Kho của máy này vẫn đủ; chạy \`zemory memory sync\` lại để nối lại.`,
+      throw saidError(
+        `The shared store changed right after the write (${after.length} blocks, expected ${expected}) - the block just appended may have been overwritten. ` +
+          `The store of this machine is whole; run \`zemory memory sync\` again to append it again.`,
+        `Kênh chung đổi ngay sau khi ghi (${after.length} khối, chờ ${expected}), khối vừa nối có thể đã bị đè. ` +
+          `Bộ nhớ của máy này vẫn đủ; hãy đồng bộ lại để nối lại.`,
       );
     }
     // 🔴 THE WATERMARK MOVES AS SOON AS THE BLOCK IS PROVEN PRESENT — before any optimisation (2026-08-26).
@@ -2455,8 +2464,8 @@ async function pushAppend(o: {
         // Fail-open (article 9) but NOT silent: the price is that the next sync round decrypts this block again
         // once. Swallowed silently, the next time is slow and nobody knows why.
         console.error(
-          `[sync] không đánh dấu được khối của chính mình (${e instanceof Error ? e.message : String(e)}) — ` +
-            `lượt sync sau sẽ giải mã lại nó một lần. Không mất dữ liệu.`,
+          `[sync] could not mark this machine's own block (${e instanceof Error ? e.message : String(e)}) - ` +
+            `the next sync decrypts it once more. No data is lost.`,
         );
       } finally {
         rmSync(tmp2, { recursive: true, force: true });
@@ -2616,15 +2625,15 @@ const keyError = (code: ShareKeyErrorCode, message: string): Error => Object.ass
 
 export function setShareKey(secret: string, opts: { dbDir?: string; force?: boolean } = {}): SetShareKeyResult {
   const value = secret.trim();
-  if (!value) throw keyError("empty", "Chìa rỗng — không ghi.");
+  if (!value) throw keyError("empty", "The key is empty - nothing written.");
   // The key is an arbitrary passphrase (readShareSecret accepts any UTF-8 string), but if it is too short then
   // the bundle on the share channel is covered by only a few bits. Block it before it becomes a habit.
-  if (value.length < 16) throw keyError("short", `Chìa quá ngắn (${value.length} ký tự) — cần ≥ 16.`);
-  if (/\s/.test(value)) throw keyError("space", "Chìa không được chứa khoảng trắng (dùng '-' để nối từ).");
+  if (value.length < 16) throw keyError("short", `The key is too short (${value.length} characters) - 16 or more are needed.`);
+  if (/\s/.test(value)) throw keyError("space", "The key may not hold spaces (join words with '-').");
   const path = shareKeyPath(opts.dbDir);
   const replaced = existsSync(path);
   if (replaced && !opts.force) {
-    throw keyError("exists", `Đã có chìa ở ${path} — thêm --force nếu muốn thay (bundle cũ sẽ KHÔNG giải được nữa).`);
+    throw keyError("exists", `There is a key at ${path} already - add --force to replace it (old bundles can then NOT be decrypted any more).`);
   }
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${value}\n`, { mode: 0o600 });
@@ -2770,7 +2779,7 @@ export async function vectorCatchUp(opts: {
   // Segmented store (§8e): BUILD the probe from EVERY segment, but the catch-up block is APPENDED to the OPEN segment —
   // appending to a sealed segment 1 would make Drive re-upload the whole large segment, exactly the load that is killing it.
   const segsAll = listSegments(dir);
-  if (segsAll.length === 0) throw new Error(`Kho chung chưa có: ${join(dir, MAIN_BUNDLE)}`);
+  if (segsAll.length === 0) throw new Error(`There is no shared store yet: ${join(dir, MAIN_BUNDLE)}`);
   let container = activeSegment(dir).path;
   const dbPath = opts.dbPath ?? currentMemoryDb();
 
@@ -2959,7 +2968,7 @@ export async function vectorCatchUp(opts: {
         host,
         onWait: (holder, waited) => {
           if (waited < 2_000 || Math.floor(waited / 30_000) !== Math.floor((waited - 1) / 30_000)) return;
-          console.log(`  ⏳ đang chờ máy "${holder}" ghi xong kho chung (${Math.round(waited / 1000)}s)…`);
+          console.log(`  ⏳ waiting for the machine "${holder}" to finish writing the shared store (${Math.round(waited / 1000)}s)…`);
         },
       });
       try {

@@ -37,8 +37,8 @@ function deny(msg) {
 // Why it is needed: a PreToolUse hook only says LET THROUGH - it cannot know whether the command really ran.
 // Measured 2026-08-20 while pushing 2.0.0: the guard let it through (eating the flag), then another host
 // layer blocked the command => the command did NOT run and the flag was GONE, so the user had to
-// create it again. The wrong direction here is 'ask again' rather than 'slip through' - safe, but real
-// luc user vua dong y xong.
+// create it again. The wrong direction here is 'ask again' rather than 'slip through' - safe, but a real
+// nuisance right after the user has just said yes.
 //
 // 90 seconds: enough for one immediate retry, far shorter than the gap between two
 // real decisions by the user. Once the window closes the flag is dead for good.
@@ -207,7 +207,7 @@ function checkRead(rel) {
 //
 // Incident (session db-warehouse-15): an agent in a data-warehouse repo created a database and a
 // linked server, changed `max server memory` on the local SQL Server, and wrote files to a drive outside
-// the repo. 02_RULES "Pham vi project" forbade all of it in WORDS; there was no latch. Three branches, ONE flag (`outside`):
+// the repo. Rule_Gate_44_RepoScope forbade all of it in WORDS; there was no latch. Three branches, ONE flag (`outside`):
 //   1 writing to an ABSOLUTE path outside the repo (Write/Edit tools, redirection, move/copy, writer
 //     commands such as mkdir/Set-Content/tee, interpreter payloads that write)
 //   2 SQL that makes the SERVER write files (BACKUP ... TO DISK, RESTORE ... FROM DISK / WITH MOVE,
@@ -1794,10 +1794,10 @@ function checkBash(cmd) {
     }
   }
 
-  // XOA - nhanh HEP CO CHU DICH (them 2026-08-10).
+  // DELETING - a branch kept NARROW ON PURPOSE (added 2026-08-10).
   //
   // Why it did not exist before: guard 1.2.0 generated 5 branches, none about deletion. A real test
-  // tren ban do: `rm -rf docs/agent`, `Remove-Item -Recurse -Force data`, `del /S /Q`
+  // on that version: `rm -rf docs/agent`, `Remove-Item -Recurse -Force data`, `del /S /Q`
   // all returned rc=0 and slipped clean through. Meanwhile 02_RULES Behaviour states plainly that deletion is
   // IRREVERSIBLE and the user must be asked first - the rule had words but no machine latch.
   //
@@ -1892,8 +1892,8 @@ function checkBash(cmd) {
           //   1 INCONSISTENT with the branch right below: `mv <protected>/x /tmp` has
           //      EXACTLY the same consequence as deleting (that branch's own comment says so) and it DOES have a way around.
           //      Two paths, one consequence, two different gates => people learn to take the `mv` road.
-          //   ② Trai doctrine `02_RULES §Guardrail`: *chu la tang QUYET DINH, may la tang DO
-          //      SHORT*. A gate with no path for the user to approve is the machine acting as THE DECIDER.
+          //   2 AGAINST the doctrine (Rule_Keys_107_LawsGuideHooksCatch): the words DECIDE, the machine only
+          //      catches a slip. A gate with no path for the user to approve is the machine acting as THE DECIDER.
           // Use the `delete` flag and NOT `docs_write`: a round where the user approved WRITING to a
           // protected path must not turn into approval to DELETE. The fingerprint follows the COMMAND, so one flag covers
           // that whole delete command (the same shape just patched for the rename branch).
@@ -2455,7 +2455,7 @@ function checkBash(cmd) {
   }
 
   // ── OUTSIDE THE PROJECT 5: a WRITING `zemory` command aimed at ANOTHER repo (added 2026-10-07, rule audit) ──
-  // 02_RULES §Phạm vi project, "vế ngược": `zemory` writes by its target (`--root`, or the cwd after `cd`) — run against a
+  // Rule_Gate_44_RepoScope, the other way round: `zemory` writes by its target (`--root`, or the cwd after `cd`) — run against a
   // repo you only came to READ, it writes into that repo and its DB. Read-only verbs (doctor · validate · conform · peers ·
   // paths check · plan/changelog/memory search · `sync --check`) pass. Same `outside` flag as the branches above.
   // Each zemory command is judged in the folder it runs in: a sync run before the line moved to another repo writes nothing there.

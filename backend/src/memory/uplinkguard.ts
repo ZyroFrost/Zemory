@@ -133,14 +133,14 @@ export function uplinkReport(
         return { name: d.name, ageMs: Math.max(0, now - st.mtimeMs), sizeBytes: st.size };
       });
   } catch {
-    report.inconclusive.push(`không đọc được thư mục Drive: ${driveDir}`);
+    report.inconclusive.push(`could not read the Drive folder: ${driveDir}`);
     return report;
   }
   if (diskFiles.length === 0) return report;
 
   const journals = driveFsJournals(opts.driveFsBase);
   if (journals.length === 0) {
-    report.inconclusive.push("không thấy sổ DriveFS nào (client chưa cài, hoặc đường sổ đã đổi)");
+    report.inconclusive.push("no DriveFS journal found (the client is not installed, or the journal moved)");
     return report;
   }
 
@@ -151,7 +151,7 @@ export function uplinkReport(
     try {
       opened.push({ path: j, db: new Database(j, { readonly: true, fileMustExist: true }) });
     } catch (error) {
-      report.inconclusive.push(`sổ không mở được: ${j} (${error instanceof Error ? error.message : "lỗi đọc"})`);
+      report.inconclusive.push(`journal could not be opened: ${j} (${error instanceof Error ? error.message : "read error"})`);
     }
   }
   if (opened.length === 0) return report;
@@ -164,7 +164,7 @@ export function uplinkReport(
         try {
           row = lookupInJournal(o.db, folderTitle, f.name);
         } catch (error) {
-          report.inconclusive.push(`tra ${f.name} lỗi ở ${o.path}: ${error instanceof Error ? error.message : "query failed"}`);
+          report.inconclusive.push(`looking up ${f.name} failed in ${o.path}: ${error instanceof Error ? error.message : "query failed"}`);
           continue;
         }
         if (row) break;
@@ -172,7 +172,7 @@ export function uplinkReport(
       if (!row) {
         // A file on disk with no row in the ledger yet: either just written (the ledger lags a few seconds), or
         // this folder is outside the client's scope. Neither is evidence of being stuck.
-        report.inconclusive.push(`sổ chưa có hàng cho ${f.name}`);
+        report.inconclusive.push(`the journal has no row for ${f.name} yet`);
         continue;
       }
       if (!isLocalOnlyId(row.id)) {

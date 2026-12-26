@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_97_BarOneSize — Mọi điều khiển trên thanh trang cùng một cỡ của thanh
@@ -36,6 +36,6 @@ nút chỉ có biểu tượng là hình vuông cạnh bằng cỡ đó. Không 
 - Do 2, 3; judgment: đổi cỡ thanh ở chỗ nào, và ô nào giữ chiều rộng riêng, đọc từ file style; hook của Do 1 chặn control được đặt bằng số.
 - Do 3; no duty: câu này nói kích thước nào để ô nhập tự quyết.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_SneatGlass` — the page bar and its shared rules · thanh trang và luật chung của nó
-- Related · Liên quan: `Rule_Keys_90_AppFamilyContract` — the frame is built once by the system-manager · khung do repo quản hệ dựng một lần
+## Liên kết
+- Thi hành: `Skill_App_SneatGlass` — thanh trang và luật chung của nó
+- Liên quan: `Rule_Keys_90_AppFamilyContract` — khung do repo quản hệ dựng một lần

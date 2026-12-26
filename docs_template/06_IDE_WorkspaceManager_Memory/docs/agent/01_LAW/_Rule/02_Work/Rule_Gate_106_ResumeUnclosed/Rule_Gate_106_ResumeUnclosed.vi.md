@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_106_ResumeUnclosed — Phiên tắt mà chưa chốt thì mở lại chính nó; không mở phiên mới bên cạnh
@@ -45,8 +45,8 @@ nó chỉ để chốt.
 - Guard hook `hook_unclosed.cjs`: ở phiên đã được hook SessionStart cảnh báo, mọi lần sửa file bị chặn, không có cờ gỡ, cho tới khi
   agent đã viết ra tên hay id của phiên cũ và người dùng đã nhắn sau đó. Lệnh đọc thì qua (Do 3, 4).
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_SessionOpen` — what a session does when it opens · phiên làm gì khi mở
-- Implements · Thi hành: `Skill_Harness_SessionClose` — what makes a session closed · thế nào là đã chốt phiên
-- Related · Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — work goes to the running session by message · việc gửi cho phiên đang chạy bằng tin nhắn
-- Related · Liên quan: `Rule_Gate_105_HandoffDown` — a handoff opens a session in the repo below · giao việc xuống mở phiên ở repo dưới
+## Liên kết
+- Thi hành: `Skill_Harness_SessionOpen` — phiên làm gì khi mở
+- Thi hành: `Skill_Harness_SessionClose` — thế nào là đã chốt phiên
+- Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — việc gửi cho phiên đang chạy bằng tin nhắn
+- Liên quan: `Rule_Gate_105_HandoffDown` — giao việc xuống mở phiên ở repo dưới

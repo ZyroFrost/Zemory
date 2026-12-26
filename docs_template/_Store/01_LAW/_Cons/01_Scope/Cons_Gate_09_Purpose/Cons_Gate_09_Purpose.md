@@ -1,7 +1,7 @@
 ---
 id: Cons_9
 name: purpose
-version: 4
+version: 5
 kind: content
 code: 01_Scope
 frame: true
@@ -31,5 +31,5 @@ highest priority when two goals clash · what is out of scope.
 ## Check
 - `conform` reds when `Cons.md` is missing, its `status` is not `written`, or a template mark `<…>` is left.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_86_LawLayersAgree` — the filled `Cons.md` keeps every section of the frame · `Cons.md` đã điền giữ đủ mục của khung
+## Links
+- Related: `Rule_Gate_86_LawLayersAgree` — the filled `Cons.md` keeps every section of the frame

@@ -1,5 +1,5 @@
 ---
-version: 55
+version: 56
 lang: vi
 ---
 
@@ -537,7 +537,7 @@ git=source(tag/branch) · `dist`+Releases=build · `data/snapshots`=data · `mig
       lỗi, sửa `frontend/shell/`, phát khung `1.0.1`; app dời ghim từ `1.0.0` sang `1.0.1` và chạy kiểm trình duyệt
       (`Skill_App_ShellUse`).
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Cons_Gate_13_Architecture` — how the layers of an app are built · cách dựng các lớp của app
 - `Rule_Keys_62_DesignChangeApproval` — the design standard whose suggestions are shown first · chuẩn thiết kế mà gợi ý phải trình trước
 - `Rule_Keys_90_AppFamilyContract` — an app of a family: one database, one sign-in, one admin screen, the family's log codes · app của một hệ: một DB, một đăng nhập, một màn quản trị, mã log của hệ

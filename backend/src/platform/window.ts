@@ -51,9 +51,9 @@ function claimSingleWindow(file: string): void {
           // The daemon runs under the same image (zemory.exe) and has no window: the TITLE makes a pid the system gave
           // to the daemon a no-op instead of a kill of the daemon and its whole tree (closePrevWindow in ui.ts does the same).
           if (title) args.push("/FI", `WINDOWTITLE eq ${title}`);
-          try { spawn("taskkill", args, { stdio: "ignore", windowsHide: true }).unref(); } catch { /* đã tắt */ }
+          try { spawn("taskkill", args, { stdio: "ignore", windowsHide: true }).unref(); } catch { /* already gone */ }
         } else {
-          try { process.kill(prev); } catch { /* đã tắt */ }
+          try { process.kill(prev); } catch { /* already gone */ }
         }
       }
     }
@@ -281,7 +281,7 @@ async function main(): Promise<void> {
   // OK ⇒ lived on, while the new daemon opened its own window. Result: TWO windows both "working",
   // and the user did not know which one was the new version — the user reported exactly this case 2026-09-12.
   // `/ping` already returns the daemon's `pid`, so it only needs to remember it: pid changed = the backend was replaced ⇒ this window
-  // is the shell of a backend that no longer exists ⇒ closes itself. This is also exactly the rule §Bề mặt CHẾT THEO nền,
+  // is the shell of a backend that no longer exists ⇒ closes itself. This is also exactly Rule_Keys_22_FailLoud,
   // just measuring the right thing.
   let daemonPid: number | null = null;
   const beat = setInterval(() => {
@@ -292,7 +292,7 @@ async function main(): Promise<void> {
         // 20 s rather than 3 s (user 2026-08-30: *"it's syncing, so why does the UI close itself?"*): a daemon carrying
         // sync+embed answers `/ping` in **12–16 s** (measured the same day) — waiting 3 s means EVERY BEAT times
         // out, 36 beats × 5 s = 3 minutes and the window closes itself in the middle of a 40-minute sync, while the daemon
-        // is ALIVE and working. BUSY ≠ DEAD (02_RULES §Bề mặt chết theo nền): a truly empty shell (hard
+        // is ALIVE and working. BUSY ≠ DEAD (Rule_Keys_22_FailLoud): a truly empty shell (hard
         // hang, not a single byte answered in 20 s × 36 beats) is still killed as before.
         const res = await fetch(new URL("/ping", url), { signal: AbortSignal.timeout(20_000) });
         alive = res.ok;
@@ -302,7 +302,7 @@ async function main(): Promise<void> {
           if (pid !== null) {
             if (daemonPid === null) daemonPid = pid;
             else if (pid !== daemonPid) {
-              console.error(`[zemory window] daemon đã được thay (pid ${daemonPid} → ${pid}) — cửa sổ này thuộc bản cũ, tự đóng`);
+              console.error(`[zemory window] the daemon was replaced (pid ${daemonPid} → ${pid}) - this window belongs to the old one and closes`);
               clearInterval(beat);
               bye();
               return;
@@ -323,11 +323,11 @@ async function main(): Promise<void> {
       if (!seenAlive) return; // never seen alive ⇒ still starting, keep waiting
       if (refused) {
         if (++miss < MAX_MISS) return;
-        console.error(`[zemory window] cổng daemon bị từ chối ${MAX_MISS} nhịp liên tiếp — daemon đã tắt, đóng cửa sổ`);
+        console.error(`[zemory window] the daemon port refused ${MAX_MISS} beats in a row - the daemon is off, closing the window`);
         if (daemonPid !== null) relaunchIfKilled(daemonPid);
       } else {
         if (++busy < MAX_BUSY) return;
-        console.error(`[zemory window] daemon không trả lời ${MAX_BUSY} nhịp liên tiếp (~3 phút) — coi là kẹt, đóng cửa sổ`);
+        console.error(`[zemory window] the daemon did not answer ${MAX_BUSY} beats in a row (~3 minutes) - taken as stuck, closing the window`);
       }
       clearInterval(beat);
       bye();
@@ -352,7 +352,7 @@ function relaunchIfKilled(pid: number): void {
     if (!killedFromOutside(hb, pid)) return;
     const vbs = join(process.env.APPDATA ?? "", "zemory", "launch.vbs");
     if (!existsSync(vbs)) return;
-    console.error(`${new Date().toISOString()} [zemory window] daemon pid ${pid} bị giết từ ngoài (nhịp tim cuối: ${(hb ?? "").trim()}) — tiến trình tạo trong 3 phút trước:`);
+    console.error(`${new Date().toISOString()} [zemory window] daemon pid ${pid} was killed from outside (last heartbeat: ${(hb ?? "").trim()}) - processes created in the 3 minutes before:`);
     try {
       const ps = String.raw`$t=(Get-Date).AddMinutes(-3); Get-CimInstance Win32_Process | Where-Object { $_.CreationDate -gt $t } | ForEach-Object { $c = ("$($_.CommandLine)" -replace '\s+',' '); if ($c.Length -gt 160) { $c = $c.Substring(0,160) }; '  {0} {1} pid {2} <- {3} {4}' -f $_.CreationDate.ToString('HH:mm:ss'), $_.Name, $_.ProcessId, $_.ParentProcessId, $c }`;
       console.error(execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], { encoding: "utf8", timeout: 20_000, windowsHide: true }).trimEnd());
@@ -360,7 +360,7 @@ function relaunchIfKilled(pid: number): void {
       /* the list is a clue, not a condition */
     }
     spawn("wscript.exe", [vbs], { detached: true, stdio: "ignore", windowsHide: true }).unref();
-    console.error(`${new Date().toISOString()} [zemory window] đã phóng lại daemon (${vbs})`);
+    console.error(`${new Date().toISOString()} [zemory window] daemon started again (${vbs})`);
   } catch {
     /* fail-open: the window closes as before */
   }

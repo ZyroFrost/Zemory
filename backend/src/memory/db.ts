@@ -142,42 +142,41 @@ const SCHEMA_VERSION = 30;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
--- v23 (2026-08-27): SỔ vector ĐÃ CHỞ lên kho chung — per-máy, KHÔNG đi theo bundle (như sync_state).
--- Vì sao: delta chỉ chở vector của tin id > watermark; tin đã lên kênh rồi mới được nhúng thì
--- không còn chuyến nào chở nó ⇒ diễn tập phục hồi 27/08 đo thiếu 16.405 vector (HP điều 16).
--- Mỗi lượt đẩy: vector có ở kho mà CHƯA có trong sổ ⇒ chở kèm (đường vectorCatchUpIds sẵn có).
+-- v23 (2026-08-27): the LEDGER of the vectors already carried to the shared folder - per machine, NEVER in a bundle (as sync_state).
+-- Why: a delta carries only the vectors of messages whose id is above the watermark; a message that reached the channel first
+-- and was embedded later has no trip left to carry its vector (the recovery drill of 27/08 counted 16,405 missing, article 16).
+-- Each round: a vector in the store that is NOT in this ledger is carried along (the path vectorCatchUpIds already there).
 CREATE TABLE IF NOT EXISTS vec_shipped (message_id INTEGER PRIMARY KEY);
 
--- v26 (2026-09-23): MIRROR THƯ MỤC qua kênh máy-tới-máy (plan/24 §9).
--- Bảng peer_file_state giữ MỐC "base" = bản hai máy gặp nhau lần gần nhất. Không có mốc thì
--- không phân biệt được "bên kia sửa" với "mình xoá" (§9.3) — mọi hệ đồng bộ nghiêm túc đều
--- lưu nó. Lưu HASH cho mọi file; lưu thêm NỘI DUNG chỉ cho file CHỮ dưới ngưỡng, vì hợp nhất
--- theo đoạn (§9.4) cần bản base thật chứ không chỉ chữ ký.
--- (Không dùng dấu backtick trong khối này: SCHEMA là một template literal, backtick đóng chuỗi.)
+-- v26 (2026-09-23): FOLDER MIRROR over the machine-to-machine channel (plan/24 §9).
+-- peer_file_state keeps the BASE = the copy the two machines last agreed on. Without a base nobody can tell "they edited it" from
+-- "we took it away" (§9.3); every serious sync system keeps one. The HASH is kept for every file, the CONTENT only for a TEXT file
+-- under the size limit, because merging by paragraph (§9.4) needs the real base, not only its signature.
+-- (No backtick in this block: SCHEMA is a template literal, and a backtick closes the string.)
 CREATE TABLE IF NOT EXISTS peer_file_state (
   peer_id    TEXT NOT NULL,
   area       TEXT NOT NULL,
   rel        TEXT NOT NULL,
   base_hash  TEXT,
-  base_body  BLOB,              -- NULL = nhị phân hoặc quá ngưỡng ⇒ rơi về chọn-cả-file (§9.5)
+  base_body  BLOB,              -- NULL = binary or over the limit: falls back to choosing the whole file (§9.5)
   updated_at TEXT,
   PRIMARY KEY (peer_id, area, rel)
 );
--- Hàng đợi DUYỆT. User chốt: thay đổi từ máy kia KHÔNG tự áp, phải confirm (§9.3).
--- Một (máy, mục, đường) chỉ có MỘT dòng chờ — lượt sau ghi đè dòng cũ, vì thứ đáng duyệt
--- luôn là bản MỚI NHẤT bên kia đang có, không phải một chồng lịch sử.
+-- The queue that waits for a YES. A change from the other machine is never applied by itself, the person confirms it (§9.3).
+-- One (machine, area, path) has ONE waiting row: the next round overwrites the old one, because what is worth approving is
+-- always the NEWEST copy the other side holds, not a pile of history.
 CREATE TABLE IF NOT EXISTS peer_file_queue (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   peer_id     TEXT NOT NULL,
   area        TEXT NOT NULL,
   rel         TEXT NOT NULL,
-  verdict     TEXT NOT NULL,    -- 'take' (chỉ bên kia sửa) | 'merge' (gộp được) | 'block' (trùng đoạn)
+  verdict     TEXT NOT NULL,    -- 'take' (only they edited) | 'merge' (can be merged) | 'block' (both edited the same paragraph)
   their_hash  TEXT,
   their_body  BLOB,
   mine_hash   TEXT,
-  merged_body BLOB,             -- kết quả hợp nhất, chỉ có khi verdict='merge'
+  merged_body BLOB,             -- the merged result, only when verdict='merge'
   created_at  TEXT,
-  dismissed_at TEXT,            -- v27 "để sau": GIỮ dòng để máy kia thôi gửi lại, chỉ ẩn khỏi mặt trước
+  dismissed_at TEXT,            -- v27 "later": the row is KEPT so the other machine stops sending it again, only hidden from the surface
   UNIQUE (peer_id, area, rel)
 );
 
@@ -192,7 +191,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   title         TEXT,
   host          TEXT,               -- machine that ingested it (os.hostname()); null/'unknown' = pre-v4
   origin        TEXT NOT NULL DEFAULT 'local', -- 'local' = agent transcript on disk; 'web' = web-chat (chatgpt-web/…)
-  account       TEXT,               -- v24: KHE TÀI KHOẢN của nguồn web ('main','2',…). NULL = phiên cũ hoặc nguồn local; bề mặt đọc là "(không rõ)", KHÔNG đoán thành 'main'
+  account       TEXT,               -- v24: the ACCOUNT SLOT of a web source ('main','2',…). NULL = an old session or a local source; the surface says it is unknown, it is NEVER guessed to be 'main'
   started_at    TEXT,               -- ISO timestamp of first message
   ended_at      TEXT,               -- ISO timestamp of last message
   message_count INTEGER NOT NULL DEFAULT 0
@@ -418,13 +417,11 @@ CREATE TABLE IF NOT EXISTS compression_event (
   created_at              TEXT
 );
 
--- Lịch sử fitness của code-graph, một hàng mỗi lần graph được DỰNG LẠI THẬT (chữ ký
--- nguồn đổi) — không phải mỗi lần đọc. Vì sao cần: graphFitness vốn chỉ là ảnh chụp
--- đạt/không-đạt, mà thứ báo hiệu thoái hoá là XU HƯỚNG chứ không phải một điểm số lẻ
--- (đọc "Graph Engineering" §VII.D 2026-07-27: "một cú tăng đột ngột số node cô lập
--- báo hiệu hồi quy"). Đây là trạng thái BỀN VỮNG thật, KHÔNG phải lớp dẫn xuất: không
--- thể dựng lại fitness của hôm qua từ code hôm nay, nên nó không rơi vào điều 3.
--- Tất cả đo tất định từ graph, 0 LLM (điều 6 · 12).
+-- The fitness history of the code graph, one row each time the graph is REALLY REBUILT (the signature of its sources changed),
+-- not each time it is read. Why it is kept: graphFitness is only a pass / fail snapshot, while what announces decay is the TREND,
+-- not one single figure ("Graph Engineering" §VII.D, read 2026-07-27: a sudden jump in the number of isolated nodes announces a
+-- regression). This is really LASTING state, NOT a derived layer: yesterday's fitness cannot be rebuilt from today's code, so
+-- article 3 does not cover it. All of it is measured deterministically from the graph, 0 LLM (articles 6 and 12).
 CREATE TABLE IF NOT EXISTS graph_fitness (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   project   TEXT NOT NULL,
@@ -437,25 +434,23 @@ CREATE TABLE IF NOT EXISTS graph_fitness (
 );
 CREATE INDEX IF NOT EXISTS graph_fitness_proj ON graph_fitness(project, built_at);
 
--- FILE ĐÍNH KÈM của một message. Tách khỏi messages vì ba lý do đo được:
---   ① Nội dung nhị phân KHÔNG được vào messages.content — cột đó nuôi FTS5, nhét blob
---      vào là thổi index lên mà không tìm được gì (bài học v16/v17: trigram nuốt tool-dump
---      làm DB phình 435 MB).
---   ② Một file bị đọc lại nhiều lần trong cùng phiên = MỘT nội dung. Dedup theo sha256
---      để không lưu 20 bản của cùng một file.
---   ③ Đính kèm là dữ liệu NGUỒN (đến từ transcript), không phải lớp dẫn xuất — nên nó
---      không rơi vào điều 3 "vứt đi dựng lại được".
+-- The FILES ATTACHED to a message. Apart from messages for three measured reasons:
+--   ① Binary content must NOT enter messages.content: that column feeds FTS5, and a blob in it swells the index while nothing
+--      can be found in it (the lesson of v16/v17: the trigram index swallowed tool dumps and the DB grew by 435 MB).
+--   ② One file read again and again in one session = ONE content. Dedup by sha256, so 20 copies of a file are never kept.
+--   ③ An attachment is SOURCE data (it comes from the transcript), not a derived layer, so article 3 ("throw it away and
+--      rebuild it") does not cover it.
 --
--- BA HẠNG kind, có chủ ý — quyết định lưu-hay-không phải TƯỜNG MINH, không lặng lẽ:
---   · 'text' — file văn bản, nội dung nằm ở content (đã redact secret, điều 7).
---   · 'blob' — nhị phân, nằm ở blob.
---   · 'ref'  — CHỈ ghi nhận "từng có file này, ở đường dẫn này", KHÔNG lưu nội dung.
---              Dùng khi file vượt ngưỡng. Thà biết nó từng tồn tại còn hơn im lặng bỏ qua.
+-- THREE KINDS, on purpose: whether the content is kept is said OPENLY, never in silence:
+--   · 'text' - a text file, its content stands in content (secrets redacted, article 7).
+--   · 'blob' - binary, stands in blob.
+--   · 'ref'  - ONLY records "this file existed, at this path", the content is NOT kept. For a file over the limit: better to
+--              know it existed than to skip it in silence.
 --
--- Đo trên corpus thật 2026-07-28 (105 transcript, 5.456 attachment): p99 = 1,6 KB,
--- max 12 KB, tổng 0,2 MB, **0 file nhị phân**. Tức hôm nay mọi thứ rơi vào 'text'.
--- Đường 'blob'/'ref' dựng sẵn cho ảnh dán từ claude.ai/Desktop — CHƯA có dữ liệu thật
--- để kiểm, nên chưa nối vào bundle sync (xem 05_TODO: L3 chờ user chốt chính sách).
+-- Measured on the real corpus 2026-07-28 (105 transcripts, 5,456 attachments): p99 = 1.6 KB, max 12 KB, 0.2 MB in all,
+-- 0 binary files. So today everything falls into 'text'. The 'blob'/'ref' paths stand ready for images pasted from
+-- claude.ai/Desktop: there is NO real data to check them with yet, so they are not wired into the sync bundle (L3 waits for
+-- the user's policy).
 CREATE TABLE IF NOT EXISTS attachment (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   message_id INTEGER NOT NULL,
@@ -472,13 +467,11 @@ CREATE TABLE IF NOT EXISTS attachment (
 );
 CREATE INDEX IF NOT EXISTS attachment_msg  ON attachment(message_id);
 CREATE INDEX IF NOT EXISTS attachment_sess ON attachment(session_id);
--- Dedup NỘI DUNG: cùng sha256 thì chỉ giữ một bản; các message khác trỏ tới qua
--- attachment_link. Không đặt UNIQUE trên chính bảng vì một nội dung có thể xuất hiện
--- ở nhiều phiên với tên khác nhau.
+-- Dedup by CONTENT: one sha256 keeps one copy only; the other messages point at it through attachment_link. UNIQUE is not
+-- set on the table itself, because one content may appear in many sessions under different names.
 CREATE UNIQUE INDEX IF NOT EXISTS attachment_sha ON attachment(sha256);
 
--- Nối nhiều-nhiều: message ↔ attachment. Một file đọc lại 20 lần = 1 hàng attachment
--- + 20 hàng ở đây, thay vì 20 bản sao nội dung.
+-- Many to many: message ↔ attachment. A file read 20 times = 1 attachment row + 20 rows here, instead of 20 copies.
 CREATE TABLE IF NOT EXISTS attachment_link (
   message_id    INTEGER NOT NULL,
   attachment_id INTEGER NOT NULL,
@@ -503,23 +496,22 @@ const MESSAGES_FTS_SQL = `
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(content, content='messages', content_rowid='id');
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts_tri USING fts5(content, content='messages', content_rowid='id', tokenize='trigram');
 
--- LANE TRIGRAM INDEX CẢ tool_use, CHỈ LOẠI tool_result (v21, 2026-08-12).
+-- THE TRIGRAM LANE INDEXES tool_use TOO, ONLY tool_result IS LEFT OUT (v21, 2026-08-12).
 --
--- ĐẢO vế "không index tool-dump" của v16/v17. Vế đó chọn bằng số DUNG LƯỢNG mà KHÔNG ai đo
--- phần chất lượng mất — đúng lỗi HP điều 15 sinh ra để chặn. Đo A/B/C trên bản sao kho thật
--- (68 nhãn, cùng lệnh, chỉ khác trigram của tool_use):
---   trigram 0%   → tool_use @10 14% · MRR 0,046 | keyword @10 42% | hybrid MRR 0,263
---   trigram 78%  → tool_use @10 21% · MRR 0,116 | keyword @10 50% | hybrid MRR 0,290
---   trigram 100% → tool_use @10 21% · MRR 0,080 | keyword @10 50% | hybrid MRR 0,276
--- Gỡ lane này đi thì tool_use mất 60% MRR, và lớp keyword — không ai ngờ — sập 8 điểm@10.
--- Tức tool-dump trong trigram ĐANG trả tiền nuôi thân. Giá: +167 MB trên kho 1,9 GB.
+-- This REVERSES the part "no tool dump in the index" of v16/v17. That part was chosen by a SIZE figure while NOBODY measured the
+-- quality it lost: exactly the mistake article 15 exists to stop. Measured A/B/C on a copy of the real store (68 labels, the
+-- same command, only the trigram share of tool_use differs):
+--   trigram 0%   → tool_use @10 14% · MRR 0.046 | keyword @10 42% | hybrid MRR 0.263
+--   trigram 78%  → tool_use @10 21% · MRR 0.116 | keyword @10 50% | hybrid MRR 0.290
+--   trigram 100% → tool_use @10 21% · MRR 0.080 | keyword @10 50% | hybrid MRR 0.276
+-- Without this lane tool_use loses 60% of its MRR, and the keyword layer, which nobody expected, drops 8 points @10. So the tool
+-- dumps in the trigram index DO earn their place. The price: +167 MB on a 1.9 GB store.
 --
--- Lớp tool_result GIỮ NGUYÊN loại trừ: nó là phần dump TO NHẤT (46,9 MB hồi v17) và đã có sẵn
--- HAI luồng (word + vector 99,8%), nên thêm luồng thứ ba là trả đĩa cho thứ chưa đo là thiếu.
+-- tool_result STAYS left out: it is the LARGEST part of the dumps (46.9 MB at v17) and already has TWO lanes (word + vector,
+-- 99.8%), so a third lane would pay disk for something never measured to be missing.
 --
--- Vẫn đúng mô hình "1 lớp đầy + 1 lớp lọc": messages giữ NGUYÊN VẸN (nguồn, plan/06 §6),
--- chỉ lớp DẪN XUẤT lọc bớt. Tiêu chí vẫn là NGỮ NGHĨA (tiền tố '[tool_result]'), không phải
--- ngưỡng số ma.
+-- The model "1 full layer + 1 filtered layer" still holds: messages stays WHOLE (the source, plan/06 §6), only the DERIVED
+-- layer is filtered. The criterion is still the MEANING (the prefix '[tool_result]'), not a magic number.
 CREATE TRIGGER IF NOT EXISTS messages_ai AFTER INSERT ON messages BEGIN
   INSERT INTO messages_fts(rowid, content)     VALUES (new.id, COALESCE(new.content, ''));
 END;
@@ -536,19 +528,18 @@ CREATE TRIGGER IF NOT EXISTS messages_au AFTER UPDATE ON messages BEGIN
   INSERT INTO messages_fts(messages_fts, rowid, content)     VALUES('delete', old.id, COALESCE(old.content, ''));
   INSERT INTO messages_fts(rowid, content)     VALUES (new.id, COALESCE(new.content, ''));
 END;
--- UPDATE: MỘT trigger, hai câu lệnh CÓ ĐIỀU KIỆN — gỡ theo giá trị CŨ rồi thêm theo giá trị MỚI.
+-- UPDATE: ONE trigger, two CONDITIONAL statements: take out by the OLD value, then add by the NEW one.
 --
--- 🔴 SỬA LỖI THẬT (2026-08-12). Bản cũ tách thành hai trigger (_del + _ins) với lý do
--- "hàng có thể ĐỔI PHÍA". Lý do đúng, cách làm SAI: SQLite KHÔNG bảo đảm thứ tự nổ giữa
--- nhiều trigger cùng loại trên cùng bảng. Khi CẢ HAI điều kiện cùng đúng — tin văn xuôi bị
--- sửa nội dung, ca xảy ra mỗi lần redact() chạy — thì _ins có thể nổ TRƯỚC _del, thành
--- "thêm rồi xoá" ⇒ posting biến mất hoàn toàn. Đo được: UPDATE một hàng prose xong thì
--- bảng _docsize RỖNG, tin đó rơi khỏi trigram vĩnh viễn mà không lệnh nào báo.
--- Bộ test cũ mù ca này vì mọi ca của nó đều ĐỔI PHÍA (chỉ một trigger nổ, thứ tự vô nghĩa).
+-- 🔴 A REAL BUG FIXED (2026-08-12). The old build split this into two triggers (_del + _ins) because "a row may CHANGE SIDES".
+-- The reason was right, the way was WRONG: SQLite does NOT guarantee the firing order of several triggers of one kind on one
+-- table. When BOTH conditions hold (a prose message whose content is edited, which happens at every redact()), _ins can fire
+-- BEFORE _del, and "add, then take out" makes the posting vanish altogether. Measured: after an UPDATE of one prose row the
+-- _docsize table is EMPTY: that message has left the trigram index for good and no command says so.
+-- The old tests were blind to it, because every case of theirs CHANGED SIDES (only one trigger fired, so the order meant nothing).
 --
--- Thứ tự các câu lệnh TRONG một thân trigger thì SQLite bảo đảm, nên gộp lại là cách đúng.
--- Dùng INSERT … SELECT … WHERE để mỗi câu tự mang điều kiện riêng (thân trigger không có IF).
--- Lane word ở trên vốn đã là một trigger hai câu — nay hai lane cùng một khuôn.
+-- The order of the statements INSIDE one trigger body is guaranteed by SQLite, so one trigger is the right way.
+-- INSERT … SELECT … WHERE lets each statement carry its own condition (a trigger body has no IF).
+-- The word lane above was one trigger of two statements already; now both lanes have one shape.
 CREATE TRIGGER IF NOT EXISTS messages_au_tri AFTER UPDATE ON messages BEGIN
   INSERT INTO messages_fts_tri(messages_fts_tri, rowid, content) VALUES('delete', old.id, COALESCE(old.content, ''));
   INSERT INTO messages_fts_tri(rowid, content) VALUES (new.id, COALESCE(new.content, ''));

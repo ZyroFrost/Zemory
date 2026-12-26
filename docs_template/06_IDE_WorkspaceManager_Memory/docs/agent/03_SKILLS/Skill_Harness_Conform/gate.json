@@ -1,5 +1,5 @@
 {
-  "trigger": "kiểm độ bám chuẩn",
+  "trigger": "measuring how closely the repo follows the standard",
   "prompt": {
     "kind": "harness-conform",
     "re": "\\b(soi chuan|kiem chuan|dung chuan khong|check cau truc|bam chuan)\\b",

@@ -1,5 +1,5 @@
 {
-  "trigger": "đổi máy giữa native ↔ Docker · cài lại zemory · lối tắt/lệnh mở bản cũ",
+  "trigger": "moving a machine between native and Docker · reinstalling zemory · a shortcut or command that opens the old install",
   "prompt": {
     "kind": "install-switch",
     "re": "\\b(chuyen ve cai thang|bo docker|chuyen sang docker|cai lai zemory|tra lai cai pc|(startmenu|start menu|loi tat) mo ban cu|cai ben nay ben kia sot|native ?(<->|sang|ve) ?docker|docker ?(<->|sang|ve) ?native)\\b",

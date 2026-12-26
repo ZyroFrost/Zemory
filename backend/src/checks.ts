@@ -206,7 +206,7 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
           ok: false,
           state: "off",
           detail: tr(
-            `kho nằm trong vùng đồng bộ đám mây — ${r.evidence[0]?.detail ?? ""}`,
+            `kho nằm trong vùng đồng bộ đám mây — ${r.evidence[0]?.vi ?? ""}`,
             `memory store sits in a cloud-synced area — ${r.evidence[0]?.detail ?? ""}`,
           ),
         };
@@ -218,7 +218,7 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
           feature,
           ok: true,
           state: "warn",
-          detail: tr(`chưa kiểm đủ: ${r.inconclusive.join(" · ")}`, `partly unchecked: ${r.inconclusive.join(" · ")}`),
+          detail: tr(`chưa kiểm đủ: ${r.inconclusiveVi.join(" · ")}`, `partly unchecked: ${r.inconclusive.join(" · ")}`),
         };
       }
       return { feature, ok: true, state: "on", detail: tr("kho nằm ngoài mọi vùng đồng bộ", "store is outside every sync scope") };
@@ -355,7 +355,7 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
     // of a click on *Clean now*. A check row that kills processes on its own is a gate overstepping its authority.
     case "procs": {
       const r = sweepOrphanBrowsers({ profileRoot: join(currentMemoryDir(), "browser"), dryRun: true, minAgeMs: UI_SWEEP_MIN_AGE_MS });
-      if (r.skipped) return { feature, ok: true, state: "on", detail: tr(`bỏ lượt: ${r.skipped}`, `skipped: ${r.skipped}`) };
+      if (r.skipped) return { feature, ok: true, state: "on", detail: tr("bỏ lượt này: đang có việc web chạy hoặc không đọc được danh sách tiến trình", `skipped: ${r.skipped}`) };
       const n = r.candidates.length;
       return {
         feature,

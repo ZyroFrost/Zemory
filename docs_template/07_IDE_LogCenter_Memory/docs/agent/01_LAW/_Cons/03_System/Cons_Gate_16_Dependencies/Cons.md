@@ -2,16 +2,16 @@
 frame: Cons_Gate_16_Dependencies
 status: template
 ---
-# Phụ thuộc và môi trường
+# Dependencies and environment
 
-## Bắt buộc
-<nền tảng · nhà cung cấp> — <ràng buộc>
+## Required
+<platform · vendor> — <constraint>
 
-## Không có mã nguồn
-<thành phần> — <hướng thay thế>
+## No source code
+<component> — <what would replace it>
 
-## Môi trường dùng chung
-<máy> — <đo gì trước khi chạy>
+## Shared environment
+<machine> — <what is measured before a run>
 
-## Hệ cũ
-<hệ cũ> — <chỉ đọc để đối chiếu · giữ tới khi nào>
+## Old system
+<old system> — <read only, for comparison · kept until when>

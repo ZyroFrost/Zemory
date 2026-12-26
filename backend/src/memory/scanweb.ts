@@ -192,18 +192,17 @@ const CLAUDE_ORG_JS =
 const CLAUDE_AUTH = `(async()=>{const _no=function(m){return {token:false,err:m};};
   try{
     ${CLAUDE_ORG_JS}
-    // TÀI KHOẢN (email), KHÔNG phải TÊN ORG. Bản cũ trả \`_org.name\` nên hàng nguồn ghi
-    // "tai.khoan@canhan.example's Organization" / "Global" — user 2026-08-28: *"ko ghi nguồn với
-    // tên tk"*. Thử hai endpoint account của claude.ai; không có thì rơi về tên org và NÓI RÕ
-    // đó là org (tiền tố), không giả dạng email.
+    // The ACCOUNT (its e-mail), NOT the NAME OF THE ORG. The old build returned _org.name, so the source row read
+    // "<e-mail>'s Organization" / "Global"; a source is named by its account. Two account endpoints of claude.ai are
+    // tried; when neither answers it falls back to the org name and SAYS it is an org (a prefix), never posing as an e-mail.
     let _who=null;
     for (const _u of ['/api/account','/api/bootstrap','/api/auth/current_account']) {
       try { const _a=await fetch(_u); if(!_a.ok) continue; const _j=await _a.json();
-        // Dò SÂU: email nằm ở nhiều hình dạng tuỳ endpoint (email_address ·
-        // account.email_address · data.email…). Quét cây JSON tìm khoá nào chứa email —
-        // rẻ (payload nhỏ) và không phải đoán trước shape của từng endpoint.
-        // (KHÔNG dùng dấu backtick trong chú thích ở đây: cả khối này nằm TRONG một template
-        //  literal, một backtick lẻ là kết thúc chuỗi — đã dính đúng lỗi đó lượt trước.)
+        // A DEEP look: the e-mail sits in another shape per endpoint (email_address ·
+        // account.email_address · data.email…). The JSON tree is walked for the key that holds one:
+        // cheap (a small payload), and no need to guess the shape of each endpoint.
+        // (NO backtick in these comments: the whole block stands INSIDE a template literal,
+        //  and one stray backtick ends the string.)
         const _seek=function(o,d){ if(!o||d>4) return null;
           if(typeof o==='string') return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(o)?o:null;
           if(typeof o!=='object') return null;
@@ -212,8 +211,8 @@ const CLAUDE_AUTH = `(async()=>{const _no=function(m){return {token:false,err:m}
           return null; };
         _who=_seek(_j,0); if(_who) break; } catch(_e){}
     }
-    // Đường lùi: EMAIL ĐÃ NẰM TRONG tên org của tài khoản cá nhân — Claude đặt
-    // "<email>'s Organization". Rút ra thay vì bày cả câu đó lên hàng nguồn.
+    // The way back: the E-MAIL IS ALREADY IN the org name of a personal account, which Claude calls
+    // "<email>'s Organization". Take it out instead of showing that whole sentence on the source row.
     if(!_who && _org.name){ const _m=/^([^\\s@]+@[^\\s@]+\\.[^\\s@]+)/.exec(String(_org.name)); if(_m) _who=_m[1]; }
     return {token:true, email:(_who||(_org.name?('org: '+_org.name):null))};
   }catch(e){ return {token:false, err:String(e)}; }
@@ -244,9 +243,9 @@ const CLAUDE_LIST = `(async()=>{const _no=function(){return [];};
       if(items.length < 100) break;
       await new Promise(res=>setTimeout(res,200));
     } }
-    // Trả MẢNG CHUỖI, không phải mảng object — hợp đồng THẬT là mảng chuỗi (xem
-    // CHATGPT_LIST: ids.push(c.id)), dù comment của interface Platform ghi ngược lại.
-    // Bản đầu tôi tin comment nên URL thành .../[object Object] và HTTP 400, fail 2/2.
+    // Returns an ARRAY OF STRINGS, not of objects: the REAL contract is an array of strings (see
+    // CHATGPT_LIST: ids.push(c.id)), although the comment of the Platform interface says the opposite.
+    // The first build trusted that comment: the URL became .../[object Object], HTTP 400, 2 of 2 failed.
     return ids;
   }catch(e){ return []; }
 })()`;
@@ -347,17 +346,17 @@ const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim
 // pinning a key — the keys in WIZ are numbers that change with the build.
 const GEMINI_AUTH = `(async()=>{try{
   if(/accounts\\.google\\.com|ServiceLogin/.test(location.href)) return {token:false};
-  // 🔴 DẤU ĐĂNG NHẬP và DANH TÍNH là HAI câu hỏi — đừng suy cái này từ cái kia. Lượt chạy THẬT đầu
-  // (2026-09-10) báo "đã nối" trên một profile chưa ai đăng nhập, chỉ vì bộ dò email bắt được một
-  // chuỗi HÌNH email trong WIZ_global_data. Nay token CHỈ dựa vào bằng chứng giao diện của một phiên
-  // đang sống (menu tài khoản Google, hoặc ô nhập prompt), và email là thông tin PHỤ đọc SAU đó.
+  // 🔴 SIGNED IN and WHO are TWO questions: never infer one from the other. The first REAL run (2026-09-10)
+  // said "connected" on a profile nobody had signed in to, only because the e-mail probe caught a string SHAPED
+  // like an e-mail in WIZ_global_data. Now the token rests ONLY on interface evidence of a live session (the
+  // Google account menu, or the prompt box), and the e-mail is EXTRA, read AFTER that.
   var EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$/;
   var acct = document.querySelector('a[href*="SignOutOptions"],a[aria-label*="Google Account"],a[aria-label*="Tài khoản Google"]');
   var box = document.querySelector('rich-textarea,[contenteditable="true"][role="textbox"]');
   var askLogin = /\\b(sign in|log in|đăng nhập)\\b/i.test((document.body.innerText||'').slice(0,3000));
   if(!((!!acct || !!box) && !askLogin)) return {token:false};
-  // Bộ lọc NGHIÊM: lớp [^\\s@]+ cũ nhận cả nháy, phẩy, ngoặc và gạch chéo — đó là cách một URL nội bộ
-  // của Google (default-bard-run-dev.corp.goog) lọt vào và trở thành danh tính đóng dấu lên phiên.
+  // A STRICT filter: the old class [^\\s@]+ also took quotes, commas, brackets and slashes, which is how an internal
+  // URL of Google (default-bard-run-dev.corp.goog) got in and became the identity stamped on the sessions.
   var email=null, w=(window.WIZ_global_data||{});
   for (var k in w) { var v=w[k]; if (typeof v==='string' && v.length<255 && EMAIL.test(v)) { email=v; break; } }
   if(!email){ var el=document.querySelector('a[aria-label*="@"],[data-email]');
@@ -398,8 +397,8 @@ const GEMINI_CALL = `const _zc=async function(rpc,args){
     if(!r.ok) throw new Error('HTTP '+r.status);
     return await r.text();
   };
-  // Bóc khung batchexecute: bỏ tiền tố chống-XSSI rồi lấy các khối ["wrb.fr","<rpc>","<json chuỗi>"].
-  // Đọc theo DÒNG + JSON.parse thay vì regex: bản mã có cả ký tự xuống dòng escape, regex cắt nhầm.
+  // Unwrap the batchexecute frame: drop the anti-XSSI prefix, then take the blocks ["wrb.fr","<rpc>","<json string>"].
+  // Read by LINE + JSON.parse instead of a regex: the text also holds escaped line breaks, which a regex cuts wrongly.
   const _zu=function(txt,rpc){
     const out=[];
     const body=String(txt).replace(/^\\)\\]\\}'\\s*/,'');
@@ -425,8 +424,8 @@ const GEMINI_LIST = `(async()=>{
         const strs=x.filter(function(y){ return typeof y==='string' && y!==x[0] && !/^rc?_[0-9a-f]{6,}$/.test(y); });
         const eps=[]; (function n(y,dd){ if(typeof y==='number'&&y>1600000000&&y<2000000000) eps.push(y);
           if(Array.isArray(y)&&dd<5) for(const z of y) n(z,dd+1); })(x,0);
-        // Mốc trả về dạng CHUỖI ISO: \`asItem\` nhân 1000 cho mọi SỐ (hợp đồng theo ChatGPT vốn trả
-        // giây) — trả epoch giây thô vẫn đúng, nhưng ISO thì không phụ thuộc hợp đồng đó.
+        // The time goes back as an ISO STRING: asItem multiplies every NUMBER by 1000 (the contract follows ChatGPT,
+        // which returns seconds). Raw epoch seconds would be right too, but ISO does not depend on that contract.
         out.push({id:x[0], title:(strs[0]||null), updated:(eps.length?new Date(eps[0]*1000).toISOString():null)});
       }
       for(const y of x) walk(y,d+1);
@@ -513,8 +512,8 @@ const COPILOT_LIST = `(async()=>{
 const copilotConv = (id: string): string => `(async()=>{
   ${COPILOT_TOKEN}
   const t=await _tok();
-  // Hai đường ứng viên; lấy cái nào trả JSON. KHÔNG đoán hình dạng bên trong — trả NGUYÊN payload
-  // kèm nhãn đường đã dùng, để lượt đo đầu tiên có vật thật mà xem.
+  // Two candidate paths; the one that answers JSON is taken. The inner shape is NOT guessed: the WHOLE payload goes back
+  // with the path it came from, so the first measured run has something real to look at.
   const tried=[];
   for(const p of ['/github/chat/threads/${id}/messages','/github/chat/threads/${id}']){
     try{
@@ -549,13 +548,13 @@ const copilotConv = (id: string): string => `(async()=>{
 const msAuth = (loginHostPattern: string): string => `(async()=>{try{
   if (new RegExp(${JSON.stringify(loginHostPattern)}, 'i').test(location.hostname)) return {token:false};
   if (/^\\/(login|signin|oauth2|common)/i.test(location.pathname)) return {token:false};
-  // Bằng chứng phiên SỐNG: ô soạn tin dựng được. Đo trên phiên thật của M365 (2026-09-11):
-  // 1 phần tử [role="textbox"], 0 textarea — nên thứ tự chọn đặt role lên trước.
+  // Evidence of a LIVE session: the compose box was drawn. Measured on a real M365 session (2026-09-11):
+  // 1 element [role="textbox"], 0 textarea, so the selector puts the role first.
   if (!document.querySelector('[role="textbox"], [contenteditable="true"], textarea')) return {token:false};
-  // DANH TÍNH: Microsoft không phơi email trên trang (đo được: 0 chuỗi email trong body). Thứ có
-  // thật là nhãn của nút tài khoản — đo được "Nguyễn Đức Huy - CNTT, Work account". Lấy ĐÚNG nhãn
-  // đó rồi cắt đuôi "…, Work/Personal account"; KHÔNG quét email cả trang (bẫy 2026-09-10: một URL
-  // nội bộ lọt qua lớp email và thành danh tính đóng dấu lên phiên).
+  // WHO: Microsoft shows no e-mail on the page (measured: 0 e-mail strings in the body). What is really there is the label
+  // of the account button (measured: "<name> - <department>, Work account"). Take EXACTLY that label and cut the tail
+  // "…, Work/Personal account"; do NOT scan the whole page for an e-mail (the trap of 2026-09-10: an internal URL passed
+  // the e-mail class and became the identity stamped on the sessions).
   var who = null;
   var lab = [].slice.call(document.querySelectorAll('[aria-label]'))
     .map(function(x){ return x.getAttribute('aria-label') || ''; })
@@ -630,7 +629,7 @@ const loginOnlyConv = (): string => "(async()=>null)()";
  * spawns a silent syntax error that makes the expression always return "not signed in" (measured 2026-09-11 on M365).
  */
 const loginOnlyAuth = (loginHostPattern?: string): string => `(async()=>{try{
-  ${loginHostPattern ? `if (new RegExp(${JSON.stringify(loginHostPattern)}, 'i').test(location.hostname)) return {token:false};` : "/* đăng nhập nằm CÙNG miền — không có host riêng để loại */"}
+  ${loginHostPattern ? `if (new RegExp(${JSON.stringify(loginHostPattern)}, 'i').test(location.hostname)) return {token:false};` : "/* the sign-in page stands on the SAME domain - no host of its own to rule out */"}
   if (/^\\/(login|signin|sign-in|signup|auth|oauth|account\\/login)/i.test(location.pathname)) return {token:false};
   if (!document.querySelector('[role="textbox"], [contenteditable="true"], textarea')) return {token:false};
   return {token:true};
@@ -656,13 +655,14 @@ const loginOnlyAuth = (loginHostPattern?: string): string => `(async()=>{try{
 const M365_LIST = `(async()=>{
   try{
     const seen={}, out=[];
-    // Tin dùng được là tin có id VÀ có khoá 'chatName' — đó là dấu phân biệt một mục HỘI THOẠI
-    // với các object khác cũng mang 'conversationId' rải trong payload (vd trạng thái panel).
+    // A usable entry has an id AND the key 'chatName': that is what tells a CONVERSATION from the other objects
+    // that also carry 'conversationId' across the payload (the state of a panel, for one).
     const add=function(c){ if(!c||!c.conversationId||seen[c.conversationId]) return; seen[c.conversationId]=1;
       var ms=Number(c.updateTimeUtc||c.createTimeUtc||0);
-      // 🔴 MỐC LÀ MILI-GIÂY, và \`asItem\` nhân 1000 cho mọi số (hợp đồng cũ theo ChatGPT vốn trả
-      // GIÂY). Trả số thô ở đây là đẩy mốc đi ~56.000 năm ⇒ mọi hội thoại luôn "mới hơn bản đang
-      // giữ" ⇒ kéo lại toàn bộ mỗi lượt quét. Nên trả CHUỖI ISO: \`asItem\` đọc chuỗi bằng Date.parse.
+      // 🔴 THE TIME IS IN MILLISECONDS, and asItem multiplies every number by 1000 (the old contract follows ChatGPT,
+      // which returns SECONDS). The raw number here would push the time about 56,000 years ahead: every conversation always
+      // "newer than the copy we hold" ⇒ all of it pulled again at every scan. So an ISO STRING goes back: asItem reads a
+      // string by Date.parse.
       out.push({id:c.conversationId, updated:(ms>0?new Date(ms).toISOString():null), title:(c.chatName||null)}); };
     const dig=function(j){ (function walk(x,d){ if(!x||d>8) return;
       if(Array.isArray(x)){ for(var i=0;i<x.length;i++) walk(x[i],d+1); return; }
@@ -1069,8 +1069,8 @@ function profileBrowser(profileDir: string, override?: string, keepSession = fal
   if (built && basename(built).toLowerCase() !== basename(exe).toLowerCase()) {
     if (keepSession) {
       log(
-        `  đổi trình duyệt cho profile này: ${basename(built)} → ${basename(exe)} (mặc định của máy). ` +
-          `Phiên đăng nhập cũ được GIỮ trong bản dời sang bên, nhưng khe này cần ĐĂNG NHẬP LẠI một lần.`,
+        `  this profile changes browser: ${basename(built)} → ${basename(exe)} (the default of the machine). ` +
+          `The old sign-in is KEPT in the copy set aside, but this slot needs SIGNING IN AGAIN once.`,
       );
     }
     try {
@@ -1192,7 +1192,7 @@ async function awaitOrigin(cdp: Cdp, siteUrl: string, log: (m: string) => void, 
     if (here === want || (here && also?.test(here))) return true;
     await sleep(1000);
   }
-  log(`  trang chưa về ${want} sau ${tries}s — KHÔNG kết luận là chưa đăng nhập`);
+  log(`  the page did not reach ${want} in ${tries}s - this does NOT prove it is signed out`);
   return false;
 }
 
@@ -1301,7 +1301,7 @@ async function closeExtraPages(port: number, tabRe: RegExp, log: (m: string) => 
       /* the tab closed itself — fine */
     }
   }
-  if (closed) log(`  đóng ${closed} tab trùng (một khe chỉ giữ MỘT cửa sổ đăng nhập)`);
+  if (closed) log(`  closed ${closed} duplicate tabs (one slot keeps ONE sign-in window)`);
   return closed;
 }
 
@@ -1645,7 +1645,7 @@ export async function scanWeb(
   if (opts.probeOnly) return scanWebOnce(opts, log);
   const key = accountSlot(opts.platform ?? "chatgpt", opts.account);
   const { p, shared } = coalesceByKey(inflight, key, () => scanWebOnce(opts, log));
-  if (shared) log(`  khe ${key} đang có một lượt khác chạy — dùng chung kết quả, không mở thêm cửa sổ`);
+  if (shared) log(`  slot ${key} has another run under way - sharing its result, no second window`);
   return p;
 }
 
@@ -1701,7 +1701,7 @@ async function closeBrowserTree(pid: number, log: (msg: string) => void): Promis
     try {
       await kill(); // second try: missing the first time while the browser is busy writing the profile is normal
     } catch (e) {
-      log(`  không đóng được cửa sổ ngầm (pid ${pid}): ${e instanceof Error ? e.message.slice(0, 80) : e}`);
+      log(`  could not close the background window (pid ${pid}): ${e instanceof Error ? e.message.slice(0, 80) : e}`);
     }
   }
 }
@@ -1724,7 +1724,7 @@ async function scanWebInner(
   const who0 = getWebAuth()[slot0 === p.key ? p.key : slot0.replace(`${p.key}-`, `${p.key}#`)]?.who;
   const laneHere = { origin: "web", host: hostname() || "unknown", source: p.source, ...(isEmail(who0) ? { account: who0 } : {}) };
   if (lanes.length && (isExcluded({ origin: "web", host: laneHere.host, source: p.source }, lanes) || isExcluded(laneHere, lanes))) {
-    log(`lane ${p.source}${who0 ? ` · ${who0}` : ""} đang bị loại khỏi phạm vi (memory scope) — bỏ qua, không mở trình duyệt.`);
+    log(`lane ${p.source}${who0 ? ` · ${who0}` : ""} is out of scope (memory scope) - skipped, no browser opened.`);
     return { status: "excluded", platform: p.key, source: p.source, url: p.url };
   }
   // Whether this slot has a SESSION WORTH KEEPING — read from the very `webAuth` ledger the status table reads, so
@@ -1787,8 +1787,8 @@ async function scanWebInner(
         return;
       }
       case "tab":
-        log(`  trình duyệt của khe đang chạy — mở TAB ${p.url} trong cửa sổ sẵn có, không mở cửa sổ mới`);
-        if (!(await openTab(port, p.url))) log("  không mở được tab qua CDP — giữ nguyên, không spawn (spawn lúc này là cửa sổ trùng)");
+        log(`  the slot's browser is running - opening a TAB ${p.url} in its window, no new window`);
+        if (!(await openTab(port, p.url))) log("  could not open a tab over CDP - left as it is, nothing spawned (a spawn now would be a duplicate window)");
         return;
       case "none":
         return;
@@ -1827,7 +1827,7 @@ async function scanWebInner(
   // has no reason to exist; and only if 25 s pass with still no tab is reopening once worth it.
   let first = await connectWhenReady(port, p.tabRe, 25);
   if (!first && !opts.probeOnly) {
-    log(`  ${p.key}: chưa thấy tab sau 25s — mở lại một lần nữa`);
+    log(`  ${p.key}: no tab after 25s - opening it once more`);
     await relaunch();
     first = await connectWhenReady(port, p.tabRe, 25);
   }
@@ -1872,7 +1872,7 @@ async function scanWebInner(
       // on slot `claude#3` (company account): two consecutive runs wrongly reported need-login.
       //
       // Wait on STATE (has it reached the origin yet) rather than on TIME — the same doctrine as
-      // `02_RULES §Hành xử`: measure what you need to know, do not guess with a time number.
+      // `Rule_Gate_11_VerifyClaims`: measure what you need to know, do not guess with a time number.
       if (!(await awaitOrigin(cdp, p.url, log, 20, p.tabRe))) return false;
       try {
         const a = await cdp.evaluate<{ token: boolean; email: string | null; err?: string }>(p.authExpr);
@@ -1905,7 +1905,7 @@ async function scanWebInner(
     // knows not to spawn while the browser is still alive (rule ① at `extraPageIds`).
     const openLogin = async (): Promise<void> => {
       if (!opts.hidden && !cdp.dead) {
-        log("  cửa sổ đăng nhập ĐANG MỞ sẵn — đăng nhập vào đó, không mở thêm cửa sổ");
+        log("  the sign-in window IS OPEN already - sign in there, no second window");
         return;
       }
       await relaunch();
@@ -1926,9 +1926,9 @@ async function scanWebInner(
 
     // CONNECT-ONLY tier platform: once authenticated, this run's work is DONE. Stop here instead of going on and returning
     // `done · 0` — "pulled, nothing there" and "no pull path open yet" are two different truths, and
-    // the surface may not say the wrong one (`02_RULES §Bề mặt CHẾT THEO nền`).
+    // the surface may not say the wrong one (`Rule_Keys_22_FailLoud`).
     if (p.loginOnly) {
-      log(`${p.key}: đã nối${email ? ` (${email})` : ""} — nền này chưa mở đường KÉO hội thoại (xem plan/07 §17)`);
+      log(`${p.key}: linked${email ? ` (${email})` : ""} - this platform has no way to PULL conversations yet (see plan/07 §17)`);
       return { status: "login-only", platform: p.key, source: p.source, url: p.url, email, total: 0, pulled: 0, skipped: 0, failed: 0 };
     }
 
@@ -2248,7 +2248,7 @@ async function scanWebInner(
           log(`  ${sub.key}: ingested ${subBatch.length} session(s)`);
         }
       } catch (e) {
-        log(`  ${sub.key}: lane failed, phần chat vẫn giữ nguyên (${e instanceof Error ? e.message.slice(0, 80) : e})`);
+        log(`  ${sub.key}: lane failed, the chat part is kept (${e instanceof Error ? e.message.slice(0, 80) : e})`);
       }
     }
 
@@ -2350,7 +2350,7 @@ export async function scanWebPlatforms(only?: string[], account?: string, opts: 
       try {
         // Logs to `daemon.log`: this path runs in the daemon (Link button · watcher · webTick),
         // the previous version swallowed logs ⇒ which port the window opened, why "need-login" — nobody knew (28/08).
-        const r = await scanWeb({ platform, account: acct, hidden: opts.hidden }, (m) => daemonLog(`[web ${platform}#${acct}${opts.hidden ? " ngầm" : ""}] ${m.trim()}`));
+        const r = await scanWeb({ platform, account: acct, hidden: opts.hidden }, (m) => daemonLog(`[web ${platform}#${acct}${opts.hidden ? " hidden" : ""}] ${m.trim()}`));
         // Records the check result so the "Link" table has something REAL to show — it cannot open
         // the browser to check on every render.
         const laneKey = acct === "main" ? platform : `${platform}#${acct}`;

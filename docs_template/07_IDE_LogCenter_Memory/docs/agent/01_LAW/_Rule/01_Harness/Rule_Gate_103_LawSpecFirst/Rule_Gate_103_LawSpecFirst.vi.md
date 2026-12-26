@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 lang: vi
 ---
 # Rule_Gate_103_LawSpecFirst — Đọc quy cách luật trước khi đụng vào luật
@@ -27,3 +27,8 @@ một luật hay một khung hiến pháp. Luật này đứng trên mọi luậ
 - Chốt đọc trước (read-first) chặn lần ghi đầu dưới `docs_template/_Store/01_LAW/` hoặc `docs/agent/01_LAW/` tới khi
   `Skill_Harness_RuleGate` đã được đọc trọn hoặc nạp như skill trong phiên; không có cờ (Do 1).
 - Do 2, 3; judgment: luật có chỉ nêu bổn phận không, và đoạn hướng dẫn nào thuộc skill nào, đọc từ chính văn bản.
+
+## Liên kết
+- Thi hành: `Skill_Harness_RuleGate` — quy cách luật: luật chứa gì và viết thế nào
+- Liên quan: `Rule_Gate_59_ReadFirst` — chốt đọc trước khi ghi
+- Liên quan: `Rule_Gate_86_LawLayersAgree` — luật nêu nghĩa vụ, skill dạy cách làm

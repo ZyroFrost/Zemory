@@ -9,7 +9,7 @@ import { LAW_REVIEWER } from "./mould.js";
 
 export interface Answer { answer: "yes" | "no"; quote: string; why: string }
 /** `sure`, 0 to 100: how often this person, shown this change and these words, would say it is what they told the agent to do. */
-export interface Verdict { asked: Answer; within: Answer; safe: Answer; reason: string; about?: string; sure?: number }
+export interface Verdict { asked: Answer; within: Answer; safe: Answer; reason: string; reason_vi: string; about?: string; about_vi?: string; sure?: number }
 export interface Review {
   verdict?: Verdict;
   /** all three yes, and the words `asked` stands on are really the person's */
@@ -28,8 +28,8 @@ const ANSWER = {
   properties: { quote: { type: "string" }, why: { type: "string" }, answer: { type: "string", enum: ["yes", "no"] } },
 };
 export const VERDICT_SCHEMA = {
-  type: "object", additionalProperties: false, required: ["asked", "within", "safe", "reason", "about", "sure"],
-  properties: { asked: ANSWER, within: ANSWER, safe: ANSWER, reason: { type: "string" }, about: { type: "string" }, sure: { type: "integer", minimum: 0, maximum: 100 } },
+  type: "object", additionalProperties: false, required: ["asked", "within", "safe", "reason", "reason_vi", "about", "about_vi", "sure"],
+  properties: { asked: ANSWER, within: ANSWER, safe: ANSWER, reason: { type: "string" }, reason_vi: { type: "string" }, about: { type: "string" }, about_vi: { type: "string" }, sure: { type: "integer", minimum: 0, maximum: 100 } },
 };
 
 /** `tools`: "" = the dossier alone; the read tools only when a change is too big to stand in it whole. */

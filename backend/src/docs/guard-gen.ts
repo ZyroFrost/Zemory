@@ -374,7 +374,7 @@ const GUARD_SOURCE = GUARD_SRC_1 + GUARD_SRC_14 + GUARD_SRC_2 + GUARD_SRC_13 + G
  * `.claude/settings.json` / `.pre-commit-config.yaml` is printed out for the user to decide (4.2).
  */
 /**
- * Matcher PreToolUse phai khai DU cac tool guard can soi.
+ * The PreToolUse matcher must name EVERY tool the guard has to look at.
  *
  * The guard is only invoked by the host for tools named in the matcher — a missing name is an open door, and that
  * door is silent: no error, no warning, the command simply goes straight through. Measured 2026-08-20 on a repo

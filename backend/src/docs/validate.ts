@@ -158,7 +158,7 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
       const worst = long.slice(0, 3).map((e) => `${e.tag} (${e.lines})`).join(" · ");
       issues.push({
         level: "info",
-        msg: `${long.length} changelog entr(ies) > ${entryMax} lines: ${worst}${long.length > 3 ? " …" : ""} — giữ số đo + nguyên nhân, chi tiết thiết kế sang docs/plan/`,
+        msg: `${long.length} changelog entr(ies) > ${entryMax} lines: ${worst}${long.length > 3 ? " …" : ""} — keep the measurement + the cause; design details go to docs/plan/`,
       });
     }
   }
@@ -175,7 +175,7 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
     if (done > 0) {
       issues.push({
         level: "info",
-        msg: `${done} mục ĐÃ XONG (\`[x]\` hoặc \`✅\`) còn trong 05_TODO.md — chuẩn: xong thì ghi sang 06_CHANGES.md rồi xoá khỏi đây (\`zemory archive\` dọn phần đã dồn)`,
+        msg: `${done} FINISHED item(s) (\`[x]\` or \`✅\`) still in 05_TODO.md — the standard: finished ⇒ write it in 06_CHANGES.md and remove it from here (\`zemory archive\` clears what piled up)`,
       });
     }
   }
@@ -259,8 +259,8 @@ function checkStructure(root: string, profile: "app" | "non-app"): ValidateIssue
     out.push({
       level: "info",
       msg:
-        `structure[adapt]: ${slots} slot + ${adapt.extra.length} extra đã khai trong .harness.json` +
-        ` — đo theo BẢNG ĐÃ KHAI, không áp chuẩn APP/NON-APP. Lệch bảng ⇒ \`zemory conform\`.`,
+        `structure[adapt]: ${slots} slot + ${adapt.extra.length} extra declared in .harness.json` +
+        ` — measured against the DECLARED table, not the APP/NON-APP standard. Off the table ⇒ \`zemory conform\`.`,
     });
     if (!has("AGENTS.md")) {
       out.push({ level: "warn", msg: "structure: missing root `AGENTS.md` (harness entry)" });
@@ -279,7 +279,7 @@ function checkStructure(root: string, profile: "app" | "non-app"): ValidateIssue
     if (!deliverables.length) {
       out.push({
         level: "warn",
-        msg: `structure[non-app]: no deliverable folder (\`reports/\`|\`models/\`|\`content/\`|\`design/\`) — see ${structRef} (3 vai trò bắt buộc)`,
+        msg: `structure[non-app]: no deliverable folder (\`reports/\`|\`models/\`|\`content/\`|\`design/\`) — see ${structRef} (3 required roles)`,
       });
     }
     const present = [
@@ -305,7 +305,7 @@ function checkStructure(root: string, profile: "app" | "non-app"): ValidateIssue
     if (deliverables.length) {
       out.push({
         level: "info",
-        msg: `structure: no app code but ${deliverables.join("/")} present — if this is a BI/data/docs/design project, set \`"profile": "non-app"\` in docs/.harness.json (áp chuẩn 03_STRUCTURE hệ non-app)`,
+        msg: `structure: no app code but ${deliverables.join("/")} present — if this is a BI/data/docs/design project, set \`"profile": "non-app"\` in docs/.harness.json (applies the non-app standard of 03_STRUCTURE)`,
       });
     } else if (hasAnyCode(root)) {
       out.push({
@@ -320,7 +320,7 @@ function checkStructure(root: string, profile: "app" | "non-app"): ValidateIssue
       // a check written for the HAS-CONTENT state fires falsely in the BLANK state.)
       out.push({
         level: "info",
-        msg: "structure: chưa có code nào — dự án mới dựng. Khi thêm code, đặt dưới `backend/` (hoặc `src/`) theo 03_STRUCTURE §3.",
+        msg: "structure: no code yet — a new project. Code you add goes under `backend/` (or `src/`) as 03_STRUCTURE §3 says.",
       });
     }
   }

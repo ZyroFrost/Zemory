@@ -56,6 +56,25 @@ export const LEDGER_NAMES = {
 
 /** The file a constitution frame's repo copy is written in (plan/28 §0q): the repo's own text, never overwritten by sync. */
 export const CONS_REPO_FILE = "Cons.md";
+/** The translation of it for the people of the repo (`Cons.vi.md`), the repo's own too: no agent reads it, sync leaves it. */
+export const CONS_REPO_TRANSLATION = /^Cons\.[a-z]{2}\.md$/;
+/** The repo's own files of a constitution frame: what it wrote, and the translations of that. */
+export const isConsRepoFile = (name: string): boolean => name === CONS_REPO_FILE || CONS_REPO_TRANSLATION.test(name);
+
+/**
+ * The sections of the constitution frames, as the frames named them while they were written in Vietnamese and as they are
+ * named now. A Cons.md written under the old names holds the same sections: it is read as whole, and its repo translates it.
+ */
+export const CONS_OLD_SECTIONS: Readonly<Record<string, string>> = {
+  "Làm gì, cho ai": "What it does, for whom", "Ưu tiên tối cao": "Highest priority", "Ngoài phạm vi": "Out of scope",
+  "Nguồn": "Sources", "Ngoại lệ ghi": "Write exceptions",
+  "Được ghi vào": "May write to", "Đổi cấu trúc chỉ qua": "Structure changes only through", "Chỉ chạy khi có lệnh": "Runs only on command",
+  "Gốc": "Origin", "Khi lệch": "When they disagree", "Dẫn xuất (không sửa tay)": "Derived (never edited by hand)", "Phải khớp": "Must match", "Định nghĩa": "Definitions",
+  "Không bao giờ xoá": "Never deleted", "Chỉ ghi thêm": "Append-only", "Thời hạn giữ": "How long kept",
+  "Các lớp": "Layers", "Không được vượt": "Not to be crossed",
+  "Bắt buộc": "Required", "Không có mã nguồn": "No source code", "Môi trường dùng chung": "Shared environment", "Hệ cũ": "Old system",
+  "Người dùng": "Who uses it", "Gác ở": "Guarded at", "Bí mật (tên)": "Secrets (names)", "Dữ liệu cá nhân": "Personal data", "Phạm vi mạng": "Network scope",
+};
 
 // ── names inside a part (Rule_Gate_92_NameGrammar) ──────────────────────────────────────────────────────────────────
 /** The folders a part may hold: plural for many things of one kind, singular for one concept (`seed/` = repo paths). A new

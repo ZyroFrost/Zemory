@@ -10,6 +10,7 @@ import { flatOf } from "../../docs/relayed-word.js";
 import { shorten } from "./dossier.js";
 import { appendReview, codeOf, getReview, type LawReview } from "./ledger.js";
 import { REVIEWER_MODEL } from "./mould.js";
+import { SAYS } from "./says.js";
 
 /** `open` = they have not decided it. */
 export interface Heard { decision: "yes" | "no" | "open"; quote: string; reason: string }
@@ -97,8 +98,8 @@ export async function readAnswer(id: string, talk: Turn[], read: Reader = hear):
   const unsure = both.find((h) => h.decision === "open") ?? both.find((h) => !theirs(h.quote));
   if (unsure || both[0].decision !== both[1].decision) throw new Error(`they have not decided it yet: ${(unsure ?? both[1]).reason} Answer what they said first, then ask about the change again in the same reply; they may answer in any words.`);
   asking();
-  const answer = both[0].quote, endedAt = new Date().toISOString();
-  const end = both[0].decision === "yes" ? { id: r.id, status: "passed" as const, endedAt, answer } : { id: r.id, status: "aside" as const, endedAt, answer, reason: `Người dùng đáp không: "${answer.slice(0, 160)}"` };
+  const answer = both[0].quote, endedAt = new Date().toISOString(), no = SAYS.answeredNo(answer.slice(0, 160));
+  const end = both[0].decision === "yes" ? { id: r.id, status: "passed" as const, endedAt, answer } : { id: r.id, status: "aside" as const, endedAt, answer, reason: no.en, reasonVi: no.vi };
   appendReview(end);
   return { ...r, ...end };
 }

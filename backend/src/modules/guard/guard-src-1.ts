@@ -38,8 +38,8 @@ function deny(msg) {
 // Why it is needed: a PreToolUse hook only says LET THROUGH - it cannot know whether the command really ran.
 // Measured 2026-08-20 while pushing 2.0.0: the guard let it through (eating the flag), then another host
 // layer blocked the command => the command did NOT run and the flag was GONE, so the user had to
-// create it again. The wrong direction here is 'ask again' rather than 'slip through' - safe, but real
-// luc user vua dong y xong.
+// create it again. The wrong direction here is 'ask again' rather than 'slip through' - safe, but a real
+// nuisance right after the user has just said yes.
 //
 // 90 seconds: enough for one immediate retry, far shorter than the gap between two
 // real decisions by the user. Once the window closes the flag is dead for good.
@@ -208,7 +208,7 @@ function checkRead(rel) {
 //
 // Incident (session db-warehouse-15): an agent in a data-warehouse repo created a database and a
 // linked server, changed \`max server memory\` on the local SQL Server, and wrote files to a drive outside
-// the repo. 02_RULES "Pham vi project" forbade all of it in WORDS; there was no latch. Three branches, ONE flag (\`outside\`):
+// the repo. Rule_Gate_44_RepoScope forbade all of it in WORDS; there was no latch. Three branches, ONE flag (\`outside\`):
 //   1 writing to an ABSOLUTE path outside the repo (Write/Edit tools, redirection, move/copy, writer
 //     commands such as mkdir/Set-Content/tee, interpreter payloads that write)
 //   2 SQL that makes the SERVER write files (BACKUP ... TO DISK, RESTORE ... FROM DISK / WITH MOVE,

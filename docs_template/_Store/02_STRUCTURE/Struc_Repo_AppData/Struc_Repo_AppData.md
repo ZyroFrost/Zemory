@@ -1,13 +1,13 @@
 ---
 id: Struc_Repo_AppData
 name: repo-app-data
-version: 7
+version: 8
 profile: non-app
 label: APP-DATA
-intro: : repo giữ cơ sở dữ liệu dùng chung của các app trong một hệ — mô hình, script đổi cấu trúc; không chứa app
-ask: ; repo chỉ giữ cơ sở dữ liệu cho các app khác dùng là APP-DATA
-index-role: mục lục slot do máy sinh lúc sync, không sửa tay
-trigger: tạo · đổi tên · dời folder · hỏi "thứ này để đâu" · `conform` báo lệch
+intro: : a repo that keeps the database shared by the apps of one system — the model, the scripts that change the structure; it holds no app
+ask: ; a repo that only keeps the database other apps use is APP-DATA
+index-role: the table of contents of the slots, written by the machine at sync, never edited by hand
+trigger: creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch
 checked: [Struc_Region_Workspace, Struc_Repo_Dept, Struc_Repo_NonApp]
 installs: [bin/_python.cmd, config/runtime.json]
 ---

@@ -1,8 +1,8 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
-# Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
+# Rule_Gate_31_NoBrokenVietnamese — Không tiếng Việt mất dấu, không lỗi mã hoá
 
 ## Luật là gì
 Không file nào chứa tiếng Việt mất dấu, và không file nào chứa lỗi mã hoá (mojibake). Viết tiếng Việt có đủ dấu, hoặc viết tiếng
@@ -35,3 +35,7 @@ Anh.
   oan: `.claude/skills/harness-audit/SKILL.md` mặt 11 · 12.
 - Do 3, 4; judgment: tên do hệ khác đặt, và điều khoản ngôn ngữ repo nới, đọc từ nguồn và hiến pháp.
 - Do 3, 4; no duty: hai câu này nói thứ luật không áp và việc repo không được nới luật.
+
+## Liên kết
+- Thi hành: `Skill_Harness_Audit` — máy soi ngôn ngữ
+- Liên quan: `Rule_Gate_29_CodeLanguage` — ngôn ngữ của mã

@@ -2,10 +2,10 @@
 id: Skill_Harness_Conform
 aka: conform
 name: harness-conform
-version: 12
+version: 13
 type: process
 description: Measure how closely the project folder follows the declared standard - machine scores, agent judges. Run before closing a session, after restructuring, when taking over an unfamiliar folder, or periodically. Not needed after every small edit. Vietnamese triggers - "soi chuẩn", "kiểm chuẩn", "có đúng chuẩn không", "check cấu trúc", "dự án này có bám chuẩn không".
-from: _Store/03_SKILLS/Skill_Harness_Conform @v12 #7d4df96ba1f2
+from: _Store/03_SKILLS/Skill_Harness_Conform @v13 #56510c763ead
 ---
 
 # conform — measuring how closely the repo follows the standard
@@ -56,5 +56,5 @@ jobs — never merged, never a substitute for each other.
 - Taking the report as truth without opening the real file / code to compare.
 - Deleting a folder/file just because the report says so, without asking.
 
-## Implements · Thi hành luật
-- `Rule_Gate_86_LawLayersAgree` — the check that finds broken links and contradictions between layers · phép kiểm tìm liên kết gãy và mâu thuẫn giữa các tầng
+## Implements
+- `Rule_Gate_86_LawLayersAgree` — the check that finds broken links and contradictions between layers

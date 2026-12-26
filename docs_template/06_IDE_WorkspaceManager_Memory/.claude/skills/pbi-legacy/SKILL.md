@@ -1,10 +1,10 @@
 ---
 id: Skill_PBI_Legacy
 name: pbi-legacy
-version: 7
+version: 8
 type: process
 description: Handle the LEGACY copy of a Power BI report - the old system's original file, kept to READ and COMPARE, never edited: dissect a .pbix, convert it to .pbip in its own folder of the repo, prove a rebuild by md5. Use whenever an old .pbix must be read for its design, measures or sources, or a rebuild must be compared with the original. Not for building a report (that is pbi-classic / pbi-white / pbi-red). Vietnamese triggers - "mổ file cũ", "đọc pbix hệ cũ", "chuyển pbix sang pbip", "so với bản gốc".
-from: _Store/03_SKILLS/Skill_PBI_Legacy @v7 #81d14f0e49e9
+from: _Store/03_SKILLS/Skill_PBI_Legacy @v8 #427462b399c1
 ---
 
 # The `Legacy` kind — the old system's original file, READ ONLY
@@ -96,5 +96,5 @@ git status on the Legacy folder                    -> empty, apart from the firs
 To prove a `Classic`/`White` copy has not drifted in design: `diff` that copy's `definition/` folder with the
 `Legacy` copy converted to `.pbip`. Right after the split it must give **0 differences**.
 
-## Implements · Thi hành luật
-- `Rule_Gate_84_PbipOpenCheck` — where a report file lives and how it is converted there · file report nằm ở đâu và cách chuyển ngay tại đó
+## Implements
+- `Rule_Gate_84_PbipOpenCheck` — where a report file lives and how it is converted there

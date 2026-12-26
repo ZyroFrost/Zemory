@@ -1,5 +1,5 @@
 {
-  "trigger": "vẽ sơ đồ cho người xem (kiến trúc · luồng dữ liệu · sơ đồ bảng · docs_visual)",
+  "trigger": "drawing a diagram for people (architecture · data flow · table diagram · docs_visual)",
   "prompt": {
     "kind": "doc-diagram",
     "re": "\\b(ve so do|so do (kien truc|luong|bang|he thong|du lieu)|luong du lieu|ve luong|diagram|docs_visual)\\b",

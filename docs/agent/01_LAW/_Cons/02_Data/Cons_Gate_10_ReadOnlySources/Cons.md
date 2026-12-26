@@ -2,22 +2,22 @@
 frame: Cons_Gate_10_ReadOnlySources
 status: written
 ---
-# Nguồn ngoài chỉ đọc
+# Outside sources are read-only
 
-## Nguồn
+## Sources
 
-| Nguồn | Loại | Server | Cách đọc được phép |
+| Source | Kind | Server | Allowed way of reading |
 |---|---|---|---|
-| Transcript của host (Claude Code · Codex · Continue · LM Studio · Copilot · Gemini) | thư mục | — | chỉ đọc file, đọc nối dần (điều 10); không sửa, không xoá file của host |
-| Web chat (ChatGPT · Claude web · Copilot) | API | — | chỉ GET bằng phiên người dùng đã đăng nhập trong cửa sổ trình duyệt riêng; không nhập mật khẩu (điều 7) |
-| Docs và mã của các repo đã đăng ký | thư mục | — | chỉ đọc để dựng chỉ mục và graph (điều 3, điều 13) |
-| Thư mục kênh chung trên Drive | thư mục | — | đọc khối của máy khác để nối vào GM (điều 16) |
-| Máy chủ dò toàn cầu (giao thức Syncthing) | API | — | chỉ đăng và tra địa chỉ máy; không gửi byte dữ liệu nào (điều 7) |
+| Transcripts of the hosts (Claude Code · Codex · Continue · LM Studio · Copilot · Gemini) | folder | — | read files only, incrementally (article 10); never edit or delete a host's file |
+| Web chat (ChatGPT · Claude web · Copilot) | API | — | GET only, with the session the person signed in to in a separate browser window; no password is typed in (article 7) |
+| Docs and code of the registered repos | folder | — | read only, to build the index and the graph (article 3, article 13) |
+| The shared channel folder on Drive | folder | — | read other machines' blocks to append them to GM (article 16) |
+| The global discovery servers (Syncthing protocol) | API | — | only publish and look up machine addresses; not one byte of data is sent (article 7) |
 
-## Ngoại lệ ghi
-- Thư mục kênh chung trên Drive: chỉ NỐI THÊM khối đã mã hoá của chính máy này vào khúc cuối (điều 16). Chủ: người dùng.
-- Repo đã đăng ký: `zemory init` · `zemory sync --standard` ghi harness (`docs/agent/`, `AGENTS.md`, hook trong `.claude/settings.json`)
-  chỉ khi người dùng ra lệnh cho đúng repo đó. Chủ: người dùng của repo.
-- File đăng nhập của agent (`~/.claude/.credentials.json`, khoá `oauthAccount` của `~/.claude.json`, `~/.codex/auth.json`): chỉ ghi
-  khi người dùng ra lệnh đổi tài khoản hoặc đã bật tự đổi (`plan/42`); sao lưu trước, ghi nguyên tử, giữ mọi khoá khác. Transcript
-  của host vẫn chỉ đọc. Chủ: người dùng.
+## Write exceptions
+- The shared channel folder on Drive: only APPEND this machine's own encrypted blocks to the last segment (article 16). Owner: the person.
+- A registered repo: `zemory init` · `zemory sync --standard` write the harness (`docs/agent/`, `AGENTS.md`, the hooks in `.claude/settings.json`)
+  only when the person orders it for that very repo. Owner: the person who owns the repo.
+- The agents' sign-in files (`~/.claude/.credentials.json`, the key `oauthAccount` of `~/.claude.json`, `~/.codex/auth.json`): written only
+  when the person orders an account switch or has turned automatic switching on (`plan/42`); backed up first, written atomically, every
+  other key kept. The hosts' transcripts stay read-only. Owner: the person.

@@ -1,8 +1,8 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
-# Rule_Gate_82_MailGate — The agent never sends mail on its own
+# Rule_Gate_82_MailGate — Agent không bao giờ tự gửi mail
 
 ## Luật là gì
 Agent không gửi mail vì bất kỳ lý do gì của chính nó. Mail chỉ đi khi người dùng nói rõ, trong phiên này, gửi mail này cho người
@@ -45,3 +45,7 @@ này.
 - Do 2, 4; judgment: hỏi ai để lấy thông tin, và một việc có chạy theo lịch của server không, đọc từ việc đã làm; Do 4 khoanh phạm vi luật, không chặn gì.
 - Do 5; judgment: việc gửi đã duyệt hay việc đổi quyền có được thử bằng đúng lệnh trên đúng máy chạy nó, và quyền của mọi người nhận có được kiểm không, đọc từ lượt chạy thử.
 - Do 4; no duty: câu này nói job nào luật không áp.
+
+## Liên kết
+- Liên quan: `Skill_Doc_WriteStyle` — cách viết mail khi được gửi
+- Liên quan: `Rule_Gate_61_HookSafetyNet` — một cờ, một việc đã duyệt

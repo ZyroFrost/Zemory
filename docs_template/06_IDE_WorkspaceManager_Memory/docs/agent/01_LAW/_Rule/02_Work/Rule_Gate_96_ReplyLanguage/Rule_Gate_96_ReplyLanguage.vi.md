@@ -1,5 +1,5 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
 # Rule_Gate_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt
@@ -16,7 +16,7 @@ phần suy nghĩ hiển thị. Một chuỗi việc dài, hay một commit messa
    log kỹ thuật (`Rule_Gate_29_CodeLanguage`).
 2. Trước khi gửi, đọc câu đầu: sai ngôn ngữ ⇒ viết lại cả câu trả lời.
 3. Dòng tiến độ, mô tả lệnh và phần suy nghĩ hiển thị theo cùng ngôn ngữ với câu trả lời.
-4. Đề bài giao agent con hay phiên khác viết bằng ngôn ngữ của người dùng và yêu cầu trả lời bằng ngôn ngữ đó; tên bảng, cột, lệnh giữ nguyên.
+4. Đề bài giao agent con hay phiên khác viết bằng tiếng Anh và yêu cầu trả lời bằng tiếng Anh; lời của người dùng trong đó được trích nguyên văn; tên bảng, cột, lệnh giữ nguyên.
 
 ## Ví dụ
 - Tình huống: một đợt việc dài kết thúc bằng commit tiếng Anh; người dùng viết tiếng Việt.
@@ -31,11 +31,12 @@ phần suy nghĩ hiển thị. Một chuỗi việc dài, hay một commit messa
 
 - Hook `hook.cjs`: ở mỗi lần gọi công cụ, chữ agent viết kể từ
   kết quả công cụ gần nhất và phần mô tả lệnh được kiểm trước khi lệnh chạy - người dùng viết tiếng Việt mà chữ đó từ 6 từ trở
-  lên, dưới 15 % từ tiếng Việt ⇒ chặn lệnh, kèm đường dẫn tới luật, không có cờ gỡ; viết lại bằng tiếng Việt rồi gọi lại thì qua. Lời cuối của người
+  lên, dưới 15 % từ tiếng Việt ⇒ chặn lệnh, kèm đường dẫn tới luật, không có cờ gỡ; viết lại bằng tiếng Việt rồi gọi lại thì qua. Chỉ kiểm lúc
+  cuối lượt thì 15 dòng tiếng Anh đã tới mắt người đọc trước. Lời cuối của người
   dùng gồm cả tin họ gõ trong lúc agent đang làm. Tiếng Anh còn phải có từ 2 hư từ tiếng Anh
   trở lên (the, to, of, is ...): dòng tiếng Việt không dấu xen danh từ kỹ thuật không có hư từ nào nên qua. Thông báo tác vụ nền đến giữa
   lượt không phải lời người dùng (Do 3).
-- Do 4; judgment: ngôn ngữ của lời giao cho subagent hay phiên khác, và lời đó có đòi trả lời bằng ngôn ngữ ấy không, đọc từ chính lời giao.
+- Do 4; judgment: lời giao cho subagent hay phiên khác có viết bằng tiếng Anh, trích nguyên văn lời người dùng và đòi trả lời bằng tiếng Anh không, đọc từ chính lời giao.
 ## Liên kết
 - Liên quan: `Rule_Gate_29_CodeLanguage` — mã, CLI và log giữ tiếng Anh
 - Liên quan: `Rule_Gate_27_HarnessLanguage` — cách viết docs harness

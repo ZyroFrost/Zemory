@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 
@@ -51,5 +51,5 @@ không"*. Hai việc khác nhau — đừng gộp, đừng thay thế nhau.
 - Coi báo cáo là chân lý mà không mở file / code thật ra đối chiếu.
 - Xoá folder/file chỉ vì báo cáo nói vậy mà chưa hỏi.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_86_LawLayersAgree` — the check that finds broken links and contradictions between layers · phép kiểm tìm liên kết gãy và mâu thuẫn giữa các tầng

@@ -1,5 +1,5 @@
 {
-  "trigger": "sắp gửi tin cho phiên khác · nhắn repo khác · có thư tới · trả lời thư · zemory msg",
+  "trigger": "about to send a message to another session · writing to another repo · a letter arrived · answering a letter · zemory msg",
   "prompt": {
     "kind": "harness-message",
     "re": "\\b(nhan|gui|bao)( tin| thu| lai| cho| qua| sang| ben| lien)* (repo|phien|session|agent|zemory|dept)\\b|\\b(gui|tra loi|doc) (thu|tin nhan) (cua|cho|tu)\\b|\\bzemory msg\\b",

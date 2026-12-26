@@ -236,23 +236,23 @@ function conformRun(root: string): ConformReport {
     push(
       "foreign-undeclared-dir",
       "blocking",
-      "Thư mục CHỨA CODE ở cấp 1 chưa được khai trong .harness.json (cấu trúc gốc đã đổi?)",
+      "A top-level folder HOLDING CODE is not declared in .harness.json (did the root structure change?)",
       undeclared.filter((d) => hasCode.has(d)),
-      "chạy skill `adopt` để đọc lại cây rồi cập nhật `slots`/`extra` + 03_STRUCTURE §3 — ĐỪNG nới bảng cho khỏi đỏ",
+      "run the skill `adopt` to read the tree again, then update `slots`/`extra` + 03_STRUCTURE §3 — do NOT loosen the table just to turn it green",
     );
     push(
       "foreign-undeclared-dir-advisory",
       "advisory",
-      "Thư mục cấp 1 chưa khai (không chứa code — chỉ đáng xem, KHÔNG chặn)",
+      "A top-level folder is not declared (it holds no code: worth a look, NOT blocking)",
       undeclared.filter((d) => !hasCode.has(d)),
-      "khai vào `extra` nếu là phần của repo, hoặc thêm vào `ignore` trong .harness.json",
+      "declare it in `extra` when it belongs to the repo, or add it to `ignore` in .harness.json",
     );
     push(
       "foreign-missing-dir",
       "blocking",
-      "Đường đã khai trong .harness.json nhưng KHÔNG tồn tại",
+      "A path declared in .harness.json does NOT exist",
       [...declared].filter((d) => !existsSync(join(root, d))),
-      "bảng ánh xạ đã lỗi thời — chạy skill `adopt` để đọc lại cây thật",
+      "the mapping is out of date — run the skill `adopt` to read the real tree again",
     );
   } else {
     // `noImportLayer` = files of EXTENDED languages (bash/java/go/rust…), just accepted into the graph
@@ -279,9 +279,9 @@ function conformRun(root: string): ConformReport {
     push(
       "off-standard-dir",
       "blocking",
-      "Thư mục chứa code nhưng KHÔNG khớp slot chuẩn nào",
+      "A folder holding code matches NO slot of the standard",
       offDirs,
-      "đổi tên về đúng slot (03_STRUCTURE §3) HOẶC thêm slot vào chuẩn nếu là concern thật",
+      "rename it to its slot (03_STRUCTURE §3) OR add a slot to the standard when it is a real concern",
     );
   }
 
@@ -308,12 +308,12 @@ function conformRun(root: string): ConformReport {
   push(
     "harness-missing",
     "blocking",
-    "Thiếu file harness bắt buộc",
+    "A required harness file is missing",
     need
       .filter((f) => !existsSync(f))
       .filter((f) => !(entryOk && hp.entries.includes(f)))
       .map((f) => relative(root, f).replace(/\\/g, "/")),
-    "chạy `zemory sync` để gap-fill từ template (không ghi đè file đã có)",
+    "run `zemory sync` to fill the gap from the template (files already there are not overwritten)",
   );
 
   // ②ter — Folder harness shape (plan/28 §0q, user 2026-10-18): the harness folder holds exactly the shelves and the
@@ -399,7 +399,7 @@ function conformRun(root: string): ConformReport {
       const r = slotGateFailures(root, p.dir);
       for (const why of r) broken.push(`${p.id} ${p.name}: ${why}`);
     }
-    push("slot-gate", "blocking", "Slot không đạt phép kiểm khai trong gate.json", broken, "sửa repo cho đúng slot (xem SLOT.md của slot đó)");
+    push("slot-gate", "blocking", "A slot does not pass the check declared in its gate.json", broken, "bring the repo in line with the slot (see that slot's own file)");
     // ②bis-b — a rule whose hook.cjs also exports `conform(root)` judges the repo as it stands, not only the call it catches
     // (Rule_Gate_76_DeployChecksFrame: a deploy whose browser check loads too few of the frame's rule files).
     push("rule-conform", "advisory", "A rule's own check finds the repo off it", ruleConformFindings(root, hp.agent),
@@ -478,9 +478,9 @@ function conformRun(root: string): ConformReport {
   push(
     "hp-uncited",
     "advisory",
-    "Điều hiến pháp không doc nào trích dẫn",
+    "A constitution article no document cites",
     uncited,
-    "nếu điều còn hiệu lực: dẫn chiếu từ plan/rules liên quan; nếu đã lỗi thời: đề xuất user sửa hiến pháp",
+    "still in force: cite it from the plan or rule it concerns; out of date: propose the change of the constitution to the person",
   );
 
   // ④ The skill registry (04_SKILLS) drifts from the REAL skills.
@@ -509,24 +509,24 @@ function conformRun(root: string): ConformReport {
     push(
       "skill-roster-drift",
       "blocking",
-      "Skill khai trong `04_SKILLS` §2 nhưng KHÔNG có `.claude/skills/<tên>/SKILL.md`",
+      "A skill declared in `04_SKILLS` §2 has NO `.claude/skills/<name>/SKILL.md`",
       declared.filter((d) => !onDisk.includes(d)),
-      "tạo skill đó, hoặc bỏ dòng khỏi sổ đăng ký",
+      "create the skill, or drop its line from the register",
     );
     push(
       "skill-unregistered",
       "blocking",
-      "Skill có thật nhưng KHÔNG khai trong `04_SKILLS` §2 (skill mồ côi)",
+      "A skill exists but is NOT declared in `04_SKILLS` §2 (an orphan)",
       onDisk.filter((d) => !declared.includes(d)),
-      "thêm một dòng vào `04_SKILLS` §2",
+      "add a line to `04_SKILLS` §2",
     );
     const agents = read(root, "AGENTS.md") ?? "";
     push(
       "skill-no-trigger",
       "advisory",
-      "Skill không có dòng nào trong bảng trigger `AGENTS.md` (chỉ được gọi khi harness tự nạp)",
+      "A skill has no row in the trigger table of `AGENTS.md` (it is called only when the host loads it by itself)",
       onDisk.filter((d) => !agents.includes(`.claude/skills/${d}/`)),
-      "thêm một dòng “mở khi …” vào bảng trigger trong `AGENTS.md`",
+      "add an 'open when …' row to the trigger table in `AGENTS.md`",
     );
     // User 24/11: every skill reminds on the words of a request by itself. A set's skill that lacks it is fixed in HS and
     // reaches the repo by sync; a skill of the repo's own only its session can give words, so it lands in its TODO here.
@@ -535,9 +535,9 @@ function conformRun(root: string): ConformReport {
       push(
         "skill-no-prompt",
         "advisory",
-        "Skill riêng của repo không có từ khoá nhắc (`gate.json › prompt`) — câu gõ đúng việc của nó không bật nó",
+        "A skill of the repo's own has no reminder words (`gate.json › prompt`): a request that is exactly its work does not open it",
         skillsWithoutPrompt(skillsDir, hp.agent, null).filter((s) => !fromSet.has(s)),
-        "thêm `prompt {kind, re, text}` vào `gate.json` của skill (mẫu: một skill HS có `prompt`), kèm một ca `block` là câu người dùng hay gõ",
+        "add `prompt {kind, re, text}` to the skill's `gate.json` (model: an HS skill that has `prompt`), with a `block` case holding a request the person often types",
       );
     }
   } else if (sk) {
@@ -551,9 +551,9 @@ function conformRun(root: string): ConformReport {
       push(
         "skill-roster-drift",
         "blocking",
-        "Skill khai trong roster nhưng KHÔNG có section `##`",
+        "A skill named in the roster has NO `##` section",
         missing,
-        "thêm section cho skill, hoặc bỏ tên khỏi dòng “Skill inline hiện có”",
+        "add a section for the skill, or drop its name from the roster line",
       );
     }
   }
@@ -602,9 +602,9 @@ function conformRun(root: string): ConformReport {
   push(
     "empty-slot-dir",
     "advisory",
-    "Thư mục slot tồn tại nhưng không có file nguồn nào (chuẩn: KHÔNG tạo folder rỗng)",
+    "A slot folder exists but holds no source file (the standard creates NO empty folders)",
     emptyDirs.sort(),
-    "xoá folder rỗng, hoặc đưa file thật vào — slot chỉ tạo KHI CÓ concern",
+    "delete the empty folder, or put a real file in it — a slot is created only WHEN there is a concern",
   );
 
   // ⑥ DANGLING REFERENCES — docs pointing at things that DO NOT EXIST. zemory's contradiction finder,
@@ -654,7 +654,7 @@ function conformRun(root: string): ConformReport {
       for (const m of txt.matchAll(/điều\s+(\d{1,2})\b/gi)) {
         if (dieuNums.has(m[1]) || seen.has(m[1])) continue;
         seen.add(m[1]);
-        dangling.push(`${rel} → "điều ${m[1]}" (01_CONSTITUTION chỉ có 1..${dieuNums.size})`);
+        dangling.push(`${rel} → "article ${m[1]}" (01_CONSTITUTION has only 1..${dieuNums.size})`);
       }
     }
   }
@@ -666,7 +666,7 @@ function conformRun(root: string): ConformReport {
       const target = m[1];
       if (/^[a-z]+:\/\//i.test(target)) continue; // an outside link - not conform's job
       const abs = join(root, dirname(rel), target);
-      if (!existsSync(abs)) dangling.push(`${rel} → ${target} (không có file này)`);
+      if (!existsSync(abs)) dangling.push(`${rel} → ${target} (no such file)`);
     }
   }
   //   DELIBERATELY does NOT check "§4 routes into a slot outside the §3 dictionary". Tried it: 13 entries came out
@@ -679,9 +679,9 @@ function conformRun(root: string): ConformReport {
   push(
     "dangling-ref",
     "blocking",
-    "Docs trỏ tới thứ không tồn tại (điều đã đánh số lại · file đã xoá · slot ngoài từ điển)",
+    "Docs point at something that does not exist (an article renumbered · a file deleted · a slot outside the dictionary)",
     [...new Set(dangling)].sort(),
-    "sửa NGUỒN .md: bỏ tham chiếu chết hoặc tạo lại đích — .md là nguồn, DB chỉ là index (điều 3)",
+    "fix the SOURCE .md: drop the dead reference or make its target again — the .md is the source, the DB only an index (article 3)",
   );
 
   // ⑦ CONTROL CHARACTERS slipped into source files — the thing that BLINDS the measuring tool itself.
@@ -725,9 +725,9 @@ function conformRun(root: string): ConformReport {
   push(
     "control-char",
     "blocking",
-    "Ký tự điều khiển trong file nguồn — grep sẽ coi file là nhị phân và BỎ QUA nó",
+    "A control character in a source file — grep takes the file for binary and SKIPS it",
     ctrlHits.sort(),
-    "thay bằng escape (vd \\u0000 · \\b) — giá trị runtime y hệt, nhưng file đọc/grep được trở lại",
+    "write it as an escape (e.g. \\u0000 · \\b) — the runtime value is the same, and the file can be read and grepped again",
   );
 
   return {

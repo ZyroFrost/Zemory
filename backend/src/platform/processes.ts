@@ -187,10 +187,10 @@ export const APP_PROCESSES: AppProcess[] = [
   },
   {
     shownAs: "node.exe (heartbeat.mjs) → zemory gates review → node.exe (tests, examples, replayed calls) and claude.exe -p (the reviewer)",
-    spawnedBy: "modules/review/flow.ts (the daemon's 30 s beat, plan/46) → modules/review/machine-checks.ts · replay.ts · reviewer.ts",
+    spawnedBy: "modules/review/flow.ts (the daemon's 30 s beat, plan/46) → modules/review/machine-checks.ts · replay.ts · reviewer.ts; `zemory gates answer` → modules/review/answer.ts",
     lifetime: "oneshot",
     hidden: true,
-    note: "One review of a change of the laws: at most five test files at once, below normal priority, then two readings one after the other. One review at a time, only with 1.5 GB free. Detached, no window; the reviewer has no tools, or only Read, Grep and Glob.",
+    note: "One review of a change of the laws: at most five test files at once, below normal priority, then two readings one after the other. `zemory gates answer` starts two short readings of the person's answer at once, without tools, three minutes at most. One review at a time, only with 1.5 GB free. Detached, no window; the reviewer has no tools, or only Read, Grep and Glob.",
   },
   {
     shownAs: "zemory-chat-<build>.exe (and its child `eye`) → claude.exe (a session in a hidden console)",
@@ -208,4 +208,4 @@ export const APP_PROCESSES: AppProcess[] = [
  * spawn site without updating both ⇒ red. Deliberately a NUMBER rather than a list of paths —
  * paths change with every file move, while "how many places launch processes" does not.
  */
-export const spawnSites = 33;
+export const spawnSites = 34;

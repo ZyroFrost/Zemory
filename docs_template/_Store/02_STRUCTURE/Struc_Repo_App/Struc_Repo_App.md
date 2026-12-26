@@ -1,12 +1,12 @@
 ---
 id: Struc_Repo_App
 name: repo-app
-version: 15
+version: 16
 profile: app
 label: APP
-intro: (có code chạy: UI · server · CLI)
-index-role: mục lục slot do máy sinh lúc sync, không sửa tay
-trigger: tạo · đổi tên · dời folder · thêm slot · `conform` báo lệch
+intro: (it has running code: UI · server · CLI)
+index-role: the table of contents of the slots, written by the machine at sync, never edited by hand
+trigger: creating · renaming · moving a folder · adding a slot · `conform` reports a mismatch
 installs: [bin/_python.cmd, config/runtime.json]
 ---
 # Struc_Repo_App

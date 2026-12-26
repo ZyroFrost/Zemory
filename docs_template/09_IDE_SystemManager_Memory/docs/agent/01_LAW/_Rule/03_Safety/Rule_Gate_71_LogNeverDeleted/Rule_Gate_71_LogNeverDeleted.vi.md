@@ -1,8 +1,8 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
-# Rule_Gate_71_LogNeverDeleted — A log is never deleted; old log is only compressed
+# Rule_Gate_71_LogNeverDeleted — Log không bao giờ bị xoá; log cũ chỉ được nén
 
 ## Luật là gì
 Mọi log đều được giữ: file log của app, bảng log trong cơ sở dữ liệu, log hệ thống của máy chủ, lịch sử lượt chạy, nhật ký thao
@@ -41,7 +41,8 @@ cho phép, bằng cờ dùng một lần `.allow-log-delete` (mục 7).
   số file logrotate hay route xoá): lệnh shell xoá hay làm rỗng một log (`rm` · `del` · `Remove-Item` · `unlink` · `git rm` ·
   `truncate` · `Clear-Content` trên file `*.log`, thư mục `logs/` hay `/var/log/`), lệnh ghi đè file `*.log` (một dấu `>`, `Set-Content` hay `Out-File` không `-Append`, chép thiết
   bị rỗng đè lên), `journalctl --vacuum-*`, hoặc SQL (cả bảng tên `*Log` như `AuditLog`) `UPDATE … SET` · `DELETE` ·
-  `TRUNCATE` · `DROP TABLE` trên bảng log (`Log_*`, `*_log`) bị chặn (Do 2, 7).
+  `TRUNCATE` · `DROP TABLE` trên bảng log (`Log_*`, `*_log`) bị chặn. Một lần Write đè lên file `*.log` đang có,
+  hay một lần Edit làm mất chữ của nó, cũng bị chặn (Do 2, 7).
 - Cùng hook chặn một lần sửa file thêm SQL như vậy, một route DELETE trên đường log, một giới hạn journald (`SystemMaxUse` ·
   `SystemMaxFiles` · `MaxRetentionSec` · `RuntimeMaxUse` · `RuntimeMaxFiles`) hay số file / tuổi của logrotate (`rotate N` với
   N ≥ 0 · `maxage`). File test không bị xét: test được phép chứng minh cơ sở dữ liệu từ chối lệnh xoá (Do 1, 2, 3).
@@ -50,3 +51,7 @@ cho phép, bằng cờ dùng một lần `.allow-log-delete` (mục 7).
 - Ví dụ cổng trong `gate.json` chạy lại từng loại bị chặn và từng loại cho qua.
 - Do 4, 5; judgment: log nằm ở đâu ngoài bộ nhớ, và lời đề nghị khi người dùng xin xoá, đọc từ việc đã làm và lời trao đổi.
 - Cùng hook đó chặn lệnh shell ghi bằng một dấu `>` vào bất kỳ đường `*.log` nào, kể cả file mới, nên đầu ra nháp không mang được tên của log (Do 6).
+
+## Liên kết
+- Liên quan: `Rule_Gate_10_DestructiveOps` — xoá thứ khác thì cần duyệt
+- Liên quan: `Rule_Gate_04_ScratchFiles` — file nháp không đặt tên như log

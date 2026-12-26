@@ -50,11 +50,11 @@ function main() {
     // locks a loaded image. The bare `rm` error does not say so, and the reader suspects folder permissions instead.
     // Measured 2026-09-18: deleting the running 89 MB exe returns `EPERM, Permission denied ... dist\zemory.exe`.
     if (e && LOCK_CODES.has(e.code)) {
-      console.error(`clean: không xoá được ${fileURLToPath(dist)} (đã đợi ${LOCK_WAIT_MS / 1000} s cho khoá nhả)`);
-      console.error(`  ${e.code}: có tiến trình đang GIỮ tệp trong dist/ — gần như chắc chắn là daemon`);
-      console.error("  chạy dưới dist/zemory.exe (Windows khoá ảnh đang nạp).");
-      console.error("  → tắt daemon rồi dựng lại. Cập nhật một-nút thì dùng `zemory selfupdate` hoặc");
-      console.error("    nút “Cập nhật ngay” — cả hai tự tiễn daemon trước khi dựng.");
+      console.error(`clean: could not clear ${fileURLToPath(dist)} (waited ${LOCK_WAIT_MS / 1000} s for the lock to go)`);
+      console.error(`  ${e.code}: a process is HOLDING a file in dist/ - almost surely the daemon that runs`);
+      console.error("  from dist/zemory.exe (Windows locks an image that is loaded).");
+      console.error("  → stop the daemon and build again. For the one-button update use `zemory selfupdate` or the update");
+      console.error("    button of the app: both see the daemon out before they build.");
       process.exit(1);
     }
     throw e;

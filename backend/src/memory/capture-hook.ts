@@ -114,10 +114,10 @@ function warnedFlagPath(sessionId: string): string {
 /**
  * Class-C rule reminders for UserPromptSubmit (rule audit 2026-10-07). A machine cannot judge these rules, only remind
  * at the right moment; each kind fires at most ONCE per session (flag file), so the hook adds 0 characters otherwise.
- *   · session title (02 §Phạm vi project): only when the session HAS a title and it breaks `<Repo>_<Brand>_<d-m-yyyy>` —
+ *   · session title (Skill_Harness_SessionOpen): only when the session HAS a title and it breaks `<Repo>_<Brand>_<d-m-yyyy>` —
  *     an untitled new session is normal and gets nothing.
- *   · closing a session (02 §Chốt phiên): the prompt says "chốt phiên / note lại / ghi sổ …" ⇒ the session-close steps.
- *   · auditing the ledger (02 §Hành xử): the prompt asks "còn gì / soát sổ / check todo …" ⇒ measure all three sources.
+ *   · closing a session (Skill_Harness_SessionClose): the prompt says "chốt phiên / note lại / ghi sổ …" ⇒ the session-close steps.
+ *   · auditing the ledger (Rule_Gate_11_VerifyClaims): the prompt asks "còn gì / soát sổ / check todo …" ⇒ measure all three sources.
  */
 /**
  * The session's project, not the folder it happens to stand in: a session that cd'd into its scratch folder was told its
@@ -212,7 +212,7 @@ export function ruleReminders(payload: any, verdicts?: Map<string, boolean>, opt
     const repo = projectDir.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
     const problem = title ? titleProblem(title, repo, null) : null;
     if (problem && once("title")) {
-      let where = "02_RULES §Phạm vi project";
+      let where = "02_RULES, section on the project's scope";
       try { if (isFolderHarness(harnessPathsAt(toLocalPath(projectDir)).agent)) where = `${SHELF.structure}/_Host/IDE`; } catch { /* keep the file-harness pointer */ }
       out.push(
         `[zemory] ⚠ This session's title "${title}" breaks the session-title rule (${problem}; ${where}). Tell the person in one ` +
@@ -372,28 +372,28 @@ export function harnessNote(here: string): string {
   if (r.appUpdate) {
     // Names the exact source: git (commit) or the shared-channel stamp (the machine stamps it).
     const u = r.appUpdate;
-    const where = u.source === "git" ? `git commit ${u.from || "?"}` : `${u.from} đóng dấu ${u.at}`;
-    notes.push(`[zemory] ⚠ zemory ${u.have} — có bản MỚI ${u.latest} (${where}). Áp bằng MỘT lệnh: \`zemory selfupdate\`.`);
+    const where = u.source === "git" ? `git commit ${u.from || "?"}` : `stamped by ${u.from} at ${u.at}`;
+    notes.push(`[zemory] ⚠ zemory ${u.have} is installed and a NEW version ${u.latest} is out (${where}). One command applies it: \`zemory selfupdate\`.`);
   }
   // A kit repo (folder harness) is measured against its set, not the old single files: the file-harness check
   // reported the same 21 "missing" files in every folder repo, synced or not.
   const kb = r.connected ? kitBehind(here) : null;
   if (kb) {
     const parts = [
-      kb.missing ? `${kb.missing} phần chưa có` : "",
-      kb.drift ? `${kb.drift} phần cũ hơn HS` : "",
-      kb.manual ? `${kb.manual} phần xung đột (gộp tay)` : "",
-      kb.guardStale.length ? `guard lỗi thời (${kb.guardStale.join(" · ")})` : "",
+      kb.missing ? `${kb.missing} part(s) missing` : "",
+      kb.drift ? `${kb.drift} part(s) older than HS` : "",
+      kb.manual ? `${kb.manual} part(s) in conflict (merge them by hand)` : "",
+      kb.guardStale.length ? `guard out of date (${kb.guardStale.join(" · ")})` : "",
     ].filter(Boolean);
-    if (parts.length) notes.push(`[zemory] ⚠ Harness repo này sau bộ ${kb.kit} — ${parts.join(" · ")}. Chạy \`zemory sync\` khi tiện.`);
+    if (parts.length) notes.push(`[zemory] ⚠ This repo's harness is behind the set ${kb.kit}: ${parts.join(" · ")}. Run \`zemory sync\` when it suits.`);
   } else if (r.connected && !repoKit(here) &&(r.missing.length > 0 || r.guardStale.length > 0)) {
     const parts = [
-      r.missing.length ? `${r.missing.length} file chuẩn mới chưa nhận` : "",
-      r.guardStale.length ? `guard lỗi thời (${r.guardStale.join(" · ")})` : "",
+      r.missing.length ? `${r.missing.length} new standard file(s) not received` : "",
+      r.guardStale.length ? `guard out of date (${r.guardStale.join(" · ")})` : "",
     ].filter(Boolean);
     notes.push(
-      `[zemory] ⚠ Harness repo này CŨ so với bộ chuẩn hiện hành — ${parts.join(" · ")}. ` +
-        `Chạy \`zemory sync\`${r.guardStale.length ? " rồi `zemory hook guard`" : ""} khi tiện (xem \`zemory doctor\`).`,
+      `[zemory] ⚠ This repo's harness is OLDER than the standard in force: ${parts.join(" · ")}. ` +
+        `Run \`zemory sync\`${r.guardStale.length ? ", then `zemory hook guard`" : ""} when it suits (see \`zemory doctor\`).`,
     );
   }
   return notes.join("\n");
@@ -517,9 +517,9 @@ export function handleHook(event: HookEventName, given: any): string {
       clearWarned(String(payload?.session_id ?? payload?.transcript_path ?? ""));
       const card = cwd ? recallCard(cwd) : "";
       const note =
-        "[zemory] Context vừa bị NÉN — phần chi tiết trước đó đã bị tóm tắt, nhưng Global Memory " +
-        "giữ NGUYÊN VẸN cả phiên này. Trước khi làm tiếp: gọi `memory_context` (hoặc " +
-        "`zemory memory search`) để dựng lại trạng thái thật, đừng suy ra từ bản tóm tắt.";
+        "[zemory] The context was just COMPACTED: the details before this point were summarised, but Global Memory " +
+        "holds this whole session UNCUT. Before going on, call `memory_context` (or " +
+        "`zemory memory search`) to rebuild the real state; do not infer it from the summary.";
       // The rule CORE goes back in after a compaction (plan/27 §6): the rules no hook holds are exactly the ones a
       // summary drops. Rules, not memory — HP article 8 forbids pushing recall, not restating the repo's own rules.
       let core = "";
@@ -529,7 +529,7 @@ export function handleHook(event: HookEventName, given: any): string {
       } catch {
         core = ""; // fail-open (HP article 9)
       }
-      const parts = [note, card, core ? `[zemory] Lõi luật của repo (luật không có chốt máy — nguyên văn):\n${core}` : "", standard, arm];
+      const parts = [note, card, core ? `[zemory] The core laws of this repo (laws no machine check holds, word for word):\n${core}` : "", standard, arm];
       return JSON.stringify({
         hookSpecificOutput: {
           hookEventName: "SessionStart",
@@ -561,7 +561,7 @@ export function handleHook(event: HookEventName, given: any): string {
       // the repo it stands in is OUT OF DATE against the current standard (missing template files / an outdated
       // guard). The more repos there are, the more this layer replaces "calling each one to apply the update": an agent opening
       // a session sees it by itself. The marker is written BEFORE measuring — even if the measurement blows up it does not repeat on every prompt.
-      // ONLY REMINDS, does not sync on its own (02_RULES §Phạm vi; the hook is a safety net, not the decider).
+      // ONLY REMINDS, does not sync on its own (Rule_Gate_44_RepoScope; the hook is a safety net, not the decider).
       let updNote = "";
       try {
         const cwd: string | undefined = payload?.cwd;
@@ -631,11 +631,11 @@ export function handleHook(event: HookEventName, given: any): string {
       markWarned(sid);
       const pct = Math.round(usage.percent ?? 0); // % of where the model compacts (close-point.ts)
       const savedNote = saved
-        ? `Đã lưu phiên vào Global Memory (+${saved.newMessages} tin, ${saved.ms}ms).`
-        : "Global Memory sẽ nạp phiên này ở lượt nền kế tiếp.";
+        ? `The session is saved in Global Memory (+${saved.newMessages} message(s), ${saved.ms} ms).`
+        : "Global Memory takes this session in at the next background run.";
       const ctxNote =
-        `[zemory] ⚠ Context ~${pct}% (${usage.tokens.toLocaleString("en-US")} token). ${savedNote} ` +
-        "Nên chốt việc đang dở / ghi sổ trước khi bị nén; sau khi nén hãy gọi `memory_context` để dựng lại.";
+        `[zemory] ⚠ Context ~${pct}% (${usage.tokens.toLocaleString("en-US")} tokens). ${savedNote} ` +
+        "Finish the work in hand and write the ledgers before the compaction; after it, call `memory_context` to rebuild the state.";
       return answer(updNote ? `${updNote}\n${ctxNote}` : ctxNote);
     }
 

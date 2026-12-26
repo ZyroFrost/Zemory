@@ -1,5 +1,5 @@
 {
-  "trigger": "đụng bất kỳ bề mặt nào của app · thêm/đổi một tiến trình nền",
+  "trigger": "touching any surface of zemory's own app · adding or changing a background process",
   "prompt": {
     "kind": "app-design",
     "re": "\\b(giao dien|man hinh|frontend|ui|ux|nut bam|them nut|trang (moi|chu|nay)|tien trinh nen|chay nen|daemon)\\b",

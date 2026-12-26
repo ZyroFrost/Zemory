@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_Reset
 name: machine-reset
-version: 2
+version: 3
 type: process
 machine: true
 description: Restart the machine without losing the open Claude Code sessions - save every live session and the place of its Windows Terminal window, have every session pause at a safe point WITHOUT closing, reboot, then resume each session (same conversation) in its own window at the place it had. Machine-level skill, owned by no repo; the session the person talks to runs it. Use when the person wants to reboot or reset the machine while sessions are open. Vietnamese triggers - "reset máy", "khởi động lại máy", "restart máy", "reset máy rồi mở lại", "lưu các phiên rồi mở lại".
@@ -41,9 +41,9 @@ Read its list: a session with "no window of its own" is not reopened (an old idl
 
 ## Step 2 — Pause every session
 Send each live session (`zemory peers`) one message, first line naming the work (the send guard needs it), quoting the person:
-`Need <repo>: dừng ở chỗ an toàn (xong bước đang dở, commit phần đã xong), KHÔNG chạy session-close, KHÔNG đóng phiên, giữ ngữ cảnh;
-báo <this session> một dòng: đã dừng an toàn + commit cuối + việc đang dở. Lời người giao việc: "<their words>". Sau khi khởi động lại, phiên được
-mở lại bằng --resume.`
+`Need <repo>: stop at a safe point (finish the step in hand, commit what is done), do NOT run session-close, do NOT close the session, keep the
+context; report one line to <this session>: stopped safely + last commit + work in hand. The requester's words: "<their words>". After the restart the
+session is reopened with --resume.`
 A session older than the repo's newest is refused by the guard - leave it, it is not reopened.
 Wait until every session answered; a session in `waiting` status sits on a question in its own window - name it to the person.
 

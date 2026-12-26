@@ -1,16 +1,16 @@
 ---
 id: Struc_Repo_WorkspaceManager
 name: repo-workspace-manager
-version: 12
+version: 13
 profile: non-app
 label: WORKSPACE-MANAGER
-intro: : repo tổng quản của một cụm — giữ dữ liệu dùng chung (DW, kho dữ liệu), giá trị của cụm, bộ mail chung; quyết khung và chuẩn của các repo phòng ban nó quản
-ask: ; repo giữ kho dữ liệu và chuẩn chung mà các repo phòng ban đọc là WORKSPACE-MANAGER
-index-role: mục lục slot do máy sinh lúc sync, không sửa tay
-trigger: tạo · đổi tên · dời folder · hỏi "thứ này để đâu" · `conform` báo lệch
+intro: : the repo that manages a whole cluster — it keeps the shared data (the DW), the values of the cluster, the shared mail set; it decides the frame and the standard of the department repos it manages
+ask: ; a repo that keeps the data warehouse and the shared standard the department repos read is WORKSPACE-MANAGER
+index-role: the table of contents of the slots, written by the machine at sync, never edited by hand
+trigger: creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch
 checked: [Struc_Region_Workspace, Struc_Repo_Dept, Struc_Repo_NonApp]
 installs: [scripts/region_values.py, bin/_python.cmd, config/runtime.json]
-from: _Store/02_STRUCTURE/Struc_Repo_WorkspaceManager @v12 #297d48a11453
+from: _Store/02_STRUCTURE/Struc_Repo_WorkspaceManager @v13 #8b73ee3a5ab0
 ---
 # Struc_Repo_WorkspaceManager
 

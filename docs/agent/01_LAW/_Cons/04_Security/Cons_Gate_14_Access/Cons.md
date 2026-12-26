@@ -2,32 +2,32 @@
 frame: Cons_Gate_14_Access
 status: written
 ---
-# Truy cập và bảo mật
+# Access and security
 
-## Người dùng
-Một người dùng, chủ máy — toàn quyền trên GM của mình. Agent trên máy — đọc qua CLI và MCP; ghi vào harness theo guard.
+## Who uses it
+One person, the owner of the machine — full rights on their own GM. The agents on the machine — read through the CLI and MCP; write into the harness as the guard allows.
 
-## Gác ở
-Guard PreToolUse của host (`Rule_Gate_55_ZemoryHookGuard`) và pre-commit · mặc định chặn với `protected`, file bí mật ở bảng dưới
-và lệnh xoá.
+## Guarded at
+The host's PreToolUse guard (`Rule_Gate_55_ZemoryHookGuard`) and pre-commit · blocks by default for `protected`, the secret files in the table below
+and delete commands.
 
-## Bí mật (tên)
+## Secrets (names)
 
-| Name | File | Dùng để làm gì |
+| Name | File | Use |
 |---|---|---|
-| share.key | `share.key` | chìa mã hoá và giải mã khối GM đi giữa các máy; nằm ở `data/` của máy (hoặc `share/`), không vào git |
-| Khối mã hoá | `*.enc` | GM đã mã hoá trên đường đi và trong thư mục kênh chung |
-| GM | `global_memory*.db` | Global Memory, mang nội dung mọi phiên chat |
-| ZEMORY_SHARE_KEY | — (biến môi trường của máy) | thay cho file share.key khi không có file |
-| Token tài khoản agent | `_ConfigVault/zemory/credentials/accounts/*/*` | đăng nhập của từng tài khoản Claude Code · Codex · Z.AI (`plan/42`); không vào git, GM, kênh chung hay máy khác |
+| share.key | `share.key` | the key that encrypts and decrypts the GM blocks sent between machines; in the machine's `data/` (or `share/`), never in git |
+| Encrypted blocks | `*.enc` | encrypted GM on its way and in the shared channel folder |
+| GM | `global_memory*.db` | Global Memory, holding the content of every chat session |
+| ZEMORY_SHARE_KEY | — (an environment variable of the machine) | stands in for the file share.key when there is no file |
+| Agent account tokens | `_ConfigVault/zemory/credentials/accounts/*/*` | the sign-in of each Claude Code · Codex · Z.AI account (`plan/42`); never in git, GM, the shared channel or another machine |
 
-## Dữ liệu cá nhân
-Nội dung các phiên chat — mã hoá AES-256-GCM khi rời máy — khoá là share.key ở `data/` của máy. Thứ có dạng mật khẩu, token bị redact
-ngay lúc ghi nhận (điều 7).
+## Personal data
+The content of chat sessions — encrypted with AES-256-GCM when it leaves the machine — the key is share.key in the machine's `data/`. Anything shaped like a password or token is redacted
+at the moment of capture (article 7).
 
-## Phạm vi mạng
-Chỉ máy cục bộ: daemon và MCP nghe ở `127.0.0.1`. Ra ngoài chỉ có: đường nối giữa các máy đã ghép đôi (dữ liệu đã mã hoá) · máy chủ
-dò toàn cầu (chỉ địa chỉ) · thư mục kênh chung trên Drive (khối đã mã hoá) · endpoint mức dùng và OAuth của dịch vụ agent (Anthropic
-`/api/oauth/usage` · `/api/oauth/profile` · làm mới token; OpenAI cho Codex `chatgpt.com/backend-api/wham/usage`; Z.AI
-`/api/monitor/usage/*`) — chỉ bằng token của chính tài khoản đó,
-nhịp có trần (`plan/42`). Không bao giờ endpoint MODEL (HP điều 6).
+## Network scope
+This machine only: the daemon and MCP listen on `127.0.0.1`. What goes out: the link between paired machines (encrypted data) · the global
+discovery servers (addresses only) · the shared channel folder on Drive (encrypted blocks) · the usage and OAuth endpoints of the agent services (Anthropic
+`/api/oauth/usage` · `/api/oauth/profile` · token refresh; OpenAI for Codex `chatgpt.com/backend-api/wham/usage`; Z.AI
+`/api/monitor/usage/*`) — only with that account's own token,
+at a capped rate (`plan/42`). Never a MODEL endpoint (article 6).

@@ -81,7 +81,7 @@ const A_ID = new Set([...A,
   'tong', 'cau', 'truc', 'xoa', 'xem', 'luu', 'giu', 'ghi', 'keo', 'cay', 'khop', 'nhom', 'goc',
   'lech', 'lop', 'lich', 'lui', 'tien', 'quet', 'phut', 'giay', 'vong', 'trich', 'kien', 'pham',
   'khu', 'chuan', 'nha', 'nhip', 'xin', 'gon', 'chong', 'noi', 'thay', 'sua', 'xep', 'ngan', 'dai',
-  // `doc` (đọc) is deliberately ABSENT: the negative control below ran this face over an
+  // `doc` ("đọc") is deliberately ABSENT: the negative control below ran this face over an
   // all-English backend and 21 of its 22 hits were the English `doc` - docPath · docId · docFreq.
   'rong', 'cao', 'trai', 'giua', 'duoi', 'chay', 'tat', 'doi', 'tung', 'nang', 'ngay', 'gio',
   'thang', 'dong', 'loi', 'tinh', 'muc', 'tep', 'bang', 'nam', 'cuon', 'khoi', 've', 'moi'])
@@ -227,7 +227,7 @@ for (const f of files) {
       // written. `Vẫn KHÔNG dấu "TAM"/"KHONG GUI"` is a rule ABOUT a file name that must stay bare.
       .replace(/"[^"]*"/g, ' ')
     // Only NOW drop the accented words, never before the step above: they carry the delimiters.
-    // Filtering first tore the backticks off `\`[Mì tr?n dac biet]\`` - the opening
+    // Filtering first tore the backticks off "[Mì tr?n dac biet]" in backticks - the opening
     // backtick rode away on `Mì` - and the probe read the broken data inside as sloppy prose.
     const toks = words(mixed ? prose.split(/\s+/).filter(w => !DIACRITIC.test(w)).join(' ') : prose)
     if (toks.length < 3 && !mixed) return

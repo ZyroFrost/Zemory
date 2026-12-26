@@ -47,14 +47,17 @@ export interface LawReview {
   after?: string;
   /** why a passed change is not in the main branch yet, or what a merged one still waits for before every repo has it */
   hold?: string;
+  holdVi?: string;
   /** dist/, the sets and this repo hold it; the other repos follow with the daemon's pass */
   settled?: boolean;
   /** when its last event was written */
   at?: string;
   checks?: string[];
-  /** in Vietnamese: what the change does, and the reason it came back or stands */
+  /** what the change does, and the reason it came back or stands: in English for agents, `…Vi` for the person */
   about?: string;
+  aboutVi?: string;
   reason?: string;
+  reasonVi?: string;
   verdict?: Verdict;
   /** what the person is asked when the reviewer is not sure enough, and what they typed to it */
   question?: string;

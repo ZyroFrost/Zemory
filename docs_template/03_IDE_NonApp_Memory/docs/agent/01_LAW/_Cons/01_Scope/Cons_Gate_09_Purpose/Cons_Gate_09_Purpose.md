@@ -1,11 +1,11 @@
 ---
 id: Cons_9
 name: purpose
-version: 4
+version: 5
 kind: content
 code: 01_Scope
 frame: true
-from: _Store/01_LAW/_Cons/01_Scope/Cons_Gate_09_Purpose @v4 #3f16d2dec5d4
+from: _Store/01_LAW/_Cons/01_Scope/Cons_Gate_09_Purpose @v5 #2fbbc717198d
 ---
 # Cons_Gate_09_Purpose — Purpose and the highest priority
 
@@ -32,5 +32,5 @@ highest priority when two goals clash · what is out of scope.
 ## Check
 - `conform` reds when `Cons.md` is missing, its `status` is not `written`, or a template mark `<…>` is left.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_86_LawLayersAgree` — the filled `Cons.md` keeps every section of the frame · `Cons.md` đã điền giữ đủ mục của khung
+## Links
+- Related: `Rule_Gate_86_LawLayersAgree` — the filled `Cons.md` keeps every section of the frame

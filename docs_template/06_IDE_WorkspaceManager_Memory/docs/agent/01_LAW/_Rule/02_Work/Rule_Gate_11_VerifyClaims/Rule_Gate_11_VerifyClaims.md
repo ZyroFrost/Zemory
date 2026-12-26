@@ -2,11 +2,11 @@
 id: Rule_11
 aka: 02-11
 name: verify-claims
-version: 19
+version: 20
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage, Skill_Harness_Audit, Rule_Gate_73_GateEveryRule]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v19 #e82a23864c35
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v20 #7c2da589cec6
 ---
 # Rule_Gate_11_VerifyClaims — Not verified is not a fact
 
@@ -74,8 +74,8 @@ unverified, never filled in by guessing.
   No flag.
 - Do 3-10; judgment: whether a claim was traced, the history searched for the exact question, every cell read, a ban given its measure, a parent process read, memory searched before a design, a root found by measuring and the data-finding checks done, is read from the work and the reasoning; no single tool call shows it.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Audit` — how to measure, the false-alarm traps and the completeness check · cách đo, bẫy báo oan và phép kiểm độ đủ
-- Implements · Thi hành: `Skill_Dev_Debug` — the cause of a bug taken from evidence · nguyên nhân lỗi lấy từ bằng chứng
-- Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done is measured · xong là đã đo
-- Related · Liên quan: `Rule_Gate_38_TodoDoor` — the ledger items · các mục trong sổ việc
+## Links
+- Implements: `Skill_Harness_Audit` — how to measure, the false-alarm traps and the completeness check
+- Implements: `Skill_Dev_Debug` — the cause of a bug taken from evidence
+- Related: `Rule_Gate_01_DoneMeansRun` — done is measured
+- Related: `Rule_Gate_38_TodoDoor` — the ledger items

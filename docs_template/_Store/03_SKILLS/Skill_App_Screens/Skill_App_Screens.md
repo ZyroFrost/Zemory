@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Screens
 name: app-screens
-version: 8
+version: 9
 type: process
 checked: [Skill_App_Base, Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report]
 installs: [scripts/screens.mjs]
@@ -84,5 +84,5 @@ for (const s of REQUIRED_SCREENS) {
   `--json` everything.
 - `scripts/ui_check.mjs` (skill app-base) measures the required screens unless its config names widths.
 
-## Implements · Thi hành luật
-- `Rule_Gate_78_ScreenSizes` — the list, the layout rule and the screens a check measures · danh sách, luật chọn bố cục và các cỡ bộ kiểm phải đo
+## Implements
+- `Rule_Gate_78_ScreenSizes` — the list, the layout rule and the screens a check measures

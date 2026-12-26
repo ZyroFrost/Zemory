@@ -304,7 +304,7 @@ export function loadContext(rootIn: string): Context {
         raw = JSON.parse(stripBom(readFileSync(homeMarker, "utf8")));
       } catch (error) {
         throw new Error(
-          `Invalid ${relative(projectRoot, homeMarker).replace(/\\/g, "/")} (trỏ tới từ ${markerRel}): ` +
+          `Invalid ${relative(projectRoot, homeMarker).replace(/\\/g, "/")} (pointed to by ${markerRel}): ` +
             `${error instanceof Error ? error.message : "cannot read config"}`,
           { cause: error },
         );
@@ -328,7 +328,7 @@ function resolveHarnessRel(projectRoot: string, rel: string): string {
   const abs = resolve(projectRoot, rel);
   const out = relative(projectRoot, abs);
   if (out.startsWith("..") || isAbsolute(out)) {
-    throw new Error(`Invalid harness path "${rel}": phải nằm trong cây project.`);
+    throw new Error(`Invalid harness path "${rel}": it must lie inside the project tree.`);
   }
   return abs;
 }

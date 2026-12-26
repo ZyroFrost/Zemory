@@ -1,5 +1,5 @@
 {
-  "trigger": "\"mở case\" · \"lưu thành task\" · \"đóng case\" · \"mở lại case\" · \"vụ này lưu ở đâu\"",
+  "trigger": "opening a case · saving work as a task · closing a case · reopening a case · asked where a matter is kept",
   "prompt": {
     "kind": "task-case",
     "re": "\\b(mo case|luu thanh task|task moi|dong case|mo lai case|vu nay luu o dau)\\b",

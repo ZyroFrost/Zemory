@@ -2,7 +2,7 @@
 id: Skill_Harness_SyncPath
 aka: sync-path
 name: harness-sync-path
-version: 18
+version: 19
 type: process
 description: Declare and PROVE how every new artifact reaches a second machine - code, data layer, derived index, secret, model, config. Run before calling any build "done", when adding a new storage or index layer, when handing a repo to another PC, or when something works on one machine but not the other. Vietnamese triggers - "đồng bộ 2 máy", "máy thứ hai", "bàn giao máy mới", "pull về máy kia", "kẹt giữa 2 máy", "sync đa máy", "máy kia chạy được chưa".
 ---
@@ -106,6 +106,6 @@ Adding a new storage/index layer **without** being able to add a gate watching i
   git, even when encrypted.
 - Measured on the receiving machine: every variable name present, the values readable, the work needing that secret runs.
 
-## Implements · Thi hành luật
-- `Rule_Gate_01_DoneMeansRun` — the path to a second machine, measured at the receiving end · đường sang máy thứ hai, đo ở đầu nhận
-- `Rule_Gate_21_WhatEntersGit` — secrets travel by the sync channel, never by git · bí mật đi qua kênh đồng bộ, không qua git
+## Implements
+- `Rule_Gate_01_DoneMeansRun` — the path to a second machine, measured at the receiving end
+- `Rule_Gate_21_WhatEntersGit` — secrets travel by the sync channel, never by git

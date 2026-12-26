@@ -1,11 +1,11 @@
 ---
 id: Rule_87
 name: no-silent-blank-page
-version: 3
+version: 4
 kind: action
 code: 05_Domain
 checked: [Rule_Keys_22_FailLoud, Rule_Gate_84_PbipOpenCheck]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_87_NoSilentBlankPage @v3 #d4ca33c275c7
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_87_NoSilentBlankPage @v4 #0c5366dc0bf9
 ---
 # Rule_Keys_87_NoSilentBlankPage — A report page never goes blank from its own default filters without a check catching it
 
@@ -43,5 +43,5 @@ blank page. The static gate must catch this before it reaches a reader.
 - Do 1-3; judgment: the report's own static gate `pbi_gate.py` runs `stale-default`; zemory's guard does not run it, and carrying content when pages merge is read from the report.
 - Do 1, 3; repo gate: `pbi_gate.py` fails a page that holds a fixed-default slicer next to a moving one (`stale-default`).
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_PBI_Pbip` — the stale-default check and how to fix it · phép kiểm stale-default và cách sửa
+## Links
+- Implements: `Skill_PBI_Pbip` — the stale-default check and how to fix it

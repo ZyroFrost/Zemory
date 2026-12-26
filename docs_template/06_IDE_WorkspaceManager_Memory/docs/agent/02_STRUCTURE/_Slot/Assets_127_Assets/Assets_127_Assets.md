@@ -2,13 +2,13 @@
 id: Slot_127
 aka: 03-127
 name: assets
-version: 4
+version: 5
 path: assets/
-from: _Store/02_STRUCTURE/_Slot/Assets_127_Assets @v4 #7b3577da6c10
+from: _Store/02_STRUCTURE/_Slot/Assets_127_Assets @v5 #53dc290761c4
 ---
-# Assets_127_Assets assets — theme / logo / bảng màu report
+# Assets_127_Assets assets — theme / logo / report colours
 
-- Vai trò: Theme `.json` · logo · icon · bảng màu cho report/design.
+- Role: Theme `.json` · logo · icon · colour table for reports/design.
 
 ## Check
 

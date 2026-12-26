@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_SessionLaunch
 name: session-launch
-version: 3
+version: 4
 type: process
 machine: true
 description: Open a Claude Code session in another repo of this machine and hand it a task - pick the repo from the machine's list in D:\_ConfigVault\claude-code\repos.md, check that no session already runs there and that RAM is enough (1 GB free per session), say once what opens, then open a terminal on the repo's newest session with the task as its first message, prove it arrived, and work with it over letters (skill harness-message) until its result is measured - one repo at a time. Machine-level skill, owned by no repo. Use when a request needs work done in another repo, or the person asks to open a session somewhere. Vietnamese triggers - "mở session", "mở phiên bên", "mở repo", "giao cho repo", "nhờ phiên bên kia làm", "mở claude ở".
@@ -14,8 +14,8 @@ handed to a session OF that repo. This skill opens that session in a terminal an
 so the person does not have to open it and type the task.
 
 ## Rules that never bend
-- **The person's order covers the launch.** An order whose work belongs to another repo ('bổ sung cho đủ luôn', 'kiu nó tự mở
-  repo rồi nhắn') is the yes to open the sessions it needs: say in one block what opens (step 4) and open, never "Mở không?"
+- **The person's order covers the launch.** An order whose work belongs to another repo (to complete something there, to have
+  that repo opened and written to) is the yes to open the sessions it needs: say in one block what opens (step 4) and open, never a question whether to open
   (no second confirmation is asked; a question only for a missing fact). A verbatim quote relayed by the
   commanding session or a main-machine letter counts the same (Rule_Gate_61 Do 6). Ask only for a missing fact (which repo, what
   task).
@@ -25,10 +25,10 @@ so the person does not have to open it and type the task.
   a session). Before a NEW task is handed to a session of another repo - by letter (`zemory msg send`) or by `--resume` - measure its
   transcript (step 2). Spent = it was compacted and has run `harness-session-close` since, or its context is at 80% or more.
   Spent ⇒ the task goes to a NEW session, whose first message runs `harness-session-open`, and never while the spent one is
-  still alive (the person 21/12: 'phiên cạn thì yêu cầu phiên đó đóng và tự mở phiên mới chứ ko dc phép mở khi phiên đó đang
-  hoạt động' · 'phải đúng quy trình docs phiên ko dc sót'). Whoever opened it, the order is:
+  still alive (the person 21/12: a spent session is asked to close and a new one opens by itself, never while the
+  spent one is still active; its documents go through the full closing procedure, nothing missed). Whoever opened it, the order is:
   1. Write it a letter with the new task with the order: write the task into your `04_TODO.md` as an open item (what, who asked, where
-     the facts are, the address to report to) - the person 21/12: 'vẫn ghi việc của việc khác vào todo chứ, ko có chờ' - then
+     the facts are, the address to report to) - the person 21/12: work given for something else still goes into the TODO, it does not wait - then
      run `harness-session-close` in full - every step, the ledgers written and committed, `git status --short` empty - then
      run `zemory next --next "<that TODO item>"`: the command checks the close, then, once the turn ends, types `/clear` into
      that session's own window and starts it again on the handover ("làm tiếp …"). Same process, same window. A session
@@ -48,14 +48,14 @@ so the person does not have to open it and type the task.
   session is never reopened just to be closed.
 - **Resume, never duplicate.** No live session, and the repo's newest session is not spent (step 2) ⇒ resume THAT session
   (`claude --resume <id>` or `--continue` in the launch line), however old or heavy it is, never a new one beside it,
-  above all never a second `<Repo>_Claude_<day>` of the same day (the person 01/12: 'cấm tạo trùng phiên khi đã tạo rồi' ·
-  'phiên của t mới là đúng, cấm m tạo sai phiên'). Measured 01/12: the person opened a department's session at 09:51 (3.3 MB, stopped 10:52); at 15:20 `zemory peers` found no
+  above all never a second `<Repo>_Claude_<day>` of the same day (the person 01/12: a session that exists is never made twice;
+  the one the person opened is the right one). Measured 01/12: the person opened a department's session at 09:51 (3.3 MB, stopped 10:52); at 15:20 `zemory peers` found no
   live session and a second one of the same name and day was opened without `--continue`.
-- **RAM: 1 GB free per session** (the person 26/11: 'trần cho 1 repo chỉ tính 1gb thôi'). Less ⇒ do not open; say what
+- **RAM: 1 GB free per session** (the person 26/11: the ceiling counted for one repo is 1 GB). Less ⇒ do not open; say what
   holds the memory.
 - **Close only what you opened.** A session commands the sessions IT opened and may close them (step 8). A session the person
-  opened, or another session opened, is never closed by you - closing it is the person's call (the person 26/11: '1 repo đang
-  điều khiển 1 con khác thì mới cho phép phiên đó tự quản và tự đóng phiên con, còn phiên của tui mở thì ko được tùy ý đóng').
+  opened, or another session opened, is never closed by you - closing it is the person's call (the person 26/11: only a repo
+  that commands another one manages and closes that child session itself; a session the person opened is not closed at will).
 - The task text carries no secret (it lands in a transcript and in Global Memory).
 - **The opener works with the opened session itself.** The opened session reports BACK to the opener by letter (`zemory msg send`)
   (on any question, on the result); the opener answers, follows up and checks the result. Never hand the window to the person
@@ -65,21 +65,21 @@ so the person does not have to open it and type the task.
   ledger commit measured) and it is CLOSED - its claude process, its mail waiter and its window gone (step 8). Several at once
   only on the person's word for it in this session (how many, for which work); not on the opener's own judgment - not for
   speed, for "the machine has RAM", for a deploy that ships first and checks after, or for an order to hurry (the person
-  30/11: 'mở cái nào đóng xong mới dc làm cái tiếp' and 't đéo cấm mở nhiều nhưng khi nào t cho phép mới dc làm, ko phải cấm
-  cứng'). Measured 30/11: without that word the opener had Reconcile, Harvest, CRM and Infrastructure open together, the
+  30/11: the one opened is closed before the next begins; opening several is not forbidden outright, it needs the
+  person's permission). Measured 30/11: without that word the opener had Reconcile, Harvest, CRM and Infrastructure open together, the
   machine fell to 1.8 GB free, two checks hung, and another session opened a second Reconcile because it could not see the
   first. Before any launch, list the claude.exe whose first message names this session as opener; one alive and no word of
   the person for more ⇒ do not launch.
   - **RAM decides how many MAY run; only the person decides how many DO.** Several repos queued and free RAM ≥ 1 GB for each
     extra one (step 3) ⇒ the opener may PROPOSE more windows: one line with the measure (free GB, sessions running, which
     repos would run together) and the question; then it opens one and goes on one at a time until the person answers (the
-    person 07/12: 'cái này còn phụ thuộc ram nữa, nhưng agent chỉ dc đề suất thêm cửa sổ rồi hỏi t'). Never open the second
+    person 07/12: it depends on RAM too, and the agent may only propose another window and then ask). Never open the second
     on the proposal alone. RAM under 1 GB per extra one ⇒ no proposal: one at a time.
-- **No close before its books, and none while it holds another repo's work** (step 8). The person 25/11: 'đóng case hay đóng
-  phiên đều phải docs lại thời điểm lúc đó, dù session chưa hết cũng phải docs trước khi đóng' and 'lỡ nó có đang nhận việc
-  từ repo khác thì bạn ko dc đóng'.
+- **No close before its books, and none while it holds another repo's work** (step 8). The person 25/11: closing a case or a
+  session always means writing down where things stand at that moment, even when the session is not used up; and one that
+  holds work given by another repo may not be closed.
 - **The place before the kill, the measure by handle after it** (22/12: seven sessions closed, two windows left as
-  `Command Prompt`, one session cut in the middle of its ledger, no window's place kept: 'khi tắt repo phải lưu vị trí màn hình').
+  `Command Prompt`, one session cut in the middle of its ledger, no window's place kept: the place on the screen is saved whenever a repo is closed).
   Every close, whoever opened the session, in this order, one session at a time, each in a call of its own:
   `scripts/place.ps1 -Save -Name <session>` (exit 0, and its line reads `idle`) → the kill → its window closed by the handle
   that line printed → `scripts/place.ps1 -Gone -Name <session>` (exit 0). A kill the guard blocked ends the close: the window
@@ -90,11 +90,11 @@ so the person does not have to open it and type the task.
   letter (`zemory msg send`); close it only after it answers that nothing is left and its record reads `idle`. The guard blocks it
   (session-latch.cjs › checkClosed): a kill by pid, by a variable found from its `--name`, every claude, or a close of its
   window. A session that hangs: the flag `.allow-kill-busy`, only on the person's word (the person 10/12, after an opener
-  killed a session in the middle of its work, twice: 'khi repo khác còn đang làm việc cấm tắt ngang').
+  killed a session in the middle of its work, twice: a repo still at work is never cut off).
 - **No close of a dirty repo.** The opened session itself proves its repo clean before it reports done (`git status --short`
   empty, the line quoted in its report), and the opener measures it again; anything left - a file `zemory sync` wrote
-  included - is committed by that session first, never left as 'not part of this job' (the person 26/11: 'repo phải docs xong
-  mới dc đóng, cái này là luật, chính mỗi con phải xác minh repo đã sạch trước'; a department's repo was closed with the store's
+  included - is committed by that session first, never left as 'not part of this job' (the person 26/11: a repo is closed only
+  after its ledgers are written, this is a law, and each session itself proves its repo clean first; a department's repo was closed with the store's
   `scripts/task_run.py` v24 uncommitted). Done ⇒ close it at once, window included: no finished session is left open.
 
 ## Step 1 — Find the repo
@@ -119,8 +119,8 @@ so the person does not have to open it and type the task.
   (`Get-CimInstance Win32_Process -Filter "Name='claude.exe'" | Select-Object ProcessId, CommandLine`).
 - Machine check (zemory 4.20.0, in every repo with a guard): a command that starts `claude ... --name <Repo>_Claude_...`
   is blocked while that repo has a live session, or while another session opened by a session is alive; the block names
-  the session and its address. A second session of one repo has no flag at all, whatever was said (the person 21/12: 'quy tắc
-  cứng là ko dc mở repo trùng, ko có con nào dc phép qua cờ này'): the live session takes the task by letter (`zemory msg send`); a spent
+  the session and its address. A second session of one repo has no flag at all, whatever was said (the person 21/12: a hard
+  rule, a repo is never opened twice and no agent passes this by a flag): the live session takes the task by letter (`zemory msg send`); a spent
   one is asked to run `harness-session-close` in full and close itself, and the new one opens only after its close is measured
   (the rule above). The flag `.allow-launch` (one use per launch) opens only one more opened
   session in ANOTHER repo, on the person's word for that.
@@ -158,17 +158,17 @@ One short block, then open at once (no waiting for a yes, Rule 1):
 The first message: one line, plain, self-contained — what to do, why, where the facts are (files · CHANGES entry · commit).
 Quote the person's own words verbatim when the task is theirs: under Rule_Gate_61 Do 6 that quote is their word in the opened
 session too, for what it names - the opened session makes its flags on it and never asks for a confirm in its window
-(Do 7). It ENDS with the way back, naming this session's own name (the first line of `ListAgents`): 'Phiên mở ra phiên này là
-<opener name>, mọi trao đổi đi qua thư tới nó (zemory msg send --to <repo của nó>). Lời người giao việc chép nguyên văn ở trên là lời duyệt cho đúng việc nó nêu
-(Rule_Gate_61 Do 6) - làm luôn, không hỏi xác nhận. KHÔNG BAO GIỜ dừng chờ người trong cửa sổ này - thiếu dữ kiện hay cần
-quyết định thì gửi thư (zemory msg send) cho nó (nêu số đo, đề xuất, một câu hỏi) rồi chờ trả lời qua tin nhắn. Xong việc thì chạy
-skill session-close, commit hết mọi thứ còn lại (cả file zemory sync ghi vào) tới khi git status --short rỗng, rồi báo kết quả
-(commit việc, commit sổ, dòng git status rỗng, số đo) cho nó qua thư.' No receipt line: a message with no work for the receiver is blocked by
+(Do 7). It ENDS with the way back, naming this session's own name (the first line of `ListAgents`): 'The session that opened this one is
+<opener name>, everything between you goes by letter to it (zemory msg send --to <its repo>). The words of the person quoted verbatim above are the approval for exactly the work they name
+(Rule_Gate_61 Do 6) - do it at once, ask for no confirmation. NEVER stop and wait for a person in this window - a fact missing or a
+decision needed goes to it by letter (zemory msg send) (the measure, a proposal, one question), then wait for the answer by message. When the work is done run
+the skill session-close, commit everything left (files zemory sync wrote included) until git status --short is empty, then report the result
+(work commit, ledger commit, the empty git status line, the measures) to it by letter.' No receipt line: a message with no work for the receiver is blocked by
 `Rule_Gate_89_MessageOnlyWithWork` (Harvest 25/11) - the first message back is a question or the result. No double quotes
 (`"` breaks the command line: use `'`), no semicolons (`;` splits a `wt` command), no line breaks.
 - Why: an opened session that asks in its own window waits for a person who is not watching it; the opener never sees the
-  question (the window itself is not readable from here, and a screenshot catches whichever tab is in front). Harvest 24/11 sat idle on 'chờ bạn quyết' with its work uncommitted. DW 25/11 refused a
-  relayed 'bổ sung cho đủ luôn' as not typed in its own window - the reason for Rule_Gate_61 Do 6 ①.
+  question (the window itself is not readable from here, and a screenshot catches whichever tab is in front). Harvest 24/11 sat idle waiting for a decision with its work uncommitted. DW 25/11 refused a
+  relayed order as not typed in its own window - the reason for Rule_Gate_61 Do 6 ①.
 - The opener answers every question it gets: from what it knows, or by asking its own person and passing the answer on.
 
 The session is NAMED at launch with `--name`, on the title rule `<Repo>_Claude_<d-m-yyyy>` (nothing after the date: one
@@ -277,9 +277,9 @@ Start-Process $wt -ArgumentList "-w new new-tab --title $name -d `"$repo`" claud
 - You close only a session YOU opened (Rule 4): its work is done and measured (step 7), or the person says to close it.
   A session the person opened, or another session opened, is never closed by you - tell the person, they decide.
   'khoan' / 'wait' stops a close at once.
-- Send it first, by letter (`zemory msg send`): 'Need <Repo>: phiên này sắp được đóng. Chạy skill session-close ngay - docs lại thời điểm
-  này dù việc chưa xong (việc dở ghi [~] trong 04_TODO, kèm tới đâu và bước tiếp), commit sổ, rồi gửi thư (zemory msg send) cho
-  <opener name>: mã commit sổ, và việc nào của repo khác mà phiên này còn đang nhận.' Then wait for its answer.
+- Send it first, by letter (`zemory msg send`): 'Need <Repo>: this session is about to be closed. Run the skill session-close now - write down where things stand
+  even if the work is not finished (unfinished work as [~] in 04_TODO, with how far it got and the next step), commit the ledgers, then write (zemory msg send) to
+  <opener name>: the ledger commit, and which work of another repo this session still holds.' Then wait for its answer.
 - **It is still at work** (its record reads anything but `idle`) ⇒ do NOT close it: wait for its answer by message, never kill it to stop
   a wait. The guard blocks the kill and the window close (flag `.allow-kill-busy`, the person's word only).
 - **It holds work from another repo** (a task another session sent it whose result has not gone back) ⇒ do NOT close it; tell
@@ -298,7 +298,7 @@ Start-Process $wt -ArgumentList "-w new new-tab --title $name -d `"$repo`" claud
 - **`scripts/place.ps1 -Gone -Name <session>` ends every close**: it looks for the window by its HANDLE, the shell by its pid.
   A session the person typed `claude` for in a cmd window leaves that window under the title `Command Prompt`: no search by
   the session's name finds it (22/12: Dept_QA, Reconcile).
-- **A close is measured, not assumed** (the person 05/12, after asking four or five times: 't nói thì kiểm từ đầu đi'). After
+- **A close is measured, not assumed** (the person 05/12, after asking four or five times: when they say so, check from the beginning). After
   every close, run this and show its lines: no window may still carry the closed session's title. A kill leaves the window
   open on `[process exited with code 1]` - 04/12 Infrastructure_Claude_5-12-2026 and Reconcile_Claude_5-12-2026 stood so
   from the afternoon to past midnight while the opener called them closed. When the person says something is still open,

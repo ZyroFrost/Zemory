@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 
@@ -121,5 +121,5 @@ Best regards,
 **Cấm:** giao văn bản chưa chạy checklist · dùng skill này để "lách máy dò" rồi bỏ qua chất lượng
 nội dung (thứ tự đúng: nội dung có dữ kiện TRƯỚC, văn phong SAU) · sửa giọng mà làm sai nghĩa gốc.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_02_ReaderText` — the writing-style rules for every text a reader gets · luật văn phong cho mọi văn bản người đọc nhận

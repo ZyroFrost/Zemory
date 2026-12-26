@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 
@@ -101,6 +101,6 @@ Thêm một lớp lưu/chỉ mục mới mà **không** thêm được cổng ca
   git, kể cả khi đã mã hoá.
 - Đo ở máy nhận: đủ tên biến, đọc được giá trị, chạy được việc cần bí mật đó.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — the path to a second machine, measured at the receiving end · đường sang máy thứ hai, đo ở đầu nhận
 - `Rule_Gate_21_WhatEntersGit` — secrets travel by the sync channel, never by git · bí mật đi qua kênh đồng bộ, không qua git

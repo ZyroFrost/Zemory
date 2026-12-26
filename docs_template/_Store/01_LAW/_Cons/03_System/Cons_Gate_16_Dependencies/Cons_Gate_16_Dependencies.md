@@ -1,7 +1,7 @@
 ---
 id: Cons_16
 name: dependencies
-version: 4
+version: 5
 kind: content
 code: 03_System
 frame: true
@@ -31,5 +31,5 @@ shared machines it runs on and their limits, and any old system still running be
 ## Check
 - `conform` reds when `Cons.md` is missing, unwritten, or a template mark `<…>` is left.
 
-## Links · Liên kết
-- Related · Liên quan: `Cons_Gate_12_SourceOfTruth` — the old system is not a source · hệ cũ không phải nguồn
+## Links
+- Related: `Cons_Gate_12_SourceOfTruth` — the old system is not a source

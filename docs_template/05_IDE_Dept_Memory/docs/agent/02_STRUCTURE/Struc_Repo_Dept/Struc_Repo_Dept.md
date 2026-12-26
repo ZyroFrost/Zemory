@@ -1,15 +1,15 @@
 ---
 id: Struc_Repo_Dept
 name: repo-dept
-version: 16
+version: 17
 profile: non-app
 label: DEPT
-intro: : repo của một phòng ban trong một vùng có tổng quản — việc theo case (kéo · xử lý · giao báo cáo), báo cáo BI, tác vụ chạy định kỳ trên máy chủ; không phát triển app
-ask: ; repo phòng ban nhận dữ liệu từ DW của tổng quản và giao báo cáo cho người nhận là DEPT
-index-role: mục lục slot do máy sinh lúc sync, không sửa tay
-trigger: tạo · đổi tên · dời folder · hỏi "thứ này để đâu" · `conform` báo lệch
+intro: : the repo of one department inside an area that has a workspace manager — work by case (pull · process · hand over a report), BI reports, scheduled tasks on the server; it develops no app
+ask: ; a department repo that takes its data from the workspace manager's DW and hands reports to their readers is DEPT
+index-role: the table of contents of the slots, written by the machine at sync, never edited by hand
+trigger: creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch
 installs: [scripts/region_values.py, bin/_python.cmd, config/runtime.json]
-from: _Store/02_STRUCTURE/Struc_Repo_Dept @v16 #67e0d007c3ec
+from: _Store/02_STRUCTURE/Struc_Repo_Dept @v17 #0589c10524cd
 ---
 # Struc_Repo_Dept
 

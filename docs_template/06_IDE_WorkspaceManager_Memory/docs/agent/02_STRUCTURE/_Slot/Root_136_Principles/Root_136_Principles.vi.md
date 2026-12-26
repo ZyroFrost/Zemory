@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Root_136_Principles principles — nguyên tắc chung của chuẩn cấu trúc

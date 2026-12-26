@@ -1,11 +1,11 @@
 ---
 id: Skill_App_Export
 name: app-export
-version: 5
+version: 6
 type: process
 checked: [Skill_App_Base, Skill_App_Report, Skill_App_CrossFilter, Skill_Db_Base]
 description: Export data of an app as a file the safe way - a dialog with the scope (filters, a period), the columns picked from one fixed list (personal ones marked), the format (CSV or Excel), the place to save (the browser's Save as), the row count first and the purpose for personal data; the backend checks it all again and logs the export before the file leaves. Use when building or changing any export, download of a list, CSV or Excel button of an app. Vietnamese triggers - "xuất csv", "xuất excel", "xuất file", "tải danh sách", "export", "tải về".
-from: _Store/03_SKILLS/Skill_App_Export @v5 #746395e15263
+from: _Store/03_SKILLS/Skill_App_Export @v6 #8732cea5e031
 ---
 
 # app-export — data leaves an app as a file, scoped, chosen and logged
@@ -97,5 +97,5 @@ accounts of the family, also kept in the family database.
 - Break each check in turn: a test goes red; put it back: green.
 - The browser test opens the dialog from the export button and measures it with the dialog rules.
 
-## Implements · Thi hành luật
-- `Rule_Gate_75_ScopedExport` — the dialog, the routes and the checks of an export · hộp thoại, route và phép kiểm của một lần xuất
+## Implements
+- `Rule_Gate_75_ScopedExport` — the dialog, the routes and the checks of an export

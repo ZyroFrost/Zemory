@@ -1,7 +1,7 @@
 ---
 id: Rule_107
 name: laws-guide-hooks-catch
-version: 1
+version: 2
 kind: judgment
 code: 01_Harness
 checked: [Rule_Gate_27_HarnessLanguage, Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_79_HarnessEdit, Rule_Gate_103_LawSpecFirst]
@@ -32,10 +32,10 @@ stops work the person gave. This law stands above every other law.
    `Rule_Gate_79_HarnessEdit` blocks every write to it.
 
 ## Example
-- Situation: the agent's reply ends "Bạn đồng ý thì mình làm luôn." with no question mark, and in the same turn it calls Edit on
+- Situation: the agent's reply ends "Say yes and I start at once." with no question mark, and in the same turn it calls Edit on
   `backend/src/docs/held-word.ts`.
 - ✗ Wrong: the Edit goes through because the line has no "?"; or the person answers that they approved it already, in words not
-  on the hook's list of yes words ("đã duyệt" instead of "duyệt"), and the next Edit is still blocked.
+  on the hook's list of yes words ("approved that already" instead of "approved"), and the next Edit is still blocked.
 - ✓ Right: the Edit is blocked because the person has not written since the ask; once they write, the next Edit goes through, and
   the agent reads their words itself and does what they say.
 
@@ -45,8 +45,8 @@ stops work the person gave. This law stands above every other law.
   alone, are read from the law and from what its hook blocked; a write to a law the person has not decided (Do 5) is blocked by
   the guard of `Rule_Gate_79_HarnessEdit`.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_27_HarnessLanguage` — the English header for the agent, the Vietnamese copy for the person · bản tiếng Anh cho agent, bản tiếng Việt cho người dùng
-- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — a hook is a safety net, not the one who decides · hook là lưới đỡ, không phải bên quyết
-- Related · Liên quan: `Rule_Gate_73_GateEveryRule` — every duty has a machine check · mọi nghĩa vụ có chốt máy
-- Related · Liên quan: `Rule_Gate_79_HarnessEdit` — changing HS needs the person's approval · sửa HS cần người dùng duyệt
+## Links
+- Related: `Rule_Gate_27_HarnessLanguage` — the English header for the agent, the Vietnamese copy for the person
+- Related: `Rule_Gate_61_HookSafetyNet` — a hook is a safety net, not the one who decides
+- Related: `Rule_Gate_73_GateEveryRule` — every duty has a machine check
+- Related: `Rule_Gate_79_HarnessEdit` — changing HS needs the person's approval

@@ -2,11 +2,11 @@
 id: Rule_73
 aka: 02-73
 name: gate-every-rule
-version: 10
+version: 11
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked, Rule_Gate_103_LawSpecFirst]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v10 #5d1a81681fdf
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v11 #19fa94b62dbc
 ---
 # Rule_Gate_73_GateEveryRule — Every duty in the harness has a machine check in its own folder; text is never the check
 
@@ -80,7 +80,7 @@ steps count as covered. A case a check misses is added to that check in the same
 - Two more labels in a `## Check` line: `no duty: <why>` for a step that only bounds, defines or points (nothing to break), and
   `repo gate: <what it fails>` for a step a repo's own gate script fails. `zemory gates` counts both apart from judgment (Do 8).
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_RuleGate` — how to classify a law and build its check · cách phân loại luật và dựng chốt
-- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — a hook catches, the text decides · hook đỡ, chữ quyết
-- Related · Liên quan: `Rule_Gate_86_LawLayersAgree` — the layers stay linked · các tầng luật nối với nhau
+## Links
+- Implements: `Skill_Harness_RuleGate` — how to classify a law and build its check
+- Related: `Rule_Gate_61_HookSafetyNet` — a hook catches, the text decides
+- Related: `Rule_Gate_86_LawLayersAgree` — the layers stay linked

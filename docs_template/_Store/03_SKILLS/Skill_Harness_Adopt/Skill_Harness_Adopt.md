@@ -2,9 +2,9 @@
 id: Skill_Harness_Adopt
 aka: adopt
 name: harness-adopt
-version: 7
+version: 8
 type: process
-description: Nhận một repo CÓ SẴN cấu trúc riêng vào harness mà KHÔNG nắn repo — đọc cây thật, đề xuất bảng ánh xạ slot, chờ người duyệt, rồi khoá vào .harness.json. Dùng khi repo là của bên thứ ba / làm nhóm / có CI-import khoá cứng theo tên folder, hoặc khi `conform` báo cấu trúc gốc đã đổi.
+description: Take a repo that ALREADY has a structure of its own into the harness WITHOUT bending the repo - read the real tree, propose a table that maps its folders to slots, wait for a person to approve it, then lock it into .harness.json. Use when the repo belongs to a third party, is worked on by a team, or has CI or imports tied to its folder names, or when `conform` reports that the original structure has changed. Vietnamese triggers - "nhận repo vào harness", "repo có sẵn cấu trúc", "repo của bên thứ ba", "không nắn repo".
 ---
 
 # Taking in an existing repo (the ADAPT system)

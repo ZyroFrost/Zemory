@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_94_NoAgentMemory — Không ghi gì vào memory của agent; bài học vào harness

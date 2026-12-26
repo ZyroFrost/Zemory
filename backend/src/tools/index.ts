@@ -354,8 +354,8 @@ export async function callMcpTool(name: string, args: JsonObject = {}, env: McpE
     const alive = ping !== null;
     const jobFresh = daemonJobBusyExternal();
     // Three facts ONLY the daemon knows. Daemon dead ⇒ "unknown", NOT false — the law
-    // `02_RULES §Hành xử`: what cannot be verified is said to be unverified. Returning false here
-    // is exactly the "empty shell that looks alive" kind that the §Bề mặt CHẾT THEO nền law forbids.
+    // `Rule_Gate_11_VerifyClaims`: what cannot be verified is said to be unverified. Returning false here
+    // is exactly the "empty shell that looks alive" kind that `Rule_Keys_22_FailLoud` forbids.
     //
     // These two CHEAP endpoints must run BEFORE `embedBacklog` (the `/memory-status` path, cold round
     // 7.4 s and locks the event loop): measured 2026-08-28, placed after it both were starved and the tool printed

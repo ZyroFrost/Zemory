@@ -1,5 +1,5 @@
 ---
-version: 155
+version: 156
 lang: vi
 ---
 
@@ -626,7 +626,7 @@ Một app chuyển sang kiểu này, theo thứ tự:
 
 Repo không thuộc hệ nào tự dựng khung theo §1–§5, lấy frontend của system-manager làm mẫu sống.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved on its template before it is ported · kiểu được duyệt trên template trước khi chép sang app
 - `Rule_Gate_97_BarOneSize` — every control of the page bar is the bar's one size · mọi control của thanh trang cùng một cỡ
 - `Rule_Keys_90_AppFamilyContract` — in a family, the frame of this kind is built once by the system-manager · trong một hệ, khung của kiểu này do repo quản hệ dựng một lần

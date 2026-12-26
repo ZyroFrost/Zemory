@@ -20,11 +20,11 @@ if (useCage) {
     { stdio: "inherit" },
   );
   if (r.error) {
-    console.error(`[gate] không phóng được PowerShell (${r.error.message}) — chạy KHÔNG lồng RAM.`);
+    console.error(`[gate] could not start PowerShell (${r.error.message}) - running WITHOUT the RAM cage.`);
     r = spawnSync(process.execPath, [RUNNER], { stdio: "inherit" });
   }
 } else {
-  console.log(`[gate] ${process.platform === "win32" ? "ZEMORY_GATE_NO_CAGE=1" : process.platform}: chạy KHÔNG lồng RAM — chỉ còn ưu tiên thấp + arena tắt của runner.`);
+  console.log(`[gate] ${process.platform === "win32" ? "ZEMORY_GATE_NO_CAGE=1" : process.platform}: running WITHOUT the RAM cage - only the low priority and the arena switch of the runner are left.`);
   r = spawnSync(process.execPath, [RUNNER], { stdio: "inherit" });
 }
 process.exit(r.status ?? 1);

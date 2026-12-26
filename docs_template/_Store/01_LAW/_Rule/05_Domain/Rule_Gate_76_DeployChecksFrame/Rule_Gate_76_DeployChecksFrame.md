@@ -1,7 +1,7 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 16
+version: 17
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
@@ -83,8 +83,8 @@ the newest build is a warning, not a block.
 - At a commit `hook_build.cjs` is asked again about every source file it changes, whoever wrote the lines - a shell command, a script, a
   session of another repo, a person - and what it finds is said as a reminder: the commit goes on. A file only moved, or laid by HS,
   is not judged.
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame and runs its check · app mang khung và chạy bộ kiểm của nó
-- Related · Liên quan: `Skill_App_SneatGlass` — the shared rules of the frame · luật chung của khung
-- Related · Liên quan: `Skill_App_Report` — the report rules · luật trang báo cáo
-- Related · Liên quan: `Rule_Keys_90_AppFamilyContract` — an app wears the build it pins · app mang bản khung nó ghim
+## Links
+- Implements: `Skill_App_ShellUse` — an app wears the frame and runs its check
+- Related: `Skill_App_SneatGlass` — the shared rules of the frame
+- Related: `Skill_App_Report` — the report rules
+- Related: `Rule_Keys_90_AppFamilyContract` — an app wears the build it pins

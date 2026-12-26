@@ -2,10 +2,10 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 30
+version: 31
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v30 #99d44362aaaf
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v31 #5c96c1dcfd4b
 ---
 # Rule_Gate_27_HarnessLanguage — How harness docs are written, and the words they use
 
@@ -86,9 +86,9 @@ fixed word for each thing, and never quote a person or date a decision.
   turn).
 - Do 3; judgment: whether a part is written as its spec says is read from the text; `Rule_Gate_103_LawSpecFirst` holds the read before the first write.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_RuleGate` — the law spec: the five parts and the newcomer read · quy cách luật: năm phần và lượt đọc như người mới
-- Implements · Thi hành: `Skill_Harness_Structure` — the slot spec · quy cách slot
-- Related · Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — Vietnamese with diacritics · tiếng Việt có dấu
-- Related · Liên quan: `Rule_Gate_02_ReaderText` — text for readers outside the harness · văn bản cho người đọc ngoài harness
-- Related · Liên quan: `Struc_Region_Workspace` — what an owner is · tổng quản là gì
+## Links
+- Implements: `Skill_Harness_RuleGate` — the law spec: the five parts and the newcomer read
+- Implements: `Skill_Harness_Structure` — the slot spec
+- Related: `Rule_Gate_31_NoBrokenVietnamese` — Vietnamese with diacritics
+- Related: `Rule_Gate_02_ReaderText` — text for readers outside the harness
+- Related: `Struc_Region_Workspace` — what an owner is

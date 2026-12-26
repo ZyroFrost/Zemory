@@ -22,7 +22,7 @@ function legacyRegistryFile(): string {
 
 /**
  * Where the registry lives: BESIDE THE DATA DIR (`<data>/projects.json`), not in the
- * home folder — user rule 2026-08-05, `02_RULES §Luật khi VIẾT` (WHERE secrets live): the DB,
+ * home folder — user rule 2026-08-05, `Rule_Gate_21_WhatEntersGit` (WHERE secrets live): the DB,
  * its key, its config and this registry are ONE cluster that must move together, so
  * `memory relocate` can't leave half of it on the system drive. Only `location.json`
  * stays in home (it is the pointer that says where the data dir IS).

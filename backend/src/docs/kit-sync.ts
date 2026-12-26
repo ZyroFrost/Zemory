@@ -239,9 +239,9 @@ export function standardTodoBlock(items: ConformItem[]): string {
   };
   const must = items.filter((i) => i.level === "blocking");
   const look = items.filter((i) => i.level !== "blocking");
-  const out = [STANDARD_TODO_HEAD, "## Lệch chuẩn — `zemory sync` giao, tự xoá khi hết lệch", ""];
-  if (must.length) out.push("### Phải sửa", ...must.flatMap(entry));
-  if (look.length) out.push(...(must.length ? [""] : []), "### Nên xem (máy không phân biệt được — người đọc quyết)", ...look.flatMap(entry));
+  const out = [STANDARD_TODO_HEAD, "## Off the standard — given by `zemory sync`, removed by itself once the repo is clean", ""];
+  if (must.length) out.push("### To fix", ...must.flatMap(entry));
+  if (look.length) out.push(...(must.length ? [""] : []), "### Worth a look (the machine cannot tell — the reader decides)", ...look.flatMap(entry));
   return [...out, STANDARD_TODO_END].join("\n");
 }
 

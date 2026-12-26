@@ -1,8 +1,8 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
-# Rule_Gate_63_SkillTrigger — Work that matches a skill opens the skill first
+# Rule_Gate_63_SkillTrigger — Việc khớp một skill thì mở skill đó trước
 
 ## Luật là gì
 Khi việc khớp trigger của một skill trong repo, agent đọc trọn skill đó trước khi làm và làm theo, tuỳ loại skill: skill
@@ -39,3 +39,7 @@ Khi việc khớp trigger của một skill trong repo, agent đọc trọn skil
 - Kiểm tra của HS báo đỏ skill mà header không có `type:` hoặc giá trị khác `process` / `design` (Do 2).
 - Chốt đọc-trước chặn lần ghi ở các cửa đó cho tới khi bản skill của repo đã được đọc trọn trong phiên (Do 1, 3).
 - Do 4; judgment: ý nghĩ bỏ qua skill chỉ thấy được trong lập luận.
+
+## Liên kết
+- Liên quan: `Rule_Keys_62_DesignChangeApproval` — trình gợi ý thiết kế trước
+- Liên quan: `Rule_Gate_59_ReadFirst` — chốt đọc trước khi ghi

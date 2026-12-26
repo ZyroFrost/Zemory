@@ -1,7 +1,7 @@
 ---
 id: Rule_78
 name: screen-sizes
-version: 15
+version: 16
 kind: content
 code: 05_Domain
 checked: [Skill_App_Screens, Skill_App_Base, Skill_App_ShellUse, Rule_Gate_76_DeployChecksFrame]
@@ -13,9 +13,7 @@ The apps of a system share one list of screens (skill app-screens, `scripts/scre
 monitor to a foldable phone and a phone on its side, each with its size, its ratio and the page area a browser leaves. A page holds
 on every screen of the list; HOW it is laid out for a window belongs to the kind of its surface (the Sneat frame: the 1920 × 1080
 canvas zoomed to the window, skill app-sneat §7). A browser check measures the required screens - every ratio of the list on its
-side and upright (v13, the person 16/12: "tính theo tỉ lệ màn hình rồi xoay ngang dọc chứ đâu có ai tính từng độ phân giải"), 16
-screens - and may add the others. A check never measures a
-list of sizes of its own: such lists drift from app to app, and the screen nobody listed is the one that breaks.
+side and upright, 16 screens - and may add the others. A check never measures a list of sizes of its own: such lists drift from app to app, and the screen nobody listed is the one that breaks.
 
 ## When
 - Writing or changing code that sets the size of a browser page (`setDeviceMetricsOverride`, a viewport, `--widths`).
@@ -54,8 +52,8 @@ list of sizes of its own: such lists drift from app to app, and the screen nobod
   is not judged.
 - Do 2, 3; judgment: a size added to the list on HS is a change of a skill, and laying a page out by its kind is measured by the kind's own browser probes in each app; the hook sees only a page size set with a number.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Screens` — the list of screens and the browser check · danh sách cỡ màn và bộ kiểm trình duyệt
-- Implements · Thi hành: `Skill_App_Sneat` — the layout of the Sneat frame for a window (§7) · bố cục của khung Sneat theo cửa sổ (§7)
-- Related · Liên quan: `Rule_Gate_76_DeployChecksFrame` — the deploy runs the frame's browser check · deploy chạy bộ kiểm của khung
-- Related · Liên quan: `Skill_App_Base` — the phone layer and the checker · lớp điện thoại và bộ đo
+## Links
+- Implements: `Skill_App_Screens` — the list of screens and the browser check
+- Implements: `Skill_App_Sneat` — the layout of the Sneat frame for a window (§7)
+- Related: `Rule_Gate_76_DeployChecksFrame` — the deploy runs the frame's browser check
+- Related: `Skill_App_Base` — the phone layer and the checker

@@ -1,7 +1,7 @@
 ---
 id: Rule_98
 name: figure-card-tone
-version: 6
+version: 7
 kind: action
 code: 05_Domain
 checked: [Skill_App_Report, Skill_App_SneatGlass, Rule_Gate_97_BarOneSize]
@@ -44,6 +44,6 @@ colour; the change line takes the colour of what the change means (good, bad, fl
   `scripts/report_layout_check.mjs` (skill app-report) catches on the drawn page: a figure card whose fill differs from the
   frame's card fill fails.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Report` — the figure cards of a report page · thẻ chỉ số của trang báo cáo
-- Related · Liên quan: `Rule_Gate_97_BarOneSize` — a style rule of the kind locked by a hook · luật style của kiểu bị khoá bằng hook
+## Links
+- Implements: `Skill_App_Report` — the figure cards of a report page
+- Related: `Rule_Gate_97_BarOneSize` — a style rule of the kind locked by a hook

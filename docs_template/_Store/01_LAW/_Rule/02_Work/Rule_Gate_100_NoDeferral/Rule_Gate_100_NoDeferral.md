@@ -1,7 +1,7 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 8
+version: 9
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
@@ -55,6 +55,6 @@ by naming it.
 - Do 1, 5, 6; judgment: whether the work is measured done, what blocks it, and whether the requester named a time, are read from the work and the talk.
 - Do 6; no duty: it bounds the law to the agent's own delays.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_95_DoItDontHandBack` — work within reach is done, not handed back · việc làm được thì làm, không trả lại
-- Related · Liên quan: `Rule_Keys_03_ShowSteps` — a long run shows each step · việc dài báo từng bước
+## Links
+- Related: `Rule_Gate_95_DoItDontHandBack` — work within reach is done, not handed back
+- Related: `Rule_Keys_03_ShowSteps` — a long run shows each step

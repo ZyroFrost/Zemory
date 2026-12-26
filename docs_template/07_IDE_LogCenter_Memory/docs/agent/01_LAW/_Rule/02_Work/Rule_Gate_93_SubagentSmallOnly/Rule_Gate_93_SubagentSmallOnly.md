@@ -1,11 +1,11 @@
 ---
 id: Rule_93
 name: subagent-small-only
-version: 5
+version: 6
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps, Rule_Gate_105_HandoffDown]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v5 #bd15af0a5bbe
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v6 #d8e46418e484
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 
@@ -48,8 +48,8 @@ progress shown.
 - Do 5; judgment: a permission, not a duty - the handoff carries its own checks under `Rule_Gate_105_HandoffDown`.
 - Do 5; no duty: it says what is not a subagent.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_07_ScopeOnly` — only the task given · chỉ làm đúng việc được giao
-- Related · Liên quan: `Rule_Gate_11_VerifyClaims` — a subagent's result is checked before it is used · kết quả của subagent phải kiểm trước khi dùng
-- Related · Liên quan: `Rule_Keys_03_ShowSteps` — the work shows its steps · làm việc phải hiện từng bước
-- Related · Liên quan: `Rule_Gate_105_HandoffDown` — a handoff down the tree is not a subagent · lời giao xuống cây không phải subagent
+## Links
+- Related: `Rule_Keys_07_ScopeOnly` — only the task given
+- Related: `Rule_Gate_11_VerifyClaims` — a subagent's result is checked before it is used
+- Related: `Rule_Keys_03_ShowSteps` — the work shows its steps
+- Related: `Rule_Gate_105_HandoffDown` — a handoff down the tree is not a subagent

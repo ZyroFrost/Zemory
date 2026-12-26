@@ -1,8 +1,8 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
-# Cons_Gate_12_SourceOfTruth — The source of truth
+# Cons_Gate_12_SourceOfTruth — Nguồn sự thật
 
 ## Luật là gì
 Mọi repo khai trong `Cons.md` của khung này: dữ liệu nào là gốc, nguồn nào thắng khi hai nguồn lệch, lớp nào là dẫn xuất (dựng lại,
@@ -14,7 +14,8 @@ không sửa tay), các nguồn nào phải khớp và so theo cách nào, và c
 - Một thuật ngữ nghiệp vụ (chỉ số, trạng thái, kỳ) được định nghĩa hoặc đổi nghĩa.
 
 ## Phải làm gì
-1. Điền các mục của `Cons.md`: gốc · khi lệch · dẫn xuất · phải khớp · định nghĩa.
+1. Điền các mục của `Cons.md`: gốc · khi lệch · dẫn xuất · phải khớp · định nghĩa (một bảng: thuật ngữ ·
+   nghĩa · định danh).
 2. Định nghĩa: mỗi thuật ngữ nghiệp vụ một dòng — thuật ngữ · nghĩa · định danh nó ánh xạ tới (`Rule_Gate_35_OneHome`). Cách tính,
    cách đối chiếu và bẫy của nó nằm ở skill riêng của repo, liên kết hai chiều.
 3. Thuật ngữ mà repo khác làm chủ nghĩa thì không định nghĩa lại: dòng đó ghi tên repo làm chủ (DW giữ cấu trúc thì trỏ mỗi chỉ số
@@ -30,3 +31,7 @@ không sửa tay), các nguồn nào phải khớp và so theo cách nào, và c
 
 ## Máy kiểm
 - `conform` đỏ khi `Cons.md` thiếu, chưa viết, hoặc còn dấu mẫu `<…>`.
+
+## Liên kết
+- Liên quan: `Rule_Gate_35_OneHome` — một thuật ngữ một tên
+- Liên quan: `Cons_Gate_15_DataLifecycle` — dữ liệu sống bao lâu

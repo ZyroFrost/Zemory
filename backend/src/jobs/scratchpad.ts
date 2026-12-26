@@ -33,7 +33,7 @@ export interface SweepResult {
   /** Root folder scanned (null = not found, not an error). */
   root: string | null;
   totalBytes: number;
-  removed: { path: string; bytes: number; ageDays: number; why: "quá hạn" | "vượt trần" }[];
+  removed: { path: string; bytes: number; ageDays: number; why: "expired" | "over the cap" }[];
   keptBytes: number;
 }
 
@@ -146,7 +146,7 @@ export function sweepScratchpads(
     const isCurrent = opts.keepSession && f.session === opts.keepSession;
     const tooYoung = ageMs < MIN_AGE_MS;
     if (isCurrent || tooYoung) continue; // constraint ②
-    const why = ageMs > MAX_AGE_MS ? "quá hạn" : running > budget ? "vượt trần" : null;
+    const why = ageMs > MAX_AGE_MS ? "expired" : running > budget ? "over the cap" : null;
     if (!why) continue;
     if (!opts.dryRun) {
       try {

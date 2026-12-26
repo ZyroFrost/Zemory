@@ -74,7 +74,7 @@ export interface PunchOptions extends SessionOptions {
 
 export interface PunchResult extends SyncOutcome {
   /** Which door won: we dialed through, or we received. `null` = no round won. */
-  won: "goi" | "nhan" | null;
+  won: "call" | "receive" | null;
   rounds: number;
 }
 
@@ -389,7 +389,7 @@ export async function punchToPeer(target: PunchTarget, o: PunchOptions): Promise
       }
       // The RECEIVING side is the server ⇒ `initiator: false`, exactly the role of `serveChannel`.
       const outcome = await runSessionOn(sock, o, !asServer);
-      return { ...outcome, won: asServer ? "nhan" : "goi", rounds: round };
+      return { ...outcome, won: asServer ? "receive" : "call", rounds: round };
     }
   }
   return fail(

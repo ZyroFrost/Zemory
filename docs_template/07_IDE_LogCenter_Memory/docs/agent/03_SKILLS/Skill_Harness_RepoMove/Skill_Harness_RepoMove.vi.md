@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 
@@ -73,6 +73,6 @@ Lệnh dời chỉ đổi tên thư mục phiên; các dòng bên trong tệp ph
 - Thay chuỗi tên cũ trên toàn dòng tệp phiên (đụng cả lịch sử hội thoại).
 - Xoá bản sao lưu tệp phiên trước khi người dùng mở lại được phiên cũ.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_44_RepoScope` — moving a repo writes outside the working repo · dời repo là ghi ngoài repo đang làm
 - `Rule_Gate_01_DoneMeansRun` — done only with the acceptance table measured · xong khi đã đo đủ bảng nghiệm thu

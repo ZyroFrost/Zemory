@@ -24,7 +24,7 @@ import { SHELF } from "./harness-names.js";
 
 /** The first line of every generated INDEX: what tells a machine-written file from a hand-written one. */
 export const INDEX_MARK = "<!-- zemory:generated";
-const MARK_LINE = `${INDEX_MARK} · written by sync from the parts in this folder; never edited by hand · máy sinh lúc sync, không sửa tay -->`;
+const MARK_LINE = `${INDEX_MARK} · written by sync from the parts in this folder; never edited by hand -->`;
 
 const cell = (s: string): string => s.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
@@ -49,24 +49,23 @@ export function structureIndex(agentDir: string, project: string): string {
   const slots = listParts(agentDir, SHELF.structure).filter((p) => !isRetired(p));
   const hosts = listHostParts(agentDir);
   const lines = [
-    `# ${project} — Structure index · Mục lục cấu trúc`,
+    `# ${project} — Structure index`,
     "",
     MARK_LINE,
     "",
     strucs.length
-      ? `Structure · Cấu trúc: ${strucs.map((s) => `${link(shelf, s)} — ${cell(String(s.meta.label ?? "") || summaryOf(s))}`).join(" · ")}`
-      : "Structure · Cấu trúc: (none assembled · chưa ráp)",
+      ? `Structure: ${strucs.map((s) => `${link(shelf, s)} — ${cell(String(s.meta.label ?? "") || summaryOf(s))}`).join(" · ")}`
+      : "Structure: (none assembled)",
     "",
     "Before creating, renaming or moving a folder, open the slot whose path holds it. A folder no slot covers is proposed to HS",
     "(`Rule_Gate_85_ProposeChecked`).",
-    "Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường chứa nó. Thư mục không slot nào phủ thì đề xuất lên HS.",
     "",
-    "| Slot | Path · Đường | Holds · Chứa |",
+    "| Slot | Path | Holds |",
     "|---|---|---|",
     ...slots.map((p) => `| ${link(shelf, p)} | ${cell(String(p.meta.path ?? "")).split(/\s*[·|]\s*/).filter(Boolean).map((x) => `\`${x}\``).join(" · ")} | ${summaryOf(p)} |`),
   ];
   if (hosts.length) {
-    lines.push("", "| Host note · Ghi chú host | About · Về |", "|---|---|", ...hosts.map((p) => `| ${link(shelf, p)} | ${summaryOf(p)} |`));
+    lines.push("", "| Host note | About |", "|---|---|", ...hosts.map((p) => `| ${link(shelf, p)} | ${summaryOf(p)} |`));
   }
   return lines.join("\n") + "\n";
 }
@@ -78,7 +77,7 @@ export function skillsIndex(agentDir: string, skillsDir: string, project: string
   const hosted = new Set(parts.map(hostSkillOf));
   const rows = parts.map((p) => {
     const host = hostSkillOf(p);
-    const where = existsSync(join(skillsDir, host, "SKILL.md")) ? `\`.claude/skills/${host}/\`` : "(not plugged · chưa cắm)";
+    const where = existsSync(join(skillsDir, host, "SKILL.md")) ? `\`.claude/skills/${host}/\`` : "(not plugged)";
     return `| ${link(shelf, p)} | ${where} | ${cell(String(p.meta.type ?? ""))} | ${cell(String(p.meta.description ?? ""))} |`;
   });
   // a skill that lives only in the host folder (the repo's own, from before skills had a source on the shelf)
@@ -87,7 +86,7 @@ export function skillsIndex(agentDir: string, skillsDir: string, project: string
     : [];
   for (const h of hostOnly) {
     const meta = frontMatter(readFileSync(join(skillsDir, h, "SKILL.md"), "utf8"))?.meta ?? {};
-    rows.push(`| (host only · chỉ ở host) | \`.claude/skills/${h}/\` | ${cell(String(meta.type ?? ""))} | ${cell(String(meta.description ?? ""))} |`);
+    rows.push(`| (host only) | \`.claude/skills/${h}/\` | ${cell(String(meta.type ?? ""))} | ${cell(String(meta.description ?? ""))} |`);
   }
   return [
     `# ${project} — Skills · Skill`,
@@ -96,9 +95,8 @@ export function skillsIndex(agentDir: string, skillsDir: string, project: string
     "",
     "The host loads each skill from `.claude/skills/<host>/SKILL.md`; its source is the folder named here. Work that matches",
     "\"Open when\" opens the skill first (`Rule_Gate_63_SkillTrigger`).",
-    "Host nạp skill từ `.claude/skills/<host>/SKILL.md`; nguồn là thư mục ghi ở đây. Việc khớp cột \"Open when\" thì mở skill trước.",
     "",
-    "| Skill | Host | Type | Open when · Mở khi |",
+    "| Skill | Host | Type | Open when |",
     "|---|---|---|---|",
     ...rows,
   ].join("\n") + "\n";

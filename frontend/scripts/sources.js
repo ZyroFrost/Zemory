@@ -647,7 +647,7 @@
     // is wrong" — the 29/08 run died on a Drive glitch, `ok:false`, while the old UI still said "✓ sync done").
     // An error is REPORTED AS AN ERROR, staying put for the reader to see — not turning itself off after a few seconds into silence.
     if(st&&st.ok===false){zrun('driveState',false);var m=zid('driveState');if(m)m.classList.add('err');
-      zset('driveState','✗ '+(st.error||t('drv.err')));zToast(t('toast.syncFail').replace('{e}',st.error||''),'err');return;}
+      var se=(LANG!=='en'&&st.errorVi)||st.error||'';zset('driveState','✗ '+(se||t('drv.err')));zToast(t('toast.syncFail').replace('{e}',se),'err');return;}
     // SUCCESS: keep SPINNING while the real numbers come in — stopping the spin with the old number still there is the exact fault
     // the user just caught. `syncPulse` (cheap) first, `/memory-status?fresh=1` (the real Drive numbers) after; only when both
     // are done does the spin stop + done is reported.

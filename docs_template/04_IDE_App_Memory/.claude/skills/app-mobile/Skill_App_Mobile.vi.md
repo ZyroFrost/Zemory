@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 
@@ -90,5 +90,5 @@ frontend/
 - Bản build giao đi tên `<app>-<version>.apk` ở thư mục đã thống nhất: bản mới nhất ở `Latest/`, bản cũ chuyển sang `Old/`, mỗi
   version một file; sổ thay đổi ghi version và thứ đã đổi.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_101_SmallCodeNoRepeat` — phone code cut into small files, services as classes · mã điện thoại cắt nhỏ, service là class

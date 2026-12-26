@@ -342,17 +342,8 @@ function cmdSyncRun(argv: string[]): void {
     const apply = args.includes("--apply");
     const rep = stampRepo(root, { apply });
     console.log(`zemory sync --stamp${apply ? " --apply" : " (DRY-RUN)"} — ${root}`);
-    // `stampRepo` reports its action as a Vietnamese phrase (docs/standard.ts, shared with the UI). The keys
-    // below must match those values byte for byte; only the printed label is English.
-    const stampLabel: Record<string, string> = {
-      "không có file": "no file",
-      "đã có dấu": "already stamped",
-      "không bám bản chuẩn nào — phải xử tay": "follows no standard version — handle by hand",
-      "đã đóng dấu": "stamped",
-      "sẽ đóng dấu": "would stamp",
-    };
-    for (const r of rep) console.log(`  ${r.action === "đã đóng dấu" ? "✔" : r.action.startsWith("sẽ") ? "→" : "·"} ${r.file.padEnd(20)} ${stampLabel[r.action] ?? r.action}${r.date ? ` ${r.date}` : ""}${r.own !== undefined ? `  (own ${r.own} · missing vs base ${r.miss})` : ""}`);
-    const n = rep.filter((r) => r.action.startsWith("sẽ") || r.action === "đã đóng dấu").length;
+    for (const r of rep) console.log(`  ${r.action === "stamped" ? "✔" : r.action === "would stamp" ? "→" : "·"} ${r.file.padEnd(20)} ${r.action}${r.date ? ` ${r.date}` : ""}${r.own !== undefined ? `  (own ${r.own} · missing vs base ${r.miss})` : ""}`);
+    const n = rep.filter((r) => r.action === "would stamp" || r.action === "stamped").length;
     console.log(`  ${apply ? `stamped ${n}` : `would stamp ${n}`}` + (apply ? "" : " — add `--apply` to write"));
     return;
   }
@@ -480,7 +471,7 @@ function cmdSyncRun(argv: string[]): void {
       console.log(`      (${unsure[0].reason} — no base to compare against yet, see plan/26 §3)`);
     }
     // ✓ may only be printed when NO cell remains unmeasured. "5 files not yet concluded" next to "matching"
-    // is a sentence that contradicts itself, and the reader will believe the green clause (`02_RULES §Hành xử` — not verified
+    // is a sentence that contradicts itself, and the reader will believe the green clause (`Rule_Gate_11_VerifyClaims` — not verified
     // means not yet a fact).
     const skills = skillDiff(root).filter((s) => s.verdict !== "current");
     if (skills.length) {
@@ -567,11 +558,11 @@ export async function cmdDoctor(): Promise<void> {
     `  setup: ${s.setup.complete ? "✓ done" : `○ ${s.setup.detail} (first-time → \`zemory setup\`)`}`,
   );
 
-  // Leftover scratch files (02_RULES §Hành xử: `_scratch_*` / `.tmp_*` are deleted in the same turn; `.gitignore` HIDES,
+  // Leftover scratch files (Rule_Gate_04_ScratchFiles: `_scratch_*` / `.tmp_*` are deleted in the same turn; `.gitignore` HIDES,
   // it does not CLEAN). Untracked AND ignored files both count — that is where 1.56 GB once sat unseen.
   const junk = scratchLeftovers(s.project.root);
   if (junk.length) {
-    console.log(`  scratch: ⚠ ${junk.length} leftover scratch file(s) — delete them (02_RULES §Hành xử): ${junk.slice(0, 5).join(" · ")}${junk.length > 5 ? " · …" : ""}`);
+    console.log(`  scratch: ⚠ ${junk.length} leftover scratch file(s) — delete them (Rule_Gate_04_ScratchFiles): ${junk.slice(0, 5).join(" · ")}${junk.length > 5 ? " · …" : ""}`);
   }
 
   // HP 14: the ONE file Zemory may keep in home is `~/.zemory/location.json` (the pointer to the store). Anything else
@@ -1206,8 +1197,8 @@ export function cmdSetup(args: string[] = []): void {
 
 /** `zemory setup mcp [agent] [--force]` — registers zemory in the agent's MCP config.
  *
- *  Called BARE it only LISTS, writes nothing: these files live outside the project, and `02_RULES
- *  §Phạm vi` puts "writing outside" at the forbidden-by-default level. The agent must be named explicitly before it writes. */
+ *  Called BARE it only LISTS, writes nothing: these files live outside the project, and
+ *  `Rule_Gate_44_RepoScope` puts "writing outside" at the forbidden-by-default level. The agent must be named explicitly before it writes. */
 function cmdSetupMcp(args: string[]): void {
   const root = currentProjectRoot();
   const targets = agentTargets(root);
@@ -1465,7 +1456,7 @@ export function cmdReindex(): void {
  * `zemory todo verify` — re-measures each `05_TODO` item against the CODE, prints a DRIFT table.
  *
  * Gate: exit 1 when there is drift, so it can be wired into `npm run check` like every other gate. The law
- * `02_RULES §Hành xử` demands "auditing the ledger = re-measuring"; this command is the MACHINE part of that demand.
+ * `Rule_Gate_11_VerifyClaims` demands "auditing the ledger = re-measuring"; this command is the MACHINE part of that demand.
  */
 export function cmdTodoVerify(args: string[]): void {
   const sub = args[0];

@@ -1,6 +1,6 @@
 // Part 6 of the guard.cjs source (guard-gen.ts joins the parts in order; cut by line so the output is unchanged).
 export const GUARD_SRC_6 = `  // ── OUTSIDE THE PROJECT 5: a WRITING \`zemory\` command aimed at ANOTHER repo (added 2026-10-07, rule audit) ──
-  // 02_RULES §Phạm vi project, "vế ngược": \`zemory\` writes by its target (\`--root\`, or the cwd after \`cd\`) — run against a
+  // Rule_Gate_44_RepoScope, the other way round: \`zemory\` writes by its target (\`--root\`, or the cwd after \`cd\`) — run against a
   // repo you only came to READ, it writes into that repo and its DB. Read-only verbs (doctor · validate · conform · peers ·
   // paths check · plan/changelog/memory search · \`sync --check\`) pass. Same \`outside\` flag as the branches above.
   // Each zemory command is judged in the folder it runs in: a sync run before the line moved to another repo writes nothing there.

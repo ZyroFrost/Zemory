@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Gate_10_DestructiveOps — Phá huỷ bất cứ thứ gì cần được duyệt; dữ liệu gốc chỉ đọc
@@ -58,6 +58,6 @@ chỉ được đọc, không bao giờ bị đổi.
   `git clean` · `git checkout --`; lệnh xoá giấu trong script thì ở đó không thấy, phần chữ của luật quyết.
 - Guard chặn một lần Write đè lên file đã có cho tới khi có cờ `.allow-overwrite`; Edit một vùng thì qua (Do 1). Guard chặn ghi vào đường mà khoá `protected` của marker nêu (Do 4).
 
-## Links · Liên kết
-- Repo declares · Repo khai: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources · repo khai nguồn chỉ đọc
-- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — a flag lets one approved action through · cờ cho qua đúng một việc đã duyệt
+## Liên kết
+- Repo khai: `Cons_Gate_10_ReadOnlySources` — repo khai nguồn chỉ đọc
+- Liên quan: `Rule_Gate_61_HookSafetyNet` — cờ cho qua đúng một việc đã duyệt

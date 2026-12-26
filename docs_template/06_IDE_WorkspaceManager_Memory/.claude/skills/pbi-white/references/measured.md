@@ -1,12 +1,12 @@
-# Số đo & bẫy đã trả giá — bản `White`
+# Measurements & traps already paid for — the `White` build
 
-> Tách khỏi `SKILL.md` để thân skill dưới trần 120 dòng. Mọi con số ở đây **đo được**, không suy đoán.
+> Split from `SKILL.md` so the body of the skill stays under its cap of 120 lines. Every figure here was **measured**, not guessed.
 
-## 1. `cardVisual` — khuôn đầy đủ
+## 1. `cardVisual` — the full pattern
 
-🔴 **Icon là `ResourcePackageItem` trỏ PNG cục bộ, KHÔNG phải measure.**
-*(đính chính 2026-09-22: sổ cũ ghi `imageUrl` trỏ measure họ `~URL_*`; đo trên chính khuôn gốc
-khuôn gốc của vùng (`template_report`) thì sai — đi theo sổ là đẻ ra 6 measure vô dụng.)*
+🔴 **The icon is a `ResourcePackageItem` pointing at a local PNG, NOT a measure.**
+*(corrected 2026-09-22: the old notes said `imageUrl` points at a measure of the family `~URL_*`; measured on the original
+template itself (`template_report`) that is wrong — following the notes gives birth to 6 useless measures.)*
 
 ```json
 "image": [{ "properties": {
@@ -22,70 +22,70 @@ khuôn gốc của vùng (`template_report`) thì sai — đi theo sổ là đ�
   "imageType": { "expr": { "Literal": { "Value": "'imageUrl'" }}}}}]
 ```
 
-- Khuôn gốc: `size 57 · padding 15` cho card `265x120`. Card nhỏ hơn thì thu theo tỷ lệ —
-  card `150x90` → `size 40 · padding 10`.
-- Icon **được phép rỗng**: khuôn gốc có card để `name`/`url` = `''`.
+- Original template: `size 57 · padding 15` for a card of `265x120`. A smaller card scales down in proportion —
+  a card of `150x90` → `size 40 · padding 10`.
+- The icon **may be empty**: the original template has cards with `name`/`url` = `''`.
 
-🔴 **`card` cũ và `cardVisual` KHÁC schema truy vấn — đây là chỗ vỡ file:**
+🔴 **The old `card` and `cardVisual` have DIFFERENT query schemas — this is where the file breaks:**
 
 ```
 card        visual.query.queryState.Values.projections[]
 cardVisual  visual.query.queryState.Data.projections[]
 ```
 
-⚠ **Đừng phủ ảnh rời lên `card` cũ** để giả làm icon: ra ảnh nhỏ, lệch, và nhãn phải dựng bằng shape
-rời vì `card` cũ vẽ *số trên — nhãn dưới*. Đã bị người dùng bác hai lượt.
+⚠ **Never lay a loose image over an old `card`** to fake an icon: the image comes out small and off, and the label has to be built from a loose
+shape, because the old `card` draws *number above — label below*. Users have rejected it twice.
 
-📌 **Khuôn PBIR lấy ở đâu:** tìm một `cardVisual` **đang render** trong estate mà chép — bản `Red`
-của `ABC_IncomeStatement` có sẵn. **Đừng dịch từ `.pbix`** (xem §3).
+📌 **Where to get a PBIR pattern:** find a `cardVisual` that **renders today** in the estate and copy it — the `Red` build
+of `ABC_IncomeStatement` has one. **Do not translate from `.pbix`** (see §3).
 
-## 2. Desktop tự sửa file khi Save — dò lại ba thứ sau MỖI lượt người dùng bấm Save
+## 2. Desktop changes the file by itself on Save — check three things after EVERY Save
 
-Đo thật trên một lượt Save của một trang:
+Really measured on one Save of one page:
 
-| Nó làm gì | Đo được | Hậu quả |
+| What it does | Measured | Consequence |
 |---|---|---|
-| Ghi **trạng thái đang xem** thành mặc định trang | **16 visual** đổi ẩn/hiện chỉ trên 1 trang | ẩn mất pie + thẻ KPI; bày ra 6 nhãn vốn ẩn |
-| **Dọn resource không ai tham chiếu** | mất `tab_transparent_hit_area.png` | mọi nút trong suốt hết bấm được |
-| Giữ thẻ lọc nhưng **xoá GIÁ TRỊ** | `Dim_Store.BusinessUnit` mất `'Southern'` | **đổi số toàn báo cáo**, không ai báo |
+| Writes the **state being viewed** as the page default | **16 visuals** changed hidden/shown on 1 page alone | a pie and a KPI card vanished; 6 labels meant to be hidden appeared |
+| **Clears resources nobody refers to** | `tab_transparent_hit_area.png` lost | every transparent button can no longer be pressed |
+| Keeps the filter card but **deletes its VALUE** | `Dim_Store.BusinessUnit` lost `'Southern'` | **the figures of the whole report change**, nobody is told |
 
-**Cách dò đúng:** so từng file với `git show HEAD:<path>` rồi so **TẬP HỢP**, đừng đọc `git diff`
-tuyến tính — danh sách `resourcePackages` bị **sắp xếp lại** khi Desktop ghi, nên diff trông như xoá
-hàng loạt trong khi thực ra chỉ mất đúng một mục. Đọc tuyến tính một lần suýt kết luận sai rằng
-theme `theme của vùng (`theme_file`)` đã bị gỡ.
+**The right way to check:** compare each file with `git show HEAD:<path>` and compare **SETS**, do not read `git diff`
+line by line — Desktop **re-sorts** the `resourcePackages` list when it writes, so the diff looks like a mass
+deletion while exactly one entry was lost. Reading it line by line once nearly led to the wrong conclusion that
+the theme of the cluster (`theme_file`) had been removed.
 
-⚠ `glob` trên Windows trả đường dẫn **dấu chéo ngược**; `git show HEAD:<path>` cần **dấu chéo xuôi**.
-Quên đổi thì mọi lượt `git show` trượt và phép so ra "81 visual mới" — một kết luận sai hoàn toàn.
+⚠ `glob` on Windows returns paths with **backslashes**; `git show HEAD:<path>` needs **forward slashes**.
+Forget to convert and every `git show` misses, and the comparison says "81 new visuals" — an entirely wrong conclusion.
 
-## 3. Bẫy kỹ thuật khác
+## 3. Other technical traps
 
-- 🔴 **PBIR và `Report/Layout` của `.pbix` là HAI schema khác nhau.** `.pbix` dùng
-  `config.singleVisual` + `vcObjects`; PBIR dùng `visual.visualType` + `visualContainerObjects`.
-  Chuyển tay giữa hai bên là vỡ file.
-- 🔴 **`$schema` phải trùng phiên bản file đang khai**, không tự chọn. Đếm trước khi ghi — một file
-  thật đang dùng `visualContainer/2.10.0` (524 file) và `bookmark/2.1.0` (22 file); ghi
-  `bookmark/1.1.0` vào là lệch cả file.
-- 🔴 **Desktop báo *"Unable to open document — Power BI Desktop ran out of memory loading the data
-  model"* KHÔNG phải lỗi file.** Đo RAM trước khi kết luận: một ca thật còn `0,5 GB / 15,7 GB` vì
-  VS Code giữ `5,6 GB` qua **40 tiến trình** cộng hai phiên Desktop khác đang mở. Đóng bớt rồi mở
-  lại — đừng đi sửa một file đang đúng.
-  *Cách đọc hộp thoại khi title cửa sổ rỗng:* `EnumWindows` lọc theo PID rồi `GetWindowText`; chụp
-  riêng HWND của hộp thoại bằng `PrintWindow` cờ `2`. UIA không đọc được hộp thoại này.
-- ~~`shape` mang `visualLink` KHÔNG bấm được — phủ PNG trong suốt~~ 🔴 **SAI, đã bỏ 2026-09-24** (thân
-  skill §5): `shape` mang `visualLink` bấm được bình thường, đo trên `Red` (`BG_UserGuide`). Nút im lặng là
-  do đặt link SAI CHỖ (`visual.visualLink` thay vì `visual.visualContainerObjects.visualLink`). PNG trong
-  suốt còn sót chính là "ô vuông tím" trên nút — thấy thì xoá.
-- ⚠ **Kiểm link chết:** mọi `visualLink` kiểu `Bookmark` phải trỏ tới một file bookmark **có thật**.
-  Ca thật: một shape trỏ `Bookmark4d6d02e51a4ace4c9e61` — bookmark đó không tồn tại.
-- ⚠ **Ghi file giữ đúng EOL đang có trên đĩa** (`Rule_Gate_24_EolKeep`). PBIR do Desktop ghi là **CRLF**,
-  dù repo lưu LF qua `.gitattributes`.
+- 🔴 **PBIR and the `Report/Layout` of a `.pbix` are TWO different schemas.** `.pbix` uses
+  `config.singleVisual` + `vcObjects`; PBIR uses `visual.visualType` + `visualContainerObjects`.
+  Moving things by hand between the two breaks the file.
+- 🔴 **`$schema` must equal the version the files already declare**, never one of your choice. Count before writing — one real
+  file uses `visualContainer/2.10.0` (524 files) and `bookmark/2.1.0` (22 files); writing
+  `bookmark/1.1.0` into it puts the whole file out of line.
+- 🔴 **Desktop saying *"Unable to open document — Power BI Desktop ran out of memory loading the data
+  model"* is NOT a fault of the file.** Measure RAM before concluding: in one real case `0.5 GB / 15.7 GB` was left because
+  VS Code held `5.6 GB` over **40 processes** and two other Desktop sessions were open. Close some and open
+  again — do not go and fix a file that is right.
+  *How to read the dialog when the window title is empty:* `EnumWindows` filtered by PID, then `GetWindowText`; capture
+  the HWND of the dialog alone with `PrintWindow`, flag `2`. UIA cannot read this dialog.
+- ~~A `shape` with a `visualLink` CANNOT be pressed — cover it with a transparent PNG~~ 🔴 **WRONG, dropped 2026-09-24** (body of the
+  skill, §5): a `shape` with a `visualLink` can be pressed normally, measured on `Red` (`BG_UserGuide`). A silent button comes
+  from a link in the WRONG PLACE (`visual.visualLink` instead of `visual.visualContainerObjects.visualLink`). A leftover transparent
+  PNG is the very "purple square" on a button — delete it on sight.
+- ⚠ **Check dead links:** every `visualLink` of type `Bookmark` must point at a bookmark file that **exists**.
+  A real case: a shape pointed at `Bookmark4d6d02e51a4ace4c9e61` — that bookmark did not exist.
+- ⚠ **Write files with the EOL they have on disk** (`Rule_Gate_24_EolKeep`). PBIR written by Desktop is **CRLF**,
+  although the repo stores LF through `.gitattributes`.
 
-## 4. Công thức chia tab
+## 4. Formula for splitting into tabs
 
 ```
-vùng nội dung = 720 - 50 (header) - 5 - 30 (dải tab) - 5 - chiều cao hàng card
-hàng card 90  =>  còn 530
-số tab một trang = ceil((chiều cao trang hiện tại - 50) / 660)
+content area = 720 - 50 (header) - 5 - 30 (tab strip) - 5 - height of the card row
+card row 90  =>  530 left
+tabs of one page = ceil((current page height - 50) / 660)
 ```
 
-Số đo một report AM thật: 9 trang cao `1085`–`3295` ⇒ **≈26 tab**. Đừng ước bằng cảm giác.
+Measured on one real AM report: 9 pages `1085`–`3295` high ⇒ **≈26 tabs**. Do not estimate by feeling.

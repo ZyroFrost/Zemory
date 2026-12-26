@@ -2,11 +2,11 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 21
+version: 22
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_11_VerifyClaims]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v21 #c8bb4f7a7e90
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v22 #f463dc4c8999
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
@@ -84,8 +84,8 @@ to them is forbidden unless the requester approved it in this session.
 - The guard cannot see paths built at run time or hidden in a script ⇒ the text of this law decides. Mechanism and exempt list:
   the guard notes in `02_STRUCTURE/_Host/IDE`.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Structure` — the scope line and the grants of a host · dòng scope và quyền cấp của repo chủ
-- Implements · Thi hành: `Skill_Harness_RepoMove` — moving a repo writes outside the working repo · dời repo là ghi ngoài repo đang làm
-- Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — a repo's harness changes only through HS · harness của repo chỉ đổi qua HS
-- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — what the guard cannot see · thứ guard không thấy
+## Links
+- Implements: `Skill_Harness_Structure` — the scope line and the grants of a host
+- Implements: `Skill_Harness_RepoMove` — moving a repo writes outside the working repo
+- Related: `Rule_Gate_83_HarnessFromStore` — a repo's harness changes only through HS
+- Related: `Rule_Gate_61_HookSafetyNet` — what the guard cannot see

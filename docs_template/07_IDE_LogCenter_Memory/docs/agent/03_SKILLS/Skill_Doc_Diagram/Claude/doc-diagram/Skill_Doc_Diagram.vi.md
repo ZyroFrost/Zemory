@@ -2,7 +2,7 @@
 id: Skill_Doc_Diagram
 aka: diagram
 name: doc-diagram
-version: 1
+version: 2
 type: process
 checked: [Skill_Doc_WriteStyle, Rule_Gate_02_ReaderText, Rule_Gate_101_SmallCodeNoRepeat, Rule_Gate_01_DoneMeansRun]
 description: Vẽ sơ đồ cho người xem - kiến trúc, luồng dữ liệu, luồng nạp DW, ER hay sơ đồ bảng, swimlane, sequence, trạng thái, dòng thời gian - thành một file HTML tự chứa có SVG inline, theo một phong cách biên tập, đặt trong docs_visual/ cùng file markdown sở hữu nó, và kiểm chồng lấn, bị cắt trước khi giao. Mermaid trong markdown vẫn là mặc định; chỉ vẽ HTML khi chữ và Mermaid không tải nổi. Không dùng cho biểu đồ số liệu (bar, line, scatter): những thứ đó theo skill trực quan hoá dữ liệu.
@@ -76,6 +76,5 @@ description: Vẽ sơ đồ cho người xem - kiến trúc, luồng dữ liệu
    đường của nó, đường kết thúc ở chỗ trống, khoảng cách không đều, nội dung bị cắt ở mép.
 4. Báo những gì đã chạy: hai phép kiểm và kết quả, hoặc "phần kiểm tham khảo chưa chạy" kèm lý do.
 
-## Implements · Thi hành luật
-- `Rule_Gate_02_ReaderText` — a picture handed to a reader: business labels, a title and a one-line description, enough to read
-  on its own · hình đưa người đọc: nhãn nghiệp vụ, có tiêu đề và một câu mô tả, tự đọc được
+## Thi hành luật
+- `Rule_Gate_02_ReaderText` — hình đưa người đọc: nhãn nghiệp vụ, có tiêu đề và một câu mô tả, tự đọc được

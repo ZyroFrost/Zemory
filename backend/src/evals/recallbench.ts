@@ -280,14 +280,14 @@ export async function runRecallBench(opts: RecallBenchOptions = {}): Promise<Rec
 
 export function formatRecallBench(r: RecallBenchResult): string[] {
   const out: string[] = [];
-  out.push(`zemory recall bench — ${r.resolved}/${r.corpus} truy vấn có nhãn giải được${r.missing ? ` (thiếu ${r.missing}: kho này không có tin đích)` : ""}`);
+  out.push(`zemory recall bench — ${r.resolved}/${r.corpus} labelled queries resolved${r.missing ? ` (${r.missing} missing: this store does not hold the target message)` : ""}`);
   if (!r.resolved) {
-    out.push("  Không nhãn nào giải được trên kho này — bench KHÔNG kết luận gì (đừng đọc là 'sạch').");
+    out.push("  No label could be resolved on this store - the bench concludes NOTHING (do not read it as 'clean').");
     return out;
   }
   const pct = (n: number) => `${((100 * n) / r.resolved).toFixed(0)}%`;
   out.push(
-    `  ${"lane".padEnd(16)} ${"recall@1".padStart(9)} ${"@3".padStart(6)} ${"@10".padStart(6)} ${"@40".padStart(6)} ${"MRR".padStart(7)} ${"ms/truy vấn".padStart(12)}`,
+    `  ${"lane".padEnd(16)} ${"recall@1".padStart(9)} ${"@3".padStart(6)} ${"@10".padStart(6)} ${"@40".padStart(6)} ${"MRR".padStart(7)} ${"ms/query".padStart(12)}`,
   );
   for (const l of r.lanes) {
     out.push(
@@ -299,13 +299,13 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     if (l.equiv) {
       const e = l.equiv;
       out.push(
-        `  ${"  ↳ tương đương".padEnd(16)} ${pct(e.hit1).padStart(9)} ${pct(e.hit3).padStart(6)} ${pct(e.hit10).padStart(6)} ${pct(e.hit40).padStart(6)} ${e.mrr.toFixed(3).padStart(7)}`,
+        `  ${"  ↳ equivalent".padEnd(16)} ${pct(e.hit1).padStart(9)} ${pct(e.hit3).padStart(6)} ${pct(e.hit10).padStart(6)} ${pct(e.hit40).padStart(6)} ${e.mrr.toFixed(3).padStart(7)}`,
       );
     }
   }
   out.push(
-    `  (dòng "tương đương": hit khi tin trả về LÀ đáp án HOẶC gần trùng nội dung ≥ ${EQUIV_SIM} —` +
-      ` quy tắc chuẩn ngành "bất kỳ đoạn nào chứa đáp án". Lớp không có vector rơi về thước nghiêm.)`,
+    `  (the "equivalent" line: a hit when the returned message IS the answer OR nearly the same text, ≥ ${EQUIV_SIM} -` +
+      ` the industry rule "any passage that holds the answer". A class without vectors falls back to the strict measure.)`,
   );
   // `@40` is the CEILING: whether the answer is in the pool rerank is allowed to reorder. `@40 ≈ @10` ⇒ bottleneck
   // in the RETRIEVE layer, rerank has nothing to save. `@40` clearly higher ⇒ the answer is in the pool but ranked
@@ -318,8 +318,8 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
   const hyb = r.lanes.find((l) => l.lane === "hybrid");
   if (hyb && Object.keys(r.coverage ?? {}).length > 1) {
     out.push("");
-    out.push(`  hybrid theo LỚP (mỗi lớp tìm bằng đường khác nhau — KHÔNG so lớp này với lớp kia):`);
-    out.push(`  ${"lớp".padEnd(16)} ${"n".padStart(4)} ${"@1".padStart(6)} ${"@3".padStart(6)} ${"@10".padStart(6)} ${"@40".padStart(6)} ${"MRR".padStart(7)}`);
+    out.push(`  hybrid by CLASS (each class is searched another way - do NOT compare one class with another):`);
+    out.push(`  ${"class".padEnd(16)} ${"n".padStart(4)} ${"@1".padStart(6)} ${"@3".padStart(6)} ${"@10".padStart(6)} ${"@40".padStart(6)} ${"MRR".padStart(7)}`);
     // Notes follow the index POLICY in force (migration v21), not the measured
     // state of each store — a store may still have messages not yet embedded.
     // ⚠ The old line `tool_use: "CHỈ FTS word"` was WRONG for a while: measured 2026-08-12,
@@ -328,8 +328,8 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     // all relied on that line of text. If you fix the label here remember to fix `plan/17 §3c` too.
     const NOTE: Record<string, string> = {
       prose: "word · trigram · vector",
-      tool_use: "word · trigram (v21) · vector nếu đã nhúng",
-      tool_result: "word · vector — KHÔNG trigram (v21 giữ loại)",
+      tool_use: "word · trigram (v21) · vector once embedded",
+      tool_result: "word · vector - NO trigram (left out by v21)",
     };
     for (const [kind, s] of Object.entries(hyb.byKind).sort()) {
       const p = (n: number) => `${((100 * n) / (s.n || 1)).toFixed(0)}%`;
@@ -345,7 +345,7 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     // A class that LOST ALL its labels has no row above — it must be said, otherwise it silently disappears.
     const gone = Object.entries(r.coverage ?? {}).filter(([k, c]) => c.have === 0 && c.total > 0 && !hyb.byKind[k]);
     for (const [k, c] of gone) {
-      out.push(`  ${k.padEnd(16)} ${`0/${c.total}`.padStart(6)}   — KHÔNG nhãn nào giải được trên kho này ⇒ lớp này CHƯA được đo`);
+      out.push(`  ${k.padEnd(16)} ${`0/${c.total}`.padStart(6)}   — NO label could be resolved on this store ⇒ this class was NOT measured`);
     }
     out.push("");
   }
@@ -356,14 +356,14 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     const g = r.negative;
     out.push("");
     out.push(
-      `  ÂM TÍNH (${g.n} câu hỏi kho KHÔNG có đáp án — đo "hệ có bịa không"):` +
-        ` trả rỗng ${g.empty}/${g.n} · trung bình ${g.hitsAvg.toFixed(1)} kết quả · điểm đầu TB ${g.topScoreAvg.toFixed(4)}`,
+      `  NEGATIVE (${g.n} questions this store has NO answer to - measures "does it make things up"):` +
+        ` empty ${g.empty}/${g.n} · ${g.hitsAvg.toFixed(1)} results on average · mean top score ${g.topScoreAvg.toFixed(4)}`,
     );
     out.push(
       g.empty === g.n
-        ? "  → tốt: không câu nào bịa ra kết quả."
-        : `  → ${g.n - g.empty}/${g.n} câu VẪN trả kết quả dù không có gì để trả. So ĐIỂM ĐẦU với ca dương:` +
-          " gần bằng nhau ⇒ hệ 'tự tin sai', người đọc không phân biệt được thật/rác.",
+        ? "  → good: no question got an invented result."
+        : `  → ${g.n - g.empty}/${g.n} questions STILL return results with nothing to return. Compare the TOP SCORE with the positive cases:` +
+          " nearly equal ⇒ the system is 'confidently wrong', a reader cannot tell real from junk.",
     );
   }
 
@@ -372,8 +372,8 @@ export function formatRecallBench(r: RecallBenchResult): string[] {
     const room = hy.hit40 - hy.hit10;
     out.push(
       room > 0
-        ? `  → hybrid còn ${room}/${r.resolved} câu nằm trong pool mà ngoài top-10 ⇒ rerank CÓ chỗ để cải thiện.`
-        : `  → hybrid: @40 == @10 ⇒ đáp án KHÔNG nằm thêm trong pool. Nghẽn ở lớp LẤY, không phải lớp XẾP — đổi mô hình rerank cũng vô ích.`,
+        ? `  → hybrid still has ${room}/${r.resolved} answers in the pool but outside the top 10 ⇒ rerank HAS room to improve.`
+        : `  → hybrid: @40 == @10 ⇒ NO further answer in the pool. The bottleneck is RETRIEVING, not RANKING - another rerank model would not help.`,
     );
   }
   return out;

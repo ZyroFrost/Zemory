@@ -1,8 +1,8 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
-# Cons_Gate_15_DataLifecycle — The life of data
+# Cons_Gate_15_DataLifecycle — Vòng đời dữ liệu
 
 ## Luật là gì
 Mọi repo khai trong `Cons.md` của khung này: dữ liệu nào được xoá, dữ liệu nào chỉ được lưu trữ (archive) và không bao giờ xoá,
@@ -24,3 +24,7 @@ bảng nào chỉ ghi thêm, được cache gì và hết hạn khi nào, mỗi 
 
 ## Máy kiểm
 - `conform` đỏ khi `Cons.md` thiếu, chưa viết, hoặc còn dấu mẫu `<…>`.
+
+## Liên kết
+- Liên quan: `Rule_Gate_10_DestructiveOps` — xoá phải được duyệt
+- Liên quan: `Cons_Gate_14_Access` — dữ liệu cá nhân giữ bao lâu

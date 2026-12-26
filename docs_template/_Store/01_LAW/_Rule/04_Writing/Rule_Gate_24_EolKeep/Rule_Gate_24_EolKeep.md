@@ -2,7 +2,7 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 18
+version: 19
 kind: content
 code: 04_Writing
 ---
@@ -39,5 +39,5 @@ writing it all back.
   `unix2dos` · `dos2unix` (Do 2, 3, 4).
 - Do 1, 5; judgment: whether `.gitattributes` fixes the endings is the repo's choice, and a one-time conversion commit is read from the history.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — overwriting is destroying · ghi đè là phá dữ liệu
+## Links
+- Related: `Rule_Gate_10_DestructiveOps` — overwriting is destroying

@@ -766,7 +766,7 @@ export function judgeSendPurpose(
   return (
     `BLOCKED (Rule_Gate_89_MessageOnlyWithWork): the letter names no work for ${repo} and answers none of its letters. A session ` +
     `in another repo is busy with its own task: write to it only when it must do something, or to answer what it asked.\n` +
-    `Has work for it? Put it on the FIRST line: \`Cần <repo>: <việc>\` (or \`Need <repo>: <task>\`). Answering a letter? ` +
+    `Has work for it? Put it on the FIRST line: \`Need <repo>: <task>\`. Answering a letter? ` +
     `\`zemory msg send --reply <id>\`. Only a status update with nothing for it to do? Do not send it.`
   );
 }
@@ -787,7 +787,7 @@ export function judgeSendChannel(to: unknown, peers: PeerSession[] = listPeers()
   return (
     `BLOCKED (send guard, Rule_Gate_89_MessageOnlyWithWork): SendMessage to another session is not used on this machine. Sessions ` +
     `write to each other through the zemory mailbox; the same words, in Bash:\n` +
-    `  zemory msg send --to ${repo} - <<'EOF'\n  Cần ${repo}: <việc>\n  EOF\n` +
+    `  zemory msg send --to ${repo} - <<'EOF'\n  Need ${repo}: <task>\n  EOF\n` +
     `Answering a letter: \`zemory msg send --reply <id> "…"\`. How to write and answer: skill harness-message.`
   );
 }

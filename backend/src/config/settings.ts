@@ -631,9 +631,9 @@ export function setP2pPeers(peers: string[]): void {
   const before = readPeerRecords().length;
   if (before > 0 && peers.filter((p) => p.trim()).length === 0) {
     console.error(
-      `zemory: XOÁ SẠCH sổ máy đã ghép (${before} máy) — nếu đây không phải chủ đích thì đây là chỗ cần truy:
+      `zemory: the list of paired machines is being EMPTIED (${before} machines) - if nobody meant this, here is where to look:
 ` +
-        (new Error("stack").stack ?? "(không có chồng lời gọi)"),
+        (new Error("stack").stack ?? "(no call stack)"),
     );
   }
   // Keep the direction already set for a machine still on the list - an old record must not drop just because

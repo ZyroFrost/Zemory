@@ -1,11 +1,11 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 23
+version: 24
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v23 #400062a8610f
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v24 #f7576743bb65
 ---
 # Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
@@ -86,9 +86,9 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
 - The guard of `Rule_Gate_10_DestructiveOps` blocks an edit that removes a law number, so a retired part keeps its number (Do 5); the guard of `Rule_Gate_44_RepoScope` blocks a zemory command that writes into another repo from this session, a sync run on that repo's behalf included (Do 9).
 - Do 6; no duty: it says the ledgers are outside the law.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_RuleGate` — the steps of a change on HS and of carrying it to the repos · các bước sửa trên HS và đưa xuống các repo
-- Implements · Thi hành: `Skill_Harness_Reshape` — applying HS to a repo · áp HS xuống một repo
-- Related · Liên quan: `Rule_Gate_85_ProposeChecked` — searching HS before changing it · dò HS trước khi sửa
-- Related · Liên quan: `Rule_Gate_79_HarnessEdit` — changing HS itself needs the requester's approval · sửa chính HS cần người dùng cho phép
-- Related · Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — messaging the repos that must sync · nhắn các repo phải sync
+## Links
+- Implements: `Skill_Harness_RuleGate` — the steps of a change on HS and of carrying it to the repos
+- Implements: `Skill_Harness_Reshape` — applying HS to a repo
+- Related: `Rule_Gate_85_ProposeChecked` — searching HS before changing it
+- Related: `Rule_Gate_79_HarnessEdit` — changing HS itself needs the requester's approval
+- Related: `Rule_Gate_89_MessageOnlyWithWork` — messaging the repos that must sync

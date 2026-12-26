@@ -2,16 +2,16 @@
 frame: Cons_Gate_15_DataLifecycle
 status: template
 ---
-# Vòng đời dữ liệu
+# The life of data
 
-## Không bao giờ xoá
-<dữ liệu> — chỉ archive
+## Never deleted
+<data> — archived only
 
-## Chỉ ghi thêm
-<bảng · file nhật ký>
+## Append-only
+<table · log file>
 
 ## Cache
-Được cache: <dữ liệu> · Không bao giờ cache: <dữ liệu>
+May be cached: <data> · Never cached: <data>
 
-## Thời hạn giữ
-<dữ liệu> — <bao lâu>
+## How long kept
+<data> — <how long>

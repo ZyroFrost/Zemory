@@ -1,7 +1,7 @@
 ---
 id: Rule_90
 name: app-family-contract
-version: 14
+version: 15
 kind: judgment
 code: 05_Domain
 checked: [Rule_Gate_35_OneHome, Rule_Keys_80_SharedChangeImpact, Skill_App_Base, Skill_Db_Base, Skill_Task_VmAutomation, Struc_Repo_SystemManager, Struc_Repo_AppData, Skill_App_SneatGlass, Frontend_173_Shell, Skill_Harness_RuleGate]
@@ -67,10 +67,11 @@ Why a law of its own: `Rule_Gate_35_OneHome` asks for one home per thing but nam
 - Do 1-7; judgment: where an app keeps its data, sign-in, roles, log rows and frame is read from its design and code across the family's repos.
 - Do 7; no duty: it points at the skills that hold the how.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Base` — how an app of a family is built · cách dựng một app của hệ
-- Implements · Thi hành: `Skill_App_Shell` — the system-manager keeps and publishes the frame · repo quản hệ giữ và phát khung
-- Implements · Thi hành: `Skill_App_ShellUse` — an app wears the frame at the number it pins · app mang khung ở bản nó ghim
-- Implements · Thi hành: `Skill_App_SneatGlass` — which part of the kind the frame builds, which the app · phần nào của kiểu do khung dựng, phần nào do app
-- Repo declares · Repo khai: `Cons_Gate_11_WriteBoundary` — the app writes data only, never structure · app chỉ ghi dữ liệu, không ghi cấu trúc
-- Related · Liên quan: `Rule_Gate_35_OneHome` — one thing, one home · một thứ một nhà
+## Links
+- Implements: `Skill_App_Base` — how an app of a family is built
+- Implements: `Skill_App_Shell` — the system-manager keeps and publishes the frame
+- Implements: `Skill_App_ShellUse` — an app wears the frame at the number it pins
+- Implements: `Skill_App_SneatGlass` — which part of the kind the frame builds, which the app
+- Repo declares: `Cons_Gate_11_WriteBoundary` — the app writes data only, never structure
+- Related: `Rule_Gate_35_OneHome` — one thing, one home
+- Related: `Rule_Gate_76_DeployChecksFrame` — the frame is taken from the server at every load

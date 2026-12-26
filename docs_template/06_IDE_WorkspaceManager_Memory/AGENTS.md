@@ -1,69 +1,78 @@
 # <PROJECT>
 
-> ⛔ **Mở repo này để LÀM VIỆC, hay chỉ để THAM KHẢO?** Repo đang làm không phải repo này ⇒ CHỈ ĐỌC: không sửa / tạo /
-> xoá file ở đây; không chạy lệnh `zemory` với cwd ở đây (lệnh ghi như `init` · `sync` · `reindex` · `archive` ·
-> `memory scan` · `hook` ghi vào repo này và kho nhớ). Repo này có thể đang có phiên agent khác làm việc. Muốn tham khảo
-> ⇒ đọc rồi áp vào repo của mình. Thật sự cần ghi vào đây ⇒ hỏi trước.
+> ⛔ **Is this repo open to WORK in, or only to LOOK SOMETHING UP?** The repo you are working for is another one ⇒ READ
+> ONLY: edit, create, delete no file here; run no `zemory` command with its cwd here (commands that write, such as `init` ·
+> `sync` · `reindex` · `archive` · `memory scan` · `hook`, write into this repo and into Global Memory). Another agent session
+> may be at work in this repo. To borrow something ⇒ read it, then apply it in your own repo. A write here is really needed ⇒
+> ask first.
 
-Repo này dùng harness của zemory, hệ **WORKSPACE-MANAGER**: repo tổng quản của một cụm — giữ dữ liệu dùng chung (DW, kho dữ liệu), giá trị của cụm, bộ mail chung; quyết khung và chuẩn của các repo phòng ban nó quản. Luật · hiến pháp · cấu trúc · quy trình nằm trong
-`docs/agent/`, mỗi luật và mỗi slot một folder; file này chỉ chỉ đường.
+This repo uses the zemory harness, system **WORKSPACE-MANAGER**: the repo that manages a whole cluster — it keeps the shared data (the DW), the values of the cluster, the shared mail set; it decides the frame and the standard of the department repos it manages. Its laws · constitution · structure · procedures
+are in `docs/agent/`, one folder per law and per slot; this file only shows the way.
 
-## Vào việc
-1. **Chưa có `docs/.harness.json`?** ⇒ hỏi trước: dự án là APP hay NON-APP (không tự đoán; repo giữ kho dữ liệu và chuẩn chung mà các repo phòng ban đọc là WORKSPACE-MANAGER). WORKSPACE-MANAGER ⇒
+**Language:** everything written for agents is English; answers to the person are in the person's language.
+
+## Start of work
+1. **No `docs/.harness.json` yet?** ⇒ ask first: is the project APP or NON-APP (never guess; a repo that keeps the data warehouse and the shared standard the department repos read is WORKSPACE-MANAGER). WORKSPACE-MANAGER ⇒
    `zemory init --kit 06`;
-   rồi `zemory doctor` xanh. Thiếu lệnh `zemory` ⇒ cài bằng một lệnh PowerShell:
-   `irm https://raw.githubusercontent.com/ZyroFrost/Zemory/main/backend/scripts/install.ps1 | iex` (đặt `$env:ZEMORY_DIR` trước — hỏi nếu chưa rõ thư mục cài; kho
-   nhớ không nằm trong thư mục cài). Tab Code của Claude Desktop không đọc PowerShell profile ⇒ cài xong mở lại app.
-   - Init xong ⇒ viết hiến pháp: mỗi khung trong `docs/agent/01_LAW/_Cons/` có `Cons.md` mẫu; viết lại cho sản phẩm này
-     (`status: written`) hoặc ghi `status: n/a` kèm lý do. `zemory conform` đỏ tới khi viết đủ.
-   - Rồi liệt kê một lần mọi luật `docs/agent/01_LAW/_Rule/Rule_*/` (tên đầy đủ) và hỏi giữ · sửa · bỏ. Bỏ một luật =
-     thêm `retired: true` vào đầu file luật, giữ folder và số (`Rule_Gate_10_DestructiveOps`). Chưa trả lời ⇒ giữ mặc định.
-2. **Luật tự đến, không phải đọc trước** — mỗi loại một đường:
-   - `Core` và `Keys` (luật phán đoán) cùng hiến pháp của repo: phiên mới phải đọc chúng trước mọi việc (guard đọc-trước nêu
-     đúng danh sách và chặn mọi lời gọi trừ Read, cả câu trả lời cuối lượt, cho tới khi đọc xong); sau mỗi lần nén, lõi luật được chèn lại nguyên văn;
-   - `Keys` còn nhắc lại một dòng khi câu gõ trúng từ khoá của luật đó;
-   - `Gate` chặn đúng lúc định làm sai — câu chặn mang tên đầy đủ và đường dẫn tới luật; agent đọc luật đó rồi mới làm tiếp.
-3. **Đọc `docs/agent/04_TODO.md`** và mọi `Cons.md` đã viết trước khi làm.
-4. **Tra khi cần, không đọc hết:** luật `docs/agent/01_LAW/_Rule/` · hiến pháp `docs/agent/01_LAW/_Cons/` · cấu trúc
-   `docs/agent/02_STRUCTURE/` (`INDEX.md`: mục lục slot do máy sinh lúc sync, không sửa tay; slot ở `_Slot/`) · lịch sử `zemory changelog search` (phủ cả
-   `docs/archive/`) · thiết kế `zemory plan search "<vùng>"` trước khi đề xuất hay đổi thiết kế một vùng. Không thấy
-   một việc trong `04_TODO`/`05_CHANGES` không có nghĩa là chưa từng có — tra archive trước khi kết luận.
-5. Luật chung (`01_LAW/_Rule/`) là sàn cho mọi repo; hiến pháp (`01_LAW/_Cons/`) của repo chỉ siết thêm, không nới.
+   then `zemory doctor` green. No `zemory` command ⇒ install it with one PowerShell command:
+   `irm https://raw.githubusercontent.com/ZyroFrost/Zemory/main/backend/scripts/install.ps1 | iex` (set `$env:ZEMORY_DIR` before it — ask when the install folder is not
+   known; Global Memory does not live in the install folder). The Code tab of Claude Desktop does not read the PowerShell
+   profile ⇒ reopen the app after the install.
+   - After init ⇒ write the constitution: every frame in `docs/agent/01_LAW/_Cons/` has a template `Cons.md`; rewrite it for
+     this product (`status: written`) or set `status: n/a` with the reason. `zemory conform` stays red until all are written.
+   - Then list once every law of `docs/agent/01_LAW/_Rule/Rule_*/` (full names) and ask: keep · change · drop. Dropping a law =
+     `retired: true` in the header of its file, the folder and the number stay (`Rule_Gate_10_DestructiveOps`). No answer yet ⇒
+     the defaults stay.
+2. **The laws come to you, each kind its own way:**
+   - the repo's written constitution and every law that no hook, gate or keyword reminder holds (`Core`): a new session reads
+     them before anything else (the read-first guard names the exact list and blocks every call but Read, the closing answer of
+     the turn included, until all are read); after every compaction they are put back word for word. The list stays short: a
+     law leaves it once it has a hook, and `zemory conform` names it when it grows past its cap (`core-size`);
+   - `Keys` (laws of judgement) remind with one line when a typed sentence holds the law's words;
+   - `Gate` blocks at the moment the wrong thing is about to happen — the block carries the law's full name and path; read that
+     law, then go on.
+3. **Read `docs/agent/04_TODO.md`** and every written `Cons.md` before working.
+4. **Look up when needed, not all of it:** laws `docs/agent/01_LAW/_Rule/` · constitution `docs/agent/01_LAW/_Cons/` ·
+   structure `docs/agent/02_STRUCTURE/` (`INDEX.md`: the table of contents of the slots, written by the machine at sync, never edited by hand; slots in `_Slot/`) · history `zemory changelog search`
+   (covers `docs/archive/` too) · design `zemory plan search "<area>"` before proposing or changing the design of an area. A
+   thing that is not in `04_TODO`/`05_CHANGES` may still have existed — look in the archive before concluding.
+5. The shared laws (`01_LAW/_Rule/`) are the floor of every repo; the repo's constitution (`01_LAW/_Cons/`) only tightens them,
+   never loosens them.
 
-## Mở khi trúng trigger — chưa trúng thì không mở
-Mở một skill = đọc nguyên file đó. Host tự nạp skill theo `description`; bảng này là đường dự phòng.
+## Open on a trigger — no trigger, do not open
+Opening a skill = reading that whole file. The host loads skills by their `description`; this table is the fallback.
 
-| Mở khi | Đọc |
+| Open when | Read |
 |---|---|
-| tạo · đổi tên · dời folder · hỏi "thứ này để đâu" · `conform` báo lệch | `docs/agent/02_STRUCTURE/INDEX.md` + slot liên quan |
-| hỏi repo có quy trình gì · thêm/bớt skill | `docs/agent/03_SKILLS/INDEX.md` |
-| tạo · đổi bảng, cột, khoá, view trong cơ sở dữ liệu | `.claude/skills/db-base/SKILL.md` |
-| cần ĐỌC `.xlsx .xls .docx .pptx .pdf` | `.claude/skills/doc-read-office/SKILL.md` |
-| cần SỬA / TẠO file Word `.docx` | `.claude/skills/doc-write-docx/SKILL.md` |
-| cần VIẾT văn bản đưa người đọc (báo cáo · email · content · tài liệu giao đi) | `.claude/skills/doc-write-style/SKILL.md` |
-| lời gọi "audit toàn diện" / "soi hết" | `.claude/skills/harness-audit/SKILL.md` |
-| kiểm độ bám chuẩn | `.claude/skills/harness-conform/SKILL.md` |
-| yêu cầu chưa đủ rõ để làm đúng | `.claude/skills/harness-grill/SKILL.md` |
-| `zemory validate` báo plan vượt trần · "gọt plan" | `.claude/skills/harness-plan-trim/SKILL.md` |
-| repo lệch chuẩn, cần nắn lại | `.claude/skills/harness-reconcile/SKILL.md` |
-| nắn repo lên bộ chuẩn · áp chuẩn · chuyển repo sang bộ · sync --standard | `.claude/skills/harness-reshape/SKILL.md` |
-| được duyệt thêm hoặc sửa luật, khung hiến pháp, chốt máy | `.claude/skills/harness-rule-gate/SKILL.md` |
-| "note lại" · "ghi sổ" · "chốt phiên" · sắp đổi session | `.claude/skills/harness-session-close/SKILL.md` |
-| sắp gọi một việc là XONG · thêm lớp lưu/chỉ mục/bí mật mới · bàn giao sang máy khác | `.claude/skills/harness-sync-path/SKILL.md` |
-| dựng · sửa báo cáo, dashboard, measure, visual | `.claude/skills/pbi-base/SKILL.md` |
-| bản classic · tái tạo dashboard cũ · đổi model sang kho · so số với bản cũ | `.claude/skills/pbi-classic/SKILL.md` |
-| mổ file .pbix hệ cũ · chuyển .pbix sang .pbip · so với bản gốc | `.claude/skills/pbi-legacy/SKILL.md` |
-| bản red · bản main · dựng report mới · thiết kế mới theo chuẩn | `.claude/skills/pbi-red/SKILL.md` |
-| bản white · bản mix · giữ bố cục cũ nhưng header mới · trộn hai bản | `.claude/skills/pbi-white/SKILL.md` |
-| sửa report .pbip · thêm tab · gắn bookmark · đổi icon · Desktop báo lỗi report | `.claude/skills/pbi-pbip/SKILL.md` |
-| "mở case" · "lưu thành task" · "đóng case" · "mở lại case" · "vụ này lưu ở đâu" | `.claude/skills/task-case/SKILL.md` |
-| điền số vào template → xuất deliverable | `.claude/skills/task-fill/SKILL.md` |
-| kéo dữ liệu từ nguồn về | `.claude/skills/task-pull/SKILL.md` |
-| đẩy deliverable lên đích (BI · Drive · SharePoint) | `.claude/skills/task-upload/SKILL.md` |
-| đưa task lên VM · tự động hoá task · đặt lịch trên VM | `.claude/skills/task-vm-automation/SKILL.md` |
-| đổi tên repo · dời repo · chuyển thư mục repo sang chỗ khác · zemory project move | `.claude/skills/harness-repo-move/SKILL.md` |
-| tin nhắn đầu tiên của phiên (hook nhắc tự bật) · "làm tiếp" · "đọc docs" · "vào việc" · "mở phiên" | `.claude/skills/harness-session-open/SKILL.md` |
-| tìm lỗi · sửa lỗi · debug · chạy sai · không chạy · test đỏ | `.claude/skills/dev-debug/SKILL.md` |
-| chạy nền · chạy lâu · chạy dài · lượt chạy · heartbeat · bị treo · chạy qua đêm · tách khỏi phiên | `.claude/skills/dev-long-run/SKILL.md` |
-| vẽ sơ đồ cho người xem (kiến trúc · luồng dữ liệu · sơ đồ bảng · docs_visual) | `.claude/skills/doc-diagram/SKILL.md` |
-| sắp gửi tin cho phiên khác · nhắn repo khác · có thư tới · trả lời thư · zemory msg | `.claude/skills/harness-message/SKILL.md` |
+| creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch | `docs/agent/02_STRUCTURE/INDEX.md` + the slots concerned |
+| asked which procedures the repo has · adding or removing a skill | `docs/agent/03_SKILLS/INDEX.md` |
+| creating or changing a table, column, key or view of a database | `.claude/skills/db-base/SKILL.md` |
+| READING `.xlsx .xls .docx .pptx .pdf` | `.claude/skills/doc-read-office/SKILL.md` |
+| EDITING / CREATING a Word file `.docx` | `.claude/skills/doc-write-docx/SKILL.md` |
+| WRITING text a person will read (report · email · content · a document handed over) | `.claude/skills/doc-write-style/SKILL.md` |
+| a full audit is asked for ("audit everything", "check it all") | `.claude/skills/harness-audit/SKILL.md` |
+| measuring how closely the repo follows the standard | `.claude/skills/harness-conform/SKILL.md` |
+| a request is not clear enough to be done right | `.claude/skills/harness-grill/SKILL.md` |
+| `zemory validate` says a plan is over its cap · asked to trim a plan | `.claude/skills/harness-plan-trim/SKILL.md` |
+| the repo is off the standard and has to be brought back | `.claude/skills/harness-reconcile/SKILL.md` |
+| reshaping a repo onto a standard set · applying the standard · moving a repo to a set · sync --standard | `.claude/skills/harness-reshape/SKILL.md` |
+| an approved change of a law, a constitution frame or a machine check | `.claude/skills/harness-rule-gate/SKILL.md` |
+| asked to write things down · writing the ledgers · closing the session · about to change session | `.claude/skills/harness-session-close/SKILL.md` |
+| about to call something DONE · adding a storage, index or secret layer · handing over to another machine | `.claude/skills/harness-sync-path/SKILL.md` |
+| building · fixing a report, dashboard, measure, visual | `.claude/skills/pbi-base/SKILL.md` |
+| the Classic version · recreating an old dashboard · moving a model to the DW · comparing numbers with the old version | `.claude/skills/pbi-classic/SKILL.md` |
+| taking apart a `.pbix` of the old system · turning `.pbix` into `.pbip` · comparing with the original | `.claude/skills/pbi-legacy/SKILL.md` |
+| the Red version · the Main version · building a new report · a new design by the standard | `.claude/skills/pbi-red/SKILL.md` |
+| the White version · the Mix version · keeping the old layout under a new header · mixing two versions | `.claude/skills/pbi-white/SKILL.md` |
+| editing a `.pbip` report · adding a tab · attaching a bookmark · changing an icon · Desktop reports a fault in the report | `.claude/skills/pbi-pbip/SKILL.md` |
+| opening a case · saving work as a task · closing a case · reopening a case · asked where a matter is kept | `.claude/skills/task-case/SKILL.md` |
+| filling numbers into a template → exporting the deliverable | `.claude/skills/task-fill/SKILL.md` |
+| pulling data from its source | `.claude/skills/task-pull/SKILL.md` |
+| sending a deliverable to its destination (BI · Drive · SharePoint) | `.claude/skills/task-upload/SKILL.md` |
+| putting a task on the VM · automating a task · scheduling on the VM | `.claude/skills/task-vm-automation/SKILL.md` |
+| renaming a repo · moving a repo folder somewhere else · zemory project move | `.claude/skills/harness-repo-move/SKILL.md` |
+| the first message of a session (the hook reminds by itself) · asked to continue · to read the docs · to get to work | `.claude/skills/harness-session-open/SKILL.md` |
+| finding a fault · fixing a fault · debugging · a wrong result · something does not run · a red test | `.claude/skills/dev-debug/SKILL.md` |
+| a background run · a long run · a heartbeat · a run that hangs · a run over night · detaching a run from the session | `.claude/skills/dev-long-run/SKILL.md` |
+| drawing a diagram for people (architecture · data flow · table diagram · docs_visual) | `.claude/skills/doc-diagram/SKILL.md` |
+| about to send a message to another session · writing to another repo · a letter arrived · answering a letter · zemory msg | `.claude/skills/harness-message/SKILL.md` |

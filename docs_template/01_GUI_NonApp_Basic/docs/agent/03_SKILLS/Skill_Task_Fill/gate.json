@@ -1,5 +1,5 @@
 {
-  "trigger": "điền số vào template → xuất deliverable",
+  "trigger": "filling numbers into a template → exporting the deliverable",
   "prompt": {
     "kind": "task-fill",
     "re": "\\b(dien so vao mau|xuat bao cao|do so lieu|len report|ra file cuoi|lam bao cao)\\b",

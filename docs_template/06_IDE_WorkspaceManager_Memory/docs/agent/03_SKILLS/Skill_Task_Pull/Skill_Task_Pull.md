@@ -2,11 +2,11 @@
 id: Skill_Task_Pull
 aka: pull
 name: task-pull
-version: 17
+version: 18
 type: process
 installs: [scripts/query.py]
 description: Fetch fresh data from a source (SQL, VM, web, API) into the project so a deliverable can be built. Use when the deliverable needs newer numbers, when a scheduled task starts, or when asked to refresh, download, or retrieve source data. Vietnamese triggers - "kéo dữ liệu", "lấy số mới", "tải data về", "cập nhật nguồn", "pull dữ liệu", "làm mới số liệu".
-from: _Store/03_SKILLS/Skill_Task_Pull @v17 #dfef90ce289e
+from: _Store/03_SKILLS/Skill_Task_Pull @v18 #9590a8bafa3a
 ---
 
 # pull — pulling data from a source

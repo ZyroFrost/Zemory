@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Report
 name: app-report
-version: 102
+version: 103
 type: process
 checked: [Skill_App_Base, Skill_App_CrossFilter, Skill_App_SneatGlass, Skill_PBI_White, Skill_PBI_Base]
 installs: [scripts/report_layout_check.mjs, scripts/fx_live_check.mjs, scripts/panel_action_check.mjs, scripts/browser_temp.mjs]
 description: The report pages of an app - what a page of figures, charts and tables must look like, carried over from the Power BI White standard (skill pbi-white) so a board rebuilt from a report keeps its readers' habits - percentages with their period and up/down colour, card rows, chart colours and labels, one table style, no table for little information, no sideways scroll, even rows, no empty space, short tab names, a glossary per page, and parity with the report it replaces. Use when building, porting or fixing a report page or a dashboard board of an app, or when a Power BI report is rebuilt as an app page. Vietnamese triggers - "trang báo cáo", "bảng dashboard", "dựng lại pbi", "chuẩn pbi white cho app", "card kpi", "bảng ma trận", "bố cục chart", "bảng giải thích".
-from: _Store/03_SKILLS/Skill_App_Report @v102 #5f166e4d5add
+from: _Store/03_SKILLS/Skill_App_Report @v103 #e0699fd3757f
 ---
 
 # app-report — the report pages of an app
@@ -32,8 +32,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v102 #5f166e4d5add
      word before a page is added, moved or renamed, and never puts tabs, numbered buttons or screens inside a page (v93).
      [rp-one-tab-bar] It is split by the topics of the page: a panel and the cards that speak of it stay together, each part one
      question, never cut where the room runs out (v90).
-- **The heights of the panel lines are fixed in code, per screen** (v97, the owner 25/12: "panel tính 1 lần là khi m vẽ hoặc fix
-  nè", "t duyệt thì lưu nó vào cố định", "cố định là tính cả nhiều cỡ màn hình"). When the owner asks for a page to be built or
+- **The heights of the panel lines are fixed in code, per screen** (v97, the owner 25/12: worked out once, when the page is drawn or
+  fixed; kept as fixed once approved; fixed means for every screen size). When the owner asks for a page to be built or
   fixed, its heights are worked out by the sizing of step 3 on every landscape screen of the list the page fits on (skill
   app-screens), and the builder may adjust them by hand. Once the owner approved them, the share of the screen of every line is
   written for each screen in the app's heights file. A page the owner did not ask to fix is not worked out again. While a page
@@ -54,8 +54,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v102 #5f166e4d5add
 
 ## 1. Percentages
 
-- **Every % names what it is compared with** - the period (MoM · WoW · QoQ · YoY · LMTD) or the base (vs chỉ tiêu · của
-  tổng …) - in its own text, or, for a share, in its visual's title. A bare `55,7%` is wrong. A page on the running month
+- **Every % names what it is compared with** - the period (MoM · WoW · QoQ · YoY · LMTD) or the base (`vs chỉ tiêu` ·
+  `của tổng …`) - in its own text, or, for a share, in its visual's title. A bare `55,7%` is wrong. A page on the running month
   compares the month to date with the same days of the month before (LMTD), never half a month with a whole one.
   [rp-pct-period]
 - **Every % is declared** a direction or a share: `up` (rising is good) · `down` (rising is bad: voids, costs, refunds) ·
@@ -133,8 +133,8 @@ from: _Store/03_SKILLS/Skill_App_Report @v102 #5f166e4d5add
   number, the total at the end of the bar or the top of the column. A legend of measures (Revenue · EBITDA side by side) is no
   field: its columns are grouped, the number over each (v16). [rp-stacked-labels] Charts stacked by the same field wear that field's fixed colours on every chart of the page (one colour per
   value, as a grade A/B/C/D) - two of them sharing a colour is right; a chart of one series still takes its own main colour.
-- **The numbers of a chart never cover each other** (v13; every chart of every board, v19 - 14/11: "số không được đè
-  nhau… nếu trùng phải có line trỏ vào cách xa ra 1 tí giống pbi"): no two data labels of a visual overlap - a line's figure
+- **The numbers of a chart never cover each other** (v13; every chart of every board, v19 - 14/11: figures never lie
+  on each other; where they would, a line points at the place from a little further away, as Power BI does): no two data labels of a visual overlap - a line's figure
   over a combo's columns included; a label that would cover another moves away from its point, up first, down when the top has
   no room, with a thin leader (`data-rp-leader`) from the label to its point, as Power BI does; a label takes its series'
   colour. A label the app hides to keep the others apart (visibility hidden, opacity 0) is not drawn and not counted (v20).
@@ -154,7 +154,7 @@ from: _Store/03_SKILLS/Skill_App_Report @v102 #5f166e4d5add
   compared as turned - and runs again when the chart turns to slanted names and when the columns have finished growing.
   [rp-bar-values-apart]
 - **A tip says one fact a line, "Field: Value"** (v13): `Tháng: T3` · `Xếp loại: C` · `Số NH: 15` · `Tỷ lệ: 36%`,
-  every number in full (244.008.536.989), never cut to tỷ / tr / k; % and points keep their form. The check reads a value that is a figure; a name from the data ("Voucher: HN - Giải khát chỉ 9k") is not judged (v20, Dashboard 15/11). [rp-tip-field-value]
+  every number in full (244.008.536.989), never cut to `tỷ` / `tr` / `k`; % and points keep their form. The check reads a value that is a figure; a name from the data ("Voucher: HN - Giải khát chỉ 9k") is not judged (v20, Dashboard 15/11). [rp-tip-field-value]
 - **A tooltip names every entry of its legend** (v22, 16/11): a chart whose legend names two series or more (a combo, grouped
   or stacked columns, several lines) gives every mark of one axis point the same tip - the point, then each legend entry
   "Name: value" in the legend's order, as a Power BI combo tooltip. A legend of the categories on the axis (one mark each) is
@@ -322,9 +322,9 @@ from: _Store/03_SKILLS/Skill_App_Report @v102 #5f166e4d5add
 - **A tab is added only for load** - the content does not fit a view without breaking §4–§5; the content is then
   split by topic (§0). Every tab is full; two sparse tabs merge under one short word. A tab label is at most 10 characters and shows in full.
   [rp-tab-label]
-- **Page and tab names** carry no department code and no word Report / Dashboard / Báo cáo; a board with one page names it
-  Tổng quan (Overview). [rp-page-name]
-- **The overview comes first** (v74): a board with a page Tổng quan (Overview) shows it as its first tab in every list of its
+- **Page and tab names** carry no department code and no word Report / Dashboard / `Báo cáo`; a board with one page names it
+  `Tổng quan` (Overview). [rp-page-name]
+- **The overview comes first** (v74): a board with a page `Tổng quan` (Overview) shows it as its first tab in every list of its
   pages (the tab strip, its "more" menu, the catalog card) and opens on it; the other pages follow in the reading order.
   [rp-tab-overview-first]
 - **One page for one content, whatever its period** (v75): two pages of a board with the same visuals and the same measures,
@@ -400,6 +400,6 @@ Cards use the four typography roles of `app-sneat-glass` (`kpi-title` · `kpi-ma
 
 🔴 The whole section is in [`references/check.md`](references/check.md). Read it to the last line before wiring or changing the browser test of the report pages, or calling a board done.
 
-## Implements · Thi hành luật
-- `Rule_Gate_98_FigureCardTone` — a figure card wears the tinted fill of its tone · thẻ chỉ số mang nền tô màu theo tông
-- `Rule_Keys_62_DesignChangeApproval` — a report layout is approved before it is built or changed · bố cục báo cáo được duyệt trước khi dựng hay đổi
+## Implements
+- `Rule_Gate_98_FigureCardTone` — a figure card wears the tinted fill of its tone
+- `Rule_Keys_62_DesignChangeApproval` — a report layout is approved before it is built or changed

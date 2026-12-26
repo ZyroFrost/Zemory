@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
@@ -45,10 +45,9 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
   nó gom cả việc phiên khác đang sửa; `git commit --only <đường>` thì qua (Do 5). Guard chặn lệnh thêm cả cây vào git (`git add -A` không ghi đường dẫn, `git add .`) và chặn
   commit vào repo khác khi chưa có `.allow-outside`, giữ cùng bước đó từ phía kia.
 - Do 6; judgment: thế nào là một đợt việc, và lúc nào nó được kiểm xong, đọc từ việc đã làm, không từ lệnh gọi công cụ.
-- Do 7; judgment: repo có remote git không, và báo cáo có nhắc push ở đó không, đọc từ repo và báo cáo.
 - Stop hook: ở repo không có git remote, câu trả lời nhắc tới việc push bị chặn một lần kèm luật này, trừ khi chính lời người dùng
   trong lượt đó có nhắc push (Do 7).
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — discarding work is destroying · bỏ việc chưa commit là phá dữ liệu
-- Implements · Thi hành: `Skill_App_Release` — version numbers and release · số phiên bản và phát hành
+## Liên kết
+- Liên quan: `Rule_Gate_10_DestructiveOps` — bỏ việc chưa commit là phá dữ liệu
+- Thi hành: `Skill_App_Release` — số phiên bản và phát hành

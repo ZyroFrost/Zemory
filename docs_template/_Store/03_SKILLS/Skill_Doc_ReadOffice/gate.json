@@ -1,5 +1,5 @@
 {
-  "trigger": "cần ĐỌC `.xlsx .xls .docx .pptx .pdf`",
+  "trigger": "READING `.xlsx .xls .docx .pptx .pdf`",
   "prompt": {
     "kind": "read-office",
     "re": "\\b(doc file excel|xem bang tinh|mo file word|mo file excel|doc pdf|doc file pdf|lay so tu file)\\b|\\.(xlsx|xls|pptx|pdf|docx)\\b|\\b(trong file nay co gi|doc file word)\\b",

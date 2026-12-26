@@ -567,7 +567,7 @@ export function relocateStore(
  * exactly the folder that goes to another machine. Measured on the real machine 2026-09-14, and it is an
  * IMPERSONATION-class hole: whoever has that key can build a machine claiming to be this one.
  *
- * MOVES, does not delete (`02_RULES §Hành xử`): if a copy is already in `secrets/channel` the extra one falls back to
+ * MOVES, does not delete (`Rule_Gate_10_DestructiveOps`): if a copy is already in `secrets/channel` the extra one falls back to
  * `secrets/channel-legacy-<timestamp>` for a person to look at and decide.
  */
 function rescueChannelIdentity(storeDirFrom: string, machineDir: string): void {

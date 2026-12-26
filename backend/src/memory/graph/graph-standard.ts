@@ -4,7 +4,7 @@
 // (user_story · requirement · …) because each doc carries a front-matter block. zemory does NOT
 // need that route: the standard already declares the roles itself —
 //   · `SLOT_ROLES` (68 slots)               → the role of each folder
-//   · `01_CONSTITUTION` §Điều khoản        → articles 1..N, already numbered
+//   · `01_CONSTITUTION ## Điều khoản`      → articles 1..N, already numbered
 //   · `04_SKILLS`                          → declares itself "each `## <name>` is ONE skill"
 //   · `docs/plan/NN_name.md`                → numbered specs
 //   · `03_STRUCTURE §4` routing table       → concern → slot
@@ -168,7 +168,7 @@ export function buildStandardGraph(root: string, files: { id: string; slot?: str
   if (read(root, "AGENTS.md") !== null) add({ id: "doc:AGENTS.md", label: "AGENTS.md", type: "harness_doc", dir: ".", src: "AGENTS.md" });
 
   // ── hp_dieu: ONLY the numbered list sitting AFTER "## Điều khoản".
-  //    Trap: §Mục đích above also has a list "1. … 2. …" — scanning the whole file would spawn fake articles.
+  //    Trap: `## Mục đích` above also has a list "1. … 2. …" — scanning the whole file would spawn fake articles.
   const consti = folder ? null : read(root, join(AGENT,"01_CONSTITUTION.md"));
   if (consti) {
     const body = sectionBody(consti, /^##\s*Điều khoản/m);

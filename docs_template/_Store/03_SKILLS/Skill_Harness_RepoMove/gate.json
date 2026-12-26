@@ -1,5 +1,5 @@
 {
-  "trigger": "đổi tên repo · dời repo · chuyển thư mục repo sang chỗ khác · zemory project move",
+  "trigger": "renaming a repo · moving a repo folder somewhere else · zemory project move",
   "prompt": {
     "kind": "harness-repo-move",
     "re": "\\b(doi ten repo|doi repo|chuyen thu muc repo|move repo|rename repo|project move)\\b",

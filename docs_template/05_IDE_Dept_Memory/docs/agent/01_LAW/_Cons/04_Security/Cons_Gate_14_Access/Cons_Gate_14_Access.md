@@ -1,11 +1,11 @@
 ---
 id: Cons_14
 name: access
-version: 7
+version: 8
 kind: content
 code: 04_Security
 frame: true
-from: _Store/01_LAW/_Cons/04_Security/Cons_Gate_14_Access @v7 #86239b64cd94
+from: _Store/01_LAW/_Cons/04_Security/Cons_Gate_14_Access @v8 #3874b34fa61b
 ---
 # Cons_Gate_14_Access — Access and security
 
@@ -38,7 +38,7 @@ contact · financial) is never stored or sent in clear text.
 - The guard reads the `File` column of the secrets table as secret file names (`secretNames`): such a file never enters a
   commit.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Db_Base` — how a column is encrypted, the library, key rotation · cách mã hoá cột, thư viện, xoay khoá
-- Related · Liên quan: `Rule_Gate_21_WhatEntersGit` — where secret values live · giá trị bí mật nằm đâu
-- Related · Liên quan: `Cons_Gate_15_DataLifecycle` — how long personal data is kept · dữ liệu cá nhân giữ bao lâu
+## Links
+- Implements: `Skill_Db_Base` — how a column is encrypted, the library, key rotation
+- Related: `Rule_Gate_21_WhatEntersGit` — where secret values live
+- Related: `Cons_Gate_15_DataLifecycle` — how long personal data is kept

@@ -169,7 +169,7 @@ switch (cmd) {
       const at = args.indexOf("--port");
       const port = at >= 0 ? Number(args[at + 1]) : undefined;
       if (at >= 0 && (!Number.isInteger(port) || port! < 1 || port! > 65535)) {
-        console.error("zemory mcp --http: --port cần một số cổng hợp lệ (1–65535).");
+        console.error("zemory mcp --http: --port needs a valid port number (1-65535).");
         process.exitCode = 1;
         break;
       }

@@ -1034,7 +1034,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
               console.log(`    round ${round} · ${phase === "ban" ? "send" : "listen"}${note ? ` — ${note}` : ""}`),
           },
         );
-        console.log(`  route       : ${p.won === "goi" ? "hole punch, we could CALL out" : p.won === "nhan" ? "hole punch, we could RECEIVE" : "no route"} (${p.rounds} round(s))`);
+        console.log(`  route       : ${p.won === "call" ? "hole punch, we could CALL out" : p.won === "receive" ? "hole punch, we could RECEIVE" : "no route"} (${p.rounds} round(s))`);
         r = p;
       }
       console.log(`  peer        : ${r?.peerDeviceId ?? "(unknown)"}`);
@@ -2051,9 +2051,9 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
           // GROUP instead of printing the first 5 lines: failed rows PILE UP at the start of the list (downloaded ones leave
           // the list, failed ones stay), so "the first 5 lines" are always the same 5 old rows and hide
           // the real shape of the rest — exactly the kind of surface that says true things yet still causes a misreading.
-          // `/trùng hàng/` matches the Vietnamese reason fetchrefs.ts writes — keep it byte-exact.
+          // `/same content as row/` matches the reason fetchrefs.ts writes — keep the two equal.
           const kind = (s: string): string =>
-            /trùng hàng/.test(s) ? "content duplicates an existing row" : /HTTP (\d+)/.test(s) ? `HTTP ${/HTTP (\d+)/.exec(s)![1]}` : s.slice(0, 48);
+            /same content as row/.test(s) ? "content duplicates an existing row" : /HTTP (\d+)/.test(s) ? `HTTP ${/HTTP (\d+)/.exec(s)![1]}` : s.slice(0, 48);
           const tally = new Map<string, number>();
           for (const f of r.failed) tally.set(kind(f.reason), (tally.get(kind(f.reason)) ?? 0) + 1);
           console.log(`  ⚠ could not fetch: ${r.failed.length}`);

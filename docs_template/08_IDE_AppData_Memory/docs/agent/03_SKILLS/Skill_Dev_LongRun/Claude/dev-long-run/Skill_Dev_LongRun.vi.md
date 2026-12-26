@@ -1,7 +1,7 @@
 ---
 id: Skill_Dev_LongRun
 name: dev-long-run
-version: 4
+version: 5
 type: process
 ---
 
@@ -70,9 +70,9 @@ type: process
 - ✓ Đúng: `heartbeat.mjs --every 300 --stall 900 --expect 3000 --label deploy --basis "hai lần kiểm gần nhất chạy 40-55 phút" -- <deploy>`;
   tới phút 15 im lặng, phiên nhận `STALL ALARM`, báo ra, dừng lượt chạy và sửa nguyên nhân.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_102_HeartbeatEveryRun` — measuring the beat, the wrapper, the watch, a run that outlives the session · đo nhịp, wrapper, canh, lượt chạy sống lâu hơn phiên
 
-## Links · Liên kết
-- Related · Liên quan: `Skill_Dev_Debug` — why a run failed · vì sao lượt chạy hỏng
-- Related · Liên quan: `Skill_Harness_SessionClose` — closing a session with a run still alive · đóng phiên khi còn lượt chạy
+## Liên kết
+- Liên quan: `Skill_Dev_Debug` — vì sao lượt chạy hỏng
+- Liên quan: `Skill_Harness_SessionClose` — đóng phiên khi còn lượt chạy

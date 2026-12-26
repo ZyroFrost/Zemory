@@ -1,32 +1,32 @@
-<!-- L3 — tài nguyên của skill `structure`. KHÔNG nạp cùng SKILL.md; chỉ mở khi cần tra quy ước cụ thể.
-     4 luật nổ-lúc-viết (LFS · data thật/mẫu · secret · SQL-DAX-M) KHÔNG ở đây — chúng ở docs/agent/01_LAW/_Rule/
-     vì phải luôn được nạp. Một nội dung, một nhà. -->
-# Quy ước chi tiết — chuẩn thư mục non-app
+<!-- L3 — a resource of the skill `structure`. NOT loaded with SKILL.md; opened only to look up a specific convention.
+     The 4 laws that fire while writing (LFS · real/sample data · secrets · SQL-DAX-M) are NOT here — they are in docs/agent/01_LAW/_Rule/
+     because they must always be loaded. One piece of content, one home. -->
+# Conventions in detail — the non-app folder standard
 
-> Mở khi: đặt tên một slot mới · đánh số task/pipeline · phân vân `adhoc` hay `task` · phân vân `templates` hay `fixtures`.
+> Open when: naming a new slot · numbering a task/pipeline · unsure between `adhoc` and `task` · unsure between `templates` and `fixtures`.
 
-## Đặt tên
+## Naming
 
 ```
-Tên THƯỜNG        Slot folder viết thường; nhiều từ nối bằng `_` (docs_visual).
-                  TÊN CÓ SẴN của người ta GIỮ NGUYÊN: file (TargetAll.xlsx ·
-                  ..._REPORT.xlsx) và tên vendor/tool ép (.pbix · .Report/ ·
-                  .SemanticModel/ · dbt models/).
-1 TÊN / concern   sources/ (KHÔNG src|raw) · measures/ (KHÔNG dax|calc).
-                  Concern đã có tên rồi thì dùng lại, đừng đẻ tên mới.
-Tên tiếng Anh     Slot và tên skill: tiếng Anh, chữ thường, nối bằng `-`.
-                  Nội dung bên trong file: tiếng Việt có dấu.
+LOWER-case names   Slot folders are lower case; several words joined by `_` (docs_visual).
+                   NAMES THAT EXIST ALREADY and belong to others STAY: files (TargetAll.xlsx ·
+                   ..._REPORT.xlsx) and names a vendor/tool forces (.pbix · .Report/ ·
+                   .SemanticModel/ · dbt models/).
+1 NAME / concern   sources/ (NOT src|raw) · measures/ (NOT dax|calc).
+                   A concern that has a name is given that name again, never a new one.
+English names      Slots and skill names: English, lower case, joined by `-`.
+                   Content inside the files: Vietnamese with its marks.
 ```
 
-## `tasks/SCHEDULE.md` — danh mục lịch, đối xứng với danh mục quy trình
+## `tasks/SCHEDULE.md` — the register of schedules, the counterpart of the register of procedures
 
-Lịch **thật** nằm ở tác vụ định kỳ của Cowork, không nằm trong repo. Nhưng nếu repo không ghi lại
-thì **không ai đọc ra được dự án đang chạy lịch gì** — phải mở app lên xem, và người sau không biết
-câu nào đã dán. Đây đúng là chuyện đã giải cho quy trình: quy trình là file **và** có một dòng
-trong danh mục ở trang chỉ đường. Việc định kỳ làm y vậy.
+The **real** schedule lives in the scheduled tasks of Cowork, not in the repo. But if the repo does not write it down,
+**nobody can tell which schedules the project runs** — one has to open the app and look, and the next person does not know
+which sentence was pasted. This is what was already solved for procedures: a procedure is a file **and** has a line
+in the register on the entry page. Periodic work does the same.
 
-`tasks/SCHEDULE.md` — một dòng mỗi task, **tên ngăn task phải xuất hiện đúng như trên đĩa**
-(`check_structure.py` đối chiếu hai chiều: task không có dòng ⇒ chặn):
+`tasks/SCHEDULE.md` — one line per task, **the task folder name must stand exactly as on disk**
+(`check_structure.py` compares both ways: a task without a line ⇒ blocked). The table is for the person, so it is in Vietnamese:
 
 ```
 | Ngăn việc      | Nhịp                 | Câu đã dán vào lịch Cowork              | Ghi chú |
@@ -35,117 +35,117 @@ trong danh mục ở trang chỉ đường. Việc định kỳ làm y vậy.
 | 02_monthly     | ngày 1 mỗi tháng     | Chạy việc trong tasks/02_monthly/spec.md| tạm tắt |
 ```
 
-Luật giữ nó không thành giấy lộn:
+Rules that keep it from turning into waste paper:
 
-- **Đặt hoặc đổi lịch trong Cowork thì sửa dòng ở đây NGAY** — lệch là mất giá trị duy nhất của file.
-- **Câu đã dán chép NGUYÊN VĂN**, không diễn đạt lại. Đó là thứ người sau dán lại khi dựng máy khác.
-- **Tắt lịch thì GIỮ dòng**, ghi "tạm tắt" ở Ghi chú — xoá dòng là mất luôn dấu vết đã từng có.
-- Nhịp ở đây và mục **Nhịp** trong `spec.md` phải khớp; lệch thì `spec.md` là bản đúng (nó ở cạnh việc).
+- **A schedule set or changed in Cowork ⇒ its line here is changed AT ONCE** — a difference loses the only value of the file.
+- **The pasted sentence is copied VERBATIM**, never reworded. It is what the next person pastes when setting up another machine.
+- **A schedule turned off KEEPS its line**, with "tạm tắt" (paused) in the notes — deleting the line deletes the trace that it existed.
+- The rhythm here and the section `Nhịp` in `spec.md` must agree; when they differ `spec.md` is the right one (it sits beside the work).
 
-## Khuôn `spec.md` — để LỊCH chỉ cần trỏ vào file
+## The `spec.md` template — so that a SCHEDULE only has to point at the file
 
-Lịch định kỳ (tác vụ định kỳ của Cowork) chạy **một phiên trắng**: không ai kể lại việc, không có
-ngữ cảnh phiên trước. Nên `spec.md` phải **tự chứa đủ để làm xong việc**, và câu đặt lịch chỉ là
-một dòng trỏ vào nó. Bốn mục **BẮT BUỘC** (máy canh — `check_structure.py` chặn nếu thiếu):
+A schedule (a scheduled task of Cowork) runs **a blank session**: nobody explains the work, there is no
+context of the session before. So `spec.md` must **hold everything needed to finish the work**, and the schedule sentence is only
+one line that points at it. Four **REQUIRED** sections (checked by machine — `check_structure.py` blocks when one is missing), under these Vietnamese headings:
 
 ```
-# <Tên việc> — <nhịp>
+# <Name of the work> — <rhythm>
 
-## Nhịp                 Bằng chữ: "mỗi thứ Hai 08:00". Lịch THẬT đặt ở tác vụ định
-                        kỳ của Cowork; file này chỉ khai ý định để người sau đọc ra.
-## Câu đặt lịch         ĐÚNG một dòng, dán được ngay vào tác vụ định kỳ. Vd:
+## Nhịp                 (Rhythm) In words: "mỗi thứ Hai 08:00". The REAL schedule is set in the scheduled
+                        tasks of Cowork; this file only states the intent so the next person can read it.
+## Câu đặt lịch         (Schedule sentence) EXACTLY one line, ready to paste into the scheduled task. E.g.:
                           > Chạy việc trong tasks/01_weekly/spec.md.
-                        Không nhồi cách làm vào câu này — cách làm ở mục dưới.
-## Các bước             Đánh số, mỗi bước một hành động. Nêu rõ lấy gì ở đâu
-                        (sources/ · templates/ · data/<task>/) và stage nào chạy.
-## Sản phẩm giao đi      Đường dẫn + tên file thật sẽ sinh ra. Không có mục này thì
-                        phiên định kỳ không biết khi nào coi là XONG.
+                        Never stuff the how-to into this sentence — it goes into the section below.
+## Các bước             (Steps) Numbered, one action per step. Say what is taken from where
+                        (sources/ · templates/ · data/<task>/) and which stage runs.
+## Sản phẩm giao đi      (Deliverable) The path + real name of the file it will make. Without this section
+                        the scheduled session does not know when the work counts as DONE.
 ```
 
-Nên có thêm (không bắt buộc): **Đầu vào** liệt kê nguồn · **Xong thì** (ghi sổ, báo ai) ·
-**Hỏng thì** (dừng ở đâu, ai cần biết).
+Good to have (not required): `Đầu vào` (input) listing the sources · `Xong thì` (when done: write the ledger, tell whom) ·
+`Hỏng thì` (when it fails: where to stop, who has to know).
 
-Vì sao khoá bốn mục đó: thiếu *Nhịp* thì không ai biết nó đáng chạy bao lâu một lần · thiếu *Câu
-đặt lịch* thì mỗi người đặt lịch một kiểu, cách làm bị chép vào ô lịch rồi lệch với file · thiếu
-*Các bước* thì phiên trắng phải đoán · thiếu *Sản phẩm* thì không có điều kiện dừng.
+Why those four are locked: without `Nhịp` nobody knows how often it deserves to run · without
+`Câu đặt lịch` everyone schedules in a way of their own, the how-to is copied into the schedule box and drifts from the file · without
+`Các bước` the blank session has to guess · without `Sản phẩm` there is no condition to stop.
 
-## Tên case và đánh số stage
+## Case names and stage numbers
 
 ```
-Tên case         tasks/<MÃ PHÒNG>_<NHỊP>_<TênViệc>/ — KHÔNG đánh số (Skill_Task_Case §Mở case).
-MIRROR đúng tên   tasks/<case>/spec.md  ↔  data/<case>/  — cùng một tên, không lệch.
-                  ETL nhiều case dùng chung → pipelines/<domain>/.
-Stage phẳng       tasks/<case>/pipeline/NN_mô-tả.py
-                    00 = cổng / kiểm sẵn sàng (thường KHÔNG xuất data)
-                    01, 02… = các bước theo thứ tự chạy
-                  Mỗi stage chạy standalone được. Logic dùng chung → common.py
-                  (tên KHÔNG có số thì mới import được).
-Output khớp số    File trung gian mang tiền tố số của stage sinh ra nó:
+Case name         tasks/<DEPT CODE>_<RHYTHM>_<WorkName>/ — NOT numbered (Skill_Task_Case, the section on opening a case).
+MIRROR the name   tasks/<case>/spec.md  ↔  data/<case>/  — one name, no difference.
+                  ETL shared by many cases → pipelines/<domain>/.
+Flat stages       tasks/<case>/pipeline/NN_description.py
+                    00 = gate / readiness check (usually makes NO data)
+                    01, 02… = the steps in running order
+                  Every stage runs standalone. Shared logic → common.py
+                  (only a name WITHOUT a number can be imported).
+Output = number   An intermediate file carries the number prefix of the stage that made it:
                     01_pull.py → data/…/01_pull_*.csv
-                  ⚠ NGOẠI LỆ — file DELIVERABLE cuối GIỮ TÊN NGHIỆP VỤ, KHÔNG
-                  prefix số (vd YYYYMMDD_<CTY>_WEEKLY_NN_REPORT.xlsx) vì đó là
-                  file đem giao/nộp.
-Right-size stage  Chỉ tạo stage task THẬT cần — 2–4 là bình thường. KHÔNG chẻ vụn
-                  cho "đủ bộ". Script domain cũ (theo từng hệ nguồn) KHÔNG bắt
-                  đánh số, cùng tồn tại được.
-Launcher .cmd     bin/<tên>.cmd (slot Bin_082_Bin): `<tên> <stage>` dispatch · `<tên> auto` = chạy
-                  cổng 00 (exit-code gate) rồi chuỗi stage nếu đủ điều kiện.
-                  File .cmd THUẦN ASCII — dấu tiếng Việt làm cmd.exe vỡ parse.
+                  ⚠ EXCEPTION — the final DELIVERABLE KEEPS ITS BUSINESS NAME, NO
+                  number prefix (e.g. YYYYMMDD_<COMPANY>_WEEKLY_NN_REPORT.xlsx), for it is
+                  the file handed over or submitted.
+Right-size stages Make only the stages the task REALLY needs — 2–4 is normal. Never split fine
+                  to "complete a set". Old domain scripts (one per source system) need NOT
+                  be numbered, they can live side by side.
+Launcher .cmd     bin/<name>.cmd (slot Bin_082_Bin): `<name> <stage>` dispatches · `<name> auto` = runs
+                  gate 00 (exit-code gate), then the chain of stages when the conditions hold.
+                  A .cmd file is PURE ASCII — Vietnamese marks break the parsing of cmd.exe.
 ```
 
-## Ba chặng trong `data/<task>/` — ĐẦU VÀO · TRUNG GIAN · GIAO ĐI
+## Three stretches in `data/<task>/` — INPUT · INTERMEDIATE · SENT OUT
 
 ```
-01_raw/         ĐẦU VÀO từ ngoài: người gửi · kéo từ nguồn.
-                🔴 CHỈ ĐỌC — không sửa, không ghi đè. Đây là bản gốc duy nhất;
-                ghi đè lên nó là mất thứ không dựng lại được.
-02_processing/  TRUNG GIAN do pipeline sinh: .csv extract · nháp · _state.json.
-                Xoá đi dựng lại được. File mang tiền tố số của stage sinh ra nó
-                (01_pull.py → 01_pull_*.csv) để nhìn là biết ai đẻ ra nó.
-03_output/      BẢN GIAO ĐI: mail · đẩy SharePoint/BI.
-                Tên NGHIỆP VỤ (YYYYMMDD_<CTY>_..._REPORT.xlsx) — KHÔNG prefix số,
-                vì đây là file đem nộp cho người, không phải file của pipeline.
+01_raw/         INPUT from outside: sent by someone · pulled from a source.
+                🔴 READ ONLY — never edited, never overwritten. This is the only original;
+                overwriting it loses what cannot be rebuilt.
+02_processing/  INTERMEDIATE, made by the pipeline: .csv extracts · drafts · _state.json.
+                Deleted, it can be rebuilt. A file carries the number prefix of the stage that made it
+                (01_pull.py → 01_pull_*.csv), so one look tells who made it.
+03_output/      WHAT IS SENT OUT: mail · pushed to SharePoint/BI.
+                BUSINESS names (YYYYMMDD_<COMPANY>_..._REPORT.xlsx) — NO number prefix,
+                for it is a file submitted to people, not a file of the pipeline.
 
-adhoc/          KHÔNG chia 3 chặng — file lẻ check một lần, vứt đi được.
+adhoc/          NOT split in 3 stretches — single files checked once, may be thrown away.
 ```
 
-**Vì sao tách ba chứ không đổ chung một thư mục:** ba chặng có **ba vòng đời khác nhau**.
-Đầu vào không dựng lại được (mất là mất). Trung gian dựng lại được (xoá thoải mái).
-Bản giao đi phải giữ để đối chiếu về sau. Đổ chung thì lúc dọn không ai dám xoá gì, và
-chỉ cần một lần ghi đè nhầm lên đầu vào là hỏng cả mạch việc.
+**Why three and not one folder for all:** the three have **three different lives**.
+Input cannot be rebuilt (lost is lost). Intermediate can be rebuilt (delete freely).
+What was sent out has to be kept for later comparison. All in one folder, nobody dares delete anything at clean-up, and
+one mistaken overwrite of the input ruins the whole chain of work.
 
-## Phân biệt dễ nhầm
-
-```
-adhoc ≠ task          data/adhoc/ = file LẺ check một lần, vứt đi được (chỉ giữ
-                      README.md làm marker). Cái gì thuộc DELIVERABLE ĐỊNH KỲ thì
-                      PHẢI nằm dưới tasks/<task>/ + data/<task>/.
-                      KHÔNG quăng file định kỳ vào adhoc.
-templates ≠ fixtures  templates/ = file TRỐNG chờ ĐIỀN (đổ số ra deliverable).
-                      fixtures/  = data MẪU nhỏ để mở deliverable khỏi cần nguồn thật.
-docs_visual ≠ docs    docs_visual/ nằm NGOÀI docs/ — agent KHÔNG tự đọc. Mỗi file
-                      .html/.svg phải có một .md chủ trỏ tới + tóm tắt 1–3 dòng.
-```
-
-## Nguồn sự thật
+## Easily confused
 
 ```
-Định nghĩa        khung HP Cons_Gate_12_SourceOfTruth (mục Định nghĩa) — định nghĩa metric/cột là nguồn
-                  sự thật, chống mỗi báo cáo tính một kiểu; cách tính ở skill riêng Skill_Own_<Tên>.
-                  Mục lục slot (02_STRUCTURE/INDEX.md) do máy sinh, không chứa định nghĩa.
-Publish/refresh   Tự động hoá → scripts/ · bản render ra → exports/ (gitignore,
-                  build lại được). Giữ bản trước khi đè vào attic/ để rollback.
+adhoc ≠ task          data/adhoc/ = SINGLE files checked once, may be thrown away (only
+                      README.md stays as a marker). What belongs to a PERIODIC DELIVERABLE
+                      MUST be under tasks/<task>/ + data/<task>/.
+                      NEVER throw a periodic file into adhoc.
+templates ≠ fixtures  templates/ = BLANK files waiting to be FILLED (figures poured in make the deliverable).
+                      fixtures/  = small SAMPLE data to open a deliverable without the real source.
+docs_visual ≠ docs    docs_visual/ is OUTSIDE docs/ — the agent does NOT read it by itself. Every
+                      .html/.svg needs an .md owner that points at it + a summary of 1–3 lines.
 ```
 
-## Ranh giới
+## Source of truth
 
 ```
-KHÔNG luật UI     Dự án non-app không phát triển app ⇒ 0 luật thiết kế UI.
-                  "Có dashboard trong deliverable" KHÔNG biến nó thành app: chừng
-                  nào chỉ đọc/dò/kéo/điền/xuất file thì vẫn là non-app.
-                  Trình bày deliverable (layout report, chọn chart) = quyết định
-                  TRÌNH BÀY → trình duyệt trước (Rule_Keys_62_DesignChangeApproval), tham khảo
-                  skill dataviz nếu có. KHÔNG phải luật UI-app.
-Ngoài phạm vi     App có code chạy (UI/server/CLI) → dùng chuẩn APP, không phải
-                  file này. Lib/SDK · mobile · game → convention riêng.
+Definitions       constitution frame Cons_Gate_12_SourceOfTruth (section Definitions) — the definition of a metric/column is the
+                  source of truth, against every report computing it its own way; how to compute is in the repo's own skill Skill_Own_<Name>.
+                  The slot index (02_STRUCTURE/INDEX.md) is generated and holds no definitions.
+Publish/refresh   Automation → scripts/ · rendered builds → exports/ (gitignored,
+                  can be rebuilt). Keep the build about to be overwritten in attic/ for rollback.
+```
+
+## Boundaries
+
+```
+NO UI law         A non-app project develops no app ⇒ 0 UI design laws.
+                  "There is a dashboard in the deliverable" does NOT make it an app: as long
+                  as it only reads/searches/pulls/fills/exports files it is a non-app.
+                  Presenting a deliverable (report layout, choice of chart) = a PRESENTATION
+                  decision → shown for approval first (Rule_Keys_62_DesignChangeApproval), see
+                  the skill dataviz if there is one. NOT an app UI law.
+Out of scope      An app with running code (UI/server/CLI) → use the APP standard, not
+                  this file. Lib/SDK · mobile · game → conventions of their own.
 ```

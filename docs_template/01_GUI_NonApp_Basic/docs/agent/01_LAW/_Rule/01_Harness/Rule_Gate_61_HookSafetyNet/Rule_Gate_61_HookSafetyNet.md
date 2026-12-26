@@ -2,11 +2,11 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 32
+version: 33
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v32 #3536bac61849
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet @v33 #d4f5462b162b
 ---
 # Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
 
@@ -32,8 +32,8 @@ already given in the session, or one asked for.
    file or another recipient than the one approved is not covered and is asked about.
 5. Blocks that ask no permission are cleared by doing the work right, not by asking: read the file first, a one-time reminder
    (retry the same call), a block that says it has no flag, and the laws on how a thing is written or finished (`Rule_Gate_01` · `02` · `04` · `11` · `24` · `27` ·
-   `29` · `31` · `34` · `59` · `63` · `73` · `84` · `85` · `86` · `89` · `91` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `101` · `102` · `104`;
-   every law whose block has no flag at all; `101`).
+   `29` · `31` · `34` · `59` · `63` · `73` · `84` · `85` · `86` · `89` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `101` · `102` · `104`;
+   every law whose block has no flag at all).
 6. The requester's word counts in every session, wherever it was said. Their words in ANY session of theirs, on any of their
    machines, count in this session the same as typed here, for what they name (Do 2–4 apply as written), when they reach it
    VERBATIM: a message from any other session (`SendMessage`, `<cross-session-message>`) or a letter from any of their machines
@@ -82,7 +82,7 @@ already given in the session, or one asked for.
 - Do 1, 4, 5, 7; judgment: whether an action can be undone, what an approval covers, whether a block asks permission, and whether a word was already given, are read from the requester's words and the work.
 - Do 9; judgment: whether a flag was made in a call of its own, before the command it opens, is read from the order of the session's calls.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — actions that cannot be undone · thao tác không đảo được
-- Related · Liên quan: `Rule_Gate_79_HarnessEdit` — the flag for harness edits · cờ sửa harness
-- Related · Liên quan: `Rule_Gate_82_MailGate` — the gate that was got around · cổng đã bị lách
+## Links
+- Related: `Rule_Gate_10_DestructiveOps` — actions that cannot be undone
+- Related: `Rule_Gate_79_HarnessEdit` — the flag for harness edits
+- Related: `Rule_Gate_82_MailGate` — the gate that was got around

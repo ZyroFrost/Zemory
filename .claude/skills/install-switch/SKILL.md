@@ -3,82 +3,87 @@ name: install-switch
 description: Switch a machine between the two zemory installs - native (Windows) and Docker (WSL) - in either direction, carrying the memory store across and leaving NOTHING of the other install behind (shortcuts, autostart, the zemory command, hooks, a container that comes back). Use whenever a machine moves from Docker to native or native to Docker, when reinstalling zemory, or when an old shortcut/command still opens the other install. Vietnamese triggers - "chuyển về cài thẳng", "bỏ docker", "chuyển sang docker", "cài lại zemory", "trả lại cài pc", "startmenu mở bản cũ", "lối tắt mở bản cũ", "cài bên này bên kia sót".
 ---
 
-# install-switch — đổi kiểu cài zemory trên một máy, không sót bản cũ
+# install-switch — changing the kind of zemory install on a machine, with nothing of the old one left
 
-Một máy chạy **đúng một** bản zemory: native (daemon `dist\zemory.exe` trên Windows) hoặc Docker (container `zemory` trong
-distro WSL). Đổi kiểu = chuyển GM sang bản mới + tắt hẳn mọi lối vào bản cũ. Sót một lối vào ⇒ bấm lối tắt, hook, hay
-lệnh `zemory` vẫn mở bản cũ với GM cũ — người dùng thấy "không lên" hoặc thấy dữ liệu cũ.
+A machine runs **exactly one** zemory: native (daemon `dist\zemory.exe` on Windows) or Docker (container `zemory` in the WSL
+distro). Changing the kind = moving Global Memory (GM) to the new install + closing every way into the old one. One way in left
+open ⇒ a shortcut, a hook or the `zemory` command still opens the old install with the old GM: the person sees "it does not
+start", or sees old data.
 
-Luật áp: GM là dữ liệu gốc (HP điều 3) — chép, kiểm, rồi mới đổi; không xoá bản nguồn (`02-10`). Thư mục GM chỉ chứa
-`global_memory.db` (+ `-wal`/`-shm`, HP điều 18). Ghi ngoài repo (`D:\_ConfigVault`, `%APPDATA%`, Registry, `.wslconfig`) cần
-lời cho phép của người dùng trong phiên (`Rule_Gate_44`).
+Laws that apply: GM is source data (constitution article 3) — copy, check, only then switch; never delete the source copy
+(`Rule_Gate_10_DestructiveOps`). The GM folder holds only `global_memory.db` (+ `-wal`/`-shm`, constitution article 18). A write
+outside the repo (`D:\_ConfigVault`, `%APPDATA%`, the Registry, `.wslconfig`) needs the person's permission in the session
+(`Rule_Gate_44_RepoScope`).
 
-## 1. Danh mục — mỗi kiểu cài để lại gì trên máy
+## 1. Inventory — what each kind of install leaves on the machine
 
-| Thứ | Native | Docker |
+| Item | Native | Docker |
 |---|---|---|
-| Daemon | `dist\zemory.exe dist\cli.js ui` (pid Windows) | container `zemory` (`restart: unless-stopped`), image `zemory:local` |
-| Lệnh `zemory` | `%APPDATA%\npm\zemory{,.cmd,.ps1}` (`npm install -g .`) | `%LOCALAPPDATA%\Microsoft\WindowsApps\zemory.cmd` → `host-cli.mjs` |
-| Lối tắt | Start Menu + Desktop `Zemory.lnk` → `wscript.exe %APPDATA%\zemory\launch.vbs` | Start Menu `Zemory.lnk` → `msedge.exe --app=http://127.0.0.1:4444` |
-| Tự khởi động | Startup `zemory.vbs`/`zemory.cmd` (nếu bật) | Run `Zemory (WSL)` = `conhost --headless wsl.exe -d <distro> --exec sleep infinity` |
-| GM | `~/.zemory/location.json` → `memoryRoot` (thường `<repo>\global-memory`) | `<store>/global-memory` trong distro (`.env` → `ZEMORY_STORE`, vd `/home/<u>/zemory`) |
-| `data` (khoá · danh tính kênh · model · config) | `location.json` → `dataDir` (vd `D:\_ConfigVault\zemory\data`) | `<store>/data` |
-| Lựa chọn của máy | `~/.zemory/install.json` `runtime: native` | `runtime: docker` |
-| Hook Claude Code/Codex | `~/.claude/settings.json` gọi `zemory hook …` (cùng chuỗi cho cả hai — bản nào trả lời do lệnh `zemory` nào đứng đầu PATH) | như trái |
-| Dòng MCP cấp máy của Claude Code | `~/.claude.json` → `mcpServers.zemory` = `node %APPDATA%\npm\node_modules\zemory\dist\cli.js mcp` | `node <repo>\backend\scripts\host-cli.mjs mcp` (shim chuyển `mcp` vào container) |
+| Daemon | `dist\zemory.exe dist\cli.js ui` (a Windows pid) | container `zemory` (`restart: unless-stopped`), image `zemory:local` |
+| The `zemory` command | `%APPDATA%\npm\zemory{,.cmd,.ps1}` (`npm install -g .`) | `%LOCALAPPDATA%\Microsoft\WindowsApps\zemory.cmd` → `host-cli.mjs` |
+| Shortcut | Start Menu + Desktop `Zemory.lnk` → `wscript.exe %APPDATA%\zemory\launch.vbs` | Start Menu `Zemory.lnk` → `msedge.exe --app=http://127.0.0.1:4444` |
+| Autostart | Startup `zemory.vbs`/`zemory.cmd` (if turned on) | Run `Zemory (WSL)` = `conhost --headless wsl.exe -d <distro> --exec sleep infinity` |
+| GM | `~/.zemory/location.json` → `memoryRoot` (usually `<repo>\global-memory`) | `<store>/global-memory` in the distro (`.env` → `ZEMORY_STORE`, e.g. `/home/<u>/zemory`) |
+| `data` (keys · channel identity · models · config) | `location.json` → `dataDir` (e.g. `D:\_ConfigVault\zemory\data`) | `<store>/data` |
+| The machine's choice | `~/.zemory/install.json` `runtime: native` | `runtime: docker` |
+| Hooks of Claude Code/Codex | `~/.claude/settings.json` calls `zemory hook …` (the same string for both — which install answers depends on which `zemory` command comes first in PATH) | same as native |
+| Machine-level MCP line of Claude Code | `~/.claude.json` → `mcpServers.zemory` = `node %APPDATA%\npm\node_modules\zemory\dist\cli.js mcp` | `node <repo>\backend\scripts\host-cli.mjs mcp` (the shim passes `mcp` into the container) |
 
-Desktop có thể nằm trong OneDrive (`<OneDrive>\Desktop`) — quét cả hai.
+The Desktop may be inside OneDrive (`<OneDrive>\Desktop`) — scan both.
 
 ## 2. Docker → native
 
-1. **Dừng container, tắt tự khởi động — không xoá:** `docker update --restart=no zemory && docker stop -t 60 zemory`.
-   Container · image · `<store>` giữ nguyên (lần thử Linux sau dùng lại).
-2. **Đổi tên lệnh Docker NGAY**, trước mọi bước khác: `WindowsApps\zemory.cmd` → `zemory.cmd.docker-shim`. Còn tên cũ thì
-   hook của mọi phiên trên máy vẫn đi qua `host-cli.mjs`; bản ≤ 4.19.2 của nó còn bật lại container đã dừng.
-3. **Chép GM ra:** `robocopy \\wsl.localhost\<distro>\<store>\global-memory <thư mục tạm cạnh memoryRoot> global_memory.db
-   global_memory.db-wal global_memory.db-shm /J` (chép đủ bộ ba — không còn ai ghi nên bộ đó nhất quán).
-   Kiểm: `sha256` từng file nguồn = đích. Rồi mới đổi chỗ: GM native cũ → `<dataDir>\backups\` (đổi tên, không xoá) · bộ
-   mới vào `memoryRoot`. Mở GM một lần: đếm `sessions`/`messages` + `MAX(timestamp)` (= tin cuối trước khi dừng),
-   `wal_checkpoint(TRUNCATE)`, `integrity_check` = `ok`.
-4. **Gộp `data`:** sao lưu `dataDir` native (trừ `models`) vào `<dataDir>\backups\native-before-<ngày>` → `robocopy
-   <store>\data <dataDir> /E /XD backups cockpit cache`. So trước: `share.key` + `secrets\channel\device.key` hai bên trùng
-   hash (khác ⇒ dừng, hỏi — danh tính kênh đổi là máy kia coi như máy lạ). `config.json`: lấy bản Docker, giữ khoá chỉ đúng
-   ở Windows (đường dẫn — vd `ignoredRoots`).
-5. **Cài native:** trong repo `node backend/scripts/fetch-prebuilds.mjs` · `npm ci` · `npm run build` · `npm install -g .` ·
-   gỡ Run `Zemory (WSL)` (ghi lại giá trị trước khi gỡ) · `install.json` `runtime: native` · `zemory setup --shortcut` ·
-   `zemory hook install` · khởi động bằng chính lối tắt (`wscript launch.vbs`) · `zemory memory scan`.
-6. **Khai lại dòng MCP cấp máy:** `zemory setup mcp` — hàng `claude-code … (user scope)` báo `⚠ Docker line, native PC` thì
-   chạy đúng lệnh sửa nó in ra (`claude mcp remove zemory -s user` rồi `claude mcp add -s user zemory -- …`), sao lưu `~/.claude.json`
-   trước. Bỏ sót bước này: shim Docker từ chối trên máy native và thoát ngay, mọi phiên mất công cụ MCP của zemory mà không
-   báo gì (laptop 19–23/11).
+1. **Stop the container and turn its autostart off — do not delete it:** `docker update --restart=no zemory && docker stop -t 60 zemory`.
+   Container · image · `<store>` stay as they are (the next Linux trial uses them again).
+2. **Rename the Docker command AT ONCE**, before every other step: `WindowsApps\zemory.cmd` → `zemory.cmd.docker-shim`. While the
+   old name is there, the hooks of every session on the machine still go through `host-cli.mjs`; its versions ≤ 4.19.2 even start
+   a stopped container again.
+3. **Copy GM out:** `robocopy \\wsl.localhost\<distro>\<store>\global-memory <temp folder beside memoryRoot> global_memory.db
+   global_memory.db-wal global_memory.db-shm /J` (copy all three — nobody writes any more, so the three agree).
+   Check: `sha256` of each source file = its copy. Only then swap: the old native GM → `<dataDir>\backups\` (renamed, not deleted) ·
+   the new three into `memoryRoot`. Open GM once: count `sessions`/`messages` + `MAX(timestamp)` (= the last message before the
+   stop), `wal_checkpoint(TRUNCATE)`, `integrity_check` = `ok`.
+4. **Merge `data`:** back up the native `dataDir` (without `models`) into `<dataDir>\backups\native-before-<date>` → `robocopy
+   <store>\data <dataDir> /E /XD backups cockpit cache`. Compare first: `share.key` + `secrets\channel\device.key` have the same hash
+   on both sides (different ⇒ stop and ask — with a changed channel identity the other machine sees a stranger). `config.json`: take
+   the Docker one, keep the keys that are right only on Windows (paths — e.g. `ignoredRoots`).
+5. **Install native:** in the repo `node backend/scripts/fetch-prebuilds.mjs` · `npm ci` · `npm run build` · `npm install -g .` ·
+   remove Run `Zemory (WSL)` (write its value down first) · `install.json` `runtime: native` · `zemory setup --shortcut` ·
+   `zemory hook install` · start it through the shortcut itself (`wscript launch.vbs`) · `zemory memory scan`.
+6. **Declare the machine-level MCP line again:** `zemory setup mcp` — when the row `claude-code … (user scope)` says `⚠ Docker line,
+   native PC`, run exactly the repair command it prints (`claude mcp remove zemory -s user`, then `claude mcp add -s user zemory -- …`);
+   back up `~/.claude.json` first. When this step is missed, the Docker shim refuses on a native machine and exits at once: every
+   session loses the zemory MCP tools and nothing says so.
 
-`install.ps1` làm đủ §2.1–5 (bước 2c lo 3–4: chỉ chép khi GM Docker mới hơn GM native; `ZEMORY_MIGRATE=plan` in quyết
-định không ghi gì, `=0` bỏ qua). Làm tay khi: `location.json` không có `memoryRoot`/`dataDir`, hoặc `share.key` /
-`device.key` hai bên khác nhau (bộ cài dừng và nói ra — người dùng chọn danh tính máy giữ lại).
+`install.ps1` does all of §2.1–5 (its step 2c covers 3–4: it copies only when the Docker GM is newer than the native one;
+`ZEMORY_MIGRATE=plan` prints the decision and writes nothing, `=0` skips it). By hand when: `location.json` has no
+`memoryRoot`/`dataDir`, or `share.key` / `device.key` differ between the two sides (the installer stops and says so — the person
+chooses which identity the machine keeps).
 
 ## 3. Native → Docker
 
-Chạy `install-docker.ps1` (bước 4–6 của nó: dừng daemon native · gỡ Startup · `npm uninstall -g zemory` · chuyển GM native
-vào `<store>` khi GM Docker còn trống · dựng container · Run `Zemory (WSL)` · `install.json` docker · lệnh `WindowsApps\
-zemory.cmd` · lối tắt Start Menu · lối tắt Desktop, kể cả Desktop OneDrive, còn trỏ `launch.vbs` native ⇒ trỏ lại như
-Start Menu). Làm tay khi:
-- GM Docker KHÔNG trống ⇒ bộ cài không chuyển GM: tự chép theo §2.3 theo chiều ngược, cùng phép kiểm.
-- `%APPDATA%\zemory\launch.vbs` còn nằm đó: vô hại khi không lối tắt nào trỏ vào nó (§4 điểm 2).
-- Dòng MCP cấp máy còn gọi `dist\cli.js` của bản native: `zemory setup mcp` báo `⚠ native line, Docker PC` (hoặc
-  `⚠ wired, file missing` khi `npm uninstall -g` đã gỡ file đó) ⇒ chạy lệnh sửa nó in ra, qua lệnh `zemory` của Docker để
-  dòng mới trỏ shim.
+Run `install-docker.ps1` (its steps 4–6: stop the native daemon · remove it from Startup · `npm uninstall -g zemory` · move the native
+GM into `<store>` when the Docker GM is still empty · build the container · Run `Zemory (WSL)` · `install.json` docker · the command
+`WindowsApps\zemory.cmd` · the Start Menu shortcut · a Desktop shortcut, the OneDrive Desktop included, that still points at the native
+`launch.vbs` ⇒ points where the Start Menu one does). By hand when:
+- the Docker GM is NOT empty ⇒ the installer does not move GM: copy it yourself by §2.3 in the other direction, with the same checks;
+- `%APPDATA%\zemory\launch.vbs` is still there: harmless when no shortcut points at it (§4 point 2);
+- the machine-level MCP line still calls `dist\cli.js` of the native install: `zemory setup mcp` says `⚠ native line, Docker PC` (or
+  `⚠ wired, file missing` when `npm uninstall -g` has removed that file) ⇒ run the repair command it prints, through the Docker
+  `zemory` command, so the new line points at the shim.
 
-## 4. Phép kiểm "không sót bản cũ" — chạy đủ, ghi số vào `05_CHANGES`
+## 4. The check "nothing of the old install is left" — run all of it, write the numbers into `05_CHANGES`
 
-1. `Get-Command zemory -All` ⇒ chỉ một họ (native: `%APPDATA%\npm\…` · Docker: `WindowsApps\zemory.cmd`).
-2. Mọi `Zemory.lnk` ở Start Menu · Desktop · Desktop OneDrive · Startup ⇒ trỏ đúng bản mới (in `TargetPath` + `Arguments`).
-3. Run keys: native ⇒ không còn `Zemory (WSL)`; Docker ⇒ có, và Startup không còn `zemory.vbs`/`zemory.cmd`.
-4. `/ping` ⇒ `runtime` đúng bản mới; ĐO LẠI sau 5–10 phút và sau một lượt hook của phiên khác (bản cũ tự sống lại là
-   lỗi đã gặp — `docker inspect -f '{{.RestartCount}} {{.State.StartedAt}}' zemory` + `docker events --filter container=zemory`
-   nói ai bật nó).
-5. Native: `docker ps -a` ⇒ `zemory Exited`, `RestartPolicy = no`. Docker: không còn `zemory.exe` chạy trên Windows.
-6. Thư mục GM của bản mới chỉ có `global_memory.db` (+ `-wal`/`-shm`); số phiên/tin ≥ số đếm ở bước kiểm GM.
-7. Kênh: daemon log có phiên `#n` với máy kia ngay sau khi khởi động (danh tính giữ nguyên).
-8. Từ điện thoại / trình duyệt: mở lối tắt, màn Dự án hiện thẻ, tab Chat tải được.
-9. Dòng MCP: `zemory setup mcp` hàng `claude-code … (user scope)` = `✓ wired` (hoặc `· not wired` nếu máy chưa từng khai) và
-   `claude mcp get zemory` ⇒ `✔ Connected`. Phiên đang mở giữ kết nối cũ: `/mcp` để nối lại, hoặc mở phiên mới.
+1. `Get-Command zemory -All` ⇒ one family only (native: `%APPDATA%\npm\…` · Docker: `WindowsApps\zemory.cmd`).
+2. Every `Zemory.lnk` in Start Menu · Desktop · OneDrive Desktop · Startup ⇒ points at the new install (print `TargetPath` + `Arguments`).
+3. Run keys: native ⇒ no `Zemory (WSL)` left; Docker ⇒ it is there, and Startup holds no `zemory.vbs`/`zemory.cmd`.
+4. `/ping` ⇒ `runtime` is the new install's; MEASURE AGAIN after 5–10 minutes and after a hook of another session has run (an old
+   install that comes back by itself has happened — `docker inspect -f '{{.RestartCount}} {{.State.StartedAt}}' zemory` + `docker
+   events --filter container=zemory` say who started it).
+5. Native: `docker ps -a` ⇒ `zemory Exited`, `RestartPolicy = no`. Docker: no `zemory.exe` runs on Windows any more.
+6. The GM folder of the new install holds only `global_memory.db` (+ `-wal`/`-shm`); sessions/messages ≥ the counts of the GM check.
+7. Channel: the daemon log has a session `#n` with the other machine right after the start (the identity was kept).
+8. From a phone / a browser: open the shortcut, the Projects screen shows its cards, the Chat tab loads.
+9. MCP line: the row `claude-code … (user scope)` of `zemory setup mcp` = `✓ wired` (or `· not wired` when the machine never declared
+   it) and `claude mcp get zemory` ⇒ `✔ Connected`. An open session keeps its old connection: `/mcp` to connect again, or open a new
+   session.

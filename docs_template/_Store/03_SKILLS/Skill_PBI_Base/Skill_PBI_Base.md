@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_Base
 name: pbi-base
-version: 15
+version: 16
 type: process
 installs: [scripts/pbi_engine_query.ps1]
 aka: dev-pbi
@@ -60,5 +60,5 @@ in the group's values.
 - Dump a model's queries only to dive deep into that model; a missing dump is not a debt. What must be complete is the repo's
   report-to-source map.
 
-## Implements · Thi hành luật
-- `Rule_Keys_62_DesignChangeApproval` — the report design standard whose suggestions are shown first · chuẩn thiết kế báo cáo mà gợi ý phải trình trước
+## Implements
+- `Rule_Keys_62_DesignChangeApproval` — the report design standard whose suggestions are shown first

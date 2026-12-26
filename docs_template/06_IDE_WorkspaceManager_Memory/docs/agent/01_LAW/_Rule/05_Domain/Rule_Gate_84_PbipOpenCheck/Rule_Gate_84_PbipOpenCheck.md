@@ -1,10 +1,10 @@
 ---
 id: Rule_84
 name: pbip-open-check
-version: 11
+version: 12
 kind: action
 code: 05_Domain
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_84_PbipOpenCheck @v11 #8f4689bac953
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_84_PbipOpenCheck @v12 #5b09940cec25
 ---
 # Rule_Gate_84_PbipOpenCheck — Open a report in its own folder, and a .pbip only when nothing in it breaks the file
 
@@ -48,6 +48,6 @@ of the repo.
 - Do 3, 4; judgment: Do 3 bounds what blocks the opening, and the strict page is a setting of the repo; nothing to block.
 - Do 3, 4; no duty: they describe how the check itself behaves.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_PBI_Pbip` — the report gate and how to fix what it finds · cổng báo cáo và cách sửa lỗi nó tìm ra
-- Implements · Thi hành: `Skill_PBI_Legacy` — where a report file lives and how it is converted there · file report nằm ở đâu và cách chuyển ngay tại đó
+## Links
+- Implements: `Skill_PBI_Pbip` — the report gate and how to fix what it finds
+- Implements: `Skill_PBI_Legacy` — where a report file lives and how it is converted there

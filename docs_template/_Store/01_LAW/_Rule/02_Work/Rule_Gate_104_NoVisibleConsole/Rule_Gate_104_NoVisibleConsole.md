@@ -1,7 +1,7 @@
 ---
 id: Rule_104
 name: no-visible-console
-version: 4
+version: 5
 kind: action
 code: 02_Work
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_76_DeployChecksFrame, Skill_App_Base]
@@ -50,6 +50,6 @@ Desktop, Explorer) are not consoles and are not covered.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
 - Do 4; judgment: which window the person must see is read from the work.
 
-## Links · Liên kết
-- Related · Liên quan: `Skill_App_Base` §B2 — an app's own background processes open no console · tiến trình nền của app không mở console
-- Related · Liên quan: `Rule_Gate_102_HeartbeatEveryRun` — a hidden run still reports to the session · việc chạy ẩn vẫn báo nhịp về phiên
+## Links
+- Related: `Skill_App_Base` §B2 — an app's own background processes open no console
+- Related: `Rule_Gate_102_HeartbeatEveryRun` — a hidden run still reports to the session

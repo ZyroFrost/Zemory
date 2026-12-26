@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 
@@ -93,5 +93,5 @@ lang: vi
   gian đọc lại cả kỳ) giữ xanh. [cf-table-keep]
 - Test đơn vị của repo phủ `pick` và `filterRows`, mỗi trường hợp mới được chứng minh đỏ bằng cách làm hỏng hàm nó canh.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Keys_62_DesignChangeApproval` — hành vi của một loại hình được duyệt trước khi chép · the behaviour of a kind of visual is approved before it is ported

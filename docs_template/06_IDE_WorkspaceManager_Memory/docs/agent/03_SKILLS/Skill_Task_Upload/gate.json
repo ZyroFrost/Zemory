@@ -1,5 +1,5 @@
 {
-  "trigger": "đẩy deliverable lên đích (BI · Drive · SharePoint)",
+  "trigger": "sending a deliverable to its destination (BI · Drive · SharePoint)",
   "prompt": {
     "kind": "task-upload",
     "re": "\\b(day len|publish|up bao cao|dua len workspace|gui ban cuoi|dang len)\\b",

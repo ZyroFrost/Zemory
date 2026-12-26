@@ -1,14 +1,13 @@
-# <PROJECT> — Structure index · Mục lục cấu trúc
+# <PROJECT> — Structure index
 
-<!-- zemory:generated · written by sync from the parts in this folder; never edited by hand · máy sinh lúc sync, không sửa tay -->
+<!-- zemory:generated · written by sync from the parts in this folder; never edited by hand -->
 
-Structure · Cấu trúc: [`Struc_Repo_NonApp`](Struc_Repo_NonApp/Struc_Repo_NonApp.md) — NON-APP
+Structure: [`Struc_Repo_NonApp`](Struc_Repo_NonApp/Struc_Repo_NonApp.md) — NON-APP
 
 Before creating, renaming or moving a folder, open the slot whose path holds it. A folder no slot covers is proposed to HS
 (`Rule_Gate_85_ProposeChecked`).
-Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường chứa nó. Thư mục không slot nào phủ thì đề xuất lên HS.
 
-| Slot | Path · Đường | Holds · Chứa |
+| Slot | Path | Holds |
 |---|---|---|
 | [`Root_001_Entry`](_Slot/Root_001_Entry/Root_001_Entry.md) | `AGENTS.md` · `CLAUDE.md` | the harness entry |
 | [`Docs_004_Docs`](_Slot/Docs_004_Docs/Docs_004_Docs.md) | `docs/` | the documentation harness |
@@ -24,7 +23,7 @@ Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường ch
 | [`Bin_082_Bin`](_Slot/Bin_082_Bin/Bin_082_Bin.md) | `bin/` | CLI entry / launchers |
 | [`Root_083_ReadmeMd`](_Slot/Root_083_ReadmeMd/Root_083_ReadmeMd.md) | `README.md` | the repo's introduction |
 | [`Root_084_License`](_Slot/Root_084_License/Root_084_License.md) | `LICENSE` | licence |
-| [`Root_085_Gitignore`](_Slot/Root_085_Gitignore/Root_085_Gitignore.md) | `.gitignore` | danh sách ignore |
+| [`Root_085_Gitignore`](_Slot/Root_085_Gitignore/Root_085_Gitignore.md) | `.gitignore` | the ignore list |
 | [`Root_086_Gitattributes`](_Slot/Root_086_Gitattributes/Root_086_Gitattributes.md) | `.gitattributes` | eol + LFS |
 | [`Github_087_Github`](_Slot/Github_087_Github/Github_087_Github.md) | `.github/` | CI/CD |
 | [`Claude_088_Claude`](_Slot/Claude_088_Claude/Claude_088_Claude.md) | `.claude/` | agent config |
@@ -49,7 +48,7 @@ Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường ch
 | [`Pipelines_124_Domain`](_Slot/Pipelines_124_Domain/Pipelines_124_Domain.md) | `pipelines/<domain>/` | scripts grouped by source/domain |
 | [`Notebooks_125_Notebooks`](_Slot/Notebooks_125_Notebooks/Notebooks_125_Notebooks.md) | `notebooks/` | exploratory analysis |
 | [`Fixtures_126_Fixtures`](_Slot/Fixtures_126_Fixtures/Fixtures_126_Fixtures.md) | `fixtures/` | small sample data |
-| [`Assets_127_Assets`](_Slot/Assets_127_Assets/Assets_127_Assets.md) | `assets/` | theme / logo / bảng màu report |
+| [`Assets_127_Assets`](_Slot/Assets_127_Assets/Assets_127_Assets.md) | `assets/` | theme / logo / report colours |
 | [`Scripts_128_Scripts`](_Slot/Scripts_128_Scripts/Scripts_128_Scripts.md) | `scripts/` | automation: pull / fill / upload, and setting up the repo's own machine |
 | [`Data_129_Extract`](_Slot/Data_129_Extract/Data_129_Extract.md) | `data/extract/` | raw pulls shared by cases |
 | [`Data_130_Adhoc`](_Slot/Data_130_Adhoc/Data_130_Adhoc.md) | `data/adhoc/` | loose files for a quick check |
@@ -61,6 +60,6 @@ Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường ch
 | [`Root_136_Principles`](_Slot/Root_136_Principles/Root_136_Principles.md) | `.` | the general principles of the structure standard |
 | [`Root_141_Stignore`](_Slot/Root_141_Stignore/Root_141_Stignore.md) | `.stignore` | what Syncthing never carries to another machine |
 
-| Host note · Ghi chú host | About · Về |
+| Host note | About |
 |---|---|
 | [`GUI`](_Host/GUI/GUI.md) | the agent runs in a stand-alone app |

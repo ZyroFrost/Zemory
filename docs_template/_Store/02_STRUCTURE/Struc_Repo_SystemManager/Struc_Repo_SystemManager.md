@@ -1,13 +1,13 @@
 ---
 id: Struc_Repo_SystemManager
 name: repo-system-manager
-version: 8
+version: 9
 profile: app
 label: SYSTEM-MANAGER
-intro: : repo quản một hệ nhiều app — quyết khung và chuẩn của các app và repo dữ liệu app nó quản
-ask: ; repo điều phối nhiều app cùng một hệ là SYSTEM-MANAGER
-index-role: mục lục slot do máy sinh lúc sync, không sửa tay
-trigger: tạo · đổi tên · dời folder · hỏi "thứ này để đâu" · `conform` báo lệch
+intro: : the repo that manages one system of many apps — it decides the frame and the standard of the apps and app-data repos it manages
+ask: ; a repo that coordinates many apps of one system is SYSTEM-MANAGER
+index-role: the table of contents of the slots, written by the machine at sync, never edited by hand
+trigger: creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch
 checked: [Struc_Region_Workspace, Struc_Repo_Dept, Struc_Repo_App, Struc_Repo_WorkspaceManager]
 installs: [bin/_python.cmd, config/runtime.json]
 ---

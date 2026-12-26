@@ -2,7 +2,7 @@
 id: Skill_Harness_Grill
 aka: grill
 name: harness-grill
-version: 13
+version: 14
 type: process
 description: Clarify an ambiguous request before doing any work - stop, read what can be read, then ask one question at a time with your own proposal attached. Use whenever a request is ambiguous, uses terms with several meanings, lacks facts, has undefined scope, carries an unstated assumption, contains contradictory demands, or precedes a hard-to-undo action. Vietnamese triggers - "grill", "chưa rõ", "làm sao", "ý là gì", or any request you cannot execute correctly without guessing.
 ---
@@ -43,5 +43,5 @@ description: Clarify an ambiguous request before doing any work - stop, read wha
   decided by the agent, not asked.
 - Picking the broadest reading, running with it, sorting it out later.
 
-## Implements · Thi hành luật
-- `Rule_Keys_08_ClarifyFirst` — the question-by-question process · quy trình hỏi từng câu
+## Implements
+- `Rule_Keys_08_ClarifyFirst` — the question-by-question process

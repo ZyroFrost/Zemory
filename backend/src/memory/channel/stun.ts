@@ -26,7 +26,7 @@
  * (`74.125.250.129`), so the first run hit it twice and then the five probes after that **all timed out**.
  * Reading that as *"the network blocks"* is completely wrong: asking that same IP again with a new socket after
  * 5 seconds, it answered in **107 ms** — that is the **server's rate limit**, not
- * the network's. Five probes all failing in one direction ⇒ suspect the YARDSTICK (`02_RULES §BA LUẬT ĐO ②`).
+ * the network's. Five probes all failing in one direction ⇒ suspect the YARDSTICK (`Rule_Gate_11_VerifyClaims`).
  */
 import dgram from "node:dgram";
 import net from "node:net";
@@ -150,7 +150,7 @@ export interface StunResolution {
  *
  * Returns the list of MISSES too: without it `asked = 0` reads as *"asked and nobody
  * answered"*, while the truth is **nobody was asked yet**. That is exactly the lying surface
- * `02_RULES §Hành xử` forbids, and it burned one real diagnosis.
+ * `Rule_Keys_22_FailLoud` forbids, and it burned one real diagnosis.
  */
 export async function resolveStunServersDetailed(
   hostports: readonly string[] = PUBLIC_STUN_SERVERS,

@@ -1,8 +1,8 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
-# Rule_Gate_92_NameGrammar — Every name on HS follows a declared pattern
+# Rule_Gate_92_NameGrammar — Mọi tên trên HS theo một khuôn đã khai
 
 ## Luật là gì
 Mọi thứ mang tên trên HS theo một khuôn trong bảng dưới: kệ · lớp · chương · phần · folder và file trong phần · bộ · trường `name:`.
@@ -58,8 +58,8 @@ Tên chưa có khuôn thì không tự đặt: người giao việc chốt khuô
   (công cụ ghi file, `mkdir`, chuyển hướng, đích sao chép/di chuyển) mà tên không khớp bảng thì bị chặn trước khi ghi, dùng chính
   `harness-names.ts`; không có cờ gỡ. Tên đã có trên đĩa để phép kiểm HS xét (Do 1-3).
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_29_CodeLanguage` — names are ASCII English · tên viết tiếng Anh ASCII
-- Related · Liên quan: `Rule_Gate_85_ProposeChecked` — a new part names what it was weighed against · phần mới nêu thứ đã đối chiếu
-- Related · Liên quan: `Root_136_Principles` — the naming principles inside a repo · nguyên tắc đặt tên trong repo
-- Implements · Thi hành: `Skill_Harness_Structure` — how to propose a name · cách đề xuất tên
+## Liên kết
+- Liên quan: `Rule_Gate_29_CodeLanguage` — tên viết tiếng Anh ASCII
+- Liên quan: `Rule_Gate_85_ProposeChecked` — phần mới nêu thứ đã đối chiếu
+- Liên quan: `Root_136_Principles` — nguyên tắc đặt tên trong repo
+- Thi hành: `Skill_Harness_Structure` — cách đề xuất tên

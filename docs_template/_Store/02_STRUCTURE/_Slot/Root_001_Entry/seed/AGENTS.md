@@ -1,40 +1,49 @@
 # <PROJECT>
 
-> ⛔ **Mở repo này để LÀM VIỆC, hay chỉ để THAM KHẢO?** Repo đang làm không phải repo này ⇒ CHỈ ĐỌC: không sửa / tạo /
-> xoá file ở đây; không chạy lệnh `zemory` với cwd ở đây (lệnh ghi như `init` · `sync` · `reindex` · `archive` ·
-> `memory scan` · `hook` ghi vào repo này và kho nhớ). Repo này có thể đang có phiên agent khác làm việc. Muốn tham khảo
-> ⇒ đọc rồi áp vào repo của mình. Thật sự cần ghi vào đây ⇒ hỏi trước.
+> ⛔ **Is this repo open to WORK in, or only to LOOK SOMETHING UP?** The repo you are working for is another one ⇒ READ
+> ONLY: edit, create, delete no file here; run no `zemory` command with its cwd here (commands that write, such as `init` ·
+> `sync` · `reindex` · `archive` · `memory scan` · `hook`, write into this repo and into Global Memory). Another agent session
+> may be at work in this repo. To borrow something ⇒ read it, then apply it in your own repo. A write here is really needed ⇒
+> ask first.
 
-Repo này dùng harness của zemory, hệ **<STRUC_LABEL>**<STRUC_INTRO>. Luật · hiến pháp · cấu trúc · quy trình nằm trong
-`docs/agent/`, mỗi luật và mỗi slot một folder; file này chỉ chỉ đường.
+This repo uses the zemory harness, system **<STRUC_LABEL>**<STRUC_INTRO>. Its laws · constitution · structure · procedures
+are in `docs/agent/`, one folder per law and per slot; this file only shows the way.
 
-## Vào việc
-1. **Chưa có `docs/.harness.json`?** ⇒ hỏi trước: dự án là APP hay NON-APP (không tự đoán<STRUC_ASK>). <STRUC_LABEL> ⇒
+**Language:** everything written for agents is English; answers to the person are in the person's language.
+
+## Start of work
+1. **No `docs/.harness.json` yet?** ⇒ ask first: is the project APP or NON-APP (never guess<STRUC_ASK>). <STRUC_LABEL> ⇒
    <STRUC_KITS>;
-   rồi `zemory doctor` xanh. Thiếu lệnh `zemory` ⇒ cài bằng một lệnh PowerShell:
-   `irm <ZEMORY_RAW>/backend/scripts/install.ps1 | iex` (đặt `$env:ZEMORY_DIR` trước — hỏi nếu chưa rõ thư mục cài; kho
-   nhớ không nằm trong thư mục cài). Tab Code của Claude Desktop không đọc PowerShell profile ⇒ cài xong mở lại app.
-   - Init xong ⇒ viết hiến pháp: mỗi khung trong `docs/agent/01_LAW/_Cons/` có `Cons.md` mẫu; viết lại cho sản phẩm này
-     (`status: written`) hoặc ghi `status: n/a` kèm lý do. `zemory conform` đỏ tới khi viết đủ.
-   - Rồi liệt kê một lần mọi luật `docs/agent/01_LAW/_Rule/Rule_*/` (tên đầy đủ) và hỏi giữ · sửa · bỏ. Bỏ một luật =
-     thêm `retired: true` vào đầu file luật, giữ folder và số (`Rule_Gate_10_DestructiveOps`). Chưa trả lời ⇒ giữ mặc định.
-2. **Luật tự đến, không phải đọc trước** — mỗi loại một đường:
-   - `Core` và `Keys` (luật phán đoán) cùng hiến pháp của repo: phiên mới phải đọc chúng trước mọi việc (guard đọc-trước nêu
-     đúng danh sách và chặn mọi lời gọi trừ Read, cả câu trả lời cuối lượt, cho tới khi đọc xong); sau mỗi lần nén, lõi luật được chèn lại nguyên văn;
-   - `Keys` còn nhắc lại một dòng khi câu gõ trúng từ khoá của luật đó;
-   - `Gate` chặn đúng lúc định làm sai — câu chặn mang tên đầy đủ và đường dẫn tới luật; agent đọc luật đó rồi mới làm tiếp.
-3. **Đọc `docs/agent/04_TODO.md`** và mọi `Cons.md` đã viết trước khi làm.
-4. **Tra khi cần, không đọc hết:** luật `docs/agent/01_LAW/_Rule/` · hiến pháp `docs/agent/01_LAW/_Cons/` · cấu trúc
-   `docs/agent/02_STRUCTURE/` (`INDEX.md`: <STRUC_INDEX_ROLE>; slot ở `_Slot/`) · lịch sử `zemory changelog search` (phủ cả
-   `docs/archive/`) · thiết kế `zemory plan search "<vùng>"` trước khi đề xuất hay đổi thiết kế một vùng. Không thấy
-   một việc trong `04_TODO`/`05_CHANGES` không có nghĩa là chưa từng có — tra archive trước khi kết luận.
-5. Luật chung (`01_LAW/_Rule/`) là sàn cho mọi repo; hiến pháp (`01_LAW/_Cons/`) của repo chỉ siết thêm, không nới.
+   then `zemory doctor` green. No `zemory` command ⇒ install it with one PowerShell command:
+   `irm <ZEMORY_RAW>/backend/scripts/install.ps1 | iex` (set `$env:ZEMORY_DIR` before it — ask when the install folder is not
+   known; Global Memory does not live in the install folder). The Code tab of Claude Desktop does not read the PowerShell
+   profile ⇒ reopen the app after the install.
+   - After init ⇒ write the constitution: every frame in `docs/agent/01_LAW/_Cons/` has a template `Cons.md`; rewrite it for
+     this product (`status: written`) or set `status: n/a` with the reason. `zemory conform` stays red until all are written.
+   - Then list once every law of `docs/agent/01_LAW/_Rule/Rule_*/` (full names) and ask: keep · change · drop. Dropping a law =
+     `retired: true` in the header of its file, the folder and the number stay (`Rule_Gate_10_DestructiveOps`). No answer yet ⇒
+     the defaults stay.
+2. **The laws come to you, each kind its own way:**
+   - the repo's written constitution and every law that no hook, gate or keyword reminder holds (`Core`): a new session reads
+     them before anything else (the read-first guard names the exact list and blocks every call but Read, the closing answer of
+     the turn included, until all are read); after every compaction they are put back word for word. The list stays short: a
+     law leaves it once it has a hook, and `zemory conform` names it when it grows past its cap (`core-size`);
+   - `Keys` (laws of judgement) remind with one line when a typed sentence holds the law's words;
+   - `Gate` blocks at the moment the wrong thing is about to happen — the block carries the law's full name and path; read that
+     law, then go on.
+3. **Read `docs/agent/04_TODO.md`** and every written `Cons.md` before working.
+4. **Look up when needed, not all of it:** laws `docs/agent/01_LAW/_Rule/` · constitution `docs/agent/01_LAW/_Cons/` ·
+   structure `docs/agent/02_STRUCTURE/` (`INDEX.md`: <STRUC_INDEX_ROLE>; slots in `_Slot/`) · history `zemory changelog search`
+   (covers `docs/archive/` too) · design `zemory plan search "<area>"` before proposing or changing the design of an area. A
+   thing that is not in `04_TODO`/`05_CHANGES` may still have existed — look in the archive before concluding.
+5. The shared laws (`01_LAW/_Rule/`) are the floor of every repo; the repo's constitution (`01_LAW/_Cons/`) only tightens them,
+   never loosens them.
 
-## Mở khi trúng trigger — chưa trúng thì không mở
-Mở một skill = đọc nguyên file đó. Host tự nạp skill theo `description`; bảng này là đường dự phòng.
+## Open on a trigger — no trigger, do not open
+Opening a skill = reading that whole file. The host loads skills by their `description`; this table is the fallback.
 
-| Mở khi | Đọc |
+| Open when | Read |
 |---|---|
-| <STRUC_TRIGGER> | `docs/agent/02_STRUCTURE/INDEX.md` + slot liên quan |
-| hỏi repo có quy trình gì · thêm/bớt skill | `docs/agent/03_SKILLS/INDEX.md` |
+| <STRUC_TRIGGER> | `docs/agent/02_STRUCTURE/INDEX.md` + the slots concerned |
+| asked which procedures the repo has · adding or removing a skill | `docs/agent/03_SKILLS/INDEX.md` |
 <SKILL_TRIGGERS>

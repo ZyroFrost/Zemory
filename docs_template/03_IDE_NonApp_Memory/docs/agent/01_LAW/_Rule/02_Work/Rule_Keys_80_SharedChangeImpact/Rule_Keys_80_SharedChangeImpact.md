@@ -1,10 +1,10 @@
 ---
 id: Rule_80
 name: shared-change-impact
-version: 8
+version: 9
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact @v8 #38f484706407
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact @v9 #f819ce79f238
 ---
 # Rule_Keys_80_SharedChangeImpact — Changing something shared: name and handle every place that uses it
 
@@ -40,6 +40,6 @@ of them. Fixing one place that uses a source and leaving the others is a fault.
   (`Rule_Gate_83_HarnessFromStore`).
 - Do 1-6; judgment: whether the list of places is whole and each was handled is read from the change; `graph_impact` gives the list where zemory is present.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — impact of a harness part across repos · tác động của một phần harness lên các repo
-- Related · Liên quan: `Rule_Gate_35_OneHome` — one source, many places that use it · một nguồn, nhiều nơi dùng
+## Links
+- Related: `Rule_Gate_83_HarnessFromStore` — impact of a harness part across repos
+- Related: `Rule_Gate_35_OneHome` — one source, many places that use it

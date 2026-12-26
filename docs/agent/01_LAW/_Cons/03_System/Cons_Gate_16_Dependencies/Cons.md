@@ -2,21 +2,21 @@
 frame: Cons_Gate_16_Dependencies
 status: written
 ---
-# Phụ thuộc và môi trường
+# Dependencies and environment
 
-## Bắt buộc
-- Node.js `>=20.11 <25` — engine của `package.json`.
-- SQLite qua `better-sqlite3` + `sqlite-vec` — GM là một file SQLite (điều 18).
-- Model nhúng EmbeddingGemma qua `@huggingface/transformers`, chạy local — không có thì recall rơi về FTS (điều 9).
-- Windows là nền chính; bản Docker trên WSL là đường cài thứ hai (skill `install-switch`).
+## Required
+- Node.js `>=20.11 <25` — `engines` in `package.json`.
+- SQLite through `better-sqlite3` + `sqlite-vec` — GM is one SQLite file (article 18).
+- The embedding model EmbeddingGemma through `@huggingface/transformers`, run locally — without it recall falls back to FTS (article 9).
+- Windows is the main platform; the Docker build on WSL is the second way to install (skill `install-switch`).
 
-## Không có mã nguồn
-Google Drive for desktop (thư mục kênh chung) — hỏng thì máy vẫn nối nhau qua đường P2P; Drive chỉ là đường dự phòng.
+## No source code
+Google Drive for desktop (the shared channel folder) — when it breaks, the machines still reach each other over P2P; Drive is only the fallback.
 
-## Môi trường dùng chung
-Hai máy đã ghép đôi (laptop · PC) — đo phiên bản daemon (`/ping`) và trạng thái nối trước khi đo đồng bộ; đồng hồ hai máy phải khớp
-(`w32tm /stripchart`) trước khi so mốc giờ.
+## Shared environment
+Two paired machines (laptop · PC) — measure the daemon version (`/ping`) and the connection state before measuring sync; the two clocks must agree
+(`w32tm /stripchart`) before times are compared.
 
-## Hệ cũ
-Harness kiểu file (sáu file đánh số trong `docs/agent/`) — chỉ đọc để đối chiếu ở `docs/archive/file-harness-2026-11-22/`; giữ tới khi
-mọi repo đã chuyển sang harness thư mục.
+## Old system
+The file harness (six numbered files in `docs/agent/`) — read only, for comparison, in `docs/archive/file-harness-2026-11-22/`; kept until
+every repo has moved to the folder harness.

@@ -1,8 +1,8 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
-# Rule_Keys_22_FailLoud — A failure must show
+# Rule_Keys_22_FailLoud — Lỗi phải hiện ra
 
 ## Luật là gì
 Lỗi không bao giờ được giấu: nền chết thì bề mặt dừng theo hoặc báo lỗi thấy được; chặng chết thì chuỗi dừng với mã thoát khác 0;
@@ -24,3 +24,6 @@ sản phẩm ghi dở là lỗi và không giao đi.
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu nói tới pipeline, job, chạy nền, treo hay crash thì hiện luật này; phần còn lại là phán đoán.
 - Do 1-3; judgment: bề mặt có lộ ra khi phần nền chết không, một bước có tự nêu tên khi hỏng không và sản phẩm có trọn vẹn không, đọc từ thiết kế và lần chạy của từng chương trình.
+
+## Liên kết
+- Liên quan: `Rule_Gate_01_DoneMeansRun` — chạy dở không phải xong

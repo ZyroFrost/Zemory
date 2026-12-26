@@ -1,14 +1,13 @@
-# <PROJECT> — Structure index · Mục lục cấu trúc
+# <PROJECT> — Structure index
 
-<!-- zemory:generated · written by sync from the parts in this folder; never edited by hand · máy sinh lúc sync, không sửa tay -->
+<!-- zemory:generated · written by sync from the parts in this folder; never edited by hand -->
 
-Structure · Cấu trúc: [`Struc_Repo_App`](Struc_Repo_App/Struc_Repo_App.md) — APP
+Structure: [`Struc_Repo_App`](Struc_Repo_App/Struc_Repo_App.md) — APP
 
 Before creating, renaming or moving a folder, open the slot whose path holds it. A folder no slot covers is proposed to HS
 (`Rule_Gate_85_ProposeChecked`).
-Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường chứa nó. Thư mục không slot nào phủ thì đề xuất lên HS.
 
-| Slot | Path · Đường | Holds · Chứa |
+| Slot | Path | Holds |
 |---|---|---|
 | [`Root_001_Entry`](_Slot/Root_001_Entry/Root_001_Entry.md) | `AGENTS.md` · `CLAUDE.md` | the harness entry |
 | [`Backend_002_Backend`](_Slot/Backend_002_Backend/Backend_002_Backend.md) | `backend/` | the server side: our own code + entry |
@@ -79,7 +78,7 @@ Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường ch
 | [`Frontend_069_Config`](_Slot/Frontend_069_Config/Frontend_069_Config.md) | `frontend/config/` | default UI settings that ship |
 | [`Frontend_070_Util`](_Slot/Frontend_070_Util/Frontend_070_Util.md) | `frontend/util/` | pure helpers (client) |
 | [`Frontend_071_Types`](_Slot/Frontend_071_Types/Frontend_071_Types.md) | `frontend/types/` | types used only by the client |
-| [`Frontend_072_Public`](_Slot/Frontend_072_Public/Frontend_072_Public.md) | `frontend/public/` | file tĩnh serve thẳng |
+| [`Frontend_072_Public`](_Slot/Frontend_072_Public/Frontend_072_Public.md) | `frontend/public/` | static files served as they are |
 | [`DocsVisual_073_DocsVisual`](_Slot/DocsVisual_073_DocsVisual/DocsVisual_073_DocsVisual.md) | `docs_visual/` | visual views for people |
 | [`DocsPublic_074_DocsPublic`](_Slot/DocsPublic_074_DocsPublic/DocsPublic_074_DocsPublic.md) | `docs_public/` | public media for the README |
 | [`Config_075_Config`](_Slot/Config_075_Config/Config_075_Config.md) | `config/` | config files the operator edits |
@@ -92,7 +91,7 @@ Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường ch
 | [`Bin_082_Bin`](_Slot/Bin_082_Bin/Bin_082_Bin.md) | `bin/` | CLI entry / launchers |
 | [`Root_083_ReadmeMd`](_Slot/Root_083_ReadmeMd/Root_083_ReadmeMd.md) | `README.md` | the repo's introduction |
 | [`Root_084_License`](_Slot/Root_084_License/Root_084_License.md) | `LICENSE` | licence |
-| [`Root_085_Gitignore`](_Slot/Root_085_Gitignore/Root_085_Gitignore.md) | `.gitignore` | danh sách ignore |
+| [`Root_085_Gitignore`](_Slot/Root_085_Gitignore/Root_085_Gitignore.md) | `.gitignore` | the ignore list |
 | [`Root_086_Gitattributes`](_Slot/Root_086_Gitattributes/Root_086_Gitattributes.md) | `.gitattributes` | eol + LFS |
 | [`Github_087_Github`](_Slot/Github_087_Github/Github_087_Github.md) | `.github/` | CI/CD |
 | [`Claude_088_Claude`](_Slot/Claude_088_Claude/Claude_088_Claude.md) | `.claude/` | agent config |
@@ -126,6 +125,6 @@ Trước khi tạo, đổi tên hay dời thư mục, mở slot có đường ch
 | [`Frontend_178_Features`](_Slot/Frontend_178_Features/Frontend_178_Features.md) | `frontend/features/` | the interface cut by feature |
 | [`Frontend_179_Phone`](_Slot/Frontend_179_Phone/Frontend_179_Phone.md) | `frontend/phone/` | the entry of the bundled phone interface |
 
-| Host note · Ghi chú host | About · Về |
+| Host note | About |
 |---|---|
 | [`IDE`](_Host/IDE/IDE.md) | the agent inside a code editor |

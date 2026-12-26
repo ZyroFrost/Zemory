@@ -143,7 +143,7 @@ def value_colour(card, theme):
 
 
 def image_visual(vid, parent, key, item, x, y, s):
-    """A Desktop-shaped image visual (khuôn: a department repo White the company logo - image.sourceFile + fit 'Fill', no background/border)."""
+    """A Desktop-shaped image visual (the mould: a department repo White the company logo - image.sourceFile + fit 'Fill', no background/border)."""
     return {
         '$schema': 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json',
         'name': vid,

@@ -103,7 +103,7 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
       // counts its lines) ⇒ zemory inserting into them would edit the project's property. Claude Code already gets the
       // instruction through the TOOL DESCRIPTION (`tools/index.ts`, the rule "description = instruction" settled 2026-08-02c).
       memoCandidates: [],
-      memoWhy: "AGENTS.md/CLAUDE.md do harness làm chủ — không tự chèn; lời dặn đã nằm trong mô tả tool",
+      memoWhy: "the harness owns AGENTS.md/CLAUDE.md — nothing is inserted; the instructions stand in the tool descriptions",
       memoScope: "project",
     },
     {
@@ -114,7 +114,7 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
       key: "mcpServers",
       scope: "user",
       memoCandidates: [],
-      memoWhy: "không có file chỉ dẫn thường trực — lời dặn đi theo mô tả tool",
+      memoWhy: "no standing instruction file — the instructions travel with the tool descriptions",
       memoScope: "user",
     },
     {
@@ -217,9 +217,9 @@ export function agentTargets(projectRoot: string): AgentTarget[] {
 /** Agents that CANNOT be declared via the table above — give name + reason instead of skipping silently.
  *  Silence makes the user think zemory does not support them; saying it lets them know to declare by hand. */
 export const UNSUPPORTED: { id: string; why: string }[] = [
-  { id: "codex", why: "cấu hình là TOML (config.toml), không phải JSON — cần bộ ghi riêng" },
-  { id: "opencode", why: "dùng khoá `mcp` với khuôn entry khác (`type: local`), không phải `mcpServers`" },
-  { id: "pi", why: "nối bằng plugin package, không qua file cấu hình MCP" },
+  { id: "codex", why: "its config is TOML (config.toml), not JSON — it needs a writer of its own" },
+  { id: "opencode", why: "it uses the key `mcp` with another entry shape (`type: local`), not `mcpServers`" },
+  { id: "pi", why: "connected by a plugin package, not by an MCP config file" },
 ];
 
 /** Portable launch line: the one a repo file (`.mcp.json`) carries to every machine. */

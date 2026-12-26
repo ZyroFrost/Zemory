@@ -2,12 +2,12 @@
 id: Slot_72
 aka: 03-72
 name: public
-version: 4
+version: 5
 path: frontend/public/
 ---
-# Frontend_072_Public public — file tĩnh serve thẳng
+# Frontend_072_Public public — static files served as they are
 
-- Vai trò: File tĩnh serve thẳng: favicon, robots.txt, manifest PWA, service-worker.
+- Role: Static files served as they are: favicon, robots.txt, PWA manifest, service worker.
 
 ## Check
 

@@ -2,11 +2,11 @@
 id: Rule_4
 aka: 02-4
 name: scratch-files
-version: 18
+version: 19
 kind: judgment
 code: 03_Safety
 checked: [Rule_Gate_10_DestructiveOps, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v18 #984e52df9b3c
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles @v19 #98a135d44e37
 ---
 # Rule_Gate_04_ScratchFiles — A scratch file has a way out
 
@@ -53,7 +53,7 @@ deleted once used. A session keeps at most 5 scratch files at a time.
 - Do 8; judgment: whether a trial run that wrote outward was cleaned everywhere it wrote is read from those places, listed again.
 - Do 5, 7; no duty: they say what is not cleaning and what needs no asking.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — deleting goes through approval · xoá phải được duyệt
-- Related · Liên quan: `Rule_Gate_44_RepoScope` — a folder outside the repo · thư mục ngoài repo
-- Related · Liên quan: `Skill_PBI_Pbip` — the long-path case of report files · ca đường dài của file báo cáo
+## Links
+- Related: `Rule_Gate_10_DestructiveOps` — deleting goes through approval
+- Related: `Rule_Gate_44_RepoScope` — a folder outside the repo
+- Related: `Skill_PBI_Pbip` — the long-path case of report files

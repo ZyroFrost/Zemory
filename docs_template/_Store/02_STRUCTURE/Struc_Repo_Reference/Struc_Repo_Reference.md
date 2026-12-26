@@ -1,13 +1,13 @@
 ---
 id: Struc_Repo_Reference
 name: repo-reference
-version: 3
+version: 4
 profile: non-app
 label: REFERENCE
-intro: : repo tham chiếu dùng chung — bảng thuật ngữ, hồ sơ hệ cũ, khuôn báo cáo gốc; chỉ để tra, không chạy việc
-ask: ; repo chỉ để các repo khác tra cứu là REFERENCE
-index-role: mục lục slot do máy sinh lúc sync, không sửa tay
-trigger: tạo · đổi tên · dời folder · hỏi "thứ này để đâu" · `conform` báo lệch
+intro: : the shared reference repo — glossary, records of the old systems, original report templates; for looking up only, no work runs in it
+ask: ; a repo other repos only look things up in is REFERENCE
+index-role: the table of contents of the slots, written by the machine at sync, never edited by hand
+trigger: creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch
 checked: [Struc_Region_Workspace, Struc_Repo_Dept, Struc_Repo_NonApp]
 ---
 # Struc_Repo_Reference

@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # session-open — mở phiên và vào việc ngay
@@ -130,5 +130,5 @@ việc, đúng thứ tự, không hỏi.
 - Liên quan: `Skill_Harness_SessionClose` — chốt phiên ghi thứ skill này đọc
 - Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — báo phiên khác địa chỉ mới
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_106_ResumeUnclosed` — a new session beside an unclosed one says so first · phiên mới thấy phiên cũ chưa chốt thì báo trước tiên

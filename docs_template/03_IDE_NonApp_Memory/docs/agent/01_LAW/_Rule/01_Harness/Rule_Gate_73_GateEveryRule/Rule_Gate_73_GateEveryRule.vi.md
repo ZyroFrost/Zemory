@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Gate_73_GateEveryRule — Mọi bổn phận trong harness có chốt máy ngay trong folder của nó; chữ không bao giờ là chốt
@@ -68,3 +68,8 @@ phần, và mọi bước của luật, có bổn phận mà chưa có chốt ch
 - Thêm hai nhãn cho một dòng của phần này: `no duty: <lý do>` cho bước chỉ giới hạn, định nghĩa hay chỉ đường (không có gì để làm
   sai), và `repo gate: <báo hỏng cái gì>` cho bước mà script kiểm riêng của repo báo hỏng. `zemory gates` đếm hai loại này tách khỏi
   phán đoán (Do 8).
+
+## Liên kết
+- Thi hành: `Skill_Harness_RuleGate` — cách phân loại luật và dựng chốt
+- Liên quan: `Rule_Gate_61_HookSafetyNet` — hook đỡ, chữ quyết
+- Liên quan: `Rule_Gate_86_LawLayersAgree` — các tầng luật nối với nhau

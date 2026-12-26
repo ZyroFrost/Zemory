@@ -1,7 +1,7 @@
 ---
 id: Rule_84
 name: pbip-open-check
-version: 11
+version: 12
 kind: action
 code: 05_Domain
 ---
@@ -47,6 +47,6 @@ of the repo.
 - Do 3, 4; judgment: Do 3 bounds what blocks the opening, and the strict page is a setting of the repo; nothing to block.
 - Do 3, 4; no duty: they describe how the check itself behaves.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_PBI_Pbip` — the report gate and how to fix what it finds · cổng báo cáo và cách sửa lỗi nó tìm ra
-- Implements · Thi hành: `Skill_PBI_Legacy` — where a report file lives and how it is converted there · file report nằm ở đâu và cách chuyển ngay tại đó
+## Links
+- Implements: `Skill_PBI_Pbip` — the report gate and how to fix what it finds
+- Implements: `Skill_PBI_Legacy` — where a report file lives and how it is converted there

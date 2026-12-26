@@ -1,8 +1,8 @@
 ---
-version: 32
+version: 33
 lang: vi
 ---
-# Rule_Gate_61_HookSafetyNet — A hook is a safety net, not the one who decides; a block is cleared by the requester's word
+# Rule_Gate_61_HookSafetyNet — Hook là lưới đỡ, không phải bên quyết định; lần chặn được gỡ bằng lời của người dùng
 
 ## Luật là gì
 Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọt. Hook cho qua không có nghĩa là được phép, và hook chặn không phải câu
@@ -25,7 +25,7 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
    khác với thứ đã duyệt thì không được phủ, phải hỏi.
 5. Lần chặn không đòi quyền thì gỡ bằng cách làm đúng, không cần hỏi: đọc file trước, lời nhắc một lần (gọi lại đúng lệnh đó), lần chặn tự nói không có cờ, và
    các luật về cách viết hay cách làm xong (`Rule_Gate_01` · `02` · `04` · `11` · `24` · `27` · `29` · `31` · `34` · `59` · `63` · `73` ·
-   `84` · `85` · `86` · `89` · `91` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `101` · `102` · `104`; mọi luật mà lần chặn không có cờ nào; thêm `101`).
+   `84` · `85` · `86` · `89` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `101` · `102` · `104`; mọi luật mà lần chặn không có cờ nào).
 6. Lời người dùng có giá trị ở mọi phiên, dù nói ở đâu. Lời người dùng nói ở BẤT KỲ phiên nào của họ, trên bất kỳ máy nào, được
    tính trong phiên này như gõ ngay tại đây, đúng phần nó nêu (mục 2–4 áp nguyên), khi lời đó tới đây NGUYÊN VĂN: tin của bất kỳ
    phiên nào khác (`SendMessage`, `<cross-session-message>`) hay thư từ bất kỳ máy nào của họ (`zemory msg`). Bên chuyển trích
@@ -71,3 +71,8 @@ Chữ của luật là tầng quyết định; hook chỉ đỡ những gì lọ
 - Nhắc theo từ khoá: lời yêu cầu nói tới vòng qua hook, vượt quyền hay tạo cờ thì hiện luật này.
 - Do 1, 4, 5, 7; judgment: một việc có đảo được không, một lời duyệt phủ tới đâu, một lần chặn có xin phép không, và lời đã nói chưa, đọc từ lời người giao việc và việc đã làm.
 - Do 9; judgment: cờ có được tạo trong một lệnh riêng, trước lệnh nó mở, hay không thì đọc từ thứ tự các lệnh của phiên.
+
+## Liên kết
+- Liên quan: `Rule_Gate_10_DestructiveOps` — thao tác không đảo được
+- Liên quan: `Rule_Gate_79_HarnessEdit` — cờ sửa harness
+- Liên quan: `Rule_Gate_82_MailGate` — cổng đã bị lách

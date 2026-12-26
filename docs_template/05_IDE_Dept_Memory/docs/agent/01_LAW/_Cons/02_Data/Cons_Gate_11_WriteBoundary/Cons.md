@@ -2,13 +2,13 @@
 frame: Cons_Gate_11_WriteBoundary
 status: template
 ---
-# Ranh giới ghi
+# The write boundary
 
-## Được ghi vào
-<hệ · vùng> — <loại thao tác>
+## May write to
+<system · area> — <kind of action>
 
-## Đổi cấu trúc chỉ qua
-<đường duy nhất>
+## Structure changes only through
+<the one way>
 
-## Chỉ chạy khi có lệnh
-<thao tác ghi cần người dùng ra lệnh trong phiên>
+## Runs only on command
+<writes the person must order in the session>

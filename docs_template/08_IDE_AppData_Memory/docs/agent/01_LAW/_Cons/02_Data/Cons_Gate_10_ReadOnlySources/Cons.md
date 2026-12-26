@@ -2,13 +2,13 @@
 frame: Cons_Gate_10_ReadOnlySources
 status: template
 ---
-# Nguồn ngoài chỉ đọc
+# Outside sources are read-only
 
-## Nguồn
+## Sources
 
-| Nguồn | Loại | Server | Cách đọc được phép |
+| Source | Kind | Server | Allowed way of reading |
 |---|---|---|---|
-| <tên> | <cơ sở dữ liệu · API · thư mục · hộp thư> | <máy chủ SQL, hoặc —> | <chỉ SELECT · chỉ GET · quyền người đăng nhập> |
+| <name> | <database · API · folder · mailbox> | <SQL server, or —> | <SELECT only · GET only · the signed-in person's rights> |
 
-## Ngoại lệ ghi
-<không có> | <vùng · thao tác · ai là chủ>
+## Write exceptions
+<none> | <area · action · who owns it>

@@ -1,5 +1,5 @@
 {
-  "trigger": "tin nhắn đầu tiên của phiên (hook nhắc tự bật) · \"làm tiếp\" · \"đọc docs\" · \"vào việc\" · \"mở phiên\"",
+  "trigger": "the first message of a session (the hook reminds by itself) · asked to continue · to read the docs · to get to work",
   "prompt": {
     "kind": "open",
     "re": "(đọc (lại |hết )?docs|vào việc|mở phiên|phiên mới rồi)|\\b(lam tiep|tiep tuc)\\b",

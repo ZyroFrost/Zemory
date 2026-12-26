@@ -3,7 +3,7 @@ id: Skill_App_AssetsPull
 aka: dev-assets-pull
 name: app-assets-pull
 replaces: [Skill_Dev_AssetsPull]
-version: 3
+version: 4
 type: process
 installs: [scripts/assets_pull.mjs]
 checked: [Skill_App_Base, Skill_PBI_Base, Skill_Task_Pull]
@@ -60,6 +60,5 @@ again.
 
 `node scripts/assets_pull.mjs --check` green: every copy matches the source.
 
-## Implements · Thi hành luật
-- `Rule_Gate_35_OneHome` — one source for a shared logo, icon or colour; every repo copies from it, none keeps its own edit · một
-  nguồn cho logo, icon, màu dùng chung; mọi repo chép từ đó, không repo nào tự sửa bản của mình
+## Implements
+- `Rule_Gate_35_OneHome` — one source for a shared logo, icon or colour; every repo copies from it, none keeps its own edit

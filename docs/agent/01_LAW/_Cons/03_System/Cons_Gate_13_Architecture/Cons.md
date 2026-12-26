@@ -2,14 +2,14 @@
 frame: Cons_Gate_13_Architecture
 status: written
 ---
-# Kiến trúc
+# Architecture
 
-## Các lớp
-Ghi nhận (`memory/adapters`, hook) → GM (`memory/db.ts` qua hàng đợi ghi) → lớp dẫn xuất (FTS · vector · graph · digest) → bề mặt
-(CLI · daemon HTTP · MCP · UI)
+## Layers
+Capture (`memory/adapters`, hooks) → GM (`memory/db.ts` through the write queue) → derived layers (FTS · vectors · graph · digests) → surfaces
+(CLI · HTTP daemon · MCP · UI)
 
-## Không được vượt
-- Lớp ghi nhận không gọi model, không nhúng vector, không gọi mạng (điều 10, `rule-gates ⑪`).
-- Không lớp nào của `backend/src` gọi endpoint model (điều 6, `rule-gates ⑩`).
-- Bề mặt không ghi thẳng vào GM: mọi lượt ghi đi qua hàng đợi ghi (điều 18).
-- Lớp dẫn xuất không được thành nguồn: không ghi ngược vào `messages`/`sessions` (điều 3, `rule-gates ①`).
+## Not to be crossed
+- The capture layer calls no model, embeds no vector, makes no network call (article 10, `rule-gates ⑪`).
+- No layer of `backend/src` calls a model endpoint (article 6, `rule-gates ⑩`).
+- A surface never writes straight into GM: every write goes through the write queue (article 18).
+- A derived layer never becomes a source: it does not write back into `messages`/`sessions` (article 3, `rule-gates ①`).

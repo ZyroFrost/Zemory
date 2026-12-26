@@ -1,5 +1,5 @@
 {
-  "trigger": "đưa task lên VM · tự động hoá task · đặt lịch trên VM",
+  "trigger": "putting a task on the VM · automating a task · scheduling on the VM",
   "prompt": {
     "kind": "task-vm-automation",
     "re": "\\b(len vm|tren vm|tu dong hoa task|dat lich|vm_deploy)\\b",

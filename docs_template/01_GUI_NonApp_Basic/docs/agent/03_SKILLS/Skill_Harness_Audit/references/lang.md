@@ -1,160 +1,160 @@
-# mặt ⑫ — NGÔN NGỮ CỦA MÃ: cách ĐO
+# face ⑫ — LANGUAGE OF THE CODE: how to MEASURE it
 
-> **NORM ở `Rule_Gate_29_CodeLanguage` · `Rule_Gate_31_NoBrokenVietnamese`** (luật chung mọi app). Ở đây chỉ có
-> **cách đo** và **bẫy báo oan**. Luật nói PHẢI ĐÚNG GÌ; file này nói ĐO THẾ NÀO cho khỏi báo oan.
-> Máy chạy: `node .claude/skills/harness-audit/scripts/lang_scan.mjs . [--all]` — phép Ⓐ Ⓑ Ⓒ.
-> Phép Ⓓ (song ngữ) đo riêng vì phải bám đúng chỗ để dict của repo.
+> **The NORM is in `Rule_Gate_29_CodeLanguage` · `Rule_Gate_31_NoBrokenVietnamese`** (shared laws of every app). Here there is only
+> **how to measure** and **the traps of false alarms**. The law says WHAT MUST BE RIGHT; this file says HOW TO MEASURE without a false alarm.
+> Run: `node .claude/skills/harness-audit/scripts/lang_scan.mjs . [--all]` — checks Ⓐ Ⓑ Ⓒ.
+> Check Ⓓ (two languages) is measured apart, because it has to follow the place where the repo keeps its dict.
 
-## Bốn phép
+## The four checks
 
-**Ⓐ TÊN FILE · THƯ MỤC — chỉ ASCII tiếng Anh.** Quét mọi thành phần đường dẫn của `git ls-files`:
-bắt ký tự ngoài ASCII, và bắt âm tiết Việt mất dấu (`bao_cao.ts` · `du-lieu/`). Tên đã theo chuẩn
-đặt tên của `02_STRUCTURE` thì phép này im.
+**Ⓐ NAMES OF FILES · FOLDERS — ASCII English only.** Scan every path component of `git ls-files`:
+catch characters outside ASCII, and Vietnamese syllables without their marks (`bao_cao.ts` · `du-lieu/`). Names that already follow
+the naming standard of `02_STRUCTURE` leave this check silent.
 
-**Ⓑ ĐỊNH DANH — chỉ ASCII tiếng Anh.** Biến · hằng · hàm · lớp · kiểu · khoá cấu hình. **Phải bóc
-chú thích và chuỗi TRƯỚC khi quét**, xem bẫy ①. Bắt hai dạng: ký tự ngoài ASCII (`chặnNhầm`), và
-tiếng Việt mất dấu ghép lại (`THAN_TOI_DA` · `soLuongBanGhi`).
+**Ⓑ IDENTIFIERS — ASCII English only.** Variables · constants · functions · classes · types · config keys. **Comments and strings must be
+stripped BEFORE the scan**, see trap ①. Two forms are caught: characters outside ASCII (`chặnNhầm`), and
+Vietnamese without marks joined together (`THAN_TOI_DA` · `soLuongBanGhi`).
 
-**Ⓒ TIẾNG VIỆT KHÔNG DẤU — cấm ở MỌI file.** Chú thích code · docstring · tên test · plan · docs ·
-chuỗi sinh máy · JSON cấu hình. Một dòng chỉ hợp lệ khi **hoặc** là tiếng Anh, **hoặc** là tiếng
-Việt CÓ DẤU. Dòng đã có dấu ⇒ bỏ qua ngay, không xét tiếp.
+**Ⓒ VIETNAMESE WITHOUT MARKS — forbidden in EVERY file.** Code comments · docstrings · test names · plans · docs ·
+generated strings · config JSON. A line is valid only when it is **either** English **or**
+Vietnamese WITH its marks. A line that has marks ⇒ skipped at once, not looked at further.
 
-**Ⓓ SONG NGỮ UI — đủ HAI ĐẦU.** Bốn số phải đo, không số nào thay được số nào:
-1. **Cân dict**: tập khoá `vi` và `en` phải BẰNG NHAU. Lệch = người dùng đổi sang EN vẫn thấy
-   tiếng Việt và **không lỗi nào nổ** — hàm `t()` lặng lẽ rơi về `vi`.
-2. **Khoá dùng mà chưa khai**: mọi `data-i18n` · `data-i18n-title` · `-ph` · `-hint` trong markup,
-   cộng mọi `t('…')` trong script, phải có trong dict. Thiếu ⇒ UI hiện trần cái KHOÁ.
-3. **Khoá chết**: khai trong dict mà không ai gọi ⇒ gỡ. Phải kể cả khoá **truyền qua biến**
-   (`{doc:'f.doc.x'}` rồi `t(item.doc)`), nếu không sẽ báo oan hàng loạt.
-4. **Chữ Việt nằm thẳng trong markup KHÔNG có móc i18n** ⇒ lỗi thật (đổi ngôn ngữ không đè được).
+**Ⓓ UI IN TWO LANGUAGES — BOTH ENDS complete.** Four numbers to measure, none stands in for another:
+1. **Balanced dict**: the key sets of `vi` and `en` must be EQUAL. A difference = a reader who switches to EN still sees
+   Vietnamese and **no error shows** — the function `t()` silently falls back to `vi`.
+2. **Keys used but not declared**: every `data-i18n` · `data-i18n-title` · `-ph` · `-hint` in the markup,
+   plus every `t('…')` in the script, must be in the dict. Missing ⇒ the UI shows the bare KEY.
+3. **Dead keys**: declared in the dict and called by nobody ⇒ remove. Keys **passed through a variable** count
+   (`{doc:'f.doc.x'}` then `t(item.doc)`), otherwise there are false alarms by the dozen.
+4. **Vietnamese text straight in the markup with NO i18n hook** ⇒ a real fault (changing the language cannot replace it).
 
-## Bẫy báo oan — lượt đo đầu sai gần hết
+## Traps of false alarms — the first measurement was nearly all wrong
 
-· **① Không bóc chú thích/chuỗi thì phép Ⓑ vừa BÁO OAN vừa BỎ SÓT.** Bản đầu báo 4 hit — cả 4 là
-  chữ `const` nằm trong chú thích tiếng Việt (`const —`) — và **bỏ sót 9 định danh thật**
-  (`chặnNhầm` · `tênFile` · `phảiChặn` · `lọt` ở `backend/test/guard-tool-matrix.test.mjs`). Bóc
-  chú thích + chuỗi xong mới đảo được cả hai chiều. *Đây đúng kiểu "thước sai, không phải N thiết
-  kế sai" — `Rule_Gate_11_VerifyClaims` ②.*
-· **② Đồng âm Anh–Việt làm dòng tiếng Anh thuần bị bắt.** `do · so · can · ten · ban · van · no ·
-  to · in · on` vừa là từ tiếng Anh vừa là âm tiết Việt mất dấu. Không trừ chúng ra thì một câu
-  tiếng Anh chuẩn cũng đủ 3 "âm tiết Việt". Đo được: 627 → **616** hit sau khi trừ.
-· **③ Một âm tiết yếu KHÔNG phải bằng chứng.** Nhiều âm tiết Việt vốn không mang dấu (`minh` ·
-  `nhanh` · `song` · `cho`). Ngưỡng đang dùng: **1 âm tiết hạng A** (không có cách đọc nào không
-  dấu) **hoặc 4 âm tiết hạng B** trong cùng một dòng.
-· **④ Nhãn nằm ở thẻ CON của phần tử CÓ móc.** Phép Ⓓ.4 báo 2 hit, **cả 2 oan**: `<b>Quét sâu</b>`
-  nằm trong `<div data-i18n="mem.scanHint">`, mà `applyI18n` thay nguyên `innerHTML` của thẻ cha.
-  Phải xét **tổ tiên** trước khi kết luận thiếu móc. (Cùng họ với bẫy *caption* ở mặt ⑪.)
-· **⑤ Regex theo DÒNG đếm hụt dict.** Dict của repo này nhồi hàng chục khoá mỗi dòng; bắt
-  `^\s*'key':` chỉ lấy khoá ĐẦU mỗi dòng ⇒ đếm ra 83 khoá thay vì **638**, rồi đẻ ra 169 "khoá
-  thiếu" ma. Quét theo **toàn khối**, không theo dòng.
-· **⑥ Bộ dò bỏ sót tham số và biến destructure.** `const [nhãn, command] of …` không lọt lưới
-  `const\s+<tên>`. Biết trước giới hạn này còn hơn tin một số 0 giả — soi tay phần tên tham số khi
-  file đang bị đụng tới.
-· **⑦ Ⓒ chỉ soi CHÚ THÍCH trong file mã, không soi chuỗi.** Cố ý (chuỗi thường là dữ liệu), nhưng nó
-  là một lỗ có thật: chuỗi sinh ra `policy.json` viết bằng Việt mất dấu **không bị bắt ở nguồn** —
-  chỉ lộ ra ở file JSON sinh ra. Đụng file sinh mã thì soi tay phần chuỗi.
-· **⑧ Ngưỡng bỏ sót dòng thưa từ khoá.** Hai dòng chú thích ngay cạnh nhau có thể một dòng bị bắt,
-  dòng kia lọt (chỉ 2–3 từ khoá). Khi đã quyết dọn một file thì **đọc cả khối**, đừng sửa đúng những
-  dòng máy chỉ.
-· **⑨ Dòng XUỐNG HÀNG của một đoạn có dấu bị bắt oan.** `hai kho.` là đuôi của câu tiếng Việt có dấu
-  ở dòng trên. Xét cả đoạn trước khi phán một dòng cụt.
-· **⑩ Base64 đánh vần ra âm tiết Việt.** Icon nhúng trong `tray.ts` ăn 5 "hit" — đã miễn trong máy dò
-  bằng luật *chuỗi ≥60 ký tự base64 thì bỏ qua*.
-· **⑪ MỘT âm tiết yếu LẶP nhiều lần không phải bằng chứng.** Một hàng bảng viết `cho qua` bốn lần
-  vượt ngưỡng "4 âm tiết hạng B" chỉ bằng **một** từ. Máy dò nay đếm **âm tiết KHÁC NHAU**.
-· **⑫ Máy dò chỉ soi file `git ls-files` — file CHƯA add thì vô hình.** Đúng ý (không soi rác tạm),
-  nhưng nhớ: vừa tạo file mới mà chưa `git add` thì một lượt quét sạch **không nói gì về nó**.
+· **① Without stripping comments/strings, check Ⓑ gives FALSE ALARMS and MISSES at once.** The first version reported 4 hits — all 4 were
+  the word `const` inside a Vietnamese comment (`const —`) — and **missed 9 real identifiers**
+  (`chặnNhầm` · `tênFile` · `phảiChặn` · `lọt` in `backend/test/guard-tool-matrix.test.mjs`). Only stripping
+  comments + strings first turned both directions around. *This is exactly "the ruler is wrong, not N wrong
+  designs" — `Rule_Gate_11_VerifyClaims` ②.*
+· **② English–Vietnamese homographs get plain English lines caught.** `do · so · can · ten · ban · van · no ·
+  to · in · on` are English words and also Vietnamese syllables without marks. If they are not taken out, a correct English
+  sentence alone holds 3 "Vietnamese syllables". Measured: 627 → **616** hits after taking them out.
+· **③ One weak syllable is NOT evidence.** Many Vietnamese syllables have no marks by nature (`minh` ·
+  `nhanh` · `song` · `cho`). The threshold in use: **1 syllable of tier A** (no valid reading without
+  marks) **or 4 syllables of tier B** in the same line.
+· **④ The label sits in a CHILD tag of an element that HAS the hook.** Check Ⓓ.4 reported 2 hits, **both false**: `<b>Quét sâu</b>`
+  sits inside `<div data-i18n="mem.scanHint">`, and `applyI18n` replaces the whole `innerHTML` of the parent.
+  Look at the **ancestors** before concluding that a hook is missing. (Same family as the *caption* trap of face ⑪.)
+· **⑤ A regex by LINE undercounts the dict.** The dict of this repo packs dozens of keys into each line; matching
+  `^\s*'key':` takes only the FIRST key of a line ⇒ 83 keys counted instead of **638**, and 169 phantom "missing
+  keys" were born. Scan the **whole block**, not by line.
+· **⑥ The detector misses parameters and destructured variables.** `const [nhãn, command] of …` slips through
+  `const\s+<name>`. Knowing this limit beforehand is better than trusting a false 0 — look at parameter names by hand when
+  a file is being touched.
+· **⑦ Ⓒ reads only the COMMENTS of code files, not the strings.** On purpose (strings are often data), but it
+  is a real hole: a string that generates `policy.json` in Vietnamese without marks is **not caught at the source** —
+  it shows only in the generated JSON. When touching a file that generates code, read its strings by hand.
+· **⑧ The threshold misses lines with few keywords.** Of two neighbouring comment lines one may be caught and
+  the other slip through (only 2–3 keywords). Once a file is to be cleaned, **read the whole block**, do not fix only the
+  lines the machine points at.
+· **⑨ A WRAPPED line of a paragraph with marks is a false alarm.** `hai kho.` is the tail of a Vietnamese sentence with marks
+  on the line above. Look at the whole paragraph before judging a stub.
+· **⑩ Base64 spells out Vietnamese syllables.** The icon embedded in `tray.ts` took 5 "hits" — exempted in the detector
+  by the rule *a base64 string of ≥60 characters is skipped*.
+· **⑪ ONE weak syllable REPEATED many times is not evidence.** A table row with `cho qua` four times
+  passes the threshold "4 syllables of tier B" with just **one** word. The detector now counts **DISTINCT syllables**.
+· **⑫ The detector reads only the files of `git ls-files` — a file NOT yet added is invisible.** As intended (temporary junk is not read),
+  but remember: after making a new file without `git add`, a clean scan **says nothing about it**.
 
-## Archive — sửa được, nhưng chỉ được THÊM DẤU
+## Archive — may be corrected, but only by ADDING MARKS
 
-`docs/archive/` **có bị quét**. `Docs_005_Agent` cấm sửa/xoá entry cũ, nhưng **bỏ dấu vào
-lại không thêm cũng không bớt thông tin** — cùng một câu, chỉ là đọc được.
-Đổi *nội dung* một entry thì vẫn cấm. Một đợt đã phục hồi **39 dòng** (36 ở `05_CHANGES` · 3 ở
-`04_TODO`), số dòng không đổi, kèm dựng lại dấu phân cách đã hỏng vì mojibake cũ (`???`→`—` ·
-`??`→`·` hoặc `§` tuỳ ngữ cảnh).
+`docs/archive/` **is scanned**. `Docs_005_Agent` forbids editing or deleting an old entry, but **putting the marks
+back neither adds nor removes information** — the same sentence, only readable.
+Changing the *content* of an entry stays forbidden. One pass restored **39 lines** (36 in `05_CHANGES` · 3 in
+`04_TODO`), the number of lines unchanged, and rebuilt the separators broken by an old mojibake (`???`→`—` ·
+`??`→`·` or `§` by context).
 
-## Cứu chữ đã bị lưu mã hoá hai lần
+## Rescuing text that was encoded twice
 
-Đọc lại bằng UTF-8 mà chữ vẫn hỏng (`Rule_Gate_31_NoBrokenVietnamese` Do 2) ⇒ cứu từng ký tự: mã hoá mỗi ký tự bằng cp1252,
-năm mã cp1252 không có (0x81 0x8D 0x8F 0x90 0x9D) đi thẳng thành byte, rồi giải mã các byte bằng UTF-8.
+Read again as UTF-8 and the text is still broken (`Rule_Gate_31_NoBrokenVietnamese` Do 2) ⇒ rescue it character by character: encode each character with cp1252,
+the five codes cp1252 does not have (0x81 0x8D 0x8F 0x90 0x9D) go straight to bytes, then decode the bytes as UTF-8.
 
-## Lúc SỬA hàng loạt — ba cái bẫy đã trả giá trong một đợt dọn
+## When FIXING in bulk — three traps paid for in one clean-up
 
-· **`$&` trong chuỗi THAY THẾ của `String.replace` NỞ ra thành đoạn vừa khớp.** Một bản dịch chứa
-  `$&` đã tự nhân đôi tiêu đề và làm hỏng cú pháp file. Dùng **hàm thay thế** (`replace(from, () => to)`).
-  *Trớ trêu: file bị hỏng đúng là file test dạy rằng `$&` không được nở.*
-· **Escape rơi một tầng khi đi qua JSON/heredoc.** `LocalCache\\Roaming` trong JSON về còn một dấu
-  `\` ⇒ eslint `no-useless-escape`. Viết bản dịch ra **TSV bằng Write tool**, đừng nhét qua shell.
-· **Đổi tên test an toàn vì `run-tests.mjs` đọc tên ĐỘNG từ file** — nhưng nó đòi tên **duy nhất
-  trong một file** và dạng `test("…")`; lệch là nó rơi về chạy cả file trong một tiến trình.
+· **`$&` in the REPLACEMENT string of `String.replace` EXPANDS into the matched text.** A translation holding
+  `$&` duplicated a title by itself and broke the syntax of the file. Use a **replacement function** (`replace(from, () => to)`).
+  *Ironically the broken file was the very test that teaches that `$&` must not expand.*
+· **Escapes lose one layer on the way through JSON/heredoc.** `LocalCache\\Roaming` in JSON arrives with a single
+  `\` ⇒ eslint `no-useless-escape`. Write translations to a **TSV with the Write tool**, do not push them through the shell.
+· **Renaming tests is safe because `run-tests.mjs` reads the names LIVE from the file** — but it wants names **unique
+  within one file** and in the form `test("…")`; otherwise it falls back to running the whole file in one process.
 
-## MÁY DÒ TỪNG NÓI DỐI. Bốn lỗ, đều đã vá, đều có ca âm
+## THE DETECTOR USED TO LIE. Four holes, all patched, all with negative cases
 
-Bảng "sau đợt dọn = 0" ngay dưới đây **đã sai** lúc nó được ghi. Không phải vì repo sạch, mà vì
-phép đo hỏng. Đây là bài học đắt nhất của mặt ⑫: **một gate xanh chỉ đáng tin bằng ca âm của nó.**
+The table "after the clean-up = 0" below **was already wrong** when it was written. Not because the repo was clean, but because
+the measurement was broken. This is the dearest lesson of face ⑫: **a green gate is only as trustworthy as its negative case.**
 
-| Lỗ | Triệu chứng | Vá |
+| Hole | Symptom | Patch |
 |---|---|---|
-| ① Mặt **định danh** mượn bộ `EN` của văn xuôi | `EN` sinh ra để chặn báo oan trên câu tiếng Anh, nên nó miễn `danh` · `sach` · `tong` · `ngay` · `gio` · `dong` · `loi` — và miễn luôn cho tên biến. `danhDauTrich` · `tongCa` · `cauHoi` · `dapAn` · gần trọn `popover.js` đều lọt. Báo **37**, sự thật **~350**. | Mặt định danh (và tên file) có bộ riêng `A_ID` / `EN_ID`. |
-| ② Cả **dòng** được miễn vì MỘT chữ có dấu | `if (DIACRITIC.test(text)) return`. Nên `"MOT BEN chiu trach nhiem khoang cach — khoi ĐI SAU"` vô hình suốt một đợt dọn, chỉ vì chữ `ĐI`. | Bỏ riêng các TỪ đã có dấu rồi chấm phần còn lại. Trên dòng trộn **chỉ tier A được tính** — tiếng Việt đúng chính tả vẫn chứa `cho` · `khi` · `chi` · `ra` không dấu, nên đếm tier B ở đó là vô nghĩa. |
-| ③ Chỉ đọc dòng **MỞ** khối | Thân docstring nhiều dòng và thân `/* */` không được đọc. `build_access_xlsx.py:7` nằm bốn dòng bên trong docstring, vô hình. Riêng một repo lộ thêm ~40 dòng. | Mang trạng thái `inBlock` xuống từng dòng. |
-| ④ Tier A có bốn từ **không thuộc tier A** | `giai` · `toan` · `hoan` · `khoan` ĐỀU là âm tiết hợp lệ không dấu (`giai đoạn` · `khoan thai` · `hoan nghênh`). Vô hại khi còn lỗ ②; lỗ ② vừa vá là chúng báo oan ngay trên ca âm. | Hạ xuống tier B. |
+| ① The **identifier** check borrowed the `EN` set of prose | `EN` was made to stop false alarms on English sentences, so it exempts `danh` · `sach` · `tong` · `ngay` · `gio` · `dong` · `loi` — and exempted them for variable names too. `danhDauTrich` · `tongCa` · `cauHoi` · `dapAn` · nearly all of `popover.js` slipped through. Reported **37**, the truth **~350**. | The identifier check (and file names) has sets of its own, `A_ID` / `EN_ID`. |
+| ② A whole **line** was exempted because ONE word had marks | `if (DIACRITIC.test(text)) return`. So `"MOT BEN chiu trach nhiem khoang cach — khoi ĐI SAU"` stayed invisible through a whole clean-up, only because of the word `ĐI`. | Take out only the WORDS that have marks, then score what remains. On a mixed line **only tier A counts** — correctly spelled Vietnamese still holds `cho` · `khi` · `chi` · `ra` without marks, so counting tier B there means nothing. |
+| ③ Only the line that OPENS a block was read | The body of a multi-line docstring and the body of `/* */` were not read. `build_access_xlsx.py:7` sat four lines inside a docstring, invisible. One repo alone showed ~40 more lines. | Carry the state `inBlock` down through the lines. |
+| ④ Tier A held four words **that are not tier A** | `giai` · `toan` · `hoan` · `khoan` are ALL valid syllables without marks (`giai đoạn` · `khoan thai` · `hoan nghênh`). Harmless while hole ② was open; once ② was patched they gave false alarms on the negative case itself. | Moved down to tier B. |
 
-**Thứ tự các bước là một phần của phép đo.** Bản vá ② đầu tiên lọc từ-có-dấu **trước** khi bóc dữ
-liệu ⇒ chữ `Mì` mang theo backtick mở của `` `[Mì tr?n dac biet]` `` bay mất, ruột lộ ra
-và bị chấm là văn xuôi cẩu thả. **Bóc dữ liệu trước, lọc dấu sau.**
+**The order of the steps is part of the measurement.** The first patch of ② filtered the words with marks **before** stripping
+the data ⇒ the word `Mì`, which carried the opening backtick of `` `[Mì tr?n dac biet]` ``, was thrown away, the inside came out
+and was scored as careless prose. **Strip the data first, filter the marks after.**
 
-**Ca âm bắt buộc:** chạy mặt định danh trên một cây mã chắc chắn tiếng Anh (`backend/src`). Lần đầu
-nó ra 22 hit, **21 trong đó là chữ `doc`** — `doc` (đọc) được thêm vào bộ từ mà không tính tới `doc`
-là "document", đầy rẫy trong code. Gỡ `doc` ⇒ còn đúng 1 hit, và đó là vi phạm THẬT (`coNoiDung`).
-Không có ca âm này thì bộ từ mới đã đi ra 20 repo kèm 21 báo oan mỗi lượt quét.
+**The mandatory negative case:** run the identifier check on a code tree that is surely English (`backend/src`). The first time
+it gave 22 hits, **21 of them the word `doc`** — `doc` (`đọc`) had been added to the word set without thinking of `doc`
+as "document", which is all over code. `doc` removed ⇒ exactly 1 hit left, and that one was a REAL breach (`coNoiDung`).
+Without this negative case the new word set would have gone out to 20 repos with 21 false alarms per scan.
 
-## Số nền 17 REPO — SAU khi vá máy dò (so lần sau vào đây)
+## Baseline of 17 REPOS — AFTER the detector was patched (compare with this next time)
 
-Đây là con số đáng tin, vì nó đo bằng máy dò đã qua bốn bản vá ở mục trên. Bảng cũ phía
-dưới nói "0" ở mọi ô — nó sai, và sai theo hướng dễ chịu.
+These are the trustworthy numbers, measured with the detector that went through the four patches above. The old table
+below says "0" in every cell — it is wrong, and wrong in the comfortable direction.
 
-| Phép | Hit khi máy dò còn hỏng | Sự thật khi máy dò đã vá | Còn lại sau đợt dọn |
+| Check | Hits while the detector was broken | The truth once the detector was patched | Left after the clean-up |
 |---|---|---|---|
-| Ⓐ tên file | 0 | **22** | **0** |
-| Ⓑ định danh | 0 | **302** (hai repo: 260 · 38) | **3** |
-| Ⓒ không dấu | 0 | **197 dòng** | **22 dòng** |
+| Ⓐ file names | 0 | **22** | **0** |
+| Ⓑ identifiers | 0 | **302** (two repos: 260 · 38) | **3** |
+| Ⓒ without marks | 0 | **197 lines** | **22 lines** |
 
-13/17 repo sạch tuyệt đối cả ba mặt. Phần còn lại là miễn trừ có lý do, ghi ở §Miễn trừ:
-`bang` tiếng Anh trong một repo (3) · tên sheet Excel `QUYEN` và một chuỗi thử trong một repo (4) ·
-từ điển thuật ngữ đang gạch bỏ cách viết sai + log watchdog trích nguyên văn (6) · hai chỗ đang
-có phiên agent khác giữ file, cố ý không đụng (hai repo: 9 · 3).
+13/17 repos are fully clean on all three checks. The rest are exemptions with a reason, written in §Exemptions:
+the English `bang` in one repo (3) · the Excel sheet name `QUYEN` and one test string in one repo (4) ·
+a glossary that strikes out wrong spellings + a watchdog log quoted verbatim (6) · two places where
+another agent session held the files, deliberately not touched (two repos: 9 · 3).
 
-**Bài học lớn nhất của đợt này:** `guard.cjs` sinh máy từng chiếm 72% số dòng mất dấu, sửa một
-chỗ là sạch 9 repo — nhưng thứ tốn công nhất lại là **~350 định danh mà máy dò không thấy**. Khi
-gate và mắt người lệch nhau một bậc độ lớn, tin mắt người trước, rồi đi sửa gate.
+**The biggest lesson of this pass:** the generated `guard.cjs` once made up 72% of the lines without marks, and one fix in one
+place cleaned 9 repos — yet what took the most work was the **~350 identifiers the detector did not see**. When
+the gate and a human eye differ by an order of magnitude, trust the eye first, then go and fix the gate.
 
-## Số nền một repo (bảng CŨ, giữ để đối chiếu)
+## Baseline of one repo (the OLD table, kept for comparison)
 
-| Phép | Đã quét | Hit lúc đầu | Sau đợt dọn |
+| Check | Scanned | Hits at first | After the clean-up |
 |---|---|---|---|
-| Ⓐ tên file | 834 thành phần đường dẫn | 0 | **0** |
-| Ⓑ định danh | 13.625 khai báo / 446 file mã | 9 (một file test) | **0** |
-| Ⓒ không dấu | 145.683 dòng / 789 file | 616 (28 file) | **0** |
-| Ⓓ song ngữ | 638 khoá × 2 dict · 201 khoá markup · 332 khoá `t()` | 2 (oan cả 2) | **0** |
-| tên test tiếng Việt | 1.199 tên / 165 file | 962 | **0** |
+| Ⓐ file names | 834 path components | 0 | **0** |
+| Ⓑ identifiers | 13,625 declarations / 446 code files | 9 (one test file) | **0** |
+| Ⓒ without marks | 145,683 lines / 789 files | 616 (28 files) | **0** |
+| Ⓓ two languages | 638 keys × 2 dicts · 201 markup keys · 332 `t()` keys | 2 (both false) | **0** |
+| Vietnamese test names | 1,199 names / 165 files | 962 | **0** |
 
-**Đọc bảng cho đúng:** 72% của Ⓒ từng dồn vào **một chỗ** — `guard.cjs` sinh máy cố ý viết ASCII vì
-sợ encoding console. Lối thoát đó đã bị bãi bỏ: sợ encoding thì viết **tiếng Anh**. Sửa
-`guard-gen.ts` rồi `zemory hook guard` là sạch cả ba file (nguồn nhúng · bản sinh · bản ship cowork)
-— nhưng `backend/test/template-parity.test.mjs` so **TỪNG BYTE**, nên phải sinh lại **rồi chép sang
-cowork trong CÙNG một lượt**, và `BOOTSTRAP.md` ghim SỐ DÒNG nên phải cập nhật manifest theo.
+**Read the table rightly:** 72% of Ⓒ was once gathered in **one place** — the generated `guard.cjs`, written in ASCII on purpose for
+fear of the console encoding. That way out has been abolished: afraid of the encoding ⇒ write **English**. Fixing
+`guard-gen.ts` and running `zemory hook guard` cleans all three files (the embedded source · the generated build · the build shipped to cowork)
+— but `backend/test/template-parity.test.mjs` compares **EVERY BYTE**, so it must be generated again **and copied to
+cowork in the SAME pass**, and `BOOTSTRAP.md` pins the NUMBER OF LINES, so its manifest is updated too.
 
-## Miễn trừ — KHÔNG tính là lỗi
+## Exemptions — NOT counted as faults
 
-· **Tên do người khác đặt** giữ nguyên từng ký tự: cột Excel · trường API · tên file nguồn
-  (`"Kich thuoc khu dat"`). Đổi là loader không tìm thấy. Đây là DỮ LIỆU, không phải định danh.
-· **Thuật ngữ kỹ thuật** giữ nguyên (`Recall` · `FTS5` · `vector` · `embed` · `token`).
-· **Chuỗi render ra tài liệu / nhãn UI** theo luật của docs/UI, không theo luật code.
-· `skills/write-docx/references/*` (ở bất kỳ tầng nào) — mẫu Python cố ý viết ASCII (đã miễn trong máy dò).
-· **`attic/` và bản đã bàn giao** — ảnh chụp đông cứng; tên file CHÍNH LÀ biên bản của thứ đã giao.
-· **Từ đồng âm Anh–Việt phải xử theo NGHĨA, không theo mặt chữ.** Một repo có cả hai trong cùng
-  mã: `.rc-bang` / `.upd-bang` / `_setBang` là `bang` TIẾNG ANH (dấu `!`, `⚠`) — giữ; còn
-  `dwOpenBang` / `dwBackBang` là `bảng` — đổi, và bằng chứng nằm ngay tại chỗ: nhãn nút viết
-  `_L("Bảng", "Table")`. Máy dò không phân biệt được; người phải đọc mã rồi quyết.
-· **Trích nguyên văn** lời người khác hoặc log máy — thêm dấu vào là sửa lời người khác.
+· **Names given by others** stay character for character: Excel columns · API fields · names of source files
+  (`"Kich thuoc khu dat"`). Changed, the loader finds nothing. This is DATA, not an identifier.
+· **Technical terms** stay (`Recall` · `FTS5` · `vector` · `embed` · `token`).
+· **Strings rendered into documents / UI labels** follow the law of docs/UI, not the law of code.
+· `skills/write-docx/references/*` (at any level) — Python samples written in ASCII on purpose (already exempt in the detector).
+· **`attic/` and delivered builds** — frozen snapshots; the file name IS the record of what was delivered.
+· **English–Vietnamese homographs are judged by MEANING, not by their letters.** One repo has both in the same
+  code: `.rc-bang` / `.upd-bang` / `_setBang` is the ENGLISH `bang` (the marks `!`, `⚠`) — keep; while
+  `dwOpenBang` / `dwBackBang` is `bảng` — change, and the evidence is right there: the button label says
+  `_L("Bảng", "Table")`. The detector cannot tell them apart; a reader has to read the code and decide.
+· **Verbatim quotes** of someone else's words or of a machine log — adding marks changes what somebody else said.

@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 18
+version: 19
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v18 #3731ee639894
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v19 #869e2929d615
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Every long or background run beats back to the session on a measured beat
 
@@ -89,9 +89,9 @@ the session that started it, never to another session of the repo.
 - Do 4, 7; judgment: telling the person and fixing after an alarm is read from the reply and the work; Do 7 is an act of zemory's hooks and daemon, not of the agent.
 - Do 5; judgment: whether every outside wait of a command has a bound is a property of its control flow; a pattern over its text cannot tell a bounded wait from an unbounded one, and the wrapper's stall alarm catches the hang that slips.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching · đo nhịp, wrapper, canh, tách khỏi phiên
-- Related · Liên quan: `Rule_Gate_100_NoDeferral` — a long run starts now and is watched · việc dài chạy ngay và được canh
-- Related · Liên quan: `Rule_Keys_03_ShowSteps` — the work shows its steps · làm việc phải hiện từng bước
-- Related · Liên quan: `Rule_Keys_22_FailLoud` — a failure is never hidden · lỗi không bao giờ bị giấu
-- Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done means it ran · xong nghĩa là đã chạy
+## Links
+- Implements: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching
+- Related: `Rule_Gate_100_NoDeferral` — a long run starts now and is watched
+- Related: `Rule_Keys_03_ShowSteps` — the work shows its steps
+- Related: `Rule_Keys_22_FailLoud` — a failure is never hidden
+- Related: `Rule_Gate_01_DoneMeansRun` — done means it ran

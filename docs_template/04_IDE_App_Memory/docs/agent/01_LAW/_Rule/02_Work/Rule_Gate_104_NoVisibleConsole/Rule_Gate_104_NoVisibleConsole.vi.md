@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_104_NoVisibleConsole — Thứ tự chạy tiếp đều chạy ẩn: không cửa sổ console nào nằm lại trên màn hình người dùng

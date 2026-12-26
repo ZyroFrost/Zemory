@@ -2,22 +2,22 @@
 frame: Cons_Gate_14_Access
 status: template
 ---
-# Truy cập và bảo mật
+# Access and security
 
-## Người dùng
-<ai> — <quyền>
+## Who uses it
+<who> — <rights>
 
-## Gác ở
-<lớp> · mặc định <chặn | cho>
+## Guarded at
+<layer> · by default <block | allow>
 
-## Bí mật (tên)
+## Secrets (names)
 
-| Name | File | Dùng để làm gì |
+| Name | File | Use |
 |---|---|---|
-| <TÊN_BIẾN> | <file chứa nó: .env, hoặc file trong _ConfigVault/certs/<repo>/> | <dùng để làm gì> |
+| <VARIABLE_NAME> | <the file that holds it: .env, or a file in _ConfigVault/certs/<repo>/> | <what it is used for> |
 
-## Dữ liệu cá nhân
-<trường> — mã hoá <thuật toán> — khoá ở <đâu> | không có — <lý do>
+## Personal data
+<field> — encrypted with <algorithm> — key kept <where> | none — <reason>
 
-## Phạm vi mạng
-<chỉ máy cục bộ | mạng nội bộ | công khai>
+## Network scope
+<this machine only | internal network | public>

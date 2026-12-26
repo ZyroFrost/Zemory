@@ -2,10 +2,10 @@
 id: Skill_Task_Fill
 aka: fill
 name: task-fill
-version: 15
+version: 16
 type: process
 description: Fill a blank template with real numbers and export the finished deliverable (report, sheet, document). Use when a template exists and the data is ready, or when asked to produce, generate, or make a report from existing figures. Vietnamese triggers - "làm báo cáo", "điền số vào mẫu", "xuất báo cáo", "đổ số liệu", "lên report", "ra file cuối".
-from: _Store/03_SKILLS/Skill_Task_Fill @v15 #51ed5c3b4740
+from: _Store/03_SKILLS/Skill_Task_Fill @v16 #039225609d47
 ---
 
 # fill — fill a template, export the deliverable

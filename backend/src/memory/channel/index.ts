@@ -547,7 +547,7 @@ export interface PunchWaitInfo {
   /** How many rounds have passed — the ONLY number that proves it is still alive, not a `true` flag. */
   rounds: number;
   /** Once there is an outcome keep it so the surface says done/failed, rather than vanishing silently. */
-  outcome?: { won: "goi" | "nhan" | null; error?: string; at: string; received: number; sent: number };
+  outcome?: { won: "call" | "receive" | null; error?: string; at: string; received: number; sent: number };
 }
 
 let punchWait: { info: PunchWaitInfo; stopped: boolean } | null = null;

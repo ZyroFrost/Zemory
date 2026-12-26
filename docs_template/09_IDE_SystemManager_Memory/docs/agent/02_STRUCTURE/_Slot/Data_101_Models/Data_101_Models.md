@@ -2,13 +2,13 @@
 id: Slot_101
 aka: 03-101
 name: models
-version: 4
+version: 5
 path: data/models/
-from: _Store/02_STRUCTURE/_Slot/Data_101_Models @v4 #d336142a0878
+from: _Store/02_STRUCTURE/_Slot/Data_101_Models @v5 #52f7056966a1
 ---
 # Data_101_Models models — model weight
 
-- Vai trò: Model weight của model AI (provider ở `backend/src/ai/`).
+- Role: Weights of AI models (the providers are in `backend/src/ai/`).
 
 ## Check
 

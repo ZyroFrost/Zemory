@@ -1,8 +1,8 @@
 ---
 id: Slot_159
 name: project
-version: 3
-path: _Project/<Nhóm>/<repo>/
+version: 4
+path: _Project/<Group>/<repo>/
 scope: layout
 ---
 # Project_159_Project project — the organisation's projects and applications

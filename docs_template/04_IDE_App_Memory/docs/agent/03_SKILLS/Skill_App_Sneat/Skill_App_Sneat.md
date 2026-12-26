@@ -1,11 +1,11 @@
 ---
 id: Skill_App_Sneat
 name: app-sneat
-version: 6
+version: 7
 type: process
 checked: [Skill_App_Glass, Skill_App_Base, Design_172_Design]
 description: The Sneat kind of an app surface - the layout of the Sneat admin kit as the kit has it (menu, navbar, cards, tables, dialogs), inside one shell shared by every app of a family. Use when a repo declares {"style": "Sneat"} or {"style": "SneatGlass"} in frontend/config/ui.json, or when building, porting or fixing a Sneat surface, its template, its shell or its menus. The Sneat layout with the Glass look is app-sneat-glass. Vietnamese triggers - "kiểu sneat", "khung sneat", "mẫu sneat", "template sneat", "menu theo app", "trang chủ launcher".
-from: _Store/03_SKILLS/Skill_App_Sneat @v6 #dd6ad921cdf4
+from: _Store/03_SKILLS/Skill_App_Sneat @v7 #84d7f494accf
 ---
 
 # app-sneat — the Sneat kind of an app surface
@@ -124,6 +124,6 @@ app's pages.
 - Sizes are written in canvas px (the zoom does the rest); a box sized to the window reads the frame's `--app-w` / `--app-h`,
   not plain `vw` / `vh` (skill app-shell-use).
 
-## Implements · Thi hành luật
-- `Rule_Gate_78_ScreenSizes` — the layout of the Sneat frame for every screen of the list · bố cục của khung Sneat trên mọi cỡ của danh sách
-- `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved on its template before it is ported · kiểu được duyệt trên template trước khi chép sang app
+## Implements
+- `Rule_Gate_78_ScreenSizes` — the layout of the Sneat frame for every screen of the list
+- `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved on its template before it is ported

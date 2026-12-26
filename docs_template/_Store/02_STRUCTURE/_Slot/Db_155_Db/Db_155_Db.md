@@ -1,8 +1,8 @@
 ---
 id: Slot_155
 name: db
-version: 4
-path: _DB_<Hệ>/
+version: 5
+path: _DB_<System>/
 scope: layout
 ---
 # Db_155_Db db — the data repo of one system

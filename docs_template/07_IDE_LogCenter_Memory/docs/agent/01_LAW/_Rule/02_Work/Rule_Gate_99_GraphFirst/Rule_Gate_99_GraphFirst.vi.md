@@ -1,8 +1,8 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
-# Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
+# Rule_Gate_99_GraphFirst — Hỏi graph code trước khi grep code hay sửa một file
 
 ## Luật là gì
 Nơi có zemory, graph code trả lời trong một lần gọi: ai dùng một file, file đó import gì, một thay đổi lan tới đâu. Agent hỏi graph
@@ -40,6 +40,6 @@ trả lời được là lỗi.
 - Nhắc theo từ khoá: yêu cầu sửa, refactor hay dò code thì hiện luật này.
 - Do 2, 5; judgment: mọi nơi import đã được xử lý chưa, và đồ thị có thật không trả lời được không, đọc từ thay đổi và câu trả lời của đồ thị.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_80_SharedChangeImpact` — the list of places a change reaches · danh sách nơi một thay đổi chạm tới
-- Related · Liên quan: `Rule_Keys_81_FollowExistingPattern` — read how the code is used before adding to it · đọc cách code đang được dùng trước khi thêm
+## Liên kết
+- Liên quan: `Rule_Keys_80_SharedChangeImpact` — danh sách nơi một thay đổi chạm tới
+- Liên quan: `Rule_Keys_81_FollowExistingPattern` — đọc cách code đang được dùng trước khi thêm

@@ -1,8 +1,8 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
-# Cons_Gate_09_Purpose — Purpose and the highest priority
+# Cons_Gate_09_Purpose — Mục đích và ưu tiên tối cao
 
 ## Luật là gì
 Mọi repo khai mục đích của mình trong `Cons.md` của khung này: sản phẩm làm gì · cho ai · giải bài toán gì · ưu tiên tối cao khi
@@ -26,3 +26,6 @@ hai mục tiêu xung đột · việc nằm ngoài phạm vi.
 
 ## Máy kiểm
 - `conform` đỏ khi `Cons.md` thiếu, `status` khác `written`, hoặc còn dấu mẫu `<…>`.
+
+## Liên kết
+- Liên quan: `Rule_Gate_86_LawLayersAgree` — `Cons.md` đã điền giữ đủ mục của khung

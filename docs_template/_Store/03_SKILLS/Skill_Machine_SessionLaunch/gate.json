@@ -1,5 +1,5 @@
 {
-  "trigger": "mở session · mở phiên bên · giao cho repo · nhờ phiên bên kia làm",
+  "trigger": "opening a session · opening the session of another repo · handing a task to another repo",
   "prompt": {
     "kind": "session-launch",
     "re": "\\b(mo (session|phien)|mo claude o|mo repo|giao (viec )?cho (repo|phien)|nho phien (ben kia|khac)|phien ben (kia|repo)|mo (1|mot) dong (phien|cmd|session)|mo nhieu (phien|cmd|session)|tuan tu|tung (app|repo|phien|cai) (mot|1))\\b",

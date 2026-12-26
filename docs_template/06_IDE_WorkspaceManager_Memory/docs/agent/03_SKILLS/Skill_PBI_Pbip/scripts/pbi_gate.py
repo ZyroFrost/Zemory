@@ -118,7 +118,7 @@ RULES = [
     ('tab-hole',    'White: inside a tab every 10x10 px spot is covered by a block - blocks of one row end on the same bottom (user 08/10, Delivery)'),
     ('row-wrap', 'White/Red, dw: every text column of a table / matrix fits its text - max(longest warehouse value, header) + padding, half of it (two lines) over ROW_WRAP px; no spare room (Stepped matrix: one shared column) - user 2026-10-14'),
     ('header-wrap', 'a table / matrix with a column header longer than HEADER_WRAP px on one line takes fixed widths: long headers at half their text + padding (two lines), measures >= VALUE_MIN, spread to the frame; auto-size off - user 2026-10-14'),
-    ('narrow-table', 'White: every table / matrix fills its frame - Auto-size behaviour Grow to fit (columnHeaders autoSizeColumnWidth true + columnAdjustment growToFit; Desktop spreads the room over whatever columns the data brings) (user 08/10 Promotion, 14/10 "so với tổng size của chính group chứa")'),
+    ('narrow-table', 'White: every table / matrix fills its frame - Auto-size behaviour Grow to fit (columnHeaders autoSizeColumnWidth true + columnAdjustment growToFit; Desktop spreads the room over whatever columns the data brings) - measured against the size of the group that holds it'),
     ('panel-label', 'White: the label right above a filter-panel slicer says that slicer\'s field caption (user 08/10, Daily Day slicer under "Area Manager")'),
     ('pct-label', 'White: the % line labels are bold, labelPosition Above, without a background box'),
     ('matrix-grid', 'White: a matrix draws horizontal grid lines only'),

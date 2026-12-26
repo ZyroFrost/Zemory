@@ -1,5 +1,5 @@
 {
-  "trigger": "bản red · bản main · dựng report mới · thiết kế mới theo chuẩn",
+  "trigger": "the Red version · the Main version · building a new report · a new design by the standard",
   "prompt": {
     "kind": "pbi-red",
     "re": "\\b(ban red|red report|ban main|report moi|thiet ke moi theo chuan|ban chinh thuc)\\b",

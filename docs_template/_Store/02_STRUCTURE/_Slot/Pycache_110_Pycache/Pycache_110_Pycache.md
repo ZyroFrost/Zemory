@@ -2,13 +2,13 @@
 id: Slot_110
 aka: 03-110
 name: __pycache__
-version: 5
+version: 6
 path: __pycache__/
 checked: [Root_085_Gitignore, Data_094_Data, Rule_Gate_73_GateEveryRule]
 ---
 # Pycache_110_Pycache __pycache__ — cache bytecode Python
 
-- Vai trò: Output sinh ra (bytecode Python) — gitignore.
+- Role: Generated output (Python bytecode) — gitignored.
 
 ## Check
 

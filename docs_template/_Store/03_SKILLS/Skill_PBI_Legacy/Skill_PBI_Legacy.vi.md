@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 
@@ -92,5 +92,5 @@ git status trên thư mục Legacy                    -> rỗng, ngoài lần co
 Muốn chứng minh bản `Classic`/`White` không lệch thiết kế: `diff` thư mục `definition/` của bản đó với
 bản `Legacy` đã chuyển `.pbip`. Lúc mới tách phải ra **0 lệch**.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_84_PbipOpenCheck` — where a report file lives and how it is converted there · file report nằm ở đâu và cách chuyển ngay tại đó

@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_85_ProposeChecked — Dò HS trước khi đề xuất phần mới; sửa một phần có sẵn khi nó nhận được
@@ -53,9 +53,9 @@ người dùng đã yêu cầu.
 - Do 1, 2, 3, 5, 8; judgment: HS đã nói điều đó chưa, phần nào nhận được, ai đã duyệt, và đề xuất chạm tới những ca thật nào, đọc từ HS, Global Memory và lời trao đổi.
 - Do 5; no duty: câu này nhắc lại nghĩa vụ của luật khác.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_RuleGate` — writing a law and its machine check · viết luật và dựng chốt máy
-- Implements · Thi hành: `Skill_Harness_Structure` — proposing a slot or a structure template · đề xuất slot hay template cấu trúc
-- Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — who may change the harness · ai được sửa harness
-- Related · Liên quan: `Rule_Gate_35_OneHome` — one thing, one home · một thứ một nhà
-- Related · Liên quan: `Rule_Gate_86_LawLayersAgree` — a skill's law hangs on a law · luật trong skill phải treo vào luật
+## Liên kết
+- Thi hành: `Skill_Harness_RuleGate` — viết luật và dựng chốt máy
+- Thi hành: `Skill_Harness_Structure` — đề xuất slot hay template cấu trúc
+- Liên quan: `Rule_Gate_83_HarnessFromStore` — ai được sửa harness
+- Liên quan: `Rule_Gate_35_OneHome` — một thứ một nhà
+- Liên quan: `Rule_Gate_86_LawLayersAgree` — luật trong skill phải treo vào luật

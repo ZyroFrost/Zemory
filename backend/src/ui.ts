@@ -195,7 +195,7 @@ function kickRemoteVersionCheck(): void {
     child.on("exit", () => { remoteCheckRunning = false; });
     child.on("error", () => { remoteCheckRunning = false; });
   } catch {
-    remoteCheckRunning = false; /* fail-open — không đo được thì thôi, chip im */
+    remoteCheckRunning = false; /* fail-open: nothing measured, the chip stays quiet */
   }
 }
 // Cache of /check — the Healthy pill must be ready when the window opens, not making the user click Recheck for nothing.
@@ -3402,7 +3402,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
     }
     if (req.method === "POST" && p === "/harness-apply") {
       // The "Update repo" button in the update dialog (user 2026-08-29: *"can it just update right away"*). Writes into ANOTHER repo —
-      // allowed because the user's click itself is the permission, for EXACTLY that repo, EXACTLY that round (02_RULES §Phạm vi).
+      // allowed because the user's click itself is the permission, for EXACTLY that repo, EXACTLY that round (Rule_Gate_44_RepoScope).
       // Does exactly what `zemory sync` + `zemory hook guard` do run inside the repo: fills in MISSING harness files (existing files kept as is —
       // file wins) + regenerates the guard set from the marker + carries standard fixes into existing files (merged, keeping text the repo wrote itself).
       // Does not plug hooks into their runtime.

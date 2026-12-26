@@ -1,7 +1,7 @@
 ---
 id: Rule_86
 name: law-layers-agree
-version: 6
+version: 7
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_35_OneHome, Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact]
@@ -22,7 +22,7 @@ others it is tied to.
    never teaches against the law it implements.
 2. A contradiction found ⇒ the lower layer is fixed to follow the higher, or a change of the higher layer is proposed through HS
    (`Rule_Gate_83_HarnessFromStore`).
-3. Links are written in the body: a law or frame ends with `## Links · Liên kết` (`Implements` · `Repo declares` · `Related`); a
+3. Links are written in the body: a law or frame ends with `## Links` (`Implements` · `Repo declares` · `Related`); a
    skill names the laws it carries out in `## Implements`. Both directions agree.
 4. Changing one layer ⇒ check every layer linked to it (`zemory impact <part>` lists them).
 5. Filling a frame (a constitution, a repo's own text) ⇒ every factual sentence is checked against the skills and the standard
@@ -44,8 +44,8 @@ others it is tied to.
   Both directions of a link need two files changed and stay with conform (Do 3).
 - Do 2, 4, 5; judgment: whether two layers contradict, every linked layer was checked, and a filled sentence holds against the skills, is read from the text; `zemory impact` lists the layers.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Conform` — the check that finds broken links and contradictions · phép kiểm tìm liên kết gãy và mâu thuẫn
-- Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — fixing a higher layer goes through HS · sửa tầng trên đi qua HS
-- Related · Liên quan: `Rule_Gate_35_OneHome` — one home for each piece · mỗi nội dung một nhà
-- Related · Liên quan: `Rule_Keys_80_SharedChangeImpact` — changing a shared part · sửa phần dùng chung
+## Links
+- Implements: `Skill_Harness_Conform` — the check that finds broken links and contradictions
+- Related: `Rule_Gate_83_HarnessFromStore` — fixing a higher layer goes through HS
+- Related: `Rule_Gate_35_OneHome` — one home for each piece
+- Related: `Rule_Keys_80_SharedChangeImpact` — changing a shared part

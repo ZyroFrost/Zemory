@@ -1,8 +1,8 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
-# Rule_Gate_59_ReadFirst — Read before the first action
+# Rule_Gate_59_ReadFirst — Đọc trước việc đầu tiên
 
 ## Luật là gì
 Trước mọi việc trong phiên — một lệnh, một lần tìm, một lần ghi, một tin nhắn, một câu trả lời — agent đọc trọn các luật không có
@@ -48,3 +48,7 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
   thì chốt không thấy. Test `read-first-folder.test.mjs` của zemory.
 - Chốt chỉ tính một skill, mục lục và một slot là đã đọc kể từ lần nén ngữ cảnh gần nhất: thứ đọc trước đó bị đòi lại, và lần ghi
   cần nó bị chặn tới khi đọc xong (Do 4); test `read-first-compact.test.mjs` và `read-first-folder.test.mjs` của zemory.
+
+## Liên kết
+- Liên quan: `Rule_Gate_63_SkillTrigger` — mở skill trước khi làm
+- Liên quan: `Rule_Gate_86_LawLayersAgree` — các tầng đọc ở đây phải khớp nhau

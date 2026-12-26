@@ -1,86 +1,86 @@
-# Bẫy khi sửa `.docx` bằng script — thứ ĐÃ làm hỏng file thật
+# Traps when editing `.docx` by script — things that HAVE broken real files
 
-Mở file này **trước khi** sao vỏ đoạn/bảng, đụng vào field, hay viết chốt kiểm.
-Mỗi mục dưới đây là một lần hỏng thật, không phải lo xa.
+Open this file **before** cloning a paragraph/table, touching a field, or writing a check.
+Each section below is one real breakage, not an excess of caution.
 
-## 1. Sao vỏ đoạn thì BÊ THEO BOOKMARK
+## 1. Cloning a paragraph CARRIES ITS BOOKMARK along
 
-Sao `<w:p>` của một tiêu đề để làm tiêu đề mới ⇒ **bookmark của tiêu đề cũ đi theo**:
-trùng `w:name` **và** trùng `w:id`. Word không báo lỗi, nhưng liên kết mục lục của tiêu đề
-cũ nhảy tới chỗ sai (chỗ nào có bookmark trước thì thắng).
+Clone the `<w:p>` of a heading to make a new heading ⇒ **the bookmark of the old heading comes with it**:
+the same `w:name` **and** the same `w:id`. Word reports nothing, but the table-of-contents link of the old
+heading jumps to the wrong place (the first place with that bookmark wins).
 
-**Sao xong phải gỡ ngay** `bookmarkStart`/`bookmarkEnd` cũ rồi mới gắn cái mới. Chốt:
+**Right after cloning, remove** the old `bookmarkStart`/`bookmarkEnd`, and only then attach the new one. The check:
 
 ```python
 names = re.findall(r'<w:bookmarkStart[^>]*w:name="([^"]+)"', xml)
 ids   = re.findall(r'<w:bookmarkStart[^>]*w:id="(\d+)"', xml)
-assert not [k for k, v in Counter(names).items() if v > 1], "bookmark trung ten"
-assert not [k for k, v in Counter(ids).items()   if v > 1], "bookmark trung id"
+assert not [k for k, v in Counter(names).items() if v > 1], "duplicate bookmark name"
+assert not [k for k, v in Counter(ids).items()   if v > 1], "duplicate bookmark id"
 assert len(names) == xml.count("<w:bookmarkEnd")           , "start != end"
 ```
 
-## 2. `replace(x, y, 1)` xoá NHẦM khi hai đoạn giống nhau TỪNG KÝ TỰ
+## 2. `replace(x, y, 1)` deletes the WRONG one when two pieces are equal CHARACTER BY CHARACTER
 
-Các run kỹ thuật thường **y hệt nhau**, ví dụ hai lần
-`<w:r><w:fldChar w:fldCharType="end"/></w:r>` trong cùng một đoạn. `re.search` tìm đúng cái
-thứ hai, nhưng `str.replace(..., 1)` xoá **cái thứ nhất** — vì nó khớp theo NỘI DUNG, không
-theo vị trí đã tìm.
+Technical runs are often **identical**, for example two
+`<w:r><w:fldChar w:fldCharType="end"/></w:r>` in one paragraph. `re.search` finds the second one
+rightly, but `str.replace(..., 1)` deletes **the first** — it matches by CONTENT, not
+by the position found.
 
-Hỏng thật: xoá nhầm `end` đóng `PAGEREF` (bên trong hyperlink) thay vì `end` đóng field `TOC`
-(bên ngoài) ⇒ `fldChar` lệch ⇒ **file không mở được nữa**, và trình đọc báo một lỗi lạ
-(`IndexError: pop from empty list`) chứ không nói "sai field".
+The real breakage: the `end` closing `PAGEREF` (inside the hyperlink) was deleted instead of the `end` closing the `TOC` field
+(outside) ⇒ `fldChar` unbalanced ⇒ **the file no longer opens**, and the reader reports something strange
+(`IndexError: pop from empty list`) and does not say "bad field".
 
-**Cách đúng — cắt theo VỊ TRÍ, đừng replace:**
+**The right way — cut by POSITION, do not replace:**
 
 ```python
-m = PATTERN.search(para)                      # da biet vi tri
-out = para[:m.start()] + para[m.end():]       # cat dung cho do
+m = PATTERN.search(para)                      # the position is known
+out = para[:m.start()] + para[m.end():]       # cut exactly there
 ```
 
-## 3. Field trải nhiều đoạn ⇒ kiểm PER-ĐOẠN, không chỉ kiểm tổng
+## 3. A field over several paragraphs ⇒ check PER PARAGRAPH, not only the total
 
-`begin == separate == end` trên toàn file **không đủ**: thiếu một `end` ở đoạn này mà thừa một
-`end` ở đoạn kia thì tổng vẫn cân, file vẫn hỏng. Với mục lục, cấu trúc đúng là:
+`begin == separate == end` over the whole file is **not enough**: one `end` missing in this paragraph and one
+too many in that one keep the total balanced while the file is broken. For a table of contents the right structure is:
 
-- **mọi** dòng: `[begin, separate, end]` **BÊN TRONG** `<w:hyperlink>` (đóng `PAGEREF`)
-- dòng **ĐẦU**: thêm `begin, separate` ở **ngoài** hyperlink (mở field `TOC`)
-- dòng **CUỐI**: thêm `end` ở **ngoài** (đóng field `TOC`)
+- **every** line: `[begin, separate, end]` **INSIDE** `<w:hyperlink>` (closes `PAGEREF`)
+- the **FIRST** line: plus `begin, separate` **outside** the hyperlink (opens the `TOC` field)
+- the **LAST** line: plus `end` **outside** (closes the `TOC` field)
 
-Chốt lại đúng hình đó cho từng dòng — đó là phép kiểm bắt được lỗi ở mục 2, còn phép kiểm
-tổng thì không.
+Check exactly this shape for each line — that is the check that catches the fault of section 2; the check of
+the total does not.
 
-## 4. Đừng GHIM số trong chốt kiểm — hãy ĐẾM lúc khởi động
+## 4. Never PIN a number in a check — COUNT at start-up
 
-Chốt `if len(tables) != 8: raise` là đúng cho tới khi tài liệu có thêm bảng thứ 9 — rồi script
-tự dừng và báo "số bảng đổi", trong khi thật ra **chốt của bạn mới là cái cũ**. Đếm lúc mở file
-rồi so với chính nó:
+The check `if len(tables) != 8: raise` is right until the document gets a 9th table — then the script
+stops itself and says "the number of tables changed", while in truth **your check is the outdated one**. Count when the file is opened
+and compare with that:
 
 ```python
-N_TBL = len(re.findall(r"<w:tbl>", xml_ban_dau))   # dem, KHONG ghim
+N_TBL = len(re.findall(r"<w:tbl>", xml_before))   # count, do NOT pin
 ...
-assert len(re.findall(r"<w:tbl>", xml_moi)) == N_TBL
+assert len(re.findall(r"<w:tbl>", xml_after)) == N_TBL
 ```
 
-## 5. Đổi nội dung là ĐỔI PHÂN TRANG — phải đo lại
+## 5. Changing the content CHANGES THE PAGES — measure again
 
-Thêm một câu cũng dồn cả tài liệu xuống. Sau **mỗi** lần đổi nội dung: render lại và đo
-(xem `pagination_toc.md`), rồi mới chốt "xong".
+One added sentence pushes the whole document down. After **every** change of content: render again and measure
+(see `pagination_toc.md`), only then call it "done".
 
-Và **tiêu chí đo đừng miễn trang cuối**: đo thật cho thấy có cấu hình **12 trang mà trang cuối
-đầy 97%**, trong khi cấu hình **13 trang để trang cuối trống 76%**. Miễn trang cuối là không
-nhìn thấy giá phải trả, nên chọn ra bản xấu hơn. Chỉ miễn **trang bìa**.
+And **the measure must not exempt the last page**: a real measurement showed one configuration with **12 pages and the last page
+97% full**, against one with **13 pages that leaves the last page 76% blank**. Exempting the last page hides
+the price, so the worse build is chosen. Only the **cover page** is exempt.
 
-## 6. Nhân bản BẢNG: lấy hàng tiêu đề + MỘT hàng mẫu
+## 6. Cloning a TABLE: take the header row + ONE sample row
 
-Đừng viết `<w:tbl>` từ đầu (dễ thiếu `tblPr`/`tblGrid` ⇒ bảng không có viền, sai độ rộng).
-Lấy một bảng đã có, giữ **hàng tiêu đề** + **một hàng dữ liệu làm khuôn**, rồi lặp khuôn đó
-cho từng hàng mới và thay chữ trong từng ô.
+Do not write `<w:tbl>` from scratch (`tblPr`/`tblGrid` are easily missed ⇒ a table without borders, with wrong widths).
+Take a table that exists, keep the **header row** + **one data row as the mould**, then repeat the mould
+for each new row and replace the text in each cell.
 
-Thay chữ trong ô: đặt nội dung vào `<w:t>` **đầu tiên**, các `<w:t>` còn lại làm rỗng — không
-thì chữ cũ của ô sót lại phía sau.
+Replacing the text of a cell: put the content into the **first** `<w:t>` and empty the other `<w:t>` — otherwise
+the old text of the cell is left behind it.
 
-## 7. File đang bị editor giữ
+## 7. The file is held by an editor
 
-Ghi vào file đang mở ⇒ `PermissionError` (Windows). **Đừng kill editor đang giữ file** — có
-thể trong đó đang có sửa chưa lưu. Chờ mở khoá rồi áp, và script phải **đọc lại file TẠI LÚC ÁP**
-(file có thể đã được lưu thêm trong lúc chờ), kèm chốt "cấu trúc còn nguyên" trước khi ghi.
+Writing into an open file ⇒ `PermissionError` (Windows). **Do not kill the editor that holds the file** — it
+may hold changes not saved yet. Wait until it is released, then apply; the script must **read the file again AT THE MOMENT OF APPLYING**
+(it may have been saved again meanwhile), with a check "the structure is intact" before writing.

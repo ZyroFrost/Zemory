@@ -1,8 +1,8 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
-# Rule_Gate_21_WhatEntersGit — What never enters git
+# Rule_Gate_21_WhatEntersGit — Những thứ không bao giờ vào git
 
 ## Luật là gì
 Ba thứ không bao giờ vào git: bí mật thật, dữ liệu thật, và nhị phân nặng không qua LFS. File git theo dõi chỉ ghi chỗ đọc bí mật
@@ -66,3 +66,8 @@ của repo đó — chỗ riêng DUY NHẤT của repo.
   chặn; lời commit trong ngoặc không bị đọc (Do 6).
 - `_ConfigVault` nằm ngoài mọi repo nên git không thấy; ghi vào đó là ghi ra ngoài dự án (`Rule_Gate_44_RepoScope`).
 - Bí mật nằm đúng một trong hai nhà (`_ConfigVault` · `.env`) hay không là phán đoán.
+
+## Liên kết
+- Repo khai: `Cons_Gate_14_Access` — repo khai bí mật và quyền truy cập
+- Liên quan: `ConfigVault_151_ConfigVault` — két của máy, nhà của thông tin đăng nhập
+- Thi hành: `Skill_Harness_SyncPath` — bí mật sang máy thứ hai

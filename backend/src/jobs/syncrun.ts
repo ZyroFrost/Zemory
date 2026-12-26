@@ -4,6 +4,7 @@
 // loop (the same isolation the scheduler uses for embed passes). The result is
 // printed as one JSON line on stdout; the daemon parses it for /sync-status.
 
+import { viOf } from "../util/said-error.js";
 import { resolveShareKey, syncDrive } from "../memory/share.js";
 
 import { syncTargets } from "../memory/channel/index.js";
@@ -61,7 +62,7 @@ import { syncTargets } from "../memory/channel/index.js";
     // threw, so it could not be patched blind. `message` is what the user reads in the UI; `stack` is what the
     // next session needs, and it must go out on a DIFFERENT channel so the stack is not stuffed into the surface.
     console.error(e instanceof Error ? (e.stack ?? e.message) : String(e));
-    console.log(JSON.stringify({ ok: false, error: e instanceof Error ? e.message : String(e) }));
+    console.log(JSON.stringify({ ok: false, error: e instanceof Error ? e.message : String(e), ...(viOf(e) ? { errorVi: viOf(e) } : {}) }));
     process.exitCode = 1;
   }
 })();

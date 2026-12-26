@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 
@@ -86,5 +86,5 @@ trong database của hệ.
 - Phá từng phép kiểm: một test đỏ; trả lại: xanh.
 - Bài kiểm trình duyệt mở hộp thoại từ nút xuất và đo nó bằng các luật hộp thoại.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_75_ScopedExport` — the dialog, the routes and the checks of an export · hộp thoại, route và phép kiểm của một lần xuất

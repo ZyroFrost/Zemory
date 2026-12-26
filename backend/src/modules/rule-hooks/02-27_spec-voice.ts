@@ -70,8 +70,8 @@ function judge(e, root, policy) {
     const vocab = e.newLines.filter((l) => KHO.test(l.replace(QUOTED, "").replace(STOCK, "")));
     if (vocab.length) return blocked(root, policy, "02-27", "new line(s) in " + e.rel + " say \"kho\" alone, which names two different things:\n" +
       vocab.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n") +
-      "\nWrite DW (the data warehouse, \"kho dữ liệu\") or HS (the harness store, docs_template/_Store); other senses take their own word " +
-      "(bộ câu truy vấn · thư viện icon · bảng thuật ngữ).");
+      "\nWrite DW (the data warehouse) or HS (the harness store, docs_template/_Store); other senses take their own word " +
+      "(query set · icon library · glossary).");
     const hybrid = e.newLines.filter((l) => HYBRID.test(l.replace(QUOTED, "")));
     if (hybrid.length) return blocked(root, policy, "02-27", "new line(s) in " + e.rel + " use a label half English, half Vietnamese for a named thing:\n" +
       hybrid.slice(0, 3).map((l) => "  " + l.trim().slice(0, 110)).join("\n") +

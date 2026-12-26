@@ -1,8 +1,8 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
-# Rule_Gate_04_ScratchFiles — A scratch file has a way out
+# Rule_Gate_04_ScratchFiles — File nháp phải có đường ra
 
 ## Luật là gì
 Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu đo · dữ liệu trung gian · model tải về · ảnh chụp · bản nháp · bản thử
@@ -33,7 +33,8 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
 
 ## Máy kiểm
 - Hook chặn tạo file mới trong thư mục nháp của phiên khi thư mục đó đã có 5 file (không có cờ vượt): ghi, chuyển hướng,
-  đích chép hay dời, tải về (`-OutFile`, hoặc `-o` của chương trình có ghi file: `curl` · `wget` …) (Do 4).
+  đích chép hay dời, tải về (`-OutFile`, hoặc `-o` của chương trình có ghi file: `curl` · `wget` …),
+  đường dẫn nêu ở phần sau của dòng lệnh (`-Path`) (Do 4).
 - Pre-commit chặn `_scratch_*` (Do 2).
 - Số thư mục trong thư mục tạm của hệ thống trước và sau một lượt chạy test bằng nhau.
 - Hook của guard `hook_tmp.cjs`: dòng mới của một file mã (`.js` `.ts` `.mjs` `.cjs` `.py` …) tạo thư mục tạm (`mkdtemp(` ·
@@ -43,3 +44,8 @@ Thứ tạo ra để làm việc mà không giao đi (script dò · dữ liệu 
 - Do 7; judgment: là một quyền, không có gì để chặn - guard của `Rule_Gate_10_DestructiveOps` cho qua việc agent xoá nháp của chính nó.
 - Do 8; judgment: lượt chạy thử ghi ra ngoài có được dọn ở mọi chỗ nó ghi không thì đọc từ các chỗ đó, liệt kê lại.
 - Do 5, 7; no duty: hai câu này chỉ nói thế nào chưa phải là dọn và việc nào khỏi hỏi.
+
+## Liên kết
+- Liên quan: `Rule_Gate_10_DestructiveOps` — xoá phải được duyệt
+- Liên quan: `Rule_Gate_44_RepoScope` — thư mục ngoài repo
+- Liên quan: `Skill_PBI_Pbip` — ca đường dài của file báo cáo

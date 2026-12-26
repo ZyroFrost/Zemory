@@ -1,7 +1,7 @@
 ---
 id: Rule_101
 name: small-code-no-repeat
-version: 6
+version: 7
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Keys_81_FollowExistingPattern, Skill_App_Base, Rule_Gate_35_OneHome]
@@ -48,7 +48,7 @@ stops a long file or a copied block, so this is a law of its own.
 - Do 3, 5; judgment: where data and outside calls sit, and whether a file is generated or someone else's, are read from the code.
 - Do 5; no duty: it lists the files the law leaves out.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code and names in English · mã và tên viết tiếng Anh
-- Related · Liên quan: `Rule_Keys_81_FollowExistingPattern` — follow the repo's pattern · theo khuôn có sẵn của repo
-- Implements · Thi hành: `Skill_App_Mobile` — a phone app cut into small files, native wrapped in services · app điện thoại cắt nhỏ, native bọc trong service
+## Links
+- Related: `Rule_Gate_29_CodeLanguage` — code and names in English
+- Related: `Rule_Keys_81_FollowExistingPattern` — follow the repo's pattern
+- Implements: `Skill_App_Mobile` — a phone app cut into small files, native wrapped in services

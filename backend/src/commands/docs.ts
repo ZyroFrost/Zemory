@@ -1,16 +1,16 @@
 // `zemory plan|docs|changelog <ls|search|show>` — read-only search over the
-// derived docs index (.md is the source, DB is the index — HP điều 3).
+// derived docs index (.md is the source, DB is the index — constitution article 3).
 import { join, relative } from "node:path";
 import { currentProjectRoot, harnessPathsAt } from "../core/config.js";
 import { listDocs, listToc, searchSections, showSection } from "../docs/plan.js";
 import { listEntries, searchChangelog } from "../docs/changelog.js";
 import { flagValue, positionalArgs } from "./_shared.js";
 
-/** Tách truy vấn khỏi cờ — GIÁ TRỊ của cờ phải bị loại, không được rơi vào truy vấn.
+/** Separates the query from the flags: the VALUE of a flag is taken out too, it must not fall into the query.
  *
- *  Lỗi đã sống thật (bắt 2026-08-02 ngay khi tra sổ): `changelog search "x" --limit 3` đi tìm
- *  chuỗi `"x 3"`. Tệ hơn việc bỏ qua cờ, vì kết quả vẫn trông như một câu trả lời bình thường
- *  — cùng họ với lỗi đã vá cho `memory search` sáng cùng ngày, chỉ khác bề mặt. */
+ *  A bug that really lived (caught 2026-08-02 while looking up the ledger): `changelog search "x" --limit 3` searched for
+ *  the string `"x 3"`. Worse than ignoring the flag, because the result still looks like a normal answer; the same family
+ *  as the one fixed for `memory search` that morning, only on another surface. */
 function searchArgs(rest: string[]): { q: string; limit?: number } {
   const q = positionalArgs(rest, new Set(["--limit"])).join(" ");
   const raw = Number(flagValue(rest, "--limit"));
@@ -22,12 +22,12 @@ export async function cmdPlan(args: string[]): Promise<void> {
   const root = currentProjectRoot();
 
   if (sub === "ls") {
-    // Mặc định lấy theo MARKER (N2): `plan ls` không có đối số trên repo đặt harness ở
-    // `harness/` từng tra `docs/plan/00_overview.md` — một đường không tồn tại, rồi in
-    // "index rỗng, chạy reindex" nên trông như lỗi chỉ mục thay vì lỗi tra sai chỗ.
-    // Ghép bằng `join` (separator của OS) để KHỚP dạng đường index đang lưu — đo 2026-08-07:
-    // index của repo này lưu `docs\plan\…`, nên chuẩn hoá sang `/` ở đây làm lệnh im lặng
-    // in "index rỗng, chạy reindex" trong khi chỉ mục vẫn đủ. Xem `cmdReindex`.
+    // The default comes from the MARKER (N2): `plan ls` with no argument, on a repo that keeps its harness in `harness/`,
+    // looked for `docs/plan/00_overview.md`, a path that does not exist, then printed "the index is empty, run reindex", so
+    // it looked like a broken index instead of a look-up in the wrong place.
+    // Built with `join` (the separator of the OS) to MATCH the path the index holds. Measured 2026-08-07: the index of this
+    // repo holds `docs\plan\…`, so turning it into `/` here made the command print "the index is empty, run reindex" while
+    // the index was whole. See `cmdReindex`.
     const docPath = args[1] ? args[1] : join(relative(root, harnessPathsAt(root).plan), "00_overview.md");
     const toc = listToc(docPath, root);
     if (!toc.length) {
@@ -119,9 +119,8 @@ export async function cmdChangelog(args: string[]): Promise<void> {
     const hits = searchChangelog(q, { project: all ? undefined : root, limit });
     console.log(`zemory changelog search — "${q}"`);
     for (const h of hits) {
-      // Một quyết định đã bị đảo phải NÓI RA ngay ở dòng kết quả. Trước 2026-08-02 nó im
-      // lặng: search trả phán quyết 29/07 ("chuẩn mới cho cowork thôi") y như luật còn
-      // sống, trong khi 31/07 đã lật — phiên sau đọc trúng dòng đó là làm sai.
+      // A decision that was reversed must SAY SO on the result line itself. Before 2026-08-02 it was silent: the search gave
+      // back the ruling of 29/07 as if it still stood, while 31/07 had reversed it, and a session that met that line went wrong.
       const dead = h.supersededBy
         ? `\n     ⚠ SUPERSEDED by #${h.supersededBy}${h.supersededDate ? ` (${h.supersededDate})` : ""} — read that entry before trusting this one.`
         : "";

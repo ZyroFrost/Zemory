@@ -2,10 +2,10 @@
 id: Rule_10
 aka: 02-10
 name: destructive-ops
-version: 23
+version: 24
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps @v23 #76e4b5a288c2
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_10_DestructiveOps @v24 #7a31564cdc2d
 ---
 # Rule_Gate_10_DestructiveOps — Destroying anything needs approval; original inputs are read-only
 
@@ -66,6 +66,6 @@ approval before doing it. Original inputs received from outside are only read, n
   `git reset --hard` · `git clean` · `git checkout --`; a delete hidden in a script is not seen there, the text decides.
 - The guard blocks a Write over an existing file until the flag `.allow-overwrite` exists; an Edit of a region passes (Do 1). The guard blocks a write to a path the marker key `protected` names (Do 4).
 
-## Links · Liên kết
-- Repo declares · Repo khai: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources · repo khai nguồn chỉ đọc
-- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — a flag lets one approved action through · cờ cho qua đúng một việc đã duyệt
+## Links
+- Repo declares: `Cons_Gate_10_ReadOnlySources` — the repo declares its read-only sources
+- Related: `Rule_Gate_61_HookSafetyNet` — a flag lets one approved action through

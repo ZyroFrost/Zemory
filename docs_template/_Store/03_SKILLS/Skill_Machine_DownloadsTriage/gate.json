@@ -1,5 +1,5 @@
 {
-  "trigger": "dọn download · sắp xếp download · dời file download · file trong download",
+  "trigger": "cleaning up Downloads · sorting Downloads · moving a file out of Downloads",
   "prompt": {
     "kind": "downloads-triage",
     "re": "\\b(don (dep )?(downloads?|donwloads?)|sap xep (downloads?|donwloads?)|(file|folder|thu muc) (trong |o |tu |nam o )?(downloads?|donwloads?)|(nam |de |o |trong |tu |vao )(folder |thu muc )?(downloads?|donwloads?)|(downloads?|donwloads?) (de|nam) dau|(in|from|into) (the )?downloads( folder)?)\\b",

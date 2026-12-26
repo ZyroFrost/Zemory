@@ -33,8 +33,8 @@ export const GUARD_SRC_4 = `  // Names of REAL delete commands (not \`echo\`/\`g
           //   1 INCONSISTENT with the branch right below: \`mv <protected>/x /tmp\` has
           //      EXACTLY the same consequence as deleting (that branch's own comment says so) and it DOES have a way around.
           //      Two paths, one consequence, two different gates => people learn to take the \`mv\` road.
-          //   ② Trai doctrine \`02_RULES §Guardrail\`: *chu la tang QUYET DINH, may la tang DO
-          //      SHORT*. A gate with no path for the user to approve is the machine acting as THE DECIDER.
+          //   2 AGAINST the doctrine (Rule_Keys_107_LawsGuideHooksCatch): the words DECIDE, the machine only
+          //      catches a slip. A gate with no path for the user to approve is the machine acting as THE DECIDER.
           // Use the \`delete\` flag and NOT \`docs_write\`: a round where the user approved WRITING to a
           // protected path must not turn into approval to DELETE. The fingerprint follows the COMMAND, so one flag covers
           // that whole delete command (the same shape just patched for the rename branch).

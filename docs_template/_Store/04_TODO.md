@@ -1,14 +1,15 @@
-<!-- zemory template · backlog · từ lúc ráp vào repo, file này là của repo -->
+<!-- zemory template · backlog · once assembled into a repo, this file is the repo's -->
 # <PROJECT> — TODO
 
-> **Sổ việc CHƯA làm.** Đọc trọn mỗi phiên trước lệnh đầu tiên, nên phải nhỏ.
-> - Cửa vào: chỉ việc chưa làm liền được. Việc trong tầm tay ⇒ làm ngay rồi ghi `05_CHANGES.md`, không đậu vào đây.
->   Không tự thêm mục: thấy cần ⇒ hỏi một câu kèm đề xuất, được chấp thuận mới ghi (`Rule_Gate_38_TodoDoor`).
-> - Dấu: `[ ]` chưa làm · `[~]` đang làm.
-> - Cửa ra: xong ⇒ đo lại, ghi `05_CHANGES.md`, đánh dấu `- [x]` (hoặc `- ✅`, tiêu đề `## [x]` cho cả khối) rồi chạy
->   `zemory archive` — mục đã đóng dời sang `docs/archive/04_TODO.md`, tra lại bằng `zemory changelog search`.
-> - Thiết kế, spec dài ⇒ `docs/plan/`; ở đây chỉ một dòng việc và chỗ dẫn tới.
+> **The ledger of work NOT done yet.** Read whole every session before the first command, so it stays small.
+> - Way in: only work that cannot be done at once. Within reach ⇒ do it now and write it in `05_CHANGES.md`; it does not park
+>   here. Never add an item on your own: needed ⇒ ask one question with a proposal, write it once accepted
+>   (`Rule_Gate_38_TodoDoor`).
+> - Marks: `[ ]` not started · `[~]` under way.
+> - Way out: done ⇒ measure again, write `05_CHANGES.md`, mark `- [x]` (or `- ✅`, a heading `## [x]` for a whole block), then run
+>   `zemory archive` — closed items move to `docs/archive/04_TODO.md`, found again with `zemory changelog search`.
+> - Design, long spec ⇒ `docs/plan/`; here only one line of work and where it leads.
 
-## Ưu tiên kế tiếp
+## Next in line
 
-- [ ] _(việc đầu tiên)_
+- [ ] _(the first item)_

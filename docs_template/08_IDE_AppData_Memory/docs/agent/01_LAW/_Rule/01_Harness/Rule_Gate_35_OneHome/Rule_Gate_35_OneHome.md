@@ -2,10 +2,10 @@
 id: Rule_35
 aka: 02-35
 name: one-home
-version: 16
+version: 17
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_35_OneHome @v16 #2c0578fe2b60
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_35_OneHome @v17 #cfde0743250f
 ---
 # Rule_Gate_35_OneHome — One thing, one home
 
@@ -50,7 +50,7 @@ calculation. Everything else points to it.
 - Do 1-6, 8, 9; judgment: whether a thing already exists, one concept keeps one name, a key holds for the whole system, a piece is copied, a screen repeats a function, a register repeats folders or two ways remain, is read from the whole repo; no tool call shows it.
 - Do 4; no duty: it lists the names the law leaves out.
 
-## Links · Liên kết
-- Related · Liên quan: `Cons_Gate_12_SourceOfTruth` — where the repo names its business terms · nơi repo định nghĩa tên nghiệp vụ
-- Related · Liên quan: `Rule_Gate_85_ProposeChecked` — searching before adding a part · dò trước khi thêm phần
-- Implements · Thi hành: `Skill_App_AssetsPull` — one source for shared logos, icons and colours, copied into each repo · một nguồn cho logo, icon, màu dùng chung, chép vào từng repo
+## Links
+- Related: `Cons_Gate_12_SourceOfTruth` — where the repo names its business terms
+- Related: `Rule_Gate_85_ProposeChecked` — searching before adding a part
+- Implements: `Skill_App_AssetsPull` — one source for shared logos, icons and colours, copied into each repo

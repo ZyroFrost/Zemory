@@ -1,12 +1,12 @@
 ---
 id: Skill_PBI_Red
 name: pbi-red
-version: 7
+version: 8
 aka: pbi-main
 replaces: [Skill_PBI_Main]
 type: process
 description: Build the RED copy (named Main before 2026-10-19) of a Power BI report - the warehouse model and the NEW design to the region's standard, with no old copy to cite. Use whenever a report is designed from scratch, the official copy replaces the old system, or the full design standard is applied to a file. Not when the old design is kept (pbi-classic or pbi-white). Vietnamese triggers - "bản red", "bản main", "dựng report mới", "thiết kế mới theo chuẩn", "bản chính thức".
-from: _Store/03_SKILLS/Skill_PBI_Red @v7 #6df7bdafca5f
+from: _Store/03_SKILLS/Skill_PBI_Red @v8 #5dc8c5053968
 ---
 
 # The `Red` kind — a NEW design on the DW, the full standard applied

@@ -1,101 +1,101 @@
-# Tên và chỗ đặt report Power BI
+# Names and places of Power BI reports
 
-> Phần của `Skill_PBI_Base`. Áp cho mọi report của repo phòng ban; loại nào được miễn gì thì ghi ngay tại luật đó.
-> Máy canh: `pbi_gate.py` — cổng `file-name` · `storage-mode` · `dw-model` (skill `pbi-pbip`).
+> Part of `Skill_PBI_Base`. Applies to every report of a department repo; what a kind is exempt from is written at that rule.
+> Machine check: `pbi_gate.py` — gates `file-name` · `storage-mode` · `dw-model` (skill `pbi-pbip`).
 
-## 1. Hai tầng tên — thư mục cho máy, file là tên trên Service
+## 1. Two layers of names — the folder for the machine, the file is the name on the Service
 
-| Tầng | Khuôn | Ví dụ |
+| Layer | Pattern | Example |
 |---|---|---|
-| Thư mục | `<MÃ>_<số>_<CHỨC-NĂNG>[-<Bậc>]_<IP\|DR>_<Loại>` | `ABC_02_STORE-REPORT-AM_DR_White` · `ABC_03_INCOME-STATEMENT-OM_IP_Red` |
-| File = tên item trên Service | `<MÃ>_<số>_<CHỨC-NĂNG>[-<Bậc>]_<Live\|Scheduled>[_V<n>]` | `ABC_02_STORE-REPORT-AM_Live` · `ABC_03_INCOME-STATEMENT-OM_Scheduled` |
-| Workspace | `<MÃ> - <tên phòng bằng tiếng bản địa>` | `ABC - Kinh Doanh` |
+| Folder | `<CODE>_<number>_<FUNCTION>[-<Level>]_<IP\|DR>_<Kind>` | `ABC_02_STORE-REPORT-AM_DR_White` · `ABC_03_INCOME-STATEMENT-OM_IP_Red` |
+| File = name of the item on the Service | `<CODE>_<number>_<FUNCTION>[-<Level>]_<Live\|Scheduled>[_V<n>]` | `ABC_02_STORE-REPORT-AM_Live` · `ABC_03_INCOME-STATEMENT-OM_Scheduled` |
+| Workspace | `<CODE> - <department name in the local language>` | `ABC - Kinh Doanh` |
 
-- Thứ tự cố định: mã chủ → số → chức năng (bậc ở cuối) → cách nạp [→ loại]. Chỉ ASCII, không khoảng trắng, ở cả hai tầng.
-- Hai tầng chung một phần chức năng: `_` ngăn các phần; chức năng IN HOA, chữ trong nó nối bằng `-`; bậc là chữ cuối của
-  chức năng (`STORE-REPORT-AM`). Thư mục kết thúc bằng `_<IP|DR>_<Loại>` (mã cách nạp đứng chỗ hậu tố cách nạp của file); file kết thúc bằng `_<Live|Scheduled>`.
-- `_V<n>` chỉ ở tên file, chỉ khi hai bản cùng số và cùng cách nạp phải sống song song trên Service (`_Live_V2`).
-- Thư mục theo khuôn cũ (`ABC_02DR_StoreReportAM_Mix`, trước 19/10) đổi bằng `scripts/rename_reports.py` của skill
-  `pbi-pbip`: chạy thử in mọi lần dời và mọi file sẽ sửa, `--apply` thì `git mv` và sửa mọi chỗ nhắc tên cũ (khoá trong
-  `config/pbi-gate.json` · `reports/README.md` · ghi chú task). Tên file bên trong không đổi.
-- Cách nạp — danh sách đóng, một cặp mã ↔ hậu tố:
+- The order is fixed: owner code → number → function (level at its end) → load mode [→ kind]. ASCII only, no spaces, in both layers.
+- Both layers share the function part: `_` separates the parts; the function is in CAPITALS, its words joined by `-`; the level is the
+  last word of the function (`STORE-REPORT-AM`). A folder ends with `_<IP|DR>_<Kind>` (the load-mode code stands where the file has its load-mode suffix); a file ends with `_<Live|Scheduled>`.
+- `_V<n>` stands only in the file name, and only when two builds with the same number and the same load mode must live side by side on the Service (`_Live_V2`).
+- A folder in the old pattern (`ABC_02DR_StoreReportAM_Mix`, before 19/10) is renamed by `scripts/rename_reports.py` of the skill
+  `pbi-pbip`: a trial run prints every move and every file to be changed, `--apply` does the `git mv` and fixes every place that names the old one (the keys in
+  `config/pbi-gate.json` · `reports/README.md` · task notes). The file names inside do not change.
+- Load mode — a closed list, one pair code ↔ suffix:
 
-  | Thư mục | File | Nghĩa |
+  | Folder | File | Meaning |
   |---|---|---|
-  | `IP` | `Scheduled` | Import — dữ liệu nằm trong model trên Service, làm mới theo lịch; DW sập vẫn xem được lần làm mới cuối. Bản nối thẳng một model trên Service cũng là `IP` |
-  | `DR` | `Live` | DirectQuery — đọc thẳng DW lúc xem |
+  | `IP` | `Scheduled` | Import — the data lives in the model on the Service and is refreshed on a schedule; with the DW down the last refresh can still be read. A build connected straight to a model on the Service is `IP` too |
+  | `DR` | `Live` | DirectQuery — reads the DW directly at viewing time |
 
-- `<Bậc>` — danh sách đóng `AM` (quản lý vùng) · `OM` (quản lý vận hành); bỏ trống là report chung. Không có token `All`.
-- `<Loại>` — danh sách đóng `Legacy` · `Classic` · `White` · `Red` (tên trước 19/10: `Mix` = `White`, `Main` = `Red`); nghĩa và bộ
-  luật riêng của từng loại: skill `pbi-pbip` §0. `Legacy` luôn là `_IP_Legacy` (nối model trên Service = Import).
-- Loại thiết kế chỉ nằm ở thư mục, không nằm ở tên file ⇒ các biến thể cùng cách nạp trùng tên file và publish đè đúng một
-  item. Report quan trọng giữ thêm bản `Scheduled` dự phòng: cùng số, khác hậu tố ⇒ hai item trên web.
-- Cấm trong tên: dấu cách · dấu tiếng Việt · en dash · `(%)` · mọi hậu tố phiên bản khác `_V<n>` (`- Copy` · `_BK<ngày>` ·
-  `_TEST` · `1`). Lịch sử là việc của git.
-- Workspace: không chữ "Phòng" trong tên, không token tiếng Anh (mã đã là chữ ASCII). Mô tả workspace viết theo phòng, không theo
-  danh sách report; câu đầu: *"Phòng <tên bản địa> (<tên tiếng Anh> · <MÃ>) — <phạm vi việc>. Các báo cáo trong workspace này do
-  phòng <tên bản địa> làm chủ."* Tên tiếng Anh của phòng do phòng chốt, không đoán.
-- Tên trên Service đổi được sau khi publish và không phải tên thư mục. Tên cũ trên Service ghi ở cột *Tên trên Service* của
-  `reports/README.md` để dò ngược.
+- `<Level>` — a closed list, `AM` (area manager) · `OM` (operations manager); left out means the general report. There is no token `All`.
+- `<Kind>` — a closed list, `Legacy` · `Classic` · `White` · `Red` (names before 19/10: `Mix` = `White`, `Main` = `Red`); what each means and the
+  rules of its own: skill `pbi-pbip` §0. `Legacy` is always `_IP_Legacy` (connected to a model on the Service = Import).
+- The design kind stands only in the folder, never in the file name ⇒ variants with the same load mode have the same file name and publishing overwrites exactly one
+  item. An important report keeps a `Scheduled` build in reserve: same number, other suffix ⇒ two items on the web.
+- Never in a name: spaces · Vietnamese diacritics · en dash · `(%)` · any version suffix other than `_V<n>` (`- Copy` · `_BK<date>` ·
+  `_TEST` · `1`). History is git's work.
+- Workspace: no word for "department" (`Phòng`) in the name, no English token (the code is already ASCII). The description of a workspace is written by department, not
+  by its list of reports; its first sentence, in Vietnamese as the readers see it: *"Phòng <tên bản địa> (<tên tiếng Anh> · <MÃ>) — <phạm vi việc>. Các báo cáo trong workspace này do
+  phòng <tên bản địa> làm chủ."* The English name of a department is settled by the department, never guessed.
+- The name on the Service can change after publishing and is not the folder name. The old name on the Service goes into the column for the Service name (`Tên trên Service`) of
+  `reports/README.md`, so it can be traced back.
 
-## 2. Số là định danh của một report trên web, không phải thứ tự
+## 2. The number identifies one report on the web; it is not an order
 
-- Mọi biến thể của cùng một report mang cùng số. Gán rồi thì không đánh lại, dù lượt xem đổi; report mới lấy số kế tiếp.
-- Số lấy theo lượt xem thật của workspace đó, nhiều nhất là `01`:
+- Every variant of the same report carries the same number. Once given it is never renumbered, even when the view counts change; a new report takes the next number.
+- Numbers follow the real view counts of that workspace, the most viewed is `01`:
   ```
-  Workspace -> dòng REPORT (không phải dòng semantic model) -> "..." -> View usage metrics report
-            -> gạt "New usage report" = On -> trang "Report list" -> cột Views
+  Workspace -> the REPORT row (not the semantic model row) -> "..." -> View usage metrics report
+            -> switch "New usage report" = On -> page "Report list" -> column Views
   ```
-  - Bản usage report cũ (90 ngày) chỉ phủ một report — không dùng để đánh số được.
-  - Dòng `0` lượt trùng tên với report thật là bản App sinh thêm — không đếm thành report riêng.
-  - Cửa sổ 30 ngày làm report chỉ mở cuối tháng/quý bị đánh giá thấp. Xếp theo `Views` (log server), không theo
-    `Report Page Views` (đo từ trình duyệt, bị chặn quảng cáo ăn mất).
-  - Hoà lượt xem ⇒ tách bằng số ngày có người mở; vẫn hoà ⇒ phòng chủ chọn và ghi rõ là quy ước.
-  - Cần: giấy phép Pro/PPU · vai trò Admin/Member/Contributor (Viewer không đủ) · quyền sửa report đó. `My workspace` không có.
+  - The old usage report (90 days) covers only one report — not usable for numbering.
+  - A row with `0` views and the same name as a real report is a copy the App made — not counted as a report of its own.
+  - The 30-day window underrates a report opened only at the end of a month or quarter. Rank by `Views` (server log), not by
+    `Report Page Views` (measured in the browser, eaten by ad blockers).
+  - Equal views ⇒ split by the number of days somebody opened it; still equal ⇒ the owning department picks, and it is written down as a convention.
+  - Needed: a Pro/PPU licence · the role Admin/Member/Contributor (Viewer is not enough) · edit right on that report. `My workspace` has none of this.
 
-## 3. Đổi tên là đổi sáu chỗ trong file và hai item trên Service
+## 3. A rename changes six places in the files and two items on the Service
 
-- Đổi tên FILE (kể cả thêm `_V<n>`) = đổi tên item trên Service; đổi tên THƯ MỤC thì Service không đổi gì.
+- Renaming the FILE (adding `_V<n>` included) = renaming the item on the Service; renaming the FOLDER changes nothing on the Service.
 
-- Trong file: `<Tên>.pbip` · `<Tên>.Report/` · `<Tên>.SemanticModel/` · `<Tên>.pbix` · `displayName` trong hai `.platform` ·
-  `artifacts` trong `.pbip` · `byPath` trong `definition.pbir`. Thiếu một chỗ ⇒ Desktop mở ra lỗi.
-- Trên Service: đổi tên item TRƯỚC lần publish kế — cả Report lẫn Semantic model (hai item riêng). Desktop khớp theo tên; tên
-  khác thì publish đẻ item thứ hai, còn app, lịch làm mới và link vẫn trỏ bản cũ. Lịch làm mới nằm trên Semantic model; publish
-  thay thế giữ lịch, thông tin đăng nhập và mã dataset — xoá rồi publish mới thì mất hết.
-- Tắt Power BI Desktop trước khi đổi tên thư mục: nó giữ khoá file (`git mv` báo `Permission denied`).
+- In the files: `<Name>.pbip` · `<Name>.Report/` · `<Name>.SemanticModel/` · `<Name>.pbix` · `displayName` in both `.platform` files ·
+  `artifacts` in `.pbip` · `byPath` in `definition.pbir`. One place missed ⇒ Desktop opens with an error.
+- On the Service: rename the item BEFORE the next publish — both the Report and the Semantic model (two separate items). Desktop matches by name; with another
+  name, publishing makes a second item while the app, the refresh schedule and the links still point at the old one. The refresh schedule sits on the Semantic model; publishing
+  over it keeps the schedule, the credentials and the dataset id — deleting and publishing anew loses them all.
+- Close Power BI Desktop before renaming a folder: it holds the files locked (`git mv` says `Permission denied`).
 
-## 4. Một report một thư mục — mọi file của report nằm trong đó
+## 4. One report, one folder — every file of the report is in it
 
-- `reports/<tên thư mục>/` chứa bộ ba `.pbip` (`.pbip` · `.Report/` · `.SemanticModel/`) hoặc file `.pbix`; không để phẳng trong
+- `reports/<folder name>/` holds the `.pbip` trio (`.pbip` · `.Report/` · `.SemanticModel/`) or the `.pbix` file; never flat in
   `reports/`.
-- Thư viện measure sẽ dán vào model · theme · ảnh của report nằm trong thư mục của report đó. Slot `measures/` của repo không
-  dùng cho measure của Power BI.
-- Dùng chữ "report": trong Power BI, *Dashboard* là object khác (một trang ghim tile, chỉ có trên Service).
+- The measure library to be pasted into the model · the theme · the images of a report live in that report's folder. The repo slot `measures/` is not
+  used for Power BI measures.
+- Say "report": in Power BI a *Dashboard* is another object (one page of pinned tiles, only on the Service).
 
-| File | Về đâu | Dấu hiệu |
+| File | Goes to | Sign |
 |---|---|---|
-| thuộc report — measure sẽ dán vào model, theme, ảnh | `reports/<tên>/` | là bộ phận của một report đang dựng hoặc bảo trì |
-| thuộc case — findings, script sửa ĐỀ XUẤT (kể cả `.dax`/`.sql`), số đo một lần | `tasks/<case>/` | là bằng chứng hoặc đề xuất của một vấn đề |
+| belongs to the report — measures to paste into the model, theme, images | `reports/<name>/` | it is a component of a report being built or maintained |
+| belongs to a case — findings, PROPOSED fix scripts (`.dax`/`.sql` included), one-time measurements | `tasks/<case>/` | it is evidence or a proposal of one problem |
 
-- `.sql` · `.dax` là câu thực thi ⇒ `tasks/<case>/`, không bao giờ ở `data/`, kể cả khi pipeline sinh ra theo kỳ. Phép thử: file
-  này được CHẠY hay được GỬI ĐI? Chạy ⇒ `tasks/`; gửi ⇒ `data/<case>/03_output/`. Script sinh ra mang dữ liệu người ⇒ đặt đúng ở
-  `tasks/` rồi gitignore riêng file đó; pipeline dựng lại được bất cứ lúc nào.
+- `.sql` · `.dax` are statements to execute ⇒ `tasks/<case>/`, never in `data/`, even when a pipeline generates them each period. The test: is this
+  file RUN or SENT OUT? Run ⇒ `tasks/`; sent ⇒ `data/<case>/03_output/`. A generated script that carries personal data ⇒ put it where it belongs in
+  `tasks/`, then gitignore that one file; the pipeline can rebuild it at any time.
 
-## 5. Định dạng file
+## 5. File format
 
-- Dựng mới ⇒ `.pbip`: measure nằm ở `.tmdl` văn bản thuần, sửa và diff được. `.pbix` nén phần model bằng XPress9 — không thư
-  viện chuẩn nào giải được, agent không đọc được DAX và git chỉ thấy một khối nhị phân.
-- `.SemanticModel/.pbi/cache.abf` là cache nhị phân ⇒ gitignore. Desktop tự sinh `.gitignore` khi lưu — kiểm lại khi có file thật.
+- A new build ⇒ `.pbip`: measures live in `.tmdl` plain text and can be edited and diffed. `.pbix` compresses the model part with XPress9 — no standard
+  library can unpack it, the agent cannot read the DAX and git sees only one binary block.
+- `.SemanticModel/.pbi/cache.abf` is a binary cache ⇒ gitignore. Desktop writes a `.gitignore` when it saves — check it again once the real file exists.
 
-## 6. Loại đọc DW bỏ hẳn hệ cũ — xoá trước, dựng sau
+## 6. A kind that reads the DW drops the old system entirely — delete first, build after
 
-Áp cho `Classic` · `White` · `Red` (`Legacy` miễn — nó là bản hệ cũ).
+Applies to `Classic` · `White` · `Red` (`Legacy` is exempt — it is the build of the old system).
 
-- Trình tự: xoá hết bảng đọc hệ cũ → rồi mới kéo bảng DW về. Không đổi nguồn từng bảng rồi để lại bảng thừa.
-- "Không visual nào dùng" không phải lý do giữ một bảng hệ cũ: report khai đọc DW mà còn bảng trỏ nguồn cũ thì tên nói dối nội
-  dung. Model vẫn nạp được, Desktop không kêu — nên đây là luật, không chờ cổng.
-- Xoá một bảng là xoá sáu chỗ: `tables/<Tên>.tmdl` · quan hệ trong `relationships.tmdl` · `LocalDateTable` mồ côi · measure chỉ
-  dùng bảng đó · mục trong `cultures/*.tmdl` · tên trong `PBI_QueryOrder` của `model.tmdl`. Quét tham chiếu visual (`Entity`
-  trong mọi `visual.json` + filter trang) trước khi xoá.
-- Nghiệm thu trước khi mở Desktop: quét `tables/*.tmdl` tìm chuỗi nguồn hệ cũ (khoá `legacy_sources` trong giá trị cụm), khớp
-  theo ranh giới từ ⇒ phải rỗng.
+- The sequence: delete every table that reads the old system → only then bring in the DW tables. Never change the source table by table and leave spare tables behind.
+- "No visual uses it" is no reason to keep a table of the old system: a report that declares it reads the DW and still has a table pointing at the old source has a name that lies about its
+  content. The model still loads and Desktop says nothing — that is why this is a rule and does not wait for a gate.
+- Deleting one table is deleting six places: `tables/<Name>.tmdl` · its relationships in `relationships.tmdl` · the orphaned `LocalDateTable` · the measures that use only
+  that table · its entries in `cultures/*.tmdl` · its name in `PBI_QueryOrder` of `model.tmdl`. Scan the references of the visuals (`Entity`
+  in every `visual.json` + the page filters) before deleting.
+- Acceptance before Desktop is opened: scan `tables/*.tmdl` for the source strings of the old system (key `legacy_sources` in the values of the cluster), matched
+  on word boundaries ⇒ must be empty.

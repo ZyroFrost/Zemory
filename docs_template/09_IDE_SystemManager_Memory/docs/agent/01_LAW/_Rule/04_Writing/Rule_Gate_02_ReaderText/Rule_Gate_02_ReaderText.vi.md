@@ -1,8 +1,8 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
-# Rule_Gate_02_ReaderText — Text for readers
+# Rule_Gate_02_ReaderText — Chữ viết cho người đọc
 
 ## Luật là gì
 Báo cáo, email, tài liệu giao đi và chữ trên giao diện viết cho người nhận: câu thường, từ nghiệp vụ, tự đọc hiểu được. Không bao
@@ -29,3 +29,9 @@ giờ mang giọng harness.
 - Chốt read-first đòi đọc skill trước khi chạy script gửi mail.
 - Hook ở dòng đầu chặn lần ghi đầu đó một lần kèm đường dẫn skill; gọi lại đúng lệnh đó thì qua (Do 4).
 - Do 1-3; judgment: văn bản có nói với người đọc bằng từ nghiệp vụ và có đủ để đọc không, đọc từ chính văn bản.
+
+## Liên kết
+- Thi hành: `Skill_Doc_WriteStyle` — luật văn phong
+- Thi hành: `Skill_Doc_Diagram` — sơ đồ đưa người đọc
+- Liên quan: `Rule_Gate_27_HarnessLanguage` — giọng harness không vào văn bản cho người đọc
+- Liên quan: `Rule_Gate_35_OneHome` — một thuật ngữ một tên

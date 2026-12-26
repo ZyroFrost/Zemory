@@ -1,5 +1,5 @@
 {
-  "trigger": "dựng · sửa báo cáo, dashboard, measure, visual",
+  "trigger": "building · fixing a report, dashboard, measure, visual",
   "prompt": {
     "kind": "pbi-base",
     "re": "\\b(dashboard|bieu do|measure|dax|power query|pbix|pbip|visual)\\b",

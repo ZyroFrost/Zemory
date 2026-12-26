@@ -1,5 +1,5 @@
 {
-  "trigger": "khung chung · khung chuẩn · gói khung · phát khung · bản khung · sửa khung",
+  "trigger": "the shared frame · the standard frame · the frame package · releasing the frame · a frame version · editing the frame",
   "prompt": {
     "kind": "app-shell",
     "re": "\\b(khung (chung|chuan)|goi khung|phat (ban )?khung|ban khung|sua khung|shared (shell|frame)|shell package|publish (the )?(shell|frame))\\b",

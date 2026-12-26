@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Glass
 name: app-glass
-version: 12
+version: 13
 type: process
 checked: [Skill_App_Base, Skill_PBI_White, Design_172_Design]
 installs: [scripts/fx_check.mjs]
@@ -124,5 +124,5 @@ The next kind is built on the same rules.
 - Check: the repo's browser test fails a page search box, a toolbar out of order, a checkbox or a non-glass field in a dialog,
   a label over text, and a typed value lost by Save.
 
-## Implements · Thi hành luật
-- `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved in the template before it is ported · kiểu được duyệt trên template trước khi chép sang app
+## Implements
+- `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved in the template before it is ported

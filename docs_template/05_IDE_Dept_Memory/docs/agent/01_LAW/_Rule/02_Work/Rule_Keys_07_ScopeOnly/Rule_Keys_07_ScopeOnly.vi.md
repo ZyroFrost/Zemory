@@ -1,8 +1,8 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
-# Rule_Keys_07_ScopeOnly — Do exactly the work given
+# Rule_Keys_07_ScopeOnly — Làm đúng việc được giao
 
 ## Luật là gì
 Agent làm đúng việc được giao. Thứ ngoài yêu cầu phải hỏi trước, không làm rồi báo sau. Muốn thêm thứ không ai yêu cầu phải đề
@@ -58,3 +58,7 @@ xuất kèm câu trả lời cho ba câu hỏi.
 - Do 1, 2, 3, 5, 6, 7; judgment: cái gì nằm ngoài yêu cầu, yêu cầu rộng tới đâu, cái gì được bảo cắt và động từ có phải là xác minh không, đọc từ lời người dùng.
 - Do 8, 9, 10; judgment: lời yêu cầu được hiểu thế nào, câu hỏi có được trả lời trước và trọn không, và có mục nào bị bỏ không, đọc từ lời người dùng và câu trả lời.
 - Do 3; no duty: câu này liệt kê thứ luật không áp.
+
+## Liên kết
+- Liên quan: `Rule_Keys_08_ClarifyFirst` — hỏi khi phạm vi chưa rõ
+- Liên quan: `Rule_Keys_81_FollowExistingPattern` — nêu vấn đề của khuôn cũ, không tự đổi

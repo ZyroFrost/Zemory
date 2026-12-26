@@ -4,7 +4,7 @@
     python scripts\\query.py --map                               the db_ids the app serves (<server>.<database>)
     python scripts\\query.py --check                             sign in and run SELECT 1 (the account and the network work)
 
-For probing, looking up and reconciling by the agent on the work PC (skill task-pull §Dò dữ liệu). The code a task runs on the
+For probing, looking up and reconciling by the agent on the work PC (skill task-pull, the section on probing the data). The code a task runs on the
 server reads the warehouse through vault_conn.py, never through this tool. Standard library only: no client of the app, no venv.
 
 Where things come from — nothing company-specific lives in this file:

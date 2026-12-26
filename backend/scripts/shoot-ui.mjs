@@ -24,9 +24,9 @@ const CDP_PORT = 9333;
 const W = 1840;
 const H = 1080;
 
-/** Screens to capture: [file name, nav item, sub-tab (if any), extra wait in ms, phép xác nhận RIÊNG (tuỳ chọn)]
- *  Phép xác nhận riêng dùng khi phần tử cuối của chuỗi KHÔNG phải một tab (nó không bao giờ
- *  mang lớp `on`) — ví dụ bấm một ô ảnh để mở dialog xem tệp. */
+/** Screens to capture: [file name, nav item, sub-tab (if any), extra wait in ms, a confirmation of ITS OWN (optional)]
+ *  The confirmation of its own is for a chain whose last element is NOT a tab (it never carries the class `on`), such as a
+ *  click on an image tile that opens the file viewer. */
 // The LONG waits are deliberate. Measured 2026-08-11: `/memory-status` takes 18.5 s (other endpoints
 // run 112-246 ms), so shooting early captures a page still LOADING — dashes in the number tiles, lists still showing
 // "...". Such an image is worse than no image: it paints the product as half finished.
@@ -40,28 +40,27 @@ const SHOTS = [
   ["03-projects", "projects", null, 4000],
 
   ["04-global-memory-sync", "gmem", ["gm", "sync"], 9000],
-  // Màn Tệp (plan/25 §5) — nghiệm thu BẰNG MẮT: ảnh có render không, chip lọc có ở đó không.
+  // The Files screen (plan/25 §5), accepted BY EYE: are the images drawn, are the filter chips there.
   ["04b-global-memory-files", "gmem", ["gm", "files"], 6000],
-  // Dialog xem tệp (plan/25 §5): mở tab Tệp rồi bấm ô ĐẦU TIÊN — nghiệm thu bằng MẮT rằng
-  // ảnh render, nút lùi/tới và bộ đếm có mặt.
+  // The file viewer (plan/25 §5): open the Files tab, then click the FIRST tile; accepted BY EYE: the image is drawn, the
+  // back and next buttons and the counter are there.
   ["04c-file-viewer", "gmem", ["#gmTabFiles", "#filesGrid [data-fopen]"], 7000,
     "document.querySelector('#fileDlg')?.classList.contains('on')"],
-  // Cùng dialog nhưng mở một tệp CHỮ: soi mojibake và độ tương phản — hai thứ ảnh không lộ ra.
+  // The same viewer on a TEXT file: look for mojibake and contrast, two things an image does not show.
   ["04d-file-viewer-text", "gmem", ["#gmTabFiles", "[data-fkind=\"documents\"]", "#filesGrid [data-fopen]"], 8000,
     "!!document.querySelector('#fileDlg.on .fpre')"],
   ["05-harness-docs", "harness", ["ht", "docs"], 5000],
   ["06-harness-structure", "harness", ["ht", "struct"], 5000],
   ["07-features", "system", null, 5000],
-  // ĐỒNG BỘ là MÀN RIÊNG từ 3.2.0 (user: *"chức năng sync này giờ lớn quá, nên phân thành 1 trang
-  // chính thức ko để trong setting nữa"*). Hai mục dưới trước đó còn mở ⚙ rồi bấm `#syncTabP2p` —
-  // id đã đi cùng lượt dời, nên lượt chụp báo "not found" và ảnh 08 chụp nhầm cả dialog đang mở.
-  // Nghiệm thu BẰNG MẮT ở đây: vạch ngăn giữa hai panel phải chạy hết vùng, không dừng giữa chừng.
+  // SYNC is a SCREEN OF ITS OWN since 3.2.0 (it outgrew a section of Settings). The two entries below used to open ⚙ and
+  // click `#syncTabP2p`; that id left with the move, so a run said "not found" and picture 08 showed the open dialog.
+  // Accepted BY EYE here: the line between the two panels runs the whole height, it never stops half way.
   ["08-sync-drive", "sync", ["sy", "drive"], 5000],
   ["09-sync-p2p", "sync", ["sy", "p2p"], 5000],
-  // Ô nhập chìa share: mở popover — nghiệm thu bằng MẮT rằng ô ẩn ký tự và nút Lưu có mặt.
+  // The share-key box: open the popover; accepted BY EYE: the field hides its characters and the Save button is there.
   ["09b-sync-key", "sync", ["#p2pQBadge", "#p2pKeyRow [data-act=\"p2p-key-open\"]"], 6000,
     "document.querySelector('#p2pKeyPop')?.classList.contains('on')"],
-  // Hộp Chuẩn repo: nghiệm thu khối "giao cho agent" (lời nhắn + hai nút) bằng MẮT.
+  // The repo-standard box: the block that hands work to the agent (the message + two buttons), accepted BY EYE.
   ["10-std-dialog", "system", "#railStd", 4500],
 ];
 
@@ -197,10 +196,9 @@ async function main() {
 
   let bad = 0;
   for (const [name, nav, sub, wait, confirmExpr] of SHOTS) {
-    // ĐÓNG MỌI DIALOG CÒN MỞ TRƯỚC KHI CHỤP MÀN KẾ. Các mục `04c`/`04d` cố ý mở dialog xem tệp và
-    // KHÔNG đóng lại, nên từ đó trở đi mọi ảnh đều bị nó che — đo 2026-09-16: `05`→`09` chụp ra
-    // cùng một dialog, và tôi suýt nghiệm thu một bản vá CSS bằng ảnh không hề chứa thứ cần nhìn.
-    // Không dùng phím ESC: bộ chụp không có bàn phím thật, và `zDialog` đóng bằng class.
+    // CLOSE EVERY OPEN DIALOG BEFORE THE NEXT SCREEN. The entries `04c`/`04d` open the file viewer on purpose and do NOT close
+    // it, so from there on it covered every picture (measured 2026-09-16: `05` to `09` were the same dialog, and a CSS fix was
+    // nearly accepted on pictures that did not show it). No ESC key: there is no real keyboard here, `zDialog` closes by class.
     await send("Runtime.evaluate", {
       expression: "document.querySelectorAll('.dlg-back.on,#fileDlg.on').forEach(d=>d.classList.remove('on'))",
       returnByValue: true,
@@ -233,9 +231,9 @@ async function main() {
     }return 'ok';})()`;
     let state;
     if (rawChain) {
-      // Bấm TỪNG BƯỚC, chờ giữa các bước: bản cũ gộp cả chuỗi vào MỘT lượt evaluate, nên một
-      // bước mở lưới nạp bất đồng bộ thì bước sau bấm vào phần tử CHƯA TỒN TẠI và im lặng
-      // trượt. Đo 2026-09-15: chuỗi "mở tab Tệp → bấm một ô" luôn báo `dialog khong mo`.
+      // Click STEP BY STEP, waiting between the steps: the old build put the whole chain into ONE evaluate, so when one step
+      // opened a grid that loads asynchronously, the next clicked an element that did NOT EXIST YET and missed in silence.
+      // Measured 2026-09-15: the chain "open the Files tab, click a tile" always reported that the dialog did not open.
       const nav0 = await send("Runtime.evaluate", {
         expression: `(()=>{const a=document.querySelector('.nav a[data-s="${nav}"]');if(!a)return 'nav item not found';a.click();return 'ok';})()`,
         returnByValue: true,
@@ -259,18 +257,18 @@ async function main() {
     // CONFIRM after waiting: is the right screen up, and is the sub-tab really 'on'.
     // Without this step one missed click still produces a WRONG-TAB image while the script reports green.
     if (state === "ok") {
-      const check = `(()=>{const s=document.querySelector('.screen[data-s="${nav}"]');if(!s||!s.classList.contains('on'))return 'man khong mo';${
+      const check = `(()=>{const s=document.querySelector('.screen[data-s="${nav}"]');if(!s||!s.classList.contains('on'))return 'the screen did not open';${
         // A raw-selector sub opens a DIALOG, and the trigger (the gear) never gets class `on` —
         // checking it would fail a capture that is actually fine. Verify the dialog instead:
         // that is the thing the image is supposed to show.
         sub
           ? rawChain || typeof sub === "string"
-            ? `if(!document.querySelector('.dlg-back.on'))return 'dialog khong mo';${
+            ? `if(!document.querySelector('.dlg-back.on'))return 'the dialog did not open';${
                 rawChain && !confirmExpr
-                  ? `const c=document.querySelector('${sel}');if(!c||!c.classList.contains('on'))return 'tab trong dialog khong an';`
+                  ? `const c=document.querySelector('${sel}');if(!c||!c.classList.contains('on'))return 'the tab in the dialog is not on';`
                   : ""
-              }${confirmExpr ? `if(!(${confirmExpr}))return 'phep xac nhan rieng KHONG dat';` : ""}`
-            : `const b=document.querySelector('${sel}');if(!b||!b.classList.contains('on'))return 'sub-tab khong an';`
+              }${confirmExpr ? `if(!(${confirmExpr}))return 'the check of its own did NOT hold';` : ""}`
+            : `const b=document.querySelector('${sel}');if(!b||!b.classList.contains('on'))return 'the sub-tab is not on';`
           : ""
       }return 'ok';})()`;
       const v = await send("Runtime.evaluate", { expression: check, returnByValue: true });
@@ -303,7 +301,7 @@ async function main() {
   } catch (e) {
     console.error(`shoot-ui: could not remove the browser profile ${profile} (${e?.code ?? e}) - delete it by hand`);
   }
-  console.log(`\nXong. Anh o: ${OUT}`);
+  console.log(`\nDone. The images are in: ${OUT}`);
   console.log("Check them BY EYE before committing: any screen still loading should be recaptured with a longer wait.");
 }
 

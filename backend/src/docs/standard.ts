@@ -313,7 +313,7 @@ export function standardDiff(root: string): { profile: "app" | "non-app"; files:
     const rp = repoPathOf(root, file);
     const tp = tplPathOf(profile, file);
     if (!existsSync(rp)) {
-      files.push({ file, verdict: "absent", repoStamp: null, tplStamp: null, reason: "zemory sync sẽ bù file này" });
+      files.push({ file, verdict: "absent", repoStamp: null, tplStamp: null, reason: "zemory sync will add this file" });
       continue;
     }
     const mine = readFileSync(rp, "utf8");
@@ -322,7 +322,7 @@ export function standardDiff(root: string): { profile: "app" | "non-app"; files:
     const tplStamp = theirs ? stampOf(theirs) : null;
 
     if (!theirs) {
-      files.push({ file, verdict: "unknown", repoStamp, tplStamp: null, reason: "bộ mẫu không có file này" });
+      files.push({ file, verdict: "unknown", repoStamp, tplStamp: null, reason: "the set does not have this file" });
       continue;
     }
     if (repoStamp && tplStamp && repoStamp === tplStamp) {
@@ -339,13 +339,13 @@ export function standardDiff(root: string): { profile: "app" | "non-app"; files:
       }
     }
     if (!repoStamp) {
-      files.push({ file, verdict: "unknown", repoStamp: null, tplStamp, reason: "chưa có dấu bản chuẩn" });
+      files.push({ file, verdict: "unknown", repoStamp: null, tplStamp, reason: "no stamp of a standard version" });
       continue;
     }
     const baseRaw0 = templateAt(profile, file, repoStamp, { root, mine: contentLines(mine) });
     const base = baseRaw0 === null ? null : withProject(baseRaw0, root);
     if (base === null) {
-      files.push({ file, verdict: "unknown", repoStamp, tplStamp, reason: `không lấy được bản gốc ${repoStamp} từ git` });
+      files.push({ file, verdict: "unknown", repoStamp, tplStamp, reason: `could not get the base ${repoStamp} from git` });
       continue;
     }
     const mineL = contentLines(mine);
@@ -483,7 +483,7 @@ export function merge3(base: string[], mine: string[], theirs: string[], known?:
       superseded++;
       continue;
     }
-    return { ok: false, reason: "đoạn sửa CHỒNG nhau", at: { mine: a, theirs: clash } };
+    return { ok: false, reason: "the edits OVERLAP", at: { mine: a, theirs: clash } };
   }
   const all = [...hm.map((h) => ({ ...h, src: "mine" as const })), ...ht.map((h) => ({ ...h, src: "theirs" as const }))].sort(
     (x, y) => x.start - y.start,
@@ -554,7 +554,7 @@ export function applyStandard(root: string, opts: { apply: boolean; only?: strin
     if (opts.only?.length && !opts.only.includes(v.file)) continue;
     if (v.verdict === "current" || v.verdict === "absent") continue;
     if (v.verdict === "unknown") {
-      out.push({ file: v.file, action: "skipped", verdict: v.verdict, reason: v.reason ?? "chưa kết luận được" });
+      out.push({ file: v.file, action: "skipped", verdict: v.verdict, reason: v.reason ?? "no conclusion possible" });
       continue;
     }
     const rp = repoPathOf(root, v.file);
@@ -564,7 +564,7 @@ export function applyStandard(root: string, opts: { apply: boolean; only?: strin
     const baseRaw0 = v.repoStamp ? templateAt(profile, v.file, v.repoStamp, { root, mine: contentLines(mineRaw) }) : null;
     const baseRaw = baseRaw0 === null ? null : withProject(baseRaw0, root);
     if (baseRaw === null) {
-      out.push({ file: v.file, action: "skipped", verdict: v.verdict, reason: "không lấy được bản gốc từ git" });
+      out.push({ file: v.file, action: "skipped", verdict: v.verdict, reason: "could not get the base from git" });
       continue;
     }
 
@@ -581,7 +581,7 @@ export function applyStandard(root: string, opts: { apply: boolean; only?: strin
     } else {
       const r = merge3(base, mine, theirs, known);
       if (!r.ok) {
-        out.push({ file: v.file, action: "skipped", verdict: v.verdict, reason: r.reason + " — phải sửa tay ở repo đó" });
+        out.push({ file: v.file, action: "skipped", verdict: v.verdict, reason: r.reason + " — fix it by hand in that repo" });
         continue;
       }
       merged = r.lines;
@@ -598,7 +598,7 @@ export function applyStandard(root: string, opts: { apply: boolean; only?: strin
         file: v.file,
         action: "skipped",
         verdict: v.verdict,
-        reason: `sẽ mất ${authored.length} dòng repo tự viết — phải sửa tay ở repo đó`,
+        reason: `would lose ${authored.length} line(s) the repo wrote itself — fix it by hand in that repo`,
       });
       continue;
     }
@@ -638,23 +638,23 @@ export function stampRepo(
   for (const file of CARRIED) {
     const rp = repoPathOf(root, file);
     if (!existsSync(rp)) {
-      out.push({ file, action: "không có file" });
+      out.push({ file, action: "no file" });
       continue;
     }
     const mine = readFileSync(rp, "utf8");
     if (stampOf(mine)) {
-      out.push({ file, action: "đã có dấu", date: stampOf(mine) ?? undefined });
+      out.push({ file, action: "already stamped", date: stampOf(mine) ?? undefined });
       continue;
     }
     const picked = measureBase(root, file, mine);
     if (!picked) {
-      out.push({ file, action: "không bám bản chuẩn nào — phải xử tay" });
+      out.push({ file, action: "follows no standard version — handle by hand" });
       continue;
     }
     const eol = mine.includes("\r\n") ? "\r\n" : "\n";
     const body = mine.replace(/\s*$/, "") + eol + eol + `<!-- zemory-standard: ${picked.date} -->` + eol;
     if (opts.apply) writeFileSync(rp, body);
-    out.push({ file, action: opts.apply ? "đã đóng dấu" : "sẽ đóng dấu", date: picked.date, own: picked.own, miss: picked.miss });
+    out.push({ file, action: opts.apply ? "stamped" : "would stamp", date: picked.date, own: picked.own, miss: picked.miss });
   }
   return out;
 }

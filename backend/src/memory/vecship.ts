@@ -47,12 +47,12 @@ CREATE TABLE IF NOT EXISTS vector_ship (
   PRIMARY KEY (session_id, mkey)
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS vector_ship_meta (dims INTEGER, profile TEXT, dtype TEXT);
--- CỬA SỔ PHỤ của tin dài (>6.000 ký tự được cắt thành nhiều cửa sổ chồng lấn).
--- Chúng nằm ở rowid TỔNG HỢP (gốc 2^40) chứ không phải id tin, nên phải chở kèm seq và để
--- bên nhận tự cấp rowid của MÌNH — chở rowid gốc sang là trỏ vào vùng số của máy khác.
--- Trước đây cố ý bỏ nhóm này (7.381 hàng) với lý lẽ "chỉ 2,6%, không đáng phức tạp"; nhưng nó
--- KHÔNG hiện trong "còn phải nhúng" nên máy nhận âm thầm mất phần ĐUÔI của tin dài — đúng thứ
--- khó phát hiện nhất. User chốt: cả gói đã mã hoá thì chở trọn bộ RAG, đừng bỏ phần nào.
+-- The EXTRA WINDOWS of a long message (over 6,000 characters it is cut into several overlapping windows).
+-- They stand at a SYNTHETIC rowid (base 2^40), not at the id of the message, so seq travels with them and the receiver gives
+-- them a rowid of ITS OWN: the original rowid would point into the number range of another machine.
+-- This group (7,381 rows) was left out on purpose at first, as "only 2.6%, not worth the complexity"; but it does NOT show in
+-- "still to embed", so the receiving machine lost the TAIL of long messages in silence, the hardest kind to notice. Settled by
+-- the user: the bundle is encrypted, so it carries the whole RAG and leaves no part out.
 CREATE TABLE IF NOT EXISTS vector_ship_chunk (
   session_id TEXT NOT NULL,
   mkey       TEXT NOT NULL,
@@ -314,7 +314,7 @@ export function receiveVectorsFrom(
       return {
         applied: 0,
         skipped: total,
-        reason: `cấu hình nhúng khác (gửi ${meta.dims}d/${meta.profile}/${meta.dtype} · máy này ${mine.dims}d/${mine.profile}/${mine.dtype})`,
+        reason: `different embedding setup (sent ${meta.dims}d/${meta.profile}/${meta.dtype} · this machine ${mine.dims}d/${mine.profile}/${mine.dtype})`,
       };
     }
 

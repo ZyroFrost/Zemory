@@ -1,11 +1,11 @@
 ---
 id: Cons_10
 name: read-only-sources
-version: 6
+version: 7
 kind: content
 code: 02_Data
 frame: true
-from: _Store/01_LAW/_Cons/02_Data/Cons_Gate_10_ReadOnlySources @v6 #7b679f5748ab
+from: _Store/01_LAW/_Cons/02_Data/Cons_Gate_10_ReadOnlySources @v7 #426047c5886f
 ---
 # Cons_Gate_10_ReadOnlySources — Outside sources are read-only
 
@@ -37,6 +37,6 @@ service), how it may read it, and any write exception. Outside sources are read,
 - `conform` reds when `Cons.md` is missing, unwritten, or a template mark `<…>` is left.
 - The guard reads the `Server` column as the servers SQL may reach (`allowedSqlServers`).
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — original inputs are read-only · đầu vào gốc chỉ đọc
-- Related · Liên quan: `Cons_Gate_11_WriteBoundary` — where the product may write · sản phẩm được ghi vào đâu
+## Links
+- Related: `Rule_Gate_10_DestructiveOps` — original inputs are read-only
+- Related: `Cons_Gate_11_WriteBoundary` — where the product may write

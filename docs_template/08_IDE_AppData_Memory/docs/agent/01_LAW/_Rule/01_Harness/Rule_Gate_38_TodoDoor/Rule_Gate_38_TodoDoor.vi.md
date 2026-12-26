@@ -1,8 +1,8 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
-# Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
+# Rule_Gate_38_TodoDoor — Sổ việc TODO: đường vào và đường ra
 
 ## Luật là gì
 `04_TODO` chỉ chứa việc chưa làm liền được. Agent không bao giờ tự thêm mục: phải hỏi trước. Mục xong rời sổ ngay trong lượt.
@@ -39,3 +39,7 @@ lang: vi
   `(done)`) thay cho `[x]` thì bị chặn: `zemory archive` không bao giờ dời nó (Do 4).
 - Do 1, 3, 5; judgment: việc có làm ngay được không, mục đã đo là xong chưa, và lúc nào chạy archive, đọc từ việc đã làm.
 - Do 5; no duty: câu này nói lệnh archive dùng để làm gì.
+
+## Liên kết
+- Thi hành: `Skill_Harness_SessionClose` — đóng mục và dời sổ cuối phiên
+- Liên quan: `Rule_Gate_11_VerifyClaims` — mục trong sổ là khẳng định phải đo

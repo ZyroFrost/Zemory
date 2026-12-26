@@ -1,5 +1,5 @@
 {
-  "trigger": "yêu cầu chưa đủ rõ để làm đúng",
+  "trigger": "a request is not clear enough to be done right",
   "prompt": {
     "kind": "harness-grill",
     "re": "\\b(grill|chua ro|y la gi|y ban la gi)\\b|\\b(lam sao)\\b",

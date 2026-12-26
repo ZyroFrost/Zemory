@@ -2,10 +2,10 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 20
+version: 21
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v20 #4a20ece896c7
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v21 #51442af3b760
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ ask, never guess; unreasonable ⇒ push back before doing it
 
@@ -65,7 +65,7 @@ The agent triggers this itself, without being called, when it sees:
 - Do 11, 12; judgment: whether a sentence offers an opinion or gives an order, and whether the open questions were asked together before a long run, are read from the person's words and the run.
 - Do 5; no duty: it says how the person calls the skill by hand.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Grill` — the question-by-question process · quy trình hỏi từng câu
-- Related · Liên quan: `Rule_Keys_07_ScopeOnly` — scope · phạm vi
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — actions hard to undo · thao tác khó đảo
+## Links
+- Implements: `Skill_Harness_Grill` — the question-by-question process
+- Related: `Rule_Keys_07_ScopeOnly` — scope
+- Related: `Rule_Gate_10_DestructiveOps` — actions hard to undo

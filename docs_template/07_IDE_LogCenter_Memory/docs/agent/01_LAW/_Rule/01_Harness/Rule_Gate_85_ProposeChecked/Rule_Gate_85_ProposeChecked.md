@@ -1,11 +1,11 @@
 ---
 id: Rule_85
 name: propose-checked
-version: 13
+version: 14
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact, Rule_Keys_62_DesignChangeApproval, Rule_Gate_86_LawLayersAgree, Rule_Gate_11_VerifyClaims, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked @v13 #98e39191e9f2
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_85_ProposeChecked @v14 #36cd9beef4a0
 ---
 # Rule_Gate_85_ProposeChecked — Search HS before proposing a new part; amend an existing part when it fits
 
@@ -59,9 +59,9 @@ nothing the person asked for.
 - Do 1, 2, 3, 5, 8; judgment: whether HS already says it, which part can take it, who approved, and which real cases the proposal touches, are read from HS, Global Memory and the talk.
 - Do 5; no duty: it repeats the duty of another law.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_RuleGate` — writing a law and its machine check · viết luật và dựng chốt máy
-- Implements · Thi hành: `Skill_Harness_Structure` — proposing a slot or a structure template · đề xuất slot hay template cấu trúc
-- Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — who may change the harness · ai được sửa harness
-- Related · Liên quan: `Rule_Gate_35_OneHome` — one thing, one home · một thứ một nhà
-- Related · Liên quan: `Rule_Gate_86_LawLayersAgree` — a skill's law hangs on a law · luật trong skill phải treo vào luật
+## Links
+- Implements: `Skill_Harness_RuleGate` — writing a law and its machine check
+- Implements: `Skill_Harness_Structure` — proposing a slot or a structure template
+- Related: `Rule_Gate_83_HarnessFromStore` — who may change the harness
+- Related: `Rule_Gate_35_OneHome` — one thing, one home
+- Related: `Rule_Gate_86_LawLayersAgree` — a skill's law hangs on a law

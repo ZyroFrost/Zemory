@@ -101,7 +101,7 @@ export function hpCoreText(text: string): string {
   if (s >= 0 && e > s) {
     const block = lines.slice(s, e + 1);
     parts.push(block.join("\n"));
-    for (const l of block) for (const m of l.matchAll(/\*\*Điều (\d{1,2})\*\*/g)) listed.add(m[1]);
+    for (const l of block) for (const m of l.matchAll(/\*\*(?:Điều|Article) (\d{1,2})\*\*/g)) listed.add(m[1]);
   }
   const h = lines.findIndex((l) => /^## Mục đích\b/.test(l));
   if (h >= 0) {

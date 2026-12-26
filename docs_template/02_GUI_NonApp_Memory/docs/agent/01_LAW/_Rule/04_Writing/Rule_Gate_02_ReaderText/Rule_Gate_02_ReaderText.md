@@ -2,10 +2,10 @@
 id: Rule_2
 aka: 02-2
 name: reader-text
-version: 13
+version: 14
 kind: action
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v13 #75ac79ba8756
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v14 #0051595693cf
 ---
 # Rule_Gate_02_ReaderText — Text for readers
 
@@ -37,8 +37,8 @@ enough to read on their own. Never the harness voice.
 - The hook of the first line stops that first write once with the skill's path; the same call retried passes (Do 4).
 - Do 1-3; judgment: whether a text speaks to its reader in business words and is enough to read is read from the text.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Doc_WriteStyle` — the writing-style rules · luật văn phong
-- Implements · Thi hành: `Skill_Doc_Diagram` — a diagram handed to a reader · sơ đồ đưa người đọc
-- Related · Liên quan: `Rule_Gate_27_HarnessLanguage` — the harness voice that stays out of reader text · giọng harness không vào văn bản cho người đọc
-- Related · Liên quan: `Rule_Gate_35_OneHome` — one term, one name · một thuật ngữ một tên
+## Links
+- Implements: `Skill_Doc_WriteStyle` — the writing-style rules
+- Implements: `Skill_Doc_Diagram` — a diagram handed to a reader
+- Related: `Rule_Gate_27_HarnessLanguage` — the harness voice that stays out of reader text
+- Related: `Rule_Gate_35_OneHome` — one term, one name

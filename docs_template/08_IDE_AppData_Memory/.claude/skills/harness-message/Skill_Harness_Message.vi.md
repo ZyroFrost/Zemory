@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # harness-message — các phiên nhắn nhau qua hộp thư zemory
@@ -21,14 +21,15 @@ Trong Bash, nội dung đi qua heredoc để dấu nháy và xuống dòng tới
 
 ```
 zemory msg send --to Dept_QA - <<'EOF'
-Cần Dept_QA: chạy lại gate báo cáo tháng 11
-Đã xảy ra: tổng lệch 3 dòng so với DW, đo bằng `node gate.mjs` lúc 14:05.
-Cần trả lại: mã commit và kết quả gate.
+Need Dept_QA: run the November report gate again
+What happened: the total is 3 rows off the DW, measured with `node gate.mjs` at 14:05.
+Send back: the commit id and the gate's result.
 EOF
 ```
 
 - `--to` nhận tên thư mục repo, hoặc tên phiên của repo đó. Máy khác: `--to <host>/<repo>`.
-- DÒNG ĐẦU nêu việc: `Cần <repo>: <việc>` hoặc `Need <repo>: <task>`. Thiếu dòng này thì thư bị từ chối.
+- DÒNG ĐẦU nêu việc: `Need <repo>: <task>` (send guard vẫn nhận `Cần <repo>: <việc>`). Thiếu dòng này thì thư bị từ chối.
+- Thư viết bằng tiếng Anh; lời của người dùng trong thư được trích nguyên văn (`Rule_Gate_96_ReplyLanguage` Do 4).
 - Tiếp theo là chuyện đã xảy ra, kèm số đo và đường dẫn file; rồi cần gửi lại gì. Bên nhận không có chút ngữ cảnh nào của phiên này
   (`Rule_Keys_06_HandoffInline`).
 - Lời người dùng cho phép việc đó được chép nguyên văn, kèm phiên đã nói (`Rule_Gate_61_HookSafetyNet` Do 6).
@@ -57,3 +58,6 @@ EOF
 - `zemory msg ls` liệt kê thư đã nhận, `zemory msg ls --sent` thư gửi máy khác, `zemory msg read <id>` in lại một thư.
 - Đã gửi ⇒ lệnh báo `delivered` (máy này) hoặc `queued` (máy khác). Thư bị từ chối là chưa gửi: sửa đúng dòng nó nêu rồi gửi lại.
 - `SendMessage` chỉ còn dùng cho subagent hoặc teammate do chính phiên này mở.
+
+## Thi hành luật
+- `Rule_Gate_89_MessageOnlyWithWork` — chỉ gửi repo khác khi có việc hoặc trả lời, bằng thư

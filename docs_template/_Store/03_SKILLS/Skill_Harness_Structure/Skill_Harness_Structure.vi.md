@@ -1,5 +1,5 @@
 ---
-version: 25
+version: 26
 lang: vi
 ---
 
@@ -138,7 +138,7 @@ với đường dẫn thật · các ngoại lệ và cách xử lý · chốt m
   của mình (`git commit --only <paths>`); phát hành bằng skill phát hành của repo chủ (nâng version cùng lần push, theo lệnh người
   dùng). Không nhắn phiên của repo chủ về việc này, dù phiên đó có mở hay không.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_85_ProposeChecked` — proposing a slot or a structure template · đề xuất slot hay template cấu trúc
 - `Rule_Gate_92_NameGrammar` — how to propose a name on HS · cách đề xuất tên trên HS
 - `Rule_Gate_27_HarnessLanguage` — the slot spec · quy cách slot

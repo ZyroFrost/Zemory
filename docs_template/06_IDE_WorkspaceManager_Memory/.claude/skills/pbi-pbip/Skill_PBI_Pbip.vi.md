@@ -1,5 +1,5 @@
 ---
-version: 38
+version: 39
 lang: vi
 ---
 
@@ -432,7 +432,7 @@ thân để thường; mỗi đoạn cách nhau một đoạn rỗng.
 [`references/snippets.md`](references/snippets.md) — toạ độ tuyệt đối · duyệt cây nhóm · dựng bookmark
 đầy đủ · khuôn nút bấm được · tắt/mở Desktop · chụp `PrintWindow` · đọc `.pbix` cũ bằng `zipfile`.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_84_PbipOpenCheck` — the report gate and how to fix what it finds · cổng báo cáo và cách sửa lỗi nó tìm ra
 - `Rule_Keys_87_NoSilentBlankPage` — the stale-default check and how to fix it · phép kiểm stale-default và cách sửa
 - `Rule_Keys_88_MatrixCaptionFit` — the subtotal-width check and how to fix it · phép kiểm subtotal-width và cách sửa

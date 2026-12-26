@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_98_FigureCardTone — Thẻ chỉ số mặc nền thẻ gốc của khung; tông của nó nằm ở biểu tượng
@@ -38,6 +38,6 @@ lệch (tốt, xấu, đứng yên).
 - Những gì hook không thấy (style viết thẳng trong thẻ, thẻ do script vẽ) thì luật chung `rp-card-tone` của
   `scripts/report_layout_check.mjs` (skill app-report) bắt trên trang đã vẽ: thẻ chỉ số có nền khác nền thẻ của khung thì hỏng.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Report` — the figure cards of a report page · thẻ chỉ số của trang báo cáo
-- Related · Liên quan: `Rule_Gate_97_BarOneSize` — a style rule of the kind locked by a hook · luật style của kiểu bị khoá bằng hook
+## Liên kết
+- Thi hành: `Skill_App_Report` — thẻ chỉ số của trang báo cáo
+- Liên quan: `Rule_Gate_97_BarOneSize` — luật style của kiểu bị khoá bằng hook

@@ -1,7 +1,7 @@
 ---
 id: Rule_92
 name: name-grammar
-version: 6
+version: 7
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_85_ProposeChecked, Root_136_Principles, Skill_Harness_Structure]
@@ -62,8 +62,8 @@ first. The table is the one source; the machine reads the same table from `backe
   `mkdir`, a redirect, a copy or move target) whose name the table does not cover is blocked before it is written, by the same
   `harness-names.ts`; no flag. A name already on disk is left to the HS test (Do 1-3).
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_29_CodeLanguage` — names are ASCII English · tên viết tiếng Anh ASCII
-- Related · Liên quan: `Rule_Gate_85_ProposeChecked` — a new part names what it was weighed against · phần mới nêu thứ đã đối chiếu
-- Related · Liên quan: `Root_136_Principles` — the naming principles inside a repo · nguyên tắc đặt tên trong repo
-- Implements · Thi hành: `Skill_Harness_Structure` — how to propose a name · cách đề xuất tên
+## Links
+- Related: `Rule_Gate_29_CodeLanguage` — names are ASCII English
+- Related: `Rule_Gate_85_ProposeChecked` — a new part names what it was weighed against
+- Related: `Root_136_Principles` — the naming principles inside a repo
+- Implements: `Skill_Harness_Structure` — how to propose a name

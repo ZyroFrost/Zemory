@@ -1,8 +1,8 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
-# Cons_Gate_14_Access — Access and security
+# Cons_Gate_14_Access — Truy cập và bảo mật
 
 ## Luật là gì
 Mọi repo khai trong `Cons.md` của khung này: ai được dùng sản phẩm, gác quyền ở lớp nào, mặc định khi chưa khai quyền (chặn hay
@@ -30,3 +30,8 @@ trên máy. Dữ liệu cá nhân của người dùng (định danh · liên l�
 ## Máy kiểm
 - `conform` đỏ khi `Cons.md` thiếu, chưa viết, hoặc còn dấu mẫu `<…>`.
 - Guard đọc cột `File` của bảng bí mật làm danh sách tên file bí mật (`secretNames`): file đó không bao giờ vào commit.
+
+## Liên kết
+- Thi hành: `Skill_Db_Base` — cách mã hoá cột, thư viện, xoay khoá
+- Liên quan: `Rule_Gate_21_WhatEntersGit` — giá trị bí mật nằm đâu
+- Liên quan: `Cons_Gate_15_DataLifecycle` — dữ liệu cá nhân giữ bao lâu

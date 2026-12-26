@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # WorkspaceManager_171_WorkspaceManager workspace-manager — repo tổng quản của một tổ chức không có DW

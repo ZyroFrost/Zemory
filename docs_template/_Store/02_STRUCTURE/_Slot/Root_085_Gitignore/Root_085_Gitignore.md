@@ -2,14 +2,14 @@
 id: Slot_85
 aka: 03-85
 name: .gitignore
-version: 3
+version: 4
 path: .gitignore
 ---
-# Root_085_Gitignore .gitignore — danh sách ignore
+# Root_085_Gitignore .gitignore — the ignore list
 
-- Vai trò:
-  - Ignore (manifest do tool ép ở gốc).
-  - Nguồn = ĐẦU VÀO (tracked); output / runtime / secret / file thật nặng / PII = ĐẦU RA (gitignore): `.env` · `data/` · `exports/` · `generated/` · `dist/` · `build/` · `coverage/` · `.venv/` · `node_modules/` · `__pycache__/` · `config/` bản thật và `*.local.*` · `*.local.json` của editor/agent.
+- Role:
+  - Ignore (a manifest the tool forces at the root).
+  - Source = INPUT (tracked); output / runtime / secret / heavy real files / PII = OUTPUT (gitignored): `.env` · `data/` · `exports/` · `generated/` · `dist/` · `build/` · `coverage/` · `.venv/` · `node_modules/` · `__pycache__/` · the real copies in `config/` and `*.local.*` · `*.local.json` of the editor/agent.
 
 ## Check
 

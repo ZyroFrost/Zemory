@@ -1,8 +1,8 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
-# Rule_Gate_29_CodeLanguage — Code and names are written in English
+# Rule_Gate_29_CodeLanguage — Mã và tên viết bằng tiếng Anh
 
 ## Luật là gì
 Mã, script, pipeline và measure viết bằng tiếng Anh: comment, docstring, log kỹ thuật, output CLI. Định danh và tên là ASCII tiếng
@@ -34,3 +34,7 @@ Anh. Chữ hiển thị cho người đọc và tên do hệ khác đặt thì k
 - Soát cả repo: `node .claude/skills/harness-audit/scripts/lang_scan.mjs .`
 - Do 3, 4; judgment: chuỗi nào người đọc thấy, và chú thích cũ của file đang sửa đã được sửa chưa, đọc từ mã.
 - Do 3; no duty: câu này liệt kê thứ luật không áp.
+
+## Liên kết
+- Liên quan: `Rule_Gate_31_NoBrokenVietnamese` — tiếng Việt đã viết thì đủ dấu
+- Liên quan: `Rule_Gate_27_HarnessLanguage` — ngôn ngữ của tài liệu harness

@@ -2,10 +2,10 @@
 id: Rule_24
 aka: 02-24
 name: eol-keep
-version: 18
+version: 19
 kind: content
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v18 #0f3784a1b1d1
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_24_EolKeep @v19 #3d3a9b554c1f
 ---
 # Rule_Gate_24_EolKeep — Keep the line endings when editing a file
 
@@ -40,5 +40,5 @@ writing it all back.
   `unix2dos` · `dos2unix` (Do 2, 3, 4).
 - Do 1, 5; judgment: whether `.gitattributes` fixes the endings is the repo's choice, and a one-time conversion commit is read from the history.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — overwriting is destroying · ghi đè là phá dữ liệu
+## Links
+- Related: `Rule_Gate_10_DestructiveOps` — overwriting is destroying

@@ -14,7 +14,7 @@ import { SHELL_WRITES } from "./shell-writes.js";
 export default hook("02-83_harness-from-store.cjs", SHELL_WRITES + String.raw`
 const CI = process.platform === "win32" ? "i" : "";
 const HARNESS = new RegExp(/(^|\/)docs\/agent\/(01_LAW|02_STRUCTURE|03_SKILLS)\/|(^|\/)\.claude\/skills\//.source, CI);
-const CONS = new RegExp(/(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?[^\/]+\/Cons\.md$/.source, CI);
+const CONS = new RegExp(/(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?[^\/]+\/Cons(?:\.[a-z]{2})?\.md$/.source, CI);
 const OWN = new RegExp(/(^|\/)docs\/agent\/03_SKILLS\/(Skill_Own_[A-Za-z0-9]+)\/(.+)$/.source, CI);
 // an article of the repo's own constitution: numbered from 101, inside the constitution shelf (any chapter)
 const OWN_ART = new RegExp(/(^|\/)docs\/agent\/01_LAW\/_Cons\/(?:[^\/]+\/)?Cons_(?:Gate|Keys|Core)_(\d{3})_[A-Za-z0-9]+\/[^\/]+$/.source, CI);
@@ -22,7 +22,9 @@ const FROM = /^from:/m;
 // the frame's sections: its "##" headings. An entry of a growing list is no section - a list kept as ### entries
 // writes "### L-<n>", and its first template wrote "## L-<n>", which a repo must be able to replace
 const ENTRY = /^## L-?\d+\b/;
-function heads(t) { return (String(t).replace(/\r\n/g, "\n").match(/^## .*$/gm) || []).map((s) => s.trim()).filter((h) => !ENTRY.test(h)); }
+const VN = /[\u00C0-\u1EF9]/;
+// a heading in two languages is its English half; a repo that turns its Vietnamese sections into English keeps their number and order
+function heads(t) { return (String(t).replace(/\r\n/g, "\n").match(/^## .*$/gm) || []).map((s) => s.trim().replace(/ · .*[\u00C0-\u1EF9].*$/, "")).filter((h) => !ENTRY.test(h)); }
 // the file as it will be after this call
 function afterText(payload, abs, exists) {
   const ti = payload.tool_input || {};
@@ -33,6 +35,7 @@ function afterText(payload, abs, exists) {
   return t;
 }
 function shapeDiff(want, got) {
+  if (want.length === got.length && want.every((h, i) => h === got[i] || (VN.test(h) && !VN.test(got[i])))) return "";
   const missing = want.filter((h) => !got.includes(h)), extra = got.filter((h) => !want.includes(h));
   return missing.length || extra.length || want.join("|") !== got.join("|")
     ? (missing.length ? " missing: " + missing.join(" · ") + "." : "") + (extra.length ? " not in the frame: " + extra.join(" · ") + "." : "") + (!missing.length && !extra.length ? " the order differs from the frame." : "")
@@ -59,6 +62,7 @@ function check(payload, root, policy) {
         "every change to it - a new ban, a loosened one, a lesson in the ledger - is written out to the user and approved in " +
         "this session before it is made. Show the user the exact lines; quote the user's own sentence it comes from.") };
     }
+    if (CONS.test(e.rel) && !/\/Cons\.md$/i.test(e.rel)) return null;                // a translation of the repo's own Cons.md, new
     const own = OWN.exec(e.rel);
     if (own) {
       if (own[3] !== own[2] + ".md") return null;                                  // the skill's other files are the repo's

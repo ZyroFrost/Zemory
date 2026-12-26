@@ -450,7 +450,7 @@ export function ensureHarness(projectRoot: string, profile?: StructureProfile): 
       if (st.state !== "unlinked") continue;
       entriesUnlinked.push({
         file: st.file,
-        pointer: `> Harness của repo: đọc \`${agentRel}/\` (bắt đầu từ \`01_CONSTITUTION.md\`) trước khi làm việc.`,
+        pointer: `> The harness of this repo: read \`${agentRel}/\` (start with \`01_CONSTITUTION.md\`) before any work.`,
       });
     }
   }
@@ -541,7 +541,7 @@ export function freshHarness(projectRoot: string): FreshResult {
 // Why it exists (user settled): repos keep multiplying, "calling each one to apply the update" does not scale —
 // each repo must SEE FOR ITSELF that it is outdated (pull-based, like the VSCode exclamation mark). This function ONLY MEASURES, writes
 // nothing — applying is still `zemory sync` + `hook guard`, run by the agent/user IN that repo
-// (02_RULES §Phạm vi project: no cross-writing; the hook is a safety net, not the decider).
+// (Rule_Gate_44_RepoScope: no cross-writing; the hook is a safety net, not the decider).
 // The "missing" criterion follows EXACTLY the gap-fill semantics of ensureHarness: template files the repo does not
 // have yet (agent-standard · root entries · skills); files that ALREADY exist are file-wins, not counted.
 

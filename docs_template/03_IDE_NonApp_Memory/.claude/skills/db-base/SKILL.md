@@ -3,10 +3,10 @@ id: Skill_Db_Base
 aka: dev-db-design
 name: db-base
 replaces: [Skill_Dev_DbDesign]
-version: 12
+version: 13
 type: process
 description: Design or change tables in a database or data warehouse - one fact in one table, dimensional modelling, and a review of the whole schema before any new table or column. Use whenever a table, column, view or key is about to be created or changed. Vietnamese triggers - "tạo bảng", "thêm cột", "thiết kế bảng", "sửa schema", "mô hình dữ liệu", "dim", "fact".
-from: _Store/03_SKILLS/Skill_Db_Base @v12 #3fcbfd11e114
+from: _Store/03_SKILLS/Skill_Db_Base @v13 #4e5e360fccb9
 ---
 
 # db-base — designing tables and columns
@@ -47,6 +47,6 @@ from: _Store/03_SKILLS/Skill_Db_Base @v12 #3fcbfd11e114
   (`f.TRAN_DATE >= '2026-05-01'`), no `DECLARE` and no variables. A note in its header says which values to change.
 - Only `SELECT … FROM <real table> WHERE <real column>`: exact names, no alias, no JOIN, no subquery; list the tables and columns involved, one line each. A complex computation the agent runs itself and reports the result.
 
-## Implements · Thi hành luật
-- `Cons_Gate_11_WriteBoundary` — how structure changes are written and run · cách viết và chạy thay đổi cấu trúc
-- `Cons_Gate_14_Access` — how a column of personal data is encrypted and its key rotated · cách mã hoá cột dữ liệu cá nhân và xoay khoá
+## Implements
+- `Cons_Gate_11_WriteBoundary` — how structure changes are written and run
+- `Cons_Gate_14_Access` — how a column of personal data is encrypted and its key rotated

@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 
@@ -95,5 +95,5 @@ lang: vi
 - `zemory conform` chỉ nhận `frontend/shell/` ở repo ráp từ `Struc_Repo_SystemManager` (`Frontend_173_Shell`).
 - Giữ các số đã phát, sổ số app đang ghim và việc nhắn các app do chủ repo xét.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Keys_90_AppFamilyContract` — the system's one frame, kept by the system manager · khung duy nhất của hệ, do repo quản hệ giữ

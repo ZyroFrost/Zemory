@@ -1,11 +1,11 @@
 ---
 id: Rule_99
 name: graph-first
-version: 10
+version: 11
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v10 #4a2177626e0c
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_99_GraphFirst @v11 #4b1fa5d3d676
 ---
 # Rule_Gate_99_GraphFirst — Ask the code graph before grepping the code or changing a file
 
@@ -45,6 +45,6 @@ file reads for a question the graph answers are a fault.
 - Keyword reminder: a request to change, refactor or trace code shows this law.
 - Do 2, 5; judgment: whether every importer was handled, and whether the graph had no answer, are read from the change and the graph's reply.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_80_SharedChangeImpact` — the list of places a change reaches · danh sách nơi một thay đổi chạm tới
-- Related · Liên quan: `Rule_Keys_81_FollowExistingPattern` — read how the code is used before adding to it · đọc cách code đang được dùng trước khi thêm
+## Links
+- Related: `Rule_Keys_80_SharedChangeImpact` — the list of places a change reaches
+- Related: `Rule_Keys_81_FollowExistingPattern` — read how the code is used before adding to it

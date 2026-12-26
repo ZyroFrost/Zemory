@@ -22,6 +22,8 @@ export interface CloudEvidence {
   kind: "path-name" | "drivefs-root" | "onedrive-env" | "marker" | "hardlink";
   /** A sentence the reader can check again: what was seen, where. */
   detail: string;
+  /** The same sentence in Vietnamese, for the app's Checks screen. */
+  vi: string;
 }
 
 export interface CloudReport {
@@ -44,6 +46,8 @@ export interface CloudReport {
   residue: CloudEvidence[];
   /** A check that could NOT run (missing file, read error) — say so, do not swallow it as "clean". */
   inconclusive: string[];
+  /** `inconclusive` in Vietnamese, same order, for the app's Checks screen. */
+  inconclusiveVi: string[];
 }
 
 /** The old heuristic: the folder name declares itself. Kept because it is cheap and still catches the obvious case. */
@@ -110,13 +114,13 @@ function markerEvidence(dir: string): CloudEvidence[] {
   let cur = resolve(dir);
   for (let hops = 0; hops < 12; hops++) {
     for (const m of MARKERS) {
-      if (existsSync(join(cur, m))) out.push({ kind: "marker", detail: `${m} ở ${cur}` });
+      if (existsSync(join(cur, m))) out.push({ kind: "marker", detail: `${m} in ${cur}`, vi: `${m} ở ${cur}` });
     }
     // Drive's half-finished upload junk: STRONG evidence because it only appears when the client is actually
     // pushing files in exactly this folder.
     try {
       if (readdirSync(cur).some((f) => f.includes(".tmp.driveupload"))) {
-        out.push({ kind: "marker", detail: `tệp *.tmp.driveupload trong ${cur}` });
+        out.push({ kind: "marker", detail: `*.tmp.driveupload files in ${cur}`, vi: `tệp *.tmp.driveupload trong ${cur}` });
       }
     } catch {
       /* folder cannot be read — let it go, it is not evidence */
@@ -132,7 +136,7 @@ function oneDriveEvidence(dir: string): CloudEvidence[] {
   const out: CloudEvidence[] = [];
   for (const key of ["OneDrive", "OneDriveCommercial", "OneDriveConsumer"]) {
     const root = process.env[key]?.trim();
-    if (root && isInside(dir, root)) out.push({ kind: "onedrive-env", detail: `%${key}% = ${root}` });
+    if (root && isInside(dir, root)) out.push({ kind: "onedrive-env", detail: `%${key}% = ${root}`, vi: `%${key}% = ${root}` });
   }
   return out;
 }
@@ -148,20 +152,23 @@ export function cloudSyncReport(
 ): CloudReport {
   const evidence: CloudEvidence[] = [];
   const inconclusive: string[] = [];
+  const inconclusiveVi: string[] = [];
 
   if (looksLikeCloudSyncName(dir)) {
-    evidence.push({ kind: "path-name", detail: `tên thư mục tự khai: ${dir}` });
+    evidence.push({ kind: "path-name", detail: `the folder name says so itself: ${dir}`, vi: `tên thư mục tự khai: ${dir}` });
   }
 
   const roots = driveFsRoots(opts.prefsPath);
   if (roots.error) {
     inconclusive.push(`Google DriveFS: ${roots.error}`);
+    inconclusiveVi.push(`Google DriveFS: ${roots.error}`);
   } else {
     for (const r of roots.paths) {
       if (isInside(dir, r)) {
         evidence.push({
           kind: "drivefs-root",
-          detail: `Google Drive đang đồng bộ "${r}" — kho nằm BÊN TRONG (gồm cả kênh backup máy)`,
+          detail: `Google Drive syncs "${r}" and the store lies INSIDE it (the computer backup channel counts too)`,
+          vi: `Google Drive đang đồng bộ "${r}", bộ nhớ nằm bên trong (gồm cả kênh sao lưu máy)`,
         });
       }
     }
@@ -172,9 +179,10 @@ export function cloudSyncReport(
   if (opts.dbPath) {
     try {
       const n = statSync(opts.dbPath).nlink;
-      if (n > 1) evidence.push({ kind: "hardlink", detail: `${opts.dbPath} có ${n} liên kết cứng (bình thường là 1)` });
+      if (n > 1) evidence.push({ kind: "hardlink", detail: `${opts.dbPath} has ${n} hard links (1 is normal)`, vi: `${opts.dbPath} có ${n} liên kết cứng (bình thường là 1)` });
     } catch {
-      inconclusive.push(`không đọc được số liên kết cứng của ${opts.dbPath}`);
+      inconclusive.push(`could not read the hard link count of ${opts.dbPath}`);
+      inconclusiveVi.push(`không đọc được số liên kết cứng của ${opts.dbPath}`);
     }
   }
 
@@ -184,7 +192,7 @@ export function cloudSyncReport(
   const authoritativeBlind = inconclusive.length > 0;
   if (authoritativeBlind) evidence.push(...residue);
 
-  return { dir, atRisk: evidence.length > 0, evidence, residue, inconclusive };
+  return { dir, atRisk: evidence.length > 0, evidence, residue, inconclusive, inconclusiveVi };
 }
 
 /**
@@ -198,17 +206,17 @@ export function cloudSyncReport(
 export function formatCloudReport(r: CloudReport): string {
   const lines: string[] = [];
   if (r.atRisk) {
-    lines.push(`⚠ Kho bộ nhớ đang nằm trong vùng đồng bộ đám mây — SQLite WAL ở đó SẼ hỏng (HP điều 11/14).`);
+    lines.push(`⚠ The memory store lies in a cloud-synced area - SQLite WAL WILL break there (constitution articles 11/14).`);
     lines.push(...r.evidence.map((e) => `    · [${e.kind}] ${e.detail}`));
-    lines.push(`    → Gỡ thư mục này khỏi phạm vi đồng bộ/backup, hoặc \`zemory memory relocate <thư mục khác>\`.`);
-    lines.push(`      Đồng bộ xuyên máy đi bằng bundle mã hoá (\`memory sync\`), KHÔNG bằng cách để cả kho trên mây.`);
+    lines.push(`    → Take this folder out of the sync/backup scope, or \`zemory memory relocate <another folder>\`.`);
+    lines.push(`      Machines sync through encrypted bundles (\`memory sync\`), NOT by keeping the whole store in the cloud.`);
   }
   if (r.inconclusive.length) {
-    lines.push(`ℹ Chưa kiểm hết: ${r.inconclusive.join(" · ")}`);
+    lines.push(`ℹ Not everything could be checked: ${r.inconclusive.join(" · ")}`);
   }
   if (!r.atRisk && r.residue.length) {
     // Say it, do not swallow it: old junk is not dangerous, but the user should know it is still there.
-    lines.push(`ℹ Còn dấu vết đồng bộ CŨ (không phải nguy hiểm — sổ root nói thư mục này không được đồng bộ):`);
+    lines.push(`ℹ Traces of an OLD sync remain (no danger - the root register says this folder is not synced):`);
     lines.push(...r.residue.map((e) => `    · ${e.detail}`));
   }
   return lines.join("\n");

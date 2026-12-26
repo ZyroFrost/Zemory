@@ -1,5 +1,5 @@
-# 00 — <PROJECT>: tổng quan
+# 00 — <PROJECT>: overview
 
-- Mục đích:
-- Tính năng:
-- Phi-mục-tiêu:
+- Purpose:
+- Features:
+- Non-goals:

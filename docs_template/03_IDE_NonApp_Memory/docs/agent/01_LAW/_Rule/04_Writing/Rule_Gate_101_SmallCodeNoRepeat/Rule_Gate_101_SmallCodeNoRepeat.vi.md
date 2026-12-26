@@ -1,8 +1,8 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
-# Rule_Gate_101_SmallCodeNoRepeat — Code is cut into small files, and code written twice becomes one function
+# Rule_Gate_101_SmallCodeNoRepeat — Mã được cắt thành file nhỏ, và mã viết hai lần thì thành một hàm
 
 ## Luật là gì
 Một file mã nguồn chỉ giữ một thứ: một màn, một mảnh của màn, một hook, một service, một bộ hàm phụ. File không vượt 300 dòng, và
@@ -43,7 +43,7 @@ luật riêng.
 - Do 3, 5; judgment: dữ liệu và lệnh gọi ra ngoài nằm ở đâu, và một file có phải do công cụ sinh hay của người khác, đọc từ mã.
 - Do 5; no duty: câu này liệt kê file luật không áp.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code and names in English · mã và tên viết tiếng Anh
-- Related · Liên quan: `Rule_Keys_81_FollowExistingPattern` — follow the repo's pattern · theo khuôn có sẵn của repo
-- Implements · Thi hành: `Skill_App_Mobile` — a phone app cut into small files, native wrapped in services · app điện thoại cắt nhỏ, native bọc trong service
+## Liên kết
+- Liên quan: `Rule_Gate_29_CodeLanguage` — mã và tên viết tiếng Anh
+- Liên quan: `Rule_Keys_81_FollowExistingPattern` — theo khuôn có sẵn của repo
+- Thi hành: `Skill_App_Mobile` — app điện thoại cắt nhỏ, native bọc trong service

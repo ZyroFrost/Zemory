@@ -1,8 +1,8 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
-# Cons_Gate_16_Dependencies — Dependencies and environment
+# Cons_Gate_16_Dependencies — Phụ thuộc và môi trường
 
 ## Luật là gì
 Mọi repo khai trong `Cons.md` của khung này: nền tảng hay nhà cung cấp bắt buộc, thành phần không có mã nguồn, máy dùng chung mà
@@ -25,3 +25,6 @@ sản phẩm chạy trên đó và giới hạn của nó, và hệ cũ còn ch�
 
 ## Máy kiểm
 - `conform` đỏ khi `Cons.md` thiếu, chưa viết, hoặc còn dấu mẫu `<…>`.
+
+## Liên kết
+- Liên quan: `Cons_Gate_12_SourceOfTruth` — hệ cũ không phải nguồn

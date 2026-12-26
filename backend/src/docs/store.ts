@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { merge3 } from "./standard.js";
 import { archiveDirOf } from "../core/config.js";
 import { relinkFrom } from "./relink.js"; import { slotRuleFailures } from "./slot-forbid.js";
-import { CONS_CHAPTERS, CONS_REPO_FILE, HOST_KIND, PART_FILE, PART_FIXED_FILES, PART_FOLDERS, PART_WORD, RULE_CODES, LEDGER, LEDGER_NAMES, LEGACY_LEDGER, LEGACY_SETS, LEGACY_SHELF, SHELF, TOOL_FORCED_NAMES, citationKey, enforcementOf, keyOf, legacyKey, parsePartName, parseSetName, promptMatches, slotArea } from "./harness-names.js";
+import { CONS_CHAPTERS, CONS_REPO_FILE, isConsRepoFile, HOST_KIND, PART_FILE, PART_FIXED_FILES, PART_FOLDERS, PART_WORD, RULE_CODES, LEDGER, LEDGER_NAMES, LEGACY_LEDGER, LEGACY_SETS, LEGACY_SHELF, SHELF, TOOL_FORCED_NAMES, citationKey, enforcementOf, keyOf, legacyKey, parsePartName, parseSetName, promptMatches, slotArea } from "./harness-names.js";
 import { viName } from "./vi-name-judge.js";
 
 // Same place as adopt.ts TEMPLATE_DIR, computed here: guard-gen imports this module and adopt imports guard-gen, so taking
@@ -337,7 +337,7 @@ export function partFiles(dir: string): string[] {
       if (e.isDirectory()) {
         if (d === dir && NOT_CONTENT.includes(e.name)) continue;
         walk(p);
-      } else if (!(d === dir && e.name === CONS_REPO_FILE)) out.push(relative(dir, p).replace(/\\/g, "/"));
+      } else if (!(d === dir && isConsRepoFile(e.name))) out.push(relative(dir, p).replace(/\\/g, "/"));
     }
   };
   if (existsSync(dir)) walk(dir);
@@ -819,7 +819,7 @@ function seedFill(kit: Kit, parts: Part[], projectName: string, storeDir: string
     .filter((k) => k.status === "built" && k.structure === kit.structure && k.tier === "Memory")
     .sort((a, b) => a.no.localeCompare(b.no))
     .map((k) => `\`zemory init --kit ${k.no}\``)
-    .join(" hoặc ");
+    .join(" or ");
   const triggers = parts
     .filter((p) => p.shelf === SHELF.skills)
     .map((p) => [gateOf(p.dir)?.trigger, hostSkillOf(p)] as const)
@@ -1309,7 +1309,7 @@ function filesAt(pg: PartGit, sha: string, main?: string, prefix = pg.prefix, tr
   for (const [f, text] of tree) {
     const rel = f.slice(prefix.length);
     // not content (same rule as partFiles): host builds · seed · the file the repo writes
-    if (!f.startsWith(prefix) || rel === CONS_REPO_FILE || (rel.includes("/") && NOT_CONTENT.includes(rel.split("/")[0]))) continue;
+    if (!f.startsWith(prefix) || isConsRepoFile(rel) || (rel.includes("/") && NOT_CONTENT.includes(rel.split("/")[0]))) continue;
     // the header file under the key name, whichever name it had at that commit (see mainOf)
     if (main && rel === main && main !== own && tree.has(prefix + own)) continue;
     files.set(main && rel === own ? main : rel, text);

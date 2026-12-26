@@ -2,17 +2,17 @@
 id: Cons_119
 aka: 01-19
 name: no-bloat
-version: 1
+version: 2
 kind: content
 ---
-# Cons_Core_119_NoBloat KHÔNG PHÌNH — thứ tạm, đệm, sao lưu TỰ DỌN; TRẦN dung lượng có chốt máy và KHÔNG VƯỢT được.
+# Cons_Core_119_NoBloat NO BLOAT — temporary files, caches and backups CLEAN THEMSELVES; the space CAP has a machine check and CANNOT be passed.
 
-**KHÔNG PHÌNH — thứ tạm, đệm, sao lưu TỰ DỌN; TRẦN dung lượng có chốt máy và KHÔNG VƯỢT được.** Trần giữ bằng máy; trần tự vượt được là luật vô dụng.
-    - **Phạm vi:** mọi thứ zemory sinh ra mà không phải dữ liệu gốc — đệm build của Docker · image thừa · bản sao lưu GM tự chụp · thư mục nháp của phiên · khối kênh/tệp tạm. GM (`global_memory.db`) là dữ liệu gốc, không thuộc diện tự xoá (điều 3).
-    - **Sao lưu tự chụp** (`forget` · `redact` · mọi lệnh tự chụp trước khi ghi): chỉ giữ **2 bản mới nhất** của mỗi GM; chính lệnh chụp xoá bản cũ hơn ngay sau khi chụp. Bản người dùng tự chỉ đường lưu thì không bị xoá.
-    - **Dựng lại bản Docker: chỉ một đường,** `backend/scripts/docker-rebuild.sh` (lần cài đầu: bộ cài `install-docker.*`) — xoá đệm build và image thừa TRƯỚC và SAU khi build, rồi đo trần. Lệnh build trần (`docker compose up --build` · `docker build`) bị guard chặn.
-    - **Trần của bản Docker: 10 GB cho mọi thứ nằm cạnh GM** (image + store trừ thư mục GM); đệm build sau khi dựng bằng 0. Vượt ⇒ `docker-rebuild.sh` thoát đỏ và nêu thứ phình; việc đầu tiên là dọn, không phải nâng trần.
-    - **Ổ ảo WSL không tự co lại** khi xoá file bên trong: ổ chạy ở chế độ sparse (`wsl --manage <distro> --set-sparse true`); ổ đã phình ⇒ nén một lần (xuất/nhập lại distro).
-    - **Phép kiểm:** guard nhánh `docker_prune` (marker `dockerPrune: true`) chặn build trần · `no-bloat.test` (build trần bị chặn, kể cả sau `wsl … bash -lc`; sao lưu tự chụp giữ 2 bản; bản đặt tên không bị xoá) · `docker-rebuild.sh` đỏ khi đệm build khác 0 hoặc phần cạnh GM vượt trần · `02-4_scratch-cap` (thư mục nháp tối đa 5 file).
+**NO BLOAT — temporary files, caches and backups CLEAN THEMSELVES; the space CAP has a machine check and CANNOT be passed.** A machine holds the cap; a cap one may pass by oneself is a useless law.
+    - **Scope:** everything zemory produces that is not original data — Docker's build cache · leftover images · automatic GM backups · a session's scratch folder · temporary channel blocks and files. GM (`global_memory.db`) is original data and is never deleted by itself (article 3).
+    - **Automatic backups** (`forget` · `redact` · every command that backs up before writing): only the **2 newest** of each GM are kept; the command that makes one deletes the older ones right after. A copy the person saved to a path of their own is not deleted.
+    - **Rebuilding the Docker install: one way only,** `backend/scripts/docker-rebuild.sh` (the first install: the installer `install-docker.*`) — it clears the build cache and leftover images BEFORE and AFTER the build, then measures the cap. A bare build command (`docker compose up --build` · `docker build`) is blocked by the guard.
+    - **The cap of the Docker install: 10 GB for everything beside GM** (image + store without the GM folder); the build cache is 0 after a rebuild. Over it ⇒ `docker-rebuild.sh` exits red and names what grew; the first thing to do is clean, not raise the cap.
+    - **The WSL virtual disk does not shrink by itself** when files inside are deleted: it runs in sparse mode (`wsl --manage <distro> --set-sparse true`); a disk already grown ⇒ compact it once (export/import the distro).
+    - **The check:** the guard branch `docker_prune` (marker `dockerPrune: true`) blocks a bare build · `no-bloat.test` (a bare build is blocked, also after `wsl … bash -lc`; automatic backups keep 2; a named copy is not deleted) · `docker-rebuild.sh` red when the build cache is not 0 or the part beside GM is over the cap · `Rule_Gate_04_ScratchFiles` (a scratch folder holds at most 5 files).
 
-- **Chốt máy:** guard nhánh `docker_prune` (marker `dockerPrune`: build Docker trần bị chặn, chỉ qua `backend/scripts/docker-rebuild.sh`) · `no-bloat.test` · `docker-rebuild.sh` đỏ khi đệm build ≠ 0 hoặc phần cạnh GM > 10 GB · sao lưu tự chụp giữ 2 bản (`pruneBackups`) · `02-4_scratch-cap`
+- **Machine check:** the guard branch `docker_prune` (marker `dockerPrune`: a bare Docker build is blocked, only `backend/scripts/docker-rebuild.sh` passes) · `no-bloat.test` · `docker-rebuild.sh` red when the build cache ≠ 0 or the part beside GM > 10 GB · automatic backups keep 2 (`pruneBackups`) · `Rule_Gate_04_ScratchFiles`

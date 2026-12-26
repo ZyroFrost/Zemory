@@ -1,11 +1,11 @@
 ---
 id: Rule_105
 name: handoff-down
-version: 2
+version: 3
 kind: action
 code: 02_Work
 checked: [Rule_Gate_93_SubagentSmallOnly, Rule_Gate_11_VerifyClaims, Rule_Gate_102_HeartbeatEveryRun, Rule_Keys_07_ScopeOnly]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown @v2 #4c811e523b98
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_105_HandoffDown @v3 #b43c9cd29b36
 ---
 # Rule_Gate_105_HandoffDown — A node hands work only one level down, in a brief with a fixed shape and a ceiling
 
@@ -58,7 +58,7 @@ stays short, the level stays one, the result is measured again and every run has
 - Do 4; judgment: whether the upper node's own measurement matches is weighed by the upper node.
 - Do 7; judgment: the trial in one department is measured before the tree is switched on.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_93_SubagentSmallOnly` — the same brief ceiling; the host's Agent tool stays blocked · cùng trần lời giao; công cụ Agent của host vẫn bị chặn
-- Related · Liên quan: `Rule_Gate_11_VerifyClaims` — the upper node measures the result again · cấp trên đo lại kết quả
-- Related · Liên quan: `Rule_Gate_102_HeartbeatEveryRun` — every run reports its beat · mọi lượt báo nhịp
+## Links
+- Related: `Rule_Gate_93_SubagentSmallOnly` — the same brief ceiling; the host's Agent tool stays blocked
+- Related: `Rule_Gate_11_VerifyClaims` — the upper node measures the result again
+- Related: `Rule_Gate_102_HeartbeatEveryRun` — every run reports its beat

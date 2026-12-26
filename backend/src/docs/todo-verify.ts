@@ -6,7 +6,7 @@
 // of SYSTEM TRUTH. Reading the log and reporting it back verbatim = an unverified report — and a manual measurement
 // on 2026-08-05 showed **11/58 items wrong (~19%)**.
 //
-// The rule `02_RULES §Hành xử` forbade that ALREADY and it still broke ⇒ adding words is pointless,
+// `Rule_Gate_11_VerifyClaims` forbade that ALREADY and it still broke ⇒ adding words is pointless,
 // a MACHINE must watch. Exactly the `structure-sync` doctrine: *what stops drift is code, not a rule
 // that is easy to forget.*
 //
@@ -50,7 +50,7 @@ export interface TodoItem {
 export interface TodoFinding {
   line: number;
   title: string;
-  kind: "ref-chet" | "nghi-da-xong" | "code-moi-hon-so";
+  kind: "dead-ref" | "likely-done" | "code-newer";
   detail: string;
 }
 
@@ -274,7 +274,7 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
   // looking for `docs/agent/05_TODO.md` reports "0 items" — a gate that CAN NEVER GO RED, i.e. worse
   // than no gate (it issues a guarantee without having looked at all).
   const file = todoPath ?? harnessPathsAt(root).todo;
-  if (!existsSync(file)) throw new Error(`Không thấy ${file}`);
+  if (!existsSync(file)) throw new Error(`Not found: ${file}`);
   const items = parseTodoItems(readTextFile(file));
   const src = loadSourceBlob(root);
 
@@ -333,8 +333,8 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
       findings.push({
         line: it.line,
         title: it.title,
-        kind: "ref-chet",
-        detail: `sổ nhắc như thứ đang có, repo không có: ${dead.map((d) => d.raw).join(" · ")}`,
+        kind: "dead-ref",
+        detail: `the ledger names it as something that exists, the repo does not have it: ${dead.map((d) => d.raw).join(" · ")}`,
       });
     }
 
@@ -353,8 +353,8 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
         findings.push({
           line: it.line,
           title: it.title,
-          kind: "nghi-da-xong",
-          detail: `sổ ghi \`${fileRaw}\` 0 match \`${term}\` — ĐO LẠI: ${at} CÓ chứa "${term}"`,
+          kind: "likely-done",
+          detail: `the ledger says \`${fileRaw}\` has 0 match for \`${term}\` — MEASURE AGAIN: ${at} DOES hold "${term}"`,
         });
       }
     }
@@ -382,8 +382,8 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
         findings.push({
           line: it.line,
           title: it.title,
-          kind: "code-moi-hon-so",
-          detail: `dòng sổ viết ${ymd(itemTime)}, nhưng đã sửa code sau đó: ${newer
+          kind: "code-newer",
+          detail: `the ledger line was written ${ymd(itemTime)}, but the code changed after it: ${newer
             .map((x) => `${x.r.foundAt} (${ymd(x.t)})`)
             .join(" · ")}`,
         });
@@ -401,8 +401,8 @@ export function verifyTodo(root: string, todoPath?: string): TodoVerifyReport {
       findings.push({
         line: it.line,
         title: it.title,
-        kind: "nghi-da-xong",
-        detail: `sổ nói "chưa" ngay trong câu nêu tên, nhưng nó TỒN TẠI: ${suspects
+        kind: "likely-done",
+        detail: `the ledger says "not yet" in the sentence that names it, but it EXISTS: ${suspects
           .map((r) => `${r.raw} → ${r.foundAt}`)
           .join(" · ")}`,
       });
@@ -416,32 +416,32 @@ export function formatTodoVerify(r: TodoVerifyReport): string {
   const out: string[] = [];
   const base = basename(r.file);
   out.push(`zemory todo verify — ${r.file}`);
-  out.push(`  ${r.items.length} mục · ${r.checkable} mục có tên kiểm được tất định`);
+  out.push(`  ${r.items.length} item(s) · ${r.checkable} with a name a machine can check for certain`);
   if (!r.findings.length) {
-    out.push("  ✓ không thấy lệch nào giữa sổ và code.");
+    out.push("  ✓ no difference found between the ledger and the code.");
   } else {
-    const dead = r.findings.filter((f) => f.kind === "ref-chet");
-    const maybe = r.findings.filter((f) => f.kind === "nghi-da-xong");
-    const newer = r.findings.filter((f) => f.kind === "code-moi-hon-so");
+    const dead = r.findings.filter((f) => f.kind === "dead-ref");
+    const maybe = r.findings.filter((f) => f.kind === "likely-done");
+    const newer = r.findings.filter((f) => f.kind === "code-newer");
     if (maybe.length) {
-      out.push(`\n  ⚠ NGHI ĐÃ XONG (${maybe.length}) — sổ nói "chưa", code nói "có":`);
+      out.push(`\n  ⚠ LIKELY DONE (${maybe.length}) — the ledger says "not yet", the code says "there":`);
       for (const f of maybe) out.push(`    ${base}:${f.line}  ${f.title}\n        ${f.detail}`);
     }
     if (dead.length) {
-      out.push(`\n  ✗ REF CHẾT (${dead.length}) — sổ trỏ vào thứ không còn tồn tại:`);
+      out.push(`\n  ✗ DEAD REFERENCE (${dead.length}) — the ledger points at something that is gone:`);
       for (const f of dead) out.push(`    ${base}:${f.line}  ${f.title}\n        ${f.detail}`);
     }
     // This kind was once SWALLOWED: findings existed (exit 1) but the table printed 0 rows — a red gate that does not say why
     // is a gate turned off. Every kind must be present in the table; a new kind must be added HERE.
     if (newer.length) {
-      out.push(`\n  ⏱ CODE MỚI HƠN SỔ (${newer.length}) — file mục nêu tên đã bị sửa SAU khi dòng sổ được viết (đo lại rồi cập nhật sổ):`);
+      out.push(`\n  ⏱ CODE NEWER THAN THE LEDGER (${newer.length}) — the file an item names was changed AFTER its line was written (measure again, then update the ledger):`);
       for (const f of newer) out.push(`    ${base}:${f.line}  ${f.title}\n        ${f.detail}`);
     }
   }
   // the ledger by its own name (`base`): a fixed "05_TODO.md" stayed here after the folder harness renumbered it 04_TODO.md
   out.push(
-    `\n  (Máy chỉ nêu SỰ KIỆN tra được. "Tồn tại" KHÔNG tự động nghĩa là "đã xong" —` +
-      ` phần đó agent/người đọc phán, rồi sửa NGUỒN là chính \`${base}\`.)`,
+    `\n  (The machine only states FACTS it can look up. "It exists" does NOT by itself mean "it is done" —` +
+      ` that is for the agent to judge; then fix the SOURCE, which is \`${base}\`.)`,
   );
   return out.join("\n");
 }

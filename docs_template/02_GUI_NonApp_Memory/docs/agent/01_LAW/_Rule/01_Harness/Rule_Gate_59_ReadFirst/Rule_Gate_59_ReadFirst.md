@@ -2,11 +2,11 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 18
+version: 19
 kind: action
 code: 01_Harness
 generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v18 #0d15fe6f4d47
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst @v19 #a15d824eaf0a
 ---
 # Rule_Gate_59_ReadFirst — Read before the first action
 
@@ -60,6 +60,6 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
   again, and the write that needs it is blocked until it is read (Do 4); tests `read-first-compact.test.mjs` and
   `read-first-folder.test.mjs` of zemory.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_63_SkillTrigger` — opening a skill before the work · mở skill trước khi làm
-- Related · Liên quan: `Rule_Gate_86_LawLayersAgree` — the layers read here must agree · các tầng đọc ở đây phải khớp nhau
+## Links
+- Related: `Rule_Gate_63_SkillTrigger` — opening a skill before the work
+- Related: `Rule_Gate_86_LawLayersAgree` — the layers read here must agree

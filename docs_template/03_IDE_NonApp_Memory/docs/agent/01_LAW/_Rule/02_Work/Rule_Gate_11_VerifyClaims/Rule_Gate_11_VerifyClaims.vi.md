@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_11_VerifyClaims — Chưa kiểm chứng thì chưa phải sự thật
@@ -61,8 +61,8 @@ giờ đoán để lấp vào.
   cạnh kỳ khác hay một nguồn); chỉ đếm dòng không tính. Dòng báo thiếu thì cho qua. Không có cờ.
 - Do 3-10; judgment: khẳng định đã truy nguồn chưa, đã tra lịch sử đúng câu hỏi chưa, đã đọc mọi ô chưa, câu cấm có kèm số đo chưa, đã đọc tiến trình cha chưa, đã tra bộ nhớ trước khi thiết kế chưa, gốc có tìm bằng đo không và đã qua các phép kiểm phát hiện dữ liệu chưa, đọc từ việc đã làm và lập luận; không một lệnh gọi công cụ nào cho thấy.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Audit` — how to measure, the false-alarm traps and the completeness check · cách đo, bẫy báo oan và phép kiểm độ đủ
-- Implements · Thi hành: `Skill_Dev_Debug` — the cause of a bug taken from evidence · nguyên nhân lỗi lấy từ bằng chứng
-- Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done is measured · xong là đã đo
-- Related · Liên quan: `Rule_Gate_38_TodoDoor` — the ledger items · các mục trong sổ việc
+## Liên kết
+- Thi hành: `Skill_Harness_Audit` — cách đo, bẫy báo oan và phép kiểm độ đủ
+- Thi hành: `Skill_Dev_Debug` — nguyên nhân lỗi lấy từ bằng chứng
+- Liên quan: `Rule_Gate_01_DoneMeansRun` — xong là đã đo
+- Liên quan: `Rule_Gate_38_TodoDoor` — các mục trong sổ việc

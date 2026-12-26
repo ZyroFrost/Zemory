@@ -57,7 +57,7 @@ const FENCE = /^[ \t]*(```|~~~)/;
 const DATED_HEAD = /^## \[[^\]]+\]/;
 
 const ARCHIVE_INTRO =
-  "<!-- Changelog ARCHIVE — entry cũ cắt khỏi 06_CHANGES.md. NGOÀI bộ đọc mỗi phiên; tra khi cần (vẫn trong git). -->\n# Change Log — Archive\n\n";
+  "<!-- Changelog ARCHIVE — old entries cut out of 06_CHANGES.md. OUTSIDE what every session reads; looked up when needed. -->\n# Change Log — Archive\n\n";
 
 /** WRITE AS YOU READ (`02_RULES §Rules when WRITING`): bring EVERY line break to the EOL of the SOURCE file.
  *
@@ -112,7 +112,7 @@ function ledgerBackup(ctx: Context, file: string): string | undefined {
 
 
 const TODO_INTRO =
-  "<!-- TODO ARCHIVE — mục ĐÃ XONG cắt khỏi 05_TODO.md. NGOÀI bộ đọc mỗi phiên; tra khi cần (vẫn trong git). -->\n# TODO — Archive\n\n";
+  "<!-- TODO ARCHIVE — FINISHED items cut out of 05_TODO.md. OUTSIDE what every session reads; looked up when needed. -->\n# TODO — Archive\n\n";
 
 /* Status mark of a backlog item. `✅` is accepted ON A PAR with `[x]` (2026-08-21): the repo's real writing
  * convention uses `- ✅ **…**` for closed items — measured at session close: **0 `[x]` items / 59

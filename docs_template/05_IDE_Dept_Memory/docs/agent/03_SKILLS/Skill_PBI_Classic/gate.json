@@ -1,5 +1,5 @@
 {
-  "trigger": "bản classic · tái tạo dashboard cũ · đổi model sang kho · so số với bản cũ",
+  "trigger": "the Classic version · recreating an old dashboard · moving a model to the DW · comparing numbers with the old version",
   "prompt": {
     "kind": "pbi-classic",
     "re": "\\b(classic|tai tao dashboard|doi model sang|so so voi ban cu|kho con thieu)\\b",

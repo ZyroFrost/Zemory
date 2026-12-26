@@ -2,9 +2,9 @@
 id: Slot_6
 aka: 03-6
 name: plan
-version: 6
+version: 7
 path: docs/plan/
-from: _Store/02_STRUCTURE/_Slot/Docs_006_Plan @v6 #99eabbfce663
+from: _Store/02_STRUCTURE/_Slot/Docs_006_Plan @v7 #c97936af4444
 ---
 # Docs_006_Plan plan — specs / plans by section
 

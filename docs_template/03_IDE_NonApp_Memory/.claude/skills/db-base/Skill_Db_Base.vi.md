@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 
@@ -41,6 +41,6 @@ lang: vi
   (`f.TRAN_DATE >= '2026-05-01'`), không `DECLARE`, không biến. Dòng ghi chú đầu file nói giá trị nào cần đổi.
 - Chỉ `SELECT … FROM <bảng thật> WHERE <cột thật>`: tên chính xác, không alias, không JOIN, không subquery; kèm danh sách bảng và cột liên quan, mỗi bảng một dòng. Phép tính phức tạp thì agent tự chạy rồi báo kết quả.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Cons_Gate_11_WriteBoundary` — how structure changes are written and run · cách viết và chạy thay đổi cấu trúc
 - `Cons_Gate_14_Access` — how a column of personal data is encrypted and its key rotated · cách mã hoá cột dữ liệu cá nhân và xoay khoá

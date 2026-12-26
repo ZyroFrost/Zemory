@@ -1,8 +1,8 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
-# Rule_Gate_34_DocsFollowChange — Docs change in the same change as the thing they describe
+# Rule_Gate_34_DocsFollowChange — Tài liệu đổi trong cùng lần thay đổi với thứ nó mô tả
 
 ## Luật là gì
 Khi một thứ thay đổi, mọi tài liệu mô tả nó đổi trong cùng lần thay đổi đó. Tài liệu sai nguy hơn tài liệu thiếu, vì người đọc
@@ -31,3 +31,8 @@ tin nó.
 - Hook của guard `hook.cjs`: Write hay Edit vào file do máy dựng (dòng chú thích `zemory:generated` ở đầu: mục lục cấu trúc, mục lục
   skill) thì bị chặn; sửa nguồn của nó rồi `zemory sync` viết lại (Do 2).
 - Do 1, 4, 5; judgment: mọi tài liệu mô tả thay đổi đã cập nhật chưa, đã đi hết danh sách cuối phiên chưa và điểm đã chốt có ghi vào plan của nó chưa, đọc từ thay đổi.
+
+## Liên kết
+- Thi hành: `Skill_Harness_SessionClose` — bảng soát cuối phiên
+- Liên quan: `Rule_Gate_38_TodoDoor` — sổ việc
+- Liên quan: `Rule_Gate_83_HarnessFromStore` — bản harness không sửa trong repo

@@ -1,12 +1,11 @@
 # <PROJECT> — Skills · Skill
 
-<!-- zemory:generated · written by sync from the parts in this folder; never edited by hand · máy sinh lúc sync, không sửa tay -->
+<!-- zemory:generated · written by sync from the parts in this folder; never edited by hand -->
 
 The host loads each skill from `.claude/skills/<host>/SKILL.md`; its source is the folder named here. Work that matches
 "Open when" opens the skill first (`Rule_Gate_63_SkillTrigger`).
-Host nạp skill từ `.claude/skills/<host>/SKILL.md`; nguồn là thư mục ghi ở đây. Việc khớp cột "Open when" thì mở skill trước.
 
-| Skill | Host | Type | Open when · Mở khi |
+| Skill | Host | Type | Open when |
 |---|---|---|---|
 | [`Skill_Db_Base`](Skill_Db_Base/Skill_Db_Base.md) | `.claude/skills/db-base/` | process | Design or change tables in a database or data warehouse - one fact in one table, dimensional modelling, and a review of the whole schema before any new table or column. Use whenever a table, column, view or key is about to be created or changed. Vietnamese triggers - "tạo bảng", "thêm cột", "thiết kế bảng", "sửa schema", "mô hình dữ liệu", "dim", "fact". |
 | [`Skill_Dev_Debug`](Skill_Dev_Debug/Skill_Dev_Debug.md) | `.claude/skills/dev-debug/` | process | Find the root cause of a bug before changing any code - read the error whole, reproduce it, narrow it down against a case that works, test one hypothesis at a time, then fix the cause with a test that pins it. Use whenever something fails, throws, gives a wrong result or behaves differently from before, a test is red, or a fix did not hold. Vietnamese triggers - "debug", "tìm lỗi", "sửa lỗi", "bị lỗi", "báo lỗi", "không chạy", "chạy sai", "bug". |

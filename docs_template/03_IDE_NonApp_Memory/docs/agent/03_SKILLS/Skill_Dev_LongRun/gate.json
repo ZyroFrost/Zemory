@@ -1,5 +1,5 @@
 {
-  "trigger": "chạy nền · chạy lâu · chạy dài · lượt chạy · heartbeat · bị treo · chạy qua đêm · tách khỏi phiên",
+  "trigger": "a background run · a long run · a heartbeat · a run that hangs · a run over night · detaching a run from the session",
   "prompt": {
     "kind": "dev-long-run",
     "re": "\\b(chay nen|chay lau|chay dai|luot chay|heartbeat|bi treo|chay qua dem|tach khoi phien|background run|long run)\\b",

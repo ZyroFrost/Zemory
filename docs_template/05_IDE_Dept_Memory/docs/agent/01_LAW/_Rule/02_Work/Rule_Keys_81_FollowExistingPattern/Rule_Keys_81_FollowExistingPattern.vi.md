@@ -1,8 +1,8 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
-# Rule_Keys_81_FollowExistingPattern — Adding to something that exists: follow its pattern
+# Rule_Keys_81_FollowExistingPattern — Thêm vào thứ đã có: theo đúng khuôn của nó
 
 ## Luật là gì
 Thêm vào file, bảng, thư mục hay chuỗi đã có, agent chép đúng khuôn của các mục đang có: tên, thứ tự, định dạng, cách viết. Không
@@ -26,3 +26,6 @@ Thêm vào file, bảng, thư mục hay chuỗi đã có, agent chép đúng khu
 - Nhắc theo từ khoá: yêu cầu thêm một món vào một dãy đã có hiện luật này; phần còn lại là phán đoán.
 - Do 1-3; judgment: khuôn của các mục có sẵn, và khuôn đó có vẻ sai không, đọc từ chính các mục đó.
 - Do 4; judgment: mọi tương tác của bản gốc có được liệt kê và đánh dấu đủ không thì đọc từ bản chép và bản gốc.
+
+## Liên kết
+- Liên quan: `Rule_Keys_07_ScopeOnly` — nêu vấn đề, không sửa ngoài phạm vi

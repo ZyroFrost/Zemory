@@ -1,5 +1,5 @@
 {
-  "trigger": "sắp đẩy hoặc đóng gói một bản build · chọn số version",
+  "trigger": "about to push or package a build · picking the version number",
   "prompt": {
     "kind": "release",
     "re": "\\b(version|phien ban|bump|release|phat hanh|push|publish|pushlish|pbulish|dong goi|build|exe|deploy|day len|up len|ban moi|cai lai ban|v?\\d{1,2}\\.\\d{1,2}(\\.\\d{1,2})?)\\b|\\b(day code|len ban|ship it)\\b",

@@ -1,8 +1,8 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
-# Rule_Gate_01_DoneMeansRun — "Done" means it really ran
+# Rule_Gate_01_DoneMeansRun — "Xong" nghĩa là đã chạy thật
 
 ## Luật là gì
 Agent chỉ báo "xong" khi việc đã chạy thật và đã đo. Riêng cổng xanh không phải bằng chứng.
@@ -38,3 +38,10 @@ Thiếu một điều ⇒ việc còn dở, kể cả khi cổng xanh. Cách ph�
 - Do 2, 3, 5; judgment: phép kiểm có bị phá đúng chỗ nó canh không, máy thứ hai có dùng sản phẩm không, và app thật đã chạy, log đã đọc chưa, đọc từ việc đã làm, không từ một lệnh gọi công cụ.
 - Hook của guard `hook_pipe.cjs`: một lệnh kiểm hay dựng đẩy qua ống sang lệnh khác (`| tail` · `| head` · `| grep`) trên dòng sau đó dùng mã thoát (`&&` · `||` sau ống, `$?`, `EXIT=`) thì bị chặn, trừ khi dòng đặt `pipefail` hoặc đọc `PIPESTATUS`; `$LASTEXITCODE` của PowerShell và thân heredoc thì qua (Do 4).
 - Do 6; judgment: nhánh nguy hiểm có chạy thật trọn đường chưa, và lần sửa thứ hai có được kiểm ở chỗ gặp lần sửa đầu chưa, đọc từ lần chạy và log của nó.
+
+## Liên kết
+- Thi hành: `Skill_Harness_Audit` — cách phá mã để thử phép kiểm
+- Thi hành: `Skill_Harness_SyncPath` — đường sang máy thứ hai
+- Thi hành: `Skill_Harness_RepoMove` — repo đã dời chỉ xong khi đo đủ bảng nghiệm thu
+- Thi hành: `Skill_Dev_Debug` — bản sửa lỗi ghim bằng test đã thấy đỏ rồi xanh
+- Liên quan: `Rule_Gate_11_VerifyClaims` — mọi khẳng định phải đo

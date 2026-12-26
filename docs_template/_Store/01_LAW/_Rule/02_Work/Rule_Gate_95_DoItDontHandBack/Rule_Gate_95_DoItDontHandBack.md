@@ -1,7 +1,7 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 9
+version: 10
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
@@ -57,7 +57,7 @@ out, not turned into choices.
   the text after the last tool result (a repo without the guard: the whole turn, as before) (Do 1, 3).
 - Do 2, 4, 5, 6; judgment: whether an advised action exists, which verb the person used, whether another repo's report is about the agent's own mistake, and who does which part of shared work, are read from the talk and the work.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_07_ScopeOnly` — do exactly the work given; verify means stop · làm đúng việc được giao; xác minh là dừng
-- Related · Liên quan: `Rule_Keys_08_ClarifyFirst` — ask only when the input is not enough · chỉ hỏi khi đầu vào chưa đủ
-- Related · Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — shared work between repos · việc chung giữa các repo
+## Links
+- Related: `Rule_Keys_07_ScopeOnly` — do exactly the work given; verify means stop
+- Related: `Rule_Keys_08_ClarifyFirst` — ask only when the input is not enough
+- Related: `Rule_Gate_89_MessageOnlyWithWork` — shared work between repos

@@ -1,12 +1,12 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 155
+version: 156
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
 description: The Sneat-Glass kind of an app surface - the Sneat layout (skill app-sneat) wearing the Glass look (skill app-glass) - plus the rules this mix needs of its own - one page toolbar, the frame that stays put, the dialog sizes, the layout settings, the glass controls. Use when a repo declares {"style": "SneatGlass"} in frontend/config/ui.json, or when building or fixing such a surface. Vietnamese triggers - "sneat glass", "kiểu sneat-glass", "thanh lọc", "bộ lọc trang", "neo khung", "cỡ hộp thoại", "bố cục rộng", "bố cục gọn".
-from: _Store/03_SKILLS/Skill_App_SneatGlass @v155 #b90eb3d22053
+from: _Store/03_SKILLS/Skill_App_SneatGlass @v156 #36e22079269d
 ---
 
 # app-sneat-glass — the Sneat layout with the Glass look
@@ -342,7 +342,7 @@ An app moving onto this kind, in this order:
 
 A repo outside any family builds the frame itself by §1–§5, with the system-manager's frontend as the living reference.
 
-## Implements · Thi hành luật
-- `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved on its template before it is ported · kiểu được duyệt trên template trước khi chép sang app
-- `Rule_Gate_97_BarOneSize` — every control of the page bar is the bar's one size · mọi control của thanh trang cùng một cỡ
-- `Rule_Keys_90_AppFamilyContract` — in a family, the frame of this kind is built once by the system-manager · trong một hệ, khung của kiểu này do repo quản hệ dựng một lần
+## Implements
+- `Rule_Keys_62_DesignChangeApproval` — the look of a kind is approved on its template before it is ported
+- `Rule_Gate_97_BarOneSize` — every control of the page bar is the bar's one size
+- `Rule_Keys_90_AppFamilyContract` — in a family, the frame of this kind is built once by the system-manager

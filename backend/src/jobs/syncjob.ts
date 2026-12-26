@@ -19,6 +19,8 @@ export interface SyncJobStatus {
   /** set when the last run finished */
   ok?: boolean;
   error?: string;
+  /** The same error in Vietnamese, for the app's screen; absent when the error has no Vietnamese text. */
+  errorVi?: string;
   /** the syncDrive result object (parsed from the child's JSON line) */
   result?: unknown;
   /**
@@ -28,7 +30,7 @@ export interface SyncJobStatus {
    * was **dumped straight into the void**, and `daemon.log` only recorded `auto-sync: job finished`. The sync round of
    * 26/08 failed leaving exactly four words `UNKNOWN: unknown error, write`, no stack, not a line
    * saying which write threw — so diagnosis had to be inferred from disk state instead of reading the error. That is exactly
-   * the "doing it wrong in silence" kind that `02_RULES §Hành xử` forbids. Only the TAIL (8 KB) is kept because the part worth
+   * the "doing it wrong in silence" kind that `Rule_Keys_22_FailLoud` forbids. Only the TAIL (8 KB) is kept because the part worth
    * reading is where it threw.
    *
    * Kept when the round FAILED, **or** when stderr has a line marked `[sync]`. The second clause was caught while
@@ -166,7 +168,7 @@ const PREEMPT_TRIES = 8;
  *
  * If it still cannot get in after the last try it must SAY SO (`status`), because this is the path of a button
  * press — silence here leaves the user watching a spinner that never stops, exactly what
- * `02_RULES §Bề mặt CHẾT THEO nền` calls the worst kind of breakage.
+ * `Rule_Keys_22_FailLoud` calls the worst kind of breakage.
  */
 function scheduleClaimRetry(onDone: ((s: SyncJobStatus) => void) | undefined, opts: { lowPriority?: boolean }, left: number): void {
   setTimeout(() => {
@@ -204,7 +206,7 @@ export function startSyncJob(
     if (!opts.preempt) {
       return { running: false, startedAt: 0, ok: false, error: "another background job is writing the memory — queued, it will run on its own shortly" };
     }
-    if (!yieldDaemonJob("Đồng bộ ngay")) {
+    if (!yieldDaemonJob("Sync now")) {
       // Not the maintenance chain holding it (e.g. an outside CLI) — that one can NOT be cut: it is
       // someone else's process, and killing it is an irreversible operation on work we do not own.
       return { running: false, startedAt: 0, ok: false, error: "another writer holds the memory (not the maintenance chain) — try again shortly" };
@@ -273,11 +275,11 @@ export function startSyncJob(
       watchdogReason = null;
     }
     // The child prints its result as the LAST JSON line on stdout.
-    let parsed: { ok?: boolean; error?: string } | null = null;
+    let parsed: { ok?: boolean; error?: string; errorVi?: string } | null = null;
     const lines = out.trim().split("\n");
     for (let i = lines.length - 1; i >= 0; i--) {
       try {
-        parsed = JSON.parse(lines[i]) as { ok?: boolean; error?: string };
+        parsed = JSON.parse(lines[i]) as { ok?: boolean; error?: string; errorVi?: string };
         break;
       } catch {
         /* not the JSON line */
@@ -289,7 +291,7 @@ export function startSyncJob(
       startedAt: status.startedAt,
       ok: good,
       ...(parsed ? { result: parsed } : {}),
-      ...(parsed && parsed.ok === false ? { error: parsed.error } : !ok && error ? { error } : {}),
+      ...(parsed && parsed.ok === false ? { error: parsed.error, ...(parsed.errorVi ? { errorVi: parsed.errorVi } : {}) } : !ok && error ? { error } : {}),
       // A failed round ⇒ keep it (the stack is needed). A round that ran ⇒ keep only if it has the `[sync]` mark, because keeping
       // ordinary progress only bloats the log — see the note at `SyncJobStatus.stderr`.
       ...(err.trim() && (!good || NOTABLE.test(err)) ? { stderr: err.trim() } : {}),

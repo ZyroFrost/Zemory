@@ -165,14 +165,14 @@ function tempProfileOf(cmd: string): string | null {
  */
 export function sweepOrphanBrowsers(opts: { profileRoot: string; busy?: boolean; minAgeMs?: number; dryRun?: boolean }): BrowserSweepResult {
   const res: BrowserSweepResult = { killed: [], dirs: [], candidates: [] };
-  if (opts.busy) return { ...res, skipped: "đang có job web chạy" };
+  if (opts.busy) return { ...res, skipped: "a web job is running" };
   const minAge = opts.minAgeMs ?? BG_SWEEP_MIN_AGE_MS;
   const root = opts.profileRoot.replace(/\\/gu, "/").toLowerCase();
   let procs: Proc[];
   try {
     procs = listChromium();
   } catch {
-    return { ...res, skipped: "không liệt kê được tiến trình" };
+    return { ...res, skipped: "the processes could not be listed" };
   }
   for (const p of procs) {
     const cmd = p.cmd ?? "";

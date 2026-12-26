@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_RepoMove
 name: harness-repo-move
-version: 3
+version: 4
 type: process
 checked: [Skill_Harness_Reshape, Skill_Harness_Reconcile, Skill_Harness_Adopt, Skill_Harness_SessionClose, Rule_Gate_44_RepoScope]
 description: Rename or move a whole repo folder together with everything bound to its path - Claude Code sessions, memory entries, session titles and the places that point at it - then prove nothing still points at the old path. Use whenever a repo folder is renamed, or moved to another drive or parent folder. Restructuring the inside of a repo is Skill_Harness_Reshape or Skill_Harness_Reconcile, not this. Vietnamese triggers - "đổi tên repo", "dời repo", "chuyển thư mục repo", "move repo", "rename repo".
@@ -79,6 +79,6 @@ The move only renames the session folder; the lines inside the session files sti
 - Replacing the old name across whole lines of session files (it touches the conversation history).
 - Deleting the session-file backup before the requester can reopen an old session.
 
-## Implements · Thi hành luật
-- `Rule_Gate_44_RepoScope` — moving a repo writes outside the working repo · dời repo là ghi ngoài repo đang làm
-- `Rule_Gate_01_DoneMeansRun` — done only with the acceptance table measured · xong khi đã đo đủ bảng nghiệm thu
+## Implements
+- `Rule_Gate_44_RepoScope` — moving a repo writes outside the working repo
+- `Rule_Gate_01_DoneMeansRun` — done only with the acceptance table measured

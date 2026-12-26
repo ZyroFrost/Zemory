@@ -1,7 +1,7 @@
 ---
 id: Cons_12
 name: source-of-truth
-version: 6
+version: 7
 kind: content
 code: 02_Data
 frame: true
@@ -37,6 +37,6 @@ derived (rebuilt, never edited by hand), which sources must match and how they a
 ## Check
 - `conform` reds when `Cons.md` is missing, unwritten, or a template mark `<…>` is left.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_35_OneHome` — one term, one name · một thuật ngữ một tên
-- Related · Liên quan: `Cons_Gate_15_DataLifecycle` — how long data lives · dữ liệu sống bao lâu
+## Links
+- Related: `Rule_Gate_35_OneHome` — one term, one name
+- Related: `Cons_Gate_15_DataLifecycle` — how long data lives

@@ -2,7 +2,7 @@
 id: Rule_67
 aka: 02-67
 name: interrupt-queue
-version: 11
+version: 12
 kind: judgment
 code: 02_Work
 ---
@@ -34,5 +34,5 @@ current task (or reaches a safe point), then turns to the new one.
 - Do 5; judgment: whether something that broke in front of the requester was fixed before going on is read from the order of the work.
 - Do 3; no duty: it is the exception to Do 2.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_07_ScopeOnly` — one task, its own scope · mỗi việc đúng phạm vi của nó
+## Links
+- Related: `Rule_Keys_07_ScopeOnly` — one task, its own scope

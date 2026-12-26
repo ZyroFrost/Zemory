@@ -2,12 +2,12 @@
 id: Slot_96
 aka: 03-96
 name: cache
-version: 4
+version: 5
 path: data/cache/
 ---
 # Data_096_Cache cache — file cache runtime
 
-- Vai trò: File cache runtime — khác lớp cache app (`backend/src/cache/`) và primary DB (`store/`).
+- Role: Runtime cache files — not the app cache layer (`backend/src/cache/`), not the primary DB (`store/`).
 
 ## Check
 

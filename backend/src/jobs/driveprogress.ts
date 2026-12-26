@@ -65,7 +65,7 @@ export function driveCountsInWorker(
       // A `Q.x` written INSIDE WORKER_SRC is an unbound name at run time (2026-10-14: "Q is not defined" broke the Drive card).
       w = new Worker(WORKER_SRC, { eval: true, workerData: { dbPath, bundle, sqlite: sqlitePath(), countSql: Q.countMessages } });
     } catch (e) {
-      onFail?.(`không dựng được worker: ${e instanceof Error ? e.message : String(e)}`);
+      onFail?.(`could not start the worker: ${e instanceof Error ? e.message : String(e)}`);
       return resolve(null);
     }
     let done = false;
@@ -80,13 +80,13 @@ export function driveCountsInWorker(
       if (!done) onFail?.(why);
       finish(null);
     };
-    const timer = setTimeout(() => fail(`quá ${TIMEOUT_MS / 1000} s`), TIMEOUT_MS);
+    const timer = setTimeout(() => fail(`over ${TIMEOUT_MS / 1000} s`), TIMEOUT_MS);
     timer.unref?.();
     w.once("message", (m: { ok: boolean; total?: number; synced?: number; lastPushAt?: string | null; newestAt?: string | null; error?: string }) => {
       if (m.ok) finish({ total: m.total ?? 0, synced: m.synced ?? 0, lastPushAt: m.lastPushAt ?? null, newestAt: m.newestAt ?? null });
-      else fail(`worker báo lỗi: ${m.error ?? "?"}`);
+      else fail(`the worker reported an error: ${m.error ?? "?"}`);
     });
-    w.once("error", (e) => fail(`worker lỗi: ${e instanceof Error ? e.message : String(e)}`));
-    w.once("exit", (code) => fail(`worker thoát (mã ${code}) trước khi trả số`));
+    w.once("error", (e) => fail(`worker error: ${e instanceof Error ? e.message : String(e)}`));
+    w.once("exit", (code) => fail(`the worker exited (code ${code}) before it returned the counts`));
   });
 }

@@ -1,5 +1,5 @@
 {
-  "trigger": "tìm lỗi · sửa lỗi · debug · chạy sai · không chạy · test đỏ",
+  "trigger": "finding a fault · fixing a fault · debugging · a wrong result · something does not run · a red test",
   "prompt": {
     "kind": "dev-debug",
     "re": "\\b(debug|tim loi|sua loi|bi loi|bao loi|khong chay|chay sai|bug|test do|fix khong an)\\b|\\b(fix (loi|bug)|loi roi|crash|khong hoat dong|error)\\b",

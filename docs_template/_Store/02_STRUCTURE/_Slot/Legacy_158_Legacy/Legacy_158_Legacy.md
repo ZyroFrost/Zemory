@@ -1,8 +1,8 @@
 ---
 id: Slot_158
 name: legacy
-version: 3
-path: _Legacy/<Nguồn>/
+version: 4
+path: _Legacy/<Source>/
 scope: layout
 ---
 # Legacy_158_Legacy legacy — the archive of old work

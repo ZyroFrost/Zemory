@@ -2,10 +2,10 @@
 id: Rule_6
 aka: 02-6
 name: handoff-inline
-version: 9
+version: 10
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline @v9 #56bc8f41967c
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline @v10 #d170c6630f9d
 ---
 # Rule_Keys_06_HandoffInline — A text sent once is printed in the answer, not saved as a file
 
@@ -33,5 +33,5 @@ the answer. The repo keeps only what it runs or what defines what it runs.
 - Do 1, 3, 4; judgment: whether the text is whole in the reply, too long for the chat, or something the repo keeps, is read from the text and the work.
 - Do 4; no duty: it defines what the repo keeps.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_02_ReaderText` — how a text for readers is written · cách viết văn bản cho người đọc
+## Links
+- Related: `Rule_Gate_02_ReaderText` — how a text for readers is written

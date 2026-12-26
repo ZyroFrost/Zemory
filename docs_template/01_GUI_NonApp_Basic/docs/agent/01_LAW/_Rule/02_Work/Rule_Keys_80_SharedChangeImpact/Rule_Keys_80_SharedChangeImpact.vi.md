@@ -1,8 +1,8 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
-# Rule_Keys_80_SharedChangeImpact — Changing something shared: name and handle every place that uses it
+# Rule_Keys_80_SharedChangeImpact — Sửa thứ dùng chung: nêu tên và xử đủ mọi nơi đang dùng nó
 
 ## Luật là gì
 Trước khi sửa một thứ dùng chung, agent liệt kê mọi nơi đang dùng nó và tác động lên từng nơi, rồi xử đủ tất cả. Sửa một nơi dùng
@@ -35,3 +35,7 @@ mà bỏ các nơi khác cùng nguồn là lỗi.
 - Nhắc theo từ khoá: yêu cầu đổi một cột, bảng, câu truy vấn hay component dùng chung hiện luật này. Phán đoán; có zemory thì `graph_impact` / `zemory graph impact` tra code đang dùng một file. Phần harness có danh sách riêng: `zemory impact <phần>`
   (`Rule_Gate_83_HarnessFromStore`).
 - Do 1-6; judgment: danh sách nơi dùng có đủ không và mỗi nơi đã được xử lý chưa, đọc từ thay đổi; nơi có zemory thì `graph_impact` đưa ra danh sách.
+
+## Liên kết
+- Liên quan: `Rule_Gate_83_HarnessFromStore` — tác động của một phần harness lên các repo
+- Liên quan: `Rule_Gate_35_OneHome` — một nguồn, nhiều nơi dùng

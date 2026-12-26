@@ -1,8 +1,8 @@
 ---
 id: Slot_154
 name: dept
-version: 5
-path: Dept_<Mã>/
+version: 6
+path: Dept_<Code>/
 match: ^Dept_[A-Z]{2,4}$
 scope: layout
 ---

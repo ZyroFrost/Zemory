@@ -15,4 +15,4 @@ export const inScope = (rel: string): boolean => scope.test(rel.replace(/\\/g, "
 export const partName = (rel: string): string => /(?:^|\/)((?:Rule|Cons|Skill)_\w+)\//.exec(rel.replace(/\\/g, "/"))?.[1] ?? rel;
 
 /** Made by a machine from other files of the same change: named in the dossier, never shown line by line. */
-export const isMade = (rel: string): boolean => !inScope(rel) && /^docs_template\/(?!_Store\/)|^docs\/agent\/01_LAW\/_(?:Rule|Cons)\/(?!.*\/Cons\.md$)|^docs\/agent\/0[23]_|^\.claude\/skills\//.test(rel.replace(/\\/g, "/"));
+export const isMade = (rel: string): boolean => !inScope(rel) && /^docs_template\/(?!_Store\/)|^docs\/agent\/01_LAW\/_(?:Rule|Cons)\/(?!.*\/Cons(?:\.[a-z]{2})?\.md$)|^docs\/agent\/0[23]_|^\.claude\/skills\//.test(rel.replace(/\\/g, "/"));

@@ -1,13 +1,13 @@
 ---
 id: Skill_PBI_Pbip
 name: pbi-pbip
-version: 38
+version: 39
 type: process
 aka: pbip
 checked: [Rule_Gate_84_PbipOpenCheck, Skill_PBI_White, Rule_Keys_87_NoSilentBlankPage]
 description: Edit a Power BI .pbip/PBIR report by writing its JSON directly - pages, visuals, bookmarks, buttons, icons, the coordinate grid - without breaking the file; the model diagram standard and the static gate. Use whenever a .pbip report is built or changed, a tab or bookmark is added, an icon or the grid is fixed, or Desktop reports issues. Vietnamese triggers - "sửa report", "sửa pbix", "dựng dashboard", "thêm tab", "gắn bookmark", "đổi icon", "căn lưới", "mở Desktop kiểm".
 installs: [scripts/pbi_gate.py, scripts/fix_literal_type.py, scripts/add_filter_set.py, scripts/pbi_diagram.py, scripts/diagram_order.js, scripts/package.json, scripts/rename_reports.py]
-from: _Store/03_SKILLS/Skill_PBI_Pbip @v38 #ef5c0dae10cc
+from: _Store/03_SKILLS/Skill_PBI_Pbip @v39 #104911144ccd
 ---
 
 # Editing `.pbip` without breaking the file
@@ -439,7 +439,7 @@ the body plain; each paragraph separated by an empty paragraph.
 [`references/snippets.md`](references/snippets.md) — absolute coordinates · walking the group tree · building complete
 bookmarks · the clickable button mould · closing/opening Desktop · capturing with `PrintWindow` · reading an old `.pbix` with `zipfile`.
 
-## Implements · Thi hành luật
-- `Rule_Gate_84_PbipOpenCheck` — the report gate and how to fix what it finds · cổng báo cáo và cách sửa lỗi nó tìm ra
-- `Rule_Keys_87_NoSilentBlankPage` — the stale-default check and how to fix it · phép kiểm stale-default và cách sửa
-- `Rule_Keys_88_MatrixCaptionFit` — the subtotal-width check and how to fix it · phép kiểm subtotal-width và cách sửa
+## Implements
+- `Rule_Gate_84_PbipOpenCheck` — the report gate and how to fix what it finds
+- `Rule_Keys_87_NoSilentBlankPage` — the stale-default check and how to fix it
+- `Rule_Keys_88_MatrixCaptionFit` — the subtotal-width check and how to fix it

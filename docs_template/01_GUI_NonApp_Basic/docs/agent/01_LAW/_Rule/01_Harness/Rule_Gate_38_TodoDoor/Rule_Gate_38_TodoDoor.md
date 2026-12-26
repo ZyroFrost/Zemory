@@ -2,11 +2,11 @@
 id: Rule_38
 aka: 02-38
 name: todo-door
-version: 18
+version: 19
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_34_DocsFollowChange, Rule_Gate_83_HarnessFromStore]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v18 #284ddfc1bc4c
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v19 #c969a4fca283
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
 
@@ -47,6 +47,6 @@ leaves the ledger in the same turn. This is the only law about the TODO ledger; 
 - Do 1, 3, 5; judgment: whether work is within reach, an item measured finished, and when archive runs, are read from the work.
 - Do 5; no duty: it says what the archive command is for.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_SessionClose` — closing items and archiving at session end · đóng mục và dời sổ cuối phiên
-- Related · Liên quan: `Rule_Gate_11_VerifyClaims` — an item is a claim to measure · mục trong sổ là khẳng định phải đo
+## Links
+- Implements: `Skill_Harness_SessionClose` — closing items and archiving at session end
+- Related: `Rule_Gate_11_VerifyClaims` — an item is a claim to measure

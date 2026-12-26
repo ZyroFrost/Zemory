@@ -1,13 +1,13 @@
 ---
 id: Struc_Repo_NonApp
 name: repo-nonapp
-version: 12
+version: 13
 profile: non-app
 label: NON-APP
-intro: : sản phẩm / tài sản — agent đọc · dò · kéo · điền · xuất FILE (BI/report · data · docs-only · design), không phát triển app; không có luật UI
-ask: ; mở một `.pbix` ra dò, đổ số vào template là NON-APP
-index-role: mục lục slot do máy sinh lúc sync, không sửa tay
-trigger: tạo · đổi tên · dời folder · hỏi "thứ này để đâu" · `conform` báo lệch
+intro: : a product / asset — the agent reads · looks up · pulls · fills in · exports FILES (BI/report · data · docs-only · design), develops no app; it has no UI laws
+ask: ; opening a `.pbix` to look into it or filling numbers into a template is NON-APP
+index-role: the table of contents of the slots, written by the machine at sync, never edited by hand
+trigger: creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch
 installs: [bin/_python.cmd, config/runtime.json]
 ---
 # Struc_Repo_NonApp

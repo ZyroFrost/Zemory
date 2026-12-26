@@ -225,10 +225,10 @@ function checkBash(cmd) {
     }
   }
 
-  // XOA - nhanh HEP CO CHU DICH (them 2026-08-10).
+  // DELETING - a branch kept NARROW ON PURPOSE (added 2026-08-10).
   //
   // Why it did not exist before: guard 1.2.0 generated 5 branches, none about deletion. A real test
-  // tren ban do: \`rm -rf docs/agent\`, \`Remove-Item -Recurse -Force data\`, \`del /S /Q\`
+  // on that version: \`rm -rf docs/agent\`, \`Remove-Item -Recurse -Force data\`, \`del /S /Q\`
   // all returned rc=0 and slipped clean through. Meanwhile 02_RULES Behaviour states plainly that deletion is
   // IRREVERSIBLE and the user must be asked first - the rule had words but no machine latch.
   //

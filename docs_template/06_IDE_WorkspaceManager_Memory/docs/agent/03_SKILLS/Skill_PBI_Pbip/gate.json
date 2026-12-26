@@ -1,5 +1,5 @@
 {
-  "trigger": "sửa report .pbip · thêm tab · gắn bookmark · đổi icon · Desktop báo lỗi report",
+  "trigger": "editing a `.pbip` report · adding a tab · attaching a bookmark · changing an icon · Desktop reports a fault in the report",
   "prompt": {
     "kind": "pbi-pbip",
     "re": "\\b(pbip|pbix|bookmark|them tab|doi icon|can luoi|report has issues|sua report)\\b",

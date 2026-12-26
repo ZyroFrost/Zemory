@@ -2,22 +2,22 @@
 frame: Cons_Gate_12_SourceOfTruth
 status: template
 ---
-# Nguồn sự thật
+# The source of truth
 
-## Gốc
-<dữ liệu · file · hệ>
+## Origin
+<data · file · system>
 
-## Khi lệch
-<nguồn A> thắng <nguồn B>, vì <lý do>
+## When they disagree
+<source A> wins over <source B>, because <reason>
 
-## Dẫn xuất (không sửa tay)
-<chỉ mục · bảng tổng hợp · catalog> — dựng lại bằng <lệnh>
+## Derived (never edited by hand)
+<index · summary table · catalogue> — rebuilt with <command>
 
-## Phải khớp
-<A = B>, so theo <khoá>
+## Must match
+<A = B>, compared by <key>
 
-## Định nghĩa
+## Definitions
 
-| Thuật ngữ | Nghĩa | Định danh |
+| Term | Meaning | Identifier |
 |---|---|---|
-| <tên nghiệp vụ> | <nghĩa> | <measure · cột> |
+| <business name> | <meaning> | <measure · column> |

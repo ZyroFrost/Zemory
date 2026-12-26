@@ -1,5 +1,5 @@
 {
-  "trigger": "mổ file .pbix hệ cũ · chuyển .pbix sang .pbip · so với bản gốc",
+  "trigger": "taking apart a `.pbix` of the old system · turning `.pbix` into `.pbip` · comparing with the original",
   "prompt": {
     "kind": "pbi-legacy",
     "re": "\\b(legacy|mo file cu|pbix he cu|ban goc)\\b",

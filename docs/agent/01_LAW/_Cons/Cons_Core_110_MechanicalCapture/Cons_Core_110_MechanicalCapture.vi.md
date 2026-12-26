@@ -1,0 +1,9 @@
+---
+version: 2
+lang: vi
+---
+# Cons_Core_110_MechanicalCapture Capture cơ học, 0 token, không vượt quyền host.
+
+**Capture cơ học, 0 token, không vượt quyền host.** Hook chỉ đọc transcript file incremental — không gọi model, không rewrite command, không bypass permission của host. App cơ học, agent phán đoán; quyết định curated do user/agent duyệt. *(gốc: build plan §2.7, plan 04 §7)*
+
+- **Chốt máy:** `rule-gates ⑪` (đường ghi nhận không import model/nhúng, không gọi mạng)

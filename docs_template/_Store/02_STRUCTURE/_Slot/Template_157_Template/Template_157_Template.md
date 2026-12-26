@@ -1,8 +1,8 @@
 ---
 id: Slot_157
 name: template
-version: 4
-path: <Công cụ>_Template/
+version: 5
+path: <Tool>_Template/
 scope: layout
 ---
 # Template_157_Template template — the shared report template

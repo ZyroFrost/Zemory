@@ -2,13 +2,13 @@
 id: Slot_107
 aka: 03-107
 name: coverage
-version: 5
+version: 6
 path: coverage/
 checked: [Root_085_Gitignore, Data_094_Data, Rule_Gate_73_GateEveryRule]
 ---
 # Coverage_107_Coverage coverage — output coverage
 
-- Vai trò: Output coverage sinh ra — gitignore.
+- Role: Generated coverage output — gitignored.
 
 ## Check
 

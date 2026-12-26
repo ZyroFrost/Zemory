@@ -1,7 +1,7 @@
 ---
 id: Skill_App_ShellUse
 name: app-shell-use
-version: 15
+version: 16
 type: process
 installs: [scripts/pages_cover.mjs]
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_App_Shell, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Frontend_173_Shell]
@@ -128,6 +128,6 @@ build or deploy of the app.
   install the newest published build first (`npm i @<family>/shell@latest`), or the check passes or fails on an old frame.
 - A part of the frame rebuilt in the app (§1) is judged by the owner; the kind's rules catch most of it on the page.
 
-## Implements · Thi hành luật
-- `Rule_Keys_90_AppFamilyContract` — an app wears the system's one frame, taken from the server at every load · app mang khung duy nhất của hệ, lấy từ server mỗi lần tải
-- `Rule_Gate_76_DeployChecksFrame` — a deploy goes through the frame's shared checks · deploy đi qua bộ kiểm chung của khung
+## Implements
+- `Rule_Keys_90_AppFamilyContract` — an app wears the system's one frame, taken from the server at every load
+- `Rule_Gate_76_DeployChecksFrame` — a deploy goes through the frame's shared checks

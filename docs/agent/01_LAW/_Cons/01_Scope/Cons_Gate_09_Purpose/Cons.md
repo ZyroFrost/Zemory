@@ -2,42 +2,40 @@
 frame: Cons_Gate_09_Purpose
 status: written
 ---
-# Zemory — Mục đích
+# Zemory — Purpose
 
-> **Tầng TỐI CAO của harness — đọc TRƯỚC mọi file khác.** Mọi plan / code / quyết định phải đối chiếu về đây; **vi phạm = bug thiết kế**, kể cả khi code chạy được.
-> KHÁC luật chung (`01_LAW/_Rule/`): luật chung là luật LÀM VIỆC chung mọi project (ship từ template); hiến pháp là bất biến KIẾN TRÚC **riêng của zemory** — mỗi app một bản, như mỗi quốc gia một hiến pháp.
-> **1 nguồn sự thật cho "luật riêng":** luật riêng của zemory chốt Ở ĐÂY (gom 2026-07-14 từ các điều nằm rải trong plan 00/02/04–08/10–12). Plan/spec chỉ DẪN CHIẾU điều khoản (`HP điều N`), KHÔNG tự phát sinh luật mới nằm rải trong plan.
+> **The HIGHEST layer of the harness — read BEFORE every other file.** Every plan / code / decision is checked against it; **a breach = a design bug**, even when the code runs.
+> DIFFERENT from the shared laws (`01_LAW/_Rule/`): a shared law is a law of WORKING, common to every project (shipped from the template); the constitution holds the ARCHITECTURE invariants **of zemory alone** — one per app, as each country has its own constitution.
+> **One source of truth for "zemory's own laws":** they are settled HERE. A plan or spec only REFERS to an article (`Cons article N`) and never creates a new law scattered through a plan.
 
-## Mục đích
+## Purpose
 
-**zemory là trung tâm điều hành AI trên máy — một lõi dùng chung cho MỌI project trên máy.** Ba vai: **nhớ** (Global Memory) · **kỷ luật** (harness) · **điều phối** (agent, tài khoản, máy, model local):
-1. **Một Global Memory chung** — mọi phiên agent (Claude Code · Codex · Continue · LM Studio) + web chat (ChatGPT…) được ingest vào MỘT SQLite local, dedup, redact, tìm được bằng cả keyword lẫn ngữ nghĩa, **xuyên project và xuyên máy** (sync bundle mã hóa). Mục tiêu thật: agent **nhớ được việc phiên trước** thay vì bắt user kể lại — đó là chỗ token thật sự tiết kiệm.
-2. **Một harness chuẩn cho từng project** — hiến pháp / rules / structure / TODO / changelog + plan đánh số, để agent bám theo thay vì mỗi repo một kiểu.
-3. **Điều phối** — giao việc cho các agent đăng ký sẵn (mỗi agent một việc · một model · một harness riêng), theo tài khoản và hạn mức (plan/42), theo máy và model local (plan/43). Bọc agent có sẵn (Claude Code · Codex), không viết lại chúng.
+**zemory is the control centre of AI on the machine — one core shared by EVERY project on the machine.** Three roles: **remember** (Global Memory) · **discipline** (harness) · **coordinate** (agents, accounts, machines, local models):
+1. **One shared Global Memory** — every agent session (Claude Code · Codex · Continue · LM Studio) + web chat (ChatGPT…) is ingested into ONE local SQLite, deduplicated, redacted, searchable by keyword and by meaning, **across projects and across machines** (encrypted sync bundle). The real goal: the agent **remembers the work of earlier sessions** instead of making the person tell it again — that is where tokens are really saved.
+2. **One standard harness for each project** — constitution / rules / structure / TODO / changelog + numbered plans, so agents follow it instead of every repo having its own way.
+3. **Coordination** — giving work to agents registered beforehand (each agent one job · one model · one harness of its own), by account and quota (plan/42), by machine and local model (plan/43). It wraps existing agents (Claude Code · Codex) and does not rewrite them.
 
-Việc code vẫn do **agent đang lái terminal** làm (điều 6). zemory được phán đoán ở **tầng điều phối** (chọn agent, chọn model, chia việc) — không phán đoán trong lõi nhớ và harness.
+Coding is still done by **the agent at the terminal** (article 6). zemory may use judgement in the **coordination layer** (picking the agent, picking the model, splitting the work) — never in the memory core or the harness.
 
-**Hệ quả — repo này còn là NGUỒN CHUẨN GỐC để project khác copy:** `docs_template/` là bản mẫu TRẮNG mọi repo khác lấy về (`docs/agent/*` + `docs/plan/*` là docs RIÊNG đã điền của chính zemory, KHÔNG phải bản mẫu). Nên agent của **project khác** ghé vào đây chỉ được **ĐỌC** (đọc `docs_template/` → áp vào repo của họ, chạy lệnh bên họ); **cấm ghi / cấm chạy lệnh `zemory` với cwd ở đây** khi user chưa cho phép — repo này thường có phiên agent khác đang làm việc. Banner ⛔ ở đầu `AGENTS.md` là cửa chặn; luật đầy đủ ở `Rule_Gate_44_RepoScope`.
+**NON-GOALS (deliberately NOT done):**
+- **No proxy / no model API calls of its own** (article 6) — no `ANTHROPIC_BASE_URL`, no rewriting of history, no text generation in the memory core or the harness. A **local** model in the coordination layer is allowed (`Cons_Core_106_FewLlmCalls`).
+- **No context compression** — it was built once and then **DROPPED from scope** (no real net saving on a subscription); the code is in `attic/`, see plan 03 DROPPED.
+- **The CONTENT of a project's docs is not fixed** — zemory fixes only the **folder structure + the shared rules + the harness set**; the content is written by the agent or the person, following the standard is enough (article 3, FILE WINS).
+- **No second store / no auto-summary turned into a source** (article 3).
+- **Nothing outside the scope given is touched** — another project, a git remote: writing is forbidden until allowed (see `Rule_Gate_44_RepoScope`).
 
-**PHI-MỤC-TIÊU (cố tình KHÔNG làm):**
-- **Không proxy / không tự gọi model API** (điều 6) — không `ANTHROPIC_BASE_URL`, không rewrite history, không sinh văn bản trong lõi nhớ và harness. Model **local** ở tầng điều phối thì được (`Cons_Core_106_FewLlmCalls`).
-- **Không nén ngữ cảnh (compression)** — từng build rồi **BỎ khỏi scope 2026-06-25** (không cho net saving thật trên subscription); code ở `attic/`, xem plan 03 DROPPED.
-- **Không cố định NỘI DUNG docs của project** — zemory chỉ cố định **cấu trúc folder + rule chung + bộ harness**; nội dung do agent/user viết, bám chuẩn là đủ (điều 3, FILE WINS).
-- **Không dựng kho thứ hai / không auto-summary thành nguồn** (điều 3).
-- **Không đụng ngoài phạm vi được giao** — project khác, remote git: cấm ghi khi chưa được phép (xem `Rule_Gate_44_RepoScope`).
+## Changing the constitution
+- **Only the person decides** — both §Purpose and the articles. An agent that sees a need to change or add → **ASKS the person in the session itself** and writes only after a yes; it never edits this file on its own. *(The full law on the way in, including the repeal of "park the proposal in `04_TODO` until approved", is `Rule_Gate_38_TodoDoor`. It is not repeated here.)*
+- Once the person settles a change: update it here + write `05_CHANGES.md` (supersede — name the old article and the reason for the change).
 
-## Sửa đổi hiến pháp
-- **Chỉ user quyết** — cả §Mục đích lẫn §Điều khoản. Agent thấy cần sửa/thêm → **HỎI user ngay trong phiên**, user gật mới ghi; KHÔNG tự sửa file này. *(Luật đầy đủ về cửa vào — kể cả vế BÃI BỎ "đậu đề xuất vào `04_TODO` chờ duyệt" — nằm ở `Rule_Gate_38_TodoDoor`. Không lặp ở đây.)*
-- Khi user chốt đổi: cập nhật tại đây + ghi `05_CHANGES.md` (supersede — nêu điều cũ, lý do đổi).
+## What it does, for whom
 
-## Làm gì, cho ai
+zemory helps coding agents (Claude Code · Codex · Continue · LM Studio) in every project of the machine remember the work of earlier sessions through one shared Global Memory and follow one standard harness, so that the person need not tell it again and every repo works the same way; then it coordinates work between agents, accounts, machines and local models (§Purpose).
 
-zemory giúp coding agent (Claude Code · Codex · Continue · LM Studio) trên mọi project của máy nhớ được việc phiên trước qua một Global Memory chung và bám một harness chuẩn, để người dùng không phải kể lại và mọi repo theo cùng một kiểu, rồi điều phối việc giữa các agent, tài khoản, máy và model local (§Mục đích).
+## Highest priority
 
-## Ưu tiên tối cao
+When the retrieval quality of the memory clashes with disk space or a small gain in speed ⇒ quality wins (`Cons_Core_115_MemoryQualityFirst`, article 15).
 
-Khi chất lượng truy hồi của bộ nhớ xung đột với dung lượng hay một khoản tốc độ vặt ⇒ chất lượng thắng (`Cons_Core_115_MemoryQualityFirst`, điều 15).
+## Out of scope
 
-## Ngoài phạm vi
-
-Danh sách PHI-MỤC-TIÊU ở §Mục đích: không proxy, không tự gọi model API (model local ở tầng điều phối thì được) · không nén ngữ cảnh · không cố định nội dung docs của project · không dựng kho thứ hai, không auto-summary thành nguồn · không đụng ngoài phạm vi được giao.
+The NON-GOALS list in §Purpose: no proxy, no model API calls of its own (a local model in the coordination layer is allowed) · no context compression · a project's docs content is not fixed · no second store, no auto-summary turned into a source · nothing outside the scope given is touched.

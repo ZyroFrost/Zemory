@@ -2,9 +2,9 @@
 id: Cons_101
 aka: 01-1
 name: repealed
-version: 1
+version: 2
 kind: judgment
 ---
-# Cons_Core_101_Repealed (bãi bỏ)
+# Cons_Core_101_Repealed (repealed)
 
-*(BÃI BỎ 2026-10-14 — user: "vô nghĩa, bỏ đi". Từng là "Tiết kiệm token · mở rộng tool sẵn có": phán đoán thiết kế, không chốt máy, không phép đo. Giữ số để "điều N" ở chỗ khác không lệch.)*
+*(REPEALED by the person as meaningless. It was "save tokens · extend the tools already there": a design judgement with no machine check and no measurement. The number stays so that "article N" elsewhere does not shift.)*

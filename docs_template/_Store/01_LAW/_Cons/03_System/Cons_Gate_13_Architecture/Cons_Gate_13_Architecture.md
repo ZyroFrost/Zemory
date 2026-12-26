@@ -1,7 +1,7 @@
 ---
 id: Cons_13
 name: architecture
-version: 5
+version: 6
 kind: content
 code: 03_System
 frame: true
@@ -28,6 +28,6 @@ call may cross.
 ## Check
 - `conform` reds when `Cons.md` is missing, unwritten, or a template mark `<…>` is left.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Base` — how the layers of an app are built · cách dựng các lớp của app
-- Related · Liên quan: `Rule_Gate_35_OneHome` — queries are called by name · truy vấn gọi theo tên
+## Links
+- Implements: `Skill_App_Base` — how the layers of an app are built
+- Related: `Rule_Gate_35_OneHome` — queries are called by name

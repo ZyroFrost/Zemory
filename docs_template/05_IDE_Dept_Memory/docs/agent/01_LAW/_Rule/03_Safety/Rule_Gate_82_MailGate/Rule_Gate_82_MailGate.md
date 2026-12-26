@@ -1,10 +1,10 @@
 ---
 id: Rule_82
 name: mail-gate
-version: 17
+version: 18
 kind: action
 code: 03_Safety
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v17 #2743f87cd98d
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_82_MailGate @v18 #1c2aecd5218b
 ---
 # Rule_Gate_82_MailGate — The agent never sends mail on its own
 
@@ -50,6 +50,6 @@ this mail to this person.
 - Do 5; judgment: whether an approved send or a change of access was tried with the very command on the machine that runs it, and every recipient's access checked, is read from the trial run.
 - Do 4; no duty: it says which jobs the law leaves out.
 
-## Links · Liên kết
-- Related · Liên quan: `Skill_Doc_WriteStyle` — how a mail is written when it is sent · cách viết mail khi được gửi
-- Related · Liên quan: `Rule_Gate_61_HookSafetyNet` — one flag, one approved action · một cờ, một việc đã duyệt
+## Links
+- Related: `Skill_Doc_WriteStyle` — how a mail is written when it is sent
+- Related: `Rule_Gate_61_HookSafetyNet` — one flag, one approved action

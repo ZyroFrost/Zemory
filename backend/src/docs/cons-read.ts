@@ -7,7 +7,7 @@
 //    conform holds the repo red on its placeholder until the repo fills it (addMissingSections).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CONS_REPO_FILE, SHELF } from "./harness-names.js";
+import { CONS_OLD_SECTIONS, CONS_REPO_FILE, SHELF } from "./harness-names.js";
 import { frontMatter, isFrame, leafOf, listParts, STORE_DIR } from "./store.js";
 
 function written(file: string): string | null {
@@ -59,7 +59,11 @@ export function consColumn(agentDir: string, frame: string, column: string): str
   return text ? tableColumn(text, column) : [];
 }
 
-const headings = (text: string): string[] => [...text.replace(/\r\n/g, "\n").matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]);
+const headings = (text: string): string[] => [...text.replace(/\r\n/g, "\n").matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => sectionName(m[1]));
+/** The current name of a section: an old Vietnamese one gets its English name, a two-language heading (`How · Cách làm`) keeps the English half. */
+function sectionName(h: string): string {
+  return CONS_OLD_SECTIONS[h] ?? h.replace(/ · .*[\u00C0-\u1EF9].*$/, "");
+}
 
 /** The template Cons.md of a frame in the store. */
 function template(frame: string, storeDir: string): string | null {
@@ -154,11 +158,12 @@ export function addMissingSections(agentDir: string, apply: boolean, storeDir = 
     const order = headings(tpl);
     let changed = false;
     order.forEach((h, idx) => {
-      if (lines.includes(`## ${h}`)) return;
+      const at0 = (name: string): number => lines.findIndex((l) => l.startsWith("## ") && sectionName(l.slice(3).trim()) === name);
+      if (at0(h) >= 0) return;
       // after the end of the nearest earlier template section the file has; none ⇒ at the end
       let at = lines.length;
       for (let k = idx - 1; k >= 0; k--) {
-        const s = lines.indexOf(`## ${order[k]}`);
+        const s = at0(order[k]);
         if (s < 0) continue;
         const next = lines.findIndex((l, n) => n > s && /^##\s/.test(l));
         at = next < 0 ? lines.length : next;

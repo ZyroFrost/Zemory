@@ -2,11 +2,11 @@
 id: Cons_105
 aka: 01-5
 name: tool-apart-from-data
-version: 1
+version: 2
 kind: content
 ---
-# Cons_Core_105_ToolApartFromData Tách BỘ MÁY (tool) khỏi DỮ LIỆU (docs project).
+# Cons_Core_105_ToolApartFromData Keep the MACHINERY (tool) apart from the DATA (project docs).
 
-**Tách BỘ MÁY (tool) khỏi DỮ LIỆU (docs project).** Tool cài toàn máy, đọc docs của project; không nằm trong project. Root project chỉ cần `AGENTS.md`; config ở `docs/.harness.json`. *(gốc: build plan §2.8, plan 04 §4)*
+**Keep the MACHINERY (tool) apart from the DATA (project docs).** The tool is installed for the whole machine and reads the project's docs; it does not live in the project. The project root needs only `AGENTS.md`; the config is `docs/.harness.json`. *(origin: build plan §2.8, plan 04 §4)*
 
-- **Chốt máy:** `zemory conform --gate` · `structure-sync.test`
+- **Machine check:** `zemory conform --gate` · `structure-sync.test`

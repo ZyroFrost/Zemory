@@ -1,14 +1,14 @@
 ---
 id: Skill_PBI_White
 name: pbi-white
-version: 20
+version: 21
 aka: pbi-mix
 replaces: [Skill_PBI_Mix]
 type: process
 checked: [Rule_Keys_62_DesignChangeApproval, Skill_PBI_Base, Skill_PBI_Pbip]
 description: Build the WHITE copy (named Mix before 2026-10-19) of a Power BI report - warehouse model, the Red header and colours, the Legacy layout and navigation, the 5 px grid over the whole file. Use whenever an old dashboard keeps the reading habits of its users but gets the new identity frame. Not for a number-matching copy (pbi-classic) nor a new design (pbi-red). Vietnamese triggers - "bản white", "bản mix", "giữ bố cục cũ nhưng header mới", "trộn hai bản", "header neo khi cuộn".
 installs: [scripts/mix_palette.py, scripts/card_icons.py, scripts/matrix_fit.py]
-from: _Store/03_SKILLS/Skill_PBI_White @v20 #57a794ca38ea
+from: _Store/03_SKILLS/Skill_PBI_White @v21 #838905c15739
 ---
 
 # The `White` kind — the OLD layout, the NEW identity frame, running on the DW
@@ -289,7 +289,7 @@ a list; the command `--scope-bookmarks` fixes existing bookmarks. Gate `bm-scope
 🔴 **No slicer may show `(Blank)`** *(design.md §2.4)*. Every column
 a slicer shows gets a visual-level filter **"is not blank"**: `Not (<column> = null)`, exactly the mould Desktop writes (taken from the slicer
 `IsCurrentYear` of Classic). Measured 27/09 on the DW, after the filter `BusinessUnit = Southern`: 16/23 columns feeding slicers had
-`(Blank)` — 4 southern stores not yet assigned an Area Manager (292 ADV · 172 THĐ · 334 TL10 · 594CMT8), the rest phantom blank
+`(Blank)` — 4 southern stores not yet assigned an Area Manager (`292 ADV` · `172 THĐ` · `334 TL10` · `594CMT8`), the rest phantom blank
 rows from facts carrying codes not in the dim. No empty strings, only nulls. The filter sits on the slicer so it does **not**
 remove those stores' figures from the charts. Command `--no-blank`, gate `slicer-blank`.
 
@@ -323,7 +323,7 @@ other)*: box background `#E8E8E8`, text `#2D2D2D`, frame `#E8E8E8`. The Legacy c
 `#AC222C` red, `#558563` green, `#F3CAE4` of MCP) all dropped. Command `--slicers`, gate `slicer-style`.
 🔴 **Every word of the frame is ENGLISH, only the data is Vietnamese** *(everything standardised to English, because the DW delivers
 its data in English too; only the content inside is Vietnamese, columns are standard English)*: page names, tab names, visual
-titles, column / legend names, measure folders; data values (item names, team names 'Sale Nhà Hàng') stay as they are. Short names, nouns, no
+titles, column / legend names, measure folders; data values (item names, team names `Sale Nhà Hàng`) stay as they are. Short names, nouns, no
 verbs ("Bán ..."), stating exactly the page's purpose. Gate `ui-english` (checks page + tab names now; titles / columns: round 2).
 🔴 **Filter boxes turn OFF the slicer header** *(the filters broke and could not be used)*: `objects.header.show false`. With the header on in a 40 px box
 only the header text line remains ("Month", "Year"), the dropdown pushed out, clicking selects nothing — the box's name is the job of the label above. Command
@@ -361,7 +361,7 @@ A matrix with a Columns field (headers taken from data) stays Grow to fit. The s
 🔴 **A detail table is not squeezed for charts with little information** *(3 charts … while the table below gets squeezed small? that makes no sense, why not split it out)*: a page with number cards + several charts + one big detail table ⇒ split into tabs (Summary = cards + charts, Detail = the table the full height of the tab; `card_tabs: (0)`, the view-switching button kept inside the table block through `switch_block`). The tab area is 675 tall.
 🔴 **Field parameters: `groupByColumn` + the selected values must be real** *("Something's wrong with one or more fields ... Parameter_PhanTichTheo" and then an empty table)*: the display column of the parameter table carries `relatedColumnDetails / groupByColumn: 'Parameter Fields'` (missing ⇒ Missing_References); renaming the measure table (`Measure` → `#Measure`) means fixing the filter box values + the preselecting bookmarks too (`'''Measure''[Số lượng]'` → `'#Measure'[…]`) — an odd value selects no field, the number boxes go empty. Gates `param-groupby` · `param-value` (tested red 14/10: 7 places in Franchise White). A technical error ⇒ fix Classic too.
 🔴 **The Overview page always comes first**: a report with an `Overview` page has it as page 1 (and the opening page). Changing the page order ⇒ run `--measure-folders` + `--renumber-bookmarks`. Gate `overview-first`.
-🔴 **Tab names capitalise the first letter of EVERY word** *(no mixing of 'Tổng quan' with 'Nhân Viên' at random)*: `Sales Rep` · `Monthly` ·
+🔴 **Tab names capitalise the first letter of EVERY word** *(no mixing of `Tổng quan` with `Nhân Viên` at random)*: `Sales Rep` · `Monthly` ·
 `Items` — the tab, its copy in bookmarks, the Glossary line and `mix_specs` carry the same text. Capitals are wider ⇒ measure the tab widths again. Gate `tab-case`.
 🔴 **A word belongs to a PAGE or a TAB, never both** *(the Overview page had an Overview tab — the word overview needed a ruling: page
 or tab; settled: Overview is a PAGE)*: the first tab of every page = `Summary`; a tab name never equals any page name (case-
@@ -1682,5 +1682,5 @@ python scripts/mix_builder.py <pageId> [<pageId> ...]
   (including the owner's Save, §0a) BEFORE running the command, then run directly with `MIX_ROOT=reports/<report>`; broken ⇒
   `git` brings it back. A command sweeping the whole report runs `--dry` (when it has one) first to see the scope.
 
-## Implements · Thi hành luật
-- `Rule_Keys_62_DesignChangeApproval` — the White design standard a report keeps once approved (frame, filters, grid) · chuẩn thiết kế White mà report giữ sau khi được duyệt (khung, bộ lọc, lưới)
+## Implements
+- `Rule_Keys_62_DesignChangeApproval` — the White design standard a report keeps once approved (frame, filters, grid)

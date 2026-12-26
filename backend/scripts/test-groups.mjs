@@ -26,6 +26,8 @@ export const HEAVY = [
  * Adding a file here is a DECISION backed by a measurement, not a place to stuff things so the gate stops being red: over 500 MB ⇒ goes into HEAVY.
  */
 export const LIGHT_DESPITE_MATCH = {
+  // Measured with gate-cage 2026-12-26: names files under memory/graph/ in its register, reads source as text - no model, no grammar.
+  "agent-english.test.mjs": 134,
   "audit-fixes.test.mjs": 129,
   // Measured with gate-cage 2026-12-24: one case saves a two-file graph through getCodeGraph - no tree-sitter.
   "auto-commit.test.mjs": 116,

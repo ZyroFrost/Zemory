@@ -1,118 +1,118 @@
-# Ngắt trang và mục lục tự động — công thức đầy đủ
+# Page breaks and an automatic table of contents — the full recipe
 
-Đọc file này khi phải **canh trang** hoặc **dựng / sửa mục lục** trong `.docx`.
-Phần tóm tắt nằm ở `SKILL.md`; đây là chi tiết thao tác.
+Read this file when you must **control the pages** or **build / repair a table of contents** in a `.docx`.
+The summary is in `SKILL.md`; this is the detailed procedure.
 
-## 1. Ngắt trang — ba thuộc tính, chen đúng chỗ
+## 1. Page breaks — three properties, inserted in the right place
 
-Trong `<w:pPr>`, thứ tự schema **bắt buộc**: `pStyle` → `keepNext` → `keepLines` → `pageBreakBefore`.
-Chen sai thứ tự thì Word có thể bỏ qua hoặc báo lỗi cấu trúc.
+Inside `<w:pPr>` the schema order is **mandatory**: `pStyle` → `keepNext` → `keepLines` → `pageBreakBefore`.
+Inserted in the wrong order, Word may ignore them or report a structure error.
 
-| Thuộc tính | Áp vào | Được gì |
+| Property | Applied to | What it gives |
 |---|---|---|
-| `<w:pageBreakBefore/>` | mỗi **Heading 1** | mục lớn luôn bắt đầu ở đầu trang mới |
-| `<w:keepNext/>` | Heading 2 · đoạn đứng **ngay trên** ảnh/bảng | tiêu đề không nằm cuối trang một mình; ảnh không rời khối của nó |
-| `<w:keepLines/>` | các đoạn trong khối ảnh | đoạn không bị xé đôi giữa hai trang |
+| `<w:pageBreakBefore/>` | every **Heading 1** | a main section always starts at the top of a new page |
+| `<w:keepNext/>` | Heading 2 · the paragraph **right above** an image/table | a heading never stands alone at the bottom of a page; an image never leaves its block |
+| `<w:keepLines/>` | the paragraphs of an image block | a paragraph is not torn between two pages |
 
 ```python
-# chen NGAY SAU <w:pStyle .../> neu co, khong chen cuoi <w:pPr>
+# insert RIGHT AFTER <w:pStyle .../> when there is one, not at the end of <w:pPr>
 ms = re.match(r"(<w:pStyle[^>]*/>)", ppr_inner)
 ppr_inner = (ms.group(1) + need + ppr_inner[ms.end():]) if ms else (need + ppr_inner)
 ```
 
-Với ảnh: đi ngược **2 đoạn có chữ** phía trên đoạn ảnh (tiêu đề + câu dẫn) rồi gắn
-`keepNext` + `keepLines` cho chúng — cả khối tiêu đề · câu dẫn · ảnh sẽ cùng sang trang.
+For an image: go back over the **2 paragraphs with text** above the image paragraph (heading + lead-in) and give them
+`keepNext` + `keepLines` — the whole block heading · lead-in · image then moves to the next page together.
 
-## 1b. ĐỪNG ép ngắt trang cho mọi mục — phải ĐO
+## 1b. DO NOT force a page break on every section — MEASURE
 
-"Mỗi mục bắt đầu đầu trang" và "không để trống quá 1/3 trang" **xung đột nhau** khi mục ngắn hơn
-một trang: ép break là phần còn lại của trang bỏ trắng. Đo thật trên một tài liệu 11 mục: ép hết
-⇒ **15 trang, 7 trang trống hơn 1/3**, có trang **94% trắng** chỉ để chứa một dòng đuôi mục trước.
+"Every section starts at the top of a page" and "no more than 1/3 of a page left blank" **conflict** when a section is shorter than
+a page: forcing the break leaves the rest of the page white. Really measured on a document of 11 sections: all forced
+⇒ **15 pages, 7 of them more than 1/3 blank**, one page **94% white** just to hold the last line of the section before.
 
-Nên **đo rồi mới chọn**, đừng đoán. Không có Word/LibreOffice vẫn render được:
+So **measure, then choose**, never guess. It can be rendered without Word/LibreOffice:
 
 ```
-# ONLYOFFICE co san bo chuyen doi: <ProgramFiles>/ONLYOFFICE/DesktopEditors/converter/x2t.exe
-# Goi bang params XML: m_sFileFrom / m_sFileTo / m_nFormatTo=513 (PDF)
+# ONLYOFFICE ships a converter: <ProgramFiles>/ONLYOFFICE/DesktopEditors/converter/x2t.exe
+# Call it with a params XML: m_sFileFrom / m_sFileTo / m_nFormatTo=513 (PDF)
 #   + m_sAllFontsPath = <LocalAppData>/ONLYOFFICE/DesktopEditors/data/fonts/AllFonts.js
-#   + m_sFontDir      = thu muc do        (thieu font thi x2t bao loi JS, khong ra PDF)
-# Roi do bang pdfminer: y0 thap nhat cua chu THAN BAI (loai vung footer!) so voi le duoi.
+#   + m_sFontDir      = that folder        (without fonts x2t reports a JS error and makes no PDF)
+# Then measure with pdfminer: the lowest y0 of BODY text (leave the footer area out!) against the bottom margin.
 ```
 
-Quy trình chọn:
+How to choose:
 
-1. Ép break cho **mọi** Heading 1 → render → đo phần trống đáy từng trang.
-2. Còn trang trống > 1/3 ⇒ **bỏ break** của mục gây ra, ưu tiên mục giúp nhiều nhất → render lại.
-3. Hết vi phạm thì chạy lượt **thêm ngược lại**: thử gắn break cho từng mục còn thiếu, nhận nếu
-   không đẻ vi phạm mới ⇒ giữ được **nhiều nhất** số mục đầu trang.
-4. **Chỉ miễn trừ trang bìa.** Trang cuối VẪN tính: nội dung hết ở lưng trang cuối là có thể, nhưng miễn nó thì
-   phép đo không thấy giá phải trả và chọn nhầm bản xấu hơn (`edit_traps.md` §5).
+1. Force the break on **every** Heading 1 → render → measure the blank part at the bottom of each page.
+2. A page still blank by > 1/3 ⇒ **drop the break** of the section that causes it, the one that helps most first → render again.
+3. No breach left ⇒ run a pass that **adds back**: try the break on each section that lost it, accept it when
+   no new breach appears ⇒ the **largest** number of sections stays at the top of a page.
+4. **Only the cover page is exempt.** The last page STILL counts: the content may well end in the middle of it, but with it exempt
+   the measurement does not see the price and picks the worse build (`edit_traps.md` §5).
 
-Kết quả thật của quy trình này trên tài liệu nói trên: **15 → 11 trang**, 0 vi phạm giữa bài,
-3/11 mục đầu trang (tìm vét: thêm bất kỳ mục nào cũng đẻ vi phạm). Con số 3 đó là **trần thật**,
-không phải làm ẩu — và phải nói ra như vậy thay vì hứa "mục nào cũng một trang".
+The real result of this procedure on that document: **15 → 11 pages**, 0 breaches inside the body,
+3/11 sections at the top of a page (tried exhaustively: adding any other section makes a breach). That 3 is the **real ceiling**,
+not careless work — and it has to be said that way instead of promising "every section on its own page".
 
-## 2. Khoảng cách tiêu đề — kiểm cả đoạn KHÔNG khai gì
+## 2. Spacing of headings — check the paragraphs that declare NOTHING too
 
-Đoạn có `<w:spacing />` rỗng thì **dán sát** đoạn trên, nhìn như dính trùm. Soát **mọi**
-tiêu đề, đừng chỉ soát cái nào có số. Chuẩn hoá về một giá trị, ví dụ
+A paragraph with an empty `<w:spacing />` **sticks** to the one above and looks run together. Check **every**
+heading, not only the ones with figures. Bring them to one value, for example
 `<w:spacing w:after="100" w:before="280" />` (twip).
 
-## 3. Mục lục tự động — hai việc, thiếu một là mục lục trống
+## 3. An automatic table of contents — two things, one missing and it is blank
 
-### 3a. Bật cập nhật field khi mở
+### 3a. Turn on updating of fields at opening
 
 ```xml
-<!-- word/settings.xml — chen TRUOC <w:footnotePr> cho dung thu tu CT_Settings -->
+<!-- word/settings.xml — insert BEFORE <w:footnotePr> to keep the order of CT_Settings -->
 <w:updateFields w:val="true"/>
 ```
 
-Không có dòng này thì người đọc **phải bấm `F9` tay**, mở ra thấy mục lục trống.
+Without this line the reader **has to press `F9` by hand** and sees a blank table of contents on opening.
 
-### 3b. Ghi sẵn danh mục, mỗi mục một đoạn có neo
+### 3b. Write the entries beforehand, one paragraph per entry with an anchor
 
-Field `TOC` chỉ có `begin → separate → end` mà **không có nội dung** ⇒ mở ra là trống.
-Phải tự dựng phần nội dung:
+A `TOC` field with only `begin → separate → end` and **no content** ⇒ opens blank.
+The content has to be built:
 
-1. Gắn bookmark vào **mỗi Heading 1** — `<w:bookmarkStart w:id="N" w:name="_TocNNN"/>` ngay
-   sau `</w:pPr>`, `<w:bookmarkEnd w:id="N"/>` ngay trước `</w:p>`.
-2. Mỗi mục một đoạn style `toc 1`, có tab phải + dot leader ở **đúng khổ chữ** (twip):
+1. Put a bookmark on **every Heading 1** — `<w:bookmarkStart w:id="N" w:name="_TocNNN"/>` right
+   after `</w:pPr>`, `<w:bookmarkEnd w:id="N"/>` right before `</w:p>`.
+2. One paragraph of style `toc 1` per entry, with a right tab + dot leader at **exactly the text width** (twip):
 
 ```xml
 <w:p><w:pPr><w:pStyle w:val="<id toc 1>"/>
     <w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9026"/></w:tabs></w:pPr>
-  <!-- CHI doan DAU: mo field TOC -->
+  <!-- FIRST paragraph ONLY: open the TOC field -->
   <w:r><w:fldChar w:fldCharType="begin"/></w:r>
   <w:r><w:instrText xml:space="preserve">TOC \h \o "1-1"</w:instrText></w:r>
   <w:r><w:fldChar w:fldCharType="separate"/></w:r>
   <w:hyperlink w:anchor="_Toc001" w:history="1">
-    <w:r><w:rPr><w:rStyle w:val="<id Hyperlink>"/></w:rPr><w:t>1. Tên mục</w:t></w:r>
+    <w:r><w:rPr><w:rStyle w:val="<id Hyperlink>"/></w:rPr><w:t>1. Section name</w:t></w:r>
     <w:r><w:tab/></w:r>
     <w:r><w:fldChar w:fldCharType="begin"/></w:r>
     <w:r><w:instrText xml:space="preserve"> PAGEREF _Toc001 \h </w:instrText></w:r>
     <w:r><w:fldChar w:fldCharType="separate"/></w:r>
-    <w:r><w:fldChar w:fldCharType="end"/></w:r>   <!-- ket qua RONG, xem duoi -->
+    <w:r><w:fldChar w:fldCharType="end"/></w:r>   <!-- the result is EMPTY, see below -->
   </w:hyperlink>
-  <!-- CHI doan CUOI: dong field TOC --> <w:r><w:fldChar w:fldCharType="end"/></w:r>
+  <!-- LAST paragraph ONLY: close the TOC field --> <w:r><w:fldChar w:fldCharType="end"/></w:r>
 </w:p>
 ```
 
-**Số trang: để TRỐNG, đừng ghi số.** Không render được thì không biết số thật; ghi số đoán là
-bịa, và nếu viewer không cập nhật thì con số sai đó ở lại vĩnh viễn. Để rỗng + `updateFields`
-⇒ viewer tự điền đúng ngay khi mở. Tên mục vẫn hiện sẵn nên mục lục không bao giờ trống trơn.
+**Page numbers: leave them EMPTY, write no number.** Without rendering the real number is unknown; a guessed one is
+made up, and if the viewer does not update, that wrong number stays for ever. Empty + `updateFields`
+⇒ the viewer fills in the right one at opening. The section names are there already, so the table of contents is never blank.
 
-## 4. BẪY: một field trải trên NHIỀU đoạn
+## 4. TRAP: one field spread over SEVERAL paragraphs
 
-`begin` + `separate` có thể ở đoạn này, `end` ở **đoạn khác**. Thay đúng một đoạn ⇒ còn lại
-một `end` mồ côi ⇒ `fldChar` lệch ⇒ **file không mở được nữa** (converter báo lỗi lạ, không
-báo "sai field").
+`begin` + `separate` may be in this paragraph and `end` in **another**. Replace just one paragraph ⇒ an orphaned
+`end` is left ⇒ `fldChar` is unbalanced ⇒ **the file no longer opens** (the converter reports something strange, it does not
+say "bad field").
 
-Chốt bắt buộc sau khi đụng vào field:
+The mandatory check after touching a field:
 
 ```python
 c = Counter(re.findall(r'<w:fldChar w:fldCharType="(\w+)"', xml))
-assert c["begin"] == c["separate"] == c["end"], c    # lech la DUNG ngay
+assert c["begin"] == c["separate"] == c["end"], c    # unbalanced = STOP at once
 ```
 
-Và kiểm thêm: mọi `w:anchor` + mọi `PAGEREF` phải trỏ tới một `bookmarkStart` có thật;
-số `bookmarkStart` == số `bookmarkEnd`.
+And check as well: every `w:anchor` + every `PAGEREF` must point at a `bookmarkStart` that exists;
+number of `bookmarkStart` == number of `bookmarkEnd`.

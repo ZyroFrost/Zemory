@@ -1,5 +1,5 @@
 {
-  "trigger": "nhận một repo CÓ SẴN cấu trúc riêng vào harness mà không nắn repo",
+  "trigger": "taking a repo that ALREADY has a structure of its own into the harness without reshaping it",
   "prompt": {
     "kind": "harness-adopt",
     "re": "\\b(adopt|nhan repo|repo co san|khong nan repo|anh xa slot|bang anh xa)\\b",

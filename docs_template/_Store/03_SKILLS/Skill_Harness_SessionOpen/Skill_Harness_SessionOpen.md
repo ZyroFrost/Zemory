@@ -2,7 +2,7 @@
 id: Skill_Harness_SessionOpen
 aka: session-open
 name: harness-session-open
-version: 20
+version: 21
 type: process
 checked: [Rule_Gate_106_ResumeUnclosed, Skill_Harness_SessionClose, Rule_Gate_89_MessageOnlyWithWork]
 description: Open a work session and get straight back to work - title the session, read the core docs, pick up the newest handover and the last reply of the previous session, take over watching what it left running, re-measure the item, then build it. Use on the first message of every session, whatever it says (the reminder hook names this skill there), and whenever asked to read the docs and continue. Counterpart of session-close. Vietnamese triggers - "làm tiếp", "tiếp tục", "đọc docs", "vào việc", "mở phiên".
@@ -140,9 +140,9 @@ step before the task, in this order, without asking.
   skipped.
 - The step 4 report names one item; a session that answers "what next?" instead of picking one skipped step 4.
 
-## Implements · Thi hành luật
-- `Rule_Gate_106_ResumeUnclosed` — a new session beside an unclosed one says so first · phiên mới thấy phiên cũ chưa chốt thì báo trước tiên
+## Implements
+- `Rule_Gate_106_ResumeUnclosed` — a new session beside an unclosed one says so first
 
-## Links · Liên kết
-- Related · Liên quan: `Skill_Harness_SessionClose` — closing writes what this skill reads · chốt phiên ghi thứ skill này đọc
-- Related · Liên quan: `Rule_Gate_89_MessageOnlyWithWork` — telling a session the new address · báo phiên khác địa chỉ mới
+## Links
+- Related: `Skill_Harness_SessionClose` — closing writes what this skill reads
+- Related: `Rule_Gate_89_MessageOnlyWithWork` — telling a session the new address

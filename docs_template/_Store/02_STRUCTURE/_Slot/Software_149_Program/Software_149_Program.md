@@ -1,8 +1,8 @@
 ---
 id: Slot_149
 name: program
-version: 10
-path: Software/<Nhóm>/[<Hãng>/]<Ứng dụng>/
+version: 11
+path: Software/<Group>/[<Vendor>/]<App>/
 scope: layout
 ---
 # Software_149_Program program — one program

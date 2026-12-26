@@ -52,7 +52,7 @@ export function syncGate(): void {
   // The watchdog runs BEFORE even the schedule: one stuck run (Drive hung — 2 real cases on 30/08) blocks every later run
   // forever if no one kills it. The "watchdog killed" outcome goes through the very same onDone path ⇒ into the durable
   // log ⇒ red light on the card; the next run retries on its own — every write step is idempotent so killing is safe.
-  if (watchdogSyncJob()) log("🔴 auto-sync watchdog: lượt sync kẹt quá trần — đã dừng con để nhịp kế tự chạy lại (nghi Drive treo)");
+  if (watchdogSyncJob()) log("🔴 auto-sync watchdog: the sync run was stuck past its cap - child stopped, the next tick runs it again (Drive is suspected to hang)");
   // The previous run's time is read from CONFIG (durable across restarts) — not a process variable. Measured 2026-08-29: 28 restarts in
   // a day, each time the clock went back to 0 and then yielded to embed 30′ ⇒ 8 hours with no auto-sync run though the switch was on and the schedule "every 30′".
   const key = autosyncDue(getAutosyncSchedule(), getAutosyncLastAt(), Date.now(), firedTimes);
@@ -156,8 +156,8 @@ function log(msg: string): void {
   // `WshShell.Run(cmd,0,False)`) so stderr goes nowhere — **not one line reached disk**.
   // The measured cost: a bug starving autosync lived silently for **2 hours 34 minutes**; it DID print
   // "auto-sync — starting background sync job", only no one could read it. A background layer that
-  // leaves no trace makes every one of its errors a silent error — exactly what `02_RULES §Surface DIES WITH
-  // background` forbids. `daemonLog` writes `<store folder>/logs/daemon.log` and still mirrors to stderr.
+  // leaves no trace makes every one of its errors a silent error — exactly what `Rule_Keys_22_FailLoud`
+  // forbids. `daemonLog` writes `<store folder>/logs/daemon.log` and still mirrors to stderr.
   daemonLog(`[scheduler] ${msg}`);
 }
 
@@ -196,14 +196,14 @@ function yieldMaintainFor(reason: string): boolean {
   chainAbort = true;
   const c = child;
   if (c) {
-    log(`nhường cho ${reason} — dừng con đang chạy (embed/digest nhúng lại được ở nhịp sau)`);
+    log(`yielding to ${reason} - stopping the running child (embed/digest can be done again at the next tick)`);
     try {
       c.kill();
     } catch {
       /* child already exited on its own — the abort flag still stops the chain at the next checkpoint */
     }
   } else {
-    log(`nhường cho ${reason} — chuỗi đang giữa hai bước, dừng ở chốt kế tiếp`);
+    log(`yielding to ${reason} - the chain is between two steps, it stops at the next checkpoint`);
   }
   return true;
 }
@@ -275,7 +275,7 @@ function runStep(label: string, args: string[]): Promise<number> {
       // KILLED differs from DIED OF AN ERROR. Since 2026-08-28 yielding to a button the user clicks is the NORMAL
       // path, so printing `exit ?` for it teaches the log reader to suspect something that is running
       // correctly — and dilutes exactly the sign they need to see when there is a real error.
-      const how = code === null ? `bị dừng${signal ? ` (${signal})` : ""}` : `exit ${code}`;
+      const how = code === null ? `stopped${signal ? ` (${signal})` : ""}` : `exit ${code}`;
       log(`${label}: finished (${how})${last ? " · " + last : ""}`);
       // On error, SAY what the error is — do not leave just the words "exit 1" as in the sync case of 26/08.
       // A KILLED child's stderr is not its own error ⇒ do not dump it (noise).
@@ -307,7 +307,7 @@ async function maintainTick(): Promise<void> {
     if (verifyDue(lastVerifyAt, Date.now())) {
       const v = await verifyStore();
       if (v === "corrupt") {
-        log("⛔ KHO HỎNG — dừng chuỗi bảo trì. Chạy `zemory memory salvage` rồi `memory reopen` + `memory scan`.");
+        log("⛔ THE STORE IS DAMAGED - maintenance chain stopped. Run `zemory memory salvage`, then `memory reopen` + `memory scan`.");
         return;
       }
       if (chainAbort) return;
@@ -372,7 +372,7 @@ async function maintainTick(): Promise<void> {
     releaseDaemonJob();
     if (chainAbort) {
       chainAbort = false;
-      log("đã nhường xong — chuỗi bảo trì sẽ chạy lại ở nhịp sau");
+      log("yielded - the maintenance chain runs again at the next tick");
     }
   }
 }
@@ -416,7 +416,7 @@ export function reconcileDue(lastAt: number | null, now = Date.now()): boolean {
 
 async function reconcileTick(): Promise<void> {
   if (!reconcileDue(getVecReconcileLastAt())) return;
-  log("đối chiếu kênh (7 ngày/lượt) — dựng lại kho chung vào kho tạm để so vector…");
+  log("channel reconcile (once in 7 days) - rebuilding the shared store in a temporary one to compare vectors…");
   // Write the mark BEFORE running: a failed run must not turn into a retry loop every 30 minutes
   // on a 2.3 GB read. Failed ⇒ try again next week.
   setVecReconcileLastAt(Date.now());
@@ -426,8 +426,8 @@ async function reconcileTick(): Promise<void> {
   // Exit ≠ 0 carries TWO meanings that must not be merged: ① the command really failed (Drive glitch…) · ② the command finished
   // and FOUND the channel short of messages. Both print the reason to stderr, and `runStep` dumps 20 stderr lines on
   // exit ≠ 0 ⇒ the line right below in `daemon.log` says which. Do not guess for the reader.
-  if (code === 0) log("đối chiếu kênh: xong — kênh không hụt tin, và đủ vector (hoặc phần thiếu vừa được nối bù).");
-  else log("🔴 đối chiếu kênh: exit " + code + " — HOẶC lệnh trượt, HOẶC phát hiện kênh HỤT TIN. Đọc dòng `reconcile: stderr ·` ngay dưới. Chạy tay: zemory memory vectors-catchup --dry-run");
+  if (code === 0) log("channel reconcile: done - the channel misses no message and holds every vector (or what was missing has just been appended).");
+  else log("🔴 channel reconcile: exit " + code + " - EITHER the command failed OR the channel MISSES MESSAGES. Read the line `reconcile: stderr ·` right below. By hand: zemory memory vectors-catchup --dry-run");
 }
 
 /**
@@ -461,13 +461,13 @@ async function scratchTick(): Promise<void> {
     if (r.removed.length) {
       const mb = (n: number): string => (n / 1024 / 1024).toFixed(0);
       log(
-        `dọn nháp: bỏ ${r.removed.length} phiên (${mb(r.removed.reduce((a, x) => a + x.bytes, 0))} MB) — ` +
+        `scratch sweep: removed ${r.removed.length} sessions (${mb(r.removed.reduce((a, x) => a + x.bytes, 0))} MB) — ` +
           r.removed.map((x) => `${x.why} ${x.ageDays}d`).join(" · ") +
-          ` · còn ${mb(r.keptBytes)} MB`,
+          ` · ${mb(r.keptBytes)} MB kept`,
       );
     }
   } catch (e) {
-    log(`dọn nháp bỏ qua: ${(e as Error).message}`);
+    log(`scratch sweep skipped: ${(e as Error).message}`);
   }
   // Same tick: zemory's own temp folders a killed process left behind (`sweepStaleTemps`).
   const temps = await runInWorker<string[]>("jobs/scratchpad.js", "sweepStaleTemps", [{}]);
@@ -485,12 +485,12 @@ async function scratchTick(): Promise<void> {
     const b = prof.value;
     if (b.reclaimed.length) {
       log(
-        `dọn profile trình duyệt: thu hồi ${b.reclaimed.length} bản dời-sang-bên quá ${Math.round(b.keepMs / 86_400_000)} ngày` +
-          ` (còn giữ ${b.kept} bản trong cửa sổ lùi)`,
+        `browser profile sweep: reclaimed ${b.reclaimed.length} set-aside copies older than ${Math.round(b.keepMs / 86_400_000)} days` +
+          ` (${b.kept} still kept inside the rollback window)`,
       );
     }
   } catch (e) {
-    log(`dọn profile trình duyệt bỏ qua: ${(e as Error).message}`);
+    log(`browser profile sweep skipped: ${(e as Error).message}`);
   }
   // Same beat, and the MISSING PIECE of this very loop: the two passes above clean **FOLDERS**, no one cleans
   // **PROCESSES**. Measured 2026-09-12: 75 headless Edge processes still alive since morning, each window holding a
@@ -508,14 +508,14 @@ async function scratchTick(): Promise<void> {
     if (!orphans.ok) throw new Error(orphans.error);
     const b = orphans.value;
     if (b.killed.length) {
-      log(`dọn trình duyệt mồ côi: đóng ${b.killed.length} tiến trình headless${b.dirs.length ? ` · xoá ${b.dirs.length} profile tạm` : ""}`);
+      log(`orphan browser sweep: closed ${b.killed.length} headless processes${b.dirs.length ? ` · deleted ${b.dirs.length} temporary profiles` : ""}`);
     }
     const temp = await runInWorker<string[]>("platform/browsersweep.js", "sweepOrphanTempProfiles", []);
     if (!temp.ok) throw new Error(temp.error);
     const gone = temp.value;
-    if (gone.length) log(`dọn profile tạm không ai giữ: ${gone.length} thư mục`);
+    if (gone.length) log(`temporary profiles nobody holds removed: ${gone.length} folders`);
   } catch (e) {
-    log(`dọn trình duyệt mồ côi bỏ qua: ${(e as Error).message}`);
+    log(`orphan browser sweep skipped: ${(e as Error).message}`);
   }
 }
 
@@ -526,7 +526,7 @@ async function scratchTick(): Promise<void> {
 // **User settled 2026-08-28, and the argument belongs to the SURFACE, not the code:** the left panel of the tab
 // *Sync & Backup* lays out `Web chat` as TICK boxes, right next to the block *"AUTOMATION — what the
 // daemon does when on"*. Ticked yet nothing arrives for 24 days means the surface promises one thing and does another
-// — exactly what `02_RULES §Surface DIES WITH background` calls LYING. Exact words: *"every source that's
+// — exactly what `Rule_Keys_22_FailLoud` calls LYING. Exact words: *"every source that's
 // checked must go into the store automatically, all of it, nothing missing, that's what's right"*.
 //
 // The OLD reason was not wrong — it just stopped being right: the wrong thing was *a window jumping into the user's face*, and that
@@ -753,13 +753,13 @@ async function webTick(): Promise<void> {
         setWebPull(j.lane, { ok, status: r.status, pulled: r.pulled });
         log(
           ok
-            ? `web ${j.lane}: kéo xong · +${r.pulled ?? 0} hội thoại (bỏ qua ${r.skipped ?? 0} · lỗi ${r.failed ?? 0})`
-            : `🔴 web ${j.lane}: KHÔNG kéo được — ${r.status}${r.status === "need-login" ? " (cần đăng nhập lại; bảng Nguồn sẽ hiện ⚠)" : ""}`,
+            ? `web ${j.lane}: pulled · +${r.pulled ?? 0} conversations (skipped ${r.skipped ?? 0} · failed ${r.failed ?? 0})`
+            : `🔴 web ${j.lane}: NOT pulled - ${r.status}${r.status === "need-login" ? " (needs signing in again; the Sources table shows ⚠)" : ""}`,
         );
       } catch (e) {
         const error = e instanceof Error ? e.message.slice(0, 200) : String(e);
         setWebPull(j.lane, { ok: false, status: "error", error });
-        log(`🔴 web ${j.lane}: lỗi — ${error}`);
+        log(`🔴 web ${j.lane}: error - ${error}`);
       }
     }
   } finally {
@@ -793,15 +793,16 @@ let syncRetry: ReturnType<typeof setTimeout> | null = null;
  * the 26/08 case itself was a string of runs that looked done. Read loosely (`unknown` → narrowed) since this is JSON
  * over a pipe between two processes, not a value inside the same process.
  */
-export function describePush(result: unknown): string {
+export function describePush(result: unknown, vi = false): string {
   const r = result as { push?: { kind?: string; messages?: number; bytes?: number }; embedded?: number; phases?: string } | undefined;
   if (!r?.push) return "";
   const { kind, messages = 0, bytes = 0 } = r.push;
   // `phases` = per-phase seconds from the child (`syncrun.ts`), so a slow round can be blamed on
   // the phase that was slow instead of on "sync". Older children do not send it — then nothing.
   const phases = r.phases ? ` · ${r.phases}` : "";
-  if (kind === "none") return ` · không có gì để đẩy${phases}`;
-  return ` · ${kind} ${messages} tin / ${bytes} byte${r.embedded ? ` · nhúng thêm ${r.embedded}` : ""}${phases}`;
+  if (kind === "none") return vi ? ` · không có gì để đẩy${phases}` : ` · nothing to push${phases}`;
+  if (vi) return ` · ${kind} ${messages} tin / ${bytes} byte${r.embedded ? ` · nhúng thêm ${r.embedded}` : ""}${phases}`;
+  return ` · ${kind} ${messages} messages / ${bytes} bytes${r.embedded ? ` · embedded ${r.embedded} more` : ""}${phases}`;
 }
 
 /**
@@ -829,14 +830,14 @@ export function syncBlockedBy(s: {
    */
   jobHolder?: string | null;
 }): string | null {
-  if (s.maintainChain) return "chuỗi bảo trì (scan/embed/digest)";
-  if (s.syncRunning) return "một lượt sync đang chạy";
+  if (s.maintainChain) return "the maintenance chain (scan/embed/digest)";
+  if (s.syncRunning) return "a sync run in progress";
   // `"?"` = we know SOMEONE holds it but not the name: the hold flag in daemon memory carries no label, only
   // the FILE lock has one. Saying "name unknown" is more honest than making up a tidy-sounding name.
-  if (s.cliHolder) return s.cliHolder === "?" ? "một lệnh CLI đang ghi kho (không rõ tên)" : `lệnh CLI ${s.cliHolder}`;
+  if (s.cliHolder) return s.cliHolder === "?" ? "a CLI command writing the store (name unknown)" : `the CLI command ${s.cliHolder}`;
   // Checked LAST: the three dimensions above can say a MORE SPECIFIC line for the same holder (e.g. `sync` already became "a
   // sync run is in progress"), so only when none of them claims it do we fall back to the token's raw label.
-  if (s.jobHolder && s.jobHolder !== "sync") return `job ${s.jobHolder} đang giữ kho`;
+  if (s.jobHolder && s.jobHolder !== "sync") return `the job ${s.jobHolder} holding the store`;
   return null;
 }
 
@@ -887,12 +888,12 @@ function syncTick(): SyncTickVerdict {
     // and skipping the log is exactly how the 26/08 case drifted for 20 hours.
     if (!waitingSince) {
       waitingSince = Date.now();
-      log(`auto-sync — đang chờ ${holder}; thử lại mỗi ${Math.round(SYNC_RETRY_MS / 60_000)}′ (không mất lượt)`);
+      log(`auto-sync - waiting for ${holder}; trying again every ${Math.round(SYNC_RETRY_MS / 60_000)}′ (the turn is kept)`);
     }
     return "blocked";
   }
   if (waitingSince) {
-    log(`auto-sync — kẻ chặn đã xong sau ${Math.round((Date.now() - waitingSince) / 60_000)}′, vào lượt`);
+    log(`auto-sync - the way is free after ${Math.round((Date.now() - waitingSince) / 60_000)}′, starting`);
     waitingSince = 0;
   }
   // 🔴 DO NOT spend the mark / DO NOT open the log / DO NOT print "starting" BEFORE KNOWING THE RUN WILL GO (fix 2026-08-31).
@@ -923,7 +924,7 @@ function syncTick(): SyncTickVerdict {
     }
     if (!waitingSince) {
       waitingSince = Date.now();
-      log(`auto-sync — chưa giành được kho (${started.error ?? "không rõ"}); thử lại mỗi ${Math.round(SYNC_RETRY_MS / 60_000)}′ (không mất lượt)`);
+      log(`auto-sync - could not take the store yet (${started.error ?? "unknown"}); trying again every ${Math.round(SYNC_RETRY_MS / 60_000)}′ (the turn is kept)`);
     }
     return "blocked";
   }
@@ -947,14 +948,14 @@ function onSyncOutcome(s: SyncJobStatus): void {
   setAutosyncRunAt(null); // has an outcome ⇒ close the "running" log
   // The outcome goes into the DURABLE LOG for the Drive Sync card to read — the log file is for people digging, the durable log is for the
   // dashboard: the user only looks at the dashboard, whichever layer breaks must show THERE (user 2026-08-30).
-  if (s.ok) setAutosyncLastResult({ ok: true, detail: describePush(s.result).replace(/^ · /, "") });
-  else setAutosyncLastResult({ ok: false, kind: "fail", detail: s.error ?? "unknown" });
+  if (s.ok) setAutosyncLastResult({ ok: true, detail: describePush(s.result, true).replace(/^ · /, "") });
+  else setAutosyncLastResult({ ok: false, kind: "fail", detail: s.errorVi ?? s.error ?? "unknown" });
   if (s.ok) log(`auto-sync: OK${describePush(s.result)}`);
-  else log(`🔴 auto-sync THẤT BẠI: ${s.error ?? "không rõ lý do"}`);
+  else log(`🔴 auto-sync FAILED: ${s.error ?? "reason unknown"}`);
   // Print on BOTH outcomes. A SUCCESSFUL run can also carry a warning worth reading — e.g.
   // "Drive threw a false error but a recount shows the blocks are all there"; printing only on failure means exactly the
   // rarest and most valuable event is the one swallowed.
-  if (s.stderr) log(`auto-sync — chi tiết:\n${s.stderr}`);
+  if (s.stderr) log(`auto-sync - details:\n${s.stderr}`);
 }
 
 /** Start the background loops. Idempotent — a second call is a no-op. */
@@ -1013,7 +1014,7 @@ export function startScheduler(): void {
 export function interruptedRunNote(runAt: number | null, now: number): string | null {
   if (runAt === null) return null;
   const mins = Math.max(0, Math.round((now - runAt) / 60_000));
-  return `🔴 auto-sync: lượt bắt đầu ${new Date(runAt).toISOString()} (${mins}′ trước) KHÔNG để lại kết cục — gần như chắc chắn bị cắt bởi lần khởi động lại này. Lượt kế sẽ đẩy bù phần còn thiếu.`;
+  return `🔴 auto-sync: the run started ${new Date(runAt).toISOString()} (${mins}′ ago) left NO outcome - almost certainly cut off by this restart. The next run pushes what is still missing.`;
 }
 
 /** Stop the loops and any running child (tests / shutdown). */

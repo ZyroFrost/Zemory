@@ -1,8 +1,8 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
-# Rule_Keys_03_ShowSteps — Show each step; never run silently
+# Rule_Keys_03_ShowSteps — Hiện từng bước; không bao giờ chạy im lặng
 
 ## Luật là gì
 Trong việc dài hay nhiều bước, agent giữ cho người dùng theo dõi được: một dòng trước mỗi cụm hành động, mỗi khẳng định có nguồn
@@ -28,3 +28,6 @@ Trong việc dài hay nhiều bước, agent giữ cho người dùng theo dõi 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu việc dài hay nhiều bước thì hiện luật này; phần còn lại là phán đoán.
 - Do 1-5; judgment: thế nào là một đợt thao tác, khẳng định dựa vào số đo nào, điều gì được chờ đợi, việc chạy đang chờ gì và ai đang chờ việc này, đọc từ việc đã làm.
+
+## Liên kết
+- Liên quan: `Rule_Gate_11_VerifyClaims` — nguồn đo của mỗi khẳng định

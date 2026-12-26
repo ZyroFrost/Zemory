@@ -1,8 +1,8 @@
 ---
 id: Slot_148
 name: group
-version: 5
-path: Software/<Nhóm>/
+version: 6
+path: Software/<Group>/
 values: [AI, 3D, CAD, Image_2D, Video, Screen_Record, Audio, Office, Dev, Network, System, Utility, Game, Drivers, Fonts]
 scope: layout
 ---

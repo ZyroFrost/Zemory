@@ -2,7 +2,7 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 23
+version: 24
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_44_RepoScope, Rule_Gate_21_WhatEntersGit, Rule_Gate_10_DestructiveOps]
@@ -54,6 +54,6 @@ command. History is never rewritten or destroyed without asking first.
 - Stop hook: in a repo with no git remote, a reply that speaks of a push is blocked once with this law, unless the person's own
   words of the turn named a push (Do 7).
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — discarding work is destroying · bỏ việc chưa commit là phá dữ liệu
-- Implements · Thi hành: `Skill_App_Release` — version numbers and release · số phiên bản và phát hành
+## Links
+- Related: `Rule_Gate_10_DestructiveOps` — discarding work is destroying
+- Implements: `Skill_App_Release` — version numbers and release

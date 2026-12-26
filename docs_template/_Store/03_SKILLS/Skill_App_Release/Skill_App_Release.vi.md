@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 
@@ -48,5 +48,5 @@ lang: vi
   `package.json` · `pyproject.toml` · `Cargo.toml` · `app/build.gradle(.kts)` (`versionName`). Repo giữ số ở chỗ khác thì ghi
   file đó vào hiến pháp và thêm vào guard.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_50_Git` — một đợt một số phiên bản; đẩy khi có lệnh

@@ -114,18 +114,18 @@ export function readAutosyncRunAt() {
 export function syncCutNote(runAt, now, daemonAlive) {
   if (runAt === null || runAt === undefined) return null;
   const mins = Math.max(0, Math.round((now - runAt) / 60_000));
-  const when = `bắt đầu ${new Date(runAt).toISOString()}, ${mins}′ trước`;
+  const when = `started ${new Date(runAt).toISOString()}, ${mins}′ ago`;
   if (daemonAlive) {
     return [
-      `  ⚠ Đang có MỘT LƯỢT AUTO-SYNC chưa đóng sổ (${when}).`,
-      '    Tắt daemon BÂY GIỜ là cắt nó ⇒ card Drive Sync sẽ hiện đèn đỏ "push incomplete".',
-      "    Vô hại — không mất tin nào, lượt kế tự đẩy bù — nhưng muốn khỏi thấy đỏ thì chờ nó xong.",
+      `  ⚠ AN AUTO-SYNC RUN is still open (${when}).`,
+      '    Stopping the daemon NOW cuts it off ⇒ the Drive Sync card turns red with "push incomplete".',
+      "    Harmless - no message is lost, the next run pushes the rest - but wait for it to finish to see no red.",
     ].join("\n");
   }
   return [
-    `  ⚠ Sổ bền còn MỘT LƯỢT AUTO-SYNC chưa có kết cục (${when}) — nó đã bị cắt lúc daemon tắt.`,
-    '    Card Drive Sync SẼ báo đỏ "push incomplete": đó là hệ quả của việc tắt daemon để chạy gate,',
-    "    KHÔNG phải lỗi mới. Lượt kế tự đẩy bù — không cần bấm Sync Now.",
+    `  ⚠ The durable ledger holds AN AUTO-SYNC RUN without an outcome (${when}) - it was cut off when the daemon stopped.`,
+    '    The Drive Sync card WILL turn red with "push incomplete": that comes from stopping the daemon to run the gate,',
+    "    it is NOT a new fault. The next run pushes the rest - no need to press Sync Now.",
   ].join("\n");
 }
 
@@ -171,7 +171,7 @@ if (sync?.running) busy.push("sync");
 // the daemon's scheduler can launch a job IN THE MIDDLE of a gate run, so "idle at check time" does not guarantee
 // "idle for the whole gate". Stop the daemon first, run the gate, start it again — or ZEMORY_GATE_FORCE=1 if you accept the risk.
 if (auto && !busy.length && docker) console.log("[preflight] the Docker zemory is up and idle: its dist/ and store are its own, the gate runs beside it.");
-if (auto && !busy.length && !docker) busy.push("daemon sống (rảnh, nhưng giữ RAM và có thể phóng job giữa gate)");
+if (auto && !busy.length && !docker) busy.push("a live daemon (idle, but it holds RAM and may start a job in the middle of the gate)");
 
 // Reads the DURABLE LOG, does not ask the daemon: this line must be able to speak EXACTLY WHEN the daemon is off (see the THIRD THING block).
 const cutNote = syncCutNote(readAutosyncRunAt(), Date.now(), Boolean(auto));
@@ -189,31 +189,31 @@ if (memNote && process.env.ZEMORY_GATE_FORCE === "1") {
   return;
 }
 if (!busy.length) {
-  console.log("[preflight] máy rảnh — chạy gate.");
+  console.log("[preflight] the machine is free - running the gate.");
   if (cutNote) console.log(cutNote);
   process.exitCode = 0;
 } else if (process.env.ZEMORY_GATE_FORCE === "1") {
-  console.log(`[preflight] ⚠ daemon đang chạy: ${busy.join(" + ")} — BỎ QUA vì ZEMORY_GATE_FORCE=1.`);
-  console.log("[preflight] ⚠ Kết quả có thể ĐỎ GIẢ, và build thay mã trong dist/ ngay dưới chân job.");
+  console.log(`[preflight] ⚠ the daemon is running: ${busy.join(" + ")} - PASSED OVER because ZEMORY_GATE_FORCE=1.`);
+  console.log("[preflight] ⚠ The result may be a FALSE RED, and the build replaces the code in dist/ under a running job.");
   if (cutNote) console.log(cutNote);
   process.exitCode = 0;
 } else {
-  console.error(`[preflight] ⛔ KHÔNG chạy gate: daemon đang chạy job ${busy.join(" + ")}.`);
+  console.error(`[preflight] ⛔ gate NOT run: the daemon is running the job ${busy.join(" + ")}.`);
   console.error("");
-  console.error("  Vì sao chặn (cả hai đều đã xảy ra thật):");
-  console.error("   · test embed nạp model ONNX ⇒ tranh CPU/I-O ⇒ ĐỎ GIẢ với thông báo vô nghĩa");
-  console.error("     (đo 2026-08-13: 7 đỏ khi daemon merge 1,36 GB · chạy lại lúc rảnh 13/13 xanh);");
-  console.error("   · `npm test` gọi `build` ⇒ thay mã trong `dist/` NGAY DƯỚI CHÂN job đang chạy (job nạp lẫn bản cũ và mới).");
+  console.error("  Why it is blocked (both really happened):");
+  console.error("   · the embed tests load an ONNX model ⇒ they fight for CPU/I-O ⇒ a FALSE RED with a meaningless message");
+  console.error("     (measured: 7 red while the daemon merged 1.36 GB · 13/13 green when run again on a free machine);");
+  console.error("   · `npm test` calls `build` ⇒ it replaces the code in `dist/` UNDER the running job (the job loads old and new files mixed).");
   if (cutNote) {
     console.error("");
     console.error(cutNote);
   }
   console.error("");
-  console.error("  Cách đi tiếp:");
-  console.error("   · chờ job xong — xem `curl 127.0.0.1:4444/sync-status` và `/automation`;");
+  console.error("  How to go on:");
+  console.error("   · wait for the job - see `curl 127.0.0.1:4444/sync-status` and `/automation`;");
   if (docker) console.error("   · the Docker zemory: `docker compose stop` in the zemory folder, then `docker compose start` after the gate;");
-  console.error("   · hoặc chạy phần KHÔNG đụng dist: `npx tsc && npx eslint …` rồi `node --test <file>`;");
-  console.error("   · thật sự muốn chạy đè: ZEMORY_GATE_FORCE=1 (và nói rõ là đã đè).");
+  console.error("   · or run the part that does NOT touch dist: `npx tsc && npx eslint …`, then `node --test <file>`;");
+  console.error("   · to run over it all the same: ZEMORY_GATE_FORCE=1 (and say plainly that it was forced).");
   process.exitCode = 1;
 }
 }

@@ -2,12 +2,12 @@
 id: Slot_64
 aka: 03-64
 name: layouts
-version: 4
+version: 5
 path: frontend/layouts/
 ---
 # Frontend_064_Layouts layouts — layout khung trang
 
-- Vai trò: Layout khung trang.
+- Role: Page frame layouts.
 
 ## Check
 

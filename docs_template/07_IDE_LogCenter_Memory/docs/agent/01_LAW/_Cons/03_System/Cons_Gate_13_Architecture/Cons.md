@@ -2,10 +2,10 @@
 frame: Cons_Gate_13_Architecture
 status: template
 ---
-# Kiến trúc
+# Architecture
 
-## Các lớp
-<lớp 1> → <lớp 2> → <lớp 3>
+## Layers
+<layer 1> → <layer 2> → <layer 3>
 
-## Không được vượt
-<lớp X> không gọi thẳng <lớp Y>
+## Not to be crossed
+<layer X> never calls <layer Y> directly

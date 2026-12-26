@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 
@@ -67,5 +67,5 @@ lang: vi
 - Xoá một bản chép còn dòng riêng.
 - Áp khi phép đối chiếu tool còn lệch.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_83_HarnessFromStore` — bringing a repo onto the store's harness and syncing it down · đưa repo về harness của HS và đồng bộ xuống

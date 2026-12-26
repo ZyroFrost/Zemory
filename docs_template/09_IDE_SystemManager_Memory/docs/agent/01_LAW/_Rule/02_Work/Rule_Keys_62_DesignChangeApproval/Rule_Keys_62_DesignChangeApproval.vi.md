@@ -1,8 +1,8 @@
 ---
-version: 25
+version: 26
 lang: vi
 ---
-# Rule_Keys_62_DesignChangeApproval — Changing the look of something others use: show it first
+# Rule_Keys_62_DesignChangeApproval — Đổi hình hài thứ người khác đang dùng: trình trước
 
 ## Luật là gì
 Đổi hình hài thứ người khác đang dùng thì trình và được duyệt trước khi dựng. Bố cục đã chốt không tự dời. Sửa lỗi kỹ thuật không
@@ -34,3 +34,14 @@ cần duyệt.
 - Do 1-5; judgment: một thay đổi là đổi thiết kế hay sửa lỗi kỹ thuật, và bố cục đã chốt chưa, đọc từ lời người dùng và bản thiết kế.
 - Do 6; judgment: một lần sửa lỗi có thêm chữ hay thứ gì lên màn hình không thì đọc từ thay đổi.
 - Do 3, 5; no duty: hai câu này nêu việc khỏi duyệt và chỗ để quy ước.
+
+## Liên kết
+- Thi hành: `Skill_App_Base` — chuẩn thiết kế app
+- Thi hành: `Skill_App_Glass` — kiểu Glass, duyệt trên template trước khi chép sang app
+- Thi hành: `Skill_App_Sneat` — kiểu Sneat, duyệt trên template trước khi chép sang app
+- Thi hành: `Skill_App_SneatGlass` — bố cục Sneat mặc dáng Glass, duyệt trên template trước khi chép sang app
+- Thi hành: `Skill_App_CrossFilter` — cách các visual của một trang báo cáo lọc lẫn nhau
+- Thi hành: `Skill_App_Report` — các trang báo cáo của một app
+- Thi hành: `Skill_PBI_Base` — chuẩn thiết kế báo cáo
+- Thi hành: `Skill_PBI_White` — chuẩn thiết kế White report giữ sau khi duyệt
+- Liên quan: `Rule_Gate_63_SkillTrigger` — skill thiết kế chỉ gợi ý

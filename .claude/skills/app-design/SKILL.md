@@ -1,258 +1,247 @@
 ---
 name: app-design
-description: Chuẩn thiết kế của một APP do repo này dựng — FE (bề mặt người dùng) và BE (tiến trình, tài nguyên). Mở khi đụng bất kỳ bề mặt nào của app, hoặc khi thêm/đổi một tiến trình nền.
+description: Design standard of an APP built by this repo - FE (the surface people use) and BE (processes, resources). Open it when touching any surface of the app, or when adding or changing a background process. Vietnamese triggers - "thiết kế giao diện", "sửa giao diện", "bề mặt app", "tiến trình nền".
 ---
 
-# app-design — chuẩn thiết kế APP (FE + BE)
+# app-design — the design standard of an APP (FE + BE)
 
-> **CHUẨN THIẾT KẾ, không phải điều khoản luật** *(user chốt 2026-09-16)*. Nó mô tả app **nên được
-> dựng thế nào**; trái chuẩn thì sửa cho đúng chuẩn, không phải "cân nhắc". Trước đây phần này nằm
-> nhờ trong `02_RULES` chỉ vì bộ skill chưa có — nay về đúng nhà, `02_RULES` giữ một dòng trỏ sang.
+> **A DESIGN STANDARD, not an article of law.** It describes how the app **should be
+> built**; something off the standard is corrected to the standard, it is not "weighed". The laws
+> only point here.
 
-Áp cho profile **APP**. Profile NON-APP không có bề mặt UI ⇒ chỉ đọc §BE.
+Applies to the **APP** profile. A NON-APP profile has no UI surface ⇒ read only §BE.
 
 ---
 
-## FE — bề mặt người dùng
+## FE — the surface people use
 
-### F0. TỐI GIẢN LÀ LUẬT ƯU TIÊN — đọc TRƯỚC mọi luật FE khác
+### F0. MINIMAL IS THE FIRST RULE — read BEFORE every other FE rule
 
-**Mặc định của mọi phần tử trên bề mặt là KHÔNG CÓ NÓ.** Thứ gì muốn có mặt phải trả lời được:
-*người dùng làm gì với nó?* Không trả lời được ⇒ **bỏ**, không "để đó cho đủ".
-*(user chốt 2026-09-18, sau ba lượt phải nhắc trong một phiên: "chú thích mấy cái gói phát này kia
-làm gì chời, sao cứ thích chế mấy cái thừa thải rườm rà làm rối thiết kế thêm" · "t cũng không có
-kêu thêm bắt buộc gì hết, bỏ hết mấy cái thừa thải đi" · "ghi rõ luật này ưu tiên vào luật skill
-chung thiết kế UI, ưu tiên tối giản hoá mọi thứ".)*
+**The default of every element on a surface is that it is NOT THERE.** What wants to be there must answer:
+*what does the user do with it?* No answer ⇒ **drop it**, never "leave it for completeness".
 
-**Luật này đứng TRÊN các luật F khác.** Khi một luật F bảo *"phải có X"* mà X không ai dùng, F0
-thắng: đừng thêm X rồi viện dẫn luật. Các luật F còn lại nói *"nếu có thì phải đúng thế nào"* —
-chúng không phải một danh sách thứ phải dựng.
+**This rule stands ABOVE the other F rules.** When an F rule says *"there must be an X"* and nobody uses X, F0
+wins: do not add X and then cite the rule. The other F rules say *"if it is there, this is how it has to be"* —
+they are not a list of things to build.
 
-**Năm thứ hay bị thêm thừa nhất — đo trên chính repo này, mỗi cái là một ca THẬT:**
+**The five things most often added for nothing — measured in this very repo, each one a REAL case:**
 
-| thứ thừa | vì sao nó thừa | ca thật |
+| Superfluous thing | Why it is superfluous | Real case |
 |---|---|---|
-| **nhãn hạng dán lên TỪNG mục** của một danh sách | lặp cùng một thông tin N lần, làm rối đúng hàng người ta đang phải chọn | 5 chip bộ mẫu mỗi cái đeo `gói phát`/`rót được`/`tham chiếu` |
-| **chú giải (legend)** cho ký hiệu | chiếm một hàng tiêu đề vĩnh viễn để giải thích một thứ nhìn vài giây là quen | `★ = bắt buộc · opt = tạo khi có concern` trên card cây thư mục |
-| **con số đếm** cạnh tiêu đề card | bản thân danh sách đã nói số lượng | `19 file` cạnh "Bộ chuẩn" |
-| **nhãn lặp lại thứ đang chọn** | chip/tab đang sáng đã nói rồi | `05_app · rót được` cạnh tên file |
-| **badge "bắt buộc"/"mặc định"** không ai bấm được | nó là chữ trang trí, không phải điều khiển | cùng ca legend ở trên |
+| **a rank label on EVERY item** of a list | repeats the same information N times and clutters the very row people have to choose from | 5 template-set chips, each wearing `gói phát`/`rót được`/`tham chiếu` |
+| **a legend** for symbols | takes a title row for ever to explain something people get used to in seconds | `★ = bắt buộc · opt = tạo khi có concern` on the folder-tree card |
+| **a count** beside a card title | the list itself already tells how many | `19 file` beside the title of the standard set |
+| **a label repeating what is selected** | the lit chip/tab has said it already | `05_app · rót được` beside the file name |
+| **a "required"/"default" badge** nobody can press | it is decorative text, not a control | the same case as the legend above |
 
-**Phép thử trước khi thêm bất cứ gì:** ① **gỡ** cái đang có được không · ② **gộp** vào chỗ đã có
-được không · ③ **không có nó thì người dùng làm hỏng việc gì**. Không trả lời được ③ ⇒ **KHÔNG THÊM**.
-*(Cùng khuôn ba câu hỏi của `02_RULES §Sổ việc` cửa vào — ở đó là chống phình SỔ, ở đây chống phình
-BỀ MẶT. Cùng một bệnh: bồi đắp cho chắc, rồi mọi người phải đọc mãi mãi.)*
+**The test before adding anything:** ① can something that is there be **removed** · ② can it be **merged** into a place that is
+there · ③ **without it, what does the user get wrong**. No answer to ③ ⇒ **DO NOT ADD**.
+*(The same three questions as the way into the TODO ledger — there against a swelling LEDGER, here against a swelling
+SURFACE. The same disease: piling on to be safe, and then everybody has to read it for ever.)*
 
-**Một thông tin xuất hiện ĐÚNG MỘT LẦN trên màn** (mở rộng của §F6, siết hơn): F6 cấm cùng một số
-sống ở hai MÀN; F0 cấm nó sống hai chỗ trong CÙNG một màn. Hạng của bộ mẫu nói ở dòng mô tả của bộ
-đang chọn — không dán lên chip, không lặp cạnh tiêu đề.
+**A piece of information appears EXACTLY ONCE on a screen** (an extension of §F6, tighter): F6 forbids one number
+living on two SCREENS; F0 forbids it living in two places of the SAME screen. The rank of a template set is told in the description line of the set
+that is selected — not stuck on the chips, not repeated beside the title.
 
-⚠ **Đây là chỗ agent sai đi sai lại**, nên nói thẳng: xu hướng tự nhiên khi dựng bề mặt là *thêm cho
-rõ*. Nó không làm rõ hơn — nó làm người dùng phải đọc nhiều hơn để tìm đúng thứ họ cần. **Thêm một
-phần tử là thêm một thứ mọi người phải bỏ qua, mãi mãi.**
+⚠ **This is where agents go wrong again and again**, so plainly: the natural pull when building a surface is to *add for
+clarity*. It does not make things clearer — it makes the user read more to find the thing they need. **Adding
+one element adds one thing everybody has to skip, for ever.**
 
-### F0b. MỘT CHỨC NĂNG — MỘT KHUNG, MỘT BỘ CSS
+### F0b. ONE FUNCTION — ONE FRAME, ONE SET OF CSS
 
-**Cùng một chức năng thì mọi nơi phải cùng một hình hài: cùng khung, cùng bộ CSS, cùng vị trí nút,
-cùng nhãn.** Không có chuyện mỗi màn một kiểu. *(user chốt 2026-09-18: "có 1 cái khung search cũng
-không làm đồng bộ cho giống nhau được… tự nhiên 1 cái xoay 1 cái nút tìm, quy tắc gì vậy — bất cứ
-cái gì mà 1 chức năng thì phải cùng 1 kiểu thiết kế, 1 khung UI, 1 kiểu CSS, không được mỗi nơi 1
-kiểu".)*
+**The same function has the same shape everywhere: same frame, same CSS, same button place,
+same label.** No screen does it its own way.
 
-**Ca thật đẻ ra luật này:** hai ô tìm kiếm cùng nằm trên màn Recall — tab *Tìm kiếm* có nút
-`Tìm ✦` (vàng, chữ), tab *Phiên* có nút `↻` (icon, viền). Người dùng đọc ra hai thứ khác nhau
-trong khi cả hai đều là *"gõ để tìm"*.
+**The real case behind this rule:** two search boxes on the same Recall screen — the search tab had a button
+`Tìm ✦` (yellow, text), the sessions tab had a button `↻` (icon, outlined). The user read two different things
+while both were *"type to search"*.
 
-- **Khác HÀNH VI không phải lý do để khác HÌNH HÀI.** Một ô chạy khi bấm, một ô chạy khi gõ —
-  đó là chi tiết bên dưới; bề mặt vẫn phải là cùng một khung. Muốn khác thì phải khác vì **người
-  dùng cần phân biệt**, không phải vì code tiện.
-- **Thứ KHÔNG cùng chức năng thì ĐỪNG nhét chung khung.** Nút `↻` (quét lại tên phiên từ đĩa) là
-  một hành động KHÁC hẳn tìm kiếm — nó nằm trong ô tìm chỉ vì chỗ đó trống. Tách ra.
-- **Cách làm: một lớp CSS dùng chung + một khuôn markup**, khai một lần. Thêm ô tìm thứ ba là dùng
-  lại khuôn đó, KHÔNG chép rồi sửa — chép là cách hai bản bắt đầu trôi lệch.
-- **Phép kiểm:** đếm số biến thể markup/CSS của cùng một chức năng. `> 1` là lệch, trừ khi nêu
-  được lý do người dùng cần phân biệt.
+- **A different BEHAVIOUR is no reason for a different SHAPE.** One box runs on a press, one runs while typing —
+  that is a detail underneath; the surface must still be the same frame. A difference must exist because **the
+  user needs to tell them apart**, not because the code is easier.
+- **What is NOT the same function does NOT go into the same frame.** The button `↻` (rescan session names from disk) is
+  an action entirely DIFFERENT from searching — it sat in the search box only because there was room. Take it out.
+- **How: one shared CSS class + one markup pattern**, declared once. A third search box reuses
+  that pattern, it is NOT copied and edited — copying is how two versions start drifting.
+- **Check:** count the markup/CSS variants of one function. `> 1` is off, unless a reason
+  can be given why the user has to tell them apart.
 
-### F0c. MỌI CONTROL TRÊN CÙNG MỘT HÀNG PHẢI BẰNG CHIỀU CAO
+### F0c. ALL CONTROLS ON ONE ROW HAVE THE SAME HEIGHT
 
-**Nút · chip · select · ô tìm đứng chung một hàng thì cao bằng nhau — không có ngoại lệ.** Cái nào
-không nhỏ hơn được một mức nào đó thì **mọi cái còn lại lấy mức đó làm chuẩn**, không phải để nó
-thò ra. *(user chốt 2026-09-18: "mọi nút, khung search khi 1 hàng đều phải ngang chiều cao với
-nhau; nếu 1 cái không nhỏ được thì mọi nút khác phải theo chiều cao min của nó".)*
+**Buttons · chips · selects · search boxes on one row are equally high — no exceptions.** When one of them
+cannot go below some height, **all the others take that height as the standard**; it is not left to stick
+out.
 
-🔴 **Chốt bằng CHIỀU CAO, đừng chốt bằng padding + font.** Đây là chỗ ai cũng làm sai lần đầu:
-`<select>` là control của **hệ điều hành**, cùng `padding` và cùng `font-size` vẫn ra chiều cao khác
-`<div>`. Đo trên repo này 2026-09-18 khi đã cho cả ba dùng chung padding/font: chip **28,7px** ·
-select **26,0px** — vẫn lệch. Cách duy nhất chắc chắn là khai thẳng `height` + `box-sizing:border-box`
-từ **một biến dùng chung**.
+🔴 **Fix the HEIGHT, not padding + font.** This is what everybody gets wrong the first time:
+`<select>` is a control of the **operating system**, and with the same `padding` and the same `font-size` it still gets another height than a
+`<div>`. Measured in this repo with all three sharing padding/font: chip **28.7px** ·
+select **26.0px** — still off. The only sure way is to declare `height` + `box-sizing:border-box`
+straight from **one shared variable**.
 
-- **Một biến, mọi control.** `--ctl-h` (và `--ctl-fs` · `--ctl-px` · `--ctl-r`) khai một chỗ; nút,
-  chip, select, ô tìm đều lấy từ đó. Sửa một chỗ là cả hàng theo — không có đường nào để chúng
-  trôi lệch lần nữa.
-- **Thêm một loại control mới thì nối nó vào danh sách đó**, đừng khai padding riêng.
-- **Đo bằng MÁY, và đo ĐÚNG VẬT.** `getBoundingClientRect().height` trên **chính phần tử khung**,
-  không phải `<input>` nằm trong nó — đo nhầm vật cho ra 18,7px và dẫn tới kết luận sai (đã dính).
-  Phép kiểm: max − min trên mỗi hàng ≤ 0,6px.
+- **One variable, every control.** `--ctl-h` (and `--ctl-fs` · `--ctl-px` · `--ctl-r`) is declared in one place; buttons,
+  chips, selects and search boxes all take it from there. One change moves the whole row — there is no way for them
+  to drift again.
+- **A new kind of control is hooked into that list**, it gets no padding of its own.
+- **Measure by MACHINE, and measure the RIGHT THING.** `getBoundingClientRect().height` on **the frame element itself**,
+  not on the `<input>` inside it — measuring the wrong thing gave 18.7px and led to a wrong conclusion (it happened).
+  Check: max − min on each row ≤ 0.6px.
 
-### F1. Panel kề nhau PHẢI kéo được
-**MỌI vùng có ≥2 panel kề nhau PHẢI có thanh kéo (resize handle) chỉnh được kích thước — KHÔNG có ngoại lệ** (user chốt 2026-07-22, "làm ơn thêm vào luật chung, tui ko nhắc nữa"). Ràng buộc: **① Tự do THẬT** — seam phải điều khiển một biến layout THẬT (kéo là đổi), CẤM seam "trang trí" (cột `2fr`/`1fr` cứng = kéo không đổi gì = SAI). **② Bố cục 2D → kéo cả 2 chiều** (2 panel cạnh nhau = seam DỌC chỉnh bề ngang; 2 panel trên-dưới = seam NGANG chỉnh chiều cao; lưới 2×2 = có cả hai). Không được chỉ cho co 1 chiều. **③ MỘT engine dùng chung** — mọi seam đi qua CÙNG một cơ chế (1 hàm init + 1 kiểu handle + biến/clamp data-driven), KHÔNG mỗi chỗ một nhánh `if(type===…)` hardcode (đó là nguồn "vá chỗ này lủng chỗ kia"). Thêm seam mới = khai báo dữ liệu, KHÔNG chép logic. **④ Lưu + khôi phục** y nguyên qua phiên (server config, như dialog). **⑤ Dựng lại (double-click) về mặc định.** Ngưỡng min/max theo nội dung tối thiểu mỗi panel, KHÔNG số ma rải rác
+### F1. Adjacent panels MUST be draggable
+**EVERY area with ≥2 adjacent panels MUST have a resize handle that changes their size — NO exceptions.** Conditions: **① REALLY free** — a seam must drive a REAL layout variable (dragging changes it); a "decorative" seam is forbidden (hard `2fr`/`1fr` columns = dragging changes nothing = WRONG). **② A 2D layout drags both ways** (2 panels side by side = a VERTICAL seam changing width; 2 panels stacked = a HORIZONTAL seam changing height; a 2×2 grid = both). Never only one way. **③ ONE shared engine** — every seam goes through the SAME mechanism (1 init function + 1 kind of handle + data-driven variable/clamp), NOT a hard-coded `if(type===…)` branch per place (that is where "patch here, leak there" comes from). A new seam = a declaration of data, NOT copied logic. **④ Saved + restored** exactly across sessions (server config, like dialogs). **⑤ Reset (double-click) to the default.** The min/max thresholds follow the minimum content of each panel, NOT magic numbers scattered around.
 
-**⑥ VẠCH NGĂN CHẠY HẾT CHIỀU CAO VÙNG — mặc định, không phải tuỳ chọn** *(user chốt 2026-09-16: "line mặc định phải luôn kéo hết trang chứ")*. Hai panel gần như không bao giờ cao bằng nhau, nên vạch chỉ `align-self:stretch` sẽ dừng ở đáy panel NGẮN hơn và trông như kẻ hụt giữa trang. Vạch là **ranh giới của VÙNG**, không phải đường viền của panel — nó phải chạy trọn vùng bất kể hai bên dài ngắn ra sao.
-· Cách làm: ép hàng lưới bằng chiều cao lưới (`grid-template-rows:minmax(0,1fr)` trên lớp lưới kéo được), **giữ** `align-items:start` để panel vẫn cao theo nội dung — kéo dài vạch, không kéo dài panel.
-· **Đặt ở lớp DÙNG CHUNG, đừng vá từng màn**: cùng bài học với "phân mục phải có vạch ngăn" — vá riêng khung vừa bị chê thì lỗi quay lại ở khung kế tiếp.
-· Nghiệm thu bằng MẮT, không bằng cổng: cổng đọc được class nhưng không thấy vạch dài bao nhiêu.
+**⑥ THE DIVIDER RUNS THE FULL HEIGHT OF THE AREA — the default, not an option.** Two panels are almost never equally high, so a divider with only `align-self:stretch` stops at the bottom of the SHORTER panel and looks like a line broken off in the middle of the page. The divider is the **boundary of the AREA**, not the border of a panel — it runs the whole area however long either side is.
+· How: force the grid row to the height of the grid (`grid-template-rows:minmax(0,1fr)` on the draggable grid class) and **keep** `align-items:start` so panels stay as high as their content — the line gets longer, the panels do not.
+· **Put it in the SHARED class, do not patch screen by screen**: the same lesson as "sections must have a divider" — patch only the frame that was criticised and the fault comes back in the next one.
+· Accept it by EYE, not by the gate: the gate can read a class but cannot see how long the line is.
 
 ### F2. Dialog / modal
-CHỈ 3 size S/M/L, cả 3 CÙNG MỘT TỈ LỆ CHUẨN MÀN HÌNH **16:9** (khung landscape cân đối như màn, KHÔNG phải hộp dài-thòng đứng). **Mỗi size = một % của KHUNG APP theo CẢ HAI CHIỀU** (16:9), công thức `width: min(Pvw, calc(Pvh*16/9))` + `aspect-ratio:16/9` ⇒ đúng P% trên màn 16:9, nhỏ hơn (không tràn) trên màn lệch tỉ lệ: **S 40% · M 60% · L 90%** (user chốt 2026-07-21; Settings = L). 3 size = 3 SCALE cùng tỉ lệ; S không đủ → chọn M/L, **vẫn đúng 16:9, KHÔNG bóp méo**. **KHUNG KHÔNG BAO GIỜ NHẢY theo nội dung** (đổi tab Settings mà khung phình/co = SAI); tràn → cuộn TRONG dialog (`overflow:auto` ở thân, thân là grid/flex child phải `min-height:0` mới cuộn). KHÔNG cố-định-Nvh (đẻ hộp cao méo), KHÔNG random/đổi-động/reflow loạn. Trạng thái layout user chỉnh (resize/vị-trí/size) phải LƯU + khôi phục y nguyên. Token/size ở frontend/styles/. **ESC LUÔN đóng dialog trên cùng** (mọi overlay/popup phải đăng ký 1 global keydown; ESC đóng MỘT lớp/lần theo thứ tự visually-topmost) + bấm nền (backdrop) cũng đóng — TRỪ dialog đang chạy tác vụ bất-khả-huỷ (vd sync đang chạy) thì chặn cả ESC lẫn backdrop cho tới khi xong
+ONLY 3 sizes S/M/L, all 3 in THE SAME SCREEN RATIO **16:9** (a balanced landscape frame like the screen, NOT a long hanging upright box). **Each size = a % of the APP FRAME in BOTH DIRECTIONS** (16:9), formula `width: min(Pvw, calc(Pvh*16/9))` + `aspect-ratio:16/9` ⇒ exactly P% on a 16:9 screen, smaller (no overflow) on a screen of another ratio: **S 40% · M 60% · L 90%** (Settings = L). 3 sizes = 3 SCALES of the same ratio; S not enough → take M/L, **still exactly 16:9, NEVER distorted**. **THE FRAME NEVER JUMPS with its content** (changing a tab in Settings makes the frame swell/shrink = WRONG); overflow → scroll INSIDE the dialog (`overflow:auto` on the body; a body that is a grid/flex child needs `min-height:0` to scroll). NO fixed Nvh (it makes tall distorted boxes), NO random/dynamic size or wild reflow. Layout state the user set (resize/position/size) is SAVED + restored exactly. Tokens/sizes live in frontend/styles/. **ESC ALWAYS closes the top dialog** (every overlay/popup registers with 1 global keydown; ESC closes ONE layer at a time, the visually topmost first) + pressing the backdrop closes too — EXCEPT a dialog running work that cannot be cancelled (e.g. a sync under way): it blocks both ESC and the backdrop until done.
 
-### F3. Bề mặt chết theo nền
-**Mọi bề mặt phụ thuộc một tiến trình nền (cửa sổ app · tab · panel · CLI chờ) PHẢI phát hiện nền chết và CHẾT THEO — hoặc báo lỗi THẤY ĐƯỢC. TUYỆT ĐỐI không để lại vỏ rỗng trông như đang sống** (user chốt 2026-08-10 sau ca daemon chết mà cửa sổ vẫn mở: mọi nút bấm gửi request vào chỗ trống, vòng xoay "đang sync…" quay MÃI, user đọc thành "kẹt" và chờ hàng giờ trong khi KHÔNG có gì đang chạy). Vỏ rỗng là kiểu hỏng TỆ NHẤT — nó không báo lỗi, nó NÓI DỐI, và người dùng không có cách nào phân biệt với đang-chạy-thật. Cách làm: nhịp tim định kỳ tới nền; chịu lỗi có chủ đích (chỉ đếm SAU khi đã thấy nền sống ít nhất một lần, và phải trượt LIÊN TIẾP N nhịp mới kết luận — nền bận một nhịp ≠ nền chết); hết N nhịp thì đóng/ báo. Đối xứng với luật fail-open (HP điều 9): lớp phụ hỏng thì rơi về lớp dưới **và nói ra**, không giả vờ vẫn chạy
+### F3. A surface dies with its background process
+**Every surface that depends on a background process (app window · tab · panel · a waiting CLI) MUST notice that the process died and DIE WITH IT — or show an error that can be SEEN. NEVER leave an empty shell that looks alive.** The real case: the daemon died and the window stayed open; every button sent requests into nothing, the spinner "đang sync…" turned FOR EVER, the user read it as "stuck" and waited for hours while NOTHING was running. An empty shell is the WORST kind of failure — it reports no error, it LIES, and the user has no way to tell it from really running. How: a periodic heartbeat to the background; deliberate tolerance (count only AFTER the background has been seen alive at least once, and conclude only after N beats missed IN A ROW — busy for one beat ≠ dead); after N beats close or report. The mirror of the fail-open rule (constitution article 9): when an auxiliary layer breaks, fall back to the layer below **and say so**, never pretend it still runs.
 
-### F4. Chữ người dùng đọc
-- **Văn KỸ THUẬT, không văn nói.** Nhãn là một câu ngắn nêu hành vi. Không kể lể, không nhấn giọng
-  bằng VIẾT HOA, không cảm thán.
-- **KHÔNG ghi chú nội bộ ra giao diện**: ngày đo, số hiệu phiên bản của một lần sửa, tên biến, lý do
-  kỹ thuật. *(Đã lọt thật: một nhãn từng ghi "đo 15/09 trên hai mạng thật".)*
-- **KHÔNG thuật ngữ nội bộ** ở chỗ người dùng phải quyết định (`WAL`, `.bak`, `watermark`) — trừ khi
-  chính người dùng cần nó để chọn.
-- **Trần ~120 ký tự** mỗi nhãn mô tả. Dài hơn nghĩa là đang giải thích, không phải đang gán nhãn.
-- **Song ngữ ĐỦ HAI ĐẦU**, kể cả chữ nằm thẳng trong markup (`title`/`placeholder`/text node).
-- **② Nhãn ĐỦ, máy đọc được.** Mọi phần tử tương tác (nút · ô nhập · select · link) phải có nhãn mà **công cụ đọc được**: nội dung chữ, hoặc `aria-label`/`title`/`placeholder`; ảnh có `alt`. Nút icon trơn không nhãn là **thiếu**, không phải "gọn". 
-- **③ Song ngữ ĐỦ HAI ĐẦU.** Vế "0 chuỗi hardcode" ở trên áp cho **cả chữ nằm thẳng trong HTML/markup**, không riêng chuỗi trong code: text node và cả `title`/`placeholder`/hint phải có móc i18n tương ứng, mọi khoá phải tồn tại ở **cả hai** dict. Chữ một ngôn ngữ nằm trong markup mà thiếu móc = người dùng đổi ngôn ngữ xong **vẫn thấy tiếng cũ**, và không lỗi nào nổ. 
+### F4. The text users read
+- **TECHNICAL prose, not spoken language.** A label is one short sentence that names the behaviour. No storytelling, no emphasis
+  by CAPITALS, no exclamations.
+- **NO internal notes on the interface**: the day of a measurement, the version of a fix, variable names, technical
+  reasons. *(It really slipped through: a label once told the day of a measurement on two real networks.)*
+- **NO internal terms** where the user has to decide (`WAL`, `.bak`, `watermark`) — unless
+  the user needs the term to choose.
+- **A cap of ~120 characters** per descriptive label. Longer means it explains instead of labelling.
+- **Two languages, BOTH ENDS complete**, text standing straight in the markup included (`title`/`placeholder`/text node).
+- **② A COMPLETE label a machine can read.** Every interactive element (button · input · select · link) has a label that **a tool can read**: its text, or `aria-label`/`title`/`placeholder`; an image has `alt`. A bare icon button without a label is **incomplete**, not "neat".
+- **③ Two languages, BOTH ENDS complete.** "0 hard-coded strings" applies to **text standing straight in the HTML/markup too**, not only to strings in code: text nodes and `title`/`placeholder`/hint need their i18n hook, and every key exists in **both** dicts. Text in one language inside the markup without a hook = the user changes the language and **still sees the old one**, and no error shows.
 
-### F5. Dời một bề mặt là soát lại CẢ HAI ĐẦU
-Bề mặt luôn mang giả định về khung chứa nó. Dời sang khung khác mà không soát lại là lỗi lặp
-**bốn lần trong một phiên** (2026-09-16):
+### F5. Moving a surface means checking BOTH ENDS again
+A surface always carries assumptions about the frame that holds it. Moving it into another frame without checking them is a fault that repeated
+**four times in one session**:
 
-| giả định cũ | hỏng ra sao khi dời |
+| Old assumption | How it breaks after the move |
 |---|---|
-| `min-width:auto` của flex/grid | chuỗi dài đẩy panel **tràn ngang** |
-| con của flex co được | nội dung dài bị **bóp, chữ chồng nhau** |
-| `gap` do lưới cha lo | vào tab thì **dính liền một khối** |
-| `flex:1` trên nút (cột hẹp) | màn rộng thì nút **dài hết trang** |
+| `min-width:auto` of flex/grid | a long string pushes the panel into **horizontal overflow** |
+| a flex child may shrink | long content is **squeezed, text on top of text** |
+| `gap` was the parent grid's work | inside a tab everything **sticks into one block** |
+| `flex:1` on a button (narrow column) | on a wide screen the button is **as long as the page** |
 
-Và **bên CHO cũng phải dọn**: rút một cột khỏi lưới mà không sửa `grid-template-columns` thì còn
-một cột rỗng + một thanh kéo mồ côi. Phép kiểm: **số rãnh = 2 × (số thanh kéo) + 1**.
+And **the GIVING side is cleaned too**: taking a column out of a grid without changing `grid-template-columns` leaves
+an empty column + an orphaned handle. Check: **number of tracks = 2 × (number of handles) + 1**.
 
-### F6. Một nội dung MỘT NHÀ trên bề mặt
-Cùng một thiết lập không được có hai chỗ chỉnh; cùng một con số không được hiện ở hai màn. Hai bản
-sao luôn lệch nhau, và người dùng không biết bản nào đúng.
+### F6. One piece of content, ONE HOME on the surface
+One setting never has two places to change it; one number is never shown on two screens. Two
+copies always drift apart, and the user does not know which is right.
 
-### F7. UI phải KHỚP CODE — kiểm bằng graph, không bằng mắt
- Bề mặt gọi tới đâu thì chỗ đó phải có thật, và ngược lại: cạnh seam `api` của graph đối chiếu route FE gọi với route BE thật ⇒ ① FE gọi route không tồn tại = UI gãy · ② endpoint không ai gọi = bề mặt chết. Đây là phép KIỂM ĐƯỢC BẰNG MÁY, nên không có lý do để nó chỉ nằm trong đầu ai đó.
+### F7. The UI must MATCH THE CODE — checked by the graph, not by eye
+What the surface calls must exist, and the other way round: the `api` seam edges of the graph hold the routes the FE calls against the real BE routes ⇒ ① the FE calls a route that does not exist = broken UI · ② an endpoint nobody calls = a dead surface. This is a check A MACHINE CAN DO, so there is no reason for it to live only in somebody's head.
 
-### F8. Nơi ở của thiết lập UI
-default ship → frontend/config/ (tracked); bản user chỉnh runtime → data/settings/ (gitignore)
+### F8. Where UI settings live
+defaults that ship → frontend/config/ (tracked); what the user changed at runtime → data/settings/ (gitignored).
 
-### F9. Phân mục phải NHÌN RA — vạch ngăn + khoảng cách
-Nhiều mục xếp liền nhau chỉ bằng một dòng tiêu đề nhỏ thì đọc thành **một khối chữ**; người dùng
-không thấy được đây là mấy nhóm khác nhau. Mỗi mục phải có **vạch ngăn** và **khoảng thở**, cùng
-khuôn với hàng thiết lập sẵn có (mỗi hàng một vạch đáy).
+### F9. Sections must be VISIBLE — divider + spacing
+Several sections one after another with only a small title line read as **one block of text**; the user
+does not see that these are several groups. Every section has a **divider** and **room to breathe**, in the same
+pattern as the existing settings rows (each row with a bottom line).
 
-- Mục ĐẦU không kẻ vạch trên — nó sát tiêu đề panel, kẻ thêm là hai vạch dính nhau.
-- Đây là lỗi **lặp lại**: mỗi lần dựng một panel mới lại quên, trong khi panel cũ đã làm đúng.
-  Dựng panel mới thì COPY khuôn của panel đang chạy, đừng gõ lại từ đầu.
-- **Viết luật cho MỌI khung chứa mục, đừng bó vào một panel.** Vá riêng chỗ vừa bị chê thì lỗi
-  quay lại ở panel kế tiếp. Đo 2026-09-16: sau khi vá một panel, quét lại còn **4 khung khác**
-  cũng có ≥2 mục mà không vạch nào.
+- The FIRST section has no line above — it sits against the panel title, and another line would put two lines together.
+- This fault **repeats**: every new panel forgets it while the old panel does it right.
+  Building a new panel, COPY the pattern of a panel that works, do not type it anew.
+- **Write the rule for EVERY frame that holds sections, not for one panel.** Patching only the place that was criticised brings the fault
+  back in the next panel. Measured: after one panel was patched, a scan found **4 other frames**
+  with ≥2 sections and no line at all.
 
-### F10. Bấm một THẺ là CHỌN, không phải MỞ
-Mở ngay khi bấm thẻ làm người dùng đọc thành *"bị nhảy sang màn khác"* — họ chỉ định chọn, không
-định rời danh sách. Thẻ trong danh sách: bấm = đánh dấu đang chọn (phải NHÌN RA được); mở chi tiết
-đi qua **nút riêng** trên thẻ.
+### F10. Pressing a CARD SELECTS it, it does not OPEN it
+Opening at once on a press is read by the user as *"I was thrown onto another screen"* — they only meant to select, not
+to leave the list. A card in a list: a press = marks it as selected (this must be VISIBLE); the detail
+opens through **a button of its own** on the card.
 
-⚠ Và khi người dùng nói *"bấm X bị nhảy sang Y"*, đo TRƯỚC xem có thật sự đổi màn không: có thể
-không hề có lệnh đổi màn nào, mà chỉ là khung chi tiết trông giống màn Y. Sửa cái TÊN khi gốc là
-HÀNH VI thì báo bao nhiêu lần cũng không hết (đã mất ba lượt như vậy).
+⚠ And when the user says *"pressing X jumps to Y"*, measure FIRST whether the screen really changes: there may be
+no call that changes the screen at all, only a detail frame that looks like screen Y. Changing the NAME when the root is
+the BEHAVIOUR never ends it, however often it is reported (three rounds were lost that way).
 
 ---
 
-### F11. Một kênh thị giác = MỘT hạng thông tin
-**Viền · nền · đậm nhạt là các KÊNH riêng; mỗi kênh chỉ một hạng làm chủ** *(user chốt 2026-09-17: "cái khung sáng đánh dấu pin là đang bị ảo")*. Hai trạng thái khác hạng cùng đòi một kênh thì **kẻ khai báo sau thắng, kẻ kia biến mất mà không cổng nào báo** — và nếu hai màu còn gần nhau (đo được ca thật: `--primary` #FFD166 vs `--warn` #FBBF24 cùng làm viền thẻ dự án) thì ngay cả khi không đè nhau, mắt vẫn đọc ra CÙNG một nghĩa ⇒ người dùng đếm 6 thẻ "đã ghim" trong khi hệ chỉ ghim 2. Cách làm: **đếm xem có bao nhiêu trạng thái đang đòi cùng một kênh, rồi chia lại** — mỗi kênh đúng một chủ, cái thứ ba phải nói bằng badge chữ. Ca thực ở thẻ dự án (chốt 2026-09-17): **ghim = VIỀN** (giữ nguyên kênh nó vốn có — đừng đổi thói quen đọc của người dùng), **đang chọn = NỀN**, **lệch chuẩn = badge chữ** (thôi đòi viền). ⚠ Khi sửa loại lỗi này, **đừng đẩy nạn nhân sang kênh khác rồi coi là xong**: dọn đúng trạng thái đang chen vào, giữ kênh cũ cho chủ cũ. Nghiệm thu bằng SỐ trên DOM thật (`getComputedStyle`), đừng tin ảnh chụp.
-· Cùng họ: **công tắc trạng thái phải LUÔN thấy được, hành động mới được ẩn theo hover**. Ẩn cả cụm nút bằng `opacity:0` ở container là bẫy — cha trong suốt thì con cũng vô hình, `opacity:1` trên con KHÔNG cứu được; phải ẩn theo từng nút.
+### F11. One visual channel = ONE class of information
+**Border · background · weight are separate CHANNELS; each has only one class of information as its owner.** When two states of different classes claim one channel, **the one declared later wins and the other disappears with no gate saying so** — and when the two colours are close (a measured case: `--primary` #FFD166 vs `--warn` #FBBF24, both as border of a project card), even without overlapping the eye reads THE SAME meaning ⇒ the user counts 6 "pinned" cards while the system pinned 2. How: **count how many states claim one channel, then divide them again** — exactly one owner per channel, the third one speaks through a text badge. In force on the project card: **pinned = BORDER** (it keeps the channel it always had — do not change the reading habits of the user), **selected = BACKGROUND**, **off standard = text badge** (it stopped claiming the border). ⚠ When fixing this kind of fault, **do not push the victim to another channel and call it done**: clear out the state that pushed in and leave the old channel to its old owner. Accept it by NUMBERS on the real DOM (`getComputedStyle`), do not trust a screenshot.
+· Same family: **a state switch is ALWAYS visible, only actions may be hidden until hover**. Hiding a whole group of buttons with `opacity:0` on the container is a trap — with a transparent parent the children are invisible too, `opacity:1` on a child does NOT save it; hide button by button.
 
-### F12. TUYỆT ĐỐI không có thanh cuộn NGANG
-**Hẹp lại thì nội dung XUỐNG DÒNG, không đẩy ngang** *(user chốt 2026-09-17: "lỗi UI, tuyệt đối ko dc có scoll bar ngang … size phải xuống chứ ko dc ngang")*. Ba cái bẫy đo được trong repo này, cả ba đều là "khai một nửa rồi trình duyệt tự điền nửa còn lại":
-· **`overflow-y:auto` một mình BẬT luôn cuộn ngang** — CSS ép chiều còn lại từ `visible` thành `auto`. Hễ có một khối con rộng quá là mọc thanh ngang mà không ai khai nó. Vùng cuộn phải viết **đủ hai chiều**: `overflow-y:auto;overflow-x:hidden`.
-· **`repeat(N,1fr)` là số cột CỨNG** — ô không co dưới nội dung tối thiểu ⇒ lưới rộng hơn khung. Dùng `repeat(auto-fit,minmax(<sàn>,1fr))`: đủ rộng thì vẫn N cột, hẹp thì tự bớt cột.
-· **Track `1fr` vẫn bị nội dung đẩy rộng** — `1fr` thực chất là `minmax(auto,1fr)` và `auto` đo theo min-content của ô. Ô lưới phải có `min-width:0` mới co được.
-· Ngoại lệ DUY NHẤT: khối **mã nguồn** (`pre.code`, `.fpre`) — bẻ dòng mã làm sai nghĩa, nên nó được giữ cuộn ngang.
-· Đo bằng máy, đừng nhìn ảnh: quét `scrollWidth - clientWidth > 0` trên MỌI màn × MỌI tab con ở vài khổ khung (1100 · 900). Phân biệt **`overflow:hidden` + ellipsis** (cắt chữ, KHÔNG sinh thanh cuộn — hợp lệ) với vùng thật sự cuộn được.
+### F12. NEVER a HORIZONTAL scroll bar
+**When it gets narrow the content WRAPS, it does not push sideways.** Three traps measured in this repo, all of them "half declared, and the browser fills in the other half":
+· **`overflow-y:auto` alone TURNS ON horizontal scrolling too** — CSS forces the other direction from `visible` to `auto`. One child that is too wide and a horizontal bar grows that nobody declared. A scroll area is written in **both directions**: `overflow-y:auto;overflow-x:hidden`.
+· **`repeat(N,1fr)` is a HARD number of columns** — cells do not shrink below their minimum content ⇒ the grid gets wider than its frame. Use `repeat(auto-fit,minmax(<floor>,1fr))`: wide enough it is still N columns, narrow it drops columns by itself.
+· **A `1fr` track is still pushed wide by content** — `1fr` really is `minmax(auto,1fr)` and `auto` measures by the min-content of the cell. A grid cell needs `min-width:0` to shrink.
+· The ONLY exception: a block of **source code** (`pre.code`, `.fpre`) — wrapping lines of code changes their meaning, so it keeps its horizontal scroll.
+· Measure by machine, do not look at an image: scan `scrollWidth - clientWidth > 0` on EVERY screen × EVERY sub-tab at a few frame widths (1100 · 900). Tell **`overflow:hidden` + ellipsis** (cuts text, makes NO scroll bar — valid) from an area that really scrolls.
 
-### F13. Thẻ (card): NEO cố định, thứ liên quan ĐỨNG SÁT NHAU
-**Cụm nút neo góc phải trên; badge gom thành một cụm** *(user chốt 2026-09-17: "3 cái nút chức năng phải luôn nằm ở góc phải trên như ban đầu dù có scale lại … cái nào liên quan nhau thì phân vào đứng sát nhau")*. Một thẻ có ba hạng nội dung, và mỗi hạng là MỘT HÀNG riêng, không trộn:
-| hàng | chứa gì | luật |
+### F13. Card: fixed ANCHORS, related things STAND TOGETHER
+**The group of buttons is anchored to the top right corner; badges are gathered into one group.** A card has three classes of content, and each is ONE ROW of its own, never mixed:
+| row | holds | rule |
 |---|---|---|
-| 1 | danh tính (icon · tên) + **cụm nút hành động** | `flex-wrap:nowrap` — hàng này KHÔNG BAO GIỜ xuống dòng. Nút neo phải (`margin-left:auto`, `flex:0 0 auto`); thứ co lại là **tên** (`min-width:0` + ellipsis) |
-| 2 | **badge trạng thái** — gom hết vào một cụm, `gap` đều, `:empty{display:none}` | được phép wrap; rỗng thì biến mất, không để khoảng trắng ma |
-| 3 | số liệu phụ | — |
-· **Vì sao neo:** cho cả badge lẫn nút chung một hàng wrap thì khi thẻ co, nút bị badge đẩy xuống và rơi ra **giữa thẻ** — người dùng đọc là "hỏng", và đúng là hỏng: một nút điều khiển không có chỗ đứng cố định thì mỗi khổ màn hình lại nằm một nơi. Neo trước, co sau.
-· **Khoảng cách chỉ một nguồn:** cụm đã có `gap` thì đừng gắn thêm `margin-right` lên từng badge — hai nguồn cùng chỉnh một khoảng, cụm thôi đều nhau.
-· **Nút KHOÁ vĩnh viễn** (vd repo gốc của chính app) thì `disabled` + đổi `title` nói lý do, và **chặn ở BACKEND** nữa — nút disabled chỉ là lời nhắc, endpoint thì bề mặt nào cũng gọi được. Đừng làm mờ nút: mờ nghĩa là "tạm thời không dùng được", còn đây là vĩnh viễn theo thiết kế.
+| 1 | identity (icon · name) + **the group of action buttons** | `flex-wrap:nowrap` — this row NEVER wraps. Buttons anchored right (`margin-left:auto`, `flex:0 0 auto`); what shrinks is the **name** (`min-width:0` + ellipsis) |
+| 2 | **state badges** — all gathered in one group, even `gap`, `:empty{display:none}` | may wrap; empty it disappears and leaves no ghost space |
+| 3 | secondary figures | — |
+· **Why anchor:** with badges and buttons in one wrapping row, a shrinking card lets the badges push the buttons down until they land **in the middle of the card** — the user reads "broken", and it is broken: a control without a fixed place lies somewhere else at every screen size. Anchor first, shrink after.
+· **One source of spacing only:** a group that has `gap` gets no `margin-right` on single badges — two sources setting one distance, and the group is no longer even.
+· **A button LOCKED for good** (e.g. the app's own root repo) is `disabled` + its `title` tells the reason, and it is **blocked in the BACKEND** too — a disabled button is only a reminder, any surface can call the endpoint. Do not dim it: dimmed means "not usable for the moment", and this is permanent by design.
 
-### F14. Vùng cuộn phải TỰ CHỪA CHỖ cho thanh cuộn
-**Mọi vùng cuộn khai `scrollbar-gutter:stable`** *(user chốt 2026-09-17: "tất cả mọi panel đều phải
-tự co lại 1 khoảng padding vừa đủ để cái scrollbar nó không đè lên mất 1 khoảng chữ")*. Thanh cuộn
-mọc ra ở mép phải và **ăn vào chữ** — con số cuối hàng bị cắt, và người đọc không biết là bị cắt.
-· **Vì sao `scrollbar-gutter` chứ không chỉ `padding`:** chừa chỗ bằng padding thì lúc CHƯA tràn dư
-  một khoảng trống, lúc tràn lại vẫn đúng — hai trạng thái hai kiểu. `stable` giữ chỗ SẴN, nên nội
-  dung **không nhảy ngang** đúng lúc nó dài thêm một dòng.
-· **Kèm một khoảng thở** (`padding-right`): chữ dừng sát mép thanh cuộn vẫn đọc ra là bị cắt.
-· **Đặt ở LỚP CHUNG**, liệt kê mọi vùng cuộn một lần. Vá riêng panel vừa bị chê thì panel kế tiếp
-  lại dính — cùng bài học với §F9 và §F1⑥.
-· Đo bằng máy: với mỗi vùng có `overflow-y:auto|scroll`, `getComputedStyle` phải trả
-  `scrollbar-gutter: stable`. Ảnh chụp headless **không đo được** việc này (`--hide-scrollbars`),
-  nên phải soi CSS đã tính, đừng tin mắt nhìn ảnh.
+### F14. A scroll area MAKES ROOM for its scroll bar
+**Every scroll area declares `scrollbar-gutter:stable`.** The scroll bar
+grows at the right edge and **eats into the text** — the last number of a row is cut, and the reader does not know it was cut.
+· **Why `scrollbar-gutter` and not only `padding`:** with room made by padding there is a spare
+  gap while nothing overflows, and it is right only once it does — two states, two looks. `stable` keeps the room BEFOREHAND, so the content
+  **does not jump sideways** at the moment it gets one line longer.
+· **Plus some breathing room** (`padding-right`): text that stops right at the scroll bar still reads as cut.
+· **Put it in the SHARED class**, listing every scroll area once. Patch only the panel that was criticised and the next panel
+  has it again — the same lesson as §F9 and §F1⑥.
+· Measure by machine: for every area with `overflow-y:auto|scroll`, `getComputedStyle` must give
+  `scrollbar-gutter: stable`. A headless screenshot **cannot measure** this (`--hide-scrollbars`),
+  so look at the computed CSS, do not trust the eye on an image.
 
-### F15. ĐÓNG BĂNG khi tắt, đừng ẩn — và chừa đường bật lại
-**Một tính năng/kênh đang TẮT thì xám hẳn và không bấm được, KHÔNG phải biến mất** *(user chốt
-2026-09-17: "tắt thì phải đóng băng luôn và xám hết các panel trong đây")*. Ẩn đi để lại một khoảng
-trống không giải thích: người dùng không biết ở đó vốn có gì, cũng không biết vì sao mất.
-· Công thức: `opacity` giảm **+ `filter:grayscale(1)` + `pointer-events:none`**. Phải xám HẲN —
-  chỉ giảm opacity thì biểu đồ vàng/xanh vẫn đọc ra như đang sống.
-· ⚠ **Luôn chừa đường bật lại.** Xám cả ô cấu hình cần để bật là **tự khoá mình ngoài cửa** (ca
-  thật: xám luôn ô "Thư mục dùng chung" thì tắt kênh Drive xong không còn chỗ nào gõ đường dẫn).
-  Liệt kê rõ thứ được miễn, và có cổng canh đúng điểm đó.
-· ⚠ **Công tắc không được dùng chính CẤU HÌNH làm trạng thái.** Ca thật: gạt tắt kênh Drive gọi
-  `/set-drive?path=` — tức XOÁ đường dẫn khỏi config. Tắt một tính năng không bao giờ được làm mất
-  cấu hình của nó; tách một cờ `<feature>On` riêng.
-· Bề mặt vẽ từ **nhiều đường** (lúc nạp · lúc làm tươi) thì cờ bật/tắt phải có mặt ở **mọi** đường,
-  nếu không nó lúc ẩn lúc hiện tuỳ đường nào về sau. Và setter phải xoá cache của bảng điều khiển,
-  nếu không công tắc "gạt mà không đổi".
+### F15. FREEZE what is off, do not hide it — and leave the way to turn it on again
+**A feature/channel that is OFF is fully grey and cannot be pressed; it does NOT disappear.** Hiding it leaves an
+unexplained gap: the user does not know what was there, nor why it is gone.
+· The recipe: lower `opacity` **+ `filter:grayscale(1)` + `pointer-events:none`**. It must be FULLY grey —
+  with only lower opacity a yellow/green chart still reads as alive.
+· ⚠ **Always leave the way to turn it on again.** Greying the very setting needed to turn it on is **locking oneself out** (a real
+  case: the box for the shared folder was greyed too, so after the Drive channel was turned off there was nowhere left to type the path).
+  List plainly what is exempt, and have a gate keep exactly that point.
+· ⚠ **A switch never uses the CONFIGURATION itself as its state.** A real case: turning the Drive channel off called
+  `/set-drive?path=` — that is, it DELETED the path from the config. Turning a feature off must never lose
+  its configuration; keep a flag `<feature>On` of its own.
+· A surface drawn on **several routes** (at load · at refresh) needs the on/off flag on **every** route,
+  otherwise it hides and shows depending on which route came last. And the setter clears the cache of the control panel,
+  otherwise the switch "moves and nothing changes".
 
-## BE — tiến trình & tài nguyên
+## BE — processes & resources
 
-### B1. MỌI tiến trình của app gom về MỘT nhóm — không sót cái nào
-*(user chốt 2026-09-16)*
+### B1. EVERY process of the app gathers in ONE group — none left out
 
-- App có thể sinh nhiều tiến trình (daemon, cửa sổ, job nền, helper của thư viện). Trên bảng tiến
-  trình của HĐH, **tất cả phải quy về một nhóm mang tên app** — không có tiến trình nào đứng lẻ với
-  tên của thư viện sinh ra nó.
-- **Phải có sổ liệt kê**: mỗi tiến trình app sinh ra được khai một dòng (tên hiện ra · ai phóng ·
-  sống bao lâu). Sinh thêm tiến trình mới mà không khai vào sổ = **thiếu sót**, kể cả khi nó chạy đúng.
-- Áp cho **cả tiến trình cũ lẫn mới** — helper dựng sẵn của dependency cũng phải đổi tên/gói lại.
-- *Ca thật: `tray_windows_release.exe` (helper Go của `systray2`) đứng lẻ suốt gần hai tháng, trong
-  khi `node.exe` đã được đổi tên thành `zemory.exe` ngay từ đầu. Đổi tên một nửa còn tệ hơn không
-  đổi: người đọc tưởng đã gom đủ.*
+- An app may start several processes (daemon, window, background job, a library's helper). In the process table of the
+  OS, **all of them belong to one group that carries the app's name** — no process stands alone under
+  the name of the library that made it.
+- **There is a register**: every process the app starts is declared on one line (the name shown · who starts it ·
+  how long it lives). A new process that is not in the register = **incomplete**, even when it runs well.
+- Applies to **old and new processes alike** — a prebuilt helper of a dependency is renamed/repacked too.
+- *A real case: `tray_windows_release.exe` (the Go helper of `systray2`) stood alone for almost two months, while
+  `node.exe` had been renamed `zemory.exe` from the start. Renaming half is worse than not
+  renaming: the reader thinks everything is gathered.*
 
-### B2. Tiến trình nền không được mở cửa sổ console
-Mọi đường phóng (lối tắt · autostart · tự khởi động lại sau cập nhật · phóng từ UI) đều phải ẩn.
-Một cửa sổ đen là bề mặt kỹ thuật rò ra người dùng, và **đóng nhầm nó là giết tiến trình**.
-Giấu console thì **bắt buộc** phải có đường xem nhật ký trong app — nếu không là bịt luôn phép
-chẩn đoán *"vì sao không chạy"*.
+### B2. A background process never opens a console window
+Every way of starting it (shortcut · autostart · restart by itself after an update · start from the UI) is hidden.
+A black window is a technical surface leaking to the user, and **closing it by mistake kills the process**.
+Hiding the console **requires** a way to see the log inside the app — otherwise the diagnosis
+of *"why does it not run"* is blocked entirely.
 
-### B3. Một kẻ ghi cho mỗi kho; nhiều ĐÍCH thì mỗi đích một sổ
-Ghi vào hai kho khác nhau là hợp lệ. Thứ phải tách là **sổ theo dõi tiến độ**: dùng chung một khoá
-cho mọi đích thì đích nào ghi trước sẽ nuốt phần của đích sau, im lặng và vĩnh viễn.
+### B3. One writer per store; several DESTINATIONS, one ledger each
+Writing into two different stores is valid. What must be apart is the **ledger of progress**: with one key shared
+by all destinations, the one that writes first swallows the part of the next, silently and for good.
 
-### B4. Hai kiểu version-up
-① TỰ ĐỘNG (app tự check+tải+apply) → backend/src/update/ (phối attic/+dist/+migrations/). ② THỦ CÔNG (chốt bản X, up máy đích/VM) → git tag → dist/ build → backend/scripts/deploy.* → backup bản đang chạy về attic/ TRƯỚC khi đè → rollback nếu hỏng. Dùng hạ tầng có sẵn, KHÔNG concern mới
+### B4. Two kinds of version-up
+① AUTOMATIC (the app checks + downloads + applies by itself) → backend/src/update/ (together with attic/ + dist/ + migrations/). ② BY HAND (settle build X, bring it to the target machine/VM) → git tag → dist/ build → backend/scripts/deploy.* → back up the running build into attic/ BEFORE overwriting → roll back when it breaks. Use what exists, NO new concern.
 
-### B5. Deploy là việc HAI CHIỀU
-KHÔNG chỉ push 1 chiều. Máy đích có backup lần trước → verify khớp attic/ local TRƯỚC khi đè (lệch = có sửa tay ngoài luồng, điều tra trước); deploy xong kéo bản-vừa-thay về attic/ local. Cùng nguyên lý additive-merge của memory sync/share.ts
+### B5. Deploying goes BOTH WAYS
+NOT only a one-way push. The target machine has the backup of the last time → verify that it equals the local attic/ BEFORE overwriting (a difference = somebody edited by hand outside the flow, find out first); after deploying, pull the build just replaced back into the local attic/. The same principle as the additive merge of memory sync/share.ts.
 
-### B6. Test — chạy app là phép thử chính
-KHÔNG bắt buộc — chạy chính app = phép kiểm thử; folder test chỉ cho lõi logic dễ sai ngầm (search/migration/privacy). FE: e2e/story co-locate hoặc frontend/test
+### B6. Tests — running the app is the main test
+NOT mandatory — running the app itself = the test; a test folder only for core logic that can silently go wrong (search/migration/privacy). FE: e2e/story co-located or frontend/test.
 
-### B7. Đánh số phiên bản
-git=source(tag/branch) · dist+Releases=build · data/snapshots=data · migrations=schema · 06_CHANGES=log. KHÔNG folder versions/ chép tay. **Bump RELEASE-BASED (như AcmeFlow): số version chỉ tăng khi RELEASE/deploy 1 bản, KHÔNG bump per-commit/per-feature; USER quyết số (semver M.m.p — minor=tính năng, patch=fix deploy); mọi việc giữa 2 release GOM vào version kế; nguồn số = `package.json`(Node)/`__version__`(Py) — 1 chỗ; release-notes = `06_CHANGES`**
+### B7. Version numbers
+git = source (tag/branch) · dist + Releases = builds · data/snapshots = data · migrations = schema · 05_CHANGES = log. NO `versions/` folder copied by hand. **RELEASE-BASED bump: the version rises only when a build is RELEASED/deployed, NOT per commit/per feature; the USER decides the number (semver M.m.p — minor = feature, patch = deploy fix); all work between 2 releases GATHERS in the next version; source of the number = `package.json` (Node)/`__version__` (Py) — 1 place; release notes = `05_CHANGES`.**

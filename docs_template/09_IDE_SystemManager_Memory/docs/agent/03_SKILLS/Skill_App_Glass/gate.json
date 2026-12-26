@@ -1,5 +1,5 @@
 {
-  "trigger": "kiểu glass · kính mờ · đổi màu theme · hiệu ứng · bóng đổ · blur",
+  "trigger": "the Glass kind · frosted panels · theme colours · effects · shadows · blur",
   "prompt": {
     "kind": "app-glass",
     "re": "\\b(kieu glass|giao dien glass|glass (theme|kind|style)|kinh mo|backdrop.?filter|blur|doi mau theme|bong do|hieu ung (chuyen dong|mo|hien))\\b|\\b(hieu ung|doi theme|dark mode|che do toi|glassmorphism)\\b",

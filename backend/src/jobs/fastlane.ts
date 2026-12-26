@@ -350,7 +350,7 @@ export class FastLane {
       // The maintenance chain holds the slot ⇒ ask it to yield once per few seconds (a sync job is never asked: see above).
       if (daemonJobBusy() !== "sync" && now - this.yieldAsked > 5_000) {
         this.yieldAsked = now;
-        yieldDaemonJob(mode === "merge" ? "nhận liền" : mode === "ingest" ? "nạp liền" : "gửi liền");
+        yieldDaemonJob(mode === "merge" ? "receive now" : mode === "ingest" ? "ingest now" : "send now");
       }
       return false;
     }

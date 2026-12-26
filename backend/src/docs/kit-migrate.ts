@@ -249,14 +249,14 @@ export function migrateToKit(root: string, opts: { kitRef: string; apply: boolea
   if (purposeFrame && con.purpose.trim()) {
     const d = join(agent, SHELF.constitution, purposeFrame.folder);
     mkdirSync(d, { recursive: true });
-    writeFileSync(join(d, CONS_REPO_FILE), `---\nframe: ${leafOf(purposeFrame.folder)}\nstatus: written\n---\n# ${basename(root)} — Mục đích\n\n${con.purpose.trim()}\n`);
+    writeFileSync(join(d, CONS_REPO_FILE), `---\nframe: ${leafOf(purposeFrame.folder)}\nstatus: written\n---\n# ${basename(root)} — Purpose\n\n${con.purpose.trim()}\n`);
   }
   for (const a of con.articles) {
     const no = OWN_ARTICLE_FROM - 1 + a.n;
     const d = join(agent, SHELF.constitution, partFolder("Cons", no, "Core", a.title));
     mkdirSync(d, { recursive: true });
     const row = rows.get(a.n);
-    const rowLine = row ? `\n\n- Cổng khai ở bảng cổng hiến pháp cũ: ${[row.kind, row.gate].filter(Boolean).join(" — ")} *(đổi thành \`gate.json\` khi có chốt máy thật)*` : "";
+    const rowLine = row ? `\n\n- Gate declared in the old constitution gate table: ${[row.kind, row.gate].filter(Boolean).join(" — ")} *(becomes \`gate.json\` once a real machine check exists)*` : "";
     writeFileSync(join(d, `${basename(d)}.md`), `---\nid: Cons_${no}\naka: 01-${a.n}\nname: ${slugOf(a.title)}\nversion: 1\nkind: judgment\n---\n# ${basename(d)} ${a.title}\n\n${a.body}${rowLine}\n`);
   }
   rmSync(join(agent, "01_CONSTITUTION.md"), { force: true });
@@ -307,11 +307,11 @@ export function migrateToKit(root: string, opts: { kitRef: string; apply: boolea
     if (!dir) continue;
     const p = mainPath(dir, "RULE.md");
     writeFileSync(p, readFileSync(p, "utf8").replace(/\s*$/, "") +
-      `\n\n## Bản của repo trước khi chuyển\n\n> Chữ của repo cho luật này khác bản chuẩn. Đối chiếu, gộp phần còn cần vào bên trên, rồi xoá mục này.\n\n${l.text.trim()}\n`);
+      `\n\n## The repo's version before the move\n\n> The repo's text of this law differs from the standard. Compare, merge what is still needed into the text above, then delete this section.\n\n${l.text.trim()}\n`);
   }
   if (triggerRows.length && existsSync(join(root, "AGENTS.md"))) {
     const p = join(root, "AGENTS.md");
-    writeFileSync(p, readFileSync(p, "utf8").replace(/\s*$/, "") + `\n\n## Trigger riêng của repo\n\n| Mở khi | Đọc |\n|---|---|\n${triggerRows.join("\n")}\n`);
+    writeFileSync(p, readFileSync(p, "utf8").replace(/\s*$/, "") + `\n\n## The repo's own triggers\n\n| Open when | Read |\n|---|---|\n${triggerRows.join("\n")}\n`);
   }
   rep.guard = generateGuards(root).added;
   rep.repointedLinks = repointLinks(root, true);

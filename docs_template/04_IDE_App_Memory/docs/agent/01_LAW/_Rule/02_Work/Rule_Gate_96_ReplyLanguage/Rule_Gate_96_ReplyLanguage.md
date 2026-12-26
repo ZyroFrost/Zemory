@@ -1,11 +1,11 @@
 ---
 id: Rule_96
 name: reply-language
-version: 11
+version: 12
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_27_HarnessLanguage, Rule_Gate_100_NoDeferral, Rule_Gate_01_DoneMeansRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v11 #65ec73dc48c2
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage @v12 #6b831a4be23c
 ---
 # Rule_Gate_96_ReplyLanguage — Reply in the person's language, the whole turn
 
@@ -22,7 +22,7 @@ does not switch the language.
    technical CLI and log output (`Rule_Gate_29_CodeLanguage`).
 2. Before sending, read the first sentence: in the wrong language ⇒ rewrite the whole reply.
 3. Progress lines, command descriptions and visible reasoning follow the same language as the reply.
-4. A brief to a subagent or another session is written in the person's language and asks for the answer in it; names of tables, columns and commands stay as they are.
+4. A brief to a subagent or another session is written in English and asks for the answer in English; the person's words in it are quoted as typed; names of tables, columns and commands stay as they are.
 
 ## Example
 - Situation: a long batch ends with an English commit; the person writes Vietnamese.
@@ -41,8 +41,8 @@ does not switch the language.
   typed while the agent was working. English means 2 English glue words or more (the, to, of,
   is ...) as well: a Vietnamese line of plain words and tech nouns holds none and passes. A background task's notice that came mid-turn is not the person's
   words (Do 3).
-- Do 4; judgment: the language of a brief to a subagent or another session, and whether it asks for the answer in that language, is read from the brief.
+- Do 4; judgment: that a brief to a subagent or another session is in English, quotes the person's words as typed and asks for the answer in English is read from the brief.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_29_CodeLanguage` — code, CLI and logs stay English · mã, CLI và log giữ tiếng Anh
-- Related · Liên quan: `Rule_Gate_27_HarnessLanguage` — how harness docs are written · cách viết docs harness
+## Links
+- Related: `Rule_Gate_29_CodeLanguage` — code, CLI and logs stay English
+- Related: `Rule_Gate_27_HarnessLanguage` — how harness docs are written

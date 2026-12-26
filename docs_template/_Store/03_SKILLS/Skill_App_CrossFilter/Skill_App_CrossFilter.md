@@ -1,7 +1,7 @@
 ---
 id: Skill_App_CrossFilter
 name: app-cross-filter
-version: 21
+version: 22
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_PBI_Base]
 installs: [scripts/crossfilter_check.mjs, scripts/crossfilter_table_check.mjs]
@@ -102,5 +102,5 @@ description: Cross-filtering between the visuals of one report page, as Power BI
 - (v9) The checks click a point by a dispatched click event, not `.click()`: a point may be an svg mark (a donut's slice).
 - The repo's unit tests cover `pick` and `filterRows`, each new case proven red by breaking the function it guards.
 
-## Implements · Thi hành luật
-- `Rule_Keys_62_DesignChangeApproval` — the behaviour of a kind of visual is approved before it is ported · hành vi của một loại hình được duyệt trước khi chép
+## Implements
+- `Rule_Keys_62_DesignChangeApproval` — the behaviour of a kind of visual is approved before it is ported

@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Shell
 name: app-shell
-version: 8
+version: 9
 type: process
 checked: [Skill_App_SneatGlass, Skill_App_Base, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Rule_Gate_76_DeployChecksFrame, Frontend_173_Shell]
 description: Build, change and publish the frame every app of a system wears - the one copy of the top bar, menu, page bar, filters, tables, dialogs and toasts kept in the system-manager repo (frontend/shell/) and published as numbered builds the apps pin. Use in a system-manager repo when the frame is changed, a part moves between the frame and an app, an app reports a fault of the frame, or a build of the frame is published. Vietnamese triggers - "khung chung", "khung chuẩn", "gói khung", "phát khung", "bản khung", "sửa khung".
@@ -104,5 +104,5 @@ description: Build, change and publish the frame every app of a system wears - t
 - `zemory conform` accepts `frontend/shell/` only in a repo assembled from `Struc_Repo_SystemManager` (`Frontend_173_Shell`).
 - Keeping published numbers, the ledger of pinned numbers and messaging the apps are judged by the owner.
 
-## Implements · Thi hành luật
-- `Rule_Keys_90_AppFamilyContract` — the system's one frame, kept by the system manager · khung duy nhất của hệ, do repo quản hệ giữ
+## Implements
+- `Rule_Keys_90_AppFamilyContract` — the system's one frame, kept by the system manager

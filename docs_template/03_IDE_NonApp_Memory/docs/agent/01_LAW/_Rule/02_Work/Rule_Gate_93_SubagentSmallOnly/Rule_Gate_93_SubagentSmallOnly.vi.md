@@ -1,8 +1,8 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
-# Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
+# Rule_Gate_93_SubagentSmallOnly — Phiên chính làm việc; subagent chỉ nhận việc vặt nhỏ
 
 ## Luật là gì
 Phiên mà người dùng đang trò chuyện tự làm việc. Subagent (công cụ Agent, agent chạy nền, workflow) chỉ nhận việc vặt nhỏ, tốn ít
@@ -38,3 +38,9 @@ trả lại trọn ngữ cảnh đó một lần nữa, còn người dùng ng�
 - Do 2; judgment: việc vặt nào hợp được cân trước lệnh gọi; hook của Do 1 giữ cỡ của nó.
 - Do 5; judgment: một quyền, không phải bổn phận - lời giao mang chốt kiểm riêng theo `Rule_Gate_105_HandoffDown`.
 - Do 5; no duty: câu này nói thứ nào không phải subagent.
+
+## Liên kết
+- Liên quan: `Rule_Keys_07_ScopeOnly` — chỉ làm đúng việc được giao
+- Liên quan: `Rule_Gate_11_VerifyClaims` — kết quả của subagent phải kiểm trước khi dùng
+- Liên quan: `Rule_Keys_03_ShowSteps` — làm việc phải hiện từng bước
+- Liên quan: `Rule_Gate_105_HandoffDown` — lời giao xuống cây không phải subagent

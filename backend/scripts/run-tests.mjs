@@ -80,7 +80,7 @@ function run(label, files, concurrency, extraEnv = {}) {
     );
     c.on("exit", (code) => resolve(code ?? 1));
     c.on("error", (e) => {
-      console.error(`[test] ${label}: không phóng được — ${e instanceof Error ? e.message : e}`);
+      console.error(`[test] ${label}: could not start - ${e instanceof Error ? e.message : e}`);
       resolve(1);
     });
   });
@@ -108,11 +108,11 @@ async function runHeavyIsolated(files, extraEnv) {
     const declared = (readFileSync(join(DIR, f), "utf8").match(/^test\(/gmu) ?? []).length;
     const unique = new Set(names).size;
     if (!names.length || names.length !== declared || unique !== names.length) {
-      console.log(`\n[test] ${f}: tách được ${unique}/${declared} tên ca — chạy cả file trong MỘT tiến trình (không cô lập RAM)`);
+      console.log(`\n[test] ${f}: ${unique}/${declared} case names split out - the whole file runs in ONE process (no RAM isolation)`);
       bad |= await run(f, [f], 1, extraEnv);
       continue;
     }
-    console.log(`\n[test] ${f}: ${names.length} ca, mỗi ca một tiến trình`);
+    console.log(`\n[test] ${f}: ${names.length} cases, one process each`);
     for (const name of names) {
       const code = await new Promise((resolve) => {
         const c = spawn(
@@ -140,7 +140,7 @@ const heavySet = new Set(HEAVY);
 const timedSet = new Set(TIMED);
 const missing = [...HEAVY, ...TIMED].filter((f) => !all.includes(f));
 if (missing.length) {
-  console.error(`[test] danh sách HEAVY hoặc TIMED trỏ file không tồn tại: ${missing.join(", ")}`);
+  console.error(`[test] the HEAVY or TIMED list names a file that does not exist: ${missing.join(", ")}`);
   removeRunTemp();
   process.exit(1);
 }
@@ -149,10 +149,10 @@ const timed = all.filter((f) => timedSet.has(f));
 const heavy = all.filter((f) => heavySet.has(f));
 
 // Light group first (fast, red early), heavy group after. The exit code is the OR of the two groups — no swallowing errors.
-const a = await run("nhóm nhẹ", light, LIGHT_CONCURRENCY);
+const a = await run("light group", light, LIGHT_CONCURRENCY);
 // Files that measure time: alone, one after the other (test-groups.mjs › TIMED).
-const c = await run("nhóm đo giờ", timed, 1);
+const c = await run("timed group", timed, 1);
 // Model-loading group: SEQUENTIAL (HEAVY_CONCURRENCY = 1) and one process per case — see `runHeavyIsolated`.
-const b = HEAVY_CONCURRENCY === 1 ? await runHeavyIsolated(heavy, HEAVY_ENV) : await run("nhóm nạp model", heavy, HEAVY_CONCURRENCY, HEAVY_ENV);
+const b = HEAVY_CONCURRENCY === 1 ? await runHeavyIsolated(heavy, HEAVY_ENV) : await run("model-loading group", heavy, HEAVY_CONCURRENCY, HEAVY_ENV);
 removeRunTemp();
 process.exit(a || b || c ? 1 : 0);

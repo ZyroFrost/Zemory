@@ -79,12 +79,12 @@ export const SLOT_ROLES: Record<string, string> = {
   // Slot NESTED inside a domain (not a 5th capability — constitution article 13). Name declared officially
   // 2026-07-26 after `zemory conform` caught the same spontaneous name in 2 independent repos
   // (zemory `memory/graph/`, DuAnB `integrations/graph/`) ⇒ a real concern, not chance.
-  graph: "engine graph dẫn xuất: import/symbol/docs/touches (lồng trong domain)",
+  graph: "the derived graph engine: import/symbol/docs/touches (nested in a domain)",
   // Same rank as `graph`/`adapters`: a slot NESTED inside a domain. Name declared 2026-09-13 while building
   // the machine-to-machine channel layer (plan/24) and `conform` caught `memory/channel` as a spontaneous name —
   // exactly how `graph/` was declared on 2026-07-26. SEPARATED on purpose: the package format module
   // (`share.ts`) owns the FORMAT + encryption, `channel/` owns only the ROUTE.
-  channel: "đường truyền ngang hàng: danh tính · bắt tay · dò · chở khối (lồng trong domain)",
+  channel: "the peer-to-peer channel: identity · handshake · discovery · carrying blocks (nested in a domain)",
   packaging: "packaging resources: exe/tray icons (.spec reads)",
   skills: "vendored skills: one folder per upstream repo, kept verbatim (03 §3)",
   prompts: "LLM prompt templates (tracked resource)",
@@ -351,7 +351,7 @@ function walk(absDir: string, relDir: string, depth: number, root: string, decla
       // Not a baseline slot, but declared in §3 (or a standard python/api convention):
       // honour it so the tree agrees with `conform` (same extraDirOk source of truth).
       if (!meta.known && extraDirOk(rel, root, declared)) {
-        meta = { slot: name, role: "khai trong 03_STRUCTURE §3 (hoặc pkg Python / api version)", known: true };
+        meta = { slot: name, role: "declared in 03_STRUCTURE §3 (or a Python package / an api version)", known: true };
       }
       // a folder conform does not judge is not off-standard here either (exemptDirReason): known, with the reason, no slot
       const why = meta.known ? null : exempt(rel);

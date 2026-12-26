@@ -1,23 +1,23 @@
-# gate-cage.ps1 — chạy MỘT lệnh trong "lồng" Windows Job Object: trần RAM cho CẢ CÂY tiến trình + ưu tiên thấp.
+# gate-cage.ps1 - runs ONE command in a Windows Job Object "cage": a RAM ceiling for the WHOLE process tree + low priority.
 #
-# Vì sao (đo 2026-08-27): gate zemory từng chiếm 7–10 GB (ONNX arena của test nhúng tin dài nở tới
-# 6,1 GB một file; daemon + con embed ~4 GB) ⇒ máy 16 GB tràn, phiên agent chết giữa gate HAI lần và
-# kéo sập phiên ở repo khác trên cùng máy. User chốt: trần TOÀN CÂY 4 GB · ưu tiên thấp · chấp nhận chậm.
-# `--max-old-space-size` của Node KHÔNG làm được việc này — nó chỉ chặn heap V8, phần ngốn là native.
+# Why (measured 2026-08-27): the zemory gate once took 7-10 GB (the ONNX arena of the test that embeds long messages grew to
+# 6.1 GB in one file; daemon + embed child ~4 GB), a 16 GB machine ran over, the agent session died in the middle of the gate
+# TWICE and took sessions of other repos down with it. Settled by the user: 4 GB for the WHOLE TREE, low priority, slower is fine.
+# Node's `--max-old-space-size` can NOT do this: it only limits the V8 heap, and the part that grows is native.
 #
-# Job Object là cơ chế duy nhất của Windows ghim được tổng RAM của một cây tiến trình
-# (JOB_OBJECT_LIMIT_JOB_MEMORY): vượt trần ⇒ cấp phát THẤT BẠI trong lồng (test đỏ, có lỗi rõ),
-# KHÔNG đói RAM của người khác. KILL_ON_JOB_CLOSE ⇒ đóng lồng là mọi con chết theo, không để mồ côi.
+# A Job Object is the only mechanism of Windows that pins the total RAM of a process tree (JOB_OBJECT_LIMIT_JOB_MEMORY): over
+# the ceiling an allocation FAILS inside the cage (a red test with a clear error), NOBODY else runs out of RAM.
+# KILL_ON_JOB_CLOSE: closing the cage ends every child, none is left behind.
 #
-# Dùng:  powershell -NoProfile -ExecutionPolicy Bypass -File backend/scripts/gate-cage.ps1 -- node backend/scripts/run-tests.mjs
-# Env:   ZEMORY_GATE_RAM_MB (mặc định 4096) · ZEMORY_GATE_PRIORITY (BelowNormal | Idle | Normal; mặc định BelowNormal)
-# Không phải Windows ⇒ script này không áp; runner tự chạy thẳng (xem run-tests.mjs).
-# KHÔNG dùng param(): PowerShell sẽ đem `-e`/`-p` của node đi khớp tham số script ("AmbiguousParameter").
-# $args giữ mọi token nguyên văn.
+# Use:  powershell -NoProfile -ExecutionPolicy Bypass -File backend/scripts/gate-cage.ps1 -- node backend/scripts/run-tests.mjs
+# Env:  ZEMORY_GATE_RAM_MB (default 4096), ZEMORY_GATE_PRIORITY (BelowNormal | Idle | Normal; default BelowNormal)
+# Not Windows: this script does not apply; the runner runs by itself (see run-tests.mjs).
+# NO param(): PowerShell would match node's `-e`/`-p` against script parameters ("AmbiguousParameter").
+# $args keeps every token as typed.
 $Cmd = @($args)
 
 $ErrorActionPreference = "Stop"
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8 # chữ Việt trong log không thành mojibake
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8 # Vietnamese in the log does not turn into mojibake
 if ($Cmd.Count -gt 0 -and $Cmd[0] -eq "--") { $Cmd = $Cmd[1..($Cmd.Count - 1)] }
 # OUTPUT MUST BE ASCII: PowerShell 5.1 reads a BOM-less .ps1 as the ANSI code page, so any non-ASCII
 # string it prints comes out garbled (measured 2026-09-25: "đỉnh RAM" printed as "Ä‘á»‰nh RAM").
@@ -59,12 +59,12 @@ public static class JobCage {
 }
 "@
 
-# PriorityClass hằng số Win32: BelowNormal 0x4000 · Idle 0x40 · Normal 0x20
+# PriorityClass constants of Win32: BelowNormal 0x4000, Idle 0x40, Normal 0x20
 $prioCode = switch ($prio) { "Idle" { 0x40 } "Normal" { 0x20 } default { 0x4000 } }
 [JobCage]::Create([uint64]$limitMb * 1MB, [uint32]$prioCode)
 
-# Khởi động lệnh ở trạng thái TREO (CREATE_SUSPENDED không có trong .NET) — thay bằng: start, gán vào job
-# NGAY, rồi mới để nó chạy tiếp. Cửa sổ vài ms trước khi gán là chấp nhận được: con của node chưa kịp sinh.
+# .NET cannot start a command SUSPENDED (CREATE_SUSPENDED); instead: start it, assign it to the job AT ONCE, then let it run on.
+# The few ms before the assignment are acceptable: node has not spawned a child yet.
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $Cmd[0]
 $psi.Arguments = ($Cmd | Select-Object -Skip 1 | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join " "

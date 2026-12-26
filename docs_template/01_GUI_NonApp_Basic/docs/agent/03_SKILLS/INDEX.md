@@ -1,12 +1,11 @@
 # <PROJECT> — Skills · Skill
 
-<!-- zemory:generated · written by sync from the parts in this folder; never edited by hand · máy sinh lúc sync, không sửa tay -->
+<!-- zemory:generated · written by sync from the parts in this folder; never edited by hand -->
 
 The host loads each skill from `.claude/skills/<host>/SKILL.md`; its source is the folder named here. Work that matches
 "Open when" opens the skill first (`Rule_Gate_63_SkillTrigger`).
-Host nạp skill từ `.claude/skills/<host>/SKILL.md`; nguồn là thư mục ghi ở đây. Việc khớp cột "Open when" thì mở skill trước.
 
-| Skill | Host | Type | Open when · Mở khi |
+| Skill | Host | Type | Open when |
 |---|---|---|---|
 | [`Skill_Doc_Diagram`](Skill_Doc_Diagram/Skill_Doc_Diagram.md) | `.claude/skills/doc-diagram/` | process | Draw a diagram for people to look at - architecture, data flow, a warehouse load, ER or table schema, swimlane, sequence, state, timeline - as one self-contained HTML file with inline SVG, in one editorial style, placed in docs_visual/ with the markdown file that owns it, and checked for overlaps and clipping before it is handed over. Mermaid inside the markdown stays the default; draw HTML only when words and Mermaid cannot carry it. Not for charts of numbers (bar, line, scatter): those follow the data-visualization skill. Vietnamese triggers - "vẽ sơ đồ", "sơ đồ kiến trúc", "sơ đồ luồng", "luồng dữ liệu", "sơ đồ bảng", "diagram", "docs_visual". |
 | [`Skill_Doc_ReadOffice`](Skill_Doc_ReadOffice/Skill_Doc_ReadOffice.md) | `.claude/skills/doc-read-office/` | process | Read the contents of Office and PDF files (.xlsx .xls .docx .pptx .pdf) efficiently, choosing the cheapest conversion for the job instead of dumping raw XML into context. Use when you need to open, inspect, extract, or summarise a spreadsheet, document, slide deck or PDF. Do not use for files that are already text (.csv .md .json .txt) - read those directly. Vietnamese triggers - "đọc file excel", "xem bảng tính", "mở file word", "đọc pdf", "trong file này có gì", "lấy số từ file". |

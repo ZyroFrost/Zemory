@@ -2,7 +2,7 @@
 id: Rule_21
 aka: 02-21
 name: what-enters-git
-version: 20
+version: 21
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_24_EolKeep]
@@ -76,7 +76,7 @@ that repo's `.env` — the repo's ONE private home.
 - `_ConfigVault` is outside every repo, so git never sees it; writing there is a write outside the project (`Rule_Gate_44_RepoScope`).
 - Whether a secret sits in the right one of the two homes (`_ConfigVault` · `.env`) is judgment.
 
-## Links · Liên kết
-- Repo declares · Repo khai: `Cons_Gate_14_Access` — the repo declares its secrets and access · repo khai bí mật và quyền truy cập
-- Related · Liên quan: `ConfigVault_151_ConfigVault` — the machine's vault, home of logins · két của máy, nhà của thông tin đăng nhập
-- Implements · Thi hành: `Skill_Harness_SyncPath` — secrets to a second machine · bí mật sang máy thứ hai
+## Links
+- Repo declares: `Cons_Gate_14_Access` — the repo declares its secrets and access
+- Related: `ConfigVault_151_ConfigVault` — the machine's vault, home of logins
+- Implements: `Skill_Harness_SyncPath` — secrets to a second machine

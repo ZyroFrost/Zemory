@@ -1,11 +1,11 @@
 ---
 id: Cons_15
 name: data-lifecycle
-version: 4
+version: 5
 kind: content
 code: 02_Data
 frame: true
-from: _Store/01_LAW/_Cons/02_Data/Cons_Gate_15_DataLifecycle @v4 #30af4d41dcb4
+from: _Store/01_LAW/_Cons/02_Data/Cons_Gate_15_DataLifecycle @v5 #c480a565b39a
 ---
 # Cons_Gate_15_DataLifecycle — The life of data
 
@@ -31,6 +31,6 @@ are append-only, what may be cached and when it expires, and how long each kind 
 ## Check
 - `conform` reds when `Cons.md` is missing, unwritten, or a template mark `<…>` is left.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — deleting needs approval · xoá phải được duyệt
-- Related · Liên quan: `Cons_Gate_14_Access` — how long personal data is kept · dữ liệu cá nhân giữ bao lâu
+## Links
+- Related: `Rule_Gate_10_DestructiveOps` — deleting needs approval
+- Related: `Cons_Gate_14_Access` — how long personal data is kept

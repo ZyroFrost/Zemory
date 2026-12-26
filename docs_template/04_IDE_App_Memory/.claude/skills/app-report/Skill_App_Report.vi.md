@@ -1,5 +1,5 @@
 ---
-version: 102
+version: 103
 lang: vi
 ---
 
@@ -485,6 +485,6 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   phải là kiểm. Bài kiểm của repo chạy riêng một bảng (`--only <tiền tố đường dẫn>`) trong lúc dựng.
 - Máy chưa đo (xét khi trình trang): chiều rộng chart theo số nhóm, tab chỉ thêm vì quá tải, màu theo nghĩa.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_98_FigureCardTone` — a figure card wears the tinted fill of its tone · thẻ chỉ số mang nền tô màu theo tông
 - `Rule_Keys_62_DesignChangeApproval` — a report layout is approved before it is built or changed · bố cục báo cáo được duyệt trước khi dựng hay đổi

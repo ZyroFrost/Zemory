@@ -2,16 +2,16 @@
 id: Cons_118
 aka: 01-18
 name: one-memory-file
-version: 1
+version: 2
 kind: content
 ---
-# Cons_Core_118_OneMemoryFile GM = ĐÚNG MỘT FILE `global_memory.db`.
+# Cons_Core_118_OneMemoryFile GM = EXACTLY ONE FILE `global_memory.db`.
 
-**GM = ĐÚNG MỘT FILE `global_memory.db`.** Thư mục GM (`global-memory/`) chỉ chứa `global_memory.db` và hai file phụ SQLite tự sinh của chính nó (`-wal` · `-shm`).
-    - **Không thứ gì khác nằm trong thư mục GM:** không thư mục con · không bản kênh/khối mã hoá (`channel/`) · không tệp đính kèm rời (`files/`) · không bản sao lưu · không chỉ mục hay file trạng thái để riêng. Mọi lớp của bộ RAG (tin gốc · vector · FTS · digest · tệp đính kèm) sống TRONG file db.
-    - **Đồng bộ giữa các máy = ghi THẲNG vào file db đó qua hàng đợi ghi** (FIFO: máy nào gửi trước ghi trước, `jobs/writeturn.ts`). Khối mã hoá chạy trên đường truyền là dạng VẬN CHUYỂN — sinh từ db, nhận xong thì nối vào db rồi bỏ; không lưu thành bản thứ hai cạnh GM. Kênh chung (thư mục Drive) là chỗ gặp nhau, không phải một phần của GM.
-    - **Dữ liệu của máy** (bản sao lưu · model · nhật ký · trạng thái kênh) thuộc `data/` của máy, không nằm trong thư mục GM; trong bản cài Docker, mọi thứ đó nằm trên ổ của máy chủ, không chép thêm bản thứ hai.
-    - **Phép kiểm:** liệt kê thư mục GM ⇒ chỉ có `global_memory.db` (+ `-wal`/`-shm`). Có thêm bất cứ mục nào ⇒ vi phạm.
-    - Thay vế "`global_memory.db` + `channel/` + `files/`" ở điều 14 và vế "dãy khúc" của điều 16 khi chúng nói về nội dung thư mục GM; ý gốc của điều 16 (một GM logic · chở trọn RAG · ghi là nối thêm · có hàng đợi) giữ nguyên.
+**GM = EXACTLY ONE FILE `global_memory.db`.** The GM folder (`global-memory/`) holds only `global_memory.db` and the two side files SQLite makes for it (`-wal` · `-shm`).
+    - **Nothing else lies in the GM folder:** no sub-folder · no channel copy/encrypted blocks (`channel/`) · no loose attachments (`files/`) · no backup · no index or state file kept apart. Every layer of the RAG set (original messages · vectors · FTS · digests · attachments) lives INSIDE the db file.
+    - **Sync between machines = writing STRAIGHT into that db file through the write queue** (FIFO: the machine that sent first writes first, `jobs/writeturn.ts`). The encrypted blocks on the wire are a TRANSPORT form — made from the db, appended into the db once received, then dropped; never kept as a second copy beside GM. The shared channel (the Drive folder) is a meeting place, not a part of GM.
+    - **The machine's data** (backups · models · logs · channel state) belongs to the machine's `data/`, not to the GM folder; in the Docker install all of it lies on the host's drive, never copied a second time.
+    - **The check:** list the GM folder ⇒ only `global_memory.db` (+ `-wal`/`-shm`). Any other entry ⇒ a breach.
+    - It replaces the clause "`global_memory.db` + `channel/` + `files/`" of article 14 and the clause "sequence of segments" of article 16 where they speak of what the GM folder holds; the original idea of article 16 (one logical GM · carries the whole RAG set · writing is appending · a queue) stands.
 
-- **Chốt máy:** guard: `global-memory` trong `protected` (agent không ghi/chép gì vào thư mục GM) · `rule-gates ⑬` (ratchet chỗ code đặt đường vào thư mục GM ngoài db: `channel/` · `files/` → 0 theo `plan/24 §13`)
+- **Machine check:** guard: `global-memory` in `protected` (an agent writes or copies nothing into the GM folder) · `rule-gates ⑬` (a ratchet on the places in code that put a path into the GM folder besides the db: `channel/` · `files/` → 0 as in `plan/24 §13`)

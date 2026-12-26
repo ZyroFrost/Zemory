@@ -2,10 +2,10 @@
 id: Skill_Harness_Audit
 aka: audit
 name: harness-audit
-version: 29
+version: 30
 type: process
 description: Run a full review of the project across every dimension, verifying each finding against real files before reporting it. Use only when explicitly asked for a thorough audit, or before a major milestone such as a release or a large batch of changes. This is not a quick check. Vietnamese triggers - "audit toàn diện", "soi hết", "kiểm tra toàn bộ", "rà lại hết", "review tổng thể".
-from: _Store/03_SKILLS/Skill_Harness_Audit @v29 #0068cbb8b239
+from: _Store/03_SKILLS/Skill_Harness_Audit @v30 #005dd7aa3490
 ---
 
 # audit — a full review
@@ -119,7 +119,7 @@ the CODE itself — file names · identifiers · comments.)*
      song» · «luôn luôn» · «bắt đầu đầu trang») and remember that stripping code/paths can **glue two
      identical words side by side** («scan known/deep scan»). After the fix: 15 hits, checked by hand
      **still 0 real** ⇒ this check is NOT yet precise enough to be a gate, only for inspecting by hand.
-   · *mojibake* (UTF-8 read as Latin-1): `Â.`/`Ã.` also hits valid Vietnamese letters (ĐÂY · NGÃ) — 192
+   · *mojibake* (UTF-8 read as Latin-1): `Â.`/`Ã.` also hits valid Vietnamese letters (`ĐÂY` · `NGÃ`) — 192
      false hits. The right pattern: `[ÃÂ][-¿]` · `â€` · `ï»¿` · `U+FFFD`. And **strings inside
      backticks must be exempted**: a file TEACHING about mojibake (`Rule_Gate_31_NoBrokenVietnamese` itself) gives sample examples ⇒ a naive detector raises
      false alarms on exactly the document that defines it (measured: 6/245 hits, 0 real).
@@ -214,7 +214,7 @@ heaviest aspect, not a side one.)*
    ⚠ **These checks RAISE FALSE ALARMS when done naively:** the undiacritised-word list may only hold words whose undiacritised
    form is NOT valid (`khong` `duoc` `cua`…; `minh`/`nhanh`/`song` have no diacritics anyway) · searching for repeated words must use
    `\p{L}` (JS's `\b` is ASCII) and **exclude reduplication** ("song song" · "luôn luôn") · the mojibake pattern
-   `Â.`/`Ã.` also hits valid Vietnamese letters (ĐÂY · NGÃ) — the right pattern is `[ÃÂ][-¿]` · `â€` · `ï»¿` · `U+FFFD`,
+   `Â.`/`Ã.` also hits valid Vietnamese letters (`ĐÂY` · `NGÃ`) — the right pattern is `[ÃÂ][-¿]` · `â€` · `ï»¿` · `U+FFFD`,
    **and strings inside backticks must be exempted**, because the very document naming the mojibake patterns hits itself (measured:
    6/245 files hit, checked by hand **0 real**) · and **names other people gave are NOT errors**: source
    column/sheet names, vendor file names, oddly capitalised business terms — inspect the words in the parts YOU
@@ -301,7 +301,7 @@ them all stuffs the ledger, and the ledger is loaded in EVERY session.
   a check that only counts rows is a check that cannot go red on the commonest fault.
 - A report with a total and its details: add the details up and compare them with the total; a gap ⇒ suspect the tool first.
 
-## Implements · Thi hành luật
-- `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ
-- `Rule_Gate_31_NoBrokenVietnamese` — the language scan of a whole repo · máy soi ngôn ngữ cả repo
-- `Rule_Gate_11_VerifyClaims` — how to measure and the false-alarm traps · cách đo và bẫy báo oan
+## Implements
+- `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red
+- `Rule_Gate_31_NoBrokenVietnamese` — the language scan of a whole repo
+- `Rule_Gate_11_VerifyClaims` — how to measure and the false-alarm traps

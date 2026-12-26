@@ -233,7 +233,7 @@ export function verifyMemory(dbPath: string): { ok: boolean; detail: string; fre
   // Worse: `verify` sits at step 0 of the maintenance chain and STOPS the whole chain when not ok, so a freshly
   // installed machine could not scan/embed/digest/backup anything. This bug was caused by version [2026-08-03d] itself
   // and showed when test-running a completely fresh install — seen by measuring, not by reading code.
-  if (!existsSync(dbPath)) return { ok: true, detail: "chưa có kho (máy mới) — sẽ tạo khi dùng", fresh: true };
+  if (!existsSync(dbPath)) return { ok: true, detail: "no store yet (new machine) - it is made at first use", fresh: true };
   let db: Db | null = null;
   try {
     db = new Database(dbPath, { readonly: true });

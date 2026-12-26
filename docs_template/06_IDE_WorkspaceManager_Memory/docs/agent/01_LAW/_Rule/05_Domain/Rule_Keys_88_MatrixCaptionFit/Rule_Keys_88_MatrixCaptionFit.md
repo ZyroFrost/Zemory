@@ -1,11 +1,11 @@
 ---
 id: Rule_88
 name: matrix-caption-fit
-version: 3
+version: 4
 kind: action
 code: 05_Domain
 checked: [Rule_Keys_87_NoSilentBlankPage, Rule_Gate_84_PbipOpenCheck]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_88_MatrixCaptionFit @v3 #c45dfb07afdd
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Keys_88_MatrixCaptionFit @v4 #4e2dd00d0548
 ---
 # Rule_Keys_88_MatrixCaptionFit — A matrix column with a fixed width must fit the caption Desktop renders in it
 
@@ -45,6 +45,6 @@ nowhere to break that stays readable.
 - Do 3; no duty: it says where the check does not apply.
 - Do 1, 2; repo gate: `pbi_gate.py` fails a report whose fixed column is narrower than its 'Grand Total' caption (`subtotal-width`).
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_PBI_Pbip` — the subtotal-width check and how to fix it · phép kiểm subtotal-width và cách sửa
-- Related · Liên quan: `Rule_Keys_87_NoSilentBlankPage` — a report must never fail silently · báo cáo không được lỗi lặng lẽ
+## Links
+- Implements: `Skill_PBI_Pbip` — the subtotal-width check and how to fix it
+- Related: `Rule_Keys_87_NoSilentBlankPage` — a report must never fail silently

@@ -1,5 +1,5 @@
 {
-  "trigger": "bản white · bản mix · giữ bố cục cũ nhưng header mới · trộn hai bản",
+  "trigger": "the White version · the Mix version · keeping the old layout under a new header · mixing two versions",
   "prompt": {
     "kind": "pbi-white",
     "re": "\\b(ban white|white report|ban mix|mix report|header moi|tron hai ban|header neo)\\b",

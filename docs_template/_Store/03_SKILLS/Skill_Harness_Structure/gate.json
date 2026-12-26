@@ -1,5 +1,5 @@
 {
-  "trigger": "cần đặt · tạo · dời file · hỏi \"để ở đâu\"",
+  "trigger": "placing · creating · moving a file · asked \"where does it go\"",
   "prompt": {
     "kind": "harness-structure",
     "re": "\\b(de o dau|dat file nay vao dau|dat o dau|tao thu muc|file nay thuoc cho nao)\\b",

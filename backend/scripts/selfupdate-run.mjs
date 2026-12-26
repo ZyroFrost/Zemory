@@ -48,7 +48,7 @@ const markExit = () => {
     if (pid) writeFileSync(BEAT, `${new Date().toISOString()} pid=${pid} exit\n`);
   } catch { /* no heartbeat yet: nothing to mark */ }
 };
-if (!ROOT || !NPM_CMD) { console.error("selfupdate-run: thieu --root hoac --npm-cmd"); process.exit(2); }
+if (!ROOT || !NPM_CMD) { console.error("selfupdate-run: --root or --npm-cmd is missing"); process.exit(2); }
 
 const LOG_DIR = join(ROOT, "data", "logs");
 const LOG = join(LOG_DIR, "selfupdate.log");
@@ -57,7 +57,7 @@ function say(line) {
   console.log(stamp);
   // The log is the ONLY thing left when this fails: the daemon has exited, the app window has lost its
   // connection, so there is no surface left to report the error. A failure at any layer must leave a trace.
-  try { mkdirSync(LOG_DIR, { recursive: true }); appendFileSync(LOG, stamp + "\n"); } catch { /* không có nhật ký thì vẫn phải chạy tiếp */ }
+  try { mkdirSync(LOG_DIR, { recursive: true }); appendFileSync(LOG, stamp + "\n"); } catch { /* without a log it still has to go on */ }
 }
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -203,5 +203,5 @@ function cleanupSelf() {
     spawn(process.platform === "win32" ? "cmd.exe" : "sh",
       process.platform === "win32" ? ["/c", "ping", "127.0.0.1", "-n", "4", ">nul", "&", "del", "/f", "/q", self] : ["-c", `sleep 3; rm -f '${self}'`],
       { detached: true, stdio: "ignore", windowsHide: true }).unref();
-  } catch { /* để lại một tệp tạm còn hơn làm hỏng lượt cập nhật */ }
+  } catch { /* a temporary file left behind is better than a broken update */ }
 }

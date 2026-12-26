@@ -1,5 +1,5 @@
 {
-  "trigger": "tạo · đổi bảng, cột, khoá, view trong cơ sở dữ liệu",
+  "trigger": "creating or changing a table, column, key or view of a database",
   "prompt": {
     "kind": "db-design",
     "re": "\\b(tao bang|them cot|thiet ke bang|sua schema|doi schema|mo hinh du lieu|bang dim|bang fact|dim_\\w+|fact_\\w+)\\b|\\b(dim|fact|them bang|tao view|doi kieu cot)\\b",

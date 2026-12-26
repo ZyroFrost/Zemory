@@ -2,13 +2,13 @@
 frame: Cons_Gate_09_Purpose
 status: template
 ---
-# Mục đích
+# Purpose
 
-## Làm gì, cho ai
-<sản phẩm> giúp <ai> <làm việc gì>, để <giải bài toán gì>.
+## What it does, for whom
+<product> helps <whom> <do what>, to <solve which problem>.
 
-## Ưu tiên tối cao
-Khi <mục tiêu A> xung đột với <mục tiêu B> ⇒ <cái nào thắng>.
+## Highest priority
+When <goal A> clashes with <goal B> ⇒ <which one wins>.
 
-## Ngoài phạm vi
-<những việc sản phẩm cố ý không làm>
+## Out of scope
+<what the product deliberately does not do>

@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Mọi việc chạy dài hay chạy nền đều báo nhịp về phiên theo nhịp đã đo
@@ -29,7 +29,7 @@ của repo.
    chủ) và ghi nhịp vào `docs/.harness-state/heartbeat/<name>.beat`. Cách làm: `Skill_Dev_LongRun` §1–§2.
 3. Daemon zemory canh mọi lượt chạy qua wrapper và đánh thức phiên chủ, không phiên nào khác, chỉ khi lượt chạy treo, in ra
    lỗi đầu tiên, chạy quá 1,5 lần `--expect`, chết không
-   có `DONE` hoặc kết thúc với mã thoát lỗi; lời đánh thức là một dòng `[zemory-watch]`, xử lý ngay (Làm 4). Nơi daemon không
+   có `DONE` hoặc kết thúc với mã thoát lỗi; lời đánh thức là một dòng `[zemory-watch]`, xử lý ngay (mục 4). Nơi daemon không
    chạy, agent tự bật lần canh im lặng (`Skill_Dev_LongRun` §3). Nhịp hay lần canh hết hạn không có tin mới thì không trả lời
    trong chat. Global Memory không bao giờ giữ thông báo canh.
 4. `STALL ALARM`, `RED`, `OVERDUE`, một lượt chạy chết hay kết thúc với exit code lỗi của phiên này ⇒ báo người dùng ngay, tìm nguyên nhân, sửa, chạy lại.
@@ -83,9 +83,9 @@ của repo.
 - Do 4, 7; judgment: báo người dùng và sửa sau một cảnh báo đọc từ câu trả lời và việc đã làm; Do 7 là việc của hook và daemon zemory, không phải của agent.
 - Do 5; judgment: mọi lần chờ bên ngoài của một lệnh có giới hạn hay không là tính chất của luồng điều khiển; mẫu chữ không phân biệt được lần chờ có giới hạn với không giới hạn, còn cảnh báo kẹt của wrapper bắt được lần treo lọt qua.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Dev_LongRun` — measuring the beat, the wrapper, the watch, detaching · đo nhịp, wrapper, canh, tách khỏi phiên
-- Related · Liên quan: `Rule_Gate_100_NoDeferral` — a long run starts now and is watched · việc dài chạy ngay và được canh
-- Related · Liên quan: `Rule_Keys_03_ShowSteps` — the work shows its steps · làm việc phải hiện từng bước
-- Related · Liên quan: `Rule_Keys_22_FailLoud` — a failure is never hidden · lỗi không bao giờ bị giấu
-- Related · Liên quan: `Rule_Gate_01_DoneMeansRun` — done means it ran · xong nghĩa là đã chạy
+## Liên kết
+- Thi hành: `Skill_Dev_LongRun` — đo nhịp, wrapper, canh, tách khỏi phiên
+- Liên quan: `Rule_Gate_100_NoDeferral` — việc dài chạy ngay và được canh
+- Liên quan: `Rule_Keys_03_ShowSteps` — làm việc phải hiện từng bước
+- Liên quan: `Rule_Keys_22_FailLoud` — lỗi không bao giờ bị giấu
+- Liên quan: `Rule_Gate_01_DoneMeansRun` — xong nghĩa là đã chạy

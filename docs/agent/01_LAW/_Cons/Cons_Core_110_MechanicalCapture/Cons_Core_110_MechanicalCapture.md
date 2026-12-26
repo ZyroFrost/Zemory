@@ -2,11 +2,11 @@
 id: Cons_110
 aka: 01-10
 name: mechanical-capture
-version: 1
+version: 2
 kind: content
 ---
-# Cons_Core_110_MechanicalCapture Capture cơ học, 0 token, không vượt quyền host.
+# Cons_Core_110_MechanicalCapture Capture is mechanical, 0 tokens, never beyond the host's permissions.
 
-**Capture cơ học, 0 token, không vượt quyền host.** Hook chỉ đọc transcript file incremental — không gọi model, không rewrite command, không bypass permission của host. App cơ học, agent phán đoán; quyết định curated do user/agent duyệt. *(gốc: build plan §2.7, plan 04 §7)*
+**Capture is mechanical, 0 tokens, never beyond the host's permissions.** A hook only reads the transcript file incrementally — it calls no model, rewrites no command, bypasses no permission of the host. The app is mechanical, the agent judges; curated decisions are approved by the person or the agent. *(origin: build plan §2.7, plan 04 §7)*
 
-- **Chốt máy:** `rule-gates ⑪` (đường ghi nhận không import model/nhúng, không gọi mạng)
+- **Machine check:** `rule-gates ⑪` (the capture path imports no model/embedding and makes no network call)

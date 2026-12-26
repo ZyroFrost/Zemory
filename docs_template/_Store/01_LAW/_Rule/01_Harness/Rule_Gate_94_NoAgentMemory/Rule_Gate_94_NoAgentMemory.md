@@ -1,7 +1,7 @@
 ---
 id: Rule_94
 name: no-agent-memory
-version: 5
+version: 6
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_73_GateEveryRule, Rule_Gate_10_DestructiveOps]
@@ -52,7 +52,7 @@ machine check: a law in HS with its hook, a skill, a slot, or the repo's own doc
 - Do 2, 3; judgment: which law already covers a lesson, and whether the person was told, are read from HS and the reply.
 - `zemory gates` (`repo-gates.ts`) reds every repo whose agent memory folder (`~/.claude/projects/<key>/memory/`) still holds a file, naming the folder and its file count (Do 5).
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — how a lesson reaches HS · cách một bài học vào HS
-- Related · Liên quan: `Rule_Gate_73_GateEveryRule` — a law gets a machine check · luật phải có chốt máy
-- Related · Liên quan: `Rule_Gate_10_DestructiveOps` — deleting an old memory folder needs approval · xoá thư mục memory cũ phải được duyệt
+## Links
+- Related: `Rule_Gate_83_HarnessFromStore` — how a lesson reaches HS
+- Related: `Rule_Gate_73_GateEveryRule` — a law gets a machine check
+- Related: `Rule_Gate_10_DestructiveOps` — deleting an old memory folder needs approval

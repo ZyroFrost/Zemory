@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 
@@ -1674,5 +1674,5 @@ python scripts/mix_builder.py <pageId> [<pageId> ...]
   có (gồm bản Save của người dùng, §0a) TRƯỚC khi chạy lệnh, rồi chạy thẳng `MIX_ROOT=reports/<report>`; hỏng thì
   `git` đưa về. Lệnh nào quét cả report thì chạy `--dry` (nếu có) để thấy phạm vi trước.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Keys_62_DesignChangeApproval` — the White design standard a report keeps once approved (frame, filters, grid) · chuẩn thiết kế White mà report giữ sau khi được duyệt (khung, bộ lọc, lưới)

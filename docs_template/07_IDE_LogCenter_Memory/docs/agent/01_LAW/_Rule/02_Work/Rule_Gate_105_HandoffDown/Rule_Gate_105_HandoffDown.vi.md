@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_105_HandoffDown — Một nút chỉ giao việc xuống một cấp, bằng lời giao có khuôn và có trần
@@ -49,3 +49,8 @@ quả được đo lại, và mỗi lượt có ngân sách cùng lời duyệt 
 - Do 1; judgment: việc có thuộc trọn repo nhận hay không được cân trước khi viết lời giao.
 - Do 4; judgment: số đo lại của cấp trên có khớp không do cấp trên cân.
 - Do 7; judgment: lần thử ở một phòng ban được đo trước khi bật cây.
+
+## Liên kết
+- Liên quan: `Rule_Gate_93_SubagentSmallOnly` — cùng trần lời giao; công cụ Agent của host vẫn bị chặn
+- Liên quan: `Rule_Gate_11_VerifyClaims` — cấp trên đo lại kết quả
+- Liên quan: `Rule_Gate_102_HeartbeatEveryRun` — mọi lượt báo nhịp

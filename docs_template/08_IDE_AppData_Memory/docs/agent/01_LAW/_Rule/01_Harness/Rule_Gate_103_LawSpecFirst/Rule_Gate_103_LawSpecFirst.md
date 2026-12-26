@@ -1,11 +1,11 @@
 ---
 id: Rule_103
 name: law-spec-first
-version: 1
+version: 2
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_59_ReadFirst, Rule_Gate_63_SkillTrigger, Rule_Gate_79_HarnessEdit, Rule_Gate_86_LawLayersAgree]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_103_LawSpecFirst @v1 #ac060cfe5d13
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_103_LawSpecFirst @v2 #eb1467769e25
 ---
 # Rule_Gate_103_LawSpecFirst — Read the law spec before touching a law
 
@@ -35,7 +35,7 @@ touches a law or a constitution frame. This law stands above every other law on 
   `Skill_Harness_RuleGate` was read whole or loaded as a skill in the session; no flag (Do 1).
 - Do 2, 3; judgment: whether a law holds only its duty, and which skill a piece of how-to belongs in, are read from the text.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_RuleGate` — the law spec: what a law holds and how it is written · quy cách luật: luật chứa gì và viết thế nào
-- Related · Liên quan: `Rule_Gate_59_ReadFirst` — the read-first latch · chốt đọc trước khi ghi
-- Related · Liên quan: `Rule_Gate_86_LawLayersAgree` — the law states the duty, the skill teaches how · luật nêu nghĩa vụ, skill dạy cách làm
+## Links
+- Implements: `Skill_Harness_RuleGate` — the law spec: what a law holds and how it is written
+- Related: `Rule_Gate_59_ReadFirst` — the read-first latch
+- Related: `Rule_Gate_86_LawLayersAgree` — the law states the duty, the skill teaches how

@@ -1,13 +1,13 @@
 ---
 id: Struc_Repo_LogCenter
 name: repo-log-center
-version: 5
+version: 6
 profile: non-app
 label: LOG-CENTER
-intro: : repo giữ nhật ký chạy dùng chung của cả cụm — khuôn log, nơi ghi, cách tra
-ask: ; repo mà mọi task và app của cụm ghi nhật ký vào là LOG-CENTER
-index-role: mục lục slot do máy sinh lúc sync, không sửa tay
-trigger: tạo · đổi tên · dời folder · hỏi "thứ này để đâu" · `conform` báo lệch
+intro: : the repo that keeps the run logs shared by the whole cluster — the log format, where to write, how to look up
+ask: ; the repo every task and app of the cluster writes its logs to is LOG-CENTER
+index-role: the table of contents of the slots, written by the machine at sync, never edited by hand
+trigger: creating · renaming · moving a folder · asked "where does this go" · `conform` reports a mismatch
 checked: [Struc_Region_Workspace, Struc_Repo_Dept, Struc_Repo_NonApp]
 installs: [bin/_python.cmd, config/runtime.json]
 ---

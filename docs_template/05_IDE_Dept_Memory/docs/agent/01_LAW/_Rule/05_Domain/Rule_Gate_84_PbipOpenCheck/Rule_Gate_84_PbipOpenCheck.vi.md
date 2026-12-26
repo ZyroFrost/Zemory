@@ -1,8 +1,8 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
-# Rule_Gate_84_PbipOpenCheck — Open a report in its own folder, and a .pbip only when nothing in it breaks the file
+# Rule_Gate_84_PbipOpenCheck — Mở report ngay trong thư mục của nó, và chỉ mở .pbip khi không có gì trong đó làm hỏng file
 
 ## Luật là gì
 Trước khi mở một file `.pbip`, cổng kiểm mở của nó phải chạy. Lỗi làm hỏng file (Desktop từ chối mở, hoặc mở kèm "issues") chặn
@@ -40,3 +40,7 @@ việc mở tới khi sửa xong. File report (`.pbix` · `.pbip`) chỉ đượ
   (`Skill_PBI_Pbip`) cũng qua (Do 5).
 - Do 3, 4; judgment: Do 3 khoanh cái gì chặn việc mở, còn trang kiểm chặt là một thiết lập của repo; không có gì để chặn.
 - Do 3, 4; no duty: hai câu này tả cách phép kiểm chạy.
+
+## Liên kết
+- Thi hành: `Skill_PBI_Pbip` — cổng báo cáo và cách sửa lỗi nó tìm ra
+- Thi hành: `Skill_PBI_Legacy` — file report nằm ở đâu và cách chuyển ngay tại đó

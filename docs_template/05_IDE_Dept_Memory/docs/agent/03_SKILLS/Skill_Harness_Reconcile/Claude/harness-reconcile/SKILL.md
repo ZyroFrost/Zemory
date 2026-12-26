@@ -2,10 +2,10 @@
 id: Skill_Harness_Reconcile
 aka: reconcile
 name: harness-reconcile
-version: 14
+version: 15
 type: process
 description: Bring a project folder back in line with the standard when files have drifted into the wrong places, or when adopting an existing messy folder. Produces a proposal table - never moves anything on its own. Use when taking over an unfamiliar folder, or when asked to reorganise, tidy up, or restructure. Vietnamese triggers - "sắp xếp lại", "dọn lại thư mục", "nắn về chuẩn", "folder đang lộn xộn", "áp chuẩn vào dự án có sẵn".
-from: _Store/03_SKILLS/Skill_Harness_Reconcile @v14 #225ecce7c089
+from: _Store/03_SKILLS/Skill_Harness_Reconcile @v15 #6f494284c222
 ---
 
 # reconcile — bringing folders back onto the standard

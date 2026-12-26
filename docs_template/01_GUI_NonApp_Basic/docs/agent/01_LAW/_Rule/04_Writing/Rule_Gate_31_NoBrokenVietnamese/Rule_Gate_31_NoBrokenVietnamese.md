@@ -2,11 +2,11 @@
 id: Rule_31
 aka: 02-31
 name: no-broken-vietnamese
-version: 17
+version: 18
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_24_EolKeep]
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v17 #02eb87a1428d
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_31_NoBrokenVietnamese @v18 #f881671ae44d
 ---
 # Rule_Gate_31_NoBrokenVietnamese — No Vietnamese without diacritics, no broken encoding
 
@@ -42,6 +42,6 @@ diacritics, or write English.
 - Do 3, 4; judgment: names given by another system, and a repo's relaxed language articles, are read from the source and the constitution.
 - Do 3, 4; no duty: they say what the law leaves out and that a repo cannot relax it.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_Audit` — the language scan · máy soi ngôn ngữ
-- Related · Liên quan: `Rule_Gate_29_CodeLanguage` — the language of code · ngôn ngữ của mã
+## Links
+- Implements: `Skill_Harness_Audit` — the language scan
+- Related: `Rule_Gate_29_CodeLanguage` — the language of code

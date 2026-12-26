@@ -1,8 +1,8 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
-# Rule_Gate_86_LawLayersAgree — The layers of law never contradict each other, and stay linked
+# Rule_Gate_86_LawLayersAgree — Các tầng luật không bao giờ nói ngược nhau, và luôn nối với nhau
 
 ## Luật là gì
 Một quy định sống ở ba tầng: luật hay khung hiến pháp (HS) nêu nghĩa vụ · `Cons.md` của repo nêu quyết định riêng của repo · skill
@@ -16,7 +16,7 @@ dạy cách thi hành. Tầng dưới không bao giờ nói ngược tầng trê
 1. Thứ bậc: khung hiến pháp và luật > `Cons.md` của repo > skill. `Cons.md` không nới nghĩa vụ của khung; skill không dạy trái luật
    nó thi hành.
 2. Thấy mâu thuẫn ⇒ sửa tầng dưới theo tầng trên, hoặc đề xuất sửa tầng trên qua HS (`Rule_Gate_83_HarnessFromStore`).
-3. Liên kết viết trong thân: luật hay khung kết thúc bằng `## Links · Liên kết` (`Implements` · `Repo declares` · `Related`); skill
+3. Liên kết viết trong thân: luật hay khung kết thúc bằng `## Links` (`Implements` · `Repo declares` · `Related`); skill
    nêu các luật nó thi hành ở `## Implements`. Hai chiều khớp nhau.
 4. Sửa một tầng ⇒ soát mọi tầng nối với nó (`zemory impact <phần>` liệt kê).
 5. Điền một khung (hiến pháp, chữ riêng của repo) ⇒ mỗi câu khẳng định được đối chiếu với skill và chuẩn đang áp trước khi ghi; chữ
@@ -36,3 +36,9 @@ dạy cách thi hành. Tầng dưới không bao giờ nói ngược tầng trê
   dưới `## Links` hay `## Implements` không có trên HS thì bị chặn trước khi ghi, đọc bằng chính `law-links.ts`; không có cờ gỡ.
   Hai chiều của liên kết cần sửa hai file nên vẫn để conform (Do 3).
 - Do 2, 4, 5; judgment: hai tầng có mâu thuẫn không, mọi tầng liên kết đã kiểm chưa, và câu đã điền có đứng được trước các skill không, đọc từ văn bản; `zemory impact` liệt kê các tầng.
+
+## Liên kết
+- Thi hành: `Skill_Harness_Conform` — phép kiểm tìm liên kết gãy và mâu thuẫn
+- Liên quan: `Rule_Gate_83_HarnessFromStore` — sửa tầng trên đi qua HS
+- Liên quan: `Rule_Gate_35_OneHome` — mỗi nội dung một nhà
+- Liên quan: `Rule_Keys_80_SharedChangeImpact` — sửa phần dùng chung

@@ -2,10 +2,10 @@
 id: Skill_Doc_WriteStyle
 aka: write-style
 name: doc-write-style
-version: 13
+version: 14
 type: process
 description: Strict prose rules for reader-facing text (reports, emails, announcements, content, docs handed to people) — distilled from Wikipedia's "Signs of AI writing" into hard bans, so the result reads like a careful human wrote it. Use BEFORE drafting any text a person will read, and as a revision checklist afterwards. Do not use for code comments or the harness docs themselves (those follow the repo's own language rules). Vietnamese triggers - "viết văn bản", "soạn báo cáo", "viết email", "viết content", "viết bài", "văn phong", "giọng AI quá", "viết cho tự nhiên", "bớt giọng máy".
-from: _Store/03_SKILLS/Skill_Doc_WriteStyle @v13 #a0ab9f644acf
+from: _Store/03_SKILLS/Skill_Doc_WriteStyle @v14 #6a362e3fb7c1
 ---
 
 # write-style — the writing-style rules for text handed to readers
@@ -77,8 +77,8 @@ each item with a mini summary sentence.
 **§10 SPEAK WITH FIGURES, NAMES, DATES.** A claim worth making comes with checkable facts — "40% faster
 on benchmark X" instead of "significantly improved performance". No figure ⇒ lower the claim
 to exactly what you know.
-- **The harness's personifying idiom.** Technical docs of a harness describe machines as if alive (in Vietnamese: *chết câm ·
-  chết lặng · chết theo · im lặng · nói dối · vỏ rỗng · âm thầm · bốc hơi · ăn mất · đá nhau*). Text for a reader never uses them:
+- **The harness's personifying idiom.** Technical docs of a harness describe machines as if alive (in Vietnamese: "chết câm ·
+  chết lặng · chết theo · im lặng · nói dối · vỏ rỗng · âm thầm · bốc hơi · ăn mất · đá nhau"). Text for a reader never uses them:
   say what happens ("stops halfway without reporting it"). Grep the draft for the list before delivering it.
 
 ## Report mail — a fixed layout
@@ -128,5 +128,5 @@ Best regards,
 **Forbidden:** handing out text without running the checklist · using this skill to "dodge detectors" while skipping the quality of the
 content (the right order: content with facts FIRST, style AFTER) · fixing the tone in a way that changes the original meaning.
 
-## Implements · Thi hành luật
-- `Rule_Gate_02_ReaderText` — the writing-style rules for every text a reader gets · luật văn phong cho mọi văn bản người đọc nhận
+## Implements
+- `Rule_Gate_02_ReaderText` — the writing-style rules for every text a reader gets

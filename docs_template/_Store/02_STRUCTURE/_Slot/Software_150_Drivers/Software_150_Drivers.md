@@ -1,8 +1,8 @@
 ---
 id: Slot_150
 name: drivers
-version: 3
-path: Software/Drivers/<Thiết bị>/
+version: 4
+path: Software/Drivers/<Device>/
 scope: layout
 ---
 # Software_150_Drivers drivers — the driver pack of one device

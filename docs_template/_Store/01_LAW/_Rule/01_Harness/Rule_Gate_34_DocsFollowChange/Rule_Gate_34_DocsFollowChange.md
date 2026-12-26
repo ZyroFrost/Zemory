@@ -2,7 +2,7 @@
 id: Rule_34
 aka: 02-34
 name: docs-follow-change
-version: 9
+version: 10
 kind: judgment
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_79_HarnessEdit]
@@ -38,7 +38,7 @@ missing, because people trust it.
   index, the skills index) is blocked; its source is edited and `zemory sync` writes it again (Do 2).
 - Do 1, 4, 5; judgment: whether every doc that describes a change was updated, the close list gone through and a settled point written into its plan, is read from the change.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_Harness_SessionClose` — the end-of-session checklist · bảng soát cuối phiên
-- Related · Liên quan: `Rule_Gate_38_TodoDoor` — the TODO ledger · sổ việc
-- Related · Liên quan: `Rule_Gate_83_HarnessFromStore` — the harness copy is not edited in the repo · bản harness không sửa trong repo
+## Links
+- Implements: `Skill_Harness_SessionClose` — the end-of-session checklist
+- Related: `Rule_Gate_38_TodoDoor` — the TODO ledger
+- Related: `Rule_Gate_83_HarnessFromStore` — the harness copy is not edited in the repo

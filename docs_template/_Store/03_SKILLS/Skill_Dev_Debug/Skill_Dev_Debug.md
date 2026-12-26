@@ -1,7 +1,7 @@
 ---
 id: Skill_Dev_Debug
 name: dev-debug
-version: 8
+version: 9
 type: process
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_11_VerifyClaims, Skill_Harness_Audit, Rule_Keys_80_SharedChangeImpact]
 description: Find the root cause of a bug before changing any code - read the error whole, reproduce it, narrow it down against a case that works, test one hypothesis at a time, then fix the cause with a test that pins it. Use whenever something fails, throws, gives a wrong result or behaves differently from before, a test is red, or a fix did not hold. Vietnamese triggers - "debug", "tìm lỗi", "sửa lỗi", "bị lỗi", "báo lỗi", "không chạy", "chạy sai", "bug".
@@ -83,9 +83,9 @@ description: Find the root cause of a bug before changing any code - read the er
   --output-dir <scratch folder>` — `--no-publish` keeps the report on the machine; each case is one paid agent run.
 - A request where the skill should have fired and did not ⇒ add it as a new case beside these.
 
-## Implements · Thi hành luật
-- `Rule_Gate_01_DoneMeansRun` — a fix pinned by a test seen red, then green (§5) · bản sửa ghim bằng test đã thấy đỏ rồi xanh
-- `Rule_Gate_11_VerifyClaims` — the cause taken from evidence, not from a guess (§1–§4) · nguyên nhân lấy từ bằng chứng, không đoán
+## Implements
+- `Rule_Gate_01_DoneMeansRun` — a fix pinned by a test seen red, then green (§5)
+- `Rule_Gate_11_VerifyClaims` — the cause taken from evidence, not from a guess (§1–§4)
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_80_SharedChangeImpact` — the importers of a changed file · nơi dùng file vừa đổi
+## Links
+- Related: `Rule_Keys_80_SharedChangeImpact` — the importers of a changed file

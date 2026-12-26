@@ -1,13 +1,13 @@
 ---
 id: Skill_PBI_Base
 name: pbi-base
-version: 15
+version: 16
 type: process
 installs: [scripts/pbi_engine_query.ps1]
 aka: dev-pbi
 replaces: [Skill_Dev_Pbi]
 description: Build or change a BI report - layout and chart choice, measures and queries kept in one named store, and the report file handled as a heavy binary. Use whenever a report, dashboard, measure or visual is created or changed. Vietnamese triggers - "báo cáo", "dashboard", "biểu đồ", "measure", "DAX", "Power Query", "pbix".
-from: _Store/03_SKILLS/Skill_PBI_Base @v15 #d1c35ebe18de
+from: _Store/03_SKILLS/Skill_PBI_Base @v16 #9d5cacca23e7
 ---
 
 # pbi-base — building and editing BI reports
@@ -61,5 +61,5 @@ in the group's values.
 - Dump a model's queries only to dive deep into that model; a missing dump is not a debt. What must be complete is the repo's
   report-to-source map.
 
-## Implements · Thi hành luật
-- `Rule_Keys_62_DesignChangeApproval` — the report design standard whose suggestions are shown first · chuẩn thiết kế báo cáo mà gợi ý phải trình trước
+## Implements
+- `Rule_Keys_62_DesignChangeApproval` — the report design standard whose suggestions are shown first

@@ -2,7 +2,7 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 19
+version: 20
 kind: judgment
 code: 02_Work
 ---
@@ -68,6 +68,6 @@ for needs a proposal that answers three questions.
 - Do 8, 9, 10; judgment: how the words of a request are read, whether the question was answered first and in full, and whether an item was dropped, are read from the person's words and the reply.
 - Do 3; no duty: it lists what the law leaves out.
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_08_ClarifyFirst` — ask when the scope is unclear · hỏi khi phạm vi chưa rõ
-- Related · Liên quan: `Rule_Keys_81_FollowExistingPattern` — raise a problem in an old pattern, do not change it · nêu vấn đề của khuôn cũ, không tự đổi
+## Links
+- Related: `Rule_Keys_08_ClarifyFirst` — ask when the scope is unclear
+- Related: `Rule_Keys_81_FollowExistingPattern` — raise a problem in an old pattern, do not change it

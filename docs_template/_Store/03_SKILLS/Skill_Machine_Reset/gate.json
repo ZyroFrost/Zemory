@@ -1,5 +1,5 @@
 {
-  "trigger": "reset máy · khởi động lại máy · restart máy · lưu các phiên rồi mở lại",
+  "trigger": "resetting the machine · restarting the machine · saving the sessions and opening them again",
   "prompt": {
     "kind": "machine-reset",
     "re": "\\b(reset (lai )?may|khoi dong lai (cai )?may|restart (lai )?may|reboot (lai )?may|luu (cac |het )?phien (roi |de )?mo lai|(restart|reboot) (the )?(machine|computer|pc|laptop))\\b",

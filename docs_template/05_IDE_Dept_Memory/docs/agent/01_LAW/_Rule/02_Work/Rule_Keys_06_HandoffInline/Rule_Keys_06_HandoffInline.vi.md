@@ -1,8 +1,8 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
-# Rule_Keys_06_HandoffInline — A text sent once is printed in the answer, not saved as a file
+# Rule_Keys_06_HandoffInline — Văn bản gửi một lần thì in trong câu trả lời, không lưu thành file
 
 ## Luật là gì
 Văn bản gửi người khác một lần (bàn giao, memo, báo cáo, prompt, ghi chú cho repo hay phòng khác) in nguyên khối trong câu trả
@@ -27,3 +27,6 @@ lời. Repo chỉ giữ thứ nó chạy hoặc thứ định nghĩa việc nó 
 - Nhắc theo hành động (`gate.json › prompt.act`): file agent ghi mà tên nói bàn giao, memo, message-for, note-for hay prompt-for bị chặn một lần mỗi phiên với luật này (Do 2).
 - Do 1, 3, 4; judgment: văn bản có đủ trong câu trả lời không, có quá dài cho khung chat không, hay là thứ repo phải giữ, đọc từ văn bản và việc đã làm.
 - Do 4; no duty: câu này định nghĩa thứ repo giữ.
+
+## Liên kết
+- Liên quan: `Rule_Gate_02_ReaderText` — cách viết văn bản cho người đọc

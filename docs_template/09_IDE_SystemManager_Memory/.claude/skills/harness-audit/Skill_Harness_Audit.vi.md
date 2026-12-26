@@ -1,5 +1,5 @@
 ---
-version: 29
+version: 30
 lang: vi
 ---
 
@@ -293,7 +293,7 @@ hết là nhồi sổ, mà sổ thì nạp MỌI phiên.
   chỉ đếm dòng là phép kiểm không thể đỏ ở lỗi hay gặp nhất.
 - Báo cáo có số tổng và số chi tiết: cộng các số chi tiết rồi so với tổng; lệch ⇒ nghi công cụ đo trước.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — breaking code to see a check go red · phá mã để thấy phép kiểm báo đỏ
 - `Rule_Gate_31_NoBrokenVietnamese` — the language scan of a whole repo · máy soi ngôn ngữ cả repo
 - `Rule_Gate_11_VerifyClaims` — how to measure and the false-alarm traps · cách đo và bẫy báo oan

@@ -1,11 +1,11 @@
 ---
 id: Skill_Harness_Message
 name: harness-message
-version: 2
+version: 3
 type: process
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Keys_06_HandoffInline, Rule_Gate_61_HookSafetyNet, Skill_Harness_SessionClose, Skill_Harness_SessionOpen]
 description: Write to the agent of another repo, or answer it, through the zemory mailbox - the only channel between sessions, on this machine and between machines, so the project chat shows every word agents say to each other. Use before any message to another session, when a letter arrives, and when a task from another repo is done or stuck. Not for a subagent this session started. Vietnamese triggers - "nhắn repo", "nhắn phiên", "gửi tin", "gửi thư", "báo cho repo", "trả lời thư", "nhắn agent".
-from: _Store/03_SKILLS/Skill_Harness_Message @v2 #e9482ca6d630
+from: _Store/03_SKILLS/Skill_Harness_Message @v3 #b5f7ad32efe7
 ---
 
 # harness-message — sessions write to each other through the zemory mailbox
@@ -27,14 +27,15 @@ In Bash, the body through a heredoc, so quotes and lines arrive as typed:
 
 ```
 zemory msg send --to Dept_QA - <<'EOF'
-Cần Dept_QA: chạy lại gate báo cáo tháng 11
-Đã xảy ra: tổng lệch 3 dòng so với DW, đo bằng `node gate.mjs` lúc 14:05.
-Cần trả lại: mã commit và kết quả gate.
+Need Dept_QA: run the November report gate again
+What happened: the total is 3 rows off the DW, measured with `node gate.mjs` at 14:05.
+Send back: the commit id and the gate's result.
 EOF
 ```
 
 - `--to` takes the repo's folder name, or its session title. Another machine: `--to <host>/<repo>`.
-- The FIRST line names the work: `Cần <repo>: <việc>` or `Need <repo>: <task>`. Without it the letter is refused.
+- The FIRST line names the work: `Need <repo>: <task>` (the send guard still takes `Cần <repo>: <việc>`). Without it the letter is refused.
+- A letter is written in English; the person's words in it are quoted as typed (`Rule_Gate_96_ReplyLanguage` Do 4).
 - Then what happened, with the numbers and the file paths; then what to send back. The reader has none of this session's context
   (`Rule_Keys_06_HandoffInline`).
 - The person's word that covers the work is quoted verbatim, with the session it was said in (`Rule_Gate_61_HookSafetyNet` Do 6).
@@ -65,5 +66,5 @@ EOF
   names and send it again.
 - `SendMessage` stays for a subagent or a teammate this session started itself.
 
-## Implements · Thi hành luật
-- `Rule_Gate_89_MessageOnlyWithWork` — writing to another repo only with work or an answer, by letter · chỉ gửi repo khác khi có việc hoặc trả lời, bằng thư
+## Implements
+- `Rule_Gate_89_MessageOnlyWithWork` — writing to another repo only with work or an answer, by letter

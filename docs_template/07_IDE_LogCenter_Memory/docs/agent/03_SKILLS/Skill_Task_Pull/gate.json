@@ -1,5 +1,5 @@
 {
-  "trigger": "kéo dữ liệu từ nguồn về",
+  "trigger": "pulling data from its source",
   "prompt": {
     "kind": "task-pull",
     "re": "\\b(keo du lieu|lay so moi|tai data ve|cap nhat nguon|pull du lieu|lam moi so lieu)\\b",

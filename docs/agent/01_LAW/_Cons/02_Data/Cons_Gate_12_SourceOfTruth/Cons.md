@@ -2,30 +2,30 @@
 frame: Cons_Gate_12_SourceOfTruth
 status: written
 ---
-# Nguồn sự thật
+# The source of truth
 
-## Gốc
-- Docs đã biên tập (luật · plan · sổ việc · changelog): file `.md` (điều 3).
-- Trí nhớ theo phiên: transcript gốc của host; trong GM là bảng `sessions`/`messages` (điều 3).
-- Phần harness dùng chung: HS (`docs_template/_Store`); bản trong từng repo là bản lắp từ HS.
+## Origin
+- Curated docs (laws · plans · the work ledger · changelog): the `.md` file (article 3).
+- Memory by session: the host's original transcript; inside GM, the tables `sessions`/`messages` (article 3).
+- The shared parts of the harness: HS (`docs_template/_Store`); the copy in each repo is assembled from HS.
 
-## Khi lệch
-- File `.md` thắng chỉ mục doc trong GM, vì chỉ mục dựng lại được từ file (điều 3).
-- GM local của mỗi máy thắng thư mục kênh chung, vì kênh chỉ là chỗ gặp nhau (điều 16).
-- HS thắng bản lắp trong repo, trừ phần repo khai là của riêng (`Rule_Gate_83_HarnessFromStore`).
+## When they disagree
+- The `.md` file wins over the doc index in GM, because the index can be rebuilt from the file (article 3).
+- Each machine's local GM wins over the shared channel folder, because the channel is only a meeting place (article 16).
+- HS wins over the copy assembled in a repo, except the parts the repo declares its own (`Rule_Gate_83_HarnessFromStore`).
 
-## Dẫn xuất (không sửa tay)
-FTS · vector · digest · chỉ mục doc · graph · `02_STRUCTURE/INDEX.md` — dựng lại bằng `zemory reindex` · `zemory memory embed --all` ·
-`zemory sync`; graph tự dựng từ file mỗi lần `zemory graph` được gọi.
+## Derived (never edited by hand)
+FTS · vectors · digests · doc index · graph · `02_STRUCTURE/INDEX.md` — rebuilt with `zemory reindex` · `zemory memory embed --all` ·
+`zemory sync`; the graph rebuilds itself from the files every time `zemory graph` is called.
 
-## Phải khớp
-Số phiên và số tin của GM ở hai máy đã ghép đôi, so theo uuid của tin (phép diễn tập `plan/24 §6 ⑦`).
+## Must match
+The number of sessions and messages in the GM of two paired machines, compared by message uuid (the drill in `plan/24 §6 ⑦`).
 
-## Định nghĩa
+## Definitions
 
-| Thuật ngữ | Nghĩa | Định danh |
+| Term | Meaning | Identifier |
 |---|---|---|
-| GM (Global Memory) | bộ nhớ chung của mọi agent trên mọi máy | file `global_memory.db` |
-| HS (harness store) | kho phần harness chuẩn mà mọi repo lắp từ đó | `docs_template/_Store` |
-| Khối | gói tin mã hoá chở GM giữa hai máy | `p2pdb` buildOutgoing · inboxPut |
-| Kênh chung | thư mục Drive nơi các máy gặp nhau | `G:/My Drive/Global Memory` (cấu hình `driveDir`) |
+| GM (Global Memory) | the shared memory of every agent on every machine | the file `global_memory.db` |
+| HS (harness store) | the store of standard harness parts every repo is assembled from | `docs_template/_Store` |
+| Block | the encrypted package that carries GM between two machines | `p2pdb` buildOutgoing · inboxPut |
+| Shared channel | the Drive folder where the machines meet | `G:/My Drive/Global Memory` (setting `driveDir`) |

@@ -2,14 +2,14 @@
 id: Slot_136
 aka: 03-136
 name: principles
-version: 15
+version: 16
 kind: guide
 path: .
-from: _Store/02_STRUCTURE/_Slot/Root_136_Principles @v15 #fd1d2ab56276
+from: _Store/02_STRUCTURE/_Slot/Root_136_Principles @v16 #b510d52c7b94
 ---
 # Root_136_Principles principles — the general principles of the structure standard
 
-- Two standards, chosen by the KIND of project — settled BEFORE folders are reshaped; the agent asks, never guesses (`AGENTS.md` §Vào việc):
+- Two standards, chosen by the KIND of project — settled BEFORE folders are reshaped; the agent asks, never guesses (`AGENTS.md` §Start of work):
   - APP: has RUNNING code we develop (UI / server / CLI) — scaffolded with `zemory init`.
   - NON-APP: the project is a PRODUCT / an ASSET (BI/report · data · docs-only · design); the agent only reads · searches · pulls · fills · exports FILES, opening a `.pbix` to look into it or pouring figures into a template included — scaffolded with `zemory init --non-app`.
   - Boundary: a UI/dashboard in the deliverable does NOT make the project an app; only developing & maintaining an app (running code) does.

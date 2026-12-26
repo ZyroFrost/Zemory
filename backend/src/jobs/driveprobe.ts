@@ -92,7 +92,7 @@ export function probeDriveFs(dir: string): DriveProbe {
     for (const f of encs) {
       // One chunk broken/vanished midway must NOT drop the whole measurement: a sum short by one chunk is still
       // better than losing the whole figure cell (fail-open, constitution article 9).
-      try { storeBytes += statSync(join(path, f)).size; } catch { /* khúc lỗi — bỏ qua */ }
+      try { storeBytes += statSync(join(path, f)).size; } catch { /* a broken block - skipped */ }
     }
   } catch {
     /* ignore */

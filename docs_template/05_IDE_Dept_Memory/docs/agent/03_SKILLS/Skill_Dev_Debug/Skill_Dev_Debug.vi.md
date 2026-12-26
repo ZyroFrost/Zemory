@@ -1,5 +1,5 @@
 ---
-version: 8
+version: 9
 lang: vi
 ---
 
@@ -76,9 +76,9 @@ lang: vi
   <thư mục nháp>` — `--no-publish` giữ báo cáo trên máy; mỗi ca là một lượt agent tốn tiền.
 - Một yêu cầu lẽ ra skill phải bật mà không bật ⇒ thêm thành một ca mới cạnh các ca này.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Gate_01_DoneMeansRun` — a fix pinned by a test seen red, then green (§5) · bản sửa ghim bằng test đã thấy đỏ rồi xanh
 - `Rule_Gate_11_VerifyClaims` — the cause taken from evidence, not from a guess (§1–§4) · nguyên nhân lấy từ bằng chứng, không đoán
 
-## Links · Liên kết
-- Related · Liên quan: `Rule_Keys_80_SharedChangeImpact` — the importers of a changed file · nơi dùng file vừa đổi
+## Liên kết
+- Liên quan: `Rule_Keys_80_SharedChangeImpact` — nơi dùng file vừa đổi

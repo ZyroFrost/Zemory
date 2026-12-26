@@ -2,11 +2,11 @@
 id: Cons_103
 aka: 01-3
 name: one-source-per-layer
-version: 1
+version: 2
 kind: content
 ---
-# Cons_Core_103_OneSourcePerLayer Mỗi lớp dữ liệu có ĐÚNG MỘT nguồn; mọi index là lăng kính DẪN XUẤT.
+# Cons_Core_103_OneSourcePerLayer Each layer of data has EXACTLY ONE source; every index is a DERIVED lens.
 
-**Mỗi lớp dữ liệu có ĐÚNG MỘT nguồn; mọi index là lăng kính DẪN XUẤT.** Curated docs (rules/plan/TODO/changelog): **FILE `.md` là NGUỒN** — agent viết/sửa tự do BÁM CHUẨN harness; DB doc/section/changelog chỉ là **INDEX dẫn xuất** cho search, dựng lại được từ file (**file wins**). Episodic: transcript gốc của host là nguồn, `sessions/messages` + FTS + vector + digest là dẫn xuất — **vứt/dựng lại được bất cứ lúc nào**. Hệ quả bất di bất dịch: **tối ưu/can thiệp CHỈ vào lớp dẫn xuất — KHÔNG BAO GIỜ xóa/sửa `sessions`/`messages` gốc**; không tạo kho thứ hai, không auto-summary thành nguồn thứ hai. *(SỬA ĐỔI 2026-07-16, user quyết — bãi bỏ vế cũ "DB là nguồn curated docs, .md là mirror": zemory chưa đủ ổn định để làm nguồn NỘI DUNG docs; nó chỉ cố định CẤU TRÚC folder + RULE chung + BỘ HARNESS, agent viết docs bám theo chuẩn là được. Gốc: build plan §2.3 §5, plan 02 §0 — phần curated đã supersede; xem changelog.)*
+**Each layer of data has EXACTLY ONE source; every index is a DERIVED lens.** Curated docs (rules/plan/TODO/changelog): **the `.md` FILE is the SOURCE** — agents write and edit freely, FOLLOWING the harness standard; the doc/section/changelog tables of the DB are only a **derived INDEX** for search and can be rebuilt from the file (**file wins**). Episodic: the host's original transcript is the source; `sessions/messages` + FTS + vectors + digests are derived — **they can be thrown away and rebuilt at any time**. The consequence never moves: **optimising or intervening happens ONLY in the derived layers — the original `sessions`/`messages` are NEVER deleted or edited**; no second store is created, no auto-summary becomes a second source. *(AMENDED, the person's decision — the old clause "the DB is the source of curated docs, the .md is a mirror" is repealed: zemory fixes only the folder STRUCTURE + the shared RULES + the HARNESS SET; the agent writes docs by the standard. Origin: build plan §2.3 §5, plan 02 §0 — the curated part is superseded; see the changelog.)*
 
-- **Chốt máy:** `rule-gates ①` (ratchet chỗ DELETE/UPDATE messages/sessions)
+- **Machine check:** `rule-gates ①` (a ratchet on the places that DELETE/UPDATE messages/sessions)

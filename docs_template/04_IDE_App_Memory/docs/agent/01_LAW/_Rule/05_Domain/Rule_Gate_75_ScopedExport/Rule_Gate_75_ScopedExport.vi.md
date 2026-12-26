@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_75_ScopedExport — Dữ liệu chỉ rời app thành tệp khi có phạm vi, cột đã chọn, định dạng đã chọn và một dòng nhật ký
@@ -56,6 +56,6 @@ gian, cột, định dạng và chỗ lưu tệp; backend kiểm lại tất c�
   và trình duyệt của chính app đó (`Skill_App_Export`); hook của zemory chỉ thấy câu trả lời gửi tệp, lời gọi ghi nhật ký và header
   cache của nó.
 
-## Links · Liên kết
-- Implements · Thi hành: `Skill_App_Export` — the routes, the dialog and the tests · các route, hộp thoại và test
-- Related · Liên quan: `Rule_Keys_90_AppFamilyContract` — the family's log codes · mã log của họ app
+## Liên kết
+- Thi hành: `Skill_App_Export` — các route, hộp thoại và test
+- Liên quan: `Rule_Keys_90_AppFamilyContract` — mã log của họ app

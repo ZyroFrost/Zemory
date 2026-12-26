@@ -137,7 +137,7 @@ export interface ScopeNode {
    * Why it must exist: the Sources table used to draw only **the checkbox + message count**, so a lane that stopped arriving
    * 24 days ago looked exactly like a lane running fine — the number still big, still green. The user caught
    * exactly this (*"I see it always green and it never reports anything"*), and it is the "empty shell" that
-   * `02_RULES §Bề mặt CHẾT THEO nền` calls the WORST kind of breakage: it does not report an error, it lies.
+   * `Rule_Keys_22_FailLoud` calls the WORST kind of breakage: it does not report an error, it lies.
    *
    * The accompanying law (user settled the same day): *"any source that is checked and fails to pull must
    * be reported"* ⇒ this field is ONLY absent when the lane is not web, or the lane is unticked.

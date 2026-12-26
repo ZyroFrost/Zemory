@@ -67,8 +67,8 @@ Mở một skill = đọc nguyên file đó. Host tự nạp skill theo `descrip
 
 | Mở khi | Đọc |
 |---|---|
-| **đụng bất kỳ bề mặt nào của app · thêm/đổi một tiến trình nền** | `.claude/skills/app-design/SKILL.md` |
-| đổi máy giữa native ↔ Docker · cài lại zemory · lối tắt/lệnh mở bản cũ | `.claude/skills/install-switch/SKILL.md` |
+| **touching any surface of zemory's own app · adding or changing a background process** | `.claude/skills/app-design/SKILL.md` |
+| moving a machine between native and Docker · reinstalling zemory · a shortcut or command that opens the old install | `.claude/skills/install-switch/SKILL.md` |
 | tỉ lệ màn hình · cỡ màn hình · kích thước màn hình · tự scale · co giãn theo màn · màn dọc · màn siêu rộng · responsive | `.claude/skills/app-screens/SKILL.md` |
 | app mobile · app điện thoại · app android · app ios · apk · capacitor · đóng gói apk · lên android | `.claude/skills/app-mobile/SKILL.md` |
 | tìm lỗi · sửa lỗi · debug · chạy sai · không chạy · test đỏ | `.claude/skills/dev-debug/SKILL.md` |

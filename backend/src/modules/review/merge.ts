@@ -9,6 +9,7 @@ import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getReview, reviewsDir, type LawReview } from "./ledger.js";
 import { runNode } from "./machine-checks.js";
+import { SAYS, SETS_WAIT, type Said } from "./says.js";
 import { inScope, isMade } from "./scope.js";
 import { git, joined, linesOf, MAIN, openWork, putText, submitWork, TESTS, textOf } from "./worktree.js";
 
@@ -77,11 +78,9 @@ const IN_FORCE = /^(?:docs_template\/_Store\/|backend\/src\/(?:docs|modules\/(?:
 /** What `zemory sync` writes in this repo besides the sets. */
 const BY_SYNC = /^(?:docs\/agent\/|docs\/\.harness\.json$|\.claude\/|scripts\/|(?:AGENTS|CLAUDE)\.md$)/;
 
-const WAITS = "Bộ mẫu chờ phần HS khác chưa xong";
-
-/** Puts into force what the main branch now holds in these files. Returns what it still waits for, "" when nothing; `held` = its last answer. */
-export async function putInForce(root: string, files: string[], title: string, held = ""): Promise<string> {
-  if (held.startsWith(WAITS) && changedIn(root).some((f) => f.startsWith("docs_template/_Store/"))) return held; // that part is still open: nothing to run again yet
+/** Puts into force what the main branch now holds in these files. Returns what it still waits for, null when nothing; `held` = its last answer. */
+export async function putInForce(root: string, files: string[], title: string, held: Said = { en: "", vi: "" }): Promise<Said | null> {
+  if (held.en.startsWith(SETS_WAIT) && changedIn(root).some((f) => f.startsWith("docs_template/_Store/"))) return held; // that part is still open: nothing to run again yet
   const code = files.filter((f) => /^backend\/src\/.+\.ts$/.test(f)), dist = join(root, "dist");
   if (code.length && existsSync(dist)) {
     // compiled from what is committed: the main checkout may hold someone's half-done work
@@ -90,7 +89,7 @@ export async function putInForce(root: string, files: string[], title: string, h
     git(root, "worktree", "add", "-q", "--detach", at, MAIN);
     try {
       const tsc = await runNode([join(root, "node_modules", "typescript", "bin", "tsc"), "-p", at, "--outDir", join(at, "dist")], at);
-      if (tsc.code !== 0) return `Mã mới chưa dựng được: ${tsc.out.trim().split("\n")[0].slice(0, 300)}`;
+      if (tsc.code !== 0) return SAYS.notBuilt(tsc.out.trim().split("\n")[0].slice(0, 300));
       for (const f of code) for (const ext of [".js", ".d.ts"]) {
         const rel = f.slice("backend/src/".length).replace(/\.ts$/, ext), from = join(at, "dist", rel), to = join(dist, rel);
         if (existsSync(from)) { mkdirSync(dirname(to), { recursive: true }); copyFileSync(from, to); } else rmSync(to, { force: true });
@@ -99,7 +98,7 @@ export async function putInForce(root: string, files: string[], title: string, h
       git(root, "worktree", "remove", "--force", at);
     }
   }
-  if (!files.some((f) => IN_FORCE.test(f)) || !existsSync(join(dist, "cli.js"))) return "";
+  if (!files.some((f) => IN_FORCE.test(f)) || !existsSync(join(dist, "cli.js"))) return null;
   const before = new Set(changedIn(root)), sync = await runNode([join(dist, "cli.js"), "sync"], root, process.env, 900_000);
   const made = changedIn(root).filter((f) => !before.has(f) && !inScope(f) && (isMade(f) || BY_SYNC.test(f)));
   if (made.length) {
@@ -107,10 +106,10 @@ export async function putInForce(root: string, files: string[], title: string, h
     const give = (...args: string[]): void => void execFileSync("git", [...args, ...named], { cwd: root, input: list, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
     try { give("add"); give("commit", "-q", "-m", `Sets and this repo brought up to HS: ${title}`); } catch (e) {
       try { give("reset", "-q"); } catch { /* nothing was staged */ }
-      return `Bản dựng lại chưa commit được: ${String((e as { stderr?: Buffer }).stderr ?? (e as Error).message).trim().slice(0, 300)}`;
+      return SAYS.notCommitted(String((e as { stderr?: Buffer }).stderr ?? (e as Error).message).trim().slice(0, 300));
     }
   }
   const waits = /^.*waits on \d+ (?:uncommitted|unread) HS path.*$/m.exec(sync.out)?.[0].trim();
-  if (waits) return `${WAITS}: ${waits.slice(0, 300)}`;
-  return sync.code === 0 ? "" : `Đồng bộ chưa xong: ${sync.out.trim().split("\n").at(-1)?.slice(0, 300) ?? ""}`;
+  if (waits) return SAYS.setsWait(waits.slice(0, 300));
+  return sync.code === 0 ? null : SAYS.notSynced(sync.out.trim().split("\n").at(-1)?.slice(0, 300) ?? "");
 }

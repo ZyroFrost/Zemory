@@ -2,7 +2,7 @@
 id: Skill_Doc_Diagram
 aka: diagram
 name: doc-diagram
-version: 1
+version: 2
 type: process
 checked: [Skill_Doc_WriteStyle, Rule_Gate_02_ReaderText, Rule_Gate_101_SmallCodeNoRepeat, Rule_Gate_01_DoneMeansRun]
 description: Draw a diagram for people to look at - architecture, data flow, a warehouse load, ER or table schema, swimlane, sequence, state, timeline - as one self-contained HTML file with inline SVG, in one editorial style, placed in docs_visual/ with the markdown file that owns it, and checked for overlaps and clipping before it is handed over. Mermaid inside the markdown stays the default; draw HTML only when words and Mermaid cannot carry it. Not for charts of numbers (bar, line, scatter): those follow the data-visualization skill. Vietnamese triggers - "vẽ sơ đồ", "sơ đồ kiến trúc", "sơ đồ luồng", "luồng dữ liệu", "sơ đồ bảng", "diagram", "docs_visual".
@@ -78,6 +78,6 @@ description: Draw a diagram for people to look at - architecture, data flow, a w
    text, a label away from its line, a line ending in empty space, uneven gaps, content cut at the edge.
 4. Report what ran: the two checks and their result, or "reference checks not run" with the reason.
 
-## Implements · Thi hành luật
+## Implements
 - `Rule_Gate_02_ReaderText` — a picture handed to a reader: business labels, a title and a one-line description, enough to read
-  on its own · hình đưa người đọc: nhãn nghiệp vụ, có tiêu đề và một câu mô tả, tự đọc được
+  on its own

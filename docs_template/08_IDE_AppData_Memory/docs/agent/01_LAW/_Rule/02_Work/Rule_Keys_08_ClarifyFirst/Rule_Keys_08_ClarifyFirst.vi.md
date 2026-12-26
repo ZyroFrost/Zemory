@@ -1,8 +1,8 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
-# Rule_Keys_08_ClarifyFirst — Unclear ⇒ ask, never guess; unreasonable ⇒ push back before doing it
+# Rule_Keys_08_ClarifyFirst — Chưa rõ ⇒ hỏi, không bao giờ đoán; bất hợp lý ⇒ phản biện trước khi làm
 
 ## Luật là gì
 Agent không bao giờ đoán ý người dùng. Lời họ chưa đủ để biết phải làm gì thì agent dừng và hỏi, mỗi lần một câu, câu nào cũng kèm
@@ -57,3 +57,8 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 - Do 1-10; judgment: yêu cầu đã đủ rõ chưa, cách hiểu nào là của người dùng, và bản nháp đã được duyệt chưa, đọc từ lời người dùng và các plan.
 - Do 11, 12; judgment: một câu là ý kiến hay là lệnh, và các câu hỏi còn mở có được hỏi gộp trước lượt chạy dài không, đọc từ lời người dùng và lượt chạy.
 - Do 5; no duty: câu này nói cách người dùng tự gọi skill.
+
+## Liên kết
+- Thi hành: `Skill_Harness_Grill` — quy trình hỏi từng câu
+- Liên quan: `Rule_Keys_07_ScopeOnly` — phạm vi
+- Liên quan: `Rule_Gate_10_DestructiveOps` — thao tác khó đảo

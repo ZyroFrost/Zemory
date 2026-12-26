@@ -1,5 +1,5 @@
 {
-  "trigger": "\"note lại\" · \"ghi sổ\" · \"chốt phiên\" · sắp đổi session",
+  "trigger": "asked to write things down · writing the ledgers · closing the session · about to change session",
   "prompt": {
     "kind": "close",
     "re": "(chốt phiên|note lại|ghi sổ|docs lại|docs case|đổi session|sắp hết context|mở phiên mới|đóng phiên|dong phien|tắt phiên|tat phien|đóng case|dong case|trước khi đóng|truoc khi dong)|đóng xong mới|\\b(tong ket( lai)?|wrap up)\\b",

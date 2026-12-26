@@ -3,11 +3,11 @@ id: Skill_App_Release
 aka: dev-release
 name: app-release
 replaces: [Skill_Dev_Release]
-version: 10
+version: 11
 checked: [Rule_Gate_50_Git]
 type: process
 description: Release a build of an app - pick the version number, read the version that is running, check the tree before pushing, and push with the bump in the same commit. Use whenever a build is about to be pushed or packaged, or a release, publish, bump or deploy is asked for. Vietnamese triggers - "lên version", "phát hành", "đóng gói", "đẩy bản mới", "push bản build".
-from: _Store/03_SKILLS/Skill_App_Release @v10 #eb71d3ca1379
+from: _Store/03_SKILLS/Skill_App_Release @v11 #e172a781055d
 ---
 
 # app-release — releasing a build
@@ -55,5 +55,5 @@ from: _Store/03_SKILLS/Skill_App_Release @v10 #eb71d3ca1379
   the first found of `package.json` · `pyproject.toml` · `Cargo.toml` · `app/build.gradle(.kts)` (`versionName`). A repo whose
   number lives elsewhere names that file in its constitution and adds it to the guard.
 
-## Implements · Thi hành luật
-- `Rule_Gate_50_Git` — one batch, one version number; push on command · một đợt một số phiên bản; đẩy khi có lệnh
+## Implements
+- `Rule_Gate_50_Git` — one batch, one version number; push on command

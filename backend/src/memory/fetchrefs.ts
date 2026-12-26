@@ -50,7 +50,7 @@ const FAIL_STREAK_STOP = 20;
  * arriving broken. `403`/`404`/duplicate content/an unknown pointer are all the business of THAT file ALONE.
  */
 function isTransportFailure(reason: string): boolean {
-  return /chưa đăng nhập|CDP socket|timed out|HTTP 5\d\d|byte hỏng trên đường về/i.test(reason);
+  return /not signed in|CDP socket|timed out|HTTP 5\d\d|bytes damaged on the way/i.test(reason);
 }
 
 /** The bytes of one file that could be fetched, plus what the platform knows and the store does not have yet (original name · real mime). */
@@ -171,10 +171,10 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
     const n = rows.length;
     const est = rows.reduce((s, r) => s + (r.bytes ?? 0), 0);
     log(
-      `dry-run: ${n} hàng sẽ được tải · ~${(est / 1048576).toFixed(1)} MB theo số KHAI BÁO ` +
-        `(số thật lệch được — đo 15/09: một hàng khai 7,9 MB, nền trả 4,76 MB)`,
+      `dry-run: ${n} rows would be downloaded · ~${(est / 1048576).toFixed(1)} MB by the DECLARED sizes ` +
+        `(the real size may differ: one row declared 7.9 MB and the platform returned 4.76 MB)`,
     );
-    if (!opts.fetcher) log("  (chưa có đường lấy byte ⇒ chỉ đếm; mở cửa sổ khe rồi chạy lại để tải thật)");
+    if (!opts.fetcher) log("  (no way to fetch bytes yet => counted only; open the slot's window and run again to download)");
     if (!opts.db) db.close();
     return out;
   }
@@ -184,21 +184,21 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
     const r = rows[i];
     const fileId = fileIdOf(r.src_path);
     if (!fileId) {
-      out.failed.push({ id: r.id, reason: `lược đồ con trỏ lạ: ${String(r.src_path).slice(0, 40)}` });
+      out.failed.push({ id: r.id, reason: `unknown pointer scheme: ${String(r.src_path).slice(0, 40)}` });
       continue;
     }
     try {
       const got = await opts.fetcher!(fileId, r);
       if (!got?.bytes?.length) {
-        out.failed.push({ id: r.id, reason: "nền trả 0 byte" });
+        out.failed.push({ id: r.id, reason: "the platform returned 0 bytes" });
         continue;
       }
       const sha = createHash("sha256").update(got.bytes).digest("hex");
       const clash = dupe.get(sha, r.id) as { id: number } | undefined;
       if (clash) {
         // Does NOT merge on its own and does NOT delete on its own: merging two rows touches someone else's `attachment_link`,
-        // deleting is irreversible (`02_RULES §Hành xử`). Say it so a person decides.
-        out.failed.push({ id: r.id, reason: `nội dung trùng hàng #${clash.id} — chưa có chính sách gộp` });
+        // deleting is irreversible (`Rule_Gate_10_DestructiveOps`). Say it so a person decides.
+        out.failed.push({ id: r.id, reason: `same content as row #${clash.id} - there is no merge policy yet` });
         continue;
       }
       const mime = got.mime ?? r.mime;
@@ -207,7 +207,7 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
       out.fetched++;
       out.bytes += got.bytes.length;
     } catch (error) {
-      out.failed.push({ id: r.id, reason: error instanceof Error ? error.message.slice(0, 160) : "lỗi không rõ" });
+      out.failed.push({ id: r.id, reason: error instanceof Error ? error.message.slice(0, 160) : "unknown error" });
     }
     // SCATTERED errors are normal (files deleted on the platform, a group not explained yet).
     // Errors IN A ROW are not: they mean the PATH is broken — the window was closed, the session expired,
@@ -217,11 +217,11 @@ export async function fetchRefs(opts: FetchRefsOptions = {}): Promise<FetchRefsR
     const brokeHere = last?.id === r.id && isTransportFailure(last.reason);
     streak = brokeHere ? streak + 1 : 0;
     if (streak >= FAIL_STREAK_STOP) {
-      out.stoppedEarly = `${streak} lỗi liên tiếp — đường lấy byte hỏng (cửa sổ khe còn mở không?); phần còn lại vẫn là \`ref\`, chạy lại là tiếp`;
+      out.stoppedEarly = `${streak} errors in a row - the way to fetch bytes is broken (is the slot's window still open?); the rest stays \`ref\`, run again to go on`;
       log(`  ⛔ ${out.stoppedEarly}`);
       break;
     }
-    if (i % 50 === 49) log(`  … ${i + 1}/${rows.length} · tải ${out.fetched} · lỗi ${out.failed.length}`);
+    if (i % 50 === 49) log(`  … ${i + 1}/${rows.length} · downloaded ${out.fetched} · failed ${out.failed.length}`);
     if (delayMs > 0 && i < rows.length - 1) await sleep(delayMs);
   }
 
@@ -277,7 +277,7 @@ export function conversationIdOf(sessionId: string | null): string | null {
  * every file pay for a call most of them do not need.
  *
  * The page hashes the `sha256` of the bytes it just downloaded and sends it along with the base64; Node hashes again and compares. Two
- * independent hashes, so a mismatch = the conversion broke something, a match = a clean pipe (`02_RULES §Hành xử` — check with
+ * independent hashes, so a mismatch = the conversion broke something, a match = a clean pipe (`Rule_Gate_11_VerifyClaims` — check with
  * a second path of a different mechanism). Comparing lengths is NOT enough: base64 broken by one character still gives the right byte count.
  */
 export function chatgptRefFetcher(page: PageEvaluator, timeoutMs = 180_000): RefFetcher {
@@ -286,7 +286,7 @@ export function chatgptRefFetcher(page: PageEvaluator, timeoutMs = 180_000): Ref
   const gizmoOf = new Map<string, string | null>();
 
   return async (fileId: string, row: RefRow): Promise<FetchedFile> => {
-    if (!/^[A-Za-z0-9_-]{6,128}$/.test(fileId)) throw new Error(`file id lạ: ${fileId.slice(0, 40)}`);
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(fileId)) throw new Error(`unknown file id: ${fileId.slice(0, 40)}`);
     const conv = conversationIdOf(row?.session_id ?? null);
 
     const run = async (gizmoId: string | null): Promise<InPageResult> => {
@@ -297,14 +297,14 @@ export function chatgptRefFetcher(page: PageEvaluator, timeoutMs = 180_000): Ref
 (async () => {
   try {
     const t = (await (await fetch('/api/auth/session')).json()).accessToken;
-    if (!t) return { err: 'chưa đăng nhập' };
+    if (!t) return { err: 'not signed in' };
     const h = { Authorization: 'Bearer ' + t };
     const res = await fetch(${url}, { headers: h });
     if (!res.ok) return { err: 'HTTP ' + res.status, status: res.status };
     const d = await res.json();
-    if (!d || !d.download_url) return { err: 'không có download_url' };
+    if (!d || !d.download_url) return { err: 'no download_url' };
     const r = await fetch(d.download_url);
-    if (!r.ok) return { err: 'HTTP ' + r.status + ' khi tải byte', status: r.status };
+    if (!r.ok) return { err: 'HTTP ' + r.status + ' while downloading the bytes', status: r.status };
     const buf = new Uint8Array(await r.arrayBuffer());
     const dig = await crypto.subtle.digest('SHA-256', buf);
     const sha = [...new Uint8Array(dig)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -343,11 +343,11 @@ export function chatgptRefFetcher(page: PageEvaluator, timeoutMs = 180_000): Ref
       const gid = await askGizmo(conv);
       if (gid) got = await run(gid);
     }
-    if (!got || got.err) throw new Error(got?.err ?? "trang không trả gì");
+    if (!got || got.err) throw new Error(got?.err ?? "the page returned nothing");
     const bytes = Buffer.from(got.b64, "base64");
     const sha = createHash("sha256").update(bytes).digest("hex");
     if (bytes.length !== got.bytes || sha !== got.sha) {
-      throw new Error(`byte hỏng trên đường về (${bytes.length}B/${sha.slice(0, 8)} ≠ ${got.bytes}B/${String(got.sha).slice(0, 8)})`);
+      throw new Error(`bytes damaged on the way (${bytes.length}B/${sha.slice(0, 8)} ≠ ${got.bytes}B/${String(got.sha).slice(0, 8)})`);
     }
     return { bytes, name: got.name ?? null, mime: got.mime ?? null };
   };

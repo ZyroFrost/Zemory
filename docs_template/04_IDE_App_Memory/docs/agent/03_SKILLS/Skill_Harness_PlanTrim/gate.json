@@ -1,5 +1,5 @@
 {
-  "trigger": "`zemory validate` báo plan vượt trần · \"gọt plan\"",
+  "trigger": "`zemory validate` says a plan is over its cap · asked to trim a plan",
   "prompt": {
     "kind": "plan-trim",
     "re": "\\b(got plan|don plan|plan dai qua|rut gon plan|plan vuot tran|plan qua tran)\\b",

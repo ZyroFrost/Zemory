@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 
@@ -54,5 +54,5 @@ trong giá trị cụm.
 - Chỉ dump truy vấn của một model khi cần dò sâu model đó; thiếu dump không phải món nợ. Thứ phải đầy đủ là bản đồ report-nguồn
   của repo.
 
-## Implements · Thi hành luật
+## Thi hành luật
 - `Rule_Keys_62_DesignChangeApproval` — the report design standard whose suggestions are shown first · chuẩn thiết kế báo cáo mà gợi ý phải trình trước

@@ -97,7 +97,7 @@ export interface ScanResult {
  */
 const DB_SUFFIXES = [".db", ".db-wal", ".db-shm", ".sqlite", ".sqlite3", ".sqlite-wal", ".sqlite-shm"];
 
-/** Folders never entered: git/npm machinery, and scratch folders per `02_RULES §FILE TẠM`. */
+/** Folders never entered: git/npm machinery, and scratch folders per `Rule_Gate_04_ScratchFiles`. */
 const SKIP_DIRS = new Set([".git", "node_modules", ".venv", "__pycache__", "scratchpad", "dist"]);
 
 function isDatabaseFile(name: string): boolean {

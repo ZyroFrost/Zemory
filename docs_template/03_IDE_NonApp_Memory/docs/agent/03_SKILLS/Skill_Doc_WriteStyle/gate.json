@@ -1,5 +1,5 @@
 {
-  "trigger": "cần VIẾT văn bản đưa người đọc (báo cáo · email · content · tài liệu giao đi)",
+  "trigger": "WRITING text a person will read (report · email · content · a document handed over)",
   "prompt": {
     "kind": "doc-write-style",
     "re": "\\b(viet van ban|soan (bao cao|thu|email|van ban|noi dung)|viet (email|mail|thu|bai|content|thong bao|bao cao)|van phong|giong (ai|may)|viet cho tu nhien|bot giong may)\\b",

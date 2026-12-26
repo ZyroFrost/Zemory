@@ -2,13 +2,13 @@
 id: Slot_106
 aka: 03-106
 name: build
-version: 5
+version: 6
 path: build/
 checked: [Root_085_Gitignore, Data_094_Data, Rule_Gate_73_GateEveryRule]
 ---
 # Build_106_Build build — output build
 
-- Vai trò: Output build sinh ra — gitignore.
+- Role: Generated build output — gitignored.
 
 ## Check
 

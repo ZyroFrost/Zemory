@@ -1,11 +1,11 @@
 ---
 id: Skill_Dev_LongRun
 name: dev-long-run
-version: 4
+version: 5
 type: process
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_100_NoDeferral, Skill_Dev_Debug, Skill_Harness_SessionClose]
 description: Run a long or background job so it reports back - measure the beat, start it through the heartbeat wrapper, watch it where the daemon does not, read its progress, detach a run of hours from the session, and hand its news back to the session that started it. Use before any background run, any wait over five minutes, a run that may outlive the session, or when a session closes while a run of its own is alive. Vietnamese triggers - "chạy nền", "chạy lâu", "chạy dài", "lượt chạy", "heartbeat", "nhịp", "bị treo", "chạy qua đêm", "tách khỏi phiên".
-from: _Store/03_SKILLS/Skill_Dev_LongRun @v4 #984ee95839e1
+from: _Store/03_SKILLS/Skill_Dev_LongRun @v5 #d4dd7020b0c8
 ---
 
 # dev-long-run — a long run that reports back
@@ -72,9 +72,9 @@ from: _Store/03_SKILLS/Skill_Dev_LongRun @v4 #984ee95839e1
 - ✓ Right: `heartbeat.mjs --every 300 --stall 900 --expect 3000 --label deploy --basis "the last two gates ran 40-55 min" -- <deploy>`; at
   minute 15 of silence the session gets `STALL ALARM`, says so, stops the run and fixes the cause.
 
-## Implements · Thi hành luật
-- `Rule_Gate_102_HeartbeatEveryRun` — measuring the beat, the wrapper, the watch, a run that outlives the session · đo nhịp, wrapper, canh, lượt chạy sống lâu hơn phiên
+## Implements
+- `Rule_Gate_102_HeartbeatEveryRun` — measuring the beat, the wrapper, the watch, a run that outlives the session
 
-## Links · Liên kết
-- Related · Liên quan: `Skill_Dev_Debug` — why a run failed · vì sao lượt chạy hỏng
-- Related · Liên quan: `Skill_Harness_SessionClose` — closing a session with a run still alive · đóng phiên khi còn lượt chạy
+## Links
+- Related: `Skill_Dev_Debug` — why a run failed
+- Related: `Skill_Harness_SessionClose` — closing a session with a run still alive
