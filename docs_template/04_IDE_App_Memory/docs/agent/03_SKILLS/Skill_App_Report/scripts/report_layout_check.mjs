@@ -575,6 +575,8 @@ export const RULES = [
     root.style.setProperty('--num-scale', String((parseFloat(cur) || 1) * 2));
     const after = picks.map(e => parseFloat(getComputedStyle(e).fontSize));
     if (was) root.style.setProperty('--num-scale', was); else root.style.removeProperty('--num-scale');
+    // the doubled size made the frame of a sized table grow a scrollbar that stays after the size is back: lay the table out again
+    for (const t of document.querySelectorAll('table[data-resize-id]')) { const w = t.style.width; t.style.width = ''; void t.offsetWidth; t.style.width = w; }
     for (const [i, e] of picks.entries()) {
       const label = e.matches('[data-rp-label]'), ratio = after[i] / before[i];
       if (label && Math.abs(ratio - 1) > .05)
