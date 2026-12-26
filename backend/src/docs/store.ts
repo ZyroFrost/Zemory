@@ -1283,29 +1283,37 @@ const baseCache = new Map<string, Map<string, string> | null>();
 
 /** git run inside a part folder, with the folder's path as git names it. Paths are never joined by hand: a temp folder
  *  under an 8.3 short name (`HUY~1.NGU`) and git's long name for the same place do not relate as strings. */
-function partGit(dir: string): { git: (args: string[]) => string; prefix: string } | null {
+interface PartGit { git: (args: string[]) => string; texts: (sha: string, names: string[]) => string[]; prefix: string }
+function partGit(dir: string): PartGit | null {
   const git = (args: string[]): string => execFileSync("git", args, { cwd: dir, encoding: "utf8", windowsHide: true, maxBuffer: 64 << 20 });
-  try {
-    return { git, prefix: git(["rev-parse", "--show-prefix"]).trim() };
-  } catch {
-    return null;
-  }
+  // Many files in one call, by `cat-file`: `git show <sha>:<path>` first looks for a file of that name beside it, and fails where the checkout stands deep.
+  const texts = (sha: string, names: string[]): string[] => {
+    let rest = execFileSync("git", ["cat-file", "--batch"], { cwd: dir, input: names.map((f) => `${sha}:${f}\n`).join(""), windowsHide: true, maxBuffer: 256 << 20 });
+    return names.map((f) => {
+      const from = rest.indexOf(10) + 1, end = from + Number(rest.toString("utf8", 0, from - 1).split(" ")[2]), text = rest.toString("utf8", from, end);
+      if (!(end >= from)) throw new Error(`${f} is not in ${sha}`);
+      rest = rest.subarray(end + 1);
+      return text;
+    });
+  };
+  try { return { git, texts, prefix: git(["rev-parse", "--show-prefix"]).trim() }; } catch { return null; }
 }
-
-/** The files of a part folder at one commit (full names from git, the folder prefix stripped). */
-function filesAt(pg: { git: (args: string[]) => string; prefix: string }, sha: string, main?: string): Map<string, string> {
-  const files = new Map<string, string>();
-  const own = `${pg.prefix.replace(/\/$/, "").split("/").pop() ?? ""}.md`;
-  const names = pg.git(["ls-tree", "-r", "--full-name", "--name-only", sha, "--", "."]).split(/\r?\n/).filter(Boolean);
-  const rels = names.map((f) => f.slice(pg.prefix.length));
-  names.forEach((f, i) => {
-    const rel = rels[i];
-    if (rel.includes("/") && NOT_CONTENT.includes(rel.split("/")[0])) return; // host builds · seed: not content
-    if (rel === CONS_REPO_FILE) return; // the repo writes it — not part content (same rule as partFiles)
+/** Every file under the folder at one commit, by its full name. */
+function treeAt(pg: PartGit, sha: string): Map<string, string> {
+  const names = pg.git(["ls-tree", "-r", "-z", "--full-name", "--name-only", sha, "--", "."]).split("\0").filter(Boolean), texts = pg.texts(sha, names);
+  return new Map(names.map((f, i) => [f, texts[i]]));
+}
+/** The files of a part folder (`prefix`) at one commit, by their name in it; `tree` = the files of that commit. */
+function filesAt(pg: PartGit, sha: string, main?: string, prefix = pg.prefix, tree = treeAt(pg, sha)): Map<string, string> {
+  const files = new Map<string, string>(), own = `${prefix.replace(/\/$/, "").split("/").pop() ?? ""}.md`;
+  for (const [f, text] of tree) {
+    const rel = f.slice(prefix.length);
+    // not content (same rule as partFiles): host builds · seed · the file the repo writes
+    if (!f.startsWith(prefix) || rel === CONS_REPO_FILE || (rel.includes("/") && NOT_CONTENT.includes(rel.split("/")[0]))) continue;
     // the header file under the key name, whichever name it had at that commit (see mainOf)
-    if (main && rel === main && main !== own && rels.includes(own)) return;
-    files.set(main && rel === own ? main : rel, pg.git(["show", `${sha}:${f}`]));
-  });
+    if (main && rel === main && main !== own && tree.has(prefix + own)) continue;
+    files.set(main && rel === own ? main : rel, text);
+  }
   return files;
 }
 
@@ -1394,17 +1402,16 @@ function baseAcrossRenames(part: Part, matches: (files: Map<string, string>) => 
           files: names.filter((n) => n.startsWith(prefix) && !NOT_CONTENT.includes(n.slice(prefix.length).split("/")[0])),
         });
       }
+      const heads = pg.texts(sha, [...folders.values()].map((x) => x.head));
       for (const [prefix, { head: headPath, files }] of folders) {
-        const head = pg.git(["show", `${sha}:${headPath}`]);
-        const folder = prefix.split("/").slice(-2, -1)[0] ?? "";
+        const head = heads.shift() ?? "", folder = prefix.split("/").slice(-2, -1)[0] ?? "";
         const id = String(frontMatter(head)?.meta.id ?? "");
         const k = partKey(id, folder);
         if (k !== part.key && !replacesOf(part).includes(k)) continue; // its own key, or a part it took over
-        const map = new Map<string, string>();
-        for (const f of files) {
-          if (f !== headPath && (f === prefix + main || f === `${prefix}${folder}.md`)) continue;
-          map.set(f === headPath ? main : f.slice(prefix.length), f === headPath ? head : pg.git(["show", `${sha}:${f}`]));
-        }
+        const map = new Map<string, string>(), texts = pg.texts(sha, files);
+        files.forEach((f, i) => {
+          if (f === headPath || (f !== prefix + main && f !== `${prefix}${folder}.md`)) map.set(f === headPath ? main : f.slice(prefix.length), texts[i]);
+        });
         if (matches(map)) return map;
       }
     }
@@ -1447,18 +1454,11 @@ export function storeShelfFindings(storeDir = STORE_DIR): string[] {
 
 /** A store part whose content changed without a version bump — its copies could not tell old from new. Needs history. */
 export function unbumpedParts(storeDir = STORE_DIR): string[] {
-  const out: string[] = [];
+  const out: string[] = [], pg = partGit(storeDir);
+  let tree: Map<string, string>; try { if (!pg) return out; tree = treeAt(pg, "HEAD"); } catch { return out; } // no commit yet — nothing to compare with
   for (const shelf of SHELVES) {
     for (const p of listAllParts(storeDir, shelf)) {
-      const main = mainOf(p);
-      const pg = partGit(p.dir);
-      if (!pg) continue;
-      let head: Map<string, string>;
-      try {
-        head = filesAt(pg, "HEAD", main);
-      } catch {
-        continue; // no commit yet — nothing to compare with
-      }
+      const main = mainOf(p), head = filesAt(pg, "HEAD", main, `${pg.prefix}${relative(storeDir, p.dir).replace(/\\/g, "/")}/`, tree);
       if (!head.has(main)) continue; // the part is new since HEAD
       const headVersion = Number((frontMatter(head.get(main) ?? "")?.meta.version as string) || 1);
       // a translation carries its own `version:` (the header version it follows): editing it alone is no new version of the part

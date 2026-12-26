@@ -22,6 +22,16 @@ const LOCAL = [TESTS, "docs/archive/file-harness-2026-11-22", "data/private-name
 export const git = (cwd: string, ...args: string[]): string =>
   execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
 export const linesOf = (out: string): string[] => out.split(/\r?\n/).filter(Boolean);
+/** One question to git about a list of files of any length, asked a slice at a time: Windows takes no command line over 32,767 letters (26/12: a
+ *  change of 1,005 files passed its review and could not be merged). */
+export function gitOn(cwd: string, args: string[], files: string[]): string {
+  const out: string[] = [];
+  for (let i = 0, n = 0; i < files.length; i = n) {
+    for (let size = 0; n < files.length && (n === i || size + files[n].length < 20_000); n++) size += files[n].length + 3;
+    out.push(git(cwd, ...args, "--", ...files.slice(i, n)));
+  }
+  return out.filter(Boolean).join("\n");
+}
 
 /** The main checkout of the repo a folder stands in: every worktree shares its `.git`. */
 export const mainRoot = (cwd: string): string => dirname(resolve(cwd, git(cwd, "rev-parse", "--git-common-dir")));

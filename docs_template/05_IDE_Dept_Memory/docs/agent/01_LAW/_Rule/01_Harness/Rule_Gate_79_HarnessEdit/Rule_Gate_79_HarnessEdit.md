@@ -1,11 +1,11 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 13
+version: 14
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v13 #7b119d8a386f
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v14 #456c19bea57b
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
 
@@ -47,9 +47,11 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
    done (how: `Skill_Harness_RuleGate` §7). The app checks it, then a hidden agent that can only read holds it against what the
    requester typed: did they decide this, does it do more than they said, does it open a hole. Passed ⇒ the app merges it and
    brings every repo up. Not passed ⇒ the reason comes by letter and the agent fixes it in the same folder; after three times it
-   is set aside and the requester is told in one line. No words of theirs ⇒ it stays there as a proposal. The requester presses
-   nothing and is asked nothing; when they want a merged change out, the agent takes it out the same way. The agent never merges
-   such a change itself and never writes a verdict.
+   is set aside and the requester is told in one line. No words of theirs ⇒ it stays there as a proposal. Passed, but the reader
+   is not sure enough of it ⇒ the letter holds one question: the agent puts it to the requester word for word, as the last line of a
+   reply, and once they answered runs `zemory gates answer <id>`: a yes merges it, a no sets it aside. The requester
+   presses nothing and is asked nothing else; when they want a merged change out, the agent takes it out the same way. The agent
+   never merges such a change itself and never writes a verdict.
 
 ## Example
 - Situation: an agent thinks HS "should" have one more shelf for a set's starter files.
@@ -73,10 +75,11 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 - A law, a constitution or guard code (Do 6): the guard blocks a write, move or delete of one outside its own folder, and a merge,
   cherry-pick, revert or hard reset that brings one in; the commit hook refuses a commit that carries one. One that came in unread
   goes nowhere: `zemory sync` holds back the sets that carry it and names it, and a push is blocked, until it is handed in or put
-  back as it was read. Only the app starts a review and writes its ledger. No flag and no quoted words open these; `zemory gates
-  off` does, for the day the review itself breaks, and runs only once the requester typed `tắt cổng` in that session. What the
-  remote holds was read where it was made. The reader can be wrong: every review stands in the app with its reason, and can be
-  taken out.
+  back as it was read. Only the app starts a review and writes its ledger. The answer to its question counts only as the
+  requester typed it: while that question was the last one put to them, or with the code it carries. No flag and no quoted words
+  open these; `zemory gates off` does, for the day the review itself breaks, and runs only once the requester typed `tắt cổng` in
+  that session. What the remote holds was read where it was made. The reader can be wrong: every review stands in the app with its
+  reason, and can be taken out.
 - The rest of HS, and a law while the review is off: the guard reads what the requester typed in the session's transcript, and a quote of their words relayed into it that Global
   Memory holds as their own turn in the session it names, and blocks every write, move or delete of a part of HS
   they have not decided, a merge, cherry-pick, revert or hard reset that brings one in, and `zemory gates learn` on it. The

@@ -76,12 +76,15 @@ const PRESSES = /(?<![\p{L}\p{N}])(?:sao\s+(?:\S+\s+){0,2}(?:chưa|không|ko|k)|
 const YES = /^(?:[^\p{L}\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\d+(?=[.)]))(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*(?:(?:giữ|làm|sửa|cứ|tự làm)(?:\s+(?:đi|luôn|liền|ngay|lẹ|nhanh|hết|cả|tất|toàn|bộ|hai|ba|bốn|\d+(?:\s*[-–,]\s*\d+)*|với|và|cái|mấy|các|những|mục|câu|việc|hướng|cách|phương|án|luật|skill|[A-H]|đó|đấy|này|kia|trên|nó|vậy|thế|như|theo|đúng|y|đề|xuất|nghị|kế|hoạch|m|mày|mi|bạn|t|tao|tui|nói|trình|cho|giúp|dùm|giùm|nha|nhé|nhen|nhá|nè|á|ạ|ha|hen|chứ|má|mẹ|cha|trời|dm+|đm+|lại|mà|làm|sửa|thôi|được|dc|đc))*(?:\s+(?:trừ|rồi|xong)(?=\s)[^,.;\n]*)?\s*(?=[^\p{L}\p{N}\s]|$)|ok\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\s+(?:duyệt|đồng ý|ok\p{L}*|chốt)|yes|yep|go|agreed?|approved?|sure|[^,.;\n]{1,40}\s(?:thì|là|cũng)\s+(?:dc|đc|được|ok))(?![\p{L}\p{N}])/iu;
 const YES_IN = /(?<![\p{L}\p{N}])(?:ok\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)(?![\p{L}\p{N}])/iu;
 const YES_ALL = /(?<![\p{L}\p{N}])(?:ok\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|trả (?:về|lại)|khôi phục|approve|restore|revert)\s+(?:[^\s,.;]+\s+)?(?:hết|cả|tất cả|toàn bộ|all)(?![\p{L}\p{N}])/iu;
+const SAID_YES = /(?<!(?<![\p{L}\p{N}])(?:(?:ai|đâu|tưởng|nếu)\s+(?:\S+\s+){0,3}|(?:m|mày|mi|nó|bạn|không|ko|k|chưa)\s+))(?<![\p{L}\p{N}])(?!.*(?<![\p{L}\p{N}])(?:đâu|bao giờ|(?:hồi|khi|lúc|bữa|chỗ|câu) nào|chưa)(?![\p{L}\p{N}]))đã\s+(?:nói|bảo|gõ|kêu|trả lời)\s+(?:là\s+)?(?:ok\p{L}*|duyệt|đồng ý|được|dc|đc|chốt|(?:làm|sửa)(?:\s+(?:đi|luôn|liền|hết|rồi|mà|má|nha|dm+))*[\s\p{P}]*$)(?![\p{L}\p{N}])/iu;
 const HOLDS_BACK = /(?<![\p{L}\p{N}])(?:trừ|khoan|đừng|bỏ|chưa|except|wait)(?![\p{L}\p{N}])/iu;
 const EXPLICIT = /(?<![\p{L}\p{N}])(?:duyệt|đồng ý|approved?)(?![\p{L}\p{N}])/iu;
 const NOPE = /^[^\p{L}\p{N}]*(?:không|ko|k|chưa|đừng|thôi|no|nope)(?![\p{L}\p{N}])/iu;
 const OFFERS = /\?[\s*_)"”]*$|(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
 const ASKED_IN = /(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?/iu;
 const ON_HS = /(?<![\p{L}\p{N}])(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)\s+(?:\S+\s+){0,2}(?:HS|harness|luật|phép kiểm|skill|laws?|rules?)(?![\p{L}\p{N}])/iu;
+const HS_SUBJECT = /(?<![\p{L}\p{N}])(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)\s+(?:\S+\s+){0,2}(?:HS|harness|luật|phép kiểm|skill|laws?|rules?)(?![\p{L}\p{N}])\s+(?!(?:này|đó|kia|trên|như|theo|vậy|không|ko|chưa|nhé|luôn|chứ|thì|và|hay|hoặc)(?![\p{L}\p{N}]))\p{L}{2,}/iu;
+const COMMON = /^(?:bạn|mình|tôi|t|m|ai|có|không|ko|chưa|cho|để|và|hay|hoặc|là|thì|mà|này|đó|kia|các|mọi|những|từng|mỗi|một|hai|ba|bốn|năm|theo|như|về|của|trong|ngoài|trên|dưới|ở|khi|nào|gì|với|lại|đang|sẽ|đã|được|bị|từ|tới|đến|thế|sao|vậy|nhé|luôn|chỉ|cũng|phải|nên|cần|muốn|mới|cũ|thêm|bỏ|sửa|đổi|siết|nới|chặn|cấm|kiểm|duyệt|làm|việc|điều|đề|xuất|luật|skill|hs|harness|cổng|chốt|phép|agent|repo|người|dùng|the|a|an|of|to|and|or|is|are|in|on|for|this|that|it|its|with|by|be|as|no|not|rule|law)$/u;
 const LAW_WORD = /(?<![\p{L}\p{N}])(?:HS|harness|luật|luat|skills?|hooks?|cổng|chốt|phép kiểm|quy tắc|quy trình|gates?|laws?|rules?)(?![\p{L}\p{N}])/iu;
 const BROAD = /(?<![\p{L}\p{N}])(?:(?:hết|mọi|tất cả|toàn bộ|từng|các|mấy|những)\s+(?:(?:cả|các|mấy|cái|những|bộ)\s+)*(?:HS|harness|luật|skills?|hooks?|cổng)(?!\s+(?:này|đó|kia|trên))|(?:HS|luật|skill)\s+(?:nào|hết)|(?:coi|xem|dò|kiểm|rà|tìm|còn)\s+(?:\S+\s+){0,3}cái nào|cái nào\s+(?:\S+\s+){0,2}(?:cần|lủng|sai|sót|thiếu|hở|chưa|còn))(?![\p{L}\p{N}])/iu;
 const DEMANDS = /(?<![\p{L}\p{N}])(?:(?:s[uử]a|ch[iỉ]nh|đổi|si[eế]t|nới|th[eê]m|bỏ|gỡ|xo[aá]|x[oó]a|vi[eế]t|ghi|cập nhật|bổ sung|gộp|tách|dời|chuyển|đụng|động|fix|tighten|loosen|change|edit|add|remove|drop|rewrite|update|restore|revert|merge|split|touch)|phải|cấm|tắt|bật|áp(?: dụng)?|đặt|chặn|đóng (?:thành|lại)|dựng|làm|trả (?:về|lại)|khôi phục|must|should)(?![\p{L}\p{N}])/iu;
@@ -99,13 +102,15 @@ const BY_LAW = /(?<![\p{L}\p{N}])(?:đúng|theo|đạt|hợp|bám)\s+(?:\S+\s+)?
 const EVERY = /(?<![\p{L}\p{N}])(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)(?![\p{L}\p{N}])/iu;
 const MANY = {"hai":2,"ba":3,"bốn":4,"mấy":5,"các":5,"những":5};
 const KIND = {"Rule":"(?:luật|luat|laws?|rules?)","Cons":"(?:hiến pháp|khung|điều|constitution|article)","Skill":"(?:skills?|quy trình)","Struc":"(?:cấu trúc|template|structure)","Slot":"(?:slots?|thư mục|folder|cấu trúc)"};
-const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them; an order of their last four messages, or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
+const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them, by its name or by its subject; an order of their last four messages, or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
 const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 const OPENED = /đã chốt sổ rồi tự \/clear bằng zemory next|^\s*(?:(?:Cần|Need)\s+[_A-Za-z][\w.-]*\s*:|[_A-Za-z][\w.-]*\s+nhờ\s*:)/u;
 const NOTE = "\u0001";
 const wordsOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x && x.type === "text").map((x) => x.text || "").join("\n") : "");
 const clausesOf = (t) => t.split(/,(?!\s*\d)|(?<!\d)\.|\.(?!\d)|[;!\n]+|->|⇒/).filter((c) => c.trim());
 const toThem = (texts) => texts.filter((t) => !t.startsWith(NOTE));
+const asksLine = (l) => /\?[\s*_)"”]*$/.test(l) || ASKED_IN.test(l);
+const subjectAsked = (text) => text.split("\n").filter((l) => asksLine(l) && HS_SUBJECT.test(l) && !FILE_IN.test(l) && !spokenOf(l).length).join("\n");
 function lettersDir() {
     const db = (process.env.GLOBAL_MEMORY_DB || "").trim(), home = path.join(os.homedir(), ".zemory");
     let dir = db ? path.dirname(db) : home;
@@ -369,8 +374,27 @@ function marksOf(part) {
     catch { /* a part not on disk has no marks */ }
     return ids.size ? new RegExp("(?<![\\p{L}\\p{N}-])(?:" + [...ids].join("|") + ")(?![\\p{L}\\p{N}-])", "iu") : null;
 }
+function topicsOf(text) {
+    const out = new Set();
+    for (const c of text.normalize("NFC").toLowerCase().split(/[^\p{L}\p{N} \t-]+/u)) {
+        const w = c.split(/[ \t-]+/).filter(Boolean);
+        w.forEach((x, i) => { if (i && !COMMON.test(x) && !COMMON.test(w[i - 1]))
+            out.add(w[i - 1] + " " + x); });
+    }
+    return out;
+}
+function isAbout(part, asked) {
+    const texts = [".md", ".vi.md"].map((x) => { try {
+        return fs.readFileSync(path.join(part.dir, part.name + x), "utf8");
+    }
+    catch {
+        return "";
+    } });
+    const head = topicsOf(texts.map((t) => t.split(/^## /m).slice(0, 2).join("\n")).join("\n")), whole = topicsOf(texts.join("\n")), topics = [...topicsOf(asked)];
+    return topics.some((t) => head.has(t)) || topics.filter((t) => whole.has(t)).length > 1;
+}
 function offerOf(text, names, marks = null) {
-    const lines = text.split("\n"), asks = lines.filter((l) => /\?[\s*_)"”]*$/.test(l) || ASKED_IN.test(l));
+    const lines = text.split("\n"), asks = lines.filter(asksLine);
     if (OFFERS.test(text) && names(text) && (!asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length))))
         return true;
     // every report speaks of a skill's rules, so a mark alone asks nothing: the question is about changing HS and names it, or heads the list that does
@@ -435,7 +459,7 @@ function decidedPart(part, talk) {
         if (!offered || /\?\s*$/.test(typed) || clauses.some((c) => (HOLDS_BACK.test(c) || REFUSES.test(c)) && (at(c) || !others(c))))
             return false;
         const kept = clauses.map((c) => { const m = HOLDS_BACK.exec(c); return m ? (/\p{L}{4,}|\d/u.test(c.slice(m.index + m[0].length)) ? c.slice(0, m.index) : "") : c; }).join("\n"); // "all but law 29"
-        return (at(kept) || !others(kept)) && !ASKS.test(kept.trim()) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
+        return (at(kept) || !others(kept)) && !ASKS.test(kept.trim()) && (YES.test(typed) || clauses.some((c) => (YES_ALL.test(c) || SAID_YES.test(c)) && !REFUSES.test(c) && !ASKS.test(c)));
     });
 }
 const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
@@ -585,8 +609,14 @@ function standsOn(file, talk, tail, part) {
         const orders = clausesOf(typed).some((c) => named(c) && !ASKS.test(c) && (CHANGE.test(c) || YES_IN.test(c)));
         const answers = free && (all !== talk || i >= talk.length - 8) && (!ask || (about(ask) && said(all[i]).some(puts)) || BARE.test(typed)) && near.some((t) => said(t).some(puts));
         const others = new Set(shown.flatMap(({ s }) => s.split("\n")).filter((l) => holdsQuote(quotesOf(l))(typed)).flatMap(spokenOf));
+        const under = shown.filter(({ at }) => all !== talk || at > i).flatMap(({ s, at }) => s.split("\n").filter((l) => { const holds = holdsQuote(quotesOf(l)); return holds(typed) && !(all === talk && talk.slice(i + 1, at).some((t) => holds(t.typed))); }));
+        const own = [...spokenOf(part.name), (/_0*(\d+)_/.exec(part.name) || ["", ""])[1]]; // as spokenOf gives a part: its number, or a skill's host name
+        const more = under.flatMap((l) => spokenOf(l.slice(0, l.search(/[«“"]/)))).some((n) => !own.includes(n)); // the same yes, shown under another part too
+        const cut = typed.split(/->|⇒/), reply = (cut.length > 1 ? cut.slice(1).join("\n") : typed).trim(); // the question copied, their answer after an arrow
+        const agrees = free && (all !== talk || i >= talk.length - 8) && !more && isAbout(part, subjectAsked(cut.length > 1 ? cut[0] : ask)) && !ASKS.test(reply) && (YES.test(reply) || clausesOf(reply).some((c) => SAID_YES.test(c))) &&
+            !clausesOf(reply).some((c) => HOLDS_BACK.test(c) || REFUSES.test(c));
         const subject = free && !BROAD.test(typed) && others.size <= 3 && (all === talk ? i >= talk.length - 4 : sent) && near.some((t) => LAW_WORD.test(t.typed)) && on.some((c) => DEMANDS.test(c) && !HOLDS_OFF.test(c) && !plain.test(c) && !BY_LAW.test(c)) && !all.slice(i).some(forbids);
-        return (orders || answers || subject) && !all.slice(i + 1).some((t) => takesBack(t.typed, names, true));
+        return (orders || answers || agrees || subject) && !all.slice(i + 1).some((t) => takesBack(t.typed, names, true));
     });
 }
 function undecided(paths, transcript) {

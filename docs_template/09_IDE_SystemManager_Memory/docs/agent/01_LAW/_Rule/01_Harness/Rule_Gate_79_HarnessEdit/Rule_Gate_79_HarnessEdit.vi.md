@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
@@ -40,9 +40,10 @@ repo không bao giờ sửa bản chép.
    thư mục riêng, không bao giờ ở nhánh chính, và nộp một lần khi xong cả việc (cách làm: `Skill_Harness_RuleGate` §7). App kiểm bằng
    máy, rồi một agent ẩn chỉ đọc được, đối chiếu với lời người dùng gõ: họ có quyết việc này không, có làm quá lời họ không, có mở
    lỗ nào không. Đạt ⇒ app gộp và đưa mọi repo lên bản mới. Không đạt ⇒ lý do về bằng thư, agent sửa tiếp trong thư mục đó; quá ba
-   lần thì để riêng và báo người dùng một dòng. Không có lời của họ ⇒ nằm lại đó làm đề xuất. Người dùng không phải bấm gì, không bị
-   hỏi gì; họ muốn bỏ một thay đổi đã gộp thì agent gỡ ra cũng bằng đường này. Agent không bao giờ tự gộp thay đổi như vậy, không bao
-   giờ tự viết kết quả chấm.
+   lần thì để riêng và báo người dùng một dòng. Không có lời của họ ⇒ nằm lại đó làm đề xuất. Đạt nhưng agent ẩn chưa đủ chắc ⇒ thư
+   mang đúng một câu hỏi: agent đưa nguyên văn câu đó cho người dùng ở dòng cuối câu trả lời, họ đáp rồi thì chạy
+   `zemory gates answer <id>`: đồng ý thì gộp, không thì để riêng. Ngoài ra người dùng không phải bấm gì,
+   không bị hỏi gì; họ muốn bỏ một thay đổi đã gộp thì agent gỡ ra cũng bằng đường này. Agent không bao giờ tự gộp thay đổi như vậy, không bao giờ tự viết kết quả chấm.
 
 ## Ví dụ
 - Tình huống: agent thấy HS "nên có" thêm một kệ để chứa file khởi đầu của một bộ mẫu.
@@ -62,9 +63,10 @@ repo không bao giờ sửa bản chép.
 - Luật, hiến pháp hay mã canh giữ (Do 6): guard chặn mọi lần ghi, dời, xoá chúng ở ngoài thư mục riêng, và mọi lệnh merge, cherry-pick,
   revert, reset cứng kéo chúng vào; chốt lúc commit từ chối commit mang chúng. Phần nào lọt vào mà chưa ai đọc thì không đi đâu cả:
   `zemory sync` giữ lại các bộ mang nó và nêu tên, push bị chặn, tới khi nó được nộp hoặc được trả về đúng bản đã đọc. Chỉ app mở lượt
-  chấm và ghi sổ lượt chấm. Không cờ, không câu trích nào mở được các chốt này; `zemory gates off` thì được, cho ngày chính cổng bị hỏng,
-  và chỉ chạy khi người dùng đã gõ `tắt cổng` trong phiên đó. Phần đã có ở remote thì đã được đọc ở nơi nó được làm ra. Người chấm có thể sai: lượt nào cũng
-  nằm trong app kèm lý do, và gỡ ra được.
+  chấm và ghi sổ lượt chấm. Câu đáp cho câu hỏi của nó chỉ tính khi chính người dùng gõ: lúc câu hỏi đó là câu cuối cùng họ được hỏi,
+  hoặc có kèm mã của nó. Không cờ, không câu trích nào mở được các chốt này; `zemory gates off` thì được, cho ngày chính cổng bị hỏng,
+  và chỉ chạy khi người dùng đã gõ `tắt cổng` trong phiên đó. Phần đã có ở remote thì đã được đọc ở nơi nó được làm ra. Người chấm có
+  thể sai: lượt nào cũng nằm trong app kèm lý do, và gỡ ra được.
 - Phần còn lại của HS, và cả luật khi cổng đang tắt: guard đọc lời người dùng gõ trong phiên, cùng câu trích nguyên văn lời họ được chuyển vào phiên mà Global Memory có là lượt của
   chính họ ở phiên được nêu, và chặn mọi lần ghi, dời, xoá một phần HS họ chưa quyết, mọi lệnh merge, cherry-pick,
   revert, reset cứng kéo thay đổi của phần đó vào, và `zemory gates learn` lên phần đó. Chốt lúc commit hỏi lại y như vậy với những

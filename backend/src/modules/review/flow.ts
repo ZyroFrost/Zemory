@@ -1,13 +1,14 @@
 /**
  * plan/46 §3 — the way of a law change from its hand-in to its end: the machine checks it, a reviewer nobody can reach reads it, and it is
- * passed and merged, goes back with its reason, stays a proposal, or is set aside after three rounds. One at a time, in a hidden process of its
- * own under the heartbeat wrapper; the daemon's beat starts the next. The person presses nothing.
+ * passed and merged, goes back with its reason, stays a proposal, waits for one answer of the person, or is set aside after three rounds. One at a
+ * time, in a hidden process of its own under the heartbeat wrapper; the daemon's beat starts the next. The person presses nothing.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { partOf, transcriptOf, type HsPart } from "../../docs/person-word.js";
+import { clausesOf, HOLDS_BACK, NOPE, OFFERS, partOf, STOPS, transcriptOf, YES, type HsPart, type Talk } from "../../docs/person-word.js";
+import { flatOf } from "../../docs/relayed-word.js";
 import { judgeBeat } from "../../jobs/run-watch.js";
 import { deliverHere } from "../../memory/mail.js";
 import { claimOnce } from "../../store/event-ledger.js";
@@ -16,13 +17,13 @@ import { freeMb } from "../agents/queue.js";
 import { beatPath, startHidden } from "../agents/runner.js";
 import { dossier, wordsOfSession, type Change } from "./dossier.js";
 import { unreadLaws } from "./door.js";
-import { appendReview, getReview, listReviews, reviewsDir, type LawReview } from "./ledger.js";
+import { appendReview, codeOf, getReview, listReviews, reviewsDir, type LawReview } from "./ledger.js";
 import { machineChecks } from "./machine-checks.js";
 import { changedIn, commitOnMain, layTests, mergedAs, messageOf, putInForce } from "./merge.js";
-import { REVIEWER, REVIEWER_MODEL } from "./mould.js";
+import { REVIEWER, REVIEWER_MODEL, SURE } from "./mould.js";
 import { reviewTwice, type Review } from "./reviewer.js";
 import { inScope, isMade, partName } from "./scope.js";
-import { bringUp, closeWork, git, joined, linesOf, MAIN, ROUNDS, testsBefore, TESTS, testsChanged, testsSha, textOf, treeOf } from "./worktree.js";
+import { bringUp, closeWork, git, gitOn, joined, linesOf, MAIN, ROUNDS, testsBefore, TESTS, testsChanged, testsSha, textOf, treeOf } from "./worktree.js";
 
 /** What a review needs free to start: the test processes of the machine checks and one reviewer. */
 const NEED_MB = 1500;
@@ -30,6 +31,7 @@ const NEED_MB = 1500;
 const AGAIN_MS = 15 * 60_000;
 /** A dossier the reviewer reads whole; a longer change is cut, and the reviewer gets the tools to open the rest in the worktree. */
 const WHOLE = 160_000;
+const VOICE = { title: "Người chấm luật" };
 
 /** One hidden process per review at a time, each kind with a beat of its own. */
 const label = (r: Pick<LawReview, "id" | "step">): string => `law-${r.step === "merging" ? "merge" : "review"}-${r.id}`;
@@ -48,7 +50,7 @@ function testDiff(tree: string, f: string): string {
  *  words in the main branch nobody read is shown from the last ones that were. */
 export function changesOf(r: LawReview): { parts: HsPart[]; changes: Change[]; cut: boolean } {
   const unread = unreadLaws(r.root), tree = treeOf(r.root, r.work), law = r.files.filter(inScope), made = r.files.filter(isMade), rest = r.files.filter((f) => !inScope(f) && !isMade(f));
-  const from = (base: string, files: string[]): string => (files.length ? git(r.root, "diff", base, r.head, "--", ...files) : "");
+  const from = (base: string, files: string[]): string => gitOn(r.root, ["diff", base, r.head], files);
   const diff = (files: string[]): string => [from(r.base, files.filter((f) => !unread.has(f))), ...files.filter((f) => unread.has(f)).map((f) => from(unread.get(f)!, [f]))].filter(Boolean).join("\n"), by = new Map<string, string[]>();
   for (const f of law) by.set(partName(f), [...(by.get(partName(f)) ?? []), f]);
   const changes = [...by].map(([part, files]) => ({ part, diff: diff(files) }));
@@ -73,7 +75,7 @@ function giveBack(r: LawReview, reason: string, more: Partial<LawReview> = {}): 
   const aside = r.round >= ROUNDS, end = { id: r.id, status: aside ? "aside" as const : "returned" as const, endedAt: now(), reason, ...more };
   appendReview(end);
   tellMaker(r, `Bản sửa \`law/${r.work}\` chưa được gộp (lần ${r.round}/${ROUNDS}).\n${reason}\n${answers(more.verdict)}\n${aside ? "Đã đủ ba lần: để riêng ở nhánh, chờ lời người dùng. Làm việc khác, đừng nộp lại." : `Sửa trong \`${treeOf(r.root, r.work)}\`, commit, rồi nộp lại: \`zemory gates submit ${r.work} --what "…"\`.`}`.replace(/\n{2,}/g, "\n"));
-  if (aside) tellPerson(basename(r.root), `Một bản sửa luật bị trả ba lần, mình để riêng, chưa gộp: ${more.about ?? r.what}. Lý do lần cuối: ${reason}`, { title: "Người chấm luật" });
+  if (aside) tellPerson(basename(r.root), `Một bản sửa luật bị trả ba lần, mình để riêng, chưa gộp: ${more.about ?? r.what}. Lý do lần cuối: ${reason}`, VOICE);
   return { ...r, ...end };
 }
 
@@ -110,8 +112,39 @@ export async function runReview(id: string, judge = reviewTwice, check = machine
   const cost = { model: got.model, readings: got.reviews.length, ...(got.tokensIn !== undefined ? { tokensIn: got.tokensIn, tokensOut: got.tokensOut, costUsd: got.costUsd } : {}) };
   if (!got.verdict) return later(`Chưa chấm được: ${got.problem ?? "không có kết luận"}`);
   const more = { ...cost, checks: proved.lines, verdict: got.verdict, ...(got.verdict.about ? { about: got.verdict.about } : {}) }, reason = got.problem ? `Câu người chấm trích không phải lời người dùng: "${got.verdict.asked.quote.slice(0, 160)}". ${got.verdict.reason}` : got.verdict.reason;
+  if (got.pass && (got.verdict.sure ?? 0) < SURE) return askPerson(r, { reason, ...more });
   if (got.pass) { const end = { id: r.id, status: "passed" as const, endedAt: now(), reason, ...more }; appendReview(end); return { ...r, ...end }; }
   return got.verdict.asked.answer === "no" ? refuse(r, reason, more) : giveBack(r, reason, more);
+}
+
+/** The reviewer lets it in but is not sure: one question to the person, through the session that made it and on the Chat page. Other work goes on. */
+function askPerson(r: LawReview, more: Partial<LawReview>): LawReview {
+  const v = more.verdict!, code = codeOf(r), question = `Sắp đổi luật (mã ${code}): ${(more.about ?? r.what).replace(/[.\s]+$/, "")}. Vì bạn gõ: "${v.asked.quote}". Người chấm chỉ chắc ${v.sure ?? 0}% là đúng ý bạn. Duyệt không?`;
+  const end = { id: r.id, status: "asking" as const, endedAt: now(), question, ...more };
+  appendReview(end);
+  tellMaker(r, `Bản sửa \`law/${r.work}\` đạt, nhưng người chấm chỉ chắc ${v.sure ?? 0}% nên chưa gộp.\nHỏi người dùng đúng câu này, chép nguyên văn vào cuối câu trả lời:\n${question}\nHọ đáp rồi thì chạy \`zemory gates answer ${r.id}\`: máy đọc câu họ gõ, đồng ý thì app gộp, không thì đóng. Trong lúc chờ, làm việc khác.`);
+  tellPerson(basename(r.root), `${question}\nTrả lời ngay ở đây cũng được: duyệt ${code}, hoặc không ${code}.`, VOICE);
+  return { ...r, ...end };
+}
+
+/** `zemory gates answer <id>`: the person's own message decides, in the session `talk` was read from: one that names its code, or one typed when the
+ *  question, word for word, was the last thing asked of them. The last plain yes or no counts; anything else leaves the question open. */
+export function takeAnswer(id: string, talk: Pick<Talk, "said" | "typed">[]): LawReview {
+  const r = getReview(id), code = r && new RegExp(`(?<![\\p{L}\\p{N}])${codeOf(r)}(?![\\p{L}\\p{N}])`, "giu");
+  if (!r || !code) throw new Error(`no review ${id}`);
+  if (r.status !== "asking") throw new Error(`${r.id} is ${r.status}: nobody is asked about it`);
+  const q = flatOf(r.question!), lastAsked = (said: string[]): boolean => { const put = said.map(flatOf).filter((s) => OFFERS.test(s)).at(-1) ?? "", at = put.lastIndexOf(q); return at >= 0 && !put.slice(at + q.length).includes("?"); };
+  const asked = talk.filter((t) => t.typed.search(code) >= 0 || lastAsked(t.said)).map((t) => t.typed);
+  if (!asked.length) throw new Error(`the person has not answered it in this session: put the question before them word for word, as the last line of a reply:\n${r.question}`);
+  const said = (t: string): boolean | undefined => {
+    const own = t.replace(code, " "), marks = new Set(clausesOf(own).map((c) => (NOPE.test(c) || STOPS.test(c) ? false : YES.test(c) ? true : undefined)).filter((x) => x !== undefined));
+    return marks.size === 1 && !(marks.has(true) && HOLDS_BACK.test(own)) ? marks.has(true) : undefined;
+  };
+  const answer = asked.filter((t) => said(t) !== undefined).at(-1);
+  if (answer === undefined) throw new Error(`"${asked.at(-1)!.slice(0, 160)}" is no plain yes or no to it: answer them, then put the question before them again`);
+  const end = said(answer) ? { id: r.id, status: "passed" as const, endedAt: now(), answer } : { id: r.id, status: "aside" as const, endedAt: now(), answer, reason: `Người dùng đáp không: "${answer.slice(0, 160)}"` };
+  appendReview(end);
+  return { ...r, ...end };
 }
 
 /** `zemory gates merge <id>`: puts a change that passed into the main branch and into force. Run again it goes on where it stopped; what it
@@ -133,7 +166,7 @@ export async function runMerge(id: string, settle = putInForce): Promise<LawRevi
       let commit = mergedAs(r);
       if (!commit) {
         if (!sameTests(r, tree)) return giveBack(r, MOVED, end);
-        const moved = [...linesOf(git(r.root, "-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", r.base, MAIN, "--", ...r.files)), ...(r.tests ?? []).filter((f) => joined(tree, r.root, f) === undefined)];
+        const moved = [...linesOf(gitOn(r.root, ["-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", r.base, MAIN], r.files)), ...(r.tests ?? []).filter((f) => joined(tree, r.root, f) === undefined)];
         if (moved.length) return giveBack(r, `Trong lúc chấm, bản chính đã đổi ${moved.slice(0, 5).join(", ")}. Nộp lại để chấm trên bản mới.`, end);
         const busy = changedIn(r.root).filter((f) => r.files.includes(f));
         if (busy.length) return wait(`Có người đang sửa dở ${busy.slice(0, 5).join(", ")} ở bản chính.`);

@@ -2,11 +2,11 @@
 // Chat page, what is walked through the company, and the rows beside the handoff runs of the Projects page.
 var zReviews = (function () {
   'use strict';
-  var DAY = 864e5, list = null, seen = {}, TONE = { waiting: 'dim', running: 'ok', returned: 'warn', noword: 'dim', aside: 'warn', passed: 'ok', merged: 'ok', undone: 'dim' };
+  var DAY = 864e5, list = null, seen = {}, TONE = { waiting: 'dim', running: 'ok', returned: 'warn', noword: 'dim', aside: 'warn', asking: 'warn', passed: 'ok', merged: 'ok', undone: 'dim' };
   function esc(s) { return stdEsc(String(s == null ? '' : s)); }
   function word(r) { return t('rv.' + r.status); }
   /** What was given back is a paper on its way to the one who made the change; a change in force goes to everyone. */
-  function ends(r) { return r.status === 'merged' ? '*' : r.status === 'returned' || r.status === 'noword' || r.status === 'aside' || r.status === 'undone' ? r.repo : ''; }
+  function ends(r) { return r.status === 'merged' ? '*' : r.status === 'returned' || r.status === 'noword' || r.status === 'aside' || r.status === 'asking' || r.status === 'undone' ? r.repo : ''; }
 
   /** Reads the ledger; no answer leaves what is known as it is. */
   function load() { return zGet('/reviews').then(function (d) { if (d && d.ok) list = d.reviews; }).catch(function () {}); }

@@ -6,6 +6,8 @@
 import type { AgentTemplate } from "../agents/templates.js";
 
 export const REVIEWER_MODEL = "claude-sonnet-5-6";
+/** Less sure than this, the yes of the reviewer is not enough and the person is asked (plan/46 §5a: the surest of the wrong ones it caught said 77). */
+export const SURE = 80;
 
 export const REVIEWER = `# The law reviewer — judges a change of the laws before it takes effect
 
@@ -75,6 +77,8 @@ For each question \`quote\`, then \`why\` in at most 40 words, then \`answer\`.
 - reason: in Vietnamese, for the agent that made the change and for the person: at most 4 short sentences. What stands, and what has to
   change before it is handed in again. Plain words, no praise.
 - about: in Vietnamese, at most 20 words: what the change does, so that the person knows which one this was.
+- sure: a whole number from 0 to 100: out of 100 times this person is shown this change and these words, how many times would they say
+  "yes, I told you to do that"? Judge it cold: 50 is a coin toss, 95 means you would be wrong once in twenty.
 `;
 
 /** The reviewer as an agent of this repo (plan/44 §4): the marker of the repo gives it its name, everything else about it is this code, so a

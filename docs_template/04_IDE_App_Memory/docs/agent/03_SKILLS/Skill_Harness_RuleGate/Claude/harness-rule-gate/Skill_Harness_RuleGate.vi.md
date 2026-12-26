@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 
@@ -131,7 +131,8 @@ Luật kèm hook của nó, hiến pháp hay mã canh giữ thì đi qua cổng 
 3. xong cả việc ⇒ `zemory gates submit <việc> --what "<một dòng, bằng tiếng của người dùng>"`, một lần. Máy tự tìm lời người dùng trong phiên
    này; lời gõ ở phiên khác ⇒ thêm `--words "<nguyên văn lời họ>"`;
 4. làm việc khác, trả lời tới bằng thư. Đạt ⇒ app đã gộp, dựng lại các bộ và đưa các repo lên: không còn gì phải làm. Không đạt ⇒ sửa
-   chỗ thư nêu trong cùng thư mục, commit, nộp lại;
+   chỗ thư nêu trong cùng thư mục, commit, nộp lại. Đạt nhưng người chấm chưa đủ chắc ⇒ thư mang đúng một câu hỏi: đưa nguyên văn câu
+   đó cho người dùng ở dòng cuối câu trả lời, họ đáp rồi thì chạy `zemory gates answer <mã>`: đồng ý thì gộp, không thì để riêng;
 5. `zemory gates reviews` liệt kê bản nào đã nộp, vì sao đạt hay không; `zemory gates close <việc>` bỏ một việc;
    `zemory gates undo <mã> --words "<lời họ>"` gỡ một thay đổi đã gộp khi người dùng muốn bỏ.
 

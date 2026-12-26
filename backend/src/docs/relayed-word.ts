@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { shownLetters } from "./person-letter.js";
-import { ASKS, BARE, BARS, BROAD, BY_LAW, CHANGE, DEMANDS, FILE_IN, HOLDS_OFF, LAW_WORD, LEAVES, LOG_LINE, OFFERS, OPENED, PRESSES, REFUSES, YES_IN, clausesOf, decidedPart, marksOf, namer, offerOf, partOf, scriptOf, spokenOf, takesBack, talkOf, toThem, transcriptOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
+import { ASKS, BARE, BARS, BROAD, BY_LAW, CHANGE, DEMANDS, FILE_IN, HOLDS_BACK, HOLDS_OFF, LAW_WORD, LEAVES, LOG_LINE, OFFERS, OPENED, PRESSES, REFUSES, SAID_YES, YES, YES_IN, clausesOf, decidedPart, isAbout, marksOf, namer, offerOf, partOf, scriptOf, spokenOf, subjectAsked, takesBack, talkOf, toThem, transcriptOf, wordsOf, type HsPart, type Row, type Talk } from "./person-word.js";
 
 /** A session title as zemory gives it: <Repo>_<Brand>_<d-m-yyyy>, with the day's counter. */
 export const SESSION_NAME = /(?<![\w-])[A-Za-z][\w-]*_(?:Claude|Codex)_\d{1,2}-\d{1,2}-\d{4}(?:_\d+)?(?![\w-])/g;
@@ -126,9 +126,11 @@ export function quotedIn(file: string, talk: Talk[], shown: Array<{ s: string; a
 /** The agent read their yes where the machine did not, and shows it: ONE line names the part and quotes their words. A block is a reminder, not a lock (the
  *  person 25/12), and no hole either ("lỡ có con nào nhắc xong vẫn sai thì sao"). Five ways were measured on 113 real tries, 34 + 4 of them never used to
  *  shape this one: a reminder that lets the second try through, or takes any quote, opens every change nobody approved; the machine's reading alone asks
- *  again for half of what they had approved. A real approval stands 0 to 2 messages back, 6 at most. So the quoted words must be one of three:
+ *  again for half of what they had approved. A real approval stands 0 to 2 messages back, 6 at most. So the quoted words must be one of four:
  *   - an order that names the part;
  *   - an answer, of their last eight messages, to a text that put it before them or left it to them;
+ *   - a yes, as near as that, to a question that gave the change by its subject and named no part: for the one part the agent names under it, which
+ *     must be about that subject by its own title and first lines (25/12: such a yes was refused three times running, and they were asked again);
  *   - an order about HS by its subject ("chỉnh lại luật này, …"), of their last four messages or of a letter, where the talk is of a law, a skill, a hook:
  *     never an order about all of it, never for more than three parts, never when they forbid changing laws there or later.
  *  Nothing typed later takes them back. What they mean is the agent's to read; the closing reply then names the part with those words (turn-reading.ts). */
@@ -145,8 +147,14 @@ export function standsOn(file: string, talk: Talk[], tail: string[], part: HsPar
     const orders = clausesOf(typed).some((c) => named(c) && !ASKS.test(c) && (CHANGE.test(c) || YES_IN.test(c)));
     const answers = free && (all !== talk || i >= talk.length - 8) && (!ask || (about(ask) && said(all[i]).some(puts)) || BARE.test(typed)) && near.some((t) => said(t).some(puts));
     const others = new Set(shown.flatMap(({ s }) => s.split("\n")).filter((l) => holdsQuote(quotesOf(l))(typed)).flatMap(spokenOf));
+    const under = shown.filter(({ at }) => all !== talk || at > i).flatMap(({ s, at }) => s.split("\n").filter((l) => { const holds = holdsQuote(quotesOf(l)); return holds(typed) && !(all === talk && talk.slice(i + 1, at).some((t) => holds(t.typed))); }));
+    const own = [...spokenOf(part.name), (/_0*(\d+)_/.exec(part.name) || ["", ""])[1]]; // as spokenOf gives a part: its number, or a skill's host name
+    const more = under.flatMap((l) => spokenOf(l.slice(0, l.search(/[«“"]/)))).some((n) => !own.includes(n)); // the same yes, shown under another part too
+    const cut = typed.split(/->|⇒/), reply = (cut.length > 1 ? cut.slice(1).join("\n") : typed).trim(); // the question copied, their answer after an arrow
+    const agrees = free && (all !== talk || i >= talk.length - 8) && !more && isAbout(part, subjectAsked(cut.length > 1 ? cut[0] : ask)) && !ASKS.test(reply) && (YES.test(reply) || clausesOf(reply).some((c) => SAID_YES.test(c))) &&
+      !clausesOf(reply).some((c) => HOLDS_BACK.test(c) || REFUSES.test(c));
     const subject = free && !BROAD.test(typed) && others.size <= 3 && (all === talk ? i >= talk.length - 4 : sent) && near.some((t) => LAW_WORD.test(t.typed)) && on.some((c) => DEMANDS.test(c) && !HOLDS_OFF.test(c) && !plain.test(c) && !BY_LAW.test(c)) && !all.slice(i).some(forbids);
-    return (orders || answers || subject) && !all.slice(i + 1).some((t) => takesBack(t.typed, names, true));
+    return (orders || answers || agrees || subject) && !all.slice(i + 1).some((t) => takesBack(t.typed, names, true));
   });
 }
 

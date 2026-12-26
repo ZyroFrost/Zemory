@@ -9,10 +9,10 @@ import { reviewsDir } from "./door.js";
 import type { Verdict } from "./reviewer.js";
 
 /** waiting = handed in · running = the machine checks it or the reviewer reads it · returned = goes back with its reason · noword = nothing the
- *  person typed decides it, it stays a proposal · aside = came back three times · passed = may be merged · merged · undone = a later review took
- *  it out again. */
-export type ReviewStatus = "waiting" | "running" | "returned" | "noword" | "aside" | "passed" | "merged" | "undone";
-export const UNDER_WAY: ReviewStatus[] = ["waiting", "running", "passed"];
+ *  person typed decides it, it stays a proposal · aside = came back three times, or the person said no · asking = the reviewer lets it in but is not
+ *  sure enough: one question to the person decides · passed = may be merged · merged · undone = a later review took it out again. */
+export type ReviewStatus = "waiting" | "running" | "returned" | "noword" | "aside" | "asking" | "passed" | "merged" | "undone";
+export const UNDER_WAY: ReviewStatus[] = ["waiting", "running", "asking", "passed"];
 
 export interface LawReview {
   id: string;
@@ -56,6 +56,9 @@ export interface LawReview {
   about?: string;
   reason?: string;
   verdict?: Verdict;
+  /** what the person is asked when the reviewer is not sure enough, and what they typed to it */
+  question?: string;
+  answer?: string;
   model?: string;
   readings?: number;
   tokensIn?: number;
@@ -74,9 +77,10 @@ export const appendReview = (ev: Partial<LawReview> & { id: string }): void => a
 export const listReviews = (): LawReview[] => foldEvents<LawReview>(reviewsFile()).filter((r) => r.createdAt);
 export const reviewsOf = (root: string, work: string): LawReview[] => listReviews().filter((r) => r.work === work && r.root === root);
 export const newReviewId = newRunId;
+export const codeOf = (r: Pick<LawReview, "id">): string => r.id.slice(-4);
 
-/** One review by its id or a unique prefix of it. */
+/** One review by its id, a unique prefix of it, or its last four letters: the code the person is told. */
 export function getReview(id: string): LawReview | null {
-  const hits = listReviews().filter((r) => r.id.startsWith(id));
+  const hits = listReviews().filter((r) => r.id.startsWith(id) || codeOf(r) === id);
   return hits.find((r) => r.id === id) ?? (hits.length === 1 ? hits[0] : null);
 }

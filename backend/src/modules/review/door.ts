@@ -78,12 +78,12 @@ export function lawsStaged(top: string): string[] {
   const laws = inWork(top + "/") ? [] : askGit(top, ["diff", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter((f) => LAW_SCOPE.test(f)), taken = broughtIn(top, laws);
   return laws.filter((f) => !taken.has(f));
 }
-/** The laws, the constitution and the guard code whose content here nobody read, each with the commit that holds the last content of it that was read: what the newest review of
+/** The laws, the constitution and the guard code whose content at this tip nobody read, each with the commit that holds the last content of it that was read: what the newest review of
  *  that file let in, or what stood there when the gate came on. What the remote holds was read where it was made. */
-export function unreadLaws(top: string): Map<string, string> {
+export function unreadLaws(top: string, tip = "HEAD"): Map<string, string> {
   const since = LAW_GATE.since, read = new Map<string, string>();
   if (!gateOn()) return read;
-  for (const f of askGit(top, ["diff", "--name-only", "--no-renames", "-z", since, "HEAD", "--", ...LAW_ROOTS]).split("\0")) if (LAW_SCOPE.test(f)) read.set(f, since);
+  for (const f of askGit(top, ["diff", "--name-only", "--no-renames", "-z", since, tip, "--", ...LAW_ROOTS]).split("\0")) if (LAW_SCOPE.test(f)) read.set(f, since);
   if (!read.size) return read;
   const filesOf = new Map<string, string[]>();
   let ledger = "";
@@ -95,7 +95,7 @@ export function unreadLaws(top: string): Map<string, string> {
     if (ev.files) filesOf.set(ev.id, ev.files);
     if (ev.commit) for (const f of filesOf.get(ev.id) || []) if (read.has(f)) read.set(f, ev.commit);
   }
-  const all = [...read], at = blobsOf(top, [...all.flatMap(([f, sha]) => ["HEAD:" + f, sha + ":" + f, "origin/main:" + f]), "origin/main^{tree}"]), remote = at[at.length - 1] !== "";
+  const all = [...read], at = blobsOf(top, [...all.flatMap(([f, sha]) => [tip + ":" + f, sha + ":" + f, "origin/main:" + f]), "origin/main^{tree}"]), remote = at[at.length - 1] !== "";
   return new Map(all.filter((_, i) => at[3 * i] !== at[3 * i + 1] && !(remote && at[3 * i] === at[3 * i + 2])));
 }
 
@@ -104,7 +104,7 @@ export const GATE_WHY = " - a law changes in a work of its own, never here (Do 6
   "comes by letter. Changed here already => carry the diff over into that folder and put this file back. There is no flag for this.";
 export const UNREAD_WHY = " - the main branch holds words of these that no review let in, and once pushed they count as read on every machine. `zemory gates open <work>` gives a folder: " +
   "hand it in as it is to have them read now, or put them back there first with `git checkout <commit> -- <path>`, from the commit named here. There is no flag for this.";
-export const STEALTH_WHY = " on a commit goes past the commit hook, which reads what the commit carries. There is no flag for this.";
+export const STEALTH_WHY = " on a commit goes past the commit hook, which reads what the commit carries; on `zemory gates` it hides whose words the gate goes by. There is no flag for this.";
 export const LEDGER_WHY = "the reviews of the laws are the app's own to run and to write down (Do 6): hand a change in with `zemory gates submit` and it is read by itself. There is no flag for this.";
 /** All of the above for the generated guards. */
 export const lawDoorSource = (): string => scriptOf({ LAW_GATE, LAW_SCOPE, LAW_ROOTS, GATE_WHY, UNREAD_WHY, STEALTH_WHY, LEDGER_WHY }, {}, [reviewsDir, gateOn, checkoutOf, inWork, lawPath, judgedLater, heldByMain, lawsOutside, askGit, blobsOf, broughtIn, lawsStaged, unreadLaws]);

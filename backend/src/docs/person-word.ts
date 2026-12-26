@@ -147,6 +147,10 @@ export const YES = new RegExp("^" + FILLER + "(?:(?:giữ|làm|sửa|cứ|tự l
 export const YES_IN = new RegExp(B + "(?:ok\\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)" + E, "iu"); // 23/12: "luật 100, 106 cho chạy" was missed
 /** a yes to all of it, wherever it stands in the message; an order to put it all back is one too (23/12: typed under a list of changes, it was missed) */
 export const YES_ALL = new RegExp(B + "(?:ok\\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|trả (?:về|lại)|khôi phục|approve|restore|revert)\\s+(?:[^\\s,.;]+\\s+)?(?:hết|cả|tất cả|toàn bộ|all)" + E, "iu");
+/** a clause that presses that their yes stands: a verb of saying, then the yes; an order with an object of its own ("đã bảo làm cái nút") is none,
+ *  nor a yes they deny or lay on someone else ("t đã nói ok đâu mà", "đã nói ok hồi nào", "ai bảo t đã nói ok", "m đã nói ok") */
+export const SAID_YES = new RegExp("(?<!" + B + "(?:(?:ai|đâu|tưởng|nếu)\\s+(?:\\S+\\s+){0,3}|(?:m|mày|mi|nó|bạn|không|ko|k|chưa)\\s+))" + B +
+  "(?!.*" + B + "(?:đâu|bao giờ|(?:hồi|khi|lúc|bữa|chỗ|câu) nào|chưa)" + E + ")đã\\s+(?:nói|bảo|gõ|kêu|trả lời)\\s+(?:là\\s+)?(?:ok\\p{L}*|duyệt|đồng ý|được|dc|đc|chốt|(?:làm|sửa)(?:\\s+(?:đi|luôn|liền|hết|rồi|mà|má|nha|dm+))*[\\s\\p{P}]*$)" + E, "iu");
 export const HOLDS_BACK = new RegExp(B + "(?:trừ|khoan|đừng|bỏ|chưa|except|wait)" + E, "iu"); // 23/12: "đổi tên thì dc, nhưng t ko tin m nữa" - a bare "nhưng" takes nothing back
 /** a word that approves by its own meaning, not a bare "ok": it answers the last question since the person's previous message */
 export const EXPLICIT = new RegExp(B + "(?:duyệt|đồng ý|approved?)" + E, "iu");
@@ -158,6 +162,8 @@ export const OFFERS = /\?[\s*_)"”]*$|(?:duyệt|đồng ý|cho phép|sửa|đ�
 export const ASKED_IN = /(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?/iu;
 /** words about changing HS itself, not a page that has to obey it: "sửa luật …", "sửa hai phép kiểm này trên HS" */
 export const ON_HS = new RegExp(B + MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:HS|harness|luật|phép kiểm|skill|laws?|rules?)" + E, "iu");
+/** the same with what the law is about after it: "siết luật kiểm chú thích"; "sửa luật này" and "sửa luật không" point at a part named before them */
+export const HS_SUBJECT = new RegExp(ON_HS.source + "\\s+(?!(?:này|đó|kia|trên|như|theo|vậy|không|ko|chưa|nhé|luôn|chứ|thì|và|hay|hoặc)" + E + ")\\p{L}{2,}", "iu");
 /** words that speak of HS as such: an order about "this law" or "the skill" is one about HS, not about the app at hand */
 export const LAW_WORD = new RegExp(B + "(?:HS|harness|luật|luat|skills?|hooks?|cổng|chốt|phép kiểm|quy tắc|quy trình|gates?|laws?|rules?)" + E, "iu");
 /** an order about all of it decides no part: "đọc lại hết các HS", "luật nào lủng", "cái nào cần sửa mới sửa" */
@@ -279,9 +285,33 @@ export function marksOf(part: HsPart): RegExp | null {
   return ids.size ? new RegExp("(?<![\\p{L}\\p{N}-])(?:" + [...ids].join("|") + ")(?![\\p{L}\\p{N}-])", "iu") : null;
 }
 
+/** a line of the agent that asks */
+export const asksLine = (l: string): boolean => /\?[\s*_)"”]*$/.test(l) || ASKED_IN.test(l);
+/** The lines of the agent's text that ask for a change of HS by its subject, with no part and no file named ("may I tighten the rule on the glossary?"). A yes to
+ *  them approves that change; which part it is, the line the agent shows under the yes says (relayed-word.ts), and `isAbout` holds it to the subject. */
+export const subjectAsked = (text: string): string => text.split("\n").filter((l) => asksLine(l) && HS_SUBJECT.test(l) && !FILE_IN.test(l) && !spokenOf(l).length).join("\n");
+/** words that every question and every part of HS uses: they give no subject */
+export const COMMON = new RegExp("^(?:bạn|mình|tôi|t|m|ai|có|không|ko|chưa|cho|để|và|hay|hoặc|là|thì|mà|này|đó|kia|các|mọi|những|từng|mỗi|một|hai|ba|bốn|năm|theo|như|về|của|trong|ngoài|trên|dưới|ở|khi|nào|gì|với|lại|đang|sẽ|đã|được|bị|từ|tới|đến"
+  + "|thế|sao|vậy|nhé|luôn|chỉ|cũng|phải|nên|cần|muốn|mới|cũ|thêm|bỏ|sửa|đổi|siết|nới|chặn|cấm|kiểm|duyệt|làm|việc|điều|đề|xuất|luật|skill|hs|harness|cổng|chốt|phép|agent|repo|người|dùng|the|a|an|of|to|and|or|is|are|in|on|for|this|that|it|its|with|by|be|as|no|not|rule|law)$", "u");
+/** What a text is about: its pairs of words in a row, neither of them common ("chú thích", "trang báo", "báo cáo"). */
+export function topicsOf(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const c of text.normalize("NFC").toLowerCase().split(/[^\p{L}\p{N} \t-]+/u)) {
+    const w = c.split(/[ \t-]+/).filter(Boolean);
+    w.forEach((x, i) => { if (i && !COMMON.test(x) && !COMMON.test(w[i - 1])) out.add(w[i - 1] + " " + x); });
+  }
+  return out;
+}
+/** Is a question about this part: does it share a topic with the part's title and first section, or two with all of its text, in either language? Measured on ten
+ *  questions and the 116 parts of HS: 14 parts are about one question, against 27 when one topic anywhere in the text is enough. */
+export function isAbout(part: HsPart, asked: string): boolean {
+  const texts = [".md", ".vi.md"].map((x) => { try { return fs.readFileSync(path.join(part.dir, part.name + x), "utf8"); } catch { return ""; } });
+  const head = topicsOf(texts.map((t) => t.split(/^## /m).slice(0, 2).join("\n")).join("\n")), whole = topicsOf(texts.join("\n")), topics = [...topicsOf(asked)];
+  return topics.some((t) => head.has(t)) || topics.filter((t) => whole.has(t)).length > 1;
+}
 /** Does the agent's text put this part before the person? A question that names a file or another part asks about that alone. */
 export function offerOf(text: string, names: (t: string) => boolean, marks: RegExp | null = null): boolean {
-  const lines = text.split("\n"), asks = lines.filter((l) => /\?[\s*_)"”]*$/.test(l) || ASKED_IN.test(l));
+  const lines = text.split("\n"), asks = lines.filter(asksLine);
   if (OFFERS.test(text) && names(text) && (!asks.length || asks.some((l) => names(l) || !(FILE_IN.test(l) || spokenOf(l).length)))) return true;
   // every report speaks of a skill's rules, so a mark alone asks nothing: the question is about changing HS and names it, or heads the list that does
   return marks !== null && asks.some((l) => {
@@ -338,13 +368,13 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
     }
     if (!offered || /\?\s*$/.test(typed) || clauses.some((c) => (HOLDS_BACK.test(c) || REFUSES.test(c)) && (at(c) || !others(c)))) return false;
     const kept = clauses.map((c) => { const m = HOLDS_BACK.exec(c); return m ? (/\p{L}{4,}|\d/u.test(c.slice(m.index + m[0].length)) ? c.slice(0, m.index) : "") : c; }).join("\n"); // "all but law 29"
-    return (at(kept) || !others(kept)) && !ASKS.test(kept.trim()) && (YES.test(typed) || clauses.some((c) => YES_ALL.test(c) && !REFUSES.test(c) && !ASKS.test(c)));
+    return (at(kept) || !others(kept)) && !ASKS.test(kept.trim()) && (YES.test(typed) || clauses.some((c) => (YES_ALL.test(c) || SAID_YES.test(c)) && !REFUSES.test(c) && !ASKS.test(c)));
   });
 }
 
 export const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, " +
   "here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's " +
-  "name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them; an order of their last four messages, " +
+  "name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them, by its name or by its subject; an order of their last four messages, " +
   "or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. " +
   "What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. " +
   "No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
@@ -356,5 +386,5 @@ export function scriptOf(consts: Record<string, unknown>, arrows: Record<string,
 }
 /** All of the above; the guard brings fs, path, os and cp itself. */
 export const personWordSource = (): string => scriptOf(
-  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, STOPS, PRESSES, YES, YES_IN, YES_ALL, HOLDS_BACK, EXPLICIT, NOPE, OFFERS, ASKED_IN, ON_HS, LAW_WORD, BROAD, DEMANDS, BARS, HOLDS_OFF, LEAVES, MEASURE, ITEM_HEAD, FILE_IN, COUNT, KINDS, THIS, BARE, BY_LAW, EVERY, MANY, KIND, HS_WHY, LOG_LINE, OPENED, NOTE }, { wordsOf, clausesOf, toThem },
-  [lettersDir, letterBy, shownLetters, lettersOf, typedBy, refusedBy, choicesOf, printedBy, talkOf, transcriptOf, takesBack, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, marksOf, offerOf, decidedPart]);
+  { B, E, MODIFY, CHANGE, REFUSES, ASKS, FILLER, STOPS, PRESSES, YES, YES_IN, YES_ALL, SAID_YES, HOLDS_BACK, EXPLICIT, NOPE, OFFERS, ASKED_IN, ON_HS, HS_SUBJECT, COMMON, LAW_WORD, BROAD, DEMANDS, BARS, HOLDS_OFF, LEAVES, MEASURE, ITEM_HEAD, FILE_IN, COUNT, KINDS, THIS, BARE, BY_LAW, EVERY, MANY, KIND, HS_WHY, LOG_LINE, OPENED, NOTE }, { wordsOf, clausesOf, toThem, asksLine, subjectAsked },
+  [lettersDir, letterBy, shownLetters, lettersOf, typedBy, refusedBy, choicesOf, printedBy, talkOf, transcriptOf, takesBack, spokenOf, itemsOf, picksIn, partOf, namer, isNewPart, marksOf, topicsOf, isAbout, offerOf, decidedPart]);

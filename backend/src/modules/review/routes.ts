@@ -8,7 +8,7 @@ import { LAW_REVIEWER } from "./mould.js";
 const reviewerOf = (root: string): string => repoAgents(root).find((a) => a.template === LAW_REVIEWER.name)?.name ?? LAW_REVIEWER.name;
 
 const row = (r: LawReview): Record<string, unknown> => ({
-  id: r.id, repo: r.repo ?? basename(r.root), to: basename(r.root), agent: reviewerOf(r.root), status: r.status, round: r.round, parts: r.parts, about: r.about ?? r.what, reason: r.reason, hold: r.hold || undefined, createdAt: r.createdAt, startedAt: r.startedAt, endedAt: r.endedAt,
+  id: r.id, repo: r.repo ?? basename(r.root), to: basename(r.root), agent: reviewerOf(r.root), status: r.status, round: r.round, parts: r.parts, about: r.about ?? r.what, reason: r.status === "asking" ? r.question : r.reason, hold: r.hold || undefined, createdAt: r.createdAt, startedAt: r.startedAt, endedAt: r.endedAt,
   words: r.verdict?.asked.answer === "yes" ? r.verdict.asked.quote : undefined, tokens: (r.tokensIn ?? 0) + (r.tokensOut ?? 0), costUsd: r.costUsd,
 });
 

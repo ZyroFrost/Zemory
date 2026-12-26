@@ -28,7 +28,7 @@ const holdHs = (rel) => denyHs([path.resolve(ROOT, String(rel))]);
 
 // what changes HS past the file tools: a part deleted or moved; a merge, a cherry-pick, a revert, a hard reset onto another tip, a rebase or a pull
 // from a branch of this clone, which bring changes in without the commit hook; and the command that writes a learned word into a part and commits it. A push sends no law nobody read.
-const COMMIT_ENV = "(?:CLAUDE_CODE_SESSION_ID|CLAUDE_CONFIG_DIR|ZEMORY_REVIEWS_STATE|GLOBAL_MEMORY_DB)\\b", ENV_HERE = new RegExp(COMMIT_ENV), ENV_SET = new RegExp("\\$env:" + COMMIT_ENV + "\\s*=|\\b(?:export|unset)\\s+(?:-v\\s+)?" + COMMIT_ENV + "|\\benv:\\\\?" + COMMIT_ENV, "i");
+const COMMIT_ENV = "(?:CLAUDE_CODE_SESSION_ID|CLAUDE_CONFIG_DIR|ZEMORY_REVIEWS_STATE|GLOBAL_MEMORY_DB)\\b", ENV_HERE = new RegExp(COMMIT_ENV + "|(?:^|\\s)env\\s+(?:-i|--ignore-environment|-)(?=\\s)"), ENV_SET = new RegExp("\\$env:" + COMMIT_ENV + "\\s*=|\\b(?:export|unset)\\s+(?:-v\\s+)?" + COMMIT_ENV + "|\\benv:\\\\?" + COMMIT_ENV, "i");
 function holdHsCommands(cmd) {
   const paths = [];
   let hidden = "", judge = false, unread = [];
@@ -39,8 +39,10 @@ function holdHsCommands(cmd) {
     for (const m of bare.matchAll(/\bgates\s+learn\s+["']?([A-Z][A-Za-z]*_\w+)/g)) if (!gateOn() || !/^(?:Rule|Cons)_/.test(m[1])) paths.push(path.join(ROOT, "docs_template/_Store/x", m[1]));
     let dir = process.cwd();
     for (const seg of splitSegments(bare)) {
-      const words = (seg.match(/"[^"]*"|'[^']*'|\S+/g) || []).map(unq), gates = words.indexOf("gates");
-      if (gates > 0 && /^(?:review|merge)$/.test(words[gates + 1] || "")) judge = true; // the two verbs only the app runs
+      const words = (seg.match(/"[^"]*"|'[^']*'|\S+/g) || []).map(unq), gates = words.indexOf("gates"), gate = gates > 0 ? words[gates + 1] || "" : "";
+      const masked = () => ENV_HERE.test(seg.replace(/"[^"]*"|'[^']*'/g, "")) || ENV_SET.test(bare);
+      if (/^(?:review|merge)$/.test(gate)) judge = true; // the two verbs only the app runs
+      if (/^(?:off|undo|submit|learn|answer)$/.test(gate) && masked()) hidden = "another session id or memory folder"; // these go by the words of the session
       if (/^(?:cd|pushd|set-location|sl)$/i.test(words[0] || "") && words[1]) { dir = path.resolve(dir, drive(words[1])); continue; }
       const g = words.findIndex((w) => /^(?:.*[\\/])?git(?:\.exe)?$/i.test(w)), gone = /^(?:rm|remove-item|ri|rmdir|rd|del|erase|unlink|mv|move|move-item|mi|ren|rename|rename-item|rni)$/i;
       if (g < 0) { if (gone.test(words[0] || "")) for (const w of words.slice(1)) if (!w.startsWith("-")) paths.push(path.resolve(dir, drive(w))); continue; }
@@ -48,8 +50,13 @@ function holdHsCommands(cmd) {
       for (; i < words.length && words[i].startsWith("-"); i++) if (/^-[Cc]$/.test(words[i])) { if (words[i] === "-C") at = path.resolve(dir, drive(words[i + 1] || ".")); i++; }
       const verb = words[i], args = words.slice(i + 1);
       if (/^(?:commit|merge|cherry-pick|revert|am)$/.test(verb || "") && /core\.hookspath/i.test(seg)) hidden = "another core.hooksPath";
-      if (verb === "commit" && (ENV_HERE.test(seg.replace(/"[^"]*"|'[^']*'/g, "")) || ENV_SET.test(bare))) hidden = "another session id or memory folder";
-      if (verb === "push" && fs.existsSync(path.join(at, "docs_template", "_Store"))) unread = [...unreadLaws(at)].map(([f, sha]) => f + " (last read in " + sha.slice(0, 8) + ")");
+      if (verb === "commit" && masked()) hidden = "another session id or memory folder";
+      if (verb === "push" && gateOn() && fs.existsSync(path.join(at, "docs_template", "_Store"))) {
+        // what stands here, and whatever else is sent onto the main branch: "git push origin law/x:main"
+        const onMain = args.filter((a) => !a.startsWith("-")).slice(1).map((r) => r.replace(/^\+/, "").split(":")).filter((r) => /^(?:refs\/heads\/)?main$/.test(r[1] === undefined ? r[0] : r[1]) && r[0]).map((r) => r[0]);
+        unread = [...new Map(["HEAD", ...onMain].flatMap((tip) => [...unreadLaws(at, tip)]))].map(([f, sha]) => f + " (last read in " + sha.slice(0, 8) + ")");
+        for (const tip of onMain) if (!askGit(at, ["rev-parse", "-q", "--verify", tip + "^{commit}"])) unread.push(tip + ", sent onto main under a name git does not know here,");
+      }
       if (/^(?:rm|mv)$/.test(verb || "")) for (const w of args) if (!w.startsWith("-")) paths.push(path.resolve(at, drive(w)));
       const on = gateOn(), plain = args.filter((a, k) => !a.startsWith("-") && !/^-(?:m|X|s|F)$/.test(args[k - 1] || "")), here = verb === "pull" && /^(?:\.{1,2}(?:[\\/]|$)|[\\/]|[A-Za-z]:)/.test(plain[0] || "");
       if (!(on && (verb === "rebase" || here)) && (!/^(?:merge|cherry-pick|revert|reset)$/.test(verb || "") || (verb === "reset" && !args.includes("--hard")))) continue;

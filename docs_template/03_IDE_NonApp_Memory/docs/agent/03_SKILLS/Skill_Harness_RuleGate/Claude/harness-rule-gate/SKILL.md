@@ -1,11 +1,11 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 21
+version: 22
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
-from: _Store/03_SKILLS/Skill_Harness_RuleGate @v21 #1b46979b822b
+from: _Store/03_SKILLS/Skill_Harness_RuleGate @v22 #998a000d567e
 ---
 
 # harness-rule-gate — writing a law and building its machine check
@@ -140,7 +140,9 @@ A law with its hook, a constitution or guard code goes through the review (`Rule
 3. the whole change done ⇒ `zemory gates submit <work> --what "<one line in the requester's language>"`, once. The machine finds the
    requester's words in this session by itself; typed in another session ⇒ add `--words "<their words, verbatim>"`;
 4. go on with other work, the answer comes by letter. Passed ⇒ the app has merged it, rebuilt the sets and brought the repos up:
-   nothing is left to do. Not passed ⇒ fix what the letter names in the same folder, commit, submit again;
+   nothing is left to do. Not passed ⇒ fix what the letter names in the same folder, commit, submit again. Passed but the reader is
+   not sure enough ⇒ the letter holds one question: put it to the requester word for word, as the last line of a reply, and once they
+   answered run `zemory gates answer <id>`: a yes merges it, a no sets it aside;
 5. `zemory gates reviews` lists what was handed in and why it passed or not; `zemory gates close <work>` gives a work up;
    `zemory gates undo <id> --words "<their words>"` takes a merged change out when the requester wants it out.
 

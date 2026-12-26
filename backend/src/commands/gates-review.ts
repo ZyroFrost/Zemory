@@ -5,6 +5,7 @@
 //   reviews [--json] [--last <n>]                  the ledger, newest first
 //   close <work>                                   gives a work up: its folder goes, its branch stays
 //   undo <id> --words "<their words>"              the person wants a merged change out again: a work that takes it back, handed in at once
+//   answer <id>                                    the reviewer was not sure and the person was asked: their answer in this session merges it or sets it aside
 //   off | on                                       the gate itself, on this machine; off only when the person typed "tắt cổng" in this session
 //   review <id> · merge <id>                       (internal) the hidden processes, started by the daemon
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -14,18 +15,19 @@ import { findDoorPart, learnGate, type LearnOptions, type LearnResult } from "..
 import { ASKS, clausesOf, talkOf, transcriptOf } from "../docs/person-word.js";
 import { tellPerson } from "../modules/agents/notify.js";
 import { gateOn, lawPath, reviewsDir } from "../modules/review/door.js";
-import { runMerge, runReview } from "../modules/review/flow.js";
-import { listReviews, type LawReview } from "../modules/review/ledger.js";
+import { runMerge, runReview, takeAnswer } from "../modules/review/flow.js";
+import { codeOf, listReviews, type LawReview } from "../modules/review/ledger.js";
 import { undoWork } from "../modules/review/merge.js";
 import { branchOf, closeWork, git, homeOf, openWork, submitWork, treeOf } from "../modules/review/worktree.js";
 import { flagValue, positionalArgs } from "./_shared.js";
 
-export const REVIEW_VERBS = ["open", "submit", "reviews", "close", "undo", "off", "on", "review", "merge"];
+export const REVIEW_VERBS = ["open", "submit", "reviews", "close", "undo", "answer", "off", "on", "review", "merge"];
 const USAGE = [
   "usage: zemory gates open <work>",
   '       zemory gates submit [<work>] --what "<one line, in the person\'s language>" [--words "<the person\'s words, verbatim>"]...   (typed in another session: "<session>: <their words>")',
   "       zemory gates reviews [--json] [--last <n>] | close <work>",
   '       zemory gates undo <id> --words "<the person\'s words that ask for it, verbatim>"',
+  "       zemory gates answer <id>   (once the person answered the question about it in this session)",
   "       zemory gates off | on   (off: once the person typed \"tắt cổng\" in this session)",
 ];
 const VALUE_FLAGS = new Set(["--what", "--words", "--last"]);
@@ -35,7 +37,7 @@ const workHere = (): string => /^law-(.+)$/.exec(basename(git(process.cwd(), "re
 const values = (args: string[], flag: string): string[] => args.flatMap((a, i) => (a === flag && args[i + 1] ? [args[i + 1]] : []));
 
 const line = (r: LawReview): string =>
-  `  ${r.id}  ${r.status.padEnd(8)} ${r.work}  ${r.parts.slice(0, 3).join(", ")}${r.parts.length > 3 ? ` +${r.parts.length - 3}` : ""}  ${r.about ?? r.what}${[r.reason, r.hold].filter(Boolean).map((x) => `\n      ${x}`).join("")}`;
+  `  ${r.id}  ${r.status.padEnd(8)} ${r.work}  ${r.parts.slice(0, 3).join(", ")}${r.parts.length > 3 ? ` +${r.parts.length - 3}` : ""}  ${r.about ?? r.what}${(r.status === "asking" ? [r.question, `they answered it in this session => zemory gates answer ${codeOf(r)}`] : [r.reason, r.hold]).filter(Boolean).map((x) => `\n      ${x}`).join("")}`;
 
 /** Does a word learned for this part change a law, so that it needs a review? */
 export const needsReview = (ref: string): boolean => { const part = findDoorPart(ref); return gateOn() && part !== null && lawPath(part.dir) !== ""; };
@@ -56,11 +58,12 @@ function orderedOff(typed: string[]): string | undefined {
   const last = typed.filter((t) => SWITCH.test(t)).at(-1);
   return last && clausesOf(last).flatMap((c) => c.split(/(?<=\?)/)).some((c) => OFF.test(c) && !NOT_OFF.test(c) && !ASKS.test(c)) ? last : undefined;
 }
-/** Switches the gate on this machine. An agent does not decide that: the person's own words in its session do. */
+/** Switches the gate on this machine. An agent does not decide that: the person's own words in its session do, or their own hands. A call with no
+ *  session counts as theirs in a terminal only: an agent that drops its session id has none. */
 function turnGate(off: boolean, root: string): string {
   const session = process.env.CLAUDE_CODE_SESSION_ID ?? "", file = session ? transcriptOf(session) : "", said = file ? orderedOff(talkOf(file).map((t) => t.typed)) : undefined, at = join(reviewsDir(), "off.json");
   if (!off) { rmSync(at, { force: true }); return "the review gate of the laws is on again"; }
-  if (session && !said) throw new Error('only the person switches the gate off: they type "tắt cổng" in this session, then run this again');
+  if (!said && (session || !process.stdin.isTTY)) throw new Error('only the person switches the gate off: they type "tắt cổng" in this session, then run this again');
   mkdirSync(reviewsDir(), { recursive: true });
   writeFileSync(at, JSON.stringify({ at: new Date().toISOString(), session, said }));
   tellPerson(basename(root), "Cổng duyệt luật đang TẮT trên máy này: luật lại sửa thẳng vào bản chính như trước. Bật lại: zemory gates on.", { title: "Người chấm luật" });
@@ -84,6 +87,12 @@ export async function cmdLawReview(verb: string, args: string[]): Promise<void> 
       return;
     }
     if (verb === "off" || verb === "on") { console.log(`zemory gates: ${turnGate(verb === "off", root)}`); return; }
+    if (verb === "answer") {
+      if (!first) throw new Error(USAGE.join("\n"));
+      const file = transcriptOf(process.env.CLAUDE_CODE_SESSION_ID ?? ""), r = takeAnswer(first, file ? talkOf(file) : []);
+      console.log(`zemory gates: ${r.id} is ${r.status} ("${r.answer}")${r.status === "passed" ? ": the app merges it" : ": its branch stays, nothing is merged"}`);
+      return;
+    }
     if (verb === "undo") {
       if (!first) throw new Error(USAGE.join("\n"));
       const r = undoWork(first, process.env.CLAUDE_CODE_SESSION_ID ?? "", values(args, "--words"));
