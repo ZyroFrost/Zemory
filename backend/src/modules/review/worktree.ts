@@ -8,10 +8,11 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { basename, dirname, join, resolve } from "node:path";
 import { STORE_DIR } from "../../docs/store.js";
 import { talkOf, transcriptOf, type Talk } from "../../docs/person-word.js";
+import { nodeExe } from "../../util/runtime.js";
 import { appendReview, newReviewId, reviewsOf, UNDER_WAY, type LawReview } from "./ledger.js";
 import { unreadLaws } from "./door.js";
 import { typedElsewhere } from "./dossier.js";
-import { inScope, partName } from "./scope.js";
+import { inScope, isMade, partName } from "./scope.js";
 
 export const MAIN = "main";
 export const ROUNDS = 3;
@@ -108,14 +109,36 @@ export function groundOf(talk: Pick<Talk, "typed">[], quotes: string[], elsewher
   return { ...(also.length ? { also } : {}), ...(from.length ? { from } : {}) };
 }
 
-/** What is checked and read is what the main branch will hold: whatever came into it since is brought into the work. Throws with what both changed. */
-export function bringUp(root: string, work: string): Required<Pick<LawReview, "base" | "head" | "files" | "tests" | "testsSha">> {
+/** Builds the sets again in the folder of a work, with the code built there, and commits the copies that came out different. Nothing built there
+ *  yet, or a commit that does not go through: the copies stay as they are, the checks lay them down and the merge builds them anew. */
+export function rebuildSets(tree: string): void {
+  const cli = join(tree, "dist", "cli.js");
+  if (!existsSync(cli)) return;
+  try { execFileSync(nodeExe(), [cli, "store", "assemble"], { cwd: tree, windowsHide: true, stdio: "ignore", timeout: 600_000 }); } catch { return; }
+  const made = linesOf(git(tree, "--no-optional-locks", "-c", "core.quotepath=false", "status", "--porcelain", "-uall")).map((l) => l.slice(3).replace(/^.* -> /, "").replace(/^"|"$/g, "")).filter(isMade);
+  if (!made.length) return;
+  try { gitOn(tree, ["add"], made); git(tree, "commit", "-q", "-m", `Sets rebuilt from HS: ${MAIN} was brought into this work`); } catch { try { git(tree, "reset", "-q"); } catch { /* nothing was staged */ } }
+}
+
+/** What is checked and read is what the main branch will hold: whatever came into it since is brought into the work. Both changed the same lines of
+ *  a copy a machine makes from HS and of nothing else: the main branch's copy is taken and the sets are built again, by `rebuild`, and the work
+ *  goes on (26/12: two changes went back for such copies alone, one of them for the third time). Throws with what both changed besides. */
+export function bringUp(root: string, work: string, rebuild = rebuildSets): Required<Pick<LawReview, "base" | "head" | "files" | "tests" | "testsSha">> {
   const tree = treeOf(root, work), branch = branchOf(work);
   if (git(root, "merge-base", MAIN, branch) !== git(root, "rev-parse", MAIN)) {
     try { git(tree, "merge", "--no-edit", "-q", MAIN); } catch {
-      const same = linesOf(git(tree, "diff", "--name-only", "--diff-filter=U"));
-      try { git(tree, "merge", "--abort"); } catch { /* it had not begun */ }
-      throw new Error(`${MAIN} has changed the same lines of ${same.slice(0, 5).join(", ") || "this work"} since it began: run \`git merge ${MAIN}\` in ${tree}, settle them, commit, then hand it in again`);
+      const same = linesOf(git(tree, "-c", "core.quotepath=false", "diff", "--name-only", "--diff-filter=U")), own = same.filter((f) => !isMade(f));
+      let settled = same.length > 0 && !own.length;
+      if (settled) try {
+        for (const f of same) try { git(tree, "restore", "--source", MAIN, "--staged", "--worktree", "--", f); } catch { git(tree, "rm", "-q", "-f", "--", f); } // the main branch has it no more
+        git(tree, "commit", "--no-edit", "-q");
+      } catch { settled = false; }
+      if (!settled) {
+        try { git(tree, "merge", "--abort"); } catch { /* it had not begun */ }
+        const copies = same.length - own.length;
+        throw new Error(`${MAIN} has changed the same lines of ${own.slice(0, 5).join(", ") || (copies ? `${copies} set copies` : "this work")}${own.length > 5 ? ` and ${own.length - 5} more` : ""} since it began: run \`git merge ${MAIN}\` in ${tree}, settle them, commit, then hand it in again${copies && own.length ? `. ${copies} more are copies a machine makes from HS: take the copy of ${MAIN} for each (\`git checkout ${MAIN} -- <file>\`) and build the sets again (\`node dist/cli.js store assemble\`)` : ""}`);
+      }
+      rebuild(tree);
     }
   }
   freshTests(root, tree);
@@ -140,7 +163,7 @@ export function submitWork(root: string, work: string, o: { what: string; sessio
   if (last?.head === up.head && last.testsSha === up.testsSha && !spoken) throw new Error(`nothing has changed since ${last.id}: ${last.reason ?? last.status}`);
   const review: LawReview = {
     id: newReviewId(), work, root, repo: repoOfSession(file) || basename(root), ...up, what: o.what.trim(), session: o.session, said, ...ground, ...(o.undoes ? { undoes: o.undoes } : {}),
-    parts: [...new Set(up.files.filter(inScope).map(partName))], round: last?.status === "returned" ? last.round + 1 : 1,
+    parts: [...new Set(up.files.filter(inScope).map(partName))], round: last?.status === "returned" ? last.round + (last.free ? 0 : 1) : 1, // a round it lost to the main branch is not counted
     createdAt: new Date().toISOString(), status: "waiting",
   };
   appendReview(review);

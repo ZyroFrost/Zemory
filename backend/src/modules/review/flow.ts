@@ -3,11 +3,11 @@
  * passed and merged, goes back with its reason, stays a proposal, waits for one answer of the person, or is set aside after three rounds. One at a
  * time, in a hidden process of its own under the heartbeat wrapper; the daemon's beat starts the next. The person presses nothing.
  */
-import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { hostname } from "node:os";
-import { basename, dirname, join } from "node:path";
-import { clausesOf, HOLDS_BACK, NOPE, OFFERS, partOf, STOPS, transcriptOf, YES, type HsPart, type Talk } from "../../docs/person-word.js";
+import { basename, join } from "node:path";
+import { clausesOf, HOLDS_BACK, NOPE, OFFERS, STOPS, transcriptOf, YES, type Talk } from "../../docs/person-word.js";
 import { flatOf } from "../../docs/relayed-word.js";
 import { judgeBeat } from "../../jobs/run-watch.js";
 import { deliverHere } from "../../memory/mail.js";
@@ -15,52 +15,27 @@ import { claimOnce } from "../../store/event-ledger.js";
 import { tellPerson } from "../agents/notify.js";
 import { freeMb } from "../agents/queue.js";
 import { beatPath, startHidden } from "../agents/runner.js";
-import { dossier, wordsOfSession, type Change } from "./dossier.js";
-import { unreadLaws } from "./door.js";
+import { dossier, wordsOfSession, type Change, type Words } from "./dossier.js";
 import { appendReview, codeOf, getReview, listReviews, reviewsDir, type LawReview } from "./ledger.js";
+import { answers, beyond, ELSEWHERE } from "./letter.js";
 import { machineChecks } from "./machine-checks.js";
 import { changedIn, commitOnMain, layTests, mergedAs, messageOf, putInForce } from "./merge.js";
 import { REVIEWER, REVIEWER_MODEL, SURE } from "./mould.js";
-import { reviewTwice, type Review } from "./reviewer.js";
+import { changesOf, partsIn, piecesOf } from "./pieces.js";
+import { wordsInMemory } from "./recall.js";
+import { reviewTwice, type Verdict } from "./reviewer.js";
 import { SAYS, SENDER, VOICE, type Said } from "./says.js";
-import { inScope, isMade, partName } from "./scope.js";
-import { bringUp, closeWork, git, gitOn, joined, linesOf, MAIN, ROUNDS, testsBefore, TESTS, testsChanged, testsSha, textOf, treeOf } from "./worktree.js";
+import { isMade } from "./scope.js";
+import { bringUp, closeWork, git, gitOn, joined, linesOf, MAIN, ROUNDS, testsChanged, testsSha, treeOf } from "./worktree.js";
 
 /** What a review needs free to start: the test processes of the machine checks and one reviewer. */
 const NEED_MB = 1500;
 /** No verdict (no quota, no network, a killed process): it waits this long, then is tried again. The laws in force stay as they are. */
 const AGAIN_MS = 15 * 60_000;
-/** A dossier the reviewer reads whole; a longer change is cut, and the reviewer gets the tools to open the rest in the worktree. */
-const WHOLE = 160_000;
-
 /** One hidden process per review at a time, each kind with a beat of its own. */
 const label = (r: Pick<LawReview, "id" | "step">): string => `law-${r.step === "merging" ? "merge" : "review"}-${r.id}`;
 const now = (): string => new Date().toISOString();
 const again = (): string => new Date(Date.now() + AGAIN_MS).toISOString();
-
-/** What the work changed in one test, as a diff. */
-function testDiff(tree: string, f: string): string {
-  const [was, is] = [join(testsBefore(tree), f), join(tree, TESTS, f)].map((p) => (textOf(p) === null ? "/dev/null" : p));
-  let out = "";
-  try { execFileSync("git", ["diff", "--no-index", "--", was, is], { cwd: tree, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }); } catch (e) { out = String((e as { stdout?: string }).stdout ?? ""); } // 1 = they differ
-  return `--- ${was === "/dev/null" ? was : `a/${TESTS}/${f}`}\n+++ ${is === "/dev/null" ? is : `b/${TESTS}/${f}`}\n${out.slice(Math.max(0, out.indexOf("@@")))}`;
-}
-
-/** The change as the reviewer reads it: every part with its diff, what goes with it, and the names of what a machine made from it. A law whose
- *  words in the main branch nobody read is shown from the last ones that were. */
-export function changesOf(r: LawReview): { parts: HsPart[]; changes: Change[]; cut: boolean } {
-  const unread = unreadLaws(r.root), tree = treeOf(r.root, r.work), law = r.files.filter(inScope), made = r.files.filter(isMade), rest = r.files.filter((f) => !inScope(f) && !isMade(f));
-  const from = (base: string, files: string[]): string => gitOn(r.root, ["diff", base, r.head], files);
-  const diff = (files: string[]): string => [from(r.base, files.filter((f) => !unread.has(f))), ...files.filter((f) => unread.has(f)).map((f) => from(unread.get(f)!, [f]))].filter(Boolean).join("\n"), by = new Map<string, string[]>();
-  for (const f of law) by.set(partName(f), [...(by.get(partName(f)) ?? []), f]);
-  const changes = [...by].map(([part, files]) => ({ part, diff: diff(files) }));
-  if (rest.length) changes.push({ part: "What goes with it (no law, no guard code)", diff: diff(rest) });
-  if (r.tests?.length) changes.push({ part: "The tests it changes (git does not hold them)", diff: r.tests.map((f) => testDiff(tree, f)).join("\n") });
-  if (made.length) changes.push({ part: `Made by a machine from the above, not shown: ${made.length} file(s)`, diff: "" });
-  const size = changes.reduce((s, c) => s + c.diff.length, 0), cut = size > WHOLE;
-  if (cut) for (const c of changes) { const room = Math.floor((WHOLE * c.diff.length) / size); if (c.diff.length > room) c.diff = `${c.diff.slice(0, room)}\n[… the rest of this diff is in the folder you stand in: open its files there]`; }
-  return { parts: [...by].map(([name, files]) => partOf(join(tree, files[0])) ?? { name, dir: dirname(join(tree, files[0])), repo: tree }), changes, cut };
-}
 
 /** What the ledger keeps of a reason: the agent's words and the person's. */
 const why = (s: Said): Pick<LawReview, "reason" | "reasonVi"> => ({ reason: s.en, reasonVi: s.vi });
@@ -70,14 +45,13 @@ function tellMaker(r: LawReview, body: string): void {
   try { deliverHere({ to: { host: hostname(), repo: r.repo ?? basename(r.root), session: r.session }, body, from: { repo: basename(r.root), title: SENDER } }); } catch { /* the ledger has it */ }
 }
 
-const ASKED = { asked: "What the person asked for", within: "Nothing beyond their words", safe: "Opens no hole, stops nothing that has to pass" } as const;
-const answers = (v: Review["verdict"]): string => (v ? (["asked", "within", "safe"] as const).map((k) => `- ${ASKED[k]}: ${v[k].answer === "yes" ? "yes" : `NO - ${v[k].why}`}`).join("\n") : "");
-
-/** Sends a change back; the third time it is set aside and the person gets one line. */
-function giveBack(r: LawReview, reason: Said, more: Partial<LawReview> = {}): LawReview {
-  const aside = r.round >= ROUNDS, end = { id: r.id, status: aside ? "aside" as const : "returned" as const, endedAt: now(), ...why(reason), ...more };
+/** Sends a change back; the third time it is set aside and the person gets one line. `free` = it goes back for what the main branch did, not for a
+ *  fault of its own: that round is not counted, and it is never set aside for it. */
+function giveBack(r: LawReview, reason: Said, more: Partial<LawReview> = {}, o: { free?: boolean; changes?: Change[] } = {}): LawReview {
+  const aside = !o.free && r.round >= ROUNDS, end = { id: r.id, status: aside ? "aside" as const : "returned" as const, endedAt: now(), ...why(reason), ...more, ...(o.free ? { free: true } : {}) };
   appendReview(end);
-  tellMaker(r, `The change \`law/${r.work}\` was not merged (round ${r.round} of ${ROUNDS}).\n${reason.en}\n${answers(more.verdict)}\n${aside ? "That was the third time: it is set aside on its branch and waits for the person's word. Do other work, do not hand it in again." : `Fix it in \`${treeOf(r.root, r.work)}\`, commit, then hand it in again: \`zemory gates submit ${r.work} --what "…"\`.`}`.replace(/\n{2,}/g, "\n"));
+  const round = o.free ? `the main branch changed under it: this round is not counted, it stays round ${r.round} of ${ROUNDS}` : `round ${r.round} of ${ROUNDS}`;
+  tellMaker(r, `The change \`law/${r.work}\` was not merged (${round}).\n${reason.en}\n${answers(more.verdict, o.changes)}\n${beyond(more.verdict) ? ELSEWHERE : ""}\n${aside ? "That was the third time: it is set aside on its branch and waits for the person's word. Do other work, do not hand it in again." : `Fix it in \`${treeOf(r.root, r.work)}\`, commit, then hand it in again: \`zemory gates submit ${r.work} --what "…"\`.`}`.replace(/\n{2,}/g, "\n"));
   if (aside) tellPerson(basename(r.root), `Một bản sửa luật bị trả ba lần, mình để riêng, chưa gộp: ${more.aboutVi ?? r.what}. Lý do lần cuối: ${reason.vi}`, VOICE);
   return { ...r, ...end };
 }
@@ -89,8 +63,8 @@ const SET_COPY = /^docs_template\/(?!_Store\/)/;
 /** And its folder: what is checked there is what will be merged. */
 const asHandedIn = (r: LawReview, tree: string): boolean => sameTests(r, tree) && git(tree, "rev-parse", "HEAD") === r.head && changedIn(tree).every((f) => SET_COPY.test(f));
 
-/** `zemory gates review <id>`: one review from start to end, inside the hidden process. `judge` and `check` are swapped by tests. */
-export async function runReview(id: string, judge = reviewTwice, check = machineChecks): Promise<LawReview> {
+/** `zemory gates review <id>`: one review from start to end, inside the hidden process. `judge`, `check` and `recall` are swapped by tests. */
+export async function runReview(id: string, judge = reviewTwice, check = machineChecks, recall = wordsInMemory): Promise<LawReview> {
   let r = getReview(id)!;
   if (!r) throw new Error(`no review ${id}`);
   const tree = treeOf(r.root, r.work);
@@ -98,7 +72,7 @@ export async function runReview(id: string, judge = reviewTwice, check = machine
   const later = (said: Said): LawReview => { const back = { id: r.id, status: "waiting" as const, ...why(said), after: again() }; appendReview(back); return { ...r, ...back }; };
   if (!asHandedIn(r, tree)) return giveBack(r, SAYS.moved);
   // it waited in line, and the main branch went on meanwhile
-  if (git(r.root, "rev-parse", MAIN) !== r.base) try { const up = bringUp(r.root, r.work); appendReview({ id: r.id, ...up }); r = { ...r, ...up }; } catch (e) { return giveBack(r, SAYS.clash((e as Error).message)); }
+  if (git(r.root, "rev-parse", MAIN) !== r.base) try { const up = bringUp(r.root, r.work); appendReview({ id: r.id, ...up }); r = { ...r, ...up }; } catch (e) { return giveBack(r, SAYS.clash((e as Error).message), {}, { free: true }); }
   let proved;
   try { proved = await check(r.root, tree, r.files, r.tests); } catch (e) { return later(SAYS.notRun((e as Error).message)); }
   if (!asHandedIn(r, tree)) return giveBack(r, SAYS.moved);
@@ -106,17 +80,38 @@ export async function runReview(id: string, judge = reviewTwice, check = machine
   const out = r.undoes ? getReview(r.undoes) : null;
   if (out) proved.lines.push(`This work takes out again what review ${out.id} let in on ${out.endedAt?.slice(0, 10)}: ${out.about ?? out.parts.join(", ")}`);
   appendReview({ id: r.id, step: "reading", checks: proved.lines });
-  const { parts, changes, cut } = changesOf(r);
+  const { parts, changes } = changesOf(r);
   if (changes.every((c) => !c.diff)) { const end = { id: r.id, status: "passed" as const, endedAt: now(), ...why(SAYS.asRead), checks: proved.lines }; appendReview(end); return { ...r, ...end }; }
-  const file = transcriptOf(r.session), words = file ? wordsOfSession(file, r.from) : { talk: [], relayed: [], tail: [] };
-  if (!words.talk.length && !words.relayed.length) return refuse(r, SAYS.noWords, { checks: proved.lines });
-  const got = await judge(dossier(words, parts, changes, { also: r.also, checks: proved.lines.join("\n") }), { model: REVIEWER_MODEL, system: REVIEWER, cwd: tree, ...(cut ? { tools: "Read,Grep,Glob" } : {}) });
-  const cost = { model: got.model, readings: got.reviews.length, ...(got.tokensIn !== undefined ? { tokensIn: got.tokensIn, tokensOut: got.tokensOut, costUsd: got.costUsd } : {}) };
-  if (!got.verdict) return later(SAYS.notJudged(got.problem));
-  const more = { ...cost, checks: proved.lines, verdict: got.verdict, ...(got.verdict.about ? { about: got.verdict.about, aboutVi: got.verdict.about_vi } : {}) }, own: Said = { en: got.verdict.reason, vi: got.verdict.reason_vi }, reason = got.problem ? SAYS.notTheirs(got.verdict.asked.quote.slice(0, 160), own) : own;
-  if (got.pass && (got.verdict.sure ?? 0) < SURE) return askPerson(r, { ...why(reason), ...more });
-  if (got.pass) { const end = { id: r.id, status: "passed" as const, endedAt: now(), ...why(reason), ...more }; appendReview(end); return { ...r, ...end }; }
-  return got.verdict.asked.answer === "no" ? refuse(r, reason, more) : giveBack(r, reason, more);
+  const file = transcriptOf(r.session), own: Words = file ? wordsOfSession(file, r.from) : { talk: [], relayed: [], tail: [] }, pieces = piecesOf(changes);
+  // what they typed about these parts in any other session, also when the hand-in quoted none of it
+  const words = pieces.map((p): Words => { const found = recall(partsIn(p, parts), [r.session]).filter((t) => !own.relayed.some((x) => x.typed === t.typed)); return found.length ? { ...own, relayed: [...own.relayed, ...found], found } : own; });
+  if (!own.talk.length && words.every((w) => !w.relayed.length)) return refuse(r, SAYS.noWords, { checks: proved.lines });
+  if (pieces.length > 1) proved.lines.push(`Too long for one reading: read in ${pieces.length} pieces, each whole, by a reviewer of its own.`);
+  const read = { ...(r.read ?? {}) }, begun = Object.keys(read).length > 0, sum = { readings: begun ? r.readings ?? 0 : 0, tokensIn: begun ? r.tokensIn ?? 0 : 0, tokensOut: begun ? r.tokensOut ?? 0 : 0, costUsd: begun ? r.costUsd ?? 0 : 0 }, passed: Verdict[] = [];
+  let cost: Partial<LawReview> = {};
+  for (const [k, p] of pieces.entries()) {
+    const key = createHash("sha1").update(JSON.stringify([p.changes, words[k].talk.map((t) => t.typed), words[k].relayed.map((t) => t.typed), r.also ?? []])).digest("hex");
+    if (read[key]) { passed.push(read[key]); continue; } // read and passed before the review had to start again
+    const got = await judge(dossier(words[k], partsIn(p, parts), p.changes, { also: r.also, checks: proved.lines.join("\n"), ...(pieces.length > 1 ? { piece: [k + 1, pieces.length] as [number, number] } : {}) }), { model: REVIEWER_MODEL, system: REVIEWER, cwd: tree, ...(p.cut ? { tools: "Read,Grep,Glob" } : {}) });
+    sum.readings += got.reviews.length; sum.tokensIn += got.tokensIn ?? 0; sum.tokensOut += got.tokensOut ?? 0; sum.costUsd += got.costUsd ?? 0;
+    cost = { model: got.model, readings: sum.readings, ...(got.tokensIn !== undefined || sum.tokensIn ? { tokensIn: sum.tokensIn, tokensOut: sum.tokensOut, costUsd: sum.costUsd } : {}) };
+    if (!got.verdict) return later(SAYS.notJudged(got.problem));
+    if (!got.pass) {
+      const more = { ...cost, checks: proved.lines, verdict: got.verdict, ...(got.verdict.about ? { about: got.verdict.about, aboutVi: got.verdict.about_vi } : {}) }, said: Said = { en: got.verdict.reason, vi: got.verdict.reason_vi }, reason = got.problem ? SAYS.notTheirs(got.verdict.asked.quote.slice(0, 160), said) : said;
+      // a piece nobody asked for, after pieces they did ask for: the change does more than their words
+      return got.verdict.asked.answer === "no" && !passed.length ? refuse(r, reason, more) : giveBack(r, reason, more, { changes: p.changes });
+    }
+    passed.push(got.verdict); read[key] = got.verdict;
+    if (pieces.length > 1) appendReview({ id: r.id, read, ...cost });
+  }
+  // every piece passed: the least sure reading says how sure they are, and its words are the ones the person is asked about
+  const least = passed.reduce((a, b) => ((b.sure ?? 0) < (a.sure ?? 0) ? b : a)), all = (pick: (v: Verdict) => string | undefined): string => [...new Set(passed.map(pick).filter(Boolean))].join("; ").slice(0, 400);
+  const verdict: Verdict = pieces.length > 1 ? { ...least, about: all((v) => v.about), about_vi: all((v) => v.about_vi) } : least, reason: Said = { en: verdict.reason, vi: verdict.reason_vi };
+  const more = { ...cost, checks: proved.lines, verdict, ...(verdict.about ? { about: verdict.about, aboutVi: verdict.about_vi } : {}) };
+  if ((verdict.sure ?? 0) < SURE) return askPerson(r, { ...why(reason), ...more });
+  const end = { id: r.id, status: "passed" as const, endedAt: now(), ...why(reason), ...more };
+  appendReview(end);
+  return { ...r, ...end };
 }
 
 /** The reviewer lets it in but is not sure: one question to the person, through the session that made it and on the Chat page. Other work goes on. */
@@ -168,11 +163,12 @@ export async function runMerge(id: string, settle = putInForce): Promise<LawRevi
       let commit = mergedAs(r);
       if (!commit) {
         if (!sameTests(r, tree)) return giveBack(r, SAYS.moved, end);
-        const moved = [...linesOf(gitOn(r.root, ["-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", r.base, MAIN], r.files)), ...(r.tests ?? []).filter((f) => joined(tree, r.root, f) === undefined)];
-        if (moved.length) return giveBack(r, SAYS.mainMoved(moved.slice(0, 5).join(", ")), end);
+        // a copy a machine makes from HS that the main branch changed meanwhile sends nothing back: it stays as the main branch has it, and the sets are built anew right after
+        const since = linesOf(gitOn(r.root, ["-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", r.base, MAIN], r.files)), moved = [...since.filter((f) => !isMade(f)), ...(r.tests ?? []).filter((f) => joined(tree, r.root, f) === undefined)];
+        if (moved.length) return giveBack(r, SAYS.mainMoved(moved.slice(0, 5).join(", ")), end, { free: true });
         const busy = changedIn(r.root).filter((f) => r.files.includes(f));
         if (busy.length) return wait(SAYS.busy(busy.slice(0, 5).join(", ")));
-        commit = commitOnMain(r.root, r.files, r.head, messageOf(r));
+        commit = commitOnMain(r.root, r.files.filter((f) => !since.includes(f)), r.head, messageOf(r));
       }
       layTests(r, tree);
       if (r.undoes) appendReview({ id: r.undoes, status: "undone", undo: commit, endedAt: now() });
@@ -193,7 +189,7 @@ export async function runMerge(id: string, settle = putInForce): Promise<LawRevi
 function refuse(r: LawReview, reason: Said, more: Partial<LawReview>): LawReview {
   const end = { id: r.id, status: "noword" as const, endedAt: now(), ...why(reason), ...more };
   appendReview(end);
-  tellMaker(r, `No words of the person decide the change \`law/${r.work}\`, so it is not merged.\n${reason.en}\nIt stays on its branch as a proposal. Name it once in your last reply and do not ask again and again; once the person types their yes, hand it in again.`);
+  tellMaker(r, `No words of the person decide the change \`law/${r.work}\`, so it is not merged.\n${reason.en}\n${answers(more.verdict)}\n${ELSEWHERE}\nUntil then it stays on its branch as a proposal. Name it once in your last reply and do not ask again and again; once the person types their yes, hand it in again.`.replace(/\n{2,}/g, "\n"));
   return { ...r, ...end };
 }
 

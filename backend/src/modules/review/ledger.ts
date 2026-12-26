@@ -36,6 +36,10 @@ export interface LawReview {
   tests?: string[];
   testsSha?: string;
   round: number;
+  /** it went back for no fault of its own (the main branch changed under it): that round is not counted */
+  free?: boolean;
+  /** the pieces of a long change that passed already, by the hash of what was read: a review that starts again does not pay for them twice */
+  read?: Record<string, Verdict>;
   createdAt: string;
   status: ReviewStatus;
   startedAt?: string;

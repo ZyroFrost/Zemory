@@ -13,6 +13,8 @@ export interface Words {
   relayed: Talk[];
   /** those of `relayed` the hand-in stands on: always shown */
   ground?: Talk[];
+  /** those of `relayed` nobody quoted here: the machine found them in Global Memory, in a session that spoke of a part that changes */
+  found?: Talk[];
   /** what the agent said after their last message */
   tail: string[];
 }
@@ -36,7 +38,8 @@ export function wordsOfSession(transcript: string, from: string[] = []): Words {
   return { talk: talkOf(transcript, tail), relayed: [...new Set([...relayed, ...ground])], ground, tail };
 }
 
-const names = (parts: HsPart[]): ((t: string) => boolean) => {
+/** Does a text speak of one of these parts: by its name or number, or by a mark that part alone carries? */
+export const namesOf = (parts: HsPart[]): ((t: string) => boolean) => {
   const tests = parts.map((p) => ({ named: namer(p), marks: marksOf(p) }));
   return (t) => tests.some(({ named, marks }) => named(t) || (marks !== null && marks.test(t)));
 };
@@ -95,12 +98,16 @@ const listed = (title: string, lines: string[]): string => (lines.length ? `${ti
 
 const how = (t: Talk): string => (t.box ? " (picked in a question box)" : t.letter ? " (written on the Chat page or their phone)" : "");
 
-/** The dossier as the reviewer reads it. `also` = messages the submission names as its ground: shown like any other, never marked. */
-export function dossier(words: Words, parts: HsPart[], changes: Change[], opts: { also?: number[]; checks?: string } = {}): string {
-  const about = names(parts);
-  const { talk, relayed, ground, tail } = words;
+/** Their words from another session the machine found by itself: said so, since nobody put them forward. */
+const FOUND = "found by the machine in their memory, quoted by nobody: that session spoke of a part that changes here";
+
+/** The dossier as the reviewer reads it. `also` = messages the submission names as its ground: shown like any other, never marked. `piece` = this
+ *  is one of the pieces a long change is read in: which one, of how many. */
+export function dossier(words: Words, parts: HsPart[], changes: Change[], opts: { also?: number[]; checks?: string; piece?: [number, number] } = {}): string {
+  const about = namesOf(parts);
+  const { talk, relayed, ground, found = [], tail } = words;
   const shown = shownMessages(talk, about, opts.also);
-  const out: string[] = ["# 1. THE CHANGE"];
+  const out: string[] = [`# 1. THE CHANGE${opts.piece ? `\nPiece ${opts.piece[0]} of ${opts.piece[1]}: the change is too long for one reading, so each piece is read on its own, with the same words of the person. What stands below is all of this piece.` : ""}`];
   for (const c of changes) {
     const { gone, fresh } = gainsAndLosses(c.diff);
     out.push(`## ${c.part}${c.title ? ` — ${c.title}` : ""}\n${listed("Lines it takes away, with nothing like them put in their place", gone)}\n${listed("Lines it adds, with nothing like them before", fresh)}\n\n${inside(c.diff.trim())}`);
@@ -114,10 +121,10 @@ export function dossier(words: Words, parts: HsPart[], changes: Change[], opts: 
   const after = toThem(tail);
   if (after.length) out.push(`<agent after="m${talk.length}" note="said after their last message: the agent's claim, the person has not answered it">\n${before(after, about, 1300)}\n</agent>`);
   if (relayed.length) {
-    out.push("# 3. WHAT THE PERSON TYPED IN OTHER SESSIONS\nA letter, the ledger or the hand-in quoted it here; the words below were read from the session it was typed in, with what that agent had told them before it.");
+    out.push(`# 3. WHAT THE PERSON TYPED IN OTHER SESSIONS\nA letter, the ledger or the hand-in quoted it here${found.length ? ", or the machine found it in their memory" : ""}; the words below were read from the session it was typed in, with what that agent had told them before it.`);
     shownRelayed(relayed, about, ground).forEach((t, k) => {
-      const back = (t.later ?? []).filter((x) => about(x) || takesBack(x, about)).slice(-3);
-      out.push(`<agent before="r${k + 1}">\n${before(t.since ?? t.said, about, 1600)}\n</agent>\n<person id="r${k + 1}"${how(t) ? ` note="${how(t).trim()}"` : ""}>\n${shorten(t.typed, 2000)}\n</person>${back.map((x) => `\n<person later-than="r${k + 1}">\n${shorten(x, 600)}\n</person>`).join("")}`);
+      const back = (t.later ?? []).filter((x) => about(x) || takesBack(x, about)).slice(-3), note = [how(t).trim(), found.includes(t) ? `(${FOUND})` : ""].filter(Boolean).join(" ");
+      out.push(`<agent before="r${k + 1}">\n${before(t.since ?? t.said, about, 1600)}\n</agent>\n<person id="r${k + 1}"${note ? ` note="${note}"` : ""}>\n${shorten(t.typed, 2000)}\n</person>${back.map((x) => `\n<person later-than="r${k + 1}">\n${shorten(x, 600)}\n</person>`).join("")}`);
     });
   }
   out.push(`# ${relayed.length ? 4 : 3}. WHAT THE MACHINE MEASURED\n${inside(opts.checks?.trim() ?? "") || "(nothing measured for this change)"}`);
