@@ -113,8 +113,7 @@
       "docs/agent/01_LAW/_Cons/Cons_Core_109_FailOpen/Cons_Core_109_FailOpen.md",
       "docs/agent/01_LAW/_Cons/Cons_Core_112_MeasureBeforeDefault/Cons_Core_112_MeasureBeforeDefault.md",
       "docs/agent/01_LAW/_Cons/Cons_Core_115_MemoryQualityFirst/Cons_Core_115_MemoryQualityFirst.md",
-      "docs/agent/01_LAW/_Cons/Cons_Core_117_OneFunctionOneCommand/Cons_Core_117_OneFunctionOneCommand.md",
-      "docs/agent/01_LAW/_Rule/Rule_Core_74_NoHsWorkForOthers/Rule_Core_74_NoHsWorkForOthers.md"
+      "docs/agent/01_LAW/_Cons/Cons_Core_117_OneFunctionOneCommand/Cons_Core_117_OneFunctionOneCommand.md"
     ],
     "sections": [],
     "case_root": "tasks",

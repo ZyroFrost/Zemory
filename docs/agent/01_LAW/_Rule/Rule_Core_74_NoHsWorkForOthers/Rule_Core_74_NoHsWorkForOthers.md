@@ -2,8 +2,9 @@
 id: Rule_74
 aka: 02-74
 name: no-hs-work-for-others
-version: 1
+version: 2
 kind: judgment
+retired: true
 ---
 # Rule_Core_74_NoHsWorkForOthers Repo nhờ việc HS ⇒ phiên Zemory từ chối.
 
