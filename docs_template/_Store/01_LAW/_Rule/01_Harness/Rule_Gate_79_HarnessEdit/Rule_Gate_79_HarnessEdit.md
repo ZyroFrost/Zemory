@@ -1,7 +1,7 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 15
+version: 16
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
@@ -23,6 +23,7 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 - The code that guards the laws is about to change, in the repo that keeps HS.
 - A new law is written whose breach cannot be undone.
 - An agent is about to write that the person approved, gave or settled something.
+- A change of a law, a constitution or guard code is about to be handed in, or a letter has sent one back.
 
 ## Do
 1. Change a part of HS only when the requester has decided that very part, in this session or in another one quoted verbatim: a
@@ -51,6 +52,13 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
    reply, and once they answered runs `zemory gates answer <id>`: a yes merges it, a no sets it aside. The requester
    presses nothing and is asked nothing else; when they want a merged change out, the agent takes it out the same way. The agent
    never merges such a change itself and never writes a verdict.
+7. A hand-in is whole the first time, so that a change comes back only for a fault of its own. One work carries one decision of
+   the requester: a change of what a law demands never rides in a work that translates, tidies or moves text. Every part whose
+   duty changes comes with the requester's own words for that very part: searched in this session and, through Global Memory,
+   in their other sessions, and handed in quoted verbatim, under the name of the session they were typed in. A part with no
+   such words leaves the work, or goes before the requester first. From the hand-in to the letter, the branch and the tests of
+   the work stay as they were handed in. A letter that says the change does more than they said ⇒ search their words again
+   before anything is taken out; found ⇒ the same work is handed in again with them (how: `Skill_Harness_RuleGate` §7).
 
 ## Example
 - Situation: an agent thinks HS "should" have one more shelf for a set's starter files.
@@ -69,6 +77,12 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 - ✗ Wrong: edit the law on the main branch and commit it with their words quoted; or ask them to read the branch and merge it.
 - ✓ Right: change the law and its cases in a folder of its own, hand it in, go on with other work; the app merges it, or a letter
   says what to fix.
+- Situation: an agent has put twenty laws into English; in two of them it also widened whose approval counts, which the
+  requester decided weeks ago in another session.
+- ✗ Wrong: hand all of it in as one work called a translation, with no words quoted; when it comes back as doing more than they
+  said, take the widening out, or change the branch while it is still being read.
+- ✓ Right: two works. The widening is handed in on its own, with the requester's words found in Global Memory and quoted under
+  the name of that session; neither branch is touched until its letter comes.
 
 ## Check
 - A law, a constitution or guard code (Do 6): the guard blocks a write, move or delete of one outside its own folder, and a merge,
@@ -79,6 +93,11 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   open these; `zemory gates off` does, for the day the review itself breaks, and runs only once the requester typed `tắt cổng` in
   that session. What the remote holds was read where it was made. The reader can be wrong: every review stands in the app with its
   reason, and can be taken out.
+- A hand-in (Do 7): the action door of this law stops the first `zemory gates submit` of a session once, with this law to read.
+  The app refuses a quote nobody typed and names it, sends back unread a work whose branch or tests changed after the hand-in,
+  looks up in Global Memory what the requester typed about each part that changes and puts it before the reader, and counts no
+  round for a return the main branch caused. Whether a work carries one decision, and whether the words handed in decide every
+  part, the reader reads from the change and those words.
 - The rest of HS, and a law while the review is off: the guard reads what the requester typed in the session's transcript, and a quote of their words relayed into it that Global
   Memory holds as their own turn in the session it names, and blocks every write, move or delete of a part of HS
   they have not decided, a merge, cherry-pick, revert or hard reset that brings one in, and `zemory gates learn` on it. The
@@ -96,6 +115,6 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 - Do 3, 4; judgment: who wrote a sentence of a plan or a law, and which breach cannot be undone, are read from the history and the law; `zemory gates` (`Rule_Gate_73_GateEveryRule`) counts the checks a law has.
 
 ## Links
-- Implements: `Skill_Harness_RuleGate` — choosing and building a machine check
+- Implements: `Skill_Harness_RuleGate` — choosing and building a machine check; handing a change of a law in whole (§7)
 - Related: `Rule_Gate_83_HarnessFromStore` — the repo side of the harness
 - Related: `Rule_Gate_61_HookSafetyNet` — a flag allows one approved change only

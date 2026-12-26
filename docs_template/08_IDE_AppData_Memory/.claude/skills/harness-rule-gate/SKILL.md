@@ -1,11 +1,11 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 23
+version: 24
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
-from: _Store/03_SKILLS/Skill_Harness_RuleGate @v23 #a27a380f75ab
+from: _Store/03_SKILLS/Skill_Harness_RuleGate @v24 #2a5a14ca0298
 ---
 
 # harness-rule-gate — writing a law and building its machine check
@@ -134,16 +134,35 @@ from: _Store/03_SKILLS/Skill_Harness_RuleGate @v23 #a27a380f75ab
 
 Once the requester approved the change, the session `Rule_Gate_83_HarnessFromStore` step 7 names makes it.
 
-A law with its hook, a constitution or guard code goes through the review (`Rule_Gate_79_HarnessEdit` Do 6), from any repo:
-1. `zemory gates open <work>` gives a folder on the branch `law/<work>` in the zemory clone; every part of one change goes in one work;
-2. make the change there, raise each `version`, add the cases that prove it, and commit, naming the paths. The laws in force do not move;
-3. the whole change done ⇒ `zemory gates submit <work> --what "<one line in the requester's language>"`, once. The machine finds the
-   requester's words in this session by itself; typed in another session ⇒ add `--words "<their words, verbatim>"`;
-4. go on with other work, the answer comes by letter. Passed ⇒ the app has merged it, rebuilt the sets and brought the repos up:
-   nothing is left to do. Not passed ⇒ fix what the letter names in the same folder, commit, submit again. Passed but the reader is
-   not sure enough ⇒ the letter holds one question: put it to the requester word for word, as the last line of a reply, and once they
-   answered run `zemory gates answer <id>`: a yes merges it, a no sets it aside;
-5. `zemory gates reviews` lists what was handed in and why it passed or not; `zemory gates close <work>` gives a work up;
+A law with its hook, a constitution or guard code goes through the review (`Rule_Gate_79_HarnessEdit` Do 6, 7), from any repo:
+1. `zemory gates open <work>` gives a folder on the branch `law/<work>` in the zemory clone. One work carries one decision of the
+   requester, with every part of it. A change of what a law demands never rides in a work that translates, tidies or moves text:
+   it gets a work of its own;
+2. make the change there, raise each `version`, add the cases that prove it. Then, in that folder: build it
+   (`node ../../../node_modules/typescript/bin/tsc -p .`), lay the sets down again from HS (`node dist/cli.js store assemble`) and
+   commit, naming the paths: sync holds back a set that carries an uncommitted part, so its tests are red before the commit. Then
+   run what the machine will run (`node --test backend/test/<file>`; the choice is `testsFor` in
+   `backend/src/modules/review/machine-checks.ts`): every test file that names a part or a module the work touches and, for a law
+   or guard code, the test files of the store, the sets and the laws, for guard code those of the guard too. The tests are not in
+   git: the hand-in takes them from the folder. A red one is fixed before the hand-in, not after the letter. The laws in force do
+   not move;
+3. before handing in, find the requester's words for every part whose duty changes: in this session, and in their other sessions
+   with `zemory memory search "<the part, or its subject>" --all`. A part with no such words ⇒ take it out of the work, or put it
+   before the requester first;
+4. the whole change done ⇒ `zemory gates submit <work> --what "<one line in the requester's language>"`, once, with one `--words`
+   for each of those words: `--words "<their words, verbatim>"` when typed in this session, `--words "<session title>: <their
+   words, verbatim>"` when typed in another. The machine reads this session by itself and looks in Global Memory for what they
+   typed about each part; the words handed in always stand before the reader. From then until the letter comes, change neither
+   the branch nor its tests: a work that moved goes back unread;
+5. go on with other work, the answer comes by letter. Passed ⇒ the app has merged it, rebuilt the sets and brought the repos up:
+   nothing is left to do. Not passed ⇒ the letter names the check that is red, or the part and the line of each no: fix that in
+   the same folder, commit, submit again. It says the change does more than they said ⇒ search their words again first (step 3): found ⇒ submit the same
+   work again with them; none ⇒ take that line out, or ask. It came back because the main branch changed ⇒ that round is not
+   counted: run `git merge main` in the folder, settle what both changed, commit, submit again; a clash in nothing but copies a
+   machine makes from HS the app settles by itself. Passed but the reader is not sure enough ⇒ the letter holds one question: put
+   it to the requester at once, word for word, as the last line of a reply, and once they answered run `zemory gates answer <id>`:
+   a yes merges it, a no sets it aside;
+6. `zemory gates reviews` lists what was handed in and why it passed or not; `zemory gates close <work>` gives a work up;
    `zemory gates undo <id> --words "<their words>"` takes a merged change out when the requester wants it out.
 
 Any other part (a skill, a slot, the structure), the session:
@@ -159,7 +178,7 @@ Any other part (a skill, a slot, the structure), the session:
 
 ## Implements
 - `Rule_Gate_73_GateEveryRule` — classifying a law and building its machine check
-- `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check
+- `Rule_Gate_79_HarnessEdit` — giving a law whose breach cannot be undone its machine check; handing a change of a law in whole (§7)
 - `Rule_Gate_85_ProposeChecked` — proposing a new part after the store was searched
 - `Rule_Gate_103_LawSpecFirst` — the law spec read before touching a law
 - `Rule_Gate_27_HarnessLanguage` — the five-parts format of a law and how a newcomer reads it (§0)

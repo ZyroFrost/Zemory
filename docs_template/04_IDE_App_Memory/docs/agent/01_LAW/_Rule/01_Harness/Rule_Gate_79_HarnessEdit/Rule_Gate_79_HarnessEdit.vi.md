@@ -1,5 +1,5 @@
 ---
-version: 15
+version: 16
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Sửa HS phải được người dùng cho phép; luật mà vi phạm không đảo được thì phải có chốt máy
@@ -19,6 +19,7 @@ repo không bao giờ sửa bản chép.
 - Mã canh giữ các luật sắp đổi, ở repo giữ HS.
 - Viết một luật mới mà vi phạm thì không đảo được.
 - Agent sắp viết rằng người dùng đã duyệt, đã giao hay đã chốt một việc.
+- Một thay đổi của luật, hiến pháp hay mã canh giữ sắp được nộp, hoặc vừa bị thư trả về.
 
 ## Phải làm gì
 1. Chỉ sửa một phần của HS khi người dùng đã quyết đúng phần đó, trong phiên này hoặc ở phiên khác được trích nguyên văn: một tin họ gõ gọi tên phần đó kèm việc cần đổi,
@@ -44,6 +45,12 @@ repo không bao giờ sửa bản chép.
    mang đúng một câu hỏi: agent đưa nguyên văn câu đó cho người dùng ở dòng cuối câu trả lời, họ đáp rồi thì chạy
    `zemory gates answer <id>`: đồng ý thì gộp, không thì để riêng. Ngoài ra người dùng không phải bấm gì,
    không bị hỏi gì; họ muốn bỏ một thay đổi đã gộp thì agent gỡ ra cũng bằng đường này. Agent không bao giờ tự gộp thay đổi như vậy, không bao giờ tự viết kết quả chấm.
+7. Bản nộp phải đủ ngay lần đầu, để một thay đổi chỉ bị trả vì lỗi của chính nó. Một việc mang đúng một quyết định của người dùng:
+   thay đổi điều luật đòi hỏi không bao giờ đi chung với việc dịch, dọn chữ hay dời chữ. Phần nào đổi nghĩa vụ thì đi kèm lời của
+   chính người dùng cho đúng phần đó: tìm trong phiên này và, qua Global Memory, trong các phiên khác của họ, rồi nộp kèm dưới dạng
+   trích nguyên văn, dưới tên phiên họ đã gõ. Phần không có lời như vậy thì rời khỏi việc, hoặc đưa cho người dùng trước. Từ lúc nộp
+   tới lúc có thư, nhánh và các bài kiểm của việc giữ nguyên như lúc nộp. Thư nói thay đổi làm quá lời họ ⇒ tìm lại lời của họ trước
+   khi gỡ bất cứ gì; tìm thấy ⇒ nộp lại chính việc đó kèm các lời ấy (cách làm: `Skill_Harness_RuleGate` §7).
 
 ## Ví dụ
 - Tình huống: agent thấy HS "nên có" thêm một kệ để chứa file khởi đầu của một bộ mẫu.
@@ -58,6 +65,12 @@ repo không bao giờ sửa bản chép.
 - Tình huống: người dùng nói một luật phải áp cả cho cửa sổ PowerShell.
 - ✗ Sai: sửa luật ngay ở nhánh chính rồi commit kèm câu trích của họ; hoặc nhờ họ đọc nhánh rồi tự gộp.
 - ✓ Đúng: sửa luật và các ca của nó trong một thư mục riêng, nộp, rồi làm việc khác; app tự gộp, hoặc thư báo phải sửa gì.
+- Tình huống: agent đã chuyển hai chục luật sang tiếng Anh; ở hai luật trong đó nó còn nới thêm việc lời duyệt của ai thì được tính,
+  điều người dùng đã quyết từ nhiều tuần trước ở một phiên khác.
+- ✗ Sai: nộp tất cả thành một việc gọi là bản dịch, không trích lời nào; khi bị trả vì làm quá lời họ thì gỡ phần nới ra, hoặc sửa
+  nhánh trong lúc nó còn đang được đọc.
+- ✓ Đúng: hai việc. Phần nới được nộp riêng, kèm lời người dùng tìm được trong Global Memory và trích dưới tên phiên đó; không đụng
+  nhánh nào cho tới khi có thư của nó.
 
 ## Máy kiểm
 - Luật, hiến pháp hay mã canh giữ (Do 6): guard chặn mọi lần ghi, dời, xoá chúng ở ngoài thư mục riêng, và mọi lệnh merge, cherry-pick,
@@ -67,6 +80,10 @@ repo không bao giờ sửa bản chép.
   hoặc có kèm mã của nó. Không cờ, không câu trích nào mở được các chốt này; `zemory gates off` thì được, cho ngày chính cổng bị hỏng,
   và chỉ chạy khi người dùng đã gõ `tắt cổng` trong phiên đó. Phần đã có ở remote thì đã được đọc ở nơi nó được làm ra. Người chấm có
   thể sai: lượt nào cũng nằm trong app kèm lý do, và gỡ ra được.
+- Bản nộp (Do 7): cửa hành động của luật này chặn một lần lệnh `zemory gates submit` đầu tiên của phiên, kèm luật này để đọc. App từ
+  chối câu trích không ai gõ và nêu tên nó, trả về không đọc một việc có nhánh hay bài kiểm bị đổi sau khi nộp, tự tra trong Global
+  Memory những gì người dùng đã gõ về từng phần bị đổi rồi đưa cho người chấm, và không tính lượt cho lần trả do nhánh chính gây ra.
+  Một việc có mang đúng một quyết định không, và các lời nộp kèm có quyết từng phần không, người chấm đọc từ thay đổi và các lời đó.
 - Phần còn lại của HS, và cả luật khi cổng đang tắt: guard đọc lời người dùng gõ trong phiên, cùng câu trích nguyên văn lời họ được chuyển vào phiên mà Global Memory có là lượt của
   chính họ ở phiên được nêu, và chặn mọi lần ghi, dời, xoá một phần HS họ chưa quyết, mọi lệnh merge, cherry-pick,
   revert, reset cứng kéo thay đổi của phần đó vào, và `zemory gates learn` lên phần đó. Chốt lúc commit hỏi lại y như vậy với những
@@ -82,6 +99,6 @@ repo không bao giờ sửa bản chép.
 - Do 3, 4; judgment: ai viết một câu trong plan hay luật, và vi phạm nào không đảo được, đọc từ lịch sử và luật; `zemory gates` (`Rule_Gate_73_GateEveryRule`) đếm chốt của luật.
 
 ## Liên kết
-- Thi hành: `Skill_Harness_RuleGate` — chọn và dựng chốt máy
+- Thi hành: `Skill_Harness_RuleGate` — chọn và dựng chốt máy; nộp đủ một thay đổi của luật (§7)
 - Liên quan: `Rule_Gate_83_HarnessFromStore` — phía repo của harness
 - Liên quan: `Rule_Gate_61_HookSafetyNet` — một cờ chỉ cho qua đúng một việc đã duyệt
