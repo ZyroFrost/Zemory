@@ -1,5 +1,5 @@
 ---
-version: 24
+version: 25
 lang: vi
 ---
 # Rule_Gate_50_Git — Commit thoải mái, push theo lệnh, không bao giờ phá lịch sử
@@ -14,8 +14,8 @@ không bao giờ bị viết lại hay phá đi mà không hỏi trước.
 
 ## Phải làm gì
 1. Commit cục bộ theo kiểu commit của repo; không cần hỏi, và không bao giờ để việc đã xong chờ một câu hỏi: việc phải hỏi là các việc ở bước 4 và việc xoá (`Rule_Gate_10_DestructiveOps`).
-2. Chỉ push khi yêu cầu có lệnh push. Việc xong ⇒ chạy kiểm, báo, dừng. Một lệnh push phủ cả đợt việc đang làm: các bản sửa sau
-   của cùng đợt được push mà không hỏi lại.
+2. Chỉ push khi yêu cầu có lệnh push. Việc xong ⇒ chạy kiểm, báo, dừng. Một lệnh push phủ cả đợt việc đang làm: bản sửa sau
+   mà người yêu cầu nhờ trong cùng đợt được push mà không hỏi lại. Lỗi agent tự thấy sau một lần push thì sửa, commit tại máy, rồi chờ lệnh push mới.
 3. Ghi changelog · commit · "xong rồi" không phải lệnh push. Push không phải cách để bản sửa có hiệu lực trên máy đang chạy:
    build lại là đủ.
 4. Không hỏi trước ⇒ không force-push · không viết lại lịch sử đã push · không xoá tag hay nhánh trên remote · không

@@ -2,7 +2,7 @@
 id: Rule_50
 aka: 02-50
 name: git
-version: 24
+version: 25
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_44_RepoScope, Rule_Gate_21_WhatEntersGit, Rule_Gate_10_DestructiveOps]
@@ -20,7 +20,7 @@ command. History is never rewritten or destroyed without asking first.
 ## Do
 1. Commit locally in the repo's commit style; no need to ask, and never leave finished work waiting for a question: what needs asking is the acts of Do 4 and deleting (`Rule_Gate_10_DestructiveOps`).
 2. Push only when the request contains a push command. Work done ⇒ run the check, report, stop. One push command covers the whole
-   batch in progress: later fixes of the same batch are pushed without asking again.
+   batch in progress: a later fix the requester asks for in the same batch is pushed without asking again. A fault the agent finds by itself after a push is fixed and committed locally, and waits for a new push command.
 3. Writing the changelog · committing · "it's done" is not a push command. Pushing is not how a fix takes effect on the running
    machine: a rebuild is enough.
 4. Without asking first ⇒ no force-push · no rewriting pushed history · no deleting remote tags or branches · no `reset --hard` or

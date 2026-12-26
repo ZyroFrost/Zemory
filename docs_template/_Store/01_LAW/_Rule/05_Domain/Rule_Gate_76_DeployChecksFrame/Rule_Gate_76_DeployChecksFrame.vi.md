@@ -1,5 +1,5 @@
 ---
-version: 18
+version: 19
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung
@@ -41,7 +41,7 @@ của hệ; thấp hơn bản mới nhất là cảnh báo, không chặn.
 7. App lấy khung từ server ở mỗi lần tải và không bao giờ đóng khung vào bản build, nên một bản sửa khung phát một lần là tới mọi
    app mà không app nào phải deploy. App React làm việc này qua plugin build của khung (khung 1.51.0 trở lên) với
    `{"version": "latest"}` trong `frontend/config/shell.json`; một con số ở đó chỉ để giữ một bản cho rollback (cách làm:
-   `Skill_App_ShellUse` §2).
+   `Skill_App_ShellUse` §2). Deploy bị dừng vì cảnh báo số cũ ⇒ đổi về `latest`, mở app xem trên khung mới nhất, rồi mới deploy; chỉ giữ số khi đang cố ý giữ một bản vì khung mới nhất làm hỏng app.
 8. App dựng trang bằng phần của khung ngay từ dòng đầu tiên, không đợi tới phép kiểm sau deploy: một trang hay thành phần không
    bao giờ tự vẽ thứ khung hay bộ kit duy nhất của app đã có - độ rộng cột của lưới (panel đứng trong `.panel-grid`), chiều cao
    tính bằng `vh`, bảng không giao cho khung (`data-resize-id`), thẻ số liệu viết ngoài thành phần thẻ của app. Phần khung còn

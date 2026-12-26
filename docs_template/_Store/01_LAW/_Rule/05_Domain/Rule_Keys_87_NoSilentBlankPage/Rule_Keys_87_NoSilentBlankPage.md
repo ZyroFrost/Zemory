@@ -1,7 +1,7 @@
 ---
 id: Rule_87
 name: no-silent-blank-page
-version: 4
+version: 5
 kind: action
 code: 05_Domain
 checked: [Rule_Keys_22_FailLoud, Rule_Gate_84_PbipOpenCheck]
@@ -27,6 +27,7 @@ blank page. The static gate must catch this before it reaches a reader.
    receiving page's own defaults.
 3. The static gate's `stale-default` check must run on every White / Red report before it is called built; its failure blocks
    the gate the same as a file-breaking error.
+4. Two fixed defaults on one page that return no rows together are a defect too: look at the data before saving them, and change or drop one.
 
 ## Example
 - Situation: a page is assembled from two merged pages; one brings a hidden DateKey slicer defaulting to a fixed March 2025
@@ -40,6 +41,7 @@ blank page. The static gate must catch this before it reaches a reader.
 - `scripts/pbi_gate.py`'s `check_stale_default_filter` (the `stale-default` check) runs on every White report's static layer
   and fails when a page carries both a fixed-default slicer and a moving-default slicer.
 - Do 1-3; judgment: the report's own static gate `pbi_gate.py` runs `stale-default`; zemory's guard does not run it, and carrying content when pages merge is read from the report.
+- Do 4; judgment: `stale-default` does not test two fixed defaults; whether they return rows together is read from the data.
 - Do 1, 3; repo gate: `pbi_gate.py` fails a page that holds a fixed-default slicer next to a moving one (`stale-default`).
 
 ## Links

@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Keys_87_NoSilentBlankPage — Trang báo cáo không bao giờ trống vì bộ lọc mặc định của chính nó mà không phép kiểm nào bắt được
@@ -24,6 +24,7 @@ giá trị/khoảng CỐ ĐỊNH đứng cùng trang với một slicer khác m�
    định của chính trang nhận.
 3. Phép kiểm `stale-default` của cổng tĩnh phải chạy trên mọi report White / Red trước khi gọi là xong; lỗi của nó chặn cổng
    như một lỗi làm hỏng file.
+4. Hai mặc định cố định trên cùng trang mà ghép lại không ra dòng nào cũng là lỗi: xem dữ liệu trước khi lưu, rồi đổi hoặc bỏ một cái.
 
 ## Ví dụ
 - Tình huống: một trang được ráp từ hai trang gộp lại; một trang mang theo slicer DateKey ẩn mặc định khoảng cố định
@@ -37,6 +38,7 @@ giá trị/khoảng CỐ ĐỊNH đứng cùng trang với một slicer khác m�
 - `check_stale_default_filter` (phép kiểm `stale-default`) của `scripts/pbi_gate.py` chạy trong lớp tĩnh của mọi report
   White và báo lỗi khi một trang vừa có slicer mặc định cố định vừa có slicer mặc định di động.
 - Do 1-3; judgment: cổng tĩnh `pbi_gate.py` của chính báo cáo chạy `stale-default`; guard của zemory không chạy nó, còn việc mang nội dung khi gộp trang đọc từ báo cáo.
+- Do 4; judgment: `stale-default` không kiểm hai mặc định cố định; chúng có cùng ra dòng hay không thì đọc từ dữ liệu.
 - Do 1, 3; repo gate: `pbi_gate.py` báo hỏng trang có slicer mặc định cố định đứng cạnh slicer mặc định trôi (`stale-default`).
 
 ## Liên kết

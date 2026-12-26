@@ -2,7 +2,7 @@
 id: Rule_1
 aka: 02-1
 name: done-means-run
-version: 20
+version: 21
 kind: action
 code: 02_Work
 ---
@@ -29,7 +29,7 @@ path to a second machine: `.claude/skills/harness-sync-path/SKILL.md`.
 4. A gate's exit code is read from its own log file (`> gate.log 2>&1; echo EXIT=$?`), never through a pipe, which returns the
    exit code of the last command in it.
 5. Three kinds of defect no gate catches: a race between recorded state and a network call in flight · a lane that fails
-   without a word · a lifecycle that never recovers. Work that touches the network or runs in the background is done only
+   without a word · a lifecycle that never recovers. A change to any code of a part that uses the network or runs in the background, however small, is done only
    after the real app has run and its log has been read.
 6. A dangerous branch (starting or stopping a process, deleting, overwriting) is run for real end to end; a second fix in the same session is checked where it meets the first.
 

@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 18
+version: 19
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v18 #073b9d0c7b7b
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v19 #395912e7abd3
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -49,7 +49,7 @@ the newest build is a warning, not a block.
 7. An app takes the frame from the server at every load and never builds it in, so a fix of the frame is published once and
    reaches every app with no deploy of its own. A React app does it through the frame's build plugin (frame 1.51.0 or newer) with
    `{"version": "latest"}` in `frontend/config/shell.json`; a number there only holds one build for a rollback (how:
-   `Skill_App_ShellUse` §2).
+   `Skill_App_ShellUse` §2). A deploy stopped by the warning about an older number ⇒ set `latest`, look at the app on the newest frame, then deploy; keep the number only while it holds a build on purpose because the newest frame breaks the app.
 8. An app builds its pages with the frame's parts from the first line, not only at the check after the deploy: a page or
    component never hand-draws what the frame or the app's one kit has - a column width of the grid (panels stand in
    `.panel-grid`), a height in `vh`, a table not handed to the frame (`data-resize-id`), a figure card outside the app's card

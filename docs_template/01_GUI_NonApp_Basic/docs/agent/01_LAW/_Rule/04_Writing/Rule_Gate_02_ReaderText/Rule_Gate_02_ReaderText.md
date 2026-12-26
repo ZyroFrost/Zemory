@@ -2,10 +2,10 @@
 id: Rule_2
 aka: 02-2
 name: reader-text
-version: 14
+version: 15
 kind: action
 code: 04_Writing
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v14 #d966f0ce8601
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_02_ReaderText @v15 #99c8874e4c12
 ---
 # Rule_Gate_02_ReaderText — Text for readers
 
@@ -22,7 +22,7 @@ enough to read on their own. Never the harness voice.
    code names. Exception: a place that shows the technical side on purpose (a query viewer · a column description box).
 3. Enough to read: tables have column titles · pictures have captions · each number has its unit and period · one term, one name
    (`Rule_Gate_35_OneHome`).
-4. Open the writing-style skill before writing: `.claude/skills/doc-write-style/SKILL.md`.
+4. Open the writing-style skill before writing a report, an e-mail or a delivered document (text on a UI needs only steps 1 to 3): `.claude/skills/doc-write-style/SKILL.md`.
 
 ## Example
 - Situation: the agent writes the weekly report e-mail to the head of another department, with a table of numbers.

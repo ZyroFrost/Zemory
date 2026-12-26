@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_01_DoneMeansRun — "Xong" nghĩa là đã chạy thật
@@ -22,7 +22,7 @@ Thiếu một điều ⇒ việc còn dở, kể cả khi cổng xanh. Cách ph�
 4. Mã thoát của một cổng đọc từ chính file log của nó (`> gate.log 2>&1; echo EXIT=$?`), không bao giờ qua ống nối, vì ống trả mã
    thoát của lệnh cuối trong ống.
 5. Ba loại lỗi không cổng nào bắt: đua giữa trạng thái đã ghi và một lời gọi mạng đang chờ · một làn hỏng mà không báo gì · một vòng
-   đời không tự phục hồi. Việc chạm mạng hoặc chạy nền chỉ xong khi app thật đã chạy và log của nó đã được đọc.
+   đời không tự phục hồi. Sửa bất kỳ đoạn mã nào của một phần có dùng mạng hoặc chạy nền, dù nhỏ, chỉ xong khi app thật đã chạy và log của nó đã được đọc.
 6. Nhánh nguy hiểm (bật hay tắt tiến trình, xoá, ghi đè) phải chạy thật từ đầu đến cuối; bản vá thứ hai trong cùng phiên phải soát chỗ nó giao với bản thứ nhất.
 
 ## Ví dụ
