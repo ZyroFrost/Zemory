@@ -1,7 +1,7 @@
 ---
 id: Skill_App_CrossFilter
 name: app-cross-filter
-version: 20
+version: 21
 type: process
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_PBI_Base]
 installs: [scripts/crossfilter_check.mjs, scripts/crossfilter_table_check.mjs]
@@ -69,8 +69,8 @@ description: Cross-filtering between the visuals of one report page, as Power BI
   [filter-one]
 - A field another filter of the bar covers (v15) - a grouping folded into a tree filter, as the channel group under the channel
   tree - has no filter of its own: the page declares it with `<span hidden data-filter-for="channel" data-filter-covers="group">`,
-  and a pick on it becomes the picks of what it covers (the channels of the group). [filter-one] and [cf-legend-filter] count a
-  declared field as filtered while the filter that covers it is on the bar. A hidden second filter with the same id is never
+  and a pick on it becomes the picks of what it covers (the channels of the group). [filter-one], [cf-legend-filter] and [cf-interaction] (v21)
+  count a declared field as filtered while the filter that covers it is on the bar; `COVER_SELF_TEST` proves the click check both ways. A hidden second filter with the same id is never
   the way: [filter-dup] reds it.
 - A report page has data points in at least two visuals; one visual alone has nothing to filter. [cf-visuals] A page of one matrix (its only data visual a
   table) has nothing to cross-filter: the rule and both click checks stand aside there; a lone chart still fails (v10).

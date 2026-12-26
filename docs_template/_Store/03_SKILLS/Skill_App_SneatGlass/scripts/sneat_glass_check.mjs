@@ -46,7 +46,7 @@ export const RULES = [...PANEL_RULES,
   // starts with a time word is on the time axis ("Quý trong năm" passed a whole-word test). Source: Dashboard test/app_rules.mjs.
   {
     id: 'filter-kind',
-    rule: 'no two filters of one kind on a page - one filter per name, and one filter on the time axis (its cut and its parts inside it, frame 1.77.0 DateRange grains)',
+    rule: 'no two filters of one kind on a page - one filter per name, and one filter on the time axis (its cut and its parts inside it, frame 1.77.0 DateRange grains), never a month · quarter · year switch inside a panel (v155)',
     check: `(() => {
       const time = /^(n\\u0103m|qu\\u00fd|th\\u00e1ng|tu\\u1ea7n|ng\\u00e0y|k\\u1ef3|year|quarter|month|week|day|period)(?!\\s+sinh(\\s|:|·|$))(\\s|:|·|$)/i;   // (v147) a birth month (th\\u00e1ng sinh) is a field of a person, not the time axis
       const fields = [...document.querySelectorAll('.page-toolbar .filter-field, #filter-pop .filter-field')].filter((e, i, a) => a.indexOf(e) === i);
@@ -56,7 +56,21 @@ export const RULES = [...PANEL_RULES,
       const timed = labels.filter(l => time.test(l));
       if (timed.length > 1) return 'more than one filter on the time axis: ' + timed.join(', ');
       const twice = labels.filter((l, i) => labels.indexOf(l) !== i);
-      return twice.length ? 'two filters of one kind: ' + [...new Set(twice)].join(', ') : true;
+      if (twice.length) return 'two filters of one kind: ' + [...new Set(twice)].join(', ');
+      // (v155, a sales overview: month · quarter · year on one chart, whole period · by quarter on the next) a switch inside a panel
+      // whose every choice is a cut of the period is a second period filter; one that also offers other things (by month · by store)
+      // is a view of the panel
+      const cut = /^((theo|by)\\s+)?(ng\\u00e0y|tu\\u1ea7n|th\\u00e1ng|qu\\u00fd|n\\u0103m|day|week|month|quarter|year|daily|weekly|monthly|quarterly|yearly)$/i;
+      const whole = /^(c\\u1ea3|to\\u00e0n|whole|full|all)\\s+(k\\u1ef3|period)$/i;
+      const word = e => (e.textContent || '').trim().replace(/\\s+/g, ' ').normalize('NFC') || (e.getAttribute('aria-label') || '').trim();
+      for (const g of document.querySelectorAll('#page .btn-group, #page [role=group], #page [role=radiogroup], #page [role=tablist], #page select')) {
+        if (!g.getClientRects().length || !g.closest('[data-rp-visual], .card, .panel') || g.closest('.page-toolbar, #filter-pop, .filter-field, .date-grain, .date-quick')) continue;
+        const words = [...g.querySelectorAll(g.matches('select') ? 'option' : 'button, label, [role=tab], [role=radio]')].map(word).filter(Boolean);
+        if (words.length < 2 || !words.some(w => cut.test(w)) || !words.every(w => cut.test(w) || whole.test(w))) continue;
+        const v = g.closest('[data-rp-visual]') || g.closest('.card, .panel'), title = v.querySelector('[data-rp-title], .card-title, h5');
+        return 'a panel cuts the period on a switch of its own: ' + words.join(' · ') + (title ? ' (' + (title.textContent || '').trim().slice(0, 40) + ')' : '') + ' - the cut is chosen in the period filter (DateRange grains)';
+      }
+      return true;
     })()`,
   },
   // (v102, the requester 27/11 through the system-manager repo: a row of a log table drew its figures bigger than its words -
