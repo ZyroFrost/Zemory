@@ -69,15 +69,15 @@
     },
     {
       "note": "(v78) a donut alone across its line, its figures at the far right edge (rp-donut-row, rp-donut-legend)",
-      "prompt": "sao m cứ hay để donut to đùng chiếm mẹ hết chỗ, dư 1 đống khoảng trống vậy?, 1 hàng như thế này ít nhất cũng 2-3 donut mới đủ dc, và donut làm ơn để số luôn bên phải đi"
+      "prompt": "sao m cứ hay để donut to đùng chiếm hết chỗ, dư 1 đống khoảng trống vậy?, 1 hàng như thế này ít nhất cũng 2-3 donut mới đủ dc, và donut làm ơn để số luôn bên phải đi"
     },
     {
       "note": "(v78) a line of one month drawn as two dots, a combo of two columns alone on its row (rp-few-points)",
-      "prompt": "1 chart bard có 2 cột m đi cho nó hẳn 1 hàng wtf, line có 2 chấm chó coi hả, dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên"
+      "prompt": "1 chart bar có 2 cột m đi cho nó hẳn 1 hàng, line có 2 chấm, dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên"
     },
     {
       "note": "v80 rp-focus-figures: an enlarged stacked chart whose every figure gave way",
-      "prompt": "tại sao phóng to lại mất số, vô nghĩa quá, phóng to là để ng ta coi số rõ hơn mà mất số thì làm dc mẹ gì"
+      "prompt": "tại sao phóng to lại mất số, vô nghĩa quá, phóng to là để ng ta coi số rõ hơn mà mất số thì làm dc gì"
     },
     {
       "note": "v85 rp-one-screen: a board that runs down the page",

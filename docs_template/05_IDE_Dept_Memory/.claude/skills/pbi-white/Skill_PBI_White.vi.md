@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 
@@ -1221,12 +1221,12 @@ cần                  = số nhóm x max(20, preferredCategoryWidth)      <= ph
 > tối ưu"* · *"ko dc tách tab khi nội dung mỗi tab quá ít, mỗi tab phải lắp đầy hết nội dung ko được để khoảng trống"*
 
 0. 🔴🔴 **QUY TẮC TỐI CAO: TỐI ƯU KHÔNG GIAN — KHÔNG KHOẢNG TRỐNG, HẠN CHẾ TAB** *("quy hoạch tối ưu
-   không gian, ko được để thừa khoảng trống" · "tab cũng hạn chế, gộp các tab lại với nhau, đéo phải là mày đc phép spam 1 đống tab rồi
+   không gian, ko được để thừa khoảng trống" · "tab cũng hạn chế, gộp các tab lại với nhau, ko phải là mày đc phép spam 1 đống tab rồi
    bên trong chứa có 1 tí thông tin" · "bóp hẳn chart và gộp lại với các tab đang ko chứa nhiều thông tin")*. Mọi luật bố cục khác đứng
    SAU luật này. Trả giá 01/10: để thoả "bảng cuộn riêng tab" agent đẻ thêm ~15 tab (Daily 6, Product 7, Operation 8, Delivery 6) và
    kéo một chart theo ngày cao 465 px cho kín tab. Luật nào đẩy ra tab thưa ⇒ **hỏi người dùng thứ tự ưu tiên**, không tự đẻ tab.
    **Cách đọc đúng ("cuộn nhiều và chứa đầy thông tin, thì tab riêng, còn mấy cái chart chứa ít và khoảng trống nhiều
-   thì gộp lại, mâu thuẫn chỗ đéo nào")** — không có mâu thuẫn:
+   thì gộp lại, mâu thuẫn chỗ nào")** — không có mâu thuẫn:
    - Bảng **cuộn DỌC nhiều** (≥ 1,5 lần khung — 45 cửa hàng, 250 món) = đầy thông tin ⇒ tab riêng (§5l-quater). Bảng ít dòng chỉ cuộn
      ngang (7 chỉ số × các ngày) **không** chiếm tab: dồn chung, làm thấp đúng số dòng.
    - Chart **ít thông tin** — pie / donut / treemap vài lát, chart 5–17 điểm, chart một chuỗi — **thu nhỏ và gộp** vào tab đang thưa;
@@ -1238,7 +1238,7 @@ cần                  = số nhóm x max(20, preferredCategoryWidth)      <= ph
    - Trang gộp thì **tên trang nói đủ cả hai** ("trang Daily có kèm Hourly sao ko ghi cả 2 vào trong tên") ⇒
      `Daily & Hourly` (`mix_builder.py --rename-page`).
    🔴🔴 **CHIỀU NGANG mới là chỗ dư — chart rộng theo SỐ NHÓM, xếp CẠNH NHAU** *("rõ ràng dashboard là cột, thứ bị dư
-   là chiều ngang đéo phải chiều dọc, m lại đi nhét thêm 1 chart ở dưới nữa, bóp nhỏ thêm chiều dọc rồi làm trống thêm chiều ngang" ·
+   là chiều ngang ko phải chiều dọc, m lại đi nhét thêm 1 chart ở dưới nữa, bóp nhỏ thêm chiều dọc rồi làm trống thêm chiều ngang" ·
    "check file ori … để coi biết cách làm")*. Đo file mẫu Ori (khuôn gốc của vùng, `template_report`, đọc `Report/Layout`):
    7 thứ trong 170 px × 3 chart cạnh nhau · 12 tháng 590–810 px · ~6 hãng 400 px · chỉ bảng chi tiết mới trải hết ⇒ **~60 px một
    nhóm** (khớp skill `dataviz`: cột ≤ 24 px, phần còn lại là khoảng thở). Công thức: `cần = 80 (+60 nếu có trục Y2) + số nhóm × 60`;
