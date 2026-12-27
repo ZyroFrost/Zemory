@@ -249,8 +249,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 211 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.md` | 83 |
 | 212 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/Rule_Gate_21_WhatEntersGit.vi.md` | 73 |
 | 213 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_21_WhatEntersGit/gate.json` | 91 |
-| 214 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 93 |
-| 215 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 83 |
+| 214 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.md` | 96 |
+| 215 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/Rule_Gate_44_RepoScope.vi.md` | 87 |
 | 216 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope/gate.json` | 124 |
 | 217 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.md` | 60 |
 | 218 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_50_Git/Rule_Gate_50_Git.vi.md` | 53 |
