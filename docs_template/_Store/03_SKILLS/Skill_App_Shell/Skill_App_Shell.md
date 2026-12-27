@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Shell
 name: app-shell
-version: 9
+version: 10
 type: process
 checked: [Skill_App_SneatGlass, Skill_App_Base, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Rule_Gate_76_DeployChecksFrame, Frontend_173_Shell]
 description: Build, change and publish the frame every app of a system wears - the one copy of the top bar, menu, page bar, filters, tables, dialogs and toasts kept in the system-manager repo (frontend/shell/) and published as numbered builds the apps pin. Use in a system-manager repo when the frame is changed, a part moves between the frame and an app, an app reports a fault of the frame, or a build of the frame is published. Vietnamese triggers - "khung chung", "khung chuẩn", "gói khung", "phát khung", "bản khung", "sửa khung".
@@ -63,7 +63,8 @@ description: Build, change and publish the frame every app of a system wears - t
 1. The frame has its own number (`M.m.p`), apart from the system manager's app number: a new key, element or event = the middle
    number; a fix = the last; removing or renaming something an app uses = the first.
 2. A build is served through the gateway at a path carrying its number (`/shared/shell/<number>/`) and kept for good: a deploy
-   never removes a published number, so an app holding it never breaks. (v7, the requester 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") `/shared/shell/latest/`
+   never removes a published number, so an app holding it never breaks. (v7, a shared frame is not released again by each app
+   that wears it) `/shared/shell/latest/`
    answers the newest number, never cached for long, and is what every app takes at every load (`Skill_App_ShellUse` §2): an app
    never builds the frame in, so one publish reaches them all. On the server the numbers
    sit outside the code tree a deploy replaces; a number the drop carries is added once, never replaced.
@@ -71,7 +72,7 @@ description: Build, change and publish the frame every app of a system wears - t
    with the framework outside (`react/`) · the family's one framework as modules the React door and every app share (`vendor/`) ·
    the package an app installs by its URL for the types and the build plugin (`@<family>/shell/vite`: the production build of an app
    then imports the frame and the framework from the server) · the contract notes of the number.
-3. Publishing ships first (the requester 26/11: "deploy liền rồi mới kiểm", `Rule_Gate_76_DeployChecksFrame` v5); right after, the
+3. Publishing ships first (deploy first, check after, `Rule_Gate_76_DeployChecksFrame` v5); right after, the
    system manager's own browser test runs on every page with the build just published, a red is fixed and published again at
    once; a blank page that loads only the build shows the whole frame (the kind's checks run on it); the contract notes of the number
    list what changed for apps.
@@ -84,7 +85,8 @@ description: Build, change and publish the frame every app of a system wears - t
    blocked below). Publishing writes `latest`; a build that fixes a grave fault of the frame (one that breaks a page)
    raises `floor` to it, with the reason in `why` - asked of the person who gave the task first, since every app below it is stopped at its
    next deploy. Then the store is assembled and synced, so the apps carry the new file.
-   (v8, the requester 6/12: "HS là việc của m mà m dám giao con zemory") the system manager's session does this itself, right
+   (v8, the frame's part of HS is the system manager's own work, never handed to zemory) the system manager's session does
+   this itself, right
    after the publish: edits `shell_floor.json` on HS and runs the steps of `Rule_Gate_83_HarnessFromStore` 3a (impact, sync,
    commit of its own paths). It never asks the zemory session to write the number.
 

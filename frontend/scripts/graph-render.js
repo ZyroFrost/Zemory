@@ -250,8 +250,8 @@
   // ---- node click → select + highlight neighbours + sync tree + inspector ----
   function gHiTreeFolder(dir){document.querySelectorAll('#pgTree .trow').forEach(function(r){r.classList.toggle('active',r.dataset.path===dir);});}
   // Clicking a node on the canvas → SHOWS that file's line in the tree: opens every folded parent
-  // folder, marks it active, then scrolls to it. Fixes the bug the user reported 2026-07-25 "clicking a node does not
-  // show it in the tree": ① `gHiTreeFolder(nd.dir)` was wiped by the very next line clearing the active
+  // folder, marks it active, then scrolls to it. Fixes the bug the user reported on 2026-07-25: a click on a node did not show it in the tree: ①
+  // `gHiTreeFolder(nd.dir)` was wiped by the very next line clearing the active
   // class ⇒ the highlight died · ② a file inside a collapsed folder got the class set yet
   // NOBODY saw it (no parent opened, no scroll to it).
   function gRevealTreeFile(id){
@@ -394,8 +394,7 @@
     gPaintSel();
   }
   // Cancel any selection — graph (sel/dim/hot) AND tree (active) always move
-  // together, never one without the other (user 2026-07-23: "they must always be
-  // in step with each other"). Fires on: click empty canvas · click empty tree area.
+  // together, never one without the other (2026-07-23: they must always be in step with each other). Fires on: click empty canvas · click empty tree area.
   function gDeselectAll(){gSelIds=[];gPaintSel();}
   document.addEventListener('click',function(ev){
     var box=zid('gcanvas');if(!box||!ev.target.closest||!box.contains(ev.target))return;

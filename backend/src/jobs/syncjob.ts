@@ -53,7 +53,7 @@ const PHASE_PREFIX = "[phase] ";
 
 /**
  * Extract the newest STEP from a stderr chunk just received. A PURE function for the gate to measure (separate from the closure of
- * `startSyncJob`) — user 2026-08-30: *"it must show which step the sync is at"*.
+ * `startSyncJob`) — 2026-08-30: it must show which step the sync is at.
  *
  * Node's `data` event cuts the byte stream arbitrarily, NOT at line boundaries — a `[phase] write` line
  * may arrive as two calls (`"[phase] wr"` then `"ite\n"`). `prevBuf` holds the unfinished part of the previous call;
@@ -192,7 +192,7 @@ export function startSyncJob(
 ): SyncJobStatus {
   if (status.running) return status;
   if (!claimDaemonJob("sync")) {
-    // 🔴 NO more flat refusal (user settled 2026-08-28: *"want both the schedule and pressing sync now"*).
+    // 🔴 NO more flat refusal (2026-08-28: want both the schedule and pressing sync now).
     //
     // The old sentence here was *"the user can simply retry when the spinner clears"* — a WRONG
     // assumption nobody checked: it only holds if the other child runs for a few minutes. Measured in the real log 27–28/08:

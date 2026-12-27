@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_101_SmallCodeNoRepeat — Mã được cắt thành file nhỏ, và mã viết hai lần thì thành một hàm

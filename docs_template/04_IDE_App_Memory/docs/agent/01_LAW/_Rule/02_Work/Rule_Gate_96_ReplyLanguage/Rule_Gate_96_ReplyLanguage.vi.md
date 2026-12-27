@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_96_ReplyLanguage — Trả lời bằng ngôn ngữ của người dùng, suốt cả lượt

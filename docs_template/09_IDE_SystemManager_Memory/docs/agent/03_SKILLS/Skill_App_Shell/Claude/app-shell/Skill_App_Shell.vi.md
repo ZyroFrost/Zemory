@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 
@@ -55,7 +55,8 @@ lang: vi
 1. Khung có số riêng (`M.m.p`), tách khỏi số app của repo quản hệ: thêm khoá, thẻ hay sự kiện = số giữa; sửa lỗi = số cuối; bỏ hay
    đổi tên thứ app đang dùng = số đầu.
 2. Một bản build được phục vụ qua gateway ở đường mang số của nó (`/shared/shell/<number>/`) và giữ mãi: deploy không bao giờ xoá một
-   số đã phát, nên app giữ số đó không bao giờ vỡ. (v7, người dùng 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") `/shared/shell/latest/` trả số mới
+   số đã phát, nên app giữ số đó không bao giờ vỡ. (v7, khung dùng chung thì từng app mặc nó không phải phát lại)
+   `/shared/shell/latest/` trả số mới
    nhất, không cache lâu, và là thứ mọi app lấy ở mỗi lần tải (`Skill_App_ShellUse` §2): app không bao giờ build khung vào mình, nên
    một lần phát là tới mọi app. Trên server, các số nằm ngoài cây code mà deploy thay
    nguyên; một số trong bản mang lên được thêm một lần, không bao giờ bị thay.
@@ -63,7 +64,7 @@ lang: vi
    (`react/`) · framework duy nhất của họ dạng module mà bản component và mọi app dùng chung (`vendor/`) · gói app cài bằng URL của
    nó để lấy kiểu và plugin build (`@<family>/shell/vite`: bản build thật của app khi đó import khung và framework từ server) · ghi chú
    hợp đồng của số đó.
-3. Phát trước (người dùng 26/11: "deploy liền rồi mới kiểm", `Rule_Gate_76_DeployChecksFrame` v5); ngay sau đó phép kiểm trình duyệt
+3. Phát trước (deploy first, check after, `Rule_Gate_76_DeployChecksFrame` v5); ngay sau đó phép kiểm trình duyệt
    của repo quản hệ chạy trên mọi trang với đúng bản vừa phát, đỏ thì sửa và phát lại ngay; một trang trống chỉ nạp bản
    build hiện đủ khung (phép kiểm của kiểu chạy trên nó); ghi chú hợp đồng của số đó liệt kê cái gì đổi với app.
 4. Sau khi phát: một bản sửa không đòi app làm gì - nó có trên mọi trang ở lần tải sau; phép kiểm trình duyệt của repo quản hệ và
@@ -75,7 +76,8 @@ lang: vi
    thì ghi `latest`; bản sửa một lỗi nặng của khung (lỗi làm hỏng trang) thì nâng `floor` lên số
    đó, ghi lý do vào `why` — hỏi người giao việc trước, vì mọi app thấp hơn sẽ bị chặn ở lần deploy tới. Rồi ráp store và sync để các app mang
    file mới.
-   (v8, người giao việc 6/12: "HS là việc của m mà m dám giao con zemory") phiên của repo quản hệ tự làm việc này ngay sau khi
+   (v8, phần khung trên HS là việc của chính repo quản hệ, không giao cho zemory) phiên của repo
+   quản hệ tự làm việc này ngay sau khi
    phát: sửa `shell_floor.json` trên HS và chạy các bước 3a của `Rule_Gate_83_HarnessFromStore` (impact, sync, commit đúng các
    đường của mình). Không bao giờ nhờ phiên zemory ghi số.
 

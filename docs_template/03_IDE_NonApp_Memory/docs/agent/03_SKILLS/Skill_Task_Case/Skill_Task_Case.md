@@ -2,14 +2,14 @@
 id: Skill_Task_Case
 aka: case
 name: task-case
-version: 20
+version: 21
 type: process
 description: >
   Open, close or reopen a CASE in tasks/<case>/ (the standard of the NON-APP system: 1 case = 1 folder).
   Use when a new problem has to be looked into, when an old problem comes back, or when asked to close
   or reopen a case. Vietnamese triggers - "mở case", "lưu thành task", "task mới", "đóng case",
   "mở lại case", "vụ này lưu ở đâu".
-from: _Store/03_SKILLS/Skill_Task_Case @v20 #db232a957c22
+from: _Store/03_SKILLS/Skill_Task_Case @v21 #52b6926b4e8e
 ---
 
 # case — opening · closing · reopening a case
@@ -63,7 +63,7 @@ SITS, not which WORK it belongs to.**
 
 ## CLOSING a case
 
-**The books first, on the state at that moment** (the requester 25/11): before the Status changes, run skill `session-close` - what
+**The books first, on the state at that moment**: before the Status changes, run skill `session-close` - what
 the case did goes to `05_CHANGES`, what it still owes to `04_TODO` (`[~]` with how far it got and the next step), finished or
 not. A case closed before its books are written is closed for the next session too.
 

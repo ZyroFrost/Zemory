@@ -2,7 +2,7 @@
 id: Rule_29
 aka: 02-29
 name: code-language
-version: 20
+version: 21
 kind: judgment
 code: 04_Writing
 ---

@@ -143,7 +143,7 @@ function pendingBlock(file) {
 
 // Do 6 on the flag itself. The requester, 06/12: a peer session wrote "Nhờ ghi shell_floor.json ... rồi push" with no word of
 // theirs quoted; the agent made .allow-docs-write and .allow-push on it and pushed. A flag is made only on the requester's word.
-// v23 (the requester 08/12, on the three points of a coordinating session: "t cần có lệnh đk từ nhiều bên nữa"): their newest
+// v23 (several sides may each hold an order): their newest
 // turn here is that word for what other sessions ask after it, until a flag is made after it.
 const VERBATIM = /(nguyên văn|verbatim|user (?:said|nói|wrote)|người dùng nói|bạn nói|anh nói|requester said)[^\n]{0,60}["'“‘«]/i;
 // A relay that asks for a flag names one, or asks to make one; a status or an answer asks for none.

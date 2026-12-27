@@ -12,7 +12,7 @@ import { basename, dirname, join } from "node:path";
  * Closed: harness-session-close ran. Written down: `05_CHANGES.md` was edited, or committed through the shell. Work: a file edit, or a
  * commit made through the shell (most edits are made there); the agent's own scratch and a commit of harness copies are none.
  * Measured 23/12: a session with its ledger committed and the tree clean was sent back to for two notes in its scratch folder.
- * Only work done since the rule began counts (the person 22/12: "only from now on, not the old sessions"): a session whose work
+ * Only work done since the rule began counts (22/12: only from now on, not the old sessions): a session whose work
  * is older is never reopened just to be closed. The time is the line's own, so a touched file does not bring an old session back.
  * Plain JavaScript on purpose, with no outside name: its text is copied into the guard.
  */

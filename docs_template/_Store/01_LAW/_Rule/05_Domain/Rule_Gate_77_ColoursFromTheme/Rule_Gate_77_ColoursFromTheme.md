@@ -1,7 +1,7 @@
 ---
 id: Rule_77
 name: colours-from-theme
-version: 3
+version: 4
 kind: content
 code: 05_Domain
 checked: [Skill_App_Glass, Skill_App_SneatGlass, Skill_App_Shell, Rule_Gate_76_DeployChecksFrame]

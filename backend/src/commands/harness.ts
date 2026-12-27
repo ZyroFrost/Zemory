@@ -372,7 +372,7 @@ function cmdSyncRun(argv: string[]): void {
     if (!apply) console.log("  — add `--apply` to move");
     return;
   }
-  // A kit repo: plain `zemory sync` IS the update from the store (user 2026-10-19: "when needed I just call sync") — assemble,
+  // A kit repo: plain `zemory sync` IS the update from the store (2026-10-19: the update is called when it is needed) — assemble,
   // guard, and the off-standard block in the TODO ledger. `--standard` stays the dry run that shows what a pass would do.
   // Writing into ANOTHER repo (`--root`) still needs `--apply`.
   if (args.includes("--all")) {

@@ -8,8 +8,8 @@
   // OK; return true to KEEP the dialog open (validation error / async in progress),
   // otherwise it closes. Async flows show progress via zDlgMsg() then zDlgClose().
   var zToastT=null;
-  // TOAST in the right corner, STACKED, living ~5 s, with a close button — Streamlit's notice card style (user decision 2026-08-29:
-  // *"every action has a notice popup appearing on the right"*). The old one: one line at the bottom middle, 2.6 s, not closable,
+  // TOAST in the right corner, STACKED, living ~5 s, with a close button — Streamlit's notice card style (2026-08-29: every action shows a notice on
+  // the right). The old one: one line at the bottom middle, 2.6 s, not closable,
   // a later notice OVERWROTE the earlier ⇒ slow actions (ignore · prune · scan) looked as if nothing happened.
   // `kind`: '' | 'ok' | 'warn' | 'err' — only changes the border/icon; the text is the content.
   function zToast(x,kind,ms){var box=zid('zToasts');if(!box)return;
@@ -160,8 +160,8 @@
   /**
    * SAVING A SETTING — flipping a switch is a promise "saved"; if it cannot be saved the promise must be WITHDRAWN, never silent.
    *
-   * 🔴 Why (user reported 2026-09-10: *"I turned it off, you reopen and it is still the same, feature settings never
-   * get saved"*): every switch flipped the button FIRST and sent after, and all three flip paths ended with
+   * 🔴 Why (2026-09-10: a feature turned off was on again after a reopen, its setting was never saved): every switch flipped the button FIRST and
+   * sent after, and all three flip paths ended with
    * `.catch(function(){})` — swallowing everything. The background off/busy ⇒ the button lit, nothing was written, and
    * nobody said so. Reopened, it went back as before ⇒ the user read it as "the app never saves". Exactly what
    * `02_RULES §A surface DIES WITH its background` forbids: **an empty shell that looks alive is the WORST failure, because it

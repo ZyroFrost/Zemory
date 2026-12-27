@@ -60,8 +60,8 @@ export const GUARD_SRC_6 = `  // ── OUTSIDE THE PROJECT 5: a WRITING \`zemor
   if (/\\b(cat|less|more|head|tail|type|base64|xxd|od|strings|cp|scp)\\b/.test(bare)) {
     const toks = cmd.split(/[\\s'";|&]+/).filter(Boolean);
     let afterReader = false;
-    // A WHOLE key file copied as a file passes (user, 2026-11-16: "copying the file has nothing to do with it - the point is
-    // that the contents never show in the chat, and are never copied, edited or deleted into a file"). A plain copy (cp ·
+    // A WHOLE key file copied as a file passes (2026-11-16: copying the file has nothing to do with it - the point is that the contents never show in
+    // the chat, and are never copied, edited or deleted into a file). A plain copy (cp ·
     // scp · rsync · Copy-Item, or cat redirected with >) with no pipe and no command that shows contents moves bytes from
     // file to file; nothing reaches the transcript. Anything else touching a key file stays blocked, with no flag.
     const wholeCopy = isWholeFileCopy(cmd);

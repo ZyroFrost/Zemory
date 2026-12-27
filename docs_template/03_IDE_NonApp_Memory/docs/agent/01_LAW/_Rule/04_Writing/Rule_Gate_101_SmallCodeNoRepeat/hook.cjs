@@ -1,5 +1,5 @@
 // Rule_Gate_101_SmallCodeNoRepeat - a source file grown past the line cap, or a block of code written twice, is blocked
-// (built 4/12 for the user's "ko có dồn cả cục code vào 1 file nha ... cái nào xài lặp lại thì phải đóng nó thành 1 hàm").
+// (built 4/12 for this: never the whole code in one file, and what is used again becomes one function).
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");

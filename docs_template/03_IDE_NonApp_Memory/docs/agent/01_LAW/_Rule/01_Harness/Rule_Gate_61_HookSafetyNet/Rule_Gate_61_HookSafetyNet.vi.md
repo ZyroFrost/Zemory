@@ -1,5 +1,5 @@
 ---
-version: 34
+version: 35
 lang: vi
 ---
 # Rule_Gate_61_HookSafetyNet — Hook là lưới đỡ, không phải bên quyết định; lần chặn được gỡ bằng lời của người dùng

@@ -128,8 +128,7 @@ export function templateBundleDir(dir: string): string | null {
  * ⚠ Why it is needed: `templateDir` maps exactly TWO names (`03_nonapp`, `05_app`), so any third template set onward
  * added to disk is **invisible to both the app and the gates** — no one uses it, no one watches it, and it quietly drifts
  * away from the shared shell. Measured 2026-09-17: the disk had 5 sets, only 2 were mapped; `04_adapt` was a full
- * harness tree that no gate compared with the other two (user: *"5 templates and still 2 of them are not
- * right, there should be a reminder mechanism… it must automatically read the template area"*).
+ * harness tree that no gate compared with the other two (two of the five templates were not right, so a reminder reads the template area by itself).
  *
  * Returns EMPTY when the folder cannot be read — the caller decides, this function does not throw.
  */
@@ -538,7 +537,7 @@ export function freshHarness(projectRoot: string): FreshResult {
 
 // ── "Update exclamation mark" — the DRY-RUN measurement shared by doctor · daemon · hook (2026-08-21).
 //
-// Why it exists (user settled): repos keep multiplying, "calling each one to apply the update" does not scale —
+// Why it exists (user settled): repos keep multiplying, calling each repo to apply the update does not scale —
 // each repo must SEE FOR ITSELF that it is outdated (pull-based, like the VSCode exclamation mark). This function ONLY MEASURES, writes
 // nothing — applying is still `zemory sync` + `hook guard`, run by the agent/user IN that repo
 // (Rule_Gate_44_RepoScope: no cross-writing; the hook is a safety net, not the decider).

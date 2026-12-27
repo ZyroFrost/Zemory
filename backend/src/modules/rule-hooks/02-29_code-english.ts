@@ -28,7 +28,7 @@ const EN_JOINS = set("the of and is are was were not with for from by it its thi
   "had does did will must cannot never all any same still now here there who what where while until because since between without other as or be on at would could should " +
   "also already they their our he his her your been being more most less out up down off again once such through during above below against how why whose about over");
 const VI_JOINS = set("của và là thì mà để khi nếu từ vào rồi đã đang sẽ không chưa được bị với này đó kia các những mỗi mọi cũng vẫn chỉ lại lên xuống nên vì bởi tới đến hoặc nhưng một có " +
-  "đây ấy nó nào gì sao đều còn dù tại trên dưới giữa sau trước phải cần muốn về bằng như hơn nhất rất quá cả tự đủ thiếu lấy bỏ thay theo trong cho ra sang qua hai ở ko");
+  "đây ấy nó nào gì sao đều còn dù tại trên dưới giữa sau trước phải cần muốn về bằng như hơn nhất rất quá cả tự đủ thiếu lấy bỏ thay theo trong cho ra sang qua hai ở").add("ko");
 // a Vietnamese syllable written without marks: an English word has another shape
 const SYLLABLE = /^(?:ngh?|[cgknpt]h|tr|gi|qu|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(?:ng|nh|ch|[cmnpt])?$/i;
 // names of the code (a.b, a_b, a/b, aB, a1), of people and places (each word capitalised), and a label of up to four words inside the sentence

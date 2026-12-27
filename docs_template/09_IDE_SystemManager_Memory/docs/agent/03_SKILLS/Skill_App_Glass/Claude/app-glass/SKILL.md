@@ -1,12 +1,12 @@
 ---
 id: Skill_App_Glass
 name: app-glass
-version: 13
+version: 14
 type: process
 checked: [Skill_App_Base, Skill_PBI_White, Design_172_Design]
 installs: [scripts/fx_check.mjs]
 description: The Glass kind of an app surface - translucent panels over a coloured wallpaper, light and dark, a switch to solid panels. Use when a repo declares {"style": "Glass"} in frontend/config/ui.json, or when building, porting or changing colours, fonts, spacing, shadows, blur, animations or icons of a Glass app. The rules every kind shares are in app-base. Vietnamese triggers - "kiểu glass", "kính mờ", "giao diện glass", "đổi màu theme", "hiệu ứng", "bóng đổ", "blur".
-from: _Store/03_SKILLS/Skill_App_Glass @v13 #cbd67ebad0b9
+from: _Store/03_SKILLS/Skill_App_Glass @v14 #3caf8970b111
 ---
 
 # app-glass — the Glass kind of an app surface
@@ -76,7 +76,9 @@ The template names each effect with an `FX:` marker; a port keeps the marker so 
   preserve the solid switch's zero-blur behavior.
 - **Reduced motion stops no effect:** the system's `prefers-reduced-motion: reduce` (a remote desktop sets it) changes
   nothing: every effect above (drift · pill · route · reveal · ripple · toast slide · tooltip lift) runs under it as without it
-  (the person 12/12: "nếu t remote mà ko thấy hiệu ứng cũng là lỗi ko chấp nhận dc", "cấm tắt hiệu ứng"). Effects stop only by the person's Effects switch in Settings (`html.fx-off`). The app's CSS carries no
+  (an effect missing over a remote screen is a fault too, and nothing turns the effects off by itself). Effects stop only
+  by the person's Effects
+  switch in Settings (`html.fx-off`). The app's CSS carries no
   `@media (prefers-reduced-motion: reduce)` block; a kit whose CSS has such blocks (Bootstrap) is built with a PostCSS plugin
   that drops them (the frame's `shell/util/keep-motion.mjs`, 1.64.4).
 - **Supplied artwork** (logos, pictures) keeps its own colours over glass (`app-base` F20): no blend mode, no filter on it.

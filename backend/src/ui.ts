@@ -438,8 +438,7 @@ interface DriveSummary {
  * questions (ingested into the DB ≠ pushed to Drive) so timestamps must be shown to compare them.
  */
 /**
- * Percentage pushed — 100 is a CLAIM, not a rounding (user settled 2026-08-30:
- * *"short a few hundred messages can never count as 100%"*). The old `Math.round` turned
+ * Percentage pushed — 100 is a CLAIM, not a rounding (2026-08-30: short a few hundred messages can never count as 100%). The old `Math.round` turned
  * 321.320/321.818 (498 messages missing) into a round **"100%"** — a solid green donut saying "complete" while the channel
  * was short, and the user looks at the donut to decide whether to click Sync. Now: only when EVERY SINGLE
  * MESSAGE is pushed is it 100; otherwise floor + cap at 99 — better to wrongly report 1% missing than falsely report complete.
@@ -452,8 +451,8 @@ export function syncPercentOf(synced: number, total: number): number {
 
 /**
  * ONE SYNC HEALTH LIGHT combining every layer — user settled 2026-08-30 after the case where drive G: froze all session while the dashboard
- * stayed silent: *"if it breaks at drive it still has to report a sync problem… the user only looks at the figures and the dashboard,
- * who cares where the problem is"*. Before that each layer failed its own way and NO layer reached the UI:
+ * stayed silent: a break at Drive still has to report a sync problem, since the user looks only at the figures and the
+ * dashboard and does not care where the problem is. Before that each layer failed its own way and NO layer reached the UI:
  * a failed round only went into `daemon.log` · a cut-off round left nothing · a sync child stuck in a syscall ran
  * "forever" · messages piled up + the last push aged while the donut stayed green. PURE function for the measuring gate (`last-sync.test`).
  *
@@ -483,7 +482,7 @@ export function syncHealthOf(s: {
     return { level: "warn", code: "embedLong", mins: m };
   }
   // ② Running normally ⇒ say "running, minute N, which step" — while not finished it must NOT
-  //   stay silent as if finished (user: "it hasn't finished running… damn well can't say it's done").
+  //   stay silent as if finished (a run that has not finished is never shown as done).
   if (s.runningForMs !== null) return { level: "ok", code: "running", mins: mins(s.runningForMs), detail: s.phase ?? undefined };
   // ③ The latest round failed/was cut off AND messages are still pending (no round has redeemed it yet) ⇒ red.
   if (s.lastResult && !s.lastResult.ok && s.pending > 0) {
@@ -704,8 +703,8 @@ function freeAccountSlot(platform: string): string {
  * alive the result of the previous check is kept.
  */
 /**
- * SIGN-IN WATCH — the daemon is the receiver, not the UI (user 2026-08-28: *"once signed in on the claude
- * web it has to report back that sign-in is done… and then the app receives the sign-in, that's right"*).
+ * SIGN-IN WATCH — the daemon is the receiver, not the UI (2026-08-28: once the sign-in on the Claude web is done, the daemon reports it and the app
+ * receives it).
  *
  * Measured failure: `/connect` opened the window, returned `need-login` after ~73 s and then LET GO. The user signed in
  * (a backend probe afterwards saw `connected=true`), but no one PULLED and no one REPORTED — the store still had
@@ -772,7 +771,7 @@ async function liveConnections(): Promise<ReturnType<typeof listConnections>> {
     rows.map(async (r) => {
       if (r.kind !== "web" || !r.platform || r.connected) return;
       const laneKey = webLaneKey(r.platform, r.account ?? "main");
-      // 🔴 A SLOT NEVER CONNECTED ⇒ NO PROBE (user 2026-09-11: *"why does it keep auto-connecting like that"*).
+      // 🔴 A SLOT NEVER CONNECTED ⇒ NO PROBE (2026-09-11: it connected by itself).
       // Probing is to RE-CHECK a session that once existed, not to go try a platform the user has never
       // chosen. And it is not harmless at all: `scanWebInner` creates the profile folder + `imports/` ON
       // its first line, so a "read-only" probe leaves a permanent footprint — and `platformsInUse()`
@@ -1631,7 +1630,7 @@ function windowPidFile(): string {
 
 /**
  * Close the window a PREVIOUS `zemory ui` opened, so a new open REPLACES it
- * instead of piling up (user: "opening a new one must close the old one, don't spawn a pile of ghost icons").
+ * instead of piling up (a new one closes the old one, with no pile of ghost icons).
  * The pid file records `pid|imageName`; the kill is FILTERED by that image so a
  * REUSED pid (the file survives manual window closes and reboots) can never
  * take down an unrelated process (audit 2026-07-21).
@@ -1888,8 +1887,8 @@ let autoLastEmpty: boolean | null = null;
  *
  * 🔴 Entirely different from the old backoff (5 → 30 MINUTES), and different because the question changed. The old loop asked *"how often to try
  * syncing"* — sparse was right, because each round is an expensive handshake. This loop asks *"the other machine just
- * dropped, how soon to reconnect"*, and the user settled 2026-09-24: *"must always be connected and auto-connect even when
- * the network changes"*. Changing Wi-Fi and then waiting 30 minutes cannot be called *"always connected"*.
+ * dropped, how soon to reconnect"*, and 2026-09-24: must always be connected and auto-connect even when the network changes. Changing Wi-Fi and then
+ * waiting 30 minutes cannot be called *"always connected"*.
  *
  * There STILL MUST be a backoff: the other machine off for a whole week while we call every 2 seconds burns battery and burns the public
  * relay on something certain to fail. A 60-second cap is the stopping point — sparse enough to bother no one, dense enough that
@@ -1904,8 +1903,8 @@ export function reconnectDelayMs(fails: number, baseMs = 2_000, capMs = 60_000):
 /**
  * One auto-connect beat: retry with EVERY machine that has ever connected.
  *
- * 🔴 Why this loop exists (user settled 2026-09-22: *"connect once, let it remember it in the list and auto-
- * connect from then on"*): connecting once puts the other machine in the registry (`setP2pPeers` at both receiving doors), but before
+ * 🔴 Why this loop exists (2026-09-22: connected once, it stays in the list and connects by itself from then on): connecting once puts the other
+ * machine in the registry (`setP2pPeers` at both receiving doors), but before
  * this version **nothing re-ran by itself** — when the other machine turned on or changed IP this machine was blind until
  * someone clicked. And both of those happen constantly: this machine's external address changed FOUR times in
  * less than two days.
@@ -1920,8 +1919,8 @@ export function reconnectDelayMs(fails: number, baseMs = 2_000, capMs = 60_000):
  * The LINK state with a machine — what the machine card draws, and what replaces "the latest attempt".
  *
  * 🔴 These three states answer a DIFFERENT question from the old one. The previous version recorded *"the latest connect round failed at X"*, so a
- * machine syncing fine still showed *"cannot connect"* just because the round before had dropped — the user read the right place
- * wrong: *"the connected card keeps showing unknown even though it's connected"*. With a permanent link the right question is *"connected NOW
+ * machine syncing fine still showed *"cannot connect"* just because the round before had dropped — the connected card keeps showing unknown even
+ * though it's connected. With a permanent link the right question is *"connected NOW
  * or not"*, one that can be answered instantly rather than read from history.
  */
 export type LinkState = "up" | "connecting" | "off";
@@ -2277,7 +2276,7 @@ async function linkTick(projectRoot: string): Promise<void> {
  * no one"*, and that branch only gathers addresses from the LAN probe + shared table + remembered addresses and **skips both the global
  * discovery cluster and relay** — the two layers that can only be looked up when the ID is known, i.e. exactly the two layers built for
  * the DIFFERENT NETWORK case. The link-keeping layer (`keepLink`) already passed the ID so it ran correctly; only the manual click
- * fell into the LAN branch. Symptom: *"yesterday it connected because we were on the same network"*.
+ * fell into the LAN branch. Symptom: it had connected the day before, on the same network.
  *
  * Returns an ARRAY rather than one target: with several paired machines all must be tried, not silently skipped.
  */
@@ -2498,8 +2497,8 @@ async function channelSyncOnce(
 
   // NAT HOLE PUNCHING — OPENS A WAIT SLOT, rather than running a 20-second round and returning an error (`plan/24 §6f`).
   //
-  // 🔴 The first version awaited `punchToPeer` directly here, so the two machines had to click almost AT THE SAME TIME. The user rejected
-  // exactly that: *"who is going to time clicking at the same moment"* · *"you have to create a wait slot ready for the other side to receive"*.
+  // 🔴 The first version awaited `punchToPeer` directly here, so the two machines had to click almost AT THE SAME TIME. The user rejected exactly
+  // that: nobody times a click to the same moment, so a wait slot stands ready for the other side.
   // Now the click **opens a wait slot in the daemon** and returns AT ONCE; whenever the other side clicks, they meet.
   // Only goes when the error code means *no way in* — with a mismatched key or an unknown machine, hole punching is useless.
   const noWayIn = new Set(["ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "ECONNREFUSED", "ECONNRESET"]);
@@ -2934,7 +2933,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // changes the root must not serve the previous root's verdict.
       const key = `${feat}|${target}`;
       const hit = checkCache.get(key);
-      // Stale-while-revalidate (user 26/11: "hiding it only hides the interface, it doesn't turn it off, so why does it keep running again"): a window
+      // Stale-while-revalidate (26/11: hiding hides only the interface and turns nothing off, yet it ran again): a window
       // opened after the 10' mark waited for every check to run again from scratch, its rows sitting on "…". The last
       // verdict is answered at once and a stale one is measured again in the background; only `fresh=1` (the user's ↻)
       // waits for a new measurement.
@@ -2965,7 +2964,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // Why separate from /memory-status: the three panels This machine · Sources · Drive sit side by side
       // because they ARE RELATED (user 2026-07-27) — after a scan Drive must show what is missing
       // AT ONCE. But /memory-status bundles `vectorCoverage()` so the user had to wait ~69 s to
-      // see the numbers jump ("stuck a very long time before it updates"). Coverage was optimised 38 s → 0.58 s, but it is still
+      // see the numbers jump (stuck a very long time before it updated). Coverage was optimised 38 s → 0.58 s, but it is still
       // WRONG to make an instant update go through the whole heavy package: whatever must be instant
       // must have its own path, not depending on the heaviest thing in the package.
       {
@@ -3401,7 +3400,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       return json(res, { ok: results.every((r) => r.ok), results, newlyDead });
     }
     if (req.method === "POST" && p === "/harness-apply") {
-      // The "Update repo" button in the update dialog (user 2026-08-29: *"can it just update right away"*). Writes into ANOTHER repo —
+      // The "Update repo" button in the update dialog (2026-08-29: it updates at once). Writes into ANOTHER repo —
       // allowed because the user's click itself is the permission, for EXACTLY that repo, EXACTLY that round (Rule_Gate_44_RepoScope).
       // Does exactly what `zemory sync` + `zemory hook guard` do run inside the repo: fills in MISSING harness files (existing files kept as is —
       // file wins) + regenerates the guard set from the marker + carries standard fixes into existing files (merged, keeping text the repo wrote itself).
@@ -3829,7 +3828,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // Session Viewer: full session list (not deduped), newest first.
       // `fresh=1` first refreshes titles from each transcript's tail so a session the user
       // just renamed (`/title`) shows its NEW name without waiting for the next full scan
-      // (user 2026-07-26: "once I change it, the app must pick up the newest one and follow automatically").
+      // (2026-07-26: a change is picked up by itself, always the newest).
       // Cheap + fail-open: metadata only, never touches messages/ingest_state.
       if (u.searchParams.get("fresh") === "1") {
         try {
@@ -3857,7 +3856,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // Context per session: a SECOND PASS after the list (141 ms per 80 sessions + ~11.5 ms each for the transcript tail),
       // so the list draws at once and the badge comes after - never block a surface for a secondary number.
       //
-      // TWO KINDS OF NUMBERS, NEVER TO BE MIXED (user settled 2026-09-02 — *"don't make up your own guessing frame"*):
+      // TWO KINDS OF NUMBERS, NEVER TO BE MIXED (settled on 2026-09-02 — no guessing frame of our own):
       //  · `measured` — only for `claude-code` sessions: the `<sid>.ctx.json` log written by the `stop` hook from
       //    the `usage` the HOST itself declares. It has both numerator and denominator ⇒ can state a PERCENTAGE.
       //  · `estimate` — every other source (web, codex…): `SUM(LENGTH(content))/4` from the stored
@@ -3884,7 +3883,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       }
       // ② READ THE TRANSCRIPT DIRECTLY for OLD sessions — a MEASURED source, not an estimate.
       //
-      // 🔴 Why this branch must exist (the user caught it 2026-09-02: *"why don't some of them show a %"*):
+      // 🔴 Why this branch must exist (2026-09-02: some rows showed no %):
       // the first version only read the `.ctx.json` log, and the log only exists since the `stop` patch ran ⇒ EVERY session
       // before that fell back to `estimate` even though their transcripts were still intact on disk carrying `usage` the
       // host declared itself. I.e. the endpoint was missing a source, not that zemory could not measure.
@@ -4001,7 +4000,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // the store keeps host paths; in the container they are looked up under their mounts
       const here = rows.filter((r) => { try { return existsSync(toLocalPath(r.root)); } catch { return false; } });
       // WEB sources have no store of their own: every platform pours into THE SAME `imports/` folder. Listing each
-      // platform means six lines for one single place (user 2026-09-17: *"it's all in import"*) ⇒ merged into one
+      // platform means six lines for one single place (2026-09-17: it's all in import) ⇒ merged into one
       // line per imports folder, with the number of platforms living in it.
       const isImport = (p: string): boolean => /[\\/]imports[\\/]/i.test(p);
       const impRoots = new Map<string, Set<string>>();
@@ -4137,8 +4136,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         //
         // It replaces `peerState`, which could only read HISTORY (*"the latest attempt failed at X"*).
         // For a one-round-then-close link history is all there is; for a permanent
-        // link history is the WRONG answer — the user read exactly that: *"the connected card keeps showing unknown
-        // even though it's connected"*.
+        // link history is the WRONG answer — the user read exactly that on the card: unknown, though it was connected.
         links: linkStates(),
         // Share key: ONLY the fingerprint, never the value, not even the path (plan/16 §4).
         shareKey: await (async () => {
@@ -4155,7 +4153,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
         // ONE single string to hand to the other machine — gathering fingerprint + relay + LAN addresses. The surface only needs
         // one row and one Copy button; the user no longer has to choose "which address to hand out".
         // The code carries the EXTERNAL ADDRESS once it has been measured — that is what makes the DIFFERENT NETWORK case work with one string
-        // (user settled 2026-09-13: *"the ID is the IP declaration"*). Not measured yet ⇒ the code carries nothing and
+        // (2026-09-13: the ID is the IP declaration). Not measured yet ⇒ the code carries nothing and
         // the same-network case still works exactly as before (fail-open).
         machineCode: ch.encodeMachineCode({ fingerprint: st.deviceId, external: ch.externalAddress() ?? undefined }),
         externalAddr: ch.externalAddress(),
@@ -4484,8 +4482,8 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // The previous version passed an EMPTY string down, and the empty string means *"aim at no one"*: that branch only
       // gathers addresses from the LAN probe + shared table + remembered addresses, then **skips both the global discovery cluster and
       // relay** — because those two layers can only be looked up when the ID is known. I.e. exactly the two layers built for the
-      // DIFFERENT NETWORK case were skipped by the click, while the background loop used them all. The symptom the user saw:
-      // *"yesterday it connected because we were on the same network"*, and clicking by hand did nothing.
+      // DIFFERENT NETWORK case were skipped by the click, while the background loop used them all. The symptom the user saw: it had connected the day
+      // before, on the same network, and clicking by hand did nothing.
       //
       // REUSES `channelSyncOnce` for each ID instead of loosening the empty branch: the background loop has already run exactly
       // this path hundreds of times, so this is a second calling door into THE SAME implementation, not
@@ -4593,7 +4591,7 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // independent of the repo-std switch: the sweep runs regardless, so its verdict is shown regardless.
       let deadPaths: ReturnType<typeof deadPathsSummary> = [];
       // "Inconclusive" comes along — dead without evidence it ever lived (plan/21 §2.3b). No colour change,
-      // but it must SHOW: user 2026-09-17 *"whatever cannot be probed must be reported as not probed"*.
+      // but it must SHOW: 2026-09-17: what cannot be probed is reported as not probed.
       let unprovenPaths: ReturnType<typeof unprovenPathsSummary> = [];
       try {
         // Watch OFF ⇒ nothing here: the chip and the Projects badges read this field, and OFF means quiet.

@@ -1,11 +1,11 @@
 ---
 id: Skill_Harness_RuleGate
 name: harness-rule-gate
-version: 24
+version: 25
 type: process
 checked: [Skill_Frame_Own, Skill_Harness_Conform, Rule_Gate_01_DoneMeansRun, Rule_Gate_86_LawLayersAgree]
 description: Write a new rule, constitution frame or skill for a harness, place it in the right home, and build its machine gate with positive and negative cases; close a door that missed with `zemory gates learn`. Use once adding or changing a rule, a constitution frame or a gate has been approved, or when a law's or skill's reminder did not show when it should have. Vietnamese triggers - "thêm luật", "viết luật", "dựng cổng", "chốt máy cho luật", "xếp nhà luật", "sót luật", "luật bị sót", "bổ sung từ khoá".
-from: _Store/03_SKILLS/Skill_Harness_RuleGate @v24 #2a5a14ca0298
+from: _Store/03_SKILLS/Skill_Harness_RuleGate @v25 #9cafdad024a7
 ---
 
 # harness-rule-gate — writing a law and building its machine check
@@ -116,7 +116,8 @@ from: _Store/03_SKILLS/Skill_Harness_RuleGate @v24 #2a5a14ca0298
 - A door missed when its reminder should have shown and did not: the person points out the miss (the hook then adds a
   "Late door" line naming the part), a hook caught the harm after it was done, or the agent sees it broke a law or skipped a skill.
 - Find the call or request that should have opened it, in the session's own recent turns, and record it on HS:
-  - a request: `zemory gates learn <part> "<the request>"`;
+  - a request, told again in plain words the door must catch, never as it was typed (`Rule_Gate_27_HarnessLanguage` Do 4):
+    `zemory gates learn <part> "<the request, told again>"`;
   - a command: `zemory gates learn <part> --act "<the command>"`;
   - a file written: `zemory gates learn <part> --file <path> "<what was written>"`.
 - The door does not catch it yet ⇒ add `--keyword "<pattern>"`; without one the command proposes words and writes nothing. An

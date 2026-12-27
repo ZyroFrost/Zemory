@@ -17,8 +17,8 @@ export interface UsageReading { windows: UsageWindow[]; readAt: string }
 interface Slot { last: UsageReading | null; nextAt: number }
 
 /**
- * The last good reading of each account is kept in Global Memory's database too (usage-store.ts; 16/12, the person: "it must
- * keep the last usage, not keep saying it cannot read it"): the readings lived in the daemon's memory only, so every restart
+ * The last good reading of each account is kept in Global Memory's database too (usage-store.ts; 16/12, it must keep the last usage, not keep saying
+ * it cannot read it): the readings lived in the daemon's memory only, so every restart
  * blanked every row until a read came back, and a 429 kept it blank for minutes. Loaded once when the daemon first asks.
  */
 let loaded = false;

@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_76_DeployChecksFrame — App của một hệ chỉ deploy qua bộ kiểm chung của khung

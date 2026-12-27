@@ -2,7 +2,7 @@
 id: Rule_73
 aka: 02-73
 name: gate-every-rule
-version: 11
+version: 12
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked, Rule_Gate_103_LawSpecFirst]

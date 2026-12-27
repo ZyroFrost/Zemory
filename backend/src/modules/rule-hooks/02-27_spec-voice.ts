@@ -1,6 +1,8 @@
 // 02-27 — the harness is written as specification: a NEW line in 01–04 or a SKILL.md may not quote the user or date a
-// decision ("user chốt <date>"). Only new lines: older text is rewritten in its own pass (plan/27 §7 ④).
-import { hook } from "./shared.js";
+// decision ("user chốt <date>"). Only new lines: older text is rewritten in its own pass (plan/27 §7 ④). The words of a person (quotes.ts) are
+// held in every file the repo publishes and in a commit message.
+import { quotesSource } from "./quotes.js";
+import { COMMIT_MESSAGES, hook } from "./shared.js";
 import { SHELL_WRITES } from "./shell-writes.js";
 
 // both lists are read by the hook below and by the HS gate (docs/harness-words.ts)
@@ -31,7 +33,7 @@ export const SAID: RegExp[] = [
 
 const list = (res: RegExp[]): string => "[\n  " + res.map(String).join(",\n  ") + ",\n]";
 
-export default hook("02-27_spec-voice.cjs", SHELL_WRITES + String.raw`
+export default hook("02-27_spec-voice.cjs", SHELL_WRITES + COMMIT_MESSAGES + quotesSource() + String.raw`
 // File harness: 01–04 as files. Folder harness (plan/28 §0c) and the parts store: every file of a numbered shelf folder
 // (rule and article files, Cons.md, SLOT.md, INDEX.md — two levels deep on the law shelf: 01_LAW/_Rule/<rule>/). Skills
 // everywhere. The ledgers (04_TODO · 05_CHANGES) are not harness text: they carry dates by design.
@@ -56,12 +58,42 @@ const PROSE = /\.md$/i;
 const PROSE_SKIP = /(^|\/)(archive|attic|data|external|node_modules|docs_template)\//;
 function check(payload, root, policy) {
   try {
-    for (const e of edits(payload, root)) {
+    const list = edits(payload, root), heard = words(payload, root, list);
+    // stop: the commit blocks on it too (precommit-guard.cjs), where the other findings only remind - what was pushed cannot be taken back
+    if (heard) return { stop: true, msg: blocked(root, policy, "02-27", "new text in " + heard.where + " quotes a person:\n" +
+      heard.said.slice(0, 3).map((q) => "  " + q.slice(0, 110)).join("\n") +
+      "\nWrite what they meant as a description in your own words: the condition and the behaviour. An example gets a line made up for it. " +
+      "The words themselves go to 05_CHANGES or Global Memory.") };
+    for (const e of list) {
       const r = judge(e, root, policy);
       if (r) return r;
     }
     return null;
   } catch { return null; }
+}
+// A file git ignores is not published. Asked where the file stands (a worktree has a checkout of its own), and only on a hit.
+function ignored(abs) {
+  let dir = path.dirname(abs);
+  while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir);
+  try { require("node:child_process").execFileSync("git", ["check-ignore", "-q", "--", abs], { cwd: dir, windowsHide: true, stdio: "ignore" }); return true; } catch { return false; }
+}
+function words(payload, root, list) {
+  let mine = null;
+  const typed = () => (mine === null ? (mine = typedIn(String(payload.transcript_path || ""))) : mine);
+  for (const e of list) {
+    const said = quotesOf(e.rel, e.added, (e.removed || "") + "\n" + (e.before || ""), typed);
+    if (said.length && !ignored(e.abs)) return { where: e.rel, said };
+  }
+  const cmd = String((payload.tool_input || {}).command || "");
+  // a heredoc or a here-string that feeds the commit is a message too; one that writes a ledger or runs a script in the same command is not,
+  // and a command named inside such a text is no command (quotes.ts › commitFed)
+  const { bare, fed } = commitFed(cmd);
+  // the request a door missed, recorded with "zemory gates learn", lands in the gate.json of a part
+  const kept = /\bgates\s+learn\b/.test(bare) ? quotesOf("gate.json", bare, "", typed) : [];
+  if (kept.length) return { where: "the example it records", said: kept };
+  if (!/\bgit\b[^\n]*\bcommit\b/.test(bare)) return null;
+  const said = quotesOf("message.md", commitMessages(bare, root).concat(fed).join("\n\n"), "", typed);
+  return said.length ? { where: "the commit message", said } : null;
 }
 function judge(e, root, policy) {
   {

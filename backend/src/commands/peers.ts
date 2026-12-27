@@ -8,7 +8,7 @@
 // reads is the whole history, so the gate must read it too.
 // `--fix` lists the titles that break the rule and what each would be; it never writes them. `--fix --session <id> --apply`
 // names ONE session that has no title yet (a `custom-title` line, what Claude Code writes on /rename). A session that has a
-// title is renamed by the person alone (22/12: "every change of a name is mine to decide").
+// title is renamed by the person alone (22/12: every change of a name is theirs to decide).
 import { appendFileSync, readFileSync } from "node:fs";
 import { titleFromClear } from "../memory/cleared-title.js";
 import {

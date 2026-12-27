@@ -4,8 +4,7 @@
  * The channel used to carry only **BLOCKS** of the memory store. This section carries the rest: the four folders that
  * `§9.1` settled, and they are things that **DO NOT go through git** (`.gitignore` anchors `/docs/` ·
  * `/docs_visual/` · `/attic/` · `/global-memory/`) so until now they had no path
- * to another machine. That is verbatim what the user pointed out 2026-09-23: *"the other side can view it but
- * does not receive the folder mirror from this side"*.
+ * to another machine. That is the gap named on 2026-09-23: the other side can view it but does not receive the folder mirror from this side.
  *
  * ── TWO KINDS, TWO PROBLEMS (§9.0 · §9.1) ──────────────────────────────────────────────
  *

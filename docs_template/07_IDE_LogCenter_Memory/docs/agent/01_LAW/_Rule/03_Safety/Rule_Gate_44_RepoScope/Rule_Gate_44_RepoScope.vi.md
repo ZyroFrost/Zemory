@@ -1,5 +1,5 @@
 ---
-version: 23
+version: 24
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Chỉ ghi bên trong project đang mở

@@ -1,11 +1,11 @@
 ---
 id: Skill_App_Mobile
 name: app-mobile
-version: 9
+version: 10
 type: process
 checked: [Skill_App_Base, Skill_App_Screens, Skill_App_Release, Skill_App_ShellUse, Skill_App_Report]
 description: Build a phone app of an app repo (Android first, iOS the same way) - the phone app is the web app itself inside the family frame's phone layout, carried as a thin native shell over the served pages or packaged with the frame bundled so it works with no network, lay out its code (screens in pages, reused parts in components, state in hooks, device and server calls in service classes, native code in bridge / service / data / ui layers), sign in through the system browser with PKCE, keep data on the phone locked by the platform keystore with an offline queue, call only the pinned host, ask permissions at the moment of use, follow the phone screen rules, check the screens in a browser mock and on a real phone, and release one APK per chip with the version raised. Use when building, porting, checking or releasing a phone app, or touching its native project. Vietnamese triggers - "app mobile", "app điện thoại", "app android", "app ios", "apk", "capacitor", "đóng gói apk", "lên android".
-from: _Store/03_SKILLS/Skill_App_Mobile @v9 #cad23dbdd0c0
+from: _Store/03_SKILLS/Skill_App_Mobile @v10 #3acb876de81c
 ---
 
 # app-mobile — a phone app of an app repo
@@ -18,8 +18,8 @@ from: _Store/03_SKILLS/Skill_App_Mobile @v9 #cad23dbdd0c0
 
 A phone app is the web app itself, inside the family's frame, which takes its phone layout at phone size (≤ 768 px wide or ≤ 500
 px tall: one column, the page scrolls, dialogs full screen). Never a separate interface - its own screens, its own styles, no frame
-(v7, the person 16/12: the package wears the family frame in its compact layout, "nó chính là bảng tự bóp lại từ webapp, chứ ko
-phải app là giao diện khác"). Native adds only what a page cannot do, through plugins (a recorder service, the
+(v7, the person 16/12: the package wears the family frame in its compact layout, it is the web app folding itself smaller,
+never another interface). Native adds only what a page cannot do, through plugins (a recorder service, the
 keystore, a background job); a page that needs one has a web stand-in in the browser.
 
 | How it is carried | What the package holds | Choose when |

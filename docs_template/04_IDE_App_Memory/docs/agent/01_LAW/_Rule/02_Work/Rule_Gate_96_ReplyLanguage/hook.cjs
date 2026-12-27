@@ -1,5 +1,5 @@
 // Rule_Gate_96_ReplyLanguage - the person writes Vietnamese, so every line the agent shows them is Vietnamese. Checked at
-// PreToolUse (v4, the requester 06/12: "nó phải chặn liền ngay lúc agent ghi"): the text the agent wrote right before this tool
+// PreToolUse (v4, it blocks the moment the agent writes): the text the agent wrote right before this tool
 // call, and the call's own description, are judged before the call runs; the Stop hook judged only the end of the turn, after
 // fifteen English progress lines had already been read.
 "use strict";

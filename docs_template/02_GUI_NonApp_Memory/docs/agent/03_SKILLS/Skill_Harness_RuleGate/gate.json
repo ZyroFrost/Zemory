@@ -13,15 +13,15 @@
     },
     {
       "note": "the requester orders a missed rule into HS",
-      "prompt": "sót luật là mô hình search luật đang lủng, bổ sung vào HS liền cho t"
+      "prompt": "cách dò còn hở nên sót luật, thêm chỗ đó vào HS"
     },
     {
       "note": "the requester asks the rule search to cover more places",
-      "prompt": "luật RAG dò là dò nên mọi nơi, bao gồm t nói lẫn nơi agent làm việc và dò, môi trường cmd"
+      "prompt": "luật RAG là dò mọi nơi, cả lời người dùng lẫn chỗ agent làm việc và dò, cả môi trường cmd"
     },
     {
       "note": "the requester asks for a way to add keywords after a miss",
-      "prompt": "cho dù có sót thì sau này phải mở đường thêm các từ khóa vào để ko dc sót nữa và bổ sung vào nhanh"
+      "prompt": "cần một lệnh thêm từ khoá thật nhanh cho lần sót kế tiếp"
     },
     {
       "note": "a missed call, recorded by zemory gates learn",

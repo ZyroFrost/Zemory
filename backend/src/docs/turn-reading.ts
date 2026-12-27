@@ -1,6 +1,6 @@
 // Rule_Gate_79_HarnessEdit at the end of a turn. The guard lets a part of HS change when the agent quotes words the person typed (relayed-word.ts
 // standsOn). The machine checks that the words are theirs, answer this part and were not taken back; that they mean yes is the agent's reading, and the
-// person may be away when it happens (25/12: "lỡ có con nào nhắc xong vẫn sai thì sao", "lúc t treo máy thì sao"). So the closing reply, the text they
+// person may be away when it happens (25/12: an agent may stay wrong after the reminder, the person may be away). So the closing reply, the text they
 // read when they are back, names each such part with the words it was changed on: a wrong reading is seen at once and one git revert undoes it.
 import { resolve } from "node:path";
 import { decidedPart, marksOf, namer, partOf, talkOf, type HsPart } from "./person-word.js";

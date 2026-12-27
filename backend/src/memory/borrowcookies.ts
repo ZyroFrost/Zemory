@@ -61,7 +61,7 @@ export function cookieSources(): CookieSource[] {
       exe: ["C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"].find((p) => existsSync(p)) ?? "",
     },
     {
-      // 🔴 MISSING FROM THE START, caught by the user 2026-09-02 (*"when you open that browser, take the web cookie it already has"*).
+      // 🔴 MISSING FROM THE START, caught by the user 2026-09-02 (a browser that is opened gives the web cookie it already has).
       // This list only had Chrome + Edge, while **this machine's default browser is Brave**
       // — and zemory itself opens Brave (`opening chatgpt window in brave.exe` in the log). So
       // the user's real session lived in Brave, which the borrower **never looked at**: it reported
@@ -129,8 +129,8 @@ const SESSION_COOKIE_LIKE: Record<string, string | null> = {
   // in · `user_session` = GitHub signed in.
   gemini: "__Secure-1PSID",
   copilot: "user_session",
-  // ⚠ `mscopilot` STILL NOT MEASURED (this machine has no personal Microsoft account — user settled 2026-09-11
-  // *"not needed, I don't have that account"*). The name is kept from public docs; if wrong the consequence is NOT offering borrow
+  // ⚠ `mscopilot` STILL NOT MEASURED (this machine has no personal Microsoft account — settled on 2026-09-11: no account, so not needed). The name is
+  // kept from public docs; if wrong the consequence is NOT offering borrow
   // (a miss), not wrongly offering an empty source — the safer direction.
   mscopilot: "%ESTSAUTH%",
   // 🔴 `m365copilot` MEASURED 2026-09-11 and the old name (`%ESTSAUTH%`) WAS WRONG — wrong in the worst way: this function
@@ -144,7 +144,7 @@ const SESSION_COOKIE_LIKE: Record<string, string | null> = {
   // touching passing cookies (`CS` · `NavSS` · `SSREnabled` none carry the letters Ohp).
   m365copilot: "Ohp%",
   // ── LINK-ONLY class platforms added 2026-09-12: `null` = **NOT YET MEASURED**, and that is a deliberate statement,
-  // not a blank. The machine that built them has no account (user: *"I don't have an account"*), so the session
+  // not a blank. The machine that built them has no account, so the session
   // cookie name could not be measured — and GUESSING already cost us right here: `m365copilot` once declared
   // `%ESTSAUTH%` from public docs and that name was WRONG, making `jarHasSession` return `false` for a
   // slot THAT WAS signed in and then dragging two layers of failure with it. `null` goes into the existing "cannot conclude" branch
@@ -162,8 +162,8 @@ const SESSION_COOKIE_LIKE: Record<string, string | null> = {
  * Identity-provider hosts kept ALONGSIDE the platform during borrow, so the OAuth login shows
  * the account chooser instead of a blank email form.
  *
- * 🔴 WIDER than one site ON PURPOSE — user chose this 2026-09-02 (*"it has to have the cookie show up on the web
- * when signed in"*), knowing the tradeoff: the Google/Microsoft SSO session (the master key to
+ * 🔴 WIDER than one site ON PURPOSE — user chose this 2026-09-02 (the cookie has to show up on the web once signed in), knowing the tradeoff: the
+ * Google/Microsoft SSO session (the master key to
  * Gmail/Drive) then lives in zemory's LOCAL profile under `data/browser/` (gitignored, encrypted
  * per-machine — constitution article 14). This overrides the original header rule "borrows ONE site's cookies,
  * not the jar". Still narrow: only these identity providers, never bank/mail/arbitrary sites.

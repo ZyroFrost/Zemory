@@ -8,11 +8,11 @@
   "block": [
     {
       "note": "the requester's complaint that names the fault",
-      "prompt": "sao cứ đợi đêm quài, t đã nói chạy liên tục mà"
+      "prompt": "sao lại đợi đêm, việc này phải chạy liên tục"
     },
     {
       "note": "the requester forbids moving work to the night",
-      "prompt": "cấm tự ý chuyển về làm đêm, làm cho xong việc t giao"
+      "prompt": "không được tự ý chuyển về làm đêm, làm cho xong việc đã giao"
     },
     {
       "note": "a missed request, recorded by zemory gates learn",

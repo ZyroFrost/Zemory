@@ -1,11 +1,11 @@
 ---
 id: Rule_107
 name: laws-guide-hooks-catch
-version: 2
+version: 3
 kind: judgment
 code: 01_Harness
 checked: [Rule_Gate_27_HarnessLanguage, Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_79_HarnessEdit, Rule_Gate_103_LawSpecFirst]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Keys_107_LawsGuideHooksCatch @v2 #50a60a9a327d
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Keys_107_LawsGuideHooksCatch @v3 #cda5cbdb4798
 ---
 # Rule_Keys_107_LawsGuideHooksCatch — A law tells the agent how to do the work right; a hook only keeps it from acting alone
 

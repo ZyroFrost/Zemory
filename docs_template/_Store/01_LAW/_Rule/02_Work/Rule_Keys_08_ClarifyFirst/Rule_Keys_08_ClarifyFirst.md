@@ -2,7 +2,7 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 21
+version: 22
 kind: judgment
 code: 02_Work
 ---

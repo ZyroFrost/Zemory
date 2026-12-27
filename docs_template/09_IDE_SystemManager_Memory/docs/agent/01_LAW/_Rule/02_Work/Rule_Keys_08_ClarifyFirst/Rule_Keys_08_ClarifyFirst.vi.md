@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Keys_08_ClarifyFirst — Chưa rõ ⇒ hỏi, không bao giờ đoán; bất hợp lý ⇒ phản biện trước khi làm
@@ -36,7 +36,7 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 10. Lệnh xoá hay dọn nói lỏng ⇒ trước hết tìm việc gỡ đã hẹn trong `04_TODO` hoặc spec của case. Có việc khớp và điều kiện của nó
    đã đủ ⇒ làm đúng việc đó (sao lưu, kiểm, báo một lần): không nới thành xoá cả file, không hỏi vòng lại. Chỉ hỏi khi không có
    việc đã hẹn nào khớp.
-11. Câu nêu ý kiến ("tui có ý kiến…") là điều cần làm rõ, không phải lệnh dựng.
+11. Câu nêu ý kiến ("mình có ý kiến…") là điều cần làm rõ, không phải lệnh dựng.
 12. Trước một lượt chạy dài người dùng để máy tự chạy, hỏi gộp mọi câu còn mở trong một tin ngay đầu, rồi chạy tới hết; một câu hỏi giữa chừng làm đứng cả lượt.
 
 ## Ví dụ

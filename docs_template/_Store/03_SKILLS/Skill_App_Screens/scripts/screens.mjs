@@ -21,7 +21,7 @@ export const SCREENS = Object.freeze([
   { id: "D9", kind: "desktop", name: "Ultrawide QHD monitor", screen: [3440, 1440], ratio: "21:9", view: [3440, 1310] },
   { id: "D10", kind: "desktop", name: "4:3 monitor", screen: [1024, 768], ratio: "4:3", view: [1024, 640] },
   { id: "D11", kind: "desktop", name: "4:3 monitor (1600 x 1200 at 125 %)", screen: [1280, 960], ratio: "4:3", view: [1280, 830] },
-  // (v7, the user 16/12: "tính theo tỉ lệ màn hình rồi xoay ngang dọc") each computer ratio turned upright: width and height swapped,
+  // (v7, count by the ratio of the screen, then turn it on its side and upright) each computer ratio turned upright: width and height swapped,
   // the browser bars kept on the height
   { id: "D2r", kind: "desktop", name: "16:9 screen upright", screen: [864, 1536], ratio: "9:16", view: [864, 1406] },
   { id: "D5r", kind: "desktop", name: "16:10 screen upright", screen: [900, 1440], ratio: "10:16", view: [900, 1310] },
@@ -38,9 +38,9 @@ export const SCREENS = Object.freeze([
   { id: "F2", kind: "phone", name: "Foldable phone, open, on its side", screen: [1104, 884], ratio: "5:4", view: [1104, 755] },
 ].map(Object.freeze));
 
-// the screens every browser check of an app measures before its build is called good (v7, the user 16/12: "thì bổ sung đủ ngang
-// dọc hết đi"): one screen per ratio, on its side and upright - the frame zooms one canvas, so within a ratio only the zoom
-// changes. The two ends the real size decides stay inside the set: the phone layout (P1 P4 D10r) and the zoom clamp (D10 low, D9 top).
+// the screens every browser check of an app measures before its build is called good (v7): one screen per ratio, on its side and
+// upright - the frame zooms one canvas, so within a ratio only the zoom changes. The two ends the real size decides stay inside the
+// set: the phone layout (P1 P4 D10r) and the zoom clamp (D10 low, D9 top).
 export const REQUIRED = Object.freeze(["D2", "D2r", "D5", "D5r", "D6", "D6r", "D9", "D9r", "D10", "D10r", "T1", "T2", "P1", "P4", "F2", "F1"]);
 export const REQUIRED_SCREENS = Object.freeze(SCREENS.filter((s) => REQUIRED.includes(s.id)));
 

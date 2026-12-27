@@ -45,7 +45,7 @@ function registryReadFile(): string {
 
 /**
  * The repo zemory itself lives in. It is the tool's OWN home, so it is pinned for good and its
- * pin button is LOCKED — user rule 2026-09-17 ("zemory must always sit at the top and its pin button is locked").
+ * pin button is LOCKED — user rule 2026-09-17 (zemory always sits at the top and its pin button is locked).
  * Walk up from this compiled module (`<repo>/dist/projects.js`) to the folder whose package.json
  * says `name: "zemory"` — works both when run from the repo and through the global junction,
  * and does NOT depend on cwd (the daemon's cwd is wherever the user launched it).

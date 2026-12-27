@@ -14,8 +14,8 @@ const LOOK = new Set(["ls", "dir", "pwd", "cd", "echo", "cat", "type", "head", "
   "get-ciminstance", "write-output", "write-host", "get-filehash", "get-acl", "get-command", "get-location", "set-location",
   "start-sleep", "out-null", "get-member", "invoke-webrequest", "irm", "iwr", "curl"]);
 const GIT_LOOK = /^(status|log|diff|show|rev-parse|ls-files|fetch|branch|remote|rev-list|blame|grep|ls-remote|describe|shortlog|cat-file|check-ignore)$/;
-// Reading Global Memory and finding sessions IS how an agent learns what the docs do not say — never blocked (user 2026-10-08:
-// "reading zemory and searching are the commands that point it at GM… do not ban session searches and GM reads").
+// Reading Global Memory and finding sessions IS how an agent learns what the docs do not say — never blocked (2026-10-08: reading zemory and
+// searching point it at Global Memory, so session searches and memory reads stay free).
 const ZEMORY_LOOK = [/^memory (search|show|digest|info|stats|scan|status|context|conflicts|audit|verify|channel status|key (show|path))\b/,
   /^(peers|gates|validate|doctor|help|--version|-v)\b/, /^graph (impact|neighbors|path|docs|fitness)\b/,
   /^paths check\b/, /^sync --check\b/, /^plan (search|ls|show)\b/, /^changelog search\b/,
@@ -835,7 +835,7 @@ function readFirst(payload, root, policy) {
     return verdict;
   } else if (typeof ti.command === "string" && ti.command) {
     cmd = ti.command;
-    // Read before the first ACTION, not only the first write (the person 21/12: "phai doc truoc moi thu moi bat dau"): until
+    // Read before the first ACTION, not only the first write (21/12: everything is read before anything starts): until
     // the required list is read with Read, every command is held - a look too (cat, git status, zemory peers). Once read, a
     // command that only looks needs nothing more; one that acts may need the files of its own (a case spec, a skill).
     if (!shellActs(cmd) && !makesInside(root, cmd, payload.cwd)) return readFirstVerdict(root, rf, transcript, [], "");

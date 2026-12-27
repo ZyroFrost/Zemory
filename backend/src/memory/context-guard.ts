@@ -118,8 +118,8 @@ export function lastCompactAt(transcriptPath: string): number {
 }
 
 /**
- * THE REAL WINDOW CEILING — read from the host's own `/context` command, NOT guessed (user settled 2026-08-30:
- * *"it has /context to show the number, can't you take the exact number from the command they already provide?"*).
+ * THE REAL WINDOW CEILING — read from the host's own `/context` command, NOT guessed (2026-08-30: the exact number comes from the command the host
+ * already has).
  *
  * Why `windowFor()` (guessing by model name) is SYSTEMATICALLY WRONG: the transcript records `message.model` as a
  * BARE STRING (`"claude-opus-5"`), carrying no `[1m]` mark at all whether the session runs in 1M or
@@ -128,7 +128,7 @@ export function lastCompactAt(transcriptPath: string): number {
  * (`observed-window.json`) — and since the two modes SHARE THE SAME NAME, learning 1M once (from a
  * `[1m]` session) INFECTS FOREVER every later session with that name, including a session really running 200k
  * (`realtime-capture.test.mjs` line *"windowFor LEARNS..."* locks exactly this behaviour in as CORRECT) —
- * matching the symptom the user reported: *"mostly it doesn't warn"* (a real 200k mistaken for 1M, never
+ * matching the symptom the user reported, that it mostly gives no warning (a real 200k mistaken for 1M, never
  * reaching the threshold) AND *"warns early, wrong numbers"* (a brand-new model falling back to the 200k default while really 1M).
  *
  * When the person has typed `/context` in THIS very session, the host itself prints into the transcript a

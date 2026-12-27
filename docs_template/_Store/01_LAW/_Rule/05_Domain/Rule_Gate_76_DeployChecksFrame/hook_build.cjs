@@ -1,5 +1,5 @@
 // Rule_Gate_76_DeployChecksFrame Do 8 - an app builds its pages with the frame's parts from its first line, never only at the
-// check after the deploy (the requester 21/12: "it has to follow the standard from the very start of building the UI"). Judged
+// check after the deploy (21/12: it has to follow the standard from the very start of building the UI). Judged
 // at PreToolUse on Write · Edit · MultiEdit of a page or component of an app (`frontend/src/**.tsx|jsx` in a repo with
 // `frontend/config/shell.json`): a NEW line that hand-draws what the frame or the app's one kit already has is blocked -
 // a Bootstrap column width (`col-lg-8`; panels stand in `.panel-grid`), a height in `vh` (the frame gives the room), a `<table>`

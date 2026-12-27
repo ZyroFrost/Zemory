@@ -12,20 +12,20 @@
       "prompt": "note lại rồi chốt phiên nhé"
     },
     {
-      "note": "the user 25/11: a close of a session or a case writes the books first",
-      "prompt": "đóng case hay đóng phiên đều phải docs lại thời điểm lúc đó, dù sesion chưa hết cũng phải docs trước khi đóng"
+      "note": "a close of a session or a case writes the books first",
+      "prompt": "đóng case hay đóng phiên thì đều phải docs lại trước khi đóng"
     },
     {
       "note": "closing another session's window",
-      "prompt": "khoan, trước khi đóng nhắn tụi nó docs lại đã"
+      "prompt": "trước khi đóng thì nhắn các phiên đó docs lại đã"
     },
     {
       "note": "a missed request, recorded by zemory gates learn",
-      "prompt": "cấm mở 1 đống cmd khi t đã nói rõ là làn tuần tự, mở cái nào đóng xong mới dc làm cái tiếp"
+      "prompt": "mở từng phiên một, phiên nào đóng xong mới mở phiên kế tiếp"
     },
     {
       "note": "every write of the books sweeps the session and closes the TODO items it finished",
-      "prompt": "khi chốt phiên hay docs case docs gì đó đều phải rà lại session đó và đóng todo nào vừa hoàn thành ko dc sót nữa"
+      "prompt": "khi chốt phiên hay docs case thì rà lại cả phiên và đóng các mục todo vừa làm xong"
     },
     {
       "note": "trigger audit 04/12: the person's way of asking",

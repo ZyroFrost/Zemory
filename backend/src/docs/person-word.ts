@@ -127,7 +127,7 @@ export const CHANGE = new RegExp(B + "(?:" + MODIFY + "|trả (?:về|lại)|kh�
 /** a clause that forbids or blames a change instead of ordering one */
 export const REFUSES = new RegExp(B + "(?:(?:cấm|không|ko|k|đừng|chưa|khỏi|don'?t|do not|never|not)\\s+(?:\\S+\\s+){0,2}(?:" + MODIFY + "|trả (?:về|lại)|khôi phục)|(?:cấm|không|ko|k|đừng|chưa|khỏi)\\s+(?:duyệt|đồng ý|ok)|" +
   "(?:không|ko|k|chưa)\\s+(?:được|dc|đc)[\\s\\p{P}]*$|cấm (?:làm|sửa|đụng) (?:luật|điều|skill|slot|cái)|t[uự] [yý]|ai (?:cho|mượn|kêu|bảo)|sao (?:m|lại|dám)|giữ nguyên|để nguyên|" +
-  MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:sai|bậy|lung tung|tùm lum|láo)|cái gì mà|để t(?:ao|ui)? (?:xem|đọc|coi|kiểm|nghĩ)|who|why)" + E, "iu"); // 23/12: "không duyệt luật 100", "luật 100 ko được", "duyệt cái gì mà duyệt", "ok để t đọc" read as a yes
+  MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:sai|bậy|lung tung|tùm lum|láo)|cái gì mà|để t(?:ao|ui)? (?:xem|đọc|coi|kiểm|nghĩ)|who|why)" + E, "iu"); // 23/12: a refusal, a question thrown back and a wish to read it first each read as a yes
 export const ASKS = new RegExp("(?:\\?|" + B + "(?:ko|không|chưa|à|hả|sao|nào|gì|đâu))\\s*$", "iu");
 export const FILLER = "(?:[^\\p{L}\\p{N}]*(?:đm+|dm+|dmm|clm|dạ|rồi|vậy|thì|t|ê|ủa|mẹ|\\d+(?=[.)]))" + E + ")*[^\\p{L}\\p{N}]*";
 /** a whole clause that says stop */
@@ -140,25 +140,25 @@ export function takesBack(typed: string, names: (t: string) => boolean, stops = 
   return clausesOf(typed).some((c) => (REFUSES.test(c) && names(c) && !ASKS.test(c) && !PRESSES.test(c)) || (stops && STOPS.test(c)));
 }
 /** what may follow "làm / sửa / cứ / giữ" in a yes: words that point at what was asked, never an object of their own. 25/12, measured on 54 sessions: 4 of
- *  12 such yeses were none - "làm tuần tự từng cái t nói đi má", "cứ làm cái đéo gì quài", "làm ơn …" each opened the law asked about before it */
+ *  12 such yeses were none - an order of its own, a scolding and a plea each opened the law asked about before it */
 export const SAME = "(?:\\s+(?:đi|luôn|liền|ngay|lẹ|nhanh|hết|cả|tất|toàn|bộ|hai|ba|bốn|\\d+(?:\\s*[-–,]\\s*\\d+)*|với|và|cái|mấy|các|những|mục|câu|việc|hướng|cách|phương|án|luật|skill|[A-H]|đó|đấy|này|kia|trên|nó|vậy|thế|như|theo|đúng|y|đề|xuất|nghị|kế|hoạch|m|mày|mi|bạn|t|tao|tui|nói|trình|cho|giúp|dùm|giùm|nha|nhé|nhen|nhá|nè|á|ạ|ha|hen|chứ|má|mẹ|cha|trời|dm+|đm+|lại|mà|làm|sửa|thôi|được|dc|đc))*(?:\\s+(?:trừ|rồi|xong)(?=\\s)[^,.;\\n]*)?\\s*(?=[^\\p{L}\\p{N}\\s]|$)";
 /** a message that opens with a yes */
-export const YES = new RegExp("^" + FILLER + "(?:(?:giữ|làm|sửa|cứ|tự làm)" + SAME + "|ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\\s+(?:duyệt|đồng ý|ok\\p{L}*|chốt)|yes|yep|go|agreed?|approved?|sure|[^,.;\\n]{1,40}\\s(?:thì|là|cũng)\\s+(?:dc|đc|được|ok))" + E, "iu"); // 23/12: "t đã duyệt rồi mà wtf" was missed
-export const YES_IN = new RegExp(B + "(?:ok\\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)" + E, "iu"); // 23/12: "luật 100, 106 cho chạy" was missed
+export const YES = new RegExp("^" + FILLER + "(?:(?:giữ|làm|sửa|cứ|tự làm)" + SAME + "|ok\\p{L}*|ừ+m*|uh+|đúng|được|dc|đc|chốt|duyệt|đồng ý|đã\\s+(?:duyệt|đồng ý|ok\\p{L}*|chốt)|yes|yep|go|agreed?|approved?|sure|[^,.;\\n]{1,40}\\s(?:thì|là|cũng)\\s+(?:dc|đc|được|ok))" + E, "iu"); // 23/12: a yes said to have been given before was missed
+export const YES_IN = new RegExp(B + "(?:ok\\p{L}*|giữ|được|dc|đc|duyệt|chốt|đồng ý|làm|cho (?:chạy|làm|sửa|qua)|yes|approved?)" + E, "iu"); // 23/12: two laws named and let run was missed
 /** a yes to all of it, wherever it stands in the message; an order to put it all back is one too (23/12: typed under a list of changes, it was missed) */
 export const YES_ALL = new RegExp(B + "(?:ok\\p{L}*|giữ|duyệt|chốt|đồng ý|làm|sửa|trả (?:về|lại)|khôi phục|approve|restore|revert)\\s+(?:[^\\s,.;]+\\s+)?(?:hết|cả|tất cả|toàn bộ|all)" + E, "iu");
 /** a clause that presses that their yes stands: a verb of saying, then the yes; an order with an object of its own ("đã bảo làm cái nút") is none,
- *  nor a yes they deny or lay on someone else ("t đã nói ok đâu mà", "đã nói ok hồi nào", "ai bảo t đã nói ok", "m đã nói ok") */
+ *  nor a yes they deny (never given, or given when) or lay on someone else (who says they gave it; the agent gave it) */
 export const SAID_YES = new RegExp("(?<!" + B + "(?:(?:ai|đâu|tưởng|nếu)\\s+(?:\\S+\\s+){0,3}|(?:m|mày|mi|nó|bạn|không|ko|k|chưa)\\s+))" + B +
   "(?!.*" + B + "(?:đâu|bao giờ|(?:hồi|khi|lúc|bữa|chỗ|câu) nào|chưa)" + E + ")đã\\s+(?:nói|bảo|gõ|kêu|trả lời)\\s+(?:là\\s+)?(?:ok\\p{L}*|duyệt|đồng ý|được|dc|đc|chốt|(?:làm|sửa)(?:\\s+(?:đi|luôn|liền|hết|rồi|mà|má|nha|dm+))*[\\s\\p{P}]*$)" + E, "iu");
-export const HOLDS_BACK = new RegExp(B + "(?:trừ|khoan|đừng|bỏ|chưa|except|wait)" + E, "iu"); // 23/12: "đổi tên thì dc, nhưng t ko tin m nữa" - a bare "nhưng" takes nothing back
+export const HOLDS_BACK = new RegExp(B + "(?:trừ|khoan|đừng|bỏ|chưa|except|wait)" + E, "iu"); // 23/12: a yes with a complaint behind it - a bare "nhưng" takes nothing back
 /** a word that approves by its own meaning, not a bare "ok": it answers the last question since the person's previous message */
 export const EXPLICIT = new RegExp(B + "(?:duyệt|đồng ý|approved?)" + E, "iu");
 /** words after an arrow that take the yes before it back */
 export const NOPE = new RegExp("^[^\\p{L}\\p{N}]*(?:không|ko|k|chưa|đừng|thôi|no|nope)" + E, "iu");
 /** the agent's text puts a change before the person: it asks, proposes, waits for their word; "v27 → v28" alone reports what was done */
 export const OFFERS = /\?[\s*_)"”]*$|(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?|đề xuất|định (?:đổi|sửa|thêm|bỏ|siết|nới|viết)|xin (?:duyệt|phép)|(?:chờ|đợi|nhờ) bạn (?:duyệt|quyết|chốt|chọn)|bạn (?:duyệt|chọn|chốt) (?:điều|mục|cái|luật|thì|là|giúp)|\bpropos|\bshall I\b/imu;
-/** a question about a change with more said after it on its line (24/12: "**Bạn duyệt … không?** Tôi đề nghị duyệt cả hai." put nothing before them) */
+/** a question about a change with more said after it on its line (24/12: a question in bold with a proposal behind it put nothing before them) */
 export const ASKED_IN = /(?:duyệt|đồng ý|cho phép|sửa|đổi|thêm)[^?\n]*(?:không|ko|chưa|nhé)\s*\?/iu;
 /** words about changing HS itself, not a page that has to obey it: "sửa luật …", "sửa hai phép kiểm này trên HS" */
 export const ON_HS = new RegExp(B + MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:HS|harness|luật|phép kiểm|skill|laws?|rules?)" + E, "iu");
@@ -166,15 +166,15 @@ export const ON_HS = new RegExp(B + MODIFY + "\\s+(?:\\S+\\s+){0,2}(?:HS|harness
 export const HS_SUBJECT = new RegExp(ON_HS.source + "\\s+(?!(?:này|đó|kia|trên|như|theo|vậy|không|ko|chưa|nhé|luôn|chứ|thì|và|hay|hoặc)" + E + ")\\p{L}{2,}", "iu");
 /** words that speak of HS as such: an order about "this law" or "the skill" is one about HS, not about the app at hand */
 export const LAW_WORD = new RegExp(B + "(?:HS|harness|luật|luat|skills?|hooks?|cổng|chốt|phép kiểm|quy tắc|quy trình|gates?|laws?|rules?)" + E, "iu");
-/** an order about all of it decides no part: "đọc lại hết các HS", "luật nào lủng", "cái nào cần sửa mới sửa" */
+/** an order about all of it decides no part: read every law again, find which one leaks, change only what needs it */
 export const BROAD = new RegExp(B + "(?:(?:hết|mọi|tất cả|toàn bộ|từng|các|mấy|những)\\s+(?:(?:cả|các|mấy|cái|những|bộ)\\s+)*(?:HS|harness|luật|skills?|hooks?|cổng)(?!\\s+(?:này|đó|kia|trên))|(?:HS|luật|skill)\\s+(?:nào|hết)|(?:coi|xem|dò|kiểm|rà|tìm|còn)\\s+(?:\\S+\\s+){0,3}cái nào|cái nào\\s+(?:\\S+\\s+){0,2}(?:cần|lủng|sai|sót|thiếu|hở|chưa|còn))" + E, "iu");
 /** a clause that says how something must be from now on, with or without a verb of change */
 export const DEMANDS = new RegExp(B + "(?:" + MODIFY + "|phải|cấm|tắt|bật|áp(?: dụng)?|đặt|chặn|đóng (?:thành|lại)|dựng|làm|trả (?:về|lại)|khôi phục|must|should)" + E, "iu");
-/** a clause that bars changing laws as such; a blame ("có cổng kiểm rồi sao lại lủng nữa") bars nothing */
+/** a clause that bars changing laws as such; a blame, that something leaks again though its gate stands, bars nothing */
 export const BARS = new RegExp(B + "(?:(?:cấm|không|ko|k|đừng|khỏi|don'?t|never|not)\\s+(?:\\S+\\s+){0,3}(?:" + MODIFY + "|chế|làm)|giữ nguyên|để nguyên)" + E, "iu");
-/** a clause that holds the work off: "dò trước chứ chưa làm gì hết" */
+/** a clause that holds the work off: look first, nothing is done yet */
 export const HOLDS_OFF = new RegExp(B + "(?:chưa|đừng|khoan|không|ko|k|khỏi)\\s+(?:\\S+\\s+)?làm" + E, "iu");
-/** the agent's text leaves something to the person, asked or not: "chờ bạn quyết", "nếu bạn muốn …, bạn gõ …", "cần anh duyệt" */
+/** the agent's text leaves something to them, asked or not: it waits for a decision, for a line to be typed, for an approval */
 export const LEAVES = /(?:chờ|đợi|nhờ|cần|nếu|để) (?:bạn|anh|chị|user)(?![\p{L}])|(?:bạn|anh|chị) (?:gõ|bảo|gật|duyệt|chốt|chọn|quyết)(?![\p{L}])/iu;
 /** an item of a list, up to the rule it opens with */
 export const ITEM_HEAD = /^\s*(?:[-*•|]|\d{1,2}[.)])\s+[*_"“`]*(?:(?:luật|phép kiểm|rule)\s+)?[*_"“`]*/iu;
@@ -191,9 +191,9 @@ export const KIND: Record<string, string> = {
 export const KINDS = "(?:luật|skill|slot|cổng(?: kiểm)?|chốt máy|hook|gate|law|rule)";
 export const THIS = new RegExp("(?:" + B + "(\\d+|hai|ba|bốn|mấy|các|những)\\s+)?" + B + KINDS + "(?: [^\\s,.;]+)? (?:này|đó|kia|trên)" + E, "iu");
 export const BARE = new RegExp(B + KINDS + E, "iu");
-/** a law named as the measure of other work, not as what changes: "sửa cho đúng luật của tao" */
+/** a law named as the measure of other work, not as what changes: an order to fix something so that it follows the law */
 export const BY_LAW = new RegExp(B + "(?:đúng|theo|đạt|hợp|bám)\\s+(?:\\S+\\s+)?" + KINDS + E, "iu");
-/** a part the agent names as the measure of its own work: "theo Rule_Gate_27 thì phải ghi rõ" (24/12: it opened law 27 to "fix lại luật" typed about session names) */
+/** a part the agent names as the measure of its own work: "theo Rule_Gate_27 thì phải ghi rõ" (24/12: it opened law 27 to an order to fix the law that was typed about session names) */
 export const MEASURE = /(?<![\p{L}\p{N}])(?:đúng|theo|đạt|hợp|bám)\s+[`*_"“]*(?:(?:Rule|Cons|Skill|Struc)_\w+|(?:luật|điều|skill|rule|law)\s+\S+)/giu;
 export const EVERY = new RegExp(B + "(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)" + E, "iu");
 export const MANY: Record<string, number> = { hai: 2, ba: 3, "bốn": 4, "mấy": 5, "các": 5, "những": 5 };
@@ -217,7 +217,7 @@ export function itemsOf(text: string): Map<string, string> {
   }
   return out;
 }
-/** the items a message picks: "làm 1-2 đi", "hướng A", "1 với 3"; a count ("cả 3", "2 luật này") and the number of a law pick none */
+/** the items a message picks: "làm 1-2", "hướng A", "1 với 3"; a count ("cả 3", "2 luật này") and the number of a law pick none */
 export function picksIn(text: string): string[] {
   const one = new RegExp("(?<![\\p{L}\\p{N}.:/-])(?<!(?:cả|đủ|hết|khung|bản)\\s+)(?<!(?:luật|điều|slot|laws?|rules?)\\s+(?:số\\s+)?)(\\d{1,2}|[A-H])(?:\\s*(?:-|–|đến|tới)\\s*(\\d{1,2}))?(?![\\p{L}\\p{N}%/:]|\\.\\d|" + COUNT + ")", "gu");
   const out: string[] = [];
@@ -333,12 +333,12 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
   const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
   const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
   const flat = (t: string): string => t.replace(/[*_`|#>\s-]+/g, " ").trim();
-  // approved, then taken back: only what they typed from there on decides (25/12: "ok sửa luật 27 đi", later "thôi đừng sửa luật 27 nữa", and the law stayed open)
+  // approved, then taken back: only what they typed from there on decides (25/12: a yes for a law, later a stop for the same law, and it stayed open)
   const mine = (t: string): boolean => named(t) || (marks !== null && marks.test(t)), from = talk.reduce((k, t, i) => (takesBack(t.typed, mine) ? i : k), -1);
   return talk.some(({ said: all, since, typed, later }, i) => {
     if (i < from || (later || []).some((t) => takesBack(t, mine))) return false;
     const fresh = from >= 0 && i > from ? talk.slice(from + 1, i + 1).flatMap((t) => t.since || t.said) : null, said = fresh ? all.filter((t) => fresh.includes(t)) : all; // a question they refused is closed
-    // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
+    // (23/12, an ok to make the change, typed after three replies on other work) a word that approves by its meaning answers the last
     // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
     const lastAsk = (texts: string[]): string => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
     const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(toThem(since)) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
@@ -361,7 +361,7 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
     const bits = typed.split(/->|⇒/), ok = (b: string): boolean => YES.test(b) && !ASKS.test(b) && !HOLDS_BACK.test(b) && !REFUSES.test(b);
     if (bits.length > 1) {
       if (bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n")))) return true;
-      // (23/12, "ok duyệt sửa đi -> dm câu này mạnh hơn có") an arrow from their own yes to a remark quotes nothing: the yes stands
+      // (23/12) an arrow from their own yes to a remark of their own quotes nothing: the yes stands
       // when nothing after the arrow takes it back
       const head = bits[0].trim().split("\n")[0], rest = bits.slice(1);
       return offered && ok(head) && (at(head) || !others(head)) && !rest.some((b) => HOLDS_BACK.test(b) || REFUSES.test(b) || NOPE.test(b));
@@ -375,7 +375,7 @@ export function decidedPart(part: HsPart, talk: Talk[]): boolean {
 export const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, " +
   "here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's " +
   "name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them, by its name or by its subject; an order of their last four messages, " +
-  "or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. " +
+  "or of a letter, that gives this very change by its subject (\"this law\", and what it has to say). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. " +
   "What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. " +
   "No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
 

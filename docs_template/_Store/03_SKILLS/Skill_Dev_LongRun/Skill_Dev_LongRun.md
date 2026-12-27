@@ -1,7 +1,7 @@
 ---
 id: Skill_Dev_LongRun
 name: dev-long-run
-version: 5
+version: 6
 type: process
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_100_NoDeferral, Skill_Dev_Debug, Skill_Harness_SessionClose]
 description: Run a long or background job so it reports back - measure the beat, start it through the heartbeat wrapper, watch it where the daemon does not, read its progress, detach a run of hours from the session, and hand its news back to the session that started it. Use before any background run, any wait over five minutes, a run that may outlive the session, or when a session closes while a run of its own is alive. Vietnamese triggers - "chạy nền", "chạy lâu", "chạy dài", "lượt chạy", "heartbeat", "nhịp", "bị treo", "chạy qua đêm", "tách khỏi phiên".

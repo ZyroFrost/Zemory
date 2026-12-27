@@ -1043,7 +1043,7 @@ export interface UnprovenPathsRepo {
   sample: string[];
 }
 /**
- * DEAD paths the machine CANNOT CONCLUDE on (user 2026-09-17: *"whatever can't be probed must be reported as can't be probed"*):
+ * DEAD paths the machine CANNOT CONCLUDE on (2026-09-17: what cannot be probed is reported as such):
  * dead now, not legacy, but no evidence of ever being alive (`plan/21 §2.3b`). They do NOT change the chip's
  * colour — but they must NOT vanish from the surface either: silence here is "reporting wrong" in the opposite direction. Reads
  * state directly, 0 scans; count = `lastDead ∖ baseline ∖ firstSeen`.
@@ -1109,7 +1109,7 @@ export function monitorPaths(ctx: Context, opts: { stateFile?: string; resetBase
   }
   const base = new Set(entry.baseline);
   // NEWLY DEAD = dead now ∧ not legacy ∧ **has evidence of once being alive**. The third clause is a 2026-09-17 change
-  // (user settled: *"the point is it must report everything right, it can't be wrong"*): the old definition "dead and not in the
+  // (everything is reported right): the old definition "dead and not in the
   // baseline" called EVERY newly written string that did not resolve rot — including `Table.Column` notation, paths to
   // other repos, files on a network share. Measured on 3 repos: 23/37 "newly dead" had never been a path in that repo.
   // Two evidence sources, both deterministic: ① the previous scan saw it ALIVE (`alive`) · ② git records it as

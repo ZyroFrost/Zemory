@@ -1,5 +1,6 @@
 {
   "partial": true,
+  "commit": "hook.cjs",
   "hook": "hook.cjs",
   "match": {
     "tool": [
@@ -208,7 +209,7 @@
       "tool_input": {
         "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
         "old_string": "# x",
-        "new_string": "# x\n- Effects never stop (the requester 12/12: \"cấm tắt hiệu ứng\")."
+        "new_string": "# x\n- Effects never stop (the requester 12/12: \"hiệu ứng luôn phải chạy\")."
       },
       "policy": {
         "flags_dir": "docs/hooks"
@@ -267,6 +268,163 @@
       "tool_name": "Bash",
       "tool_input": {
         "command": "echo '- RAM: 1 GB free (the person 26/11)' >> docs/agent/03_SKILLS/Skill_X/Skill_X.md"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a person's words in a comment of code",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "backend/src/window.ts",
+        "content": "// \"cửa sổ này ko dc tự giành chuột\"\nexport const focus = false;\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a person's words as an example of a gate",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs_template/_Store/01_LAW/_Rule/02_Work/Rule_Gate_1_X/gate.json",
+        "content": "{\n  \"prompt\": \"sửa cái nút này cho t liền\"\n}\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a quote after a role word and a day in a script, no chat word",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "scripts/check.mjs",
+        "content": "// (v3, the user 14/11: \"nhãn phải nằm trong khung của nó\")\nexport const a = 1;\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a person's words in a commit message",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -m 'Sửa nút theo câu \"nút này ko bấm dc\"'"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a person's words in a commit message given as a heredoc",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -F - <<'EOF'\nSửa nút theo câu \"nút này ko bấm dc\"\nEOF"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a person's words in a message kept in a variable the commit names",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "MSG=$(cat <<'EOF'\nSửa nút theo câu \"nút này ko bấm dc\"\nEOF\n)\ngit commit -m \"$MSG\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a person's words in a commit message given as a here-string",
+      "files": {},
+      "tool_name": "PowerShell",
+      "tool_input": {
+        "command": "git commit -m @'\nSửa nút theo câu \"nút này ko bấm dc\"\n'@"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "words typed in this session in a comment, no other sign",
+      "files": {},
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "nút lưu phải nằm ở góc phải trên của bảng"
+          }
+        }
+      ],
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/pages/table.tsx",
+        "content": "// \"nút lưu phải nằm ở góc phải trên của bảng\"\nexport const a = 1;\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a request typed in this session recorded as an example",
+      "files": {},
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "nút lưu phải nằm ở góc phải trên của bảng"
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory gates learn Skill_App_Report \"nút lưu phải nằm ở góc phải trên của bảng\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a quote that breaks over the lines of a docstring",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "scripts/check.py",
+        "content": "def width():\n    \"\"\"The label (the user 14/11: \"nhãn phải nằm trong\n    khung của nó\") is measured.\"\"\"\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a quote that holds one sign of code",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "scripts/check.mjs",
+        "content": "// (v3, the user 14/11: \"đường dẫn ngăn bằng dấu > cho dễ nhìn\")\nexport const a = 1;\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a quote far from the role word",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "scripts/check.mjs",
+        "content": "// Never by a flag (the person 10/12, after an opener closed a session twice in the middle of its work: \"phiên đang chạy thì đừng đóng\")\nexport const a = 1;\n"
       },
       "policy": {
         "flags_dir": "docs/hooks"
@@ -468,6 +626,165 @@
         "file_path": "docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_1_X/Rule_Gate_1_X.md",
         "old_string": "# x",
         "new_string": "# x\n- The panel leaves the user 1/2 of the screen; người dùng 1/2 màn hình."
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "the meaning written as a description",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "backend/src/window.ts",
+        "content": "// A window that opens on its own never takes the focus.\nexport const focus = false;\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a label of the screen is no one's words",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/pages/chart.tsx",
+        "content": "export const title = \"Số khách theo từng giờ trong ngày\";\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a letter alone in brackets is the unit of a label, no chat word",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "frontend/pages/chart.tsx",
+        "content": "export const axis = \"Chiều dài cắt (m)\";\nexport const load = \"Khối lượng mỗi chuyến (t)\";\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a pattern that reads chat words",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "backend/src/words.ts",
+        "content": "export const NO = \"(?:không|ko|chưa) được làm vậy\";\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "the ledger is the home of the words",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "docs/agent/05_CHANGES.md",
+        "content": "- \"cửa sổ này ko dc tự giành chuột\"\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a commit message that says what changed",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -m 'A window that opens on its own never takes the focus'"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "the ledger written by a heredoc, then a commit: that heredoc is no message",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat >> docs/agent/05_CHANGES.md <<'EOF'\n- \"cửa sổ này ko dc tự giành chuột\"\nEOF\ngit commit -m 'The ledger takes the words of the request' --only docs/agent/05_CHANGES.md"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a script fed by a heredoc writes the ledger, then a commit",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node - <<'EOF'\nconst fs = require(\"fs\");\nfs.appendFileSync(\"docs/agent/05_CHANGES.md\", '- \"cửa sổ này ko dc tự giành chuột\"\\n');\nEOF\ngit commit -m 'The ledger takes the words of the request' --only docs/agent/05_CHANGES.md"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a commit named only inside the text of a heredoc is no commit",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python - <<'EOF'\nline = 'git commit -m \"nút này ko bấm dc\"'\nprint(line)\nEOF"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "the command that records an example, named only inside the text of a heredoc, records nothing",
+      "files": {},
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python - <<'EOF'\nprint('zemory gates learn Skill_App_Report \"nút này ko bấm dc\"')\nEOF"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "the request told in other words as an example",
+      "files": {},
+      "transcript": [
+        {
+          "type": "user",
+          "message": {
+            "role": "user",
+            "content": "nút lưu phải nằm ở góc phải trên của bảng"
+          }
+        }
+      ],
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "zemory gates learn Skill_App_Report \"đặt nút lưu lên góc phải của bảng\""
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "what is said to a person is not their words",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "scripts/check.mjs",
+        "content": "// a request to the person: \"bạn đưa file đó cho mình nhé\"\nexport const a = 1;\n"
+      },
+      "policy": {
+        "flags_dir": "docs/hooks"
+      }
+    },
+    {
+      "note": "a line of a ledger with its arrow",
+      "files": {},
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "scripts/check.mjs",
+        "content": "// (28/10: \"cột hở 16 phút ⇒ khoá theo từng bảng\") names no word of a fix\nexport const a = 1;\n"
       },
       "policy": {
         "flags_dir": "docs/hooks"

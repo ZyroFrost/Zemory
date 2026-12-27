@@ -250,7 +250,7 @@
     zGet('/ping').then(function(p){
       if(p&&p.version){var vs='v'+p.version;var tv=zid('topVersion');if(tv)tv.textContent=vs;var dv=zid('dlgVer');if(dv)dv.textContent=vs;}
       // The machine name goes STRAIGHT into the Settings box. It used to borrow the text of the "This machine" chip on the side
-      // bar; that chip was removed (user 2026-09-17: *"hardly ever looked at"*), and a surface borrowing the text of another
+      // bar; that chip was removed (2026-09-17: hardly ever looked at), and a surface borrowing the text of another
       // surface goes mute when the other is removed, with no error raised.
       var ah=zid('aboutHost');if(ah)ah.textContent=(p&&p.host?p.host:'local');
       if(p&&p.lang)applyI18n(p.lang);

@@ -1,5 +1,5 @@
 ---
-version: 43
+version: 44
 lang: vi
 ---
 
@@ -12,24 +12,22 @@ lang: vi
 
 ## Trước MỌI lần đóng — ghi sổ trước, và không đóng khi đang giữ việc của repo khác
 
-- **Mọi lần đóng, lúc nào cũng vậy, xong việc hay chưa** (người dùng 25/11: "đóng case hay đóng phiên đều phải docs lại thời điểm lúc
-  đó, dù session chưa hết cũng phải docs trước khi đóng"): phiên sắp bị đóng — người tắt cửa sổ, phiên đã mở nó dừng nó (skill
-  `session-launch` Bước 8), đổi phiên — và case sắp đóng (skill `task-case`) ⇒ skill này chạy TRƯỚC, trên trạng thái lúc đó.
-  Việc chưa xong ghi vào `04_TODO` dạng `[~]`: tới đâu, bước tiếp, file nằm đâu. Xong rồi mới dừng phiên hay đóng case.
+- **Mọi lần đóng, lúc nào cũng vậy, xong việc hay chưa** (người dùng 25/11): phiên sắp bị đóng — người tắt cửa sổ, phiên đã mở nó
+  dừng nó (skill `session-launch` Bước 8), đổi phiên — và case sắp đóng (skill `task-case`) ⇒ skill này chạy TRƯỚC, trên trạng
+  thái lúc đó. Việc chưa xong ghi vào `04_TODO` dạng `[~]`: tới đâu, bước tiếp, file nằm đâu. Xong rồi mới dừng phiên hay đóng
+  case.
 - **Được phiên khác báo sắp đóng** (thư từ phiên đã mở nó) ⇒ chạy skill này, commit sổ, rồi trả lời phiên đó mã commit
   sổ và mọi việc của repo khác mà nó còn đang giữ.
 - **Bị một phiên mới hơn của repo này thay** (người dùng mở phiên mới, hoặc phiên mới báo nó nhận việc) ⇒ chạy skill này trên trạng
   thái lúc đó, rồi dừng mọi vòng lặp, monitor, bộ chờ thư và lượt hẹn thức của phiên này, để thứ còn chạy chỉ báo về phiên mới; báo
   phiên mới những gì còn chạy và mỗi thứ đang được canh ở đâu. Bản thân việc đang chạy (job, unit, lượt nạp) không bị dừng — chỉ việc
   canh chuyển đi (`Skill_Harness_SessionOpen` bước 3 mục 3).
-- **Đang giữ việc của repo khác** (việc nhận qua thư mà kết quả chưa gửi về; người dùng 25/11: "lỡ nó có đang nhận
-  việc từ repo khác thì bạn ko dc đóng") ⇒ KHÔNG đóng: gửi kết quả, hoặc trạng thái và phần còn lại, cho phiên đã giao, và nói rõ
-  với bên đòi đóng.
-- **Được bảo docs ⇒ làm xong nốt việc đang dở, rồi ghi sổ, rồi nhắc người dùng đóng phiên** (người dùng 05/12: "t kiu docs nhièu
-  lần rồi nhưng có việc m đéo biết tự ngưng tự nhắc t đóng ses nên quên quài" · "t kp kiu dừng khi docs, phải làm cho xong nốt việc
-  rồi nhắc t"). Việc đang làm được làm tới cùng (có số đo), không mở thêm việc mới bên cạnh; rồi ghi sổ và commit; rồi báo cáo KẾT
-  THÚC bằng một dòng nói với người dùng là đóng phiên được rồi, và thứ gì còn chạy sẽ dừng khi đóng. Không bao giờ dừng nửa chừng vì
-  chữ "docs", và không bao giờ làm tiếp việc khác sau khi ghi sổ mà không nói dòng đó.
+- **Đang giữ việc của repo khác** (việc nhận qua thư mà kết quả chưa gửi về) ⇒ KHÔNG đóng: gửi kết quả, hoặc trạng thái và phần
+  còn lại, cho phiên đã giao, và nói rõ với bên đòi đóng.
+- **Được bảo docs ⇒ làm xong nốt việc đang dở, rồi ghi sổ, rồi nhắc người dùng đóng phiên.** Việc đang làm được làm tới cùng (có
+  số đo), không mở thêm việc mới bên cạnh; rồi ghi sổ và commit; rồi báo cáo KẾT THÚC bằng một dòng nói với người dùng là đóng
+  phiên được rồi, và thứ gì còn chạy sẽ dừng khi đóng. Không bao giờ dừng nửa chừng vì chữ "docs", và không bao giờ làm tiếp
+  việc khác sau khi ghi sổ mà không nói dòng đó.
 - **Mỗi lần ghi sổ đều rà cả phiên và đóng những gì phiên đã làm xong.** Chốt phiên, ghi sổ cho một case, một mục sổ viết giữa
   phiên: lần nào cũng đọc lại phiên từ tin nhắn đầu (transcript, hoặc `zemory memory digest`), liệt kê mọi việc phiên đã LÀM XONG,
   rồi với từng việc tìm các mục `04_TODO` mà nó giải quyết — ở mọi khối, cả khối bàn giao của các phiên trước — và đóng chúng ngay
@@ -37,9 +35,9 @@ lang: vi
   quyết một mục TODO mà mục đó vẫn mang `[ ]` hay `[~]` là lỗi của lần ghi sổ đó; phiên sau không bao giờ phải nhận lại.
 - *Đo được: một khối bàn giao vẫn ghi việc của plan và một bước đo là còn mở, hai phiên sau các mục changelog đã làm xong cả hai;
   hai phiên ở giữa chỉ ghi mục của riêng mình và không đọc lại khối đó.*
-- **Phiên mình mở chỉ là đã đóng khi đo thấy đã đóng** (người dùng 05/12: "t nói thì kiểm từ đầu đi"): cây tiến trình, bộ chờ thư VÀ
-  cửa sổ terminal của nó. Diệt tiến trình vẫn để cửa sổ mở với dòng `[process exited with code 1]`; đóng cửa sổ đó theo tiêu đề rồi
-  liệt kê lại mọi cửa sổ — còn một cửa sổ mang tên phiên là CHƯA đóng. Người dùng báo còn thứ gì mở ⇒ đo mọi cửa sổ và tiến trình
+- **Phiên mình mở chỉ là đã đóng khi đo thấy đã đóng**: cây tiến trình, bộ chờ thư VÀ cửa sổ terminal của nó. Diệt tiến trình vẫn
+  để cửa sổ mở với dòng `[process exited with code 1]`; đóng cửa sổ đó theo tiêu đề rồi liệt kê lại mọi cửa sổ — còn một cửa sổ
+  mang tên phiên là CHƯA đóng. Người dùng báo còn thứ gì mở ⇒ đo mọi cửa sổ và tiến trình
   trước, rồi mới trả lời.
 - *Đo được 04/12: phiên system-manager diệt `Infrastructure_Claude_5-12-2026` và `Reconcile_Claude_5-12-2026` rồi báo đã đóng; hai
   cửa sổ của chúng đứng ở `process exited` từ chiều tới quá nửa đêm, tới khi người dùng nói lần thứ bốn, thứ năm.*

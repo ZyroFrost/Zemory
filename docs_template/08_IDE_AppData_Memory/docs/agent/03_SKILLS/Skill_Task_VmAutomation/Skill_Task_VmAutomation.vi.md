@@ -1,5 +1,5 @@
 ---
-version: 32
+version: 33
 lang: vi
 ---
 
@@ -9,7 +9,7 @@ lang: vi
 > Thiết kế bản chạy trên VM: plan của tổng quản (`docs/plan/22_vm_pipeline_standard.md`). Đồng bộ repo lên VM: skill riêng của
 > tổng quản. Chia vai đầu vào giữa phòng và DW (ai chuẩn hoá, ai nạp, ai giữ luật nghiệp vụ): hiến pháp của tổng quản.
 
-## Phạm vi — CHỈ task chạy trên VM ("cái này là chuẩn mới")
+## Phạm vi — CHỈ task chạy trên VM (chuẩn mới)
 
 | Loại việc | Đầu vào | Kết quả | `data\<task>\` trên máy làm việc |
 |---|---|---|---|
@@ -133,8 +133,7 @@ xem) — không để lại trong `03_output`.
 8. **Kỳ đích = kỳ LIỀN SAU kỳ đã giao trên `DataReport`**, KHÔNG theo "kỳ trước hôm nay" (XYZ đo 07/10). Kỳ đó chưa đóng ⇒ thoát 0,
    không làm gì. Tính theo hôm nay thì kỳ trễ data bị nhảy cóc (weekly còn đánh số tuần sau cho dữ liệu tuần trễ).
    Mẫu: `repo phòng ban` `run_weekly.next_week_after` · `run_nq.next_month_after_delivered`.
-9. **Tới hạn mà chưa đủ data ⇒ tự dò lại mỗi 3 giờ, qua nhiều ngày tới khi đủ** (*"tới ngày, nếu chưa có data, thì cứ
-   check lại tự động sau mỗi 3 tiếng cho tới khi nào đủ data"*). Khớp `vm_deploy` (một giờ mỗi lịch): MỘT lịch `daily`, launcher thật
+9. **Tới hạn mà chưa đủ data ⇒ tự dò lại mỗi 3 giờ, qua nhiều ngày tới khi đủ** . Khớp `vm_deploy` (một giờ mỗi lịch): MỘT lịch `daily`, launcher thật
    truyền `--retry-hours 3`; trong lượt chạy, cổng đầu vào/sẵn sàng đỏ ⇒ ngủ 3 giờ rồi dò lại, tới ~23,5 giờ (trước lượt bắn hôm sau).
    Không đẻ task `_Retry` theo giờ.
    `ExecutionTimeLimit` ≥ 24 giờ (mặc định `schtasks` 72 giờ là đủ). Lượt chưa đủ data thoát ≠ 0 ⇒ `Log_JobRun` đỏ 0–3 lần mỗi kỳ là
@@ -146,13 +145,13 @@ xem) — không để lại trong `03_output`.
    chạy lại bỏ qua phần đã xong, chỉ làm lại phần hỏng. Task chưa có dấu thì không khai: gửi đôi tệ hơn gửi trễ.
 10. **Dấu "đã gửi" TRƯỚC khi upload**: gửi mail thật xong ghi `data/<Task>/02_processing/_sent_<kỳ>.txt`, rồi mới đẩy `DataReport`;
     lượt sau thấy dấu ⇒ dừng (upload lỗi thì báo đẩy tay, KHÔNG gửi lại). Không có dấu thì upload lỗi = lượt 3 giờ sau gửi mail LẦN HAI.
-11. **Mail báo lỗi cho người vận hành** (*"gửi mail cho t nếu task fail và thiếu dữ liệu"*): chỉ ở lượt THẬT đọc DW — lượt chạy bằng dữ liệu mẫu/test **KHÔNG gửi** (07/10 một lượt thử của XYZ gửi
+11. **Mail báo lỗi cho người vận hành** (gửi mail khi task lỗi hoặc thiếu dữ liệu): chỉ ở lượt THẬT đọc DW — lượt chạy bằng
+    dữ liệu mẫu/test **KHÔNG gửi** (07/10 một lượt thử của XYZ gửi
     mail y như thật, người dùng tưởng task tự chạy sai ngày); chỉ tới người vận hành của task (người gửi của phòng trong `mail_vault.json`),
     KHÔNG Cc — đây là báo cho người chạy, không phải mail báo cáo. Gửi khi: (a) stage nào thoát ≠ 0 · `OUTPUT_CHECK` đỏ · upload lỗi
     sau khi đã gửi · crash; (b) thiếu data — MỘT mail mỗi lượt bắn trong ngày (sau khi đã dò hết các lượt 3 giờ), KHÔNG mail mỗi 3 giờ.
     Hàm gửi **không bao giờ được raise** (mail lỗi không được che mã thoát của task).
-    **Bố cục mail** (*"cái này dc hơn"*; bản đổ log thô bị bác: *"báo cáo đơn giản ngắn gọn thôi, làm dạng
-    bảng dễ nhìn"*): tiêu đề `[<PHÒNG> task] <task>: <kết quả>`; thân là MỘT bảng hai cột, mỗi dòng một thông tin — **Task** · **Lúc**
+    **Bố cục mail** (bố cục đã được chọn; bản đổ log thô bị bác: báo cáo đơn giản, ngắn gọn, dạng bảng dễ nhìn): tiêu đề `[<PHÒNG> task] <task>: <kết quả>`; thân là MỘT bảng hai cột, mỗi dòng một thông tin — **Task** · **Lúc**
     (giờ dd/mm/yyyy · tên máy) · **Kết quả** · **Chưa đạt** (mỗi mục kiểm đỏ một dòng, bỏ ký hiệu console `❌`/`→`) · **Log cuối** (CHỈ
     khi lỗi không phải ở cổng, ≤ 12 dòng, khung tự xuống dòng) · **Bước kế** · **Log** (đường log trên máy chạy). Không đổ log thô.
     Mẫu: `repo phòng ban` `scripts/dw_access.alert` (commit `dd07cc7`; thử đỏ 07/10: cổng thiếu 1 ngày ⇒ 1 mail tới người vận hành, 0 file dựng, thoát 1).
@@ -178,7 +177,20 @@ xem) — không để lại trong `03_output`.
 - `needs`: file của repo KHÁC phải có sẵn ở bản chạy (thường là của DW).
 - `schedule`: tên task = tên thư mục task (lượt phụ thêm hậu tố `_Night` / `_Close`…). Một trong `"daily": "HH:MM"` · `"weekly": {"day": "MON", "at": "HH:MM"}` · `"monthly": {"day": 1, "at": "HH:MM"}` · `"ondemand": true` (07/10: không trigger, chạy khi bấm — mẫu `repo quản lý vùng/tasks/DW_OnDemand_RunModels`).
 - `files` nhận mẫu `*` / `?` (07/10, vd `"models/*.sql"`) — giải trong repo nguồn mỗi vòng. Gỡ một mục `schedule` ⇒ `vm_deploy` ghi `ORPHAN` + TẮT task đó (không xoá; xoá do người dùng).
-- 🔴 **LƯỚI SLOT 30 PHÚT** (*"mọi task từ mọi phòng ban sẽ trải dài từ 12h đêm tới hết ngày, cứ cách nhau 30p … bỏ task vào theo slot"*): giờ chạy chỉ được `HH:00` hoặc `HH:30`, mỗi task MỘT slot, không chồng task của phòng khác. Trùng = cùng giờ, trừ hai lịch tuần khác thứ hoặc hai lịch tháng khác ngày (lịch ngày giữ slot mọi ngày). **Ngoại lệ cùng chuỗi việc** (*"lịch ko nhất thiết cấm trùng lịch, XYZ với ABC 2 mail nhưng chung loại job vẫn gửi chung dc"*): các lịch khai CÙNG `"slot_group": "<tên chuỗi>"` được chung slot (vd `store_inventory` = đợt cứu DW + mail ABC + XYZ lúc 01:00/13:00); khác nhóm hoặc không khai nhóm thì vẫn tính trùng. Máy canh: `vm_deploy` không đăng ký lịch mới/vừa đổi lệch lưới hoặc trùng slot, ghi `!! SLOT … not registered` vào `vm_deploy.log` ⇒ chọn slot khác. **THỨ TỰ ƯU TIÊN SLOT** (*"ưu tiên lịch ABC XYZ inventory trước, rồi mới tới XYZ và mấy lịch sau"*): ① task gắn GIỜ CHỐT nghiệp vụ trong ngày — chuỗi tồnkho (ABC night 01:00 · ABC close 13:00 · XYZ 13:30, ngay sau lượt cứu 01:00/13:00 của DW) · ② task hằng ngày khác · ③ báo cáo tuần · ④ tháng / quý. Mỗi phòng TỰ ĐỌC bảng slot và TỰ ĐIỀN vào slot trống (*"kể cả việc schedule, mỗi phòng ban tự đọc tự điền vào slot trống"*) — không xin DW. Muốn slot của task ưu tiên THẤP hơn ⇒ nhắn thẳng phiên của repo đó, repo ưu tiên thấp tự dời (vd XYZ Weekly thứ Sáu 01:00 → 02:30 để nhường ABC night). KHÔNG bao giờ đẩy task ưu tiên cao hơn. Task đọc số tồnkho của lượt cứu ⇒ đặt CÙNG slot cứu hoặc sau, và chờ `_Config.INVENTORY_RescueDoneAt` mới hơn giờ slot rồi mới đọc (cổng đầu vào §1 mục 6).
+- 🔴 **LƯỚI SLOT 30 PHÚT** (task của mọi phòng ban trải từ 12h đêm tới hết ngày, cách nhau 30 phút, mỗi task vào
+  một slot): giờ chạy chỉ được `HH:00` hoặc `HH:30`, mỗi task MỘT slot, không chồng task của phòng khác. Trùng = cùng giờ,
+  trừ hai lịch tuần khác thứ hoặc hai lịch tháng khác ngày (lịch ngày giữ slot mọi ngày). **Ngoại lệ cùng chuỗi việc** (lịch
+  không nhất thiết cấm trùng: XYZ với ABC là 2 mail nhưng chung loại job thì vẫn gửi chung được): các lịch khai CÙNG
+  `"slot_group": "<tên chuỗi>"` được chung slot (vd `store_inventory` = đợt cứu DW + mail ABC + XYZ lúc 01:00/13:00); khác
+  nhóm hoặc không khai nhóm thì vẫn tính trùng. Máy canh: `vm_deploy` không đăng ký lịch mới/vừa đổi lệch lưới hoặc trùng
+  slot, ghi `!! SLOT … not registered` vào `vm_deploy.log` ⇒ chọn slot khác. **THỨ TỰ ƯU TIÊN SLOT** (*"ưu tiên lịch ABC XYZ
+  inventory trước, rồi mới tới XYZ và mấy lịch sau"*): ① task gắn GIỜ CHỐT nghiệp vụ trong ngày — chuỗi tồnkho (ABC night
+  01:00 · ABC close 13:00 · XYZ 13:30, ngay sau lượt cứu 01:00/13:00 của DW) · ② task hằng ngày khác · ③ báo cáo tuần · ④
+  tháng / quý. Mỗi phòng TỰ ĐỌC bảng slot và TỰ ĐIỀN vào slot trống (*"kể cả việc schedule, mỗi phòng ban tự đọc tự điền vào
+  slot trống"*) — không xin DW. Muốn slot của task ưu tiên THẤP hơn ⇒ nhắn thẳng phiên của repo đó, repo ưu tiên thấp tự dời
+  (vd XYZ Weekly thứ Sáu 01:00 → 02:30 để nhường ABC night). KHÔNG bao giờ đẩy task ưu tiên cao hơn. Task đọc số tồnkho của
+  lượt cứu ⇒ đặt CÙNG slot cứu hoặc sau, và chờ `_Config.INVENTORY_RescueDoneAt` mới hơn giờ slot rồi mới đọc (cổng đầu vào
+  §1 mục 6).
 **Chọn slot TRƯỚC khi khai:** `python <repo tổng quản vùng>\scripts\vm_schedule.py` (bảng slot đang dùng của mọi repo · trùng · lệch lưới · giờ trống, đọc thẳng mọi `vm_deploy.json` — không cần SSH) rồi `… --check daily 13:30` (hoặc `weekly FRI 02:30` · `monthly 1 02:00`) phải ra `TRỐNG`. Bản in sẵn do script sinh nằm ở tổng quản. Task hệ cũ không tính (không đụng, sẽ cắt). Luật cũ "né phút :01/:31" BỎ — task hệ cũ `\Inventory day` đã xoá 07/10.
 - Lệnh thật được dựng sẵn: `python scripts\task_run.py --task <Task> -- bin\<Task>.cmd <args> >> data\logs\<Task>.log`.
   Log trên VM luôn tên `data\logs\<tên task>.log` (task đăng ký tay trước chuẩn có thể còn file log tên khác, vd `…_close.log` —
@@ -195,8 +207,8 @@ xem) — không để lại trong `03_output`.
    (lượt thử XYZ 04/10 bắt được — `task_run` nay ép UTF-8; file log đọc bằng UTF-8).
 2. **In danh sách To/CC của TỪNG mail** và đối chiếu với điều người dùng đã chốt. Không khớp ⇒ dừng.
 3. `python scripts\make_output_links.py` (từ gốc repo) ⇒ `data\<Task>\03_output\_SharePoint.url` mở đúng thư mục. Script báo `EXTRA`
-   nếu `03_output` còn file khác ngoài shortcut — **dọn khi chuyển task lên VM = CHUYỂN, không xoá** (*"dọn là đẩy lên VM nha,
-   ko xóa"* · *"đẩy VM lẫn đẩy lên SP"*): `python scripts\move_outputs_to_vm.py` (chạy khô) → `--apply`. Mỗi file: SharePoint (ĐÚNG thư mục
+   nếu `03_output` còn file khác ngoài shortcut — **dọn khi chuyển task lên VM = CHUYỂN, không xoá** (dọn nghĩa là chuyển file lên VM, không phải xoá · đẩy lên cả VM lẫn SharePoint): `python scripts\move_outputs_to_vm.py` (chạy khô) → `--apply`. Mỗi file:
+   SharePoint (ĐÚNG thư mục
    `output_url` — file sót là bản giao chính thức nằm nhầm chỗ, không phải lưu trữ; KHÔNG có `_Archive/` — ; trùng tên khác
    nội dung ⇒ KHÔNG ghi đè, báo `CONFLICT`, giữ bản máy chờ người dùng) + VM (`<vm_run_dir>\<Repo>\data\<Task>\03_output\`; trùng tên khác nội dung ⇒ `__local`),
    cả hai kiểm khớp mới gỡ bản ở máy. Excel so theo giá trị ô (SharePoint tự sửa file Office khi nhận). Task `delivers_to: mail` hoặc
@@ -207,7 +219,7 @@ xem) — không để lại trong `03_output`.
 
 1. Commit đi qua ssh sang `<vm_work_dir>\<Repo>` trong ≤ 5 phút: `scripts/repo_push.ps1` của repo tổng quản, do task máy làm việc `\DW_Automation_Push` (`scripts/auto_push.ps1`, mỗi 5 phút) gọi, đóng gói `git archive HEAD` các thư mục trong khối cho phép của `.stignore`, chép bằng `scp`, bung ra cạnh bản chở rồi đổi tên thay vào, giữ các `.env*` đã có, ghi `.deploy_commit`. Chỉ code ĐÃ COMMIT mới đi; sửa chưa commit không bao giờ lên VM. Không công cụ đồng bộ nào chở code lên máy chạy task (Syncthing đã tắt ở đó vì dùng relay bên ngoài). Đo: `<vm_work_dir>\<Repo>\.deploy_commit` bằng `git rev-parse HEAD`, hoặc `repo_push.ps1 -Check`. Gấp ⇒ chạy `repo_push.ps1 -Repos <Repo>` trong repo tổng quản thay vì chờ. Repo chưa có khối cho phép trong `.stignore` thì không được đẩy: khối đó do bước đồng bộ harness viết từ các `vm_deploy.json`.
 2. Trong ≤ 5 phút `vm_deploy` chép sang `<vm_run_dir>\<Repo>` và đăng ký lịch. Task MỚI được tạo ở trạng thái **TẮT**.
-3. 🔴 **PHÒNG TỰ LÀM, KHÔNG NHẮN DW** (*"luật là task phòng nào phòng đó quản"* — bản cũ bắt "nhắn phiên kho … kho bật task" là chỗ lủng): phiên của CHÍNH phòng (a) đọc `<vm_run_dir>\repo quản lý vùng\data\logs\vm_deploy.log` (dòng `REGISTERED` / `!! SLOT` / `VALIDATION FAILED` của task mình) · (b) chạy thử MỘT lượt trên VM ở chế độ thử (mail chỉ tới người vận hành) · (c) đưa người dùng xem kết quả / mail thử ngay trong phiên phòng · (d) người dùng gật ⇒ phòng tự `Enable-ScheduledTask -TaskName <Task>` qua `ssh <vm_ssh_alias>` (cờ `.allow-outside` một lần của repo phòng, tạo sau lời người dùng) rồi đo `State = Ready` + `NextRunTime`. Tắt / gỡ lịch tay cũ trên máy làm việc cũng do phòng. Task đã bật thì sửa lịch/lệnh sau đó vẫn giữ trạng thái bật. **Ranh giới (*"kho chỉ quản việc bổ sung bảng cột mới theo yêu cầu nghiệp vụ, chứ gì cũng nhắn kho rồi sao làm hết"*): nhắn DW CHỈ khi task cần BẢNG / CỘT DW chưa có.** Chạy thử · bật/tắt · chọn slot (`vm_schedule.py --check`) · dời lịch · nhường slot (nhắn thẳng phiên phòng giữ slot) · đọc `vm_deploy.log` · lỗi của task mình ⇒ phòng tự làm, không qua DW.
+3. 🔴 **PHÒNG TỰ LÀM, KHÔNG NHẮN DW** (task của phòng nào thì phòng đó quản — bản cũ bắt "nhắn phiên kho … kho bật task" là chỗ lủng): phiên của CHÍNH phòng (a) đọc `<vm_run_dir>\repo quản lý vùng\data\logs\vm_deploy.log` (dòng `REGISTERED` / `!! SLOT` / `VALIDATION FAILED` của task mình) · (b) chạy thử MỘT lượt trên VM ở chế độ thử (mail chỉ tới người vận hành) · (c) đưa người dùng xem kết quả / mail thử ngay trong phiên phòng · (d) người dùng gật ⇒ phòng tự `Enable-ScheduledTask -TaskName <Task>` qua `ssh <vm_ssh_alias>` (cờ `.allow-outside` một lần của repo phòng, tạo sau lời người dùng) rồi đo `State = Ready` + `NextRunTime`. Tắt / gỡ lịch tay cũ trên máy làm việc cũng do phòng. Task đã bật thì sửa lịch/lệnh sau đó vẫn giữ trạng thái bật. **Ranh giới (DW chỉ lo việc thêm bảng, cột mới theo yêu cầu nghiệp vụ; việc gì cũng nhắn thì DW làm không xuể): nhắn DW CHỈ khi task cần BẢNG / CỘT DW chưa có.** Chạy thử · bật/tắt · chọn slot (`vm_schedule.py --check`) · dời lịch · nhường slot (nhắn thẳng phiên phòng giữ slot) · đọc `vm_deploy.log` · lỗi của task mình ⇒ phòng tự làm, không qua DW.
 4. Lượt thật đầu tiên: đọc `dbo.Log_JobRun` (JobName = tên task, StepName `(Task Scheduler outcome)`) — `StatusText` OK, `Message` có `OUTPUT_URL:` + `INPUT_CHECK: OK` (task in) hoặc `OUTPUT_CHECK: OK` (task out).
 
 ## 5. Kiểm & tra cứu
@@ -224,7 +236,7 @@ Log đầy đủ một lượt: VM `<vm_run_dir>\<Repo>\data\logs\<Task>.log` ·
 - Đừng đồng bộ `data\`, đừng trỏ `03_output` vào thư mục OneDrive của SharePoint (chạy thử tại máy sẽ thành bản phát hành).
 - Đừng gửi thật lần đầu khi chưa in To/CC và chưa có lời người dùng.
 - 🔴 Đừng đề xuất TẠO Excel/sheet mới (`<PHÒNG>_<Luật>.xlsx` trên `DataInput`) để chứa một luật/ngưỡng/bảng mã mà không ai gửi
-  (*"excel người ta gửi mới có, còn ko gửi thì nó đã nạp từ DW, tạo excel để làm gì??"*). Phép thử: *"Luật này có file
+  (có người gửi thì mới có Excel; dữ liệu đã nạp từ DW thì không tạo thêm Excel). Phép thử: *"Luật này có file
   người ta gửi không?"* — có ⇒ sheet trên `DataInput` (§Hai chiều) · không ⇒ nhắn phiên DW giữ luật thành dữ liệu DW — cột dim chủ · `Bridge_*` · `_Config` (5b; KHÔNG tự đặt tiền tố mới kiểu `Rule_`).
   Rộng hơn: không đầu vào/đầu ra giả nào (§1a, mục đầu skill).
 - Đừng chép một ngưỡng/luật DW đang giữ vào code phòng (vd `LOOKBACK_DAYS = 184`) — đọc từ DW (§Hai chiều).

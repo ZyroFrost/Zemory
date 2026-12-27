@@ -188,8 +188,8 @@ export interface MirrorDoneMessage {
 /**
  * HEARTBEAT — keeps the link alive, and is the ONLY thing that tells *"silent because idle"* from *"dead"*.
  *
- * 🔴 Why it is needed (user settled 2026-09-24): *"it must always be connected and reconnect automatically even when the network changes,
- * the session must not end, unless I click unpair"* — i.e. the link must behave like a phone pairing.
+ * 🔴 Why it is needed (settled on 2026-09-24): always connected, connected again by itself when the network changes, and the
+ * session ends only when the pair is undone — i.e. the link must behave like a phone pairing.
  * Without a heartbeat an IDLE link looks exactly like a DEAD link, so any clock
  * is forced to choose: either wrongly chop a live link, or hold forever onto a broken pipe. The heartbeat resolves
  * exactly that dilemma — silent yet answering means alive, silent and not answering means dead.

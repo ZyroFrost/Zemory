@@ -15,11 +15,11 @@
     },
     {
       "note": "guessing is forbidden, ask",
-      "prompt": "ko rõ thì hỏi ko dc tự đoán"
+      "prompt": "không rõ thì hỏi, không được tự đoán"
     },
     {
       "note": "the agent is blamed for acting on its own",
-      "prompt": "ai cho m tự ý đổi tên vậy"
+      "prompt": "ai cho bạn tự ý đổi tên vậy"
     }
   ],
   "pass": [

@@ -1,7 +1,7 @@
 ---
 id: Skill_App_ShellUse
 name: app-shell-use
-version: 16
+version: 17
 type: process
 installs: [scripts/pages_cover.mjs]
 checked: [Skill_App_Base, Skill_App_SneatGlass, Skill_App_Shell, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Frontend_173_Shell]
@@ -27,7 +27,8 @@ description: Wear the system's frame in an app of the system - take it from the 
 
 ## 2. Take the frame from the server
 
-(v12, the requester 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") The frame is one copy on the server that every app calls with its own config; an app never
+(v12, a shared frame is not released again by each app that wears it) The frame is one copy on the server that every app
+calls with its own config; an app never
 builds it in, so a fix of the frame is published once by the system manager and reaches every app at its next load, with no
 build or deploy of the app.
 1. `frontend/config/shell.json` says `{"version": "latest"}`: the app takes `/shared/shell/latest/` at every load. A number
@@ -106,13 +107,13 @@ build or deploy of the app.
 - The app's browser test runs the kind's rules and probes (`Skill_App_SneatGlass` §6) on every page of the app WITH the frame
   the server gives mounted, at a desktop and a phone width, in both themes; green before each release. It measures the design's px: it sets
   `localStorage sasinShell.scale = off` before the page loads (v5).
-- The test opens every page the app's own menu links to (v15, `Rule_Gate_76_DeployChecksFrame` v14, the requester 21/12: "the
-  check is at the system manager's level, for every app"): an own test that walks a list of pages calls `pagesCover` of
+- The test opens every page the app's own menu links to (v15, `Rule_Gate_76_DeployChecksFrame` v14, the check stands at the
+  system manager's level, for every app): an own test that walks a list of pages calls `pagesCover` of
   `scripts/pages_cover.mjs` (installed by this skill) - a page of the menu missing from the list is red (pages-cover-menu), and
   `--only` that names no page of the list is red (pages-only-empty). The system manager's runner `live-app.mjs` walks the menu
   itself. Dashboard 21/12: a list written by hand never opened the map page and five department pages, and read green.
 - The deploy installs, then runs that test on the build that shipped, and reports itself failed when it is red (v10,
-  `Rule_Gate_76_DeployChecksFrame` v5, the requester 26/11: "deploy liền rồi mới kiểm"): the test
+  `Rule_Gate_76_DeployChecksFrame` v5, deploy first, check after): the test
   loads `RULES` · `PROBES` · `DIALOG_RULES` of `scripts/sneat_glass_check.mjs` (or hands that file to the system manager's
   runner `live-app.mjs`), and `RULES` of `scripts/report_layout_check.mjs` when the app has a page marked `data-rp-page`. No
   switch of the deploy skips it. A React app whose build lacks the plugin is blocked (rule 76 v8); a held number below the

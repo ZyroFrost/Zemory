@@ -77,15 +77,15 @@ export function validate(ctx: Context, opts: { paths?: boolean } = {}): Validate
       msg: `plan: ${autogen.length} machine-generated block marker(s) in docs/plan — a plan is text a person writes; write generated tables next to their source and link them: ${autogen.slice(0, 4).join(" · ")}`,
     });
   }
-  // Spec cap 1000 (user 2026-10-08, "then the cap should probably be 1k"): trimmed with no idea lost, plan/24 still holds ~64k characters
+  // Spec cap 1000 (the cap is 1000): trimmed with no idea lost, plan/24 still holds ~64k characters
   // = ~700 lines at the normal wrap; 300 then 500 were experiments. The total cap (5000, 2026-10-08) was dropped 2026-10-21:
   // nothing reads the folder whole any more.
   for (const msg of planSizeIssues(join(agentDir, "..", "plan"), ctx.config.thresholds?.plan_spec_lines ?? 1000)) {
     issues.push({ level: "warn", msg });
   }
 
-  // 1c. Every constitution article must name its machine gate (user 2026-10-07: "every repo that has its own constitution must build
-  // hooks for itself… the agents forget the rules far too much"). The mapping lives in 02_RULES `## Cổng cho hiến pháp` — NOT in
+  // 1c. Every constitution article must name its machine gate (2026-10-07: every repo with a constitution of its own builds its own hooks, because
+  // agents forget the rules). The mapping lives in 02_RULES `## Cổng cho hiến pháp` — NOT in
   // the constitution, which only the user edits. A missing row is a warn; a repo agent closes it by building the gate
   // or writing why the article is words-only.
   const hpGap = hpGateGaps(agentDir);
@@ -490,8 +490,8 @@ export function planOpenItems(planDir: string): string[] {
 }
 
 /**
- * Machine-generated blocks inside docs/plan (user 2026-10-08, from _DB_Warehouse: "a plan really must be full text… a plan is where
- * design is discussed and settled"). A plan is text a PERSON writes; a generator writes next to its own source and the plan links to it.
+ * Machine-generated blocks inside docs/plan (2026-10-08: a plan is full text, the place where a design is discussed and settled). A plan is text a
+ * PERSON writes; a generator writes next to its own source and the plan links to it.
  * Matches the MARKERS of a generated block only — plain prose ("hai máy sinh khối") never matches; fenced code is skipped.
  */
 const AUTOGEN_MARKERS = [/<!--\s*AUTOGEN/i, /\bAUTOGEN:/, /^#{1,6}\s.*SINH TỰ ĐỘNG/u, /MÁY SINH.{0,60}ĐỪNG SỬA TAY/u];

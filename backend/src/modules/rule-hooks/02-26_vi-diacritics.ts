@@ -1,6 +1,6 @@
 // 02-26 (+ 02-29 commit messages, 02-31 ①) — no Vietnamese without diacritics: new prose in .md files, new comment
 // lines in code, and the message of a git commit.
-import { hook, VI_JUDGE } from "./shared.js";
+import { COMMIT_MESSAGES, hook, VI_JUDGE } from "./shared.js";
 import { SHELL_WRITES } from "./shell-writes.js";
 
 export default hook("02-26_vi-diacritics.cjs", VI_JUDGE + SHELL_WRITES + String.raw`
@@ -12,15 +12,7 @@ function commentText(line, py) {
   const m = code.match(py ? /#\s*(.*)$/ : /(?:(?:^|[^:])\/\/|\/\*|^\s*\*)\s*(.*)$/);
   return m ? m[1] : null;
 }
-function commitMessages(cmd, root) {
-  if (!/\bgit\b[^\n]*\bcommit\b/.test(cmd)) return [];
-  const out = [];
-  for (const m of cmd.matchAll(/(?:^|\s)-m\s*(?:"((?:\\"|[^"])*)"|'([^']*)')/g)) out.push(m[1] || m[2] || "");
-  const f = /(?:^|\s)(?:-F|--file)\s+("[^"]+"|'[^']+'|\S+)/.exec(cmd);
-  if (f) { try { out.push(fs.readFileSync(path.resolve(root, f[1].replace(/^["']|["']$/g, "")), "utf8")); } catch {} }
-  return out;
-}
-const VI_DICT = /(^|\/)(i18n|locales?|lang|dictionaries|messages)\/(.*\/)?(vi|vi-VN|vi_VN)(\.[a-z]+)?\.json$|(^|\/)vi(-VN)?\.json$/i;
+${COMMIT_MESSAGES}const VI_DICT = /(^|\/)(i18n|locales?|lang|dictionaries|messages)\/(.*\/)?(vi|vi-VN|vi_VN)(\.[a-z]+)?\.json$|(^|\/)vi(-VN)?\.json$/i;
 // a label or a sentence starts with a capital, which viBare reads as a proper noun: the first letter is lowered
 const opening = (s) => s.replace(/^(\s*)([A-Z])/, (all, sp, c) => sp + c.toLowerCase());
 function readerLines(e) {

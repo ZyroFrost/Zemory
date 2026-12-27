@@ -2,11 +2,11 @@
 id: Rule_34
 aka: 02-34
 name: docs-follow-change
-version: 10
+version: 11
 kind: judgment
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_79_HarnessEdit]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange @v10 #75e8a6723ed7
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange @v11 #a50efc1a7994
 ---
 # Rule_Gate_34_DocsFollowChange — Docs change in the same change as the thing they describe
 

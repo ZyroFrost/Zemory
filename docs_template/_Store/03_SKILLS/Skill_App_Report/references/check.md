@@ -59,13 +59,13 @@
     page: 232 steps over 60 s);
   - one layout read per frame, batched;
   - a held animation (paused) still fires `animationstart` at its time 0: count only one that runs.
-- **v58 (the requester 06/12 through Dashboard: "lâu quá trời lâu"): the check waits for the effects, not for the clock.** Each
+- **v58 (the check ran far too long): the check waits for the effects, not for the clock.** Each
   wait of `fxLive` ends once no effect runs (a looping one aside), at least 0.5 s, at most the fixed wait it replaced; a caller
   that measures nothing more on the page after `fxLive` passes `restore: false` and the page is not loaded a second time.
   Three pages at D1 (Dashboard): 9 min 48 s before, 6 min 29 s after, the five fx checks green. (v63) `fxLive` removes its
   watcher whether `cmd` answers with the whole DevTools reply or with its `result` alone: a watcher left installed declared
   `fxCardOf` again on every later load (an audit repo: 52 errors "Identifier fxCardOf has already been declared" a run, 0 after).
-- **v59 (the requester 06/12 through Dashboard: "phải lưu vào skill, tự động xóa khi đầy mấy cái tạm"): a browser check never
+- **v59 (it goes into the skill, and scratch data clears itself when full): a browser check never
   fills the disk.** Every browser check of the repo makes its browser profile with `makeProfile(prefix)` of
   `scripts/browser_temp.mjs`: the folder is named with the check's process id and removed when the check exits; at its start
   every profile of the same prefix whose process has ended (a lane a deploy stopped, a session that ended) is removed, and a

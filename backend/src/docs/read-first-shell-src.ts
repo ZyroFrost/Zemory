@@ -10,8 +10,8 @@ const LOOK = new Set(["ls", "dir", "pwd", "cd", "echo", "cat", "type", "head", "
   "get-ciminstance", "write-output", "write-host", "get-filehash", "get-acl", "get-command", "get-location", "set-location",
   "start-sleep", "out-null", "get-member", "invoke-webrequest", "irm", "iwr", "curl"]);
 const GIT_LOOK = /^(status|log|diff|show|rev-parse|ls-files|fetch|branch|remote|rev-list|blame|grep|ls-remote|describe|shortlog|cat-file|check-ignore)$/;
-// Reading Global Memory and finding sessions IS how an agent learns what the docs do not say — never blocked (user 2026-10-08:
-// "reading zemory and searching are the commands that point it at GM… do not ban session searches and GM reads").
+// Reading Global Memory and finding sessions IS how an agent learns what the docs do not say — never blocked (2026-10-08: reading zemory and
+// searching point it at Global Memory, so session searches and memory reads stay free).
 const ZEMORY_LOOK = [/^memory (search|show|digest|info|stats|scan|status|context|conflicts|audit|verify|channel status|key (show|path))\b/,
   /^(peers|gates|validate|doctor|help|--version|-v)\b/, /^graph (impact|neighbors|path|docs|fitness)\b/,
   /^paths check\b/, /^sync --check\b/, /^plan (search|ls|show)\b/, /^changelog search\b/,

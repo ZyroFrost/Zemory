@@ -315,6 +315,151 @@ function edits(payload, root) {
   }
   return out;
 }
+function commitMessages(cmd, root) {
+  if (!/\bgit\b[^\n]*\bcommit\b/.test(cmd)) return [];
+  const out = [];
+  for (const m of cmd.matchAll(/(?:^|\s)-m\s*(?:"((?:\\"|[^"])*)"|'([^']*)')/g)) out.push(m[1] || m[2] || "");
+  const f = /(?:^|\s)(?:-F|--file)\s+("[^"]+"|'[^']+'|\S+)/.exec(cmd);
+  if (f) { try { out.push(fs.readFileSync(path.resolve(root, f[1].replace(/^["']|["']$/g, "")), "utf8")); } catch {} }
+  return out;
+}
+const OPENED = /đã chốt sổ rồi tự \/clear bằng zemory next|^\s*(?:(?:Cần|Need)\s+[_A-Za-z][\w.-]*\s*:|[_A-Za-z][\w.-]*\s+nhờ\s*:)/u;
+const CHAT = /(?<![\p{L}\p{N}_/'’-]|\d )(?!(?<=\()[tm]\))(?:t|m|ko|dc|đc|kiu|(?<!rau )má|nha(?! (?:khoa|sĩ|đam))|nè|ntn|kp|tao|mày|tui|tụi|nùi|quài|đéo|dm+|wtf|xàm)(?![\p{L}\p{N}_/-])|^(?:T|M|Ko|Dm|Mày|Tao|Tui|Tụi) (?=\p{Ll})/u;
+const MARKED = /[À-ỹ]/;
+const BY_PERSON = /(?<![\p{L}\p{N}_<-])(?:(?<!(?<![\p{L}])(?:to|cho|với)\s+(?:the\s+)?)(?:(?:the\s+)?(?:requester|owner|user)|the\s+person|người\s+(?:dùng|yêu\s+cầu|duyệt|giao\s+việc)|chủ\s+máy)(?:['’]s)?(?![\p{L}_>-])(?:(?!\.\s)[^"“'\x60:]){0,90}|(?:verbatim|(?:exact|own) words|word for word|nguyên (?:văn|lời|câu))[^"“'\x60:]{0,20}):\s*[*_(]*$/iu;
+const NEAR_PERSON = /(?<![\p{L}\p{N}_<-])(?<!(?<![\p{L}])(?:to|cho|với)\s+(?:the\s+)?)(?:(?:the\s+)?(?:requester|owner|user)|the\s+person|người\s+(?:dùng|yêu\s+cầu|duyệt|giao\s+việc)|chủ\s+máy)(?:['’]s)?(?![\p{L}_>(-])(?:(?!\w\()[^"“'\x60.;]){0,60}(?:[-–—:(,]|\d)\s*[*_(]*$/iu;
+const ON_DAY = /(?<![\d/])(?:\d{4}-\d{2}-\d{2}|(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|1[0-2])(?:\/\d{2,4})?)\s*:\s*[*_(]*$/u;
+const CODE_SIGN = /[|\\<>{}=$⇒]/;
+const TEMPLATE = /[|\\{}$⇒]|<[^>]*>/;
+const QUOTES = [/“([^“”"]{1,400})[”“]/gu, /(?<![\p{L}\p{N}"])"(?=\S)([^"]{1,400})(?<=\S)"(?![\p{L}\p{N}]|\.split\()/gu, /(?<![\p{L}\p{N}'])'(?=\S)([^']{1,400})(?<=\S)'(?![\p{L}\p{N}]|\.split\()/gu, /`([^`]{1,400})`/gu];
+const PUBLISHED = /\.(?:md|txt|html?|css|scss|[cm]?[jt]sx?|vue|svelte|py|psm?1|sh|sql|json|ya?ml|toml|cs|java|kts?|go|rs|php|rb|swift)$/i;
+const PROSE_FILE = /\.(?:md|txt|html?|s?css)$/i;
+const NOT_JUDGED = /(?:^|\/)0\d_(?:TODO|CHANGES)\.md$|(?:^|\/)(?:archive|attic|external|node_modules|\.harness-state|docs\/plan)\/|(?:^|worktrees\/[^/]+\/)(?:data|dist)\/|Rule_Gate_27_HarnessLanguage\/gate\.json$/;
+const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|fixtures)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]+\.py$/i;
+const HERE_TEXT = /<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2(?!\w)|@(['"])[ \t]*\r?\n([\s\S]*?)\r?\n\5@/g;
+const GIT_COMMIT = /(?<![\w./-])git\b[^\n;&|]*?\bcommit\b/;
+const COMMIT_FILE = /(?<![\w./-])git\b[^\n;&|]*?\bcommit\b[^\n;&|]*?\s(?:-F|--file)(?:\s+|=)("[^"\n]+"|'[^'\n]+'|[^\s;&|]+)/;
+const GOES_ON = /[\\`]\r?\n/g;
+const CMD_END = /&&|\|\||;/g;
+const wordsOf = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.filter((x) => x && x.type === "text").map((x) => x.text || "").join("\n") : "");
+const plain = (s) => ` ${s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+const unquoted = (s) => s.replace(/"[^"\n]*"|'[^'\n]*'/g, (q) => "x".repeat(q.length));
+const lastCommand = (s) => s.slice([...unquoted(s).matchAll(CMD_END)].reduce((from, m) => (m.index ?? 0) + m[0].length, 0));
+const firstCommand = (s) => s.slice(0, [...unquoted(s).matchAll(CMD_END)].map((m) => m.index ?? 0)[0] ?? s.length);
+function typedBy(o) {
+    const a = o.type === "attachment" ? o.attachment || {} : null;
+    if (a ? a.type !== "queued_command" : o.type !== "user" || o.isMeta || o.isCompactSummary)
+        return "";
+    const origin = a ? a.origin : o.origin;
+    if (origin && origin.kind !== "human")
+        return "";
+    const t = wordsOf(a ? a.prompt : o.message && o.message.content).normalize("NFC");
+    if (/^\s*(?:<(?:task-notification|system-reminder|local-command|cross-session-message)|Stop hook feedback|\[Request interrupted)/.test(t))
+        return "";
+    if (o.turnPosition && o.turnPosition.turnIndex === 1 && OPENED.test(t))
+        return "";
+    return t.replace(/<(command-[a-z]+|local-command-[a-z]+|system-reminder)>[\s\S]*?<\/\1>/g, " ").trim();
+}
+function choicesOf(o, own) {
+    const r = o.type === "user" ? o.toolUseResult : null, c = (o.message && o.message.content) || [];
+    if (!r || !r.answers || !Array.isArray(r.questions) || (Array.isArray(c) && c.some((x) => x && own.includes(x.tool_use_id))))
+        return [];
+    return r.questions.map((q) => ({
+        ask: (q.question + "\n" + (q.options || []).map((p) => "- " + p.label + ": " + (p.description || "")).join("\n")).normalize("NFC"),
+        typed: String(r.answers[q.question] || "").normalize("NFC").trim(),
+    })).filter((x) => x.typed);
+}
+function quotedIn(text, prose) {
+    const out = [];
+    const read = (run, note) => {
+        const text = run.replace(/\\[nrt]/g, " ").replace(/\\+"/g, "“");
+        for (const re of QUOTES)
+            for (const m of text.matchAll(re)) {
+                const said = m[1].replace(/\s+/g, " ").trim(), before = text.slice(Math.max(0, m.index - 130), m.index), words = said.split(" ").length;
+                if (words < 3)
+                    continue;
+                const told = m[0][0] !== "`" && (BY_PERSON.test(before) || (MARKED.test(said) && ON_DAY.test(before)) || (words > 5 && NEAR_PERSON.test(before)));
+                if (!(told && MARKED.test(said) ? TEMPLATE : CODE_SIGN).test(said))
+                    out.push({ said, note, told });
+            }
+    };
+    let run = "";
+    for (const l of [...text.split(/\r?\n/), ""]) {
+        const note = prose ? l.replace(/^[\s>]+/, "").trim() : (/^\s*(?:\/\/+|#+|\/?\*+|--)\s?(.*)$/.exec(l) || ["", ""])[1].trim();
+        if (note) {
+            run += " " + note;
+            continue;
+        }
+        if (run)
+            read(run, true);
+        run = "";
+        if (l.trim())
+            read(l, false);
+    }
+    // the text a function of a script opens with stands on several lines
+    if (!prose)
+        for (const m of text.matchAll(/("""|''')([\s\S]*?)\1/g))
+            if (m[2].includes("\n"))
+                read(m[2].replace(/\s+/g, " "), true);
+    return out;
+}
+function typedIn(transcript) {
+    let text = "", said = "";
+    try {
+        text = fs.readFileSync(transcript, "utf8");
+    }
+    catch {
+        return "";
+    }
+    for (const l of text.split("\n")) {
+        if (!(l.includes('"type":"user"') || l.includes('"queued_command"')) || (l.includes('"tool_use_id"') && !l.includes('"answers"')))
+            continue;
+        try {
+            const o = JSON.parse(l);
+            said += "\n" + typedBy(o) + "\n" + choicesOf(o, []).map((c) => c.typed).join("\n");
+        }
+        catch { /* a line half written */ }
+    }
+    return plain(said.replace(/<pasted_content\b[\s\S]*?<\/pasted_content\b[^>]*>/g, " "));
+}
+function quotesOf(rel, text, older = "", typed = () => "") {
+    if (!PUBLISHED.test(rel) || NOT_JUDGED.test(rel))
+        return [];
+    const had = plain(older), test = TEST_FILE.test(rel), out = new Set();
+    for (const { said, note, told } of quotedIn(text, PROSE_FILE.test(rel))) {
+        if (had.includes(plain(said)))
+            continue;
+        if (told || (!test && MARKED.test(said) && CHAT.test(said)) || ((note || rel.endsWith(".json")) && said.split(" ").length > 4 && typed().includes(plain(said))))
+            out.add(said);
+    }
+    return [...out];
+}
+function commitFed(cmd) {
+    const docs = [];
+    const bare = cmd.replace(HERE_TEXT, (all, _q, _tag, rest, body, _hq, here, at) => {
+        let from = cmd.lastIndexOf("\n", at - 1) + 1;
+        while (from > 1 && /[\\`]\r?$/.test(cmd.slice(0, from - 1)))
+            from = cmd.lastIndexOf("\n", from - 2) + 1; // its line goes on from the one above
+        const end = cmd.indexOf("\n", at + all.length);
+        // what follows the closing mark of a here-string still belongs to its command: '@ | git commit -F -
+        docs.push({ before: cmd.slice(from, at).replace(GOES_ON, " "), after: here === undefined ? rest ?? "" : cmd.slice(at + all.length, end < 0 ? cmd.length : end), text: body ?? here ?? "" });
+        return all.slice(0, all.indexOf("\n") + 1);
+    }).replace(GOES_ON, " ");
+    const lines = bare.split("\n").filter((l) => GIT_COMMIT.test(l));
+    if (!lines.length)
+        return { bare, fed: [] };
+    const file = (COMMIT_FILE.exec(bare)?.[1] ?? "").replace(/^["']|["']$/g, "");
+    const feeds = (d) => {
+        const lead = lastCommand(d.before), own = lead + " " + firstCommand(d.after);
+        if (GIT_COMMIT.test(own))
+            return true;
+        const name = (/(?:^|[\s;(])([A-Za-z_]\w*)=["']?\$\([^)]*$/.exec(lead) ?? /\$([A-Za-z_]\w*)\s*=\s*$/.exec(lead))?.[1];
+        if (name && lines.some((l) => new RegExp("\\$\\{?" + name + "(?!\\w)", "i").test(l)))
+            return true;
+        return file !== "" && file !== "-" && own.includes(file);
+    };
+    return { bare, fed: docs.filter(feeds).map((d) => d.text) };
+}
 
 // File harness: 01–04 as files. Folder harness (plan/28 §0c) and the parts store: every file of a numbered shelf folder
 // (rule and article files, Cons.md, SLOT.md, INDEX.md — two levels deep on the law shelf: 01_LAW/_Rule/<rule>/). Skills
@@ -354,12 +499,42 @@ const PROSE = /\.md$/i;
 const PROSE_SKIP = /(^|\/)(archive|attic|data|external|node_modules|docs_template)\//;
 function check(payload, root, policy) {
   try {
-    for (const e of edits(payload, root)) {
+    const list = edits(payload, root), heard = words(payload, root, list);
+    // stop: the commit blocks on it too (precommit-guard.cjs), where the other findings only remind - what was pushed cannot be taken back
+    if (heard) return { stop: true, msg: blocked(root, policy, "02-27", "new text in " + heard.where + " quotes a person:\n" +
+      heard.said.slice(0, 3).map((q) => "  " + q.slice(0, 110)).join("\n") +
+      "\nWrite what they meant as a description in your own words: the condition and the behaviour. An example gets a line made up for it. " +
+      "The words themselves go to 05_CHANGES or Global Memory.") };
+    for (const e of list) {
       const r = judge(e, root, policy);
       if (r) return r;
     }
     return null;
   } catch { return null; }
+}
+// A file git ignores is not published. Asked where the file stands (a worktree has a checkout of its own), and only on a hit.
+function ignored(abs) {
+  let dir = path.dirname(abs);
+  while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir);
+  try { require("node:child_process").execFileSync("git", ["check-ignore", "-q", "--", abs], { cwd: dir, windowsHide: true, stdio: "ignore" }); return true; } catch { return false; }
+}
+function words(payload, root, list) {
+  let mine = null;
+  const typed = () => (mine === null ? (mine = typedIn(String(payload.transcript_path || ""))) : mine);
+  for (const e of list) {
+    const said = quotesOf(e.rel, e.added, (e.removed || "") + "\n" + (e.before || ""), typed);
+    if (said.length && !ignored(e.abs)) return { where: e.rel, said };
+  }
+  const cmd = String((payload.tool_input || {}).command || "");
+  // a heredoc or a here-string that feeds the commit is a message too; one that writes a ledger or runs a script in the same command is not,
+  // and a command named inside such a text is no command (quotes.ts › commitFed)
+  const { bare, fed } = commitFed(cmd);
+  // the request a door missed, recorded with "zemory gates learn", lands in the gate.json of a part
+  const kept = /\bgates\s+learn\b/.test(bare) ? quotesOf("gate.json", bare, "", typed) : [];
+  if (kept.length) return { where: "the example it records", said: kept };
+  if (!/\bgit\b[^\n]*\bcommit\b/.test(bare)) return null;
+  const said = quotesOf("message.md", commitMessages(bare, root).concat(fed).join("\n\n"), "", typed);
+  return said.length ? { where: "the commit message", said } : null;
 }
 function judge(e, root, policy) {
   {

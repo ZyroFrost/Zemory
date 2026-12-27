@@ -19,10 +19,8 @@ description: Chuẩn thiết kế của một APP do repo này dựng — FE (b�
 
 **Mặc định của mọi phần tử trên bề mặt là KHÔNG CÓ NÓ.** Thứ gì muốn có mặt phải trả lời được:
 *người dùng làm gì với nó?* Không trả lời được ⇒ **bỏ**, không "để đó cho đủ".
-*(user chốt 2026-09-18, sau ba lượt phải nhắc trong một phiên: "chú thích mấy cái gói phát này kia
-làm gì chời, sao cứ thích chế mấy cái thừa thải rườm rà làm rối thiết kế thêm" · "t cũng không có
-kêu thêm bắt buộc gì hết, bỏ hết mấy cái thừa thải đi" · "ghi rõ luật này ưu tiên vào luật skill
-chung thiết kế UI, ưu tiên tối giản hoá mọi thứ".)*
+*(2026-09-18: sau ba lượt phải nhắc trong một phiên: đừng tự chế thêm chú thích thừa, nó làm thiết kế rối · không ai bảo thêm
+thì không thêm, cái thừa thì bỏ hết · ưu tiên tối giản mọi thứ, luật này đứng trước các luật thiết kế khác.)*
 
 **Luật này đứng TRÊN các luật F khác.** Khi một luật F bảo *"phải có X"* mà X không ai dùng, F0
 thắng: đừng thêm X rồi viện dẫn luật. Các luật F còn lại nói *"nếu có thì phải đúng thế nào"* —
@@ -54,10 +52,8 @@ phần tử là thêm một thứ mọi người phải bỏ qua, mãi mãi.**
 ### F0b. MỘT CHỨC NĂNG — MỘT KHUNG, MỘT BỘ CSS
 
 **Cùng một chức năng thì mọi nơi phải cùng một hình hài: cùng khung, cùng bộ CSS, cùng vị trí nút,
-cùng nhãn.** Không có chuyện mỗi màn một kiểu. *(user chốt 2026-09-18: "có 1 cái khung search cũng
-không làm đồng bộ cho giống nhau được… tự nhiên 1 cái xoay 1 cái nút tìm, quy tắc gì vậy — bất cứ
-cái gì mà 1 chức năng thì phải cùng 1 kiểu thiết kế, 1 khung UI, 1 kiểu CSS, không được mỗi nơi 1
-kiểu".)*
+cùng nhãn.** Không có chuyện mỗi màn một kiểu. *(2026-09-18: cùng một chức năng thì cùng một kiểu thiết kế, một khung, một
+kiểu CSS, không mỗi nơi một kiểu; khung tìm ở hai màn từng một bên là vòng xoay, một bên là nút.)*
 
 **Ca thật đẻ ra luật này:** hai ô tìm kiếm cùng nằm trên màn Recall — tab *Tìm kiếm* có nút
 `Tìm ✦` (vàng, chữ), tab *Phiên* có nút `↻` (icon, viền). Người dùng đọc ra hai thứ khác nhau
@@ -77,8 +73,8 @@ trong khi cả hai đều là *"gõ để tìm"*.
 
 **Nút · chip · select · ô tìm đứng chung một hàng thì cao bằng nhau — không có ngoại lệ.** Cái nào
 không nhỏ hơn được một mức nào đó thì **mọi cái còn lại lấy mức đó làm chuẩn**, không phải để nó
-thò ra. *(user chốt 2026-09-18: "mọi nút, khung search khi 1 hàng đều phải ngang chiều cao với
-nhau; nếu 1 cái không nhỏ được thì mọi nút khác phải theo chiều cao min của nó".)*
+thò ra. *(2026-09-18: nút và khung tìm cùng hàng phải cao bằng nhau; cái nào không nhỏ hơn được thì các nút khác theo chiều
+cao tối thiểu của nó.)*
 
 🔴 **Chốt bằng CHIỀU CAO, đừng chốt bằng padding + font.** Đây là chỗ ai cũng làm sai lần đầu:
 `<select>` là control của **hệ điều hành**, cùng `padding` và cùng `font-size` vẫn ra chiều cao khác
@@ -95,9 +91,19 @@ từ **một biến dùng chung**.
   Phép kiểm: max − min trên mỗi hàng ≤ 0,6px.
 
 ### F1. Panel kề nhau PHẢI kéo được
-**MỌI vùng có ≥2 panel kề nhau PHẢI có thanh kéo (resize handle) chỉnh được kích thước — KHÔNG có ngoại lệ** (user chốt 2026-07-22, "làm ơn thêm vào luật chung, tui ko nhắc nữa"). Ràng buộc: **① Tự do THẬT** — seam phải điều khiển một biến layout THẬT (kéo là đổi), CẤM seam "trang trí" (cột `2fr`/`1fr` cứng = kéo không đổi gì = SAI). **② Bố cục 2D → kéo cả 2 chiều** (2 panel cạnh nhau = seam DỌC chỉnh bề ngang; 2 panel trên-dưới = seam NGANG chỉnh chiều cao; lưới 2×2 = có cả hai). Không được chỉ cho co 1 chiều. **③ MỘT engine dùng chung** — mọi seam đi qua CÙNG một cơ chế (1 hàm init + 1 kiểu handle + biến/clamp data-driven), KHÔNG mỗi chỗ một nhánh `if(type===…)` hardcode (đó là nguồn "vá chỗ này lủng chỗ kia"). Thêm seam mới = khai báo dữ liệu, KHÔNG chép logic. **④ Lưu + khôi phục** y nguyên qua phiên (server config, như dialog). **⑤ Dựng lại (double-click) về mặc định.** Ngưỡng min/max theo nội dung tối thiểu mỗi panel, KHÔNG số ma rải rác
+**MỌI vùng có ≥2 panel kề nhau PHẢI có thanh kéo (resize handle) chỉnh được kích thước — KHÔNG có ngoại lệ** (2026-07-22: đưa
+vào luật chung để không phải nhắc lại). Ràng buộc: **① Tự do THẬT** — seam phải điều khiển một biến layout THẬT (kéo là đổi),
+CẤM seam "trang trí" (cột `2fr`/`1fr` cứng = kéo không đổi gì = SAI). **② Bố cục 2D → kéo cả 2 chiều** (2 panel cạnh nhau =
+seam DỌC chỉnh bề ngang; 2 panel trên-dưới = seam NGANG chỉnh chiều cao; lưới 2×2 = có cả hai). Không được chỉ cho co 1
+chiều. **③ MỘT engine dùng chung** — mọi seam đi qua CÙNG một cơ chế (1 hàm init + 1 kiểu handle + biến/clamp data-driven),
+KHÔNG mỗi chỗ một nhánh `if(type===…)` hardcode (đó là nguồn "vá chỗ này lủng chỗ kia"). Thêm seam mới = khai báo dữ liệu,
+KHÔNG chép logic. **④ Lưu + khôi phục** y nguyên qua phiên (server config, như dialog). **⑤ Dựng lại (double-click) về mặc
+định.** Ngưỡng min/max theo nội dung tối thiểu mỗi panel, KHÔNG số ma rải rác
 
-**⑥ VẠCH NGĂN CHẠY HẾT CHIỀU CAO VÙNG — mặc định, không phải tuỳ chọn** *(user chốt 2026-09-16: "line mặc định phải luôn kéo hết trang chứ")*. Hai panel gần như không bao giờ cao bằng nhau, nên vạch chỉ `align-self:stretch` sẽ dừng ở đáy panel NGẮN hơn và trông như kẻ hụt giữa trang. Vạch là **ranh giới của VÙNG**, không phải đường viền của panel — nó phải chạy trọn vùng bất kể hai bên dài ngắn ra sao.
+**⑥ VẠCH NGĂN CHẠY HẾT CHIỀU CAO VÙNG — mặc định, không phải tuỳ chọn** *(2026-09-16: đường kẻ mặc định kéo hết trang)*. Hai
+panel gần như không bao giờ cao bằng nhau, nên vạch chỉ `align-self:stretch` sẽ dừng ở đáy panel NGẮN hơn và trông như kẻ hụt
+giữa trang. Vạch là **ranh giới của VÙNG**, không phải đường viền của panel — nó phải chạy trọn vùng bất kể hai bên dài ngắn
+ra sao.
 · Cách làm: ép hàng lưới bằng chiều cao lưới (`grid-template-rows:minmax(0,1fr)` trên lớp lưới kéo được), **giữ** `align-items:start` để panel vẫn cao theo nội dung — kéo dài vạch, không kéo dài panel.
 · **Đặt ở lớp DÙNG CHUNG, đừng vá từng màn**: cùng bài học với "phân mục phải có vạch ngăn" — vá riêng khung vừa bị chê thì lỗi quay lại ở khung kế tiếp.
 · Nghiệm thu bằng MẮT, không bằng cổng: cổng đọc được class nhưng không thấy vạch dài bao nhiêu.
@@ -168,11 +174,20 @@ HÀNH VI thì báo bao nhiêu lần cũng không hết (đã mất ba lượt nh
 ---
 
 ### F11. Một kênh thị giác = MỘT hạng thông tin
-**Viền · nền · đậm nhạt là các KÊNH riêng; mỗi kênh chỉ một hạng làm chủ** *(user chốt 2026-09-17: "cái khung sáng đánh dấu pin là đang bị ảo")*. Hai trạng thái khác hạng cùng đòi một kênh thì **kẻ khai báo sau thắng, kẻ kia biến mất mà không cổng nào báo** — và nếu hai màu còn gần nhau (đo được ca thật: `--primary` #FFD166 vs `--warn` #FBBF24 cùng làm viền thẻ dự án) thì ngay cả khi không đè nhau, mắt vẫn đọc ra CÙNG một nghĩa ⇒ người dùng đếm 6 thẻ "đã ghim" trong khi hệ chỉ ghim 2. Cách làm: **đếm xem có bao nhiêu trạng thái đang đòi cùng một kênh, rồi chia lại** — mỗi kênh đúng một chủ, cái thứ ba phải nói bằng badge chữ. Ca thực ở thẻ dự án (chốt 2026-09-17): **ghim = VIỀN** (giữ nguyên kênh nó vốn có — đừng đổi thói quen đọc của người dùng), **đang chọn = NỀN**, **lệch chuẩn = badge chữ** (thôi đòi viền). ⚠ Khi sửa loại lỗi này, **đừng đẩy nạn nhân sang kênh khác rồi coi là xong**: dọn đúng trạng thái đang chen vào, giữ kênh cũ cho chủ cũ. Nghiệm thu bằng SỐ trên DOM thật (`getComputedStyle`), đừng tin ảnh chụp.
+**Viền · nền · đậm nhạt là các KÊNH riêng; mỗi kênh chỉ một hạng làm chủ** *(2026-09-17: khung sáng đánh dấu thẻ ghim nhìn
+như bị ảo)*. Hai trạng thái khác hạng cùng đòi một kênh thì **kẻ khai báo sau thắng, kẻ kia biến mất mà không cổng nào báo**
+— và nếu hai màu còn gần nhau (đo được ca thật: `--primary` #FFD166 vs `--warn` #FBBF24 cùng làm viền thẻ dự án) thì ngay cả
+khi không đè nhau, mắt vẫn đọc ra CÙNG một nghĩa ⇒ người dùng đếm 6 thẻ "đã ghim" trong khi hệ chỉ ghim 2. Cách làm: **đếm
+xem có bao nhiêu trạng thái đang đòi cùng một kênh, rồi chia lại** — mỗi kênh đúng một chủ, cái thứ ba phải nói bằng badge
+chữ. Ca thực ở thẻ dự án (chốt 2026-09-17): **ghim = VIỀN** (giữ nguyên kênh nó vốn có — đừng đổi thói quen đọc của người
+dùng), **đang chọn = NỀN**, **lệch chuẩn = badge chữ** (thôi đòi viền). ⚠ Khi sửa loại lỗi này, **đừng đẩy nạn nhân sang kênh
+khác rồi coi là xong**: dọn đúng trạng thái đang chen vào, giữ kênh cũ cho chủ cũ. Nghiệm thu bằng SỐ trên DOM thật
+(`getComputedStyle`), đừng tin ảnh chụp.
 · Cùng họ: **công tắc trạng thái phải LUÔN thấy được, hành động mới được ẩn theo hover**. Ẩn cả cụm nút bằng `opacity:0` ở container là bẫy — cha trong suốt thì con cũng vô hình, `opacity:1` trên con KHÔNG cứu được; phải ẩn theo từng nút.
 
 ### F12. TUYỆT ĐỐI không có thanh cuộn NGANG
-**Hẹp lại thì nội dung XUỐNG DÒNG, không đẩy ngang** *(user chốt 2026-09-17: "lỗi UI, tuyệt đối ko dc có scoll bar ngang … size phải xuống chứ ko dc ngang")*. Ba cái bẫy đo được trong repo này, cả ba đều là "khai một nửa rồi trình duyệt tự điền nửa còn lại":
+**Hẹp lại thì nội dung XUỐNG DÒNG, không đẩy ngang** *(2026-09-17: không bao giờ có thanh cuộn ngang; hết chỗ thì xuống dòng,
+không đẩy ngang)*. Ba cái bẫy đo được trong repo này, cả ba đều là "khai một nửa rồi trình duyệt tự điền nửa còn lại":
 · **`overflow-y:auto` một mình BẬT luôn cuộn ngang** — CSS ép chiều còn lại từ `visible` thành `auto`. Hễ có một khối con rộng quá là mọc thanh ngang mà không ai khai nó. Vùng cuộn phải viết **đủ hai chiều**: `overflow-y:auto;overflow-x:hidden`.
 · **`repeat(N,1fr)` là số cột CỨNG** — ô không co dưới nội dung tối thiểu ⇒ lưới rộng hơn khung. Dùng `repeat(auto-fit,minmax(<sàn>,1fr))`: đủ rộng thì vẫn N cột, hẹp thì tự bớt cột.
 · **Track `1fr` vẫn bị nội dung đẩy rộng** — `1fr` thực chất là `minmax(auto,1fr)` và `auto` đo theo min-content của ô. Ô lưới phải có `min-width:0` mới co được.
@@ -180,7 +195,8 @@ HÀNH VI thì báo bao nhiêu lần cũng không hết (đã mất ba lượt nh
 · Đo bằng máy, đừng nhìn ảnh: quét `scrollWidth - clientWidth > 0` trên MỌI màn × MỌI tab con ở vài khổ khung (1100 · 900). Phân biệt **`overflow:hidden` + ellipsis** (cắt chữ, KHÔNG sinh thanh cuộn — hợp lệ) với vùng thật sự cuộn được.
 
 ### F13. Thẻ (card): NEO cố định, thứ liên quan ĐỨNG SÁT NHAU
-**Cụm nút neo góc phải trên; badge gom thành một cụm** *(user chốt 2026-09-17: "3 cái nút chức năng phải luôn nằm ở góc phải trên như ban đầu dù có scale lại … cái nào liên quan nhau thì phân vào đứng sát nhau")*. Một thẻ có ba hạng nội dung, và mỗi hạng là MỘT HÀNG riêng, không trộn:
+**Cụm nút neo góc phải trên; badge gom thành một cụm** *(2026-09-17: ba nút chức năng luôn ở góc phải trên, co giãn cỡ nào
+cũng vậy; cái nào liên quan thì đứng sát nhau)*. Một thẻ có ba hạng nội dung, và mỗi hạng là MỘT HÀNG riêng, không trộn:
 | hàng | chứa gì | luật |
 |---|---|---|
 | 1 | danh tính (icon · tên) + **cụm nút hành động** | `flex-wrap:nowrap` — hàng này KHÔNG BAO GIỜ xuống dòng. Nút neo phải (`margin-left:auto`, `flex:0 0 auto`); thứ co lại là **tên** (`min-width:0` + ellipsis) |
@@ -191,8 +207,8 @@ HÀNH VI thì báo bao nhiêu lần cũng không hết (đã mất ba lượt nh
 · **Nút KHOÁ vĩnh viễn** (vd repo gốc của chính app) thì `disabled` + đổi `title` nói lý do, và **chặn ở BACKEND** nữa — nút disabled chỉ là lời nhắc, endpoint thì bề mặt nào cũng gọi được. Đừng làm mờ nút: mờ nghĩa là "tạm thời không dùng được", còn đây là vĩnh viễn theo thiết kế.
 
 ### F14. Vùng cuộn phải TỰ CHỪA CHỖ cho thanh cuộn
-**Mọi vùng cuộn khai `scrollbar-gutter:stable`** *(user chốt 2026-09-17: "tất cả mọi panel đều phải
-tự co lại 1 khoảng padding vừa đủ để cái scrollbar nó không đè lên mất 1 khoảng chữ")*. Thanh cuộn
+**Mọi vùng cuộn khai `scrollbar-gutter:stable`** *(2026-09-17: mọi panel tự chừa một khoảng đệm vừa đủ để thanh cuộn không đè
+lên chữ)*. Thanh cuộn
 mọc ra ở mép phải và **ăn vào chữ** — con số cuối hàng bị cắt, và người đọc không biết là bị cắt.
 · **Vì sao `scrollbar-gutter` chứ không chỉ `padding`:** chừa chỗ bằng padding thì lúc CHƯA tràn dư
   một khoảng trống, lúc tràn lại vẫn đúng — hai trạng thái hai kiểu. `stable` giữ chỗ SẴN, nên nội
@@ -205,8 +221,8 @@ mọc ra ở mép phải và **ăn vào chữ** — con số cuối hàng bị c
   nên phải soi CSS đã tính, đừng tin mắt nhìn ảnh.
 
 ### F15. ĐÓNG BĂNG khi tắt, đừng ẩn — và chừa đường bật lại
-**Một tính năng/kênh đang TẮT thì xám hẳn và không bấm được, KHÔNG phải biến mất** *(user chốt
-2026-09-17: "tắt thì phải đóng băng luôn và xám hết các panel trong đây")*. Ẩn đi để lại một khoảng
+**Một tính năng/kênh đang TẮT thì xám hẳn và không bấm được, KHÔNG phải biến mất** *(2026-09-17: tắt thì đóng băng và xám hết
+các panel trong đó)*. Ẩn đi để lại một khoảng
 trống không giải thích: người dùng không biết ở đó vốn có gì, cũng không biết vì sao mất.
 · Công thức: `opacity` giảm **+ `filter:grayscale(1)` + `pointer-events:none`**. Phải xám HẲN —
   chỉ giảm opacity thì biểu đồ vàng/xanh vẫn đọc ra như đang sống.

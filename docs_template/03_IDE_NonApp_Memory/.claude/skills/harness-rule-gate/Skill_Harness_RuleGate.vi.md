@@ -1,5 +1,5 @@
 ---
-version: 24
+version: 25
 lang: vi
 ---
 
@@ -107,7 +107,8 @@ lang: vi
 - Cửa bị sót khi lời nhắc lẽ ra phải hiện mà không hiện: người dùng chỉ ra chỗ sót (hook khi đó thêm một dòng "Late door" nêu
   tên phần), một hook bắt được tác hại sau khi việc đã xảy ra, hoặc agent tự thấy mình vi phạm luật hay bỏ qua skill.
 - Tìm lời gọi hay câu yêu cầu lẽ ra phải mở cửa, trong các lượt gần đây của chính phiên, rồi ghi lên HS:
-  - một câu yêu cầu: `zemory gates learn <part> "<câu yêu cầu>"`;
+  - một câu yêu cầu, kể lại bằng lời thường mà cửa phải bắt được, không chép đúng câu đã gõ (`Rule_Gate_27_HarnessLanguage`
+    bước 4): `zemory gates learn <part> "<câu yêu cầu kể lại>"`;
   - một lệnh: `zemory gates learn <part> --act "<lệnh>"`;
   - một file được ghi: `zemory gates learn <part> --file <đường dẫn> "<nội dung đã ghi>"`.
 - Cửa chưa bắt được ⇒ thêm `--keyword "<mẫu>"`; không có thì lệnh đề xuất từ và không ghi gì. Phần chưa có cửa hành động thì

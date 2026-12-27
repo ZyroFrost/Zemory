@@ -334,8 +334,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
       // Discarding UNCOMMITTED work (`git reset --hard` · `git checkout -- .`): `02_RULES` Git section has
       // forbidden it in words for a long time with no blocker — measured 2026-08-11, both commands SLIPPED through completely.
       discard: ".allow-discard",
-      // OVERWRITING a file that has content. User settled 2026-08-11: *"for number 3, when doing it just ask the user
-      // for confirmation before doing it… still hook it to make sure it warns first"* — so this
+      // OVERWRITING a file that has content. 2026-08-11: the user is asked before it is done, and the hook warns first — so this
       // is an ASK gate, not a forbid gate.
       overwrite: ".allow-overwrite",
       // Working OUTSIDE the project: writing to an absolute path outside the repo · SQL making the server write files ·
@@ -676,8 +675,8 @@ export function guardCommand(guardRel: string): string {
 /**
  * Wires the guard into the repo's runtime: `.claude/settings.json` › PreToolUse, matcher `GUARD_MATCHER` → `guardCommand`.
  *
- * 🔄 Supersede the old line "the tool does not wire it for you — the user reviews and adds it" (user 2026-10-07: *"it has to
- * follow the whole standard, this is a rule that… does zemory's checker keep it in sync or not"*). Measured that day: 6 of 17 repos had a
+ * 🔄 Supersede the old line "the tool does not wire it for you — the user reviews and adds it" (2026-10-07: the whole standard is followed, and
+ * zemory's checker keeps it in step). Measured that day: 6 of 17 repos had a
  * generated guard that NOTHING called (no settings file), and zemory itself ran it without `PowerShell`/`MultiEdit`.
  * A guard that is generated but not wired is a rule in words only. Merge, never overwrite: other hooks of the repo stay;
  * an existing guard group is WIDENED to the full matcher, never narrowed. Returns what changed, or null.

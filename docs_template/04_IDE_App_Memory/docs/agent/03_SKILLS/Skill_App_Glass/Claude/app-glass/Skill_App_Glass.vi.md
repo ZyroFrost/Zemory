@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 
@@ -69,7 +69,8 @@ Template gắn mỗi hiệu ứng một dấu `FX:`; bản chép giữ dấu đ�
   không blur của công tắc solid.
 - **Giảm chuyển động không tắt hiệu ứng nào:** thiết lập `prefers-reduced-motion: reduce` của hệ thống (máy remote đặt nó)
   không đổi gì: mọi hiệu ứng ở trên (trôi · pill · route · reveal · ripple · toast trượt · tooltip nhấc) chạy như khi không có nó
-  (người dùng 12/12: "nếu t remote mà ko thấy hiệu ứng cũng là lỗi ko chấp nhận dc", "cấm tắt hiệu ứng"). Hiệu ứng chỉ tắt bằng công tắc Hiệu ứng của người dùng trong Cài đặt (`html.fx-off`). CSS của app
+  (xem qua màn hình từ xa mà mất hiệu ứng cũng là lỗi, và không gì tự tắt hiệu ứng). Hiệu ứng chỉ tắt bằng công tắc Hiệu ứng của
+  người dùng trong Cài đặt (`html.fx-off`). CSS của app
   không có khối `@media (prefers-reduced-motion: reduce)`; bộ giao diện có sẵn khối đó trong CSS (Bootstrap) được build qua plugin
   PostCSS bỏ chúng (`shell/util/keep-motion.mjs` của khung, 1.64.4).
 - **Ảnh được cung cấp** (logo, hình) giữ màu gốc trên nền kính (`app-base` F20): không blend mode, không filter.

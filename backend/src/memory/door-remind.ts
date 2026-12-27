@@ -7,7 +7,7 @@
 // Two layers share this: A - the person's prompt (capture-hook ruleReminders); B - the text the agent wrote before a tool
 // call, and the call itself against the door's `act` pattern (the PreToolUse hook `zemory hook memory-guard`, which runs
 // before every writing call already, so B adds no process). A wrong reminder costs one line: the agent rereads the law and
-// goes on when it does not apply (the person: "nhắc sai thì cứ chú thích, agent đọc lại thấy không sai thì bỏ qua").
+// goes on when it does not apply (a wrong reminder is only a note, and an agent that rereads and finds nothing wrong passes over it).
 // Fail-open everywhere (HP article 9): an error is no reminder.
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -156,7 +156,7 @@ export async function callReminders(payload: any): Promise<string> {
  * (measured 20/12 on the same 132 misses: 100 fires on 6% of quiet replies and 37% of its misses, 07 on 2.5% and 20%; every
  * door on every reply fired on 95% of quiet turns, 11 alone on 63% with no lift). A+B+C caught 64% against 58%, one extra step
  * on 7% of quiet turns. The Stop hook blocks once with this text; the second stop of the turn passes (`stop_hook_active`).
- * OFF since 21/12 (the user: "làm hết và test lại đi"): 07 fired on replies that only listed what waits on the person, one step a turn for nothing. */
+ * OFF since 21/12: 07 fired on replies that only listed what waits on the person, one step a turn for nothing. */
 export const END_DOORS = new Set<string>(); // was ["Rule_100", "Rule_07"]; a caller passes its own set to turn it on
 export function endDoorReminder(
   reply: string, gates: PromptGate[], verdict: (text: string, gates: PromptGate[]) => Map<string, boolean>,

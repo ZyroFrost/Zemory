@@ -1,7 +1,7 @@
 ---
 id: Skill_Machine_SessionLaunch
 name: session-launch
-version: 4
+version: 5
 type: process
 machine: true
 description: Open a Claude Code session in another repo of this machine and hand it a task - pick the repo from the machine's list in D:\_ConfigVault\claude-code\repos.md, check that no session already runs there and that RAM is enough (1 GB free per session), say once what opens, then open a terminal on the repo's newest session with the task as its first message, prove it arrived, and work with it over letters (skill harness-message) until its result is measured - one repo at a time. Machine-level skill, owned by no repo. Use when a request needs work done in another repo, or the person asks to open a session somewhere. Vietnamese triggers - "mở session", "mở phiên bên", "mở repo", "giao cho repo", "nhờ phiên bên kia làm", "mở claude ở".
@@ -44,7 +44,7 @@ so the person does not have to open it and type the task.
   without `harness-session-close` after its last file edit is the one to open again, however full it is, whoever asks. Not
   spent ⇒ it takes the new task. Spent ⇒ it is resumed only to close: first message = write the task into `04_TODO.md`, run
   `harness-session-close` in full, then `zemory next --next "<that item>"`. A new session opens only once the last one is closed.
-  Only file edits made since 22/12/2026 17:30 count (the person: "chỉ áp dụng từ bây giờ thôi, ko tính mấy phiên cũ"): an older
+  Only file edits made since 22/12/2026 17:30 count (from that day on only, older sessions do not count): an older
   session is never reopened just to be closed.
 - **Resume, never duplicate.** No live session, and the repo's newest session is not spent (step 2) ⇒ resume THAT session
   (`claude --resume <id>` or `--continue` in the launch line), however old or heavy it is, never a new one beside it,
@@ -202,7 +202,7 @@ if (-not $cont -and $name -notmatch ('_Claude_' + (Get-Date -Format 'd-M-yyyy') 
 # in sessions\): the whole chat is lost on the machine. 2.1.337 writes it. Measured 05/12 in the same folder, same line.
 $v = [version]((& claude --version) -replace '^([\d.]+).*','$1')
 if ($v -lt [version]'2.1.337') { throw "Claude Code $v writes no transcript for a launched session: update it first (claude update)" }
-# (10/12, the person: a launched window had no colour, "phải giống như user mở") Start-Process hands the new window this
+# (10/12: a launched window had no colour; it looks like one the person opened) Start-Process hands the new window this
 # agent's own environment: NO_COLOR=1 turned every colour off, and CLAUDECODE / CLAUDE_CODE_* (this session's id, messaging pipe
 # and token) belong to this session, not the new one. Unset, in this process only, each one the person did not set in Windows.
 Get-ChildItem Env: | Where-Object { $_.Name -match '^(NO_COLOR|FORCE_COLOR|CLAUDECODE|CLAUDE_CODE_.*|TERM|COLORTERM)$' -and

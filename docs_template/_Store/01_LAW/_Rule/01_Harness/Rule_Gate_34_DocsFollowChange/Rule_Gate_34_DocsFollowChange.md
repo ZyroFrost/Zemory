@@ -2,7 +2,7 @@
 id: Rule_34
 aka: 02-34
 name: docs-follow-change
-version: 10
+version: 11
 kind: judgment
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_79_HarnessEdit]

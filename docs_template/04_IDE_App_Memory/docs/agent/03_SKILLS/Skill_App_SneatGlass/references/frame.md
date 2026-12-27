@@ -21,13 +21,12 @@
   and its first column's text stands `--table-pad` inside the box (v78).
   The table of a table page stands straight in the page card's body, never wrapped in an inner card; a table in a panel of a
   board (an inner card) keeps that card's 1rem inset (v47, Dashboard 09/11). [table-edges] [card-inset]
-- **The tab panel of the sibling pages** (v46, Dashboard 08/11 - "khu vực tab phải là khu vực tách rời, ko
-  được load lại… gần như là panel khung dòng thứ 3… nó cũng phải neo"): an app that groups many pages under one menu row turns
+- **The tab panel of the sibling pages** (v46, Dashboard 08/11 - the tab zone stands apart, is never loaded again, works
+  almost as a panel of row 3, and is anchored too): an app that groups many pages under one menu row turns
   on the frame's tab panel (`pageHead`); it stands above the page and outside it - moving between its tabs changes only the
   page - pinned at the top; it is the top of the page card, the same glass block, parted from the page by a faint dashed line,
   never a panel apart (v48); low
-  and tight, never wider than the card; one even space between its tabs, equal to its room at the ends ("phải cách bằng với
-  padding 2 đầu chứ"); the page on screen is lit by a
+  and tight, never wider than the card; one even space between its tabs, equal to its room at the ends ; the page on screen is lit by a
   pill sliding from the tab before; tabs that do not fit one row go under "Thêm (n)", the page on screen always on the row
   (never tabs on three lines). [page-tabs] **One setting for how the pages of a group are seen** (v56), Settings > Layout:
   One page per tab (the default, for a new person on every screen) · Long scroll (every page of the group on one long page,
@@ -50,7 +49,7 @@
   `<html data-page-info>` (a reconciliation app). A report page shows its period in its filter, and the date its data
   runs to in the tip of its figure cards - never in an info zone added for it. A page of one record may name that record there. [info-declared]
   the info zone apart from the buttons by the row's room and a faint divider, the tab cluster by its own frame alone - only the
-  row's gap before it, never a divider and room of its own on top (v60: "nó bị cách tới 2 lần"); no words stand loose among the
+  row's gap before it, never a divider and room of its own on top (v60: the gap once came out doubled); no words stand loose among the
   buttons. **Row 2 is managed in clusters** (v62, 11/11): the page's buttons stand side by side in ONE framed cluster
   led by a grip, the info in one framed cluster led by a grip with an edge that shortens it (its words end in "…"), the tab
   cluster the third; the person drags a cluster by its grip to another place among the three, or one item within its own cluster
@@ -63,24 +62,29 @@
   Settings > Layout. In row 2 the
   cluster never runs over the seek group or its pinned filters: it turns long only when every tab fits the room left, else it
   stays short and offers "move to row 3, every tab" or "keep short in row 2". [tabs-style] **Refresh and glossary head every
-  page's buttons** (v63, 12/11: "khung chuẩn của nút riêng phải luôn có nút refresh với chú thích glossary đi kèm"):
+  page's buttons** (v63, 12/11: the frame of the own buttons always has Refresh, with the glossary button beside it):
   the frame draws both first in the buttons cluster on every page; the app hands its own loading (`onRefresh`) and its words
   (`glossary`), never a refresh or glossary button of its own; with no words the glossary button stands turned off. [page-std-tools]
-  **The seek group is the fourth cluster** (v64, 12/11: "khu vực filter search tính là 1 khu vực riêng thứ 4 và dời được"):
-  framed and led by a grip like the others; by default (and left automatic) it is anchored at the row's right end ("filter luôn
-  neo bên phải như cũ… mặc định nó dính vào đó… khi người dùng kéo thì vẫn dc"); the person drags it elsewhere, and drags one pinned
-  filter onto another to reorder them, as tabs ("kéo dc từng khung filter giống tab"). Every person opens row 2 on **tabs, page buttons, page info (where declared), seek group** until they
-  drag ("mặc định… luôn là tab, nút trang, thông tin, filter… khi nào người dùng kéo mới đổi"). **Pinned filters
-  never run over another cluster**: each one on the bar keeps a width it can be pressed at ("1 khung filter nhỏ xíu cũng ko bấm
-  vào dc"); the first pinned ones that fit stand there, the others wait in the popover; measured in the page's own px, so each
+  **The seek group is the fourth cluster** (v64, 12/11: the filter and search zone is a fourth zone of its own and can be moved):
+  framed and led by a grip like the others; by default (and left automatic) it is anchored at the row's right end (the
+  filters stay at the right end by default, and the person can still drag them away); the person drags it elsewhere, and
+  drags one pinned
+  filter onto another to reorder them, as tabs (each filter frame can be dragged, as a tab can). Every person opens row 2
+  on **tabs, page
+  buttons, page info (where declared), seek group** until they
+  drag (the order stays until the person drags it). **Pinned filters
+  never run over another cluster**: each one on the bar keeps a width it can be pressed at (a filter frame too small cannot
+  be pressed); the first pinned ones that fit stand there, the others wait in the popover; measured in the page's own px, so
+  each
   display size fits its own count. [seek-cluster] A cluster with nothing to show is hidden, never an empty frame. **Every
-  cluster works when pressed** (v64, 12/11: "bộ kiểm phải kiểm luôn filter và search và mọi cụm chức năng đều phải hoạt
-  động dc để các repo nó tự dò và sửa"): refresh asks the server again, the glossary opens its words, the filter button its
+  cluster works when pressed** (v64, 12/11: the check tries the filter, the search and every cluster, so each repo finds
+  and fixes them itself):
+  refresh asks the server again, the glossary opens its words, the filter button its
   popover of filters, the filter box filters the rows (and the chart items) and gives them back - a box shown takes typing, never a disabled fake one (v71, 14/11); a page with nothing to search draws no box at all, and the toolbar rules ask for the box only where it stands (v72), the refresh is pressed only once its earlier round ended - a button still busy counts as asked (v73), and after the press the check waits up to 60 s for that round to end before it presses the next cluster (v112, Dashboard 1/12, the requester 2/12: a page whose refresh takes longer than 15 s left the filter box measured over rows still loading); the bar of an inner layer - a dialog, a card head (sasinShell.toolbar) - meets row 2's zones under rule inner-bar: things only in its clusters, the buttons from the left, the info after, the seek cluster at the right end, one of each, framed, none over another, words only in the info, a box that takes typing (v74, Reconcile 14/11, approved), the tab switch changes the tabs - each pressed by the
   browser check on every page, the page left as it was. (v102, the requester 27/11) **One row, one size:** every cell of a table row, words and figures alike, is drawn at one font
   size; the size setting scales the whole table, never the figures alone. [row-one-size] (v101) A list drawn as a grid of cards marks each card `data-item`, so the
-  filter box is measured over the cards as over rows. [bar-works] **Two anchored ends** (v66, 12/11: "ko dc để nó nằm
-  giữa"): row 2 holds a left group packed from the left and a right group packed against the right, a spacer between - no cluster
+  filter box is measured over the cards as over rows. [bar-works] **Two anchored ends** (v66, 12/11: never left in the middle):
+  row 2 holds a left group packed from the left and a right group packed against the right, a spacer between - no cluster
   floats in the middle; a dragged cluster shows every place it can join (both ends, before, between and after the clusters of
   each end) and lands on the one nearest the pointer. **The phone too** (v66): every rule of row 2 holds on a phone as on a desktop
   - framed clusters with their grips, pinned filters, the tab grip. [seek-cluster] [bar-zones]

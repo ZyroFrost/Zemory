@@ -108,7 +108,7 @@ export function captureCurrent(agent: string, home = homedir()): AccountEntry {
  * `<vault>/_removed/<stamp>/` - set aside, not deleted, so a wrong click is undone by moving them back - and its register entry
  * goes. The login the agent uses now is refused: removing it would leave the machine signed in with nothing listed.
  */
-/** ✕ on the Codex row (14/12, the person: "I do not use it"): Codex is signed out on this machine - its login file is moved aside
+/** ✕ on the Codex row (14/12, for a Codex nobody uses): Codex is signed out on this machine - its login file is moved aside
  *  into the vault (`_removed/<time>/openai/auth.json`, never deleted). 20/12 (the person: every account can always be removed): a
  *  running Codex no longer refuses it - the VS Code extension keeps a codex app-server alive, so the button never worked on the PC. */
 export function signOutCodex(home: string): { ok: true; moved: number } {

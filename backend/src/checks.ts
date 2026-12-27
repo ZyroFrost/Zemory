@@ -40,7 +40,7 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
     //
     // `templateDir` maps exactly two names, so the third template set onward is invisible: nobody uses it, nobody
     // watches it. This check READS the folder at run time, so a set just added shows up at once — instead of waiting
-    // for someone to remember (user 2026-09-17: *"have a reminder mechanism… it must read the template area automatically"*).
+    // for someone to remember (2026-09-17: a reminder that reads the template area by itself).
     const bundles = listTemplateBundles();
     if (!bundles.length) {
       return { feature, ok: false, state: "warn", detail: tr("không đọc được docs_template/", "could not read docs_template/") };
@@ -347,7 +347,7 @@ export async function runCheck(feature: string, rootArg?: string): Promise<Check
             : tr(`0 mới chết kể từ ${since} · ${r.dead.length} chết cũ`, `0 newly dead since ${since} · ${r.dead.length} legacy dead`),
       };
     }
-    // LEFTOVER PROCESSES — an official row since 2026-09-12 (user: *"add a feature to clean up leftover processes"*).
+    // LEFTOVER PROCESSES — an official row since 2026-09-12 (add a feature to clean up leftover processes).
     //
     // Process junk is not in `git status` and takes no visible space (measured 2026-09-12: 75 headless Edge processes alive
     // since the morning). What nobody SEES nobody cleans: a row makes it visible.

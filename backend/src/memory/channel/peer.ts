@@ -180,8 +180,8 @@ export interface SessionOptions {
    * 🔄 **PAIRING CODE dropped (user settled 2026-09-20).** This used to be `acceptPair(code, peerId)` and an unknown
    * machine had to read out an extra 6-digit code. Re-measuring the handshake order, the code came AFTER the step proving the same
    * `share.key` — and that key can already decrypt the WHOLE store, so the code guarded a door that sat behind a door
-   * far stronger than it. The user's exact words: *"now that we use IP, just one mechanism to enter the IP, why also enter a code
-   * and make it messier"*. Dropping the code loses NO real layer of protection, and gives back constitution article 16 item 9
+   * far stronger than it. The user's point: with the IP there is one way in, and a code on top only makes it messier. Dropping the code loses NO real
+   * layer of protection, and gives back constitution article 16 item 9
    * (*automatic — the user does not have to remember to click anything*).
    */
   acceptPeer?: (peerDeviceId: string) => boolean;
@@ -215,8 +215,8 @@ export interface SessionOptions {
   /**
    * PERMANENT LINK — the session does NOT close after one sync round.
    *
-   * 🔴 User settled 2026-09-24: *"it must always be connected and reconnect automatically even when the network changes, the session must not
-   * end, unless I click unpair"*. With this flag on, `runSession`'s promise only settles when **the wire breaks**,
+   * 🔴 Settled on 2026-09-24: always connected, connected again by itself when the network changes, and the session ends only when the pair is
+   * undone. With this flag on, `runSession`'s promise only settles when **the wire breaks**,
    * while each sync round reports through `onRound`. Default OFF: every old caller waits for one round and then
    * moves on, changing that promise's semantics would hang them all.
    */
@@ -289,7 +289,7 @@ export interface SessionOptions {
   /**
    * The DISCONNECT HANDLE of the permanent link — and the ONLY path for the user to cut it.
    *
-   * 🔴 User settled 2026-09-24: the link *"must not end the session, unless I click unpair"*. The second half is a
+   * 🔴 Settled on 2026-09-24: the link never ends the session unless the user undoes the pair. The second half is a
    * requirement on a par with the first: a link that never expires on its own yet has NO way to
    * cut it means `unpair` only erases the name in the ledger, while the pipe keeps running and carrying content —
    * the user clicks remove yet the two machines still sync, exactly the worst class of silent failure.
@@ -586,8 +586,7 @@ function runSession(sock: TLSSocket, o: SessionOptions, initiator: boolean): Pro
      * and a public relay flows a few MB per second ⇒ the `files/` part alone needs many MINUTES on the wire. The
      * 120-second cap was never reachable, so every round died midway with exactly one line *"session timed
      * out"*, `mdone` did not pass, neither side closed its books — and the machine card said *"cannot connect"*
-     * while files were still flowing. The user said plainly where it was wrong: *"a connection should just stay connected,
-     * why does the session expire"*.
+     * while files were still flowing. The user said plainly where it was wrong: a connection stays connected, a session does not expire.
      *
      * That cap was born to guard a **session HUNG because the other end went silent** (`§6f`) — and the silence cap guards exactly that illness,
      * guards it MORE TIGHTLY: a really dead session dies as soon as it goes silent, not after two minutes; a session

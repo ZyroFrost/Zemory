@@ -16,8 +16,7 @@ import { getWindowBox, setWindowBox } from "../config/settings.js";
 import { killedFromOutside, logsDir } from "../logging/daemon-log.js";
 
 /**
- * ONE APP = ONE WINDOW (user settled 2026-09-12: *"I reopen the app and the old app UI is still there, I don't know which one
- * is the right one"*).
+ * ONE APP = ONE WINDOW (2026-09-12: after a reopen the old window was still there, and nobody could tell which one was right).
  *
  * The registry is ONE file `<store>/cockpit/window.pid`. Before, **only `ui.ts` wrote** it at spawn, so
  * a window opened another way (shortcut, tray, typed by hand) was NOT registered ⇒ the next open did not know to
@@ -264,8 +263,8 @@ async function main(): Promise<void> {
   // 🔴 BUSY ≠ DEAD (2026-08-28). The old version lumped every error into one counter, so a daemon that was alive
   // but congested also counted as dead after 15 s — and right after startup `/ping` was measured
   // congested for **12.3 s** (embed + a cold `/memory-status` lock the event loop), i.e. the window could
-  // close itself exactly while the daemon was at its busiest startup. User: *"the app UI keeps hiding itself every so often
-  // while I'm not doing anything"*. Now two counters, split by WHAT CAN BE MEASURED:
+  // close itself exactly while the daemon was at its busiest startup. The window hid itself every so often while nobody touched it. Now two counters,
+  // split by WHAT CAN BE MEASURED:
   //   · port REFUSED (ECONNREFUSED) ⇒ the process is no longer listening ⇒ counts as DEAD, 3 beats;
   //   · TIMEOUT ⇒ the process is still listening but busy ⇒ counts as BUSY, tolerated up to ~3 minutes.
   // 3 minutes is the "really stuck" mark, not "busy": the longest congestion measured is 12 s, while
@@ -289,7 +288,7 @@ async function main(): Promise<void> {
       let alive = false;
       let refused = false;
       try {
-        // 20 s rather than 3 s (user 2026-08-30: *"it's syncing, so why does the UI close itself?"*): a daemon carrying
+        // 20 s rather than 3 s (2026-08-30: the window closed itself during a sync): a daemon carrying
         // sync+embed answers `/ping` in **12–16 s** (measured the same day) — waiting 3 s means EVERY BEAT times
         // out, 36 beats × 5 s = 3 minutes and the window closes itself in the middle of a 40-minute sync, while the daemon
         // is ALIVE and working. BUSY ≠ DEAD (Rule_Keys_22_FailLoud): a truly empty shell (hard
@@ -337,7 +336,7 @@ async function main(): Promise<void> {
 }
 
 /**
- * A daemon killed from outside comes back by itself (user 24/11: "nothing automatically makes sure it runs by itself"). Measured
+ * A daemon killed from outside comes back by itself (24/11: nothing automatically makes sure it runs by itself). Measured
  * 24/11: three daemons ended with no `process exit` line, no crash report and no Windows event - TerminateProcess from
  * another process (logging/daemon-log.ts), which no handler in the daemon can catch. The window is a process of its
  * own and sees it: the port refuses and the heartbeat has no ` exit` mark. It writes the processes created in the

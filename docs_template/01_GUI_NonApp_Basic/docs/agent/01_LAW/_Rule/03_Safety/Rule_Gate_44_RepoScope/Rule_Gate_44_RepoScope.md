@@ -2,11 +2,11 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 23
+version: 24
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_11_VerifyClaims]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v23 #095ed455e290
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v24 #ec9b44333f3f
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 

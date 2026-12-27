@@ -1,5 +1,5 @@
 // Move a project folder WITH everything that remembers it by path (user 2026-10-09: eight repos into
-// D:\user\Project\Company\Acme\ — "everything must move, complete with the old chat sessions, nothing missing").
+// D:\user\Project\Company\Acme\ — everything moves, the old chat sessions too, with nothing missing).
 //
 // What remembers a project by its PATH, measured on the live store that day:
 //   · sessions.project_root (168 rows for the eight) — repointed AND pinned, so the next scan's COALESCE on cwd cannot

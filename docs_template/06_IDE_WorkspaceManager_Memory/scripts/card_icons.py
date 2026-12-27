@@ -1,6 +1,6 @@
-"""Card icons for a Mix report (user 2026-10-01): the empty right side of every KPI card gets an icon.
+"""Card icons for a White report (user 2026-10-01): the empty right side of every KPI card gets an icon.
 
-Rules (user 2026-10-01, skill pbi-mix 4m):
+Rules (user 2026-10-01, skill pbi-white 4m):
   1. the icon frame is a SQUARE anchored TOP-RIGHT, 5 px in from the top and right edges of the visible card (BG_),
      60% of the full-height square (90 px card -> 45 px) so it clears the % line (row 3)
   2. the icon colour is the colour of that card's value text (its theme slot)
@@ -10,7 +10,7 @@ Rules (user 2026-10-01, skill pbi-mix 4m):
 
 Usage:
   python scripts/card_icons.py render            # Tabler SVG -> 512 px PNG, stroke tuned to the mark, into the icon library
-  python scripts/card_icons.py place             # add / refresh Image_<Key> in every card of MIX_ROOT (default AM Mix)
+  python scripts/card_icons.py place             # add / refresh Image_<Key> in every card of MIX_ROOT (default AM White)
   python scripts/card_icons.py measure <png>...  # print the stroke thickness of PNG files
 """
 import glob, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
@@ -143,7 +143,7 @@ def value_colour(card, theme):
 
 
 def image_visual(vid, parent, key, item, x, y, s):
-    """A Desktop-shaped image visual (khuôn: a department repo Mix the company logo - image.sourceFile + fit 'Fill', no background/border)."""
+    """A Desktop-shaped image visual (the mould: a department repo White the company logo - image.sourceFile + fit 'Fill', no background/border)."""
     return {
         '$schema': 'https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.10.0/schema.json',
         'name': vid,
@@ -169,7 +169,7 @@ def image_visual(vid, parent, key, item, x, y, s):
         'howCreated': 'InsertVisualButton'}
 
 
-ICON_SHARE = 0.6                      # icon side = 60% of the full-height square (user 01/10: "nhỏ lại tầm 40%")
+ICON_SHARE = 0.6                      # icon side = 60% of the full-height square (about 40 % smaller)
 
 
 def icon_size(card_h):
@@ -225,7 +225,7 @@ def cmd_place():
                 have.add(item)
             p = bg['position']
             # square anchored TOP-RIGHT, 5 px in from the top and right edges, ~40% smaller than the full-height square
-            # (user 01/10: "chỉ offset 5 2 cạnh trên thôi ... nhỏ lại tầm 40%, phải ko chạm vào phần chữ ở hàng 3")
+            # (5 from the two top edges, about 40 % smaller, never touching the text of line 3)
             s = icon_size(p['height'])
             # no int(): an equal card row can be 313.75 wide (gate equal-split) - the icon follows the real right edge
             x, y = p['x'] + p['width'] - 5 - s, p['y'] + 5

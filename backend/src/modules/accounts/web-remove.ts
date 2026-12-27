@@ -1,5 +1,5 @@
 /**
- * plan/42 §5.4 — ✕ on a web chat account (the person 14/12: "sign out, keep the chats"): its sign-in browser profile is removed
+ * plan/42 §5.4 — ✕ on a web chat account (14/12: sign out, keep the chats): its sign-in browser profile is removed
  * and its slot marked signed out, so it is no longer pulled; the chats already in memory stay and can still be recalled. The row
  * leaves the Accounts page and comes back once that account is signed in again. A profile another shown row still uses
  * (claude.ai and Cowork share one) is kept, and that row stays hidden for good.

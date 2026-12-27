@@ -5,8 +5,7 @@
 //   · `copilot`      — GitHub Copilot, GitHub account, API `api.individual.githubcopilot.com`
 //   · `mscopilot`    — this one: personal Copilot, Microsoft account (MSA), Sydney-family infrastructure
 //   · `m365copilot`  — Microsoft 365 Copilot, a COMPANY account (Entra ID), history in Substrate
-// Merging them under one word "copilot" mixes three accounts of three systems into one lane — the user pointed out exactly this
-// on 2026-09-11: *"so this has to be split into 3 separate ones"*.
+// Merging them under one word "copilot" mixes three accounts of three systems into one lane — 2026-09-11: so this has to be split into 3 separate ones.
 //
 // Why an adapter that cannot read anything yet is still worth having: the Sources tree builds the platform list from
 // `allAdapters()` (`memory/scope.ts`, the "STANDARD SET" block, Vietnamese heading), so an unregistered source is INVISIBLE in the UI

@@ -2,7 +2,7 @@
 // makeProfile, named with its process id; at its start every profile of the same kind whose process has ended is removed - one
 // of a run that was killed (a deploy's lane stopped, a session ended) is never removed by that run. Source: Dashboard 06/12, a
 // check that kept one profile a page filled the system disk (821 profiles, 60 GB; the deploy's gate died with ENOSPC). The
-// requester 06/12: "phải lưu vào skill, tự động xóa khi đầy mấy cái tạm".
+// it goes into the skill, and scratch data clears itself when full.
 import {mkdtempSync, readdirSync, rmSync, statSync, statfsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';

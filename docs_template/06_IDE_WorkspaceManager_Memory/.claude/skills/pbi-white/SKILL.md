@@ -1,14 +1,14 @@
 ---
 id: Skill_PBI_White
 name: pbi-white
-version: 22
+version: 23
 aka: pbi-mix
 replaces: [Skill_PBI_Mix]
 type: process
 checked: [Rule_Keys_62_DesignChangeApproval, Skill_PBI_Base, Skill_PBI_Pbip]
 description: Build the WHITE copy (named Mix before 2026-10-19) of a Power BI report - warehouse model, the Red header and colours, the Legacy layout and navigation, the 5 px grid over the whole file. Use whenever an old dashboard keeps the reading habits of its users but gets the new identity frame. Not for a number-matching copy (pbi-classic) nor a new design (pbi-red). Vietnamese triggers - "bản white", "bản mix", "giữ bố cục cũ nhưng header mới", "trộn hai bản", "header neo khi cuộn".
 installs: [scripts/mix_palette.py, scripts/card_icons.py, scripts/matrix_fit.py]
-from: _Store/03_SKILLS/Skill_PBI_White @v22 #f13f29a88444
+from: _Store/03_SKILLS/Skill_PBI_White @v23 #2c9326778313
 ---
 
 # The `White` kind — the OLD layout, the NEW identity frame, running on the DW
@@ -93,8 +93,8 @@ for the nav column — White drops that column) · `Background > Button` keeps o
 
 🔴 **`position` is a coordinate RELATIVE to the parent group.** Wrapping a group around visuals already placed without subtracting
 the offset makes **the content fly outside the group box**. A real case: a group at `y=135` holding children at `y=-65` ⇒ three KPI cards
-rendered at `y=235`, **in the middle of the chart area**, while the group frame still looked right — the owner described it as
-*"the dashboard jumping all over"*. **Check:** `x,y ≥ 0` and `x+w ≤ W(parent)` and `y+h ≤ H(parent)`.
+rendered at `y=235`, **in the middle of the chart area**, while the group frame still looked right, and the
+whole dashboard seemed to jump about. **Check:** `x,y ≥ 0` and `x+w ≤ W(parent)` and `y+h ≤ H(parent)`.
 
 ## 3b. THE HEADER SPACING FORMULA — computed from the TEXT, never a fixed frame
 

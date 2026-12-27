@@ -238,7 +238,7 @@ const SHARED = [
   // (v10, the requester 06/12 through Dashboard: every new build, every required screen, nothing missing) effects while they run
   { file: "fx_live_check.mjs", names: ["fxLive"], skill: "app-report", report: true },
   { file: "screens.mjs", names: ["REQUIRED_SCREENS"], skill: "app-screens", report: true },
-  // (v14, the requester 21/12: "the check is at the system manager's level, for every app") an own check walks every page of the
+  // (v14, 21/12: the check is at the system manager's level, for every app) an own check walks every page of the
   // app's menu - a list written by hand left Dashboard's map page and five department pages unchecked, and read green; the family's
   // runner (live-app.mjs) walks the menu itself
   { file: "pages_cover.mjs", names: ["pagesCover"], skill: "app-shell-use", runnerWalks: true },
@@ -385,7 +385,7 @@ function check(payload, root, policy) {
     let pinned = "";
     try { pinned = String(JSON.parse(readOr(pin, "{}")).version || ""); } catch { pinned = ""; }
     const fl = floorOf();
-    // (v8, the user 1/12: "đã khung dùng chung mà cứ con nào cũng up lại là xàm xí") an app takes the frame from the server at every
+    // (v8, a shared frame is not released again by each app that wears it) an app takes the frame from the server at every
     // load (frame 1.51.0): a React app whose build still bundles the installed frame waits for its own deploy at every fix
     const fePkg = readOr(path.join(root, "frontend", "package.json"), "");
     if (/"@[\w-]+\/shell"\s*:/.test(fePkg)) {

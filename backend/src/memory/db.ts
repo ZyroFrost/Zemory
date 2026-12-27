@@ -899,7 +899,7 @@ function migrate(db: MemoryDB, fromVersion: number): void {
     // slot that EVER logged in successfully was `main` — every secondary slot with a record is `ok:false`
     // (`claude#2`), and the first secondary slot that logged in (`claude#3`) appeared AFTER v24 had already
     // stamped every new ingest. NULL messages can therefore only have been pulled by `main`. Leaving NULL would make
-    // the tree spawn an "(unknown)" row repeating its parent's number — user: *"suddenly there's an unknown… that's nonsense"*.
+    // the tree spawn an "(unknown)" row repeating its parent's number — a row that names nobody says nothing.
     // LOCAL sources are not touched: they have no notion of an account, NULL is correct.
     db.exec("UPDATE sessions SET account='main' WHERE COALESCE(origin,'local')='web' AND account IS NULL");
     version = 25;
@@ -931,7 +931,7 @@ function migrate(db: MemoryDB, fromVersion: number): void {
     //
     // Before, `dismiss` = DELETE. The `pending` declaration of `mfiles` (3.5.8) reads from this very table,
     // so deleting the row makes the other machine stop seeing us as "holding" it and resend it on the next round — with a standing
-    // link that is 30 seconds. User: *"I click it and a while later it shows up again"*. This column keeps the row
+    // link that is 30 seconds, so the card came back a while after the click. This column keeps the row
     // (the other machine stops sending) but hides it from the front; the other machine changes the content ⇒ the upsert clears this mark
     // ⇒ asks again — exactly what "later" means: ask again when there is SOMETHING NEW, not every half minute.
     //

@@ -1,11 +1,11 @@
 ---
 id: Rule_77
 name: colours-from-theme
-version: 3
+version: 4
 kind: content
 code: 05_Domain
 checked: [Skill_App_Glass, Skill_App_SneatGlass, Skill_App_Shell, Rule_Gate_76_DeployChecksFrame]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_77_ColoursFromTheme @v3 #8b5944e5b2d9
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_77_ColoursFromTheme @v4 #039f677c65cd
 ---
 # Rule_Gate_77_ColoursFromTheme — Every colour of an app comes from the theme's tokens
 

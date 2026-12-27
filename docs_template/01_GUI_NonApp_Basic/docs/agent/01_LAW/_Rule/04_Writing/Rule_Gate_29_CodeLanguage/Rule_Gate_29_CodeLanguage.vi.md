@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_29_CodeLanguage — Mã và tên viết bằng tiếng Anh

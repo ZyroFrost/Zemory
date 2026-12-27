@@ -2,8 +2,8 @@
 // the size cap of Rule_Gate_101; context-guard re-exports it).
 //
 // Number of times the session HAS BEEN COMPACTED + total tokens spent before each compaction.
-// 🔴 Why it is needed (user settled 2026-09-02): *"you have to add it up if it ever ran compact, because compact squeezes it once
-// and then it won't be accurate any more"*. `readContextUsage` returns the CURRENT level, and after compaction the context drops
+// 🔴 Why it is needed (user settled 2026-09-02): the figure is added up across compactions, since each one squeezes it and the count is no longer
+// right. `readContextUsage` returns the CURRENT level, and after compaction the context drops
 // to ~30% — so a session compacted 3 times still shows "45%" and that number lies about the real size of the session.
 // 🔴 Why INCREMENTAL rather than rescanning from the start: `compact_boundary` records are SCATTERED throughout the file so the
 // tail cannot be read as in `readContextUsage`. Measured on the 40 newest transcripts: 220 MB, 2,630 ms to read them all

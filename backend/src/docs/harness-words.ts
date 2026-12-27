@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { STORE_DIR } from "./store.js";
 import { SAID, VOICE } from "../modules/rule-hooks/02-27_spec-voice.js";
+import { quotesOf } from "../modules/rule-hooks/quotes.js";
 
 // the same reading as hook 02-27: quoted or code text is a mention; the stockroom words are plain business Vietnamese
 const KHO = /(^|[^\p{L}])[Kk]ho(?![\p{L}])(?!\s+(?:dữ\s+liệu|hàng))/u;
@@ -64,4 +65,10 @@ export function harnessWordFindings(storeDir = STORE_DIR, headText?: (rel: strin
   };
   if (existsSync(storeDir)) walk(storeDir);
   return out;
+}
+
+/** Rule 27 Do 4 over all a repo publishes: "<file>: <quote>" for every quote of a person in the files git holds under `dir`. */
+export function publishedQuotes(dir: string): string[] {
+  const files = execFileSync("git", ["-c", "core.quotepath=false", "ls-files"], { cwd: dir, encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 }).split("\n").filter(Boolean);
+  return files.flatMap((f) => { try { return quotesOf(f, readFileSync(join(dir, f), "utf8")).map((q) => `${f}: "${q.slice(0, 100)}"`); } catch { return []; } }); // deleted, not staged yet
 }

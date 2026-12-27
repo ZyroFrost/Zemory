@@ -5,8 +5,8 @@
 // **3.97 GB** (ONNX model downloaded for measuring, HuggingFace cache, browser profile, metrics JSON).
 // No process cleans it, no gate complains, and the user only finds out when the disk is full.
 //
-// Why a JOB and not an instruction: the user said it plainly — *"waiting for me to check, I won't remember and only do it
-// once in a long while"*. Same doctrine as `structure-sync`/`conform`: what BLOCKS drift is code, not
+// Why a JOB and not an instruction: the user said it plainly: waiting for a person to check does not work, it is not remembered and gets done once in
+// a long while. Same doctrine as `structure-sync`/`conform`: what BLOCKS drift is code, not
 // a line of rules someone has to remember.
 //
 // FOUR SAFETY CONSTRAINTS (this is a job that deletes files by itself — it must be stricter than usual):

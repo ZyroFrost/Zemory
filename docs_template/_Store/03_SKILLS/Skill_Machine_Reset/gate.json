@@ -8,7 +8,7 @@
   "block": [
     {
       "note": "a request of this kind",
-      "prompt": "reset máy rồi mở lại các phiên giúp t"
+      "prompt": "reset máy rồi mở lại các phiên giúp mình"
     },
     {
       "note": "in English",
@@ -22,7 +22,7 @@
     },
     {
       "note": "an unrelated request",
-      "prompt": "dọn download giúp t"
+      "prompt": "dọn download giúp mình"
     }
   ]
 }

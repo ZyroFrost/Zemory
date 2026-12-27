@@ -148,7 +148,7 @@ export function typeLineCommand(projectDir: string, pid: number | null, sessionI
 
 /**
  * The title this prompt hands the host (`sessionTitle`), so the session follows the title rule, title and messaging name
- * both, without the person typing `/rename` (user 2/12: "you can do the rename yourself"; how the host takes it: `hookTitle`).
+ * both, without the person typing `/rename` (2/12: the agent renames the session itself; how the host takes it: `hookTitle`).
  * Only a session with no title gets one; a session that holds a title is never renamed (the person 22/12). At most
  * AUTOTITLE_TRIES prompts; then one note: the still unnamed session types `/rename` into its own input box.
  */
@@ -322,8 +322,8 @@ export function promptGatesAt(cwd: string): PromptGate[] {
     if (hit && now - hit.at < GATES_TTL_MS) return hit.gates;
     const hp = cwd ? harnessPathsAt(toLocalPath(cwd)) : null;
     const repoGates = hp && isFolderHarness(hp.agent) ? promptGates(hp.skills, hp.agent) : BUILTIN_PROMPT_GATES;
-    // the machine's own skills (~/.claude/skills, owned by no repo) remind in every repo and outside any (user 24/11:
-    // "every skill has a hook that triggers it automatically"); a repo skill of the same kind wins
+    // the machine's own skills (~/.claude/skills, owned by no repo) remind in every repo and outside any (24/11: every skill has a hook that triggers
+    // it automatically); a repo skill of the same kind wins
     const kinds = new Set(repoGates.map((g) => g.kind));
     const gates = [...repoGates, ...machineSkillGates().filter((g) => !kinds.has(g.kind))];
     gatesSeen.set(cwd, { at: now, gates });
@@ -758,7 +758,7 @@ export function mailNotice(payload: any): string {
 }
 
 /**
- * The line that has the agent arm its mail waiter (user 20/11: "msg watch must always switch itself on for every session"), or "".
+ * The line that has the agent arm its mail waiter (20/11: msg watch must always switch itself on for every session), or "".
  * Quiet when this session already has a live waiter for its repo. At a Stop (`atStop`) it asks once per lapse: after one
  * reminder it stays quiet until the session starts a waiter again — an agent that cannot run background tasks is not
  * held at every turn end. Only a background task wakes an idle session, and only the one that started it, so the waiter
@@ -772,7 +772,7 @@ export function waiterNotice(payload: any, atStop: boolean, dir?: string): strin
   const repo = repoKey(findProjectRoot(here) ?? here);
   if (sessionHasWaiter(sid, repo, dir) || (!dir && mailWakeInstalled(CLAUDE_SETTINGS))) return ""; // the hidden waiter holds it
   const cmd = waiterCommand(sid);
-  // user 03/12: "it's not damn needed at all ... it's on by default, just leave it, why report it" - the waiter is plumbing, never news
+  // 03/12: it is on by default and needs no report - the waiter is plumbing, never news
   const how =
     `run \`${cmd}\` as a BACKGROUND task (Claude Code: Bash with run_in_background; it never times out). ` +
     "It exits when a letter for this repo lands: the letter is printed in full in its output (and already marked read, " +

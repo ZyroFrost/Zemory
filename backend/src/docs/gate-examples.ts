@@ -10,6 +10,7 @@ import { listParts, SHELVES, slotGateFailures, STORE_DIR, type Part } from "./st
 import { promptMatches, SHELF } from "./harness-names.js";
 import { READ_FIRST_SOURCE } from "./read-first-src.js";
 import { ACT_DOOR_SOURCE } from "./act-door-src.js";
+import { quotesOf } from "../modules/rule-hooks/quotes.js";
 
 interface Example {
   note?: string;
@@ -229,6 +230,7 @@ export function storePrivacyFindings(storeDir = STORE_DIR): string[] {
       if (r === "source.json") continue; // the ONE place the tool's own address lives (plan/28 §0f)
       if (!/\.(md|json|cjs|mjs|js|ps1|py|txt)$/i.test(name)) continue;
       let text = readFileSync(p, "utf8");
+      for (const q of quotesOf(r, text)) out.push(`${r} — a person's words: "${q.slice(0, 80)}"`); // the examples of a gate too
       // A gate's block/pass examples are test data: a block example of the privacy gate must carry the very detail the
       // gate stops, so they are not scanned. The gate's own words (its reminder, its settings) still are.
       if (name === "gate.json") {

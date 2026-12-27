@@ -1,4 +1,4 @@
-// Repo auto-update (user 24/11: "every little thing turns it yellow, is there nothing automatic making sure it runs green"). Every HS
+// Repo auto-update (24/11: every little thing turned the card yellow, so something automatic keeps it green). Every HS
 // change leaves every linked repo behind its set (parts · guard) until someone presses "Update repo" in each. The daemon
 // now runs that same pass itself: `zemory sync` inside each repo the measure (docs/harness-updates.ts) finds behind - one
 // repo at a time, each in a child process so the daemon's loop never waits on it (the button runs it on the loop).

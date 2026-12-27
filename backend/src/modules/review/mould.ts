@@ -36,8 +36,8 @@ yes, when their words do one of these:
 - order what the change does: they name the part, or speak of "this law", the skill, the check, and say what it has to say or do.
 - say yes to a text that had put this change before them, or pick it from a list. A short "ok", "ừ", "làm đi", "duyệt" answers what
   the agent had last put before them, all of it unless they pick.
-- hand this very matter to the agent: "tự làm theo đề xuất", "làm hết đi" after the list that holds it. A push to stop asking and do
-  it ("sao ko làm hết đi", "làm đi dm") counts the same way for what that list or question held.
+- hand this very matter to the agent: to do it as proposed, or to do all of the list that holds it. A push to stop asking and do
+  it counts the same way for what that list or question held.
 
 no, when:
 - their yes was for other work, or answered another question;
@@ -47,7 +47,7 @@ no, when:
   cover the next change to it, however sensible that change is;
 - they asked a question, or complained about how an agent or its tool worked, even when they say what it has to do better. That asks
   for better work, not for new words in a law; it orders those only when they speak of the law, the skill or the check as the thing
-  to change ("bổ sung vào skill", "sửa luật này");
+  to change (add it to the skill, change this law);
 - it changes a law that neither their words nor the text they answered spoke of, by name or by subject, however much their decision
   would need it there: they want to see each law before it changes;
 - they refused it, or took it back later;

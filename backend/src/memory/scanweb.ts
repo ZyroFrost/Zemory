@@ -67,7 +67,7 @@ interface Platform {
   port: number;
   /** **CONNECT-ONLY** platforms — sign-in/session check works fully, but the conversation PULL path is not open yet.
    *
-   *  Why this tier exists (the user pointed out 2026-09-10: *"just connect to the endpoint so it connects, no need to have data"*):
+   *  Why this tier exists (the user pointed out on 2026-09-10: a connection to the endpoint is enough, data is not needed):
    *  the two jobs are independent. **Connecting** needs exactly three things — a URL, a window, and a check "signed in yet,
    *  as whom" — and that check reads the page's own DOM/meta, no need to know the internal API. **Pulling** needs
    *  real `listExpr`/`convExpr`, and writing them without a signed-in session to probe is only guesswork
@@ -609,8 +609,8 @@ const loginOnlyConv = (): string => "(async()=>null)()";
 /**
  * The SHARED sign-in check for the new CONNECT-ONLY tier platforms (2026-09-12).
  *
- * The user's constraint when assigning the work: *"just create the connection, don't connect it in advance, because I don't have an account, just create it so
- * a user who has one can connect"*. So all six platforms below were built WITHOUT a single session to probe — and
+ * The limit set with the work: the connection is only prepared, for a user who has an account, since there is none here to connect. So all six
+ * platforms below were built WITHOUT a single session to probe — and
  * that decides the shape of this function:
  *
  * · **Does NOT read the identity.** Returns a plain `{token:true}`. This is where we paid on 2026-09-10: Gemini's first
@@ -745,7 +745,7 @@ export const PLATFORMS: Record<string, Platform> = {
     tabRe: /gemini\.google\.com/,
     port: 9224,
   },
-  // PULL PATH OPENED 2026-09-12 (user: *"every connection must pull real data, no signing in and then leaving it at 0"*).
+  // PULL PATH OPENED 2026-09-12 (every connection must pull real data, no signing in and then leaving it at 0).
   // This account has **0 conversations** (measured twice), so the lane will report `done · 0` — that is the truth of the
   // PLATFORM, entirely different from `login-only` (the truth of zemory). See the `COPILOT_TOKEN` block for the part not measured yet.
   copilot: {
@@ -761,7 +761,7 @@ export const PLATFORMS: Record<string, Platform> = {
     tabRe: /github\.com\/copilot/,
     port: 9225,
   },
-  // ── THREE platforms named Copilot, THREE different systems (user settled 2026-09-11: *"must split them into 3 separate ones"*) ──
+  // ── THREE platforms named Copilot, THREE different systems (2026-09-11: must split them into 3 separate ones) ──
   // The `copilot` key KEEPS its meaning of GitHub Copilot — renaming the key would lose the existing sign-in session
   // (`webAuth.copilot` + `data/browser/copilot`). The two Microsoft platforms carry their OWN keys, own ports.
   mscopilot: {
@@ -794,9 +794,9 @@ export const PLATFORMS: Record<string, Platform> = {
   },
 
   // ── CONNECT-ONLY tier platforms added 2026-09-12 ──────────────────────────────────────────────────────
-  // The user assigned: *"add the full set of sources of the AIs people commonly use, both web and local"*, and
-  // settled the scope right away: *"just create the connection, don't connect it in advance, because I don't have an account, just create it so a user who has one
-  // can connect"*. So the six platforms below stop at exactly the CONNECT part: a URL, a window, a session check.
+  // add the full set of sources of the AIs people commonly use, both web and local, and
+  // settled the scope right away: the connection is only prepared, for a user who has an account, since there is
+  // none here to connect. So the six platforms below stop at exactly the CONNECT part: a URL, a window, a session check.
   // The PULL path is not measured yet (no account to probe `listExpr`/`convExpr`) ⇒ `loginOnly: true`,
   // and that tier takes care of two things: the scan returns `login-only`, NOT `done · 0` (two statements that mean
   // entirely different things), and the platform LEAVES the auto-pull loop so no window pops up by itself.
@@ -889,8 +889,8 @@ const CHROME_PATHS = [
  * Order the candidate browsers by the machine's DEFAULT browser.
  *
  * The list used to be Edge-first, hardcoded. On a machine whose default is Chrome that
- * pops an Edge window the user does not recognise — reported 2026-07-30: *"it keeps opening the edge app to ask,
- * while the cookies are saved in google chrome"*. It never affected which
+ * pops an Edge window the user does not recognise — reported 2026-07-30: Edge kept opening to ask, while the cookies are saved in Google Chrome. It
+ * never affected which
  * cookies are available (scanWeb always uses its OWN profile under data/browser/), but
  * opening a browser the user does not use is its own kind of wrong.
  *
@@ -900,7 +900,7 @@ const CHROME_PATHS = [
 // Brave — Chromium, speaks CDP just like Chrome/Edge. Added 2026-08-28: the user's machine defaults to Brave
 // (`BraveHTML`) while the detector only knew the other two ⇒ fell back to Edge, and Edge with a brand-new profile
 // at once popped the Microsoft account "syncing your browsing data" box — exactly what the user had just screenshotted.
-// Verbatim: *"you have to open the one people set as default… going and opening edge by default is really dumb"*.
+// The browser people set as default is the one that opens, never Edge by default.
 const BRAVE_PATHS = [
   "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
   "C:\\Program Files (x86)\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
@@ -969,7 +969,7 @@ export function accountPort(base: number, account?: string): number {
 /**
  * RESTORES THE SESSION FROM A SET-ASIDE COPY — the missing counterpart of the `renameSync … -bak-` move below.
  *
- * Why (user settled 2026-09-02, *"it must open and take it even if brave is open"*): the rule "the machine default
+ * Why (settled on 2026-09-02: it opens and takes it even while Brave is open): the rule "the machine default
  * WINS" sets the profile aside whenever Windows changes the default browser — but there was no
  * REVERSE path, so a round-trip switch (measured 01–02/09: Brave → Edge → Brave in ONE day)
  * killed every slot's session twice even though every set-aside copy was still intact on disk. Apps that keep sessions properly
@@ -1059,7 +1059,7 @@ function profileBrowser(profileDir: string, override?: string, keepSession = fal
   //
   // Last round I flipped it to "the profile with a session wins" to save the cookies. It was wrong because it **locks
   // the user into the old brand forever**: the `claude` main slot has a session ⇒ Edge opens forever, even though the machine
-  // defaults to Brave — user: *"it still opens edge, not chrome at all"*. Changing brand is a ONE-TIME thing,
+  // defaults to Brave — it still opens edge, not chrome at all. Changing brand is a ONE-TIME thing,
   // costing one more sign-in; locking forever has no way out.
   //
   // The REAL mistake of the first time was not this rule, but doing it **silently in the middle of another job**
@@ -1144,7 +1144,7 @@ function stampWebAccount(dbPath: string, report: ScanReport | undefined, account
  * ONLY the sessions of the web source just pulled. `scan()` is a WHOLE-store load: new Claude Code transcripts
  * on disk load in the same run and are also in `report.sessions`. The old version stamped
  * them all ⇒ 9 LOCAL sessions on this machine carried `main`/email ⇒ the Local tree split `claude-code` into
- * THREE rows (user 2026-08-28: *"what the hell, why 3 different claude codes"*). Local sessions have no
+ * THREE rows (2026-08-28: one Claude Code, not three). Local sessions have no
  * web account — that stamp is wrong data, not just extra.
  */
 export function webSessionIds(report: ScanReport | undefined, sources: (string | undefined)[]): string[] {
@@ -1377,8 +1377,8 @@ export class Cdp {
   /**
    * PULLS THE WINDOW TO THE FRONT — for a run a PERSON clicked.
    *
-   * 🔴 The user caught it 2026-09-02: *"I click the link and it opens the web, but if it doesn't pop up in front of me by itself how am I
-   * supposed to see it"*. Right: a window opening behind the app means "opening a window for you to sign in" effectively did not
+   * 🔴 The user caught it on 2026-09-02: a page opened by a click did not come to the front, so nobody saw it. Right: a window opening behind the app
+   * means "opening a window for you to sign in" effectively did not
    * happen.
    *
    * My first version tried `WScript.Shell.AppActivate(pid)` — **measured NOT TO WORK**: Chromium spawns its own process
@@ -1510,8 +1510,8 @@ export interface ScanWebOptions {
   /**
    * BACKGROUND PULL: opens the window OFF screen instead of popping it in the user's face.
    *
-   * For the daemon's automatic beat (user settled 2026-08-28: *"every source that is checked must
-   * automatically go into the store"*). Without it, auto-pull = popping a Chrome window every 30 minutes —
+   * For the daemon's automatic beat (2026-08-28: every source that is checked must automatically go into the store). Without it, auto-pull = popping
+   * a Chrome window every 30 minutes —
    * exactly why this capability was forbidden from running in the background before.
    *
    * Does NOT use `--headless`: see the note at `launchBrowser`.
@@ -1718,8 +1718,8 @@ async function scanWebInner(
   // hundreds of requests. Blocking BEFORE opening the window is cheapest and matches the intent "don't take this lane".
   const lanes = getScopeExclude();
   // Both SOURCE rows and ACCOUNT rows (key = the email recorded in this slot's `webAuth`): unticking an account
-  // means that account is NOT pulled/loaded/embedded (user settled 2026-08-29: *"whatever is checked means that source is
-  // allowed into GM and allowed to be embedded"*). A slot with no email yet ⇒ only the source level can be checked.
+  // means that account is NOT pulled/loaded/embedded (2026-08-29: whatever is checked means that source is allowed into GM and allowed to be
+  // embedded). A slot with no email yet ⇒ only the source level can be checked.
   const slot0 = accountSlot(p.key, opts.account);
   const who0 = getWebAuth()[slot0 === p.key ? p.key : slot0.replace(`${p.key}-`, `${p.key}#`)]?.who;
   const laneHere = { origin: "web", host: hostname() || "unknown", source: p.source, ...(isEmail(who0) ? { account: who0 } : {}) };
@@ -1752,7 +1752,7 @@ async function scanWebInner(
   const dbPath = opts.dbPath ?? currentMemoryDb();
   const profileDir = join(currentMemoryDir(), "browser", slot);
   const importDir = join(currentMemoryDir(), "imports", p.key);
-  // 🔴 A PROBE MUST NOT LEAVE FOOTPRINTS (user 2026-09-11: *"why does it keep connecting by itself"*).
+  // 🔴 A PROBE MUST NOT LEAVE FOOTPRINTS (2026-09-11: it connected by itself).
   // These two `mkdirSync` calls used to run unconditionally on the first line, even when `probeOnly` only meant to ask
   // *"is this slot still signed in"* and exit. But a profile folder is NOT harmless junk:
   // `platformsInUse()` defines "platform in use" = **has a folder** ⇒ one probe crowns
@@ -1843,8 +1843,8 @@ async function scanWebInner(
   // The probe runs every 5 s throughout while the user IS signing in; Claude's Google OAuth opens one more
   // claude.ai page ⇒ the probe sees "2 tabs" ⇒ closes one — hitting the only tab of the main window ⇒ the whole
   // browser exits RIGHT when the sign-in had just finished. Measured: 4 profiles (slots 2·4·5·main) all died with
-  // `exit_type: Normal` within 1–3 minutes of opening, the ledger never once saw a sign-in; user: *"I finished signing
-  // in, it spun, and the app showed no change at all"*. A read-only run that writes/closes is a surface
+  // `exit_type: Normal` within 1–3 minutes of opening, the ledger never once saw a sign-in; after a finished sign-in the app showed no change at all.
+  // A read-only run that writes/closes is a surface
   // destroying what it measures — cleaning up tabs is the PULL run's job, after signing in.
   if (!opts.probeOnly) await closeExtraPages(port, p.tabRe, log);
   // Typed non-nullable on purpose: the reconnect paths below reassign it, and a
@@ -2310,19 +2310,18 @@ export async function showLinkedPage(platform: string, account: string | undefin
 
 /**
  * `opts.hidden`: BACKGROUND pull (window off screen, closed when done) — for every path that is NOT the user
- * clicking "Link": the Scan button, the background beat. Measured 2026-08-29 (user: *"I didn't click anything to open sign-in, so why does it
- * keep opening claude's brave page by itself"*): `/memory-scan` called this function NOT hidden ⇒ every Scan was a
+ * clicking "Link": the Scan button, the background beat. Measured 2026-08-29 (Claude's page opened in Brave by itself, with no click): `/memory-scan`
+ * called this function NOT hidden ⇒ every Scan was a
  * VISIBLE Brave window for each slot (`browser gone — relaunching window` in the log at 04:10), and a slot that lost its session
  * even opened a sign-in form nobody asked for. A visible window may only open when the user clicks connect (`/connect`).
  */
 /**
- * Which platforms get into a scan — 🔴 **ONLY CONNECTS WHEN CALLED BY NAME** (user settled 2026-09-10:
- * *"don't really connect yet, only connect when I click"*; repeated 2026-09-12 when assigning six more platforms:
- * *"just create the connection, don't connect it in advance"*).
+ * Which platforms get into a scan — 🔴 **ONLY CONNECTS WHEN CALLED BY NAME** (2026-09-10: it connects only on a click; repeated 2026-09-12 when
+ * assigning six more platforms: the connection is only prepared, never made in advance).
  *
  * A `loginOnly` tier platform has no pull path open yet, so putting it in a MERGED scan gains nothing and yet
  * pops a sign-in window the user did not ask for — the same doctrine as `need-login` slots being excluded
- * from the auto-pull loop (2026-09-02: *"only open sign-in when the user chooses"*). `only` naming it = an explicit
+ * from the auto-pull loop (2026-09-02: a sign-in opens only when the user chooses one). `only` naming it = an explicit
  * click/command for EXACTLY that platform ⇒ run; `only` empty (the general Scan button, the background beat) ⇒ skip. An
  * empty profile left by a probe must NOT turn into a sign-in invitation.
  *
@@ -2358,7 +2357,7 @@ export async function scanWebPlatforms(only?: string[], account?: string, opts: 
         setWebAuth(laneKey, r.status === "done" || r.status === "login-only", r.email ?? undefined);
         // The PULL ledger is written on EVERY pull path, not just the background beat. Before, only `webTick`/watcher wrote it
         // ⇒ lanes pulled by button/CLI carried the "•  never pulled" mark forever even with 31,803 messages
-        // (user 2026-08-29: *"what's with the unchecked ones"*). Only written when this run REALLY pulled
+        // (2026-08-29: the sources left unchecked stood out). Only written when this run REALLY pulled
         // (done/failed while pulling) — `need-login`/`no-browser` are connection matters, `webAuth` already covers them.
         if (r.status === "done") setWebPull(laneKey, { ok: true, status: r.status, pulled: r.pulled });
         out.push({

@@ -1,5 +1,5 @@
-// Rule_Gate_77_ColoursFromTheme - a stylesheet line that adds a colour literal is blocked (built 25/11 for the user's
-// "chọn theme phải đổi toàn bộ ko chỉ cái ảnh nền ... cái này là quy luật chung cần skill và hook đầy đủ để kiểm").
+// Rule_Gate_77_ColoursFromTheme - a stylesheet line that adds a colour literal is blocked (built 25/11 for this rule: choosing a theme changes
+// everything, not only the background picture).
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");

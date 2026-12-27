@@ -2,10 +2,10 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 21
+version: 22
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v21 #51442af3b760
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst @v22 #a30a3f603679
 ---
 # Rule_Keys_08_ClarifyFirst — Unclear ⇒ ask, never guess; unreasonable ⇒ push back before doing it
 

@@ -1,5 +1,5 @@
-// Repo gates — does each repo actually RUN its machine gates, not just carry them? (user 2026-10-07: "you yourself
-// need a check that the departments have all their hooks"). ONE measurement, three readers: `zemory gates` · `/repo-gates`
+// Repo gates — does each repo actually RUN its machine gates, not just carry them? (2026-10-07: a check that every department repo has all its
+// hooks). ONE measurement, three readers: `zemory gates` · `/repo-gates`
 // (the rail's fourth chip) · tests. Read-only, no child process: the daemon runs it over every registered repo.
 //
 // What the "repo standard" chip does NOT see, and this does:

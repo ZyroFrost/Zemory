@@ -1,7 +1,7 @@
 ---
 id: Skill_Harness_Message
 name: harness-message
-version: 3
+version: 4
 type: process
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Keys_06_HandoffInline, Rule_Gate_61_HookSafetyNet, Skill_Harness_SessionClose, Skill_Harness_SessionOpen]
 description: Write to the agent of another repo, or answer it, through the zemory mailbox - the only channel between sessions, on this machine and between machines, so the project chat shows every word agents say to each other. Use before any message to another session, when a letter arrives, and when a task from another repo is done or stuck. Not for a subagent this session started. Vietnamese triggers - "nhắn repo", "nhắn phiên", "gửi tin", "gửi thư", "báo cho repo", "trả lời thư", "nhắn agent".

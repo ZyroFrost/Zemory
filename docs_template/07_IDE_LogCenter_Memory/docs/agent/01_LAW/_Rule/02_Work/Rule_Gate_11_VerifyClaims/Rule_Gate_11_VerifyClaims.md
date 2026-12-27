@@ -2,11 +2,11 @@
 id: Rule_11
 aka: 02-11
 name: verify-claims
-version: 20
+version: 21
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage, Skill_Harness_Audit, Rule_Gate_73_GateEveryRule]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v20 #7c2da589cec6
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v21 #960fb57db5f0
 ---
 # Rule_Gate_11_VerifyClaims — Not verified is not a fact
 

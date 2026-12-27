@@ -1,5 +1,5 @@
 ---
-version: 105
+version: 106
 lang: vi
 ---
 
@@ -24,8 +24,10 @@ lang: vi
      các tab đang có. Tab của board là của người dùng: agent đưa hình và số đo của trang rồi chờ lời họ trước khi thêm, dời hay đổi
      tên một trang, và không bao giờ đặt tab, nút đánh số hay màn hình con bên trong trang (v93). [rp-one-tab-bar] Tách theo chủ đề
      của trang: panel và thẻ nói về nó đi cùng nhau, mỗi phần một câu hỏi, không cắt theo chỗ hết trống (v90).
-- **Chiều cao các hàng panel cố định trong code, theo từng cỡ màn hình** (v97, chủ 25/12: "panel tính 1 lần là khi m vẽ hoặc fix
-  nè", "t duyệt thì lưu nó vào cố định", "cố định là tính cả nhiều cỡ màn hình"). Khi chủ bảo dựng hoặc sửa một trang, chiều cao tính
+- **Chiều cao các hàng panel cố định trong code, theo từng cỡ màn hình** (v97, chủ 25/12: panel tính một lần, lúc vẽ hoặc
+  lúc sửa; chủ duyệt rồi thì lưu thành cố định, và cố định gồm mọi cỡ màn hình). Khi chủ bảo
+  dựng hoặc sửa một
+  trang, chiều cao tính
   bằng cách tối ưu của bước 3 trên từng màn nằm ngang của danh sách mà trang vừa một màn (skill app-screens), người dựng chỉnh tay nếu
   cần. Chủ duyệt rồi thì ghi cho mỗi màn tỉ lệ phần màn hình của từng hàng vào file chiều cao của app. Trang chủ không bảo sửa thì
   không tính lại. Lúc chạy, trang có chiều cao ghi sẵn không đo và không chia lại: mỗi hàng cao đúng tỉ lệ của màn gần nhất. Số về
@@ -113,14 +115,15 @@ lang: vi
   Legend là các measure (Revenue · EBITDA cạnh nhau) không phải trường: cột nhóm cạnh nhau, số trên đầu mỗi cột (v16).
   [rp-stacked-labels] Các chart chồng theo cùng một trường mang màu cố định của trường đó ở mọi chart của trang (mỗi giá trị một
   màu, như xếp loại A/B/C/D) - hai chart như vậy trùng màu là đúng; chart một chuỗi vẫn lấy màu chính riêng.
-- **Số của chart không đè nhau** (v13; mọi chart ở mọi board, v19 - 14/11: "số không được đè nhau… nếu trùng phải có line
-  trỏ vào cách xa ra 1 tí giống pbi"): không hai nhãn số nào của một hình giao nhau - kể cả số của đường đè số của cột trong
+- **Số của chart không đè nhau** (v13; mọi chart ở mọi board, v19 - 14/11: số không đè nhau; chỗ nào trùng thì nhãn đứng
+  cách ra một chút, có đường trỏ về điểm của nó, như Power BI): không hai nhãn số nào của một hình giao nhau -
+  kể cả số của đường đè số của cột trong
   chart kết hợp; nhãn sắp đè nhãn khác thì dời xa điểm của nó, lên trước, hết chỗ thì xuống, kèm một đoạn trỏ mảnh
   (`data-rp-leader`) từ nhãn về điểm, như Power BI; nhãn mang màu chuỗi của nó.
   Nhãn app đã ẩn để giữ các nhãn khác tách nhau (visibility hidden, opacity 0) không được vẽ, không tính (v20). Hai nhãn so
   theo hình đã vẽ - số xéo so theo hình đã xoay, không theo hộp thẳng: hai số xéo cạnh nhau tách nhau khi hai dòng chữ tách
   nhau (v34, Dashboard 20/11). [rp-labels-apart]
-- **Không chữ nào dựng đứng** (v19, 14/11: "cấm dựng đứng"): số hay tên dài quá chỗ thì nghiêng 45°, không bao giờ 90° -
+- **Không chữ nào dựng đứng** (v19, 14/11: cấm dựng đứng): số hay tên dài quá chỗ thì nghiêng 45°, không bao giờ 90° -
   không `writing-mode: vertical-*`, không xoay chữ gần một phần tư vòng; cột hẹp tới mức số nghiêng cũng không vừa thì số nằm
   trong tooltip. [rp-no-upright]
 - **Nhãn trục không bao giờ đè nhau** (v28, 19/11, Dashboard Cons_Gate_102 §16), mọi biểu đồ. Thử theo thứ tự, cái đầu tiên
@@ -263,8 +266,8 @@ lang: vi
   duy nhất của một trang bảng (nó đã chiếm trọn trang). Nút được đọc từ thứ panel đang chứa, trên mọi trang (skill
   app-sneat-glass §5c [panel-enlarge]). Nút cao bằng một chip legend và cùng hàng; bấm thì visual chiếm đúng chỗ của các visual khác trong board - bề ngang của
   board, từ dưới thanh trang xuống chân cửa sổ - nền đặc, ở lớp phóng to (`--z-focus`, skill app-sneat-glass §2c): trên trang và khung chat AI, dưới mọi lớp nổi - menu, popover, tip và hộp thoại vẫn nằm trên (v40) - không bao giờ đè lên
-  menu hay thanh trên (v38, người dùng 25/11: "nó chỉ phóng to trong khung thôi, tức là mở rộng hết vị trí của các dashboard khác ban
-  đầu"); bấm lại hay Esc thì trang về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
+  menu hay thanh trên (v38, nó chỉ phóng trong khung, tức chiếm hết chỗ của các bảng khác lúc đầu); bấm lại hay Esc thì trang
+  về đúng như cũ. [rp-focus] [rp-focus-cover: FOCUS_PROBE bấm từng nút phóng to, đo chỗ visual
   đứng, thứ gì đè lên nó và nền của nó, rồi bấm Esc; nó phóng thêm một visual lúc trang đã cuộn rồi cuộn về đầu]
   Chỗ đứng được đo lại mỗi khi các thanh phía trên đổi chiều cao: visual phóng to lúc trang đang cuộn, thanh trên đang gập, không
   trượt đè lên bộ lọc hay panel khác khi thanh hiện lại. **Phóng to không bao giờ ra trắng** (v28, 19/11, Dashboard Cons_Gate_102 §19): mọi biểu đồ,
@@ -318,7 +321,7 @@ lang: vi
 > Bản gốc tiếng Anh của mục này nằm ở `references/rebuild.md`; đọc hết trước khi dựng lại một report thành trang của app.
 
 > 🔄 v26 (18/11) thay v11, khi bản White là report đang thay.
-- **Nội dung mọi report là bản Classic** (v26, 18/11: "dùng classic từ đầu"): trang, visual, số liệu và thứ tự theo
+- **Nội dung mọi report là bản Classic** (v26, 18/11: lấy bản Classic làm gốc): trang, visual, số liệu và thứ tự theo
   report Classic. Bản White không còn là nguồn; skill này chỉ giữ của nó cách sắp xếp trang cho ngay ngắn (§1-7: hàng card, chia
   đều, các luật đọc). Đối chiếu giữ cái Classic hiện, theo dạng skill này quy định: hàng card bổ sung cho đủ bốn (§2), bảng nhỏ
   vẽ thành chart (§4).
@@ -332,7 +335,7 @@ lang: vi
   (`Rule_Keys_62_DesignChangeApproval`).
 
 - **Thẻ report ở trang danh mục** xếp các trang của nó thành nhiều cột đều nhất mà bề ngang thẻ chứa được, tính theo tên trang
-  dài nhất cộng chỗ thở (v37, người dùng 25/11 qua Dashboard: "cơ chế dựa vào phần dư của màn hình, và tự động thêm cột vào"): mọi cột
+  dài nhất cộng chỗ thở (v37, dựa vào phần dư của màn hình mà tự thêm cột): mọi cột
   một bề rộng, không tên trang nào bị cắt, và không còn chỗ cho thêm một cột khi trang còn nhiều - mọi thẻ của trang dùng chung
   một bề rộng cột để cột thẳng hàng, đo theo tên trang dài nhất của cả trang chứ không theo từng thẻ (v39) (`data-rp-card-pages`), và, khi đã dựng, lật được bằng một
   nút ở góc phải trên (`data-rp-card-flip`) sang trạng thái số liệu (`data-rp-card-status`): bình thường, kỳ chưa có số, đọc
@@ -435,13 +438,13 @@ Card dùng bốn vai chữ của `app-sneat-glass` (`kpi-title` · `kpi-main` ·
   - "số đổi" đọc từ chính MutationRecord, không quét lại cả panel (quét lại làm một trang nặng đứng: 232 bước quá 60 s);
   - gom một lần đọc bố cục mỗi khung hình;
   - hiệu ứng đang dừng (paused) vẫn phát `animationstart` ở thời điểm 0: chỉ tính hiệu ứng đang chạy.
-- **v58 (người dùng 06/12 qua Dashboard: "lâu quá trời lâu"): bài kiểm chờ hiệu ứng, không chờ đồng hồ.** Mỗi lần chờ của
+- **v58 (bài kiểm chạy quá lâu): bài kiểm chờ hiệu ứng, không chờ đồng hồ.** Mỗi lần chờ của
   `fxLive` dừng khi không còn hiệu ứng nào chạy (trừ hiệu ứng lặp), ít nhất 0,5 s, nhiều nhất bằng khoảng chờ cố định cũ; bên
   gọi không đo gì thêm trên trang sau `fxLive` thì truyền `restore: false`, trang không phải nạp lại lần nữa. Ba trang ở D1
   (Dashboard): trước 9 phút 48 giây, sau 6 phút 29 giây, năm bài kiểm fx vẫn xanh. (v63) `fxLive` gỡ bộ theo dõi dù `cmd` trả về
   nguyên câu trả lời của DevTools hay chỉ phần `result`: bộ theo dõi còn sót khai báo lại `fxCardOf` ở mỗi lần nạp trang sau (một
   repo audit: 52 lỗi "Identifier fxCardOf has already been declared" mỗi lượt, sau khi sửa còn 0).
-- **v59 (người dùng 06/12 qua Dashboard: "phải lưu vào skill, tự động xóa khi đầy mấy cái tạm"): bài kiểm trình duyệt không
+- **v59 (ghi vào skill, và đồ tạm tự xoá khi đầy): bài kiểm trình duyệt không
   bao giờ làm đầy đĩa.** Mọi bài kiểm trình duyệt của repo tạo profile trình duyệt bằng `makeProfile(prefix)` của
   `scripts/browser_temp.mjs`: thư mục mang số tiến trình của bài kiểm và bị xoá khi bài kiểm thoát; lúc bắt đầu, mọi profile
   cùng tiền tố mà tiến trình đã chết (lane deploy bị dừng, phiên đã đóng) đều bị xoá, và đĩa vẫn dưới 3 GB trống thì bài kiểm

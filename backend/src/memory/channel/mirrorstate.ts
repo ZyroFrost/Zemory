@@ -16,8 +16,8 @@
  *    gone, theirs exactly equal to `base`) ⇒ we **DO NOT resurrect** it. So a delete does not spread to
  *    the other machine, and is not reversed by the other machine either. The consequence said plainly: to delete on both machines
  *    you must delete on both — the machine does not guess for you.
- * ② **No change to a TEXT entry is applied automatically.** User settled: *"this side has to confirm
- *    accepting that edit, then it goes in automatically"*. Where it DIFFERS from Syncthing (which applies directly) and is like git.
+ * ② **No change to a TEXT entry is applied automatically.** this side has to confirm accepting that edit, then it goes in automatically. Where it
+ * DIFFERS from Syncthing (which applies directly) and is like git.
  *    Exactly two exceptions, both settled: the `files/` entry (content-addressed ⇒ cannot
  *    conflict, `§9.1` item 4) and a `one-way` pair on the TARGET machine side (`§9.2`).
  *
@@ -377,7 +377,7 @@ export function applyQueued(
   // 🔴 The mark is THEIR version, whatever was chosen: *"I have seen this version and settled it"*.
   //
   // Keeping ours with the mark = our version: they still differ from the mark, we equal it ⇒ `take` ⇒ asked again every 30 seconds
-  // (user: *"I click it and a while later it shows up again"*). A MERGED version with the mark = the merge is worse: until they take
+  // (it came back a while after the click). A MERGED version with the mark = the merge is worse: until they take
   // it they still send theirs, which then reads as "only they changed it" ⇒ taken ⇒ our half of the merge is gone (simulated 24/12:
   // 3 of 24 runs with both machines editing). Mark = theirs ⇒ next round we differ and they do not ⇒ `push` ⇒ ours goes to them.
   if (row.theirHash) writeBase(db, row.peerId, row.area, row.rel, row.theirHash, theirs && isMergeableText(theirs) ? theirs : null);
@@ -390,7 +390,7 @@ export function applyQueued(
  *
  * 🔄 Supersedes the previous version (*delete the row, ask again next round*). The `pending` declaration of `mfiles` reads from
  * this very table so the other machine stops resending; deleting the row makes the other machine see us as "still missing" and carry it again right
- * the next round — with a permanent link that is **30 seconds**. User: *"I click it and a while later it shows up again"*.
+ * the next round — with a permanent link that is **30 seconds**. The card came back a while after the click.
  * "Later" must mean *ask again when there is something NEW*: the other machine changes the content ⇒ the `enqueue` upsert clears
  * this flag ⇒ the row shows again. No change ⇒ silence.
  */

@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 lang: vi
 ---
 # Rule_Gate_77_ColoursFromTheme — Mọi màu của app lấy từ token của theme

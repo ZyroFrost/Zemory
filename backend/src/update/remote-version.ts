@@ -1,7 +1,7 @@
 // MEASURE THE LATEST VERSION FROM GIT — the source of truth for "is there a new version".
 //
-// 🔴 Why the source changed (user settled 2026-09-15: *"the auto update needs fixing to take it from github, measuring
-// the version from git is what's right"*). Before, this read the `<Drive>/version.json` stamp, and that stamp
+// 🔴 Why the source changed (2026-09-15: the update takes it from GitHub, and the version is measured from git). Before, this read the
+// `<Drive>/version.json` stamp, and that stamp
 // was only sealed at the END of a `syncDrive` run that went through cleanly. Measured right when the user reported:
 //   · `package.json` went to 3.0.0 at 15:53, to 3.1.0 at 19:24 (15/09);
 //   · the latest Drive write: 15:14 — BEFORE both;

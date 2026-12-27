@@ -1,5 +1,5 @@
 ---
-version: 39
+version: 40
 lang: vi
 ---
 
@@ -213,7 +213,7 @@ tầng dưới   fact, CANH ĐỈNH (thẻ dài kéo xuống; bảng tra cứu n
 
 1. **Thẻ dài đủ hiện hết cột**: cao = 80 + 26 × (số cột + số measure), làm tròn lên lưới 20 — đáy/đỉnh thẳng tuyệt đối
    (làm tròn vị trí mà không làm tròn chiều cao là mép so le tới 19 px). Rộng 234.
-2. **Tối đa 13 cột** cho bảng có nối *(9 → 13 ngày 29/09, người dùng chọn nới trần thay vì cắt bảng: model StoreReport có 13 fact bán hàng — agg giờ, tiền điện, hai bảng giá vốn dùng chung với agg tháng)* *("dài quá không zoom xem hết màn được"; 8 → 9 ngày 28/09 khi bảng agg L4L thành fact bán
+2. **Tối đa 13 cột** cho bảng có nối *(9 → 13 ngày 29/09, người dùng chọn nới trần thay vì cắt bảng: model StoreReport có 13 fact bán hàng — agg giờ, tiền điện, hai bảng giá vốn dùng chung với agg tháng)* *(sơ đồ dài quá thì không thu hết vào một màn được; 8 → 9 ngày 28/09 khi bảng agg L4L thành fact bán
    hàng thứ 9)*. `#Measure` luôn dài nhất ⇒ **cột cuối
    riêng, dài hết sơ đồ** — đúng cấu trúc bản gốc của người dùng.
 3. **Ba tầng, canh theo máng:** fact trên canh đáy, dim canh giữa, fact dưới canh đỉnh ⇒ hai máng dây luôn trống dù thẻ
@@ -320,8 +320,8 @@ trong bookmark của trang X:  BT_Page_X_On hiện · mọi BT_Page_*_On khác �
 *Ca thật: **10/21** bookmark của `ABC_IncomeStatement` khai sáng icon của trang 1 trong khi chúng
 thuộc hai trang khác ⇒ mở Glossary/Guide/Filter ở đó là **vạch sáng nhảy về trang 1**. Ba bookmark
 `_Main` thì đúng, nên mở file lên nhìn không thấy sai.*
-⚠ **Vế MẢNG NỀN là chỗ bảng kiểm cũ hụt** — vá xong phần icon mà người dùng vẫn báo lỗi (*"có table check
-rồi mà vẫn lỗi"*): trang 1·2 mỗi trang có **hai** shape nền (`WhiteBG_Page` + `WhiteBackground` sót
+⚠ **Vế MẢNG NỀN là chỗ bảng kiểm cũ hụt** — vá xong phần icon mà người dùng vẫn báo lỗi (đã có phép kiểm bảng mà vẫn lỗi):
+trang 1·2 mỗi trang có **hai** shape nền (`WhiteBG_Page` + `WhiteBackground` sót
 lại), **10/22** bookmark khai `1/2` và khai đúng cái SAI ⇒ vệt sáng **tụt xuống ô icon kế tiếp**, có
 lúc **hai ô cùng sáng**. Dứt điểm bằng cách **xoá shape thừa** cho mỗi trang còn đúng một.
 
@@ -336,8 +336,8 @@ trên**, gỡ visual đã bỏ khỏi **MỌI** bookmark của trang, và co nh�
 nút là **lỗi bố cục**, không được viện "giữ nguyên toạ độ": toạ độ nút là **địa chỉ theo thứ tự trang**,
 trang đổi thì địa chỉ đổi theo — cùng doctrine với số thư mục measure (model.md §2).
 *Ca thật 2026-09-17: `ABC_IncomeStatement_AM` tách một trang, bỏ đúng 4 nút của hai trang kia nhưng để
-nút MCP nguyên ô 3 (`y=120`) với hai ô trống bên trên — bị bác: "chỉ có 1 trang thì phải đẩy nút
-bấm lên đầu chứ".*
+nút MCP nguyên ô 3 (`y=120`) với hai ô trống bên trên — bị bác, vì chỉ có 1 trang thì nút
+  bấm nằm trên đầu.*
 **Máy kiểm:** lấy `y` các nút `_Off` trong `Page_Button`, sắp tăng, phải là `0 · 60 · 120 …` liên tục
 và **số nút = số trang trong `pages.json`**; `WhiteBG_Page` cùng `y` với nút `_On` đang hiện.
 

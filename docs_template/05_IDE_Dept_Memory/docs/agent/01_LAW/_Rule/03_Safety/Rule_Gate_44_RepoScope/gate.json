@@ -17,7 +17,7 @@
   "block": [
     {
       "note": "the person giving departments their own place in the host repo",
-      "prompt": "dashboard như tổng quản, mấy dept khác có thể phụ nhưng đúng chỗ nó dc cấp"
+      "prompt": "dashboard là tổng quản, dept khác được phụ nhưng chỉ ở đúng chỗ nó được cấp"
     },
     {
       "note": "a writing zemory command aimed at another folder",

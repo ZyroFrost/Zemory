@@ -1,11 +1,11 @@
-// READ BEFORE WRITE — layer-1 latch (user 2026-10-08, from Dept_FIN: "if the agent has not read the full docs a warning must jump up, forcing
-// it to read everything, nothing missed again"). Measured at Dept_FIN 2026-10-07: one agent failed three times although the rule and a reminder
+// READ BEFORE WRITE — layer-1 latch (2026-10-08: if the agent has not read the full docs a warning must jump up, forcing it to read everything,
+// nothing missed again). Measured at Dept_FIN 2026-10-07: one agent failed three times although the rule and a reminder
 // hook existed — it skimmed (offset/limit · grep · sed -n) and acted. A reminder is not enough; this BLOCKS.
 //
 // The SOURCE of "what was read" is the session TRANSCRIPT the hook already receives (`transcript_path`): every Read result is
 // recorded there WITH ITS TEXT, every Edit with its full patched lines, every Write with its content. Coverage is by LINE TEXT:
-// a line of the current file counts once the session has seen that exact line (user 2026-10-08: "is there a way to know the agent has
-// read it already, so it is not made to read it again, it wastes tokens" — one changed line used to void the whole 319-line file). No second
+// a line of the current file counts once the session has seen that exact line (2026-10-08: an agent that has read it is
+// not made to read it again, which wastes tokens — one changed line used to void the whole 319-line file). No second
 // ledger to keep in sync (constitution article 3 — one source). grep / sed / Get-Content never count as reading.
 //
 // Generated into `<hooks>/02-59_read-first.cjs` by `zemory hook guard`; guard.cjs calls it. Plain stdlib, written with String.raw so
@@ -185,7 +185,7 @@ function readFirst(payload, root, policy) {
     return verdict;
   } else if (typeof ti.command === "string" && ti.command) {
     cmd = ti.command;
-    // Read before the first ACTION, not only the first write (the person 21/12: "phai doc truoc moi thu moi bat dau"): until
+    // Read before the first ACTION, not only the first write (21/12: everything is read before anything starts): until
     // the required list is read with Read, every command is held - a look too (cat, git status, zemory peers). Once read, a
     // command that only looks needs nothing more; one that acts may need the files of its own (a case spec, a skill).
     if (!shellActs(cmd) && !makesInside(root, cmd, payload.cwd)) return readFirstVerdict(root, rf, transcript, [], "");

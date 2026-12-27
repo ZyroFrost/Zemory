@@ -124,14 +124,14 @@ export function quotedIn(file: string, talk: Talk[], shown: Array<{ s: string; a
 }
 
 /** The agent read their yes where the machine did not, and shows it: ONE line names the part and quotes their words. A block is a reminder, not a lock (the
- *  person 25/12), and no hole either ("lỡ có con nào nhắc xong vẫn sai thì sao"). Five ways were measured on 113 real tries, 34 + 4 of them never used to
+ *  person 25/12), and no hole either (an agent may stay wrong after the reminder). Five ways were measured on 113 real tries, 34 + 4 of them never used to
  *  shape this one: a reminder that lets the second try through, or takes any quote, opens every change nobody approved; the machine's reading alone asks
  *  again for half of what they had approved. A real approval stands 0 to 2 messages back, 6 at most. So the quoted words must be one of four:
  *   - an order that names the part;
  *   - an answer, of their last eight messages, to a text that put it before them or left it to them;
  *   - a yes, as near as that, to a question that gave the change by its subject and named no part: for the one part the agent names under it, which
  *     must be about that subject by its own title and first lines (25/12: such a yes was refused three times running, and they were asked again);
- *   - an order about HS by its subject ("chỉnh lại luật này, …"), of their last four messages or of a letter, where the talk is of a law, a skill, a hook:
+ *   - an order about HS by its subject ("this law", and what it has to say), of their last four messages or of a letter, where the talk is of a law, a skill, a hook:
  *     never an order about all of it, never for more than three parts, never when they forbid changing laws there or later.
  *  Nothing typed later takes them back. What they mean is the agent's to read; the closing reply then names the part with those words (turn-reading.ts). */
 export function standsOn(file: string, talk: Talk[], tail: string[], part: HsPart): boolean {

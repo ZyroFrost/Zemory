@@ -12,7 +12,7 @@
     function T(nm){var r=tbl.find(function(x){return x.name===nm;});return r?r.rows:0;}
     var digN=T('session_digest'),sessN=T('sessions');
     // NO repeat of Messages/Sessions/Vector-coverage/Storage — the Home page owns those 6
-    // at-a-glance tiles (user 2026-07-26: "too many cards, redundant"). Here only the numbers the Home page
+    // at-a-glance tiles (2026-07-26: too many cards, redundant). Here only the numbers the Home page
     // does NOT have; "Waiting to embed" stays because it is work to do, unlike the coverage number.
     var tiles=[['⏳',t('st.waitEmbed'),zN(vec.remaining||0),'hint.pending',vec.remaining?t('gm.pendingHint'):t('gm.pendingNone')],
       ['⬢','Vector dims',stdEsc(vec.dims||'—'),'hint.dims',''],
@@ -29,9 +29,8 @@
 
   // ── COLUMN COUNT FROM THE REAL WIDTH, NOT FROM A HARD BREAKPOINT ─────────────────
   //
-  // User decision (raised for the THIRD time, 2026-09-18): *"at full size it is 1 row of 8 cards; when the screen
-  // shrinks, only when a card gets so small its own content is covered does it wrap,
-  // but it jumps by HALVING"*.
+  // User decision (raised for the THIRD time, 2026-09-18): at full size it is one row of eight cards; when the screen shrinks, it wraps only when a
+  // card gets so small that its own content is covered, and then by halving.
   //
   // Why pure CSS CANNOT do it — both ways fail, both were tried:
   //  · `flex-wrap` packs GREEDILY (as many as fit) ⇒ 8 tiles become 7+1, one tile stranded;
@@ -162,8 +161,8 @@
       var sc=zid('mScope');if(sc&&d.scopeTree)sc.innerHTML=renderScope(d.scopeTree);
     }).catch(function(){});
   }
-  // ── SYNC HEALTH LIGHT (user decision 2026-08-30: "if it breaks at drive it must still report a sync problem,
-  //    the user only looks at the dashboard") — the backend folds every layer into {level, code, mins, detail};
+  // ── SYNC HEALTH LIGHT (2026-08-30: if it breaks at drive it must still report a sync problem, the user only looks at the dashboard) — the backend
+  // folds every layer into {level, code, mins, detail};
   //    the FE only translates the code through i18n. Level ok + code 'ok' ⇒ the line is hidden (takes no room when healthy).
   function renderDrvHealth(h){
     var el=zid('drvHealth');if(!el)return;
@@ -182,8 +181,8 @@
   var DONUT_C=2*Math.PI*16;
   function renderDriveDonut(d){
     var arc=zid('driveArc'),lbl=zid('driveDonutPct');if(!arc||!lbl)return;
-    // CHANNEL OFF ⇒ FROZEN, not hidden (user 2026-09-17: *"when off it must freeze and grey out
-    // every panel in here"*). What is there stays visible, but grey and not clickable — the user
+    // CHANNEL OFF ⇒ FROZEN, not hidden (2026-09-17: an off channel freezes and greys out every panel in here). What is there stays visible, but grey
+    // and not clickable — the user
     // knows the feature exists and is off, instead of seeing an unexplained gap.
     //
     // ⚠ Leave EXACTLY two things: the switch (outside the card body) and the "Shared folder" box — that is the ONLY
@@ -232,7 +231,7 @@
   /**
    * Which machine has a *Retry* still running. The button sits INSIDE the card, and the card is rebuilt every 15 s and at every
    * watch step — so the spinning state cannot live on the DOM element (it is replaced right after the click: user
-   * 25/09 *"did retry run"*), it must live here and the card reads it again when drawn.
+   * 25/09 whether the retry ran), it must live here and the card reads it again when drawn.
    */
   var p2pBusyIds={};
   /** Lock a button + spinning dot while its job runs. Repeated clicks are ignored (`data-busy`). */
@@ -310,7 +309,7 @@
   /**
    * One information ITEM = one block with a top rule, a FOUR-column fixed grid:
    * ① row name · ② note · ③ value · ④ Copy button. The note sits in its own column RIGHT AFTER the row name,
-   * not stuck to the end of the value (user 25/09: *"the note must be in column 2 after the row name"*). The row name and
+   * not stuck to the end of the value (25/09: the note must be in column 2 after the row name). The row name and
    * the Copy column have a fixed width ⇒ every note in one straight column, every Copy button in one straight column.
    * An item may have several lines (two addresses) — the row name is written ONCE, spanning the whole block.
    * `wide`: a long value (a machine code) goes to the line below the row name, spread across, Copy stays in column ④.
@@ -395,7 +394,7 @@
     var seen=(c.seen||[]);
     // The 9-digit machine number is the ONLY CODE. The backend hashes it out; the surface only shows it — never two places computing it.
     var tg=zid('p2pToggle');if(tg)tg.classList.toggle('on',!!c.enabled);
-    // FREEZE the whole tab when the channel is off (user 2026-09-17: *"the machine-to-machine side the same, right?"*).
+    // FREEZE the whole tab when the channel is off (2026-09-17: the machine-to-machine side does the same).
     // The body of ALL THREE cards (this machine · machine cluster · log) — the card header is left out because the switch sits there.
     var p2pOn=!!c.enabled, sub=document.querySelector('.sub[data-sy="p2p"]');
     if(sub)sub.querySelectorAll('.card-b').forEach(function(b){
@@ -446,7 +445,7 @@
         var state, dot;
         // The dot of "this machine" is a STATE (the channel listening or not), not a brand colour.
         // The previous version hard-set `--primary` (yellow) — beside the other machine's green card it read as a warning
-        // (user 25/09: *"this machine always yellow is wrong"*). The same palette as the other machine's card:
+        // (25/09: this machine is not always yellow). The same palette as the other machine's card:
         // green = alive, grey = off.
         if(m.me){state=t('p2p.thisMachine');dot=m.on?'var(--success)':'var(--text-faint)';}
         // THE LIVE LINK beats every other source: paired once means connected for good, so the true sentence is the state
@@ -465,8 +464,8 @@
           +'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+stdEsc(label)+'">'+stdEsc(label)+'</span></div>'
           +'<div class="muted'+(lk&&lk.state==='connecting'?' zspin-lbl':'')+'" style="font-size:10.5px;margin-top:4px">'+stdEsc(state)+'</div>'
           // The line below says the PATH in use, not "visible on the LAN or not": a link alive over the
-          // relay printing "no address yet" made the whole card read as waiting (user 25/09: *"it is green already
-          // yet still says waiting"*). "No address yet" is right only when there is NO link at all.
+          // relay printing "no address yet" made the whole card read as waiting (25/09: it is green already yet still says waiting). "No address yet"
+          // is right only when there is NO link at all.
           +'<div class="muted" style="font-size:10.5px;margin-top:4px">'+stdEsc(
             m.addr?(m.addr+(m.port?(':'+m.port):''))
             :(lk&&lk.state==='up'?(lk.via==='relay'?t('p2p.viaRelay'):t('p2p.viaDirect').replace(' {a}','').replace('{a}','')):t('p2p.noAddr')))+'</div>';
@@ -579,7 +578,7 @@
       h.textContent=t('mir.h');
       box.appendChild(h);
       // Review THE WHOLE GROUP only for the group with NO overlapping range. A blocked line deliberately has no automatic button —
-      // user decision: *"it must be blocked and ask which machine's copy to use"*.
+      // it must be blocked and ask which machine's copy to use.
       if(mergeable.length>1){
         var all=document.createElement('button');
         all.className='btn sm';all.style.margin='0 0 8px';
@@ -588,7 +587,7 @@
         box.appendChild(all);
       }
       // TWO WHOLE-QUEUE BUTTONS, two opposite directions, applied to EVERY waiting line including overlapping ones —
-      // whoever presses has chosen the side for all (user 25/09: *"keep everything from this machine or drop everything"*).
+      // whoever presses has chosen the side for all (25/09: keep everything from this machine or drop everything).
       // "Keep this machine's copy" writes no byte ⇒ one click. "Use the other machine's copy" OVERWRITES files ⇒ click twice.
       // KEEP ALL ORIGIN COPIES — at the HEAD of the button row (user 13/10). Only when every waiting line has the same origin machine;
       // if the origin is the other machine it OVERWRITES files ⇒ the same click-twice rule as "Use all of the other machine's copies".
@@ -850,7 +849,7 @@
     // the LAN discovery beat is 30s a round anyway, so the log has nothing new to show faster than that.
     // 🔴 THE MACHINE CARDS go WITH this beat, not only the log. `loadChannel()` used to run only when the tab opened and
     // after a click — so the cards were a SNAPSHOT: the link came up at 01:59 while the card still said "reconnecting" until
-    // the user opened the tab again (measured 25/09, user: *"still stuck all the time"* while the backend was already `up`). One
+    // the user opened the tab again (measured 25/09, still stuck all the time while the backend was already `up`). One
     // clock, one "tab is open" switch — no second clock.
     if(on){loadLog();loadChannel();logTimer=setInterval(function(){loadLog();loadChannel();},15000);}
   }
@@ -873,7 +872,7 @@
   // 🔴 A real case the user reported 2026-09-24: pressing Connect, the screen showed `✓ sent 0 blocks · received 0 blocks`.
   // The endpoint returns `ok:true` only when a session ran to the END without error, so that IS a successful connect —
   // but the surface did not say so, it only showed two zeros. The user read it as "cannot connect", and
-  // they read rightly from what they saw. Verbatim: *"it must say whether it connected or not"*.
+  // they read rightly from what they saw. Verbatim: It must say whether it connected or not.
   //
   // So the result line now has three parts, in the order a person needs them: ① connected with WHICH MACHINE, over
   // WHICH PATH · ② blocks · ③ folders. And 0/0 is said plainly as **the two machines are in step**, never leaving
@@ -951,7 +950,7 @@
       }
       if(!el.classList.contains('on')){
         // TURN BACK ON. The old version only did `focus()` on the input then `return` — not turning on, not reporting, so the click
-        // read as "a broken button" (user 2026-09-16: *"turning drive back on does not work"*). The same family as the
+        // read as "a broken button" (2026-09-16: turning drive back on does not work). The same family as the
         // `.chip` fault and the *Clean now* button: a button that does nothing without saying why reads as broken.
         var di=zid('driveInput'), want=(di&&di.value.trim())||'';
         if(!want){
@@ -1084,8 +1083,8 @@
     state.items.forEach(function (f, i) { f.idx = i; });
     zset('filesCount', String(data.total) + ' ' + t('files.unit'));
     if (!data.items.length) { zset('filesMonth', ''); box.innerHTML = '<div class="muted" style="padding:14px">' + t('files.empty') + '</div>'; return; }
-    // The month label NO longer takes a row of its own in the grid (user 2026-09-18: *"suddenly the
-    // year sits alone on 1 row… put it on the search row"*). A line of text across the whole width
+    // The month label NO longer takes a row of its own in the grid (2026-09-18: the year goes on the search row, not on a row of its own). A line of
+    // text across the whole width
     // just to say "2026-09" trades a grid row for six characters. The month range now sits at the END of the
     // search row — in the order search → filter → information.
     var months = [];
@@ -1344,8 +1343,8 @@ window.zFileView = (function () {
   }
   // ── THIS MACHINE: the drives + where the scanned sources live ─────────────────────────────
   //
-  // User 2026-09-17: *"on the this-machine side, the chart panel needs a few bar chart lines showing the space of the
-  // drives, and also where the sources scanned from the machine live, which link"*.
+  // 2026-09-17: on the this-machine side, the chart panel needs a few bar chart lines showing the space of the drives, and also where the sources
+  // scanned from the machine live, which link.
   //
   // Both numbers are FACTS OF THE MACHINE, not of the store: the drive space is read from the operating system (through a child
   // process, since a hung cloud drive leaves the syscall stuck), and the paths are read straight from the `known_stores` book — the very
@@ -1399,7 +1398,7 @@ window.zFileView = (function () {
   }
   // A separate copy BUTTON, reporting its result RIGHT ON THE BUTTON. The first version made the whole row clickable then wrote
   // "copied" over the SOURCE LABEL — swallowing the row's information, and every row clicked stayed
-  // that way forever with the wrong text (user 2026-09-17: *"why copy and then rename people's title"*). Feedback must
+  // that way forever with the wrong text (2026-09-17: a copy must not rename the title). Feedback must
   // land on the very thing clicked, never on the data.
   document.addEventListener('click',function(e){
     var b=e.target.closest?e.target.closest('.mstore-cp[data-copypath]'):null;if(!b)return;

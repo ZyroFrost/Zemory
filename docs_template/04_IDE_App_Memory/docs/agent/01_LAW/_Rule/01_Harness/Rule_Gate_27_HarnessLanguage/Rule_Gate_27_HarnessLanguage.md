@@ -2,10 +2,10 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 31
+version: 32
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v31 #5c96c1dcfd4b
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v32 #d566ea484bf5
 ---
 # Rule_Gate_27_HarnessLanguage — How harness docs are written, and the words they use
 
@@ -13,11 +13,13 @@ from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v31 #5c96c1dc
 Every harness part (law, constitution frame, slot, structure, skill) has ONE header file `<part>.md` written in English: the
 only file an agent reads, and the source of truth. A translation for each language people read sits beside it as its own file
 `<part>.<ISO 639-1 code>.md` (`Rule_Gate_27_HarnessLanguage.vi.md`). Harness docs use a plain specification voice and one
-fixed word for each thing, and never quote a person or date a decision.
+fixed word for each thing, and never date a decision. Nothing the repo publishes quotes a person: no doc, no example, no code,
+no script, no commit message.
 
 ## When
 - Writing or editing any harness doc.
 - Naming a harness thing in any text an agent reads.
+- Writing any file git holds, and any commit message (Do 4).
 
 ## Do
 1. Write the header in English only. People's languages go in translation files beside it, one file per language; a language
@@ -26,8 +28,11 @@ fixed word for each thing, and never quote a person or date a decision.
    version it was translated from. Change the header first, then bring each translation to that version.
 3. A law is written as the law spec says (`Skill_Harness_RuleGate` §0, `Rule_Gate_103_LawSpecFirst`); a slot as the slot spec
    says (`Skill_Harness_Structure` § Writing a slot). Either is followed by an agent on another machine without asking.
-4. No quotes of what someone said, no decision dates, no personal names or e-mails, no paths carrying a person's name. Words,
-   dates and incidents go to `05_CHANGES` and Global Memory.
+4. No quotes of what someone said, in anything the repo publishes: every file git holds (a header, a translation, an example in
+   `gate.json`, a hook, a script, a comment in code) and every commit message. What the person meant is written as a description
+   that keeps their meaning: the condition and the behaviour. An example that needs a typed line gets one made up for it, in plain
+   words. Harness docs also carry no decision dates, no personal names or e-mails, no paths carrying a person's name. Words, dates
+   and incidents go to `05_CHANGES` and Global Memory; a repo open to others keeps those out of git.
 5. Use the words of the table below; never "kho" alone — write DW or HS.
 6. Call a thing that has a name in the system (a role, a command, a part, a key) by its English identifier, in every language:
    `workspace-manager`, `dept`, `zemory sync`. A name is written whole in one language: never a label half English, half
@@ -56,6 +61,10 @@ fixed word for each thing, and never quote a person or date a decision.
   could also mean HS.
 - ✓ Right: the law's English header states When · Do · Check and says "fix the table in DW", and its `.vi.md` says the same in
   Vietnamese at the same version; the story, the words and the date go to the changelog.
+- Situation (Do 4): the person complains, in rude words, that a window keeps taking the focus; the agent fixes it.
+- ✗ Wrong: the comment over the fix, the example in `gate.json` and the commit message carry the complaint word for word.
+- ✓ Right: the comment says that a window which opens on its own never takes the focus, the example is a plain line made up for
+  the case, and the complaint stays in `05_CHANGES`.
 - Situation: the harness is needed in Japanese.
 - ✗ Wrong: Japanese text is added under the English inside the header, so every agent read pays for both.
 - ✓ Right: `Rule_Gate_27_HarnessLanguage.ja.md` is written beside the header with the same five sections and seven `Do` steps,
@@ -72,6 +81,14 @@ fixed word for each thing, and never quote a person or date a decision.
   quote, and a day before a quote of three words or more. A phrase the edit only carries over from the text it replaces passes;
   lines a shell command writes are judged the same. The HS gate counts the same lines: an HS file may not get worse than HEAD
   (Do 4).
+- The same hook blocks a person's words in new text of every file git holds and in a commit message, written by a file tool or a
+  shell command, or recorded with `zemory gates learn`: a run in quotes of three words or more that carries the chat words
+  people type, or that stands after a role word or a day and a colon; and a run of five words or more that the person typed in
+  this session, in a document, a comment, an example or a message. Not judged: the ledgers, plans and archive, `attic/`,
+  `external/`, `data/`, what git ignores; a test may hold a made-up line with chat words. The commit blocks on it too, whoever
+  wrote the file (`precommit-guard.cjs`). The check of HS reads every file of a part, its examples included, and test
+  `no-quotes.test.mjs` of zemory sweeps every file git holds but the copies `zemory sync` writes from HS, which is read itself.
+  No machine sees words with no quotation marks round them, nor words of an older session that carry none of these signs (Do 4).
 - The same hook blocks the word "kho" alone in new lines of EVERY prose file the repo writes — harness docs, plans, the two
   ledgers, case specs, READMEs (archive and attic excepted): write DW or HS. It passes "kho dữ liệu" and the stockroom
   words "tồn kho" · "nhập kho" · "xuất kho" · "kiểm kho" · "kho hàng" (Do 5).

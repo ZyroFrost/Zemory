@@ -1,7 +1,7 @@
 ---
 id: Rule_101
 name: small-code-no-repeat
-version: 7
+version: 8
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Keys_81_FollowExistingPattern, Skill_App_Base, Rule_Gate_35_OneHome]

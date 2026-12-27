@@ -82,8 +82,7 @@
     openSrcDetail(b.getAttribute('data-srcdet'));
   });
   /**
-   * ONE single badge per source row — user decision 2026-08-28: *"it only shows a badge,
-   * never the full text, the text is a popup on the side… clicking it must open the link detail"*.
+   * ONE single badge per source row — 2026-08-28: only a badge, never the full text; the text is a popup at the side, and a click opens the link's detail.
    *
    * Three rules drawn from exactly three faults of the previous version:
    *  · **ONE sign, not a sentence.** The previous version spread `⚠ session lost — click to reconnect` +
@@ -147,8 +146,7 @@
       // A source zemory SUPPORTS that has loaded nothing yet: still shown, saying plainly there is no data and
       // pointing at the load command. Hiding it is a loop — to have data you must tick it,
       // to tick it you must have data (user 2026-07-27).
-      // NO more text badge "no data yet" (user 2026-08-28: *"seeing 0 is enough, why the hell
-      // show text"*). The number 0 already says it; the load hint moved into the tooltip
+      // NO more text badge "no data yet" (2026-08-28: the 0 is enough, no text). The number 0 already says it; the load hint moved into the tooltip
       // of that very number — text is a side layer, shown on hover, taking no room on the row.
       var cntTip=n.empty?' title="'+stdEsc(t('scope.noData')+' — '+t('scope.howTo'))+'"':'';
       // HEALTH of a ticked web source. This row used to have only the checkbox + message count, so a source
@@ -156,8 +154,8 @@
       // and says nothing"). Rule: ticked but cannot be pulled MUST be reported, and clickable to reconnect.
       if(n.conn)badge=srcBadge(n)+badge;
       NODE_BY_KEY[n.key]=n; // so the detail box looks up the row just clicked without asking the server
-      // The NAME OF THE ACCOUNT connected is written RIGHT after the label (user decision 2026-08-28: *"a linked web
-      // account shows that account right there"*) — identity is shown, only the STATUS goes into the badge/tooltip.
+      // The NAME OF THE ACCOUNT connected is written RIGHT after the label (2026-08-28: a linked web account shows in its row) — identity is shown,
+      // only the STATUS goes into the badge/tooltip.
       // An account row already TAKES its name as the label ⇒ the name is not repeated after the dot.
       var who=(n.conn&&n.conn.who&&n.conn.who!==n.label)?' <span class="muted" style="font-size:10.5px">· '+stdEsc(n.conn.who)+'</span>':'';
       // FOLD BY GROUP (user 2026-08-29): a row with children carries an arrow ▾/▸; clicking the arrow or
@@ -194,7 +192,7 @@
     return '<span class="ptype '+(extra||'')+' '+tplClass(KIND_BUNDLE[k])+'" title="'+stdEsc(t('proj.kind.'+k))+'">'+txt+'</span>';
   }
   // The table lists EVERY template set READ FROM DISK (`/standard-bundles`), not three typed lines — the disk has 5 sets and
-  // a table listing 3 says too little (user 2026-09-18: *"there are 5 sets"*). Adding a set to
+  // a table listing 3 says too little (2026-09-18: there are 5 sets). Adding a set to
   // `docs_template/` makes it show here at once.
   var tplBundles=null;
   function bundleTag(b){
@@ -259,7 +257,7 @@
     // 'manual' = drag-and-drop order (localStorage), the rest by the chosen criterion (name · most sessions ·
     // latest update). `locked` comes before `pinned` because a HARD pin is a class of its own, not "pinned
     // earlier": without this half, pinning one more project lets the sort criterion push zemory away
-    // (user 2026-09-17: *"pinning another project then clicking again makes it jump order"*). The backend already sorts
+    // (2026-09-17: pinning another project then clicking again makes it jump order). The backend already sorts
     // right in `listKnownProjects`, but this surface SORTS AGAIN — so it must keep the same invariant.
     var ord=[];try{ord=JSON.parse(localStorage.getItem('zProjOrder')||'[]');}catch(_){}
     function oi(p){var i=ord.indexOf(String(p.path).toLowerCase());return i<0?1e9:i;}
@@ -282,16 +280,16 @@
       var dp=(Z.updDead||[]).find(function(x){return String(x.root||'').toLowerCase()===String(root).toLowerCase();});
       var deadB=dp?'<span class="ptype is-old" title="'+stdEsc(t('proj.deadOldTip').replace('{n}',dp.newlyDead).replace('{s}',(dp.sample||[]).join(' · ')))+'">'+stdEsc(t('proj.deadOld').replace('{n}',dp.newlyDead))+'</span>':'';
       return '<div class="proj-card'+(pinned?' pinned':'')+((us||dp)?' is-old':'')+'" draggable="'+(so==='manual'?'true':'false')+'" data-prof="'+(p.profile||'')+'" data-open-proj="'+stdEsc(p.path)+'">'
-        // The first-letter tile is REMOVED (user 2026-09-18: *"the extra thing is that logo taking the first letter of the project
-        // name"*) — it cost 34px and said nothing: a `D` in front of four `Dept_*` projects tells
+        // The first-letter tile is REMOVED (2026-09-18: the extra thing is that logo taking the first letter of the project name) — it cost 34px and
+        // said nothing: a `D` in front of four `Dept_*` projects tells
         // none apart. The class badge does NOT take that tile's place (alone beside the name it looks
         // heavy and pushes the name in) but sits AT THE START OF THE SESSION COUNT LINE — on the line with facts of its kind,
         // the usual reading of "name on top, facts below".
         +'<div class="ph">'
         +'<div class="pnm"><div class="nm">'+stdEsc(zProjName(p.path))+'</div><div class="muted" style="font-size:11px">'+projBadge(p,'pinline')+zN(p.sessions)+' sessions</div></div>'
         +'<div class="acts"><button data-open-detail data-root="'+stdEsc(root)+'" data-prof="'+(p.profile||'')+'" title="'+t('pj.open')+'">↗</button><button class="'+(pinned?'on':'')+(lock?' locked':'')+'"'+(lock?' disabled':' data-pin')+' data-root="'+stdEsc(root)+'" data-on="'+(pinned?'0':'1')+'" title="'+stdEsc(lock?t('src.pinLocked'):t('src.pin'))+'">📌</button><button data-forget data-root="'+stdEsc(root)+'" title="'+t('src.remove')+'">✕</button></div></div>'
-        // Line 2 gathers ALL the status badges, side by side (user decision 2026-09-17: "things that relate
-        // to each other stand next to each other"). Line 1 holds only [icon][name][3 buttons] so the buttons are never
+        // Line 2 gathers ALL the status badges, side by side (2026-09-17: things that relate to each other stand next to each other). Line 1 holds
+        // only [icon][name][3 buttons] so the buttons are never
         // pushed down by a badge — they stay in the top right corner however narrow the card gets.
         +'<div class="pbadges">'+old+deadB+'</div>'
         +'<div class="pmeta"><span>'+zN(p.messages)+' msg</span><span title="'+stdEsc(t('proj.aiSrcTip'))+'">'+zN(p.agents)+' '+t('proj.aiSrc')+'</span><span>'+t('src.updated')+(p.last?String(p.last).slice(0,10):'—')+'</span>'+(typeof agCount==='function'&&agCount(root)?'<span class="agn">✦ '+agCount(root)+' '+t('ag.count')+'</span>':'')+'</div></div>'; // the card says how many agents; the Agents tab lists them (16/12)
@@ -302,8 +300,8 @@
     var pin=e.target.closest('[data-pin]'),fg=e.target.closest('[data-forget]');
     if(pin){e.stopPropagation();zPost('/pin-project?root='+encodeURIComponent(pin.dataset.root)+'&on='+pin.dataset.on).then(function(r){if(r&&r.knownProjects&&Z.status)Z.status.knownProjects=r.knownProjects;
       // Redraw the grid AT ONCE from the data just received, DO NOT wait for /memory-status: that call measured 7–74 s
-      // cold, so the user pressed pin and sat watching a card that did not change (user 2026-09-17: "there is a pin
-      // bar but nothing changes"). The POST already returned the new `knownProjects` — enough to draw it right.
+      // cold, so the user pressed pin and sat watching a card that did not change (2026-09-17: there is a pin bar but nothing changes). The POST
+      // already returned the new `knownProjects` — enough to draw it right.
       pjRerender();zGet('/memory-status').then(renderMem);});return;}
     if(fg){e.stopPropagation();var fr=fg.dataset.root;zConfirm({title:t('rm.title'),body:t('rm.body')+'\n'+fr,okLabel:t('rm.ok'),danger:true,onOk:function(){zPost('/forget-project?root='+encodeURIComponent(fr)).then(function(r){if(r&&r.knownProjects&&Z.status)Z.status.knownProjects=r.knownProjects;zGet('/memory-status').then(renderMem);});}});return;}
     var op=e.target.closest('[data-open-proj]');if(op&&!op.closest('.proj-card')){go('projects');}
@@ -381,7 +379,7 @@
    *    never touches);
    *  · **`fresh=1` CLEARS THE CACHE** ⇒ every tree refresh also killed the figures table just computed;
    *  · **`connPoll` called it every 5 SECONDS** for the 15 minutes of watching a sign-in ⇒ dozens of full-table
-   *    runs stacked on each other, and the user read it as *"signed in but the app does not notice, needs F5"*.
+   *    runs stacked on each other, and the user read it as a sign-in the app does not notice until F5.
    *    Plus a waste at app start: `zboot` called `/memory-status` then `loadConn()` fired AT ONCE a
    *    second `fresh=1` — two full runs, the later one clearing the cache of the first.
    */
@@ -440,8 +438,8 @@
   // Code), and a switch lit while nothing runs is an empty promise.
   // Summary of the auto-sync schedule beside the switch ("every 30 minutes" · "at 12:00 · 18:00").
   function asFmt(m){return m%60===0?t('as.hour').replace('{n}',m/60):t('as.min').replace('{n}',m);}
-  // THE AUTO-SYNC SCHEDULE — drawn RIGHT in place, no dialog (user 2026-09-17: *"the sync schedule… bring it back
-  // to this spot, no dialog box any more"*). A dialog makes people open it, read, press Save, close —
+  // THE AUTO-SYNC SCHEDULE — drawn RIGHT in place, no dialog (2026-09-17: the sync schedule goes back to this place, with no dialog). A dialog makes
+  // people open it, read, press Save, close —
   // three steps for a thing with only two choices. Drawn in place, A CHANGE APPLIES, there is no Save button to forget.
   function renderAsInline(){
     var box=zid('asInline'); if(!box)return;
@@ -477,7 +475,7 @@
     asTimesDim();
     asSave();
   });
-  // THE INSTALL INVITATION — shown ONCE, the first time the app window opens (user decision 2026-09-15: "the install must ask right away").
+  // THE INSTALL INVITATION — shown ONCE, the first time the app window opens (2026-09-15: the install asks at once).
   // Why here and not only in the CLI: the install command is usually run by an agent/CI, nobody types — a prompt waiting on
   // stdin there hangs the session. The app window is the moment a person is SURELY sitting at the machine.
   // Closing the box any way (Create · Skip · ESC) stamps "asked": inviting again at every app start is a nuisance,
@@ -636,15 +634,15 @@
         `zemory memory relocate` STAY — moving the store still works when truly needed, it is just no longer
         a button pressed by mistake. (The old button was already dead: it wrote into a hidden input with no confirm button.)  */
   });
-  // STEP → text shown — the code comes from the backend (`share.ts::onProgress`), the FE translates it through i18n (user 2026-08-30:
-  // "must show which step the sync is at"). `lock-wait:<who>` carries the name of the machine holding the lock.
+  // STEP → text shown — the code comes from the backend (`share.ts::onProgress`), the FE translates it through i18n (2026-08-30: must show which step
+  // the sync is at). `lock-wait:<who>` carries the name of the machine holding the lock.
   function phaseText(ph){if(!ph)return t('drv.syncing');
     if(ph.indexOf('lock-wait:')===0)return t('drv.phase.lock-wait').replace('{h}',ph.slice(10));
     return t('drv.phase.'+ph)||t('drv.syncing');}
   function pollSync(){zGet('/sync-status').then(function(st){
     if(st&&st.running){zrun('driveState',true);zset('driveState',phaseText(st.phase));setTimeout(pollSync,1500);return;}
-    // NO more inferring "no longer running ⇒ finished fine" (user 2026-08-30: "spinning and then sync done with nothing changed
-    // is wrong" — the 29/08 run died on a Drive glitch, `ok:false`, while the old UI still said "✓ sync done").
+    // NO more inferring "no longer running ⇒ finished fine" (2026-08-30: a sync that spins, ends and changes nothing is not a finished one — the
+    // 29/08 run died on a Drive glitch, `ok:false`, while the old UI still said "✓ sync done").
     // An error is REPORTED AS AN ERROR, staying put for the reader to see — not turning itself off after a few seconds into silence.
     if(st&&st.ok===false){zrun('driveState',false);var m=zid('driveState');if(m)m.classList.add('err');
       var se=(LANG!=='en'&&st.errorVi)||st.error||'';zset('driveState','✗ '+(se||t('drv.err')));zToast(t('toast.syncFail').replace('{e}',se),'err');return;}
@@ -688,7 +686,7 @@
       var act=isLocalTab
         ? '<button class="btn sm" data-add-proj="'+stdEsc(p.path)+'" style="flex:0 0 auto">＋ Add</button><button class="btn sm" data-merge-proj="'+stdEsc(p.path)+'" style="flex:0 0 auto" title="'+t('src.mergeTip')+'">'+t('src.merge')+'</button>'
         : '<span class="muted" style="font-size:11px;flex:0 0 auto">'+t('src.from')+stdEsc(discTab)+'</span>';
-      // The SOURCE of each root (user 2026-08-29: "show its source so I know whether to add it"): a chip per source that contributes sessions.
+      // The SOURCE of each root (2026-08-29: its source is shown, so the person can tell whether to add it): a chip per source that contributes sessions.
       // A root that is not a disk path = a PROJECT NAME on the web (ChatGPT/Claude project) ⇒ no folder to Add — hide the Add button,
       // keep Merge (merging into a linked project still makes sense).
       var srcs=String(p.sources||'').split(',').filter(Boolean);

@@ -2,11 +2,11 @@
 id: Rule_73
 aka: 02-73
 name: gate-every-rule
-version: 11
+version: 12
 kind: action
 code: 01_Harness
 checked: [Skill_Harness_RuleGate, Rule_Gate_61_HookSafetyNet, Rule_Gate_86_LawLayersAgree, Rule_Gate_85_ProposeChecked, Rule_Gate_103_LawSpecFirst]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v11 #74a578898903
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_73_GateEveryRule @v12 #fdc1cf1c13be
 ---
 # Rule_Gate_73_GateEveryRule — Every duty in the harness has a machine check in its own folder; text is never the check
 

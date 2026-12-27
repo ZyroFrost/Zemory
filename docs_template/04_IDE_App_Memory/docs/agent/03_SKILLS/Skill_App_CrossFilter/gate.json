@@ -23,8 +23,8 @@
       "prompt": "click chart to filter"
     },
     {
-      "note": "09/12 (Dashboard): a matrix that loses rows on a click, the person's words",
-      "prompt": "đối với các chart dạng matrix, khi bấm vào filter tự động thì ko nên biết mất hàng, chỉ nên áp dụng hiệu ứng làm mờ các dòng khác thôi"
+      "note": "09/12 (Dashboard): a matrix that loses rows on a click",
+      "prompt": "với chart dạng matrix, khi bấm lọc tự động thì không nên biến mất hàng, chỉ làm mờ các dòng khác"
     }
   ],
   "pass": [

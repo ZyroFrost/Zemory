@@ -5,7 +5,7 @@
 // **PROCESSES**. Measured 2026-09-12: **75 headless Edge processes** still alive since 10:17 am — 9 probe
 // windows + their children, each window holding a temp profile `%TEMP%\zemory-peek-*`. They do not show in
 // `git status`, no gate looks at them, and the user only sees Task Manager full of strange processes
-// (user: *"this has to clean itself up, how can it keep spawning them like that"*).
+// (it cleans up after itself).
 //
 // 🔴 FOUR SAFETY CONSTRAINTS — killing the user's own browser by mistake is worse than what is being fixed:
 //  ① only processes whose `--user-data-dir` points to a ZEMORY profile: `<store>/data/browser/…` or a

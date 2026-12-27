@@ -68,14 +68,14 @@
     var w=(typeof warnPct==='number'?warnPct:c.threshold)||90;
     var nc=c.compactions||0;
     var tot=c.totalTokens||c.tokens;
-    // A CUMULATIVE % over the window: going PAST 100% is precisely the sign of a compaction (user ruling 2026-09-02 — "the point
-    // is how far past 100% it went, so you know it compacted"). One single number, comparable down the column,
+    // A CUMULATIVE % over the window: going PAST 100% is precisely the sign of a compaction (2026-09-02: how far past 100% it went tells that it
+    // compacted). One single number, comparable down the column,
     // and it speaks for itself: 136% = compacted once · 352% = compacted three times. In a session that has NOT compacted,
     // totalTokens == tokens, so this number MATCHES the current % — the badge does not change at all.
     var totalPct=c.window?Math.round(100*tot/c.window):pct;
     // The colour follows EXACTLY the threshold the user set — no second threshold, so the badge and the hook always tell
     // the same story. Grey is invisible on a dark background (user ruling) => GREEN for the safe level.
-    // 100% AND ABOVE IS ALWAYS RED (user ruling 2026-09-02: "past 100% has to be red to be right"):
+    // 100% AND ABOVE IS ALWAYS RED (2026-09-02: past 100% is red):
     // passing a whole window means the session HAS BEEN COMPACTED at least once — that truth outweighs every
     // threshold, and it must be readable from the COLOUR rather than forcing anyone to read the number.
     var col=(totalPct>=100||pct>=w)?'var(--danger)':(pct>=w-10?'var(--warn)':'var(--success)');
@@ -141,8 +141,7 @@
   //    is what makes the viewer hard to read, NOT THREAD_CAP (0 sessions over 5000 messages).
   // The REAL role label of a message. The Anthropic API returns `tool_result` INSIDE the `user` TURN, so
   // the transcript (and `messages.role`) records 'user' for the machine's output too — true to the source but
-  // WRONG for the reader: the viewer showed "USER" and then pasted a whole docs page (user reported 2026-07-26
-  // "why does a user session chat up docs?").
+  // WRONG for the reader: the viewer showed "USER" and then pasted a whole docs page (the user reported on 2026-07-26: a user session showed docs).
   // Measured 2026-07-26: 44,102/69,324 messages with role=user (63.6%) are tool_result, only 36.4% typed by a person;
   // `tool_name` at role=user = 0 so the content must be examined. Every message with a tool_result STARTS
   // with it (44,102 = 44,102) ⇒ a deterministic rule, no guessing.
@@ -204,8 +203,8 @@
   }
   /**
    * ONE message drawer shared by BOTH places: the thread in the Sessions tab and the Preview box
-   * of the Search tab. Each used to have its own style (user 2026-07-28: "the session look
-   * differs from the search one"): Preview pasted the escaped text directly so it kept the label line
+   * of the Search tab. Each used to have its own style (2026-07-28: the session view differed from the search view): Preview pasted the escaped text
+   * directly so it kept the label line
    * `[image:…]` right beside the thumbnail (one piece of information shown twice), did not fold
    * code/tool blocks, and labelled tool output "user". Two drawers = sure to drift apart.
    * `cap` = the maximum characters (Preview cuts to stay light; the Sessions tab passes empty = full).

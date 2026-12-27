@@ -1,7 +1,7 @@
 ---
 id: Skill_App_Screens
 name: app-screens
-version: 9
+version: 10
 type: process
 checked: [Skill_App_Base, Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report]
 installs: [scripts/screens.mjs]
@@ -47,8 +47,8 @@ description: The screens every app of a system is built for and checked on - one
 - **Page area** is what CSS sees in a full-screen browser window: the screen less the browser's bars (about 130 px on a
   computer, 80 px in Safari on a Mac, 180 px on a phone with its bars shown). A check sets the page area, never the screen.
 - **Required** are the 16 screens every browser check of an app measures before a build is called good: one screen per ratio
-  (16:9 · 16:10 · 3:2 · 21:9 · 4:3 · 10:7 tablet · 19.5:9 phone · 5:4 foldable), on its side and upright (v7, the person 16/12:
-  "tính theo tỉ lệ màn hình rồi xoay ngang dọc chứ đâu có ai tính từng độ phân giải"). The frame zooms one canvas, so within a
+  (16:9 · 16:10 · 3:2 · 21:9 · 4:3 · 10:7 tablet · 19.5:9 phone · 5:4 foldable), on its side and upright (v7, a screen counts
+  by its ratio and by which way it is turned, never one by one by resolution). The frame zooms one canvas, so within a
   ratio only the zoom changes; the two things the real size decides stay inside the set - the phone layout (P1 · P4 · D10r) and
   the zoom clamp (D10 at the low end, D9 at the top). A screen the list lacks the other way round is the listed one turned:
   width and height swapped, the browser bars kept on the height. A check with time to spare measures all 24; an app adds

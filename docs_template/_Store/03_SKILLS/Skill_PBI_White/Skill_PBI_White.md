@@ -1,7 +1,7 @@
 ---
 id: Skill_PBI_White
 name: pbi-white
-version: 22
+version: 23
 aka: pbi-mix
 replaces: [Skill_PBI_Mix]
 type: process
@@ -92,8 +92,8 @@ for the nav column — White drops that column) · `Background > Button` keeps o
 
 🔴 **`position` is a coordinate RELATIVE to the parent group.** Wrapping a group around visuals already placed without subtracting
 the offset makes **the content fly outside the group box**. A real case: a group at `y=135` holding children at `y=-65` ⇒ three KPI cards
-rendered at `y=235`, **in the middle of the chart area**, while the group frame still looked right — the owner described it as
-*"the dashboard jumping all over"*. **Check:** `x,y ≥ 0` and `x+w ≤ W(parent)` and `y+h ≤ H(parent)`.
+rendered at `y=235`, **in the middle of the chart area**, while the group frame still looked right, and the
+whole dashboard seemed to jump about. **Check:** `x,y ≥ 0` and `x+w ≤ W(parent)` and `y+h ≤ H(parent)`.
 
 ## 3b. THE HEADER SPACING FORMULA — computed from the TEXT, never a fixed frame
 

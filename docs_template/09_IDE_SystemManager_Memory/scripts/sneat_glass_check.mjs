@@ -74,7 +74,7 @@ export const RULES = [...PANEL_RULES,
     })()`,
   },
   // (v102, the requester 27/11 through the system-manager repo: a row of a log table drew its figures bigger than its words -
-  // "the setting must be uniform, the figures always the same size") one row, one size: the person's size scales the whole table, never
+  // the setting is uniform, figures keep one size) one row, one size: the person's size scales the whole table, never
   // the figures alone
   {
     id: 'row-one-size',
@@ -109,7 +109,7 @@ export const RULES = [...PANEL_RULES,
         const box = bar && bar.querySelector('.page-search .form-control'), filter = bar && bar.querySelector('.page-filter > .btn');
         const views = bar ? [...bar.querySelectorAll('.view-switch > .btn')] : [];
         // no switch = a page of one view (user 06/11: a faded switch only took room); a switch has two views or more
-        // (v72, the user 14/11 through Dashboard: "the filter box is a fake, nothing can be typed in it") a page with nothing to search draws no box at
+        // (v72, the filter box was a fake that took no typing) a page with nothing to search draws no box at
         // all - a box that takes no typing is the fake; bar-works catches a box shown that filters nothing
         if (!filter || views.length === 1) return 'a page card lacks ' + [!filter && 'the filter button', views.length === 1 && 'a second view in its switch'].filter(Boolean).join(', ');
         const look = e => { const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.borderTopLeftRadius, c.backgroundColor].join(' '); };
@@ -368,7 +368,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'folded-centre',
-    rule: '(v43, user 08/11: "sao logo vẫn chưa canh giữa lại" - the brand row kept the kit\'s 84 px on a narrower rail, the badge 6 px right of the icons) the folded menu sets the badge, its brand row and every icon on the rail centre line, within 1 px',
+    rule: '(v43, the logo was still off centre - the brand row kept the kit\'s 84 px on a narrower rail, the badge 6 px right of the icons) the folded menu sets the badge, its brand row and every icon on the rail centre line, within 1 px',
     check: `(() => {
       const html = document.documentElement;
       if (!html.classList.contains('layout-menu-collapsed') || html.classList.contains('layout-menu-hover') || innerWidth < 1200) return true;
@@ -376,7 +376,7 @@ export const RULES = [...PANEL_RULES,
       const bad = [document.querySelector('#layout-menu .app-brand-logo'), document.querySelector('#layout-menu .app-brand'), ...document.querySelectorAll('#layout-menu .menu-icon, #layout-menu .menu-inner > .menu-item > .menu-link > i')]
         .find(e => e && e.getClientRects().length && Math.abs((e.getBoundingClientRect().left + e.getBoundingClientRect().right) / 2 - c) > 1);
       if (bad) return 'off the rail centre: ' + (bad.className || bad.tagName);
-      // (v44, user 08/11: "when the menu folds, the selected box must fold into a square too") the lit pill of the folded menu is a square
+      // (v44, when the menu folds, the selected box folds into a square too) the lit pill of the folded menu is a square
       const pill = document.querySelector('#layout-menu .menu-inner > .g-pill');
       if (pill && getComputedStyle(pill).opacity !== '0' && pill.getClientRects().length) {
         const p = pill.getBoundingClientRect();
@@ -387,7 +387,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'rail-slim',
-    rule: '(v41, user 07/11: "thu nhỏ menu bên trái lại 1 tí") (v43, user 08/11: "menu vẫn chưa làm mỏng lại") the folded menu is a slim rail of 64 px (4rem), not the kit\'s 84 px; and its badge stays whole - its own shape (never squeezed or stretched), 28 px at least, inside the rail',
+    rule: '(v41, the left menu folds a little slimmer) (v43, the menu was still too wide) the folded menu is a slim rail of 64 px (4rem), not the kit\'s 84 px; and its badge stays whole - its own shape (never squeezed or stretched), 28 px at least, inside the rail',
     check: `(() => {
       const html = document.documentElement, menu = document.getElementById('layout-menu');
       if (!menu || !html.classList.contains('layout-menu-collapsed') || html.classList.contains('layout-menu-hover') || innerWidth < 1200) return true;
@@ -410,7 +410,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'wall-brand',
-    rule: '(v43, user 08/11: "đỏ nhiều quá... nó là 3 màu đỏ trắng đen, trắng vẫn nhiều hơn") the family\'s brand wallpaper tone (the one the frame names in data-wall-brand on <html>) is white, black and the brand colour, white the most: the large blob a a white light, the large blob b black or charcoal, and the brand colour (--g-brand) only in the small blob c, in both themes',
+    rule: '(v43, three tones, red, white and black, white the largest; there was too much red) the family\'s brand wallpaper tone (the one the frame names in data-wall-brand on <html>) is white, black and the brand colour, white the most: the large blob a a white light, the large blob b black or charcoal, and the brand colour (--g-brand) only in the small blob c, in both themes',
     check: `(() => {
       const html = document.documentElement, brand = html.dataset.wallBrand;
       if (!brand || html.dataset.wall !== brand) return true;
@@ -452,7 +452,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'pins-slim',
-    rule: '(v41, user 07/11: "cái track để ghim tốn 1 đống diện tích") while the filter popover is open its pin head is ONE line (no tick list, at most 48 px) and each filter\'s pin sits on its label\'s line, at its right end, never over its words',
+    rule: '(v41, the track for pins took a lot of room) while the filter popover is open its pin head is ONE line (no tick list, at most 48 px) and each filter\'s pin sits on its label\'s line, at its right end, never over its words',
     check: `(() => {
       const h = document.getElementById('filter-pins');
       if (!h || !h.getClientRects().length) return true;
@@ -525,11 +525,11 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'tool-framed',
-    rule: '(v41, user 07/11: "mọi chức năng riêng của app phải là 1 nút có khung vuông đúng template, có hiệu ứng bấm") every button of the page\'s own tools (the left group of the bar, #card-start) is a framed button of the toolbar\'s height: a fill or an edge, rounded corners - never a bare icon',
+    rule: '(v41, every own function of the app is a button in a square frame as the template has it, with a press effect) every button of the page\'s own tools (the left group of the bar, #card-start) is a framed button of the toolbar\'s height: a fill or an edge, rounded corners - never a bare icon',
     check: `(() => {
       const start = document.querySelector('#page-bar #card-start, .page-toolbar #card-start, .page-toolbar .card-start');
       if (!start) return true;
-      // (v42, user 07/11: "the height of the own buttons always equals the height of the whole filter set on the right") the height is the
+      // (v42, the height of the own buttons always equals the height of the whole filter set on the right) the height is the
       // filter button's as drawn, within 1 px - the add button and every coloured one too
       const bar = start.closest('.page-toolbar') || start, filter = bar.querySelector('.page-filter > .btn');
       // (v64) a filter button inside the framed seek cluster stands 8 px shorter than the bar: the bar's height is its + 8
@@ -553,7 +553,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'bar-ends-even',
-    rule: '(v42, user 07/11: "padding ở cả 2 đầu panel trên cùng phải bằng nhau") each row of the top block - row 1 and the page bar - keeps the same room at both ends: from its left edge to its first control as from its last control to its right edge, within 2 px',
+    rule: '(v42, the padding at both ends of the top panel is equal) each row of the top block - row 1 and the page bar - keeps the same room at both ends: from its left edge to its first control as from its last control to its right edge, within 2 px',
     check: `(() => {
       if ((innerWidth < 768 || innerHeight <= 500)) return true;
       const rows = [document.querySelector('#layout-navbar > .nav-row1'), document.querySelector('#page-bar > .page-toolbar')].filter(r => r && r.getClientRects().length && r.getBoundingClientRect().height > 8);
@@ -575,7 +575,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'head-framed',
-    rule: '(v42, user 07/11: "2 nút app và chuông cũng phải khung luôn cho đồng bộ") every icon button of row 1 (the apps, the bell) is framed like the bar\'s buttons - a fill or an edge, the kit radius (a square, not a circle) - at the search box\'s height, within 1 px',
+    rule: '(v42, the apps button and the bell are framed too, so the row is uniform) every icon button of row 1 (the apps, the bell) is framed like the bar\'s buttons - a fill or an edge, the kit radius (a square, not a circle) - at the search box\'s height, within 1 px',
     check: `(() => {
       const row = document.querySelector('#layout-navbar .navbar-actions');
       if (!row) return true;
@@ -594,7 +594,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'chosen-lit',
-    rule: '(v42, user 07/11: "khung đang mở là màu xám, bấm qua thì nhận màu sáng") what is chosen is lit and what is not wears the grey frame: in a row of tabs every tab is framed and the chosen one has another fill and other words than the rest; the chosen view of the switch the same; the menu row of the page on screen reads on a filled pill',
+    rule: '(v42, the open one was grey; what is chosen takes the light colour) what is chosen is lit and what is not wears the grey frame: in a row of tabs every tab is framed and the chosen one has another fill and other words than the rest; the chosen view of the switch the same; the menu row of the page on screen reads on a filled pill',
     check: `(() => {
       const clear = v => { if (!v || v === 'transparent') return true; const a = /rgba\\([^)]*,\\s*([\\d.]+)\\)$/.exec(v); return Boolean(a) && parseFloat(a[1]) < .04; };
       const fill = e => { const c = getComputedStyle(e); return c.backgroundImage !== 'none' ? c.backgroundImage : c.backgroundColor; };
@@ -626,7 +626,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'crumb-chevron',
-    rule: '(v42, user 07/11: "cái path nên thành > cho đẹp") the crumbs are parted by a chevron (the kit\'s icon), never a typed "/"',
+    rule: '(v42) the crumbs are parted by a chevron (the kit\'s icon), never a typed "/"',
     check: `(() => {
       for (const item of document.querySelectorAll('.breadcrumb-item + .breadcrumb-item')) {
         if (!item.getClientRects().length) continue;
@@ -778,7 +778,7 @@ export const RULES = [...PANEL_RULES,
         const span = !flat ? (start && start.getBoundingClientRect()) : kids.length ? kids.map(k => k.getBoundingClientRect()).reduce((a, b) => ({left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom)})) : null;
         if (span && (flat || shown(start)) && !moved) {
           const from = shown(lead) ? lead.getBoundingClientRect().right : left;
-          // (v64, the user 12/11: "by default… always tabs, page buttons, information, filters") the tab cluster in row 2 opens the row by
+          // (v64, the order by default is tabs, page buttons, information, filters) the tab cluster in row 2 opens the row by
           // default: the left group is whatever cluster stands first
           const tabsIn = bar.querySelector('#page-tabs-slot > .page-tabs-panel');
           const opens = shown(tabsIn) ? Math.min(span.left, tabsIn.getBoundingClientRect().left) : span.left;
@@ -935,7 +935,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'page-bar',
-    rule: 'every page has its row-2 panel - the page\'s own bar (page-toolbar) under the top bar: in the compact frame row 2 (#page-bar) holds it, in the classic frame it stands as the page\'s first card; a page that is not a page card fills it too (PageToolbar), never leaving row 2 empty (v36, user 07/11: "bộ khung chuẩn là panel hàng 2… mất toàn bộ panel hàng 2 mà ko hề nhận ra")',
+    rule: 'every page has its row-2 panel - the page\'s own bar (page-toolbar) under the top bar: in the compact frame row 2 (#page-bar) holds it, in the classic frame it stands as the page\'s first card; a page that is not a page card fills it too (PageToolbar), never leaving row 2 empty (v36, the panel of row 2 is part of the standard frame; it was gone and nobody saw)',
     check: `(() => {
       if (!document.getElementById('page') || !document.getElementById('layout-navbar')) return true;
       const slot = document.getElementById('page-bar');
@@ -984,7 +984,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'help-in-menu',
-    rule: 'help opens from one place: the Help page of the frame (the menu\'s Help; its two tabs General and the app\'s own guide, config.help) - the page bar carries no help or guide button of its own; a link inside a page may open a section with sasinShell.openHelp (v39, user 07/11: "2 tab trong cùng 1 trang trợ giúp")',
+    rule: 'help opens from one place: the Help page of the frame (the menu\'s Help; its two tabs General and the app\'s own guide, config.help) - the page bar carries no help or guide button of its own; a link inside a page may open a section with sasinShell.openHelp (v39, two tabs inside the one help page)',
     check: `(() => {
       const WORDS = /^(\\?|trợ giúp|hướng dẫn|help|guide|user guide)$/i;
       for (const bar of document.querySelectorAll('#page-bar .page-toolbar, #page .page-toolbar')) {
@@ -1012,7 +1012,7 @@ export const RULES = [...PANEL_RULES,
   },
   {
     id: 'tab-pill',
-    rule: 'a row of tabs (nav-pills, a tablist) shows its chosen tab as Sneat does: a filled pill - its own fill or the sliding pill under it - never bare words standing loose on the page (v35, user 07/11: "cấu trúc skill sneat ko có nút nào nằm lẻ như chữ tài khoản với mk")',
+    rule: 'a row of tabs (nav-pills, a tablist) shows its chosen tab as Sneat does: a filled pill - its own fill or the sliding pill under it - never bare words standing loose on the page (v35, in Sneat no tab stands loose as bare words, as the account and password tabs did)',
     check: `(() => {
       const alpha = c => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return 0; const v = m[1].split(/[ ,/]+/).filter(Boolean); return v.length > 3 ? parseFloat(v[3]) : 1; };
       const filled = e => { const s = getComputedStyle(e); return alpha(s.backgroundColor) > .04 || (s.backgroundImage || 'none') !== 'none'; };
@@ -1169,7 +1169,7 @@ export const RULES = [...PANEL_RULES,
       const row1 = head.querySelector(':scope > .nav-row1'), row2 = head.querySelector(':scope > #page-bar');
       if (!row1 || !row2) return 'the top bar is not one head of two rows (row 1 and the page bar)';
       if (document.querySelector('.page-toolbar .page-crumbs')) return 'the crumbs still sit in the page bar - they start row 1';
-      // (v94, the user 26/11: "the greeting + the SSO name outside, always") the greeting with the name stands in row 1 right before the actions;
+      // (v94, the greeting and the SSO name always stand outside) the greeting with the name stands in row 1 right before the actions;
       // a frame before 1.47.4 still greets in the account menu - either place, never at the start of row 1 nor beside the crumbs
       if ([...row1.querySelectorAll('.navbar-hello, #greeting')].some(e => !e.closest('#account-menu, .navbar-end')))
         return 'the greeting stands in row 1 anywhere but right before the actions';
@@ -1434,7 +1434,7 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v126, the user 11/12 through the system-manager repo: "the menu subtitle is still wrong, why is its colour not fixed? did the check miss it?") frame 1.63.2
+  // (v126, the menu subtitle had the wrong colour and the check had missed it) frame 1.63.2
   // filled the menu of the brand tone with red and left the area's name under the logo dark on it, and nothing measured the words
   // of the frame against what they sit on: every word the menu and the top panel show is read against the first solid fill under
   // it (a gradient counts by its first colour), its own colour laid over that fill by its alpha
@@ -1578,7 +1578,7 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v30, user 06/11: "the glass effect is not applied to the dialog box" - app-base F18, now with its machine check)
+  // (v30, the glass effect was not applied to the dialog box - app-base F18, now with its machine check)
   {
     id: 'surface-opaque',
     rule: 'a dialog, a menu and a popover are opaque in every theme, glass on or off: the page behind never reads through them (their shadow, radius and opening stay)',
@@ -1593,7 +1593,7 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v30, user 06/11: "every notice has a template, neatly placed and on the design standard"; "loading shows no text,
+  // (v30, every notice has a template, neatly placed and on the design standard; "loading shows no text,
   // it is a big spinner in the middle")
   {
     id: 'state-template',
@@ -1630,7 +1630,7 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v31, user 06/11: "the filter is already there, why show the date as text too? do not show this extra information")
+  // (v31, the filter is there already, so the date is not shown again as text)
   {
     id: 'bar-no-extra-text',
     rule: 'the top bar holds its crumbs and its controls only: no loose line of dates or words beside them - a period the page holds is said by its filter, not repeated as text',
@@ -1658,8 +1658,8 @@ export const RULES = [...PANEL_RULES,
       return loose ? 'words about the page stand loose in its body - put them in the tip of the card they date: ' + loose.textContent.trim().slice(0, 40) : true;
     })()`,
   },
-  // (v148, the user 22/12: "a dashboard needs none of these, it is the filter already... only for some special apps that need more
-  // information shown, not a default every app has" - info-in-bar had sent every app's "data until" date into a zone of its own)
+  // (v148, a dashboard needs none of these, its filter says it already; they are for the few apps that must show more information, never a default of
+  // every app - info-in-bar had sent every app's "data until" date into a zone of its own)
   {
     id: 'info-declared',
     rule: 'row 2 has no info cluster (.page-info) on a report page unless its app declares that it needs one (<html data-page-info>): the period is said by the filter, the date of the data by the tip of the cards',
@@ -1670,7 +1670,7 @@ export const RULES = [...PANEL_RULES,
       return info ? 'a report page shows an info cluster its app never declared: ' + info.textContent.trim().slice(0, 40) : true;
     })()`,
   },
-  // (v89, the user 25/11: "move this search to the middle so it is balanced" - over v51's one third at the end of row 1)
+  // (v89, the search moves to the middle, for balance - over v51's one third at the end of row 1)
   {
     id: 'row1-thirds',
     rule: 'from a desktop up (1200 px), row 1 is three thirds of the top bar: the crumbs, the search in the middle with its centre on the centre of the bar, the actions ending at the end of the row, each apart from the next by the own gap of the page bar (the gap of its tools); the search fills the middle third, narrower only by what the crumbs need to read whole (from both ends, so it stays centred), never below 14rem; crumbs longer still push it right at 14rem',
@@ -1710,7 +1710,7 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v53, the user 09/11: "every stop of the path needs a list page holding every detail of the page after it")
+  // (v53, every stop of the path has a list page holding every detail of the page after it)
   {
     id: 'nav-stops',
     rule: 'every stop of the path is a page: a menu row with sub-rows opens its list page (an href, never "#"), and a list page holds every page and branch its row holds',
@@ -1729,7 +1729,7 @@ export const RULES = [...PANEL_RULES,
       return lost.length ? 'the list page leaves out ' + lost.length + ' of what its row holds: ' + lost.slice(0, 3).join(', ') : true;
     })()`,
   },
-  // (v52, the user 09/11 through an app of the family: "this panel frame is missing its rounded border at the bottom")
+  // (v52, a panel frame had lost its rounded border at the bottom)
   {
     id: 'tabs-round',
     rule: 'the tab strip over a board ends the top bar\'s block with rounded lower corners; over a page card its lower corners join the card (v56: its upper corners are the bar\'s join, tabs-dock)',
@@ -1772,7 +1772,7 @@ export const RULES = [...PANEL_RULES,
       return lines === 2 || 'a tip of two lines drew ' + lines + ' lines (one line of the tip is one line, never wrapped)';
     })()`,
   },
-  // (v51, the user 09/11: "the filter needs a current month button so every dashboard takes the latest month by itself")
+  // (v51, the filter has a current month button, so every dashboard takes the latest month by itself)
   {
     id: 'date-relative',
     rule: 'a date range drawn with its two dates offers the relative periods as Power BI: the four kinds of period (week, month, quarter, year) and the pair of the open kind - the one before, this one',
@@ -1852,7 +1852,7 @@ export const RULES = [...PANEL_RULES,
       return need + 48 > free || 'automatic, the tab cluster (' + Math.round(need) + ' px) stands as row 3 while row 2 has ' + Math.round(free) + ' px free';
     })()`,
   },
-  // (v58, the user 11/11: "a zone for the buttons, a zone for the information and a zone for the tabs… each its own, never lumped together", for every app)
+  // (v58, a zone for the buttons, a zone for the information and a zone for the tabs, each its own, for every app)
   {
     id: 'bar-zones',
     rule: 'row 2 stands in zones - the page\'s buttons, its info (words and figures in .page-info) and the tab cluster; (v62, plan 06 §7: managed in clusters) the buttons stand side by side in ONE framed cluster led by its grip, the info in one framed cluster led by its grip with an edge that shortens it, the tab cluster framed with only the row\'s gap before it; (v63) every cluster at one height, the info framed like the buttons and the tabs, and two clusters side by side parted by the row\'s own padding at its ends; no words of the page stand loose among its buttons',
@@ -1897,7 +1897,7 @@ export const RULES = [...PANEL_RULES,
       const t = document.getElementById('page-tabs'), slot = t && t.parentElement;
       if (t && slot && slot.id === 'page-tabs-slot' && [...start.children].some(c => c.getClientRects().length && c.getBoundingClientRect().width > 0)
         && !(parseFloat(getComputedStyle(t).borderInlineStartWidth) >= 1)) return 'the tab cluster in row 2 stands against the page zone with no frame of its own';
-      // (v60, the user 11/11: "the tab cluster should fit its slot… it is spaced off twice") the framed cluster needs no divider: only
+      // (v60, the tab cluster fits its slot, not spaced off twice) the framed cluster needs no divider: only
       // the row's gap stands before it
       if (t && slot && slot.id === 'page-tabs-slot' && (parseFloat(getComputedStyle(slot).paddingInlineStart) > 1 || parseFloat(getComputedStyle(slot).borderInlineStartWidth) >= 1))
         return 'the tab cluster in row 2 stands behind a divider and room of its own besides its frame - parted twice';
@@ -1925,7 +1925,7 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v58, the user 11/11: "add a feature for the user to drag the tabs into another order")
+  // (v58, the person can drag the tabs into another order)
   {
     id: 'tabs-reorder',
     rule: 'every tab of the cluster on a desktop can be dragged to reorder the group, the person\'s order kept',
@@ -1936,8 +1936,7 @@ export const RULES = [...PANEL_RULES,
       return !fixed || 'a tab cannot be dragged to reorder its group: ' + fixed.textContent.trim().slice(0, 30);
     })()`,
   },
-  // (v63, the user 12/11: "add a setting for tabs folded or spread out… in case row 2 is already crowded with pinned filters
-  // and spreading them out would make them collide")
+  // (v63, a setting for tabs folded or spread out, for when pinned filters already crowd row 2)
   {
     id: 'tabs-style',
     rule: 'the tab cluster carries its short / long switch beside its grip (short: the tab on screen and "more (n)"; long: every tab), the person\'s choice kept per group and the same in Settings; in row 2 the cluster never runs over the seek group or its pinned filters - long only when every tab fits, else it stays short and offers row 3',
@@ -1946,7 +1945,7 @@ export const RULES = [...PANEL_RULES,
       if (!t || !t.getClientRects().length) return true;
       const sw = t.querySelector('#page-tabs-style');
       if (!sw || !sw.getClientRects().length) return 'the tab cluster has no short / long switch';
-      // (v64, the user 12/11: "it overflows the frame") every tab and "more (n)" stands inside the cluster's frame
+      // (v64, it overflowed the frame) every tab and "more (n)" stands inside the cluster's frame
       const fr = t.getBoundingClientRect();
       const out = [...t.querySelectorAll('.page-tabs-list > .nav-item')].find(li => li.getClientRects().length && (li.getBoundingClientRect().right > fr.right + 1 || li.getBoundingClientRect().left < fr.left - 1));
       if (out) return 'a tab runs past the frame of its cluster: ' + out.textContent.trim().slice(0, 30);
@@ -1960,8 +1959,8 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v64, the user 12/11: "the filter and search zone counts as a fourth zone of its own and can be moved… the spread filters bump into the
-  // folded tabs… take only the first filters out… a tiny filter box cannot even be clicked")
+  // (v64, the filter and search zone is a fourth zone of its own and can be moved; spread filters ran into the folded tabs, so only the first ones
+  // are taken out, and a tiny filter box cannot be clicked)
   {
     id: 'seek-cluster',
     rule: 'the seek group (pinned filters, filter button, filter box, view switch) is the fourth cluster of row 2, framed and led by a grip like the others, anchored at the row\'s right end by default (the person drags it elsewhere, or drags one pinned filter onto another to reorder them); its pinned filters never run over another cluster, and each one on the bar keeps a width it can be pressed at (at least 6rem of the page) - the first pinned ones stand there, the ones that do not fit wait in the popover; measured in the page\'s own px, so every display size fits its own count',
@@ -1969,7 +1968,7 @@ export const RULES = [...PANEL_RULES,
       const bar = document.querySelector('#page-bar > .page-toolbar'), tools = bar && bar.querySelector(':scope > .card-tools');
       if (!bar || !tools || !bar.getClientRects().length) return true;
       if (!tools.matches('.bar-cluster[data-cluster="seek"]') || !(parseFloat(getComputedStyle(tools).borderTopWidth) >= 1)) return 'the seek group is no framed cluster of row 2';
-      // (the user 12/11: "filters… the whole cluster can be dragged like the other 3… by default it sticks there… the user can still drag it") led by its grip;
+      // (the whole filter cluster can be dragged like the other three; by default it stays there) led by its grip;
       // standing last (the default) it is anchored at the row's right end
       const grip = tools.querySelector(':scope > .bar-grip');
       if (!grip || !grip.getClientRects().length) return 'the seek cluster has no grip to drag it';
@@ -1997,7 +1996,7 @@ export const RULES = [...PANEL_RULES,
         const rf = pack(rights, right, -1);
         if (rf) return 'a cluster of the right group floats away from the right end: ' + rf;
       }
-      // (the user 12/11: "the filter frame follows the size of all the filters, never longer") the frame is as wide as what it holds
+      // (the filter frame follows the size of all the filters, never longer) the frame is as wide as what it holds
       const ts = getComputedStyle(tools), kids = [...tools.children].filter(k => k.getClientRects().length && k.getBoundingClientRect().width > 0);
       const holds = kids.reduce((a, k) => a + k.getBoundingClientRect().width, 0) + Math.max(0, kids.length - 1) * (parseFloat(ts.columnGap) || 0)
         + parseFloat(ts.paddingLeft) + parseFloat(ts.paddingRight) + parseFloat(ts.borderLeftWidth) + parseFloat(ts.borderRightWidth);
@@ -2016,7 +2015,7 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v63, the user 12/11: "the standard frame of the own buttons always has a refresh button with the glossary beside it")
+  // (v63, the standard frame of the own buttons always has a refresh button with the glossary beside it)
   {
     id: 'page-std-tools',
     rule: 'every page\'s buttons cluster opens with the frame\'s refresh button and its glossary button, and (v65) every page hands the words of what it shows - the glossary is never empty or turned off - an app hands its own loading (onRefresh) and its words (glossary), never a refresh or glossary button of its own beside them',
@@ -2029,7 +2028,7 @@ export const RULES = [...PANEL_RULES,
       if (!shown(r)) return 'the page buttons have no refresh button';
       if (!shown(g)) return 'the page buttons have no glossary button';
       if (r.closest('.bar-cluster') !== g.closest('.bar-cluster')) return 'refresh and glossary stand in different clusters';
-      // (v65, the user 12/11: "many pages have no description table behind the description button; that button must describe the page's information") every
+      // (v65, many pages had no description table behind the description button; that button describes the page's information) every
       // page hands the words of what it shows: a glossary turned off, or with no word, is red
       if (g.disabled || !(Number(g.dataset.count) > 0)) return 'the glossary of this page holds no words - hand the page\\'s terms (glossary) to its PageCard / PageToolbar / DomPage';
       const own = [...start.querySelectorAll('button, a.btn')].filter(b => shown(b) && b !== r && b !== g && /\\bbx-(refresh|book-open|list-ul)\\b/.test(b.innerHTML) && !b.closest('.dropdown-menu, .modal'));
@@ -2097,7 +2096,7 @@ export const RULES = [...PANEL_RULES,
       return true;
     })()`,
   },
-  // (v50, the user 09/11: "the reference design is white")
+  // (v50, the reference design is white)
   {
     id: 'menu-pill-glass',
     rule: 'the menu row of the page on screen keeps the template look: it stands on the white glass pill (no accent fill of its own), its words the text colour, its icon the accent',
@@ -2115,7 +2114,7 @@ export const RULES = [...PANEL_RULES,
       return getComputedStyle(icon).color === accent || 'the chosen row icon is ' + getComputedStyle(icon).color + ', not the accent ' + accent;
     })()`,
   },
-  // (v50, the user 09/11: "just scale one structure by its ratio")
+  // (v50, one structure, scaled by its ratio)
   {
     id: 'ui-scale',
     rule: 'zoomed to the window, the frame still fills it exactly: --app-h times the zoom is the window height (heights come from the frame, never from vh)',
@@ -2128,7 +2127,7 @@ export const RULES = [...PANEL_RULES,
     })()`,
   },
   {
-    // (v85, CRM 23/11, approved by the user: "do it now") a floating layer - an open drawer, an open dialog's body, an open menu -
+    // (v85, CRM 23/11, approved by the user) a floating layer - an open drawer, an open dialog's body, an open menu -
     // is a surface over the page: its fill nearly opaque, or what is behind it blurred. CRM's member drawer read through to the
     // page on frame 1.43.2 (the glass theme's paper colour, 7 % white, without a blur), fixed in frame 1.43.4
     id: 'layer-solid',
@@ -2302,7 +2301,7 @@ export const RULES = [...PANEL_RULES,
           // a part of several blocks (a heading, a person's line, a table) is read block by block, through plain wrappers
           let blocks = [...part.children].filter(shown);
           while (blocks.length === 1 && !isLeaf(blocks[0]) && !blocks[0].matches('table, .table-responsive, .table-window, .table-scroller, .matrix-frame, svg') && blocks[0].children.length) blocks = [...blocks[0].children].filter(shown);
-          // (v78, the user 16/11: "from the padding edge to the text, and the matrix frame too") a table stands in a framed box of its own: the box,
+          // (v78, measured from the padding edge to the text, and to the matrix frame too) a table stands in a framed box of its own: the box,
           // not its words, keeps the room from both edges of the panel (its words stand --table-pad inside it, table-edges)
           // (the page card's own body may carry .table-scroller: it is the panel's body, never a table's box)
           const TBOX = ':is(.table-responsive, .table-window, .table-scroller, .list-window, .matrix-frame):not(.page-card-body), :is(.card, .card-body, .page-card-body, [class*="dom-page"]) > :is(table, .table), :is(.card-body, .page-card-body, [class*="dom-page"]) > div:not(.page-card-body, [class*="dom-page"], .card, .row):has(> table), :is(.rp-body, [data-rp-body]) > div:not(.card, .row):has(> table)';
@@ -2440,8 +2439,8 @@ export const PROBES = [
       return true;
     })()`,
   },
-  // (v99, the requester 27/11 through the system-manager repo: "the pointer light I just checked is gone, did the check not
-  // see it? every effect needs a check too") the White tone set the light to transparent and a page's cards had lost the
+  // (v99, the pointer light was gone and no check saw it: every effect needs a check too) the White tone set the light to transparent and a page's
+  // cards had lost the
   // class, and no rule ever moved the pointer: the probe moves it over each effect as a person does and measures what it does
   {
     id: 'fx-alive',
@@ -2457,8 +2456,8 @@ export const PROBES = [
       const alpha = c => { const p = c.replace(/^rgba?\\(|\\)$/g, '').split(/[\\s,\\/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
       try {
         const sheen = [...document.querySelectorAll('.sheen')].find(shown);
-        // (v109, the user 1/12 through the system-manager repo: "the pointer light must be the top layer; it vanishing over a gap
-        // is wrong") from frame 1.50.5 the light is ONE layer over the whole page (.g-spot): it follows the pointer over a
+        // (v109, the pointer light is the top layer and does not vanish over a gap) from frame 1.50.5 the light is ONE layer over the whole page
+        // (.g-spot): it follows the pointer over a
         // card and over the gap beside it, stands above every part shown and takes no pointer. A frame before 1.50.5 (no .g-spot)
         // is measured the old way, on the card's own ::after.
         const spot = document.querySelector('.g-spot');
@@ -2473,7 +2472,7 @@ export const PROBES = [
             const hit = cand.find(([x, y]) => x < innerWidth - 2 && y < innerHeight - 2 && !(document.elementFromPoint(x, y) || document.body).closest('.card, .sheen'));
             if (hit) { points.push(['in the gap beside ' + name(c), hit[0], hit[1]]); break; }
           }
-          // (v110, the user 1/12: "the light is off the centre of the mouse" - frame 1.50.5 wrote the pointer's screen px into a layer
+          // (v110, the light was off the centre of the mouse - frame 1.50.5 wrote the pointer's screen px into a layer
           // of the zoomed page, so the light stood off the pointer by the zoom, and v109 compared --mx with clientX and saw nothing)
           // the centre of the light is measured ON SCREEN: the layer's left edge plus --mx scaled from the page's px to the
           // screen's (its rect width over its own width), within 2 px of the pointer; a screen the page is not zoomed on is
@@ -2542,7 +2541,7 @@ export const PROBES = [
       } finally { rest(); }
     })()`,
   },
-  // (v91, the user 25/11 through Dashboard: "popovers and dialog boxes always stand on the top layer") the layers of the frame stand in
+  // (v91, popovers and dialog boxes always stand on the top layer) the layers of the frame stand in
   // their order, and every menu or popover opened from the head is seen over anything of the page: a cover at the focus layer
   // (the highest a page may reach) laid over what an opener opens never hides it
   {
@@ -2594,8 +2593,8 @@ export const PROBES = [
       return out.length ? out.join(' | ') : true;
     })()`,
   },
-  // (v90, the user 25/11: "every colour of the scrollbar, the buttons when on, the tables … is a fixed colour … choosing a theme must
-  // change all of it, not only the background picture") the page is seen under two tones: every accent surface of the page shows a different colour
+  // (v90, the colours of the scrollbar, of the buttons when on and of the tables were fixed; choosing a theme changes all of it, not only the
+  // background picture) the page is seen under two tones: every accent surface of the page shows a different colour
   // in each - one that keeps its colour is written as a literal (Rule_Gate_77_ColoursFromTheme). A frame older than 1.44.0, whose
   // tones change only the wallpaper, is not asked.
   {
@@ -2635,8 +2634,8 @@ export const PROBES = [
       return still.length ? 'these keep one colour whatever the tone (a colour written as a literal): ' + still.slice(0, 5).map(name).join(', ') : true;
     })()`,
   },
-  // (v64, the user 12/11: "the checker must also check that the filter, the search and every control cluster really work, so the repos find
-  // and fix it themselves") every control of row 2 is pressed as a person would and must do what it says; the page is left as it was
+  // (v64, the checker also proves that the filter, the search and every control cluster really work, so each repo finds and fixes them itself) every
+  // control of row 2 is pressed as a person would and must do what it says; the page is left as it was
   {
     id: 'bar-works',
     rule: 'every cluster of row 2 works when pressed: refresh asks the server again (a request within 8 s); the glossary opens its dialog with its words and Escape closes it (or it stands turned off with no words); the filter button opens its popover, which holds filters, and Escape closes it; the filter box filters what the page shows (a text no row holds leaves no row or the empty state, clearing it gives every row back); the short / long switch of the tabs changes them or offers the ways out; the page is left as it was',
@@ -2689,8 +2688,8 @@ export const PROBES = [
           if (!(await until(() => pop.hidden || !shown(pop), 2000))) out.push('Escape left the filter popover open');
         }
       }
-      // filter box: a text no row holds empties the list; clearing gives the rows back. (v71, the user 14/11: "on many pages
-      // the filter box is a fake, nothing can be typed ... the search button must really work, never a fake one") a box shown takes typing - a disabled
+      // filter box: a text no row holds empties the list; clearing gives the rows back. (v71, on many pages the filter box was a fake that took no
+      // typing; the search button must really work) a box shown takes typing - a disabled
       // or read-only box is a fake - and typing changes what the page shows: its table rows or its chart items
       for (const b of document.querySelectorAll('#page-search input, .page-toolbar .page-search input')) {
         if (shown(b) && (b.disabled || b.readOnly)) out.push('the filter box "' + (b.placeholder || b.getAttribute('aria-label') || '') + '" takes no typing - a fake box: give the page a search or show no box');
@@ -2770,7 +2769,7 @@ export const PROBES = [
       return out.length ? out.join('; ') : true;
     })()`,
   },
-  // (v88, the user 25/11 through the system-manager repo: "is the English-Vietnamese gate missing?" - the dictionaries were only compared key
+  // (v88, the English-Vietnamese gate had missed it - the dictionaries were only compared key
   // for key, and no check ever looked at a page in English) the page is switched to English with the frame's own language
   // buttons, its words are read, and it is switched back
   {

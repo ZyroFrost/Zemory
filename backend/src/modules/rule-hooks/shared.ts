@@ -153,6 +153,17 @@ function viBare(text) {
 }
 `;
 
+/** The messages a `git commit` command carries. */
+export const COMMIT_MESSAGES = String.raw`function commitMessages(cmd, root) {
+  if (!/\bgit\b[^\n]*\bcommit\b/.test(cmd)) return [];
+  const out = [];
+  for (const m of cmd.matchAll(/(?:^|\s)-m\s*(?:"((?:\\"|[^"])*)"|'([^']*)')/g)) out.push(m[1] || m[2] || "");
+  const f = /(?:^|\s)(?:-F|--file)\s+("[^"]+"|'[^']+'|\S+)/.exec(cmd);
+  if (f) { try { out.push(fs.readFileSync(path.resolve(root, f[1].replace(/^["']|["']$/g, "")), "utf8")); } catch {} }
+  return out;
+}
+`;
+
 export { SECRET_VALUES } from "./secret-values.js";
 
 /** `folderOnly`: a rule only some sets carry (a department rule) — a file harness, which gets every hook, does not get it. */

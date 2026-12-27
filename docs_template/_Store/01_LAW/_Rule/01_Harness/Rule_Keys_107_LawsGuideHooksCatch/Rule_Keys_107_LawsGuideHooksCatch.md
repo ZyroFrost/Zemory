@@ -1,7 +1,7 @@
 ---
 id: Rule_107
 name: laws-guide-hooks-catch
-version: 2
+version: 3
 kind: judgment
 code: 01_Harness
 checked: [Rule_Gate_27_HarnessLanguage, Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_79_HarnessEdit, Rule_Gate_103_LawSpecFirst]

@@ -1,4 +1,4 @@
-// Rule_Gate_79_HarnessEdit Do 5 (the person 24/12, "ok duyệt cả 2"): the agent that writes "you approved / gave me / settled this" quotes the
+// Rule_Gate_79_HarnessEdit Do 5 (24/12): the agent that writes "you approved / gave me / settled this" quotes the
 // words they typed in the same line. An app repo, 23/12: the agent wrote "Bạn đã giao cho mình chọn, nên mình làm luôn" while its question was still
 // open, and the person had said nothing. A quote counts when the person typed it in this session, in one relayed into it, or in the session the
 // line names; whether those words approve that very thing is for the person to read, the machine judges no meaning.

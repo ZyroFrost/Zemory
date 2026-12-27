@@ -34,8 +34,7 @@ report đòi mà DW không đáp được.
   chứng minh. **Giá trị DW không có nhưng bản cũ giữ như một đầu vào gõ tay** (danh sách giá gõ tay) ⇒ mang giá trị của bản cũ
   sang, đánh dấu là mang sang; để trống là đổi luật nghiệp vụ, còn ước lượng thì vẫn cấm.
 - 🔴 **KHÔNG ép DW về hình dạng bảng cũ.** Viết `CASE WHEN`/`UNION ALL` để nặn `Fact_*` thành đúng
-  khung bảng cũ thì **phép kiểm mất nghĩa**. Nguyên văn *"m chỉnh sửa linh tinh rồi
-  việc check DW có tác dụng gì"*. Phải **kéo thẳng bảng gốc** rồi join qua khoá.
+  khung bảng cũ thì **phép kiểm mất nghĩa**: nguồn đã bị sửa cho vừa khung thì đối chiếu với DW không còn chứng minh gì. Phải **kéo thẳng bảng gốc** rồi join qua khoá.
 - 🔴 **KHÔNG "chuẩn hoá" chữ NGƯỜI ĐỌC THẤY.** Bản `Classic` chạy **hai tầng tên**:
   **trong model** (bảng · cột · measure · thư mục) theo **chuẩn mới**; **nhãn trên visual, tiêu đề, nhãn
   slicer** giữ **nguyên văn bản cũ**. Xung đột ⇒ **UI THẮNG** — đổi nhãn cho "đúng chuẩn" là làm bản mô
@@ -76,7 +75,10 @@ grep -lE '<mọi mục của legacy_sources, nối bằng |>' tables/*.tmdl   ->
 `DimStore <Tên công ty>`, và `DimStore_<ten_cong_ty>` trong lược đồ ngôn ngữ). Khớp theo **ranh giới từ**, đừng
 khớp chuỗi con.
 
-🔴 **Classic KHÔNG nhận luật chỉnh UI nào** *("classic là giữ nguyên thiết kế, ko có chuẩn chỉnh UI nào áp lên Classic hết" — tiêu đề Classic bị đổi font / viết hoa theo luật White rồi phải trả lại)*: font, cỡ, canh lề, viết hoa tiêu đề, bề rộng cột, màu, bố cục… giữ như bản cũ. Classic chỉ đổi lớp DỮ LIỆU (model → DW, measure, khoá nối). Cổng: mọi luật thiết kế White/Red (`title-font` · `title-case` · `row-wrap` · `header-wrap` · `narrow-table` …) bỏ qua `_Classic` / `_Legacy`.
+🔴 **Classic KHÔNG nhận luật chỉnh UI nào** *(Classic giữ nguyên thiết kế, không chuẩn chỉnh UI nào áp lên nó — tiêu đề
+Classic bị đổi font / viết hoa theo luật White rồi phải trả lại)*: font, cỡ, canh lề, viết hoa tiêu đề, bề rộng cột, màu, bố
+cục… giữ như bản cũ. Classic chỉ đổi lớp DỮ LIỆU (model → DW, measure, khoá nối). Cổng: mọi luật thiết kế White/Red
+(`title-font` · `title-case` · `row-wrap` · `header-wrap` · `narrow-table` …) bỏ qua `_Classic` / `_Legacy`.
 
 🔴 **Bảng và đường nối CHỈ theo DW** *(chuẩn DW sửa lại 13/10)*: mọi `Dim_/Fact_/Bridge_/Agg_` của model là
 bảng DW CÙNG TÊN (không bảng DAX tự dựng, không bảng ghép tay); mọi relationship đi đúng khoá ngoại DW có. DW thiếu bảng / khoá

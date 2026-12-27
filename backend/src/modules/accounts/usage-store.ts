@@ -1,6 +1,6 @@
 /**
- * The last good usage reading of each Claude account, kept in Global Memory's database (16/12, the person: "a small table in the
- * same system as GM", not a loose JSON file): table `account_usage`, one row per account, written on every good read and loaded
+ * The last good usage reading of each Claude account, kept in Global Memory's database (16/12, a small table in the same system as GM, not a loose
+ * JSON file): table `account_usage`, one row per account, written on every good read and loaded
  * when the daemon first asks, so a restart or a failed read never blanks a row. Usage figures only - no token, no e-mail. Its
  * statements are named in the query set (`Q.accountUsage*`); the table is created on first use, as vecship.ts does its own.
  * Second machine (harness-sync-path): REBUILT there, not carried - each machine reads its accounts' usage from the API itself

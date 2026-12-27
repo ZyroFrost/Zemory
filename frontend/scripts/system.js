@@ -5,8 +5,8 @@
     {k:'memory',grp:'f.grpCore',n:'Memory & recall (FTS5)',kind:'check',feat:'memory',to:'gmem:mem',doc:'f.doc.memory'},
     {k:'vector',grp:'f.grpCore',n:'Vector index (semantic)',kind:'stat',to:'gmem:mem',probe:'vector',doc:'f.doc.vector'},
     {k:'hybrid',grp:'f.grpCore',n:'Hybrid search',kind:'toggle',to:'recall:find',ep:'/set-hybrid',get:function(m){return !!m.hybrid;},doc:'f.doc.hybrid'},
-    // `hidden`: the engine stays (CLI/MCP/env ZEMORY_RERANK can still turn it on) but is NOT laid out in the UI — user 2026-08-29:
-    // *"rerank is not used, just hide it"*. The entry is kept so the `checks-probes` gate and `/check?feature=rerank` stay whole.
+    // `hidden`: the engine stays (CLI/MCP/env ZEMORY_RERANK can still turn it on) but is NOT laid out in the UI — 2026-08-29: rerank is not used, so
+    // it is hidden. The entry is kept so the `checks-probes` gate and `/check?feature=rerank` stay whole.
     {k:'rerank',grp:'f.grpCore',n:'Rerank (cross-encoder)',kind:'toggle',ep:'/set-rerank',get:function(m){return !!m.rerank;},probe:'rerank',doc:'f.doc.rerank',hidden:true},
     {k:'digest',grp:'f.grpCore',n:'Session digest',kind:'stat',to:'gmem:mem',doc:'f.doc.digest'},
     {k:'graph',grp:'f.grpCore',n:'Graph (code · docs)',kind:'nav',to:'projects',doc:'f.doc.graph'},
@@ -24,7 +24,7 @@
     // plan/21 — an OFFICIAL row since 2026-09-09. The colour follows "NEWLY dead since the baseline", not the total
     // dead count: prose about a rejected design was dead from birth, not a rotten entry. Warning = a path
     // newly dead after the baseline = a folder just moved/renamed while the docs still point at the old name.
-    // `watch`: the watch switch (user 2026-09-10: "add a toggle to turn this whole detection feature on and off") — off ⇒ the row is
+    // `watch`: the watch switch (2026-09-10: add a toggle to turn this whole detection feature on and off) — off ⇒ the row is
     // Off, out of Health, the chip/badge quiet, the daemon skips the sweep; a CLI typed by hand still runs. The shared shape for a check row with a switch.
     {k:'paths',grp:'f.grpHarness',n:'f.paths',kind:'check',feat:'paths',to:'__std',watch:{ep:'/set-paths-watch',key:'pathsWatch'},doc:'f.doc.paths'},
     // Leftover processes (the person 2026-09-12): the row only counts; the button or the 6 h sweep closes them.
@@ -57,8 +57,8 @@
     if(f.k==='harness'){var docs=s.docs||[],n=docs.filter(function(x){return x.ok;}).length;return {on:docs.length&&n===docs.length?'on':'warn',txt:n+'/'+(docs.length||0)};}
     return {on:'dim',txt:'—'};
   }
-  /** The "Go to" button — a `to` means a button, whatever kind the row is (user 2026-09-17: *"every
-   *  feature has a go-to pointing at exactly the settings or information page of that feature"*).
+  /** The "Go to" button — a `to` means a button, whatever kind the row is (2026-09-17: every feature has a go-to pointing at exactly the settings or
+   * information page of that feature).
    *  A row with NO other home — its switch sits right on this row — deliberately has no button:
    *  a button taking people back to exactly where they stand is a lying button. */
   function sysGoto(f){
@@ -67,8 +67,8 @@
   function sysAction(f){
     if(f.k==='digest'){var m=Z.mem||{},d=((m.info&&m.info.tables)||[]).find(function(x){return x.name==='session_digest';}),has=d&&d.rows>0;
       return '<button class="btn '+(has?'sm':'primary sm')+'" data-sys-digest="1">'+(has?'↻ '+t('sys.buildMissing'):'⚙ '+t('sys.buildNow'))+'</button>';}
-    // The switch is NO longer here (user 2026-09-10: *"the toggles will show right at the right edge of the list panel… replacing the on button
-    // in the detail panel"*) — see `sysSwitch()`. Two places controlling one state are two places to drift.
+    // The switch is NO longer here (2026-09-10: the switches stand at the right edge of the list panel and replace the button in the detail panel) —
+    // see `sysSwitch()`. Two places controlling one state are two places to drift.
     if(f.kind==='toggle'||f.kind==='auto')return '';
     if(f.kind==='check'){var w=f.watch?((Z.mem||{})[f.watch.key]!==false):null;
       if(w===false)return '';
@@ -106,8 +106,8 @@
     box.innerHTML=order.map(function(g){
       return '<div class="sys-grp">'+stdEsc(t(g))+'</div>'+groups[g].map(function(f){
         var s=sysStatus(f);tot++;if(s.on==='on')okN++;else if(s.on==='warn'||s.on==='off'){warnN++;warnNames.push(t(f.n));}
-        // BADGE = ONE status vocabulary (Healthy · On · Off · ⚠), uniform on every row (user 2026-08-29:
-        // *"just on and healthy, the vector or embed numbers are side information"*). Figures/detail (pending · sessions ·
+        // BADGE = ONE status vocabulary (Healthy · On · Off · ⚠), uniform on every row (2026-08-29: on and healthy is enough, the vector or embed
+        // numbers are side information). Figures/detail (pending · sessions ·
         // linked · 6/6) became small grey text AFTER the name — side information in a side place.
         var word=badgeWord(s.on,f),info=(s.txt&&s.txt!==word)?'<span class="sxi">'+stdEsc(s.txt)+'</span>':'';
         return '<div class="sys-li'+(f.k===sysSel?' on':'')+'" data-sysfeat="'+f.k+'"><span class="pill '+pillFor(s.on)+'" style="flex:0 0 auto;min-width:56px;text-align:center">'+stdEsc(word)+'</span><span class="sxn">'+stdEsc(t(f.n))+info+'</span>'+sysSwitch(f)+'</div>';
@@ -274,7 +274,7 @@
   // ── Chip ④ REPO GATES (user 2026-10-07): whether a repo RUNS its gates. It follows EVERY refresh path of chip ② (boot · language
   //    change · the 10′ beat) by being called from refreshHarnessUpdates itself — a second list of call sites is a list that will forget.
   var GATES=null,MACHINES=[];
-  // Every machine's rows in one list (user 26/11: "merge in the PC's repos too"): this machine's as measured here, the other machine's as
+  // Every machine's rows in one list (26/11: merge in the PC's repos too): this machine's as measured here, the other machine's as
   // it last published them (docs/machine-gates.ts), each tagged with its host and the time it measured.
   function allGateRows(){
     var out=(GATES||[]).slice();
@@ -300,7 +300,7 @@
     // swallowing it made "Recheck gates" look finished when the check never ran.
     }).catch(function(e){if(fresh)throw e;});
   }
-  // One checklist row per repo, four checks (user 2026-10-07: "check it as a checklist per repo"). A ✗ cell says in a
+  // One checklist row per repo, four checks (2026-10-07: check it as a checklist per repo). A ✗ cell says in a
   // word what is missing; the full sentence (gateLines) is its tooltip. Repos with gaps first.
   function gateCells(g){
     var ok=function(txt,tip){return {ok:true,txt:txt||'✓',tip:tip};},no=function(txt,tip){return {ok:false,txt:'✗ '+txt,tip:tip};},na={na:true,txt:'—'};
@@ -384,17 +384,17 @@
       // Kept so the Projects screen marks the RIGHT card of an off-standard repo — an orange dot on the rail that leads to no
       // card standing out is "jumping in with nothing said" (user 2026-08-29).
       Z.updStale=stale;
-      // NEWLY DEAD paths per repo (plan/21 §2.3) — the same source /harness-updates, the same chip (user decision 2026-09-10:
-      // "there is already a badge checking repos against the standard, use that one"). The sweep watches 17 repos but the Features row only speaks of
+      // NEWLY DEAD paths per repo (plan/21 §2.3) — the same source /harness-updates, the same chip (2026-09-10: a badge that checks repos against the
+      // standard is there already, so that one is used). The sweep watches 17 repos but the Features row only speaks of
       // the daemon's project — Dept_LOG newly dead while the UI was silent (measured 2026-09-10). Kept for the dialog + Projects cards to share.
       var dead=(r&&r.deadPaths)||[];Z.updDead=dead;
-      // "Cannot conclude" goes along, with NO colour change — but it must show (user 2026-09-17: "if it cannot detect, say it cannot detect").
+      // "Cannot conclude" goes along, with NO colour change — but it must show (2026-09-17: if it cannot detect, say it cannot detect).
       Z.updUnproven=(r&&r.unprovenPaths)||[];
       var app=r&&r.appUpdate;UPD_APP=app||null;UPD_AHEAD=(r&&r.appAhead)||null;UPD_LAST=(r&&r.appLastUpdate)||null;UPD_CHECK=!(r&&r.repoStdCheck===false);
       // TWO INDEPENDENT FACTS, TWO CHIPS — no early `return` any more. The old version put "new zemory build" first then
       // quit, so with a new build AND an off-standard repo the repo half VANISHED from the rail; the user hit
       // exactly that case on the PC and did not know which update was needed (2026-09-09). Both chips
-      // ALWAYS show (user 2026-08-29: *"it must be green when nothing is wrong any more"*), orange when there is work.
+      // ALWAYS show (2026-08-29: it is green once nothing is wrong any more), orange when there is work.
       function paint(chip,nEl,subEl,warn,title,sub){
         chip.style.display='';
         chip.classList.toggle('warn',!!warn); // the icon changes colour along — a folded rail keeps only the icon
@@ -492,7 +492,7 @@
     var btn=e.target;btn.disabled=true;btn.textContent='…';
     var i=0,okN=0;
     function next(){
-      // Re-measure, then REDRAW the open box from the fresh numbers (user 2026-10-08: "after clicking it updates right away") —
+      // Re-measure, then REDRAW the open box from the fresh numbers (2026-10-08: it updates at once after the click) —
       // repainting only the rail chip left the stale list standing in the box.
       if(i>=picks.length){var note=t('upd.applied2').replace('{n}',okN).replace('{m}',picks.length);btn.textContent=note;
         zGet('/harness-updates?fresh=1').then(function(){if(zid('updApplySel'))updDialogStd(note);else refreshHarnessUpdates();});return;}
@@ -512,8 +512,8 @@
     }
     next();
   });
-  // TWO SEPARATE dialogs for two separate jobs (user 2026-09-09: *"the notice that repos are on the standard is
-  // a different thing"*). Merged, one box must tell two stories of different levels in one frame, and the reader
+  // TWO SEPARATE dialogs for two separate jobs (2026-09-09: the notice that repos are on the standard is a different thing). Merged, one box must
+  // tell two stories of different levels in one frame, and the reader
   // does not know what the "Update now" button is updating — the tool or the repos.
   /** ① The zemory build on THIS machine: what runs · what is new on the shared channel · the self-update button. */
   function updDialogApp(){
@@ -565,7 +565,7 @@
   }
   /** ② The harness standard of THE REPOS: which repos are still old, tick to apply, and whether the repo round check is switched on. */
   function updDialogStd(note){
-    // TAKE FRESH NUMBERS before drawing (user 2026-09-17: *"it is fixed, the app must update itself to be right"*). The old version drew
+    // TAKE FRESH NUMBERS before drawing (2026-09-17: once it is fixed, the app corrects itself). The old version drew
     // from the `Z.updDead` of the previous poll — the poll beat is 10′, so fixing with the CLI then opening the box still showed old numbers.
     // `/harness-updates` reads `deadPaths` straight from state, no cache ⇒ one call is enough. A network miss ⇒
     // draw with the numbers at hand (fail-open), never an empty box.
@@ -588,7 +588,7 @@
     }
     refreshHarnessUpdates().then(draw,draw);
   }
-  // FIX PROPOSALS for dead paths (plan/21 §5.6, user 2026-09-10: "propose + tick + Apply"): each .fixbox asks
+  // FIX PROPOSALS for dead paths (plan/21 §5.6, 2026-09-10: propose + tick + Apply): each .fixbox asks
   // /paths-fix?root= (running the monitor ~0.5 s/repo, so asked only when the dialog opens, only for repos with newly dead paths). A unique target
   // ⇒ an "old → new" line + a checkbox (ticked by default); none ⇒ say plainly "fix by hand". The Apply click = permission to write.
   function loadFixProposals(){
@@ -687,7 +687,7 @@
       :line('✓ '+t('upd.deadNoneVerified'));
     // ② CANNOT CONCLUDE (plan/21 §2.3b) is a SECTION level with ① ⇒ goes through `hdr` itself to get
     // the rule + the breathing space like every other section (§F9). A home-made bare title sticks to the section above,
-    // and the reader merges them into one block (user 2026-09-17: *"there must be a separator line before this line"*).
+    // and the reader merges them into one block (2026-09-17: there must be a separator line before this line).
     if(uu.length)repos+=hdr('upd.unprovenHdr',uu.length,false)
       +'<div style="font-size:12.5px;margin-top:2px">'+uu.map(function(x){var smp=(x.sample||[]).join(' · ');
         return '<div style="padding:3px 0"><div style="display:flex;align-items:center;gap:8px">⚪ <b>'+stdEsc(x.name)+'</b> <span style="font-size:12px">'+stdEsc(t('upd.unprovenRow').replace('{n}',x.unproven))+'</span></div>'
@@ -695,7 +695,7 @@
       +'<div class="muted" style="font-size:11px;margin-top:4px">'+stdEsc(t('upd.unprovenHint'))+'</div>';
     // HAND TO THE AGENT — built from THE numbers just measured (which repos · how many paths · which samples), not a generic template.
     // ONE prompt for both sections, and NO separate rule: it is the tail of the section right above, not a third section
-    // (user 2026-09-17: *"the prompt in here, this line part too, because it is one continuous block"*).
+    // (2026-09-17: the prompt and this line belong to one block).
     if(dd.length||uu.length)repos+='<div style="margin-top:10px">'
       +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">'
       +'<b style="font-size:12px">'+stdEsc(t('fix.promptH'))+'</b>'

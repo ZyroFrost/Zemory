@@ -30,8 +30,8 @@ import { lmstudioAdapter } from "./lmstudio.js";
 import type { Adapter } from "./types.js";
 
 /**
- * CONNECT-ONLY web platforms added 2026-09-12 (user: *"add the full set of sources of the AIs people
- * commonly use, both web and local… only create the connection path, don't connect them up front"*). They are there so a user WHO HAS an
+ * CONNECT-ONLY web platforms added 2026-09-12 (the full set of sources people commonly use, web and local, with the path only and no connection made
+ * up front). They are there so a user WHO HAS an
  * account can click connect; this machine has no such accounts so the PULL path is not measured yet — see `webdeclared.ts`.
  * The declaration order here does not matter (matched by `signature`), but it must match `PLATFORMS` word for word:
  * the `web-platform-parity` gate compares the two sides and goes red if they differ.

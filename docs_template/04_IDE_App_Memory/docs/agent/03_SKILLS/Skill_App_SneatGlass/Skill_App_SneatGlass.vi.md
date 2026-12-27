@@ -1,5 +1,5 @@
 ---
-version: 156
+version: 157
 lang: vi
 ---
 
@@ -37,8 +37,9 @@ lang: vi
 - **Một khoảng chừa từ mép, từ trên xuống** (v75, 14/11): hàng 1, hàng 2 và nội dung mọi panel của trang (mỗi phần của
   thẻ - đầu, thân, bảng, chân) cách mép panel đúng khoảng của khung `--frame-pad` (16 px) - không dính mép, không lệch hàng
   với phần khác. Phần cố ý canh giữa (trạng thái trống) và mép phải của phần cuộn ngang thì không xét. App không tự đặt khoảng
-  riêng cho panel: dùng token của khung. Bảng được đo theo khung viền của nó (v78, 16/11: "từ mép padding tới chữ và
-  khung matrix luôn"): khung cách hai mép panel đúng khoảng đó, chữ cột đầu cách khung `--table-pad` (.75rem) - tức 28 px từ mép
+  riêng cho panel: dùng token của khung. Bảng được đo theo khung viền của nó (v78, 16/11: đo từ mép lề tới chữ, và tới
+  khung của matrix): khung cách hai mép panel đúng khoảng đó, chữ cột đầu cách khung
+  `--table-pad` (.75rem) - tức 28 px từ mép
   panel. Panel đặt bảng trong khối thân riêng (`.card > .rp-body` hoặc `[data-rp-body]`) cũng đo như vậy (v79, 16/11); khối chỉ bọc đúng một khung bảng cũng vậy, kể cả panel trần không có `.card` (v80, 17/11). Chỉ đọc thứ nằm trọn trong cửa sổ; một thứ bị mép trên hay đáy cửa sổ cắt thì bỏ luôn cả hàng của nó (v103, Automation 28/11 ở D4: icon một hàng thò 2 px qua đáy, chữ còn nguyên nên hàng bị đọc ở 66 px). Mép đọc được kéo lại tới khi đứng
   yên: thứ bị mép mới cắt cũng kéo cả hàng ra (v106, Automation 30/11 ở D4: kéo một lần dừng ở dòng chữ thứ hai, icon bị bỏ, tên
   vẫn được đọc). [pad-even]
@@ -58,19 +59,20 @@ lang: vi
   3 s sau vẫn giữ và không báo lỗi. App không đổi đường hay chặn lời gọi của khung (`/api/auth/*`, `/api/apps`,
   `/api/notifications`, `/api/health`); probe live lưu và đọc bằng fetch sạch nên lớp bọc fetch của app không làm lệch.
   [settings-save-works]
-- **Chọn tông là đổi cả trang** (v90, người dùng 25/11: "chọn theme phải đổi toàn bộ ko chỉ cái ảnh nền"; khung 1.44.0): mỗi tông
+- **Chọn tông là đổi cả trang** (v90, chọn theme là đổi toàn bộ, không chỉ ảnh nền; khung 1.44.0):
+  mỗi tông
   mang cặp màu nhấn riêng, nên nút đang bật, switch đang bật, link, tab và kiểu xem đang chọn, vạch đầu bảng, dòng rê chuột và
   dòng đang chọn, thanh cuộn đều đổi theo, cả sáng lẫn tối (skill app-glass, token). Không màu nào của trang được viết cứng
   (Rule_Gate_77_ColoursFromTheme). [theme-follow: probe xem trang dưới hai tông, Ocean và Sunset]
 - **Nút hàng 1 có khung** (v42): nút ứng dụng và chuông là
   ô vuông mang khung của thanh (nền, viền, bo góc kit), cao bằng ô tìm; khi mở thì sáng như nút lọc. [head-framed] **Ô tìm là một phần ba
-  giữa của hàng 1** (v89, người dùng 25/11: "chỉnh lại cái search này vào giữa cho cân bằng", thay một phần ba ở cuối của v51): từ máy
+  giữa của hàng 1** (v89, ô tìm nằm ở giữa cho cân, thay một phần ba ở cuối của v51): từ máy
   tính (1200 px) trở lên, hàng 1 chia ba phần của thanh trên cùng - đường dẫn, ô tìm có tâm trùng tâm thanh, dãy nút kết thúc ở
   cuối hàng, các nút cách nhau đúng khoảng cách của thanh trang. Ô tìm lấp đúng một phần ba giữa; khi đường dẫn cần thêm chỗ để
   đọc đủ thì ô co đều từ hai đầu, vẫn ở giữa, nhỏ nhất 14rem; đường dẫn dài hơn nữa thì đẩy ô (ở 14rem) sang phải. Từ 768 px tới cỡ máy
   tính, hàng 1 vẫn là hàng đó: đường dẫn, ô tìm ở giữa, lời chào và dãy nút; đường dẫn và lời chào co thành "…" trước. [row1-thirds]
   **Đường
-  dẫn ngăn bằng mũi tên của kit,** không bao giờ là "/" gõ tay ("cái path nên thành >"). [crumb-chevron]
+  dẫn ngăn bằng mũi tên của kit,** không bao giờ là "/" gõ tay. [crumb-chevron]
 - **Cái đang chọn thì sáng, phần còn lại mang khung xám** (v42): mọi tab trong hàng có khung khi chưa chọn; tab đang chọn, kiểu xem đang
   chọn và công cụ đang bật được tô màu nhấn (chữ trắng), và một vệt sáng chạy qua cái vừa chọn,
   một lần (FX: sheen; tắt theo hiệu ứng con trỏ (`html.fx-off`), không theo chế độ giảm chuyển động). [chosen-lit] (v113, Infrastructure 1/12) Phép kiểm chỉ so dòng menu đang chọn với một dòng khác khi cả hai đã đổi màu xong. **Hàng menu của trang đang mở giữ đúng kiểu chọn của mẫu** (v50): đứng trên viên kính trắng (màu glass-strong), chữ màu chữ thường,
@@ -105,11 +107,11 @@ lang: vi
   của khung), chữ cột đầu cách khung `--table-pad` (v78). Bảng của trang
   bảng nằm thẳng trong thân thẻ trang, không bao giờ bọc trong thẻ con; bảng trong panel của board (một thẻ con) giữ lề 1rem của
   thẻ đó (v47, Dashboard 09/11). [table-edges] [card-inset]
-- **Dải tab các trang cùng nhóm** (v46, Dashboard 08/11 - "khu vực tab phải là khu vực tách rời, ko được load lại…
-  gần như là panel khung dòng thứ 3… nó cũng phải neo"): app gom nhiều trang dưới một hàng menu thì bật dải tab của khung
+- **Dải tab các trang cùng nhóm** (v46, Dashboard 08/11 - khu vực tab tách rời, không nạp lại, gần như một panel dòng thứ 3,
+  và cũng neo): app gom nhiều trang dưới một hàng menu thì bật dải tab của khung
   (`pageHead`); dải nằm trên trang và ngoài trang - đổi tab chỉ đổi trang - neo trên đầu; dải là phần trên của thẻ trang, cùng
   một khối kính, ngăn với trang bằng một đường kẻ mờ, không bao giờ thành panel rời (v48); thấp và gọn, không bao giờ rộng hơn thẻ; mọi tab cách nhau đúng một khoảng,
-  bằng lề hai đầu dải ("phải cách bằng với padding 2 đầu chứ"); tab của trang đang mở sáng nhờ viên trượt từ tab trước; tab không vừa một dòng gom vào
+  bằng lề hai đầu dải ; tab của trang đang mở sáng nhờ viên trượt từ tab trước; tab không vừa một dòng gom vào
   "Thêm (n)", tab đang mở luôn trên dòng (không để tab xuống 3 dòng). [page-tabs] **Một cài đặt cho cách xem các trang cùng
   nhóm** (v56), Cài đặt > Bố cục: Tab từng trang (mặc định, cho người mới ở mọi màn hình) · Cuộn dài (mọi trang của nhóm nối thành
   một trang dài, chỉ ở app có kiểu này) · Không tab; cuộn dài và không tab đều không hiện dải - trang dài không cần tab, và app
@@ -127,7 +129,7 @@ lang: vi
   `.page-info` ((v148) khu này không có mặc định: chỉ app cần nhiều thông tin cạnh trang, như app đối chiếu, mới có và khai bằng
   `<html data-page-info>`; trang báo cáo nói kỳ bằng bộ lọc, ngày dữ liệu để trong chú thích của thẻ số; trang của một bản ghi
   được ghi tên bản ghi đó) [info-declared] - rồi cụm tab khi nó đứng ở hàng 2; khu thông tin cách khu nút bằng khe của hàng và một vạch ngăn mờ, cụm tab tách
-  chỉ bằng khung riêng của nó - trước nó chỉ có khe của hàng, không thêm vạch ngăn và đệm riêng (v60: "nó bị cách tới 2 lần");
+  chỉ bằng khung riêng của nó - trước nó chỉ có khe của hàng, không thêm vạch ngăn và đệm riêng (v60: khoảng cách từng bị nhân đôi);
   không chữ nào nằm lẫn giữa các nút. **Hàng 2 quản lý theo cụm** (v62, 11/11): các nút của trang đứng liền nhau trong MỘT
   cụm có khung và tay nắm, tin của trang trong một cụm có khung, tay nắm và mép kéo để thu ngắn (chữ dư thành "…"), cụm tab là cụm
   thứ ba; người dùng kéo tay nắm để dời cả cụm sang chỗ khác trong ba cụm, hoặc kéo một mục để đổi chỗ trong chính cụm của nó
@@ -138,19 +140,23 @@ lang: vi
   về tab đang mở và "Thêm (n)", hoặc bung mọi tab (mặc định); lựa chọn của từng người, giữ riêng từng nhóm, cũng là lựa chọn ở
   Cài đặt > Bố cục. Ở hàng 2 cụm không bao giờ đè cụm tìm hay bộ lọc ghim: chỉ bung khi mọi tab vừa phần còn lại, không thì giữ gọn
   và đề xuất "Đưa xuống hàng 3 và bung" hoặc "Giữ gọn ở hàng 2". [tabs-style] **Làm mới và Chú thích đứng đầu cụm nút của mọi
-  trang** (v63, 12/11: "khung chuẩn của nút riêng phải luôn có nút refresh với chú thích glossary đi kèm"): khung vẽ cả hai
+  trang** (v63, 12/11: cụm nút riêng luôn có nút Làm mới, kèm nút Chú thích): khung vẽ cả hai
   đầu cụm nút ở mọi trang; app truyền cách tải lại (`onRefresh`) và thuật ngữ (`glossary`), không tự vẽ nút làm mới hay chú thích
-  riêng; chưa có thuật ngữ thì nút chú thích tắt. [page-std-tools] **Cụm tìm là cụm thứ tư** (v64, 12/11: "khu vực filter
-  search tính là 1 khu vực riêng thứ 4"): có khung và tay nắm như các cụm kia; mặc định (và khi để tự động) neo ở mép phải của hàng
-  ("mặc định nó dính vào đó… khi người dùng kéo thì vẫn dc"); người dùng kéo cả cụm sang chỗ khác, và kéo từng bộ lọc ghim thả lên bộ
-  khác để đổi thứ tự, như tab ("kéo dc từng khung filter giống tab"). Mọi người mở hàng 2 theo thứ tự **tab, nút trang, tin trang, cụm
-  tìm** cho tới khi tự kéo ("mặc định… luôn là tab, nút trang, thông tin, filter… khi nào người dùng kéo mới đổi"). **Bộ lọc ghim không bao giờ tràn sang cụm khác**: mỗi bộ lọc trên thanh giữ bề rộng còn bấm được ("1 khung filter
-  nhỏ xíu cũng ko bấm vào dc"); các bộ lọc ghim đầu tiên vừa chỗ thì đứng đó, phần còn lại chờ trong popover; đo bằng px của trang
+  riêng; chưa có thuật ngữ thì nút chú thích tắt. [page-std-tools] **Cụm tìm là cụm thứ tư** (v64, 12/11: khu vực lọc và tìm
+  là khu vực riêng thứ 4): có khung và tay nắm như các cụm kia; mặc định (và khi để tự động) neo ở mép phải của hàng
+  (mặc định dính ở đó, người dùng vẫn kéo đi được); người dùng kéo cả cụm sang chỗ khác, và kéo từng bộ lọc ghim thả lên bộ
+  khác để đổi thứ tự, như tab (kéo được từng khung lọc, như tab). Mọi người mở hàng 2 theo thứ tự **tab, nút trang, tin trang, cụm
+  tìm** cho tới khi tự kéo (thứ tự này giữ nguyên tới khi người dùng kéo). **Bộ lọc
+  ghim không bao giờ tràn sang cụm khác**: mỗi bộ lọc trên thanh giữ bề rộng còn bấm được (khung lọc quá nhỏ thì không bấm
+  vào được); các bộ lọc ghim đầu tiên vừa chỗ thì đứng đó, phần còn lại chờ trong popover; đo bằng px của trang
   nên mỗi cỡ hiển thị có số riêng của nó. [seek-cluster] Cụm không có gì để hiện thì ẩn, không bao giờ là khung trống. **Mọi
-  cụm phải chạy được khi bấm** (v64, 12/11: "bộ kiểm phải kiểm luôn filter và search và mọi cụm chức năng đều phải hoạt động
-  dc để các repo nó tự dò và sửa"): Làm mới gọi lại server, Chú thích mở danh sách thuật ngữ, nút lọc mở popover có bộ lọc, ô tìm
+  cụm phải chạy được khi bấm** (v64, 12/11: bộ kiểm phải thử cả lọc, tìm và mọi cụm chức năng, để từng repo tự dò và tự sửa):
+  Làm mới gọi lại server, Chú thích mở danh sách thuật ngữ, nút lọc mở popover có bộ lọc, ô tìm
   lọc được dòng (và mục của chart) và trả lại khi xoá chữ - ô đã hiện thì gõ được, không có ô giả bị khoá (v71, 14/11); trang không có gì để tìm thì không vẽ ô, luật thanh công cụ chỉ đòi ô ở trang có ô (v72), nút làm mới chỉ bấm khi lượt trước đã xong - nút còn bận tính là đã hỏi (v73), bấm xong thì phép kiểm chờ lượt đó xong tối đa 60 s rồi mới bấm cụm kế (v112, Dashboard 1/12, người dùng 2/12: trang làm mới lâu hơn 15 s làm ô lọc bị đo trên các dòng còn đang tải); thanh của lớp trong - hộp thoại, đầu thẻ (sasinShell.toolbar) - theo đúng vùng của hàng 2, luật inner-bar: mọi thứ nằm trong cụm, cụm nút từ trái, cụm tin sau đó, cụm tìm neo phải, mỗi loại một cụm, có khung, không chồng nhau, chữ chỉ trong cụm tin, ô lọc gõ được (v74, Reconcile 14/11, đã duyệt), nút gọn/dài đổi được tab - bài kiểm trình duyệt bấm từng cái trên mọi trang rồi để
-  trang như cũ. (v102, người dùng 27/11) **Một dòng, một cỡ:** mọi ô của một dòng bảng, chữ lẫn số, cùng một cỡ chữ; cài đặt cỡ phóng cả bảng, không bao giờ chỉ riêng số. [row-one-size] (v101) Danh sách vẽ thành lưới thẻ thì gắn `data-item` lên từng thẻ, để ô lọc được đo trên các thẻ như trên dòng. [bar-works] **Hai đầu neo** (v66, 12/11: "ko dc để nó nằm giữa"): hàng 2 có nhóm trái xếp từ trái và nhóm
+  trang như cũ. (v102, người dùng 27/11) **Một dòng, một cỡ:** mọi ô của một dòng bảng, chữ lẫn số, cùng một cỡ chữ; cài đặt
+  cỡ phóng cả bảng, không bao giờ chỉ riêng số. [row-one-size] (v101) Danh sách vẽ thành lưới thẻ thì gắn `data-item` lên
+  từng thẻ, để ô lọc được đo trên các thẻ như trên dòng. [bar-works] **Hai đầu neo** (v66, 12/11: không để nó nằm giữa): hàng
+  2 có nhóm trái xếp từ trái và nhóm
   phải xếp sát phải, giữa là khoảng trống co giãn - không cụm nào trôi ra giữa; kéo một cụm thì hiện mọi chỗ có thể thả (hai đầu,
   trước, giữa, sau các cụm mỗi đầu) và cụm vào vạch gần con trỏ nhất. **Cả điện thoại** (v66): mọi luật hàng 2 áp cho điện thoại
   như máy tính - cụm có khung và tay nắm, bộ lọc ghim, tay nắm cụm tab. [seek-cluster] [bar-zones]
@@ -219,8 +225,9 @@ lang: vi
   lại nấc cuối. [crumbs] Trang đang xem, nấc cuối của đường dẫn ở hàng 1, in đậm và lớn hơn các nấc khác một cỡ, thỉnh thoảng có
   ánh kim lướt qua (FX: crumb-shine, tắt theo `html.fx-off` và khi máy bật giảm chuyển động); hàng 1 giữ nguyên chiều cao
   (v149, khung 1.80.0). [crumb-current]
-- **Lời chào nằm ở hàng 1, ngay trước các nút** (v94, người dùng 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn, chức vụ để lại
-  trong popover tài khoản"): "Chào buổi sáng, <họ tên đầy đủ của tài khoản>" trên một dòng, dài thì cắt bằng "…", từ 768 px. **Menu
+- **Lời chào nằm ở hàng 1, ngay trước các nút** (v94, lời chào và tên tài khoản đứng ở ngoài, chức vụ nằm trong popover tài
+  khoản): "Chào buổi sáng, <họ tên đầy đủ của tài khoản>" trên một dòng, dài thì cắt bằng "…", từ 768 px.
+  **Menu
   tài khoản theo bộ mẫu:** tên (phần trước " - "), dưới là vai; rồi Hồ sơ của tôi, Cài đặt, các cài đặt nhanh - ngôn ngữ (VI ·
   EN), sáng / tối, công tắc kính - rồi Đăng xuất. [crumbs] [bar-switches]
 - **Số phiên bản của app đang mở nằm ở chân menu** (`v<M.m.p>`, đọc từ health của app), ẩn khi menu thu gọn; không bao giờ ở hàng 1.
@@ -244,8 +251,7 @@ lang: vi
 
 ## 2c. Lớp — một thứ tự cho mọi app (v91)
 
-Người dùng 25/11, qua Dashboard: "bảng skill phải có thứ tư lớp cho từng loại và mọi app phải bám theo"; "mấy cái popover và dialogbox
-phải luôn ở lớp cao nhất". Khung đặt tên các lớp thành biến CSS (khung 1.43.6; thứ tự dưới đây từ 1.45.0); app dùng các biến này -
+Bảng của skill nêu lớp cho từng loại, mọi app bám theo; popover và hộp thoại luôn ở lớp cao nhất. Khung đặt tên các lớp thành biến CSS (khung 1.43.6; thứ tự dưới đây từ 1.45.0); app dùng các biến này -
 z-index của app là một biến trong bảng (`var(--z-focus)`), không bao giờ là số tự đặt.
 
 | Lớp, từ thấp lên cao | Biến | Cái gì nằm ở đó |
@@ -253,7 +259,7 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
 | 1 | `--z-page` (1) | trang, các card, đầu bảng dính và cột ghim (lớp riêng bên trong card dưới 10) |
 | 2 | `--z-bar` (1075) | thanh trên cùng và thanh trang |
 | 2b | `--z-menu` (1077) | menu bên trái ở mọi trạng thái - mở, thu gọn, rê chuột mở ra, trên cửa sổ hẹp (lớp phủ của nó ngay dưới nó) - trên thanh đầu (v149, khung 1.80.0) |
-| 3 | `--z-ai` (1078) | khung chat AI và nút AI - trên thanh đầu và trên menu (người dùng 19/11: "chat phải luôn ở trên cùng") [ai-over-menu] |
+| 3 | `--z-ai` (1078) | khung chat AI và nút AI - trên thanh đầu và trên menu (chat luôn ở trên cùng) [ai-over-menu] |
 | 4 | `--z-focus` (1079) | visual phóng to trên trang, trong khung trang, trên khung chat AI (skill app-report, rp-focus) |
 | 5 | `--z-offcanvas` (1090) | ngăn kéo, tấm phủ trên trang |
 | 5b | `--z-modal` (1095) | hộp thoại vẽ thành lớp phủ: ô tìm (Ctrl+K), `.modal` của Bootstrap và nền mờ của nó (khung 1.47.0) |
@@ -307,10 +313,10 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
 - **Mọi hiệu ứng của template Glass** giữ dấu `FX:` trong code (`app-glass`); các thẻ của trang lần lượt hiện lên khi trang mở
   (FX: reveal). (v99, người dùng 27/11) **Hiệu ứng con trỏ phải chạy và thấy được:** vệt sáng chạy theo con trỏ bằng một màu thấy
   được ở mọi tông (`--g-sheen` không bao giờ trong suốt), thẻ `.tilt` nghiêng theo, nút `.magnet` bị hút theo; probe đưa con trỏ
-  qua từng thứ như người dùng. (v109, người dùng 1/12: "ánh sáng con trỏ phải là lớp trên cùng chứ, rê vào khoảng hở nó mất là ko
-  đúng") **Ánh sáng là lớp trên cùng của cả trang** (khung 1.50.5, `.g-spot`): một lớp cố định đè lên mọi thẻ, khoảng hở, thanh và
+  qua từng thứ như người dùng. (v109, ánh sáng con trỏ là lớp trên cùng, rê vào khoảng hở cũng không mất) **Ánh sáng là lớp
+  trên cùng của cả trang** (khung 1.50.5, `.g-spot`): một lớp cố định đè lên mọi thẻ, khoảng hở, thanh và
   hộp thoại, không bắt con trỏ, chạy theo con trỏ trên thẻ lẫn ở khoảng hở cạnh thẻ - không vẽ trong từng thẻ, nơi mép thẻ cắt nó.
-  Khung trước 1.50.5 được đo trên ánh sáng của chính thẻ. (v110, người dùng 1/12: "khối sáng bị lệch trung tâm con chuột") **Tâm
+  Khung trước 1.50.5 được đo trên ánh sáng của chính thẻ. (v110, khối sáng từng lệch khỏi tâm con trỏ) **Tâm
   ánh sáng đứng đúng dưới con trỏ trên màn hình** ở mọi mức zoom của trang: toạ độ màn hình của con trỏ được đổi sang px của trang
   đã zoom rồi mới ghi; probe đo tâm trên màn hình, lệch tối đa 2 px, và đo thêm một lần với trang zoom .8 khi màn không zoom. (v111) Một lần rê và lần đọc chỉ tính khi zoom của trang ở hai lúc như nhau: khung có thể tự trả zoom của nó về giữa hai lúc đó.
   [fx-alive]
@@ -442,7 +448,7 @@ z-index của app là một biến trong bảng (`var(--z-focus)`), không bao g
   khi mở thì được mở như người dùng mở - từng bộ lọc trên trang, trên hàng 2 và trong ô bộ lọc - và không lựa chọn nào được đọc
   ra mã. [names-in-lists] Danh sách dựng từ giá trị lưu phải đặt tên từng giá trị: `optionsOf(values, v => name(v))`, không bao
   giờ chỉ `optionsOf(values)`.
-- **Trang nói đúng ngôn ngữ đã chọn** (v88, người dùng 25/11: "cổng tiếng anh việt đang bị thiếu à?" - hai từ điển chỉ được so từng
+- **Trang nói đúng ngôn ngữ đã chọn** (v88, cổng kiểm Anh Việt từng thiếu chỗ này - hai từ điển chỉ được so từng
   khoá, chưa phép kiểm nào nhìn một trang ở tiếng Anh): chuyển sang tiếng Anh bằng nút ngôn ngữ trong menu tài khoản thì không
   chữ nào của khung hay của app còn tiếng Việt - nút, nhãn, tiêu đề cột, tiêu đề, tab, tiêu đề hộp thoại, gợi ý trong ô nhập,
   tooltip của nút. Dữ liệu giữ chữ của nó (dòng bảng, lựa chọn trong danh sách, nội dung báo cáo, tên người); tên là dữ liệu mà

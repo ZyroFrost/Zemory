@@ -1,11 +1,11 @@
 ---
 id: Rule_101
 name: small-code-no-repeat
-version: 7
+version: 8
 kind: content
 code: 04_Writing
 checked: [Rule_Gate_29_CodeLanguage, Rule_Keys_81_FollowExistingPattern, Skill_App_Base, Rule_Gate_35_OneHome]
-from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_101_SmallCodeNoRepeat @v7 #e6a38bfa5543
+from: _Store/01_LAW/_Rule/04_Writing/Rule_Gate_101_SmallCodeNoRepeat @v8 #5bbefe056b48
 ---
 # Rule_Gate_101_SmallCodeNoRepeat — Code is cut into small files, and code written twice becomes one function
 

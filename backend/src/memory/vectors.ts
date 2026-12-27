@@ -36,7 +36,7 @@ import { laneSqlClause } from "./scope.js";
 
 /**
  * Message kinds of UNTICKED lanes are excluded from the embed queue — the same selector as scan (ingest) · recall · sync.
- * User settled 2026-08-29: *"whichever is checked means that source may go up to GM and be embedded"* — before,
+ * 2026-08-29: whichever is checked means that source may go up to GM and be embedded — before,
  * unticking only prevented INGEST; messages already in the store for that lane were still vector-embedded (spending machine hours on what
  * the user had said not to take). Returns `""` when nothing is excluded. Used in BOTH pick-to-embed and count-remaining,
  * otherwise the "N left" counter never reaches 0 and the embed loop runs forever.
@@ -900,8 +900,8 @@ export interface MemoryStats {
  * the four operations below took **129 s (94%)** — `vectorCoverage` 48.7 · `vectorRemaining` 38.2 ·
  * `SUM(LENGTH(content))` 22.8 · `vectorOutOfScope` 18.8. All four scan the SAME `messages` table, each
  * opening its own connection and rebuilding the vector set from scratch. The user read that cost as
- * *"opening the app freezes for 2–3 minutes"*, and because the toggle flags used to ride along in this package, also as *"settings
- * don't save"*. REAL search was unaffected: measured the same day, hybrid recall **1.8–3.2 s**.
+ * an app that freezes for 2–3 minutes when it opens, and because the toggle flags used to ride along in this package, also as
+ * settings that do not save. REAL search was unaffected: measured the same day, hybrid recall **1.8–3.2 s**.
  *
  * **Semantics kept FULLY INTACT, not reshaped while merging.** Two places easy to reshape by mistake:
  * · `covered` counts messages that only have secondary windows (`vec_map`), `remaining`/`outOfScope` do NOT.

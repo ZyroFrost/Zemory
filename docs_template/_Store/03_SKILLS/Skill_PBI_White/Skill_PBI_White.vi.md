@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 
@@ -13,7 +13,7 @@ lang: vi
 
 ## 0a. 🔴 CÁI NGƯỜI DÙNG ĐÃ CHỈNH THÌ KHÔNG ĐƯỢC ĐỤNG
 
-> *"cái nào t đã save thì giữ nguyên, chỉ fix cái t nói, cấm m tự ý fix cái t đã đổi"*
+> Cái đã lưu thì giữ nguyên. Chỉ sửa đúng chỗ được nêu, không tự ý sửa cái người dùng đã đổi.
 
 - **Chỉ sửa đúng thứ người dùng nêu tên.** Không "tiện tay chuẩn hoá" những thứ xung quanh.
 - Quét hàng loạt (`đổi hết title`, `đặt lại hết toạ độ`) **rất dễ đè lên bản người dùng vừa chỉnh** —
@@ -111,7 +111,7 @@ trong khi bảng cũ cho `7.54` ⇒ **hệ số `1.271`**. Bảng cũ tính **th
 đậm**. Kiểm lại: `STORE REPORT → 270` ✓ (đúng số người dùng) · `Monthly Report ABC → 210, x=435`.
 
 🔴 **Khe thở giữa hai khung nằm SẴN trong `padding.right`** — đừng cộng thêm `3 × fontSize` nữa,
-cộng là tên trang trôi ra xa. Người dùng chốt: *"tên trang phải nối vào ngay phía sau"*.
+cộng là tên trang trôi ra xa. Tên trang nối vào ngay phía sau.
 
 🔴 **Khung tên trang KHÔNG BAO GIỜ nhỏ hơn chữ** *(header hiện `Daily &`)*: `grid5` có dung sai −1 px, nên chữ
 `Daily & Hourly` rộng 160,1 px nằm trong khung 160 ⇒ Desktop xuống dòng, mất `Hourly`. Khung tên trang (không đệm) làm tròn lên
@@ -194,7 +194,7 @@ Bộ tiền tố đang dùng: `BG_` nền · `Card_` thẻ KPI · `Pct_` phần 
 | `IMG` | Image | 2 | ⛔ → `Image_` |
 | `LBL` | Label | 2 | ⛔ → `Label_` |
 
-> *"text với txt khác nhau có 1 ký tự, viết tắt làm gì"* — đã phải sửa `TXT_ → Text_`.
+> "text" và "txt" chỉ hơn kém 1 ký tự nên không viết tắt — đã phải sửa `TXT_ → Text_`.
 
 ⚠ **LUẬT NÀY ÁP CHO CẤU TRÚC NHÓM LỚN, không áp cho nhãn bên trong nhóm** *(người dùng làm rõ
 2026-09-24)*. Chữ nằm **trong** một nhóm và là **nhãn cho người đọc** thì cứ để to, để thường:
@@ -230,7 +230,7 @@ tiêu đề hiện trên canvas là **CÙNG MỘT trường** `visualContainerOb
 `title.show=false` + `title.text=<Tên_Chuẩn>`.
 
 🔴 **CHART ĐANG HIỆN TIÊU ĐỀ: GIỮ CHỮ GỐC, NHÓM MỚI MANG TÊN CHUẨN**
-> *"group cần giữ chuẩn tên, bên trong file của nó tên như ban đầu là dc"*
+> Nhóm giữ tên chuẩn, bên trong giữ tên như ban đầu.
 
 - **Nhóm** (`visualGroup`) theo dạng tên chuẩn ở bảng trên — đây là chỗ Selection được đọc.
 - **Visual lá đang hiện tiêu đề** lấy lại đúng trường `title` của bản Legacy: chữ cố định giữ
@@ -242,7 +242,7 @@ tiêu đề hiện trên canvas là **CÙNG MỘT trường** `visualContainerOb
   Cổng `title-original` của `scripts/pbi_gate.py` nay báo đỏ khi tiêu đề đang hiện mang tiền tố Selection.
 
 ⚠ **Nền là `shape` thì khai thẳng `outline.show=false`** — không khai là để Power BI tự quyết, và
-người dùng sẽ hỏi *"ai mượn m thêm viền"*.
+nó tự thêm viền mà không ai yêu cầu.
 
 - **Phân tab thì mọi thứ nhảy theo tab phải nằm TRONG nhóm của tab đó.** Cái gì ở dưới đổi theo tab
   thì thuộc nhóm tab, không được nằm ngoài. *(Hàng card KHÔNG đổi theo tab ⇒ nằm ngoài nhóm tab.)*
@@ -262,8 +262,7 @@ người dùng sẽ hỏi *"ai mượn m thêm viền"*.
 🔴🔴 **`targetVisualNames: []` mà `explorationState` KHÔNG ĐỦ visual = ăn mất visual.**
 Rỗng nghĩa là *áp cả trang*, nên Power BI lấy ảnh chụp trong bookmark áp lên **mọi** visual —
 cái nào không có trong ảnh chụp thì bị reset. Ca thật 2026-09-24: hai bookmark đổi chart để
-`[]` nhưng chỉ liệt kê **19/75** visual ⇒ người dùng báo *"bấm đổi tab ngược lại bị mất 1 chart,
-1 bookmark đang ko lưu đủ card"*.
+`[]` nhưng chỉ liệt kê **19/75** visual ⇒ bấm đổi tab ngược lại thì mất 1 chart, còn 1 bookmark không lưu đủ card.
 **Luật: `[]` thì `explorationState` phải ĐỦ MỌI visual lá của trang. Không đủ thì phải khai
 `targetVisualNames` là danh sách.** Cổng `bm-complete` bên §7 canh đúng việc này.
 
@@ -285,15 +284,15 @@ mà slicer hiện đều gắn bộ lọc cấp visual **"is not blank"**: `Not 
 trống ảo do fact mang mã không có trong dim. Không có chuỗi rỗng, chỉ null. Bộ lọc nằm trên slicer nên **không**
 bỏ số của cửa hàng đó khỏi chart. Lệnh `--no-blank`, cổng `slicer-blank`.
 
-🔴 **Slicer hiện SỐ lưu dạng CHỮ phải có cột sắp xếp số** *(ô Week hiện `27, 28, 29, 3, 30` — "bộ đếm của slicer
-đang ko xếp thứ tự dc 2 số")*. Nhãn kiểu `CurrentWeek` / `27` nằm trong một cột chữ nên Power BI xếp theo chữ. Thêm cột số
+🔴 **Slicer hiện SỐ lưu dạng CHỮ phải có cột sắp xếp số** *(ô Week hiện `27, 28, 29, 3, 30` — slicer không xếp được số có 2
+chữ số theo thứ tự)*. Nhãn kiểu `CurrentWeek` / `27` nằm trong một cột chữ nên Power BI xếp theo chữ. Thêm cột số
 ẩn tính trong SQL partition của `Dim_Date` **theo đúng điều kiện sinh ra nhãn** (nhãn đặc biệt = 0, còn lại = số tuần) rồi khai
 `sortByColumn` — mỗi nhãn đúng một số, nên hợp lệ dù cột lặp qua các năm. Đã có: `IsCurrentWeek → IsCurrentWeekSort`,
 `SortWeekToDate → SortWeekToDateSort` (4 model ABC, Classic + White chung backend). Số có số 0 đứng trước (`MonthNumber` `01`)
 không cần. Cổng `slicer-sort` ở lớp engine: đọc giá trị thật của mọi cột chữ đang nuôi slicer mà chưa có `sortByColumn`;
 ≥ 2 giá trị là số mà thứ tự chữ ≠ thứ tự số ⇒ đỏ (thử đỏ 01/10: bắt đúng 2 cột trên, `IsCurrentMonth` không bị báo oan).
 
-🔴 **Bảng lọc giữ NÚT REFRESH của Ori** *("filter bị mất nút refresh ban đầu từ ori")*:
+🔴 **Bảng lọc giữ NÚT REFRESH của Ori** *(bảng lọc từng mất nút refresh vốn có trong file Ori)*:
 ảnh `BT_ClearFilter` trong `Filter_Panel`, đặt `240,20` cỡ `40x40` (góc phải tiêu đề), icon `refresh_2_white`,
 tooltip `Clear All Filters`, trỏ bookmark `<NN_Trang>_ClearFilter`. Bookmark đó **chỉ chụp Dữ liệu** của các
 slicer trong bảng (`suppressDisplay` + `applyOnlyToTargetVisuals`, đích = mọi slicer của bảng) ⇒ bấm là slicer về
@@ -313,20 +312,20 @@ trên 15 trang có z ≤ nền, z bằng nhau thì Desktop vẽ tuỳ)*. Lệnh 
 🔴 **Ô chọn (slicer) theo đúng MỘT kiểu, kiểu của bản Red** *("filter không đồng bộ màu
 mới, không giống màu nhau")*: nền ô `#E8E8E8`, chữ `#2D2D2D`, khung `#E8E8E8`. Màu Legacy (`#ECDBDD` hồng,
 `#AC222C` đỏ, `#558563` xanh lá, `#F3CAE4` của MCP) bỏ hết. Lệnh `--slicers`, cổng `slicer-style`.
-🔴 **Mọi chữ của khung là TIẾNG ANH, chỉ dữ liệu là tiếng Việt** *("fix lại chuẩn hết đi, toàn bộ tiếng anh, vì DW
-đưa data xuống cũng là tiếng anh ... chỉ có nội dung bên trong là tiếng việt, cột là chuẩn tiếng anh")*: tên trang, tên tab, tiêu đề
+🔴 **Mọi chữ của khung là TIẾNG ANH, chỉ dữ liệu là tiếng Việt** *(DW đưa dữ liệu xuống cũng
+  là tiếng Anh; chỉ nội dung bên trong là tiếng Việt, tên cột theo chuẩn tiếng Anh)*: tên trang, tên tab, tiêu đề
 visual, tên cột / legend, thư mục measure; giá trị dữ liệu (tên hàng, tên đội 'Sale Nhà Hàng') giữ nguyên. Tên ngắn, danh từ, không
 động từ ("Bán ..."), nói đúng mục đích trang. Cổng `ui-english` (hiện kiểm tên trang + tab; tiêu đề / cột: đợt 2).
-🔴 **Ô lọc TẮT cả header của slicer** *("filter lỗi ko xài dc")*: `objects.header.show false`. Bật header trong ô 40 px thì
+🔴 **Ô lọc TẮT cả header của slicer** *(ô lọc bị lỗi, không dùng được)*: `objects.header.show false`. Bật header trong ô 40 px thì
 chỉ còn dòng chữ header ("Month", "Year"), dropdown bị đẩy ra ngoài, bấm không chọn được — tên ô là việc của nhãn phía trên. Lệnh
 `--slicers`, cổng `slicer-style` (thử đỏ 12/10: 14 ô DR White). Slicer chép từ Legacy giữ khối `header` có font/màu mà KHÔNG có `show` ⇒ mặc định BẬT, tên trường in lần hai trong ô: cổng `slicer-header`.
-🔴 **Một tháng so sánh = MỘT slicer "Compare With" trên `Parameter_Date[Year Month]`** *(13/10: "filter 2 cái select year thì sao
-chọn má? cái này nó là từ year tới year đúng ko")*: cặp slicer Year + Month của Legacy đọc thành "từ … đến …" ⇒ gộp làm một, giữ tháng
+🔴 **Một tháng so sánh = MỘT slicer "Compare With" trên `Parameter_Date[Year Month]`** *(13/10: bộ lọc có hai ô chọn năm,
+trong khi cần chọn từ năm tới năm)*: cặp slicer Year + Month của Legacy đọc thành "từ … đến …" ⇒ gộp làm một, giữ tháng
 đang chọn; cột so sánh gọi theo nó (`Compare Month` · `% Revenue Compare` · `Change` · `% Change`, KHÔNG `Base`/`Variance`). Hai slicer
 cùng cột mà mỗi ô lọc chart riêng (01 Total Bill On Month) ⇒ đặt tên theo chart (`Month A`/`Month B`), cấm hai ô cùng tên. Cổng
 `compare-month` + `slicer-unique` (hai ô cùng tên hiển thị, hoặc cùng tên cột ở hai bảng, là đỏ).
-🔴 **Slicer bảng lọc nối liền nhau theo bước cố định 65 px** (nhãn 20 + ô 40 + khe 5) *(13/10, 01 Product: "sao filter mới
-lại bị rỗng 1 hàng")*: bỏ / gộp một slicer thì kéo các ô bên dưới lên, không để hàng trống. Cổng `filter-rows`.
+🔴 **Slicer bảng lọc nối liền nhau theo bước cố định 65 px** (nhãn 20 + ô 40 + khe 5) *(13/10, 01 Product: ô lọc mới
+  để trống 1 hàng)*: bỏ / gộp một slicer thì kéo các ô bên dưới lên, không để hàng trống. Cổng `filter-rows`.
 🔴 **Filter "không trống" trên cột SỐ chỉ loại `null`** *(13/10)*: hai nhãn Kimball `'Unknown'`/`'Not Applicable'` là CHỮ — đặt lên cột số
 (Year) là slicer chết "CONTAINSROW does not support comparing values of type Text with values of type Integer". `not_blank_filter`
 đọc kiểu cột từ model; cổng `literal-type` chặn mọi giá trị filter khác kiểu cột (chữ trên số, số `5L` trên cột chữ `'05'`), ở cả dạng `In` lẫn
@@ -338,51 +337,71 @@ dashboard". Visual theo đúng trạng thái của `BG_` cùng nhóm trong từn
 khung với bao nhiêu cột dữ liệu đưa ra; không đặt bề rộng tay (matrix Tháng × Kênh: DW 5 kênh, kỳ này 3 kênh có số ⇒ đếm cột
 trước là sai). Lệnh `mix_builder.py --grow-to-fit`, cổng `narrow-table`. Ngoại lệ: bảng đã đo trên engine bằng `matrix_fit.py` (auto-size tắt + bề rộng cho mọi measure, §5l-quinquies) — `narrow-table` · `header-wrap` bỏ qua nó, cổng `matrix-fit` lớp engine giữ.
 🔴 **Đổi chữ header (tên report / tên trang) ⇒ chạy lại `--fit-header`** *('Franchise' bị cắt còn 'Fra' ở nhiều trang — đổi tên tại chỗ giữ khung của tên cũ 'NQ' 40 px)*: khung tên report = grid5(chữ + lề), tên trang nối ngay sau, nhóm Title kết thúc ở cuối tên trang, khung tên trang = chữ + 20 px (`NAME_SLACK` — Desktop chừa khoảng trong khung chữ; 14/10 khung sát chữ 100 px hiện 'Overvie', 120 px hiện đủ). Cổng `header-text` chạy trên MỌI trang (trước chỉ trang strict ⇒ lọt) và báo khi nhóm Title chạm dải tab.
-🔴 **Tiêu đề cột dài ⇒ 2 dòng, công thức tự đổi** *("title quá dài ntn thì phải cắt ra 2 dòng ... mọi bảng luôn, bảng nào
-title dài thì đổi công thức tự động")*: Grow to fit đặt MỌI tiêu đề trên MỘT dòng (tên mặt hàng 300 px một cột). Bảng có tiêu đề > 150 px
+🔴 **Tiêu đề cột dài ⇒ 2 dòng, công thức tự đổi** *(tiêu đề quá dài thì cắt ra 2 dòng, áp cho mọi bảng, công thức tự đổi)*:
+Grow to fit đặt MỌI tiêu đề trên MỘT dòng (tên mặt hàng 300 px một cột). Bảng có tiêu đề > 150 px
 (`HEADER_WRAP`) ⇒ tắt auto-size, bề rộng cố định theo `pbi_gate.column_plan`: tiêu đề > 80 px = nửa chữ + 20 (2 dòng), measure ≥ 70,
 cột tên hàng giữ bề rộng sẵn có (mặc định 400 — tên trong DW dài tới ~700 px, tự xuống dòng); tổng thiếu khung thì giãn đều cho kín.
 Matrix có trường Columns (tiêu đề lấy từ dữ liệu) vẫn Grow to fit. Cùng lệnh `--grow-to-fit` tự chọn công thức; cổng `header-wrap`
 (thử đỏ 14/10: bảng Quy Đổi E-Commerce).
-🔴 **Tên hàng dài ⇒ cột tên = nửa tên dài nhất + 20, 2 dòng** *("tên sản phẩm quá dài cũng nên tách làm 2, chia đôi ra để đừng có đẩy phần cột khác quá dài")*: tên dài nhất đo từ DW (đọc thẳng cột của Dim, chỉ dòng `IsActive = 1` khi Dim có cột đó — 19/10: lọc qua fact treo DW hơn 30 phút trên `Fact_SaleDetail` và giữ khoá chặn job nạp), cỡ chữ của rowHeaders; > 300 px (`ROW_WRAP`) ⇒ ghi `columnWidth` cho cột tên — Grow to fit vẫn giữ bề rộng đã ghi. **Mọi cột chữ vừa khít, không dư** *("cột ko dc dư chứ, phải vừa khít chữ" — cột mã 8 ký tự bị 366 px)*: = max(chữ dài nhất trong DW, tiêu đề) + 20; chỉ matrix layout **Stepped** (các cấp dồn một cột) mới dùng chung bề rộng — Tabular / Outline mỗi trường một cột. Cùng lệnh `--grow-to-fit`; cổng `row-wrap` (lớp dw) báo cả dư lẫn thiếu.
-🔴 **Hai dòng = chia theo TỪ, không bao giờ 3 dòng, không cắt giữa chữ** *("'Month Numbe r' ... 2 dòng mà nhảy ra 3 dòng là ko dc ... ko có để 2 dòng mà xuống 1 có chữ")*: bề rộng 2 dòng = `pbi_gate.wrap_width` — điểm chia giữa hai từ cho dòng dài nhất ngắn nhất, không nhỏ hơn từ dài nhất (nửa chữ thô ra 3 dòng / cắt 'Numbe·r'); tên dữ liệu đo trên 30 tên dài nhất trong DW (kể cả mọi tên bằng độ dài tên thứ 30 — TOP 30 trơn chọn khác nhau mỗi lượt, cổng lật đỏ/xanh). Matrix có trường Columns: tên trường đó hiện ở ô GÓC trên cột hàng CUỐI ⇒ cột đó chứa luôn tên này; đặt nhãn đọc được (`MonthNumber` ⇒ `Month`). Cổng `header-wrap` · `row-wrap`.
-🔴 **Tiêu đề visual: MỘT kiểu chữ, MỘT kiểu viết** *("bộ kiểm title phải bold đâu? lại sót nữa" + "ko có được viết in hoa rồi viết hoa đầu chữ tùm lum, 1 chuẩn duy nhất là viết hoa caption đầu")*: font **Segoe UI Semibold** 12, canh trái (không khai font = Segoe thường của theme ⇒ tiêu đề mảnh); chữ **viết hoa đầu mỗi từ**, không từ nào IN HOA trừ viết tắt nghiệp vụ (`TITLE_ACRO`: NQ · DT · B2B · POS · VAT · MTD …), từ nối tiếng Anh (by · vs · of …) viết thường; thuật ngữ `Sell In` / `Sell Out` giữ nguyên. Lệnh `mix_builder.py --title-style`. Cổng `title-font` + `title-case` (White/Red — KHÔNG Classic, xem pbi-classic) — **cùng tên, cùng logic với repo phòng ban** (ABC có từ 12–13/10) để khi ABC gộp chuẩn không ra hai luật trùng việc.
-🔴 **Matrix lấy dữ liệu làm tiêu đề cột cũng 2 dòng** *("trang này phải theo chuẩn 2 dòng chứ? sao cột dài thòng vậy")*: trường ở Columns là tên dài (mặt hàng…) ⇒ bề rộng cột số = tên dài nhất trong DW chia 2 dòng theo từ + 20, chia đều cho các cột số dưới một tiêu đề, mỗi cột ≥ 70; tên ngắn (tháng, ngày, mã) giữ Grow to fit. `--grow-to-fit`, cổng `row-wrap` (lớp dw).
+🔴 **Tên hàng dài ⇒ cột tên = nửa tên dài nhất + 20, 2 dòng** *(tên sản phẩm quá dài thì chia đôi thành 2 dòng,
+  để không đẩy các cột khác ra quá xa)*: tên dài nhất đo từ DW (đọc thẳng cột của Dim, chỉ dòng `IsActive = 1` khi Dim có cột đó
+— 19/10: lọc qua fact treo DW hơn 30 phút trên `Fact_SaleDetail` và giữ khoá chặn job nạp), cỡ chữ của rowHeaders; > 300 px
+(`ROW_WRAP`) ⇒ ghi `columnWidth` cho cột tên — Grow to fit vẫn giữ bề rộng đã ghi. **Mọi cột chữ vừa khít, không dư** *(cột
+không được dư, vừa khít chữ — cột mã 8 ký tự bị 366 px)*: = max(chữ dài nhất trong DW, tiêu đề) + 20; chỉ matrix layout
+**Stepped** (các cấp dồn một cột) mới dùng chung bề rộng — Tabular / Outline mỗi trường một cột. Cùng lệnh `--grow-to-fit`;
+cổng `row-wrap` (lớp dw) báo cả dư lẫn thiếu.
+🔴 **Hai dòng = chia theo TỪ, không bao giờ 3 dòng, không cắt giữa chữ** *(tiêu đề 2 dòng từng nhảy ra 3 dòng ('Month Numbe
+r'), và không được hạ xuống 2 dòng bằng cách cắt chữ)*: bề rộng 2 dòng = `pbi_gate.wrap_width` — điểm chia giữa hai từ cho
+dòng dài nhất ngắn nhất, không nhỏ hơn từ dài nhất (nửa chữ thô ra 3 dòng / cắt 'Numbe·r'); tên dữ liệu đo trên 30 tên dài
+nhất trong DW (kể cả mọi tên bằng độ dài tên thứ 30 — TOP 30 trơn chọn khác nhau mỗi lượt, cổng lật đỏ/xanh). Matrix có
+trường Columns: tên trường đó hiện ở ô GÓC trên cột hàng CUỐI ⇒ cột đó chứa luôn tên này; đặt nhãn đọc được (`MonthNumber` ⇒
+`Month`). Cổng `header-wrap` · `row-wrap`.
+🔴 **Tiêu đề visual: MỘT kiểu chữ, MỘT kiểu viết** *(bộ kiểm từng sót việc tiêu đề phải in đậm + không trộn viết in hoa với
+viết hoa đầu chữ, một chuẩn duy nhất là viết hoa đầu caption)*: font **Segoe UI Semibold** 12, canh trái (không khai font =
+Segoe thường của theme ⇒ tiêu đề mảnh); chữ **viết hoa đầu mỗi từ**, không từ nào IN HOA trừ viết tắt nghiệp vụ
+(`TITLE_ACRO`: NQ · DT · B2B · POS · VAT · MTD …), từ nối tiếng Anh (by · vs · of …) viết thường; thuật ngữ `Sell In` / `Sell
+Out` giữ nguyên. Lệnh `mix_builder.py --title-style`. Cổng `title-font` + `title-case` (White/Red — KHÔNG Classic, xem
+pbi-classic) — **cùng tên, cùng logic với repo phòng ban** (ABC có từ 12–13/10) để khi ABC gộp chuẩn không ra hai luật trùng
+việc.
+🔴 **Matrix lấy dữ liệu làm tiêu đề cột cũng 2 dòng** *(trang này cũng theo chuẩn 2 dòng, cột không được dài quá)*: trường ở Columns là tên dài (mặt hàng…) ⇒ bề rộng cột số = tên dài nhất trong DW chia 2 dòng theo từ + 20, chia đều cho các cột số dưới một tiêu đề, mỗi cột ≥ 70; tên ngắn (tháng, ngày, mã) giữ Grow to fit. `--grow-to-fit`, cổng `row-wrap` (lớp dw).
 🔴 **Cột đo (số, %) của bảng có trường cột: vừa khít chữ đậm dài nhất, cùng một bề rộng, tiêu đề tự xuống 2 dòng** *(21/10, đo trên bảng người dùng nắn tay: 72,7 px = chữ đậm dài nhất của dòng Total `17,638M` 54,7 px + đệm 18)*: số và % trong ô không bao giờ xuống dòng; tiêu đề đo dài (`% Sell In / Sell Out` 116 px một dòng) xuống 2 dòng để cả bảng hẹp lại, không phải lý do để nới cột; mọi cột đo của một bảng cùng bề rộng (chênh ≤ 4 px). Cổng `measure-fit` canh hai chiều trên cột đã có bề rộng cố định: nhỏ hơn mức tối thiểu theo định dạng (`999.99%` cho %, `9,999M` cho số, chữ đậm + 18; ô thật dài hơn mức này chứ không ngắn hơn) hoặc lệch nhau quá 4 px ⇒ đỏ. Cột chưa đặt bề rộng thì cổng bỏ qua (Grow to fit, hoặc người dùng nắn tay trong Desktop); bề rộng đã nắn tay giữ nguyên.
-🔴 **Tiêu đề cột lấy từ dữ liệu: MỘT bề rộng chung, cân 2 dòng** *("gom 2 dòng sao cho nó 2 dòng ngang nhau để cân bằng")*: Power BI giữ MỘT bề rộng mỗi cột giá trị cho mọi phần tử (Desktop lưu `columnWidth` theo measure, không theo phần tử) ⇒ không cân được từng tên. Số của loại cột này thường ngắn (mặt hàng NQ: lớn nhất 78.303 = 59 px) nên tiêu đề nhận thêm dòng thay vì kéo cột *("size cột bị dài vô lý ... số ít thì đâu cần title dài" — chọn tối đa 3 dòng: 270 → 195 px)*. Chuẩn = `balanced_width`: bề rộng nhỏ nhất mà mọi tên vừa `MEMBER_MAX_LINES` = 4 dòng (≤ 2% được 5; 3 dòng vẫn để bề rộng quá rộng), không hẹp hơn từ dài nhất, không dưới 70; đo trên ĐÚNG các tên visual hiện (DAX `FILTER(VALUES(trường), NOT ISBLANK(measure))` qua `scripts/pbi_engine_query.ps1`). Lệnh `mix_builder.py --member-width` (report phải đang mở trong Desktop); cổng lớp dw chỉ chặn khoảng 70 … đủ cho mọi tên trong DW. Đừng báo con số ước lượng từ mẫu (14/10: mẫu 200 tên cho 230, tập thật 248 tên cho 265).
-🔴 **Bảng chi tiết không bị bóp vì chart ít thông tin** *("3 chart ... mà cái bảng dưới lại bị bóp nhỏ? ko hợp lý, sao ko tách ra")*: trang có thẻ số + nhiều chart + một bảng chi tiết lớn ⇒ tách tab (Summary = thẻ + chart, Detail = bảng cao hết tab; `card_tabs: (0)`, nút đổi chế độ xem giữ trong khối bảng qua `switch_block`). Vùng tab cao 675.
+🔴 **Tiêu đề cột lấy từ dữ liệu: MỘT bề rộng chung, cân 2 dòng** *(chia 2 dòng dài ngang nhau cho cân)*: Power BI giữ MỘT bề rộng mỗi cột giá trị cho mọi phần tử (Desktop lưu `columnWidth` theo measure, không theo phần tử) ⇒ không cân được từng tên. Số của loại cột này thường ngắn (mặt hàng NQ: lớn nhất 78.303 = 59 px) nên tiêu đề nhận thêm dòng thay vì kéo cột *(cột từng dài vô lý; số ít thì không cần tiêu đề dài — chọn tối đa 3 dòng: 270 → 195 px)*. Chuẩn = `balanced_width`: bề rộng nhỏ nhất mà mọi tên vừa `MEMBER_MAX_LINES` = 4 dòng (≤ 2% được 5; 3 dòng vẫn để bề rộng quá rộng), không hẹp hơn từ dài nhất, không dưới 70; đo trên ĐÚNG các tên visual hiện (DAX `FILTER(VALUES(trường), NOT ISBLANK(measure))` qua `scripts/pbi_engine_query.ps1`). Lệnh `mix_builder.py --member-width` (report phải đang mở trong Desktop); cổng lớp dw chỉ chặn khoảng 70 … đủ cho mọi tên trong DW. Đừng báo con số ước lượng từ mẫu (14/10: mẫu 200 tên cho 230, tập thật 248 tên cho 265).
+🔴 **Bảng chi tiết không bị bóp vì chart ít thông tin** *(3 chart chiếm chỗ làm bảng dưới bị bóp nhỏ thì tách ra)*: trang có
+thẻ số + nhiều chart + một bảng chi tiết lớn ⇒ tách tab (Summary = thẻ + chart, Detail = bảng cao hết tab; `card_tabs: (0)`,
+nút đổi chế độ xem giữ trong khối bảng qua `switch_block`). Vùng tab cao 675.
 🔴 **Field parameter: `groupByColumn` + giá trị chọn phải có thật** *("Something's wrong with one or more fields ... Parameter_PhanTichTheo" rồi bảng trống)*: cột hiển thị của bảng tham số mang `relatedColumnDetails / groupByColumn: 'Parameter Fields'` (thiếu ⇒ Missing_References); đổi tên bảng measure (`Measure` → `#Measure`) thì sửa luôn giá trị ô lọc + bookmark chọn sẵn (`'''Measure''[Số lượng]'` → `'#Measure'[…]`) — giá trị lạ chọn trúng không trường nào, ô số trống. Cổng `param-groupby` · `param-value` (thử đỏ 14/10: 7 chỗ Franchise White). Lỗi kỹ thuật ⇒ sửa cả Classic.
 🔴 **Trang Overview luôn đứng đầu**: report có trang `Overview` thì nó là trang 1 (và trang mở). Đổi thứ tự trang ⇒ chạy `--measure-folders` + `--renumber-bookmarks`. Cổng `overview-first`.
-🔴 **Tên tab viết hoa chữ đầu MỌI từ** *("ko có gì lúc Tổng quan rồi Nhân Viên tùm lum")*: `Sales Rep` · `Monthly` ·
+🔴 **Tên tab viết hoa chữ đầu MỌI từ** *(không để tên này viết một kiểu, tên kia một kiểu)*: `Sales Rep` · `Monthly` ·
 `Items` — tab, bản chép trong bookmark, dòng Glossary và `mix_specs` cùng một chữ. Chữ hoa rộng hơn ⇒ đo lại bề rộng tab. Cổng `tab-case`.
-🔴 **Một chữ thuộc về TRANG hoặc TAB, không cả hai** *(trang Overview có tab Overview — "cần quy định lại từ overview là của
-trang hay tab"; chốt: Overview là TRANG)*: tab đầu mọi trang = `Summary`; tên tab không trùng tên bất kỳ trang nào (không phân biệt
+🔴 **Một chữ thuộc về TRANG hoặc TAB, không cả hai** *(trang Overview từng có
+tab Overview; Overview là tên của TRANG)*: tab đầu mọi trang = `Summary`; tên tab không trùng tên bất kỳ trang nào (không phân biệt
 hoa thường). Cổng `tab-page-name`.
-🔴 **Thứ tự: trường sắp xếp phải nằm trong chính visual; chart thanh theo danh mục xếp từ lớn xuống nhỏ** *("phải xếp
-từ cao xuống thấp")*: đổi measure của chart thì đổi cả `sortDefinition` — sắp theo measure không còn trong chart thì Desktop bỏ
+🔴 **Thứ tự: trường sắp xếp phải nằm trong chính visual; chart thanh theo danh mục xếp từ lớn xuống nhỏ** *(từ cao xuống
+thấp)*: đổi measure của chart thì đổi cả `sortDefinition` — sắp theo measure không còn trong chart thì Desktop bỏ
 lệnh sắp, thanh ra lộn xộn. Cổng `sort-order`.
 🔴 **Doanh thu so chỉ tiêu = 3 cột ĐỨNG CẠNH, cùng bề rộng: `-VAT` · `+VAT` · `Target`** *(đã thử cột chồng "Doanh Thu + Còn
-Thiếu" rồi bỏ — "1 cột ntn còn nhỏ nhìn hơn ... mỗi chart 3 cột, size phải bằng nhau"; tên cột theo nghiệp vụ, "ghi +VAT và
--VAT đi cho ngắn gọn")*: `lineClusteredColumnComboChart`, Y = `#Revenue Net` / `#Revenue With VAT` / `Target`. Target KHÔNG bao giờ chồng
+Thiếu" rồi bỏ — một cột thì nhỏ và khó nhìn, mỗi chart 3 cột, cỡ bằng nhau; tên cột theo nghiệp vụ, ghi +VAT và
+  -VAT cho gọn)*: `lineClusteredColumnComboChart`, Y = `#Revenue Net` / `#Revenue With VAT` / `Target`. Target KHÔNG bao giờ chồng
 lên doanh thu (cột chồng cộng hai số không cộng được). Cổng `target-stack`.
-🔴 **Chart cùng hàng = cùng bề rộng cột, cùng legend** *("size ngang của cột phải đồng bộ")*: cùng `categoryAxis.innerPadding`,
+🔴 **Chart cùng hàng = cùng bề rộng cột, cùng legend** *(cột ở các chart rộng bằng nhau)*: cùng `categoryAxis.innerPadding`,
 cùng bật/tắt legend. Trục đã bật mà chữ màu nền (trắng) thì tắt trục. Cổng `row-uniform` · `axis-invisible`.
-🔴 **Tiêu đề khối bằng textbox: lề trên/dưới = 0, cao ≥ 1,5 × cỡ chữ** *("title phải ko dc có padding ở trên ... cuối title
-có 1 cục màu xám")*: lề mặc định của textbox đẩy chữ xuống ⇒ 12pt trong 25 px bị cắt nửa dưới và hiện thanh cuộn xám ở cuối ô.
+🔴 **Tiêu đề khối bằng textbox: lề trên/dưới = 0, cao ≥ 1,5 × cỡ chữ** *(tiêu đề không có khoảng đệm phía trên, cuối tiêu đề
+từng có một mảng xám)*: lề mặc định của textbox đẩy chữ xuống ⇒ 12pt trong 25 px bị cắt nửa dưới và hiện thanh cuộn xám ở
+cuối ô.
 Đặt `visualContainerObjects.padding` top/bottom/left/right `0D`; 12pt ≥ 24 px · 11pt ≥ 22 px. Cổng `title-padding` (textbox < 40 px).
-🔴 **Legend / tên series = TÊN field, KHÔNG chú thích trong ngoặc** *("t ko mượn legend phải mở ngoặc ... việc chú thích là nút
-glossary đã làm rồi")*: `Sell In (Bán NQ)` → `Sell In`. Giải nghĩa nằm ở Glossary. Cổng `legend-plain`.
-🔴 **Nhãn số KHÔNG đè nhau** *("ko để nó đè số ntn")*: chart cột/thanh cần (rộng − 50) ÷ (số nhóm × số series có nhãn) ≥ 52 px
+🔴 **Legend / tên series = TÊN field, KHÔNG chú thích trong ngoặc** *(legend không mở ngoặc, việc chú thích đã có nút
+Glossary)*: `Sell In (Bán NQ)` → `Sell In`. Giải nghĩa nằm ở Glossary. Cổng `legend-plain`.
+🔴 **Nhãn số KHÔNG đè nhau** *(số không được đè nhau)*: chart cột/thanh cần (rộng − 50) ÷ (số nhóm × số series có nhãn) ≥ 52 px
 mỗi nhãn. Thiếu chỗ thì để nhãn MỘT series (số thực / số chính), series kia `showSeries false` (vẫn có cột + tooltip) — không bóp chữ,
 không xoay. Cổng `label-overlap` (thử đỏ 12/10: 3 chart quý 281 px + Sell In 360 px).
-🔴 **Cùng MỘT cỡ, KHÔNG thanh header, KHÔNG khung lồng** *("lỗi tùm lum, bấm vào nó bị
-đè mất, rồi sai cả size box … trỏ chuột vào nó bị mất hết chữ")*: đo 01/10 White AM có **9 kiểu trên 77 ô** — chữ 9 / 10 / 13 /
+🔴 **Cùng MỘT cỡ, KHÔNG thanh header, KHÔNG khung lồng** *(từng lỗi nhiều chỗ: bấm vào thì bị
+  đè mất, cỡ ô sai, trỏ chuột vào thì mất hết chữ)*: đo 01/10 White AM có **9 kiểu trên 77 ô** — chữ 9 / 10 / 13 /
 14 / mặc định, khung nền trong suốt 93% bao quanh một ô nhỏ hơn, `visualHeader` bật (rê chuột là thanh header phủ lên chữ).
 Chuẩn: `items.textSize 10D` (mặc định của Red) · `visualContainerObjects.background.show false` · `visualHeader.show false` ·
 viền `#E8E8E8` 1 px · `pendingChangesIcon` tắt. Cùng lệnh `--slicers`, cùng cổng `slicer-style` (thử đỏ: 77/77 → 0).
 
-🔴 **MỘT BỘ LỌC CHUNG, ĐỒNG BỘ THEO LOẠI KỲ** *("filter có nên làm 1 bộ chung cho mọi trang và tab ko? t
-thấy mỗi trang filter riêng nó bị rối" → chọn "bộ chung + đồng bộ", phạm vi "theo loại kỳ")*:
+🔴 **MỘT BỘ LỌC CHUNG, ĐỒNG BỘ THEO LOẠI KỲ** *(một bộ chung cho mọi trang và tab, vì mỗi trang một bộ lọc riêng thì rối →
+chọn "bộ chung + đồng bộ", phạm vi "theo loại kỳ")*:
 - **Thứ tự mọi trang:** `Year` · `Month` · `Area Manager` · `District` · `StoreName` · `Channel`, rồi ô riêng của trang (Week,
   Day, Metric, chương trình, MonthNumber…). Trang không có kỳ nào thì bỏ ô đó, giữ thứ tự phần còn lại.
 - **Ô vị trí** (`AreaManagerShortName` · `District` · `ShortName` · `ChannelGroup+ChannelNameStandard`) có trên **mọi trang có
@@ -634,7 +653,7 @@ nhưng cột số chỉ chứa **~90 px**, vì cột ảnh (`imageAreaSize 18L`)
 
 ### 4d-bis. CARD TỰ TẠO 1–3 CÁI THÌ BỎ · CARD LEGACY THÌ GIỮ, THÊM CHO ĐỦ 4
 
-> *"có mấy trang có 2-3 card thì để làm gì? bỏ luôn card đi"* — luật này **chỉ áp cho card TỰ TẠO MỚI**.
+> Trang chỉ có 2–3 card thì bỏ luôn card — luật này **chỉ áp cho card TỰ TẠO MỚI**.
 
 - **Card có sẵn từ Legacy thì GIỮ.** Dựng lại trên khuôn thẻ §4d, dùng đúng measure bản Classic đã nối, rồi
   **thêm card cho đủ tối thiểu 4** bằng chỉ số trang đó đang đọc. Lấy measure đã có trong model, ưu tiên cặp
@@ -647,8 +666,8 @@ nhưng cột số chỉ chứa **~90 px**, vì cột ảnh (`imageAreaSize 18L`)
   model xoá luôn `#Count Store This Month` và `%Total Cost Lt`. Dựng lại 27/09: Daily Sales 4 thẻ · Product Mix
   4 thẻ · Executive 7 thẻ, bằng mục `__cards__` của bộ dựng (§8); hai measure chép lại nguyên văn từ Classic.
 - Cổng: `few-cards` (trang còn 1–3 card) + `legacy-parity` (card Legacy vắng mặt mà không khai lý do).
-- 🔴 **MỌI ô số trên MỌI trang theo khuôn thẻ KPI — không còn lưới `card` kiểu cũ** *("cấu trúc card bạn cũng ko áp
-  cho hết mọi trang, bộ dò ki vậy ko dò dc à")*. Đo 01/10: Operation 25 ô + Promotion Increase Sale 12 ô vẫn là `card` cũ, nền màu
+- 🔴 **MỌI ô số trên MỌI trang theo khuôn thẻ KPI — không còn lưới `card` kiểu cũ** *(cấu trúc card chưa áp hết mọi trang mà
+  bộ dò không thấy)*. Đo 01/10: Operation 25 ô + Promotion Increase Sale 12 ô vẫn là `card` cũ, nền màu
   ngoài bộ (`#2BF23E`, `#730C0C`, `#34C7E1`) — cổng cũ không soi loại `card`. Nay dựng bằng `__cards__` (một tab được **nhiều hàng**:
   hàng thứ hai đặt ở `y = 110`, id nhóm theo `y`):
   - **Operation (người dùng chọn "2 hàng, Gap vào dòng %")**: hàng 1 Revenue · Target MTD · Target · FC · ADS · Sale LM; hàng 2 TC · TA ·
@@ -789,7 +808,7 @@ Một con số `55.73%` trần là sai, vì người đọc không biết nó so
 
 Cổng: `pct-period` (dòng `Pct_` không nhãn thì format phải có chữ kỳ) · `pct-color` (màu điều kiện, đúng measure, đúng hai mã).
 
-3. **MỌI thẻ trong hàng card đều có dòng %** *("mọi card nên có % mới đủ chứ")* — thẻ không có
+3. **MỌI thẻ trong hàng card đều có dòng %** *(mọi card đều có % mới đủ)* — thẻ không có
    dòng `Pct_` là thẻ thiếu. Thẻ mà bản thân số đã là tỉ lệ (`% Target`, `% Margin`…) thì dòng % là **thay đổi so kỳ
    trước tính bằng ĐIỂM %**, format `+0.00 "pp MoM"` — không dùng `%` lần hai, vì `+5.00%` của một tỉ lệ đọc ra thành
    "tăng 5 phần trăm của tỉ lệ". Cùng luật màu mục 2 (> 0 xanh, < 0 đỏ).
@@ -797,33 +816,32 @@ Cổng: `pct-period` (dòng `Pct_` không nhãn thì format phải có chữ k�
 
 ### 4k. BỘ MÀU = THEME CỦA VÙNG (`theme_file`)
 
-> Qua 6 vòng thử trên White AM trong ngày 30/09: *"màu đậm nhiều quá, nóng lạnh ko cân bằng"* → *"card cũng phải đủ bộ màu"* →
-> *"chart cần dùng bộ màu nhạt, còn card thì màu đậm"* → *"có bộ màu nào khác luôn để dùng cho chart"* → *"chart ko nên dùng
-> các màu trùng với tông xanh lá và đỏ"* → *"màu nào trung tính hơn cho mấy cột, màu xanh lá cho đậm hơn"*.
+> Qua 6 vòng thử trên White AM trong ngày 30/09: màu đậm nhiều quá, nóng lạnh không cân → card cũng dùng đủ bộ màu → chart dùng bộ màu nhạt, card dùng màu đậm →
+> tìm một bộ màu khác cho chart → chart tránh màu trùng với tông xanh lá và đỏ → cột dùng màu trung tính hơn, xanh lá đậm hơn.
 
 | Chỗ | Màu | Luật |
 |---|---|---|
 | **Số trên thẻ** | ô màu theme theo thứ tự (= `dataColors` của theme vùng) | thẻ thứ *i* → ô *i*, quay vòng (01/10, thay bộ B) |
-| **Cột chính của chart** | **đúng dãy `dataColors` của theme vùng (`theme_file`)** | mỗi chart một màu theo thứ tự, chart kế tiếp trong tab nối dãy; cột chính thứ hai cùng chart lấy màu kế tiếp (*"check Original mẫu của t đang xài màu gì, xài chính xác dãy màu đó"* — thay dãy trung tính) |
+| **Cột chính của chart** | **đúng dãy `dataColors` của theme vùng (`theme_file`)** | mỗi chart một màu theo thứ tự, chart kế tiếp trong tab nối dãy; cột chính thứ hai cùng chart lấy màu kế tiếp (dùng chính xác dãy màu của file mẫu Original — thay dãy trung tính) |
 | **Kỳ so** (tên có LY · LM · LMTD · LW · PY · Last · Target) | `#A2A2A2` (= `neutral` của theme vùng), kỳ so thứ hai `#595959`; chart có **3–4 kỳ so** dùng `#A2A2A2 · #7F7F7F · #595959 · #3F3F3F` theo thứ tự (LW·LM·LY·Target cùng ra `#595959`) — chart 1–2 kỳ so giữ nguyên màu cũ (`compares_by_count`) | measure `%` không bao giờ là kỳ so, kể cả tên có chữ Target |
 | **Đường % (Y2)** | hai màu đậm nhất của theme vùng | nhãn % **in đậm**, `labelPosition 'Above'`, **không** ô nền (ô nền che mất đường) |
-| **Tăng / giảm** | chữ trên nền trắng (dòng % dưới thẻ, cột % matrix): `#007A36` / `#C51E24` · **nhãn % trên chart**: xanh sáng `#4ADE80` / `#C51E24` | `#00B050` bỏ (2,9:1 trên trắng). Nhãn chart đè lên cột đậm của theme vùng: `#007A36` chỉ 1,2–1,5:1 ⇒ *"màu % xanh lá nên xanh nhạt và sáng hơn"*; `#4ADE80` 3,6–8,5:1 trên cột đậm, nhưng chỉ 1,7:1 trên trắng nên KHÔNG dùng cho chữ trên nền trắng |
+| **Tăng / giảm** | chữ trên nền trắng (dòng % dưới thẻ, cột % matrix): `#007A36` / `#C51E24` · **nhãn % trên chart**: xanh sáng `#4ADE80` / `#C51E24` | `#00B050` bỏ (2,9:1 trên trắng). Nhãn chart đè lên cột đậm của theme vùng: `#007A36` chỉ 1,2–1,5:1 ⇒ nhãn % xanh lá dùng tông nhạt, sáng hơn; `#4ADE80` 3,6–8,5:1 trên cột đậm, nhưng chỉ 1,7:1 trên trắng nên KHÔNG dùng cho chữ trên nền trắng |
 | Pie · chart chia theo kênh | các màu của theme vùng theo thứ tự · `(Blank)` `#A2A2A2` | = `dataColors` của theme |
 
 - Dãy của theme vùng có thể có xanh lá và xanh ngọc đậm — dùng NGUYÊN dãy của theme (thay luật "chart cấm họ xanh lá" của chiều 30/09); nhãn % trên chart đọc được nhờ xanh sáng `#4ADE80` in đậm.
-- 🔴 **Màu của dãy ghi bằng THAM CHIẾU THEME (`ThemeDataColor`), KHÔNG ghi mã HEX** *("do bạn chỉnh thủ công nên màu
-  của theme ko áp dc … áp màu của theme y chang màu của ori")* — như file mẫu Original. Theme của White = theme vùng (`dataColors`
+- 🔴 **Màu của dãy ghi bằng THAM CHIẾU THEME (`ThemeDataColor`), KHÔNG ghi mã HEX** *(chỉnh màu thủ công thì màu của theme
+  không áp được; áp màu của theme y như bản Original)* — như file mẫu Original. Theme của White = theme vùng (`dataColors`
   + `good` · `neutral` · `bad`). Thẻ thứ *i* → ô *i* của theme; chart theo ô, nối dãy trong tab. Chỉ màu
   hệ thống (xám kỳ so, xanh/đỏ tăng giảm, header matrix) còn ghi mã. `mix_palette.colour()`; cổng `chart-palette` + kiểm thẻ chỉ
   nhận `ColorId 2..9`.
-- 🔴 **MỌI chart đều mang màu của bộ, không chart nào để trống** *("mọi chart đều phải theo mã màu, bạn ko áp hết
-  đủ cho chart")*. Chart của measure (không có trường chia) phải khai màu từng chuỗi — để trống thì Power BI vẽ theme 1/2 cho
+- 🔴 **MỌI chart đều mang màu của bộ, không chart nào để trống** *(mọi chart theo mã màu của bộ, không sót chart nào)*. Chart
+  của measure (không có trường chia) phải khai màu từng chuỗi — để trống thì Power BI vẽ theme 1/2 cho
   MỌI chart, hai chart cạnh nhau trùng màu. Phủ đủ: loại có chữ `Chart` **và** `treemap` · `funnel` (treemap đặt trường chia ở vai
   `Group`, không phải `Category`); measure của **mọi** bảng measure (`#Measure.` và `Measure.` của model OM). Đo 01/10 trước khi
   sửa: 2 treemap Daily còn màu Legacy (`#4FAEED`, `#AA34BC`…), 6 chart Power Consumption bị bỏ qua vì `Measure.`. Cổng
   `chart-palette` (+ `chart-coloured`: chart của measure không khai màu ⇒ đỏ).
-- 🔴 **NHÃN DỮ LIỆU KHÔNG CÓ Ô NỀN — MỌI SỐ % IN ĐẬM** *("đã có luật ko tạo nền cho % phía sau rồi mà, nó làm che mất
-  chart, chỉ in đậm bold số lên thôi, in đậm mọi số %")*. Luật cũ chỉ áp cho đường % trục Y2 có màu điều kiện ⇒ 10 mục nhãn còn ô
+- 🔴 **NHÃN DỮ LIỆU KHÔNG CÓ Ô NỀN — MỌI SỐ % IN ĐẬM** *(nền phía sau số % che mất chart; chỉ in đậm số, và mọi số %)*. Luật
+  cũ chỉ áp cho đường % trục Y2 có màu điều kiện ⇒ 10 mục nhãn còn ô
   nền (mục chung `all` của chart, nhãn chuỗi số tiền) ở Weekly · Daily · Power Consumption. Nay: **mọi** mục `labels` của mọi chart
   `enableBackground false` (bỏ `backgroundColor`); **mọi** chuỗi % (measure tên bắt đầu `%`, ở Y · Values · Y2) có nhãn thì
   `bold true`. Áp cả dòng `Pct_` dưới thẻ.
@@ -834,8 +852,9 @@ Cổng: `pct-period` (dòng `Pct_` không nhãn thì format phải có chữ k�
   trang Monthly (nhãn đậm, không nền). Cổng `pct-label` đỏ khi khoá tĩnh nằm trong mục theo điểm. ⚠ Cột % trong **matrix** chưa in đậm: không file Desktop nào trong estate ghi chữ
   đậm theo từng cột (đếm 01/10) ⇒ chưa có khoá để chép, KHÔNG tự chế. Cổng `label-box` · `pct-bold` (thử đỏ trên HEAD: 10 lỗi → 0).
 - Mọi cặp màu đứng chung một chart đã chấm bằng `validate_palette.js` (skill `dataviz`); đổi màu thì chấm lại, không pha bằng mắt.
-- **Máy làm:** `PALETTE` trong `mix_specs.py` + `python scripts/mix_palette.py --cards`. **Máy canh** *(01/10: "mấy cái skill đều phải lên
-  script dò dc hết")*: `theme-standard` (theme report = theme chuẩn của vùng) · `chart-palette` (ô theme / màu ngoài bộ, hai chart cùng tab
+- **Máy làm:** `PALETTE` trong `mix_specs.py` + `python scripts/mix_palette.py --cards`. **Máy canh** *(01/10: mọi skill đều
+  có script dò được hết)*: `theme-standard` (theme report = theme chuẩn của vùng) · `chart-palette` (ô theme / màu ngoài bộ,
+  hai chart cùng tab
   trùng màu) · `chart-fill-shape` · `compare-grey` (kỳ so phải xám) · `pct-label` (nhãn % đậm, `Above`, không nền) · `pct-color`.
   Thử âm 01/10 trên bản sao: 5/5 lỗi cố tình gây đều bị bắt.
 - 🔴 **Chart MỘT chuỗi ghi màu ở mục `dataPoint` KHÔNG selector** — gắn `selector.metadata` thì Desktop LỜ ĐI, vẽ màu 1 của
@@ -845,7 +864,7 @@ Cổng: `pct-period` (dòng `Pct_` không nhãn thì format phải có chữ k�
 
 ### 4l. MATRIX — MỘT KIỂU CHO MỌI BẢNG
 
-> *"matrix đang quá xấu, ko có cả header bold, màu header, rồi màu condition, cái này đều phải đưa vào luật và skill áp dụng cho mọi matrix"*
+> Matrix từng quá xấu: tiêu đề không đậm, không có màu tiêu đề, không có màu điều kiện. Cả ba thành luật, áp cho mọi matrix.
 > — đo 30/09: 36 matrix của White AM, 2 cái header đậm, 24 cái mỗi cái một màu header, 23 cột % không có màu tăng/giảm.
 
 | Phần | Chuẩn |
@@ -856,7 +875,7 @@ Cổng: `pct-period` (dòng `Pct_` không nhãn thì format phải có chữ k�
 | Total / subtotal | **đậm**, nền `#E3E8EE` |
 | Cột % | tô theo CHÍNH measure đó: tăng `#007A36`, giảm `#C51E24`; tỉ lệ đạt chỉ tiêu ngưỡng `1`. **Nhận cột % theo FORMAT của measure**, không theo tên (`vsWTDLW` là %). Tỉ trọng / chi phí khai `pct_neutral` thì không tô |
 | Lưới | chỉ kẻ ngang `#E3E3E3` 1 px, bỏ vạch dọc |
-| **Tiêu đề** | **giống tiêu đề chart**: hiện, canh trái, Segoe UI Semibold `12D`, `#2D2D2D`, KHÔNG nền tiêu đề (bỏ dải hồng Legacy) — *"mấy cái matrix đang ko đúng cấu trúc title giống mấy chart kia"*. Chữ = chữ Legacy nếu có; không có thì tiêu đề người đọc theo trường của bảng (`mix_specs.MATRIX_TITLES`, 26 bảng) — CẤM hiện tên kỹ thuật `Table_…`. Spec bộ dựng để tên `None` cho các bảng này, nếu không lần dựng lại sẽ tắt tiêu đề |
+| **Tiêu đề** | **giống tiêu đề chart**: hiện, canh trái, Segoe UI Semibold `12D`, `#2D2D2D`, KHÔNG nền tiêu đề (bỏ dải hồng Legacy) — tiêu đề matrix phải đúng cấu trúc như các chart khác. Chữ = chữ Legacy nếu có; không có thì tiêu đề người đọc theo trường của bảng (`mix_specs.MATRIX_TITLES`, 26 bảng) — CẤM hiện tên kỹ thuật `Table_…`. Spec bộ dựng để tên `None` cho các bảng này, nếu không lần dựng lại sẽ tắt tiêu đề |
 
 - **Bản đồ nhiệt (màu mức độ)** *(bảng giờ × thứ + khung giờ × thứ)*: một tông, trắng →
   màu đầu của theme pha trắng 45% (chữ `#2D2D2D` còn 5,3:1 ở ô đậm nhất, khỏi cần màu chữ theo giá trị vì chưa có khuôn
@@ -869,17 +888,17 @@ Cổng: `pct-period` (dòng `Pct_` không nhãn thì format phải có chữ k�
   🔴 **Thang màu Legacy CHẾT LẶNG:** đo 04/10 mỗi bản White có **56 mục `FillRule`** trỏ tên trường cũ (`Measure.TotalSale`,
   `Measure.Sale/DateofWeek`…) không còn trong bảng ⇒ Power BI lờ đi, không báo gì. `--heatmap` bỏ mục chết của bảng nó tô.
   Gốc (đo 3 bản): Legacy + Classic có 21 mục chết sẵn; White thêm **33** — bước nối lại field của White đổi `Input` của thang sang
-  tên DW nhưng KHÔNG đổi `selector.metadata` (Classic đổi cả hai). Sửa 04/10 (*"bổ sung đủ màu lại"*):
+  tên DW nhưng KHÔNG đổi `selector.metadata` (Classic đổi cả hai). Sửa 04/10 (cho đủ màu trở lại):
   `mix_palette.py --repair-fillrules` — `Input` là một field của bảng ⇒ trỏ selector về nó (màu về như Legacy, 33/bản);
   `Input` không thuộc bảng ⇒ xoá (21/bản, Legacy cũng chưa từng hiện). Cổng `fillrule-dead` (thử âm: gài 1 ⇒ đỏ đúng 1).
   ⚠ Đổi tên field trên visual thì đổi CẢ `Input` lẫn `selector.metadata` của mọi `FillRule`.
 - **Máy làm:** `python scripts/mix_palette.py --matrices` (chạy lại được). **Máy canh:** cổng `matrix-style` (header · xen kẽ · total · cột % · tiêu đề) + `matrix-grid` (chỉ kẻ ngang) + `topn-column` (Top/Bottom N cột đứng) — thử âm trên White OM chưa tô: 42 lỗi.
-- 🔴 **Chart Top / Bottom N = CỘT ĐỨNG** (`clusteredColumnChart`), không cột ngang — *"mẫu này nên là chart dọc mới đủ hiện top5"*.
+- 🔴 **Chart Top / Bottom N = CỘT ĐỨNG** (`clusteredColumnChart`), không cột ngang: cột đứng mới đủ chỗ hiện cả 5.
   `python scripts/mix_palette.py --bars-to-columns` (đổi `visualType`, giữ nguyên vai trò + định dạng; 12 chart Product · Product Mix).
   ⚠ Top 5 hiện 1 món KHÔNG phải lỗi khi tháng mới vừa bắt đầu (đo 01/10 sáng: 1 hoá đơn trong ngày) — chọn tháng trước để kiểm.
 - Mọi khoá đều do Desktop ghi (`columnHeaders.backColor` 356 lần, `values.backColorSecondary` 172, `subTotals.bold` 15…).
 
-- 🔴 **TÊN CỘT = CHỮ NGƯỜI ĐỌC, TIẾNG ANH TITLE CASE** *(chốt 13/10: "tên cột đang ko đúng chuẩn loạn xạ hết" → chọn tiếng Anh,
+- 🔴 **TÊN CỘT = CHỮ NGƯỜI ĐỌC, TIẾNG ANH TITLE CASE** *(chốt 13/10: tên cột đang loạn, không theo chuẩn nào → chọn tiếng Anh,
   cùng giọng tiêu đề visual)*: mọi trường đang hiện trên bảng / matrix / chart (displayName, không có thì tên trường) — cấm gạch dưới
   (`chi_tieu`, `ITEM_NAME`), số đuôi (`Revenue2`, `StoreName2`), chữ dính (`StoreName`, `Monthnumber`), từ ALL-CAPS không phải viết tắt
   nghiệp vụ (`PARENT3NAME`, `DISCOUNT`), `%` trơn / `%1` (phải nói % của gì: `% Revenue`, `% Ebitda`). Đặt `displayName` ở projection,
@@ -889,15 +908,15 @@ Cổng: `pct-period` (dòng `Pct_` không nhãn thì format phải có chữ k�
   (`'Doanh Thu Thuần'` ⇒ `Net Revenue`; chữ người đọc cần đặt ở `displayName`) — cổng `measure-name` (White/Red). Chữ hiện ra mà là
   NỘI DUNG dữ liệu thì giữ tiếng Việt: measure đếm đúng MỘT mặt hàng (DAX lọc một `ItemID`, vd `EcomComboQty_TGVI0087`) mang tiêu
   đề là tên mặt hàng (`Mì trộn tương đen Super Cay (120gr/gói)`) — `column-name` và `glossary-cover` bỏ qua tiêu đề đó.
-- 🔴 **MỖI % PHẢI ĐƯỢC KHAI: TỈ TRỌNG hay CÓ CHIỀU** *(13/10: "% đang ko có màu xanh đỏ đúng chuẩn lên xuống")*: tên `% … of Revenue /
+- 🔴 **MỖI % PHẢI ĐƯỢC KHAI: TỈ TRỌNG hay CÓ CHIỀU** *(13/10: số % thiếu màu xanh đỏ theo chuẩn lên xuống)*: tên `% … of Revenue /
   of Total` không nói được — `%Actual of Revenue` là tỉ trọng của một dòng P&L (cột trộn doanh thu và chi phí ⇒ không màu), `%Ebitda of
   Revenue` là biên lợi nhuận (> 0 xanh). Tỉ trọng ⇒ `pct_neutral` (pbi-gate.json), có chiều ⇒ `PALETTE['pct_threshold']` (mix_specs) —
   nhãn % trên chart chỉ được tô khi measure nằm trong danh sách này. Cổng `pct-decided` (chưa khai ⇒ đỏ; % có chiều trên Y2 thiếu luật màu nhãn ⇒ đỏ).
 
 ### 4m. ICON TRÊN THẺ KPI — neo góc phải trên, màu của số, nét 17,5 px
 
-> *"khoảng trống bên phải của card giờ sẽ để icon, phần icon là phần khó và phải làm cho kỹ"* → sửa cùng ngày: *"chỉ offset 5 2
-> cạnh trên thôi, ở dưới cách ra để icon neo lên góc phải trên, cho nó nhỏ lại tầm 40%, mục đích là phải ko chạm vào phần chữ ở hàng 3"*.
+> Khoảng trống bên phải của card để icon, phần này khó nên làm kỹ → sửa cùng ngày: icon cách hai cạnh trên 5, neo lên góc phải trên,
+> nhỏ lại khoảng 40%, để không chạm vào chữ ở hàng 3.
 
 | Điều | Luật | Số đo (thẻ cao 90) |
 |---|---|---|
@@ -934,7 +953,7 @@ giữa** · **mỗi tab hai shape nhãn cộng một vạch đỏ**, đổi tab 
 ~~🔴 Nhãn tab là `shape`, mà `shape` mang `visualLink` KHÔNG bấm được — phủ PNG trong suốt lên trên.~~
 🔴 **LUẬT NÀY SAI, ĐÃ BỎ (2026-09-24).** `shape` mang `visualLink` **bấm được bình thường** — đo trên
 `Red`: `BG_UserGuide` là `shape` và đang mang `visualLink`. Nút của tôi im lặng là vì **đặt sai chỗ**,
-xem §5b. **Không cần PNG hit-area**; người dùng đã nói thẳng *"tab ko cần image chỉ text"*.
+xem §5b. **Không cần PNG hit-area**; tab không cần ảnh, chỉ cần chữ.
 
 **Vùng nội dung** = `720 − 50 (header) − 5 − 30 (dải tab) − 5 − cao hàng card`; hàng card `90` ⇒ còn
 **530**, khe `5` giữa hai khối. Công thức đếm tab: [`references/measured.md`](references/measured.md) §4.
@@ -1062,8 +1081,8 @@ Bản gốc dùng nhãn ngắn — chép đúng:
 
 Nhãn nằm ở `query.queryState.Data.projections[0].displayName`, **không phải** `title.text`.
 
-🔴 **THUẬT TOÁN: nhãn ≤ rộng thẻ − 60 px, đo bằng font thật** *("card thứ 3 sao tên dài vậy, cần thuật toán để
-bảo đảm tên ko quá dài tràn khỏi card")*. Đo render Product Mix: hộp `Card_` 260 px chỉ hiện 205 px chữ (`COGS incl. damaged &
+🔴 **THUẬT TOÁN: nhãn ≤ rộng thẻ − 60 px, đo bằng font thật** *(thẻ thứ 3 có tên quá dài; cần thuật toán bảo đảm tên không
+tràn khỏi thẻ)*. Đo render Product Mix: hộp `Card_` 260 px chỉ hiện 205 px chữ (`COGS incl. damaged &
 packagi…` = 204,9 px Segoe UI đậm 10; nhãn đủ 210,4) ⇒ cột ảnh + lề ăn 55 px, giữ thêm 5. Rộng thẻ lấy SAU khi `card_icons` thu hộp.
 Quá dài ⇒ `mix_builder.py --card-labels` bỏ vế bổ nghĩa (`incl. …` · `(…)` · `- …` · `gồm …`), nghĩa đủ để ở Glossary trang; bỏ vế
 vẫn dài ⇒ in ra cho NGƯỜI đặt tên, máy không tự chế viết tắt. Cổng `card-label` (`pbi_gate.card_label` + `CARD_LABEL_SLACK`).
@@ -1080,7 +1099,7 @@ thì cổng cũ báo sai rồi agent "sửa" ngược về `TopLeft` ⇒ *"legen
 **Neo trái = `Top`** cho chart trục · **donut/pie = `RightCenter`**.
 
 
-> *"cái legend tui đã lưu về topleft hết mọi dashboard rồi, sao bạn cứ làm mất nó… ko đc đụng vào nữa"*
+> Legend đã lưu về góc trên bên trái ở mọi dashboard thì giữ nguyên, không đụng vào nữa.
 
 Chuẩn là **`Top`** (chart trục) / **`RightCenter`** (donut/pie), nhưng **agent CHỈ ĐƯỢC BÁO, không được ghi**. Cổng xếp legend
 vào **cảnh báo**, không chặn — nếu chặn thì agent kẹt không mở được Desktop mà lại không có quyền sửa.
@@ -1113,7 +1132,7 @@ nghiệm thu**. Cổng `tab mac dinh` canh đúng việc đó.
 
 ## 5k. ĐỦ TRANG · ĐỦ VISUAL · GLOSSARY RIÊNG · KHUNG 1280x720
 
-> *"mix cũng phải chuẩn DW mới, chính xác với legacy, nhân bản đủ mọi trang"*
+> Bản Mix theo chuẩn DW mới, số khớp với Legacy, chép đủ mọi trang.
 
 - **Mọi trang của Legacy phải có trong White** (cùng id trang), **theo đúng thứ tự trang của Legacy**.
   Trang White còn thiếu thì **chép từ bản `Classic`** (cùng model DW, visual đã nối lại field) rồi dựng
@@ -1135,14 +1154,14 @@ nghiệm thu**. Cổng `tab mac dinh` canh đúng việc đó.
   Promotion Increase Sale`. Đổi thứ tự trang thì **đánh số lại tiền tố bookmark** theo thứ tự mới.
 - Cổng: `canvas` · `legacy-parity` · `glossary` · `few-cards` — chạy `--page all` để kiểm nghiêm MỌI trang hiện.
 
-- 🔴 **Glossary gọi tên MỌI chữ người đọc thấy trên trang** *(13/10: "cái nút grossary ở mỗi trang có cổng kiểm là phải chú
-  thích đủ cho mọi từ xuất hiện trong dashboard trong trang đó chưa?")*: tiêu đề thẻ / chart / bảng, tên cột · trục · legend · tooltip,
+- 🔴 **Glossary gọi tên MỌI chữ người đọc thấy trên trang** *(13/10: nút Glossary ở mỗi trang có cổng kiểm: chú thích đủ mọi
+  từ xuất hiện trong trang đó)*: tiêu đề thẻ / chart / bảng, tên cột · trục · legend · tooltip,
   nhãn bảng lọc, và chữ in hoa measure in ra trong ô (`STAR` · `HORSE` · `HIGH`…). Từ thường ngày (Store, Month, Revenue… danh sách
   `GLOSSARY_COMMON`) miễn; viết tắt phải xuất hiện đúng như in. Cổng `glossary-cover` (gặp lần đầu: 01 White 16 trang · 02 White 13 · 03 White 5).
   **Nguồn Glossary = `scripts/mix_glossary.py`** (mọi trang của 3 White): sửa ở đó rồi `python scripts/mix_glossary.py --apply <report>`;
   `mix_builder` dựng lại trang cũng đọc từ đó (spec chỉ là dự phòng) — không còn sửa tay `Text_Glossary`.
-- 🔴 **Viết tắt ghi NGUYÊN GỐC đã tra, một lần mỗi trang** *(13/10: "từ viết tắt phải tra ra từ nguyên gốc và viết vào chứ,
-  cái này cũng phải có cổng kiểm")*: `TC (Transaction Count): số hoá đơn`, đặt ở dòng định nghĩa của mục VIẾT TẮT. Nguồn tra theo
+- 🔴 **Viết tắt ghi NGUYÊN GỐC đã tra, một lần mỗi trang** *(13/10: từ viết tắt tra ra từ nguyên gốc và ghi vào, việc này
+  cũng có cổng kiểm)*: `TC (Transaction Count): số hoá đơn`, đặt ở dòng định nghĩa của mục VIẾT TẮT. Nguồn tra theo
   thứ tự: bảng thuật ngữ nghiệp vụ của vùng (`glossary_dir`) → từ điển hệ cũ (`legacy_sources`) →
   docs DW (`lineage_catalog`: COL = Cost Of Labor) → DAX của chính report. Từ điển nằm ở `pbi_gate.ACRONYM_ORIGIN`, mỗi mục
   kèm nguồn; chữ chưa có nguồn công ty (TA, GA, ADS) ghi theo chuẩn ngành F&B và báo người dùng. ⚠ Cùng chữ khác nghĩa theo phòng:
@@ -1151,11 +1170,11 @@ nghiệm thu**. Cổng `tab mac dinh` canh đúng việc đó.
   từ điển ⇒ đỏ, bắt tra trước. Mỗi phòng tự viết Glossary của mình: chữ viết tắt riêng của phòng (NQ, DT, CAM…) khai ở khoá
   `acronyms` của `config/pbi-gate.json` (`origin` + `source` ghi chỗ đã tra), không đợi từ điển chung của vùng. Câu tiếng Việt trên
   trang là lời văn: cổng `glossary-cover` chỉ đòi định nghĩa chữ viết tắt trong đó, đọc theo chữ trọn vẹn (không cắt "Nhiều" thành "Nhi").
-- 🔴 **Một định nghĩa một dòng** *(14/10: "mỗi 1 định nghĩa phải xuống dòng chứ ko có dính chùm ntn")*: mỗi gạch đầu dòng
+- 🔴 **Một định nghĩa một dòng** *(14/10: mỗi định nghĩa một dòng, không dính chùm)*: mỗi gạch đầu dòng
   của Glossary chứa đúng một câu dạng `X: …` / `X = …`; câu giải thích thêm đi liền sau định nghĩa của nó. Viết tắt đã nằm trong
   ngoặc thì không lồng ngoặc: `…, DSR (Daily Sales Report), …`. Cổng `glossary-one-def` (`pbi_gate.split_definitions`;
   `06:00` không tính là định nghĩa). Đợt 14/10 tách 218 dòng trên 36 trang.
-- 🔴 **Chú giải nằm TRONG Glossary, không ghim khung trên trang** *(13/10: "chú giải phải nằm trong nút grossary chứ?")*:
+- 🔴 **Chú giải nằm TRONG Glossary, không ghim khung trên trang** *(13/10: phần chú giải nằm trong nút Glossary)*:
   khung REMARKS của Product Mix (Star/Horse/Challenge/Dog) chuyển vào mục "Xếp nhóm món" của Glossary, kèm cách tính Popularity /
   Profitability đọc từ DAX; bảng Product Detail chiếm trọn tab.
 - 🔴 **Từ cổng bắt được thì SỬA TÊN trước, giải thích sau**: chữ sai chính tả / dính chữ / tên trường thô (`Swith METRIX` ·
@@ -1167,8 +1186,7 @@ nghiệm thu**. Cổng `tab mac dinh` canh đúng việc đó.
 
 ## 5l. 🔴 CHART KHÔNG ĐƯỢC TỰ CUỘN · CHART DÀI HAI CÁI MỘT TAB, XẾP TRÊN DƯỚI
 
-> *"1 trang 4 chart là ko dc khi nó là chart dài, phải tách 1 trang 2 chart trên dưới thôi, mọi chart
-> ko dc để nó có autoscroll, phải canh sao mà chart độ dài lẫn cao đều vừa khít"*
+> Chart dài thì một trang 4 chart là quá nhiều: tách còn 2 chart trên dưới. Không chart nào tự cuộn, dài và cao đều vừa khít.
 
 **Vì sao chart tự cuộn:** trục phân loại cho mỗi nhóm tối thiểu `preferredCategoryWidth` px — **thấp nhất
 20 px, không hạ được nữa** (Desktop chỉ từng ghi `20D` · `21D` · `180D`; file Ori dùng `20D`). Khi
@@ -1182,8 +1200,8 @@ phần vẽ (bar ngang)  = height - 60
 cần                  = số nhóm x max(20, preferredCategoryWidth)      <= phần vẽ
 ```
 - ⇒ **chart theo tuần / theo ngày chỉ vừa khi trải HẾT bề ngang** (`1260`): 53 × 20 = 1060 px.
-- **Chart dài = ≥ 28 nhóm.** Mỗi tab **tối đa 3 khối chart dài** *(nới từ 2, theo quy tắc tối cao: "m ko thấy chart này
-  có 1 cột mà chứa hết cả trang ko, 2 chart có đúng 2 cột mà chiếm hết 1 tab")*, mỗi khối **≥ 150 px**, xếp **trên dưới**; bản cũ
+- **Chart dài = ≥ 28 nhóm.** Mỗi tab **tối đa 3 khối chart dài** *(nới từ 2, theo quy tắc tối cao: 1 chart có 1 cột mà chiếm
+  cả trang, hay 2 chart có 2 cột mà chiếm hết 1 tab, là phí chỗ)*, mỗi khối **≥ 150 px**, xếp **trên dưới**; bản cũ
   ghi 2, mỗi khối `1270 × 325/330`
   (tab có hàng card: `280 + 280` dưới hàng card).
 - **Không dồn 4 chart lớn một tab** (khối cao ≥ 250) kể cả chart ngắn — tách tab. ⚠ Luật này **không** cho phép
@@ -1194,7 +1212,7 @@ cần                  = số nhóm x max(20, preferredCategoryWidth)      <= ph
 - Chart ghi "Top 5" mà **không có bộ lọc Top N** là hiện toàn bộ món rồi cuộn (bản Legacy của Product Mix
   mắc lỗi này): thêm filter `TopN` **chép từ một chart Top N có thật** (khuôn ở Product `Top 5 Revenue`),
   chỉ đổi `OrderBy…Property` sang measure của chart.
-- 🔴 **Top / Bottom N phải hiện ĐÚNG N** *("bottom 5 mà lại hiện full list … nói ra phải hiện 5")*. Bộ lọc
+- 🔴 **Top / Bottom N phải hiện ĐÚNG N** *(Bottom 5 từng hiện cả danh sách; ghi 5 thì phải hiện 5)*. Bộ lọc
   TopN của Power BI **giữ đồng hạng**: 12 món cùng bán 1 phần ⇒ "Bottom 5 Bad Selling Product" hiện 12.
   **Cách đúng (04/10): GIỮ bộ lọc TopN, chỉ đổi measure sắp** sang `~Sort Key <measure> <Asc|Desc>` = giá trị ± hạng tên món
   (`RANKX(ALL(món), MIN(món))`) × 1E-7 ⇒ không hai món bằng khoá ⇒ đúng N. Lệnh `mix_builder.py --topn-tiebreak` (13 chart/bản).
@@ -1203,7 +1221,7 @@ cần                  = số nhóm x max(20, preferredCategoryWidth)      <= ph
   kia loại sạch. Bộ lọc TopN thì tôn trọng bộ lọc khác của chart. `ItemCode` không phá hoà được (537 mã / 1627 tên, 1681 trống).
   Cổng `topn-exact`: TopN sắp theo measure thường ⇒ đỏ · còn measure-filter `~Top/~Bottom N` ⇒ đỏ · tiêu đề hứa "Top/Bottom N"
   mà không có TopN ⇒ đỏ · N tiêu đề ≠ N bộ lọc ⇒ đỏ. Classic/Legacy miễn (giữ hành vi cũ để so số).
-- 🔴 **CHART CỘT KHÔNG ĐƯỢC TREO NGƯỢC TỪ TRÊN XUỐNG** *("ko đc đảo chiều chart từ trên xuống")*. Số âm trên trục
+- 🔴 **CHART CỘT KHÔNG ĐƯỢC TREO NGƯỢC TỪ TRÊN XUỐNG** *(chart không đảo chiều từ trên xuống)*. Số âm trên trục
   cột/thanh vẽ cột chĩa xuống (Bottom 5 Bad MarginProduct: lãi gộp −0,7…−13,4 triệu). Vẽ **đại lượng dương mang đúng nghĩa**: mức
   lỗ `#Margin Loss = -[#Total Profit]`, format `-#,0.00;#,0.00;0` ⇒ cột mọc lên, nhãn vẫn có dấu trừ; đảo chiều sắp của chart để
   giữ thứ tự trục; bộ lọc Bottom 5 vẫn xếp theo lãi gộp. Miễn: measure `%` (tăng trưởng âm là nghĩa của nó).
@@ -1216,17 +1234,17 @@ cần                  = số nhóm x max(20, preferredCategoryWidth)      <= ph
 
 ## 5l-bis. 🔴 TÁCH TAB ĐỂ GIẢM TẢI, KHÔNG ĐỂ CHIA THEO TÊN — MỖI TAB PHẢI KÍN
 
-> *"tách tab để giảm tải 1 chart dồn vào trang, ko phải để tách ra theo tên cho đẹp, nên 1 tab luôn phải kín data
-> và chart, chỉ chart nào cần dài mới dc nằm hẳn 1 trang, còn mọi chart nào nhỏ nhét dc thì phải nhét vào hết để
-> tối ưu"* · *"ko dc tách tab khi nội dung mỗi tab quá ít, mỗi tab phải lắp đầy hết nội dung ko được để khoảng trống"*
+> Tách tab để giảm tải cho trang dồn quá nhiều chart, không tách theo tên cho đẹp. Một tab luôn kín dữ liệu và chart: chart
+nào cần dài mới nằm riêng một trang, chart nhỏ nhét được thì nhét hết vào · không tách tab khi mỗi tab quá ít nội dung, mỗi
+tab lấp đầy, không để khoảng trống
 
-0. 🔴🔴 **QUY TẮC TỐI CAO: TỐI ƯU KHÔNG GIAN — KHÔNG KHOẢNG TRỐNG, HẠN CHẾ TAB** *("quy hoạch tối ưu
-   không gian, ko được để thừa khoảng trống" · "tab cũng hạn chế, gộp các tab lại với nhau, ko phải là mày đc phép spam 1 đống tab rồi
-   bên trong chứa có 1 tí thông tin" · "bóp hẳn chart và gộp lại với các tab đang ko chứa nhiều thông tin")*. Mọi luật bố cục khác đứng
+0. 🔴🔴 **QUY TẮC TỐI CAO: TỐI ƯU KHÔNG GIAN — KHÔNG KHOẢNG TRỐNG, HẠN CHẾ TAB** *(quy hoạch tối ưu không gian, không để thừa
+   khoảng trống · hạn chế tab, gộp các tab lại, không tạo nhiều tab mà bên trong chỉ có chút thông tin · bóp chart lại và gộp
+   với các tab chứa ít thông tin)*. Mọi luật bố cục khác đứng
    SAU luật này. Trả giá 01/10: để thoả "bảng cuộn riêng tab" agent đẻ thêm ~15 tab (Daily 6, Product 7, Operation 8, Delivery 6) và
    kéo một chart theo ngày cao 465 px cho kín tab. Luật nào đẩy ra tab thưa ⇒ **hỏi người dùng thứ tự ưu tiên**, không tự đẻ tab.
-   **Cách đọc đúng ("cuộn nhiều và chứa đầy thông tin, thì tab riêng, còn mấy cái chart chứa ít và khoảng trống nhiều
-   thì gộp lại, mâu thuẫn chỗ nào")** — không có mâu thuẫn:
+   **Cách đọc đúng (cuộn nhiều và đầy thông tin thì tab riêng; chart chứa ít, nhiều khoảng trống thì gộp lại)** — không có
+   mâu thuẫn:
    - Bảng **cuộn DỌC nhiều** (≥ 1,5 lần khung — 45 cửa hàng, 250 món) = đầy thông tin ⇒ tab riêng (§5l-quater). Bảng ít dòng chỉ cuộn
      ngang (7 chỉ số × các ngày) **không** chiếm tab: dồn chung, làm thấp đúng số dòng.
    - Chart **ít thông tin** — pie / donut / treemap vài lát, chart 5–17 điểm, chart một chuỗi — **thu nhỏ và gộp** vào tab đang thưa;
@@ -1235,11 +1253,11 @@ cần                  = số nhóm x max(20, preferredCategoryWidth)      <= ph
      giờ) · Theo thứ (giờ × thứ, kênh theo thứ, khung giờ × thứ) · Chi tiết · CH × Giờ. Đã gộp 01/10: Product Cơ cấu DT + LN ·
      Executive Lợi nhuận + TC&TA + GC&GA ⇒ Chỉ số · Operation Chỉ số vào Kênh · Promotion bảng theo ngày vào Tổng quan · Delivery
      Tổng hợp + Theo ngày · Power DT tháng vào Theo tháng (tổng: 39 → 32 tab trên 7 trang).
-   - Trang gộp thì **tên trang nói đủ cả hai** ("trang Daily có kèm Hourly sao ko ghi cả 2 vào trong tên") ⇒
+   - Trang gộp thì **tên trang nói đủ cả hai** (trang Daily có kèm Hourly thì tên ghi cả hai) ⇒
      `Daily & Hourly` (`mix_builder.py --rename-page`).
-   🔴🔴 **CHIỀU NGANG mới là chỗ dư — chart rộng theo SỐ NHÓM, xếp CẠNH NHAU** *("rõ ràng dashboard là cột, thứ bị dư
-   là chiều ngang ko phải chiều dọc, m lại đi nhét thêm 1 chart ở dưới nữa, bóp nhỏ thêm chiều dọc rồi làm trống thêm chiều ngang" ·
-   "check file ori … để coi biết cách làm")*. Đo file mẫu Ori (khuôn gốc của vùng, `template_report`, đọc `Report/Layout`):
+   🔴🔴 **CHIỀU NGANG mới là chỗ dư — chart rộng theo SỐ NHÓM, xếp CẠNH NHAU** *(dashboard là cột nên thứ bị dư là chiều
+   ngang; nhét thêm 1 chart ở dưới thì bóp chiều dọc mà chiều ngang càng trống · xem file Ori để biết cách làm)*. Đo file mẫu
+   Ori (khuôn gốc của vùng, `template_report`, đọc `Report/Layout`):
    7 thứ trong 170 px × 3 chart cạnh nhau · 12 tháng 590–810 px · ~6 hãng 400 px · chỉ bảng chi tiết mới trải hết ⇒ **~60 px một
    nhóm** (khớp skill `dataviz`: cột ≤ 24 px, phần còn lại là khoảng thở). Công thức: `cần = 80 (+60 nếu có trục Y2) + số nhóm × 60`;
    trục **ngày** (`Dim_Date[Day]`, số) đặt **liên tục** `categoryAxis.axisType 'Scalar'` ⇒ 20 px một ngày, 31 ngày vừa nửa tab, không
@@ -1265,16 +1283,16 @@ cần                  = số nhóm x max(20, preferredCategoryWidth)      <= ph
 5. 🔴 **Nút tab rộng ít nhất chữ + 15 px** *(`Doanh…`, `Cơ cấu…`)* — `Doanh thu` 79 px trong nút 85 bị cắt, `Tổng
    quan` 81 px trong nút 100 hiện đủ. Thu `tabw` để nhét thêm tab là sai: gộp tab thay vì bóp nút. Cổng `tab-label` đo chữ thật
    (Segoe UI đậm 12).
-   🔴 **Nhãn tab tối đa 10 ký tự, tính cả dấu cách** *("tên tab ko dc quá dài, phải có luật giới
-   hạn chữ… nghĩ ra từ nào ngắn hơn và bao đủ hàm ý tự nhiên hơn")*. Nút tab chữ đậm 12pt rộng 90–125px: `Người bán & Sàn`
+   🔴 **Nhãn tab tối đa 10 ký tự, tính cả dấu cách** *(tên tab có giới hạn chữ: tìm từ ngắn hơn mà đủ ý và tự nhiên hơn)*.
+   Nút tab chữ đậm 12pt rộng 90–125px: `Người bán & Sàn`
    (15) bị cắt thành `Người bán &..`. Đo 29/09: mọi nhãn còn lại của XYZ + ABC ≤ 10. Cổng `tab-label`.
 6. **Cùng một loại dữ liệu thì cùng MỘT visual**, không tách visual theo giá trị bộ lọc: ba pivot người bán giống hệt nhau
    chỉ khác bộ lọc kênh ⇒ một pivot có cấp `Kênh` ở đầu; bảng `Web` một dòng tách khỏi bảng kênh sàn ⇒ web là một dòng
    của bảng kênh. Visual thừa khai `dropped_visuals` kèm lý do. Visual nào nhìn giống visual khác thì **tiêu đề phải nói
    nó là gì** — tiêu đề cột là chữ người đọc (`Trưởng nhóm`, không phải `LeaderGroup`; `% Target`, không phải `%`).
 
-7. 🔴 **Chart ÍT thông tin không chiếm chỗ lớn** *("mấy cái chart by day thông tin ko có gì thì ai lại để 1 cái chart
-   to đùng chiếm hết chỗ thế này")*. Chart **một chuỗi** (một measure, không chia, hoặc chia theo trường không phải thời gian —
+7. 🔴 **Chart ÍT thông tin không chiếm chỗ lớn** *(chart theo ngày ít thông tin thì không chiếm hết chỗ)*. Chart **một
+   chuỗi** (một measure, không chia, hoặc chia theo trường không phải thời gian —
    tên chương trình bị lọc còn một giá trị vẫn là một chuỗi) cao **tối đa nửa tab, 330 px**; chỗ còn lại cho nội dung khác. Chia
    theo năm (`Dim_Date.*`, Seasonal) hoặc theo trường có danh sách cố định (nhóm kênh, AM — `pbi_gate.MULTI_SPLIT`) là nhiều chuỗi. Ca thật: Promotion `Sale of Promotion By Day` cao 465 px sau khi tách bảng ⇒
    270 px + chart Top 10 món khuyến mãi theo số lượng bên dưới. Cổng `chart-size`. ⚠ Luật "tab kín" (mục 1–3) **không** được lấp
@@ -1285,15 +1303,14 @@ cần                  = số nhóm x max(20, preferredCategoryWidth)      <= ph
 `tab-big-charts` bằng cách giữ mọi khung cao 325–660. Gộp thành `Người bán & Sàn`: 3 bảng người bán cao 410 +
 3 bảng kênh cao 245 ⇒ 5 tab còn 4, cổng vẫn xanh.
 
-🔴 **Đặt cạnh mà làm chart kia thành cột dọc trắng là SAI** *(13/10, 01 Monthly: "bạn để donut dài dọc cả 2 hàng làm
-cho donut group bị trắng")*: bản 02/10 thu combo Old/New Store về 860 rồi kéo donut Channel thành cột 405 × 565 ⇒ vòng tròn
+🔴 **Đặt cạnh mà làm chart kia thành cột dọc trắng là SAI** *(13/10, 01 Monthly: donut kéo dài dọc cả 2 hàng làm
+  khối donut bị trắng)*: bản 02/10 thu combo Old/New Store về 860 rồi kéo donut Channel thành cột 405 × 565 ⇒ vòng tròn
 chỉ lấy bề ngang, nửa khối trắng. Donut/pie TRÒN ⇒ nằm MỘT hàng (Monthly: Trend 720 + Donut 545 cao 250, combo 1270 hàng
 dưới, `chart_width_exempt`). Cổng `donut-shape`: bỏ 60 px tiêu đề + legend, phần còn lại cao hơn bề ngang ⇒ đỏ.
 
 ### 5l-ter. 🔴 CHART CÙNG KIỂU PHẢI NẰM CÙNG MỘT DÃY
 
-> *"tự nhiên có 1 chart cũng chỉ 2 cột nằm ở trên trong khi 3 cái dưới cũng tương tự mà chia 3, nó phải nằm chung
-> với nhau hết 1 dãy nếu chart tương tự nhau"*
+> Từng có 1 chart 2 cột nằm riêng ở trên, trong khi 3 chart giống nó ở dưới chia 3. Các chart giống nhau thì nằm chung một dãy.
 
 - **Cùng loại visual + cùng bộ field** (chỉ khác bộ lọc: tổng · theo kênh · theo miền…) ⇒ **một dãy ngang**, cùng
   `y`; chart cùng chiều cao, chia đều bề ngang (`(1270 - 5 × (N - 1)) / N`, **giữ nguyên số lẻ, không làm tròn, không
@@ -1306,9 +1323,8 @@ dưới, `chart_width_exempt`). Cổng `donut-shape`: bỏ 60 px tiêu đề + l
 
 ### 5l-quater. 🔴 MATRIX KHÔNG DÙNG ĐỂ HIỆN THÔNG TIN ÍT · KHỐI KHÔNG BỎ TRỐNG
 
-> *"tại sao có 1 dòng ở dashboard vậy? nếu là 1 dòng phải dùng chart khác chứ ai đi dùng matrix"* · *"matrix ko bao giờ dc dùng
-> để hiển thị thông tin ít, nếu mà chỉ chứa vài legend thì ng ta dùng chart khác"* · *"hiện ko bao nhiêu mà nằm hẳn 1 tab.... 1 là
-> phải đổi chart bự hơn, 2 là bổ sung thêm các chart liên quan trực quan hơn để vào thêm"*
+> Chỉ có 1 dòng thì dùng chart khác, không dùng matrix. Matrix không dùng để hiện ít thông tin; chỉ vài legend thì dùng chart khác.
+> Ít thông tin mà nằm hẳn 1 tab thì hoặc đổi sang chart lớn hơn, hoặc thêm vào tab các chart liên quan, dễ nhìn hơn.
 
 | Matrix / bảng đang hiện | Dùng thay |
 |---|---|
@@ -1328,8 +1344,8 @@ dưới, `chart_width_exempt`). Cổng `donut-shape`: bỏ 60 px tiêu đề + l
 
 ### 5l-quater. 🔴 BẢNG CUỘN NHIỀU NẰM RIÊNG MỘT TAB
 
-> *"mấy matrix này phải tách ra 2 tab riêng ko gộp dc vì nó chứa lượng scroll nhiều, mọi cái scroll bar quá lớn đặc biệt là
-> matrix đều phải tách nằm riêng 1 tab"* — Weekly tab Chi tiết: bảng cửa hàng × tuần (~40 tuần, 45 cửa hàng) và bảng món ×
+> Matrix cuộn nhiều thì tách ra tab riêng, không gộp: bảng nào thanh cuộn quá dài, nhất là matrix, nằm riêng một tab — Weekly
+tab Chi tiết: bảng cửa hàng × tuần (~40 tuần, 45 cửa hàng) và bảng món ×
 > tuần dồn chung một tab.
 
 - Bảng (`pivotTable` · `tableEx`) có nội dung **≥ 1,5 lần khung** theo bất kỳ chiều nào là **khối DUY NHẤT của tab** —
@@ -1344,14 +1360,14 @@ dưới, `chart_width_exempt`). Cổng `donut-shape`: bỏ 60 px tiêu đề + l
 
 ### 5l-quinquies. 🔴 LỚP ĐỌC PIXEL — khối nào còn > 30% TRỐNG khi đã đầy dữ liệu
 
-> *"thêm 1 lớp đọc pixel … khi 1 group nó bị phần nền chiếm nhiều hơn 30% là xét bị trống"* · *"chart full tuần thì phải đếm hết
-> max tuần của năm"*. Cổng tĩnh chỉ ước theo toạ độ + số nhóm; chỉ ảnh render mới thấy chart thật sự vẽ kín tới đâu.
+> Thêm 1 lớp đọc pixel: khối nào phần nền chiếm hơn 30% thì tính là trống. Chart đủ tuần thì đếm hết
+> số tuần lớn nhất của năm. Cổng tĩnh chỉ ước theo toạ độ + số nhóm; chỉ ảnh render mới thấy chart thật sự vẽ kín tới đâu.
 
 ```
 python scripts/pbi_pixel.py reports/<report> --user-ok [--page <pageId>] [--tab <chữ>] [--as-of 2025-12-31]
 ```
-- 🔴 **HỎI NGƯỜI DÙNG TRƯỚC, rồi mới chạy với `--user-ok`** *("t chưa bao giờ đồng ý mấy cái tạo file kiểm thử vớ vẩn tùm lum,
-  t luôn cho file fix thẳng" · `Skill_Task_Case` §Không bản nháp)*. Lớp này buộc phải có bản sao (ghim ngày, đổi trạng thái trang),
+- 🔴 **HỎI NGƯỜI DÙNG TRƯỚC, rồi mới chạy với `--user-ok`** *(không tự tạo file kiểm thử, người dùng cho sửa thẳng vào file ·
+  `Skill_Task_Case` §Không bản nháp)*. Lớp này buộc phải có bản sao (ghim ngày, đổi trạng thái trang),
   nên bản sao nằm ở thư mục NGẮN ở gốc ổ, NGOÀI mọi repo (`D:\_pbx_<pid>` — không dùng `%TEMP%`: vượt MAX_PATH, Desktop cắt file
   lặng lẽ, `pbi-pbip`) và **tự xoá khi chạy xong** — không còn `data/_sbx_px`, không còn
   `--reuse-shots`, hook `pbi-open-gate` không miễn đường nào nữa. Cách làm: chép định nghĩa + `cache.abf` nhỏ (bỏ `*.bak`); mỗi
@@ -1386,7 +1402,7 @@ python scripts/pbi_pixel.py reports/<report> --user-ok [--page <pageId>] [--tab 
   Cổng tĩnh `narrow-table` (bảng ~300 px một mình trong khung 1260): bảng chiếm < 60% khung
   (khung ≥ 400) ⇒ đỏ. Bảng cuộn dọc nhiều mà hẹp thì **giãn cột, giữ riêng tab** (người dùng chọn thay vì gộp: gộp cạnh bảng theo ngày làm
   bảng đó mất 12 → 4–8 ngày).
-- **Cổng tĩnh `tab-hole`** (*"cái 1 group lệch kì vậy"* — DeliveryAM kết thúc ở 540 cạnh khối kết thúc ở 660,
+- **Cổng tĩnh `tab-hole`** (một khối từng bị lệch — DeliveryAM kết thúc ở 540 cạnh khối kết thúc ở 660,
   cổng cũ không thấy): trong một tab, mọi ô 10×10 px phải có khối phủ (khe 5 px không chứa nổi ô 10). Tab có hàng thẻ cao **675**,
   khối dưới cùng phải xuống tới 675, không phải 660 — bắt được Operation tab KPI ở cả hai White.
 - **Cổng tĩnh `tab-blank`** (`pbi_gate`): bookmark `_Tab<N>_` phải hiện ít nhất một visual nội dung của nhóm tab đó. Sinh từ lỗi
@@ -1398,9 +1414,9 @@ python scripts/pbi_pixel.py reports/<report> --user-ok [--page <pageId>] [--tab 
 - ⚠ `mix_palette.py` từng KHÔNG idempotent: mỗi lần chạy nối thêm một mục màu % trùng (HEAD có tới 11 bản). Đã sửa 02/10 + dọn mục
   trùng; chạy lần hai phải ra `charts changed: 0`.
 
-- 🔴 **Bảng / matrix: cột vừa số dài nhất, tổng vừa khít khung — KHÔNG cuộn ngang, chỉ cuộn dọc** *(14/10: "toàn bộ
-  matrix phải tự cân chỉnh lại size cột … rộng tối đa = với số dài nhất của cột đó để nó ko nhảy xuống dòng … cột phải vừa khít
-  với chiều dài tổng … chỉ cho scroll dọc thôi")*. Công cụ `scripts/matrix_fit.py` — đo trên ENGINE, không ước lượng:
+- 🔴 **Bảng / matrix: cột vừa số dài nhất, tổng vừa khít khung — KHÔNG cuộn ngang, chỉ cuộn dọc** *(14/10: mọi matrix
+  tự cân lại cỡ cột; rộng tối đa bằng số dài nhất của cột đó để không nhảy xuống dòng; tổng các cột vừa khít chiều dài khung; chỉ
+  cho cuộn dọc)*. Công cụ `scripts/matrix_fit.py` — đo trên ENGINE, không ước lượng:
   `measure <report> <plan.json ngoài repo> ["Trang,Trang"]` (Desktop đang MỞ file: dựng lại truy vấn của từng bảng theo bộ lọc
   report / trang / visual + lựa chọn slicer, kể cả nội dung tab; lấy chuỗi ĐÃ ĐỊNH DẠNG dài nhất của mỗi measure, tính cả dòng /
   cột tổng NẾU bảng hiện chúng; tiền tổng tính dư ×1,5 vì tháng còn chạy) → `apply <plan.json>` (Desktop ĐÓNG: ghi `columnWidth`
@@ -1417,14 +1433,14 @@ python scripts/pbi_pixel.py reports/<report> --user-ok [--page <pageId>] [--tab 
   và 7 lúc có lúc không: 16 → 18 cột); matrix MỘT measure không hiện dòng tên measure ⇒ tên đó không tính bề rộng. Cổng
   `matrix-fit` ở lớp engine (khi file đang mở): số xuống dòng, tổng vượt khung, hay còn độ rộng kéo tay theo giá trị ⇒ đỏ.
   Thử thật 14/10 trên 01 Daily & Hourly: 7 bảng vừa khung, tab CH × Giờ 18 giờ không cuộn ngang (render pbi_pixel).
-- 🔴 **Nút chuyển view đặt trên bảng KHÔNG được đè hàng tiêu đề cột** *(14/10, Daily & Hourly tab Chi tiết: "nút ở đây bị lỗi,
-  bị đè lên matrix")*: nút `BT_` 90 × 30 nằm trong dòng tiêu đề của bảng (~20) ⇒ thò 10 xuống header. Giữ nguyên khung bảng và
+- 🔴 **Nút chuyển view đặt trên bảng KHÔNG được đè hàng tiêu đề cột** *(14/10, Daily & Hourly tab Chi tiết: một nút từng
+  đè lên matrix)*: nút `BT_` 90 × 30 nằm trong dòng tiêu đề của bảng (~20) ⇒ thò 10 xuống header. Giữ nguyên khung bảng và
   nút; cho bảng `visualContainerObjects.padding.top = 15D`. Cổng `button-over-table` (nút cùng nhóm, đè lên vùng bảng ⇒ lề trên ≥
   đáy nút − đỉnh bảng − 20). Lần đầu bắt: 01 Daily 4 bảng (`BT_Store*`, `BT_HourWeekday*`), 02 Daily 2 bảng.
   ⚠ Độ rộng cột người dùng kéo trong Desktop (`columnWidth`) là quyết định của người dùng — `table_overflow` đọc cả cột trường dòng (trước
   14/10 nó tự ước 113 cho cột Day Part người dùng đặt 82, báo cuộn oan).
-- 🔴 **Đáy cột các chart cùng hàng nằm trên MỘT đường** *(13/10, Product Mix: "điểm đáy của mấy cái cột đang ko đều nhau so
-  với các chart khác, phải nhìn đều nhau hết chứ")*: nhãn trục (tên món) xuống dòng theo tên dài nhất của từng chart ⇒ mỗi chart
+- 🔴 **Đáy cột các chart cùng hàng nằm trên MỘT đường** *(13/10, Product Mix: đáy của các cột phải thẳng với các chart
+  khác)*: nhãn trục (tên món) xuống dòng theo tên dài nhất của từng chart ⇒ mỗi chart
   một vùng nhãn ⇒ đáy cột lệch (đo 13/10: 318 / 351 / 335 / 388 rồi 642 / 610 / 576). Sửa: (1) mọi chart cột trục chữ của một hàng
   cùng trần nhãn `categoryAxis.maxMarginFactor` đủ thấp để tên nào cũng chạm trần (Product Mix + Product: `20L`; tên dài cắt "…",
   rê chuột xem đủ) — cổng tĩnh `axis-cap`; (2) chart trục tháng nhãn một dòng không bao giờ chạm trần ⇒ thu chiều cao chart theo số
@@ -1463,8 +1479,8 @@ ngang cần ~ 150 (cột tên hàng) + số_kỳ x số_chỉ_số x 90 px      
   theo ngày (12 / 6 ngày) · Hourly bảng thứ × giờ đổi chiều. Miễn: Export Promotion · Hourly cửa hàng × giờ (chờ chốt).
 - **Cuộn DỌC của bảng là bình thường** (50 cửa hàng trong khung 325). Chỉ cấm cuộn **ngang**.
 - Cổng `matrix-scroll` (chặn) ước tính theo công thức trên, hiểu cả bộ lọc `~Recent`, `valuesOnRow` và `matrix_exempt`.
-- 🔴 **Bảng KHÔNG có cột theo kỳ cũng không được cuộn ngang vì THIẾU MỘT CHÚT** *("quá dài thì phải
-  cho scroll dài, nhưng quá ngắn thì phải cân chỉnh sao cho mất luôn scroll bar, đẩy cột, đẩy chart hoặc đẩy luôn group")*.
+- 🔴 **Bảng KHÔNG có cột theo kỳ cũng không được cuộn ngang vì THIẾU MỘT CHÚT** *(quá dài thì
+  cho cuộn dài; chỉ thiếu một chút thì cân chỉnh cho mất thanh cuộn: đẩy cột, đẩy chart hoặc đẩy cả khối)*.
   Tràn ít ⇒ **nới khung, dời khối, đổi bố cục** tới khi hết thanh cuộn — cấm thu khung nhỏ hơn nội dung để nhét thêm khối.
   Chỉ bảng dài THẬT (hàng chục cột: quy đổi combo 19 cột, bảng xuất dữ liệu) mới được cuộn, khai `matrix_exempt` kèm lý do.
   - Ước bề ngang: mỗi cột rộng bằng cái lớn hơn giữa **tiêu đề** và **giá trị điển hình** (tiền `#,0` ~11 ký tự, `%` ~7),
@@ -1484,7 +1500,7 @@ ngang cần ~ 150 (cột tên hàng) + số_kỳ x số_chỉ_số x 90 px      
 
 ## 5m. CẮT THỨ HẾT HẠN — trang · tooltip · model thừa
 
-> *"đây là thiết kế mới, ko cần xài mấy cái đã hết hạn, cắt dc model dw thừa ko xài nữa"*
+> Đây là thiết kế mới: bỏ những thứ đã hết hạn, cắt model DW thừa không dùng nữa
 
 - Trang ẩn của **chiến dịch đã kết thúc**, **tooltip cũ**, drill-through cũ ⇒ bỏ khỏi White; khai ở
   `dropped_pages` trong `config/pbi-gate.json` kèm lý do (cổng `legacy-parity` bỏ qua đúng các trang đó).
@@ -1531,7 +1547,7 @@ dịch nhét dưới `Dim_PromotionMetric`/`Dim_PromotionCampaign`, `#Measure` c
 
 ## 5r. TÊN TRANG KHÔNG MANG MÃ PHÒNG BAN, KHÔNG MANG CHỮ REPORT / DASHBOARD
 
-> 30/09: *"store report rồi giờ còn monthly report, t nghĩ là trang nên rút gọn tên lại hết, mấy cái chữ report với dashboard là nó thừa"*
+> 30/09: đã có store report lại thêm monthly report thì rút gọn tên hết, chữ report và dashboard là thừa
 > ⇒ header đã ghi `STORE REPORT`: `Monthly Report → Monthly` · `Weekly Report → Weekly` · `Daily Sales Report → Daily` (trang đặt theo KỲ như Monthly · Weekly · Hourly, bỏ cả chữ Sales) ·
 > `Hourly Report → Hourly` · `Executive Dashboard → Executive` · `MCP Report → MCP` · `Delivery Details Report → Delivery Details` ·
 > `Monthly Sales Report By Item → Monthly Sales By Item`. Cổng `page-name` đỏ khi tên trang còn chữ `Report` / `Dashboard`.

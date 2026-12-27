@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """STATIC acceptance gate for a .pbip report - run it BEFORE opening Power BI Desktop.
 
-STANDARD TOOL - one source for every department (user 2026-09-28: 'the gate is the standard').
+STANDARD TOOL - one source for every department (the gate is the standard).
 Shipped by zemory: store part Skill_PBI_Pbip (its installs), assembled into scripts/ of every
 department repo. Do not fork a repo copy - change the store part, then zemory sync. Company values (warehouse server, theme,
 icons, VM alias) come from region_values.py (the region manager's data/region/values.json), never from this code.
@@ -476,8 +476,7 @@ TECH_TITLE_RX = re.compile(r'^(BG|BT|Pct|Card|Chart|Table|Text|Slicer|Logo|Line|
 CAPTION_EXEMPT = {}
 
 # ABBREVIATIONS HAVE A THRESHOLD (user decided 2026-09-24):
-#   "only abbreviate words longer than 5-6 characters, down to 2 characters.
-#    text and txt differ by 1 character, why abbreviate at all"
+#   only words longer than 5-6 characters are abbreviated; text and txt differ by 1 character, so nothing is gained
 # => an abbreviation is accepted only when the source word is LONG (>=6) and it saves A LOT (>=3 characters).
 ABBREV_OK = {          # abbreviation -> source word       saved
     'BG': 'Background',       # 10 -> 2   : 8   OK
@@ -597,7 +596,7 @@ def check_card(page_vis, fail):
         if 'layout' not in o:
             fail.append('%s: cardVisual is MISSING objects.layout - PBI falls back to the default '
                         'layout, bold/icon position have no effect' % nm)
-        # card-label (user 2026-10-03: "COGS incl. damaged & packagi..." - a label must never run past its card)
+        # card-label (2026-10-03, a card showed "COGS incl. damaged & packagi..." - a label must never run past its card)
         lab, room = card_label(d)
         if lab and w_text(lab, card_label_size(d), True) > room:
             fail.append("%s: label '%s' is %d px, the card shows %d px - it is cut ('...'); shorten it "
@@ -784,8 +783,7 @@ TOPN_MEASURE = re.compile(r'^~(Top|Bottom)\s*(\d+)\b')
 
 
 def check_topn(vis, put):
-    """topn-exact (user 2026-10-03: "bottom 5 mà lại hiện full list … tên hiển thị phải khớp với data filter, nói ra phải
-    hiện 5"). Power BI's TopN filter KEEPS TIES: 12 items sold exactly 1 => 'Bottom 5 Bad Selling Product' showed 12.
+    """topn-exact (2026-10-03: a Bottom 5 showed the whole list; the name shown matches the filter, so a 5 shows 5). Power BI's TopN filter KEEPS TIES: 12 items sold exactly 1 => 'Bottom 5 Bad Selling Product' showed 12.
     A title saying Top/Bottom N must be backed by an exact filter: a measure '~Top N …' / '~Bottom N …' (TOPN with the
     item name as tie-breaker, mix_builder --topn-exact) = 1, and the N in the title = the N of that measure."""
     for (pg, i), d in vis.items():
@@ -1055,7 +1053,7 @@ def check_geometry(page_vis, fail, folder=None):
                             sel_name(a) or a['name'], sel_name(b) or b['name'], dim, pa.get(dim), pb.get(dim),
                             (pa.get(dim, 0) + pb.get(dim, 0)) / 2))
 
-    # matrix-few, static half (user 2026-10-08: "a matrix is never used to show little information"): a matrix with no
+    # matrix-few, static half (a matrix is never used to show little information): a matrix with no
     # row / column field, or a table of measures only, is ONE row -> a card. The few-rows half runs in layer engine.
     for i, d in page_vis.items():
         v = d.get('visual', {})
@@ -1211,7 +1209,7 @@ TITLE_TERMS = ('Sell In', 'Sell Out')
 
 
 def check_field_params(report_dir, d_def, fail):
-    """param-groupby + param-value (user 14/10, Franchise Purchases quantity view: "Something's wrong with one or more
+    """param-groupby + param-value (14/10, the quantity view of Franchise Purchases showed "Something's wrong with one or more
     fields ... (Parameter_PhanTichTheo) Phan Tich Theo", then an empty table). A field-parameter table (column 'Parameter
     Fields' with ParameterMetadata) needs relatedColumnDetails groupByColumn 'Parameter Fields' on its display column,
     and every value a slicer / bookmark selects on 'Parameter Fields' must be one of the NAMEOF fields of the table
@@ -1250,8 +1248,8 @@ def check_field_params(report_dir, d_def, fail):
 
 
 def check_title_case(d_def, fail):
-    """title-case (a department repo 12/10, user: "cấu trúc tên bảng phải đồng nhất"; a department repo 14/10: "1 chuẩn duy nhất là viết
-    hoa caption đầu"): on White / Red every shown visual title follows the company template style ('Total Revenue by
+    """title-case (a department repo 12/10, table names are all built the same way; a department repo 14/10: one standard only,
+    a caption starts with a capital): on White / Red every shown visual title follows the company template style ('Total Revenue by
     Brand'): each word capitalised, never a whole word in capitals unless it is a business acronym, joining words lower
     case except first. 02 White had 34 ALL-CAPS + 40 Title Case. Same rule and name as a department repo - one rule for every department."""
     bad = []
@@ -1315,7 +1313,7 @@ def check_typography(page_vis, fail, legend_warn):
                 fail.append('%s: title size=%s align=%s - must be 12D / left'
                             % (sel_name(d) or i, lit(p.get('fontSize', {})),
                                lit(p.get('alignment', {}))))
-            # title-font (user 13/10, Executive: "where is the check that titles are Bold and share one font?"): one title
+            # title-font (no check held that titles are bold and share one font): one title
             # look on every chart / table - Segoe UI Semibold (skill pbi-white 786); no font set = the theme's regular
             # Segoe (01 White had 30, 02 White 18), bold false = a thin title
             fam = str(lit(p.get('fontFamily', {})) or '')
@@ -1379,7 +1377,8 @@ def legend_position(v):
 # 2026-10-05 (user, a department repo): the suffix pairs two STATES - Live (reads the warehouse) / Scheduled (Import, refreshed
 # on a schedule) - instead of the verb 'Refresh'; the function is UPPER CASE so it catches the eye on the Service,
 # and the parts follow one delimiter rule (user 05/10, as in session names a department repo_Claude_4-10-2026): '_' separates
-# PARTS, '-' joins words INSIDE a part (StoreReport -> STORE-REPORT); the tier is PART OF the function (user 2026-10-05: 'the tier is part of the name', as the folder StoreReportAM).
+# PARTS, '-' joins words INSIDE a part (StoreReport -> STORE-REPORT); the tier is PART OF the function (the tier is part of the name, as the folder
+# StoreReportAM).
 # Two builds of one report with different storage (a DR report kept with an IP backup that still shows the last
 # refresh when the warehouse is down) share the number and differ in the suffix - two items on the Service.
 # 2026-10-19 (a department repo): the folder takes the file's own shape and ends in storage code + kind (the code where the file has its load mode); the kinds Mix and
@@ -1550,8 +1549,8 @@ def month_cut(pages, vis, pg, i):
 
 
 def chart_need(d, cut_month=False):
-    """(need_px, n, field, scalar) - the width a chart's categories need (user 2026-10-02: "dashboard là cột, thứ bị dư là
-    chiều ngang"). Measured on the Ori template: 7 weekdays in 170 px x3 side by side, 12 months in 590-810, ~6 brands in
+    """(need_px, n, field, scalar) - the width a chart's categories need (2026-10-02: a dashboard of columns
+    has width left over, not height). Measured on the Ori template: 7 weekdays in 170 px x3 side by side, 12 months in 590-810, ~6 brands in
     400 => ~60 px a category (bars <= 24 px thick + air, skill dataviz); a continuous numeric axis packs a day in 20 px.
     cut_month: a current-month slicer filters the chart (month_cut) => a month axis has 1 category."""
     vis = d.get('visual', {})
@@ -1640,20 +1639,20 @@ def matrix_scroll(d):
     return n * nv, need, int(d['position']['width']), field
 
 
-TAB_LABEL_MAX = 10                    # tab-label (user 2026-09-29): 'Người bán & Sàn' (15) was cut to 'Người bán &..'
+TAB_LABEL_MAX = 10                    # tab-label (2026-09-29): 'Người bán & Sàn' (15) was cut to 'Người bán &..'
 TAB_TEXT_PAD = 15                     # tab-label width (01/10): 'Doanh thu' 79 px in 85 showed 'Doanh…'; 'Tổng quan' 81 in 100 shows
 NAME_SLACK = 20                       # header-text: room Desktop keeps INSIDE a shape title (page-name padding is 0): user 14/10 "Overview" 99.3 px in a 100 frame showed "Overvie", the 120 frame showed it whole; 01/10 160.1 px in 160 wrapped "Daily &"
 LONG_PER_TAB, LONG_MIN_H = 3, 150     # long-chart (user 01/10 supreme rule): stacked, low
 CHART_FILLS = {'#015A80', '#B8A365', '#199900', '#5E9AD7', '#13678A', '#127369', '#34517B', '#15274B', '#A2A2A2', '#595959',
                '#7F7F7F', '#3F3F3F'}   # literals allowed (greys); theme slots are ThemeDataColor 2..9   # chart-palette 30/09: the Original template's Theme1 exactly, + comparison greys
 THEME_IDS = set(range(2, 10))   # ThemeDataColor ColorId 2..9 = theme dataColors[0..7] (0 background, 1 foreground; measured 01/10)
-# table-overflow estimate (user 2026-09-29: "when it is too short, fit it so the scroll bar goes away"):
+# table-overflow estimate (a table too short is fitted, so its scroll bar goes away):
 # a column is as wide as its header or its typical value, whichever is wider; px per char ~ 0.73 x font pt.
 # Calibrated on a department White: a 5-column table at 445px and a 2-column table at 340px scrolled (caught), 625px did not.
 OVF_PX_PER_PT, OVF_PAD, OVF_VALUE_CHARS, OVF_PCT_CHARS, OVF_MEMBER_CHARS = 0.73, 14, 11, 7, 12
 
 
-# label-overlap (user 2026-10-12: 'fix the law and the checker so it never covers the numbers'): one data label ('45.000bn' at the default 9 pt) needs
+# label-overlap (a label never covers the numbers, in the law and in the check): one data label ('45.000bn' at the default 9 pt) needs
 # ~LABEL_PX; the category axis takes ~LABEL_AXIS_PX; categories of the known date columns
 TITLE_BOX_MAX = 40   # title-padding: a textbox lower than this holds one line
 TITLE_LINE = 1.5     # line height / font size (pt -> px x 4/3)
@@ -1697,8 +1696,7 @@ SCROLL_W = 20        # px, vertical scroll bar + border kept free when the colum
 
 
 def wrap_width(text, size, bold=False):
-    """Narrowest width (px, no padding) at which `text` wraps to AT MOST TWO lines with every word whole (user 14/10:
-    "lỗi số chữ của 2 dòng mà nhảy ra 3 dòng là ko dc ... ko có để 2 dòng mà xuống 1 có chữ" - half the text cut
+    """Narrowest width (px, no padding) at which `text` wraps to AT MOST TWO lines with every word whole (a caption of two lines that jumps to three is a fault, and no word is cut to make it two - half the text cut
     'MonthNumber' into 'Month / Numbe / r'): the best split between two words, never below the widest word."""
     words = str(text or '').split()
     if not words:
@@ -1989,7 +1987,7 @@ SHARE_RE = re.compile(r'\bof (Revenue|Total|Sales?)\b|\bShare\b|\bMix\b', re.I)
 
 
 def check_pct_decided(report_dir, folder, pages, visible, vis, fail):
-    """pct-decided (a department repo 13/10, user: "lỗi % đang ko có màu xanh đỏ đúng chuẩn lên xuống ... phải có trong skill và cổng"):
+    """pct-decided (a department repo 13/10, a % had no green and red for up and down; it belongs in the skill and the gate):
     a '% ... of Revenue / of Total' measure is EITHER a share (no direction, pct_neutral) OR a margin (up/down, threshold)
     - the name cannot tell (03 White: %Actual of Revenue = share of a P&L line, coloured green on every cost line;
     %Ebitda of Revenue2 = margin, its chart labels uncoloured). Every such measure shown must be declared one or the other
@@ -2025,8 +2023,8 @@ def check_pct_decided(report_dir, folder, pages, visible, vis, fail):
                                 % (ascii(sel_name(d) or d['name']), ascii(m)))
 
 
-# glossary-cover (user 13/10: "does the glossary button of every page have a check that it explains every word that appears
-# in the dashboard of that page?"): every word a reader sees on a page - card, chart and table titles, column / axis /
+# glossary-cover (nothing checked that the glossary button of a page explains every word of its dashboard): every word a reader sees on a page - card,
+# chart and table titles, column / axis /
 # legend names, slicer fields, the text values a measure prints (STAR, HORSE ...) - is named in that page's Glossary,
 # unless it is an everyday dashboard word below. Plural 's' and case are folded; an acronym must appear as written.
 GLOSSARY_COMMON = set('''
@@ -2114,7 +2112,7 @@ def measure_text_values(report_dir):
     return {k: v for k, v in out.items() if v}
 
 
-# acronym-origin (user 13/10: "an acronym must be traced to its original words and written in, and that needs a check too"): every
+# acronym-origin (an acronym is traced to its original words and written in, and a check holds it): every
 # acronym the Glossary uses or the page shows is written out in the Glossary as 'ACR (Origin ...'. The origin is LOOKED UP, with
 # its source - a new acronym is added here only after it is found in one of them:
 #   [BG] the region's business glossary   [LD] the legacy system's dictionary
@@ -2152,7 +2150,7 @@ def acronym_written_out(acr, text):
     return bool(o) and bool(re.search(r'(?<![A-Za-z])(?:%s)\s*\(\s*%s' % (pat, re.escape(o)), text, re.I))
 
 
-# glossary-one-def (user 14/10: "each definition goes on a line of its own, never lumped together like this"): one bullet of the Glossary holds
+# glossary-one-def (each definition stands on a line of its own, never lumped together): one bullet of the Glossary holds
 # ONE definition - 'TC (Transaction Count): ...' or 'TA = ...'. A definition is a sentence that opens with a term (up to ~60
 # characters, its origin in brackets allowed) and then ': ' or ' = '; '06:00' (a colon before a digit) is not one.
 DEF_START = re.compile(r'^\s*(?:%\s*)?[A-Za-z"][^:=.]{0,60}?(?::\s|\s=\s)')
@@ -2273,7 +2271,7 @@ TITLE_ROW = 20        # a 12D visual title takes ~20 units above the content
 
 
 def check_button_over_table(pages, visible, vis, fail):
-    """button-over-table (user 14/10, Daily & Hourly tab Chi tiet: "nút ở đây bị lỗi, bị đè lên matrix"): view-switch buttons
+    """button-over-table (on the tab Chi tiet of Daily & Hourly a button lay on the matrix): view-switch buttons
     (BT_) laid over a table / matrix sit in its title row; a button taller than that row covers the column headers. The table
     keeps its frame and gets visualContainerObjects.padding.top >= button bottom - table top - title row."""
     def absr(pg, d):
@@ -2307,8 +2305,8 @@ AXIS_CAP_CHARTS = ('columnChart', 'clusteredColumnChart', 'stackedColumnChart', 
 
 
 def check_axis_cap(pages, visible, vis, fail):
-    """axis-cap (user 13/10, Product Mix: "điểm đáy của mấy cái cột đang ko đều nhau so với các chart khác, phải nhìn đều
-    nhau hết chứ"): the axis labels under a column chart wrap to as many lines as its longest name, so two charts of one
+    """axis-cap (13/10, Product Mix: the feet of the columns stood at other heights than in the charts beside them; they all
+    stand level): the axis labels under a column chart wrap to as many lines as its longest name, so two charts of one
     row stand their columns at different heights. Column charts of one row whose axis is text (items, stores - not dates)
     cap the label area at the SAME categoryAxis.maxMarginFactor; the render check is pbi_pixel 'baseline'."""
     def top(pg, d):
@@ -2337,8 +2335,8 @@ def check_axis_cap(pages, visible, vis, fail):
 
 
 def check_compare_slicers(pages, visible, vis, fail):
-    """compare-month + slicer-unique (a department repo 13/10, user: "filter 2 cái select year thì sao chọn má? cái này nó là từ year
-    tới year đúng ko" -> "phải ghi lại tên làm hiểu sai ... thêm cổng dò"): ONE comparison month is ONE slicer on
+    """compare-month + slicer-unique (a department repo 13/10: two slicers both said Select Year, and nobody could tell
+    which one starts the range; the name misled, so it is written anew and a check holds it): ONE comparison month is ONE slicer on
     Parameter_Date[Year Month] labelled 'Compare With' - a Year + a Month slicer read as a range; and two slicers of one
     page never filter columns of the same name (Year / Year, Month / Month: the reader cannot tell them apart)."""
     by = {}
@@ -3169,8 +3167,7 @@ def check_measure_names(d_def, fail):
 
 
 def check_column_names(d_def, fail):
-    """column-name (a department repo 13/10, user: "tên cột đang ko đúng chuẩn loạn xạ hết, cái này cũng phải có trong skill và
-    cổng kiểm"): every field a visible table / matrix / chart shows (its displayName, else the field name) reads as English
+    """column-name (a department repo 13/10: column names followed no standard; the skill and the gate hold it now): every field a visible table / matrix / chart shows (its displayName, else the field name) reads as English
     Title Case reader text - no warehouse/legacy names (chi_tieu, ChiPhi2, StoreName2, ITEM_NAME, PARENT3NAME), no bare
     '%'. Slicers are labelled by their own label shapes. White / Red only (Classic keeps the legacy wording)."""
     hidden = {os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(d_def, 'pages', '*', 'page.json'))
@@ -3416,8 +3413,8 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             if under:
                 fail.append("page '%s': filter panel items drawn under BG_FilterPanel (z <= %s): %s - the panel hides them"
                             % (pages[pg]['displayName'], b['position'].get('z', 0), ', '.join(sorted(map(str, under)))))
-    # filter-rows (user 13/10: "why does the new filter leave an empty row - the check is that filters follow one another row by
-    # row, since their pitch is fixed"): the slicers of a filter panel follow one another at the fixed pitch (label 20 +
+    # filter-rows (a new filter left an empty row; filters follow one another row by row, since their pitch is fixed): the slicers of a filter panel
+    # follow one another at the fixed pitch (label 20 +
     # box 40 + gap 5 = 65) - removing or merging a slicer moves the ones below it up, no empty row is left
     for (pg, i), d in vis.items():
         if pg not in visible or 'visualGroup' not in d:
@@ -3443,14 +3440,14 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             fail.append("page '%s' slicer %s: not the Red slicer design (item box %s, other colours %s)"
                         % (pages[pg]['displayName'], sel_name(d) or i, ', '.join(sorted(x or '-' for x in box)) or '-',
                            ', '.join(sorted(bad)) or '-'))
-        # one size, no hover bar, no frame-in-frame (user 01/10: "errors all over ... even the box size is wrong ... pointing at it
-        # makes all the text vanish" - text 14 vs 9, visualHeader shown over the label, a container frame around a smaller box)
+        # one size, no hover bar, no frame-in-frame (errors in many places, the box size among them, and pointing at it made all the text vanish -
+        # text 14 vs 9, visualHeader shown over the label, a container frame around a smaller box)
         vc_ = d['visual'].get('visualContainerObjects', {})
         size = {lit(e.get('properties', {}).get('textSize', {})) for e in o.get('items', []) if 'selector' not in e}
         hdr = lit((vc_.get('visualHeader') or [{}])[0].get('properties', {}).get('show', {}))
         frame = lit((vc_.get('background') or [{}])[0].get('properties', {}).get('show', {}))
         # the slicer's own header (objects.header) - no 'show' means ON: the field name printed again inside the box under
-        # the panel's own label shape (user 13/10, 03 White: "with separate filters, the slicer's own filter must be off")
+        # the panel's own label shape (with separate filters, the slicer's own filter is off)
         own = lit((o.get('header') or [{}])[0].get('properties', {}).get('show', {}))
         if own != 'false':
             fail.append("page '%s' slicer %s: its own header is on (objects.header.show %s) - the panel label is a separate "
@@ -3460,7 +3457,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             fail.append("page '%s' slicer %s: text size %s (must be %s), visual header %s, container frame %s - both "
                         "must be off (mix_builder.py --slicers)" % (pages[pg]['displayName'], sel_name(d) or i,
                         '/'.join(sorted(str(x) for x in size)), SLICER_TEXT, hdr or 'on', frame or 'default'))
-    # target-stack + axis-invisible + row-uniform (user 2026-10-12: "revenue like this must be a stacked column" -> "try it, and
+    # target-stack + axis-invisible + row-uniform (revenue like this as a stacked column -> "try it, and
     # the columns must share one width"; the % axis printed white on white)
     STACKED = ('lineStackedColumnComboChart', 'stackedColumnChart', 'columnChart', 'stackedBarChart', 'barChart')
     WHITE = ('#FFFFFF', '#FFF')
@@ -3506,8 +3503,8 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             if len(vals) > 1:
                 fail.append("page '%s': charts side by side differ in %s - %s; one row = one setting (row-uniform)"
                             % (pages[pg]['displayName'], what, ', '.join('%s=%s' % (x[0], x[idx]) for x in items)))
-    # title-padding (user 2026-10-12: "a title must have no padding on top ... push it up so it is not cut ... at the end of the title
-    # there is a grey block" - a 12 pt title in a 25 px textbox with the default padding: the text pushed down and cut, a scroll bar at the end)
+    # title-padding (a title has no padding on top, so it is not cut, and no grey block at its end - a 12 pt title in a 25 px textbox with the default
+    # padding: the text pushed down and cut, a scroll bar at the end)
     for (pg, i), d in vis.items():
         v_ = d.get('visual', {})
         if pg not in visible or v_.get('visualType') != 'textbox' or d['position'].get('height', 99) >= TITLE_BOX_MAX:
@@ -3525,7 +3522,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             fail.append("page '%s' textbox %s: %g pt in %g px, padding top %s bottom %s - set padding top/bottom 0 and height >= %.0f "
                         "px, else the text is pushed down, cut and a scroll bar shows (title-padding)"
                         % (pages[pg]['displayName'], sel_name(d) or i, pt, h, top or 'default', bot or 'default', need))
-    # legend-plain (user 2026-10-12: "I do not want a legend in brackets ... explaining is the glossary button's job already") +
+    # legend-plain (no legend in brackets, explaining is the glossary button's job) +
     # label-overlap (user 2026-10-12: data labels of two series in a 281 px quarter chart printed over each other)
     for (pg, i), d in vis.items():
         v_ = d.get('visual', {}); vt_ = v_.get('visualType', '')
@@ -3558,7 +3555,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             fail.append("page '%s' %s %s: %d labelled series x %d categories in %d px = %.0f px per label (< %d) - the numbers "
                         "print over each other; label one series (showSeries false on the others) or widen (label-overlap)"
                         % (pages[pg]['displayName'], vt_, sel_name(d) or i, len(ys), n_cat, span, slot, LABEL_PX))
-    # filter-set (user 2026-10-01: "should the filters be one set for every page and tab? ... it is confusing" -> one set, synced by
+    # filter-set (one set of filters for every page and tab, since a set per page confused the reader -> one set, synced by
     # period kind): every page with a filter panel has the location slicers, the common ones synced, in the common order,
     # every box PANEL_BOX high (mix_builder.py --filter-set + page build)
     for pg in visible:
@@ -3625,7 +3622,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
     check_button_over_table(pages, visible, vis, fail)
     # open-page: the file opens on the first page (Desktop Save writes the page being viewed as activePageName)
     pj = json.load(open(os.path.join(d_def, 'pages', 'pages.json'), encoding='utf-8'))
-    # overview-first (user 14/10: "the overview page always comes first")
+    # overview-first (the overview page always comes first)
     ov_ = [p_ for p_ in pj.get('pageOrder', []) if p_ in visible and pages[p_].get('displayName') == 'Overview']
     first_ = next((p_ for p_ in pj.get('pageOrder', []) if p_ in visible), None)
     if ov_ and first_ != ov_[0]:
@@ -3667,7 +3664,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
         if len(big) >= 4:
             fail.append("page '%s' %s crams %d big charts (%s) - at most 3, move the rest to another tab"
                         % (pages[pg]['displayName'], nmg, len(big), ', '.join(big)))
-    # scroll-alone (user 2026-10-01: "anything with a big scroll bar, a matrix above all, goes on a tab of its own"):
+    # scroll-alone (anything with a big scroll bar, a matrix above all, goes on a tab of its own):
     # a table whose content is >= SCROLL_BIG x its frame (either way) is the ONLY block of its tab
     mm_sa = model_measures(report_dir)
     for (pg, i), d in vis.items():
@@ -3693,14 +3690,14 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
                 (stack if 'visualGroup' in vis[(pg, c)] else leaves).append(c)
         for c in leaves:
             r = table_scroll_ratio(vis[(pg, c)], mm_sa)
-            # only a table that scrolls a lot DOWN is 'full of information' and takes a tab (user 01/10: "scrolls a lot and is
-            # full of information, then a tab of its own"); a few-row table that only scrolls sideways shares a tab
+            # only a table that scrolls a lot DOWN is 'full of information' and takes a tab (it scrolls a lot and is full of information, so it takes
+            # a tab of its own); a few-row table that only scrolls sideways shares a tab
             if r and r[1] >= SCROLL_BIG:
                 fail.append("page '%s' %s: table '%s' scrolls a lot (%.1fx wide, %.1fx tall) but shares the tab with "
                             "%d other block(s) - a big-scroll table sits ALONE in its own tab (skill pbi-white 5l-bis)"
                             % (pages[pg]['displayName'], sel_name(d), sel_name(vis[(pg, c)]) or c, r[0], r[1],
                                len(blocks) - 1))
-    # tab-hole (user 2026-10-08, Delivery: "why is that one group so far off" - DeliveryAM ended 120 px above its row neighbour and
+    # tab-hole (one group stood far off from the rest - DeliveryAM ended 120 px above its row neighbour and
     # the gate saw nothing): inside a tab, every 10x10 px spot is covered by some block; the 5 px gutters fit no 10x10
     for (pg, i), d in vis.items():
         if pg not in visible or 'visualGroup' not in d or not re.match(r'Tab\d', str(sel_name(d) or '')):
@@ -3752,7 +3749,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             grow = any(lit(e.get('columnAdjustment', {})) == 'growToFit' and lit(e.get('autoSizeColumnWidth', {})) != 'false' for e in ch_)
             plan = column_plan(d)
             if plan is not None:
-                # header-wrap (user 14/10: "a title this long must break into 2 lines ... in every table"): long headers ->
+                # header-wrap (a title this long breaks into 2 lines, in every table): long headers ->
                 # fixed widths from column_plan, auto-size off (it would lay each header on one line again)
                 auto = any(lit(e.get('autoSizeColumnWidth', {})) == 'true' for e in ch_)
                 cur = {e.get('selector', {}).get('metadata'): float(lit(e['properties']['value']).rstrip('D'))
@@ -3892,8 +3889,8 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             fail.append("page '%s' matrix %s: row column %s is %dpx, too narrow for its own 'Grand Total' row - "
                         "wraps one letter per line (subtotal-width); widen columnWidth to >= %dpx"
                         % (pages[pg]['displayName'], sel_name(d) or i, qr, px, math.ceil(need)))
-    # matrix-style (user 2026-09-30: "the matrix looks bad, no bold header, no header colour, no conditional colour - put it
-    # into the law and the skill for every matrix"): one look for every pivot / table (skill pbi-white 4l)
+    # matrix-style (the matrix had no bold header, no header colour and no conditional colour; all three stand in the law and the skill for every
+    # matrix): one look for every pivot / table (skill pbi-white 4l)
     def colr(x):
         try:
             return x['solid']['color']['expr']['Literal']['Value'].strip("'").upper()
@@ -3964,7 +3961,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
         where = "page '%s' %s" % (pages[pg]['displayName'], sel_name(d) or i)
         q = v.get('query', {}).get('queryState', {})
         o = v.get('objects', {})
-        # topn-column: a Top / Bottom N chart is a vertical column chart (user 01/10 "this one should be a vertical chart")
+        # topn-column: a Top / Bottom N chart is a vertical column chart (it reads better as a vertical chart)
         if vt == 'clusteredBarChart' and re.match(r'(?i)(top|bottom) ?\d', str(sel_name(d) or '')):
             fail.append('%s: a Top/Bottom N chart drawn as horizontal bars - it is a column chart (mix_palette.py --bars-to-columns)'
                         % where)
@@ -4095,7 +4092,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             if not t.isascii():
                 fail.append("page '%s' tab label '%s' is not English - tabs, pages, titles and column names are English, only "
                             "data values stay Vietnamese (ui-english)" % (pages[pg]['displayName'], t))
-            # tab-case (user 2026-10-14: "the standard for every tab name is a capital at the start of every word ... never one form in one tab and another in the next")
+            # tab-case (a tab name takes a capital at the start of every word, the same in every tab)
             low = [w for w in t.split() if w[:1].isalpha() and not w[:1].isupper()]
             if low:
                 fail.append("page '%s' tab label '%s': %s not capitalised - every word starts with a capital (tab-case)"
@@ -4108,7 +4105,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
     for pg in visible:
         if not str(pages[pg].get('displayName', '')).isascii():
             fail.append("page '%s': page name is not English (ui-english)" % pages[pg]['displayName'])
-    # sort-order (user 2026-10-14: "the dashboard below must be sorted from high to low" - the chart sorted on a measure it no
+    # sort-order (the dashboard below is sorted from high to low - the chart sorted on a measure it no
     # longer showed, Desktop dropped the sort and the bars came out in no order)
     for (pg, i), d in vis.items():
         v_ = d.get('visual', {})
@@ -4136,8 +4133,8 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
                 if not ok:
                     fail.append("%s: bars by category must run from the largest value down - sort Descending on the main "
                                 "measure (sort-order)" % where)
-    # chart-width (user 2026-10-02: "the dashboard is plainly columns, what is left over is width ... yet you put one more chart
-    # below, squeezing the height and leaving even more width empty"): a chart is as wide as its categories need, charts with
+    # chart-width (what a column chart leaves over is width: one more chart below squeezes the height and leaves even more width empty): a chart is as
+    # wide as its categories need, charts with
     # room to spare sit SIDE BY SIDE; a day axis is continuous (Scalar) so 31 days fit half a tab
     def tab_blocks(pg, d):
         cur = d
@@ -4174,7 +4171,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
         elif w > max(WIDTH_SLACK * need, MIN_CHART_W) and len(tab_blocks(pg, d)) > 1:
             fail.append("%s: %d %s on %s px - its categories need ~%d px; put it beside another chart instead of "
                         "stretching it (skill pbi-white 5l-bis item 0)" % (where, n, field, w, need))
-    # donut-shape (user 13/10, 01 Monthly: "you stretched the donut down two rows and left the donut group blank"): a pie / donut is
+    # donut-shape (a donut stretched over two rows left its group blank): a pie / donut is
     # round - in a block much taller than wide the ring takes the width and the rest is white; it sits in ONE row
     for (pg, i), d in vis.items():
         if pg in visible and d.get('visual', {}).get('visualType') in ('pieChart', 'donutChart'):
@@ -4183,13 +4180,13 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
                 fail.append("page '%s' chart %s: %s on %gx%g px - a round chart in a tall column leaves the block white; give "
                             "it one row (wide, not tall) and let the chart beside it take the full width (donut-shape)"
                             % (pages[pg]['displayName'], sel_name(d) or i, d['visual']['visualType'], w, h))
-    # card-structure (user 2026-10-01: "you did not apply the card structure to every page either - can the checker not catch that"): a number
+    # card-structure (the card structure was not applied to every page and no check caught it): a number
     # tile is the KPI card (BG_ + cardVisual Card_ + Pct_ + icon); an old 'card' grid (Operation 25, Promotion 12) is a defect
     for (pg, i), d in vis.items():
         if pg in visible and d.get('visual', {}).get('visualType') == 'card' and not str(sel_name(d) or '').startswith('Pct_'):
             fail.append("page '%s' %s is an old 'card' tile - number tiles use the KPI card structure (BG_ + cardVisual + Pct_ "
                         "+ icon; mix_specs '__cards__')" % (pages[pg]['displayName'], sel_name(d) or i))
-    # chart-size (user 01/10: "a by-day chart with almost nothing in it must not be a huge chart taking all the room"): a chart of
+    # chart-size (a by-day chart with almost nothing in it never takes all the room): a chart of
     # ONE series (one measure, no legend split) is at most CHART_ONE_H tall - its space goes to other content
     for (pg, i), d in vis.items():
         if pg not in visible or not one_series_chart(d):
@@ -4217,7 +4214,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
         q_ = v.get('query', {}).get('queryState', {})
         where = "page '%s' chart %s" % (pages[pg]['displayName'], sel_name(d) or i)
         o_ = v.get('objects', {})
-        # chart-coloured (user 2026-10-01 "every chart follows the colour codes"): a chart of measures (no split field) names
+        # chart-coloured (every chart follows the colour codes): a chart of measures (no split field) names
         # the colour of its series - left blank, Power BI draws theme 1/2 on every chart (Power Consumption 01/10)
         split = q_.get('Series', {}).get('projections') or (
             v.get('visualType') in ('pieChart', 'donutChart', 'treemap', 'funnel')
@@ -4225,8 +4222,8 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
         if not split and not any('fill' in e.get('properties', {}) for e in o_.get('dataPoint', [])):
             fail.append('%s has no series colour - Power BI falls back to theme 1/2 on every chart '
                         '(scripts/mix_palette.py)' % where)
-        # label-box + pct-bold (user 01/10: "no box behind the % ... it hides the chart, only bold ... bold every
-        # % figure"): no label of any chart sits on a box; every % series with labels shown is bold
+        # label-box + pct-bold (no box behind the %, it hides the chart; every % figure is bold): no label of any chart sits on a box; every % series
+        # with labels shown is bold
         if any(lit(e.get('properties', {}).get('enableBackground', {})) == 'true' for e in o_.get('labels', [])):
             fail.append('%s: a data label sits on a background box - it hides the chart (scripts/mix_palette.py)' % where)
         if any(lit(e.get('properties', {}).get('show', {})) == 'true' for e in o_.get('labels', []) if 'selector' not in e):
@@ -4246,7 +4243,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
             fail.append("page '%s' chart %s paints data %s - chart colours come from the set of 30/09 "
                         "(the Original template Theme1 in order, comparisons grey #A2A2A2; scripts/mix_palette.py)"
                         % (pages[pg]['displayName'], sel_name(d) or i, ', '.join(bad) or 'ThemeDataColor %s outside the dataColors slots' % sorted(tids - THEME_IDS)))
-    # chart-palette, run per tab (user 2026-09-29: "two charts of two columns: the second one changes its colours"): two charts of one
+    # chart-palette, run per tab (two charts of two columns, the second in other colours): two charts of one
     # tab with >= 2 measure series must not repeat the same colours - the next chart continues the template
     def tab_of(pg, d):
         cur = d.get('parentGroupName')
@@ -4364,7 +4361,7 @@ def check_report_level(report_dir, rep, d_def, vis, fail):
 
 
 # ================================================================ layers 2 + 3: the warehouse and the engine
-# User 2026-09-28: "why not one gate - and it must see everything". Reading files (layer 1) cannot see a column the
+# One gate, and it sees everything. Reading files (layer 1) cannot see a column the
 # warehouse renamed, nor a calculated column the engine refuses (DirectQuery: no CONTAINSROW / ISERROR / FIND) -
 # both happened on 2026-09-28 with the static gate GREEN. A layer that cannot run is reported NOT CHECKED and the
 # verdict is INCOMPLETE (exit 3), never GREEN.
@@ -4567,7 +4564,7 @@ def dw_skip(check, why):
     LAYER_NOTES.append(('dw', 'NOT CHECKED', '%s - %s' % (check, why)))
 
 
-MEMBER_MAX_LINES = 4        # col-member (user 14/10: "the column is absurdly long ... a few figures need no long title" -> chose 3, then "still too wide" -> 4):
+MEMBER_MAX_LINES = 4        # col-member (the column was far too long, a few figures need no long title -> chose 3, which was still too wide -> 4):
 MEMBER_3LINE_SHARE = 0.02   # header lines of a data-driven column; at most this share of the names may take one more
 
 
@@ -4610,8 +4607,8 @@ def dw_all_names(q, cur, cache, limit=5000):
 
 
 def balanced_width(names, size, bold):
-    """Shared header width for data-driven matrix columns (user 14/10: "gom 2 dòng sao cho nó 2 dòng ngang nhau để cân
-    bằng" - Power BI keeps ONE width per value column for every member, so a width fitting the single longest name on
+    """Shared header width for data-driven matrix columns (14/10: a name on two lines is split so both
+    lines are about equal - Power BI keeps ONE width per value column for every member, so a width fitting the single longest name on
     two lines leaves the others lopsided). The narrowest width (5 px steps) where every name fits MEMBER_MAX_LINES lines
     with whole words, at most MEMBER_3LINE_SHARE of them one line more, never below the widest word. The numbers of
     such a column are short (franchise items: 78,303 at most = 59 px), so the header lines carry the width: 2 lines
@@ -4654,7 +4651,7 @@ def col_member_plan(report_dir, d, cur, cache):
 
 def row_plan(longest, d=None):
     """{queryRef: width} of the text columns (matrix row headers / table text columns) measured in the warehouse - fit
-    to the text, no spare room (user 14/10 "cột ko dc dư ... phải vừa khít chữ"): one line when the longest value is at
+    to the text, no spare room (a column has no spare room, it fits its text): one line when the longest value is at
     most ROW_WRAP px, else two lines with whole words (wrap_width) - never three, never a word cut in two (user 14/10
     'Numbe / r'). The header of the column fits on two lines with whole words too; a matrix with a Columns field shows
     that field's caption in the corner cell above its LAST row column, so that column holds the caption as well.
@@ -4687,8 +4684,8 @@ def row_plan(longest, d=None):
 
 
 def check_dw_row_wrap(report_dir, cur, fail):
-    """row-wrap (user 2026-10-14, 'Số Lượng Combo Theo Cửa Hàng': "tên sản phẩm quá dài cũng nên tách làm 2, chia đôi ra
-    để đừng có đẩy phần cột khác quá dài"): a row-header column with names longer than ROW_WRAP px is fixed at half the
+    """row-wrap (on 'Số Lượng Combo Theo Cửa Hàng': a product name too long is split in two, so it
+    does not push the other columns away): a row-header column with names longer than ROW_WRAP px is fixed at half the
     longest name + CELL_PAD (mix_builder.py --grow-to-fit writes it). White / Red only: Classic keeps the old design."""
     if _kind(report_dir) in ('Classic', 'Legacy'):
         return
@@ -5159,7 +5156,7 @@ def matrix_row_fields(report_dir):
 
 
 def neg_bar_exprs(report_dir):
-    """neg-bars (user 2026-10-04: "ko đc đảo chiều chart từ trên xuống"): one DAX scalar per (column/bar chart, amount
+    """neg-bars (a chart is never turned upside down): one DAX scalar per (column/bar chart, amount
     measure on its value axis) = the lowest value the chart can draw. A negative one hangs DOWN from the axis.
     Within the chart's own Top/Bottom N when it has one (Bottom 5 Bad Margin shows the 5 worst, not every item);
     '%' measures are exempt (a negative growth is its meaning)."""
@@ -5582,7 +5579,7 @@ def run(report_dir, strict_page=None, verbose=False, layers='all'):
     if legend_warn:
         print('')
     if layers == 'open':
-        # --open-check (user 09/10: "the design is there to check the standard - if it blocks opening, how can I check it"): the hook
+        # --open-check (the design is opened to check the standard, so a check that blocks opening it leaves nothing to look at): the hook
         # before Desktop opens a file blocks ONLY what breaks the file itself; every design / warehouse finding is listed
         # for the user to look at, and the full gate still runs once the file is open.
         breaks = [x for x in fail if any(p in x for p in OPEN_BREAKERS)]

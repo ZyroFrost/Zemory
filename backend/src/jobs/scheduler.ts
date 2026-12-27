@@ -172,8 +172,7 @@ export function schedulerChildRunning(): boolean {
 }
 
 /**
- * YIELD the maintenance chain to a job a PERSON just clicked (user settled 2026-08-28: *"want the schedule along with
- * the sync now button too"*).
+ * YIELD the maintenance chain to a job a PERSON just clicked (2026-08-28: want the schedule along with the sync now button too).
  *
  * Why cutting in IS ALLOWED — three grounds, not a feeling:
  *  · **The rule already exists**: `plan/14 §3` settles *"only lower jobs the MACHINE runs on its own; jobs the USER clicks stay
@@ -435,8 +434,7 @@ async function reconcileTick(): Promise<void> {
  *
  * Why a JOB and not a line of rules: measured 2026-08-20 on just ONE heavy work session —
  * **3.97 GB** sitting there (ONNX model downloaded for measuring, HuggingFace cache, browser profile). No one
- * cleaned it, no gate complained, and the user only found out when the disk was full. The user's exact words: *"wait while I check
- * since I don't remember and only do it once in a long while"*.
+ * cleaned it, no gate complained, and the user only found out when the disk was full. The user never remembers to check and does it once in a long while.
  *
  * NOT inside the job token and asks NO switch: it does not touch the store, does not compete for writes with anyone
  * (only reads/deletes inside the host's temp folder), so it is not hung on another feature's switch. Fail-open like every side layer (constitution article 9).
@@ -495,7 +493,7 @@ async function scratchTick(): Promise<void> {
   // Same beat, and the MISSING PIECE of this very loop: the two passes above clean **FOLDERS**, no one cleans
   // **PROCESSES**. Measured 2026-09-12: 75 headless Edge processes still alive since morning, each window holding a
   // temp profile — not shown in `git status`, no gate looks, the user only sees Task
-  // Manager full of strange processes (user: *"this has to clean itself up, how can you let it keep spawning"*).
+  // Manager full of strange processes (it cleans up after itself).
   // The safety constraints live in `sweepOrphanBrowsers`; here we only add the fact it cannot know
   // by itself: **whether a web job is running**. Running ⇒ touch nothing.
   try {
@@ -526,8 +524,8 @@ async function scratchTick(): Promise<void> {
 // **User settled 2026-08-28, and the argument belongs to the SURFACE, not the code:** the left panel of the tab
 // *Sync & Backup* lays out `Web chat` as TICK boxes, right next to the block *"AUTOMATION — what the
 // daemon does when on"*. Ticked yet nothing arrives for 24 days means the surface promises one thing and does another
-// — exactly what `Rule_Keys_22_FailLoud` calls LYING. Exact words: *"every source that's
-// checked must go into the store automatically, all of it, nothing missing, that's what's right"*.
+// — exactly what `Rule_Keys_22_FailLoud` calls LYING. What was asked for: every source that is ticked goes into the store by
+// itself, all of it, with nothing missing.
 //
 // The OLD reason was not wrong — it just stopped being right: the wrong thing was *a window jumping into the user's face*, and that
 // is now solved by `hidden` (real Chrome, pushed off screen; measured 2026-08-28: pulled
@@ -536,8 +534,7 @@ async function scratchTick(): Promise<void> {
 // Two constraints that must NOT be dropped:
 //  · **box NOT ticked ⇒ not touched** — `scanWeb` returns `excluded` itself, and here we filter FIRST so as
 //    not to spend a browser launch on a lane the person turned off;
-//  · **a failure must be REPORTED** (user: *"any source that's checked but errors and can't pull must
-//    be reported"*) ⇒ every outcome is written into `setWebPull`, failures included.
+//  · **a failure must be REPORTED** (a checked source that fails to pull is reported) ⇒ every outcome is written into `setWebPull`, failures included.
 
 /** Session expired ⇒ back off FULLY, do not retry every beat: a web pull needs a PERSON to sign in, so retrying
  *  densely only wastes the machine and spawns hidden windows, it never heals itself. */
@@ -606,8 +603,8 @@ export function webDue(prev: { at: string; ok: boolean } | undefined, now = Date
  * This slot NEEDS A PERSON TO SIGN IN — the auto-pull loop must SKIP it, permanently, until the user
  * clicks reconnect themselves.
  *
- * 🔴 FEATURE BUG, caught by the user 2026-09-02: *"I never allowed the UI to open sign-in on its own…
- * only open sign-in when the user chooses, who allowed it to open the sign-in window by itself"*. Right: pulling IN THE BACKGROUND
+ * 🔴 FEATURE BUG, caught by the user on 2026-09-02: the UI opened a sign-in window by itself, which only the user's own choice may do. Right: pulling
+ * IN THE BACKGROUND
  * is something the machine may do itself; **opening a sign-in window demands a person's attention**, and no one
  * allowed the machine to do that by itself.
  *
@@ -850,8 +847,7 @@ let waitingSince = 0;
  * Two holes measured in the same run, same family *"backing off in silence"*:
  *  ① the yield branch `return`ed SILENTLY — not one line. Evidence: `autosyncLastAt` only reached
  *    06:00:50Z while `daemon.log` had NO `starting` line at that time ⇒ the gate fired, yielded,
- *    and a user reading the log sees exactly *"auto-sync never ran"* (the user's exact words:
- *    *"now I only see manual syncs"*).
+ *    and a user reading the log sees exactly *"auto-sync never ran"* (the user saw manual syncs only).
  *  ② `syncGate` wrote the mark BEFORE knowing whether the run could go ⇒ one yield **eats
  *    a 30′ turn**. The rescue was `syncRetry` at 3 minutes, but it is an IN-PROCESS variable: a daemon
  *    restart loses the appointment, while the mark was already made durable. Now the mark is only spent when the run REALLY

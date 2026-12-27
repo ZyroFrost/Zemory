@@ -136,19 +136,19 @@ export interface ScopeNode {
    *
    * Why it must exist: the Sources table used to draw only **the checkbox + message count**, so a lane that stopped arriving
    * 24 days ago looked exactly like a lane running fine — the number still big, still green. The user caught
-   * exactly this (*"I see it always green and it never reports anything"*), and it is the "empty shell" that
+   * exactly this (always green, and it never reports anything), and it is the "empty shell" that
    * `Rule_Keys_22_FailLoud` calls the WORST kind of breakage: it does not report an error, it lies.
    *
-   * The accompanying law (user settled the same day): *"any source that is checked and fails to pull must
-   * be reported"* ⇒ this field is ONLY absent when the lane is not web, or the lane is unticked.
+   * The accompanying law (user settled the same day): any source that is checked and fails to pull must be reported ⇒ this field is ONLY absent when
+   * the lane is not web, or the lane is unticked.
    */
   /**
    * The LINK STATE of this row itself — web AND local.
    *
    * Renamed from `web` and opened to local on 2026-08-28, because a half merge is no merge: the web sources were removed
    * from the table below, yet `Claude Code` · `Codex` · `Continue` were still there, WHILE the
-   * Local tree above already had exactly those lines. The user pointed it out at once: *"if it's merged up then the one below should be gone,
-   * why is it still there"*. With this field on every leaf, the table below has nothing left to say and was removed entirely.
+   * Local tree above already had exactly those lines. The user pointed it out at once: once merged up, the one below is gone. With this field on
+   * every leaf, the table below has nothing left to say and was removed entirely.
    */
   conn?: {
     /** `web` = must log in through the browser · `local` = a store on disk. Decides the action on click. */
@@ -167,8 +167,8 @@ export interface ScopeNode {
      * or have LOST ITS SESSION while its last pull (long ago) is still "ok". Merging the two into one
      * light loses exactly the information the user needs to know whether to CLICK or just WAIT.
      *
-     * Before 2026-08-28 this clause lived only in the separate "Links" table below — the user pointed out that was
-     * exactly the unmerged spot: *"the link checks must sit right after the source checks"*.
+     * Before 2026-08-28 this clause lived only in the separate "Links" table below — the user pointed out that was exactly the unmerged spot: the
+     * link checks sit right after the source checks.
      */
     linked: boolean | null;
     /** Platform + slot so the reconnect button knows whom to call (`platform`, `account`). */
@@ -242,8 +242,8 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
   // its first capture — and to capture, the user first had to know it existed. A vicious
   // circle. Now empty lanes still show, flagged `empty` so the UI says clearly "no data yet".
   //
-  // 🔴 LIMITED 2026-09-11 (user settled after asking twice: *"for this I should have to click add new source
-  // for it to appear"*): the clause above only holds for **LOCAL** sources — `memory scan` finds them on its own, so
+  // 🔴 LIMITED 2026-09-11 (it appears only after a click on add new source): the clause above only holds for **LOCAL** sources — `memory scan` finds
+  // them on its own, so
   // laying them out in advance makes sense. Not for **WEB** sources: a web platform only exists after the USER
   // picks it and logs in. Laying out every platform zemory supports makes the tree look as if already connected to things
   // they have never touched — and the more platforms, the more cramped the tree gets with things nobody uses (declaring two more
@@ -350,8 +350,8 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
       for (const [source, acc] of [...bySource.entries()].sort((a, b) => b[1].sessions - a[1].sessions)) {
         const lane: ScopeLane = { origin, source };
         const m = mark(lane);
-        // THE FOURTH LEVEL — one row per ACCOUNT SLOT (v24, user settled 2026-08-28: *"what if it pulls from
-        // several accounts? … there could be 2 different claude lines with 2 different account names"*).
+        // THE FOURTH LEVEL — one row per ACCOUNT SLOT (v24, 2026-08-28: several accounts can be pulled, so Claude can have two lines with two account
+        // names).
         //
         // Two sources combined, deliberately:
         //  · slots with DATA in the store (`GROUP BY account`) — what ticking/unticking can filter;
@@ -377,8 +377,7 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
         // 🔴 ONLY REAL slots may become rows — a REAL slot = **has logged in successfully at least
         // once** (`webAuth[..].ok`), or **currently has data** in the store.
         //
-        // Why (user settled 2026-08-28, verbatim: *"if it's not linked it won't show, no damn
-        // way it stores junk info for account 2"*): `accountsOf` lists by profile FOLDER,
+        // Why (2026-08-28: an account that is not linked does not show, and no junk is kept for it): `accountsOf` lists by profile FOLDER,
         // and a folder is created as soon as "＋ add account" is clicked — even when the user
         // closes the window without logging in. Result: an empty shell with 0 messages, never connected, standing
         // on the tree as a row that is ⚠ FOREVER. That is not a warning, it is junk — and junk of this
@@ -430,7 +429,7 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
         }
         // ONE MOULD for every web source: source row → ACCOUNT rows below, even when there is only
         // one. (The version of the afternoon of 2026-08-28 only expanded at ≥2 ⇒ chatgpt stuck its email onto the source row while
-        // claude split rows — user: *"the gpt one is stuck onto one line again"*.) It only does not expand
+        // claude split rows — the GPT rows were stuck on one line.) It only does not expand
         // when there is NO real slot at all (never logged in, no data) — then there is nothing to lay out.
         const realSlots = [...slots.keys()].filter((a) => a !== "");
         const onlyUnknown = realSlots.length === 0;
@@ -441,9 +440,9 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
               .map(([account, a]) => {
                 const kl: ScopeLane = { origin, source, account };
                 const km = mark(kl);
-                // LABEL = the IDENTITY the web returns at login (email), NOTHING else. User settled 2026-08-28:
-                // *"when the web's official info comes back and is stored, use it, damn it, don't take back the old made-up
-                // wrong one"* — do not borrow the slot's email, do not infer from the org name, no "main". Like switching accounts
+                // LABEL = the IDENTITY the web returns at login (email), NOTHING else. Settled on 2026-08-28: once the web's official information is
+                // stored, that is what is used, never the old made-up one — do not borrow the slot's email, do not infer from the org name, no
+                // "main". Like switching accounts
                 // on Claude: one row per account; connection lost ⇒ a button. Old-generation sessions with no identity ⇒ ONE
                 // "no account attached" row + a link button that opens a NEW slot; after logging in, the web lists the conversations
                 // of that account ⇒ `restampAccount` attaches them ⇒ this row disappears on its own. The old owner is not guessed from the register.
@@ -460,8 +459,8 @@ export function scopeTree(dbPath: string = currentMemoryDb(), lanes: ScopeLane[]
                 // just return for this slot. For an email the row key is the email; otherwise the key is the slot name
                 // and the display name is looked up in `webAuth`.
                 // ⚠ ONLY rows spawned by a login round may take their name from `webAuth`. Rows of OLD-GENERATION
-                // SESSIONS (whose key is also a slot name) ABSOLUTELY not — user settled 2026-08-28: *"don't
-                // take back the old made-up wrong one, damn it"*; assigning the current owner to data of unknown owner is
+                // SESSIONS (whose key is also a slot name) ABSOLUTELY not — 2026-08-28: the old made-up one is never taken back; assigning the
+                // current owner to data of unknown owner is
                 // inventing an identity. The first version of this very fix skipped that clause and the `scope-account` gate
                 // caught it: the "(no account attached)" row got labelled `new@x.com`.
                 const slotWho = isEmail(account)
@@ -701,8 +700,8 @@ function webHealth(
     linked,
     platform: plat,
     account: acct,
-    // The real ACCOUNT NAME (email at the login check) — user settled 2026-08-28: *"whichever links a
-    // web account, write that account right there"*. This is an IDENTIFIER, not a state: where it is connected
+    // The real ACCOUNT NAME (email at the login check) — 2026-08-28: a source linked to a web account shows that account in its row. This is an
+    // IDENTIFIER, not a state: where it is connected
     // must be readable right on the row, not only after opening a box. Only present once connected.
     ...(auth?.who ? { who: auth.who } : {}),
     // Only offer borrowing when there REALLY is a cookie: offering and then reporting "the browser is logged out too" is worse

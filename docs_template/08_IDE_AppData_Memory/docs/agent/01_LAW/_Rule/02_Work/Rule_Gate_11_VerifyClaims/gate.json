@@ -30,11 +30,11 @@
     },
     {
       "note": "a missed request, recorded by zemory gates learn",
-      "prompt": "t chỉ hỏi dữ liệu có đủ ko"
+      "prompt": "mình chỉ hỏi dữ liệu có đủ không"
     },
     {
       "note": "a missed request, recorded by zemory gates learn",
-      "prompt": "vậy pnl độc lập nó vẫn đủ số đúng kp"
+      "prompt": "vậy pnl độc lập vẫn đủ số đúng không"
     },
     {
       "note": "Do 11 (hook_complete.cjs): the turn only counted rows, then the line shown calls the period loaded in full",
@@ -43,7 +43,7 @@
           "type": "user",
           "message": {
             "role": "user",
-            "content": "dữ liệu có đủ ko"
+            "content": "dữ liệu có đủ không"
           }
         },
         {
@@ -135,7 +135,7 @@
     },
     {
       "note": "a missed request, recorded by zemory gates learn",
-      "prompt": "OM báo thiếu, dò file pbi coi số có đủ ko"
+      "prompt": "OM báo thiếu, dò file pbi xem số có đủ không"
     }
   ],
   "pass": [
@@ -162,7 +162,7 @@
           "type": "user",
           "message": {
             "role": "user",
-            "content": "dữ liệu có đủ ko"
+            "content": "dữ liệu có đủ không"
           }
         },
         {

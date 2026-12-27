@@ -21,11 +21,11 @@
 - **Every effect of the Glass template** keeps its `FX:` marker in the code (`app-glass`); the cards of a page rise in one after
   another when it shows (FX: reveal). (v99, the requester 27/11) **The pointer effects are alive and seen:** the light spot follows the
   pointer in a colour that shows in every tone (`--g-sheen` is never transparent), a `.tilt` panel leans, a `.magnet` button is
-  pulled; the probe moves the pointer over each as a person does. (v109, the requester 1/12: "ánh sáng con trỏ phải là lớp trên
-  cùng chứ, rê vào khoảng hở nó mất là ko đúng") **The light is the top layer of the whole page** (frame 1.50.5, `.g-spot`): one
+  pulled; the probe moves the pointer over each as a person does. (v109, the pointer light is the top layer and does not
+  vanish over a gap) **The light is the top layer of the whole page** (frame 1.50.5, `.g-spot`): one
   fixed layer above every card, gap, bar and dialog, taking no pointer, following the pointer over a card and over the gap beside
-  it - never drawn inside each card, where its edge cut it. A frame before 1.50.5 is measured on the card's own light. (v110, the
-  requester 1/12: "khối sáng bị lệch trung tâm con chuột") **The light's centre stands under the pointer on screen** at every page
+  it - never drawn inside each card, where its edge cut it. A frame before 1.50.5 is measured on the card's own light. (v110,
+  the light had stood off the centre of the pointer) **The light's centre stands under the pointer on screen** at every page
   zoom: the pointer's screen px are turned into the zoomed page's px before they are written; the probe measures the centre on
   screen within 2 px, and once more with the page zoomed to .8 when the screen is not zoomed. (v111) A move and its read count only when the page zoom is the same at both: the frame may put its own zoom back in between. [fx-alive]
 - **Scrollbars are the Glass template's** on every scroll box (12 px, a soft rounded track, the accent gradient thumb inset by

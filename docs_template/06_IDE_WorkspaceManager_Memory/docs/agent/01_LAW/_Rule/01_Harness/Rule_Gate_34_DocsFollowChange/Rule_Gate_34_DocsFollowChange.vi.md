@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Gate_34_DocsFollowChange — Tài liệu đổi trong cùng lần thay đổi với thứ nó mô tả

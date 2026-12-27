@@ -96,7 +96,7 @@ function codexAccounts(home: string): PreviewAccount[] {
   const rl = codexLimits(home);
   const win = (name: string, w: Loose): PreviewWindow[] => (w && typeof w.used_percent === "number" ? [{ name, pct: w.used_percent, resetsAt: isoOfSeconds(w.resets_at) }] : []);
   const windows = rl ? [...win("5h", rl.limits.primary), ...win("7d", rl.limits.secondary)] : [];
-  // "in use" only when Codex ran in the last day; else it is just signed in (14/12, the person: "two in use? I do not use this one")
+  // "in use" only when Codex ran in the last day; else it is just signed in (14/12, an account nobody used showed as in use)
   const newest = newestTranscripts(join(home, ".codex", "sessions"), 1)[0];
   let recent = false;
   try { recent = !!newest && Date.now() - statSync(newest).mtimeMs < 24 * 3600_000; } catch { /* unreadable: not recent */ }

@@ -56,8 +56,8 @@ export function readVecPost(db: Conn): VecPost | null {
 }
 
 /**
- * The index's fitted transform when search should use it, else null. OPT-IN while it is on trial (user 2026-11-19:
- * "just a trial, nothing changed" - a trial must not change what every agent's recall returns): only ZEMORY_VECPOST=1 turns it
+ * The index's fitted transform when search should use it, else null. OPT-IN while it is on trial (2026-11-19: a trial changes nothing - a trial must
+ * not change what every agent's recall returns): only ZEMORY_VECPOST=1 turns it
  * on, so fitting the parameters alone changes nothing for the daemon.
  */
 export function activePost(db: Conn): VecPost | null {

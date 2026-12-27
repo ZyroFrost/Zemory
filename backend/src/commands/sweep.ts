@@ -1,5 +1,4 @@
-// `zemory sweep` — clean up leftover PROCESSES zemory left behind (user settled 2026-09-12:
-// *"add a function to clean up leftover processes"*).
+// `zemory sweep` — clean up leftover PROCESSES zemory left behind (2026-09-12: add a function to clean up leftover processes).
 //
 // Why a CLI version when the background loop already runs every 6 hours and the UI already has a button: both of those need the daemon
 // alive. Exactly when cleaning is most needed — the daemon just died or was hard-killed, leaving a whole browser tree —

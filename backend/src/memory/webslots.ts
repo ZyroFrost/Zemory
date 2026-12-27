@@ -32,8 +32,8 @@ export const WEB_PLATFORMS = [
 /**
  * Which platforms ARE IN USE on this machine = already have a zemory browser profile.
  *
- * There is no "include web chat" switch any more (user settled 2026-07-30: *"no fucking need for a checkbox to
- * scan web at all… 1 scan button, it auto-detects which one is missing and then shows the sign-in"*).
+ * There is no "include web chat" switch any more (2026-07-30: no check box for scanning the web; one scan button finds the missing source by itself
+ * and shows its sign-in).
  * But it does NOT blindly scan every platform either: a machine that never used ChatGPT clicking Scan and getting
  * two browser windows popped up is another kind of annoyance. Used before ⇒ has a profile ⇒ scan.
  */
@@ -104,8 +104,8 @@ export function pullableAccountsOf(platform: string): string[] {
 //
 // Measured 2026-08-28: claude's `main` slot was once signed in as `tai.khoan@canhan.example` (83 sessions, personal
 // project), then today signed in again as `tai.khoan@congty.example`. The tree labelled the slot by the email
-// CURRENTLY signed in ⇒ 83 old sessions "changed owner" on the surface — user: *"why did it kick out the old account
-// that was signed in, it should show the accounts side by side"*. A slot is a profile FOLDER; an account is a PERSON.
+// CURRENTLY signed in ⇒ 83 old sessions "changed owner" on the surface — the signed-in account stays, and the accounts show side by side. A slot is a
+// profile FOLDER; an account is a PERSON.
 // From now on `sessions.account` records the IDENTITY (email) when known, the slot is only the fallback when unknown.
 
 export function isEmail(s: string | undefined | null): s is string {

@@ -83,8 +83,7 @@
       </section>
 
       <!-- TÍNH NĂNG & KIỂM TRA — mục nav RIÊNG, không còn là sub-tab của Home
-           (user 2026-07-27): "chuẩn UI thông thường thì Home đã tổng hợp nhiều bảng rồi,
-           tự nhiên thêm 1 tab nhỏ bên trong thì người ta sẽ không để ý tab đó tồn tại".
+           (user 2026-07-27): Home đã tổng hợp nhiều bảng, thêm một tab nhỏ bên trong thì không ai để ý tab đó tồn tại.
            Và nó khác việc: Home là liếc-nhanh hằng ngày, đây là chẩn đoán — thỉnh thoảng.
            Lý do gộp ban đầu (hai danh sách check trùng nhau: #homeChecks và #sysList) đã
            được xử bằng cách XOÁ bản trùng; việc đó không đòi phải gộp luôn màn.
@@ -146,9 +145,7 @@
                vì đó là công tắc của bộ máy tìm, vô nghĩa với một danh sách phiên. Mọi bộ lọc
                chạy Ở SERVER — lọc phía client chỉ lọc trong 120 phiên vừa tải, trong khi DB
                có 1.206, tức giao diện sẽ nói dối về phạm vi đã tìm. -->
-          <!-- Ô tìm GỘP vào hàng lọc (user 2026-09-18: *"khung search quá dài full width không cần
-               thiết, gộp dòng search này với hàng filter ở dưới… search nằm ở đầu, khu filter nằm
-               sau"*). Trước đó nó chiếm trọn một hàng riêng rộng hết khung chỉ để nhận vài chữ —
+          <!-- Ô tìm GỘP vào hàng lọc (2026-09-18: ô tìm không cần dài hết chiều ngang; gộp vào hàng lọc, ô tìm đứng đầu, khu lọc theo sau). Trước đó nó chiếm trọn một hàng riêng rộng hết khung chỉ để nhận vài chữ —
                bề rộng của nó nay là PHẦN DƯ của hàng lọc. -->
           <div class="filters frow">
             <!-- §F0b — CÙNG khuôn với ô tìm của tab Tìm kiếm: icon + input + nút chạy có CHỮ.
@@ -343,8 +340,7 @@
         </div>
       </section>
 
-      <!-- GLOBAL MEMORY — MỘT màn duy nhất (user chốt 2026-07-25: "sync đi với global
-           memory, không có từ ingest nào"). Bản trước tôi tách analytics/actions thành 2 màn
+      <!-- GLOBAL MEMORY — MỘT màn duy nhất (2026-07-25: đồng bộ đi cùng Global Memory, không dùng chữ ingest). Bản trước tôi tách analytics/actions thành 2 màn
            + 2 sub-tab: SAI — sync LÀ thao tác trên bộ nhớ, và tách ra thì không màn nào đủ
            nội dung (dư khoảng trống mênh mông). Thứ tự: SỐ lên đầu → chart NHỎ → hành động.
            Đã bỏ donut "Sức khoẻ" + card "Vector Index" riêng: gộp thành tile trong bảng số. -->
@@ -358,8 +354,7 @@
           <div class="card" style="flex:0 0 auto"><div class="card-h"><div class="t"><span class="ci">📊</span> <span data-i18n="gm.stats">Thống kê bộ nhớ</span></div></div><div class="card-b" id="gmStats" style="overflow:visible"><div class="muted" data-i18n="st.loading">…</div></div></div>
 
           <!-- 4 bảng 2×2 LẤP ĐỦ khung (trước 3 chart thấp một hàng ⇒ chừa nửa màn trống).
-               Hai chart theo thời gian PHẢI có TRỤC THỜI GIAN (user 2026-07-26: "chart mà ko
-               có cột time thì ý nghĩa mẹ gì") — nhãn trục render bằng HTML dưới SVG, KHÔNG
+               Hai chart theo thời gian PHẢI có TRỤC THỜI GIAN (2026-07-26: chart thiếu cột thời gian thì không có ý nghĩa) — nhãn trục render bằng HTML dưới SVG, KHÔNG
                nhét <text> vào SVG vì viewBox dùng preserveAspectRatio="none" sẽ bóp méo chữ.
                Tất cả tất định: COUNT/SUM thẳng từ DB, 0 AI/forecast (điều 6 · 12). -->
           <div class="grid g2 grow chart-grid">
@@ -426,7 +421,7 @@
             <div class="muted" style="font-size:11.5px;margin-bottom:6px"><a data-goto="accounts" style="cursor:pointer" data-i18n="mem.toAccounts">Đăng nhập, khe web và tài khoản: trang Tài khoản →</a></div>
             <div id="mScope"><div class="muted">…</div></div>
             <!-- Khối "Liên kết" ĐÃ GỠ 2026-08-28. Nó lặp lại đúng những hàng cây ở trên đã
-                 có — user: *"gộp lên thì ở dưới phải mất chứ sao còn"*. Trạng thái nay là một
+                 có — đã gộp lên thì hàng ở dưới phải mất. Trạng thái nay là một
                  badge trên chính hàng nguồn (`srcBadge`), bấm ra hộp chi tiết. `/connections`
                  GIỮ NGUYÊN: cây đọc nó qua `scopeTree` để hai bề mặt không bao giờ lệch nhau. -->
           </div></div>
@@ -450,8 +445,7 @@
       </section>
 
       <!-- HARNESS — Chuẩn dùng chung (docs_template · App | Non-app) -->
-      <!-- MÀN ĐỒNG BỘ — tách khỏi ⚙ (user chốt 2026-09-16: *"chức năng sync này giờ lớn quá,
-           t nghĩ nên phân thành 1 trang chính thức ko để trong setting nữa"*). ⚙ là nơi gạt vài
+      <!-- MÀN ĐỒNG BỘ — tách khỏi ⚙ (2026-09-16: chức năng đồng bộ đã lớn, tách thành một trang chính thức, không để trong cài đặt). ⚙ là nơi gạt vài
            công tắc; cụm máy + nhật ký + hai kênh là một khu vực làm việc, không phải một dòng. -->
       <section class="screen" data-s="sync">
         <div class="tabs"><button class="on" data-sy="drive">☁ <span data-i18n="ds.driveH">Kênh Drive</span></button><button data-sy="p2p">⇄ <span data-i18n="sync.tabP2p">Máy-tới-máy</span><span id="p2pQBadge" class="qbadge"></span></button></div>
@@ -505,8 +499,7 @@
           </div>
         </div>
       </div>
-      <!-- BA VÙNG (user chốt 2026-09-17: "phân panel lại làm 3 khu vực, trái phải 2 bên và 1 cái
-           log ở cuối"). Trước đó tab này là 13 khối rời xếp dọc, mỗi khối chiếm trọn bề ngang dù
+      <!-- BA VÙNG (2026-09-17: chia panel thành ba khu: trái, phải và một khung log ở cuối). Trước đó tab này là 13 khối rời xếp dọc, mỗi khối chiếm trọn bề ngang dù
            chỉ chứa ba con số. Gom theo KHỔ NGANG: hàng nhãn-giá-trị hẹp về panel trái; thứ cần lúc
            kết nối máy về panel phải; nhật ký xuống dưới vì nó là thứ duy nhất cần trọn bề ngang. -->
       <div class="sub" data-sy="p2p">

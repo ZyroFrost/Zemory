@@ -75,8 +75,8 @@ const FOCUS_WHOLE = `
       if (gone) return 'an enlarged visual is blank - its ' + (gone.matches('table') ? 'table' : gone.matches('svg') ? 'drawing' : gone.matches('.kpi-card') ? 'cards' : 'plot') + ' stepped aside: ' + name(v);
     }
     return true;`;
-// (v79, the person 17/12 on an enlarged stacked chart of a Dashboard whose every figure gave way: "tại sao phóng to lại mất số, vô
-// nghĩa quá, phóng to là để ng ta coi số rõ hơn mà mất số thì làm dc gì") an enlarged chart shows its figures: at least one,
+// (v79, on an enlarged stacked chart of a Dashboard whose every figure gave way: a chart is enlarged so that its figures read
+// better, so it never loses them) an enlarged chart shows its figures: at least one,
 // and four in five of those it writes
 const FOCUS_FIGURES = `
     const focused = [...document.querySelectorAll('.rp-focus-btn[aria-pressed=true]')].map(b => b.closest('[data-rp-visual]'))
@@ -339,8 +339,8 @@ export const RULES = [
       if (n.length > 1 && (Math.max(...n) - Math.min(...n) > 1 || Math.min(...n) === 1)) return 'card lines of uneven length: ' + n.join(' + ');
     }
     return true;`),
-  // (v76, the person 16/12 on OPS_05 By AM: its four cards stood in the third row, under two lines of tables - "quy luật card phải
-  // ở đầu đâu má") the card row of a page is its first line: no visual stands wholly above it
+  // (v76, the person 16/12 on OPS_05 By AM: its four cards stood in the third row, under two lines of tables - the card row belongs at the top) the
+  // card row of a page is its first line: no visual stands wholly above it
   rule('rp-cards-first', 'the card row is the first line of its page: no chart, donut or table stands above it (v76)', `
     const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
     const cards = top.filter(v => v.dataset.rpVisual === 'cards');
@@ -565,7 +565,7 @@ export const RULES = [
       if (missing.length) return (v.querySelector('[data-rp-title]')?.textContent.trim() || 'a chart') + ': its tooltip leaves out the legend\\'s ' + missing.join(', ');
     }
     return true;`),
-  // (v22, 16/11) a table's numbers follow --num-scale. (v43, the user 27/11: "as long as they are even, one size throughout" - the setting is
+  // (v22, 16/11) a table's numbers follow --num-scale. (v43, even, one size throughout - the setting is
   // the size of the TABLE's text since frame 1.49.9, and a chart's figure grew while the words beside it stayed) a chart's labels
   // never follow it: doubled for a moment, a table number must double and a chart label must keep its size
   rule('rp-num-size', 'one size for words and figures: a number of a table grows and shrinks with the table text size (Settings > Numbers, --num-scale on <html>), a label of a chart keeps the size of its chart, never the table setting (v43, 27/11)', `
@@ -676,12 +676,12 @@ export const RULES = [
       if (/(auto|scroll)/.test(getComputedStyle(f).overflowX) && f.scrollWidth > f.clientWidth + 1) return 'scrolls sideways: ' + name(v);
     }
     return true;`),
-  // (v76, the person 16/12 on OPS_05 By AM: five panels on one line cut every header - "NH… VIÊN", "FULLTI…", "Tổn g" - "sao cứ
-  // thích dồn nó mất số mất chữ nhiều ntn ta, nếu dồn quá thì sao ko tách hàng") no word of a table is cut: no "…" or clip, no
+  // (v76, the person 16/12 on OPS_05 By AM: five panels on one line cut every header - "NH… VIÊN", "FULLTI…", "Tổn g" - a table squeezed until it
+  // loses figures and letters is split into another row) no word of a table is cut: no "…" or clip, no
   // word broken in two across lines; a line with no room for all its tables splits into even lines. A name clamped to two lines
   // ([rp-table-rows] names, -webkit-line-clamp) is the one cut allowed.
   rule('rp-no-cut', 'no word of a table is cut: no "…", no clipped text, no word broken across lines - a line too tight splits into even lines (v76)', `
-    // (v77, the person 16/12: "áp dụng cho hết các loại màn hình") every screen, a phone too: a phone's table scrolls sideways
+    // (v77, for every kind of screen) every screen, a phone too: a phone's table scrolls sideways
     // inside its own frame (app-base M5), so it has even less reason to cut a word
     const pen = document.createElement('canvas').getContext('2d');
     const tw = (el, s) => { const st = getComputedStyle(el); pen.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
@@ -703,9 +703,9 @@ export const RULES = [
       }
     }
     return true;`),
-  // (v76, the person 16/12 on OPS_05 Detail: "Phân Bổ Nhân Sự Theo Thâm Niên" stood alone on its line with more than half of it
-  // empty, its first column stretched - "cột đầu ko nhất thiết rộng ntn, nếu dư hơn 40-50% khoảng trống cả dòng thì đảo với luật
-  // trên, nên gộp lại 2 bảng 1 dòng") two tables each alone on a line, each needing 60 % of it or less, whose words fit one line
+  // (v76, on OPS_05 Detail "Phân Bổ Nhân Sự Theo Thâm Niên" stood alone on its line with more than half of it
+  // empty, its first column stretched - the first column need not be that wide: with more than 40-50 % of the line empty, two tables share one line)
+  // two tables each alone on a line, each needing 60 % of it or less, whose words fit one line
   // together, share it - each by what its words need
   // (v82, the requester 21/12 through Dashboard on MKT_01 "By marketing team by month": one column ~450 px empty while "%AD TC VS
   // LM" and "%TA VS LM" broke over two lines and a total read "872.231.6…" - a table with room balances its own columns: a column
@@ -784,9 +784,9 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
     for (let i = 0; i < solo.length; i++) for (let j = i + 1; j < solo.length; j++)
       if (solo[i].n + solo[j].n + 16 <= Math.min(solo[i].w, solo[j].w)) return 'two tables alone on their lines, each leaving 40 % or more empty: ' + name(solo[i].v) + ' · ' + name(solo[j].v) + ' - put them on one line, each by what its words need';
     return true;`),
-  // (v78, the person 17/12 on OPS_01 of a Dashboard: a donut alone across the whole width with its names at the left edge and its
-  // figures at the right - "sao m cứ hay để donut to đùng chiếm hết chỗ, dư 1 đống khoảng trống vậy?, 1 hàng như thế này ít nhất
-  // cũng 2-3 donut mới đủ dc") a donut shares its line and is never wider than half the page
+  // (v78, on OPS_01 of a Dashboard: a donut alone across the whole width with its names at the left edge and its figures at the
+  // right - a donut never takes a whole line and leaves the rest of it empty; a line holds at least two or three) a donut shares
+  // its line and is never wider than half the page
   rule('rp-donut-row', 'a donut shares its line - two or three donuts, or a donut beside other visuals - never alone on a line, never wider than half the page (v78)', `
     if (innerWidth < 768) return true;
     const top = vis().filter(v => !v.parentElement.closest('[data-rp-visual]'));
@@ -797,7 +797,7 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (b.width > page * 0.5 + 1) return 'a donut ' + Math.round(b.width) + ' px wide, more than half the page (' + Math.round(page) + ' px): ' + name(d);
     }
     return true;`),
-  // (v78, the same words: "donut làm ơn để số luôn bên phải đi để bên đã trống càng thêm trống") a donut with room has its legend
+  // (v78, the same words: the figures of a donut stand on its right, so an empty side is not left emptier) a donut with room has its legend
   // beside the ring, on its right, as wide as its words - not names at one edge of the panel and figures at the other; (v79, the
   // user 17/12) across or down by where the panel has room to spare, never fixed - the same sums as the frame's .donut-fit
   rule('rp-donut-legend', 'a donut legend goes where its panel has room to spare: under the ring when it fits there and more room is left down than across, beside the ring (on its right) otherwise; no wider than its words need (60 % of the panel at most in one column); taller than its ring, it stands in 2 or 3 columns when there is room across (v84)', `
@@ -816,8 +816,8 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (!side && across >= 0 && (!fits || across > down + 24)) return 'a donut legend under its ring where the room to spare is across' + room + name(d) + ' - put it beside the ring';
       if (side && cols === 1 && l.width > d.clientWidth * z * 0.6) return 'a donut legend ' + Math.round(l.width) + ' px wide in a ' + d.clientWidth + ' px panel, its names far from their figures: ' + name(d); }
     return true;`),
-  // (v78, the person 17/12 on a chart by month of one month: "1 chart bar có 2 cột m đi cho nó hẳn 1 hàng ... line có 2 chấm
-  // ... dữ liệu chỉ có 2 chấm thì làm thành cột và đưa cái thừa ở dưới gộp lên trên dùm") a line of two points or fewer
+  // (v78, on a chart by month of one month: a bar chart of two columns took a line of its own and a line chart had two points;
+  // few points are drawn as columns, and what stands below moves up beside them) a line of two points or fewer
   // is drawn as columns, and a chart of three points or fewer never takes a line of its own
   rule('rp-few-points', 'a line or area chart of two points or fewer is drawn as columns; a chart of three points or fewer never stands alone on its line (v78)', `
     for (const v of vis().filter(v => v.dataset.rpVisual === 'chart' && v.dataset.rpAxis === 'line' && v.dataset.rpPoints)) {
@@ -831,8 +831,8 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (n > 0 && n <= 3 && !top.some(o => o !== v && Math.abs(box(o).top - b.top) < 8)) return 'a chart of ' + n + ' point' + (n > 1 ? 's' : '') + ' alone on its line, ' + Math.round(b.width) + ' px: ' + name(v) + ' - it joins the line above';
     }
     return true;`),
-  // (v7, user 06/11: "every list dashboard needs a row limit, the rest scrolls by itself inside
-  // that dashboard, never one long pile") - replaces rp-scroll-alone: a long table stays on the page with the others
+  // (v7, every list of a dashboard has a row limit, the rest scrolls inside that list, never a long pile) - replaces rp-scroll-alone: a long table
+  // stays on the page with the others
   rule('rp-table-rows-cap', 'a table of a report page shows ten rows at least and no more than the screen holds, and scrolls the rest inside its own frame - never a page-long list, never rows scrolled above empty screen; it stays on the page beside the other visuals', `
     for (const table of document.querySelectorAll('[data-rp-page] table')) {
       const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.getClientRects().length);
@@ -881,7 +881,7 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (list.every(v => box(v).width >= box(page).width * 0.9)) continue;
       const spread = xs => Math.max(...xs) - Math.min(...xs);
       if (spread(list.map(v => box(v).height)) > 1) return 'visuals of one kind with different heights: ' + k;
-      // (v25, the user 18/11: "not crammed into 1 line but split into 2 lines, the same content") a line too tight splits into even lines of
+      // (v25, never crammed into 1 line: split into 2 lines with the same content) a line too tight splits into even lines of
       // the same content - 5 = 3 + 2, 6 = 3 + 3 - none alone on a line, every line split evenly over the same width (no hole)
       const lines = new Map();
       for (const v of list) { const t = Math.round(box(v).top), at = [...lines.keys()].find(x => Math.abs(x - t) <= 1) ?? t; lines.set(at, [...(lines.get(at) || []), v]); }
@@ -1202,13 +1202,13 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
     for (const n of new Set(names)) { if (!/\\p{L}{2}/u.test(n) || /\\d/.test(n) || common.has(n)) continue; if (!told.includes(fold(n))) return 'a name on the page the glossary does not explain: ' + n.slice(0, 40); }
     return true;`),
 
-  // H. One view (§8, user 06/11: "dashboards hardly use the grid / list switch, drop it entirely")
+  // H. One view (§8, dashboards hardly use the grid / list switch, so it is gone)
   rule('rp-no-view-switch', 'a report page shows no list / grid switch: a report has one view, and a switch only takes room on the bar', `
     if (!document.querySelector('[data-rp-page]') || !vis().length) return true;
     const sw = [...document.querySelectorAll('#view-list, #view-grid, .view-switch > .btn')].filter(e => e.getClientRects().length && !e.disabled);
     return sw.length ? 'a report page with a list / grid switch: ' + sw.map(e => e.id || e.className).join(', ') : true;`),
 
-  // I. Tooltips (§3, user 05/11: "everything pointed at shows a small tip… like PBI")
+  // I. Tooltips (§3, everything pointed at shows a small tip, as Power BI does)
   rule('rp-tooltip', 'every data mark a person can point at outside a table (a bar, a stacked part, a dot, a slice) names what it stands for with its value, through the frame\'s tooltip (data-tip), never the browser\'s plain title', `
     // (v8) the data marks, and a point that shows no words of its own; an axis tick or a key entry names itself on screen
     const marks = [...document.querySelectorAll('[data-rp-page] [data-rp-mark], [data-rp-page] [data-cf-value]')].filter(m => m.getClientRects().length && !m.closest('table')
@@ -1251,7 +1251,7 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
     }
     return true;`),
 
-  // K. The person's number format (v9, user 06/11: "set once, it shows in every dashboard report, taken from the table only")
+  // K. The person's number format (v9, set once, it shows in every dashboard report, and only the table sets it)
   rule('rp-num-format', 'every number of a report table shows in the person\'s number format (Settings > Numbers, on <html data-num-format>): its cell says what it is (data-rp-num = money | count | pct) and its value (data-rp-raw), and shows exactly the format of that value - a negative in red carries text-danger; a number with no data-rp-num is outside the person\'s format', `
     let f = {money_unit: 'vnd', money_dp: 1, count_dp: 0, sep: 'dot', pct_dp: 1, neg: 'minus'};
     try { f = {...f, ...JSON.parse(document.documentElement.dataset.numFormat || '{}')}; } catch {}
@@ -1334,7 +1334,7 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (tall > seen + 8) return 'a page of ' + (tall / seen).toFixed(1) + ' screens (' + Math.round(tall) + ' px, the screen shows ' + Math.round(seen) + '): ' + what + ' - drop what is not essential, put visuals side by side, size the panels to share the height; none of it fits: show the person the page, never add tabs to it';
     }
     return true;`),
-  // (v97, Dashboard 25/12, the owner: "panel tính 1 lần là khi m vẽ hoặc fix nè", "cố định là tính cả nhiều cỡ màn hình") a panel line of
+  // (v97, Dashboard 25/12, a panel is worked out once, when it is drawn or fixed, for every screen size) a panel line of
   // a page whose heights are fixed in code stands at the height it was given for the screen (data-rp-fixed): nothing measured or
   // dealt again while the page runs. The click that must not move it is HEIGHTS_PROBE.
   rule('rp-heights-fixed', 'a panel line of a page whose heights are fixed in code stands at the height it was given for the screen (data-rp-fixed, px) within 2 px - nothing is measured or dealt again while the page runs (v97)', `
@@ -1344,7 +1344,7 @@ ${TABLE_NEED}    const top = vis().filter(v => !v.parentElement.closest('[data-r
       if (Number.isFinite(want) && Math.abs(got - want) > 2) { const t = l.querySelector('[data-rp-title]'); return 'a line fixed at ' + want + ' px stands at ' + got + ' px' + (t ? ': ' + txt(t).slice(0, 40) : ''); }
     }
     return true;`),
-  // (v95, Dashboard 24/12: "trang này bị trống là ko dc" - two Top 10 lists ended at 304 px of a 908 px screen) the lowest visual of
+  // (v95, Dashboard 24/12: a page with an empty part is not accepted - two Top 10 lists ended at 304 px of a 908 px screen) the lowest visual of
   // a page reaches the foot of the page area: a page shorter than its screen at the screen's foot, a taller one at its own foot.
   // A visual enlarged over the page (fixed) is not counted; a page the person lets scroll is not judged.
   // (v96, CRM 24/12: two donuts over a paged list that filled the screen read as 331 px of empty page) content standing under the

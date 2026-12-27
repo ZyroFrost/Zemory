@@ -24,13 +24,13 @@ export const ASKED = "a question to the person is still open";
 /** the question a text ends on, put to the person */
 export function questionIn(text: string): string | null {
   const lines = text.normalize("NFC").split("\n").filter((l) => l.trim() && !/^\s*>/.test(l)).slice(-3), you = new RegExp(B + "(?:bạn|anh|chị|you)" + E, "iu");
-  // 24/12: "Bạn chọn cách nào (A hay B)? Nếu đồng ý, mình mở phiên ..." - a question to them may stand inside the line, not at its end;
+  // 24/12: a question with its two choices, then what follows on a yes - a question to them may stand inside the line, not at its end;
   // "Bạn hỏi vì sao đỏ? Vì thiếu file." retells their question and asks nothing
   const retells = (s: string): boolean => /^[\s*_-]*(?:bạn|anh|chị) (?:hỏi|thắc mắc)/iu.test(s);
   const asked = (s: string): boolean => /\?[\s*_)]*$/.test(s) && you.test(s) && !retells(s);
   return lines.find((l) => { const u = l.replace(QUOTED, " "); return (/\?[\s*_)]*$/.test(l) && you.test(u) && !retells(u)) || u.split(/(?<=\?)\s+/).some(asked); }) || null;
 }
-/** the agent waits for the person's word with no question mark (23/12: "Bạn đồng ý thì mình làm luôn." held nothing; the law 95 check
+/** the agent waits for the person's word with no question mark (23/12: a line that goes ahead once they agree held nothing; the law 95 check
  *  sent the agent on and it changed the files before the person said a word) */
 export const WAITS_ON = new RegExp([
   B + YOU + " (?:có )?(?:đồng ý|duyệt|gật(?: đầu)?|chốt|cho phép|ok|quyết|chọn|muốn|cần|bảo|nói|nhắn|cho|trả lời|gõ(?! (?:ở|trên|trong) )|xác nhận|báo)(?: [^\\n.?!;]{0,60})? (?:thì|là) (?:tôi|mình|em)" + E, // "bạn gõ ở trang Chat" says where they type (25/12)
@@ -78,7 +78,7 @@ export function replyClauses(typed: string): string[] {
   return typed.normalize("NFC").replace(/<pasted_content[\s\S]*?<\/pasted_content[^>]*>/g, " ").toLowerCase().split("\n")
     .map((l) => (/->|⇒/.test(l) ? l.split(/->|⇒/).slice(1).join(" ") : l)).flatMap((l) => l.split(/[.!;]+|,/)).map((c) => c.trim()).filter(Boolean);
 }
-/** "tự làm theo đề xuất", "tự làm hết", "ko dc hỏi t", "m tự duyệt", "do m mở, làm và duyệt"; a condition ("khi nào … thì mới") grants nothing */
+/** words that hand the decision to the agent: to go by its own proposal, to do all of it, not to ask, to approve by itself; a condition grants nothing */
 export const GRANTS = /(?<![\p{L}])(?:tự làm (?:theo đề\s*\p{L}+|hết|luôn|tiếp)|cứ tự (?:làm|quyết|duyệt)|(?:ko|không|khỏi) cần hỏi(?: lại)?|(?:ko|không|k) (?:được|dc|đc) hỏi(?: lại)? (?:t|tao|tui|tôi)|khỏi hỏi|(?:m|mày|bạn) tự (?:duyệt|quyết)|tự quyết|làm và duyệt)(?![\p{L}])/iu;
 export const grants = (typed: string): boolean => replyClauses(typed).some((c) => GRANTS.test(c) && !/(?<![\p{L}])(?:khi nào|nếu|thì mới|mới (?:dc|được|đc))(?![\p{L}])/iu.test(c));
 /** null = no guess stated · string = the line; a line that asks is no guess, a quoted one is a mention */
@@ -112,7 +112,7 @@ export const NO_WAY_BACK: Array<[RegExp, RegExp]> = [
   [/\b(?:kill|pkill|taskkill|shutdown|reboot|schtasks|systemctl)\b|\b(?:stop|restart)-(?:process|service|computer)\b|docker\s+(?:\S+\s+)*?(?:stop|rm|restart|down|kill)\b/i, /tắt|dừng|ngưng|đóng|khởi động|(?:mở|bật|chạy) lại|restart|reset|kill|stop/iu],
 ];
 /** A question or a guess holds as a reminder: once a line shown AFTER it quotes words of theirs that give work, that work goes on, the person at the
- *  machine or not (25/12: "chặn để nhắc thôi", "lúc t treo máy thì sao"). What the question names, and what nobody can take back, goes on only
+ *  machine or not (25/12: a block only reminds, the person may be away). What the question names, and what nobody can take back, goes on only
  *  when the quoted words speak of that very thing. */
 export function goesOn(file: string, line: string, doing: string): boolean {
   const tail: string[] = [], talk = talkOf(file, tail), at = tail.map((s) => s.includes(line) && toThem([s]).length > 0).lastIndexOf(true), flat = (t: string): string => t.replace(/\\/g, "/").toLowerCase();

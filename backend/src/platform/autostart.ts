@@ -104,7 +104,7 @@ export interface LaunchFacts {
 }
 
 /**
- * The install/launch gate (user 2026-10-07: "every install point must install by the rules, logo and name… drop the extra installers").
+ * The install/launch gate (2026-10-07: every install point follows the rules, logo and name, and the extra installers go).
  * Pure: facts in, one line per breach out. Measured that day: a daemon running as node.exe (shown as "Node.js
  * JavaScript Runtime") and `%APPDATA%\zemory\launch.vbs.bak-move2` still starting node.exe from a folder that no longer
  * existed. Only judged when the branded exe exists — a build without it must not read as broken.

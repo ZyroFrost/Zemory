@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Lay out the model diagram of a .pbip report by the house standard (skill pbi-pbip 1c, user 2026-09-27).
 
-STANDARD TOOL - one source for every department (user 2026-09-28: 'the gate is the standard').
+STANDARD TOOL - one source for every department (the gate is the standard).
 Shipped by zemory: store part Skill_PBI_Pbip (its installs), assembled into scripts/ of every department repo. Do not
 fork a repo copy - change the store part, then zemory sync. Company values (warehouse server, theme, icons, VM alias)
 come from region_values.py (the region manager's data/region/values.json), never from this code.

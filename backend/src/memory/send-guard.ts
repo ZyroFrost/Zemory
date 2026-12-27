@@ -1,5 +1,5 @@
-// PreToolUse latch for cross-session messaging (`SendMessage`) — user rulings 2026-10-07:
-//   "must call into the active session, no more calling those default Untitled sessions"
+// PreToolUse latch for cross-session messaging (`SendMessage`) — 2026-10-07: must call into the active session, no more calling those default
+// Untitled sessions
 //   "when I haven't given it a new name by the standard, that session hasn't been used yet, don't chat into it"
 //   ⇒ message the session whose TITLE follows `<Repo>_<Brand>_<d-m-yyyy>` with the NEWEST date for that repo.
 //
@@ -204,7 +204,7 @@ export function suggestTitle(title: string | null, repo: string, startDay: numbe
 }
 
 /**
- * The title a session gets when it opens (skill session-open, user 13/11: "name the session yourself right away"): `<Repo>_<Brand>_<d-m-yyyy>`
+ * The title a session gets when it opens (skill session-open, 13/11: the agent names the session at once, by itself): `<Repo>_<Brand>_<d-m-yyyy>`
  * from its start day, or the day's smallest free counter `_2`, `_3` … when other sessions of the repo hold that day. Any title the session holds is ignored: after `/clear` Claude Code hands the new session the old session's title.
  * A session the host moved to a new id starts on the day of its origin (`startDay` of a stored session already is), and the
  * other ids of its chain are the same session: their title is not "taken" (Dashboard 2/12: `--fix` proposed the new id's day).
@@ -293,7 +293,7 @@ export function liveNameOf(sessionId: string): string | null {
 
 /**
  * What the prompt hook hands the host as `sessionTitle` (UserPromptSubmit): a name for a session that has none, and nothing
- * else. The way sessions are named is the person's alone (22/12: "every change of a name is mine to decide"): a session that
+ * else. The way sessions are named is the person's alone (22/12: every change of a name is theirs to decide): a session that
  * holds a title keeps it, right or wrong, and no step title is ever sent; the one `/clear` carried over is not its own
  * (`titleFromClear`). `send` null = nothing to change. The repo is the project the host names, not the folder it stands in.
  */
@@ -795,7 +795,7 @@ export function judgeSendChannel(to: unknown, peers: PeerSession[] = listPeers()
 // Rule_Gate_83 step 7 (05/12, the person: HS work is done by whichever session is free, zemory included): a message asking
 // for an HS change or a sync is never blocked; the receiving zemory session gets a note (capture-hook) that it may take it.
 const HS_HOLDER = /^zemory$/i;
-// A part named by its path counts too (03/12: `sửa cổng rows-painted … _Store/03_SKILLS/.../scripts/sneat_glass_check.mjs`
+// A part named by its path counts too (03/12: an order that named a gate and the path of its script
 // passed - the script of a skill is HS, not zemory's code, and the zemory session took the work)
 const PART_NAME =
   /\b(?:Rule|Cons)_(?:Gate|Keys|Core)_\d+|\bSkill_[A-Z][A-Za-z]+|\bStruc_[A-Z][A-Za-z]+|\b[A-Z][A-Za-z]+_\d{3}_[A-Z][A-Za-z0-9]+|\bHS\b|(?:^|[\s`'"(/\\])(?:docs_template|_Store)[\\/]|\b0[123]_(?:LAW|STRUCTURE|SKILLS)\b|\.claude[\\/]skills\b|(?<![\p{L}])(?:[Ll]uật|[Rr]ule|[Ll]aw)\s+\d{1,3}(?![\p{L}\d])/u; // "sửa luật 76" (06/12)

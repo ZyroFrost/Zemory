@@ -7,11 +7,11 @@
   "block": [
     {
       "note": "the person on a hook that blocks instead of reminding",
-      "prompt": "hook là nhắc nhở để agent nhớ và làm đúng chứ ko phải chặn"
+      "prompt": "hook là để nhắc agent nhớ và làm đúng, không phải để chặn"
     },
     {
-      "note": "the person on a block their answer could not lift",
-      "prompt": "nó chặn thì chặn xong nhưng cần người duyệt để làm"
+      "note": "a block their answer could not lift",
+      "prompt": "hook chặn xong thì phải có chỗ để người duyệt mở cho làm tiếp"
     }
   ],
   "pass": [

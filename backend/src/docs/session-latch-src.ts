@@ -238,7 +238,7 @@ function judge(cmd, pr, sdir, pdir, now) {
       (prior.full ? "; it is spent (" + prior.full + "), so resume it to run harness-session-close, then zemory next" : "") : "") + "; never a second session of one repo, and no flag opens one: a new one only once that session is closed and spent (compacted and closed since, or its context at " +
       "its close point, the threshold setting of where its model compacts).");
   }
-  // 21/12: an opener made .allow-launch on "đưa lên web luôn đi" and opened a second Dashboard beside the person's own; a live
+  // 21/12: an opener made .allow-launch on an order to put the work on the web, and opened a second Dashboard beside the person's own; a live
   // session of the repo is never a flag's to pass - it takes the task by message; a spent one clears itself in place (zemory next)
   for (const s of inRepo) why.push("  - " + launch.repo + " already has a live session: " + s.name + " (pid " + s.pid + ") => hand it the task by letter, zemory msg send --to " + launch.repo + "; never a second session in one repo. Spent => send it the task to write into its 04_TODO.md, then harness-session-close and zemory next: it clears itself in its own window and starts again on the handover. There is no flag for this block.");
   for (const p of opened) {

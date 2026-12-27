@@ -301,7 +301,7 @@ const BY_LAW = /(?<![\p{L}\p{N}])(?:đúng|theo|đạt|hợp|bám)\s+(?:\S+\s+)?
 const EVERY = /(?<![\p{L}\p{N}])(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)(?![\p{L}\p{N}])/iu;
 const MANY = {"hai":2,"ba":3,"bốn":4,"mấy":5,"các":5,"những":5};
 const KIND = {"Rule":"(?:luật|luat|laws?|rules?)","Cons":"(?:hiến pháp|khung|điều|constitution|article)","Skill":"(?:skills?|quy trình)","Struc":"(?:cấu trúc|template|structure)","Slot":"(?:slots?|thư mục|folder|cấu trúc)"};
-const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them, by its name or by its subject; an order of their last four messages, or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
+const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them, by its name or by its subject; an order of their last four messages, or of a letter, that gives this very change by its subject (\"this law\", and what it has to say). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
 const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 const OPENED = /đã chốt sổ rồi tự \/clear bằng zemory next|^\s*(?:(?:Cần|Need)\s+[_A-Za-z][\w.-]*\s*:|[_A-Za-z][\w.-]*\s+nhờ\s*:)/u;
 const NOTE = "\u0001";
@@ -617,13 +617,13 @@ function decidedPart(part, talk) {
     const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
     const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
     const flat = (t) => t.replace(/[*_`|#>\s-]+/g, " ").trim();
-    // approved, then taken back: only what they typed from there on decides (25/12: "ok sửa luật 27 đi", later "thôi đừng sửa luật 27 nữa", and the law stayed open)
+    // approved, then taken back: only what they typed from there on decides (25/12: a yes for a law, later a stop for the same law, and it stayed open)
     const mine = (t) => named(t) || (marks !== null && marks.test(t)), from = talk.reduce((k, t, i) => (takesBack(t.typed, mine) ? i : k), -1);
     return talk.some(({ said: all, since, typed, later }, i) => {
         if (i < from || (later || []).some((t) => takesBack(t, mine)))
             return false;
         const fresh = from >= 0 && i > from ? talk.slice(from + 1, i + 1).flatMap((t) => t.since || t.said) : null, said = fresh ? all.filter((t) => fresh.includes(t)) : all; // a question they refused is closed
-        // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
+        // (23/12, an ok to make the change, typed after three replies on other work) a word that approves by its meaning answers the last
         // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
         const lastAsk = (texts) => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
         const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(toThem(since)) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
@@ -650,7 +650,7 @@ function decidedPart(part, talk) {
         if (bits.length > 1) {
             if (bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n"))))
                 return true;
-            // (23/12, "ok duyệt sửa đi -> dm câu này mạnh hơn có") an arrow from their own yes to a remark quotes nothing: the yes stands
+            // (23/12) an arrow from their own yes to a remark of their own quotes nothing: the yes stands
             // when nothing after the arrow takes it back
             const head = bits[0].trim().split("\n")[0], rest = bits.slice(1);
             return offered && ok(head) && (at(head) || !others(head)) && !rest.some((b) => HOLDS_BACK.test(b) || REFUSES.test(b) || NOPE.test(b));
@@ -960,7 +960,7 @@ function guessIn(text) {
 }
 function questionIn(text) {
     const lines = text.normalize("NFC").split("\n").filter((l) => l.trim() && !/^\s*>/.test(l)).slice(-3), you = new RegExp(B + "(?:bạn|anh|chị|you)" + E, "iu");
-    // 24/12: "Bạn chọn cách nào (A hay B)? Nếu đồng ý, mình mở phiên ..." - a question to them may stand inside the line, not at its end;
+    // 24/12: a question with its two choices, then what follows on a yes - a question to them may stand inside the line, not at its end;
     // "Bạn hỏi vì sao đỏ? Vì thiếu file." retells their question and asks nothing
     const retells = (s) => /^[\s*_-]*(?:bạn|anh|chị) (?:hỏi|thắc mắc)/iu.test(s);
     const asked = (s) => /\?[\s*_)]*$/.test(s) && you.test(s) && !retells(s);
@@ -2515,8 +2515,8 @@ function checkBash(cmd) {
   if (/\b(cat|less|more|head|tail|type|base64|xxd|od|strings|cp|scp)\b/.test(bare)) {
     const toks = cmd.split(/[\s'";|&]+/).filter(Boolean);
     let afterReader = false;
-    // A WHOLE key file copied as a file passes (user, 2026-11-16: "copying the file has nothing to do with it - the point is
-    // that the contents never show in the chat, and are never copied, edited or deleted into a file"). A plain copy (cp ·
+    // A WHOLE key file copied as a file passes (2026-11-16: copying the file has nothing to do with it - the point is that the contents never show in
+    // the chat, and are never copied, edited or deleted into a file). A plain copy (cp ·
     // scp · rsync · Copy-Item, or cat redirected with >) with no pipe and no command that shows contents moves bytes from
     // file to file; nothing reaches the transcript. Anything else touching a key file stays blocked, with no flag.
     const wholeCopy = isWholeFileCopy(cmd);

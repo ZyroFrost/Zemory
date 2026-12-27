@@ -60,8 +60,8 @@ attic/index-rescue-*/
 # ── HỒ SƠ RIÊNG trong docs/ và docs_visual/ — GIẤU TỪNG FILE, KHÔNG GIẤU CẢ CÂY ──
 # Repo này PUBLIC và cố ý vậy — nó là công cụ cho nhiều người. BỘ CHUẨN của docs
 # (marker · hooks · luật chung · cấu trúc · skill · hiến pháp · sơ đồ/mockup chuẩn) ĐI
-# theo git; chỉ FILE CÁ NHÂN ở lại (user chốt 2026-10-14: *"docs đưa qua phải có bộ
-# chuẩn… ko đc đưa file cá nhân qua mới đúng"* · *"docs visual cũng là bộ chuẩn"*).
+# theo git; chỉ FILE CÁ NHÂN ở lại (chốt 2026-10-14: docs đưa lên git đủ
+# bộ chuẩn, không kèm file cá nhân; docs_visual cũng là bộ chuẩn).
 # 🔄 Thay bản 2026-09-15 (`/docs/` + `/docs_visual/` cả cây): nó giấu luôn bộ chuẩn ⇒
 # máy cài mới bằng git clone không có `.harness.json` · `hooks/` (guard) · 02/03/04.
 #

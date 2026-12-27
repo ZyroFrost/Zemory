@@ -86,7 +86,8 @@ const CONTENT_LAWS = String.raw`const [top, mergeHead] = cp.execSync("git rev-pa
 // line, a script, a session of another repo or a person wrote was judged by nobody (14-23/12, 1,891 commits of 25 repos: 230 files those very
 // hooks would have stopped entered git). A law names the hooks to ask here in its gate.json > commit: each is asked about every staged file as
 // about the Edit it stands for, and sees the disk as it was before the change. A hook that fails, or a git answer not understood, asks nothing.
-const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|css|scss|sass|less|html?|vue|svelte|py|java|kts?|swift|cs|go|rs|rb|php|dart|psm?1|sh|sql)$/i;
+// What a hook answers with "stop" blocks the commit (law 27: the words of a person cannot be taken back once pushed); the rest only reminds.
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|css|scss|sass|less|html?|vue|svelte|py|java|kts?|swift|cs|go|rs|rb|php|dart|psm?1|sh|sql|md|txt|json|ya?ml|toml)$/i;
 const MAX_TEXT = 1024 * 1024;
 const git = (args, input) => cp.execFileSync("git", args, { cwd: top, input, windowsHide: true, maxBuffer: 1024 * 1024 * 1024, stdio: ["pipe", "pipe", "ignore"] });
 
@@ -167,15 +168,20 @@ function contentFindings() {
       let r = null;
       try { r = asBefore(file_path, was, () => h.check({ ...call, cwd: top, hook_event_name: "PreCommit" }, top, POLICY)); } catch { r = null; }
       const msg = r && typeof r === "object" ? r.msg : r;
-      if (msg) out.push({ dir: h.dir, rel: f.rel, msg: String(msg).split(/\n\nThe rule/)[0].replace(/^BLOCKED \(guard layer 1\): /, "") });
+      if (msg) out.push({ stop: Boolean(r.stop), dir: h.dir, rel: f.rel, msg: String(msg).split(/\n\nThe rule/)[0].replace(/^BLOCKED \(guard layer 1\): /, "") });
     }
   }
   return out;
 }
 let found = [];
 try { found = contentFindings(); } catch { found = []; }
+const stops = found.filter((x) => x.stop);
+if (stops.length) {
+  process.stderr.write("BLOCKED (pre-commit): " + stops.slice(0, 20).map((x) => x.rel + ": " + x.msg.replace(/\n/g, "\n    ")).join("\n  ") + "\n");
+  process.exit(1);
+}
 if (found.length) {
-  process.stderr.write("[zemory] Reminder (pre-commit, the commit goes on): " + found.length + " change(s) of this commit break a law of the screens:\n" +
+  process.stderr.write("[zemory] Reminder (pre-commit, the commit goes on): " + found.length + " change(s) of this commit break a law:\n" +
     found.slice(0, 20).map((x) => "  - " + x.rel + ": " + x.msg.replace(/\n/g, "\n    ")).join("\n") + (found.length > 20 ? "\n  ... and " + (found.length - 20) + " more" : "") +
     "\nPut each right in the file with the next change. The laws: " + [...new Set(found.map((x) => x.dir + "/" + x.dir.split("/").pop() + ".md"))].join(" · ") + "\n");
 }

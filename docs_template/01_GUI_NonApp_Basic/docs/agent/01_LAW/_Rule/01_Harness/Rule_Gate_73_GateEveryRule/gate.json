@@ -13,7 +13,7 @@
     },
     {
       "note": "a missed request, recorded by zemory gates learn",
-      "prompt": "luật lại sót cổng kiểm à"
+      "prompt": "luật mới này còn sót cổng kiểm"
     },
     {
       "note": "a missed request, recorded by zemory gates learn",
@@ -29,7 +29,7 @@
     },
     {
       "note": "a missed request: a law was added with a keyword reminder only",
-      "prompt": "luật mà ko có hook nhắc và chặn là vô nghĩa nha"
+      "prompt": "luật mà không có hook thì viết ra cũng như không"
     },
     {
       "note": "Do 7 (hook_newdo.cjs): a new law on HS gets a Do step while its folder has no gate.json with a blocking check",
@@ -41,7 +41,7 @@
     },
     {
       "note": "a missed request, recorded by zemory gates learn",
-      "prompt": "t kiu thêm luật nhưng m ko hề biết luật luôn kèm hook"
+      "prompt": "thêm luật mà không biết rằng luật luôn kèm hook"
     },
     {
       "note": "Do 8 (hook_newdo.cjs): a new Keys law whose Check names its step with a keyword reminder only - no block, no judgment label",

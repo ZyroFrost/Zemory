@@ -102,7 +102,7 @@ export interface ExportMemoryBundleOptions extends MemoryShareKeyOptions {
   messageCatchUpIds?: number[];
   /**
    * Do NOT stop the delta at the embed frontier: messages go now, their vectors follow in a later block through the
-   * `vec_shipped` ledger. Only the p2p fast lane sets it (user 2026-10-12: *"Messages first, vectors later"* — embedding first
+   * `vec_shipped` ledger. Only the p2p fast lane sets it (2026-10-12: Messages first, vectors later — embedding first
    * made every block 17–75 s). Every other export keeps the frontier rule.
    */
   vectorsLater?: boolean;
@@ -281,8 +281,8 @@ function buildRowsSnapshot(
       // to go TOGETHER with its vector (constitution article 16). The number is interpolated directly because it is a `number` already cast —
       // the same habit as `vecship.ts`, no outside strings scattered into SQL.
       const untilSql = opts.until !== undefined ? ` AND id <= ${Number(opts.until)}` : "";
-      // 🔴 A DELTA SHIPS ONLY WHAT THIS MACHINE ORIGINATED (user ruling 2026-10-07: *"one machine sends, the other agrees and then it stops…
-      // if 3-4 machines get joined into the group it will loop like crazy"*). Measured that day: 29 of 377 deltas this machine exported
+      // 🔴 A DELTA SHIPS ONLY WHAT THIS MACHINE ORIGINATED (2026-10-07: one machine sends, the other agrees, and it ends there; with three or four
+      // machines it would loop without end). Measured that day: 29 of 377 deltas this machine exported
       // re-shipped 2,242 messages that had come FROM the other machine — a merge gives them fresh local ids, so `id > since`
       // picks them up again. With two machines that is waste; with three it is an echo: A→B, B→C, C→A… forever. A session's
       // `host` is the machine that INGESTED it, so "mine" = `host` is this machine; `NULL`/`'unknown'` (pre-v4 rows) count
@@ -954,8 +954,8 @@ const DRIVE_COMPACT_AT = 12; // ≥ this many of MY files → fold them into a f
 /**
  * ONE MAIN STORE ON DRIVE (user settled 2026-08-12) — replacing the "one series per machine" route entirely.
  *
- * The request verbatim: *"on drive there is always only 1 main store, 1 single file… no matter which machine
- * presses sync it always writes to that 1 single file, it must not write to another file"*.
+ * The request verbatim: What was asked for: on Drive there is always one main store, one single file; whichever machine presses sync writes to that
+ * file and to no other.
  *
  * Why the old route had to go: per-machine series made EACH machine spawn its own baseline of the same
  * converged store. Measured 2026-08-12 on the real Drive: `MAY-B.000003` (1,312 sessions · 235,839
@@ -982,7 +982,7 @@ const SYNC_LOCK = "global_memory.sync.lock";
 const LOCK_STALE_MS = 15 * 60_000;
 
 /**
- * MAIN STORE FORMAT — AN APPEND CONTAINER (user settled 2026-08-12: *"but it can append"*).
+ * MAIN STORE FORMAT — AN APPEND CONTAINER (2026-08-12: it can append).
  *
  * ```
  * ZEMORY-MEMORY-CHUNKS v1\n
@@ -1489,8 +1489,7 @@ function readDriveLock(path: string): DriveLock | null {
 }
 
 /**
- * THE SHARED STORE WRITE QUEUE (`plan/08 §8c`, user settled 2026-08-25:
- * *"if the other machine is writing then my machine must wait, run afterwards, sync afterwards"*).
+ * THE SHARED STORE WRITE QUEUE (`plan/08 §8c`, 2026-08-25: while the other machine writes, this one waits, then runs and syncs).
  *
  * The previous version was NOT a queue: on meeting a lock it **threw an error** telling the user to press again, and the lock was written
  * ONCE so long-running work was read as dead. Measured consequence 2026-08-25: a merge round reading at
@@ -1585,8 +1584,8 @@ function pidAlive(pid: number): boolean {
 const channelWriteQueue = new Map<string, Promise<void>>();
 
 /**
- * THE WRITE QUEUE of a channel container (plan/24 §4, user 2026-10-07: *"both machines may only write into 1 file
- * 1 db, and there must be a queue, whichever machine sends first goes in first, then the other machine"*).
+ * THE WRITE QUEUE of a channel container (plan/24 §4, 2026-10-07: both machines may only write into 1 file 1 db, and there must be a queue, whichever
+ * machine sends first goes in first, then the other machine).
  *
  * Every writer of a channel dir goes through here: our own export (`syncDrive` → `pushAppend`), blocks
  * received from another machine (`appendReceivedBlock`), and the move of legacy pens into the root.
@@ -1783,7 +1782,7 @@ export type SyncChannel = "drive" | "p2p";
 /**
  * The key of the delta ledger, PER CHANNEL.
  *
- * 🔴 Why it changed (user settled 2026-09-16: *"there's no picking a side, because they don't collide at all"*):
+ * 🔴 Why it changed (2026-09-16: no side is picked, because they do not collide):
  * the user is right — Drive and the machine-to-machine channel are TWO different DESTINATIONS, writing both does not break either.
  * What blocked that was not a conflict but **the ledger sharing one key**: the old version always wrote
  * `drive:<host>` regardless of destination. After a push to Drive the mark jumped up, so the other channel **never
@@ -1834,7 +1833,7 @@ export async function syncDrive(opts: {
   /**
    * Report the RUNNING STEP — a short stable code (`"scan"` · `"merge"` · `"lock-wait:<who>"` · `"export"` ·
    * `"write"` · `"verify"` · `"embed"`), NOT a human-readable sentence (the FE translates by code via i18n).
-   * User settled 2026-08-30: *"it must show which step the sync is at"* — before, `/sync-status`
+   * 2026-08-30: it must show which step the sync is at — before, `/sync-status`
    * only had `running:true/false`, a whole long sync round was one black box, and when it "finished" while
    * the numbers had not changed there was no way to tell "not really finished" from "finished with nothing to push".
    */
@@ -1921,7 +1920,7 @@ export async function syncDrive(opts: {
   await mergeAll("all"); // ← OUTSIDE the lock: the heavy part, other machines can still write meanwhile
 
   // 🔴 THE ROLLBACK COPY IS A BACKUP, NOT THE MAIN STORE — say so when the shared store is LIVING OFF it
-  // (user settled 2026-09-04: *"hey, I remember that one is the backup"*).
+  // (2026-09-04: that one is the backup).
   //
   // `mergeAll` scans EVERY `*.enc` so it reads `global_memory.bak.enc` too. That is RIGHT and must be kept
   // (fail-open — never drop readable data). But it has a price already paid for real on
@@ -2029,7 +2028,7 @@ export async function syncDrive(opts: {
 /**
  * FAST LANE embed step (plan/24 §12.7): embed from the frontier, in id order - the messages just written, not the shortest
  * pending ones anywhere in the store. No block is sealed (HP 18): the p2p channel ships a vector to each machine from the
- * db through `peer_vec_sent` the next time a link offers what it owes (user 2026-10-12: *"Messages first, vectors later"*).
+ * db through `peer_vec_sent` the next time a link offers what it owes (2026-10-12: messages first, vectors later).
  */
 export async function embedFastLane(o: {
   dbPath?: string;

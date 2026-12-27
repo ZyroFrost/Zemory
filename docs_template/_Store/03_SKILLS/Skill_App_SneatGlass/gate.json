@@ -28,20 +28,20 @@
       "prompt": "filter bar"
     },
     {
-      "note": "v136 §5c: the person's words on panels",
-      "prompt": "các panel thì phân ra sao cho tối ưu, ko có kiểu 1 dòng dài thòng để khung trống"
+      "note": "v136 §5c: panels shared out",
+      "prompt": "chia các panel sao cho tối ưu, không để một dòng dài mà trống khung"
     },
     {
       "note": "v136 §5c: a tall panel beside a short one",
-      "prompt": "1 panel dọc nằm song song với 1 panel dọc nhiều thông tin bị trống 1 bên"
+      "prompt": "hai panel dọc xếp cạnh nhau, panel ít thông tin bị trống 1 bên"
     },
     {
       "note": "v136 §5c: content cut in a panel",
-      "prompt": "ko để nội dung trong panel bị chồng chữ"
+      "prompt": "không để nội dung trong panel bị chồng chữ"
     },
     {
-      "note": "v136 §5d: the person's words on the last step",
-      "prompt": "gửi xong phải báo stick xanh đã nhận chứ"
+      "note": "v136 §5d: the last step of a form",
+      "prompt": "gửi form xong thì hiện dấu tích xanh báo đã nhận"
     },
     {
       "note": "v136 §5c: panels laid out with column widths",

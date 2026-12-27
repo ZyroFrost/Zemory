@@ -1,4 +1,4 @@
-"""Colour every chart and card value of a Mix report with the set of 30/09 (user chose option B: the dataviz skill's
+"""Colour every chart and card value of a White report with the set of 30/09 (user chose option B: the dataviz skill's
 validated palette - blue, orange, green, violet, pink). Ported from a department repo scripts/mix_palette.py; --cards for a department's card row.
   * cards: tile i of a row -> colour i of PALETTE['order'], cycling; the % line under a card stays green/red.
   * charts: main series take PALETTE['mains'] in order and the next chart of the same tab CONTINUES the run; an amount
@@ -17,7 +17,7 @@ Per chart (visualType contains 'Chart'):
     PALETTE['pct_threshold']) without a background box; every other label colour becomes PALETTE['label'].
 Other properties of those objects (transparency, precision, position...) are kept. Re-runnable.
 """
-import copy, glob, json, os, re, sys
+import glob, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mix_builder as B  # noqa: E402
@@ -36,8 +36,8 @@ def solid(c):
 
 
 def colour(c):
-    """A colour of the theme's dataColors as a THEME reference, like the Original template (user 2026-10-01: "do bạn chỉnh
-    thủ công nên màu của theme ko áp dc"); anything else (greys, up/down) stays a literal. ColorId 0 = background,
+    """A colour of the theme's dataColors as a THEME reference, like the Original template (2026-10-01: colours set by hand kept the theme from
+    applying); anything else (greys, up/down) stays a literal. ColorId 0 = background,
     1 = foreground, 2 = dataColors[0] ... - measured 01/10 on the Original: ColorId 6 renders #13678A (dataColors[4])."""
     th = [x.upper() for x in PALETTE.get('theme', [])]
     if c.upper() in th:
@@ -166,8 +166,8 @@ def paint(v, start=0):
             objs.setdefault('labels', []).append({'properties': {
                 'color': B.pct_color(name, PALETTE['pct_threshold'][name], up=B.UP_ON_BARS),
                 'bold': {'expr': {'Literal': {'Value': 'true'}}}, **PCT_LABEL_BOX}, 'selector': per_point(m)})
-    # EVERY label: no box behind it, EVERY % number bold (user 2026-10-01: "đã có luật ko tạo nền cho % phía sau rồi mà,
-    # nó làm che mất chart, chỉ in đậm bold số lên thôi, in đậm mọi số %" - 10 label entries still had a box, on the
+    # EVERY label: no box behind it, EVERY % number bold (no box behind the %, it hides the chart; the figures are bold, every % figure - 10 label
+    # entries still had a box, on the
     # whole chart ('all') or on amount series, which the Y2-only pass above never touched)
     for e in objs.get('labels', []):
         pr = e.setdefault('properties', {})
@@ -214,7 +214,7 @@ def paint(v, start=0):
 def per_point(m):
     """Selector of a rule evaluated PER DATA POINT - as Desktop writes it (labels of 4 Legacy combos, values of 194 matrix
     cells): data = dataViewWildcard + metadata. With metadata alone Power BI evaluates the measure ONCE for the whole series
-    (a department Mix: every % Target label red, 107-138% included; the same file with the wildcard: >= 100% green)."""
+    (a department White: every % Target label red, 107-138% included; the same file with the wildcard: >= 100% green)."""
     return {'data': [{'dataViewWildcard': {'matchingOption': 1}}], 'metadata': m}
 
 
@@ -336,7 +336,7 @@ def scalar_days(dry):
 
 
 def bold_pct_lines(dry):
-    """Every card % line (Pct_) bold (user 01/10: "in đậm mọi số %"; 44/44 Pct_ lines were plain). Key labels.bold - Desktop
+    """Every card % line (Pct_) bold (every % figure is bold; 44/44 Pct_ lines were plain). Key labels.bold - Desktop
     writes it on cards 18x in the estate."""
     n = 0
     for f in sorted(glob.glob(os.path.join(B.DEF, 'pages', '*', 'visuals', '*', 'visual.json'))):
@@ -367,7 +367,7 @@ def paint_cards(dry):
             continue
         for r, tiles in card_rows(pg).items():
             for i, (_, f, d, nl) in enumerate(tiles):
-                want = order[i % len(order)]          # tile i of a row -> colour i of the set (user 2026-09-30: "card cũng phải đủ bộ màu")
+                want = order[i % len(order)]          # tile i of a row -> colour i of the set (cards take the full colour set too)
                 ch = False
                 for e in d['visual'].get('objects', {}).get('value', []):
                     pr = e.get('properties', {})
@@ -381,8 +381,8 @@ def paint_cards(dry):
     print('card values %s: %d' % ('to change' if dry else 'changed', n))
 
 
-# ---- MATRIX STYLE (user 2026-09-30: "matrix đang quá xấu, ko có cả header bold, màu header, rồi màu condition - phải
-# đưa vào luật và skill áp dụng cho mọi matrix"). One look for every pivotTable / tableEx of a Mix report; keys all read
+# ---- MATRIX STYLE (the matrix had no bold header, no header colour and no conditional colour; all three stand in the law and the skill for every
+# matrix). One look for every pivotTable / tableEx of a White report; keys all read
 # from Desktop-written files (columnHeaders.backColor 356x, values.backColorSecondary 172x, subTotals.bold 15x ...).
 MX = {'head_bg': '#44546A', 'head_fg': '#FFFFFF', 'text': '#2D2D2D', 'band1': '#FFFFFF', 'band2': '#F4F6F8',
       'total_bg': '#E3E8EE', 'grid': '#E3E3E3', 'size': '10D'}
@@ -518,8 +518,8 @@ def paint_matrices(dry):
 
 
 def bars_to_columns(dry):
-    """Top / Bottom N charts drawn as horizontal bars become vertical columns (user 01/10: "mẫu này nên là chart dọc mới đủ hiện
-    top5"). Same roles (Category / Y) and the same objects - only visualType changes."""
+    """Top / Bottom N charts drawn as horizontal bars become vertical columns (01/10: only a vertical chart has
+    room to show all five). Same roles (Category / Y) and the same objects - only visualType changes."""
     n = 0
     for f in sorted(glob.glob(os.path.join(B.DEF, 'pages', '*', 'visuals', '*', 'visual.json'))):
         d, nl = B.rd(f)
@@ -533,7 +533,7 @@ def bars_to_columns(dry):
     print('charts %s: %d' % ('to change' if dry else 'changed', n))
 
 
-# ---- HEAT MAP (user 2026-10-04: "có nên thêm màu mức độ cho dễ phân biệt" -> tô cả 2 bảng, một tông #015A80). One hue, white
+# ---- HEAT MAP (a level colour makes it easier to read -> both tables shaded, one tone #015A80). One hue, white
 # to #015A80 lightened 45% (#73A4B9): the dark text #2D2D2D stays 5.3:1 on the darkest cell, so no value-dependent font
 # colour is needed (no Desktop-written shape for one to copy). Scale over the whole table (one gradient per measure).
 HEAT = ('#FFFFFF', '#73A4B9')
@@ -608,8 +608,8 @@ def fillrule_input_ref(e, refs):
 
 
 def repair_fillrules(dry=False):
-    """Colour scales copied from Legacy whose selector names a field the table no longer has (user 2026-10-04: "bổ sung
-    đủ màu lại"). Measured 04/10: Legacy and Classic carry 21 such entries, Mix 54 - the Mix rebinding renamed the
+    """Colour scales copied from Legacy whose selector names a field the table no longer has (2026-10-04, to
+    give every colour back). Measured 04/10: Legacy and Classic carry 21 such entries, White 54 - the White rebinding renamed the
     rule's Input to the warehouse measure but left selector.metadata on the old name, so 33 rules that showed colour in
     Legacy went silent. Input is a field of the table => point the selector at it (colour back, as in Legacy);
     Input is not in the table => the rule never showed, even in Legacy => drop it. Exact duplicates are dropped."""

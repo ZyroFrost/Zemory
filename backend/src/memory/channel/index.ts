@@ -303,8 +303,8 @@ export interface SyncTarget {
 /**
  * EVERY enabled channel is a write target — there is no more picking one.
  *
- * 🔴 Why this was flipped (user settled 2026-09-16: *"there's no picking a side at all, they don't collide, you can use
- * several"*). The user is right: Drive and the machine-to-machine channel are TWO different targets, writing both does not
+ * 🔴 Why this was flipped (2026-09-16: no side is picked, they do not collide and several can run). The user is right: Drive and the
+ * machine-to-machine channel are TWO different targets, writing both does not
  * break either — constitution article 11 forbids **two writers on the SAME store**, not one writer into two stores.
  *
  * What truly blocked that was the DELTA LEDGER sharing one key (`drive:<host>` for every target):
@@ -352,8 +352,8 @@ let running: {
 /**
  * On different networks no discovery tier finds the other machine, so the address must travel INSIDE the code. The machine measures its
  * own external address with public STUN (no account, no server of the user's — `§1a-0`), then
- * `encodeMachineCode` carries it. The user pastes ONE string and never sees an IP — exactly what the user
- * settled 2026-09-13: *"the ID is the IP declaration, it's just that the IP doesn't show on the outside"*.
+ * `encodeMachineCode` carries it. The user pastes ONE string and never sees an IP — exactly what the user settled on 2026-09-13: the ID declares the
+ * IP, which does not show on the outside.
  *
  * 🔴 **There is a CACHE, and the cache is mandatory, not an optimisation.** Public STUN is **rate limited**: measured
  * 2026-09-21, hitting the same server IP three runs in a row made the next five requests time out cleanly, and read at face value that gives
@@ -524,8 +524,8 @@ export async function refreshExternalAddress(localPort = getP2pPort()): Promise<
  * 🔴 **Why it must exist, and why it is a BACKGROUND STATE rather than a click.**
  *
  * The first build of the hole-punch layer ran ~20 seconds and then returned a result, so both machines had to click *almost at the same time*.
- * The user rejected exactly that: *"who would time clicking at the same moment"* · *"you have to set up a waiting slot so the other side
- * can pick it up"*. They are right, and it is a design hole, not misuse.
+ * The user rejected exactly that: nobody times a click to the same moment, so a waiting slot stands for the other side
+ * to pick up. They are right, and it is a design hole, not misuse.
  *
  * The physical condition cannot change: NAT only lets the other machine's packets in **after we have sent out** to its
  * address, so we must fire steadily to keep the hole open. What was wrong is the **duration**: keeping the hole is the job of the
@@ -753,8 +753,8 @@ export interface MachineCode {
    * — it sees the CURRENT address. That reason **does not apply to the external address**: on different networks no
    * discovery tier can replace it, so the code is the ONLY place that can carry it.
    *
-   * This is exactly the model the user settled 2026-09-13: *"the ID is the IP declaration, it's just that the IP doesn't show on the
-   * outside — it can still link directly"*. The user pastes ONE string, never sees an IP.
+   * This is exactly the model the user settled on 2026-09-13: the ID declares the IP, which does not show on the outside, and a direct link still
+   * works. The user pastes ONE string, never sees an IP.
    *
    * ⚠ **Only PUBLIC addresses are accepted.** Putting a private-range address here recreates exactly the trap
    * `[2026-09-21c]` just removed: it is useless on another network and expires fast. A NEGATIVE case holds it.
@@ -1466,7 +1466,7 @@ export function channelServingPort(): number | null {
  * Split the "address of the machine to connect to" that a PERSON pastes — accepts exactly what the surface prints.
  *
  * The surface prints a machine's address as ONE string `203.0.113.7:21038`, so making people cut it in two and type it into
- * two boxes invents an extra step (user 2026-09-19: *"why make people type it in"*). The port belongs to
+ * two boxes invents an extra step (2026-09-19: nobody types it in). The port belongs to
  * EACH machine so it must still be enterable — but it comes inside that same string, and when absent it falls back to
  * the product's default port.
  *

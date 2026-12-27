@@ -169,7 +169,7 @@ def image_visual(vid, parent, key, item, x, y, s):
         'howCreated': 'InsertVisualButton'}
 
 
-ICON_SHARE = 0.6                      # icon side = 60% of the full-height square (user 01/10: "nhỏ lại tầm 40%")
+ICON_SHARE = 0.6                      # icon side = 60% of the full-height square (about 40 % smaller)
 
 
 def icon_size(card_h):
@@ -225,7 +225,7 @@ def cmd_place():
                 have.add(item)
             p = bg['position']
             # square anchored TOP-RIGHT, 5 px in from the top and right edges, ~40% smaller than the full-height square
-            # (user 01/10: "chỉ offset 5 2 cạnh trên thôi ... nhỏ lại tầm 40%, phải ko chạm vào phần chữ ở hàng 3")
+            # (5 from the two top edges, about 40 % smaller, never touching the text of line 3)
             s = icon_size(p['height'])
             # no int(): an equal card row can be 313.75 wide (gate equal-split) - the icon follows the real right edge
             x, y = p['x'] + p['width'] - 5 - s, p['y'] + 5

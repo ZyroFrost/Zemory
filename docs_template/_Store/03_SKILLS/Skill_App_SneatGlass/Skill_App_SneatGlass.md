@@ -1,7 +1,7 @@
 ---
 id: Skill_App_SneatGlass
 name: app-sneat-glass
-version: 156
+version: 157
 type: process
 checked: [Skill_App_Sneat, Skill_App_Glass, Skill_App_Base, Design_172_Design, Skill_App_Shell, Skill_App_ShellUse]
 installs: [scripts/sneat_glass_check.mjs, scripts/panel_check.mjs]
@@ -44,7 +44,8 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   (each part of a card - its header, body, table, footer) stand the frame's room `--frame-pad` (16 px) from their panel's edge -
   never against it, never off the line of the rest. A part centred on purpose (an empty state) and the right end of a part that
   scrolls sideways are not judged. An app never sets its own room on a panel: the frame's token is the one. A table is read by its
-  framed box (v78, 16/11: "từ mép padding tới chữ và khung matrix luôn"): the box stands the room from both edges and
+  framed box (v78, 16/11: measured from the edge of the padding to the text, and to the box of a matrix): the box stands the
+  room from both edges and
   its first column's words stand `--table-pad` (.75rem) inside it - 28 px from the panel's edge. A panel that keeps its table in its own body block (`.card > .rp-body` or `[data-rp-body]`) is read the same way (v79, 16/11), and so is a block that only wraps one table box, a bare panel with no `.card` included
   (v80, 17/11). Only what is whole in view is read, and a thing cut by the window's top or foot takes its whole row out with it
   (v103, Automation 28/11 at D4: a row's icon ended 2 px past the foot, its name was whole and the row was read at 66 px). The edge is pulled again
@@ -66,19 +67,19 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   as a person presses them, still stand 3 s later with no error. An app never reroutes or blocks the frame's own calls
   (`/api/auth/*`, `/api/apps`, `/api/notifications`, `/api/health`); the live probes save and read through a clean fetch, so an
   app's fetch wrapper cannot turn them aside. [settings-save-works]
-- **Choosing a tone changes the whole page** (v90, the requester 25/11: "chọn theme phải đổi toàn bộ ko chỉ cái ảnh nền"; frame
+- **Choosing a tone changes the whole page** (v90, choosing a theme changes everything, not only the background picture; frame
   1.44.0): each tone carries its accent pair, so a button on, a switch on, a link, the chosen tab and view, a table's head line,
   a row's hover and chosen state and the scrollbar all change with it, light and dark (skill app-glass, tokens). No colour of
   the page is written as a literal (Rule_Gate_77_ColoursFromTheme). [theme-follow: the probe sees the page under two tones, Ocean and Sunset]
 - **Row 1's buttons are framed** (v42): the apps and the
   bell are squares with the bar's frame (fill, edge, kit radius) at the search box's height; open, lit as the filter button.
-  [head-framed] **The search is the middle third of row 1** (v89, the requester 25/11: "chỉnh lại cái search này vào giữa cho cân bằng",
+  [head-framed] **The search is the middle third of row 1** (v89, the search box moves to the middle, for balance,
   over v51's one third at the end): from a desktop up (1200 px) row 1 is three thirds of the top bar - the crumbs, the search
   with its centre on the bar's, the actions ending at the end of the row, apart from each other by the page bar's own gap. The
   search fills the middle third; where the crumbs need more room to read whole it gives way from both ends, staying centred,
   never below 14rem; crumbs longer still push it right at 14rem. From 768 px to a desktop row 1 is the same row: the crumbs, the
   search in the middle, the greeting and the actions, the crumbs and the greeting shrinking to "…" first. [row1-thirds]
-  **The crumbs are parted by the kit's chevron,** never a typed "/" ("cái path nên thành >"). [crumb-chevron]
+  **The crumbs are parted by the kit's chevron,** never a typed "/". [crumb-chevron]
 - **What is chosen is lit, the rest wears the grey frame** (v42): every tab of a row is framed at rest; the chosen tab, the chosen view of
   the switch and a tool that is on are filled with the accent (white words), and a light runs across the one just chosen,
   once (FX: sheen; off with the pointer effects (`html.fx-off`), never with reduced motion). [chosen-lit] (v113, Infrastructure 1/12) The check compares the chosen menu row with an idle one only once both stopped easing their colour in. **The menu row of the page on screen
@@ -124,8 +125,8 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
   (`aria-current="page"`); no title repeats the last crumb. [crumbs] The current page, the last crumb of row 1, stands bold and
   a size up from the other crumbs, a metallic glint running across it now and then (FX: crumb-shine, off with `html.fx-off` and
   with reduced motion); row 1 keeps its height (v149, frame 1.80.0). [crumb-current]
-- **The greeting stands in row 1, right before the actions** (v94, the requester 26/11: "chào + tên sso ở ngoài luôn để đỡ cấn,
-  chức vụ để lại trong popover tài khoản"): "Good morning, <the account's full name>" on one line, cut with "…" when long, from
+- **The greeting stands in row 1, right before the actions** (v94, the greeting and the account's name stand outside, the job
+  title stays in the account popover): "Good morning, <the account's full name>" on one line, cut with "…" when long, from
   768 px. **The account menu is the kit's:** the name (its part before " - ") with the role under it; then My profile,
   Settings, the quick settings - language (VI · EN), light / dark, the glass switch - and Sign out. [crumbs] [bar-switches]
 - **The version of the open app stands at the foot of the menu** (`v<M.m.p>`, read from the app's health), hidden while the
@@ -151,8 +152,7 @@ description: The Sneat-Glass kind of an app surface - the Sneat layout (skill ap
 
 ## 2c. Layers — one order for every app (v91)
 
-The requester 25/11, through Dashboard: "bảng skill phải có thứ tư lớp cho từng loại và mọi app phải bám theo"; "mấy cái popover và
-dialogbox phải luôn ở lớp cao nhất". The frame names the layers as CSS variables (frame 1.43.6; the order below from 1.45.0); an
+The skill's table gives each kind its layer and every app follows it; popovers and dialog boxes always stand on the top layer. The frame names the layers as CSS variables (frame 1.43.6; the order below from 1.45.0); an
 app takes them - its own z-index is a variable of this table (`var(--z-focus)`), never a number of its own.
 
 | Layer, low to high | Variable | What stands there |
@@ -160,7 +160,7 @@ app takes them - its own z-index is a variable of this table (`var(--z-focus)`),
 | 1 | `--z-page` (1) | the page, its cards, their sticky heads and pinned columns (local layers inside a card stay under 10) |
 | 2 | `--z-bar` (1075) | the top bar with the page bar |
 | 2b | `--z-menu` (1077) | the menu at the left in every state - open, folded, hovered open, over a narrow window (its overlay just under it) - over the top bar (v149, frame 1.80.0) |
-| 3 | `--z-ai` (1078) | the AI chat and its button - over the top bar and the menu (the requester 19/11: "chat phải luôn ở trên cùng") [ai-over-menu] |
+| 3 | `--z-ai` (1078) | the AI chat and its button - over the top bar and the menu (the chat always stands on top) [ai-over-menu] |
 | 4 | `--z-focus` (1079) | a visual enlarged over the page, inside the page frame, over the AI chat (skill app-report, rp-focus) |
 | 5 | `--z-offcanvas` (1090) | drawers, the sheet over the page |
 | 5b | `--z-modal` (1095) | a dialog drawn as an overlay: the search (Ctrl+K), a Bootstrap `.modal` and its backdrop (frame 1.47.0) |

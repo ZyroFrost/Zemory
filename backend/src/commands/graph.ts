@@ -148,7 +148,7 @@ export async function cmdGraph(args: string[]): Promise<void> {
     return;
   }
   if (sub === "path") {
-    // Absorbed from Graphify (user settled 2026-08-21): "how is X related to Y" — the multi-hop
+    // Absorbed from Graphify (user settled 2026-08-21): how X is related to Y — the multi-hop
     // traceability gap plan 13 §1 admits. BFS over exactly the 3 file-level edge layers we have
     // (declared imports · inferred calls · FE↔BE api seam); each step prints the edge's KIND + RANK —
     // keeping the article 13 law: an inference never passes itself off as a declaration, not even inside a path.

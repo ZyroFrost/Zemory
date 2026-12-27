@@ -2,7 +2,7 @@
 id: Skill_Task_Case
 aka: case
 name: task-case
-version: 20
+version: 21
 type: process
 description: >
   Open, close or reopen a CASE in tasks/<case>/ (the standard of the NON-APP system: 1 case = 1 folder).
@@ -62,7 +62,7 @@ SITS, not which WORK it belongs to.**
 
 ## CLOSING a case
 
-**The books first, on the state at that moment** (the requester 25/11): before the Status changes, run skill `session-close` - what
+**The books first, on the state at that moment**: before the Status changes, run skill `session-close` - what
 the case did goes to `05_CHANGES`, what it still owes to `04_TODO` (`[~]` with how far it got and the next step), finished or
 not. A case closed before its books are written is closed for the next session too.
 

@@ -18,7 +18,7 @@ export function partHome(part: string, store = STORE_DIR): "own" | "shared" {
   return "shared";
 }
 
-// a law named short ("luật 76", "Rule 76") is found by its number on HS (06/12: "Sửa giúp luật 76" was missed)
+// a law named short ("luật 76", "Rule 76") is found by its number on HS (06/12: an order that gives only the number of the law was missed)
 const SHORT = /(?<![\p{L}])(?:[Ll]uật|[Rr]ule|[Ll]aw)\s+(\d{1,3})(?![\p{L}\d])/gu;
 function lawByNumber(n: string, store: string): string | null {
   const base = join(store, "01_LAW", "_Rule");

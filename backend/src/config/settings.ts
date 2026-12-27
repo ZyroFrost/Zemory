@@ -356,7 +356,7 @@ export function setAutosyncSetting(on: boolean): void {
 /**
  * Realtime capture - load the session into GM after EVERY reply (Stop hook), instead of waiting for the background beat.
  *
- * On BY DEFAULT (user settled 2026-08-02: *"every single message must go up by itself, that is what is right"*). Cheaper than
+ * On BY DEFAULT (2026-08-02: every message goes up by itself). Cheaper than
  * polling, not dearer: the hook pays by WORK (no message = 0 runs, a message = <1 s
  * for ONE file), while a 10' beat pays by TIME (6 scans/hour even on an idle machine, 1.8–7 s each).
  * This flag is only the user's INTENT; what really does the work is the hook in the host's settings, so
@@ -415,8 +415,8 @@ export function setSyncLevel(level: SyncLevel): void {
  * L3 (plan 08 §7 step ③) - whether IMAGES/FILES attached are carried in the sync bundle.
  *
  * OFF BY DEFAULT, on purpose: the lean bundle has just been cut by −74%, dropping 54 MB of blobs in erases most
- * of that gain. So this is a per-machine SWITCH (user settled 2026-07-28: *"a check box for whether to take them
- * or not, like the settings we already have"*) - a machine that needs images across machines turns it on itself.
+ * of that gain. So this is a per-machine SWITCH (2026-07-28: a check box says whether to take them, like the other settings) - a machine that needs
+ * images across machines turns it on itself.
  */
 export function getSyncAttachments(): boolean {
   return flag("syncAttachments", false);
@@ -529,8 +529,8 @@ export function setAutosyncRunAt(ms: number | null): void {
 /**
  * Outcome of the LATEST auto-sync round - so the UI can read it, not only `daemon.log`.
  *
- * Why it is KEPT ON DISK (user settled 2026-08-30: *"if it breaks at Drive it must still report
- * the sync problem… the user only looks at the figures and the dashboard"*): the outcome used to go only into the log, and
+ * Why it is KEPT ON DISK (2026-08-30: a break at Drive is still reported, because the user reads only the figures and the dashboard): the outcome
+ * used to go only into the log, and
  * the person does not read the log - they look at the Drive Sync card. A failed round (Drive flaky · cut by a
  * restart) was shown nowhere ⇒ the dashboard showed OLD numbers as if all were fine. `kind`:
  * `"fail"` = ran to the end and broke · `"interrupted"` = died without a word (found when the daemon comes up).
@@ -670,7 +670,7 @@ export interface PeerRecord {
   source?: string;
   /**
    * Device ID of the ORIGIN machine when `two-way`: both sides still push and still approve, but a blocked file SUGGESTS keeping the copy
-   * of this machine, and the queue has a keep-origin button for every file (user 13/10: *"whichever side is the origin keeps its copy"*).
+   * of this machine, and the queue has a keep-origin button for every file (13/10: whichever side is the origin keeps its copy).
    */
   origin?: string;
 }
@@ -707,7 +707,7 @@ function readPeerRecords(): PeerRecord[] {
  * NAMES of the paired machines, by fingerprint - what the machine card prints instead of a piece of fingerprint.
  *
  * Names only come from LAN discovery (and from `hello` in the new build); over the relay there is none ⇒ they must be REMEMBERED. Without that
- * two machines on different networks see each other as `SGEKJ2R3-A6KS7XNZ…` (user 25/09: *"what is the long number, it must take the machine name"*).
+ * two machines on different networks see each other as `SGEKJ2R3-A6KS7XNZ…` (25/09: the machine's name is shown, not its long id).
  * A name is a string ANOTHER machine sends ⇒ the writer filters characters + cuts it short.
  */
 export function getPeerNames(): Record<string, string> {
@@ -817,8 +817,8 @@ export function setPeerSync(peerId: string, cfg: { direction: PeerDirection; sou
 /**
  * The KNOWN addresses of each paired machine: `{ <device id>: ["203.0.113.7:21038", …] }`.
  *
- * The person does NOT handle IPs. The machine code pasted across already carries the address (user settled 2026-09-19: *"one id will carry
- * the ip too"*), so once paired there is a way to dial - even when the two machines are on different networks, where LAN discovery sees
+ * The person does NOT handle IPs. The machine code pasted across already carries the address (2026-09-19: one id carries the address too), so once
+ * paired there is a way to dial - even when the two machines are on different networks, where LAN discovery sees
  * nothing. Discovery still runs alongside and always wins when it sees the other machine: the address it reports is
  * TODAY's, while the address in the code is the one from when the code was made.
  */
@@ -880,7 +880,7 @@ export function getWebPull(): Record<string, { at: string; ok: boolean; status: 
 
 /**
  * Record the outcome of one pull. **Record it ALSO when it fails** - that is the whole reason this table exists
- * (user settled 2026-08-28: *"any source that is checked and fails to pull must be reported"*).
+ * (2026-08-28: any source that is checked and fails to pull must be reported).
  * Recording only successes makes a dead source look exactly like one whose turn has not come.
  */
 export function setWebPull(lane: string, v: { ok: boolean; status: string; pulled?: number; error?: string }): void {

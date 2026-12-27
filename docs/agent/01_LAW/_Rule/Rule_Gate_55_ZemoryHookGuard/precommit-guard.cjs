@@ -114,7 +114,7 @@ const BY_LAW = /(?<![\p{L}\p{N}])(?:đúng|theo|đạt|hợp|bám)\s+(?:\S+\s+)?
 const EVERY = /(?<![\p{L}\p{N}])(?:hết|mọi|các|tất cả|toàn bộ|những|từng|mấy|nào|all|every|any)(?![\p{L}\p{N}])/iu;
 const MANY = {"hai":2,"ba":3,"bốn":4,"mấy":5,"các":5,"những":5};
 const KIND = {"Rule":"(?:luật|luat|laws?|rules?)","Cons":"(?:hiến pháp|khung|điều|constitution|article)","Skill":"(?:skills?|quy trình)","Struc":"(?:cấu trúc|template|structure)","Slot":"(?:slots?|thư mục|folder|cấu trúc)"};
-const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them, by its name or by its subject; an order of their last four messages, or of a letter, that gives this very change by its subject (\"chỉnh lại luật này, ...\"). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
+const HS_WHY = " - the person has not decided this change of HS, as far as the machine can read (Do 1). This is a reminder, not a lock: read what they typed yourself, here and in the session a letter names. Their words approve it => run a call that only prints one line, echo '<part>: \"<those words, verbatim>\"' (with the session's name when typed in another one), then make the same call again: it passes. The same line in your text counts too, but the host may store that text reworded. What counts: an order that names the part; their yes, or their pick in the question box, to a text that put it before them, by its name or by its subject; an order of their last four messages, or of a letter, that gives this very change by its subject (\"this law\", and what it has to say). Never ask again for what they said already. The closing reply then names the part with those words, so a wrong reading is seen and taken back. What never counts: words given to other work, a question, a refusal, words they took back later, a broad order (check every law, fix what leaks), a flag you make yourself. No words of theirs approve it => put the part before them once, with the words it has now and the words meant, and go on with the other work they gave. There is no flag for this.";
 const LOG_LINE = /^\{"type":"(?:api-request|call-started)/;
 const OPENED = /đã chốt sổ rồi tự \/clear bằng zemory next|^\s*(?:(?:Cần|Need)\s+[_A-Za-z][\w.-]*\s*:|[_A-Za-z][\w.-]*\s+nhờ\s*:)/u;
 const NOTE = "\u0001";
@@ -430,13 +430,13 @@ function decidedPart(part, talk) {
     const bare = no ? new RegExp("(?<![\\p{L}\\p{N}.:/_-])0*" + no + "(?![\\p{L}\\p{N}:/_%-]|\\.\\d|" + COUNT + ")", "u") : null;
     const orders = new RegExp(B + "(?:thêm|viết|tạo|ghi|dựng|làm|đưa|add|write|make|create)\\s+(?:\\S+\\s+){0,6}" + KIND[kind] + E, "iu");
     const flat = (t) => t.replace(/[*_`|#>\s-]+/g, " ").trim();
-    // approved, then taken back: only what they typed from there on decides (25/12: "ok sửa luật 27 đi", later "thôi đừng sửa luật 27 nữa", and the law stayed open)
+    // approved, then taken back: only what they typed from there on decides (25/12: a yes for a law, later a stop for the same law, and it stayed open)
     const mine = (t) => named(t) || (marks !== null && marks.test(t)), from = talk.reduce((k, t, i) => (takesBack(t.typed, mine) ? i : k), -1);
     return talk.some(({ said: all, since, typed, later }, i) => {
         if (i < from || (later || []).some((t) => takesBack(t, mine)))
             return false;
         const fresh = from >= 0 && i > from ? talk.slice(from + 1, i + 1).flatMap((t) => t.since || t.said) : null, said = fresh ? all.filter((t) => fresh.includes(t)) : all; // a question they refused is closed
-        // (23/12, "rồi ok duyệt sửa đi" typed after three replies on other work) a word that approves by its meaning answers the last
+        // (23/12, an ok to make the change, typed after three replies on other work) a word that approves by its meaning answers the last
         // question since their previous message; a bare "ok" answers only the last three replies. A later question is still the one answered.
         const lastAsk = (texts) => [...texts].reverse().find((t) => OFFERS.test(t)) || "";
         const put = lastAsk(said) || (since && EXPLICIT.test(typed) ? lastAsk(toThem(since)) : ""), byName = offerOf(put, named), byMark = !byName && offerOf(put, named, marks), offered = byName || byMark, laws = spokenOf(put), items = itemsOf(put), clauses = clausesOf(typed);
@@ -463,7 +463,7 @@ function decidedPart(part, talk) {
         if (bits.length > 1) {
             if (bits.slice(1).some((b, i) => ok(b.trim().split("\n")[0]) && quoted(bits[i].trim().split("\n").slice(i ? 1 : 0).join("\n"))))
                 return true;
-            // (23/12, "ok duyệt sửa đi -> dm câu này mạnh hơn có") an arrow from their own yes to a remark quotes nothing: the yes stands
+            // (23/12) an arrow from their own yes to a remark of their own quotes nothing: the yes stands
             // when nothing after the arrow takes it back
             const head = bits[0].trim().split("\n")[0], rest = bits.slice(1);
             return offered && ok(head) && (at(head) || !others(head)) && !rest.some((b) => HOLDS_BACK.test(b) || REFUSES.test(b) || NOPE.test(b));
@@ -771,7 +771,8 @@ const [top, mergeHead] = cp.execSync("git rev-parse --show-toplevel --git-path M
 // line, a script, a session of another repo or a person wrote was judged by nobody (14-23/12, 1,891 commits of 25 repos: 230 files those very
 // hooks would have stopped entered git). A law names the hooks to ask here in its gate.json > commit: each is asked about every staged file as
 // about the Edit it stands for, and sees the disk as it was before the change. A hook that fails, or a git answer not understood, asks nothing.
-const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|css|scss|sass|less|html?|vue|svelte|py|java|kts?|swift|cs|go|rs|rb|php|dart|psm?1|sh|sql)$/i;
+// What a hook answers with "stop" blocks the commit (law 27: the words of a person cannot be taken back once pushed); the rest only reminds.
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|css|scss|sass|less|html?|vue|svelte|py|java|kts?|swift|cs|go|rs|rb|php|dart|psm?1|sh|sql|md|txt|json|ya?ml|toml)$/i;
 const MAX_TEXT = 1024 * 1024;
 const git = (args, input) => cp.execFileSync("git", args, { cwd: top, input, windowsHide: true, maxBuffer: 1024 * 1024 * 1024, stdio: ["pipe", "pipe", "ignore"] });
 
@@ -852,15 +853,20 @@ function contentFindings() {
       let r = null;
       try { r = asBefore(file_path, was, () => h.check({ ...call, cwd: top, hook_event_name: "PreCommit" }, top, POLICY)); } catch { r = null; }
       const msg = r && typeof r === "object" ? r.msg : r;
-      if (msg) out.push({ dir: h.dir, rel: f.rel, msg: String(msg).split(/\n\nThe rule/)[0].replace(/^BLOCKED \(guard layer 1\): /, "") });
+      if (msg) out.push({ stop: Boolean(r.stop), dir: h.dir, rel: f.rel, msg: String(msg).split(/\n\nThe rule/)[0].replace(/^BLOCKED \(guard layer 1\): /, "") });
     }
   }
   return out;
 }
 let found = [];
 try { found = contentFindings(); } catch { found = []; }
+const stops = found.filter((x) => x.stop);
+if (stops.length) {
+  process.stderr.write("BLOCKED (pre-commit): " + stops.slice(0, 20).map((x) => x.rel + ": " + x.msg.replace(/\n/g, "\n    ")).join("\n  ") + "\n");
+  process.exit(1);
+}
 if (found.length) {
-  process.stderr.write("[zemory] Reminder (pre-commit, the commit goes on): " + found.length + " change(s) of this commit break a law of the screens:\n" +
+  process.stderr.write("[zemory] Reminder (pre-commit, the commit goes on): " + found.length + " change(s) of this commit break a law:\n" +
     found.slice(0, 20).map((x) => "  - " + x.rel + ": " + x.msg.replace(/\n/g, "\n    ")).join("\n") + (found.length > 20 ? "\n  ... and " + (found.length - 20) + " more" : "") +
     "\nPut each right in the file with the next change. The laws: " + [...new Set(found.map((x) => x.dir + "/" + x.dir.split("/").pop() + ".md"))].join(" · ") + "\n");
 }

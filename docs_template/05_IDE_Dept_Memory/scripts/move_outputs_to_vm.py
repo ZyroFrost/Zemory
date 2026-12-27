@@ -1,5 +1,5 @@
 """move_outputs_to_vm.py — MOVE what is left in data/<task>/{01_raw,02_processing,03_output}/ on the work PC off the PC:
-03_output to SharePoint AND the VM, 01_raw / 02_processing to the VM only; then remove the local copy (DW repo docs/plan/22 §7). User 04/10: "dọn là đẩy lên VM nha, ko xóa" · "đẩy VM lẫn đẩy lên SP".
+03_output to SharePoint AND the VM, 01_raw / 02_processing to the VM only; then remove the local copy (DW repo docs/plan/22 §7). a move to the VM, never a deletion , to the VM and to SharePoint too.
 
     python scripts\\make_output_links.py            (lists EXTRA files per task)
     python scripts\\move_outputs_to_vm.py           dry run: what would go where
@@ -12,8 +12,8 @@
                                                     output_url folder itself (Graph PATCH: item id + version history kept)
 
 Per file, in order — the local copy is removed ONLY when both copies are verified:
-  1. SharePoint, folder = `output_url` of tasks/<task>/spec.md, SAME folder the task publishes to (user 04/10: a leftover in
-     03_output is an official deliverable that sat in the wrong place, not an archive — "nó vẫn là luồng và file chính thức").
+  1. SharePoint, folder = `output_url` of tasks/<task>/spec.md, SAME folder the task publishes to (04/10: a leftover in
+     03_output is an official deliverable that sat in the wrong place, not an archive).
      Same name + same content already there -> nothing to do; missing -> upload; same name + DIFFERENT content -> NOT
      overwritten (it may be the file the task publishes now): reported as CONFLICT, local copy kept, user decides.
      Verified by downloading it back: byte-identical, or for .xlsx identical cell values on every sheet (SharePoint rewrites
@@ -195,7 +195,7 @@ if "--fix-archive" in sys.argv:
             n_move += 1
         if APPLY:
             left = g("GET", "/drives/%s/root:/%s/_Archive:/children?$select=name" % (drive, urllib.parse.quote(folder)))["value"]
-            if not left and "--delete-empty" in sys.argv:          # user 04/10: "xóa _Archive, ko tạo archive gì hết"
+            if not left and "--delete-empty" in sys.argv:          # _Archive is deleted, and no archive is made
                 aid = g("GET", "/drives/%s/root:/%s/_Archive?$select=id" % (drive, urllib.parse.quote(folder)))["id"]
                 g("DELETE", "/drives/%s/items/%s" % (drive, aid))
                 gone = sp_get(drive, "%s/_Archive" % folder)[0] is None

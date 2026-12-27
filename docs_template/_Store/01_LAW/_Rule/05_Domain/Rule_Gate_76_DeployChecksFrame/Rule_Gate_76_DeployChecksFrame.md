@@ -1,7 +1,7 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 19
+version: 20
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]

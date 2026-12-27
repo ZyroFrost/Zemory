@@ -1,11 +1,11 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 9
+version: 10
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v9 #414a12eb291a
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v10 #46ada8cb9331
 ---
 # Rule_Gate_100_NoDeferral — Given work runs now, in a loop, until it is done; the agent never moves it to a later time
 

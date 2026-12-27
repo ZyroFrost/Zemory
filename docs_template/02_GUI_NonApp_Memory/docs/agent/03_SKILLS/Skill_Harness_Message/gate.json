@@ -9,7 +9,7 @@
   "block": [
     {
       "note": "a request to write to a repo",
-      "prompt": "nhắn zemory liền fix lại hook"
+      "prompt": "nhắn zemory sửa lại hook này"
     },
     {
       "note": "a request to write to a session",

@@ -1,5 +1,5 @@
-// Skill downloads-triage at the end of a turn (07/12, a department repo, the person: "why are the files still outside, the law says
-// move them - did you break the law or did the law miss it"): asked to move files out of Downloads, the agent copied them
+// Skill downloads-triage at the end of a turn (07/12, a department repo, the files were still outside though the law has them moved): asked to move
+// files out of Downloads, the agent copied them
 // home and left the Downloads copies; the skill says a move is copy, hash equal, delete the source, and no hook read the
 // end of that turn.
 import { existsSync } from "node:fs";
@@ -55,7 +55,7 @@ export function copiesHome(command: string, home = homedir()): boolean {
 /**
  * A copy left in Downloads at the end of a turn. Asked to move ⇒ every copy counts. Not asked in those words ⇒ a copy to a
  * home still counts (08/12, Zemory: "still left in the profile" named no move and no Downloads, the file was copied to the profile
- * folder and left in Downloads, the person: "the rule is move, not copy").
+ * folder and left in Downloads, the rule is move, not copy).
  */
 export function downloadsLeft(calls: { name: string; input: Record<string, unknown> }[], typed: string, home = homedir()): string | null {
   const asked = asksDownloadsMove(typed);

@@ -1,7 +1,7 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 9
+version: 10
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
