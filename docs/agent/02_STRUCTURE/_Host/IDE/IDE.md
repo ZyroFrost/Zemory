@@ -1,9 +1,9 @@
 ---
 id: Host_IDE
 name: host-ide
-version: 20
+version: 21
 kind: host
-from: _Store/02_STRUCTURE/_Host/IDE @v20 #d1e063bd003f
+from: _Store/02_STRUCTURE/_Host/IDE @v21 #63ff293c72ba
 ---
 # IDE The IDE host — the agent inside a code editor
 
@@ -45,7 +45,7 @@ from: _Store/02_STRUCTURE/_Host/IDE @v20 #d1e063bd003f
 ## Read before writing (`Rule_Gate_59_ReadFirst`)
 
 - The read-first gate compares line by line: a line already seen (through Read, or written by the agent with Edit/Write) need not be read again; a file changed outside Edit/Write ⇒ only the changed lines are asked for.
-- A context compaction does not force reading the core, the constitution, the ledger or a spec again: the `SessionStart` hook puts back the core and the constitution verbatim. A skill is different: only a Read of it (or its load by name) after the last compaction (the transcript's `compact_boundary` record) counts, so the first write of its area after a compaction asks for it again.
+- A context compaction does not force reading the ledger or a spec again. The core and the constitution (policy `read_first.core`) come back through the `SessionStart` hook, verbatim, while their files together are at most `read_first.core_fit` bytes (7,000): Claude Code hands on 10,000 characters of one hook's output, saves a longer one to a file and shows only its first 2,000. A longer core ⇒ the hook lists its files instead, and the latch counts them only since the last compaction (the transcript's `compact_boundary` record): every call but Read is held until they are read again. A skill is counted the same way: only a Read of it (or its load by name) after the last compaction counts, so the first write of its area after a compaction asks for it again.
 - Until the required list is read, every call but Read is held, a look too (`cat` · `git status` · `zemory memory …` · `peers`), and so is the end of the turn: `zemory hook stop` calls the latch's `readFirstAtStop` and holds the answer once per turn (the second stop, `stop_hook_active`, passes). Once read, a command that only looks passes; one that acts may still need its own files.
 - More files to read first: the marker key `readFirst`. A host that writes no transcript ⇒ let through (fail-open).
 

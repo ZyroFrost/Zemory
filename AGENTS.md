@@ -26,7 +26,8 @@ are in `docs/agent/`, one folder per law and per slot; this file only shows the 
 2. **The laws come to you, each kind its own way:**
    - the repo's written constitution and every law that no hook, gate or keyword reminder holds (`Core`): a new session reads
      them before anything else (the read-first guard names the exact list and blocks every call but Read, the closing answer of
-     the turn included, until all are read); after every compaction they are put back word for word. The list stays short: a
+     the turn included, until all are read); after every compaction they are put back word for word, or read again the same
+     way when they are too long to be put back. The list stays short: a
      law leaves it once it has a hook, and `zemory conform` names it when it grows past its cap (`core-size`);
    - `Keys` (laws of judgement) remind with one line when a typed sentence holds the law's words;
    - `Gate` blocks at the moment the wrong thing is about to happen — the block carries the law's full name and path; read that
