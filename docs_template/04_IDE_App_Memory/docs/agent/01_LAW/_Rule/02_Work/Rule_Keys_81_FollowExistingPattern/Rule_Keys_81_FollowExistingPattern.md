@@ -1,10 +1,10 @@
 ---
 id: Rule_81
 name: follow-existing-pattern
-version: 8
+version: 9
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern @v8 #74f79bbe1ae8
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern @v9 #1daf50367ac2
 ---
 # Rule_Keys_81_FollowExistingPattern — Adding to something that exists: follow its pattern
 
@@ -14,12 +14,13 @@ order, format, way of writing. No new shape beside the old one.
 
 ## When
 - Adding an item to a file, table, folder or series that already has items.
+- The person asks for a copy of an existing thing ("copy the original", "the same as X"): Do 4.
 
 ## Do
 1. Read the existing items first.
 2. Copy their shape exactly: naming, order, format, way of writing; then fill in the new content.
 3. The old shape looks wrong ⇒ say so; do not change it on your own (`Rule_Keys_07_ScopeOnly`).
-4. "Copy the original" keeps every interaction it has: list each interaction of the original and tick them off one to one before calling it done.
+4. The person asks for a copy of an original ⇒ the copy keeps every interaction the original has: list each interaction of the original and tick them off one to one on the copy before calling it done.
 
 ## Example
 - Situation: the agent adds a new report case to a folder that already holds five cases.

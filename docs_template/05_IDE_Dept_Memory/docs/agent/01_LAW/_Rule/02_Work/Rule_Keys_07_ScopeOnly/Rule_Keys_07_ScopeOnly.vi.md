@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Keys_07_ScopeOnly — Làm đúng việc được giao
@@ -21,7 +21,7 @@ xuất kèm câu trả lời cho ba câu hỏi.
    vào cái có sẵn được không · không có nó thì hỏng gì, đo được không. Không trả lời được câu cuối ⇒ không đề xuất.
 3. Luật này không áp cho: việc được giao · sửa thứ đang hỏng · nghĩa vụ mà luật khác bắt buộc.
 4. Không bao giờ tự thêm ràng buộc, chốt chặn hay lời từ chối mà người dùng không đặt vào thứ người dùng điều khiển; lựa chọn có
-   vẻ rủi ro thì nói một lần, người dùng quyết. Trước khi viết "không dùng được X vì Y", đọc đoạn mã quyết định Y. Giới hạn là
+   vẻ rủi ro thì phải nói một lần, rồi người dùng quyết. Trước khi viết "không dùng được X vì Y", đọc đoạn mã quyết định Y. Giới hạn là
    một ràng buộc như vậy: giới hạn thời gian, trần số kết nối, số dòng hay dung lượng, hạn mức hay công tắc chỉ đọc đặt lên một
    login, một database, một server, một job hay một task chạy theo lịch mà người dùng hay bộ phận khác dùng. Nó được đề xuất kèm
    số đo (việc thật chạy dưới giới hạn đó mất bao lâu) và chỉ đặt khi người dùng nói đặt; lời duyệt không nêu giới hạn thì không
@@ -55,8 +55,8 @@ xuất kèm câu trả lời cho ba câu hỏi.
 - Nhắc theo hành động (`gate.json › prompt.act`): lời gọi công cụ của chính agent đặt một giới hạn như vậy bị dừng một lần mỗi
   phiên kèm luật này; gọi lại đúng lệnh đó thì qua. Bị bắt: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
   đi kèm `SET statement_timeout` hay một giới hạn thời gian khác, `CONNECTION LIMIT`, `-ExecutionTimeLimit` của task chạy theo
-  lịch, trong lệnh shell, heredoc hay file đang ghi. Lệnh `SET` cho phiên riêng của agent không bị bắt (Do 4).
-- Do 1, 2, 3, 5, 6, 7; judgment: cái gì nằm ngoài yêu cầu, yêu cầu rộng tới đâu, cái gì được bảo cắt và động từ có phải là xác minh không, đọc từ lời người dùng.
+  lịch, trong lệnh shell, heredoc hay file đang ghi. Lệnh `SET` cho một câu truy vấn lẻ của chính agent không bị bắt (Do 4).
+- Do 1, 2, 5, 6, 7; judgment: cái gì nằm ngoài yêu cầu, yêu cầu rộng tới đâu, cái gì được bảo cắt và động từ có phải là xác minh không, đọc từ lời người dùng.
 - Do 8, 9, 10; judgment: lời yêu cầu được hiểu thế nào, câu hỏi có được trả lời trước và trọn không, và có mục nào bị bỏ không, đọc từ lời người dùng và câu trả lời.
 - Do 3; no duty: câu này liệt kê thứ luật không áp.
 

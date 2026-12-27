@@ -1,7 +1,7 @@
 ---
 id: Rule_104
 name: no-visible-console
-version: 5
+version: 6
 kind: action
 code: 02_Work
 checked: [Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_76_DeployChecksFrame, Skill_App_Base]
@@ -14,7 +14,7 @@ that started it, a scheduled task, a run detached from the session, a child proc
 Node, Python or other console window opens in front of the person for it, now or later. A console window takes the screen and the
 focus, and closing it by mistake kills what runs in it. A check the agent starts while it builds or tests a feature, and waits for
 to its end, may show its window. Programs the person is meant to see (a browser, Windows Terminal for a session, a report in
-Desktop, Explorer) are not consoles and are not covered.
+Desktop, Explorer) are not consoles and need no hiding; Do 4 says how they are opened.
 
 ## When
 - The agent starts a program in the background or in a new process (Start-Process, cmd's `start`).
@@ -25,7 +25,7 @@ Desktop, Explorer) are not consoles and are not covered.
 1. A console program left running is started hidden: `Start-Process … -WindowStyle Hidden` or `-NoNewWindow`; cmd's `start`
    only with `/b`. A check started and waited for (`Start-Process … -Wait`, `start /wait`) may show its window.
 2. A scheduled task runs through a hidden launcher: `wscript` with a `.vbs`, `pythonw`, `conhost --headless`. Never PowerShell
-   itself, even with `-WindowStyle Hidden` (its window shows before it reads that argument), nor `cmd`, `python`, `node` or a
+   itself, even with `-WindowStyle Hidden` (started by a task, PowerShell shows its window before it reads that argument; in Do 1 `-WindowStyle Hidden` is Start-Process's own argument and does hide it), nor `cmd`, `python`, `node` or a
    `.bat` directly, nor a variable holding one.
 3. Product code that starts a child process passes `windowsHide: true` in the call's options, on every call. A test runs in the
    agent's shell and is not covered.

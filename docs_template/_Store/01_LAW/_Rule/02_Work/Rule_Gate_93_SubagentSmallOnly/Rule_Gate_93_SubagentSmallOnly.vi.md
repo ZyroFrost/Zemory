@@ -1,5 +1,5 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_93_SubagentSmallOnly — Phiên chính làm việc; subagent chỉ nhận việc vặt nhỏ
@@ -13,7 +13,7 @@ trả lại trọn ngữ cảnh đó một lần nữa, còn người dùng ng�
 - Trước khi gọi một subagent, một agent chạy nền hay một workflow.
 
 ## Phải làm gì
-1. Hỏi trước: việc này có cần đọc nhiều file, đọc trọn một file, hay một brief dài mới hiểu được không? Có ⇒ phiên chính tự làm.
+1. Tự hỏi trước: việc này có cần đọc nhiều file, đọc trọn một file, hay một brief dài mới hiểu được không? Có ⇒ phiên chính tự làm.
 2. Subagent hợp với: một lần tra có đích đã biết · một lệnh ra output dài mà chỉ cần kết luận · các phép kiểm nhỏ độc lập, không cần
    thứ phiên chính đang giữ.
 3. Brief giao subagent chỉ nêu đích và câu hỏi; không bao giờ bảo subagent đọc chuẩn, template hay spec mà phiên chính đã có.
@@ -31,11 +31,13 @@ trả lại trọn ngữ cảnh đó một lần nữa, còn người dùng ng�
 
 ## Máy kiểm
 - Hook guard: lời gọi `Agent` · `Task` · `Workflow` mà brief nêu từ 5 nguồn trở lên (file, thư mục, skill, và chuẩn · mẫu · đặc
-  tả · plan nó giao khi nêu từ hai thứ trở lên), bảo đọc trọn file, hoặc dài từ 4.000 ký tự bị
+  tả · plan nó giao, chỉ tính khi nêu từ hai thứ trở lên), bảo đọc trọn file, hoặc dài từ 4.000 ký tự bị
   chặn; cờ một lần `.allow-agent` cho qua một lần (Do 1, 3, 4).
 - Matcher của guard phủ `Agent|Task|Workflow` (`zemory doctor` báo đỏ repo có cấu hình host thiếu chúng).
 - Ví dụ cổng trong `gate.json` chạy lại một brief lớn (bị chặn) và một việc vặt nhỏ (cho qua).
 - Do 2; judgment: việc vặt nào hợp được cân trước lệnh gọi; hook của Do 1 giữ cỡ của nó.
+- Do 3; judgment: hook không thấy được phiên chính đã nạp gì; brief dưới ngưỡng của hook vẫn phạm Do 3 khi bảo subagent đọc dù
+  chỉ một chuẩn, template hay spec mà phiên chính đã có.
 - Do 5; judgment: một quyền, không phải bổn phận - lời giao mang chốt kiểm riêng theo `Rule_Gate_105_HandoffDown`.
 - Do 5; no duty: câu này nói thứ nào không phải subagent.
 

@@ -1,11 +1,11 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 21
+version: 22
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v21 #d3799c525e24
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v22 #9dc081d9734d
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Work that is done is not run again; no run goes past one hour; every background run beats back to the session
 
@@ -35,7 +35,7 @@ run that would is made shorter first. Work that is done is not done again while 
    `--basis`. Never measured ⇒ time a small part first; a guess is written as a guess.
 2. Start the run in the background through the wrapper of this law,
    `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs`, which names the session that started it
-   (its owner) and writes its beats to `docs/.harness-state/heartbeat/<name>.beat`. How: `Skill_Dev_LongRun` §1–§2.
+   (its owner) and writes its beats to `docs/.harness-state/heartbeat/<name>.beat`. How: `Skill_Dev_LongRun` §1–§2. A run that needs more than five minutes starts this way too, never as a foreground call.
 3. The zemory daemon watches every wrapped run and wakes the owner session, and no other, only when the run stalls, prints
    its first failure, runs past 1.5 times its `--expect`, dies with no `DONE` or ends with a failing exit code; the wake is one `[zemory-watch]` line, acted on at once (Do 4). Where the daemon does
    not run, the agent arms the silent watch itself (`Skill_Dev_LongRun` §3). A beat or an expired watch with no news gets no
@@ -78,7 +78,7 @@ run that would is made shorter first. Work that is done is not done again while 
 - Guard hook on Bash · PowerShell: a call with `run_in_background` that is not the wrapper with `--every`, `--stall`, `--expect`,
   `--label` and a `--basis` is blocked; so is a beat out of range, and a foreground `timeout` over 300000 ms (Do 1, 2).
 - The same hook, on the next other call of the session: a run started through the wrapper whose watch is not armed yet
-  (no `<name>.watched` written by `--watch`) gets one reminder, shown once (retry passes). Never a lock: the arming Monitor call
+  (its `<name>.watched` is missing or empty: the wrapper fills it once the run is listed for the daemon, `--watch` once the agent arms the watch) gets one reminder, shown once (retry passes). Never a lock: the arming Monitor call
   always passes. `hook_test.cjs` replays that flow and fails on any lock.
 - On Monitor (once the host's guard matcher names it): a watch longer than five minutes that does not run the wrapper is blocked;
   so is a watch that reads a `.beat` file directly, and the wrapper's watch filtered for `HEARTBEAT` without `--beats`.

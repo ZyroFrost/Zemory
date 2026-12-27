@@ -1,5 +1,5 @@
 ---
-version: 13
+version: 14
 lang: vi
 ---
 # Rule_Keys_22_FailLoud — Lỗi phải hiện ra
@@ -13,7 +13,7 @@ sản phẩm ghi dở là lỗi và không giao đi.
 
 ## Phải làm gì
 1. Nền chết ⇒ bề mặt phụ thuộc nó dừng theo, hoặc báo lỗi thấy được; không để vỏ rỗng trông như đang chạy.
-2. Chặng chết giữa chừng ⇒ mã thoát ≠ 0, nêu tên chặng. Cổng sẵn sàng hỏng ⇒ dừng chuỗi; không xuất file thiếu số.
+2. Chặng chết giữa chừng ⇒ mã thoát ≠ 0, nêu tên chặng. Cổng sẵn sàng hỏng ⇒ dừng chuỗi với mã thoát ≠ 0; không xuất file thiếu số.
 3. Sản phẩm ghi dở ⇒ coi là lỗi; không giao đi.
 
 ## Ví dụ

@@ -1,11 +1,11 @@
 ---
 id: Rule_100
 name: no-deferral
-version: 10
+version: 11
 kind: content
 code: 02_Work
 checked: [Rule_Gate_95_DoItDontHandBack, Rule_Keys_03_ShowSteps, Rule_Gate_61_HookSafetyNet]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v10 #46ada8cb9331
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral @v11 #ba98f4b70c9e
 ---
 # Rule_Gate_100_NoDeferral — Given work runs now, in a loop, until it is done; the agent never moves it to a later time
 
@@ -42,7 +42,8 @@ by naming it.
 
 ## Check
 - Stop hook (`hook:stop-evidence`): a reply that moves given work to tonight, overnight, after hours, tomorrow or the next
-  run is blocked once per turn with this law, unless the requester's own words in this turn named that time. Words that mostly
+  run is blocked once per turn with this law, unless the requester's own words in this turn named that time. The hook reads
+  this turn only: a time the requester named in an earlier turn still holds. Words that mostly
   tell about runs (the next run or session, the next day, overnight, after hours) count only when the line sends work there or says
   what will be done there; a maximum wait and work already done are no later time. In a turn that closes the session, "the next
   session" is the handover. Code and quotes are mentions, not uses (Do 2, 3).

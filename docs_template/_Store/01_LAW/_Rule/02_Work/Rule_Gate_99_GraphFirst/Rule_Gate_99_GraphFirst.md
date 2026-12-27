@@ -1,7 +1,7 @@
 ---
 id: Rule_99
 name: graph-first
-version: 11
+version: 12
 kind: action
 code: 02_Work
 checked: [Rule_Keys_80_SharedChangeImpact, Rule_Keys_81_FollowExistingPattern, Rule_Gate_59_ReadFirst]
@@ -14,7 +14,7 @@ agent asks it before changing an existing source file and before searching the c
 file reads for a question the graph answers are a fault.
 
 ## When
-- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .java .go .rs .cs .sql`) that is not a test, nor build output (`dist/` · `build/` · `out/` · a hidden folder · a `_scratch_*` folder), nor the agent's own scratch file (`_scratch_*`, no graph holds one).
+- About to change an existing source file (`.ts .tsx .js .jsx .mjs .cjs .py .sh .bash .java .go .rs .cs .sql`) that is not a test, nor build output (`dist/` · `build/` · `out/` · a hidden folder · a `_scratch_*` folder), nor the agent's own scratch file (`_scratch_*`, no graph holds one).
 - About to search the code for who calls, imports or depends on something.
 
 ## Do
@@ -38,9 +38,9 @@ file reads for a question the graph answers are a fault.
   call answered seconds before may not be in the transcript yet). An entry carries the asking session and counts for
   that session only, for 2 hours; an entry with no session counts for 2 minutes. Another session's question does not pass. Retrying does not pass, and neither
   does a call about another file. A host whose transcript the hook cannot read is let through. A change made by a shell
-  command (`sed -i` · `-replace … | Set-Content` · a redirect over the file) counts as a change (Do 1).
-- Hook: a recursive grep over the code of a repo with code (a shell grep, or the Grep tool over a folder) is blocked once per session with the exact call to run; the same
-  call retried passes, and a graph call already in the session lets it through (Do 3, 4).
+  command (`sed -i` · `-replace … | Set-Content` · a redirect over the file) counts as a change (Do 1). The hook opens after `graph_neighbors` too, but Do 1 still asks for `graph_impact` or `zemory graph impact`: only that call lists the transitive importers.
+- Hook: a recursive grep over the code of a repo with code (a shell grep, or the Grep tool over a folder) is blocked once per session with the graph call to run (its path left as `<path>`); the same
+  call retried passes, and a graph call already in the session lets it through (Do 3, 4). The block is a reminder: a search for text (Do 4) is retried as it is, and passing on a retry does not make a grep for dependencies right (What).
 - Keyword reminder: a request to change, refactor or trace code shows this law.
 - Do 2, 5; judgment: whether every importer was handled, and whether the graph had no answer, are read from the change and the graph's reply.
 

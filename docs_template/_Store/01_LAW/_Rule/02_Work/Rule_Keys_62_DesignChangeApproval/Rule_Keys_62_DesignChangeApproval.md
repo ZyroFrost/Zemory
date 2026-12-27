@@ -2,7 +2,7 @@
 id: Rule_62
 aka: 02-62
 name: design-change-approval
-version: 26
+version: 27
 kind: judgment
 code: 02_Work
 ---
@@ -20,7 +20,7 @@ not move on its own. Fixing a technical fault needs no approval.
 ## Do
 1. Show a concrete proposal, or a draft / picture, and wait for approval.
 2. A settled layout does not change: no moving positions or order on your own.
-3. No need to show: fixing a technical fault (misaligned · overflowing · broken) · filling numbers into an existing template.
+3. No need to show: fixing a technical fault (misaligned · overflowing · broken) · filling numbers into an existing template. A thing that only looks uneven is not a fault yet: see the second Example.
 4. The given direction leaves design details open ⇒ show options for the open part. A suggestion from a design skill is shown,
    never applied on its own.
 5. Concrete conventions: `Skill_App_Base` · `Skill_PBI_Base` (the skills the repo carries) · the conventions slot
@@ -38,7 +38,7 @@ not move on its own. Fixing a technical fault needs no approval.
 
 ## Check
 - Keyword reminder: a request about UI, layout, colour, dialog, chart and the like shows this law; the rest is judgment.
-- Do 1-5; judgment: whether a change is a design change or a technical fix, and whether a layout is settled, are read from the person's words and the design.
+- Do 1, 2, 4; judgment: whether a change is a design change or a technical fix, and whether a layout is settled, are read from the person's words and the design.
 - Do 6; judgment: whether a fix added words or anything else to the screen is read from the change.
 - Do 3, 5; no duty: they name what needs no approval and where the conventions are.
 

@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_102_HeartbeatEveryRun — Việc đã xong không chạy lại; không lượt nào chạy quá một giờ; mọi lượt chạy nền đều báo nhịp về phiên
@@ -28,7 +28,7 @@ không làm lại khi chưa có gì đổi, trong vòng lặp cũng vậy.
    đo thử một phần nhỏ trước; con số đoán thì ghi rõ là đoán.
 2. Chạy ở nền qua wrapper của luật này,
    `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs`, wrapper ghi tên phiên đã khởi chạy (phiên
-   chủ) và ghi nhịp vào `docs/.harness-state/heartbeat/<name>.beat`. Cách làm: `Skill_Dev_LongRun` §1–§2.
+   chủ) và ghi nhịp vào `docs/.harness-state/heartbeat/<name>.beat`. Cách làm: `Skill_Dev_LongRun` §1–§2. Lượt chạy cần hơn năm phút cũng chạy theo cách này, không bao giờ chạy bằng lệnh tiền cảnh.
 3. Daemon zemory canh mọi lượt chạy qua wrapper và đánh thức phiên chủ, không phiên nào khác, chỉ khi lượt chạy treo, in ra
    lỗi đầu tiên, chạy quá 1,5 lần `--expect`, chết không
    có `DONE` hoặc kết thúc với mã thoát lỗi; lời đánh thức là một dòng `[zemory-watch]`, xử lý ngay (mục 4). Nơi daemon không
@@ -72,8 +72,8 @@ không làm lại khi chưa có gì đổi, trong vòng lặp cũng vậy.
 ## Máy kiểm
 - Hook gác trên Bash · PowerShell: lệnh có `run_in_background` mà không phải wrapper với `--every`, `--stall`, `--expect`, `--label` và
   `--basis` bị chặn; nhịp ngoài khoảng cũng bị chặn, và `timeout` tiền cảnh quá 300000 ms (Do 1, 2).
-- Cùng hook đó, ở lệnh khác kế tiếp của phiên: lượt chạy qua wrapper mà chưa bật canh (chưa có `<name>.watched` do `--watch`
-  ghi) nhận một lời nhắc, hiện một lần (chạy lại thì qua). Không bao giờ khoá: lệnh Monitor bật canh luôn qua.
+- Cùng hook đó, ở lệnh khác kế tiếp của phiên: lượt chạy qua wrapper mà chưa bật canh (`<name>.watched` chưa có hoặc còn rỗng: wrapper ghi vào khi lượt chạy đã vào sổ cho
+  daemon canh, `--watch` ghi vào khi agent bật canh) nhận một lời nhắc, hiện một lần (chạy lại thì qua). Không bao giờ khoá: lệnh Monitor bật canh luôn qua.
   `hook_test.cjs` chạy lại luồng đó và đỏ nếu có khoá.
 - Trên Monitor (khi matcher của host có tên nó): lần canh dài quá năm phút mà không chạy wrapper bị chặn; lần canh đọc thẳng
   file `.beat` cũng vậy, và lần canh của wrapper lọc `HEARTBEAT` mà không có `--beats`.

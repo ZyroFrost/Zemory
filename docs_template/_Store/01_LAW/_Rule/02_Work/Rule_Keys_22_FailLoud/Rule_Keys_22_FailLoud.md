@@ -2,7 +2,7 @@
 id: Rule_22
 aka: 02-22
 name: fail-loud
-version: 13
+version: 14
 kind: judgment
 code: 02_Work
 ---
@@ -17,7 +17,7 @@ stops the chain with a non-zero exit; a half-written product is a failure and is
 
 ## Do
 1. Background dies ⇒ the surface that depends on it stops too, or shows a visible error; never an empty shell that looks alive.
-2. A stage dies midway ⇒ exit code ≠ 0 and the stage is named. A readiness check fails ⇒ stop the chain; never export a file with
+2. A stage dies midway ⇒ exit code ≠ 0 and the stage is named. A readiness check fails ⇒ stop the chain with exit code ≠ 0; never export a file with
    numbers missing.
 3. A product written halfway ⇒ treat it as a failure; do not deliver it.
 

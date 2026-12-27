@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 lang: vi
 ---
 # Rule_Gate_104_NoVisibleConsole — Thứ tự chạy tiếp đều chạy ẩn: không cửa sổ console nào nằm lại trên màn hình người dùng
@@ -9,7 +9,7 @@ Mọi chương trình tự chạy tiếp trên máy người dùng đều chạy
 scheduled task, việc tách khỏi phiên, tiến trình con do code của sản phẩm mở. Không cửa sổ PowerShell, cmd, Node, Python hay console
 nào bật lên trước mặt người dùng vì nó, lúc này hay về sau. Cửa sổ console chiếm màn hình và tiêu điểm, lỡ tay đóng là giết luôn
 thứ đang chạy trong đó. Lượt kiểm agent khởi chạy khi đang thêm hay thử một chức năng, và chờ tới khi xong, thì được hiện cửa sổ. Chương trình người dùng cần nhìn thấy (trình duyệt, Windows Terminal cho một phiên, report trong Desktop,
-Explorer) không phải console và không thuộc luật này.
+Explorer) không phải console và không cần chạy ẩn; Do 4 nói cách mở chúng.
 
 ## Khi nào áp
 - Agent khởi chạy một chương trình chạy nền hay trong tiến trình mới (Start-Process, lệnh `start` của cmd).
@@ -20,7 +20,7 @@ Explorer) không phải console và không thuộc luật này.
 1. Chương trình console để chạy tiếp thì khởi chạy ẩn: `Start-Process … -WindowStyle Hidden` hay `-NoNewWindow`; lệnh `start`
    của cmd chỉ dùng kèm `/b`. Lượt kiểm khởi chạy rồi chờ xong (`Start-Process … -Wait`, `start /wait`) thì được hiện cửa sổ.
 2. Scheduled task chạy qua một trình khởi chạy ẩn: `wscript` với file `.vbs`, `pythonw`, `conhost --headless`. Không bao giờ gọi
-   thẳng PowerShell, kể cả có `-WindowStyle Hidden` (cửa sổ hiện ra trước khi nó đọc tham số đó), cũng không gọi thẳng `cmd`, `python`,
+   thẳng PowerShell, kể cả có `-WindowStyle Hidden` (do task khởi chạy, PowerShell hiện cửa sổ trước khi đọc tham số đó; ở Do 1 thì `-WindowStyle Hidden` là tham số của chính Start-Process nên ẩn được), cũng không gọi thẳng `cmd`, `python`,
    `node` hay file `.bat`, kể cả qua một biến giữ chúng.
 3. Code của sản phẩm khởi chạy tiến trình con truyền `windowsHide: true` trong tuỳ chọn của lời gọi, ở mọi lời gọi. Test chạy trong
    shell của agent nên không thuộc luật này.

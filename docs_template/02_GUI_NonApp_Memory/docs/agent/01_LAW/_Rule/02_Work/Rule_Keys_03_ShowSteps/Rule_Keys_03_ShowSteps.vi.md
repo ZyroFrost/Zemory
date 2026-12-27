@@ -1,5 +1,5 @@
 ---
-version: 11
+version: 12
 lang: vi
 ---
 # Rule_Keys_03_ShowSteps — Hiện từng bước; không bao giờ chạy im lặng
@@ -13,7 +13,8 @@ Trong việc dài hay nhiều bước, agent giữ cho người dùng theo dõi 
 - Việc chạy nền mất thời gian.
 
 ## Phải làm gì
-1. Trước mỗi cụm hành động ⇒ một dòng: đang làm gì, vì sao.
+1. Trước mỗi cụm hành động ⇒ một dòng: đang làm gì, vì sao. Một cụm là mọi hành động làm cho cùng một mục đích, không phải
+   từng hành động lẻ: một dòng phủ cả cụm.
 2. Mỗi khẳng định kèm phép đo nó dựa vào.
 3. Số đo lệch dự đoán ⇒ báo ngay, không dồn về tổng kết.
 4. Việc chạy nền lâu ⇒ nói đang chờ gì.
@@ -27,7 +28,7 @@ Trong việc dài hay nhiều bước, agent giữ cho người dùng theo dõi 
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu việc dài hay nhiều bước thì hiện luật này; phần còn lại là phán đoán.
-- Do 1-5; judgment: thế nào là một đợt thao tác, khẳng định dựa vào số đo nào, điều gì được chờ đợi, việc chạy đang chờ gì và ai đang chờ việc này, đọc từ việc đã làm.
+- Do 1-5; judgment: thế nào là một cụm hành động, khẳng định dựa vào số đo nào, điều gì được chờ đợi, việc chạy đang chờ gì và ai đang chờ việc này, đọc từ việc đã làm.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_11_VerifyClaims` — nguồn đo của mỗi khẳng định

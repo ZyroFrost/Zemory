@@ -1,7 +1,7 @@
 ---
 id: Rule_95
 name: do-it-dont-hand-back
-version: 10
+version: 11
 kind: judgment
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Keys_08_ClarifyFirst, Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_61_HookSafetyNet]
@@ -23,7 +23,7 @@ out, not turned into choices.
    change it, start it again. Doing it is not a reason to ask. Stop only the exact process that holds the handle (find it by the
    handle); never ask the person to close their editor.
 2. Before telling the person "press X in screen Y", check that X exists and works; never advise an action that does not exist.
-3. A list or plan already given ⇒ carry it out in full. A decision the person really owns ⇒ one paragraph: the measurement,
+3. A list or plan already given ⇒ carry it out in full. A decision the person really owns (what only they decide; the Check lists the kinds) ⇒ one paragraph: the measurement,
    the proposal, one question — never a set of choices. An obvious default ⇒ pick it and
    say in one line what was picked (the session to message is the one with the newest day in `zemory peers`, not one
    whose name only looks like a title). A change the person has to approve ⇒ ask, end the turn and change nothing until they answer: an open question is never taken as answered.
@@ -47,7 +47,7 @@ out, not turned into choices.
   word before or after the verb, or an English "you can run") is blocked once with this law; a sign-in, a secret, UAC or an
   interactive `! <command>` passes, being a step only the person can take (Do 1, 7).
 - Stop hook: a reply whose last lines stop to wait for the person ("shall I…?" on work already given) is blocked once; a reply that asks for their approval
-  ("you agree, then I…", "approve this and I start") passes, whatever it is about; a
+  ("you agree, then I…", "approve this and I start") passes the hook, whatever it is about (the hook cannot tell; work already given is still carried out, not asked about); a
   question on what only the person decides passes - a delete, a push, money, a secret, a TODO item, and an ask another law
   demands (a deploy, a write outside the repo, HS, a law or a plan, a DW/DB write, a restart, a server) - and so does a reminder
   of a question already asked ("still waiting for…") (Do 3).

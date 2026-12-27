@@ -1,5 +1,5 @@
 ---
-version: 21
+version: 22
 lang: vi
 ---
 # Rule_Gate_11_VerifyClaims — Chưa kiểm chứng thì chưa phải sự thật
@@ -20,8 +20,8 @@ giờ đoán để lấp vào.
 2. Trước khi báo một con số, một kết luận, hay xoá ⇒ đo lại bằng cách thứ hai có cơ chế khác (công cụ khác · đếm theo chiều ngược ·
    bề mặt thật), và bằng một phép đo đã được kiểm (các bẫy: `Skill_Harness_Audit`).
 3. Việc · lỗi · quyết định từ phiên khác ⇒ dò lịch sử quyết định đúng câu hỏi đang trả lời trước khi khẳng định. Không bao giờ viết
-   hay khẳng định từ một bản tóm tắt hay kết quả subagent chưa kiểm. Con số hay ngày tìm được như vậy là ảnh chụp lúc nó được
-   viết: ghi kèm ngày đó hoặc đo lại.
+   hay khẳng định từ một bản tóm tắt hay kết quả subagent chưa kiểm. Con số hay ngày tìm được trong lịch sử quyết định là ảnh chụp lúc nó được
+   viết: nêu nó kèm ngày đó, như giá trị của ngày ấy (không cần đo mới), hoặc đo lại ngay bây giờ theo bước 2.
 4. Một mục trong sổ là một khẳng định về trạng thái. Trước khi liệt kê, báo cáo hay hỏi về nó ⇒ đo lại bằng cả ba nguồn: code/file
    · lịch sử quyết định · một lần chạy thật, ở mọi lúc, không chỉ lúc chốt phiên. Ba nguồn khớp ⇒ kết luận; lệch ⇒ nguồn mới hơn
    thắng; một nguồn không với tới ⇒ ghi "chưa kiểm chứng", không bao giờ mặc định "chưa làm". Hỏi lại điều đã chốt là lỗi.

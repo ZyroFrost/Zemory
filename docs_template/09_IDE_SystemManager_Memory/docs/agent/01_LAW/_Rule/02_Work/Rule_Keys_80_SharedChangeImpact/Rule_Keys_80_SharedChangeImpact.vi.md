@@ -1,5 +1,5 @@
 ---
-version: 9
+version: 10
 lang: vi
 ---
 # Rule_Keys_80_SharedChangeImpact — Sửa thứ dùng chung: nêu tên và xử đủ mọi nơi đang dùng nó
@@ -34,7 +34,7 @@ mà bỏ các nơi khác cùng nguồn là lỗi.
 ## Máy kiểm
 - Nhắc theo từ khoá: yêu cầu đổi một cột, bảng, câu truy vấn hay component dùng chung hiện luật này. Phán đoán; có zemory thì `graph_impact` / `zemory graph impact` tra code đang dùng một file. Phần harness có danh sách riêng: `zemory impact <phần>`
   (`Rule_Gate_83_HarnessFromStore`).
-- Do 1-6; judgment: danh sách nơi dùng có đủ không và mỗi nơi đã được xử lý chưa, đọc từ thay đổi; nơi có zemory thì `graph_impact` đưa ra danh sách.
+- Do 1-6; judgment: danh sách nơi dùng có đủ không và mỗi nơi đã được xử lý chưa, đọc từ đề xuất và thay đổi; nơi có zemory thì `graph_impact` đưa ra danh sách.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_83_HarnessFromStore` — tác động của một phần harness lên các repo

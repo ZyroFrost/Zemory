@@ -2,7 +2,7 @@
 id: Rule_8
 aka: 02-8
 name: clarify-first
-version: 22
+version: 23
 kind: judgment
 code: 02_Work
 ---
@@ -23,13 +23,13 @@ The agent triggers this itself, without being called, when it sees:
 
 ## Do
 1. Stop; read what can be read.
-2. Ask one question at a time, each with a concrete proposal, in the reply, and end the turn there. An unreasonable design ⇒
+2. Ask one question at a time (before a long unattended run: every open question together, Do 12), each with a concrete proposal, in the reply, and end the turn there. An unreasonable design ⇒
    give the reason and another option.
 3. Before proposing or changing the design of an area ⇒ search `zemory plan search "<area>"` and the existing standard for that
    kind of work; a direction already rejected is not proposed again.
 4. Never act on a guess. What the person's words leave open (which part, how far, which of two readings) is asked, not filled in
    by the agent; never pick the broadest reading. A technical choice inside that work stays the agent's own. Work starts once
-   their words settle it; the final decision is the requester's approval, from whichever session.
+   their words settle it; on what is still open, the final decision is the requester's approval, from whichever session.
 5. Call it by hand with the word "grill" in the request. Process: `.claude/skills/harness-grill/SKILL.md`.
 6. An approved draft stands: do exactly that draft. An older sentence that seems to disagree does not reopen it; ask one
    question only when the draft contradicts a measured fact.
@@ -51,16 +51,17 @@ The agent triggers this itself, without being called, when it sees:
 
 ## Check
 - The guard holds every call that changes something (a write, a delete, a commit, an install, a send) while the turn says it goes
-  by a guess of what the person wants, after the person said "wait", and after a call they refused or a turn they broke off until
-  they write again. Every such call after a question to the person is held until they write, or until a line after
-  the question quotes the words they typed that give that work. What the question names, and what cannot be undone, needs a quote
-  that speaks of that very thing. Reading, measuring and tests stay open; no flag opens it (Do 2, 4, 8).
+  by a guess of what the person wants; after the person said "wait", until they write something other than a question; and after a
+  call they refused or a turn they broke off, until they write again. Every such call after a question to the person is held until
+  they write, or until a line after the question quotes words they typed, before or after it, that give that work. While such a
+  question is open, what the question names, and what cannot be undone, is opened only by a quote that speaks of that very thing;
+  with no question open this guard holds neither. Reading, measuring and tests stay open; no flag opens it (Do 2, 4, 8).
 - The end-of-turn hook sends back once a reply that says it went by a guess (Do 4); the door of `Rule_Gate_95_DoItDontHandBack`
   lets a question about what the person meant through (Do 2).
-- A guess the agent does not put into words is seen by no machine: the agent keeps Do 4 itself.
+- A guess the agent does not put into words is seen by no machine: the agent keeps Do 4 itself. Where the guard lets go, it has not read whether the person's words give work again: the agent keeps Do 8 itself.
 - Keyword reminder: a request with "what does it mean", "design", "propose", "grill", or one that blames the agent for acting on
   its own, shows this law; the rest is judgment.
-- Do 1-10; judgment: whether a request is clear enough, which reading is the person's, and whether a draft was approved, are read from the person's words and the plans.
+- Do 1-4, 6-10; judgment: whether a request is clear enough, which reading is the person's, and whether a draft was approved, are read from the person's words and the plans.
 - Do 11, 12; judgment: whether a sentence offers an opinion or gives an order, and whether the open questions were asked together before a long run, are read from the person's words and the run.
 - Do 5; no duty: it says how the person calls the skill by hand.
 

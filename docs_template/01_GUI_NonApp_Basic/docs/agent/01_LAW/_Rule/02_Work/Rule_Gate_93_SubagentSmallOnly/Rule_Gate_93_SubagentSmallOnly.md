@@ -1,11 +1,11 @@
 ---
 id: Rule_93
 name: subagent-small-only
-version: 7
+version: 8
 kind: action
 code: 02_Work
 checked: [Rule_Keys_07_ScopeOnly, Rule_Gate_11_VerifyClaims, Rule_Keys_03_ShowSteps, Rule_Gate_105_HandoffDown]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v7 #49aa6bd0be69
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly @v8 #ef751e112c20
 ---
 # Rule_Gate_93_SubagentSmallOnly — The main session does the work; a subagent takes only a small errand
 
@@ -19,7 +19,7 @@ progress shown.
 - Before starting a subagent, a background agent or a workflow.
 
 ## Do
-1. Ask first: does the errand need many files read, a file read whole, or a long brief to be understood? Yes ⇒ do it in the main
+1. Ask yourself first: does the errand need many files read, a file read whole, or a long brief to be understood? Yes ⇒ do it in the main
    session.
 2. A subagent is fit for: one lookup with a known target · one command whose output is long and only its conclusion is needed ·
    independent small checks that do not need what the main session holds.
@@ -40,11 +40,13 @@ progress shown.
 
 ## Check
 - Guard hook: a call of `Agent` · `Task` · `Workflow` whose brief names 5 sources or more (files, folders, skills, and the
-  standards · templates · specs · plans it hands over when it names two or more of them), asks for files to be read whole, or is
+  standards · templates · specs · plans it hands over, counted only when it names two or more of them), asks for files to be read whole, or is
   4,000 characters or longer is blocked; the one-use flag `.allow-agent` lets one through (Do 1, 3, 4).
 - The guard matcher covers `Agent|Task|Workflow` (`zemory doctor` reds a repo whose host wiring misses them).
 - Gate examples in `gate.json` replay a large brief (blocked) and a small errand (passes).
 - Do 2; judgment: what an errand is fit for is weighed before the call; the hook of Do 1 holds the size.
+- Do 3; judgment: the hook cannot see what the main session has loaded; a brief below its limits still breaks Do 3 when it
+  asks the subagent to read even one standard, template or spec the main session already has.
 - Do 5; judgment: a permission, not a duty - the handoff carries its own checks under `Rule_Gate_105_HandoffDown`.
 - Do 5; no duty: it says what is not a subagent.
 

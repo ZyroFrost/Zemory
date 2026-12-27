@@ -1,10 +1,10 @@
 ---
 id: Rule_80
 name: shared-change-impact
-version: 9
+version: 10
 kind: judgment
 code: 02_Work
-from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact @v9 #f819ce79f238
+from: _Store/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact @v10 #a5e33bb629ee
 ---
 # Rule_Keys_80_SharedChangeImpact — Changing something shared: name and handle every place that uses it
 
@@ -38,7 +38,7 @@ of them. Fixing one place that uses a source and leaving the others is a fault.
 ## Check
 - Keyword reminder: a request to change a shared column, table, query or component shows this law. Judgment; where zemory is present, `graph_impact` / `zemory graph impact` finds the code that uses a file. A harness part has its own list: `zemory impact <part>`
   (`Rule_Gate_83_HarnessFromStore`).
-- Do 1-6; judgment: whether the list of places is whole and each was handled is read from the change; `graph_impact` gives the list where zemory is present.
+- Do 1-6; judgment: whether the list of places is whole and each was handled is read from the proposal and the change; `graph_impact` gives the list where zemory is present.
 
 ## Links
 - Related: `Rule_Gate_83_HarnessFromStore` — impact of a harness part across repos

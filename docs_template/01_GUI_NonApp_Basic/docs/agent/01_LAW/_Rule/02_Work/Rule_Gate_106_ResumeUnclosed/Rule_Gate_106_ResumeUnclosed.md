@@ -1,11 +1,11 @@
 ---
 id: Rule_106
 name: resume-unclosed
-version: 6
+version: 7
 kind: action
 code: 02_Work
 checked: [Rule_Gate_89_MessageOnlyWithWork, Rule_Gate_102_HeartbeatEveryRun, Rule_Gate_105_HandoffDown, Skill_Harness_SessionOpen, Skill_Harness_SessionClose]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v6 #bcef94e00075
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_106_ResumeUnclosed @v7 #9ccc5fa3c4ea
 ---
 # Rule_Gate_106_ResumeUnclosed — A session that stopped without a close is opened again; no new session starts beside it
 
@@ -21,13 +21,13 @@ reopens it just to close it.
 - The person opens a session in a repo by hand (`claude`, `/clear`, a new tab).
 
 ## Do
-1. Before a session of a repo is opened, find that repo's last session: the one the agent answered in last, never the one whose
+1. Before a session of a repo is opened, find that repo's last session: the one the agent answered in last, passing over a run with no person in it (`claude -p`) and a session that changed nothing, never the one whose
    file was written last (retitling touches every file). Not closed ⇒ resume it (`claude --resume <id>`), whoever
    asks. Still running ⇒ send it the work there; nothing is opened.
 2. Not closed and its context full ⇒ resume it all the same, only to run `Skill_Harness_SessionClose` in it; the new session comes
    after that close.
 3. A new session that finds the last one not closed says so in its first reply, before anything else: the name of that session,
-   when it was last written, and the line that opens it again. It starts no work until the person has answered.
+   when it was last written, and the line that opens it again. It starts no work until the person's answer lets it go on (Do 4).
 4. Only the person's own word, given after that warning, lets the new session go on. An agent never gives that word.
 5. A new session is opened only when the last one is closed.
 
@@ -45,12 +45,12 @@ reopens it just to close it.
 - `zemory agent` runs in a window resume the unclosed session of the receiving repo, or fail with its name while it is running (Do 1).
 - What counts, after the last close and since the start time in What, by the time on each transcript line: a file edit by Edit,
   Write, MultiEdit or NotebookEdit, and a commit made through the shell. Not counted: the agent's own scratch (a temp folder, a
-  `_scratch_` path) and a commit of harness copies. The ledger edited, or committed through the shell, ends the count. The
-  warning names the last three changes. A run with no person in it (`claude -p`) and a session that changed nothing are no
+  `_scratch_` path) and a commit of harness copies. The ledger (`05_CHANGES.md`) edited, or committed through the shell, ends the count. The
+  warning line of the SessionStart hook names the last three changes. A run with no person in it (`claude -p`) and a session that changed nothing are no
   session to go back to.
 - Do 4; judgment: whether the person's answer lets the new session go on is read from their words after the warning.
 - Guard hook `hook_unclosed.cjs`: in a session the SessionStart hook warned, every file edit is blocked, with no flag, until the
-  agent's text has named the old session (its title or id) and the person has written after that. Reading passes (Do 3, 4).
+  agent's text has named the old session (its title or id) and the person has written after that, whatever they wrote: whether those words let the session go on stays with Do 4. Reading passes (Do 3, 4).
 
 ## Links
 - Implements: `Skill_Harness_SessionOpen` — what a session does when it opens

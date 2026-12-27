@@ -182,8 +182,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 144 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.md` | 58 |
 | 145 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/Rule_Gate_01_DoneMeansRun.vi.md` | 47 |
 | 146 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_01_DoneMeansRun/gate.json` | 133 |
-| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.md` | 61 |
-| 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.vi.md` | 56 |
+| 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.md` | 62 |
+| 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.vi.md` | 57 |
 | 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/gate.json` | 32 |
 | 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.md` | 122 |
 | 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 117 |
@@ -204,8 +204,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 166 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.md` | 52 |
 | 167 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/Rule_Gate_89_MessageOnlyWithWork.vi.md` | 43 |
 | 168 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_89_MessageOnlyWithWork/gate.json` | 1 |
-| 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 56 |
-| 170 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.vi.md` | 47 |
+| 169 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.md` | 58 |
+| 170 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/Rule_Gate_93_SubagentSmallOnly.vi.md` | 49 |
 | 171 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_93_SubagentSmallOnly/gate.json` | 79 |
 | 172 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.md` | 64 |
 | 173 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_95_DoItDontHandBack/Rule_Gate_95_DoItDontHandBack.vi.md` | 54 |
@@ -213,8 +213,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 175 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.md` | 48 |
 | 176 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/Rule_Gate_96_ReplyLanguage.vi.md` | 42 |
 | 177 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_96_ReplyLanguage/gate.json` | 325 |
-| 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.md` | 39 |
-| 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.vi.md` | 33 |
+| 178 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.md` | 40 |
+| 179 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/Rule_Keys_03_ShowSteps.vi.md` | 34 |
 | 180 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_03_ShowSteps/gate.json` | 19 |
 | 181 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.md` | 37 |
 | 182 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_06_HandoffInline/Rule_Keys_06_HandoffInline.vi.md` | 32 |
@@ -222,7 +222,7 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 184 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.md` | 75 |
 | 185 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/Rule_Keys_07_ScopeOnly.vi.md` | 65 |
 | 186 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_07_ScopeOnly/gate.json` | 69 |
-| 187 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 71 |
+| 187 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.md` | 72 |
 | 188 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/Rule_Keys_08_ClarifyFirst.vi.md` | 64 |
 | 189 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_08_ClarifyFirst/gate.json` | 35 |
 | 190 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_22_FailLoud/Rule_Keys_22_FailLoud.md` | 35 |
@@ -237,8 +237,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 199 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/Rule_Keys_80_SharedChangeImpact.md` | 45 |
 | 200 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/Rule_Keys_80_SharedChangeImpact.vi.md` | 41 |
 | 201 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_80_SharedChangeImpact/gate.json` | 19 |
-| 202 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.md` | 35 |
-| 203 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.vi.md` | 31 |
+| 202 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.md` | 36 |
+| 203 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/Rule_Keys_81_FollowExistingPattern.vi.md` | 32 |
 | 204 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Keys_81_FollowExistingPattern/gate.json` | 23 |
 | 205 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.md` | 59 |
 | 206 | `docs/agent/01_LAW/_Rule/03_Safety/Rule_Gate_04_ScratchFiles/Rule_Gate_04_ScratchFiles.vi.md` | 51 |

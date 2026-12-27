@@ -2,7 +2,7 @@
 id: Rule_7
 aka: 02-7
 name: scope-only
-version: 21
+version: 22
 kind: judgment
 code: 02_Work
 ---
@@ -27,7 +27,7 @@ for needs a proposal that answers three questions.
    not propose.
 3. Not covered by this law: the work given · fixing something broken · a duty another law requires.
 4. Never add a constraint, a guard or a refusal the person did not set to something the person drives; a choice that looks
-   risky is said once, the person decides. Before writing "X cannot be used because Y", read the code that decides Y. A limit is
+   risky must be said once, then the person decides. Before writing "X cannot be used because Y", read the code that decides Y. A limit is
    such a constraint: a time limit, a connection, row or size cap, a quota or a read-only switch set on a login, a database, a
    server, a job or a scheduled task that the person or another unit uses. It is proposed with its measurement (how long the
    real work takes under it) and set only once the person says so; an approval that does not name the limit does not cover it.
@@ -64,8 +64,8 @@ for needs a proposal that answers three questions.
 - Action reminder (`gate.json › prompt.act`): the agent's own tool call that sets such a limit is stopped once per session
   with this law; the same call retried passes. Caught: `ALTER ROLE` · `ALTER USER` · `ALTER DATABASE` · `ALTER SYSTEM`
   followed by `SET statement_timeout` or another time limit, `CONNECTION LIMIT`, a scheduled task's `-ExecutionTimeLimit`,
-  in a shell command, a heredoc or a file being written. A `SET` on the agent's own session is not caught (Do 4).
-- Do 1, 2, 3, 5, 6, 7; judgment: what lies outside the request, what width it has, what was asked to be cut and whether the verb was verify, are read from the person's words.
+  in a shell command, a heredoc or a file being written. A `SET` on the agent's own one-off query is not caught (Do 4).
+- Do 1, 2, 5, 6, 7; judgment: what lies outside the request, what width it has, what was asked to be cut and whether the verb was verify, are read from the person's words.
 - Do 8, 9, 10; judgment: how the words of a request are read, whether the question was answered first and in full, and whether an item was dropped, are read from the person's words and the reply.
 - Do 3; no duty: it lists what the law leaves out.
 

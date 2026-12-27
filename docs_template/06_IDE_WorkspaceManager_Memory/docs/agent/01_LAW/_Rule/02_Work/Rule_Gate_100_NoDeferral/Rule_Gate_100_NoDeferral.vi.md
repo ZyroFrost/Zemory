@@ -1,5 +1,5 @@
 ---
-version: 10
+version: 11
 lang: vi
 ---
 # Rule_Gate_100_NoDeferral — Việc được giao chạy ngay, làm vòng lặp tới khi xong; agent không bao giờ tự dời sang lúc khác
@@ -37,7 +37,8 @@ việc thành một cái hẹn. Chỉ người dùng mới đặt giờ muộn h
 
 ## Máy kiểm
 - Stop hook (`hook:stop-evidence`): câu trả lời dời việc được giao sang tối nay, qua đêm, ngoài giờ, ngày mai hay lượt chạy kế
-  bị chặn một lần mỗi lượt kèm luật này, trừ khi chính lời người dùng trong lượt đó đã nêu mốc giờ ấy. Những chữ phần
+  bị chặn một lần mỗi lượt kèm luật này, trừ khi chính lời người dùng trong lượt đó đã nêu mốc giờ ấy. Hook chỉ đọc
+  lượt đó: mốc giờ người dùng đã nêu ở một lượt trước vẫn có hiệu lực. Những chữ phần
   lớn dùng để kể về lượt chạy (lượt hay phiên kế, hôm sau, qua đêm, ngoài giờ) chỉ tính khi dòng đó đẩy việc sang đấy hoặc nói sẽ
   làm gì ở đấy; "chờ tối đa" và việc đã làm xong không phải giờ muộn hơn. Ở lượt chốt phiên, "phiên sau" là bàn giao. Đoạn mã và
   trích dẫn là nhắc tới, không phải dùng (Do 2, 3).

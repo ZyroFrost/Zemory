@@ -1,5 +1,5 @@
 ---
-version: 26
+version: 27
 lang: vi
 ---
 # Rule_Keys_62_DesignChangeApproval — Đổi hình hài thứ người khác đang dùng: trình trước
@@ -16,7 +16,7 @@ cần duyệt.
 ## Phải làm gì
 1. Trình đề xuất cụ thể, hoặc bản nháp / ảnh, rồi chờ duyệt.
 2. Bố cục đã chốt không đổi: không tự dời vị trí hay thứ tự.
-3. Không cần trình: sửa lỗi kỹ thuật (lệch · tràn · hỏng) · điền số theo mẫu có sẵn.
+3. Không cần trình: sửa lỗi kỹ thuật (lệch · tràn · hỏng) · điền số theo mẫu có sẵn. Thứ mới chỉ trông lệch thì chưa phải là lỗi: xem ví dụ thứ hai.
 4. Hướng được giao còn hở chi tiết thiết kế ⇒ trình phương án cho phần hở. Gợi ý từ skill thiết kế thì trình, không tự áp.
 5. Quy ước cụ thể: `Skill_App_Base` · `Skill_PBI_Base` (skill repo mang theo) · slot quy ước và từ điển tên UI.
 6. Mọi chữ người dùng đọc được, cả tiêu đề cửa sổ, đều là giao diện; yêu cầu sửa lỗi không kéo theo thêm gì lên màn hình.
@@ -31,7 +31,7 @@ cần duyệt.
 
 ## Máy kiểm
 - Nhắc theo từ khoá: lời yêu cầu nói tới giao diện, bố cục, màu, dialog, biểu đồ… thì hiện luật này; phần còn lại là phán đoán.
-- Do 1-5; judgment: một thay đổi là đổi thiết kế hay sửa lỗi kỹ thuật, và bố cục đã chốt chưa, đọc từ lời người dùng và bản thiết kế.
+- Do 1, 2, 4; judgment: một thay đổi là đổi thiết kế hay sửa lỗi kỹ thuật, và bố cục đã chốt chưa, đọc từ lời người dùng và bản thiết kế.
 - Do 6; judgment: một lần sửa lỗi có thêm chữ hay thứ gì lên màn hình không thì đọc từ thay đổi.
 - Do 3, 5; no duty: hai câu này nêu việc khỏi duyệt và chỗ để quy ước.
 

@@ -2,11 +2,11 @@
 id: Rule_11
 aka: 02-11
 name: verify-claims
-version: 21
+version: 22
 kind: judgment
 code: 02_Work
 checked: [Rule_Gate_01_DoneMeansRun, Rule_Gate_100_NoDeferral, Rule_Gate_96_ReplyLanguage, Skill_Harness_Audit, Rule_Gate_73_GateEveryRule]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v21 #960fb57db5f0
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_11_VerifyClaims @v22 #7105c7633038
 ---
 # Rule_Gate_11_VerifyClaims — Not verified is not a fact
 
@@ -26,8 +26,8 @@ unverified, never filled in by guessing.
 2. Before reporting a number, a conclusion, or deleting ⇒ measure again by a second way with a different mechanism (another tool ·
    counting the other way · the real surface), and with a measure that is itself checked (the traps: `Skill_Harness_Audit`).
 3. Work · faults · decisions from another session ⇒ search the decision history for the exact question before claiming. Never
-   write or claim from a summary or an unchecked subagent result. A number or a date found that way is a snapshot of when it
-   was written: cite its date or measure it again.
+   write or claim from a summary or an unchecked subagent result. A number or a date found in the decision history is a snapshot of when it
+   was written: give it with its date, as the value of that day (no new measure needed), or measure it again now as Do 2 says.
 4. A ledger item is a claim of state. Before listing, reporting or asking about one ⇒ measure it again with all three sources:
    code/files · decision history · a real run, at all times, not only at session close. Three agree ⇒ conclude; they differ ⇒
    the newer wins; one source out of reach ⇒ write "not verified", never assume "not done". Asking again about something

@@ -1,5 +1,5 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_106_ResumeUnclosed — Phiên tắt mà chưa chốt thì mở lại chính nó; không mở phiên mới bên cạnh
@@ -17,12 +17,12 @@ nó chỉ để chốt.
 - Người dùng tự mở phiên trong một repo (`claude`, `/clear`, thẻ mới).
 
 ## Phải làm gì
-1. Trước khi mở phiên của một repo, tìm phiên gần nhất của repo đó: phiên agent trả lời sau cùng, không phải phiên có file ghi sau
+1. Trước khi mở phiên của một repo, tìm phiên gần nhất của repo đó: phiên agent trả lời sau cùng, bỏ qua lượt không có người trong đó (`claude -p`) và phiên không đổi gì, không phải phiên có file ghi sau
    cùng (sửa tên là chạm vào mọi file). Chưa chốt ⇒ mở lại nó (`claude --resume <id>`), ai yêu cầu cũng
    vậy. Còn đang chạy ⇒ gửi việc vào đó, không mở gì.
 2. Chưa chốt mà ngữ cảnh đã đầy ⇒ vẫn mở lại nó, chỉ để chạy `Skill_Harness_SessionClose` trong đó; chốt xong mới có phiên mới.
 3. Phiên mới thấy phiên gần nhất chưa chốt thì nói ra ngay ở câu trả lời đầu tiên, trước mọi thứ khác: tên phiên đó, lần ghi cuối,
-   và dòng lệnh mở lại. Chưa bắt đầu việc gì cho tới khi người dùng trả lời.
+   và dòng lệnh mở lại. Chưa bắt đầu việc gì cho tới khi câu trả lời của người dùng cho nó làm tiếp (Do 4).
 4. Chỉ lời của chính người dùng, nói sau cảnh báo đó, mới cho phiên mới làm tiếp. Agent không bao giờ tự cho.
 5. Chỉ mở phiên mới khi phiên gần nhất đã chốt.
 
@@ -39,11 +39,11 @@ nó chỉ để chốt.
 - Lượt `zemory agent` mở trong cửa sổ sẽ mở lại phiên chưa chốt của repo nhận, hoặc báo hỏng kèm tên phiên khi nó đang chạy (Do 1).
 - Cách tính, sau lần chốt cuối và từ mốc giờ ở phần đầu, theo giờ ghi trên từng dòng nhật ký: mỗi lần sửa file bằng Edit, Write,
   MultiEdit hay NotebookEdit, và mỗi commit làm qua shell. Không tính: nháp của chính agent (thư mục tạm, đường dẫn `_scratch_`) và
-  commit chỉ gồm bản chép harness. Sổ được sửa, hoặc được commit qua shell, thì đếm lại từ đầu. Câu cảnh báo nêu tên ba thay đổi
+  commit chỉ gồm bản chép harness. Sổ (`05_CHANGES.md`) được sửa, hoặc được commit qua shell, thì đếm lại từ đầu. Dòng cảnh báo của hook SessionStart nêu tên ba thay đổi
   cuối. Lượt không có người trong đó (`claude -p`) và phiên không đổi gì thì không phải phiên cần quay lại.
 - Do 4; phán đoán: câu trả lời của người dùng có cho phiên mới làm tiếp hay không, đọc từ lời của họ sau cảnh báo.
 - Guard hook `hook_unclosed.cjs`: ở phiên đã được hook SessionStart cảnh báo, mọi lần sửa file bị chặn, không có cờ gỡ, cho tới khi
-  agent đã viết ra tên hay id của phiên cũ và người dùng đã nhắn sau đó. Lệnh đọc thì qua (Do 3, 4).
+  agent đã viết ra tên hay id của phiên cũ và người dùng đã nhắn sau đó, nhắn gì cũng vậy: lời đó có cho phiên làm tiếp hay không vẫn thuộc Do 4. Lệnh đọc thì qua (Do 3, 4).
 
 ## Liên kết
 - Thi hành: `Skill_Harness_SessionOpen` — phiên làm gì khi mở

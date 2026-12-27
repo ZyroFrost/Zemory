@@ -1,5 +1,5 @@
 ---
-version: 22
+version: 23
 lang: vi
 ---
 # Rule_Keys_08_ClarifyFirst — Chưa rõ ⇒ hỏi, không bao giờ đoán; bất hợp lý ⇒ phản biện trước khi làm
@@ -18,12 +18,12 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 
 ## Phải làm gì
 1. Dừng; đọc những gì đọc được.
-2. Hỏi mỗi lần một câu, kèm đề xuất cụ thể, ngay trong câu trả lời, rồi dừng lượt ở đó. Thiết kế bất hợp lý ⇒ nêu lý do và phương
+2. Hỏi mỗi lần một câu (trước một lượt chạy dài người dùng để máy tự chạy: hỏi gộp mọi câu còn mở, Do 12), kèm đề xuất cụ thể, ngay trong câu trả lời, rồi dừng lượt ở đó. Thiết kế bất hợp lý ⇒ nêu lý do và phương
    án khác.
 3. Trước khi đề xuất hay đổi thiết kế một vùng ⇒ tra `zemory plan search "<vùng>"` và chuẩn đã có của loại việc đó; hướng đã bị
    bác thì không đề xuất lại.
 4. Không bao giờ làm theo phỏng đoán. Điều lời người dùng còn bỏ ngỏ (phần nào, tới đâu, hiểu theo cách nào) thì hỏi, agent không tự
-   điền; không tự chọn cách hiểu rộng nhất. Lựa chọn kỹ thuật bên trong việc đó vẫn là của agent. Lời họ đã rõ mới làm; quyết định
+   điền; không tự chọn cách hiểu rộng nhất. Lựa chọn kỹ thuật bên trong việc đó vẫn là của agent. Lời họ đã rõ mới làm; với điều còn bỏ ngỏ, quyết định
    cuối là lời duyệt của người dùng, ở phiên nào cũng được.
 5. Gọi tay bằng chữ "grill" trong lời yêu cầu. Quy trình: `.claude/skills/harness-grill/SKILL.md`.
 6. Bản nháp đã được duyệt là chốt: làm đúng bản đó. Một câu cũ có vẻ ngược lại không mở lại nó; chỉ hỏi một câu khi bản nháp mâu
@@ -46,15 +46,15 @@ Agent tự kích, không chờ lời gọi, khi thấy:
 
 ## Máy kiểm
 - Guard giữ mọi lời gọi làm thay đổi thứ gì đó (ghi, xoá, commit, cài, gửi) khi lượt này nói mình đi theo phỏng đoán ý người dùng,
-  sau khi họ bảo "khoan", và sau một lời gọi họ từ chối hay một lượt họ ngắt cho tới khi họ viết lại. Mọi lời gọi như vậy sau một
-  câu hỏi dành cho họ đều bị giữ cho tới khi họ viết, hoặc tới khi một dòng sau câu hỏi trích câu họ đã gõ giao việc đó. Thứ câu
-  hỏi nêu tên và thứ không hoàn tác được thì câu trích phải nói về đúng thứ đó. Đọc, đo và chạy kiểm vẫn mở; không có cờ nào mở (Do 2, 4, 8).
+  sau khi họ bảo "khoan" cho tới khi họ viết một câu không phải câu hỏi, và sau một lời gọi họ từ chối hay một lượt họ ngắt cho tới khi họ viết lại. Mọi lời gọi như vậy sau một
+  câu hỏi dành cho họ đều bị giữ cho tới khi họ viết, hoặc tới khi một dòng sau câu hỏi trích câu họ đã gõ, trước hay sau câu hỏi, giao việc đó. Thứ câu
+  hỏi nêu tên và thứ không hoàn tác được thì, khi còn một câu hỏi như vậy đang mở, chỉ mở được bằng câu trích nói về đúng thứ đó; không có câu hỏi nào đang mở thì guard này không giữ thứ nào trong hai thứ đó. Đọc, đo và chạy kiểm vẫn mở; không có cờ nào mở (Do 2, 4, 8).
 - Hook cuối lượt trả lại một lần câu trả lời nói rằng nó làm theo phỏng đoán (Do 4); cửa của `Rule_Gate_95_DoItDontHandBack` cho qua
   câu hỏi về ý người dùng (Do 2).
-- Phỏng đoán mà agent không nói ra thì không máy nào thấy: agent tự giữ Do 4.
+- Phỏng đoán mà agent không nói ra thì không máy nào thấy: agent tự giữ Do 4. Lúc guard nhả ra, nó không đọc xem lời người dùng có giao việc lại hay chưa: agent tự giữ Do 8.
 - Nhắc theo từ khoá: lời yêu cầu có "là sao", "thiết kế", "đề xuất", "grill", hoặc trách agent tự ý, thì hiện luật này; phần còn lại
   là phán đoán.
-- Do 1-10; judgment: yêu cầu đã đủ rõ chưa, cách hiểu nào là của người dùng, và bản nháp đã được duyệt chưa, đọc từ lời người dùng và các plan.
+- Do 1-4, 6-10; judgment: yêu cầu đã đủ rõ chưa, cách hiểu nào là của người dùng, và bản nháp đã được duyệt chưa, đọc từ lời người dùng và các plan.
 - Do 11, 12; judgment: một câu là ý kiến hay là lệnh, và các câu hỏi còn mở có được hỏi gộp trước lượt chạy dài không, đọc từ lời người dùng và lượt chạy.
 - Do 5; no duty: câu này nói cách người dùng tự gọi skill.
 

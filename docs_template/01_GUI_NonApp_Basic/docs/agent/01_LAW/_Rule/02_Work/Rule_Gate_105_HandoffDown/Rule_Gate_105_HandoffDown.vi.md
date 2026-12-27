@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 lang: vi
 ---
 # Rule_Gate_105_HandoffDown — Một nút chỉ giao việc xuống một cấp, bằng lời giao có khuôn và có trần
@@ -26,7 +26,7 @@ quả được đo lại, và mỗi lượt có ngân sách cùng lời duyệt 
    trả lại.
 5. Mỗi lượt có ngân sách; vượt thì lượt dừng và báo lên.
 6. Mỗi lời giao chờ người dùng duyệt rồi mới chạy. Nới mức tự chủ đó phải qua một cổng đo.
-7. Đo trước khi bật: thử ở một phòng ban, so token và độ đúng với việc phiên chính tự làm cùng việc đó; không thắng ⇒ không bật.
+7. Đo trước khi bật cây: thử ở một phòng ban, so token và độ đúng với việc phiên chính tự làm cùng việc đó; không thắng ⇒ không bật.
 
 ## Ví dụ
 - Tình huống: zemory được nhờ đối soát doanh thu tháng của `Dept_Finance`, repo có marker khai `owner` là `DW_Hub`.

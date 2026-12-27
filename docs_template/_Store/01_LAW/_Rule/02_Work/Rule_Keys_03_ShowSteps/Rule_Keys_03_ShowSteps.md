@@ -2,7 +2,7 @@
 id: Rule_3
 aka: 02-3
 name: show-steps
-version: 11
+version: 12
 kind: judgment
 code: 02_Work
 ---
@@ -17,7 +17,8 @@ each claim, a gap from the expected number reported at once.
 - A background run that takes a while.
 
 ## Do
-1. Before each batch of actions ⇒ one line: what is being done and why.
+1. Before each batch of actions ⇒ one line: what is being done and why. A batch is all the actions done for one purpose, not
+   each single action: one line covers them all.
 2. Each claim carries the measurement it rests on.
 3. A number different from what was expected ⇒ report it now, not in the final summary.
 4. A long background run ⇒ say what is being waited for.
