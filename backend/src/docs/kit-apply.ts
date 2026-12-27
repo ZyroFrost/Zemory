@@ -118,7 +118,7 @@ export function applyKit(
 
   const hp = harnessPathsAt(root);
   // a Basic set has no Node to run a rule's hook.cjs (plan/28 §0m): it carries the rule without it
-  const target = { agentDir: hp.agent, skillsDir: hp.skills, ...(found.tier === "Basic" ? { drop: BASIC_DROP } : {}) };
+  const target = { agentDir: hp.agent, skillsDir: hp.skills, ...(found.tier === "Basic" ? { drop: BASIC_DROP } : {}), ...(opts.kit ? { made: true } : {}) };
   // A repo still on the legacy shelf folders (02_RULES · 01_CONSTITUTION) moves to the current ones FIRST — before the
   // kit's own files (PURPOSE.md) and the parts are written — so no shelf ever ends up split across two folders.
   const renamedShelves = opts.apply ? renameLegacyShelves(target.agentDir) : [];
@@ -183,9 +183,8 @@ export function assembleSet(kit: Kit, storeDir = STORE_DIR): KitApplyResult | { 
 }
 
 /**
- * The sets beside the store whose folder is behind HS, measured as the gate measures it: a dry pass over the folder would
- * add or update a part, or its bootstrap differs from what its parts give. A copy edited by hand ("current" with a reason)
- * is no lag a rebuild fixes, so it is not counted here (the gate reports it).
+ * The sets beside the store whose folder is not what HS gives, measured as the gate measures it: a dry pass over the folder would
+ * add or write a part again, or its bootstrap differs from what its parts give. A copy a merge or a hand left different counts.
  */
 export function staleSets(storeDir = STORE_DIR): Kit[] {
   return readKits(storeDir).filter((k) => {

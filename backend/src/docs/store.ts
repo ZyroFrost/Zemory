@@ -960,6 +960,8 @@ export interface AssemblyTarget {
    * that never had them is current and one that still has them is cleaned.
    */
   drop?: RegExp;
+  /** A set folder: every copy in it is made by the machine, so one that differs from its part is written again, whatever its stamp says. */
+  made?: boolean;
 }
 
 /** Where a part's repo copy lives. Every shelf, skills included, under the harness folder: a skill's SOURCE is
@@ -1193,7 +1195,9 @@ function planOne(part: Part, t: AssemblyTarget, target = targetDir(t, part)): As
     if (from.hash === theirsHash && from.version === part.version) return oldName ? renameOnly() : { part, target, verdict: "current" };
     return { part, target, verdict: "clean", write: stamped(theirs, theirsHash), remove: [] };
   }
-  if (mineHash === from.hash) {
+  // A merge that takes the other side's copy leaves an old body in a set, under a stamp of this part or of none that is known (27/12: the
+  // rebuild called such a copy current, twice): nobody edits a set, so there is no edit to keep.
+  if (t.made || mineHash === from.hash) {
     const remove = [...mine.keys()].filter((f) => !theirs.has(f));
     return { part, target, verdict: "clean", write: stamped(theirs, theirsHash), remove };
   }
