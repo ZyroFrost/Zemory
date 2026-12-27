@@ -1288,7 +1288,7 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
   if (sub === "reopen") {
     const db = flagValue(args, "--db") ?? currentMemoryDb();
     const all = args.includes("--all");
-    const r = reopenIngest(db, { all });
+    const r = reopenIngest(db, { all, source: flagValue(args, "--source") ?? undefined });
     console.log(`zemory memory reopen — ${db}`);
     console.log(`  ${r.missing ? `${r.missing} message(s) missing vs the counters` : "no session is missing messages"} · reopened ${r.sessions} transcript file(s)`);
     console.log(r.sessions ? "  → run `zemory memory scan` to re-ingest the missing part (messages already in are skipped)." : "  → nothing to re-ingest.");
@@ -2198,8 +2198,8 @@ async function cmdMemoryInner(args: string[]): Promise<void> {
       "                    is the store healthy (integrity). Corrupt → exit 2 + points to salvage + reopen + scan.",
       "                    --json: one JSON line for machines — the daemon runs it in a CHILD (start-up · before",
       "                    each backup · daily) so quick_check on a multi-GB store never freezes the daemon.",
-      "  reopen [--all] [--reconcile]",
-      "                    reopen ingestion for sessions with holes, so scan pulls them again from the ORIGINAL transcript.",
+      "  reopen [--all | --source <name>] [--reconcile]",
+      "                    reopen ingestion for sessions with holes (--source: every transcript of one source, e.g. claude-code),\n                    so scan pulls them again from the ORIGINAL transcript.",
       "  salvage [out.db] [--force]",
       "                    rescue the tables that are still readable from a corrupt store into a new file.",
       "  stats             print one JSON line of the heavy numbers (used by the daemon; humans read info).",

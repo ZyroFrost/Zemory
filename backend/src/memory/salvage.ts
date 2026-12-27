@@ -267,8 +267,10 @@ export function verifyMemory(dbPath: string): { ok: boolean; detail: string; fre
  * Re-inserting is harmless: `UNIQUE(session_id, uuid)` skips messages already present.
  *
  * `all: true` reopens ALL of them (used when the counter can no longer be trusted — it also lives in the broken DB).
+ * `source` reopens every transcript of ONE source read line by line, after its reader learned a kind of line it used to pass: no
+ * counter holds those lines. The lines already stored keep their ids (a source read whole would be replaced, under new ids).
  */
-export function reopenIngest(dbPath: string, opts: { all?: boolean } = {}): { sessions: number; missing: number } {
+export function reopenIngest(dbPath: string, opts: { all?: boolean; source?: string } = {}): { sessions: number; missing: number } {
   const db = openMemory(dbPath);
   try {
     const gaps = db
@@ -279,14 +281,12 @@ export function reopenIngest(dbPath: string, opts: { all?: boolean } = {}): { se
       )
       .all() as { id: string; gap: number }[];
     const missing = gaps.reduce((n, g) => n + g.gap, 0);
-    if (opts.all) {
-      const r = db.prepare("UPDATE ingest_state SET last_line = 0, size = 0").run();
+    if (opts.all || opts.source) {
+      const r = db.prepare("UPDATE ingest_state SET last_line = 0, size = 0 WHERE source = COALESCE(?, source)").run(opts.all ? null : opts.source);
       return { sessions: r.changes, missing };
     }
-    let sessions = 0;
     const reset = db.prepare("UPDATE ingest_state SET last_line = 0, size = 0 WHERE session_id = ?");
-    for (const g of gaps) sessions += reset.run(g.id).changes;
-    return { sessions, missing };
+    return { sessions: gaps.reduce((n, g) => n + reset.run(g.id).changes, 0), missing };
   } finally {
     db.close();
   }
