@@ -44,8 +44,7 @@ var zChat = (function () {
 
   // The thread as a chat, the way the agent's terminal shows it: what the person wrote and the agent's answers in full,
   // each tool call one short line with its result folded under it, a host notice one dim line. Recall › Sessions keeps
-  // the raw record; this is the same messages, drawn for reading.
-  var SYS_RE = /^\s*(<task-notification>|<system-reminder>|<local-command|<command-name>|Stop hook feedback:|\[SYSTEM NOTIFICATION)/;
+  // the raw record; this is the same messages, drawn for reading. What is the host's text: the one list of the Chat page (room-text.js).
   function toolLine(name, body) {
     var hint = '';
     try {
@@ -60,7 +59,7 @@ var zChat = (function () {
     var out = [];
     ms.forEach(function (m) {
       var c = String(m.content || '');
-      if (m.role === 'user' && SYS_RE.test(c)) { out.push({ k: 'sys', body: c }); return; }
+      if (m.role === 'user' && zRoomText.host(c)) { out.push({ k: 'sys', body: c }); return; }
       c.split(/\n(?=\[tool_use:|\[tool_result\])/).forEach(function (seg) {
         var mu = seg.match(/^\[tool_use:([^\]]*)\]\s*([\s\S]*)$/);
         if (mu) { out.push({ k: 'use', name: mu[1], body: mu[2] }); return; }

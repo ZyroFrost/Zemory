@@ -2,7 +2,11 @@
 // A session's record keeps everything on the `user` side: the person's lines, letters of other sessions, host notices.
 var zRoomText = (function () {
   // host and hook notices, in the shapes measured on real sessions 22/12
-  var SYS = /^\s*(<task-notification>|<system-reminder>|<local-command|<command-|Stop hook feedback:|\[SYSTEM NOTIFICATION|\[Request interrupted|\[Cross-session idle notice\]|\[Your previous response had no visible output|This session is being continued from a previous conversation|Caveat:)/;
+  // 27/12, over 387 records: what the host writes on the `user` side and the person never typed - the text of a skill or of a slash
+  // command, a picture's note, its own notices - stood as 2,554 lines of theirs. One list, for the Chat page and the project chat.
+  var SYS = /^\s*(<task-notification>|<system-reminder>|<local-command|<command-|Stop hook feedback:|\[SYSTEM NOTIFICATION|\[Request interrupted|\[Cross-session (idle|delivery) notice\]|\[Your previous response had no visible output|This session is being continued from a previous conversation|Caveat:|Base directory for this skill:|# \/[\w:-]+ — |# (Workflow authoring reference|Update Config Skill)|\((Re-invocation|Reload) of \/[\w:-]+|<!-- |\[Image: (source|original)\b|## Context Usage|Continue from where you left off\.\s*$|\[Usage limit reached|\[Earlier usage-limit notes|Your claude\.ai usage limit has reset|Your response above was (stopped|cut off)|\[\d+ prior \/loop wakeups? found nothing|Skill \/[\w:-]+ (was loaded earlier|is already loaded))/;
+  /** Is this text of the `user` side the host's or a hook's, not the person's? */
+  function host(c) { return SYS.test(String(c || '')); }
   var PEER = /<cross-session-message\b([^>]*)>\n?([\s\S]*?)(?:<\/cross-session-message>|$)/;
   var CUT = /\n(?=\[tool_use:|\[tool_result\])/;
   /** A message without the marks around what the person pasted (zPasteBox, and the terminal's own): they are for the agent, not for reading. */
@@ -77,5 +81,5 @@ var zRoomText = (function () {
     }
     return h;
   }
-  return { read: read, md: md, letter: letter, plain: plain, key: key, person: person };
+  return { read: read, md: md, letter: letter, plain: plain, key: key, person: person, host: host };
 })();
