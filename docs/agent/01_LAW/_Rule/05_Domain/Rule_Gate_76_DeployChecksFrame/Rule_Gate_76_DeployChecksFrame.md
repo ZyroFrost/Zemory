@@ -1,11 +1,11 @@
 ---
 id: Rule_76
 name: deploy-checks-frame
-version: 21
+version: 22
 kind: action
 code: 05_Domain
 checked: [Skill_App_ShellUse, Skill_App_SneatGlass, Skill_App_Report, Skill_App_Release, Rule_Keys_90_AppFamilyContract, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v21 #7e3a6e17db83
+from: _Store/01_LAW/_Rule/05_Domain/Rule_Gate_76_DeployChecksFrame @v22 #e364d88994af
 ---
 # Rule_Gate_76_DeployChecksFrame — An app of a family deploys only through the frame's shared checks
 
@@ -101,7 +101,13 @@ the newest build is a warning, not a block: the hook stops the first such deploy
 - Guard hook `hook_run.cjs`: a command that runs `report_check.mjs` or `sneat_check.mjs` by hand is blocked when it names no page
   (`--only`, `--page`), not exactly one screen (`--screens`, `--screen`) or, for `report_check.mjs`, not exactly one theme
   (`--themes`). Passed: `--changed-since <commit>` · the run a deploy script starts itself · a wider run the requester asked for,
-  whose command ends with `# asked: "<their words>"` (Do 9).
+  whose command ends with `# asked: "<their words>"` · a command that only reads or names the check: its file given to another
+  script to read, its name in a search, a commit message, a letter or a note written to a document. A text that holds the run is
+  judged as a run as soon as anything in the command could run it: an interpreter it is given to (`python -`, `bash`), a pipe into
+  one, a file that is no document, or a document that a command doing more than storing or sending then uses. So is code handed to
+  node (`-e`, `-p`, its input) that names the check, however it starts it (an import, `fork`, `spawn`, a worker), unless all it does
+  is read or write files or hand them to a program that is not node; and a runner (`nodemon`, `c8`) or a wrapper that is given the
+  check with the check's own options (Do 9).
 - Do 9, gathering fixes and what another session is asked to measure; judgment: read from the letters and the ledger.
 
 ## Links
