@@ -185,9 +185,9 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 147 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.md` | 61 |
 | 148 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/Rule_Gate_100_NoDeferral.vi.md` | 56 |
 | 149 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_100_NoDeferral/gate.json` | 32 |
-| 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.md` | 108 |
-| 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 102 |
-| 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/gate.json` | 274 |
+| 150 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.md` | 122 |
+| 151 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/Rule_Gate_102_HeartbeatEveryRun.vi.md` | 117 |
+| 152 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/gate.json` | 326 |
 | 153 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs` | 177 |
 | 154 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.md` | 56 |
 | 155 | `docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_104_NoVisibleConsole/Rule_Gate_104_NoVisibleConsole.vi.md` | 50 |

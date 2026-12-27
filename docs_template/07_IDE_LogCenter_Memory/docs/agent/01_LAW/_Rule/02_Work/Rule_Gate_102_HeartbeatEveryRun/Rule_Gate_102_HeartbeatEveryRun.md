@@ -1,13 +1,13 @@
 ---
 id: Rule_102
 name: heartbeat-every-run
-version: 20
+version: 21
 kind: action
 code: 02_Work
 checked: [Rule_Gate_100_NoDeferral, Rule_Keys_03_ShowSteps, Rule_Keys_22_FailLoud, Rule_Gate_01_DoneMeansRun, Skill_Dev_LongRun]
-from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v20 #de022b7fa725
+from: _Store/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun @v21 #55cfa1c74d61
 ---
-# Rule_Gate_102_HeartbeatEveryRun — No run goes past one hour; every background run beats back to the session
+# Rule_Gate_102_HeartbeatEveryRun — Work that is done is not run again; no run goes past one hour; every background run beats back to the session
 
 ## What
 Anything left running — a deploy, a browser check, a build, a measurement, a dev server, a script, a background agent — reports
@@ -16,12 +16,13 @@ failing (its first red line, told while it still runs), overdue (far past the ti
 past a threshold). The last three are alarms the agent acts on at once. A hang is never found by the person asking. No
 exceptions. The beats go to the beat file; the chat hears only an alarm and the end, never "nothing new". A run's news belongs to
 the session that started it, never to another session of the repo. No run goes past one hour, whatever the work: a
-run that would is made shorter first.
+run that would is made shorter first. Work that is done is not done again while nothing changed, in a loop as well.
 
 ## When
 - Before any call with `run_in_background`, any foreground call allowed to wait more than five minutes, any watch longer than
   five minutes.
 - Before a session closes while a run it started is still alive.
+- Before a test, a build, a check or a script that already ran is started again, and at each round of a loop.
 - The law covers the agent's timed runs (a deploy, a build, a measurement, a dev server, a script, a background agent). The mail
   waiter is zemory's hidden hook `zemory hook mail-wake` (wired at SessionStart and Stop, it waits only from Stop; `async` + `asyncRewake`, wired by
   `zemory hook install`): a letter wakes the session by itself and nothing else shows, so the agent starts no waiter. Only on a
@@ -52,6 +53,11 @@ run that would is made shorter first.
 8. Never start a run that takes more than one hour, and never start one whose time was not worked out. It would take longer ⇒ make it
    shorter first (only what the change touched, waits cut, work split) and work the time out again. A run that reaches the hour is
    ended, not waited for, and is not started again as it was. Only the person's own words asking for that long run open it.
+   A loop the person started is no single run: it goes on until its work is done, each run in it within the hour.
+9. Work that ended well is not run again while nothing it depends on changed: use the answer it gave. A long output is kept in a file the
+   first time, so that other lines of it are read there. After a change, only what the change touches is run again. Each round of a loop
+   takes only what is left, and the loop ends when nothing is left. Something the files do not show is different ⇒ say it in the
+   command: `# again: "<what is different now>"`.
 
 ## Example
 - Situation: a deploy whose browser gate took 40 to 55 minutes before.
@@ -63,6 +69,10 @@ run that would is made shorter first.
 - Situation: the browser check after a small fix is worked out at 82 pages, 9 passes, 105 seconds a page: about 21 hours.
 - ✗ Wrong: start it because it stays under the 24-hour cut of the script.
 - ✓ Right: check the two pages the fix touched, four minutes, and stop there.
+
+- Situation: a loop fixes 12 pages; in round 3 nine are green and three are red.
+- ✗ Wrong: check all 12 again in every round, or run the same green test once more to read another part of its output.
+- ✓ Right: fix the three, check those three, and end the loop when none is red.
 
 ## Check
 - Guard hook on Bash · PowerShell: a call with `run_in_background` that is not the wrapper with `--every`, `--stall`, `--expect`,
@@ -96,6 +106,10 @@ run that would is made shorter first.
 - The same hook blocks a wrapped run whose `--expect` is over 3600 s, unless `--asked "<words>"` holds words the person typed in
   this session: they are looked up in its transcript. heartbeat.mjs ends a run a session started when it reaches one hour without
   `--asked`, with its tree (`DONE exit=over-an-hour`); a run no session owns, as a scheduled task of a repo, is not ended (Do 8).
+- Guard hook `hook_repeat.cjs` on Bash · PowerShell (Do 9): a call is blocked when every program it runs ended well before and no file of
+  its folder's repo changed since. It knows the runs through the wrapper of the last 24 hours, of any session of the repo, and the calls
+  of this session that took a minute or more; the ledgers count as no change. `# again: "<reason>"` opens it. What it cannot tell passes.
+- Do 9; judgment: whether a round of a loop takes only what is left, when the command differs from the last one, is read from the work.
 - No flag opens it. Gate examples in `gate.json` replay each case both ways.
 - Do 4, 7; judgment: telling the person and fixing after an alarm is read from the reply and the work; Do 7 is an act of zemory's hooks and daemon, not of the agent.
 - Do 5; judgment: whether every outside wait of a command has a bound is a property of its control flow; a pattern over its text cannot tell a bounded wait from an unbounded one, and the wrapper's stall alarm catches the hang that slips.

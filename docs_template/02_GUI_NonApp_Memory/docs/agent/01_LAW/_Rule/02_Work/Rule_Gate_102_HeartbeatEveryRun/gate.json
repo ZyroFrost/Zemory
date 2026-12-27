@@ -1,5 +1,8 @@
 {
-  "hook": "hook.cjs",
+  "hook": [
+    "hook.cjs",
+    "hook_repeat.cjs"
+  ],
   "match": {
     "tool": [
       "Bash",
@@ -147,9 +150,58 @@
         "rules_file": "docs/agent/01_LAW/_Rule",
         "flags_dir": "docs/.harness-state"
       }
+    },
+    {
+      "note": "Do 9 (hook_repeat.cjs): the whole test run again with nothing changed, only to see other lines of its output",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "timeout 240 npm test 2>&1 | tail -40"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state",
+        "done_before": ["npm test"]
+      }
+    },
+    {
+      "note": "Do 9 (hook_repeat.cjs): a build that ended ok, started again through the wrapper",
+      "tool_name": "Bash",
+      "tool_input": {
+        "run_in_background": true,
+        "command": "node docs/agent/01_LAW/_Rule/02_Work/Rule_Gate_102_HeartbeatEveryRun/heartbeat.mjs --every 60 --stall 600 --expect 600 --label build2 --basis \"the last build took 10 min\" -- npm run build"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state",
+        "done_before": ["npm run build"]
+      }
     }
   ],
   "pass": [
+    {
+      "note": "Do 9 (hook_repeat.cjs): the same test run, with what is different now said",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "npm test # again: \"the test database was filled anew\""
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state",
+        "done_before": ["npm test"]
+      }
+    },
+    {
+      "note": "Do 9 (hook_repeat.cjs): what is left of a loop: one part done, one part new",
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "node --test a.test.mjs && node --test b.test.mjs"
+      },
+      "policy": {
+        "rules_file": "docs/agent/01_LAW/_Rule",
+        "flags_dir": "docs/.harness-state",
+        "done_before": ["node --test a.test.mjs"]
+      }
+    },
     {
       "note": "v4: the mail waiter on a machine without the hidden one - no wrapper asked",
       "tool_name": "Bash",

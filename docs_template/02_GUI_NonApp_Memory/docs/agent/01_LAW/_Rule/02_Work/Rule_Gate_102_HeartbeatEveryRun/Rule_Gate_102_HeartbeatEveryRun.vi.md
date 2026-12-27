@@ -1,8 +1,8 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
-# Rule_Gate_102_HeartbeatEveryRun — Không lượt nào chạy quá một giờ; mọi lượt chạy nền đều báo nhịp về phiên
+# Rule_Gate_102_HeartbeatEveryRun — Việc đã xong không chạy lại; không lượt nào chạy quá một giờ; mọi lượt chạy nền đều báo nhịp về phiên
 
 ## Luật là gì
 Mọi thứ để chạy — deploy, kiểm trình duyệt, build, phép đo, dev server, script, agent nền — báo về phiên đã khởi chạy nó theo
@@ -10,11 +10,13 @@ nhịp đặt trước khi chạy: còn chạy (kèm tiến độ), xong (kèm m
 quá giờ (lâu hơn hẳn thời gian thường chạy), hoặc treo (không tiến quá ngưỡng). Ba cái sau là báo động,
 agent xử lý ngay. Không bao giờ để người dùng phải hỏi mới biết treo. Không ngoại lệ. Nhịp ghi vào file nhịp; chat chỉ nghe báo động và lúc
 kết thúc, không bao giờ "không có gì mới". Tin của một lượt chạy thuộc về phiên đã khởi chạy nó, không bao giờ về phiên khác
-của repo. Không lượt nào chạy quá một giờ, bất kể việc gì: lượt sẽ quá giờ thì phải làm cho ngắn lại trước.
+của repo. Không lượt nào chạy quá một giờ, bất kể việc gì: lượt sẽ quá giờ thì phải làm cho ngắn lại trước. Việc đã xong
+không làm lại khi chưa có gì đổi, trong vòng lặp cũng vậy.
 
 ## Khi nào áp
 - Trước mọi lệnh có `run_in_background`, mọi lệnh tiền cảnh được phép chờ quá năm phút, mọi lần canh dài quá năm phút.
 - Trước khi đóng một phiên còn lượt chạy của nó đang sống.
+- Trước khi chạy lại một bài kiểm, build, phép đo hay script đã chạy rồi, và ở mỗi vòng của một vòng lặp.
 - Luật phủ các lượt chạy có giờ của agent (deploy, build, phép đo, dev server, script, agent nền). Bộ chờ thư là hook ẩn của
   zemory `zemory hook mail-wake` (gắn ở SessionStart và Stop, chỉ chờ từ Stop; `async` + `asyncRewake`, do `zemory hook install` gắn): thư tự đánh
   thức phiên và không gì khác hiện ra, nên agent không tự chạy bộ chờ. Chỉ trên máy không có hook đó agent mới chạy
@@ -45,7 +47,12 @@ của repo. Không lượt nào chạy quá một giờ, bất kể việc gì: 
    người dùng, và làm tiếp việc của mình. Không gì đánh thức hay chạy trong một phiên trước khi người dùng đã viết vào phiên đó; ghi chú trong ngữ cảnh mở phiên chỉ được xử lý cùng tin nhắn đầu tiên ấy.
 8. Không bao giờ mở lượt chạy mất hơn một giờ, và không mở lượt chưa ước thời gian. Lượt sẽ lâu hơn ⇒ làm ngắn lại trước (chỉ phần
    thay đổi đụng vào, bớt chờ, chia nhỏ) rồi ước lại. Lượt chạm một giờ thì bị dừng, không chờ, và không mở lại y như cũ. Chỉ lời của
-   chính người dùng đòi lượt dài đó mới mở được.
+   chính người dùng đòi lượt dài đó mới mở được. Vòng lặp người dùng cho chạy không phải một lượt: nó chạy tới khi việc xong, mỗi
+   lượt bên trong nằm trong một giờ.
+9. Việc đã chạy xong ổn thì không chạy lại khi chưa có gì nó dựa vào thay đổi: dùng kết quả đã có. Kết quả dài thì ghi ra file ngay
+   lần đầu, cần đọc dòng khác thì đọc ở đó. Sau một thay đổi, chỉ chạy lại phần mà thay đổi đụng vào. Mỗi vòng của vòng lặp chỉ làm
+   phần còn lại, và vòng lặp dừng khi không còn gì. Có điều khác mà file không cho thấy ⇒ ghi ngay trong lệnh:
+   `# again: "<điều gì đã khác>"`.
 
 ## Ví dụ
 - Tình huống: một lần deploy mà cổng kiểm trình duyệt trước đây chạy 40 đến 55 phút.
@@ -57,6 +64,10 @@ của repo. Không lượt nào chạy quá một giờ, bất kể việc gì: 
 - Tình huống: lượt kiểm trình duyệt sau một chỗ sửa nhỏ được ước 82 trang, 9 lượt, 105 giây một trang: khoảng 21 giờ.
 - ✗ Sai: vẫn mở vì nó nằm dưới mức cắt 24 giờ của script.
 - ✓ Đúng: kiểm hai trang mà chỗ sửa đụng vào, bốn phút, rồi dừng ở đó.
+
+- Tình huống: một vòng lặp sửa 12 trang; tới vòng 3 thì chín trang xanh, ba trang đỏ.
+- ✗ Sai: vòng nào cũng kiểm lại cả 12 trang, hoặc chạy lại bài kiểm đã xanh chỉ để đọc phần khác của kết quả.
+- ✓ Đúng: sửa ba trang đỏ, kiểm đúng ba trang đó, hết đỏ thì dừng vòng lặp.
 
 ## Máy kiểm
 - Hook gác trên Bash · PowerShell: lệnh có `run_in_background` mà không phải wrapper với `--every`, `--stall`, `--expect`, `--label` và
@@ -90,6 +101,10 @@ của repo. Không lượt nào chạy quá một giờ, bất kể việc gì: 
   phiên này: lời đó được tìm trong bản ghi của phiên. heartbeat.mjs dừng lượt do một phiên khởi chạy khi nó chạm một giờ mà không có
   `--asked`, cùng cả cây tiến trình (`DONE exit=over-an-hour`); lượt không thuộc phiên nào, như tác vụ hẹn giờ của một repo, thì không bị
   dừng (Do 8).
+- Hook gác `hook_repeat.cjs` trên Bash · PowerShell (Do 9): lệnh bị chặn khi mọi chương trình nó chạy đều đã xong ổn trước đó và không file
+  nào trong repo của thư mục đó đổi từ lúc ấy. Nó biết các lượt qua wrapper trong 24 giờ gần nhất, của mọi phiên trong repo, và các lệnh
+  của phiên này chạy từ một phút trở lên; sổ việc không tính là thay đổi. `# again: "<lý do>"` mở được. Điều nó không xét được thì cho qua.
+- Do 9; judgment: một vòng lặp có chỉ làm phần còn lại hay không, khi lệnh khác lần trước, đọc từ việc đã làm.
 - Không cờ nào mở nó. Ví dụ cổng trong `gate.json` chạy lại từng trường hợp cả hai chiều.
 - Do 4, 7; judgment: báo người dùng và sửa sau một cảnh báo đọc từ câu trả lời và việc đã làm; Do 7 là việc của hook và daemon zemory, không phải của agent.
 - Do 5; judgment: mọi lần chờ bên ngoài của một lệnh có giới hạn hay không là tính chất của luồng điều khiển; mẫu chữ không phân biệt được lần chờ có giới hạn với không giới hạn, còn cảnh báo kẹt của wrapper bắt được lần treo lọt qua.
