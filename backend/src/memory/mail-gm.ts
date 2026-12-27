@@ -42,6 +42,17 @@ export function letterText(env: MailEnvelope): string {
   return `${head}\n\n${env.body}`;
 }
 
+/** Did the person write this stored letter (letterText), at the app or on a paired phone? Any other sender is a repo's agent: its letter to a
+ *  session (a verdict of the law review, a result from another repo) files under the same thread and is no line of theirs. */
+export function letterFromPerson(text: string): boolean {
+  const from = /^✉ ([^\n/]*)\/(\S+) → /.exec(text);
+  return from !== null && (repoKey(from[2]) === "user" || /^phone-/i.test(from[1]));
+}
+
+/** The person's own lines among the stored letters of a session's thread, as the chat shows them: the body, without the head of the letter. */
+export const personLetters = (stored: Array<{ content: string; timestamp?: string | null }>): Array<{ body: string; timestamp: string | null }> =>
+  stored.filter((m) => letterFromPerson(m.content)).map((m) => ({ body: m.content.replace(/^✉[^\n]*\n\n/, ""), timestamp: m.timestamp ?? null }));
+
 /** The project folder of this machine's end of the thread (its repo's newest project_root), or null. */
 function localProject(db: ReturnType<typeof openMemory>, env: MailEnvelope, host: string): string | null {
   const mine = sameHost(env.to.host, host) ? env.to : sameHost(env.from.host, host) ? env.from : null;

@@ -3798,14 +3798,13 @@ export async function startUi(opts: { window?: boolean } = {}): Promise<void> {
       // messages, and the whole of it over a phone's relay link takes seconds the chat cannot wait
       const tail = Number(u.searchParams.get("tail") || 0);
       const msgs = tail > 0 && th.messages.length > tail ? th.messages.slice(-tail) : th.messages;
-      // `letters=1` (the project chat): what was written TO this session from the chat - its own GM thread
+      // `letters=1` (the project chat): what the PERSON wrote TO this session from the chat - its own GM thread
       // (mail:to:<session>, mail-gm.ts) - so the chat reads one store, the GM, on every machine and on the phone
-      // body only: the stored text is headed "✉ from → to · letter <id8>" (letterText), the chat shows what was written
+      // body only, and only theirs: an agent's letter to the session files under the same thread (mail-gm.ts personLetters)
       let letters: Array<{ body: string; timestamp: string | null }> = [];
       if (u.searchParams.get("letters") === "1") {
-        const { sessionMailThread } = await import("./memory/mail-gm.js");
-        const lt = getSessionThread(sessionMailThread(String(th.sessionId ?? u.searchParams.get("id"))));
-        letters = (lt?.messages ?? []).map((m) => ({ body: m.content.replace(/^✉[^\n]*\n\n/, ""), timestamp: m.timestamp ?? null }));
+        const { sessionMailThread, personLetters } = await import("./memory/mail-gm.js");
+        letters = personLetters(getSessionThread(sessionMailThread(String(th.sessionId ?? u.searchParams.get("id"))))?.messages ?? []);
       }
       return json(res, { ...th, messages: withAttachments(msgs), total: th.messages.length, letters });
     }

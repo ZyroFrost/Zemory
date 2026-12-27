@@ -50,14 +50,27 @@ export const claudeAdapter: Adapter = {
     // `message.content`, so `flatten()` never sees it). The transcript carries the full
     // content in `attachment.content.file.content`.
     //
-    // Only accepts `type:"file"`. Other `attachment` kinds are Claude Code's INTERNAL metadata
-    // (`todo_reminder` 3.838 · `queued_command` 520 · `deferred_tools_delta` · `skill_listing`…)
+    // Only accepts `type:"file"` and the person's own line (below). Other `attachment` kinds are Claude Code's INTERNAL metadata
+    // (`todo_reminder` 3.838 · `queued_command` of the host 520 · `deferred_tools_delta` · `skill_listing`…)
     // — ingesting them is junk. Also does NOT ingest `edited_text_file` (just a line-numbered snippet of a
     // file already in the repo) and does NOT touch `~/.claude/file-history/` (5,009 files · 211 MB of
     // snapshots of the repo's own code ⇒ building a second store, against constitution article 3, DB bloat +35.7%).
     // Measured 2026-07-26: this kind is only 62 files · 0.2 MB — cheap, and it is data that exists NOWHERE else.
     if (o.type === "attachment") {
       const a = o.attachment;
+      // A LINE THE PERSON TYPED WHILE THE AGENT WORKED — the host keeps it as a `queued_command` record of its own and writes no
+      // `user` record for it, so it reached the memory nowhere: the store held the agent's answer and not what it answered, and
+      // the Chat page lost the line once the live talk was gone. Measured 2026-12-27 on one machine: 2,811 such lines in 271 of
+      // 387 transcripts. The host queues its own notices the same way (a finished background task): only `origin.kind: human`
+      // is the person. The text is a string or blocks (a pasted picture), read like any message.
+      if (a?.type === "queued_command" && a?.origin?.kind === "human") {
+        const { text, attachments } = flatten(a.prompt);
+        if (!text) return { kind: "skip" };
+        return {
+          kind: "message",
+          msg: { uuid: o.uuid ?? null, role: "user", content: text, toolName: null, timestamp: o.timestamp ?? a.timestamp ?? null, ...(attachments.length ? { attachments } : {}) },
+        };
+      }
       const body = a?.type === "file" ? a?.content?.file?.content : undefined;
       if (typeof body !== "string" || !body.trim()) return { kind: "skip" };
       const name = typeof a.filename === "string" ? a.filename : (a?.content?.file?.filePath ?? "(file)");
