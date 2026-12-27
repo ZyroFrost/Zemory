@@ -146,8 +146,8 @@ on Windows; no Node, Git or zemory needed). Downloaded ⇒ open the session agai
 | 108 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor/Rule_Gate_38_TodoDoor.md` | 52 |
 | 109 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor/Rule_Gate_38_TodoDoor.vi.md` | 45 |
 | 110 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor/gate.json` | 105 |
-| 111 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.md` | 65 |
-| 112 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.vi.md` | 54 |
+| 111 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.md` | 77 |
+| 112 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/Rule_Gate_59_ReadFirst.vi.md` | 65 |
 | 113 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_59_ReadFirst/gate.json` | 1 |
 | 114 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.md` | 88 |
 | 115 | `docs/agent/01_LAW/_Rule/01_Harness/Rule_Gate_61_HookSafetyNet/Rule_Gate_61_HookSafetyNet.vi.md` | 78 |

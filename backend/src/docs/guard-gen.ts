@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync,
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { harnessPathsAt, readMarker } from "../core/config.js";
-import { LEGACY_READ_FIRST_FILE, READ_FIRST_FILE, READ_FIRST_SOURCE } from "./read-first-src.js";
+import { CORE_HOOK_FIT, LEGACY_READ_FIRST_FILE, READ_FIRST_FILE, READ_FIRST_SOURCE } from "./read-first-src.js";
 import { SQL_GATE_FILE, SQL_GATE_SOURCE } from "./sql-gate-src.js";
 import { ACT_DOOR_FILE, ACT_DOOR_SOURCE } from "./act-door-src.js"; import { REPLY_DOOR_FILE, replyDoorSource } from "./reply-door-src.js";
 import { SESSION_LATCH_FILE, SESSION_LATCH_SOURCE } from "./session-latch-src.js";
@@ -214,7 +214,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
   // 06_CHANGES left the set the same day — looked up with `zemory changelog search`.
   // Folder harness (plan/28 §0e): the core is not read by the agent — it is injected at session start — so only 05_TODO is
   // forced; the structure trigger points at the repo's INDEX.md.
-  const folder = isFolderHarness(hp.agent);
+  const folder = isFolderHarness(hp.agent), core = folder ? folderCoreFiles(hp.agent).map(relp) : [];
   // The hooks are not listed: in the folder harness each hook lives in its rule folder, inside the harness folder
   // (plan/28 §0d), so protecting the harness folder protects them.
   const harnessWrite = [
@@ -226,7 +226,7 @@ function buildPolicy(root: string, hooksRel: string): Record<string, unknown> {
   const readFirst = {
     // + the laws no hook holds (folderCoreFiles, user 2026-10-18): judgment rules, the written constitution, own articles
     // without a full gate. A law with a hook is not forced: its block message carries the law.
-    required: [relp(hp.todo), ...(folder ? folderCoreFiles(hp.agent).map(relp) : []), ...readFirstExtra],
+    required: [relp(hp.todo), ...core, ...readFirstExtra], core, core_fit: CORE_HOOK_FIT, // core: read again after a compaction when over core_fit bytes (02-59 Do 4)
     sections: folder
       ? []
       : [

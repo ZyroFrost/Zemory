@@ -30,7 +30,6 @@ import { syncCheck } from "../docs/adopt.js";
 import { clearRepo, markBusy, markIdle } from "./session-live.js";
 import { kitBehind } from "../docs/kit-sync.js";
 import { repoKit } from "../docs/kit-apply.js";
-import { coreForCompaction, coreReinjectCap } from "../docs/rule-core.js";
 import { isFolderHarness, isRetired, listParts, promptGates, STORE_DIR, type PromptGate } from "../docs/store.js";
 import { modelVerdicts } from "../training/prompt-gates/04_export.js";
 import { stopDecision } from "../docs/turn-evidence.js";
@@ -40,7 +39,7 @@ import { promptMatches, SHELF } from "../docs/harness-names.js";
 import { findProjectRoot, harnessPathsAt, readMarker } from "../core/config.js";
 import { asksUpwardWork, hookTitle, isHsHolder, liveEntryOf, titleOfTranscript, titleProblem } from "./send-guard.js"; import { hsWorkNote } from "./hs-owner.js";
 import { MEMORY_GUARD_MATCHER } from "./memory-guard.js"; import { doorText, endDoorReminder } from "./door-remind.js";
-import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { readFirstStop } from "./read-first-stop.js";
+import { toHostPath, toLocalPath } from "../util/hostpath.js"; import { coreBack, readFirstStop } from "./read-first-stop.js";
 import { RUNTIME } from "../util/runtime.js";
 import { forSession, lastWaiterStart, repoKey, sessionDir, sessionHasWaiter, unreadFor, waiterCommand } from "./mail.js";
 import { MAIL_WAKE, deadRuns, mailWakeInstalled, ownRunNews } from "./mail-wake.js";
@@ -520,16 +519,16 @@ export function handleHook(event: HookEventName, given: any): string {
         "[zemory] The context was just COMPACTED: the details before this point were summarised, but Global Memory " +
         "holds this whole session UNCUT. Before going on, call `memory_context` (or " +
         "`zemory memory search`) to rebuild the real state; do not infer it from the summary.";
-      // The rule CORE goes back in after a compaction (plan/27 §6): the rules no hook holds are exactly the ones a
-      // summary drops. Rules, not memory — HP article 8 forbids pushing recall, not restating the repo's own rules.
+      // The rule CORE goes back in after a compaction (plan/27 §6): the rules no hook holds are exactly the ones a summary
+      // drops. Rules, not memory (HP article 8). A core too long for one hook's answer is named, to be read again (coreBack).
       let core = "";
       try {
         const here = cwd ? toLocalPath(cwd) : "";
-        core = here ? coreForCompaction(harnessPathsAt(here).agent, coreReinjectCap(findProjectRoot(here) ?? here)) : "";
+        core = here ? coreBack(here) : "";
       } catch {
         core = ""; // fail-open (HP article 9)
       }
-      const parts = [note, card, core ? `[zemory] The core laws of this repo (laws no machine check holds, word for word):\n${core}` : "", standard, arm];
+      const parts = [note, card, core, standard, arm];
       return JSON.stringify({
         hookSpecificOutput: {
           hookEventName: "SessionStart",

@@ -176,15 +176,28 @@ function sessionText(transcript) {
 }
 const atOf = (j) => { const t = Date.parse(j && j.timestamp); return Number.isFinite(t) ? t : 0; };
 
-// When the context was last compacted (ms), 0 if never: the host writes a system record "compact_boundary".
+// When the context was last compacted (ms), 0 if never: the host writes a system record "compact_boundary". Found by the
+// mark, not line by line: every call asks this once the core is long, and splitting a session of 37 MB took 98 ms each time.
 function lastCompactAt(transcript) {
+  const text = String(sessionText(transcript) || "");
   let at = 0;
-  for (const line of String(sessionText(transcript) || "").split("\n")) {
-    if (!line.includes("\"compact_boundary\"")) continue;
-    let j; try { j = JSON.parse(line); } catch { continue; }
+  for (let i = text.indexOf("\"compact_boundary\""); i >= 0; i = text.indexOf("\"compact_boundary\"", i)) {
+    const a = text.lastIndexOf("\n", i) + 1, b = text.indexOf("\n", i);
+    i = b < 0 ? text.length : b;
+    let j; try { j = JSON.parse(text.slice(a, i)); } catch { continue; }
     if (j.subtype === "compact_boundary") at = Math.max(at, atOf(j));
   }
   return at;
+}
+
+// The core (policy read_first.core: the laws no hook holds and the constitution) goes back through the SessionStart hook after
+// a compaction only while its files together are at most read_first.core_fit bytes: the host hands on no more of one hook's
+// output and saves the rest to a file. A longer core is read again with Read, counted since that compaction (02-59 Do 4).
+function coreTooLong(root, rf) {
+  if (!rf || !Array.isArray(rf.core) || !rf.core.length || !(rf.core_fit > 0)) return false;
+  let size = 0;
+  for (const rel of rf.core) { try { size += fs.statSync(path.join(root, rel)).size; } catch {} }
+  return size > rf.core_fit;
 }
 
 // Skills the host LOADED (the agent invoked the Skill tool with that name) at or after "since": its text is in the session as
@@ -205,6 +218,36 @@ function skillsLoaded(transcript, since) {
 // lines of every Edit hunk (context + added), the content of every Write. Only the files in "keys" are kept (the transcript
 // runs to tens of MB).
 const splitLines = (t) => String(t).split("\n").map((l) => l.replace(/\r$/, ""));
+// What the transcript shows of the wanted files, as [time, file, lines], read once while the text and the files stay the same:
+// one verdict asks twice (the whole session, and since the last compaction), and a second pass over 37 MB took 240 ms.
+let SEEN_MEMO = { text: null, keys: "", seen: [] };
+function seenIn(text, keys) {
+  const kk = keys ? [...keys].sort().join("|") : "";
+  if (SEEN_MEMO.text === text && SEEN_MEMO.keys === kk) return SEEN_MEMO.seen;
+  const seen = [];
+  // Cheap filter before JSON.parse: a record about a needed file names that file (the path is JSON-escaped, the name is not).
+  const names = keys ? [...keys].map((k) => k.split("/").pop()) : null;
+  for (const line of text.split("\n")) {
+    if (!line.includes("\"toolUseResult\"")) continue;
+    if (names) { const low = line.toLowerCase(); if (!names.some((n) => low.includes(n))) continue; }
+    let j; try { j = JSON.parse(line); } catch { continue; }
+    const r = j.toolUseResult, at = atOf(j);
+    if (!r || typeof r !== "object") continue;
+    if (r.type === "text" && r.file && r.file.filePath) {
+      seen.push([at, norm(r.file.filePath), typeof r.file.content === "string" ? splitLines(r.file.content) : []]);
+    } else if (r.filePath) {
+      const k = norm(r.filePath);
+      if (typeof r.content === "string" && (r.type === "create" || r.type === "update")) seen.push([at, k, splitLines(r.content)]);
+      if (Array.isArray(r.structuredPatch) && r.structuredPatch.length) {
+        for (const h of r.structuredPatch) seen.push([at, k, (h.lines || []).filter((l) => l[0] === " " || l[0] === "+").map((l) => l.slice(1).replace(/\r$/, ""))]);
+      } else if (typeof r.newString === "string") {
+        seen.push([at, k, splitLines(r.newString)]); // no patch recorded: the replacement text itself
+      }
+    }
+  }
+  SEEN_MEMO = { text, keys: kk, seen };
+  return seen;
+}
 function ledger(transcript, keys, since) {
   const known = new Map();
   const add = (k, lines) => {
@@ -215,27 +258,7 @@ function ledger(transcript, keys, since) {
   };
   const text = sessionText(transcript);
   if (text === null) return null;
-  // Cheap filter before JSON.parse: a record about a needed file names that file (the path is JSON-escaped, the name is not).
-  const names = keys ? [...keys].map((k) => k.split("/").pop()) : null;
-  for (const line of text.split("\n")) {
-    if (!line.includes("\"toolUseResult\"")) continue;
-    if (names) { const low = line.toLowerCase(); if (!names.some((n) => low.includes(n))) continue; }
-    let j; try { j = JSON.parse(line); } catch { continue; }
-    if (since && atOf(j) < since) continue;
-    const r = j.toolUseResult;
-    if (!r || typeof r !== "object") continue;
-    if (r.type === "text" && r.file && r.file.filePath) {
-      add(norm(r.file.filePath), typeof r.file.content === "string" ? splitLines(r.file.content) : []);
-    } else if (r.filePath) {
-      const k = norm(r.filePath);
-      if (typeof r.content === "string" && (r.type === "create" || r.type === "update")) add(k, splitLines(r.content));
-      if (Array.isArray(r.structuredPatch) && r.structuredPatch.length) {
-        for (const h of r.structuredPatch) add(k, (h.lines || []).filter((l) => l[0] === " " || l[0] === "+").map((l) => l.slice(1).replace(/\r$/, "")));
-      } else if (typeof r.newString === "string") {
-        add(k, splitLines(r.newString)); // no patch recorded: the replacement text itself
-      }
-    }
-  }
+  for (const [at, k, lines] of seenIn(text, keys)) if (!since || at >= since) add(k, lines);
   // what this session's own reads and writes put in, recorded when the guard let them through (writeCache): a second Edit of a
   // file in the same turn runs its hook before the first one's result reaches the transcript
   const cache = readCache(transcript);
@@ -897,11 +920,16 @@ function readFirstVerdict(root, rf, transcript, targets, cmd, text, own, cwd) {
     if (!c || c.full) return;
     missing.push("  - " + label + "  (read " + c.got + "/" + c.total + " lines" + (c.never && !c.section ? ")" : " - still to read: lines " + ranges(c.unseen) + ")"));
   };
-  for (const rel of need) report(rel, coverage(path.join(root, rel), L));
-  // A skill: any one copy read in full, or the host loading the skill by name, is enough - counted only since the last context
-  // compaction (read-first-ledger-src.ts): the summary keeps that a skill was read, not its rules. The structure is counted the same way.
-  const since = groups.length ? lastCompactAt(transcript) : 0;
+  // Counted only since the last context compaction (read-first-ledger-src.ts): a skill and the structure, because the summary
+  // keeps that they were read, not what they say; and the core the hook cannot put back whole (coreTooLong, Do 4).
+  const again = coreTooLong(root, rf), since = groups.length || again ? lastCompactAt(transcript) : 0;
   const LS = since ? ledger(transcript, paths, since) || L : L;
+  const core = new Set(again && since ? rf.core : []), when = since ? new Date(since).toISOString().slice(0, 16).replace("T", " ") : "";
+  for (const rel of need) if (!core.has(rel)) report(rel, coverage(path.join(root, rel), L));
+  const held = missing.length;
+  for (const rel of need) if (core.has(rel)) report(rel, coverage(path.join(root, rel), LS));
+  if (missing.length > held) missing.push("  (the context was compacted at " + when + " UTC: these laws are too long for the hook to put them back, so they are read again)");
+  // A skill: any one copy read in full, or the host loading the skill by name, is enough.
   const loaded = groups.some((g) => g.skill) ? skillsLoaded(transcript, since) : new Set();
   const before = missing.length;
   for (const g of groups) {
@@ -911,7 +939,7 @@ function readFirstVerdict(root, rf, transcript, targets, cmd, text, own, cwd) {
     const [rel, c] = cs.sort((a, b) => b[1].got / (b[1].total || 1) - a[1].got / (a[1].total || 1))[0];
     report(show(rel) + (g.copies.length > 1 && !own ? " (or any copy of the same skill: " + g.copies.filter((x) => x !== rel).join(" · ") + ")" : "") + (g.why || ""), c);
   }
-  if (since && missing.length > before) missing.push("  (the context was compacted at " + new Date(since).toISOString().slice(0, 16).replace("T", " ") +
+  if (since && missing.length > before) missing.push("  (the context was compacted at " + when +
     " UTC: a skill, the index or a slot read before that counts no more - what it says is gone from the context, so it is read again)");
   for (const s of secs) {
     const c = coverage(path.join(root, s.file), L, s.parts);
@@ -926,4 +954,4 @@ function readFirstVerdict(root, rf, transcript, targets, cmd, text, own, cwd) {
     " in this session need no reading again. grep / sed / head / Get-Content do not count. There is no flag for this.";
 }
 
-module.exports = { readFirst, readFirstAtStop, shellActs, coverage, ledger, sectionLines, triggerHit };
+module.exports = { readFirst, readFirstAtStop, shellActs, coverage, ledger, sectionLines, triggerHit, coreTooLong };

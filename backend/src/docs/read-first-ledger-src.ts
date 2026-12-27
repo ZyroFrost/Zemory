@@ -5,7 +5,8 @@
 //
 // A context compaction voids the reads of a SKILL, not of other files (the person, 12/12, reversing their 08/10 choice): after a
 // compaction the agent keeps a summary, not the skill's rules, and a session that read app-report and app-sneat-glass whole on
-// 11/12 rebuilt, after two compactions, a frame defect the skill tells how to avoid. A rule set or a spec stays read.
+// 11/12 rebuilt, after two compactions, a frame defect the skill tells how to avoid. A rule set or a spec stays read; the core
+// the hook cannot put back whole is read again (coreTooLong: 387 such hook outputs in 14 days reached the agent as 2 KB, 27/12).
 export const READ_FIRST_LEDGER = String.raw`// One session = the parent transcript and its subagents' transcripts.
 // A subagent's hook receives the PARENT transcript, while its own reads and edits land in
 // "<session>/subagents/agent-*.jsonl" (measured 2026-10-08: four trimming subagents were blocked for good — their first edit
@@ -33,15 +34,28 @@ function sessionText(transcript) {
 }
 const atOf = (j) => { const t = Date.parse(j && j.timestamp); return Number.isFinite(t) ? t : 0; };
 
-// When the context was last compacted (ms), 0 if never: the host writes a system record "compact_boundary".
+// When the context was last compacted (ms), 0 if never: the host writes a system record "compact_boundary". Found by the
+// mark, not line by line: every call asks this once the core is long, and splitting a session of 37 MB took 98 ms each time.
 function lastCompactAt(transcript) {
+  const text = String(sessionText(transcript) || "");
   let at = 0;
-  for (const line of String(sessionText(transcript) || "").split("\n")) {
-    if (!line.includes("\"compact_boundary\"")) continue;
-    let j; try { j = JSON.parse(line); } catch { continue; }
+  for (let i = text.indexOf("\"compact_boundary\""); i >= 0; i = text.indexOf("\"compact_boundary\"", i)) {
+    const a = text.lastIndexOf("\n", i) + 1, b = text.indexOf("\n", i);
+    i = b < 0 ? text.length : b;
+    let j; try { j = JSON.parse(text.slice(a, i)); } catch { continue; }
     if (j.subtype === "compact_boundary") at = Math.max(at, atOf(j));
   }
   return at;
+}
+
+// The core (policy read_first.core: the laws no hook holds and the constitution) goes back through the SessionStart hook after
+// a compaction only while its files together are at most read_first.core_fit bytes: the host hands on no more of one hook's
+// output and saves the rest to a file. A longer core is read again with Read, counted since that compaction (02-59 Do 4).
+function coreTooLong(root, rf) {
+  if (!rf || !Array.isArray(rf.core) || !rf.core.length || !(rf.core_fit > 0)) return false;
+  let size = 0;
+  for (const rel of rf.core) { try { size += fs.statSync(path.join(root, rel)).size; } catch {} }
+  return size > rf.core_fit;
 }
 
 // Skills the host LOADED (the agent invoked the Skill tool with that name) at or after "since": its text is in the session as
@@ -62,6 +76,36 @@ function skillsLoaded(transcript, since) {
 // lines of every Edit hunk (context + added), the content of every Write. Only the files in "keys" are kept (the transcript
 // runs to tens of MB).
 const splitLines = (t) => String(t).split("\n").map((l) => l.replace(/\r$/, ""));
+// What the transcript shows of the wanted files, as [time, file, lines], read once while the text and the files stay the same:
+// one verdict asks twice (the whole session, and since the last compaction), and a second pass over 37 MB took 240 ms.
+let SEEN_MEMO = { text: null, keys: "", seen: [] };
+function seenIn(text, keys) {
+  const kk = keys ? [...keys].sort().join("|") : "";
+  if (SEEN_MEMO.text === text && SEEN_MEMO.keys === kk) return SEEN_MEMO.seen;
+  const seen = [];
+  // Cheap filter before JSON.parse: a record about a needed file names that file (the path is JSON-escaped, the name is not).
+  const names = keys ? [...keys].map((k) => k.split("/").pop()) : null;
+  for (const line of text.split("\n")) {
+    if (!line.includes("\"toolUseResult\"")) continue;
+    if (names) { const low = line.toLowerCase(); if (!names.some((n) => low.includes(n))) continue; }
+    let j; try { j = JSON.parse(line); } catch { continue; }
+    const r = j.toolUseResult, at = atOf(j);
+    if (!r || typeof r !== "object") continue;
+    if (r.type === "text" && r.file && r.file.filePath) {
+      seen.push([at, norm(r.file.filePath), typeof r.file.content === "string" ? splitLines(r.file.content) : []]);
+    } else if (r.filePath) {
+      const k = norm(r.filePath);
+      if (typeof r.content === "string" && (r.type === "create" || r.type === "update")) seen.push([at, k, splitLines(r.content)]);
+      if (Array.isArray(r.structuredPatch) && r.structuredPatch.length) {
+        for (const h of r.structuredPatch) seen.push([at, k, (h.lines || []).filter((l) => l[0] === " " || l[0] === "+").map((l) => l.slice(1).replace(/\r$/, ""))]);
+      } else if (typeof r.newString === "string") {
+        seen.push([at, k, splitLines(r.newString)]); // no patch recorded: the replacement text itself
+      }
+    }
+  }
+  SEEN_MEMO = { text, keys: kk, seen };
+  return seen;
+}
 function ledger(transcript, keys, since) {
   const known = new Map();
   const add = (k, lines) => {
@@ -72,27 +116,7 @@ function ledger(transcript, keys, since) {
   };
   const text = sessionText(transcript);
   if (text === null) return null;
-  // Cheap filter before JSON.parse: a record about a needed file names that file (the path is JSON-escaped, the name is not).
-  const names = keys ? [...keys].map((k) => k.split("/").pop()) : null;
-  for (const line of text.split("\n")) {
-    if (!line.includes("\"toolUseResult\"")) continue;
-    if (names) { const low = line.toLowerCase(); if (!names.some((n) => low.includes(n))) continue; }
-    let j; try { j = JSON.parse(line); } catch { continue; }
-    if (since && atOf(j) < since) continue;
-    const r = j.toolUseResult;
-    if (!r || typeof r !== "object") continue;
-    if (r.type === "text" && r.file && r.file.filePath) {
-      add(norm(r.file.filePath), typeof r.file.content === "string" ? splitLines(r.file.content) : []);
-    } else if (r.filePath) {
-      const k = norm(r.filePath);
-      if (typeof r.content === "string" && (r.type === "create" || r.type === "update")) add(k, splitLines(r.content));
-      if (Array.isArray(r.structuredPatch) && r.structuredPatch.length) {
-        for (const h of r.structuredPatch) add(k, (h.lines || []).filter((l) => l[0] === " " || l[0] === "+").map((l) => l.slice(1).replace(/\r$/, "")));
-      } else if (typeof r.newString === "string") {
-        add(k, splitLines(r.newString)); // no patch recorded: the replacement text itself
-      }
-    }
-  }
+  for (const [at, k, lines] of seenIn(text, keys)) if (!since || at >= since) add(k, lines);
   // what this session's own reads and writes put in, recorded when the guard let them through (writeCache): a second Edit of a
   // file in the same turn runs its hook before the first one's result reaches the transcript
   const cache = readCache(transcript);

@@ -1,5 +1,5 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # IDE Hệ IDE — agent trong trình soạn code
@@ -42,7 +42,7 @@ lang: vi
 ## Đọc trước khi ghi (`Rule_Gate_59_ReadFirst`)
 
 - Chốt read-first so theo nội dung từng dòng: dòng đã thấy (qua Read, hoặc tự ghi bằng Edit/Write) không phải đọc lại; file đổi ngoài Edit/Write ⇒ chỉ đòi đúng các dòng đã đổi.
-- Nén context không bắt đọc lại lõi, hiến pháp, sổ việc hay spec: hook `SessionStart` chèn lại nguyên văn lõi và hiến pháp. Skill thì khác: chỉ lần Read (hoặc nạp theo tên) sau lần nén cuối (bản ghi `compact_boundary` của transcript) mới tính, nên lần ghi đầu vào phần skill lo sau khi nén sẽ đòi đọc lại.
+- Nén context không bắt đọc lại sổ việc hay spec. Lõi và hiến pháp (policy `read_first.core`) trở lại qua hook `SessionStart`, nguyên văn, khi các file đó cộng lại không quá `read_first.core_fit` byte (7.000): Claude Code chuyển tiếp 10.000 ký tự đầu ra của một hook, dài hơn thì lưu ra file và chỉ hiện 2.000 ký tự đầu. Lõi dài hơn ⇒ hook liệt kê các file đó thay cho nội dung, và chốt chỉ tính chúng kể từ lần nén cuối (bản ghi `compact_boundary` của transcript): mọi lời gọi trừ Read bị giữ tới khi đọc lại xong. Skill được tính cùng cách: chỉ lần Read (hoặc nạp theo tên) sau lần nén cuối mới tính, nên lần ghi đầu vào phần skill lo sau khi nén sẽ đòi đọc lại.
 - Chưa đọc xong danh sách bắt buộc thì mọi lời gọi trừ Read bị giữ, cả lệnh chỉ xem (`cat` · `git status` · `zemory memory …` · `peers`), và cả lúc kết thúc lượt: `zemory hook stop` gọi `readFirstAtStop` của chốt và giữ câu trả lời mỗi lượt một lần (lần stop thứ hai, `stop_hook_active`, cho qua). Đọc xong thì lệnh chỉ xem qua; lệnh có tác động có thể vẫn cần file của riêng nó.
 - Khai thêm file bắt đọc: khoá marker `readFirst`. Host không ghi transcript ⇒ cho qua (fail-open).
 

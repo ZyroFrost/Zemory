@@ -1,5 +1,5 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_59_ReadFirst — Đọc trước việc đầu tiên
@@ -12,6 +12,7 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
 - Lời gọi công cụ đầu tiên của phiên trong một repo, dù nó làm gì, và lúc kết thúc lượt đầu tiên.
 - Lần ghi cần đọc riêng: file của một case; file hay thư mục được tạo, dời, đổi tên, chép hoặc xoá; code làm những việc đó hay
   nhắc tới một chỗ mới; việc khớp một skill.
+- Lời gọi công cụ đầu tiên sau một lần nén ngữ cảnh, khi luật và hiến pháp ở Do 1 quá dài nên hook không chèn lại được.
 
 ## Phải làm gì
 1. Đọc trọn: các luật loại `Core` (không hook nào giữ) trong `01_LAW/_Rule`, mọi `Cons.md` đã điền và điều riêng của repo trong
@@ -21,7 +22,9 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
    `02_STRUCTURE/INDEX.md` và slot có đường dẫn chứa chỗ đó; việc khớp một skill ⇒ skill đó (`Rule_Gate_63_SkillTrigger`).
 3. `grep`, `head` hay đọc lướt không tính là đã đọc; mở file bằng Read.
 4. Sau khi nén ngữ cảnh, skill và cấu trúc (mục lục và slot) được đọc lại trước lần ghi kế tiếp cần tới chúng: bản tóm tắt chỉ
-   giữ việc đã đọc, không giữ nội dung. Luật, hiến pháp, sổ việc và spec của case vẫn tính là đã đọc.
+   giữ việc đã đọc, không giữ nội dung. Luật và hiến pháp ở Do 1 cũng trở lại đủ: hook chèn lại nguyên văn, hoặc, khi chúng quá
+   dài so với phần host chuyển tiếp từ một hook, thì được đọc lại trọn trước mọi lời gọi khác. Sổ việc và spec của case vẫn tính
+   là đã đọc.
 
 ## Ví dụ
 - Tình huống: phiên mới mở repo báo cáo, được giao sửa mẫu email gửi hằng tuần.
@@ -31,6 +34,10 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
 - Tình huống (Do 2, 4): sau một lần nén, agent viết code lấy một nhánh ra một thư mục của repo.
 - ✗ Sai: lấy tên thư mục theo trí nhớ, `join(root, ".claude", "worktrees")`, một chỗ không slot nào của cấu trúc nêu.
 - ✓ Đúng: đọc lại mục lục và slot chứa chỗ đó, rồi đặt thư mục vào nơi có slot nhận, hoặc đề xuất slot trước.
+- Tình huống (Do 4): một phiên bị nén ngữ cảnh trong repo có luật không hook và hiến pháp dài 19.000 ký tự; hook liệt kê các
+  file đó, vì host chuyển tiếp từ một hook ít hơn chừng ấy.
+- ✗ Sai: làm tiếp theo bản tóm tắt và theo mấy dòng đầu của các luật đó mà host còn hiện.
+- ✓ Đúng: đọc lại bằng Read mọi file hook liệt kê rồi mới làm tiếp; trước đó mọi lời gọi khác và câu trả lời đều bị chặn.
 
 ## Máy kiểm
 - Chốt read-first giữ mọi lời gọi công cụ trừ Read tới khi đọc đủ: mọi lệnh (cả lệnh chỉ xem: `cat`, `git status`,
@@ -48,6 +55,10 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
   thì chốt không thấy. Test `read-first-folder.test.mjs` của zemory.
 - Chốt chỉ tính một skill, mục lục và một slot là đã đọc kể từ lần nén ngữ cảnh gần nhất: thứ đọc trước đó bị đòi lại, và lần ghi
   cần nó bị chặn tới khi đọc xong (Do 4); test `read-first-compact.test.mjs` và `read-first-folder.test.mjs` của zemory.
+- Sau một lần nén ngữ cảnh, hook `SessionStart` chèn lại nguyên văn luật và hiến pháp ở Do 1 khi các file đó cộng lại còn nằm
+  trong phần host chuyển tiếp từ một hook (ngưỡng: ghi chú guard ở `02_STRUCTURE/_Host/IDE`). Dài hơn ⇒ hook nêu tên các file
+  thay cho nội dung, và chốt chỉ tính chúng là đã đọc kể từ lần nén đó: mọi lời gọi trừ Read và lúc kết thúc lượt bị giữ tới khi
+  đọc lại xong (Do 4); test `read-first-compact.test.mjs` và `rule-core.test.mjs` của zemory.
 
 ## Liên kết
 - Liên quan: `Rule_Gate_63_SkillTrigger` — mở skill trước khi làm

@@ -2,7 +2,7 @@
 id: Rule_59
 aka: 02-59
 name: read-first
-version: 19
+version: 20
 kind: action
 code: 01_Harness
 generated: [guard.cjs, policy.json, precommit-guard.cjs, 02-59_read-first.cjs, act-doors.cjs, session-latch.cjs, layout-door.cjs, reply-door.cjs]
@@ -17,6 +17,8 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
 - The first tool call of a session in a repo, whatever it does, and the end of its first turn.
 - A write that needs its own reading: a case file, a file or a folder made, moved, renamed, copied or deleted, code that does
   so or names a new place, work that matches a skill.
+- The first tool call after a context compaction, when the laws and the constitution of Do 1 are too long for the hook to put
+  them back.
 
 ## Do
 1. Read in full: the laws of kind `Core` (no hook holds them) in `01_LAW/_Rule`, every filled `Cons.md` and the repo's own
@@ -27,8 +29,9 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
    (`Rule_Gate_63_SkillTrigger`).
 3. `grep`, `head` or skimming is not reading; open the file with Read.
 4. After a context compaction a skill and the structure (the index and the slot) are read again before the next write that
-   needs them: the summary keeps that they were read, not what they say. The laws, the constitution, the ledger and a case's
-   spec stay read.
+   needs them: the summary keeps that they were read, not what they say. The laws and the constitution of Do 1 come back whole
+   too: the hook puts them back word for word, or, when they are too long for the host to hand on from a hook, they are read
+   again in full before any other call. The ledger and a case's spec stay read.
 
 ## Example
 - Situation: a new session opens a report repo to change the weekly e-mail template.
@@ -39,6 +42,10 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
 - Situation (Do 2, 4): after a compaction the agent writes code that checks a branch out into a folder of the repo.
 - ✗ Wrong: take the folder from memory, `join(root, ".claude", "worktrees")`, a place no slot of the structure names.
 - ✓ Right: read the index and the slot over that place again, then put the folder where a slot takes it, or propose a slot first.
+- Situation (Do 4): a session is compacted in a repo whose laws without a hook and constitution come to 19,000 characters; the
+  hook lists their files, for the host hands on less than that from a hook.
+- ✗ Wrong: go on from the summary and from the first lines of those laws the host still showed.
+- ✓ Right: read every file the hook lists again with Read, then go on; until then every other call and the answer are blocked.
 
 ## Check
 - The read-first latch holds every tool call but Read until everything required is read: every command (a look too: `cat`,
@@ -58,6 +65,11 @@ machine holds, the repo's filled constitution and the TODO ledger. Reading a lit
 - The latch counts a skill, the index and a slot as read only since the last context compaction: one read before it is asked for
   again, and the write that needs it is blocked until it is read (Do 4); tests `read-first-compact.test.mjs` and
   `read-first-folder.test.mjs` of zemory.
+- After a context compaction the `SessionStart` hook puts the laws and the constitution of Do 1 back word for word while their
+  files together are within what the host hands on from one hook (the limit: the guard notes in `02_STRUCTURE/_Host/IDE`).
+  Longer ⇒ the hook names the files instead, and the latch counts them as read only since that compaction: every call but Read
+  and the end of the turn are held until they are read again (Do 4); tests `read-first-compact.test.mjs` and
+  `rule-core.test.mjs` of zemory.
 
 ## Links
 - Related: `Rule_Gate_63_SkillTrigger` — opening a skill before the work
