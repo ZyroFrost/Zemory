@@ -1,5 +1,5 @@
 ---
-version: 12
+version: 13
 lang: vi
 ---
 # Rule_Gate_73_GateEveryRule — Mọi bổn phận trong harness có chốt máy ngay trong folder của nó; chữ không bao giờ là chốt
@@ -24,7 +24,8 @@ phần, và mọi bước của luật, có bổn phận mà chưa có chốt ch
    và đúng những từ người giao việc đã dùng. Luật mà không từ nào báo trước được thì ghi `"core": "<vì sao>"`; đó là lối duy nhất
    xuống dưới sàn.
 3. Người giao việc dùng một từ cho chủ đề của một phần mà câu nhắc bỏ sót ⇒ thêm từ đó vào `re` của phần đó ngay trong phiên, kèm
-   câu của người giao việc làm ca `block` (là một lần sửa HS: nói một dòng rồi thêm).
+   câu của người giao việc làm ca `block` (từ repo nào thì đây cũng là một lần sửa HS, tức harness store:
+   nói một dòng rồi thêm — `zemory gates learn`).
 4. Một bổn phận bị vi phạm mà không hook nào bắn ⇒ trước khi đóng việc, dựng hoặc siết chốt của nó (`zemory gates learn`); lần lọt
    chính là phép đo.
 5. Slot hay skill: thứ máy thấy được (món nằm sai chỗ, phần mà luật đòi, một lệnh, một file được ghi) vào `gate.json` của phần đó
@@ -36,7 +37,8 @@ phần, và mọi bước của luật, có bổn phận mà chưa có chốt ch
    cho vi phạm máy không thấy, không bao giờ là chốt cho vi phạm máy thấy được (một dòng agent viết, một lệnh nó gọi, một file nó
    lưu). Bước thật sự ngoài tầm máy thì gắn nhãn phán đoán (bước 8); cả một luật ngoài tầm máy thì ghi `"core": "<vì sao>"`.
 8. Mỗi bước của `## Do` được `## Check` gọi tên là `Do N` (`Do 3-5` và `Do 3, 4` gọi nhiều bước) trên một dòng hoặc nói máy chặn
-   hay báo đỏ cái gì, có mã đứng sau trong `gate.json`, hoặc mang nhãn `judgment: <vì sao máy không thấy được vi phạm>`. Bước không
+   hay báo đỏ cái gì, có mã đứng sau trong `gate.json`, hoặc mang một nhãn: `no duty: <lý do>` (bước chỉ giới hạn, định nghĩa hay chỉ đường),
+   `repo gate: <báo hỏng cái gì>` (script kiểm riêng của repo báo hỏng bước đó) hay `judgment: <vì sao máy không thấy được vi phạm>`. Bước không
    dòng nào gọi tên là một lỗ đang mở. Chặn đứng trên nhãn: bước máy thấy được thì không bao giờ gắn nhãn phán đoán.
 
 ## Ví dụ
@@ -58,14 +60,14 @@ phần, và mọi bước của luật, có bổn phận mà chưa có chốt ch
 - `zemory gates` ở repo giữ HS báo đỏ mọi slot có `## Check` hứa máy kiểm mà không có mã đứng sau, mọi slot tự khai còn lỗ, luật
   thiếu dấu cổng, luật lõi mang dấu, lõi vượt trần (Do 5, 6).
 - `zemory gates` (`step-coverage.ts`) báo đỏ mọi bước của `## Do` mà không dòng `## Check` nào gọi tên bằng một chốt chặn hay nhãn
-  `judgment:`, và luật có Check nói là chặn trong khi `gate.json` không có hook · act · gate · conform · read (Do 8, 6).
+  `judgment:`, `no duty:` hay `repo gate:`, và luật có Check nói là chặn trong khi `gate.json` không có hook · act · gate · conform · read (Do 8, 6).
 - Hook của guard `hook_newdo.cjs` (Do 7, 8): một lần ghi vào file đầu của luật trên HS làm `## Do` có nhiều bước đánh số hơn commit
   gần nhất thì bị chặn, trừ khi mọi bước mới được `## Check` gọi tên với `judgment:` trong khi `gate.json` còn `prompt`, hoặc
   `gate.json` có `hook` hay `prompt.act` và nhiều ca chặn kiểu lệnh gọi công cụ hơn commit gần nhất, hoặc có lý do `core`. Không có cờ.
 - Câu nhắc của luật này theo các từ về luật, cổng hay chốt bị sót (Do 1, 3, 4); judgment: vi phạm có lọt vào mắt máy không, và
   có lần sót nào không, phải đọc từ việc đã làm, không từ một lệnh gọi công cụ.
 - Do 2: test của HS báo hỏng luật mà `gate.json` không có khoá nào ở trên và cũng không có lý do `core`.
-- Thêm hai nhãn cho một dòng của phần này: `no duty: <lý do>` cho bước chỉ giới hạn, định nghĩa hay chỉ đường (không có gì để làm
+- Hai nhãn bên cạnh `judgment:` cho một dòng của phần này: `no duty: <lý do>` cho bước chỉ giới hạn, định nghĩa hay chỉ đường (không có gì để làm
   sai), và `repo gate: <báo hỏng cái gì>` cho bước mà script kiểm riêng của repo báo hỏng. `zemory gates` đếm hai loại này tách khỏi
   phán đoán (Do 8).
 

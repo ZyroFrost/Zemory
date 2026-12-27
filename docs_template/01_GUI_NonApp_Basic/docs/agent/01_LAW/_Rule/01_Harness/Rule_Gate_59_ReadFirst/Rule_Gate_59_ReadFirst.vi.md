@@ -1,30 +1,30 @@
 ---
-version: 20
+version: 21
 lang: vi
 ---
 # Rule_Gate_59_ReadFirst — Đọc trước việc đầu tiên
 
 ## Luật là gì
-Trước mọi việc trong phiên — một lệnh, một lần tìm, một lần ghi, một tin nhắn, một câu trả lời — agent đọc trọn các luật không có
+Trước mọi việc trong phiên trừ Read — một lệnh, một lần tìm, một lần ghi, một tin nhắn, một câu trả lời — agent đọc trọn các luật không có
 máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần file không tính.
 
 ## Khi nào áp
-- Lời gọi công cụ đầu tiên của phiên trong một repo, dù nó làm gì, và lúc kết thúc lượt đầu tiên.
+- Lời gọi công cụ đầu tiên của phiên trong một repo, dù nó làm gì (Read file nào cũng qua), và lúc kết thúc lượt đầu tiên; sau đó là mọi lời gọi trừ Read và mọi lúc kết thúc lượt, cho tới khi đọc xong phần ở Do 1.
 - Lần ghi cần đọc riêng: file của một case; file hay thư mục được tạo, dời, đổi tên, chép hoặc xoá; code làm những việc đó hay
   nhắc tới một chỗ mới; việc khớp một skill.
 - Lời gọi công cụ đầu tiên sau một lần nén ngữ cảnh, khi luật và hiến pháp ở Do 1 quá dài nên hook không chèn lại được.
 
 ## Phải làm gì
-1. Đọc trọn: các luật loại `Core` (không hook nào giữ) trong `01_LAW/_Rule`, mọi `Cons.md` đã điền và điều riêng của repo trong
-   `01_LAW/_Cons`, và cả `04_TODO`.
+1. Đọc trọn: các luật loại `Core` (không hook nào giữ) trong `01_LAW/_Rule`, mọi `Cons.md` có đầu file ghi `status: written`, và điều riêng của repo trong
+   `01_LAW/_Cons` (mỗi điều là một file riêng, không phải file `Cons.md`), và cả `04_TODO`.
 2. Đọc thứ lần ghi cần: ghi vào `tasks/<case>/` ⇒ spec và mẫu mail của case đó; mọi việc đụng tới cấu trúc của repo — tạo, dời,
    đổi tên, chép hay xoá một file hoặc thư mục, hay viết code làm những việc đó hoặc nhắc tới một chỗ mới ⇒
-   `02_STRUCTURE/INDEX.md` và slot có đường dẫn chứa chỗ đó; việc khớp một skill ⇒ skill đó (`Rule_Gate_63_SkillTrigger`).
+   `02_STRUCTURE/INDEX.md` và slot có đường dẫn dài nhất chứa chỗ đó; việc khớp một skill ⇒ skill đó (`Rule_Gate_63_SkillTrigger`).
 3. `grep`, `head` hay đọc lướt không tính là đã đọc; mở file bằng Read.
 4. Sau khi nén ngữ cảnh, skill và cấu trúc (mục lục và slot) được đọc lại trước lần ghi kế tiếp cần tới chúng: bản tóm tắt chỉ
    giữ việc đã đọc, không giữ nội dung. Luật và hiến pháp ở Do 1 cũng trở lại đủ: hook chèn lại nguyên văn, hoặc, khi chúng quá
-   dài so với phần host chuyển tiếp từ một hook, thì được đọc lại trọn trước mọi lời gọi khác. Sổ việc và spec của case vẫn tính
-   là đã đọc.
+   dài so với phần host chuyển tiếp từ một hook, thì được đọc lại trọn trước mọi lời gọi khác. Sổ việc, spec và mẫu mail của case
+   vẫn tính là đã đọc.
 
 ## Ví dụ
 - Tình huống: phiên mới mở repo báo cáo, được giao sửa mẫu email gửi hằng tuần.
@@ -42,14 +42,14 @@ máy giữ, hiến pháp repo đã điền và sổ việc. Đọc một phần 
 ## Máy kiểm
 - Chốt read-first giữ mọi lời gọi công cụ trừ Read tới khi đọc đủ: mọi lệnh (cả lệnh chỉ xem: `cat`, `git status`,
   `zemory peers`), Grep, Glob, subagent, tin nhắn sang phiên khác, tải trang web, công cụ MCP. Hook Stop giữ lúc kết thúc lượt
-  theo cùng cách, mỗi lượt một lần. Chỉ Read mới tính là đọc; Read file nào cũng qua. Đọc đủ rồi, lệnh có tác động vẫn cần các file
+  theo cùng cách, nhưng mỗi lượt chỉ chặn một lần: lần dừng thứ hai trong cùng lượt thì hook cho qua. Phần phải đọc vẫn phải đọc xong trước câu trả lời. Chỉ Read mới tính là đọc; Read file nào cũng qua. Đọc đủ rồi, lệnh có tác động vẫn cần các file
   của riêng nó (Do 2). Không có cờ vượt. Cách hoạt động (so theo dòng, nén ngữ cảnh, khoá marker `readFirst`, fail-open): ghi chú
   guard ở `02_STRUCTURE/_Host/IDE` (Do 1, 2, 3); test `read-first.test.mjs` của zemory.
 - Thứ một lần ghi cần đọc (Do 2) được đòi như nhau dù ghi bằng công cụ ghi file hay bằng lệnh shell, và cả khi file thuộc repo
   khác: skill bị đòi là skill mà repo chứa file đó khai; test `read-first-host.test.mjs` của zemory.
 - Cấu trúc (Do 2) được đòi theo việc lời gọi làm, qua công cụ ghi file, lệnh shell hay đoạn code nó chạy: file hoặc thư mục được
   tạo, dời, đổi tên, chép, giải nén, clone, checkout hay xoá; trong code mới, một chỗ repo chưa có, và trong code tạo hay xoá thì
-  mọi chỗ không slot nào nêu. Chốt đòi mục lục và slot có đường dẫn dài nhất chứa chỗ đó, không slot nào chứa thì đòi slot của
+  từng chỗ mà không slot nào nêu. Chốt đòi mục lục và slot có đường dẫn dài nhất chứa chỗ đó, không slot nào chứa thì đòi slot của
   gốc. Chỗ không đọc ra được (tên ghép trong vòng lặp) ⇒ chỉ đòi mục lục. Đường dẫn ngoài repo, file đã có mà chỉ sửa, chữ trong
   bài test, cờ của guard ⇒ không đòi gì. Đường dẫn của repo khác ⇒ cấu trúc của repo đó. Thứ một công cụ tự sinh (build, cài đặt)
   thì chốt không thấy. Test `read-first-folder.test.mjs` của zemory.

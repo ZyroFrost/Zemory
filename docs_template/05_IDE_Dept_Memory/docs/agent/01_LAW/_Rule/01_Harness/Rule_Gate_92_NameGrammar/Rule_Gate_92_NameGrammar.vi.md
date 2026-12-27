@@ -1,11 +1,11 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_92_NameGrammar — Mọi tên trên HS theo một khuôn đã khai
 
 ## Luật là gì
-Mọi thứ mang tên trên HS theo một khuôn trong bảng dưới: kệ · lớp · chương · phần · folder và file trong phần · bộ · trường `name:`.
+Mọi thứ mang tên trên HS (harness store, chỉ có ở zemory) theo một khuôn trong bảng dưới: kệ · lớp · chương · phần · folder và file trong phần · bộ · trường `name:`.
 Tên chưa có khuôn thì không tự đặt: người giao việc chốt khuôn trước. Bảng là nguồn duy nhất; máy đọc cùng bảng đó từ
 `backend/src/docs/harness-names.ts`, hai bên khớp nhau.
 
@@ -18,7 +18,7 @@ Tên chưa có khuôn thì không tự đặt: người giao việc chốt khuô
 1. Tra bảng. Thứ đó có khuôn ⇒ đặt tên theo khuôn.
 2. Không khuôn nào khớp ⇒ dừng, đề xuất tên dựng trên khuôn gần nhất, hỏi người giao việc chốt. Chốt xong ⇒ khuôn được thêm vào
    bảng này và vào `harness-names.ts` trong cùng một lượt sửa.
-3. Mọi tên do mình đặt viết tiếng Anh ASCII (`Rule_Gate_29_CodeLanguage`). Tên do công cụ hay hệ điều hành ép giữ đúng như công cụ
+3. Mọi tên do mình đặt gồm các từ tiếng Anh viết bằng ASCII (luật `Rule_Gate_29_CodeLanguage`); từ của tiếng khác viết bằng ASCII không phải tiếng Anh (`Backup`, không phải `SaoLuu`). Tên do công cụ hay hệ điều hành ép giữ đúng như công cụ
    viết.
 
 ### Bảng khuôn
@@ -34,7 +34,7 @@ Tên chưa có khuôn thì không tự đặt: người giao việc chốt khuô
 | skill | `Skill_<Họ>_<Tên>`; họ = loại sản phẩm skill làm ra: `Doc` · `Harness` · `Task` · `PBI` · `App` · `Db` · `Frame` · `Own`; `Dev` = cách làm việc với code ở mọi sản phẩm; `Machine` = skill của cả máy, không thuộc repo nào (`machine: true`, cài vào `~/.claude/skills`) |
 | host | `_Host/<GUI\|IDE\|CLI>` |
 | bộ | `<NN>_<Host>_<Cấu trúc>_<Tầng>` |
-| `<Tên>` trong tên phần | PascalCase ASCII; được mở đầu bằng số của thứ nó đặt tên (`01Raw`) |
+| `<Tên>` trong tên phần | PascalCase tiếng Anh ASCII; được mở đầu bằng số của thứ nó đặt tên (`01Raw`) |
 | trường `name:` | kebab-case; slot của một file = đúng tên file đó (`.env`) |
 | tên skill trên host | kebab-case do Agent Skills ép (`doc-write-docx`), sinh từ tên phần |
 | file của phần | `<Phần>.md` · `<Phần>.vi.md` · `gate.json` · `hook.cjs` · `Cons.md` (khung hiến pháp) |

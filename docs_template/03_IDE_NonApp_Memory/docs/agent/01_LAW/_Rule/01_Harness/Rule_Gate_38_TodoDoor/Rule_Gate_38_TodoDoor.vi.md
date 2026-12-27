@@ -1,11 +1,11 @@
 ---
-version: 19
+version: 20
 lang: vi
 ---
 # Rule_Gate_38_TodoDoor — Sổ việc TODO: đường vào và đường ra
 
 ## Luật là gì
-`04_TODO` chỉ chứa việc chưa làm liền được. Agent không bao giờ tự thêm mục: phải hỏi trước. Mục xong rời sổ ngay trong lượt.
+`04_TODO` chỉ chứa việc chưa làm liền được. Agent không bao giờ tự thêm mục: phải hỏi trước. Mục xong được xoá khỏi sổ hoặc đánh dấu xong ngay trong lượt.
 Đây là luật duy nhất về sổ việc; file khác dẫn chiếu về đây.
 
 ## Khi nào áp
@@ -14,7 +14,7 @@ lang: vi
 
 ## Phải làm gì
 1. Việc trong tầm tay ⇒ làm ngay và ghi `05_CHANGES`; không đậu vào `04_TODO`.
-2. Muốn thêm mục mới? Hỏi một câu kèm đề xuất; chỉ ghi khi được chấp thuận (khi đó tạo cờ `.allow-todo`). Đề xuất không bao giờ
+2. Muốn thêm mục mới? Hỏi một câu kèm đề xuất; chỉ ghi khi được chấp thuận (tạo cờ `.allow-todo` trước khi ghi). Đề xuất không bao giờ
    nằm chờ trong sổ.
 3. Một mục xong ⇒ trong cùng lượt: đo lại (`Rule_Gate_11_VerifyClaims`), ghi `05_CHANGES`, xoá khỏi `04_TODO` hoặc đánh dấu xong
    để `zemory archive` dời.

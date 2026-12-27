@@ -1,5 +1,5 @@
 ---
-version: 17
+version: 18
 lang: vi
 ---
 # Rule_Gate_35_OneHome — Mỗi thứ một nhà
@@ -24,8 +24,8 @@ tên cho một cách tính. Mọi chỗ khác trỏ về đó.
 6. Màn hình: một chức năng một màn (hoặc trang báo cáo) cộng bộ lọc. Bộ lọc chỉ chọn dòng, không đổi cách tính; cách tính mới ⇒
    màn riêng.
 7. Truy vấn (SQL · DAX · M): mỗi câu có tên, nằm trong bộ câu truy vấn của repo (một slot cấu trúc), gọi theo tên, không viết tại
-   chỗ. Repo có câu viết tại chỗ từ trước thì chỉ được giảm số đó. Muốn giữ một câu viết tại chỗ thì hỏi người dùng trước: được
-   đồng ý thì cờ dùng một lần `.allow-one-home` cho đúng lần ghi đó qua.
+   chỗ. Repo có câu viết tại chỗ từ trước thì chỉ được giảm số đó. Muốn giữ một câu mới viết tại chỗ thì hỏi người dùng trước: được
+   đồng ý thì tạo cờ dùng một lần `.allow-one-home`, cờ này cho đúng lần ghi đó qua.
 8. Không dựng sổ hay manifest lặp lại điều tên thư mục đã nói: thư mục là nguồn duy nhất.
 9. Một việc có nhiều cách làm thì giữ MỘT cách chạy được ở mọi hoàn cảnh; các cách còn lại gỡ hẳn — mã, chữ ở cả hai từ điển, test,
    và dữ liệu chúng đã ghi ra ngoài. Cơ chế tự chạy và không bắt ai chọn không tính là cách thứ hai.
@@ -40,7 +40,7 @@ tên cho một cách tính. Mọi chỗ khác trỏ về đó.
 - Hook chặn câu SQL mới viết tại chỗ khi repo khai bộ câu truy vấn - chuỗi trong `.prepare()`, chuỗi đọc ra là SQL trong `.exec()` ·
   `.all()` · `.get()` · `.run()` · `.query()` · `.execute()` · `.raw()`, hay chuỗi như vậy cất vào biến rồi đưa cho một trong các
   hàm đó; lời người dùng gỡ chặn bằng cờ dùng một lần `.allow-one-home`. Các ý khác là phán đoán (Do 7).
-- Do 1-6, 8, 9; judgment: thứ đó đã có chưa, một khái niệm có giữ một tên không, một khoá có đúng cho cả hệ thống không, một đoạn có bị chép không, một màn hình có lặp chức năng không, một sổ có lặp tên thư mục không, hay còn hai cách làm, đọc từ cả repo; không lệnh gọi công cụ nào cho thấy.
+- Do 1-3, 5, 6, 8, 9; judgment: thứ đó đã có chưa, một khái niệm có giữ một tên không, một khoá có đúng cho cả hệ thống không, một đoạn có bị chép không, một màn hình có lặp chức năng không, một sổ có lặp tên thư mục không, hay còn hai cách làm, đọc từ cả repo; không lệnh gọi công cụ nào cho thấy.
 - Do 4; no duty: câu này liệt kê tên luật không áp.
 
 ## Liên kết

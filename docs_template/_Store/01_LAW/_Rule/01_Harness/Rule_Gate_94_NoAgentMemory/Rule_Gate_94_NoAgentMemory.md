@@ -1,7 +1,7 @@
 ---
 id: Rule_94
 name: no-agent-memory
-version: 6
+version: 7
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_73_GateEveryRule, Rule_Gate_10_DestructiveOps]
@@ -9,7 +9,7 @@ checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_73_GateEveryRule, Rule_Gate_1
 # Rule_Gate_94_NoAgentMemory — Nothing is written into an agent's own memory; a lesson goes into the harness
 
 ## What
-A coding agent never writes into its own memory folder (Claude Code: `~/.claude/projects/<project>/memory/`, with its
+A coding agent never writes into its own memory folder (Claude Code: `~/.claude/projects/<project>/memory/` of any project, with its
 `MEMORY.md` index). That memory is text the agent may or may not read, and no hook or gate stands behind it: a lesson kept
 there is lost the first time it is not read. A lesson, a rule or a preference lives in the harness, where it has a home and a
 machine check: a law in HS with its hook, a skill, a slot, or the repo's own docs.
@@ -34,7 +34,7 @@ machine check: a law in HS with its hook, a skill, a slot, or the repo's own doc
    DEPT `data/adhoc/`) · read every file in full · sort each lesson by step 1 into a table
    (file · home · add / merge into a part / drop · reason) · show the table to the person · write what was approved (HS by
    `Rule_Gate_83_HarnessFromStore`, the repo's docs by hand) · delete the folder (`Rule_Gate_10_DestructiveOps`). A sentence the
-   person said stays out of HS; it goes to the training data of the reminder doors when one exists.
+   person said is never copied word for word into HS; its lesson still goes to its home by step 1. The sentence itself goes to the training data of the reminder doors when one exists.
 
 ## Example
 - Situation: the person says "never pass an inline shell line through PowerShell into WSL".
@@ -45,7 +45,7 @@ machine check: a law in HS with its hook, a skill, a slot, or the repo's own doc
 ## Check
 - The memory guard (`zemory hook memory-guard`, PreToolUse on `Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`, installed
   per machine by `zemory hook install`) blocks a file tool aimed into a `.claude/projects/<p>/memory/` folder and a shell
-  command that names such a folder and writes (redirect · copy · move · write cmdlets · in-place edit). Reading and deleting
+  command that names such a folder and writes into it (redirect · copy or move into it · write cmdlets · in-place edit). Reading, copying out and deleting
   pass (deleting is `Rule_Gate_10_DestructiveOps`'s). No flag lets a write through (Do 1).
 - `zemory hook install` also sets `autoMemoryEnabled: false` in `~/.claude/settings.json`.
 - `zemory gates` reds a machine where the memory guard is not installed (Do 4).

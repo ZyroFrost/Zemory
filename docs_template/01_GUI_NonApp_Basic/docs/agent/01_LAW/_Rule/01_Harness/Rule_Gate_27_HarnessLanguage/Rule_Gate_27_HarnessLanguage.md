@@ -2,10 +2,10 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 32
+version: 33
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v32 #bdd6cd1d6890
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_27_HarnessLanguage @v33 #32f4eb313669
 ---
 # Rule_Gate_27_HarnessLanguage — How harness docs are written, and the words they use
 
@@ -18,7 +18,7 @@ no script, no commit message.
 
 ## When
 - Writing or editing any harness doc.
-- Naming a harness thing in any text an agent reads.
+- Naming a harness thing in any text an agent reads, or HS or DW anywhere the agent writes (Do 7).
 - Writing any file git holds, and any commit message (Do 4).
 
 ## Do

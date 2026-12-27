@@ -1,5 +1,5 @@
 ---
-version: 32
+version: 33
 lang: vi
 ---
 # Rule_Gate_27_HarnessLanguage — Docs harness viết thế nào, và dùng từ gì
@@ -12,7 +12,7 @@ ngày một quyết định. Mọi thứ repo đẩy lên đều không trích l
 
 ## Khi nào áp
 - Viết hay sửa bất kỳ doc harness nào.
-- Gọi tên một thứ của harness trong bất kỳ văn bản nào agent đọc.
+- Gọi tên một thứ của harness trong bất kỳ văn bản nào agent đọc, hoặc HS hay DW ở mọi chỗ agent viết (Do 7).
 - Viết bất kỳ file nào git giữ, và bất kỳ lời commit nào (Do 4).
 
 ## Phải làm gì

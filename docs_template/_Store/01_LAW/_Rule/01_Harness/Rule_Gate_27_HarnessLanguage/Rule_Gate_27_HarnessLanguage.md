@@ -2,7 +2,7 @@
 id: Rule_27
 aka: 02-27
 name: harness-language
-version: 32
+version: 33
 kind: judgment
 code: 01_Harness
 ---
@@ -17,7 +17,7 @@ no script, no commit message.
 
 ## When
 - Writing or editing any harness doc.
-- Naming a harness thing in any text an agent reads.
+- Naming a harness thing in any text an agent reads, or HS or DW anywhere the agent writes (Do 7).
 - Writing any file git holds, and any commit message (Do 4).
 
 ## Do

@@ -1,11 +1,11 @@
 ---
-version: 7
+version: 8
 lang: vi
 ---
 # Rule_Gate_86_LawLayersAgree — Các tầng luật không bao giờ nói ngược nhau, và luôn nối với nhau
 
 ## Luật là gì
-Một quy định sống ở ba tầng: luật hay khung hiến pháp (HS) nêu nghĩa vụ · `Cons.md` của repo nêu quyết định riêng của repo · skill
+Một quy định sống ở ba tầng: luật hay khung hiến pháp (trên HS) nêu nghĩa vụ · `Cons.md` của repo nêu quyết định riêng của repo · skill
 dạy cách thi hành. Tầng dưới không bao giờ nói ngược tầng trên, và mỗi tầng nêu tên các tầng nó gắn với.
 
 ## Khi nào áp
@@ -15,11 +15,11 @@ dạy cách thi hành. Tầng dưới không bao giờ nói ngược tầng trê
 ## Phải làm gì
 1. Thứ bậc: khung hiến pháp và luật > `Cons.md` của repo > skill. `Cons.md` không nới nghĩa vụ của khung; skill không dạy trái luật
    nó thi hành.
-2. Thấy mâu thuẫn ⇒ sửa tầng dưới theo tầng trên, hoặc đề xuất sửa tầng trên qua HS (`Rule_Gate_83_HarnessFromStore`).
+2. Thấy mâu thuẫn ⇒ sửa tầng dưới theo tầng trên, hoặc đề xuất sửa tầng trên qua HS (`Rule_Gate_83_HarnessFromStore`); skill lấy từ HS cũng được sửa qua HS.
 3. Liên kết viết trong thân: luật hay khung kết thúc bằng `## Links` (`Implements` · `Repo declares` · `Related`); skill
    nêu các luật nó thi hành ở `## Implements`. Hai chiều khớp nhau.
 4. Sửa một tầng ⇒ soát mọi tầng nối với nó (`zemory impact <phần>` liệt kê).
-5. Điền một khung (hiến pháp, chữ riêng của repo) ⇒ mỗi câu khẳng định được đối chiếu với skill và chuẩn đang áp trước khi ghi; chữ
+5. Điền một khung (hiến pháp, chữ riêng của repo) ⇒ mỗi câu khẳng định sự thật (nói sự việc đang ra sao: khoá nằm ở đâu, một việc dùng công cụ nào, dữ liệu được đọc thế nào) được đối chiếu với skill và chuẩn đang áp trước khi ghi; chữ
    cũ chép sang cũng đối chiếu như vậy. Tên máy, đường dẫn hay máy chủ lấy từ phép đo, không bao giờ chép từ phần điền của repo khác.
 
 ## Ví dụ
@@ -39,6 +39,6 @@ dạy cách thi hành. Tầng dưới không bao giờ nói ngược tầng trê
 
 ## Liên kết
 - Thi hành: `Skill_Harness_Conform` — phép kiểm tìm liên kết gãy và mâu thuẫn
-- Liên quan: `Rule_Gate_83_HarnessFromStore` — sửa tầng trên đi qua HS
+- Liên quan: `Rule_Gate_83_HarnessFromStore` — sửa luật, khung hay skill lấy từ HS thì đi qua HS
 - Liên quan: `Rule_Gate_35_OneHome` — mỗi nội dung một nhà
 - Liên quan: `Rule_Keys_80_SharedChangeImpact` — sửa phần dùng chung

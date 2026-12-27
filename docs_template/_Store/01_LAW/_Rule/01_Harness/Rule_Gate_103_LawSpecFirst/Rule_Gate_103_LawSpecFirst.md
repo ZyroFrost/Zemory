@@ -1,7 +1,7 @@
 ---
 id: Rule_103
 name: law-spec-first
-version: 2
+version: 3
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_59_ReadFirst, Rule_Gate_63_SkillTrigger, Rule_Gate_79_HarnessEdit, Rule_Gate_86_LawLayersAgree]
@@ -9,8 +9,8 @@ checked: [Rule_Gate_59_ReadFirst, Rule_Gate_63_SkillTrigger, Rule_Gate_79_Harnes
 # Rule_Gate_103_LawSpecFirst — Read the law spec before touching a law
 
 ## What
-The law spec (`Skill_Harness_RuleGate` §0) says what a law holds and how it is written. Every agent reads it whole before it
-touches a law or a constitution frame. This law stands above every other law on writing laws.
+The law spec (`Skill_Harness_RuleGate` §0) says what a law holds and how it is written. Every agent reads that skill
+whole before it touches a law or a constitution frame. This law stands above every other law on writing laws.
 
 ## When
 - About to create, edit, trim, split, merge, translate, move or retire a law or a constitution frame, on HS or in a repo
@@ -27,7 +27,8 @@ touches a law or a constitution frame. This law stands above every other law on 
 ## Example
 - Situation: an agent is asked to shorten a long law.
 - ✗ Wrong: cut sentences straight in the law file without the spec; duties and examples are lost.
-- ✓ Right: read the spec, move the how-to into the skill, keep every duty in the law, and show the table before writing.
+- ✓ Right: read the spec, move the how-to into the skill, keep every duty in the law, and show the table the spec asks for
+  before writing.
 
 ## Check
 - The read-first latch blocks the first write under `docs_template/_Store/01_LAW/` or `docs/agent/01_LAW/` until

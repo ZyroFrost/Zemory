@@ -1,5 +1,5 @@
 ---
-version: 16
+version: 17
 lang: vi
 ---
 # Rule_Gate_79_HarnessEdit — Sửa HS phải được người dùng cho phép; luật mà vi phạm không đảo được thì phải có chốt máy
@@ -40,11 +40,11 @@ repo không bao giờ sửa bản chép.
 6. Luật kèm hook của nó, hiến pháp (khung trên HS, hoặc `Cons.md` của repo giữ HS) và mã canh giữ chúng được sửa ở một nhánh và một
    thư mục riêng, không bao giờ ở nhánh chính, và nộp một lần khi xong cả việc (cách làm: `Skill_Harness_RuleGate` §7). App kiểm bằng
    máy, rồi một agent ẩn chỉ đọc được, đối chiếu với lời người dùng gõ: họ có quyết việc này không, có làm quá lời họ không, có mở
-   lỗ nào không. Đạt ⇒ app gộp và đưa mọi repo lên bản mới. Không đạt ⇒ lý do về bằng thư, agent sửa tiếp trong thư mục đó; quá ba
-   lần thì để riêng và báo người dùng một dòng. Không có lời của họ ⇒ nằm lại đó làm đề xuất. Đạt nhưng agent ẩn chưa đủ chắc ⇒ thư
+   lỗ nào không. Đạt ⇒ app gộp và đưa mọi repo lên bản mới. Không đạt ⇒ lý do về bằng thư, agent sửa tiếp trong thư mục đó; tới lần
+   thứ ba không đạt thì app để riêng và báo người dùng một dòng. Không có lời của họ ⇒ nằm lại đó làm đề xuất. Đạt nhưng agent ẩn chưa đủ chắc ⇒ thư
    mang đúng một câu hỏi: agent đưa nguyên văn câu đó cho người dùng ở dòng cuối câu trả lời, họ đáp rồi thì chạy
    `zemory gates answer <id>`: đồng ý thì gộp, không thì để riêng. Ngoài ra người dùng không phải bấm gì,
-   không bị hỏi gì; họ muốn bỏ một thay đổi đã gộp thì agent gỡ ra cũng bằng đường này. Agent không bao giờ tự gộp thay đổi như vậy, không bao giờ tự viết kết quả chấm.
+   không bị hỏi gì; họ muốn bỏ một thay đổi đã gộp thì agent gỡ ra cũng qua lượt chấm này, bằng `zemory gates undo <id>`. Agent không bao giờ tự gộp thay đổi như vậy, không bao giờ tự viết kết quả chấm.
 7. Bản nộp phải đủ ngay lần đầu, để một thay đổi chỉ bị trả vì lỗi của chính nó. Một việc mang đúng một quyết định của người dùng:
    thay đổi điều luật đòi hỏi không bao giờ đi chung với việc dịch, dọn chữ hay dời chữ. Phần nào đổi nghĩa vụ thì đi kèm lời của
    chính người dùng cho đúng phần đó: tìm trong phiên này và, qua Global Memory, trong các phiên khác của họ, rồi nộp kèm dưới dạng
@@ -74,7 +74,7 @@ repo không bao giờ sửa bản chép.
 
 ## Máy kiểm
 - Luật, hiến pháp hay mã canh giữ (Do 6): guard chặn mọi lần ghi, dời, xoá chúng ở ngoài thư mục riêng, và mọi lệnh merge, cherry-pick,
-  revert, reset cứng kéo chúng vào; chốt lúc commit từ chối commit mang chúng. Phần nào lọt vào mà chưa ai đọc thì không đi đâu cả:
+  revert, reset cứng kéo chúng vào; ở ngoài thư mục đó, chốt lúc commit từ chối commit mang chúng. Phần nào lọt vào mà chưa ai đọc thì không đi đâu cả:
   `zemory sync` giữ lại các bộ mang nó và nêu tên, push bị chặn, tới khi nó được nộp hoặc được trả về đúng bản đã đọc. Chỉ app mở lượt
   chấm và ghi sổ lượt chấm. Câu đáp cho câu hỏi của nó chỉ tính khi chính người dùng gõ: lúc câu hỏi đó là câu cuối cùng họ được hỏi,
   hoặc có kèm mã của nó. Không cờ, không câu trích nào mở được các chốt này; `zemory gates off` thì được, cho ngày chính cổng bị hỏng,
@@ -89,12 +89,12 @@ repo không bao giờ sửa bản chép.
   revert, reset cứng kéo thay đổi của phần đó vào, và `zemory gates learn` lên phần đó. Chốt lúc commit hỏi lại y như vậy với những
   gì commit mang theo, bất kể cái gì đã ghi. Không cờ nào mở được hai chốt này. Chặn là để nhắc: một dòng nêu tên phần
   đó và trích trong ngoặc kép câu họ gõ cho chính phần đó thì lệnh cũ chạy tiếp. Lệnh chung, lời của việc khác, câu hỏi, lời từ
-  chối hay đã rút lại thì không. Câu trả lời cuối nêu phần đã sửa kèm câu trích. Không hỏi tới: `shell_floor.json` (số version do lượt
+  chối hay đã rút lại thì không. Sau dòng như vậy, câu trả lời cuối nêu phần đã sửa kèm câu trích. Không hỏi tới: `shell_floor.json` (số version do lượt
   phát hành khung nâng), và cửa sổ lệnh không do agent chạy (Do 1, 2).
-- HS ở ngoài thư mục riêng đó và các file harness kể trên còn cần cờ dùng một lần `.allow-docs-write`, chỉ tạo khi người dùng đã cho phép (Do 1, 2).
+- HS ở ngoài thư mục riêng đó và các file harness kể trên còn cần cờ dùng một lần `.allow-docs-write`, agent chỉ tạo khi người dùng đã cho phép (Do 1, 2).
 - Cửa lời nói của guard (`reply-door.cjs`, trước mỗi lệnh) và hook Stop (cuối lượt, một lần) chặn dòng nói người dùng đã duyệt, giao hay
   chốt mà không trích câu họ đã gõ: câu trích được tìm trong phiên này, trong lựa chọn ở hộp câu hỏi, và ở phiên mà dòng đó hay lá thư
-  chuyển lời nêu tên. Câu hỏi, câu điều kiện, câu phủ định và câu nằm trong ngoặc kép không tính. Không có cờ; viết lại dòng đó thì qua. Máy chỉ
+  chuyển lời nêu tên. Câu hỏi, câu điều kiện, câu phủ định và câu nằm trong ngoặc kép không tính. Không có cờ; viết lại dòng đó cho đúng thì qua: trích câu họ đã gõ, hoặc rút lời lại. Máy chỉ
   kiểm câu trích có thật, không xét câu đó có đúng là duyệt việc ấy không: phần đó người dùng đọc (Do 5).
 - Do 3, 4; judgment: ai viết một câu trong plan hay luật, và vi phạm nào không đảo được, đọc từ lịch sử và luật; `zemory gates` (`Rule_Gate_73_GateEveryRule`) đếm chốt của luật.
 

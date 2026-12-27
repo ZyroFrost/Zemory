@@ -1,5 +1,5 @@
 ---
-version: 24
+version: 25
 lang: vi
 ---
 # Rule_Gate_83_HarnessFromStore — Repo dùng bản chép harness của mình; thay đổi trên HS do phiên của loại luật đó làm
@@ -27,7 +27,7 @@ mà khung chừa cho nó.
    a. phần đó sai hay thiếu cho mọi repo dùng nó ⇒ hỏi người dùng (một câu hỏi viết rõ thay đổi, `Rule_Gate_79_HarnessEdit`).
       Được duyệt ⇒ phiên mà bước 7 chỉ ra sửa phần đó trên HS và nâng `version`, commit chỉ các đường dẫn của mình, dựng lại các bộ
       đã tụt sau, và đưa mọi repo mang phần đó lên bản mới, nhắn các phiên đang mở ở đó (`Skill_Harness_RuleGate` §7); luật hoặc khung thì đi
-      qua cổng chấm, và app làm mọi việc sau đó (`Rule_Gate_79_HarnessEdit` mục 6). Một lần
+      qua cổng chấm, và khi đạt thì app, không phải phiên, gộp nó, dựng lại các bộ và đưa các repo lên bản mới (`Rule_Gate_79_HarnessEdit` mục 6). Một lần
       sync báo một bộ chờ đường dẫn HS của phiên khác ⇒ phiên đó commit hoặc nộp chúng; các đường dẫn đó không bao giờ bị một phiên
       không viết chúng commit, hoàn lại hay lắp.
    b. chỉ repo này cần khác ⇒ một phần của riêng nó: một điều hiến pháp riêng nằm ở `01_LAW/_Cons/Cons_<Gate|Keys|Core>_1NN_<Name>/`
@@ -42,12 +42,12 @@ mà khung chừa cho nó.
       (bước 3a), không bao giờ giao cho phiên zemory;
    b. luật chung, cấp cao (`01_Harness` tới `04_Writing`, guard và các hook của nó, khung hiến pháp, `Skill_Harness_*`) - phiên
       zemory làm;
-   c. phiên zemory đang bận - một phiên không có việc đang chạy nhận làm ("rảnh" là phiên không có việc);
+   c. phiên zemory đang bận - một phiên không có việc đang chạy nhận làm ("rảnh" là phiên không có việc đang chạy);
    d. không phiên nào rảnh - phiên hỏi xếp lịch và tự làm.
    Mọi lần giao cần lời của người dùng giao việc cho phiên nhận bằng tên (`Rule_Gate_61_HookSafetyNet` Do 6); tin nhắn xin việc
    không bao giờ bị chặn, và phiên nhận được tin mà không có lời đó thì trả lại ngay. Lỗi trong code của chính zemory là việc của
    zemory.
-8. Một luật cho mọi repo mà phiên khác chuyển lời người dùng tới ⇒ phiên của repo giữ HS làm; thay đổi chỉ phục vụ một repo thì ở
+8. Một luật cho mọi repo mà phiên khác chuyển lời người dùng tới ⇒ phiên của repo giữ HS làm (bước 7b; khi phiên đó bận thì theo bước 7c và 7d); thay đổi chỉ phục vụ một repo thì ở
    lại repo đó.
 9. Phiên của repo giữ HS không bao giờ sync hay commit một bộ vào repo khác thay cho nó, và không bao giờ ghi "repo X chưa sync"
    vào sổ của mình: mỗi repo tự sync.
@@ -78,7 +78,7 @@ mà khung chừa cho nó.
   store" của cổng đỏ khi một bộ tụt sau.
 - Hai lần sync không bao giờ cùng ghi một thư mục: lần dựng bộ và mỗi lượt repo giữ một khoá trong `.harness-state/`; lần sync gặp
   lần khác đang ghi thì chờ, rồi dừng và nêu tên bên giữ, không ghi gì.
-- Do 1, 2, 4, 6, 7, 8; judgment: phiên đọc bản nào, khung để trống chỗ nào, khung thiếu gì, và phiên nào làm việc HS, đọc từ việc đã làm và lời người dùng.
+- Do 1, 2, 4, 7, 8; judgment: phiên đọc bản nào, khung để trống chỗ nào, khung thiếu gì, và phiên nào làm việc HS, đọc từ việc đã làm và lời người dùng.
 - Guard của `Rule_Gate_10_DestructiveOps` chặn lần sửa xoá số của một luật, nên phần đã rút vẫn giữ số (Do 5); guard của `Rule_Gate_44_RepoScope` chặn lệnh zemory ghi vào repo khác từ phiên này, kể cả một lần sync làm hộ repo đó (Do 9).
 - Do 6; no duty: câu này nói sổ việc nằm ngoài luật.
 

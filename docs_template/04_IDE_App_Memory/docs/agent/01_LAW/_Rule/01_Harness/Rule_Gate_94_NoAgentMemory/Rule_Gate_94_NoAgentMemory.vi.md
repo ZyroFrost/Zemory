@@ -1,11 +1,11 @@
 ---
-version: 6
+version: 7
 lang: vi
 ---
 # Rule_Gate_94_NoAgentMemory — Không ghi gì vào memory của agent; bài học vào harness
 
 ## Luật là gì
-Agent không bao giờ ghi vào thư mục memory của chính nó (Claude Code: `~/.claude/projects/<project>/memory/`, cùng mục lục
+Agent không bao giờ ghi vào thư mục memory của chính nó (Claude Code: `~/.claude/projects/<project>/memory/` của bất kỳ project nào, cùng mục lục
 `MEMORY.md`). Memory đó là chữ agent có thể đọc hoặc không, không hook hay cổng nào đứng sau: bài học để ở đó mất ngay lần đầu
 không được đọc. Bài học, luật, sở thích sống trong harness, nơi nó có nhà và có chốt máy: luật trong HS kèm hook, skill, slot,
 hoặc docs của chính repo.
@@ -28,7 +28,7 @@ hoặc docs của chính repo.
 5. Thư mục memory của chính project còn tồn tại (`~/.claude/projects/<project>/memory/`) ⇒ chuyển nó, một lần: chép sang
    `agent-memory-<ngày>/` ở chỗ chuẩn `data/` của repo để bản chép (APP `data/snapshots/`, DEPT `data/adhoc/`) · đọc trọn từng file · xếp từng bài học theo bước 1 vào một bảng (file · nhà · thêm / gộp vào
    món nào / bỏ · lý do) · trình bảng cho người dùng · ghi phần được duyệt (HS theo `Rule_Gate_83_HarnessFromStore`, docs của repo
-   bằng tay) · xoá thư mục (`Rule_Gate_10_DestructiveOps`). Câu nói nguyên văn của người dùng không vào HS; nó vào dữ liệu train của
+   bằng tay) · xoá thư mục (`Rule_Gate_10_DestructiveOps`). Câu nói nguyên văn của người dùng không bao giờ được chép vào HS; bài học của câu đó vẫn về nhà của nó theo bước 1. Câu nguyên văn thì vào dữ liệu train của
    cửa nhắc khi có.
 
 ## Ví dụ
@@ -39,7 +39,7 @@ hoặc docs của chính repo.
 ## Máy kiểm
 - Chốt memory (`zemory hook memory-guard`, PreToolUse trên `Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell`, cài theo máy
   bằng `zemory hook install`) chặn tool ghi file nhắm vào thư mục `.claude/projects/<p>/memory/` và lệnh shell nêu thư mục đó
-  mà có ghi (chuyển hướng · chép · dời · cmdlet ghi · sửa tại chỗ). Đọc và xoá thì qua (xoá thuộc `Rule_Gate_10_DestructiveOps`).
+  mà ghi vào đó (chuyển hướng · chép hoặc dời vào đó · cmdlet ghi · sửa tại chỗ). Đọc, chép ra ngoài và xoá thì qua (xoá thuộc `Rule_Gate_10_DestructiveOps`).
   Không có cờ nào cho phép ghi (Do 1).
 - `zemory hook install` cũng đặt `autoMemoryEnabled: false` trong `~/.claude/settings.json`.
 - `zemory gates` báo đỏ máy chưa cài chốt memory (Do 4).

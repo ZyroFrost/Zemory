@@ -1,16 +1,16 @@
 ---
 id: Rule_92
 name: name-grammar
-version: 7
+version: 8
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_29_CodeLanguage, Rule_Gate_85_ProposeChecked, Root_136_Principles, Skill_Harness_Structure]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar @v7 #208689a814e5
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_92_NameGrammar @v8 #4073671ef89a
 ---
 # Rule_Gate_92_NameGrammar — Every name on HS follows a declared pattern
 
 ## What
-Every thing that carries a name on HS follows one pattern from the table below: shelf · layer · chapter · part · folder and file
+Every thing that carries a name on HS (the harness store, which lives only in zemory) follows one pattern from the table below: shelf · layer · chapter · part · folder and file
 inside a part · set · the `name:` field. A name no pattern covers is not invented: the person who gave the task fixes the pattern
 first. The table is the one source; the machine reads the same table from `backend/src/docs/harness-names.ts`, and the two agree.
 
@@ -23,7 +23,7 @@ first. The table is the one source; the machine reads the same table from `backe
 1. Look up the table. The thing has a pattern ⇒ name it by that pattern.
 2. No pattern fits ⇒ stop, propose a name built on the closest pattern, and ask the person who gave the task to fix it. Once
    fixed, the pattern is added to this table and to `harness-names.ts` in the same change.
-3. Every name we choose is plain ASCII English (`Rule_Gate_29_CodeLanguage`). A name forced by a tool or an operating system is
+3. Every name we choose is made of English words in plain ASCII (law `Rule_Gate_29_CodeLanguage`); a word of another language written in ASCII is not English (`Backup`, not `SaoLuu`). A name forced by a tool or an operating system is
    kept exactly as the tool writes it.
 
 ### Pattern table
@@ -39,7 +39,7 @@ first. The table is the one source; the machine reads the same table from `backe
 | skill | `Skill_<Family>_<Name>`; family = the kind of product the skill makes: `Doc` · `Harness` · `Task` · `PBI` · `App` · `Db` · `Frame` · `Own`; `Dev` = the way of doing code work in any product; `Machine` = a skill of the whole machine, owned by no repo (`machine: true`, installed into `~/.claude/skills`) |
 | host | `_Host/<GUI\|IDE\|CLI>` |
 | set | `<NN>_<Host>_<Structure>_<Tier>` |
-| `<Name>` inside a part name | PascalCase ASCII; may open with a digit of the thing it names (`01Raw`) |
+| `<Name>` inside a part name | PascalCase ASCII English; may open with a digit of the thing it names (`01Raw`) |
 | `name:` field | kebab-case; the slot of one file = the file's own name (`.env`) |
 | skill name on a host | kebab-case forced by Agent Skills (`doc-write-docx`), generated from the part name |
 | files of a part | `<Part>.md` · `<Part>.vi.md` · `gate.json` · `hook.cjs` · `Cons.md` (constitution frame) |

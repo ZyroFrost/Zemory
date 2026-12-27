@@ -2,11 +2,11 @@
 id: Rule_34
 aka: 02-34
 name: docs-follow-change
-version: 11
+version: 12
 kind: judgment
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Gate_79_HarnessEdit]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange @v11 #e289a3f3e664
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_34_DocsFollowChange @v12 #49e4af784b27
 ---
 # Rule_Gate_34_DocsFollowChange — Docs change in the same change as the thing they describe
 
@@ -20,7 +20,7 @@ missing, because people trust it.
 ## Do
 1. In the same change, update every doc that describes the thing: the plan when a design changes, `05_CHANGES` once the change is
    confirmed, `04_TODO` under `Rule_Gate_38_TodoDoor`, the guide shown in the product.
-2. Edit the `.md` file itself, in its right role; a search index (if any) is rebuilt from the files, never written back.
+2. Edit the `.md` file itself, in its right role; a search index (if any) is rebuilt from the files, never written back into them.
 3. The repo's harness copy is not the repo's doc to edit: a change to a law, slot or skill goes through
    `Rule_Gate_83_HarnessFromStore`.
 4. End of session: go through the list in `Skill_Harness_SessionClose`.
@@ -30,7 +30,7 @@ missing, because people trust it.
 ## Example
 - Situation: a report app has a "Guide" page listing the kinds of alerts; the agent just removed one kind in the code.
 - ✗ Wrong: change only the code; the guide still says "9 kinds", people look for the one that is gone and think the app is broken.
-- ✓ Right: in the same change, update the guide page and write the changelog entry.
+- ✓ Right: in the same change, update the guide page; write the changelog entry once the change is confirmed (Do 1).
 
 ## Check
 - conform reds a folder tree that differs from the repo's assembled structure; the other points are judgment.

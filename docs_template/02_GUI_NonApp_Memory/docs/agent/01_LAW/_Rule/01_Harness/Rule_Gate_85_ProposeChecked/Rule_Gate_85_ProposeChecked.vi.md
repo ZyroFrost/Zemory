@@ -1,11 +1,11 @@
 ---
-version: 14
+version: 15
 lang: vi
 ---
 # Rule_Gate_85_ProposeChecked — Dò HS trước khi đề xuất phần mới; sửa một phần có sẵn khi nó nhận được
 
 ## Luật là gì
-Trước khi bất kỳ ai đề xuất một luật, điều hiến pháp, slot, khung hay skill mới, họ dò HS tìm một phần đã nói điều đó hoặc chứa
+Trước khi bất kỳ ai đề xuất một luật, điều hiến pháp, slot, khung hay skill mới, họ dò HS (harness store) tìm một phần đã nói điều đó hoặc chứa
 được nó. Phần mới chỉ được đề xuất khi không phần nào có sẵn nhận được. Thêm một luật vào một phần có sẵn cũng phải dò như vậy.
 Một luật hay một cổng còn được cân với các ca thật trong Global Memory, để nó đáp đúng chuyện đã xảy ra và không chặn điều gì
 người dùng đã yêu cầu.
@@ -22,16 +22,16 @@ người dùng đã yêu cầu.
 3. Chỉ khi không phần nào nhận được ⇒ đề xuất phần mới.
 4. Đề xuất nêu các phần đã cân và vì sao từng phần không nhận được. Phần mới liệt chúng trong phần đầu file:
    `checked: [<phần có sẵn>, …]`.
-5. `Rule_Gate_83_HarnessFromStore` vẫn áp: người dùng duyệt, và phiên mà bước 7 của luật đó chỉ ra viết phần đó.
+5. `Rule_Gate_83_HarnessFromStore` vẫn áp, cho phần mới cũng như cho thay đổi một phần có sẵn (Do 2, Do 7): người dùng duyệt, và phiên mà bước 7 của luật đó chỉ ra viết nó.
 6. Slot hay template structure mới ⇒ cân các slot có sẵn theo ĐƯỜNG DẪN và theo LOẠI FILE, không theo tên
-   (`Skill_Harness_Structure` §5). Slot mới nói trong chữ của nó luật riêng nào tách nó khỏi từng slot nó chồng lên.
+   (`Skill_Harness_Structure` §5). Slot mới nói trong chữ của nó luật riêng nào tách nó khỏi từng slot nó chồng lên, dù theo đường dẫn hay theo loại file.
 7. Thêm một luật vào một phần có sẵn ⇒ dò như trên trước, qua các luật và các skill gắn với phần đó. Rồi, trong phần đó:
    `checked:` nêu thứ đã cân · `version` tăng · skill nêu dưới `## Implements` luật hay khung nó thi hành (chưa luật nào giữ
    nghĩa vụ mới ⇒ đề xuất nó thành một luật, `Rule_Gate_86_LawLayersAgree`) · mọi phép kiểm có nhãn trong script của skill được
    nêu tên trong chữ của một skill.
 8. Luật mới, sửa một luật hay cổng mới ⇒ dò Global Memory và sổ trước khi đề xuất, tìm các ca thật nó đụng tới (cách dò:
    `Skill_Harness_RuleGate` §1). Đề xuất liệt các ca đó kèm repo và ngày. Cổng sẽ chặn một ca người dùng đã yêu cầu thì không đề
-   xuất; ca mà một thay đổi đã ghi sổ đóng rồi thì không cần phần mới.
+   xuất; ca mà một thay đổi đã ghi sổ đóng rồi thì không cần thêm gì mới.
 
 ## Ví dụ
 - Tình huống: một repo phòng ban muốn có luật "không bao giờ sửa stored procedure trong DB nguồn".

@@ -1,11 +1,11 @@
 ---
 id: Rule_83
 name: harness-from-store
-version: 24
+version: 25
 checked: [Rule_Gate_79_HarnessEdit, Rule_Gate_85_ProposeChecked, Rule_Gate_61_HookSafetyNet, Rule_Gate_50_Git, Skill_Harness_RuleGate]
 kind: action
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v24 #f7576743bb65
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_83_HarnessFromStore @v25 #dc16b24b6cfe
 ---
 # Rule_Gate_83_HarnessFromStore — A repo uses its copy of the harness; a change on HS is made by the session its kind of law belongs to
 
@@ -31,7 +31,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
    a. the part is wrong or missing for every repo that uses it ⇒ ask the requester (one question with the change written out,
       `Rule_Gate_79_HarnessEdit`). Approved ⇒ the session step 7 names edits the part on HS with its `version` raised, commits
       only its own paths, rebuilds the sets that fell behind, and brings every repo that carries the part up to it, messaging the
-      sessions open there (`Skill_Harness_RuleGate` §7); a law or a frame goes through its review, and the app does all that follows
+      sessions open there (`Skill_Harness_RuleGate` §7); a law or a frame goes through its review, and once it passed the app, not the session, merges it, rebuilds the sets and brings the repos up
       (`Rule_Gate_79_HarnessEdit` Do 6). A sync that says a set waits on HS paths of another
       session ⇒ that session commits them or hands them in; the paths are never committed, reverted or assembled by a session that did not write them.
    b. only this repo needs it different ⇒ a part of its own: an article of its own constitution goes in
@@ -46,12 +46,12 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
       repo's session makes it itself (step 3a), never hands it to the zemory session;
    b. a shared, high-level law (`01_Harness` to `04_Writing`, the guard and its hooks, a constitution frame, a `Skill_Harness_*`)
       - the zemory session makes it;
-   c. the zemory session busy - a session with no work running takes it ("free" is a session that has no work);
+   c. the zemory session busy - a session with no work running takes it ("free" is a session with no work running);
    d. none of them free - the asking session schedules it and makes it itself.
    Every hand-over needs the requester's words giving the work to the receiving session by name (`Rule_Gate_61_HookSafetyNet` Do 6);
    a message asking for it is never blocked, and a session that receives one without those words hands it back at once. A fault
    in zemory's own code is zemory's to fix.
-8. A law for every repo that another session relays in the person's words ⇒ the session of the repo that keeps HS makes it;
+8. A law for every repo that another session relays in the person's words ⇒ the session of the repo that keeps HS makes it (step 7b; when it is busy, steps 7c and 7d apply);
    a change that serves one repo only stays with that repo.
 9. The session of the repo that keeps HS never syncs or commits a set into another repo on its behalf, and never records
    "repo X has not synced" in its own ledger: each repo syncs itself.
@@ -82,7 +82,7 @@ a copy that differs from HS. A change is made on HS itself, once the requester a
   is up to date with the store" is red while a set is behind.
 - Two syncs never write one folder at once: the set rebuild and each repo pass hold a lock in `.harness-state/`; a sync that
   meets another one writing waits, then stops and names the holder, writing nothing.
-- Do 1, 2, 4, 6, 7, 8; judgment: which copy a session reads, what a frame leaves blank, what a frame lacks, and which session does HS work, are read from the work and the person's words.
+- Do 1, 2, 4, 7, 8; judgment: which copy a session reads, what a frame leaves blank, what a frame lacks, and which session does HS work, are read from the work and the person's words.
 - The guard of `Rule_Gate_10_DestructiveOps` blocks an edit that removes a law number, so a retired part keeps its number (Do 5); the guard of `Rule_Gate_44_RepoScope` blocks a zemory command that writes into another repo from this session, a sync run on that repo's behalf included (Do 9).
 - Do 6; no duty: it says the ledgers are outside the law.
 

@@ -2,17 +2,17 @@
 id: Rule_38
 aka: 02-38
 name: todo-door
-version: 19
+version: 20
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_34_DocsFollowChange, Rule_Gate_83_HarnessFromStore]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v19 #389a45fd5b8b
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_38_TodoDoor @v20 #b7913de7b73b
 ---
 # Rule_Gate_38_TodoDoor — The TODO ledger: the way in and the way out
 
 ## What
 `04_TODO` holds only work that cannot be done right now. An agent never adds an item on its own: it asks first. A finished item
-leaves the ledger in the same turn. This is the only law about the TODO ledger; other files point here.
+is removed from the ledger or marked done in the same turn. This is the only law about the TODO ledger; other files point here.
 
 ## When
 - An agent is about to add an item to `04_TODO`.
@@ -20,7 +20,7 @@ leaves the ledger in the same turn. This is the only law about the TODO ledger; 
 
 ## Do
 1. Work within reach ⇒ do it now and write `05_CHANGES`; do not park it in `04_TODO`.
-2. Want a new item? Ask one question with the proposal; write it only once approved (then create the flag `.allow-todo`). A
+2. Want a new item? Ask one question with the proposal; write it only once approved (create the flag `.allow-todo` before the write). A
    proposal never waits in the ledger.
 3. An item is finished ⇒ in the same turn: measure it again (`Rule_Gate_11_VerifyClaims`), write `05_CHANGES`, remove it from
    `04_TODO` or mark it done for `zemory archive`.

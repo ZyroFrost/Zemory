@@ -2,10 +2,10 @@
 id: Rule_35
 aka: 02-35
 name: one-home
-version: 17
+version: 18
 kind: judgment
 code: 01_Harness
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_35_OneHome @v17 #cfde0743250f
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_35_OneHome @v18 #a52c0020586f
 ---
 # Rule_Gate_35_OneHome — One thing, one home
 
@@ -30,8 +30,8 @@ calculation. Everything else points to it.
 6. Screens: one function, one screen (or report page) plus filters. A filter only chooses rows, never changes the calculation;
    a new way of calculating ⇒ its own screen.
 7. Queries (SQL · DAX · M): each has a name, sits in the repo's query set (a structure slot) and is called by name, never written
-   inline. A repo with old inline queries only lowers their count. Keeping one inline asks the person first: on their word,
-   the one-use flag `.allow-one-home` lets that one write through.
+   inline. A repo with old inline queries only lowers their count. Keeping a new one inline asks the person first: on their word,
+   create the one-use flag `.allow-one-home`, which lets that one write through.
 8. No register or manifest that repeats what folder names already say: the folder is the one source.
 9. A task with several possible ways keeps ONE way that works everywhere; the others are removed fully — code, words in both
    dictionaries, tests, and data they wrote outside. A way that runs on its own and asks nobody to choose is not a second way.
@@ -47,7 +47,7 @@ calculation. Everything else points to it.
   SQL in `.exec()` · `.all()` · `.get()` · `.run()` · `.query()` · `.execute()` · `.raw()`, or such a literal kept in a variable
   that one of them is given; the person's word clears it with the one-use flag `.allow-one-home`. The other points are
   judgment (Do 7).
-- Do 1-6, 8, 9; judgment: whether a thing already exists, one concept keeps one name, a key holds for the whole system, a piece is copied, a screen repeats a function, a register repeats folders or two ways remain, is read from the whole repo; no tool call shows it.
+- Do 1-3, 5, 6, 8, 9; judgment: whether a thing already exists, one concept keeps one name, a key holds for the whole system, a piece is copied, a screen repeats a function, a register repeats folders or two ways remain, is read from the whole repo; no tool call shows it.
 - Do 4; no duty: it lists the names the law leaves out.
 
 ## Links

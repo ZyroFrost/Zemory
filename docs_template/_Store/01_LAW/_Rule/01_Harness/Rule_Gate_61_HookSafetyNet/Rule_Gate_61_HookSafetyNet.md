@@ -2,7 +2,7 @@
 id: Rule_61
 aka: 02-61
 name: hook-safety-net
-version: 35
+version: 36
 checked: [Rule_Gate_82_MailGate, Rule_Gate_10_DestructiveOps, Rule_Gate_44_RepoScope, Rule_Gate_79_HarnessEdit, Rule_Gate_73_GateEveryRule]
 kind: action
 code: 01_Harness
@@ -29,7 +29,7 @@ already given, in this session or in another one quoted verbatim (Do 6), or one 
    relayed verbatim (Do 6), that covers the action, and never reuse it for anything else. Secrets have no flag.
 4. Already approved before acting ⇒ create the flag BEFORE the action. An approval covers what it names: a wider action, another
    file or another recipient than the one approved is not covered and is asked about.
-5. Blocks that ask no permission are cleared by doing the work right, not by asking: read the file first, a one-time reminder
+5. Blocks that ask no permission are cleared by doing the work right, not by asking: a block that says to read a file first, a one-time reminder
    (retry the same call), a block that says it has no flag, and the laws on how a thing is written or finished (`Rule_Gate_01` · `02` · `04` · `11` · `24` · `27` ·
    `29` · `31` · `34` · `59` · `63` · `73` · `84` · `85` · `86` · `89` · `92` · `94` · `95` · `96` · `97` · `98` · `99` · `100` · `101` · `102` · `104`;
    every law whose block has no flag at all).

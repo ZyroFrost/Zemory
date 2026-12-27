@@ -1,11 +1,11 @@
 ---
 id: Rule_79
 name: harness-edit
-version: 16
+version: 17
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_61_HookSafetyNet, Rule_Gate_73_GateEveryRule, Rule_Gate_83_HarnessFromStore, Rule_Keys_107_LawsGuideHooksCatch, Skill_Harness_RuleGate]
-from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v16 #00dcb86b31ba
+from: _Store/01_LAW/_Rule/01_Harness/Rule_Gate_79_HarnessEdit @v17 #2460d28638ac
 ---
 # Rule_Gate_79_HarnessEdit — Changing HS needs the requester's approval; a law whose breach cannot be undone needs a machine check
 
@@ -47,11 +47,11 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
    change on a branch and in a folder of their own, never on the main branch, and are handed in once, when the whole change is
    done (how: `Skill_Harness_RuleGate` §7). The app checks it, then a hidden agent that can only read holds it against what the
    requester typed: did they decide this, does it do more than they said, does it open a hole. Passed ⇒ the app merges it and
-   brings every repo up. Not passed ⇒ the reason comes by letter and the agent fixes it in the same folder; after three times it
-   is set aside and the requester is told in one line. No words of theirs ⇒ it stays there as a proposal. Passed, but the reader
+   brings every repo up. Not passed ⇒ the reason comes by letter and the agent fixes it in the same folder; the third time it is
+   not passed, the app sets it aside and tells the requester in one line. No words of theirs ⇒ it stays there as a proposal. Passed, but the reader
    is not sure enough of it ⇒ the letter holds one question: the agent puts it to the requester word for word, as the last line of a
    reply, and once they answered runs `zemory gates answer <id>`: a yes merges it, a no sets it aside. The requester
-   presses nothing and is asked nothing else; when they want a merged change out, the agent takes it out the same way. The agent
+   presses nothing and is asked nothing else; when they want a merged change out, the agent takes it out through the same review, with `zemory gates undo <id>`. The agent
    never merges such a change itself and never writes a verdict.
 7. A hand-in is whole the first time, so that a change comes back only for a fault of its own. One work carries one decision of
    the requester: a change of what a law demands never rides in a work that translates, tidies or moves text. Every part whose
@@ -87,7 +87,7 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
 
 ## Check
 - A law, a constitution or guard code (Do 6): the guard blocks a write, move or delete of one outside its own folder, and a merge,
-  cherry-pick, revert or hard reset that brings one in; the commit hook refuses a commit that carries one. One that came in unread
+  cherry-pick, revert or hard reset that brings one in; outside that folder the commit hook refuses a commit that carries one. One that came in unread
   goes nowhere: `zemory sync` holds back the sets that carry it and names it, and a push is blocked, until it is handed in or put
   back as it was read. Only the app starts a review and writes its ledger. The answer to its question counts only as the
   requester typed it: while that question was the last one put to them, or with the code it carries. No flag and no quoted words
@@ -104,14 +104,14 @@ folders follow `Rule_Gate_83_HarnessFromStore`: the repo never changes its copie
   they have not decided, a merge, cherry-pick, revert or hard reset that brings one in, and `zemory gates learn` on it. The
   commit hook asks the same of what a commit carries, whatever wrote it. No flag opens either one. The block is a reminder: one line
   that names the part and quotes, in double quotes, the words they typed for that very part lets the same call go on. A broad
-  order, words on other work, a question, a refusal or words taken back do not. The last reply names the part changed with that
+  order, words on other work, a question, a refusal or words taken back do not. After such a line, the last reply names the part changed with that
   quote. Not asked: `shell_floor.json`
   (version numbers the frame's release raises), and a terminal no agent runs (Do 1, 2).
-- HS outside such a folder and the other harness files above also need the one-use flag `.allow-docs-write`, made only when the requester has
+- HS outside such a folder and the other harness files above also need the one-use flag `.allow-docs-write`, which the agent makes only when the requester has
   approved (Do 1, 2).
 - The reply door of the guard (`reply-door.cjs`, before each call) and the Stop hook (at the end of the turn, once) block a line that says the
   person approved, gave or settled something and quotes no words they typed: the quote is looked up in this session, in the picks of its question dialogs, and in the
-  session the line or a relayed letter names. A question, a condition, a denial and a quoted sentence are no claim. No flag; the line written again passes. The machine checks that the
+  session the line or a relayed letter names. A question, a condition, a denial and a quoted sentence are no claim. No flag; the line passes once it is written again the right way: with their words quoted, or with the claim taken back. The machine checks that the
   words exist, never that they approve that very thing: the person reads that (Do 5).
 - Do 3, 4; judgment: who wrote a sentence of a plan or a law, and which breach cannot be undone, are read from the history and the law; `zemory gates` (`Rule_Gate_73_GateEveryRule`) counts the checks a law has.
 

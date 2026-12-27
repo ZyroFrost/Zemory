@@ -1,11 +1,11 @@
 ---
-version: 2
+version: 3
 lang: vi
 ---
 # Rule_Gate_103_LawSpecFirst — Đọc quy cách luật trước khi đụng vào luật
 
 ## Luật là gì
-Quy cách luật (`Skill_Harness_RuleGate` §0) nói luật chứa gì và viết thế nào. Mọi agent đọc trọn quy cách trước khi đụng vào
+Quy cách luật (`Skill_Harness_RuleGate` §0) nói luật chứa gì và viết thế nào. Mọi agent đọc trọn skill đó trước khi đụng vào
 một luật hay một khung hiến pháp. Luật này đứng trên mọi luật khác về việc viết luật.
 
 ## Khi nào áp
@@ -21,7 +21,7 @@ một luật hay một khung hiến pháp. Luật này đứng trên mọi luậ
 ## Ví dụ
 - Tình huống: agent được giao rút ngắn một luật dài.
 - ✗ Sai: cắt câu thẳng trong file luật mà không đọc quy cách; mất nghĩa vụ và ví dụ.
-- ✓ Đúng: đọc quy cách, chuyển cách làm sang skill, giữ mọi nghĩa vụ trong luật, trình bảng trước khi ghi.
+- ✓ Đúng: đọc quy cách, chuyển cách làm sang skill, giữ mọi nghĩa vụ trong luật, trình bảng mà quy cách yêu cầu trước khi ghi.
 
 ## Máy kiểm
 - Chốt đọc trước (read-first) chặn lần ghi đầu dưới `docs_template/_Store/01_LAW/` hoặc `docs/agent/01_LAW/` tới khi

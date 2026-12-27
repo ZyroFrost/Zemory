@@ -1,7 +1,7 @@
 ---
 id: Rule_85
 name: propose-checked
-version: 14
+version: 15
 kind: action
 code: 01_Harness
 checked: [Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact, Rule_Keys_62_DesignChangeApproval, Rule_Gate_86_LawLayersAgree, Rule_Gate_11_VerifyClaims, Skill_Harness_RuleGate]
@@ -9,7 +9,7 @@ checked: [Rule_Gate_83_HarnessFromStore, Rule_Keys_80_SharedChangeImpact, Rule_K
 # Rule_Gate_85_ProposeChecked — Search HS before proposing a new part; amend an existing part when it fits
 
 ## What
-Before anyone proposes a new law, constitution article, slot, frame or skill, they search HS for a part that already says it
+Before anyone proposes a new law, constitution article, slot, frame or skill, they search HS (the harness store) for a part that already says it
 or can hold it. A new part is proposed only when nothing existing can take it. Giving an existing part a new law takes the same
 search. A law or a gate is also weighed against the real cases in Global Memory, so it answers what happened and blocks
 nothing the person asked for.
@@ -26,16 +26,16 @@ nothing the person asked for.
 3. Only when no part can take it ⇒ propose a new part.
 4. The proposal names the parts that were weighed and says why each cannot take it. A new part lists them in its header:
    `checked: [<existing part>, …]`.
-5. `Rule_Gate_83_HarnessFromStore` still applies: the requester approves, and the session its step 7 names writes the part.
+5. `Rule_Gate_83_HarnessFromStore` still applies, to a new part and to a change of an existing part (Do 2, Do 7) alike: the requester approves, and the session that law's step 7 names writes it.
 6. A new slot or structure template ⇒ weigh the existing slots by PATH and by KIND OF FILE, not by name
-   (`Skill_Harness_Structure` §5). A new slot says in its text what rule of its own sets it apart from each slot it overlaps.
+   (`Skill_Harness_Structure` §5). A new slot says in its text what rule of its own sets it apart from each slot it overlaps, whether by path or by kind of file.
 7. Adding a law to an existing part ⇒ the same search first, over the laws and the skills tied to the part. Then, in the part:
    `checked:` names what was weighed · `version` goes up · a skill names under `## Implements` the law or frame it carries out
    (no law holds the new duty ⇒ propose it in a law, `Rule_Gate_86_LawLayersAgree`) · every labelled check of the skill's
    script is named in a skill's text.
 8. A new law, a change to a law or a new gate ⇒ search Global Memory and the ledger before proposing it, for the real cases it
    touches (how: `Skill_Harness_RuleGate` §1). The proposal lists those cases with their repo and date. A gate that would block
-   a case the person asked for is not proposed; a case a recorded change already closed needs no new part.
+   a case the person asked for is not proposed; a case a recorded change already closed needs nothing new.
 
 ## Example
 - Situation: a department repo wants a law "never edit a stored procedure in a source database".
