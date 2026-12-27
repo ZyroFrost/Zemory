@@ -185,16 +185,38 @@ function grantOf(target) {
     return null;
   } catch { return null; }
 }
+// Rule_Gate_44 Do 5, 10a, 10c: a scope line opens the work in another repo, never that repo's harness, marker, flags or git - a
+// guest that wrote the line for the host's folder could write the host's laws and widen its own grant in the host's marker.
+// True when the target is one of those paths of the repo that holds it: the nearest folder above it with a marker or a .git,
+// never this repo.
+function hostHarness(target) {
+  try {
+    if (!target) return false;
+    const t = normPath(target), me = normPath(ROOT);
+    let dir = t;
+    for (let i = 0; i < 40; i++) {
+      const cut = dir.lastIndexOf("/");
+      if (cut <= 0) return false;
+      dir = dir.slice(0, cut);
+      if (dir === me || dir.startsWith(me + "/")) return false;
+      if (!fs.existsSync(dir + "/docs/.harness.json") && !fs.existsSync(dir + "/.git")) continue;
+      const rel = t.slice(dir.length + 1);
+      return GRANT_NEVER.some((n) => { const k = normPath(dir + "/" + n).slice(dir.length + 1); return rel === k || rel.startsWith(k + "/"); });
+    }
+    return false;
+  } catch { return false; }
+}
 function denyOutside(what, subject, target) {
   if (grantOf(target)) return;
   const scope = scopeOf();
+  let never = false;
   if (scope) {
     const t = target ? normPath(target) : "";
-    if (t && (t === scope.dir || t.startsWith(scope.dir + "/"))) { try { fs.utimesSync(scope.p, new Date(), new Date()); } catch {} return; }
+    if (t && (t === scope.dir || t.startsWith(scope.dir + "/")) && !(never = hostHarness(t))) { try { fs.utimesSync(scope.p, new Date(), new Date()); } catch {} return; }
   } else if (consumeFlag("outside", subject)) return;
   deny("BLOCKED (guard layer 1): " + what + " - " +
     (POLICY.outside_reason || "work stays inside the project folder (Rule_Gate_44_RepoScope)") + flagTip("outside") +
-    (scope ? "\\n(The flag there is scoped to " + scope.dir + " and does not cover this.)" : "\\nA cross-repo job the user gave: one " +
+    (never ? "\\n(The scope line opens the work in that repo, never its harness, marker, flags or git: Rule_Gate_44_RepoScope Do 5, 10c. Its harness comes up with \`zemory sync\` run there; a write of such a path the person gave by name => make the flag anew with no scope line, for that one write.)" : scope ? "\\n(The flag there is scoped to " + scope.dir + " and does not cover this.)" : "\\nA cross-repo job the user gave: one " +
       "flag for the whole job - write the line \`scope: <that repo's folder>\` into it."));
 }
 

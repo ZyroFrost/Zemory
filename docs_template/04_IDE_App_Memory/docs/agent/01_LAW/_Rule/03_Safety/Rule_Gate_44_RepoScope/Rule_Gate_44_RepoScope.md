@@ -2,11 +2,11 @@
 id: Rule_44
 aka: 02-44
 name: repo-scope
-version: 24
+version: 25
 kind: action
 code: 03_Safety
 checked: [Rule_Gate_50_Git, Rule_Gate_11_VerifyClaims]
-from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v24 #0ec7906e2240
+from: _Store/01_LAW/_Rule/03_Safety/Rule_Gate_44_RepoScope @v25 #35da29bb9387
 ---
 # Rule_Gate_44_RepoScope — Write only inside the open project
 
@@ -68,9 +68,11 @@ to them is forbidden unless the requester approved it, in this session or in ano
 
 ## Check
 - The guard blocks the four kinds above (flag `.allow-outside`: one action, or with a `scope:` line every write under that
-  folder - Do 7) and `zemory` commands that write from another working folder (Do 1-7). Each `zemory` command is judged in the
-  folder it runs in. A path the repo declared `protected` holds inside that repo; an absolute path outside it is judged by this law's
-  flag and grants alone.
+  folder - Do 7) and `zemory` commands that write from another working folder (Do 1-7). Under a scope line the harness and git
+  paths of Do 10c, in the repo that holds the target, stay blocked and the scoped flag is not spent (Do 5, 10c); `zemory sync`
+  run there passes, and a write of such a path the person gave by name passes with the flag made anew without a scope line, for
+  that one write. Each `zemory` command is judged in the folder it runs in. A path the repo declared `protected` holds inside that repo; an absolute path
+  outside it is judged by this law's flag and grants alone.
 - Do 9: before the flag is looked at, the guard's layout door (`layout-door.cjs`) judges every write target under the machine's
   declared tree root against the disk standard; off the standard ⇒ blocked, and no flag opens it. A machine with no declared
   root (`zemory conform --layout --set-root`) has the door off. The daemon's repo sweep measures the whole tree every 6 hours,
@@ -80,7 +82,8 @@ to them is forbidden unless the requester approved it, in this session or in ano
   with no flag spent; the harness and git paths of Do 10c stay blocked whatever the grant says; any other target of the host
   is judged as before. Test `backend/test/guard-grant.test.mjs` of zemory: granted folder, pattern and shell write pass; a
   shared folder, another department, a look-alike prefix, the marker, the harness, the flags and git stay blocked; a grant
-  naming the harness opens nothing; a repo not named and a host with no grants get the old block.
+  naming the harness opens nothing; a scope line for the host's folder opens its shared files and none of those paths; a repo
+  not named and a host with no grants get the old block.
 - Guard hook `hook_status.cjs`: a `git status` whose error output is thrown away (`2>/dev/null` · `2>$null` · `2>nul`) is
   blocked: exit 128, not a repository, would read as a clean tree (Do 8).
 - The guard cannot see paths built at run time or hidden in a script ⇒ the text of this law decides. Mechanism and exempt list:

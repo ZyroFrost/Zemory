@@ -1,5 +1,5 @@
 ---
-version: 24
+version: 25
 lang: vi
 ---
 # Rule_Gate_44_RepoScope — Chỉ ghi bên trong project đang mở
@@ -60,8 +60,11 @@ dùng đã duyệt, trong phiên này hoặc ở phiên khác được trích ng
 
 ## Máy kiểm
 - Guard chặn bốn loại trên (cờ `.allow-outside`: một việc, hoặc với một dòng `scope:` thì mọi lần ghi dưới thư mục đó - Do 7) và
-  các lệnh `zemory` ghi từ một thư mục làm việc khác (Do 1-7). Mỗi lệnh `zemory` được xét ở đúng thư mục nó chạy. Đường dẫn repo khai
-  `protected` chỉ giữ bên trong repo đó; đường dẫn tuyệt đối nằm ngoài repo thì chỉ xét theo cờ và quyền cấp của luật này.
+  các lệnh `zemory` ghi từ một thư mục làm việc khác (Do 1-7). Dưới một dòng scope, các đường dẫn harness và git của Do 10c, trong
+  repo chứa đích, vẫn bị chặn và cờ có scope không bị tiêu (Do 5, 10c); lệnh `zemory sync` chạy ở repo đó thì qua, còn một lần
+  ghi vào đường dẫn như vậy mà người dùng nêu tên thì qua bằng cờ tạo lại không có dòng scope, chỉ cho đúng lần ghi đó. Mỗi lệnh
+  `zemory` được xét ở đúng thư mục nó chạy. Đường dẫn repo khai `protected` chỉ giữ bên trong repo đó; đường dẫn tuyệt đối nằm ngoài repo thì chỉ xét theo cờ và quyền cấp của
+  luật này.
 - Do 9: trước khi xét tới cờ, cửa bố cục của guard (`layout-door.cjs`) xét mọi đích ghi dưới gốc cây đã khai của máy theo chuẩn ổ
   đĩa; lệch chuẩn ⇒ bị chặn, và không cờ nào mở được. Máy chưa khai gốc (`zemory conform --layout --set-root`) thì cửa này tắt.
   Lượt quét repo của daemon đo toàn cây mỗi 6 giờ, và mỗi lần mở phiên nêu điều nó tìm thấy.
@@ -69,8 +72,9 @@ dùng đã duyệt, trong phiên này hoặc ở phiên khác được trích ng
   của chính repo này): đích nằm trong một đường dẫn được cấp cho tên thư mục của repo này thì qua mà không tốn cờ; các đường dẫn
   harness và git của Do 10c vẫn bị chặn dù quyền cấp nói gì; mọi đích khác của repo chủ được xét như trước. Test
   `backend/test/guard-grant.test.mjs` của zemory: thư mục được cấp, mẫu và lệnh shell ghi thì qua; thư mục dùng chung, phòng khác,
-  tiền tố trông giống, file dấu, harness, các cờ và git vẫn bị chặn; quyền cấp nêu harness không mở gì; repo không được nêu tên và
-  repo chủ không có quyền cấp nào thì bị chặn như cũ.
+  tiền tố trông giống, file dấu, harness, các cờ và git vẫn bị chặn; quyền cấp nêu harness không mở gì; một dòng scope cho thư mục
+  repo chủ mở các file dùng chung của nó và không mở đường dẫn nào trong số đó; repo không được nêu tên và repo chủ không có quyền
+  cấp nào thì bị chặn như cũ.
 - Hook của guard `hook_status.cjs`: `git status` mà luồng lỗi bị bỏ đi (`2>/dev/null` · `2>$null` · `2>nul`) thì bị chặn:
   mã 128, không phải repo, sẽ bị đọc thành cây sạch (Do 8).
 - Guard không thấy được đường dẫn dựng lúc chạy hay giấu trong script ⇒ phần chữ của luật quyết. Cơ chế và danh sách miễn: các ghi
