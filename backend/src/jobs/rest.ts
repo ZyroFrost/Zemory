@@ -142,7 +142,8 @@ export function askLetter(repo: string, idleMinutes: number): string {
   return [
     `Need ${repo}: this session looks finished - close it, or say why it stays`,
     `What happened: the machine measured this session idle for ${idleMinutes} minutes, with no run of its own alive and no unread letter. Finished sessions are closed by the machine; the person does not have to ask for it.`,
-    "Nothing is left to do now (work that waits on the person or on another repo counts as nothing to do now): run the skill harness-session-close in full. Whatever waits - a question to the person first of all - goes into docs/agent/04_TODO.md with what is needed to go on, and the tree is committed clean. Then run `zemory rest --ready` and end the turn: it measures the close, and this session and its window are closed about a minute after the turn ends.",
+    "The last reply asks the person something they have not answered: the session waits for them and stays open - run `zemory rest --keep \"waits for the person's answer: <the question>\"` and nothing else.",
+    "Nothing is left to do now (work that waits on another repo counts as nothing to do now): run the skill harness-session-close in full. Whatever waits goes into docs/agent/04_TODO.md with what is needed to go on, and the tree is committed clean. Then run `zemory rest --ready` and end the turn: it measures the close, and this session and its window are closed about a minute after the turn ends.",
     "Work of your own is really in hand: run `zemory rest --keep \"<why>\"` and go on with it.",
     "Start no new work for this letter, and do not run `zemory next`. Send no letter back: the command is the answer.",
   ].join("\n");
